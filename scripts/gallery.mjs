@@ -34,7 +34,7 @@ const settle = (page, n = 3) =>
   }, n);
 const shot = async (page, name) => {
   await settle(page);
-  await page.screenshot({ path: `${out}/${name}.png` });
+  await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 84 });
   console.log(
     name,
     JSON.stringify(
