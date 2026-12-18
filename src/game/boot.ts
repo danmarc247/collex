@@ -70,7 +70,7 @@ async function boot(): Promise<void> {
   const [settings, rawSave, modules] = await Promise.all([
     loadSettings(),
     testMode ? Promise.resolve(undefined) : loadRawSave(),
-    loadModules({ testMode }),
+    loadModules({ testMode, warn: (name, reason) => console.warn(`module ${name} unavailable`, reason) }),
   ]);
   const game = await createGame({
     canvas,

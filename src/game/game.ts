@@ -274,7 +274,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       combat: Math.min(1, awake / 8),
       compliance: (r?.compliance ?? 0) / 100,
       friction: (r?.friction ?? 0) / 100,
-      menu: hud.capturesInput(),
+      menu: hud.capturesInput() || flow.state !== 'playing',
     };
   }
 
@@ -334,7 +334,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
 
     const playing = flow.state === 'playing' && !rebuilding;
-    audio?.setPaused(flow.state === 'paused');
     if (playing) {
       if (!hud.capturesInput()) {
         readInput(dt);
@@ -378,6 +377,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       persist();
       if (flow.state === 'playing' && !testMode) flow.send({ type: 'PAUSE' });
     }
+    // The context sleeps only while the tab is hidden, so menus keep their sounds.
+    audio?.setPaused(document.visibilityState === 'hidden');
   };
   document.addEventListener('visibilitychange', onHide);
 
