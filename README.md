@@ -1,136 +1,90 @@
 # Collex
 
-**Build 101** (see `src/build.ts`)
+**Build 103** (see [`src/build.ts`](src/build.ts))
 
-Collex is a local, single-player, top-down science-fiction action RPG for the browser. You play Unit K-04, "The Auditor", in Sector Zero: a megacity of wet concrete and failing neon where it never stops raining and where every ambush, vendor and lucky drop is slowly revealed to be staged for you alone.
+**Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
-This README describes what exists in the repository right now. It is updated with each major commit.
+## Background & Setting
 
-- Game brief: [`GAME.md`](GAME.md)
-- Design bible (the owner's source text): [`docs/design-bible.md`](docs/design-bible.md)
-- Rules for coding agents: [`AGENTS.md`](AGENTS.md)
-- Current specification work: [`openspec/changes/first-playable-alpha/`](openspec/changes/first-playable-alpha/)
+Welcome to **Sector Zero**—a sprawling, brutalist concrete megacity drenched in sodium floodlights, failing neon, and a relentless nocturnal downpour where nobody seems to own an umbrella.
 
-## Status
+You are **Unit K-04 ("The Auditor")**, a field enforcer dispatched across the rain-slicked tenements, subterranean foundry vaults, and endless vertical depths of The Stacks to clear out **Unscripted Dissenters**. Overhead telescreens broadcast authorized bulletins, fluorescent breakrooms hum between runs, and every corridor is slick with standing water, oil, and the glowing residue of past engagements.
 
-The project is being brought to a first playable alpha. Modules are written in parallel against shared contracts and then wired together.
+The city runs on tight margins and odd procedures. Gear drops feel suspiciously convenient. Vendors greet you like regulars on a tight schedule. The longer you stay out in the rain—and the more you stray from expected procedure—the stranger Sector Zero becomes.
 
-| Area | Path | State |
-|---|---|---|
-| Tooling, tests, build | `package.json`, `vite.config.ts`, `vitest*.ts`, `playwright.config.ts` | working |
-| Shared contracts | `src/sim/{actions,events,traits,sim,rng}.ts`, `src/sim/level/schema.ts`, `src/sim/items/types.ts` | written |
-| Items, affixes, tiers, drops | `src/sim/items/` | written, 45 unit tests |
-| Hub economy (shops, calibration, rerolls, vending machine) | `src/sim/economy/` | written, tested with the items |
-| Level generation and the hub | `src/sim/level/` | in progress |
-| Simulation step and systems | `src/sim/step.ts`, `src/sim/systems/` | in progress |
-| Post pipeline, camera, input, flow, storage | `src/engine/look.ts`, `src/game/camera.ts`, `src/engine/input.ts`, `src/game/flow.ts`, `src/game/storage.ts` | written |
-| Characters and PBR textures | `public/assets/` | 9 characters, 1 shared animation set, 8 surface sets |
-| Level rendering, materials, rain | `src/game/view/level/`, `src/engine/materials/`, `src/engine/fx/` | in progress |
-| Actors and combat effects | `src/game/view/actors/`, `src/game/view/fx/` | in progress |
-| Audio engine and ambience | `src/engine/audio/` | in progress |
-| HUD and menus | `src/game/hud/` | in progress |
-| Story (ink) | `story/`, `src/game/story/` | in progress |
-| Game loop and boot | `src/game/game.ts`, `src/game/boot.ts` | in progress |
+## Core Gameplay Loop
 
-## How to run
-
-```bash
-bash scripts/setup.sh
-```
-
-```bash
-npm run dev
-```
-
-```bash
-npm run verify
-```
-
-- `setup.sh` installs the pinned packages, restores the task database and generates the OpenSpec skills.
-- `npm run verify` runs typecheck, lint, unit tests, browser tests, the build, the end-to-end checks and `openspec validate --all`.
-- Test boot URL: `/?test=1&seed=7&scene=<id>&forceWebGL=1`. Scene ids: `reference`, `hub`, `tenement`, `foundry`, `stacks`.
+- **Fast Top-Down Action Combat:** Push into rain-soaked sectors, read enemy telegraphs, dodge-roll through mobs, chain three-hit weapon combos, and leave permanent bioluminescent paint and slurry across the concrete floor.
+- **Compliance vs. Friction:**
+  - **Compliance (Rating)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating the city's attention.
+  - **Friction** climbs when you break procedure or act off-script—drawing tougher elites, unlocking rare **Redactions**, and opening the door to unstable endgame gear.
+- **Five Weapon Classes & Six Gear Tiers:**
+  - **Weapons:** *Rebar-Halberds* (wide cleave + persistent paint arcs), *Shock-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Telephoto Rifles* (precision damage ramping while holding still), and *Prop-Tools* (converted industrial hardware).
+  - **Armor & Badges:** Headgear (optics/visors), Chest (rig/outerwear), Gloves (grips), Boots (treads), and Lanyard badges.
+  - **Progression:** Six escalating item tiers—from standardized Issue Gear and Field-Modified hardware up to Contraband, Auteur Relics, socketable three-slot **Director's Cut** Rig Frames (**Lens Gems** + **Cue Cores**), and corrupted **Unredacted** Paradox items.
+- **Greenroom-04 (Hub) & Economy:**
+  - Between runs, return to the fluorescent-lit breakroom/warehouse of **Greenroom-04**.
+  - Trade **Scrip**, salvage unwanted gear into **Tape & Bolts**, and spend **Redactions** across **Merchant-09**, **The Gaffer** (Lens Gems), **The Script Supervisor** (Cue Cores & Telemetry Log), **The Prop Table** (Calibration `+1` to `+15`), **The Dubbing Booth** (affix rerolls), and **The Vending Machine** (gambling).
+- **Semi-Procedural Sectors & Endless Depths:**
+  - Deterministic seeded generation across **Tenement Row**, **Foundry Vaults**, and the endless descending floors of **The Stacks**, viewed from a circling, zoomable top-down camera over a towering neon undercity.
+- **Four-Act Interactive Narrative:**
+  - A full non-linear story written in ink (`story/*.ink`) woven into telescreen broadcasts, vendor conversations, and escalating interface telemetry.
 
 ## Controls
 
-| Action | Keys |
+| Action | Input |
 |---|---|
-| Move | `W` `A` `S` `D` or arrow keys; right mouse button to walk to a point |
-| Attack | left mouse button, `J` |
-| Dodge | `Space`, left `Shift` |
-| Interact | `F`, `E` |
+| Move / Attack target / Interact | Left mouse button (click or hold) |
+| Stand and attack | Right mouse button, `Shift + LMB`, or `J` |
+| Directional move | `W` `A` `S` `D` or arrow keys |
+| Dodge roll | `Space` |
+| Interact | `F` or `E` |
 | Stim cartridge | `Q` |
-| Inventory | `I`, `Tab` |
-| Rotate camera | `Z`, `C`, or drag with the middle mouse button |
-| Zoom | mouse wheel |
-| Pause | `Esc` |
+| Inventory & stat sheet | `I` or `Tab` |
+| Orbit camera | `Z` / `C` or middle-mouse drag |
+| Zoom | Mouse wheel |
+| Pause / close panel | `Esc` |
 
-Bindings are data in `src/engine/input.ts`.
+## How to Run
+
+```bash
+bash scripts/setup.sh   # install dependencies, restore task DB, build assets
+npm run dev             # start Vite dev server (http://localhost:5173/)
+npm run build           # production build
+npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
+```
+
+- **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
+- **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
 ## Architecture
 
-One direction per frame:
+Frame flow runs in one direction:
 
-1. Input devices become actions (`src/engine/input.ts`).
-2. Time accumulates and the simulation runs fixed steps of 1/60 s (`src/sim/`).
-3. Views copy simulation data to 3D objects (`src/game/view/`).
-4. The post pipeline renders (`src/engine/look.ts`).
-5. A few values are copied into the HUD store (`src/game/hud/`).
+1. **Input → Actions** (`src/engine/input.ts`)
+2. **Pure Fixed-Step Simulation** (`src/sim/`, 60 Hz ECS via `koota` + seeded `pure-rand`, zero Three.js or DOM imports)
+3. **3D Views, Audio & Story Director** (`src/game/view/`, `src/engine/audio/`, `src/game/story/`)
+4. **WebGPU / TSL Post Pipeline** (`src/engine/look.ts`, with automatic WebGL 2 fallback)
+5. **HTML/CSS Tactical HUD** (`src/game/hud/`, `zustand` store, `xstate` flow, IndexedDB persistence)
 
-Rules that shape the code:
+### Sound Design
 
-- **The simulation is pure.** `src/sim` imports neither Three.js nor the DOM, uses no wall clock and no `Math.random()`. The same seed and inputs give the same run.
-- **The simulation speaks through events.** Sound, particles, paint and story lines react to `SimEvent` values (`src/sim/events.ts`); they never change game state.
-- **The world is a grid.** One cell is one metre. Levels are plain data validated by a schema (`src/sim/level/schema.ts`), so hand-built and generated levels are interchangeable.
-- **The renderer is WebGPU with a WebGL 2 fallback.** Materials and effects are written as TSL nodes only.
-- **Tuning is data.** Each system keeps its numbers in one `tuning.ts`.
+- **No music** (reserved for the owner).
+- 45 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
+- 82 synthesized spatial effects via Tone.js and ZzFX.
 
-### Modules
+## Assets & Licences
 
-| Module | What it holds |
+Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
+
+- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`, `Space Base Bits 1.0`, `City Builder Bits 1.0`), CC0.
+- **PBR surface sets:** ambientCG (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
+
+## Build History
+
+| Build | Summary |
 |---|---|
-| `src/sim/actions.ts` | the actions and commands a player can issue |
-| `src/sim/events.ts` | everything the simulation can report |
-| `src/sim/traits.ts` | ECS data (koota traits) |
-| `src/sim/rng.ts` | seeded random streams |
-| `src/sim/items/` | bases, affixes, tiers, generation, stat sheets, inventory, drops, tooltips |
-| `src/sim/economy/` | vendor stock, buying, selling, scrapping, calibration, rerolls, sockets, gambling |
-| `src/sim/level/` | level schema, templates, sector generator, hub, validation |
-| `src/engine/look.ts` | tone mapping, shadows and the post stack with live controls |
-| `src/engine/quality.ts` | low, mid and high quality tiers |
-| `src/engine/flicker.ts` | one flicker function shared by lights and sound |
-| `src/engine/assets/` | asset manifest and loaders |
-| `src/game/camera.ts` | the circling top-down camera |
-| `src/game/flow.ts` | title, playing, paused, dead |
-| `src/game/storage.ts` | settings, save game and story state in IndexedDB |
-
-## Visual approach
-
-- Night scenes lit by pooled point lights: sodium amber, cyan, magenta, ultraviolet. Tubes flicker and fail on a shared, deterministic pattern.
-- Wet ground: PBR surface sets with normal maps, lowered roughness in puddles, bloom on emissive signs.
-- Combat leaves permanent paint on the floor in cyan, crimson and ochre.
-- The effects commonly taken from React helper libraries (sparkles, reflective floors, light shafts, floating motion, trails) are rebuilt here as TSL nodes, because `AGENTS.md` allows only `three/webgpu`, `three/tsl` and `three/addons/*` in renderer code.
-
-## Sound
-
-- No music. The owner supplies it later.
-- Ambience is synthesized in layers (rain, drips, hum, distant machinery, public address fragments) and blended per zone, with reverb and delay sends.
-- Effects are synthesized and positioned around the listener.
-
-## Assets and licences
-
-Every asset is listed in [`assets-src/SOURCES.md`](assets-src/SOURCES.md).
-
-- Characters and animations: KayKit character packs, CC0.
-- Surface texture sets: ambientCG, CC0.
-
-## Workflow
-
-- **OpenSpec** (`openspec/`) holds what the game should do. Each scenario becomes at least one test.
-- **Beads** (`.beads/issues.jsonl`) holds the work queue and project memory.
-- **Build number** (`src/build.ts`) starts at 100 and rises after major changes.
-
-## Build history
-
-| Build | Contents |
-|---|---|
-| 100 | Tooling, contracts, assets, items and economy, engine modules |
+| 100 | Tooling, contracts, initial assets, items & hub economy, engine modules |
+| 101 | All modules registered (level view, actors view, 45-layer audio, 4-act ink story), full verification green |
+| 102 | ARPG LMB move/attack/interact controls, 3D ground cursor, GPU/shader optimizations, cyberpunk HUD design system, enemy HP & boss bars, action hotbar, undercity megacity depth, real-time Collapse pipeline, upgraded ambientCG PBR textures & KayKit sci-fi/urban prop GLBs |
+| 103 | Zero-slide ARPG movement tuning (2-step accel/decel, 42 rad/s turn, recovery move-cancel / orb-walking, cursor-aimed dodge dash, zero-lurch camera lock) and spoiler-free README |

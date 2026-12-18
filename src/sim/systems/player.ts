@@ -310,8 +310,16 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   }
 
-  // Dodge: allowed from idle/move/hit and from an attack's recovery (dodge-cancel).
+  // Orb-walking / backswing cancel (PoE / Last Epoch feel): moving during attack recovery cancels backswing.
   const inRecovery = P.state === 'attack' && P.stateSteps >= sim.p.windup + sim.p.active;
+  if (inRecovery && il > 0.01 && !actions.attack) {
+    P.state = 'move';
+    P.stateSteps = 0;
+    P.attackSteps = 0;
+    sim.p.comboWindow = PLAYER.comboWindow;
+  }
+
+  // Dodge: allowed from idle/move/hit and from an attack's recovery (dodge-cancel).
   if (
     actions.dodge &&
     P.energy >= DODGE.cost &&
@@ -322,8 +330,16 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     let dx = ix;
     let dz = iz;
     if (il < 0.01) {
-      dx = Math.sin(fac.angle);
-      dz = Math.cos(fac.angle);
+      // Dash toward cursor when no directional input is held (falls back to facing).
+      const ax = actions.aimX - pos.x;
+      const az = actions.aimZ - pos.z;
+      if (Math.hypot(ax, az) > 0.2) {
+        dx = ax;
+        dz = az;
+      } else {
+        dx = Math.sin(fac.angle);
+        dz = Math.cos(fac.angle);
+      }
     }
     const len = Math.hypot(dx, dz) || 1;
     sim.p.dodgeX = dx / len;

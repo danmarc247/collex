@@ -15,13 +15,13 @@ export const CAMERA = {
   distance: 15.5,
   distanceMin: 9,
   distanceMax: 25,
-  /** Follow smoothing time in seconds (GAME.md: 0.1 to 0.2). */
-  smoothTime: 0.1,
+  /** Follow smoothing time in seconds (crisp ARPG hero lock). */
+  smoothTime: 0.08,
   /** Rotation speed for the rotate keys, radians per second. */
   turnRate: 1.9,
   zoomStep: 1.4,
-  /** How far the view leans toward the aim point, 0..1 of the aim offset. */
-  aimLead: 0.04,
+  /** Zero cursor lurch while kiting/aiming. */
+  aimLead: 0,
   shakeDecay: 8,
   shakeMetres: 0.38,
 } as const;

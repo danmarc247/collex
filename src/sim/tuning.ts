@@ -13,17 +13,17 @@ export const PLAYER = {
   baseHp: 100,
   baseEnergy: 100,
   /** Top speed in m/s before moveSpeedPct. */
-  speed: 7.4,
-  /** Steps to reach top speed from rest and to stop from top speed. */
-  accelSteps: 3,
-  decelSteps: 3,
+  speed: 7.8,
+  /** Steps to reach top speed from rest and to stop from top speed (crisp ARPG responsiveness). */
+  accelSteps: 2,
+  decelSteps: 2,
   /** Turn rate in rad/s. */
-  turnRate: 26,
+  turnRate: 42,
   /** Move speed factor while an attack winds up or strikes, and while it recovers. */
-  attackMoveFactor: 0.25,
-  recoverMoveFactor: 0.5,
-  /** Click-to-move arrival radius. */
-  arriveRadius: 0.3,
+  attackMoveFactor: 0.3,
+  recoverMoveFactor: 0.85,
+  /** Click-to-move arrival radius (prevents foot micro-jitter). */
+  arriveRadius: 0.45,
   /** Distance between footfall events. */
   stride: 0.95,
   energyRegenPerSecond: 14,
