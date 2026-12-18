@@ -222,6 +222,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (near !== '' && near !== 'exit') {
         store.setState({ openStation: near });
         audio?.ui('open');
+        for (const l of modules.narrator?.greet(sim, near) ?? []) sync.bark(l.speaker, l.line);
       } else latch.interact = true;
     }
     const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);

@@ -1,0 +1,237 @@
+/**
+ * Animation state machines: read one actor's simulation state and pick, blend and time its clip
+ * through the tables in anim-table.ts. Pure functions of (state, steps, alpha, time); the rig does
+ * the blending. Attack, dodge, hit and death clips are driven by simulation steps (time-warped so
+ * the clip's impact frame lands on the first active step); locomotion is scaled by actual speed.
+ */
+import type { WeaponClass } from '../../../sim/items/types';
+import type { EnemyAnim, PlayerAnim } from '../../../sim/traits';
+import { DODGE, ENEMY, ENEMY_STATS, PLAYER, WEAPONS } from '../../../sim/tuning';
+import {
+  DEATH_CLIPS,
+  DODGE_CLIP,
+  ENEMY_ANIM,
+  HIT_CLIPS,
+  LOCOMOTION,
+  LOW_POSES,
+  PLAYER_ATTACK,
+  PLAYER_IDLE,
+  type SkinnedEnemy,
+} from './anim-table';
+import type { CharacterRig } from './character';
+import { BLEND, DEATH_SPEED, IMPACT_AT, IMPACT_DEFAULT, LOCO, PLAYER_HEIGHT } from './tuning';
+
+const TAU = Math.PI * 2;
+
+/** Wraps an angle to -PI..PI. */
+export function wrap(a: number): number {
+  let d = a % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+}
+
+/**
+ * Maps attack progress to clip time so the clip's impact fraction lands at the end of the wind-up.
+ * p: steps since the attack started; windup, total: steps.
+ */
+export function warpAttack(p: number, windup: number, total: number, impact: number): number {
+  const w = Math.max(1, windup);
+  const t = Math.max(w + 1, total);
+  if (p <= w) return (p / w) * impact;
+  return impact + Math.min(1, (p - w) / (t - w)) * (1 - impact);
+}
+
+/** Relative direction of travel to facing: forward, back, left, right. */
+export function sideOf(moveAngle: number, facing: number): 'forward' | 'back' | 'left' | 'right' {
+  const d = wrap(moveAngle - facing);
+  if (Math.abs(d) < Math.PI / 4) return 'forward';
+  if (Math.abs(d) > (3 * Math.PI) / 4) return 'back';
+  // Facing +z, a positive offset turns toward +x, which is the figure's left hand side.
+  return d > 0 ? 'left' : 'right';
+}
+
+/** Locomotion clip and its speed for a ground speed, figure height and travel direction. */
+export function locomotion(
+  rig: CharacterRig,
+  speed: number,
+  figureHeight: number,
+  side: 'forward' | 'back' | 'left' | 'right',
+  walkClip: string = LOCOMOTION.walk,
+  runClip: string = LOCOMOTION.run,
+): void {
+  let clip: string;
+  if (side === 'back') clip = LOCOMOTION.back;
+  else if (side === 'left' && speed > LOCO.walkRunSplit) clip = LOCOMOTION.strafeLeft;
+  else if (side === 'right' && speed > LOCO.walkRunSplit) clip = LOCOMOTION.strafeRight;
+  else clip = speed > LOCO.walkRunSplit ? runClip : walkClip;
+  const native = LOCO.clipSpeed[clip] ?? 2;
+  const scale = (speed / native) * (PLAYER_HEIGHT / Math.max(0.5, figureHeight));
+  const ts = Math.min(LOCO.maxScale, Math.max(LOCO.minScale, scale));
+  rig.play(clip, BLEND.loco, ts);
+}
+
+export interface PlayerAnimInput {
+  state: PlayerAnim;
+  /** Steps in state plus frame alpha. */
+  steps: number;
+  weapon: WeaponClass;
+  combo: number;
+  attackSteps: number;
+  speed: number;
+  facing: number;
+  moveAngle: number;
+  /** Ground angle of the latest dodge, NaN when unknown. */
+  dodgeAngle: number;
+  /** Stable per-actor 0..1 for variant picks. */
+  seed: number;
+  figureHeight: number;
+}
+
+export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
+  switch (s.state) {
+    case 'move': {
+      if (s.speed < LOCO.still) {
+        rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
+        break;
+      }
+      locomotion(rig, s.speed, s.figureHeight, sideOf(s.moveAngle, s.facing));
+      break;
+    }
+    case 'attack': {
+      const combo = Math.min(2, Math.max(0, s.combo | 0));
+      const clip = PLAYER_ATTACK[s.weapon][combo as 0 | 1 | 2];
+      const ws = WEAPONS[s.weapon];
+      const windup = ws.windup[combo as 0 | 1 | 2];
+      const total =
+        s.attackSteps > 0
+          ? s.attackSteps
+          : windup + ws.active[combo as 0 | 1 | 2] + ws.recover[combo as 0 | 1 | 2];
+      rig.play(clip, BLEND.snap, 1, true);
+      rig.setTime(warpAttack(s.steps, windup, total, IMPACT_AT[clip] ?? IMPACT_DEFAULT) * rig.duration(clip));
+      break;
+    }
+    case 'dodge': {
+      const ang = Number.isNaN(s.dodgeAngle) ? s.moveAngle : s.dodgeAngle;
+      const clip = DODGE_CLIP[sideOf(ang, s.facing)];
+      rig.play(clip, BLEND.snap, 1, true);
+      rig.setTime(Math.min(1, s.steps / DODGE.steps) * rig.duration(clip) * 0.92);
+      break;
+    }
+    case 'hit': {
+      const clip = HIT_CLIPS[s.seed < 0.5 ? 0 : 1];
+      rig.play(clip, BLEND.hit, 1, true);
+      rig.setTime(Math.min(1, s.steps / PLAYER.hitStateSteps) * rig.duration(clip) * 0.75);
+      break;
+    }
+    case 'dead': {
+      const clip = DEATH_CLIPS[s.seed < 0.5 ? 0 : 1];
+      rig.play(clip, BLEND.death, 1, true);
+      rig.setTime((s.steps / 60) * DEATH_SPEED);
+      break;
+    }
+    default:
+      rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
+  }
+}
+
+export interface EnemyAnimInput {
+  kind: SkinnedEnemy;
+  state: EnemyAnim;
+  steps: number;
+  awake: boolean;
+  speed: number;
+  attack: number;
+  /** Wind-up length from the telegraph event (steps), 0 for the kind's default. */
+  windup: number;
+  seed: number;
+  figureHeight: number;
+  time: number;
+}
+
+/** Per-actor memory the enemy machine needs between frames. */
+export interface EnemyAnimMemory {
+  asleepClip: string;
+  wasAsleep: boolean;
+  /** Time the wake clip started; -1 when none is playing. */
+  wakeT0: number;
+}
+
+export function asleepClipFor(kind: SkinnedEnemy, seed: number): string {
+  const list = ENEMY_ANIM[kind].asleep;
+  return list[Math.floor(seed * list.length) % list.length] ?? 'Idle';
+}
+
+/** Returns the mixer speed to use this frame (0 holds the pose). */
+export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAnimMemory): number {
+  const set = ENEMY_ANIM[s.kind];
+  const st = ENEMY_STATS[s.kind];
+  if (!s.awake && s.state === 'idle') {
+    rig.play(mem.asleepClip, BLEND.base);
+    mem.wasAsleep = true;
+    return 1;
+  }
+  if (mem.wasAsleep) {
+    mem.wasAsleep = false;
+    if (LOW_POSES.has(mem.asleepClip) || set.wake !== 'Spawn_Ground') {
+      mem.wakeT0 = s.time;
+      rig.play(set.wake, BLEND.wake, 1.6, false, true);
+    }
+  }
+  if (mem.wakeT0 >= 0) {
+    const d = rig.duration(set.wake) / 1.6;
+    if (s.time - mem.wakeT0 < d * 0.85 && (s.state === 'idle' || s.state === 'chase')) return 1;
+    mem.wakeT0 = -1;
+  }
+  const atk = set.attack[Math.abs(s.attack | 0) % set.attack.length] ?? set.attack[0] ?? 'Idle';
+  const impact = IMPACT_AT[atk] ?? IMPACT_DEFAULT;
+  const dur = rig.duration(atk);
+  switch (s.state) {
+    case 'chase':
+      if (s.speed < LOCO.still) rig.play(set.idle, BLEND.base);
+      else locomotion(rig, s.speed, s.figureHeight, 'forward', set.walk, set.run);
+      return 1;
+    case 'windup': {
+      // Held anticipation: the start of the attack clip, eased so the pose lingers before the blow.
+      const w = s.windup > 0 ? s.windup : st.windup;
+      const x = Math.min(1, s.steps / Math.max(1, w));
+      rig.play(atk, BLEND.snap, 1, true);
+      rig.setTime(impact * dur * 0.94 * (1 - (1 - x) ** 3));
+      return 1;
+    }
+    case 'strike': {
+      const x = Math.min(1, s.steps / Math.max(1, st.active));
+      rig.play(atk, BLEND.snap, 1, true);
+      rig.setTime((impact * 0.94 + (impact * 0.06 + (1 - impact) * 0.55) * x) * dur);
+      return 1;
+    }
+    case 'recover': {
+      const x = Math.min(1, s.steps / Math.max(1, st.recover));
+      if (x < 0.6) {
+        rig.play(atk, BLEND.snap, 1, true);
+        rig.setTime((impact + (1 - impact) * (0.55 + 0.45 * (x / 0.6))) * dur);
+      } else rig.play(set.idle, BLEND.base);
+      return 1;
+    }
+    case 'stagger': {
+      rig.play(set.stagger, BLEND.hit, 1, true);
+      rig.setTime(Math.min(1, s.steps / ENEMY.staggerSteps) * rig.duration(set.stagger));
+      return 1;
+    }
+    case 'frozen':
+      return 0;
+    case 'dead':
+      animateDeath(rig, s.steps, s.seed);
+      return 1;
+    default:
+      rig.play(set.idle, BLEND.base);
+      return 1;
+  }
+}
+
+/** Death clip from the death step, then held on its last frame. */
+export function animateDeath(rig: CharacterRig, stepsSinceDeath: number, seed: number): void {
+  const clip = DEATH_CLIPS[seed < 0.5 ? 0 : 1];
+  rig.play(clip, BLEND.death, 1, true);
+  rig.setTime((stepsSinceDeath / 60) * DEATH_SPEED);
+}

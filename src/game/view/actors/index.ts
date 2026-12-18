@@ -1,0 +1,671 @@
+/**
+ * Actors view: draws everything that moves. The player, skinned enemies, drones, hub vendors and
+ * extras, weapon props, dodge afterimages, and (through ../fx) projectiles, loot with beams,
+ * telegraphs, swing trails, particles, shock rings and light flashes. It also produces the
+ * screen-space float and loot labels for the HUD.
+ *
+ * Reads the ECS (koota stores of src/sim/traits.ts) and events; never writes to the world.
+ * Survives level changes: on a `level` event (or a new sim.level) it drops all entity visuals into
+ * the rig pools and rebuilds from the world.
+ *
+ * Update order inside update(): events -> entity sync (spawn/remove) -> animation state machines
+ * -> mixers (crowd LOD) -> materials (flash, dissolve) -> shadows -> fx -> labels.
+ */
+import type { Entity } from 'koota';
+import * as THREE from 'three/webgpu';
+import { loadCharacter } from '../../../engine/assets/loader';
+import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
+import type { SimEvent } from '../../../sim/events';
+import type { WeaponClass } from '../../../sim/items/types';
+import type { EnemyKind } from '../../../sim/level/schema';
+import type { Sim } from '../../../sim/sim';
+import {
+  Corpse,
+  Drop,
+  Enemy,
+  type EnemyAnim,
+  Facing,
+  IsPlayer,
+  Player,
+  type PlayerAnim,
+  Position,
+  PrevPosition,
+  Velocity,
+} from '../../../sim/traits';
+import { ENEMY } from '../../../sim/tuning';
+import type { FeedbackOptions } from '../../feedback';
+import type { FloatText, LootLabel } from '../../hud/state';
+import { type ActorLookup, Fx } from '../fx';
+import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
+import type { FrameInfo, View, ViewContext } from '../types';
+import { Afterimages } from './afterimage';
+import type { SkinnedEnemy } from './anim-table';
+import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
+import { type CastMember, castFor } from './cast';
+import { CharacterRig, RigPool } from './character';
+import { Drones } from './drones';
+import { Labels } from './labels';
+import { createPropMaterial } from './prop-geo';
+import { createActorMaterial, createGhostMaterial, initActorUserData } from './rematerial';
+import { type MergedCharacter, mergeCharacter } from './rig';
+import type { Role } from './roles';
+import { UNNAMED_ITEM } from './strings';
+import {
+  AFTERIMAGE,
+  CROWD,
+  DISSOLVE_STEPS,
+  ELITE_SCALE,
+  ENEMY_MESH,
+  ENEMY_SIZE,
+  FLASH_TIME,
+  FLINCH,
+  PLAYER_HEIGHT,
+  VENDOR_NOTICE,
+} from './tuning';
+import { WeaponLibrary } from './weapons';
+
+export interface ActorsView extends View {
+  readonly group: THREE.Group;
+  ready: Promise<void>;
+  /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
+  floats(): FloatText[];
+  loot(): LootLabel[];
+  /** Options for feedbackFor() (elite lookup). */
+  readonly feedbackOptions: FeedbackOptions;
+  /** Counters for tests and the debug overlay. */
+  debug(): ActorsDebug;
+}
+
+export interface ActorsDebug {
+  actors: number;
+  enemies: number;
+  corpses: number;
+  vendors: number;
+  drones: number;
+  drops: number;
+  beams: number;
+  telegraphs: number;
+  trails: number;
+  particles: number;
+  projectiles: number;
+  rigsCreated: number;
+  afterimages: number;
+  /** Clip in front for the player, '' when none. */
+  playerClip: string;
+  playerWeapon: string;
+  /** Source sub-meshes per character and merged triangles, from load. */
+  merged: Record<string, { sourceMeshes: number; triangles: number }>;
+}
+
+type ActorType = 'player' | 'enemy' | 'cast';
+
+interface Actor {
+  ent: number;
+  type: ActorType;
+  role: Role;
+  meshId: CharacterId;
+  rig: CharacterRig;
+  kind: EnemyKind | null;
+  elite: boolean;
+  /** Figure height in metres. */
+  height: number;
+  seed: number;
+  weaponKey: string;
+  weapon: THREE.Mesh | null;
+  flashT0: number;
+  flinchT0: number;
+  mem: EnemyAnimMemory;
+  windup: number;
+  dodgeAngle: number;
+  corpse: boolean;
+  deathStep: number;
+  seen: number;
+  dist2: number;
+  x: number;
+  z: number;
+  cast: CastMember | null;
+  frameSkip: number;
+}
+
+const ENEMY_WEAPON_KEY: Record<SkinnedEnemy, string> = {
+  standin: 'enemy:standin',
+  runner: 'enemy:runner',
+  enforcer: 'enemy:enforcer',
+  heretic: 'enemy:heretic',
+  understudy: 'enemy:understudy',
+};
+
+const ALL_CHARACTERS = Object.keys(CHARACTERS) as CharacterId[];
+
+function figureScale(meshId: CharacterId, mul: number): number {
+  return (PLAYER_HEIGHT / CHARACTERS[meshId].height) * mul;
+}
+
+export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
+  const group = new THREE.Group();
+  group.name = 'actors';
+  ctx.scene.add(group);
+
+  const propMaterial = createPropMaterial();
+  const tinted: THREE.Material[] = [];
+  const fx = new Fx(ctx.quality, propMaterial, (t) => {
+    const m = createPropMaterial(t);
+    tinted.push(m);
+    return m;
+  });
+  group.add(fx.group);
+  const drones = new Drones(96);
+  group.add(drones.mesh);
+  const labels = new Labels();
+  const pool = new RigPool();
+  const weapons = new WeaponLibrary(propMaterial);
+  const cam = new CameraBasis();
+  const merged = new Map<CharacterId, MergedCharacter>();
+  const materials = new Map<Role, THREE.MeshStandardNodeMaterial>();
+  const ghostMaterial = createGhostMaterial(AFTERIMAGE.color);
+  let afterimages: Afterimages | null = null;
+  const actors = new Map<number, Actor>();
+  const sorted: Actor[] = [];
+  let loaded = false;
+  let disposed = false;
+  let frameNo = 0;
+  let level: Sim['level'] | null = null;
+  let castKeys: number[] = [];
+  let playerActor: Actor | null = null;
+  const lastDodge = { angle: Number.NaN, tick: -1 };
+  const _tmp = { x: 0, z: 0 };
+
+  const ready = (async () => {
+    const templates = await Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id)));
+    if (disposed) return;
+    ALL_CHARACTERS.forEach((id, i) => {
+      merged.set(id, mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>));
+    });
+    const mapOf = (id: CharacterId) => merged.get(id)?.map ?? null;
+    const roleMesh: Record<Role, CharacterId> = {
+      player: 'auditor',
+      standin: 'standin',
+      runner: 'runner',
+      enforcer: 'enforcer',
+      heretic: 'heretic',
+      understudy: 'enforcer',
+      merchant: 'merchant',
+      gaffer: 'gaffer',
+      supervisor: 'supervisor',
+      actor: 'actor',
+    };
+    for (const role of Object.keys(roleMesh) as Role[])
+      materials.set(role, createActorMaterial(role, mapOf(roleMesh[role])));
+    if (ctx.quality.tier !== 'low') {
+      afterimages = new Afterimages(merged.get('auditor') as MergedCharacter, ghostMaterial);
+      group.add(afterimages.group);
+    }
+    loaded = true;
+  })();
+
+  function acquire(meshId: CharacterId, role: Role): CharacterRig {
+    const mat = materials.get(role) as THREE.Material;
+    const rig = pool.acquire(meshId, () => new CharacterRig(merged.get(meshId) as MergedCharacter, mat));
+    rig.mesh.material = mat;
+    initActorUserData(rig.mesh);
+    rig.mesh.castShadow = false;
+    rig.mesh.receiveShadow = false;
+    group.add(rig.root);
+    return rig;
+  }
+
+  function release(a: Actor): void {
+    if (a.weapon) {
+      a.weapon.removeFromParent();
+      a.weapon = null;
+    }
+    pool.release(a.meshId, a.rig);
+    if (a === playerActor) playerActor = null;
+  }
+
+  function newActor(
+    ent: number,
+    type: ActorType,
+    role: Role,
+    meshId: CharacterId,
+    kind: EnemyKind | null,
+    sizeMul: number,
+  ): Actor {
+    const rig = acquire(meshId, role);
+    const s = figureScale(meshId, sizeMul);
+    rig.root.scale.setScalar(s);
+    const seed = hash01(ent);
+    return {
+      ent,
+      type,
+      role,
+      meshId,
+      rig,
+      kind,
+      elite: false,
+      height: PLAYER_HEIGHT * sizeMul,
+      seed,
+      weaponKey: '',
+      weapon: null,
+      flashT0: -1e9,
+      flinchT0: -1e9,
+      mem: {
+        asleepClip: kind && kind !== 'drone' ? asleepClipFor(kind as SkinnedEnemy, seed) : 'Idle',
+        wasAsleep: false,
+        wakeT0: -1,
+      },
+      windup: 0,
+      dodgeAngle: Number.NaN,
+      corpse: false,
+      deathStep: 0,
+      seen: 0,
+      dist2: 0,
+      x: 0,
+      z: 0,
+      cast: null,
+      frameSkip: Math.floor(seed * CROWD.farEvery),
+    };
+  }
+
+  function setWeapon(a: Actor, key: string, sizeMul: number): void {
+    if (a.weaponKey === key) return;
+    if (a.weapon) a.weapon.removeFromParent();
+    a.weapon = null;
+    a.weaponKey = key;
+    if (!key || !a.rig.handR) return;
+    a.weapon = weapons.attach(key, a.rig.handR, sizeMul);
+  }
+
+  function clearAll(): void {
+    for (const a of actors.values()) release(a);
+    actors.clear();
+    castKeys = [];
+    fx.clear();
+    labels.clear();
+  }
+
+  function buildCast(): void {
+    const cast = castFor(sim.level);
+    castKeys = [];
+    cast.forEach((c, i) => {
+      const key = -1 - i;
+      const meshId: CharacterId = c.role === 'actor' ? 'actor' : (c.role as CharacterId);
+      const a = newActor(key, 'cast', c.role, meshId, null, 1);
+      a.cast = c;
+      a.x = c.x;
+      a.z = c.z;
+      a.rig.root.position.set(c.x, 0, c.z);
+      a.rig.root.rotation.y = c.angle;
+      actors.set(key, a);
+      castKeys.push(key);
+    });
+  }
+
+  const lookup: ActorLookup = {
+    position(entity, out) {
+      const a = actors.get(entity);
+      if (!a) return false;
+      out.x = a.x;
+      out.z = a.z;
+      return true;
+    },
+    kind(entity) {
+      const a = actors.get(entity);
+      if (a) return a.kind;
+      const en = storeOf(sim.world, Enemy);
+      const k = en.kind[eid(entity)];
+      return (k as EnemyKind | undefined) ?? null;
+    },
+    canStrike(entity) {
+      const e = entity as unknown as Entity;
+      if (!sim.world.has(e) || !e.has(Enemy)) return false;
+      const st = storeOf(sim.world, Enemy).state[eid(entity)];
+      return st === 'windup' || st === 'strike';
+    },
+    player: { x: 0, z: 0, ok: false },
+  };
+
+  const feedbackOptions: FeedbackOptions = {
+    isElite(entity) {
+      return actors.get(entity)?.elite ?? false;
+    },
+  };
+
+  function syncEntities(s: Sim, frame: FrameInfo): void {
+    const w = s.world;
+    frameNo++;
+    const pos = storeOf(w, Position);
+    const prev = storeOf(w, PrevPosition);
+    const fac = storeOf(w, Facing);
+    const en = storeOf(w, Enemy);
+    const co = storeOf(w, Corpse);
+    const pl = storeOf(w, Player);
+    const vel = storeOf(w, Velocity);
+    const alpha = frame.alpha;
+
+    // Player.
+    const players = w.query(IsPlayer, Position);
+    lookup.player.ok = false;
+    for (let k = 0; k < players.length; k++) {
+      const ent = players[k] as unknown as number;
+      const id = eid(ent);
+      let a = actors.get(ent);
+      if (!a) {
+        a = newActor(ent, 'player', 'player', 'auditor', null, 1);
+        actors.set(ent, a);
+      }
+      playerActor = a;
+      a.seen = frameNo;
+      const x1 = pos.x[id] ?? 0;
+      const z1 = pos.z[id] ?? 0;
+      a.x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
+      a.z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
+      const face = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
+      a.rig.root.position.set(a.x, 0, a.z);
+      a.rig.root.rotation.y = face;
+      lookup.player.x = a.x;
+      lookup.player.z = a.z;
+      lookup.player.ok = true;
+      const wc = (pl.weaponClass[id] ?? 'halberd') as WeaponClass;
+      setWeapon(a, wc, 1);
+      const vx = vel.x[id] ?? (x1 - (prev.x[id] ?? x1)) * 60;
+      const vz = vel.z[id] ?? (z1 - (prev.z[id] ?? z1)) * 60;
+      const state = (pl.state[id] ?? 'idle') as PlayerAnim;
+      if (state === 'dodge' && Number.isNaN(a.dodgeAngle)) a.dodgeAngle = lastDodge.angle;
+      if (state !== 'dodge') a.dodgeAngle = Number.NaN;
+      animatePlayer(a.rig, {
+        state,
+        steps: (pl.stateSteps[id] ?? 0) + alpha,
+        weapon: wc,
+        combo: pl.combo[id] ?? 0,
+        attackSteps: pl.attackSteps[id] ?? 0,
+        speed: pl.speed[id] ?? Math.hypot(vx, vz),
+        facing: face,
+        moveAngle: Math.atan2(vx, vz),
+        dodgeAngle: Number.isNaN(a.dodgeAngle) ? Math.atan2(vx, vz) : a.dodgeAngle,
+        seed: a.seed,
+        figureHeight: a.height,
+      });
+    }
+
+    // Skinned enemies (drones are instanced separately).
+    const enemies = w.query(Enemy, Position);
+    for (let k = 0; k < enemies.length; k++) {
+      const ent = enemies[k] as unknown as number;
+      const id = eid(ent);
+      const kind = (en.kind[id] ?? 'standin') as EnemyKind;
+      if (kind === 'drone') continue;
+      const sk = kind as SkinnedEnemy;
+      let a = actors.get(ent);
+      const elite = !!en.elite[id];
+      if (!a) {
+        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1));
+        a.elite = elite;
+        actors.set(ent, a);
+      }
+      if (a.elite !== elite) {
+        // Promoted on wake (Friction): grow and take the rim.
+        a.elite = elite;
+        a.rig.root.scale.setScalar(figureScale(a.meshId, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1)));
+        a.weaponKey = '';
+      }
+      a.seen = frameNo;
+      a.corpse = false;
+      const x1 = pos.x[id] ?? 0;
+      const z1 = pos.z[id] ?? 0;
+      a.x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
+      a.z = (prev.z[id] ?? z1) + (z1 - (prev.z[id] ?? z1)) * alpha;
+      a.rig.root.position.set(a.x, 0, a.z);
+      a.rig.root.rotation.y = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
+      a.rig.mesh.userData.elite = elite ? 1 : 0;
+      setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
+      a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
+      const state = (en.state[id] ?? 'idle') as EnemyAnim;
+      if (state === 'windup' && (en.stateSteps[id] ?? 0) === 0) a.windup = 0;
+      const speedMul = animateEnemy(
+        a.rig,
+        {
+          kind: sk,
+          state,
+          steps: (en.stateSteps[id] ?? 0) + alpha,
+          awake: !!en.awake[id],
+          speed: en.speed[id] ?? 0,
+          attack: en.attack[id] ?? 0,
+          windup: a.windup,
+          seed: a.seed,
+          figureHeight: a.height,
+          time: frame.time,
+        },
+        a.mem,
+      );
+      a.rig.speedNow = speedMul;
+    }
+
+    // Corpses: same entity as the enemy was; play the death on the same figure, then dissolve.
+    const corpses = w.query(Corpse, Position);
+    for (let k = 0; k < corpses.length; k++) {
+      const ent = corpses[k] as unknown as number;
+      const id = eid(ent);
+      const kind = (co.kind[id] ?? 'standin') as EnemyKind;
+      if (kind === 'drone') continue;
+      const sk = kind as SkinnedEnemy;
+      let a = actors.get(ent);
+      if (!a) {
+        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk]);
+        actors.set(ent, a);
+      }
+      a.seen = frameNo;
+      a.corpse = true;
+      const steps = co.steps[id] ?? 0;
+      const elapsed = ENEMY.corpseSteps - steps + alpha;
+      a.x = pos.x[id] ?? a.x;
+      a.z = pos.z[id] ?? a.z;
+      a.rig.root.position.set(a.x, 0, a.z);
+      a.rig.root.rotation.y = fac.angle[id] ?? a.rig.root.rotation.y;
+      a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
+      animateDeath(a.rig, elapsed, a.seed);
+      a.rig.speedNow = 1;
+      a.rig.mesh.userData.dissolve =
+        steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
+      a.rig.mesh.userData.elite = 0;
+      if (a.weapon && elapsed > 30) {
+        a.weapon.removeFromParent();
+        a.weapon = null;
+      }
+    }
+
+    // Cast stays as long as the level does.
+    for (const key of castKeys) {
+      const a = actors.get(key);
+      if (!a?.cast) continue;
+      a.seen = frameNo;
+      const c = a.cast;
+      const t = frame.time + c.phase;
+      const asideDur = c.aside ? a.rig.duration(c.aside) : 0;
+      if (c.aside && t % c.period < asideDur) a.rig.play(c.aside, 0.25);
+      else a.rig.play(c.loop, 0.25);
+      // Vendors look at the player when near.
+      if (c.station && lookup.player.ok) {
+        const dx = lookup.player.x - a.x;
+        const dz = lookup.player.z - a.z;
+        const near = dx * dx + dz * dz < VENDOR_NOTICE * VENDOR_NOTICE;
+        const target = near ? Math.atan2(dx, dz) : c.angle;
+        a.rig.root.rotation.y = lerpAngle(a.rig.root.rotation.y, target, Math.min(1, frame.dt * 4));
+      }
+      a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
+      a.rig.speedNow = 1;
+    }
+
+    // Remove visuals whose entities are gone.
+    for (const [key, a] of actors) {
+      if (a.seen !== frameNo) {
+        release(a);
+        actors.delete(key);
+      }
+    }
+  }
+
+  function runMixers(frame: FrameInfo): void {
+    // Crowd LOD: nearest `fullDetail` animate every frame; far ones every `farEvery` frames.
+    sorted.length = 0;
+    for (const a of actors.values()) sorted.push(a);
+    sorted.sort(byDistance);
+    const far2 = CROWD.farDistance * CROWD.farDistance;
+    const hide2 = CROWD.hideDistance * CROWD.hideDistance;
+    let full = 0;
+    let shadows = 0;
+    for (const a of sorted) {
+      const speed = a.rig.speedNow;
+      const hidden = a.dist2 > hide2 && a.type !== 'player';
+      a.rig.root.visible = !hidden;
+      const castShadow = !hidden && shadows < ctx.quality.shadowCasters;
+      if (castShadow) shadows++;
+      a.rig.mesh.castShadow = castShadow;
+      if (a.weapon) a.weapon.castShadow = castShadow;
+      const detailed = a.type === 'player' || (full < CROWD.fullDetail && a.dist2 <= far2);
+      if (detailed) full++;
+      const acc = a.rig.acc + frame.dt;
+      if (hidden || (!detailed && (frameNo + a.frameSkip) % CROWD.farEvery !== 0)) {
+        a.rig.acc = Math.min(0.5, acc);
+        continue;
+      }
+      a.rig.acc = 0;
+      a.rig.update(acc, speed);
+      // Hit flash and flinch.
+      const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
+      a.rig.mesh.userData.flash = f;
+      const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
+      a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
+    }
+  }
+
+  function onEvents(events: readonly SimEvent[], frame: FrameInfo): void {
+    for (const e of events) {
+      if (e.type === 'hit') {
+        const a = actors.get(e.target);
+        if (a) {
+          a.flashT0 = frame.time;
+          if (a.type === 'enemy' && !e.killed) a.flinchT0 = frame.time;
+        }
+      } else if (e.type === 'telegraph') {
+        const a = actors.get(e.entity);
+        if (a) a.windup = e.steps;
+      } else if (e.type === 'dodge') {
+        lastDodge.angle = e.angle;
+        lastDodge.tick = frame.tick;
+        if (playerActor) playerActor.dodgeAngle = e.angle;
+      }
+    }
+  }
+
+  function itemName(ent: number): string {
+    const dr = storeOf(sim.world, Drop);
+    const it = dr.item[eid(ent)] as { name?: string } | null | undefined;
+    return it?.name ?? UNNAMED_ITEM;
+  }
+
+  return {
+    group,
+    ready,
+    feedbackOptions,
+    update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
+      if (disposed) return;
+      sim = s;
+      viewTime.value = frame.time;
+      cam.update(ctx.camera);
+      let levelChanged = s.level !== level;
+      for (const e of events) if (e.type === 'level') levelChanged = true;
+      if (loaded && levelChanged) {
+        clearAll();
+        level = s.level;
+        buildCast();
+      } else if (levelChanged) {
+        fx.clear();
+        labels.clear();
+      }
+      if (loaded) {
+        onEvents(events, frame);
+        syncEntities(s, frame);
+        runMixers(frame);
+        afterimages?.update(
+          playerActor?.rig ?? null,
+          playerActor ? storeOf(s.world, Player).state[eid(playerActor.ent)] === 'dodge' : false,
+          frame.tick,
+          frame.time,
+        );
+      }
+      fx.onEvents(events, frame.time, lookup);
+      fx.update(s, frame.alpha, frame.time, frame.dt, cam);
+      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
+      labels.onEvents(events, frame.time, lookup.player);
+      const el = ctx.renderer.domElement;
+      const wpx = el.clientWidth || el.width / Math.max(1, ctx.renderer.getPixelRatio());
+      const hpx = el.clientHeight || el.height / Math.max(1, ctx.renderer.getPixelRatio());
+      labels.update(frame.time, ctx.camera, wpx, hpx, fx.drops.items, frame.focus.x, frame.focus.z, itemName);
+    },
+    floats: () => labels.floats(),
+    loot: () => labels.loot(),
+    debug(): ActorsDebug {
+      let enemies = 0;
+      let corpses = 0;
+      let vendors = 0;
+      for (const a of actors.values()) {
+        if (a.type === 'enemy') {
+          if (a.corpse) corpses++;
+          else enemies++;
+        }
+        if (a.type === 'cast') vendors++;
+      }
+      const m: ActorsDebug['merged'] = {};
+      for (const [id, mc] of merged) m[id] = { sourceMeshes: mc.sourceMeshes, triangles: mc.triangles };
+      return {
+        actors: actors.size,
+        enemies,
+        corpses,
+        vendors,
+        drones: drones.count,
+        drops: fx.drops.count,
+        beams: fx.drops.beamCount,
+        telegraphs: fx.telegraphs.count,
+        trails: fx.trails.count,
+        particles: fx.particles.alive,
+        projectiles: fx.projectiles.count,
+        rigsCreated: pool.created,
+        afterimages: afterimages?.visibleCount ?? 0,
+        playerClip: playerActor?.rig.current ?? '',
+        playerWeapon: playerActor?.weaponKey ?? '',
+        merged: m,
+      };
+    },
+    dispose(): void {
+      disposed = true;
+      for (const a of actors.values()) {
+        if (a.weapon) a.weapon.removeFromParent();
+        a.rig.dispose();
+      }
+      actors.clear();
+      pool.dispose();
+      fx.dispose();
+      drones.dispose();
+      afterimages?.dispose();
+      weapons.dispose();
+      for (const mc of merged.values()) {
+        mc.geometry.dispose();
+        mc.map?.dispose();
+      }
+      merged.clear();
+      for (const m of materials.values()) m.dispose();
+      materials.clear();
+      propMaterial.dispose();
+      for (const m of tinted) m.dispose();
+      ghostMaterial.dispose();
+      group.removeFromParent();
+    },
+  };
+}
+
+function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type: string }): number {
+  if (a.type === 'player') return -1;
+  if (b.type === 'player') return 1;
+  return a.dist2 - b.dist2;
+}

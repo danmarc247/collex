@@ -1,5 +1,6 @@
 import type { AudioEngine } from '../engine/audio/api';
 import type { SimEvent } from '../sim/events';
+import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
 import type { View, ViewContext } from './view/types';
 
@@ -10,6 +11,8 @@ export type ViewFactory = (ctx: ViewContext, sim: Sim) => View | Promise<View>;
 export interface Narrator {
   /** Called once per rendered frame with the events since the last call. */
   update(sim: Sim, events: readonly SimEvent[]): readonly { speaker: string; line: string }[];
+  /** Lines a station says when the player walks up and opens it. */
+  greet(sim: Sim, station: StationKind): readonly { speaker: string; line: string }[];
   /** 0..1 share of interface decay that comes from story progress. */
   decay(): number;
   /** Serialized story state for saving, or null when nothing changed. */

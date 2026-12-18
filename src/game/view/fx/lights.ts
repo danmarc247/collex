@@ -1,0 +1,71 @@
+/**
+ * A tiny pool of real point lights (2 on low, 3 on mid and high) for explosions, static bursts,
+ * muzzle flashes and zaps. The lights stay in the scene at intensity 0 when idle: adding and
+ * removing lights would change every lit material's program and stall the frame.
+ * A new flash takes a free light, or the one closest to finishing.
+ */
+import * as THREE from 'three/webgpu';
+import { LIGHTS } from './fx-tuning';
+
+export type FlashKind = 'muzzle' | 'explosion' | 'static' | 'zap';
+
+interface Slot {
+  light: THREE.PointLight;
+  t0: number;
+  life: number;
+  peak: number;
+}
+
+export class FlashLights {
+  readonly group = new THREE.Group();
+  private slots: Slot[] = [];
+
+  constructor(count: number) {
+    this.group.name = 'fx_lights';
+    for (let i = 0; i < count; i++) {
+      const light = new THREE.PointLight(0xffffff, 0, 6, 2);
+      light.castShadow = false;
+      this.group.add(light);
+      this.slots.push({ light, t0: -1e9, life: 1, peak: 0 });
+    }
+  }
+
+  flash(kind: FlashKind, x: number, z: number, time: number, y: number = LIGHTS.height): void {
+    if (this.slots.length === 0) return;
+    const p = LIGHTS[kind];
+    let best = this.slots[0] as Slot;
+    let bestLeft = Number.POSITIVE_INFINITY;
+    for (const s of this.slots) {
+      const left = s.t0 + s.life - time;
+      if (left < bestLeft) {
+        bestLeft = left;
+        best = s;
+      }
+    }
+    best.t0 = time;
+    best.life = p.life;
+    best.peak = p.intensity;
+    best.light.color.setHex(p.color);
+    best.light.distance = p.distance;
+    best.light.position.set(x, y, z);
+  }
+
+  update(time: number): void {
+    for (const s of this.slots) {
+      const k = (time - s.t0) / s.life;
+      s.light.intensity = k >= 0 && k < 1 ? s.peak * (1 - k) * (1 - k) : 0;
+    }
+  }
+
+  clear(): void {
+    for (const s of this.slots) {
+      s.t0 = -1e9;
+      s.light.intensity = 0;
+    }
+  }
+
+  dispose(): void {
+    for (const s of this.slots) s.light.dispose();
+    this.group.removeFromParent();
+  }
+}

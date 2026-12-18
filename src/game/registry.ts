@@ -8,6 +8,11 @@ import type { GameModules, Narrator, ViewFactory } from './modules';
  */
 export interface RegistryOptions {
   testMode: boolean;
+  seed: number;
+  /** Saved story state, or null. */
+  story: string | null;
+  /** Base URL of the site, for fetching the compiled story. */
+  base: string;
   /** Reports a module that could not be loaded. */
   warn(name: string, reason: unknown): void;
 }
@@ -34,6 +39,13 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       return view;
     });
   }
-  const narrator: Narrator | null = null;
+  const narrator = await optional<Narrator>('story', opts, async () => {
+    const [{ createNarrator }, response] = await Promise.all([
+      import('./story/narrator'),
+      fetch(`${opts.base}story/collex.json`),
+    ]);
+    if (!response.ok) throw new Error(`story file: ${response.status}`);
+    return createNarrator(await response.text(), opts.seed, opts.story);
+  });
   return { views, audio, narrator };
 }

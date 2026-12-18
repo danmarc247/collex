@@ -6,7 +6,7 @@ import type { SceneId } from '../sim/actions';
 import { createGame } from './game';
 import { type GameHooks, stats } from './hooks';
 import { loadModules } from './registry';
-import { loadRawSave, loadSettings } from './storage';
+import { loadRawSave, loadSettings, loadStory } from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -68,11 +68,18 @@ async function boot(): Promise<void> {
   applyLook(renderer);
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
-  const [settings, rawSave, modules] = await Promise.all([
+  const [settings, rawSave, story] = await Promise.all([
     loadSettings(),
     testMode ? Promise.resolve(undefined) : loadRawSave(),
-    loadModules({ testMode, warn: (name, reason) => console.warn(`module ${name} unavailable`, reason) }),
+    testMode ? Promise.resolve(null) : loadStory(),
   ]);
+  const modules = await loadModules({
+    testMode,
+    seed,
+    story,
+    base: import.meta.env.BASE_URL,
+    warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
+  });
   const game = await createGame({
     canvas,
     hudRoot,
