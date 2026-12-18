@@ -36,6 +36,17 @@ export interface GameHooks {
   setCamera(name: string): Promise<void>;
   /** Returns frame statistics. Never stored in the snapshot. */
   bench(frames: number): Promise<BenchResult>;
+  /** Where things are, for scripted play in tests and screenshots. Not part of the snapshot. */
+  probe(): Probe;
+}
+
+export interface Probe {
+  /** Nearest living enemy to the player, or null. */
+  enemy: { x: number; z: number; dist: number; awake: boolean } | null;
+  /** Stations of the level with their distance to the player. */
+  stations: { kind: string; x: number; z: number; dist: number }[];
+  exitOpen: boolean;
+  openStation: string | null;
 }
 
 declare global {

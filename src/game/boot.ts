@@ -38,6 +38,7 @@ const hooks: GameHooks = {
   setActions: () => {},
   setCamera: async () => {},
   bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
+  probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
 };
 if (exposeHooks) window.__game = hooks;
 
@@ -100,6 +101,7 @@ async function boot(): Promise<void> {
     setActions: game.setActions,
     setCamera: game.setCamera,
     bench: game.bench,
+    probe: game.probe,
   });
   hooks.ready = true;
 }

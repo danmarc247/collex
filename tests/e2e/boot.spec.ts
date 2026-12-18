@@ -55,3 +55,53 @@ test('two fresh pages with the same seed and inputs agree', async ({ page, conte
   const strip = (s: unknown) => ({ ...(s as object), drawCalls: 0, triangles: 0 });
   expect(strip(snaps[0])).toEqual(strip(snaps[1]));
 });
+
+test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) => {
+  await boot(page, 'tenement');
+  const snap = await page.evaluate(async () => {
+    const g = window.__game;
+    if (!g) throw new Error('no hooks');
+    for (let n = 0; n < 160 && g.snapshot().kills < 3; n++) {
+      const t = g.probe().enemy;
+      if (!t || g.snapshot().flow !== 'playing') break;
+      const far = t.dist > 2.2;
+      g.setActions({ moveTo: far ? { x: t.x, z: t.z } : null, aimX: t.x, aimZ: t.z, attack: !far });
+      g.step(6);
+    }
+    await g.frame();
+    return g.snapshot();
+  });
+  expect(snap.kills).toBeGreaterThanOrEqual(3);
+  expect(snap.paintCells).toBeGreaterThan(0);
+  expect(snap.drawCalls).toBeLessThanOrEqual(BUDGET.drawCalls);
+  expect(snap.triangles).toBeLessThanOrEqual(BUDGET.triangles);
+});
+
+test('walking up to Merchant-09 and interacting opens the shop, and a stim can be bought', async ({
+  page,
+}) => {
+  await boot(page, 'hub');
+  const result = await page.evaluate(async () => {
+    const g = window.__game;
+    if (!g) throw new Error('no hooks');
+    const merchant = g.probe().stations.find((s) => s.kind === 'merchant');
+    if (!merchant) throw new Error('no merchant');
+    for (let n = 0; n < 200; n++) {
+      const m = g.probe().stations.find((s) => s.kind === 'merchant');
+      if (!m || m.dist < 1.6) break;
+      g.setActions({ moveTo: { x: merchant.x, z: merchant.z } });
+      g.step(6);
+    }
+    g.setActions({ moveTo: null, interact: true });
+    await g.frame();
+    const open = g.probe().openStation;
+    const before = g.snapshot().scrip;
+    return { open, before };
+  });
+  expect(result.open).toBe('merchant');
+  await expect(page.getByTestId('station-panel')).toBeVisible();
+  await page.getByTestId('buy-stim').click();
+  await page.evaluate(() => window.__game?.frame());
+  const after = await page.evaluate(() => window.__game?.snapshot().scrip);
+  expect(after).toBeLessThan(result.before);
+});

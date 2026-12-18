@@ -15,7 +15,7 @@ import { summarize } from '../sim/summary';
 import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { createFlow } from './flow';
-import { type BenchResult, type GameSnapshot, stats } from './hooks';
+import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import type { HudIntents, Settings } from './hud/state';
 import { createHudSync } from './hudSync';
@@ -61,6 +61,7 @@ export interface Game {
   setActions(a: Partial<Actions>): void;
   setCamera(name: string): Promise<void>;
   bench(frames: number): Promise<BenchResult>;
+  probe(): Probe;
   dispose(): void;
 }
 
@@ -203,6 +204,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     a.interact = false;
   }
 
+  /** Interact next to a vendor opens its panel; anything else is left to the simulation. */
+  function openNearStation(): boolean {
+    const near = run()?.nearStation ?? '';
+    if (near === '' || near === 'exit') return false;
+    store.setState({ openStation: near });
+    audio?.ui('open');
+    for (const l of modules.narrator?.greet(sim, near) ?? []) sync.bark(l.speaker, l.line);
+    return true;
+  }
+
   function readInput(dt: number): void {
     const b = rig.basis();
     const fwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
@@ -217,14 +228,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (input.moveClick) actions.moveTo = { x: aim.x, z: aim.z };
     if (fwd !== 0 || side !== 0) actions.moveTo = null;
     if (input.pressed('stim')) pending.push({ type: 'useStim' });
-    if (input.pressed('interact')) {
-      const near = run()?.nearStation ?? '';
-      if (near !== '' && near !== 'exit') {
-        store.setState({ openStation: near });
-        audio?.ui('open');
-        for (const l of modules.narrator?.greet(sim, near) ?? []) sync.bark(l.speaker, l.line);
-      } else latch.interact = true;
-    }
+    if (input.pressed('interact') && !openNearStation()) latch.interact = true;
     const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);
     if (turn !== 0) rig.rotate(turn * 1.9 * dt);
     if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
@@ -392,10 +396,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const heldActions = (): Actions => {
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
+    if (a.interact && openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
     testActions.interact = false;
     return a;
+  };
+  /** Test mode has no wall clock: a presented frame covers the steps run since the last one. */
+  let presentedTick = 0;
+  const steppedSeconds = () => {
+    const t = tick();
+    const dt = Math.max(1, t - presentedTick) * STEP;
+    presentedTick = t;
+    return dt;
   };
   const settle = async () => {
     while (rebuilding) await raf();
@@ -419,7 +432,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       simStep(heldActions());
       await settle();
       await raf();
-      present(1, STEP);
+      present(1, steppedSeconds());
     },
     setActions(a) {
       Object.assign(testActions, a);
@@ -429,7 +442,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       await settle();
       rig.setNamed(name as CameraName, playerPosition(1));
       await raf();
-      present(1, STEP);
+      present(1, steppedSeconds());
     },
     async bench(frames) {
       const cpu: number[] = [];
@@ -450,6 +463,28 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         frameMs: stats(frame),
         drawCalls: renderer.info.render.drawCalls,
         triangles: renderer.info.render.triangles,
+      };
+    },
+    probe() {
+      const p = playerPosition(1);
+      let enemy: Probe['enemy'] = null;
+      sim.world.query(Enemy, Position).forEach((e) => {
+        const E = e.get(Enemy);
+        const q = e.get(Position);
+        if (!E || !q) return;
+        const dist = Math.hypot(q.x - p.x, q.z - p.z);
+        if (!enemy || dist < enemy.dist) enemy = { x: q.x, z: q.z, dist, awake: E.awake };
+      });
+      return {
+        enemy,
+        stations: sim.level.stations.map((s) => ({
+          kind: s.kind,
+          x: s.x,
+          z: s.z,
+          dist: Math.hypot(s.x - p.x, s.z - p.z),
+        })),
+        exitOpen: run()?.exitOpen ?? false,
+        openStation: store.getState().openStation,
       };
     },
     dispose() {
