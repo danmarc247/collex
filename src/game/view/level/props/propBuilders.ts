@@ -81,19 +81,30 @@ function dumpster(k: PartKit): void {
 }
 
 function vending(k: PartKit): void {
-  k.box(0.95, 1.95, 0.8, 0, 0, 0, C.plastic, plastic);
-  // Lit front panel with product rows.
-  k.panel(0.6, 1.25, -0.12, 1.15, 0.405, C.cyan, { emissive: 1.6, roughness: 0.2 });
-  for (let r = 0; r < 5; r++)
+  k.bevel(0.95, 1.95, 0.8, 0.04, 0, 0, 0, C.plastic, plastic);
+  // Lit front panel in a steel bezel, product rows on coil shelves, keypad, coin slot, chute.
+  k.bevel(0.66, 1.31, 0.03, 0.01, -0.12, 0.5, 0.4, C.darkSteel, metal);
+  k.panel(0.6, 1.25, -0.12, 1.15, 0.418, C.cyan, { emissive: 1.6, roughness: 0.2 });
+  for (let r = 0; r < 5; r++) {
+    k.box(0.58, 0.012, 0.06, -0.12, 0.6 + r * 0.22, 0.42, C.darkSteel, metal);
     for (let c = 0; c < 4; c++) {
       const col = [C.magenta, C.amber, C.crimson, C.hazardWhite][(r + c) % 4] ?? C.amber;
-      k.box(0.09, 0.14, 0.05, -0.36 + c * 0.16, 0.62 + r * 0.22, 0.41, col, { emissive: 0.5 });
+      k.bevel(0.09, 0.14, 0.05, 0.012, -0.36 + c * 0.16, 0.62 + r * 0.22, 0.43, col, { emissive: 0.5 });
     }
-  k.box(0.22, 1.1, 0.02, 0.32, 0.7, 0.405, C.darkSteel, metal);
+  }
+  k.bevel(0.22, 1.1, 0.03, 0.01, 0.32, 0.7, 0.405, C.darkSteel, metal);
+  for (let i = 0; i < 6; i++)
+    k.box(0.05, 0.035, 0.012, 0.28 + (i % 2) * 0.08, 1.0 + Math.floor(i / 2) * 0.06, 0.425, C.steel, metal);
+  k.box(0.14, 0.05, 0.012, 0.32, 1.22, 0.425, 0x3cff9a, { emissive: 2, fx: FX.SCREEN });
   k.box(0.1, 0.08, 0.02, 0.32, 1.35, 0.42, C.magenta, { emissive: 2.5 });
-  k.box(0.6, 0.2, 0.06, -0.12, 0.22, 0.41, C.rubber);
+  k.box(0.02, 0.1, 0.012, 0.32, 0.85, 0.425, 0x000000);
+  k.bevel(0.6, 0.2, 0.06, 0.02, -0.12, 0.22, 0.41, C.rubber, { roughness: 0.7 });
+  k.box(0.5, 0.02, 0.03, -0.12, 0.3, 0.45, C.darkSteel, metal);
+  // Side vent, caution tag and a dead bulb strip on top.
+  for (let i = 0; i < 5; i++) k.box(0.012, 0.5, 0.01, -0.478, 0.9 + i * 0.0, -0.2 + i * 0.08, C.rubber);
+  k.box(0.12, 0.08, 0.004, 0.32, 0.6, 0.422, C.hazardYellow, { roughness: 0.6 });
   // Top sign.
-  k.box(0.95, 0.22, 0.04, 0, 1.95, 0.38, C.magenta, { emissive: 2.2 });
+  k.bevel(0.95, 0.22, 0.04, 0.012, 0, 1.95, 0.38, C.magenta, { emissive: 2.2 });
 }
 
 function telescreen(k: PartKit): void {

@@ -3,6 +3,7 @@
  * once with PMREM and used as scene.environment, so wet and glossy surfaces pick up cyan,
  * magenta, sodium and ultraviolet reflections without any HDRI download.
  */
+import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { ATMOSPHERE, PALETTE } from '../tuning';
 
@@ -22,7 +23,14 @@ const PANELS: Panel[] = [
   { color: 0x2a3a58, strength: 0.6, pos: [0, 9, 0], size: [18, 18] },
 ];
 
-export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.RenderTarget {
+/** Gain on the night-street HDRI when it is wrapped around the neon panels. */
+const HDRI_GAIN = 0.85;
+
+/** `hdri` (equirectangular, optional) adds the real night street behind the neon panels. */
+export function createNeonEnvironment(
+  renderer: THREE.WebGPURenderer,
+  hdri: THREE.Texture | null = null,
+): THREE.RenderTarget {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(ATMOSPHERE.background);
   const geos: THREE.BufferGeometry[] = [];
@@ -35,6 +43,14 @@ export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.Ren
     mesh.position.set(...p.pos);
     mesh.lookAt(0, 1, 0);
     scene.add(mesh);
+    geos.push(geo);
+    mats.push(mat);
+  }
+  if (hdri) {
+    const geo = new THREE.SphereGeometry(40, 32, 16);
+    const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
+    mat.colorNode = texture(hdri).rgb.mul(HDRI_GAIN);
+    scene.add(new THREE.Mesh(geo, mat));
     geos.push(geo);
     mats.push(mat);
   }

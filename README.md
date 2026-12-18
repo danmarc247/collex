@@ -1,6 +1,6 @@
 # Collex
 
-**Build 102** (see [`src/build.ts`](src/build.ts)) · first playable alpha, visual polish in progress
+**Build 103** (see [`src/build.ts`](src/build.ts)) · first playable alpha, visual polish in progress
 
 Collex is a local, single-player, top-down science-fiction action RPG for the browser. You play Unit K-04, "The Auditor", in Sector Zero: a megacity of wet concrete and failing neon where it never stops raining, and where every ambush, vendor and lucky drop is slowly revealed to be staged for you alone.
 
@@ -39,18 +39,18 @@ This README describes what exists in the repository right now. It is updated wit
 
 | Area | Path | State |
 |---|---|---|
-| Simulation (movement, combat, enemies, loot, rating, travel, saves) | `src/sim/` | playable, 59 tests |
+| Simulation (movement, combat, enemies, loot, rating, travel, saves) | `src/sim/` | playable, with the rulebook gap tests |
 | Level generation, hub, reference arena | `src/sim/level/` | playable, 23 tests |
 | Items and hub economy | `src/sim/items/`, `src/sim/economy/` | playable, 45 tests |
-| Environment rendering | `src/game/view/level/` | first polish round done, second round interrupted |
-| Characters and combat effects | `src/game/view/actors/`, `src/game/view/fx/` | polish interrupted, committed as work in progress |
+| Environment rendering | `src/game/view/level/` | second polish round done (readable light, thick paint, parallax, detailed hub stations) |
+| Characters and combat effects | `src/game/view/actors/`, `src/game/view/fx/` | polished: clear-coat materials, role rims, restrained effects |
 | Post stack and colour grade | `src/engine/look.ts` | working |
 | Audio engine | `src/engine/audio/` | working, not yet listened to by a person |
 | HUD and menus | `src/game/hud/` | working |
-| Story in ink | `story/`, `src/game/story/` | written, barks and greetings wired; conversations with choices are not shown yet |
+| Story in ink | `story/`, `src/game/story/` | written; barks, greetings and conversations with choices wired |
 | Game loop, boot, test hooks | `src/game/game.ts`, `src/game/boot.ts` | working |
 
-Last full verification (`npm run verify`) on this build: 239 unit tests, 40 browser tests, production build, 8 end-to-end tests and 3 OpenSpec changes, all passing.
+Last full verification (`npm run verify`) on this build: 263 unit tests, 49 browser tests, production build, 8 end-to-end tests and 3 OpenSpec changes, all passing.
 
 ## Gallery
 
@@ -449,7 +449,7 @@ Whole-frame counters (every pass: shadows, scene, post), seed 7, WebGL 2 fallbac
 
 | Scene | Low: calls / triangles | Mid: calls / triangles |
 |---|---|---|
-| Hub | 71 / 83k | 113 / 272k |
+| Hub | 71 / 132k | 113 / 322k (365k with the Prop Table open) |
 | Tenement Row | 62 / 80k | 103 / 139k |
 | Tenement Row, fight | not measured | 129 / 276k |
 | Foundry Vaults | 71 / 144k | 108 / 289k |
@@ -462,7 +462,7 @@ xychart-beta
   title "Triangles per frame at the mid tier (limit 500k)"
   x-axis [hub, tenement, "tenement fight", foundry, "foundry fight", stacks, reference]
   y-axis "Thousand triangles" 0 --> 500
-  bar [272, 139, 276, 289, 306, 235, 90]
+  bar [322, 139, 276, 289, 306, 235, 90]
 ```
 
 Simulation step time (`npm run bench`): 0.05 ms mean with 30 awake enemies, 0.18 ms with 120, 0.27 ms on Stacks floor 5 with every enemy awake. Frame time on real hardware has not been measured: cloud sessions have no GPU.
@@ -482,11 +482,11 @@ Sound uses no files.
 
 ## Known gaps
 
-- The look still needs the owner's sign-off; the second environment round and the character polish were stopped mid-task.
-- Paint splats still read as flat shapes; station landmarks and code-built props lack a detail pass; height maps and the environment map are loaded but not yet used.
+- The look still needs the owner's sign-off.
+- Paint under a strong lamp still washes out; four weapon classes and the drones lack a detail pass; reflections of the environment map on wet ground are not confirmed by eye.
 - Characters are small stylized figures. A more detailed rigged pack must be downloaded by the owner (see the `assets-sourcing` skill).
-- Story conversations with choices have no HUD panel yet; the finale scene and the Collapse sequence are not built.
-- The Second Take cue core, Strip Paint and Re-Socket are not implemented; conditional affixes apply unconditionally (listed in the rulebook's disagreement table).
+- The finale scene and the Collapse sequence are not built; story title cards and interface decay are open.
+- Remaining rulebook disagreements (boss tier multiplier, Static Debt relic, Prop-Tool, Friction decay, Compliance bands) are listed in the rulebook's design document.
 - Audio has not been listened to; the WebGPU path has not been run.
 - Several fields of `GAME.md` are assumptions waiting for the owner.
 
@@ -497,3 +497,4 @@ Sound uses no files.
 | 100 | Tooling, contracts, first assets, items and economy, engine modules |
 | 101 | Simulation, level generation, audio, HUD, story, level and actor views, game loop; full verification green |
 | 102 | Visual polish: colour grade, room-by-room light palette, wet ground with decals, dressed walls, scanned props and richer textures, hazy city below, character gear and impostors (in progress); frame counters cover all passes; detailed README |
+| 103 | Story conversation panel with choices; rulebook gaps closed (conditional affixes, Strip Paint, Re-Socket, Second Take); second environment round and character polish finished; gallery recaptured |

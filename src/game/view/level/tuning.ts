@@ -80,11 +80,11 @@ export const ATMOSPHERE = {
   heightFogDensity: 0.05,
   /** Fog toward the void below the map (thick rain-filled abyss). */
   abyssFogDensity: 0.09,
-  hemiSky: 0x1c3048,
-  hemiGround: 0x05070a,
-  hemiIntensity: 0.42,
+  hemiSky: 0x2a4666,
+  hemiGround: 0x0c1118,
+  hemiIntensity: 1.1,
   /** scene.environmentIntensity of the generated neon environment. */
-  environmentIntensity: 0.32,
+  environmentIntensity: 0.5,
 } as const;
 
 /** The real city far below the set (atmosphere/abyss.ts). Metres unless noted. */
@@ -159,7 +159,7 @@ export const LIGHTNING = {
 /** The one shadow-casting "sodium floodlight" key light. */
 export const KEY_LIGHT = {
   color: 0xffb070,
-  intensity: 0.6,
+  intensity: 1.5,
   /** Direction the light comes from (normalised in code). */
   from: { x: -0.55, y: 1, z: -0.35 },
   distance: 30,
@@ -301,6 +301,9 @@ export const FLOOR: Record<number, FloorLook> = {
 
 /** Procedural ground detail shared by all floor kinds. */
 export const GROUND = {
+  /** Parallax shift (texture repeats) and the darkening of low spots (1 = none), detailed tiers. */
+  parallax: 0.035,
+  cavity: 0.55,
   /** Large-scale brightness variation (metres per feature, strength). */
   macroScale: 23,
   macro: 0.45,
@@ -382,14 +385,19 @@ export const PAINT = {
   /** Colours by Paint id (index), sRGB. Index 0 unused. */
   colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
   /** Emissive gain per paint id (bioluminescent paint glows, foam and void do not). */
-  glow: [0, 0.55, 0.3, 0.2, 0.35, 0.12, 0.02, 0],
-  roughness: 0.1,
+  glow: [0, 0.3, 0.1, 0.08, 0.14, 0.05, 0.01, 0],
+  roughness: 0.3,
   /** Clearcoat roughness on paint (detailed tiers): the sharp highlight. */
-  coatRoughness: 0.03,
+  coatRoughness: 0.12,
   /** Pigment albedo multiplier (keeps saturation under control). */
   pigment: 0.72,
   /** Darkening of the pooled rim of a splat. */
-  rimDarken: 0.5,
+  rimDarken: 0.62,
+  /** Brightening of the domed middle of a splat. */
+  domeLift: 0.15,
+  /** Wet glint of the key light on the film: gain and tightness. */
+  glint: 0.35,
+  glintPower: 90,
   /** Coverage cut: threshold, its noise swing, edge softness, noise scale (metres). */
   threshold: 0.4,
   edgeNoise: 0.45,
@@ -399,8 +407,8 @@ export const PAINT = {
   grainScale: 3.1,
   grainRelief: 0.12,
   /** Normal tilt from paint thickness (detailed tiers), extra at the rim. */
-  relief: 3.2,
-  rimRelief: 2.5,
+  relief: 4.5,
+  rimRelief: 3.2,
   /** Drips and speckles per splat. */
   speckles: 20,
   drips: 7,
@@ -409,10 +417,13 @@ export const PAINT = {
 /** Walls. */
 export const WALLS = {
   height: 2.6,
-  tint: 0x34373b,
+  tint: 0x4a4d52,
   /** Scan variation kept (> 1 exaggerates stains and pores). */
   contrast: 1.35,
   normalScale: 1.6,
+  /** Parallax shift (texture repeats) and darkening of low spots, detailed tiers. */
+  parallax: 0.04,
+  cavity: 0.6,
   /** Darkening of the lowest metre (grime, splash-back). */
   grime: 0.6,
   /** Wet streaks running down from the cap. */
@@ -426,10 +437,10 @@ export const WALLS = {
   capDepth: 0.07,
   capRise: 0.03,
   capInset: 0.05,
-  capColor: 0x1a1e24,
+  capColor: 0x3a3d40,
   /** Cold rim light on the cap: colour and emissive strength. */
-  rimColor: 0x3d6fa8,
-  rimGain: 0.3,
+  rimColor: 0x5a6068,
+  rimGain: 0.05,
   topColor: 0x090b0e,
   /** Set backs (faces onto the void): how far below the floor they hang. */
   backDrop: 3.2,
@@ -464,7 +475,7 @@ export const LIGHT_POOL = {
   /** Seconds for a slot to fade out or in when reassigned. */
   fade: 0.18,
   /** Multiplier from level intensity to PointLight intensity. */
-  intensityScale: 17,
+  intensityScale: 26,
   /** Per light kind multiplier (signs and screens are decoration, lamps light the room). */
   kindScale: {
     tube: 0.8,

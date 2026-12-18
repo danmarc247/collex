@@ -59,6 +59,13 @@ export class PaintLayer {
     this.marks++;
   }
 
+  /** Removes every mark (the Prop Table's Strip Paint). */
+  clear(): void {
+    this.g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.dirty = true;
+    this.marks = 0;
+  }
+
   /** Uploads the canvas if it changed. Call once per frame. */
   flush(): void {
     if (!this.dirty) return;

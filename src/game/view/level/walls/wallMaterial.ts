@@ -42,6 +42,7 @@ import { lineOfSightFade } from '../../../../engine/fx/lineOfSight';
 import { sampleNoise } from '../../../../engine/fx/noiseTexture';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { antiTiledScan } from '../../../../engine/materials/antiTile';
+import { parallaxUv } from '../../../../engine/materials/parallax';
 import { normaliseAlbedo } from '../../../../engine/materials/surfaceTint';
 import { sampleAtlasTile } from '../floor/decalSampler';
 import { GLYPHS, TILE } from '../kit/atlas';
@@ -94,7 +95,21 @@ export function createWallMaterial(
   const y = positionWorld.y;
   const wuv = uv();
   const along = wuv.x;
-  const uvT = wuv.div(maps.tile);
+  let uvT = wuv.div(maps.tile);
+  let cavity: FloatNode = float(1);
+  if (detail && maps.height) {
+    const nW = normalLocal;
+    const toEye = normalize(cameraPosition.sub(positionWorld));
+    const vN = toEye.dot(nW).max(0.3);
+    const par = parallaxUv(
+      maps.height,
+      uvT,
+      vec2(toEye.dot(vec3(nW.z.abs(), 0, nW.x.abs())), toEye.y).div(vN),
+      WALLS.parallax,
+    );
+    uvT = par.uv;
+    cavity = mix(float(WALLS.cavity), float(1), smoothstep(0.15, 0.7, par.height));
+  }
 
   // Concrete scan.
   const scan = antiTiledScan(maps, uvT, { breakup: detail, salt: 2, maskScale: 3 });
@@ -227,6 +242,7 @@ export function createWallMaterial(
 
   // Compose the face.
   let face: Vec3Node = concrete
+    .mul(cavity)
     .mul(grime)
     .mul(float(1).sub(drip.mul(0.55)))
     .mul(float(1).sub(seam.mul(0.55)))

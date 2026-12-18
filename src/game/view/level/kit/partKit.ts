@@ -9,6 +9,7 @@
  * Convention: +y up, front faces +z, pivot at the ground centre.
  */
 
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 
@@ -98,6 +99,35 @@ export class PartKit {
     o: PartOptions = {},
   ): this {
     return this.add(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, hex, o);
+  }
+
+  /** Bevelled box (rounded edges, radius r) with its base at y: casings, counters, housings. */
+  bevel(
+    w: number,
+    h: number,
+    d: number,
+    r: number,
+    x: number,
+    y: number,
+    z: number,
+    hex: number,
+    o: PartOptions = {},
+  ): this {
+    return this.add(new RoundedBoxGeometry(w, h, d, 2, r), x, y + h / 2, z, hex, o);
+  }
+
+  /** Hanging cable between two points: a drooping tube (sag in metres) as a thin rubber pipe. */
+  cable(
+    a: [number, number, number],
+    b: [number, number, number],
+    sag: number,
+    r = 0.015,
+    hex = 0x0e0f11,
+    o: PartOptions = {},
+  ): this {
+    const mid = new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag * 2, (a[2] + b[2]) / 2);
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...a), mid, new THREE.Vector3(...b));
+    return this.add(new THREE.TubeGeometry(curve, 8, r, 4, false), 0, 0, 0, hex, { roughness: 0.5, ...o });
   }
 
   /** Upright cylinder with its base at y. */

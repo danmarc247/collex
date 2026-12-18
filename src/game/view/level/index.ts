@@ -14,7 +14,13 @@
  * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
-import { loadProp, loadSurface, type PropTemplate, type SurfaceMaps } from '../../../engine/assets/loader';
+import {
+  loadEnvironment,
+  loadProp,
+  loadSurface,
+  type PropTemplate,
+  type SurfaceMaps,
+} from '../../../engine/assets/loader';
 import { PROPS as PROP_MODELS, type PropId, type SurfaceId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
 import type { Level, PropKind } from '../../../sim/level/schema';
@@ -138,6 +144,18 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     env = null;
   }
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null);
+  if (tier.detail) {
+    // Detailed tiers: real night street behind the neon panels, for wet-ground reflections.
+    loadEnvironment()
+      .then((hdri) => {
+        if (disposed) return;
+        const next = createNeonEnvironment(ctx.renderer, hdri);
+        ctx.scene.environment = next.texture;
+        env?.dispose();
+        env = next;
+      })
+      .catch(() => {});
+  }
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize);
   const pool = new LightPool(level, ctx.quality.pointLights, group);
@@ -181,7 +199,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   const build = async () => {
     const ids = neededSets(level, tier.detail);
-    const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
+    const loaded = await Promise.all(ids.map((id) => loadSurface(id, { height: tier.detail })));
     if (disposed) return;
     const maps = new Map<SurfaceId, SurfaceMaps>();
     ids.forEach((id, i) => {
@@ -229,6 +247,9 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         break;
       case 'foam':
         paint.foam(e.x, e.z);
+        break;
+      case 'paintStripped':
+        paint.clear();
         break;
       case 'propBreak':
         if (props) props.breakByTag(e.kind);

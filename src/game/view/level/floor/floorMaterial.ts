@@ -15,6 +15,7 @@
  *  5. Paint splats: thick glossy pigment with darker rims and relief, glowing faintly.
  */
 import {
+  cameraPosition,
   cameraViewMatrix,
   float,
   fract,
@@ -23,6 +24,7 @@ import {
   mix,
   normalize,
   positionWorld,
+  pow,
   smoothstep,
   step,
   vec2,
@@ -37,9 +39,10 @@ import { rainRipples } from '../../../../engine/fx/ripples';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { puddleNoise } from '../../../../engine/fx/wetness';
 import { antiTiledScan } from '../../../../engine/materials/antiTile';
+import { parallaxUv } from '../../../../engine/materials/parallax';
 import { normaliseAlbedo } from '../../../../engine/materials/surfaceTint';
 import type { PaintLayer } from '../paint/paintLayer';
-import { type FloorLook, GROUND, PAINT, WATER, WEATHER } from '../tuning';
+import { type FloorLook, GROUND, KEY_LIGHT, PAINT, WATER, WEATHER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { sampleDecals } from './decalSampler';
 import { sampleField } from './fieldMap';
@@ -78,7 +81,15 @@ const tsToWorld = (n: Vec3Node): Vec3Node => normalize(vec3(n.x, n.z, n.y.negate
 export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandardNodeMaterial {
   const { maps, look, paint, uniforms: u } = o;
   const p = positionWorld.xz;
-  const uvT = vec2(p.x, p.y.negate()).div(maps.tile);
+  let uvT = vec2(p.x, p.y.negate()).div(maps.tile);
+  let cavity: FloatNode = float(1);
+  if (o.detail && maps.height) {
+    // Parallax: tangent frame is u = +x, v = -z; view vector from the surface to the camera.
+    const V = normalize(cameraPosition.sub(positionWorld));
+    const par = parallaxUv(maps.height, uvT, vec2(V.x, V.z.negate()).div(V.y.max(0.35)), GROUND.parallax);
+    uvT = par.uv;
+    cavity = mix(float(GROUND.cavity), float(1), smoothstep(0.15, 0.7, par.height));
+  }
 
   // 1. Ground.
   const a = antiTiledScan(maps, uvT, { breakup: true, salt: look.normalScale });
@@ -113,7 +124,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .sub(0.5)
     .mul(GROUND.macro * 2)
     .add(1);
-  albedo = albedo.mul(macro);
+  albedo = albedo.mul(macro).mul(cavity);
   // Rain makes all ground damp: darker and glossier, broken up by the macro noise.
   const damp = float(look.damp).mul(n1.g.mul(0.8).add(0.6)).min(1);
 
@@ -187,7 +198,8 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const pigment = pc.rgb
     .mul(PAINT.pigment)
     .mul(float(1).sub(rim.mul(PAINT.rimDarken)))
-    .mul(grain.mul(0.16).add(0.92));
+    .mul(grain.mul(0.16).add(0.92))
+    .mul(inner.mul(PAINT.domeLift).add(1));
   let paintTilt: Vec3Node = vec3(0, 0, 0);
   if (o.detail) {
     const e = 0.6 / paint.ppm;
@@ -219,7 +231,16 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .add(grime.mul(0.08))
     .clamp(0.04, 1);
   const dampRough = mix(dryRough, float(GROUND.dampRoughness), damp);
-  const emissive = paintGlow(pc.rgb, coverage.mul(inner.mul(0.7).add(0.3)));
+  // Wet specular glint: Blinn highlight of the key light on the domed, tilted film. Painted in
+  // as emission so it also shows on tiers without clearcoat and survives the dim key.
+  const keyDir = new THREE.Vector3(KEY_LIGHT.from.x, KEY_LIGHT.from.y, KEY_LIGHT.from.z).normalize();
+  const viewDir = normalize(cameraPosition.sub(positionWorld));
+  const half = normalize(viewDir.add(vec3(keyDir.x, keyDir.y, keyDir.z)));
+  const spec = pow(paintWorld.dot(half).max(0), float(PAINT.glintPower))
+    .mul(coverage)
+    .mul(o.detail ? 1 : 0);
+  const glint = vec3(1, 0.86, 0.7).mul(spec).mul(PAINT.glint);
+  const emissive = paintGlow(pc.rgb, coverage.mul(inner.mul(0.7).add(0.3))).add(glint);
   const oil = d.gloss.mul(d.dark).min(1);
 
   let mat: THREE.MeshStandardNodeMaterial;
