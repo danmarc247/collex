@@ -1,0 +1,281 @@
+import { getContext } from 'tone';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import type { AudioMix, ListenerState } from '../../src/engine/audio/api';
+import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine';
+import { createAudioEngine } from '../../src/engine/audio/index';
+import { AUDIO_TUNING } from '../../src/engine/audio/layers';
+import { SOUNDS } from '../../src/engine/audio/sounds';
+import { levels, toDb } from '../../src/engine/audio/synth';
+import type { SimEvent } from '../../src/sim/events';
+import type { LevelLight, Zone } from '../../src/sim/level/schema';
+import { ZONES } from '../../src/sim/level/schema';
+
+const listener = (tick = 0, x = 0, z = 0): ListenerState => ({ x, z, azimuth: 0.4, tick });
+const mixOf = (zone: Zone, extra: Partial<AudioMix> = {}): AudioMix => ({
+  zones: { [zone]: 1 },
+  combat: 0,
+  compliance: 0,
+  friction: 0,
+  menu: false,
+  ...extra,
+});
+
+const lights: LevelLight[] = [
+  { kind: 'tube', x: 2, y: 3, z: 1, color: 0xffffff, intensity: 1, radius: 6, flicker: 'dying', rot: 0 },
+  { kind: 'sign', x: -3, y: 3, z: 2, color: 0xff00ff, intensity: 1, radius: 6, flicker: 'buzz', rot: 1 },
+  { kind: 'crt', x: 0, y: 1, z: -2, color: 0x88ffff, intensity: 1, radius: 3, flicker: 'strobe', rot: 0 },
+  {
+    kind: 'sodium',
+    x: 30,
+    y: 6,
+    z: 30,
+    color: 0xffaa33,
+    intensity: 2,
+    radius: 12,
+    flicker: 'steady',
+    rot: 0,
+  },
+  {
+    kind: 'barrel_fire',
+    x: 4,
+    y: 1,
+    z: -4,
+    color: 0xff6622,
+    intensity: 1,
+    radius: 5,
+    flicker: 'pulse',
+    rot: 0,
+  },
+];
+
+function mixedEvents(i: number): SimEvent[] {
+  const p = { x: (i % 13) - 6, z: (i % 7) - 3 };
+  return [
+    {
+      type: 'swing',
+      entity: 1,
+      weapon: i % 2 ? 'rebar_halberd' : 'stun_baton',
+      angle: 0,
+      arc: 1,
+      range: 2,
+      ...p,
+    },
+    { type: 'hit', target: 2, amount: 3, crit: i % 3 === 0, player: i % 5 === 0, killed: i % 4 === 0, ...p },
+    { type: 'step', surface: 1 + (i % 6), wet: i % 2 === 0, ...p },
+    {
+      type: 'death',
+      entity: 2,
+      kind: (['standin', 'drone', 'enforcer', 'heretic', 'runner', 'understudy'] as const)[i % 6] ?? 'drone',
+      elite: false,
+      ...p,
+    },
+    { type: 'drop', entity: 3, tier: ((i % 6) + 1) as 1, what: 'item', ...p },
+    { type: 'vendor', station: 'vending', action: 'gamble', item: null },
+    { type: 'shot', entity: 1, weapon: 'pump_shotgun', angle: 0, ...p },
+    { type: 'stim' },
+  ];
+}
+
+describe('audio engine in the browser', () => {
+  // The game unlocks audio from the first click; give the page a real user gesture the same way.
+  beforeAll(async () => {
+    const button = document.createElement('button');
+    button.textContent = 'Start take';
+    document.body.appendChild(button);
+    await userEvent.click(button);
+    button.remove();
+  });
+
+  test('Shared context: zzfx, Tone.js and the engine report the same context', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    await engine.unlock();
+    const { ZZFX } = await import('zzfx');
+    expect(engine.unlocked).toBe(true);
+    expect(ZZFX.audioContext).toBe(engine.context);
+    expect(getContext().rawContext).toBe(engine.context);
+    expect(engine.debug().context).toContain('running');
+    engine.dispose();
+  });
+
+  test('Zone change moves the mix: street then breakroom gives a different audible set', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    await engine.unlock();
+    engine.setScene('hub', 0, lights);
+    for (let i = 0; i < 300; i++) engine.update(listener(i), mixOf('street'), 1 / 30);
+    const street = engine.debug().audible;
+    for (let i = 300; i < 900; i++) engine.update(listener(i), mixOf('breakroom'), 1 / 30);
+    const breakroom = engine.debug().audible;
+    expect(street.length).toBeGreaterThanOrEqual(8);
+    expect(breakroom.length).toBeGreaterThanOrEqual(8);
+    expect(breakroom).not.toEqual(street);
+    expect(street).toContain('rain_asphalt');
+    expect(breakroom).toContain('vending_compressor');
+    expect(breakroom).not.toContain('rain_asphalt');
+    expect(engine.debug().layers).toBeLessThanOrEqual(AUDIO_TUNING.maxLayers + 6);
+    expect(engine.errors).toBe(0);
+    engine.dispose();
+  });
+
+  test('Mute: master volume 0 sets the master gain value to 0', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    await engine.unlock();
+    engine.setVolumes({ master: 0, effects: 1, ambience: 1 });
+    expect(engine.masterGain()).toBe(0);
+    engine.setVolumes({ master: 0.5, effects: 1, ambience: 1 });
+    expect(engine.masterGain()).toBeCloseTo(0.5);
+    engine.dispose();
+  });
+
+  test('200 handle() calls with mixed events and 20 setScene calls do not throw or leak', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    // Events before unlock are dropped, not queued.
+    engine.handle(mixedEvents(0), listener());
+    expect(engine.stats().oneShotsBusy).toBe(0);
+    await engine.unlock();
+    const zones = ZONES;
+    for (let s = 0; s < 20; s++) {
+      engine.setScene(s % 2 ? 'foundry' : 'stacks', s, lights);
+      for (let i = 0; i < 10; i++) {
+        const tick = s * 100 + i * 4;
+        const z = zones[s % zones.length] ?? 'street';
+        engine.update(listener(tick), mixOf(z, { combat: (i % 3) / 2, friction: 0.3 }), 1 / 60);
+        engine.handle(mixedEvents(s * 10 + i), listener(tick));
+      }
+    }
+    engine.ui('click');
+    engine.setPaused(true);
+    engine.setPaused(false);
+    expect(engine.errors).toBe(0);
+    const st = engine.stats();
+    expect(st.layers).toBeLessThanOrEqual(AUDIO_TUNING.maxLayers + 6);
+    expect(st.oneShotsBusy).toBeLessThanOrEqual(AUDIO_TUNING.oneShotVoices);
+    const persistent = st.persistent;
+    engine.setScene('hub', 0, lights);
+    expect(engine.stats().persistent).toBe(persistent);
+    engine.dispose();
+    expect(() => engine.update(listener(), mixOf('street'), 0.016)).not.toThrow();
+    expect(() => engine.handle(mixedEvents(1), listener())).not.toThrow();
+  });
+});
+
+/** Builds the engine core on an OfflineAudioContext with a native limiter of the same settings. */
+async function offlineEngine(seconds: number) {
+  const { AudioEngineCore } = await import('../../src/engine/audio/engine');
+  const { ZZFX } = await import('zzfx');
+  const ctx = new OfflineAudioContext(2, Math.floor(48000 * seconds), 48000);
+  const comp = new DynamicsCompressorNode(ctx, {
+    threshold: AUDIO_TUNING.limiterDb,
+    ratio: 20,
+    attack: 0.002,
+    release: 0.15,
+    knee: 0,
+  });
+  const limiter: LimiterPort = {
+    connectFrom: (src) => src.connect(comp),
+    connectTo: (dst) => comp.connect(dst),
+    dispose: () => comp.disconnect(),
+  };
+  const engine = new AudioEngineCore({
+    ctx,
+    limiter,
+    build: (...p) => ZZFX.buildSamples(...p),
+    buildRate: ZZFX.sampleRate,
+  });
+  await engine.unlock();
+  return { ctx, engine };
+}
+
+const db = (v: number) => toDb(v).toFixed(1);
+/** Seconds before measuring: the native compressor starts with heavy gain reduction. */
+const WARM = 0.5;
+
+describe('audio levels measured offline', () => {
+  test('summed ambience per zone stays well below full scale; effects never clip', async () => {
+    const seconds = 6;
+    const report: string[] = [];
+    const ambienceRms: number[] = [];
+    for (const zone of ZONES) {
+      const { ctx, engine } = await offlineEngine(seconds);
+      engine.setScene('reference', 6, lights);
+      const m = mixOf(zone);
+      engine.settle(listener(0), m);
+      for (let t = 0.1; t < seconds; t += 0.1) {
+        const tick = Math.round(t * 60);
+        void ctx.suspend(t).then(() => {
+          engine.update(listener(tick), m, 0.1);
+          void ctx.resume();
+        });
+      }
+      const out = await ctx.startRendering();
+      const l = levels(out.getChannelData(0).subarray(48000));
+      ambienceRms.push(l.rms);
+      report.push(
+        `ambience ${zone}: peak ${db(l.peak)} dBFS, rms ${db(l.rms)} dBFS, layers ${engine.debug().audible.length}`,
+      );
+      expect(l.peak).toBeLessThan(0.9);
+      expect(l.rms).toBeGreaterThan(0.001);
+    }
+
+    // Loudest effects one at a time at the listener, after the limiter has warmed up.
+    const loud = [
+      'explosion',
+      'shot_shotgun',
+      'shot_rifle',
+      'playerDeath',
+      'hit',
+      'hit_crit',
+      'death_enforcer',
+      'drop_t6',
+      'level',
+    ];
+    const fxRms: number[] = [];
+    for (const name of loud) {
+      const len =
+        SOUNDS[name]?.layers.reduce(
+          (m, l) => Math.max(m, (l.at ?? 0) + ('noise' in l ? l.noise.dur : 0.3)),
+          0.1,
+        ) ?? 0.3;
+      const { ctx, engine } = await offlineEngine(WARM + len + 0.5);
+      void ctx.suspend(WARM).then(() => {
+        engine.play(name, null);
+        void ctx.resume();
+      });
+      const out = await ctx.startRendering();
+      const at = Math.floor(48000 * WARM);
+      const l = levels(out.getChannelData(0).subarray(at, at + Math.floor(48000 * Math.min(len, 0.5))));
+      fxRms.push(l.rms);
+      report.push(`effect ${name}: peak ${db(l.peak)} dBFS, rms ${db(l.rms)} dBFS`);
+      expect(l.peak).toBeLessThanOrEqual(1);
+    }
+
+    // Forty effects at once through the limiter.
+    {
+      const { ctx, engine } = await offlineEngine(WARM + 3);
+      const names = Object.keys(SOUNDS).filter((n) => !n.startsWith('ui_'));
+      void ctx.suspend(WARM).then(() => {
+        const frames = engine as unknown as { frameCount: Map<string, number> };
+        for (let i = 0; i < 40; i++) {
+          // Bypass per-frame caps: treat each play as its own frame.
+          frames.frameCount.clear();
+          engine.play(
+            i < 20 ? (names[(i * 7) % names.length] ?? 'hit') : (loud[i % loud.length] ?? 'hit'),
+            null,
+          );
+        }
+        void ctx.resume();
+      });
+      const out = await ctx.startRendering();
+      const l = levels(out.getChannelData(0));
+      const r = levels(out.getChannelData(1));
+      report.push(`40 effects at once: peak L ${db(l.peak)} R ${db(r.peak)} dBFS`);
+      expect(Math.max(l.peak, r.peak)).toBeLessThanOrEqual(1);
+    }
+    const ambMax = Math.max(...ambienceRms);
+    const hitRms = fxRms[loud.indexOf('hit')] ?? 0;
+    report.push(`loudest ambience rms ${db(ambMax)} dBFS vs reference hit rms ${db(hitRms)} dBFS`);
+    console.log(`\n${report.join('\n')}`);
+    // Ambience sits clearly below effects: at least 8 dB under the reference hit.
+    expect(toDb(ambMax)).toBeLessThan(toDb(hitRms) - 8);
+  }, 120_000);
+});

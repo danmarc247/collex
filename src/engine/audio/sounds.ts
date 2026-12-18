@@ -1,0 +1,1333 @@
+/**
+ * One-shot sound table: pure data and pure functions, importable in Node tests.
+ * Each sound is rendered once into a buffer (zzfx layers plus filtered-noise layers), peak
+ * normalized, and played at `gain` relative to the reference sound `hit` (gain 1).
+ */
+import type { SimEvent } from '../../sim/events';
+import { WEAPON_CLASSES } from '../../sim/items/types';
+import type { LevelLight } from '../../sim/level/schema';
+import { Surface } from '../../sim/level/schema';
+import type { FilterDef } from './layers';
+
+/** Named zzfx parameters; `zzfxArray` turns them into the positional array zzfx expects. */
+export interface ZzfxSpec {
+  volume?: number;
+  freq?: number;
+  attack?: number;
+  sustain?: number;
+  release?: number;
+  /** 0 sine, 1 triangle, 2 saw, 3 tan, 4 noise, 5 square. */
+  shape?: number;
+  shapeCurve?: number;
+  slide?: number;
+  deltaSlide?: number;
+  pitchJump?: number;
+  pitchJumpTime?: number;
+  repeatTime?: number;
+  noise?: number;
+  modulation?: number;
+  bitCrush?: number;
+  delay?: number;
+  sustainVolume?: number;
+  decay?: number;
+  tremolo?: number;
+  /** Hz; positive is high-pass, negative low-pass. */
+  filter?: number;
+}
+
+/** zzfx 1.4.0 parameter order. Randomness is always 0: pitch variation is applied at playback. */
+export function zzfxArray(s: ZzfxSpec): number[] {
+  return [
+    s.volume ?? 1,
+    0,
+    s.freq ?? 220,
+    s.attack ?? 0,
+    s.sustain ?? 0,
+    s.release ?? 0.1,
+    s.shape ?? 0,
+    s.shapeCurve ?? 1,
+    s.slide ?? 0,
+    s.deltaSlide ?? 0,
+    s.pitchJump ?? 0,
+    s.pitchJumpTime ?? 0,
+    s.repeatTime ?? 0,
+    s.noise ?? 0,
+    s.modulation ?? 0,
+    s.bitCrush ?? 0,
+    s.delay ?? 0,
+    s.sustainVolume ?? 1,
+    s.decay ?? 0,
+    s.tremolo ?? 0,
+    s.filter ?? 0,
+  ];
+}
+
+export interface NoiseSpec {
+  color: 'white' | 'pink' | 'brown';
+  dur: number;
+  attack: number;
+  release: number;
+  filter: FilterDef;
+  /** End frequency multiplier of the filter. */
+  sweep?: number;
+  /** Amplitude tremolo in Hz (rattles, fizz). */
+  tremolo?: number;
+}
+
+export type SoundLayer =
+  { zzfx: ZzfxSpec; at?: number; gain?: number } | { noise: NoiseSpec; at?: number; gain?: number };
+
+export interface SoundDef {
+  layers: SoundLayer[];
+  /** Loudness relative to the reference sound `hit` (1). */
+  gain: number;
+  /** Random playback-rate variation, +- fraction. */
+  pitchVar: number;
+  reverb: number;
+  delay: number;
+  /** Most plays of this sound in one handle() call. */
+  maxPerFrame?: number;
+  /** Fewest simulation ticks between two plays of this sound. */
+  minGapTicks?: number;
+  /** Audible radius in metres (default AUDIO_TUNING.maxDistance). */
+  maxDist?: number;
+}
+
+const z = (zzfx: ZzfxSpec, at = 0, gain = 1): SoundLayer => ({ zzfx, at, gain });
+const n = (noise: NoiseSpec, at = 0, gain = 1): SoundLayer => ({ noise, at, gain });
+const bp = (freq: number, q = 1): FilterDef => ({ type: 'bandpass', freq, q });
+const lp = (freq: number, q = 0.7): FilterDef => ({ type: 'lowpass', freq, q });
+const hp = (freq: number, q = 0.7): FilterDef => ({ type: 'highpass', freq, q });
+
+export const SOUNDS: Record<string, SoundDef> = {
+  // --- reference ---------------------------------------------------------------------------
+  hit: {
+    layers: [
+      n({ color: 'pink', dur: 0.1, attack: 0.001, release: 0.09, filter: bp(1400, 0.7), sweep: 0.5 }),
+      z({ freq: 85, release: 0.18, shape: 0, slide: -4, volume: 0.9 }),
+      n({ color: 'white', dur: 0.05, attack: 0.001, release: 0.045, filter: hp(3000) }, 0.005, 0.35),
+    ],
+    gain: 1,
+    pitchVar: 0.08,
+    reverb: 0.25,
+    delay: 0.05,
+    maxPerFrame: 6,
+  },
+  hit_crit: {
+    layers: [
+      n({ color: 'pink', dur: 0.12, attack: 0.001, release: 0.11, filter: bp(1800, 0.7), sweep: 0.5 }),
+      z({ freq: 95, release: 0.2, slide: -4 }),
+      z({ freq: 980, release: 0.16, shape: 1, slide: -10 }, 0.004, 0.45),
+      n({ color: 'white', dur: 0.08, attack: 0.001, release: 0.07, filter: hp(4500) }, 0, 0.5),
+    ],
+    gain: 1.1,
+    pitchVar: 0.06,
+    reverb: 0.3,
+    delay: 0.12,
+    maxPerFrame: 4,
+  },
+  hit_player: {
+    layers: [
+      z({ freq: 140, release: 0.2, shape: 2, slide: -3, filter: -900 }),
+      n({ color: 'brown', dur: 0.16, attack: 0.002, release: 0.15, filter: lp(600) }, 0, 0.8),
+    ],
+    gain: 0.95,
+    pitchVar: 0.07,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  // --- swings and shots ----------------------------------------------------------------------
+  swing_halberd: {
+    layers: [
+      n({ color: 'pink', dur: 0.34, attack: 0.13, release: 0.2, filter: bp(320, 1.4), sweep: 2.8 }),
+      z({ freq: 70, attack: 0.08, release: 0.16, shape: 2, filter: -400 }, 0, 0.5),
+    ],
+    gain: 0.7,
+    pitchVar: 0.08,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  swing_baton: {
+    layers: [
+      z({ freq: 1300, release: 0.09, shape: 2, slide: -40, bitCrush: 0.3, noise: 0.4 }),
+      n({ color: 'white', dur: 0.04, attack: 0.001, release: 0.035, filter: hp(3500) }, 0.06, 0.9),
+    ],
+    gain: 0.6,
+    pitchVar: 0.1,
+    reverb: 0.25,
+    delay: 0.1,
+    maxPerFrame: 3,
+  },
+  swing_proptool: {
+    layers: [
+      n({ color: 'brown', dur: 0.16, attack: 0.04, release: 0.11, filter: lp(900) }),
+      z({ freq: 180, release: 0.07, shape: 1 }, 0.1, 0.6),
+    ],
+    gain: 0.55,
+    pitchVar: 0.12,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  swing: {
+    layers: [n({ color: 'pink', dur: 0.22, attack: 0.08, release: 0.13, filter: bp(600, 1.2), sweep: 2.6 })],
+    gain: 0.55,
+    pitchVar: 0.12,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 4,
+  },
+  shot_shotgun: {
+    layers: [
+      z({ freq: 60, release: 0.45, shape: 4, shapeCurve: 2, slide: -2, noise: 0.6 }),
+      n({ color: 'brown', dur: 0.4, attack: 0.001, release: 0.38, filter: lp(1300) }, 0, 0.9),
+      n({ color: 'white', dur: 0.05, attack: 0.001, release: 0.045, filter: hp(2200) }, 0, 0.6),
+      n({ color: 'pink', dur: 0.12, attack: 0.002, release: 0.1, filter: bp(2200, 2) }, 0.32, 0.25),
+    ],
+    gain: 1.15,
+    pitchVar: 0.05,
+    reverb: 0.5,
+    delay: 0.4,
+    maxPerFrame: 2,
+  },
+  shot_rifle: {
+    layers: [
+      n({ color: 'white', dur: 0.05, attack: 0.0005, release: 0.045, filter: hp(1800) }),
+      z({ freq: 1700, release: 0.12, shape: 2, slide: -60, noise: 0.8 }, 0, 0.6),
+      n(
+        { color: 'pink', dur: 0.9, attack: 0.01, release: 0.85, filter: bp(900, 0.6), sweep: 0.4 },
+        0.02,
+        0.35,
+      ),
+    ],
+    gain: 1.05,
+    pitchVar: 0.04,
+    reverb: 0.8,
+    delay: 0.6,
+    maxPerFrame: 2,
+  },
+  shot: {
+    layers: [
+      n({ color: 'white', dur: 0.06, attack: 0.0005, release: 0.055, filter: hp(1400) }),
+      z({ freq: 900, release: 0.1, shape: 2, slide: -30, noise: 0.5 }, 0, 0.5),
+    ],
+    gain: 0.85,
+    pitchVar: 0.06,
+    reverb: 0.5,
+    delay: 0.3,
+    maxPerFrame: 3,
+  },
+  // --- telegraphs (quiet, rising) ------------------------------------------------------------
+  telegraph: {
+    layers: [z({ freq: 320, attack: 0.15, release: 0.05, shape: 1, slide: 6 })],
+    gain: 0.3,
+    pitchVar: 0.03,
+    reverb: 0.3,
+    delay: 0.1,
+    maxPerFrame: 3,
+  },
+  telegraph_standin: {
+    layers: [n({ color: 'brown', dur: 0.3, attack: 0.25, release: 0.05, filter: bp(500, 3), sweep: 1.8 })],
+    gain: 0.35,
+    pitchVar: 0.05,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  telegraph_drone: {
+    layers: [
+      z({ freq: 900, attack: 0.18, release: 0.03, shape: 0, slide: 25, tremolo: 0.4, repeatTime: 0.03 }),
+    ],
+    gain: 0.3,
+    pitchVar: 0.02,
+    reverb: 0.3,
+    delay: 0.2,
+    maxPerFrame: 3,
+  },
+  telegraph_enforcer: {
+    layers: [
+      z({ freq: 110, attack: 0.3, release: 0.06, shape: 2, slide: 3, filter: -1200 }),
+      n({ color: 'pink', dur: 0.36, attack: 0.3, release: 0.05, filter: bp(1500, 4), sweep: 1.6 }, 0, 0.4),
+    ],
+    gain: 0.4,
+    pitchVar: 0.03,
+    reverb: 0.3,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  telegraph_heretic: {
+    layers: [n({ color: 'pink', dur: 0.4, attack: 0.34, release: 0.06, filter: bp(700, 3), sweep: 2.4 })],
+    gain: 0.35,
+    pitchVar: 0.05,
+    reverb: 0.5,
+    delay: 0.2,
+    maxPerFrame: 3,
+  },
+  telegraph_runner: {
+    layers: [z({ freq: 1400, attack: 0.08, release: 0.03, shape: 1, slide: 20 })],
+    gain: 0.25,
+    pitchVar: 0.05,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  telegraph_understudy: {
+    layers: [
+      n({ color: 'white', dur: 0.35, attack: 0.3, release: 0.05, filter: bp(2400, 5), sweep: 0.5 }),
+      z(
+        { freq: 200, attack: 0.3, release: 0.05, shape: 0, slide: 4, tremolo: 0.5, repeatTime: 0.05 },
+        0,
+        0.4,
+      ),
+    ],
+    gain: 0.35,
+    pitchVar: 0.03,
+    reverb: 0.5,
+    delay: 0.3,
+    maxPerFrame: 2,
+  },
+  // --- deaths --------------------------------------------------------------------------------
+  death: {
+    layers: [
+      n({ color: 'pink', dur: 0.3, attack: 0.002, release: 0.28, filter: bp(800, 0.8), sweep: 0.4 }),
+      z({ freq: 70, release: 0.3, slide: -2 }, 0.02, 0.8),
+    ],
+    gain: 1,
+    pitchVar: 0.08,
+    reverb: 0.4,
+    delay: 0.2,
+    maxPerFrame: 4,
+  },
+  death_standin: {
+    layers: [
+      n({ color: 'brown', dur: 0.45, attack: 0.005, release: 0.4, filter: lp(700) }),
+      z({ freq: 160, release: 0.08, shape: 1 }, 0.18, 0.7),
+      z({ freq: 130, release: 0.08, shape: 1 }, 0.29, 0.5),
+    ],
+    gain: 0.85,
+    pitchVar: 0.08,
+    reverb: 0.35,
+    delay: 0.15,
+    maxPerFrame: 4,
+  },
+  death_drone: {
+    layers: [
+      z({ freq: 1900, release: 0.18, shape: 5, slide: -80, bitCrush: 0.5 }),
+      n({ color: 'white', dur: 0.25, attack: 0.001, release: 0.24, filter: hp(3500) }, 0, 0.8),
+      n({ color: 'white', dur: 0.6, attack: 0.05, release: 0.5, filter: hp(6000), tremolo: 30 }, 0.1, 0.4),
+    ],
+    gain: 0.95,
+    pitchVar: 0.06,
+    reverb: 0.4,
+    delay: 0.4,
+    maxPerFrame: 3,
+  },
+  death_enforcer: {
+    layers: [
+      z({ freq: 55, release: 0.5, slide: -1, shape: 0 }),
+      n(
+        { color: 'white', dur: 0.4, attack: 0.002, release: 0.38, filter: bp(2600, 3), tremolo: 22 },
+        0.04,
+        0.7,
+      ),
+      n({ color: 'brown', dur: 0.3, attack: 0.002, release: 0.28, filter: lp(400) }, 0.25, 0.8),
+    ],
+    gain: 1.15,
+    pitchVar: 0.05,
+    reverb: 0.5,
+    delay: 0.3,
+    maxPerFrame: 2,
+  },
+  death_heretic: {
+    layers: [
+      n({ color: 'pink', dur: 0.25, attack: 0.002, release: 0.23, filter: bp(600, 1), sweep: 0.5 }),
+      n({ color: 'pink', dur: 0.7, attack: 0.05, release: 0.6, filter: bp(1100, 2), sweep: 0.6 }, 0.12, 0.4),
+    ],
+    gain: 0.9,
+    pitchVar: 0.08,
+    reverb: 0.5,
+    delay: 0.3,
+    maxPerFrame: 3,
+  },
+  death_runner: {
+    layers: [
+      n({ color: 'pink', dur: 0.14, attack: 0.001, release: 0.13, filter: bp(1200, 1), sweep: 0.4 }),
+      z({ freq: 600, release: 0.1, shape: 1, slide: -30 }, 0, 0.4),
+    ],
+    gain: 0.8,
+    pitchVar: 0.1,
+    reverb: 0.3,
+    delay: 0.15,
+    maxPerFrame: 4,
+  },
+  death_understudy: {
+    layers: [
+      z({ freq: 420, sustain: 0.2, release: 0.5, shape: 2, slide: -8, bitCrush: 0.8, filter: -2000 }),
+      n({ color: 'white', dur: 0.6, attack: 0.01, release: 0.55, filter: bp(1800, 2), sweep: 0.2 }, 0, 0.5),
+    ],
+    gain: 0.95,
+    pitchVar: 0.04,
+    reverb: 0.6,
+    delay: 0.5,
+    maxPerFrame: 2,
+  },
+  playerDeath: {
+    layers: [
+      z({ freq: 120, sustain: 0.3, release: 1.6, slide: -1.2, shape: 0 }),
+      n({ color: 'brown', dur: 2.2, attack: 0.01, release: 2.1, filter: lp(2400), sweep: 0.05 }, 0, 0.9),
+      n({ color: 'white', dur: 0.08, attack: 0.001, release: 0.07, filter: hp(2500) }, 0, 0.5),
+    ],
+    gain: 1.2,
+    pitchVar: 0,
+    reverb: 0.8,
+    delay: 0.6,
+    maxPerFrame: 1,
+  },
+  // --- movement --------------------------------------------------------------------------------
+  dodge: {
+    layers: [
+      n({ color: 'pink', dur: 0.22, attack: 0.03, release: 0.18, filter: bp(1800, 1.2), sweep: 0.4 }),
+      n({ color: 'brown', dur: 0.3, attack: 0.05, release: 0.22, filter: lp(500) }, 0.06, 0.7),
+    ],
+    gain: 0.55,
+    pitchVar: 0.08,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  step_asphalt: {
+    layers: [
+      n({ color: 'pink', dur: 0.06, attack: 0.002, release: 0.055, filter: bp(1100, 1.2) }),
+      n({ color: 'white', dur: 0.08, attack: 0.004, release: 0.07, filter: hp(3200) }, 0.01, 0.5),
+    ],
+    gain: 0.3,
+    pitchVar: 0.12,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_concrete: {
+    layers: [
+      n({ color: 'pink', dur: 0.045, attack: 0.001, release: 0.04, filter: bp(900, 1.4) }),
+      z({ freq: 110, release: 0.05, slide: -2 }, 0, 0.5),
+    ],
+    gain: 0.28,
+    pitchVar: 0.12,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_wet: {
+    layers: [
+      n({ color: 'pink', dur: 0.07, attack: 0.002, release: 0.065, filter: bp(1000, 1.2) }),
+      n({ color: 'white', dur: 0.12, attack: 0.01, release: 0.1, filter: bp(4200, 1.5) }, 0.012, 0.6),
+    ],
+    gain: 0.32,
+    pitchVar: 0.12,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_grate: {
+    layers: [
+      z({ freq: 420, release: 0.05, shape: 5, volume: 0.4 }),
+      n({ color: 'white', dur: 0.14, attack: 0.001, release: 0.13, filter: bp(2800, 7) }, 0, 0.9),
+    ],
+    gain: 0.32,
+    pitchVar: 0.1,
+    reverb: 0.35,
+    delay: 0.05,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_linoleum: {
+    layers: [
+      n({ color: 'pink', dur: 0.04, attack: 0.001, release: 0.035, filter: bp(1500, 1.2) }),
+      z({ freq: 1900, attack: 0.01, release: 0.04, shape: 1, slide: 15, volume: 0.25 }, 0.01),
+    ],
+    gain: 0.26,
+    pitchVar: 0.12,
+    reverb: 0.05,
+    delay: 0,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_flooded: {
+    layers: [
+      n({ color: 'brown', dur: 0.26, attack: 0.02, release: 0.22, filter: lp(800), sweep: 2 }),
+      n({ color: 'white', dur: 0.18, attack: 0.03, release: 0.14, filter: bp(2600, 1.5) }, 0.04, 0.5),
+    ],
+    gain: 0.4,
+    pitchVar: 0.12,
+    reverb: 0.3,
+    delay: 0.05,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  step_plywood: {
+    layers: [
+      z({ freq: 160, release: 0.09, shape: 1 }),
+      n({ color: 'pink', dur: 0.07, attack: 0.001, release: 0.065, filter: bp(420, 3) }, 0, 0.8),
+    ],
+    gain: 0.32,
+    pitchVar: 0.12,
+    reverb: 0.25,
+    delay: 0,
+    maxPerFrame: 2,
+    minGapTicks: 4,
+    maxDist: 16,
+  },
+  // --- paint and props ---------------------------------------------------------------------------
+  splat: {
+    layers: [
+      n({ color: 'pink', dur: 0.18, attack: 0.002, release: 0.17, filter: bp(900, 1), sweep: 0.45 }),
+      n({ color: 'brown', dur: 0.1, attack: 0.002, release: 0.09, filter: lp(300) }, 0, 0.6),
+    ],
+    gain: 0.55,
+    pitchVar: 0.12,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 4,
+  },
+  foam: {
+    layers: [n({ color: 'white', dur: 0.7, attack: 0.02, release: 0.6, filter: hp(3500), tremolo: 40 })],
+    gain: 0.4,
+    pitchVar: 0.1,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  propBreak_wood: {
+    layers: [
+      n({ color: 'pink', dur: 0.12, attack: 0.001, release: 0.11, filter: bp(1600, 1.2) }),
+      z({ freq: 140, release: 0.12, shape: 1, slide: -3 }, 0, 0.7),
+      n({ color: 'white', dur: 0.05, attack: 0.001, release: 0.045, filter: bp(3000, 3) }, 0.07, 0.4),
+      n({ color: 'white', dur: 0.04, attack: 0.001, release: 0.035, filter: bp(2400, 3) }, 0.15, 0.3),
+    ],
+    gain: 0.85,
+    pitchVar: 0.08,
+    reverb: 0.3,
+    delay: 0.1,
+    maxPerFrame: 3,
+  },
+  propBreak_barrel: {
+    layers: [
+      z({ freq: 220, release: 0.6, shape: 0, modulation: 3.3 }),
+      n({ color: 'white', dur: 0.5, attack: 0.001, release: 0.48, filter: bp(2000, 6) }, 0, 0.6),
+    ],
+    gain: 0.85,
+    pitchVar: 0.06,
+    reverb: 0.5,
+    delay: 0.2,
+    maxPerFrame: 3,
+  },
+  propBreak_electronic: {
+    layers: [
+      z({ freq: 1500, release: 0.15, shape: 5, bitCrush: 0.6, slide: -30 }),
+      n({ color: 'white', dur: 0.4, attack: 0.001, release: 0.38, filter: hp(5000), tremolo: 25 }, 0.02, 0.7),
+    ],
+    gain: 0.8,
+    pitchVar: 0.06,
+    reverb: 0.4,
+    delay: 0.2,
+    maxPerFrame: 2,
+  },
+  explosion: {
+    layers: [
+      z({ freq: 333, attack: 0.01, release: 0.9, shape: 4, shapeCurve: 1.9, noise: 0.5, bitCrush: 0.6 }),
+      n({ color: 'brown', dur: 1.4, attack: 0.002, release: 1.35, filter: lp(420) }, 0, 1),
+      n({ color: 'white', dur: 0.07, attack: 0.001, release: 0.06, filter: hp(2000) }, 0, 0.5),
+    ],
+    gain: 1.4,
+    pitchVar: 0.06,
+    reverb: 0.8,
+    delay: 0.5,
+    maxPerFrame: 2,
+  },
+  static: {
+    layers: [
+      n({ color: 'white', dur: 0.35, attack: 0.001, release: 0.33, filter: hp(3000), tremolo: 45 }),
+      z({ freq: 2600, release: 0.2, shape: 5, bitCrush: 0.4, tremolo: 0.7, repeatTime: 0.02 }, 0, 0.4),
+    ],
+    gain: 0.8,
+    pitchVar: 0.08,
+    reverb: 0.4,
+    delay: 0.3,
+    maxPerFrame: 3,
+  },
+  wake: {
+    layers: [
+      z({ freq: 1800, release: 0.05, shape: 5, bitCrush: 0.3, filter: -3500 }),
+      z({ freq: 2350, release: 0.07, shape: 5, bitCrush: 0.3, filter: -3500 }, 0.08),
+      n({ color: 'white', dur: 0.2, attack: 0.005, release: 0.18, filter: bp(2000, 2) }, 0, 0.4),
+    ],
+    gain: 0.35,
+    pitchVar: 0.03,
+    reverb: 0.6,
+    delay: 0.8,
+    maxPerFrame: 1,
+  },
+  // --- loot -------------------------------------------------------------------------------------
+  drop_t1: {
+    layers: [
+      z({ freq: 200, release: 0.08, shape: 1 }),
+      n({ color: 'brown', dur: 0.08, attack: 0.001, release: 0.07, filter: lp(500) }, 0, 0.6),
+    ],
+    gain: 0.45,
+    pitchVar: 0.06,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 4,
+  },
+  drop_t2: {
+    layers: [z({ freq: 1100, release: 0.3, shape: 0 }), z({ freq: 200, release: 0.08, shape: 1 }, 0, 0.6)],
+    gain: 0.45,
+    pitchVar: 0.03,
+    reverb: 0.3,
+    delay: 0.2,
+    maxPerFrame: 3,
+  },
+  drop_t3: {
+    layers: [
+      z({ freq: 1500, release: 0.6, shape: 0, volume: 0.7 }),
+      z({ freq: 2250, release: 0.5, shape: 0, volume: 0.35 }, 0.002),
+      n({ color: 'white', dur: 0.4, attack: 0.05, release: 0.33, filter: hp(7000) }, 0, 0.3),
+    ],
+    gain: 0.55,
+    pitchVar: 0.02,
+    reverb: 0.4,
+    delay: 0.35,
+    maxPerFrame: 3,
+  },
+  drop_t4: {
+    layers: [
+      z({ freq: 520, release: 1.2, shape: 0, volume: 0.7 }),
+      z({ freq: 1310, release: 0.9, shape: 0, volume: 0.4, modulation: 1.5 }),
+      z({ freq: 90, release: 0.3, slide: -1 }, 0, 0.6),
+    ],
+    gain: 0.65,
+    pitchVar: 0.01,
+    reverb: 0.55,
+    delay: 0.45,
+    maxPerFrame: 2,
+  },
+  drop_t5: {
+    layers: [
+      z({ freq: 60, release: 0.8, slide: -0.5 }),
+      z(
+        { freq: 1760, attack: 0.02, release: 1.5, shape: 0, volume: 0.5, tremolo: 0.3, repeatTime: 0.11 },
+        0.02,
+      ),
+      n({ color: 'pink', dur: 1.2, attack: 0.2, release: 0.9, filter: bp(3000, 2), sweep: 1.8 }, 0, 0.3),
+    ],
+    gain: 0.8,
+    pitchVar: 0,
+    reverb: 0.7,
+    delay: 0.6,
+    maxPerFrame: 1,
+  },
+  drop_t6: {
+    layers: [
+      z({
+        freq: 2200,
+        attack: 0.05,
+        sustain: 0.3,
+        release: 1.6,
+        shape: 2,
+        bitCrush: 0.9,
+        tremolo: 0.6,
+        repeatTime: 0.07,
+        filter: -5000,
+      }),
+      n({ color: 'white', dur: 2, attack: 0.3, release: 1.6, filter: bp(1200, 3), sweep: 6 }, 0, 0.6),
+      z({ freq: 48, release: 1.2, slide: -0.3 }, 0, 0.7),
+    ],
+    gain: 0.9,
+    pitchVar: 0,
+    reverb: 0.8,
+    delay: 0.7,
+    maxPerFrame: 1,
+  },
+  drop_scrip: {
+    layers: [
+      z({ freq: 2600, release: 0.05, shape: 1 }),
+      z({ freq: 3100, release: 0.04, shape: 1 }, 0.05, 0.7),
+      z({ freq: 2800, release: 0.03, shape: 1 }, 0.11, 0.45),
+    ],
+    gain: 0.35,
+    pitchVar: 0.08,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  drop_stim: {
+    layers: [
+      z({ freq: 900, release: 0.06, shape: 1 }),
+      z({ freq: 1300, release: 0.05, shape: 1 }, 0.07, 0.6),
+    ],
+    gain: 0.35,
+    pitchVar: 0.06,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  drop_tape: {
+    layers: [
+      n({ color: 'white', dur: 0.03, attack: 0.001, release: 0.025, filter: bp(3000, 3) }),
+      z({ freq: 600, release: 0.04, shape: 5 }, 0.04, 0.4),
+    ],
+    gain: 0.35,
+    pitchVar: 0.08,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  drop_redaction: {
+    layers: [
+      n({ color: 'pink', dur: 0.32, attack: 0.04, release: 0.25, filter: bp(2500, 1.5), tremolo: 18 }),
+    ],
+    gain: 0.35,
+    pitchVar: 0.08,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 3,
+  },
+  pickup_scrip: {
+    layers: [
+      z({ freq: 3100, release: 0.06, shape: 1 }),
+      z({ freq: 4200, release: 0.08, shape: 1 }, 0.04, 0.7),
+    ],
+    gain: 0.4,
+    pitchVar: 0.05,
+    reverb: 0.15,
+    delay: 0.05,
+    maxPerFrame: 3,
+  },
+  pickup_item: {
+    layers: [
+      z({ freq: 140, release: 0.12, slide: -2 }),
+      n({ color: 'brown', dur: 0.09, attack: 0.001, release: 0.08, filter: lp(900) }, 0, 0.7),
+    ],
+    gain: 0.6,
+    pitchVar: 0.05,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  pickup_stim: {
+    layers: [
+      z({ freq: 1200, release: 0.07, shape: 1 }),
+      n({ color: 'white', dur: 0.08, attack: 0.001, release: 0.07, filter: bp(4000, 2) }, 0.03, 0.6),
+    ],
+    gain: 0.45,
+    pitchVar: 0.05,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  pickup_tape: {
+    layers: [
+      n({ color: 'white', dur: 0.025, attack: 0.001, release: 0.02, filter: bp(3200, 3) }),
+      n({ color: 'white', dur: 0.025, attack: 0.001, release: 0.02, filter: bp(2600, 3) }, 0.06),
+    ],
+    gain: 0.4,
+    pitchVar: 0.05,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  pickup_redaction: {
+    layers: [n({ color: 'pink', dur: 0.25, attack: 0.03, release: 0.2, filter: bp(3000, 1.5), sweep: 0.6 })],
+    gain: 0.4,
+    pitchVar: 0.06,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
+  },
+  pickup_prop: {
+    layers: [
+      z({
+        freq: 300,
+        attack: 0.02,
+        sustain: 0.3,
+        release: 0.5,
+        shape: 2,
+        slide: -0.9,
+        tremolo: 0.25,
+        repeatTime: 0.09,
+        filter: -1500,
+      }),
+    ],
+    gain: 0.35,
+    pitchVar: 0,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  // --- self -------------------------------------------------------------------------------------
+  stim: {
+    layers: [
+      n({ color: 'white', dur: 0.03, attack: 0.0005, release: 0.025, filter: hp(2500) }),
+      n({ color: 'pink', dur: 0.05, attack: 0.001, release: 0.045, filter: bp(1800, 2) }, 0.01, 0.7),
+      n({ color: 'white', dur: 0.9, attack: 0.03, release: 0.8, filter: hp(5000), tremolo: 35 }, 0.05, 0.4),
+    ],
+    gain: 0.55,
+    pitchVar: 0.05,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  equip: {
+    layers: [
+      z({ freq: 240, release: 0.06, shape: 1 }),
+      n({ color: 'white', dur: 0.04, attack: 0.001, release: 0.035, filter: bp(2000, 2) }, 0, 0.6),
+    ],
+    gain: 0.45,
+    pitchVar: 0.04,
+    reverb: 0.1,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  equip_weapon: {
+    layers: [
+      n({ color: 'white', dur: 0.25, attack: 0.05, release: 0.18, filter: bp(2500, 3), sweep: 1.6 }),
+      z({ freq: 700, release: 0.03, shape: 5 }, 0.24, 0.5),
+    ],
+    gain: 0.5,
+    pitchVar: 0.04,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  // --- vendors ----------------------------------------------------------------------------------
+  vendor_buy: {
+    layers: [
+      z({ freq: 180, release: 0.1, slide: -2 }),
+      n({ color: 'pink', dur: 0.08, attack: 0.001, release: 0.07, filter: bp(1200, 2) }, 0, 0.8),
+      z({ freq: 2400, release: 0.4, shape: 1, volume: 0.35 }, 0.09),
+    ],
+    gain: 0.6,
+    pitchVar: 0.02,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_sell: {
+    layers: [
+      z({ freq: 2700, release: 0.04, shape: 1 }),
+      z({ freq: 3000, release: 0.04, shape: 1 }, 0.06, 0.8),
+      z({ freq: 2500, release: 0.04, shape: 1 }, 0.1, 0.7),
+      z({ freq: 3200, release: 0.05, shape: 1 }, 0.17, 0.6),
+    ],
+    gain: 0.4,
+    pitchVar: 0.04,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_gamble: {
+    layers: [
+      n({ color: 'pink', dur: 0.12, attack: 0.002, release: 0.11, filter: bp(1500, 3) }),
+      z({ freq: 300, release: 0.08, shape: 5, filter: -1500 }, 0, 0.7),
+      z({ freq: 120, release: 0.15, shape: 5, filter: -900 }, 0.18, 0.5),
+      z({ freq: 90, release: 0.2, slide: -2 }, 0.55, 1),
+      n({ color: 'brown', dur: 0.15, attack: 0.002, release: 0.14, filter: lp(700) }, 0.55, 0.9),
+    ],
+    gain: 0.8,
+    pitchVar: 0.02,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_scrap: {
+    layers: [n({ color: 'white', dur: 0.6, attack: 0.03, release: 0.3, filter: bp(3000, 2), tremolo: 55 })],
+    gain: 0.5,
+    pitchVar: 0.04,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_calibrate: {
+    layers: [
+      z({ freq: 800, sustain: 0.45, release: 0.05, shape: 4, repeatTime: 0.045, tremolo: 1, filter: 1200 }),
+    ],
+    gain: 0.45,
+    pitchVar: 0.03,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_reroll: {
+    layers: [
+      n({ color: 'pink', dur: 0.5, attack: 0.45, release: 0.04, filter: bp(600, 2), sweep: 5 }),
+      z({ freq: 150, attack: 0.45, release: 0.04, shape: 2, slide: 8, filter: -2500 }, 0, 0.4),
+      z({ freq: 120, release: 0.1, slide: -3 }, 0.55, 0.9),
+      n({ color: 'brown', dur: 0.08, attack: 0.001, release: 0.07, filter: lp(900) }, 0.55, 0.8),
+    ],
+    gain: 0.6,
+    pitchVar: 0.02,
+    reverb: 0.2,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_socket: {
+    layers: [
+      n({ color: 'white', dur: 0.02, attack: 0.001, release: 0.018, filter: bp(3500, 3) }),
+      z({ freq: 900, release: 0.04, shape: 5, filter: -3000 }, 0.09, 0.6),
+    ],
+    gain: 0.45,
+    pitchVar: 0.03,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  vendor_denied: {
+    layers: [z({ freq: 110, sustain: 0.22, release: 0.05, shape: 5, filter: -800 })],
+    gain: 0.4,
+    pitchVar: 0,
+    reverb: 0.1,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  // --- run meters -------------------------------------------------------------------------------
+  compliance: {
+    layers: [z({ freq: 880, attack: 0.03, release: 0.35, shape: 0 })],
+    gain: 0.25,
+    pitchVar: 0,
+    reverb: 0.5,
+    delay: 0.3,
+    maxPerFrame: 1,
+    minGapTicks: 20,
+  },
+  compliance_down: {
+    layers: [z({ freq: 440, attack: 0.02, release: 0.3, shape: 0, slide: -3 })],
+    gain: 0.22,
+    pitchVar: 0,
+    reverb: 0.5,
+    delay: 0.2,
+    maxPerFrame: 1,
+    minGapTicks: 20,
+  },
+  friction: {
+    layers: [
+      z({
+        freq: 300,
+        sustain: 0.1,
+        release: 0.3,
+        shape: 2,
+        slide: -3,
+        tremolo: 0.5,
+        repeatTime: 0.06,
+        filter: -1200,
+      }),
+      n({ color: 'pink', dur: 0.4, attack: 0.01, release: 0.35, filter: lp(900), sweep: 0.3 }, 0, 0.6),
+    ],
+    gain: 0.35,
+    pitchVar: 0.03,
+    reverb: 0.3,
+    delay: 0.4,
+    maxPerFrame: 1,
+    minGapTicks: 20,
+  },
+  // --- world ------------------------------------------------------------------------------------
+  level: {
+    layers: [
+      n({ color: 'brown', dur: 0.6, attack: 0.002, release: 0.58, filter: lp(300) }),
+      z({ freq: 70, release: 0.4, shape: 4, noise: 0.3 }, 0, 0.7),
+      n({ color: 'pink', dur: 1.3, attack: 0.15, release: 1.1, filter: bp(2000, 1), sweep: 0.2 }, 0.1, 0.4),
+    ],
+    gain: 1,
+    pitchVar: 0,
+    reverb: 0.7,
+    delay: 0.3,
+    maxPerFrame: 1,
+  },
+  exitOpen: {
+    layers: [
+      n({ color: 'white', dur: 0.03, attack: 0.0005, release: 0.025, filter: hp(1500) }),
+      n({ color: 'white', dur: 0.03, attack: 0.0005, release: 0.025, filter: hp(1200) }, 0.07, 0.8),
+      z({ freq: 180, attack: 0.01, sustain: 0.6, release: 0.1, shape: 5, filter: -900, volume: 0.6 }, 0.3),
+    ],
+    gain: 0.8,
+    pitchVar: 0,
+    reverb: 0.6,
+    delay: 0.5,
+    maxPerFrame: 1,
+    maxDist: 60,
+  },
+  bark: {
+    layers: [
+      z({
+        freq: 600,
+        sustain: 0.25,
+        release: 0.08,
+        shape: 4,
+        bitCrush: 0.5,
+        tremolo: 0.7,
+        repeatTime: 0.05,
+        filter: 900,
+      }),
+      n({ color: 'white', dur: 0.35, attack: 0.01, release: 0.1, filter: bp(1600, 3), tremolo: 11 }, 0, 0.8),
+    ],
+    gain: 0.45,
+    pitchVar: 0.05,
+    reverb: 0.4,
+    delay: 0.6,
+    maxPerFrame: 1,
+    minGapTicks: 30,
+  },
+  ballast_tink: {
+    layers: [
+      z({ freq: 3400, release: 0.05, shape: 1 }),
+      n({ color: 'white', dur: 0.015, attack: 0.0005, release: 0.014, filter: hp(5000) }, 0, 0.6),
+    ],
+    gain: 0.2,
+    pitchVar: 0.08,
+    reverb: 0.3,
+    delay: 0.2,
+    maxPerFrame: 2,
+    maxDist: 14,
+  },
+  // --- UI ---------------------------------------------------------------------------------------
+  ui_hover: {
+    layers: [z({ freq: 1800, release: 0.02, shape: 0 })],
+    gain: 0.12,
+    pitchVar: 0.02,
+    reverb: 0,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_click: {
+    layers: [z({ freq: 900, release: 0.03, shape: 5, filter: -4000 })],
+    gain: 0.22,
+    pitchVar: 0.02,
+    reverb: 0.05,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_open: {
+    layers: [
+      n({ color: 'pink', dur: 0.15, attack: 0.1, release: 0.04, filter: bp(1200, 2), sweep: 2.5 }),
+      z({ freq: 1400, release: 0.03, shape: 1 }, 0.12, 0.5),
+    ],
+    gain: 0.25,
+    pitchVar: 0,
+    reverb: 0.05,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_close: {
+    layers: [
+      n({ color: 'pink', dur: 0.15, attack: 0.01, release: 0.13, filter: bp(2400, 2), sweep: 0.4 }),
+      z({ freq: 700, release: 0.03, shape: 1 }, 0.1, 0.5),
+    ],
+    gain: 0.25,
+    pitchVar: 0,
+    reverb: 0.05,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_deny: {
+    layers: [z({ freq: 140, sustain: 0.1, release: 0.05, shape: 5, filter: -900 })],
+    gain: 0.3,
+    pitchVar: 0,
+    reverb: 0,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_equip: {
+    layers: [
+      z({ freq: 260, release: 0.05, shape: 1 }),
+      n({ color: 'white', dur: 0.03, attack: 0.001, release: 0.025, filter: bp(2600, 2) }, 0, 0.6),
+    ],
+    gain: 0.3,
+    pitchVar: 0.02,
+    reverb: 0.05,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+  ui_tab: {
+    layers: [z({ freq: 1300, release: 0.025, shape: 1 })],
+    gain: 0.18,
+    pitchVar: 0.02,
+    reverb: 0,
+    delay: 0,
+    maxPerFrame: 1,
+  },
+};
+
+/**
+ * SimEvent type (optionally with a variant suffix) to sound name. An array lists alternatives;
+ * one is chosen per play. `eventKeys` gives the lookup order, most specific first.
+ */
+export const EVENT_SOUNDS: Record<string, string | string[]> = {
+  level: 'level',
+  swing: 'swing',
+  'swing:halberd': 'swing_halberd',
+  'swing:baton': 'swing_baton',
+  'swing:proptool': 'swing_proptool',
+  shot: 'shot',
+  'shot:shotgun': 'shot_shotgun',
+  'shot:rifle': 'shot_rifle',
+  telegraph: 'telegraph',
+  'telegraph:standin': 'telegraph_standin',
+  'telegraph:drone': 'telegraph_drone',
+  'telegraph:enforcer': 'telegraph_enforcer',
+  'telegraph:heretic': 'telegraph_heretic',
+  'telegraph:runner': 'telegraph_runner',
+  'telegraph:understudy': 'telegraph_understudy',
+  hit: 'hit',
+  'hit:crit': 'hit_crit',
+  'hit:player': 'hit_player',
+  death: 'death',
+  'death:standin': 'death_standin',
+  'death:drone': 'death_drone',
+  'death:enforcer': 'death_enforcer',
+  'death:heretic': 'death_heretic',
+  'death:runner': 'death_runner',
+  'death:understudy': 'death_understudy',
+  playerDeath: 'playerDeath',
+  dodge: 'dodge',
+  step: 'step_concrete',
+  'step:asphalt': 'step_asphalt',
+  'step:asphalt:wet': 'step_wet',
+  'step:concrete': 'step_concrete',
+  'step:concrete:wet': 'step_wet',
+  'step:grate': 'step_grate',
+  'step:linoleum': 'step_linoleum',
+  'step:flooded': 'step_flooded',
+  'step:plywood': 'step_plywood',
+  splat: 'splat',
+  foam: 'foam',
+  wake: 'wake',
+  drop: 'drop_t1',
+  'drop:t1': 'drop_t1',
+  'drop:t2': 'drop_t2',
+  'drop:t3': 'drop_t3',
+  'drop:t4': 'drop_t4',
+  'drop:t5': 'drop_t5',
+  'drop:t6': 'drop_t6',
+  'drop:scrip': 'drop_scrip',
+  'drop:stim': 'drop_stim',
+  'drop:tape': 'drop_tape',
+  'drop:redaction': 'drop_redaction',
+  pickup: 'pickup_item',
+  'pickup:scrip': 'pickup_scrip',
+  'pickup:item': 'pickup_item',
+  'pickup:prop': 'pickup_prop',
+  'pickup:stim': 'pickup_stim',
+  'pickup:tape': 'pickup_tape',
+  'pickup:redaction': 'pickup_redaction',
+  propBreak: 'propBreak_wood',
+  'propBreak:wood': 'propBreak_wood',
+  'propBreak:metal': 'propBreak_barrel',
+  'propBreak:electronic': 'propBreak_electronic',
+  explosion: 'explosion',
+  static: 'static',
+  stim: 'stim',
+  equip: 'equip',
+  'equip:weapon': 'equip_weapon',
+  vendor: 'vendor_buy',
+  'vendor:buy': 'vendor_buy',
+  'vendor:sell': 'vendor_sell',
+  'vendor:gamble': 'vendor_gamble',
+  'vendor:scrap': 'vendor_scrap',
+  'vendor:calibrate': 'vendor_calibrate',
+  'vendor:reroll': 'vendor_reroll',
+  'vendor:socket': 'vendor_socket',
+  'vendor:denied': 'vendor_denied',
+  compliance: 'compliance',
+  'compliance:down': 'compliance_down',
+  friction: 'friction',
+  bark: 'bark',
+  exitOpen: 'exitOpen',
+};
+
+export const UI_SOUNDS = {
+  hover: 'ui_hover',
+  click: 'ui_click',
+  open: 'ui_open',
+  close: 'ui_close',
+  deny: 'ui_deny',
+  equip: 'ui_equip',
+  tab: 'ui_tab',
+} as const;
+
+const SURFACE_NAMES: Record<number, string> = {
+  [Surface.ASPHALT]: 'asphalt',
+  [Surface.CONCRETE]: 'concrete',
+  [Surface.GRATE]: 'grate',
+  [Surface.LINOLEUM]: 'linoleum',
+  [Surface.FLOODED]: 'flooded',
+  [Surface.PLYWOOD]: 'plywood',
+};
+
+/** Weapon class named inside a weapon id ('rebar_halberd' -> 'halberd'), or null. */
+export function weaponClassOf(weapon: string): string | null {
+  for (const c of WEAPON_CLASSES) if (weapon.includes(c)) return c;
+  return null;
+}
+
+/** Material of a breakable prop kind for its break sound. */
+export function propMaterial(kind: string): 'wood' | 'metal' | 'electronic' {
+  if (/barrel|dumpster|pipe|locker|cart|scaffold|ac_unit|floodlight|cable/.test(kind)) return 'metal';
+  if (/camera|telescreen|terminal|vending|booth/.test(kind)) return 'electronic';
+  return 'wood';
+}
+
+/** EVENT_SOUNDS keys for an event, most specific first. Empty when the event is silent. */
+export function eventKeys(e: SimEvent): string[] {
+  switch (e.type) {
+    case 'swing':
+    case 'shot': {
+      const c = weaponClassOf(e.weapon);
+      return c ? [`${e.type}:${c}`, e.type] : [e.type];
+    }
+    case 'telegraph':
+      return [`telegraph:${e.kind}`, 'telegraph'];
+    case 'hit':
+      return e.player ? ['hit:player', 'hit'] : e.crit ? ['hit:crit', 'hit'] : ['hit'];
+    case 'death':
+      return [`death:${e.kind}`, 'death'];
+    case 'step': {
+      const s = SURFACE_NAMES[e.surface] ?? 'concrete';
+      return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];
+    }
+    case 'drop':
+      return e.what === 'item' ? [`drop:t${e.tier || 1}`, 'drop'] : [`drop:${e.what}`, 'drop'];
+    case 'pickup':
+      if (e.what === 'item' && e.item?.kind === 'prop') return ['pickup:prop', 'pickup:item', 'pickup'];
+      return [`pickup:${e.what}`, 'pickup'];
+    case 'propBreak':
+      return [`propBreak:${e.kind}`, `propBreak:${propMaterial(e.kind)}`, 'propBreak'];
+    case 'equip':
+      return e.item.weaponClass ? ['equip:weapon', 'equip'] : ['equip'];
+    case 'vendor':
+      return [`vendor:${e.action}`, 'vendor'];
+    case 'compliance':
+      return e.delta < 0 ? ['compliance:down'] : ['compliance'];
+    case 'friction':
+      return e.delta > 0 ? ['friction'] : [];
+    default:
+      return [e.type];
+  }
+}
+
+/** World position of an event, or null for sounds heard at the listener. */
+export function eventPosition(e: SimEvent): { x: number; z: number } | null {
+  return 'x' in e && 'z' in e && typeof e.x === 'number' && typeof e.z === 'number'
+    ? { x: e.x, z: e.z }
+    : null;
+}
+
+/** Big moments get a delay throw (multiplier on the sound's delay send). */
+export function throwFor(e: SimEvent): number {
+  if (e.type === 'hit' && e.killed) return 3;
+  if (e.type === 'death' && e.elite) return 3;
+  if (e.type === 'explosion' || e.type === 'playerDeath') return 2;
+  return 1;
+}
+
+/** Positional hum/buzz voice of a light kind. Levels are pre-attenuation gains. */
+export interface LightHum {
+  wave: OscillatorType;
+  freq: number;
+  /** Second partial (Hz) at half level, 0 for none. */
+  partial: number;
+  filter: FilterDef;
+  level: number;
+  /** Arc crackle level on flicker transitions. */
+  crackle: number;
+  /** Constant crackle (fire). */
+  bed: number;
+}
+
+export const LIGHT_HUMS: Record<LevelLight['kind'], LightHum> = {
+  tube: {
+    wave: 'sawtooth',
+    freq: 120,
+    partial: 240,
+    filter: { type: 'bandpass', freq: 1800, q: 0.8 },
+    level: 0.06,
+    crackle: 0.1,
+    bed: 0,
+  },
+  sign: {
+    wave: 'sawtooth',
+    freq: 120,
+    partial: 360,
+    filter: { type: 'bandpass', freq: 3000, q: 0.6 },
+    level: 0.07,
+    crackle: 0.12,
+    bed: 0,
+  },
+  crt: {
+    wave: 'sine',
+    freq: 15625,
+    partial: 60,
+    filter: { type: 'highpass', freq: 40, q: 0.5 },
+    level: 0.03,
+    crackle: 0.05,
+    bed: 0,
+  },
+  sodium: {
+    wave: 'square',
+    freq: 100,
+    partial: 200,
+    filter: { type: 'bandpass', freq: 700, q: 1.2 },
+    level: 0.04,
+    crackle: 0.08,
+    bed: 0,
+  },
+  flood: {
+    wave: 'sawtooth',
+    freq: 100,
+    partial: 300,
+    filter: { type: 'bandpass', freq: 500, q: 1 },
+    level: 0.05,
+    crackle: 0.08,
+    bed: 0,
+  },
+  emergency: {
+    wave: 'square',
+    freq: 120,
+    partial: 0,
+    filter: { type: 'bandpass', freq: 1200, q: 1.5 },
+    level: 0.04,
+    crackle: 0.06,
+    bed: 0,
+  },
+  barrel_fire: {
+    wave: 'sine',
+    freq: 40,
+    partial: 0,
+    filter: { type: 'lowpass', freq: 300, q: 0.7 },
+    level: 0.02,
+    crackle: 0.05,
+    bed: 0.12,
+  },
+};
+
+/** True if a light gets a positional voice: misbehaving, or a kind that always hums. */
+export function lightIsHeard(l: Pick<LevelLight, 'kind' | 'flicker'>): boolean {
+  return (
+    l.flicker === 'buzz' ||
+    l.flicker === 'dying' ||
+    l.flicker === 'strobe' ||
+    l.kind === 'tube' ||
+    l.kind === 'sign' ||
+    l.kind === 'crt' ||
+    l.kind === 'barrel_fire'
+  );
+}

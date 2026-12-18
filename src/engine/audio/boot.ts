@@ -1,0 +1,44 @@
+/**
+ * Browser-only wiring: one AudioContext shared by zzfx, Tone.js and the engine, with a Tone.js
+ * compressor as the single master limiter. Loaded with dynamic import() from index.ts so neither
+ * tone nor zzfx lands in the boot chunk.
+ */
+import { Compressor, Context, connect, getContext, setContext } from 'tone';
+import { ZZFX } from 'zzfx';
+import { AudioEngineCore } from './engine';
+import { AUDIO_TUNING } from './layers';
+
+export async function bootAudio(): Promise<AudioEngineCore> {
+  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  // Stay silent until unlock(): some browsers start a context running when the page has focus.
+  if (ctx.state === 'running') await ctx.suspend().catch(() => undefined);
+
+  const old = ZZFX.audioContext;
+  ZZFX.audioContext = ctx;
+  if (old && old !== ctx) old.close().catch(() => undefined);
+
+  const toneCtx = new Context(ctx);
+  setContext(toneCtx);
+  const limiter = new Compressor({
+    context: getContext(),
+    threshold: AUDIO_TUNING.limiterDb,
+    ratio: 20,
+    attack: 0.002,
+    release: 0.15,
+    knee: 0,
+  });
+
+  return new AudioEngineCore({
+    ctx,
+    limiter: {
+      connectFrom: (src) => connect(src, limiter),
+      connectTo: (dst) => limiter.connect(dst),
+      dispose: () => limiter.dispose(),
+    },
+    build: (...p) => ZZFX.buildSamples(...p),
+    buildRate: ZZFX.sampleRate,
+    onDispose: () => {
+      toneCtx.dispose();
+    },
+  });
+}
