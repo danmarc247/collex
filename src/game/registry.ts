@@ -39,6 +39,19 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       return view;
     });
   }
+  const actors = await optional('actors view', opts, () => import('./view/actors'));
+  if (actors) {
+    // Created once and kept: it rebuilds itself when the level changes.
+    let kept: ReturnType<typeof actors.createActorsView> | null = null;
+    views.push(async (ctx, sim) => {
+      if (!kept) {
+        kept = actors.createActorsView(ctx, sim);
+        await kept.ready;
+      }
+      const view = kept;
+      return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
+    });
+  }
   const narrator = await optional<Narrator>('story', opts, async () => {
     const [{ createNarrator }, response] = await Promise.all([
       import('./story/narrator'),

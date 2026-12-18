@@ -1,6 +1,6 @@
 # Collex
 
-**Build 100** (see `src/build.ts`)
+**Build 101** (see `src/build.ts`)
 
 Collex is a local, single-player, top-down science-fiction action RPG for the browser. You play Unit K-04, "The Auditor", in Sector Zero: a megacity of wet concrete and failing neon where it never stops raining and where every ambush, vendor and lucky drop is slowly revealed to be staged for you alone.
 
