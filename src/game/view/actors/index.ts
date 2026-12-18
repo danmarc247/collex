@@ -79,6 +79,7 @@ import {
   GROUND,
   MOTION,
   PLAYER_HEIGHT,
+  STAND_IN_DISSOLVE,
   VENDOR_NOTICE,
   VIEW_CULL,
 } from './tuning';
@@ -135,6 +136,8 @@ interface Actor {
   rig: CharacterRig | null;
   kind: EnemyKind | null;
   elite: boolean;
+  /** A Second Take stand-in: drawn half dissolved, never with the elite rim. */
+  standIn: boolean;
   /** Figure height in metres and size factor relative to the player. */
   height: number;
   sizeMul: number;
@@ -345,6 +348,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       rig: null,
       kind,
       elite: false,
+      standIn: false,
       height: PLAYER_HEIGHT * sizeMul,
       sizeMul,
       seed,
@@ -520,6 +524,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         a.elite = elite;
         actors.set(ent, a);
       }
+      a.standIn = !!en.standIn[id];
       if (a.elite !== elite) {
         // Promoted on wake (Friction): grow and take the rim.
         a.elite = elite;
@@ -706,8 +711,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       // Hit flash, flinch with squash, corpse slump into a foam heap.
       const ud = rig.mesh.userData;
       ud.flash = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
-      ud.elite = a.elite && !a.corpse ? 1 : 0;
-      ud.dissolve = a.corpse ? a.dissolve : 0;
+      ud.elite = a.elite && !a.corpse && !a.standIn ? 1 : 0;
+      ud.dissolve = a.corpse ? a.dissolve : a.standIn ? STAND_IN_DISSOLVE : 0;
       const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
       const fl2 = fl * fl;
       rig.lean.rotation.x = a.leanX - FLINCH.lean * fl2;
