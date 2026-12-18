@@ -1,0 +1,174 @@
+import type * as THREE from 'three/webgpu';
+import type { PostControls } from '../engine/look';
+
+/**
+ * Real-time Act IV Collapse Sequence (Design Bible Section 9).
+ *
+ * Timeline:
+ *  - 0.0 .. 12.0 s: The Pullback — camera unlocks and pulls rapidly upward above the set.
+ *  - 12.0 .. 25.0 s: FOV Inversion — FOV accelerates 46 -> 120 -> 165 deg; horizontal slit & edge bleed.
+ *  - 25.0 .. 48.0 s: The Corridor — prismatic overexposure rushes toward optical whiteout.
+ *  - 48.0 .. 48.55 s: The Snap — hairline cyan streak collapses to 1x1 pixel dot; audio hard-mutes.
+ *  - 48.55 .. 59.55 s: Blackness Hold — absolute #000000 for 11 full seconds.
+ *  - >= 59.55 s: Prompt — `[START NEW TAKE]`.
+ */
+export const COLLAPSE = {
+  duration: 48,
+  snapDuration: 0.55,
+  holdDuration: 11,
+} as const;
+
+export type CollapsePhase = 'idle' | 'running' | 'hold' | 'prompt';
+
+export interface CollapseController {
+  readonly phase: CollapsePhase;
+  readonly elapsed: number;
+  start(): void;
+  update(
+    dt: number,
+    camera: THREE.PerspectiveCamera,
+    controls: PostControls,
+    focus: { x: number; z: number },
+  ): void;
+  dispose(): void;
+}
+
+interface CollapseAudio {
+  ctx: AudioContext;
+  master: GainNode;
+  subOsc: OscillatorNode;
+  toneOsc: OscillatorNode;
+  muted: boolean;
+}
+
+function startCollapseAudio(): CollapseAudio | null {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    const ctx = new AudioCtx();
+    const master = ctx.createGain();
+    master.gain.value = 0.001;
+    master.connect(ctx.destination);
+
+    // Layer 1: 28 Hz tectonic sub-bass rumble.
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'sawtooth';
+    subOsc.frequency.value = 28;
+    const subFilter = ctx.createBiquadFilter();
+    subFilter.type = 'lowpass';
+    subFilter.frequency.value = 65;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.35;
+    subOsc.connect(subFilter);
+    subFilter.connect(subGain);
+    subGain.connect(master);
+
+    // Layer 3: Pure clinical sine sweep 180 Hz -> 14,200 Hz.
+    const toneOsc = ctx.createOscillator();
+    toneOsc.type = 'sine';
+    toneOsc.frequency.value = 180;
+    const toneGain = ctx.createGain();
+    toneGain.gain.value = 0.12;
+    toneOsc.connect(toneGain);
+    toneGain.connect(master);
+
+    subOsc.start();
+    toneOsc.start();
+    return { ctx, master, subOsc, toneOsc, muted: false };
+  } catch {
+    return null;
+  }
+}
+
+export function createCollapseController(): CollapseController {
+  let phase: CollapsePhase = 'idle';
+  let elapsed = 0;
+  let audio: CollapseAudio | null = null;
+  const snapEnd = COLLAPSE.duration + COLLAPSE.snapDuration;
+  const holdEnd = snapEnd + COLLAPSE.holdDuration;
+
+  const hardMuteAudio = () => {
+    if (!audio || audio.muted) return;
+    audio.muted = true;
+    try {
+      // Hard-mute to -inf dB on the exact snap frame. Zero reverb tail.
+      audio.master.gain.cancelScheduledValues(audio.ctx.currentTime);
+      audio.master.gain.setValueAtTime(0, audio.ctx.currentTime);
+      audio.subOsc.stop();
+      audio.toneOsc.stop();
+      void audio.ctx.close();
+    } catch {
+      // Ignore already-closed audio context.
+    }
+    audio = null;
+  };
+
+  return {
+    get phase() {
+      return phase;
+    },
+    get elapsed() {
+      return elapsed;
+    },
+    start() {
+      if (phase !== 'idle') return;
+      phase = 'running';
+      elapsed = 0;
+      audio = startCollapseAudio();
+    },
+    update(dt, camera, controls, focus) {
+      if (phase === 'idle') return;
+      elapsed += dt;
+
+      if (elapsed < COLLAPSE.duration) {
+        const p = elapsed / COLLAPSE.duration;
+        controls.collapse = p;
+        controls.collapseSnap = 0;
+        controls.collapseTime = elapsed;
+        controls.fade = 0;
+
+        // Camera pullback (0..12s) + FOV inversion (12..25s) + corridor rush (25..48s).
+        const pull = Math.min(1, elapsed / 12);
+        const inv = Math.max(0, Math.min(1, (elapsed - 12) / 13));
+        const corr = Math.max(0, Math.min(1, (elapsed - 25) / 23));
+        const dist = 21 + pull * pull * 55 + corr * 45;
+        const height = 18 + pull * pull * 64 + corr * 38;
+        const swirl = elapsed * (0.18 + corr * 0.9);
+        camera.position.set(
+          focus.x + Math.sin(swirl) * dist * 0.35,
+          height,
+          focus.z + Math.cos(swirl) * dist * 0.35,
+        );
+        camera.fov = 46 + pull * 16 + inv * 74 + corr * 32;
+        camera.updateProjectionMatrix();
+        camera.lookAt(focus.x, 0.9, focus.z);
+
+        if (audio && !audio.muted) {
+          const now = audio.ctx.currentTime;
+          audio.master.gain.setTargetAtTime(0.08 + p * 0.32, now, 0.1);
+          // Exponential sweep 180 Hz -> 14,200 Hz.
+          const freq = 180 * (14200 / 180) ** (p * p);
+          audio.toneOsc.frequency.setTargetAtTime(freq, now, 0.05);
+        }
+      } else if (elapsed < snapEnd) {
+        const sp = (elapsed - COLLAPSE.duration) / COLLAPSE.snapDuration;
+        controls.collapse = 1;
+        controls.collapseSnap = sp;
+        controls.collapseTime = elapsed;
+        controls.fade = 0;
+        if (sp > 0.85) hardMuteAudio();
+      } else {
+        hardMuteAudio();
+        controls.collapse = 0;
+        controls.collapseSnap = 1;
+        controls.fade = 1;
+        phase = elapsed >= holdEnd ? 'prompt' : 'hold';
+      }
+    },
+    dispose() {
+      hardMuteAudio();
+    },
+  };
+}

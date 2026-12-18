@@ -104,7 +104,7 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     color: 'assets/textures/asphalt_color.webp',
     normal: 'assets/textures/asphalt_normal.webp',
     orm: 'assets/textures/asphalt_orm.webp',
-    bytes: 738206,
+    bytes: 1176144,
     tile: 2,
   },
   concrete_floor: {
@@ -118,21 +118,21 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     color: 'assets/textures/concrete_wall_color.webp',
     normal: 'assets/textures/concrete_wall_normal.webp',
     orm: 'assets/textures/concrete_wall_orm.webp',
-    bytes: 441454,
+    bytes: 550360,
     tile: 2,
   },
   metal_floor: {
     color: 'assets/textures/metal_floor_color.webp',
     normal: 'assets/textures/metal_floor_normal.webp',
     orm: 'assets/textures/metal_floor_orm.webp',
-    bytes: 953814,
+    bytes: 14764,
     tile: 1,
   },
   rust: {
     color: 'assets/textures/rust_color.webp',
     normal: 'assets/textures/rust_normal.webp',
     orm: 'assets/textures/rust_orm.webp',
-    bytes: 464450,
+    bytes: 172632,
     tile: 1,
   },
   linoleum: {

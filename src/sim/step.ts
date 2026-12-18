@@ -6,6 +6,7 @@ import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
   interactStep,
+  loadLevel,
   refreshStats,
   restockLevel,
   simCommand,
@@ -60,6 +61,13 @@ function commands(sim: SimInternal, actions: Actions): void {
     });
     sim.statsDirty = true;
   }
+}
+
+/** Deploys straight into a sector (e.g. from the title screen), bypassing hub gate proximity. */
+export function deployToSector(sim: Sim, scene: 'tenement' | 'foundry' | 'stacks', depth = 0): void {
+  const s = sim as SimInternal;
+  s.events.length = 0;
+  loadLevel(s, scene, scene === 'stacks' ? Math.max(1, depth) : depth);
 }
 
 /**

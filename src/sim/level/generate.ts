@@ -343,6 +343,24 @@ function pickRoles(rooms: GenRoom[], tree: [number, number][], theme: SectorThem
     }
     if (best && (dist[best.exit] as number) >= 3) return best;
   }
+  // Fallback when strict elite area/start subset finds no match: pick the best valid leaf pair across all plain starts.
+  for (const s of starts) {
+    const { dist, parent } = hops(adj, s.id);
+    let best: Roles | null = null;
+    let bestScore = -1;
+    for (const r of rooms) {
+      if (r.id === s.id || !plain(r.id) || (adj[r.id]?.length ?? 0) !== 1) continue;
+      const e = parent[r.id] as number;
+      if (e < 0 || e === s.id || !plain(e)) continue;
+      const er = rooms[e] as GenRoom;
+      const score = (dist[r.id] as number) * 1000 + er.w * er.h;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { start: s.id, exit: r.id, elite: e };
+      }
+    }
+    if (best && (dist[best.exit] as number) >= 2) return best;
+  }
   throw new LevelGenError('no start/exit pair with an elite room before the exit');
 }
 

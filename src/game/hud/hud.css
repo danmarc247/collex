@@ -1,28 +1,35 @@
-/* COLLEX HUD. Dark, dirty, sodium amber and industrial cyan. Thin hard-edged panels. */
+/* COLLEX HUD — High-End Cyberpunk Neon Design System (Adobe Color harmonized palette + Google Fonts). */
 .hud {
-  --night: #07090c;
-  --concrete: #2a2e33;
-  --concrete-2: #1a1d21;
-  --amber: #ffb347;
-  --cyan: #18e0d0;
-  --magenta: #ff2e88;
-  --crimson: #d1123f;
-  --ochre: #c8922a;
-  --uv: #7a3cff;
-  --ink: #e9e4d8;
-  --muted: #8a8f95;
+  --night: #06090f;
+  --glass: rgba(8, 12, 20, 0.82);
+  --glass-strong: rgba(8, 12, 20, 0.94);
+  --border-neon: rgba(0, 240, 255, 0.24);
+  --concrete: #262e3a;
+  --concrete-2: #121822;
+  --amber: #ffb84d;
+  --cyan: #00f0ff;
+  --magenta: #ff2a85;
+  --crimson: #ff1e4d;
+  --ochre: #e09f3e;
+  --uv: #9d4edd;
+  --ink: #ecf3fa;
+  --muted: #8496ab;
+  --font-display: "Rajdhani", "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Space Grotesk", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --hud-scale: 1;
   --decay: 0;
   position: fixed;
   inset: 0;
   z-index: 10;
   pointer-events: none;
-  font-family: "Noto Sans", system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: calc(14px * var(--hud-scale));
   color: var(--ink);
-  line-height: 1.35;
+  line-height: 1.4;
   text-transform: none;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 .hud *,
 .hud *::before,
@@ -59,6 +66,7 @@
 .hud .small {
   font-size: 0.8em;
 }
+.hud h1,
 .hud h2,
 .hud h3,
 .hud h4,
@@ -68,9 +76,11 @@
 .slot-name,
 .stim-label,
 .streak-label,
-.cur-name {
+.cur-name,
+.place-name {
+  font-family: var(--font-display);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   font-weight: 700;
 }
 .hud :focus-visible {
@@ -88,7 +98,7 @@
 .set-val,
 .hud kbd,
 .hud dd {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 /* ---------- playing layer ---------- */
@@ -104,16 +114,16 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 .zone-bl {
-  left: 16px;
-  bottom: 16px;
-  width: min(320px, 38vw);
+  left: 24px;
+  bottom: 24px;
+  width: min(350px, 38vw);
 }
 .zone-tl {
-  left: 16px;
-  top: 16px;
+  left: 24px;
+  top: 24px;
   align-items: flex-start;
 }
 .zone-tc {
@@ -926,4 +936,334 @@
     width: 120px;
     height: 120px;
   }
+}
+
+/* ---------- interactive story conversation ---------- */
+.story-dlg {
+  pointer-events: auto;
+  width: min(640px, 86vw);
+  background: rgba(10, 13, 18, 0.94);
+  border: 1px solid rgba(24, 224, 208, 0.45);
+  border-left: 3px solid #18e0d0;
+  padding: 14px 18px;
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.72),
+    inset 0 0 18px rgba(24, 224, 208, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.story-speaker {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #ffb347;
+  font-weight: 700;
+}
+.story-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.story-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #e6edf3;
+}
+.story-tag {
+  color: #18e0d0;
+  font-weight: 700;
+}
+.story-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.story-choice {
+  pointer-events: auto;
+  text-align: left;
+  background: rgba(24, 224, 208, 0.07);
+  border: 1px solid rgba(24, 224, 208, 0.28);
+  color: #e6edf3;
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+}
+.story-choice:hover,
+.story-choice:focus-visible {
+  background: rgba(24, 224, 208, 0.18);
+  border-color: #18e0d0;
+  outline: none;
+}
+.story-num {
+  color: #ffb347;
+  font-weight: 700;
+}
+
+/* ---------- Act IV Collapse blackout ---------- */
+.collapse-blackout {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #000000;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+.collapse-prompt {
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 18px;
+  letter-spacing: 0.22em;
+  cursor: pointer;
+  padding: 12px 20px;
+  animation: collapse-blink 1.1s steps(2) infinite;
+}
+.collapse-prompt:hover,
+.collapse-prompt:focus-visible {
+  color: #18e0d0;
+  outline: none;
+}
+@keyframes collapse-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- Design System glassmorphism, typography & enemy HP bars ---------- */
+.zone-tr {
+  right: 24px;
+  top: 24px;
+}
+.zone-tc {
+  top: 24px;
+}
+.zone-bc {
+  bottom: 20px;
+}
+.bars,
+.currencies,
+.stims,
+.minimap,
+.dlg-screen {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-neon);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.bars {
+  padding: 14px 16px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.currencies {
+  padding: 12px 16px;
+  border-left: 3px solid var(--amber);
+}
+.stims {
+  padding: 10px 14px;
+}
+.dlg-title-screen {
+  padding: 36px 44px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.logo {
+  font-size: 3.4em;
+  letter-spacing: 0.26em;
+  color: var(--ink);
+  text-shadow:
+    0 0 24px rgba(0, 240, 255, 0.45),
+    0 0 4px rgba(255, 42, 133, 0.35);
+}
+.btn {
+  padding: 10px 18px;
+  letter-spacing: 0.14em;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.1s ease,
+    box-shadow 0.14s ease;
+}
+.btn-big {
+  padding: 14px 26px;
+  font-size: 1.08em;
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.12);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.18);
+}
+.btn-big:hover,
+.btn-big:focus-visible {
+  background: rgba(0, 240, 255, 0.24);
+  box-shadow: 0 0 26px rgba(0, 240, 255, 0.35);
+  transform: translateY(-1px);
+}
+.float-new {
+  animation: float-pop 0.16s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes float-pop {
+  0% {
+    scale: 1.55;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* ---------- Floating Enemy HP Bars & Boss Bar ---------- */
+.enemy-bars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ebar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin-left: -28px;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ebar-elite {
+  margin-left: -40px;
+  width: 80px;
+}
+.ebar-name {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+  text-shadow: 0 1px 4px #000;
+  white-space: nowrap;
+}
+.ebar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(6, 9, 15, 0.85);
+  border: 1px solid rgba(255, 30, 77, 0.45);
+  overflow: hidden;
+}
+.ebar-elite .ebar-track {
+  height: 6px;
+  border-color: rgba(255, 184, 77, 0.75);
+}
+.ebar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--crimson), var(--magenta));
+  transition: width 0.08s linear;
+}
+.ebar-elite .ebar-fill {
+  background: linear-gradient(90deg, var(--amber), var(--magenta));
+}
+.boss-bar {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, 64vw);
+  padding: 10px 16px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(255, 42, 133, 0.55);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.7),
+    0 0 22px rgba(255, 30, 77, 0.2);
+}
+.boss-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+  margin-bottom: 6px;
+  text-align: center;
+}
+.boss-track {
+  width: 100%;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 42, 133, 0.45);
+}
+.boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--crimson), var(--magenta), var(--amber));
+  box-shadow: 0 0 12px rgba(255, 42, 133, 0.65);
+  transition: width 0.1s linear;
+}
+
+/* ---------- ARPG Action Hotbar ---------- */
+.hotbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-neon);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+}
+.hb-slot {
+  position: relative;
+  min-width: 68px;
+  height: 48px;
+  padding: 6px 8px;
+  background: rgba(14, 20, 30, 0.86);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: auto;
+  cursor: default;
+}
+.hb-click {
+  cursor: pointer;
+}
+.hb-click:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.14);
+}
+.hb-key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 0.08em;
+}
+.hb-name {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+.hb-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.hb-dim {
+  opacity: 0.42;
+  border-color: rgba(132, 150, 171, 0.2);
 }

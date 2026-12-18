@@ -20,9 +20,18 @@ export interface PropsPart {
   dispose(): void;
 }
 
+export interface PropOverride {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+}
+
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
-export function createProps(level: Level, material: THREE.Material): PropsPart {
+export function createProps(
+  level: Level,
+  material: THREE.Material,
+  overrides: Partial<Record<PropKind, PropOverride>> = {},
+): PropsPart {
   const byKind = new Map<PropKind, number[]>();
   level.props.forEach((p, i) => {
     const list = byKind.get(p.kind) ?? [];
@@ -38,10 +47,13 @@ export function createProps(level: Level, material: THREE.Material): PropsPart {
   const pos = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
   const kinds = [...byKind.keys()].sort();
+  const ownedGeos: THREE.BufferGeometry[] = [];
   for (const kind of kinds) {
     const list = byKind.get(kind) ?? [];
-    const geo = buildPropGeometry(kind);
-    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    const ov = overrides[kind];
+    const geo = ov ? ov.geometry : buildPropGeometry(kind);
+    if (!ov) ownedGeos.push(geo);
+    const mesh = new THREE.InstancedMesh(geo, ov ? ov.material : material, list.length);
     mesh.name = `prop-${kind}`;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -78,10 +90,8 @@ export function createProps(level: Level, material: THREE.Material): PropsPart {
       return Number.isFinite(index) ? hide(index) : false;
     },
     dispose() {
-      for (const mesh of meshes) {
-        mesh.geometry.dispose();
-        mesh.dispose();
-      }
+      for (const geo of ownedGeos) geo.dispose();
+      for (const mesh of meshes) mesh.dispose();
     },
   };
 }

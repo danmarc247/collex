@@ -51,6 +51,20 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       const ctx = context(sim);
       return ctx ? out(director.greet(station, ctx)) : [];
     },
+    conversation() {
+      const c = director.conversation();
+      if (!c) return null;
+      return {
+        lines: c.lines.map((l) => ({ speaker: l.speaker, line: l.line })),
+        choices: c.choices.map((ch) => ({ index: ch.index, text: ch.text })),
+      };
+    },
+    choose(index: number) {
+      director.choose(index);
+      dirty = true;
+    },
+    ending: () => director.ending(),
+    collapse: () => out(director.collapse()),
     decay: () => Math.min(1, Math.max(0, director.progress())) * STORY_DECAY,
     save() {
       if (!dirty) return null;

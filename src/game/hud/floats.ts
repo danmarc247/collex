@@ -8,7 +8,7 @@ import type { Tier } from '../../sim/items/types';
 import { h, setStyle, setText, toggleClass } from './dom';
 import { cssColor, tierPips } from './icons';
 import type { Part } from './part';
-import type { FloatText, HudState, LootLabel } from './state';
+import type { EnemyBar, FloatText, HudState, LootLabel } from './state';
 import { labelsFor } from './strings';
 
 /** Generic pool keyed by id. */
@@ -90,4 +90,56 @@ export function createLoot(): Part {
     },
   );
   return { el, update: (s) => pool.sync(s.loot) };
+}
+
+/** Floating enemy HP bars above damaged/elite enemies + top-center Boss HP bar. */
+export function createEnemyBars(): Part {
+  const el = h('div', { class: 'enemy-bars', 'aria-hidden': 'true' });
+  const bossWrap = h('div', { class: 'boss-bar', hidden: true });
+  const bossName = h('div', { class: 'boss-name' });
+  const bossTrack = h('div', { class: 'boss-track' });
+  const bossFill = h('div', { class: 'boss-fill' });
+  bossTrack.append(bossFill);
+  bossWrap.append(bossName, bossTrack);
+  el.append(bossWrap);
+
+  const poolHost = h('div', { class: 'enemy-bars-pool' });
+  el.append(poolHost);
+
+  const pool = new Pool<EnemyBar>(
+    poolHost,
+    () =>
+      h(
+        'div',
+        { class: 'ebar' },
+        h('div', { class: 'ebar-name' }),
+        h('div', { class: 'ebar-track' }, h('div', { class: 'ebar-fill' })),
+      ),
+    (node, b) => {
+      const cls = b.elite ? 'ebar ebar-elite' : 'ebar';
+      if (node.className !== cls) node.className = cls;
+      const nameEl = node.firstChild as HTMLElement;
+      const fillEl = (node.lastChild as HTMLElement).firstChild as HTMLElement;
+      setText(nameEl, b.elite ? b.name : '');
+      nameEl.hidden = !b.elite;
+      setStyle(fillEl, 'width', `${b.pct}%`);
+      setStyle(node, 'transform', `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px)`);
+    },
+  );
+
+  return {
+    el,
+    update(s: HudState) {
+      const list = s.enemyBars ?? [];
+      const boss = list.find((b) => b.boss) ?? null;
+      if (boss) {
+        bossWrap.hidden = false;
+        setText(bossName, boss.name);
+        setStyle(bossFill, 'width', `${boss.pct}%`);
+      } else {
+        bossWrap.hidden = true;
+      }
+      pool.sync(list.filter((b) => !b.boss));
+    },
+  };
 }

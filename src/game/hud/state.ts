@@ -37,6 +37,23 @@ export interface FloatText {
   style: 'hit' | 'crit' | 'hurt' | 'pickup' | 'compliance' | 'friction';
 }
 
+export interface StoryConversation {
+  lines: readonly { speaker: string; line: string }[];
+  choices: readonly { index: number; text: string }[];
+}
+
+export type CollapseHudPhase = 'idle' | 'running' | 'hold' | 'prompt';
+
+export interface EnemyBar {
+  id: number;
+  x: number;
+  y: number;
+  pct: number;
+  elite: boolean;
+  boss: boolean;
+  name: string;
+}
+
 export interface LootLabel {
   /** Entity id of the drop. */
   id: number;
@@ -89,7 +106,10 @@ export interface HudState {
   azimuth: number;
   dots: MinimapDot[];
   barks: Bark[];
+  conversation?: StoryConversation | null;
+  collapsePhase?: CollapseHudPhase;
   floats: FloatText[];
+  enemyBars?: EnemyBar[];
   loot: LootLabel[];
   /**
    * 0..1 interface decay. 0: a gritty, straight ARPG interface. Toward 1 the labels leak stage
@@ -105,11 +125,13 @@ export interface HudState {
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   command(cmd: Command): void;
-  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  flow(action: 'start' | 'deploy' | 'pause' | 'resume' | 'respawn' | 'title'): void;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
   uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
+  chooseStory?(index: number): void;
+  newTake?(): void;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

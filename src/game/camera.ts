@@ -8,22 +8,22 @@ import * as THREE from 'three/webgpu';
 export const CAMERA = {
   fov: 46,
   /** Angle above the horizon, radians. */
-  pitch: THREE.MathUtils.degToRad(56),
-  pitchMin: THREE.MathUtils.degToRad(38),
-  pitchMax: THREE.MathUtils.degToRad(80),
+  pitch: THREE.MathUtils.degToRad(50),
+  pitchMin: THREE.MathUtils.degToRad(36),
+  pitchMax: THREE.MathUtils.degToRad(78),
   azimuth: Math.PI / 4,
-  distance: 21,
-  distanceMin: 11,
-  distanceMax: 30,
+  distance: 15.5,
+  distanceMin: 9,
+  distanceMax: 25,
   /** Follow smoothing time in seconds (GAME.md: 0.1 to 0.2). */
-  smoothTime: 0.14,
+  smoothTime: 0.1,
   /** Rotation speed for the rotate keys, radians per second. */
   turnRate: 1.9,
-  zoomStep: 1.6,
+  zoomStep: 1.4,
   /** How far the view leans toward the aim point, 0..1 of the aim offset. */
-  aimLead: 0.12,
-  shakeDecay: 7,
-  shakeMetres: 0.45,
+  aimLead: 0.04,
+  shakeDecay: 8,
+  shakeMetres: 0.38,
 } as const;
 
 export type CameraName = 'hero' | 'top' | 'low' | 'play';

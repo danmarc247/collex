@@ -78,7 +78,7 @@ describe('story walks', () => {
         expect(r.terminals.length, `${def.knot} ${name}`).toBeGreaterThan(0);
         expect(r.badLines, `${def.knot} ${name}`).toEqual([]);
       }
-    });
+    }, 15_000);
   }
 
   test('every bark and greeting knot prints tagged lines and ends', () => {

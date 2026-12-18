@@ -14,7 +14,7 @@ import type { LevelUniforms } from '../uniforms';
 import { GOBO_KINDS, pickLights } from './lightPicks';
 import { type AirPart, NO_AIR } from './shafts';
 
-const GAIN = 0.35;
+const GAIN = 0.18;
 
 export function createGobos(level: Level, mask: THREE.DataTexture, u: LevelUniforms): AirPart {
   // Every second eligible lamp gets a cookie, so not every pool is patterned.

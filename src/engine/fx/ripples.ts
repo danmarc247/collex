@@ -33,9 +33,9 @@ function ringLayer(p: Vec2Node, t: FloatNode, density: number, speed: number, sa
   const r = length(d);
   const radius = phase.mul(0.42);
   const w = r.sub(radius);
-  // A narrow travelling wave packet, fading as the ring grows.
-  const envelope = smoothstep(0.09, 0.0, w.abs()).mul(float(1).sub(phase).pow(2));
-  const wave = cos(w.mul(70)).mul(envelope);
+  // A soft travelling wave packet, fading smoothly as the ring grows.
+  const envelope = smoothstep(0.11, 0.0, w.abs()).mul(float(1).sub(phase).pow(2.2));
+  const wave = cos(w.mul(52)).mul(envelope).mul(0.8);
   const dir = normalize(d.add(vec2(1e-4, 0)));
   // Cells where no drop is currently falling stay calm.
   const alive = smoothstep(0.15, 0.3, rnd.z.add(rnd.x).mul(0.5));

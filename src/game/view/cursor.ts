@@ -1,0 +1,120 @@
+/**
+ * Diegetic 3D ground cursor & target reticle: sits flat on the wet floor so top-down ARPG
+ * movement and targeting feel immediate and tactile.
+ *
+ * Modes:
+ *  - ground: crisp cyan reticle tracking the mouse on the floor
+ *  - enemy:  pulsing crimson lock-on ring around the hovered enemy
+ *  - station: amber interact ring around a hovered station / vendor / gate
+ */
+import * as THREE from 'three/webgpu';
+
+export type CursorMode = 'hidden' | 'ground' | 'enemy' | 'station';
+
+export interface GroundCursor {
+  update(
+    mode: CursorMode,
+    x: number,
+    z: number,
+    time: number,
+    moveGoal: { x: number; z: number } | null,
+  ): void;
+  dispose(): void;
+}
+
+const COLORS: Record<Exclude<CursorMode, 'hidden'>, number> = {
+  ground: 0x18e0d0,
+  enemy: 0xff2e55,
+  station: 0xffb347,
+};
+
+export function createGroundCursor(scene: THREE.Scene): GroundCursor {
+  const group = new THREE.Group();
+  group.name = 'ground-cursor';
+  scene.add(group);
+
+  // Outer reticle ring.
+  const ringGeo = new THREE.RingGeometry(0.42, 0.52, 32);
+  ringGeo.rotateX(-Math.PI / 2);
+  const ringMat = new THREE.MeshBasicNodeMaterial({
+    color: COLORS.ground,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.y = 0.045;
+  group.add(ring);
+
+  // Inner dot.
+  const dotGeo = new THREE.CircleGeometry(0.1, 16);
+  dotGeo.rotateX(-Math.PI / 2);
+  const dotMat = new THREE.MeshBasicNodeMaterial({
+    color: COLORS.ground,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const dot = new THREE.Mesh(dotGeo, dotMat);
+  dot.position.y = 0.048;
+  group.add(dot);
+
+  // Click-to-move destination marker.
+  const goalGeo = new THREE.RingGeometry(0.24, 0.34, 24);
+  goalGeo.rotateX(-Math.PI / 2);
+  const goalMat = new THREE.MeshBasicNodeMaterial({
+    color: 0x18e0d0,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const goalMesh = new THREE.Mesh(goalGeo, goalMat);
+  goalMesh.position.y = 0.04;
+  goalMesh.visible = false;
+  scene.add(goalMesh);
+
+  return {
+    update(mode, x, z, time, moveGoal) {
+      if (mode === 'hidden') {
+        group.visible = false;
+      } else {
+        group.visible = true;
+        group.position.set(x, 0, z);
+        const c = COLORS[mode];
+        ringMat.color.setHex(c);
+        dotMat.color.setHex(c);
+        const pulse =
+          mode === 'enemy'
+            ? 1.25 + Math.sin(time * 10) * 0.14
+            : mode === 'station'
+              ? 1.15 + Math.sin(time * 6) * 0.08
+              : 0.82;
+        ring.scale.setScalar(pulse);
+        dot.visible = mode === 'ground';
+      }
+
+      if (moveGoal) {
+        goalMesh.visible = true;
+        goalMesh.position.set(moveGoal.x, 0.04, moveGoal.z);
+        const s = 0.75 + ((time * 2.2) % 1) * 0.65;
+        goalMesh.scale.setScalar(s);
+        goalMat.opacity = Math.max(0, 0.75 * (1 - ((time * 2.2) % 1)));
+      } else {
+        goalMesh.visible = false;
+      }
+    },
+    dispose() {
+      group.removeFromParent();
+      goalMesh.removeFromParent();
+      ringGeo.dispose();
+      ringMat.dispose();
+      dotGeo.dispose();
+      dotMat.dispose();
+      goalGeo.dispose();
+      goalMat.dispose();
+    },
+  };
+}

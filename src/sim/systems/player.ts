@@ -69,8 +69,8 @@ function clickDirection(
   }
   const gc = cellAt(sim.nav, goal.x, goal.z);
   if (gc < 0 || sim.nav.walk[gc] !== 1) {
-    actions.moveTo = null;
-    return null;
+    // Steer smoothly toward off-floor/wall cursors so holding mouse-to-move glides along walls.
+    return { x: dx / d, z: dz / d };
   }
   const p = sim.p;
   if (p.moveField.length !== sim.nav.walk.length) p.moveField = new Uint16Array(sim.nav.walk.length);

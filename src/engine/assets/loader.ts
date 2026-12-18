@@ -20,12 +20,18 @@ export interface CharacterTemplate {
   height: number;
 }
 
+export interface PropTemplate {
+  geometry: THREE.BufferGeometry;
+  map: THREE.Texture | null;
+}
+
 const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const textureLoader = new THREE.TextureLoader();
 
 const surfaces = new Map<SurfaceId, Promise<SurfaceMaps>>();
 const characters = new Map<CharacterId, Promise<CharacterTemplate>>();
 const anims = new Map<string, Promise<THREE.AnimationClip[]>>();
+const propCache = new Map<string, Promise<PropTemplate | null>>();
 
 async function texture(path: string, srgb: boolean): Promise<THREE.Texture> {
   const tex = await textureLoader.loadAsync(url(path));
@@ -78,4 +84,43 @@ export function loadCharacter(id: CharacterId): Promise<CharacterTemplate> {
 /** Independent skinned copy of a template (own skeleton, shared geometry). */
 export function cloneCharacter(template: CharacterTemplate): THREE.Object3D {
   return SkeletonUtils.clone(template.scene);
+}
+
+/** Loads a static prop GLB from public/assets/props/, normalises pivot to ground centre, and scales to targetHeight. */
+export function loadPropModel(name: string, targetHeight: number): Promise<PropTemplate | null> {
+  const key = `${name}:${targetHeight}`;
+  let p = propCache.get(key);
+  if (!p) {
+    p = gltfLoader
+      .loadAsync(url(`assets/props/${name}.glb`))
+      .then((g) => {
+        g.scene.updateMatrixWorld(true);
+        let found: THREE.Mesh | null = null;
+        g.scene.traverse((o) => {
+          if (!found && o instanceof THREE.Mesh && o.geometry) found = o;
+        });
+        if (!found) return null;
+        const mesh = found as THREE.Mesh;
+        const geo = mesh.geometry.clone();
+        geo.applyMatrix4(mesh.matrixWorld);
+        geo.computeBoundingBox();
+        const box = geo.boundingBox;
+        if (box) {
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const scale = targetHeight / Math.max(0.1, size.y);
+          geo.translate(-center.x, -box.min.y, -center.z);
+          geo.scale(scale, scale, scale);
+        }
+        geo.computeBoundingSphere();
+        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        const map = mat && 'map' in mat ? ((mat as THREE.MeshStandardMaterial).map ?? null) : null;
+        return { geometry: geo, map };
+      })
+      .catch(() => null);
+    propCache.set(key, p);
+  }
+  return p;
 }

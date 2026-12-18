@@ -10,10 +10,12 @@ import type { SimEvent } from '../sim/events';
 import type { Zone } from '../sim/level/schema';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
-import { step } from '../sim/step';
+import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
+import { createCollapseController } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -21,15 +23,16 @@ import type { HudIntents, Settings } from './hud/state';
 import { createHudSync } from './hudSync';
 import type { GameModules } from './modules';
 import { storeSave, storeSettings, storeStory } from './storage';
+import { type CursorMode, createGroundCursor } from './view/cursor';
 import type { FrameInfo, View, ViewContext } from './view/types';
 
 /** Tuning of the loop and of screen feedback. Simulation rules live in src/sim. */
 export const GAME = {
   /** Most simulation steps run in one rendered frame; more than this and time is dropped. */
-  maxStepsPerFrame: 5,
+  maxStepsPerFrame: 3,
   /** Seconds the simulation freezes on a heavy hit (off with reduced motion). */
-  hitStop: { kill: 0.045, crit: 0.06, hurt: 0.05 },
-  shake: { hit: 0.12, crit: 0.25, hurt: 0.4, explosion: 0.6, death: 0.18 },
+  hitStop: { kill: 0, crit: 0.02, hurt: 0.025 },
+  shake: { hit: 0.08, crit: 0.18, hurt: 0.28, explosion: 0.45, death: 0.14 },
   /** Seconds of fade when a level is swapped. */
   fade: 0.35,
   /** Seconds between automatic saves. */
@@ -54,6 +57,8 @@ export interface GameOptions {
   showFps: boolean;
   /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */
   quality: TierName | null;
+  /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
+  collapsePreview?: boolean;
 }
 
 export interface Game {
@@ -92,7 +97,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * quality.resolutionScale);
+    // Cap DPR at 1.25 so Retina displays stay crisp without burning 4x GPU fill rate.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25) * quality.resolutionScale);
     renderer.setSize(w, h, false);
     rig.resize(w / Math.max(1, h));
   };
@@ -124,7 +130,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
     flow(action) {
-      if (action === 'start') {
+      if (action === 'start' || action === 'deploy') {
+        if (action === 'deploy' && run()?.scene === 'hub') {
+          deployToSector(sim, 'tenement');
+          fadeGoal = 1;
+          pipeline.controls.fade = 1;
+          void buildViews();
+        }
         flow.send({ type: 'START' });
         void audio?.unlock();
       } else if (action === 'pause') flow.send({ type: 'PAUSE' });
@@ -144,11 +156,24 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (!testMode) void storeSettings(settings);
     },
     uiSound: (name) => audio?.ui(name),
+    chooseStory: (index) => {
+      modules.narrator?.choose?.(index);
+    },
+    newTake: () => {
+      if (!testMode) location.reload();
+    },
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
   const input = createInput(canvas);
   const sync = createHudSync(new THREE.Vector3());
+  const cursor = createGroundCursor(scene);
+  const focusVec = new THREE.Vector3();
+  const collapse = createCollapseController();
+  if (opts.collapsePreview) {
+    flow.send({ type: 'START' });
+    collapse.start();
+  }
 
   /* ---------- per-frame state ---------- */
   const actions: Actions = noActions();
@@ -157,6 +182,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const focus = { x: sim.level.start.x, z: sim.level.start.z };
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
+  let cursorMode: CursorMode = 'hidden';
+  const cursorPos = { x: focus.x, z: focus.z };
+  let pendingStationClick: { x: number; z: number } | null = null;
   let accumulator = 0;
   let hitStop = 0;
   let pulse = 0;
@@ -219,6 +247,43 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     return true;
   }
 
+  /** Finds the nearest alive enemy within `radius` metres of (x, z). */
+  function enemyNear(x: number, z: number, radius: number): { x: number; z: number } | null {
+    let best: { x: number; z: number } | null = null;
+    let bestD2 = radius * radius;
+    sim.world.query(Enemy, Position).forEach((e) => {
+      const q = e.get(Position);
+      if (!q) return;
+      const d2 = (q.x - x) ** 2 + (q.z - z) ** 2;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = { x: q.x, z: q.z };
+      }
+    });
+    return best;
+  }
+
+  /** Finds a station/vendor/exit within `radius` metres of (x, z). */
+  function stationNear(x: number, z: number, radius: number): { x: number; z: number } | null {
+    let best: { x: number; z: number } | null = null;
+    let bestD2 = radius * radius;
+    for (const s of sim.level.stations) {
+      const d2 = (s.x - x) ** 2 + (s.z - z) ** 2;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = { x: s.x, z: s.z };
+      }
+    }
+    return best;
+  }
+
+  /** Effective reach of the currently equipped weapon class (metres). */
+  function currentAttackRange(): number {
+    const p = sim.world.queryFirst(Player)?.get(Player);
+    const w = WEAPONS[p?.weaponClass ?? 'baton'];
+    return w.projectile ? 11.5 : w.range[0] + 0.55;
+  }
+
   function readInput(dt: number): void {
     const b = rig.basis();
     const fwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
@@ -228,10 +293,83 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (input.pointer.inside) rig.groundPoint(input.pointer.x, input.pointer.y, aim);
     actions.aimX = aim.x;
     actions.aimZ = aim.z;
-    actions.attack = input.held('attack');
+
+    const hoverEnemy = input.pointer.inside ? enemyNear(aim.x, aim.z, 1.45) : null;
+    const hoverStation = !hoverEnemy && input.pointer.inside ? stationNear(aim.x, aim.z, 1.7) : null;
+    if (!input.pointer.inside) {
+      cursorMode = 'hidden';
+    } else if (hoverEnemy) {
+      cursorMode = 'enemy';
+      cursorPos.x = hoverEnemy.x;
+      cursorPos.z = hoverEnemy.z;
+    } else if (hoverStation) {
+      cursorMode = 'station';
+      cursorPos.x = hoverStation.x;
+      cursorPos.z = hoverStation.z;
+    } else {
+      cursorMode = 'ground';
+      cursorPos.x = aim.x;
+      cursorPos.z = aim.z;
+    }
+
+    // Classic ARPG mouse controls:
+    // - LMB on open ground (click or hold): move continuously toward cursor.
+    // - LMB on enemy (click or hold): walk into range and attack.
+    // - LMB on station: walk up and interact/open.
+    // - RMB (hold) or Shift+LMB or J: stand-and-attack toward cursor.
+    let wantAttack = input.rightHeld || input.held('attack');
+    // Note: DEFAULT_BINDINGS maps Mouse0 to 'attack', so separate LMB from keyboard J here.
+    const keyAttack = input.held('attack') && !input.leftHeld;
+    wantAttack = input.rightHeld || keyAttack;
+
+    if (input.leftHeld) {
+      if (input.shiftHeld) {
+        wantAttack = true;
+        actions.moveTo = null;
+        pendingStationClick = null;
+      } else if (hoverEnemy) {
+        actions.aimX = hoverEnemy.x;
+        actions.aimZ = hoverEnemy.z;
+        const dist = Math.hypot(hoverEnemy.x - focus.x, hoverEnemy.z - focus.z);
+        if (dist <= currentAttackRange()) {
+          wantAttack = true;
+          actions.moveTo = null;
+        } else {
+          actions.moveTo = { x: hoverEnemy.x, z: hoverEnemy.z };
+        }
+        pendingStationClick = null;
+      } else if (hoverStation && input.leftPressed) {
+        const dist = Math.hypot(hoverStation.x - focus.x, hoverStation.z - focus.z);
+        if (dist <= 2.3) {
+          if (!openNearStation()) latch.interact = true;
+          actions.moveTo = null;
+          pendingStationClick = null;
+        } else {
+          actions.moveTo = { x: hoverStation.x, z: hoverStation.z };
+          pendingStationClick = { x: hoverStation.x, z: hoverStation.z };
+        }
+      } else {
+        actions.moveTo = { x: aim.x, z: aim.z };
+        pendingStationClick = null;
+      }
+    }
+
+    // Complete a station click once K-04 walks into range.
+    if (pendingStationClick) {
+      const dist = Math.hypot(pendingStationClick.x - focus.x, pendingStationClick.z - focus.z);
+      if (dist <= 2.2) {
+        pendingStationClick = null;
+        actions.moveTo = null;
+        if (!openNearStation()) latch.interact = true;
+      }
+    }
+
+    if (fwd !== 0 || side !== 0) {
+      actions.moveTo = null;
+      pendingStationClick = null;
+    }
+    actions.attack = wantAttack;
     if (input.pressed('dodge')) latch.dodge = true;
-    if (input.moveClick) actions.moveTo = { x: aim.x, z: aim.z };
-    if (fwd !== 0 || side !== 0) actions.moveTo = null;
     if (input.pressed('stim')) pending.push({ type: 'useStim' });
     if (input.pressed('interact') && !openNearStation()) latch.interact = true;
     const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);
@@ -310,7 +448,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     c.shift = Math.min(1, pulse + friction * 0.25);
     c.flash = flash;
     c.fade += (fadeGoal - c.fade) * Math.min(1, dt / GAME.fade);
-    c.focus = rig.camera.position.distanceTo(new THREE.Vector3(p.x, 0.9, p.z));
+    focusVec.set(p.x, 0.9, p.z);
+    c.focus = rig.camera.position.distanceTo(focusVec);
+    cursor.update(
+      playing && !hud.capturesInput() && !testMode ? cursorMode : 'hidden',
+      cursorPos.x,
+      cursorPos.z,
+      time,
+      playing && !hud.capturesInput() && !testMode ? actions.moveTo : null,
+    );
 
     const listener: ListenerState = { x: p.x, z: p.z, azimuth: rig.azimuth, tick: t };
     if (audio) {
@@ -319,6 +465,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
+    const ending = modules.narrator?.ending?.() ?? '';
+    if (collapse.phase === 'idle' && (ending === 'quiet' || ending === 'courtesy' || ending === 'audit')) {
+      collapse.start();
+    }
+    if (collapse.phase !== 'idle') {
+      audio?.setPaused(true);
+      collapse.update(dt, rig.camera, c, p);
+      for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
+    }
 
     const patch = sync.build(
       sim,
@@ -330,7 +485,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     );
     if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
     if (r && r.scene !== 'hub' && store.getState().openStation) patch.openStation = null;
-    store.setState({ ...patch, flow: flow.state, decay, fps: opts.showFps ? fps : 0 });
+    const conversation = modules.narrator?.conversation?.() ?? null;
+    store.setState({
+      ...patch,
+      flow: flow.state,
+      decay,
+      conversation,
+      collapsePhase: collapse.phase,
+      fps: opts.showFps ? fps : 0,
+    });
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
@@ -502,6 +665,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const v of views) v.dispose();
       input.dispose();
       hud.dispose();
+      cursor.dispose();
+      collapse.dispose();
       audio?.dispose();
       destroySim(sim);
     },

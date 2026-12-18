@@ -28,6 +28,7 @@ const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) :
 const qualityParam = params.get('quality');
 const quality =
   qualityParam === 'low' || qualityParam === 'mid' || qualityParam === 'high' ? qualityParam : null;
+const collapsePreview = params.get('collapse') === '1';
 const exposeHooks = testMode || import.meta.env.DEV;
 
 const hooks: GameHooks = {
@@ -96,6 +97,7 @@ async function boot(): Promise<void> {
     rawSave,
     modules,
     quality,
+    collapsePreview,
     showFps: import.meta.env.DEV && !testMode,
   });
   Object.assign(hooks, {

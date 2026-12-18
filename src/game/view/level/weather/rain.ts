@@ -13,6 +13,7 @@ import {
   length,
   normalize,
   smoothstep,
+  varying,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -66,15 +67,10 @@ export function createRain(count: number, u: LevelUniforms, seed: number): Weath
   const tail = corner.y.oneMinus().mul(0.8).add(0.2);
   const edge = float(1).sub(corner.x.mul(2).abs());
   const c = new THREE.Color(WEATHER.rainColor);
-  // Streaks passing close to the lens would be huge smears: fade them out.
+  // Streaks passing close to the lens would be huge smears: fade them out (per-vertex via varying).
   const nearCam = smoothstep(4.0, 10.0, length(cameraPosition.sub(centre)));
-  mat.colorNode = vec3(c.r, c.g, c.b)
-    .mul(WEATHER.rainGain)
-    .mul(fadeR)
-    .mul(fadeY)
-    .mul(tail)
-    .mul(edge)
-    .mul(nearCam);
+  const streakGain = varying(fadeR.mul(fadeY).mul(nearCam).mul(WEATHER.rainGain));
+  mat.colorNode = vec3(c.r, c.g, c.b).mul(streakGain).mul(tail).mul(edge);
   const mesh = quadMesh(batch, mat, 'rain');
   return {
     mesh,

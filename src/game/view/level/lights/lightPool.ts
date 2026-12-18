@@ -17,10 +17,13 @@ export class LightPool {
   /** Real-light weight 0..1 per level light. */
   readonly weights: Float32Array;
   private readonly slotLight: Int32Array;
+  private readonly slotApplied: Int32Array;
   private readonly slotWeight: Float32Array;
   private readonly best: Int32Array;
   private readonly bestScore: Float32Array;
   private readonly taken: Uint8Array;
+  private readonly heldFlags: Uint8Array;
+  private readonly wantedFlags: Uint8Array;
   private first = true;
 
   constructor(
@@ -38,29 +41,31 @@ export class LightPool {
     }
     this.weights = new Float32Array(level.lights.length);
     this.slotLight = new Int32Array(n).fill(-1);
+    this.slotApplied = new Int32Array(n).fill(-1);
     this.slotWeight = new Float32Array(n);
     this.best = new Int32Array(n);
     this.bestScore = new Float32Array(n);
     this.taken = new Uint8Array(level.lights.length);
-  }
-
-  /** True when light `i` is currently held by a slot. */
-  private held(i: number): boolean {
-    for (let s = 0; s < this.slotLight.length; s++) if (this.slotLight[s] === i) return true;
-    return false;
+    this.heldFlags = new Uint8Array(level.lights.length);
+    this.wantedFlags = new Uint8Array(level.lights.length);
   }
 
   update(levels: Float32Array, fx: number, fz: number, dt: number): void {
     const n = this.lights.length;
     const all = this.level.lights;
     if (n === 0) return;
+    this.heldFlags.fill(0);
+    for (let s = 0; s < n; s++) {
+      const li = this.slotLight[s] ?? -1;
+      if (li >= 0) this.heldFlags[li] = 1;
+    }
     // 1. Top-n nearest (with hysteresis) by insertion into a small sorted list.
     let count = 0;
     for (let i = 0; i < all.length; i++) {
       const l = all[i];
       if (!l) continue;
       let d = Math.hypot(l.x - fx, l.z - fz) - l.radius * 0.25;
-      if (this.held(i)) d -= LIGHT_POOL.hysteresis;
+      if (this.heldFlags[i] === 1) d -= LIGHT_POOL.hysteresis;
       if (count < n) {
         let j = count++;
         while (j > 0 && (this.bestScore[j - 1] ?? 0) > d) {
@@ -83,20 +88,21 @@ export class LightPool {
     }
     // 2. Keep slots whose light is still wanted.
     this.taken.fill(0);
-    const wanted = (i: number) => {
-      for (let k = 0; k < count; k++) if (this.best[k] === i) return true;
-      return false;
-    };
+    this.wantedFlags.fill(0);
+    for (let k = 0; k < count; k++) {
+      const bi = this.best[k] ?? -1;
+      if (bi >= 0) this.wantedFlags[bi] = 1;
+    }
     for (let s = 0; s < n; s++) {
       const li = this.slotLight[s] ?? -1;
-      if (li >= 0 && wanted(li)) this.taken[li] = 1;
+      if (li >= 0 && this.wantedFlags[li] === 1) this.taken[li] = 1;
     }
     // 3. Fade, switch, fade in.
     const step = this.first ? 1 : dt / LIGHT_POOL.fade;
     for (let s = 0; s < n; s++) {
       let li = this.slotLight[s] ?? -1;
       let w = this.slotWeight[s] ?? 0;
-      const keep = li >= 0 && this.taken[li] === 1 && wanted(li);
+      const keep = li >= 0 && this.taken[li] === 1 && this.wantedFlags[li] === 1;
       if (keep) {
         w = Math.min(1, w + step);
       } else {
@@ -118,7 +124,7 @@ export class LightPool {
       this.slotWeight[s] = w;
     }
     this.first = false;
-    // 4. Apply.
+    // 4. Apply (only write static light properties when the slot assignment changes).
     this.weights.fill(0);
     for (let s = 0; s < n; s++) {
       const p = this.lights[s];
@@ -128,12 +134,16 @@ export class LightPool {
       const w = this.slotWeight[s] ?? 0;
       if (!l) {
         p.intensity = 0;
+        this.slotApplied[s] = -1;
         continue;
       }
       this.weights[li] = w;
-      p.position.set(l.x, Math.max(0.4, l.y - 0.15), l.z);
-      p.color.setHex(l.color);
-      p.distance = l.radius * LIGHT_POOL.distanceScale;
+      if (this.slotApplied[s] !== li) {
+        this.slotApplied[s] = li;
+        p.position.set(l.x, Math.max(0.4, l.y - 0.15), l.z);
+        p.color.setHex(l.color);
+        p.distance = l.radius * LIGHT_POOL.distanceScale;
+      }
       p.intensity = l.intensity * LIGHT_POOL.intensityScale * (levels[li] ?? 1) * w;
     }
   }

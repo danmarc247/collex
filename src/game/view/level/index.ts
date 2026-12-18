@@ -14,10 +14,10 @@
  * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
-import { loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
+import { loadPropModel, loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
-import type { Level } from '../../../sim/level/schema';
+import type { Level, PropKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import { Run } from '../../../sim/traits';
 import type { FrameInfo, View, ViewContext } from '../types';
@@ -30,6 +30,7 @@ import { type AirPart, createShafts } from './air/shafts';
 import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
+import { createUndercity } from './atmosphere/undercity';
 import { floorKinds } from './floor/floorGeometry';
 import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -41,7 +42,7 @@ import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
-import { createProps, type PropsPart } from './props/propsView';
+import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { createStations, type StationsPart } from './stations/stationsView';
 import { FLOOR, TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
@@ -102,6 +103,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   poleMat.name = 'fixture-poles';
   const fixtures = createFixtures(level, fixtureMat, poleMat);
   const glow = createGlowDecals(level, mask, uniforms, tier.reflectionStreaks);
+  const undercity = tier.detail ? createUndercity(level, uniforms) : { meshes: [], dispose() {} };
 
   // Weather and air.
   const weather: WeatherPart[] = [];
@@ -118,6 +120,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   for (const m of fixtures.meshes) group.add(m);
   for (const m of glow.meshes) group.add(m);
+  for (const m of undercity.meshes) group.add(m);
   for (const w of weather) group.add(w.mesh);
   for (const a of air) if (a.mesh) group.add(a.mesh);
 
@@ -127,6 +130,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
   let kitMat: THREE.Material | null = null;
+  const extraMats: THREE.Material[] = [];
   let disposed = false;
   const pendingBreaks: string[] = [];
 
@@ -151,7 +155,30 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
       uniforms,
     );
-    props = createProps(level, kitMat);
+    const propSpecs: readonly [PropKind, string, number, number][] = tier.detail
+      ? [
+          ['crate', 'cargo_packed', 0.95, 0x3b4858],
+          ['dumpster', 'dumpster', 1.25, 0x26413c],
+          ['ac_unit', 'container', 1.15, 0x3d3b46],
+        ]
+      : [];
+    const loadedProps = await Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
+    if (disposed) return;
+    const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
+    propSpecs.forEach(([kind, , , tint], idx) => {
+      const tpl = loadedProps[idx];
+      if (!tpl) return;
+      const mat = new THREE.MeshStandardNodeMaterial({
+        color: tint,
+        roughness: 0.42,
+        metalness: 0.35,
+      });
+      if (tpl.map) mat.map = tpl.map;
+      mat.name = `prop-glb-${kind}`;
+      extraMats.push(mat);
+      propOverrides[kind] = { geometry: tpl.geometry, material: mat };
+    });
+    props = createProps(level, kitMat, propOverrides);
     stations = createStations(level, kitMat);
     for (const m of floor.meshes) group.add(m);
     if (walls.mesh) group.add(walls.mesh);
@@ -214,6 +241,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       fixtureMat.dispose();
       poleMat.dispose();
       glow.dispose();
+      undercity.dispose();
       for (const w of weather) w.dispose();
       for (const a of air) a.dispose();
       floor?.dispose();
@@ -221,6 +249,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       props?.dispose();
       stations?.dispose();
       kitMat?.dispose();
+      for (const m of extraMats) m.dispose();
       mask.dispose();
       paint.dispose();
     },

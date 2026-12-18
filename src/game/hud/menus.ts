@@ -22,10 +22,14 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     h(
       'div',
       { class: 'menu-buttons' },
+      ui.button(STR.title.deploy, () => intents.flow('deploy'), {
+        key: 'title:deploy',
+        testid: 'title-deploy',
+        cls: 'btn-big',
+      }),
       ui.button(STR.title.start, () => intents.flow('start'), {
         key: 'title:start',
         testid: 'title-start',
-        cls: 'btn-big',
       }),
       ui.button(STR.title.settings, openSettings, {
         key: 'title:settings',

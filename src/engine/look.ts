@@ -5,7 +5,7 @@ import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
-import { float, mix, pass, screenUV, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { abs, cos, float, mix, pass, screenUV, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Quality } from './quality';
@@ -21,8 +21,8 @@ import type { Quality } from './quality';
  */
 export const LOOK = {
   toneMapping: THREE.NeutralToneMapping,
-  exposure: 1.0,
-  bloom: { strength: 0.55, radius: 0.55, threshold: 0.8 },
+  exposure: 1.12,
+  bloom: { strength: 0.46, radius: 0.42, threshold: 0.76 },
   /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
   ao: { radius: 0.6, scale: 1.2, thickness: 1, strength: 0.85, resolutionScale: 0.5 },
   /** Depth of field: metres around the focus that stay sharp, and blur size. */
@@ -30,9 +30,9 @@ export const LOOK = {
   flares: { threshold: 0.9, samples: 3, spacing: 0.28, strength: 0.18 },
   grain: 0.22,
   /** Darkening toward the screen corners, 0..1. */
-  vignette: 0.42,
+  vignette: 0.34,
   /** Resting colour-channel split in screen units; effects add to it. */
-  rgbShiftBase: 0.0006,
+  rgbShiftBase: 0.0003,
 } as const;
 
 export function applyLook(renderer: THREE.WebGPURenderer): void {
@@ -54,6 +54,12 @@ export interface PostControls {
   fade: number;
   /** Distance from the camera to the point that stays sharp, metres. */
   focus: number;
+  /** Act IV Collapse Sequence progress 0..1 (0 = off, 1 = optical whiteout at 48s). */
+  collapse: number;
+  /** Collapse snap 0..1 (0 = off, 0..0.9 = hairline cyan dot collapse, 1 = pure #000000). */
+  collapseSnap: number;
+  /** Elapsed collapse time in seconds (drives prism corridor motion). */
+  collapseTime: number;
 }
 
 export interface Pipeline {
@@ -85,6 +91,9 @@ export function createPipeline(
   const uFlashColor = uniform(new THREE.Color(0xffffff));
   const uFade = uniform(0);
   const uFocus = uniform(21);
+  const uCollapse = uniform(0);
+  const uCollapseSnap = uniform(0);
+  const uCollapseTime = uniform(0);
 
   let out: V4 = v4(color);
 
@@ -132,10 +141,62 @@ export function createPipeline(
   }
 
   // Vignette: darker corners pull the eye to the fight in the middle.
-  const d = screenUV.sub(0.5).length();
+  const centered = screenUV.sub(0.5);
+  const d = centered.length();
   const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
   const graded = out.rgb.mul(vig).add(uFlashColor.mul(uFlash));
-  const faded = vec4(mix(graded, vec3(0, 0, 0), uFade), 1);
+
+  // Act IV Collapse Sequence (Design Bible Section 9):
+  // Phase A (Sodium Burn -> neon magenta), Phase B (edge bleed), Phase C (prismatic overexposure),
+  // then The Snap (hairline cyan streak collapsing to a 1x1 pixel dot -> pure #000000).
+  const cProg = uCollapse;
+  const phaseA = smoothstep(0.0, 0.35, cProg);
+  const phaseB = smoothstep(0.32, 0.72, cProg);
+  const phaseC = smoothstep(0.65, 1.0, cProg);
+  const sodiumBurn = vec3(1.0, 0.52, 0.18)
+    .mul(float(1).sub(phaseB))
+    .add(vec3(1.0, 0.14, 0.56).mul(phaseB));
+  const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
+  const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(18)))
+    .mul(0.5)
+    .add(0.5)
+    .mul(
+      cos(centered.y.mul(22).add(uCollapseTime.mul(12)))
+        .mul(0.5)
+        .add(0.5),
+    );
+  const prism = vec3(
+    sin(uCollapseTime.mul(7).add(d.mul(14)))
+      .mul(0.5)
+      .add(0.5),
+    cos(uCollapseTime.mul(5.3).add(centered.x.mul(16)))
+      .mul(0.5)
+      .add(0.5),
+    sin(uCollapseTime.mul(9.1).sub(centered.y.mul(16)))
+      .mul(0.5)
+      .add(0.5),
+  );
+  const burned = mix(graded, graded.mul(sodiumBurn).add(sodiumBurn.mul(0.35)), phaseA.mul(0.75));
+  const bleached = burned
+    .add(vec3(0.95, 0.98, 1.0).mul(slit.mul(1.8)))
+    .add(prism.mul(corridor).mul(phaseB.mul(1.6)));
+  const overexposed = bleached.add(prism.add(vec3(0.7, 0.85, 1.0)).mul(phaseC.mul(phaseC).mul(5.5)));
+  const collapsed = mix(graded, overexposed, smoothstep(0.0, 0.01, cProg));
+
+  // The Snap: hairline cyan streak shrinking to a single pixel dot, then pure #000000.
+  const snapW = float(0.5)
+    .mul(float(1).sub(smoothstep(0.0, 0.85, uCollapseSnap)))
+    .max(0.0012);
+  const snapH = float(0.012)
+    .mul(float(1).sub(smoothstep(0.0, 0.9, uCollapseSnap)))
+    .max(0.0018);
+  const lineMask = smoothstep(snapW, snapW.mul(0.35), abs(centered.x))
+    .mul(smoothstep(snapH, snapH.mul(0.35), abs(centered.y)))
+    .mul(float(1).sub(smoothstep(0.88, 0.96, uCollapseSnap)));
+  const snapColor = vec3(0.1, 0.95, 0.9).mul(lineMask.mul(3.5));
+  const afterSnap = mix(collapsed, snapColor, smoothstep(0.0, 0.02, uCollapseSnap));
+
+  const faded = vec4(mix(afterSnap, vec3(0, 0, 0), uFade), 1);
   steps.push('vignette');
 
   if (quality.fxaa) {
@@ -151,16 +212,23 @@ export function createPipeline(
     flashColor: new THREE.Color(0xffffff),
     fade: 0,
     focus: 21,
+    collapse: 0,
+    collapseSnap: 0,
+    collapseTime: 0,
   };
   return {
     controls,
     steps,
     render: () => {
-      uShift.value = LOOK.rgbShiftBase + controls.shift * 0.012;
+      uShift.value =
+        LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;
       uFlash.value = controls.flash;
       uFlashColor.value.copy(controls.flashColor);
       uFade.value = controls.fade;
       uFocus.value = controls.focus;
+      uCollapse.value = controls.collapse;
+      uCollapseSnap.value = controls.collapseSnap;
+      uCollapseTime.value = controls.collapseTime;
       pipeline.render();
     },
   };

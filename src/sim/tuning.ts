@@ -13,12 +13,12 @@ export const PLAYER = {
   baseHp: 100,
   baseEnergy: 100,
   /** Top speed in m/s before moveSpeedPct. */
-  speed: 6.2,
+  speed: 7.4,
   /** Steps to reach top speed from rest and to stop from top speed. */
-  accelSteps: 6,
-  decelSteps: 5,
+  accelSteps: 3,
+  decelSteps: 3,
   /** Turn rate in rad/s. */
-  turnRate: 18,
+  turnRate: 26,
   /** Move speed factor while an attack winds up or strikes, and while it recovers. */
   attackMoveFactor: 0.25,
   recoverMoveFactor: 0.5,

@@ -109,7 +109,7 @@ export const CROWD = {
   farDistance: 30,
   farEvery: 4,
   /** Beyond this distance actors are hidden. */
-  hideDistance: 46,
+  hideDistance: 30,
 } as const;
 
 /** Hub vendors stand this far behind their station, facing out of it. */

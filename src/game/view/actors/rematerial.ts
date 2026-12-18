@@ -75,14 +75,14 @@ function patternMasks(c: Costume, base: V3, lum: N, sat: N, rig: V3, part: N): M
   const zero = float(0) as unknown as N;
   switch (c.pattern) {
     case 'seam': {
-      // One cyan seam down the front of the coat, and a thin belt line; faint visor across the hood.
-      const seam = float(1)
-        .sub(smoothstep(0.004, 0.011, abs(x)))
-        .mul(step(0.02, z))
-        .mul(band(h, 0.3, 0.74))
+      // Glowing cyan tactical coat seams (front + spine + collar trim) and hood visor readable from 360 deg.
+      const frontSeam = float(1)
+        .sub(smoothstep(0.006, 0.015, abs(x)))
+        .mul(band(h, 0.28, 0.76))
         .mul(body) as N;
-      const visor = headish.mul(step(0.06, z)).mul(band(h, 0.835, 0.86, 0.006)) as N;
-      return { base, accent: seam, eyes: max(visor, eyesPart) as N };
+      const collar = band(h, 0.74, 0.78, 0.008).mul(body) as N;
+      const visor = headish.mul(band(h, 0.83, 0.865, 0.007)) as N;
+      return { base, accent: max(frontSeam, collar) as N, eyes: max(visor, eyesPart) as N };
     }
     case 'chevron': {
       // Crash-test dummy: yellow limbs, grey torso, black chevrons across the chest.

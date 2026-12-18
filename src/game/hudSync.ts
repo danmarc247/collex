@@ -6,7 +6,7 @@ import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
 import { Drop, Enemy, Facing, Health, Inventory, Player, Position, Run, VendorStock } from '../sim/traits';
 import type { CameraRig } from './camera';
-import type { Bark, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
 
 /**
  * Copies the few values the HUD needs out of the simulation, once per rendered frame.
@@ -62,10 +62,16 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let barks: Bark[] = [];
   let mapRev = 0;
   let lastLevel: unknown = null;
+  let lastEquipped: unknown = null;
+  let cachedSheet = {};
+  const proj = { x: 0, y: 0, ok: false };
 
   const project = (rig: CameraRig, x: number, y: number, z: number, vp: { w: number; h: number }) => {
     v3.set(x, y, z).project(rig.camera);
-    return { x: (v3.x * 0.5 + 0.5) * vp.w, y: (-v3.y * 0.5 + 0.5) * vp.h, ok: v3.z < 1 };
+    proj.x = (v3.x * 0.5 + 0.5) * vp.w;
+    proj.y = (-v3.y * 0.5 + 0.5) * vp.h;
+    proj.ok = v3.z < 1;
+    return proj;
   };
   const addFloat = (wx: number, wz: number, text: string, style: FloatText['style']) => {
     floats.push({ id: nextId++, x: 0, y: 0, text, style, wx, wz, age: 0 });
@@ -156,13 +162,36 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       }
 
       const dots: MinimapDot[] = [];
+      const enemyBars: EnemyBar[] = [];
       const r2 = HUD_SYNC.minimapRange ** 2;
-      world.query(Enemy, Position).forEach((e) => {
+      const barR2 = 18 * 18;
+      world.query(Enemy, Position, Health).forEach((e) => {
         const E = e.get(Enemy);
         const p = e.get(Position);
-        if (!E || !p || !E.awake) return;
-        if ((p.x - focus.x) ** 2 + (p.z - focus.z) ** 2 > r2) return;
-        dots.push({ x: p.x, z: p.z, kind: E.elite ? 'elite' : 'enemy' });
+        const h = e.get(Health);
+        if (!E || !p || !h || !E.awake || h.hp <= 0) return;
+        const d2 = (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2;
+        if (d2 <= r2) dots.push({ x: p.x, z: p.z, kind: E.elite ? 'elite' : 'enemy' });
+        const boss = E.kind === 'understudy';
+        const damaged = h.hp < h.max;
+        if ((boss || E.elite || damaged) && d2 <= barR2 && enemyBars.length < 16) {
+          const s = project(rig, p.x, boss ? 3.5 : E.elite ? 2.4 : 2.05, p.z, vp);
+          if (s.ok) {
+            enemyBars.push({
+              id: e as number,
+              x: s.x,
+              y: s.y,
+              pct: Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max)) * 100))),
+              elite: E.elite,
+              boss,
+              name: boss
+                ? 'THE UNDERSTUDY'
+                : E.elite
+                  ? `ELITE ${E.kind.toUpperCase()}`
+                  : E.kind.toUpperCase(),
+            });
+          }
+        }
       });
       const loot: LootLabel[] = [];
       const l2 = HUD_SYNC.lootLabelRange ** 2;
@@ -194,6 +223,11 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       const place =
         run.scene === 'stacks' ? `${PLACE_NAMES.stacks} // FLOOR ${run.depth}` : PLACE_NAMES[run.scene];
 
+      if (inv.equipped !== lastEquipped) {
+        lastEquipped = inv.equipped;
+        cachedSheet = sheet(inv.equipped);
+      }
+
       return {
         scene: run.scene,
         place,
@@ -210,7 +244,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         kills: run.kills,
         items: inv.items,
         equipped: inv.equipped,
-        sheet: sheet(inv.equipped),
+        sheet: cachedSheet,
         prompt,
         stock: {
           merchant: stock.merchant,
@@ -231,6 +265,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         dots,
         barks,
         floats: floats.map(({ id, x, y, text, style }) => ({ id, x, y, text, style })),
+        enemyBars,
         loot,
       };
     },

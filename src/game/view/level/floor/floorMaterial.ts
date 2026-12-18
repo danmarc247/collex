@@ -112,22 +112,12 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const dryRough = orm.g.mul(look.roughness).add(slot.mul(0.3)).min(1);
   const emissive = paintGlow(pc.rgb, coverage);
 
-  let mat: THREE.MeshStandardNodeMaterial;
-  if (o.detail) {
-    const phys = new THREE.MeshPhysicalNodeMaterial();
-    phys.roughnessNode = mix(dryRough, float(PAINT.roughness), coverage);
-    phys.normalNode = toView(normalize(mix(groundWorld, flatWorld, coverage.mul(0.7))));
-    phys.clearcoatNode = max(wet, coverage.mul(0.6));
-    phys.clearcoatRoughnessNode = mix(float(look.wetRoughness), float(0.12), coverage);
-    phys.clearcoatNormalNode = toView(normalize(mix(groundWorld, waterWorld, wet)));
-    mat = phys;
-  } else {
-    mat = new THREE.MeshStandardNodeMaterial();
-    const rough = mix(dryRough, float(look.wetRoughness), wet);
-    mat.roughnessNode = mix(rough, float(PAINT.roughness), coverage);
-    const n = normalize(mix(groundWorld, waterWorld, wet.mul(0.9)));
-    mat.normalNode = toView(normalize(mix(n, flatWorld, coverage.mul(0.6))));
-  }
+  // Use single-BRDF MeshStandardNodeMaterial across tiers for sharp wet speculars at half the fragment cost.
+  const mat = new THREE.MeshStandardNodeMaterial();
+  const rough = mix(dryRough, float(look.wetRoughness), wet);
+  mat.roughnessNode = mix(rough, float(PAINT.roughness), coverage);
+  const n = normalize(mix(groundWorld, waterWorld, wet.mul(o.detail ? 0.95 : 0.85)));
+  mat.normalNode = toView(normalize(mix(n, flatWorld, coverage.mul(0.65))));
   mat.name = `floor-${look.set}${o.flooded ? '-flooded' : ''}`;
   mat.colorNode = vec4(color, 1);
   mat.metalnessNode = orm.b

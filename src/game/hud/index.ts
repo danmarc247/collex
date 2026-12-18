@@ -12,11 +12,14 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/700.css';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
+import { createCollapseOverlay } from './collapse';
+import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
-import { createFloats, createLoot } from './floats';
+import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
+import { createHotbar } from './hotbar';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
@@ -55,6 +58,8 @@ export function initialHudState(): HudState {
     azimuth: 0,
     dots: [],
     barks: [],
+    conversation: null,
+    collapsePhase: 'idle',
     floats: [],
     loot: [],
     decay: 0,
@@ -90,8 +95,12 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const minimap = createMinimap();
   const prompt = createPrompt();
   const barks = createBarks();
+  const conversation = createConversation(ui, intents);
+  const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints();
+  const hotbar = createHotbar(intents);
   const floats = createFloats();
+  const enemyBars = createEnemyBars();
   const loot = createLoot();
   const fps = h('div', { class: 'fps', hidden: true });
 
@@ -100,8 +109,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const tl = h('div', { class: 'zone zone-tl' }, currencies.el, streak.el);
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
-  const bc = h('div', { class: 'zone zone-bc' }, prompt.el, barks.el, hints.el);
-  playing.append(loot.el, floats.el, bl, tl, tc, tr, bc);
+  const bc = h('div', { class: 'zone zone-bc' }, prompt.el, conversation.el, barks.el, hotbar.el, hints.el);
+  playing.append(loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc);
   const parts: Part[] = [
     decayFx,
     bars,
@@ -112,8 +121,11 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     streak,
     minimap,
     prompt,
+    conversation,
     barks,
+    hotbar,
     hints,
+    enemyBars,
     floats,
     loot,
   ];
@@ -154,6 +166,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     pause.el,
     dead.dialog.el,
     settings.dialog.el,
+    collapseOverlay.el,
   );
 
   function setInventory(open: boolean): void {
@@ -196,6 +209,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     stationPanel.update(inPlay && s.flow === 'playing' ? s : { ...s, openStation: null });
     settings.update(s);
     settings.setOpen(settingsOpen);
+    collapseOverlay.update(s);
   }
 
   function onKeyDown(e: KeyboardEvent): void {
@@ -232,17 +246,22 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribe();
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
+      conversation.dispose?.();
       el.remove();
     },
     capturesInput() {
       const s = store.getState();
       const field = document.activeElement;
       const typing = field instanceof HTMLInputElement && field.type === 'text';
+      const inConv = s.conversation != null && s.conversation.choices.length > 0;
+      const inCollapse = (s.collapsePhase ?? 'idle') !== 'idle';
       return (
         s.flow !== 'playing' ||
         inventoryOpen ||
         (s.openStation !== null && s.openStation !== 'exit') ||
         settingsOpen ||
+        inConv ||
+        inCollapse ||
         typing
       );
     },

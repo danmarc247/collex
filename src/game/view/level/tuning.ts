@@ -23,20 +23,20 @@ export const PALETTE = {
 /** Sky, fog and ambient fill. */
 export const ATMOSPHERE = {
   background: 0x06080c,
-  fogColor: 0x080b11,
+  fogColor: 0x090d14,
   /** FogExp2 density per metre. */
-  fogDensity: 0.022,
-  hemiSky: 0x2a3a58,
-  hemiGround: 0x120c08,
-  hemiIntensity: 0.8,
+  fogDensity: 0.019,
+  hemiSky: 0x3e567e,
+  hemiGround: 0x201812,
+  hemiIntensity: 1.15,
   /** scene.environmentIntensity of the generated neon environment. */
-  environmentIntensity: 0.5,
+  environmentIntensity: 0.9,
 } as const;
 
 /** The one shadow-casting "sodium floodlight" key light. */
 export const KEY_LIGHT = {
-  color: 0xffc98a,
-  intensity: 1.15,
+  color: 0xffce92,
+  intensity: 1.65,
   /** Direction the light comes from (normalised in code). */
   from: { x: -0.55, y: 1, z: -0.35 },
   distance: 30,
@@ -166,8 +166,8 @@ export const PAINT = {
   /** Colours by Paint id (index), sRGB. Index 0 unused. */
   colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
   /** Emissive gain per paint id (bioluminescent paint glows, foam and void do not). */
-  glow: [0, 1.4, 1.1, 0.7, 1.2, 0.5, 0.05, 0],
-  roughness: 0.22,
+  glow: [0, 1.85, 1.45, 0.95, 1.5, 0.65, 0.05, 0],
+  roughness: 0.14,
   /** Drips and speckles per splat. */
   speckles: 14,
   drips: 5,
@@ -182,9 +182,9 @@ export const WALLS = {
   grime: 0.55,
   /** Wet streaks running down from the top. */
   streaks: 0.35,
-  topColor: 0x0b0d10,
-  edgeColor: 0x6d7b8c,
-  edgeWidth: 0.07,
+  topColor: 0x101318,
+  edgeColor: 0x7a92ab,
+  edgeWidth: 0.08,
   /** Line-of-sight fade tube (metres). */
   fadeInner: 1.4,
   fadeOuter: 3.2,
@@ -208,14 +208,14 @@ export const LIGHT_POOL = {
 /** Fake light: glow pools under fixtures and their reflection streaks on wet floor. */
 export const GLOW = {
   poolScale: 0.75,
-  poolGain: 0.16,
+  poolGain: 0.1,
   /** Glow left under a light that also has a real light (0 hides the pool). */
-  poolUnderReal: 0.35,
-  streakGain: 0.9,
-  streakWidth: 0.55,
-  streakLength: 4.5,
+  poolUnderReal: 0.3,
+  streakGain: 1.15,
+  streakWidth: 0.58,
+  streakLength: 4.8,
   /** Emissive multiplier of fixture glowing parts. */
-  fixtureEmissive: 4.2,
+  fixtureEmissive: 4.4,
 } as const;
 
 /** Light shafts (soft cones) under flood and sodium lamps. */

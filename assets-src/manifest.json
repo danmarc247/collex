@@ -46,11 +46,11 @@
     }
   },
   "surfaces": {
-    "asphalt": { "ambientcg": "Asphalt025C", "tile": 2 },
+    "asphalt": { "ambientcg": "Asphalt031", "tile": 2 },
     "concrete_floor": { "ambientcg": "Concrete048", "tile": 2 },
-    "concrete_wall": { "ambientcg": "Concrete036", "tile": 2 },
-    "metal_floor": { "ambientcg": "DiamondPlate009", "tile": 1 },
-    "rust": { "ambientcg": "Rust009", "tile": 1 },
+    "concrete_wall": { "ambientcg": "Concrete042A", "tile": 2 },
+    "metal_floor": { "ambientcg": "Metal049A", "tile": 1 },
+    "rust": { "ambientcg": "CorrugatedSteel007A", "tile": 1 },
     "linoleum": { "ambientcg": "Tiles141", "tile": 2 },
     "plywood": { "ambientcg": "Chipboard004", "tile": 1 },
     "plastic_dark": { "ambientcg": "Plastic006", "tile": 0.5 }

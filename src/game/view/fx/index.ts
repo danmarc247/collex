@@ -134,7 +134,9 @@ export class Fx {
                   ? BLEED[kind]
                   : PAL.crimson;
             P.burst(e.killed ? 'paintKill' : 'paint', e.x, 1.0, e.z, ang, col, m * (e.crit ? 1.5 : 1));
-            if (e.crit) P.burst('sparks', e.x, 1.1, e.z, ang, PAL.white, m * 0.5);
+            P.burst('sparks', e.x, 1.1, e.z, ang, e.crit ? PAL.amber : PAL.white, m * (e.crit ? 1.1 : 0.45));
+            if (e.crit || e.killed)
+              this.trails.shock(e.crit ? 'static' : 'slam', e.x, e.z, e.crit ? 1.1 : 0.75, time);
           }
           break;
         }

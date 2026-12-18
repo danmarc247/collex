@@ -336,12 +336,12 @@ export const TELEGRAPH = {
 
 export const SWING = {
   /** Seconds a swing trail lives; the sweep takes `sweep` of it. */
-  life: 10 / 60,
-  sweep: 0.4,
-  height: 1.0,
-  inner: 0.45,
-  alpha: 0.95,
-  gain: 3.2,
+  life: 14 / 60,
+  sweep: 0.45,
+  height: 1.05,
+  inner: 0.3,
+  alpha: 0.98,
+  gain: 4.5,
   color: {
     halberd: PAL.cyan,
     baton: PAL.blue,

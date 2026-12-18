@@ -41,8 +41,16 @@ export interface InputState {
   pressed(action: ActionName): boolean;
   /** Pointer in normalized device coordinates, -1..1, y up. */
   pointer: { x: number; y: number; inside: boolean };
-  /** Right mouse button went down since the last endFrame(): click-to-move. */
+  /** Right mouse button went down since the last endFrame(): click-to-move or attack. */
   moveClick: boolean;
+  /** Left mouse button currently held down (ARPG continuous move / attack). */
+  leftHeld: boolean;
+  /** Left mouse button went down since the last endFrame(). */
+  leftPressed: boolean;
+  /** Right mouse button currently held down (stand-and-attack). */
+  rightHeld: boolean;
+  /** Shift key currently held down (stand-in-place attack modifier). */
+  shiftHeld: boolean;
   /** Wheel steps since the last endFrame() (positive zooms out). */
   wheel: number;
   /** Horizontal drag with the middle button since the last endFrame(), in pixels. */
@@ -65,12 +73,17 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
     pressed: (a) => bindings[a].some((c) => fresh.has(c)),
     pointer: { x: 0, y: 0, inside: false },
     moveClick: false,
+    leftHeld: false,
+    leftPressed: false,
+    rightHeld: false,
+    shiftHeld: false,
     wheel: 0,
     orbitDrag: 0,
     gesture: false,
     endFrame() {
       fresh.clear();
       state.moveClick = false;
+      state.leftPressed = false;
       state.wheel = 0;
       state.orbitDrag = 0;
     },
@@ -101,11 +114,30 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
         if (document.activeElement === document.body || document.activeElement === target) e.preventDefault();
       }
       if (!e.repeat) press(e.code);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') state.shiftHeld = true;
     },
     opts,
   );
-  window.addEventListener('keyup', (e) => down.delete(e.code), opts);
-  window.addEventListener('blur', () => down.clear(), opts);
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      down.delete(e.code);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        state.shiftHeld = down.has('ShiftLeft') || down.has('ShiftRight');
+      }
+    },
+    opts,
+  );
+  window.addEventListener(
+    'blur',
+    () => {
+      down.clear();
+      state.leftHeld = false;
+      state.rightHeld = false;
+      state.shiftHeld = false;
+    },
+    opts,
+  );
 
   const setPointer = (e: PointerEvent) => {
     const r = target.getBoundingClientRect();
@@ -117,8 +149,14 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
     'pointerdown',
     (e) => {
       setPointer(e);
-      if (e.button === 1) orbiting = true;
-      else if (e.button === 2) state.moveClick = true;
+      if (e.button === 0) {
+        state.leftHeld = true;
+        state.leftPressed = true;
+      } else if (e.button === 1) orbiting = true;
+      else if (e.button === 2) {
+        state.moveClick = true;
+        state.rightHeld = true;
+      }
       press(`Mouse${e.button}`);
     },
     opts,
@@ -126,7 +164,9 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
   window.addEventListener(
     'pointerup',
     (e) => {
-      if (e.button === 1) orbiting = false;
+      if (e.button === 0) state.leftHeld = false;
+      else if (e.button === 1) orbiting = false;
+      else if (e.button === 2) state.rightHeld = false;
       down.delete(`Mouse${e.button}`);
     },
     opts,
