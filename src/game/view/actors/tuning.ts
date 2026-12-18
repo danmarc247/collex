@@ -189,3 +189,6 @@ export const LOOT_LABEL_HEIGHT = 1.1;
 
 /** Dodge afterimages (mid and high tier): ghost copies left along the roll. */
 export const AFTERIMAGE = { count: 3, everySteps: 4, life: 0.22, color: 0x18e0d0 } as const;
+
+/** Body albedo limits: figures keep a dark body under strong scene light (linear, after wetness). */
+export const ALBEDO = { dim: 0.8, cap: 0.085, rimPower: 4.5, rimScale: 0.7, metalScale: 0.6 } as const;

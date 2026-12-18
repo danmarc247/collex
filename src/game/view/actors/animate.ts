@@ -38,8 +38,11 @@ export function wrap(a: number): number {
 export function warpAttack(p: number, windup: number, total: number, impact: number): number {
   const w = Math.max(1, windup);
   const t = Math.max(w + 1, total);
-  if (p <= w) return (p / w) * impact;
-  return impact + Math.min(1, (p - w) / (t - w)) * (1 - impact);
+  // Wind-up: the pull-back starts at once (input must show in two frames) and settles into a held
+  // pose just before the blow. Follow-through: the blow snaps through, then the limbs settle.
+  if (p <= w) return (1 - (1 - p / w) ** 1.7) * impact;
+  const x = Math.min(1, (p - w) / (t - w));
+  return impact + (1 - (1 - x) ** 2.2) * (1 - impact);
 }
 
 /** Relative direction of travel to facing: forward, back, left, right. */

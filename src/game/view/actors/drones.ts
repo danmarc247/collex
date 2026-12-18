@@ -23,6 +23,7 @@ import {
   positionGeometry,
   pow,
   sign,
+  sin,
   smoothstep,
   step,
   vec2,
@@ -58,6 +59,10 @@ const DRONE = {
   coneRadius: 0.75,
   conePitch: 0.95,
   coneGain: 0.4,
+  /** Floor pool under each drone: colour, brightness, diameter (m) at hover height. */
+  poolColor: 0x18e0d0,
+  poolGain: 0.5,
+  poolSize: 1.9,
 } as const;
 
 const ROTOR_FLAG = 9;
@@ -82,6 +87,43 @@ function droneGeometry(): THREE.BufferGeometry {
     b.cyl(0.03, 0.035, 0.06, 8, PLATE, 0, { p: [x, 0.04, z] }, SURF.metal);
     b.torus(0.15, 0.012, 10, PLATE, 0, { p: [x, 0.055, z], r: [Math.PI / 2, 0, 0] }, SURF.metal);
     b.cyl(0.145, 0.145, 0.004, 10, 0x262b33, 0, { p: [x, 0.07, z] }, ROTOR_FLAG);
+    // Guard cage: a second ring under the rotor and three spokes to the hub, so the guard reads from above.
+    b.torus(
+      0.15,
+      0.008,
+      10,
+      PLATE,
+      0,
+      { p: [x, 0.0, z], r: [Math.PI / 2, 0, 0] },
+      SURF.metal,
+      Math.PI * 2,
+      3,
+    );
+    for (let k = 0; k < 3; k++) {
+      const sa = (k * Math.PI * 2) / 3 + a;
+      b.box(
+        0.15,
+        0.008,
+        0.01,
+        PLATE,
+        0,
+        { p: [x + Math.sin(sa) * 0.075, 0.075, z + Math.cos(sa) * 0.075], r: [0, sa + Math.PI / 2, 0] },
+        SURF.metal,
+      );
+    }
+    for (const q of [0, 2]) {
+      const pa = (q * Math.PI) / 2 + 0.4;
+      b.cyl(
+        0.006,
+        0.006,
+        0.07,
+        3,
+        PLATE,
+        0,
+        { p: [x + Math.sin(pa) * 0.15, 0.03, z + Math.cos(pa) * 0.15] },
+        SURF.metal,
+      );
+    }
     b.box(
       0.03,
       0.012,
@@ -96,9 +138,15 @@ function droneGeometry(): THREE.BufferGeometry {
   b.box(0.16, 0.015, 0.015, 0x18e0d0, 2.5, { p: [0, 0.09, -0.21] }, SURF.flicker);
   b.cyl(0.004, 0.005, 0.24, 4, 0x3a4048, 0, { p: [0.06, 0.2, -0.12], r: [-0.3, 0, 0] }, SURF.metal);
   b.sphere(0.014, 6, 0xff2a1a, 4, { p: [0.06, 0.32, -0.16] }, SURF.blink);
+  b.cyl(0.003, 0.004, 0.34, 3, 0x3a4048, 0, { p: [-0.07, 0.25, -0.13], r: [-0.2, 0, 0.25] }, SURF.metal);
+  b.cyl(0.02, 0.02, 0.012, 6, 0x18e0d0, 3, { p: [-0.095, 0.4, -0.15] }, SURF.blink);
   // Camera eye forward (+z) in a hood; searchlight under the nose.
   b.cyl(0.075, 0.085, 0.06, 10, DARK, 0, { p: [0, 0.0, 0.19], r: [Math.PI / 2, 0, 0] });
-  b.sphere(0.06, 8, 0xff1a1a, 1, { p: [0, 0.0, 0.215] }, SURF.eye);
+  b.sphere(0.06, 8, 0x3a0808, 0.4, { p: [0, 0.0, 0.205] }, SURF.eye);
+  b.torus(0.062, 0.008, 12, PLATE, 0, { p: [0, 0.0, 0.222] }, SURF.metal, Math.PI * 2, 3);
+  // Iris: a bright emissive ring round a hot pupil (brightness per instance, flag 2).
+  b.torus(0.04, 0.007, 12, 0xff3a1a, 1, { p: [0, 0.0, 0.232] }, SURF.eye, Math.PI * 2, 3);
+  b.cyl(0.02, 0.02, 0.006, 8, 0xffd0a0, 1, { p: [0, 0.0, 0.236], r: [Math.PI / 2, 0, 0] }, SURF.eye);
   b.cyl(
     0.045,
     0.035,
@@ -129,6 +177,7 @@ export class Drones {
   readonly group = new THREE.Group();
   readonly mesh: THREE.InstancedMesh;
   private readonly cones: THREE.InstancedMesh | null;
+  private readonly pool: THREE.InstancedMesh;
   private eye: THREE.InstancedBufferAttribute;
   private mtx = new THREE.Matrix4();
   private cmtx = new THREE.Matrix4();
@@ -176,6 +225,33 @@ export class Drones {
     this.group.add(this.mesh);
     this.cones = searchlights ? this.makeCones(capacity) : null;
     if (this.cones) this.group.add(this.cones);
+    this.pool = this.makePool(capacity);
+    this.group.add(this.pool);
+  }
+
+  /** Under-light: a soft additive pool on the floor beneath each drone, tight with height. */
+  private makePool(capacity: number): THREE.InstancedMesh {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicNodeMaterial();
+    mat.name = 'drone_underlight';
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mat.blending = THREE.AdditiveBlending;
+    const p = positionGeometry as unknown as V3;
+    const d = p.xz.length().mul(2) as F;
+    const fall = pow(float(1).sub(smoothstep(0.1, 1.0, d)), 2.2) as F;
+    const ring = smoothstep(0.08, 0.0, abs(d.sub(0.55))).mul(0.5) as F;
+    const flick = sin(viewTime.mul(11)).mul(0.06).add(0.94) as F;
+    mat.colorNode = color(DRONE.poolColor).mul(fall.add(ring.mul(fall)).mul(flick).mul(DRONE.poolGain));
+    const pool = new THREE.InstancedMesh(geo, mat, capacity);
+    pool.name = 'drone_underlights';
+    pool.count = 0;
+    pool.visible = false;
+    pool.frustumCulled = false;
+    pool.renderOrder = 21;
+    pool.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    return pool;
   }
 
   /** Additive searchlight cones: open cone from the lamp, bright at the core, fading with length. */
@@ -255,6 +331,13 @@ export class Drones {
         this.cmtx.compose(this.v, this.q, this.s.set(DRONE.coneRadius, DRONE.coneLength, DRONE.coneRadius));
         this.cones.setMatrixAt(n, this.cmtx);
       }
+      {
+        // Floor pool: wider and fainter the higher the bob lifts the drone.
+        const lift = (y - DRONE.hover) / DRONE.bob;
+        const sz = DRONE.poolSize * sc * (1 + lift * 0.06);
+        this.cmtx.compose(this.v.set(x, 0.035, z), this.q.identity(), this.s.set(sz, 1, sz));
+        this.pool.setMatrixAt(n, this.cmtx);
+      }
       const state = en.state[id];
       const steps = en.stateSteps[id] ?? 0;
       const wind = ENEMY_STATS.drone.windup;
@@ -294,6 +377,9 @@ export class Drones {
       this.mesh.instanceMatrix.needsUpdate = true;
       this.eye.needsUpdate = true;
     }
+    this.pool.count = lit;
+    this.pool.visible = lit > 0;
+    if (lit > 0) this.pool.instanceMatrix.needsUpdate = true;
     if (this.cones) {
       this.cones.count = lit;
       this.cones.visible = lit > 0;
@@ -306,6 +392,9 @@ export class Drones {
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.dispose();
+    this.pool.geometry.dispose();
+    (this.pool.material as THREE.Material).dispose();
+    this.pool.dispose();
     if (this.cones) {
       this.cones.geometry.dispose();
       (this.cones.material as THREE.Material).dispose();

@@ -579,7 +579,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.z = pos.z[id] ?? a.z;
       a.yaw = fac.angle[id] ?? a.yaw;
       a.dist2 = (a.x - fx0) ** 2 + (a.z - fz0) ** 2;
-      a.dissolve = steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
+      // Flat corpses (the hangar's actors) lie where they fell and never dissolve.
+      a.dissolve =
+        !co.flat[id] && steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
       a.speed = 0;
     }
 

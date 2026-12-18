@@ -52,6 +52,24 @@ export function castFor(level: Level): CastMember[] {
       station: kind,
     });
   }
+  if (level.theme === 'hangar') {
+    // The Interlocutor: seated on the small office chair on the dais, facing the entrance.
+    const chair = level.props.find((p) => p.kind === 'office_chair');
+    if (chair) {
+      out.push({
+        role: 'supervisor',
+        x: chair.x,
+        z: chair.z,
+        angle: rotAngle(chair.rot),
+        loop: EXTRA_ANIM.chair,
+        aside: '',
+        period: 0,
+        phase: 0,
+        station: '',
+      });
+    }
+    return out;
+  }
   if (level.theme !== 'hub') return out;
   const spots = level.props.filter(
     (p) => p.kind === 'chair' || p.kind === 'office_chair' || p.kind === 'table' || p.kind === 'locker',

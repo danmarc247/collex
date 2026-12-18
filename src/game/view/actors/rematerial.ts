@@ -63,6 +63,7 @@ import { BIB_SEG } from './gear';
 import { propSurface } from './prop-geo';
 import { PART } from './rig';
 import { COSTUMES, type Costume, DISSOLVE, ELITE_RIM, type Role } from './roles';
+import { ALBEDO } from './tuning';
 
 type N = Node<'float'>;
 type V3 = Node<'vec3'>;
@@ -281,6 +282,8 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
     .mul(float(1).sub(groove.mul(0.55)))
     .add(vec3(wear, wear, wear).mul(0.06)) as unknown as V3;
   bodyCol = bodyCol.mul(float(1).sub(max(wet, streak).mul(0.5))).mul(c.dim ?? 0.8) as unknown as V3;
+  // Cap the body albedo: a strong neon sign must lift a figure's highlights, not its whole body.
+  bodyCol = min(bodyCol.mul(ALBEDO.dim), vec3(ALBEDO.cap, ALBEDO.cap, ALBEDO.cap)) as unknown as V3;
   const bodyRough = clamp(
     float(c.roughness)
       .add(lum.mul(0.12))
@@ -308,7 +311,7 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
     .mul(step(0.001, dissolve)) as N;
   m.maskNode = noise.greaterThan(dissolve.mul(1.08));
 
-  const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
+  const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), ALBEDO.rimPower) as N;
   const flick = sin(t.mul(17))
     .mul(sin(t.mul(5.3)))
     .mul(0.12)
@@ -322,15 +325,19 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
     .mul(accent.mul(c.accentGain).mul(flick).mul(isBody))
     .add(color(c.eyes).mul(eyes.mul(c.eyeGain).mul(flick)))
     .add(g.emissive.mul(isGear).mul(float(1).sub(isSeg)))
-    .add(color(c.rim).mul(fres.mul(c.rimGain)))
+    .add(color(c.rim).mul(fres.mul(c.rimGain * ALBEDO.rimScale)))
     .add(color(ELITE_RIM.color).mul(fres.mul(elite).mul(ELITE_RIM.gain)))
     .add(vec3(1, 0.8, 0.62).mul(flash.mul(fres.mul(2.4).add(0.04))))
     .add(color(DISSOLVE.edge).mul(edge.mul(DISSOLVE.edgeGain)));
   m.roughnessNode = mix(bodyRough, g.roughness, isGear);
   // Wet clear coat: a thin, sharp highlight layer so lamps and neon leave crisp glints on shoulders and helmets.
-  m.clearcoatNode = max(wet, streak).mul(0.9).mul(isBody).add(isGear.mul(0.25)) as N;
+  m.clearcoatNode = max(wet, streak).mul(0.65).mul(isBody).add(isGear.mul(0.25)) as N;
   m.clearcoatRoughnessNode = float(0.07);
-  m.metalnessNode = mix(float(c.metalness).mul(float(1).sub(wet.mul(0.5))), g.metalness, isGear);
+  m.metalnessNode = mix(
+    float(c.metalness * ALBEDO.metalScale).mul(float(1).sub(wet.mul(0.5))),
+    g.metalness,
+    isGear,
+  );
   return m;
 }
 
