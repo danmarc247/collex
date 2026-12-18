@@ -29,6 +29,20 @@ export const LOOK = {
   dof: { focalLength: 11, bokeh: 1.6 },
   flares: { threshold: 0.9, samples: 3, spacing: 0.28, strength: 0.18 },
   grain: 0.22,
+  /**
+   * Colour grade, applied in linear light before tone mapping: cold shadows, warm highlights,
+   * a contrast curve around mid grey and a little extra saturation so neon carries the frame.
+   */
+  grade: {
+    contrast: 1.18,
+    pivot: 0.18,
+    saturation: 1.12,
+    shadowTint: [0.72, 0.94, 1.12],
+    highlightTint: [1.1, 1.0, 0.86],
+    /** Luminance where the shadow tint has faded out, and where the highlight tint starts. */
+    shadowEnd: 0.22,
+    highlightStart: 0.55,
+  },
   /** Darkening toward the screen corners, 0..1. */
   vignette: 0.42,
   /** Resting colour-channel split in screen units; effects add to it. */
@@ -130,6 +144,17 @@ export function createPipeline(
     out = v4(film(out, float(LOOK.grain)));
     steps.push('grain');
   }
+
+  // Grade: split toning, contrast around mid grey, saturation.
+  const G = LOOK.grade;
+  const luma = out.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
+  const split = out.rgb
+    .mul(mix(vec3(...G.shadowTint), vec3(1, 1, 1), smoothstep(0, G.shadowEnd, luma)))
+    .mul(mix(vec3(1, 1, 1), vec3(...G.highlightTint), smoothstep(G.highlightStart, 1.4, luma)));
+  const curved = split.div(G.pivot).max(0).pow(G.contrast).mul(G.pivot);
+  const curvedLuma = curved.dot(vec3(0.2126, 0.7152, 0.0722));
+  out = v4(vec4(mix(vec3(curvedLuma, curvedLuma, curvedLuma), curved, G.saturation).max(0), 1));
+  steps.push('grade');
 
   // Vignette: darker corners pull the eye to the fight in the middle.
   const d = screenUV.sub(0.5).length();

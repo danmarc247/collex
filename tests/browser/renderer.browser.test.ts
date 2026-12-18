@@ -38,6 +38,7 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
     'dof',
     'shift',
     'grain',
+    'grade',
     'vignette',
     'fxaa',
   ]);
