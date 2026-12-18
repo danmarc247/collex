@@ -1,0 +1,234 @@
+import { createWorld } from 'koota';
+import * as THREE from 'three/webgpu';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { flickerLevel } from '../../src/engine/flicker';
+import { QUALITY } from '../../src/engine/quality';
+import { createLevelView, type LevelView } from '../../src/game/view/level';
+import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import type { SimEvent } from '../../src/sim/events';
+import { buildLevel } from '../../src/sim/level';
+import type { Level } from '../../src/sim/level/schema';
+import type { Sim } from '../../src/sim/sim';
+import { Run } from '../../src/sim/traits';
+
+/** 16 x 16 hand-made level: walls around, a flooded corner, a grate, a few props and 3 lights. */
+function tinyLevel(): Level {
+  const w = 16;
+  const h = 16;
+  const tiles: number[] = [];
+  const surface: number[] = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const wall = x === 0 || y === 0 || x === w - 1 || y === h - 1 || (x === 8 && y > 3 && y < 12);
+      tiles.push(wall ? 2 : 1);
+      surface.push(wall ? 0 : x > 10 && y > 10 ? 5 : x < 4 && y < 4 ? 3 : 1);
+    }
+  return {
+    v: 1,
+    theme: 'tenement',
+    seed: 7,
+    depth: 0,
+    w,
+    h,
+    tiles,
+    surface,
+    rooms: [],
+    links: [],
+    props: [
+      { kind: 'crate', x: 3.5, z: 6.5, rot: 0, solid: true, breakable: true },
+      { kind: 'barrel_red', x: 5.5, z: 9.5, rot: 1, solid: true, breakable: true },
+      { kind: 'telescreen', x: 11.5, z: 3.5, rot: 2, solid: true, breakable: false },
+      { kind: 'crate', x: 12.5, z: 7.5, rot: 3, solid: true, breakable: true },
+    ],
+    lights: [
+      {
+        kind: 'tube',
+        x: 4.5,
+        y: 2.6,
+        z: 4.5,
+        color: 0x18e0d0,
+        intensity: 1.4,
+        radius: 6,
+        flicker: 'buzz',
+        rot: 0,
+      },
+      {
+        kind: 'sign',
+        x: 11.5,
+        y: 2.4,
+        z: 9.5,
+        color: 0xff2e88,
+        intensity: 1.2,
+        radius: 5,
+        flicker: 'dying',
+        rot: 1,
+      },
+      {
+        kind: 'sodium',
+        x: 7.5,
+        y: 4.5,
+        z: 13.5,
+        color: 0xffb347,
+        intensity: 2,
+        radius: 8,
+        flicker: 'strobe',
+        rot: 0,
+      },
+    ],
+    spawns: [],
+    stations: [{ kind: 'exit', x: 13, z: 13, rot: 0 }],
+    start: { x: 4, z: 8 },
+    exit: { x: 13, z: 13 },
+  };
+}
+
+function fakeSim(level: Level): Sim {
+  const world = createWorld();
+  world.add(Run);
+  return {
+    level,
+    world,
+    nav: { w: level.w, h: level.h, walk: new Uint8Array(0), dist: new Uint16Array(0), target: -1 },
+    events: [],
+  };
+}
+
+const frame = (tick: number, x: number, z: number): FrameInfo => ({
+  tick,
+  alpha: 1,
+  time: (tick - 1) / 60,
+  dt: 1 / 60,
+  focus: { x, z },
+  azimuth: 0.6,
+});
+
+const raf = () => new Promise<number>((r) => requestAnimationFrame(r));
+
+let renderer: THREE.WebGPURenderer;
+let ctx: ViewContext;
+const errors: string[] = [];
+const onError = (e: ErrorEvent) => errors.push(String(e.message));
+
+beforeAll(async () => {
+  window.addEventListener('error', onError);
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 180;
+  document.body.appendChild(canvas);
+  renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  renderer.shadowMap.enabled = true;
+  const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 120);
+  ctx = {
+    renderer,
+    scene: new THREE.Scene(),
+    camera,
+    quality: QUALITY.low,
+    testMode: true,
+    reducedMotion: false,
+  };
+});
+
+afterAll(() => {
+  window.removeEventListener('error', onError);
+  renderer.dispose();
+});
+
+function aim(x: number, z: number): void {
+  ctx.camera.position.set(x + 9, 16, z + 11);
+  ctx.camera.lookAt(x, 0.8, z);
+}
+
+async function renderOnce(): Promise<{ calls: number; tris: number }> {
+  await raf();
+  renderer.render(ctx.scene, ctx.camera);
+  return { calls: renderer.info.render.drawCalls, tris: renderer.info.render.triangles };
+}
+
+async function cycle(level: Level, check?: (view: LevelView, sim: Sim) => Promise<void>): Promise<void> {
+  const sim = fakeSim(level);
+  const view = createLevelView(ctx, sim);
+  await view.ready;
+  view.update(sim, [], frame(1, level.start.x, level.start.z));
+  if (check) await check(view, sim);
+  view.dispose();
+}
+
+describe('level view', () => {
+  test('builds, renders within budget, paints, breaks props and disposes cleanly', async () => {
+    const level = tinyLevel();
+    aim(level.start.x, level.start.z);
+    // First cycle warms the shared surface texture cache (owned by the loader, never disposed).
+    await cycle(level);
+    await renderOnce();
+    const base = { ...renderer.info.memory };
+
+    await cycle(level, async (view, sim) => {
+      expect(ctx.scene.children).toContain(view.group);
+      expect(view.group.visible).toBe(true);
+      expect(ctx.scene.fog).not.toBeNull();
+      const r = await renderOnce();
+      expect(r.tris).toBeGreaterThan(0);
+      expect(r.calls).toBeLessThanOrEqual(110);
+      expect(view.stats().props).toBe(4);
+      expect(view.stats().lights).toBe(QUALITY.low.pointLights + 2);
+
+      // A splat draws into the paint canvas and schedules exactly one upload.
+      const version = view.paint.texture.version;
+      const events: SimEvent[] = [
+        { type: 'splat', x: 6, z: 8, radius: 0.8, paint: 1, angle: 0.5, streak: 2 },
+        { type: 'propBreak', kind: 'crate#0', x: 3.5, z: 6.5 },
+      ];
+      view.update(sim, events, frame(2, 6, 8));
+      expect(view.paint.marks).toBe(1);
+      expect(view.paint.texture.version).toBeGreaterThan(version);
+      expect(view.paint.dirty).toBe(false);
+      view.update(sim, [], frame(3, 6, 8));
+      expect(view.paint.texture.version).toBe(version + 1);
+
+      // Flicker levels follow the shared function (strobe light is index 2).
+      for (const tick of [4, 6, 9]) {
+        view.update(sim, [], frame(tick, 6, 8));
+        expect(view.lightLevels[2]).toBeCloseTo(flickerLevel('strobe', 2, tick));
+        expect(view.lightLevels[1]).toBeCloseTo(flickerLevel('dying', 1, tick));
+      }
+
+      // The exit ring eases toward open when the run says so.
+      sim.world.set(Run, { exitOpen: true });
+      for (let t = 10; t < 70; t++) view.update(sim, [], frame(t, 6, 8));
+      expect(view.uniforms.exitOpen.value).toBeGreaterThan(0.9);
+      await renderOnce();
+    });
+    await renderOnce();
+    expect(ctx.scene.fog).toBeNull();
+    expect(renderer.info.memory.geometries).toBe(base.geometries);
+    expect(renderer.info.memory.textures).toBe(base.textures);
+    expect(errors).toEqual([]);
+  });
+
+  test('Frames do not change the snapshot: rendering never writes to the simulation', async () => {
+    const level = tinyLevel();
+    const json = JSON.stringify(level);
+    await cycle(level, async (view, sim) => {
+      const before = JSON.stringify(sim.world.get(Run));
+      for (let t = 2; t < 6; t++) {
+        view.update(sim, [], frame(t, 5, 5));
+        await renderOnce();
+      }
+      expect(JSON.stringify(sim.world.get(Run))).toBe(before);
+      expect(JSON.stringify(sim.level)).toBe(json);
+    });
+  });
+
+  test('Counters in budget: the tenement sector at its start position', async () => {
+    const level = buildLevel('tenement', 7, 0);
+    aim(level.start.x, level.start.z);
+    await cycle(level, async () => {
+      const r = await renderOnce();
+      // Level view alone on the low tier: well inside the mid-tier sector budget (300 / 500k).
+      expect(r.calls).toBeLessThanOrEqual(110);
+      expect(r.tris).toBeLessThanOrEqual(250_000);
+      expect(r.tris).toBeGreaterThan(0);
+    });
+  });
+});

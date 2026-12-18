@@ -1,0 +1,122 @@
+/**
+ * Kit material: ONE material that draws every PartKit object (props, station landmarks).
+ *
+ * Reads the per-vertex attributes written by PartKit: colour, aSurf (emissive, roughness,
+ * metalness, effect id), aMat (detail texture id) and box-projected uvs. Detail sets (rust,
+ * plywood, plastic) modulate the vertex colour with their scanned variation, normalised so the
+ * vertex colour stays the mean. Animated effects (CRT screens, blinking LEDs, the exit ring,
+ * beacons) run on the shared time uniform.
+ */
+import {
+  attribute,
+  float,
+  floor,
+  fract,
+  mix,
+  positionWorld,
+  sin,
+  smoothstep,
+  step,
+  texture,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import * as THREE from 'three/webgpu';
+import type { SurfaceMaps } from '../../../../engine/assets/loader';
+import { hash11, hash12 } from '../../../../engine/fx/hash';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import { measureMeanColor } from '../../../../engine/materials/surfaceTint';
+import { STATIONS } from '../tuning';
+import type { LevelUniforms } from '../uniforms';
+import { DETAIL, FX } from './partKit';
+
+export interface KitDetailMaps {
+  rust: SurfaceMaps;
+  plywood: SurfaceMaps;
+  plastic: SurfaceMaps;
+}
+
+const is = (id: FloatNode, n: number): FloatNode => step(id.sub(n).abs(), float(0.5));
+
+function normalisedDetail(maps: SurfaceMaps, uvm: ReturnType<typeof uv>): Vec3Node {
+  const mean = measureMeanColor(maps.color);
+  const lum = (mean.r + mean.g + mean.b) / 3;
+  // Luminance-only variation keeps the vertex colour's hue.
+  const t = texture(maps.color, uvm.div(maps.tile)).rgb;
+  const l = t.r
+    .add(t.g)
+    .add(t.b)
+    .div(3 * lum);
+  return vec3(l, l, l).clamp(0.2, 2.2);
+}
+
+/** Effect multiplier for the emissive term, by effect id. */
+export function kitEffects(
+  fx: FloatNode,
+  u: LevelUniforms,
+): { glow: FloatNode; tint: Vec3Node; tintMix: FloatNode } {
+  const t = u.time;
+  const uvm = uv();
+  const cell = floor(positionWorld.xz.mul(0.5));
+  const seed = hash12(cell);
+
+  // CRT: scanlines, rolling bar, blocky data, frame flicker.
+  const scan = sin(positionWorld.y.mul(520)).mul(0.18).add(0.82);
+  const roll = smoothstep(0.0, 0.08, fract(positionWorld.y.mul(1.2).sub(t.mul(0.4)).add(seed)))
+    .mul(0.35)
+    .add(0.65);
+  const data = step(0.55, hash12(floor(vec2(uvm.x.mul(26), uvm.y.mul(18).sub(floor(t.mul(2.0)))))).add(seed));
+  const flick = hash11(floor(t.mul(20)).add(seed.mul(97)))
+    .mul(0.15)
+    .add(0.85);
+  const screen = scan
+    .mul(roll)
+    .mul(mix(float(0.55), float(1.15), data))
+    .mul(flick);
+
+  const blink = step(fract(t.mul(0.9).add(seed)), float(0.14));
+  const pulse = sin(t.mul(3.2)).mul(0.35).add(0.75);
+  const beacon = sin(t.mul(5.5)).max(0).pow(6).mul(1.6).add(0.15);
+
+  const glow = float(1)
+    .add(is(fx, FX.SCREEN).mul(screen.sub(1)))
+    .add(is(fx, FX.BLINK).mul(blink.sub(1)))
+    .add(is(fx, FX.EXIT_RING).mul(pulse.sub(1)))
+    .add(is(fx, FX.BEACON).mul(beacon.sub(1)));
+
+  const closed = new THREE.Color(STATIONS.exitClosed);
+  const open = new THREE.Color(STATIONS.exitOpen);
+  const ringCol = mix(vec3(closed.r, closed.g, closed.b), vec3(open.r, open.g, open.b), u.exitOpen);
+  return { glow, tint: ringCol, tintMix: is(fx, FX.EXIT_RING) };
+}
+
+export function createKitMaterial(
+  name: string,
+  maps: KitDetailMaps,
+  u: LevelUniforms,
+): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial();
+  mat.name = name;
+  const base = attribute('color', 'vec3');
+  const surf = attribute('aSurf', 'vec4');
+  const m = attribute('aMat', 'float');
+  const uvm = uv();
+
+  const dRust = normalisedDetail(maps.rust, uvm);
+  const dPly = normalisedDetail(maps.plywood, uvm);
+  const dPla = normalisedDetail(maps.plastic, uvm);
+  const detail = vec3(1, 1, 1)
+    .add(dRust.sub(1).mul(is(m, DETAIL.RUST).mul(0.8)))
+    .add(dPly.sub(1).mul(is(m, DETAIL.PLYWOOD).mul(0.75)))
+    .add(dPla.sub(1).mul(is(m, DETAIL.PLASTIC).mul(0.5)));
+
+  const fx = kitEffects(surf.w, u);
+  const color = mix(base, fx.tint, fx.tintMix);
+  mat.colorNode = vec4(color.mul(detail), 1);
+  mat.roughnessNode = surf.y.mul(mix(float(1), detail.x.mul(0.3).add(0.7), step(0.5, m))).clamp(0.03, 1);
+  mat.metalnessNode = surf.z;
+  mat.emissiveNode = color.mul(surf.x).mul(fx.glow);
+  return mat;
+}

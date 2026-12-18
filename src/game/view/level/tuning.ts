@@ -1,0 +1,311 @@
+/**
+ * Level view tuning: every look number of the level renderer in one table.
+ *
+ * Colours are 0xRRGGBB in sRGB (palette from GAME.md, Quality bar, Look). Distances in metres,
+ * times in seconds, intensities in three.js physical units unless noted. Tier-dependent counts
+ * and switches are in `TIER`. Change values here, not in the modules.
+ */
+import type { SurfaceId } from '../../../engine/assets/manifest';
+import type { TierName } from '../../../engine/quality';
+import { Surface } from '../../../sim/level/schema';
+
+export const PALETTE = {
+  night: 0x07090c,
+  wetConcrete: 0x2a2e33,
+  sodium: 0xffb347,
+  cyan: 0x18e0d0,
+  magenta: 0xff2e88,
+  crimson: 0xd1123f,
+  ochre: 0xc8922a,
+  ultraviolet: 0x7a3cff,
+} as const;
+
+/** Sky, fog and ambient fill. */
+export const ATMOSPHERE = {
+  background: 0x06080c,
+  fogColor: 0x080b11,
+  /** FogExp2 density per metre. */
+  fogDensity: 0.022,
+  hemiSky: 0x2a3a58,
+  hemiGround: 0x120c08,
+  hemiIntensity: 0.8,
+  /** scene.environmentIntensity of the generated neon environment. */
+  environmentIntensity: 0.5,
+} as const;
+
+/** The one shadow-casting "sodium floodlight" key light. */
+export const KEY_LIGHT = {
+  color: 0xffc98a,
+  intensity: 1.15,
+  /** Direction the light comes from (normalised in code). */
+  from: { x: -0.55, y: 1, z: -0.35 },
+  distance: 30,
+  /** Half size of the shadow frustum. */
+  halfSize: 15,
+  near: 1,
+  far: 70,
+  bias: -0.0006,
+  normalBias: 0.02,
+} as const;
+
+/** Surface kinds of the floor: which PBR set, how it is tinted, how wet it gets. */
+export interface FloorLook {
+  set: SurfaceId;
+  /** Target mean albedo (sRGB hex). */
+  tint: number;
+  /** Variation kept from the scan (0 flat .. 1 full). */
+  contrast: number;
+  /** Puddle bias -1 (dry) .. 1 (all water). */
+  wet: number;
+  /** Roughness of dry ground (multiplied with the ORM roughness). */
+  roughness: number;
+  /** Roughness inside puddles. */
+  wetRoughness: number;
+  /** Albedo multiplier inside puddles (water darkens). */
+  wetDarken: number;
+  /** Normal map strength. */
+  normalScale: number;
+  metalness: number;
+  /** Procedural grate slots (dark drainage gaps). */
+  grate: boolean;
+}
+
+export const FLOOR: Record<number, FloorLook> = {
+  [Surface.ASPHALT]: {
+    set: 'asphalt',
+    tint: 0x2b2d31,
+    contrast: 1,
+    wet: 0.05,
+    roughness: 0.92,
+    wetRoughness: 0.06,
+    wetDarken: 0.55,
+    normalScale: 1,
+    metalness: 0,
+    grate: false,
+  },
+  [Surface.CONCRETE]: {
+    set: 'concrete_floor',
+    tint: 0x34373b,
+    contrast: 0.9,
+    wet: -0.12,
+    roughness: 0.9,
+    wetRoughness: 0.08,
+    wetDarken: 0.6,
+    normalScale: 0.9,
+    metalness: 0,
+    grate: false,
+  },
+  [Surface.GRATE]: {
+    set: 'metal_floor',
+    tint: 0x3a3835,
+    contrast: 1,
+    wet: -0.3,
+    roughness: 0.7,
+    wetRoughness: 0.18,
+    wetDarken: 0.7,
+    normalScale: 1,
+    metalness: 0.6,
+    grate: true,
+  },
+  [Surface.LINOLEUM]: {
+    set: 'linoleum',
+    tint: 0x3d4440,
+    contrast: 0.8,
+    wet: -0.45,
+    roughness: 0.55,
+    wetRoughness: 0.1,
+    wetDarken: 0.75,
+    normalScale: 0.6,
+    metalness: 0,
+    grate: false,
+  },
+  [Surface.FLOODED]: {
+    set: 'concrete_floor',
+    tint: 0x1d2124,
+    contrast: 0.7,
+    wet: 1.2,
+    roughness: 0.8,
+    wetRoughness: 0.02,
+    wetDarken: 0.35,
+    normalScale: 0.5,
+    metalness: 0,
+    grate: false,
+  },
+  [Surface.PLYWOOD]: {
+    set: 'plywood',
+    tint: 0x4a3a28,
+    contrast: 0.9,
+    wet: -0.5,
+    roughness: 0.85,
+    wetRoughness: 0.2,
+    wetDarken: 0.7,
+    normalScale: 0.8,
+    metalness: 0,
+    grate: false,
+  },
+};
+
+/** Water on the floor. */
+export const WATER = {
+  puddleFrequency: 0.19,
+  puddleRim: 0.12,
+  rippleDensity: 1.6,
+  rippleSpeed: 0.9,
+  rippleStrength: 0.35,
+  /** Big slow swell on flooded floors. */
+  swellFrequency: 0.55,
+  swellSpeed: 0.25,
+  swellStrength: 0.06,
+} as const;
+
+/** Paint left on the floor by kills and spills. */
+export const PAINT = {
+  /** Pixels per metre of the paint texture (capped by maxSize). */
+  pixelsPerMetre: 8,
+  maxSize: 1024,
+  /** Colours by Paint id (index), sRGB. Index 0 unused. */
+  colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
+  /** Emissive gain per paint id (bioluminescent paint glows, foam and void do not). */
+  glow: [0, 1.4, 1.1, 0.7, 1.2, 0.5, 0.05, 0],
+  roughness: 0.22,
+  /** Drips and speckles per splat. */
+  speckles: 14,
+  drips: 5,
+} as const;
+
+/** Walls. */
+export const WALLS = {
+  height: 2.6,
+  tint: 0x3a3c40,
+  contrast: 0.85,
+  /** Darkening of the lowest metre (grime, splash-back). */
+  grime: 0.55,
+  /** Wet streaks running down from the top. */
+  streaks: 0.35,
+  topColor: 0x0b0d10,
+  edgeColor: 0x6d7b8c,
+  edgeWidth: 0.07,
+  /** Line-of-sight fade tube (metres). */
+  fadeInner: 1.4,
+  fadeOuter: 3.2,
+  /** Height of the focus point the camera looks at. */
+  focusHeight: 1.0,
+} as const;
+
+/** Real point lights assigned to the level lights near the focus. */
+export const LIGHT_POOL = {
+  /** Metres of advantage an already assigned light keeps (hysteresis). */
+  hysteresis: 2.5,
+  /** Seconds for a slot to fade out or in when reassigned. */
+  fade: 0.18,
+  /** Multiplier from level intensity to PointLight intensity. */
+  intensityScale: 10,
+  /** Multiplier on the level radius for the PointLight distance. */
+  distanceScale: 1.25,
+  decay: 1.6,
+} as const;
+
+/** Fake light: glow pools under fixtures and their reflection streaks on wet floor. */
+export const GLOW = {
+  poolScale: 0.75,
+  poolGain: 0.16,
+  /** Glow left under a light that also has a real light (0 hides the pool). */
+  poolUnderReal: 0.35,
+  streakGain: 0.9,
+  streakWidth: 0.55,
+  streakLength: 4.5,
+  /** Emissive multiplier of fixture glowing parts. */
+  fixtureEmissive: 4.2,
+} as const;
+
+/** Light shafts (soft cones) under flood and sodium lamps. */
+export const SHAFTS = {
+  gain: 0.09,
+  /** Cone radius at the floor relative to the light height. */
+  spread: 0.55,
+} as const;
+
+/** Rain and air. Counts per tier are in TIER. */
+export const WEATHER = {
+  /** Rain volume around the focus (metres). */
+  rainRadius: 16,
+  rainHeight: 9,
+  rainSpeed: 15,
+  rainLength: 0.45,
+  rainWidth: 0.012,
+  wind: { x: 1.6, z: 0.7 },
+  rainColor: 0x9fb4cc,
+  rainGain: 0.27,
+  splashRadius: 11,
+  splashSize: 0.32,
+  splashRate: 2.6,
+  splashGain: 0.55,
+  mistGain: 0.05,
+  mistColor: 0x5a6b80,
+  moteGain: 0.9,
+  steamGain: 0.16,
+  litterColor: 0x1a1a1c,
+} as const;
+
+/** What each tier switches on. Low is the test tier: lean and deterministic. */
+export interface TierLook {
+  splashes: number;
+  motes: number;
+  mist: boolean;
+  steamVents: number;
+  litter: number;
+  shafts: boolean;
+  reflectionStreaks: boolean;
+  /** Ground haze layer (height fog sheets). */
+  haze: boolean;
+  /** Projected light cookies (gobos) under some lamps. */
+  gobos: boolean;
+  /** Second ripple layer and parallax-style relief on walls. */
+  detail: boolean;
+}
+
+export const TIER: Record<TierName, TierLook> = {
+  low: {
+    splashes: 160,
+    motes: 120,
+    mist: false,
+    steamVents: 4,
+    litter: 0,
+    shafts: true,
+    reflectionStreaks: true,
+    haze: false,
+    gobos: false,
+    detail: false,
+  },
+  mid: {
+    splashes: 320,
+    motes: 260,
+    mist: true,
+    steamVents: 8,
+    litter: 40,
+    shafts: true,
+    reflectionStreaks: true,
+    haze: true,
+    gobos: true,
+    detail: true,
+  },
+  high: {
+    splashes: 520,
+    motes: 480,
+    mist: true,
+    steamVents: 12,
+    litter: 80,
+    shafts: true,
+    reflectionStreaks: true,
+    haze: true,
+    gobos: true,
+    detail: true,
+  },
+};
+
+/** Station landmarks. */
+export const STATIONS = {
+  exitClosed: 0xffb347,
+  exitOpen: 0x18e0d0,
+  beacon: 0xffa020,
+} as const;
