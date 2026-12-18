@@ -1,0 +1,152 @@
+/**
+ * Devices to raw intents. One action map: the game turns these intents into simulation
+ * actions; no other module reads keys. Bindings are data so they can be remapped and saved.
+ */
+export type ActionName =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'attack'
+  | 'dodge'
+  | 'interact'
+  | 'stim'
+  | 'inventory'
+  | 'camLeft'
+  | 'camRight'
+  | 'pause';
+
+export type Bindings = Record<ActionName, string[]>;
+
+/** Keys are KeyboardEvent.code values; Mouse0..2 are mouse buttons. */
+export const DEFAULT_BINDINGS: Bindings = {
+  up: ['KeyW', 'ArrowUp'],
+  down: ['KeyS', 'ArrowDown'],
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+  attack: ['Mouse0', 'KeyJ'],
+  dodge: ['Space', 'ShiftLeft'],
+  interact: ['KeyF', 'KeyE'],
+  stim: ['KeyQ'],
+  inventory: ['KeyI', 'Tab'],
+  camLeft: ['KeyZ'],
+  camRight: ['KeyC'],
+  pause: ['Escape'],
+};
+
+export interface InputState {
+  /** Held right now. */
+  held(action: ActionName): boolean;
+  /** Went down since the last endFrame(). */
+  pressed(action: ActionName): boolean;
+  /** Pointer in normalized device coordinates, -1..1, y up. */
+  pointer: { x: number; y: number; inside: boolean };
+  /** Right mouse button went down since the last endFrame(): click-to-move. */
+  moveClick: boolean;
+  /** Wheel steps since the last endFrame() (positive zooms out). */
+  wheel: number;
+  /** Horizontal drag with the middle button since the last endFrame(), in pixels. */
+  orbitDrag: number;
+  /** True once any key or button was used (audio may unlock). */
+  gesture: boolean;
+  endFrame(): void;
+  dispose(): void;
+}
+
+export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BINDINGS): InputState {
+  const down = new Set<string>();
+  const fresh = new Set<string>();
+  const byCode = new Map<string, ActionName[]>();
+  for (const [action, codes] of Object.entries(bindings) as [ActionName, string[]][]) {
+    for (const code of codes) byCode.set(code, [...(byCode.get(code) ?? []), action]);
+  }
+  const state: InputState = {
+    held: (a) => bindings[a].some((c) => down.has(c)),
+    pressed: (a) => bindings[a].some((c) => fresh.has(c)),
+    pointer: { x: 0, y: 0, inside: false },
+    moveClick: false,
+    wheel: 0,
+    orbitDrag: 0,
+    gesture: false,
+    endFrame() {
+      fresh.clear();
+      state.moveClick = false;
+      state.wheel = 0;
+      state.orbitDrag = 0;
+    },
+    dispose() {
+      ac.abort();
+    },
+  };
+  const ac = new AbortController();
+  const opts = { signal: ac.signal } as const;
+  let orbiting = false;
+
+  const press = (code: string) => {
+    if (!down.has(code)) fresh.add(code);
+    down.add(code);
+    state.gesture = true;
+  };
+  const editable = (e: Event) => {
+    const t = e.target as HTMLElement | null;
+    return !!t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+  };
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (editable(e)) return;
+      if (byCode.has(e.code) && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow'))) {
+        // Keep the page from scrolling or moving focus while playing.
+        if (document.activeElement === document.body || document.activeElement === target) e.preventDefault();
+      }
+      if (!e.repeat) press(e.code);
+    },
+    opts,
+  );
+  window.addEventListener('keyup', (e) => down.delete(e.code), opts);
+  window.addEventListener('blur', () => down.clear(), opts);
+
+  const setPointer = (e: PointerEvent) => {
+    const r = target.getBoundingClientRect();
+    state.pointer.x = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+    state.pointer.y = -(((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1);
+    state.pointer.inside = true;
+  };
+  target.addEventListener(
+    'pointerdown',
+    (e) => {
+      setPointer(e);
+      if (e.button === 1) orbiting = true;
+      else if (e.button === 2) state.moveClick = true;
+      press(`Mouse${e.button}`);
+    },
+    opts,
+  );
+  window.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.button === 1) orbiting = false;
+      down.delete(`Mouse${e.button}`);
+    },
+    opts,
+  );
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      setPointer(e);
+      if (orbiting) state.orbitDrag += e.movementX;
+    },
+    opts,
+  );
+  target.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
+  target.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      state.wheel += Math.sign(e.deltaY);
+    },
+    { signal: ac.signal, passive: false },
+  );
+  return state;
+}
