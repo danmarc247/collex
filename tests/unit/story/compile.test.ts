@@ -1,0 +1,121 @@
+import { describe, expect, test } from 'vitest';
+import { compileStory, lineIds, lintSources, readSources } from '../../../scripts/story-build.mjs';
+import { BARK_KNOTS, CHAPTERS, GREETING_STATIONS } from '../../../src/game/story/table';
+import { fresh, json, walk } from './helpers';
+
+const files = readSources();
+const compiled = compileStory(files);
+
+describe('story compile', () => {
+  test('Compile is clean: no errors and no warnings', () => {
+    expect(compiled.errors).toEqual([]);
+    expect(compiled.warnings).toEqual([]);
+    expect(json.length).toBeGreaterThan(1000);
+  });
+
+  test('Every line and choice is tagged, and ids are unique', () => {
+    expect(lintSources(files)).toEqual([]);
+    const all = Object.values(files).flatMap((t) => lineIds(t));
+    expect(all.length).toBeGreaterThan(1100);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  test('Volume and file split: at least 2500 lines of ink in nine files', () => {
+    const lines = Object.values(files).reduce(
+      (n, t) => n + t.split('\n').filter((l) => l.trim() !== '').length,
+      0,
+    );
+    expect(lines).toBeGreaterThanOrEqual(2500);
+    expect(Object.keys(files)).toEqual(
+      expect.arrayContaining([
+        'collex.ink',
+        'globals.ink',
+        'vendors.ink',
+        'telescreens.ink',
+        'takes.ink',
+        'act1.ink',
+        'act2.ink',
+        'act3.ink',
+        'act4.ink',
+      ]),
+    );
+  });
+
+  test('Story order is a permutation of 1..17 and matches the table', () => {
+    const story = fresh();
+    const order = CHAPTERS.map((c) => story.EvaluateFunction('story_index', [c.n]) as number);
+    expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+    expect(order).toEqual(CHAPTERS.map((c) => c.storyIndex));
+    expect(CHAPTERS.length).toBe(17);
+  });
+
+  test('every chapter knot, bark knot and greeting knot exists', () => {
+    for (const def of CHAPTERS) expect(() => fresh().ChoosePathString(def.knot)).not.toThrow();
+    for (const knot of BARK_KNOTS) expect(() => fresh().ChoosePathString(knot)).not.toThrow();
+    for (const st of GREETING_STATIONS) expect(() => fresh().ChoosePathString(`greet_${st}`)).not.toThrow();
+  });
+});
+
+describe('story walks', () => {
+  const configs: Record<string, Record<string, number | string | boolean>> = {
+    base: {},
+    trusting: {
+      trust_merchant: 9,
+      trust_gaffer: 9,
+      trust_supervisor: 9,
+      trust_dubbing: 9,
+      trust_proptable: 9,
+      knowledge: 95,
+      has_pen: true,
+    },
+    hard: { trust_proptable: 8, friction: 60, deaths: 6, best_depth: 12, knowledge: 80 },
+  };
+
+  for (const def of CHAPTERS) {
+    test(`Every chapter path ends: chapter ${def.n} ${def.title}`, () => {
+      for (const [name, vars] of Object.entries(configs)) {
+        const r = walk(def.knot, vars);
+        expect(r.terminals.length, `${def.knot} ${name}`).toBeGreaterThan(0);
+        expect(r.badLines, `${def.knot} ${name}`).toEqual([]);
+      }
+    });
+  }
+
+  test('every bark and greeting knot prints tagged lines and ends', () => {
+    for (const knot of [...BARK_KNOTS, ...GREETING_STATIONS.map((s) => `greet_${s}`)]) {
+      const acts: Record<string, number>[] = [
+        {},
+        { knowledge: 30 },
+        { knowledge: 60 },
+        { knowledge: 90, deaths: 4 },
+      ];
+      for (const act of acts) {
+        const r = walk(knot, { ...act, pick: 10, tier: 5, streak: 6, depth: 3, ending: 'quiet' });
+        expect(r.terminals.length, knot).toBeGreaterThan(0);
+        expect(r.badLines, knot).toEqual([]);
+      }
+    }
+  });
+
+  test('the finale reaches all four endings, and an obedient player only reaches the renewal', () => {
+    const rich = walk('chapter_16', { ...configs.trusting, friction: 40, compliance: 30, trust_merchant: 9 });
+    expect([...rich.endings].sort()).toEqual(['audit', 'courtesy', 'quiet', 'renewal']);
+    const obedient = walk('chapter_16', { friction: 0, compliance: 90 });
+    expect([...obedient.endings]).toEqual(['renewal']);
+    const lowTrust = walk('chapter_16', { friction: 40 });
+    expect([...lowTrust.endings].sort()).toEqual(['quiet', 'renewal']);
+  });
+
+  test('chapter 17 is reached from the finale and marks itself seen', () => {
+    const story = fresh({ friction: 0 });
+    story.ChoosePathString('chapter_16');
+    let guard = 0;
+    while (guard++ < 200) {
+      while (story.canContinue) story.Continue();
+      if (story.currentChoices.length === 0) break;
+      story.ChooseChoiceIndex(0);
+    }
+    expect(story.EvaluateFunction('chapter_seen', [17])).toBe(true);
+    expect(story.variablesState.$('ending')).toBe('renewal');
+  });
+});
