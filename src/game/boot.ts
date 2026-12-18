@@ -25,6 +25,9 @@ const forceWebGL = params.get('forceWebGL') === '1';
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
 const sceneParam = params.get('scene');
 const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) : null;
+const qualityParam = params.get('quality');
+const quality =
+  qualityParam === 'low' || qualityParam === 'mid' || qualityParam === 'high' ? qualityParam : null;
 const exposeHooks = testMode || import.meta.env.DEV;
 
 const hooks: GameHooks = {
@@ -92,6 +95,7 @@ async function boot(): Promise<void> {
     settings,
     rawSave,
     modules,
+    quality,
     showFps: import.meta.env.DEV && !testMode,
   });
   Object.assign(hooks, {

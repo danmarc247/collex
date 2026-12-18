@@ -13,7 +13,7 @@ page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
 page.on('console', (m) => {
   if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 240));
 });
-await page.goto(`http://localhost:4173/?seed=7&scene=${scene}&forceWebGL=1${extra}`);
+await page.goto(`http://localhost:${process.env.PORT || 4173}/?seed=7&scene=${scene}&forceWebGL=1${extra}`);
 await page.getByTestId('title-start').waitFor({ timeout: 120000 });
 await page.screenshot({ path: `${out}/${scene}-0-title.png` });
 await page.getByTestId('title-start').click();

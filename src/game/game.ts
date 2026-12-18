@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { AudioMix, ListenerState } from '../engine/audio/api';
 import { createInput } from '../engine/input';
 import { createPipeline, type Pipeline } from '../engine/look';
-import { pickTier, type Quality } from '../engine/quality';
+import { pickTier, QUALITY, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { createSim, destroySim } from '../sim/create';
@@ -52,6 +52,8 @@ export interface GameOptions {
   rawSave: unknown;
   modules: GameModules;
   showFps: boolean;
+  /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */
+  quality: TierName | null;
 }
 
 export interface Game {
@@ -70,7 +72,9 @@ const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve
 export async function createGame(opts: GameOptions): Promise<Game> {
   const { canvas, renderer, testMode, modules } = opts;
   let settings = opts.settings;
-  const quality: Quality = pickTier(testMode, settings.quality, opts.backend === 'webgpu');
+  const quality: Quality = opts.quality
+    ? QUALITY[opts.quality]
+    : pickTier(testMode, settings.quality, opts.backend === 'webgpu');
 
   /* ---------- simulation ---------- */
   const save = testMode ? null : parseSave(opts.rawSave);
@@ -94,6 +98,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   resize();
   window.addEventListener('resize', resize);
+  renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
     renderer,
@@ -327,6 +332,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (r && r.scene !== 'hub' && store.getState().openStation) patch.openStation = null;
     store.setState({ ...patch, flow: flow.state, decay, fps: opts.showFps ? fps : 0 });
 
+    // One frame is several passes (shadows, scene, post); count them all.
+    renderer.info.reset();
     pipeline.render();
   }
 

@@ -10,7 +10,9 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
-await page.goto(`http://localhost:4173/?test=1&seed=7&scene=${scene}&forceWebGL=1${extra}`);
+await page.goto(
+  `http://localhost:${process.env.PORT || 4173}/?test=1&seed=7&scene=${scene}&forceWebGL=1${extra}`,
+);
 await page.waitForFunction(
   () => window.__game && (window.__game.ready || window.__game.error !== null),
   null,
