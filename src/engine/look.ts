@@ -40,7 +40,7 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
   renderer.toneMappingExposure = LOOK.exposure;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 }
 
 /** Live controls of the post stack. Written by the game from feedback, never by materials. */

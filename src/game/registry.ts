@@ -25,7 +25,15 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
   const [audio] = await Promise.all([
     optional<AudioEngine>('audio', opts, async () => (await import('../engine/audio')).createAudioEngine()),
   ]);
+  const level = await optional('level view', opts, () => import('./view/level'));
   const views: ViewFactory[] = [];
+  if (level) {
+    views.push(async (ctx, sim) => {
+      const view = level.createLevelView(ctx, sim);
+      await view.ready;
+      return view;
+    });
+  }
   const narrator: Narrator | null = null;
   return { views, audio, narrator };
 }

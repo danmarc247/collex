@@ -1,4 +1,5 @@
 import { BUILD_LABEL } from '../build';
+import './base.css';
 import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
