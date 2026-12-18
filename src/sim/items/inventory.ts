@@ -1,0 +1,48 @@
+import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, type ItemSlot } from './types';
+
+function isSlot(kind: string): kind is ItemSlot {
+  return (ITEM_SLOTS as readonly string[]).includes(kind);
+}
+
+export function addItem(inv: InventoryState, item: Item): boolean {
+  if (inv.items.length >= INVENTORY_CAPACITY) return false;
+  inv.items.push(item);
+  return true;
+}
+
+export function removeItem(inv: InventoryState, itemId: number): Item | null {
+  const i = inv.items.findIndex((it) => it.id === itemId);
+  if (i < 0) return null;
+  return inv.items.splice(i, 1)[0] ?? null;
+}
+
+/** Moves a bag item into its slot; the previous occupant goes to the bag. */
+export function equip(inv: InventoryState, itemId: number): boolean {
+  const i = inv.items.findIndex((it) => it.id === itemId);
+  const item = inv.items[i];
+  if (!item || !isSlot(item.kind)) return false;
+  const previous = inv.equipped[item.kind];
+  inv.items.splice(i, 1);
+  if (previous) inv.items.splice(i, 0, previous);
+  inv.equipped[item.kind] = item;
+  return true;
+}
+
+export function unequip(inv: InventoryState, slot: ItemSlot): boolean {
+  const item = inv.equipped[slot];
+  if (!item || inv.items.length >= INVENTORY_CAPACITY) return false;
+  inv.items.push(item);
+  inv.equipped[slot] = null;
+  return true;
+}
+
+/** An item the player owns, in the bag or equipped. */
+export function findOwned(inv: InventoryState, itemId: number): Item | null {
+  const bag = inv.items.find((it) => it.id === itemId);
+  if (bag) return bag;
+  for (const slot of ITEM_SLOTS) {
+    const e = inv.equipped[slot];
+    if (e && e.id === itemId) return e;
+  }
+  return null;
+}

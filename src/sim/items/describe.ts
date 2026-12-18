@@ -1,0 +1,51 @@
+import { AFFIX_BY_ID } from './affixes';
+import { EFFECT_TEXT, STAT_LABEL, STRINGS } from './flavor';
+import { calibratedStats } from './stats';
+import { TIER_NAMES } from './tuning';
+import { type Item, STAT_KEYS, type StatKey } from './types';
+
+const FLAT: readonly StatKey[] = ['damage', 'armor', 'retention', 'caffeine', 'detection'];
+
+function round(v: number): number {
+  return Math.round(v * 10) / 10;
+}
+
+function statLine(key: StatKey, v: number): string {
+  const shown = round(v);
+  const sign = shown > 0 ? '+' : '';
+  return FLAT.includes(key) ? `${sign}${shown} ${STAT_LABEL[key]}` : `${sign}${shown}% ${STAT_LABEL[key]}`;
+}
+
+/** Tooltip text: base stats (calibrated), affixes, effects, calibration and sockets. */
+export function describeItem(item: Item): {
+  title: string;
+  tierName: string;
+  lines: string[];
+  flavor: string;
+} {
+  const lines: string[] = [];
+  if (item.kind === 'prop') {
+    lines.push(STRINGS.brickLine);
+  } else {
+    const base = calibratedStats(item);
+    for (const k of STAT_KEYS) {
+      const v = base[k];
+      if (v !== undefined) lines.push(k === 'damage' ? `${round(v)} Damage` : statLine(k, v));
+    }
+  }
+  for (const af of item.affixes) {
+    const def = AFFIX_BY_ID.get(af.id);
+    const text = def ? def.text.replace('{v}', String(af.value)) : statLine(af.stat, af.value);
+    lines.push(af.paradox ? `${text} ${STRINGS.paradox}` : text);
+  }
+  for (const e of item.effects) lines.push(EFFECT_TEXT[e] ?? e);
+  if (item.calibration > 0) lines.push(STRINGS.calibration.replace('{n}', String(item.calibration)));
+  if (item.sockets) {
+    lines.push(STRINGS.lensSocket.replace('{v}', item.sockets.lens?.name ?? STRINGS.empty));
+    lines.push(STRINGS.cueSocket.replace('{v}', item.sockets.cue?.name ?? STRINGS.empty));
+    for (const gem of [item.sockets.lens, item.sockets.cue]) {
+      if (gem) for (const e of gem.effects) lines.push(EFFECT_TEXT[e] ?? e);
+    }
+  }
+  return { title: item.name, tierName: TIER_NAMES[item.tier], lines, flavor: item.flavor };
+}
