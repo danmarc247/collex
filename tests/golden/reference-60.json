@@ -1,0 +1,16 @@
+{
+  "seed": 7,
+  "tick": 60,
+  "entities": 1,
+  "cube": {
+    "x": 2,
+    "y": 0.5,
+    "z": 0,
+    "yaw": 0.785398
+  },
+  "scene": "reference",
+  "flow": "playing",
+  "backend": "webgl2",
+  "drawCalls": 16,
+  "triangles": 39
+}

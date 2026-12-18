@@ -2,24 +2,28 @@
 
 Owner fills this in. Agents read it first and ask when a field is empty.
 
-- Working title:
-- One-sentence pitch:
-- Genre and core loop (what the player does every 30 seconds):
-- Camera: first person | third person | top-down | fixed
-- Scope: one room | a few levels | open area
-- Art direction: stylized low-poly | photoreal scanned (do not mix in one scene)
-- Target devices: desktop browser | mobile browser | both
-- Story and dialogue: no | yes
-- Procedural levels: no | yes
-- Multiplayer: no | yes
-- Desktop build: no | yes
-- Offline play: no | yes
+- Working title: Collex
+- One-sentence pitch: A rain-soaked, top-down sci-fi action RPG in which enforcer Unit K-04 loots his way through the megacity Sector Zero and slowly learns that every fight, drop and line was staged for him alone.
+- Genre and core loop (what the player does every 30 seconds): top-down action RPG. Push into a room, read the telegraphs, dodge-cancel through a mob, kill in masses, leave paint and slurry on the floor for good, pick up and compare loot, move on.
+- Camera: top-down, at a high angle; the player can circle it around the map and zoom
+- Scope: one hub (Greenroom-04), many sector maps with hand-set anchors and semi-procedural parts, and an endless dungeon; four story acts (see `docs/design-bible.md`)
+- Art direction: stylized low-poly (assumed, owner to confirm): one character rig family, re-materialed dark with neon accents; wet, dirty, half-broken, flickering night city
+- Target devices: desktop browser (assumed, owner to confirm)
+- Story and dialogue: yes
+- Procedural levels: yes
+- Multiplayer: no
+- Desktop build: no (assumed: "local" read as no server and no accounts)
+- Offline play: no (assumed)
 - Languages: en
-- First milestone (the smallest playable thing):
+- First milestone (the smallest playable thing): one Act I sector map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. No music.
 
 ## Out of scope
 
--
+- Music. The owner supplies it later; agents add none, generated or sourced.
+- Multiplayer, accounts, servers, desktop build, offline shell.
+- Any setting that is not science fiction.
+- Names of, or references to, other games or franchises, anywhere: game text, code, docs, commits, PRs.
+- Touch controls and phone layouts (until the target devices change).
 
 ## Quality bar
 
@@ -29,16 +33,16 @@ Numbers below are starting values. Change them here; skills and tests read them 
 
 Three sentences every feature is tested against. A feature that serves none of them is cut.
 
-1.
-2.
-3.
+1. Kinetic soup: mob combat is fast and weighty, and its mess (paint, slurry, loot) stays on the floor.
+2. Wet neon decay: a dirty, half-broken, flickering night megacity that reads clearly from above and is heard as much as seen.
+3. The staging shows: everything is a little too convenient, and the game (drops, actors, interface) quietly admits it, deadpan and slightly weird.
 
 ### Look (skill `look-and-lighting`)
 
-- Tone mapping: NeutralToneMapping for stylized, AgXToneMapping for photoreal. Exposure 1.0. Output sRGB.
-- Lighting: one sun with soft shadows, hemisphere or HDRI fill, fog colour matched to the sky.
+- Tone mapping: NeutralToneMapping for stylized, AgXToneMapping for photoreal. Exposure 1.0. Output sRGB. In use: NeutralToneMapping.
+- Lighting: one sun with soft shadows, hemisphere or HDRI fill, fog colour matched to the sky. Here the "sun" is a sodium floodlight at night; neon and broken fixtures add flickering local light.
 - Post stack, in order: ambient occlusion (optional), bloom (subtle), colour grading LUT (optional), antialiasing.
-- Palette (5 to 8 hex colours):
+- Palette (5 to 8 hex colours): night `#07090c`, wet concrete `#2a2e33`, sodium amber `#ffb347`, industrial cyan `#18e0d0`, neon magenta `#ff2e88`, arterial crimson `#d1123f`, ochre oil `#c8922a`, ultraviolet `#7a3cff`
 - Scale: 1 unit = 1 m. Player height 1.7 m. Field of view 50 to 60 degrees.
 - Exposure guard on the reference shot: mean luminance 90 to 160 of 255, clipped pixels under 1 %, crushed pixels under 2 %.
 
@@ -73,11 +77,12 @@ Three sentences every feature is tested against. A feature that serves none of t
 | kit piece | 2k | 1 | 1024 | 1 MB |
 
 - Texel density: 256 px per metre for stylized, 512 for photoreal.
-- Levels are built in: code and data | Blender scenes exported as glTF
+- Levels are built in: code and data
 
 ### Audio (skill `game-audio`)
 
 - Samples normalized to -18 LUFS integrated, true peak at most -1.5 dB. One limiter on the master output.
+- No music. Sound is effects and many blended ambience layers through shared reverb and delay, tied to place and to the lighting (a flickering tube is also heard).
 
 ### Review (skill `review-loop`)
 
@@ -86,9 +91,13 @@ Three sentences every feature is tested against. A feature that serves none of t
 
 ### Hosting (skill `deploy-hosting`)
 
-- Target: GitHub Pages | own server
+- Target: GitHub Pages (assumed, owner to confirm)
 - Public URL:
 
 ## Decisions log
 
 Agents append one line per decision that changes how the game is built: date, decision, reason.
+
+- 2026-12-18: Brief filled in from the owner's design bible (`docs/design-bible.md`) and session request. Fields marked "assumed" were not stated and wait for the owner.
+- 2026-12-18: Scaffold uses the always-installed packages only, plus `@types/node` for the config and test files. Reason: add feature packages when a feature needs them (AGENTS.md rule 6).
+- 2026-12-18: Scenes move one camera between named views instead of holding one camera per view. Reason: the post pipeline binds a single camera.

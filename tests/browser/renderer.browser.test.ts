@@ -1,0 +1,29 @@
+import * as THREE from 'three/webgpu';
+import { expect, test } from 'vitest';
+import { applyLook, createPipeline, LOOK } from '../../src/engine/look';
+
+test('renderer boots on the WebGL 2 fallback and draws through the pipeline', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 180;
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  expect((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend).toBeFalsy();
+
+  applyLook(renderer);
+  expect(renderer.toneMapping).toBe(LOOK.toneMapping);
+  expect(renderer.toneMappingExposure).toBe(LOOK.exposure);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 50);
+  camera.position.set(0, 1, 4);
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardNodeMaterial({ color: 0x888888 })));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 2));
+
+  const pipeline = createPipeline(renderer, scene, camera);
+  await new Promise(requestAnimationFrame);
+  pipeline.render();
+  expect(renderer.info.render.triangles).toBeGreaterThan(0);
+  renderer.dispose();
+});

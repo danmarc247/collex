@@ -25,7 +25,9 @@ if (!file || !budget) {
 }
 
 await MeshoptDecoder.ready;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(file);
 const report = inspect(doc);
 const root = doc.getRoot();
@@ -35,7 +37,10 @@ const joints = Math.max(0, ...root.listSkins().map((s) => s.listJoints().length)
 const facts = {
   tris: Math.round(report.scenes.properties.reduce((sum, s) => sum + s.renderVertexCount / 3, 0)),
   materials: report.materials.properties.length,
-  maxTexture: Math.max(0, ...report.textures.properties.map((t) => Math.max(...t.resolution.split('x').map(Number)))),
+  maxTexture: Math.max(
+    0,
+    ...report.textures.properties.map((t) => Math.max(...t.resolution.split('x').map(Number))),
+  ),
   bytes: fs.statSync(file).size,
   joints,
   clips: report.animations.properties.length,
