@@ -66,7 +66,7 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 - A fresh clone restores everything with `npx bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing` (done by `scripts/setup.sh`). The command is safe to repeat.
 - Before starting in a long-lived checkout: `npx bd dolt pull`.
 - Two clones that both created beads merged cleanly on pull and push.
-- Cloud sessions: whether the platform's git proxy lets `bd dolt push` write `refs/dolt/data` was not tested. If the push is refused, run `npx bd export -o .beads/issues.jsonl`, commit that file in the PR and say so; the owner imports it with `npx bd import` and pushes. That file carries beads only, not memories.
+- Cloud sessions: `bd dolt push` writes `refs/dolt/data` and the branch `__dolt_remote_info__`. A session that may push only to its own branch does not run it without the owner's permission. Instead run `npx bd export --include-memories -o .beads/issues.jsonl`, commit that file in the PR and say so. `scripts/setup.sh` loads it with `npx bd import` (upsert: a second import changed nothing in testing), and the owner can push the Dolt remote later. Without `--include-memories` the file carries beads only.
 
 ## Several agents at once
 

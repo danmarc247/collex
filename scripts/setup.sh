@@ -23,6 +23,10 @@ if [ -f .beads/metadata.json ]; then
 else
   echo "Beads not initialized in this repository yet (see docs/agent-kit.md)"
 fi
+# Beads exported into the repository (used while the Dolt remote cannot be pushed). Upsert, safe to repeat.
+if [ -f .beads/metadata.json ] && [ -f .beads/issues.jsonl ]; then
+  npx bd import .beads/issues.jsonl >/dev/null 2>&1 || echo "bd import failed; beads from .beads/issues.jsonl not loaded"
+fi
 
 # OpenSpec: regenerate its skills if they were not committed.
 if [ -f openspec/config.yaml ] && [ ! -f .agents/skills/openspec-propose/SKILL.md ]; then
