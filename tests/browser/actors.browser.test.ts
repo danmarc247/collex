@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { DETAIL } from '../../src/game/view/actors/tuning';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
@@ -407,3 +408,54 @@ test('mid tier leaves dodge afterimages that fade', async () => {
     world.destroy();
   }
 });
+
+/** Share of the whole-frame budget the actors view may use (GAME.md budgets minus the environment). */
+const ACTOR_SHARE: Record<'low' | 'mid', { calls: number; triangles: number }> = {
+  low: { calls: 60, triangles: 80_000 },
+  mid: { calls: 130, triangles: 180_000 },
+};
+
+for (const tier of ['low', 'mid'] as const) {
+  test(`a crowded foundry stays inside the actors' ${tier} tier share of draw calls and triangles`, async () => {
+    const sim = createSim({ seed: 7, scene: 'foundry' });
+    const view = createActorsView({ ...ctx, quality: QUALITY[tier] }, sim);
+    await view.ready;
+    const saved = camera.position.clone();
+    try {
+      const player = sim.world.queryFirst(IsPlayer, Position);
+      const focus = { x: player?.get(Position)?.x ?? 0, z: player?.get(Position)?.z ?? 0 };
+      // The play camera: 21 m away, 56 degrees above the horizon, azimuth 45 degrees.
+      const pitch = (56 * Math.PI) / 180;
+      const az = Math.PI / 4;
+      camera.position.set(
+        focus.x + Math.sin(az) * Math.cos(pitch) * 21,
+        Math.sin(pitch) * 21,
+        focus.z + Math.cos(az) * Math.cos(pitch) * 21,
+      );
+      camera.lookAt(focus.x, 0, focus.z);
+      camera.updateMatrixWorld();
+      for (let i = 0; i < 20; i++) {
+        tick++;
+        view.update(sim, [], { tick, alpha: 1, time: tick / 60, dt: 1 / 60, focus, azimuth: az });
+      }
+      await render();
+      const d = view.debug();
+      expect(d.enemies).toBeGreaterThan(40);
+      expect(d.full + d.lod).toBeGreaterThan(4);
+      expect(d.full).toBeLessThanOrEqual(DETAIL[tier].full);
+      expect(d.lod).toBeLessThanOrEqual(DETAIL[tier].lod);
+      expect(d.shadowCasters).toBeLessThanOrEqual(DETAIL[tier].shadows);
+      // This scene has no shadow light; every caster would draw its triangles again in the shadow pass.
+      const heaviest = Math.max(...Object.values(d.merged).map((m) => m.triangles));
+      const calls = renderer.info.render.drawCalls + d.shadowCasters;
+      const triangles = renderer.info.render.triangles + d.shadowCasters * heaviest;
+      expect(calls).toBeLessThanOrEqual(ACTOR_SHARE[tier].calls);
+      expect(triangles).toBeLessThanOrEqual(ACTOR_SHARE[tier].triangles);
+    } finally {
+      camera.position.copy(saved);
+      camera.lookAt(0, 0, 0);
+      view.dispose();
+      destroySim(sim);
+    }
+  });
+}

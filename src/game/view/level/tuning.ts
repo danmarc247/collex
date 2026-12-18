@@ -382,15 +382,28 @@ export const PAINT = {
   /** Colours by Paint id (index), sRGB. Index 0 unused. */
   colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
   /** Emissive gain per paint id (bioluminescent paint glows, foam and void do not). */
-  glow: [0, 1.4, 1.1, 0.7, 1.2, 0.5, 0.05, 0],
-  roughness: 0.14,
-  /** Darkening of the thin rim of a splat (pigment pools at the edge). */
-  rimDarken: 0.55,
-  /** Normal tilt from paint thickness (detailed tiers). */
-  relief: 2.2,
+  glow: [0, 0.55, 0.3, 0.2, 0.35, 0.12, 0.02, 0],
+  roughness: 0.1,
+  /** Clearcoat roughness on paint (detailed tiers): the sharp highlight. */
+  coatRoughness: 0.03,
+  /** Pigment albedo multiplier (keeps saturation under control). */
+  pigment: 0.72,
+  /** Darkening of the pooled rim of a splat. */
+  rimDarken: 0.5,
+  /** Coverage cut: threshold, its noise swing, edge softness, noise scale (metres). */
+  threshold: 0.4,
+  edgeNoise: 0.45,
+  edgeSoft: 0.035,
+  edgeScale: 1.1,
+  /** Fine grain scale (per metre) and its normal strength. */
+  grainScale: 3.1,
+  grainRelief: 0.12,
+  /** Normal tilt from paint thickness (detailed tiers), extra at the rim. */
+  relief: 3.2,
+  rimRelief: 2.5,
   /** Drips and speckles per splat. */
-  speckles: 14,
-  drips: 5,
+  speckles: 20,
+  drips: 7,
 } as const;
 
 /** Walls. */

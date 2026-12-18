@@ -219,7 +219,7 @@ export class Particles {
           this.cg[i] as number,
           this.cb[i] as number,
           fade,
-          shape === SHAPE.drop ? SHAPE.streak : shape,
+          shape === SHAPE.drop && this.additive[i] ? SHAPE.streak : shape,
           this.seed[i] as number,
           this.hot[i] as number,
         );

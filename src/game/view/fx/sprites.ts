@@ -14,6 +14,7 @@ import {
   float,
   instancedDynamicBufferAttribute,
   length,
+  mix,
   mx_noise_float,
   pow,
   sin,
@@ -97,13 +98,18 @@ export class SpriteBatch {
       mat.colorNode = col.xyz.mul(a.mul(hot));
       mat.opacityNode = a;
     } else {
-      // Paint: slightly lighter centre so a blob reads as wet and thick.
-      const sheen = float(1).add(
+      // Paint and matter: thick glossy droplets with a darker rim and a sharp specular glint;
+      // puffs stay soft.
+      const body = float(0.5).add(
         float(1)
-          .sub(smoothstep(0.0, 0.25, length(u.sub(vec2(0.4, 0.6)))))
-          .mul(0.6),
-      );
-      mat.colorNode = col.xyz.mul(sheen.mul(hot));
+          .sub(smoothstep(0.0, 0.42, d))
+          .mul(0.5),
+      ) as F;
+      const glint = float(1)
+        .sub(smoothstep(0.0, 0.09, length(u.sub(vec2(0.62, 0.62)))))
+        .mul(pick(shape, SHAPE.drop)) as F;
+      const shade = mix(float(1), body, pick(shape, SHAPE.drop)) as F;
+      mat.colorNode = col.xyz.mul(shade.mul(hot)).add(vec3(glint, glint, glint).mul(0.9));
       mat.opacityNode = a;
     }
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);

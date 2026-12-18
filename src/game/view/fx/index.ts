@@ -13,7 +13,7 @@ import type { EnemyKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import { DecalBatch } from './decals';
 import { Drops } from './drops';
-import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
+import { BLEED, CAPACITY, PAINT_COLOR, PAL, SWING, TELEGRAPH } from './fx-tuning';
 import { FlashLights } from './lights';
 import { Particles } from './particles';
 import { Projectiles } from './projectiles';
@@ -99,14 +99,32 @@ export class Fx {
         case 'telegraph':
           this.telegraphs.add(e, time);
           break;
-        case 'swing':
+        case 'swing': {
           this.trails.swing(e.x, e.z, e.angle, e.arc, e.range, e.weapon, time);
+          // Paint flecks flung off the ribbon, tangential to the arc.
+          const col = SWING.color[e.weapon] ?? PAL.cyan;
+          const arc = Math.min(Math.PI * 2, Math.max(0.3, e.arc));
+          const reach = Math.max(0.8, e.range) * 0.92;
+          for (let k = 0; k < SWING.flecks; k++) {
+            const a = e.angle - arc / 2 + (arc * (k + 0.5)) / SWING.flecks;
+            P.burst(
+              'fleck',
+              e.x + Math.sin(a) * reach,
+              SWING.height,
+              e.z + Math.cos(a) * reach,
+              a + Math.PI / 2,
+              col,
+              m,
+            );
+          }
           break;
+        }
         case 'shot': {
           const fx = e.x + Math.sin(e.angle) * 0.9;
           const fz = e.z + Math.cos(e.angle) * 0.9;
           P.burst('muzzle', fx, 1.15, fz, e.angle, -1, 1);
           P.burst('muzzleSparks', fx, 1.15, fz, e.angle, -1, m);
+          P.burst('muzzleSmoke', fx, 1.15, fz, e.angle, -1, m);
           this.lights.flash('muzzle', fx, fz, time);
           break;
         }
@@ -134,6 +152,8 @@ export class Fx {
                   ? BLEED[kind]
                   : PAL.crimson;
             P.burst(e.killed ? 'paintKill' : 'paint', e.x, 1.0, e.z, ang, col, m * (e.crit ? 1.5 : 1));
+            P.burst('impact', e.x, 1.05, e.z, ang, -1, m);
+            P.burst('impactRing', e.x, 1.05, e.z, ang, col, 1);
             if (e.crit) P.burst('sparks', e.x, 1.1, e.z, ang, PAL.white, m * 0.5);
           }
           break;
@@ -157,7 +177,10 @@ export class Fx {
           this.trails.shock('dodge', e.x, e.z, 1, time);
           break;
         case 'step':
-          if (e.wet) P.burst('splash', e.x, 0.04, e.z, 0, -1, m * 0.5);
+          if (e.wet) {
+            P.burst('splash', e.x, 0.04, e.z, 0, -1, m * 0.5);
+            P.burst('ripple', e.x, 0.03, e.z, 0, -1, 1);
+          }
           break;
         case 'foam':
           P.burst('foam', e.x, 0.3, e.z, 0, -1, m);
@@ -207,7 +230,7 @@ export class Fx {
     this.decalsAdd.begin();
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.trails.update(time, this.decalsAdd);
-    this.drops.update(sim, alpha, time, this.decalsAdd);
+    this.drops.update(sim, alpha, time, this.decalsAdd, this.spritesAdd, cam);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
     this.lights.update(time);

@@ -29,10 +29,11 @@ import { TIER_COLORS } from '../../../sim/items/index';
 import type { Tier } from '../../../sim/items/types';
 import type { Sim } from '../../../sim/sim';
 import { Drop, type DropKind, Position, Run } from '../../../sim/traits';
-import { GeoBuilder } from '../actors/prop-geo';
+import { GeoBuilder, SURF } from '../actors/prop-geo';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { BEAM, DROP, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
-import { eid, hash01, storeOf, viewTime } from './shared';
+import { type CameraBasis, eid, hash01, storeOf, viewTime } from './shared';
+import { SHAPE, type SpriteBatch } from './sprites';
 
 type F = Node<'float'>;
 
@@ -47,29 +48,43 @@ function dropGeometry(kind: DropKind): THREE.BufferGeometry {
   const b = new GeoBuilder();
   switch (kind) {
     case 'scrip':
-      b.box(0.2, 0.012, 0.11, 0xc8a050, 0, { p: [0, 0, 0], r: [0, 0.3, 0] });
-      b.box(0.2, 0.012, 0.11, 0xd8b060, 0, { p: [0.02, 0.014, 0.01], r: [0, -0.2, 0] });
-      b.box(0.2, 0.012, 0.11, 0xc8a050, 0, { p: [-0.01, 0.028, -0.01], r: [0, 0.7, 0] });
-      b.box(0.06, 0.004, 0.06, 0xffb347, 3, { p: [0, 0.036, 0], r: [0, 0.7, 0] });
+      // A fanned stack of scrip chits with a rubber band and a glowing serial strip.
+      b.cbox(0.2, 0.012, 0.11, 0.004, 0xc8a050, 0, { p: [0, 0, 0], r: [0, 0.3, 0] });
+      b.cbox(0.2, 0.012, 0.11, 0.004, 0xd8b060, 0, { p: [0.02, 0.014, 0.01], r: [0, -0.2, 0] });
+      b.cbox(0.2, 0.012, 0.11, 0.004, 0xc8a050, 0, { p: [-0.01, 0.028, -0.01], r: [0, 0.7, 0] });
+      b.box(0.022, 0.044, 0.118, 0x6a1a14, 0, { p: [-0.01, 0.016, -0.01], r: [0, 0.7, 0] }, SURF.rubber);
+      b.box(0.08, 0.004, 0.02, 0xffb347, 2.4, { p: [0.03, 0.036, 0], r: [0, 0.7, 0] }, SURF.flicker);
       break;
     case 'stim':
-      b.cyl(0.05, 0.05, 0.17, 8, 0x8a0a24, 0, { r: [0, 0, Math.PI / 2] });
-      b.cyl(0.052, 0.052, 0.03, 8, 0xf2f6ff, 2.5, { r: [0, 0, Math.PI / 2] });
+      // Auto-injector: crimson body, steel caps, glass window with a glowing dose.
+      b.cyl(0.042, 0.042, 0.16, 10, 0x7a0a20, 0, { r: [0, 0, Math.PI / 2] });
+      b.cyl(0.045, 0.045, 0.03, 10, 0x9aa0a8, 0, { p: [0.08, 0, 0], r: [0, 0, Math.PI / 2] }, SURF.metal);
+      b.cyl(0.02, 0.03, 0.04, 8, 0x9aa0a8, 0, { p: [-0.1, 0, 0], r: [0, 0, Math.PI / 2] }, SURF.metal);
+      b.cyl(0.044, 0.044, 0.05, 10, 0xff2e88, 1.8, { p: [-0.01, 0, 0], r: [0, 0, Math.PI / 2] }, SURF.lens);
       break;
     case 'tape':
-      b.torus(0.07, 0.032, 10, 0x9a9ea4, 0, { r: [Math.PI / 2, 0, 0] });
-      b.torus(0.07, 0.008, 10, 0x18e0d0, 2.5, { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0] });
+      b.torus(0.07, 0.032, 12, 0x9a9ea4, 0, { r: [Math.PI / 2, 0, 0] }, SURF.rubber, Math.PI * 2, 6);
+      b.cyl(0.04, 0.04, 0.06, 10, 0x5a4a30, 0, {}, SURF.rubber);
+      b.torus(0.07, 0.008, 12, 0x18e0d0, 2.2, { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0] }, SURF.flicker);
+      b.box(0.08, 0.003, 0.04, 0x9a9ea4, 0, { p: [0.09, -0.02, 0.0], r: [0, 0, -0.4] }, SURF.rubber);
       break;
     case 'redaction':
-      b.box(0.34, 0.05, 0.09, 0x050505, 0);
-      b.box(0.35, 0.008, 0.095, 0xf2f6ff, 1.6, { p: [0, 0.027, 0] });
+      b.cbox(0.34, 0.05, 0.09, 0.01, 0x050505, 0);
+      b.box(0.35, 0.006, 0.095, 0xf2f6ff, 1.4, { p: [0, 0.027, 0] }, SURF.flicker);
+      b.box(0.06, 0.008, 0.096, 0xd1123f, 0.8, { p: [0.12, 0.028, 0] });
       break;
     default:
-      // Black cardboard box with a tape band (tinted per instance by tier).
-      b.box(0.34, 0.24, 0.28, 0x0c0c0d, 0);
-      b.box(0.35, 0.245, 0.06, 0xffffff, 1.4, { p: [0, 0, 0] }, 1);
-      b.box(0.06, 0.245, 0.285, 0xffffff, 1.4, { p: [0, 0, 0] }, 1);
-      b.box(0.36, 0.01, 0.29, 0x16161a, 0, { p: [0, 0.125, 0] });
+      // Black prop crate: chamfered, taped in its tier colour, a stencil plate and a status lamp.
+      b.cbox(0.34, 0.24, 0.28, 0.02, 0x0c0c0d, 0);
+      b.box(0.352, 0.246, 0.06, 0xffffff, 1.2, { p: [0, 0, 0] }, SURF.tint);
+      b.box(0.06, 0.246, 0.292, 0xffffff, 1.2, { p: [0, 0, 0] }, SURF.tint);
+      b.box(0.12, 0.06, 0.004, 0xb8b0a0, 0, { p: [0.08, 0.02, 0.141] });
+      b.box(0.09, 0.012, 0.005, 0x101010, 0, { p: [0.08, 0.03, 0.143] });
+      b.box(0.06, 0.012, 0.005, 0x101010, 0, { p: [0.065, 0.008, 0.143] });
+      b.cyl(0.018, 0.018, 0.012, 8, 0xffffff, 3, { p: [-0.11, 0.126, -0.09] }, SURF.tint);
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1])
+          b.cbox(0.04, 0.25, 0.04, 0.008, 0x2a2e34, 0, { p: [sx * 0.155, 0, sz * 0.125] }, SURF.metal);
       break;
   }
   return b.build();
@@ -193,7 +208,14 @@ export class Drops {
   }
 
   /** Reads all Drop entities; writes items, beams and ground rings. */
-  update(sim: Sim, alpha: number, time: number, decals: DecalBatch): void {
+  update(
+    sim: Sim,
+    alpha: number,
+    time: number,
+    decals: DecalBatch,
+    sprites: SpriteBatch | null = null,
+    cam: CameraBasis | null = null,
+  ): void {
     const w = sim.world;
     const pos = storeOf(w, Position);
     const dr = storeOf(w, Drop);
@@ -282,6 +304,17 @@ export class Drops {
       s.gain = 2.2 * gain;
       s.stripes = 0;
       decals.push(s);
+      // Floating icon: a small ring with a hot dot inside, bobbing over the box.
+      if (sprites && cam) {
+        this.c.setHex(hex);
+        const iy = BEAM.iconHeight + Math.sin(time * 2.4 + seed * 6.28) * 0.06;
+        const r = this.c.r;
+        const g = this.c.g;
+        const bl = this.c.b;
+        const al = Math.min(1, rise * 1.5);
+        sprites.billboard(cam, x, iy, z, BEAM.iconSize, 0, r, g, bl, al, SHAPE.ring, seed, 2.4);
+        sprites.billboard(cam, x, iy, z, BEAM.iconSize * 0.35, 0, r, g, bl, al, SHAPE.dot, seed, 3);
+      }
       const vis = this.itemPool.pop() ?? { id: 0, x: 0, y: 0, z: 0, tier: 0, what: 'item' as DropKind };
       vis.id = ent;
       vis.x = x;

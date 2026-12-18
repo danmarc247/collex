@@ -4,6 +4,7 @@
  * Changing a value here is a feel change (skill game-feel): it needs a clip and the owner's eye.
  */
 import type { CharacterId } from '../../../engine/assets/manifest';
+import type { TierName } from '../../../engine/quality';
 import type { EnemyKind } from '../../../sim/level/schema';
 
 /** Height the player stands at, in metres (GAME.md, Look, Scale). */
@@ -103,13 +104,65 @@ export const FLINCH = { lean: 0.22, time: 0.16 } as const;
 export const DISSOLVE_STEPS = 60;
 
 export const CROWD = {
-  /** Awake skinned enemies animated every frame (nearest first). */
-  fullDetail: 40,
   /** Beyond this distance from the focus, mixers update every `farEvery` frames. */
-  farDistance: 30,
-  farEvery: 4,
-  /** Beyond this distance actors are hidden. */
-  hideDistance: 46,
+  farDistance: 22,
+  farEvery: 3,
+  /** Drones beyond this distance from the focus are not drawn. */
+  hideDistance: 40,
+} as const;
+
+/**
+ * What the camera can see: an actor is drawn when its bounding sphere is inside the camera
+ * frustum and within `enter` metres of the focus; it stays drawn until it leaves the frustum
+ * inflated by `margin` or goes beyond `leave` metres (hysteresis, so figures do not flicker
+ * at the edges). Hidden actors have no rig and run no mixer.
+ */
+export const VIEW_CULL = { enter: 34, leave: 40, radius: 1.2, margin: 3 } as const;
+
+/**
+ * Per tier: skinned figures drawn at full detail (nearest first, the player always), further
+ * skinned figures on the decimated mesh, and how many of them cast real shadows. Everything
+ * visible beyond full + lod is drawn as an instanced impostor in its idle pose.
+ * Budget (GAME.md): this view's share is about 60 draw calls and 80k triangles on low.
+ */
+export const DETAIL: Record<TierName, { full: number; lod: number; shadows: number }> = {
+  low: { full: 4, lod: 22, shadows: 2 },
+  mid: { full: 12, lod: 36, shadows: 6 },
+  high: { full: 24, lod: 48, shadows: 12 },
+};
+
+/** Grid cell of the vertex-clustering LOD, as a fraction of figure height. */
+export const LOD_CELL = 0.065;
+
+/** Contact shadow blob under each figure and the player's ground ring. */
+export const GROUND = {
+  blobRadius: 0.62,
+  blobAlpha: 0.55,
+  ringRadius: 0.95,
+  ringColor: 0x18e0d0,
+  ringGain: 2.4,
+  capacity: 160,
+} as const;
+
+/** Procedural body motion on top of the clips. */
+export const MOTION = {
+  /** Forward lean per m/s of ground speed (radians), and its cap. */
+  leanPerSpeed: 0.035,
+  leanMax: 0.2,
+  /** Roll into turns per rad/s of yaw rate, and its cap. */
+  rollPerTurn: 0.035,
+  rollMax: 0.16,
+  /** Turn smoothing rates (1/s): how fast the drawn facing follows the simulated one. */
+  turnPlayer: 28,
+  turnEnemy: 12,
+  /** Lean follows its target at this rate (1/s). */
+  leanRate: 10,
+  /** Squash on a hit: vertical squash and sideways bulge at the start of the flinch. */
+  squash: 0.12,
+  bulge: 0.07,
+  /** A dissolving corpse slumps into a foam heap: final height and spread. */
+  slumpHeight: 0.25,
+  slumpSpread: 0.35,
 } as const;
 
 /** Hub vendors stand this far behind their station, facing out of it. */

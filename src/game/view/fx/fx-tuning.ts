@@ -97,36 +97,36 @@ const P = (
 export const PARTICLES = {
   /** Thick neon paint flung along the hit direction. */
   paint: P({
-    count: 14,
+    count: 12,
     shape: SHAPE.drop,
     color: PAL.crimson,
-    speed: [2.5, 7],
-    up: [1.5, 4.5],
-    spread: 1.1,
+    speed: [2.5, 6.5],
+    up: [1.5, 4.0],
+    spread: 1.0,
     life: [0.5, 0.9],
-    size: [0.09, 0.2],
+    size: [0.035, 0.085],
     gravity: 16,
     drag: 0.6,
     stick: true,
     stretch: 0.035,
-    hot: 1.6,
+    hot: 1.0,
   }),
   /** Big kill burst of paint. */
   paintKill: P({
-    count: 26,
+    count: 22,
     shape: SHAPE.drop,
     color: PAL.crimson,
-    speed: [2, 8],
-    up: [2, 6],
+    speed: [2, 7.5],
+    up: [2, 5.5],
     spread: Math.PI * 2,
     jitter: 0.3,
     life: [0.6, 1.1],
-    size: [0.1, 0.26],
+    size: [0.04, 0.11],
     gravity: 16,
     drag: 0.5,
     stick: true,
     stretch: 0.035,
-    hot: 1.6,
+    hot: 1.0,
   }),
   /** White-hot sparks (drones, metal, static). */
   sparks: P({
@@ -168,11 +168,11 @@ export const PARTICLES = {
     speed: [0, 0],
     up: [0, 0],
     jitter: 0,
-    life: [0.06, 0.07],
-    size: [0.9, 1.0],
-    grow: 1.6,
+    life: [0.05, 0.06],
+    size: [0.32, 0.4],
+    grow: 1.5,
     gravity: 0,
-    hot: 5,
+    hot: 4,
   }),
   muzzleSparks: P({
     count: 8,
@@ -200,11 +200,11 @@ export const PARTICLES = {
     up: [0.5, 2],
     jitter: 0.8,
     life: [0.25, 0.45],
-    size: [1.4, 2.2],
-    grow: 1.8,
+    size: [0.8, 1.3],
+    grow: 1.7,
     gravity: -1,
     drag: 2,
-    hot: 3,
+    hot: 2,
   }),
   smoke: P({
     count: 8,
@@ -252,16 +252,16 @@ export const PARTICLES = {
   }),
   /** Corpse turning to foam. */
   foam: P({
-    count: 12,
+    count: 10,
     shape: SHAPE.puff,
-    color: PAL.foam,
-    speed: [0.2, 1],
-    up: [0.3, 1.2],
+    color: 0x8a8e92,
+    speed: [0.2, 0.8],
+    up: [0.2, 0.8],
     jitter: 0.5,
-    life: [0.5, 1.0],
-    size: [0.3, 0.6],
-    grow: 1.6,
-    alpha: 0.85,
+    life: [0.5, 0.9],
+    size: [0.18, 0.34],
+    grow: 1.5,
+    alpha: 0.6,
     gravity: 0.6,
     drag: 2,
   }),
@@ -281,17 +281,98 @@ export const PARTICLES = {
   /** Loot pop and pickup glints, tinted by tier. */
   glint: P({
     count: 10,
-    shape: SHAPE.dot,
+    shape: SHAPE.streak,
     additive: true,
     color: PAL.white,
     speed: [0.3, 1.2],
-    up: [1, 3],
+    up: [1.5, 3.5],
     jitter: 0.2,
     life: [0.3, 0.6],
-    size: [0.06, 0.12],
+    size: [0.02, 0.035],
+    stretch: 0.05,
     gravity: 1.5,
     drag: 1,
     hot: 3,
+  }),
+  /** Paint flecks thrown off a swing ribbon, tangential, small and fast. */
+  fleck: P({
+    count: 4,
+    shape: SHAPE.streak,
+    additive: true,
+    color: PAL.cyan,
+    colorJitter: 0.1,
+    speed: [5, 9],
+    up: [0.2, 1.5],
+    spread: 0.5,
+    jitter: 0.05,
+    life: [0.12, 0.24],
+    size: [0.012, 0.022],
+    gravity: 9,
+    drag: 2.5,
+    stretch: 0.04,
+    hot: 3,
+  }),
+  /** Impact: a few white-hot streaks and a tiny flash ring at the point of contact. */
+  impact: P({
+    count: 7,
+    shape: SHAPE.streak,
+    additive: true,
+    color: 0xfff0d8,
+    speed: [5, 12],
+    up: [0.5, 3.5],
+    spread: 1.6,
+    jitter: 0.04,
+    life: [0.08, 0.2],
+    size: [0.012, 0.024],
+    gravity: 14,
+    drag: 2,
+    stretch: 0.045,
+    hot: 4,
+  }),
+  /** Footstep ripple on wet ground: a faint ring that spreads and fades. */
+  ripple: P({
+    count: 1,
+    shape: SHAPE.ring,
+    additive: true,
+    color: 0x7fa6b8,
+    speed: [0, 0],
+    up: [0, 0],
+    jitter: 0,
+    life: [0.32, 0.4],
+    size: [0.12, 0.14],
+    grow: 2.6,
+    gravity: 0,
+    hot: 0.5,
+  }),
+  impactRing: P({
+    count: 1,
+    shape: SHAPE.ring,
+    additive: true,
+    color: 0xfff0d8,
+    speed: [0, 0],
+    up: [0, 0],
+    jitter: 0,
+    life: [0.09, 0.1],
+    size: [0.18, 0.2],
+    grow: 3.2,
+    gravity: 0,
+    hot: 2.4,
+  }),
+  /** Gun smoke curling off the muzzle. */
+  muzzleSmoke: P({
+    count: 3,
+    shape: SHAPE.puff,
+    color: 0x2a2e34,
+    speed: [0.3, 1.0],
+    up: [0.2, 0.6],
+    spread: 0.8,
+    jitter: 0.05,
+    life: [0.4, 0.7],
+    size: [0.14, 0.22],
+    grow: 2.4,
+    alpha: 0.5,
+    gravity: -0.4,
+    drag: 2.5,
   }),
   /** Telegraph strike flash dust. */
   slamDust: P({
@@ -320,10 +401,12 @@ export const CAPACITY: Record<
 };
 
 export const TELEGRAPH = {
-  /** Hazard red and amber of the stripes and the outline. */
-  color: 0xff2a1a,
+  /** Crimson fill and amber-on-black hazard tape along the border. */
+  color: 0xd1123f,
   stripe: 0xffb347,
-  alpha: 0.85,
+  alpha: 0.9,
+  /** Width of the tape border in local units (fraction of the radius or half width). */
+  tape: 0.1,
   /** Steps the strike flash stays after the fill completes. */
   flashSteps: 8,
   /** Ground offset so decals sit above the floor and its paint. */
@@ -336,12 +419,15 @@ export const TELEGRAPH = {
 
 export const SWING = {
   /** Seconds a swing trail lives; the sweep takes `sweep` of it. */
-  life: 10 / 60,
-  sweep: 0.4,
+  life: 11 / 60,
+  sweep: 0.45,
   height: 1.0,
-  inner: 0.45,
-  alpha: 0.95,
-  gain: 3.2,
+  /** Ribbon: radial band from `inner` to 1 of the reach; a thin bright line near the tip. */
+  inner: 0.8,
+  alpha: 0.9,
+  gain: 2.2,
+  /** Paint flecks thrown per swing (at points along the arc). */
+  flecks: 3,
   color: {
     halberd: PAL.cyan,
     baton: PAL.blue,
@@ -366,13 +452,16 @@ export const FALLBACK_TIER_COLORS = [0xb8c0c8, 0x3d8bff, 0xffd23d, 0xff7a1a, 0xd
 export const TIER_RING_SIDES = [0, -2, 3, 4, 5, -5] as const; // 0 circle, -2 double ring, n polygon, -5 star
 
 export const BEAM = {
-  height: 4.2,
-  coreRadius: 0.05,
-  glowRadius: 0.24,
+  height: 3.4,
+  coreRadius: 0.022,
+  glowRadius: 0.11,
   /** Brightness at Compliance 0 and its gain at 100. */
   base: 0.7,
   complianceGain: 0.9,
-  ringRadius: 0.55,
+  ringRadius: 0.5,
+  /** Floating icon above item drops: height, size, bob. */
+  iconHeight: 1.05,
+  iconSize: 0.16,
   pulse: 2.4,
   /** Tier 6: chromatic split offset (m) and jitter rate. */
   splitOffset: 0.07,

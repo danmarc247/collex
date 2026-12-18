@@ -171,17 +171,34 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     swell = vec3(sw.r.sub(0.5), 0, sw.g.sub(0.5)).mul(WATER.swellStrength * 2);
   }
 
-  // 5. Paint splats.
+  // 5. Paint splats. The canvas holds soft coverage; the shader cuts it at a noisy threshold
+  // so the outline is lobed and sharp (thick paint) at any texture resolution, darkens the
+  // pooled rim, domes the inside and tilts the normal along the thickness gradient.
   const pc = paint.sample(p);
-  const coverage = pc.a;
-  const rim = smoothstep(0.08, 0.45, coverage).mul(smoothstep(0.98, 0.6, coverage));
-  const pigment = pc.rgb.mul(float(1).sub(rim.mul(PAINT.rimDarken)));
+  const raw = pc.a;
+  const edgeN = sampleNoise(p.div(PAINT.edgeScale))
+    .r.mul(0.7)
+    .add(sampleNoise(p.div(PAINT.edgeScale * 0.31)).a.mul(0.3));
+  const thr = float(PAINT.threshold).add(edgeN.sub(0.5).mul(PAINT.edgeNoise));
+  const coverage = smoothstep(thr.sub(PAINT.edgeSoft), thr.add(PAINT.edgeSoft), raw);
+  const inner = smoothstep(thr.add(0.02), thr.add(0.4), raw);
+  const rim = coverage.mul(float(1).sub(inner));
+  const grain = sampleNoise(p.mul(PAINT.grainScale)).a;
+  const pigment = pc.rgb
+    .mul(PAINT.pigment)
+    .mul(float(1).sub(rim.mul(PAINT.rimDarken)))
+    .mul(grain.mul(0.16).add(0.92));
   let paintTilt: Vec3Node = vec3(0, 0, 0);
   if (o.detail) {
-    const e = 1 / paint.ppm;
+    const e = 0.6 / paint.ppm;
     const ax = paint.sample(p.add(vec2(e, 0))).a;
     const az = paint.sample(p.add(vec2(0, e))).a;
-    paintTilt = vec3(coverage.sub(ax), 0, coverage.sub(az)).mul(PAINT.relief);
+    // Steeper at the rim (the edge of a thick film), gentle dome inside, fine grain on top.
+    const slope = rim.mul(PAINT.rimRelief).add(1);
+    paintTilt = vec3(raw.sub(ax), 0, raw.sub(az))
+      .mul(PAINT.relief)
+      .mul(slope)
+      .add(vec3(grain.sub(0.5), 0, edgeN.sub(0.5)).mul(PAINT.grainRelief));
   }
 
   // Compose.
@@ -202,7 +219,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .add(grime.mul(0.08))
     .clamp(0.04, 1);
   const dampRough = mix(dryRough, float(GROUND.dampRoughness), damp);
-  const emissive = paintGlow(pc.rgb, coverage);
+  const emissive = paintGlow(pc.rgb, coverage.mul(inner.mul(0.7).add(0.3)));
   const oil = d.gloss.mul(d.dark).min(1);
 
   let mat: THREE.MeshStandardNodeMaterial;
@@ -210,8 +227,8 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     const phys = new THREE.MeshPhysicalNodeMaterial();
     phys.roughnessNode = mix(dampRough, float(PAINT.roughness), coverage);
     phys.normalNode = toView(normalize(mix(groundWorld, paintWorld, coverage.mul(0.85))));
-    phys.clearcoatNode = max(water, coverage.mul(0.85));
-    phys.clearcoatRoughnessNode = mix(float(look.wetRoughness), float(0.05), coverage);
+    phys.clearcoatNode = max(water, coverage);
+    phys.clearcoatRoughnessNode = mix(float(look.wetRoughness), float(PAINT.coatRoughness), coverage);
     phys.clearcoatNormalNode = toView(
       normalize(mix(mix(groundWorld, waterWorld, wet), paintWorld, coverage)),
     );
