@@ -1,6 +1,11 @@
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
+import { film } from 'three/addons/tsl/display/FilmNode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
-import { float, mix, pass, screenUV, smoothstep, uniform, vec3 } from 'three/tsl';
+import { float, mix, pass, screenUV, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Quality } from './quality';
@@ -9,11 +14,21 @@ import type { Quality } from './quality';
  * The one place that sets tone mapping, exposure, shadow type and the post stack.
  * Values follow GAME.md, Quality bar, Look. A change here is a look change: it needs the
  * reference gallery and the owner's sign-off (skill look-and-lighting).
+ *
+ * Stack order (each step is switched by the quality tier):
+ *   scene -> ambient occlusion -> bloom (+ lens ghosts) -> depth of field
+ *         -> colour-channel split -> grain -> vignette, flash, fade -> anti-aliasing
  */
 export const LOOK = {
   toneMapping: THREE.NeutralToneMapping,
   exposure: 1.0,
   bloom: { strength: 0.55, radius: 0.55, threshold: 0.8 },
+  /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
+  ao: { radius: 0.6, scale: 1.2, thickness: 1, strength: 0.85, resolutionScale: 0.5 },
+  /** Depth of field: metres around the focus that stay sharp, and blur size. */
+  dof: { focalLength: 11, bokeh: 1.6 },
+  flares: { threshold: 0.9, samples: 3, spacing: 0.28, strength: 0.18 },
+  grain: 0.22,
   /** Darkening toward the screen corners, 0..1. */
   vignette: 0.42,
   /** Resting colour-channel split in screen units; effects add to it. */
@@ -37,48 +52,115 @@ export interface PostControls {
   flashColor: THREE.Color;
   /** 0..1 fade to black (level change, death). */
   fade: number;
+  /** Distance from the camera to the point that stays sharp, metres. */
+  focus: number;
 }
 
 export interface Pipeline {
   render(): void;
   controls: PostControls;
+  /** Names of the steps that are active, in order. For the debug overlay and tests. */
+  steps: readonly string[];
 }
 
-/** Post stack in the fixed order of GAME.md: (ao), bloom, (grading), then the screen-space finish. */
+export type PostQuality = Pick<Quality, 'bloom'> &
+  Partial<Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa'>>;
+
+type V4 = Node<'vec4'>;
+const v4 = (n: unknown) => n as V4;
+
 export function createPipeline(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
-  quality: Pick<Quality, 'bloom'>,
+  quality: PostQuality,
 ): Pipeline {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const color = scenePass.getTextureNode('output');
+  const steps: string[] = ['scene'];
 
   const uShift = uniform(LOOK.rgbShiftBase);
   const uFlash = uniform(0);
   const uFlashColor = uniform(new THREE.Color(0xffffff));
   const uFade = uniform(0);
+  const uFocus = uniform(21);
 
-  const bloomed = quality.bloom
-    ? color.add(bloom(color, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold))
-    : color;
-  const out = rgbShift(bloomed, uShift, 0.6);
+  let out: V4 = v4(color);
+
+  if (quality.ao) {
+    const aoPass = ao(scenePass.getTextureNode('depth'), null as unknown as Node, camera);
+    aoPass.radius.value = LOOK.ao.radius;
+    aoPass.scale.value = LOOK.ao.scale;
+    aoPass.thickness.value = LOOK.ao.thickness;
+    aoPass.resolutionScale = LOOK.ao.resolutionScale;
+    const occlusion = mix(float(1), aoPass.getTextureNode().r, LOOK.ao.strength);
+    out = v4(vec4(out.rgb.mul(occlusion), out.a));
+    steps.push('ao');
+  }
+
+  if (quality.bloom) {
+    const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+    let lit = out.add(glow);
+    steps.push('bloom');
+    if (quality.flares) {
+      const ghosts = lensflare(
+        (glow as unknown as { getTextureNode(): THREE.TextureNode }).getTextureNode(),
+        {
+          threshold: float(LOOK.flares.threshold),
+          ghostSamples: float(LOOK.flares.samples),
+          ghostSpacing: float(LOOK.flares.spacing),
+        },
+      );
+      lit = lit.add(v4(ghosts).mul(LOOK.flares.strength));
+      steps.push('flares');
+    }
+    out = v4(lit);
+  }
+
+  if (quality.dof) {
+    out = v4(dof(out, scenePass.getViewZNode(), uFocus, LOOK.dof.focalLength, LOOK.dof.bokeh));
+    steps.push('dof');
+  }
+
+  out = v4(rgbShift(out, uShift, 0.6));
+  steps.push('shift');
+
+  if (quality.grain) {
+    out = v4(film(out, float(LOOK.grain)));
+    steps.push('grain');
+  }
 
   // Vignette: darker corners pull the eye to the fight in the middle.
   const d = screenUV.sub(0.5).length();
   const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
-  const graded = (out as unknown as Node<'vec4'>).rgb.mul(vig).add(uFlashColor.mul(uFlash));
-  pipeline.outputNode = mix(graded, vec3(0, 0, 0), uFade);
+  const graded = out.rgb.mul(vig).add(uFlashColor.mul(uFlash));
+  const faded = vec4(mix(graded, vec3(0, 0, 0), uFade), 1);
+  steps.push('vignette');
 
-  const controls: PostControls = { shift: 0, flash: 0, flashColor: new THREE.Color(0xffffff), fade: 0 };
+  if (quality.fxaa) {
+    pipeline.outputNode = fxaa(faded);
+    steps.push('fxaa');
+  } else {
+    pipeline.outputNode = faded;
+  }
+
+  const controls: PostControls = {
+    shift: 0,
+    flash: 0,
+    flashColor: new THREE.Color(0xffffff),
+    fade: 0,
+    focus: 21,
+  };
   return {
     controls,
+    steps,
     render: () => {
       uShift.value = LOOK.rgbShiftBase + controls.shift * 0.012;
       uFlash.value = controls.flash;
       uFlashColor.value.copy(controls.flashColor);
       uFade.value = controls.fade;
+      uFocus.value = controls.focus;
       pipeline.render();
     },
   };

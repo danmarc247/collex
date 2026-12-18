@@ -11,14 +11,63 @@ export interface Quality {
   /** Rain streak instances. */
   rainStreaks: number;
   bloom: boolean;
+  /** Ground-truth ambient occlusion from the depth buffer. */
+  ao: boolean;
+  /** Depth of field focused on the player: a miniature, tilt-shift look. */
+  dof: boolean;
+  /** Lens ghosts from bright lights, built from the bloom buffer. */
+  flares: boolean;
+  /** Film grain. Off in test mode: it is animated by wall-clock time. */
+  grain: boolean;
+  /** Fast approximate anti-aliasing as the last step. */
+  fxaa: boolean;
   /** Max skinned characters drawn with shadows. */
   shadowCasters: number;
 }
 
 export const QUALITY: Record<TierName, Quality> = {
-  low: { tier: 'low', resolutionScale: 0.6, shadowMapSize: 512, pointLights: 4, rainStreaks: 600, bloom: false, shadowCasters: 6 },
-  mid: { tier: 'mid', resolutionScale: 1, shadowMapSize: 1024, pointLights: 8, rainStreaks: 1500, bloom: true, shadowCasters: 16 },
-  high: { tier: 'high', resolutionScale: 1, shadowMapSize: 2048, pointLights: 12, rainStreaks: 3000, bloom: true, shadowCasters: 40 },
+  low: {
+    tier: 'low',
+    resolutionScale: 0.6,
+    shadowMapSize: 512,
+    pointLights: 4,
+    rainStreaks: 600,
+    bloom: false,
+    ao: false,
+    dof: false,
+    flares: false,
+    grain: false,
+    fxaa: false,
+    shadowCasters: 6,
+  },
+  mid: {
+    tier: 'mid',
+    resolutionScale: 1,
+    shadowMapSize: 1024,
+    pointLights: 8,
+    rainStreaks: 1500,
+    bloom: true,
+    ao: true,
+    dof: false,
+    flares: false,
+    grain: true,
+    fxaa: true,
+    shadowCasters: 16,
+  },
+  high: {
+    tier: 'high',
+    resolutionScale: 1,
+    shadowMapSize: 2048,
+    pointLights: 12,
+    rainStreaks: 3000,
+    bloom: true,
+    ao: true,
+    dof: true,
+    flares: true,
+    grain: true,
+    fxaa: true,
+    shadowCasters: 40,
+  },
 };
 
 /** Test runs use a fixed small tier so goldens do not depend on the machine. */

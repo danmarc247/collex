@@ -21,8 +21,30 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
   scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardNodeMaterial({ color: 0x888888 })));
   scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 2));
 
-  const pipeline = createPipeline(renderer, scene, camera);
+  // Every step of the post stack must compile on the fallback.
+  const pipeline = createPipeline(renderer, scene, camera, {
+    bloom: true,
+    ao: true,
+    dof: true,
+    flares: true,
+    grain: true,
+    fxaa: true,
+  });
+  expect(pipeline.steps).toEqual([
+    'scene',
+    'ao',
+    'bloom',
+    'flares',
+    'dof',
+    'shift',
+    'grain',
+    'vignette',
+    'fxaa',
+  ]);
   await new Promise(requestAnimationFrame);
+  pipeline.render();
+  await new Promise(requestAnimationFrame);
+  pipeline.controls.flash = 0.5;
   pipeline.render();
   expect(renderer.info.render.triangles).toBeGreaterThan(0);
   renderer.dispose();
