@@ -50,9 +50,22 @@ export function measureMeanColor(tex: THREE.Texture): THREE.Color {
  * `contrast` < 1 flattens the scan toward the tint (1 keeps the scan's own variation).
  */
 export function tintedAlbedo(map: THREE.Texture, uv: Vec2Node, tint: THREE.Color, contrast = 1): Vec3Node {
+  return normaliseAlbedo(texture(map, uv).rgb, map, tint, contrast);
+}
+
+/**
+ * Like `tintedAlbedo` for a colour already sampled from `map` (blended or anti-tiled samples).
+ * `contrast` > 1 exaggerates the scan's own variation (stains, aggregate, wear).
+ */
+export function normaliseAlbedo(
+  raw: Vec3Node,
+  map: THREE.Texture,
+  tint: THREE.Color,
+  contrast = 1,
+): Vec3Node {
   const mean = measureMeanColor(map);
   const gain = vec3(tint.r / mean.r, tint.g / mean.g, tint.b / mean.b);
-  const raw = texture(map, uv).rgb.mul(gain);
-  if (contrast === 1) return raw;
-  return mix(vec3(tint.r, tint.g, tint.b), raw, contrast);
+  const scaled = raw.mul(gain);
+  if (contrast === 1) return scaled;
+  return mix(vec3(tint.r, tint.g, tint.b), scaled, contrast).max(0);
 }

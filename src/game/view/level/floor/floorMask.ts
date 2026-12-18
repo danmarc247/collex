@@ -1,7 +1,8 @@
 /**
  * Floor mask: a tiny per-cell data texture other effects use to ask "is there wet floor here?".
  *
- * R = 1 on floor cells, G = wetness 0..1 (from the surface kind's puddle bias). Linear filtering
+ * R = 1 on floor cells, G = wetness 0..1 (from the surface kind's puddle bias), B = rain
+ * dampness of the surface kind. Linear filtering
  * blends neighbouring cells, so masks fade softly at walls and surface borders. Sampled at
  * uv = world xz / (w, h), like the paint layer.
  */
@@ -19,7 +20,7 @@ export function createFloorMask(level: Level): THREE.DataTexture {
     const wet = look ? Math.min(1, Math.max(0, (look.wet + 0.6) / 1.4)) : 0;
     data[i * 4] = floor ? 255 : 0;
     data[i * 4 + 1] = floor ? Math.round(wet * 255) : 0;
-    data[i * 4 + 2] = 0;
+    data[i * 4 + 2] = floor && look ? Math.round(look.damp * 255) : 0;
     data[i * 4 + 3] = 255;
   }
   const tex = new THREE.DataTexture(data, level.w, level.h, THREE.RGBAFormat, THREE.UnsignedByteType);

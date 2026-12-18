@@ -134,7 +134,8 @@ export class LightPool {
       p.position.set(l.x, Math.max(0.4, l.y - 0.15), l.z);
       p.color.setHex(l.color);
       p.distance = l.radius * LIGHT_POOL.distanceScale;
-      p.intensity = l.intensity * LIGHT_POOL.intensityScale * (levels[li] ?? 1) * w;
+      p.intensity =
+        l.intensity * LIGHT_POOL.intensityScale * (LIGHT_POOL.kindScale[l.kind] ?? 1) * (levels[li] ?? 1) * w;
     }
   }
 

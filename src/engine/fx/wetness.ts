@@ -1,12 +1,14 @@
 /**
  * Puddle mask: where standing water collects on a floor.
  *
- * Low-frequency gradient noise in world xz, biased by how wet a surface is (flooded floors are
- * one big puddle, linoleum indoors only gets a few drips). The same function drives the floor
- * material, the neon reflection streaks and the rain splashes, so all three agree on where the
- * water is.
+ * Low-frequency noise in world xz (from the shared noise texture, so it is cheap and identical
+ * on both backends), biased by how wet a surface is (flooded floors are one big puddle,
+ * linoleum indoors only gets a few drips) and by extra local water (gutters along walls,
+ * drains). The same function drives the floor material, the neon reflection streaks and the
+ * rain splashes, so all three agree on where the water is.
  */
-import { float, mx_noise_float, smoothstep, vec2 } from 'three/tsl';
+import { float, smoothstep, vec2 } from 'three/tsl';
+import { sampleNoise } from './noiseTexture';
 import type { FloatNode, Vec2Node } from './tsl';
 
 export interface PuddleShape {
@@ -20,11 +22,10 @@ export const DEFAULT_PUDDLES: PuddleShape = { frequency: 0.19, rim: 0.12 };
 
 /** Raw puddle noise in about [-1, 1]. */
 export function puddleNoise(p: Vec2Node, shape: PuddleShape = DEFAULT_PUDDLES): FloatNode {
-  const q = p.mul(shape.frequency);
-  const n1 = mx_noise_float(q);
-  const n2 = mx_noise_float(q.mul(2.37).add(vec2(17.1, -3.3)));
-  const n3 = mx_noise_float(q.mul(6.1).add(vec2(-8.2, 5.9)));
-  return n1.mul(0.62).add(n2.mul(0.28)).add(n3.mul(0.1));
+  const q = p.mul(shape.frequency / 6.5);
+  const a = sampleNoise(q).r;
+  const b = sampleNoise(q.mul(2.37).add(vec2(0.31, 0.77))).g;
+  return a.mul(0.72).add(b.mul(0.28)).sub(0.5).mul(2.6);
 }
 
 /**

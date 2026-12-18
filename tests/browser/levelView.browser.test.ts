@@ -223,11 +223,13 @@ describe('level view', () => {
   test('Counters in budget: the tenement sector at its start position', async () => {
     const level = buildLevel('tenement', 7, 0);
     aim(level.start.x, level.start.z);
-    await cycle(level, async () => {
+    await cycle(level, async (view, sim) => {
+      // One update so the props are culled around the focus, as in the game.
+      view.update(sim, [], frame(2, level.start.x, level.start.z));
       const r = await renderOnce();
-      // Level view alone on the low tier: well inside the mid-tier sector budget (300 / 500k).
-      expect(r.calls).toBeLessThanOrEqual(110);
-      expect(r.tris).toBeLessThanOrEqual(250_000);
+      // Level view alone on the low tier, every pass: its share of the 150 / 200k frame budget.
+      expect(r.calls).toBeLessThanOrEqual(70);
+      expect(r.tris).toBeLessThanOrEqual(110_000);
       expect(r.tris).toBeGreaterThan(0);
     });
   });

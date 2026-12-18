@@ -6,7 +6,7 @@ import type { Level, LevelLight } from '../../../../sim/level/schema';
 
 type LightKind = LevelLight['kind'];
 
-export const SHAFT_KINDS: readonly LightKind[] = ['flood', 'sodium', 'tube'];
+export const SHAFT_KINDS: readonly LightKind[] = ['flood', 'sodium'];
 export const HALO_KINDS: readonly LightKind[] = ['flood', 'sodium', 'sign', 'barrel_fire', 'emergency'];
 export const MOTE_KINDS: readonly LightKind[] = ['flood', 'sodium', 'tube', 'sign', 'barrel_fire', 'crt'];
 export const GOBO_KINDS: readonly LightKind[] = ['flood', 'tube', 'crt'];

@@ -14,10 +14,10 @@
  * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
-import { loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
-import type { SurfaceId } from '../../../engine/assets/manifest';
+import { loadProp, loadSurface, type PropTemplate, type SurfaceMaps } from '../../../engine/assets/loader';
+import { PROPS as PROP_MODELS, type PropId, type SurfaceId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
-import type { Level } from '../../../sim/level/schema';
+import type { Level, PropKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import { Run } from '../../../sim/traits';
 import type { FrameInfo, View, ViewContext } from '../types';
@@ -27,12 +27,17 @@ import { createHaze } from './air/haze';
 import { createLitter } from './air/litter';
 import { createMotes } from './air/motes';
 import { type AirPart, createShafts } from './air/shafts';
+import { createSparks } from './air/sparks';
 import { createSteam } from './air/steam';
+import { createAbyss } from './atmosphere/abyss';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
+import { buildDecalMap } from './floor/decalMap';
+import { buildFieldMap } from './floor/fieldMap';
 import { floorKinds } from './floor/floorGeometry';
 import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
+import { decalAtlas } from './kit/atlas';
 import { createKitMaterial } from './kit/kitMaterial';
 import { createFixtureMaterial } from './lights/fixtureMaterial';
 import { createFixtures } from './lights/fixturesView';
@@ -40,11 +45,14 @@ import { computeFlickerLevels } from './lights/flickerLevels';
 import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
+import { gradeLights } from './lights/palette';
 import { PaintLayer } from './paint/paintLayer';
+import { placeClutter } from './props/clutter';
 import { createProps, type PropsPart } from './props/propsView';
 import { createStations, type StationsPart } from './stations/stationsView';
-import { FLOOR, TIER } from './tuning';
+import { ATMOSPHERE, FLOOR, LIGHTNING, TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
+import { buildWallDressing } from './walls/wallDressing';
 import { createWalls, type WallPart } from './walls/wallView';
 import { createRain, type WeatherPart } from './weather/rain';
 import { createSplashes } from './weather/splashes';
@@ -64,17 +72,51 @@ export interface LevelView extends View {
 }
 
 /** Surface sets a level needs: its floor kinds, the wall set and the kit detail sets. */
-function neededSets(level: Level): SurfaceId[] {
+function neededSets(level: Level, detail: boolean): SurfaceId[] {
   const sets = new Set<SurfaceId>(['concrete_wall', 'rust', 'plywood', 'plastic_dark']);
   for (const k of floorKinds(level)) {
     const look = FLOOR[k];
     if (look) sets.add(look.set);
+    if (look?.setB && detail) sets.add(look.setB);
   }
   return [...sets].sort();
 }
 
+/** Loads a scanned model, or null when it is missing or fails (the code-built prop stays). */
+async function tryProp(id: PropId): Promise<PropTemplate | null> {
+  try {
+    return await loadProp(id);
+  } catch {
+    return null;
+  }
+}
+
+/** The single place where scanned models replace code-built props and clutter is scattered. */
+async function dressProps(level: Level, props: PropsPart, clutterMax: number): Promise<void> {
+  const ids = Object.keys(PROP_MODELS) as PropId[];
+  const kinds = new Set<PropKind>(level.props.map((p) => p.kind));
+  const swaps = ids.filter((id) => {
+    const k = PROP_MODELS[id].kind;
+    return k !== null && kinds.has(k) && id === k;
+  });
+  const clutter = placeClutter(level, clutterMax);
+  const clutterIds = [...clutter.keys()].sort();
+  const loaded = await Promise.all([...swaps, ...clutterIds].map(tryProp));
+  swaps.forEach((id, i) => {
+    const model = loaded[i];
+    const kind = PROP_MODELS[id].kind;
+    if (model && kind) props.useModel(kind, model);
+  });
+  clutterIds.forEach((id, i) => {
+    const model = loaded[swaps.length + i];
+    if (model) props.addClutter(`clutter-${id}`, model, clutter.get(id) ?? []);
+  });
+}
+
 export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
-  const level = sim.level;
+  // The view draws a re-graded copy of the level's lights (one key colour per room); the
+  // simulation's level is never modified.
+  const level: Level = { ...sim.level, lights: gradeLights(sim.level).lights };
   const tier = TIER[ctx.quality.tier];
   const group = new THREE.Group();
   group.name = 'level';
@@ -84,6 +126,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const uniforms = createLevelUniforms();
   const paint = new PaintLayer(level.w, level.h);
   const mask = createFloorMask(level);
+  const decals = buildDecalMap(level);
+  const field = buildFieldMap(level, decals.drains);
+  const atlas = decalAtlas();
+  const abyss = createAbyss(level, uniforms);
+  group.add(abyss.mesh);
   let env: THREE.RenderTarget | null = null;
   try {
     env = createNeonEnvironment(ctx.renderer);
@@ -112,6 +159,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   air.push(createMotes(level, tier.motes, uniforms));
   if (tier.mist) air.push(createHalos(level, uniforms));
   air.push(createSteam(level, tier.steamVents, uniforms));
+  air.push(createSparks(level, uniforms));
   air.push(createLitter(level, tier.litter, uniforms));
   if (tier.haze) air.push(createHaze(uniforms));
   if (tier.gobos) air.push(createGobos(level, mask, uniforms));
@@ -126,12 +174,13 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let walls: WallPart | null = null;
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
+  let dressing: THREE.Mesh | null = null;
   let kitMat: THREE.Material | null = null;
   let disposed = false;
   const pendingBreaks: string[] = [];
 
   const build = async () => {
-    const ids = neededSets(level);
+    const ids = neededSets(level, tier.detail);
     const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
     if (disposed) return;
     const maps = new Map<SurfaceId, SurfaceMaps>();
@@ -144,18 +193,27 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       if (!m) throw new Error(`level view: surface ${id} missing`);
       return m;
     };
-    floor = createFloor(level, maps, paint, uniforms, tier.detail);
-    walls = createWalls(level, get('concrete_wall'), uniforms, tier.detail);
+    floor = createFloor(level, maps, paint, uniforms, tier.detail, { decals, field, atlas });
+    walls = createWalls(level, get('concrete_wall'), get('plywood'), atlas, uniforms, tier.detail);
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
       uniforms,
     );
-    props = createProps(level, kitMat);
+    props = createProps(level, kitMat, group, tier.propRadius, tier.modelRadius);
+    if (tier.propModels) await dressProps(level, props, tier.clutter);
+    if (disposed) return;
     stations = createStations(level, kitMat);
     for (const m of floor.meshes) group.add(m);
     if (walls.mesh) group.add(walls.mesh);
-    for (const m of props.meshes) group.add(m);
+    const dressGeo = buildWallDressing(level, walls.runs, tier.detail);
+    if (dressGeo) {
+      dressing = new THREE.Mesh(dressGeo, kitMat);
+      dressing.name = 'wall-dressing';
+      dressing.castShadow = true;
+      dressing.receiveShadow = true;
+      group.add(dressing);
+    }
     if (stations.mesh) group.add(stations.mesh);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
@@ -202,6 +260,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       glow.update(levels, pool.weights);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
+      key.fill.intensity = ATMOSPHERE.hemiIntensity * (1 + uniforms.lightning.value * LIGHTNING.fillGain);
+      props?.cull(frame.focus.x, frame.focus.z);
     },
     dispose() {
       disposed = true;
@@ -218,10 +278,14 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       for (const a of air) a.dispose();
       floor?.dispose();
       walls?.dispose();
+      dressing?.geometry.dispose();
       props?.dispose();
       stations?.dispose();
       kitMat?.dispose();
       mask.dispose();
+      decals.texture.dispose();
+      field.dispose();
+      abyss.dispose();
       paint.dispose();
     },
   };
