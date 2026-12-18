@@ -1,0 +1,45 @@
+/**
+ * Light misbehaviour shared by the renderer and the audio engine, so a flickering tube is seen
+ * and heard in step. Pure function of the light index and the simulation tick: deterministic.
+ */
+export type Flicker = 'steady' | 'buzz' | 'dying' | 'strobe' | 'pulse';
+
+function hash(n: number): number {
+  let h = (n | 0) * 0x9e3779b1;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 0x100000000;
+}
+
+/** Brightness factor 0..1 of light `index` at `tick` (60 ticks per second). */
+export function flickerLevel(kind: Flicker, index: number, tick: number): number {
+  switch (kind) {
+    case 'steady':
+      return 1;
+    case 'buzz': {
+      // Mostly on, with fast shallow jitter and a rare one-frame dip.
+      const j = hash(index * 7919 + tick);
+      return j < 0.02 ? 0.45 : 0.92 + 0.08 * hash(index * 31 + (tick >> 1));
+    }
+    case 'dying': {
+      // Bursts: windows of ~0.4 s are either dark, stuttering or lit.
+      const window = hash(index * 131 + Math.floor(tick / 24));
+      if (window < 0.35) return 0.04;
+      if (window < 0.6) return hash(index * 17 + (tick >> 1)) < 0.5 ? 0.1 : 1;
+      return 0.85 + 0.15 * hash(index + tick);
+    }
+    case 'strobe':
+      return Math.floor((tick + index * 7) / 4) % 2 === 0 ? 1 : 0.02;
+    case 'pulse':
+      return 0.55 + 0.45 * Math.sin((tick + index * 37) * 0.045);
+  }
+}
+
+/** True on the tick a light snaps from dark to lit: the moment a ballast "tink" is heard. */
+export function flickerStruck(kind: Flicker, index: number, tick: number): boolean {
+  if (kind === 'steady' || kind === 'pulse') return false;
+  return flickerLevel(kind, index, tick) > 0.6 && flickerLevel(kind, index, tick - 1) <= 0.6;
+}

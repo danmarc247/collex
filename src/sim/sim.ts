@@ -1,0 +1,80 @@
+import type { World } from 'koota';
+import type { Actions, SceneId } from './actions';
+import type { SimEvent } from './events';
+import type { InventoryState } from './items/types';
+import type { Level } from './level/schema';
+
+/** Fixed simulation step in seconds. */
+export const STEP = 1 / 60;
+
+export interface SimOptions {
+  seed: number;
+  /** Scene to start in. Default 'hub'. */
+  scene?: SceneId;
+  depth?: number;
+  /** Restores owned things and run counters from a save. */
+  save?: SaveData;
+}
+
+/** What a save holds besides seed and tick. Plain JSON. */
+export interface SaveData {
+  v: 1;
+  seed: number;
+  inventory: InventoryState;
+  run: {
+    kills: number;
+    deaths: number;
+    sectorsCleared: number;
+    bestDepth: number;
+    compliance: number;
+    friction: number;
+    fellFor: number;
+  };
+}
+
+/** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
+export interface NavGrid {
+  w: number;
+  h: number;
+  /** 1 where a body can stand (floor without a solid prop). */
+  walk: Uint8Array;
+  /** Steps-to-player distance per cell, 0xffff when unreachable or out of range. */
+  dist: Uint16Array;
+  /** Cell index the field was last built for, -1 when never. */
+  target: number;
+}
+
+/**
+ * The whole simulation. `world` holds all game state; `level` is the static map of the current
+ * scene; `events` holds what happened in the last step (cleared at the start of every step).
+ */
+export interface Sim {
+  world: World;
+  level: Level;
+  nav: NavGrid;
+  events: SimEvent[];
+}
+
+export interface SimSummary {
+  seed: number;
+  tick: number;
+  scene: SceneId;
+  depth: number;
+  flow: string;
+  /** FNV-1a hash of the level JSON, hex. */
+  levelHash: string;
+  player: { x: number; z: number; hp: number; state: string; energy: number } | null;
+  enemies: number;
+  awake: number;
+  drops: number;
+  projectiles: number;
+  kills: number;
+  compliance: number;
+  friction: number;
+  scrip: number;
+  items: number;
+  weapon: string | null;
+  paintCells: number;
+}
+
+export type StepFn = (sim: Sim, actions: Actions, dt?: number) => void;

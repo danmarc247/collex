@@ -1,0 +1,104 @@
+/** Item model shared by the simulation, the HUD and saves. Plain JSON only. */
+
+export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
+export type ItemSlot = (typeof ITEM_SLOTS)[number];
+
+/** What an item is. 'lens' and 'cue' go into Rig Frame sockets; 'prop' is the worthless brick. */
+export type ItemKind = ItemSlot | 'lens' | 'cue' | 'prop';
+
+export const WEAPON_CLASSES = ['halberd', 'baton', 'shotgun', 'rifle', 'proptool'] as const;
+export type WeaponClass = (typeof WEAPON_CLASSES)[number];
+
+/** 1 Issue, 2 Field-Modified, 3 Contraband, 4 Auteur Relic, 5 Director's Cut, 6 Unredacted. */
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Numeric stats. Flat values add; values ending in Pct are percentages that add, then multiply. */
+export const STAT_KEYS = [
+  'damage', // flat weapon damage
+  'damagePct',
+  'armor', // flat damage reduction rating
+  'retention', // max HP ("Audience Retention")
+  'caffeine', // max energy
+  'critPct', // crit chance
+  'critDamagePct',
+  'attackSpeedPct',
+  'moveSpeedPct',
+  'dodgeDistancePct',
+  'cooldownPct', // dodge cooldown reduction
+  'leechPct', // damage returned as HP
+  'splatterPct', // paint radius ("Splatter Spread")
+  'scripPct', // extra scrip found
+  'detection', // metres added to loot and cue-mark reveal radius ("UI Clarity")
+  'stillCritPct', // crit damage while standing still (rifles)
+  'staggerPct', // stagger build-up
+] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+export type Stats = Partial<Record<StatKey, number>>;
+
+export interface Affix {
+  /** Stable id from the affix table, for example 'flat_damage'. */
+  id: string;
+  stat: StatKey;
+  value: number;
+  /** Paradox affixes (Tier 6) ignore stat caps and are shown corrupted. */
+  paradox: boolean;
+}
+
+/** Special rule ids implemented by systems. Unknown ids are ignored by the sim and shown as text. */
+export type EffectId =
+  | 'sodium_overdrive' // lens: crits leave amber paint
+  | 'chromatic_shearing' // lens: attacks hit three times at reduced damage
+  | 'industrial_cyan' // lens: paint is cyan and speeds the player
+  | 'monochrome_bleach' // lens: paint is white, kills raise more Compliance
+  | 'missed_mark' // cue: enemies that hit your dodge shadow freeze
+  | 'budget_cut' // cue: 5 kills in 3 s makes the next pack fragile
+  | 'second_take' // cue: slain trash returns as a harmless stand-in that bursts into paint
+  | 'cut_to_black' // cue: crit kills leave a black void tile
+  | 'cardboard_decoy' // relic: dodge leaves a decoy that draws aggro
+  | 'static_debt'; // batons: hits build charge that detonates
+
+export interface Item {
+  /** Unique per run, assigned by the generator from the loot RNG domain. */
+  id: number;
+  kind: ItemKind;
+  /** Stable id of the base type, for example 'rebar_halberd'. Used for icons and models. */
+  base: string;
+  name: string;
+  tier: Tier;
+  /** Item level; scales rolls. */
+  level: number;
+  weaponClass: WeaponClass | null;
+  /** Base stats of the item type at this level, before calibration. */
+  stats: Stats;
+  affixes: Affix[];
+  /** Rule rewrites: relic effects, or the effect of a lens gem or cue core. */
+  effects: EffectId[];
+  /** Tier 5 and 6 Rig Frames: socketed lens gem and cue core. */
+  sockets: { lens: Item | null; cue: Item | null } | null;
+  /** Rig Calibration Level, 0..15. */
+  calibration: number;
+  /** The narrative tell shown in the tooltip. */
+  flavor: string;
+  /** Scrip value when sold. */
+  value: number;
+}
+
+export interface Currencies {
+  scrip: number;
+  /** Tape & Bolts. */
+  tape: number;
+  redactions: number;
+}
+
+/** Everything the player owns. Lives in the Inventory world trait. */
+export interface InventoryState {
+  items: Item[];
+  equipped: Record<ItemSlot, Item | null>;
+  stims: number;
+  currencies: Currencies;
+  /** Next item id. */
+  nextId: number;
+}
+
+export const INVENTORY_CAPACITY = 40;
+export const MAX_STIMS = 5;
