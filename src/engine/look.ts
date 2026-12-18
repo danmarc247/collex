@@ -1,6 +1,6 @@
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
-import { float, mix, pass, screenUV, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { float, mix, pass, screenUV, smoothstep, uniform, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Quality } from './quality';
