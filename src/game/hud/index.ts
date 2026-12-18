@@ -12,6 +12,7 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/700.css';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
+import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
@@ -55,6 +56,7 @@ export function initialHudState(): HudState {
     azimuth: 0,
     dots: [],
     barks: [],
+    conversation: null,
     floats: [],
     loot: [],
     decay: 0,
@@ -135,6 +137,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     rerender();
   });
   const stationPanel = createStationPanel(ui, intents);
+  const conversation = createConversation(ui, intents); // story panel
   const title = createTitle(ui, intents, () => {
     ui.sound('open');
     setSettings(true);
@@ -150,6 +153,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     playing,
     inventory.dialog.el,
     stationPanel.dialog.el,
+    conversation.el,
     title.el,
     pause.el,
     dead.dialog.el,
@@ -193,16 +197,28 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);
-    stationPanel.update(inPlay && s.flow === 'playing' ? s : { ...s, openStation: null });
+    conversation.update(s);
+    // The vendor panel waits behind a story conversation and comes back when it ends.
+    stationPanel.update(
+      inPlay && s.flow === 'playing' && !conversationOpen(s) ? s : { ...s, openStation: null },
+    );
     settings.update(s);
     settings.setOpen(settingsOpen);
   }
+
+  const conversationOpen = (s: HudState) => s.flow === 'playing' && s.conversation !== null;
 
   function onKeyDown(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const s = store.getState();
     if (settingsOpen) {
       intentsClose(() => setSettings(false));
+    } else if (conversationOpen(s) && s.conversation?.choices.length === 0) {
+      // A finished conversation closes with Esc; one with replies waits for an answer (Esc pauses).
+      ui.sound('close');
+      intents.chooseStory?.(0);
+    } else if (conversationOpen(s)) {
+      intents.flow('pause');
     } else if (station && station !== 'exit' && s.flow === 'playing') {
       ui.sound('close');
       intents.openStation(null);
@@ -232,6 +248,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribe();
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
+      conversation.dispose();
       el.remove();
     },
     capturesInput() {
@@ -242,6 +259,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
         s.flow !== 'playing' ||
         inventoryOpen ||
         (s.openStation !== null && s.openStation !== 'exit') ||
+        conversationOpen(s) ||
         settingsOpen ||
         typing
       );

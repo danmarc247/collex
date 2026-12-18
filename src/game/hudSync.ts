@@ -6,7 +6,8 @@ import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
 import { Drop, Enemy, Facing, Health, Inventory, Player, Position, Run, VendorStock } from '../sim/traits';
 import type { CameraRig } from './camera';
-import type { Bark, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import type { Bark, ConversationView, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import type { NarratorConversation } from './modules';
 
 /**
  * Copies the few values the HUD needs out of the simulation, once per rendered frame.
@@ -53,6 +54,8 @@ export interface HudSync {
   ): Partial<HudState>;
   /** Adds a line from outside the simulation (story). */
   bark(speaker: string, line: string): void;
+  /** STORY CONVERSATION: sets the open conversation (null closes it); the same object keeps the same HUD state. */
+  setConversation(c: NarratorConversation | null): void;
   reset(): void;
 }
 
@@ -61,6 +64,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let floats: LiveFloat[] = [];
   let barks: Bark[] = [];
   let mapRev = 0;
+  let conversation: ConversationView | null = null; // STORY CONVERSATION
+  let conversationSource: NarratorConversation | null = null;
   let lastLevel: unknown = null;
 
   const project = (rig: CameraRig, x: number, y: number, z: number, vp: { w: number; h: number }) => {
@@ -77,6 +82,15 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
 
   return {
     bark: addBark,
+    setConversation(c) {
+      // The narrator hands out one object per conversation state; keep one HUD copy per object.
+      if (c === null) conversation = null;
+      else if (!conversationSource || conversationSource !== c) {
+        conversationSource = c;
+        conversation = { lines: [...c.lines], choices: [...c.choices] };
+      }
+      if (c === null) conversationSource = null;
+    },
     reset() {
       floats = [];
     },
@@ -230,6 +244,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         azimuth: rig.azimuth,
         dots,
         barks,
+        conversation, // STORY CONVERSATION
         floats: floats.map(({ id, x, y, text, style }) => ({ id, x, y, text, style })),
         loot,
       };

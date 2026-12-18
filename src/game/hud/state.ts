@@ -28,6 +28,13 @@ export interface Bark {
   line: string;
 }
 
+/** One open story conversation: the lines since the last choice and the replies on offer. */
+export interface ConversationView {
+  lines: { speaker: string; line: string }[];
+  /** `index` is the story's own choice index, not the list position. Empty: the conversation is over. */
+  choices: { index: number; text: string }[];
+}
+
 export interface FloatText {
   id: number;
   /** Screen position in CSS pixels. */
@@ -89,6 +96,8 @@ export interface HudState {
   azimuth: number;
   dots: MinimapDot[];
   barks: Bark[];
+  /** Open story conversation with choices, or null. While set, the panel owns input. */
+  conversation: ConversationView | null;
   floats: FloatText[];
   loot: LootLabel[];
   /**
@@ -108,6 +117,8 @@ export interface HudIntents {
   flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
+  /** Story conversation: picks the choice with this story index; with no choices left it closes the conversation. */
+  chooseStory?(index: number): void;
   settings(patch: Partial<Settings>): void;
   uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
 }

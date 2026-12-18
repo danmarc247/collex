@@ -927,3 +927,57 @@
     height: 120px;
   }
 }
+
+/* ---------- story conversation ---------- */
+.dlg-conversation {
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(60vh, 520px);
+  background: rgba(10, 12, 15, 0.96);
+}
+.conv-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conv-line {
+  border-left: 3px solid var(--cyan);
+  padding-left: 10px;
+  animation: conv-in 0.25s ease-out both;
+}
+.conv-speaker {
+  color: var(--cyan);
+  text-transform: uppercase;
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  margin-right: 10px;
+}
+.conv-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed #4a5057;
+  padding-top: 10px;
+}
+.conv-choice {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+}
+.reduced-motion .conv-line {
+  animation: none;
+}
+@keyframes conv-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

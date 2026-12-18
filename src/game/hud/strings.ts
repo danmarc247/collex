@@ -215,6 +215,14 @@ export const STR = {
     gate: 'gate',
     exit: 'exit',
   } as Record<StationKind, string>,
+  conversation: {
+    label: 'Conversation',
+    replies: 'Replies',
+    skip: 'Click or press Enter to show the rest.',
+    end: 'CLOSE',
+    hint: 'Press 1 to 9, or use the arrow keys and Enter.',
+    unknownSpeaker: 'STAGE',
+  },
   merchant: {
     stock: 'STOCK',
     stim: 'Stim',

@@ -135,6 +135,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       } else flow.send({ type: 'TITLE' });
     },
     openStation: (station) => store.setState({ openStation: station }),
+    // STORY CONVERSATION: the panel's choice goes to the narrator; the next frame syncs the result.
+    chooseStory: (index) => modules.narrator?.choose(index),
     toggleInventory: (open) => hud.toggleInventory(open),
     settings(patch) {
       settings = { ...settings, ...patch };
@@ -319,6 +321,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
+    sync.setConversation(modules.narrator?.conversation() ?? null); // STORY CONVERSATION
 
     const patch = sync.build(
       sim,

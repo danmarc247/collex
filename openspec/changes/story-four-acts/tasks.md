@@ -24,6 +24,6 @@
 ## 5. Integration (other modules)
 
 - [ ] 5.1 Boot: create the director from `public/story/collex.json`, restore and save it with the game
-- [ ] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices, interface decay from `progress()`
+- [ ] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices (done: conversation panel), interface decay from `progress()`
 - [ ] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open
 - [ ] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines
