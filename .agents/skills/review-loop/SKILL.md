@@ -1,0 +1,66 @@
+---
+name: review-loop
+description: Use when preparing a pull request that changes what the player sees, hears or feels, when producing the screenshot gallery or clip for the owner, when running a playtest, or when deciding whether a change may merge.
+---
+
+# Human review loop
+
+Tests prove a change is correct. They cannot tell whether it is beautiful or fun. The owner decides that, and this skill makes the decision take one minute instead of ten.
+
+## Design pillars
+
+`GAME.md` lists three pillars. In a proposal, name the pillar the change serves. A feature that serves none is cut or rewritten, however well it is built.
+
+## What a PR carries
+
+| Change touches | PR must include |
+|---|---|
+| anything visible | fixed-camera gallery, before and after |
+| look (tone mapping, light, post, palette) | the reference scene gallery, exposure statistics |
+| motion, camera, animation, feedback | a clip of 5 to 10 s, recorded from a scripted action list |
+| performance-sensitive code | counters per scene; frame times from the real-GPU machine when available |
+| content | the asset in the viewer scene, asset lint output |
+| sound | which events changed; measured loudness of new samples |
+
+Text in the PR: bead id, OpenSpec change name, the pillar served, what to look at, what is knowingly unfinished.
+
+## Producing the material
+
+All with tools already in the stack; each step was run in testing.
+
+- Gallery: for each named camera, `await page.evaluate((c) => window.__game.setCamera(c), name)` then `page.screenshot()`. Save under `review/<scene>-<camera>.png`.
+- Before and after: run the gallery on the base branch and on the PR branch; put the pairs side by side in the PR description.
+- Clip: step frame by frame and encode with `ffmpeg` (skill `game-feel`). Keep it short; one clip per changed behaviour.
+- CI: upload `review/` as a workflow artifact and link it in the PR. Attach images to tests with `testInfo.attach()` so they also appear in the Playwright HTML report.
+- Screens and clips come from the WebGL 2 path. Say so in the PR; the owner checks the WebGPU path while playing.
+
+## Sign-off
+
+- Look and feel changes merge only after the owner approves them. An agent never approves its own look or feel change and never updates golden screenshots for one without that approval.
+- Purely internal changes (refactor, tests, tooling) merge on green checks.
+- If the owner rejects, record the reason with `npx bd remember` when it is a lasting preference ("no screen shake on pickups"), so no later session proposes it again.
+
+## Playtest
+
+A playtest is a session where a person plays the current build, on a real device, without help. Run one after each milestone.
+
+Checklist the owner fills in (keep as `docs/playtests/<date>.md`):
+
+1. Device, browser, tier chosen at boot.
+2. Time from opening the page to first input.
+3. First moment of confusion: what, when.
+4. First moment of delight: what, when.
+5. Any stutter, pop-in, missing sound or visual glitch: where.
+6. Controls: anything that did not respond as expected.
+7. Which pillar felt strongest, which was missing.
+8. One thing to cut, one thing to add.
+
+After the session an agent turns each finding into a bead (bugs as `bug`, wishes as `feature`), linked to the playtest note. Findings that contradict a spec lead to an OpenSpec change, not a silent fix.
+
+## What blocks a merge
+
+- `npm run verify` not green.
+- A budget in `GAME.md` exceeded without the owner's decision.
+- Missing gallery or clip for a visible or felt change.
+- A golden screenshot updated without an explained, approved reason.
+- New content without a line in `assets-src/SOURCES.md` or failing the asset lint.

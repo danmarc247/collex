@@ -1,0 +1,27 @@
+schema: spec-driven
+skillsScope: project
+
+# Constraints OpenSpec artifacts must respect. Keep in step with AGENTS.md.
+context: |
+  Personal browser 3D game on Three.js r187 (WebGPURenderer with WebGL 2 fallback, TSL materials).
+  Read GAME.md for the game brief and AGENTS.md for the binding rules before writing any artifact.
+  Game state lives in an ECS world; simulation is fixed-step (1/60 s) and deterministic per seed.
+  src/sim imports neither three nor the DOM.
+  Only free and open-source packages; assets only from the sources in the assets-sourcing skill.
+  Build only what GAME.md enables (multiplayer, desktop, offline and procedural levels are off by default).
+
+rules:
+  proposal:
+    - Keep the proposal under one screen and state what is out of scope
+    - Name every new package or asset source and why it is needed
+    - If the change needs to break a rule in AGENTS.md, say so in the first lines
+  specs:
+    - Name capabilities for durable game behaviour in kebab-case (player-movement, combat, save-game)
+    - Write scenarios in terms tests can check, actions in and snapshot values out, counted in simulation steps
+    - State performance budgets as requirements where they matter
+  design:
+    - Say which skills in .agents/skills apply and which systems under src/sim, src/engine, src/game change
+    - Do not restate AGENTS.md; link to it
+  tasks:
+    - Include one task per spec scenario for its test
+    - End with a task to run npm run verify and attach a screenshot
