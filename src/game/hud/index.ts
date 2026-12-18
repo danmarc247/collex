@@ -12,6 +12,7 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/700.css';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
+import { createCollapseCursor, createNewTake } from './collapse';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
@@ -62,6 +63,8 @@ export function initialHudState(): HudState {
     decay: 0,
     settings: { ...DEFAULT_SETTINGS },
     fps: 0,
+    collapse: 'none',
+    finaleOpen: false,
   };
 }
 
@@ -148,6 +151,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     rerender();
   });
   const dead = createDead(ui, intents);
+  const cursor = createCollapseCursor();
+  const newTake = createNewTake(ui, intents);
   el.append(
     decayFx.el,
     playing,
@@ -158,6 +163,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     pause.el,
     dead.dialog.el,
     settings.dialog.el,
+    cursor.el,
+    newTake.el,
   );
 
   function setInventory(open: boolean): void {
@@ -182,7 +189,10 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     }
     station = s.openStation;
     const inPlay = s.flow === 'playing' || s.flow === 'paused';
-    setHidden(playing, !inPlay);
+    // The Collapse: every HUD text gives way to the cursor, then to nothing.
+    const collapsing = s.collapse !== 'none';
+    setHidden(playing, !inPlay || collapsing);
+    cursor.update(s);
     toggleClass(el, 'is-paused', s.flow === 'paused');
     setStyle(el, '--hud-scale', String(s.settings.textScale));
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
@@ -192,12 +202,13 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     setHidden(fps, !(s.fps > 0));
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
-    title.setOpen(s.flow === 'title' && !settingsOpen);
+    title.setOpen(s.flow === 'title' && !settingsOpen && s.collapse !== 'done');
+    newTake.setOpen(s.flow === 'title' && s.collapse === 'done');
     pause.setOpen(s.flow === 'paused' && !settingsOpen);
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);
-    conversation.update(s);
+    conversation.update(collapsing ? { ...s, conversation: null } : s);
     // The vendor panel waits behind a story conversation and comes back when it ends.
     stationPanel.update(
       inPlay && s.flow === 'playing' && !conversationOpen(s) ? s : { ...s, openStation: null },

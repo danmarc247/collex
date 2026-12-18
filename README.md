@@ -1,6 +1,6 @@
 # Collex
 
-**Build 103** (see [`src/build.ts`](src/build.ts)) · first playable alpha, visual polish in progress
+**Build 104** (see [`src/build.ts`](src/build.ts)) · first playable alpha, visual polish in progress
 
 Collex is a local, single-player, top-down science-fiction action RPG for the browser. You play Unit K-04, "The Auditor", in Sector Zero: a megacity of wet concrete and failing neon where it never stops raining, and where every ambush, vendor and lucky drop is slowly revealed to be staged for you alone.
 
@@ -50,7 +50,7 @@ This README describes what exists in the repository right now. It is updated wit
 | Story in ink | `story/`, `src/game/story/` | written; barks, greetings and conversations with choices wired |
 | Game loop, boot, test hooks | `src/game/game.ts`, `src/game/boot.ts` | working |
 
-Last full verification (`npm run verify`) on this build: 263 unit tests, 49 browser tests, production build, 8 end-to-end tests and 3 OpenSpec changes, all passing.
+Last full verification (`npm run verify`) on this build: 283 unit tests, 49 browser tests, production build, 11 end-to-end tests and 3 OpenSpec changes, all passing.
 
 ## Gallery
 
@@ -485,7 +485,7 @@ Sound uses no files.
 - The look still needs the owner's sign-off.
 - Paint under a strong lamp still washes out; four weapon classes and the drones lack a detail pass; reflections of the environment map on wet ground are not confirmed by eye.
 - Characters are small stylized figures. A more detailed rigged pack must be downloaded by the owner (see the `assets-sourcing` skill).
-- The finale scene and the Collapse sequence are not built; story title cards and interface decay are open.
+- The finale (Hangar-00) and the Collapse sequence are a first version: the Interlocutor on stage, actors lying flat, lifting paint and the chorus audio layer are missing. Story title cards and interface decay are open.
 - Remaining rulebook disagreements (boss tier multiplier, Static Debt relic, Prop-Tool, Friction decay, Compliance bands) are listed in the rulebook's design document.
 - Audio has not been listened to; the WebGPU path has not been run.
 - Several fields of `GAME.md` are assumptions waiting for the owner.
@@ -498,3 +498,4 @@ Sound uses no files.
 | 101 | Simulation, level generation, audio, HUD, story, level and actor views, game loop; full verification green |
 | 102 | Visual polish: colour grade, room-by-room light palette, wet ground with decals, dressed walls, scanned props and richer textures, hazy city below, character gear and impostors (in progress); frame counters cover all passes; detailed README |
 | 103 | Story conversation panel with choices; rulebook gaps closed (conditional affixes, Strip Paint, Re-Socket, Second Take); second environment round and character polish finished; gallery recaptured |
+| 104 | Finale: Hangar-00 scene, the eight-second no-attack trigger, the real-time Collapse sequence (camera, post step, audio, HUD cursor, black hold, new-take title) |

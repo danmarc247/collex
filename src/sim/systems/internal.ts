@@ -79,6 +79,22 @@ export interface PendingHit {
   angle: number;
 }
 
+/** Hangar-00 stage state, reset on every level entry (systems/stage.ts). */
+export interface StageScratch {
+  /** Steps spent in the current hangar visit. */
+  steps: number;
+  /** Consecutive steps without an attack, counted from the cue while the player lives. */
+  quiet: number;
+  /** The actors got their cue and woke. */
+  cued: boolean;
+  /** The collapse event fired in this visit. */
+  collapsed: boolean;
+}
+
+export function newStageScratch(): StageScratch {
+  return { steps: 0, quiet: 0, cued: false, collapsed: false };
+}
+
 /** The simulation with its private parts. Only src/sim code sees this shape. */
 export interface SimInternal extends Sim {
   rng: { combat: Rng; loot: Rng; spawn: Rng };
@@ -101,6 +117,7 @@ export interface SimInternal extends Sim {
   statsDirty: boolean;
   /** Set while a travel happened in this step (the level event goes first). */
   traveled: boolean;
+  stage: StageScratch;
 }
 
 export function must<T>(v: T | undefined | null, what = 'value'): T {

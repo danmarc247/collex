@@ -19,6 +19,7 @@ import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/playe
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { ratingStep } from './systems/rating';
+import { stageStep } from './systems/stage';
 import { Clock, Facing, Position, PrevPosition } from './traits';
 
 export type { SimSummary } from './sim';
@@ -83,6 +84,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     updateFlow(s.nav, p.x, p.z);
   }
   standInStep(s);
+  stageStep(s, actions);
   enemyStep(s);
   projectileStep(s);
   pendingHitStep(s);

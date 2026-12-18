@@ -8,6 +8,13 @@ import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
 import { float, mix, pass, screenUV, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import {
+  type CollapseControls,
+  collapseBlackout,
+  collapseGrade,
+  createCollapseUniforms,
+  idleCollapse,
+} from './fx/collapse';
 import type { Quality } from './quality';
 
 /**
@@ -17,7 +24,11 @@ import type { Quality } from './quality';
  *
  * Stack order (each step is switched by the quality tier):
  *   scene -> ambient occlusion -> bloom (+ lens ghosts) -> depth of field
- *         -> colour-channel split -> grain -> vignette, flash, fade -> anti-aliasing
+ *         -> colour-channel split -> grain -> grade -> collapse -> vignette, flash, fade
+ *         -> anti-aliasing
+ *
+ * The collapse step (Act IV finale, engine/fx/collapse.ts) is always listed but costs nothing
+ * until `controls.collapse.on` is set: the pipeline then swaps to an output graph that holds it.
  */
 export const LOOK = {
   toneMapping: THREE.NeutralToneMapping,
@@ -68,6 +79,8 @@ export interface PostControls {
   fade: number;
   /** Distance from the camera to the point that stays sharp, metres. */
   focus: number;
+  /** The Collapse sequence step. Off (`on: false`) outside the finale. */
+  collapse: CollapseControls;
 }
 
 export interface Pipeline {
@@ -156,19 +169,34 @@ export function createPipeline(
   out = v4(vec4(mix(vec3(curvedLuma, curvedLuma, curvedLuma), curved, G.saturation).max(0), 1));
   steps.push('grade');
 
-  // Vignette: darker corners pull the eye to the fight in the middle.
-  const d = screenUV.sub(0.5).length();
-  const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
-  const graded = out.rgb.mul(vig).add(uFlashColor.mul(uFlash));
-  const faded = vec4(mix(graded, vec3(0, 0, 0), uFade), 1);
-  steps.push('vignette');
+  steps.push('collapse');
+  const cu = createCollapseUniforms();
+  const graded = out;
 
-  if (quality.fxaa) {
-    pipeline.outputNode = fxaa(faded);
-    steps.push('fxaa');
-  } else {
-    pipeline.outputNode = faded;
-  }
+  // Vignette: darker corners pull the eye to the fight in the middle; then flash and fade.
+  const finish = (input: V4): V4 => {
+    const d = screenUV.sub(0.5).length();
+    const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
+    const lit = input.rgb.mul(vig).add(uFlashColor.mul(uFlash));
+    return v4(vec4(mix(lit, vec3(0, 0, 0), uFade), 1));
+  };
+  steps.push('vignette');
+  const aa = (input: V4): V4 => (quality.fxaa ? v4(fxaa(input)) : input);
+  if (quality.fxaa) steps.push('fxaa');
+
+  const plainOutput = aa(finish(graded));
+  let collapseOutput: V4 | null = null;
+  let collapseShown = false;
+  pipeline.outputNode = plainOutput;
+
+  /** Swaps the output graph when the collapse step switches on or off (compiled on first use). */
+  const showCollapse = (on: boolean) => {
+    if (on === collapseShown) return;
+    collapseShown = on;
+    if (on && !collapseOutput) collapseOutput = aa(collapseBlackout(finish(collapseGrade(graded, cu)), cu));
+    pipeline.outputNode = on && collapseOutput ? collapseOutput : plainOutput;
+    pipeline.needsUpdate = true;
+  };
 
   const controls: PostControls = {
     shift: 0,
@@ -176,6 +204,7 @@ export function createPipeline(
     flashColor: new THREE.Color(0xffffff),
     fade: 0,
     focus: 21,
+    collapse: idleCollapse(),
   };
   return {
     controls,
@@ -186,6 +215,8 @@ export function createPipeline(
       uFlashColor.value.copy(controls.flashColor);
       uFade.value = controls.fade;
       uFocus.value = controls.focus;
+      showCollapse(controls.collapse.on);
+      if (controls.collapse.on) cu.set(controls.collapse);
       pipeline.render();
     },
   };

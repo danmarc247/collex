@@ -981,3 +981,56 @@
     transform: none;
   }
 }
+
+/* ---------- The Collapse (hud/collapse.ts) ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.collapse-cursor {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 1.6em;
+  font-weight: 700;
+  font-family: "Noto Sans", monospace;
+  animation: collapse-blink 1s steps(1, end) infinite;
+}
+@keyframes collapse-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.dlg.dlg-new-take {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.dlg.dlg-new-take::before {
+  display: none;
+}
+.btn.btn-new-take {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 1.1em;
+  letter-spacing: 0.18em;
+  padding: 10px 18px;
+  animation: collapse-blink 1.2s steps(1, end) infinite;
+}
+.btn.btn-new-take:hover,
+.btn.btn-new-take:focus-visible {
+  background: transparent;
+  color: var(--cyan);
+  outline: 1px solid var(--cyan);
+  animation: none;
+}

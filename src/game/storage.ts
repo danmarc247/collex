@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 
@@ -43,3 +43,10 @@ export const loadStory = async (): Promise<string | null> => {
   return typeof raw === 'string' ? raw : null;
 };
 export const storeStory = (state: string) => quiet(() => set(STORY_KEY, state), undefined);
+
+/** A new take after the Collapse: the run and the story start over. Settings stay. */
+export const clearProgress = () =>
+  quiet(async () => {
+    await del(SAVE_KEY);
+    await del(STORY_KEY);
+  }, undefined);

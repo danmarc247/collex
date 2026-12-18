@@ -109,12 +109,20 @@ export interface HudState {
   settings: Settings;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
+  /**
+   * The Collapse (Act IV finale). 'none' in normal play; 'cursor': all HUD text gives way to one
+   * blinking `>`; 'black': nothing at all; 'done': the title shows only [START NEW TAKE].
+   */
+  collapse: 'none' | 'cursor' | 'black' | 'done';
+  /** The story allows the gate to offer Hangar-00. */
+  finaleOpen: boolean;
 }
 
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   command(cmd: Command): void;
-  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  /** 'newTake': the only choice after the Collapse, a fresh run. */
+  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title' | 'newTake'): void;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   /** Story conversation: picks the choice with this story index; with no choices left it closes the conversation. */

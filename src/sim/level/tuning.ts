@@ -15,6 +15,7 @@ export const PLACE_NAMES: Record<SceneId, string> = {
   foundry: 'FOUNDRY VAULTS',
   stacks: 'THE STACKS',
   reference: 'REFERENCE',
+  hangar: 'HANGAR-00',
 };
 
 /** GAME.md palette, as light colours. */

@@ -158,6 +158,7 @@ export const THEME_ZONE: Record<Theme, Zone> = {
   tenement: 'tenement',
   foundry: 'foundry',
   stacks: 'vault',
+  hangar: 'flooded',
 };
 
 /** Engine tuning: every mixing number in one place. */

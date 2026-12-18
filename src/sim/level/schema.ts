@@ -20,7 +20,7 @@ export const Surface = {
   PLYWOOD: 6,
 } as const;
 
-export const THEMES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
+export const THEMES = ['reference', 'hub', 'tenement', 'foundry', 'stacks', 'hangar'] as const;
 export const ThemeSchema = z.enum(THEMES);
 export type Theme = z.infer<typeof ThemeSchema>;
 

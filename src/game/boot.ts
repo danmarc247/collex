@@ -12,7 +12,7 @@ import { loadRawSave, loadSettings, loadStory } from './storage';
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
  * everything to the game loop. Also owns the one crash path and the test hooks.
  */
-const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks'];
+const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks', 'hangar'];
 const CRASH = {
   title: 'The production has stopped.',
   hint: 'Something failed. Reloading usually helps.',
@@ -41,7 +41,7 @@ const hooks: GameHooks = {
   setActions: () => {},
   setCamera: async () => {},
   bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
-  probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
+  probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null, collapse: null }),
 };
 if (exposeHooks) window.__game = hooks;
 

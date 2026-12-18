@@ -1,6 +1,7 @@
 import type { SceneId } from '../actions';
 import { deriveSeed, hashString } from '../rng';
 import { generateSector, LevelGenError } from './generate';
+import { buildHangar } from './hangar';
 import { buildHub } from './hub';
 import { buildReference } from './reference';
 import type { Level } from './schema';
@@ -14,13 +15,14 @@ export { PLACE_NAMES } from './tuning';
 export { validateLevel } from './validate';
 
 /**
- * Builds the level of a scene. Hub and reference are hand-built (seed kept, layout fixed).
+ * Builds the level of a scene. Hub, reference and hangar are hand-built (seed kept, layout fixed).
  * Sectors are generated; an attempt that fails validation is replaced by one with a derived
  * seed (stored in `level.seed`), and after 20 failed attempts this throws.
  */
 export function buildLevel(scene: SceneId, seed: number, depth: number): Level {
   if (scene === 'hub') return buildHub(seed);
   if (scene === 'reference') return buildReference(seed);
+  if (scene === 'hangar') return buildHangar(seed);
   return buildSector(scene, seed, depth);
 }
 

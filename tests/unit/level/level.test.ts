@@ -305,6 +305,7 @@ describe('sector design rules', () => {
       foundry: 'FOUNDRY VAULTS',
       stacks: 'THE STACKS',
       reference: 'REFERENCE',
+      hangar: 'HANGAR-00',
     });
   });
 

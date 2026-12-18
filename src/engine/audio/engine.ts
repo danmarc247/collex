@@ -6,7 +6,8 @@
 import type { SimEvent } from '../../sim/events';
 import type { LevelLight, Theme, Zone } from '../../sim/level/schema';
 import { flickerLevel, flickerStruck } from '../flicker';
-import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
+import type { AudioEngine, AudioMix, AudioVolumes, CollapseAudio, ListenerState } from './api';
+import { CollapseVoice } from './collapse';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';
 import {
   blendCharacter,
@@ -99,6 +100,7 @@ export class AudioEngineCore implements AudioEngine {
   private readonly persistent: AudioNode[] = [];
   private readonly persistentSources: AudioScheduledSourceNode[] = [];
   private readonly master: GainNode;
+  private readonly collapseVoice: CollapseVoice;
   private readonly fxBus: GainNode;
   private readonly ambBus: GainNode;
   private readonly ambRevIn: GainNode;
@@ -143,12 +145,15 @@ export class AudioEngineCore implements AudioEngine {
     };
     const gain = (v: number) => keep(new GainNode(ctx, { gain: v }));
 
-    // Master: gain -> limiter -> soft clip -> destination.
+    // Master: gain -> collapse low-pass -> limiter -> soft clip -> collapse cut -> destination.
     this.master = gain(1);
+    this.collapseVoice = new CollapseVoice(ctx, keep);
+    this.persistentSources.push(...this.collapseVoice.sources);
+    this.master.connect(this.collapseVoice.input);
     const clip = keep(new WaveShaperNode(ctx, { curve: softClipCurve(), oversample: 'none' }));
-    deps.limiter.connectFrom(this.master);
+    deps.limiter.connectFrom(this.collapseVoice.output);
     deps.limiter.connectTo(clip);
-    clip.connect(ctx.destination);
+    clip.connect(this.collapseVoice.cut).connect(ctx.destination);
 
     this.fxBus = gain(T.effectsLevel);
     this.ambBus = gain(T.ambienceLevel);
@@ -416,6 +421,15 @@ export class AudioEngineCore implements AudioEngine {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
       this.play(UI_SOUNDS[name], null);
+    } catch {
+      this.errors++;
+    }
+  }
+
+  collapse(state: CollapseAudio | null): void {
+    if (this.disposed) return;
+    try {
+      this.collapseVoice.update(state);
     } catch {
       this.errors++;
     }

@@ -264,6 +264,15 @@ export const STR = {
       ['foundry', 'FOUNDRY VAULTS'],
       ['stacks', 'THE STACKS'],
     ] as const,
+    /** Offered only once the story allows it. */
+    finale: ['hangar', 'HANGAR-00 // THE WET ROOM'] as const,
+  },
+  /** The Collapse: one cursor while it runs, one prompt after the black. */
+  collapse: {
+    cursor: '>',
+    newTake: '[START NEW TAKE]',
+    /** Screen-reader name of the empty title screen. */
+    label: 'End of take',
   },
   supervisor: {
     log: 'TELEMETRY LOG',

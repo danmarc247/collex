@@ -442,6 +442,23 @@ export const BARKS = {
   leash: { speaker: 'understudy', line: '...line?' },
   summon: { speaker: 'understudy', line: 'Places, everyone.' },
   frozen: { speaker: 'intercom', line: 'Sorry. Sorry. Going again from the top.' },
+  cue: { speaker: 'interlocutor', line: 'Roll the tape!' },
+} as const;
+
+/**
+ * Hangar-00 (design bible, section 8). Phase 1: on the cue the twelve actors attack. Phase 2:
+ * when the player stops attacking the actors lower their props and wait; after the whole quiet
+ * window without an attack the stage emits the `collapse` event, once per visit.
+ */
+export const STAGE = {
+  /** Steps after entering before the actors get their cue ("Roll the tape!"). */
+  cueSteps: 90,
+  /** Steps without an attack after which the actors stop and wait for their line. */
+  holdSteps: 120,
+  /** Steps without an attack that trigger the Collapse: 8 seconds. Counted from the cue. */
+  quietSteps: 480,
+  /** Idle pause written into a waiting actor each step (it re-arms while the hold lasts). */
+  holdPause: 2,
 } as const;
 
 /** Second Take cue core: slain trash returns once as a harmless stand-in that bursts into paint. */

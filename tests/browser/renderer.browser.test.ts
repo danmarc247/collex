@@ -39,6 +39,7 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
     'shift',
     'grain',
     'grade',
+    'collapse',
     'vignette',
     'fxaa',
   ]);
@@ -48,5 +49,27 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
   pipeline.controls.flash = 0.5;
   pipeline.render();
   expect(renderer.info.render.triangles).toBeGreaterThan(0);
+
+  // The Collapse step compiles on the fallback too: on, mid-corridor, then the hairline on black.
+  pipeline.controls.collapse = {
+    on: true,
+    split: 0.08,
+    exposure: 3,
+    burn: 1,
+    wire: 0.5,
+    corridor: 1,
+    prism: 0.5,
+    time: 30,
+    black: 0,
+    line: -1,
+  };
+  await new Promise(requestAnimationFrame);
+  pipeline.render();
+  pipeline.controls.collapse = { ...pipeline.controls.collapse, black: 1, line: 0.2 };
+  await new Promise(requestAnimationFrame);
+  pipeline.render();
+  pipeline.controls.collapse = { ...pipeline.controls.collapse, on: false };
+  await new Promise(requestAnimationFrame);
+  pipeline.render();
   renderer.dispose();
 });

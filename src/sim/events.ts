@@ -107,6 +107,11 @@ export type SimEvent =
   | { type: 'compliance'; delta: number; reason: string }
   | { type: 'friction'; delta: number; reason: string }
   | { type: 'bark'; speaker: string; line: string }
-  | { type: 'exitOpen'; x: number; z: number };
+  | { type: 'exitOpen'; x: number; z: number }
+  /**
+   * Hangar-00: the player made no attack for the whole quiet stretch; emitted once per visit;
+   * the game answers with the Collapse sequence. `tick` is the step it fired on.
+   */
+  | { type: 'collapse'; x: number; z: number; tick: number };
 
 export type SimEventType = SimEvent['type'];

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { AudioMix, ListenerState } from '../engine/audio/api';
+import { idleCollapse } from '../engine/fx/collapse';
 import { createInput } from '../engine/input';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { pickTier, QUALITY, type Quality, type TierName } from '../engine/quality';
@@ -14,13 +15,14 @@ import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
+import { type CollapseFrame, createCollapse } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import type { HudIntents, Settings } from './hud/state';
 import { createHudSync } from './hudSync';
 import type { GameModules } from './modules';
-import { storeSave, storeSettings, storeStory } from './storage';
+import { clearProgress, storeSave, storeSettings, storeStory } from './storage';
 import type { FrameInfo, View, ViewContext } from './view/types';
 
 /** Tuning of the loop and of screen feedback. Simulation rules live in src/sim. */
@@ -127,7 +129,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start') {
         flow.send({ type: 'START' });
         void audio?.unlock();
-      } else if (action === 'pause') flow.send({ type: 'PAUSE' });
+      } else if (action === 'newTake') newTake();
+      else if (action === 'pause') flow.send({ type: 'PAUSE' });
       else if (action === 'resume') flow.send({ type: 'RESUME' });
       else if (action === 'respawn') {
         pending.push({ type: 'respawn' });
@@ -167,6 +170,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let fps = 0;
   let disposed = false;
   let lastTime = performance.now();
+  /** The Collapse (Act IV finale) and the tick it began on (test mode runs it on stepped time). */
+  const collapse = createCollapse();
+  let collapseTick = 0;
+  /** Set while a new take wipes the save: nothing may write it back before the reload. */
+  let wiping = false;
   rig.snap(focus.x, focus.z);
 
   const run = () => sim.world.get(Run);
@@ -205,10 +213,51 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         fadeGoal = 1;
         pipeline.controls.fade = 1;
         void buildViews();
-      }
+      } else if (e.type === 'collapse') startCollapse();
     }
     a.dodge = false;
     a.interact = false;
+  }
+
+  /** The `collapse` event: the sequence starts from wherever the camera is now. */
+  function startCollapse(): void {
+    if (collapse.active) return;
+    const cam = rig.camera;
+    collapseTick = tick();
+    collapse.start(
+      {
+        from: { x: cam.position.x, y: cam.position.y, z: cam.position.z },
+        target: rig.target(),
+        fov: cam.fov,
+        far: cam.far,
+      },
+      settings.reducedMotion,
+    );
+    store.setState({ openStation: null });
+    hud.toggleInventory(false);
+  }
+
+  /** Seconds the Collapse moves on this frame: stepped time in test mode, the frame time otherwise. */
+  function collapseFrame(dt: number): CollapseFrame | null {
+    if (!collapse.active) return null;
+    if (flow.state !== 'playing') return collapse.frame;
+    return testMode ? collapse.seek((tick() - collapseTick) * STEP) : collapse.advance(dt);
+  }
+
+  /** [START NEW TAKE]: the run and the story start over. In test mode the page stays. */
+  function newTake(): void {
+    if (!testMode) {
+      wiping = true;
+      void clearProgress().then(() => location.reload());
+      return;
+    }
+    collapse.reset();
+    rig.setOverride(null);
+    pipeline.controls.collapse = idleCollapse();
+    pipeline.controls.fade = 0;
+    audio?.collapse?.(null);
+    pending.push({ type: 'travel', to: 'hub' });
+    flow.send({ type: 'START' });
   }
 
   /** Interact next to a vendor opens its panel; anything else is left to the simulation. */
@@ -297,8 +346,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const time = Math.max(0, (t - 1 + alpha) / 60);
     const events = frameEvents.splice(0);
     feedback(events);
+    const cf = collapseFrame(dt);
 
     const playing = flow.state === 'playing';
+    if (cf) rig.setOverride(cf.camera ?? null);
     rig.update(p, playing && !hud.capturesInput() ? aim : null, dt, time);
     const frame: FrameInfo = { tick: t, alpha, time, dt, focus: p, azimuth: rig.azimuth };
     if (!rebuilding) for (const v of views) v.update(sim, events, frame);
@@ -313,11 +364,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     c.flash = flash;
     c.fade += (fadeGoal - c.fade) * Math.min(1, dt / GAME.fade);
     c.focus = rig.camera.position.distanceTo(new THREE.Vector3(p.x, 0.9, p.z));
+    if (cf) {
+      // The Collapse owns the lens: no hit feedback, its own split, fade and blackout.
+      c.shift = 0;
+      c.flash = 0;
+      c.fade = cf.fade;
+      c.collapse = cf.post;
+    }
 
     const listener: ListenerState = { x: p.x, z: p.z, azimuth: rig.azimuth, tick: t };
     if (audio) {
       audio.handle(events, listener);
       audio.update(listener, mixFor(p), dt);
+      audio.collapse?.(cf ? cf.audio : null);
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
@@ -331,9 +390,18 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       { w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight },
       dt,
     );
-    if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
+    if (r?.flow === 'dead' && flow.state !== 'dead' && !cf) flow.send({ type: 'DIED' });
+    // After the black hold: straight to the empty title.
+    if (cf?.phase === 'done' && flow.state !== 'title') flow.send({ type: 'TITLE' });
     if (r && r.scene !== 'hub' && store.getState().openStation) patch.openStation = null;
-    store.setState({ ...patch, flow: flow.state, decay, fps: opts.showFps ? fps : 0 });
+    store.setState({
+      ...patch,
+      flow: flow.state,
+      decay,
+      fps: opts.showFps ? fps : 0,
+      collapse: cf?.hud ?? 'none',
+      finaleOpen: modules.narrator?.finaleOpen?.() ?? false,
+    });
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
@@ -350,7 +418,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
     const playing = flow.state === 'playing' && !rebuilding;
     if (playing) {
-      if (!hud.capturesInput()) {
+      if (collapse.active) {
+        // The Collapse takes the controls away: K-04 stands still in the water.
+        actions.moveX = actions.moveZ = 0;
+        actions.attack = false;
+        actions.moveTo = null;
+      } else if (!hud.capturesInput()) {
         readInput(dt);
         if (input.pressed('inventory')) hud.toggleInventory();
       } else {
@@ -382,7 +455,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   function persist(): void {
     sinceSave = 0;
-    if (testMode) return;
+    if (testMode || wiping) return;
     void storeSave(toSave(sim));
     const story = modules.narrator?.save();
     if (story) void storeStory(story);
@@ -495,6 +568,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         })),
         exitOpen: run()?.exitOpen ?? false,
         openStation: store.getState().openStation,
+        collapse: collapse.frame ? { phase: collapse.frame.phase, t: collapse.frame.t } : null,
       };
     },
     dispose() {

@@ -47,6 +47,8 @@ export interface Probe {
   stations: { kind: string; x: number; z: number; dist: number }[];
   exitOpen: boolean;
   openStation: string | null;
+  /** The Collapse sequence: phase and seconds since it began, or null when it is not running. */
+  collapse: { phase: string; t: number } | null;
 }
 
 declare global {

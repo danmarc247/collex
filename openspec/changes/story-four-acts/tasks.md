@@ -27,3 +27,14 @@
 - [ ] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices (done: conversation panel), interface decay from `progress()`
 - [ ] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open
 - [ ] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines
+
+## 6. Finale stage and the Collapse
+
+- [x] 6.1 Scene `hangar` (Hangar-00): hand-built level, registered in sim, boot, audio zone and place names; gate travel
+- [x] 6.2 Stage system: cue, the Ensemble, the hold, the quiet window and the `collapse` event; unit tests
+- [x] 6.3 Collapse timeline (`src/game/collapse.ts`), camera override hook, `collapse` post step (TSL), wired in `game.ts` on stepped time in test mode; reduced-motion fade
+- [x] 6.4 Collapse audio: low-pass to 28 Hz rumble, 180 Hz to 14,200 Hz sine, hard mute on the cut
+- [x] 6.5 HUD: blinking `>` cursor, the empty title with `[START NEW TAKE]`, gate button once chapter 15 is told
+- [x] 6.6 Tests: timeline and audio units, renderer step order, end-to-end boot within the low budget and the run to the title
+- [ ] 6.7 Chorus of telemetry (audio layer 2: the player's own sounds pitched and panned into a roar)
+- [ ] 6.8 The Interlocutor and his lines on stage; actors lying flat with clipboards; paint lifting off the floor in phase 2

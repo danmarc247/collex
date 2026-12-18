@@ -21,12 +21,17 @@ import {
 } from '../traits';
 import { ENEMY, PLAYER, RATING, STIM, TRAVEL } from '../tuning';
 import { spawnEnemy } from './combat';
-import { emit, inventory, must, run, type SimInternal } from './internal';
+import { emit, inventory, must, newStageScratch, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { spawnProps } from './props';
 import { addFriction } from './rating';
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
+/**
+ * Hand-built stages the gate also leads to. The simulation does not know the story: the game
+ * offers the hangar at the gate only once the story allows it (see game/story/narrator.ts).
+ */
+const STAGES: readonly SceneId[] = ['hangar'];
 
 /** Level of the enemies a scene spawns. */
 export function sceneLevel(scene: SceneId, depth: number): number {
@@ -118,6 +123,7 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   sim.pendingExplosions = [];
   sim.guards = 0;
   sim.levelKills = 0;
+  sim.stage = newStageScratch();
 
   const r = run(world);
   sim.level = built;
@@ -164,7 +170,8 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   r.depth = depth;
   r.nearStation = '';
   r.nearStationIndex = -1;
-  r.exitOpen = scene !== 'hub' && sim.guards === 0;
+  // The hangar has no exit: it ends in the Collapse (or the pause menu's way back).
+  r.exitOpen = scene !== 'hub' && !STAGES.includes(scene) && sim.guards === 0;
   if (scene === 'stacks') r.bestDepth = Math.max(r.bestDepth, depth);
   world.set(Run, r);
 
@@ -221,7 +228,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
     return true;
   }
   if (r.scene === 'hub') {
-    if (r.nearStation !== 'gate' || !SECTORS.includes(to)) return false;
+    if (r.nearStation !== 'gate' || !(SECTORS.includes(to) || STAGES.includes(to))) return false;
     loadLevel(sim, to, to === 'stacks' ? Math.max(1, depth ?? 1) : 0);
     return true;
   }

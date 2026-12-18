@@ -28,8 +28,11 @@ export type Command =
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };
 
-/** Scenes the simulation can hold. 'stacks' is the endless dungeon; depth counts floors. */
-export type SceneId = 'reference' | 'hub' | 'tenement' | 'foundry' | 'stacks';
+/**
+ * Scenes the simulation can hold. 'stacks' is the endless dungeon; depth counts floors.
+ * 'hangar' is Hangar-00, the hand-built finale stage (Act IV).
+ */
+export type SceneId = 'reference' | 'hub' | 'tenement' | 'foundry' | 'stacks' | 'hangar';
 
 /** Device-independent input for one simulation step. Systems read actions, never raw keys. */
 export interface Actions {

@@ -7,7 +7,7 @@ import { buildNav } from './nav';
 import { createRng, deriveSeed } from './rng';
 import type { Sim, SimOptions } from './sim';
 import { enterLevel, levelSeed, refreshStats, restockLevel } from './systems/flow';
-import { must, newPlayerScratch, type SimInternal } from './systems/internal';
+import { must, newPlayerScratch, newStageScratch, type SimInternal } from './systems/internal';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
 export type { SimInternal } from './systems/internal';
@@ -63,6 +63,7 @@ export function createSim(opts: SimOptions): Sim {
     noPickup: new Set(),
     statsDirty: true,
     traveled: false,
+    stage: newStageScratch(),
   };
   enterLevel(sim, level, scene, depth);
   refreshStats(sim);

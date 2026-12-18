@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const SCENES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
+const SCENES = ['reference', 'hub', 'tenement', 'foundry', 'stacks', 'hangar'] as const;
 const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
 
 /** GAME.md, Quality bar: budgets for one frame. */

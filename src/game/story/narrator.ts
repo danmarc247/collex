@@ -4,6 +4,9 @@ import { Clock, Run } from '../../sim/traits';
 import type { Narrator, NarratorConversation } from '../modules';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 
+/** Chapter whose telling opens Hangar-00 at the gate (chapter 15 is told at the gate). */
+export const FINALE_GATE_CHAPTER = 15;
+
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
 
@@ -88,6 +91,7 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       dirty = true;
     },
     decay: () => Math.min(1, Math.max(0, director.progress())) * STORY_DECAY,
+    finaleOpen: () => director.seenChapters().includes(FINALE_GATE_CHAPTER),
     save() {
       if (!dirty) return null;
       dirty = false;

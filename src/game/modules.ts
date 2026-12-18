@@ -26,6 +26,8 @@ export interface Narrator {
   decay(): number;
   /** Serialized story state for saving, or null when nothing changed. */
   save(): string | null;
+  /** True once the story lets the gate offer Hangar-00 (the finale stage). */
+  finaleOpen?(): boolean;
 }
 
 /**
