@@ -91,7 +91,7 @@ flowchart TD
 
 - Documentation first. The rulebook states the code's numbers, so a later code change must change a spec in the same PR.
 - Where code and spec disagree the code wins in this change, and the difference is listed below.
-- Scenarios that the code cannot satisfy yet (conditional affixes) are kept, so the test list shows the gap.
+- Conditional affixes, Strip Paint, Re-Socket and Second Take are now implemented and tested.
 
 ## Risks
 
@@ -107,10 +107,10 @@ These have no value in code. The specs describe the rule in words.
 3. Mapping from Friction (and story progress) to interface decay. The HUD sets decay 0 today.
 4. Compliance presentation bands (louder audio, loot beams, telescreen praise).
 5. Friction decay or spend rule.
-6. Gating of conditional affixes (crit vs staggered, damage vs elites, armour in paint, move speed after dodge).
+6. (resolved) Gating of conditional affixes.
 7. Use of the boss tier multiplier (no boss flag in the drop roll).
 8. Whether the foundry boss is an elite.
-9. Effect of the Second Take cue core.
+9. (resolved) Effect of the Second Take cue core.
 10. Unique mechanics of the Prop-Tool.
 11. Trigger for the `fellFor` counter.
 12. Save timing.
@@ -126,7 +126,7 @@ These have no value in code. The specs describe the rule in words.
 |---|---|---|---|
 | Field of view | `GAME.md`: 50 to 60 degrees | 46 degrees | code, flagged |
 | Click-to-move arrival | alpha: within 0.5 m | 0.3 m | code |
-| Conditional affixes | alpha: conditional | summed into the sheet unconditionally (only the rifle stillness crit is gated) | spec rule is kept; scenarios will fail until code gates them |
+| Conditional affixes | alpha: conditional | gated per hit or step (`sim.p.cond`; the HUD sheet still shows them summed) | resolved, code now follows the spec |
 | Boss tier multiplier | tier table | `TIER_BOSS_MULT` exists, `rollDrops` has no boss flag | inert, listed |
 | Foundry boss | brief: boss | generated with elite true (x2.6 health, x1.4 damage; 4514 health, 52.1 damage at level 3) | code, to confirm |
 | Boss attack order | code comment lists sweep first | cycle starts with the slam | actual behaviour |
@@ -137,4 +137,5 @@ These have no value in code. The specs describe the rule in words.
 | Prop-Tool | unique | uses baton stats | code |
 | Friction decay | brief: story decay | Friction never decays | code |
 | Compliance thresholds | brief: audio, beams, praise | only loot chance in code | code |
-| Stations | bible: Strip Paint, Re-Socket | not implemented | code |
+| Stations | bible: Strip Paint, Re-Socket | implemented at the Prop Table (tape cost); Re-Socket rerolls both socketed gems | resolved |
+| Second Take cue core | cue: stand-in returns | implemented: one stand-in per slain non-elite trash enemy (`Enemy.standIn`), view draws it translucent | resolved, view work pending |

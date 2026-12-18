@@ -443,3 +443,11 @@ export const BARKS = {
   summon: { speaker: 'understudy', line: 'Places, everyone.' },
   frozen: { speaker: 'intercom', line: 'Sorry. Sorry. Going again from the top.' },
 } as const;
+
+/** Second Take cue core: slain trash returns once as a harmless stand-in that bursts into paint. */
+export const SECOND_TAKE = {
+  /** Enemy kinds that count as trash. Elites and bosses never return. */
+  trashKinds: ['standin', 'runner', 'drone', 'heretic'] as readonly EnemyKind[],
+  /** Paint blob radius in metres when a stand-in bursts. */
+  burstRadius: 1.6,
+};

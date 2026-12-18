@@ -9,11 +9,11 @@
 ## 3. Weapons
 - [ ] 3.1 Tests cover every scenario in specs/weapons/spec.md
 - [ ] 3.2 Decide weapon swap during an attack and write the rule
-- [ ] 3.3 Decide the Prop-Tool unique mechanics and the Second Take effect
+- [ ] 3.3 Decide the Prop-Tool unique mechanics (Second Take effect done)
 
 ## 4. Damage model
 - [ ] 4.1 Tests cover every scenario in specs/damage-model/spec.md, including worked examples A to K
-- [ ] 4.2 Gate conditional affixes in `src/sim/items/stats.ts`; scenarios for them fail until then
+- [x] 4.2 Gate conditional affixes in `src/sim/items/stats.ts`; scenarios for them fail until then
 
 ## 5. Enemies
 - [ ] 5.1 Tests cover every scenario in specs/enemies/spec.md
@@ -25,7 +25,7 @@
 
 ## 7. Economy and stations
 - [ ] 7.1 Tests cover every scenario in specs/economy-stations/spec.md
-- [ ] 7.2 Decide on Strip Paint and Re-Socket stations
+- [x] 7.2 Decide on Strip Paint and Re-Socket stations
 
 ## 8. Rating
 - [ ] 8.1 Tests cover every scenario in specs/rating/spec.md

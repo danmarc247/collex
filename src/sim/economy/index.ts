@@ -6,6 +6,7 @@ import {
   findOwned,
   generateItem,
   MAX_CALIBRATION,
+  makeGem,
   makePropBrick,
   recomputeValue,
   removeItem,
@@ -46,11 +47,17 @@ import {
   REROLL_BASE,
   REROLL_PER_LEVEL,
   REROLL_TIER_MULT,
+  RESOCKET_BASE,
+  RESOCKET_PER_LEVEL,
   STIM_PRICE_BASE,
   STIM_PRICE_GROWTH,
+  STRIP_PAINT_BASE,
+  STRIP_PAINT_CELLS_PER_TAPE,
   SUPERVISOR_COUNT,
   SUPERVISOR_TIER,
 } from './tuning';
+
+const PAINT_VOID = 7;
 
 /** The value type of the VendorStock trait. */
 export interface StockShape {
@@ -69,6 +76,8 @@ export interface EconomyCtx {
   events: SimEvent[];
   level: number;
   friction: number;
+  /** Paint cells of the current level (one byte per cell). Needed for Strip Paint. */
+  paint?: Uint8Array;
 }
 
 /* ---------- prices ---------- */
@@ -88,6 +97,21 @@ export function calibrateCost(item: Item): number {
 
 export function rerollCost(item: Item): number {
   return Math.round((REROLL_BASE + REROLL_PER_LEVEL * item.level) * REROLL_TIER_MULT[item.tier]);
+}
+
+export function resocketCost(item: Item): number {
+  return Math.round((RESOCKET_BASE + RESOCKET_PER_LEVEL * item.level) * REROLL_TIER_MULT[item.tier]);
+}
+
+/** Cells that Strip Paint would clear (every painted cell except VOID). */
+export function paintedCells(paint: Uint8Array): number {
+  let n = 0;
+  for (const c of paint) if (c !== 0 && c !== PAINT_VOID) n++;
+  return n;
+}
+
+export function stripPaintCost(cells: number): number {
+  return STRIP_PAINT_BASE + Math.ceil(cells / STRIP_PAINT_CELLS_PER_TAPE);
 }
 
 /* ---------- restock ---------- */
@@ -298,6 +322,36 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
   return true;
 }
 
+function stripPaint(ctx: EconomyCtx): boolean {
+  if (ctx.near !== 'proptable' || !ctx.paint) return deny(ctx, 'proptable');
+  const cells = paintedCells(ctx.paint);
+  if (cells === 0) return deny(ctx, 'proptable');
+  const cost = stripPaintCost(cells);
+  if (ctx.inv.currencies.tape < cost) return deny(ctx, 'proptable');
+  ctx.inv.currencies.tape -= cost;
+  for (let i = 0; i < ctx.paint.length; i++) if (ctx.paint[i] !== PAINT_VOID) ctx.paint[i] = 0;
+  emit(ctx, 'proptable', 'stripPaint', null);
+  ctx.events.push({ type: 'paintStripped', cells });
+  return true;
+}
+
+function resocket(frameId: number, ctx: EconomyCtx): boolean {
+  if (ctx.near !== 'proptable') return deny(ctx, 'proptable');
+  const frame = findOwned(ctx.inv, frameId);
+  const sk = frame?.sockets;
+  if (!frame || !sk || (!sk.lens && !sk.cue)) return deny(ctx, 'proptable');
+  const cost = resocketCost(frame);
+  if (ctx.inv.currencies.tape < cost) return deny(ctx, 'proptable');
+  ctx.inv.currencies.tape -= cost;
+  for (const kind of ['lens', 'cue'] as const) {
+    const old = sk[kind];
+    if (old) sk[kind] = makeGem(ctx.rng, ctx.inv, kind, old.level, old.tier);
+  }
+  recomputeValue(frame);
+  emit(ctx, 'proptable', 'resocket', frame);
+  return true;
+}
+
 /** Applies one economy command. Returns true when state changed; other commands return false untouched. */
 export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
   switch (cmd.type) {
@@ -323,6 +377,10 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
       return reroll(cmd.itemId, cmd.affixIndex, ctx);
     case 'socket':
       return socket(cmd.frameId, cmd.gemId, ctx);
+    case 'stripPaint':
+      return stripPaint(ctx);
+    case 'resocket':
+      return resocket(cmd.frameId, ctx);
     default:
       return false;
   }

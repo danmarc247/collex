@@ -1,5 +1,6 @@
 import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
+import { type ConditionalSheet, emptyConditionalSheet } from '../items/stats';
 import type { EffectId, InventoryState, Stats } from '../items/types';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
@@ -22,6 +23,10 @@ export interface PlayerScratch {
   stimSteps: number;
   stimPerStep: number;
   stats: Stats;
+  /** Gated conditional affix totals (see items/stats.ts). */
+  cond: ConditionalSheet;
+  /** Steps since the last dodge started. */
+  sinceDodge: number;
   effects: Set<EffectId>;
   hasWeapon: boolean;
   /** Click-to-move cost field toward the goal cell. */
@@ -146,6 +151,8 @@ export function newPlayerScratch(): PlayerScratch {
     stimSteps: 0,
     stimPerStep: 0,
     stats: {},
+    cond: emptyConditionalSheet(),
+    sinceDodge: 1e9,
     effects: new Set(),
     hasWeapon: false,
     moveField: new Uint16Array(0),

@@ -36,6 +36,8 @@ import { damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
 
 const STEP_S = 1 / 60;
+/** Steps after a dodge starts in which Move Speed after dodge applies. */
+const DODGE_SPEED_WINDOW = 120;
 const dir = { x: 0, z: 0 };
 
 /** Flat weapon damage for the current equipment. */
@@ -280,6 +282,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   }
   const stats = sim.p.stats;
   P.stateSteps++;
+  sim.p.sinceDodge++;
   if (P.iframes > 0) P.iframes--;
   if (P.dodgeCooldown > 0) P.dodgeCooldown--;
   if (sim.p.comboWindow > 0) sim.p.comboWindow--;
@@ -330,6 +333,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     sim.p.dodgeZ = dz / len;
     sim.p.dodgeScale = 1 + (stats.dodgeDistancePct ?? 0) / 100;
     P.state = 'dodge';
+    sim.p.sinceDodge = 0;
     P.stateSteps = 0;
     P.attackSteps = 0;
     P.iframes = DODGE.iframes;
@@ -370,7 +374,13 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     const paint = paintAt(sim, pos.x, pos.z);
     if (paint === Paint.OCHRE) factor *= PAINT_RULES.ochreSlow;
     else if (paint === Paint.CYAN) factor *= PAINT_RULES.cyanPlayerBoost;
-    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
+    const top =
+      PLAYER.speed *
+      (1 +
+        ((stats.moveSpeedPct ?? 0) +
+          (sim.p.sinceDodge < DODGE_SPEED_WINDOW ? sim.p.cond.speed_after_dodge : 0)) /
+          100) *
+      factor;
     const tx = ix * top;
     const tz = iz * top;
     const dvx = tx - vel.x;
@@ -458,7 +468,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
 function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
   for (const e of sim.world.query(Enemy, Position)) {
     const E = must(e.get(Enemy));
-    if (!E.awake) continue;
+    if (!E.awake || E.standIn) continue;
     const p = must(e.get(Position));
     if ((p.x - x) ** 2 + (p.z - z) ** 2 <= range * range) return true;
   }

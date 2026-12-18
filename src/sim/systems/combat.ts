@@ -14,11 +14,11 @@ import {
   Run,
   Velocity,
 } from '../traits';
-import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING } from '../tuning';
+import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING, SECOND_TAKE } from '../tuning';
 import { moveCircle } from './collide';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
-import { paintCell, splatBlob } from './paint';
+import { paintAt, paintCell, splatBlob } from './paint';
 import { onKill } from './rating';
 
 /** hp/damage multiplier of an enemy level. */
@@ -83,7 +83,7 @@ export function wakePack(sim: SimInternal, pack: number): void {
   const fragile = sim.fragileNext;
   for (const e of sim.world.query(Enemy)) {
     const E = must(e.get(Enemy));
-    if (E.pack !== pack || E.awake) continue;
+    if (E.standIn || E.pack !== pack || E.awake) continue;
     E.awake = true;
     E.state = 'chase';
     E.stateSteps = 0;
@@ -119,12 +119,12 @@ export interface HitOpts {
   leech?: boolean;
 }
 
-function critOf(sim: SimInternal): { chance: number; mult: number } {
+function critOf(sim: SimInternal, staggered: boolean): { chance: number; mult: number } {
   const s = sim.p.stats;
   const pl = sim.player ? sim.player.get(Player) : undefined;
   const still = pl && pl.weaponClass === 'rifle' && pl.stillSteps >= 240 ? (s.stillCritPct ?? 0) : 0;
   return {
-    chance: (PLAYER.baseCritPct + (s.critPct ?? 0)) / 100,
+    chance: (PLAYER.baseCritPct + (s.critPct ?? 0) + (staggered ? sim.p.cond.crit_vs_staggered : 0)) / 100,
     mult: PLAYER.critMult + ((s.critDamagePct ?? 0) + still) / 100,
   };
 }
@@ -133,11 +133,21 @@ function critOf(sim: SimInternal): { chance: number; mult: number } {
 export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts): number {
   if (!sim.world.has(e) || !e.has(Enemy)) return 0;
   const E = must(e.get(Enemy));
+  if (E.standIn) {
+    burstStandIn(sim, e);
+    return 0;
+  }
   const S = ENEMY_STATS[E.kind];
   let crit = o.forceCrit ?? false;
   let amount = raw;
+  // Damage vs. Elites applies to weapon hits only (not to barrel explosions).
+  const weaponHit = o.crit !== undefined || o.forceCrit !== undefined;
+  if (weaponHit && E.elite && sim.p.cond.dmg_vs_elites > 0) {
+    const pct = sim.p.stats.damagePct ?? 0;
+    amount *= (100 + pct + sim.p.cond.dmg_vs_elites) / (100 + pct);
+  }
   if (o.crit) {
-    const c = critOf(sim);
+    const c = critOf(sim, E.state === 'stagger');
     crit = sim.rng.combat.chance(c.chance);
     if (crit) amount *= c.mult;
   }
@@ -218,7 +228,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   sim.p.energyGain += PLAYER.energyPerKill;
   // Becomes a corpse: same entity id, so the view can play the death on the same mesh.
   e.remove(Enemy, Health, Body, Velocity);
-  e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
+  const returns = sim.p.effects.has('second_take') && !E.elite && SECOND_TAKE.trashKinds.includes(E.kind);
+  e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps, returns }));
   sim.enemyExtra.delete(e);
   if (extra?.guard) {
     sim.guards--;
@@ -245,7 +256,47 @@ export function corpseStep(sim: SimInternal): void {
       emit(sim, { type: 'splat', x: p.x, z: p.z, radius: 0.5, paint: Paint.FOAM, angle: 0, streak: 0 });
     }
     emit(sim, { type: 'foam', x: p.x, z: p.z });
+    if (c.returns) spawnStandIn(sim, c.kind, p.x, p.z);
     e.destroy();
+  }
+}
+
+/** Second Take: a translucent stand-in with no behaviour, no loot and no kill credit. */
+function spawnStandIn(sim: SimInternal, kind: EnemyKind, x: number, z: number): void {
+  const angle = sim.rng.combat.range(-Math.PI, Math.PI);
+  const e = sim.world.spawn(
+    Enemy({ kind, state: 'idle', pack: -1, level: 1, awake: true, standIn: true }),
+    Position({ x, z }),
+    PrevPosition({ x, z }),
+    Facing({ angle, prev: angle }),
+    Velocity,
+    Body({ radius: ENEMY_STATS[kind].radius }),
+    Health({ hp: 1, max: 1 }),
+  );
+  emit(sim, { type: 'standInSpawn', entity: e as number, kind, x, z });
+}
+
+/** Bursts a stand-in into crimson paint (or the active lens colour) and removes it. */
+function burstStandIn(sim: SimInternal, e: Entity): void {
+  const E = must(e.get(Enemy));
+  const p = must(e.get(Position));
+  const radius = SECOND_TAKE.burstRadius * (1 + (sim.p.stats.splatterPct ?? 0) / 100);
+  splatBlob(sim, p.x, p.z, radius, killPaint(sim, false), sim.rng.combat.range(0, Math.PI * 2));
+  emit(sim, { type: 'standInBurst', entity: e as number, kind: E.kind, x: p.x, z: p.z, radius });
+  e.destroy();
+}
+
+/** Stand-ins burst when the player walks into them. */
+export function standInStep(sim: SimInternal): void {
+  const pe = sim.player;
+  if (!pe || run(sim.world).flow !== 'playing') return;
+  const pp = must(pe.get(Position));
+  const pr = must(pe.get(Body)).radius;
+  for (const e of sim.world.query(Enemy, Position, Body)) {
+    if (!must(e.get(Enemy)).standIn) continue;
+    const p = must(e.get(Position));
+    const r = pr + must(e.get(Body)).radius;
+    if ((p.x - pp.x) ** 2 + (p.z - pp.z) ** 2 <= r * r) burstStandIn(sim, e);
   }
 }
 
@@ -278,7 +329,9 @@ export function hurtPlayer(
     }
     return false;
   }
-  const armor = Math.max(0, sim.p.stats.armor ?? 0);
+  const pp = must(pe.get(Position));
+  const inPaint = paintAt(sim, pp.x, pp.z) !== Paint.NONE;
+  const armor = Math.max(0, (sim.p.stats.armor ?? 0) + (inPaint ? sim.p.cond.armor_in_paint : 0));
   const amount = Math.max(1, Math.round(((raw * PLAYER.armorScale) / (PLAYER.armorScale + armor)) * 10) / 10);
   h.hp = Math.max(0, h.hp - amount);
   pe.set(Health, h);

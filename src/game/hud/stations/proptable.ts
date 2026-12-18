@@ -1,4 +1,6 @@
-/** Prop Table: SCRAP and CALIBRATE bag items; socket a lens or cue into a Rig Frame. */
+/** Prop Table: SCRAP and CALIBRATE bag items; STRIP PAINT; RE-SOCKET; socket a lens or cue into a Rig Frame. */
+
+import { resocketCost } from '../../../sim/economy';
 import type { Item } from '../../../sim/items/types';
 import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';
@@ -72,6 +74,21 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
     },
     { key: 'socket:go', testid: 'socket-go', disabled: !ready },
   );
+  const frame = frames.find((f) => f.id === local.frameId) ?? null;
+  const hasGems = !!frame?.sockets && (!!frame.sockets.lens || !!frame.sockets.cue);
+  const reCost = frame ? resocketCost(frame) : 0;
+  const reGo = ui.button(
+    STR.proptable.reSocket(reCost),
+    () => {
+      if (frame) intents.command({ type: 'resocket', frameId: frame.id });
+    },
+    { key: 'resocket:go', testid: 'resocket-go', disabled: !hasGems || s.currencies.tape < reCost },
+  );
+  const strip = ui.button(STR.proptable.stripPaint, () => intents.command({ type: 'stripPaint' }), {
+    key: 'strippaint:go',
+    testid: 'strippaint-go',
+    disabled: s.currencies.tape < 4,
+  });
   return [
     section(STR.proptable.bag, bag),
     section(
@@ -81,6 +98,13 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
       h('h4', { text: STR.proptable.pickGem }),
       gemList,
       go,
+    ),
+    section(
+      STR.proptable.services,
+      strip,
+      h('p', { class: 'muted', text: STR.proptable.stripPaintNote }),
+      reGo,
+      h('p', { class: 'muted', text: STR.proptable.reSocketNote }),
     ),
   ];
 }

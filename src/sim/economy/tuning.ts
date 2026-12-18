@@ -31,3 +31,10 @@ export const CALIBRATE_STEP = 0.35;
 export const REROLL_BASE = 12;
 export const REROLL_PER_LEVEL = 4;
 export const REROLL_TIER_MULT: Record<Tier, number> = { 1: 1, 2: 1.3, 3: 1.8, 4: 2.5, 5: 3.5, 6: 5 };
+
+/** Strip Paint: tape = base + ceil(painted cells / cells per tape). VOID tiles are not paint and stay. */
+export const STRIP_PAINT_BASE = 3;
+export const STRIP_PAINT_CELLS_PER_TAPE = 40;
+/** Re-Socket: tape = (base + per level * item level) * tier multiplier, rerolls the socketed gems. */
+export const RESOCKET_BASE = 8;
+export const RESOCKET_PER_LEVEL = 2;

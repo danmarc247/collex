@@ -241,6 +241,12 @@ export const STR = {
     framesNone: 'No Rig Frame in the bag or on set.',
     gemsNone: 'No lens or cue in the bag.',
     doSocket: 'SOCKET',
+    services: 'SERVICES',
+    stripPaint: 'STRIP PAINT',
+    stripPaintNote: 'Clears every stain on this floor. Cost: 3 Tape & Bolts plus 1 per 40 stained tiles.',
+    reSocket: (cost: number) => `RE-SOCKET (${cost} Tape & Bolts)`,
+    reSocketNote:
+      "Pick a Rig Frame. Its lens and cue are swapped for fresh ones, at the production's discretion.",
     frame: 'FRAME',
     gem: 'GEM',
   },

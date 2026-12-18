@@ -9,7 +9,7 @@ The hub SHALL hold seven stations (Merchant-09, the Gaffer, the Script Superviso
 | The Gaffer | buy lens gems | Scrip |
 | The Script Supervisor | buy cue cores; shows the telemetry log | Redactions |
 | Vending Machine | gamble | Scrip |
-| Prop Table | scrap, calibrate, socket | Tape & Bolts (calibrate) |
+| Prop Table | scrap, calibrate, socket, strip paint, re-socket | Tape & Bolts (calibrate) |
 | Dubbing Booth | reroll | Scrip |
 | Gate | travel to tenement, foundry, stacks | none |
 | Exit (in sectors) | interact, onward travel | none |
@@ -325,6 +325,25 @@ A lens gem SHALL fit the lens socket and a cue core the cue socket of a Rig Fram
 #### Scenario: Cue goes to the cue socket
 - **WHEN** a cue core is socketed
 - **THEN** the cue socket holds it and the lens socket is unchanged
+
+### Requirement: Prop Table strip paint and re-socket
+Strip Paint SHALL clear every painted cell of the current level except void tiles and cost 3 Tape & Bolts plus 1 per 40 painted cells, rounded up. It SHALL be refused when no cell is painted or tape is short. Re-Socket SHALL replace each socketed lens and cue of a Rig Frame with a freshly rolled gem of the same kind, level and tier and cost (8 plus 2 per item level) times the reroll tier multiplier in Tape & Bolts. It SHALL be refused for a frame without gems or when tape is short. Both work only near the Prop Table.
+
+#### Scenario: Strip Paint clears the floor
+- **WHEN** 85 cells are painted, one is void and the player has 10 tape near the Prop Table
+- **THEN** the cost is 6, 4 tape remain, no painted cell remains, the void stays and a paintStripped event with 85 cells is emitted
+
+#### Scenario: Strip Paint is refused without cause
+- **WHEN** strip paint is commanded with short tape, away from the Prop Table or with nothing painted
+- **THEN** nothing changes and no tape is spent
+
+#### Scenario: Re-Socket rerolls the gems
+- **WHEN** re-socket is commanded for a frame with a lens and a cue and enough tape
+- **THEN** both gems are replaced by new gems of the same kind and level and the cost is spent
+
+#### Scenario: Re-Socket refuses an empty frame
+- **WHEN** re-socket is commanded for a frame without gems
+- **THEN** nothing changes and no tape is spent
 
 ### Requirement: Dubbing Booth reroll
 A reroll SHALL replace the affix at a chosen index of an owned gear item with a different valid affix, rolled at the item's level, and SHALL cost round((12 plus 4 times item level) times the tier factor) Scrip. Tier factors: 1.0, 1.3, 1.8, 2.5, 3.5, 5.0. A paradox affix SHALL be replaced by another paradox affix. The Scrip SHALL be spent only when a new affix was found. The affix count SHALL not change.

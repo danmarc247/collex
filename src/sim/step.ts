@@ -2,7 +2,7 @@ import type { Actions } from './actions';
 import { applyEconomyCommand } from './economy';
 import { updateFlow } from './nav';
 import type { Sim } from './sim';
-import { corpseStep } from './systems/combat';
+import { corpseStep, standInStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
   interactStep,
@@ -14,6 +14,7 @@ import {
 } from './systems/flow';
 import { inventory, must, run, type SimInternal } from './systems/internal';
 import { pickupStep } from './systems/loot';
+import { paintGrid } from './systems/paint';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
@@ -57,6 +58,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       events: sim.events,
       level: restockLevel(sim),
       friction: r.friction,
+      paint: paintGrid(sim).cells,
     });
     sim.statsDirty = true;
   }
@@ -80,6 +82,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
   }
+  standInStep(s);
   enemyStep(s);
   projectileStep(s);
   pendingHitStep(s);

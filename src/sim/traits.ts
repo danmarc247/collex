@@ -124,10 +124,18 @@ export const Enemy = trait({
   speed: 0,
   /** Index of the attack being performed (kinds with several attacks). */
   attack: 0,
+  /**
+   * Second Take stand-in: a harmless returned trash enemy. It does not move, attack, drop loot or count
+   * as a kill; touching it (or hitting it) bursts it into paint. The view draws it translucent.
+   */
+  standIn: false,
 });
 
-/** A corpse waiting to dissolve into staging foam. Removed when steps reach 0. */
-export const Corpse = trait({ kind: 'standin' as EnemyKind, steps: 0 });
+/**
+ * A corpse waiting to dissolve into staging foam. Removed when steps reach 0.
+ * `returns`: Second Take is socketed, so a stand-in appears where the corpse dissolves.
+ */
+export const Corpse = trait({ kind: 'standin' as EnemyKind, steps: 0, returns: false });
 
 export type ProjectileKind = 'zap' | 'slug' | 'canister' | 'round' | 'pellet';
 export const Projectile = trait({

@@ -1,6 +1,6 @@
 import type { Actions, Command, SceneId } from '../actions';
 import { restock } from '../economy';
-import { itemEffects, removeItem, sheet } from '../items';
+import { conditionalSheet, itemEffects, removeItem, sheet } from '../items';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
@@ -71,7 +71,8 @@ export function ensurePlayer(sim: SimInternal): void {
 export function refreshStats(sim: SimInternal): void {
   sim.statsDirty = false;
   const inv = inventory(sim.world);
-  sim.p.stats = sheet(inv.equipped);
+  sim.p.stats = sheet(inv.equipped, { conditional: false });
+  sim.p.cond = conditionalSheet(inv.equipped);
   sim.p.effects = new Set(itemEffects(inv.equipped));
   const weapon = inv.equipped.weapon;
   sim.p.hasWeapon = !!weapon;

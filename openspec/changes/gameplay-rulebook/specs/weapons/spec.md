@@ -280,12 +280,24 @@ A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect
 |---|---|---|
 | Missed Mark | An enemy whose strike meets the player's dodge iframes freezes for 108 steps (1.8 s) and a bark is emitted; bosses are immune | +4 percent dodge cooldown reduction (0.3) |
 | Budget Cut | 5 kills within 180 steps make the next pack that wakes fragile: armour ignored and damage times 1.65 | +3 percent dodge cooldown reduction (0.3) |
-| Second Take | Reserved: slain trash returns as a harmless stand-in that bursts into paint (not acting yet) | +3 percent dodge cooldown reduction (0.3) |
+| Second Take | When a slain non-elite stand-in, runner, drone or heretic dissolves into foam, a harmless stand-in returns on the spot once; it never moves, attacks, drops loot or counts as a kill, and bursts into a paint blob of 1.6 m when the player touches or hits it | +3 percent dodge cooldown reduction (0.3) |
 | Cut to Black | A critical kill turns the kill cell into a void tile that no paint can overwrite | +3 percent crit chance (0.2) |
 
 #### Scenario: Missed Mark freezes
 - **WHEN** a stand-in's strike lands during the player's iframes with Missed Mark socketed
 - **THEN** the stand-in is frozen for 108 steps and then chases again
+
+#### Scenario: Second Take returns slain trash
+- **WHEN** a runner dies with Second Take socketed and its corpse dissolves
+- **THEN** one stand-in appears at its place, flagged standIn, and does not move or hurt the player
+
+#### Scenario: Second Take stand-in bursts
+- **WHEN** the player touches a returned stand-in, or hits it
+- **THEN** it bursts into a paint blob, no kill is counted and no loot drops
+
+#### Scenario: Second Take returns once and only trash
+- **WHEN** a returned stand-in bursts, or an elite or enforcer dies with Second Take socketed
+- **THEN** nothing returns
 
 #### Scenario: Boss is immune to Missed Mark
 - **WHEN** the understudy's strike lands during iframes

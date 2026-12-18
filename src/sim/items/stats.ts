@@ -1,3 +1,4 @@
+import { AFFIX_BY_ID } from './affixes';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
@@ -26,14 +27,48 @@ export function calibratedStats(item: Item): Stats {
   return out;
 }
 
-/** Total stats of everything equipped: calibrated base stats, affixes and socketed gems. */
-export function sheet(equipped: InventoryState['equipped']): Stats {
+/** Conditional affixes the sim gates itself (the rifle stillness crit is gated in combat and stays in the sheet). */
+export const GATED_AFFIX_IDS = [
+  'crit_vs_staggered',
+  'dmg_vs_elites',
+  'armor_in_paint',
+  'speed_after_dodge',
+] as const;
+export type GatedAffixId = (typeof GATED_AFFIX_IDS)[number];
+export type ConditionalSheet = Record<GatedAffixId, number>;
+
+const isGated = (id: string): boolean => (GATED_AFFIX_IDS as readonly string[]).includes(id);
+
+export function emptyConditionalSheet(): ConditionalSheet {
+  return { crit_vs_staggered: 0, dmg_vs_elites: 0, armor_in_paint: 0, speed_after_dodge: 0 };
+}
+
+/** Summed values of the gated conditional affixes of everything equipped. */
+export function conditionalSheet(equipped: InventoryState['equipped']): ConditionalSheet {
+  const out = emptyConditionalSheet();
+  for (const slot of ITEM_SLOTS) {
+    const item = equipped[slot];
+    if (!item) continue;
+    for (const af of item.affixes) if (isGated(af.id)) out[af.id as GatedAffixId] += af.value;
+  }
+  return out;
+}
+
+/**
+ * Total stats of everything equipped: calibrated base stats, affixes and socketed gems.
+ * With `{ conditional: false }` the gated conditional affixes are left out (the sim applies them per hit or per step).
+ */
+export function sheet(equipped: InventoryState['equipped'], opts?: { conditional?: boolean }): Stats {
+  const withCond = opts?.conditional ?? true;
   const out: Stats = {};
   for (const slot of ITEM_SLOTS) {
     const item = equipped[slot];
     if (!item) continue;
     for (const [k, v] of Object.entries(calibratedStats(item)) as [StatKey, number][]) add(out, k, v);
-    for (const af of item.affixes) add(out, af.stat, af.value);
+    for (const af of item.affixes) {
+      if (!withCond && AFFIX_BY_ID.get(af.id)?.group === 'conditional' && isGated(af.id)) continue;
+      add(out, af.stat, af.value);
+    }
     if (item.sockets) {
       for (const gem of [item.sockets.lens, item.sockets.cue]) {
         if (!gem) continue;

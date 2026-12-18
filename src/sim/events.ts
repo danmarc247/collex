@@ -81,11 +81,27 @@ export type SimEvent =
   | { type: 'explosion'; x: number; z: number; radius: number }
   | { type: 'static'; x: number; z: number; radius: number }
   | { type: 'stim' }
+  /** Second Take: a stand-in returned where a trash enemy fell. */
+  | { type: 'standInSpawn'; entity: number; kind: EnemyKind; x: number; z: number }
+  /** Second Take: a stand-in was touched and burst into paint. */
+  | { type: 'standInBurst'; entity: number; kind: EnemyKind; x: number; z: number; radius: number }
+  /** Prop Table cleared the floor paint; consumers drop their paint layer. */
+  | { type: 'paintStripped'; cells: number }
   | { type: 'equip'; item: Item }
   | {
       type: 'vendor';
       station: StationKind;
-      action: 'buy' | 'sell' | 'gamble' | 'scrap' | 'calibrate' | 'reroll' | 'socket' | 'denied';
+      action:
+        | 'buy'
+        | 'sell'
+        | 'gamble'
+        | 'scrap'
+        | 'calibrate'
+        | 'reroll'
+        | 'socket'
+        | 'stripPaint'
+        | 'resocket'
+        | 'denied';
       item: Item | null;
     }
   | { type: 'compliance'; delta: number; reason: string }

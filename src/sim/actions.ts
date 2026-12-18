@@ -16,6 +16,10 @@ export type Command =
   | { type: 'scrap'; itemId: number }
   /** Prop Table: raise calibration by one. */
   | { type: 'calibrate'; itemId: number }
+  /** Prop Table: clear all floor paint of the current level for tape. */
+  | { type: 'stripPaint' }
+  /** Prop Table: reroll the gems socketed in a Rig Frame for tape. */
+  | { type: 'resocket'; frameId: number }
   /** Dubbing Booth: reroll one affix. */
   | { type: 'reroll'; itemId: number; affixIndex: number }
   /** Put a lens gem or cue core (an inventory item) into a Rig Frame socket. */
