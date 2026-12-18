@@ -1,0 +1,311 @@
+## ADDED Requirements
+
+### Requirement: Session loop and scene graph
+A session SHALL cycle hub, sector, exit, hub. Scenes SHALL be hub, tenement, foundry and stacks (plus the reference scene for tests). The exit of the tenement SHALL lead to the foundry, the exit of the foundry SHALL lead to the hub, and the exit of a Stacks floor SHALL lead to the next floor. The player SHALL be able to travel from any sector straight back to the hub.
+
+```mermaid
+flowchart TD
+  T[Title screen] -->|START| H[Hub: Greenroom-04]
+  H -->|Gate: tenement| TE[Tenement Row<br/>enemy level 1]
+  H -->|Gate: foundry| FO[Foundry Vaults<br/>enemy level 3]
+  H -->|Gate: stacks| S1[The Stacks floor 1<br/>enemy level 3]
+  TE -->|elite room cleared, exit| FO
+  FO -->|boss room cleared, exit| H
+  S1 -->|elite room cleared, exit| S2[Floor 2<br/>level 4]
+  S2 -->|exit| S3[Floor 3<br/>level 6]
+  S3 -->|exit| SN[Floor n + 1<br/>level round 2 + 1.2 n]
+  TE -->|travel to hub| H
+  FO -->|travel to hub| H
+  S1 -->|travel to hub| H
+  SN -->|travel to hub| H
+  TE -->|death| D[Dead screen]
+  FO -->|death| D
+  S1 -->|death| D
+  SN -->|death| D
+  D -->|respawn: 20 percent Scrip lost| H
+```
+
+| From | Command | Needs | To |
+|---|---|---|---|
+| Hub | travel tenement, foundry or stacks | standing at the gate | that sector (stacks at the given depth, at least 1) |
+| Tenement | travel foundry, or interact at the exit | exit open | foundry, depth 0 |
+| Foundry | travel hub, or interact at the exit | exit open | hub |
+| Stacks floor d | travel stacks, or interact at the exit | exit open | stacks floor d plus 1 |
+| Any sector | travel hub | nothing | hub |
+| Hub | travel hub | not allowed | unchanged |
+| Dead | respawn | flow is dead | hub |
+
+#### Scenario: Gate to the tenement
+- **WHEN** a travel command to the tenement is processed while the player stands at the gate
+- **THEN** the scene is tenement, the player stands at its start and a level event is emitted
+
+#### Scenario: Gate needs presence
+- **WHEN** a travel command to the foundry is processed 5 m from the gate
+- **THEN** nothing happens
+
+#### Scenario: Tenement leads to the foundry
+- **WHEN** the tenement exit is used
+- **THEN** the scene is foundry at depth 0 and sectors cleared rose by 1
+
+#### Scenario: Foundry leads home
+- **WHEN** the foundry exit is used
+- **THEN** the scene is hub and sectors cleared rose by 1
+
+#### Scenario: Stacks descend
+- **WHEN** the exit of stacks floor 2 is used
+- **THEN** the scene is stacks at depth 3
+
+#### Scenario: Leaving early
+- **WHEN** a travel command to the hub is processed in a sector with the exit closed
+- **THEN** the scene is hub and sectors cleared did not rise
+
+### Requirement: Exit opens when the guards are dead
+Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry) before the exit. The enemies spawned in it SHALL be guards. The exit SHALL open in the step the last guard dies, emit an exitOpen event with the exit position, and SHALL be used with the interact action or a travel command while the player stands at it. The hub SHALL have no exit.
+
+| Sector | Guard room | Guards |
+|---|---|---|
+| Tenement Row | elite room | 4 to 7 enemies, 1 to 2 elite leaders of enforcer or runner, the rest the sector mix |
+| Foundry Vaults | boss room | the Understudy (elite) plus 3 to 4 escorts of enforcer or heretic |
+| The Stacks | elite room | 4 or more enemies at the floor's pack size, 1 to 2 elite leaders of enforcer, heretic or runner |
+
+#### Scenario: Exit opens
+- **WHEN** every enemy of the elite room is dead
+- **THEN** the exit is open and an exitOpen event is emitted in that step
+
+#### Scenario: Others do not count
+- **WHEN** all enemies except one guard are dead
+- **THEN** the exit stays closed
+
+#### Scenario: Closed exit does nothing
+- **WHEN** the player interacts at a closed exit
+- **THEN** nothing happens
+
+#### Scenario: Hub has no exit
+- **WHEN** the hub is entered
+- **THEN** the exit is not open and no exitOpen event is emitted
+
+### Requirement: Level seeds and repeatability
+A level SHALL be built from the seed derived from the master seed and the string scene, depth and sectors cleared. The same state SHALL always give the same level, byte for byte. Dying SHALL NOT change the layout of the sector the player enters next with the same counters. Clearing a sector SHALL change the seed of every later sector.
+
+| State | Level seed string |
+|---|---|
+| First tenement of a new run | `tenement:0:0` |
+| Tenement after one cleared sector | `tenement:0:1` |
+| Stacks floor 3 after 2 cleared sectors | `stacks:3:2` |
+| Hub | `hub:0:n` (the hub ignores the seed) |
+
+#### Scenario: Same state, same level
+- **WHEN** the same scene, depth, counters and master seed are built twice
+- **THEN** both levels are deeply equal
+
+#### Scenario: Clearing changes the next layout
+- **WHEN** the tenement is built at 0 and at 1 cleared sectors with one master seed
+- **THEN** the two levels differ
+
+#### Scenario: Death keeps the layout
+- **WHEN** the player dies in the tenement at 0 cleared and enters the tenement again at 0 cleared
+- **THEN** the level hash is equal
+
+#### Scenario: Hub is fixed
+- **WHEN** the hub is built with two different seeds
+- **THEN** the tiles, props and stations are equal
+
+### Requirement: Sector parameters
+The generator SHALL build each sector from its parameter row.
+
+| Sector | Grid (cells) | Enemy level | Spawn total | Pack size | Camera posts | Surfaces |
+|---|---|---|---|---|---|---|
+| Tenement Row | 72 by 72 | 1 | 62 to 86 | 3 to 7 | 1 to 3 | concrete, linoleum, asphalt, flooded |
+| Foundry Vaults | 80 by 80 | 3 | 74 to 104 | 4 to 8 | 1 to 3 | grate, concrete, flooded |
+| The Stacks floor 1 | 60 by 60 | 3 | 53 to 65 | 3 to 6 | 1 to 3 | concrete, grate, linoleum, flooded |
+
+Caps: at most 140 spawns and 220 lights in any level; no spawn closer than 8 m to the start; at most 20 generation attempts before failing loudly.
+
+#### Scenario: Tenement numbers
+- **WHEN** 50 tenement sectors are generated
+- **THEN** each has between 62 and 86 spawns (the cap may remove some) and a 72 by 72 grid
+
+#### Scenario: Foundry has a boss
+- **WHEN** a foundry is generated
+- **THEN** its boss room holds exactly one Understudy flagged elite
+
+#### Scenario: Camera posts
+- **WHEN** a sector is generated
+- **THEN** it holds 1 to 3 camera posts
+
+#### Scenario: Retry limit
+- **WHEN** 20 attempts fail validation
+- **THEN** generation throws instead of returning an invalid level
+
+### Requirement: Endless depth scaling in the Stacks
+Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 56 plus 4 per floor up to 88; the spawn range is 44 to 56 plus 9 per floor, capped at 130 to 140; the pack size range is 3 to 6 plus one on both ends for every 3 floors, capped at 6 on the lower end and 9 on the upper end; the enemy level is round(2 plus 1.2 times d); the plywood floor share is 0.06 per floor from floor 4 (cap 0.5); and enemy mix stays that of the Stacks row.
+
+| Floor d | Grid | Spawn range | Pack size | Enemy level | Stand-in health | Elite enforcer damage (raw) | Plywood floor share |
+|---|---|---|---|---|---|---|---|
+| 1 | 60 | 53 to 65 | 3 to 6 | 3 | 27 | 45.1 | 0.00 |
+| 2 | 64 | 62 to 74 | 3 to 6 | 4 | 30 | 49.5 | 0.00 |
+| 3 | 68 | 71 to 83 | 4 to 7 | 6 | 35 | 58.2 | 0.00 |
+| 4 | 72 | 80 to 92 | 4 to 7 | 7 | 38 | 62.6 | 0.06 |
+| 5 | 76 | 89 to 101 | 4 to 7 | 8 | 40 | 67.0 | 0.12 |
+| 6 | 80 | 98 to 110 | 5 to 8 | 9 | 43 | 71.3 | 0.18 |
+| 8 | 88 | 116 to 128 | 5 to 8 | 12 | 51 | 84.4 | 0.30 |
+| 10 | 88 | 130 to 140 | 6 to 9 | 14 | 56 | 93.2 | 0.42 |
+| 15 | 88 | 130 to 140 | 6 to 9 | 20 | 72 | 119.4 | 0.50 |
+| 20 | 88 | 130 to 140 | 6 to 9 | 26 | 88 | 145.6 | 0.50 |
+
+Stand-in health is round(22 times (1 plus 0.12 times (level minus 1))). The elite enforcer damage is 26 times that factor times 1.4. From floor 4 on the staging shows: plywood floors, scaffolds and flats.
+
+#### Scenario: Deeper is denser
+- **WHEN** stacks floor 1 and floor 8 are generated for one seed
+- **THEN** floor 8 has more spawns, a larger grid and a higher enemy level (12 against 3)
+
+#### Scenario: Level formula
+- **WHEN** floors 1, 4, 6 and 10 are entered
+- **THEN** the enemy levels are 3, 7, 9 and 14
+
+#### Scenario: Caps hold
+- **WHEN** floor 30 is generated
+- **THEN** the grid side is 88, spawns are at most 140 and the pack upper bound is 9
+
+#### Scenario: Plywood appears on floor 4
+- **WHEN** floors 3 and 4 are generated
+- **THEN** floor 3 has no plywood floor cells from staging and floor 4 has some
+
+#### Scenario: Best depth follows
+- **WHEN** the player reaches floor 5 and later floor 3
+- **THEN** best depth stays 5
+
+### Requirement: Restock level and item level
+Items sold or rolled by the economy SHALL use the restock level: round(1 plus 0.75 times sectors cleared plus 1.2 times best Stacks floor), at least 1. Items dropped by enemies SHALL use the enemy's level.
+
+| Progress | Restock level | Merchant item level | Drop level of a floor 5 enemy |
+|---|---|---|---|
+| New run | 1 | 1 | 8 |
+| Tenement and foundry cleared (2 sectors) | 3 | 3 | 8 |
+| 2 sectors, best floor 5 | 9 | 9 | 8 |
+| 5 sectors, best floor 20 | 29 | 29 | 8 |
+
+#### Scenario: New run
+- **WHEN** a new run's merchant is stocked
+- **THEN** every item is level 1
+
+#### Scenario: Progress raises the shop
+- **WHEN** two sectors are cleared and the best floor is 5 and the hub is entered
+- **THEN** the merchant's items are level 9
+
+#### Scenario: Drops follow the enemy
+- **WHEN** a level 8 enemy drops an item
+- **THEN** the item's level is 8
+
+#### Scenario: Gamble level
+- **WHEN** the Vending Machine is pulled at restock level 9
+- **THEN** the item level is 9
+
+### Requirement: Run counters and telemetry
+The run SHALL count kills (every enemy death), deaths (at respawn), sectors cleared (at an exit use), best depth (deepest Stacks floor entered) and times the player fell for a staged trap. The Script Supervisor's log SHALL show them. Counters SHALL survive death and be saved.
+
+| Event | Counter |
+|---|---|
+| Enemy dies | kills plus 1 |
+| Respawn command in the dead flow | deaths plus 1 |
+| Sector exit used | sectors cleared plus 1 |
+| Stacks floor entered | best depth = max(best depth, floor) |
+| A staged trap is fallen for | fell for plus 1 (trigger rules are open) |
+
+#### Scenario: Kill count
+- **WHEN** 10 enemies die
+- **THEN** the kill counter is 10
+
+#### Scenario: Deaths count at respawn
+- **WHEN** the player dies and has not yet respawned
+- **THEN** the death counter is unchanged and rises by 1 on respawn
+
+#### Scenario: Exit counts, hub travel does not
+- **WHEN** a sector is left through its open exit and another through a hub travel command
+- **THEN** sectors cleared rose by 1 only for the first
+
+#### Scenario: Telemetry in the panel
+- **WHEN** the Supervisor panel opens after 2 deaths
+- **THEN** it reads takes ruined 2
+
+### Requirement: Death
+When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards.
+
+#### Scenario: Death event
+- **WHEN** a hit takes the player's health from 8 to 0
+- **THEN** a playerDeath event is emitted and the flow is dead
+
+#### Scenario: World calms
+- **WHEN** the player is dead
+- **THEN** no enemy attacks and no damage is dealt to the player
+
+#### Scenario: Stim does not resurrect
+- **WHEN** a stim was running at death
+- **THEN** health stays 0
+
+#### Scenario: Death screen
+- **WHEN** the flow becomes dead
+- **THEN** the dead screen shows the kills, depth reached, best depth and streak
+
+### Requirement: Respawn
+A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. It SHALL cost one fifth of the Scrip, rounded down, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+
+| Scrip before | Lost | Scrip after |
+|---|---|---|
+| 0 | 0 | 0 |
+| 4 | 0 | 4 |
+| 7 | 1 | 6 |
+| 40 | 8 | 32 |
+| 100 | 20 | 80 |
+| 1234 | 246 | 988 |
+
+#### Scenario: Die and respawn
+- **WHEN** the player's health reaches zero and respawn is commanded
+- **THEN** the scene is hub, health is full and the death count rose by one
+
+#### Scenario: Scrip penalty
+- **WHEN** the player respawns holding 100 Scrip
+- **THEN** Scrip is 80
+
+#### Scenario: Items are kept
+- **WHEN** the player respawns with 12 bag items and 6 equipped items
+- **THEN** all 18 are still owned
+
+#### Scenario: Meters are kept
+- **WHEN** the player respawns at Compliance 30 and Friction 20
+- **THEN** both are unchanged
+
+#### Scenario: Merchant leans after death
+- **WHEN** the player respawns after the first death
+- **THEN** the merchant stock is biased toward armour calibrated to 1
+
+### Requirement: Save data
+Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (1), the master seed, the whole inventory (bag, equipped items with their gems, stims, currencies, next item id) and the run counters (kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for). Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
+
+| Stored under key | Content |
+|---|---|
+| `collex.save.v1` | the save described above |
+| `collex.settings.v1` | volumes (0 to 1), reduced motion, subtitles, text scale (0.5 to 2), quality |
+| `collex.story.v1` | story progress |
+
+Validity rules: at most 40 bag items; stims 0 to 5; calibration 0 to 15; tier 1 to 6; Compliance and Friction 0 to 100; item ids unique and below the next id; every equipped item sits in its own slot.
+
+#### Scenario: Save round trip
+- **WHEN** a save is written, parsed by the save schema and loaded into a new simulation
+- **THEN** inventory and counters are equal
+
+#### Scenario: Broken save is ignored
+- **WHEN** a save fails the schema, for example with friction 140
+- **THEN** a fresh run starts
+
+#### Scenario: Duplicate ids are rejected
+- **WHEN** two items share an id
+- **THEN** the schema rejects the save
+
+#### Scenario: Load starts in the hub
+- **WHEN** a save made in the foundry is loaded
+- **THEN** the scene is hub and the vendors are freshly stocked
+
+#### Scenario: Blocked storage
+- **WHEN** storage is unavailable
+- **THEN** the game plays without saves and shows no error screen
