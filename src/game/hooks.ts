@@ -1,8 +1,8 @@
 import type { Actions } from '../sim/actions';
-import type { SimSummary } from '../sim/step';
+import type { SimSummary } from '../sim/sim';
 
-export interface GameSnapshot extends SimSummary {
-  scene: string;
+export interface GameSnapshot extends Omit<SimSummary, 'flow'> {
+  /** App flow: title, playing, paused or dead. */
   flow: string;
   backend: 'webgpu' | 'webgl2';
   drawCalls: number;

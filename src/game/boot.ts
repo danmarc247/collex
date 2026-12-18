@@ -1,20 +1,30 @@
-import * as THREE from 'three/webgpu';
-import { applyLook, createPipeline } from '../engine/look';
+import { BUILD_LABEL } from '../build';
+import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
-import type { Actions } from '../sim/actions';
-import { createSim, STEP, step, summarize } from '../sim/step';
+import type { SceneId } from '../sim/actions';
+import { createGame } from './game';
 import { type GameHooks, stats } from './hooks';
-import { CAMERA_NAMES, type CameraName, createReferenceScene } from './scenes/reference';
-import { STRINGS } from './strings';
+import { loadModules } from './registry';
+import { loadRawSave, loadSettings } from './storage';
+
+/**
+ * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
+ * everything to the game loop. Also owns the one crash path and the test hooks.
+ */
+const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks'];
+const CRASH = {
+  title: 'The production has stopped.',
+  hint: 'Something failed. Reloading usually helps.',
+  reload: 'Reload',
+} as const;
 
 const params = new URLSearchParams(location.search);
 const testMode = params.get('test') === '1';
 const forceWebGL = params.get('forceWebGL') === '1';
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
-const sceneId = params.get('scene') ?? 'reference';
+const sceneParam = params.get('scene');
+const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) : null;
 const exposeHooks = testMode || import.meta.env.DEV;
-
-const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
 const hooks: GameHooks = {
   ready: false,
@@ -37,12 +47,12 @@ function fail(reason: unknown): void {
   const overlay = document.getElementById('overlay');
   if (!overlay?.hidden) return;
   const title = document.createElement('p');
-  title.textContent = STRINGS.crashTitle;
+  title.textContent = CRASH.title;
   const hint = document.createElement('p');
-  hint.textContent = STRINGS.crashHint;
+  hint.textContent = `${CRASH.hint} (${BUILD_LABEL})`;
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = STRINGS.reload;
+  button.textContent = CRASH.reload;
   button.addEventListener('click', () => location.reload());
   overlay.replaceChildren(title, hint, button);
   overlay.hidden = false;
@@ -52,115 +62,37 @@ window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 
 async function boot(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  const { renderer, backend, resize } = await createEngine(canvas, forceWebGL);
+  const hudRoot = document.getElementById('hud') as HTMLElement;
+  const { renderer, backend } = await createEngine(canvas, forceWebGL);
   applyLook(renderer);
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
-  const world = createSim({ seed });
-  const view = createReferenceScene(canvas.clientWidth / Math.max(1, canvas.clientHeight));
-  const pipeline = createPipeline(renderer, view.scene, view.camera);
-  const actions: Actions = { moveX: 0, moveZ: 0 };
-
-  const hud = document.getElementById('hud');
-  if (hud) {
-    const title = document.createElement('strong');
-    title.textContent = STRINGS.title;
-    const note = document.createElement('span');
-    note.textContent = ` // ${STRINGS.scaffold}`;
-    hud.replaceChildren(title, note);
-  }
-
-  window.addEventListener('resize', () => {
-    resize();
-    view.resize(canvas.clientWidth / Math.max(1, canvas.clientHeight));
-  });
-
-  // Keyboard to actions. Game code reads actions only.
-  const held = new Set<string>();
-  const readKeys = () => {
-    actions.moveX = (held.has('KeyD') ? 1 : 0) - (held.has('KeyA') ? 1 : 0);
-    actions.moveZ = (held.has('KeyS') ? 1 : 0) - (held.has('KeyW') ? 1 : 0);
-  };
-  if (!testMode) {
-    window.addEventListener('keydown', (e) => {
-      held.add(e.code);
-      readKeys();
-    });
-    window.addEventListener('keyup', (e) => {
-      held.delete(e.code);
-      readKeys();
-    });
-  }
-
-  await renderer.compileAsync(view.scene, view.camera);
-
-  const timer = new THREE.Timer();
-  let acc = 0;
-  const renderOnce = (alpha: number) => {
-    view.sync(world, alpha);
-    pipeline.render();
-  };
-
-  renderer.setAnimationLoop(() => {
-    timer.update();
-    if (testMode) return; // test mode ignores wall-clock time; hooks drive steps and renders
-    acc += Math.min(timer.getDelta(), 0.1);
-    while (acc >= STEP) {
-      step(world, actions, STEP);
-      acc -= STEP;
-    }
-    renderOnce(acc / STEP);
-  });
-
-  hooks.snapshot = () => ({
-    ...summarize(world),
-    scene: sceneId,
-    flow: 'playing',
+  const [settings, rawSave, modules] = await Promise.all([
+    loadSettings(),
+    testMode ? Promise.resolve(undefined) : loadRawSave(),
+    loadModules({ testMode }),
+  ]);
+  const game = await createGame({
+    canvas,
+    hudRoot,
+    renderer,
     backend,
-    drawCalls: renderer.info.render.drawCalls,
-    triangles: renderer.info.render.triangles,
+    testMode,
+    seed,
+    scene,
+    settings,
+    rawSave,
+    modules,
+    showFps: import.meta.env.DEV && !testMode,
   });
-  hooks.step = (n) => {
-    for (let i = 0; i < n; i++) step(world, actions, STEP);
-  };
-  hooks.frame = async () => {
-    step(world, actions, STEP);
-    await raf();
-    renderOnce(1);
-  };
-  hooks.setActions = (a) => {
-    Object.assign(actions, a);
-  };
-  hooks.setCamera = async (name) => {
-    if (!CAMERA_NAMES.includes(name as CameraName)) throw new Error(`unknown camera: ${name}`);
-    view.setCamera(name as CameraName);
-    await raf();
-    renderOnce(1);
-  };
-  hooks.bench = async (frames) => {
-    const cpu: number[] = [];
-    const gap: number[] = [];
-    let last = await raf();
-    for (let i = 0; i < frames; i++) {
-      const now = await raf();
-      gap.push(now - last);
-      last = now;
-      const t = performance.now();
-      step(world, actions, STEP);
-      renderOnce(1);
-      cpu.push(performance.now() - t);
-    }
-    return {
-      cpuMs: stats(cpu),
-      frameMs: stats(gap),
-      drawCalls: renderer.info.render.drawCalls,
-      triangles: renderer.info.render.triangles,
-    };
-  };
-
-  // First frame, so a screenshot right after ready shows the scene.
-  await raf();
-  renderOnce(1);
+  Object.assign(hooks, {
+    snapshot: game.snapshot,
+    step: game.step,
+    frame: game.frame,
+    setActions: game.setActions,
+    setCamera: game.setCamera,
+    bench: game.bench,
+  });
   hooks.ready = true;
 }
 
