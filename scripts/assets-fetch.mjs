@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Downloads exactly the ids listed in assets-src/manifest.json into assets-src/raw/ (gitignored).
-// Hosts: github.com (KayKit-Game-Assets repos only), ambientcg.com. Re-runnable: existing files are skipped.
+// Hosts: github.com (KayKit-Game-Assets repos only), ambientcg.com, api.polyhaven.com and dl.polyhaven.org.
+// robots.txt of polyhaven.com and ambientcg.com were re-read on 2026-12-18: no rule against AI agents.
+// Re-runnable: existing files are skipped.
 // Needs: git and unzip on the PATH. One request at a time, about 1 s apart (skill assets-sourcing).
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +16,7 @@ const rawDir = path.join(root, 'assets-src', 'raw');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'assets-src', 'manifest.json'), 'utf8'));
 const UA = 'collex-asset-fetch/1.0 (https://github.com/danmarc247/collex)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const MAPS = ['Color', 'NormalGL', 'Roughness', 'AmbientOcclusion', 'Metalness'];
+const MAPS = ['Color', 'NormalGL', 'Roughness', 'AmbientOcclusion', 'Metalness', 'Displacement'];
 
 async function fetchKaykit() {
   for (const [repo, pack] of Object.entries(manifest.kaykit.packs)) {
@@ -58,13 +61,13 @@ async function get(url) {
 }
 
 async function fetchAmbientCg() {
-  const res = manifest.ambientcgResolution;
   for (const [surface, s] of Object.entries(manifest.surfaces)) {
     const id = s.ambientcg;
+    const res = s.res ?? manifest.ambientcgResolution;
     const out = path.join(rawDir, 'ambientcg', id);
     const want = MAPS.map((m) => path.join(out, `${id}_${res}_${m}.jpg`));
-    // Metalness and AO do not exist in every set: a marker file records that the zip was already unpacked.
-    if (fs.existsSync(path.join(out, '.done'))) {
+    // Metalness, AO and Displacement do not exist in every set: a marker file records that the zip was unpacked.
+    if (fs.existsSync(path.join(out, `.done_${res}_disp`))) {
       console.log(`skip ${surface} ${id} (present)`);
       continue;
     }
@@ -89,11 +92,54 @@ async function fetchAmbientCg() {
     fs.rmSync(zip);
     if (!fs.existsSync(want[0]) || !fs.existsSync(want[1]))
       throw new Error(`${id}: Color or NormalGL missing`);
-    fs.writeFileSync(path.join(out, '.done'), `${new Date().toISOString()}\n`);
+    fs.writeFileSync(path.join(out, `.done_${res}_disp`), `${new Date().toISOString()}\n`);
     await sleep(1000);
   }
 }
 
+const md5 = (buf) => createHash('md5').update(buf).digest('hex');
+
+/** Downloads one file listed by api.polyhaven.com/files and checks its md5. Skips files already on disk. */
+async function polyFile(entry, dst) {
+  if (fs.existsSync(dst) && md5(fs.readFileSync(dst)) === entry.md5) return;
+  const buf = Buffer.from(await (await get(entry.url)).arrayBuffer());
+  if (md5(buf) !== entry.md5) throw new Error(`${entry.url}: md5 mismatch`);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.writeFileSync(dst, buf);
+  await sleep(1000);
+}
+
+async function fetchPolyHavenModels() {
+  for (const [pid, p] of Object.entries(manifest.polyhaven?.props ?? {})) {
+    const out = path.join(rawDir, 'polyhaven', p.ph);
+    if (fs.existsSync(path.join(out, '.done'))) {
+      console.log(`skip prop ${pid} ${p.ph} (present)`);
+      continue;
+    }
+    console.log(`fetch prop ${pid} <- ${p.ph}`);
+    const files = await (await get(`https://api.polyhaven.com/files/${p.ph}`)).json();
+    await sleep(1000);
+    const g = files.gltf?.['1k']?.gltf;
+    if (!g) throw new Error(`${p.ph}: no 1k gltf`);
+    await polyFile(g, path.join(out, `${p.ph}.gltf`));
+    for (const [rel, entry] of Object.entries(g.include)) await polyFile(entry, path.join(out, rel));
+    fs.writeFileSync(path.join(out, '.done'), `${new Date().toISOString()}\n`);
+  }
+}
+
+async function fetchPolyHavenHdri() {
+  const h = manifest.polyhaven?.hdri;
+  if (!h) return;
+  const out = path.join(rawDir, 'polyhaven', 'hdri');
+  const dst = path.join(out, `${h.id}_${h.res}.hdr`);
+  console.log(`fetch hdri ${h.id}`);
+  const files = await (await get(`https://api.polyhaven.com/files/${h.id}`)).json();
+  await sleep(1000);
+  await polyFile(files.hdri[h.res].hdr, dst);
+}
+
 await fetchKaykit();
 await fetchAmbientCg();
+await fetchPolyHavenModels();
+await fetchPolyHavenHdri();
 console.log('fetch done');

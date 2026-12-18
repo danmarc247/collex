@@ -4,56 +4,396 @@
     "packs": {
       "KayKit-Character-Pack-Adventures-1.0": {
         "dir": "addons/kaykit_character_pack_adventures/Characters/gltf",
-        "files": ["Rogue_Hooded.glb", "Knight.glb", "Mage.glb", "Barbarian.glb", "Rogue.glb"]
+        "files": [
+          "Rogue_Hooded.glb",
+          "Knight.glb",
+          "Mage.glb",
+          "Barbarian.glb",
+          "Rogue.glb"
+        ]
       },
       "KayKit-Character-Pack-Skeletons-1.0": {
         "dir": "addons/kaykit_character_pack_skeletons/Characters/gltf",
-        "files": ["Skeleton_Minion.glb", "Skeleton_Warrior.glb", "Skeleton_Mage.glb", "Skeleton_Rogue.glb"]
+        "files": [
+          "Skeleton_Minion.glb",
+          "Skeleton_Warrior.glb",
+          "Skeleton_Mage.glb",
+          "Skeleton_Rogue.glb"
+        ]
       }
     }
   },
   "characters": {
-    "auditor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue_Hooded.glb", "class": "hero" },
-    "merchant": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Knight.glb", "class": "character" },
-    "gaffer": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Mage.glb", "class": "character" },
-    "supervisor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Barbarian.glb", "class": "character" },
-    "actor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue.glb", "class": "character" },
-    "standin": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Minion.glb", "class": "character" },
-    "enforcer": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Warrior.glb", "class": "character" },
-    "heretic": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Mage.glb", "class": "character" },
-    "runner": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Rogue.glb", "class": "character" }
+    "auditor": {
+      "pack": "KayKit-Character-Pack-Adventures-1.0",
+      "file": "Rogue_Hooded.glb",
+      "class": "hero"
+    },
+    "merchant": {
+      "pack": "KayKit-Character-Pack-Adventures-1.0",
+      "file": "Knight.glb",
+      "class": "character"
+    },
+    "gaffer": {
+      "pack": "KayKit-Character-Pack-Adventures-1.0",
+      "file": "Mage.glb",
+      "class": "character"
+    },
+    "supervisor": {
+      "pack": "KayKit-Character-Pack-Adventures-1.0",
+      "file": "Barbarian.glb",
+      "class": "character"
+    },
+    "actor": {
+      "pack": "KayKit-Character-Pack-Adventures-1.0",
+      "file": "Rogue.glb",
+      "class": "character"
+    },
+    "standin": {
+      "pack": "KayKit-Character-Pack-Skeletons-1.0",
+      "file": "Skeleton_Minion.glb",
+      "class": "character"
+    },
+    "enforcer": {
+      "pack": "KayKit-Character-Pack-Skeletons-1.0",
+      "file": "Skeleton_Warrior.glb",
+      "class": "character"
+    },
+    "heretic": {
+      "pack": "KayKit-Character-Pack-Skeletons-1.0",
+      "file": "Skeleton_Mage.glb",
+      "class": "character"
+    },
+    "runner": {
+      "pack": "KayKit-Character-Pack-Skeletons-1.0",
+      "file": "Skeleton_Rogue.glb",
+      "class": "character"
+    }
   },
   "anims": {
     "medium": {
       "pack": "KayKit-Character-Pack-Skeletons-1.0",
       "file": "Skeleton_Minion.glb",
       "clips": [
-        "Idle", "Idle_B", "Idle_Combat", "Unarmed_Idle", "2H_Melee_Idle",
-        "Walking_A", "Walking_B", "Walking_Backwards",
-        "Running_A", "Running_B", "Running_Strafe_Left", "Running_Strafe_Right",
-        "Dodge_Forward", "Dodge_Backward", "Dodge_Left", "Dodge_Right",
-        "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab",
-        "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "2H_Melee_Attack_Spin",
-        "Unarmed_Melee_Attack_Punch_A", "Unarmed_Melee_Attack_Kick",
-        "1H_Ranged_Aiming", "1H_Ranged_Shoot", "2H_Ranged_Aiming", "2H_Ranged_Shoot", "Throw",
-        "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Summon", "Spellcast_Long",
-        "Hit_A", "Hit_B", "Block", "Block_Hit",
-        "Death_A", "Death_A_Pose", "Death_B", "Death_B_Pose",
-        "Interact", "Use_Item", "PickUp",
-        "Sit_Chair_Idle", "Sit_Chair_Pose", "Lie_Idle", "Lie_Pose",
-        "Cheer", "Taunt", "Spawn_Ground"
+        "Idle",
+        "Idle_B",
+        "Idle_Combat",
+        "Unarmed_Idle",
+        "2H_Melee_Idle",
+        "Walking_A",
+        "Walking_B",
+        "Walking_Backwards",
+        "Running_A",
+        "Running_B",
+        "Running_Strafe_Left",
+        "Running_Strafe_Right",
+        "Dodge_Forward",
+        "Dodge_Backward",
+        "Dodge_Left",
+        "Dodge_Right",
+        "1H_Melee_Attack_Chop",
+        "1H_Melee_Attack_Slice_Diagonal",
+        "1H_Melee_Attack_Stab",
+        "2H_Melee_Attack_Chop",
+        "2H_Melee_Attack_Slice",
+        "2H_Melee_Attack_Spin",
+        "Unarmed_Melee_Attack_Punch_A",
+        "Unarmed_Melee_Attack_Kick",
+        "1H_Ranged_Aiming",
+        "1H_Ranged_Shoot",
+        "2H_Ranged_Aiming",
+        "2H_Ranged_Shoot",
+        "Throw",
+        "Spellcast_Shoot",
+        "Spellcast_Raise",
+        "Spellcast_Summon",
+        "Spellcast_Long",
+        "Hit_A",
+        "Hit_B",
+        "Block",
+        "Block_Hit",
+        "Death_A",
+        "Death_A_Pose",
+        "Death_B",
+        "Death_B_Pose",
+        "Interact",
+        "Use_Item",
+        "PickUp",
+        "Sit_Chair_Idle",
+        "Sit_Chair_Pose",
+        "Lie_Idle",
+        "Lie_Pose",
+        "Cheer",
+        "Taunt",
+        "Spawn_Ground"
       ]
     }
   },
   "surfaces": {
-    "asphalt": { "ambientcg": "Asphalt025C", "tile": 2 },
-    "concrete_floor": { "ambientcg": "Concrete048", "tile": 2 },
-    "concrete_wall": { "ambientcg": "Concrete036", "tile": 2 },
-    "metal_floor": { "ambientcg": "DiamondPlate009", "tile": 1 },
-    "rust": { "ambientcg": "Rust009", "tile": 1 },
-    "linoleum": { "ambientcg": "Tiles141", "tile": 2 },
-    "plywood": { "ambientcg": "Chipboard004", "tile": 1 },
-    "plastic_dark": { "ambientcg": "Plastic006", "tile": 0.5 }
+    "asphalt": {
+      "ambientcg": "Asphalt025C",
+      "tile": 2
+    },
+    "concrete_floor": {
+      "ambientcg": "Concrete048",
+      "tile": 2
+    },
+    "concrete_wall": {
+      "ambientcg": "Concrete036",
+      "tile": 2
+    },
+    "metal_floor": {
+      "ambientcg": "DiamondPlate009",
+      "tile": 1
+    },
+    "rust": {
+      "ambientcg": "Rust009",
+      "tile": 1
+    },
+    "linoleum": {
+      "ambientcg": "Tiles141",
+      "tile": 2
+    },
+    "plywood": {
+      "ambientcg": "Chipboard004",
+      "tile": 1
+    },
+    "plastic_dark": {
+      "ambientcg": "Plastic006",
+      "tile": 0.5
+    },
+    "asphalt_wet": {
+      "ambientcg": "Asphalt024C",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "asphalt_cracked": {
+      "ambientcg": "Asphalt026C",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "road_marked": {
+      "ambientcg": "Road011A",
+      "tile": 3,
+      "res": "2K-JPG"
+    },
+    "concrete_stained": {
+      "ambientcg": "Concrete033",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "concrete_panel": {
+      "ambientcg": "Concrete047A",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "concrete_damaged": {
+      "ambientcg": "Concrete026",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "corrugated_metal": {
+      "ambientcg": "CorrugatedSteel009",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "painted_metal": {
+      "ambientcg": "PaintedMetal005",
+      "tile": 1,
+      "res": "2K-JPG"
+    },
+    "rust_panel": {
+      "ambientcg": "Metal063",
+      "tile": 1,
+      "res": "2K-JPG"
+    },
+    "tiles_dirty": {
+      "ambientcg": "Tiles140",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "rubber_floor": {
+      "ambientcg": "Rubber004",
+      "tile": 1,
+      "res": "2K-JPG"
+    },
+    "metal_grate": {
+      "ambientcg": "MetalWalkway014",
+      "tile": 1,
+      "res": "2K-JPG"
+    },
+    "brick_dark": {
+      "ambientcg": "Bricks097",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "plaster_damp": {
+      "ambientcg": "Plaster007",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "decal_grime": {
+      "ambientcg": "SurfaceImperfections017",
+      "tile": 2,
+      "res": "2K-JPG"
+    },
+    "decal_rust_streak": {
+      "ambientcg": "Rust007",
+      "tile": 1,
+      "res": "2K-JPG"
+    },
+    "road_patched": {
+      "ambientcg": "Road003",
+      "tile": 3,
+      "res": "2K-JPG"
+    },
+    "decal_smear": {
+      "ambientcg": "Smear003",
+      "tile": 1,
+      "res": "2K-JPG"
+    }
   },
-  "ambientcgResolution": "1K-JPG"
+  "ambientcgResolution": "1K-JPG",
+  "polyhaven": {
+    "props": {
+      "crate": {
+        "ph": "wooden_crate_01",
+        "kind": "crate"
+      },
+      "barrel": {
+        "ph": "Barrel_02",
+        "kind": "barrel"
+      },
+      "barrel_red": {
+        "ph": "Barrel_01",
+        "kind": "barrel_red"
+      },
+      "telescreen": {
+        "ph": "television_02",
+        "kind": "telescreen"
+      },
+      "terminal": {
+        "ph": "Television_01",
+        "kind": "terminal"
+      },
+      "pipe": {
+        "ph": "modular_industrial_pipes_01",
+        "kind": "pipe"
+      },
+      "locker": {
+        "ph": "worn_metal_rack",
+        "kind": "locker"
+      },
+      "table": {
+        "ph": "metal_office_desk",
+        "kind": "table"
+      },
+      "chair": {
+        "ph": "plastic_monobloc_chair_01",
+        "kind": "chair"
+      },
+      "office_chair": {
+        "ph": "modern_arm_chair_01",
+        "kind": "office_chair"
+      },
+      "ac_unit": {
+        "ph": "utility_box_01",
+        "kind": "ac_unit"
+      },
+      "cart": {
+        "ph": "industrial_storage_cart",
+        "kind": "cart"
+      },
+      "booth": {
+        "ph": "korean_public_payphone_01",
+        "kind": "booth",
+        "scale": 0.01
+      },
+      "clutter_cardboard_box": {
+        "ph": "cardboard_box_01",
+        "kind": null
+      },
+      "clutter_jerrycan": {
+        "ph": "metal_jerrycan_green",
+        "kind": null
+      },
+      "clutter_propane_tank": {
+        "ph": "propane_tank",
+        "kind": null
+      },
+      "clutter_tyre": {
+        "ph": "old_tyre",
+        "kind": null
+      },
+      "clutter_generator": {
+        "ph": "portable_generator",
+        "kind": null
+      },
+      "clutter_security_light": {
+        "ph": "security_light",
+        "kind": null
+      },
+      "clutter_ladder": {
+        "ph": "wooden_ladder",
+        "kind": null
+      },
+      "clutter_toolbox": {
+        "ph": "metal_toolbox",
+        "kind": null
+      },
+      "clutter_wet_floor_sign": {
+        "ph": "WetFloorSign_01",
+        "kind": null
+      },
+      "clutter_trashbag": {
+        "ph": "trashbag",
+        "kind": null
+      },
+      "clutter_road_barrier": {
+        "ph": "concrete_road_barrier_02",
+        "kind": null
+      },
+      "clutter_barrel_stove": {
+        "ph": "barrel_stove",
+        "kind": null
+      },
+      "clutter_extinguisher": {
+        "ph": "korean_fire_extinguisher_01",
+        "kind": null
+      },
+      "clutter_plastic_crate": {
+        "ph": "plastic_crate_02",
+        "kind": null
+      },
+      "clutter_boombox": {
+        "ph": "boombox",
+        "kind": null
+      },
+      "clutter_tool_cart": {
+        "ph": "tool_cart",
+        "kind": null
+      },
+      "clutter_searchlight": {
+        "ph": "portable_searchlight",
+        "kind": null
+      },
+      "clutter_video_camera": {
+        "ph": "vintage_video_camera",
+        "kind": null
+      },
+      "clutter_trash_cans": {
+        "ph": "metal_trash_can",
+        "kind": null
+      },
+      "clutter_wall_lantern": {
+        "ph": "street_lamp_02",
+        "kind": null
+      }
+    },
+    "hdri": {
+      "id": "vignaioli_night",
+      "res": "1k",
+      "bits": 5
+    }
+  }
 }
