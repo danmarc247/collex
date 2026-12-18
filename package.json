@@ -1,0 +1,40 @@
+{
+  "name": "collex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Collex: a rain-soaked top-down sci-fi action RPG for the browser",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "test": "vitest run",
+    "test:browser": "vitest run -c vitest.browser.config.ts",
+    "build": "vite build",
+    "e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run test:browser && npm run build && npm run e2e && openspec validate --all",
+    "bench": "vitest bench --run"
+  },
+  "devDependencies": {
+    "@beads/bd": "1.4.0",
+    "@biomejs/biome": "2.6.11",
+    "@fission-ai/openspec": "2.4.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/three": "0.187.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "fast-check": "5.0.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "koota": "0.6.6",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  }
+}
