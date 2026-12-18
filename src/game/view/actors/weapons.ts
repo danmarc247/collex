@@ -113,6 +113,10 @@ function halberd(): THREE.BufferGeometry {
     0.006,
   );
   b.box(0.022, 0.5, 0.03, CYAN, 4.5, { p: [0.425, 1.4, 0], r: [0, 0, 0.13] }, SURF.coil);
+  // Fuller groove along the blade and a lit spine, so the head reads as a cut-out in the dark.
+  b.box(0.012, 0.36, 0.034, DARK, 0, { p: [0.22, 1.36, 0], r: [0, 0, 0.1] });
+  b.box(0.01, 0.4, 0.03, CYAN, 3, { p: [0.12, 1.45, 0], r: [0, 0, -0.12] }, SURF.coil);
+  b.box(0.05, 0.012, 0.03, CYAN, 4, { p: [0.0, 1.5, 0] }, SURF.blink);
   b.box(0.15, 0.02, 0.026, DARK, 0, { p: [0.2, 1.36, 0], r: [0, 0, 0.2] });
   b.cyl(0.0, 0.03, 0.26, 4, STEEL, 0, { p: [-0.16, 1.4, 0], r: [0, 0, 1.25] }, SURF.metal);
   b.cyl(0.0, 0.025, 0.24, 4, STEEL, 0, { p: [0, 1.7, 0] }, SURF.metal);

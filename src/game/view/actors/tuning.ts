@@ -137,10 +137,10 @@ export const LOD_CELL = 0.065;
 /** Contact shadow blob under each figure and the player's ground ring. */
 export const GROUND = {
   blobRadius: 0.62,
-  blobAlpha: 0.55,
+  blobAlpha: 0.5,
   ringRadius: 0.95,
   ringColor: 0x18e0d0,
-  ringGain: 2.4,
+  ringGain: 0.9,
   capacity: 160,
 } as const;
 

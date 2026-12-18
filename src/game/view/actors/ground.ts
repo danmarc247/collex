@@ -61,13 +61,13 @@ export class GroundMarks {
     ) as F;
     const outer = float(1)
       .sub(smoothstep(0.0, 0.05, abs(r.sub(0.9))))
-      .mul(dash.mul(0.7).add(0.3)) as F;
+      .mul(dash.mul(0.6).add(0.15)) as F;
     const inner = float(1)
       .sub(smoothstep(0.0, 0.02, abs(r.sub(0.72))))
-      .mul(0.6) as F;
+      .mul(0.35) as F;
     const fill = float(1)
       .sub(smoothstep(0.2, 0.9, r))
-      .mul(0.08) as F;
+      .mul(0.04) as F;
     const ring = max(max(outer, inner), fill) as F;
     const isRing = step(0.5, kind) as F;
     const mask = mix(blob, ring, isRing).mul(alpha) as F;

@@ -57,6 +57,8 @@ export interface Costume {
   bump: number;
   /** How wet upward surfaces get (0..1): darker, glossier, rain streaks. */
   wet: number;
+  /** Body colour multiplier after wetness (default 0.8). */
+  dim?: number;
 }
 
 /** Surface defaults: fabric with a light weave, no panels. */
@@ -69,22 +71,23 @@ export const COSTUMES: Record<Role, Costume> = {
     light: 0x2c323a,
     second: 0x14171c,
     accent: 0x18e0d0,
-    accentGain: 3.2,
+    accentGain: 4.2,
     pattern: 'seam',
     eyes: 0x18e0d0,
     eyeGain: 2.2,
-    roughness: 0.52,
-    metalness: 0.18,
-    rim: 0x6fe8ff,
-    rimGain: 0.3,
+    roughness: 0.4,
+    metalness: 0.3,
+    rim: 0x40f0ff,
+    rimGain: 1.8,
+    dim: 0.55,
     ...FABRIC,
     panel: 0.45,
     panelScale: 4,
   },
   standin: {
-    dark: 0x1e1f1e,
-    light: 0x6c6e6a,
-    second: 0x9a7a12,
+    dark: 0x0e0f0e,
+    light: 0x3c3e3a,
+    second: 0x6a520c,
     accent: 0xffb347,
     accentGain: 0.9,
     pattern: 'chevron',
@@ -93,7 +96,7 @@ export const COSTUMES: Record<Role, Costume> = {
     roughness: 0.62,
     metalness: 0.0,
     rim: 0xffd9a0,
-    rimGain: 0.25,
+    rimGain: 0.7,
     ...FABRIC,
     weave: 0.6,
   },
@@ -106,10 +109,10 @@ export const COSTUMES: Record<Role, Costume> = {
     pattern: 'strips',
     eyes: 0xff2e88,
     eyeGain: 2.6,
-    roughness: 0.4,
-    metalness: 0.1,
-    rim: 0xff7ab8,
-    rimGain: 0.45,
+    roughness: 0.32,
+    metalness: 0.2,
+    rim: 0xff4aa0,
+    rimGain: 1.1,
     ...FABRIC,
     weaveScale: 190,
   },
@@ -122,15 +125,15 @@ export const COSTUMES: Record<Role, Costume> = {
     pattern: 'plates',
     eyes: 0xffb347,
     eyeGain: 2.4,
-    roughness: 0.5,
-    metalness: 0.3,
-    rim: 0x9ab8ff,
-    rimGain: 0.4,
+    roughness: 0.36,
+    metalness: 0.45,
+    rim: 0xffa040,
+    rimGain: 1.0,
     ...ARMOUR,
   },
   heretic: {
-    dark: 0x1e1406,
-    light: 0x8c6a28,
+    dark: 0x120b03,
+    light: 0x5a4218,
     second: 0x3a2a10,
     accent: 0x7a3cff,
     accentGain: 3.6,
@@ -139,15 +142,15 @@ export const COSTUMES: Record<Role, Costume> = {
     eyeGain: 3.0,
     roughness: 0.5,
     metalness: 0.05,
-    rim: 0xb090ff,
-    rimGain: 0.4,
+    rim: 0x9a60ff,
+    rimGain: 1.1,
     ...FABRIC,
     weave: 1,
     weaveScale: 110,
   },
   understudy: {
-    dark: 0x141416,
-    light: 0x6a6a70,
+    dark: 0x0a0a0c,
+    light: 0x3a2a30,
     second: 0x3a3a40,
     accent: 0xd1123f,
     accentGain: 4.2,
@@ -156,8 +159,8 @@ export const COSTUMES: Record<Role, Costume> = {
     eyeGain: 3.4,
     roughness: 0.48,
     metalness: 0.22,
-    rim: 0xff6080,
-    rimGain: 0.5,
+    rim: 0xff2050,
+    rimGain: 1.3,
     ...ARMOUR,
     panelScale: 4,
   },
@@ -208,8 +211,8 @@ export const COSTUMES: Record<Role, Costume> = {
     ...FABRIC,
   },
   actor: {
-    dark: 0x26282a,
-    light: 0x7c8084,
+    dark: 0x121416,
+    light: 0x484c50,
     second: 0x3a3d40,
     accent: 0xe8e8e8,
     accentGain: 0.4,
@@ -228,7 +231,7 @@ export const COSTUMES: Record<Role, Costume> = {
 /** Elite rim colour (crimson stage light) and strength. */
 export const ELITE_RIM = { color: 0xd1123f, gain: 2.2 } as const;
 /** Dissolve: foam colour of the corpse remains and the glowing edge. */
-export const DISSOLVE = { foam: 0x5c5f62, edge: 0x8ff6ee, edgeGain: 2.2, scale: 9 } as const;
+export const DISSOLVE = { foam: 0x24282b, edge: 0x8ff6ee, edgeGain: 1.6, scale: 9 } as const;
 
 /** Character mesh worn by the hub roles. */
 export const ROLE_MESH: Partial<Record<Role, CharacterId>> = {

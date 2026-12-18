@@ -169,8 +169,8 @@ export const PARTICLES = {
     up: [0, 0],
     jitter: 0,
     life: [0.05, 0.06],
-    size: [0.32, 0.4],
-    grow: 1.5,
+    size: [0.26, 0.32],
+    grow: 1.4,
     gravity: 0,
     hot: 4,
   }),
@@ -423,9 +423,9 @@ export const SWING = {
   sweep: 0.45,
   height: 1.0,
   /** Ribbon: radial band from `inner` to 1 of the reach; a thin bright line near the tip. */
-  inner: 0.8,
+  inner: 0.86,
   alpha: 0.9,
-  gain: 2.2,
+  gain: 2.6,
   /** Paint flecks thrown per swing (at points along the arc). */
   flecks: 3,
   color: {
@@ -454,7 +454,7 @@ export const TIER_RING_SIDES = [0, -2, 3, 4, 5, -5] as const; // 0 circle, -2 do
 export const BEAM = {
   height: 3.4,
   coreRadius: 0.022,
-  glowRadius: 0.11,
+  glowRadius: 0.08,
   /** Brightness at Compliance 0 and its gain at 100. */
   base: 0.7,
   complianceGain: 0.9,

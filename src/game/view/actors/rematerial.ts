@@ -233,9 +233,9 @@ function bumpNormal(h: N, scale: number): V3 {
 }
 
 /** Builds the shared material for one role. `map` is the source palette texture or null. */
-export function createActorMaterial(role: Role, map: THREE.Texture | null): THREE.MeshStandardNodeMaterial {
+export function createActorMaterial(role: Role, map: THREE.Texture | null): THREE.MeshPhysicalNodeMaterial {
   const c = COSTUMES[role];
-  const m = new THREE.MeshStandardNodeMaterial();
+  const m = new THREE.MeshPhysicalNodeMaterial();
   m.name = `actor_${role}`;
   const rig = attribute('rig', 'vec3') as unknown as V3;
   const part = attribute('part', 'float') as unknown as N;
@@ -280,14 +280,14 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
   bodyCol = bodyCol
     .mul(float(1).sub(groove.mul(0.55)))
     .add(vec3(wear, wear, wear).mul(0.06)) as unknown as V3;
-  bodyCol = bodyCol.mul(float(1).sub(max(wet, streak).mul(0.35))) as unknown as V3;
+  bodyCol = bodyCol.mul(float(1).sub(max(wet, streak).mul(0.5))).mul(c.dim ?? 0.8) as unknown as V3;
   const bodyRough = clamp(
     float(c.roughness)
       .add(lum.mul(0.12))
       .add(grime.mul(0.2))
       .add(groove.mul(0.15))
-      .sub(max(wet, streak).mul(0.38)),
-    0.2,
+      .sub(max(wet, streak).mul(0.3)),
+    0.14,
     1,
   ) as N;
 
@@ -316,7 +316,7 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
 
   const toFoam = smoothstep(0.0, 0.5, dissolve) as N;
   const surf = mix(bodyCol, gearCol, isGear) as unknown as V3;
-  m.colorNode = mix(mix(surf, color(DISSOLVE.foam), toFoam), vec3(1, 0.92, 0.86), flash.mul(0.15));
+  m.colorNode = mix(mix(surf, color(DISSOLVE.foam), toFoam), vec3(1, 0.92, 0.86), flash.mul(0.06));
   m.normalNode = bumpNormal(height.mul(isBody), c.bump);
   m.emissiveNode = color(c.accent)
     .mul(accent.mul(c.accentGain).mul(flick).mul(isBody))
@@ -324,9 +324,12 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
     .add(g.emissive.mul(isGear).mul(float(1).sub(isSeg)))
     .add(color(c.rim).mul(fres.mul(c.rimGain)))
     .add(color(ELITE_RIM.color).mul(fres.mul(elite).mul(ELITE_RIM.gain)))
-    .add(vec3(1, 0.8, 0.62).mul(flash.mul(fres.mul(1.8).add(0.18))))
+    .add(vec3(1, 0.8, 0.62).mul(flash.mul(fres.mul(2.4).add(0.04))))
     .add(color(DISSOLVE.edge).mul(edge.mul(DISSOLVE.edgeGain)));
   m.roughnessNode = mix(bodyRough, g.roughness, isGear);
+  // Wet clear coat: a thin, sharp highlight layer so lamps and neon leave crisp glints on shoulders and helmets.
+  m.clearcoatNode = max(wet, streak).mul(0.9).mul(isBody).add(isGear.mul(0.25)) as N;
+  m.clearcoatRoughnessNode = float(0.07);
   m.metalnessNode = mix(float(c.metalness).mul(float(1).sub(wet.mul(0.5))), g.metalness, isGear);
   return m;
 }
@@ -340,6 +343,6 @@ export function createGhostMaterial(tint: number): THREE.MeshBasicNodeMaterial {
   m.blending = THREE.AdditiveBlending;
   const ghost = userData('ghost', 'float') as unknown as N;
   const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 1.6) as N;
-  m.colorNode = color(tint).mul(fres.mul(1.4).add(0.12)).mul(ghost);
+  m.colorNode = color(tint).mul(fres.mul(1.8).add(0.02)).mul(ghost);
   return m;
 }
