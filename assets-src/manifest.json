@@ -1,0 +1,59 @@
+{
+  "kaykit": {
+    "license": "CC0",
+    "packs": {
+      "KayKit-Character-Pack-Adventures-1.0": {
+        "dir": "addons/kaykit_character_pack_adventures/Characters/gltf",
+        "files": ["Rogue_Hooded.glb", "Knight.glb", "Mage.glb", "Barbarian.glb", "Rogue.glb"]
+      },
+      "KayKit-Character-Pack-Skeletons-1.0": {
+        "dir": "addons/kaykit_character_pack_skeletons/Characters/gltf",
+        "files": ["Skeleton_Minion.glb", "Skeleton_Warrior.glb", "Skeleton_Mage.glb", "Skeleton_Rogue.glb"]
+      }
+    }
+  },
+  "characters": {
+    "auditor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue_Hooded.glb", "class": "hero" },
+    "merchant": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Knight.glb", "class": "character" },
+    "gaffer": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Mage.glb", "class": "character" },
+    "supervisor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Barbarian.glb", "class": "character" },
+    "actor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue.glb", "class": "character" },
+    "standin": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Minion.glb", "class": "character" },
+    "enforcer": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Warrior.glb", "class": "character" },
+    "heretic": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Mage.glb", "class": "character" },
+    "runner": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Rogue.glb", "class": "character" }
+  },
+  "anims": {
+    "medium": {
+      "pack": "KayKit-Character-Pack-Skeletons-1.0",
+      "file": "Skeleton_Minion.glb",
+      "clips": [
+        "Idle", "Idle_B", "Idle_Combat", "Unarmed_Idle", "2H_Melee_Idle",
+        "Walking_A", "Walking_B", "Walking_Backwards",
+        "Running_A", "Running_B", "Running_Strafe_Left", "Running_Strafe_Right",
+        "Dodge_Forward", "Dodge_Backward", "Dodge_Left", "Dodge_Right",
+        "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab",
+        "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "2H_Melee_Attack_Spin",
+        "Unarmed_Melee_Attack_Punch_A", "Unarmed_Melee_Attack_Kick",
+        "1H_Ranged_Aiming", "1H_Ranged_Shoot", "2H_Ranged_Aiming", "2H_Ranged_Shoot", "Throw",
+        "Spellcast_Shoot", "Spellcast_Raise", "Spellcast_Summon", "Spellcast_Long",
+        "Hit_A", "Hit_B", "Block", "Block_Hit",
+        "Death_A", "Death_A_Pose", "Death_B", "Death_B_Pose",
+        "Interact", "Use_Item", "PickUp",
+        "Sit_Chair_Idle", "Sit_Chair_Pose", "Lie_Idle", "Lie_Pose",
+        "Cheer", "Taunt", "Spawn_Ground"
+      ]
+    }
+  },
+  "surfaces": {
+    "asphalt": { "ambientcg": "Asphalt025C", "tile": 2 },
+    "concrete_floor": { "ambientcg": "Concrete048", "tile": 2 },
+    "concrete_wall": { "ambientcg": "Concrete036", "tile": 2 },
+    "metal_floor": { "ambientcg": "DiamondPlate009", "tile": 1 },
+    "rust": { "ambientcg": "Rust009", "tile": 1 },
+    "linoleum": { "ambientcg": "Tiles141", "tile": 2 },
+    "plywood": { "ambientcg": "Chipboard004", "tile": 1 },
+    "plastic_dark": { "ambientcg": "Plastic006", "tile": 0.5 }
+  },
+  "ambientcgResolution": "1K-JPG"
+}
