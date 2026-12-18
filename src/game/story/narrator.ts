@@ -1,7 +1,7 @@
 import type { StationKind } from '../../sim/level/schema';
 import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
-import type { Narrator, NarratorConversation } from '../modules';
+import type { Narrator, NarratorConversation, NarratorLine } from '../modules';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 
 /** Chapter whose telling opens Hangar-00 at the gate (chapter 15 is told at the gate). */
@@ -60,9 +60,26 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
     }
     return shown.view;
   };
+  const toLine = (l: StoryLine): NarratorLine => {
+    const out: NarratorLine = { speaker: l.speaker, line: l.line };
+    if (l.card !== undefined) out.card = l.card;
+    if (l.sfx !== undefined) out.sfx = l.sfx;
+    return out;
+  };
   const out = (lines: StoryLine[]) => {
     if (lines.length > 0) dirty = true;
-    return lines.map((l) => ({ speaker: l.speaker, line: l.line }));
+    return lines.map(toLine);
+  };
+  // A chapter told in the conversation panel still opens with its title card, once per card.
+  const cardsShown = new Set<string>();
+  const cardsOnly = (lines: readonly StoryLine[]): NarratorLine[] => {
+    const cards: NarratorLine[] = [];
+    for (const l of lines) {
+      if (l.card === undefined || cardsShown.has(l.card)) continue;
+      cardsShown.add(l.card);
+      cards.push(toLine(l));
+    }
+    return cards;
   };
   return {
     update(sim, events) {
@@ -71,8 +88,12 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       const barks = director.onEvents(events, ctx);
       const due = director.due(ctx);
       // A chapter that opened a conversation is told by the conversation panel, not as barks.
-      if (director.conversation()) dirty = true;
-      return out(director.conversation() ? barks : [...barks, ...due]);
+      const convo = director.conversation();
+      if (convo) {
+        dirty = true;
+        return [...out(barks), ...cardsOnly(due)];
+      }
+      return out([...barks, ...due]);
     },
     greet(sim: Sim, station: StationKind) {
       const ctx = context(sim);
@@ -81,7 +102,7 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       // A talk chapter opens the conversation panel; the panel shows its lines.
       if (director.conversation()) {
         dirty = true;
-        return [];
+        return cardsOnly(lines);
       }
       return out(lines);
     },
@@ -91,6 +112,7 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       dirty = true;
     },
     decay: () => Math.min(1, Math.max(0, director.progress())) * STORY_DECAY,
+    echo: () => director.collapse().map(toLine),
     finaleOpen: () => director.seenChapters().includes(FINALE_GATE_CHAPTER),
     save() {
       if (!dirty) return null;

@@ -21,8 +21,10 @@ import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks'
 import { createHud, createHudStore } from './hud';
 import type { HudIntents, Settings } from './hud/state';
 import { createHudSync } from './hudSync';
-import type { GameModules } from './modules';
+import type { GameModules, NarratorLine } from './modules';
 import { clearProgress, storeSave, storeSettings, storeStory } from './storage';
+import { echoBeat } from './story/table';
+import { setPaintLift } from './view/level/paint/lift';
 import type { FrameInfo, View, ViewContext } from './view/types';
 
 /** Tuning of the loop and of screen feedback. Simulation rules live in src/sim. */
@@ -173,6 +175,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /** The Collapse (Act IV finale) and the tick it began on (test mode runs it on stepped time). */
   const collapse = createCollapse();
   let collapseTick = 0;
+  /** STORY ECHO: the last echo beat of the Collapse that was spoken. */
+  let lastEchoBeat = -1;
+  /** STORY CARDS: a card line becomes a chapter title card, anything else a bark. */
+  const say = (l: NarratorLine) =>
+    l.card !== undefined ? sync.card(l.card, l.line) : sync.bark(l.speaker, l.line);
   /** Set while a new take wipes the save: nothing may write it back before the reload. */
   let wiping = false;
   rig.snap(focus.x, focus.z);
@@ -252,6 +259,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       return;
     }
     collapse.reset();
+    sync.reset();
     rig.setOverride(null);
     pipeline.controls.collapse = idleCollapse();
     pipeline.controls.fade = 0;
@@ -266,7 +274,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (near === '' || near === 'exit') return false;
     store.setState({ openStation: near });
     audio?.ui('open');
-    for (const l of modules.narrator?.greet(sim, near) ?? []) sync.bark(l.speaker, l.line);
+    for (const l of modules.narrator?.greet(sim, near) ?? []) say(l); // STORY CARDS
     return true;
   }
 
@@ -371,6 +379,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       c.fade = cf.fade;
       c.collapse = cf.post;
     }
+    setPaintLift(cf ? cf.post.lift : 0); // story-four-acts 6.8: the paint lifts off the floor
 
     const listener: ListenerState = { x: p.x, z: p.z, azimuth: rig.azimuth, tick: t };
     if (audio) {
@@ -379,7 +388,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio.collapse?.(cf ? cf.audio : null);
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
-    for (const l of lines) sync.bark(l.speaker, l.line);
+    for (const l of lines) say(l); // STORY CARDS
+    // STORY ECHO: one line of the Collapse chorus per beat (the audio layer reads the same beats).
+    if (cf) {
+      const beat = echoBeat(cf.t);
+      if (beat > lastEchoBeat) {
+        lastEchoBeat = beat;
+        for (const l of modules.narrator?.echo?.() ?? []) sync.echo(l.speaker, l.line);
+      }
+    } else lastEchoBeat = -1;
     sync.setConversation(modules.narrator?.conversation() ?? null); // STORY CONVERSATION
 
     const patch = sync.build(

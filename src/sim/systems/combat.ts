@@ -218,6 +218,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const rolls = rollDrops(sim.rng.loot, inventory(sim.world), {
     enemyKind: E.kind,
     elite: E.elite,
+    boss: E.kind === 'understudy',
     level: E.level,
     friction: r.friction,
     compliance: r.compliance,

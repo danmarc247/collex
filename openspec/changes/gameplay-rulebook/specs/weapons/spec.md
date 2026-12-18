@@ -108,7 +108,7 @@ Hit test: a body is hit when its centre is no farther than range plus its radius
 - **THEN** one hit of 24 breaks it and a propBreak event is emitted
 
 ### Requirement: Shock-Baton builds Static Debt
-The Shock-Baton class SHALL swing quickly, add 12 Static Debt per enemy hit and 18 stagger per hit, and detonate when the debt reaches 100 or more. The detonation SHALL reset the debt to 0 and hit every enemy within 3.5 m of the player for 3 times the weapon damage with a crit roll, 100 stagger and 0.8 m of knockback, and emit a static event. The debt SHALL also reset to 0 on respawn.
+The Shock-Baton class SHALL swing quickly, add 12 Static Debt per enemy hit and 18 stagger per hit, and detonate when the debt reaches 100 or more. The detonation SHALL reset the debt to 0 and hit every enemy within 3.5 m of the player for 3 times the weapon damage with a crit roll, 100 stagger and 0.8 m of knockback, and emit a static event. The debt SHALL also reset to 0 on respawn. A worn Static Debt relic (weapon or gear) SHALL add 6 debt per enemy hit on top, for every weapon class that swings, so a halberd can detonate and a baton builds 18 per hit.
 
 | Swing | Enemies hit | Debt after | Detonation |
 |---|---|---|---|

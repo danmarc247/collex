@@ -6,7 +6,16 @@ import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
 import { Drop, Enemy, Facing, Health, Inventory, Player, Position, Run, VendorStock } from '../sim/traits';
 import type { CameraRig } from './camera';
-import type { Bark, ConversationView, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import { parseCard } from './hud/card';
+import type {
+  Bark,
+  ChapterCard,
+  ConversationView,
+  FloatText,
+  HudState,
+  LootLabel,
+  MinimapDot,
+} from './hud/state';
 import type { NarratorConversation } from './modules';
 
 /**
@@ -54,6 +63,10 @@ export interface HudSync {
   ): Partial<HudState>;
   /** Adds a line from outside the simulation (story). */
   bark(speaker: string, line: string): void;
+  /** Shows a chapter title card: `text` is the story's card text, `note` the line under it. */
+  card(text: string, note: string): void;
+  /** Sets the latest echo line of the Collapse (a quiet subtitle). */
+  echo(speaker: string, line: string): void;
   /** STORY CONVERSATION: sets the open conversation (null closes it); the same object keeps the same HUD state. */
   setConversation(c: NarratorConversation | null): void;
   reset(): void;
@@ -63,6 +76,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let nextId = 1;
   let floats: LiveFloat[] = [];
   let barks: Bark[] = [];
+  let card: ChapterCard | null = null;
+  let echo: Bark | null = null;
   let mapRev = 0;
   let conversation: ConversationView | null = null; // STORY CONVERSATION
   let conversationSource: NarratorConversation | null = null;
@@ -82,6 +97,12 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
 
   return {
     bark: addBark,
+    card(text, note) {
+      card = { id: nextId++, ...parseCard(text, note) };
+    },
+    echo(speaker, line) {
+      echo = { id: nextId++, speaker, line };
+    },
     setConversation(c) {
       // The narrator hands out one object per conversation state; keep one HUD copy per object.
       if (c === null) conversation = null;
@@ -93,6 +114,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
     },
     reset() {
       floats = [];
+      echo = null;
     },
     build(sim, events, rig, focus, vp, dt) {
       const world = sim.world;
@@ -244,6 +266,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         azimuth: rig.azimuth,
         dots,
         barks,
+        card,
+        echo,
         conversation, // STORY CONVERSATION
         floats: floats.map(({ id, x, y, text, style }) => ({ id, x, y, text, style })),
         loot,

@@ -17,11 +17,11 @@
 
 ## 5. Enemies
 - [ ] 5.1 Tests cover every scenario in specs/enemies/spec.md
-- [ ] 5.2 Confirm whether the foundry boss is an elite
+- [x] 5.2 Confirm whether the foundry boss is an elite
 
 ## 6. Loot tiers
 - [ ] 6.1 Tests cover every scenario in specs/loot-tiers/spec.md
-- [ ] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
+- [x] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
 
 ## 7. Economy and stations
 - [ ] 7.1 Tests cover every scenario in specs/economy-stations/spec.md
@@ -29,7 +29,7 @@
 
 ## 8. Rating
 - [ ] 8.1 Tests cover every scenario in specs/rating/spec.md
-- [ ] 8.2 Fill in the Friction decay rule, interface decay mapping and Compliance presentation bands
+- [x] 8.2 Fill in the Friction decay rule, interface decay mapping and Compliance presentation bands (audio, beams and praise still have to read `complianceScale`)
 - [ ] 8.3 Add the extra Friction sources or remove them from the bible
 
 ## 9. Progression

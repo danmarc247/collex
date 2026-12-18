@@ -104,14 +104,14 @@ These have no value in code. The specs describe the rule in words.
 
 1. Hit-stop triggers and durations.
 2. Shake amount per event and the reduced-motion factor (the rule is zero shake).
-3. Mapping from Friction (and story progress) to interface decay. The HUD sets decay 0 today.
-4. Compliance presentation bands (louder audio, loot beams, telescreen praise).
-5. Friction decay or spend rule.
+3. (resolved) Mapping to interface decay: min(1, Friction / 100 x 0.6 + story progress x 0.4); the HUD steps are in `src/game/hud/decay.ts`.
+4. (partly resolved) Compliance presentation: one continuous scale, Compliance / 100 (`complianceScale`); the HUD loot labels use it. Audio gain, loot beams and telescreen praise still have to read it.
+5. (resolved) Friction never decays and is never spent (the brief's "decay" is the interface decay).
 6. (resolved) Gating of conditional affixes.
-7. Use of the boss tier multiplier (no boss flag in the drop roll).
-8. Whether the foundry boss is an elite.
+7. (resolved) Boss tier multiplier: the drop roll has a boss flag, set for the Understudy.
+8. (resolved) The foundry boss is an elite (spec and code agree; confirm the numbers when the boss is tuned).
 9. (resolved) Effect of the Second Take cue core.
-10. Unique mechanics of the Prop-Tool.
+10. Unique mechanics of the Prop-Tool (still open: needs an owner design; "alters arena physics" is a sim feature of its own).
 11. Trigger for the `fellFor` counter.
 12. Save timing.
 13. Orbit-drag pixels-to-angle sensitivity.
@@ -124,18 +124,18 @@ These have no value in code. The specs describe the rule in words.
 
 | Topic | Earlier spec or brief | Code | This change follows |
 |---|---|---|---|
-| Field of view | `GAME.md`: 50 to 60 degrees | 46 degrees | code, flagged |
+| Field of view | `GAME.md`: 50 to 60 degrees | 46 degrees | code, flagged (look and feel: needs the owner's sign-off, so left open) |
 | Click-to-move arrival | alpha: within 0.5 m | 0.3 m | code |
 | Conditional affixes | alpha: conditional | gated per hit or step (`sim.p.cond`; the HUD sheet still shows them summed) | resolved, code now follows the spec |
-| Boss tier multiplier | tier table | `TIER_BOSS_MULT` exists, `rollDrops` has no boss flag | inert, listed |
-| Foundry boss | brief: boss | generated with elite true (x2.6 health, x1.4 damage; 4514 health, 52.1 damage at level 3) | code, to confirm |
+| Boss tier multiplier | tier table | `rollDrops` takes a boss flag, set for the Understudy | resolved, code acts on it |
+| Foundry boss | brief: boss | generated with elite true (x2.6 health, x1.4 damage; 4514 health, 52.1 damage at level 3) | resolved, confirmed as an elite |
 | Boss attack order | code comment lists sweep first | cycle starts with the slam | actual behaviour |
 | Respawn cost | alpha: silent | 20 percent of Scrip lost, floored | code |
 | Restock | alpha: after death | every hub arrival restocks all three vendors | code |
 | Calibration order | brief: base, affixes, calibration | calibration applies to base, armour and retention before affixes | code |
-| Static Debt relic | relic effect | label only (batons always build Static Debt) | code |
-| Prop-Tool | unique | uses baton stats | code |
-| Friction decay | brief: story decay | Friction never decays | code |
-| Compliance thresholds | brief: audio, beams, praise | only loot chance in code | code |
+| Static Debt relic | relic effect | +6 Static Debt per enemy hit on any weapon class while worn | resolved, code now follows the spec |
+| Prop-Tool | unique | uses baton stats | code, open (needs an owner design) |
+| Friction decay | brief: story decay | Friction never decays (the brief means interface decay) | resolved, spec and code agree |
+| Compliance thresholds | brief: audio, beams, praise | loot chance and HUD loot labels use one continuous scale; audio, beams and praise do not yet | code, partly resolved |
 | Stations | bible: Strip Paint, Re-Socket | implemented at the Prop Table (tape cost); Re-Socket rerolls both socketed gems | resolved |
 | Second Take cue core | cue: stand-in returns | implemented: one stand-in per slain non-elite trash enemy (`Enemy.standIn`), view draws it translucent | resolved, view work pending |

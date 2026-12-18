@@ -147,7 +147,7 @@ export class AudioEngineCore implements AudioEngine {
 
     // Master: gain -> collapse low-pass -> limiter -> soft clip -> collapse cut -> destination.
     this.master = gain(1);
-    this.collapseVoice = new CollapseVoice(ctx, keep);
+    this.collapseVoice = new CollapseVoice(ctx, keep, { build: deps.build, rate: deps.buildRate }); // story-four-acts 6.8: chorus
     this.persistentSources.push(...this.collapseVoice.sources);
     this.master.connect(this.collapseVoice.input);
     const clip = keep(new WaveShaperNode(ctx, { curve: softClipCurve(), oversample: 'none' }));

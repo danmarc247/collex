@@ -32,6 +32,8 @@ export interface DropRoll {
 export interface DropContext {
   enemyKind: EnemyKind;
   elite: boolean;
+  /** A boss: the tier weights also take `TIER_BOSS_MULT` (on top of the elite multipliers). */
+  boss?: boolean;
   level: number;
   friction: number;
   compliance: number;
@@ -44,6 +46,7 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
   const level = clampLevel(ctx.level);
   const friction = Math.max(0, Math.min(100, ctx.friction));
   const out: DropRoll[] = [];
+  const boss = ctx.boss === true;
 
   let scrip = rng.range(table.scrip[0], table.scrip[1] + 1) * levelScale(level, VALUE_GROWTH);
   if (ctx.elite) scrip *= ELITE_SCRIP_MULT;
@@ -52,9 +55,9 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
 
   const itemChance = Math.min(1, table.item * (1 + Math.max(0, ctx.compliance) / COMPLIANCE_LOOT_DIVISOR));
   if (ctx.elite || rng.chance(itemChance)) {
-    let tier = rollTier(rng, { level, elite: ctx.elite, friction });
+    let tier = rollTier(rng, { level, elite: ctx.elite, boss, friction });
     for (let i = 1; i < table.tierRolls; i++) {
-      tier = Math.max(tier, rollTier(rng, { level, elite: ctx.elite, friction })) as Tier;
+      tier = Math.max(tier, rollTier(rng, { level, elite: ctx.elite, boss, friction })) as Tier;
     }
     const item = generateItem(rng, inv, { level, tier, friction });
     out.push({ what: 'item', amount: 1, tier: item.tier, item });

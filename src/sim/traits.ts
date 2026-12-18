@@ -135,7 +135,18 @@ export const Enemy = trait({
  * A corpse waiting to dissolve into staging foam. Removed when steps reach 0.
  * `returns`: Second Take is socketed, so a stand-in appears where the corpse dissolves.
  */
-export const Corpse = trait({ kind: 'standin' as EnemyKind, steps: 0, returns: false });
+export const Corpse = trait({
+  kind: 'standin' as EnemyKind,
+  steps: 0,
+  returns: false,
+  // story-four-acts 6.8: the stage sets this in the hangar only. A flat corpse lies on the floor and
+  // stays for the rest of the visit: no dissolve into foam (its timer never runs out).
+  flat: false,
+});
+
+// story-four-acts 6.8: the Interlocutor on the hangar's central chair. Not an Enemy, so nothing
+// attacks, wakes, targets or counts him; the stage system spawns it with Position and Facing.
+export const Interlocutor = trait({ lines: 0 });
 
 export type ProjectileKind = 'zap' | 'slug' | 'canister' | 'round' | 'pellet';
 export const Projectile = trait({

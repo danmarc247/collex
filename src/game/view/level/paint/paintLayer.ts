@@ -7,10 +7,11 @@
  */
 import { texture, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Vec2Node } from '../../../../engine/fx/tsl';
+import type { Vec2Node, Vec4Node } from '../../../../engine/fx/tsl';
 import { Paint } from '../../../../sim/events';
 import { PAINT } from '../tuning';
 import { drawFoam, drawSplat, type SplatShape } from './brushes';
+import { liftPaint } from './lift';
 
 export class PaintLayer {
   readonly canvas: HTMLCanvasElement;
@@ -73,9 +74,9 @@ export class PaintLayer {
     this.dirty = false;
   }
 
-  /** TSL: paint RGBA at world xz. */
+  /** TSL: paint RGBA at world xz, with the Collapse's lift applied (it peels off the floor). */
   sample(world: Vec2Node) {
-    return texture(this.texture, world.div(vec2(this.w, this.h)));
+    return liftPaint(world, texture(this.texture, world.div(vec2(this.w, this.h))) as unknown as Vec4Node);
   }
 
   dispose(): void {

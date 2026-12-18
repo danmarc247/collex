@@ -12,10 +12,13 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/700.css';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
+import { createChapterCard } from './card';
 import { createCollapseCursor, createNewTake } from './collapse';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
+import { DECAY, decayLevel, flickers } from './decay';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { createEcho } from './echo';
 import { createDecayFx } from './effects';
 import { createFloats, createLoot } from './floats';
 import { createHints } from './hints';
@@ -57,6 +60,8 @@ export function initialHudState(): HudState {
     azimuth: 0,
     dots: [],
     barks: [],
+    card: null,
+    echo: null,
     conversation: null,
     floats: [],
     loot: [],
@@ -95,6 +100,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const minimap = createMinimap();
   const prompt = createPrompt();
   const barks = createBarks();
+  const card = createChapterCard();
+  const echo = createEcho();
   const hints = createHints();
   const floats = createFloats();
   const loot = createLoot();
@@ -106,7 +113,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
   const bc = h('div', { class: 'zone zone-bc' }, prompt.el, barks.el, hints.el);
-  playing.append(loot.el, floats.el, bl, tl, tc, tr, bc);
+  playing.append(loot.el, floats.el, bl, tl, tc, tr, bc, card.el);
   const parts: Part[] = [
     decayFx,
     bars,
@@ -118,6 +125,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     minimap,
     prompt,
     barks,
+    card,
     hints,
     floats,
     loot,
@@ -164,6 +172,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     dead.dialog.el,
     settings.dialog.el,
     cursor.el,
+    echo.el,
     newTake.el,
   );
 
@@ -193,10 +202,17 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     const collapsing = s.collapse !== 'none';
     setHidden(playing, !inPlay || collapsing);
     cursor.update(s);
+    echo.update(s);
     toggleClass(el, 'is-paused', s.flow === 'paused');
     setStyle(el, '--hud-scale', String(s.settings.textScale));
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
-    setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
+    const level = decayLevel(s.decay);
+    setAttr(el, 'data-decay', level === 3 ? 'high' : level >= 1 ? 'mid' : 'low');
+    setAttr(el, 'data-decay-level', String(level));
+    const flicker = flickers(s.decay, s.settings.reducedMotion);
+    toggleClass(el, 'decay-flicker-2', flicker && level === 2);
+    toggleClass(el, 'decay-flicker-3', flicker && level === 3);
+    setStyle(el, '--flicker-cycle', `${DECAY.flickerCycleSeconds[level]}s`);
     if (inPlay) for (const p of parts) p.update(s);
     else decayFx.update(s);
     setHidden(fps, !(s.fps > 0));
@@ -259,6 +275,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribe();
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
+      card.dispose();
+      echo.dispose();
       conversation.dispose();
       el.remove();
     },

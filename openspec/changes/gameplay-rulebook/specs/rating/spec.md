@@ -67,7 +67,7 @@ A run that reached 10.0 with five fast kills and then stood still returns to 0 a
 - **THEN** the streak stays 0
 
 ### Requirement: What Compliance does
-Compliance SHALL multiply the item chance of non-elite drops by 1 plus Compliance divided by 200 (up to 1.5 at 100). Compliance SHALL also drive presentation: louder audio, brighter loot beams and more eager telescreen praise, each scaling continuously with Compliance divided by 100. Compliance SHALL NOT change enemy stats or the damage formula.
+Compliance SHALL multiply the item chance of non-elite drops by 1 plus Compliance divided by 200 (up to 1.5 at 100). Compliance SHALL also drive presentation: louder audio, brighter loot beams and more eager telescreen praise, each scaling continuously with the presentation scale, which is Compliance divided by 100 clamped to 0..1 (`complianceScale` in `src/sim/tuning.ts`; non-numbers read as 0). The HUD already applies it to its loot labels (glow and brightness); audio gain, loot beams and telescreen praise read the same scale. Compliance SHALL NOT change enemy stats or the damage formula.
 
 | Compliance | Item chance multiplier | Presentation scale |
 |---|---|---|
@@ -185,14 +185,14 @@ Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0:
 - **THEN** its amount is 3
 
 ### Requirement: Interface decay labels
-The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak). The Friction label SHALL always read FRICTION.
+The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak); they live in one tuning object (`DECAY` in `src/game/hud/decay.ts`) and all text in `labelsFor` (`strings.ts`). The Friction label SHALL always read FRICTION. Label flicker SHALL start at the deep step (a short opacity dip once per cycle, 5.2 s deep and 2.6 s leaking) and SHALL never shift the layout or run with reduced motion.
 
-| Decay | Health label | Energy label | Compliance label | Minimap | Damage number prefix |
+| Decay | Health label | Energy label | Compliance label | Minimap | Damage number suffix |
 |---|---|---|---|---|---|
 | below 0.35 | INTEGRITY | STAMINA | RATING | shapes | none |
 | 0.35 to below 0.6 | INTEGRITY | CAFFEINE | RATING | shapes | none |
-| 0.6 up to and including 0.8 | RETENTION | CAFFEINE | COMPLIANCE | shapes | none |
-| above 0.8 | AUDIENCE RETENTION | CAFFEINE / ADRENALINE | COMPLIANCE DELTA | stage marks | "Δc " |
+| 0.6 up to and including 0.8 | RETENTION | CAFFEINE | COMPLIANCE | shapes | " Δ" |
+| above 0.8 | AUDIENCE RETENTION | CAFFEINE / ADRENALINE | COMPLIANCE DELTA | stage marks | " ΔC" |
 
 Stage marks at high decay: enemy [X], elite [SLATE], drop [CUE], station [KEY LIGHT], exit [EXIT LEFT]. A scanline and jitter overlay SHALL appear above decay 0.05, with jitter only above 0.5 and never with reduced motion.
 
@@ -218,10 +218,18 @@ Stage marks at high decay: enemy [X], elite [SLATE], drop [CUE], station [KEY LI
 
 #### Scenario: Reduced motion
 - **WHEN** decay is 0.7 and reduced motion is on
-- **THEN** no jitter class is set
+- **THEN** no jitter class and no flicker class is set
+
+#### Scenario: Damage numbers carry a Compliance Delta suffix
+- **WHEN** a damage number 42 is shown at decay 0.1, 0.65 and 0.95
+- **THEN** it reads 42, "42 Δ" and "42 ΔC"
+
+#### Scenario: Decay causes no layout shift
+- **WHEN** decay moves through every step
+- **THEN** the bars and meters keep their width and height
 
 ### Requirement: Interface decay input
-The decay value SHALL be derived from Friction and story progress. It SHALL be monotonic: more Friction never lowers it, more story progress never lowers it. It SHALL be 0 at Friction 0 with no story progress and at most 1. The exact mapping is an open number.
+The decay value SHALL be derived from Friction and story progress. It SHALL be monotonic: more Friction never lowers it, more story progress never lowers it. It SHALL be 0 at Friction 0 with no story progress and at most 1. The mapping SHALL be decay = min(1, Friction / 100 times 0.6 plus story progress times 0.4), where story progress is the director's `progress()` (0..1); the two shares are `GAME.frictionDecay` in `src/game/game.ts` and `STORY_DECAY` in `src/game/story/narrator.ts`.
 
 #### Scenario: Zero at the start
 - **WHEN** a new run is created

@@ -28,6 +28,14 @@ export interface Bark {
   line: string;
 }
 
+/** A chapter title card: `label` is the chapter number, `title` its name, `note` one line under it. */
+export interface ChapterCard {
+  id: number;
+  label: string;
+  title: string;
+  note: string;
+}
+
 /** One open story conversation: the lines since the last choice and the replies on offer. */
 export interface ConversationView {
   lines: { speaker: string; line: string }[];
@@ -96,6 +104,10 @@ export interface HudState {
   azimuth: number;
   dots: MinimapDot[];
   barks: Bark[];
+  /** The chapter title card being shown (a new `id` shows it again), or null. Never takes input. */
+  card: ChapterCard | null;
+  /** The latest echo line of the Collapse (shown as a quiet subtitle), or null. */
+  echo: Bark | null;
   /** Open story conversation with choices, or null. While set, the panel owns input. */
   conversation: ConversationView | null;
   floats: FloatText[];

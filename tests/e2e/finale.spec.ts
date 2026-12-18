@@ -74,9 +74,15 @@ test('Eight quiet seconds in the hangar run the Collapse to the black hold and t
   await expect(page.getByTestId('collapse-cursor')).toHaveText('>');
   await expect(page.getByTestId('hud-prompt')).toBeHidden();
 
+  // Paint lifting off the floor with its motes, then the corridor: both within the low budget.
+  expect((await seek(page, 8)).collapse?.phase).toBe('pullback');
+  const lifting = await page.evaluate(() => window.__game?.snapshot());
+  expect(lifting?.drawCalls ?? 0).toBeLessThanOrEqual(LOW_BUDGET.drawCalls);
+  expect(lifting?.triangles ?? 0).toBeLessThanOrEqual(LOW_BUDGET.triangles);
   expect((await seek(page, 30)).collapse?.phase).toBe('corridor');
   const snap = await page.evaluate(() => window.__game?.snapshot());
   expect(snap?.drawCalls ?? 0).toBeLessThanOrEqual(LOW_BUDGET.drawCalls);
+  expect(snap?.triangles ?? 0).toBeLessThanOrEqual(LOW_BUDGET.triangles);
 
   // The snap and the black hold: no cursor, no HUD, still playing underneath.
   const hold = await seek(page, 52);

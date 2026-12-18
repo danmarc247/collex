@@ -12,7 +12,7 @@ describe('labelsFor', () => {
         'FRICTION',
       ]);
       expect(l.dots).toBe('shapes');
-      expect(l.floatPrefix).toBe('');
+      expect(l.floatSuffix).toBe('');
     }
   });
   test('some labels slip from 0.35', () => {
@@ -25,7 +25,7 @@ describe('labelsFor', () => {
     expect(l.health).toBe('AUDIENCE RETENTION');
     expect(l.energy).toBe('CAFFEINE / ADRENALINE');
     expect(l.dots).toBe('marks');
-    expect(l.floatPrefix).toBe('Δc ');
+    expect(l.floatSuffix).toBe(' ΔC');
     expect(labelsFor(0.8).health).not.toBe('AUDIENCE RETENTION');
   });
   test('clamps and survives bad numbers', () => {

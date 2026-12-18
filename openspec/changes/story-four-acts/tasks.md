@@ -23,10 +23,10 @@
 
 ## 5. Integration (other modules)
 
-- [ ] 5.1 Boot: create the director from `public/story/collex.json`, restore and save it with the game
-- [ ] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices (done: conversation panel), interface decay from `progress()`
-- [ ] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open
-- [ ] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines
+- [x] 5.1 Boot: create the director from `public/story/collex.json`, restore and save it with the game
+- [x] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices (done: conversation panel), interface decay from `progress()`
+- [x] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open
+- [x] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines
 
 ## 6. Finale stage and the Collapse
 
@@ -36,5 +36,5 @@
 - [x] 6.4 Collapse audio: low-pass to 28 Hz rumble, 180 Hz to 14,200 Hz sine, hard mute on the cut
 - [x] 6.5 HUD: blinking `>` cursor, the empty title with `[START NEW TAKE]`, gate button once chapter 15 is told
 - [x] 6.6 Tests: timeline and audio units, renderer step order, end-to-end boot within the low budget and the run to the title
-- [ ] 6.7 Chorus of telemetry (audio layer 2: the player's own sounds pitched and panned into a roar)
-- [ ] 6.8 The Interlocutor and his lines on stage; actors lying flat with clipboards; paint lifting off the floor in phase 2
+- [x] 6.7 Chorus of telemetry (audio layer 2: the player's own sounds pitched and panned into a roar)
+- [x] 6.8 The Interlocutor and his lines on stage; paint lifting off the floor in phase 2; richer corridor; the sim side of lying flat (`Corpse.flat`) and the ease (view side: wire `flat` in `view/actors`)

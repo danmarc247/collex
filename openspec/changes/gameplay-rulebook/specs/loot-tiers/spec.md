@@ -39,7 +39,7 @@ Value formula: tier value times (1 plus 0.2 times (L minus 1)) times (1 plus 0.1
 - **THEN** its tier name is in the text
 
 ### Requirement: Tier weights by level, source and Friction
-The tier of a drop SHALL be rolled by weight. Base weights SHALL be 60, 28, 9, 2.5, 0.8 and 0 for tiers 1 to 6. The tier 1 weight SHALL be multiplied by the larger of 0.3 and 1 minus 0.02 times (level minus 1), so the tier 1 share falls with level and stops falling at level 36. The tier 6 weight SHALL be 0.06 per point of Friction (zero at Friction 0). Elite drops SHALL multiply the weights by 0.4, 1, 2, 3, 4 and 2. Boss multipliers (0, 0.5, 3, 8, 10, 3) are defined for a future boss flag and SHALL NOT act on current drops.
+The tier of a drop SHALL be rolled by weight. Base weights SHALL be 60, 28, 9, 2.5, 0.8 and 0 for tiers 1 to 6. The tier 1 weight SHALL be multiplied by the larger of 0.3 and 1 minus 0.02 times (level minus 1), so the tier 1 share falls with level and stops falling at level 36. The tier 6 weight SHALL be 0.06 per point of Friction (zero at Friction 0). Elite drops SHALL multiply the weights by 0.4, 1, 2, 3, 4 and 2. Drops of a boss (the Understudy) SHALL also multiply the weights by 0, 0.5, 3, 8, 10 and 3 (the boss flag of the drop context), on top of the elite multipliers.
 
 Worked weights (weights, then percent):
 
@@ -78,9 +78,9 @@ Worked weights (weights, then percent):
 - **WHEN** the weights for an elite at level 1 and Friction 0 are computed
 - **THEN** they are 24, 28, 18, 7.5, 3.2 and 0
 
-#### Scenario: Boss multipliers are inert
+#### Scenario: Boss multipliers act on boss drops
 - **WHEN** the elite foundry boss dies
-- **THEN** its tier weights are those of an elite, not of an elite times the boss multipliers
+- **THEN** its tier weights are those of an elite times the boss multipliers, so it never drops tier 1
 
 ### Requirement: Drop tables per enemy kind
 A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Tape & Bolts by the kind's table. Elites SHALL always drop an item and gain bonuses. Scrip SHALL be a uniform roll between the kind's low and high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Tape SHALL be round(1 plus 0.5 times level) times 2 for elites. The heretic and no other kind SHALL roll the item tier twice and keep the better.
@@ -182,7 +182,7 @@ A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, glove
 | Rubber Treads, Steel-Toe Treads, Slurry Waders | boots | armour 3, 5, 4 |
 | Visitor Pass, Press Credentials, Unpaid Intern Badge | lanyard | armour 1; retention 15; retention 10 and caffeine 5 |
 
-Tier 4 relics carry Cardboard Decoy (dodge leaves a decoy for 2 s) or Static Debt (label). Example relics: The Boom Operator's Regret (Boom-Pole Halberd, decoy), Static Debt Collector (Shock Baton), Hero Prop Slug Gun (Pneumatic Shotgun, decoy), Focal Length: Adequate (Telephoto Rifle, decoy), Last Reel Overcoat (Utility Coat, decoy).
+Tier 4 relics carry Cardboard Decoy (dodge leaves a decoy for 2 s) or Static Debt (every enemy hit adds 6 Static Debt on any weapon class while the relic is worn, weapon or gear). Example relics: The Boom Operator's Regret (Boom-Pole Halberd, decoy), Static Debt Collector (Shock Baton), Hero Prop Slug Gun (Pneumatic Shotgun, decoy), Focal Length: Adequate (Telephoto Rifle, decoy), Last Reel Overcoat (Utility Coat, decoy).
 
 #### Scenario: Kind weights
 - **WHEN** 10000 random items are generated

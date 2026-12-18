@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { CARD_MS } from '../../src/game/hud/card';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
 import type { Item, ItemSlot, Tier } from '../../src/sim/items/types';
@@ -247,14 +248,14 @@ describe('HUD', () => {
     expect(host.querySelector('[data-testid=set-music]')).toBeNull();
   });
 
-  test('Labels leak: decay above 0.8 reads AUDIENCE RETENTION and Δc prefix', () => {
+  test('Labels leak: decay above 0.8 reads AUDIENCE RETENTION and a Compliance Delta suffix', () => {
     setup({ flow: 'playing', decay: 0.1 });
     expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('INTEGRITY');
     expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('STAMINA');
     setup({ decay: 0.9, floats: [{ id: 1, x: 10, y: 10, text: '42', style: 'hit' }] });
     expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('AUDIENCE RETENTION');
     expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('CAFFEINE / ADRENALINE');
-    expect(q('.float').textContent).toBe('Δc 42');
+    expect(q('.float').textContent).toBe('42 ΔC');
   });
 
   test('subtitles setting hides barks', () => {
@@ -286,5 +287,97 @@ describe('HUD', () => {
     const base = host.querySelectorAll('*').length;
     for (let n = 2; n < 302; n++) store.setState(mk(n));
     expect(host.querySelectorAll('*').length).toBe(base);
+  });
+
+  test('Title card shows label, title and note: takes no input and hides after CARD_MS', () => {
+    vi.useFakeTimers();
+    try {
+      setup({ flow: 'playing' });
+      expect(visible('[data-testid=chapter-card]')).toBe(false);
+      setup({ card: { id: 1, label: 'CHAPTER NINE', title: 'FOUR OH FOUR', note: 'Week Zero.' } });
+      expect(visible('[data-testid=chapter-card]')).toBe(true);
+      expect(q('.card-label').textContent).toBe('CHAPTER NINE');
+      expect(q('.card-title').textContent).toBe('FOUR OH FOUR');
+      expect(q('.card-note').textContent).toBe('Week Zero.');
+      expect(getComputedStyle(q('[data-testid=chapter-card]')).pointerEvents).toBe('none');
+      expect(q('[data-testid=chapter-card]').classList.contains('card-in')).toBe(true);
+      vi.advanceTimersByTime(CARD_MS + 10);
+      expect(visible('[data-testid=chapter-card]')).toBe(false);
+      // The same card in a later store update does not come back; a new id does.
+      setup({ hp: 50 });
+      expect(visible('[data-testid=chapter-card]')).toBe(false);
+      setup({ card: { id: 2, label: 'CHAPTER TEN', title: 'GOOD TAKE', note: '' } });
+      expect(visible('[data-testid=chapter-card]')).toBe(true);
+      expect(visible('.card-note')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('Title card honours reduced motion: no animation, still readable', () => {
+    setup({
+      flow: 'playing',
+      settings: { ...store.getState().settings, reducedMotion: true },
+      card: { id: 5, label: 'CHAPTER ONE', title: 'TAKE FORTY-ONE', note: '' },
+    });
+    const card = q('[data-testid=chapter-card]');
+    expect(visible('[data-testid=chapter-card]')).toBe(true);
+    expect(getComputedStyle(card).animationName).toBe('none');
+    expect(getComputedStyle(card).opacity).toBe('1');
+  });
+
+  test('Interface decay steps: root level, flicker classes and reduced motion', () => {
+    const root = () => q('[data-testid=hud-root]');
+    setup({ flow: 'playing', decay: 0.1 });
+    expect(root().dataset.decayLevel).toBe('0');
+    expect(root().className).not.toMatch(/decay-flicker/);
+    setup({ decay: 0.65 });
+    expect(root().dataset.decayLevel).toBe('2');
+    expect(root().classList.contains('decay-flicker-2')).toBe(true);
+    setup({ decay: 0.95 });
+    expect(root().classList.contains('decay-flicker-3')).toBe(true);
+    expect(getComputedStyle(q('[data-testid=hud-hp] .bar-label')).animationName).toBe('label-flicker');
+    setup({ settings: { ...store.getState().settings, reducedMotion: true } });
+    expect(root().className).not.toMatch(/decay-flicker/);
+    expect(getComputedStyle(q('[data-testid=hud-hp] .bar-label')).animationName).toBe('none');
+  });
+
+  test('Decay causes no layout shift: bar and meter boxes keep their size at every step', () => {
+    setup({ flow: 'playing', decay: 0, settings: { ...store.getState().settings, reducedMotion: true } });
+    const box = (sel: string) => {
+      const r = q(sel).getBoundingClientRect();
+      return [Math.round(r.width), Math.round(r.height)];
+    };
+    const sels = ['[data-testid=hud-hp]', '[data-testid=hud-energy]', '[data-testid=hud-meters]'];
+    const before = sels.map(box);
+    for (const d of [0.4, 0.65, 0.95, 1]) {
+      setup({ decay: d });
+      expect(sels.map(box)).toEqual(before);
+    }
+  });
+
+  test('Echo subtitle during the cursor: shown only then and with subtitles on', () => {
+    const line = { id: 1, speaker: 'merchant', line: 'Everything is final.' };
+    setup({ flow: 'playing', echo: line, collapse: 'none' });
+    expect(visible('[data-testid=collapse-echo]')).toBe(false);
+    setup({ collapse: 'cursor' });
+    expect(visible('[data-testid=collapse-echo]')).toBe(true);
+    expect(q('.echo-line').textContent).toBe('Everything is final.');
+    setup({ echo: { id: 2, speaker: 'gaffer', line: 'Hold this.' } });
+    expect(q('.echo-line').textContent).toBe('Hold this.');
+    setup({ settings: { ...store.getState().settings, subtitles: false } });
+    expect(visible('[data-testid=collapse-echo]')).toBe(false);
+    setup({ settings: { ...store.getState().settings, subtitles: true }, collapse: 'black' });
+    expect(visible('[data-testid=collapse-echo]')).toBe(false);
+  });
+
+  test('Compliance brightens loot labels continuously: the glow scale is compliance over 100', () => {
+    const loot = [{ id: 1, x: 5, y: 5, name: 'Thing', tier: 3 }];
+    setup({ flow: 'playing', compliance: 0, loot });
+    expect(q<HTMLElement>('.loot-labels').style.getPropertyValue('--loot-glow')).toBe('0.00');
+    setup({ compliance: 50 });
+    expect(q<HTMLElement>('.loot-labels').style.getPropertyValue('--loot-glow')).toBe('0.50');
+    setup({ compliance: 100 });
+    expect(q<HTMLElement>('.loot-labels').style.getPropertyValue('--loot-glow')).toBe('1.00');
   });
 });

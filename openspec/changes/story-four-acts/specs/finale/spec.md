@@ -99,3 +99,68 @@ Through the audio engine (`collapse(state)` on `AudioEngine`), driven each frame
 #### Scenario: Reduced motion fades the world without sweeps
 - **WHEN** the audio targets are read at 1.5 s with reduced motion
 - **THEN** rumble and sine are silent and the world is at half level
+
+### Requirement: The Interlocutor and the staged hangar
+On entering the hangar a non-hostile figure, the Interlocutor, SHALL sit on the chair: a sim entity with Position and Facing (trait `Interlocutor`, not an `Enemy`, so nothing attacks, wakes, targets or counts him) that turns lazily on the pedestal. Before the cue he SHALL speak the lines of `INTERLOCUTOR.lines` (`src/sim/tuning.ts`, dry corporate voice) as `bark` events at fixed steps. Slain actors in the hangar SHALL lie flat and stay: the corpse data carries a boolean `flat` (set only in the hangar), and a flat corpse never dissolves into foam. From `STAGE.easeSteps` quiet steps the actors SHALL stop starting attacks and lower a raised prop, and from `STAGE.holdSteps` they SHALL wait (the Interlocutor adds one line), so that standing still is survivable. Actors that woke early because the player walked up to them SHALL wait for the cue.
+
+#### Scenario: The Interlocutor sits on the chair, cannot be attacked and speaks before the cue
+- **WHEN** a hangar simulation runs to the cue
+- **THEN** one `Interlocutor` entity sits on the chair cell and is not an enemy (there are still twelve), his lines are barked at their steps before tick 90, and `Roll the tape!` follows at tick 90
+
+#### Scenario: The Interlocutor is gone outside the hangar
+- **WHEN** a hub simulation runs 120 steps
+- **THEN** there is no `Interlocutor` entity
+
+#### Scenario: Slain actors in the hangar lie flat and stay, with no foam
+- **WHEN** an actor is slain in the hangar and the simulation runs past the corpse timer
+- **THEN** its corpse has `flat` true, still exists and no `foam` event was emitted
+
+#### Scenario: Slain enemies outside the hangar are not flat and still dissolve
+- **WHEN** an enemy is slain in another scene
+- **THEN** its corpse has `flat` false and dissolves into foam after the timer
+
+#### Scenario: Standing still among the actors is survivable: they lower their weapons and stop attacking
+- **WHEN** the player stands still two metres from the chair through the cue, the hold and the whole quiet window
+- **THEN** after the hold every actor is idle, the player keeps over 60 percent of their integrity, loses no more, and the `collapse` fires once
+
+#### Scenario: The ease: from the ease step on no new attack starts and wind-ups are cancelled
+- **WHEN** the player stays quiet from the cue
+- **THEN** from `STAGE.easeSteps` on no actor is in the wind-up state
+
+#### Scenario: The hold: the Interlocutor adds a line when the actors lower their props, and an attack lifts it
+- **WHEN** the quiet count reaches `STAGE.holdSteps`
+- **THEN** the Interlocutor barks `INTERLOCUTOR.hold` on that step
+
+#### Scenario: Actors that woke early wait for the cue
+- **WHEN** the player walks up to the actors before tick 90 without attacking
+- **THEN** every actor is idle until the cue
+
+### Requirement: Paint lifts off the floor and the corridor is rich
+At the start of the Collapse the floor paint SHALL lift off: the timeline exposes `lift` (0 to 1 from 0.4 to 11 s, then 1) and `motes` (a field of coloured motes the paint leaves rising, in with the lift, thinning out between 16 and 30 s), both 0 with reduced motion and after the snap. The lift SHALL be applied where the floor reads the paint layer (`PaintLayer.sample`, patchy, TSL) and the motes in the `collapse` post step, with no extra draw call. The corridor of light (25 to 48 s) SHALL be refracted glass walls with dispersed colour channels, panels and ribs tinted from the palette (ultraviolet, cyan, gold, crimson, magenta), light streaks racing down radial lanes, scan lines and a depth fade into an ultraviolet haze. All TSL; it SHALL work with `?forceWebGL=1` within the low budget.
+
+#### Scenario: The paint lifts off the floor from the start and the floor stays bare, with a field of motes
+- **WHEN** the timeline is read from 0 to 48 s
+- **THEN** `lift` grows monotonically from 0 to 1 by 11 s and stays 1, and `motes` rise from 0, reach 1 and are 0 again from 30 s
+
+#### Scenario: Reduced motion and the snap lift nothing
+- **WHEN** the timeline is read with reduced motion, and just after the snap
+- **THEN** `lift` and `motes` are 0
+
+#### Scenario: Lifting paint and the corridor stay within the low budget
+- **WHEN** the low-tier hangar page is at 8 s and at 30 s of the sequence
+- **THEN** each frame stays within 150 draw calls and 200,000 triangles (the end-to-end run in `tests/e2e/finale.spec.ts`; the step compiles on the fallback in `tests/browser/renderer.browser.test.ts`)
+
+### Requirement: Chorus of telemetry
+Layer 2 of the Collapse audio SHALL be overlapping, pitch-shifted replays of the engine's own combat and vendor sounds (entries of the one-shot table in `sounds.ts`, rendered on demand, no files), panned erratically, from 12 s: 1.5 replays per second thickening exponentially to 52 per second and a rising level by 40 s, a metallic roar that holds until the cut, on which every replay in flight is stopped on that frame. It SHALL go around the low-pass, be silent with reduced motion and contain no music.
+
+#### Scenario: The chorus builds to a roar between 12 and 40 seconds
+- **WHEN** the chorus targets are read before 12 s, then each second to 40 s and at 47.99 s
+- **THEN** rate, level and pitch spread are 0 or at their floor before 12 s, grow strictly to 40 s and then hold
+
+#### Scenario: The cut and reduced motion silence the chorus
+- **WHEN** the chorus targets are read with the cut, with reduced motion and at rest
+- **THEN** rate and level are 0
+
+#### Scenario: The chorus replays only sounds that exist in the engine table, combat and vendor kinds
+- **WHEN** the chorus sound list is read
+- **THEN** every name is in the sound table, with vendor and combat kinds among them

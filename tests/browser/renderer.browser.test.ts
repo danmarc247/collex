@@ -59,6 +59,8 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
     wire: 0.5,
     corridor: 1,
     prism: 0.5,
+    lift: 0,
+    motes: 0,
     time: 30,
     black: 0,
     line: -1,

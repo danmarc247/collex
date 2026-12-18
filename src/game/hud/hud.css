@@ -140,7 +140,17 @@
 .meter-head {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 0.78em;
+  min-height: 1.3em;
+  white-space: nowrap;
+}
+/* Decay swaps label text; the label may shrink, the row never changes height or width. */
+.bar-label,
+.meter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .bar-track {
   height: 16px;
@@ -165,7 +175,7 @@
 }
 .meters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 2px;
 }
 .meter-left .meter-head {
@@ -880,19 +890,29 @@
     transform: translateY(-1px);
   }
 }
-.hud[data-decay="high"]:not(.reduced-motion) .bar-label {
-  animation: label-jitter 2.4s steps(1) infinite;
+/* Label flicker: opacity only (no layout shift). Classes are set by the HUD from decay.ts. */
+.hud.decay-flicker-2 .bar-label,
+.hud.decay-flicker-2 .meter-label,
+.hud.decay-flicker-3 .bar-label,
+.hud.decay-flicker-3 .meter-label {
+  animation: label-flicker var(--flicker-cycle, 3s) steps(1) infinite;
 }
-@keyframes label-jitter {
+@keyframes label-flicker {
   0%,
+  90% {
+    opacity: 1;
+  }
   92% {
-    transform: none;
+    opacity: 0.25;
   }
   94% {
-    transform: translateX(2px);
+    opacity: 1;
   }
   97% {
-    transform: translateX(-1px);
+    opacity: 0.45;
+  }
+  99% {
+    opacity: 1;
   }
 }
 .reduced-motion *,
@@ -1033,4 +1053,80 @@
   color: var(--cyan);
   outline: 1px solid var(--cyan);
   animation: none;
+}
+
+/* ---------- chapter title cards and Collapse echo lines ---------- */
+.chapter-card {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  width: min(720px, 86vw);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+}
+.chapter-card:not([hidden]) {
+  opacity: 1;
+}
+.chapter-card.card-in {
+  animation: card-fade 4.8s ease-in-out both;
+}
+.card-label {
+  letter-spacing: 0.3em;
+  font-size: 0.9em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.card-title {
+  margin-top: 6px;
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.card-note {
+  margin-top: 10px;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+@keyframes card-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.reduced-motion .chapter-card.card-in {
+  animation: none;
+  opacity: 1;
+}
+.collapse-echo {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  width: min(640px, 86vw);
+  text-align: center;
+  pointer-events: none;
+  color: var(--muted);
+  font-size: 0.95em;
+}
+.collapse-echo .echo-speaker {
+  margin-right: 0.6em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-size: 0.8em;
+}
+
+/* Compliance brightens loot labels: --loot-glow is 0..1 (sim complianceScale). */
+.loot {
+  text-shadow: 0 0 calc(var(--loot-glow, 0) * 10px) currentColor;
+  filter: brightness(calc(1 + var(--loot-glow, 0) * 0.35));
 }

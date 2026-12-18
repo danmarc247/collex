@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createNarrator } from '../../../src/game/story/narrator';
-import { Run } from '../../../src/sim/traits';
+import { ECHO_TUNING, echoBeat } from '../../../src/game/story/table';
+import { Clock, Run } from '../../../src/sim/traits';
 import { makeSim } from '../sim/helpers';
 import { json } from './helpers';
 
@@ -15,8 +16,8 @@ describe('narrator conversation (HUD adapter)', () => {
     const sim = hubSim();
     const n = createNarrator(json, 7, null);
     expect(n.conversation()).toBeNull();
-    // The panel shows the lines, so they are not also returned as barks.
-    expect(n.greet(sim, 'merchant')).toEqual([]);
+    // The panel shows the lines, so only the title card comes back (the HUD shows it as a card).
+    expect(n.greet(sim, 'merchant').map((l) => l.card)).toEqual(['CHAPTER TWO: THE FOURTH COFFEE']);
     const c = n.conversation();
     expect(c).not.toBeNull();
     expect(c?.choices).toHaveLength(3);
@@ -68,5 +69,43 @@ describe('narrator conversation (HUD adapter)', () => {
     expect(saved).not.toBeNull();
     const b = createNarrator(json, 7, saved);
     expect(b.conversation()).toEqual(a.conversation());
+  });
+});
+
+describe('narrator title cards and echo lines', () => {
+  test('Talk chapters give their card once while the panel tells the rest', () => {
+    const sim = hubSim();
+    const n = createNarrator(json, 7, null);
+    const lines = n.greet(sim, 'merchant');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.card).toBe('CHAPTER TWO: THE FOURTH COFFEE');
+    expect(lines[0]?.speaker).toBe('titlecard');
+    expect(n.conversation()?.choices).toHaveLength(3);
+    // Opening the panel again does not show the card again.
+    expect(n.greet(sim, 'merchant')).toEqual([]);
+  });
+
+  test('A take returns its title card first through update', () => {
+    const sim = makeSim({ scene: 'tenement' });
+    sim.world.set(Run, { sectorsCleared: 0 });
+    const n = createNarrator(json, 7, null);
+    sim.world.set(Clock, { tick: 600 });
+    const lines = n.update(sim, []);
+    expect(lines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(lines[0]?.sfx).toBe('slate');
+  });
+
+  test('Echo lines are empty before an ending is set', () => {
+    const n = createNarrator(json, 7, null);
+    expect(n.echo?.()).toEqual([]);
+  });
+
+  test('Echo lines follow the beats: start at 12 s, step every 6 s and stop at the sixth line', () => {
+    expect(echoBeat(0)).toBe(-1);
+    expect(echoBeat(Number.NaN)).toBe(-1);
+    expect(echoBeat(ECHO_TUNING.startS)).toBe(0);
+    expect(echoBeat(ECHO_TUNING.startS + ECHO_TUNING.everyS - 0.01)).toBe(0);
+    expect(echoBeat(ECHO_TUNING.startS + ECHO_TUNING.everyS)).toBe(1);
+    expect(echoBeat(200)).toBe(ECHO_TUNING.count - 1);
   });
 });

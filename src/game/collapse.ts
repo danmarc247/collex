@@ -44,6 +44,9 @@ export const COLLAPSE = {
   wire: { from: 14, to: 24, fadeFrom: 30, fadeTo: 40, rest: 0.35 },
   corridorRamp: 3,
   prism: { from: 38, to: 48 },
+  /** The paint lifts off the floor (seconds), and the motes it leaves rise until they thin out. */
+  lift: { from: 0.4, to: 11 },
+  motes: { in: 3, from: 16, to: 30 },
   /** Reduced motion: seconds of the plain fade to black. */
   reducedFade: 3,
 } as const;
@@ -149,6 +152,8 @@ const OFF: CollapseControls = {
   wire: 0,
   corridor: 0,
   prism: 0,
+  lift: 0,
+  motes: 0,
   time: 0,
   black: 0,
   line: -1,
@@ -200,6 +205,8 @@ export function collapseAt(t: number, start: CollapseStart, reduced: boolean): C
       wire,
       corridor: smooth(t, C.corridorStart, C.corridorStart + C.corridorRamp),
       prism: smooth(t, C.prism.from, C.prism.to),
+      lift: smooth(t, C.lift.from, C.lift.to),
+      motes: ramp(t, 0, C.motes.in) * (1 - smooth(t, C.motes.from, C.motes.to)),
       time: t,
       black: 0,
       line: -1,

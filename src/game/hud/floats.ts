@@ -5,6 +5,7 @@
 
 import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
 import type { Tier } from '../../sim/items/types';
+import { complianceScale } from '../../sim/tuning';
 import { h, setStyle, setText, toggleClass } from './dom';
 import { cssColor, tierPips } from './icons';
 import type { Part } from './part';
@@ -50,7 +51,7 @@ class Pool<T extends { id: number }> {
 
 export function createFloats(): Part {
   const el = h('div', { class: 'floats', 'aria-hidden': 'true' });
-  let prefix = '';
+  let suffix = '';
   const pool = new Pool<FloatText>(
     el,
     () => h('div', { class: 'float' }),
@@ -58,7 +59,7 @@ export function createFloats(): Part {
       const style = `float float-${f.style}`;
       if (node.className !== style) node.className = style;
       const dmg = f.style === 'hit' || f.style === 'crit' || f.style === 'hurt';
-      setText(node, dmg ? prefix + f.text : f.text);
+      setText(node, dmg ? f.text + suffix : f.text);
       setStyle(node, 'transform', `translate(${Math.round(f.x)}px, ${Math.round(f.y)}px)`);
       if (fresh) toggleClass(node, 'float-new', true);
     },
@@ -66,7 +67,7 @@ export function createFloats(): Part {
   return {
     el,
     update(s: HudState) {
-      prefix = labelsFor(s.decay).floatPrefix;
+      suffix = labelsFor(s.decay).floatSuffix;
       pool.sync(s.floats);
     },
   };
@@ -89,5 +90,12 @@ export function createLoot(): Part {
       setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
     },
   );
-  return { el, update: (s) => pool.sync(s.loot) };
+  return {
+    el,
+    update(s) {
+      // Compliance brightens the loot labels continuously (the rulebook's presentation scale).
+      setStyle(el, '--loot-glow', complianceScale(s.compliance).toFixed(2));
+      pool.sync(s.loot);
+    },
+  };
 }

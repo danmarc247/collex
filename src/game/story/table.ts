@@ -158,3 +158,16 @@ export const BARK_KNOTS = [
   'bark_scrap',
   'bark_collapse',
 ] as const;
+
+/**
+ * Collapse echo lines: the player's own world speaks while the Collapse runs. One line per beat,
+ * beats count from `startS` (seconds of Collapse time) every `everyS`, at most `count` of them
+ * (the ink chorus has six lines per ending).
+ */
+export const ECHO_TUNING = { startS: 12, everyS: 6, count: 6 } as const;
+
+/** Index of the echo beat at Collapse time `t` seconds: -1 before the first, then 0 .. count-1. */
+export function echoBeat(t: number): number {
+  if (!(t >= ECHO_TUNING.startS)) return -1;
+  return Math.min(ECHO_TUNING.count - 1, Math.floor((t - ECHO_TUNING.startS) / ECHO_TUNING.everyS));
+}

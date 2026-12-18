@@ -36,6 +36,7 @@ At most one bark per 360 steps, unless the winning candidate has priority 90 or 
 4. When a station panel opens: `director.greet(station, ctx)`; if `director.conversation()` is non-null, show lines and choices and call `choose(index)`; close with one last `choose(0)` when `choices` is empty.
 5. Every frame: `director.progress()` drives interface decay; `director.ending()` tells the Collapse which colour to take; call `director.collapse()` once per beat for echo lines.
 6. Include `director.save()` in the save object.
+7. HUD (done): cards go to the card part (`src/game/hud/card.ts`), interface decay steps are in `src/game/hud/decay.ts`, and the Collapse echo is read by `game.ts` on the beats of `echoBeat()` (`story/table.ts`).
 
 ## Risks and trade-offs
 

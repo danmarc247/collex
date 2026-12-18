@@ -288,6 +288,33 @@ The finale (chapter 16) SHALL branch on friction. With friction below 15 the Int
 - **WHEN** a full run to the finale is played
 - **THEN** progress never decreases and stays between 0 and 1
 
+### Requirement: Title cards and echo lines in the HUD
+A line carrying a `card` SHALL be shown as a chapter title card, not as a bark: the chapter label (the text before the first colon), the title and, as a note, the line's own text, over the action for 4.8 seconds, fading in and out. A card SHALL never take input. With reduced motion it SHALL appear and disappear without fading. A chapter told in the conversation panel SHALL also give its card once. During the Collapse the narrator's `echo()` (the director's `collapse()`) SHALL be called once per beat (first at 12 s of Collapse time, then every 6 s, at most six times), and the line SHALL be shown as a quiet subtitle under the cursor while the cursor is up and subtitles are on.
+
+#### Scenario: Title card shows label, title and note
+- **WHEN** a card line `CHAPTER NINE: FOUR OH FOUR` with the note `Week Zero.` reaches the HUD store
+- **THEN** the card shows `CHAPTER NINE`, `FOUR OH FOUR` and `Week Zero.`, ignores the pointer and hides after 4.8 seconds
+
+#### Scenario: Title card honours reduced motion
+- **WHEN** a card is shown with reduced motion on
+- **THEN** it has no animation and is fully opaque
+
+#### Scenario: Talk chapters give their card once
+- **WHEN** the merchant is greeted with chapter 2 ready, and greeted again
+- **THEN** the first call returns the card `CHAPTER TWO: THE FOURTH COFFEE` and the second returns nothing
+
+#### Scenario: Echo lines follow the beats
+- **WHEN** the Collapse time is 0, 12, 17.9, 18 and 200 seconds
+- **THEN** the beat is -1, 0, 0, 1 and 5
+
+#### Scenario: Echo subtitle during the cursor
+- **WHEN** an echo line is in the store while the Collapse shows the cursor, then with subtitles off, then during the black hold
+- **THEN** the line is shown, hidden and hidden
+
+#### Scenario: Echo lines follow the ending
+- **WHEN** the quiet ending is reached and `echo()` is called twice, and after the renewal ending
+- **THEN** the first two lines are the merchant's and the gaffer's, and the renewal gives none
+
 ### Requirement: Content rules
 The story text SHALL be science fiction only, English, deadpan, and SHALL contain no music (no songs, melodies, instruments played as music), no URLs, and no references to or quotations of existing works. Speaker ids SHALL be lowercase ids documented in `docs/story/characters.md`.
 

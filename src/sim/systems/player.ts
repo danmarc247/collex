@@ -209,9 +209,8 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
       }
     }
-    if (W.staticPerHit > 0) {
-      P.staticDebt += W.staticPerHit;
-    }
+    const relic = sim.p.effects.has('static_debt') ? STATIC_DEBT.relicPerHit : 0;
+    if (W.staticPerHit > 0 || relic > 0) P.staticDebt += W.staticPerHit + relic;
   }
   for (const e of propsInArc(sim, pos.x, pos.z, angle, arc, range)) damageProp(sim, e, base);
   if (hits > 0 && P.weaponClass === 'halberd') {

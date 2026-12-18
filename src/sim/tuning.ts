@@ -164,7 +164,14 @@ export const WEAPONS: Record<WeaponClass, WeaponStats> = {
 /** Unarmed: a weak baton. */
 export const UNARMED_DAMAGE_SHARE = 0.5;
 
-export const STATIC_DEBT = { max: 100, radius: 3.5, damageMult: 3, stagger: 100 } as const;
+export const STATIC_DEBT = {
+  max: 100,
+  radius: 3.5,
+  damageMult: 3,
+  stagger: 100,
+  /** Extra debt per enemy hit while a Static Debt relic (weapon or gear) is worn, on any weapon class. */
+  relicPerHit: 6,
+} as const;
 
 export const RIFLE_STILL = { fullSteps: 240, maxMult: 2.5 } as const;
 
@@ -426,6 +433,16 @@ export const RATING = {
   fragileMult: 1.65,
 } as const;
 
+/**
+ * Compliance presentation scale, 0..1: what audio gain, loot beams, loot labels and telescreen
+ * praise multiply by. Continuous (Compliance / 100), clamped; NaN reads as 0. Presentation only:
+ * it never changes enemy stats or the damage formula.
+ */
+export function complianceScale(compliance: number): number {
+  if (!(compliance > 0)) return 0;
+  return Math.min(1, compliance / 100);
+}
+
 export const TRAVEL = {
   respawnScripLoss: 0.2,
   /** Item level for hub restocks: base + per sector cleared + per stacks floor reached. */
@@ -459,6 +476,27 @@ export const STAGE = {
   quietSteps: 480,
   /** Idle pause written into a waiting actor each step (it re-arms while the hold lasts). */
   holdPause: 2,
+  /** Quiet steps after which the actors stop starting attacks and lower a raised prop (story-four-acts 6.8). */
+  easeSteps: 45,
+  /** Floor for a slain actor's corpse timer in the hangar: the actor lies flat and stays. */
+  corpseHold: 90,
+} as const;
+
+/**
+ * The Interlocutor's lines in the hangar (story-four-acts 6.8): steps after entering, before the
+ * cue at `STAGE.cueSteps`; plus the line he adds when the actors lower their props.
+ */
+export const INTERLOCUTOR = {
+  speaker: 'interlocutor',
+  lines: [
+    { at: 8, line: 'Good, you are on time. I will pretend that was planned.' },
+    { at: 34, line: 'Nobody here owns an umbrella. Somebody was let go for that in the second quarter.' },
+    { at: 62, line: 'Twelve colleagues, one chair, no cooldowns. Please keep it tasteful.' },
+  ],
+  /** Radians the Interlocutor's chair turns per step. */
+  spin: 0.0042,
+  /** Spoken once a quiet streak reaches `STAGE.holdSteps`. */
+  hold: 'Or do the quiet thing. Quiet tests very well.',
 } as const;
 
 /** Second Take cue core: slain trash returns once as a harmless stand-in that bursts into paint. */

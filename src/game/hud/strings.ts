@@ -5,6 +5,7 @@
  */
 import type { StatKey } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
+import { type DecayLevel, decayLevel } from './decay';
 
 export interface Labels {
   health: string;
@@ -13,45 +14,57 @@ export interface Labels {
   friction: string;
   /** 'shapes' draw geometric minimap dots, 'marks' draw text stage marks. */
   dots: 'shapes' | 'marks';
-  /** Prefix of floating damage numbers. */
-  floatPrefix: string;
+  /** Suffix of floating damage numbers (with its leading space), a Compliance Delta style mark. */
+  floatSuffix: string;
+  /** Step of the decay (0 straight .. 3 leaking), see decay.ts. */
+  level: DecayLevel;
 }
 
-export const DECAY_SLIP = 0.35;
-export const DECAY_LEAK = 0.8;
-
-/** Labels for a decay value in 0..1 (values outside are clamped). */
+/** Labels for a decay value in 0..1 (values outside are clamped). Thresholds live in decay.ts. */
 export function labelsFor(decayIn: number): Labels {
-  const decay = Math.max(0, Math.min(1, Number.isFinite(decayIn) ? decayIn : 0));
-  if (decay > DECAY_LEAK) {
-    return {
-      health: 'AUDIENCE RETENTION',
-      energy: 'CAFFEINE / ADRENALINE',
-      compliance: 'COMPLIANCE DELTA',
-      friction: 'FRICTION',
-      dots: 'marks',
-      floatPrefix: 'Δc ',
-    };
+  const level = decayLevel(decayIn);
+  switch (level) {
+    case 3:
+      return {
+        health: 'AUDIENCE RETENTION',
+        energy: 'CAFFEINE / ADRENALINE',
+        compliance: 'COMPLIANCE DELTA',
+        friction: 'FRICTION',
+        dots: 'marks',
+        floatSuffix: ' \u0394C',
+        level,
+      };
+    case 2:
+      return {
+        health: 'RETENTION',
+        energy: 'CAFFEINE',
+        compliance: 'COMPLIANCE',
+        friction: 'FRICTION',
+        dots: 'shapes',
+        floatSuffix: ' \u0394',
+        level,
+      };
+    case 1:
+      return {
+        health: 'INTEGRITY',
+        energy: 'CAFFEINE',
+        compliance: 'RATING',
+        friction: 'FRICTION',
+        dots: 'shapes',
+        floatSuffix: '',
+        level,
+      };
+    default:
+      return {
+        health: 'INTEGRITY',
+        energy: 'STAMINA',
+        compliance: 'RATING',
+        friction: 'FRICTION',
+        dots: 'shapes',
+        floatSuffix: '',
+        level,
+      };
   }
-  if (decay >= DECAY_SLIP) {
-    const deep = decay >= 0.6;
-    return {
-      health: deep ? 'RETENTION' : 'INTEGRITY',
-      energy: 'CAFFEINE',
-      compliance: deep ? 'COMPLIANCE' : 'RATING',
-      friction: 'FRICTION',
-      dots: 'shapes',
-      floatPrefix: '',
-    };
-  }
-  return {
-    health: 'INTEGRITY',
-    energy: 'STAMINA',
-    compliance: 'RATING',
-    friction: 'FRICTION',
-    dots: 'shapes',
-    floatPrefix: '',
-  };
 }
 
 /** Stage marks that replace minimap dots at high decay. */

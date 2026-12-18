@@ -7,6 +7,7 @@ import {
   type StoryDirector,
   type StoryLine,
 } from '../../../src/game/story';
+import { createNarrator } from '../../../src/game/story/narrator';
 import { CHAPTERS } from '../../../src/game/story/table';
 import type { SceneId } from '../../../src/sim/actions';
 import type { SimEvent } from '../../../src/sim/events';
@@ -467,6 +468,28 @@ describe('story director: the Collapse chorus', () => {
     const d = make();
     expect(d.collapse()).toEqual([]);
     expect(d.ending()).toBe('');
+  });
+});
+
+describe('story director: echo lines through the narrator', () => {
+  test('Echo lines follow the ending: one line per call, quiet chorus first', () => {
+    const { d } = playthrough(21);
+    d.choose(1);
+    d.choose(0);
+    expect(d.ending()).toBe('quiet');
+    const n = createNarrator(json, 21, d.save());
+    const first = n.echo?.() ?? [];
+    expect(first).toHaveLength(1);
+    expect(first[0]?.line).toBe('Everything is final. Receipts are also final.');
+    expect(first[0]?.speaker).toBe('merchant');
+    expect(n.echo?.()[0]?.speaker).toBe('gaffer');
+  });
+
+  test('The obedient ending has no echo lines', () => {
+    const { d } = playthrough(21);
+    d.choose(0);
+    const n = createNarrator(json, 21, d.save());
+    expect(n.echo?.()).toEqual([]);
   });
 });
 
