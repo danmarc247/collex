@@ -1,0 +1,117 @@
+/** Station panel manager: one dialog that hosts the builder of the open station. */
+import type { StationKind } from '../../../sim/level/schema';
+import { createDialog, keepFocus } from '../dialog';
+import { clear, h, setText } from '../dom';
+import { itemSig } from '../itemview';
+import type { HudIntents, HudState } from '../state';
+import { STR } from '../strings';
+import type { Ui } from '../ui';
+import { greetingFor, type StationCtx, type StationLocal } from './common';
+import { buildDubbing } from './dubbing';
+import { buildGate } from './gate';
+import { buildMerchant } from './merchant';
+import { buildPropTable } from './proptable';
+import { buildGaffer, buildSupervisor } from './stockvendor';
+import { buildVending } from './vending';
+
+const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> = {
+  merchant: buildMerchant,
+  gaffer: buildGaffer,
+  supervisor: buildSupervisor,
+  vending: buildVending,
+  proptable: buildPropTable,
+  dubbing: buildDubbing,
+  gate: buildGate,
+};
+
+export function createStationPanel(ui: Ui, intents: HudIntents) {
+  const dialog = createDialog({
+    title: '',
+    testid: 'station-panel',
+    cls: 'dlg-station',
+    labelId: 'dlg-station',
+  });
+  const greeting = h('p', { class: 'greeting', 'data-testid': 'station-greeting' });
+  const closeBtn = ui.button(STR.actions.close, () => intents.openStation(null), {
+    key: 'st:close',
+    cls: 'btn-small',
+    sound: 'close',
+  });
+  dialog.header.append(closeBtn);
+  dialog.el.insertBefore(greeting, dialog.body);
+  const local: StationLocal = { frameId: null, gemId: null, dubId: null };
+  let sig = '';
+  let lastState: HudState | null = null;
+  let lastKind: StationKind | null = null;
+
+  function signature(s: HudState, kind: StationKind): string {
+    const stock = (e: { item: { id: number }; price: number }[]) =>
+      e.map((x) => `${x.item.id}:${x.price}`).join(',');
+    return [
+      kind,
+      greetingFor(s, kind),
+      s.currencies.scrip,
+      s.currencies.tape,
+      s.currencies.redactions,
+      stock(s.stock.merchant),
+      stock(s.stock.gaffer),
+      stock(s.stock.supervisor),
+      s.stock.gamblePrice,
+      s.stock.stimPrice,
+      s.items.map(itemSig).join(','),
+      Object.values(s.equipped)
+        .map((i) => (i ? itemSig(i) : '-'))
+        .join(','),
+      `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}.${s.telemetry.bestDepth}`,
+      `${local.frameId}.${local.gemId}.${local.dubId}`,
+    ].join('|');
+  }
+
+  function rebuild(s: HudState, kind: StationKind): void {
+    const restore = keepFocus(dialog.body);
+    clear(dialog.body);
+    const build = BUILDERS[kind];
+    if (build) {
+      const ctx: StationCtx = {
+        ui,
+        intents,
+        s,
+        local,
+        refresh: () => {
+          sig = '';
+          if (lastState) update(lastState);
+        },
+      };
+      for (const n of build(ctx)) dialog.body.append(n);
+    }
+    restore();
+  }
+
+  function update(s: HudState): void {
+    lastState = s;
+    const kind = s.openStation;
+    const show = kind !== null && kind !== 'exit' && BUILDERS[kind] !== undefined;
+    if (!show || kind === null) {
+      dialog.setOpen(false);
+      lastKind = null;
+      sig = '';
+      return;
+    }
+    if (kind !== lastKind) {
+      lastKind = kind;
+      local.frameId = local.gemId = local.dubId = null;
+      setText(dialog.titleEl, STR.stationTitles[kind]);
+      dialog.el.dataset.station = kind;
+      sig = '';
+    }
+    setText(greeting, greetingFor(s, kind));
+    const next = signature(s, kind);
+    if (next !== sig) {
+      sig = next;
+      rebuild(s, kind);
+    }
+    dialog.setOpen(true);
+  }
+
+  return { dialog, update, isOpen: () => dialog.isOpen() };
+}

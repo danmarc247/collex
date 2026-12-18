@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'vitest';
+import { fmtDelta, fmtNum, labelsFor, pct, STAGE_MARKS, STR } from '../../../src/game/hud/strings';
+
+describe('labelsFor', () => {
+  test('straight labels below 0.35', () => {
+    for (const d of [0, 0.1, 0.34]) {
+      const l = labelsFor(d);
+      expect([l.health, l.energy, l.compliance, l.friction]).toEqual([
+        'INTEGRITY',
+        'STAMINA',
+        'RATING',
+        'FRICTION',
+      ]);
+      expect(l.dots).toBe('shapes');
+      expect(l.floatPrefix).toBe('');
+    }
+  });
+  test('some labels slip from 0.35', () => {
+    expect(labelsFor(0.35).energy).toBe('CAFFEINE');
+    expect(labelsFor(0.5).health).toBe('INTEGRITY');
+    expect(labelsFor(0.7).health).not.toBe('INTEGRITY');
+  });
+  test('leaks above 0.8 exactly', () => {
+    const l = labelsFor(0.81);
+    expect(l.health).toBe('AUDIENCE RETENTION');
+    expect(l.energy).toBe('CAFFEINE / ADRENALINE');
+    expect(l.dots).toBe('marks');
+    expect(l.floatPrefix).toBe('Δc ');
+    expect(labelsFor(0.8).health).not.toBe('AUDIENCE RETENTION');
+  });
+  test('clamps and survives bad numbers', () => {
+    expect(labelsFor(5).health).toBe('AUDIENCE RETENTION');
+    expect(labelsFor(-3).health).toBe('INTEGRITY');
+    expect(labelsFor(Number.NaN).health).toBe('INTEGRITY');
+  });
+  test('stage marks exist for every dot kind', () => {
+    expect(STAGE_MARKS.enemy).toBe('[X]');
+    expect(STAGE_MARKS.elite).toBe('[SLATE]');
+    expect(STAGE_MARKS.station).toBe('[KEY LIGHT]');
+  });
+});
+
+describe('number helpers', () => {
+  test('pct clamps and rounds', () => {
+    expect(pct(40, 100)).toBe(40);
+    expect(pct(-5, 100)).toBe(0);
+    expect(pct(500, 100)).toBe(100);
+    expect(pct(1, 0)).toBe(0);
+  });
+  test('fmtDelta always carries a sign', () => {
+    expect(fmtDelta(3)).toBe('+3');
+    expect(fmtDelta(-2.54)).toBe('-2.5');
+    expect(fmtDelta(0)).toBe('±0');
+  });
+  test('fmtNum', () => {
+    expect(fmtNum(4)).toBe('4');
+    expect(fmtNum(4.26)).toBe('4.3');
+  });
+  test('strings: four text sizes, three volumes, no music slider', () => {
+    expect(STR.settings.sizes.map((s) => s[0])).toEqual(['0.85', '1', '1.15', '1.3']);
+    expect(JSON.stringify(STR.settings)).not.toMatch(/music/i);
+  });
+});

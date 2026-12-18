@@ -1,0 +1,91 @@
+/** Currency readout, stim counter, place name banner and kill streak counter. */
+
+import { h, setHidden, setText, toggleClass } from './dom';
+import type { CurrencyKey } from './icons';
+import { currencyIcon } from './icons';
+import type { Part } from './part';
+import { STR } from './strings';
+
+export function createCurrencies(): Part {
+  const keys: CurrencyKey[] = ['scrip', 'tape', 'redactions'];
+  const names = { scrip: STR.hud.scrip, tape: STR.hud.tape, redactions: STR.hud.redactions };
+  const vals = {} as Record<CurrencyKey, HTMLElement>;
+  const el = h('div', { class: 'currencies', role: 'group', 'aria-label': 'currencies' });
+  for (const k of keys) {
+    const v = h('span', { class: 'cur-val', text: '0' });
+    vals[k] = v;
+    const row = h(
+      'div',
+      { class: `cur cur-${k}`, title: names[k] },
+      currencyIcon(k),
+      v,
+      h('span', { class: 'cur-name', text: names[k] }),
+    );
+    el.append(row);
+  }
+  return {
+    el,
+    update(s) {
+      for (const k of keys) setText(vals[k], String(Math.floor(s.currencies[k])));
+    },
+  };
+}
+
+export function createStims(): Part {
+  const num = h('span', { class: 'stim-num', text: '0' });
+  const el = h(
+    'div',
+    { class: 'stims', 'data-testid': 'hud-stims' },
+    h('span', { class: 'stim-label', text: STR.hud.stims }),
+    num,
+    h('span', { class: 'key-hint', text: STR.hud.stimKey }),
+  );
+  return { el, update: (s) => setText(num, String(s.stims)) };
+}
+
+/** Place name and depth, top-centre; fades in whenever it changes. */
+export function createPlace(): Part {
+  const name = h('div', { class: 'place-name' });
+  const depth = h('div', { class: 'place-depth' });
+  const el = h('div', { class: 'place', 'aria-live': 'polite' }, name, depth);
+  let last = '';
+  return {
+    el,
+    update(s) {
+      const key = `${s.place}|${s.depth}`;
+      setText(name, s.place);
+      setText(depth, s.depth > 0 ? `${STR.hud.depth} ${s.depth}` : '');
+      setHidden(depth, s.depth <= 0);
+      if (key !== last) {
+        last = key;
+        el.classList.remove('place-in');
+        // Restart the CSS animation.
+        void el.offsetWidth;
+        el.classList.add('place-in');
+      }
+    },
+  };
+}
+
+/** Kill streak counter, visible from 3. */
+export function createStreak(): Part {
+  const num = h('span', { class: 'streak-num', text: '0' });
+  const el = h(
+    'div',
+    { class: 'streak', hidden: true },
+    h('span', { class: 'streak-label', text: STR.hud.streak }),
+    num,
+  );
+  let prev = 0;
+  return {
+    el,
+    update(s) {
+      setHidden(el, s.streak < 3);
+      setText(num, `x${s.streak}`);
+      if (s.streak !== prev) {
+        prev = s.streak;
+        toggleClass(el, 'streak-hot', s.streak >= 10);
+      }
+    },
+  };
+}
