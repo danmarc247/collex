@@ -1,0 +1,116 @@
+import type { Entity } from 'koota';
+import { cellAt, invalidateFlow } from '../nav';
+import { Enemy, Position, PropEntity } from '../traits';
+import { PROPS } from '../tuning';
+import { damageEnemy, hurtPlayer } from './combat';
+import { emit, must, type SimInternal } from './internal';
+import { spawnDrops } from './loot';
+import { addFriction } from './rating';
+
+/** One PropEntity per breakable prop of the level. */
+export function spawnProps(sim: SimInternal): void {
+  sim.level.props.forEach((p, index) => {
+    if (!p.breakable) return;
+    const hp = PROPS.hp[p.kind] ?? PROPS.hp.default ?? 16;
+    sim.world.spawn(PropEntity({ index, kind: p.kind, hp }), Position({ x: p.x, z: p.z }));
+  });
+}
+
+export function damageProp(sim: SimInternal, e: Entity, amount: number): void {
+  if (!sim.world.has(e) || !e.has(PropEntity)) return;
+  const pr = must(e.get(PropEntity));
+  pr.hp -= amount;
+  if (pr.hp > 0) {
+    e.set(PropEntity, pr);
+    return;
+  }
+  breakProp(sim, e);
+}
+
+export function breakProp(sim: SimInternal, e: Entity): void {
+  const pr = must(e.get(PropEntity));
+  const pos = must(e.get(Position));
+  const prop = sim.level.props[pr.index];
+  emit(sim, { type: 'propBreak', kind: `${pr.kind}#${pr.index}`, x: pos.x, z: pos.z });
+  e.destroy();
+  sim.brokenProps.add(pr.index);
+  if (prop?.solid) {
+    const c = cellAt(sim.nav, prop.x, prop.z);
+    if (c >= 0 && sim.level.tiles[c] === 1) {
+      // Another solid prop may share the cell.
+      let stillBlocked = false;
+      sim.level.props.forEach((q, i) => {
+        if (q.solid && !sim.brokenProps.has(i) && cellAt(sim.nav, q.x, q.z) === c) stillBlocked = true;
+      });
+      if (!stillBlocked) {
+        sim.nav.walk[c] = 1;
+        invalidateFlow(sim.nav);
+      }
+    }
+  }
+  if (pr.kind === 'crate') {
+    const [lo, hi] = PROPS.crateScrip;
+    spawnDrops(sim, pos.x, pos.z, [{ what: 'scrip', amount: sim.rng.loot.int(lo, hi), tier: 0, item: null }]);
+  } else if (pr.kind === 'barrel_red') {
+    sim.pendingExplosions.push({ x: pos.x, z: pos.z });
+  } else if (pr.kind === 'camera_post') {
+    addFriction(sim, PROPS.cameraFriction, 'camera');
+    spawnDrops(sim, pos.x, pos.z, [{ what: 'redaction', amount: 1, tier: 0, item: null }]);
+  }
+}
+
+/** Props hit by a strike: within `range` of (x, z) and inside the arc (full width `arc`) around `angle`. */
+export function propsInArc(
+  sim: SimInternal,
+  x: number,
+  z: number,
+  angle: number,
+  arc: number,
+  range: number,
+) {
+  const out: Entity[] = [];
+  for (const e of sim.world.query(PropEntity, Position)) {
+    const p = must(e.get(Position));
+    const dx = p.x - x;
+    const dz = p.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d > range + PROPS.hitRadius) continue;
+    if (arc < Math.PI * 2 && d > 1e-6) {
+      let da = Math.atan2(dx, dz) - angle;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) > arc / 2 + Math.asin(Math.min(1, PROPS.hitRadius / d))) continue;
+    }
+    out.push(e);
+  }
+  return out;
+}
+
+/** Barrel explosions, chained in order until none is left. */
+export function explosionStep(sim: SimInternal): void {
+  for (let guard = 0; sim.pendingExplosions.length > 0 && guard < 256; guard++) {
+    const ex = sim.pendingExplosions.shift();
+    if (!ex) break;
+    const R = PROPS.explosionRadius;
+    emit(sim, { type: 'explosion', x: ex.x, z: ex.z, radius: R });
+    for (const e of sim.world.query(Enemy, Position)) {
+      const p = must(e.get(Position));
+      const dx = p.x - ex.x;
+      const dz = p.z - ex.z;
+      const d = Math.hypot(dx, dz);
+      if (d > R) continue;
+      const len = d || 1;
+      damageEnemy(sim, e, PROPS.explosionDamage, {
+        dirX: dx / len,
+        dirZ: dz / len,
+        knockback: 1.5,
+        stagger: 60,
+      });
+    }
+    if (sim.player) {
+      const p = must(sim.player.get(Position));
+      if (Math.hypot(p.x - ex.x, p.z - ex.z) <= R)
+        hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null);
+    }
+    for (const e of propsInArc(sim, ex.x, ex.z, 0, Math.PI * 2, R)) damageProp(sim, e, PROPS.explosionDamage);
+  }
+}

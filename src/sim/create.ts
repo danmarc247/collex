@@ -1,0 +1,87 @@
+import { createWorld } from 'koota';
+import type { SceneId } from './actions';
+import { restock } from './economy';
+import { starterInventory } from './items';
+import { buildLevel } from './level';
+import { buildNav } from './nav';
+import { createRng, deriveSeed } from './rng';
+import type { Sim, SimOptions } from './sim';
+import { enterLevel, levelSeed, refreshStats, restockLevel } from './systems/flow';
+import { must, newPlayerScratch, type SimInternal } from './systems/internal';
+import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
+
+export type { SimInternal } from './systems/internal';
+
+function startDepth(scene: SceneId, depth: number | undefined): number {
+  return scene === 'stacks' ? Math.max(1, depth ?? 1) : 0;
+}
+
+/**
+ * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
+ * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
+ * Call destroySim when done: koota allows only 16 worlds at a time.
+ */
+export function createSim(opts: SimOptions): Sim {
+  const seed = opts.seed | 0;
+  const scene = opts.scene ?? 'hub';
+  const depth = startDepth(scene, opts.depth);
+  const world = createWorld();
+  world.add(Clock({ seed, tick: 0 }), Run({ scene, depth }), Inventory, VendorStock, PaintGrid);
+  const loot = createRng(deriveSeed(seed, 'loot'));
+  const save = opts.save;
+  world.set(Inventory, save ? structuredClone(save.inventory) : starterInventory(loot));
+  if (save) {
+    const r = must(world.get(Run));
+    Object.assign(r, save.run);
+    world.set(Run, r);
+  }
+  const sectorsCleared = must(world.get(Run)).sectorsCleared;
+  const level = buildLevel(scene, levelSeed(seed, scene, depth, sectorsCleared), depth);
+  const sim: SimInternal = {
+    world,
+    level,
+    nav: buildNav(level),
+    events: [],
+    rng: {
+      combat: createRng(deriveSeed(seed, 'combat')),
+      loot,
+      spawn: createRng(deriveSeed(seed, 'spawn')),
+    },
+    player: null,
+    p: newPlayerScratch(),
+    enemyExtra: new Map(),
+    projExtra: new Map(),
+    brokenProps: new Set(),
+    guards: 0,
+    levelKills: 0,
+    lastKillTick: -1_000_000,
+    noKillSteps: 0,
+    killTicks: [],
+    fragileNext: false,
+    pendingHits: [],
+    pendingExplosions: [],
+    noPickup: new Set(),
+    statsDirty: true,
+    traveled: false,
+  };
+  enterLevel(sim, level, scene, depth);
+  refreshStats(sim);
+  const pe = must(sim.player);
+  const h = must(pe.get(Health));
+  pe.set(Health, { hp: h.max, max: h.max });
+  // The hub arrival in enterLevel restocks; other start scenes stock the vendors here.
+  if (scene !== 'hub') {
+    const r = must(world.get(Run));
+    restock(loot, must(world.get(VendorStock)), must(world.get(Inventory)), {
+      level: restockLevel(sim),
+      deaths: r.deaths,
+    });
+  }
+  sim.traveled = false;
+  return sim;
+}
+
+export function destroySim(sim: Sim): void {
+  sim.world.destroy();
+  sim.events.length = 0;
+}

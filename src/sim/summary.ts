@@ -1,0 +1,70 @@
+import { hashLevel } from './level';
+import type { Sim, SimSummary } from './sim';
+import {
+  Clock,
+  Drop,
+  Enemy,
+  Health,
+  Inventory,
+  PaintGrid,
+  Player,
+  Position,
+  Projectile,
+  Run,
+} from './traits';
+
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+const hashes = new WeakMap<object, string>();
+
+/** Plain-JSON state of the simulation, rounded to 1e-4, without timings. */
+export function summarize(sim: Sim): SimSummary {
+  const w = sim.world;
+  const clock = w.get(Clock);
+  const run = w.get(Run);
+  const inv = w.get(Inventory);
+  const paint = w.get(PaintGrid);
+  let levelHash = hashes.get(sim.level);
+  if (!levelHash) {
+    levelHash = hashLevel(sim.level);
+    hashes.set(sim.level, levelHash);
+  }
+  const pe = w.queryFirst(Player, Position, Health);
+  let player: SimSummary['player'] = null;
+  if (pe) {
+    const p = pe.get(Position);
+    const h = pe.get(Health);
+    const P = pe.get(Player);
+    if (p && h && P) {
+      player = { x: r4(p.x), z: r4(p.z), hp: r4(h.hp), state: P.state, energy: r4(P.energy) };
+    }
+  }
+  let enemies = 0;
+  let awake = 0;
+  for (const e of w.query(Enemy)) {
+    enemies++;
+    if (e.get(Enemy)?.awake) awake++;
+  }
+  let paintCells = 0;
+  if (paint) for (const c of paint.cells) if (c !== 0) paintCells++;
+  return {
+    seed: clock?.seed ?? 0,
+    tick: clock?.tick ?? 0,
+    scene: run?.scene ?? 'hub',
+    depth: run?.depth ?? 0,
+    flow: run?.flow ?? 'playing',
+    levelHash,
+    player,
+    enemies,
+    awake,
+    drops: w.query(Drop).length,
+    projectiles: w.query(Projectile).length,
+    kills: run?.kills ?? 0,
+    compliance: r4(run?.compliance ?? 0),
+    friction: r4(run?.friction ?? 0),
+    scrip: inv?.currencies.scrip ?? 0,
+    items: inv?.items.length ?? 0,
+    weapon: inv?.equipped.weapon?.base ?? null,
+    paintCells,
+  };
+}

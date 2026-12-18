@@ -1,0 +1,557 @@
+import type { Entity } from 'koota';
+import { Paint } from '../events';
+import { descend, lineOfSight } from '../nav';
+import {
+  Body,
+  Decoy,
+  Enemy,
+  Facing,
+  Health,
+  Player,
+  Position,
+  PrevPosition,
+  Projectile,
+  Velocity,
+} from '../traits';
+import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats } from '../tuning';
+import { moveCircle } from './collide';
+import { enemyDamage, hurtPlayer, spawnEnemy, wakePack } from './combat';
+import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
+import { paintAt } from './paint';
+
+const STEP_S = 1 / 60;
+const TAU = Math.PI * 2;
+const SEP_CELL = 2;
+
+/* Scratch buffers, reused between steps. */
+let xs = new Float64Array(256);
+let zs = new Float64Array(256);
+let rs = new Float64Array(256);
+let pushX = new Float64Array(256);
+let pushZ = new Float64Array(256);
+let next = new Int32Array(256);
+let head = new Int32Array(0);
+const flow = { x: 0, z: 0 };
+
+function ensure(n: number): void {
+  if (xs.length >= n) return;
+  const m = Math.max(n, xs.length * 2);
+  xs = new Float64Array(m);
+  zs = new Float64Array(m);
+  rs = new Float64Array(m);
+  pushX = new Float64Array(m);
+  pushZ = new Float64Array(m);
+  next = new Int32Array(m);
+}
+
+type EnemyRec = NonNullable<ReturnType<typeof readEnemy>>;
+const readEnemy = (e: Entity) => e.get(Enemy);
+
+interface Target {
+  x: number;
+  z: number;
+  r: number;
+}
+
+function phaseSteps(E: EnemyRec, S: EnemyStats) {
+  if (E.kind === 'understudy') return BOSS_ATTACKS[E.attack] ?? BOSS_ATTACKS[0];
+  return S;
+}
+
+function beginWindup(
+  sim: SimInternal,
+  e: Entity,
+  E: EnemyRec,
+  S: EnemyStats,
+  ex: EnemyExtra,
+  pos: { x: number; z: number },
+  fac: { angle: number },
+  t: Target,
+): void {
+  const angle = Math.atan2(t.x - pos.x, t.z - pos.z);
+  fac.angle = angle;
+  if (E.kind === 'understudy') {
+    E.attack = ex.summonPending ? 2 : E.attack === 0 ? 1 : 0;
+    ex.summonPending = false;
+  }
+  E.state = 'windup';
+  E.stateSteps = 0;
+  ex.struck = false;
+  const steps = phaseSteps(E, S).windup;
+  const id = e as number;
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  const tele = (x: number, z: number, arc: number, range: number, n: number) =>
+    emit(sim, { type: 'telegraph', entity: id, kind: E.kind, x, z, angle, arc, range, steps: n });
+  switch (S.shape) {
+    case 'arc':
+    case 'lunge':
+    case 'zap':
+      tele(pos.x, pos.z, S.arc, S.reach, steps);
+      break;
+    case 'slam':
+      ex.tx = pos.x + sin * ENEMY.slamOffset;
+      ex.tz = pos.z + cos * ENEMY.slamOffset;
+      tele(ex.tx, ex.tz, TAU, S.reach, steps);
+      break;
+    case 'canister':
+      ex.tx = t.x;
+      ex.tz = t.z;
+      tele(t.x, t.z, TAU, ENEMY.canisterPool, steps + ENEMY.canisterSteps);
+      break;
+    case 'boss':
+      if (E.attack === 0) tele(pos.x, pos.z, S.arc, S.reach, steps);
+      else if (E.attack === 1) {
+        for (let i = 0; i < 3; i++) {
+          const d = ENEMY.bossSlamStart + i * ENEMY.bossSlamSpacing;
+          tele(pos.x + sin * d, pos.z + cos * d, TAU, ENEMY.bossSlamRadius, steps + i * ENEMY.bossSlamGap);
+        }
+      } else tele(pos.x, pos.z, TAU, ENEMY.bossSummonRadius, steps);
+      break;
+  }
+}
+
+function inArc(
+  px: number,
+  pz: number,
+  pr: number,
+  x: number,
+  z: number,
+  angle: number,
+  arc: number,
+  reach: number,
+) {
+  const dx = px - x;
+  const dz = pz - z;
+  const d = Math.hypot(dx, dz);
+  if (d > reach + pr) return false;
+  if (arc >= TAU || d < 1e-6) return true;
+  return Math.abs(angleDiff(Math.atan2(dx, dz), angle)) <= arc / 2 + Math.asin(Math.min(1, pr / d));
+}
+
+function spawnEnemyProjectile(
+  sim: SimInternal,
+  kind: 'zap' | 'canister',
+  from: Entity,
+  x: number,
+  z: number,
+  angle: number,
+  damage: number,
+  tx: number,
+  tz: number,
+): void {
+  const speed = kind === 'zap' ? ENEMY.zapSpeed : 0;
+  const ttl =
+    kind === 'zap' ? Math.ceil((ENEMY_STATS.drone.reach / ENEMY.zapSpeed) * 60) : ENEMY.canisterSteps;
+  const e = sim.world.spawn(
+    Projectile({ kind, fromPlayer: false, damage, ttl, radius: kind === 'zap' ? 0.25 : 0.3, crit: false }),
+    Position({ x, z }),
+    PrevPosition({ x, z }),
+    Velocity({ x: Math.sin(angle) * speed, z: Math.cos(angle) * speed }),
+    Facing({ angle, prev: angle }),
+  );
+  sim.projExtra.set(e, {
+    pierce: 0,
+    hits: [],
+    knockback: 0.3,
+    stagger: 0,
+    sx: x,
+    sz: z,
+    tx,
+    tz,
+    total: ttl,
+    source: from as number,
+  });
+}
+
+/** Strike effects of a step in the strike state. */
+function strikeStep(
+  sim: SimInternal,
+  e: Entity,
+  E: EnemyRec,
+  S: EnemyStats,
+  ex: EnemyExtra,
+  pos: { x: number; z: number },
+  fac: { angle: number },
+  radius: number,
+  player: Target | null,
+): void {
+  const dmg = enemyDamage(E.kind, E.level, E.elite);
+  const first = E.stateSteps === 0;
+  const sin = Math.sin(fac.angle);
+  const cos = Math.cos(fac.angle);
+  switch (S.shape) {
+    case 'arc':
+      if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
+        hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+      }
+      break;
+    case 'slam':
+      if (first && player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= S.reach + player.r) {
+        hurtPlayer(sim, dmg, ex.tx, ex.tz, S.knockback, e);
+      }
+      break;
+    case 'lunge': {
+      const step = ENEMY.lungeDistance / S.active;
+      moveCircle(sim.nav, pos, sin * step, cos * step, radius);
+      if (
+        !ex.struck &&
+        player &&
+        Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
+      ) {
+        ex.struck = true;
+        hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+      }
+      break;
+    }
+    case 'canister':
+      if (first) spawnEnemyProjectile(sim, 'canister', e, pos.x, pos.z, fac.angle, dmg, ex.tx, ex.tz);
+      break;
+    case 'zap':
+      if (first)
+        spawnEnemyProjectile(sim, 'zap', e, pos.x + sin * radius, pos.z + cos * radius, fac.angle, dmg, 0, 0);
+      break;
+    case 'boss':
+      if (E.attack === 0) {
+        if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
+          hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+        }
+      } else if (E.attack === 1) {
+        if (E.stateSteps % ENEMY.bossSlamGap === 0) {
+          const i = E.stateSteps / ENEMY.bossSlamGap;
+          if (i < 3 && player) {
+            const d = ENEMY.bossSlamStart + i * ENEMY.bossSlamSpacing;
+            const cx = pos.x + sin * d;
+            const cz = pos.z + cos * d;
+            if (Math.hypot(player.x - cx, player.z - cz) <= ENEMY.bossSlamRadius + player.r) {
+              hurtPlayer(sim, dmg, cx, cz, S.knockback, e);
+            }
+          }
+        }
+      } else if (first) {
+        emit(sim, { type: 'bark', ...BARKS.summon });
+        for (let i = 0; i < ENEMY.bossSummonCount; i++) {
+          const a = fac.angle + (i / ENEMY.bossSummonCount) * TAU;
+          const p = { x: pos.x, z: pos.z };
+          moveCircle(
+            sim.nav,
+            p,
+            Math.sin(a) * ENEMY.bossSummonRadius,
+            Math.cos(a) * ENEMY.bossSummonRadius,
+            0.4,
+          );
+          spawnEnemy(sim, 'standin', p.x, p.z, {
+            pack: E.pack,
+            elite: false,
+            level: E.level,
+            awake: true,
+            angle: a,
+          });
+        }
+      }
+      break;
+  }
+}
+
+/** Wake checks, enemy state machines, movement and separation. */
+export function enemyStep(sim: SimInternal): void {
+  const world = sim.world;
+  const pe = sim.player;
+  const r = run(world);
+  const pp = pe ? must(pe.get(Position)) : null;
+  const P = pe ? must(pe.get(Player)) : null;
+  const alive = !!pp && !!P && r.flow === 'playing' && P.state !== 'dead';
+  const player: Target | null = alive && pe && pp ? { x: pp.x, z: pp.z, r: must(pe.get(Body)).radius } : null;
+  const dodging = P?.state === 'dodge';
+
+  // Wake: player within range and in sight of any sleeping member.
+  if (player) {
+    const R2 = ENEMY.wakeRange * ENEMY.wakeRange;
+    for (const e of world.query(Enemy, Position)) {
+      const E = must(e.get(Enemy));
+      if (E.awake) continue;
+      const p = must(e.get(Position));
+      const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
+      if (d2 <= R2 && lineOfSight(sim.nav, sim.level, p.x, p.z, player.x, player.z)) wakePack(sim, E.pack);
+    }
+  }
+
+  const decoys: Target[] = [];
+  for (const e of world.query(Decoy, Position)) {
+    const p = must(e.get(Position));
+    decoys.push({ x: p.x, z: p.z, r: 0.4 });
+  }
+
+  const list = world.query(Enemy, Position, Velocity, Body, Facing);
+  const n = list.length;
+  ensure(n);
+
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Entity;
+    const E = must(e.get(Enemy));
+    const pos = must(e.get(Position));
+    const radius = must(e.get(Body)).radius;
+    xs[i] = pos.x;
+    zs[i] = pos.z;
+    rs[i] = radius;
+    if (!E.awake) continue;
+    const S = ENEMY_STATS[E.kind];
+    const ex = sim.enemyExtra.get(e);
+    if (!ex) continue;
+    const vel = must(e.get(Velocity));
+    const fac = must(e.get(Facing));
+    E.stateSteps++;
+    if (E.attackCooldown > 0) E.attackCooldown--;
+
+    // Who it is after: the nearest decoy in aggro range, else the player.
+    let target = player;
+    if (player && decoys.length > 0) {
+      let best: number = DODGE.decoyAggroRange;
+      for (const d of decoys) {
+        const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
+        if (dd < best) {
+          best = dd;
+          target = d;
+        }
+      }
+    }
+    const dx = target ? target.x - pos.x : 0;
+    const dz = target ? target.z - pos.z : 0;
+    const dist = Math.hypot(dx, dz);
+
+    let wantX = 0;
+    let wantZ = 0;
+    let speedMul = 1;
+    let faceTarget = false;
+
+    if (!player && E.state !== 'frozen' && E.state !== 'stagger') {
+      if (E.state !== 'idle') {
+        E.state = 'idle';
+        E.stateSteps = 0;
+      }
+    }
+
+    switch (E.state) {
+      case 'frozen':
+        if (E.stateSteps >= ENEMY.frozenSteps) {
+          E.state = 'chase';
+          E.stateSteps = 0;
+        }
+        break;
+      case 'stagger':
+        if (E.stateSteps >= ENEMY.staggerSteps) {
+          E.state = 'chase';
+          E.stateSteps = 0;
+        }
+        break;
+      case 'idle':
+        if (ex.pause > 0) ex.pause--;
+        if (player && ex.pause === 0) {
+          E.state = 'chase';
+          E.stateSteps = 0;
+        }
+        break;
+      case 'chase': {
+        if (!target) break;
+        if (E.kind === 'understudy') {
+          if (dist <= ENEMY.leash) ex.leashArmed = true;
+          else if (ex.leashArmed) {
+            ex.leashArmed = false;
+            ex.pause = ENEMY.leashPause;
+            E.state = 'idle';
+            E.stateSteps = 0;
+            emit(sim, { type: 'bark', ...BARKS.leash });
+            break;
+          }
+          const h = must(e.get(Health));
+          const at = ENEMY.bossSummonAt[ex.summons];
+          if (at !== undefined && h.hp / h.max <= at) {
+            ex.summons++;
+            ex.summonPending = true;
+          }
+        }
+        const ranged = S.keepMax > 0;
+        const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
+        const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
+        if (E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
+          beginWindup(sim, e, E, S, ex, pos, fac, target);
+          break;
+        }
+        if (ranged && los && dist <= S.keepMax) {
+          faceTarget = true;
+          if (dist < S.keepMin) {
+            wantX = -dx / dist;
+            wantZ = -dz / dist;
+          } else if (E.kind === 'drone') {
+            wantX = (dz / dist) * ex.side * 0.6;
+            wantZ = (-dx / dist) * ex.side * 0.6;
+          }
+        } else if (dist > (ranged ? 0 : reach * 0.8)) {
+          if (dist < 3 && (dist < 1.5 || los)) {
+            wantX = dx / dist;
+            wantZ = dz / dist;
+          } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
+            wantX = flow.x;
+            wantZ = flow.z;
+          } else if (los && dist > 1e-6) {
+            wantX = dx / dist;
+            wantZ = dz / dist;
+          }
+          if (E.kind === 'runner' && dist > 4) {
+            const a = 0.5 * ex.side;
+            const c = Math.cos(a);
+            const s = Math.sin(a);
+            const rx = wantX * c + wantZ * s;
+            const rz = -wantX * s + wantZ * c;
+            wantX = rx;
+            wantZ = rz;
+          }
+        }
+        break;
+      }
+      case 'windup':
+        if (E.stateSteps >= phaseSteps(E, S).windup) {
+          E.state = 'strike';
+          E.stateSteps = 0;
+          strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
+        }
+        break;
+      case 'strike':
+        strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
+        if (E.stateSteps >= phaseSteps(E, S).active - 1) {
+          E.state = 'recover';
+          E.stateSteps = 0;
+        }
+        break;
+      case 'recover':
+        if (E.kind === 'runner' && target && dist > 1e-6) {
+          wantX = (-dx / dist) * 0.6;
+          wantZ = (-dz / dist) * 0.6;
+          faceTarget = true;
+        }
+        if (E.stateSteps >= phaseSteps(E, S).recover) {
+          E.state = 'chase';
+          E.stateSteps = 0;
+          E.attackCooldown = S.cooldown;
+        }
+        break;
+      case 'dead':
+        break;
+    }
+
+    // Movement with paint: ochre slows walkers, cyan makes them slide.
+    const paint = S.flying ? 0 : paintAt(sim, pos.x, pos.z);
+    if (paint === Paint.OCHRE) speedMul *= 0.6;
+    const accel = S.accel * (paint === Paint.CYAN ? ENEMY.cyanAccel : 1);
+    const top = S.speed * speedMul;
+    vel.x += (wantX * top - vel.x) * accel;
+    vel.z += (wantZ * top - vel.z) * accel;
+    if (E.state === 'windup' || E.state === 'frozen' || E.state === 'stagger' || E.state === 'strike') {
+      vel.x *= 0.5;
+      vel.z *= 0.5;
+    }
+    const ox = pos.x;
+    const oz = pos.z;
+    if (vel.x !== 0 || vel.z !== 0) moveCircle(sim.nav, pos, vel.x * STEP_S, vel.z * STEP_S, radius);
+    const moved = Math.hypot(pos.x - ox, pos.z - oz);
+    E.speed = moved / STEP_S;
+    const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1);
+    if (E.state === 'chase' || E.state === 'recover') {
+      if (faceTarget && target) fac.angle = turnToward(fac.angle, Math.atan2(dx, dz), turn);
+      else if (E.speed > 0.3) fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), turn);
+    }
+    xs[i] = pos.x;
+    zs[i] = pos.z;
+    e.set(Enemy, E);
+    e.set(Position, pos);
+    e.set(Velocity, vel);
+    e.set(Facing, fac);
+  }
+
+  separate(sim, list, n, player && !dodging ? player : null);
+}
+
+/** Pushes overlapping bodies apart (spatial hash, linear in the number of bodies). */
+function separate(sim: SimInternal, list: readonly Entity[], n: number, player: Target | null): void {
+  const gw = Math.ceil(sim.nav.w / SEP_CELL) + 1;
+  const gh = Math.ceil(sim.nav.h / SEP_CELL) + 1;
+  if (head.length !== gw * gh) head = new Int32Array(gw * gh);
+  head.fill(-1);
+  const cellOf = (x: number, z: number) => {
+    const cx = Math.min(gw - 1, Math.max(0, Math.floor(x / SEP_CELL)));
+    const cz = Math.min(gh - 1, Math.max(0, Math.floor(z / SEP_CELL)));
+    return cz * gw + cx;
+  };
+  for (let i = 0; i < n; i++) {
+    pushX[i] = 0;
+    pushZ[i] = 0;
+    const c = cellOf(xs[i] as number, zs[i] as number);
+    next[i] = head[c] as number;
+    head[c] = i;
+  }
+  for (let i = 0; i < n; i++) {
+    const x = xs[i] as number;
+    const z = zs[i] as number;
+    const ri = rs[i] as number;
+    const cx = Math.min(gw - 1, Math.max(0, Math.floor(x / SEP_CELL)));
+    const cz = Math.min(gh - 1, Math.max(0, Math.floor(z / SEP_CELL)));
+    for (let oz = -1; oz <= 1; oz++) {
+      const zz = cz + oz;
+      if (zz < 0 || zz >= gh) continue;
+      for (let ox = -1; ox <= 1; ox++) {
+        const xx = cx + ox;
+        if (xx < 0 || xx >= gw) continue;
+        for (let j = head[zz * gw + xx] as number; j !== -1; j = next[j] as number) {
+          if (j <= i) continue;
+          const rj = rs[j] as number;
+          const ddx = (xs[j] as number) - x;
+          const ddz = (zs[j] as number) - z;
+          const min = ri + rj;
+          const d2 = ddx * ddx + ddz * ddz;
+          if (d2 >= min * min) continue;
+          let d = Math.sqrt(d2);
+          let ux = ddx;
+          let uz = ddz;
+          if (d < 1e-6) {
+            // Same spot: split along a fixed direction by index.
+            ux = j % 2 === 0 ? 1 : -1;
+            uz = 0;
+            d = 1;
+          }
+          const over = (min - Math.sqrt(d2)) * 0.5 * ENEMY.separation;
+          const mi = ri * ri;
+          const mj = rj * rj;
+          const wi = mj / (mi + mj);
+          const wj = mi / (mi + mj);
+          pushX[i] = (pushX[i] as number) - (ux / d) * over * 2 * wi;
+          pushZ[i] = (pushZ[i] as number) - (uz / d) * over * 2 * wi;
+          pushX[j] = (pushX[j] as number) + (ux / d) * over * 2 * wj;
+          pushZ[j] = (pushZ[j] as number) + (uz / d) * over * 2 * wj;
+        }
+      }
+    }
+    if (player) {
+      const ddx = x - player.x;
+      const ddz = z - player.z;
+      const min = ri + player.r;
+      const d2 = ddx * ddx + ddz * ddz;
+      if (d2 < min * min && d2 > 1e-12) {
+        const d = Math.sqrt(d2);
+        pushX[i] = (pushX[i] as number) + (ddx / d) * (min - d);
+        pushZ[i] = (pushZ[i] as number) + (ddz / d) * (min - d);
+      }
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const px = pushX[i] as number;
+    const pz = pushZ[i] as number;
+    if (px === 0 && pz === 0) continue;
+    const e = list[i] as Entity;
+    const pos = { x: xs[i] as number, z: zs[i] as number };
+    // Clamp so a crowd cannot fling a body through a wall in one step.
+    const len = Math.hypot(px, pz);
+    const k = len > 0.3 ? 0.3 / len : 1;
+    moveCircle(sim.nav, pos, px * k, pz * k, rs[i] as number);
+    e.set(Position, pos);
+  }
+}

@@ -1,0 +1,136 @@
+import type { Entity } from 'koota';
+import { Paint } from '../events';
+import { Tile } from '../level/schema';
+import { cellAt } from '../nav';
+import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
+import { ENEMY, PROPS } from '../tuning';
+import { damageEnemy, hurtPlayer } from './combat';
+import { must, type SimInternal } from './internal';
+import { splatBlob } from './paint';
+import { damageProp } from './props';
+
+const STEP_S = 1 / 60;
+
+function sourceOf(sim: SimInternal, id: number): Entity | null {
+  for (const e of sim.world.query(Enemy)) if ((e as number) === id) return e;
+  return null;
+}
+
+function breakables(sim: SimInternal) {
+  const out: { e: Entity; x: number; z: number }[] = [];
+  for (const e of sim.world.query(PropEntity, Position)) {
+    const p = must(e.get(Position));
+    out.push({ e, x: p.x, z: p.z });
+  }
+  return out;
+}
+
+/** Moves projectiles, resolves hits against walls, bodies and props. */
+export function projectileStep(sim: SimInternal): void {
+  const pe = sim.player;
+  let props: { e: Entity; x: number; z: number }[] | null = null;
+  for (const e of sim.world.query(Projectile, Position, Velocity)) {
+    if (!sim.world.has(e)) continue;
+    const pr = must(e.get(Projectile));
+    const ex = sim.projExtra.get(e);
+    const pos = must(e.get(Position));
+    pr.ttl--;
+
+    if (pr.kind === 'canister') {
+      const total = ex?.total ?? ENEMY.canisterSteps;
+      const t = 1 - pr.ttl / total;
+      const sx = ex?.sx ?? pos.x;
+      const sz = ex?.sz ?? pos.z;
+      pos.x = sx + ((ex?.tx ?? pos.x) - sx) * t;
+      pos.z = sz + ((ex?.tz ?? pos.z) - sz) * t;
+      e.set(Position, pos);
+      if (pr.ttl > 0) {
+        e.set(Projectile, pr);
+        continue;
+      }
+      splatBlob(sim, pos.x, pos.z, ENEMY.canisterPool, Paint.OCHRE);
+      if (pe) {
+        const pp = must(pe.get(Position));
+        const r = must(pe.get(Body)).radius;
+        if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r) {
+          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null);
+        }
+      }
+      sim.projExtra.delete(e);
+      e.destroy();
+      continue;
+    }
+
+    const vel = must(e.get(Velocity));
+    const travel = Math.hypot(vel.x, vel.z) * STEP_S;
+    const n = Math.max(1, Math.ceil(travel / 0.25));
+    let dead = false;
+    for (let s = 0; s < n && !dead; s++) {
+      pos.x += (vel.x * STEP_S) / n;
+      pos.z += (vel.z * STEP_S) / n;
+      const c = cellAt(sim.nav, pos.x, pos.z);
+      if (c < 0 || sim.level.tiles[c] === Tile.WALL) {
+        dead = true;
+        break;
+      }
+      if (pr.fromPlayer) {
+        // Breakable props in reach take the hit.
+        if (!props) props = breakables(sim);
+        for (const q of props) {
+          if (Math.hypot(q.x - pos.x, q.z - pos.z) <= PROPS.hitRadius + pr.radius && sim.world.has(q.e)) {
+            damageProp(sim, q.e, pr.damage);
+            dead = true;
+            break;
+          }
+        }
+        if (dead || sim.nav.walk[c] !== 1) {
+          dead = true;
+          break;
+        }
+        for (const t of sim.world.query(Enemy, Position, Body)) {
+          if (ex?.hits.includes(t)) continue;
+          const tp = must(t.get(Position));
+          const tr = must(t.get(Body)).radius;
+          if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
+          const len = Math.hypot(vel.x, vel.z) || 1;
+          damageEnemy(sim, t, pr.damage, {
+            crit: true,
+            dirX: vel.x / len,
+            dirZ: vel.z / len,
+            knockback: ex?.knockback ?? 0,
+            stagger: ex?.stagger ?? 0,
+            leech: true,
+          });
+          if (ex) {
+            ex.hits.push(t);
+            if (ex.pierce > 0) {
+              ex.pierce--;
+              continue;
+            }
+          }
+          dead = true;
+          break;
+        }
+      } else if (pe) {
+        if (sim.nav.walk[c] !== 1) {
+          dead = true;
+          break;
+        }
+        const pp = must(pe.get(Position));
+        const r = must(pe.get(Body)).radius;
+        if ((pp.x - pos.x) ** 2 + (pp.z - pos.z) ** 2 <= (r + pr.radius) ** 2) {
+          // Iframes let a zap pass through.
+          const src = ex && sim.p.effects.has('missed_mark') ? sourceOf(sim, ex.source) : null;
+          if (hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src)) dead = true;
+        }
+      }
+    }
+    if (dead || pr.ttl <= 0) {
+      sim.projExtra.delete(e);
+      e.destroy();
+      continue;
+    }
+    e.set(Projectile, pr);
+    e.set(Position, pos);
+  }
+}

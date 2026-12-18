@@ -1,0 +1,488 @@
+import type { Entity } from 'koota';
+import type { Actions } from '../actions';
+import { Paint } from '../events';
+import { Surface } from '../level/schema';
+import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
+import {
+  Body,
+  Clock,
+  Decoy,
+  Enemy,
+  Facing,
+  Health,
+  Player,
+  Position,
+  PrevPosition,
+  Projectile,
+  Velocity,
+} from '../traits';
+import {
+  DODGE,
+  NAV,
+  PAINT_RULES,
+  PLAYER,
+  RATING,
+  RIFLE_STILL,
+  SHEARING,
+  STATIC_DEBT,
+  UNARMED_DAMAGE_SHARE,
+  WEAPONS,
+} from '../tuning';
+import { moveCircle } from './collide';
+import { damageEnemy } from './combat';
+import { angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
+import { paintAt, splatArc } from './paint';
+import { damageProp, propsInArc } from './props';
+import { addFriction } from './rating';
+
+const STEP_S = 1 / 60;
+const dir = { x: 0, z: 0 };
+
+/** Flat weapon damage for the current equipment. */
+export function weaponDamage(sim: SimInternal): number {
+  const P = sim.player ? sim.player.get(Player) : undefined;
+  const W = WEAPONS[P?.weaponClass ?? 'baton'];
+  const flat = sim.p.stats.damage ?? 0;
+  const base = flat > 0 ? flat : W.baseDamage * (sim.p.hasWeapon ? 1 : UNARMED_DAMAGE_SHARE);
+  return base * (1 + (sim.p.stats.damagePct ?? 0) / 100);
+}
+
+function attackScale(sim: SimInternal, steps: number): number {
+  return Math.max(1, Math.round(steps / (1 + (sim.p.stats.attackSpeedPct ?? 0) / 100)));
+}
+
+/** Click-to-move: direction toward actions.moveTo, or null on arrival / no path. */
+function clickDirection(
+  sim: SimInternal,
+  actions: Actions,
+  x: number,
+  z: number,
+): { x: number; z: number } | null {
+  const goal = actions.moveTo;
+  if (!goal) return null;
+  const dx = goal.x - x;
+  const dz = goal.z - z;
+  const d = Math.hypot(dx, dz);
+  if (d <= PLAYER.arriveRadius) {
+    actions.moveTo = null;
+    return null;
+  }
+  const gc = cellAt(sim.nav, goal.x, goal.z);
+  if (gc < 0 || sim.nav.walk[gc] !== 1) {
+    actions.moveTo = null;
+    return null;
+  }
+  const p = sim.p;
+  if (p.moveField.length !== sim.nav.walk.length) p.moveField = new Uint16Array(sim.nav.walk.length);
+  if (p.moveGoal !== gc) {
+    p.moveGoal = gc;
+    fillField(sim.nav, gc, p.moveField, NAV.maxCost * 8);
+  }
+  const here = cellAt(sim.nav, x, z);
+  if (here === gc || (d < 3 && lineOfSight(sim.nav, sim.level, x, z, goal.x, goal.z))) {
+    return { x: dx / d, z: dz / d };
+  }
+  if (here >= 0 && p.moveField[here] === UNREACHABLE) {
+    actions.moveTo = null;
+    return null;
+  }
+  if (descend(sim.nav, p.moveField, x, z, dir)) return { x: dir.x, z: dir.z };
+  return { x: dx / d, z: dz / d };
+}
+
+type PlayerRec = NonNullable<ReturnType<typeof readPlayer>>;
+const readPlayer = (e: Entity) => e.get(Player);
+
+function startAttack(
+  sim: SimInternal,
+  P: PlayerRec,
+  facing: number,
+  actions: Actions,
+  x: number,
+  z: number,
+): void {
+  const W = WEAPONS[P.weaponClass];
+  P.combo = sim.p.comboWindow > 0 ? (P.combo + 1) % 3 : 0;
+  const k = P.combo as 0 | 1 | 2;
+  sim.p.windup = attackScale(sim, W.windup[k]);
+  sim.p.active = attackScale(sim, W.active[k]);
+  sim.p.recover = attackScale(sim, W.recover[k]);
+  P.attackSteps = sim.p.windup + sim.p.active + sim.p.recover;
+  P.state = 'attack';
+  P.stateSteps = 0;
+  const ax = actions.aimX - x;
+  const az = actions.aimZ - z;
+  sim.p.attackAngle = Math.hypot(ax, az) > 1e-4 ? Math.atan2(ax, az) : facing;
+}
+
+/** The first active step of an attack: melee arc or projectiles. */
+function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z: number }): void {
+  const W = WEAPONS[P.weaponClass];
+  const k = P.combo as 0 | 1 | 2;
+  const angle = sim.p.attackAngle;
+  const base = weaponDamage(sim) * W.mult[k];
+  const tick = must(sim.world.get(Clock)).tick;
+  if (W.projectile) {
+    const pr = W.projectile;
+    let dmg = base * pr.share;
+    if (pr.kind === 'round') {
+      const t = Math.min(1, P.stillSteps / RIFLE_STILL.fullSteps);
+      dmg *= 1 + (RIFLE_STILL.maxMult - 1) * t;
+    }
+    emit(sim, { type: 'shot', entity: pe as number, weapon: P.weaponClass, x: pos.x, z: pos.z, angle });
+    for (let i = 0; i < pr.count; i++) {
+      const t = pr.count === 1 ? 0 : i / (pr.count - 1) - 0.5;
+      const a = angle + t * pr.spread + (pr.count > 1 ? sim.rng.combat.range(-0.03, 0.03) : 0);
+      const vx = Math.sin(a) * pr.speed;
+      const vz = Math.cos(a) * pr.speed;
+      const sx = pos.x + Math.sin(a) * 0.5;
+      const sz = pos.z + Math.cos(a) * 0.5;
+      const e = sim.world.spawn(
+        Projectile({
+          kind: pr.kind,
+          fromPlayer: true,
+          damage: dmg,
+          ttl: pr.ttl,
+          radius: pr.radius,
+          crit: false,
+        }),
+        Position({ x: sx, z: sz }),
+        PrevPosition({ x: pos.x, z: pos.z }),
+        Velocity({ x: vx, z: vz }),
+        Facing({ angle: a, prev: a }),
+      );
+      sim.projExtra.set(e, {
+        pierce: pr.pierce,
+        hits: [],
+        knockback: pr.kind === 'pellet' ? W.knockback / 3 : W.knockback,
+        stagger: W.stagger,
+        sx,
+        sz,
+        tx: sx,
+        tz: sz,
+        total: pr.ttl,
+        source: 0,
+      });
+    }
+    return;
+  }
+  const arc = W.arc[k];
+  const range = W.range[k];
+  emit(sim, {
+    type: 'swing',
+    entity: pe as number,
+    weapon: P.weaponClass,
+    x: pos.x,
+    z: pos.z,
+    angle,
+    arc,
+    range,
+  });
+  const shearing = sim.p.effects.has('chromatic_shearing');
+  let hits = 0;
+  for (const e of sim.world.query(Enemy, Position, Body)) {
+    const ep = must(e.get(Position));
+    const r = must(e.get(Body)).radius;
+    const dx = ep.x - pos.x;
+    const dz = ep.z - pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > range + r) continue;
+    if (arc < Math.PI * 2 && d > 1e-6) {
+      const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
+      if (da > arc / 2 + Math.asin(Math.min(1, r / d))) continue;
+    }
+    hits++;
+    const len = d || 1;
+    const amount = shearing ? base * SHEARING.share : base;
+    damageEnemy(sim, e, amount, {
+      crit: true,
+      dirX: dx / len,
+      dirZ: dz / len,
+      knockback: W.knockback,
+      stagger: W.stagger,
+      leech: true,
+    });
+    if (shearing) {
+      for (let j = 1; j < SHEARING.hits; j++) {
+        sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
+      }
+    }
+    if (W.staticPerHit > 0) {
+      P.staticDebt += W.staticPerHit;
+    }
+  }
+  for (const e of propsInArc(sim, pos.x, pos.z, angle, arc, range)) damageProp(sim, e, base);
+  if (hits > 0 && P.weaponClass === 'halberd') {
+    const paint = k === 0 ? Paint.CYAN : k === 1 ? Paint.CRIMSON : Paint.OCHRE;
+    const width = Math.min(arc, Math.PI * 2 - 0.01);
+    splatArc(sim, pos.x, pos.z, range * PAINT_RULES.streakAt, angle - width / 2, width, paint);
+  }
+  if (P.staticDebt >= STATIC_DEBT.max) {
+    P.staticDebt = 0;
+    emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: STATIC_DEBT.radius });
+    const dmg = weaponDamage(sim) * STATIC_DEBT.damageMult;
+    for (const e of sim.world.query(Enemy, Position)) {
+      const ep = must(e.get(Position));
+      const dx = ep.x - pos.x;
+      const dz = ep.z - pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > STATIC_DEBT.radius) continue;
+      const len = d || 1;
+      damageEnemy(sim, e, dmg, {
+        crit: true,
+        dirX: dx / len,
+        dirZ: dz / len,
+        knockback: 0.8,
+        stagger: STATIC_DEBT.stagger,
+      });
+    }
+  }
+}
+
+/** Delayed Chromatic Shearing hits. */
+export function pendingHitStep(sim: SimInternal): void {
+  if (sim.pendingHits.length === 0) return;
+  const tick = must(sim.world.get(Clock)).tick;
+  const keep = [];
+  for (const h of sim.pendingHits) {
+    if (h.at > tick) {
+      keep.push(h);
+      continue;
+    }
+    damageEnemy(sim, h.target, h.amount, {
+      forceCrit: h.crit,
+      dirX: Math.sin(h.angle),
+      dirZ: Math.cos(h.angle),
+      knockback: 0,
+      stagger: 4,
+      leech: true,
+    });
+  }
+  sim.pendingHits = keep;
+}
+
+/** Player control: timers, dodge, attacks, movement, facing, footfalls, stillness. */
+export function playerStep(sim: SimInternal, actions: Actions): void {
+  const pe = sim.player;
+  if (!pe) return;
+  const P = must(pe.get(Player));
+  const pos = must(pe.get(Position));
+  const fac = must(pe.get(Facing));
+  const vel = must(pe.get(Velocity));
+  const r = run(sim.world);
+  if (r.flow === 'dead' || P.state === 'dead') {
+    P.state = 'dead';
+    P.stateSteps++;
+    P.speed = 0;
+    pe.set(Player, P);
+    pe.set(Velocity, { x: 0, z: 0 });
+    return;
+  }
+  const stats = sim.p.stats;
+  P.stateSteps++;
+  if (P.iframes > 0) P.iframes--;
+  if (P.dodgeCooldown > 0) P.dodgeCooldown--;
+  if (sim.p.comboWindow > 0) sim.p.comboWindow--;
+  const regen = P.state !== 'dodge' ? PLAYER.energyRegenPerSecond * STEP_S : 0;
+  P.energy = Math.min(P.energyMax, P.energy + regen + sim.p.energyGain);
+  sim.p.energyGain = 0;
+
+  // Move intent: keys win over click-to-move.
+  let ix = actions.moveX;
+  let iz = actions.moveZ;
+  let il = Math.hypot(ix, iz);
+  if (il > 0.01) {
+    actions.moveTo = null;
+    if (il > 1) {
+      ix /= il;
+      iz /= il;
+      il = 1;
+    }
+  } else {
+    ix = 0;
+    iz = 0;
+    il = 0;
+    const c = clickDirection(sim, actions, pos.x, pos.z);
+    if (c) {
+      ix = c.x;
+      iz = c.z;
+      il = 1;
+    }
+  }
+
+  // Dodge: allowed from idle/move/hit and from an attack's recovery (dodge-cancel).
+  const inRecovery = P.state === 'attack' && P.stateSteps >= sim.p.windup + sim.p.active;
+  if (
+    actions.dodge &&
+    P.energy >= DODGE.cost &&
+    P.dodgeCooldown === 0 &&
+    P.state !== 'dodge' &&
+    (P.state !== 'attack' || inRecovery)
+  ) {
+    let dx = ix;
+    let dz = iz;
+    if (il < 0.01) {
+      dx = Math.sin(fac.angle);
+      dz = Math.cos(fac.angle);
+    }
+    const len = Math.hypot(dx, dz) || 1;
+    sim.p.dodgeX = dx / len;
+    sim.p.dodgeZ = dz / len;
+    sim.p.dodgeScale = 1 + (stats.dodgeDistancePct ?? 0) / 100;
+    P.state = 'dodge';
+    P.stateSteps = 0;
+    P.attackSteps = 0;
+    P.iframes = DODGE.iframes;
+    P.energy -= DODGE.cost;
+    P.dodgeCooldown =
+      DODGE.steps + Math.round(DODGE.cooldown * Math.max(0.2, 1 - (stats.cooldownPct ?? 0) / 100));
+    fac.angle = Math.atan2(sim.p.dodgeX, sim.p.dodgeZ);
+    emit(sim, { type: 'dodge', x: pos.x, z: pos.z, angle: fac.angle });
+    if (sim.p.effects.has('cardboard_decoy')) {
+      sim.world.spawn(Decoy({ steps: DODGE.decoySteps }), Position({ x: pos.x, z: pos.z }));
+    }
+  }
+
+  if (actions.attack && (P.state === 'idle' || P.state === 'move')) {
+    startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
+  }
+
+  let mx = 0;
+  let mz = 0;
+  if (P.state === 'dodge') {
+    const i = P.stateSteps;
+    const n = DODGE.steps;
+    const d = (DODGE.distance * sim.p.dodgeScale * (2 * (n - i) - 1)) / (n * n);
+    mx = sim.p.dodgeX * d;
+    mz = sim.p.dodgeZ * d;
+    vel.x = mx / STEP_S;
+    vel.z = mz / STEP_S;
+    if (P.stateSteps >= n - 1) {
+      P.state = 'idle';
+      P.stateSteps = 0;
+    }
+  } else {
+    let factor = 1;
+    if (P.state === 'attack') {
+      factor =
+        P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
+    } else if (P.state === 'hit') factor = 0.3;
+    const paint = paintAt(sim, pos.x, pos.z);
+    if (paint === Paint.OCHRE) factor *= PAINT_RULES.ochreSlow;
+    else if (paint === Paint.CYAN) factor *= PAINT_RULES.cyanPlayerBoost;
+    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
+    const tx = ix * top;
+    const tz = iz * top;
+    const dvx = tx - vel.x;
+    const dvz = tz - vel.z;
+    const dl = Math.hypot(dvx, dvz);
+    const maxDv = il > 0.01 ? PLAYER.speed / PLAYER.accelSteps : PLAYER.speed / PLAYER.decelSteps;
+    if (dl <= maxDv) {
+      vel.x = tx;
+      vel.z = tz;
+    } else {
+      vel.x += (dvx / dl) * maxDv;
+      vel.z += (dvz / dl) * maxDv;
+    }
+    mx = vel.x * STEP_S;
+    mz = vel.z * STEP_S;
+  }
+
+  const ox = pos.x;
+  const oz = pos.z;
+  if (mx !== 0 || mz !== 0) moveCircle(sim.nav, pos, mx, mz, must(pe.get(Body)).radius);
+  const moved = Math.hypot(pos.x - ox, pos.z - oz);
+  P.speed = moved / STEP_S;
+  if (P.state !== 'dodge' && moved < 1e-4 && (mx !== 0 || mz !== 0)) {
+    // Blocked: drop the velocity into the wall.
+    vel.x = 0;
+    vel.z = 0;
+  }
+
+  // Attack phases.
+  if (P.state === 'attack') {
+    fac.angle = turnToward(fac.angle, sim.p.attackAngle, PLAYER.turnRate * STEP_S);
+    if (P.stateSteps === sim.p.windup) strike(sim, pe, P, pos);
+    if (P.stateSteps >= P.attackSteps) {
+      P.state = 'idle';
+      P.stateSteps = 0;
+      P.attackSteps = 0;
+      sim.p.comboWindow = PLAYER.comboWindow;
+      if (actions.attack) startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
+    }
+  } else if (P.state !== 'dodge' && P.speed > 0.2) {
+    fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), PLAYER.turnRate * STEP_S);
+  }
+  if (P.state === 'hit' && P.stateSteps >= PLAYER.hitStateSteps) {
+    P.state = 'idle';
+    P.stateSteps = 0;
+  }
+  if (P.state === 'idle' || P.state === 'move') {
+    const next = P.speed > 0.2 ? 'move' : 'idle';
+    if (next !== P.state) {
+      P.state = next;
+      P.stateSteps = 0;
+    }
+  }
+
+  // Footfalls.
+  if (P.state !== 'dodge' && moved > 1e-4) {
+    sim.p.stride += moved;
+    if (sim.p.stride >= PLAYER.stride) {
+      sim.p.stride -= PLAYER.stride;
+      const c = cellAt(sim.nav, pos.x, pos.z);
+      const surface = c >= 0 ? (sim.level.surface[c] ?? 0) : 0;
+      const wet =
+        surface === Surface.ASPHALT || surface === Surface.FLOODED || paintAt(sim, pos.x, pos.z) !== 0;
+      emit(sim, { type: 'step', x: pos.x, z: pos.z, surface, wet });
+    }
+  } else if (moved <= 1e-4) sim.p.stride = 0;
+
+  // Stillness (rifles ramp with it; Friction when an awake pack watches).
+  if (moved < 1e-4) P.stillSteps++;
+  else P.stillSteps = 0;
+  if (P.stillSteps > 0 && awakeNear(sim, pos.x, pos.z, RATING.stillRange)) {
+    sim.p.stillFriction++;
+    if (sim.p.stillFriction >= RATING.stillSteps) {
+      sim.p.stillFriction = 0;
+      addFriction(sim, RATING.stillFriction, 'stillness');
+    }
+  } else sim.p.stillFriction = 0;
+
+  pe.set(Player, P);
+  pe.set(Position, pos);
+  pe.set(Velocity, vel);
+  pe.set(Facing, fac);
+}
+
+function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
+  for (const e of sim.world.query(Enemy, Position)) {
+    const E = must(e.get(Enemy));
+    if (!E.awake) continue;
+    const p = must(e.get(Position));
+    if ((p.x - x) ** 2 + (p.z - z) ** 2 <= range * range) return true;
+  }
+  return false;
+}
+
+/** Stims heal over time. */
+export function stimStep(sim: SimInternal): void {
+  if (sim.p.stimSteps <= 0 || !sim.player) return;
+  sim.p.stimSteps--;
+  const h = must(sim.player.get(Health));
+  if (h.hp <= 0) {
+    sim.p.stimSteps = 0;
+    return;
+  }
+  sim.player.set(Health, { hp: Math.min(h.max, h.hp + sim.p.stimPerStep), max: h.max });
+}
+
+/** Decoys tick down and vanish. */
+export function decoyStep(sim: SimInternal): void {
+  for (const e of sim.world.query(Decoy)) {
+    const d = must(e.get(Decoy));
+    d.steps--;
+    if (d.steps <= 0) e.destroy();
+    else e.set(Decoy, d);
+  }
+}

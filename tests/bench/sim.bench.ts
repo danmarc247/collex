@@ -1,0 +1,66 @@
+import { expect, test } from 'vitest';
+import { type Actions, noActions } from '../../src/sim/actions';
+import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
+import type { EnemyKind } from '../../src/sim/level/schema';
+import { step } from '../../src/sim/step';
+import { spawnEnemy } from '../../src/sim/systems/combat';
+import { Enemy, Player } from '../../src/sim/traits';
+
+const KINDS: EnemyKind[] = ['standin', 'standin', 'runner', 'drone', 'drone', 'enforcer', 'heretic'];
+
+function invulnerable(sim: SimInternal): void {
+  const P = sim.player?.get(Player);
+  if (sim.player && P) sim.player.set(Player, { ...P, iframes: 1e9 });
+}
+
+function crowd(count: number): { sim: SimInternal; a: Actions } {
+  const sim = createSim({ seed: 11, scene: 'reference' }) as SimInternal;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2;
+    const d = 3 + (i % 8);
+    spawnEnemy(sim, KINDS[i % KINDS.length] as EnemyKind, 12 + Math.sin(ang) * d, 12 + Math.cos(ang) * d, {
+      pack: 1,
+      elite: false,
+      level: 60,
+      awake: true,
+    });
+  }
+  invulnerable(sim);
+  const a = noActions();
+  a.attack = true;
+  return { sim, a };
+}
+
+function awakeSector(): { sim: SimInternal; a: Actions } {
+  const sim = createSim({ seed: 11, scene: 'stacks', depth: 5 }) as SimInternal;
+  for (const e of sim.world.query(Enemy)) {
+    const E = e.get(Enemy);
+    if (E) e.set(Enemy, { ...E, awake: true, state: 'chase' });
+  }
+  invulnerable(sim);
+  return { sim, a: noActions() };
+}
+
+test('sim step cost', async ({ bench }) => {
+  const small = crowd(30);
+  const big = crowd(120);
+  const sector = awakeSector();
+  let t = 0;
+  const drive = (s: { sim: SimInternal; a: Actions }) => () => {
+    t++;
+    s.a.moveX = Math.sin(t / 40);
+    s.a.moveZ = Math.cos(t / 40);
+    s.a.aimX = 12 + Math.sin(t / 10) * 4;
+    s.a.aimZ = 12 + Math.cos(t / 10) * 4;
+    step(s.sim, s.a);
+  };
+  const r = await bench.compare(
+    bench('step, 30 awake enemies', drive(small)),
+    bench('step, 120 awake enemies', drive(big)),
+    bench('step, stacks depth 5 all awake', drive(sector)),
+  );
+  // Budget: all sim work for one step well under 4 ms.
+  // biome-ignore lint/suspicious/noExplicitAny: bench result shape
+  expect((r.get('step, 120 awake enemies') as any).latency.mean).toBeLessThan(4);
+  for (const s of [small, big, sector]) destroySim(s.sim);
+});
