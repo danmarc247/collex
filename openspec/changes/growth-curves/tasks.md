@@ -11,8 +11,8 @@
 - [x] 3.1 `tests/unit/sim/curves.test.ts`: totality, fast-check properties, old-versus-new equality over the full ranges
 
 ## 4. Follow-ups (files owned by other work in progress)
-- [ ] 4.1 `systems/combat.ts`: `levelMult` = linear(1, ENEMY.levelScale, level - 1); elite promotion `friction / RATING.eliteDiv`
-- [ ] 4.2 `systems/flow.ts`: `sceneLevel` stacks level and `restockLevel` as linear curves
-- [ ] 4.3 `systems/player.ts`: weapon level multiplier = linear(1, LEVEL_DAMAGE_GROWTH, level - 1)
-- [ ] 4.4 `systems/rating.ts`: Compliance per kill `1 + streak / streakDiv`; `systems/player.ts` streak attack-speed `min(36, streak * 3)`
+- [x] 4.1 `systems/combat.ts`: `levelMult` = linear(1, ENEMY.levelScale, level - 1); elite promotion `friction / RATING.eliteDiv`
+- [x] 4.2 `systems/flow.ts`: `sceneLevel` stacks level and `restockLevel` as linear curves
+- [x] 4.3 `systems/player.ts`: weapon level multiplier = linear(1, LEVEL_DAMAGE_GROWTH, level - 1)
+- [x] 4.4 `systems/rating.ts`: Compliance per kill `1 + streak / streakDiv`; `systems/player.ts` streak attack-speed `min(36, streak * 3)`
 - [ ] 4.5 `level/tuning.ts` STACKS_SCALING (`sizePerDepth`, `spawnsPerDepth`, `packStepDepth`, `plywoodPerDepth`) as linear and stepped curves

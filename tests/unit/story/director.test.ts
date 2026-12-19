@@ -7,10 +7,13 @@ import {
   type StoryDirector,
   type StoryLine,
 } from '../../../src/game/story';
+import { createNarrator } from '../../../src/game/story/narrator';
 import { CHAPTERS } from '../../../src/game/story/table';
 import type { SceneId } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/events';
 import type { Item } from '../../../src/sim/items/types';
+import { Clock, Run } from '../../../src/sim/traits';
 
 const json = compileStory().json;
 const base: StoryContext = {
@@ -473,5 +476,43 @@ describe('story director: the Collapse chorus', () => {
 describe('story director: the compiled file', () => {
   test('Compiled file is current: public/story/collex.json matches the ink sources (run npm run story:build)', () => {
     expect(JSON.parse(readFileSync(OUT_FILE, 'utf8'))).toEqual(JSON.parse(json));
+  });
+});
+
+describe('narrator: title cards', () => {
+  test('update() preserves chapter title cards and omits card on plain barks', () => {
+    const sim = createSim({ seed: 7, scene: 'tenement' });
+    try {
+      sim.world.set(Clock, { tick: 600 });
+      const narrator = createNarrator(json, 7, null);
+      const chapterLines = narrator.update(sim, []);
+      expect(chapterLines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+
+      sim.world.set(Clock, { tick: 1200 });
+      const barkLines = narrator.update(sim, [wake()]);
+      expect(barkLines.length).toBeGreaterThan(0);
+      expect(barkLines[0]?.card).toBeUndefined();
+      expect('card' in (barkLines[0] ?? {})).toBe(false);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('greet() and conversation() preserve chapter title cards at stations', () => {
+    const sim = createSim({ seed: 7, scene: 'hub' });
+    try {
+      const r = sim.world.get(Run);
+      if (!r) throw new Error('missing Run trait');
+      sim.world.set(Run, { ...r, sectorsCleared: 1 });
+      sim.world.set(Clock, { tick: 1000 });
+      const narrator = createNarrator(json, 7, null);
+      const greeted = narrator.greet(sim, 'merchant');
+      expect(greeted[0]?.card).toBe('CHAPTER TWO: THE FOURTH COFFEE');
+      const conv = narrator.conversation();
+      expect(conv?.lines[0]?.card).toBe('CHAPTER TWO: THE FOURTH COFFEE');
+      expect(conv?.choices.length).toBe(3);
+    } finally {
+      destroySim(sim);
+    }
   });
 });

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { createThreatMemory, createTrail, packCentres, packPings } from '../../../src/game/hud/minimap/data';
-import { hexFov, hexLineClear } from '../../../src/game/hud/minimap/fov';
 import {
   GEOMETRY,
   overlaySize,
@@ -15,6 +14,7 @@ import {
   zoomAbout,
 } from '../../../src/game/hud/minimap/geometry';
 import { hexToWorld, worldToHex } from '../../../src/sim/hex';
+import { hexFov } from '../../../src/sim/level/rotAdapter';
 
 describe('minimap geometry', () => {
   test('Bearing: pack due east at azimuth 0 is at rim angle 0', () => {
@@ -139,26 +139,27 @@ describe('minimap data', () => {
 });
 
 describe('minimap fog of war (hex line of sight)', () => {
-  // 21 x 21 open field with one wall cell.
+  // 21 x 21 open field with optional wall cells (1 = open floor, 2 = wall).
   const W = 21;
-  const wall = new Set<string>();
-  const open = (c: number, r: number) => c >= 0 && r >= 0 && c < W && r < W && !wall.has(`${c},${r}`);
+  const grid = (walls: [number, number][] = []) => {
+    const cells = new Uint8Array(W * W).fill(1);
+    for (const [c, r] of walls) cells[r * W + c] = 2;
+    return { w: W, h: W, cells };
+  };
+  const idx = (c: number, r: number) => r * W + c;
 
   test('A wall hides what is behind it', () => {
-    wall.clear();
     // Row 10, viewer at col 6, wall at col 8, target at col 10 (same row: a straight hex line).
-    expect(hexLineClear(open, 6, 10, 10, 10)).toBe(true);
-    wall.add('8,10');
-    expect(hexLineClear(open, 6, 10, 10, 10)).toBe(false);
-    const vis = new Set(hexFov(open, 6, 10, 15).map(([c, r]) => `${c},${r}`));
-    expect(vis.has('8,10')).toBe(true); // the wall itself is seen
-    expect(vis.has('10,10')).toBe(false);
-    expect(vis.has('6,6')).toBe(true);
+    const clearVis = new Set(hexFov(grid(), 6, 10, 15));
+    expect(clearVis.has(idx(10, 10))).toBe(true);
+    const vis = new Set(hexFov(grid([[8, 10]]), 6, 10, 15));
+    expect(vis.has(idx(8, 10))).toBe(true); // the wall itself is seen
+    expect(vis.has(idx(10, 10))).toBe(false);
+    expect(vis.has(idx(6, 6))).toBe(true);
   });
 
   test('field of view stays within the radius', () => {
-    wall.clear();
-    const vis = hexFov(open, 10, 10, 3);
+    const vis = hexFov(grid(), 10, 10, 3);
     expect(vis.length).toBe(37); // 1 + 6 + 12 + 18
   });
 });

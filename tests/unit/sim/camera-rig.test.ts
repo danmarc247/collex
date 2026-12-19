@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { CAMERA, createCameraRig } from '../../../src/game/camera';

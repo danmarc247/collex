@@ -1,3 +1,4 @@
+import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level/schema';
 import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
@@ -8,11 +9,38 @@ import { setStoryProbe } from './probe';
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
 
+/** A single line returned by the narrator, keeping any chapter title card attached by ink. */
+export interface NarratorLine {
+  speaker: string;
+  line: string;
+  card?: string;
+}
+
+/** Narrator specialization preserving optional title cards on lines and conversations. */
+export interface StoryNarrator extends Narrator {
+  update(sim: Sim, events: readonly SimEvent[]): readonly NarratorLine[];
+  greet(sim: Sim, station: StationKind): readonly NarratorLine[];
+  conversation(): {
+    lines: readonly NarratorLine[];
+    choices: readonly { index: number; text: string }[];
+  } | null;
+  collapse(): readonly NarratorLine[];
+}
+
+const toLine = (l: StoryLine): NarratorLine =>
+  l.card !== undefined
+    ? { speaker: l.speaker, line: l.line, card: l.card }
+    : { speaker: l.speaker, line: l.line };
+
 /**
  * Adapts the story director to the game loop: builds its context from the simulation,
  * forwards events, and returns the lines to show. Reads the simulation, never writes to it.
  */
-export function createNarrator(storyJson: string | object, seed: number, saved: string | null): Narrator {
+export function createNarrator(
+  storyJson: string | object,
+  seed: number,
+  saved: string | null,
+): StoryNarrator {
   const director = createStoryDirector(storyJson, seed);
   if (saved) {
     try {
@@ -39,9 +67,9 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       kills: run.kills,
     };
   };
-  const out = (lines: StoryLine[]) => {
+  const out = (lines: StoryLine[]): NarratorLine[] => {
     if (lines.length > 0) dirty = true;
-    return lines.map((l) => ({ speaker: l.speaker, line: l.line }));
+    return lines.map(toLine);
   };
   return {
     update(sim, events) {
@@ -57,7 +85,7 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       const c = director.conversation();
       if (!c) return null;
       return {
-        lines: c.lines.map((l) => ({ speaker: l.speaker, line: l.line })),
+        lines: c.lines.map(toLine),
         choices: c.choices.map((ch) => ({ index: ch.index, text: ch.text })),
       };
     },

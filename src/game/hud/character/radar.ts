@@ -2,11 +2,8 @@
  * Stat radar: six axes, base character (dashed), equipped build (filled) and an optional previewed swap
  * (cyan outline). Shapes morph with a D3 number-array interpolator on the screen's ticker.
  */
-import { interpolateNumberArray } from 'd3-interpolate';
-import { scaleLinear } from 'd3-scale';
-import { select } from 'd3-selection';
-import { curveLinearClosed, lineRadial } from 'd3-shape';
 import { RADAR_AXES, type RadarValues, radarDomain } from './characterMath';
+import { curveLinearClosed, interpolateNumberArray, lineRadial, scaleLinear, select } from './d3Adapter';
 import type { Ticker } from './ticker';
 
 const NS = 'http://www.w3.org/2000/svg';

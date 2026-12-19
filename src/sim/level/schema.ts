@@ -161,8 +161,8 @@ export const LevelSchema = z.object({
   seed: z.number().int(),
   /** Floor number in the endless dungeon; 0 elsewhere. */
   depth: z.number().int().min(0),
-  w: z.number().int().min(8).max(220),
-  h: z.number().int().min(8).max(220),
+  w: z.number().int().min(8).max(320),
+  h: z.number().int().min(8).max(320),
   /** Tile per cell, length w*h. */
   tiles: z.array(z.number().int().min(0).max(2)),
   /** Surface per cell, length w*h. */

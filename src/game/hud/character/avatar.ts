@@ -4,12 +4,11 @@
  * joint-angle readouts. With `callouts`, all six slots carry a hairline leader to a label column, as in
  * a technical drawing. Pose changes ease joint angles on the screen's ticker.
  */
-import { interpolateNumberArray } from 'd3-interpolate';
-import { select } from 'd3-selection';
 import { TIER_COLORS } from '../../../sim/items/tuning';
 import type { Item, ItemSlot } from '../../../sim/items/types';
 import { cssColor, tierPips } from '../icons';
 import { STR } from '../strings';
+import { interpolateNumberArray, select } from './d3Adapter';
 import { BONES, bonesOf, forwardKinematics, type Placed, POSES, type PoseName, SLOT_POSE } from './skeleton';
 import type { Ticker } from './ticker';
 

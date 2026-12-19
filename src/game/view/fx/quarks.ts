@@ -32,7 +32,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   batchRenderer.name = 'quarks-particles';
   scene.add(batchRenderer as unknown as THREE.Object3D);
 
-  const active: { sys: ParticleSystem; ttl: number }[] = [];
+  const active: { sys: ParticleSystem; mat: THREE.MeshBasicNodeMaterial; ttl: number }[] = [];
 
   function burst(x: number, y: number, z: number, colorHex: number, count = 18): void {
     markUsed('three.quarks');
@@ -64,7 +64,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
     sys.emitter.position.set(x, y, z);
     batchRenderer.addSystem(sys);
     scene.add(sys.emitter as unknown as THREE.Object3D);
-    active.push({ sys, ttl: 0.55 });
+    active.push({ sys, mat, ttl: 0.55 });
   }
 
   return {
@@ -80,6 +80,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
           batchRenderer.deleteSystem(entry.sys);
           entry.sys.emitter.removeFromParent();
           entry.sys.dispose();
+          entry.mat.dispose();
           active.splice(i, 1);
         }
       }
@@ -89,9 +90,11 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
         batchRenderer.deleteSystem(entry.sys);
         entry.sys.emitter.removeFromParent();
         entry.sys.dispose();
+        entry.mat.dispose();
       }
       active.length = 0;
       batchRenderer.removeFromParent();
+      batchRenderer.dispose();
     },
   };
 }

@@ -36,7 +36,7 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   '@dimforge/rapier3d-compat': ['src/engine/physics/rapier.ts'],
   'three-mesh-bvh': ['src/engine/physics/bvh.ts'],
   'three-pathfinding': ['src/engine/navigation/pathfinder.ts'],
-  d3: ['src/game/hud/inventoryViz.ts'],
+  d3: ['src/game/hud/inventoryViz.ts', 'src/game/hud/character/d3Adapter.ts'],
   gsap: ['src/engine/gsapUi.ts'],
   motion: ['src/engine/motion.ts'],
   animejs: ['src/engine/animeThree.ts'],
@@ -44,7 +44,8 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   inkjs: ['src/game/story/index.ts'],
   tone: ['src/engine/audio/boot.ts'],
   zzfx: ['src/engine/audio/boot.ts'],
-  xstate: ['src/game/flow.ts'],
+  xstate: ['src/game/flow.ts', 'src/game/hud/overlayMachine.ts'],
+  'tracery-grammar': ['src/sim/lore/traceryLore.ts'],
   zustand: ['src/game/hud/index.ts'],
   nanoevents: ['src/engine/bus.ts'],
   'idb-keyval': ['src/game/storage.ts'],
@@ -102,14 +103,6 @@ const ALLOWLIST: readonly Allowed[] = [
   { file: 'src/game/hud/debug/librarySamples.ts', target: 'zustand', why: 'gap 3: library lab sample' },
   // Gap 3: the ink viewer draws its story graph with d3 directly.
   { file: 'src/game/hud/debug/inkTab.ts', target: 'd3', why: 'gap 3: ink graph in the debug view' },
-  // Gap 3: uncommitted character-screen work (openspec/changes/character-screen) imports d3-*
-  // sub-packages across the folder. Decide: one d3 adapter for the HUD, or this folder becomes it.
-  {
-    file: 'src/game/hud/character/',
-    target: 'd3',
-    why: 'gap 3: in-flight character screen, d3-* sub-packages',
-    inFlight: true,
-  },
 ];
 
 interface Violation {

@@ -1,4 +1,5 @@
 import type { Actions, Command, SceneId } from '../actions';
+import { linear, rounded } from '../curves';
 import { restock } from '../economy';
 import { speciesById } from '../enemies/tilesets';
 import { itemEffects, removeItem, sheet } from '../items';
@@ -32,19 +33,28 @@ const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 /** Level of the enemies a scene spawns. */
 export function sceneLevel(scene: SceneId, depth: number): number {
   if (scene === 'foundry') return ENEMY.levelFoundry;
-  if (scene === 'stacks') return Math.round(ENEMY.levelStacksBase + depth * ENEMY.levelStacksPerDepth);
+  if (scene === 'stacks') return rounded(linear(ENEMY.levelStacksBase, ENEMY.levelStacksPerDepth, depth));
   return ENEMY.levelTenement;
+}
+
+/** Item level of hub restocks for a given cleared-sector count and best stacks depth. */
+export function restockLevelFor(sectorsCleared: number, bestDepth: number): number {
+  return Math.max(
+    1,
+    rounded(
+      linear(
+        linear(TRAVEL.restockBase, TRAVEL.restockPerSector, sectorsCleared),
+        TRAVEL.restockPerDepth,
+        bestDepth,
+      ),
+    ),
+  );
 }
 
 /** Item level of hub restocks. */
 export function restockLevel(sim: SimInternal): number {
   const r = run(sim.world);
-  return Math.max(
-    1,
-    Math.round(
-      TRAVEL.restockBase + r.sectorsCleared * TRAVEL.restockPerSector + r.bestDepth * TRAVEL.restockPerDepth,
-    ),
-  );
+  return restockLevelFor(r.sectorsCleared, r.bestDepth);
 }
 
 export function vendorStock(sim: SimInternal) {

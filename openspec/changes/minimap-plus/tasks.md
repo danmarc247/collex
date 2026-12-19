@@ -12,7 +12,7 @@
 - [x] 2.7 `overlay.ts`: panel, fitted size, 4 zoom steps, drag and keyboard pan, legend, waypoint, cached map layer
 - [x] 2.8 `minimap.css` and the entry `minimap.ts`; old minimap rules removed from `hud.css`
 - [x] 2.9 Redraw cost counters (`stats()`), exposed as `window.__minimapCost` in test mode
-- [ ] 2.10 Follow-up: replace `minimap/fov.ts` with `hexFov` from `src/sim/level/rotAdapter.ts` once it exists
+- [x] 2.10 Follow-up: replace `minimap/fov.ts` with `hexFov` from `src/sim/level/rotAdapter.ts` once it exists
 
 ## 3. Tests (one per scenario)
 - [x] 3.1 Unit `tests/unit/hud/minimapGeometry.test.ts`: bearing, rim pointer, fade, too far or inside, zoom steps, wheel zoom anchor, small window size, snap to hex, trail sampling, pack centre, seen elite stays listed, a wall hides what is behind it

@@ -7,7 +7,7 @@
  * |------------------------------|----------|-------|---------------------|
  * | hit, trash                   | 0        | 0.08  | -                   |
  * | hit, crit or elite target    | 2        | 0.22  | -                   |
- * | hit, kill (trash)            | 1        | 0.16  | -                   |
+ * | hit, kill (trash)            | 0        | 0.16  | -                   |
  * | hit taken by the player      | 2        | 0.45  | crimson 0.28        |
  * | death of an elite            | 3        | 0.5   | white 0.12          |
  * | death of the understudy      | 4        | 0.85  | white 0.3           |
@@ -50,7 +50,7 @@ const row = (hitStop: number, shake: number, flash = 0, color = 0xffffff): Feedb
 export const FEEDBACK = {
   hitTrash: row(0, 0.08),
   hitHeavy: row(2, 0.22),
-  killTrash: row(1, 0.16),
+  killTrash: row(0, 0.16),
   hurt: row(2, 0.45, 0.28, 0xd1123f),
   eliteDeath: row(3, 0.5, 0.12, 0xffffff),
   bossDeath: row(4, 0.85, 0.3, 0xffffff),

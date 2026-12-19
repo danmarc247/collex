@@ -42,8 +42,11 @@ import {
   VALUE_PER_CALIBRATION,
 } from '../../../src/sim/items/tuning';
 import type { Item, Tier } from '../../../src/sim/items/types';
-import { killXp, maxHpFor, xpForLevel } from '../../../src/sim/systems/rating';
-import { ENEMY, PLAYER, TRAVEL } from '../../../src/sim/tuning';
+import { elitePromotionChance, levelMult } from '../../../src/sim/systems/combat';
+import { restockLevelFor, sceneLevel } from '../../../src/sim/systems/flow';
+import { streakAttackSpeedPct, weaponLevelMult } from '../../../src/sim/systems/player';
+import { killCompliance, killXp, maxHpFor, xpForLevel } from '../../../src/sim/systems/rating';
+import { ENEMY, LEVEL_DAMAGE_GROWTH, PLAYER, RATING, TRAVEL } from '../../../src/sim/tuning';
 
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
 const LEVELS = range(1, 99);
@@ -321,23 +324,22 @@ describe('refactor preserves values (old formula vs curve code)', () => {
       expect(stepped(1, 1, f, REDACTION_FRICTION_STEP)).toBe(1 + Math.floor(f / REDACTION_FRICTION_STEP));
   });
 
-  test('ready for the follow-ups: enemy level multiplier, stacks level, restock level, weapon level', () => {
-    for (const level of LEVELS)
-      expect(linear(1, ENEMY.levelScale, level - 1)).toBe(1 + ENEMY.levelScale * Math.max(0, level - 1));
-    for (const depth of DEPTHS)
-      expect(Math.round(linear(ENEMY.levelStacksBase, ENEMY.levelStacksPerDepth, depth))).toBe(
+  test('combat, flow, player and rating curves preserve old formulas', () => {
+    for (const level of [0, ...LEVELS]) {
+      expect(levelMult(level)).toBe(1 + ENEMY.levelScale * Math.max(0, level - 1));
+      expect(weaponLevelMult(level)).toBe(1 + Math.max(0, level - 1) * LEVEL_DAMAGE_GROWTH);
+    }
+    for (const friction of range(0, 100)) {
+      expect(elitePromotionChance(friction)).toBeCloseTo(friction / RATING.eliteDiv, 12);
+    }
+    for (const depth of DEPTHS) {
+      expect(sceneLevel('stacks', depth)).toBe(
         Math.round(ENEMY.levelStacksBase + depth * ENEMY.levelStacksPerDepth),
       );
-    for (const sectors of range(0, 99))
-      for (const depth of DEPTHS)
-        expect(
-          Math.max(
-            1,
-            Math.round(
-              linear(TRAVEL.restockBase, TRAVEL.restockPerSector, sectors) + depth * TRAVEL.restockPerDepth,
-            ),
-          ),
-        ).toBe(
+    }
+    for (const sectors of range(0, 99)) {
+      for (const depth of [0, ...DEPTHS]) {
+        expect(restockLevelFor(sectors, depth)).toBe(
           Math.max(
             1,
             Math.round(
@@ -345,7 +347,12 @@ describe('refactor preserves values (old formula vs curve code)', () => {
             ),
           ),
         );
-    for (const level of LEVELS) expect(linear(1, 0.08, level - 1)).toBe(1 + Math.max(0, level - 1) * 0.08);
+      }
+    }
+    for (const streak of COUNTS) {
+      expect(killCompliance(streak)).toBeCloseTo(1 + streak / RATING.streakDiv, 12);
+      expect(streakAttackSpeedPct(streak)).toBe(Math.min(36, streak * 3));
+    }
     expect(PLAYER.levelHp).toBe(12);
   });
 });

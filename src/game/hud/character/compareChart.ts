@@ -4,12 +4,11 @@
  * per row against the larger of the before and after values, so mixed units stay comparable as "share
  * of change"; the exact number is always printed.
  */
-import { scaleLinear } from 'd3-scale';
-import { select } from 'd3-selection';
 import type { Item, Stats } from '../../../sim/items/types';
 import { h } from '../dom';
 import { fmtDelta, STAT_LABELS, STR } from '../strings';
 import type { StatDelta } from './characterMath';
+import { scaleLinear, select } from './d3Adapter';
 
 export interface CompareChart {
   readonly el: HTMLElement;

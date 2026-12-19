@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import {
   EVENT_SOUNDS,

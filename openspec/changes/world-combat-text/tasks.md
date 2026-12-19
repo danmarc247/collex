@@ -5,9 +5,9 @@
 - [x] 1.4 Add `combatText` setting (default `true`) to `src/game/storage.ts`, `src/game/hud/state.ts`, `src/game/hud/settings.ts`, `src/game/hud/strings.ts`, `src/game/hud/floats.ts`, `src/game/game.ts`, `src/game/view/types.ts`, and `src/game/view/actors/index.ts`
 
 ## 2. Tests (One Per Spec Scenario)
-- [ ] 2.1 Unit test `tests/unit/view/worldText.test.ts`: pool cap & ring-buffer recycling without growing slot count
-- [ ] 2.2 Unit test `tests/unit/view/worldText.test.ts`: tier 1–2 drops skipped vs tier 3–6 `spawnLootDrop` rarity colors and labels
-- [ ] 2.3 Unit test `tests/unit/view/worldText.test.ts`: logarithmic rise, gravity on hit/crit/hurt, pop-in scale overshoot, and lifetime expiration
+- [x] 2.1 Unit test `tests/unit/fx/worldText.test.ts`: pool cap & ring-buffer recycling without growing slot count
+- [x] 2.2 Unit test `tests/unit/fx/worldText.test.ts`: tier 1–2 drops skipped vs tier 3–6 `spawnLootDrop` rarity colors and labels
+- [x] 2.3 Unit test `tests/unit/fx/worldText.test.ts`: logarithmic rise, gravity on hit/crit/hurt, pop-in scale overshoot, and lifetime expiration
 - [ ] 2.4 Browser test `tests/browser/worldText.browser.test.ts`: WebGL 2 fallback (`?forceWebGL=1`) renders `crit` and `boss` callouts and `level` event clears active slots
 - [ ] 2.5 Browser test `tests/browser/worldText.browser.test.ts`: toggling `combatText` in Settings disables/enables `WorldTextLayer` and persists across reload
 

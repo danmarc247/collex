@@ -17,6 +17,11 @@ export function killXp(enemyLevel: number, elite: boolean, boss: boolean): numbe
   return linear(XP.killBase, XP.killPerLevel, enemyLevel) * (boss ? XP.bossMult : elite ? XP.eliteMult : 1);
 }
 
+/** Compliance gained per kill at the given kill streak (before relic multipliers). */
+export function killCompliance(streak: number): number {
+  return linear(1, 1 / RATING.streakDiv, streak);
+}
+
 /** Grants character XP and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
 export function grantXp(sim: SimInternal, amount: number): boolean {
   if (amount <= 0) return false;
@@ -69,7 +74,7 @@ export function onKill(sim: SimInternal, enemyLevel = 1, elite = false, boss = f
   sim.noKillSteps = 0;
   sim.levelKills++;
   const mult = sim.p.effects.has('monochrome_bleach') ? RATING.bleachMult : 1;
-  addCompliance(sim, (1 + r.streak / RATING.streakDiv) * mult, r.streak > 1 ? 'streak' : 'kill');
+  addCompliance(sim, killCompliance(r.streak) * mult, r.streak > 1 ? 'streak' : 'kill');
   sim.killTicks.push(tick);
   if (sim.killTicks.length > RATING.budgetCutKills) sim.killTicks.shift();
   if (

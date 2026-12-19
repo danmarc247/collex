@@ -1,5 +1,5 @@
+import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
-import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import type { Command } from '../../../src/sim/actions';
 import {

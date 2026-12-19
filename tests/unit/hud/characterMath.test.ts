@@ -11,6 +11,16 @@ import {
   weaponBaseDamage,
   xpProgress,
 } from '../../../src/game/hud/character/characterMath';
+import {
+  arc,
+  curveLinearClosed,
+  easeCubicOut,
+  interpolateNumber,
+  interpolateNumberArray,
+  lineRadial,
+  scaleLinear,
+  select,
+} from '../../../src/game/hud/character/d3Adapter';
 import { deriveModel } from '../../../src/game/hud/character/model';
 import {
   BONES,
@@ -213,5 +223,19 @@ describe('Avatar skeleton', () => {
     expect(SLOT_POSE.weapon).toBe('strike');
     expect(bonesOf('weapon')).toEqual(['weapon']);
     expect(bonesOf('boots')).toEqual(['shinL', 'footL', 'shinR', 'footR']);
+  });
+});
+
+describe('HUD D3 adapter', () => {
+  test('re-exports narrow d3-* helpers for character screen charts and easing', () => {
+    expect(easeCubicOut(0)).toBe(0);
+    expect(easeCubicOut(1)).toBe(1);
+    expect(interpolateNumber(0, 10)(0.5)).toBe(5);
+    expect(interpolateNumberArray([0, 10], [10, 20])(0.5)).toEqual([5, 15]);
+    expect(scaleLinear().domain([0, 10]).range([0, 100])(5)).toBe(50);
+    expect(typeof select).toBe('function');
+    expect(typeof arc).toBe('function');
+    expect(typeof lineRadial).toBe('function');
+    expect(typeof curveLinearClosed).toBe('function');
   });
 });

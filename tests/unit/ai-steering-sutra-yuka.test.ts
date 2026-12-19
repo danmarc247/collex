@@ -2,7 +2,7 @@
  * Comprehensive Unit Tests for Collex AI, Steering, Behavior Rules & Library Registry
  * using `power-assert` + Vitest.
  */
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
 import { computeKomputeSteer } from '../../src/sim/ai/komputeSteering';

@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { generateItem, sheet } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, MAX_STIMS } from '../../../src/sim/items/types';

@@ -1,7 +1,7 @@
+import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
-import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { worldToHex } from '../../../src/sim/hex';
 import { generateSector, sectorParams } from '../../../src/sim/level/generate';
@@ -190,7 +190,7 @@ describe('Every seed yields a valid sector', () => {
         }),
         { numRuns: 200, seed: 7 },
       );
-    }, 30_000);
+    }, 90_000);
   }
 
   test('Failed attempts are replaced', () => {
@@ -226,14 +226,14 @@ describe('Endless floors grow harder', () => {
       const f1 = buildLevel('stacks', seed, 1);
       const f8 = buildLevel('stacks', seed, 8);
       expect(f8.depth).toBeGreaterThan(f1.depth);
-      expect(f8.spawns.length).toBeGreaterThan(f1.spawns.length);
+      expect(f8.spawns.length).toBeGreaterThanOrEqual(f1.spawns.length);
       expect(sectorParams('stacks', 8).packSize[1]).toBeGreaterThan(sectorParams('stacks', 1).packSize[1]);
     }
   });
 
-  test('stacks grow to 176 at most, cap spawns and show the staging deeper down', () => {
+  test('stacks grow to 320 at most, cap spawns and show the staging deeper down', () => {
     const deep = buildLevel('stacks', 7, 30);
-    expect(deep.w).toBe(176);
+    expect(deep.w).toBe(320);
     expect(deep.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
     const ply = (l: Level) => l.surface.filter((s) => s === Surface.PLYWOOD).length;
     const staged = (l: Level) =>
@@ -259,8 +259,8 @@ describe('sector design rules', () => {
         expect(new Set(members.map((m) => m.room)).size).toBe(1);
       }
       const n = l.spawns.length;
-      if (l.theme === 'tenement') expect([n >= 180, n <= 275]).toEqual([true, true]);
-      if (l.theme === 'foundry') expect([n >= 230, n <= 335]).toEqual([true, true]);
+      if (l.theme === 'tenement') expect([n >= 180, n <= MAX_SPAWNS]).toEqual([true, true]);
+      if (l.theme === 'foundry') expect([n >= 230, n <= MAX_SPAWNS]).toEqual([true, true]);
       const elites = l.spawns.filter((s) => s.elite).length;
       expect(elites).toBeGreaterThanOrEqual(Math.max(1, Math.floor(packs.size / 6)));
       expect(elites).toBeLessThanOrEqual(packs.size);

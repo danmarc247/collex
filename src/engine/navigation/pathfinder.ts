@@ -30,20 +30,24 @@ export function createNavPathfinder(floorMeshes: readonly THREE.Mesh[]): NavPath
 
   try {
     const positions: number[] = [];
+    const tmp = new THREE.Vector3();
     for (const m of floorMeshes) {
       const geo = m.geometry;
       const pos = geo.getAttribute('position');
       if (!pos) continue;
+      m.updateMatrixWorld(true);
       const idx = geo.getIndex();
       if (idx) {
         const arr = idx.array;
         for (let i = 0; i < arr.length; i++) {
           const vi = arr[i] as number;
-          positions.push(pos.getX(vi), pos.getY(vi), pos.getZ(vi));
+          tmp.fromBufferAttribute(pos, vi).applyMatrix4(m.matrixWorld);
+          positions.push(tmp.x, tmp.y, tmp.z);
         }
       } else {
         for (let i = 0; i < pos.count; i++) {
-          positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+          tmp.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+          positions.push(tmp.x, tmp.y, tmp.z);
         }
       }
     }
@@ -81,6 +85,8 @@ export function createNavPathfinder(floorMeshes: readonly THREE.Mesh[]): NavPath
     },
     dispose() {
       ready = false;
+      const zones = (pathfinder as unknown as { zones?: Record<string, unknown> }).zones;
+      if (zones) delete zones[ZONE_ID];
     },
   };
 }

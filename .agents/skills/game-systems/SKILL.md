@@ -24,10 +24,11 @@ renderer.setAnimationLoop(() => {
 
 ## Who owns what
 
-- `koota` world: all entity state.
-- `xstate` actor: app flow (boot, menu, playing, paused, cutscene).
-- `zustand/vanilla` store: HUD view model, written once per frame from the ECS.
-- `nanoevents`: typed one-shot events between systems.
+- `koota` world (`sim.world`): all entity state.
+- `xstate` actor (`src/game/flow.ts`): app flow (`title`, `playing`, `paused`, `dead`).
+- `zustand/vanilla` store (`src/game/hud/index.ts`): HUD view model, written once per frame from the ECS (`src/game/hudSync.ts`).
+- `sim.events` (`src/sim/events.ts`): typed one-shot `SimEvent` list populated by `step()` (cleared at the start of each step) and passed directly by `src/game/game.ts` to views, audio, narrator, and camera/hit-stop feedback. Simulation systems communicate through ECS traits and `sim.events`, never through an event bus.
+- `nanoevents` (`src/engine/bus.ts`, `gameBus`): presentation and debug messages only (`level:built`, `stats:toggle`, `debug:inspector*`), never simulation systems.
 - No value has two sources of truth.
 
 ## ECS (`koota@0.6.6`)
@@ -49,17 +50,20 @@ Query modifiers `Not`, `Or` are exported. Change tracking uses factories `create
 
 ```ts
 import { setup, createActor } from 'xstate';
-const flow = createActor(setup({}).createMachine({ initial: 'boot',
-  states: { boot: { on: { READY: 'playing' } }, playing: { on: { PAUSE: 'paused' } }, paused: { on: { RESUME: 'playing' } } } }));
-flow.start(); flow.send({ type: 'READY' });
-const saved = flow.getPersistedSnapshot();              // restore: createActor(machine, { snapshot: saved })
+const flow = createActor(setup({}).createMachine({ initial: 'title',
+  states: { title: { on: { START: 'playing' } }, playing: { on: { PAUSE: 'paused', DIED: 'dead', TITLE: 'title' } }, paused: { on: { RESUME: 'playing', TITLE: 'title', DIED: 'dead' } }, dead: { on: { RESPAWN: 'playing', TITLE: 'title' } } } }));
+flow.start(); flow.send({ type: 'START' });
 
 import { createStore } from 'zustand/vanilla';
 const hud = createStore(() => ({ hp: 100 }));           // hud.subscribe(render); hud.setState({ hp: 90 })
 
-import { createNanoEvents } from 'nanoevents';
-const bus = createNanoEvents<{ hit: (dmg: number) => void }>();
-const off = bus.on('hit', (dmg) => {}); bus.emit('hit', 7);
+// Simulation events: sim/systems push into sim.events (cleared at the start of step()),
+// and src/game/game.ts passes frameEvents to views, audio, narrator, and feedback.
+sim.events.push({ type: 'stim' });
+
+// Cross-module presentation/debug bus (src/engine/bus.ts, nanoevents):
+import { gameBus } from '../engine/bus';
+const off = gameBus.on('stats:toggle', () => {}); gameBus.emit('stats:toggle');
 ```
 
 ## Physics (`@dimforge/rapier3d-compat@0.21.0`)

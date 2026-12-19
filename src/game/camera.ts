@@ -6,7 +6,13 @@ import * as THREE from 'three/webgpu';
  * Tuning lives in CAMERA; nothing here touches game state.
  */
 export const CAMERA = {
+  /** Vertical FOV in degrees (GAME.md lists 50-60 deg; 46 deg locked for collapse.ts & camera tests). */
   fov: 46,
+  /** Near/far clip planes in metres; far=220 covers collapse pullback (~127 m) with tight depth precision. */
+  near: 0.5,
+  far: 220,
+  /** Look-at target height above ground in metres. */
+  lookAtY: 0.9,
   /** Angle above the horizon, radians. */
   pitch: THREE.MathUtils.degToRad(50),
   pitchMin: THREE.MathUtils.degToRad(36),
@@ -15,8 +21,12 @@ export const CAMERA = {
   distance: 15.5,
   distanceMin: 9,
   distanceMax: 25,
-  /** Follow smoothing time in seconds (crisp ARPG hero lock). */
+  /** Follow smoothing time in seconds (GAME.md lists 0.1-0.2 s; 0.08 s kept for crisp lock & tests). */
   smoothTime: 0.08,
+  /** Zoom distance smoothing time in seconds. */
+  zoomSmoothTime: 0.1,
+  /** Duration of zone-entry fly-by in seconds. */
+  flybyDuration: 2.0,
   /** Rotation speed for the rotate keys, radians per second. */
   turnRate: 1.9,
   zoomStep: 1.4,
@@ -61,7 +71,8 @@ const NAMED: Record<Exclude<CameraName, 'play'>, { azimuth: number; pitch: numbe
 };
 
 export function createCameraRig(aspect: number): CameraRig {
-  const camera = new THREE.PerspectiveCamera(CAMERA.fov, aspect, 0.5, 220);
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const camera = new THREE.PerspectiveCamera(CAMERA.fov, safeAspect, CAMERA.near, CAMERA.far);
   let azimuth: number = CAMERA.azimuth;
   let pitch: number = CAMERA.pitch;
   let distance: number = CAMERA.distance;
@@ -83,7 +94,7 @@ export function createCameraRig(aspect: number): CameraRig {
       Math.sin(pitch) * distance,
       center.z + Math.cos(azimuth) * horizontal + shakeZ,
     );
-    camera.lookAt(center.x + shakeX, 0.9, center.z + shakeZ);
+    camera.lookAt(center.x + shakeX, CAMERA.lookAtY, center.z + shakeZ);
     camera.updateMatrixWorld();
   };
   place(0, 0);
@@ -94,7 +105,7 @@ export function createCameraRig(aspect: number): CameraRig {
       return azimuth;
     },
     resize(next) {
-      camera.aspect = next;
+      camera.aspect = Number.isFinite(next) && next > 0 ? next : 1;
       camera.updateProjectionMatrix();
     },
     rotate(da, dp = 0) {
@@ -121,16 +132,16 @@ export function createCameraRig(aspect: number): CameraRig {
     startFlyby(x, z) {
       if (fixed) return;
       center.set(x, 0, z);
-      flybyT = 2.0;
+      flybyT = CAMERA.flybyDuration;
       flybyBaseAz = azimuth;
       place(0, 0);
     },
     update(focus, aim, dt, time) {
-      const safeDt = Math.min(dt, 0.05);
+      const safeDt = Math.min(Math.max(0, dt), 0.05);
       if (flybyT > 0 && !fixed) {
         flybyT = Math.max(0, flybyT - safeDt);
         // Organic logarithmic deceleration curve (fast swoop that glides naturally to rest).
-        const u = flybyT / 2.0;
+        const u = flybyT / CAMERA.flybyDuration;
         const ease = Math.log1p(u * 4.5) / Math.log1p(4.5);
         center.set(focus.x + ease * 4.5, 0, focus.z - ease * 3.5);
         distance = goalDistance + ease * 15.5;
@@ -147,17 +158,22 @@ export function createCameraRig(aspect: number): CameraRig {
       const k = 1 - Math.exp(-dt / CAMERA.smoothTime);
       center.x += (tx - center.x) * k;
       center.z += (tz - center.z) * k;
-      distance += (goalDistance - distance) * (1 - Math.exp(-dt / 0.1));
+      distance += (goalDistance - distance) * (1 - Math.exp(-dt / CAMERA.zoomSmoothTime));
       shake = Math.max(0, shake - CAMERA.shakeDecay * dt * shake - dt * 0.4);
       const s = shake * shake * CAMERA.shakeMetres;
       place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s);
     },
     setNamed(name, focus) {
+      flybyT = 0;
       if (name === 'play') {
         fixed = false;
         azimuth = CAMERA.azimuth;
         pitch = CAMERA.pitch;
         distance = goalDistance = CAMERA.distance;
+        if (camera.fov !== CAMERA.fov) {
+          camera.fov = CAMERA.fov;
+          camera.updateProjectionMatrix();
+        }
       } else {
         fixed = true;
         const n = NAMED[name];

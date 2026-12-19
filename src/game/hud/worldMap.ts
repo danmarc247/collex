@@ -1,10 +1,10 @@
 /**
- * World Sector Map (`[W]` key or `[WORLD]` button on the minimap).
+ * World Sector Atlas (`[N]` key or `[ATLAS N]` button on the minimap).
  *
  * Completes the Collex navigation triad:
  *  1. Circular Tactical Radar Mini-Map (always-on HUD, top-right)
  *  2. Local Fog-of-War Hex Map (`[M]` key — 480x480 tactical sector overlay)
- *  3. World Sector Atlas (`[W]` key — all 5 Installments, 16 interconnected Zones,
+ *  3. World Sector Atlas (`[N]` key — all 5 Installments, 16 interconnected Zones,
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
@@ -13,13 +13,25 @@ import { createDialog } from './dialog';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
 
-const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+export const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
-function deployZone(scene: string, tileset: TilesetId): void {
-  const params = new URLSearchParams(window.location.search);
+export function buildDeployUrl(search: string, scene: string, tileset: TilesetId): string {
+  const params = new URLSearchParams(search);
   params.set('scene', scene);
   params.set('tileset', tileset);
-  window.location.search = params.toString();
+  return `?${params.toString()}`;
+}
+
+export function sceneForInstallment(installment: number): 'tenement' | 'foundry' | 'stacks' {
+  return installment === 1 ? 'tenement' : installment === 2 ? 'foundry' : 'stacks';
+}
+
+export function formatZoneTag(isFinale: boolean, whiteMode: boolean): 'FINALE' | 'HIGH-KEY' | 'NOIR' {
+  return isFinale ? 'FINALE' : whiteMode ? 'HIGH-KEY' : 'NOIR';
+}
+
+function deployZone(scene: string, tileset: TilesetId): void {
+  window.location.search = buildDeployUrl(window.location.search, scene, tileset);
 }
 
 export function createWorldMap(intents?: HudIntents) {
@@ -59,8 +71,7 @@ export function createWorldMap(intents?: HudIntents) {
 
     for (const inst of INSTALLMENTS) {
       const hubTs = TILESETS[inst.hub];
-      const sceneForInst =
-        inst.installment === 1 ? 'tenement' : inst.installment === 2 ? 'foundry' : 'stacks';
+      const sceneForInst = sceneForInstallment(inst.installment);
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
@@ -109,7 +120,7 @@ export function createWorldMap(intents?: HudIntents) {
             h('strong', { text: ts.label }),
             h('span', {
               class: 'wm-tag mono',
-              text: isFinale ? 'FINALE' : ts.whiteMode ? 'HIGH-KEY' : 'NOIR',
+              text: formatZoneTag(isFinale, ts.whiteMode),
             }),
           ),
           h('div', {

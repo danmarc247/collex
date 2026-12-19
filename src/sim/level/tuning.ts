@@ -104,9 +104,21 @@ export const FLICKER_WEIGHTS: readonly (readonly [Flicker, number])[] = [
   ['strobe', 3],
 ];
 
-export const MAX_LIGHTS = 260;
+export const MAX_LIGHTS = 420;
 /** Spawn cap per sector (480 until Build 134; see placementTuning.ts for the step-time measurement). */
 export const MAX_SPAWNS = 600;
+/** Build 136 sector side lengths (cells) before `bigger-sectors` scaling. */
+export const BUILD_136_SECTOR_SIZE: Record<SectorTheme, number> = {
+  tenement: 136,
+  foundry: 148,
+  stacks: 128,
+};
+/** Build 136 recorded baseline enemies per 100 floor cells (mean over seeds 1..10 at depth 1). */
+export const BUILD_136_DENSITY_PER_100: Record<SectorTheme, number> = {
+  tenement: 2.64,
+  foundry: 2.6,
+  stacks: 2.6,
+};
 /** Corridor light spacing in cells. */
 export const CORRIDOR_LIGHT_STEP = 11;
 /** No spawn closer than this to the start point (metres). */
@@ -243,7 +255,7 @@ const STACKS_STYLES: RoomStyle[] = [
 
 export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
   tenement: {
-    size: 136,
+    size: 204,
     minLeaf: 12,
     maxLeaf: 22,
     minRoom: 7,
@@ -254,7 +266,7 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.45,
     loopReach: 24,
     styles: TENEMENT_STYLES,
-    spawnTotal: [190, 260],
+    spawnTotal: [520, 600],
     packSize: [6, 12],
     enemies: [
       ['standin', 10],
@@ -266,7 +278,7 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   foundry: {
-    size: 148,
+    size: 222,
     minLeaf: 14,
     maxLeaf: 26,
     minRoom: 8,
@@ -277,7 +289,7 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.38,
     loopReach: 28,
     styles: FOUNDRY_STYLES,
-    spawnTotal: [240, 320],
+    spawnTotal: [560, 600],
     packSize: [7, 14],
     enemies: [
       ['enforcer', 6],
@@ -289,7 +301,7 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   stacks: {
-    size: 128,
+    size: 176,
     minLeaf: 12,
     maxLeaf: 22,
     minRoom: 7,
@@ -300,7 +312,7 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.4,
     loopReach: 24,
     styles: STACKS_STYLES,
-    spawnTotal: [210, 290],
+    spawnTotal: [450, 560],
     packSize: [6, 12],
     enemies: [
       ['standin', 6],
@@ -316,8 +328,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
 
 /** Stacks growth per depth. */
 export const STACKS_SCALING = {
-  sizePerDepth: 8,
-  maxSize: 176,
+  sizePerDepth: 10,
+  maxSize: 320,
   spawnsPerDepth: 24,
   /** Pack size bounds grow by one every this many floors. */
   packStepDepth: 2,

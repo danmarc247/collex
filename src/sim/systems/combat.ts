@@ -1,4 +1,5 @@
 import type { Entity } from 'koota';
+import { linear } from '../curves';
 import { Paint, type PaintId } from '../events';
 import { rollDrops } from '../items';
 import type { EnemyKind } from '../level/schema';
@@ -23,7 +24,10 @@ import { paintCell, splatBlob } from './paint';
 import { onKill } from './rating';
 
 /** hp/damage multiplier of an enemy level. */
-export const levelMult = (level: number) => 1 + ENEMY.levelScale * Math.max(0, level - 1);
+export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
+
+/** Chance that a waking enemy is promoted to elite at the given Friction. */
+export const elitePromotionChance = (friction: number) => linear(0, 1 / RATING.eliteDiv, friction);
 
 export function enemyDamage(kind: EnemyKind, level: number, elite: boolean): number {
   return ENEMY_STATS[kind].damage * levelMult(level) * (elite ? ENEMY.eliteDamage : 1);
@@ -105,7 +109,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     E.stateSteps = 0;
     if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
     if (fragile) E.fragile = true;
-    if (!E.elite && friction > 0 && sim.rng.spawn.chance(friction / RATING.eliteDiv)) {
+    if (!E.elite && friction > 0 && sim.rng.spawn.chance(elitePromotionChance(friction))) {
       E.elite = true;
       const h = must(e.get(Health));
       const max = enemyMaxHp(E.kind, E.level, true);

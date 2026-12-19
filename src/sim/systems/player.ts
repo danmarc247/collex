@@ -1,5 +1,6 @@
 import type { Entity } from 'koota';
 import type { Actions } from '../actions';
+import { linear } from '../curves';
 import { Paint } from '../events';
 import { Surface } from '../level/schema';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
@@ -18,6 +19,7 @@ import {
 } from '../traits';
 import {
   DODGE,
+  LEVEL_DAMAGE_GROWTH,
   NAV,
   PAINT_RULES,
   PLAYER,
@@ -36,7 +38,17 @@ import { damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
 
 const STEP_S = 1 / 60;
+const STREAK_SPEED_PER_KILL = 3;
+const STREAK_SPEED_CAP = 36;
 const dir = { x: 0, z: 0 };
+
+/** Character-level multiplier for weapon damage. */
+export const weaponLevelMult = (level: number) => linear(1, LEVEL_DAMAGE_GROWTH, level - 1);
+
+/** Attack-speed percentage bonus from the current kill streak, capped at 36%. */
+export function streakAttackSpeedPct(streak: number): number {
+  return Math.min(STREAK_SPEED_CAP, linear(0, STREAK_SPEED_PER_KILL, streak));
+}
 
 /** Flat weapon damage for the current equipment, scaled by K-04's character level. */
 export function weaponDamage(sim: SimInternal): number {
@@ -44,12 +56,12 @@ export function weaponDamage(sim: SimInternal): number {
   const W = WEAPONS[P?.weaponClass ?? 'baton'];
   const flat = sim.p.stats.damage ?? 0;
   const base = flat > 0 ? flat : W.baseDamage * (sim.p.hasWeapon ? 1 : UNARMED_DAMAGE_SHARE);
-  const lvlMult = 1 + Math.max(0, run(sim.world).level - 1) * 0.08;
+  const lvlMult = weaponLevelMult(run(sim.world).level);
   return base * lvlMult * (1 + (sim.p.stats.damagePct ?? 0) / 100);
 }
 
 function attackScale(sim: SimInternal, steps: number): number {
-  const streakBonus = Math.min(36, run(sim.world).streak * 3);
+  const streakBonus = streakAttackSpeedPct(run(sim.world).streak);
   return Math.max(1, Math.round(steps / (1 + ((sim.p.stats.attackSpeedPct ?? 0) + streakBonus) / 100)));
 }
 

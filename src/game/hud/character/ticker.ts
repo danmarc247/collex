@@ -3,8 +3,8 @@
  * them and stops as soon as nothing moves or the screen closes. Under reduced motion and in test mode
  * (`isReducedMotion`) every value takes its end state at once, in the same call.
  */
-import { easeCubicOut } from 'd3-ease';
 import { isReducedMotion } from '../../../engine/reducedMotion';
+import { easeCubicOut } from './d3Adapter';
 
 interface Job {
   start: number;

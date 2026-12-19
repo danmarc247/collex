@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { noActions } from '../../../src/sim/actions';

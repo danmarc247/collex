@@ -2,10 +2,8 @@
  * XP ring: level and progress to the next level as a thin arc inside a 60-tick dial, with tabular
  * numbers (level, XP / XP needed, percent rounded down). The arc eases on the screen's ticker.
  */
-import { interpolateNumber } from 'd3-interpolate';
-import { select } from 'd3-selection';
-import { arc } from 'd3-shape';
 import { levelLabel, xpProgress } from './characterMath';
+import { arc, interpolateNumber, select } from './d3Adapter';
 import type { Ticker } from './ticker';
 
 const NS = 'http://www.w3.org/2000/svg';

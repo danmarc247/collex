@@ -3,10 +3,8 @@
  * segments on one scale, with exact numbers; the expected hit as total; and, during a preview, the
  * swapped expected hit as a cyan marker. Bars ease on the screen's ticker.
  */
-import { interpolateNumberArray } from 'd3-interpolate';
-import { scaleLinear } from 'd3-scale';
-import { select } from 'd3-selection';
 import { fmt1, fmtSigned1, type Waterfall } from './characterMath';
+import { interpolateNumberArray, scaleLinear, select } from './d3Adapter';
 import type { Ticker } from './ticker';
 
 const NS = 'http://www.w3.org/2000/svg';

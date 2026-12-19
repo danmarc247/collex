@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { expect, test } from 'vitest';
 import { hexToWorld } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';

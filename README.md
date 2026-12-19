@@ -1,6 +1,6 @@
 # Collex
 
-**Build 137** (see [`src/build.ts`](src/build.ts))
+**Build 138** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 

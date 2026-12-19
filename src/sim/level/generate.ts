@@ -1,21 +1,49 @@
 import { createNoise2D } from 'simplex-noise';
-import { hexDistance } from '../hex';
+import type { SpeciesSpec } from '../enemies/ecology';
+import { sectorEcology } from '../enemies/tilesets';
+import { hexDistance, hexToWorld, worldToHex } from '../hex';
 import type { Rng } from '../rng';
 import { createRng, deriveSeed } from '../rng';
 import type { Rect } from './builder';
 import { DIR4, LevelBuilder, r2, rectCenter } from './builder';
 import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
-import { densityRange, PlacementError, placeEnemies } from './placement';
+import {
+  densityRange,
+  densityStep,
+  eliteEvery,
+  lineOfSight,
+  PlacementError,
+  packRadius,
+  placeEnemies,
+  progressBand,
+  roleSpecies,
+  roomSlots,
+  swarmCap,
+} from './placement';
+import type { PackRole, TemplateId } from './placementTuning';
+import {
+  DEPTH_EXTRA_EVERY,
+  DEPTH_EXTRA_MAX,
+  ESCORT_RADIUS,
+  PACK_HALO,
+  PACK_SEED_GAP,
+  ROOM_TEMPLATE_WEIGHTS,
+  SAFE_RADIUS,
+  TEMPLATES,
+  VIEW_RANGE,
+} from './placementTuning';
 import type { Level, LevelLight, PropKind, Room } from './schema';
 import { Surface, Tile } from './schema';
 import type { AnchorTemplate } from './templates';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from './templates';
 import type { RoomStyle, SectorParams, SectorTheme } from './tuning';
 import {
+  BUILD_136_DENSITY_PER_100,
   CORRIDOR_LIGHT_STEP,
   FLICKER_WEIGHTS,
   LIGHT_RECIPES,
   MAX_LIGHTS,
+  MAX_SPAWNS,
   PALETTE,
   SECTOR_PARAMS,
   STACKS_SCALING,
@@ -134,28 +162,51 @@ function fbm(noise: (x: number, y: number) => number, x: number, y: number, freq
   );
 }
 
+/** Fast 2-octave fBm over Simplex 2D noise for full-grid macro drainage passes. */
+function fbm2(noise: (x: number, y: number) => number, x: number, y: number, freq: number): number {
+  return 0.65 * noise(x * freq, y * freq) + 0.35 * noise(x * freq * 2.03 + 17.3, y * freq * 2.03 - 9.1);
+}
+
+/** Domain-warped fBm over Simplex 2D noise: warps coordinates for sweeping macro terrain & drainage contours. */
+function warpedFbm(
+  noise: (x: number, y: number) => number,
+  x: number,
+  y: number,
+  freq: number,
+  warpAmp = 6.5,
+): number {
+  const wf = freq * 0.65;
+  const wx = noise(x * wf + 53.1, y * wf - 29.7) * warpAmp;
+  const wy = noise(x * wf - 41.9, y * wf + 67.3) * warpAmp;
+  return fbm2(noise, x + wx, y + wy, freq);
+}
+
 /** Maps elevation + moisture noise into logical drainage/surface bands (flooded basins -> grates -> dry slabs). */
-function surfaceFromNoise(elev: number, moisture: number, baseSurface: number): number {
-  if (elev < -0.26 && moisture > 0.08) return Surface.FLOODED;
-  if (elev < -0.1 && moisture > 0.24) return Surface.GRATE;
+function surfaceFromNoise(elev: number, moisture: number, baseSurface: number, allowGrate: boolean): number {
+  if (elev < -0.26 && moisture > 0.06) return Surface.FLOODED;
+  if (allowGrate && elev < -0.08 && moisture > 0.2) return Surface.GRATE;
   return baseSurface;
 }
 
 /**
- * Stamps macro-scale terrain features for prairie, spoke_ring, cave, and courtyard archetypes
- * directly onto the hex grid before `b.enclose()` seals all playable edges with crisp walls.
+ * Stamps macro-scale terrain features (domain-warped clearings, organic room aprons, elevation ridges
+ * and continuous drainage/surface contours) using Simplex 2D noise directly onto the hex grid before
+ * `b.enclose()` seals all playable edges with crisp walls.
  */
 function applyMacroTopology(
   b: LevelBuilder,
   layout: MapLayout,
   rooms: readonly GenRoom[],
   baseSurface: number,
+  allowGrate: boolean,
   noise: (x: number, y: number) => number,
   _rng: Rng,
 ): void {
   const size = b.w;
   const cx = size * 0.5;
   const cy = size * 0.5;
+  // Softly scale noise frequency so larger 200+ cell maps keep sweeping macro-scale contours.
+  const freqScale = Math.max(0.65, Math.min(1.0, 148 / size));
   const setCell = (x: number, y: number, tile: number, surf: number) => {
     const i = y * b.w + x;
     b.tiles[i] = tile;
@@ -169,21 +220,22 @@ function applyMacroTopology(
   };
 
   if (layout === 'prairie') {
-    // Logical fBm elevation + radial falloff island/expanse with natural monolith ridges & drainage basins.
+    // Domain-warped fBm elevation + radial falloff expanse with natural monolith ridges & drainage basins.
     const maxR = size * 0.45;
     for (let y = 3; y < size - 3; y++) {
       for (let x = 3; x < size - 3; x++) {
         const d = Math.hypot(x - cx, y - cy);
         const falloff = d / maxR;
-        const elev = fbm(noise, x, y, 0.038);
-        const moist = fbm(noise, x + 113, y - 71, 0.045);
+        if (falloff > 1.24) continue;
+        const elev = warpedFbm(noise, x, y, 0.036 * freqScale, 7.5);
+        const moist = fbm(noise, x + 113, y - 71, 0.044 * freqScale);
         const insideExpanse = falloff - elev * 0.22 < 1.0;
         const i = y * b.w + x;
         if (insideExpanse && b.tiles[i] === Tile.VOID) {
           // Natural high-elevation ridges stay solid monolith cover islands (never blocking rooms or corridors).
           const isRidge = elev > 0.34 && !inAnyRoom(x, y, 2) && !b.lane[i];
           if (!isRidge) {
-            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
+            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface, allowGrate));
           }
         }
       }
@@ -192,39 +244,104 @@ function applyMacroTopology(
     // Two concentric hex ring-roads + 6 radial spoke avenues converging on a central vault arena.
     const rInner = size * 0.21;
     const rOuter = size * 0.37;
-    const ringW = 3.2;
+    const ringW = 3.4;
     for (let y = 3; y < size - 3; y++) {
       for (let x = 3; x < size - 3; x++) {
         const dx = x - cx;
         const dy = y - cy;
         const d = Math.hypot(dx, dy);
-        const elev = fbm(noise, x, y, 0.045);
-        const moist = fbm(noise, x + 97, y - 53, 0.05);
-        if (d < 8.5 || Math.abs(d - rInner) < ringW || Math.abs(d - rOuter) < ringW) {
-          setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
-        } else if (d < rOuter + ringW) {
+        if (d > rOuter + ringW + 2) continue;
+        const onRing = d < 9.0 || Math.abs(d - rInner) < ringW || Math.abs(d - rOuter) < ringW;
+        let onSpoke = false;
+        if (!onRing && d < rOuter + ringW) {
           const ang = ((Math.atan2(dy, dx) % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3);
           const distToSpoke = Math.min(ang, Math.PI / 3 - ang) * d;
-          if (distToSpoke < 2.2) setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
+          onSpoke = distToSpoke < 2.3;
+        }
+        if (onRing || onSpoke) {
+          const elev = warpedFbm(noise, x, y, 0.042 * freqScale, 5.0);
+          const moist = fbm(noise, x + 97, y - 53, 0.048 * freqScale);
+          setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface, allowGrate));
         }
       }
     }
   } else if (layout === 'cave') {
-    // Organic fBm cavern chambers with natural flooded basins & damp rock edges.
+    // Organic domain-warped fBm cavern chambers with natural flooded basins & damp rock edges.
     for (const r of rooms) {
       if (r.template) continue;
       const rc = rectCenter(r);
       const rad = Math.max(r.w, r.h) * 0.56;
-      for (let y = Math.max(3, r.y - 2); y < Math.min(size - 3, r.y + r.h + 2); y++) {
-        for (let x = Math.max(3, r.x - 2); x < Math.min(size - 3, r.x + r.w + 2); x++) {
+      for (let y = Math.max(3, r.y - 3); y < Math.min(size - 3, r.y + r.h + 3); y++) {
+        for (let x = Math.max(3, r.x - 3); x < Math.min(size - 3, r.x + r.w + 3); x++) {
           const d = Math.hypot(x - rc.x, y - rc.y);
-          const elev = fbm(noise, x, y, 0.09);
-          const moist = fbm(noise, x + 61, y - 41, 0.08);
-          if (d < rad + elev * 3.6) {
-            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, r.style.surface));
+          const elev = warpedFbm(noise, x, y, 0.085 * freqScale, 3.5);
+          const moist = fbm(noise, x + 61, y - 41, 0.075 * freqScale);
+          if (d < rad + elev * 3.8) {
+            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, r.style.surface, allowGrate));
           }
         }
       }
+    }
+  } else if (layout === 'courtyard') {
+    // Domain-warped central civic plaza clearing with elevated monolith plinths and drainage troughs.
+    const plazaR = size * 0.24;
+    for (let y = 3; y < size - 3; y++) {
+      for (let x = 3; x < size - 3; x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (d > plazaR * 1.28) continue;
+        const elev = warpedFbm(noise, x, y, 0.04 * freqScale, 6.0);
+        const moist = fbm(noise, x + 79, y - 43, 0.046 * freqScale);
+        const i = y * b.w + x;
+        if (d < plazaR * (1 + elev * 0.22) && b.tiles[i] === Tile.VOID) {
+          const isPlinth = elev > 0.36 && !inAnyRoom(x, y, 2) && !b.lane[i];
+          if (!isPlinth) {
+            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface, allowGrate));
+          }
+        }
+      }
+    }
+  } else if (layout === 'catwalk_islands') {
+    // Organic elevated island aprons around chambers with grated/flooded perimeter contours.
+    for (const r of rooms) {
+      if (r.template) continue;
+      const rc = rectCenter(r);
+      const rad = Math.max(r.w, r.h) * 0.54;
+      for (let y = Math.max(3, r.y - 2); y < Math.min(size - 3, r.y + r.h + 2); y++) {
+        for (let x = Math.max(3, r.x - 2); x < Math.min(size - 3, r.x + r.w + 2); x++) {
+          const i = y * b.w + x;
+          if (b.tiles[i] !== Tile.VOID) continue;
+          const d = Math.hypot(x - rc.x, y - rc.y);
+          const elev = warpedFbm(noise, x, y, 0.075 * freqScale, 3.0);
+          if (d < rad + elev * 2.6) {
+            const moist = fbm(noise, x + 37, y - 83, 0.065 * freqScale);
+            setCell(
+              x,
+              y,
+              Tile.FLOOR,
+              surfaceFromNoise(elev, moist, allowGrate ? Surface.GRATE : baseSurface, allowGrate),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Macro drainage & elevation surface contours across all carved floor cells (preserves anchor templates & plywood).
+  const contourFreq = 0.032 * freqScale;
+  const moistFreq = 0.042 * freqScale;
+  for (let y = 2; y < size - 2; y++) {
+    for (let x = 2; x < size - 2; x++) {
+      const i = y * b.w + x;
+      if (b.tiles[i] !== Tile.FLOOR) continue;
+      const cur = b.surface[i] as number;
+      if (cur === Surface.PLYWOOD) continue;
+      const rid = b.roomOf[i] as number;
+      if (rid >= 0 && rooms[rid]?.template) continue;
+      const elev = fbm2(noise, x, y, contourFreq);
+      if (elev >= -0.1) continue;
+      const moist = noise((x + 131) * moistFreq, (y - 59) * moistFreq);
+      const next = surfaceFromNoise(elev, moist, cur, allowGrate);
+      if (next !== cur) b.surface[i] = next;
     }
   }
 }
@@ -235,14 +352,23 @@ export function sectorSeed(theme: SectorTheme, seed: number, depth: number): num
 }
 
 /** One attempt at a sector. Pure: same theme, seed and depth give the same level. */
-export function generateSector(theme: SectorTheme, seed: number, depth: number): Level {
+export function generateSector(
+  theme: SectorTheme,
+  seed: number,
+  depth: number,
+  sizeOverride?: number,
+): Level {
   const levelSeed = sectorSeed(theme, seed, depth);
   const rLayout = createRng(deriveSeed(levelSeed, 'layout'));
   const rDeco = createRng(deriveSeed(levelSeed, 'decoration'));
   const rSpawn = createRng(deriveSeed(levelSeed, 'spawns'));
   const rLight = createRng(deriveSeed(levelSeed, 'lights'));
   const layout = rLayout.pick(MAP_LAYOUTS);
-  const p = applyLayoutParams(sectorParams(theme, depth), layout);
+  const baseParams = sectorParams(theme, depth);
+  const p = applyLayoutParams(
+    sizeOverride !== undefined ? { ...baseParams, size: sizeOverride } : baseParams,
+    layout,
+  );
   const size = p.size;
   const b = new LevelBuilder(size, size);
 
@@ -287,7 +413,7 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
     );
   }
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
-  applyMacroTopology(b, layout, rooms, p.corridorSurface, noise, rLayout);
+  applyMacroTopology(b, layout, rooms, p.corridorSurface, theme !== 'tenement', noise, rLayout);
   // Labyrinthos cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
   if (labyrinthActive(theme, levelSeed, depth)) {
     const ids = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
@@ -336,7 +462,7 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
   b.reserve(ec.x, ec.y, 1);
   for (const room of b.rooms) {
     const c = rectCenter(room);
-    b.reserve(c.x, c.y, room.kind === 'corridor' ? 0 : 1);
+    b.reserve(c.x, c.y, room.kind === 'corridor' || room.kind === 'elite' || room.kind === 'boss' ? 0 : 1);
   }
   b.stations.push({ kind: 'exit', x: exit.x, z: exit.z, rot: 0 });
 
@@ -349,6 +475,7 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
   light(b, rooms, segments, p, rLight);
   try {
     placeEnemies({ b, rooms, links, roles, theme, seed, depth, rng: rSpawn });
+    topUpAreaSpawns(b, rooms, roles, theme, seed, depth, rSpawn);
   } catch (e) {
     if (e instanceof PlacementError) throw new LevelGenError(e.message);
     throw e;
@@ -510,7 +637,7 @@ interface Roles {
 function pickRoles(rooms: GenRoom[], tree: [number, number][], theme: SectorTheme): Roles {
   const adj = neighbours(tree, rooms.length);
   const plain = (id: number) => !(rooms[id] as GenRoom).template;
-  const minEliteArea = theme === 'foundry' ? 90 : 42;
+  const minEliteArea = theme === 'foundry' ? 90 : 56;
   const fromZero = hops(adj, 0).dist;
   const starts = rooms
     .filter((r) => plain(r.id))
@@ -525,6 +652,7 @@ function pickRoles(rooms: GenRoom[], tree: [number, number][], theme: SectorThem
       if (e < 0 || e === s.id || !plain(e)) continue;
       const er = rooms[e] as GenRoom;
       if (er.w * er.h < minEliteArea) continue;
+      if (dist2(s, er) < 24 * 24) continue;
       const score = (dist[r.id] as number) * 1000 + r.w * r.h;
       if (score > bestScore) {
         bestScore = score;
@@ -580,12 +708,18 @@ function carveRoom(
   // Non-template procedural rooms carve genuine hexagonal chambers (clipped corners via hexDistance),
   // while static anchor templates keep their exact authored footprint.
   const useHexChamber = !room.template && room.w >= 7 && room.h >= 7;
+  const organicRim = useHexChamber && room.w >= 11 && room.h >= 11;
   const cx = room.x + Math.floor(room.w / 2);
   const cy = room.y + Math.floor(room.h / 2);
   const hexRadius = Math.max(3, Math.floor(Math.min(room.w, room.h) * 0.58));
   for (let y = room.y; y < room.y + room.h; y++)
     for (let x = room.x; x < room.x + room.w; x++) {
-      if (useHexChamber && hexDistance(x, y, cx, cy) > hexRadius) continue;
+      if (useHexChamber) {
+        const d = hexDistance(x, y, cx, cy);
+        const rimJitter = organicRim ? Math.round(noise(x * 0.22 + 19.3, y * 0.22 - 11.7)) : 0;
+        const limit = Math.max(hexRadius - 1, hexRadius + rimJitter);
+        if (d > limit) continue;
+      }
       let s = st.surface;
       if (st.patchAmount > 0 && noise(x * 0.16, y * 0.16) > 1 - st.patchAmount * 2) s = st.patch;
       if (plywood > 0 && ply(x * 0.09, y * 0.09) < -1 + plywood * 2) s = Surface.PLYWOOD;
@@ -753,7 +887,8 @@ function decorate(
     // clutter along the walls
     const side = rng.shuffle(roomCells(b, room, (x, y) => wallSide(b, x, y)));
     const extra = leafRooms.has(room.id) && room.id !== roles.exit && room.id !== roles.start ? 0.18 : 0;
-    const n = Math.round(side.length * (st.density + extra));
+    const density = room.id === roles.elite ? Math.min(st.density, 0.15) : st.density + extra;
+    const n = Math.round(side.length * density);
     for (const [x, y] of side.slice(0, n)) {
       let kind: PropKind = rng.pick(st.clutter);
       if (staging && rng.chance(stagingWeight)) kind = rng.chance(0.5) ? 'plywood_flat' : 'scaffold';
@@ -889,5 +1024,290 @@ function light(b: LevelBuilder, rooms: GenRoom[], segments: Segment[], p: Sector
       if (!b.isFloor(x, y) || (b.roomOf[b.idx(x, y)] ?? -1) >= 0 || tooClose(x, y, 4)) continue;
       b.lights.push(makeLight(b, rng.pick(p.corridorLights), x, y, rng));
     }
+  }
+}
+
+// ---------------------------------------------------------------- area-scaled spawn top-up
+
+const TOP_UP_ROLE_ORDER: Record<PackRole, number> = {
+  front: 0,
+  heavy: 1,
+  swarm: 2,
+  runner: 3,
+  ranged: 4,
+  elite: 5,
+};
+
+/**
+ * Keeps enemy density per 100 floor cells at or above the Build 136 baseline on larger sectors,
+ * up to `MAX_SPAWNS`, following the same safety, spacing, role and species rules as `placeEnemies`.
+ */
+function topUpAreaSpawns(
+  b: LevelBuilder,
+  rooms: readonly GenRoom[],
+  roles: Roles,
+  theme: SectorTheme,
+  seed: number,
+  depth: number,
+  rng: Rng,
+): void {
+  let floorCells = 0;
+  for (let i = 0; i < b.tiles.length; i++) if (b.tiles[i] === Tile.FLOOR) floorCells++;
+  const basePer100 = theme === 'stacks' && depth >= 12 ? 3.35 : BUILD_136_DENSITY_PER_100[theme];
+  const target = Math.min(MAX_SPAWNS, Math.ceil((floorCells / 100) * basePer100));
+  if (b.spawns.length >= target) return;
+
+  const eco = sectorEcology(theme, seed, depth);
+  const step = densityStep(theme, depth);
+  const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
+  const n = b.w * b.h;
+  const startRoom = rooms[roles.start] as GenRoom;
+  const exitRoom = rooms[roles.exit] as GenRoom;
+  const sc = rectCenter(startRoom);
+  const ec = rectCenter(exitRoom);
+  const reach = b.reach(sc.x, sc.y);
+  const exitReach = Math.max(1, reach[b.idx(ec.x, ec.y)] ?? 1);
+  const progressAt = (x: number, y: number) => Math.max(0, reach[b.idx(x, y)] as number) / exitReach;
+  const startW = hexToWorld(sc.x, sc.y);
+  const wdist = (x: number, y: number, p: { x: number; z: number }) => {
+    const w = hexToWorld(x, y);
+    return Math.hypot(w.x - p.x, w.z - p.z);
+  };
+
+  const banned = new Uint8Array(n);
+  for (let y = 0; y < b.h; y++)
+    for (let x = 0; x < b.w; x++) {
+      const i = b.idx(x, y);
+      if (b.tiles[i] !== Tile.FLOOR) continue;
+      if (
+        b.roomOf[i] === startRoom.id ||
+        (x >= startRoom.x &&
+          y >= startRoom.y &&
+          x < startRoom.x + startRoom.w &&
+          y < startRoom.y + startRoom.h)
+      ) {
+        banned[i] = 1;
+        continue;
+      }
+      const d = wdist(x, y, startW);
+      if (d < SAFE_RADIUS || (d < VIEW_RANGE && lineOfSight(b, hexToWorld(x, y), startW))) banned[i] = 1;
+    }
+
+  const taken = new Uint8Array(n);
+  const halo = new Int32Array(n);
+  const packSums = new Map<number, { sx: number; sz: number; count: number; room: number }>();
+  const packsIn = new Map<number, number>();
+  let pack = 0;
+  for (const s of b.spawns) {
+    if (s.pack >= pack) pack = s.pack + 1;
+    // Spawns are stored at grid-cell centres (x + 0.5 + jitter, y + 0.5 + jitter).
+    const col = Math.floor(s.x);
+    const row = Math.floor(s.z);
+    if (b.inside(col, row)) {
+      taken[b.idx(col, row)] = 1;
+      for (let dy = -PACK_HALO; dy <= PACK_HALO; dy++)
+        for (let dx = -PACK_HALO - 1; dx <= PACK_HALO + 1; dx++) {
+          const hx = col + dx;
+          const hy = row + dy;
+          if (!b.inside(hx, hy) || hexDistance(hx, hy, col, row) > PACK_HALO) continue;
+          const hi2 = b.idx(hx, hy);
+          if (halo[hi2] === 0) halo[hi2] = s.pack + 1;
+        }
+    }
+    const hexCell = worldToHex(s.x, s.z);
+    if (b.inside(hexCell.col, hexCell.row)) taken[b.idx(hexCell.col, hexCell.row)] = 1;
+    const ps = packSums.get(s.pack);
+    if (ps) {
+      ps.sx += s.x;
+      ps.sz += s.z;
+      ps.count++;
+    } else {
+      packSums.set(s.pack, { sx: s.x, sz: s.z, count: 1, room: s.room });
+    }
+  }
+  const seeds: { x: number; z: number }[] = [];
+  const gridSeeds: { x: number; z: number }[] = [];
+  for (const ps of packSums.values()) {
+    const gx = ps.sx / ps.count;
+    const gz = ps.sz / ps.count;
+    gridSeeds.push({ x: gx, z: gz });
+    seeds.push(hexToWorld(Math.floor(gx), Math.floor(gz)));
+    packsIn.set(ps.room, (packsIn.get(ps.room) ?? 0) + 1);
+  }
+
+  const ok = (x: number, y: number) => {
+    if (!b.inside(x, y)) return false;
+    const i = b.idx(x, y);
+    if (b.tiles[i] !== Tile.FLOOR || b.occupied[i] || b.solid[i]) return false;
+    if (reach[i] === -1 || taken[i] || banned[i]) return false;
+    const h = halo[i] as number;
+    return h === 0 || h === pack + 1;
+  };
+  const seedFree = (x: number, y: number) => {
+    const w = hexToWorld(x, y);
+    return (
+      seeds.every((s) => Math.hypot(s.x - w.x, s.z - w.z) >= PACK_SEED_GAP) &&
+      gridSeeds.every((s) => Math.hypot(s.x - (x + 0.5), s.z - (y + 0.5)) >= PACK_SEED_GAP)
+    );
+  };
+  const cellsOf = (r: Rect, lane: 'no' | 'any') => {
+    const out: [number, number][] = [];
+    for (let y = r.y; y < r.y + r.h; y++)
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (!ok(x, y)) continue;
+        if (lane === 'no' && b.lane[b.idx(x, y)]) continue;
+        out.push([x, y]);
+      }
+    return out;
+  };
+  const around = (cells: [number, number][], x: number, y: number, radius: number) => {
+    let k = 0;
+    for (const [u, v] of cells) if (hexDistance(u, v, x, y) <= radius) k++;
+    return k;
+  };
+  const roomy = (cells: [number, number][], x: number, y: number, size: number, elites: number) =>
+    around(cells, x, y, packRadius(size)) >= size &&
+    (elites === 0 || around(cells, x, y, ESCORT_RADIUS) >= elites + 3);
+  const innerCell = (x: number, y: number) =>
+    !DIR4.some(([dx, dy]) => b.tile(x + dx, y + dy) === Tile.WALL) && !b.lane[b.idx(x, y)];
+  const pickSeed = (cells: [number, number][], size: number, elites: number) => {
+    const free = cells.filter(([x, y]) => seedFree(x, y) && roomy(cells, x, y, size, elites));
+    const inner = free.filter(([x, y]) => innerCell(x, y));
+    const pool = inner.length > 0 ? inner : free;
+    return pool.length > 0 ? rng.pick(pool) : null;
+  };
+
+  interface Member {
+    role: PackRole;
+    species: SpeciesSpec;
+    elite: boolean;
+  }
+
+  const put = (roomId: number, cells: [number, number][], members: Member[], seedCell: [number, number]) => {
+    const [cx, cy] = seedCell;
+    const radius = packRadius(members.length);
+    const local = cells.filter(([x, y]) => hexDistance(x, y, cx, cy) <= radius);
+    if (members.length === 0 || local.length < members.length) return 0;
+    const near = local
+      .sort(
+        (u, v) =>
+          hexDistance(u[0], u[1], cx, cy) - hexDistance(v[0], v[1], cx, cy) || u[1] - v[1] || u[0] - v[0],
+      )
+      .slice(0, members.length);
+    const ordered = [...members].sort((a, c) => (a.elite === c.elite ? 0 : a.elite ? -1 : 1));
+    const elites = ordered.filter((m) => m.elite).length;
+    const head = near.slice(0, elites);
+    const tail = near
+      .slice(elites)
+      .sort((u, v) => (reach[b.idx(u[0], u[1])] as number) - (reach[b.idx(v[0], v[1])] as number));
+    const slots = [...head, ...tail];
+    const rest = ordered
+      .slice(elites)
+      .map((m, k) => ({ m, k }))
+      .sort((a, c) => TOP_UP_ROLE_ORDER[a.m.role] - TOP_UP_ROLE_ORDER[c.m.role] || a.k - c.k)
+      .map((e) => e.m);
+    const final = [...ordered.slice(0, elites), ...rest];
+    final.forEach((m, j) => {
+      const [x, y] = slots[j] as [number, number];
+      taken[b.idx(x, y)] = 1;
+      b.spawns.push({
+        kind: m.species.baseKind,
+        species: m.species.id,
+        x: r2(x + 0.5 + rng.range(-0.2, 0.2)),
+        z: r2(y + 0.5 + rng.range(-0.2, 0.2)),
+        pack,
+        room: roomId,
+        elite: m.elite,
+      });
+      for (let dy = -PACK_HALO; dy <= PACK_HALO; dy++)
+        for (let dx = -PACK_HALO - 1; dx <= PACK_HALO + 1; dx++) {
+          const hx = x + dx;
+          const hy = y + dy;
+          if (!b.inside(hx, hy) || hexDistance(hx, hy, x, y) > PACK_HALO) continue;
+          const hi2 = b.idx(hx, hy);
+          if (halo[hi2] === 0) halo[hi2] = pack + 1;
+        }
+    });
+    seeds.push(hexToWorld(cx, cy));
+    gridSeeds.push({ x: cx + 0.5, z: cy + 0.5 });
+    packsIn.set(roomId, (packsIn.get(roomId) ?? 0) + 1);
+    pack++;
+    return final.length;
+  };
+
+  const compose = (id: TemplateId, extra: number, capSize?: number): Member[] => {
+    const out: Member[] = [];
+    const first = TEMPLATES[id].findIndex(([role]) => role !== 'elite');
+    TEMPLATES[id].forEach(([role, min, max], k) => {
+      const pool = roleSpecies(eco, role);
+      if (pool.length === 0) return;
+      const species = rng.pick(pool);
+      let count: number;
+      if (role === 'swarm') {
+        const hi = Math.min(swarmCap(step), capSize ?? swarmCap(step));
+        count =
+          capSize !== undefined
+            ? Math.max(1, Math.min(hi, capSize))
+            : Math.min(hi, rng.int(species.packMin, species.packMax));
+      } else {
+        count = rng.int(min, max) + (k === first ? extra : 0);
+      }
+      for (let j = 0; j < count; j++) out.push({ role, species, elite: role === 'elite' });
+    });
+    return out;
+  };
+
+  const slotsOf = (r: GenRoom) => Math.max(r.template ? 0 : 1, roomSlots(r.w * r.h) - (r.template ? 1 : 0));
+  const roomProgress = (r: GenRoom) => {
+    const c = rectCenter(r);
+    return (reach[b.idx(c.x, c.y)] as number) >= 0 ? progressAt(c.x, c.y) : 0.5;
+  };
+  const eliteCadence = eliteEvery(step);
+  let extraPacks = 0;
+  const full = new Set<number>();
+  let guard = 0;
+
+  while (b.spawns.length < target && guard++ < 600) {
+    const remaining = MAX_SPAWNS - b.spawns.length;
+    if (remaining <= 0) break;
+    const open = rooms.filter(
+      (r) =>
+        r.id !== roles.start &&
+        r.id !== roles.exit &&
+        r.id !== roles.elite &&
+        !full.has(r.id) &&
+        (packsIn.get(r.id) ?? 0) < slotsOf(r),
+    );
+    if (open.length === 0) break;
+    const r = rng.weighted(open, (o) => o.w * o.h * progressBand(roomProgress(o)).weight);
+    extraPacks++;
+    const template: TemplateId =
+      remaining < 10
+        ? 'swarm'
+        : extraPacks % eliteCadence === 0
+          ? 'elite_guard'
+          : rng.weighted(ROOM_TEMPLATE_WEIGHTS, (w) => w.weight + w.perStep * step).id;
+    let members = compose(
+      template,
+      depthExtra + progressBand(roomProgress(r)).extra,
+      template === 'swarm' && remaining < 10 ? remaining : undefined,
+    );
+    if (b.spawns.length + members.length > MAX_SPAWNS) {
+      members = compose('swarm', 0, Math.min(remaining, swarmCap(step)));
+    }
+    if (members.length === 0 || b.spawns.length + members.length > MAX_SPAWNS) {
+      full.add(r.id);
+      continue;
+    }
+    const elites = members.filter((m) => m.elite).length;
+    let placed = 0;
+    for (const lane of ['no', 'any'] as const) {
+      const cells = cellsOf(r, lane);
+      const seedCell = pickSeed(cells, members.length, elites);
+      if (!seedCell) continue;
+      placed = put(r.id, cells, members, seedCell);
+      if (placed > 0) break;
+    }
+    if (placed === 0) full.add(r.id);
   }
 }

@@ -1,5 +1,6 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
+import { FEEDBACK, feedbackFor } from '../../../src/game/feedback';
 import { Paint } from '../../../src/sim/events';
 import { Tile } from '../../../src/sim/level/schema';
 import { step } from '../../../src/sim/step';
@@ -7,7 +8,7 @@ import { circleFree } from '../../../src/sim/systems/collide';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { paintGrid } from '../../../src/sim/systems/paint';
 import { Corpse, Enemy, Player, Position } from '../../../src/sim/traits';
-import { DODGE, PLAYER } from '../../../src/sim/tuning';
+import { DODGE, ENEMY_STATS, PLAYER, PROPS, RATING } from '../../../src/sim/tuning';
 import {
   actions,
   equipWeapon,
@@ -352,5 +353,60 @@ describe('Persistent paint', () => {
     const e = spawn(sim, 'standin', 12.5, 16.5);
     damageEnemy(sim, e, 999, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
     expect(g.cells[i]).toBe(Paint.VOID);
+  });
+});
+
+describe('Enemy armour and feedback table parity', () => {
+  test('enemy armour subtracts flat from explosion-sized hits; fragile bypasses armour', () => {
+    const sim = refSim();
+    const standin = spawn(sim, 'standin', 12, 16, { level: 5 });
+    const enforcer = spawn(sim, 'enforcer', 14, 16, { level: 5 });
+    const fragile = spawn(sim, 'enforcer', 16, 16, { level: 5 });
+    fragile.set(Enemy, { ...must(fragile.get(Enemy)), fragile: true });
+
+    const hitStandin = damageEnemy(sim, standin, PROPS.explosionDamage, {
+      dirX: 0,
+      dirZ: 1,
+      knockback: 0,
+      stagger: 0,
+    });
+    const hitEnforcer = damageEnemy(sim, enforcer, PROPS.explosionDamage, {
+      dirX: 0,
+      dirZ: 1,
+      knockback: 0,
+      stagger: 0,
+    });
+    const hitFragile = damageEnemy(sim, fragile, PROPS.explosionDamage, {
+      dirX: 0,
+      dirZ: 1,
+      knockback: 0,
+      stagger: 0,
+    });
+
+    expect(hitStandin).toBe(PROPS.explosionDamage);
+    expect(hitEnforcer).toBe(PROPS.explosionDamage - ENEMY_STATS.enforcer.armor);
+    expect(hitFragile).toBe(Math.round(PROPS.explosionDamage * RATING.fragileMult * 10) / 10);
+  });
+
+  test('feedbackFor matches killTrash hit-stop 0 and key table rows', () => {
+    expect(FEEDBACK.killTrash.hitStop).toBe(0);
+    const kill = feedbackFor(
+      [{ type: 'hit', target: 1, x: 0, z: 0, amount: 12, crit: false, player: false, killed: true }],
+      false,
+    );
+    expect(kill.hitStop).toBe(0);
+    expect(kill.shake).toBe(0.16);
+
+    const boss = feedbackFor(
+      [{ type: 'death', entity: 2, kind: 'understudy', x: 0, z: 0, elite: true }],
+      false,
+    );
+    expect(boss).toEqual({ hitStop: 4, shake: 0.85, flash: { amount: 0.3, color: 0xffffff } });
+
+    const staticHit = feedbackFor([{ type: 'static', x: 0, z: 0, radius: 4 }], false);
+    expect(staticHit).toEqual({ hitStop: 2, shake: 0.4, flash: { amount: 0.18, color: 0x3d8bff } });
+
+    const calm = feedbackFor([{ type: 'static', x: 0, z: 0, radius: 4 }], true);
+    expect(calm).toEqual({ hitStop: 2, shake: 0, flash: { amount: 0, color: 0x3d8bff } });
   });
 });

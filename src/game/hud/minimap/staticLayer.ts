@@ -12,8 +12,8 @@
  * path) is solid, floor only seen is a dot matrix (ref-11, ref-78).
  */
 import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, hexWorldBounds, worldToHex } from '../../../sim/hex';
+import { hexFov } from '../../../sim/level/rotAdapter';
 import { createVisits, type MinimapRoom, roomAt } from './data';
-import { hexFov } from './fov';
 
 export const FOG = {
   /** Line-of-sight radius, hex steps. */
@@ -245,9 +245,7 @@ export function createFogLayer(): FogLayer {
       const t0 = performance.now();
       for (const i of visList) vis[i] = 0;
       visList = [];
-      for (const [c, r] of hexFov(open, hp.col, hp.row, FOG.revealRadius)) {
-        if (!inside(c, r)) continue;
-        const i = r * w + c;
+      for (const i of hexFov({ w, h, cells: tiles }, hp.col, hp.row, FOG.revealRadius)) {
         if (tiles[i] !== TILE_FLOOR && tiles[i] !== TILE_WALL) continue;
         vis[i] = 1;
         visList.push(i);

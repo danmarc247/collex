@@ -1,0 +1,408 @@
+import * as THREE from 'three/webgpu';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const idbStore = new Map<string, unknown>();
+
+vi.mock('idb-keyval', () => ({
+  get: vi.fn(async (key: string) => idbStore.get(key)),
+  set: vi.fn(async (key: string, value: unknown) => {
+    idbStore.set(key, value);
+  }),
+}));
+
+import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { loadSettings, storeSettings } from '../../../src/game/storage';
+import { WorldTextLayer, type WorldTextStyle } from '../../../src/game/view/fx/worldText';
+import { TIER_COLORS, TIER_NAMES } from '../../../src/sim/items/tuning';
+
+interface DrawRecord {
+  text: string;
+  fillStyle: string;
+  strokeStyle: string;
+  pillFills: Array<{ style: string; x: number; y: number; w: number; h: number }>;
+  pillStrokes: Array<{ style: string; lineWidth: number }>;
+}
+
+interface MockCanvasEnv {
+  canvasesCreated: number;
+  records: DrawRecord[][];
+}
+
+function installMockCanvasDocument(): MockCanvasEnv {
+  const env: MockCanvasEnv = { canvasesCreated: 0, records: [] };
+
+  vi.stubGlobal('document', {
+    createElement(tag: string) {
+      if (tag !== 'canvas') return {};
+      const slotRecords: DrawRecord[] = [];
+      env.records.push(slotRecords);
+      env.canvasesCreated += 1;
+
+      let current: DrawRecord | null = null;
+      const ctx = {
+        font: '',
+        textAlign: 'center',
+        textBaseline: 'middle',
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        lineJoin: 'miter',
+        clearRect() {
+          current = { text: '', fillStyle: '', strokeStyle: '', pillFills: [], pillStrokes: [] };
+          slotRecords.push(current);
+        },
+        measureText(text: string) {
+          return { width: text.length * 16 };
+        },
+        fillRect(x: number, y: number, w: number, h: number) {
+          current?.pillFills.push({ style: String(ctx.fillStyle), x, y, w, h });
+        },
+        strokeRect() {
+          current?.pillStrokes.push({ style: String(ctx.strokeStyle), lineWidth: ctx.lineWidth });
+        },
+        strokeText(text: string) {
+          if (current) {
+            current.text = text;
+            current.strokeStyle = String(ctx.strokeStyle);
+          }
+        },
+        fillText(text: string) {
+          if (current) {
+            current.text = text;
+            current.fillStyle = String(ctx.fillStyle);
+          }
+        },
+      };
+
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ctx,
+      };
+    },
+  });
+
+  return env;
+}
+
+describe('WorldTextLayer', () => {
+  let env: MockCanvasEnv;
+
+  beforeEach(() => {
+    env = installMockCanvasDocument();
+    idbStore.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('pre-allocates fixed sprite pool by quality tier with zero per-spawn allocations', () => {
+    for (const maxSlots of [18, 36]) {
+      const before = env.canvasesCreated;
+      const layer = new WorldTextLayer(maxSlots);
+      expect(layer.group.name).toBe('world-text-3d');
+      expect(layer.group.children).toHaveLength(maxSlots);
+      expect(env.canvasesCreated - before).toBe(maxSlots);
+
+      for (const child of layer.group.children) {
+        expect(child).toBeInstanceOf(THREE.Sprite);
+        expect(child.visible).toBe(false);
+        expect(child.renderOrder).toBe(25);
+      }
+
+      const createdAfterInit = env.canvasesCreated;
+      for (let i = 0; i < 40; i++) {
+        layer.spawn(`${i + 1}`, i, 1, 0, 'hit', 1.0, 0.5);
+      }
+      expect(env.canvasesCreated).toBe(createdAfterInit);
+      expect(layer.group.children).toHaveLength(maxSlots);
+      layer.dispose();
+    }
+  });
+
+  test('recycles oldest ring-buffer slots when spawning beyond maxSlots', () => {
+    const layer = new WorldTextLayer(4);
+
+    // Fill all 4 slots.
+    layer.spawn('10', 0, 1, 0, 'hit', 1.0, 0.5);
+    layer.spawn('20', 0, 1, 0, 'hit', 1.0, 0.5);
+    layer.spawn('30', 0, 1, 0, 'hit', 1.0, 0.5);
+    layer.spawn('40', 0, 1, 0, 'hit', 1.0, 0.5);
+    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(4);
+
+    // 5th and 6th spawns wrap around and reuse slot 0 and slot 1.
+    layer.spawn('50', 0, 1, 0, 'hit', 1.0, 0.5);
+    layer.spawn('60', 0, 1, 0, 'hit', 1.0, 0.5);
+
+    expect(layer.group.children).toHaveLength(4);
+    expect(env.records[0]?.at(-1)?.text).toBe('50');
+    expect(env.records[1]?.at(-1)?.text).toBe('60');
+    expect(env.records[2]?.at(-1)?.text).toBe('30');
+    expect(env.records[3]?.at(-1)?.text).toBe('40');
+    layer.dispose();
+  });
+
+  test('reuses expired inactive slots before overwriting still-active ones', () => {
+    const layer = new WorldTextLayer(2);
+    layer.spawn('SHORT', 0, 1, 0, 'hit', 0.0, 0.5); // expires at 0.78
+    layer.spawn('LONG', 0, 1, 0, 'boss', 0.0, 0.5); // expires at 1.85
+
+    layer.update(0.9);
+    expect(layer.group.children[0]?.visible).toBe(false);
+    expect(layer.group.children[1]?.visible).toBe(true);
+
+    layer.spawn('NEW', 0, 1, 0, 'hit', 0.9, 0.5);
+    expect(env.records[0]?.at(-1)?.text).toBe('NEW');
+    expect(env.records[1]?.at(-1)?.text).toBe('LONG');
+    expect(layer.group.children[0]?.visible).toBe(true);
+    expect(layer.group.children[1]?.visible).toBe(true);
+    layer.dispose();
+  });
+
+  test('renders all 6 visual styles with expected typography, redaction bars, and lifetimes', () => {
+    const layer = new WorldTextLayer(6);
+    const cases: Array<{
+      style: WorldTextStyle;
+      text: string;
+      hasPill: boolean;
+      expectedFg: string;
+      expectedBorder?: string;
+      life: number;
+      accent?: string;
+    }> = [
+      { style: 'hit', text: '24', hasPill: false, expectedFg: '#F5F5F7', life: 0.78 },
+      {
+        style: 'crit',
+        text: 'CRIT 42!',
+        hasPill: true,
+        expectedFg: '#FFB347',
+        expectedBorder: '#FF2442',
+        life: 1.05,
+      },
+      { style: 'hurt', text: '-18', hasPill: false, expectedFg: '#FF2442', life: 0.78 },
+      {
+        style: 'event',
+        text: 'ELITE DOWN',
+        hasPill: true,
+        expectedFg: '#F5F5F7',
+        expectedBorder: '#18E0D0',
+        life: 1.45,
+      },
+      {
+        style: 'boss',
+        text: 'SECTOR BOSS NEUTRALIZED',
+        hasPill: true,
+        expectedFg: '#FFFFFF',
+        expectedBorder: '#FF2442',
+        life: 1.85,
+      },
+      {
+        style: 'loot',
+        text: 'LEGENDARY DROP',
+        hasPill: true,
+        expectedFg: '#ff8a1f',
+        expectedBorder: '#ff8a1f',
+        life: 1.45,
+        accent: '#ff8a1f',
+      },
+    ];
+
+    cases.forEach((c, i) => {
+      layer.spawn(c.text, 0, 1, 0, c.style, 0, 0.5, c.accent);
+      const draw = env.records[i]?.at(-1);
+      expect(draw?.text).toBe(c.text);
+      expect(draw?.fillStyle).toBe(c.expectedFg);
+      if (c.hasPill) {
+        expect(draw?.pillFills.length).toBeGreaterThanOrEqual(2); // backing pill + left accent bar
+        expect(draw?.pillStrokes[0]?.style).toBe(c.expectedBorder);
+      } else {
+        expect(draw?.pillFills).toHaveLength(0);
+        expect(draw?.pillStrokes).toHaveLength(0);
+      }
+      expect(layer.group.children[i]?.visible).toBe(true);
+    });
+
+    // All 6 are still alive at t = 0.76 (just before shortest lifetime 0.78).
+    layer.update(0.76);
+    expect(layer.group.children.every((c) => c.visible)).toBe(true);
+
+    // Verify expiration boundaries in order.
+    layer.update(0.8);
+    expect(layer.group.children[0]?.visible).toBe(false); // hit (0.78)
+    expect(layer.group.children[2]?.visible).toBe(false); // hurt (0.78)
+    expect(layer.group.children[1]?.visible).toBe(true); // crit (1.05)
+
+    layer.update(1.1);
+    expect(layer.group.children[1]?.visible).toBe(false); // crit (1.05)
+    expect(layer.group.children[3]?.visible).toBe(true); // event (1.45)
+    expect(layer.group.children[5]?.visible).toBe(true); // loot (1.45)
+
+    layer.update(1.5);
+    expect(layer.group.children[3]?.visible).toBe(false); // event (1.45)
+    expect(layer.group.children[5]?.visible).toBe(false); // loot (1.45)
+    expect(layer.group.children[4]?.visible).toBe(true); // boss (1.85)
+
+    layer.update(1.9);
+    expect(layer.group.children[4]?.visible).toBe(false); // boss (1.85)
+    layer.dispose();
+  });
+
+  test('spawnLootDrop skips tiers 1–2 and spawns canonical rarity banners for tiers 3–6', () => {
+    const layer = new WorldTextLayer(8);
+
+    layer.spawnLootDrop(0, 0, 0, 0, 0.5);
+    layer.spawnLootDrop(1, 0, 0, 0, 0.5);
+    layer.spawnLootDrop(2, 0, 0, 0, 0.5);
+    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(0);
+
+    const tiers = [3, 4, 5, 6] as const;
+    tiers.forEach((tier, idx) => {
+      layer.spawnLootDrop(tier, idx, 0, 1.0, 0.5);
+      const draw = env.records[idx]?.at(-1);
+      const expectedHex = `#${TIER_COLORS[tier].toString(16).padStart(6, '0')}`;
+      expect(draw?.text).toBe(`${TIER_NAMES[tier].toUpperCase()} DROP`);
+      expect(draw?.fillStyle).toBe(expectedHex);
+      expect(draw?.pillStrokes[0]?.style).toBe(expectedHex);
+    });
+
+    // Out-of-range high tier clamps to tier 6 (Artifact).
+    layer.spawnLootDrop(99, 0, 0, 1.0, 0.5);
+    expect(env.records[4]?.at(-1)?.text).toBe('ARTIFACT DROP');
+    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(5);
+    layer.dispose();
+  });
+
+  test('setEnabled(false) hides group, clears active slots, and ignores spawns until re-enabled', () => {
+    const layer = new WorldTextLayer(4);
+    expect(layer.isEnabled()).toBe(true);
+    expect(layer.group.visible).toBe(true);
+
+    layer.spawn('55', 0, 1, 0, 'hit', 0, 0.5);
+    expect(layer.group.children[0]?.visible).toBe(true);
+
+    layer.setEnabled(false);
+    expect(layer.isEnabled()).toBe(false);
+    expect(layer.group.visible).toBe(false);
+    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+
+    // Spawns while disabled are ignored.
+    layer.spawn('99', 0, 1, 0, 'crit', 0.5, 0.5);
+    layer.spawnLootDrop(5, 0, 0, 0.5, 0.5);
+    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+
+    // Re-enabling restores spawning.
+    layer.setEnabled(true);
+    expect(layer.isEnabled()).toBe(true);
+    expect(layer.group.visible).toBe(true);
+    layer.spawn('77', 0, 1, 0, 'hit', 1.0, 0.5);
+    expect(layer.group.children[0]?.visible).toBe(true);
+    layer.dispose();
+  });
+
+  test('clear() immediately hides all active sprites', () => {
+    const layer = new WorldTextLayer(4);
+    layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5);
+    layer.spawn('CRIT 88!', 0, 1, 0, 'crit', 0, 0.5);
+    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(2);
+
+    layer.clear();
+    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+    layer.dispose();
+  });
+
+  test('update(time) animates cubic ease-out rise, gravity on hit/crit/hurt only, floor clamp, pop-in scale, and final-30% fade', () => {
+    const layer = new WorldTextLayer(4);
+
+    // seed=0.5 zeroes spread X for clean position verification.
+    layer.spawn('12', 0, 1.0, 0, 'hit', 0, 0.5); // baseY = 1.25, vy = 1.9, life = 0.78, baseH = 0.62
+    layer.spawn('CRIT 99!', 0, 1.0, 0, 'crit', 0, 0.5); // baseY = 1.25, vy = 2.55, life = 1.05, baseH = 0.86
+    layer.spawn('DETONATION', 0, 1.0, 0, 'event', 0, 0.5); // baseY = 1.65, vy = 1.35, life = 1.45, baseH = 0.88, no gravity
+    layer.spawn('-5', 0, 0.0, 0, 'hurt', 0, 0.5); // low spawn to verify y >= 0.4 floor clamp
+
+    const hitSprite = layer.group.children[0] as THREE.Sprite;
+    const critSprite = layer.group.children[1] as THREE.Sprite;
+    const eventSprite = layer.group.children[2] as THREE.Sprite;
+    const hurtSprite = layer.group.children[3] as THREE.Sprite;
+
+    // Pop-in peak at u = 0.14 for hit (age = 0.14 * 0.78 = 0.1092).
+    const hitPeakT = 0.14 * 0.78;
+    layer.update(hitPeakT);
+    const hitEase = 1 - (1 - 0.14) ** 3;
+    expect(hitSprite.position.y).toBeCloseTo(1.25 + 1.9 * hitEase - 1.45 * hitPeakT * hitPeakT, 4);
+    expect(hitSprite.scale.y).toBeCloseTo(0.62 * 1.14, 4);
+    expect((hitSprite.material as THREE.SpriteNodeMaterial).opacity).toBe(1);
+
+    // Pop-in peak at u = 0.14 for crit (age = 0.14 * 1.05 = 0.147).
+    const critPeakT = 0.14 * 1.05;
+    layer.update(critPeakT);
+    expect(critSprite.scale.y).toBeCloseTo(0.86 * 1.36, 4);
+
+    // Settle to 1.0x at u = 0.30 for event (age = 0.30 * 1.45 = 0.435), with NO gravity.
+    const eventMidT = 0.3 * 1.45;
+    layer.update(eventMidT);
+    const eventEase = 1 - (1 - 0.3) ** 3;
+    expect(eventSprite.position.y).toBeCloseTo(1.65 + 1.35 * eventEase, 4);
+    expect(eventSprite.scale.y).toBeCloseTo(0.88 * 1.0, 4);
+    expect((eventSprite.material as THREE.SpriteNodeMaterial).opacity).toBe(1);
+
+    // Final 30% fade-out: at u = 0.85 for hit (age = 0.85 * 0.78 = 0.663), opacity = 0.5.
+    const hitFadeT = 0.85 * 0.78;
+    layer.update(hitFadeT);
+    expect((hitSprite.material as THREE.SpriteNodeMaterial).opacity).toBeCloseTo(0.5, 4);
+    // Floor clamp for low hurt sprite.
+    expect(hurtSprite.position.y).toBeGreaterThanOrEqual(0.4);
+
+    // Negative age deactivates slot safely.
+    layer.spawn('BACK', 0, 1, 0, 'hit', 5.0, 0.5);
+    layer.update(4.0);
+    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(0);
+
+    layer.dispose();
+  });
+
+  test('constructs cleanly as a no-op when document is undefined', () => {
+    vi.unstubAllGlobals();
+    const layer = new WorldTextLayer(18);
+    expect(layer.group.children).toHaveLength(0);
+    expect(() => layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5)).not.toThrow();
+    expect(() => layer.update(1)).not.toThrow();
+    layer.dispose();
+  });
+});
+
+describe('combatText settings default and persistence schema', () => {
+  beforeEach(() => {
+    idbStore.clear();
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('DEFAULT_SETTINGS enables combatText by default', () => {
+    expect(DEFAULT_SETTINGS.combatText).toBe(true);
+  });
+
+  test('loadSettings defaults combatText to true when storage is empty or omits combatText', async () => {
+    const empty = await loadSettings();
+    expect(empty.combatText).toBe(true);
+
+    // Simulate legacy saved settings without combatText field.
+    const { combatText: _omitted, ...legacy } = DEFAULT_SETTINGS;
+    idbStore.set('collex.settings.v1', legacy);
+    const migrated = await loadSettings();
+    expect(migrated.combatText).toBe(true);
+  });
+
+  test('storeSettings and loadSettings persist combatText=false and combatText=true', async () => {
+    await storeSettings({ ...DEFAULT_SETTINGS, combatText: false });
+    const disabled = await loadSettings();
+    expect(disabled.combatText).toBe(false);
+
+    await storeSettings({ ...DEFAULT_SETTINGS, combatText: true });
+    const enabled = await loadSettings();
+    expect(enabled.combatText).toBe(true);
+  });
+});

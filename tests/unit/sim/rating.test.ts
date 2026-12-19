@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import assert from 'node:assert/strict';
 import { describe, expect, test } from 'vitest';
 import { rollDrops } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';

@@ -526,6 +526,7 @@
   transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 32px));
   background: rgba(10, 12, 15, 0.94);
+  z-index: 50;
 }
 .dlg-small {
   width: min(460px, calc(100vw - 32px));
@@ -622,7 +623,10 @@
   text-align: right;
 }
 .dlg-settings {
-  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 55;
 }
 
 /* inventory */
@@ -631,6 +635,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(1000px, calc(100vw - 32px));
+  z-index: 50;
 }
 .inv-col {
   display: flex;
@@ -771,6 +776,7 @@
   top: 50%;
   transform: translateY(-50%);
   width: min(560px, calc(100vw - 32px));
+  z-index: 50;
 }
 .greeting {
   padding: 8px 14px;
@@ -896,6 +902,7 @@
   transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
+  .intro-loader,
   .hud *,
   .hud *::before,
   .hud *::after {
@@ -1363,11 +1370,13 @@
   max-width: 92vw;
   overflow: visible;
 }
+.hud .dlg-title-screen .dlg-header,
 .hud .dlg-title-screen .dlg-head {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  background: transparent;
   border-bottom: none;
   padding: 0 0 18px;
   overflow: visible;
@@ -1512,6 +1521,7 @@
 .hud .dlg-debug:not([hidden]) {
   display: flex;
 }
+.hud .dlg-debug .dlg-header,
 .hud .dlg-debug .dlg-head {
   display: flex;
   align-items: center;
@@ -1838,6 +1848,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     inset 0 0 22px rgba(24, 224, 208, 0.06);
 }
 
+.hud .dlg:not(.dlg-title-screen) .dlg-header h2,
 .hud .dlg:not(.dlg-title-screen) .dlg-head h2 {
   background: #ff2442;
   color: #000000;
@@ -1873,20 +1884,20 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 @keyframes collex-menu-glitch-in {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) translateX(-2px);
+    translate: -2px 0;
     filter: contrast(1.08);
   }
   38% {
     opacity: 0.92;
-    transform: translate(-50%, -50%) translateX(1px);
+    translate: 1px 0;
   }
   70% {
     opacity: 0.98;
-    transform: translate(-50%, -50%) translateX(-0.5px);
+    translate: -0.5px 0;
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) translateX(0);
+    translate: 0 0;
     filter: none;
   }
 }
@@ -1959,8 +1970,12 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 
 /* World Sector Atlas ([N]) */
 .hud .dlg-world-map {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: min(94vw, 1140px);
   max-height: 86vh;
+  z-index: 50;
 }
 .hud .wm-legend {
   display: flex;
