@@ -18,40 +18,13 @@ import {
   hexToWorld,
 } from '../../../../sim/hex';
 import { cellIndex, type Level, Tile } from '../../../../sim/level/schema';
-import { seedOf, viewRng } from '../rng';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 
-/** Height of the wall at hex cell (col, row): varied + stepped brutalist terracing (ref-14). */
-export function wallHeight(level: Level, col: number, row: number, tileset?: TilesetSpec): number {
-  const r = viewRng(seedOf(level.seed, col, row, 11))();
+/** Uniform ceiling height for all unwalkable cells (`Tile.WALL` and `Tile.VOID`) to prevent model bleeding. */
+export function wallHeight(_level: Level, _col: number, _row: number, tileset?: TilesetSpec): number {
   const scale = tileset?.wallHeightScale ?? 1;
-  let base = WALLS.height * scale;
-  if (r < 0.06) base *= 0.58;
-  else if (r < 0.16) base *= 0.85;
-  // Stepped terrace lift for outer wall cells not directly bordering playable floor.
-  const step = tileset?.terraceStep ?? 0.45;
-  if (step > 0) {
-    const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
-    let touchesFloor = false;
-    for (let d = 0; d < 6; d++) {
-      const [dc, dr] = dirs[d] as readonly [number, number];
-      const nc = col + dc;
-      const nr = row + dr;
-      if (
-        nc >= 0 &&
-        nr >= 0 &&
-        nc < level.w &&
-        nr < level.h &&
-        level.tiles[cellIndex(level, nc, nr)] === Tile.FLOOR
-      ) {
-        touchesFloor = true;
-        break;
-      }
-    }
-    if (!touchesFloor) base += step * (0.6 + r * 0.9);
-  }
-  return base;
+  return Math.max(3.2, WALLS.height * scale);
 }
 
 /** Tile width/height of each spatial terrain chunk (32x32 hex cells, ~16 chunks on 128x128 sectors). */
@@ -65,10 +38,11 @@ export interface WallChunkGeometry {
 
 function computeWallHeights(level: Level, tileset?: TilesetSpec): Float32Array {
   const heights = new Float32Array(level.w * level.h);
+  const ceilH = wallHeight(level, 0, 0, tileset);
   for (let row = 0; row < level.h; row++) {
     for (let col = 0; col < level.w; col++) {
-      if ((level.tiles[cellIndex(level, col, row)] ?? 0) === Tile.WALL) {
-        heights[cellIndex(level, col, row)] = wallHeight(level, col, row, tileset);
+      if ((level.tiles[cellIndex(level, col, row)] ?? 0) !== Tile.FLOOR) {
+        heights[cellIndex(level, col, row)] = ceilH;
       }
     }
   }
@@ -103,20 +77,39 @@ function buildWallRegion(
   for (let row = rowStart; row < rowEnd; row++) {
     const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
     for (let col = colStart; col < colEnd; col++) {
-      if (tile(col, row) !== Tile.WALL) continue;
+      const t = tile(col, row);
+      if (t === Tile.FLOOR) continue;
       const h = hAt(col, row);
       hexToWorld(col, row, c);
 
+      // Solid watertight ceiling cap over every unwalkable cell (Tile.WALL and Tile.VOID)
+      // using a 4-triangle fan (CCW upward normal (0, 1, 0)) so nothing bleeds through.
+      const baseV = pos.length / 3;
+      for (let d = 0; d < 6; d++) {
+        pos.push(c.x + (HEX_CORNER_X[d] as number), h, c.z + (HEX_CORNER_Z[d] as number));
+        nrm.push(0, 1, 0);
+        uv.push(0.5, 0.5);
+        exp.push(0, 0, 0, 0);
+      }
+      idx.push(
+        baseV,
+        baseV + 2,
+        baseV + 1,
+        baseV,
+        baseV + 3,
+        baseV + 2,
+        baseV,
+        baseV + 4,
+        baseV + 3,
+        baseV,
+        baseV + 5,
+        baseV + 4,
+      );
+
+      // Vertical wall sides on edges bordering walkable Tile.FLOOR.
       for (let d = 0; d < 6; d++) {
         const [dc, dr] = dirs[d] as readonly [number, number];
-        const nt = tile(col + dc, row + dr);
-        let base = -1;
-        if (nt === Tile.FLOOR) base = 0;
-        else if (nt === Tile.WALL) {
-          const nh = hAt(col + dc, row + dr);
-          if (nh < h - 0.01) base = nh;
-        }
-        const open = base === 0 ? 1 : 0;
+        if (tile(col + dc, row + dr) !== Tile.FLOOR) continue;
 
         const dNext = (d + 1) % 6;
         const ax = c.x + (HEX_CORNER_X[d] as number);
@@ -124,30 +117,19 @@ function buildWallRegion(
         const bx = c.x + (HEX_CORNER_X[dNext] as number);
         const bz = c.z + (HEX_CORNER_Z[dNext] as number);
 
-        // Top hex wedge (one triangle per edge so per-edge `open` exposure is razor-sharp).
-        const tv = pos.length / 3;
-        pos.push(c.x, h, c.z, bx, h, bz, ax, h, az);
-        nrm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
-        uv.push(0.5, 0.5, 1, 1, 1, 0);
-        exp.push(0, 0, 0, 0, open, 0, 0, 0, open, 0, 0, 0);
-        idx.push(tv, tv + 1, tv + 2);
-
-        // Side face along hex edge `d` facing outward normal (HEX_EDGE_NX[d], 0, HEX_EDGE_NZ[d]).
-        if (base >= 0) {
-          const sv = pos.length / 3;
-          const nx = HEX_EDGE_NX[d] as number;
-          const nz = HEX_EDGE_NZ[d] as number;
-          // Outward-facing CCW quad: bottom-B -> bottom-A -> top-A -> top-B.
-          const u0 = (col + row) * sideLen;
-          const u1 = u0 + sideLen;
-          pos.push(bx, base, bz, ax, base, az, ax, h, az, bx, h, bz);
-          for (let k = 0; k < 4; k++) {
-            nrm.push(nx, 0, nz);
-            exp.push(0, 0, 0, 0);
-          }
-          uv.push(u0, base, u1, base, u1, h, u0, h);
-          idx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
+        const sv = pos.length / 3;
+        const nx = HEX_EDGE_NX[d] as number;
+        const nz = HEX_EDGE_NZ[d] as number;
+        // Outward-facing CCW quad: bottom-B -> bottom-A -> top-A -> top-B.
+        const u0 = (col + row) * sideLen;
+        const u1 = u0 + sideLen;
+        pos.push(bx, 0, bz, ax, 0, az, ax, h, az, bx, h, bz);
+        for (let k = 0; k < 4; k++) {
+          nrm.push(nx, 0, nz);
+          exp.push(0, 0, 0, 0);
         }
+        uv.push(u0, 0, u1, 0, u1, h, u0, h);
+        idx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
       }
     }
   }
