@@ -28,6 +28,9 @@ export class KeyLight {
   private readonly up = new THREE.Vector3();
   private readonly snapped = new THREE.Vector3();
   private readonly texel: number;
+  private lastRs = Number.NaN;
+  private lastUs = Number.NaN;
+  private lastD = Number.NaN;
 
   constructor(parent: THREE.Object3D, shadowMapSize: number, tileset?: TilesetSpec) {
     const isWhite = tileset?.whiteMode ?? false;
@@ -74,6 +77,10 @@ export class KeyLight {
     const d = this.dir.x * x + this.dir.z * z;
     const rs = Math.round(r / this.texel) * this.texel;
     const us = Math.round(u / this.texel) * this.texel;
+    if (rs === this.lastRs && us === this.lastUs && Math.abs(d - this.lastD) < 0.05) return;
+    this.lastRs = rs;
+    this.lastUs = us;
+    this.lastD = d;
     this.snapped
       .copy(this.right)
       .multiplyScalar(rs)

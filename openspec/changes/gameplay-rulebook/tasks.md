@@ -1,10 +1,10 @@
 ## 1. Game loop
-- [ ] 1.1 Tests cover every scenario in specs/game-loop/spec.md
-- [ ] 1.2 Confirm the frame clamp (0.1 s, at most 6 steps) or change it in code and spec together
+- [x] 1.1 Tests cover every scenario in specs/game-loop/spec.md
+- [x] 1.2 Confirm the frame clamp (0.1 s, at most 6 steps) or change it in code and spec together
 
 ## 2. Player movement
-- [ ] 2.1 Tests cover every scenario in specs/player-movement/spec.md
-- [ ] 2.2 Check the per-step dodge table against `src/sim/tuning.ts`
+- [x] 2.1 Tests cover every scenario in specs/player-movement/spec.md
+- [x] 2.2 Check the per-step dodge table against `src/sim/tuning.ts`
 
 ## 3. Weapons
 - [ ] 3.1 Tests cover every scenario in specs/weapons/spec.md

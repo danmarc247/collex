@@ -94,8 +94,9 @@ export function createAdaptiveResolution(
         reset();
         return false;
       }
-      // Refresh interval: follows a shorter frame at once, a longer one only very slowly.
-      refresh = Math.min(frameMs, refresh + (frameMs - refresh) * 0.002);
+      // Refresh interval: follows a shorter frame at once, and drifts back up slowly, capped at
+      // 60 Hz (16.67 ms) so a GPU stuck at 30 fps never tricks the governor into a 30 Hz target.
+      refresh = Math.min(frameMs, Math.min(1000 / 60, refresh + (frameMs - refresh) * 0.002));
       refresh = Math.min(50, Math.max(4, refresh));
       smoothed += (frameMs - smoothed) * c.smoothing;
       const seconds = frameMs / 1000;

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Unit Tests, Build & OpenSpec
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22.20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint & format check (Biome)
+        run: npm run lint
+
+      - name: Run unit & architecture tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Validate OpenSpec changes and specs
+        run: npx openspec validate --all

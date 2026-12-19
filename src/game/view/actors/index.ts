@@ -132,7 +132,10 @@ interface Actor {
   z: number;
   cast: CastMember | null;
   frameSkip: number;
+  castingShadow: boolean;
 }
+
+const SHADOW_RANGE2 = 18 * 18;
 
 const ENEMY_WEAPON_KEY: Record<SkinnedEnemy, string> = {
   standin: 'enemy:standin',
@@ -287,6 +290,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       z: 0,
       cast: null,
       frameSkip: Math.floor(seed * CROWD.offscreenEvery),
+      castingShadow: false,
     };
   }
 
@@ -297,6 +301,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     a.weaponKey = key;
     if (!key || !a.rig.handR) return;
     a.weapon = weapons.attach(key, a.rig.handR, sizeMul);
+    if (a.weapon) a.weapon.castShadow = a.castingShadow;
   }
 
   function clearAll(): void {
@@ -413,19 +418,19 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       const state = (pl.state[id] ?? 'idle') as PlayerAnim;
       if (state === 'dodge' && Number.isNaN(a.dodgeAngle)) a.dodgeAngle = lastDodge.angle;
       if (state !== 'dodge') a.dodgeAngle = Number.NaN;
-      animatePlayer(a.rig, {
-        state,
-        steps: (pl.stateSteps[id] ?? 0) + alpha,
-        weapon: wc,
-        combo: pl.combo[id] ?? 0,
-        attackSteps: pl.attackSteps[id] ?? 0,
-        speed: pl.speed[id] ?? Math.hypot(vx, vz),
-        facing: face,
-        moveAngle: Math.atan2(vx, vz),
-        dodgeAngle: Number.isNaN(a.dodgeAngle) ? Math.atan2(vx, vz) : a.dodgeAngle,
-        seed: a.seed,
-        figureHeight: a.height,
-      });
+      playerAnimParams.state = state;
+      playerAnimParams.steps = (pl.stateSteps[id] ?? 0) + alpha;
+      playerAnimParams.weapon = wc;
+      playerAnimParams.combo = pl.combo[id] ?? 0;
+      playerAnimParams.attackSteps = pl.attackSteps[id] ?? 0;
+      playerAnimParams.speed = pl.speed[id] ?? Math.hypot(vx, vz);
+      playerAnimParams.facing = face;
+      const moveAngle = Math.atan2(vx, vz);
+      playerAnimParams.moveAngle = moveAngle;
+      playerAnimParams.dodgeAngle = Number.isNaN(a.dodgeAngle) ? moveAngle : a.dodgeAngle;
+      playerAnimParams.seed = a.seed;
+      playerAnimParams.figureHeight = a.height;
+      animatePlayer(a.rig, playerAnimParams);
     }
 
     // Skinned enemies (drones are instanced separately).
@@ -477,22 +482,17 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       const state = (en.state[id] ?? 'idle') as EnemyAnim;
       if (state === 'windup' && (en.stateSteps[id] ?? 0) === 0) a.windup = 0;
-      const speedMul = animateEnemy(
-        a.rig,
-        {
-          kind: sk,
-          state,
-          steps: (en.stateSteps[id] ?? 0) + alpha,
-          awake: !!en.awake[id],
-          speed: en.speed[id] ?? 0,
-          attack: en.attack[id] ?? 0,
-          windup: a.windup,
-          seed: a.seed,
-          figureHeight: a.height,
-          time: frame.time,
-        },
-        a.mem,
-      );
+      enemyAnimParams.kind = sk;
+      enemyAnimParams.state = state;
+      enemyAnimParams.steps = (en.stateSteps[id] ?? 0) + alpha;
+      enemyAnimParams.awake = !!en.awake[id];
+      enemyAnimParams.speed = en.speed[id] ?? 0;
+      enemyAnimParams.attack = en.attack[id] ?? 0;
+      enemyAnimParams.windup = a.windup;
+      enemyAnimParams.seed = a.seed;
+      enemyAnimParams.figureHeight = a.height;
+      enemyAnimParams.time = frame.time;
+      const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
     }
 
@@ -564,13 +564,38 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+  const playerAnimParams = {
+    state: 'idle' as PlayerAnim,
+    steps: 0,
+    weapon: 'halberd' as WeaponClass,
+    combo: 0,
+    attackSteps: 0,
+    speed: 0,
+    facing: 0,
+    moveAngle: 0,
+    dodgeAngle: 0,
+    seed: 0,
+    figureHeight: PLAYER_HEIGHT,
+  };
+  const enemyAnimParams = {
+    kind: 'standin' as SkinnedEnemy,
+    state: 'idle' as EnemyAnim,
+    steps: 0,
+    awake: false,
+    speed: 0,
+    attack: 0,
+    windup: 0,
+    seed: 0,
+    figureHeight: PLAYER_HEIGHT,
+    time: 0,
+  };
 
   function runMixers(frame: FrameInfo): void {
     // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
     // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
     sorted.length = 0;
     for (const a of actors.values()) sorted.push(a);
-    sorted.sort(byDistance);
+    if (sorted.length > 1) sorted.sort(byDistance);
     const hide2 = CROWD.hideDistance * CROWD.hideDistance;
     viewProj.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse);
     viewFrustum.setFromProjectionMatrix(viewProj, ctx.camera.coordinateSystem, ctx.camera.reversedDepth);
@@ -583,11 +608,15 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (hidden) {
         if (a.rig.root.parent) a.rig.root.removeFromParent();
       } else if (!a.rig.root.parent) group.add(a.rig.root);
-      const castShadow = !hidden && shadows < ctx.quality.shadowCasters;
+      const inShadowRange = a.type === 'player' || a.dist2 <= SHADOW_RANGE2;
+      const castShadow = !hidden && inShadowRange && shadows < ctx.quality.shadowCasters;
       if (castShadow) shadows++;
-      a.rig.mesh.castShadow = castShadow;
-      a.sciFiChassis?.setShadow(castShadow);
-      if (a.weapon) a.weapon.castShadow = castShadow;
+      if (castShadow !== a.castingShadow) {
+        a.castingShadow = castShadow;
+        a.rig.mesh.castShadow = castShadow;
+        a.sciFiChassis?.setShadow(castShadow);
+        if (a.weapon) a.weapon.castShadow = castShadow;
+      }
       viewSphere.center.set(a.x, 1, a.z);
       const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
       const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
@@ -724,6 +753,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       drones.dispose();
       afterimages?.dispose();
       weapons.dispose();
+      ornaments.dispose();
       disposeSharedChassis();
       for (const mc of merged.values()) {
         mc.geometry.dispose();

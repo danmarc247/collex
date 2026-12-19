@@ -16,9 +16,9 @@ an OpenSpec change.
 |---|---|
 | Sender | Antigravity |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, ~16:40 |
-| Trigger | Build 137 handoff update (`Collex-hw7` dark floors wired/verified, `Collex-20s` bench coverage, `Collex-jv3` docs, `DESIGN.md` & `mood.md`, WebGPU 3D combat text) |
-| Trace | `git log origin/main..main` shows what is local and not pushed. Last push: commit `76a3ae8`, 19 Dec 2026. Last full `npm run verify`: Build 135, commit `2e61477`. Current build: 137 |
+| Written | 19 Dec 2026, ~17:32 |
+| Trigger | Build 139 milestone: 60 FPS lock (`Collex-awq`/`mmu`/`6dv`/`kwp`/`bdf`), 174 packaged assets (`ASSETS_GALLERY.md` + Debug `ASSET GALLERY` tab, 17 enemy GLBs, 6 boss GLBs, 5 weapon GLBs, Hero K-04 GLB, 22 landmark GLBs, 34 props, 7 murals, 24 PBR texture sets), Medusa Fresnel undulation (`Collex-dgt.18`), conditional affixes (`Collex-6kn`), WebGPU `Line2NodeMaterial` (`Collex-vmr`), CI (`Collex-wwz`), Music manifest (`Collex-z4t`), `beads-parallel` skill, and 111+ new rulebook/asset/browser tests |
+| Trace | `git log origin/main..main` shows what is local and not pushed. Last push: Build 139 on `main` + `bd dolt push` + `dist-stable/` on port `4173`. Current build: 139 |
 
 ## 2. Rules in force (inherit these)
 

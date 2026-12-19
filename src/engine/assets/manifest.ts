@@ -21,7 +21,11 @@ export type SurfaceId =
   | 'ph_rusty_metal'
   | 'ph_slate'
   | 'ph_terrazzo'
-  | 'ph_white_plaster';
+  | 'ph_white_plaster'
+  | 'ph_extra_metal_grate_rusty'
+  | 'ph_extra_ribbed_concrete_wall'
+  | 'ph_extra_clean_asphalt'
+  | 'ph_extra_dark_rock';
 export interface CharacterAsset {
   file: string;
   anim: string;
@@ -251,5 +255,33 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     orm: 'assets/textures/ph_white_plaster_orm.webp',
     bytes: 575502,
     tile: 3,
+  },
+  ph_extra_metal_grate_rusty: {
+    color: 'assets/textures/ph_extra_metal_grate_rusty_color.webp',
+    normal: 'assets/textures/ph_extra_metal_grate_rusty_normal.webp',
+    orm: 'assets/textures/ph_extra_metal_grate_rusty_orm.webp',
+    bytes: 645356,
+    tile: 2.5,
+  },
+  ph_extra_ribbed_concrete_wall: {
+    color: 'assets/textures/ph_extra_ribbed_concrete_wall_color.webp',
+    normal: 'assets/textures/ph_extra_ribbed_concrete_wall_normal.webp',
+    orm: 'assets/textures/ph_extra_ribbed_concrete_wall_orm.webp',
+    bytes: 634276,
+    tile: 3.0,
+  },
+  ph_extra_clean_asphalt: {
+    color: 'assets/textures/ph_extra_clean_asphalt_color.webp',
+    normal: 'assets/textures/ph_extra_clean_asphalt_normal.webp',
+    orm: 'assets/textures/ph_extra_clean_asphalt_orm.webp',
+    bytes: 446778,
+    tile: 3.0,
+  },
+  ph_extra_dark_rock: {
+    color: 'assets/textures/ph_extra_dark_rock_color.webp',
+    normal: 'assets/textures/ph_extra_dark_rock_normal.webp',
+    orm: 'assets/textures/ph_extra_dark_rock_orm.webp',
+    bytes: 427872,
+    tile: 3.5,
   },
 };

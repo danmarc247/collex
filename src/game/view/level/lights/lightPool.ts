@@ -24,6 +24,7 @@ export class LightPool {
   private readonly taken: Uint8Array;
   private readonly heldFlags: Uint8Array;
   private readonly wantedFlags: Uint8Array;
+  private readonly gradeColorObj: THREE.Color | null;
   private first = true;
 
   constructor(
@@ -31,7 +32,7 @@ export class LightPool {
     size: number,
     parent: THREE.Object3D,
     private readonly intensityMult = 1,
-    private readonly gradeColor: number | null = null,
+    gradeColor: number | null = null,
   ) {
     const n = Math.max(0, size);
     for (let i = 0; i < n; i++) {
@@ -50,6 +51,7 @@ export class LightPool {
     this.taken = new Uint8Array(level.lights.length);
     this.heldFlags = new Uint8Array(level.lights.length);
     this.wantedFlags = new Uint8Array(level.lights.length);
+    this.gradeColorObj = gradeColor !== null ? new THREE.Color(gradeColor) : null;
   }
 
   update(levels: Float32Array, fx: number, fz: number, dt: number): void {
@@ -144,8 +146,8 @@ export class LightPool {
         this.slotApplied[s] = li;
         p.position.set(l.x, Math.max(0.4, l.y - 0.15), l.z);
         p.color.setHex(l.color);
-        if (this.gradeColor !== null) {
-          p.color.lerp(new THREE.Color(this.gradeColor), 0.32);
+        if (this.gradeColorObj !== null) {
+          p.color.lerp(this.gradeColorObj, 0.32);
         }
         p.distance = l.radius * LIGHT_POOL.distanceScale;
       }

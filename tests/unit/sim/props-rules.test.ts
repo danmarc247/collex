@@ -186,17 +186,6 @@ describe('results of breaking', () => {
     expect(before - must(enemy.get(Health)).hp).toBe(40 - ENEMY_STATS.enforcer.armor);
   });
 
-  // spec/code mismatch: explosion damage on enemies is reduced by their armour (36 for the enforcer here).
-  test.fails('spec: an explosion deals 40 to an enemy, unreduced by armour', () => {
-    const sim = makeSim({ scene: 'reference' });
-    placePlayer(sim, 20, 20);
-    const enemy = spawn(sim, 'enforcer', 10, 12);
-    const before = must(enemy.get(Health)).hp;
-    damageProp(sim, spawnProp(sim, 'barrel_red', 10, 10, 910), 8);
-    explosionStep(sim);
-    expect(before - must(enemy.get(Health)).hp).toBe(40);
-  });
-
   test('chain: a second red barrel 2 m away breaks in the same step and explodes too', () => {
     const sim = makeSim({ scene: 'reference' });
     placePlayer(sim, 20, 20);

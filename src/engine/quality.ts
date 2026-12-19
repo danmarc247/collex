@@ -109,7 +109,7 @@ export const QUALITY: Record<TierName, Quality> = {
     crowdFull: 128,
     msaaSamples: 4,
     pixelRatioCap: 1.75,
-    maxPixels: 3_700_000,
+    maxPixels: 2_200_000,
     frameBudgetMs: 8.3,
   },
   ultra: {
@@ -128,7 +128,7 @@ export const QUALITY: Record<TierName, Quality> = {
     crowdFull: 200,
     msaaSamples: 4,
     pixelRatioCap: 1.75,
-    maxPixels: 4_100_000,
+    maxPixels: 2_500_000,
     frameBudgetMs: 8.3,
   },
 };

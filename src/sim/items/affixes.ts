@@ -2,10 +2,14 @@ import type { ItemSlot, StatKey, Tier, WeaponClass } from './types';
 
 export type AffixGroup = 'flat' | 'plain' | 'conditional' | 'refund' | 'paradox';
 
+export type AffixCondition = 'targetStaggered' | 'targetElite' | 'rifleStill' | 'inPaint' | 'afterDodge';
+
 export interface AffixDef {
   id: string;
   stat: StatKey;
   group: AffixGroup;
+  /** Condition required for conditional affixes to contribute to stats. */
+  condition?: AffixCondition;
   kinds: readonly ItemSlot[];
   /** Weapon classes it is limited to (weapons only). */
   classes?: readonly WeaponClass[];
@@ -172,6 +176,7 @@ export const AFFIXES: readonly AffixDef[] = [
     id: 'crit_vs_staggered',
     stat: 'critPct',
     group: 'conditional',
+    condition: 'targetStaggered',
     kinds: ['weapon', 'head'],
     min: 10,
     max: 22,
@@ -182,6 +187,7 @@ export const AFFIXES: readonly AffixDef[] = [
     id: 'dmg_vs_elites',
     stat: 'damagePct',
     group: 'conditional',
+    condition: 'targetElite',
     kinds: ['weapon'],
     min: 8,
     max: 18,
@@ -192,6 +198,7 @@ export const AFFIXES: readonly AffixDef[] = [
     id: 'crit_still',
     stat: 'stillCritPct',
     group: 'conditional',
+    condition: 'rifleStill',
     kinds: ['weapon'],
     classes: ['rifle'],
     min: 12,
@@ -203,6 +210,7 @@ export const AFFIXES: readonly AffixDef[] = [
     id: 'armor_in_paint',
     stat: 'armor',
     group: 'conditional',
+    condition: 'inPaint',
     kinds: ARMOR,
     min: 3,
     max: 7,
@@ -213,6 +221,7 @@ export const AFFIXES: readonly AffixDef[] = [
     id: 'speed_after_dodge',
     stat: 'moveSpeedPct',
     group: 'conditional',
+    condition: 'afterDodge',
     kinds: ['boots', 'gloves', 'lanyard', 'chest'],
     min: 4,
     max: 9,

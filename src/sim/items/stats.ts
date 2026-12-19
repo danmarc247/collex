@@ -1,4 +1,6 @@
 import { linear } from '../curves';
+import { RIFLE_STILL } from '../tuning';
+import { AFFIX_BY_ID, type AffixCondition, isConditional } from './affixes';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
@@ -9,8 +11,65 @@ import {
   VALUE_PER_AFFIX,
   VALUE_PER_CALIBRATION,
 } from './tuning';
-import type { EffectId, InventoryState, Item, StatKey, Stats } from './types';
+import type { EffectId, InventoryState, Item, StatKey, Stats, WeaponClass } from './types';
 import { ITEM_SLOTS, STAT_KEYS } from './types';
+
+/** Number of steps after a dodge starts during which post-dodge conditional affixes stay active (2 s at 60 Hz). */
+export const DODGE_BUFF_STEPS = 120;
+
+/** Runtime state used to evaluate conditional affixes on equipped items. */
+export interface StatConditions {
+  /** True when the target of the current hit is in the staggered state. */
+  targetStaggered?: boolean;
+  /** True when the target of the current hit is an elite. */
+  targetElite?: boolean;
+  /** Equipped weapon class; defaults to `equipped.weapon?.weaponClass ?? null` in `sheet` / `conditionalStats`. */
+  weaponClass?: WeaponClass | null;
+  /** Steps the player has stood completely still. */
+  stillSteps?: number;
+  /** True when the player is standing on a painted floor cell. */
+  inPaint?: boolean;
+  /** Steps elapsed since the last dodge started (active for `0..DODGE_BUFF_STEPS`). */
+  stepsSinceDodge?: number;
+}
+
+function isConditionMet(condition: AffixCondition, conditions?: StatConditions): boolean {
+  if (!conditions) return false;
+  switch (condition) {
+    case 'targetStaggered':
+      return conditions.targetStaggered === true;
+    case 'targetElite':
+      return conditions.targetElite === true;
+    case 'rifleStill':
+      return conditions.weaponClass === 'rifle' && (conditions.stillSteps ?? 0) >= RIFLE_STILL.fullSteps;
+    case 'inPaint':
+      return conditions.inPaint === true;
+    case 'afterDodge':
+      return (
+        conditions.stepsSinceDodge !== undefined &&
+        conditions.stepsSinceDodge >= 0 &&
+        conditions.stepsSinceDodge <= DODGE_BUFF_STEPS
+      );
+  }
+}
+
+/** Whether an affix contributes under the given runtime conditions. Unconditional affixes are always active. */
+export function isAffixActive(affixId: string, conditions?: StatConditions): boolean {
+  const def = AFFIX_BY_ID.get(affixId);
+  if (def?.group !== 'conditional') return true;
+  if (!def.condition) return false;
+  return isConditionMet(def.condition, conditions);
+}
+
+function resolveConditions(
+  equipped: InventoryState['equipped'],
+  conditions?: StatConditions,
+): StatConditions | undefined {
+  if (!conditions) return undefined;
+  return conditions.weaponClass !== undefined
+    ? conditions
+    : { ...conditions, weaponClass: equipped.weapon?.weaponClass ?? null };
+}
 
 function add(out: Stats, key: StatKey, v: number): void {
   out[key] = (out[key] ?? 0) + v;
@@ -27,14 +86,20 @@ export function calibratedStats(item: Item): Stats {
   return out;
 }
 
-/** Total stats of everything equipped: calibrated base stats, affixes and socketed gems. */
-export function sheet(equipped: InventoryState['equipped']): Stats {
+/**
+ * Total stats of everything equipped: calibrated base stats, active affixes and socketed gems.
+ * Conditional affixes are excluded unless `conditions` is provided and their condition holds.
+ */
+export function sheet(equipped: InventoryState['equipped'], conditions?: StatConditions): Stats {
   const out: Stats = {};
+  const resolved = resolveConditions(equipped, conditions);
   for (const slot of ITEM_SLOTS) {
     const item = equipped[slot];
     if (!item) continue;
     for (const [k, v] of Object.entries(calibratedStats(item)) as [StatKey, number][]) add(out, k, v);
-    for (const af of item.affixes) add(out, af.stat, af.value);
+    for (const af of item.affixes) {
+      if (isAffixActive(af.id, resolved)) add(out, af.stat, af.value);
+    }
     if (item.sockets) {
       for (const gem of [item.sockets.lens, item.sockets.cue]) {
         if (!gem) continue;
@@ -43,6 +108,20 @@ export function sheet(equipped: InventoryState['equipped']): Stats {
           if (v !== undefined) add(out, k, v);
         }
       }
+    }
+  }
+  return out;
+}
+
+/** Stats contributed solely by conditional affixes whose conditions hold. */
+export function conditionalStats(equipped: InventoryState['equipped'], conditions: StatConditions): Stats {
+  const out: Stats = {};
+  const resolved = resolveConditions(equipped, conditions);
+  for (const slot of ITEM_SLOTS) {
+    const item = equipped[slot];
+    if (!item) continue;
+    for (const af of item.affixes) {
+      if (isConditional(af.id) && isAffixActive(af.id, resolved)) add(out, af.stat, af.value);
     }
   }
   return out;

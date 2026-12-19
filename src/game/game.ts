@@ -112,7 +112,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, quality);
   // The one place that sets the pixel ratio: the tier's capped base times the adaptive scale.
   // The adaptive scale runs in the real-time loop only; test mode stays at 1.
-  const adaptive = createAdaptiveResolution({ budgetMs: quality.frameBudgetMs });
+  const adaptive = createAdaptiveResolution({
+    budgetMs: quality.frameBudgetMs,
+    overFactor: 1.1,
+    overSeconds: 0.65,
+    down: 0.85,
+  });
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
@@ -242,13 +247,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- per-frame state ---------- */
   const actions: Actions = noActions();
   const testActions: Partial<Actions> = {};
-  const frameEvents: SimEvent[] = [];
+  let frameEvents: SimEvent[] = [];
+  let eventsBuf: SimEvent[] = [];
   const focus = { x: sim.level.start.x, z: sim.level.start.z };
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: { x: number; z: number } | null = null;
+  const frameInfo: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus, azimuth: 0 };
+  const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0 };
+  const viewportSize = { w: 0, h: 0 };
+  const titleBg = new THREE.Color(0x000000);
+  const mixZones: Partial<Record<Zone, number>> = {};
+  const mixResult: AudioMix = { zones: mixZones, combat: 0, compliance: 0, friction: 0, menu: false };
+  let cachedLevelGroup: THREE.Object3D | null = null;
   let accumulator = 0;
   let hitStop = 0;
   let pulse = 0;
@@ -266,10 +279,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
+    cachedLevelGroup = null;
     for (const v of views) v.dispose();
     views = [];
     sync.reset();
     views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
+    cachedLevelGroup = scene.getObjectByName('level') ?? null;
     audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
     const p = playerPosition(1);
     if (!testMode && flow.state === 'playing' && sim.level.theme !== 'hub') {
@@ -293,7 +308,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
   function simStep(a: Actions): void {
-    a.commands.push(...pending.splice(0));
+    if (pending.length > 0) {
+      for (const cmd of pending) a.commands.push(cmd);
+      pending.length = 0;
+    }
     step(sim, a);
     for (const e of sim.events) {
       frameEvents.push(e);
@@ -487,10 +505,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   function mixFor(p: { x: number; z: number }): AudioMix {
     const r = run();
-    const zones: Partial<Record<Zone, number>> = {};
+    for (const k in mixZones) delete mixZones[k as Zone];
     const { col: cx, row: cz } = worldToHex(p.x, p.z);
-    const room = sim.level.rooms.find((m) => cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h);
-    if (room) zones[room.zone] = 1;
+    const rooms = sim.level.rooms;
+    for (let i = 0; i < rooms.length; i++) {
+      const m = rooms[i];
+      if (m && cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h) {
+        mixZones[m.zone] = 1;
+        break;
+      }
+    }
     let awake = 0;
     const range2 = GAME.combatRange ** 2;
     sim.world.query(Enemy, Position).forEach((e) => {
@@ -498,13 +522,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       const q = e.get(Position);
       if (E?.awake && q && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < range2) awake++;
     });
-    return {
-      zones,
-      combat: Math.min(1, awake / 8),
-      compliance: (r?.compliance ?? 0) / 100,
-      friction: (r?.friction ?? 0) / 100,
-      menu: hud.capturesInput() || flow.state !== 'playing',
-    };
+    mixResult.combat = Math.min(1, awake / 8);
+    mixResult.compliance = (r?.compliance ?? 0) / 100;
+    mixResult.friction = (r?.friction ?? 0) / 100;
+    mixResult.menu = hud.capturesInput() || flow.state !== 'playing';
+    return mixResult;
   }
 
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
@@ -512,13 +534,22 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const t = tick();
     const p = playerPosition(alpha);
     const time = Math.max(0, (t - 1 + alpha) / 60);
-    const events = frameEvents.splice(0);
+    // Swap event buffers to avoid allocating a fresh array via splice(0) every frame.
+    const events = frameEvents;
+    frameEvents = eventsBuf;
+    frameEvents.length = 0;
+    eventsBuf = events;
     feedback(events);
 
     const playing = flow.state === 'playing';
     rig.update(p, playing && !hud.capturesInput() ? aim : null, dt, time);
-    const frame: FrameInfo = { tick: t, alpha, time, dt, focus: p, azimuth: rig.azimuth };
-    if (!rebuilding) for (const v of views) v.update(sim, events, frame);
+    frameInfo.tick = t;
+    frameInfo.alpha = alpha;
+    frameInfo.time = time;
+    frameInfo.dt = dt;
+    frameInfo.focus = p;
+    frameInfo.azimuth = rig.azimuth;
+    if (!rebuilding) for (const v of views) v.update(sim, events, frameInfo);
 
     const r = run();
     if (godMode) {
@@ -551,10 +582,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       playing && !hud.capturesInput() && !testMode ? actions.moveTo : null,
     );
 
-    const listener: ListenerState = { x: p.x, z: p.z, azimuth: rig.azimuth, tick: t };
     if (audio) {
-      audio.handle(events, listener);
-      audio.update(listener, mixFor(p), dt);
+      listenerState.x = p.x;
+      listenerState.z = p.z;
+      listenerState.azimuth = rig.azimuth;
+      listenerState.tick = t;
+      audio.handle(events, listenerState);
+      audio.update(listenerState, mixFor(p), dt);
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
@@ -568,41 +602,33 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
     }
 
-    const patch = sync.build(
-      sim,
-      events,
-      rig,
-      p,
-      { w: canvas.clientWidth || window.innerWidth, h: canvas.clientHeight || window.innerHeight },
-      dt,
-    );
+    viewportSize.w = canvas.clientWidth || window.innerWidth;
+    viewportSize.h = canvas.clientHeight || window.innerHeight;
+    const patch = sync.build(sim, events, rig, p, viewportSize, dt);
     if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
     if (r && r.scene !== 'hub' && store.getState().openStation) patch.openStation = null;
-    const conversation = modules.narrator?.conversation?.() ?? null;
-    store.setState({
-      ...patch,
-      flow: flow.state,
-      decay,
-      conversation,
-      collapsePhase: collapse.phase,
-      fps: opts.showFps ? fps : 0,
-    });
+    else delete patch.openStation;
+    patch.flow = flow.state;
+    patch.decay = decay;
+    patch.conversation = modules.narrator?.conversation?.() ?? null;
+    patch.collapsePhase = collapse.phase;
+    patch.fps = opts.showFps ? fps : 0;
+    store.setState(patch);
 
     // Live 3D Splintered-Web Title Sculpture (ref-23.jpg) when on the title screen.
     const showTitleWeb = flow.state === 'title' && !testMode;
     titleSculpture.setVisible(showTitleWeb);
+    if (!cachedLevelGroup && !rebuilding) cachedLevelGroup = scene.getObjectByName('level') ?? null;
     if (showTitleWeb) {
-      const levelGrp = scene.getObjectByName('level');
-      if (levelGrp) levelGrp.visible = false;
-      scene.background = new THREE.Color(0x000000);
+      if (cachedLevelGroup) cachedLevelGroup.visible = false;
+      if (scene.background !== titleBg) scene.background = titleBg;
       rig.camera.position.set(0, 0, 8.2);
       rig.camera.lookAt(0, 0, 0);
       const px = input.pointer.x * 2 - 1;
       const py = -(input.pointer.y * 2 - 1);
       titleSculpture.update(performance.now() * 0.001, px, py);
-    } else {
-      const levelGrp = scene.getObjectByName('level');
-      if (levelGrp && !rebuilding) levelGrp.visible = true;
+    } else if (cachedLevelGroup && !rebuilding && !cachedLevelGroup.visible) {
+      cachedLevelGroup.visible = true;
     }
 
     // Update WebGPU batched particle bursts (three.quarks/webgpu) on combat hits & crits.

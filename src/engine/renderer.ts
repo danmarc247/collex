@@ -14,7 +14,12 @@ export interface Engine {
  * post-processing quad and the canvas need none. The pixel ratio is set by the game, per tier.
  */
 export async function createEngine(canvas: HTMLCanvasElement, forceWebGL: boolean): Promise<Engine> {
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL });
+  const renderer = new THREE.WebGPURenderer({
+    canvas,
+    antialias: false,
+    forceWebGL,
+    powerPreference: 'high-performance',
+  });
   await renderer.init();
   const backend: Backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'webgpu'

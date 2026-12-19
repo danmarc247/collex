@@ -27,7 +27,10 @@ export class PaintLayer {
     readonly w: number,
     readonly h: number,
   ) {
-    this.ppm = Math.min(PAINT.pixelsPerMetre, PAINT.maxSize / Math.max(w, h));
+    // Cap dynamic paint canvas at 512px per side (1 MB RGBA vs 4 MB at 1024px) to cut per-combat
+    // texture re-upload bandwidth by 4x while preserving smooth linear-filtered floor paint.
+    const maxDim = Math.min(PAINT.maxSize, 512);
+    this.ppm = Math.min(PAINT.pixelsPerMetre, maxDim / Math.max(w, h));
     this.canvas = document.createElement('canvas');
     this.canvas.width = Math.max(4, Math.ceil(w * this.ppm));
     this.canvas.height = Math.max(4, Math.ceil(h * this.ppm));

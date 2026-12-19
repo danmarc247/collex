@@ -66,11 +66,11 @@ A broken crate SHALL drop scrip of 2 to 6 from the loot random stream. A broken 
 - **THEN** Friction rises by 8 and a redaction drop appears
 
 ### Requirement: Barrel explosions chain
-An explosion SHALL have radius 3.5 m and deal 40 damage (before armour for the player) to every enemy, the player and every breakable prop inside it, with enemy knockback 1.5 m. Explosions SHALL run in order until none is queued, at most 256 per step.
+An explosion SHALL have radius 3.5 m and deal 40 damage (before armour, flat for enemies and percentage for the player) to every enemy, the player and every breakable prop inside it, with enemy knockback 1.5 m. Explosions SHALL run in order until none is queued, at most 256 per step.
 
 #### Scenario: Enemy in range
 - **WHEN** a red barrel explodes with an enemy 2 m away
-- **THEN** the enemy takes 40 damage and an explosion event with radius 3.5 is emitted
+- **THEN** the enemy takes 40 damage minus its flat armour (at least 1) and an explosion event with radius 3.5 is emitted
 
 #### Scenario: Chain
 - **WHEN** two red barrels stand 2 m apart and one is broken

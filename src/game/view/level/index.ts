@@ -44,6 +44,7 @@ import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
+import { propSpecsFor } from './props/tilesetProps';
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
@@ -190,18 +191,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       uniforms,
     );
     // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
-    const propSpecs: readonly [PropKind, string, number, number][] = tier.detail
-      ? [
-          ['crate', 'ph_old_military_crate', 0.85, 0xd8dce0],
-          ['barrel', 'ph_barrel_03', 1.05, 0xd8dce0],
-          ['barrel_red', 'ph_barrel_03', 1.05, 0xd12c38],
-          ['dumpster', 'ph_plastic_container', 1.0, 0xd4d8dc],
-          ['ac_unit', 'ph_utility_box_01', 1.15, 0xd4d8dc],
-          ['terminal', 'ph_utility_box_01', 1.2, 0xc8d8e4],
-          ['floodlight_stand', 'ph_industrial_pipe_lamp', 1.5, 0xd8dce0],
-          ['rubble', 'ph_concrete_road_barrier_02', 0.95, 0xc8ccd0],
-        ]
-      : [];
+    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
     const loadedProps = await Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
     if (disposed) return;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};

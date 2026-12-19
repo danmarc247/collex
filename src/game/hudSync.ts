@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
-import type { WeaponClass } from '../sim/items/types';
+import type { Currencies, WeaponClass } from '../sim/items/types';
 import { PLACE_NAMES } from '../sim/level';
 import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
@@ -18,7 +18,14 @@ import {
   VendorStock,
 } from '../sim/traits';
 import type { CameraRig } from './camera';
-import { createThreatMemory, type MinimapRoom, type MinimapThreat, packCentres } from './hud/minimap/data';
+import {
+  createThreatMemory,
+  type MinimapFeed,
+  type MinimapPack,
+  type MinimapRoom,
+  type MinimapThreat,
+  packCentres,
+} from './hud/minimap/data';
 import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
 import { stationName } from './hud/strings';
 
@@ -35,20 +42,25 @@ export const HUD_SYNC = {
   lootLabelRange: 14,
   floatLifetime: 0.9,
   maxBarks: 6,
+  /** Interval (seconds) between full minimap dot/pack/threat rescans when idle. */
+  minimapScanInterval: 0.045,
 } as const;
 
 /** Interact prompts. Station names come from the panel titles via `stationName`, so they cannot drift. */
-const PROMPTS: Record<StationKind, string> = {
-  merchant: `F  Talk to ${stationName('merchant')}`,
-  gaffer: `F  Talk to ${stationName('gaffer')}`,
-  supervisor: `F  Approach ${stationName('supervisor')}`,
-  vending: `F  Use ${stationName('vending')}`,
-  proptable: `F  Use ${stationName('proptable')}`,
-  dubbing: `F  Enter ${stationName('dubbing')}`,
-  gate: 'F  Open the gate schedule',
-  exit: 'F  Leave the sector',
+const PROMPT_OBJS: Record<StationKind, { station: StationKind; text: string }> = {
+  merchant: { station: 'merchant', text: `F  Talk to ${stationName('merchant')}` },
+  gaffer: { station: 'gaffer', text: `F  Talk to ${stationName('gaffer')}` },
+  supervisor: { station: 'supervisor', text: `F  Approach ${stationName('supervisor')}` },
+  vending: { station: 'vending', text: `F  Use ${stationName('vending')}` },
+  proptable: { station: 'proptable', text: `F  Use ${stationName('proptable')}` },
+  dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing')}` },
+  gate: { station: 'gate', text: 'F  Open the gate schedule' },
+  exit: { station: 'exit', text: 'F  Leave the sector' },
 };
-const EXIT_LOCKED = 'Exit sealed. The scene is not finished.';
+const EXIT_LOCKED_PROMPT: { station: StationKind; text: string } = {
+  station: 'exit',
+  text: 'Exit sealed. The scene is not finished.',
+};
 
 interface LiveFloat extends FloatText {
   wx: number;
@@ -73,7 +85,8 @@ export interface HudSync {
 
 export function createHudSync(v3: THREE.Vector3): HudSync {
   let nextId = 1;
-  let floats: LiveFloat[] = [];
+  const floats: LiveFloat[] = [];
+  const floatOut: FloatText[] = [];
   let barks: Bark[] = [];
   let mapRev = 0;
   let lastLevel: unknown = null;
@@ -84,6 +97,120 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let cachedSheet = {};
   const proj = { x: 0, y: 0, ok: false };
 
+  // Reused pools to avoid per-frame GC churn (Collex-mmu).
+  const dotsPool: MinimapDot[] = [];
+  const dots: MinimapDot[] = [];
+  const enemyBarPool: EnemyBar[] = [];
+  const enemyBars: EnemyBar[] = [];
+  const lootPool: LootLabel[] = [];
+  const loot: LootLabel[] = [];
+  const livingPool: MinimapThreat[] = [];
+  const living: MinimapThreat[] = [];
+  const awakePool: { pack: number; x: number; z: number }[] = [];
+  const awake: { pack: number; x: number; z: number }[] = [];
+  const crates: { x: number; z: number }[] = [];
+  let cratesDirty = true;
+  let minimapTimer: number = HUD_SYNC.minimapScanInterval;
+  let cachedThreats: MinimapThreat[] = [];
+  let cachedPacks: MinimapPack[] = [];
+
+  // Dirty-checked cached sub-objects.
+  let cachedCurrencies: Currencies | null = null;
+  let cachedCharacter: NonNullable<HudState['character']> | null = null;
+  let cachedStock: HudState['stock'] | null = null;
+  let cachedTelemetry: HudState['telemetry'] | null = null;
+  let cachedMap: HudState['map'] | null = null;
+  const meObj = { x: 0, z: 0, angle: 0 };
+  const minimapObj: MinimapFeed = { rooms: minimapRooms, crates, threats: cachedThreats, packs: cachedPacks };
+  const patchObj: Partial<HudState> = {};
+
+  const pushDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind) => {
+    const idx = dots.length;
+    let d = dotsPool[idx];
+    if (!d) {
+      d = { x, z, kind };
+      dotsPool[idx] = d;
+    } else {
+      d.x = x;
+      d.z = z;
+      d.kind = kind;
+    }
+    if (station !== undefined) d.station = station;
+    else delete d.station;
+    dots.push(d);
+  };
+
+  const pushEnemyBar = (
+    id: number,
+    x: number,
+    y: number,
+    pct: number,
+    elite: boolean,
+    boss: boolean,
+    name: string,
+  ) => {
+    const idx = enemyBars.length;
+    let b = enemyBarPool[idx];
+    if (!b) {
+      b = { id, x, y, pct, elite, boss, name };
+      enemyBarPool[idx] = b;
+    } else {
+      b.id = id;
+      b.x = x;
+      b.y = y;
+      b.pct = pct;
+      b.elite = elite;
+      b.boss = boss;
+      b.name = name;
+    }
+    enemyBars.push(b);
+  };
+
+  const pushLoot = (id: number, x: number, y: number, name: string, tier: number) => {
+    const idx = loot.length;
+    let l = lootPool[idx];
+    if (!l) {
+      l = { id, x, y, name, tier };
+      lootPool[idx] = l;
+    } else {
+      l.id = id;
+      l.x = x;
+      l.y = y;
+      l.name = name;
+      l.tier = tier;
+    }
+    loot.push(l);
+  };
+
+  const pushLiving = (id: number, x: number, z: number, kind: 'elite' | 'boss') => {
+    const idx = living.length;
+    let t = livingPool[idx];
+    if (!t) {
+      t = { id, x, z, kind };
+      livingPool[idx] = t;
+    } else {
+      t.id = id;
+      t.x = x;
+      t.z = z;
+      t.kind = kind;
+    }
+    living.push(t);
+  };
+
+  const pushAwake = (pack: number, x: number, z: number) => {
+    const idx = awake.length;
+    let a = awakePool[idx];
+    if (!a) {
+      a = { pack, x, z };
+      awakePool[idx] = a;
+    } else {
+      a.pack = pack;
+      a.x = x;
+      a.z = z;
+    }
+    awake.push(a);
+  };
+
   const project = (rig: CameraRig, x: number, y: number, z: number, vp: { w: number; h: number }) => {
     v3.set(x, y, z).project(rig.camera);
     proj.x = (v3.x * 0.5 + 0.5) * vp.w;
@@ -93,7 +220,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   };
   const addFloat = (wx: number, wz: number, text: string, style: FloatText['style']) => {
     floats.push({ id: nextId++, x: 0, y: 0, text, style, wx, wz, age: 0 });
-    if (floats.length > HUD_SYNC.maxFloats) floats = floats.slice(-HUD_SYNC.maxFloats);
+    if (floats.length > HUD_SYNC.maxFloats) floats.splice(0, floats.length - HUD_SYNC.maxFloats);
   };
   const addBark = (speaker: string, line: string) => {
     barks = [...barks, { id: nextId++, speaker, line }].slice(-HUD_SYNC.maxBarks);
@@ -102,7 +229,10 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   return {
     bark: addBark,
     reset() {
-      floats = [];
+      floats.length = 0;
+      floatOut.length = 0;
+      cratesDirty = true;
+      minimapTimer = HUD_SYNC.minimapScanInterval;
     },
     build(sim, events, rig, focus, vp, dt) {
       const world = sim.world;
@@ -111,7 +241,10 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       const stock = world.get(VendorStock);
       if (!run || !inv || !stock) return {};
 
-      for (const e of events) {
+      let minimapEvent = false;
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (!e) continue;
         if (e.type === 'hit') {
           addFloat(
             e.x,
@@ -119,9 +252,11 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
             String(Math.max(1, Math.round(e.amount))),
             e.player ? 'hurt' : e.crit ? 'crit' : 'hit',
           );
+          if (e.killed) minimapEvent = true;
         } else if (e.type === 'pickup') {
           const text = e.item ? e.item.name : `+${e.amount} ${e.what}`;
           addFloat(e.x, e.z, text, 'pickup');
+          minimapEvent = true;
         } else if (e.type === 'compliance' && Math.abs(e.delta) >= 1) {
           addFloat(
             focus.x,
@@ -139,24 +274,52 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         } else if (e.type === 'bark') {
           addBark(e.speaker, e.line);
         } else if (e.type === 'level') {
-          floats = [];
+          floats.length = 0;
+          cratesDirty = true;
+          minimapEvent = true;
+        } else if (e.type === 'propBreak') {
+          cratesDirty = true;
+        } else if (e.type === 'death') {
+          minimapEvent = true;
         }
       }
-      floats = floats.filter((f) => {
-        f.age += dt;
-        return f.age < HUD_SYNC.floatLifetime;
-      });
-      for (const f of floats) {
-        const p = project(rig, f.wx, 1.9 + f.age * 1.2, f.wz, vp);
-        f.x = p.x;
-        f.y = p.y;
-      }
 
-      if (sim.level !== lastLevel) {
+      // Compact floats in place and project into reused output array.
+      let writeIdx = 0;
+      for (let i = 0; i < floats.length; i++) {
+        const f = floats[i];
+        if (!f) continue;
+        f.age += dt;
+        if (f.age < HUD_SYNC.floatLifetime) {
+          const p = project(rig, f.wx, 1.9 + f.age * 1.2, f.wz, vp);
+          f.x = p.x;
+          f.y = p.y;
+          floats[writeIdx] = f;
+          let out = floatOut[writeIdx];
+          if (!out) {
+            out = { id: f.id, x: f.x, y: f.y, text: f.text, style: f.style };
+            floatOut[writeIdx] = out;
+          } else {
+            out.id = f.id;
+            out.x = f.x;
+            out.y = f.y;
+            out.text = f.text;
+            out.style = f.style;
+          }
+          writeIdx++;
+        }
+      }
+      floats.length = writeIdx;
+      floatOut.length = writeIdx;
+
+      const levelChanged = sim.level !== lastLevel;
+      if (levelChanged) {
         lastLevel = sim.level;
         mapRev++;
         threatMemory.reset();
         minimapRooms = sim.level.rooms.map(({ x, y, w, h, kind, anchor }) => ({ x, y, w, h, kind, anchor }));
+        cratesDirty = true;
+        cachedMap = { w: sim.level.w, h: sim.level.h, tiles: sim.level.tiles, rev: mapRev };
       }
 
       let hp = 0;
@@ -183,77 +346,96 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         if (f) angle = Math.PI / 2 - f.angle;
       }
 
-      const dots: MinimapDot[] = [];
-      const enemyBars: EnemyBar[] = [];
+      minimapTimer += dt;
+      const scanMinimap = levelChanged || minimapEvent || minimapTimer >= HUD_SYNC.minimapScanInterval;
+      if (scanMinimap) {
+        minimapTimer = 0;
+        dots.length = 0;
+        living.length = 0;
+        awake.length = 0;
+      }
+
+      enemyBars.length = 0;
       const r2 = HUD_SYNC.minimapRange ** 2;
       const barR2 = 18 * 18;
-      const living: MinimapThreat[] = [];
-      const awake: { pack: number; x: number; z: number }[] = [];
       world.query(Enemy, Position, Health).forEach((e) => {
         const E = e.get(Enemy);
         const p = e.get(Position);
         const h = e.get(Health);
         if (!E || !p || !h || h.hp <= 0) return;
-        const boss0 = E.kind === 'understudy';
-        if (E.elite || boss0)
-          living.push({ id: e as number, x: p.x, z: p.z, kind: boss0 ? 'boss' : 'elite' });
-        if (!E.awake) return;
-        awake.push({ pack: E.pack, x: p.x, z: p.z });
-        const d2 = (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2;
-        if (d2 <= r2) dots.push({ x: p.x, z: p.z, kind: E.elite ? 'elite' : 'enemy' });
         const boss = E.kind === 'understudy';
-        const damaged = h.hp < h.max;
-        if ((boss || E.elite || damaged) && d2 <= barR2 && enemyBars.length < 16) {
+        if (scanMinimap && (E.elite || boss)) {
+          pushLiving(e as number, p.x, p.z, boss ? 'boss' : 'elite');
+        }
+        if (!E.awake) return;
+        const dx = p.x - focus.x;
+        const dz = p.z - focus.z;
+        const d2 = dx * dx + dz * dz;
+        if (scanMinimap) {
+          pushAwake(E.pack, p.x, p.z);
+          if (d2 <= r2) pushDot(p.x, p.z, E.elite ? 'elite' : 'enemy');
+        }
+        if (d2 <= barR2 && enemyBars.length < 16 && (boss || E.elite || h.hp < h.max)) {
           const s = project(rig, p.x, boss ? 3.5 : E.elite ? 2.4 : 2.05, p.z, vp);
           if (s.ok) {
-            enemyBars.push({
-              id: e as number,
-              x: s.x,
-              y: s.y,
-              pct: Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max)) * 100))),
-              elite: E.elite,
+            pushEnemyBar(
+              e as number,
+              s.x,
+              s.y,
+              Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max)) * 100))),
+              E.elite,
               boss,
-              name: boss
-                ? 'THE UNDERSTUDY'
-                : E.elite
-                  ? `ELITE ${E.kind.toUpperCase()}`
-                  : E.kind.toUpperCase(),
-            });
+              boss ? 'THE UNDERSTUDY' : E.elite ? `ELITE ${E.kind.toUpperCase()}` : E.kind.toUpperCase(),
+            );
           }
         }
       });
-      const loot: LootLabel[] = [];
+
+      loot.length = 0;
       const l2 = HUD_SYNC.lootLabelRange ** 2;
       world.query(Drop, Position).forEach((e) => {
         const d = e.get(Drop);
         const p = e.get(Position);
         if (!d || !p) return;
         const dist2 = (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2;
-        if (dist2 <= r2) dots.push({ x: p.x, z: p.z, kind: 'drop' });
+        if (scanMinimap && dist2 <= r2) pushDot(p.x, p.z, 'drop');
         if (d.item && dist2 <= l2 && loot.length < HUD_SYNC.maxLootLabels) {
           const s = project(rig, p.x, 0.9, p.z, vp);
-          if (s.ok) loot.push({ id: e as number, x: s.x, y: s.y, name: d.item.name, tier: d.item.tier });
+          if (s.ok) pushLoot(e as number, s.x, s.y, d.item.name, d.item.tier);
         }
       });
-      for (const s of sim.level.stations) {
-        if (s.kind === 'exit') {
-          if (run.exitOpen) dots.push({ x: s.x, z: s.z, kind: 'exit' });
-        } else dots.push({ x: s.x, z: s.z, kind: 'station', station: s.kind });
+
+      if (scanMinimap) {
+        for (let i = 0; i < sim.level.stations.length; i++) {
+          const s = sim.level.stations[i];
+          if (!s) continue;
+          if (s.kind === 'exit') {
+            if (run.exitOpen) pushDot(s.x, s.z, 'exit');
+          } else pushDot(s.x, s.z, 'station', s.kind);
+        }
+        cachedThreats = threatMemory.update(living, focus);
+        cachedPacks = packCentres(awake);
       }
-      const crates: { x: number; z: number }[] = [];
-      world.query(PropEntity, Position).forEach((e) => {
-        const pr = e.get(PropEntity);
-        const p = e.get(Position);
-        if (pr?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
-      });
+
+      if (cratesDirty) {
+        cratesDirty = false;
+        crates.length = 0;
+        world.query(PropEntity, Position).forEach((e) => {
+          const pr = e.get(PropEntity);
+          const p = e.get(Position);
+          if (pr?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
+        });
+      }
 
       const near = run.nearStation;
       const prompt =
         near === ''
           ? null
           : near === 'exit'
-            ? { station: near, text: run.exitOpen ? PROMPTS.exit : EXIT_LOCKED }
-            : { station: near, text: PROMPTS[near] };
+            ? run.exitOpen
+              ? PROMPT_OBJS.exit
+              : EXIT_LOCKED_PROMPT
+            : PROMPT_OBJS[near];
 
       const place =
         run.scene === 'stacks' ? `${PLACE_NAMES.stacks} // FLOOR ${run.depth}` : PLACE_NAMES[run.scene];
@@ -263,59 +445,105 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         cachedSheet = sheet(inv.equipped);
       }
 
-      return {
-        scene: run.scene,
-        place,
-        depth: run.depth,
-        hp,
-        hpMax,
-        energy,
-        energyMax,
-        compliance: run.compliance,
-        friction: run.friction,
-        streak: run.streak,
-        stims: inv.stims,
-        currencies: { ...inv.currencies },
-        kills: run.kills,
-        items: inv.items,
-        equipped: inv.equipped,
-        sheet: cachedSheet,
-        character: {
+      const cur = inv.currencies;
+      if (
+        !cachedCurrencies ||
+        cachedCurrencies.scrip !== cur.scrip ||
+        cachedCurrencies.tape !== cur.tape ||
+        cachedCurrencies.redactions !== cur.redactions
+      ) {
+        cachedCurrencies = { ...cur };
+      }
+
+      const hasWeapon = inv.equipped.weapon !== null;
+      if (
+        !cachedCharacter ||
+        cachedCharacter.level !== run.level ||
+        cachedCharacter.xp !== run.xp ||
+        cachedCharacter.xpNext !== run.xpNext ||
+        cachedCharacter.weaponClass !== weaponClass ||
+        cachedCharacter.hasWeapon !== hasWeapon
+      ) {
+        cachedCharacter = {
           level: run.level,
           xp: run.xp,
           xpNext: run.xpNext,
           weaponClass,
-          hasWeapon: inv.equipped.weapon !== null,
-        },
-        prompt,
-        stock: {
+          hasWeapon,
+        };
+      }
+
+      if (
+        !cachedStock ||
+        cachedStock.merchant !== stock.merchant ||
+        cachedStock.gaffer !== stock.gaffer ||
+        cachedStock.supervisor !== stock.supervisor ||
+        cachedStock.gamblePrice !== stock.gamblePrice ||
+        cachedStock.stimPrice !== stock.stimPrice
+      ) {
+        cachedStock = {
           merchant: stock.merchant,
           gaffer: stock.gaffer,
           supervisor: stock.supervisor,
           gamblePrice: stock.gamblePrice,
           stimPrice: stock.stimPrice,
-        },
-        telemetry: {
+        };
+      }
+
+      if (
+        !cachedTelemetry ||
+        cachedTelemetry.deaths !== run.deaths ||
+        cachedTelemetry.fellFor !== run.fellFor ||
+        cachedTelemetry.sectorsCleared !== run.sectorsCleared ||
+        cachedTelemetry.bestDepth !== run.bestDepth
+      ) {
+        cachedTelemetry = {
           deaths: run.deaths,
           fellFor: run.fellFor,
           sectorsCleared: run.sectorsCleared,
           bestDepth: run.bestDepth,
-        },
-        map: { w: sim.level.w, h: sim.level.h, tiles: sim.level.tiles, rev: mapRev },
-        me: { x: focus.x, z: focus.z, angle },
-        azimuth: rig.azimuth,
-        dots,
-        minimap: {
-          rooms: minimapRooms,
-          crates,
-          threats: threatMemory.update(living, focus),
-          packs: packCentres(awake),
-        },
-        barks,
-        floats: floats.map(({ id, x, y, text, style }) => ({ id, x, y, text, style })),
-        enemyBars,
-        loot,
-      };
+        };
+      }
+
+      meObj.x = focus.x;
+      meObj.z = focus.z;
+      meObj.angle = angle;
+
+      minimapObj.rooms = minimapRooms;
+      minimapObj.crates = crates;
+      minimapObj.threats = cachedThreats;
+      minimapObj.packs = cachedPacks;
+
+      patchObj.scene = run.scene;
+      patchObj.place = place;
+      patchObj.depth = run.depth;
+      patchObj.hp = hp;
+      patchObj.hpMax = hpMax;
+      patchObj.energy = energy;
+      patchObj.energyMax = energyMax;
+      patchObj.compliance = run.compliance;
+      patchObj.friction = run.friction;
+      patchObj.streak = run.streak;
+      patchObj.stims = inv.stims;
+      patchObj.currencies = cachedCurrencies;
+      patchObj.kills = run.kills;
+      patchObj.items = inv.items;
+      patchObj.equipped = inv.equipped;
+      patchObj.sheet = cachedSheet;
+      patchObj.character = cachedCharacter;
+      patchObj.prompt = prompt;
+      patchObj.stock = cachedStock;
+      patchObj.telemetry = cachedTelemetry;
+      patchObj.map = cachedMap ?? { w: sim.level.w, h: sim.level.h, tiles: sim.level.tiles, rev: mapRev };
+      patchObj.me = meObj;
+      patchObj.azimuth = rig.azimuth;
+      patchObj.dots = dots;
+      patchObj.minimap = minimapObj;
+      patchObj.barks = barks;
+      patchObj.floats = floatOut;
+      patchObj.enemyBars = enemyBars;
+      patchObj.loot = loot;
+      return patchObj;
     },
   };
 }

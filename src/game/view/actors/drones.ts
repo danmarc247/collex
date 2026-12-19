@@ -1,13 +1,38 @@
 /**
- * Crowd-control drones (EnemyKind 'drone'): not skinned. One InstancedMesh of a code-built
- * hovering drone (rotor ring with spinning blades, red eye, underslung emitter). Each drone bobs,
- * banks into its velocity, and its eye brightens through the wind-up. On death it tumbles to the
- * floor with sparks (from the fx layer), lies dark briefly and its instance is removed.
+ * Bioluminescent Medusa Drones (EnemyKind 'drone', ref-26.jpg): not skinned. One InstancedMesh of
+ * a translucent milky-white / ice-blue Fresnel-rimmed medusa bell with segmented trailing tendrils,
+ * a pinpoint star-flare core, and a crisp 1px arterial-crimson (#FF2442) CV tracking frame.
  *
- * Vertex flag 2 marks the eye (brightness per instance). Rotor blades are drawn as a faint disc:
- * a vertex-shader spin is not possible here because instancing is applied before positionNode.
+ * Vertex attribute `flag` partitions anatomy inside one shared geometry & material (1 draw call):
+ *  - 0: translucent bell dome + ruffled rim (Fresnel rim + GPU sinusoidal bell undulation)
+ *  - 1: segmented trailing tendrils (tapered translucency + phase-lagged GPU sway)
+ *  - 2: pinpoint star-flare core (brightens via per-instance attribute during wind-up / strike)
+ *  - 3: crisp 1px arterial-crimson (#FF2442) CV tracking frame (rigid, high-contrast)
  */
-import { abs, attribute, float, instancedDynamicBufferAttribute, step } from 'three/tsl';
+import {
+  abs,
+  attribute,
+  clamp,
+  color,
+  cos,
+  dot,
+  float,
+  instancedDynamicBufferAttribute,
+  length,
+  mix,
+  normalLocal,
+  normalView,
+  positionGeometry,
+  positionLocal,
+  positionViewDirection,
+  pow,
+  sin,
+  smoothstep,
+  step,
+  uniform,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Sim } from '../../../sim/sim';
@@ -17,6 +42,7 @@ import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
 import { GeoBuilder } from './prop-geo';
 
 type F = Node<'float'>;
+type V3 = Node<'vec3'>;
 
 const DRONE = {
   hover: 1.65,
@@ -25,78 +51,201 @@ const DRONE = {
   /** Bank angle per m/s of speed, radians. */
   bank: 0.07,
   maxBank: 0.45,
-  eyeIdle: 1.2,
-  eyeWindup: 9,
+  eyeIdle: 1.6,
+  eyeWindup: 8.5,
   /** Steps a dead drone lies on the floor before its instance goes. */
   deadSteps: 40,
   fallSteps: 16,
   scale: 1.3,
 } as const;
 
+const COLORS = {
+  bellMilk: 0xedf6ff,
+  bellIce: 0xc8e4ff,
+  subBell: 0xf7fbff,
+  tendril: 0xd4ecff,
+  core: 0xffffff,
+  /** DESIGN.md `{colors.accent.crimson}` */
+  trackCrimson: 0xff2442,
+  fresnelRim: 0xd6eeff,
+} as const;
+
 function droneGeometry(): THREE.BufferGeometry {
-  // ref-26.jpg: Translucent bioluminescent ghost-white medusa anomaly + 1px red CV tracking box.
   const b = new GeoBuilder();
-  const BELL = 0xd8ecff;
-  const CORE = 0xffffff;
-  const TRACK = 0xff1e3c;
-  // Translucent outer medusa bell dome + flared ruffled rim.
-  b.sphere(0.36, 10, BELL, 0.55, { s: [1.15, 0.48, 1.15], p: [0, 0.1, 0] });
-  b.torus(0.38, 0.032, 16, CORE, 0.85, { r: [Math.PI / 2, 0, 0], p: [0, 0.04, 0] });
-  // Milky-white hanging organic oral arms / undulating tendrils.
+  // 0: Translucent milky-white / ice-blue outer bell dome, inner sub-bell, and ruffled margin rim.
+  b.sphere(0.38, 14, COLORS.bellMilk, 0.35, { s: [1.14, 0.5, 1.14], p: [0, 0.12, 0] }, 0);
+  b.sphere(0.23, 10, COLORS.subBell, 0.55, { s: [1.02, 0.56, 1.02], p: [0, 0.11, 0] }, 0);
+  b.torus(0.41, 0.032, 16, COLORS.bellIce, 0.65, { r: [Math.PI / 2, 0, 0], p: [0, 0.035, 0] }, 0);
+
+  // 1: Segmented trailing oral arms / undulating tendrils (2 segments per arm for smooth S-curve bend).
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI * 2) / 6;
-    b.cyl(0.038, 0.012, 0.44, 6, BELL, 0.75, {
-      p: [Math.cos(a) * 0.14, -0.18, Math.sin(a) * 0.14],
-      r: [Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18],
-    });
+    const rad = i % 2 === 0 ? 0.16 : 0.12;
+    const cx = Math.cos(a) * rad;
+    const cz = Math.sin(a) * rad;
+    b.cyl(
+      0.034,
+      0.017,
+      0.26,
+      5,
+      COLORS.tendril,
+      0.45,
+      {
+        p: [cx, -0.09, cz],
+        r: [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12],
+      },
+      1,
+    );
+    b.cyl(
+      0.017,
+      0.005,
+      0.3,
+      5,
+      COLORS.bellIce,
+      0.3,
+      {
+        p: [cx * 1.18, -0.36, cz * 1.18],
+        r: [Math.sin(a) * 0.06, 0, -Math.cos(a) * 0.06],
+      },
+      1,
+    );
   }
-  // Pinpoint star-flare core (flag 2 brightens during attack wind-up).
-  b.sphere(0.095, 8, CORE, 2.2, { p: [0, 0.02, 0.08] }, 2);
-  // Crisp 1px crimson computer-vision target-tracking bounding frame (ref-26.jpg).
-  const s = 0.44;
+
+  // 2: Pinpoint bioluminescent star-flare core inside the dome (brightens during wind-up).
+  b.sphere(0.088, 8, COLORS.core, 1.6, { p: [0, 0.08, 0.05] }, 2);
+
+  // 3: Crisp 1px arterial-crimson (#FF2442) computer-vision tracking bounding frame (ref-26.jpg).
+  const hw = 0.46;
+  const hh = 0.34;
   const t = 0.011;
-  b.box(s * 2, t, t, TRACK, 2.4, { p: [0, s * 0.65, s * 0.4] });
-  b.box(s * 2, t, t, TRACK, 2.4, { p: [0, -s * 0.65, s * 0.4] });
-  b.box(t, s * 1.3, t, TRACK, 2.4, { p: [-s, 0, s * 0.4] });
-  b.box(t, s * 1.3, t, TRACK, 2.4, { p: [s, 0, s * 0.4] });
+  const zOff = 0.2;
+  b.box(hw * 2, t, t, COLORS.trackCrimson, 1.8, { p: [0, hh, zOff] }, 3);
+  b.box(hw * 2, t, t, COLORS.trackCrimson, 1.8, { p: [0, -hh, zOff] }, 3);
+  b.box(t, hh * 2, t, COLORS.trackCrimson, 1.8, { p: [-hw, 0, zOff] }, 3);
+  b.box(t, hh * 2, t, COLORS.trackCrimson, 1.8, { p: [hw, 0, zOff] }, 3);
+
   return b.build();
 }
 
 export class Drones {
   readonly mesh: THREE.InstancedMesh;
-  private eye: THREE.InstancedBufferAttribute;
-  private mtx = new THREE.Matrix4();
-  private q = new THREE.Quaternion();
-  private e = new THREE.Euler(0, 0, 0, 'YXZ');
-  private v = new THREE.Vector3();
-  private s = new THREE.Vector3(1, 1, 1);
+  /** Per-instance packed vec4: (coreGlow, phaseSeed, undulateAmp, lifeVis). */
+  private readonly inst: THREE.InstancedBufferAttribute;
+  private readonly uTime = uniform(0);
+  private readonly mtx = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private readonly v = new THREE.Vector3();
+  private readonly s = new THREE.Vector3(1, 1, 1);
   count = 0;
 
   constructor(capacity: number) {
     const geo = droneGeometry();
-    this.eye = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
+    this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+    const param = instancedDynamicBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
+    const coreGlow = param.x as unknown as F;
+    const phaseSeed = param.y as unknown as F;
+    const undulateAmp = param.z as unknown as F;
+    const lifeVis = param.w as unknown as F;
+
     const m = new THREE.MeshStandardNodeMaterial();
     m.name = 'drone';
-    const c = attribute('color', 'vec3') as unknown as Node<'vec3'>;
+    m.transparent = true;
+    m.depthWrite = false;
+
+    const c = attribute('color', 'vec3') as unknown as V3;
     const glow = attribute('glow', 'float') as unknown as F;
     const flag = attribute('flag', 'float') as unknown as F;
-    const isEye = float(1).sub(step(0.5, abs(flag.sub(2)))) as F;
-    const eye = instancedDynamicBufferAttribute(this.eye, 'float') as unknown as F;
-    m.colorNode = c.mul(float(1).sub(glow.min(1).mul(0.6)));
-    m.emissiveNode = c.mul(glow.mul(float(1).sub(isEye)).add(eye.mul(isEye)));
-    m.roughnessNode = float(0.35);
-    m.metalnessNode = float(0.6);
+
+    // Partition vertex attributes cleanly by flag (0=bell, 1=tendril, 2=core, 3=tracking frame).
+    const isBell = step(flag, 0.5) as F;
+    const isTendril = float(1).sub(step(0.5, abs(flag.sub(1)))) as F;
+    const isCore = float(1).sub(step(0.5, abs(flag.sub(2)))) as F;
+    const isTrack = step(2.5, flag) as F;
+
+    // GPU sinusoidal bell undulation + trailing tentacle sway (rigid CV frame stays unwarped).
+    const phase = this.uTime.mul(3.1).add(phaseSeed) as F;
+    const rLocal = length(vec2(positionGeometry.x, positionGeometry.z)) as F;
+    const bellWave = sin(phase.sub(rLocal.mul(5.5))) as F;
+    const bellFlex = clamp(rLocal.mul(2.4), 0.12, 1.0) as F;
+    const bellDisp = (normalLocal as unknown as V3).mul(
+      bellWave.mul(bellFlex).mul(0.055).mul(undulateAmp),
+    ) as unknown as V3;
+    const bellLift = vec3(0, sin(phase).mul(0.03).mul(undulateAmp), 0) as unknown as V3;
+
+    const depth = clamp(positionGeometry.y.negate().div(0.55), 0, 1) as F;
+    const tendrilFlex = depth.mul(depth) as F;
+    const tPhase = phase.mul(1.15).sub(depth.mul(2.6)) as F;
+    const swayX = sin(tPhase.add(positionGeometry.x.mul(11.0)).add(positionGeometry.z.mul(7.0))).mul(
+      0.085,
+    ) as F;
+    const swayZ = cos(
+      tPhase.mul(0.92).add(positionGeometry.z.mul(11.0)).sub(positionGeometry.x.mul(7.0)),
+    ).mul(0.085) as F;
+    const swayY = sin(phase.sub(depth.mul(1.8)))
+      .mul(0.022)
+      .mul(depth) as F;
+    const tendrilDisp = vec3(swayX, swayY, swayZ).mul(tendrilFlex).mul(undulateAmp) as unknown as V3;
+    const coreLift = vec3(0, sin(phase).mul(0.018).mul(undulateAmp), 0) as unknown as V3;
+
+    m.positionNode = (positionLocal as unknown as V3)
+      .add(bellDisp.add(bellLift).mul(isBell))
+      .add(tendrilDisp.mul(isTendril))
+      .add(coreLift.mul(isCore));
+
+    // Translucent milky-white / ice-blue Fresnel dome (zero metalness, low glossy roughness).
+    const ndotv = clamp(abs(dot(normalView, positionViewDirection)), 0, 1) as F;
+    const fres = pow(float(1).sub(ndotv), 2.2) as F;
+    const breathGlow = float(0.85).add(sin(phase).mul(0.15)) as F;
+    const tipFade = smoothstep(-0.56, -0.04, positionGeometry.y) as F;
+
+    m.colorNode = mix(c, color(0xf5faff) as unknown as V3, isBell.mul(0.25));
+    m.roughnessNode = mix(float(0.16), float(0.45), isTrack);
+    m.metalnessNode = float(0.0);
+
+    const bellEmissive = (color(COLORS.fresnelRim) as unknown as V3)
+      .mul(fres.mul(1.3).add(0.18))
+      .mul(breathGlow)
+      .mul(lifeVis);
+    const tendrilEmissive = c
+      .mul(fres.mul(0.9).add(0.2))
+      .mul(float(0.35).add(tipFade.mul(0.65)))
+      .mul(lifeVis);
+    const coreEmissive = (color(COLORS.core) as unknown as V3).mul(coreGlow);
+    const trackEmissive = (color(COLORS.trackCrimson) as unknown as V3).mul(glow).mul(lifeVis);
+
+    m.emissiveNode = bellEmissive
+      .mul(isBell)
+      .add(tendrilEmissive.mul(isTendril))
+      .add(coreEmissive.mul(isCore))
+      .add(trackEmissive.mul(isTrack));
+
+    const bellAlpha = clamp(float(0.26).add(fres.mul(0.62)), 0, 0.92).mul(lifeVis) as F;
+    const tendrilAlpha = clamp(float(0.2).add(fres.mul(0.45)), 0, 0.78)
+      .mul(float(0.25).add(tipFade.mul(0.75)))
+      .mul(lifeVis) as F;
+    const coreAlpha = float(0.92).mul(lifeVis) as F;
+    const trackAlpha = lifeVis;
+
+    m.opacityNode = bellAlpha
+      .mul(isBell)
+      .add(tendrilAlpha.mul(isTendril))
+      .add(coreAlpha.mul(isCore))
+      .add(trackAlpha.mul(isTrack));
+
     this.mesh = new THREE.InstancedMesh(geo, m, capacity);
     this.mesh.name = 'drones';
     this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
+    this.mesh.renderOrder = 16;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
 
   /** Writes all live and freshly dead drones. Returns how many are drawn. */
   update(sim: Sim, alpha: number, time: number, focusX: number, focusZ: number, hideDist: number): number {
+    this.uTime.value = time;
     const w = sim.world;
     const pos = storeOf(w, Position);
     const prev = storeOf(w, PrevPosition);
@@ -104,8 +253,8 @@ export class Drones {
     const vel = storeOf(w, Velocity);
     const en = storeOf(w, Enemy);
     const co = storeOf(w, Corpse);
-    const eyes = this.eye.array as Float32Array;
-    const cap = this.eye.count;
+    const inst = this.inst.array as Float32Array;
+    const cap = this.inst.count;
     let n = 0;
     const hide2 = hideDist * hideDist;
     const alive = w.query(Enemy, Position);
@@ -136,12 +285,16 @@ export class Drones {
       const state = en.state[id];
       const steps = en.stateSteps[id] ?? 0;
       const wind = ENEMY_STATS.drone.windup;
-      eyes[n] =
+      const base = n * 4;
+      inst[base] =
         state === 'windup'
           ? DRONE.eyeIdle + (DRONE.eyeWindup - DRONE.eyeIdle) * Math.min(1, (steps + alpha) / wind)
           : state === 'strike'
             ? DRONE.eyeWindup
             : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
+      inst[base + 1] = seed * Math.PI * 2;
+      inst[base + 2] = state === 'windup' || state === 'strike' ? 1.25 : 1.0;
+      inst[base + 3] = 1.0;
       n++;
     }
     const dead = w.query(Corpse, Position);
@@ -160,7 +313,11 @@ export class Drones {
       this.q.setFromEuler(this.e);
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale));
       this.mesh.setMatrixAt(n, this.mtx);
-      eyes[n] = f < 1 ? 6 * (1 - f) * ((elapsed * 7) % 2 < 1 ? 1 : 0.2) : 0;
+      const base = n * 4;
+      inst[base] = f < 1 ? 6 * (1 - f) * ((elapsed * 7) % 2 < 1 ? 1 : 0.2) : 0;
+      inst[base + 1] = seed * Math.PI * 2;
+      inst[base + 2] = 1 - f;
+      inst[base + 3] = Math.max(0.15, 1 - elapsed / DRONE.deadSteps);
       n++;
     }
     this.count = n;
@@ -168,7 +325,7 @@ export class Drones {
     this.mesh.visible = n > 0;
     if (n > 0) {
       this.mesh.instanceMatrix.needsUpdate = true;
-      this.eye.needsUpdate = true;
+      this.inst.needsUpdate = true;
     }
     return n;
   }
