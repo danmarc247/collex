@@ -144,3 +144,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## Texture & Art Sourcing Guidance (Owner Note)
 - Procedural TSL shaders + CC0 public texture archives (ambientCG, etc., logged in `assets-src/SOURCES.md`) are the foundation.
 - Selective, careful use of bespoke art generation (`image-generator`) is approved where abstract generative textures/projection murals add unique visual punch without bloating download size or hurting consistency.
+
+## `ref-32.jpg` — Boss / Heavy Enemy Archetype (Symmetrical Rorschach Horned Totem)
+- **Visual:** Symmetrical high-contrast black-and-white Rorschach biomechanical horned skull totem floating in `#000`, with swept chrome-white antlers/horns and etched monochrome ink-and-halftone texture.
+- **Game Translation:** Give `understudy` bosses and heavy bruiser elites a dramatic symmetrical horned chrome-white crown/headpiece and stark high-contrast xeroxed Rorschach monochrome shading so bosses immediately tower as mythic monochrome totems in darkness.
