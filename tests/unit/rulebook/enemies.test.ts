@@ -900,9 +900,8 @@ describe('Understudy', () => {
     );
   });
 
-  // Control for the boss test above. Fails today: hurtPlayer freezes the stand-in, then the enemy
-  // system writes back its stale copy at the end of the same step, so the freeze is lost.
-  test.fails('Missed Mark does nothing: control, a stand-in struck into iframes is frozen', () => {
+  // Control for the boss test above.
+  test('Missed Mark does nothing: control, a stand-in struck into iframes is frozen', () => {
     const control = refSim();
     socketMissedMark(control);
     invulnerable(control);

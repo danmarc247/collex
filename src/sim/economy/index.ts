@@ -16,6 +16,7 @@ import {
   tierWeights,
   unequip,
 } from '../items';
+import type { IdSource } from '../items/generate';
 import {
   INVENTORY_CAPACITY,
   type InventoryState,
@@ -62,6 +63,8 @@ export interface StockShape {
   supervisor: StockEntry[];
   gamblePrice: number;
   stimPrice: number;
+  /** First id of the latest restock (stock ids are negative and only go down). */
+  lowestId?: number;
 }
 
 export interface EconomyCtx {
@@ -121,16 +124,35 @@ function pickTier(rng: Rng): Tier {
 }
 
 /**
+ * Room for one restock's ids: up to 8 merchant entries plus up to 40 gem draws (rejected repeats
+ * included) at each of the two gem vendors.
+ */
+const STOCK_ID_SPAN = 100;
+
+/**
+ * Stock items take ids from the stock, not from the bag, so a restock (every hub arrival, a load
+ * included) leaves the bag's nextId alone and save then load reproduces it. The ids are negative,
+ * so they never meet a bag id, and each restock starts below the one before, so they never repeat
+ * within a run. A bought item gets the bag's next id.
+ */
+function stockIds(stock: StockShape): IdSource {
+  const start = (stock.lowestId ?? 0) - STOCK_ID_SPAN;
+  stock.lowestId = start;
+  return { nextId: start };
+}
+
+/**
  * Refills all three vendors. After a death the merchant stocks mostly armour and retention gear,
  * already calibrated to taste.
  */
 export function restock(
   rng: Rng,
   stock: StockShape,
-  inv: InventoryState,
+  _inv: InventoryState,
   ctx: { level: number; deaths: number },
 ): void {
   const level = Math.max(1, ctx.level);
+  const inv = stockIds(stock);
   const merchant: StockEntry[] = [];
   const count = rng.int(MERCHANT_COUNT[0], MERCHANT_COUNT[1]);
   const lean = ctx.deaths > 0;
@@ -167,7 +189,7 @@ export function restock(
 /** Distinct gems of one kind (each effect at most once). */
 function pickGems(
   rng: Rng,
-  inv: InventoryState,
+  inv: IdSource,
   kind: 'lens' | 'cue',
   level: number,
   range: [number, number],
@@ -226,6 +248,8 @@ function buy(cmd: Extract<Command, { type: 'buy' }>, ctx: EconomyCtx): boolean {
     return deny(ctx, station);
   ctx.inv.currencies[entry.currency] -= entry.price;
   ctx.stock[station].splice(cmd.index, 1);
+  // Stock ids are the stock's own (negative); a bought item takes the next id of the bag.
+  entry.item.id = ctx.inv.nextId++;
   addItem(ctx.inv, entry.item);
   emit(ctx, station, 'buy', entry.item);
   return true;

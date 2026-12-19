@@ -163,7 +163,10 @@ function pickRelic(rng: Rng, kind: ItemSlot, opts: GenOptions): RelicDef {
   return rng.pick(list);
 }
 
-export function makePropBrick(rng: Rng, inv: InventoryState, level: number): Item {
+/** Where new item ids come from: the bag's counter, or a vendor stock's own counter. */
+export type IdSource = Pick<InventoryState, 'nextId'>;
+
+export function makePropBrick(rng: Rng, inv: IdSource, level: number): Item {
   const id = inv.nextId++;
   return {
     id,
@@ -185,7 +188,7 @@ export function makePropBrick(rng: Rng, inv: InventoryState, level: number): Ite
 
 export function makeGem(
   rng: Rng,
-  inv: InventoryState,
+  inv: IdSource,
   kind: 'lens' | 'cue',
   level: number,
   tier: Tier,
@@ -218,7 +221,7 @@ export function makeGem(
   return item;
 }
 
-export function generateItem(rng: Rng, inv: InventoryState, opts: GenOptions): Item {
+export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
   const level = clampLevel(opts.level);
   if (opts.kind === 'prop') return makePropBrick(rng, inv, level);
   if (opts.kind === 'lens' || opts.kind === 'cue') {

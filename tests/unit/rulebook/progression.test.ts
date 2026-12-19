@@ -810,7 +810,7 @@ describe('Save data', () => {
     expect(inv(loaded).stims).toBe(inv(sim).stims);
   });
 
-  test.fails('Save round trip: the next item id is equal after a load (the hub restock on load also draws ids)', () => {
+  test('Save round trip: the next item id is equal after a load', () => {
     const sim = makeSim({ scene: 'hub' });
     const save = parseSave(JSON.parse(JSON.stringify(toSave(sim))));
     const loaded = createSim({ seed: 7, save: must(save) }) as Sim;

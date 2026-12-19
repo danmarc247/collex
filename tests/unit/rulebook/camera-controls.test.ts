@@ -522,7 +522,7 @@ describe('Requirement: Pointer aim on the ground', () => {
     expect(up.y).toBeCloseTo(-1, 6);
   });
 
-  test.fails('Outside the canvas: when the pointer leaves the canvas it is flagged outside (input.ts has no pointerleave handler, so it stays inside)', () => {
+  test('Outside the canvas: when the pointer leaves the canvas it is flagged outside', () => {
     const i = make();
     target.dispatchEvent(evt('pointerdown', { button: 0, clientX: 50, clientY: 50 }));
     window.dispatchEvent(evt('pointerup', { button: 0 }));

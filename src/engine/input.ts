@@ -220,12 +220,27 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
     opts,
   );
 
+  // Spec "Outside the canvas": when the pointer leaves the canvas the aim point stays where it was
+  // and the pointer is flagged outside. Moves outside the canvas rectangle keep the last position.
   const setPointer = (e: PointerEvent) => {
     const r = target.getBoundingClientRect();
-    state.pointer.x = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
-    state.pointer.y = -(((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1);
+    const u = (e.clientX - r.left) / Math.max(1, r.width);
+    const v = (e.clientY - r.top) / Math.max(1, r.height);
+    if (u < 0 || u > 1 || v < 0 || v > 1) {
+      state.pointer.inside = false;
+      return;
+    }
+    state.pointer.x = u * 2 - 1;
+    state.pointer.y = -(v * 2 - 1);
     state.pointer.inside = true;
   };
+  target.addEventListener(
+    'pointerleave',
+    () => {
+      state.pointer.inside = false;
+    },
+    opts,
+  );
   target.addEventListener(
     'pointerdown',
     (e) => {

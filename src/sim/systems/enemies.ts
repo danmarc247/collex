@@ -254,6 +254,20 @@ function strikeStep(
   }
 }
 
+/**
+ * A strike can freeze its own source (Missed Mark: hurtPlayer sets `frozen` on the stored record).
+ * The loop holds a local copy of the Enemy record and writes it back at the end of the step, so
+ * take the freeze over into that copy or the write-back would erase it. Returns true when frozen.
+ */
+function adoptFreeze(e: Entity, E: EnemyRec): boolean {
+  if (E.state === 'frozen') return true;
+  const stored = must(e.get(Enemy));
+  if (stored.state !== 'frozen') return false;
+  E.state = 'frozen';
+  E.stateSteps = 0;
+  return true;
+}
+
 /** Wake checks, enemy state machines, movement and separation. */
 export function enemyStep(sim: SimInternal): void {
   const world = sim.world;
@@ -402,10 +416,12 @@ export function enemyStep(sim: SimInternal): void {
           E.state = 'strike';
           E.stateSteps = 0;
           strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
+          adoptFreeze(e, E);
         }
         break;
       case 'strike':
         strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
+        if (adoptFreeze(e, E)) break;
         if (E.stateSteps >= phaseSteps(E, S).active - 1) {
           E.state = 'recover';
           E.stateSteps = 0;
