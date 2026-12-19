@@ -23,30 +23,30 @@ const CARD = 0x8a6a42;
 const TAPE = 0x0b0b0b;
 
 function halberd(): THREE.BufferGeometry {
+  // ref-49.jpg: Industrial Acoustic Sonic Pole-Cannon (zero medieval blades!).
+  // Matte-black steel truss shaft + chunky ochre/gunmetal acoustic speaker head + mixer faders + cyan sonic arcs.
   const b = new GeoBuilder();
-  b.cyl(0.024, 0.026, 2.05, 6, RUST, 0, { p: [0, 0.55, 0] });
-  for (let i = 0; i < 9; i++) b.cyl(0.034, 0.034, 0.025, 6, STEEL, 0, { p: [0, -0.3 + i * 0.2, 0] });
-  // Wiring wrapped along the pole, one live wire.
-  b.cyl(0.008, 0.008, 1.5, 3, DARK, 0, { p: [0.03, 0.55, 0.01], r: [0, 0, 0.02] });
-  b.cyl(0.006, 0.006, 1.3, 3, CYAN, 2.5, { p: [-0.028, 0.6, 0.012], r: [0, 0, -0.02] });
-  // Brutal blade: a heavy cleaver plate with a glowing edge, and a back spike.
-  b.extrude(
-    [
-      [0, 0],
-      [0.36, -0.12],
-      [0.42, 0.18],
-      [0.34, 0.42],
-      [0, 0.3],
-    ],
-    0.03,
-    STEEL,
-    0,
-    { p: [0.02, 1.25, 0] },
-  );
-  b.box(0.03, 0.5, 0.036, CYAN, 4, { p: [0.4, 1.4, 0], r: [0, 0, 0.12] });
-  b.box(0.22, 0.04, 0.04, STEEL, 0, { p: [-0.12, 1.4, 0], r: [0, 0, 0.35] });
-  b.cyl(0.0, 0.03, 0.22, 4, STEEL, 0, { p: [0, 1.66, 0] });
-  b.box(0.08, 0.1, 0.08, DARK, 0, { p: [0, 1.3, 0] });
+  const OCHRE = 0xd88c1e;
+  const SILVER = 0xa8b0ba;
+  // Twin industrial truss rails + cable wrap.
+  b.cyl(0.022, 0.024, 2.05, 6, DARK, 0, { p: [0, 0.52, 0] });
+  b.cyl(0.01, 0.01, 1.55, 5, SILVER, 0, { p: [0.036, 0.55, 0] });
+  b.cyl(0.007, 0.007, 1.4, 4, CYAN, 2.6, { p: [-0.032, 0.58, 0.015] });
+  // Lower mixer control box with vertical faders & red rec LED (ref-49.jpg).
+  b.box(0.11, 0.24, 0.09, DARK, 0, { p: [0, 0.12, 0] });
+  b.box(0.115, 0.03, 0.095, OCHRE, 0.15, { p: [0, 0.22, 0] });
+  b.sphere(0.016, 6, CRIMSON, 3.2, { p: [0.04, 0.16, 0.048] });
+  // Heavy ochre & gunmetal acoustic emitter head + recessed speaker cone + cyan arc prongs.
+  b.box(0.26, 0.44, 0.18, OCHRE, 0.12, { p: [0.04, 1.38, 0] });
+  b.box(0.28, 0.08, 0.2, DARK, 0, { p: [0.04, 1.18, 0] });
+  b.box(0.28, 0.08, 0.2, DARK, 0, { p: [0.04, 1.58, 0] });
+  // Recessed acoustic speaker woofer cone on both sides.
+  b.cyl(0.11, 0.11, 0.21, 12, DARK, 0, { p: [0.06, 1.38, 0], r: [Math.PI / 2, 0, 0] });
+  b.cyl(0.045, 0.045, 0.23, 10, SILVER, 0.2, { p: [0.06, 1.38, 0], r: [Math.PI / 2, 0, 0] });
+  // Glowing cyan sonic emitter prongs at the tip.
+  b.box(0.028, 0.24, 0.028, CYAN, 4.2, { p: [0.14, 1.72, 0.05] });
+  b.box(0.028, 0.24, 0.028, CYAN, 4.2, { p: [0.14, 1.72, -0.05] });
+  b.box(0.022, 0.38, 0.022, CYAN, 3.8, { p: [0.185, 1.38, 0] });
   return b.build();
 }
 
@@ -100,11 +100,12 @@ export const PLAYER_WEAPONS: Record<WeaponClass, () => THREE.BufferGeometry> = {
 };
 
 function cardboardSword(): THREE.BufferGeometry {
+  // Industrial rebar shock-rod (zero medieval swords).
   const b = new GeoBuilder();
-  b.box(0.12, 0.8, 0.02, CARD, 0, { p: [0, 0.5, 0] });
-  b.box(0.13, 0.05, 0.025, TAPE, 0, { p: [0, 0.3, 0] });
-  b.box(0.13, 0.05, 0.025, TAPE, 0, { p: [0, 0.65, 0] });
-  b.box(0.04, 0.2, 0.04, STEEL, 0, { p: [0, 0.02, 0] });
+  b.cyl(0.022, 0.024, 0.92, 6, DARK, 0, { p: [0, 0.46, 0] });
+  b.box(0.07, 0.14, 0.07, STEEL, 0, { p: [0, 0.84, 0] });
+  b.box(0.08, 0.03, 0.08, CRIMSON, 2.8, { p: [0, 0.88, 0] });
+  b.cyl(0.032, 0.032, 0.18, 6, TAPE, 0, { p: [0, 0.06, 0] });
   return b.build();
 }
 function shiv(): THREE.BufferGeometry {
@@ -128,10 +129,12 @@ function canister(): THREE.BufferGeometry {
   return b.build();
 }
 function stageHalberd(): THREE.BufferGeometry {
+  // Boss industrial rigged signal-mast emitter (zero medieval halberds).
   const b = new GeoBuilder();
-  b.cyl(0.03, 0.03, 2.0, 6, DARK, 0, { p: [0, 0.6, 0] });
-  b.box(0.5, 0.4, 0.03, CARD, 0, { p: [0.2, 1.45, 0] });
-  b.box(0.04, 0.45, 0.04, CRIMSON, 4, { p: [0.45, 1.45, 0] });
+  b.cyl(0.032, 0.032, 2.1, 6, DARK, 0, { p: [0, 0.65, 0] });
+  b.box(0.28, 0.48, 0.16, STEEL, 0, { p: [0.06, 1.5, 0] });
+  b.box(0.05, 0.52, 0.18, CRIMSON, 4.2, { p: [0.22, 1.5, 0] });
+  b.torus(0.22, 0.022, 10, 0xffffff, 2.8, { p: [0.06, 1.5, 0] });
   return b.build();
 }
 

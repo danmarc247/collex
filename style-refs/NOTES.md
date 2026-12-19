@@ -207,3 +207,27 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 - **`ref-45.jpg` (Scrap CRT-Goggle Automaton):** Eerie junk-assembled skull construct with giant lens goggles, CRT monitor shoulders, wire-cage head, and hanging fabric strips (solo Heavy / Rare Elite).
 - **`ref-46.jpg` (Projected Shadow-Double Walkers):** Crisp dark silhouettes striding across stark black-and-white geometric projection grids.
 - **`ref-47.jpg` (Surreal Winged-Eye Swarms):** Uncanny floating winged single-eye apparitions (perfect for Swarm [10–30] packs in Gallery/White/Prism Zones, re-graded to the active Zone's palette).
+
+## `ref-48.jpg` – `ref-54.jpg` — Hero (Unit K-04) Couture-Sci-Fi Silhouette & Industrial Weapons
+- **Core Silhouette:** Lean, realistic 7.5-head athletic proportions (eliminating chunky cartoon proportions completely).
+- **Helmet (`ref-48`, `ref-54`):** Gloss-white/brushed-steel spherical helmet with deep reflective pitch-black bubble visor and swept-back Sputnik wire antennae.
+- **Suit & Coat (`ref-48`, `ref-51`, `ref-52`, `ref-53`, `ref-54`):** Matte-black sculpted carapace torso with subtle titanium/bronze seams, single asymmetric **arterial-crimson shoulder pauldron**, long split charcoal coat-tails with **crimson inner lining**, contrasting sleek white/silver lower legs, and dark articulated boots.
+- **Industrial Weapons (`ref-49`):** Zero medieval shapes — heavy **acoustic sonic pole-cannon** with speaker cone, mixer faders, ochre/gunmetal housing, and cyan arc emitters; twin-chamber pneumatic cannon; optical telephoto rail-rifle; high-voltage arc-baton; rigged stage floodlight.
+
+## `ref-55.jpg` – `ref-60.jpg` — The 6 Boss Archetypes
+1. **`ref-55.jpg` (Ochre/Gold Biomechanical Sovereign):** Chitinous gold/obsidian cybernetic titan with glowing amber dorsal filaments & swept blades (Installment II).
+2. **`ref-56.jpg` (Cobalt Mechanical Leviathan):** Colossal blue-lit ribbed serpent-machinery & circular astrolabe gears (Installment I / Observatory).
+3. **`ref-57.jpg` (Chrome Swept-Fin Dreadnought):** Gleaming brushed-chrome automaton with towering vertical stabilizer fins & crimson/amber exhaust arcs (Installment III / Prism).
+4. **`ref-58.jpg` (High-Voltage Ink Colossus):** Pitch-black graphic silhouette discharging jagged magenta & acid-green lightning bolts (Installment III / Bloom).
+5. **`ref-59.jpg` (Four-Armed Masked Wraith):** Tall gaunt multi-armed figure with white angular mask, single red optic, tattered rose-crimson mantle & hanging gold chains (Installment IV / White Void).
+6. **`ref-60.jpg` (Pale Monochrome Sovereign):** Shaved-head pale cybernetic titan with matte-black jawplate, bronze cranial crest, and horizontal glowing slit optics (Installment V Finale).
+
+## `ref-61.jpg` – `ref-65.jpg` — Zone Quality Benchmarks & End Boss
+- **`ref-61.jpg`:** Flowing luminous white/champagne-gold translucent ribbon sweeps + dark reflective sphere + cyan optical flare.
+- **`ref-62.jpg`:** Mirror-black architectural hall with rotating gyroscopic magenta/violet armillary ring centerpiece & warm amber recessed floor light bays.
+- **`ref-63.jpg`:** Deep teal concentric wireframe telemetry tunnel with crisp radial CAD ticks and optical depth bokeh.
+- **`ref-64.jpg`:** Obsidian silhouette laced with molten ember cracks dissolving into drifting dark ash particles against smoky storm skies.
+- **`ref-65.jpg` (End Boss Reference):** Towering jagged dark-chrome biomechanical colossus with glowing pinpoint crimson eyes, backlit by cold cyan anamorphic flares and rising embers.
+
+## `ref-66.jpg` — End Boss Interaction & Telegraph Choreography (Not Visual Style)
+- **Combat Choreography:** Sweeping multi-ribbon wide cleave arcs, concentric geometric halo charge rings around the boss's head/core, piercing high-velocity beam/lance projectiles, and branching ground lightning fissures radiating from heavy impacts.

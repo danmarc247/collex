@@ -44,6 +44,7 @@ import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAni
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
+import { attachHeroMesh, type HeroVisual } from './heroMesh';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
 import { createPropMaterial } from './prop-geo';
@@ -114,6 +115,7 @@ interface Actor {
   weaponKey: string;
   weapon: THREE.Mesh | null;
   ornament: THREE.Object3D | null;
+  heroVisual?: HeroVisual | null;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;
@@ -225,6 +227,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     if (a.ornament) {
       a.ornament.removeFromParent();
       a.ornament = null;
+    }
+    if (a.heroVisual) {
+      a.heroVisual.dispose();
+      a.heroVisual = null;
     }
     pool.release(a.meshId, a.rig);
     if (a === playerActor) playerActor = null;
@@ -360,6 +366,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       let a = actors.get(ent);
       if (!a) {
         a = newActor(ent, 'player', 'player', 'auditor', null, 1);
+        a.heroVisual = attachHeroMesh(a.rig);
         actors.set(ent, a);
       }
       playerActor = a;
