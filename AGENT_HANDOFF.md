@@ -67,6 +67,8 @@ these files modified and no agent running, the work was interrupted: read the be
 
 **A second agent is editing this checkout.** On 19 Dec at 19:20 Codex processes were running and the working tree held uncommitted work that is not the lead's: `.github/workflows/ci.yml`, `package.json` and `package-lock.json` (dependency-cruiser, `architecture:check`, `spec:trace` added to `verify`), `.dependency-cruiser.cjs`, `.config/wt.toml`, `docs/engineering/`, six new skills under `.agents/skills/`, `scripts/forge-*.mjs` and `scripts/fetch-*`, about 120 files under `public/assets/`, `src/engine/{assets/manifest.ts,look.ts}`, `src/game/hud/hud.css`, floor and tileset view files, `tests/unit/workflow/agenticWorkflow.test.ts`. Leave them to their author; commit your own work by path.
 
+**Lead's subagents, started 19 Dec about 20:00 (none commits; the lead reviews and commits by path).** Four test writers, one new file each: `tests/unit/rulebook/{weapons,damage-model,loot-tiers,rating}.test.ts` (change `gameplay-rulebook`, epic `Collex-gad`). One on `Collex-14c`: god mode and debug sandbox actions become commands applied inside `step()` (`src/sim/actions.ts`, `src/sim/debugSandbox.ts`, `src/sim/step.ts`, the call sites in `src/game/game.ts`, `ARCHITECTURE.md`). One on `Collex-xrj`: unused `src/game/view/actors/labels.ts`, the DODGE threshold in `src/game/hud/hotbar.ts`. If this session ended before they reported, their files are uncommitted and unreviewed: run the tests before trusting them.
+
 ## 5. Open matters that no tracker fully holds
 
 Each has a bead; this is the context a bead title does not carry.
