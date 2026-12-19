@@ -6,7 +6,6 @@ import { generateSector, sectorSeed } from '../../../src/sim/level/generate';
 import { hashLevel, validateLevel } from '../../../src/sim/level/index';
 import type { LabyrinthRoom } from '../../../src/sim/level/labyrinth';
 import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from '../../../src/sim/level/labyrinth';
-import { generateLabyrinthMask } from '../../../src/sim/level/labyrinthosAdapter';
 import { Tile } from '../../../src/sim/level/schema';
 import type { SectorTheme } from '../../../src/sim/level/tuning';
 import { LABYRINTH } from '../../../src/sim/level/tuning';
@@ -21,18 +20,7 @@ function activeSeeds(theme: SectorTheme, depth: number, n: number, from = 0): nu
   return out;
 }
 
-describe('Labyrinthos cave interiors', () => {
-  test('Deterministic mask: same size and seed give the same mask, another seed another', () => {
-    const a = generateLabyrinthMask('cellular', 16, 14, 1234, LABYRINTH.cellular);
-    const b = generateLabyrinthMask('cellular', 16, 14, 1234, LABYRINTH.cellular);
-    const c = generateLabyrinthMask('cellular', 16, 14, 4321, LABYRINTH.cellular);
-    expect(Array.from(a)).toEqual(Array.from(b));
-    expect(Array.from(a)).not.toEqual(Array.from(c));
-    const rock = a.reduce((n, v) => n + (v === 0 ? 1 : 0), 0) / a.length;
-    expect(rock).toBeGreaterThan(0.1);
-    expect(rock).toBeLessThan(0.8);
-  });
-
+describe('Cave interiors', () => {
   test('Same seed, same level', () => {
     for (const theme of THEMES) {
       const [seed] = activeSeeds(theme, 1, 1);
@@ -90,7 +78,7 @@ describe('Labyrinthos cave interiors', () => {
     }
   });
 
-  test('Lanes and centre stay floor, and the chamber stays connected (labyrinthos engine)', () => {
+  test('Lanes and centre stay floor, and the chamber stays connected', () => {
     for (let seed = 0; seed < 30; seed++) {
       const b = new LevelBuilder(24, 24);
       const room: LabyrinthRoom = { id: 0, x: 3, y: 3, w: 18, h: 16, template: null };
@@ -105,7 +93,7 @@ describe('Labyrinthos cave interiors', () => {
         b.setFloor(x, c.y, 1);
         b.lane[b.idx(x, c.y)] = 1;
       }
-      const changed = applyLabyrinthInteriors(b, [room], [0], seed, c, 'labyrinthos');
+      const changed = applyLabyrinthInteriors(b, [room], [0], seed, c);
       expect(changed).toEqual([0]);
       const reach = b.reach(c.x, c.y);
       let rock = 0;

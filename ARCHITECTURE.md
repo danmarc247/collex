@@ -96,7 +96,7 @@ folder has none and callers import its files directly (gap 5).
 | `src/sim/economy` | 2 | 382 | vendor commands: buy, sell, gamble, scrap, calibrate, reroll, socket | `index.ts` |
 | `src/sim/enemies` | 2 | 351 | species ecology and roster per tileset | - |
 | `src/sim/items` | 12 | 1,709 | item types, generation, affixes, tiers, drops, stats | `index.ts` |
-| `src/sim/level` | 21 | 4,473 | hex sector generator, 5 hand-authored Outpost hubs (`hub.ts`, `hubs/`), `rot-js` & `labyrinthos` interiors, placement, schema, validation | `index.ts` |
+| `src/sim/level` | 21 | 4,473 | hex sector generator, 5 hand-authored Outpost hubs (`hub.ts`, `hubs/`), `rot-js` cave interiors, placement, schema, validation | `index.ts` |
 | `src/sim/lore` | 1 | 91 | deterministic Sector Zero telemetry dispatches and item provenance (`traceryLore.ts`) | - |
 | `src/sim/systems` | 12 | 2,900 | per-step systems: player, enemies, tactics, combat, projectiles, props, loot, paint, rating, flow (level load, interact) | - |
 | `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
@@ -110,7 +110,7 @@ folder has none and callers import its files directly (gap 5).
 | `src/game/hud` | 67 | 9,640 | HTML/CSS HUD, zustand store, `overlayMachine.ts` (XState v5 modal machine), character screen (`hud/character/`), minimap + fog of war (`hud/minimap/`), World Sector Atlas (`worldMap.ts`), inventory, stations, dialog, debug view (`hud/debug/`) | `index.ts` |
 | `src/game/story` | 4 | 773 | inkjs story runtime and narrator | `index.ts` |
 | `src/game/view` | 81 | 14,556 | render views: `level/` (`32×32` chunked floor & walls with per-chunk BVH, lights, props, weather, air, atmosphere), `actors/` (hero, enemies, weapons, rig, lazy `vrmLoader.ts`), `fx/` (decals, drops, projectiles, particles, `WorldTextLayer` in `worldText.ts`), cursor, title sculpture | `level/index.ts`, `actors/index.ts`, `fx/index.ts`; contract in `types.ts` |
-| `src/types` | 7 | 185 | `.d.ts` for kompute, labyrinthos, power-assert, sutra, tracery-grammar, yuka, zzfx | - |
+| `src/types` | 6 | 165 | `.d.ts` for kompute, power-assert, sutra, tracery-grammar, yuka, zzfx | - |
 
 ### 4.1 Folder dependencies
 
@@ -247,7 +247,6 @@ from the installed `node_modules/*/package.json`; "callers" are from the import 
 | **`@yantra-core/sutra`** | 1.8.0 | **AGPL-3.0** | `src/sim/ai/sutraRules.ts` | `sim/systems/tactics.ts` |
 | `yuka` | 0.7.8 | MIT | `src/sim/ai/yukaAgent.ts` | `sim/systems/tactics.ts` |
 | `kompute` | 1.13.0 | MIT | `src/sim/ai/komputeSteering.ts` | debug view only (`adapter-only`) |
-| **`labyrinthos`** | 1.1.2 | **AGPL-3.0** | `src/sim/level/labyrinthosAdapter.ts` | `sim/level/labyrinth.ts` |
 | `tracery-grammar` | 2.8.4 | ISC | `src/sim/lore/traceryLore.ts` | pure sim lore/telemetry generator (`generateSectorLore`, `generateItemLore`) |
 | `three.quarks` | 0.18.0 | MIT | `src/game/view/fx/quarks.ts` | `game/game.ts` |
 | `@pixiv/three-vrm` | 3.6.1 | MIT | `src/game/view/actors/vrmLoader.ts` | lazy dynamic `import()` adapter; unused at runtime (no `.vrm` assets ship) |
@@ -622,7 +621,7 @@ named at the end of its item.
    contract files once rule 1 says so), plus `hud/state.ts`, `sim/items/*` into `hud/character/*`,
    `engine/audio/api.ts`, `hud/introLoader.ts`, `hud/statsOverlay.ts`, `hud/strings.ts`,
    `hud/minimap/data.ts`, `story/probe.ts`, `story/narrator.ts`, `engine/audio/musicPlayer.ts`,
-   `sim/level/labyrinthosAdapter.ts`, `sim/level/rotAdapter.ts`, and `sim/level/tuning.ts`.
+   `sim/level/rotAdapter.ts`, and `sim/level/tuning.ts`.
    Folders with no `index.ts` at all: `sim/ai`, `sim/enemies`, `sim/lore`, `sim/systems`,
    `engine/assets`, `engine/fx`, `engine/materials`, `engine/navigation`, `engine/physics`.
    Fix: add entries, re-export, then extend the test with a deep-import rule. Bead `Collex-ryi`.
@@ -661,7 +660,7 @@ src/
 │   ├── schemas/        # Zod schemas (Level, SaveData, Item, Quest, Dialogue) + shared types
 │   └── persistence/    # versioned SaveData migration, IndexedDB storage adapter
 ├── world/
-│   ├── generation/     # hex sector layouts, rot-js / labyrinthos caves, placement, hubs
+│   ├── generation/     # hex sector layouts, rot-js caves, placement, hubs
 │   ├── maps/           # hand-authored Installment Outpost hubs & static anchor layouts
 │   ├── importers/      # validated level/map loaders & schema deserializers
 │   └── navigation/     # pure-sim flow fields + three-pathfinding navmesh adapter
@@ -768,5 +767,5 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 | skill `verify-game` | test hooks are absent from production builds | `src/game/boot.ts` exposes them with `?test=1` in any build; e2e relies on it |
 | `AGENTS.md`, Architecture in brief | hook list without `probe()` | `GameHooks.probe()` exists (`src/game/hooks.ts`) |
 | `AGENTS.md`, Default picks | navigation with `recast-navigation`, physics with Rapier | the simulation moves on its own flow field (`src/sim/nav.ts`) and hex collision; the `three-pathfinding` navmesh is built without live callers, and `rapier.ts` is lazy-loaded only on explicit debug demand |
-| `AGENTS.md` rule 6 | free and open source packages only | `gsap` (GSAP Standard licence) is installed and used (bead `Collex-reg`), alongside AGPL-3.0 `@yantra-core/sutra` and `labyrinthos` |
+| `AGENTS.md` rule 6 | free and open source packages only | `gsap` (GSAP Standard licence) is installed and used (bead `Collex-reg`), alongside AGPL-3.0 `@yantra-core/sutra` |
 | `AGENTS.md` rule 12 | branch and pull request | the owner works on `main` (bead `Collex-jv3`) |

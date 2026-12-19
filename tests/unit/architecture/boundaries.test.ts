@@ -26,7 +26,6 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   '@yantra-core/sutra': ['src/sim/ai/sutraRules.ts', 'src/sim/npc/'],
   yuka: ['src/sim/ai/yukaAgent.ts', 'src/sim/npc/'],
   kompute: ['src/sim/ai/komputeSteering.ts', 'src/sim/npc/'],
-  labyrinthos: ['src/sim/level/labyrinthosAdapter.ts'],
   'rot-js': ['src/sim/level/rotAdapter.ts'],
   'pure-rand': ['src/sim/rng.ts'],
   'simplex-noise': ['src/sim/level/generate.ts'],

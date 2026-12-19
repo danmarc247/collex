@@ -36,7 +36,6 @@ import { createRapierPhysics } from '../../../engine/physics/rapier';
 import { computeKomputeSteer } from '../../../sim/ai/komputeSteering';
 import { evaluateTacticalIntent } from '../../../sim/ai/sutraRules';
 import { YukaSteering } from '../../../sim/ai/yukaAgent';
-import { generateLabyrinthMask } from '../../../sim/level/labyrinthosAdapter';
 import { generateRotCaveMask } from '../../../sim/level/rotAdapter';
 import { ThemeSchema } from '../../../sim/level/schema';
 import { LABYRINTH } from '../../../sim/level/tuning';
@@ -199,25 +198,6 @@ export const SAMPLES: Record<string, Sample> = {
       ok: true,
       text: `computeKomputeSteer (adapter only, not used by the game)\n${r.text}`,
       visual: r.visual,
-    };
-  },
-
-  labyrinthos: async ({ seed }) => {
-    const mask = generateLabyrinthMask('cellular', 32, 32, seed);
-    const { el, ctx } = canvas(32);
-    if (ctx) {
-      const img = ctx.createImageData(32, 32);
-      mask.forEach((v, i) => {
-        const c = v ? 235 : 20;
-        img.data.set([c, c, c, 255], i * 4);
-      });
-      ctx.putImageData(img, 0, 0);
-    }
-    const floor = mask.reduce((s, v) => s + v, 0);
-    return {
-      ok: true,
-      text: `cellular 32x32, seed ${seed}: ${floor} floor cells (${Math.round((floor / 1024) * 100)} %)`,
-      visual: el,
     };
   },
 

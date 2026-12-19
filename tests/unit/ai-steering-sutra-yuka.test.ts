@@ -172,7 +172,6 @@ describe('Loaded Library Architecture Registry', () => {
       'gsap',
       'motion',
       'animejs',
-      'labyrinthos',
       'nanoevents',
       'inkjs',
     ]) {

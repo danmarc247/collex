@@ -108,7 +108,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     role: 'Deterministic seedable PRNG (xoroshiro128+) for reproducible levels, packs, and loot rolls',
     module: 'src/sim/rng.ts',
     readsFrom: [],
-    feedsInto: ['simplex-noise', 'labyrinthos', 'koota'],
+    feedsInto: ['simplex-noise', 'koota'],
     wiring: 'core',
   },
   {
@@ -121,17 +121,6 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     feedsInto: ['koota', 'zod'],
     wiring: 'game',
     note: 'createNoise2D in src/sim/level/generate.ts (not instrumented: generator file owned by the sim work).',
-  },
-  {
-    pkg: 'labyrinthos',
-    version: '1.1.2',
-    layer: 'Procedural Generation',
-    role: 'Procedural maze & dungeon topology generator adapter for macro-scale 6-12x hex zones',
-    module: 'src/sim/level/labyrinthosAdapter.ts',
-    readsFrom: ['pure-rand'],
-    feedsInto: ['koota', 'zod'],
-    wiring: 'game',
-    note: 'generateLabyrinthMask is called by src/sim/level/labyrinth.ts for cave and maze layouts.',
   },
   {
     pkg: 'rot-js',

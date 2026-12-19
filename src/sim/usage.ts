@@ -1,7 +1,7 @@
 /**
  * Session call counter for third-party library adapters.
  *
- * It lives under `src/sim` because simulation adapters (Sutra, Yuka, Kompute, Labyrinthos) call
+ * It lives under `src/sim` because simulation adapters (Sutra, Yuka, Kompute, rot-js) call
  * it and the simulation may not import from the engine or the game. It is diagnostics only: a
  * plain Map that the simulation never reads, so it cannot change a result. The debug view's
  * library lab shows the counts (through `src/engine/libraryRegistry.ts`, which re-exports this).

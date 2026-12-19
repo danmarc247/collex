@@ -5,7 +5,7 @@ import { HEX_DIRS, hexDistance } from '../../../src/sim/hex';
 import { LevelBuilder, rectCenter } from '../../../src/sim/level/builder';
 import { generateSector, sectorSeed } from '../../../src/sim/level/generate';
 import { validateLevel } from '../../../src/sim/level/index';
-import type { CaveEngine, LabyrinthRoom } from '../../../src/sim/level/labyrinth';
+import type { LabyrinthRoom } from '../../../src/sim/level/labyrinth';
 import { applyLabyrinthInteriors, labyrinthActive } from '../../../src/sim/level/labyrinth';
 import type { HexOpenGrid } from '../../../src/sim/level/rotAdapter';
 import {
@@ -30,8 +30,8 @@ function activeSeed(theme: SectorTheme, depth: number, from = 0): number | undef
   return undefined;
 }
 
-/** A w x h chamber with 2-wide lanes from its centre to the east and north edges, carved by `engine`. */
-function carveChamber(seed: number, w: number, h: number, engine: CaveEngine, oy = 3) {
+/** A w x h chamber with 2-wide lanes from its centre to the east and north edges, carved by the rot engine. */
+function carveChamber(seed: number, w: number, h: number, oy = 3) {
   const b = new LevelBuilder(w + 8, h + 8);
   const room: LabyrinthRoom = { id: 0, x: 4, y: oy, w, h, template: null };
   for (let y = room.y; y < room.y + h; y++)
@@ -50,7 +50,7 @@ function carveChamber(seed: number, w: number, h: number, engine: CaveEngine, oy
       b.setFloor(c.x + dx, y, 1);
       b.lane[b.idx(c.x + dx, y)] = 1;
     }
-  const changed = applyLabyrinthInteriors(b, [room], [0], seed, c, engine);
+  const changed = applyLabyrinthInteriors(b, [room], [0], seed, c);
   return { b, room, c, changed };
 }
 
@@ -122,31 +122,16 @@ describe('rot-js hex caves', () => {
       }
   });
 
-  test('Default engine is rot: a cave sector calls the rot adapter', () => {
-    expect(LABYRINTH.engine).toBe('rot');
+  test('A cave sector calls the rot adapter', () => {
     const seed = activeSeed('foundry', 0) as number;
     const before = usageCount('rot-js');
     generateSector('foundry', seed, 0);
     expect(usageCount('rot-js'), 'rot adapter calls during a cave sector').toBeGreaterThan(before);
   });
 
-  test('Labyrinthos still selectable: an 18 x 16 chamber gets rock and stays connected', () => {
-    const { b, room, c, changed } = carveChamber(11, 18, 16, 'labyrinthos');
-    expect(changed).toEqual([0]);
-    const reach = b.reach(c.x, c.y);
-    let rock = 0;
-    for (let y = room.y; y < room.y + room.h; y++)
-      for (let x = room.x; x < room.x + room.w; x++) {
-        const i = b.idx(x, y);
-        if (b.tiles[i] === Tile.FLOOR) expect(reach[i]).not.toBe(-1);
-        else rock++;
-      }
-    expect(rock).toBeGreaterThan(0);
-  });
-
   test('Lanes and centre stay floor with the rot engine, and the chamber stays connected', () => {
     for (let seed = 0; seed < 30; seed++) {
-      const { b, room, c, changed } = carveChamber(seed, 18, 16, 'rot', 3 + (seed & 1));
+      const { b, room, c, changed } = carveChamber(seed, 18, 16, 3 + (seed & 1));
       expect(changed).toEqual([0]);
       const reach = b.reach(c.x, c.y);
       for (let y = room.y; y < room.y + room.h; y++)
@@ -166,7 +151,7 @@ describe('rot-js hex caves', () => {
     for (let k = 0; k < 200; k++) {
       const w = 9 + (k % 14);
       const h = 9 + ((k * 5) % 12);
-      const { b, room } = carveChamber(k * 104729 + 3, w, h, 'rot', 3 + (k & 1));
+      const { b, room } = carveChamber(k * 104729 + 3, w, h, 3 + (k & 1));
       let floor = 0;
       for (let y = room.y; y < room.y + h; y++)
         for (let x = room.x; x < room.x + w; x++) {

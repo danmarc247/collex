@@ -418,7 +418,7 @@ export function generateSector(
   }
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
   applyMacroTopology(b, layout, rooms, p.corridorSurface, theme !== 'tenement', noise, rLayout);
-  // Labyrinthos cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
+  // Cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
   if (labyrinthActive(theme, levelSeed, depth)) {
     const ids = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
     applyLabyrinthInteriors(b, rooms, ids, levelSeed, rectCenter(rooms[roles.start] as GenRoom));

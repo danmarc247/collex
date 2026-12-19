@@ -1,6 +1,6 @@
 # Collex
 
-**Build 148** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 149** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -75,9 +75,7 @@ Frame flow runs strictly in one direction:
 flowchart LR
   subgraph SIM["Pure Fixed-Step Simulation (src/sim/ — Zero Three.js / DOM)"]
     PR["pure-rand"] --> SN["simplex-noise"]
-    PR --> LAB["labyrinthos"]
     SN --> KOOTA["koota ECS"]
-    LAB --> KOOTA
     ZOD["zod"] --> KOOTA
     KOOTA --> SUTRA["@yantra-core/sutra (Rule Tree)"]
     SUTRA --> YUKA["yuka (Agents & FSM)"]
@@ -129,7 +127,6 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **AI & Rules** | `kompute` | `1.13.0` | Spatial Arrive/Seek/Separation steering solver (`src/sim/ai/komputeSteering.ts`, adapter-only; live steering uses `yuka`) |
 | **Procedural Gen** | `pure-rand` | `8.4.2` | Seedable PRNG (`xoroshiro128+`) for deterministic worlds & loot (`src/sim/rng.ts`) |
 | **Procedural Gen** | `simplex-noise` | `4.0.3` | 3-octave fBm elevation & moisture drainage banding (`src/sim/level/generate.ts`) |
-| **Procedural Gen** | `labyrinthos` | `1.1.2` | Procedural maze & macro-dungeon topology adapter (`src/sim/level/labyrinthosAdapter.ts`) |
 | **Procedural Gen** | `rot-js` | `2.2.1` | BSD-3-Clause; hex cellular cave interiors (default cave engine), hex FOV & path helpers (`src/sim/level/rotAdapter.ts`) |
 | **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
 | **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
@@ -217,3 +214,4 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 144 | Enemy crowds no longer stack: a chaser slides around a body it touches or waits behind it, so a pack wraps around the player with a queue behind (worst overlap 0.45 m before, 0.03 m now; step time unchanged). The Local Map `[M]` and the World Sector Atlas `[N]` exclude each other, and the Local Map has an `ATLAS [N]` button. A dialog reopened quickly no longer keeps its first reveal animation running, and no inline transform stays on a dialog after its reveal. The character screen shows the simulation's own damage and crit numbers (one shared source). New browser tests: floating combat text, effects memory on dispose, world atlas, kinetic UI. The finished story change is archived, so `openspec/specs/story` is the first main spec. Unit suite: 1,205 passing, 28 expected failures (bead `Collex-nob`). |
 | 145 | First original artwork made for the game: 42 line icons, one for every item type (12 weapons, 15 pieces of gear, 4 lens gems, 4 cue cores, the prop brick, 6 empty-slot placeholders), drawn in one hairline language taken from the interface references. They show in inventory cells, equipment slots, vendor rows and the item tooltip in the item's tier colour; `[DBG]` → ITEM ICONS lists the whole set at three sizes. The finished `growth-curves` change is archived (`openspec/specs/growth-curves`). `npm run plan -- sync` no longer needs a second run. |
 | 148 | Sectors grow with progress (owner's choice for enemy totals). Tenement Row is 170 cells a side with about 475 enemies, Foundry Vaults 180 with about 550, Stacks floor 0 186 with about 560, and every deeper Stacks floor 196 with the full 600. Before, every sector held exactly 600 and deep floors thinned out to 1.07 enemies per 100 floor cells; now density is 2.4 to 2.7 everywhere. Packs in the first quarter of a sector are back to the normal maximum (12, was up to 26), and the end-to-end check "hunt, kill, loot and paint" passes again. OpenSpec change `growing-sectors`. |
+| 149 | Owner decisions of 20 Dec 2026 carried out. The game is licensed AGPL-3.0 (`LICENSE`); Labyrinthos is removed (rot.js was already the cave generator, level output unchanged); `gsap` is the one named exception to the open-source rule. The as-built specs are archived: `openspec/specs/` holds 27 capabilities describing the code. The rulebook follows the code wherever the code was changed on purpose: 26 of 28 spec-against-code disagreements are settled and their tests pass (names such as CHASSIS COHERENCE and SYNC DRIFT, scrap yields, sector sizes, save version 2, menu settle 160 ms); `GAME.md` camera ranges now include the 46 degree view. |

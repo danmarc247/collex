@@ -33,15 +33,11 @@ In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 
 ## ADDED Requirements
 
 ### Requirement: Cave engine choice
-The cave engine SHALL be selectable as `rot` (rot-js, six hex neighbours) or `labyrinthos`, with `rot` the default. The rot engine SHALL seal the mask's outer ring as rock and SHALL leave rot's global random generator in the state it found it.
+The cave engine SHALL be `rot` (rot-js, six hex neighbours); Labyrinthos was removed on 20 Dec 2026. The rot engine SHALL seal the mask's outer ring as rock and SHALL leave rot's global random generator in the state it found it.
 
 #### Scenario: Default engine is rot
 - **WHEN** a sector with cave interiors is generated with default settings
 - **THEN** its chamber masks come from the rot-js adapter
-
-#### Scenario: Labyrinthos still selectable
-- **WHEN** a 18 by 16 chamber is carved with the engine set to `labyrinthos`
-- **THEN** the chamber gets rock and stays connected to the start
 
 #### Scenario: Global generator untouched
 - **WHEN** a 20 by 16 rot cave mask is generated with seed 99
