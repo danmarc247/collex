@@ -7,6 +7,7 @@ import type { Sim } from '../sim/sim';
 import { Drop, Enemy, Facing, Health, Inventory, Player, Position, Run, VendorStock } from '../sim/traits';
 import type { CameraRig } from './camera';
 import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import { stationName } from './hud/strings';
 
 /**
  * Copies the few values the HUD needs out of the simulation, once per rendered frame.
@@ -23,13 +24,14 @@ export const HUD_SYNC = {
   maxBarks: 6,
 } as const;
 
+/** Interact prompts. Station names come from the panel titles via `stationName`, so they cannot drift. */
 const PROMPTS: Record<StationKind, string> = {
-  merchant: 'F  Talk to Merchant-09',
-  gaffer: 'F  Talk to the Gaffer',
-  supervisor: 'F  Approach the Script Supervisor',
-  vending: 'F  Use the vending machine',
-  proptable: 'F  Use the Prop Table',
-  dubbing: 'F  Enter the Dubbing Booth',
+  merchant: `F  Talk to ${stationName('merchant')}`,
+  gaffer: `F  Talk to ${stationName('gaffer')}`,
+  supervisor: `F  Approach ${stationName('supervisor')}`,
+  vending: `F  Use ${stationName('vending')}`,
+  proptable: `F  Use ${stationName('proptable')}`,
+  dubbing: `F  Enter ${stationName('dubbing')}`,
   gate: 'F  Open the gate schedule',
   exit: 'F  Leave the sector',
 };

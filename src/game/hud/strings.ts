@@ -265,6 +265,15 @@ export const STR = {
 } as const;
 
 /** Readable names of the stat keys (stat sheet, comparison). */
+/**
+ * The short station name shown in an interact prompt, taken from the panel title so the prompt and
+ * the panel always name the station the same way. `STR.stationTitles` is the single source.
+ * Example: 'merchant' -> 'QUARTERMASTER-09'. Empty when the station has no panel (exit).
+ */
+export function stationName(kind: StationKind): string {
+  return STR.stationTitles[kind].split(' // ')[0] ?? '';
+}
+
 export const STAT_LABELS: Record<StatKey, string> = {
   damage: 'Damage',
   damagePct: 'Damage %',
