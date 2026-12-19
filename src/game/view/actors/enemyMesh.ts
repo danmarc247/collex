@@ -78,6 +78,11 @@ interface SharedGeos {
   pelvis: THREE.BufferGeometry;
   arm: THREE.BufferGeometry;
   leg: THREE.BufferGeometry;
+  /** Role-distinct silhouette attachments (zero per-enemy allocations). */
+  enforcerPauldron: THREE.BufferGeometry;
+  hereticCrest: THREE.BufferGeometry;
+  runnerCowl: THREE.BufferGeometry;
+  bossCrown: THREE.BufferGeometry;
 }
 
 let sharedGeos: SharedGeos | null = null;
@@ -91,6 +96,10 @@ function getGeos(): SharedGeos {
     pelvis: new THREE.CylinderGeometry(0.18, 0.16, 0.22, 6),
     arm: new THREE.CylinderGeometry(0.068, 0.048, 0.56, 5),
     leg: new THREE.CylinderGeometry(0.092, 0.06, 0.78, 5),
+    enforcerPauldron: new THREE.BoxGeometry(0.66, 0.18, 0.34),
+    hereticCrest: new THREE.ConeGeometry(0.11, 0.54, 4),
+    runnerCowl: new THREE.ConeGeometry(0.16, 0.38, 5),
+    bossCrown: new THREE.TorusGeometry(0.32, 0.036, 6, 16),
   };
   return sharedGeos;
 }
@@ -139,6 +148,22 @@ export function attachSciFiChassis(
     visor.scale.setScalar(b);
     visor.position.set(0, 0.17, 0.14 * b);
     g.add(helm, visor);
+    // Role-distinct top-down silhouette markers (1 extra shared mesh per specialist role).
+    if (kind === 'runner') {
+      const cowl = mkMesh(geos.runnerCowl, mats.dark, false);
+      cowl.rotation.x = -Math.PI * 0.38;
+      cowl.position.set(0, 0.24, -0.14 * b);
+      g.add(cowl);
+    } else if (kind === 'heretic') {
+      const crest = mkMesh(geos.hereticCrest, mats.optic, false);
+      crest.position.set(0, 0.44 * b, -0.02);
+      g.add(crest);
+    } else if (kind === 'understudy') {
+      const crown = mkMesh(geos.bossCrown, mats.optic, false);
+      crown.rotation.x = Math.PI * 0.5;
+      crown.position.set(0, 0.36 * b, 0);
+      g.add(crown);
+    }
     mount(head, g);
   }
 
@@ -151,6 +176,12 @@ export function attachSciFiChassis(
     breast.scale.set(b, 1, b);
     breast.position.set(0, 0.22, 0.05);
     g.add(torso, breast);
+    if (kind === 'enforcer' || kind === 'understudy') {
+      const pauldrons = mkMesh(geos.enforcerPauldron, mats.plate, true);
+      pauldrons.scale.set(b, b, b);
+      pauldrons.position.set(0, 0.34, 0);
+      g.add(pauldrons);
+    }
     mount(chest, g);
   }
 

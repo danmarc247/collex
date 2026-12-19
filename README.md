@@ -1,6 +1,6 @@
 # Collex
 
-**Build 118** (see [`src/build.ts`](src/build.ts))
+**Build 134** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -38,7 +38,10 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 | Dodge roll | `Space` |
 | Interact | `F` or `E` |
 | Stim cartridge | `Q` |
-| Inventory & stat sheet | `I` or `Tab` |
+| Inventory & stat sheet | `I` |
+| Local Fog-of-War Hex Map | `M` |
+| World Sector Atlas | `N` |
+| Live Debug Sandbox & Library Graph | `Tab` or `F9` |
 | Orbit camera | `Z` / `C` or middle-mouse drag |
 | Zoom | Mouse wheel |
 | Pause / close panel | `Esc` |
@@ -55,19 +58,98 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
-## Architecture
+## Architecture & Loaded Library Graph
 
-Frame flow runs in one direction:
+Frame flow runs strictly in one direction:
 
 1. **Input → Actions** (`src/engine/input.ts`)
-2. **Pure Fixed-Step Simulation** (`src/sim/`, 60 Hz ECS via `koota` + seeded `pure-rand`, zero Three.js or DOM imports)
-3. **3D Views, Audio & Story Director** (`src/game/view/`, `src/engine/audio/`, `src/game/story/`)
-4. **WebGPU / TSL Post Pipeline** (`src/engine/look.ts`, with automatic WebGL 2 fallback)
-5. **HTML/CSS Tactical HUD** (`src/game/hud/`, `zustand` store, `xstate` flow, IndexedDB persistence)
+2. **Pure Fixed-Step Simulation & AI** (`src/sim/`, 60 Hz ECS via `koota`, `@yantra-core/sutra`, `yuka`, `kompute`, seeded `pure-rand`, zero Three.js or DOM imports)
+3. **In-Memory Event Bus & State Machines** (`nanoevents`, `xstate`, `zustand`, `idb-keyval`)
+4. **WebGPU / TSL Renderer, Physics & VFX** (`three@0.187.0` WebGPU + TSL with automatic WebGL 2 fallback, `@dimforge/rapier3d-compat`, `three-mesh-bvh`, `three-pathfinding`, `three.quarks`, `@pixiv/three-vrm`, `animejs`)
+5. **HTML/CSS Tactical HUD, Data Viz & Kinetic UI** (`d3`, `gsap`, `motion`, `stats-gl`, `inkjs`, `tone`, `zzfx`)
+
+```mermaid
+flowchart LR
+  subgraph SIM["Pure Fixed-Step Simulation (src/sim/ — Zero Three.js / DOM)"]
+    PR["pure-rand"] --> SN["simplex-noise"]
+    PR --> LAB["labyrinthos"]
+    SN --> KOOTA["koota ECS"]
+    LAB --> KOOTA
+    ZOD["zod"] --> KOOTA
+    KOOTA --> SUTRA["@yantra-core/sutra (Rule Tree)"]
+    SUTRA --> YUKA["yuka (Agents & FSM)"]
+    SUTRA --> KOMP["kompute (Steering)"]
+    YUKA --> KOOTA
+    KOMP --> KOOTA
+  end
+
+  subgraph BUS["State, Bus & Persistence"]
+    KOOTA --> NANO["nanoevents (Event Bus)"]
+    KOOTA --> XST["xstate (App Flow)"]
+    KOOTA --> ZUS["zustand (HUD Store)"]
+    KOOTA --> IDB["idb-keyval (Saves)"]
+    INK["inkjs (Narrative)"] --> ZUS
+  end
+
+  subgraph GPU["WebGPU Renderer, Physics & VFX"]
+    KOOTA --> THREE["three@0.187.0 (WebGPURenderer + TSL)"]
+    KOOTA --> RAPIER["@dimforge/rapier3d-compat"]
+    THREE --> BVH["three-mesh-bvh"]
+    THREE --> NAV["three-pathfinding"]
+    NANO --> QUARKS["three.quarks/webgpu"]
+    NANO --> ANIME["animejs"]
+    VRM["@pixiv/three-vrm"] --> THREE
+    QUARKS --> THREE
+    ANIME --> THREE
+    THREE --> STATS["stats-gl"]
+  end
+
+  subgraph UI["Tactical HUD, Data Viz & Audio"]
+    ZUS --> D3["d3 (Radar + Rig Viz)"]
+    ZUS --> GSAP["gsap (Kinetic UI)"]
+    MOTION["motion"] --> GSAP
+    NANO --> TONE["tone (Ambience)"]
+    NANO --> ZZFX["zzfx (Combat SFX)"]
+  end
+```
+
+### Exhaustive Loaded Runtime Libraries
+
+Every runtime library is also inspectable live inside the in-game `Tab` Debug Console (**LIBRARIES & GRAPH** tab, sourced from [`src/engine/libraryRegistry.ts`](src/engine/libraryRegistry.ts)):
+
+| Layer | Library | Version | Role & Primary Integration |
+|---|---|---|---|
+| **Simulation & ECS** | `koota` | `0.6.6` | Deterministic ECS world (`src/sim/traits.ts`, `src/sim/sim.ts`) |
+| **Simulation & ECS** | `zod` | `4.6.7` | Runtime validation for level grids & saves (`src/sim/level/schema.ts`) |
+| **AI & Rules** | `@yantra-core/sutra` | `1.8.0` | Declarative behavior-tree tactical rule engine (`src/sim/ai/sutraRules.ts`) |
+| **AI & Rules** | `yuka` | `0.7.8` | Headless autonomous vehicles, flocking & encounter coordinator (`src/sim/ai/yukaAgent.ts`) |
+| **AI & Rules** | `kompute` | `1.13.0` | Spatial Arrive/Seek/Separation steering solver (`src/sim/ai/komputeSteering.ts`) |
+| **Procedural Gen** | `pure-rand` | `8.4.2` | Seedable PRNG (`xoroshiro128+`) for deterministic worlds & loot (`src/sim/rng.ts`) |
+| **Procedural Gen** | `simplex-noise` | `4.0.3` | 3-octave fBm elevation & moisture drainage banding (`src/sim/level/generate.ts`) |
+| **Procedural Gen** | `labyrinthos` | `1.1.2` | Procedural maze & macro-dungeon topology adapter (`src/sim/level/labyrinthosAdapter.ts`) |
+| **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
+| **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
+| **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`) |
+| **WebGPU & VFX** | `stats-gl` | `4.2.3` | Live GPU/CPU frame telemetry overlay (`src/game/hud/statsOverlay.ts`) |
+| **Physics & Nav** | `@dimforge/rapier3d-compat` | `0.21.0` | WASM 3D rigid-body physics world (`src/engine/physics/rapier.ts`) |
+| **Physics & Nav** | `three-mesh-bvh` | `0.10.1` | Accelerated BVH raycasting & static mesh collision (`src/engine/physics/bvh.ts`) |
+| **Physics & Nav** | `three-pathfinding` | `1.3.0` | NavMesh polygon zone builder & A* path queries (`src/engine/navigation/pathfinder.ts`) |
+| **UI & Motion** | `d3` | `7.9.2` | 6-axis Combat Telemetry Radar & articulated K-04 rig preview (`src/game/hud/inventoryViz.ts`) |
+| **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
+| **UI & Motion** | `motion` | `15.0.3` | Logarithmic panel & scalar micro-transitions (`src/engine/motion.ts`) |
+| **UI & Motion** | `animejs` | `5.1.0` | 3D actor hit-squash & spawn-pop spring animations (`src/engine/animeThree.ts`) |
+| **UI & Motion** | `@fontsource/noto-sans` | `5.3.1` | Bundled clean sans-serif fallback typography |
+| **Audio & Story** | `inkjs` | `2.4.0` | Non-linear sci-fi narrative runtime (`src/sim/story/story.ts`, `story/*.ink`) |
+| **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/ambience.ts`) |
+| **Audio & Story** | `zzfx` | `1.4.0` | Zero-latency procedural combat & UI micro-SFX (`src/engine/audio/sfx.ts`) |
+| **State & Bus** | `xstate` | `5.33.5` | App-level state machine (`title` → `playing` → `paused` → `dead`) |
+| **State & Bus** | `zustand` | `5.1.0` | Unidirectional HUD view-model store (`src/game/hud/index.ts`) |
+| **State & Bus** | `nanoevents` | `10.0.0` | Zero-overhead typed in-memory event bus (`src/engine/bus.ts`) |
+| **State & Bus** | `idb-keyval` | `6.3.0` | IndexedDB persistence for settings & save slots (`src/engine/save.ts`) |
 
 ### Sound Design
 
-- **No music** (reserved for the owner).
+- **No music** (reserved for the owner; drop `.mp3` tracks in `public/music/` for the Web Audio seamless loop engine).
 - 45 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
 - 82 synthesized spatial effects via Tone.js and ZzFX.
 
@@ -75,8 +157,8 @@ Frame flow runs in one direction:
 
 Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
 
-- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`, `Space Base Bits 1.0`, `City Builder Bits 1.0`), CC0.
-- **PBR surface sets:** ambientCG (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
+- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`, `Space Base Bits 1.0`, `City Builder Bits 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_old_military_crate`, `ph_utility_box_01`, `ph_portable_generator`, `ph_flood_lights`, `ph_concrete_road_barrier_02`), CC0.
+- **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 
 ## Build History
 

@@ -120,7 +120,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
   const takramAtmo = createTakramAtmosphere(ctx.scene, ctx.camera, tileset, tier.detail);
 
-  const key = new KeyLight(group, ctx.quality.shadowMapSize);
+  const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset);
   const pool = new LightPool(
     level,
     ctx.quality.pointLights,

@@ -1,0 +1,100 @@
+/**
+ * Declarative Tactical AI & Game-Rule Engine powered by `@yantra-core/sutra`.
+ *
+ * Pure headless `src/sim/` rule tree: evaluates enemy role, distance, HP ratio, pack density,
+ * and elite/boss state into deterministic tactical intents (`strike`, `flank`, `kite`, `retreat`,
+ * `rally_pack`, `boss_surge`, `advance`) with zero DOM or Three.js coupling.
+ */
+import { createSutra } from '@yantra-core/sutra';
+import type { EnemyKind } from '../level/schema';
+
+export type TacticalIntent =
+  | 'advance'
+  | 'strike'
+  | 'flank'
+  | 'kite'
+  | 'retreat'
+  | 'rally_pack'
+  | 'boss_surge';
+
+export interface TacticalContext {
+  readonly kind: EnemyKind;
+  readonly elite: boolean;
+  readonly dist: number;
+  readonly attackRange: number;
+  readonly hpRatio: number;
+  readonly nearbyAllies: number;
+  readonly alerted: boolean;
+  intent: TacticalIntent;
+}
+
+function buildTacticalTree() {
+  const rules = createSutra();
+
+  rules.addCondition('isBossLowHp', (d) => d.kind === 'understudy' && (d.hpRatio as number) <= 0.45);
+  rules.addCondition('inStrikeRange', (d) => (d.dist as number) <= (d.attackRange as number) * 1.05);
+  rules.addCondition(
+    'isRangedTooClose',
+    (d) => (d.kind === 'heretic' || d.kind === 'drone') && (d.dist as number) < (d.attackRange as number) * 0.52,
+  );
+  rules.addCondition(
+    'shouldFlank',
+    (d) =>
+      (d.kind === 'runner' || d.kind === 'standin') &&
+      (d.nearbyAllies as number) >= 3 &&
+      (d.dist as number) < 6.5 &&
+      (d.dist as number) > (d.attackRange as number) * 1.1,
+  );
+  rules.addCondition(
+    'shouldRallyPack',
+    (d) => Boolean(d.elite) && !(d.alerted as boolean) && (d.dist as number) < 11,
+  );
+  rules.addCondition(
+    'isCriticallyWoundedSupport',
+    (d) => d.kind === 'heretic' && !d.elite && (d.hpRatio as number) < 0.28 && (d.dist as number) < 7.5,
+  );
+
+  rules.on('boss_surge', (_d, _n, gs) => {
+    (gs as { intent: TacticalIntent }).intent = 'boss_surge';
+  });
+  rules.on('rally_pack', (_d, _n, gs) => {
+    const out = gs as { intent: TacticalIntent };
+    if (out.intent === 'advance') out.intent = 'rally_pack';
+  });
+  rules.on('retreat', (_d, _n, gs) => {
+    const out = gs as { intent: TacticalIntent };
+    if (out.intent === 'advance') out.intent = 'retreat';
+  });
+  rules.on('kite', (_d, _n, gs) => {
+    const out = gs as { intent: TacticalIntent };
+    if (out.intent === 'advance') out.intent = 'kite';
+  });
+  rules.on('strike', (_d, _n, gs) => {
+    const out = gs as { intent: TacticalIntent };
+    if (out.intent === 'advance') out.intent = 'strike';
+  });
+  rules.on('flank', (_d, _n, gs) => {
+    const out = gs as { intent: TacticalIntent };
+    if (out.intent === 'advance') out.intent = 'flank';
+  });
+
+  rules.addAction({ if: 'isBossLowHp', then: [{ action: 'boss_surge' }] });
+  rules.addAction({ if: 'shouldRallyPack', then: [{ action: 'rally_pack' }] });
+  rules.addAction({ if: 'isCriticallyWoundedSupport', then: [{ action: 'retreat' }] });
+  rules.addAction({ if: 'isRangedTooClose', then: [{ action: 'kite' }] });
+  rules.addAction({ if: 'inStrikeRange', then: [{ action: 'strike' }] });
+  rules.addAction({ if: 'shouldFlank', then: [{ action: 'flank' }] });
+
+  return rules;
+}
+
+const tacticalTree = buildTacticalTree();
+
+/** Evaluates a single enemy's tactical state through the Sutra behavior tree. */
+export function evaluateTacticalIntent(
+  ctx: Omit<TacticalContext, 'intent'>,
+): TacticalIntent {
+  const out: { intent: TacticalIntent } = { intent: 'advance' };
+  tacticalTree.tick(ctx as unknown as Record<string, unknown>, out);
+  return out.intent;
+}

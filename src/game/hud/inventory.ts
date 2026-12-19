@@ -9,6 +9,7 @@ import { INVENTORY_CAPACITY, ITEM_SLOTS, STAT_KEYS } from '../../sim/items/types
 import { createDialog, type Dialog, keepFocus } from './dialog';
 import { clear, h } from './dom';
 import { tierPips } from './icons';
+import { createInventoryViz } from './inventoryViz';
 import { actionBar, itemActionButtons } from './itemActions';
 import { itemSig, tierBadge, tierCss, tooltipBody } from './itemview';
 import type { HudIntents, HudState } from './state';
@@ -47,6 +48,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   dialog.header.append(closeBtn);
 
   const doll = h('div', { class: 'doll', role: 'group', 'aria-label': STR.inventory.equipped });
+  const viz = createInventoryViz();
   const bag = h('div', { class: 'bag', role: 'group', 'aria-label': STR.inventory.bag });
   const sheetEl = h('dl', { class: 'sheet' });
   const inspector = h('div', { class: 'inspector', 'aria-live': 'polite' });
@@ -54,6 +56,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     'div',
     { class: 'inv-col' },
     h('h3', { text: STR.inventory.equipped }),
+    viz.el,
     doll,
     h('h3', { text: STR.inventory.sheet }),
     sheetEl,
@@ -210,6 +213,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (next !== sig) {
         sig = next;
         build(s);
+        viz.update(s);
       }
       renderInspector();
     },

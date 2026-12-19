@@ -8,6 +8,7 @@
 import { BUILD_LABEL } from '../../build';
 import { SURFACES } from '../../engine/assets/manifest';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
+import { LOADED_LIBRARIES, type LibraryLayer } from '../../engine/libraryRegistry';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
@@ -16,7 +17,7 @@ import { createDialog } from './dialog';
 import { h, setText } from './dom';
 import type { DebugAction, HudIntents, HudState } from './state';
 
-type DebugTab = 'sandbox' | 'state' | 'tilesets' | 'hubs' | 'enemies' | 'assets';
+type DebugTab = 'sandbox' | 'state' | 'libraries' | 'tilesets' | 'hubs' | 'enemies' | 'assets';
 
 const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -57,8 +58,9 @@ export function createDebugAtlas(intents?: HudIntents) {
   const tabs: readonly [DebugTab, string][] = [
     ['sandbox', 'SANDBOX / SUMMON'],
     ['state', 'LIVE STATE'],
+    ['libraries', 'LIBRARIES & GRAPH'],
     ['tilesets', '16 TILESETS'],
-    ['hubs', '5 HUBS'],
+    ['hubs', '5 OUTPOSTS'],
     ['enemies', 'ENEMY ECOLOGY'],
     ['assets', 'TEXTURES & SHADERS'],
   ];
@@ -308,7 +310,7 @@ export function createDebugAtlas(intents?: HudIntents) {
 
   function renderHubsTab(): HTMLElement {
     const wrap = h('div', { class: 'dbg-section' });
-    wrap.append(h('h4', { class: 'dbg-group-title', text: '5 INSTALLMENT HUB VARIANTS (GREENROOM-04)' }));
+    wrap.append(h('h4', { class: 'dbg-group-title', text: '5 INSTALLMENT OUTPOST VARIANTS (OUTPOST-04)' }));
     for (const inst of INSTALLMENTS) {
       const ts = TILESETS[inst.hub];
       const btn = h('button', { type: 'button', class: 'dbg-jump', text: 'LOAD HUB' });
@@ -424,10 +426,52 @@ export function createDebugAtlas(intents?: HudIntents) {
     return wrap;
   }
 
+  function renderLibrariesTab(): HTMLElement {
+    const wrap = h('div', { class: 'dbg-section' });
+    wrap.append(
+      h('p', {
+        class: 'muted small mono',
+        text: `LOADED RUNTIME STACK (${LOADED_LIBRARIES.length} PINNED LIBRARIES) — UNIDIRECTIONAL DATA FLOW: PURE SIM/AI -> ECS (KOOTA) -> BUS/STORE -> WEBGPU RENDERER & HUD`,
+      }),
+    );
+    const byLayer = new Map<LibraryLayer, typeof LOADED_LIBRARIES[number][]>();
+    for (const lib of LOADED_LIBRARIES) {
+      const list = byLayer.get(lib.layer) ?? [];
+      list.push(lib);
+      byLayer.set(lib.layer, list);
+    }
+    for (const [layer, libs] of byLayer) {
+      wrap.append(h('h4', { class: 'dbg-group-title', text: `${layer.toUpperCase()} (${libs.length})` }));
+      for (const lib of libs) {
+        const rel = [
+          lib.readsFrom.length ? `IN ← ${lib.readsFrom.join(', ')}` : 'IN ← (root)',
+          lib.feedsInto.length ? `OUT → ${lib.feedsInto.join(', ')}` : 'OUT → (terminal)',
+        ].join('   |   ');
+        wrap.append(
+          h(
+            'div',
+            { class: 'dbg-card' },
+            h(
+              'div',
+              { class: 'dbg-card-head' },
+              h('strong', { class: 'mono', text: `${lib.pkg}@${lib.version}` }),
+              h('span', { class: 'dbg-badge live', text: 'LOADED' }),
+              h('span', { class: 'muted small mono', text: lib.module }),
+            ),
+            h('div', { class: 'small', text: lib.role }),
+            h('div', { class: 'muted small mono', text: rel }),
+          ),
+        );
+      }
+    }
+    return wrap;
+  }
+
   function renderTab(): void {
     for (const [id, btn] of tabBtns) btn.classList.toggle('active', id === activeTab);
     if (activeTab === 'sandbox') content.replaceChildren(renderSandboxTab());
     else if (activeTab === 'state') content.replaceChildren(renderStateTab());
+    else if (activeTab === 'libraries') content.replaceChildren(renderLibrariesTab());
     else if (activeTab === 'tilesets') content.replaceChildren(renderTilesetsTab());
     else if (activeTab === 'hubs') content.replaceChildren(renderHubsTab());
     else if (activeTab === 'enemies') content.replaceChildren(renderEnemiesTab());

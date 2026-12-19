@@ -29,6 +29,7 @@ import { createPrompt } from './prompt';
 import { createSettings } from './settings';
 import { createStationPanel } from './stations/index';
 import { createUi } from './ui';
+import { createWorldMap } from './worldMap';
 
 export function initialHudState(): HudState {
   const equipped = { weapon: null, head: null, chest: null, gloves: null, boots: null, lanyard: null };
@@ -159,6 +160,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   });
   const dead = createDead(ui, intents);
   const debugAtlas = createDebugAtlas(intents);
+  const worldMap = createWorldMap(intents);
   el.append(
     decayFx.el,
     playing,
@@ -169,6 +171,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     pause.el,
     dead.dialog.el,
     settings.dialog.el,
+    worldMap.dialog.el,
     debugAtlas.dialog.el,
     collapseOverlay.el,
   );
@@ -213,6 +216,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     stationPanel.update(inPlay && s.flow === 'playing' ? s : { ...s, openStation: null });
     settings.update(s);
     settings.setOpen(settingsOpen);
+    worldMap.update(s);
     debugAtlas.update(s);
     collapseOverlay.update(s);
   }
@@ -233,9 +237,22 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       store.getState().flow === 'playing' &&
       !inventoryOpen &&
       !settingsOpen &&
+      !worldMap.isOpen() &&
       !debugAtlas.isOpen()
     ) {
       minimap.toggleExpanded();
+      e.preventDefault();
+      return;
+    }
+    if (
+      (e.key === 'n' || e.key === 'N') &&
+      !e.defaultPrevented &&
+      store.getState().flow === 'playing' &&
+      !inventoryOpen &&
+      !settingsOpen &&
+      !debugAtlas.isOpen()
+    ) {
+      worldMap.toggle();
       e.preventDefault();
       return;
     }
@@ -243,6 +260,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     const s = store.getState();
     if (debugAtlas.isOpen()) {
       debugAtlas.setOpen(false);
+    } else if (worldMap.isOpen()) {
+      worldMap.setOpen(false);
     } else if (settingsOpen) {
       intentsClose(() => setSettings(false));
     } else if (station && station !== 'exit' && s.flow === 'playing') {
@@ -289,6 +308,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
         inventoryOpen ||
         (s.openStation !== null && s.openStation !== 'exit') ||
         settingsOpen ||
+        worldMap.isOpen() ||
         debugAtlas.isOpen() ||
         inConv ||
         inCollapse ||

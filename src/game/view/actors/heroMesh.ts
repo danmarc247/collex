@@ -150,19 +150,40 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   // Hide the chunky cartoon KayKit geometry while keeping its live 41-bone animation skeleton!
   rig.mesh.visible = false;
 
-  const mat = new THREE.MeshStandardNodeMaterial({
+  // 3 distinct PBR materials for editorial material separation:
+  // 1) Glossy porcelain/ceramic shell & mirror visor (crisp matcap-like specular rim)
+  const ceramicMat = new THREE.MeshStandardNodeMaterial({
     vertexColors: true,
-    roughness: 0.32,
-    metalness: 0.38,
+    roughness: 0.1,
+    metalness: 0.22,
   });
-  mat.name = 'hero-k04-couture';
+  ceramicMat.name = 'hero-k04-ceramic';
+  // 2) Matte architectural carbon carapace & tailored split coat-tails
+  const carapaceMat = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true,
+    roughness: 0.72,
+    metalness: 0.14,
+  });
+  carapaceMat.name = 'hero-k04-carapace';
+  // 3) Brushed titanium bracers, crimson alloy trim & articulated boots
+  const alloyMat = new THREE.MeshStandardNodeMaterial({
+    vertexColors: true,
+    roughness: 0.24,
+    metalness: 0.82,
+  });
+  alloyMat.name = 'hero-k04-alloy';
 
   const geos: THREE.BufferGeometry[] = [];
   const attachments: THREE.Object3D[] = [];
   const byName = new Map<string, THREE.Bone>();
   for (const b of rig.bones) byName.set(b.name.toLowerCase(), b);
 
-  const addToBone = (boneName: string, geo: THREE.BufferGeometry, name: string) => {
+  const addToBone = (
+    boneName: string,
+    geo: THREE.BufferGeometry,
+    name: string,
+    mat: THREE.Material = carapaceMat,
+  ) => {
     geos.push(geo);
     const bone = byName.get(boneName);
     if (!bone) return;
@@ -171,26 +192,28 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
     attachments.push(mesh);
   };
 
-  addToBone('head', buildHelmetGeo(), 'k04-helmet');
-  addToBone('chest', buildChestGeo(), 'k04-chest');
-  addToBone('hips', buildHipsAndCoatGeo(), 'k04-hips-coat');
-  addToBone('upperarm.l', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-l');
-  addToBone('upperarm.r', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-r');
-  addToBone('lowerarm.l', buildForearmGeo(), 'k04-larm-l');
-  addToBone('lowerarm.r', buildForearmGeo(), 'k04-larm-r');
-  addToBone('upperleg.l', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-l');
-  addToBone('upperleg.r', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-r');
-  addToBone('lowerleg.l', buildShinGeo(), 'k04-lleg-l');
-  addToBone('lowerleg.r', buildShinGeo(), 'k04-lleg-r');
-  addToBone('foot.l', buildBootGeo(), 'k04-boot-l');
-  addToBone('foot.r', buildBootGeo(), 'k04-boot-r');
+  addToBone('head', buildHelmetGeo(), 'k04-helmet', ceramicMat);
+  addToBone('chest', buildChestGeo(), 'k04-chest', carapaceMat);
+  addToBone('hips', buildHipsAndCoatGeo(), 'k04-hips-coat', carapaceMat);
+  addToBone('upperarm.l', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-l', carapaceMat);
+  addToBone('upperarm.r', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-r', carapaceMat);
+  addToBone('lowerarm.l', buildForearmGeo(), 'k04-larm-l', alloyMat);
+  addToBone('lowerarm.r', buildForearmGeo(), 'k04-larm-r', alloyMat);
+  addToBone('upperleg.l', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-l', ceramicMat);
+  addToBone('upperleg.r', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-r', ceramicMat);
+  addToBone('lowerleg.l', buildShinGeo(), 'k04-lleg-l', ceramicMat);
+  addToBone('lowerleg.r', buildShinGeo(), 'k04-lleg-r', ceramicMat);
+  addToBone('foot.l', buildBootGeo(), 'k04-boot-l', alloyMat);
+  addToBone('foot.r', buildBootGeo(), 'k04-boot-r', alloyMat);
 
   return {
     attachments,
     dispose() {
       for (const a of attachments) a.removeFromParent();
       for (const g of geos) g.dispose();
-      mat.dispose();
+      ceramicMat.dispose();
+      carapaceMat.dispose();
+      alloyMat.dispose();
       rig.mesh.visible = true;
     },
   };

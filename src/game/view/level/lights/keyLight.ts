@@ -6,6 +6,7 @@
  * shadow texel measured in light space, so static shadows do not shimmer while the player moves.
  */
 import * as THREE from 'three/webgpu';
+import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
 
 export class KeyLight {
@@ -17,8 +18,15 @@ export class KeyLight {
   private readonly snapped = new THREE.Vector3();
   private readonly texel: number;
 
-  constructor(parent: THREE.Object3D, shadowMapSize: number) {
-    this.sun = new THREE.DirectionalLight(KEY_LIGHT.color, KEY_LIGHT.intensity);
+  constructor(parent: THREE.Object3D, shadowMapSize: number, tileset?: TilesetSpec) {
+    const isWhite = tileset?.whiteMode ?? false;
+    const keyColor = new THREE.Color(isWhite ? 0xf6f8fc : KEY_LIGHT.color);
+    if (tileset && !isWhite) {
+      // Subtle 18% tint toward regional accent so each Installment grades shadows distinctly.
+      keyColor.lerp(new THREE.Color(tileset.primaryAccent), 0.18);
+    }
+    const keyIntensity = isWhite ? 2.85 : 3.55;
+    this.sun = new THREE.DirectionalLight(keyColor, keyIntensity);
     this.sun.name = 'key-sodium';
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
@@ -39,11 +47,11 @@ export class KeyLight {
     parent.add(this.sun);
     parent.add(this.sun.target);
 
-    this.fill = new THREE.HemisphereLight(
-      ATMOSPHERE.hemiSky,
-      ATMOSPHERE.hemiGround,
-      ATMOSPHERE.hemiIntensity,
-    );
+    // Chiaroscuro contrast: drop noir hemisphere fill from flat 1.15 -> 0.38 so dynamic shadows & normals pop.
+    const hemiSky = isWhite ? 0xe8edf5 : ATMOSPHERE.hemiSky;
+    const hemiGround = isWhite ? 0x8a929e : 0x090b10;
+    const hemiIntensity = isWhite ? 0.92 : 0.38;
+    this.fill = new THREE.HemisphereLight(hemiSky, hemiGround, hemiIntensity);
     this.fill.name = 'fill-hemi';
     parent.add(this.fill);
   }

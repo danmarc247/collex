@@ -1,0 +1,149 @@
+/**
+ * GSAP 3.15.1 Kinetic Typography & Editorial UI Choreography (`gsap`).
+ *
+ * Restraint rules:
+ *  - Pure Swiss-editorial + cyberpunk-telemetry motion: fast logarithmic `expo.out` / `power4.out`
+ *    curves, crisp tracking collapses, and staggered reveals — never bouncy or noisy.
+ *  - Skips animation automatically under `prefers-reduced-motion` or `?test=1` (deterministic E2E).
+ *  - Always kills prior tweens on the same target so rapid menu toggles never stack or glitch.
+ */
+import gsap from 'gsap';
+
+function shouldSkipMotion(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (new URLSearchParams(window.location.search).get('test') === '1') return true;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+/** Splits a heading's text once into inline-block character spans for crisp kinetic staggers. */
+function splitChars(el: HTMLElement): HTMLElement[] {
+  if (el.dataset.gsapSplit === '1') {
+    return Array.from(el.querySelectorAll<HTMLElement>('.gsap-char'));
+  }
+  const text = el.textContent ?? '';
+  el.dataset.gsapSplit = '1';
+  el.setAttribute('aria-label', text);
+  el.textContent = '';
+  const chars: HTMLElement[] = [];
+  for (const ch of text) {
+    const span = document.createElement('span');
+    span.className = 'gsap-char';
+    span.setAttribute('aria-hidden', 'true');
+    span.style.display = 'inline-block';
+    span.style.willChange = 'transform, opacity';
+    span.textContent = ch === ' ' ? '\u00a0' : ch;
+    el.append(span);
+    chars.push(span);
+  }
+  return chars;
+}
+
+/** Choreographed title-screen reveal: wave glyph -> split Bodoni Moda logo -> tagline -> menu buttons. */
+export function animateTitleScreen(root: HTMLElement): void {
+  if (shouldSkipMotion()) return;
+  const glyph = root.querySelector<HTMLElement>('.wave-glyph');
+  const logo = root.querySelector<HTMLElement>('.logo');
+  const tagline = root.querySelector<HTMLElement>('.tagline');
+  const buttons = Array.from(root.querySelectorAll<HTMLElement>('.menu-buttons > button'));
+  const footer = Array.from(root.querySelectorAll<HTMLElement>('.muted.small, .build-label'));
+
+  gsap.killTweensOf([root, glyph, logo, tagline, ...buttons, ...footer].filter(Boolean));
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+
+  if (glyph) {
+    tl.fromTo(glyph, { opacity: 0, scaleX: 0.4, y: -6 }, { opacity: 1, scaleX: 1, y: 0, duration: 0.55 }, 0.04);
+  }
+  if (logo) {
+    const chars = splitChars(logo);
+    gsap.killTweensOf(chars);
+    tl.fromTo(
+      chars,
+      { opacity: 0, y: 18, filter: 'blur(4px)' },
+      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.72, stagger: 0.045, clearProps: 'filter,willChange' },
+      0.1,
+    );
+  }
+  if (tagline) {
+    tl.fromTo(
+      tagline,
+      { opacity: 0, letterSpacing: '0.38em', y: 6 },
+      { opacity: 1, letterSpacing: '0.18em', y: 0, duration: 0.65, clearProps: 'letterSpacing' },
+      0.28,
+    );
+  }
+  if (buttons.length > 0) {
+    tl.fromTo(
+      buttons,
+      { opacity: 0, x: -12 },
+      { opacity: 1, x: 0, duration: 0.48, stagger: 0.065, clearProps: 'transform' },
+      0.36,
+    );
+  }
+  if (footer.length > 0) {
+    tl.fromTo(footer, { opacity: 0 }, { opacity: 1, duration: 0.45, stagger: 0.05 }, 0.5);
+  }
+}
+
+/** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
+export function animateDialogReveal(dialogEl: HTMLElement): void {
+  if (shouldSkipMotion()) return;
+  if (dialogEl.classList.contains('dlg-title-screen')) {
+    animateTitleScreen(dialogEl);
+    return;
+  }
+  const title = dialogEl.querySelector<HTMLElement>('.dlg-title');
+  const buttons = Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8);
+
+  gsap.killTweensOf([dialogEl, title, ...buttons].filter(Boolean));
+  gsap.fromTo(
+    dialogEl,
+    { opacity: 0, y: 8, scale: 0.99 },
+    { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'expo.out', clearProps: 'transform' },
+  );
+  if (title) {
+    gsap.fromTo(
+      title,
+      { opacity: 0, letterSpacing: '0.32em' },
+      { opacity: 1, letterSpacing: '0.14em', duration: 0.44, ease: 'expo.out', clearProps: 'letterSpacing' },
+    );
+  }
+  if (buttons.length > 0) {
+    gsap.fromTo(
+      buttons,
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.36, stagger: 0.045, ease: 'power3.out', clearProps: 'transform' },
+    );
+  }
+}
+
+/** Editorial tracking-collapse entrance for the Zone Place Name banner. */
+export function animatePlaceBanner(el: HTMLElement): void {
+  if (shouldSkipMotion()) return;
+  const name = el.querySelector<HTMLElement>('.place-name');
+  const depth = el.querySelector<HTMLElement>('.place-depth');
+  gsap.killTweensOf([el, name, depth].filter(Boolean));
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  tl.fromTo(el, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.55, clearProps: 'transform' }, 0);
+  if (name) {
+    tl.fromTo(
+      name,
+      { letterSpacing: '0.44em' },
+      { letterSpacing: '0.2em', duration: 0.72, clearProps: 'letterSpacing' },
+      0,
+    );
+  }
+  if (depth && !depth.hidden) {
+    tl.fromTo(depth, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform' }, 0.14);
+  }
+}
+
+/** Snappy kinetic counter pop when kill streak climbs. */
+export function animateStreakPulse(el: HTMLElement): void {
+  if (shouldSkipMotion()) return;
+  gsap.killTweensOf(el);
+  gsap.fromTo(
+    el,
+    { scale: 1.24, filter: 'brightness(1.35)' },
+    { scale: 1, filter: 'brightness(1)', duration: 0.32, ease: 'power3.out', clearProps: 'transform,filter' },
+  );
+}

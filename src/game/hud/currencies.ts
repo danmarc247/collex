@@ -1,5 +1,6 @@
 /** Currency readout, stim counter, place name banner and kill streak counter. */
 
+import { animatePlaceBanner, animateStreakPulse } from '../../engine/gsapUi';
 import { h, setHidden, setText, toggleClass } from './dom';
 import type { CurrencyKey } from './icons';
 import { currencyIcon } from './icons';
@@ -59,9 +60,10 @@ export function createPlace(): Part {
       if (key !== last) {
         last = key;
         el.classList.remove('place-in');
-        // Restart the CSS animation.
+        // Restart the CSS animation + GSAP kinetic tracking reveal.
         void el.offsetWidth;
         el.classList.add('place-in');
+        animatePlaceBanner(el);
       }
     },
   };
@@ -83,8 +85,10 @@ export function createStreak(): Part {
       setHidden(el, s.streak < 3);
       setText(num, `x${s.streak}`);
       if (s.streak !== prev) {
+        const grew = s.streak > prev && s.streak >= 3;
         prev = s.streak;
         toggleClass(el, 'streak-hot', s.streak >= 10);
+        if (grew) animateStreakPulse(el);
       }
     },
   };
