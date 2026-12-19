@@ -4,6 +4,9 @@
 - [x] 1.2 `buildHub(seed, depth)` picks a hub definition by `|depth| mod 5`; `buildLevel('hub', …)` passes depth through
 - [x] 1.3 The hub load in `src/sim/systems/flow.ts` passes the installment reached
 
+- [x] 1.4 A game that starts in the hub (new game, loaded save, test boot) uses the installment the restored run has reached; `createSim` honoured it only on travel before
+- [x] 1.5 Boot URL `depth=<n>` sets the start depth (stacks floor, hub installment) so each hub can be reviewed
+
 ## 2. Maps
 
 - [x] 2.1 `src/sim/level/hubs/` with a hub definition type (map, rooms, links, lights, floor surfaces, palette) and `index.ts` in installment order

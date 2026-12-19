@@ -30,6 +30,14 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 - **WHEN** the player has reached installment III and returns to the hub
 - **THEN** the hub is the hub_gallery map
 
+#### Scenario: Loading a save
+- **WHEN** a saved game whose run has reached installment III is loaded
+- **THEN** the game opens in the hub_gallery map, not in projection_sanctuary
+
+#### Scenario: Forced installment for review
+- **WHEN** the game is booted with `scene=hub&depth=3`
+- **THEN** the hub is the hub_bleach map
+
 ### Requirement: Every hub is a valid, safe level
 Every hub SHALL pass the level schema, SHALL have no enemy spawns, and SHALL have its exit at its start. All floor cells SHALL be reachable on foot from the start.
 

@@ -7,8 +7,10 @@ import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
 import { buildLevel, HUB_DEFS, isFloor, validateLevel } from '../../../src/sim/level';
 import { LevelSchema, Tile } from '../../../src/sim/level/schema';
 import { PALETTE } from '../../../src/sim/level/tuning';
+import type { SaveData } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
-import { Run } from '../../../src/sim/traits';
+import { must } from '../../../src/sim/systems/internal';
+import { Inventory, Run } from '../../../src/sim/traits';
 
 const EXPECTED_STATIONS = ['dubbing', 'gaffer', 'gate', 'merchant', 'proptable', 'supervisor', 'vending'];
 
@@ -121,6 +123,57 @@ describe('Hub chosen by installment', () => {
       expect(sim.level.depth).toBe(2);
       expect(resolveTileset(sim.level).id).toBe('hub_gallery');
       expect(sim.level.tiles).toEqual(buildLevel('hub', 7, 2).tiles);
+    } finally {
+      destroySim(sim);
+    }
+  });
+});
+
+describe('Hub installment when a game starts', () => {
+  test('Loading a save: a player who reached installment III reopens in hub_gallery', () => {
+    const fresh = createSim({ seed: 7, scene: 'hub' });
+    let inventory: NonNullable<ReturnType<typeof fresh.world.get<typeof Inventory>>>;
+    try {
+      inventory = structuredClone(must(fresh.world.get(Inventory)));
+    } finally {
+      destroySim(fresh);
+    }
+    const save: SaveData = {
+      v: 2,
+      seed: 7,
+      inventory,
+      run: {
+        kills: 40,
+        deaths: 1,
+        sectorsCleared: 2,
+        bestDepth: 0,
+        compliance: 0,
+        friction: 0,
+        fellFor: 0,
+        level: 6,
+        xp: 10,
+      },
+    };
+    const sim = createSim({ seed: 7, scene: 'hub', save });
+    try {
+      assert.equal(
+        sim.level.depth,
+        2,
+        'a restored run with 2 sectors cleared must open the hub of installment III',
+      );
+      expect(resolveTileset(sim.level).id).toBe('hub_gallery');
+      expect(sim.level.tiles).toEqual(buildLevel('hub', 7, 2).tiles);
+      expect(must(sim.world.get(Run)).depth).toBe(2);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('Forced installment: an explicit depth opens that hub', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', depth: 3 });
+    try {
+      assert.equal(sim.level.depth, 3, 'depth 3 must open the hub of installment IV');
+      expect(resolveTileset(sim.level).id).toBe('hub_bleach');
     } finally {
       destroySim(sim);
     }

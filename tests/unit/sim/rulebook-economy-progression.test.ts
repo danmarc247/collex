@@ -897,7 +897,8 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     // Loading a save made in the foundry starts in the hub with freshly stocked vendors
     const restored = makeSim({ seed: parsed.seed, scene: 'hub', save: parsed });
     expect(runState(restored).scene).toBe('hub');
-    expect(runState(restored).depth).toBe(0);
+    // The hub's depth is its installment: min(4, max(sectorsCleared 3, bestDepth 6)) (spec hub-maps).
+    expect(runState(restored).depth).toBe(4);
     expect(runState(restored).kills).toBe(42);
     expect(runState(restored).deaths).toBe(2);
     expect(runState(restored).sectorsCleared).toBe(3);

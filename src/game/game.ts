@@ -60,6 +60,8 @@ export interface GameOptions {
   testMode: boolean;
   seed: number;
   scene: SceneId | null;
+  /** Start depth from the URL (?depth=): stacks floor or hub installment. Null: stacks floor 1, hub by progress. */
+  depth?: number | null;
   settings: Settings;
   rawSave: unknown;
   modules: GameModules;
@@ -101,6 +103,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sim: Sim = createSim({
     seed: save?.seed ?? opts.seed,
     scene: opts.scene ?? 'hub',
+    ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
 

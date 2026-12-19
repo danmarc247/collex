@@ -26,6 +26,9 @@ const forceWebGL = params.get('forceWebGL') === '1';
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
 const sceneParam = params.get('scene');
 const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) : null;
+// Start depth: the stacks floor, or the hub installment (0 to 4). Absent: the game decides.
+const depthParam = Number.parseInt(params.get('depth') ?? '', 10);
+const depth = Number.isFinite(depthParam) ? Math.max(0, depthParam) : null;
 const qualityParam = params.get('quality');
 const quality =
   qualityParam === 'minimal' ||
@@ -109,6 +112,7 @@ async function boot(): Promise<void> {
     testMode,
     seed,
     scene,
+    depth,
     settings,
     rawSave,
     modules,
