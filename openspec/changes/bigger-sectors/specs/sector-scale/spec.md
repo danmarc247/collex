@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Sector size
-A generated sector SHALL be a square whose side is set per theme and is at least 1.25 times the side used in Build 136 (tenement 136 cells; the other two themes 148 and 128). The level schema SHALL accept levels up to 320 cells a side.
+A generated sector SHALL be a square whose side is set by progress as the change `growing-sectors` (capability `sector-growth`) rules: Tenement Row 170 cells (1.25 times its Build 136 side of 136), Foundry Vaults 180, Stacks floor 0 186 and every deeper Stacks floor 196, the side at which the Stacks spawn target reaches the cap. The level schema SHALL accept levels up to 320 cells a side.
 
 #### Scenario: Tenement is larger
 - **WHEN** a tenement sector is generated at depth 1
@@ -11,9 +11,9 @@ A generated sector SHALL be a square whose side is set per theme and is at least
 - **WHEN** a level of 320 by 320 cells is validated
 - **THEN** the schema accepts it
 
-#### Scenario: Stacks still grow with depth
-- **WHEN** stacks sectors are generated at depth 1 and at depth 6
-- **THEN** the depth 6 sector is larger, and neither exceeds the stacks size cap
+#### Scenario: Stacks grow to the capped side
+- **WHEN** stacks sectors are generated at depth 0, 1, 6 and 30
+- **THEN** the depth 1 sector is larger than the depth 0 one, and depths 1, 6 and 30 are all at the capped side
 
 ### Requirement: More places, not emptier ones
 A larger sector SHALL have more rooms, in proportion to its area, with room size limits unchanged. Every sector SHALL still pass level validation on the first attempt with the exit reachable from the start.

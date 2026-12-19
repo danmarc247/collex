@@ -1,19 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Density curve by depth step
-A sector SHALL aim for a spawn total drawn from its density step's range. Tenement Row is step 0 with 230 to 275, Foundry Vaults step 1 with 280 to 335, and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
+A sector SHALL first place packs toward a spawn total drawn from its density step's range: Tenement Row is step 0 with 230 to 275, Foundry Vaults step 1 with 280 to 335, and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. Packs are then added until the sector reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
 
 #### Scenario: Stacks steps
 - **WHEN** Stacks floors 1, 4, 8 and 14 are generated
-- **THEN** their target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
+- **THEN** their first-pass target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
 
 #### Scenario: Counts inside the curve
 - **WHEN** 40 random seeds of tenement, foundry and Stacks floors 0 to 14 are generated
-- **THEN** every sector holds at most the upper bound of its range and at most 600 spawns, and tenement and foundry sectors hold at least 85 % of their lower bound
+- **THEN** every sector holds at most 600 spawns and at least 97 % of its area target
 
 #### Scenario: Deeper floors are denser
-- **WHEN** Stacks floors 1 and 9 are generated for seeds 7, 11 and 99
-- **THEN** floor 9 holds more spawns than floor 1 for each seed
+- **WHEN** Stacks floors 1 and 9 are generated for seeds 1 to 20
+- **THEN** the median spawn total of floor 9 is at least that of floor 1
 
 ### Requirement: Pressure rises along the route
 Rooms SHALL be weighted by their progress, the walk distance of their centre from the start divided by that of the exit: below 0.25 weight 0.6 and no extra members, 0.25 to 0.5 weight 1.0, 0.5 to 0.75 weight 1.3 and one extra member per pack, from 0.75 weight 1.6 and two extra members.

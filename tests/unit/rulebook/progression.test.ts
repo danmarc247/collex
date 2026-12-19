@@ -427,11 +427,14 @@ describe('Endless depth scaling in the Stacks', () => {
     });
   });
 
-  test('Deeper is denser: stacks floor 8 has more spawns, a larger grid and a higher enemy level (12 against 3)', () => {
+  // growing-sectors: from floor 1 the Stacks keep the capped side and about 600 spawns; floor 0 is smaller
+  test('Deeper is denser: stacks floor 8 is no smaller and no emptier than floor 0, and has a higher enemy level (12 against 3)', () => {
+    const f0 = buildLevel('stacks', levelSeed(7, 'stacks', 0, 0), 0);
     const f1 = buildLevel('stacks', levelSeed(7, 'stacks', 1, 0), 1);
     const f8 = buildLevel('stacks', levelSeed(7, 'stacks', 8, 0), 8);
-    expect(f8.spawns.length).toBeGreaterThan(f1.spawns.length);
-    expect(f8.w).toBeGreaterThan(f1.w);
+    expect(f8.w).toBeGreaterThan(f0.w);
+    expect(f8.w).toBe(f1.w);
+    expect(f8.spawns.length).toBeGreaterThan(f0.spawns.length);
     expect(sceneLevel('stacks', 8)).toBe(12);
     expect(sceneLevel('stacks', 1)).toBe(3);
   });

@@ -17,7 +17,13 @@ import {
 import type { Level } from '../../../src/sim/level/schema';
 import { LevelSchema, Surface, Tile } from '../../../src/sim/level/schema';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from '../../../src/sim/level/templates';
-import { MAX_LIGHTS, MAX_SPAWNS, PALETTE } from '../../../src/sim/level/tuning';
+import {
+  BUILD_136_DENSITY_PER_100,
+  MAX_LIGHTS,
+  MAX_SPAWNS,
+  PALETTE,
+  STACKS_SCALING,
+} from '../../../src/sim/level/tuning';
 import { levelStats, levelToAscii } from './ascii';
 
 const SECTORS = ['tenement', 'foundry', 'stacks'] as const;
@@ -226,19 +232,25 @@ describe('Every seed yields a valid sector', () => {
 });
 
 describe('Endless floors grow harder', () => {
+  // growing-sectors: from Stacks floor 1 the side and the total are fixed (capped side, 600 by
+  // median); deeper floors grow harder through pack size and elites, and keep their area target
   test('Deeper is denser', () => {
     for (const seed of [7, 11, 99]) {
       const f1 = buildLevel('stacks', seed, 1);
       const f8 = buildLevel('stacks', seed, 8);
       expect(f8.depth).toBeGreaterThan(f1.depth);
-      expect(f8.spawns.length).toBeGreaterThanOrEqual(f1.spawns.length);
+      expect(f8.w).toBe(f1.w);
+      let floor = 0;
+      for (const t of f8.tiles) if (t === Tile.FLOOR) floor++;
+      const target = Math.min(MAX_SPAWNS, Math.ceil((floor / 100) * BUILD_136_DENSITY_PER_100.stacks));
+      expect(f8.spawns.length).toBeGreaterThanOrEqual(Math.floor(target * 0.97));
       expect(sectorParams('stacks', 8).packSize[1]).toBeGreaterThan(sectorParams('stacks', 1).packSize[1]);
     }
   });
 
-  test('stacks grow to 320 at most, cap spawns and show the staging deeper down', () => {
+  test('stacks stop at the capped side, cap spawns and show the staging deeper down', () => {
     const deep = buildLevel('stacks', 7, 30);
-    expect(deep.w).toBe(320);
+    expect(deep.w).toBe(STACKS_SCALING.cappedSize);
     expect(deep.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
     const ply = (l: Level) => l.surface.filter((s) => s === Surface.PLYWOOD).length;
     const staged = (l: Level) =>

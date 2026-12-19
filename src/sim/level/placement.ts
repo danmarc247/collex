@@ -34,6 +34,7 @@ import {
   ELITE_ROOM_LEADERS,
   ESCORT_RADIUS,
   EXIT_WATCH,
+  OPENING_PROGRESS,
   PACK_HALO,
   PACK_RADIUS_LARGE,
   PACK_RADIUS_SMALL,
@@ -53,7 +54,7 @@ import {
 import { Tile } from './schema';
 import type { AnchorTemplate } from './templates';
 import type { SectorTheme } from './tuning';
-import { MAX_SPAWNS } from './tuning';
+import { MAX_SPAWNS, SECTOR_PARAMS } from './tuning';
 
 /** Thrown when the elite or boss room has no space (the generator retries with another seed). */
 export class PlacementError extends Error {}
@@ -325,7 +326,9 @@ export function placeEnemies(input: PlacementInput): void {
    */
   const packInRoom = (id: number, t: TemplateId) => {
     const r = room(id);
-    const members = compose(t, depthExtra + progressBand(roomProgress(r)).extra);
+    let members = compose(t, depthExtra + progressBand(roomProgress(r)).extra);
+    // calm opening (growing-sectors): below progress 0.25 no pack exceeds the theme's base pack maximum
+    if (roomProgress(r) < OPENING_PROGRESS) members = members.slice(0, SECTOR_PARAMS[theme].packSize[1]);
     if (!fits(members.length)) return 0;
     const elites = members.filter((m) => m.elite).length;
     for (const lane of ['no', 'any'] as const) {

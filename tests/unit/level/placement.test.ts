@@ -22,7 +22,7 @@ import {
 } from '../../../src/sim/level/placement';
 import type { Level, Spawn } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
-import { MAX_SPAWNS, type SectorTheme } from '../../../src/sim/level/tuning';
+import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, type SectorTheme } from '../../../src/sim/level/tuning';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { Enemy, Health } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
@@ -102,24 +102,34 @@ describe('Density curve by depth step', () => {
     ]);
   });
 
+  // growing-sectors: the total follows floor area x theme density (at least Build 136), capped at 600
   test('Counts inside the curve', () => {
     fc.assert(
       fc.property(caseArb, (c) => {
         const l = levelOf(c);
-        const [lo] = densityRange(c.theme, l.depth);
+        let floor = 0;
+        for (const t of l.tiles) if (t === Tile.FLOOR) floor++;
+        const target = Math.min(MAX_SPAWNS, Math.ceil((floor / 100) * BUILD_136_DENSITY_PER_100[c.theme]));
         expect(l.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
-        if (c.theme !== 'stacks') expect(l.spawns.length).toBeGreaterThanOrEqual(Math.floor(lo * 0.85));
+        expect(l.spawns.length, `${c.theme} seed ${c.seed}: ${floor} floor cells`).toBeGreaterThanOrEqual(
+          Math.floor(target * 0.97),
+        );
       }),
       { numRuns: 40, seed: 3 },
     );
   }, 60_000);
 
-  test('Deeper floors are denser (up to MAX_SPAWNS cap)', () => {
-    for (const seed of [7, 11, 99])
-      expect(buildLevel('stacks', seed, 9).spawns.length).toBeGreaterThanOrEqual(
-        buildLevel('stacks', seed, 1).spawns.length,
+  // growing-sectors: from floor 1 the side is fixed and the total sits at the cap, so the per-seed
+  // comparison became a comparison of medians (the floor share still varies a little per seed)
+  test('Deeper floors are denser (median over seeds 1 to 20, up to the MAX_SPAWNS cap)', () => {
+    const med = (depth: number) => {
+      const xs = Array.from({ length: 20 }, (_, i) => buildLevel('stacks', i + 1, depth).spawns.length).sort(
+        (a, b) => a - b,
       );
-  });
+      return ((xs[9] as number) + (xs[10] as number)) / 2;
+    };
+    expect(med(9)).toBeGreaterThanOrEqual(med(1));
+  }, 60_000);
 });
 
 describe('Pressure rises along the route', () => {
@@ -437,10 +447,10 @@ describe('Species health for ordinary enemies', () => {
 describe('Placement keeps other streams', () => {
   test('Layout unchanged (hashes pinned before the placement change)', () => {
     const before: Record<string, string> = {
-      'tenement/7/0': '4eaf44eb',
-      'foundry/7/0': '9f6da3d0',
-      'stacks/7/6': '87c5d1e5', // rot-hex-caves + 1.5x simplex macro sectors
-      'stacks/11/5': '806dbcff',
+      'tenement/7/0': '801fb2b2', // growing-sectors: side 170
+      'foundry/7/0': 'ac171a92', // side 180
+      'stacks/7/6': '09f85c6e', // capped side 196
+      'stacks/11/5': '06d13ce9',
     };
     for (const [name, hash] of Object.entries(before)) {
       const [t, s, d] = name.split('/');

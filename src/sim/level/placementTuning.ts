@@ -49,6 +49,9 @@ export const PROGRESS_BANDS: readonly { from: number; weight: number; extra: num
   { from: 0.75, weight: 1.6, extra: 2 },
 ];
 
+/** Rooms below this progress are the opening: no pack there exceeds the theme's base pack maximum (growing-sectors). */
+export const OPENING_PROGRESS = 0.25;
+
 /** Extra members per pack from depth: one per this many density steps ... */
 export const DEPTH_EXTRA_EVERY = 2;
 /** ... up to this many. */

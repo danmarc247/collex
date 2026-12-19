@@ -255,7 +255,8 @@ const STACKS_STYLES: RoomStyle[] = [
 
 export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
   tenement: {
-    size: 204,
+    /** growing-sectors: the first sector is the smallest (1.25 x Build 136). */
+    size: 170,
     minLeaf: 12,
     maxLeaf: 22,
     minRoom: 7,
@@ -278,7 +279,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   foundry: {
-    size: 222,
+    /** growing-sectors: 190 would already reach the spawn cap (measured target 602), so 180 (about 540). */
+    size: 180,
     minLeaf: 14,
     maxLeaf: 26,
     minRoom: 8,
@@ -301,7 +303,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   stacks: {
-    size: 176,
+    /** growing-sectors: Stacks floor 0; every deeper floor uses STACKS_SCALING.cappedSize. */
+    size: 186,
     minLeaf: 12,
     maxLeaf: 22,
     minRoom: 7,
@@ -328,8 +331,13 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
 
 /** Stacks growth per depth. */
 export const STACKS_SCALING = {
-  sizePerDepth: 10,
-  maxSize: 320,
+  /**
+   * Side of every Stacks floor from 1 on (growing-sectors): the side at which the Stacks spawn
+   * target reaches MAX_SPAWNS. Derived from 40 seeds (19 Dec 2026): median floor share about 0.63,
+   * so 186 gives a target of about 571 and 196 about 628 (capped at 600). From this floor on the
+   * total stays at the cap and pressure rises through pack size and elites only.
+   */
+  cappedSize: 196,
   spawnsPerDepth: 24,
   /** Pack size bounds grow by one every this many floors. */
   packStepDepth: 2,

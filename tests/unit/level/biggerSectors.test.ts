@@ -3,7 +3,7 @@
  * covers every scenario of the `sector-scale` capability plus simplex-noise macro shaping.
  */
 import { describe, expect, test } from 'vitest';
-import { generateSector, sectorParams } from '../../../src/sim/level/generate';
+import { generateSector } from '../../../src/sim/level/generate';
 import { buildLevel, validateLevel } from '../../../src/sim/level/index';
 import type { Level } from '../../../src/sim/level/schema';
 import { LevelSchema, Surface, Tile } from '../../../src/sim/level/schema';
@@ -25,19 +25,22 @@ function floorCount(level: Level): number {
 }
 
 describe('Sector size', () => {
-  test('Tenement is larger (and all themes are at least 1.25x Build 136)', () => {
+  test('Tenement is larger than Build 136 (growing-sectors: 170, Foundry 180, Stacks 186 then 196)', () => {
     const ten = buildLevel('tenement', 7, 1);
     expect(ten.w).toBeGreaterThanOrEqual(170);
     expect(ten.h).toBeGreaterThanOrEqual(170);
     expect(ten.w).toBe(ten.h);
 
+    // growing-sectors replaced "every theme at least 1.25 x Build 136": sides follow progress instead
+    expect(ten.w).toBeGreaterThanOrEqual(Math.ceil(BUILD_136_SECTOR_SIZE.tenement * 1.25));
     for (const theme of THEMES) {
-      const minSide = Math.ceil(BUILD_136_SECTOR_SIZE[theme] * 1.25);
-      expect(SECTOR_PARAMS[theme].size, theme).toBeGreaterThanOrEqual(minSide);
       const level = buildLevel(theme, 7, 1);
-      expect(level.w, theme).toBeGreaterThanOrEqual(minSide);
+      expect(level.w, theme).toBeGreaterThan(BUILD_136_SECTOR_SIZE[theme]);
       expect(level.h, theme).toBe(level.w);
     }
+    expect([SECTOR_PARAMS.tenement.size, SECTOR_PARAMS.foundry.size, SECTOR_PARAMS.stacks.size]).toEqual([
+      170, 180, 186,
+    ]);
   });
 
   test('Schema accepts the larger size (up to 320x320)', () => {
@@ -53,16 +56,17 @@ describe('Sector size', () => {
     expect(LevelSchema.safeParse({ ...big, w: 321, h: 321 }).success).toBe(false);
   });
 
-  test('Stacks still grow with depth up to the stacks size cap', () => {
+  test('Stacks grow from floor 0 to the capped side and stay there (growing-sectors)', () => {
+    const d0 = buildLevel('stacks', 7, 0);
     const d1 = buildLevel('stacks', 7, 1);
     const d6 = buildLevel('stacks', 7, 6);
     const d30 = buildLevel('stacks', 7, 30);
-    expect(d6.w).toBeGreaterThan(d1.w);
-    expect(d6.h).toBeGreaterThan(d1.h);
-    expect(d1.w).toBeLessThanOrEqual(STACKS_SCALING.maxSize);
-    expect(d6.w).toBeLessThanOrEqual(STACKS_SCALING.maxSize);
-    expect(d30.w).toBe(STACKS_SCALING.maxSize);
-    expect(sectorParams('stacks', 6).size).toBeGreaterThan(sectorParams('stacks', 1).size);
+    expect(d1.w).toBeGreaterThan(d0.w);
+    expect(d1.w).toBe(STACKS_SCALING.cappedSize);
+    expect(d6.w).toBe(STACKS_SCALING.cappedSize);
+    expect(d30.w).toBe(STACKS_SCALING.cappedSize);
+    expect(d30.h).toBe(d30.w);
+    expect(STACKS_SCALING.cappedSize).toBeLessThanOrEqual(320);
   });
 });
 
@@ -94,7 +98,8 @@ describe('More places, not emptier ones', () => {
         const v = validateLevel(level);
         expect(v.ok, `${theme} seed ${seed} depth ${depth}: ${v.errors[0] ?? ''}`).toBe(true);
       }
-    }, 60_000);
+      // about 18 s alone; the full suite runs growingSectors.test.ts (about 700 sectors) beside it
+    }, 180_000);
   }
 });
 

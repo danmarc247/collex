@@ -23,4 +23,4 @@
 ## 5. Review
 
 - [ ] 5.1 Owner plays a sector of each theme at the new size and signs off size and density
-- [ ] 5.2 If the spawn cap cuts density, owner decides on the cap
+- [x] 5.2 If the spawn cap cuts density, owner decides on the cap (owner chose growing sectors, see change growing-sectors)

@@ -26,6 +26,7 @@ import {
   DEPTH_EXTRA_EVERY,
   DEPTH_EXTRA_MAX,
   ESCORT_RADIUS,
+  OPENING_PROGRESS,
   PACK_HALO,
   PACK_SEED_GAP,
   ROOM_TEMPLATE_WEIGHTS,
@@ -83,7 +84,8 @@ export function sectorParams(theme: SectorTheme, depth: number): SectorParams {
   if (theme !== 'stacks') return { ...base, spawnTotal: densityRange(theme, depth) };
   const s = STACKS_SCALING;
   const step = stepped(0, 1, depth, s.packStepDepth);
-  const size = Math.min(s.maxSize, linear(base.size, s.sizePerDepth, depth));
+  // growing-sectors: floor 0 at the base side, every deeper floor at the capped side
+  const size = depth >= 1 ? s.cappedSize : base.size;
   return {
     ...base,
     size,
@@ -1040,6 +1042,11 @@ const TOP_UP_ROLE_ORDER: Record<PackRole, number> = {
   elite: 5,
 };
 
+/** Spawn target of a sector (growing-sectors): min(MAX_SPAWNS, ceil(floor cells / 100 x theme density)). */
+export function areaSpawnTarget(theme: SectorTheme, floorCells: number): number {
+  return Math.min(MAX_SPAWNS, Math.ceil((floorCells / 100) * BUILD_136_DENSITY_PER_100[theme]));
+}
+
 /**
  * Keeps enemy density per 100 floor cells at or above the Build 136 baseline on larger sectors,
  * up to `MAX_SPAWNS`, following the same safety, spacing, role and species rules as `placeEnemies`.
@@ -1055,8 +1062,7 @@ function topUpAreaSpawns(
 ): void {
   let floorCells = 0;
   for (let i = 0; i < b.tiles.length; i++) if (b.tiles[i] === Tile.FLOOR) floorCells++;
-  const basePer100 = theme === 'stacks' && depth >= 12 ? 3.35 : BUILD_136_DENSITY_PER_100[theme];
-  const target = Math.min(MAX_SPAWNS, Math.ceil((floorCells / 100) * basePer100));
+  const target = areaSpawnTarget(theme, floorCells);
   if (b.spawns.length >= target) return;
 
   const eco = sectorEcology(theme, seed, depth);
@@ -1265,6 +1271,7 @@ function topUpAreaSpawns(
     return (reach[b.idx(c.x, c.y)] as number) >= 0 ? progressAt(c.x, c.y) : 0.5;
   };
   const eliteCadence = eliteEvery(step);
+  const openingPackMax = SECTOR_PARAMS[theme].packSize[1];
   let extraPacks = 0;
   const full = new Set<number>();
   let guard = 0;
@@ -1297,6 +1304,8 @@ function topUpAreaSpawns(
     if (b.spawns.length + members.length > MAX_SPAWNS) {
       members = compose('swarm', 0, Math.min(remaining, swarmCap(step)));
     }
+    // calm opening (growing-sectors): below progress 0.25 no pack exceeds the theme's base pack maximum
+    if (roomProgress(r) < OPENING_PROGRESS) members = members.slice(0, openingPackMax);
     if (members.length === 0 || b.spawns.length + members.length > MAX_SPAWNS) {
       full.add(r.id);
       continue;

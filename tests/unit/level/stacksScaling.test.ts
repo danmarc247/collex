@@ -5,22 +5,11 @@ import { densityRange } from '../../../src/sim/level/placement';
 const DEPTHS = [0, 1, 2, 5, 6, 12, 20, 30];
 
 describe('Stacks scaling is pinned (growth-curves 4.5, values must not change)', () => {
+  // growing-sectors replaced the 176 + 10 x depth ladder: floor 0 is 186, every deeper floor the capped side 196
   it('sector side per depth', () => {
-    expect(DEPTHS.map((d) => sectorParams('stacks', d).size)).toEqual(
-      DEPTHS.map((d) => Math.min(320, sectorParams('stacks', 0).size + d * 10)),
-    );
-    expect(DEPTHS.map((d) => sectorParams('stacks', d).size)).toMatchInlineSnapshot(`
-      [
-        176,
-        186,
-        196,
-        226,
-        236,
-        296,
-        320,
-        320,
-      ]
-    `);
+    expect(DEPTHS.map((d) => sectorParams('stacks', d).size)).toEqual([
+      186, 196, 196, 196, 196, 196, 196, 196,
+    ]);
   });
 
   it('spawn range per depth', () => {
