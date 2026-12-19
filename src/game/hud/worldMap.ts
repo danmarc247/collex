@@ -59,7 +59,8 @@ export function createWorldMap(intents?: HudIntents) {
 
     for (const inst of INSTALLMENTS) {
       const hubTs = TILESETS[inst.hub];
-      const sceneForInst = inst.installment === 1 ? 'tenement' : inst.installment === 2 ? 'foundry' : 'stacks';
+      const sceneForInst =
+        inst.installment === 1 ? 'tenement' : inst.installment === 2 ? 'foundry' : 'stacks';
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
@@ -70,7 +71,12 @@ export function createWorldMap(intents?: HudIntents) {
           type: 'button',
           class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''}`.trim(),
         },
-        h('div', { class: 'wm-node-top' }, h('span', { class: 'mono', text: '◇ HUB' }), h('strong', { text: hubTs.label })),
+        h(
+          'div',
+          { class: 'wm-node-top' },
+          h('span', { class: 'mono', text: '◇ HUB' }),
+          h('strong', { text: hubTs.label }),
+        ),
         h('div', { class: 'wm-node-sub mono muted', text: `OUTPOST · ${inst.hub}` }),
       );
       hubBtn.style.borderLeftColor = hexCss(hubTs.primaryAccent);
@@ -101,7 +107,10 @@ export function createWorldMap(intents?: HudIntents) {
             { class: 'wm-node-top' },
             swatch,
             h('strong', { text: ts.label }),
-            h('span', { class: 'wm-tag mono', text: isFinale ? 'FINALE' : ts.whiteMode ? 'HIGH-KEY' : 'NOIR' }),
+            h('span', {
+              class: 'wm-tag mono',
+              text: isFinale ? 'FINALE' : ts.whiteMode ? 'HIGH-KEY' : 'NOIR',
+            }),
           ),
           h('div', {
             class: 'wm-node-sub mono muted',

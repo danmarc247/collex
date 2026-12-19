@@ -104,6 +104,18 @@ function getGeos(): SharedGeos {
   return sharedGeos;
 }
 
+/** Disposes the shared chassis geometries and materials; they are rebuilt lazily on next use. */
+export function disposeSharedChassis(): void {
+  if (sharedGeos) for (const g of Object.values(sharedGeos)) g.dispose();
+  sharedGeos = null;
+  for (const set of matCache.values()) {
+    set.dark.dispose();
+    set.plate.dispose();
+    set.optic.dispose();
+  }
+  matCache.clear();
+}
+
 export function attachSciFiChassis(
   rig: CharacterRig,
   kind: EnemyKind | 'cast',

@@ -51,7 +51,12 @@ export function animateTitleScreen(root: HTMLElement): void {
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
 
   if (glyph) {
-    tl.fromTo(glyph, { opacity: 0, scaleX: 0.4, y: -6 }, { opacity: 1, scaleX: 1, y: 0, duration: 0.55 }, 0.04);
+    tl.fromTo(
+      glyph,
+      { opacity: 0, scaleX: 0.4, y: -6 },
+      { opacity: 1, scaleX: 1, y: 0, duration: 0.55 },
+      0.04,
+    );
   }
   if (logo) {
     const chars = splitChars(logo);
@@ -59,7 +64,14 @@ export function animateTitleScreen(root: HTMLElement): void {
     tl.fromTo(
       chars,
       { opacity: 0, y: 18, filter: 'blur(4px)' },
-      { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.72, stagger: 0.045, clearProps: 'filter,willChange' },
+      {
+        opacity: 1,
+        y: 0,
+        filter: 'blur(0px)',
+        duration: 0.72,
+        stagger: 0.045,
+        clearProps: 'filter,willChange',
+      },
       0.1,
     );
   }
@@ -133,7 +145,12 @@ export function animatePlaceBanner(el: HTMLElement): void {
     );
   }
   if (depth && !depth.hidden) {
-    tl.fromTo(depth, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform' }, 0.14);
+    tl.fromTo(
+      depth,
+      { opacity: 0, y: 4 },
+      { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform' },
+      0.14,
+    );
   }
 }
 

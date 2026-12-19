@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
+import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot, Tier } from '../../src/sim/items/types';
 
 interface Calls {
@@ -106,11 +107,11 @@ describe('HUD', () => {
     setup({ flow: 'playing', items: [it] });
     hud.toggleInventory(true);
     const cell = q('[data-item-id="3"]');
-    expect(cell.getAttribute('aria-label')).toMatch(/Auteur Relic/i);
+    expect(cell.getAttribute('aria-label')).toMatch(new RegExp(TIER_NAMES[4], 'i'));
     expect(cell.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
     cell.focus();
     const tip = q('.inspector .tier-badge');
-    expect(tip.textContent).toMatch(/Auteur Relic/i);
+    expect(tip.textContent).toMatch(new RegExp(TIER_NAMES[4], 'i'));
     expect(tip.querySelector('svg.tier-shape')).toBeTruthy();
   });
 
@@ -247,14 +248,14 @@ describe('HUD', () => {
     expect(host.querySelector('[data-testid=set-music]')).toBeNull();
   });
 
-  test('Labels leak: decay above 0.8 reads AUDIENCE RETENTION and Δc prefix', () => {
+  test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {
     setup({ flow: 'playing', decay: 0.1 });
     expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('INTEGRITY');
     expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('STAMINA');
     setup({ decay: 0.9, floats: [{ id: 1, x: 10, y: 10, text: '42', style: 'hit' }] });
-    expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('AUDIENCE RETENTION');
-    expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('CAFFEINE / ADRENALINE');
-    expect(q('.float').textContent).toBe('Δc 42');
+    expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('CHASSIS COHERENCE');
+    expect(q('[data-testid=hud-energy] .bar-label').textContent).toBe('NEURAL LOAD');
+    expect(q('.float').textContent).toBe('Δ 42');
   });
 
   test('subtitles setting hides barks', () => {

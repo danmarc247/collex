@@ -9,6 +9,17 @@ import * as THREE from 'three/webgpu';
 import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
 
+/**
+ * How far from the focus (metres on the ground) something can stand and still throw a shadow
+ * into the key light's shadow box. The box is square across the light direction, so its
+ * footprint on the ground is stretched along the light by 1 / sin(elevation).
+ */
+export function keyShadowReach(): number {
+  const f = KEY_LIGHT.from;
+  const sinElevation = f.y / Math.hypot(f.x, f.y, f.z);
+  return Math.hypot(KEY_LIGHT.halfSize, KEY_LIGHT.halfSize / sinElevation);
+}
+
 export class KeyLight {
   readonly sun: THREE.DirectionalLight;
   readonly fill: THREE.HemisphereLight;

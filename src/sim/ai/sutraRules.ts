@@ -9,13 +9,7 @@ import { createSutra } from '@yantra-core/sutra';
 import type { EnemyKind } from '../level/schema';
 
 export type TacticalIntent =
-  | 'advance'
-  | 'strike'
-  | 'flank'
-  | 'kite'
-  | 'retreat'
-  | 'rally_pack'
-  | 'boss_surge';
+  'advance' | 'strike' | 'flank' | 'kite' | 'retreat' | 'rally_pack' | 'boss_surge';
 
 export interface TacticalContext {
   readonly kind: EnemyKind;
@@ -35,7 +29,8 @@ function buildTacticalTree() {
   rules.addCondition('inStrikeRange', (d) => (d.dist as number) <= (d.attackRange as number) * 1.05);
   rules.addCondition(
     'isRangedTooClose',
-    (d) => (d.kind === 'heretic' || d.kind === 'drone') && (d.dist as number) < (d.attackRange as number) * 0.52,
+    (d) =>
+      (d.kind === 'heretic' || d.kind === 'drone') && (d.dist as number) < (d.attackRange as number) * 0.52,
   );
   rules.addCondition(
     'shouldFlank',
@@ -78,12 +73,19 @@ function buildTacticalTree() {
     if (out.intent === 'advance') out.intent = 'flank';
   });
 
-  rules.addAction({ if: 'isBossLowHp', then: [{ action: 'boss_surge' }] });
-  rules.addAction({ if: 'shouldRallyPack', then: [{ action: 'rally_pack' }] });
-  rules.addAction({ if: 'isCriticallyWoundedSupport', then: [{ action: 'retreat' }] });
-  rules.addAction({ if: 'isRangedTooClose', then: [{ action: 'kite' }] });
-  rules.addAction({ if: 'inStrikeRange', then: [{ action: 'strike' }] });
-  rules.addAction({ if: 'shouldFlank', then: [{ action: 'flank' }] });
+  // Priority order: the first rule whose condition holds sets the intent.
+  const order: readonly [condition: string, action: string][] = [
+    ['isBossLowHp', 'boss_surge'],
+    ['shouldRallyPack', 'rally_pack'],
+    ['isCriticallyWoundedSupport', 'retreat'],
+    ['isRangedTooClose', 'kite'],
+    ['inStrikeRange', 'strike'],
+    ['shouldFlank', 'flank'],
+  ];
+  for (const [condition, action] of order) {
+    // biome-ignore lint/suspicious/noThenProperty: "then" is the key Sutra's rule schema requires; the object is never awaited
+    rules.addAction({ if: condition, then: [{ action }] });
+  }
 
   return rules;
 }
@@ -91,9 +93,7 @@ function buildTacticalTree() {
 const tacticalTree = buildTacticalTree();
 
 /** Evaluates a single enemy's tactical state through the Sutra behavior tree. */
-export function evaluateTacticalIntent(
-  ctx: Omit<TacticalContext, 'intent'>,
-): TacticalIntent {
+export function evaluateTacticalIntent(ctx: Omit<TacticalContext, 'intent'>): TacticalIntent {
   const out: { intent: TacticalIntent } = { intent: 'advance' };
   tacticalTree.tick(ctx as unknown as Record<string, unknown>, out);
   return out.intent;

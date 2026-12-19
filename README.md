@@ -1,6 +1,6 @@
 # Collex
 
-**Build 134** (see [`src/build.ts`](src/build.ts))
+**Build 135** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -178,3 +178,4 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 111 | Abstract Swiss-telemetry boot loader (`src/game/hud/introLoader.ts`) with animated dot-matrix, barcode histogram, hex dump, oscilloscope wave, and rotating hex radar that smoothly fades into the live 3D Splintered-Web title screen |
 | 112 | Bespoke couture-sci-fi Unit K-04 hero mesh (`src/game/view/actors/heroMesh.ts` — gloss-white bubble-visor helmet with Sputnik wire antennae, matte-black sculpted carapace with crimson shoulder pauldron, split crimson-lined coat-tails, contrasting white armored legs) mounted onto the live 41-bone animated rig, plus full industrial sci-fi weapon overhaul (Acoustic Sonic Pole-Cannon, zero medieval blades) |
 | 113 | Generative moiré silk-ribbon & astrolabe boot loader (`ref-10`, `ref-25`, `ref-34`), refined artful `Cormorant Garamond` light serif `COLLEX` title typography, and K-04 limb bone alignment polish |
+| 135 | Verification pass, all of `npm run verify` green again: **per-frame prop instance culling** (`src/game/view/level/props/propsView.ts` — each prop kind's `InstancedMesh` now draws only the props inside the camera frustum or within the key light's shadow reach, instead of every prop of the sector in both the colour and the shadow pass; Foundry Vaults at Ultra went from **5.6 M to about 0.6–0.7 M triangles per frame**, Tenement Row from 5.4 M to 0.3 M), Poly Haven crate and road barrier rebuilt to the 3k-triangle prop budget of `GAME.md` (`scripts/fetch-polyhaven-props.mjs` now reuses local raw files, simplifies each model until it fits and reports the ones that do not), actors view GPU leak closed (K-04 hero mesh and shared enemy chassis geometries/materials are now disposed with the view), Sutra rule table tidied, lint errors cleared, and stale HUD / level-view browser tests brought in line with the Build 118 sci-fi labels, the Build 124 tier names and the fog-free noir void |

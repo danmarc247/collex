@@ -40,7 +40,7 @@ import { createFixtureMaterial } from './lights/fixtureMaterial';
 import { createFixtures } from './lights/fixturesView';
 import { computeFlickerLevels } from './lights/flickerLevels';
 import { createGlowDecals } from './lights/glowDecals';
-import { KeyLight } from './lights/keyLight';
+import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
@@ -57,8 +57,11 @@ export interface LevelView extends View {
   readonly group: THREE.Group;
   /** Resolves when textures are loaded and materials compiled; the group is visible from then. */
   ready: Promise<void>;
-  /** lights: real three.js lights this view added (pool + key + fill); props: prop instances. */
-  stats(): { lights: number; props: number };
+  /**
+   * lights: real three.js lights this view added (pool + key + fill); props: prop instances of
+   * the level; propsDrawn: prop instances drawn this frame (in view or in shadow reach).
+   */
+  stats(): { lights: number; props: number; propsDrawn: number };
   /** The paint layer (texture of all splats); `paint.texture` can be sampled by other views. */
   readonly paint: PaintLayer;
   /** Shared uniforms (time, focus, azimuth, exitOpen) for effects that want to match the level. */
@@ -129,6 +132,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     tileset.primaryAccent,
   );
   const levels = new Float32Array(level.lights.length).fill(1);
+  const shadowReach = keyShadowReach();
 
   // Fixtures and fake light (no textures needed).
   const fixtureMat = createFixtureMaterial(uniforms);
@@ -274,7 +278,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     uniforms,
     lightLevels: levels,
     tileset,
-    stats: () => ({ lights: pool.lights.length + 2, props: props?.count ?? 0 }),
+    stats: () => ({
+      lights: pool.lights.length + 2,
+      props: props?.count ?? 0,
+      propsDrawn: props?.drawn ?? 0,
+    }),
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo) {
       for (let i = 0; i < events.length; i++) {
         const e = events[i];
@@ -289,6 +297,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       glow.update(levels, pool.weights);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
+      props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach);
     },
     dispose() {
       disposed = true;

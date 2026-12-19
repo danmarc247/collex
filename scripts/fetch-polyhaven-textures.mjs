@@ -37,11 +37,24 @@ for (const [localId, phId] of PICKS) {
     console.warn(`[ph-tex] missing maps for ${phId}, skipping`);
     continue;
   }
-  const [diffBuf, armBuf, norBuf] = await Promise.all([fetchBuf(diffUrl), fetchBuf(armUrl), fetchBuf(norUrl)]);
+  const [diffBuf, armBuf, norBuf] = await Promise.all([
+    fetchBuf(diffUrl),
+    fetchBuf(armUrl),
+    fetchBuf(norUrl),
+  ]);
   await Promise.all([
-    sharp(diffBuf).resize(1024, 1024).webp({ quality: 84 }).toFile(join(outDir, `${localId}_color.webp`)),
-    sharp(armBuf).resize(1024, 1024).webp({ quality: 82 }).toFile(join(outDir, `${localId}_orm.webp`)),
-    sharp(norBuf).resize(1024, 1024).webp({ quality: 88 }).toFile(join(outDir, `${localId}_normal.webp`)),
+    sharp(diffBuf)
+      .resize(1024, 1024)
+      .webp({ quality: 84 })
+      .toFile(join(outDir, `${localId}_color.webp`)),
+    sharp(armBuf)
+      .resize(1024, 1024)
+      .webp({ quality: 82 })
+      .toFile(join(outDir, `${localId}_orm.webp`)),
+    sharp(norBuf)
+      .resize(1024, 1024)
+      .webp({ quality: 88 })
+      .toFile(join(outDir, `${localId}_normal.webp`)),
   ]);
   console.log(`[ph-tex] wrote ${localId}_{color,orm,normal}.webp`);
   await sleep(1050);

@@ -8,7 +8,7 @@
 import { BUILD_LABEL } from '../../build';
 import { SURFACES } from '../../engine/assets/manifest';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
-import { LOADED_LIBRARIES, type LibraryLayer } from '../../engine/libraryRegistry';
+import { type LibraryLayer, LOADED_LIBRARIES } from '../../engine/libraryRegistry';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
@@ -434,7 +434,7 @@ export function createDebugAtlas(intents?: HudIntents) {
         text: `LOADED RUNTIME STACK (${LOADED_LIBRARIES.length} PINNED LIBRARIES) — UNIDIRECTIONAL DATA FLOW: PURE SIM/AI -> ECS (KOOTA) -> BUS/STORE -> WEBGPU RENDERER & HUD`,
       }),
     );
-    const byLayer = new Map<LibraryLayer, typeof LOADED_LIBRARIES[number][]>();
+    const byLayer = new Map<LibraryLayer, (typeof LOADED_LIBRARIES)[number][]>();
     for (const lib of LOADED_LIBRARIES) {
       const list = byLayer.get(lib.layer) ?? [];
       list.push(lib);
