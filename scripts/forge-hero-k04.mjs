@@ -6,16 +6,16 @@
  * `DESIGN.md`, and `style-refs/NOTES.md` (`ref-48`..`ref-54`):
  *  - Lean 7.5-head realistic athletic proportions (~1.73m helmet top, +Y up, +Z front, minY = 0)
  *  - <= 12,000 triangles
- *  - Strictly 3 distinct PBR materials with crisp atlas textures:
- *    1) `k04_ceramic_visor`: Glossy porcelain-white ceramic (#F5F5F7, roughness 0.10) for
+ *  - Strictly 3 distinct PBR materials with crisp weathered atlas textures (`Collex-2hx`):
+ *    1) `k04_ceramic_visor`: Glossy porcelain-white ceramic (#F2F2F4, roughness 0.11–0.15) for
  *       spherical helmet dome & sleek armored lower legs + mirror pitch-black bubble visor
- *       (#050608, roughness 0.06, metalness 0.35)
- *    2) `k04_carapace_coat`: Matte charcoal architectural carapace (#14161B, roughness 0.72)
- *       for sculpted torso, upper arms, and split coat-tails with arterial-crimson (#FF2442)
- *       quilted inner lining
- *    3) `k04_alloy_pauldron`: Brushed titanium/bronze alloy (#B8BEC8 / #8C7456, metalness 0.82)
- *       for Sputnik wire antennae, bracers, articulated combat boots, and asymmetric
- *       arterial-crimson right shoulder pauldron (#FF2442)
+ *       (#040507, roughness 0.06, metalness 0.36)
+ *    2) `k04_carapace_coat`: Weathered matte charcoal architectural carapace (#111317, roughness 0.80–0.89)
+ *       for sculpted torso, upper arms, and split coat-tails with arterial-crimson (#DC1834)
+ *       weathered quilted inner lining
+ *    3) `k04_alloy_pauldron`: Scratched/oxidized titanium & tarnished bronze alloy
+ *       (#969DA9 / #786248, metalness 0.76–0.86, roughness 0.36–0.51) for Sputnik wire antennae,
+ *       bracers, articulated combat boots, and scuffed arterial-crimson right shoulder pauldron (#E81C38)
  *
  * Pipeline: Three.js GLTFExporter -> @gltf-transform/core PBR texture injection ->
  *   `npx gltf-transform optimize --compress meshopt --flatten false --join false --palette false --simplify false` ->
@@ -121,9 +121,23 @@ function clampByte(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
+function valueNoise2d(x, y, scale) {
+  const gx = Math.floor(x / scale);
+  const gy = Math.floor(y / scale);
+  const fx = (x % scale) / scale;
+  const fy = (y % scale) / scale;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = hash2d(gx, gy);
+  const b = hash2d(gx + 1, gy);
+  const c = hash2d(gx, gy + 1);
+  const d = hash2d(gx + 1, gy + 1);
+  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+}
+
 /**
  * Generates crisp 256x256 sRGB baseColor + linear metallicRoughness PNG buffers
- * for one of the 3 PBR materials.
+ * for one of the 3 PBR materials (`Collex-2hx` grittified brutality).
  */
 async function buildMaterialTextures(matName) {
   const size = TEX_SIZE;
@@ -131,16 +145,16 @@ async function buildMaterialTextures(matName) {
   const baseBuf = Buffer.alloc(size * size * 4);
   const mrBuf = Buffer.alloc(size * size * 4);
 
-  const cPorcelain = hexBytes('#F5F5F7');
-  const cCeramicSeam = hexBytes('#DCDEE4');
-  const cVisor = hexBytes('#050608');
-  const cCarapace = hexBytes('#14161B');
-  const cUndersuit = hexBytes('#0C0D11');
-  const cCrimson = hexBytes('#FF2442');
-  const cCrimsonStitch = hexBytes('#C4142E');
-  const cTitanium = hexBytes('#B8BEC8');
-  const cBronze = hexBytes('#8C7456');
-  const cDarkAlloy = hexBytes('#232730');
+  const cPorcelain = hexBytes('#F2F2F4');
+  const cCeramicSeam = hexBytes('#B9BEC7');
+  const cVisor = hexBytes('#040507');
+  const cCarapace = hexBytes('#111317');
+  const cUndersuit = hexBytes('#0A0B0E');
+  const cCrimson = hexBytes('#E21A36');
+  const cCrimsonStitch = hexBytes('#8E0E22');
+  const cTitanium = hexBytes('#969DA9');
+  const cBronze = hexBytes('#786248');
+  const cDarkAlloy = hexBytes('#1E222A');
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -154,70 +168,82 @@ async function buildMaterialTextures(matName) {
       let rough = 0.5;
       let metal = 0.0;
 
+      const grime = valueNoise2d(x, y, 16) - 0.5;
+      const fine = hash2d(x, y) - 0.5;
+      const scratchMask = hash2d(Math.floor(x / 10), y * 3) > 0.88 ? 1 : 0;
+
       if (matName === 'k04_ceramic_visor') {
         if (!right && !bottom) {
-          // Top-left: Glossy porcelain-white ceramic (#F5F5F7, roughness 0.10)
-          const micro = (hash2d(x, y) - 0.5) * 2;
+          // Top-left: Iconic glossy porcelain-white ceramic (#F2F2F4, roughness 0.11–0.15)
+          const micro = fine * 3 + grime * 4;
           rgb = [cPorcelain[0] + micro, cPorcelain[1] + micro, cPorcelain[2] + micro];
-          rough = 0.1;
+          rough = 0.11 + Math.max(0, grime) * 0.06;
           metal = 0.04;
         } else if (right && !bottom) {
-          // Top-right: Mirror pitch-black bubble visor (#050608, roughness 0.06, metalness 0.35)
+          // Top-right: Mirror pitch-black bubble visor (#040507, roughness 0.06, metalness 0.36)
           rgb = cVisor;
           rough = 0.06;
-          metal = 0.35;
+          metal = 0.36;
         } else {
-          // Bottom-left: Subtle ceramic joint groove
-          rgb = cCeramicSeam;
-          rough = 0.16;
-          metal = 0.06;
+          // Bottom-left: Recessed brutalist ceramic panel seam (#B9BEC7)
+          rgb = [cCeramicSeam[0] + fine * 4, cCeramicSeam[1] + fine * 4, cCeramicSeam[2] + fine * 4];
+          rough = 0.36;
+          metal = 0.08;
         }
       } else if (matName === 'k04_carapace_coat') {
         if (!right && !bottom) {
-          // Top-left: Matte charcoal architectural carapace (#14161B, roughness 0.72)
-          const weave = ((x + y) % 2 === 0 ? 1 : -1) * 1.5 + (hash2d(x, y) - 0.5) * 2;
+          // Top-left: Weathered matte charcoal coat/carapace (#111317, roughness 0.80–0.89)
+          const weave = ((x + y) % 2 === 0 ? 1.5 : -1.5) + fine * 3 + grime * 6;
           rgb = [cCarapace[0] + weave, cCarapace[1] + weave, cCarapace[2] + weave];
-          rough = 0.72;
-          metal = 0.06;
+          rough = Math.max(0.78, Math.min(0.9, 0.84 + grime * 0.08 + fine * 0.03));
+          metal = 0.04;
         } else if (right && !bottom) {
-          // Top-right: Arterial-crimson (#FF2442) coat inner lining with subtle diamond quilting
+          // Top-right: Weathered arterial-crimson (#E21A36) coat inner lining with recessed quilting
           const d1 = (qx + qy) % 16;
           const d2 = (qx - qy + 256) % 16;
           const isStitch = d1 === 0 || d2 === 0;
-          rgb = isStitch ? cCrimsonStitch : cCrimson;
-          rough = isStitch ? 0.78 : 0.68;
-          metal = 0.04;
+          const wear = grime * 14 + fine * 5;
+          rgb = isStitch
+            ? [cCrimsonStitch[0] + wear * 0.4, cCrimsonStitch[1], cCrimsonStitch[2]]
+            : [cCrimson[0] + wear, cCrimson[1] + wear * 0.25, cCrimson[2] + wear * 0.3];
+          rough = isStitch ? 0.86 : Math.max(0.78, Math.min(0.88, 0.81 + grime * 0.06));
+          metal = 0.03;
         } else {
-          // Bottom-left: Deep matte technical undersuit (#0C0D11)
-          const rib = y % 4 === 0 ? -1.5 : 1.0;
+          // Bottom-left: Deep matte weathered technical undersuit (#0A0B0E, roughness 0.82–0.90)
+          const rib = (y % 4 === 0 ? -2.0 : 1.0) + grime * 4 + fine * 2;
           rgb = [cUndersuit[0] + rib, cUndersuit[1] + rib, cUndersuit[2] + rib];
-          rough = 0.78;
+          rough = Math.max(0.78, Math.min(0.9, 0.85 + grime * 0.06));
           metal = 0.04;
         }
       } else if (matName === 'k04_alloy_pauldron') {
-        // Directional horizontal brushed metal grain
-        const streak = (hash2d(Math.floor(x / 6), y) - 0.5) * 12;
+        // Directional scratched & oxidized metal grain
+        const streak = (hash2d(Math.floor(x / 7), y) - 0.5) * 16;
+        const oxide = grime * 22;
+        const scratchBright = scratchMask * 20;
         if (!right && !bottom) {
-          // Top-left: Brushed titanium alloy (#B8BEC8, metalness 0.82)
-          rgb = [cTitanium[0] + streak, cTitanium[1] + streak, cTitanium[2] + streak];
-          rough = 0.22 + (hash2d(Math.floor(x / 4), y) - 0.5) * 0.04;
-          metal = 0.82;
+          // Top-left: Scratched/oxidized titanium alloy (metalness 0.78–0.86, roughness 0.36–0.49)
+          const delta = streak + oxide + scratchBright;
+          rgb = [cTitanium[0] + delta, cTitanium[1] + delta, cTitanium[2] + delta];
+          rough = Math.max(0.35, Math.min(0.52, 0.42 - scratchMask * 0.05 + grime * 0.1));
+          metal = Math.max(0.75, Math.min(0.88, 0.82 - Math.max(0, -grime) * 0.08 + scratchMask * 0.04));
         } else if (right && !bottom) {
-          // Top-right: Brushed bronze alloy (#8C7456, metalness 0.82)
-          rgb = [cBronze[0] + streak * 0.8, cBronze[1] + streak * 0.7, cBronze[2] + streak * 0.6];
-          rough = 0.26 + (hash2d(Math.floor(x / 4), y) - 0.5) * 0.04;
-          metal = 0.82;
+          // Top-right: Tarnished oxidized bronze alloy (metalness 0.76–0.84, roughness 0.38–0.51)
+          const delta = streak * 0.8 + oxide * 0.9 + scratchBright * 0.7;
+          rgb = [cBronze[0] + delta, cBronze[1] + delta * 0.82, cBronze[2] + delta * 0.65];
+          rough = Math.max(0.35, Math.min(0.52, 0.44 - scratchMask * 0.05 + grime * 0.1));
+          metal = Math.max(0.75, Math.min(0.88, 0.79 - Math.max(0, -grime) * 0.06));
         } else if (!right && bottom) {
-          // Bottom-left: Asymmetric arterial-crimson right shoulder pauldron (#FF2442)
-          const sheen = (hash2d(Math.floor(x / 8), y) - 0.5) * 4;
-          rgb = [cCrimson[0] + sheen, cCrimson[1], cCrimson[2]];
-          rough = 0.16;
-          metal = 0.36;
+          // Bottom-left: Scuffed arterial-crimson right pauldron (harsh brutalist lacquer contrast)
+          const chip = scratchMask * -28 + grime * 16 + fine * 4;
+          rgb = [cCrimson[0] + chip, cCrimson[1] + chip * 0.2, cCrimson[2] + chip * 0.25];
+          rough = Math.max(0.22, Math.min(0.38, 0.26 + scratchMask * 0.1 + Math.max(0, grime) * 0.06));
+          metal = scratchMask ? 0.52 : 0.36;
         } else {
-          // Bottom-right: Dark brushed alloy for combat boot chassis & soles
-          rgb = [cDarkAlloy[0] + streak * 0.5, cDarkAlloy[1] + streak * 0.5, cDarkAlloy[2] + streak * 0.5];
-          rough = 0.34;
-          metal = 0.82;
+          // Bottom-right: Scratched/oxidized dark gunmetal boot chassis (metalness 0.76–0.85, roughness 0.38–0.52)
+          const delta = streak * 0.6 + oxide * 0.5 + scratchBright * 0.6;
+          rgb = [cDarkAlloy[0] + delta, cDarkAlloy[1] + delta, cDarkAlloy[2] + delta];
+          rough = Math.max(0.35, Math.min(0.52, 0.45 - scratchMask * 0.06 + grime * 0.08));
+          metal = Math.max(0.75, Math.min(0.88, 0.8 - Math.max(0, -grime) * 0.06));
         }
       }
 

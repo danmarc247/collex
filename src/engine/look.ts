@@ -37,16 +37,16 @@ import type { Quality } from './quality';
  */
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
-  exposure: 1.05,
-  bloom: { strength: 0.22, radius: 0.2, threshold: 0.94 },
+  exposure: 1.0,
+  bloom: { strength: 0.16, radius: 0.14, threshold: 0.96 },
   /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
-  ao: { radius: 0.6, scale: 1.2, thickness: 1, strength: 0.85, resolutionScale: 0.5 },
+  ao: { radius: 0.65, scale: 1.25, thickness: 1, strength: 0.9, resolutionScale: 0.5 },
   /** Depth of field: metres around the focus that stay sharp, and blur size. */
   dof: { focalLength: 11, bokeh: 1.6 },
-  flares: { threshold: 0.95, samples: 3, spacing: 0.28, strength: 0.12 },
-  grain: 0.14,
+  flares: { threshold: 0.97, samples: 3, spacing: 0.24, strength: 0.05 },
+  grain: 0.16,
   /** Darkening toward the screen corners, 0..1. */
-  vignette: 0.22,
+  vignette: 0.28,
   /** Zero resting chromatic blur — only triggers on heavy hits/friction. */
   rgbShiftBase: 0,
 } as const;
@@ -162,44 +162,44 @@ export function createPipeline(
 
   const centered = screenUV.sub(0.5);
   const d = centered.length();
-  const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
+  const vig = float(1).sub(smoothstep(0.38, 0.88, d).mul(LOOK.vignette));
 
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
   const restFaded = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
   const warpPulse = uFade.mul(float(1).sub(uFade)).mul(4);
-  const effectiveShift = uShift.add(warpPulse.mul(0.014));
+  const effectiveShift = uShift.add(warpPulse.mul(0.01));
   const shifted = v4(rgbShift(out, effectiveShift, 0.6));
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
   const effectFaded = Fn(() => {
     const color = effectBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)).toVar();
 
-    // Crisp pixelated horizontal scan-slice grid overlay strictly during Zone transitions.
+    // Crisp monochrome horizontal scan-slice grid overlay strictly during Zone transitions.
     If(warpPulse.greaterThan(0), () => {
       const pixCell = screenUV.mul(vec2(64, 36)).floor();
       const glitchBand = sin(pixCell.y.mul(19.7).add(uFade.mul(42)))
         .mul(0.5)
         .add(0.5);
-      const pixGate = smoothstep(0.72, 0.96, glitchBand).mul(warpPulse);
+      const pixGate = smoothstep(0.76, 0.97, glitchBand).mul(warpPulse);
       const pixTint = mix(
-        vec3(0.1, 0.9, 0.84),
-        vec3(1.0, 0.14, 0.28),
-        smoothstep(0.4, 0.6, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
+        vec3(0.92, 0.92, 0.94),
+        vec3(1.0, 0.14, 0.26),
+        smoothstep(0.72, 0.9, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
       );
-      color.addAssign(pixTint.mul(pixGate.mul(0.28)));
+      color.addAssign(pixTint.mul(pixGate.mul(0.16)));
     });
 
     // Act IV Collapse Sequence (Design Bible Section 9):
-    // Phase A (Sodium Burn -> neon magenta), Phase B (edge bleed), Phase C (prismatic overexposure).
+    // Phase A (Sodium Burn -> arterial crimson), Phase B (monochrome slit & edge bleed), Phase C (optical whiteout).
     If(uCollapse.greaterThan(0), () => {
       const cProg = uCollapse;
       const phaseA = smoothstep(0.0, 0.35, cProg);
       const phaseB = smoothstep(0.32, 0.72, cProg);
       const phaseC = smoothstep(0.65, 1.0, cProg);
-      const sodiumBurn = vec3(1.0, 0.52, 0.18)
+      const sodiumBurn = vec3(1.0, 0.7, 0.28)
         .mul(float(1).sub(phaseB))
-        .add(vec3(1.0, 0.14, 0.56).mul(phaseB));
+        .add(vec3(1.0, 0.14, 0.26).mul(phaseB));
       const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
       const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(18)))
         .mul(0.5)
@@ -209,22 +209,22 @@ export function createPipeline(
             .mul(0.5)
             .add(0.5),
         );
-      const prism = vec3(
-        sin(uCollapseTime.mul(7).add(d.mul(14)))
-          .mul(0.5)
-          .add(0.5),
-        cos(uCollapseTime.mul(5.3).add(centered.x.mul(16)))
-          .mul(0.5)
-          .add(0.5),
-        sin(uCollapseTime.mul(9.1).sub(centered.y.mul(16)))
-          .mul(0.5)
-          .add(0.5),
+      const silverTrace = mix(
+        vec3(0.88, 0.9, 0.92),
+        vec3(0.1, 0.88, 0.82),
+        smoothstep(
+          0.55,
+          0.95,
+          sin(uCollapseTime.mul(5.3).add(d.mul(12)))
+            .mul(0.5)
+            .add(0.5),
+        ),
       );
-      const burned = mix(color, color.mul(sodiumBurn).add(sodiumBurn.mul(0.35)), phaseA.mul(0.75));
+      const burned = mix(color, color.mul(sodiumBurn).add(sodiumBurn.mul(0.28)), phaseA.mul(0.75));
       const bleached = burned
-        .add(vec3(0.95, 0.98, 1.0).mul(slit.mul(1.8)))
-        .add(prism.mul(corridor).mul(phaseB.mul(1.6)));
-      const overexposed = bleached.add(prism.add(vec3(0.7, 0.85, 1.0)).mul(phaseC.mul(phaseC).mul(5.5)));
+        .add(vec3(0.96, 0.96, 0.97).mul(slit.mul(1.8)))
+        .add(silverTrace.mul(corridor).mul(phaseB.mul(1.4)));
+      const overexposed = bleached.add(vec3(0.96, 0.96, 0.97).mul(phaseC.mul(phaseC).mul(5.5)));
       color.assign(mix(color, overexposed, smoothstep(0.0, 0.01, cProg)));
     });
 

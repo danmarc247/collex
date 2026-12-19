@@ -27,6 +27,10 @@ export type FloorSetId = Extract<
   | 'ph_concrete_damaged'
   | 'ph_metal_plate'
   | 'ph_antiskid'
+  | 'ph_extra_metal_grate_rusty'
+  | 'ph_extra_ribbed_concrete_wall'
+  | 'ph_extra_clean_asphalt'
+  | 'ph_extra_dark_rock'
 >;
 
 export interface FloorSetAsset {
@@ -49,6 +53,10 @@ export const FLOOR_SETS: Record<FloorSetId, FloorSetAsset> = {
   ph_concrete_damaged: { tile: 3, mean: [0.0781, 0.0581, 0.0364] },
   ph_metal_plate: { tile: 2.5, mean: [0.0226, 0.0495, 0.0737] },
   ph_antiskid: { tile: 1.5, mean: [0.2374, 0.1482, 0.0892] },
+  ph_extra_metal_grate_rusty: { tile: 2.5, mean: [0.223, 0.0873, 0.0319] },
+  ph_extra_ribbed_concrete_wall: { tile: 3, mean: [0.0931, 0.0784, 0.0531] },
+  ph_extra_clean_asphalt: { tile: 3, mean: [0.0577, 0.0629, 0.0612] },
+  ph_extra_dark_rock: { tile: 3.5, mean: [0.0149, 0.0118, 0.009] },
 };
 
 /** Cheap static TSL motif over a floor scan: none, a fine honeycomb grate lattice, or chalk cell borders. */
@@ -94,96 +102,204 @@ const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tin
 /**
  * Tileset -> floor surface (DESIGN.md & MOOD.md: grounded scanned PBR, chiaroscuro darks,
  * alabaster high-key Installment IV, never flat beige concrete or procedural shader slop).
- * 12 distinct scans across 21 tilesets (16 regional zones + 5 Outposts).
+ * 16 distinct scans across 21 tilesets (16 regional zones + 5 Outposts).
  */
 export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
-  // Outposts I-III: dark wet asphalt catching practicals and projections (ref-16).
-  projection_sanctuary: look({ set: 'asphalt', tint: 0x202328, roughness: 0.72, wet: 0.2 }),
-  hub_foundry: look({ set: 'asphalt', tint: 0x26221e, roughness: 0.78, wet: 0.1 }),
-  hub_gallery: look({ set: 'asphalt', tint: 0x221f28, roughness: 0.72, wet: 0.15 }),
+  // Outposts I-III: damp dark asphalt, oxidized foundry grate, and honed ribbed gallery concrete (ref-16).
+  projection_sanctuary: look({
+    set: 'ph_extra_clean_asphalt',
+    tint: 0x16191e,
+    contrast: 1.25,
+    roughness: 1.15,
+    wet: 0.2,
+    normalScale: 1.25,
+  }),
+  hub_foundry: look({
+    set: 'ph_extra_metal_grate_rusty',
+    tint: 0x261d17,
+    contrast: 1.25,
+    roughness: 1.05,
+    metalness: 0.45,
+    wet: 0.06,
+    normalScale: 1.3,
+  }),
+  hub_gallery: look({
+    set: 'ph_extra_ribbed_concrete_wall',
+    tint: 0x18161e,
+    contrast: 1.25,
+    roughness: 0.85,
+    wet: 0.16,
+    normalScale: 1.2,
+  }),
   // Outpost IV & Schematic Vellum: high-key white drafting vellum with thin ink seams (ref-28).
   hub_bleach: look({
     set: 'ph_white_plaster',
     tint: 0xe9e9ec,
-    contrast: 0.7,
-    seamColor: 0x18181c,
-    seam: 0.45,
+    contrast: 0.72,
+    seamColor: 0x141418,
+    seam: 0.52,
   }),
   schematic_vellum: look({
     set: 'ph_white_plaster',
     tint: 0xf0efea,
-    contrast: 0.6,
-    normalScale: 0.6,
-    seamColor: 0x18181a,
-    seam: 0.5,
+    contrast: 0.62,
+    normalScale: 0.65,
+    seamColor: 0x141416,
+    seam: 0.58,
   }),
-  // Outpost V, Triptych & Finale: pitch-black damp slate, near mirror (ref-19).
-  hub_collapse: look({ set: 'ph_slate', tint: 0x16161a, roughness: 0.55, metalness: 0.1, wet: 0.1 }),
-  triptych_monolith: look({ set: 'ph_slate', tint: 0x18171c, roughness: 0.45, metalness: 0.1, wet: 0.15 }),
-  wet_room_finale: look({ set: 'ph_slate', tint: 0x141518, roughness: 0.5, metalness: 0.1, wet: 0.35 }),
-  // Corroded Noir: oil-stained painted concrete under a fine honeycomb grate (ref-05, ref-18).
+  // Outpost V, Triptych & Finale: dark honed slate with sharp wet rain puddles (ref-19).
+  hub_collapse: look({
+    set: 'ph_slate',
+    tint: 0x111216,
+    contrast: 1.25,
+    roughness: 3.4,
+    metalness: 0.08,
+    wet: 0.14,
+    normalScale: 1.25,
+  }),
+  triptych_monolith: look({
+    set: 'ph_slate',
+    tint: 0x121217,
+    contrast: 1.28,
+    roughness: 3.0,
+    metalness: 0.08,
+    wet: 0.18,
+    normalScale: 1.2,
+  }),
+  wet_room_finale: look({
+    set: 'ph_slate',
+    tint: 0x101114,
+    contrast: 1.25,
+    roughness: 3.2,
+    metalness: 0.08,
+    wet: 0.35,
+    normalScale: 1.25,
+  }),
+  // Corroded Noir: oil-stained painted concrete under weathered steel honeycomb grate (ref-05, ref-18).
   corroded_noir: look({
     set: 'ph_painted_concrete',
-    tint: 0x3c3e42,
-    contrast: 1.15,
-    normalScale: 1.2,
+    tint: 0x26282c,
+    contrast: 1.3,
+    roughness: 1.15,
+    wet: 0.12,
+    normalScale: 1.35,
     motif: 'honeycomb',
-    motifColor: 0xb8bec8,
+    motifColor: 0x6c727a,
   }),
   // Sub-deck Media: damp dark hangar concrete (ref-31).
   subdeck_media: look({
     set: 'ph_hangar_concrete',
-    tint: 0x32373e,
-    contrast: 1.1,
-    wet: 0.2,
-    normalScale: 1.2,
+    tint: 0x22262c,
+    contrast: 1.25,
+    roughness: 1.12,
+    wet: 0.22,
+    normalScale: 1.3,
   }),
-  // Sodium Lightbox: cool hairline-cracked slab (ref-07).
-  sodium_lightbox: look({ set: 'ph_cracked_concrete', tint: 0x6e6c68, contrast: 1.1, normalScale: 1.1 }),
+  // Sodium Lightbox: weathered hairline-cracked raw concrete slab (ref-07).
+  sodium_lightbox: look({
+    set: 'ph_cracked_concrete',
+    tint: 0x44423e,
+    contrast: 1.3,
+    roughness: 1.15,
+    wet: -0.05,
+    normalScale: 1.3,
+  }),
   // Frost Monolith (high-key): icy pale cracked slab.
   frost_monolith: look({
     set: 'ph_cracked_concrete',
-    tint: 0xd4dae2,
-    contrast: 0.8,
-    seamColor: 0x5a6070,
-    seam: 0.4,
+    tint: 0xd0d6de,
+    contrast: 0.85,
+    roughness: 1.12,
+    normalScale: 1.1,
+    seamColor: 0x4a5060,
+    seam: 0.45,
   }),
-  // Cyanotype Vault: Prussian-blue cracked cells with chalk-white borders (ref-33).
+  // Cyanotype Vault: deep Prussian-blue cracked cells with weathered chalk borders (ref-33).
   cyanotype_vault: look({
     set: 'ph_cracked_concrete',
-    tint: 0x14366e,
-    contrast: 1.2,
+    tint: 0x0c2044,
+    contrast: 1.3,
+    roughness: 1.15,
+    wet: 0.1,
+    normalScale: 1.25,
     seam: 0,
     motif: 'chalk_cells',
-    motifColor: 0xe8f0fa,
+    motifColor: 0xaab8c8,
   }),
-  // Ferrofluid Forge: oxidised copper-rust and dark steel (ref-36).
+  // Ferrofluid Forge: corroded oxidized iron & dark steel (ref-36).
   ferrofluid_forge: look({
     set: 'ph_rusty_metal',
-    tint: 0x4c3426,
-    contrast: 1.1,
-    metalness: 0.8,
-    roughness: 0.9,
+    tint: 0x362218,
+    contrast: 1.28,
+    metalness: 0.78,
+    roughness: 1.08,
+    wet: 0.08,
+    normalScale: 1.3,
   }),
   // Splintered Web: matte fractured charcoal concrete (ref-23).
-  splintered_web: look({ set: 'ph_concrete_damaged', tint: 0x202226, contrast: 1.2, normalScale: 1.3 }),
-  // Bloom Gallery & Polarized Prism: dark glossy slate catching backlit blooms (ref-17, ref-19).
-  bloom_gallery: look({ set: 'ph_slate', tint: 0x1c1926, roughness: 0.35, wet: 0.2 }),
-  polarized_prism: look({ set: 'ph_slate', tint: 0x281016, roughness: 0.35, wet: 0.15 }),
+  splintered_web: look({
+    set: 'ph_concrete_damaged',
+    tint: 0x16181c,
+    contrast: 1.35,
+    roughness: 1.05,
+    normalScale: 1.4,
+    seam: 0.85,
+  }),
+  // Bloom Gallery: dark honed asphalt/slate catching backlit blooms in puddles (ref-17, ref-19).
+  bloom_gallery: look({
+    set: 'asphalt',
+    tint: 0x14121b,
+    contrast: 1.25,
+    roughness: 1.22,
+    wet: 0.22,
+    normalScale: 1.25,
+  }),
+  // Polarized Prism: fissured dark mineral rock with deep oxblood cast (ref-38).
+  polarized_prism: look({
+    set: 'ph_extra_dark_rock',
+    tint: 0x1b0b0f,
+    contrast: 1.3,
+    roughness: 0.9,
+    wet: 0.16,
+    normalScale: 1.35,
+  }),
   // White Void (high-key): alabaster granular concrete (ref-20).
   white_void: look({
     set: 'ph_rough_concrete',
     tint: 0xe4e4e8,
-    contrast: 0.75,
-    seamColor: 0x585260,
-    seam: 0.3,
+    contrast: 0.8,
+    roughness: 1.05,
+    seamColor: 0x484450,
+    seam: 0.35,
   }),
-  // Astrolabe Abyss: blue-black steel plates (ref-25).
-  astrolabe_abyss: look({ set: 'ph_metal_plate', tint: 0x1a2230, metalness: 0.6, roughness: 0.8 }),
-  // Synaptic Cortex: glossy dark ridged tiles (ref-27).
-  synaptic_cortex: look({ set: 'ph_antiskid', tint: 0x24202a, roughness: 0.45, normalScale: 1.4 }),
-  // Amber Dew: glossy espresso & molten honey speckled terrazzo (ref-29).
-  amber_dew: look({ set: 'ph_terrazzo', tint: 0x4c3014, contrast: 1.3, roughness: 0.35, wet: 0.1 }),
+  // Astrolabe Abyss: weathered gunmetal steel plates (ref-25).
+  astrolabe_abyss: look({
+    set: 'ph_metal_plate',
+    tint: 0x141a24,
+    contrast: 1.25,
+    metalness: 0.65,
+    roughness: 2.1,
+    wet: 0.05,
+    normalScale: 1.25,
+  }),
+  // Synaptic Cortex: matte vulcanized ridged industrial tiles (ref-27).
+  synaptic_cortex: look({
+    set: 'ph_antiskid',
+    tint: 0x1a181e,
+    contrast: 1.25,
+    roughness: 1.25,
+    wet: 0.08,
+    normalScale: 1.4,
+  }),
+  // Amber Dew: dark espresso & burnt amber aggregate terrazzo (ref-29).
+  amber_dew: look({
+    set: 'ph_terrazzo',
+    tint: 0x2c1b0c,
+    contrast: 1.35,
+    roughness: 1.65,
+    wet: 0.12,
+    normalScale: 1.25,
+  }),
 };
 
 const meanColors = new Map<FloorSetId, THREE.Color>();

@@ -1,0 +1,22 @@
+# Worktrunk project lifecycle configuration (wt v0.85.1)
+# Branch naming convention: agent/<bead-id>-<short-description>
+# Worktrees share the project Beads Dolt database automatically via Git common dir.
+
+[pre-start]
+env-check = "node -v && npm -v"
+
+[post-start]
+deps = "if [ ! -d node_modules ]; then npm ci --prefer-offline; fi"
+
+[pre-merge]
+typecheck = "npm run typecheck"
+lint = "npm run lint"
+architecture = "npm run architecture:check"
+tests = "npm test"
+openspec = "npx openspec validate --all"
+
+[post-merge]
+status = "git status --short"
+
+[pre-remove]
+clean-check = "git status --porcelain"

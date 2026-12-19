@@ -123,70 +123,104 @@ function hash2d(x, y) {
 
 const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
+function valueNoise2d(x, y, scale) {
+  const gx = Math.floor(x / scale);
+  const gy = Math.floor(y / scale);
+  const fx = (x % scale) / scale;
+  const fy = (y % scale) / scale;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = hash2d(gx, gy);
+  const b = hash2d(gx + 1, gy);
+  const c = hash2d(gx, gy + 1);
+  const d = hash2d(gx + 1, gy + 1);
+  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+}
+
 async function buildAtlasTextures() {
   const size = TEX_SIZE;
   const half = size / 2;
   const colW = size / 4;
 
-  // 1) op_surface_atlas
+  // 1) op_surface_atlas (`Collex-2hx` grittified matte coats & oxidized hardware)
   const surfBase = Buffer.alloc(size * size * 4);
   const surfMr = Buffer.alloc(size * size * 4);
 
-  const cSmock = hexBytes('#111318');
+  const cSmock = hexBytes('#101216');
   const cUnder = hexBytes('#08090C');
-  const cSkin = hexBytes('#AEB4BC');
-  const cDarkFrame = hexBytes('#060709');
-  const cTitanium = hexBytes('#9EA6B2');
-  const cBronze = hexBytes('#A27D52');
-  const cGunmetal = hexBytes('#282C35');
-  const cChalk = hexBytes('#DCDFE5');
+  const cSkin = hexBytes('#A4AAB2');
+  const cDarkFrame = hexBytes('#090A0D');
+  const cTitanium = hexBytes('#8E96A2');
+  const cBronze = hexBytes('#7F6342');
+  const cGunmetal = hexBytes('#252932');
+  const cChalk = hexBytes('#C8CCD3');
 
   for (let y = 0; y < size; y++) {
     const row = y >= half ? 1 : 0;
     for (let x = 0; x < size; x++) {
       const col = Math.min(3, Math.floor(x / colW));
       const idx = (y * size + x) * 4;
-      const noise = (hash2d(x, y) - 0.5) * 3;
-      const streak = (hash2d(Math.floor(x / 5), y) - 0.5) * 10;
+      const noise = (hash2d(x, y) - 0.5) * 3.5;
+      const grime = valueNoise2d(x, y, 16) - 0.5;
+      const streak = (hash2d(Math.floor(x / 6), y) - 0.5) * 14;
+      const scratchMask = hash2d(Math.floor(x / 9), y * 3) > 0.89 ? 1 : 0;
+      const scratchBright = scratchMask * 18;
 
       let rgb = cSmock;
-      let rough = 0.8;
-      let metal = 0.05;
+      let rough = 0.84;
+      let metal = 0.04;
 
       if (row === 0 && col === 0) {
-        const weave = ((x + y) % 2 === 0 ? 1.5 : -1.5) + noise * 0.6;
+        // smockBlack: weathered matte charcoal coat (roughness 0.80–0.90)
+        const weave = ((x + y) % 2 === 0 ? 1.5 : -1.5) + noise * 0.7 + grime * 5;
         rgb = [cSmock[0] + weave, cSmock[1] + weave, cSmock[2] + weave];
-        rough = 0.8;
-        metal = 0.05;
+        rough = Math.max(0.78, Math.min(0.9, 0.85 + grime * 0.07));
+        metal = 0.04;
       } else if (row === 0 && col === 1) {
-        const rib = y % 4 === 0 ? -1.5 : 1.0;
+        // undersuit: deep matte obsidian ribbed weave (roughness 0.82–0.90)
+        const rib = (y % 4 === 0 ? -1.8 : 1.0) + grime * 4 + noise * 0.4;
         rgb = [cUnder[0] + rib, cUnder[1] + rib, cUnder[2] + rib];
-        rough = 0.72;
-        metal = 0.1;
+        rough = Math.max(0.78, Math.min(0.9, 0.86 + grime * 0.06));
+        metal = 0.05;
       } else if (row === 0 && col === 2) {
-        rgb = [cSkin[0] + noise * 0.8, cSkin[1] + noise * 0.8, cSkin[2] + noise * 0.8];
-        rough = 0.56;
+        // skinMono: monochrome pale slate skin
+        rgb = [
+          cSkin[0] + noise * 0.9 + grime * 4,
+          cSkin[1] + noise * 0.9 + grime * 4,
+          cSkin[2] + noise * 0.9 + grime * 4,
+        ];
+        rough = 0.62;
         metal = 0.02;
       } else if (row === 0 && col === 3) {
-        rgb = [cDarkFrame[0] + noise * 0.4, cDarkFrame[1] + noise * 0.4, cDarkFrame[2] + noise * 0.4];
-        rough = 0.34;
-        metal = 0.24;
+        // darkFrame: weathered matte elastomer/anodized straps, cables, belts & boot chassis (0.78–0.86)
+        const scuff = grime * 5 + noise * 0.6;
+        rgb = [cDarkFrame[0] + scuff, cDarkFrame[1] + scuff, cDarkFrame[2] + scuff];
+        rough = Math.max(0.78, Math.min(0.88, 0.82 + grime * 0.05));
+        metal = 0.1;
       } else if (row === 1 && col === 0) {
-        rgb = [cTitanium[0] + streak, cTitanium[1] + streak, cTitanium[2] + streak];
-        rough = 0.24;
-        metal = 0.88;
+        // titanium: scratched & oxidized titanium (metalness 0.78–0.86, roughness 0.36–0.50)
+        const delta = streak + grime * 20 + scratchBright;
+        rgb = [cTitanium[0] + delta, cTitanium[1] + delta, cTitanium[2] + delta];
+        rough = Math.max(0.35, Math.min(0.52, 0.42 - scratchMask * 0.05 + grime * 0.1));
+        metal = Math.max(0.75, Math.min(0.88, 0.82 - Math.max(0, -grime) * 0.07));
       } else if (row === 1 && col === 1) {
-        rgb = [cBronze[0] + streak * 0.8, cBronze[1] + streak * 0.7, cBronze[2] + streak * 0.6];
-        rough = 0.26;
-        metal = 0.85;
+        // bronze: tarnished oxidized industrial bronze (metalness 0.76–0.84, roughness 0.38–0.51)
+        const delta = streak * 0.8 + grime * 18 + scratchBright * 0.7;
+        rgb = [cBronze[0] + delta, cBronze[1] + delta * 0.82, cBronze[2] + delta * 0.65];
+        rough = Math.max(0.35, Math.min(0.52, 0.44 - scratchMask * 0.05 + grime * 0.09));
+        metal = Math.max(0.75, Math.min(0.88, 0.79 - Math.max(0, -grime) * 0.06));
       } else if (row === 1 && col === 2) {
-        rgb = [cGunmetal[0] + streak * 0.5, cGunmetal[1] + streak * 0.5, cGunmetal[2] + streak * 0.5];
-        rough = 0.38;
-        metal = 0.78;
+        // gunmetal: scratched/oxidized dark gunmetal (metalness 0.76–0.85, roughness 0.38–0.52)
+        const delta = streak * 0.6 + grime * 14 + scratchBright * 0.6;
+        rgb = [cGunmetal[0] + delta, cGunmetal[1] + delta, cGunmetal[2] + delta];
+        rough = Math.max(0.35, Math.min(0.52, 0.45 - scratchMask * 0.05 + grime * 0.08));
+        metal = Math.max(0.75, Math.min(0.88, 0.8 - Math.max(0, -grime) * 0.06));
       } else {
-        rgb = [cChalk[0] + noise * 0.5, cChalk[1] + noise * 0.5, cChalk[2] + noise * 0.5];
-        rough = 0.32;
-        metal = 0.08;
+        // chalkTrim: weathered stenciled chalk seam (matte 0.78–0.84)
+        const wear = grime * 10 + noise * 0.8;
+        rgb = [cChalk[0] + wear, cChalk[1] + wear, cChalk[2] + wear];
+        rough = 0.8;
+        metal = 0.04;
       }
 
       surfBase[idx] = clampByte(rgb[0]);
@@ -201,15 +235,17 @@ async function buildAtlasTextures() {
     }
   }
 
-  // 2) op_telemetry_atlas (2x2 quadrants with crisp Swiss telemetry UI on BR)
+  // 2) op_telemetry_atlas (restrained pinpoint Swiss telemetry + anti-glare ruggedized LCD)
   const telBase = Buffer.alloc(size * size * 4);
   const telMr = Buffer.alloc(size * size * 4);
   const telEm = Buffer.alloc(size * size * 4);
 
-  const cCyan = hexBytes('#18E0D0');
-  const cWhite = hexBytes('#F5F5F7');
-  const cLens = hexBytes('#071216');
-  const cHoloSlate = hexBytes('#081C21');
+  const cCyan = hexBytes('#12A89C');
+  const cCyanEm = hexBytes('#14C8BA');
+  const cWhite = hexBytes('#D8DCE2');
+  const cWhiteEm = hexBytes('#D4D8DF');
+  const cLens = hexBytes('#050B0E');
+  const cHoloSlate = hexBytes('#060B0E');
 
   for (let y = 0; y < size; y++) {
     const bottom = y >= half;
@@ -221,33 +257,33 @@ async function buildAtlasTextures() {
 
       let base = cCyan;
       let em = [0, 0, 0];
-      let rough = 0.2;
+      let rough = 0.32;
       let metal = 0.1;
 
       if (!right && !bottom) {
-        // TL: Pinpoint Telemetry Cyan (#18E0D0)
+        // TL: Restrained pinpoint telemetry cyan diode
         base = cCyan;
-        em = cCyan;
-        rough = 0.22;
+        em = cCyanEm;
+        rough = 0.32;
         metal = 0.12;
       } else if (right && !bottom) {
-        // TR: Galvanized Chalk White LED (#F5F5F7)
+        // TR: Restrained pinpoint chalk white diode
         base = cWhite;
-        em = cWhite;
-        rough = 0.2;
+        em = cWhiteEm;
+        rough = 0.3;
         metal = 0.08;
       } else if (!right && bottom) {
-        // BL: Glossy Obsidian Optic Lens (#071216 + subtle cyan optical edge glint)
+        // BL: Dark smoked-glass optic lens (no neon glow)
         base = cLens;
-        const rim = qx < 16 || qy < 16 || qx > half - 16 || qy > half - 16;
-        em = rim ? [10, 62, 60] : [4, 24, 26];
-        rough = 0.06;
-        metal = 0.38;
+        const rim = qx < 14 || qy < 14 || qx > half - 14 || qy > half - 14;
+        em = rim ? [6, 28, 28] : [2, 10, 12];
+        rough = 0.1;
+        metal = 0.34;
       } else {
-        // BR: Holo-Clipboard / Tablet Telemetry Screen (dark slate + crisp cyan/white Swiss UI)
+        // BR: Ruggedized anti-glare telemetry LCD (dark slate, crisp dim hairlines, zero neon wash)
         base = cHoloSlate;
-        rough = 0.12;
-        metal = 0.22;
+        rough = 0.38;
+        metal = 0.18;
         const inPad = qx >= 10 && qx <= half - 10 && qy >= 10 && qy <= half - 10;
         const isBorder = inPad && (qx <= 12 || qx >= half - 12 || qy <= 12 || qy >= half - 12);
         const isHeaderBar = qy >= 18 && qy <= 24 && qx >= 18 && qx <= half - 26;
@@ -260,13 +296,13 @@ async function buildAtlasTextures() {
           (qy >= 86 && qy <= 91 && qx >= 20 && qx <= 94);
 
         if (isHeaderBar || isHeaderDot) {
-          em = cWhite;
+          em = [130, 138, 144];
         } else if (isBorder || isDataBar) {
-          em = cCyan;
+          em = [10, 88, 82];
         } else if (isGridLine) {
-          em = [10, 82, 78];
+          em = [5, 34, 34];
         } else {
-          em = [3, 18, 22];
+          em = [2, 8, 10];
         }
       }
 
@@ -637,7 +673,7 @@ class OperatorForge {
         roughness: 1.0,
         metalness: 1.0,
         emissive: 0xffffff,
-        emissiveIntensity: 2.2,
+        emissiveIntensity: 0.95,
       }),
     };
 
@@ -1011,14 +1047,18 @@ function addHoloSlate(f, part, centre, q, width, height, frameMat = 'gunmetal') 
   // Side grip rails
   f.add(`${part}_rails`, 'titanium', boxGeo(local(-width * 0.52, 0, 0), V(0.01, height * 0.86, 0.016), q));
   f.add(`${part}_rails`, 'titanium', boxGeo(local(width * 0.52, 0, 0), V(0.01, height * 0.86, 0.016), q));
-  // Top-right pinpoint white status bar + cyan beacon LED
-  f.add(`${part}_led_w`, 'emWhite', boxGeo(local(0, height * 0.45, 0.007), V(width * 0.42, 0.008, 0.005), q));
+  // Top-right pinpoint white status pip + cyan beacon diode
+  f.add(
+    `${part}_led_w`,
+    'emWhite',
+    boxGeo(local(-width * 0.25, height * 0.45, 0.007), V(0.014, 0.005, 0.004), q),
+  );
   f.add(
     `${part}_led_c`,
     'emCyan',
-    boxGeo(local(width * 0.36, height * 0.45, 0.007), V(0.014, 0.008, 0.005), q),
+    boxGeo(local(width * 0.36, height * 0.45, 0.007), V(0.008, 0.005, 0.004), q),
   );
-  // Glowing Swiss telemetry holo screen
+  // Ruggedized anti-glare telemetry LCD screen
   f.add(
     `${part}_screen`,
     'holoDisplay',
@@ -1065,7 +1105,7 @@ function buildQuartermaster() {
     ),
   );
   f.add('bronze_collar_clasp', 'titanium', boxGeo(V(0, 1.456, 0.096), V(0.046, 0.026, 0.016)));
-  f.add('bronze_collar_led', 'emCyan', boxGeo(V(0, 1.456, 0.105), V(0.018, 0.006, 0.004)));
+  f.add('bronze_collar_led', 'emCyan', boxGeo(V(0, 1.456, 0.105), V(0.008, 0.005, 0.004)));
   for (const s of [-1, 1]) {
     f.add(
       'bronze_collar_rivets',
@@ -1244,9 +1284,9 @@ function buildOpticsTech() {
     f.add('visor_rings', 'titanium', cylBetween(eyeB.clone().lerp(eyeA, 0.35), eyeB, 0.021, 0.021, 10));
     f.add('visor_lenses', 'opticLens', cylBetween(eyeB, eyeC, 0.016, 0.017, 10));
   }
-  // Right-temple cyan optical alignment reticle LED + white telemetry pip
-  f.add('visor_led_c', 'emCyan', boxGeo(rotHead(V(-0.076, 0.036, 0.112)), V(0.008, 0.008, 0.012), headQ));
-  f.add('visor_led_w', 'emWhite', boxGeo(rotHead(V(0.076, 0.036, 0.112)), V(0.008, 0.006, 0.012), headQ));
+  // Right-temple pinpoint optical alignment diode + white telemetry pip
+  f.add('visor_led_c', 'emCyan', boxGeo(rotHead(V(-0.076, 0.036, 0.112)), V(0.005, 0.005, 0.008), headQ));
+  f.add('visor_led_w', 'emWhite', boxGeo(rotHead(V(0.076, 0.036, 0.112)), V(0.005, 0.005, 0.008), headQ));
 
   // Dorsal Cable Harness (telemetry manifold pack + 4 looping patch cables)
   f.add('dorsal_manifold', 'gunmetal', roundBox(V(0, 1.25, -0.155), V(0.096, 0.135, 0.048), 0.45, 3));
@@ -1288,22 +1328,24 @@ function buildOpticsTech() {
     'titanium',
   );
 
-  // Cyan Calibration Probe (machined handle + titanium collimator fins + glowing cyan emitter stylus)
+  // Calibration Probe (machined gunmetal handle + titanium shroud + restrained pinpoint cyan emitter tip)
   const probeBase = armR.handPos.clone().add(V(0, -0.015, -0.04));
   const probeMid = armR.handPos.clone().add(V(0.02, 0.08, 0.12));
   const probeCollar = armR.handPos.clone().add(V(0.03, 0.13, 0.19));
+  const probeShroud = armR.handPos.clone().add(V(0.04, 0.18, 0.265));
   const probeTip = armR.handPos.clone().add(V(0.042, 0.19, 0.28));
   f.add('probe_body', 'gunmetal', cylBetween(probeBase, probeMid, 0.016, 0.018, 8));
   f.add('probe_collar', 'titanium', cylBetween(probeMid, probeCollar, 0.024, 0.018, 8));
-  f.add('probe_emitter_c', 'emCyan', cylBetween(probeCollar, probeTip, 0.004, 0.014, 8));
-  // Pinpoint white telemetry bar seated cleanly along top of probe housing
+  f.add('probe_shroud', 'gunmetal', cylBetween(probeCollar, probeShroud, 0.007, 0.014, 8));
+  f.add('probe_emitter_c', 'emCyan', cylBetween(probeShroud, probeTip, 0.004, 0.006, 8));
+  // Pinpoint white telemetry diode seated cleanly along top of probe housing
   const probeDir = probeTip.clone().sub(probeBase).normalize();
   const probeQ = new THREE.Quaternion().setFromUnitVectors(UPV, probeDir);
   const probeNormal = V(0, 1, -0.5).normalize().applyQuaternion(probeQ).multiplyScalar(0.017);
   f.add(
     'probe_led_w',
     'emWhite',
-    boxGeo(probeBase.clone().lerp(probeMid, 0.55).add(probeNormal), V(0.008, 0.042, 0.006), probeQ),
+    boxGeo(probeBase.clone().lerp(probeMid, 0.55).add(probeNormal), V(0.005, 0.012, 0.005), probeQ),
   );
 
   f.groundZero();
@@ -1386,8 +1428,8 @@ function buildTelemetryArchivist() {
   // Pinpoint telemetry badges (chest archive bar + rear dorsal telemetry spine)
   addTelemetryBadge(f, 'chest_badge', V(0.075, 1.32, 0.118), Q(-0.1, 0.18, 0), 0.95);
   f.add('dorsal_spine_bar', 'gunmetal', boxGeo(V(0, 1.28, -0.122), V(0.028, 0.22, 0.014)));
-  f.add('dorsal_spine_c', 'emCyan', boxGeo(V(0, 1.34, -0.13), V(0.012, 0.045, 0.005)));
-  f.add('dorsal_spine_w', 'emWhite', boxGeo(V(0, 1.26, -0.13), V(0.012, 0.022, 0.005)));
+  f.add('dorsal_spine_c', 'emCyan', boxGeo(V(0, 1.34, -0.13), V(0.007, 0.01, 0.004)));
+  f.add('dorsal_spine_w', 'emWhite', boxGeo(V(0, 1.26, -0.13), V(0.007, 0.008, 0.004)));
 
   // Poised archival arms: left forearm raised beneath Hovering Data Tablet; right arm poised at side
   const armL = addArticulatedArm(
@@ -1409,20 +1451,27 @@ function buildTelemetryArchivist() {
     'titanium',
   );
 
-  // Left wrist hover-stabilizer emitter node
+  // Left wrist stabilizer housing + pinpoint emitter diode
+  f.add(
+    'wrist_emitter_housing',
+    'gunmetal',
+    boxGeo(armL.handPos.clone().add(V(0, 0.032, 0.01)), V(0.022, 0.008, 0.022)),
+  );
   f.add(
     'wrist_emitter',
     'emCyan',
-    boxGeo(armL.handPos.clone().add(V(0, 0.032, 0.01)), V(0.022, 0.008, 0.022)),
+    boxGeo(armL.handPos.clone().add(V(0, 0.036, 0.01)), V(0.007, 0.004, 0.007)),
   );
 
   // Hovering Data Tablet floating cleanly forward-left at chest height (angled for top-down read)
   const tabletPos = V(0.11, 1.29, 0.34);
   const tabletQ = Q(-0.82, -0.22, 0.08);
   addHoloSlate(f, 'hover_tablet', tabletPos, tabletQ, 0.23, 0.165);
-  // Underside hover projector node (strictly aligned in tablet's local frame)
+  // Underside projector puck + pinpoint telemetry lens (strictly aligned in tablet's local frame)
   const hoverNodePos = V(0, 0, -0.01).applyQuaternion(tabletQ).add(tabletPos);
-  f.add('hover_tablet_emitter', 'emCyan', boxGeo(hoverNodePos, V(0.038, 0.038, 0.008), tabletQ));
+  const hoverLedPos = V(0, 0, -0.014).applyQuaternion(tabletQ).add(tabletPos);
+  f.add('hover_tablet_puck', 'gunmetal', boxGeo(hoverNodePos, V(0.036, 0.036, 0.008), tabletQ));
+  f.add('hover_tablet_emitter', 'emCyan', boxGeo(hoverLedPos, V(0.01, 0.01, 0.004), tabletQ));
 
   f.groundZero();
   return f;
@@ -1518,7 +1567,7 @@ async function main() {
             .setImage(texSpec.emissivePng)
             .setMimeType('image/png');
           mat.setEmissiveFactor([1, 1, 1]).setEmissiveTexture(emTex);
-          const strength = emissiveExt.createEmissiveStrength().setEmissiveStrength(2.2);
+          const strength = emissiveExt.createEmissiveStrength().setEmissiveStrength(0.95);
           mat.setExtension('KHR_materials_emissive_strength', strength);
         }
       }

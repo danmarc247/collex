@@ -75,7 +75,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
     const gain = vec3(tint.r / s.mean.r, tint.g / s.mean.g, tint.b / s.mean.b);
     const scan = texture(maps.color, uvT).rgb;
     const raw = scan.mul(gain);
-    let albedo: Vec3Node = mix(v3(tint), raw, t.contrast);
+    let albedo: Vec3Node = mix(v3(tint), raw, t.contrast).max(float(0));
     if (t.motif === 'chalk_cells') {
       // Cyanotype (ref-33): the scan's dark cracks print as chalk-white borders between cells.
       const meanLum = s.mean.r * 0.3 + s.mean.g * 0.59 + s.mean.b * 0.11;
@@ -84,7 +84,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
     }
     return {
       albedo,
-      rough: orm.g.mul(t.roughness).min(1),
+      rough: orm.g.mul(t.roughness).clamp(0.04, 1),
       metal: orm.b.max(float(0.35)).mul(t.metalness),
     };
   }
@@ -93,7 +93,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
   if (ts) baseTint.lerp(new THREE.Color(ts.floorTint), ts.whiteMode ? 0.85 : 0.45);
   return {
     albedo: tintedAlbedo(maps.color, uvT, baseTint, ts?.whiteMode ? 0.28 : look.contrast),
-    rough: orm.g.mul(look.roughness).min(1),
+    rough: orm.g.mul(look.roughness).clamp(0.04, 1),
     metal: orm.b.mul(look.metalness),
   };
 }
@@ -113,11 +113,12 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const nt = texture(maps.normal, uvT).xyz.mul(2).sub(1);
   const groundN = vec3(nt.x.mul(nScale), nt.y.mul(nScale), nt.z);
 
-  // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation.
+  // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation & static macro grime.
   const chalk = t?.motif === 'chalk_cells';
   const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, chalk ? 0.05 : 0.036);
   const hexGroove = hex.edge.mul(o.flooded ? 0.2 : 0.62);
-  const hexVar = hex.hash.mul(white ? 0.05 : 0.14).add(white ? 0.96 : 0.9);
+  const hexVar = hex.hash.mul(white ? 0.05 : 0.2).add(white ? 0.96 : 0.85);
+  const grime = white ? float(1) : mx_noise_float(p.mul(0.14)).mul(0.18).add(0.91);
 
   // 3. Restrained physical wetness puddles (darkened albedo + crisp wet specular).
   const bias = float(look.wet + (t?.wet ?? 0)).add(mx_noise_float(p.mul(0.035)).mul(0.22));
@@ -135,6 +136,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const wetDark = white ? 0.92 : look.wetDarken;
   let albedo: Vec3Node = g.albedo
     .mul(hexVar)
+    .mul(grime)
     .mul(mix(float(1), float(wetDark), max(wet.mul(0.75), hexGroove.mul(0.7))));
   let rough: FloatNode = g.rough;
   let metal: FloatNode = g.metal;
@@ -144,11 +146,12 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     if (chalk) albedo = mix(albedo, v3(lin(t.motifColor)), hex.edge.mul(0.85));
     else if (t.seam > 0) albedo = mix(albedo, v3(lin(t.seamColor)), hex.edge.mul(t.seam));
     if (t.motif === 'honeycomb') {
-      // Fine honeycomb grate (~6 cells per metre): dark open cells, brushed steel rims (ref-18).
+      // Fine honeycomb grate (~6 cells per metre): dark open cells, oil-weathered steel rims (ref-18).
       const hc = hexGrid(p, 6, 0.16).edge;
-      albedo = mix(albedo.mul(0.4), v3(lin(t.motifColor)).mul(0.55), hc);
-      rough = mix(rough, float(0.28), hc);
-      metal = mix(metal, float(0.85), hc);
+      const steelWear = orm.r.mul(0.45).add(0.55);
+      albedo = mix(albedo.mul(0.36), v3(lin(t.motifColor)).mul(0.5).mul(steelWear), hc);
+      rough = mix(rough, orm.g.mul(0.5).add(0.28), hc);
+      metal = mix(metal, float(0.78), hc);
     }
   } else {
     albedo = albedo.mul(float(1).sub(hexGroove.mul(white ? 0.12 : 0.35)));
@@ -156,7 +159,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
 
   const color = mix(albedo, pc.rgb, coverage);
   const wetRough = t?.wetRoughness ?? look.wetRoughness;
-  const roughWet = mix(rough, float(wetRough), max(wet.mul(0.8), hexGroove.mul(0.45)));
+  const roughWet = mix(rough, float(wetRough), max(wet.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)));
 
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
@@ -164,7 +167,8 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   mat.roughnessNode = mix(roughWet, float(PAINT.roughness), coverage);
   mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wet.mul(0.75), coverage.mul(0.65)))));
   mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wet.mul(0.4)));
-  mat.aoNode = orm.r;
+  // Guard against ORM sets packed with AO=0 when an AO source map was absent.
+  mat.aoNode = orm.r.max(float(0.18));
   mat.emissiveNode = paintGlow(pc.rgb, coverage);
   return mat;
 }

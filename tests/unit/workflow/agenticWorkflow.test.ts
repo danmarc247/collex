@@ -9,6 +9,7 @@ import {
   listAllBeads,
   reconcileOpenSpecChange,
 } from '../../../scripts/spec-beads-bridge';
+import { checkVerificationTrace } from '../../../scripts/spec-trace-check';
 
 function run(cmd: string, args: string[], cwd: string): string {
   return execFileSync(cmd, args, {
@@ -290,5 +291,38 @@ describe('OpenSpec + Beads + Superpowers isolated workflow integration (14 scena
       res.wiredDependencies.some((d) => d.taskId === '2.2' && d.dependsOnTaskId === '2.1'),
       true,
     );
+  });
+
+  it('15. Verifies scenario-to-test traceability (valid, missing file, and skipped evidence rejected)', () => {
+    const testFile = path.join(repoDir, 'tests', 'sample.test.ts');
+    fs.mkdirSync(path.dirname(testFile), { recursive: true });
+    fs.writeFileSync(testFile, 'export const ok = true;\n');
+
+    const verifPath = path.join(repoDir, 'openspec', 'changes', CHANGE, 'verification.md');
+    fs.writeFileSync(
+      verifPath,
+      [
+        '| Scenario | Verification | Bead | Evidence |',
+        '|---|---|---|---|',
+        `| S-001 | tests/sample.test.ts | ${task11Id} | CI pass |`,
+        '',
+      ].join('\n'),
+    );
+    const okRes = checkVerificationTrace(CHANGE, repoDir);
+    assert.equal(okRes.exists, true);
+    assert.equal(okRes.rows.length, 1);
+    assert.equal(okRes.errors.length, 0);
+
+    fs.appendFileSync(verifPath, `| S-002 | tests/does-not-exist.test.ts | ${task12Id} | skipped |\n`);
+    const badRes = checkVerificationTrace(CHANGE, repoDir);
+    assert.equal(badRes.errors.length, 2);
+  });
+
+  it('16. Verifies Beads gate check and stale-lease reclaim commands run cleanly in isolated repo', () => {
+    const gateOut = run('bd', ['gate', 'check', '--dry-run'], repoDir);
+    assert.match(gateOut, /No open gates found|gate/i);
+
+    const reclaimOut = run('bd', ['reclaim', '--older-than', '24h'], repoDir);
+    assert.equal(typeof reclaimOut, 'string');
   });
 });

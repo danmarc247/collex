@@ -69,50 +69,68 @@ const TRI_BUDGET = 3000;
 // DESIGN.md & MOOD.md PBR Material Palette
 // ---------------------------------------------------------------------------
 const MATERIAL_SPECS = {
-  voidBlack: { hex: '#040406', roughness: 0.9, metalness: 0.05 },
-  obsidian: { hex: '#0A0A0C', roughness: 0.52, metalness: 0.34 },
-  mirrorObsidian: { hex: '#08080C', roughness: 0.14, metalness: 0.48 },
-  rubber: { hex: '#14151A', roughness: 0.88, metalness: 0.04 },
-  concrete: { hex: '#2A2E33', roughness: 0.86, metalness: 0.05 },
-  concreteLight: { hex: '#5D626B', roughness: 0.78, metalness: 0.06 },
-  gunmetal: { hex: '#3A3D45', roughness: 0.36, metalness: 0.82 },
-  titanium: { hex: '#98A0AC', roughness: 0.22, metalness: 0.9 },
-  chalkWhite: { hex: '#EEF4FA', roughness: 0.76, metalness: 0.04 },
-  prussianBlue: { hex: '#102854', roughness: 0.44, metalness: 0.38 },
-  cobaltDeep: { hex: '#183C7A', roughness: 0.34, metalness: 0.52 },
-  rust: { hex: '#7A361C', roughness: 0.62, metalness: 0.48 },
-  copper: { hex: '#B0643A', roughness: 0.3, metalness: 0.86 },
-  ferroSlurry: { hex: '#120D0B', roughness: 0.14, metalness: 0.78 },
-  espressoBlack: { hex: '#18100A', roughness: 0.46, metalness: 0.14 },
-  ochre: { hex: '#C8A258', roughness: 0.28, metalness: 0.84 },
+  voidBlack: { hex: '#040406', roughness: 0.94, metalness: 0.04 },
+  sootStain: { hex: '#08090B', roughness: 0.95, metalness: 0.06 },
+  obsidian: { hex: '#0B0B0E', roughness: 0.68, metalness: 0.24 },
+  mirrorObsidian: { hex: '#09090D', roughness: 0.26, metalness: 0.42 },
+  rubber: { hex: '#121317', roughness: 0.9, metalness: 0.04 },
+  concrete: { hex: '#282C30', roughness: 0.9, metalness: 0.04 },
+  weatheredConcrete: { hex: '#1E2125', roughness: 0.94, metalness: 0.04 },
+  concreteLight: { hex: '#52575F', roughness: 0.86, metalness: 0.05 },
+  darkIron: { hex: '#181A1E', roughness: 0.72, metalness: 0.74 },
+  gunmetal: { hex: '#34373E', roughness: 0.54, metalness: 0.78 },
+  oxidizedSteel: { hex: '#4C5159', roughness: 0.62, metalness: 0.76 },
+  titanium: { hex: '#767D87', roughness: 0.44, metalness: 0.84 },
+  chalkWhite: { hex: '#D8DEE6', roughness: 0.88, metalness: 0.04 },
+  prussianBlue: { hex: '#0E2246', roughness: 0.68, metalness: 0.32 },
+  cobaltDeep: { hex: '#153264', roughness: 0.58, metalness: 0.42 },
+  rust: { hex: '#6E3018', roughness: 0.78, metalness: 0.42 },
+  copper: { hex: '#945232', roughness: 0.52, metalness: 0.78 },
+  verdigris: { hex: '#364A42', roughness: 0.76, metalness: 0.34 },
+  ferroSlurry: { hex: '#120D0B', roughness: 0.18, metalness: 0.74 },
+  espressoBlack: { hex: '#160F0A', roughness: 0.64, metalness: 0.14 },
+  ochre: { hex: '#A88444', roughness: 0.48, metalness: 0.76 },
+  crimsonPaint: { hex: '#8E1828', roughness: 0.68, metalness: 0.12 },
   amberResin: {
-    hex: '#C87D1A',
-    roughness: 0.1,
-    metalness: 0.08,
-    emissive: '#FFB347',
-    emissiveIntensity: 0.55,
+    hex: '#9E5E14',
+    roughness: 0.24,
+    metalness: 0.1,
+    emissive: '#D88228',
+    emissiveIntensity: 0.35,
   },
-  rubyBlack: { hex: '#26060F', roughness: 0.12, metalness: 0.32 },
+  rubyBlack: { hex: '#1E060C', roughness: 0.28, metalness: 0.34 },
   rubyCrystal: {
-    hex: '#5C0D22',
-    roughness: 0.14,
-    metalness: 0.22,
-    emissive: '#FF2442',
-    emissiveIntensity: 0.24,
+    hex: '#4A0B1B',
+    roughness: 0.24,
+    metalness: 0.26,
+    emissive: '#B81832',
+    emissiveIntensity: 0.14,
   },
-  emIce: { hex: '#D4F4FF', roughness: 0.2, metalness: 0.05, emissive: '#D4F4FF', emissiveIntensity: 2.2 },
-  emCyan: { hex: '#18E0D0', roughness: 0.22, metalness: 0.1, emissive: '#18E0D0', emissiveIntensity: 3.1 },
-  emCrimson: { hex: '#FF2442', roughness: 0.24, metalness: 0.1, emissive: '#FF2442', emissiveIntensity: 3.3 },
-  emAmber: { hex: '#FFB347', roughness: 0.2, metalness: 0.1, emissive: '#FFB347', emissiveIntensity: 2.7 },
-  emUv: { hex: '#B088FF', roughness: 0.22, metalness: 0.08, emissive: '#B088FF', emissiveIntensity: 2.2 },
+  emIce: { hex: '#C8DCE8', roughness: 0.32, metalness: 0.06, emissive: '#C8DCE8', emissiveIntensity: 1.35 },
+  emCyan: { hex: '#18C8BA', roughness: 0.3, metalness: 0.1, emissive: '#18C8BA', emissiveIntensity: 1.45 },
+  emCrimson: {
+    hex: '#E0223C',
+    roughness: 0.32,
+    metalness: 0.1,
+    emissive: '#E0223C',
+    emissiveIntensity: 1.65,
+  },
+  emAmber: { hex: '#E59A38', roughness: 0.3, metalness: 0.12, emissive: '#E59A38', emissiveIntensity: 1.45 },
+  emUv: { hex: '#8C68D8', roughness: 0.32, metalness: 0.1, emissive: '#8C68D8', emissiveIntensity: 1.15 },
   emVioletSubtle: {
-    hex: '#8A5CF6',
-    roughness: 0.28,
-    metalness: 0.08,
-    emissive: '#9B6BFF',
-    emissiveIntensity: 1.15,
+    hex: '#7A54D4',
+    roughness: 0.36,
+    metalness: 0.1,
+    emissive: '#7A54D4',
+    emissiveIntensity: 0.85,
   },
-  emMagenta: { hex: '#FF2E88', roughness: 0.22, metalness: 0.1, emissive: '#FF2E88', emissiveIntensity: 3.2 },
+  emMagenta: {
+    hex: '#C8286C',
+    roughness: 0.32,
+    metalness: 0.1,
+    emissive: '#C8286C',
+    emissiveIntensity: 1.25,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -347,16 +365,17 @@ class PartForge {
 function buildCorrodedPylon() {
   const f = new PartForge('biome_corroded_pylon');
 
-  // Heavy corroded stepped concrete plinth + oil-stained base collar
-  f.chamferBox('plinth_foot', 'concrete', 1.38, 0.24, 1.38, 0.04, { p: [0, 0.12, 0] });
-  f.chamferBox('oil_stain_skirt', 'voidBlack', 1.12, 0.28, 1.12, 0.03, { p: [0, 0.34, 0] });
-  for (const sx of [-0.52, 0.52]) {
-    for (const sz of [-0.52, 0.52]) {
-      f.cyl('anchor_bolts', 'rust', 0.045, 0.055, 0.12, 6, { p: [sx, 0.27, sz] });
+  // Heavy corroded stepped concrete plinth + soot/oil-stained base collar
+  f.chamferBox('plinth_foot', 'weatheredConcrete', 1.4, 0.24, 1.4, 0.04, { p: [0, 0.12, 0] });
+  f.chamferBox('oil_stain_skirt', 'sootStain', 1.14, 0.28, 1.14, 0.03, { p: [0, 0.34, 0] });
+  for (const sx of [-0.54, 0.54]) {
+    for (const sz of [-0.54, 0.54]) {
+      f.cyl('anchor_bolts', 'rust', 0.045, 0.055, 0.14, 6, { p: [sx, 0.27, sz] });
+      f.box('base_gussets', 'darkIron', 0.12, 0.22, 0.12, { p: [sx * 0.85, 0.33, sz * 0.85] });
     }
   }
 
-  // Tapered brutalist concrete monolith core with chamfered ribs & formwork notches
+  // Tapered brutalist concrete monolith core with weathered formwork ribs
   f.cyl('pylon_core', 'concrete', 0.34, 0.54, 3.2, 4, { p: [0, 2.04, 0], r: [0, Math.PI / 4, 0] });
   for (const [rx, rz, rot] of [
     [0, 0.35, 0],
@@ -366,59 +385,66 @@ function buildCorrodedPylon() {
   ]) {
     f.box('formwork_ribs', 'concreteLight', 0.16, 3.05, 0.09, { p: [rx, 2.02, rz], r: [0, rot, 0] });
   }
-  // Corroded iron collar bands
+  // Corroded iron collar bands + bolted strap lugs
   for (const cy of [1.25, 2.55, 3.56]) {
     const w = cy < 2 ? 0.84 : cy < 3 ? 0.72 : 0.62;
-    f.chamferBox('iron_collars', 'rust', w, 0.1, w, 0.015, { p: [0, cy, 0] });
+    f.chamferBox('iron_collars', 'rust', w, 0.11, w, 0.015, { p: [0, cy, 0] });
   }
 
-  // Exposed rusted conduit risers up left/right flanks
+  // Exposed stained & rusted conduit risers up left/right flanks with iron clamps
   for (const px of [-0.39, 0.39]) {
-    f.cyl('conduit_risers', 'gunmetal', 0.034, 0.034, 3.15, 6, { p: [px, 1.98, 0.14] });
-    f.cyl('conduit_risers', 'rust', 0.024, 0.024, 2.95, 6, { p: [px * 0.94, 1.88, -0.14] });
+    f.cyl('conduit_risers', 'darkIron', 0.036, 0.036, 3.15, 6, { p: [px, 1.98, 0.14] });
+    f.cyl('conduit_risers', 'rust', 0.026, 0.026, 2.95, 6, { p: [px * 0.94, 1.88, -0.14] });
+    for (const cy of [0.85, 1.9, 3.05]) {
+      f.box('conduit_straps', 'oxidizedSteel', 0.09, 0.04, 0.36, { p: [px * 0.95, cy, 0] });
+    }
   }
 
-  // Cantilevered twin brutalist floodlight yoke + blown-out white lenses & louvers (ref-12)
-  f.box('floodlight_crossarm', 'gunmetal', 1.36, 0.14, 0.22, { p: [0, 3.68, 0.22] });
-  f.strut('crossarm_braces', 'rust', [-0.24, 3.15, 0.2], [-0.54, 3.66, 0.22], 0.03, 6);
-  f.strut('crossarm_braces', 'rust', [0.24, 3.15, 0.2], [0.54, 3.66, 0.22], 0.03, 6);
+  // Cantilevered twin brutalist floodlight yoke + hooded glare lenses (ref-12)
+  f.box('floodlight_crossarm', 'darkIron', 1.38, 0.15, 0.24, { p: [0, 3.68, 0.22] });
+  f.strut('crossarm_braces', 'rust', [-0.24, 3.15, 0.2], [-0.54, 3.66, 0.22], 0.032, 6);
+  f.strut('crossarm_braces', 'rust', [0.24, 3.15, 0.2], [0.54, 3.66, 0.22], 0.032, 6);
 
   for (const lx of [-0.46, 0.46]) {
-    f.chamferBox('flood_housing', 'obsidian', 0.36, 0.26, 0.36, 0.02, {
+    f.chamferBox('flood_housing', 'darkIron', 0.38, 0.28, 0.38, 0.02, {
       p: [lx, 3.68, 0.42],
       r: [0.46, 0, 0],
     });
-    f.box('flood_lens', 'emIce', 0.26, 0.16, 0.04, {
+    f.box('flood_lens', 'emIce', 0.25, 0.15, 0.04, {
       p: [lx, 3.6, 0.56],
       r: [0.46, 0, 0],
     });
-    // Brutalist glare-shield louvers over each floodlight
+    // Heavy brutalist glare-shield louvers & protective visor hood
+    f.box('flood_hood', 'sootStain', 0.36, 0.03, 0.16, {
+      p: [lx, 3.74, 0.56],
+      r: [0.22, 0, 0],
+    });
     for (const lyOff of [-0.05, 0.05]) {
-      f.box('flood_louvers', 'voidBlack', 0.28, 0.022, 0.09, {
+      f.box('flood_louvers', 'voidBlack', 0.28, 0.024, 0.09, {
         p: [lx, 3.6 + lyOff, 0.59],
         r: [0.46, 0, 0],
       });
     }
   }
 
-  // Rear maintenance junction box + rungs
-  f.chamferBox('junction_box', 'gunmetal', 0.34, 0.46, 0.14, 0.015, { p: [0, 1.48, -0.44] });
-  f.box('junction_indicator', 'emCrimson', 0.16, 0.025, 0.02, { p: [0, 1.62, -0.51] });
+  // Rear maintenance junction box + rusted rungs
+  f.chamferBox('junction_box', 'oxidizedSteel', 0.34, 0.46, 0.14, 0.015, { p: [0, 1.48, -0.44] });
+  f.box('junction_indicator', 'emCrimson', 0.12, 0.022, 0.02, { p: [0, 1.62, -0.51] });
   for (let r = 0; r < 5; r++) {
     f.box('service_rungs', 'rust', 0.32, 0.028, 0.08, { p: [0, 1.9 + r * 0.36, -0.4] });
   }
 
-  // Topped crimson warning beacon + protective cage
-  f.cyl('beacon_pedestal', 'gunmetal', 0.18, 0.26, 0.24, 8, { p: [0, 3.76, 0] });
-  f.cyl('beacon_cap', 'voidBlack', 0.17, 0.15, 0.07, 8, { p: [0, 4.18, 0] });
-  f.cyl('crimson_beacon', 'emCrimson', 0.11, 0.11, 0.26, 8, { p: [0, 4.01, 0] });
+  // Topped crimson warning beacon + oxidized steel protective cage
+  f.cyl('beacon_pedestal', 'darkIron', 0.18, 0.26, 0.24, 8, { p: [0, 3.76, 0] });
+  f.cyl('beacon_cap', 'voidBlack', 0.18, 0.16, 0.07, 8, { p: [0, 4.18, 0] });
+  f.cyl('crimson_beacon', 'emCrimson', 0.1, 0.1, 0.24, 8, { p: [0, 4.01, 0] });
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-    f.cyl('beacon_cage', 'titanium', 0.015, 0.015, 0.32, 6, {
+    f.cyl('beacon_cage', 'oxidizedSteel', 0.016, 0.016, 0.32, 6, {
       p: [Math.cos(a) * 0.15, 4.01, Math.sin(a) * 0.15],
     });
   }
-  f.cyl('lightning_rod', 'titanium', 0.01, 0.022, 0.42, 6, { p: [0, 4.42, 0] });
+  f.cyl('lightning_rod', 'oxidizedSteel', 0.012, 0.024, 0.42, 6, { p: [0, 4.42, 0] });
   return f;
 }
 
@@ -428,20 +454,24 @@ function buildCorrodedPylon() {
 function buildCyanotypeArch() {
   const f = new PartForge('biome_cyanotype_arch');
 
-  // Stepped Prussian-blue base piers with chalk-white edge trim
+  // Heavy weathered concrete + dark iron footing pads under Prussian-blue piers
   for (const sx of [-1.85, 1.85]) {
-    f.chamferBox('pier_plinth', 'prussianBlue', 1.05, 0.28, 1.28, 0.03, { p: [sx, 0.14, 0] });
-    f.box('pier_trim_base', 'chalkWhite', 1.09, 0.05, 1.32, { p: [sx, 0.29, 0] });
-    f.chamferBox('pier_shaft', 'prussianBlue', 0.78, 1.75, 0.96, 0.03, { p: [sx, 1.18, 0] });
+    f.chamferBox('concrete_footing', 'weatheredConcrete', 1.24, 0.16, 1.44, 0.025, { p: [sx, 0.08, 0] });
+    f.chamferBox('pier_plinth', 'prussianBlue', 1.05, 0.24, 1.28, 0.03, { p: [sx, 0.28, 0] });
+    f.box('pier_trim_base', 'chalkWhite', 1.08, 0.04, 1.31, { p: [sx, 0.41, 0] });
+    f.chamferBox('pier_shaft', 'prussianBlue', 0.78, 1.65, 0.96, 0.03, { p: [sx, 1.24, 0] });
+    // Dark iron corner gusset plates + exposed rusted conduit pipe
+    f.box('iron_base_collar', 'darkIron', 0.84, 0.14, 1.02, { p: [sx, 0.48, 0] });
+    f.cyl('pier_conduit', 'rust', 0.032, 0.032, 1.62, 6, { p: [sx + (sx < 0 ? -0.44 : 0.44), 1.22, 0.24] });
     // Vertical chalk-white structural corner rails
     for (const cx of [-0.39, 0.39]) {
       for (const cz of [-0.48, 0.48]) {
-        f.box('chalk_edge_rails', 'chalkWhite', 0.055, 1.76, 0.055, { p: [sx + cx, 1.18, cz] });
+        f.box('chalk_edge_rails', 'chalkWhite', 0.045, 1.64, 0.045, { p: [sx + cx, 1.24, cz] });
       }
     }
   }
 
-  // Ribbed hexagonal arch span (outer & inner polygon extruded with hollow opening)
+  // Ribbed hexagonal arch span
   const outerPts = [
     [-2.25, 2.02],
     [-1.4, 3.85],
@@ -493,11 +523,11 @@ function buildCyanotypeArch() {
   ];
   for (const zOff of [-0.47, 0.47]) {
     for (const [a, b] of frontBackEdges) {
-      f.strut('chalk_arch_edges', 'chalkWhite', [a[0], a[1], zOff], [b[0], b[1], zOff], 0.036, 4);
+      f.strut('chalk_arch_edges', 'chalkWhite', [a[0], a[1], zOff], [b[0], b[1], zOff], 0.032, 4);
     }
   }
 
-  // Transverse Prussian-blue + chalk-white ribs spanning across the arch depth
+  // Transverse Prussian-blue + oxidized steel tie ribs spanning across the arch depth
   const ribPositions = [
     [-1.84, 2.05, 0],
     [-1.58, 2.72, -0.45],
@@ -508,13 +538,14 @@ function buildCyanotypeArch() {
     [1.84, 2.05, 0],
   ];
   for (const [rx, ry, rz] of ribPositions) {
-    f.box('arch_ribs', 'cobaltDeep', 0.84, 0.11, 1.06, { p: [rx, ry, 0], r: [0, 0, rz] });
-    f.box('arch_rib_chalk', 'chalkWhite', 0.86, 0.032, 1.09, { p: [rx, ry, 0], r: [0, 0, rz] });
+    f.box('arch_ribs', 'darkIron', 0.84, 0.11, 1.06, { p: [rx, ry, 0], r: [0, 0, rz] });
+    f.box('arch_rib_chalk', 'chalkWhite', 0.86, 0.026, 1.09, { p: [rx, ry, 0], r: [0, 0, rz] });
   }
 
-  // Apex cyanotype beacon keystone
-  f.chamferBox('keystone_frame', 'cobaltDeep', 0.46, 0.34, 1.12, 0.02, { p: [0, 4.14, 0] });
-  f.box('keystone_light', 'emIce', 0.24, 0.1, 1.15, { p: [0, 4.12, 0] });
+  // Apex dark-iron caged datum keystone with recessed narrow louver slit
+  f.chamferBox('keystone_frame', 'darkIron', 0.48, 0.36, 1.12, 0.02, { p: [0, 4.14, 0] });
+  f.box('keystone_plaque', 'cobaltDeep', 0.34, 0.22, 1.14, { p: [0, 4.14, 0] });
+  f.box('keystone_light', 'emIce', 0.18, 0.045, 1.16, { p: [0, 4.12, 0] });
   return f;
 }
 
@@ -524,24 +555,31 @@ function buildCyanotypeArch() {
 function buildSodiumPaStack() {
   const f = new PartForge('biome_sodium_pa_stack');
 
-  // Heavy matte-black isolation deck
-  f.chamferBox('stage_riser', 'voidBlack', 2.45, 0.14, 1.55, 0.02, { p: [0, 0.07, -0.1] });
-  f.box('riser_trim', 'gunmetal', 2.47, 0.03, 1.57, { p: [0, 0.14, -0.1] });
+  // Heavy weathered concrete + dark iron isolation deck
+  f.chamferBox('stage_riser', 'weatheredConcrete', 2.48, 0.14, 1.58, 0.02, { p: [0, 0.07, -0.1] });
+  f.box('riser_trim', 'darkIron', 2.5, 0.035, 1.6, { p: [0, 0.14, -0.1] });
+  for (const rx of [-1.18, 1.18]) {
+    for (const rz of [-0.82, 0.62]) {
+      f.box('riser_rust_bumpers', 'rust', 0.12, 0.16, 0.12, { p: [rx, 0.08, rz] });
+    }
+  }
 
-  // Twin side-by-side matte-black PA speaker towers (sub-bass bins + line-array tops)
+  // Twin side-by-side brutalist scuffed PA speaker towers (sub-bass bins + line-array tops)
   for (const tx of [-0.62, 0.62]) {
-    // Bottom dual sub-bass cabinets
     f.chamferBox('sub_cabinets', 'obsidian', 1.02, 0.92, 0.92, 0.025, { p: [tx, 0.6, -0.12] });
     f.box('sub_grill', 'voidBlack', 0.88, 0.78, 0.05, { p: [tx, 0.6, 0.34] });
-    // Twin internal woofer port rings
     for (const wy of [0.42, 0.78]) {
-      f.torus('woofer_cones', 'gunmetal', 0.16, 0.025, 6, 14, { p: [tx, wy, 0.32] });
+      f.torus('woofer_cones', 'oxidizedSteel', 0.16, 0.025, 6, 14, { p: [tx, wy, 0.32] });
+    }
+    // Heavy protective steel crash bars across sub-bass grill
+    for (const by of [0.35, 0.6, 0.85]) {
+      f.box('sub_crash_bars', 'darkIron', 0.92, 0.028, 0.04, { p: [tx, by, 0.37] });
     }
 
     // Mid-tier folded horn cabinet
     f.chamferBox('mid_cabinets', 'obsidian', 0.96, 0.76, 0.82, 0.02, { p: [tx, 1.46, -0.14] });
     f.box('mid_grill', 'voidBlack', 0.82, 0.62, 0.05, { p: [tx, 1.46, 0.27] });
-    f.box('horn_throat', 'gunmetal', 0.54, 0.26, 0.1, { p: [tx, 1.46, 0.23] });
+    f.box('horn_throat', 'oxidizedSteel', 0.54, 0.26, 0.1, { p: [tx, 1.46, 0.23] });
 
     // Top 3 splayed line-array modules
     const arraySpecs = [
@@ -560,20 +598,32 @@ function buildSodiumPaStack() {
       });
     }
 
-    // Gunmetal rigging side plates + top bumper frame + pinpoint sodium pilot LED
+    // Dark iron rigging side plates + top bumper frame + pinhole sodium pilot diode
     for (const side of [-0.49, 0.49]) {
-      f.box('rigging_plates', 'gunmetal', 0.04, 1.04, 0.22, { p: [tx + side, 2.38, -0.12] });
+      f.box('rigging_plates', 'darkIron', 0.04, 1.04, 0.22, { p: [tx + side, 2.38, -0.12] });
     }
-    f.box('fly_bumper', 'gunmetal', 0.98, 0.08, 0.72, { p: [tx, 2.94, -0.12] });
-    f.box('amp_pilot_led', 'emAmber', 0.06, 0.025, 0.03, { p: [tx + 0.34, 0.98, 0.36] });
+    f.box('fly_bumper', 'oxidizedSteel', 0.98, 0.08, 0.72, { p: [tx, 2.94, -0.12] });
+    f.box('amp_pilot_led', 'emAmber', 0.036, 0.018, 0.025, { p: [tx + 0.34, 0.98, 0.36] });
   }
 
-  // Central amp rack & cabling bridge between speaker columns
-  f.chamferBox('amp_rack', 'voidBlack', 0.32, 0.94, 0.68, 0.015, { p: [0, 0.61, -0.16] });
+  // Central amp rack & heavy rubberized audio snake conduit between speaker columns
+  f.chamferBox('amp_rack', 'darkIron', 0.32, 0.94, 0.68, 0.015, { p: [0, 0.61, -0.16] });
   for (let u = 0; u < 4; u++) {
-    f.box('rack_faceplates', 'gunmetal', 0.26, 0.12, 0.04, { p: [0, 0.32 + u * 0.18, 0.19] });
+    f.box('rack_faceplates', 'oxidizedSteel', 0.26, 0.12, 0.04, { p: [0, 0.32 + u * 0.18, 0.19] });
   }
-  f.box('rack_status_led', 'emAmber', 0.12, 0.02, 0.02, { p: [0, 0.94, 0.2] });
+  f.box('rack_status_led', 'emAmber', 0.07, 0.018, 0.02, { p: [0, 0.94, 0.2] });
+  f.tube(
+    'audio_snake',
+    'rubber',
+    [
+      [0, 0.45, 0.22],
+      [0.08, 0.18, 0.45],
+      [0.24, 0.04, 0.62],
+    ],
+    0.032,
+    10,
+    5,
+  );
 
   // Twin angled floor monitor wedges splayed in front of the PA stack
   for (const [wx, wyaw] of [
@@ -599,27 +649,31 @@ function buildSodiumPaStack() {
 function buildFerrofluidVat() {
   const f = new PartForge('biome_ferrofluid_vat');
 
-  // Heavy octagonal dark-iron containment plinth
-  f.cyl('containment_plinth', 'obsidian', 1.24, 1.34, 0.26, 8, { p: [0, 0.13, 0] });
-  f.cyl('plinth_rim', 'rust', 1.26, 1.26, 0.07, 8, { p: [0, 0.28, 0] });
+  // Heavy octagonal oil-stained concrete & dark-iron containment plinth
+  f.cyl('containment_plinth', 'weatheredConcrete', 1.28, 1.38, 0.26, 8, { p: [0, 0.13, 0] });
+  f.cyl('soot_collar', 'sootStain', 1.22, 1.28, 0.08, 8, { p: [0, 0.25, 0] });
+  f.cyl('plinth_rim', 'rust', 1.26, 1.26, 0.07, 8, { p: [0, 0.3, 0] });
 
   // Main oxidized copper-rust industrial slurry vat body
   f.cyl('vat_shell', 'rust', 1.02, 1.06, 2.05, 14, { p: [0, 1.32, 0] });
   f.cyl('vat_inner_wall', 'voidBlack', 0.88, 0.88, 1.98, 14, { p: [0, 1.33, 0] });
 
-  // Copper structural reinforcement bands + 6 heavy vertical buttress fins
+  // Corroded copper & dark-iron structural bands + 6 heavy vertical buttress fins
   for (const by of [0.68, 1.42, 2.26]) {
-    f.torus('copper_bands', 'copper', 1.05, 0.055, 6, 18, { p: [0, by, 0], r: [Math.PI / 2, 0, 0] });
+    f.torus('copper_bands', by < 1 ? 'verdigris' : 'copper', 1.05, 0.055, 6, 18, {
+      p: [0, by, 0],
+      r: [Math.PI / 2, 0, 0],
+    });
   }
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI * 2) / 6;
-    f.box('vat_buttresses', 'gunmetal', 0.14, 1.96, 0.24, {
+    f.box('vat_buttresses', 'darkIron', 0.14, 1.96, 0.24, {
       p: [Math.cos(a) * 1.06, 1.3, Math.sin(a) * 1.06],
       r: [0, -a + Math.PI / 2, 0],
     });
   }
 
-  // Ferrofluid concentric wave surface inside top of vat + thermal amber rim slit
+  // Ferrofluid concentric wave surface inside top of vat + heavy iron rim clamps + recessed amber slits
   f.cyl('ferro_pool_base', 'ferroSlurry', 0.88, 0.88, 0.12, 14, { p: [0, 2.16, 0] });
   for (const [r, h] of [
     [0.68, 0.09],
@@ -632,15 +686,22 @@ function buildFerrofluidVat() {
     });
   }
   f.cone('ferro_central_spike', 'ferroSlurry', 0.14, 0.38, 8, { p: [0, 2.38, 0] });
-  f.torus('thermal_rim', 'emAmber', 0.91, 0.022, 5, 18, { p: [0, 2.32, 0], r: [Math.PI / 2, 0, 0] });
+  f.torus('vat_lip_collar', 'darkIron', 0.92, 0.045, 5, 18, { p: [0, 2.33, 0], r: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    f.box('thermal_slits', 'emAmber', 0.22, 0.024, 0.04, {
+      p: [Math.cos(a) * 0.96, 2.32, Math.sin(a) * 0.96],
+      r: [0, -a + Math.PI / 2, 0],
+    });
+  }
 
   // Overhead magnetic agitator gantry bridge over the vat
-  f.box('agitator_bridge', 'gunmetal', 2.24, 0.14, 0.26, { p: [0, 2.92, 0] });
+  f.box('agitator_bridge', 'darkIron', 2.24, 0.14, 0.26, { p: [0, 2.92, 0] });
   for (const gx of [-1.04, 1.04]) {
     f.box('gantry_legs', 'rust', 0.14, 0.68, 0.22, { p: [gx, 2.58, 0] });
   }
   f.cyl('agitator_motor', 'copper', 0.22, 0.24, 0.42, 10, { p: [0, 3.14, 0] });
-  f.cyl('agitator_probe', 'titanium', 0.05, 0.03, 0.62, 8, { p: [0, 2.62, 0] });
+  f.cyl('agitator_probe', 'oxidizedSteel', 0.05, 0.03, 0.62, 8, { p: [0, 2.62, 0] });
 
   // Heavy side pipe manifold (intake + return pipes, bolted flanges, valve wheels)
   f.tube(
@@ -659,7 +720,7 @@ function buildFerrofluidVat() {
   );
   f.tube(
     'manifold_return_pipe',
-    'gunmetal',
+    'oxidizedSteel',
     [
       [0.86, 1.56, -0.32],
       [1.32, 1.56, -0.32],
@@ -670,11 +731,12 @@ function buildFerrofluidVat() {
     14,
     8,
   );
-  f.chamferBox('pump_manifold_block', 'obsidian', 0.44, 0.56, 0.86, 0.02, { p: [1.36, 0.52, 0] });
+  f.chamferBox('pump_manifold_block', 'darkIron', 0.44, 0.56, 0.86, 0.02, { p: [1.36, 0.52, 0] });
   for (const vz of [-0.26, 0.26]) {
     f.torus('valve_wheels', 'rust', 0.14, 0.022, 5, 12, { p: [1.62, 0.62, vz], r: [0, Math.PI / 2, 0] });
   }
   f.cyl('exhaust_stack', 'rust', 0.09, 0.11, 1.22, 8, { p: [-1.18, 2.75, -0.24] });
+  f.cyl('exhaust_soot_cap', 'sootStain', 0.105, 0.095, 0.14, 8, { p: [-1.18, 3.36, -0.24] });
   return f;
 }
 
@@ -684,9 +746,10 @@ function buildFerrofluidVat() {
 function buildAmberResinPillar() {
   const f = new PartForge('biome_amber_resin_pillar');
 
-  // Espresso-black stepped octagonal plinth + resin puddle collar
-  f.cyl('plinth_base', 'espressoBlack', 0.72, 0.84, 0.26, 8, { p: [0, 0.13, 0] });
+  // Weathered dark concrete & soot-stained stepped octagonal plinth + resin collection trough
+  f.cyl('plinth_base', 'weatheredConcrete', 0.76, 0.88, 0.26, 8, { p: [0, 0.13, 0] });
   f.cyl('resin_pool_collar', 'amberResin', 0.62, 0.68, 0.08, 10, { p: [0, 0.28, 0] });
+  f.torus('trough_iron_rim', 'darkIron', 0.66, 0.04, 6, 12, { p: [0, 0.31, 0], r: [Math.PI / 2, 0, 0] });
 
   // Central espresso-black column core + 4 heavy fluted architectural fins
   f.cyl('column_core', 'espressoBlack', 0.34, 0.44, 3.45, 8, { p: [0, 2.0, 0] });
@@ -698,31 +761,32 @@ function buildAmberResinPillar() {
     });
   }
 
-  // Ochre/bronze structural rings + flared espresso capital
+  // Corroded iron & weathered bronze containment collars + flared soot-stained capital
   for (const ry of [0.95, 2.1, 3.25]) {
-    f.torus('ochre_collars', 'ochre', 0.46, 0.032, 6, 16, { p: [0, ry, 0], r: [Math.PI / 2, 0, 0] });
+    f.torus('iron_collars', 'darkIron', 0.48, 0.036, 6, 16, { p: [0, ry, 0], r: [Math.PI / 2, 0, 0] });
+    f.torus('ochre_collars', 'ochre', 0.46, 0.022, 6, 16, { p: [0, ry + 0.03, 0], r: [Math.PI / 2, 0, 0] });
   }
   f.cyl('column_capital', 'espressoBlack', 0.68, 0.44, 0.28, 8, { p: [0, 3.84, 0] });
-  f.box('capital_cap', 'voidBlack', 1.18, 0.14, 1.18, { p: [0, 4.02, 0] });
+  f.box('capital_cap', 'sootStain', 1.2, 0.14, 1.2, { p: [0, 4.02, 0] });
 
-  // Glossy glowing amber resin dew nodes clustered in the 4 recessed flute channels
+  // Viscous amber resin nodules caught in industrial cage struts (mostly dark amberResin, sparse emAmber)
   const dewSpecs = [
-    [0.34, 0.62, 0.34, 0.15, 'emAmber'],
+    [0.34, 0.62, 0.34, 0.14, 'amberResin'],
     [0.32, 1.38, 0.32, 0.11, 'amberResin'],
-    [0.31, 2.52, 0.31, 0.14, 'emAmber'],
+    [0.31, 2.52, 0.31, 0.13, 'emAmber'],
     [-0.34, 1.05, 0.34, 0.13, 'emAmber'],
     [-0.32, 2.86, 0.32, 0.12, 'amberResin'],
-    [-0.34, 1.78, -0.34, 0.16, 'emAmber'],
+    [-0.34, 1.78, -0.34, 0.15, 'amberResin'],
     [-0.3, 3.05, -0.3, 0.1, 'emAmber'],
     [0.34, 0.85, -0.34, 0.12, 'amberResin'],
-    [0.32, 2.28, -0.32, 0.15, 'emAmber'],
-    [0.3, 3.45, 0.28, 0.11, 'emAmber'],
+    [0.32, 2.28, -0.32, 0.14, 'amberResin'],
+    [0.3, 3.45, 0.28, 0.1, 'emAmber'],
   ];
   for (const [dx, dy, dz, r, mat] of dewSpecs) {
     f.sphere('amber_dew_nodes', mat, r, 10, 8, { p: [dx, dy, dz] });
   }
 
-  // Radial ochre spore-filament struts linking dew nodes across column grooves
+  // Oxidized iron & bronze extractor struts linking resin collection flutes
   const filaments = [
     [
       [0.34, 0.62, 0.34],
@@ -750,64 +814,68 @@ function buildAmberResinPillar() {
     ],
   ];
   for (const [a, b] of filaments) {
-    f.strut('spore_filaments', 'ochre', a, b, 0.016, 5, true);
+    f.strut('spore_filaments', 'rust', a, b, 0.018, 5, true);
   }
   return f;
 }
 
 // ---------------------------------------------------------------------------
-// 6. biome_armillary_ring (ref-62 — Bloom Gallery / Hub Gallery)
+// 6. biome_armillary_ring (ref-62 — Bloom Gallery / White Void Monument)
 // ---------------------------------------------------------------------------
 function buildArmillaryRing() {
   const f = new PartForge('biome_armillary_ring');
 
-  // Stepped mirror-black architectural pedestal + 4 warm amber recessed floor bays (ref-62)
-  f.cyl('pedestal_step_1', 'voidBlack', 1.48, 1.56, 0.16, 8, { p: [0, 0.08, 0] });
-  f.cyl('pedestal_step_2', 'mirrorObsidian', 1.18, 1.24, 0.18, 8, { p: [0, 0.25, 0] });
-  f.cyl('pedestal_drum', 'mirrorObsidian', 0.72, 0.82, 0.52, 12, { p: [0, 0.58, 0] });
+  // Stepped brutalist concrete & dark-iron pedestal + recessed steel floor grates
+  f.cyl('pedestal_step_1', 'weatheredConcrete', 1.48, 1.56, 0.16, 8, { p: [0, 0.08, 0] });
+  f.cyl('pedestal_step_2', 'darkIron', 1.18, 1.24, 0.18, 8, { p: [0, 0.25, 0] });
+  f.cyl('pedestal_drum', 'obsidian', 0.72, 0.82, 0.52, 12, { p: [0, 0.58, 0] });
 
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-    f.box('amber_light_bays', 'emAmber', 0.52, 0.04, 0.14, {
+    f.box('recessed_grates', 'oxidizedSteel', 0.52, 0.04, 0.14, {
       p: [Math.cos(a) * 1.24, 0.18, Math.sin(a) * 1.24],
+      r: [0, -a + Math.PI / 2, 0],
+    });
+    f.box('marker_slits', 'emAmber', 0.12, 0.025, 0.03, {
+      p: [Math.cos(a) * 1.32, 0.19, Math.sin(a) * 1.32],
       r: [0, -a + Math.PI / 2, 0],
     });
   }
 
-  // Twin curved titanium/gunmetal gimbal cradle arms
+  // Twin curved oxidized-steel gimbal cradle arms & heavy iron trunnion bearings
   for (const sx of [-1, 1]) {
     f.tube(
       'gimbal_cradle',
-      'gunmetal',
+      'darkIron',
       [
         [sx * 0.54, 0.8, 0],
         [sx * 1.12, 1.42, 0],
         [sx * 1.26, 2.35, 0],
       ],
-      0.075,
+      0.08,
       10,
       8,
     );
-    f.cyl('trunnion_hubs', 'titanium', 0.12, 0.12, 0.16, 10, {
+    f.cyl('trunnion_hubs', 'oxidizedSteel', 0.13, 0.13, 0.18, 10, {
       p: [sx * 1.26, 2.35, 0],
       r: [0, 0, Math.PI / 2],
     });
   }
 
   const center = [0, 2.35, 0];
-  // Outer structural ring (titanium + magenta calibration arc)
-  f.torus('outer_ring_frame', 'obsidian', 1.14, 0.052, 6, 28, { p: center, r: [0.32, 0.18, 0] });
-  f.torus('outer_ring_glow', 'emMagenta', 1.07, 0.02, 5, 28, { p: center, r: [0.32, 0.18, 0] });
+  // Heavy solid oxidized-steel, dark-iron & weathered-brass astronomical rings (no glowing neon hoops)
+  f.torus('outer_ring_frame', 'darkIron', 1.14, 0.058, 6, 28, { p: center, r: [0.32, 0.18, 0] });
+  f.torus('outer_ring_inlay', 'ochre', 1.07, 0.018, 5, 28, { p: center, r: [0.32, 0.18, 0] });
 
-  // Middle gyroscopic ring (titanium + ultraviolet arc)
-  f.torus('mid_ring_frame', 'titanium', 0.86, 0.04, 6, 24, { p: center, r: [-0.65, 0.52, 0.3] });
-  f.torus('mid_ring_glow', 'emUv', 0.8, 0.018, 5, 24, { p: center, r: [-0.65, 0.52, 0.3] });
+  // Middle gyroscopic ring (oxidized steel + matte crimson degree ring)
+  f.torus('mid_ring_frame', 'oxidizedSteel', 0.86, 0.045, 6, 24, { p: center, r: [-0.65, 0.52, 0.3] });
+  f.torus('mid_ring_band', 'crimsonPaint', 0.8, 0.016, 5, 24, { p: center, r: [-0.65, 0.52, 0.3] });
 
-  // Inner meridian ring + central mirror-black core sphere with magenta equator
-  f.torus('inner_ring_frame', 'gunmetal', 0.58, 0.032, 6, 22, { p: center, r: [1.1, -0.4, 0.7] });
-  f.torus('inner_ring_glow', 'emUv', 0.53, 0.016, 5, 22, { p: center, r: [1.1, -0.4, 0.7] });
-  f.sphere('core_orb', 'mirrorObsidian', 0.28, 14, 10, { p: center });
-  f.torus('core_equator', 'emMagenta', 0.29, 0.018, 5, 20, { p: center, r: [Math.PI / 2 - 0.25, 0, 0] });
+  // Inner meridian ring + matte dark-iron core sphere with restrained UV calibration collar
+  f.torus('inner_ring_frame', 'gunmetal', 0.58, 0.036, 6, 22, { p: center, r: [1.1, -0.4, 0.7] });
+  f.torus('inner_ring_tick', 'chalkWhite', 0.53, 0.012, 5, 22, { p: center, r: [1.1, -0.4, 0.7] });
+  f.sphere('core_orb', 'darkIron', 0.28, 14, 10, { p: center });
+  f.torus('core_equator', 'emVioletSubtle', 0.29, 0.012, 5, 20, { p: center, r: [Math.PI / 2 - 0.25, 0, 0] });
   return f;
 }
 
@@ -817,21 +885,21 @@ function buildArmillaryRing() {
 function buildVioletTruss() {
   const f = new PartForge('biome_violet_truss');
 
-  // Freestanding pitch-black gallery ceiling truss rig (5.2m wide, overhead beam at y=3.75..4.25m)
+  // Freestanding riveted dark-iron gallery ceiling truss rig (5.2m wide)
   const spanHalf = 2.4;
   const towerH = 3.7;
 
-  // Twin slender pitch-black vertical box-truss stanchions down to ground level (y=0)
+  // Twin slender dark-iron vertical box-truss stanchions on weathered concrete anchor pads
   for (const sx of [-spanHalf, spanHalf]) {
-    f.chamferBox('base_plates', 'obsidian', 0.64, 0.1, 0.64, 0.015, { p: [sx, 0.05, 0] });
+    f.chamferBox('base_plates', 'weatheredConcrete', 0.68, 0.12, 0.68, 0.02, { p: [sx, 0.06, 0] });
+    f.box('base_gussets', 'rust', 0.52, 0.06, 0.52, { p: [sx, 0.14, 0] });
     for (const cx of [-0.16, 0.16]) {
       for (const cz of [-0.16, 0.16]) {
-        f.cyl('tower_chords', 'voidBlack', 0.028, 0.028, towerH, 6, { p: [sx + cx, 0.1 + towerH / 2, cz] });
+        f.cyl('tower_chords', 'darkIron', 0.03, 0.03, towerH, 6, { p: [sx + cx, 0.12 + towerH / 2, cz] });
       }
     }
-    // Horizontal collar ties on towers
     for (const ty of [0.95, 1.9, 2.85, 3.68]) {
-      f.box('tower_bracing', 'obsidian', 0.36, 0.04, 0.36, { p: [sx, ty, 0] });
+      f.box('tower_bracing', 'oxidizedSteel', 0.36, 0.045, 0.36, { p: [sx, ty, 0] });
     }
   }
 
@@ -842,7 +910,7 @@ function buildVioletTruss() {
   const beamLen = 5.4;
   for (const cy of [yBot, yTop]) {
     for (const cz of [-zHalf, zHalf]) {
-      f.cyl('overhead_chords', 'voidBlack', 0.036, 0.036, beamLen, 6, {
+      f.cyl('overhead_chords', 'darkIron', 0.038, 0.038, beamLen, 6, {
         p: [0, cy, cz],
         r: [0, 0, Math.PI / 2],
       });
@@ -856,20 +924,37 @@ function buildVioletTruss() {
     const x0 = -beamLen / 2 + i * dx;
     const x1 = x0 + dx;
     for (const cz of [-zHalf, zHalf]) {
-      f.strut('truss_webs', 'obsidian', [x0, yBot, cz], [x1, yTop, cz], 0.018, 5, true);
-      f.strut('truss_webs', 'obsidian', [x0, yTop, cz], [x1, yBot, cz], 0.018, 5, true);
+      f.strut('truss_webs', 'oxidizedSteel', [x0, yBot, cz], [x1, yTop, cz], 0.018, 5, true);
+      f.strut('truss_webs', 'oxidizedSteel', [x0, yTop, cz], [x1, yBot, cz], 0.018, 5, true);
     }
-    f.box('truss_crossbars', 'gunmetal', 0.04, 0.04, zHalf * 2 + 0.06, { p: [x0, yBot, 0] });
+    f.box('truss_crossbars', 'rust', 0.045, 0.04, zHalf * 2 + 0.06, { p: [x0, yBot, 0] });
   }
-  f.box('truss_crossbars', 'gunmetal', 0.04, 0.04, zHalf * 2 + 0.06, { p: [beamLen / 2, yBot, 0] });
+  f.box('truss_crossbars', 'rust', 0.045, 0.04, zHalf * 2 + 0.06, { p: [beamLen / 2, yBot, 0] });
 
-  // Subtle recessed deep-violet linear light strip along the underside centerline (ref-19)
-  f.box('violet_diffuser_housing', 'voidBlack', 4.6, 0.05, 0.14, { p: [0, yBot - 0.03, 0] });
-  f.box('violet_strip', 'emVioletSubtle', 4.44, 0.025, 0.06, { p: [0, yBot - 0.055, 0] });
+  // Heavy steel cable tray + draped power feeder along overhead beam (replaces glowing neon tube)
+  f.box('cable_tray', 'darkIron', 4.6, 0.06, 0.16, { p: [0, yBot - 0.03, 0] });
+  f.tube(
+    'feeder_cable',
+    'rubber',
+    [
+      [-2.35, 0.4, -0.18],
+      [-2.35, 3.7, -0.16],
+      [-1.0, 3.74, -0.05],
+      [1.0, 3.74, 0.05],
+      [2.35, 3.7, 0.16],
+    ],
+    0.024,
+    16,
+    5,
+  );
 
-  // Minimal matte-black gallery rigging lamp cans clamped under truss
-  for (const lx of [-1.45, 0, 1.45]) {
-    f.cyl('rig_cans', 'obsidian', 0.065, 0.075, 0.18, 8, { p: [lx, yBot - 0.14, 0.16], r: [0.3, 0, 0] });
+  // 5 Caged industrial Fresnel par-cans clamped under truss with dim recessed filament lenses
+  for (const lx of [-1.8, -0.9, 0, 0.9, 1.8]) {
+    f.cyl('rig_cans', 'darkIron', 0.07, 0.08, 0.2, 8, { p: [lx, yBot - 0.15, 0.16], r: [0.32, 0, 0] });
+    f.cyl('rig_lens', 'emVioletSubtle', 0.052, 0.052, 0.02, 8, {
+      p: [lx, yBot - 0.23, 0.19],
+      r: [0.32, 0, 0],
+    });
   }
   return f;
 }
@@ -880,19 +965,19 @@ function buildVioletTruss() {
 function buildPrismSpire() {
   const f = new PartForge('biome_prism_spire');
 
-  // Dark ruby-black hexagonal stepped plinth + chamfered prism clamp brackets
-  f.cyl('plinth_base', 'voidBlack', 0.94, 1.06, 0.22, 6, { p: [0, 0.11, 0] });
-  f.cyl('plinth_ruby_step', 'rubyBlack', 0.72, 0.82, 0.2, 6, { p: [0, 0.32, 0] });
-  f.torus('clamp_collar', 'gunmetal', 0.68, 0.05, 6, 6, { p: [0, 0.44, 0], r: [Math.PI / 2, 0, 0] });
+  // Weathered dark concrete & iron hexagonal plinth + corroded steel survey clamp brackets
+  f.cyl('plinth_base', 'weatheredConcrete', 0.96, 1.08, 0.22, 6, { p: [0, 0.11, 0] });
+  f.cyl('plinth_ruby_step', 'darkIron', 0.72, 0.82, 0.2, 6, { p: [0, 0.32, 0] });
+  f.torus('clamp_collar', 'rust', 0.68, 0.052, 6, 6, { p: [0, 0.44, 0], r: [Math.PI / 2, 0, 0] });
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3;
-    f.chamferBox('plinth_claws', 'titanium', 0.12, 0.34, 0.18, 0.015, {
+    f.chamferBox('plinth_claws', 'oxidizedSteel', 0.13, 0.36, 0.19, 0.015, {
       p: [Math.cos(a) * 0.7, 0.38, Math.sin(a) * 0.7],
       r: [0, -a + Math.PI / 2, 0.22],
     });
   }
 
-  // Main towering faceted ruby-black crystal spire + stepped secondary facets
+  // Main towering faceted obsidian-basalt & dark ruby crystal spire + secondary shards
   f.cyl('main_crystal_shaft', 'rubyCrystal', 0.25, 0.52, 3.25, 6, { p: [0, 2.02, 0], r: [0.03, 0.2, -0.04] });
   f.cone('main_crystal_tip', 'rubyCrystal', 0.25, 0.86, 6, { p: [-0.08, 4.06, 0.05], r: [0.03, 0.2, -0.04] });
   f.cyl('inner_obsidian_core', 'rubyBlack', 0.16, 0.36, 2.6, 6, {
@@ -927,7 +1012,13 @@ function buildPrismSpire() {
     r: [-0.22, 0.1, 0.08],
   });
 
-  // Incandescent electric-turquoise chevron prism edge slicing diagonally across main spire (ref-38)
+  // Bolted iron survey tension collars + razor-thin polarized fracture seams (ref-38)
+  for (const cy of [1.42, 2.64]) {
+    f.torus('survey_collars', 'darkIron', cy < 2 ? 0.44 : 0.34, 0.032, 6, 6, {
+      p: [0, cy, 0],
+      r: [Math.PI / 2, 0, 0],
+    });
+  }
   const chevronPairs = [
     [
       [-0.34, 0.84, 0.4],
@@ -945,22 +1036,15 @@ function buildPrismSpire() {
       [0.0, 2.66, 0.38],
       [0.31, 2.04, 0.3],
     ],
-    [
-      [-0.22, 2.95, 0.27],
-      [-0.02, 3.7, 0.25],
-    ],
-    [
-      [-0.02, 3.7, 0.25],
-      [0.21, 3.08, 0.21],
-    ],
   ];
   for (const [a, b] of chevronPairs) {
-    f.strut('turquoise_chevron_edge', 'emCyan', a, b, 0.028, 5);
+    f.strut('turquoise_chevron_edge', 'emCyan', a, b, 0.013, 5);
   }
-  // Secondary thin amber polarization seams + base prism slit (ref-38)
-  f.strut('amber_prism_seam', 'emAmber', [0.34, 0.72, -0.35], [0.06, 3.25, -0.25], 0.018, 5);
-  f.strut('amber_prism_seam', 'emAmber', [-0.46, 0.65, 0.22], [-0.56, 2.15, 0.24], 0.015, 5);
-  f.box('base_prism_slit', 'emCyan', 0.72, 0.038, 0.05, { p: [0, 0.32, 0.76] });
+  // Thin oxidized brass & muted amber stress-fracture rods
+  f.strut('amber_prism_seam', 'ochre', [0.34, 0.72, -0.35], [0.06, 3.25, -0.25], 0.014, 5);
+  f.strut('amber_prism_seam', 'emAmber', [-0.46, 0.65, 0.22], [-0.56, 2.15, 0.24], 0.011, 5);
+  f.box('base_survey_plate', 'darkIron', 0.76, 0.1, 0.08, { p: [0, 0.32, 0.75] });
+  f.box('base_prism_slit', 'emCyan', 0.44, 0.022, 0.04, { p: [0, 0.32, 0.77] });
   return f;
 }
 

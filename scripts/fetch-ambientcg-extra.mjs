@@ -10,7 +10,7 @@
  * - Queries `https://ambientcg.com/api/v3/assets?id=<id>&include=downloads`
  * - One request at a time, ~1 s apart
  * - Extracts only Color, NormalGL, AmbientOcclusion, Roughness, Metalness (never NormalDX)
- * - Packs ORM (R=AO, G=Roughness, B=Metalness) using 0-fill if Metalness/AO is absent
+ * - Packs ORM (R=AO, G=Roughness, B=Metalness) using 255-fill if AO/Roughness is absent and 0-fill if Metalness is absent
  *
  * Usage: node scripts/fetch-ambientcg-extra.mjs [--force] [id ...]
  */
@@ -129,7 +129,7 @@ for (const id of targets) {
       : Buffer.alloc(SIZE * SIZE, fallbackFill);
 
   const [ao, rough, metal] = await Promise.all([
-    readGrey('AmbientOcclusion', 0),
+    readGrey('AmbientOcclusion', 255),
     readGrey('Roughness', 255),
     readGrey('Metalness', 0),
   ]);

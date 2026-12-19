@@ -37,6 +37,9 @@ jobs:
       - name: Lint & format check (Biome)
         run: npm run lint
 
+      - name: Architectural boundary check (dependency-cruiser)
+        run: npm run architecture:check
+
       - name: Run unit & architecture tests
         run: npm test
 
@@ -45,3 +48,6 @@ jobs:
 
       - name: Validate OpenSpec changes and specs
         run: npx openspec validate --all
+
+      - name: Verify OpenSpec scenario-to-test traceability
+        run: npm run spec:trace

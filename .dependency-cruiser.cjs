@@ -1,0 +1,60 @@
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+	forbidden: [
+		{
+			name: 'no-circular',
+			severity: 'warn',
+			comment: 'Avoid circular dependencies across source modules.',
+			from: { path: '^src/' },
+			to: { circular: true },
+		},
+		{
+			name: 'sim-no-three',
+			severity: 'error',
+			comment: 'AGENTS.md Rule 5: src/sim must never import three.',
+			from: { path: '^src/sim/' },
+			to: { path: '^node_modules/three' },
+		},
+		{
+			name: 'sim-no-engine-or-game',
+			severity: 'error',
+			comment: 'src/sim is pure simulation and must not import src/engine or src/game.',
+			from: { path: '^src/sim/' },
+			to: { path: '^src/(engine|game)/' },
+		},
+		{
+			name: 'engine-no-game',
+			severity: 'error',
+			comment: 'src/engine is reusable infrastructure and must not depend on src/game.',
+			from: { path: '^src/engine/' },
+			to: { path: '^src/game/' },
+		},
+		{
+			name: 'no-webgl-legacy-three-root',
+			severity: 'error',
+			comment: 'AGENTS.md Rule 1: import from three/webgpu, three/tsl, or three/addons/* only.',
+			from: { path: '^src/' },
+			to: { path: '^node_modules/three/build/three\\.(module|cjs|core)\\.js$' },
+		},
+		{
+			name: 'no-dev-deps-in-src',
+			severity: 'error',
+			comment: 'Production src/ modules must not import devDependencies.',
+			from: { path: '^src/' },
+			to: { dependencyTypes: ['npm-dev'] },
+		},
+	],
+	options: {
+		doNotFollow: {
+			path: 'node_modules',
+		},
+		tsPreCompilationDeps: true,
+		tsConfig: {
+			fileName: 'tsconfig.json',
+		},
+		enhancedResolveOptions: {
+			exportsFields: ['exports'],
+			conditionNames: ['import', 'require', 'node', 'default', 'types'],
+		},
+	},
+};

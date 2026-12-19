@@ -25,7 +25,17 @@ export type SurfaceId =
   | 'ph_extra_metal_grate_rusty'
   | 'ph_extra_ribbed_concrete_wall'
   | 'ph_extra_clean_asphalt'
-  | 'ph_extra_dark_rock';
+  | 'ph_extra_dark_rock'
+  | 'acg_extra_DiamondPlate008C'
+  | 'acg_extra_Concrete042C'
+  | 'acg_extra_Tiles140'
+  | 'acg_extra_Metal024'
+  | 'acg_b3_Metal025'
+  | 'acg_b3_Concrete041A'
+  | 'acg_b3_Grate002'
+  | 'acg_b3_Plaster001'
+  | 'acg_b3_Asphalt022'
+  | 'acg_b3_Rock038';
 export interface CharacterAsset {
   file: string;
   anim: string;
@@ -282,6 +292,76 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     normal: 'assets/textures/ph_extra_dark_rock_normal.webp',
     orm: 'assets/textures/ph_extra_dark_rock_orm.webp',
     bytes: 427872,
+    tile: 3.5,
+  },
+  acg_extra_DiamondPlate008C: {
+    color: 'assets/textures/acg_extra_DiamondPlate008C_color.webp',
+    normal: 'assets/textures/acg_extra_DiamondPlate008C_normal.webp',
+    orm: 'assets/textures/acg_extra_DiamondPlate008C_orm.webp',
+    bytes: 519022,
+    tile: 2,
+  },
+  acg_extra_Concrete042C: {
+    color: 'assets/textures/acg_extra_Concrete042C_color.webp',
+    normal: 'assets/textures/acg_extra_Concrete042C_normal.webp',
+    orm: 'assets/textures/acg_extra_Concrete042C_orm.webp',
+    bytes: 659500,
+    tile: 2.5,
+  },
+  acg_extra_Tiles140: {
+    color: 'assets/textures/acg_extra_Tiles140_color.webp',
+    normal: 'assets/textures/acg_extra_Tiles140_normal.webp',
+    orm: 'assets/textures/acg_extra_Tiles140_orm.webp',
+    bytes: 260524,
+    tile: 2,
+  },
+  acg_extra_Metal024: {
+    color: 'assets/textures/acg_extra_Metal024_color.webp',
+    normal: 'assets/textures/acg_extra_Metal024_normal.webp',
+    orm: 'assets/textures/acg_extra_Metal024_orm.webp',
+    bytes: 375244,
+    tile: 2.5,
+  },
+  acg_b3_Metal025: {
+    color: 'assets/textures/acg_b3_Metal025_color.webp',
+    normal: 'assets/textures/acg_b3_Metal025_normal.webp',
+    orm: 'assets/textures/acg_b3_Metal025_orm.webp',
+    bytes: 627224,
+    tile: 2.5,
+  },
+  acg_b3_Concrete041A: {
+    color: 'assets/textures/acg_b3_Concrete041A_color.webp',
+    normal: 'assets/textures/acg_b3_Concrete041A_normal.webp',
+    orm: 'assets/textures/acg_b3_Concrete041A_orm.webp',
+    bytes: 532728,
+    tile: 2.5,
+  },
+  acg_b3_Grate002: {
+    color: 'assets/textures/acg_b3_Grate002_color.webp',
+    normal: 'assets/textures/acg_b3_Grate002_normal.webp',
+    orm: 'assets/textures/acg_b3_Grate002_orm.webp',
+    bytes: 324156,
+    tile: 2.5,
+  },
+  acg_b3_Plaster001: {
+    color: 'assets/textures/acg_b3_Plaster001_color.webp',
+    normal: 'assets/textures/acg_b3_Plaster001_normal.webp',
+    orm: 'assets/textures/acg_b3_Plaster001_orm.webp',
+    bytes: 554828,
+    tile: 3,
+  },
+  acg_b3_Asphalt022: {
+    color: 'assets/textures/acg_b3_Asphalt022_color.webp',
+    normal: 'assets/textures/acg_b3_Asphalt022_normal.webp',
+    orm: 'assets/textures/acg_b3_Asphalt022_orm.webp',
+    bytes: 984244,
+    tile: 3,
+  },
+  acg_b3_Rock038: {
+    color: 'assets/textures/acg_b3_Rock038_color.webp',
+    normal: 'assets/textures/acg_b3_Rock038_normal.webp',
+    orm: 'assets/textures/acg_b3_Rock038_orm.webp',
+    bytes: 1210470,
     tile: 3.5,
   },
 };
