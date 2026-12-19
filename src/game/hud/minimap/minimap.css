@@ -1,0 +1,182 @@
+/*
+ * Minimap and tactical-map overlay (minimap-plus). Clinical hairline look (ref-10, ref-11,
+ * ref-30, ref-78): pure black, 1 px white hairlines, IBM Plex Mono micro type, tabular numerals,
+ * no glow borders, no filled blobs. Text follows the HUD text size (--hud-scale).
+ */
+.hud .minimap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+.hud .minimap-canvas {
+  display: block;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.hud .minimap-coords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: calc(9px * var(--hud-scale, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+.hud .minimap-coords .mm-sub {
+  color: rgba(255, 255, 255, 0.5);
+}
+/* The corner radar never moves when the overlay opens (no layout shift). */
+.hud .minimap.is-expanded .minimap-canvas {
+  opacity: 0.55;
+}
+
+/* ---------- full-map overlay ---------- */
+.hud .minimap-overlay {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  pointer-events: auto;
+  cursor: default;
+  max-width: 100vw;
+  max-height: 100vh;
+}
+.hud .minimap-overlay[hidden] {
+  display: none;
+}
+.hud .mmo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: calc(9px * var(--hud-scale, 1));
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.78);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud .mmo-title {
+  color: #ff2442;
+}
+.hud .mmo-body {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.hud .mmo-stack {
+  position: relative;
+  flex: none;
+  line-height: 0;
+}
+.hud .mmo-stack canvas {
+  display: block;
+}
+.hud .mmo-live {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.hud .mmo-live:focus-visible {
+  outline: 1px solid rgba(24, 224, 208, 0.7);
+  outline-offset: -1px;
+}
+.hud .mmo-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.hud .mmo-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(9px * var(--hud-scale, 1));
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.72);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hud .mmo-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud .mmo-legend-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.hud .mmo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.hud .mmo-zoom {
+  font-size: calc(9px * var(--hud-scale, 1));
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.78);
+  min-width: 6ch;
+  text-align: center;
+}
+.hud .mmo-btn {
+  font-size: calc(9px * var(--hud-scale, 1));
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  min-width: 20px;
+  background: #000;
+  color: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.hud .mmo-btn:hover,
+.hud .mmo-btn:focus-visible {
+  border-color: #fff;
+  color: #fff;
+  outline: none;
+}
+
+@media (max-height: 600px) {
+  .hud .minimap-canvas {
+    width: 120px;
+    height: 120px;
+  }
+  .hud .mmo-legend {
+    gap: 0;
+  }
+  .hud .mmo-legend-icon {
+    width: 12px;
+    height: 12px;
+  }
+  .hud .minimap-overlay {
+    padding: 4px;
+    gap: 3px;
+  }
+}

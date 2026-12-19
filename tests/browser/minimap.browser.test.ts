@@ -1,0 +1,329 @@
+/**
+ * minimap-plus scenarios that need a real canvas and DOM (openspec/changes/minimap-plus).
+ * The minimap part is driven directly with synthetic HUD states; one test mounts the whole
+ * HUD to check that the waypoint sends no intent.
+ */
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { createHud, createHudStore, initialHudState } from '../../src/game/hud';
+import { createMinimap, type MinimapPart } from '../../src/game/hud/minimap';
+import type { MinimapFeed } from '../../src/game/hud/minimap/data';
+import { dotIcon, drawIcon, ICON_KINDS } from '../../src/game/hud/minimap/icons';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { hexToWorld } from '../../src/sim/hex';
+
+const W = 60;
+const H = 60;
+/** Open floor with a wall ring and a wall column at col 30 (rows 1..58). */
+function tiles(): number[] {
+  const t = new Array(W * H).fill(1);
+  for (let r = 0; r < H; r++)
+    for (let c = 0; c < W; c++)
+      if (r === 0 || c === 0 || r === H - 1 || c === W - 1 || c === 30) t[r * W + c] = 2;
+  return t;
+}
+const TILES = tiles();
+const ROOMS: MinimapFeed['rooms'] = [
+  { x: 2, y: 2, w: 10, h: 10, kind: 'start', anchor: false },
+  { x: 12, y: 2, w: 6, h: 3, kind: 'corridor', anchor: false },
+  { x: 2, y: 20, w: 10, h: 10, kind: 'combat', anchor: false },
+  { x: 40, y: 40, w: 10, h: 10, kind: 'anchor', anchor: true },
+  { x: 18, y: 2, w: 10, h: 10, kind: 'combat', anchor: false },
+];
+const at = (col: number, row: number) => hexToWorld(col, row);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+let host: HTMLElement;
+let mm: MinimapPart;
+let s: HudState;
+
+function state(over: Partial<HudState> = {}, feed: Partial<MinimapFeed> = {}): HudState {
+  s = {
+    ...initialHudState(),
+    flow: 'playing',
+    map: { w: W, h: H, tiles: TILES, rev: 1 },
+    me: { ...at(6, 6), angle: 0 },
+    minimap: { rooms: ROOMS, crates: [], threats: [], packs: [], ...feed },
+    ...over,
+  };
+  return s;
+}
+/** Updates with a fresh frame (bypasses the 50 ms throttle by waiting). */
+async function drawn(st: HudState): Promise<void> {
+  await sleep(55);
+  mm.update(st);
+}
+function radarPixel(dxPx: number, dyPx: number): [number, number, number, number] {
+  const c = host.querySelector<HTMLCanvasElement>('[data-testid="hud-minimap"]');
+  if (!c) throw new Error('no radar');
+  const size = Number.parseFloat(c.style.width);
+  const dpr = c.width / size;
+  const g = c.getContext('2d');
+  const half = size / 2;
+  const d = g?.getImageData(Math.round((half + dxPx) * dpr), Math.round((half + dyPx) * dpr), 1, 1).data;
+  return [d?.[0] ?? 0, d?.[1] ?? 0, d?.[2] ?? 0, d?.[3] ?? 0];
+}
+const crimson = (p: number[]) => (p[0] ?? 0) > 180 && (p[1] ?? 0) < 90;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  host.className = 'hud';
+  document.body.append(host);
+  mm = createMinimap();
+  host.append(mm.el);
+});
+afterEach(() => {
+  mm.dispose?.();
+  host.remove();
+});
+
+describe('minimap icons', () => {
+  test('Shapes differ: the 10 icon masks are pairwise different', () => {
+    const masks = ICON_KINDS.map((k) => {
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 24;
+      const g = c.getContext('2d') as CanvasRenderingContext2D;
+      drawIcon(g, k, 12, 12, 1.5);
+      const d = g.getImageData(0, 0, 24, 24).data;
+      let m = '';
+      for (let i = 3; i < d.length; i += 4) m += (d[i] ?? 0) > 60 ? '1' : '0';
+      return m;
+    });
+    expect(new Set(masks).size).toBe(10);
+  });
+
+  test('NPC and station: the merchant is an NPC, the vending machine a station', () => {
+    expect(dotIcon({ x: 0, z: 0, kind: 'station', station: 'merchant' })).toBe('npc');
+    expect(dotIcon({ x: 0, z: 0, kind: 'station', station: 'vending' })).toBe('station');
+  });
+});
+
+describe('visited rooms', () => {
+  test('Entering a room: start room then room 4 makes 2 visited of 4 non-corridor rooms', async () => {
+    await drawn(state());
+    await drawn(state({ me: { ...at(14, 3), angle: 0 } }));
+    await drawn(state({ me: { ...at(22, 6), angle: 0 } }));
+    expect(mm.visits()).toEqual({ visited: 2, total: 4 });
+    expect(host.querySelector('[data-testid="minimap-sub"]')?.textContent).toContain('RM 2/4');
+  });
+
+  test('New level clears visits', async () => {
+    await drawn(state());
+    await drawn(state({ me: { ...at(22, 6), angle: 0 } }));
+    expect(mm.visits().visited).toBe(2);
+    await drawn(state({ map: { w: W, h: H, tiles: TILES, rev: 2 }, me: { ...at(6, 25), angle: 0 } }));
+    expect(mm.visits().visited).toBe(1);
+  });
+});
+
+describe('classic fog of war', () => {
+  test('A wall hides what is behind it', async () => {
+    await drawn(state({ me: { ...at(26, 30), angle: 0 } }));
+    expect(mm.fogState(28, 30)).toBe(2);
+    expect(mm.fogState(30, 30)).toBe(2); // the wall itself
+    expect(mm.fogState(33, 30)).toBe(0); // behind the wall: never seen
+  });
+
+  test('Enemy in a remembered cell is not drawn; re-entering restores it', async () => {
+    const enemy = at(28, 30);
+    const dots: HudState['dots'] = [{ x: enemy.x, z: enemy.z, kind: 'enemy' }];
+    const me = at(26, 30);
+    const dx = (enemy.x - me.x) * 3.4;
+    // Facing west so the heading hairline does not cover the enemy icon.
+    await drawn(state({ me: { ...me, angle: Math.PI }, dots }));
+    expect(mm.fogState(28, 30)).toBe(2);
+    expect(crimson(radarPixel(dx, 0))).toBe(true);
+    // Step behind the wall column: the enemy's cell is remembered, not in view.
+    const me2 = at(32, 30);
+    await drawn(state({ me: { ...me2, angle: Math.PI }, dots }));
+    expect(mm.fogState(28, 30)).toBe(1);
+    expect(crimson(radarPixel((enemy.x - me2.x) * 3.4, 0))).toBe(false);
+    await drawn(state({ me: { ...me, angle: Math.PI }, dots }));
+    expect(mm.fogState(28, 30)).toBe(2);
+    expect(crimson(radarPixel(dx, 0))).toBe(true);
+  });
+
+  test('Never seen pack stays hidden; a pack seen awake keeps its ping', async () => {
+    const far = at(26, 52);
+    await drawn(state({ me: { ...at(6, 6), angle: 0 } }, { packs: [{ id: 3, x: far.x, z: far.z, n: 2 }] }));
+    expect(mm.knownPacks()).toEqual([]);
+    await drawn(state({ me: { ...at(26, 45), angle: 0 } }, { packs: [{ id: 3, x: far.x, z: far.z, n: 2 }] }));
+    expect(mm.knownPacks().map((p) => p.id)).toEqual([3]);
+    await drawn(state({ me: { ...at(6, 6), angle: 0 } }, { packs: [{ id: 3, x: far.x, z: far.z, n: 2 }] }));
+    expect(mm.knownPacks().map((p) => p.id)).toEqual([3]);
+  });
+
+  test('Recompute per hex: 30 updates in one hex compute line of sight once', async () => {
+    await drawn(state());
+    const before = mm.stats().fov.count;
+    for (let i = 0; i < 30; i++)
+      mm.update(state({ me: { x: at(6, 6).x + i * 0.001, z: at(6, 6).z, angle: 0 } }));
+    expect(mm.stats().fov.count - before).toBe(0);
+  });
+
+  test('Soft edge on, off with reduced motion', async () => {
+    await drawn(state({ me: { ...at(10, 40), angle: 0 } }));
+    const soft = mm.stats().fog.count;
+    expect(soft).toBeGreaterThan(0);
+    // The feather flag change alone forces a view repaint.
+    await drawn(
+      state({
+        me: { ...at(10, 40), angle: 0 },
+        settings: { ...initialHudState().settings, reducedMotion: true },
+      }),
+    );
+    expect(mm.stats().fov.count).toBe(2);
+  });
+});
+
+describe('overlay and waypoint', () => {
+  test('Drag pans, small move clicks', async () => {
+    await drawn(state());
+    mm.setExpanded(true);
+    const c = mm.overlay.canvas;
+    const r = c.getBoundingClientRect();
+    // 40 px east of the player: a revealed floor hex 2 to 3 m away (not already reached).
+    const cx = r.left + r.width / 2 + 40;
+    const cy = r.top + r.height / 2;
+    const ev = (type: string, x: number, y: number) =>
+      c.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true }),
+      );
+    ev('pointerdown', cx, cy);
+    ev('pointerup', cx + 3, cy);
+    expect(mm.waypoint()).not.toBeNull();
+    mm.setWaypoint(null);
+    const v0 = mm.overlay.view();
+    ev('pointerdown', cx, cy);
+    ev('pointermove', cx + 40, cy);
+    ev('pointerup', cx + 40, cy);
+    expect(mm.waypoint()).toBeNull();
+    const v1 = mm.overlay.view();
+    expect((v0.cx - v1.cx) * v0.ppm).toBeCloseTo(40 * (v0.size / r.width), 3);
+  });
+
+  test('Zoom steps through keys and buttons', async () => {
+    await drawn(state());
+    mm.setExpanded(true);
+    const label = () => host.querySelector('[data-testid="minimap-zoom"]')?.textContent;
+    for (let i = 0; i < 5; i++) mm.overlay.zoomBy(-1);
+    expect(label()).toBe('ZOOM 1/4');
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    expect(label()).toBe('ZOOM 4/4');
+    host.querySelector<HTMLButtonElement>('[data-testid="minimap-zoom-out"]')?.click();
+    expect(label()).toBe('ZOOM 3/4');
+  });
+
+  test('Corner radar keeps its position and the legend shows every icon', async () => {
+    await drawn(state());
+    const before = mm.el.querySelector('canvas')?.getBoundingClientRect();
+    mm.setExpanded(true);
+    const after = mm.el.querySelector('canvas')?.getBoundingClientRect();
+    expect(after?.x).toBe(before?.x);
+    expect(after?.y).toBe(before?.y);
+    expect(host.querySelectorAll('[data-testid="minimap-legend"] li').length).toBe(10);
+    expect(host.querySelector<HTMLElement>('[data-testid="minimap-legend"]')?.offsetParent).not.toBeNull();
+  });
+
+  test('Unrevealed hex: no waypoint', async () => {
+    await drawn(state());
+    const far = at(50, 50);
+    expect(mm.overlay.placeAt(far.x, far.z)).toBe('none');
+    expect(mm.waypoint()).toBeNull();
+  });
+
+  test('Snap, reached, and same hex clears', async () => {
+    await drawn(state());
+    const p = at(9, 6);
+    expect(mm.overlay.placeAt(p.x + 0.1, p.z - 0.1)).toBe('set');
+    expect(mm.waypoint()).toMatchObject({ col: 9, row: 6 });
+    expect(mm.overlay.placeAt(p.x, p.z)).toBe('cleared');
+    mm.overlay.placeAt(p.x, p.z);
+    mm.update(state({ me: { x: p.x - 1.0, z: p.z, angle: 0 } }));
+    expect(mm.waypoint()).toBeNull();
+  });
+
+  test('Waypoint writes nothing: no intent is sent', async () => {
+    const calls: unknown[] = [];
+    const intents: HudIntents = {
+      command: (c) => calls.push(c),
+      flow: (f) => calls.push(f),
+      openStation: (x) => calls.push(x),
+      toggleInventory: () => calls.push('inv'),
+      settings: (x) => calls.push(x),
+      uiSound: () => {},
+    };
+    const store = createHudStore();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const hud = createHud(root, store, intents);
+    store.setState(state());
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
+    const c = root.querySelector<HTMLCanvasElement>('[data-testid="minimap-overlay-canvas"]');
+    expect(c).not.toBeNull();
+    const r = (c as HTMLCanvasElement).getBoundingClientRect();
+    for (const type of ['pointerdown', 'pointerup'])
+      c?.dispatchEvent(
+        new PointerEvent(type, {
+          clientX: r.left + r.width / 2 + 8,
+          clientY: r.top + r.height / 2,
+          button: 0,
+          pointerId: 2,
+        }),
+      );
+    c?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    expect(calls).toEqual([]);
+    hud.dispose();
+    root.remove();
+  });
+});
+
+describe('look and budget', () => {
+  test('Reduced motion: two frames 250 ms apart are pixel-identical', async () => {
+    const st = state(
+      { settings: { ...initialHudState().settings, reducedMotion: true } },
+      {
+        packs: [{ id: 1, x: at(26, 40).x, z: at(26, 40).z, n: 3 }],
+      },
+    );
+    await drawn(st);
+    mm.overlay.placeAt(at(9, 6).x, at(9, 6).z);
+    await drawn(st);
+    const c = host.querySelector<HTMLCanvasElement>('[data-testid="hud-minimap"]') as HTMLCanvasElement;
+    const a = c.toDataURL();
+    await sleep(250);
+    mm.update(st);
+    expect(c.toDataURL()).toBe(a);
+  });
+
+  test('Text size: readout is 1.5 times larger at text size 1.5', async () => {
+    await drawn(state());
+    const el = host.querySelector<HTMLElement>('[data-testid="minimap-readout"]') as HTMLElement;
+    const base = Number.parseFloat(getComputedStyle(el).fontSize);
+    host.style.setProperty('--hud-scale', '1.5');
+    expect(Number.parseFloat(getComputedStyle(el).fontSize)).toBeCloseTo(base * 1.5, 1);
+  });
+
+  test('Throttle: 60 updates in one second redraw the radar at most 20 times', async () => {
+    await drawn(state());
+    const before = mm.stats().radar.count;
+    const t0 = performance.now();
+    for (let i = 0; i < 60; i++) {
+      mm.update(state({ me: { x: at(6, 6).x + i * 0.05, z: at(6, 6).z, angle: 0 } }));
+      await sleep(16);
+    }
+    const secs = Math.max(1, (performance.now() - t0) / 1000);
+    expect(mm.stats().radar.count - before).toBeLessThanOrEqual(Math.ceil(20 * secs) + 1);
+    expect(mm.stats().radar.ms / mm.stats().radar.count).toBeLessThan(4);
+  });
+
+  test('Static layer untouched while standing', async () => {
+    await drawn(state());
+    mm.setExpanded(true);
+    await drawn(state());
+    const before = mm.stats().overlayMap.count;
+    for (let i = 0; i < 30; i++) await drawn(state());
+    expect(mm.stats().overlayMap.count).toBe(before);
+    expect(mm.stats().overlayLive.count).toBeGreaterThan(0);
+  });
+});

@@ -3,6 +3,8 @@ import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 import type { StockEntry } from '../../sim/traits';
+import type { CharacterInfo } from './character/characterMath';
+import type { MinimapFeed } from './minimap/data';
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
@@ -21,6 +23,8 @@ export interface MinimapDot {
   x: number;
   z: number;
   kind: 'enemy' | 'elite' | 'drop' | 'station' | 'exit';
+  /** Which station, for station dots (the minimap draws NPCs and machines differently). */
+  station?: StationKind;
 }
 
 export interface Bark {
@@ -87,6 +91,8 @@ export interface HudState {
   equipped: Record<ItemSlot, Item | null>;
   /** Total stats from equipment. */
   sheet: Stats;
+  /** Character level, XP and weapon class for the character screen (read-only copy, character-screen). */
+  character?: CharacterInfo;
   /** Interact prompt near a station, drop or exit, or null. */
   prompt: { station: StationKind; text: string } | null;
   /** Vendor or station panel that is open, or null. */
@@ -106,6 +112,8 @@ export interface HudState {
   /** Camera azimuth in radians, so the minimap can rotate with the view. */
   azimuth: number;
   dots: MinimapDot[];
+  /** Minimap extras: rooms, crates, seen elites and boss, awake packs (minimap-plus). */
+  minimap?: MinimapFeed;
   barks: Bark[];
   conversation?: StoryConversation | null;
   collapsePhase?: CollapseHudPhase;

@@ -6,6 +6,9 @@
 
 import type { Item, ItemSlot, StatKey } from '../../sim/items/types';
 import { INVENTORY_CAPACITY, ITEM_SLOTS, STAT_KEYS } from '../../sim/items/types';
+import { createCharacterScreen } from './character/characterScreen';
+import { deriveModel } from './character/model';
+import { createTicker } from './character/ticker';
 import { createDialog, type Dialog, keepFocus } from './dialog';
 import { clear, h } from './dom';
 import { tierPips } from './icons';
@@ -15,6 +18,9 @@ import { itemSig, tierBadge, tierCss, tooltipBody } from './itemview';
 import type { HudIntents, HudState } from './state';
 import { fmtNum, STAT_LABELS, STR } from './strings';
 import type { Ui } from './ui';
+
+/** Tab labels of the inventory panel (character-screen). */
+const TAB_LABELS = { gear: 'GEAR', character: 'CHARACTER' } as const;
 
 function shortName(name: string): string {
   const words = name.split(/\s+/).filter(Boolean);
@@ -48,7 +54,10 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   dialog.header.append(closeBtn);
 
   const doll = h('div', { class: 'doll', role: 'group', 'aria-label': STR.inventory.equipped });
-  const viz = createInventoryViz();
+  // One animation loop for both tabs; it runs only while the panel is open (character-screen).
+  const ticker = createTicker(dialog.el);
+  const viz = createInventoryViz(ticker);
+  const character = createCharacterScreen(ticker);
   const bag = h('div', { class: 'bag', role: 'group', 'aria-label': STR.inventory.bag });
   const sheetEl = h('dl', { class: 'sheet' });
   const inspector = h('div', { class: 'inspector', 'aria-live': 'polite' });
@@ -63,16 +72,104 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   );
   const mid = h('div', { class: 'inv-col inv-bag-col' }, h('h3', { text: STR.inventory.bag }), bag);
   const right = h('div', { class: 'inv-col inv-inspect' }, inspector);
-  dialog.body.append(left, mid, right);
+  const gearPanel = h(
+    'div',
+    { class: 'inv-gear', id: 'inv-tab-gear', role: 'tabpanel', 'aria-labelledby': 'inv-tabbtn-gear' },
+    left,
+    mid,
+    right,
+  );
+  const charPanel = h(
+    'div',
+    {
+      class: 'inv-char',
+      id: 'inv-tab-character',
+      role: 'tabpanel',
+      'aria-labelledby': 'inv-tabbtn-character',
+      hidden: true,
+    },
+    character.el,
+  );
+  type Tab = 'gear' | 'character';
+  let tab: Tab = 'gear';
+  const tabBtn = (t: Tab, label: string) => {
+    const b = ui.button(label, () => selectTab(t, false), {
+      key: `inv:tab:${t}`,
+      cls: 'btn-small inv-tab',
+      sound: 'tab',
+    });
+    b.id = `inv-tabbtn-${t}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', `inv-tab-${t}`);
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      selectTab(t === 'gear' ? 'character' : 'gear', true);
+    });
+    return b;
+  };
+  const tabs = {
+    gear: tabBtn('gear', TAB_LABELS.gear),
+    character: tabBtn('character', TAB_LABELS.character),
+  };
+  const tablist = h(
+    'div',
+    { class: 'inv-tabs', role: 'tablist', 'aria-label': STR.inventory.heading },
+    tabs.gear,
+    tabs.character,
+  );
+  function selectTab(t: Tab, focus: boolean): void {
+    tab = t;
+    for (const k of ['gear', 'character'] as const) {
+      tabs[k].setAttribute('aria-selected', String(k === t));
+      tabs[k].tabIndex = k === t ? 0 : -1;
+      tabs[k].classList.toggle('is-active', k === t);
+    }
+    gearPanel.hidden = t !== 'gear';
+    charPanel.hidden = t !== 'character';
+    if (focus) tabs[t].focus({ preventScroll: true });
+    refreshModel();
+  }
+  dialog.body.append(tablist, gearPanel, charPanel);
 
   let state: HudState | null = null;
   let sig = '';
   let inspected: { kind: 'bag' | 'slot'; id: number; slot?: ItemSlot } | null = null;
   let inspectedSig = '';
+  let preview: Item | null = null;
+  let modelSig = '';
+
+  /** Recompute the character model when the build, the character or the previewed item changed. */
+  function refreshModel(force = false): void {
+    const s = state;
+    if (!s || !dialog.isOpen()) return;
+    const c = s.character;
+    const key = `${sig}|${c ? `${c.level}.${c.xp}.${c.xpNext}.${c.weaponClass}` : '-'}|${preview ? itemSig(preview) : '-'}|${tab}`;
+    if (!force && key === modelSig) return;
+    modelSig = key;
+    const m = deriveModel(s, preview);
+    viz.update(m);
+    if (tab === 'character') character.update(m);
+  }
+
+  function setPreview(item: Item | null): void {
+    if (item === preview) return;
+    preview = item;
+    refreshModel();
+  }
 
   function inspect(target: typeof inspected): void {
     inspected = target;
     renderInspector();
+    const s = state;
+    if (target?.kind === 'bag' && s) {
+      const it = s.items.find((i) => i.id === target.id) ?? null;
+      setPreview(it);
+      viz.focusSlot(it && (ITEM_SLOTS as readonly string[]).includes(it.kind) ? (it.kind as ItemSlot) : null);
+    } else {
+      setPreview(null);
+      viz.focusSlot(target?.slot ?? null);
+    }
   }
 
   function renderInspector(): void {
@@ -184,6 +281,10 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
         inspect({ kind: 'bag', id: it.id });
       });
       cell.addEventListener('focus', () => inspect({ kind: 'bag', id: it.id }));
+      cell.addEventListener('mouseleave', () => {
+        if (document.activeElement !== cell) setPreview(null);
+      });
+      cell.addEventListener('blur', () => setPreview(null));
       bag.append(cell);
     }
     if (s.items.length === 0) bag.append(h('p', { class: 'bag-empty muted', text: STR.inventory.empty }));
@@ -199,7 +300,15 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   return {
     dialog,
     isOpen: () => dialog.isOpen(),
-    setOpen: (o) => dialog.setOpen(o),
+    setOpen: (o) => {
+      if (o && !dialog.isOpen()) selectTab(tab, false);
+      dialog.setOpen(o);
+      ticker.setOpen(o);
+      if (!o) {
+        preview = null;
+        modelSig = '';
+      }
+    },
     update(s) {
       state = s;
       if (!dialog.isOpen()) return;
@@ -213,8 +322,9 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (next !== sig) {
         sig = next;
         build(s);
-        viz.update(s);
+        if (preview && !s.items.some((i) => i.id === preview?.id)) preview = null;
       }
+      refreshModel();
       renderInspector();
     },
   };

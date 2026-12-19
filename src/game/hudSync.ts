@@ -1,11 +1,24 @@
 import type * as THREE from 'three/webgpu';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
+import type { WeaponClass } from '../sim/items/types';
 import { PLACE_NAMES } from '../sim/level';
 import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
-import { Drop, Enemy, Facing, Health, Inventory, Player, Position, Run, VendorStock } from '../sim/traits';
+import {
+  Drop,
+  Enemy,
+  Facing,
+  Health,
+  Inventory,
+  Player,
+  Position,
+  PropEntity,
+  Run,
+  VendorStock,
+} from '../sim/traits';
 import type { CameraRig } from './camera';
+import { createThreatMemory, type MinimapRoom, type MinimapThreat, packCentres } from './hud/minimap/data';
 import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
 import { stationName } from './hud/strings';
 
@@ -64,6 +77,9 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let barks: Bark[] = [];
   let mapRev = 0;
   let lastLevel: unknown = null;
+  // Minimap feed (minimap-plus): read-only copies; seen elites and boss are remembered per level.
+  const threatMemory = createThreatMemory(HUD_SYNC.minimapRange);
+  let minimapRooms: MinimapRoom[] = [];
   let lastEquipped: unknown = null;
   let cachedSheet = {};
   const proj = { x: 0, y: 0, ok: false };
@@ -139,6 +155,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       if (sim.level !== lastLevel) {
         lastLevel = sim.level;
         mapRev++;
+        threatMemory.reset();
+        minimapRooms = sim.level.rooms.map(({ x, y, w, h, kind, anchor }) => ({ x, y, w, h, kind, anchor }));
       }
 
       let hp = 0;
@@ -146,6 +164,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       let energy = 0;
       let energyMax = 1;
       let angle = 0;
+      let weaponClass: WeaponClass = 'baton';
       const player = world.queryFirst(Player, Position);
       if (player !== undefined) {
         const h = player.get(Health);
@@ -158,6 +177,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         if (P) {
           energy = P.energy;
           energyMax = P.energyMax;
+          weaponClass = P.weaponClass;
         }
         // The simulation's heading is atan2(dx, dz); the minimap wants atan2(dz, dx).
         if (f) angle = Math.PI / 2 - f.angle;
@@ -167,11 +187,18 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       const enemyBars: EnemyBar[] = [];
       const r2 = HUD_SYNC.minimapRange ** 2;
       const barR2 = 18 * 18;
+      const living: MinimapThreat[] = [];
+      const awake: { pack: number; x: number; z: number }[] = [];
       world.query(Enemy, Position, Health).forEach((e) => {
         const E = e.get(Enemy);
         const p = e.get(Position);
         const h = e.get(Health);
-        if (!E || !p || !h || !E.awake || h.hp <= 0) return;
+        if (!E || !p || !h || h.hp <= 0) return;
+        const boss0 = E.kind === 'understudy';
+        if (E.elite || boss0)
+          living.push({ id: e as number, x: p.x, z: p.z, kind: boss0 ? 'boss' : 'elite' });
+        if (!E.awake) return;
+        awake.push({ pack: E.pack, x: p.x, z: p.z });
         const d2 = (p.x - focus.x) ** 2 + (p.z - focus.z) ** 2;
         if (d2 <= r2) dots.push({ x: p.x, z: p.z, kind: E.elite ? 'elite' : 'enemy' });
         const boss = E.kind === 'understudy';
@@ -211,8 +238,14 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       for (const s of sim.level.stations) {
         if (s.kind === 'exit') {
           if (run.exitOpen) dots.push({ x: s.x, z: s.z, kind: 'exit' });
-        } else dots.push({ x: s.x, z: s.z, kind: 'station' });
+        } else dots.push({ x: s.x, z: s.z, kind: 'station', station: s.kind });
       }
+      const crates: { x: number; z: number }[] = [];
+      world.query(PropEntity, Position).forEach((e) => {
+        const pr = e.get(PropEntity);
+        const p = e.get(Position);
+        if (pr?.kind === 'crate' && p) crates.push({ x: p.x, z: p.z });
+      });
 
       const near = run.nearStation;
       const prompt =
@@ -247,6 +280,13 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         items: inv.items,
         equipped: inv.equipped,
         sheet: cachedSheet,
+        character: {
+          level: run.level,
+          xp: run.xp,
+          xpNext: run.xpNext,
+          weaponClass,
+          hasWeapon: inv.equipped.weapon !== null,
+        },
         prompt,
         stock: {
           merchant: stock.merchant,
@@ -265,6 +305,12 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         me: { x: focus.x, z: focus.z, angle },
         azimuth: rig.azimuth,
         dots,
+        minimap: {
+          rooms: minimapRooms,
+          crates,
+          threats: threatMemory.update(living, focus),
+          packs: packCentres(awake),
+        },
         barks,
         floats: floats.map(({ id, x, y, text, style }) => ({ id, x, y, text, style })),
         enemyBars,

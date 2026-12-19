@@ -312,17 +312,6 @@
     opacity: 0.45;
   }
 }
-.minimap {
-  border: 1px solid #5b6168;
-  background: var(--night);
-  padding: 2px;
-}
-.minimap-canvas {
-  display: block;
-  width: 160px;
-  height: 160px;
-  image-rendering: pixelated;
-}
 .fps {
   font-size: 0.7em;
   color: var(--muted);
@@ -643,12 +632,6 @@
   transform: translate(-50%, -50%);
   width: min(1000px, calc(100vw - 32px));
 }
-.dlg-inventory .dlg-body {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.4fr) minmax(220px, 1.2fr);
-  gap: 16px;
-  align-items: start;
-}
 .inv-col {
   display: flex;
   flex-direction: column;
@@ -921,21 +904,9 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .dlg-inventory .dlg-body {
-    grid-template-columns: 1fr 1fr;
-  }
-  .inv-inspect {
-    grid-column: 1 / -1;
-  }
-}
 @media (max-height: 600px) {
   .hints {
     display: none;
-  }
-  .minimap-canvas {
-    width: 120px;
-    height: 120px;
   }
 }
 
@@ -1057,7 +1028,6 @@
 .bars,
 .currencies,
 .stims,
-.minimap,
 .dlg-screen {
   background: var(--glass);
   backdrop-filter: blur(12px);
@@ -1272,19 +1242,6 @@
 /* ============================================================================
  * CLINICAL SWISS MONOCHROME DATA-MATRIX OVERRIDE (ref-10, ref-11, ref-23, ref-30, ref-37)
  * ============================================================================ */
-
-.hud .minimap {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.hud .minimap-canvas {
-  display: block;
-  border-radius: 50%;
-}
 
 .hud .currencies,
 .hud .vitals,
@@ -1998,75 +1955,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 .hud .dlg {
   max-height: 88dvh;
-}
-
-/* Tactical Minimap coords & full-screen translucent overlay mode ([M] key) */
-.hud .minimap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.hud .minimap-coords {
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(0, 0, 0, 0.76);
-  padding: 2px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-.hud .minimap.is-expanded {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 35;
-  pointer-events: none;
-}
-.hud .minimap.is-expanded .minimap-canvas {
-  border-radius: 0;
-  pointer-events: none;
-}
-
-/* D3 Combat Telemetry Radar & Articulated K-04 Rig Viewport (Inventory) */
-.hud .inv-viz {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.hud .inv-avatar-box,
-.hud .inv-radar-box {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(6, 8, 12, 0.85);
-  padding: 6px;
-}
-.hud .inv-avatar-box {
-  cursor: grab;
-  user-select: none;
-}
-.hud .inv-avatar-box:active {
-  cursor: grabbing;
-}
-.hud .inv-avatar-svg,
-.hud .inv-radar-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.hud .inv-viz-label {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.16em;
-  fill: rgba(255, 255, 255, 0.72);
-}
-.hud .inv-radar-axis {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  fill: rgba(255, 255, 255, 0.82);
 }
 
 /* World Sector Atlas ([N]) */

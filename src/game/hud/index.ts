@@ -304,6 +304,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribe();
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
+      minimap.dispose?.();
       conversation.dispose?.();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
