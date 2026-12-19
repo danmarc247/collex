@@ -140,3 +140,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-31.jpg` — "Sub-Deck / Concrete Media-Wall" Typical Tileset
 - **Visual:** Raw underground parking-deck concrete (yellow-banded numbered structural columns like `5`, exposed overhead piping, damp scuffed concrete floor) contrasted against a massive floor-to-ceiling glowing cellular ice-blue/white LED media wall casting wet cyan-green specular reflections across the concrete.
 - **Game Translation:** Grounded urban-brutalist baseline for `tenement` / `sub-deck` sectors — damp scuffed concrete hex floors, numbered yellow-band structural hex columns, exposed pipe props, and glowing cellular blue-white media walls spilling reflections onto wet concrete.
+
+## Texture & Art Sourcing Guidance (Owner Note)
+- Procedural TSL shaders + CC0 public texture archives (ambientCG, etc., logged in `assets-src/SOURCES.md`) are the foundation.
+- Selective, careful use of bespoke art generation (`image-generator`) is approved where abstract generative textures/projection murals add unique visual punch without bloating download size or hurting consistency.
