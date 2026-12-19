@@ -1522,9 +1522,11 @@
   transform: translate(-50%, -50%);
   width: min(940px, 94vw);
   max-height: 86vh;
-  display: flex;
   flex-direction: column;
   z-index: 60;
+}
+.hud .dlg-debug:not([hidden]) {
+  display: flex;
 }
 .hud .dlg-debug .dlg-head {
   display: flex;
