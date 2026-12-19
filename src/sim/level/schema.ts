@@ -128,6 +128,8 @@ export const SpawnSchema = z.object({
   pack: z.number().int(),
   room: z.number().int(),
   elite: z.boolean(),
+  /** Ecology species id from the sector's tileset roster (enemies/ecology.ts); kind is its base kind. */
+  species: z.string().optional(),
 });
 export type Spawn = z.infer<typeof SpawnSchema>;
 

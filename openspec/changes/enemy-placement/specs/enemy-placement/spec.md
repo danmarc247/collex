@@ -1,0 +1,133 @@
+## ADDED Requirements
+
+### Requirement: Density curve by depth step
+A sector SHALL aim for a spawn total drawn from its density step's range. Tenement Row is step 0 with 230 to 275, Foundry Vaults step 1 with 280 to 335, and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
+
+#### Scenario: Stacks steps
+- **WHEN** Stacks floors 1, 4, 8 and 14 are generated
+- **THEN** their target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
+
+#### Scenario: Counts inside the curve
+- **WHEN** 40 random seeds of tenement, foundry and Stacks floors 0 to 14 are generated
+- **THEN** every sector holds at most the upper bound of its range and at most 600 spawns, and tenement and foundry sectors hold at least 85 % of their lower bound
+
+#### Scenario: Deeper floors are denser
+- **WHEN** Stacks floors 1 and 9 are generated for seeds 7, 11 and 99
+- **THEN** floor 9 holds more spawns than floor 1 for each seed
+
+### Requirement: Pressure rises along the route
+Rooms SHALL be weighted by their progress, the walk distance of their centre from the start divided by that of the exit: below 0.25 weight 0.6 and no extra members, 0.25 to 0.5 weight 1.0, 0.5 to 0.75 weight 1.3 and one extra member per pack, from 0.75 weight 1.6 and two extra members.
+
+#### Scenario: Second half is busier
+- **WHEN** 30 tenement seeds are generated and spawns are split by progress of their cell
+- **THEN** summed over all seeds, cells past half the route hold more spawns than cells before it
+
+### Requirement: Safe start
+No spawn SHALL stand within 12 m of the start, in the start room, or within 20 m of the start with a clear line of sight to it over floor cells.
+
+#### Scenario: Safe radius
+- **WHEN** 60 random sectors of every theme and Stacks floors 0 to 14 are generated
+- **THEN** no spawn is within 12 m of the start and none is in the start room
+
+#### Scenario: Out of view
+- **WHEN** a spawn is 15 m from the start in the same open chamber with only floor between them
+- **THEN** it is rejected; at 15 m behind a wall it is allowed
+
+### Requirement: Valid spawn cells
+Every spawn SHALL stand on a floor cell without any prop, reachable on foot from the start, and no two spawns SHALL share a cell. Members of different packs SHALL be at least 2 cells apart, so packs do not merge into one blob.
+
+#### Scenario: Reachable, free and apart
+- **WHEN** 60 random sectors are generated
+- **THEN** every spawn cell is floor, carries no prop, is reachable from the start, is unique, and spawns of different packs are at least 2 m apart
+
+### Requirement: Pack templates from roles
+Ordinary packs SHALL be built from templates of roles: squad (front 3-5, ranged 2-3, runner 1-2), skirmish (runner 3-5, front 2, ranged 1-2), firing line (ranged 3-5, front 2-3), heavy post (heavy 1, front 2-3, ranged 1-2), swarm (one swarm species), elite guard (elite 1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1) and ambush (runner 3-5, front 2-3, ranged 1). Extra members from depth and progress go to the first role.
+
+#### Scenario: Pack sizes stay readable near the surface
+- **WHEN** tenement, foundry and Stacks floor 2 sectors are generated for seeds 1 to 3
+- **THEN** no pack has more than 16 members
+
+#### Scenario: Runners never alone
+- **WHEN** any pack with a runner-based member is placed outside a swarm
+- **THEN** it holds at least 3 members that are not runners
+
+#### Scenario: Swarm size by step
+- **WHEN** a swarm pack is drawn on step 0, step 3 and step 9
+- **THEN** it has at most 16, 20 and 30 members, and all members are one swarm species
+
+### Requirement: Elites lead a pack that can rally
+Every elite SHALL stand in a pack with at least 3 non-elite escorts, at least 3 of them within 4 m of the elite. One in every max(2, 4 - floor(step / 2)) room packs SHALL be an elite guard.
+
+#### Scenario: Escorts around the elite
+- **WHEN** 60 random sectors are generated
+- **THEN** every elite's pack has 3 or more non-elite members and 3 or more of them stand within 4 m of it
+
+#### Scenario: Elite share
+- **WHEN** tenement, foundry and Stacks floor 2 sectors are generated for seeds 1 to 3
+- **THEN** each holds at least one elite per six packs
+
+### Requirement: Front line toward the player
+Within a pack, members SHALL take the pack's nearest free cells; the elite takes the seed cell; front and heavy members take the cells with the shortest walk from the start, ranged members the longest.
+
+#### Scenario: Ranged behind the front
+- **WHEN** a squad is placed
+- **THEN** the mean walk distance from the start of its ranged members is at least that of its front members
+
+### Requirement: Sites by map logic
+Placement SHALL fill, in order: the elite or boss room; anchor rooms with 3 or more spawn marks; one pack in every room on the room path from start to exit; one firing line in each of the 2 + floor(step / 2) longest corridor segments past 30 % of the route (at most 5); an ambush or heavy post in each dead-end room; a firing line of 4 to 6 in the exit room at least 4 m from the exit; then room packs by weight until the target.
+
+#### Scenario: Route is guarded
+- **WHEN** 30 random sectors are generated
+- **THEN** every room on the room path from start to exit, other than the start and exit rooms, whose centre is more than 20 m from the start holds at least one spawn
+
+#### Scenario: Corridor blockers
+- **WHEN** a tenement sector with seed 7 is generated
+- **THEN** at least one pack stands in a corridor segment
+
+#### Scenario: Exit watch
+- **WHEN** an exit room has room for a pack
+- **THEN** its spawns stand at least 4 m from the exit point
+
+### Requirement: Room capacity and pack spacing
+A generated room SHALL hold at most 1 ordinary pack below 70 cells, 2 below 140 cells and 3 from 140 cells, and the seed cells of any two packs SHALL be at least 8 m apart.
+
+#### Scenario: Large chambers hold spaced packs
+- **WHEN** 30 random sectors are generated and a room holds two or more packs
+- **THEN** the centroids of any two of its packs are at least 5 m apart
+
+#### Scenario: Capacity per room
+- **WHEN** 30 random sectors are generated
+- **THEN** no generated combat room below 70 cells holds more than one pack
+
+### Requirement: Enemies match their tileset
+The sim SHALL pick the sector's tileset with the view's rule: tenement subdeck_media for even seeds and corroded_noir for odd, foundry ferrofluid_forge for even and sodium_lightbox for odd, Stacks the 14-entry rotation at (depth + (seed and 255)) mod 14. Every spawn SHALL name a species of that tileset's roster, and its kind SHALL be the species' base kind.
+
+#### Scenario: Same tileset as the view
+- **WHEN** 200 random tenement, foundry and Stacks levels are resolved by the view and the sim
+- **THEN** both name the same tileset
+
+#### Scenario: Species from the roster
+- **WHEN** a tenement sector with an odd seed is generated
+- **THEN** every spawn's species starts with Noir_ or is the corroded_noir roster's, and each spawn's kind equals that species' base kind
+
+#### Scenario: Tiers by role
+- **WHEN** any sector is generated
+- **THEN** elite spawns outside anchors and the boss room use elite species, the foundry boss uses the boss species, swarm packs use swarm species, and no understudy appears outside the boss room
+
+### Requirement: Species health for ordinary enemies
+A non-elite spawn SHALL start with its kind's health times its species' health multiplier, rounded and at least 1. Elites and the boss SHALL keep their elite and boss health.
+
+#### Scenario: Swarm and heavy health
+- **WHEN** a level 1 Noir Mite (runner base, health 0.22) and a level 1 Noir Juggernaut (enforcer base, health 2.4) spawn as non-elites
+- **THEN** their health is round(runner health x 0.22) and round(enforcer health x 2.4)
+
+### Requirement: Placement keeps other streams and the budget
+Placement SHALL draw only from the sector's spawns stream, so tiles, props and lights equal those of the same seed before this change. One simulation step SHALL stay under 4 ms with every enemy of the densest sector awake.
+
+#### Scenario: Layout unchanged
+- **WHEN** a sector is generated with this change
+- **THEN** its tiles, surfaces, rooms, props and lights match the same seed's level without spawns
+
+#### Scenario: Same seed, same spawns
+- **WHEN** a sector is generated twice with the same theme, seed and depth
+- **THEN** both spawn lists are equal

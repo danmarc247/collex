@@ -105,7 +105,8 @@ export const FLICKER_WEIGHTS: readonly (readonly [Flicker, number])[] = [
 ];
 
 export const MAX_LIGHTS = 260;
-export const MAX_SPAWNS = 480;
+/** Spawn cap per sector (480 until Build 134; see placementTuning.ts for the step-time measurement). */
+export const MAX_SPAWNS = 600;
 /** Corridor light spacing in cells. */
 export const CORRIDOR_LIGHT_STEP = 11;
 /** No spawn closer than this to the start point (metres). */

@@ -38,10 +38,19 @@ export function spawnEnemy(
   kind: EnemyKind,
   x: number,
   z: number,
-  o: { pack: number; elite: boolean; level: number; awake?: boolean; guard?: boolean; angle?: number },
+  o: {
+    pack: number;
+    elite: boolean;
+    level: number;
+    awake?: boolean;
+    guard?: boolean;
+    angle?: number;
+    /** Species health multiplier (ecology roster); 1 when absent. */
+    hpMult?: number;
+  },
 ): Entity {
   const S = ENEMY_STATS[kind];
-  const hp = enemyMaxHp(kind, o.level, o.elite);
+  const hp = Math.max(1, Math.round(enemyMaxHp(kind, o.level, o.elite) * (o.hpMult ?? 1)));
   const angle = o.angle ?? 0;
   const e = sim.world.spawn(
     Enemy({

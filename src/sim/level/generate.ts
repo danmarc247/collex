@@ -5,7 +5,8 @@ import { createRng, deriveSeed } from '../rng';
 import type { Rect } from './builder';
 import { DIR4, LevelBuilder, r2, rectCenter } from './builder';
 import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
-import type { EnemyKind, Level, LevelLight, PropKind, Room } from './schema';
+import { densityRange, PlacementError, placeEnemies } from './placement';
+import type { Level, LevelLight, PropKind, Room } from './schema';
 import { Surface, Tile } from './schema';
 import type { AnchorTemplate } from './templates';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from './templates';
@@ -15,10 +16,8 @@ import {
   FLICKER_WEIGHTS,
   LIGHT_RECIPES,
   MAX_LIGHTS,
-  MAX_SPAWNS,
   PALETTE,
   SECTOR_PARAMS,
-  SPAWN_CLEAR_RADIUS,
   STACKS_SCALING,
 } from './tuning';
 
@@ -44,16 +43,15 @@ interface Segment extends Rect {
 /** Theme parameters with the endless-floor scaling applied. */
 export function sectorParams(theme: SectorTheme, depth: number): SectorParams {
   const base = SECTOR_PARAMS[theme];
-  if (theme !== 'stacks') return base;
+  // spawn totals follow the density curve of enemy placement (placementTuning.ts)
+  if (theme !== 'stacks') return { ...base, spawnTotal: densityRange(theme, depth) };
   const s = STACKS_SCALING;
   const step = Math.floor(depth / s.packStepDepth);
   const size = Math.min(s.maxSize, base.size + depth * s.sizePerDepth);
-  const lo = Math.min(MAX_SPAWNS - 10, base.spawnTotal[0] + depth * s.spawnsPerDepth);
-  const hi = Math.min(MAX_SPAWNS, base.spawnTotal[1] + depth * s.spawnsPerDepth);
   return {
     ...base,
     size,
-    spawnTotal: [lo, hi],
+    spawnTotal: densityRange(theme, depth),
     packSize: [Math.min(6, base.packSize[0] + step), Math.min(s.maxPack, base.packSize[1] + step)],
   };
 }
@@ -349,7 +347,12 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
   for (const room of rooms) if (room.template) stampTemplateProps(b, room);
   decorate(b, rooms, roles, leafRooms, p, theme, depth, rDeco);
   light(b, rooms, segments, p, rLight);
-  populate(b, rooms, roles, theme, p, sc, rSpawn);
+  try {
+    placeEnemies({ b, rooms, links, roles, theme, seed, depth, rng: rSpawn });
+  } catch (e) {
+    if (e instanceof PlacementError) throw new LevelGenError(e.message);
+    throw e;
+  }
 
   return b.toLevel(theme, seed, depth, start, exit);
 }
@@ -887,121 +890,4 @@ function light(b: LevelBuilder, rooms: GenRoom[], segments: Segment[], p: Sector
       b.lights.push(makeLight(b, rng.pick(p.corridorLights), x, y, rng));
     }
   }
-}
-
-// ---------------------------------------------------------------- spawns
-
-function populate(
-  b: LevelBuilder,
-  rooms: GenRoom[],
-  roles: Roles,
-  theme: SectorTheme,
-  p: SectorParams,
-  sc: { x: number; y: number },
-  rng: Rng,
-) {
-  const reach = b.reach(sc.x, sc.y);
-  const taken = new Uint8Array(b.w * b.h);
-  // cell centres at least R + 0.5 m away, so the jitter below cannot bring a spawn closer than R
-  const clear2 = (SPAWN_CLEAR_RADIUS + 0.5) ** 2;
-  const ok = (x: number, y: number) => {
-    if (!b.inside(x, y)) return false;
-    const i = b.idx(x, y);
-    if (reach[i] === -1 || taken[i]) return false;
-    return (x - sc.x) ** 2 + (y - sc.y) ** 2 >= clear2;
-  };
-  let pack = 0;
-  const target = rng.int(p.spawnTotal[0], p.spawnTotal[1]);
-  const enemy = (): EnemyKind => rng.weighted(p.enemies, ([, w]) => w)[0];
-
-  /** Puts `kinds` around a cell of the room, nearest free cells first. */
-  const place = (
-    room: Rect & { id: number },
-    kinds: { kind: EnemyKind; elite: boolean }[],
-    seed?: [number, number],
-  ) => {
-    const cells = roomCells(b, room, ok);
-    const actualCount = seed ? Math.min(kinds.length, cells.length) : kinds.length;
-    if (actualCount === 0 || cells.length < actualCount) return 0;
-    const chosen = kinds.slice(0, actualCount);
-    const inner = cells.filter(([x, y]) => !wallSide(b, x, y) && !b.lane[b.idx(x, y)]);
-    const [cx, cy] = seed ?? rng.pick(inner.length > 0 ? inner : cells);
-    cells.sort(
-      (u, v) =>
-        (u[0] - cx) ** 2 + (u[1] - cy) ** 2 - ((v[0] - cx) ** 2 + (v[1] - cy) ** 2) ||
-        u[1] - v[1] ||
-        u[0] - v[0],
-    );
-    chosen.forEach((k, j) => {
-      const [x, y] = cells[j] as [number, number];
-      taken[b.idx(x, y)] = 1;
-      b.spawns.push({
-        kind: k.kind,
-        x: r2(x + 0.5 + rng.range(-0.2, 0.2)),
-        z: r2(y + 0.5 + rng.range(-0.2, 0.2)),
-        pack,
-        room: room.id,
-        elite: k.elite,
-      });
-    });
-    pack++;
-    return chosen.length;
-  };
-
-  // the elite or boss room before the exit
-  const eliteRoom = rooms[roles.elite] as GenRoom;
-  const ec = rectCenter(eliteRoom);
-  if (theme === 'foundry') {
-    const escort = Array.from({ length: rng.int(3, 4) }, () => ({ kind: rng.pick(p.escorts), elite: false }));
-    const n = place(eliteRoom, [{ kind: 'understudy', elite: true }, ...escort], [ec.x, ec.y]);
-    if (n === 0) throw new LevelGenError('boss room has no space');
-  } else {
-    const size = rng.int(Math.max(4, p.packSize[0]), Math.max(5, p.packSize[1]));
-    const leaders = rng.int(1, 2);
-    const kinds = Array.from({ length: size }, (_, j) =>
-      j < leaders ? { kind: rng.pick(p.escorts.slice(0, 2)), elite: true } : { kind: enemy(), elite: false },
-    );
-    if (place(eliteRoom, kinds, [ec.x, ec.y]) === 0) throw new LevelGenError('elite room has no space');
-  }
-
-  // anchor rooms: their spawn marks form one pack
-  for (const room of rooms) {
-    if (!room.template) continue;
-    const marks: [number, number, boolean][] = [];
-    forTemplate(room, (ch, x, y) => {
-      if ((ch === 'e' || ch === 'E') && ok(x, y) && !b.solid[b.idx(x, y)]) marks.push([x, y, ch === 'E']);
-    });
-    if (marks.length < 3) continue;
-    for (const [x, y, elite] of marks.slice(0, 9)) {
-      taken[b.idx(x, y)] = 1;
-      b.spawns.push({
-        kind: elite ? rng.pick(p.escorts) : enemy(),
-        x: x + 0.5,
-        z: y + 0.5,
-        pack,
-        room: room.id,
-        elite,
-      });
-    }
-    pack++;
-  }
-
-  // the rest by packs into combat rooms, bigger rooms more often
-  const packsIn = new Map<number, number>();
-  const candidates = rooms.filter((r) => r.id !== roles.start && r.id !== roles.exit && r.id !== roles.elite);
-  let guard = 0;
-  while (b.spawns.length < target && guard++ < 200) {
-    const open = candidates.filter(
-      (r) => (packsIn.get(r.id) ?? 0) < (r.w * r.h >= 70 ? 2 : 1) - (r.template ? 1 : 0),
-    );
-    if (open.length === 0) break;
-    const room = rng.weighted(open, (r) => r.w * r.h);
-    packsIn.set(room.id, (packsIn.get(room.id) ?? 0) + 1);
-    const left = Math.min(target, MAX_SPAWNS) - b.spawns.length;
-    const size = Math.min(Math.max(3, left), rng.int(p.packSize[0], p.packSize[1]));
-    const elitePack = rng.chance(0.25);
-    const kinds = Array.from({ length: size }, (_, j) => ({ kind: enemy(), elite: elitePack && j === 0 }));
-    place(room, kinds);
-  }
-  if (b.spawns.length > MAX_SPAWNS) b.spawns.length = MAX_SPAWNS;
 }

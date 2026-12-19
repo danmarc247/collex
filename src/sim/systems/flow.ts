@@ -1,5 +1,6 @@
 import type { Actions, Command, SceneId } from '../actions';
 import { restock } from '../economy';
+import { speciesById } from '../enemies/tilesets';
 import { itemEffects, removeItem, sheet } from '../items';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
@@ -151,7 +152,10 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
+    // ordinary enemies take their species' health; elites and the boss keep elite/boss health
+    const species = s.species && !s.elite ? speciesById(s.species) : undefined;
     spawnEnemy(sim, s.kind, s.x, s.z, {
+      hpMult: species?.hpMult,
       pack: s.pack,
       elite: s.elite,
       level,
