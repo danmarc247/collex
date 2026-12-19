@@ -1,5 +1,6 @@
 import { trait } from 'koota';
 import type { SceneId } from './actions';
+import type { TacticalIntent } from './ai/sutraRules';
 import type { InventoryState, Item, Tier, WeaponClass } from './items/types';
 import type { EnemyKind, StationKind } from './level/schema';
 
@@ -128,6 +129,25 @@ export const Enemy = trait({
   speed: 0,
   /** Index of the attack being performed (kinds with several attacks). */
   attack: 0,
+});
+
+/**
+ * Cached tactical intent of an enemy, chosen by the Sutra rule tree on a staggered cadence
+ * (systems/tactics.ts) and turned into Yuka steering every step.
+ */
+export const Tactic = trait({
+  intent: 'advance' as TacticalIntent,
+  /** Tick of the last evaluation, -1 before the first. */
+  evalTick: -1,
+  /** Number of evaluations so far. */
+  evals: 0,
+  /** Tick of the first awake evaluation (start of the elite rally window), -1 before. */
+  wakeTick: -1,
+  /** Awake enemies within the ally radius at the last evaluation. */
+  allies: 0,
+  /** Rally anchor (the pack elite's position) for pack members in rally_pack. */
+  ax: 0,
+  az: 0,
 });
 
 /** A corpse waiting to dissolve into staging foam. Removed when steps reach 0. */

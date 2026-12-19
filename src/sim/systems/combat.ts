@@ -12,6 +12,7 @@ import {
   Position,
   PrevPosition,
   Run,
+  Tactic,
   Velocity,
 } from '../traits';
 import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING } from '../tuning';
@@ -57,6 +58,7 @@ export function spawnEnemy(
     Velocity,
     Body({ radius: S.radius * (o.elite ? ENEMY.eliteRadius : 1) }),
     Health({ hp, max: hp }),
+    Tactic,
   );
   const extra: EnemyExtra = {
     tx: x,

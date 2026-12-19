@@ -9,6 +9,8 @@ declare module 'yuka' {
   export class SteeringBehavior {
     active: boolean;
     weight: number;
+    /** Adds or writes this behaviour's steering force for the vehicle into `force` and returns it. */
+    calculate(vehicle: Vehicle, force: Vector3, delta?: number): Vector3;
   }
   export class SeekBehavior extends SteeringBehavior {
     target: Vector3;
@@ -16,6 +18,8 @@ declare module 'yuka' {
   }
   export class ArriveBehavior extends SteeringBehavior {
     target: Vector3;
+    deceleration: number;
+    tolerance: number;
     constructor(target?: Vector3, deceleration?: number, tolerance?: number);
   }
   export class FleeBehavior extends SteeringBehavior {
@@ -30,6 +34,7 @@ declare module 'yuka' {
   }
   export class GameEntity {
     position: Vector3;
+    neighbors: GameEntity[];
     updateNeighborhood: boolean;
     neighborhoodRadius: number;
   }

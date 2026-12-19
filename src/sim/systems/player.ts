@@ -183,8 +183,11 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   const shearing = sim.p.effects.has('chromatic_shearing');
   let hits = 0;
   for (const e of sim.world.query(Enemy, Position, Body)) {
+    // A kill earlier in this loop (splash, on-kill effects) can strip Body from a later entry.
+    const body = e.get(Body);
+    if (!body) continue;
     const ep = must(e.get(Position));
-    const r = must(e.get(Body)).radius;
+    const r = body.radius;
     const dx = ep.x - pos.x;
     const dz = ep.z - pos.z;
     const d = Math.hypot(dx, dz);

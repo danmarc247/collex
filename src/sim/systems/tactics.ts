@@ -1,0 +1,305 @@
+/**
+ * Live enemy tactics: the Sutra rule tree decides WHAT an awake enemy intends (cached in the
+ * `Tactic` trait, re-evaluated on a staggered cadence) and Yuka steering decides WHERE it goes.
+ * The enemy system (enemies.ts) still starts attacks, runs attack phases, integrates velocity
+ * and resolves collision. Spec: openspec/changes/enemy-tactics-live.
+ */
+import type { Entity } from 'koota';
+import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
+import { YukaSteering } from '../ai/yukaAgent';
+import { descend } from '../nav';
+import { Enemy, Health, Position, Tactic } from '../traits';
+import type { EnemyStats } from '../tuning';
+import { type EnemyExtra, must, type SimInternal } from './internal';
+
+export const TACTICS = {
+  /** Steps between intent evaluations of one enemy (offset by entity index). */
+  cadence: 8,
+  /** Awake enemies within this radius count as nearby allies. */
+  allyRadius: 4,
+  /** Steps after waking during which an unhurt elite rallies its pack. */
+  rallySteps: 60,
+  /** Pack members gather on a ring of this radius around the rallying elite. */
+  rallyRing: 1.8,
+  rallyTolerance: 0.35,
+  /** Flank point: this far to the enemy's preferred side of its target. */
+  flankOffset: 2.4,
+  /** Retreating enemies flee until this far from their target. */
+  retreatPanic: 9,
+  /** Kiting flees until this much past the keep-away distance. */
+  kitePad: 0.5,
+  /** Speed multiplier of boss_surge. */
+  surgeSpeed: 1.3,
+  /** Yuka separation from awake enemies within this radius, at this weight. */
+  sepRadius: 1.4,
+  sepWeight: 0.3,
+  /** Look-ahead along the flow field for the seek target. */
+  carrot: 1.5,
+} as const;
+
+/** Entity index bits of a koota entity id (koota ENTITY_ID_BITS = 20). */
+const ID_MASK = 0xfffff;
+const GOLDEN = 2.399963229728653;
+const CELL = TACTICS.allyRadius;
+
+export type TacticRec = NonNullable<ReturnType<typeof readTactic>>;
+const readTactic = (e: Entity) => e.get(Tactic);
+
+/* Scratch buffers of the awake enemies of this step, reused between steps. */
+let ax = new Float64Array(256);
+let az = new Float64Array(256);
+let anext = new Int32Array(256);
+/** Enemy-list index to awake slot, -1 for sleeping or dead. */
+let slotOf = new Int32Array(256);
+let ahead = new Int32Array(0);
+let gw = 0;
+let gh = 0;
+let awakeN = 0;
+/** Pack id to the awake slot of its rallying elite; rebuilt every step, never iterated. */
+const rallyByPack = new Map<number, number>();
+const steer = new YukaSteering();
+const flow = { x: 0, z: 0 };
+const ctx = {
+  kind: 'standin',
+  elite: false,
+  dist: 0,
+  attackRange: 0,
+  hpRatio: 1,
+  nearbyAllies: 0,
+  alerted: false,
+  packRally: false,
+} as { -readonly [K in keyof Omit<TacticalContext, 'intent'>]-?: Omit<TacticalContext, 'intent'>[K] };
+
+/** Result of `steerChase`: desired direction (length 0..1), speed multiplier, face the target. */
+export const steerOut = { x: 0, z: 0, speed: 1, face: false };
+
+function grow(n: number): void {
+  if (ax.length >= n) return;
+  const m = Math.max(n, ax.length * 2);
+  ax = new Float64Array(m);
+  az = new Float64Array(m);
+  anext = new Int32Array(m);
+  slotOf = new Int32Array(m);
+}
+
+const cellX = (x: number) => Math.min(gw - 1, Math.max(0, Math.floor(x / CELL)));
+const cellZ = (z: number) => Math.min(gh - 1, Math.max(0, Math.floor(z / CELL)));
+
+/**
+ * Collects the awake enemies of this step (positions at the start of the step) into a spatial
+ * hash, and finds the packs whose elite is rallying. Call once per step before the enemy loop.
+ */
+export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: number): void {
+  grow(n);
+  awakeN = 0;
+  rallyByPack.clear();
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Entity;
+    const E = must(e.get(Enemy));
+    if (!E.awake || E.state === 'dead') {
+      slotOf[i] = -1;
+      continue;
+    }
+    const p = must(e.get(Position));
+    const s = awakeN++;
+    slotOf[i] = s;
+    ax[s] = p.x;
+    az[s] = p.z;
+    if (E.elite && readTactic(e)?.intent === 'rally_pack') rallyByPack.set(E.pack, s);
+  }
+  gw = Math.ceil(sim.nav.w / CELL) + 1;
+  gh = Math.ceil(sim.nav.h / CELL) + 1;
+  if (ahead.length !== gw * gh) ahead = new Int32Array(gw * gh);
+  ahead.fill(-1);
+  for (let s = 0; s < awakeN; s++) {
+    const c = cellZ(az[s] as number) * gw + cellX(ax[s] as number);
+    anext[s] = ahead[c] as number;
+    ahead[c] = s;
+  }
+}
+
+/** Visits the awake slots within `radius` of (x, z), skipping `self`. */
+function forNear(x: number, z: number, radius: number, self: number, fn: (s: number) => void): void {
+  const r2 = radius * radius;
+  const cx = cellX(x);
+  const cz = cellZ(z);
+  for (let oz = -1; oz <= 1; oz++) {
+    const zz = cz + oz;
+    if (zz < 0 || zz >= gh) continue;
+    for (let ox = -1; ox <= 1; ox++) {
+      const xx = cx + ox;
+      if (xx < 0 || xx >= gw) continue;
+      for (let s = ahead[zz * gw + xx] as number; s !== -1; s = anext[s] as number) {
+        if (s === self) continue;
+        const dx = (ax[s] as number) - x;
+        const dz = (az[s] as number) - z;
+        if (dx * dx + dz * dz <= r2) fn(s);
+      }
+    }
+  }
+}
+
+let allyCount = 0;
+const countAlly = () => {
+  allyCount++;
+};
+const addNeighbor = (s: number) => steer.addNeighbor(ax[s] as number, az[s] as number);
+
+/** True when the enemy evaluates its intent on this tick. */
+export function tacticDue(e: Entity, T: TacticRec, tick: number): boolean {
+  return (
+    T.evalTick < 0 || ((tick + ((e as number) & ID_MASK)) % TACTICS.cadence === 0 && T.evalTick !== tick)
+  );
+}
+
+/**
+ * Returns the enemy's cached intent record, re-evaluating it through the Sutra rule tree when
+ * due. `i` is the enemy's index in the list given to `tacticsBegin`.
+ */
+export function tacticsIntent(
+  e: Entity,
+  i: number,
+  E: { kind: TacticalContext['kind']; elite: boolean; pack: number },
+  pos: { x: number; z: number },
+  dist: number,
+  attackRange: number,
+  tick: number,
+): TacticRec {
+  const T = must(readTactic(e));
+  if (!tacticDue(e, T, tick)) return T;
+  const self = slotOf[i] as number;
+  if (T.wakeTick < 0) T.wakeTick = tick;
+  allyCount = 0;
+  forNear(pos.x, pos.z, TACTICS.allyRadius, self, countAlly);
+  const h = must(e.get(Health));
+  const rally = E.elite ? undefined : rallyByPack.get(E.pack);
+  ctx.kind = E.kind;
+  ctx.elite = E.elite;
+  ctx.dist = dist;
+  ctx.attackRange = attackRange;
+  ctx.hpRatio = h.max > 0 ? h.hp / h.max : 1;
+  ctx.nearbyAllies = allyCount;
+  ctx.alerted = tick - T.wakeTick >= TACTICS.rallySteps || h.hp < h.max;
+  ctx.packRally = rally !== undefined && rally !== self;
+  T.intent = evaluateTacticalIntent(ctx);
+  T.evalTick = tick;
+  T.evals++;
+  T.allies = allyCount;
+  if (ctx.packRally && rally !== undefined) {
+    T.ax = ax[rally] as number;
+    T.az = az[rally] as number;
+  }
+  e.set(Tactic, T);
+  return T;
+}
+
+/**
+ * Chase movement for the cached intent, through Yuka steering. Writes `steerOut`.
+ * `reach` is the melee engage distance (as in the attack check), `los` the line of sight.
+ */
+export function steerChase(
+  sim: SimInternal,
+  e: Entity,
+  i: number,
+  E: { kind: TacticalContext['kind']; elite: boolean },
+  S: EnemyStats,
+  ex: EnemyExtra,
+  T: TacticRec,
+  pos: { x: number; z: number },
+  target: { x: number; z: number },
+  dist: number,
+  los: boolean,
+  reach: number,
+): void {
+  steerOut.speed = 1;
+  steerOut.face = false;
+  steer.begin(pos.x, pos.z);
+  const ranged = S.keepMax > 0;
+  const dx = target.x - pos.x;
+  const dz = target.z - pos.z;
+  let moving = true;
+  switch (T.intent) {
+    case 'retreat':
+      steer.flee(target.x, target.z, TACTICS.retreatPanic);
+      break;
+    case 'kite':
+      steer.flee(target.x, target.z, (ranged ? S.keepMin : reach) + TACTICS.kitePad);
+      steerOut.face = ranged;
+      break;
+    case 'rally_pack':
+      if (E.elite) {
+        moving = false;
+        steerOut.face = true;
+      } else {
+        const a = ((e as number) & ID_MASK) * GOLDEN;
+        steer.arrive(
+          T.ax + Math.sin(a) * TACTICS.rallyRing,
+          T.az + Math.cos(a) * TACTICS.rallyRing,
+          TACTICS.rallyTolerance,
+        );
+      }
+      break;
+    case 'flank':
+      if (los && dist > 1e-6) {
+        const k = (TACTICS.flankOffset * ex.side) / dist;
+        steer.seek(target.x - dz * k, target.z + dx * k);
+      } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+      break;
+    case 'boss_surge':
+      steerOut.speed = TACTICS.surgeSpeed;
+      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+      break;
+    default:
+      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+  }
+  if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
+    forNear(pos.x, pos.z, TACTICS.sepRadius, slotOf[i] as number, addNeighbor);
+    steer.separate(TACTICS.sepWeight);
+  }
+  steerOut.x = steer.out.x;
+  steerOut.z = steer.out.z;
+}
+
+/**
+ * Advance / strike / surge: ranged kinds hold their distance band (drones strafe), melee kinds
+ * close in; the flow field routes around walls when the target is not in sight.
+ * Returns false when the enemy holds still.
+ */
+function approach(
+  sim: SimInternal,
+  S: EnemyStats,
+  kind: TacticalContext['kind'],
+  ex: EnemyExtra,
+  intent: TacticRec['intent'],
+  pos: { x: number; z: number },
+  target: { x: number; z: number },
+  dist: number,
+  los: boolean,
+  reach: number,
+): boolean {
+  const ranged = S.keepMax > 0;
+  const dx = target.x - pos.x;
+  const dz = target.z - pos.z;
+  if (ranged && los && dist <= S.keepMax) {
+    steerOut.face = true;
+    if (dist < S.keepMin) {
+      steer.flee(target.x, target.z, S.keepMin + TACTICS.kitePad);
+      return true;
+    }
+    if (kind === 'drone' && dist > 1e-6) {
+      steer.seek(pos.x + (dz / dist) * ex.side, pos.z - (dx / dist) * ex.side, 0.6);
+      return true;
+    }
+    return false;
+  }
+  if (dist <= (ranged ? 0 : reach * 0.8)) return false;
+  if (dist < 3 && (dist < 1.5 || los)) {
+    if (intent === 'strike') steer.arrive(target.x, target.z, ranged ? 0 : reach * 0.8);
+    else steer.seek(target.x, target.z);
+  } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
+    steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
+  } else if (los && dist > 1e-6) {
+    steer.seek(target.x, target.z);
+  } else return false;
+  return true;
+}

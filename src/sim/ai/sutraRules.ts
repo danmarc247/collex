@@ -19,6 +19,8 @@ export interface TacticalContext {
   readonly hpRatio: number;
   readonly nearbyAllies: number;
   readonly alerted: boolean;
+  /** True when this enemy's pack has an elite in rally_pack (live tactics stage fills it). */
+  readonly packRally?: boolean;
   intent: TacticalIntent;
 }
 
@@ -42,12 +44,14 @@ function buildTacticalTree() {
   );
   rules.addCondition(
     'shouldRallyPack',
-    (d) => Boolean(d.elite) && !(d.alerted as boolean) && (d.dist as number) < 11,
+    (d) => Boolean(d.elite) && d.kind !== 'understudy' && !(d.alerted as boolean) && (d.dist as number) < 11,
   );
   rules.addCondition(
     'isCriticallyWoundedSupport',
     (d) => d.kind === 'heretic' && !d.elite && (d.hpRatio as number) < 0.28 && (d.dist as number) < 7.5,
   );
+
+  rules.addCondition('shouldJoinRally', (d) => !d.elite && Boolean(d.packRally) && d.kind !== 'understudy');
 
   rules.on('boss_surge', (_d, _n, gs) => {
     (gs as { intent: TacticalIntent }).intent = 'boss_surge';
@@ -80,6 +84,7 @@ function buildTacticalTree() {
     ['isCriticallyWoundedSupport', 'retreat'],
     ['isRangedTooClose', 'kite'],
     ['inStrikeRange', 'strike'],
+    ['shouldJoinRally', 'rally_pack'],
     ['shouldFlank', 'flank'],
   ];
   for (const [condition, action] of order) {
@@ -92,9 +97,11 @@ function buildTacticalTree() {
 
 const tacticalTree = buildTacticalTree();
 
+const result: { intent: TacticalIntent } = { intent: 'advance' };
+
 /** Evaluates a single enemy's tactical state through the Sutra behavior tree. */
 export function evaluateTacticalIntent(ctx: Omit<TacticalContext, 'intent'>): TacticalIntent {
-  const out: { intent: TacticalIntent } = { intent: 'advance' };
-  tacticalTree.tick(ctx as unknown as Record<string, unknown>, out);
-  return out.intent;
+  result.intent = 'advance';
+  tacticalTree.tick(ctx as unknown as Record<string, unknown>, result);
+  return result.intent;
 }

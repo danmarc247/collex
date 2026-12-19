@@ -1,8 +1,9 @@
 import type { Entity } from 'koota';
 import { Paint } from '../events';
-import { descend, lineOfSight } from '../nav';
+import { lineOfSight } from '../nav';
 import {
   Body,
+  Clock,
   Decoy,
   Enemy,
   Facing,
@@ -18,6 +19,7 @@ import { moveCircle } from './collide';
 import { enemyDamage, hurtPlayer, spawnEnemy, wakePack } from './combat';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt } from './paint';
+import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
 
 const STEP_S = 1 / 60;
 const TAU = Math.PI * 2;
@@ -31,7 +33,6 @@ let pushX = new Float64Array(256);
 let pushZ = new Float64Array(256);
 let next = new Int32Array(256);
 let head = new Int32Array(0);
-const flow = { x: 0, z: 0 };
 
 function ensure(n: number): void {
   if (xs.length >= n) return;
@@ -285,6 +286,8 @@ export function enemyStep(sim: SimInternal): void {
   const list = world.query(Enemy, Position, Velocity, Body, Facing);
   const n = list.length;
   ensure(n);
+  const tick = must(world.get(Clock)).tick;
+  tacticsBegin(sim, list, n);
 
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
@@ -323,6 +326,13 @@ export function enemyStep(sim: SimInternal): void {
     let wantZ = 0;
     let speedMul = 1;
     let faceTarget = false;
+
+    // Tactical intent from the Sutra rule tree, cached and re-evaluated on a staggered cadence.
+    let tactic: TacticRec | null = null;
+    if (player && target && E.state !== 'dead') {
+      const range = S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
+      tactic = tacticsIntent(e, i, E, pos, dist, range, tick);
+    }
 
     if (!player && E.state !== 'frozen' && E.state !== 'stagger') {
       if (E.state !== 'idle') {
@@ -377,35 +387,13 @@ export function enemyStep(sim: SimInternal): void {
           beginWindup(sim, e, E, S, ex, pos, fac, target);
           break;
         }
-        if (ranged && los && dist <= S.keepMax) {
-          faceTarget = true;
-          if (dist < S.keepMin) {
-            wantX = -dx / dist;
-            wantZ = -dz / dist;
-          } else if (E.kind === 'drone') {
-            wantX = (dz / dist) * ex.side * 0.6;
-            wantZ = (-dx / dist) * ex.side * 0.6;
-          }
-        } else if (dist > (ranged ? 0 : reach * 0.8)) {
-          if (dist < 3 && (dist < 1.5 || los)) {
-            wantX = dx / dist;
-            wantZ = dz / dist;
-          } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
-            wantX = flow.x;
-            wantZ = flow.z;
-          } else if (los && dist > 1e-6) {
-            wantX = dx / dist;
-            wantZ = dz / dist;
-          }
-          if (E.kind === 'runner' && dist > 4) {
-            const a = 0.5 * ex.side;
-            const c = Math.cos(a);
-            const s = Math.sin(a);
-            const rx = wantX * c + wantZ * s;
-            const rz = -wantX * s + wantZ * c;
-            wantX = rx;
-            wantZ = rz;
-          }
+        // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
+        if (tactic) {
+          steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach);
+          wantX = steerOut.x;
+          wantZ = steerOut.z;
+          speedMul *= steerOut.speed;
+          faceTarget = steerOut.face;
         }
         break;
       }
