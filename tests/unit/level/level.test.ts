@@ -242,12 +242,12 @@ describe('sector design rules', () => {
       const packs = new Map<number, typeof l.spawns>();
       for (const s of l.spawns) packs.set(s.pack, [...(packs.get(s.pack) ?? []), s]);
       for (const [, members] of packs) {
-        expect(members.length).toBeLessThanOrEqual(9);
+        expect(members.length).toBeLessThanOrEqual(16);
         expect(new Set(members.map((m) => m.room)).size).toBe(1);
       }
       const n = l.spawns.length;
-      if (l.theme === 'tenement') expect([n >= 130, n <= 195]).toEqual([true, true]);
-      if (l.theme === 'foundry') expect([n >= 150, n <= 220]).toEqual([true, true]);
+      if (l.theme === 'tenement') expect([n >= 180, n <= 275]).toEqual([true, true]);
+      if (l.theme === 'foundry') expect([n >= 230, n <= 335]).toEqual([true, true]);
       const elites = l.spawns.filter((s) => s.elite).length;
       expect(elites).toBeGreaterThanOrEqual(Math.max(1, Math.floor(packs.size / 6)));
       expect(elites).toBeLessThanOrEqual(packs.size);

@@ -105,7 +105,7 @@ export const FLICKER_WEIGHTS: readonly (readonly [Flicker, number])[] = [
 ];
 
 export const MAX_LIGHTS = 260;
-export const MAX_SPAWNS = 240;
+export const MAX_SPAWNS = 480;
 /** Corridor light spacing in cells. */
 export const CORRIDOR_LIGHT_STEP = 11;
 /** No spawn closer than this to the start point (metres). */
@@ -253,8 +253,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.45,
     loopReach: 24,
     styles: TENEMENT_STYLES,
-    spawnTotal: [135, 180],
-    packSize: [4, 8],
+    spawnTotal: [190, 260],
+    packSize: [6, 12],
     enemies: [
       ['standin', 10],
       ['runner', 6],
@@ -276,8 +276,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.38,
     loopReach: 28,
     styles: FOUNDRY_STYLES,
-    spawnTotal: [155, 205],
-    packSize: [4, 9],
+    spawnTotal: [240, 320],
+    packSize: [7, 14],
     enemies: [
       ['enforcer', 6],
       ['heretic', 5],
@@ -299,8 +299,8 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     loopChance: 0.4,
     loopReach: 24,
     styles: STACKS_STYLES,
-    spawnTotal: [120, 165],
-    packSize: [4, 8],
+    spawnTotal: [210, 290],
+    packSize: [6, 12],
     enemies: [
       ['standin', 6],
       ['runner', 5],
@@ -317,10 +317,10 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
 export const STACKS_SCALING = {
   sizePerDepth: 8,
   maxSize: 176,
-  spawnsPerDepth: 12,
+  spawnsPerDepth: 24,
   /** Pack size bounds grow by one every this many floors. */
-  packStepDepth: 3,
-  maxPack: 10,
+  packStepDepth: 2,
+  maxPack: 16,
   /** From this depth on the staging shows: plywood floors, scaffolds, flats. */
   stagingDepth: 4,
   plywoodPerDepth: 0.06,
