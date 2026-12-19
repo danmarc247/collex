@@ -8,6 +8,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git -C "$root" archive HEAD | tar -x -C "$tmp"
 ln -s "$root/node_modules" "$tmp/node_modules"
+if [ -d "$root/.beads" ]; then
+  rm -rf "$tmp/.beads"
+  ln -s "$root/.beads" "$tmp/.beads"
+fi
 (cd "$tmp" && npx vite build --logLevel warn)
 rm -rf "$root/dist-stable"
 cp -R "$tmp/dist" "$root/dist-stable"

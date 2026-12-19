@@ -4,8 +4,8 @@
 //   GET /__dev/openspec  raw markdown of openspec/changes/* and openspec/specs/* (parsed in the page)
 //   GET /__dev/ink       raw text of story/*.ink (parsed in the page)
 //
-// Served by the Vite dev server only. A normal `npm run build` is unchanged; with DEVDATA_SNAPSHOT=1
-// the build writes the same three payloads to public/dev/devdata.json before bundling.
+// Served by the Vite dev server and bundled into `public/dev/devdata.json` on every `vite build`
+// by default during development. Set `DEVDATA_SNAPSHOT=0` to omit the snapshot from a release build.
 //
 // Safety: no request input reaches the file system or a process. `bd` runs through execFile with fixed
 // argument lists, files are read only from three fixed folders, names are filtered to plain file names,
@@ -49,7 +49,7 @@ function runBd(args) {
     execFile(
       'npx',
       ['bd', ...args],
-      { cwd: ROOT, timeout: 15000, maxBuffer: 16 * 1024 * 1024, env: process.env },
+      { cwd: ROOT, timeout: 30000, maxBuffer: 32 * 1024 * 1024, env: process.env },
       (err, stdout) => {
         if (err) return ok({ error: String(err.message ?? err).slice(0, 300), rows: [] });
         try {
@@ -181,7 +181,7 @@ export async function collectAll() {
   };
 }
 
-/** Vite plugin: dev endpoints, and the opt-in build snapshot. */
+/** Vite plugin: dev endpoints, and the build snapshot (enabled by default; opt out with DEVDATA_SNAPSHOT=0). */
 export function devDataPlugin() {
   const cache = new Map();
   let command = 'serve';
@@ -214,7 +214,7 @@ export function devDataPlugin() {
       });
     },
     async buildStart() {
-      if (command !== 'build' || process.env.DEVDATA_SNAPSHOT !== '1') return;
+      if (command !== 'build' || process.env.DEVDATA_SNAPSHOT === '0') return;
       mkdirSync(dirname(SNAPSHOT_FILE), { recursive: true });
       writeFileSync(SNAPSHOT_FILE, JSON.stringify(await collectAll()));
     },

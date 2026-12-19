@@ -1,9 +1,9 @@
 /**
  * Loads the dev-only data for the Beads, OpenSpec and ink tabs.
  *
- * Order: the dev-server endpoint `/__dev/<kind>` (scripts/vite-devdata.mjs), then the optional
- * build snapshot `dev/devdata.json` (written only with DEVDATA_SNAPSHOT=1). Same origin only.
- * Returns `null` with a reason when neither exists, so the tab can show its empty state.
+ * Order: the dev-server endpoint `/__dev/<kind>` (scripts/vite-devdata.mjs), then the build
+ * snapshot `dev/devdata.json` (written by default during dev builds; disable with DEVDATA_SNAPSHOT=0).
+ * Same origin only. Returns `null` with a reason when neither exists, so the tab can show its empty state.
  */
 import type { DevDataSnapshot } from './parsers';
 
@@ -39,6 +39,6 @@ export async function loadDevData(kind: DevDataKind): Promise<DevDataResult> {
   }
   return {
     ok: false,
-    reason: 'No data in this build: run `npm run dev`, or build with DEVDATA_SNAPSHOT=1.',
+    reason: 'No data in this build: run `npm run dev`, or build without DEVDATA_SNAPSHOT=0.',
   };
 }
