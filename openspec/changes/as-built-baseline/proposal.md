@@ -27,6 +27,16 @@ The specs of `first-playable-alpha`, `gameplay-rulebook` and `story-four-acts` w
 - `debug-view`
 - `interface-decay`
 - `hud-motion`
+- `paint-grid`
+- `static-debt`
+- `item-flavor`
+- `feedback-effects`
+- `minimap`
+- `hud-widgets`
+- `boot-and-loader`
+- `collapse-ending`
+- `music-player`
+- `audio-ducking`
 
 ### Modified Capabilities
 

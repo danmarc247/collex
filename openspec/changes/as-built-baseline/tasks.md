@@ -15,6 +15,16 @@
 - [ ] 1.13 `debug-view`
 - [ ] 1.14 `interface-decay`
 - [ ] 1.15 `hud-motion`
+- [ ] 1.16 `paint-grid`
+- [ ] 1.17 `static-debt`
+- [ ] 1.18 `item-flavor`
+- [ ] 1.19 `feedback-effects`
+- [ ] 1.20 `minimap`
+- [ ] 1.21 `hud-widgets`
+- [ ] 1.22 `boot-and-loader`
+- [ ] 1.23 `collapse-ending`
+- [ ] 1.24 `music-player`
+- [ ] 1.25 `audio-ducking`
 
 ## 2. After review
 

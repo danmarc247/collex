@@ -1,0 +1,100 @@
+## ADDED Requirements
+
+### Requirement: Boot sequence
+The boot SHALL run in this order: start the intro loader, create the engine (WebGPU, or WebGL 2 with `forceWebGL=1`) and apply the look, load settings, the save and the story in parallel (the save and story are skipped in test mode), load the pluggable modules, create the game, finish the loader, publish the test hooks and set `ready` to true.
+
+#### Scenario: Normal boot
+- **WHEN** the page opens without parameters
+- **THEN** `ready` becomes true only after the game exists and the loader has been told to finish
+
+#### Scenario: Test boot
+- **WHEN** the page opens with `?test=1`
+- **THEN** no save and no story are read and the game starts from the seed
+
+### Requirement: Loader progress stages
+The intro loader SHALL show a percentage with three digits and a stage line: 24 percent "INITIALIZING WEBGPU PIPELINE", 52 percent "LOADING HEX LATTICE & AUDIO ENGINE", 84 percent "CALIBRATING 16 REGIONAL TILESETS", then 100 percent "SECTOR ZERO // SIGNAL LOCKED"; progress SHALL never go back, and the shown value SHALL ease toward the target by 12 percent of the gap per frame.
+
+#### Scenario: Monotonic
+- **WHEN** setProgress is called with 52 and then 30
+- **THEN** the target stays 52
+
+#### Scenario: Start state
+- **WHEN** the loader is created
+- **THEN** it shows "000%" and the stage "INIT // " followed by the build label in capitals
+
+### Requirement: Loader duration and dismissal
+The loader SHALL stay at least 900 ms, then dismiss once finish was called and the shown value is 99 or more; a failsafe timer set by finish (the rest of the 900 ms plus 260 ms, at least 340 ms) SHALL dismiss it even when animation frames are throttled; dismissal SHALL fade the loader for 460 ms, remove the intro-active body class, add intro-reveal and remove the element.
+
+#### Scenario: Fast load
+- **WHEN** finish is called after 200 ms
+- **THEN** the loader is dismissed no earlier than 900 ms after its start
+
+#### Scenario: Background tab
+- **WHEN** finish is called and animation frames stop
+- **THEN** the failsafe timer dismisses the loader anyway
+
+### Requirement: Loader skipped
+The loader SHALL NOT be created (every method does nothing) in test mode, in collapse preview (`?collapse=1`) or when no document exists; a stale loader element from a hot reload SHALL be removed on start.
+
+#### Scenario: Collapse preview
+- **WHEN** the page opens with `?collapse=1`
+- **THEN** no .intro-loader element is added
+
+#### Scenario: Hot reload
+- **WHEN** the loader starts while an old .intro-loader exists
+- **THEN** the old one is removed first
+
+### Requirement: Crash path
+Any uncaught error, unhandled rejection, boot failure or device loss SHALL abort the loader, set the hook `error` to "Name: message" (the first one stays), and show the overlay "System fault detected." with a hint, the build label and a Reload button.
+
+#### Scenario: Boot failure
+- **WHEN** engine creation throws
+- **THEN** `__game.error` holds the message and the overlay shows the Reload button
+
+#### Scenario: Second error
+- **WHEN** a second error follows the first
+- **THEN** `error` keeps the first message
+
+### Requirement: Title menu
+The title screen SHALL offer DEPLOY TO ZONE, ENTER OUTPOST-04 and SETTINGS, a hint line and the build label. ENTER OUTPOST-04 SHALL start play where the save left off; DEPLOY TO ZONE SHALL do the same, except that in the hub it SHALL first travel to the tenement sector with a fade; SETTINGS SHALL open the settings dialog.
+
+#### Scenario: Deploy from hub
+- **WHEN** DEPLOY TO ZONE is pressed while the run is in the hub
+- **THEN** the sim deploys to tenement, the screen fades and play starts
+
+#### Scenario: Enter outpost
+- **WHEN** ENTER OUTPOST-04 is pressed
+- **THEN** play starts in the current scene and the audio context is unlocked
+
+### Requirement: Start in test mode
+In test mode the flow SHALL begin in the playing state, skipping the title screen; otherwise it SHALL begin on the title.
+
+#### Scenario: Test URL
+- **WHEN** `?test=1` is opened
+- **THEN** the flow state is playing at once
+
+#### Scenario: Normal URL
+- **WHEN** the page opens without test
+- **THEN** the title menu shows with its first button focused
+
+### Requirement: Boot URL effects beyond the hooks
+`?collapse=1` SHALL start play and the collapse sequence straight away; `?tileset=<id>` SHALL force that regional tileset for every level; `?quality=<tier>` SHALL override the tier; the FPS readout SHALL be offered only in a development build outside test mode.
+
+#### Scenario: Collapse preview
+- **WHEN** `?collapse=1` is opened
+- **THEN** the flow is playing and the collapse phase is running without a loader
+
+#### Scenario: Bad tileset
+- **WHEN** `?tileset=nope` is opened
+- **THEN** the override is ignored and tilesets resolve normally
+
+### Requirement: Deploying from the atlas
+Choosing a zone in the world atlas SHALL reload the page with scene and tileset parameters set on the current URL, keeping the other parameters.
+
+#### Scenario: Deploy
+- **WHEN** the player deploys to a tenement tileset from the atlas on `?seed=7`
+- **THEN** the page reloads with seed 7, scene and tileset set
+
+#### Scenario: Other parameters
+- **WHEN** the URL already has `forceWebGL=1`
+- **THEN** it stays after the reload

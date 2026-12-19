@@ -1,0 +1,122 @@
+## ADDED Requirements
+
+### Requirement: Hotbar
+The hotbar SHALL sit at the bottom centre during play and show five slots: LMB (named after the equipped weapon class in capitals, BATON when none), RMB ATTACK, SPC DODGE, Q STIM and I GEAR; the Q and I slots SHALL be clickable and act as the key does.
+
+#### Scenario: Weapon name
+- **WHEN** a shotgun is equipped
+- **THEN** the first slot reads SHOTGUN
+
+#### Scenario: Click
+- **WHEN** the STIM slot is clicked
+- **THEN** a useStim command is sent as if Q was pressed
+
+### Requirement: Hotbar dimming and badges
+The DODGE slot SHALL dim while energy is below 25 and the STIM slot while no stim is left; the STIM badge SHALL always show the stim count and the GEAR badge SHALL show the number of carried items only when it is above 0.
+
+#### Scenario: Low energy
+- **WHEN** energy is 22
+- **THEN** the dodge slot has the class hb-dim
+
+#### Scenario: Empty bag
+- **WHEN** the player carries no items
+- **THEN** the GEAR badge is hidden
+
+### Requirement: Controls hint strip
+A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/C or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
+
+#### Scenario: Normal window
+- **WHEN** the window is 900 px high during play
+- **THEN** all ten hints show
+
+#### Scenario: Short window
+- **WHEN** the window is 560 px high
+- **THEN** the strip is not displayed
+
+### Requirement: Health and energy bars
+The bottom-left bars SHALL show health and energy as "current / max" (each rounded up) with a fill width in percent and a progressbar role; labels follow the decay state.
+
+#### Scenario: Half health
+- **WHEN** hp is 37.2 of 80
+- **THEN** the text is "38 / 80", the fill is 47 percent and aria-valuenow is 47
+
+#### Scenario: Decayed label
+- **WHEN** the interface decay changes the label set
+- **THEN** the bar labels change while the values stay
+
+### Requirement: Stats overlay
+A GPU, CPU and FPS performance overlay (stats-gl) SHALL be mounted at the bottom right, 12 px from both edges, visible at start, and SHALL be absent in test mode; it SHALL toggle through the debug view action "toggle_stats" or the `stats:toggle` bus event.
+
+#### Scenario: Normal boot
+- **WHEN** the game starts without `?test=1`
+- **THEN** the overlay is shown and updated every frame
+
+#### Scenario: Test mode
+- **WHEN** the game starts with `?test=1`
+- **THEN** no overlay element exists and toggle returns false
+
+### Requirement: FPS readout
+A small "N fps" text SHALL appear beside the minimap only when the game option showFps is on and the smoothed rate is above 0.
+
+#### Scenario: Option off
+- **WHEN** showFps is off
+- **THEN** the element is hidden
+
+#### Scenario: Option on
+- **WHEN** showFps is on at 59.6 fps
+- **THEN** the text reads "60 fps"
+
+### Requirement: Enemy health bars
+A bar SHALL float above every awake living enemy that is the boss, an elite or damaged, within 18 m of the focus, at most 16 at a time, anchored 2.05 m above ground (2.4 m for elites); elite bars SHALL show "ELITE KIND" above the fill and ordinary bars only the fill.
+
+#### Scenario: Damaged grunt
+- **WHEN** an awake non-elite enemy has 40 of 50 hp and is 10 m away
+- **THEN** a bar with an 80 percent fill and no name shows over it
+
+#### Scenario: Undamaged grunt
+- **WHEN** a non-elite enemy is at full health
+- **THEN** it has no bar
+
+### Requirement: Boss bar
+While the Understudy is awake within 18 m, a bar named "THE UNDERSTUDY" SHALL show at the top centre with its health percent, and no floating bar SHALL be drawn over the boss; it SHALL hide when the boss is gone or out of range.
+
+#### Scenario: Boss fight
+- **WHEN** the Understudy has 60 percent hp
+- **THEN** the top bar fill is 60 percent
+
+#### Scenario: Boss dead
+- **WHEN** the Understudy dies
+- **THEN** the boss bar is hidden
+
+### Requirement: Barks
+A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on; each row SHALL last 6 s, at most 4 rows SHALL show (the oldest give way) and the store SHALL keep the latest 6 barks.
+
+#### Scenario: Five barks
+- **WHEN** five barks arrive within 2 s
+- **THEN** only the newest 4 rows are shown
+
+#### Scenario: Subtitles off
+- **WHEN** the setting is off and a bark arrives
+- **THEN** no row is created and the stack is hidden
+
+### Requirement: Loot labels
+An item drop within 14 m of the focus SHALL show a label with the item name, its tier name and tier pips in the tier colour, at 0.9 m above ground, at most 14 at a time; the border SHALL be dashed for tier 1, solid for tiers 2 and 3 and double from tier 4.
+
+#### Scenario: Relic drop
+- **WHEN** a tier 4 relic lies 5 m away
+- **THEN** its label has a double border and its name
+
+#### Scenario: Far drop
+- **WHEN** a drop lies 20 m away
+- **THEN** it has no label
+
+### Requirement: Floating texts
+Floating numbers and pickup texts SHALL use pooled elements that are reused, hidden when released, and positioned by a translate in pixels; a new text SHALL play a 0.16 s pop-in. Their spawn, size and lifetime are defined by the feedback-effects capability.
+
+#### Scenario: Reuse
+- **WHEN** a text expires and another spawns in the same frame
+- **THEN** the same element is reused and no node is added
+
+#### Scenario: Pop
+- **WHEN** a new text first appears
+- **THEN** it carries the class float-new for the pop animation
