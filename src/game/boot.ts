@@ -5,6 +5,7 @@ import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
 import { createGame } from './game';
 import { type GameHooks, stats } from './hooks';
+import { startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
 import { loadRawSave, loadSettings, loadStory } from './storage';
 
@@ -73,12 +74,15 @@ window.addEventListener('error', (e) => fail(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 
 async function boot(): Promise<void> {
+  const loader = startIntroLoader(!testMode && !collapsePreview);
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
+  loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
   const { renderer, backend } = await createEngine(canvas, forceWebGL);
   applyLook(renderer);
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
+  loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
   const [settings, rawSave, story] = await Promise.all([
     loadSettings(),
     testMode ? Promise.resolve(undefined) : loadRawSave(),
@@ -91,6 +95,7 @@ async function boot(): Promise<void> {
     base: import.meta.env.BASE_URL,
     warn: (name, reason) => console.warn(`module ${name} unavailable`, reason),
   });
+  loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
   const game = await createGame({
     canvas,
     hudRoot,
@@ -106,6 +111,7 @@ async function boot(): Promise<void> {
     collapsePreview,
     showFps: import.meta.env.DEV && !testMode,
   });
+  loader.finish();
   Object.assign(hooks, {
     snapshot: game.snapshot,
     step: game.step,
