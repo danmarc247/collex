@@ -57,7 +57,7 @@ Color map previews across all **91** PBR texture sets (273 WebP maps: `_color`, 
 | ![acg_b5_Rock045](public/assets/textures/acg_b5_Rock045_color.webp) | `acg_b5_Rock045` | 2m | `color / normal / orm` | 1037.5 KB | Kit / Architectural detail |
 | ![acg_b5_Tiles125](public/assets/textures/acg_b5_Tiles125_color.webp) | `acg_b5_Tiles125` | 2m | `color / normal / orm` | 365.3 KB | Kit / Architectural detail |
 | ![acg_b6_Bricks055](public/assets/textures/acg_b6_Bricks055_color.webp) | `acg_b6_Bricks055` | 2m | `color / normal / orm` | 677.7 KB | Kit / Architectural detail |
-| ![acg_b6_Concrete033](public/assets/textures/acg_b6_Concrete033_color.webp) | `acg_b6_Concrete033` | 2m | `color / normal / orm` | 717.8 KB | Kit / Architectural detail |
+| ![acg_b6_Concrete033](public/assets/textures/acg_b6_Concrete033_color.webp) | `acg_b6_Concrete033` | 2m | `color / normal / orm` | 717.8 KB | Wall: `cyanotype_vault` |
 | ![acg_b6_Grate001](public/assets/textures/acg_b6_Grate001_color.webp) | `acg_b6_Grate001` | 2m | `color / normal / orm` | 579.2 KB | Kit / Architectural detail |
 | ![acg_b6_Metal032](public/assets/textures/acg_b6_Metal032_color.webp) | `acg_b6_Metal032` | 2m | `color / normal / orm` | 18.4 KB | Kit / Architectural detail |
 | ![acg_b6_Rock035](public/assets/textures/acg_b6_Rock035_color.webp) | `acg_b6_Rock035` | 2m | `color / normal / orm` | 1063.6 KB | Kit / Architectural detail |
@@ -91,7 +91,7 @@ Color map previews across all **91** PBR texture sets (273 WebP maps: `_color`, 
 | ![ph_b4_stone_brick_wall_001](public/assets/textures/ph_b4_stone_brick_wall_001_color.webp) | `ph_b4_stone_brick_wall_001` | custom | `color / normal / orm` | 661.2 KB | Supplemental PBR scan |
 | ![ph_b5_asphalt_02](public/assets/textures/ph_b5_asphalt_02_color.webp) | `ph_b5_asphalt_02` | 2m | `color / normal / orm` | 1075.4 KB | Kit / Architectural detail |
 | ![ph_b5_brick_wall_001](public/assets/textures/ph_b5_brick_wall_001_color.webp) | `ph_b5_brick_wall_001` | 2m | `color / normal / orm` | 524.0 KB | Kit / Architectural detail |
-| ![ph_b5_concrete_wall_007](public/assets/textures/ph_b5_concrete_wall_007_color.webp) | `ph_b5_concrete_wall_007` | 2m | `color / normal / orm` | 238.4 KB | Kit / Architectural detail |
+| ![ph_b5_concrete_wall_007](public/assets/textures/ph_b5_concrete_wall_007_color.webp) | `ph_b5_concrete_wall_007` | 2m | `color / normal / orm` | 238.4 KB | Wall: `subdeck_media` |
 | ![ph_b5_green_metal_rust](public/assets/textures/ph_b5_green_metal_rust_color.webp) | `ph_b5_green_metal_rust` | 2m | `color / normal / orm` | 70.8 KB | Kit / Architectural detail |
 | ![ph_b5_mossy_stone_wall](public/assets/textures/ph_b5_mossy_stone_wall_color.webp) | `ph_b5_mossy_stone_wall` | 2m | `color / normal / orm` | 810.8 KB | Kit / Architectural detail |
 | ![ph_b5_rusty_metal_05](public/assets/textures/ph_b5_rusty_metal_05_color.webp) | `ph_b5_rusty_metal_05` | 2m | `color / normal / orm` | 278.7 KB | Kit / Architectural detail |
@@ -102,7 +102,7 @@ Color map previews across all **91** PBR texture sets (273 WebP maps: `_color`, 
 | ![ph_b6_grey_stone_path](public/assets/textures/ph_b6_grey_stone_path_color.webp) | `ph_b6_grey_stone_path` | 2m | `color / normal / orm` | 601.2 KB | Kit / Architectural detail |
 | ![ph_b6_rusty_painted_metal](public/assets/textures/ph_b6_rusty_painted_metal_color.webp) | `ph_b6_rusty_painted_metal` | 2m | `color / normal / orm` | 103.8 KB | Kit / Architectural detail |
 | ![ph_b7_asphalt_01](public/assets/textures/ph_b7_asphalt_01_color.webp) | `ph_b7_asphalt_01` | 2m | `color / normal / orm` | 880.7 KB | Kit / Architectural detail |
-| ![ph_b7_chipped_concrete](public/assets/textures/ph_b7_chipped_concrete_color.webp) | `ph_b7_chipped_concrete` | 2m | `color / normal / orm` | 530.6 KB | Kit / Architectural detail |
+| ![ph_b7_chipped_concrete](public/assets/textures/ph_b7_chipped_concrete_color.webp) | `ph_b7_chipped_concrete` | 2m | `color / normal / orm` | 530.6 KB | Wall: `corroded_noir` |
 | ![ph_b7_cliff_side](public/assets/textures/ph_b7_cliff_side_color.webp) | `ph_b7_cliff_side` | 2m | `color / normal / orm` | 542.3 KB | Kit / Architectural detail |
 | ![ph_b7_interior_tiles](public/assets/textures/ph_b7_interior_tiles_color.webp) | `ph_b7_interior_tiles` | 2m | `color / normal / orm` | 173.7 KB | Kit / Architectural detail |
 | ![ph_b8_anti_skid_tiles](public/assets/textures/ph_b8_anti_skid_tiles_color.webp) | `ph_b8_anti_skid_tiles` | custom | `color / normal / orm` | 225.9 KB | Supplemental PBR scan |
@@ -111,13 +111,13 @@ Color map previews across all **91** PBR texture sets (273 WebP maps: `_color`, 
 | ![ph_b8_asbestos_sheet_02](public/assets/textures/ph_b8_asbestos_sheet_02_color.webp) | `ph_b8_asbestos_sheet_02` | custom | `color / normal / orm` | 198.9 KB | Supplemental PBR scan |
 | ![ph_b8_asphalt_04](public/assets/textures/ph_b8_asphalt_04_color.webp) | `ph_b8_asphalt_04` | custom | `color / normal / orm` | 630.1 KB | Supplemental PBR scan |
 | ![ph_b8_asphalt_05](public/assets/textures/ph_b8_asphalt_05_color.webp) | `ph_b8_asphalt_05` | custom | `color / normal / orm` | 882.1 KB | Supplemental PBR scan |
-| ![ph_concrete_damaged](public/assets/textures/ph_concrete_damaged_color.webp) | `ph_concrete_damaged` | 2.5m | `color / normal / orm` | 271.6 KB | Floor: `splintered_web`<br>Wall: `projection_sanctuary`, `hub_gallery`, `hub_collapse`, `corroded_noir`, `subdeck_media`, `bloom_gallery`, `synaptic_cortex`, `cyanotype_vault`, `triptych_monolith`, `polarized_prism` |
+| ![ph_concrete_damaged](public/assets/textures/ph_concrete_damaged_color.webp) | `ph_concrete_damaged` | 2.5m | `color / normal / orm` | 271.6 KB | Floor: `splintered_web`<br>Wall: `hub_gallery`, `hub_collapse`, `bloom_gallery`, `synaptic_cortex`, `triptych_monolith`, `polarized_prism` |
 | ![ph_concrete_tiles](public/assets/textures/ph_concrete_tiles_color.webp) | `ph_concrete_tiles` | 2m | `color / normal / orm` | 204.7 KB | Wall: `hub_bleach`, `white_void`, `schematic_vellum`, `frost_monolith` |
 | ![ph_cracked_concrete](public/assets/textures/ph_cracked_concrete_color.webp) | `ph_cracked_concrete` | 3.5m | `color / normal / orm` | 467.6 KB | Floor: `sodium_lightbox`, `cyanotype_vault`, `frost_monolith` |
 | ![ph_extra_clean_asphalt](public/assets/textures/ph_extra_clean_asphalt_color.webp) | `ph_extra_clean_asphalt` | 3m | `color / normal / orm` | 436.3 KB | Floor: `projection_sanctuary` |
 | ![ph_extra_dark_rock](public/assets/textures/ph_extra_dark_rock_color.webp) | `ph_extra_dark_rock` | 3.5m | `color / normal / orm` | 417.8 KB | Floor: `polarized_prism` |
 | ![ph_extra_metal_grate_rusty](public/assets/textures/ph_extra_metal_grate_rusty_color.webp) | `ph_extra_metal_grate_rusty` | 2.5m | `color / normal / orm` | 630.2 KB | Floor: `hub_foundry` |
-| ![ph_extra_ribbed_concrete_wall](public/assets/textures/ph_extra_ribbed_concrete_wall_color.webp) | `ph_extra_ribbed_concrete_wall` | 3m | `color / normal / orm` | 619.4 KB | Floor: `hub_gallery` |
+| ![ph_extra_ribbed_concrete_wall](public/assets/textures/ph_extra_ribbed_concrete_wall_color.webp) | `ph_extra_ribbed_concrete_wall` | 3m | `color / normal / orm` | 619.4 KB | Floor: `hub_gallery`<br>Wall: `projection_sanctuary` |
 | ![ph_hangar_concrete](public/assets/textures/ph_hangar_concrete_color.webp) | `ph_hangar_concrete` | 3m | `color / normal / orm` | 327.1 KB | Floor: `subdeck_media` |
 | ![ph_metal_plate](public/assets/textures/ph_metal_plate_color.webp) | `ph_metal_plate` | 2m | `color / normal / orm` | 63.3 KB | Floor: `astrolabe_abyss`<br>Wall: `hub_foundry`, `sodium_lightbox`, `ferrofluid_forge`, `amber_dew`, `wet_room_finale` |
 | ![ph_painted_concrete](public/assets/textures/ph_painted_concrete_color.webp) | `ph_painted_concrete` | 3m | `color / normal / orm` | 755.8 KB | Floor: `corroded_noir` |
@@ -138,10 +138,10 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 
 | Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Mural | Prop Set (8 Slots) |
 |---|---|---|---|---|---|---|---|
-| **OUTPOST** (NOIR) | **HUB I // PROJECTION SANCTUARY**<br>`projection_sanctuary` | `#000000` `#101317` `#14171C` `#18E0D0` `#C82458` | `ph_extra_clean_asphalt` (light_river) | `ph_concrete_damaged` (waterfall_projection) | `biome_hub_projection_frame.glb` (24.3 KB) | `mural_projection_waterfall.webp` | `crate`: `ph_b6_wooden_military_crate`<br>`barrel`: `ph_b6_metal_jerrycan`<br>`barrel_red`: `ph_b7_metal_jerrycan`<br>`dumpster`: `grit_b2_oil_drum_cluster`<br>`ac_unit`: `grit_b2_exhaust_manifold`<br>`terminal`: `grit_b2_breaker_cabinet`<br>`floodlight_stand`: `ph_b6_tool_cart`<br>`rubble`: `grit_b2_rebar_barricade` |
-| **ZONE** (NOIR) | **CORRODED NOIR**<br>`corroded_noir` | `#000000` `#2A2E33` `#282B30` `#E6E8EC` `#FF2442` | `ph_painted_concrete` (honeycomb_noir) | `ph_concrete_damaged` (corroded_conduit) | `biome_corroded_pylon.glb` (37.7 KB) | `mural_scanline_monolith.webp` | `crate`: `ph_b6_plastic_crate_01`<br>`barrel`: `ph_b6_industrial_pastic_container`<br>`barrel_red`: `ph_b7_jug_01`<br>`dumpster`: `ph_b6_sledgehammer_01`<br>`ac_unit`: `ph_b6_pipe_wrench`<br>`terminal`: `ph_b7_screwdriver`<br>`floodlight_stand`: `ph_b7_pliers`<br>`rubble`: `ph_b7_hatchet` |
-| **ZONE** (NOIR) | **SUB-DECK MEDIA**<br>`subdeck_media` | `#020408` `#24292E` `#282D34` `#5CAED8` `#C89228` | `ph_hangar_concrete` (subdeck_caustic) | `ph_concrete_damaged` (cellular_media) | `subdeck_numbered_column.glb` (24.0 KB) | `mural_subdeck_media.webp` | `crate`: `ph_b3_hand_truck`<br>`barrel`: `ph_Barrel_02`<br>`barrel_red`: `ph_b3_fire_hydrant`<br>`dumpster`: `ph_trashbag`<br>`ac_unit`: `ph_b5_modular_industrial_pipes_01`<br>`terminal`: `ph_b3_korean_public_payphone_01`<br>`floodlight_stand`: `ph_security_light`<br>`rubble`: `ph_b5_WetFloorSign_01` |
-| **ZONE** (NOIR) | **CYANOTYPE VAULT**<br>`cyanotype_vault` | `#020816` `#0E2248` `#0C1E3C` `#DCE8F5` `#102854` | `ph_cracked_concrete` (cyanotype_mosaic) | `ph_concrete_damaged` (cyanotype_wall) | `biome_cyanotype_arch.glb` (25.9 KB) | `mural_cyanotype_cells.webp` | `crate`: `ph_b3_industrial_storage_cart`<br>`barrel`: `ph_Barrel_01`<br>`barrel_red`: `ph_small_lpg_tank`<br>`dumpster`: `ph_b5_drawer_cabinet`<br>`ac_unit`: `ph_b3_power_box_01`<br>`terminal`: `ph_vintage_spacecraft_instrument`<br>`floodlight_stand`: `ph_security_light`<br>`rubble`: `ph_concrete_road_barrier` |
+| **OUTPOST** (NOIR) | **HUB I // PROJECTION SANCTUARY**<br>`projection_sanctuary` | `#000000` `#101317` `#14171C` `#18E0D0` `#C82458` | `ph_extra_clean_asphalt` (light_river) | `ph_extra_ribbed_concrete_wall` (waterfall_projection) | `biome_hub_projection_frame.glb` (24.3 KB) | `mural_projection_waterfall.webp` | `crate`: `ph_b6_wooden_military_crate`<br>`barrel`: `ph_b6_metal_jerrycan`<br>`barrel_red`: `ph_b7_metal_jerrycan`<br>`dumpster`: `grit_b2_oil_drum_cluster`<br>`ac_unit`: `grit_b2_exhaust_manifold`<br>`terminal`: `grit_b2_breaker_cabinet`<br>`floodlight_stand`: `ph_b6_tool_cart`<br>`rubble`: `grit_b2_rebar_barricade` |
+| **ZONE** (NOIR) | **CORRODED NOIR**<br>`corroded_noir` | `#000000` `#2A2E33` `#282B30` `#E6E8EC` `#FF2442` | `ph_painted_concrete` (honeycomb_noir) | `ph_b7_chipped_concrete` (corroded_conduit) | `biome_corroded_pylon.glb` (37.7 KB) | `mural_scanline_monolith.webp` | `crate`: `ph_b8_plastic_crate_02`<br>`barrel`: `ph_Barrel_01`<br>`barrel_red`: `ph_small_lpg_tank`<br>`dumpster`: `grit_noir_sump_pump`<br>`ac_unit`: `grit_noir_conduit_junction`<br>`terminal`: `grit_noir_callbox`<br>`floodlight_stand`: `ph_b5_flood_lights`<br>`rubble`: `grit_b2_rebar_barricade` |
+| **ZONE** (NOIR) | **SUB-DECK MEDIA**<br>`subdeck_media` | `#020408` `#24292E` `#282D34` `#5CAED8` `#C89228` | `ph_hangar_concrete` (subdeck_caustic) | `ph_b5_concrete_wall_007` (cellular_media) | `subdeck_numbered_column.glb` (24.0 KB) | `mural_subdeck_media.webp` | `crate`: `ph_b3_hand_truck`<br>`barrel`: `ph_Barrel_02`<br>`barrel_red`: `ph_b3_fire_hydrant`<br>`dumpster`: `ph_trashbag`<br>`ac_unit`: `ph_b5_modular_industrial_pipes_01`<br>`terminal`: `ph_b3_korean_public_payphone_01`<br>`floodlight_stand`: `ph_security_light`<br>`rubble`: `ph_b5_WetFloorSign_01` |
+| **ZONE** (NOIR) | **CYANOTYPE VAULT**<br>`cyanotype_vault` | `#020816` `#0E2248` `#0C1E3C` `#DCE8F5` `#102854` | `ph_cracked_concrete` (cyanotype_mosaic) | `acg_b6_Concrete033` (cyanotype_wall) | `biome_cyanotype_arch.glb` (25.9 KB) | `mural_cyanotype_cells.webp` | `crate`: `ph_b3_industrial_storage_cart`<br>`barrel`: `ph_Barrel_01`<br>`barrel_red`: `ph_small_lpg_tank`<br>`dumpster`: `ph_b5_drawer_cabinet`<br>`ac_unit`: `ph_b3_power_box_01`<br>`terminal`: `ph_vintage_spacecraft_instrument`<br>`floodlight_stand`: `ph_security_light`<br>`rubble`: `ph_concrete_road_barrier` |
 
 ### INSTALLMENT II — FOUNDRY & FERROFLUID
 
@@ -304,15 +304,15 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `grit_b2_breaker_cabinet.glb` | Sci-Fi Custom | 4 tileset slots (terminal, dumpster) | 53.6 KB |
 | `grit_b2_exhaust_manifold.glb` | Sci-Fi Custom | 4 tileset slots (ac_unit) | 51.1 KB |
 | `grit_b2_oil_drum_cluster.glb` | Sci-Fi Custom | 3 tileset slots (dumpster, barrel, barrel_red) | 53.7 KB |
-| `grit_b2_rebar_barricade.glb` | Sci-Fi Custom | 3 tileset slots (rubble, dumpster) | 48.0 KB |
+| `grit_b2_rebar_barricade.glb` | Sci-Fi Custom | 4 tileset slots (rubble, dumpster) | 48.0 KB |
 | `grit_drop_coat_bundle.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 37.2 KB |
 | `grit_drop_helmet_shell.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 45.6 KB |
 | `grit_drop_pauldron_plate.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 53.9 KB |
 | `grit_drop_relay_core.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 43.5 KB |
-| `grit_noir_callbox.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 47.9 KB |
-| `grit_noir_conduit_junction.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 52.9 KB |
+| `grit_noir_callbox.glb` | Sci-Fi Custom | 1 tileset slots (terminal) | 47.9 KB |
+| `grit_noir_conduit_junction.glb` | Sci-Fi Custom | 1 tileset slots (ac_unit) | 52.9 KB |
 | `grit_noir_grate_hatch.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 50.8 KB |
-| `grit_noir_sump_pump.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 51.3 KB |
+| `grit_noir_sump_pump.glb` | Sci-Fi Custom | 1 tileset slots (dumpster) | 51.3 KB |
 | `grit_pickup_alloy_ingot.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 36.7 KB |
 | `grit_pickup_cipher_module.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 37.0 KB |
 | `grit_pickup_scrip_case.glb` | Sci-Fi Custom | Standalone sci-fi kit prop | 38.8 KB |
@@ -339,7 +339,7 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `ph_b4_worn_metal_rack.glb` | Poly Haven CC0 | 1 tileset slots (dumpster) | 234.3 KB |
 | `ph_b5_drawer_cabinet.glb` | Poly Haven CC0 | 2 tileset slots (dumpster) | 160.8 KB |
 | `ph_b5_drill_press_01.glb` | Poly Haven CC0 | 1 tileset slots (ac_unit) | 309.8 KB |
-| `ph_b5_flood_lights.glb` | Poly Haven CC0 | 2 tileset slots (floodlight_stand) | 452.8 KB |
+| `ph_b5_flood_lights.glb` | Poly Haven CC0 | 3 tileset slots (floodlight_stand) | 452.8 KB |
 | `ph_b5_hanging_industrial_lamp.glb` | Poly Haven CC0 | 2 tileset slots (floodlight_stand) | 397.7 KB |
 | `ph_b5_industrial_caged_sconce.glb` | Poly Haven CC0 | 1 tileset slots (floodlight_stand) | 350.7 KB |
 | `ph_b5_modular_electricity_poles.glb` | Poly Haven CC0 | 1 tileset slots (floodlight_stand) | 557.5 KB |
@@ -347,30 +347,30 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `ph_b5_old_military_compressor.glb` | Poly Haven CC0 | 2 tileset slots (ac_unit) | 362.7 KB |
 | `ph_b5_steel_frame_shelves_02.glb` | Poly Haven CC0 | 2 tileset slots (dumpster) | 173.2 KB |
 | `ph_b5_WetFloorSign_01.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 103.3 KB |
-| `ph_b6_industrial_pastic_container.glb` | Poly Haven CC0 | 3 tileset slots (barrel) | 231.9 KB |
+| `ph_b6_industrial_pastic_container.glb` | Poly Haven CC0 | 2 tileset slots (barrel) | 231.9 KB |
 | `ph_b6_metal_jerrycan.glb` | Poly Haven CC0 | 2 tileset slots (barrel) | 436.6 KB |
-| `ph_b6_pipe_wrench.glb` | Poly Haven CC0 | 3 tileset slots (rubble, ac_unit) | 560.1 KB |
-| `ph_b6_plastic_crate_01.glb` | Poly Haven CC0 | 2 tileset slots (crate) | 434.1 KB |
-| `ph_b6_sledgehammer_01.glb` | Poly Haven CC0 | 2 tileset slots (dumpster) | 231.3 KB |
+| `ph_b6_pipe_wrench.glb` | Poly Haven CC0 | 2 tileset slots (rubble, ac_unit) | 560.1 KB |
+| `ph_b6_plastic_crate_01.glb` | Poly Haven CC0 | 1 tileset slots (crate) | 434.1 KB |
+| `ph_b6_sledgehammer_01.glb` | Poly Haven CC0 | 1 tileset slots (dumpster) | 231.3 KB |
 | `ph_b6_tool_cart.glb` | Poly Haven CC0 | 4 tileset slots (floodlight_stand) | 353.9 KB |
 | `ph_b6_wooden_military_crate.glb` | Poly Haven CC0 | 2 tileset slots (crate) | 399.3 KB |
 | `ph_b7_adjustable_wrench.glb` | Poly Haven CC0 | 2 tileset slots (terminal, floodlight_stand) | 434.5 KB |
 | `ph_b7_bench_vice_01.glb` | Poly Haven CC0 | 2 tileset slots (crate) | 395.2 KB |
-| `ph_b7_hatchet.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 228.7 KB |
-| `ph_b7_jug_01.glb` | Poly Haven CC0 | 2 tileset slots (barrel_red) | 104.1 KB |
+| `ph_b7_hatchet.glb` | Poly Haven CC0 | 1 tileset slots (rubble) | 228.7 KB |
+| `ph_b7_jug_01.glb` | Poly Haven CC0 | 1 tileset slots (barrel_red) | 104.1 KB |
 | `ph_b7_metal_jerrycan.glb` | Poly Haven CC0 | 3 tileset slots (barrel_red) | 436.6 KB |
 | `ph_b7_pipe_wrench.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 560.1 KB |
-| `ph_b7_pliers.glb` | Poly Haven CC0 | 2 tileset slots (terminal, floodlight_stand) | 251.8 KB |
-| `ph_b7_screwdriver.glb` | Poly Haven CC0 | 3 tileset slots (rubble, terminal) | 193.9 KB |
+| `ph_b7_pliers.glb` | Poly Haven CC0 | 1 tileset slots (terminal) | 251.8 KB |
+| `ph_b7_screwdriver.glb` | Poly Haven CC0 | 2 tileset slots (rubble) | 193.9 KB |
 | `ph_b8_metal_jerrycan_green.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 402.1 KB |
 | `ph_b8_modular_electricity_poles.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 557.5 KB |
 | `ph_b8_old_military_compressor.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 362.7 KB |
-| `ph_b8_plastic_crate_02.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 226.6 KB |
+| `ph_b8_plastic_crate_02.glb` | Poly Haven CC0 | 1 tileset slots (crate) | 226.6 KB |
 | `ph_b8_plastic_crate_03.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 421.2 KB |
 | `ph_b8_plastic_jerrycan.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 384.4 KB |
 | `ph_b8_steel_frame_shelves_03.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 191.8 KB |
 | `ph_b8_street_lamp_02.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 187.2 KB |
-| `ph_Barrel_01.glb` | Poly Haven CC0 | 4 tileset slots (barrel) | 334.3 KB |
+| `ph_Barrel_01.glb` | Poly Haven CC0 | 5 tileset slots (barrel) | 334.3 KB |
 | `ph_Barrel_02.glb` | Poly Haven CC0 | 5 tileset slots (barrel) | 156.6 KB |
 | `ph_barrel_03.glb` | Poly Haven CC0 | 2 tileset slots (barrel) | 87.1 KB |
 | `ph_barrel_stove.glb` | Poly Haven CC0 | 2 tileset slots (barrel_red) | 117.6 KB |
@@ -387,7 +387,7 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `ph_security_camera_01.glb` | Poly Haven CC0 | 1 tileset slots (floodlight_stand) | 185.2 KB |
 | `ph_security_camera_02.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 152.6 KB |
 | `ph_security_light.glb` | Poly Haven CC0 | 5 tileset slots (floodlight_stand) | 399.6 KB |
-| `ph_small_lpg_tank.glb` | Poly Haven CC0 | 6 tileset slots (barrel_red) | 414.7 KB |
+| `ph_small_lpg_tank.glb` | Poly Haven CC0 | 7 tileset slots (barrel_red) | 414.7 KB |
 | `ph_steel_frame_shelves_01.glb` | Poly Haven CC0 | 1 tileset slots (crate) | 67.3 KB |
 | `ph_street_lamp_01.glb` | Poly Haven CC0 | 1 tileset slots (floodlight_stand) | 72.7 KB |
 | `ph_television_02.glb` | Poly Haven CC0 | 2 tileset slots (terminal) | 139.7 KB |

@@ -769,3 +769,121 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 | `AGENTS.md`, Default picks | navigation with `recast-navigation`, physics with Rapier | the simulation moves on its own flow field (`src/sim/nav.ts`) and hex collision; the `three-pathfinding` navmesh is built without live callers, and `rapier.ts` is lazy-loaded only on explicit debug demand |
 | `AGENTS.md` rule 6 | free and open source packages only | `gsap` (GSAP Standard licence) is installed and used (bead `Collex-reg`), alongside AGPL-3.0 `@yantra-core/sutra` |
 | `AGENTS.md` rule 12 | branch and pull request | the owner works on `main` (bead `Collex-jv3`) |
+
+## 14. System & Execution Relationship Maps
+
+### 14.1 Super-Quick Execution & Smooth Professional Movement Pipeline
+
+How a single player input achieves sub-2-frame responsiveness, zero-snag locomotion, and 60–120 FPS frame stability:
+
+```mermaid
+flowchart LR
+  subgraph Input["1. Zero-Thrash Input (src/engine/input.ts)"]
+    KBD["WASD / 1-4 / Space / Gamepad"]
+    PTR["Pointer (ResizeObserver cached bounds)"]
+    BUF["8-Step Action Buffer (dodge, attack, skill)"]
+    KBD --> BUF
+    PTR --> BUF
+  end
+
+  subgraph Sim["2. Deterministic 1/60s Sim (src/sim/step.ts, < 4 ms)"]
+    ACC["Asymmetric Accel & Dry Zero-Overshoot Stop"]
+    SLIDE["Tangential Wall Slide & Hex-Corner Glide"]
+    TRAC["Surface / Paint / Ferrofluid Traction"]
+    CANCEL["Dodge Attack-Cancel & I-Frames"]
+    NAV["String-Pulled Click-to-Move (0-frame WASD override)"]
+    BUF --> ACC --> SLIDE --> TRAC --> CANCEL
+    NAV --> ACC
+  end
+
+  subgraph Interp["3. Sub-Pixel Render Sync (src/game/view/actors/)"]
+    LERP["alpha = acc / STEP: lerp(PrevPos, Pos)"]
+    SLERP["Shortest-Arc Facing + Damped Turn-Bank Lean"]
+    CAM["Critically Damped Spring Camera (0.08-0.2s)"]
+    GHOST["Deterministic Dodge Afterimages (mid+ TSL)"]
+    CANCEL --> LERP --> SLERP --> CAM
+    CANCEL --> GHOST
+  end
+
+  subgraph GPU["4. 60 FPS Render & HUD (src/engine/look.ts, src/game/hud/)"]
+    INST["InstancedMesh Batches (<= 120 draw calls)"]
+    POOL["Pooled Particles, FlashLights & WorldText"]
+    HUD["Signature-Memoized D3 / GSAP HUD (0 layout thrash)"]
+    CAM --> INST --> POOL --> HUD
+  end
+```
+
+### 14.2 Act I Hub (`Outpost-04`) & Sector 01 Core Gameplay Loop
+
+```mermaid
+flowchart TD
+  subgraph Hub["Outpost-04: Projection Sanctuary (Act I Hub)"]
+    ROT["Central Rotunda + Sector 01 Tactical Hologram"]
+    TRIAD["Living NPC Triad (Pell, Solis, Kroll + Crew Routines)"]
+    PROV["Ballistics Proving Bay (Dummies + Live DPS Telemetry)"]
+    CAL["Ailment & Skill Calibration Pads + Movement Course"]
+    STASH["Multi-Tab Stash + Loadout Presets + Quick-Prep"]
+    BOUNTY["Sector 01 Bounty Board & Threat Dossier"]
+    RACK["Physical Weapon Rack & 3D Rig Inspection Pad"]
+    WALL["Telemetry & Trophy Wall + Reactive Staging Cues"]
+    AUDIO["Spatial Hub Soundscape (Rain, Hum, Flicker Sync)"]
+  end
+
+  subgraph Sector["Sector 01: Corroded Noir (5-Wing Progression)"]
+    W1["Wings 1-4: Common Packs, Rares & Affixes"]
+    HAZ["Coolant Pools, Destructible Cover & Call-Boxes"]
+    BOSS["Wing 5: Capstone Boss (3 Phases + Stagger)"]
+    LOOT["Progressive Rarity Drops (Tier 1-3 + Skill Items)"]
+  end
+
+  ROT --> TRIAD & PROV & CAL & STASH & BOUNTY & RACK
+  BOUNTY -->|"Deploy via Warp Gate"| W1
+  W1 --> HAZ --> BOSS --> LOOT
+  LOOT -->|"Extraction (keep haul + advance state)"| WALL
+  LOOT -->|"Death (scrip penalty + countermeasure stock)"| TRIAD
+  WALL --> BOUNTY
+  STASH --> RACK
+```
+
+### 14.3 Combat, Skills, Ailments & Survival Passives Data Flow
+
+```mermaid
+flowchart LR
+  ITEMS["Equipped Gear & Rig Sockets (src/sim/items/)"]
+  SKILLS["1-2-3-4 Item-Granted Active Skills (sim/systems/skills.ts)"]
+  PASSIVES["8 Survival Passives (sim/systems/survivalPassives.ts)"]
+  AIL["Player & Enemy Ailments: Burn/Poison/Shock (sim/systems/ailments.ts)"]
+  EVENTS["Typed SimEvent Queue (src/sim/events.ts)"]
+
+  GLOW["Dynamic Player Light & TSL Emissive Glow (view/actors/playerGlow.ts)"]
+  VFX["Pooled Quarks VFX & Troika WorldText (view/fx/)"]
+  SFX["Pure Foley Audio & Flicker Cues (engine/audio/)"]
+  UI["Unified OverlayMachine + 3-Col Sheet + Skill Bar (game/hud/)"]
+
+  ITEMS -->|"grants"| SKILLS
+  ITEMS -->|"unlocks"| PASSIVES
+  SKILLS -->|"applies/counters"| AIL
+  PASSIVES -->|"mitigates/procs"| AIL
+  SKILLS & PASSIVES & AIL --> EVENTS
+  EVENTS -.->|"read-only"| GLOW & VFX & SFX & UI
+```
+
+### 14.4 Engineering Governance & Agentic Workflow Ownership
+
+```mermaid
+flowchart LR
+  OWNER(["Owner (GAME.md, MOOD.md, DESIGN.md)"])
+  OS["OpenSpec (openspec/changes/ & specs/)"]
+  BRIDGE["spec-beads-bridge.ts (Sequential Auto-Decompose)"]
+  BD["Beads + Dolt (.beads/)"]
+  AGENTS["Parallel Workers (Disjoint Paths, Scoped Checks)"]
+  LEAD["Lead Coordinator (Integration, Policy, Verify)"]
+  GATES["depcruise + Vitest + Playwright + OPA + spec:trace"]
+
+  OWNER --> OS
+  OS --> BRIDGE --> BD
+  BD -->|"bd ready --json"| LEAD
+  LEAD -->|"disjoint contracts"| AGENTS
+  AGENTS -->|"verified diffs"| LEAD
+  LEAD --> GATES -->|"pass"| BD
+```

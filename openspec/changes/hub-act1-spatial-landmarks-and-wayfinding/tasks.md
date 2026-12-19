@@ -1,0 +1,8 @@
+- [ ] 1.1 Implement color-coded floor conduit wayfinding strip meshes and stenciled zone markers in `src/game/view/level/`.
+- [ ] 1.2 Configure TSL emissive materials for Merchant, Gaffer, Supervisor, Proving Bay, and Warp Gate conduit color signatures.
+- [ ] 2.1 Build instanced station silhouettes and overhead industrial lightboxes with watertight ceiling boundaries.
+- [ ] 2.2 Construct central rotunda Sector 01 Tactical Hologram Diorama with TSL wireframe and scanline node shaders.
+- [ ] 2.3 Wire read-only ECS snapshot data for 5 Sector 01 wings and Boss threat status into the diorama component.
+- [ ] 3.1 Add atmospheric micro-details: wet skylight rain streaks, subtle steam vents, and TSL-driven flickering fluorescent tubes (`flicker.ts`).
+- [ ] 3.2 Verify WebGL 2 fallback parity (`?forceWebGL=1`) and validate 60 FPS draw-call/triangle budget limits.
+- [ ] 3.3 Complete automated tests and trace verification for all added requirements.
