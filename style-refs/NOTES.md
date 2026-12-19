@@ -121,3 +121,7 @@ Internal visual direction log for Collex. Do not link from README.md.
 ## `ref-28.jpg` — "Schematic Drafting / Architectural Vellum" Regional Tileset
 - **Visual:** Crisp pure-white drafting-paper space (`#fafafa`) inked with razor-thin multi-color architectural/biomechanical CAD schematics — black graphite geometry, fine crimson & cyan projection arcs, radial measurement rays, concentric compass rings, and delicate technical annotation lines.
 - **Game Translation:** Dedicated **"Schematic / Drafting" regional tileset** — bright architectural-vellum hex floor etched with fine black/crimson/cyan geometric arcs & projection rays, crisp black-ink wall edges (`#111`) on white slabs, and stark dark-ink/filigree enemies (`ref-24`) moving across a living blueprint.
+
+## `ref-29.jpg` — "Amber Dew / Golden Spore" Regional Tileset
+- **Visual:** Warm macro-organic world bathed in molten honey-gold, sodium-amber, and deep espresso-black shadow — glossy refractive amber dew spheres, radial golden spore filaments, and luminous warm bokeh orbs floating in darkness.
+- **Game Translation:** Dedicated **"Amber Dew" regional tileset** — dark glossy resin/amber hex floors with warm gold cellular highlights, espresso-black walls catching molten amber rim light, drifting golden bokeh orbs & spore-filament clusters in the chasm, paired with golden-rimmed translucent medusa (`ref-26`) and dark silhouette enemies.
