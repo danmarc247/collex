@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
 import type { Currencies, WeaponClass } from '../sim/items/types';
-import { PLACE_NAMES } from '../sim/level';
+import { placeName } from '../sim/level';
 import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
 import {
@@ -437,8 +437,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
               : EXIT_LOCKED_PROMPT
             : PROMPT_OBJS[near];
 
-      const place =
-        run.scene === 'stacks' ? `${PLACE_NAMES.stacks} // FLOOR ${run.depth}` : PLACE_NAMES[run.scene];
+      const place = placeName(run.scene, run.depth);
 
       if (inv.equipped !== lastEquipped) {
         lastEquipped = inv.equipped;

@@ -53,10 +53,12 @@ export function createPlace(): Part {
   return {
     el,
     update(s) {
-      const key = `${s.place}|${s.depth}`;
+      // A hub's depth is its installment, which its name already carries: no depth line there.
+      const floor = s.scene === 'hub' ? 0 : s.depth;
+      const key = `${s.place}|${floor}`;
       setText(name, s.place);
-      setText(depth, s.depth > 0 ? `${STR.hud.depth} ${s.depth}` : '');
-      setHidden(depth, s.depth <= 0);
+      setText(depth, floor > 0 ? `${STR.hud.depth} ${floor}` : '');
+      setHidden(depth, floor <= 0);
       if (key !== last) {
         last = key;
         el.classList.remove('place-in');

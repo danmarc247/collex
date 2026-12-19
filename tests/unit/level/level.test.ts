@@ -28,6 +28,11 @@ const GOLDEN_CASES: [string, Parameters<typeof buildLevel>][] = [
   ['stacks/7/1', ['stacks', 7, 1]],
   ['stacks/7/6', ['stacks', 7, 6]],
   ['hub', ['hub', 7, 0]],
+  // One hash per fixed hub map (spec hub-maps: each installment has its own hand-built layout).
+  ['hub/1', ['hub', 7, 1]],
+  ['hub/2', ['hub', 7, 2]],
+  ['hub/3', ['hub', 7, 3]],
+  ['hub/4', ['hub', 7, 4]],
   ['reference', ['reference', 7, 0]],
 ];
 

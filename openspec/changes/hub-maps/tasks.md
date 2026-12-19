@@ -21,7 +21,8 @@
 
 - [x] 3.1 `tests/unit/level/hubs.test.ts`: every scenario of the `hub-maps` spec, run for all five hubs
 - [x] 3.2 `tests/unit/level/level.test.ts`: existing hub cases run for all five; drop the "more than half the lights are tubes" case
-- [ ] 3.3 Regenerate `tests/golden/levels.json` with one hash per hub and update the hub e2e screenshot, with the reason in the commit
+- [x] 3.3 One golden hash per hub in `tests/golden/levels.json` (`hub`, `hub/1` to `hub/4`); the hub e2e screenshot needed no update
+- [x] 3.4 The place banner names each hub by its own label and shows no depth line in a hub (found in review 4.1)
 
 ## 4. Review
 

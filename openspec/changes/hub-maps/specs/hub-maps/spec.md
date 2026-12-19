@@ -38,6 +38,10 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 - **WHEN** the game is booted with `scene=hub&depth=3`
 - **THEN** the hub is the hub_bleach map
 
+#### Scenario: Hub named on arrival
+- **WHEN** the player stands in the hub of installment n (0 to 4)
+- **THEN** the place banner shows that hub's own label (for example "OUTPOST IV // BLEACHED SANCTUARY") and no depth line
+
 ### Requirement: Every hub is a valid, safe level
 Every hub SHALL pass the level schema, SHALL have no enemy spawns, and SHALL have its exit at its start. All floor cells SHALL be reachable on foot from the start.
 

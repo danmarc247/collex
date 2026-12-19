@@ -73,6 +73,16 @@ afterEach(() => {
 });
 
 describe('HUD', () => {
+  test('Hub banner: a hub shows its name and no depth line; a stacks floor shows the depth line', () => {
+    setup({ flow: 'playing', scene: 'hub', place: 'OUTPOST IV // BLEACHED SANCTUARY', depth: 3 });
+    expect(q('.place-name').textContent).toBe('OUTPOST IV // BLEACHED SANCTUARY');
+    expect(q('.place-depth').hidden).toBe(true);
+    expect(q('.place-depth').textContent).toBe('');
+    setup({ scene: 'stacks', place: 'THE STACKS // FLOOR 3', depth: 3 });
+    expect(q('.place-depth').hidden).toBe(false);
+    expect(q('.place-depth').textContent).toContain('3');
+  });
+
   test('Bars follow the store: hp 100 -> 40 of 100 shows 40 %', () => {
     setup({ flow: 'playing', hp: 100, hpMax: 100 });
     expect(q('[data-testid=hud-hp]').dataset.percent).toBe('100');

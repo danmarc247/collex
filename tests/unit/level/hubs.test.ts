@@ -4,7 +4,7 @@ import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { HEX_DIRS, worldToHex } from '../../../src/sim/hex';
-import { buildLevel, HUB_DEFS, isFloor, validateLevel } from '../../../src/sim/level';
+import { buildLevel, HUB_DEFS, isFloor, placeName, validateLevel } from '../../../src/sim/level';
 import { LevelSchema, Tile } from '../../../src/sim/level/schema';
 import { PALETTE } from '../../../src/sim/level/tuning';
 import type { SaveData } from '../../../src/sim/sim';
@@ -290,5 +290,25 @@ describe('Each hub has its own mood', () => {
     const sanctuary = buildLevel('hub', 7, 0);
     const coldWhiteTubes = sanctuary.lights.filter((l) => l.kind === 'tube' && l.color === PALETTE.coldWhite);
     expect(coldWhiteTubes.length).toBeLessThan(sanctuary.lights.length / 2);
+  });
+});
+
+describe('Each hub announces its own name', () => {
+  test('Hub named on arrival: the place name of a hub is the label of its installment', () => {
+    for (let depth = 0; depth < 5; depth++) {
+      assert.equal(
+        placeName('hub', depth),
+        HUB_DEFS[depth]?.label,
+        `hub at depth ${depth} must carry its own label`,
+      );
+    }
+    assert.equal(new Set([0, 1, 2, 3, 4].map((d) => placeName('hub', d))).size, 5, 'five hubs, five names');
+  });
+
+  test('Other places keep their names; the stacks name carries the floor', () => {
+    assert.equal(placeName('tenement', 0), 'TENEMENT ROW');
+    assert.equal(placeName('foundry', 0), 'FOUNDRY VAULTS');
+    assert.equal(placeName('stacks', 3), 'THE STACKS // FLOOR 3');
+    assert.equal(placeName('reference', 0), 'REFERENCE');
   });
 });
