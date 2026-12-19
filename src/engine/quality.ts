@@ -23,6 +23,8 @@ export interface Quality {
   fxaa: boolean;
   /** Max skinned characters drawn with shadows. */
   shadowCasters: number;
+  /** Characters on screen whose animation advances every frame; the rest advance every second frame. */
+  crowdFull: number;
 }
 
 export const QUALITY: Record<TierName, Quality> = {
@@ -39,6 +41,7 @@ export const QUALITY: Record<TierName, Quality> = {
     grain: false,
     fxaa: false,
     shadowCasters: 4,
+    crowdFull: 24,
   },
   low: {
     tier: 'low',
@@ -53,6 +56,7 @@ export const QUALITY: Record<TierName, Quality> = {
     grain: false,
     fxaa: false,
     shadowCasters: 6,
+    crowdFull: 40,
   },
   mid: {
     tier: 'mid',
@@ -67,6 +71,7 @@ export const QUALITY: Record<TierName, Quality> = {
     grain: false,
     fxaa: false,
     shadowCasters: 4,
+    crowdFull: 72,
   },
   high: {
     tier: 'high',
@@ -81,6 +86,7 @@ export const QUALITY: Record<TierName, Quality> = {
     grain: false,
     fxaa: false,
     shadowCasters: 6,
+    crowdFull: 128,
   },
   ultra: {
     tier: 'ultra',
@@ -95,6 +101,7 @@ export const QUALITY: Record<TierName, Quality> = {
     grain: false,
     fxaa: false,
     shadowCasters: 8,
+    crowdFull: 200,
   },
 };
 

@@ -286,7 +286,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       x: 0,
       z: 0,
       cast: null,
-      frameSkip: Math.floor(seed * CROWD.farEvery),
+      frameSkip: Math.floor(seed * CROWD.offscreenEvery),
     };
   }
 
@@ -543,13 +543,19 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
   }
 
+  const viewProj = new THREE.Matrix4();
+  const viewFrustum = new THREE.Frustum();
+  const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+
   function runMixers(frame: FrameInfo): void {
-    // Crowd LOD: nearest `fullDetail` animate every frame; far ones every `farEvery` frames.
+    // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
+    // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
     sorted.length = 0;
     for (const a of actors.values()) sorted.push(a);
     sorted.sort(byDistance);
-    const far2 = CROWD.farDistance * CROWD.farDistance;
     const hide2 = CROWD.hideDistance * CROWD.hideDistance;
+    viewProj.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse);
+    viewFrustum.setFromProjectionMatrix(viewProj, ctx.camera.coordinateSystem, ctx.camera.reversedDepth);
     let full = 0;
     let shadows = 0;
     for (const a of sorted) {
@@ -561,10 +567,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.mesh.castShadow = castShadow;
       a.sciFiChassis?.setShadow(castShadow);
       if (a.weapon) a.weapon.castShadow = castShadow;
-      const detailed = a.type === 'player' || (full < CROWD.fullDetail && a.dist2 <= far2);
+      viewSphere.center.set(a.x, 1, a.z);
+      const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
+      const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (detailed) full++;
+      const every = onScreen ? CROWD.farEvery : CROWD.offscreenEvery;
       const acc = a.rig.acc + frame.dt;
-      if (hidden || (!detailed && (frameNo + a.frameSkip) % CROWD.farEvery !== 0)) {
+      if (hidden || (!detailed && (frameNo + a.frameSkip) % every !== 0)) {
         a.rig.acc = Math.min(0.5, acc);
         continue;
       }

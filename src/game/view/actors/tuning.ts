@@ -103,11 +103,16 @@ export const FLINCH = { lean: 0.22, time: 0.16 } as const;
 export const DISSOLVE_STEPS = 60;
 
 export const CROWD = {
-  /** Awake skinned enemies animated every frame (nearest first). */
-  fullDetail: 40,
-  /** Beyond this distance from the focus, mixers update every `farEvery` frames. */
-  farDistance: 30,
-  farEvery: 4,
+  /**
+   * Characters on screen beyond the tier's `crowdFull` nearest advance their animation every
+   * `farEvery` frames (30 poses a second at 60 fps). It was every 4th frame for everything past
+   * the nearest 40, which showed as 15 fps stutter in any larger fight.
+   */
+  farEvery: 2,
+  /** Characters outside the camera's view advance every `offscreenEvery` frames. */
+  offscreenEvery: 6,
+  /** Radius of the sphere tested against the view, in metres (covers weapon reach and shadow). */
+  viewRadius: 2.5,
   /** Beyond this distance actors are hidden. */
   hideDistance: 30,
 } as const;
