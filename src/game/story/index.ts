@@ -6,6 +6,7 @@
  * story's own random seed is set from the same seed.
  */
 import { Story } from 'inkjs';
+import { markUsed } from '../../engine/libraryRegistry';
 import type { SceneId } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level/schema';
@@ -60,6 +61,8 @@ export interface StoryDirector {
   seenChapters(): number[];
   /** Reads a numeric or boolean ink variable (for the HUD decay and for tests). */
   variable(name: string): number | boolean | string;
+  /** Read-only: how often the story has entered a knot or `knot.stitch` path this session (debug view). */
+  visitCount(path: string): number;
 }
 
 interface Candidate {
@@ -120,6 +123,7 @@ function tagValue(tags: readonly string[] | null | undefined, key: string): stri
 }
 
 export function createStoryDirector(storyJson: string | object, seed: number): StoryDirector {
+  markUsed('inkjs');
   const story = new Story(typeof storyJson === 'string' ? storyJson : JSON.stringify(storyJson));
   const inkSeed = deriveSeed(seed, 'story.ink') & 0x7fffffff;
   story.state.storySeed = inkSeed;
@@ -455,6 +459,14 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
 
     variable(name) {
       return getVar(name);
+    },
+
+    visitCount(path) {
+      try {
+        return story.state.VisitCountAtPathString(path) ?? 0;
+      } catch {
+        return 0;
+      }
     },
 
     save() {

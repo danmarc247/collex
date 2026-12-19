@@ -11,6 +11,7 @@
  *  - `EntityManager` encounter coordinator for packs and Outpost NPCs.
  */
 import * as YUKA from 'yuka';
+import { markUsed } from '../usage';
 import type { TacticalIntent } from './sutraRules';
 
 export interface YukaEncounterAgent {
@@ -50,6 +51,7 @@ export class YukaSteering {
 
   /** Starts a steering query for an agent at (x, z); clears its neighbour list. */
   begin(x: number, z: number): void {
+    markUsed('yuka');
     this.vehicle.position.set(x, 0, z);
     this.vehicle.velocity.set(0, 0, 0);
     this.neighbors.length = 0;

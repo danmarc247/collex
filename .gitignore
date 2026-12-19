@@ -13,3 +13,4 @@ playwright-report/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+public/dev/

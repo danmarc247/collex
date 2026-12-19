@@ -4,42 +4,49 @@
  * Clinical Swiss monochrome overlay with instantaneous Tab show/hide so you can summon any enemy,
  * swarm pack, rare elite, super-large boss, item tier (1–6), weapon class, currency, paint burst,
  * or special sequence and immediately tap Tab to inspect the live 3D result.
+ *
+ * SANDBOX and LIVE STATE live here; every other tab is a module under ./debug/ (one file per tab,
+ * see ./debug/types.ts), loaded with a dynamic import when first opened and disposed when the tab
+ * changes or the view closes, so a closed debug view does no work.
  */
 import { BUILD_LABEL } from '../../build';
-import { SURFACES } from '../../engine/assets/manifest';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
-import { type LibraryLayer, LOADED_LIBRARIES } from '../../engine/libraryRegistry';
-import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
-import { INSTALLMENTS, TILESETS, type TilesetId, type TilesetSpec } from '../view/level/tilesets';
+import type { DebugTabInstance, DebugTabMount } from './debug/types';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
 import type { DebugAction, HudIntents, HudState } from './state';
 
-type DebugTab = 'sandbox' | 'state' | 'libraries' | 'tilesets' | 'hubs' | 'enemies' | 'assets';
+export type DebugTab =
+  | 'sandbox'
+  | 'state'
+  | 'libraries'
+  | 'tilesets'
+  | 'hubs'
+  | 'enemies'
+  | 'assets'
+  | 'beads'
+  | 'openspec'
+  | 'ink'
+  | 'inspector';
 
-const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+/** Tabs that live in src/game/hud/debug/, loaded on first open (own chunks, not in the boot path). */
+const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
+  libraries: () => import('./debug/libraryLab').then((m) => m.mountLibraryLab),
+  tilesets: () => import('./debug/atlasTabs').then((m) => m.mountTilesetsTab),
+  hubs: () => import('./debug/atlasTabs').then((m) => m.mountHubsTab),
+  enemies: () => import('./debug/atlasTabs').then((m) => m.mountEnemiesTab),
+  assets: () => import('./debug/atlasTabs').then((m) => m.mountAssetsTab),
+  beads: () => import('./debug/beadsTab').then((m) => m.mountBeadsTab),
+  openspec: () => import('./debug/openspecTab').then((m) => m.mountOpenSpecTab),
+  ink: () => import('./debug/inkTab').then((m) => m.mountInkTab),
+  inspector: () => import('./debug/inspectorTab').then((m) => m.mountInspectorTab),
+};
 
-function swatchRow(ts: TilesetSpec): HTMLElement {
-  const colors = [ts.bgColor, ts.floorTint, ts.wallTint, ts.primaryAccent, ts.secondaryAccent];
-  return h(
-    'span',
-    { class: 'dbg-swatches', title: 'Palette: bg / floor / wall / primary / secondary' },
-    ...colors.map((c) => {
-      const s = h('span', { class: 'dbg-swatch' });
-      s.style.background = hexCss(c);
-      return s;
-    }),
-  );
-}
-
-function jumpTo(scene: string, tileset: TilesetId): void {
-  const params = new URLSearchParams(window.location.search);
-  params.set('scene', scene);
-  params.set('tileset', tileset);
-  window.location.search = params.toString();
-}
+/** Focusable items for Arrow Up / Down inside the debug view. */
+const NAV_ITEMS =
+  'button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), summary, [data-node]';
 
 export function createDebugAtlas(intents?: HudIntents) {
   const dialog = createDialog({
@@ -58,7 +65,11 @@ export function createDebugAtlas(intents?: HudIntents) {
   const tabs: readonly [DebugTab, string][] = [
     ['sandbox', 'SANDBOX / SUMMON'],
     ['state', 'LIVE STATE'],
-    ['libraries', 'LIBRARIES & GRAPH'],
+    ['libraries', 'LIBRARY LAB'],
+    ['beads', 'BEADS'],
+    ['openspec', 'OPENSPEC'],
+    ['ink', 'INK GRAPH'],
+    ['inspector', 'INSPECTOR'],
     ['tilesets', '16 TILESETS'],
     ['hubs', '5 OUTPOSTS'],
     ['enemies', 'ENEMY ECOLOGY'],
@@ -71,7 +82,7 @@ export function createDebugAtlas(intents?: HudIntents) {
   const logBar = h('div', { class: 'dbg-log mono', text: lastLog });
 
   for (const [id, label] of tabs) {
-    const b = h('button', { type: 'button', class: 'dbg-tab', text: label });
+    const b = h('button', { type: 'button', class: 'dbg-tab', text: label, 'data-tab': id });
     b.addEventListener('click', () => {
       activeTab = id;
       renderTab();
@@ -85,6 +96,28 @@ export function createDebugAtlas(intents?: HudIntents) {
   dialog.header.append(closeBtn);
   dialog.body.append(tabBar, content, logBar);
   dialog.setOpen(false);
+  // Arrow Up / Down also reach disclosure rows and graph nodes (the dialog's own handler skips them).
+  dialog.body.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if ((e.target as HTMLElement | null)?.tagName === 'SELECT') return;
+    const items = Array.from(dialog.body.querySelectorAll<HTMLElement | SVGElement>(NAV_ITEMS)).filter(
+      (n) => n.getClientRects().length > 0,
+    );
+    if (items.length === 0) return;
+    const idx = items.indexOf(document.activeElement as HTMLElement);
+    const next = items[(idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+    next?.focus();
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  let instance: DebugTabInstance | null = null;
+  let mountToken = 0;
+
+  function log(msg: string): void {
+    lastLog = `> ${msg}`;
+    setText(logBar, lastLog);
+  }
 
   function fire(action: DebugAction): void {
     const msg = intents?.debugAction?.(action) ?? 'No live game binding';
@@ -275,208 +308,37 @@ export function createDebugAtlas(intents?: HudIntents) {
     return box;
   }
 
-  function renderTilesetsTab(): HTMLElement {
-    const wrap = h('div', { class: 'dbg-section' });
-    for (const inst of INSTALLMENTS) {
-      wrap.append(h('h4', { class: 'dbg-group-title', text: inst.name }));
-      const list = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
-      for (const id of list) {
-        const ts = TILESETS[id];
-        const scene = inst.installment === 1 ? 'tenement' : inst.installment === 2 ? 'foundry' : 'stacks';
-        const btn = h('button', { type: 'button', class: 'dbg-jump', text: 'LOAD ZONE' });
-        btn.addEventListener('click', () => jumpTo(scene, id));
-        const row = h(
-          'div',
-          { class: 'dbg-card' },
-          h(
-            'div',
-            { class: 'dbg-card-head' },
-            h('strong', { text: `${ts.label} (${id})` }),
-            swatchRow(ts),
-            h('span', { class: 'dbg-badge live', text: 'SHADERS LIVE' }),
-            h('span', { class: 'dbg-badge wip', text: 'PROPS: COMING SOON' }),
-            btn,
-          ),
-          h('div', {
-            class: 'muted small mono',
-            text: `floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode} | enemy:${ts.enemyTreatment} | mode:${ts.whiteMode ? 'HIGH-KEY WHITE' : 'NOIR'}`,
-          }),
-        );
-        wrap.append(row);
-      }
-    }
-    return wrap;
-  }
-
-  function renderHubsTab(): HTMLElement {
-    const wrap = h('div', { class: 'dbg-section' });
-    wrap.append(h('h4', { class: 'dbg-group-title', text: '5 INSTALLMENT OUTPOST VARIANTS (OUTPOST-04)' }));
-    for (const inst of INSTALLMENTS) {
-      const ts = TILESETS[inst.hub];
-      const btn = h('button', { type: 'button', class: 'dbg-jump', text: 'LOAD HUB' });
-      btn.addEventListener('click', () => jumpTo('hub', inst.hub));
-      wrap.append(
-        h(
-          'div',
-          { class: 'dbg-card' },
-          h(
-            'div',
-            { class: 'dbg-card-head' },
-            h('strong', { text: `${ts.label} (${inst.hub})` }),
-            swatchRow(ts),
-            h('span', { class: 'dbg-badge live', text: 'LIVE' }),
-            btn,
-          ),
-          h('div', {
-            class: 'muted small mono',
-            text: `Paired with ${inst.name} | floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode}`,
-          }),
-        ),
-      );
-    }
-    return wrap;
-  }
-
-  function renderEnemiesTab(): HTMLElement {
-    const wrap = h('div', { class: 'dbg-section' });
-    wrap.append(
-      h('p', {
-        class: 'muted small',
-        text: 'Each of the 16 Zone tilesets owns 5 scale/pack tiers: Swarm (10-30), Core (3-5), Heavy Solo (1), Rare Elite (1, 1.52x+ filigree), Super-Large Boss (1, 2.45x+ Rorschach crown).',
-      }),
-    );
-    for (const [id, eco] of Object.entries(TILESET_ECOLOGIES)) {
-      const ts = TILESETS[id as TilesetId];
-      wrap.append(
-        h(
-          'div',
-          { class: 'dbg-card' },
-          h(
-            'div',
-            { class: 'dbg-card-head' },
-            h('strong', { text: ts?.label ?? id }),
-            h('span', { class: 'dbg-badge live', text: `BOSS: ${eco.boss.name}` }),
-            h('span', { class: 'dbg-badge wip', text: 'SWARM MESHES: COMING SOON' }),
-          ),
-          h('div', {
-            class: 'muted small mono',
-            text: `SWARM (${eco.swarm.length}): ${eco.swarm.map((s) => `${s.name} [${s.packMin}-${s.packMax}]`).join(', ')}`,
-          }),
-          h('div', {
-            class: 'muted small mono',
-            text: `CORE (${eco.core.length}): ${eco.core.map((s) => `${s.name} [${s.packMin}-${s.packMax}]`).join(', ')}`,
-          }),
-          h('div', {
-            class: 'muted small mono',
-            text: `HEAVY SOLO (${eco.heavy.length}): ${eco.heavy.map((s) => s.name).join(', ')} | ELITES (${eco.elite.length}): ${eco.elite.map((s) => s.name).join(', ')}`,
-          }),
-        ),
-      );
-    }
-    return wrap;
-  }
-
-  function renderAssetsTab(): HTMLElement {
-    const wrap = h('div', { class: 'dbg-section' });
-    wrap.append(
-      h('h4', { class: 'dbg-group-title', text: 'CC0 PBR SURFACE SETS (public/assets/textures/)' }),
-    );
-    for (const [id, spec] of Object.entries(SURFACES)) {
-      wrap.append(
-        h(
-          'div',
-          { class: 'dbg-card' },
-          h('strong', { text: id }),
-          h('span', {
-            class: 'muted small mono',
-            text: `  tile: ${spec.tile}m  |  maps: color / orm / normal  [LIVE]`,
-          }),
-        ),
-      );
-    }
-    wrap.append(h('h4', { class: 'dbg-group-title', text: 'TSL SHADER PIPELINES & AUDIO' }));
-    const items: [string, string][] = [
-      ['Title Splintered-Web 3D Sculpture', 'LIVE'],
-      ['Regional Hex Floor Shaders (14 modes)', 'LIVE'],
-      ['Regional Hex Wall Projection & Wireframe Shaders (14 modes)', 'LIVE'],
-      ['Portal Concentric Grainy Vortex Shader', 'LIVE'],
-      ['Enemy Horizontal Scan-Band Shear + Filigree + Medusa Drones', 'LIVE'],
-      ['Couture-Sci-Fi Unit K-04 + Acoustic Sonic Pole-Cannon', 'LIVE'],
-      ['Rapier 3D WASM Physics (@dimforge/rapier3d-compat)', 'LIVE'],
-      ['BVH Accelerated Mesh Collisions (three-mesh-bvh)', 'LIVE'],
-      ['NavMesh Pathfinding (three-pathfinding)', 'LIVE'],
-      ['WebGPU Batched Particles (three.quarks/webgpu)', 'LIVE'],
-      ['Physical WebGPU Daylight Atmosphere (native r187)', 'LIVE'],
-      ['VRM 1.0 Avatar Loader (@pixiv/three-vrm)', 'LIVE'],
-      ['GPU/CPU Telemetry Overlay (stats-gl) & Event Bus (nanoevents)', 'LIVE'],
-      ['Owner MP3 Seamless Loop Engine (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],
-      ['Per-Tileset Bespoke Furniture & Voronoi Coral Sculptures', 'COMING SOON'],
-      ['Bespoke Teleport Warp Screen-Space Shader + Warp SFX', 'COMING SOON'],
-    ];
-    for (const [name, status] of items) {
-      wrap.append(
-        h(
-          'div',
-          { class: 'dbg-card dbg-card-head' },
-          h('span', { text: name }),
-          h('span', { class: `dbg-badge ${status.startsWith('LIVE') ? 'live' : 'wip'}`, text: status }),
-        ),
-      );
-    }
-    return wrap;
-  }
-
-  function renderLibrariesTab(): HTMLElement {
-    const wrap = h('div', { class: 'dbg-section' });
-    wrap.append(
-      h('p', {
-        class: 'muted small mono',
-        text: `LOADED RUNTIME STACK (${LOADED_LIBRARIES.length} PINNED LIBRARIES) — UNIDIRECTIONAL DATA FLOW: PURE SIM/AI -> ECS (KOOTA) -> BUS/STORE -> WEBGPU RENDERER & HUD`,
-      }),
-    );
-    const byLayer = new Map<LibraryLayer, (typeof LOADED_LIBRARIES)[number][]>();
-    for (const lib of LOADED_LIBRARIES) {
-      const list = byLayer.get(lib.layer) ?? [];
-      list.push(lib);
-      byLayer.set(lib.layer, list);
-    }
-    for (const [layer, libs] of byLayer) {
-      wrap.append(h('h4', { class: 'dbg-group-title', text: `${layer.toUpperCase()} (${libs.length})` }));
-      for (const lib of libs) {
-        const rel = [
-          lib.readsFrom.length ? `IN ← ${lib.readsFrom.join(', ')}` : 'IN ← (root)',
-          lib.feedsInto.length ? `OUT → ${lib.feedsInto.join(', ')}` : 'OUT → (terminal)',
-        ].join('   |   ');
-        wrap.append(
-          h(
-            'div',
-            { class: 'dbg-card' },
-            h(
-              'div',
-              { class: 'dbg-card-head' },
-              h('strong', { class: 'mono', text: `${lib.pkg}@${lib.version}` }),
-              h('span', { class: 'dbg-badge live', text: 'LOADED' }),
-              h('span', { class: 'muted small mono', text: lib.module }),
-            ),
-            h('div', { class: 'small', text: lib.role }),
-            h('div', { class: 'muted small mono', text: rel }),
-          ),
-        );
-      }
-    }
-    return wrap;
+  function unmount(): void {
+    mountToken++;
+    instance?.dispose?.();
+    instance = null;
   }
 
   function renderTab(): void {
-    for (const [id, btn] of tabBtns) btn.classList.toggle('active', id === activeTab);
-    if (activeTab === 'sandbox') content.replaceChildren(renderSandboxTab());
-    else if (activeTab === 'state') content.replaceChildren(renderStateTab());
-    else if (activeTab === 'libraries') content.replaceChildren(renderLibrariesTab());
-    else if (activeTab === 'tilesets') content.replaceChildren(renderTilesetsTab());
-    else if (activeTab === 'hubs') content.replaceChildren(renderHubsTab());
-    else if (activeTab === 'enemies') content.replaceChildren(renderEnemiesTab());
-    else content.replaceChildren(renderAssetsTab());
-    if (lastState) updateLiveFields(lastState);
+    unmount();
+    for (const [id, btn] of tabBtns) {
+      btn.classList.toggle('active', id === activeTab);
+      btn.setAttribute('aria-pressed', String(id === activeTab));
+    }
+    const loader = MODULE_TABS[activeTab];
+    if (!loader) {
+      content.replaceChildren(activeTab === 'sandbox' ? renderSandboxTab() : renderStateTab());
+      if (lastState) updateLiveFields(lastState);
+      return;
+    }
+    const token = mountToken;
+    content.replaceChildren(h('div', { class: 'muted small mono', role: 'status', text: 'LOADING TAB...' }));
+    void loader()
+      .then((mount) => {
+        if (token !== mountToken || !open) return;
+        instance = mount({ intents, log });
+        content.replaceChildren(instance.el);
+        if (lastState) instance.update?.(lastState);
+      })
+      .catch((err: unknown) => {
+        if (token !== mountToken) return;
+        content.replaceChildren(h('div', { class: 'mono', text: `Tab failed to load: ${String(err)}` }));
+      });
   }
 
   function updateLiveFields(s: HudState): void {
@@ -497,6 +359,10 @@ export function createDebugAtlas(intents?: HudIntents) {
     open = next;
     dialog.setOpen(next);
     if (next) renderTab();
+    else {
+      unmount();
+      content.replaceChildren();
+    }
   }
 
   // Unobtrusive top-left [DBG] trigger button (hidden in automated ?test=1 runs).
@@ -520,9 +386,18 @@ export function createDebugAtlas(intents?: HudIntents) {
     toggle: () => setOpen(!open),
     update(s: HudState) {
       lastState = s;
-      if (open && activeTab === 'state') updateLiveFields(s);
+      if (!open) return;
+      if (activeTab === 'state') updateLiveFields(s);
+      else instance?.update?.(s);
+    },
+    /** Opens the view on one tab (debug shortcuts and tests). */
+    openTab(tab: DebugTab) {
+      activeTab = tab;
+      if (open) renderTab();
+      else setOpen(true);
     },
     dispose() {
+      unmount();
       music.dispose();
     },
   };

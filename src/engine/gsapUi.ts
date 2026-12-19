@@ -8,12 +8,8 @@
  *  - Always kills prior tweens on the same target so rapid menu toggles never stack or glitch.
  */
 import gsap from 'gsap';
-
-function shouldSkipMotion(): boolean {
-  if (typeof window === 'undefined') return true;
-  if (new URLSearchParams(window.location.search).get('test') === '1') return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
+import { markUsed } from './libraryRegistry';
+import { isReducedMotion } from './reducedMotion';
 
 /** Splits a heading's text once into inline-block character spans for crisp kinetic staggers. */
 function splitChars(el: HTMLElement): HTMLElement[] {
@@ -40,7 +36,8 @@ function splitChars(el: HTMLElement): HTMLElement[] {
 
 /** Choreographed title-screen reveal: wave glyph -> split Bodoni Moda logo -> tagline -> menu buttons. */
 export function animateTitleScreen(root: HTMLElement): void {
-  if (shouldSkipMotion()) return;
+  markUsed('gsap');
+  if (isReducedMotion()) return;
   const glyph = root.querySelector<HTMLElement>('.wave-glyph');
   const logo = root.querySelector<HTMLElement>('.logo');
   const tagline = root.querySelector<HTMLElement>('.tagline');
@@ -98,7 +95,8 @@ export function animateTitleScreen(root: HTMLElement): void {
 
 /** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
 export function animateDialogReveal(dialogEl: HTMLElement): void {
-  if (shouldSkipMotion()) return;
+  markUsed('gsap');
+  if (isReducedMotion()) return;
   if (dialogEl.classList.contains('dlg-title-screen')) {
     animateTitleScreen(dialogEl);
     return;
@@ -130,7 +128,8 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
 
 /** Editorial tracking-collapse entrance for the Zone Place Name banner. */
 export function animatePlaceBanner(el: HTMLElement): void {
-  if (shouldSkipMotion()) return;
+  markUsed('gsap');
+  if (isReducedMotion()) return;
   const name = el.querySelector<HTMLElement>('.place-name');
   const depth = el.querySelector<HTMLElement>('.place-depth');
   gsap.killTweensOf([el, name, depth].filter(Boolean));
@@ -156,7 +155,13 @@ export function animatePlaceBanner(el: HTMLElement): void {
 
 /** Snappy kinetic counter pop when kill streak climbs. */
 export function animateStreakPulse(el: HTMLElement): void {
-  if (shouldSkipMotion()) return;
+  markUsed('gsap');
+  if (isReducedMotion()) {
+    // Skipping the tween must not skip the end state: the counter rests at scale 1 at once.
+    gsap.killTweensOf(el);
+    gsap.set(el, { scale: 1, filter: 'brightness(1)' });
+    return;
+  }
   gsap.killTweensOf(el);
   gsap.fromTo(
     el,

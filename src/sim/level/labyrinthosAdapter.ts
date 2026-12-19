@@ -11,6 +11,7 @@
  * (x, y +- 1) and (x +- 1, y) are always hex neighbours in odd-r, so square connectivity carries over.
  */
 import labyrinthos from 'labyrinthos';
+import { markUsed } from '../usage';
 
 export type LabyrinthAlgo = 'cellular' | 'backtrack' | 'ellers';
 
@@ -29,6 +30,7 @@ export function generateLabyrinthMask(
   seed: number,
   options: CellularOptions = {},
 ): Uint8Array {
+  markUsed('labyrinthos');
   const map = new labyrinthos.TileMap({ width: w, height: h });
   map.seed(seed >>> 0);
   map.fill(1);

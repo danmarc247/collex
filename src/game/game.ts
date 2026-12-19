@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { AudioMix, ListenerState } from '../engine/audio/api';
 import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
+import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import type { RapierPhysics } from '../engine/physics/rapier';
@@ -232,6 +233,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offLevelBuilt = gameBus.on('level:built', (lvl) => rapier?.rebuildLevel(lvl));
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
+  const offInspector = bindInspectorToggle(renderer, !testMode);
   const focusVec = new THREE.Vector3();
   const collapse = createCollapseController();
   if (opts.collapsePreview) {
@@ -786,6 +788,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       offLevelBuilt();
       offBurst();
       offStats();
+      offInspector();
       statsOverlay.dispose();
       quarksFx.dispose();
       rapier?.dispose();

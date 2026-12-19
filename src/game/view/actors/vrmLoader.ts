@@ -8,6 +8,7 @@
 import { type VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import { markUsed } from '../../../engine/libraryRegistry';
 
 export interface LoadedVrmAvatar {
   vrm: VRM;
@@ -47,6 +48,7 @@ function remapVrmMaterialsToWebGPU(root: THREE.Object3D): void {
 }
 
 export async function loadVrmAvatar(url: string): Promise<LoadedVrmAvatar> {
+  markUsed('@pixiv/three-vrm');
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser as never));
   const gltf = await loader.loadAsync(url);

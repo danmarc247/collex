@@ -1,0 +1,382 @@
+/* Debug view additions (src/game/hud/debug/). Same Swiss monochrome language as the .dbg-* rules in
+   hud.css; only new .dbgx-* classes live here. Loaded with the first debug tab module. */
+
+.hud .dbgx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hud .dbgx-search,
+.hud .dbgx-select {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-size: 11px;
+  padding: 5px 8px;
+  min-width: 220px;
+}
+.hud .dbgx-select {
+  min-width: 0;
+}
+.hud .dbgx-search:focus-visible,
+.hud .dbgx-select:focus-visible,
+.hud .dbgx-details > summary:focus-visible,
+.hud .dbgx-link:focus-visible,
+.hud .dbgx-node:focus-visible {
+  outline: 2px solid #18e0d0;
+  outline-offset: 1px;
+}
+.hud .dbgx-empty {
+  padding: 18px;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.75);
+}
+.hud .dbgx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.hud .dbgx-chip {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+}
+.hud .dbgx-chip.live {
+  background: #ffffff;
+  color: #000000;
+}
+.hud .dbgx-chip.warn,
+.hud .dbgx-chip.prio-0 {
+  background: #ff2442;
+  border-color: #ff2442;
+  color: #ffffff;
+}
+.hud .dbgx-chip.prio-1 {
+  border-color: #ff6b81;
+  color: #ff6b81;
+}
+.hud .dbgx-chip.prio-2 {
+  border-color: #e2b857;
+  color: #e2b857;
+}
+.hud .dbgx-chip.type,
+.hud .dbgx-chip.op-added {
+  border-color: rgba(24, 224, 208, 0.6);
+  color: #7df6ec;
+}
+.hud .dbgx-chip.op-modified {
+  border-color: #e2b857;
+  color: #e2b857;
+}
+.hud .dbgx-chip.op-removed {
+  border-color: #ff6b81;
+  color: #ff6b81;
+}
+.hud .dbgx-chip.muted-chip {
+  color: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.hud .dbgx-progress {
+  position: relative;
+  display: inline-block;
+  width: 110px;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  vertical-align: middle;
+}
+.hud .dbgx-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(24, 224, 208, 0.55);
+}
+.hud .dbgx-progress-label {
+  position: relative;
+  display: block;
+  font-size: 9px;
+  line-height: 10px;
+  text-align: center;
+  color: #ffffff;
+}
+.hud .dbgx-details {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 4px 8px;
+  margin: 2px 0;
+}
+.hud .dbgx-details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  list-style: none;
+}
+.hud .dbgx-details > summary::before {
+  content: "+";
+  font-family: var(--font-mono);
+  width: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.hud .dbgx-details[open] > summary::before {
+  content: "−";
+}
+.hud .dbgx-details .dbgx-details {
+  margin-left: 12px;
+}
+.hud .dbgx-pre {
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+.hud .dbgx-notes {
+  color: #e2b857;
+}
+.hud .dbgx-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.hud .dbgx-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hud .dbgx-bead .dbgx-title {
+  flex: 1 1 100%;
+}
+.hud .dbgx-id {
+  color: rgba(255, 255, 255, 0.55);
+}
+.hud .dbgx-deps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 4px;
+}
+.hud .dbgx-link {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #7df6ec;
+  font-size: 10px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.hud .dbgx-link:hover {
+  background: #ffffff;
+  color: #000000;
+}
+.hud .dbgx-scenarios {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+}
+.hud .dbgx-task-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0;
+}
+.hud .dbgx-task-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Ink graph */
+.hud .dbgx-ink-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 8px;
+}
+.hud .dbgx-ink-svg {
+  width: 100%;
+  height: 52vh;
+  background: #050505;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: grab;
+  color: rgba(255, 255, 255, 0.4);
+}
+.hud .dbgx-ink-detail {
+  max-height: 52vh;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.hud .dbgx-ink-lines {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hud .dbgx-ink-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.hud .dbgx-edge {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 0.7;
+}
+.hud .dbgx-edge.kind-choice {
+  stroke: rgba(24, 224, 208, 0.45);
+}
+.hud .dbgx-edge.kind-thread {
+  stroke: rgba(226, 184, 87, 0.5);
+  stroke-dasharray: 3 2;
+}
+.hud .dbgx-edge.kind-tunnel {
+  stroke: rgba(176, 136, 255, 0.55);
+}
+.hud .dbgx-edge.active {
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+.hud .dbgx-node circle {
+  fill: #1c1c1e;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1;
+}
+.hud .dbgx-node text {
+  fill: rgba(255, 255, 255, 0.75);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  pointer-events: none;
+}
+.hud .dbgx-node {
+  cursor: pointer;
+}
+.hud .dbgx-node.kind-root circle {
+  fill: #ffffff;
+}
+.hud .dbgx-node.kind-function circle {
+  stroke-dasharray: 2 1;
+}
+.hud .dbgx-node.file-0 circle {
+  stroke: #ffffff;
+}
+.hud .dbgx-node.file-1 circle {
+  stroke: #7df6ec;
+}
+.hud .dbgx-node.file-2 circle {
+  stroke: #e2b857;
+}
+.hud .dbgx-node.file-3 circle {
+  stroke: #ff6b81;
+}
+.hud .dbgx-node.file-4 circle {
+  stroke: #b088ff;
+}
+.hud .dbgx-node.file-5 circle {
+  stroke: #d4f4ff;
+}
+.hud .dbgx-node.file-6 circle {
+  stroke: #c8a258;
+}
+.hud .dbgx-node.file-7 circle {
+  stroke: #7c7c82;
+}
+.hud .dbgx-file {
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-left: 3px solid currentColor;
+}
+.hud .dbgx-file.file-0 {
+  color: #ffffff;
+}
+.hud .dbgx-file.file-1 {
+  color: #7df6ec;
+}
+.hud .dbgx-file.file-2 {
+  color: #e2b857;
+}
+.hud .dbgx-file.file-3 {
+  color: #ff6b81;
+}
+.hud .dbgx-file.file-4 {
+  color: #b088ff;
+}
+.hud .dbgx-file.file-5 {
+  color: #d4f4ff;
+}
+.hud .dbgx-file.file-6 {
+  color: #c8a258;
+}
+.hud .dbgx-file.file-7 {
+  color: #7c7c82;
+}
+.hud .dbgx-key {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-bottom: 2px solid;
+}
+.hud .dbgx-key.kind-divert {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.hud .dbgx-key.kind-choice {
+  border-color: #18e0d0;
+}
+.hud .dbgx-key.kind-thread {
+  border-color: #e2b857;
+}
+.hud .dbgx-key.kind-tunnel {
+  border-color: #b088ff;
+}
+.hud .dbgx-node.visited circle {
+  fill: #18e0d0;
+}
+.hud .dbgx-node.hit circle {
+  fill: #ff2442;
+  stroke: #ffffff;
+}
+.hud .dbgx-node.dim {
+  opacity: 0.25;
+}
+.hud .dbgx-node.selected circle {
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+/* Library lab */
+.hud .dbgx-lab {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+}
+.hud .dbgx-lab-out {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+  color: rgba(255, 255, 255, 0.85);
+}
+.hud .dbgx-lab-out.fail {
+  color: #ff6b81;
+}
+.hud .dbgx-lab canvas {
+  display: block;
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000000;
+}
+.hud .dbgx-lab-demo {
+  width: 24px;
+  height: 24px;
+  background: #ffffff;
+}

@@ -230,7 +230,13 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
 
   function onKeyDown(e: KeyboardEvent): void {
-    if (!isTestMode && (e.key === 'Tab' || e.key === 'F9')) {
+    // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
+    const inDebugField =
+      e.key === 'Tab' &&
+      e.target instanceof HTMLElement &&
+      (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') &&
+      debugAtlas.dialog.el.contains(e.target);
+    if (!isTestMode && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
       debugAtlas.toggle();
       e.preventDefault();
       e.stopPropagation();

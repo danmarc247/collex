@@ -5,6 +5,7 @@
  * arrive + seek + neighbor separation steering impulses for high-density enemy packs.
  */
 import { ArriveBehavior, SeekBehavior, Steerable, Vector3D } from 'kompute';
+import { markUsed } from '../usage';
 
 export interface SteerAgent {
   readonly x: number;
@@ -39,6 +40,7 @@ export function computeKomputeSteer(
   separationRadius = 1.35,
   separationWeight = 1.4,
 ): SteerOutput {
+  markUsed('kompute');
   scratchAgent.position.set(agent.x, 0, agent.z);
   scratchAgent.velocity.set(agent.vx, 0, agent.vz);
   scratchAgent.maxSpeed = agent.maxSpeed;

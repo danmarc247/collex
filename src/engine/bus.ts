@@ -12,6 +12,17 @@ export interface GameBusEvents {
   'combat:burst': (payload: { x: number; y: number; z: number; color: number; count?: number }) => void;
   'stats:toggle': () => void;
   'module:hotswap': (name: string) => void;
+  /** Debug view: attach (true) or detach (false) the three.js Inspector. */
+  'debug:inspector': (on: boolean) => void;
+  /** Debug view asks for the inspector state; answered with `debug:inspector-state`. */
+  'debug:inspector-query': () => void;
+  'debug:inspector-state': (state: InspectorState) => void;
+}
+
+export interface InspectorState {
+  available: boolean;
+  attached: boolean;
+  message: string;
 }
 
 export const gameBus = createNanoEvents<GameBusEvents>();

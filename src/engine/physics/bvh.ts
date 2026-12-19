@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
+import { markUsed } from '../libraryRegistry';
 
 let installed = false;
 
@@ -24,6 +25,7 @@ export function installBvh(): void {
 
 /** Builds a BVH acceleration tree on a static mesh geometry (floor, walls, landmarks). */
 export function buildMeshBvh(geo: THREE.BufferGeometry): void {
+  markUsed('three-mesh-bvh');
   installBvh();
   const g = geo as THREE.BufferGeometry & { computeBoundsTree?: () => void };
   if (typeof g.computeBoundsTree === 'function' && geo.attributes.position) {

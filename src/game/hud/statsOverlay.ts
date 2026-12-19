@@ -6,6 +6,7 @@
  */
 import Stats from 'stats-gl';
 import type * as THREE from 'three/webgpu';
+import { markUsed } from '../../engine/libraryRegistry';
 
 export interface StatsOverlay {
   setVisible(visible: boolean): void;
@@ -16,6 +17,7 @@ export interface StatsOverlay {
 }
 
 export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: boolean): StatsOverlay {
+  markUsed('stats-gl');
   if (!enabled || typeof document === 'undefined') {
     return {
       setVisible() {},

@@ -6,16 +6,11 @@
  * recoil kicks, portal pulses). Automatically respects `reduced-motion` and `?test=1`.
  */
 import { animate } from 'motion';
+import { markUsed } from './libraryRegistry';
+import { isReducedMotion } from './reducedMotion';
 
 /** Organic logarithmic deceleration curve (fast initial energy gliding naturally to rest). */
 export const LOG_EASE = [0.16, 1, 0.3, 1] as const;
-
-function shouldSkipMotion(el?: Element): boolean {
-  if (typeof window === 'undefined') return true;
-  if (new URLSearchParams(window.location.search).get('test') === '1') return true;
-  if (el ? el.closest('.hud.reduced-motion') : document.querySelector('.hud.reduced-motion')) return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
 
 const running = new WeakMap<HTMLElement, { stop(): void }>();
 let started = 0;
@@ -41,8 +36,9 @@ export function cancelPanelMotion(el: HTMLElement): void {
  * Skipped under reduced motion (`.hud.reduced-motion` ancestor, OS preference) and `?test=1`.
  */
 export function animatePanelIn(el: HTMLElement): void {
+  markUsed('motion');
   cancelPanelMotion(el);
-  if (shouldSkipMotion(el)) return;
+  if (isReducedMotion(el)) return;
   try {
     const controls = animate(
       el,
@@ -67,7 +63,7 @@ export function animateScalar(
   duration: number,
   onUpdate: (value: number) => void,
 ): { stop(): void } {
-  if (shouldSkipMotion()) {
+  if (isReducedMotion()) {
     onUpdate(to);
     return { stop() {} };
   }

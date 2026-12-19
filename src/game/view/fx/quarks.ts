@@ -19,6 +19,7 @@ import {
   RenderMode,
   SizeOverLife,
 } from 'three.quarks/webgpu';
+import { markUsed } from '../../../engine/libraryRegistry';
 
 export interface QuarksFx {
   burst(x: number, y: number, z: number, colorHex: number, count?: number): void;
@@ -34,6 +35,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   const active: { sys: ParticleSystem; ttl: number }[] = [];
 
   function burst(x: number, y: number, z: number, colorHex: number, count = 18): void {
+    markUsed('three.quarks');
     if (active.length >= 16) return;
     const c = new THREE.Color(colorHex);
     const mat = new THREE.MeshBasicNodeMaterial({

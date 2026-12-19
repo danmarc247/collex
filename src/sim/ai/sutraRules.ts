@@ -7,6 +7,7 @@
  */
 import { createSutra } from '@yantra-core/sutra';
 import type { EnemyKind } from '../level/schema';
+import { markUsed } from '../usage';
 
 export type TacticalIntent =
   'advance' | 'strike' | 'flank' | 'kite' | 'retreat' | 'rally_pack' | 'boss_surge';
@@ -101,6 +102,7 @@ const result: { intent: TacticalIntent } = { intent: 'advance' };
 
 /** Evaluates a single enemy's tactical state through the Sutra behavior tree. */
 export function evaluateTacticalIntent(ctx: Omit<TacticalContext, 'intent'>): TacticalIntent {
+  markUsed('@yantra-core/sutra');
   result.intent = 'advance';
   tacticalTree.tick(ctx as unknown as Record<string, unknown>, result);
   return result.intent;

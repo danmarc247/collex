@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { Pathfinding } from 'three-pathfinding';
+import { markUsed } from '../libraryRegistry';
 
 const ZONE_ID = 'collex-hex';
 
@@ -22,6 +23,7 @@ export interface NavPathfinder {
  * `Pathfinding.createZone(...)` and builds the NavMesh zone once per level.
  */
 export function createNavPathfinder(floorMeshes: readonly THREE.Mesh[]): NavPathfinder {
+  markUsed('three-pathfinding');
   const pathfinder = new Pathfinding();
   let ready = false;
   let groupId = 0;

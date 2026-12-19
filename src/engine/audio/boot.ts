@@ -5,10 +5,13 @@
  */
 import { Compressor, Context, connect, getContext, setContext } from 'tone';
 import { ZZFX } from 'zzfx';
+import { markUsed } from '../libraryRegistry';
 import { AudioEngineCore } from './engine';
 import { AUDIO_TUNING } from './layers';
 
 export async function bootAudio(): Promise<AudioEngineCore> {
+  markUsed('zzfx');
+  markUsed('tone');
   const ctx = new AudioContext({ latencyHint: 'interactive' });
   // Stay silent until unlock(): some browsers start a context running when the page has focus.
   if (ctx.state === 'running') await ctx.suspend().catch(() => undefined);

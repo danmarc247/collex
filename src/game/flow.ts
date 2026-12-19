@@ -1,4 +1,5 @@
 import { createActor, setup } from 'xstate';
+import { markUsed } from '../engine/libraryRegistry';
 import type { FlowName } from './hud/state';
 
 /** App flow. The xstate actor is the single owner of "which screen are we on". */
@@ -28,6 +29,7 @@ export interface Flow {
 }
 
 export function createFlow(startPlaying: boolean): Flow {
+  markUsed('xstate');
   const actor = createActor(machine);
   actor.start();
   if (startPlaying) actor.send({ type: 'START' });

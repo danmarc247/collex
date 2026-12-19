@@ -9,6 +9,7 @@
  *     with concentric hex-grid rings and live normalized stat polygon.
  */
 import * as d3 from 'd3';
+import { markUsed } from '../../engine/libraryRegistry';
 import type { HudState } from './state';
 
 const TIER_HEX: Record<number, string> = {
@@ -72,6 +73,7 @@ export interface InventoryViz {
 }
 
 export function createInventoryViz(): InventoryViz {
+  markUsed('d3');
   const el = document.createElement('div');
   el.className = 'inv-viz';
 

@@ -3,6 +3,7 @@ import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
 import type { Narrator } from '../modules';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
+import { setStoryProbe } from './probe';
 
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
@@ -20,6 +21,7 @@ export function createNarrator(storyJson: string | object, seed: number, saved: 
       // A story save from an older build: start the telling again.
     }
   }
+  setStoryProbe({ visitCount: (path) => director.visitCount(path) });
   let dirty = false;
   const context = (sim: Sim): StoryContext | null => {
     const run = sim.world.get(Run);

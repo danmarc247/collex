@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { StoreApi } from 'zustand/vanilla';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { buildInkGraph, parseSpecMarkdown, parseTasks } from '../../src/game/hud/debug/parsers';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+
+let host: HTMLElement;
+let store: StoreApi<HudState>;
+let hud: Hud;
+
+const q = <T extends Element = HTMLElement>(sel: string): T => {
+  const el = host.querySelector<T>(sel);
+  if (!el) throw new Error(`missing ${sel}`);
+  return el;
+};
+
+async function openTab(id: string): Promise<void> {
+  const dialog = q('[data-testid=debug-atlas]');
+  if (dialog.hidden) q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
+  q<HTMLButtonElement>(`[data-tab="${id}"]`).click();
+}
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+  const intents: HudIntents = {
+    command: () => {},
+    flow: () => {},
+    openStation: () => {},
+    toggleInventory: () => {},
+    settings: () => {},
+    uiSound: () => {},
+  };
+  store = createHudStore();
+  hud = createHud(host, store, intents);
+});
+afterEach(() => {
+  hud.dispose();
+  host.remove();
+});
+
+describe('Debug view tabs without dev data', () => {
+  // The browser test server has no /__dev endpoints and no dev/devdata.json snapshot.
+  for (const [tab, testid] of [
+    ['beads', 'dbg-beads-empty'],
+    ['openspec', 'dbg-openspec-empty'],
+    ['ink', 'dbg-ink-empty'],
+  ] as const) {
+    test(`${tab} tab mounts and shows its empty state`, async () => {
+      await openTab(tab);
+      await vi.waitFor(() => q(`[data-testid=${testid}]`), { timeout: 5000 });
+      expect(q(`[data-testid=${testid}]`).textContent).toMatch(/No data in this build/);
+    });
+  }
+
+  test('inspector tab mounts disabled when no renderer binding answers', async () => {
+    await openTab('inspector');
+    await vi.waitFor(() => q('[data-testid=dbg-inspector-toggle]'), { timeout: 5000 });
+    expect(q<HTMLButtonElement>('[data-testid=dbg-inspector-toggle]').disabled).toBe(true);
+    expect(q('[data-testid=dbg-inspector-status]').textContent).toMatch(/only in a running game/);
+  });
+
+  test('library lab mounts with one card per registry entry', async () => {
+    await openTab('libraries');
+    await vi.waitFor(() => q('[data-testid=dbg-lab]'), { timeout: 5000 });
+    expect(host.querySelectorAll('[data-lib]').length).toBeGreaterThan(10);
+  });
+
+  test('closing the view disposes the active tab', async () => {
+    await openTab('beads');
+    await vi.waitFor(() => q('[data-testid=dbg-beads-empty]'), { timeout: 5000 });
+    q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
+    expect(host.querySelector('[data-testid=dbg-beads]')).toBeNull();
+  });
+
+  test('legacy atlas tabs still render', async () => {
+    await openTab('tilesets');
+    await vi.waitFor(() => expect(host.querySelectorAll('.dbg-card').length).toBeGreaterThan(5), {
+      timeout: 5000,
+    });
+  });
+});
+
+describe('Debug parsers in the browser', () => {
+  test('OpenSpec headings become requirements with scenarios', () => {
+    const reqs = parseSpecMarkdown(
+      '## ADDED Requirements\n### Requirement: A\ntext\n#### Scenario: S1\nx\n#### Scenario: S2\ny\n',
+    );
+    expect(reqs[0]?.scenarios.map((s) => s.name)).toEqual(['S1', 'S2']);
+    expect(parseTasks('- [x] a\n- [ ] b').done).toBe(1);
+  });
+
+  test('ink graph links a choice to its knot', () => {
+    const g = buildInkGraph({ 'a.ink': '=== one\nHi.\n* [Go] -> two\n=== two\nBye.\n' });
+    expect(g.edges).toEqual([{ from: 'one', to: 'two', kind: 'choice' }]);
+  });
+});

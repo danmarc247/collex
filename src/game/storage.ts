@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { z } from 'zod';
+import { markUsed } from '../engine/libraryRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 
 /** Persistence in IndexedDB. Everything read back is validated before use. */
@@ -18,6 +19,7 @@ const SettingsSchema = z.object({
 });
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {
+  markUsed('idb-keyval');
   try {
     return await run();
   } catch {

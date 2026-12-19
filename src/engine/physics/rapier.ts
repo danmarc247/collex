@@ -8,6 +8,7 @@
  */
 import { HEX_R, hexToWorld } from '../../sim/hex';
 import { cellIndex, type Level, Tile } from '../../sim/level/schema';
+import { markUsed } from '../libraryRegistry';
 
 export interface RapierPhysics {
   readonly ready: boolean;
@@ -36,6 +37,7 @@ async function loadRapier(): Promise<RapierMod> {
 }
 
 export async function createRapierPhysics(initialLevel?: Level): Promise<RapierPhysics> {
+  markUsed('@dimforge/rapier3d-compat');
   const RAPIER = await loadRapier();
   let world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = 1 / 60;
