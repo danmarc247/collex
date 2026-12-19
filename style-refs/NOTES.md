@@ -113,3 +113,7 @@ Internal visual direction log for Collex. Do not link from README.md.
   - **Bloom Gallery (`stacks` variant B):** Pure pitch-black backlit silhouettes (`ref-17`/`ref-19`) + translucent bioluminescent medusa swarms (`ref-26`).
   - **White Void / Point-Cloud (`stacks` variant C):** Stark pitch-black ink silhouettes + calligraphic filigree (`ref-24`) contrasting sharply against blinding white floors (`ref-20`).
   - **Observatory / Astrolabe Abyss (`stacks` variant D):** Translucent ice-white medusa anomalies with red tracking boxes (`ref-26`) + stark monochrome sheared figures (`ref-13`).
+
+## `ref-27.jpg` — "Synaptic Cortex / Bioluminescent Vault" Regional Tileset
+- **Visual:** Deep obsidian darkness studded with iridescent chromatic bokeh orbs (amber, cyan, emerald, ruby) carrying faint horizontal optical streaks, dark glossy folded organic ridges dusted with warm gold micro-sparks, and crisp glowing white synaptic node-and-edge constellation webs bridging across the space.
+- **Game Translation:** Dedicated **"Synaptic Cortex" regional tileset** — obsidian glossy folded hex floors with warm gold micro-spark clusters, glowing white synaptic node-graph filaments spanning hex chambers, iridescent chromatic floating orbs in the chasm, and bioluminescent medusa (`ref-26`) + filigree (`ref-24`) enemies.
