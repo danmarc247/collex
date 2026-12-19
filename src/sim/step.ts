@@ -1,4 +1,5 @@
 import type { Actions } from './actions';
+import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand } from './economy';
 import { updateFlow } from './nav';
 import type { Sim } from './sim';
@@ -45,6 +46,16 @@ function commands(sim: SimInternal, actions: Actions): void {
   if (actions.commands.length === 0) return;
   const queue = actions.commands.splice(0, actions.commands.length);
   for (const cmd of queue) {
+    // Debug console commands apply in any flow state, as the console always could.
+    if (cmd.type === 'god_mode') {
+      sim.god = cmd.on;
+      continue;
+    }
+    if (isDebugCommand(cmd)) {
+      applyDebugCommand(sim, cmd);
+      sim.statsDirty = true;
+      continue;
+    }
     const flow = run(sim.world).flow;
     if (flow === 'dead' && cmd.type !== 'respawn') continue;
     updateNear(sim);
@@ -99,4 +110,5 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ratingStep(s);
   updateNear(s);
   interactStep(s, actions);
+  godStep(s);
 }

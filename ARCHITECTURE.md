@@ -302,6 +302,9 @@ sequenceDiagram
   Loop->>Pipe: render()
 ```
 
+Debug console actions and god mode travel the same way: queued as `Command`s, applied inside
+`step()`; `present()` no longer writes god-mode health or energy.
+
 `alpha = accumulator / STEP` interpolates `PrevPosition` and `Position` for rendering. In test
 mode (`?test=1`) the loop is not started; `window.__game.step(n)` and `frame()` drive it.
 
@@ -584,11 +587,12 @@ A new module follows all of these; `boundaries.test.ts` enforces the ones marked
 Ordered by value. Numbers match the comments in the test's allowlist. Each group has a bead,
 named at the end of its item.
 
-1. **Rendering writes game state.** `src/game/game.ts:524-532` (god mode) sets `Health` and
-   `Player` from `present()`; `src/game/game.ts:211` runs `runDebugSandbox(sim, action)`
-   (`src/sim/debugSandbox.ts`), which changes the world outside `step()`. Both break `AGENTS.md`
-   rule 3 and determinism of a recorded input list. Fix: debug actions become `Command`s handled
-   inside `step()`. Bead `Collex-14c`.
+1. **Rendering writes game state. Closed (bead `Collex-14c`).** God mode and the Debug &
+   Sandbox Console actions are now `Command` variants (`DebugCommand`, `god_mode` in
+   `src/sim/actions.ts`). `src/game/game.ts` only queues them; `step()` applies them through
+   `src/sim/debugSandbox.ts` (`applyDebugCommand`, `godStep`), and `hurtPlayer` never kills while
+   god mode is on. A recorded command list replays exactly (`tests/unit/sim/debugCommands.test.ts`).
+   The number stays so the other gap numbers keep matching the allowlist comments.
 2. **`src/sim` is one big folder cycle.** Leaf modules (`rng.ts`, `hex.ts`, `curves.ts`,
    `events.ts`, `actions.ts`, `usage.ts`, `traits.ts`) share the root folder with the orchestrators
    (`step.ts`, `create.ts`, `save.ts`), so every sub-folder imports the root and the root imports
@@ -732,7 +736,7 @@ To keep that boundary enforceable by `tests/unit/architecture/boundaries.test.ts
 
 | Phase | Goal | Concrete steps |
 |---|---|---|
-| **1. Break cycles & standardize contracts** | Clear gaps 1, 2, 4, 5 without breaking imports | Extract `rng`, `hex`, `curves`, `events`, `actions`, `schemas` into `src/core/`; route debug/god commands through `step()`; move `tilesets` data out of `game/view/` so `hud/` stops importing `view/`. |
+| **1. Break cycles & standardize contracts** | Clear gaps 2, 4, 5 without breaking imports (gap 1 is closed) | Extract `rng`, `hex`, `curves`, `events`, `actions`, `schemas` into `src/core/`; move `tilesets` data out of `game/view/` so `hud/` stops importing `view/`. |
 | **2. Canonicalize OpenSpec specs** | Establish `openspec/specs/` truth from shipped changes | Archive completed `openspec/changes/*` into `openspec/specs/{world-generation,npc-generation,quest-system,dialogue-system,persistence}` as each feature stabilizes (`openspec-archive-change`). |
 | **3. Wire pending Build 138 bridges** | Eliminate partial/dead wiring (gap 7) | Wire `overlayMachine.ts` as the single modal controller in `src/game/hud/index.ts`; surface `traceryLore.ts` dispatches in Sector Zero terminals & item tooltips; connect `three-pathfinding` queries to click-to-move/macro navigation. |
 | **4. Split domain modules & externalize `content/`** | Adopt the target domain layout cleanly | Group `sim/level` -> `world/`, `sim/enemies` + `sim/ai` + `view/actors` -> `characters/`, `game/story` + `sim/lore` -> `narrative/`, and `view/level` + `view/fx` -> `rendering/`, moving JSON/ink/hub definitions into `content/` validated by `src/core/schemas/`. |

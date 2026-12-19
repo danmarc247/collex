@@ -1,8 +1,29 @@
-import type { ItemSlot } from './items/types';
-import type { StationKind } from './level/schema';
+import type { ItemSlot, Tier, WeaponClass } from './items/types';
+import type { EnemyKind, StationKind } from './level/schema';
+
+/**
+ * Debug & Sandbox Console requests. Ordinary commands: queued by the game layer and applied
+ * inside step() (`src/sim/debugSandbox.ts`), so a recorded command list replays exactly.
+ */
+export type DebugCommand =
+  | { type: 'spawn_enemy'; kind: EnemyKind; elite?: boolean; count?: number; radius?: number }
+  | { type: 'clear_enemies' }
+  | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
+  | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
+  | { type: 'level_up'; levels?: number }
+  | { type: 'meters'; complianceDelta?: number; frictionDelta?: number; reset?: boolean }
+  | { type: 'full_heal' }
+  | { type: 'open_exit' }
+  | { type: 'paint_burst'; count?: number }
+  | { type: 'deploy_scene'; scene: 'tenement' | 'foundry' | 'stacks' };
+
+/** Debug: while on, the player cannot die and health and energy refill every step. */
+export type GodModeCommand = { type: 'god_mode'; on: boolean };
 
 /** UI-originated, deterministic requests. Queued by the game layer, consumed by step() in order. */
 export type Command =
+  | DebugCommand
+  | GodModeCommand
   | { type: 'equip'; itemId: number }
   | { type: 'unequip'; slot: ItemSlot }
   | { type: 'drop'; itemId: number }

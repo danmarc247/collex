@@ -3,33 +3,92 @@
  *
  * Powers the Tab-toggled Debug & Sandbox Console so every enemy archetype, swarm pack,
  * rare elite, super-large boss, item tier (1–6), weapon class, currency, paint burst,
- * and telemetry state can be summoned or triggered instantaneously in any Zone or Hub.
+ * and telemetry state can be summoned or triggered in any Zone or Hub.
+ *
+ * The console only queues `DebugCommand`s and `god_mode` (see `actions.ts`); `step()` applies
+ * them here, so the world never changes outside a step and a recorded command list replays.
  */
+import type { Command, DebugCommand } from './actions';
 import { Paint, type PaintId } from './events';
 import { addItem, equip, generateItem } from './items';
-import { MAX_STIMS, type Tier, type WeaponClass } from './items/types';
-import type { EnemyKind } from './level/schema';
+import { MAX_STIMS } from './items/types';
 import { walkable } from './nav';
 import type { Sim } from './sim';
-import { deployToSector } from './step';
 import { spawnEnemy } from './systems/combat';
+import { loadLevel } from './systems/flow';
 import { inventory, must, run, type SimInternal } from './systems/internal';
 import { spawnDrops } from './systems/loot';
 import { splatBlob } from './systems/paint';
 import { grantXp } from './systems/rating';
 import { Enemy, Health, Player, Position } from './traits';
 
-export type SimDebugAction =
-  | { type: 'spawn_enemy'; kind: EnemyKind; elite?: boolean; count?: number; radius?: number }
-  | { type: 'clear_enemies' }
-  | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
-  | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
-  | { type: 'level_up'; levels?: number }
-  | { type: 'meters'; complianceDelta?: number; frictionDelta?: number; reset?: boolean }
-  | { type: 'full_heal' }
-  | { type: 'open_exit' }
-  | { type: 'paint_burst'; count?: number }
-  | { type: 'deploy_scene'; scene: 'tenement' | 'foundry' | 'stacks' };
+/** Kept for the HUD's `DebugAction` union. */
+export type SimDebugAction = DebugCommand;
+
+const DEBUG_TYPES: ReadonlySet<string> = new Set<DebugCommand['type']>([
+  'spawn_enemy',
+  'clear_enemies',
+  'spawn_item',
+  'grant_currencies',
+  'level_up',
+  'meters',
+  'full_heal',
+  'open_exit',
+  'paint_burst',
+  'deploy_scene',
+]);
+
+export function isDebugCommand(cmd: Command): cmd is DebugCommand {
+  return DEBUG_TYPES.has(cmd.type);
+}
+
+/**
+ * The console's feedback line for a command it is about to queue. Reads the sim, never writes it;
+ * the effect lands on the next step.
+ */
+export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
+  const s = sim as SimInternal;
+  const r = run(s.world);
+  const inv = inventory(s.world);
+  switch (cmd.type) {
+    case 'spawn_enemy': {
+      const count = Math.max(1, Math.min(30, cmd.count ?? 1));
+      return `Summoned ${count}x ${cmd.elite ? 'ELITE ' : ''}${cmd.kind.toUpperCase()}`;
+    }
+    case 'clear_enemies':
+      return `Cleared ${s.world.query(Enemy).length} enemies`;
+    case 'spawn_item':
+      return cmd.equip ? `Equipped a T${cmd.tier} item` : `Dropped a T${cmd.tier} item`;
+    case 'grant_currencies':
+      return `Granted currencies (S:${inv.currencies.scrip + (cmd.scrip ?? 0)} T:${inv.currencies.tape + (cmd.tape ?? 0)} R:${inv.currencies.redactions + (cmd.redactions ?? 0)})`;
+    case 'level_up':
+      return `Leveled up to LVL ${r.level + Math.max(1, cmd.levels ?? 1)}`;
+    case 'meters': {
+      if (cmd.reset) return 'Reset Compliance & Friction to 0';
+      const c = Math.max(0, Math.min(100, r.compliance + (cmd.complianceDelta ?? 0)));
+      const f = Math.max(0, Math.min(100, r.friction + (cmd.frictionDelta ?? 0)));
+      return `Meters -> Compliance ${Math.round(c)}, Friction ${Math.round(f)}`;
+    }
+    case 'full_heal':
+      return 'Full HP, Energy & Stims restored';
+    case 'open_exit':
+      return 'Exit portal unlocked';
+    case 'paint_burst':
+      return `Triggered ${cmd.count ?? 14}x expressionist paint bursts`;
+    case 'deploy_scene':
+      return `Deployed to ${cmd.scene.toUpperCase()}`;
+  }
+}
+
+/** Debug god mode inside step(): health and energy back to full at the end of every step. */
+export function godStep(sim: SimInternal): void {
+  if (!sim.god || !sim.player) return;
+  const pe = sim.player;
+  const h = must(pe.get(Health));
+  if (h.hp > 0 && h.hp < h.max) pe.set(Health, { hp: h.max, max: h.max });
+  const p = must(pe.get(Player));
+  if (p.energy < p.energyMax) pe.set(Player, { ...p, energy: p.energyMax });
+}
 
 function findWalkableAround(
   sim: SimInternal,
@@ -48,8 +107,8 @@ function findWalkableAround(
   return { x: ox, z: oz };
 }
 
-export function runDebugSandbox(sim: Sim, action: SimDebugAction): string {
-  const s = sim as SimInternal;
+/** Applies one debug command. Called only from step(). Returns the outcome line (for tests). */
+export function applyDebugCommand(s: SimInternal, action: DebugCommand): string {
   const pe = s.player ?? s.world.queryFirst(Player, Position) ?? null;
   const pp = pe?.get(Position) ?? { x: s.level.start.x, z: s.level.start.z };
   const r = run(s.world);
@@ -166,7 +225,7 @@ export function runDebugSandbox(sim: Sim, action: SimDebugAction): string {
     }
 
     case 'deploy_scene': {
-      deployToSector(sim, action.scene);
+      loadLevel(s, action.scene, action.scene === 'stacks' ? 1 : 0);
       return `Deployed to ${action.scene.toUpperCase()}`;
     }
   }

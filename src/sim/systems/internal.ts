@@ -96,6 +96,8 @@ export interface SimInternal extends Sim {
   statsDirty: boolean;
   /** Set while a travel happened in this step (the level event goes first). */
   traveled: boolean;
+  /** Debug god mode, set only by the `god_mode` command inside step(). Not saved. */
+  god?: boolean;
 }
 
 export function must<T>(v: T | undefined | null, what = 'value'): T {

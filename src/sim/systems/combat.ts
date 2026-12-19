@@ -353,7 +353,8 @@ export function hurtPlayer(
   }
   const armor = Math.max(0, sim.p.stats.armor ?? 0);
   const amount = Math.max(1, Math.round(((raw * PLAYER.armorScale) / (PLAYER.armorScale + armor)) * 10) / 10);
-  h.hp = Math.max(0, h.hp - amount);
+  // Debug god mode: hits still land and show, but never kill; godStep refills at step end.
+  h.hp = Math.max(sim.god ? 1 : 0, h.hp - amount);
   pe.set(Health, h);
   const pos = must(pe.get(Position));
   const killed = h.hp <= 0;

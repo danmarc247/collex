@@ -10,7 +10,7 @@ import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { createSim, destroySim } from '../sim/create';
-import { runDebugSandbox } from '../sim/debugSandbox';
+import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { worldToHex } from '../sim/hex';
 import type { Zone } from '../sim/level/schema';
@@ -18,7 +18,7 @@ import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
-import { Enemy, Health, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { createCollapseController } from './collapse';
@@ -194,6 +194,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     debugAction: (action) => {
       if (action.type === 'toggle_god') {
         godMode = !godMode;
+        pending.push({ type: 'god_mode', on: godMode });
         return `God Mode ${godMode ? 'ENABLED' : 'DISABLED'}`;
       }
       if (action.type === 'toggle_stats') {
@@ -216,16 +217,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           ? 'UI Decay restored to automatic'
           : `UI Decay forced to ${Math.round(action.value * 100)}%`;
       }
-      const msg = runDebugSandbox(sim, action);
-      if (sim.events.length > 0) {
-        for (const e of sim.events) frameEvents.push(e);
-      }
-      if (action.type === 'deploy_scene') {
-        if (flow.state === 'title') flow.send({ type: 'START' });
-        fadeGoal = 1;
-        pipeline.controls.fade = 1;
-        void buildViews();
-      }
+      // Sandbox actions are sim commands: queued here, applied inside the next step().
+      const msg = describeDebugCommand(sim, action);
+      pending.push(action);
+      // The level event of that step fades and rebuilds the views (see simStep).
+      if (action.type === 'deploy_scene' && flow.state === 'title') flow.send({ type: 'START' });
       return msg;
     },
   };
@@ -272,6 +268,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let sinceSave = 0;
   let fps = 0;
   let disposed = false;
+  /** Mirror of the sim's god mode for the console toggle; the sim applies it in step(). */
   let godMode = false;
   let decayOverride: number | null = null;
   let lastTime = performance.now();
@@ -555,15 +552,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (!rebuilding) for (const v of views) v.update(sim, events, frameInfo);
 
     const r = run();
-    if (godMode) {
-      const pe = sim.world.queryFirst(Player, Health);
-      if (pe) {
-        const h = pe.get(Health);
-        if (h && h.hp < h.max) pe.set(Health, { hp: h.max, max: h.max });
-        const pl = pe.get(Player);
-        if (pl && pl.energy < pl.energyMax) pe.set(Player, { ...pl, energy: pl.energyMax });
-      }
-    }
     const friction = (r?.friction ?? 0) / 100;
     const decay =
       decayOverride !== null
