@@ -126,6 +126,22 @@ function applyLayoutParams(base: SectorParams, layout: MapLayout): SectorParams 
   }
 }
 
+/** 3-octave fractal Brownian motion (fBm) over Simplex 2D noise for logical elevation & moisture bands. */
+function fbm(noise: (x: number, y: number) => number, x: number, y: number, freq: number): number {
+  return (
+    0.55 * noise(x * freq, y * freq) +
+    0.3 * noise(x * freq * 2.03 + 17.3, y * freq * 2.03 - 9.1) +
+    0.15 * noise(x * freq * 4.07 - 31.7, y * freq * 4.07 + 23.4)
+  );
+}
+
+/** Maps elevation + moisture noise into logical drainage/surface bands (flooded basins -> grates -> dry slabs). */
+function surfaceFromNoise(elev: number, moisture: number, baseSurface: number): number {
+  if (elev < -0.26 && moisture > 0.08) return Surface.FLOODED;
+  if (elev < -0.1 && moisture > 0.24) return Surface.GRATE;
+  return baseSurface;
+}
+
 /**
  * Stamps macro-scale terrain features for prairie, spoke_ring, cave, and courtyard archetypes
  * directly onto the hex grid before `b.enclose()` seals all playable edges with crisp walls.
@@ -136,7 +152,7 @@ function applyMacroTopology(
   rooms: readonly GenRoom[],
   baseSurface: number,
   noise: (x: number, y: number) => number,
-  rng: Rng,
+  _rng: Rng,
 ): void {
   const size = b.w;
   const cx = size * 0.5;
@@ -154,36 +170,21 @@ function applyMacroTopology(
   };
 
   if (layout === 'prairie') {
-    // Vast open hex expanse with irregular boundary + scattered solid architectural ruin islands.
-    const maxR = size * 0.44;
+    // Logical fBm elevation + radial falloff island/expanse with natural monolith ridges & drainage basins.
+    const maxR = size * 0.45;
     for (let y = 3; y < size - 3; y++) {
       for (let x = 3; x < size - 3; x++) {
         const d = Math.hypot(x - cx, y - cy);
-        const edge = maxR + noise(x * 0.045, y * 0.045) * 11;
-        if (d < edge && b.tiles[y * b.w + x] === Tile.VOID) {
-          setCell(x, y, Tile.FLOOR, baseSurface);
-        }
-      }
-    }
-    // Stamp 22–30 solid architectural monoliths / broken wall spines as cover interruptions (never touching rooms).
-    const obstacles = rng.int(22, 30);
-    for (let i = 0; i < obstacles; i++) {
-      const ox = rng.int(10, size - 11);
-      const oy = rng.int(10, size - 11);
-      if (inAnyRoom(ox, oy, 4)) continue;
-      const rw = rng.int(2, 5);
-      const rh = rng.int(2, 5);
-      for (let dy = -rh; dy <= rh; dy++) {
-        for (let dx = -rw; dx <= rw; dx++) {
-          const px = ox + dx;
-          const py = oy + dy;
-          if (px <= 4 || py <= 4 || px >= size - 5 || py >= size - 5) continue;
-          if (
-            (dx * dx) / (rw * rw + 0.5) + (dy * dy) / (rh * rh + 0.5) <= 1.0 &&
-            !inAnyRoom(px, py, 2) &&
-            !b.lane[py * b.w + px]
-          ) {
-            setCell(px, py, Tile.VOID, Surface.NONE);
+        const falloff = d / maxR;
+        const elev = fbm(noise, x, y, 0.038);
+        const moist = fbm(noise, x + 113, y - 71, 0.045);
+        const insideExpanse = falloff - elev * 0.22 < 1.0;
+        const i = y * b.w + x;
+        if (insideExpanse && b.tiles[i] === Tile.VOID) {
+          // Natural high-elevation ridges stay solid monolith cover islands (never blocking rooms or corridors).
+          const isRidge = elev > 0.34 && !inAnyRoom(x, y, 2) && !b.lane[i];
+          if (!isRidge) {
+            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
           }
         }
       }
@@ -198,26 +199,30 @@ function applyMacroTopology(
         const dx = x - cx;
         const dy = y - cy;
         const d = Math.hypot(dx, dy);
+        const elev = fbm(noise, x, y, 0.045);
+        const moist = fbm(noise, x + 97, y - 53, 0.05);
         if (d < 8.5 || Math.abs(d - rInner) < ringW || Math.abs(d - rOuter) < ringW) {
-          setCell(x, y, Tile.FLOOR, baseSurface);
+          setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
         } else if (d < rOuter + ringW) {
           const ang = ((Math.atan2(dy, dx) % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3);
           const distToSpoke = Math.min(ang, Math.PI / 3 - ang) * d;
-          if (distToSpoke < 2.2) setCell(x, y, Tile.FLOOR, baseSurface);
+          if (distToSpoke < 2.2) setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, baseSurface));
         }
       }
     }
   } else if (layout === 'cave') {
-    // Organic irregular cavern pockets along room perimeters.
+    // Organic fBm cavern chambers with natural flooded basins & damp rock edges.
     for (const r of rooms) {
       if (r.template) continue;
       const rc = rectCenter(r);
-      const rad = Math.max(r.w, r.h) * 0.55;
+      const rad = Math.max(r.w, r.h) * 0.56;
       for (let y = Math.max(3, r.y - 2); y < Math.min(size - 3, r.y + r.h + 2); y++) {
         for (let x = Math.max(3, r.x - 2); x < Math.min(size - 3, r.x + r.w + 2); x++) {
           const d = Math.hypot(x - rc.x, y - rc.y);
-          if (d < rad + noise(x * 0.14, y * 0.14) * 3.2) {
-            setCell(x, y, Tile.FLOOR, r.style.surface);
+          const elev = fbm(noise, x, y, 0.09);
+          const moist = fbm(noise, x + 61, y - 41, 0.08);
+          if (d < rad + elev * 3.6) {
+            setCell(x, y, Tile.FLOOR, surfaceFromNoise(elev, moist, r.style.surface));
           }
         }
       }
