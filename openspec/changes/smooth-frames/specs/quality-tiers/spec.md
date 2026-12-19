@@ -48,7 +48,7 @@ A tier named in the URL SHALL be used, also in a test run. Otherwise a test run 
 - **WHEN** the game boots with `?test=1&quality=ultra`
 - **THEN** the tier is ultra
 
-#### Scenario: Auto on a strong device
+#### Scenario: Auto means ultra
 - **WHEN** a player starts with the setting auto on WebGPU with 8 GB and 10 cores
 - **THEN** the tier is ultra
 

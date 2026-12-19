@@ -28,5 +28,5 @@
 
 ## 2. After review
 
-- [ ] 2.1 Owner confirms each spec matches intent
-- [ ] 2.2 Archive the change
+- [x] 2.1 Owner confirms each spec matches intent (owner, 20 Dec 2026: archive the as-built specs as a description of the code, not as a statement of intent; disagreements stay in bead Collex-nob and become their own changes)
+- [x] 2.2 Archive the change
