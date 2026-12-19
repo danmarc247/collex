@@ -10,18 +10,51 @@ import { animate } from 'motion';
 /** Organic logarithmic deceleration curve (fast initial energy gliding naturally to rest). */
 export const LOG_EASE = [0.16, 1, 0.3, 1] as const;
 
-function shouldSkipMotion(): boolean {
+function shouldSkipMotion(el?: Element): boolean {
   if (typeof window === 'undefined') return true;
   if (new URLSearchParams(window.location.search).get('test') === '1') return true;
-  if (document.querySelector('.hud.reduced-motion')) return true;
+  if (el ? el.closest('.hud.reduced-motion') : document.querySelector('.hud.reduced-motion')) return true;
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-/** Organic logarithmic entrance animation for a HUD dialog or panel. */
+const running = new WeakMap<HTMLElement, { stop(): void }>();
+let started = 0;
+
+/** How many panel entrances have been started since load (test hook: 0 means nothing ever animated). */
+export function panelMotionStarted(): number {
+  return started;
+}
+
+/** Stop a running entrance on `el` and clear the inline styles it set. Safe when none is running. */
+export function cancelPanelMotion(el: HTMLElement): void {
+  const c = running.get(el);
+  if (!c) return;
+  running.delete(el);
+  c.stop();
+  el.style.removeProperty('transform');
+  el.style.removeProperty('clip-path');
+}
+
+/**
+ * Short entrance for a HUD panel body: a clip reveal from the top plus a 6 px rise. Opacity is never
+ * animated and the panel is already shown and interactive when this runs (it animates FROM an offset).
+ * Skipped under reduced motion (`.hud.reduced-motion` ancestor, OS preference) and `?test=1`.
+ */
 export function animatePanelIn(el: HTMLElement): void {
-  if (shouldSkipMotion()) return;
+  cancelPanelMotion(el);
+  if (shouldSkipMotion(el)) return;
   try {
-    animate(el, { opacity: [0, 1], scale: [0.965, 1] }, { duration: 0.24, ease: LOG_EASE });
+    const controls = animate(
+      el,
+      { clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'], y: [6, 0] },
+      { duration: 0.2, ease: LOG_EASE },
+    );
+    started++;
+    running.set(el, controls);
+    const done = () => {
+      if (running.get(el) === controls) cancelPanelMotion(el);
+    };
+    controls.finished.then(done, done);
   } catch {
     // Graceful no-op in headless/jsdom environments.
   }

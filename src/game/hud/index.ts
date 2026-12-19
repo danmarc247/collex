@@ -8,8 +8,13 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
 import './hud.css';
-import '@fontsource/noto-sans/400.css';
-import '@fontsource/noto-sans/700.css';
+import '@fontsource/noto-sans/latin-400.css';
+import '@fontsource/noto-sans/latin-700.css';
+import '@fontsource/noto-sans/latin-ext-400.css';
+import '@fontsource/noto-sans/latin-ext-700.css';
+import '@fontsource/noto-sans/greek-400.css';
+import '@fontsource/noto-sans/greek-700.css';
+import { cancelPanelMotion } from '../../engine/motion';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createCollapseOverlay } from './collapse';
@@ -295,6 +300,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       barks.dispose?.();
       conversation.dispose?.();
       debugAtlas.dispose();
+      for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();
     },
     capturesInput() {

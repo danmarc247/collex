@@ -2,7 +2,9 @@
  * Dialog shell used by every panel and menu: role="dialog", aria-modal, Tab focus trap,
  * focus moved in on open and restored on close.
  */
+
 import { animateDialogReveal } from '../../engine/gsapUi';
+import { animatePanelIn, cancelPanelMotion } from '../../engine/motion';
 import { focusFirst, h, setHidden, trapTab } from './dom';
 
 export interface Dialog {
@@ -62,10 +64,12 @@ export function createDialog(opts: { title: string; testid: string; cls?: string
       if (next === open) return;
       open = next;
       setHidden(el, !next);
+      if (!next) cancelPanelMotion(body);
       if (next) {
         const a = document.activeElement;
         returnTo = a instanceof HTMLElement && a !== document.body ? a : null;
         animateDialogReveal(el);
+        animatePanelIn(body);
         focusFirst(el);
       } else if (returnTo?.isConnected) {
         returnTo.focus({ preventScroll: true });
