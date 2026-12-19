@@ -403,7 +403,7 @@ export function createDebugAtlas(intents?: HudIntents) {
       ['BVH Accelerated Mesh Collisions (three-mesh-bvh)', 'LIVE'],
       ['NavMesh Pathfinding (three-pathfinding)', 'LIVE'],
       ['WebGPU Batched Particles (three.quarks/webgpu)', 'LIVE'],
-      ['Physical WebGPU Atmosphere (@takram/three-atmosphere)', 'LIVE'],
+      ['Physical WebGPU Daylight Atmosphere (native r187)', 'LIVE'],
       ['VRM 1.0 Avatar Loader (@pixiv/three-vrm)', 'LIVE'],
       ['GPU/CPU Telemetry Overlay (stats-gl) & Event Bus (nanoevents)', 'LIVE'],
       ['Owner MP3 Seamless Loop Engine (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],

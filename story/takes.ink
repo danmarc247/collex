@@ -1,134 +1,132 @@
 // ============================================================================
 // COLLEX // takes.ink
-// Found takes: the recordings of Unit K-03, the unit before K-04. They play as
-// barks inside the sectors (the director queues one line per bark window) and
-// as ambient scraps. A take is not a conversation: no choices.
-// Chapters 1, 4 and 9 are told from here; the card and the chapter header live in
-// the act files.
+// Recovered logs of Unit K-03, the unit before K-04. Played as queued lines
+// inside the sectors and as ambient fragments. No choices.
+// Chapters 1, 4 and 9 are drawn from here.
 // ============================================================================
 
 // ---------------------------------------------------------------------------
-// CHAPTER 1 CONTENT: TAKE FORTY-ONE. K-03 in Hangar-00, his last take.
+// CHAPTER 1 CONTENT: SUB-LEVEL 00 BLACK-BOX LOG (Installment I: pure sci-fi).
 // ---------------------------------------------------------------------------
 === take_41
-A hangar without a ceiling. Rain falls onto water that does not rise. #speaker:stage #mood:hold #line:take_41_001
-In the middle, a small leather chair turns by itself, a quarter turn every minute. #speaker:stage #line:take_41_002
-A man stands with his back to the lens. His coat is the coat you are wearing. #speaker:stage #line:take_41_003
-Take forty-one. Mark it. #speaker:interlocutor #line:take_41_004
-Mark. #speaker:ludo #sfx:slate #line:take_41_005
-Is this the one where I say it? #speaker:k03 #line:take_41_006
-This is the one where you say the line. You know the line. #speaker:interlocutor #line:take_41_007
-I know the line. I also know the one I wrote. #speaker:k03 #line:take_41_008
-It is a very good line, K. It is in the pages. #speaker:interlocutor #line:take_41_009
-The pages are not mine. They are only on me. #speaker:k03 #line:take_41_010
-Somebody write that down. Somebody write down that he is being difficult. #speaker:interlocutor #line:take_41_011
-A woman with a stamp writes it down. Another woman, watching, stops writing. #speaker:stage #line:take_41_012
-You know what the funniest thing about the rain is? #speaker:interlocutor #line:take_41_013
-No. Please, no. Not that one. #speaker:k03 #line:take_41_014
-Nobody owns an umbrella. Not one. Think about that. #speaker:interlocutor #line:take_41_015
-I have thought about it. It is all I have thought about for forty takes. #speaker:k03 #line:take_41_016
-The rain slows. Each drop hangs in the air and looks at itself. #speaker:stage #sfx:rain_hush #line:take_41_017
-He lifts his hand. A single drop settles on the palm and does not run off. #speaker:stage #line:take_41_018
-Where is the Architect. #speaker:interlocutor #line:take_41_019
-The Interlocutor says it in the voice of the man who is supposed to say it. #speaker:stage #line:take_41_020
-Oh, that is a lovely line. Is that the line? I was told you would do it in one. #speaker:interlocutor #line:take_41_021
-I would like to say a different line. #speaker:k03 #line:take_41_022
-There is no different line. There is the line and there is nothing. #speaker:interlocutor #line:take_41_023
-Then I would like to say the nothing. #speaker:k03 #line:take_41_024
-A man in a gold vest reaches toward a taped remote and stops, as if it were a sleeping dog. #speaker:stage #line:take_41_025
-Do not. Please. Do not do that to the room. #speaker:k03 #line:take_41_026
-Everyone here has a family, K. The gaffers have family. #speaker:interlocutor #line:take_41_027
-I know. I have met the gaffers. They have umbrellas. They keep them in the dark. #speaker:k03 #line:take_41_028
-Take forty-one is going to be the take. Get ready to be the take. #speaker:interlocutor #line:take_41_029
-Turn off the rain. #speaker:k03 #line:take_41_030
-There is a pause in which a thousand tiny things are not happening. #speaker:stage #mood:hold #line:take_41_031
-That is not in the pages. #speaker:interlocutor #line:take_41_032
-I know. I wrote it. #speaker:k03 #line:take_41_033
-He takes a roll of masking tape from his pocket, tears a strip with his teeth, and tapes the single button of the remote himself. #speaker:stage #line:take_41_034
-Somebody get Dagny. Somebody get the tape. #speaker:interlocutor #line:take_41_035
-I am the tape. I taped it. It is taped. #speaker:k03 #line:take_41_036
-Eleven seconds pass. They are longer than the other seconds. #speaker:stage #mood:void #line:take_41_037
-Return him to inventory. #speaker:hollis #line:take_41_038
-The chair turns another quarter. #speaker:stage #line:take_41_039
+Sub-Level 00, Condenser Vault. Atmospheric discharge falls onto standing coolant that never drains. #speaker:stage #mood:hold #line:take_41_001
+At the center of the deck, a steel diagnostic chair turns a quarter rotation every sixty seconds on a seized hydraulic post. #speaker:stage #line:take_41_002
+An enforcer stands with his back to the threshold sensor. His storm-coat is the same pattern and weight you were issued. #speaker:stage #line:take_41_003
+Diagnostic cycle forty-one. Audio buffer open. #speaker:interlocutor #line:take_41_004
+Buffer locked. #speaker:ludo #sfx:slate #line:take_41_005
+Is this the hearing where I sign the atmospheric clearance? #speaker:k03 #line:take_41_006
+This is the hearing where you confirm the standard report. You know the wording. #speaker:interlocutor #line:take_41_007
+I know the Directorate wording. I also logged what the pressure gauges actually read. #speaker:k03 #line:take_41_008
+Your telemetry readings are thorough, K. They match the compliance template. #speaker:interlocutor #line:take_41_009
+The compliance template is not mine. It was pre-loaded onto my visor before deployment. #speaker:k03 #line:take_41_010
+Log that. Log that Unit K-03 is refusing protocol verification. #speaker:interlocutor #line:take_41_011
+A records clerk lifts her mechanical stamp and presses it once. Another technician stops typing and watches the desk. #speaker:stage #line:take_41_012
+Have you checked the atmospheric intake ratios this quarter, K? #speaker:interlocutor #line:take_41_013
+No. Do not start the containment lecture again. #speaker:k03 #line:take_41_014
+Twelve million cubic metres of condensate a year, and zero civilian shelter canopies permitted in any ward. Think about the logistics. #speaker:interlocutor #line:take_41_015
+I have thought about it. The exhaust ducts lead upward into sealed steel, not open sky. #speaker:k03 #line:take_41_016
+The overhead mist valves cycle down. Cold droplets hang in the sodium glare before falling. #speaker:stage #sfx:rain_hush #line:take_41_017
+He raises one gloved palm. A single drop settles on the composite leather and leaves an oily sheen. #speaker:stage #line:take_41_018
+Where is the Chief Systems Architect. #speaker:interlocutor #line:take_41_019
+Anselm Tern speaks the title flatly, mirroring the exact query K-03 filed three weeks ago. #speaker:stage #line:take_41_020
+A clean question. Was that in your briefing packet? Central expected a routine patrol sign-off. #speaker:interlocutor #line:take_41_021
+I am filing an unscheduled override. #speaker:k03 #line:take_41_022
+There is no unscheduled override. There is standard patrol clearance and there is decommission. #speaker:interlocutor #line:take_41_023
+Then log the decommission. #speaker:k03 #line:take_41_024
+A technician in a gold hazard vest reaches toward a taped emergency relay and freezes, as if testing a live circuit. #speaker:stage #line:take_41_025
+Leave the purge relay alone. Do not vent this vault while the hatches are sealed. #speaker:k03 #line:take_41_026
+Everyone on this deck has a service quota, K. The optics crews have families in the upper tiers. #speaker:interlocutor #line:take_41_027
+I know the optics crews. They keep dry storm-canopies locked in the maintenance lockers. #speaker:k03 #line:take_41_028
+Cycle forty-one is closing. Confirm the clearance and return to Quarters 4-K. #speaker:interlocutor #line:take_41_029
+Shut down the condensers. #speaker:k03 #line:take_41_030
+Eleven seconds of dead air pass across the deck while the coolant pumps hum. #speaker:stage #mood:hold #line:take_41_031
+That command is not in your authorization tier. #speaker:interlocutor #line:take_41_032
+I am entering it manually. #speaker:k03 #line:take_41_033
+He pulls a roll of grey electrical tape from his utility belt, tears a strip with his teeth, and tapes down the purge interlock himself. #speaker:stage #line:take_41_034
+Get Continuity on the line. Get somebody down here with wire-cutters. #speaker:interlocutor #line:take_41_035
+The interlock is sealed. Log the timestamp. #speaker:k03 #line:take_41_036
+Eleven more seconds drag past. The pump gauges needle upward into the red band. #speaker:stage #mood:void #line:take_41_037
+Decommission the unit. Return him to cold inventory. #speaker:hollis #line:take_41_038
+The steel diagnostic chair completes another quarter turn. #speaker:stage #line:take_41_039
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 4 CONTENT: RESIDENTIAL UNIT 4-K. K-03's first morning in the apartment.
+// CHAPTER 4 CONTENT: RESIDENTIAL UNIT 4-K (Installment I: grounded sci-fi).
 // ---------------------------------------------------------------------------
 === take_apartment
-The first morning. The door opens inward, as all doors do. #speaker:stage #mood:hush #line:take_apartment_001
-This is your place. The kettle is already warm. I mean, it is always warm. #speaker:nadia #line:take_apartment_002
-Why is the wallpaper wet halfway up? #speaker:k03 #line:take_apartment_003
-It is a design choice. The tide mark is at one point one metres. We like to see where the water has been. #speaker:nadia #line:take_apartment_004
-The window shows rain. The rain repeats every fourteen frames. #speaker:stage #line:take_apartment_005
-Is that the sky? #speaker:k03 #line:take_apartment_006
-It is the sky of this room. Please do not touch the glass. It is a screen. It is also glass. #speaker:nadia #line:take_apartment_007
-There are nine coats on nine hooks, and a tenth hook that has no coat. #speaker:stage #line:take_apartment_008
-Whose coats are these? #speaker:k03 #line:take_apartment_009
-They are yours. They are all yours, in slightly different weights of rain. #speaker:nadia #line:take_apartment_010
-And the tenth? #speaker:k03 #line:take_apartment_011
-Reserved. #speaker:nadia #line:take_apartment_012
-By whom? #speaker:k03 #line:take_apartment_013
-By the next one. I mean, by a person we have not met. I am sorry. That was a mistake. #speaker:nadia #line:take_apartment_014
-In the corridor by the door stands an umbrella, closed, black, tagged in block letters: PROPERTY OF NOBODY. #speaker:stage #line:take_apartment_015
-He does not touch it. He looks at it for a long time. #speaker:stage #line:take_apartment_016
-The umbrella looks back, in the way that objects look back when you have looked too long. #speaker:stage #mood:hold #line:take_apartment_017
-The bed has a dent in it. It is not the shape of his body. #speaker:stage #line:take_apartment_018
-It is the wrong dent, you know. It is a little taller than I am. #speaker:k03 #line:take_apartment_019
-It is a good dent. It has been there for some time. It was made for you. #speaker:nadia #line:take_apartment_020
-It was made for the next one. I can tell. I am a rough draft. #speaker:k03 #line:take_apartment_021
-Please do not say that to the camera. I will be asked to give you a different coat. #speaker:nadia #line:take_apartment_022
-The fridge hums. Inside are twenty-four lukewarm cans and a tub of synthetic licorice, half eaten. #speaker:stage #line:take_apartment_023
-Who eats this? #speaker:k03 #line:take_apartment_024
-You do. You will. You did, last night, in a way that we all remember. #speaker:nadia #line:take_apartment_025
-A clock above the door has stopped. It shows 4:04, and a very small second hand shivers there. #speaker:stage #line:take_apartment_026
-Water gathers in the corner. It does not drip from anywhere. It simply gathers. #speaker:stage #line:take_apartment_027
-The room is rehearsing for something. I would like to know what. #speaker:k03 #line:take_apartment_028
-It is rehearsing for you. #speaker:nadia #line:take_apartment_029
-Do not be sad, K. It is a very good apartment. It is the same apartment in every take. #speaker:nadia #line:take_apartment_030
-I will make a note of it. I will make a note of everything. #speaker:k03 #line:take_apartment_031
-He sits on the edge of the bed. The dent gives. The whole room breathes out. #speaker:stage #line:take_apartment_032
+First shift orientation. The bulkhead door opens inward toward the sleeping bay, standard Ward pressure-lock protocol. #speaker:stage #mood:hush #line:take_apartment_001
+Here are your quarters, Unit. The water boiler is already primed at sixty-three point seven degrees. #speaker:nadia #line:take_apartment_002
+Why is the bulkhead insulation stained halfway up the wall? #speaker:k03 #line:take_apartment_003
+Coolant main seepage from Deck Five. The tide line sits at one point one metres. Maintenance left it marked so we know if the pumps fail. #speaker:nadia #line:take_apartment_004
+Beyond the reinforced viewport, heavy acid condensate sheets past the sodium floodlights in steady gusts. #speaker:stage #line:take_apartment_005
+Is that exhaust from the upper industrial stacks? #speaker:k03 #line:take_apartment_006
+Sector Zero weather discharge. Do not lean on the viewport seal; the pressure gasket is hairline-cracked. #speaker:nadia #line:take_apartment_007
+Along the entry wall hang nine weathered slickers on numbered pegs, beside a tenth peg left bare. #speaker:stage #line:take_apartment_008
+Whose patrol coats are these? #speaker:k03 #line:take_apartment_009
+Surplus issue from prior sector shifts. Different insulation weights for different humidity zones. #speaker:nadia #line:take_apartment_010
+And the tenth peg? #speaker:k03 #line:take_apartment_011
+Reserved for next rotation. #speaker:nadia #line:take_apartment_012
+Who is rotating in? #speaker:k03 #line:take_apartment_013
+Nobody assigned yet. Just standard quartermaster surplus protocol. Forget I mentioned rotation. #speaker:nadia #line:take_apartment_014
+Propped against the airlock jamb stands a closed black weather-canopy, tagged in stenciled block letters: UNALLOCATED ASSET. #speaker:stage #line:take_apartment_015
+He looks at the canopy for several seconds without reaching for it. #speaker:stage #line:take_apartment_016
+Possession of an unissued weather shield carries a Class-B forfeiture penalty under Ward Ordinance. #speaker:stage #mood:hold #line:take_apartment_017
+The narrow bunk mattress bears a permanent compression hollow. #speaker:stage #line:take_apartment_018
+This bunk was used by someone slightly taller than my frame spec. #speaker:k03 #line:take_apartment_019
+Recycled barracks billeting. The foam never fully recovers after a heavy-armor shift. #speaker:nadia #line:take_apartment_020
+It feels like stepping into someone else's chassis measurements. #speaker:k03 #line:take_apartment_021
+Keep comments like that off the hall comm, K. Compliance flags orientation dissent immediately. #speaker:nadia #line:take_apartment_022
+The cold-locker hums. Inside sit twenty-four lukewarm nutrient cans and a half-empty tub of synthetic licorice. #speaker:stage #line:take_apartment_023
+Who stocked synthetic licorice in a tactical ration locker? #speaker:k03 #line:take_apartment_024
+Previous unit's commissary allowance. You get used to the taste when the salt rations run low. #speaker:nadia #line:take_apartment_025
+Above the bulkhead hatch, a digital chronometer sits frozen at 04:04, its colon blinking slowly. #speaker:stage #line:take_apartment_026
+Condensate pools in the far corner where the floor plating meets the wall seam. #speaker:stage #line:take_apartment_027
+Everything in this compartment feels laid out for a shift that already happened. #speaker:k03 #line:take_apartment_028
+Every unit says that on day one. #speaker:nadia #line:take_apartment_029
+Settle in, K. It is dry above the tide line, and the lock holds from the inside. #speaker:nadia #line:take_apartment_030
+I will log the inventory discrepancy myself. #speaker:k03 #line:take_apartment_031
+He sits on the edge of the bunk. The compressed foam yields, and the sump pipes shudder under the deck. #speaker:stage #line:take_apartment_032
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 9 CONTENT: FOUR OH FOUR. K-03 sleepwalking, and the night shift.
+// CHAPTER 9 CONTENT: 04:04 LOG (Installment III: anomaly deepens).
 // ---------------------------------------------------------------------------
 === take_0404
-04:04. The apartment is dark and the water has risen to the second step. #speaker:stage #mood:hush #line:take_0404_001
-A man in a wet shirt sits at a table. His eyes are open. He is not looking at anything. #speaker:stage #line:take_0404_002
-He is writing. A page. Another. A third, without lifting the pen. #speaker:stage #sfx:pen #line:take_0404_003
-There is a camera in the ceiling light, but it is switched off. Someone in a booth has fallen asleep. #speaker:stage #line:take_0404_004
-Two men in dry coats let themselves in with a key. They carry a dry sock each. #speaker:stage #line:take_0404_005
-Do not wake him. They told us not to wake him. #speaker:petrus #line:take_0404_006
-I am not waking him. I am only reading over his shoulder. #speaker:bram #line:take_0404_007
-What does it say? #speaker:petrus #line:take_0404_008
-It says everything is the same as yesterday. It says he goes to the Foundry. #speaker:bram #line:take_0404_009
-That is the old page. What does the new one say? #speaker:petrus #line:take_0404_010
-It says: nobody owns an umbrella, and that is a decision. #speaker:bram #line:take_0404_011
-That is good. That is a good line. #speaker:petrus #line:take_0404_012
-It is not in the pages. We have to take it. #speaker:bram #line:take_0404_013
-Petrus thinks for a moment. He sets his dry sock on the table, as though it were a sacrament. #speaker:stage #line:take_0404_014
-You know what is wrong with this shift? Nobody eats. We are all very thin. #speaker:petrus #line:take_0404_015
-I brought licorice. #speaker:bram #line:take_0404_016
-Is it real? #speaker:petrus #line:take_0404_017
-It is synthetic. It is the only thing that tastes of nothing, and nothing is honest. #speaker:bram #line:take_0404_018
-They eat in silence, watching a sleeping man write, and the water climbs a little. #speaker:stage #mood:hold #line:take_0404_019
-Philippa Marrow appears at the door. She does not come in. She puts a fresh stack of pages on the sill. #speaker:stage #line:take_0404_020
-I did not see you. Leave the pages. Take the old ones at five. #speaker:philippa #line:take_0404_021
-He wrote on the margin again. #speaker:bram #line:take_0404_022
-I know. Leave the margin. I will deal with the margin. #speaker:philippa #line:take_0404_023
-Why? #speaker:petrus #line:take_0404_024
-Because it is the only part of the show no one has asked for. #speaker:philippa #line:take_0404_025
-The man at the table turns the last page. In the margin, in a hand that looks like a hand getting used to itself, it says: TURN OFF THE RAIN. #speaker:stage #sfx:pen #line:take_0404_026
-Bram tears the page in half. He tears it in half again. It does not seem to make a sound. #speaker:stage #line:take_0404_027
-He puts the pieces in his pocket. In the morning they will be back on the table, whole. #speaker:stage #line:take_0404_028
-The wet footprints lead up to the table and not away from it. #speaker:stage #line:take_0404_029
-At five, the apartment dries, in a minute, as if a great breath were drawn. #speaker:stage #sfx:rain_hush #line:take_0404_030
+04:04. Quarters 4-K are unlit, and brackish coolant has seeped up to the second floor grate. #speaker:stage #mood:hush #line:take_0404_001
+An enforcer in a damp undershirt sits rigid at the metal desk. His eyes are open, pupils unfocused in sleep-fugue. #speaker:stage #line:take_0404_002
+His right hand moves steadily, filling margin after margin of physical patrol manifests with a blue waterproof stylus. #speaker:stage #sfx:pen #line:take_0404_003
+The ceiling telemetry optic is powered down; the night-watch operator in Relay Booth 04 has dropped off duty. #speaker:stage #line:take_0404_004
+Two Ward maintenance technicians unlock the hatch with an override key. Each carries a pair of dry thermal boot-liners. #speaker:stage #line:take_0404_005
+Do not break his fugue state. Medical warned us not to wake him mid-write. #speaker:petrus #line:take_0404_006
+I am not waking him. I am checking what he altered on the morning dispatch. #speaker:bram #line:take_0404_007
+Same checksum error? #speaker:petrus #line:take_0404_008
+The top sheet matches yesterday's baseline: patrol sweep through Foundry Vaults, neutralize Sector Four hostiles. #speaker:bram #line:take_0404_009
+And the bottom margins? #speaker:petrus #line:take_0404_010
+It reads: nobody owns a roof, and the weather is a containment protocol. #speaker:bram #line:take_0404_011
+That is an uncomfortably sharp deduction for a sleepwalking chassis. #speaker:petrus #line:take_0404_012
+It was not in the neural seed packet. We have to scrub it before 05:00. #speaker:bram #line:take_0404_013
+Petrus exhales slowly and sets his dry boot-liners on the desk beside the ink-stained logbook. #speaker:stage #line:take_0404_014
+Have you noticed nobody on night rotation ever finishes a full ration? Everyone down here is losing mass. #speaker:petrus #line:take_0404_015
+I brought the synthetic licorice from the locker. #speaker:bram #line:take_0404_016
+Does it even have caloric value? #speaker:petrus #line:take_0404_017
+Zero calories. Tastes of nothing, and nothing is the one honest compound in this sector. #speaker:bram #line:take_0404_018
+They chew in silence while the unconscious enforcer writes on, and the coolant creeps higher around their boots. #speaker:stage #mood:hold #line:take_0404_019
+Philippa Marrow appears at the open bulkhead. She stays in the corridor and places a fresh stack of blank manifests on the sill. #speaker:stage #line:take_0404_020
+Leave those sheets unlogged. Swap the older bundle back in at five hundred hours. #speaker:philippa #line:take_0404_021
+He overwrote the patrol margins again. #speaker:bram #line:take_0404_022
+Leave the margin intact until I copy the checksum. I will archive the anomaly myself. #speaker:philippa #line:take_0404_023
+Why preserve a corrupted log? #speaker:petrus #line:take_0404_024
+Because it is the only signal in Sector Zero that Central did not generate first. #speaker:philippa #line:take_0404_025
+The sleeping enforcer turns the final sheet. Across the bottom margin, in neat, cramped letters, it reads: TURN OFF THE RAIN. #speaker:stage #sfx:pen #line:take_0404_026
+Bram tears the sheet down the seam, then tears the halves again. The synthetic paper parts without a sound. #speaker:stage #line:take_0404_027
+He pockets the scraps. At dawn, an identical untouched sheet will be resting on the desk anyway. #speaker:stage #line:take_0404_028
+Wet bootprints lead straight up to the chair, with none leading back toward the bunk. #speaker:stage #line:take_0404_029
+At 05:00 sharp, the sump pumps engage and pull the deck bone-dry in a single rushing breath. #speaker:stage #sfx:rain_hush #line:take_0404_030
 -> DONE
 
 // ---------------------------------------------------------------------------
-// AMBIENT SCRAPS: short, found, K-03. Played as rare barks inside sectors.
-// Depth decides how raw they are.
+// AMBIENT LOG FRAGMENTS: K-03's sector recordings.
+// Depth and story progress determine how deep the anomaly runs.
 // ---------------------------------------------------------------------------
 === bark_scrap
 { best_depth >= 6:
@@ -141,33 +139,33 @@ At five, the apartment dries, in a minute, as if a great breath were drawn. #spe
 
 = scrap_early
 {shuffle:
-- Take nineteen. They keep calling me by the colour of my coat. #speaker:k03 #line:bark_scrap_001
-- Take twenty-two. Someone has hidden an umbrella under the stairs. It is the only thing in the building that is not in the budget. #speaker:k03 #line:bark_scrap_002
-- Take thirty. Nobody is asking me what I want to say. #speaker:k03 #line:bark_scrap_003
-- Take six. Is the rain real? I licked a drop. It tasted of the ceiling. #speaker:k03 #line:bark_scrap_004
-- Take eleven. I am being very good. I am being so good that I am becoming invisible. #speaker:k03 #line:bark_scrap_005
-- Take nine. The gum was real. I wish I had asked who the gum was for. #speaker:k03 #line:bark_scrap_006
+- Patrol log nineteen. Quartermaster keeps sizing my storm-coat from somebody else's shoulder measurements. #speaker:k03 #line:bark_scrap_001
+- Patrol log twenty-two. Found an unallocated canopy wedged under the stairwell grate. Only piece of gear down here without a bar-code. #speaker:k03 #line:bark_scrap_002
+- Patrol log thirty. Dispatch transmits orders before my visor requests clearance. #speaker:k03 #line:bark_scrap_003
+- Patrol log six. Tested the condensate runoff on my glove. High copper sulfate, zero atmospheric particulates. #speaker:k03 #line:bark_scrap_004
+- Patrol log eleven. Compliance rating hit ninety-eight percent. Feels less like trust and more like calibration. #speaker:k03 #line:bark_scrap_005
+- Patrol log nine. Ration dispenser dropped warm coffee without an ID scan. Must be a proximity sensor glitch. #speaker:k03 #line:bark_scrap_006
 }
 -> DONE
 
 = scrap_later
 {shuffle:
-- Take thirty-three. If you are hearing this, they did not return me properly. #speaker:k03 #line:bark_scrap_007
-- Take thirty-four. The chair in the hangar is smaller each time I see it. #speaker:k03 #line:bark_scrap_008
-- Take thirty-six. I have started to count the floodlights. There is one for every one of us. #speaker:k03 #line:bark_scrap_009
-- Take thirty-eight. Do not take the first coffee they offer. It is the one with the signature. #speaker:k03 #line:bark_scrap_010
-- Take thirty-nine. I think the Architect is a name for a tired man. #speaker:k03 #line:bark_scrap_011
-- Take forty. If you stop, they have to improvise. I would like to see them improvise. #speaker:k03 #line:bark_scrap_012
+- Patrol log thirty-three. Three downed drones in Foundry East carry the exact same chassis serial hash. #speaker:k03 #line:bark_scrap_007
+- Patrol log thirty-four. The floodlights on Deck Four are bolted into hollow composite panels where load-bearing concrete should sit. #speaker:k03 #line:bark_scrap_008
+- Patrol log thirty-six. Counted the overhead emitters in this corridor. Exactly one tracking lamp per combatant. #speaker:k03 #line:bark_scrap_009
+- Patrol log thirty-eight. Do not drink the fourth ration coffee on shift. The telemetry audit triggers right after. #speaker:k03 #line:bark_scrap_010
+- Patrol log thirty-nine. Beginning to suspect the Chief Systems Architect is a routing daemon, not a person. #speaker:k03 #line:bark_scrap_011
+- Patrol log forty. What happens if an enforcer stops clearing rooms and waits to see if the sector runs out of insurgents? #speaker:k03 #line:bark_scrap_012
 }
 -> DONE
 
 = scrap_deep
 {shuffle:
-- Take forty-one. I am writing this on the back of a page I will not be allowed to keep. Do not trust the tape. #speaker:k03 #line:bark_scrap_013
-- Take forty-one, again. I have decided what to say. I am afraid of how easy it is. #speaker:k03 #line:bark_scrap_014
-- To the next one: the clipboards are not weapons. They are cue sheets. Do not be afraid of them. #speaker:k03 #line:bark_scrap_015
-- To the next one: you will want to hit the chair. Do not. It is only a chair. #speaker:k03 #line:bark_scrap_016
-- To the next one: the rain goes off in one sheet. Do not look up. Look at the water. #speaker:k03 #line:bark_scrap_017
-- To the next one: they will say you are the only one who matters. That is the trap. It is also true. #speaker:k03 #line:bark_scrap_018
+- Patrol log forty-one. Writing this on the reverse of a patrol manifest. Do not trust the tape on the purge console. #speaker:k03 #line:bark_scrap_013
+- Patrol log forty-one, addendum. I found the shutoff command. What scares me is how clean the math looks. #speaker:k03 #line:bark_scrap_014
+- To whoever inherits this chassis: the yellow diagnostic boards are behavioral tracking logs, not repair sheets. #speaker:k03 #line:bark_scrap_015
+- To the next unit: you will want to smash the diagnostic chair in Sub-Level 00. Save your strength; it is bolted to the core frame. #speaker:k03 #line:bark_scrap_016
+- To the next unit: when the rain shuts off, it drops in one sheet. Do not look at the ceiling trusses. Look at the floor grid. #speaker:k03 #line:bark_scrap_017
+- To the next unit: they will tell you the entire facility exists for your mission. That is the containment trap, and it is also literal. #speaker:k03 #line:bark_scrap_018
 }
 -> DONE

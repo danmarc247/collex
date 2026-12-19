@@ -49,7 +49,7 @@ VAR trades_proptable = 0
 VAR vend_pulls = 0
 VAR vend_bricks = 0
 
-// Choice flags.
+// Choice and realization flags across the 5 Installments.
 VAR told_coffee_truth = false
 VAR took_the_can = false
 VAR kept_receipt = false
@@ -65,6 +65,13 @@ VAR has_umbrella = false
 VAR umbrella_promised = false
 VAR heard_standing_order = false
 VAR took_licorice = false
+VAR noticed_serials = false
+VAR noticed_architecture = false
+VAR confronted_memory = false
+VAR challenged_telemetry = false
+VAR refused_premise = false
+VAR asked_about_ceiling = false
+VAR k03_hash_matched = false
 VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 
 // ---------------------------------------------------------------------------
@@ -122,7 +129,7 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 === function total_trust()
 ~ return trust_merchant + trust_gaffer + trust_supervisor + trust_dubbing + trust_proptable
 
-// Which act the story is in. Act IV starts when chapter 15 has been told.
+// Which narrative phase the story is in. Phase 4 starts when chapter 15 has been told.
 === function act()
 { seen ? ch15:
     ~ return 4
@@ -255,6 +262,6 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 === function story_progress()
 ~ return (LIST_COUNT(seen) * 60) / 17 + (know() * 40) / 100
 
-// Number of refusal endings the story offers right now: none while the player has never gone off script.
+// Number of refusal endings the story offers right now: none while the player has never gone off protocol.
 === function refusal_open()
 ~ return friction >= 15

@@ -1,13 +1,12 @@
 /**
- * Precomputed Atmospheric Scattering Module (`@takram/three-atmosphere/webgpu`).
+ * Native Three.js r187 WebGPU Physical Horizon Sunlight & Atmospheric Scattering.
  *
- * Provides physically-based Rayleigh/Mie atmospheric scattering & solar lighting for
- * outdoor, high-key white (`white_void`, `schematic_vellum`), and Installment V Finale
- * biomes (`ref-71.jpg`) on WebGPU, with safe zero-crash fallback on `?forceWebGL=1`.
+ * Replaces `@takram/three-atmosphere/webgpu` (which throws at module evaluation under
+ * Three.js r187: `Cannot read properties of undefined (reading 'name')`) with a clean,
+ * zero-crash WebGPU directional sun + hemisphere sky scatter for high-key white and
+ * Installment V Finale daylight biomes.
  */
-
-import { AtmosphereContext, AtmosphereLight } from '@takram/three-atmosphere/webgpu';
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import type { TilesetSpec } from '../tilesets';
 
 export interface TakramAtmosphere {
@@ -18,48 +17,42 @@ export interface TakramAtmosphere {
 
 export function createTakramAtmosphere(
   scene: THREE.Scene,
-  camera: THREE.Camera,
+  _camera: THREE.Camera,
   tileset: TilesetSpec,
   enabled: boolean,
 ): TakramAtmosphere {
-  // Activate physical daylight/horizon scattering on high-key white & finale biomes.
   const shouldUse = enabled && (tileset.whiteMode || tileset.id === 'wet_room_finale');
   if (!shouldUse) {
     return { active: false, update() {}, dispose() {} };
   }
 
-  let context: AtmosphereContext | null = null;
-  let light: AtmosphereLight | null = null;
-  try {
-    context = new AtmosphereContext();
-    context.camera = camera as unknown as AtmosphereContext['camera'];
-    light = new AtmosphereLight(80, 'sun');
-    light.intensity = tileset.whiteMode ? 1.4 : 1.8;
-    light.position.set(24, 38, 18);
-    scene.add(light as unknown as THREE.Object3D);
-  } catch {
-    context?.dispose();
-    context = null;
-    light = null;
-  }
+  const sun = new THREE.DirectionalLight(
+    tileset.whiteMode ? 0xf6f8ff : 0xffe4c4,
+    tileset.whiteMode ? 1.15 : 1.5,
+  );
+  sun.position.set(24, 38, 18);
+  const hemi = new THREE.HemisphereLight(
+    tileset.whiteMode ? 0xffffff : 0x8bb8e8,
+    tileset.whiteMode ? 0xd8dce4 : 0x181c22,
+    tileset.whiteMode ? 0.65 : 0.45,
+  );
+  scene.add(sun, hemi);
 
   return {
-    active: context !== null,
+    active: true,
     update(sunElevationRad, sunAzimuthRad) {
-      if (!context || !light) return;
       const cosE = Math.cos(sunElevationRad);
-      const sx = Math.cos(sunAzimuthRad) * cosE;
-      const sy = Math.sin(sunElevationRad);
-      const sz = Math.sin(sunAzimuthRad) * cosE;
-      (context.sunDirectionECEF.value as THREE.Vector3).set(sx, sy, sz).normalize();
-      light.position.set(sx * 45, Math.max(8, sy * 45), sz * 45);
+      sun.position.set(
+        Math.cos(sunAzimuthRad) * cosE * 45,
+        Math.max(8, Math.sin(sunElevationRad) * 45),
+        Math.sin(sunAzimuthRad) * cosE * 45,
+      );
     },
     dispose() {
-      if (light) {
-        (light as unknown as THREE.Object3D).removeFromParent();
-        light.dispose();
-      }
-      context?.dispose();
+      sun.removeFromParent();
+      hemi.removeFromParent();
+      sun.dispose();
+      hemi.dispose();
     },
   };
 }

@@ -4,7 +4,7 @@
 //   bark_*      reactive lines            (telescreens.ink)
 //   greet_*     station greetings         (vendors.ink)
 //   chapter_NN  titled chapters, told out of order (act1.ink .. act4.ink)
-//   take_*      K-03's found takes        (takes.ink)
+//   take_*      K-03's found logs         (takes.ink)
 // See docs/story/ for the bible and the style guide.
 // ============================================================================
 INCLUDE globals.ink
