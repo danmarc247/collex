@@ -1,0 +1,26 @@
+## 1. Measure first
+
+- [ ] 1.1 Record for Build 136, per theme and for depths 1, 6 and 12: side, floor cells, rooms, enemies, enemies per 100 floor cells, generation time, step time with all awake, draw calls and triangles at mid and ultra
+- [ ] 1.2 Move the two wall-clock checks (step budget, generation time) from `tests/unit` to `tests/bench`
+
+## 2. Make room
+
+- [ ] 2.1 Finish `Collex-zg4` (walls and floors in chunks that can be culled) and `Collex-acg` (actors only for enemies near the player) or show by measurement that the first step fits without them
+- [ ] 2.2 Raise the schema limit to 320 and `STACKS_SCALING.maxSize` to match
+
+## 3. Grow
+
+- [ ] 3.1 Step one: sides times 1.25; room and corridor counts follow area
+- [ ] 3.2 Enemy totals follow floor area so density does not drop; report where the spawn cap binds
+- [ ] 3.3 Minimap and world map scale to the larger sector
+- [ ] 3.4 Re-measure (as 1.1); if every budget holds, step two: sides times 1.5, and re-measure again
+
+## 4. Tests
+
+- [ ] 4.1 Unit tests for every scenario of the `sector-scale` spec
+- [ ] 4.2 Regenerate level, snapshot and screenshot goldens with the reason in the commit
+
+## 5. Review
+
+- [ ] 5.1 Owner plays a sector of each theme at the new size and signs off size and density
+- [ ] 5.2 If the spawn cap cuts density, owner decides on the cap

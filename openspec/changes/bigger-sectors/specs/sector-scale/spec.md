@@ -1,0 +1,45 @@
+## ADDED Requirements
+
+### Requirement: Sector size
+A generated sector SHALL be a square whose side is set per theme and is at least 1.25 times the side used in Build 136 (tenement 136 cells; the other two themes 148 and 128). The level schema SHALL accept levels up to 320 cells a side.
+
+#### Scenario: Tenement is larger
+- **WHEN** a tenement sector is generated at depth 1
+- **THEN** its width and height are at least 170 cells
+
+#### Scenario: Schema accepts the larger size
+- **WHEN** a level of 320 by 320 cells is validated
+- **THEN** the schema accepts it
+
+#### Scenario: Stacks still grow with depth
+- **WHEN** stacks sectors are generated at depth 1 and at depth 6
+- **THEN** the depth 6 sector is larger, and neither exceeds the stacks size cap
+
+### Requirement: More places, not emptier ones
+A larger sector SHALL have more rooms, in proportion to its area, with room size limits unchanged. Every sector SHALL still pass level validation on the first attempt with the exit reachable from the start.
+
+#### Scenario: Room count follows area
+- **WHEN** sectors of the old and the new size are generated for the same theme and seed
+- **THEN** the new sector has more rooms, and its largest room is no larger than the theme's room limit
+
+#### Scenario: Still valid
+- **WHEN** 300 seeds per theme are generated at the new size
+- **THEN** every level passes validation on the first attempt
+
+### Requirement: Enemy density does not drop
+Enemies per 100 floor cells in a sector SHALL be at least the Build 136 value for the same theme and depth, up to the spawn cap.
+
+#### Scenario: Density kept
+- **WHEN** a sector is generated at the new size
+- **THEN** its enemies per 100 floor cells is at least the value recorded for Build 136 at that theme and depth, or its enemy total equals the spawn cap
+
+### Requirement: Budgets hold at the larger size
+At the new size, generating one sector SHALL stay within the generation budget, one simulation step with the whole sector awake SHALL stay within the step budget, and draw calls, triangles and texture memory per frame SHALL stay within the tier budgets of `GAME.md`.
+
+#### Scenario: Frame budgets
+- **WHEN** the largest sector of each theme is shown at the mid tier from the standard cameras
+- **THEN** draw calls and triangles are within the mid tier budget
+
+#### Scenario: Step budget
+- **WHEN** the largest sector runs with every enemy awake
+- **THEN** the mean step time is within the step budget on the benchmark

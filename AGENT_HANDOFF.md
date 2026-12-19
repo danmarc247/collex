@@ -6,8 +6,9 @@ that it is always current.
 
 It holds what the tracking systems do not: the state of the checkout, the rules in force that
 are not yet in `AGENTS.md`, decisions and how sure we are of them, and what the next agent
-cannot see. Work items themselves live in Beads; this file only points at them by id, because
-`AGENTS.md` allows no markdown task list outside an OpenSpec change.
+cannot see. Work items themselves live in Beads and in the `tasks.md` of each OpenSpec change;
+this file only points at them by id, because `AGENTS.md` allows no markdown task list outside
+an OpenSpec change.
 
 ## 1. Sender, receiver, trigger
 
@@ -15,19 +16,24 @@ cannot see. Work items themselves live in Beads; this file only points at them b
 |---|---|
 | Sender | Claude Code (Fable 5.2 lead with Haiku, Sonnet and Opus subagents) |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, during the session, not at its end |
-| Trigger | the owner asked for a standing handoff file; Antigravity built Builds 106 to 134 while Claude was not usable, and nothing recorded what was open |
-| Trace | see `git log origin/main..main` for what is local and not pushed; last full `npm run verify`: Build 135, commit `2e61477` |
+| Written | 19 Dec 2026, about 16:15, after the owner told all subagents to wrap up |
+| Trigger | the owner asked that every open task of the lead and its subagents be put into Beads, OpenSpec and this file |
+| Trace | `git log origin/main..main` shows what is local and not pushed. Last push: commit `c06412e`, 19 Dec 2026 about 15:25. Last full `npm run verify`: Build 135, commit `2e61477`. Current build: 136 |
 
 ## 2. Rules in force (inherit these)
 
 `AGENTS.md` is binding. On top of it the owner said, on 18 and 19 Dec 2026:
 
-- Work only on `main`. Commit early and often with real commit messages. **Do not push** (code or `bd dolt push`) until the owner says so. This replaces the branch-and-PR step of `AGENTS.md` rule 12; the file itself still has the old wording (bead `Collex-jv3`).
+- Work only on `main`. Commit early and often with real commit messages, and raise the build number in `src/build.ts` with each batch. This replaces the branch-and-PR step of `AGENTS.md` rule 12; the file itself still has the old wording (bead `Collex-jv3`).
+- **Push once an hour** (`git push origin main`, then `npx bd dolt push`), by the lead only. The sending session did this with a timer that lives only in that session: the next agent has to do it itself.
 - Always use Beads and OpenSpec. Every piece of open work is a bead. All functional logic is described in OpenSpec, spec first, with many concrete scenarios.
-- Keep `README.md` current and sensible, and raise the build number in `src/build.ts` after major changes.
+- Beads and OpenSpec are joined with beads-plan: `npm run plan -- compile <change>` once per change, `npm run plan -- sync` before commits that touch a change (skill `beads-tasks`).
+- Work by the Superpowers method (skill `superpowers`, loaded first on every task): brainstorm, plan, test first, find the root cause, verify before saying done, review.
+- Several agents on one checkout follow the `multi-agent` skill: file areas, subagents never commit, the lead reviews and commits.
+- For renderer, asset or performance work a subagent checks the change against `.agents/skills/performance-budgets/optimization-checklist.md`.
+- Keep `README.md`, `ARCHITECTURE.md` and this file current.
 - Be sparing with tokens: Haiku for plain text, logic runs and test generation; Sonnet for scans; Opus for most other work; the lead model only for the hardest task.
-- Many small, documented modules; each library behind one adapter file.
+- Many small, documented modules; each library behind one adapter file (enforced by `tests/unit/architecture/boundaries.test.ts`).
 - Be careful with shaders: this is a game, not a shader demo.
 - Budgets and look decisions in `GAME.md` are the owner's. Agents never approve their own look changes.
 
@@ -35,61 +41,85 @@ cannot see. Work items themselves live in Beads; this file only points at them b
 
 | What | Where | State on 19 Dec 2026 |
 |---|---|---|
-| Work queue and project memory | Beads: `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | current for everything found today; the old epic `collex-u3d` and its 14 children are stale (bead `Collex-2d5`) |
-| Behaviour | OpenSpec: `openspec/changes/<name>/`, `npx openspec list`, `npx openspec view` | `openspec/specs/` is empty: no change was ever archived. Open changes: `first-playable-alpha`, `gameplay-rulebook`, `story-four-acts` (corrected against the code on 19 Dec 2026), `as-built-baseline` (15 capabilities that had no spec), `labyrinth-layouts`, `enemy-tactics-live` |
-| Story | ink sources in `story/*.ink`, built by `npm run story:build`, played by `src/game/story/` (inkjs) | 4 acts; 4 tasks open in `story-four-acts` |
-| World-building engine | our own hex generator in `src/sim/level/` (odd-r hexes, macro layouts, fBm elevation and moisture) with Labyrinthos cellular caves as one interior variant (`labyrinth.ts`, `labyrinthosAdapter.ts`) | caves committed today; not yet seen by the owner |
-| Decision engine | Sutra rule tree for enemy intent (`src/sim/ai/sutraRules.ts`), Yuka and Kompute for steering (`yukaAgent.ts`, `komputeSteering.ts`) | live since 19 Dec 2026 for every awake enemy (`src/sim/systems/tactics.ts`); Kompute is still unused; hub NPCs and spawning do not use it yet |
-| Look | `style-refs/` (79 pictures) and `style-refs/NOTES.md`, which translates each picture into the game | reviewed today; scores and the ten most valuable changes are in the notes of bead `Collex-hw7` |
+| Work queue and project memory | Beads: `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | current. The old epic `collex-u3d` and its children are stale (bead `Collex-2d5`) |
+| Behaviour | OpenSpec: `openspec/changes/<name>/`, `npx openspec list` | `openspec/specs/` is empty: no change was ever archived (bead `Collex-u6v` gives the order). 16 open changes |
+| Tasks of a change as beads | `npm run plan -- status` lists every change with its epic id and tasks done | compiled on 19 Dec: every change whose code is committed. Not yet compiled: see section 5 |
+| Architecture | `ARCHITECTURE.md` (13 Mermaid diagrams), `npm run arch:report` | describes commit `404506f`; the gaps it found are beads `Collex-14c`, `-1mh`, `-uwl`, `-4y4`, `-ryi`, `-uoy`, `-dq2` |
+| Story | ink sources in `story/*.ink`, built by `npm run story:build`, played by `src/game/story/` (inkjs) | 4 acts; open tasks in change `story-four-acts` |
+| World-building engine | our own hex generator in `src/sim/level/`; cave interiors by rot.js on hex neighbours (`rotAdapter.ts`), Labyrinthos still selectable (`LABYRINTH.engine`) | hubs are one hand-built map today; change `hub-maps` replaces it with five |
+| Decision engine | Sutra rule tree for enemy intent, Yuka for steering (`src/sim/ai/`, `src/sim/systems/tactics.ts`) | live for every awake enemy; Kompute unused; hub NPCs do not use it |
+| Look | `style-refs/` (79 pictures) and `style-refs/NOTES.md` | review scores and the ten most valuable changes are in the notes of bead `Collex-hw7` |
+| Playing while agents edit | `bash scripts/build-stable.sh`, then the `collex-stable` launch entry (port 4173) | the dev server on 5173 reloads on every file edit. The stable build is of commit `9697bc8`: rebuild it |
+| Screenshots for the owner | `review/2026-12-19/{hero,minimap,character}/` (ignored by git) | before and after pictures from today's subagents |
 
 ## 4. In flight and not committed
 
-The sending session runs subagents in parallel, each in its own file area. None of them
-commits; the lead reviews, verifies and commits each result by path. If you find these files
-modified and no agent running, the work was interrupted: read the bead, run `npm test`, then
-finish it or ask the owner. Do not discard it.
+Subagents never commit; the lead reviews, verifies and commits each result by path. If you find
+these files modified and no agent running, the work was interrupted: read the bead, run
+`npm test`, then finish it or ask the owner. Do not discard it.
 
-| Work | Bead | Files in the working tree |
-|---|---|---|
-| Debug view: Beads, OpenSpec and ink viewers, three.js Inspector, a sample per library | `Collex-4hm`, `Collex-4ng` | `src/game/hud/debug/**`, `src/game/hud/debugAtlas.ts`, `src/engine/libraryRegistry.ts`, `scripts/vite-devdata.mjs`, `vite.config.ts`, `src/game/story/*` |
-| Dark floors and a floor surface per tileset (artwork) | `Collex-hw7` | `src/game/view/level/{floor,lights}/**`, `tilesets.ts`, `public/assets/textures/**` |
-| Hero silhouette and industrial weapons (artwork) | `Collex-hw7`, `Collex-jha` | `src/game/view/actors/{heroMesh,weapons,ornaments,character,rig,animate}.ts` |
-| Enemy placement rules, density curve, ecology per tileset | `Collex-3qw`, `Collex-o9u` | `src/sim/level/**`, `src/sim/enemies/**`, `openspec/changes/enemy-placement/` |
-| Mech models from atlas-09 through the asset pipeline (not wired into the game) | `Collex-jha` | `public/assets/characters/mech_*.glb`, `scripts/fetch-atlas-mechs.mjs`, `assets-src/SOURCES.md` |
-| Level and XP in saves; level-up HP bonus | `Collex-fja`, `Collex-3lp` | `src/sim/systems/*`, `src/game/storage.ts`, `openspec/changes/level-persistence/` |
-| Station names in prompts; reduced-motion setting | `Collex-msw`, `Collex-w0o` | `src/game/hud/hudSync.ts`, `src/engine/{gsapUi,animeThree,motion}.ts` |
-| Old beads and task lists against the code | `Collex-2d5` | `openspec/changes/{first-playable-alpha,gameplay-rulebook,story-four-acts}/tasks.md` |
+| Work | Bead | OpenSpec change | Files in the working tree |
+|---|---|---|---|
+| Dark floors and a floor surface per tileset from Poly Haven textures | `Collex-hw7` | none yet: write one before committing | `src/game/view/level/floor/**`, `lights/keyLight.ts`, `src/game/view/level/tuning.ts`, `public/assets/textures/ph_*`, `assets-src/{manifest.json,SOURCES.md}`, `scripts/fetch-polyhaven-textures.mjs`, `tests/browser/levelView.browser.test.ts` |
+
+The subagent for this row had the wrap-up signal and had not reported when this was written.
+Run `git status`: if these files are committed, this section is empty.
 
 ## 5. Open matters that no tracker fully holds
 
-These have beads, but each needs context a bead title does not carry.
+Each has a bead; this is the context a bead title does not carry.
 
-- **Nothing is verified end to end since Build 135.** Every commit since landed on typecheck and unit tests only (the working tree always held other agents' unfinished files). `npm run verify` must run once section 4 is empty; e2e goldens that show enemy positions, floors or the hero will change and need a deliberate update with the reason in the commit.
-- **Licences (bead `Collex-reg`, owner decision).** `@yantra-core/sutra` and `labyrinthos` are AGPL-3.0, this repository is public, and `package.json` says `UNLICENSED`. Publishing the game with them means offering the whole game's source under AGPL terms. GSAP's licence is not an open-source licence, which `AGENTS.md` rule 6 requires. The owner asked for Sutra and Labyrinthos by name and has not yet been asked about the licence; today's work made both live in the game.
-- **The documentation overstates the integration (bead `Collex-jv3`).** `README.md`, `src/engine/libraryRegistry.ts` and the debug atlas list libraries as loaded that nothing called. As of today: motion, Labyrinthos, Sutra and Yuka are live; Kompute is test-only; `@pixiv/three-vrm` is dead (`Collex-a5x`); the three-pathfinding navmesh is built on every level load and never queried (`Collex-meq`); Rapier downloads 4.3 MB and steps a world nothing reads (`Collex-a2n`).
-- **Owner sign-off pending on look:** the simplified crate and road barrier (Build 135), the cave interiors, the panel entrances. Two props are still over the prop budget (`Collex-u61`).
-- **The owner's wishlist of 19 Dec 2026 was vetted.** Verdicts and reasons are in `npx bd memories` (search `rejected`) and in the beads for what was adopted: yuka-kit `Collex-4yv`, scatter `Collex-8y7`, native mesh lines `Collex-vmr`, minimap `Collex-7p4`, menu stack `Collex-0ru`, grading and shaders `Collex-yxq`, enemy placement `Collex-3qw`, meshes `Collex-jha`, stats and avatar `Collex-vfo`. Second batch: the Codrops performance article could not be read (its site blocks AI agents; the owner must paste its rules); idlekit is adapted as our own growth curves (`Collex-8xy`); atlas-09 models are CC0 but its provenance file says they were generated from AI images, which the owner has been told and has not ruled on (`Collex-jha`).
-- **Debug view.** The owner wants it very feature rich: a runnable sample for every library and the three.js Inspector (`Collex-4ng`), and viewers for Beads, OpenSpec and the ink story inside the game (`Collex-4hm`).
-- **All functional logic into OpenSpec (bead `Collex-9vt`).** First pass committed. The bead's notes list the systems still without a spec. The writers found bugs that are now beads: level and XP not saved (`Collex-fja`), level-up HP bonus lost (`Collex-3lp`), tileset ecology unused by the spawner (`Collex-o9u`), conditional affixes are flat sums (`Collex-6kn`), camera values outside the `GAME.md` ranges (`Collex-c0k`).
-- **The owner set a standing goal on 19 Dec 2026:** work through everything in Beads and OpenSpec without stopping, and start finding and creating real artwork.
-- **Three HUD oddities** seen only under headless software rendering and not confirmed (`Collex-um3`).
+**Work the lead held and had not started**
+
+- **Hub maps (`Collex-15i`, change `hub-maps`).** The owner wants five fixed hub maps authored by the lead agent ("one time generated by you"). Proposal, design with a layout brief per hub, spec and tasks are written; no code. Open design point, task 1.1: which progress value tells the flow which installment's hub to load (today it always passes 0, so only the first hub tileset is ever seen).
+- **Bigger sectors (`Collex-se9`, change `bigger-sectors`).** The owner finds the maps small and also wants density to rise. Written as measure first, then two steps (1.25 and 1.5 times the side). It should not start before walls and floors can be culled in chunks (`Collex-zg4`).
+- **Full verification (`Collex-ckv`).** Nothing has run end to end since Build 135. Commits since then landed on typecheck, lint, unit tests and the agents' own browser tests. Level, snapshot and screenshot goldens will differ for intended reasons (enemy positions, caves, wall tops, floors, hero, FXAA on low and mid); update them deliberately. One unexplained difference must be found first: the default test frame of `smooth-frames` has identical counts but a different picture hash (task 5.5 there).
+- **Wall-clock tests (`Collex-20s`).** `Step budget with a full sector awake` and `generating one sector takes well under 100 ms` fail in `npm test` when the machine is busy and pass alone. They are not regressions.
+
+**Handed back by subagents on 19 Dec, committed, open tasks in each change's `tasks.md`**
+
+- **Smooth frames (`Collex-bdf`, `Collex-acg`, change `smooth-frames`).** Low and mid tiers use FXAA without MSAA, the tier is chosen at boot, resolution adapts to frame time, actors exist only near the player. Adaptive resolution is unit-tested only; nobody has watched it work in the game.
+- **Hero (`Collex-72m`, change `hero-k04-rebuild`).** The old hero looked wrong because bone names were looked up with a dot (`upperarm.l`) that the skeleton does not have. Foot sliding was not re-measured after the last stride change; coat panels are stiff in spins; `story/*.ink` still says "halberd" while the weapon class is now shown as "Sonic Pole-Cannon" (owner's wording decision).
+- **Minimap and fog of war (`Collex-7p4`, change `minimap-plus`).** Three fog states, overlay with zoom and pan, waypoint marker. It has its own line-of-sight code; `hexFov` in `rotAdapter.ts` should replace it. No screenshot of the fog version exists. Owner decision: should a click on the map move the player.
+- **Character screen (`Collex-vfo`, change `character-screen`).** Imports d3 sub-packages directly and is on the boundary test's allowlist as in progress (`Collex-uwl`). The damage numbers use a copy of the crit formula because the simulation exports no pure damage function. In test mode the inventory key does not open it, because the frame loop that reads input does not run there; the hotbar button does.
+
+**Owner decisions waiting**
+
+- **Look sign-offs (`Collex-34x`)**: one bead lists every look change of the day that the owner has not seen.
+- **Licences (`Collex-reg`).** `@yantra-core/sutra` and `labyrinthos` are AGPL-3.0 and this repository is public; GSAP's licence is not open source, which `AGENTS.md` rule 6 requires. rot.js now replaces Labyrinthos by default, so Labyrinthos can be dropped with one setting and one package. Sutra is live in enemy AI.
+- **Balance (`Collex-8xy`, `Collex-3qw`).** The XP curve makes levels above about 35 unreachable and enemies outgrow weapon damage from level 10. Enemy density is 245 to 600 a sector.
+- **Camera values outside the `GAME.md` ranges (`Collex-c0k`)**, **atlas-09 mech models** (CC0, but generated from AI images; `Collex-jha`), **CI workflow** (`Collex-wwz`), **`AGENTS.md` rule 12 wording** (`Collex-jv3`).
+- **Superpowers plugin (`Collex-2g1`).** The install card was shown; installing is the owner's click. Until then agents use `.agents/skills/superpowers/`.
+- **Codrops performance article.** Its site blocks AI agents; the owner would have to paste its rules.
+
+**Things that look done and are not**
+
+- `README.md`, `src/engine/libraryRegistry.ts` and the debug atlas still list libraries as loaded that little or nothing calls: Kompute is test-only, `@pixiv/three-vrm` is dead (`Collex-a5x`), the navmesh is built and never queried (`Collex-meq`), Rapier downloads 4.3 MB and steps a world nothing reads (`Collex-a2n`).
+- Skills and code disagree in places the architecture pass found (`Collex-dq2`): the hot-swap contract is not built, `game-systems` names nanoevents while systems use `sim.events`, `AGENTS.md` names recast-navigation while the game uses its own flow field, `GAME.md` names Neutral or AgX tone mapping while `look.ts` uses ACES.
+- `AGENTS.md` is at 11,846 of 12,000 characters. Put new detail into skills.
+- beads-plan (`Collex-bih`): needs Go to install; its repository has no licence file although its README says MIT; its `view` command does not work with bd 1.4.0, so `scripts/plan-change.mjs` does the syncing.
+- Changes `bigger-sectors`, `hub-maps`, `character-screen`, `minimap-plus`, `smooth-frames` and `hero-k04-rebuild`: check `npm run plan -- status` and compile any that show "not compiled".
+
+**Standing goal.** On 19 Dec 2026 the owner said: work through everything in Beads and OpenSpec without stopping, and start finding and creating real artwork. The wishlist verdicts are in `npx bd memories` (search `rejected`).
 
 ## 6. How sure we are
 
 | Claim | Basis | Confidence |
 |---|---|---|
-| Prop culling keeps sectors inside the triangle budgets | measured in a real browser on WebGPU and in tests | high |
-| The six deleted props and the dropped font subsets are unused | grep by a Haiku agent, build checked | high for props; fonts: any text outside Latin, Latin Extended and Greek now falls back to a system font |
-| Library use status in section 5 | a Sonnet audit that read import and call sites; one of its claims was wrong (`@gltf-transform/cli` is used by the asset scripts) | medium: re-check before deleting anything |
-| Labyrinthos output depends only on our seed | library source read, 360 seeds swept, property test | high |
-| Licence facts | `package.json` of the installed packages; other sites read by an Opus agent | high for Sutra, Labyrinthos, GSAP; medium for the rest |
-| Style scores | one Opus agent, software-rendered 1280x720 captures; hub, inventory, pause and title were captured badly or not at all | medium to low for UI |
+| Frame rate was already 60 fps; the stutter was crowd animation at 15 poses a second | frame intervals measured on the production build on WebGPU, then the fix measured | high for the cause found; the owner has not confirmed it feels smooth |
+| Smooth-frames numbers (scene objects 10,884 to 1,154 on ultra) | one Opus agent on a busy machine | counts high, timings about plus or minus 1.5 ms |
+| rot.js caves depend only on our seed | library source read, 300 seeds swept, tests | high |
+| The new hero is within budget | a test asserts at most 15,000 triangles; exact counts not recorded | medium |
+| Subagent browser tests pass | each agent ran its own files; the lead ran the unit suite on the combined tree | medium until `Collex-ckv` is done |
+| Library use status in section 5 | a Sonnet audit that read import and call sites; one of its claims was wrong | medium: re-check before deleting anything |
+| Licence facts | `package.json` of the installed packages | high for Sutra, Labyrinthos, GSAP, rot-js |
+| Style scores | one Opus agent, software-rendered captures | medium to low for UI |
 
 ## 7. What this handoff does not carry
 
-- The screenshots and contact sheets of the style review, the vetting downloads and the audit's raw notes were in a session scratch folder and are gone.
-- The full text of the subagent reports. Their conclusions are in bead notes and `bd memories`.
-- The owner's two wishlist pastes in full. Every item has a bead or a memory, but the owner's emphasis and wording do not.
+- Session scratch files: raw captures, vetting downloads, the Superpowers and beads-plan clones. The pictures worth keeping were copied to `review/2026-12-19/`.
+- The full text of the subagent reports. Their conclusions are in bead notes, `tasks.md` files and `bd memories`.
+- The owner's wishlist pastes in full. Every item has a bead or a memory, but the owner's emphasis does not.
 - Hosts that must not be fetched are in `bd memories` (search `robots`).
 
 ## 8. Keeping this file honest
