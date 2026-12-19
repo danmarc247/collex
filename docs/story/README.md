@@ -1,6 +1,6 @@
 # Collex story bible
 
-This folder is the readable form of the story that lives in `story/*.ink`. The ink files are the text of the game; these pages explain them. When the two disagree, the ink and `openspec/changes/story-four-acts/` win, and these pages get fixed.
+This folder is the readable form of the story that lives in `story/*.ink`. The ink files are the text of the game; these pages explain them. When the two disagree, the ink and `openspec/changes/archive/2026-12-19-story-four-acts/` win, and these pages get fixed.
 
 | Page | What it holds |
 |---|---|
