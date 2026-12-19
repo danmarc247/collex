@@ -164,3 +164,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-36.jpg` — Mood Reference (Copper-Rust Ferrofluid / Anisotropic Flow Field)
 - **Visual:** Dense rhythmic waves of directional hair/filament strokes in oxidized copper-rust, bronze, silver-white highlights, and deep velvety black troughs.
 - **Game Translation:** Use animated anisotropic copper-rust / ferrofluid flow-field wave shaders for `foundry` / `amber` industrial slurry channels, chasm floor waves, and metallic directional sheen.
+
+## `ref-37.jpg` — Menu, Shop & Inventory Atmosphere (Brutalist Monochrome Ink + Waveform Glyph)
+- **Visual:** Dramatic diagonal monochrome charcoal-and-silver dry-brush/crosshatched architectural shadows over `#000`, centered by a single razor-thin white geometric waveform glyph (sine → square → triangle).
+- **Game Translation:** Combine `ref-37` with `ref-10`, `ref-11`, and `ref-30` for all Menu, Shop, Inventory, Pause, and Crafting screens: deep `#000` diagonal crosshatched/halftone monochrome backdrops, 1px hairline grids, crisp minimalist white SVG waveform/oscillator glyphs as section marks, `Inter` + `IBM Plex Mono` typography, and sharp solid-color redaction-block highlight pills (`ref-30`).
