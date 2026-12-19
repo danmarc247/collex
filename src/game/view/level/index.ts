@@ -25,12 +25,9 @@ import type { Level, PropKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import { Run } from '../../../sim/traits';
 import type { FrameInfo, View, ViewContext } from '../types';
-import { createGobos } from './air/gobos';
-import { createHalos } from './air/halos';
-import { createHaze } from './air/haze';
 import { createLitter } from './air/litter';
 import { createMotes } from './air/motes';
-import { type AirPart, createShafts } from './air/shafts';
+import type { AirPart } from './air/shafts';
 import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
@@ -129,14 +126,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const weather: WeatherPart[] = [];
   if (ctx.quality.rainStreaks > 0) weather.push(createRain(ctx.quality.rainStreaks, uniforms, level.seed));
   if (tier.splashes > 0) weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
+  // Crisp subtle air particles only (removed cloudy translucent haze/halo/shaft/gobo fog sheets).
   const air: AirPart[] = [];
-  if (tier.shafts) air.push(createShafts(level, uniforms));
-  air.push(createMotes(level, tier.motes, uniforms));
-  if (tier.mist) air.push(createHalos(level, uniforms));
+  air.push(createMotes(level, Math.min(tier.motes, 90), uniforms));
   air.push(createSteam(level, tier.steamVents, uniforms));
   air.push(createLitter(level, tier.litter, uniforms));
-  if (tier.haze) air.push(createHaze(uniforms));
-  if (tier.gobos) air.push(createGobos(level, mask, uniforms));
 
   for (const m of fixtures.meshes) group.add(m);
   for (const m of glow.meshes) group.add(m);

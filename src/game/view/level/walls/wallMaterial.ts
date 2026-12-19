@@ -4,8 +4,6 @@
  */
 import {
   attribute,
-  bool,
-  cos,
   float,
   fract,
   max,
@@ -24,28 +22,11 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import { ditherKeep } from '../../../../engine/fx/dither';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
-
-/**
- * 1 when the world point lies in the camera-to-focus corridor (close to the focus and on the
- * camera side of it), 0 elsewhere.
- */
-function occluding(wp: Vec3Node, u: LevelUniforms): FloatNode {
-  const toCam = vec2(sin(u.azimuth), cos(u.azimuth));
-  const rel = vec2(wp.x.sub(u.focus.x), wp.z.sub(u.focus.z));
-  const ahead = rel.dot(toCam);
-  const across = rel.x.mul(toCam.y).sub(rel.y.mul(toCam.x)).abs();
-  const inFront = smoothstep(float(0.3), float(WALLS.fadeInner), ahead).mul(
-    smoothstep(float(WALLS.fadeOuter + 1.5), float(WALLS.fadeOuter), ahead),
-  );
-  const narrow = smoothstep(float(WALLS.fadeOuter), float(WALLS.fadeInner), across);
-  return inFront.mul(narrow).mul(step(float(WALLS.focusHeight * 0.55), wp.y));
-}
 
 export function createWallMaterial(
   maps: SurfaceMaps,
@@ -102,7 +83,7 @@ export function createWallMaterial(
     tileset?.wallMode === 'cad_wireframe' || tileset?.wallMode === 'vellum_ink' ? 0.92 : 0.55,
   );
   const topNoise = mx_noise_float(positionWorld.xz.mul(0.85)).mul(0.22).add(0.86);
-  const voidBg = new THREE.Color(tileset?.whiteMode ? tileset.bgColor : 0x020305);
+  const voidBg = new THREE.Color(tileset?.whiteMode ? tileset.bgColor : 0x000000);
   const top = new THREE.Color(tileset?.wallTopTint ?? WALLS.topColor);
   const edgeCol = new THREE.Color(tileset?.wallEdgeTint ?? WALLS.edgeColor);
   const rimCol = mix(
@@ -309,9 +290,5 @@ export function createWallMaterial(
   );
   mat.metalnessNode = orm.b.mul(0.25).mul(side);
   mat.aoNode = mix(orm.r, float(1), isTop);
-
-  const fade = occluding(positionWorld, u);
-  mat.maskNode = bool(fade.lessThan(0.02)).or(ditherKeep(fade.mul(0.75)));
-  mat.maskShadowNode = bool(true);
   return mat;
 }

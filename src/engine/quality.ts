@@ -79,7 +79,7 @@ export const QUALITY: Record<TierName, Quality> = {
     dof: false,
     flares: false,
     grain: false,
-    fxaa: true,
+    fxaa: false,
     shadowCasters: 6,
   },
   ultra: {
@@ -93,7 +93,7 @@ export const QUALITY: Record<TierName, Quality> = {
     dof: false,
     flares: false,
     grain: false,
-    fxaa: true,
+    fxaa: false,
     shadowCasters: 8,
   },
 };

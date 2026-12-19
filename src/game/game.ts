@@ -108,8 +108,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    // Cap DPR at 1.0 for locked 60fps fluidity on high-DPI Retina displays.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0) * quality.resolutionScale);
+    // Crisp native Retina resolution (capped at 1.75x) — zero blurriness.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75) * quality.resolutionScale);
     renderer.setSize(w, h, false);
     rig.resize(w / Math.max(1, h));
   };

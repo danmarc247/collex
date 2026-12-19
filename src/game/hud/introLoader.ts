@@ -48,7 +48,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   let done = false;
   let finishing = false;
   const t0 = performance.now();
-  const MIN_MS = 1450;
+  const MIN_MS = 900;
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);

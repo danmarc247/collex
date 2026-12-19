@@ -20,19 +20,19 @@ import type { Quality } from './quality';
  *         -> colour-channel split -> grain -> vignette, flash, fade -> anti-aliasing
  */
 export const LOOK = {
-  toneMapping: THREE.NeutralToneMapping,
-  exposure: 1.12,
-  bloom: { strength: 0.46, radius: 0.42, threshold: 0.76 },
+  toneMapping: THREE.ACESFilmicToneMapping,
+  exposure: 1.05,
+  bloom: { strength: 0.22, radius: 0.2, threshold: 0.94 },
   /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
   ao: { radius: 0.6, scale: 1.2, thickness: 1, strength: 0.85, resolutionScale: 0.5 },
   /** Depth of field: metres around the focus that stay sharp, and blur size. */
   dof: { focalLength: 11, bokeh: 1.6 },
-  flares: { threshold: 0.9, samples: 3, spacing: 0.28, strength: 0.18 },
-  grain: 0.22,
+  flares: { threshold: 0.95, samples: 3, spacing: 0.28, strength: 0.12 },
+  grain: 0.14,
   /** Darkening toward the screen corners, 0..1. */
-  vignette: 0.34,
-  /** Resting colour-channel split in screen units; effects add to it. */
-  rgbShiftBase: 0.0003,
+  vignette: 0.22,
+  /** Zero resting chromatic blur — only triggers on heavy hits/friction. */
+  rgbShiftBase: 0,
 } as const;
 
 export function applyLook(renderer: THREE.WebGPURenderer): void {

@@ -4,7 +4,6 @@
  */
 import * as THREE from 'three/webgpu';
 import type { TilesetSpec } from '../tilesets';
-import { ATMOSPHERE } from '../tuning';
 
 export function applyAtmosphere(
   scene: THREE.Scene,
@@ -17,13 +16,14 @@ export function applyAtmosphere(
     environment: scene.environment,
     environmentIntensity: scene.environmentIntensity,
   };
-  scene.background = new THREE.Color(tileset?.bgColor ?? ATMOSPHERE.background);
-  scene.fog = new THREE.FogExp2(
-    tileset?.fogColor ?? ATMOSPHERE.fogColor,
-    tileset?.fogDensity ?? ATMOSPHERE.fogDensity,
-  );
+  const isWhite = Boolean(tileset?.whiteMode);
+  // True pitch-black #000000 void in noir biomes (ref-77.jpg), zero grey fog washout.
+  scene.background = new THREE.Color(isWhite ? (tileset?.bgColor ?? 0xf4f4f6) : 0x000000);
+  scene.fog = isWhite
+    ? new THREE.FogExp2(tileset?.fogColor ?? 0xf4f4f6, (tileset?.fogDensity ?? 0.012) * 0.65)
+    : null;
   scene.environment = environment;
-  scene.environmentIntensity = ATMOSPHERE.environmentIntensity * (tileset?.ambientScale ?? 1);
+  scene.environmentIntensity = (isWhite ? 0.72 : 0.42) * (tileset?.ambientScale ?? 1);
   return () => {
     scene.background = prev.background;
     scene.fog = prev.fog;
