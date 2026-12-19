@@ -36,6 +36,7 @@
     "assets:build": "node scripts/assets-build.mjs",
     "story:build": "node scripts/story-build.mjs",
     "arch:report": "node scripts/arch-report.mjs",
+    "agent": "node scripts/agent-tools.ts",
     "plan": "node scripts/plan-change.mjs"
   },
   "devDependencies": {

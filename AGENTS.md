@@ -20,7 +20,7 @@ This file holds only what applies to every task. Exact APIs, flags and recipes l
 Loop:
 
 1. `npx bd ready`, then claim one bead: `npx bd update <id> --claim`. No bead for the work yet: create one.
-2. New or changed behaviour: write an OpenSpec change first (skill `openspec-propose`). `npm run plan -- compile <change>` turns its tasks into beads (beads-plan). Small change: proposal and code together. New system, new package or over a day of work: proposal first, wait for the owner. Bug fixes and chores need no change.
+2. New/changed behaviour: write an OpenSpec change (`openspec-propose`), then **always auto-decompose it into Beads** (`node scripts/spec-beads-bridge.ts import <change> --apply`). Small change: spec+code together. New system/package or >1d: spec+beads first, wait for owner. Fixes/chores need no change.
 3. Build it, ticking `tasks.md`. Each spec scenario becomes at least one test (skill `test-strategy`).
 4. `npm run verify`, commit.
 5. Archive the change (skill `openspec-archive-change`), `npx bd close <id>`.
@@ -29,7 +29,7 @@ Where `bd prime` output or a generated `openspec-*` skill disagrees with this fi
 
 ## Superpowers
 
-Official Superpowers (`obra/superpowers`) provides engineering discipline; full policies, 12-step parallel flow, verb routing, bridge skills (`openspec-to-beads`, `execute-beads`, `reconcile-progress`) and setup live in `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`.
+Official Superpowers (`obra/superpowers`) provides engineering discipline. Policies, routing, bridge skills (`openspec-to-beads`, `execute-beads`, `reconcile-progress`) and setup live in `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`. Run `npm run agent -- inventory`.
 
 - **Ownership**: Linear (product, if connected) · OpenSpec (specs/design/tasks) · Beads (tasks/deps/memory) · Superpowers (TDD, debugging, verification, review).
 - **Direct**: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `using-git-worktrees`, `writing-skills`.

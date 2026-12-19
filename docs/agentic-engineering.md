@@ -6,7 +6,7 @@ This repository uses three official upstream frameworks with strict, non-overlap
 - **Beads** (`https://github.com/gastownhall/beads`) — Executable tasks, blocking dependencies, atomic claims, execution state, and persistent agent memory (`.beads/`, Dolt-backed).
 - **Superpowers** (`https://github.com/obra/superpowers`) — Engineering methodology: TDD, systematic debugging, verification-before-completion, code review, and skill authoring.
 - **Linear** *(optional, not currently configured)* — Product management and business priorities only. Never auto-export internal engineering tasks.
-- **Git** — Source code, version history, and branch/worktree isolation.
+- **Git** — Source code, version history, and integration on main.
 
 ## 1. Installation & Onboarding
 
@@ -84,9 +84,9 @@ bd close <id>
 
 1. Default worker concurrency limit is **3** (configurable). Serialize tasks with overlapping files, shared interfaces, migrations, or shared generated assets.
 2. Assign each worker a unique `--actor` (`worker-1`, `worker-2`, `worker-3`) and claim atomically (`bd update <id> --claim --actor worker-1`).
-3. Isolate each worker in a Git worktree (`bd worktree create w1 --branch feat/w1` — automatically shares `.beads/` via git common dir).
+3. Use disjoint paths on main. Record ownership with the [coordination helper](engineering/agent-operations.md).
 4. Workers implement with TDD, run scoped tests, self-review, and report evidence without merging.
-5. The coordinator reviews each diff (spec compliance + code quality), integrates branches sequentially, runs `npm run verify` on the integrated tree, records `integration_verified=true` & `acceptance_verified=true`, and closes each Bead.
+5. The coordinator reviews each diff (spec compliance + code quality), integrates named paths sequentially, runs `npm run verify` on the integrated tree, records `integration_verified=true` & `acceptance_verified=true`, and closes each Bead.
 
 ## 7. Reconciling Progress
 
@@ -101,8 +101,8 @@ Checkboxes in `tasks.md` are checked `[x]` ONLY when all linked Beads tasks are 
 
 - Inspect live claims: `bd list --status=in_progress --json`.
 - Keep long-running worker leases alive: `bd heartbeat`.
-- Reclaim stale claims from dead workers: `bd reclaim --older-than 10m` (or targeted `bd reclaim --id <id> --older-than 0s`).
-- Clean up stale worktrees: `bd worktree list` and `bd worktree remove <name>`.
+- Confirm the worker stopped and inspect partial edits before any targeted reclaim.
+- Preserve independent worktrees. Exercise worktree cleanup only in a disposable fixture.
 
 ## 9. Completing & Archiving a Change
 
@@ -126,59 +126,83 @@ Checkboxes in `tasks.md` are checked `[x]` ONLY when all linked Beads tasks are 
 
 ## 12. Verb-Based Workflow Routing
 
-Interpret the following verbs as explicit workflow instructions across all coding harnesses (semantically, case-insensitively, and across synonyms or other languages):
+Use `npm run agent -- route "Compare the plans and report"` for ordered suggestions.
+[Agent operations](engineering/agent-operations.md) describes coordination, harness checks and ADR lookup.
+Explicit tools and scope take priority. Interpret grammar and the object before acting.
+The routing helper never executes a suggestion. Read-only requests stay read-only.
+Planning gives no implementation authority. Approval belongs to the owner.
+Publishing, pushing, sending and deploying each require explicit authorization.
 
-| Verb | Primary framework | Skill or operation |
-|---|---|---|
-| **Brainstorm** | Superpowers | `brainstorming` |
-| **Explore** | OpenSpec | Explore requirements, context and feasibility |
-| **Research** | Agent | Investigate technologies, documentation and alternatives |
-| **Propose** | OpenSpec | Create a change proposal |
-| **Specify** | OpenSpec | Define behavioral requirements and acceptance scenarios |
-| **Design** | Superpowers + OpenSpec | Develop architecture and update `design.md` |
-| **Plan** | Superpowers + OpenSpec | Apply `writing-plans` methodology to the OpenSpec change |
-| **Decompose** | Beads | `openspec-to-beads` |
-| **Prioritize** | Beads | Analyze priorities, dependencies and critical paths |
-| **Execute** | Beads + Superpowers | `execute-beads` |
-| **Parallelize** | Beads + Superpowers | `execute-beads` with concurrent workers |
-| **Implement** | Superpowers + Beads | `test-driven-development` for the selected task |
-| **Resume** | Beads | Recover execution state and continue eligible work |
-| **Debug** | Superpowers | `systematic-debugging` |
-| **Test** | Superpowers | `test-driven-development` and regression testing |
-| **Review** | Superpowers | `requesting-code-review` |
-| **Revise** | OpenSpec | Update existing change artifacts consistently |
-| **Verify** | Superpowers + OpenSpec | `verification-before-completion` and specification verification |
-| **Integrate** | Git + Superpowers | Coordinate branch integration and combined testing |
-| **Reconcile** | Beads + OpenSpec | `reconcile-progress` |
-| **Synchronize** | Beads + Linear | Synchronize authorized external issue references |
-| **Status** | Beads + OpenSpec | Report progress, dependencies and blockers |
-| **Audit** | All | Inspect consistency, quality and workflow compliance |
-| **Archive** | OpenSpec | Finalize and archive the verified change |
-| **Document** | Project documentation | Update relevant technical documentation |
-| **Refactor** | Superpowers + Beads | Improve implementation while preserving behavior |
-| **Release** | Project release workflow | Prepare and validate a release |
-
-### Routing Rules
-
-1. Recognize verbs semantically, case-insensitively, and across synonyms/languages.
-2. Execute multi-verb requests in their requested logical order; explicit user instructions take precedence.
-3. Never start implementation during brainstorming, exploration, research, proposal, specification, or design unless explicitly requested.
-4. Reuse existing specifications, decisions, plans, and issues; never create competing backlogs or specification hierarchies.
-5. Respect single-owner boundaries: OpenSpec (specs/design), Beads (tasks/deps/state), Superpowers (methodology/QA), Linear (external product/priorities).
-6. Report unavailable skills and fall back to an equivalent supported workflow where possible.
-7. `Status`, `Audit`, and `Research` are read-only by default.
-8. Parallel execution requires independent tasks, atomic claims, isolated worktrees, and coordinated integration.
-9. Never treat `Verify`, `Integrate`, or `Archive` as implicit authorization to publish, deploy, or push; `Release` prepares/validates a release while external publication/deployment requires authorization.
-10. Do not proceed past the user's requested scope; native skill activation remains available alongside verb routing.
-
-### Compound Instructions
-
-- **Brainstorm and propose** — Explore alternatives and create an OpenSpec proposal.
-- **Specify and design** — Define acceptance scenarios and technical architecture.
-- **Plan and decompose** — Prepare implementation deliverables and generate the Beads dependency graph.
-- **Execute in parallel** — Dispatch independent, eligible Beads tasks to isolated workers.
-- **Resume and parallelize** — Recover persistent execution state and continue available work concurrently.
-- **Review and verify** — Perform implementation review and specification verification.
-- **Integrate and reconcile** — Integrate completed work, validate it, and reconcile progress.
-- **Verify and archive** — Confirm acceptance, synchronize specifications, and archive the completed change.
-- **Audit and report** — Inspect the complete engineering environment without modifying it.
+| Intent | German examples | Primary tool | Operation |
+|---|---|---|---|
+| Research | recherchiere,recherchieren | Agent research tools | Investigate external information |
+| Recall | erinnere,abrufen | Basic Memory | Retrieve durable engineering knowledge |
+| Remember | merke,speichern | Basic Memory | Store explicitly requested durable project knowledge |
+| Learn | lerne,lernen | Basic Memory | Extract verified reusable lessons |
+| Map | kartiere,abbilden | analyze-impact | Map source structure and relationships |
+| Trace | verfolge,nachverfolgen | analyze-impact or verify-change | Trace callers, execution paths or scenario evidence |
+| Impact | auswirkung,auswirkungen | analyze-impact + Nx | Explain affected code, interfaces and tasks without execution |
+| Explore | erkunde,erkunden | OpenSpec | Investigate requirements and feasibility |
+| Inspect | inspiziere,untersuche | Relevant framework | Examine existing artifacts and configuration |
+| Explain | erkläre,erklären | Agent | Explain existing behavior without changing it |
+| Brainstorm | brainstorming,ideenfindung | Superpowers | Explore alternatives and clarify requirements |
+| Compare | vergleiche,vergleichen | Agent + Superpowers | Evaluate alternatives against consistent criteria |
+| Propose | vorschlagen,vorschlag | OpenSpec | Create a change proposal |
+| Specify | spezifiziere,spezifizieren | OpenSpec | Define requirements and acceptance scenarios |
+| Design | entwirf,entwerfen | Superpowers + OpenSpec | Develop technical design |
+| Architect | architektur | OpenSpec + dependency-cruiser | Define architecture and enforceable boundaries |
+| Decide | entscheide,entscheiden | OpenSpec + ADR | Record an agreed architectural decision |
+| Revise | überarbeite,überarbeiten | OpenSpec | Update existing change artifacts |
+| Document | dokumentiere,dokumentieren | Project documentation | Maintain authoritative documentation |
+| Plan | plane,planen | Superpowers + OpenSpec | Produce implementation deliverables |
+| Decompose | zerlege,zerlegen | openspec-to-beads | Create or reconcile the execution graph |
+| Triage | triagiere,triage | Beads (Viewer disabled) | Identify actionable and high-impact tasks |
+| Prioritize | priorisiere,priorisieren | Beads | Establish execution priorities |
+| Schedule | terminiere,terminieren | Beads + graph analytics | Determine dependency-aware execution order |
+| Estimate | schätze,schätzen | Beads + analysis | Estimate implementation effort and uncertainty |
+| Unblock | entsperre,entsperren | Beads | Investigate and resolve eligible blockers |
+| Gate | freigabebedingung | Beads Gates | Establish an external execution dependency |
+| Execute | ausführen,ausführung | execute-beads | Process eligible implementation tasks |
+| Implement | implementiere,implementieren | Superpowers + Beads | Implement the selected task |
+| Parallelize | parallelisiere,parallelisieren | execute-beads | Dispatch independent workers |
+| Isolate | isoliere,isolieren | multi-agent or Worktrunk | Assign disjoint files on main or prepare an authorized fixture worktree |
+| Claim | beanspruche,beanspruchen | Beads | Atomically claim eligible work |
+| Reserve | reserviere,reservieren | Beads or MCP Agent Mail | Reserve shared file paths |
+| Coordinate | koordiniere,koordinieren | coordinate-agents | Coordinate active independent workers |
+| Handoff | übergabe,übergeben | Beads + Agent Mail | Transfer resumable execution context |
+| Resume | fortsetzen,weiterarbeiten | Beads | Recover and continue existing work |
+| Recover | wiederherstellen | Beads + Worktrunk | Inspect and recover interrupted execution |
+| Pause | pausiere,pausieren | Coordinator | Stop new dispatch and preserve current progress |
+| Integrate | integriere,integrieren | Lead + Git | Combine verified work in the authorized workspace |
+| Cleanup | aufräumen | Worktrunk | Clean up only explicitly authorized completed worktrees |
+| Debug | debugge,debuggen | Superpowers | Perform systematic root-cause analysis |
+| Fix | behebe,beheben,repariere | Superpowers + Beads | Reproduce and correct a defect |
+| Refactor | refaktoriere,refaktorieren | Superpowers + impact analysis | Improve internal structure while preserving behavior |
+| Test | teste,testen | Verification plan + project runners | Execute relevant automated tests |
+| TDD | testgetrieben | Superpowers | Apply red-green-refactor discipline |
+| Enforce | durchsetzen | dependency-cruiser + OPA + executor | Apply approved boundary and verification rules |
+| Simulate | simuliere,simulieren | Playwright | Execute reproducible browser scenarios |
+| Capture | aufnehmen | Playwright | Collect screenshots and execution evidence |
+| Benchmark | benchmarke | Performance tooling | Measure reproducible performance |
+| Profile | profiliere,profilieren | Performance tooling | Identify runtime bottlenecks |
+| Optimize | optimiere,optimieren | Analysis + testing | Improve measured performance or resource usage |
+| Regression-test | regressionstest | Automated tests | Check previously working behavior |
+| Annotate | annotiere,annotieren | Plannotator | Open interactive document or code annotation |
+| Review | begutachte,begutachten | review-change | Perform independent implementation review |
+| Validate | validiere,validieren | OpenSpec | Check structural specification validity |
+| Verify | prüfe,prüfen,überprüfe,verifiziere | verify-change | Explain the decision and check implementation against requirements |
+| Prove | belege,nachweisen | Verification tooling | Demonstrate scenario-level acceptance evidence |
+| Audit | auditiere,auditieren | audit-engineering | Inspect consistency and compliance |
+| Approve | genehmige,genehmigen | Human decision | Record explicitly granted approval |
+| Reconcile | abgleichen | reconcile-progress | Reconcile execution and acceptance state |
+| Archive | archiviere,archivieren | OpenSpec | Archive a verified completed change |
+| Release | freigabe | Release workflow | Prepare and validate release artifacts |
+| Deploy | bereitstellen | Deployment workflow | Perform explicitly authorized deployment |
+| Status | stand,zustand | Beads + OpenSpec | Report progress, workers and blockers |
+| Visualize | visualisiere,visualisieren | BeadSpec + graph tools | Display relevant project relationships |
+| Synchronize | synchronisiere,synchronisieren | Selected integration | Synchronize explicitly identified systems |
+| Diagnose | diagnostiziere,diagnostizieren | Relevant framework | Investigate environment and integration failures |
+| Configure | konfiguriere,konfigurieren | Relevant framework | Apply requested configuration changes |
+| Upgrade | aktualisiere,aktualisieren | Package management | Evaluate and apply compatible upgrades |
+| Maintain | pflege,pflegen | Framework tooling | Perform requested maintenance |
+| Report | berichte,berichten | Agent | Produce a structured summary |

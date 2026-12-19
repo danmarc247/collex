@@ -14,7 +14,7 @@ Inspects the health and consistency of the integrated agentic engineering enviro
 
 ## Checklist
 
-1. **CLI health:** Check `bd version`, `openspec --version`, `wt --version`, `bv --version`, `npx dependency-cruiser --version`, `playwright-cli --version`, `basic-memory --version`, `plannotator --version`.
+1. Start with `npm run agent -- inventory` and `npm run agent -- claims`. Report unscoped claims, invalid skills and unavailable adapters. **CLI health:** Check `bd version`, `openspec --version`, `wt --version`, `bv --version`, `npx dependency-cruiser --version`, `playwright-cli --version`, `basic-memory --version`, `plannotator --version`.
 2. **Beads health:** Run `bd doctor --check=artifacts --check=conventions --check=pollution` (embedded mode) and `bd ready --json`.
 3. **OpenSpec health:** Run `openspec validate --all` and verify `openspec/config.yaml` schema.
 4. **Architecture compliance:** Run `npm run architecture:check`.

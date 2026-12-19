@@ -20,7 +20,7 @@ Executes quality gates proportionally to change scope and produces an explicit a
 2. **G06/G07 Typecheck, lint & unit tests:** `npm run typecheck`, `npm run lint`, `npm test`.
 3. **G08 Architectural boundaries:** `npm run architecture:check` (`dependency-cruiser`).
 4. **G10 Browser acceptance (when UI/3D/runtime changed):** `npm run test:browser` and `npm run e2e`.
-5. **G11 Scenario-to-test traceability:** If `openspec/changes/<change>/verification.md` exists, run `node scripts/spec-trace-check.ts <change>` to verify every referenced test file exists and maps to a valid scenario.
+5. **G11 Scenario-to-test traceability:** Run `node scripts/spec-trace-check.ts <change> --strict`. Review the actual result and linked issue before acceptance. Missing evidence remains unverified.
 6. Treat any skipped mandatory test as **unverified** (never `Passed`).
 7. Output a gate-by-gate summary without pushing or deploying.
 

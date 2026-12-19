@@ -5,12 +5,12 @@ description: Coordinate concurrent worker identities, Beads atomic task claims, 
 
 # Coordinate Agents (`coordinate-agents`)
 
-Keeps parallel workers isolated, non-overlapping, and resumable across worktrees and sessions.
+Keeps parallel workers isolated, non-overlapping, and resumable on the shared main checkout.
 
 ## Ownership Boundaries
 
 - **Beads:** Issue ownership (`--claim --actor <id>`), dependencies, and execution status.
-- **Worktrunk (`wt`) / Git worktrees:** Filesystem and branch isolation (`agent/<bead-id>-<slug>`).
+- **Worktrunk** is for disposable fixture exercises only. In Collex the lead coordinates disjoint paths on main.
 - **MCP Agent Mail (when running locally):** Cross-agent message threads (keyed by Bead ID) and advisory file reservations.
 - **Fallback (when MCP Agent Mail is unavailable):** Coordinator enforces explicit disjoint file-ownership lists in each worker brief and records handoff notes in Beads (`bd update <id> --append-notes`).
 
@@ -18,12 +18,12 @@ Keeps parallel workers isolated, non-overlapping, and resumable across worktrees
 
 1. Register a unique worker identity (`worker-<n>`).
 2. Claim the Bead atomically (`bd update <id> --claim --actor worker-<n>`).
-3. Reserve shared file paths (via Agent Mail if running, or verify disjoint ownership with coordinator).
-4. Work strictly inside the assigned worktree and file scope; never treat advisory reservations as OS-level locks.
+3. Follow [agent operations](../../../docs/engineering/agent-operations.md). Run `npm run agent -- check <id> <paths...>` and resolve unscoped claims with the lead. Set BEADS_ACTOR and run `npm run agent -- reserve <id> <paths...>`.
+4. Work strictly inside the assigned file scope; never treat advisory reservations as OS-level locks.
 5. Announce interface changes or newly discovered dependencies to the coordinator.
-6. Release reservations and leave a structured handoff note on completion or block.
+6. Run `npm run agent -- handoff <id> "<evidence and next step>"` after stopping writes.
 
 ## Recovery
 
-- Detect stale claims with `bd list --status=in_progress --json` and recover dead workers via `bd reclaim --older-than 10m`.
+- Inspect `npm run agent -- claims`, the diff and the last handoff. Confirm the worker stopped before a targeted reclaim. Never reclaim based on age alone.
 - Release expired reservations before dispatching a replacement worker.

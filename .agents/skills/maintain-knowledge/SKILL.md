@@ -19,8 +19,8 @@ Manages durable, reusable engineering knowledge separately from ephemeral execut
 
 ## Procedure
 
-1. Before adding a note or ADR, search existing knowledge (`basic-memory` or `docs/engineering/decisions/`) to prevent duplicates.
-2. For architectural decisions, record once under `docs/engineering/decisions/ADR-XXXX-<slug>.md` and reference it from OpenSpec `design.md` and Basic Memory.
+1. Run `npm run agent -- recall <topic-or-ADR-ID>` before adding a note or ADR. Search existing knowledge (`basic-memory` or `docs/engineering/decisions/`) to prevent duplicates.
+2. For architectural decisions, record once under `docs/engineering/decisions/ADR-XXXX-<slug>.md` and reference it from OpenSpec `design.md` and refresh the local Basic Memory link index with `npm run agent -- memory index` when available.
 3. Keep all knowledge project-scoped; never connect to unrelated personal vaults or enable paid hosted sync automatically.
 
 ## Failure & Recovery

@@ -34,6 +34,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Provision pinned Beads CLI for isolated workflow tests
+        run: |
+          # @beads/bd skips its native binary in CI. Scope the override to its installer.
+          if [ ! -x node_modules/@beads/bd/bin/bd ]; then
+            env -u CI node node_modules/@beads/bd/scripts/postinstall.js
+          fi
+          node_modules/.bin/bd version
+
       - name: Install checksum-verified OPA
         run: node scripts/install-opa.mjs
 
