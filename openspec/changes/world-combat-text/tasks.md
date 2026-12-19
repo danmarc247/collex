@@ -8,8 +8,8 @@
 - [x] 2.1 Unit test `tests/unit/fx/worldText.test.ts`: pool cap & ring-buffer recycling without growing slot count
 - [x] 2.2 Unit test `tests/unit/fx/worldText.test.ts`: tier 1–2 drops skipped vs tier 3–6 `spawnLootDrop` rarity colors and labels
 - [x] 2.3 Unit test `tests/unit/fx/worldText.test.ts`: logarithmic rise, gravity on hit/crit/hurt, pop-in scale overshoot, and lifetime expiration
-- [ ] 2.4 Browser test `tests/browser/worldText.browser.test.ts`: WebGL 2 fallback (`?forceWebGL=1`) renders `crit` and `boss` callouts and `level` event clears active slots
-- [ ] 2.5 Browser test `tests/browser/worldText.browser.test.ts`: toggling `combatText` in Settings disables/enables `WorldTextLayer` and persists across reload
+- [x] 2.4 Browser test `tests/browser/worldText.browser.test.ts`: WebGL 2 fallback (`?forceWebGL=1`) renders `crit` and `boss` callouts and `level` event clears active slots
+- [x] 2.5 Browser test `tests/browser/worldText.browser.test.ts`: toggling `combatText` in Settings disables/enables `WorldTextLayer` and persists across reload
 
 ## 3. Verification
 - [ ] 3.1 Run `npm run verify` (`typecheck`, `lint`, `test`, `test:browser`, `build`, `e2e`, `openspec validate --all`)
