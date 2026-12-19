@@ -1,0 +1,91 @@
+## ADDED Requirements
+
+### Requirement: Opening the debug view
+The debug view SHALL be a dialog titled with the build label, toggled by Tab or F9 or the DBG [TAB] trigger button at the top left, and closed by Escape or its HIDE button. In test mode (`?test=1`) the keys SHALL do nothing and the trigger button SHALL be hidden. It SHALL capture game input while open.
+
+#### Scenario: Toggle with Tab
+- **WHEN** Tab is pressed outside test mode
+- **THEN** the view opens, and a second Tab closes it
+
+#### Scenario: Test mode
+- **WHEN** the game runs with `?test=1` and F9 is pressed
+- **THEN** the view stays closed and the trigger button is hidden
+
+#### Scenario: Escape closes first
+- **WHEN** the view is open over other overlays and Escape is pressed
+- **THEN** the debug view closes before anything else
+
+### Requirement: Tabs
+The view SHALL offer seven tabs: SANDBOX / SUMMON, LIVE STATE, LIBRARIES & GRAPH, 16 TILESETS, 5 OUTPOSTS, ENEMY ECOLOGY and TEXTURES & SHADERS, opening on the sandbox tab. A log line at the bottom SHALL show the result message of the last command.
+
+#### Scenario: Default tab
+- **WHEN** the view is opened the first time
+- **THEN** the sandbox tab is active
+
+#### Scenario: Log after command
+- **WHEN** a sandbox button is pressed
+- **THEN** the log line shows the message returned by the game and a click sound plays
+
+#### Scenario: No game binding
+- **WHEN** a button is pressed and the HUD has no debug handler
+- **THEN** the log reads "No live game binding"
+
+### Requirement: Sandbox commands
+The sandbox tab SHALL send simulation commands for enemies, items, currencies, vitals, meters, events and scene deployment. Summon counts SHALL be limited to 1 to 30 and spawn on walkable ground 3.2 to 6.7 m (packs over 5: 3.5 to 10 m) around the player.
+
+#### Scenario: Command list
+- **WHEN** the sandbox tab is read
+- **THEN** it offers: summon one stand-in, runner, enforcer, heretic or drone, an elite enforcer, an understudy boss; packs of 5 stand-ins, 15 runners, 10 drones, 3 elite heretics; clear all enemies; drop an item of each tier 1 to 6; equip a tier 4 weapon of each class (halberd, baton, shotgun, rifle, proptool); grant 500 Scrip, 50 Tape or 20 Redactions; add one character level; full heal with maximum stims; compliance +35, friction +35, reset meters; paint burst of 16; open the exit; deploy to tenement, foundry or stacks
+
+#### Scenario: Swarm
+- **WHEN** SWARM x15 is pressed
+- **THEN** 15 awake runners spawn on walkable cells around the player and the log reads "Summoned 15x RUNNER"
+
+#### Scenario: Item tier
+- **WHEN** DROP T6 is pressed
+- **THEN** a tier 6 item drops and the log names it
+
+#### Scenario: Meters clamp
+- **WHEN** compliance +35 is pressed at compliance 80
+- **THEN** compliance is 100
+
+#### Scenario: Deploy from the title
+- **WHEN** a deploy button is pressed on the title screen
+- **THEN** the flow starts, the screen fades and the level is rebuilt for that scene
+
+### Requirement: Game-side commands
+Besides the simulation commands the view SHALL send: toggle god mode (message "God Mode ENABLED" or "DISABLED"), toggle the stats overlay, trigger the collapse sequence (starting the flow from the title), trigger the zone entry fly-by, force the interface decay to 1 and restore automatic decay.
+
+#### Scenario: God mode
+- **WHEN** TOGGLE GOD MODE is pressed twice
+- **THEN** the log reads ENABLED, then DISABLED
+
+#### Scenario: Decay override
+- **WHEN** FORCE MAX UI DECAY is pressed and then AUTO UI DECAY
+- **THEN** the interface shows its highest decay, then returns to the computed value
+
+### Requirement: Live state tab
+The LIVE STATE tab SHALL show the build label, active scene and place (with the forced tileset if any), the player's hex and world coordinates, quality tier, fps, compliance, friction and kills, updated live while the tab is open, plus an MP3 loop control (load a local audio file, stop) and a project progress list.
+
+#### Scenario: Live position
+- **WHEN** the player moves while the tab is open
+- **THEN** the hex and world coordinates change
+
+#### Scenario: Stop loop
+- **WHEN** STOP LOOP is pressed
+- **THEN** the music loop stops and the track label updates
+
+### Requirement: Atlas tabs
+The 16 TILESETS tab SHALL list every zone with palette swatches, floor, wall, chasm, enemy treatment and mode, and a LOAD ZONE button that reloads the page with scene and tileset set; the 5 OUTPOSTS tab SHALL do the same for hubs with LOAD HUB.
+
+#### Scenario: Reference tabs
+- **WHEN** the other tabs are opened
+- **THEN** ENEMY ECOLOGY lists per tileset the swarm, core, heavy and elite groups and the boss, LIBRARIES lists loaded packages by layer with version, role and data flow, and TEXTURES & SHADERS lists the surface sets and the pipeline features with LIVE or COMING SOON
+
+#### Scenario: Load a zone
+- **WHEN** LOAD ZONE of an installment III zone is pressed
+- **THEN** the page reloads with scene=stacks and that tileset
+
+#### Scenario: Library grouping
+- **WHEN** the libraries tab is opened
+- **THEN** libraries are grouped under their layer headings with counts

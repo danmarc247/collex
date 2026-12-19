@@ -1,9 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Story sources and build
-The story SHALL be written in ink under `story/`, with `story/collex.ink` as the root that only INCLUDEs one file per concern: globals, telescreens (barks), vendors, takes, and one file per act (act1 to act4). `npm run story:build` SHALL lint and compile it with the inkjs compiler and write `public/story/collex.json`. The compile SHALL produce no errors and no warnings. Every content line and every choice SHALL carry exactly one `#line:<id>` tag, ids SHALL be unique, and a `//` inside a line SHALL be escaped. The story SHALL hold at least 2,500 lines of ink.
+The story SHALL be written in ink under `story/`, with `story/collex.ink` as a root that only INCLUDEs one file per concern (globals, telescreens, vendors, takes, act1 to act4). `npm run story:build` SHALL lint and compile it with inkjs and write `public/story/collex.json` without errors or warnings. Every content line and choice SHALL carry exactly one unique `#line:<id>` tag, and a `//` inside a line SHALL be escaped.
 
-Tag vocabulary: `#line:<id>` (stable id, `<knot>_<nnn>`), `#speaker:<id>`, `#card:<text>` (title card), `#sfx:<name>`, `#mood:<hush|hold|void>`. For a choice the id is inside the brackets: `* [Ask about the umbrellas. #line:chapter_02_020]`.
+#### Scenario: Tag vocabulary
+- **WHEN** a line is read
+- **THEN** its tags are drawn from `#line:<id>` (stable id `<knot>_<nnn>`), `#speaker:<id>`, `#card:<text>` (title card), `#sfx:<name>` and `#mood:<hush|hold|void>`, and for a choice the `#line` tag sits inside the brackets, as in `* [Raise the halberd. #line:chapter_16_112]`
 
 #### Scenario: Compile is clean
 - **WHEN** all files under `story/` are compiled through `inkjs/full` with an in-memory file handler for the INCLUDEs
@@ -22,7 +24,11 @@ Tag vocabulary: `#line:<id>` (stable id, `<knot>_<nnn>`), `#speaker:<id>`, `#car
 - **THEN** they are equal
 
 ### Requirement: Seventeen chapters told out of order
-The story SHALL consist of 17 chapters, numbered in told order (1 to 17), each starting with a title card line (`#card:CHAPTER <NUMBER WORD>: <TITLE>`). Each chapter SHALL have a story-order index returned by the ink function `story_index(n)`; the 17 indices SHALL be a permutation of 1 to 17, so the true chronology can be reconstructed. The told order SHALL differ from the true order. Chapters 1 to 4 belong to Act I (The Authorized Hunt), 5 to 8 to Act II (The Mirroring), 9 to 14 to Act III (The Ensemble), 15 to 17 to Act IV (The Fourth Wall Collapse).
+The story SHALL consist of 17 chapters numbered in told order, each starting with a title card line (`#card:CHAPTER <NUMBER WORD>: <TITLE>`). The ink function `story_index(n)` SHALL return each chapter's true-chronology index, a permutation of 1 to 17 that differs from the told order. Chapters 1 to 4 SHALL belong to Act I, 5 to 8 to Act II, 9 to 14 to Act III and 15 to 17 to Act IV.
+
+#### Scenario: Chapter table
+- **WHEN** the chapters are listed in told order
+- **THEN** they read as this table (told, story index, title):
 
 | Told | Story | Title |
 |---|---|---|
@@ -57,7 +63,11 @@ The story SHALL consist of 17 chapters, numbered in told order (1 to 17), each s
 - **THEN** each path ends in a state with no choices and no content line lacks a `#line:` tag
 
 ### Requirement: Chapter unlock rules
-A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and the chapter has not been told. `know()` below means knowledge earned plus passive knowledge (see "Knowledge and trust"). The rules are:
+A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and the chapter has not been told. `due(ctx)` SHALL start the first ready chapter of kind take, broadcast, scene or finale in told order, at most one per call and not within 1,200 steps of the previous chapter (the finale is exempt). `greet(station, ctx)` SHALL start the first ready talk chapter held at that station. A told chapter SHALL never be shown again.
+
+#### Scenario: Unlock table
+- **WHEN** `chapter_ready(n)` is evaluated (know() is knowledge earned plus passive knowledge)
+- **THEN** it follows this table:
 
 | Chapter | Rule |
 |---|---|
@@ -78,8 +88,6 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 | 15 | station gate, chapter 14 told, know() >= 80 |
 | 16 | scene stacks, best depth >= 10, chapter 15 told, know() >= 90 |
 | 17 | never due alone; reached from the end of chapter 16 |
-
-`due(ctx)` SHALL examine chapters of kind take, broadcast, scene and finale in told order and start the first that is ready. It SHALL show at most one such chapter per call, and not within 1,200 steps of the previous chapter (the finale is exempt). `greet(station, ctx)` SHALL start the first ready talk chapter held at that station. A told chapter SHALL never be shown again.
 
 #### Scenario: Sector entry unlocks chapter 1
 - **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
@@ -122,7 +130,11 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 - **THEN** the card `CHAPTER SIXTEEN: TURN OFF THE RAIN` is not returned (chapter 15 is untold)
 
 ### Requirement: Delivery kinds
-Each chapter SHALL have one kind, defined in `src/game/story/table.ts`: `take` (found takes: chapters 1, 4, 9), `broadcast` (3, 5), `scene` (8, 10, 13), `talk` (2, 6, 7, 11, 12, 14, 15), `finale` (16), `epilogue` (17). A take SHALL be delivered as its first two lines (card, then one line) at once, and the remaining lines SHALL drain one per bark window while the player is inside a sector, with priority 55. Broadcasts and scenes SHALL deliver every line at once. A talk SHALL be a conversation held at its station. The finale SHALL be a conversation opened by `due`.
+Each chapter SHALL have one kind in `src/game/story/table.ts`. A take SHALL deliver its card and first line at once and drain the rest one per bark window inside a sector, at priority 55. Broadcasts and scenes SHALL deliver every line at once. A talk SHALL be a conversation held at its station; the finale SHALL be a conversation opened by `due`.
+
+#### Scenario: Kinds by chapter
+- **WHEN** the table of kinds is read
+- **THEN** take is chapters 1, 4 and 9; broadcast 3 and 5; scene 8, 10 and 13; talk 2, 6, 7, 11, 12, 14 and 15; finale 16; epilogue 17
 
 #### Scenario: Takes arrive card first and drain as barks
 - **WHEN** chapter 1 is returned by `due` at tick 600 in the Tenement
@@ -137,7 +149,7 @@ Each chapter SHALL have one kind, defined in `src/game/story/table.ts`: `take` (
 - **THEN** `conversation()` returns the lines so far and 3 choices, each choice with an id starting `chapter_02_`
 
 ### Requirement: Conversations
-`conversation()` SHALL return the lines printed since the last choice and the open choices (`{index, text, id}`), or null when none is open. `choose(index)` SHALL advance the story with that choice index and replace the lines and choices; an index that is not offered SHALL be ignored. When no choices remain the conversation SHALL stay readable (empty `choices`) until `choose` is called once more, which closes it, or until 1,800 steps have passed since it ended. While a conversation exists, `onEvents` SHALL return no lines (but still update trade counters and activity).
+`conversation()` SHALL return the lines printed since the last choice and the open choices (`{index, text, id}`), or null. `choose(index)` SHALL advance the story and replace lines and choices, ignoring an index that is not offered. A finished conversation SHALL stay readable with empty choices until one more `choose` closes it or 1,800 steps pass. While one exists, `onEvents` SHALL return no lines but still update trade counters and activity.
 
 #### Scenario: Choices advance the conversation
 - **WHEN** chapter 2 is open and `choose(0)` is called, then `choose(99)`
@@ -156,7 +168,11 @@ Each chapter SHALL have one kind, defined in `src/game/story/table.ts`: `take` (
 - **THEN** the first call returns nothing and the conversation is still readable; at T + 1800 it is gone
 
 ### Requirement: Knowledge and trust
-Ink SHALL hold `knowledge` (0 to 100, earned), five trust values (merchant start 3, gaffer 2, supervisor 2, dubbing 2, proptable 2; each 0 to 10) and the function `know() = min(100, knowledge + passive())` with `passive() = min(25, deaths * 2 + friction / 4 + best_depth)` using integer division. `learn(n)` SHALL clamp knowledge to 0..100; `bump(v, n)` SHALL clamp a trust value to 0..10. Commerce SHALL raise trust by 1 on every fourth trade with a vendor while its trust is below 6 (merchant and gaffer: buy or sell; supervisor: buy or sell; proptable: scrap, calibrate or socket; dubbing: reroll; the vending machine counts pulls only). The `band(t)` of a trust value SHALL be 0 for 0..2, 1 for 3..5, 2 for 6..8, 3 for 9..10; `kband()` SHALL be 0 below know() 25, 1 for 25..54, 2 from 55.
+Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; merchant starts at 3, the others at 2), with `know() = min(100, knowledge + passive())` and `passive() = min(25, deaths * 2 + friction / 4 + best_depth)` in integer division. Commerce SHALL raise a vendor's trust by 1 on every fourth trade while it is below 6. `band(t)` SHALL be 0 for trust 0 to 2, 1 for 3 to 5, 2 for 6 to 8, 3 for 9 and 10; `kband()` SHALL be 0 below know() 25, 1 for 25 to 54, 2 from 55.
+
+#### Scenario: What counts as a trade
+- **WHEN** a vendor event arrives
+- **THEN** merchant, gaffer and supervisor count buy or sell, proptable counts scrap, calibrate or socket, dubbing counts reroll, and the vending machine only counts pulls
 
 #### Scenario: Mirrors follow the context
 - **WHEN** `onEvents` is called with deaths 5, friction 40, sectors cleared 2, best depth 3
@@ -179,7 +195,11 @@ Ink SHALL hold `knowledge` (0 to 100, earned), five trust values (merchant start
 - **THEN** gaffer trust is still 10, and the clamps return 0 and 10
 
 ### Requirement: Vendor greetings
-When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return an empty list for the exit. For the vendors with trust the line row SHALL be chosen by `g = band(trust) * 3 + kband()` (12 rows, cold to confidant, unaware to certain). The merchant SHALL slip with "Resetting your cooldowns... sorry, restocking." in 35 percent of greetings (pick < 35) once know() >= 25, and with three or more deaths SHALL comment on restocking in a further 25 percent (35 <= pick < 60). The supervisor SHALL comment on friction when friction >= 50 (pick < 40). The vending machine SHALL comment on bricks (two or more) and on deaths (four or more).
+When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. For vendors with trust the line row SHALL be `g = band(trust) * 3 + kband()` (12 rows).
+
+#### Scenario: Conditional remarks
+- **WHEN** greetings are drawn with the seeded pick (0 to 99)
+- **THEN** the merchant slips with "Resetting your cooldowns... sorry, restocking." when pick < 35 and know() >= 25, and with three or more deaths comments on restocking when 35 <= pick < 60; the supervisor comments on friction when friction >= 50 and pick < 40; the vending machine comments on bricks (two or more) and on deaths (four or more)
 
 #### Scenario: Greetings change with trust
 - **WHEN** the merchant is greeted 40 times at trust 3 and again 40 times after 12 purchases (trust 6)
@@ -198,7 +218,15 @@ When a station panel opens and no chapter is ready there, `greet` SHALL visit `g
 - **THEN** no lines are returned; the vending machine still returns a greeting
 
 ### Requirement: Reactive barks and rate limits
-`onEvents(events, ctx)` SHALL turn simulation events into at most one bark per call, chosen by priority: K-04's own thought 95; player death 90; prop-brick vending result 85; exit opening 80; first pickup of a tier 75; camera post destroyed 70; kill streak 60; queued take line 55; scene entry 50; standing still 50; other vending results 45; pack wake 40. A bark SHALL be rate-limited to one per 360 steps, except candidates with priority 90 or more. Ties SHALL be broken with the seeded Rng. A kill streak is 5 kills inside 180 steps, with a 600-step cooldown; standing still is 600 steps without step, swing, shot, dodge, hit, pickup, equip or stim events inside a sector, once per idle spell. The first pickup of each tier 1 to 6 SHALL play once; a vending gamble yielding the prop brick SHALL play the brick bark; denied pulls at the machine SHALL play the denied bark. Entering a scene (`level`) SHALL play that scene's bark; in a sector, 20 percent of the time K-03's ambient scrap plays instead. K-04's own one-liner SHALL be eligible after a level, wake or exit event, with chance 0.08, and never twice within 3,600 steps. The line variants of every bark SHALL depend on the act (`act()` 1 to 4).
+`onEvents(events, ctx)` SHALL turn simulation events into at most one bark per call, chosen by priority, with ties broken by the seeded Rng. A bark SHALL be rate-limited to one per 360 steps, except candidates of priority 90 or more. The line variants of every bark SHALL depend on the act (`act()` 1 to 4).
+
+#### Scenario: Priorities
+- **WHEN** several candidates compete
+- **THEN** the order is K-04's own thought 95, player death 90, prop-brick vending result 85, exit opening 80, first pickup of a tier 75, camera post destroyed 70, kill streak 60, queued take line 55, scene entry 50, standing still 50, other vending results 45, pack wake 40
+
+#### Scenario: Triggers
+- **WHEN** events arrive
+- **THEN** a kill streak is 5 kills inside 180 steps with a 600-step cooldown; standing still is 600 steps without step, swing, shot, dodge, hit, pickup, equip or stim inside a sector, once per idle spell; each tier 1 to 6 has a first-pickup bark; a brick pull plays the brick bark and a denied pull the denied bark; entering a scene plays its scene bark, and in a sector 20 percent of the time K-03's ambient scrap plays instead; K-04's own one-liner is eligible after a level, wake or exit event with chance 0.08 and never twice within 3,600 steps
 
 #### Scenario: Wake gives a telescreen line
 - **WHEN** a `wake` event arrives in the Tenement at tick 1000
@@ -259,7 +287,15 @@ The director SHALL be deterministic for a seed: the same seed and the same calls
 - **THEN** `conversation()` of the copy equals the original, and the same next choice gives the same result and the same `knowledge`
 
 ### Requirement: Endings
-The finale (chapter 16) SHALL branch on friction. With friction below 15 the Interlocutor SHALL say that he will not offer the quiet thing and the only choice SHALL be to raise the halberd, leading to ending `renewal` (chapter 17). With friction 15 or more the choices SHALL be: raise the halberd (`renewal`) or do not swing. Not swinging SHALL lead to a final choice of last words: "it is only a roof" (ending `quiet`, always offered), "thank you, all of you" (ending `courtesy`, offered when the total of the five trust values is at least 14) and "open the book, count them" (ending `audit`, offered when the pen from chapter 14 was taken). All three refusals SHALL end on the same last line, a single `>` cursor (the Collapse), and each SHALL colour its last lines by trust (quiet: total trust >= 18 tender, >= 9 hesitant, otherwise alone; courtesy: each vendor with trust >= 6 gets their own beat; audit: the umbrella opens and shows the rain rig if K-04 has it) and by knowledge (know() >= 95 adds a line). `renewal` SHALL end in chapter 17 with no Collapse.
+The finale (chapter 16) SHALL branch on friction. With friction below 15 the only choice SHALL be to raise the halberd, leading to ending `renewal` (chapter 17). With friction 15 or more the choices SHALL be raise the halberd (`renewal`) or do not swing, which leads to a final choice of last words. All three refusals SHALL converge on the Collapse; `renewal` SHALL end in chapter 17 with no Collapse.
+
+#### Scenario: Last words
+- **WHEN** the player does not swing
+- **THEN** "Say: it is only a roof." (ending `quiet`) is always offered, "Say: thank you, all of you." (ending `courtesy`) when the total of the five trust values is at least 14, and "Open the book. Count them." (ending `audit`) when the pen from chapter 14 was taken
+
+#### Scenario: Last lines vary
+- **WHEN** a refusal ending plays
+- **THEN** all three end on a single `>` cursor, quiet colours its lines by total trust (18 or more tender, 9 or more hesitant, otherwise alone), courtesy gives each vendor with trust 6 or more a beat, audit opens the umbrella to show the rain rig if K-04 has it, and know() 95 or more adds a line
 
 #### Scenario: Obedient player is renewed
 - **WHEN** the finale is walked with friction 0 (or 14) and compliance 90

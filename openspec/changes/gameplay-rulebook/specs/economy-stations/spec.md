@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Stations, range and refusals
-The hub SHALL hold seven stations (Merchant-09, the Gaffer, the Script Supervisor, the Vending Machine, the Prop Table, the Dubbing Booth, the Gate) and every sector an exit station. A station command SHALL work only while the nearest station within 2.2 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
+The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supervisor, vending, proptable, dubbing, gate), and every sector an exit station. The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES; the film-set names in this file are the kind ids' original names. A station command SHALL work only while the nearest station within 2.2 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
 
-| Station | Commands it serves | Currency used |
+| Station (kind id) | Commands it serves | Currency used |
 |---|---|---|
-| Merchant-09 | buy (stock index, or -1 for a stim), sell | Scrip |
+| Merchant-09 (merchant) | buy (stock index, or -1 for a stim), sell | Scrip |
 | The Gaffer | buy lens gems | Scrip |
 | The Script Supervisor | buy cue cores; shows the telemetry log | Redactions |
 | Vending Machine | gamble | Scrip |
@@ -42,7 +42,7 @@ Reasons for refusal, shared by all stations:
 - **THEN** Scrip, bag and stock are unchanged and exactly one vendor event with action denied is emitted
 
 ### Requirement: Currencies, sources and sinks
-The game SHALL use three currencies: Scrip, Tape & Bolts and Redactions. Each SHALL have named sources and named sinks.
+The game SHALL use three currencies with ids scrip, tape and redactions, shown as Scrip, Tape & Bolts (cost lines: Alloy & Bolts) and Redactions (cost lines: Cipher Keys). Each SHALL have named sources and named sinks.
 
 | Currency | Sources | Sinks |
 |---|---|---|
