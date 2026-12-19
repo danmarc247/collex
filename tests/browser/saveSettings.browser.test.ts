@@ -1,0 +1,110 @@
+import * as idb from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
+import {
+  loadRawSave,
+  loadSettings,
+  loadStory,
+  storeSave,
+  storeSettings,
+  storeStory,
+} from '../../src/game/storage';
+import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
+import { generateItem } from '../../src/sim/items';
+import { parseSave, toSave } from '../../src/sim/save';
+
+// Real IndexedDB: the keys below are the ones the game reads back after a reload.
+// The storage layer's get and set are wrapped so one call can be made to fail (blocked storage).
+vi.mock('idb-keyval', async (orig) => {
+  const actual = await orig<typeof import('idb-keyval')>();
+  return { ...actual, get: vi.fn(actual.get), set: vi.fn(actual.set) };
+});
+const SETTINGS_KEY = 'collex.settings.v1';
+const SAVE_KEY = 'collex.save.v1';
+const STORY_KEY = 'collex.story.v1';
+
+/** The OS-preference default for reduced motion, read the same way storage.ts reads it. */
+const osReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await del(SETTINGS_KEY);
+  await del(SAVE_KEY);
+  await del(STORY_KEY);
+});
+
+describe('settings', () => {
+  test('a stored settings object is read back under collex.settings.v1', async () => {
+    const s = { ...DEFAULT_SETTINGS, master: 0.5, subtitles: false };
+    await storeSettings(s);
+    expect(await get(SETTINGS_KEY)).toEqual(s);
+    expect(await loadSettings()).toEqual(s);
+  });
+
+  test('invalid stored settings fall back to the defaults: master 3, or an unknown quality', async () => {
+    await set(SETTINGS_KEY, { ...DEFAULT_SETTINGS, master: 3 });
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+    await set(SETTINGS_KEY, { ...DEFAULT_SETTINGS, quality: 'extreme' });
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+  });
+
+  test('nothing stored and the OS prefers reduced motion: reducedMotion is true, the rest are defaults', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList,
+    );
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: true });
+  });
+
+  test('blocked storage: reads return the defaults and writes are ignored without throwing', async () => {
+    vi.mocked(idb.get).mockRejectedValueOnce(new Error('blocked'));
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+    await expect(storeSettings(DEFAULT_SETTINGS)).resolves.toBeUndefined();
+  });
+});
+
+describe('story state and run save', () => {
+  test('story state is stored as a string and read back; a non-string is treated as no state', async () => {
+    await storeStory('{"v":1}');
+    expect(await loadStory()).toBe('{"v":1}');
+    await set(STORY_KEY, 42);
+    expect(await loadStory()).toBeNull();
+  });
+
+  test('a run save round trips under collex.save.v1 and validates with the simulation schema', async () => {
+    const sim = createSim({ seed: 42, scene: 'hub' });
+    try {
+      const save = toSave(sim);
+      await storeSave(save);
+      const raw = await loadRawSave();
+      expect(await get(SAVE_KEY)).toEqual(save);
+      const parsed = parseSave(raw);
+      expect(parsed).not.toBeNull();
+      expect(parsed?.seed).toBe(42);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('a save with two items sharing one id is rejected by the schema', () => {
+    const sim = createSim({ seed: 42, scene: 'hub' }) as SimInternal;
+    try {
+      const save = toSave(sim);
+      const item = generateItem(sim.rng.loot, save.inventory, {
+        tier: 1,
+        level: 1,
+        kind: 'weapon',
+        weaponClass: 'baton',
+      });
+      save.inventory.items.push(item, { ...item });
+      expect(parseSave(JSON.parse(JSON.stringify(save)))).toBeNull();
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('blocked storage on read: no raw save, so the game starts a fresh run', async () => {
+    vi.mocked(idb.get).mockRejectedValueOnce(new Error('private mode'));
+    expect(await loadRawSave()).toBeUndefined();
+  });
+});
