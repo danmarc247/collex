@@ -1999,3 +1999,33 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud .dlg {
   max-height: 88dvh;
 }
+
+/* Tactical Minimap coords & full-screen translucent overlay mode ([M] key) */
+.hud .minimap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.hud .minimap-coords {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.76);
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.hud .minimap.is-expanded {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 35;
+  pointer-events: none;
+}
+.hud .minimap.is-expanded .minimap-canvas {
+  border-radius: 0;
+  pointer-events: none;
+}

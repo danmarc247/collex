@@ -227,6 +227,18 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       e.stopPropagation();
       return;
     }
+    if (
+      (e.key === 'm' || e.key === 'M') &&
+      !e.defaultPrevented &&
+      store.getState().flow === 'playing' &&
+      !inventoryOpen &&
+      !settingsOpen &&
+      !debugAtlas.isOpen()
+    ) {
+      minimap.toggleExpanded();
+      e.preventDefault();
+      return;
+    }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const s = store.getState();
     if (debugAtlas.isOpen()) {
