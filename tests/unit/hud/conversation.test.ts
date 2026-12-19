@@ -1,0 +1,505 @@
+import gsap from 'gsap';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { createConversation } from '../../../src/game/hud/conversation';
+import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../../src/game/hud/state';
+import { createUi } from '../../../src/game/hud/ui';
+import { hubAmbientBark } from '../../../src/game/story/narrator';
+import type { StationKind } from '../../../src/sim/level/schema';
+
+class StubClassList {
+  private readonly set = new Set<string>();
+  contains(cls: string): boolean {
+    return this.set.has(cls);
+  }
+  toggle(cls: string, force?: boolean): boolean {
+    const on = force ?? !this.set.has(cls);
+    if (on) this.set.add(cls);
+    else this.set.delete(cls);
+    return on;
+  }
+  toString(): string {
+    return [...this.set].join(' ');
+  }
+}
+
+class StubElement {
+  tagName: string;
+  classList = new StubClassList();
+  textContent = '';
+  hidden = false;
+  children: StubElement[] = [];
+  parentElement: StubElement | null = null;
+  private attrs = new Map<string, string>();
+  private styles = new Map<string, string>();
+  private listeners = new Map<string, Array<(e: unknown) => void>>();
+
+  style = {
+    getPropertyValue: (k: string) => this.styles.get(k) ?? '',
+    setProperty: (k: string, v: string) => {
+      this.styles.set(k, v);
+    },
+    removeProperty: (k: string) => {
+      this.styles.delete(k);
+    },
+  };
+
+  constructor(tag: string) {
+    this.tagName = tag.toUpperCase();
+  }
+
+  set className(value: string) {
+    this.attrs.set('class', value);
+    this.classList = new StubClassList();
+    for (const cls of value.split(/\s+/).filter(Boolean)) this.classList.toggle(cls, true);
+  }
+
+  get className(): string {
+    return this.classList.toString();
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, value);
+    if (name === 'hidden') this.hidden = true;
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attrs.get(name) ?? null;
+  }
+
+  hasAttribute(name: string): boolean {
+    return this.attrs.has(name);
+  }
+
+  removeAttribute(name: string): void {
+    this.attrs.delete(name);
+    if (name === 'hidden') this.hidden = false;
+  }
+
+  append(...nodes: (StubElement | string)[]): void {
+    for (const n of nodes) {
+      if (typeof n === 'string') {
+        this.textContent += n;
+      } else {
+        n.parentElement = this;
+        this.children.push(n);
+      }
+    }
+  }
+
+  replaceChildren(...nodes: (StubElement | string)[]): void {
+    for (const child of this.children) child.parentElement = null;
+    this.children = [];
+    this.textContent = '';
+    this.append(...nodes);
+  }
+
+  contains(target: unknown): boolean {
+    if (target === this) return true;
+    for (const child of this.children) {
+      if (child.contains(target)) return true;
+    }
+    return false;
+  }
+
+  addEventListener(type: string, fn: (e: unknown) => void): void {
+    const list = this.listeners.get(type) ?? [];
+    list.push(fn);
+    this.listeners.set(type, list);
+  }
+
+  click(): void {
+    for (const fn of this.listeners.get('click') ?? []) fn({ type: 'click', target: this });
+  }
+
+  querySelector(selector: string): StubElement | null {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  querySelectorAll(selector: string): StubElement[] {
+    const out: StubElement[] = [];
+    const visit = (el: StubElement): void => {
+      for (const child of el.children) {
+        if (selector.startsWith('.')) {
+          const cls = selector.slice(1).split(/[\s>]+/)[0] ?? '';
+          if (child.classList.contains(cls)) out.push(child);
+        } else if (selector.startsWith('[data-testid=')) {
+          const id = selector.slice('[data-testid='.length, -1).replaceAll('"', '').replaceAll("'", '');
+          if (child.getAttribute('data-testid') === id) out.push(child);
+        } else if (child.tagName === selector.toUpperCase()) {
+          out.push(child);
+        }
+        visit(child);
+      }
+    };
+    visit(this);
+    return out;
+  }
+}
+
+function installDom(opts: { search?: string; prefersReducedMotion?: boolean } = {}) {
+  const winTarget = new EventTarget();
+  const win = Object.assign(winTarget, {
+    location: { search: opts.search ?? '?test=1' },
+    matchMedia: (query: string) => ({
+      matches: query.includes('prefers-reduced-motion') ? Boolean(opts.prefersReducedMotion) : false,
+    }),
+  });
+  const docTarget = new EventTarget();
+  const body = new StubElement('body');
+  const doc = Object.assign(docTarget, {
+    activeElement: body,
+    body,
+    createElement: (tag: string) => new StubElement(tag),
+    querySelector: () => null,
+  });
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('document', doc);
+  return { win, doc, body };
+}
+
+function makeState(patch: Partial<HudState> = {}): HudState {
+  return {
+    flow: 'playing',
+    scene: 'hub',
+    place: 'OUTPOST-04',
+    depth: 0,
+    hp: 100,
+    hpMax: 100,
+    energy: 100,
+    energyMax: 100,
+    compliance: 0,
+    friction: 0,
+    streak: 0,
+    stims: 1,
+    currencies: { scrip: 0, tape: 0, redactions: 0 },
+    kills: 0,
+    items: [],
+    equipped: { weapon: null, head: null, chest: null, gloves: null, boots: null, lanyard: null },
+    sheet: {},
+    prompt: null,
+    openStation: null,
+    stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 },
+    telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 0 },
+    map: { w: 0, h: 0, tiles: [], rev: 0 },
+    me: { x: 0, z: 0, angle: 0 },
+    azimuth: 0,
+    dots: [],
+    barks: [],
+    conversation: null,
+    collapsePhase: 'idle',
+    floats: [],
+    loot: [],
+    decay: 0,
+    settings: { ...DEFAULT_SETTINGS },
+    fps: 0,
+    ...patch,
+  };
+}
+
+function makeIntents(overrides: Partial<HudIntents> = {}): HudIntents {
+  return {
+    command: () => {},
+    flow: () => {},
+    openStation: () => {},
+    toggleInventory: () => {},
+    settings: () => {},
+    uiSound: () => {},
+    ...overrides,
+  };
+}
+
+function dispatchClick(doc: EventTarget, target: unknown): void {
+  const evt = new Event('click', { cancelable: true });
+  Object.defineProperty(evt, 'target', { value: target, configurable: true });
+  doc.dispatchEvent(evt);
+}
+
+function dispatchKey(win: EventTarget, key: string): Event {
+  const evt = new Event('keydown', { cancelable: true }) as Event & { key: string };
+  evt.key = key;
+  win.dispatchEvent(evt);
+  return evt;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)', () => {
+  test('renders OUTPOST-04 // <SPEAKER> header, lines, and crisp 1-4 keycap indicators', () => {
+    installDom();
+    const intents = makeIntents();
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+    expect(root.hidden).toBe(true);
+
+    part.update(
+      makeState({
+        conversation: {
+          lines: [
+            { speaker: 'k04', line: 'Check supply pressure.' },
+            { speaker: 'merchant', line: 'Bay 04 seals are holding.' },
+          ],
+          choices: [
+            { index: 0, text: 'Request plating.' },
+            { index: 1, text: 'Check telemetry.' },
+            { index: 2, text: 'Verify rail lock.' },
+            { index: 3, text: 'Close channel.' },
+          ],
+        },
+      }),
+    );
+
+    expect(root.hidden).toBe(false);
+    expect(root.getAttribute('data-open')).toBe('true');
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe('OUTPOST-04 // MERCHANT');
+
+    const lines = root.querySelectorAll('.story-line');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.children[0]?.textContent).toBe('K04: ');
+    expect(lines[1]?.children[0]?.textContent).toBe('MERCHANT: ');
+
+    const buttons = root.querySelectorAll('.story-choice');
+    expect(buttons).toHaveLength(4);
+    for (let i = 0; i < 4; i++) {
+      const keycap = buttons[i]?.children[0];
+      expect(keycap?.tagName).toBe('KBD');
+      expect(keycap?.textContent).toBe(`[${i + 1}]`);
+      expect(keycap?.getAttribute('data-key')).toBe(String(i + 1));
+    }
+
+    // Stays hidden outside playing flow.
+    part.update(
+      makeState({
+        flow: 'paused',
+        conversation: {
+          lines: [{ speaker: 'supervisor', line: 'Standby.' }],
+          choices: [{ index: 0, text: 'Acknowledge.' }],
+        },
+      }),
+    );
+    expect(root.hidden).toBe(true);
+    part.dispose?.();
+  });
+
+  test('falls back to OUTPOST-04 // TRANSMISSION when lines are empty and handles click + 1-4 keys', () => {
+    const { win } = installDom();
+    const chosen: number[] = [];
+    const sounds: string[] = [];
+    const intents = makeIntents({
+      chooseStory: (idx) => chosen.push(idx),
+      uiSound: (s) => sounds.push(s),
+    });
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+
+    part.update(
+      makeState({
+        conversation: {
+          lines: [],
+          choices: [
+            { index: 0, text: 'Alpha' },
+            { index: 1, text: 'Beta' },
+            { index: 2, text: 'Gamma' },
+            { index: 4, text: 'Delta' },
+          ],
+        },
+      }),
+    );
+
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe('OUTPOST-04 // TRANSMISSION');
+
+    // Click choice 1
+    root.querySelector('[data-testid=story-choice-1]')?.click();
+    expect(chosen).toEqual([1]);
+
+    // Press keys '1'..'4' (mapped to choice.index values)
+    const e1 = dispatchKey(win, '1');
+    const e4 = dispatchKey(win, '4');
+    const e5 = dispatchKey(win, '5');
+    expect(e1.defaultPrevented).toBe(true);
+    expect(e4.defaultPrevented).toBe(true);
+    expect(e5.defaultPrevented).toBe(false);
+    expect(chosen).toEqual([1, 0, 4]);
+    expect(sounds.filter((s) => s === 'click')).toHaveLength(3);
+
+    part.dispose?.();
+  });
+
+  test('dismisses cleanly on Escape, ESC button, and backdrop click without closing on inner clicks', () => {
+    const { win, doc, body } = installDom();
+    const chosen: number[] = [];
+    const sounds: string[] = [];
+    const intents = makeIntents({
+      chooseStory: (idx) => chosen.push(idx),
+      uiSound: (s) => sounds.push(s),
+    });
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+
+    const convA = {
+      lines: [{ speaker: 'gaffer', line: 'Collimator aligned.' }],
+      choices: [
+        { index: 0, text: 'Confirm.' },
+        { index: 1, text: 'Abort.' },
+      ],
+    };
+
+    part.update(makeState({ conversation: convA }));
+    expect(root.hidden).toBe(false);
+
+    // Clicking inside the dialog does not dismiss it.
+    const innerLine = root.querySelector('.story-line');
+    dispatchClick(doc, innerLine);
+    expect(root.hidden).toBe(false);
+
+    // Escape dismisses and suppresses the same snapshot on re-render.
+    const esc = dispatchKey(win, 'Escape');
+    expect(esc.defaultPrevented).toBe(true);
+    expect(root.hidden).toBe(true);
+    expect(sounds).toContain('close');
+
+    // Keys 1-4 are ignored while dismissed.
+    dispatchKey(win, '1');
+    expect(chosen).toEqual([]);
+
+    // Re-updating with the exact same conversation keeps it dismissed.
+    part.update(makeState({ conversation: convA }));
+    expect(root.hidden).toBe(true);
+
+    // A new conversation opens normally, and backdrop click dismisses it.
+    part.update(
+      makeState({
+        conversation: {
+          lines: [{ speaker: 'supervisor', line: 'Shift log closed.' }],
+          choices: [],
+        },
+      }),
+    );
+    expect(root.hidden).toBe(false);
+
+    dispatchClick(doc, body);
+    expect(root.hidden).toBe(true);
+    // 0-choice closing conversation notifies chooseStory(0) to clear StoryDirector.
+    expect(chosen).toEqual([0]);
+
+    // ESC close button also dismisses when open.
+    part.update(
+      makeState({
+        conversation: {
+          lines: [{ speaker: 'gate', line: 'Airlock armed.' }],
+          choices: [{ index: 0, text: 'Hold.' }],
+        },
+      }),
+    );
+    expect(root.hidden).toBe(false);
+    root.querySelector('[data-testid=story-close]')?.click();
+    expect(root.hidden).toBe(true);
+
+    part.dispose?.();
+  });
+
+  test('runs subtle logarithmic GSAP reveal when enabled and bypasses under ?test=1 or reduced motion', () => {
+    // 1. Live mode with reducedMotion = false triggers GSAP reveal once on open.
+    installDom({ search: '', prefersReducedMotion: false });
+    const fromToSpy = vi.spyOn(gsap, 'fromTo').mockImplementation(() => ({}) as gsap.core.Tween);
+    vi.spyOn(gsap, 'killTweensOf').mockImplementation(() => {});
+
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    part.update(
+      makeState({
+        settings: { ...DEFAULT_SETTINGS, reducedMotion: false },
+        conversation: {
+          lines: [{ speaker: 'merchant', line: 'Supply bay open.' }],
+          choices: [{ index: 0, text: 'Inspect.' }],
+        },
+      }),
+    );
+    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    const tweenVars = fromToSpy.mock.calls[0]?.[2] as { ease?: string } | undefined;
+    expect(tweenVars?.ease).toBe('expo.out');
+
+    // Updating the same open conversation does not re-trigger reveal.
+    part.update(
+      makeState({
+        settings: { ...DEFAULT_SETTINGS, reducedMotion: false },
+        conversation: {
+          lines: [{ speaker: 'merchant', line: 'Second line.' }],
+          choices: [{ index: 0, text: 'Proceed.' }],
+        },
+      }),
+    );
+    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    part.dispose?.();
+
+    // 2. ?test=1 bypasses GSAP tweening.
+    vi.restoreAllMocks();
+    installDom({ search: '?test=1', prefersReducedMotion: false });
+    const testSpy = vi.spyOn(gsap, 'fromTo');
+    const testPart = createConversation(createUi(makeIntents()), makeIntents());
+    testPart.update(
+      makeState({
+        settings: { ...DEFAULT_SETTINGS, reducedMotion: false },
+        conversation: {
+          lines: [{ speaker: 'merchant', line: 'Test mode.' }],
+          choices: [{ index: 0, text: 'Acknowledge.' }],
+        },
+      }),
+    );
+    expect(testSpy).not.toHaveBeenCalled();
+    testPart.dispose?.();
+
+    // 3. prefers-reduced-motion: reduce bypasses GSAP tweening.
+    vi.restoreAllMocks();
+    installDom({ search: '', prefersReducedMotion: true });
+    const osReducedSpy = vi.spyOn(gsap, 'fromTo');
+    const reducedPart = createConversation(createUi(makeIntents()), makeIntents());
+    reducedPart.update(
+      makeState({
+        settings: { ...DEFAULT_SETTINGS, reducedMotion: false },
+        conversation: {
+          lines: [{ speaker: 'supervisor', line: 'Telemetry quiet.' }],
+          choices: [{ index: 0, text: 'Continue.' }],
+        },
+      }),
+    );
+    expect(osReducedSpy).not.toHaveBeenCalled();
+    reducedPart.dispose?.();
+  });
+});
+
+describe('Outpost-04 Hub I ambient operator bark fallback (hubAmbientBark)', () => {
+  const HUB_STATIONS: readonly StationKind[] = [
+    'merchant',
+    'gaffer',
+    'supervisor',
+    'vending',
+    'proptable',
+    'dubbing',
+    'gate',
+  ];
+
+  const FILM_SET_TERMS =
+    /\b(film|cinema|director|script|stage\s*mark|slate|take\s+\d+|rehearsal|camera\s*crew|actor|understudy|greenroom|soundstage|episode|season|boom\s*mic)\b/i;
+
+  test('produces deterministic hard sci-fi chatter per (station, seed) with zero film-set terms', () => {
+    for (const station of HUB_STATIONS) {
+      const a = hubAmbientBark(station, 42);
+      const b = hubAmbientBark(station, 42);
+      expect(a).toEqual(b);
+      expect(a.speaker).toBe(station);
+      expect(a.line.length).toBeGreaterThan(20);
+      expect(a.line).not.toMatch(FILM_SET_TERMS);
+    }
+
+    // Different seeds vary the output deterministically.
+    const samples = new Set<string>();
+    for (let s = 1; s <= 12; s++) {
+      const bark = hubAmbientBark('merchant', s);
+      expect(bark.line).not.toMatch(FILM_SET_TERMS);
+      samples.add(bark.line);
+    }
+    expect(samples.size).toBeGreaterThan(1);
+  });
+});

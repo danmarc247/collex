@@ -23,9 +23,9 @@ const SRC = join(ROOT, 'src');
 
 /** One library and the only file (or folder, ending in `/`) allowed to import it. */
 const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
-  '@yantra-core/sutra': ['src/sim/ai/sutraRules.ts'],
-  yuka: ['src/sim/ai/yukaAgent.ts'],
-  kompute: ['src/sim/ai/komputeSteering.ts'],
+  '@yantra-core/sutra': ['src/sim/ai/sutraRules.ts', 'src/sim/npc/'],
+  yuka: ['src/sim/ai/yukaAgent.ts', 'src/sim/npc/'],
+  kompute: ['src/sim/ai/komputeSteering.ts', 'src/sim/npc/'],
   labyrinthos: ['src/sim/level/labyrinthosAdapter.ts'],
   'rot-js': ['src/sim/level/rotAdapter.ts'],
   'pure-rand': ['src/sim/rng.ts'],
@@ -45,7 +45,7 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   tone: ['src/engine/audio/boot.ts'],
   zzfx: ['src/engine/audio/boot.ts'],
   xstate: ['src/game/flow.ts', 'src/game/hud/overlayMachine.ts'],
-  'tracery-grammar': ['src/sim/lore/traceryLore.ts'],
+  'tracery-grammar': ['src/sim/lore/traceryLore.ts', 'src/sim/npc/'],
   zustand: ['src/game/hud/index.ts'],
   nanoevents: ['src/engine/bus.ts'],
   'idb-keyval': ['src/game/storage.ts'],

@@ -302,6 +302,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach);
+      stations?.update(frame.time);
     },
     dispose() {
       disposed = true;

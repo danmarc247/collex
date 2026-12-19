@@ -8,6 +8,9 @@
  * on-air light | gate: big shutter with hazard stripes and an amber beacon | exit: freight lift
  * platform with a pulsing ring (amber closed, green-cyan open).
  */
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import type { StationKind } from '../../../../sim/level/schema';
 import { DETAIL, FX, type PartKit } from '../kit/partKit';
@@ -166,3 +169,314 @@ export const STATION_BUILDERS: Record<StationKind, (k: PartKit) => void> = {
   gate,
   exit,
 };
+
+// ---------------------------------------------------------------------------
+// Outpost-04 Hub I (`projection_sanctuary`) Gritty Brutalist Station & Operator GLBs
+// ---------------------------------------------------------------------------
+
+export type HubStationGlbId =
+  | 'grit_station_workbench'
+  | 'grit_station_telemetry_rack'
+  | 'grit_station_salvage_press'
+  | 'grit_station_supply_locker';
+
+export type HubOperatorGlbId = 'op_quartermaster' | 'op_optics_tech' | 'op_telemetry_archivist';
+
+export interface HubStationAssetSpec {
+  readonly stationGlb: HubStationGlbId;
+  readonly operatorGlb?: HubOperatorGlbId;
+  /** Operator offset in station-local space (+Y up, +Z front). */
+  readonly operatorOffset?: readonly [number, number, number];
+  /** Operator local yaw in radians around +Y. */
+  readonly operatorRotY?: number;
+}
+
+export const HUB_I_STATION_ASSETS: Partial<Record<StationKind, HubStationAssetSpec>> = {
+  merchant: {
+    stationGlb: 'grit_station_supply_locker',
+    operatorGlb: 'op_quartermaster',
+    operatorOffset: [-1.32, 0, 0.35],
+    operatorRotY: 0.38,
+  },
+  gaffer: {
+    stationGlb: 'grit_station_workbench',
+    operatorGlb: 'op_optics_tech',
+    operatorOffset: [-1.48, 0, 0.35],
+    operatorRotY: 0.38,
+  },
+  supervisor: {
+    stationGlb: 'grit_station_telemetry_rack',
+    operatorGlb: 'op_telemetry_archivist',
+    operatorOffset: [-1.48, 0, 0.35],
+    operatorRotY: 0.38,
+  },
+  vending: {
+    stationGlb: 'grit_station_supply_locker',
+  },
+  proptable: {
+    stationGlb: 'grit_station_workbench',
+  },
+  dubbing: {
+    stationGlb: 'grit_station_salvage_press',
+  },
+};
+
+export interface MergedMeshPart {
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.MeshStandardNodeMaterial;
+}
+
+export interface MergedStationTemplate {
+  readonly parts: readonly MergedMeshPart[];
+  dispose(): void;
+}
+
+export interface OperatorTemplate {
+  readonly bodyParts: readonly MergedMeshPart[];
+  readonly headParts: readonly MergedMeshPart[];
+  readonly headPivotY: number;
+  dispose(): void;
+}
+
+export interface OperatorAnimHandle {
+  readonly root: THREE.Group;
+  readonly headPivot: THREE.Group;
+  readonly phase: number;
+}
+
+const DEFAULT_HEAD_PIVOT_Y = 1.48;
+const OPERATOR_HEAD_RE = /^(?:head_|glasses_|visor_)/;
+
+let gltfLoader: GLTFLoader | null = null;
+const stationTemplateCache = new Map<HubStationGlbId, Promise<MergedStationTemplate | null>>();
+const operatorTemplateCache = new Map<HubOperatorGlbId, Promise<OperatorTemplate | null>>();
+
+function getLoader(): GLTFLoader {
+  if (!gltfLoader) {
+    gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  }
+  return gltfLoader;
+}
+
+function runtimeUrlFor(glbPath: string): string {
+  const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${glbPath.replace(/^public\/?/, '').replace(/^\//, '')}`;
+}
+
+function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshStandardNodeMaterial {
+  const m = mat as THREE.MeshStandardMaterial;
+  const nodeMat = new THREE.MeshStandardNodeMaterial({
+    color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+    map: m.map ?? null,
+    normalMap: m.normalMap ?? null,
+    normalScale: m.normalScale ? m.normalScale.clone() : new THREE.Vector2(1, 1),
+    roughnessMap: m.roughnessMap ?? null,
+    metalnessMap: m.metalnessMap ?? null,
+    roughness: typeof m.roughness === 'number' ? m.roughness : 1,
+    metalness: typeof m.metalness === 'number' ? m.metalness : 1,
+    emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+    emissiveMap: m.emissiveMap ?? null,
+    emissiveIntensity: typeof m.emissiveIntensity === 'number' ? m.emissiveIntensity : 1,
+    transparent: m.transparent ?? false,
+    alphaTest: m.alphaTest ?? 0,
+    side: m.side ?? THREE.FrontSide,
+  });
+  nodeMat.name = `${label}-${mat.name || 'mat'}`;
+  return nodeMat;
+}
+
+function normalizeMeshPart(mesh: THREE.Mesh): THREE.BufferGeometry {
+  const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  part.applyMatrix4(mesh.matrixWorld);
+  if (!part.getAttribute('normal')) part.computeVertexNormals();
+  if (!part.getAttribute('uv')) {
+    const count = part.getAttribute('position').count;
+    part.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  }
+  for (const attrName of Object.keys(part.attributes)) {
+    if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+      part.deleteAttribute(attrName);
+    }
+  }
+  return part;
+}
+
+function mergeMeshesByMaterial(meshes: readonly THREE.Mesh[], label: string): MergedMeshPart[] {
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const mesh of meshes) {
+    if (!mesh.geometry) continue;
+    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (!mat) continue;
+    let list = buckets.get(mat);
+    if (!list) {
+      list = [];
+      buckets.set(mat, list);
+    }
+    list.push(normalizeMeshPart(mesh));
+  }
+
+  const parts: MergedMeshPart[] = [];
+  for (const [srcMat, geos] of buckets) {
+    if (geos.length === 0) continue;
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!merged) continue;
+    merged.computeBoundingSphere();
+    parts.push({
+      geometry: merged,
+      material: toNodeMaterial(srcMat, label),
+    });
+  }
+  return parts;
+}
+
+function disposeMergedParts(parts: readonly MergedMeshPart[]): void {
+  for (const part of parts) {
+    part.geometry.dispose();
+    const m = part.material;
+    m.map?.dispose();
+    m.normalMap?.dispose();
+    m.roughnessMap?.dispose();
+    m.metalnessMap?.dispose();
+    m.emissiveMap?.dispose();
+    m.dispose();
+  }
+}
+
+/** Loads and caches a merged Hub I gritty station GLB template (`<= 1` draw call per material). */
+export function loadHubStationTemplate(id: HubStationGlbId): Promise<MergedStationTemplate | null> {
+  let cached = stationTemplateCache.get(id);
+  if (!cached) {
+    cached = getLoader()
+      .loadAsync(runtimeUrlFor(`public/assets/props/${id}.glb`))
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        const meshes: THREE.Mesh[] = [];
+        gltf.scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (mesh.isMesh && mesh.geometry) meshes.push(mesh);
+        });
+        const parts = mergeMeshesByMaterial(meshes, id);
+        if (parts.length === 0) return null;
+        return {
+          parts,
+          dispose() {
+            disposeMergedParts(parts);
+          },
+        };
+      })
+      .catch(() => null);
+    stationTemplateCache.set(id, cached);
+  }
+  return cached;
+}
+
+/** Loads and caches a Hub I operator GLB split into merged body & head-pivot parts. */
+export function loadHubOperatorTemplate(id: HubOperatorGlbId): Promise<OperatorTemplate | null> {
+  let cached = operatorTemplateCache.get(id);
+  if (!cached) {
+    cached = getLoader()
+      .loadAsync(runtimeUrlFor(`public/assets/characters/${id}.glb`))
+      .then((gltf) => {
+        gltf.scene.updateMatrixWorld(true);
+        const bodyMeshes: THREE.Mesh[] = [];
+        const headMeshes: THREE.Mesh[] = [];
+        let headPivotY = DEFAULT_HEAD_PIVOT_Y;
+        const neckWorld = new THREE.Vector3();
+
+        gltf.scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.geometry) return;
+          if (mesh.name === 'head_neck') {
+            mesh.getWorldPosition(neckWorld);
+            if (neckWorld.y > 0.5) headPivotY = neckWorld.y;
+          }
+          if (OPERATOR_HEAD_RE.test(mesh.name)) {
+            headMeshes.push(mesh);
+          } else {
+            bodyMeshes.push(mesh);
+          }
+        });
+
+        const bodyParts = mergeMeshesByMaterial(bodyMeshes, `${id}-body`);
+        const headParts = mergeMeshesByMaterial(headMeshes, `${id}-head`);
+        for (const headPart of headParts) {
+          headPart.geometry.translate(0, -headPivotY, 0);
+          headPart.geometry.computeBoundingSphere();
+        }
+        if (bodyParts.length === 0 && headParts.length === 0) return null;
+
+        return {
+          bodyParts,
+          headParts,
+          headPivotY,
+          dispose() {
+            disposeMergedParts(bodyParts);
+            disposeMergedParts(headParts);
+          },
+        };
+      })
+      .catch(() => null);
+    operatorTemplateCache.set(id, cached);
+  }
+  return cached;
+}
+
+/** Instantiates a lightweight station group sharing the cached template geometry and material. */
+export function instantiateStationGroup(template: MergedStationTemplate, kind: StationKind): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `station-${kind}-glb`;
+  for (const part of template.parts) {
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** Instantiates an animated operator rig sharing cached body & head geometries and materials. */
+export function instantiateOperatorRig(
+  template: OperatorTemplate,
+  id: HubOperatorGlbId,
+  phase: number,
+): OperatorAnimHandle {
+  const root = new THREE.Group();
+  root.name = `operator-${id}`;
+  for (const part of template.bodyParts) {
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    root.add(mesh);
+  }
+
+  const headPivot = new THREE.Group();
+  headPivot.name = `operator-head-${id}`;
+  headPivot.position.set(0, template.headPivotY, 0);
+  for (const part of template.headParts) {
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    headPivot.add(mesh);
+  }
+  root.add(headPivot);
+
+  return { root, headPivot, phase };
+}
+
+/** Disposes all cached Hub I station and operator templates and clears the loader caches. */
+export function disposeHubStationAssetCache(): void {
+  const stationEntries = [...stationTemplateCache.values()];
+  const operatorEntries = [...operatorTemplateCache.values()];
+  stationTemplateCache.clear();
+  operatorTemplateCache.clear();
+  for (const p of stationEntries) void p.then((tpl) => tpl?.dispose());
+  for (const p of operatorEntries) void p.then((tpl) => tpl?.dispose());
+}

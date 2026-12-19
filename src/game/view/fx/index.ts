@@ -8,9 +8,16 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Quality } from '../../../engine/quality';
+import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChoreography';
 import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
+import {
+  type BossTelegraphActivateOptions,
+  type BossTelegraphRenderer,
+  type BossTelegraphRendererOptions,
+  createBossTelegraphRenderer,
+} from './bossTelegraphs';
 import { DecalBatch } from './decals';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
@@ -42,6 +49,7 @@ export class Fx {
   readonly decalsAdd: DecalBatch;
   readonly particles: Particles;
   readonly telegraphs = new Telegraphs();
+  readonly bossTelegraphs: BossTelegraphRenderer;
   readonly trails = new Trails();
   readonly projectiles: Projectiles;
   readonly drops: Drops;
@@ -67,6 +75,7 @@ export class Fx {
     quality: Quality,
     propMaterial: THREE.Material,
     tintedMaterial: (t: THREE.InstancedBufferAttribute) => THREE.Material,
+    bossTelegraphOptions?: BossTelegraphRendererOptions,
   ) {
     const cap = CAPACITY[quality.tier];
     this.group.name = 'fx';
@@ -76,6 +85,7 @@ export class Fx {
     this.decalsAlpha = new DecalBatch(cap.decals, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
     this.particles = new Particles(cap.particles, this.rng);
+    this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
@@ -85,6 +95,7 @@ export class Fx {
       this.decalsAdd.mesh,
       this.spritesAlpha.mesh,
       this.spritesAdd.mesh,
+      this.bossTelegraphs.group,
       this.projectiles.canisters,
       this.drops.group,
       this.lights.group,
@@ -94,6 +105,21 @@ export class Fx {
 
   setWorldTextEnabled(on: boolean): void {
     this.worldText.setEnabled(on);
+  }
+
+  /** Triggers one of the pooled 3D End Boss telegraph patterns. */
+  triggerBossTelegraph(pattern: BossPatternId, opts?: BossTelegraphActivateOptions): void {
+    this.bossTelegraphs.activate(pattern, opts);
+  }
+
+  /** Syncs the 3D End Boss telegraph renderer with a `BossAttackInstance` (or clears when `null`). */
+  syncBossTelegraph(attack: BossAttackInstance | null, progress?: number): void {
+    this.bossTelegraphs.syncAttack(attack, progress);
+  }
+
+  /** Updates viewport resolution for screen/world-sized line telegraphs with zero allocations. */
+  resize(width: number, height: number): void {
+    this.bossTelegraphs.resize(width, height);
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
@@ -234,6 +260,7 @@ export class Fx {
     this.decalsAlpha.begin();
     this.decalsAdd.begin();
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
+    this.bossTelegraphs.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
@@ -249,6 +276,7 @@ export class Fx {
   clear(): void {
     this.particles.clear();
     this.telegraphs.clear();
+    this.bossTelegraphs.clear();
     this.trails.clear();
     this.projectiles.clear();
     this.lights.clear();
@@ -260,6 +288,7 @@ export class Fx {
     this.spritesAlpha.dispose();
     this.decalsAlpha.dispose();
     this.decalsAdd.dispose();
+    this.bossTelegraphs.dispose();
     this.projectiles.dispose();
     this.drops.dispose();
     this.lights.dispose();

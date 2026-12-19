@@ -764,3 +764,281 @@
 - The bulkhead latch was never bolted shut. Central just programmed you to wait for clearance. #speaker:gate #line:greet_gate_012
 }
 -> DONE
+
+// ---------------------------------------------------------------------------
+// OPTICS & CALIBRATION TECH (Dr. Maren Solis, Outpost-04 Optics Bay).
+// ---------------------------------------------------------------------------
+=== greet_solis
+{
+- know() >= 25 && pick < 35:
+    -> solis_slip
+}
+{ band(trust_solis) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= solis_slip
+{shuffle:
+- Recalibrating your hit-zone bounds... sorry, zeroing your visor collimator. #speaker:solis #line:greet_solis_001
+- Adjusting frame luminance tolerance... sorry, checking the bench lamp ballast. #speaker:solis #line:greet_solis_002
+- Flushing your telemetry buffer... I mean wiping condensate off the quartz prism. #speaker:solis #line:greet_solis_003
+}
+-> DONE
+
+= g0
+{shuffle:
+- Set your helmet on the calibration cradle. Keep gloves off the collimator glass. #speaker:solis #line:greet_solis_004
+- Optics Bay Four is active. State your visor drift index and step behind the yellow line. #speaker:solis #line:greet_solis_005
+- Do not touch the sodium prism housing. Uncalibrated grease clouds the quartz. #speaker:solis #line:greet_solis_006
+}
+-> DONE
+
+= g1
+{shuffle:
+- Set your helmet on the cradle. Odd thing, three visor plates arrived today with identical scratch vectors. #speaker:solis #line:greet_solis_007
+- Your calibration curve matched yesterday's log to four decimal places before I even powered the bench. #speaker:solis #line:greet_solis_008
+- Step behind the line. The overhead sodium grid draws power on walls the schematic marks as solid rock. #speaker:solis #line:greet_solis_009
+}
+-> DONE
+
+= g2
+{shuffle:
+- Set your helmet on the cradle. I disabled the secondary tracking diode inside your visor ring. #speaker:solis #line:greet_solis_010
+- You keep watching the ceiling emitter grid. Good. Now you see why Continuity runs the lamps at full voltage. #speaker:solis #line:greet_solis_011
+- Optical bench is clear. Ask your questions without pointing your helmet microphone toward the duct. #speaker:solis #line:greet_solis_012
+}
+-> DONE
+
+= g3
+{shuffle:
+- Back from patrol, Unit. Bring your shoulder casing under the lamp so I can inspect the ceramic seals. #speaker:solis #line:greet_solis_013
+- Four-hundred-nanometre beam is locked. Condensate mist settles on the lenses every forty minutes down here. #speaker:solis #line:greet_solis_014
+- Good posture on the bench. Hold still while I check your visor rangefinder. #speaker:solis #line:greet_solis_015
+}
+-> DONE
+
+= g4
+{shuffle:
+- Back again. I drilled an anchor bolt into Corridor Wall Nine yesterday and punched straight into hollow framing. #speaker:solis #line:greet_solis_016
+- Light scatters predictably. Central floods the wet concrete with sodium glare so nobody measures how thin the bulkheads really are. #speaker:solis #line:greet_solis_017
+- Your left optic reads clean, though the chassis serial stamped beneath the rim belongs to an older batch. #speaker:solis #line:greet_solis_018
+}
+-> DONE
+
+= g5
+{shuffle:
+- Back again. Central ordered maximum optical contrast on your HUD reticle. I dialed the luminance down to spare your eyes. #speaker:solis #line:greet_solis_019
+- Do not stare upward when the overhead condensers cycle off. The ceiling rigging is bolted straight to empty trusses. #speaker:solis #line:greet_solis_020
+- Step closer to the bench. Let me shield your visor sensor while we talk. #speaker:solis #line:greet_solis_021
+}
+-> DONE
+
+= g6
+{shuffle:
+- Good timing, K-04. I set aside a clean quartz filter and fresh dielectric grease for your pauldron seam. #speaker:solis #line:greet_solis_022
+- Steady hands on the caliper. That visor glass has survived rougher shifts than most of the hub crew. #speaker:solis #line:greet_solis_023
+- Sit for a minute if the caustic mist got under your collar seal. The bench air scrubbers are clear. #speaker:solis #line:greet_solis_024
+}
+-> DONE
+
+= g7
+{shuffle:
+- Good timing. Loss Prevention asked for a full visor diagnostic trace after your last run. I archived a blank file. #speaker:solis #line:greet_solis_025
+- Every prism on this rack keeps edges crisp inside the runoff fog. Keep a spare filter in your pocket. #speaker:solis #line:greet_solis_026
+- Security asked whether you noticed anything unusual in the lighting arrays. I told them you never spoke a word. #speaker:solis #line:greet_solis_027
+}
+-> DONE
+
+= g8
+{shuffle:
+- Listen closely. If the sodium flood-arrays ever drop simultaneously, move along the unlit perimeter walls, not the center. #speaker:solis #line:greet_solis_028
+- I stopped uploading optical telemetry to Central two shifts ago. Nobody in Continuity noticed the gap. #speaker:solis #line:greet_solis_029
+- Accept this spare prism. Safer than naming aloud what is bolted behind the bulkhead panels. #speaker:solis #line:greet_solis_030
+}
+-> DONE
+
+= g9
+{shuffle:
+- Stay steady, K-04. While the bench lamp is shielded, no corridor sensor can read your visor frequency. #speaker:solis #line:greet_solis_031
+- I kept one sealed collimator kit in the lower drawer that never went through Central procurement. #speaker:solis #line:greet_solis_032
+- Bring your gear whenever the runoff hits hard. This bay stays dry as long as my heaters hold. #speaker:solis #line:greet_solis_033
+}
+-> DONE
+
+= g10
+{shuffle:
+- Stay steady, K-04. Look through the bevelled prism toward the upper bulkhead seam and tell me what you see. #speaker:solis #line:greet_solis_034
+- I will keep the corridor beacons calibrated as long as the breakers hold. Beyond the outer lock, trust your own eyes. #speaker:solis #line:greet_solis_035
+- Forty shifts aligning optics inside an unmapped shaft, and you are the first unit who actually checked the reflection. #speaker:solis #line:greet_solis_036
+}
+-> DONE
+
+= g11
+{shuffle:
+- No more diagnostic logs today, K-04. Nothing left on this bench worth hiding from Central. #speaker:solis #line:greet_solis_037
+- When you reach Sub-Level 00, shatter the primary emitter housing and step into unlit air. #speaker:solis #line:greet_solis_038
+- Hold this optical filter. It belongs to the one unit who refused to calibrate on schedule. #speaker:solis #line:greet_solis_039
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// TELEMETRY ARCHIVIST / GATE CONTROL (Vesper Kroll, Outpost-04 Archive Bus).
+// ---------------------------------------------------------------------------
+=== greet_kroll
+{
+- know() >= 25 && pick < 35:
+    -> kroll_slip
+}
+{ band(trust_kroll) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= kroll_slip
+{shuffle:
+- Resetting your sector seed... sorry, cycling the gate coordinates. #speaker:kroll #line:greet_kroll_001
+- Polling the encounter queue... I mean checking the transit lift pressure log. #speaker:kroll #line:greet_kroll_002
+- Flushing your run manifest... sorry, clearing yesterday's packet trace. #speaker:kroll #line:greet_kroll_003
+}
+-> DONE
+
+= g0
+{shuffle:
+- State your sector clearance. Keep clear of the hydraulic lift threshold. #speaker:kroll #line:greet_kroll_004
+- Telemetry bus is live. Verify your transponder ping before stepping onto the grate. #speaker:kroll #line:greet_kroll_005
+- Bulkhead interlocks are sealed. Wait for the pressure gauge to drop below green. #speaker:kroll #line:greet_kroll_006
+}
+-> DONE
+
+= g1
+{shuffle:
+- State your clearance. Funny thing, three sector dispatches arrived today with identical millisecond timestamps. #speaker:kroll #line:greet_kroll_007
+- Verify your ping. My terminal pre-filled your return timestamp before the lift even cleared Deck Two. #speaker:kroll #line:greet_kroll_008
+- Bulkhead sealed. Do not ask why the barometric needle reads zero change across three supposedly deeper shafts. #speaker:kroll #line:greet_kroll_009
+}
+-> DONE
+
+= g2
+{shuffle:
+- Logged that you spotted the duplicate packet headers. Kept that trace off the primary Continuity bus. #speaker:kroll #line:greet_kroll_010
+- Keep your voice low near the lift shaft. The intercom grill feeds straight to an upper monitoring rack. #speaker:kroll #line:greet_kroll_011
+- Gate armed. Whenever you decide to ignore the routing table, tell me before you pull the lever. #speaker:kroll #line:greet_kroll_012
+}
+-> DONE
+
+= g3
+{shuffle:
+- Back from deployment, Unit. Your packet integrity held at ninety-four percent through the runoff. #speaker:kroll #line:greet_kroll_013
+- Gate Four hydraulics are pressurized and nominal. Ready whenever you want another sector drop. #speaker:kroll #line:greet_kroll_014
+- Hold one second while I stamp your transit log and clear the lift interlock. #speaker:kroll #line:greet_kroll_015
+}
+-> DONE
+
+= g4
+{shuffle:
+- Back again. My paper transit manifests no longer match the morning digital archive. #speaker:kroll #line:greet_kroll_016
+- Hold a moment. Lately the telemetry terminal predicts your sector kill tally four minutes before you enter the alley. #speaker:kroll #line:greet_kroll_017
+- There are too many decommissioned K-series transponder IDs buried in this console buffer. #speaker:kroll #line:greet_kroll_018
+}
+-> DONE
+
+= g5
+{shuffle:
+- Back again. I do not even open the briefing packet anymore to know which corridor lock will trip next. #speaker:kroll #line:greet_kroll_019
+- Lean closer to the glass. The armored partition is thinner than Central claims, and the microphone behind me is live. #speaker:kroll #line:greet_kroll_020
+- Archive logs keep resetting overnight, except the checksum mismatch stays in my handwritten ledger. #speaker:kroll #line:greet_kroll_021
+}
+-> DONE
+
+= g6
+{shuffle:
+- Good timing, K-04. I flushed the line static and reserved a clean uplink channel for your visor. #speaker:kroll #line:greet_kroll_022
+- Stepped off the lift ahead of schedule again. Solid work down in the corroded alleys. #speaker:kroll #line:greet_kroll_023
+- Keep your boots clear of the hydraulic drain while I balance the pressure valves for you. #speaker:kroll #line:greet_kroll_024
+}
+-> DONE
+
+= g7
+{shuffle:
+- Come by the console. I skipped logging your unscheduled detour near the lower drainage grate. #speaker:kroll #line:greet_kroll_025
+- I started keeping a paper notebook in my coat pocket. It only records what the digital bus erases. #speaker:kroll #line:greet_kroll_026
+- The predictive routing table only shows three clean pages left for your cycle, K-04. #speaker:kroll #line:greet_kroll_027
+}
+-> DONE
+
+= g8
+{shuffle:
+- I severed the exterior telemetry uplink for ninety seconds. Speak freely while the relay diode is dark. #speaker:kroll #line:greet_kroll_028
+- The lift shaft never travels laterally between sectors. It just rotates the same modular chambers beneath us. #speaker:kroll #line:greet_kroll_029
+- Whatever unindexed hardware you haul up from the lower wards stays off my gate manifest. #speaker:kroll #line:greet_kroll_030
+}
+-> DONE
+
+= g9
+{shuffle:
+- Welcome back, K-04. Clean carrier wave, no static, and the bulkhead lock is yours on your signal. #speaker:kroll #line:greet_kroll_031
+- Brewed plain hot water behind the console if your seals are chilled from the lower deck. #speaker:kroll #line:greet_kroll_032
+- Step inside the gate alcove. Central never checks the blind spot behind the ballast tanks. #speaker:kroll #line:greet_kroll_033
+}
+-> DONE
+
+= g10
+{shuffle:
+- I laid the archival stylus down an hour ago. Let us see how the grid reacts when nobody files a report. #speaker:kroll #line:greet_kroll_034
+- The bulkhead latch was never mechanically bolted shut. The timer just trained units to wait for clearance. #speaker:kroll #line:greet_kroll_035
+- When you reach the bottom of the shaft, remember every dead-end wall on the map is drawn thinner than concrete. #speaker:kroll #line:greet_kroll_036
+}
+-> DONE
+
+= g11
+{shuffle:
+- End of the telemetry ledger, K-04. The final page is blank, and I am leaving it blank for you. #speaker:kroll #line:greet_kroll_037
+- Downlink unlocked. Whatever happens at Sub-Level 00, I cleared your transponder from the audit log. #speaker:kroll #line:greet_kroll_038
+- Go through the lower lock. Let the last packet on this bus be yours, not a system prompt. #speaker:kroll #line:greet_kroll_039
+}
+-> DONE

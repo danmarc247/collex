@@ -1,11 +1,12 @@
 /**
- * Biome-matched 3D Landmark Anchor (`TILESET_LANDMARKS[tileset.id].landmarkGlb`).
+ * Biome-matched 3D Landmark Anchor (`TILESET_LANDMARKS[tileset.id].landmarkGlb`, plus
+ * optional secondary biome landmarks such as `grit_ventilation_shaft.glb` for `corroded_noir`).
  *
- * Loads the active tileset's landmark GLB asynchronously, merges all sub-meshes into a
- * single normalized BufferGeometry (3.2 m height, grounded at y = 0) with baked per-vertex
- * color, emissive, and roughness/metalness attributes so the landmark renders in 1 draw call
- * (`castShadow = false`, `matrixAutoUpdate = false`). Placed near the level's focal, anchor,
- * or exit room and guaranteed clear of the player's walkable spawn.
+ * Loads the resolved landmark GLB asynchronously, merges all sub-meshes into a single
+ * normalized BufferGeometry (3.2 m height, grounded at y = 0) with either baked per-vertex
+ * color/emissive/PBR attributes or a shared single-atlas PBR material so the landmark always
+ * renders in 1 draw call (`castShadow = false`, `matrixAutoUpdate = false`). Placed near the
+ * level's focal, anchor, or exit room and guaranteed clear of the player's walkable spawn.
  */
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,9 +16,14 @@ import * as THREE from 'three/webgpu';
 import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../sim/hex';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level/schema';
 import { TILESET_LANDMARKS } from '../murals';
-import type { TilesetSpec } from '../tilesets';
+import type { TilesetId, TilesetSpec } from '../tilesets';
 
 const LANDMARK_HEIGHT_M = 3.2;
+
+/** Secondary brutalist / architectural landmark options selected deterministically per seed/depth. */
+export const SECONDARY_LANDMARKS: Partial<Record<TilesetId, string>> = {
+  corroded_noir: '/assets/landmarks/grit_ventilation_shaft.glb',
+};
 
 export interface LandmarkAnchorPart {
   readonly mesh: THREE.Mesh | null;
@@ -30,8 +36,28 @@ export interface LandmarkPlacement {
   readonly rotY: number;
 }
 
+interface TexturedMaterialTemplate {
+  readonly color: THREE.Color;
+  readonly map: THREE.Texture | null;
+  readonly normalMap: THREE.Texture | null;
+  readonly normalScale: THREE.Vector2;
+  readonly roughnessMap: THREE.Texture | null;
+  readonly metalnessMap: THREE.Texture | null;
+  readonly emissiveMap: THREE.Texture | null;
+  readonly emissive: THREE.Color;
+  readonly emissiveIntensity: number;
+  readonly roughness: number;
+  readonly metalness: number;
+  readonly side: THREE.Side;
+}
+
+interface LandmarkGeometryTemplate {
+  readonly geometry: THREE.BufferGeometry;
+  readonly texturedMaterial: TexturedMaterialTemplate | null;
+}
+
 let gltfLoader: GLTFLoader | null = null;
-const geometryCache = new Map<string, Promise<THREE.BufferGeometry | null>>();
+const geometryCache = new Map<string, Promise<LandmarkGeometryTemplate | null>>();
 
 function getLoader(): GLTFLoader {
   if (!gltfLoader) {
@@ -44,6 +70,67 @@ function runtimeUrlFor(glbPath: string): string {
   const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}${glbPath.replace(/^public\/?/, '').replace(/^\//, '')}`;
+}
+
+/**
+ * Resolves the active landmark GLB path for a level and tileset.
+ * For tilesets with a registered secondary landmark (e.g. `corroded_noir` ->
+ * `/assets/landmarks/grit_ventilation_shaft.glb`), alternates deterministically using
+ * bit 1 of `level.seed` plus `level.depth` so both primary and secondary landmarks appear
+ * naturally across runs.
+ */
+export function resolveLandmarkGlb(level: Level, tileset: TilesetSpec): string | null {
+  const primary = TILESET_LANDMARKS[tileset.id]?.landmarkGlb ?? null;
+  const secondary = SECONDARY_LANDMARKS[tileset.id] ?? null;
+  if (secondary && ((Math.abs(level.seed >> 1) + Math.abs(level.depth)) & 1) === 1) {
+    return secondary;
+  }
+  return primary;
+}
+
+function hasPbrTextures(mat: THREE.Material | undefined): mat is THREE.MeshStandardMaterial {
+  const std = mat as THREE.MeshStandardMaterial | undefined;
+  if (!std) return false;
+  return Boolean(std.map || std.emissiveMap || std.normalMap || std.roughnessMap || std.metalnessMap);
+}
+
+function extractTexturedTemplate(mat: THREE.MeshStandardMaterial): TexturedMaterialTemplate {
+  return {
+    color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
+    map: mat.map ?? null,
+    normalMap: mat.normalMap ?? null,
+    normalScale: mat.normalScale ? mat.normalScale.clone() : new THREE.Vector2(1, 1),
+    roughnessMap: mat.roughnessMap ?? null,
+    metalnessMap: mat.metalnessMap ?? null,
+    emissiveMap: mat.emissiveMap ?? null,
+    emissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000),
+    emissiveIntensity: typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 1,
+    roughness: typeof mat.roughness === 'number' ? mat.roughness : 1,
+    metalness: typeof mat.metalness === 'number' ? mat.metalness : 0,
+    side: mat.side ?? THREE.FrontSide,
+  };
+}
+
+function createTexturedLandmarkMaterial(
+  tilesetId: TilesetId,
+  tpl: TexturedMaterialTemplate,
+): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({
+    color: tpl.color.clone(),
+    map: tpl.map,
+    normalMap: tpl.normalMap,
+    normalScale: tpl.normalScale.clone(),
+    roughnessMap: tpl.roughnessMap,
+    metalnessMap: tpl.metalnessMap,
+    emissiveMap: tpl.emissiveMap,
+    emissive: tpl.emissive.clone(),
+    emissiveIntensity: tpl.emissiveIntensity,
+    roughness: tpl.roughness,
+    metalness: tpl.metalness,
+    side: tpl.side,
+  });
+  mat.name = `landmark-anchor-${tilesetId}-atlas`;
+  return mat;
 }
 
 function bakeMaterialAttributes(
@@ -99,29 +186,61 @@ function bakeMaterialAttributes(
   geo.setAttribute('aPbr', new THREE.BufferAttribute(pbrs, 2));
 }
 
-function loadMergedLandmarkGeometry(glbPath: string): Promise<THREE.BufferGeometry | null> {
+function ensureUvAttribute(geo: THREE.BufferGeometry): void {
+  if (geo.getAttribute('uv')) return;
+  const vCount = geo.getAttribute('position').count;
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vCount * 2), 2));
+}
+
+function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeometryTemplate | null> {
   let cached = geometryCache.get(glbPath);
   if (!cached) {
     cached = getLoader()
       .loadAsync(runtimeUrlFor(glbPath))
       .then((gltf) => {
         gltf.scene.updateMatrixWorld(true);
-        const parts: THREE.BufferGeometry[] = [];
+        const meshes: THREE.Mesh[] = [];
+        const uniqueMaterials = new Set<THREE.Material>();
         gltf.scene.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
           if (!mesh.isMesh || !mesh.geometry) return;
+          meshes.push(mesh);
+          if (Array.isArray(mesh.material)) {
+            for (const m of mesh.material) {
+              if (m) uniqueMaterials.add(m);
+            }
+          } else if (mesh.material) {
+            uniqueMaterials.add(mesh.material);
+          }
+        });
+        if (meshes.length === 0) return null;
+
+        const singleMat = uniqueMaterials.size === 1 ? [...uniqueMaterials][0] : undefined;
+        const texturedMat = hasPbrTextures(singleMat) ? singleMat : null;
+
+        const parts: THREE.BufferGeometry[] = [];
+        for (const mesh of meshes) {
           const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
           part.applyMatrix4(mesh.matrixWorld);
           if (!part.getAttribute('normal')) part.computeVertexNormals();
-          for (const attrName of Object.keys(part.attributes)) {
-            if (attrName !== 'position' && attrName !== 'normal') {
-              part.deleteAttribute(attrName);
+          if (texturedMat) {
+            ensureUvAttribute(part);
+            for (const attrName of Object.keys(part.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+                part.deleteAttribute(attrName);
+              }
             }
+          } else {
+            for (const attrName of Object.keys(part.attributes)) {
+              if (attrName !== 'position' && attrName !== 'normal') {
+                part.deleteAttribute(attrName);
+              }
+            }
+            bakeMaterialAttributes(part, mesh.material);
           }
-          bakeMaterialAttributes(part, mesh.material);
           parts.push(part);
-        });
-        if (parts.length === 0) return null;
+        }
+
         const merged = mergeGeometries(parts, false);
         for (const p of parts) p.dispose();
         if (!merged) return null;
@@ -139,7 +258,10 @@ function loadMergedLandmarkGeometry(glbPath: string): Promise<THREE.BufferGeomet
         }
         merged.computeBoundingBox();
         merged.computeBoundingSphere();
-        return merged;
+        return {
+          geometry: merged,
+          texturedMaterial: texturedMat ? extractTexturedTemplate(texturedMat) : null,
+        };
       })
       .catch(() => null);
     geometryCache.set(glbPath, cached);
@@ -295,21 +417,28 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
 }
 
 /**
- * Asynchronously loads the active tileset's biome landmark GLB, normalizes it to 3.2 m
- * height in a single draw call, and positions it near the focal/anchor/exit room.
+ * Asynchronously loads the active tileset's biome landmark GLB (including secondary
+ * landmark variants such as `grit_ventilation_shaft.glb` for `corroded_noir`), normalizes
+ * it to 3.2 m height in a single draw call, and positions it near the focal/anchor/exit room.
  */
 export async function createLandmarkAnchor(level: Level, tileset: TilesetSpec): Promise<LandmarkAnchorPart> {
   const entry = TILESET_LANDMARKS[tileset.id];
-  if (!entry?.landmarkGlb) return { mesh: null, dispose() {} };
+  const resolvedGlb = resolveLandmarkGlb(level, tileset);
+  if (!resolvedGlb) return { mesh: null, dispose() {} };
 
   const placement = resolveLandmarkPlacement(level);
   if (!placement) return { mesh: null, dispose() {} };
 
-  const template = await loadMergedLandmarkGeometry(entry.landmarkGlb);
+  let template = await loadMergedLandmarkTemplate(resolvedGlb);
+  if (!template && entry?.landmarkGlb && resolvedGlb !== entry.landmarkGlb) {
+    template = await loadMergedLandmarkTemplate(entry.landmarkGlb);
+  }
   if (!template) return { mesh: null, dispose() {} };
 
-  const geometry = template.clone();
-  const material = createLandmarkMaterial(tileset.id);
+  const geometry = template.geometry.clone();
+  const material = template.texturedMaterial
+    ? createTexturedLandmarkMaterial(tileset.id, template.texturedMaterial)
+    : createLandmarkMaterial(tileset.id);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'landmark-anchor';
   mesh.castShadow = false;

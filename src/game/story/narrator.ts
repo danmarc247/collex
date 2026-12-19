@@ -1,5 +1,7 @@
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level/schema';
+import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore';
+import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
 import type { Narrator } from '../modules';
@@ -8,6 +10,75 @@ import { setStoryProbe } from './probe';
 
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
+
+const HUB_OPERATOR_LEADS: Record<StationKind, readonly string[]> = {
+  merchant: [
+    'Outpost-04 Quartermaster bay pressurized. Requisition rail active.',
+    'Bay 04 ration and armor crates inventoried against shift manifest.',
+    'Salvage tally synced. Keep wet plating off the counter.',
+  ],
+  gaffer: [
+    'Optics Lab collimator locked at 400nm across Outpost-04.',
+    'Sodium array ballast humming inside thermal tolerance.',
+    'Beam splitter calibrated against Hub I baseline.',
+  ],
+  supervisor: [
+    'Outpost-04 telemetry bus recording clean downlink packets.',
+    'Sub-deck relay buffer flushed; sector drift within margin.',
+    'Unit K-04 transponder ping verified on Deck 01.',
+  ],
+  vending: [
+    'Fabricator crucible pre-heated. Scrip slot active.',
+    'Polymer feed nominal; alloy hopper holding at 64%.',
+    'Automated extruder standing by for supply allocation.',
+  ],
+  proptable: [
+    'Calibration bench torque jig zeroed within 0.02mm.',
+    'Magnetic clamp energized; frame cradle clear for sockets.',
+    'Bench continuity bus reading clean across rail pins.',
+  ],
+  dubbing: [
+    'Reforge terminal firmware checksum verified.',
+    'Secondary module bus isolated on encrypted bench channel.',
+    'Diagnostic loopback clean; ready to flash affix tables.',
+  ],
+  gate: [
+    'Transit gate hydraulics pressurized for outbound drop.',
+    'Bulkhead interlock armed. Sector coordinates locked.',
+    'Lift cage dampeners settled; perimeter airlock seal verified.',
+  ],
+  exit: ['Outpost-04 perimeter bulkhead sealed.'],
+};
+
+const STATION_ORDINAL: Record<StationKind, number> = {
+  merchant: 1,
+  gaffer: 2,
+  supervisor: 3,
+  vending: 4,
+  proptable: 5,
+  dubbing: 6,
+  gate: 7,
+  exit: 8,
+};
+
+/**
+ * Deterministic gritty Outpost-04 Hub I ambient operator bark fallback backed by `tracery-grammar`
+ * (via `src/sim/lore/traceryLore.ts`). Pure hard sci-fi telemetry & hardware chatter.
+ */
+export function hubAmbientBark(station: StationKind, seed: number): NarratorLine {
+  const derived = deriveSeed(seed >>> 0, `hub.ambient.${station}`) >>> 0;
+  const rng = createRng(derived);
+  const lead = rng.pick(HUB_OPERATOR_LEADS[station]);
+  const ordinal = STATION_ORDINAL[station];
+  const traceryLine =
+    station === 'merchant' || station === 'vending' || station === 'proptable' || station === 'dubbing'
+      ? generateItemLore(derived, ordinal)
+      : generateSectorLore(derived, ordinal);
+  return {
+    speaker: station === 'exit' ? 'outpost-04' : station,
+    line: `${lead} ${traceryLine}`,
+  };
+}
 
 /** A single line returned by the narrator, keeping any chapter title card attached by ink. */
 export interface NarratorLine {
@@ -79,7 +150,12 @@ export function createNarrator(
     },
     greet(sim: Sim, station: StationKind) {
       const ctx = context(sim);
-      return ctx ? out(director.greet(station, ctx)) : [];
+      if (!ctx) return [];
+      const lines = out(director.greet(station, ctx));
+      if (lines.length === 0 && station !== 'exit' && director.conversation() === null) {
+        return [hubAmbientBark(station, (seed ^ ctx.tick) >>> 0)];
+      }
+      return lines;
     },
     conversation() {
       const c = director.conversation();

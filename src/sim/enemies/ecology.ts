@@ -12,12 +12,82 @@ import type { EnemyKind } from '../level/schema';
 
 export type ScaleTier = 'swarm' | 'core' | 'heavy' | 'elite' | 'boss';
 
+export type BossArchetype =
+  | 'ochre_sovereign' // ref-55: Installment I Ochre-Gold Biomechanical Sovereign
+  | 'cobalt_leviathan' // ref-56: Installment II Cobalt Mechanical Leviathan
+  | 'chrome_dreadnought' // ref-57: Installment III Chrome Swept-Fin Dreadnought
+  | 'ink_colossus' // ref-58: Installment IV High-Voltage Ink Colossus
+  | 'masked_wraith' // ref-59: Installment V Four-Armed Masked Wraith
+  | 'pale_sovereign'; // ref-60 / ref-65–66: Installment V Finale Pale Monochrome Sovereign
+
+export const BOSS_ARCHETYPES: readonly BossArchetype[] = [
+  'ochre_sovereign',
+  'cobalt_leviathan',
+  'chrome_dreadnought',
+  'ink_colossus',
+  'masked_wraith',
+  'pale_sovereign',
+] as const;
+
+export interface BossArchetypeSpec {
+  readonly id: BossArchetype;
+  readonly title: string;
+  readonly installment: 1 | 2 | 3 | 4 | 5;
+}
+
+export const BOSS_ARCHETYPE_SPECS: Readonly<Record<BossArchetype, BossArchetypeSpec>> = {
+  ochre_sovereign: { id: 'ochre_sovereign', title: 'OCHRE SOVEREIGN', installment: 1 },
+  cobalt_leviathan: { id: 'cobalt_leviathan', title: 'COBALT LEVIATHAN', installment: 2 },
+  chrome_dreadnought: { id: 'chrome_dreadnought', title: 'CHROME DREADNOUGHT', installment: 3 },
+  ink_colossus: { id: 'ink_colossus', title: 'INK COLOSSUS', installment: 4 },
+  masked_wraith: { id: 'masked_wraith', title: 'MASKED WRAITH', installment: 5 },
+  pale_sovereign: { id: 'pale_sovereign', title: 'PALE SOVEREIGN', installment: 5 },
+};
+
+/**
+ * Pure simulation mapping from all 21 regional tilesets (5 Outpost Hubs + 15 Zones + 1 Finale)
+ * to their assigned boss archetype (`ref-55`–`ref-60`).
+ */
+export const TILESET_BOSS_ARCHETYPES: Readonly<Record<string, BossArchetype>> = {
+  // Installment I
+  projection_sanctuary: 'ochre_sovereign',
+  corroded_noir: 'ochre_sovereign',
+  subdeck_media: 'ochre_sovereign',
+  cyanotype_vault: 'ochre_sovereign',
+  // Installment II
+  hub_foundry: 'cobalt_leviathan',
+  sodium_lightbox: 'cobalt_leviathan',
+  ferrofluid_forge: 'cobalt_leviathan',
+  amber_dew: 'cobalt_leviathan',
+  // Installment III
+  hub_gallery: 'chrome_dreadnought',
+  bloom_gallery: 'chrome_dreadnought',
+  triptych_monolith: 'chrome_dreadnought',
+  polarized_prism: 'chrome_dreadnought',
+  // Installment IV
+  hub_bleach: 'ink_colossus',
+  white_void: 'ink_colossus',
+  schematic_vellum: 'ink_colossus',
+  frost_monolith: 'ink_colossus',
+  // Installment V + Finale
+  hub_collapse: 'masked_wraith',
+  splintered_web: 'masked_wraith',
+  astrolabe_abyss: 'masked_wraith',
+  synaptic_cortex: 'masked_wraith',
+  wet_room_finale: 'pale_sovereign',
+};
+
+/** Returns the assigned hard sci-fi boss archetype for any regional tileset id. */
+export function bossArchetypeForTileset(tilesetId: string): BossArchetype {
+  return TILESET_BOSS_ARCHETYPES[tilesetId] ?? 'ochre_sovereign';
+}
+
 export type VisualArchetype =
   | 'sheared_humanoid' // ref-13: monochrome horizontal scan-band shear
   | 'medusa_tracked' // ref-26: translucent Fresnel medusa + 1px red CV box
   | 'filigree_elite' // ref-24: monochrome + orbiting calligraphic ink filigree
-  | 'rorschach_boss' // ref-32: symmetrical chrome-white horned skull totem
-  | 'uv_performer' // ref-41: white-garbed kinetic stage dancer in UV light
+  | BossArchetype
+  | 'uv_performer' // ref-41: white-garbed kinetic chassis in UV light
   | 'voronoi_construct' // ref-21: porous ivory/bone cellular sculpture
   | 'ink_swarm'; // ref-19/23: tiny skittering monochrome/wireframe swarmers
 
@@ -145,7 +215,18 @@ function buildEcology(
         1.08,
       ),
     ],
-    boss: sp(`${prefix}_boss`, bossName, 'boss', 'understudy', 'rorschach_boss', 1, 1, 2.55, 12.0, 0.95),
+    boss: sp(
+      `${prefix}_boss`,
+      bossName,
+      'boss',
+      'understudy',
+      bossArchetypeForTileset(tilesetId),
+      1,
+      1,
+      2.55,
+      12.0,
+      0.95,
+    ),
   };
 }
 
@@ -183,7 +264,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'ink_swarm',
     'sheared_humanoid',
     'filigree_elite',
-    'MONOLITH DIRECTOR',
+    'MONOLITH ARBITER',
   ),
   ferrofluid_forge: buildEcology(
     'ferrofluid_forge',

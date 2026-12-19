@@ -160,3 +160,67 @@ Rain beats steadily across the concrete lip until the screen cycles back to the 
 ~ learn(4)
 Cycle Zero. Recovered billeting log from Quarters 4-K. #card:CHAPTER FOUR: RESIDENTIAL UNIT 4-K #speaker:titlecard #sfx:slate #line:chapter_04_001
 -> take_apartment
+
+// ---------------------------------------------------------------------------
+// SHIFT CYCLE 01 BRIEFING: Vesper Kroll at Outpost-04 Telemetry & Gate Bus.
+// ---------------------------------------------------------------------------
+=== ch01_kroll_briefing
+Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
+Rainwater leaks along the west bulkhead seam, pooling black against the lift threshold plating. #speaker:stage #mood:hush #line:ch01_kroll_briefing_002
+Vesper Kroll stands behind the angled patch-bay console without looking away from the amber packet trace. #speaker:stage #line:ch01_kroll_briefing_003
+Unit K-04. Your helmet transponder locked onto Relay Four at zero-four-hundred. #speaker:kroll #line:ch01_kroll_briefing_004
+Zone One — Corroded Noir sector — has been under pressure lock since the water-tower relay tripped last shift. #speaker:kroll #line:ch01_kroll_briefing_005
+Acid condensate is eating through the old copper wall intercoms along the lower catwalks. Two of them still ring on open carrier lines when a patrol unit passes within four metres. #speaker:kroll #line:ch01_kroll_briefing_006
+Downlink packet loss sits at eleven percent below sub-deck. Keep your beacon active until you clear the junction lock. #speaker:kroll #line:ch01_kroll_briefing_007
+* [Confirm transponder lock and ask about the call-boxes. #line:ch01_kroll_briefing_008]
+    Transponder green. Who is routing calls to those corroded wall boxes? #speaker:k04 #line:ch01_kroll_briefing_009
+    ~ bump(trust_kroll, 2)
+    ~ learn(2)
+    Automated maintenance relays, mostly. Though an unindexed sump-pump mechanic works the lower drain grate near Junction Four. #speaker:kroll #line:ch01_kroll_briefing_010
+    He bolts his hatch if an enforcer approaches with a live weapon raised. Lower your barrel if you want clear passage through his lock. #speaker:kroll #line:ch01_kroll_briefing_011
+* [Request raw hazard telemetry before deployment. #line:ch01_kroll_briefing_012]
+    Transmit the raw acoustic and pressure logs to my visor buffer. #speaker:k04 #line:ch01_kroll_briefing_013
+    ~ bump(trust_kroll, 1)
+    ~ learn(1)
+    Transferring packet archive now. Expect heavy iron scale, blind corner grates, and erratic power spikes along the east sump. #speaker:kroll #line:ch01_kroll_briefing_014
+    Log any stalled relay junctions you pass. Central audits missing packets harder than broken armor. #speaker:kroll #line:ch01_kroll_briefing_015
+* [Skip the summary and unlatch the transit gate. #line:ch01_kroll_briefing_016]
+    Skip the summary. Unlatch the transit lift. #speaker:k04 #line:ch01_kroll_briefing_017
+    ~ bump(trust_kroll, -1)
+    Understood, Unit. Minimal chatter logged. #speaker:kroll #line:ch01_kroll_briefing_018
+    Keep your visor closed once the lift clears the lower seal. The caustic mist strips unsealed optics in minutes. #speaker:kroll #line:ch01_kroll_briefing_019
+- Kroll throws the brass bulkhead breaker with one practiced flick of her wrist. #speaker:stage #sfx:clank #line:ch01_kroll_briefing_020
+Hydraulic locks hiss open beneath the floor grating. #speaker:stage #line:ch01_kroll_briefing_021
+Gate Four is armed, K-04. Check your hardware with Pell or deploy when ready. #speaker:kroll #line:ch01_kroll_briefing_022
+-> DONE
+
+// ---------------------------------------------------------------------------
+// POST-ZONE-1 CALIBRATION: Dr. Maren Solis at Outpost-04 Optics & Calibration Bay.
+// ---------------------------------------------------------------------------
+=== ch02b_solis_calibration
+Outpost-04 Optics & Calibration Bay. Post-patrol inspection. #speaker:titlecard #sfx:click #line:ch02b_solis_calibration_001
+Dr. Maren Solis swings an articulated 400-nanometre collimator arm over the steel bench until its cyan ring settles across your right shoulder. #speaker:stage #mood:hush #line:ch02b_solis_calibration_002
+Hold still under the beam, Unit K-04. That crimson enamel caught a clean industrial shear. #speaker:solis #line:ch02b_solis_calibration_003
+She sets a steel bevel gauge against the gouge on your pauldron and reads the vernier scale through loupe glasses. #speaker:stage #line:ch02b_solis_calibration_004
+Forty-five degrees off the vertical flange. Deep enough to expose the white ceramic core, zero spalling on the underside. #speaker:solis #line:ch02b_solis_calibration_005
+That is not street shrapnel or masonry impact. That bevel matches a heavy hydraulic punch-press head from the Corroded Noir stamping alleys. #speaker:solis #line:ch02b_solis_calibration_006
+* [Describe the stamping alley impact and hold steady for the micrometer scan. #line:ch02b_solis_calibration_007]
+    A pneumatic press cycled across Corridor Four during the power surge. I angled the pauldron to absorb the stroke. #speaker:k04 #line:ch02b_solis_calibration_008
+    ~ bump(trust_solis, 2)
+    ~ learn(2)
+    Good shoulder discipline. Angling at forty-five deflected eighty percent of the piston load off your collarbone joint. #speaker:solis #line:ch02b_solis_calibration_009
+    I am sealing the enamel score with conductive primer and saving the stress profile to your calibration record. #speaker:solis #line:ch02b_solis_calibration_010
+* [Ask whether the ceramic armor core and visor optics remain within tolerance. #line:ch02b_solis_calibration_011]
+    Did the impact crack the ceramic substrate or drift my visor collimator? #speaker:k04 #line:ch02b_solis_calibration_012
+    ~ bump(trust_solis, 1)
+    ~ learn(1)
+    The ceramic lattice held within zero-point-zero-two millimetres. Your visor alignment shifted half a milliradian left from the shockwave. #speaker:solis #line:ch02b_solis_calibration_013
+    Give me ten seconds on the magnetic clamp and I will zero the reticle back onto factory baseline. #speaker:solis #line:ch02b_solis_calibration_014
+* [Pull away from the bench and demand immediate field clearance. #line:ch02b_solis_calibration_015]
+    Seal the scratch and clear my transponder. I have another sector to sweep. #speaker:k04 #line:ch02b_solis_calibration_016
+    ~ bump(trust_solis, -1)
+    Suit yourself, Unit. I am logging an uncalibrated shock event against your chassis sheet. #speaker:solis #line:ch02b_solis_calibration_017
+    Do not blame Optics if your ranging reticle drifts by half a metre in low sodium glare. #speaker:solis #line:ch02b_solis_calibration_018
+- Solis clicks the collimator housing clear of your helmet crest and wipes iron grit from the vernier jaw with an oiled rag. #speaker:stage #sfx:clank #line:ch02b_solis_calibration_019
+Pauldron seal cured. Optical calibration logged for Shift Cycle One, K-04. #speaker:solis #line:ch02b_solis_calibration_020
+-> DONE

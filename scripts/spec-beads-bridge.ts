@@ -145,6 +145,7 @@ function runBd(args: string[], opts: BridgeOptions): string {
   return execFileSync(bin, fullArgs, {
     cwd: opts.cwd ?? process.cwd(),
     encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }

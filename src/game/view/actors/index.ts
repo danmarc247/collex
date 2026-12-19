@@ -38,10 +38,20 @@ import type { FeedbackOptions } from '../../feedback';
 import type { FloatText, LootLabel } from '../../hud/state';
 import { type ActorLookup, Fx } from '../fx';
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
+import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { Afterimages } from './afterimage';
 import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
+import {
+  type BossArchetypeId,
+  type BossModelSpec,
+  type BossModelTemplate,
+  bossSpecForTileset,
+  cloneBossModel,
+  disposeBossModelCache,
+  loadBossModel,
+} from './bossModels';
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
@@ -103,6 +113,12 @@ export interface ActorsDebug {
 
 type ActorType = 'player' | 'enemy' | 'cast';
 
+interface BossVisual {
+  spec: BossModelSpec;
+  group: THREE.Group;
+  meshes: THREE.Mesh[];
+}
+
 interface Actor {
   ent: number;
   type: ActorType;
@@ -119,6 +135,8 @@ interface Actor {
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   sciFiChassis?: SciFiChassis | null;
+  bossSpec?: BossModelSpec | null;
+  bossVisual?: BossVisual | null;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;
@@ -151,6 +169,22 @@ function figureScale(meshId: CharacterId, mul: number): number {
   return (PLAYER_HEIGHT / CHARACTERS[meshId].height) * mul;
 }
 
+function hasUnderstudyEntity(world: Sim['world']): boolean {
+  const en = storeOf(world, Enemy);
+  const enemies = world.query(Enemy);
+  for (let i = 0; i < enemies.length; i++) {
+    const id = eid(enemies[i] as unknown as number);
+    if (en.kind[id] === 'understudy') return true;
+  }
+  const co = storeOf(world, Corpse);
+  const corpses = world.query(Corpse);
+  for (let i = 0; i < corpses.length; i++) {
+    const id = eid(corpses[i] as unknown as number);
+    if (co.kind[id] === 'understudy') return true;
+  }
+  return false;
+}
+
 export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const group = new THREE.Group();
   group.name = 'actors';
@@ -177,18 +211,110 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   let afterimages: Afterimages | null = null;
   const actors = new Map<number, Actor>();
   const sorted: Actor[] = [];
+  const resolvedBossTemplates = new Map<BossArchetypeId, BossModelTemplate | null>();
+  const pendingBossLoads = new Set<BossArchetypeId>();
   let loaded = false;
   let disposed = false;
   let frameNo = 0;
   let level: Sim['level'] | null = null;
+  let activeBossSpec = bossSpecForTileset(resolveTileset(sim.level).id);
   let castKeys: number[] = [];
   let playerActor: Actor | null = null;
   const lastDodge = { angle: Number.NaN, tick: -1 };
   const _tmp = { x: 0, z: 0 };
 
+  function attachBossVisual(a: Actor, template: BossModelTemplate): void {
+    if (a.bossVisual) return;
+    if (a.sciFiChassis) {
+      a.sciFiChassis.dispose();
+      a.sciFiChassis = null;
+    }
+    if (a.ornament) {
+      a.ornament.removeFromParent();
+      a.ornament = null;
+    }
+    if (a.weapon) {
+      a.weapon.removeFromParent();
+      a.weapon = null;
+    }
+    a.weaponKey = '';
+    a.rig.mesh.visible = false;
+
+    const modelGroup = cloneBossModel(template);
+    const meshes: THREE.Mesh[] = [];
+    modelGroup.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = a.castingShadow;
+      meshes.push(m);
+    });
+
+    // Boss GLB templates are already normalized to spec.targetHeight in world metres.
+    const baseRigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
+    modelGroup.scale.setScalar(baseRigScale > 0 ? 1 / baseRigScale : 1);
+    a.rig.lean.add(modelGroup);
+    a.height = template.spec.targetHeight;
+    a.bossVisual = { spec: template.spec, group: modelGroup, meshes };
+  }
+
+  function detachBossVisual(a: Actor): void {
+    if (!a.bossVisual) return;
+    a.bossVisual.group.removeFromParent();
+    a.bossVisual = null;
+    a.height = PLAYER_HEIGHT * ENEMY_SIZE.understudy * (a.elite ? ELITE_SCALE : 1);
+  }
+
+  function requestBossTemplate(spec: BossModelSpec): BossModelTemplate | null {
+    if (resolvedBossTemplates.has(spec.id)) {
+      return resolvedBossTemplates.get(spec.id) ?? null;
+    }
+    if (!pendingBossLoads.has(spec.id)) {
+      pendingBossLoads.add(spec.id);
+      void loadBossModel(spec).then((tpl) => {
+        pendingBossLoads.delete(spec.id);
+        if (disposed) return;
+        resolvedBossTemplates.set(spec.id, tpl);
+        if (!tpl) return;
+        for (const a of actors.values()) {
+          if (a.kind === 'understudy' && !a.bossVisual && a.bossSpec?.id === spec.id) {
+            attachBossVisual(a, tpl);
+          }
+        }
+      });
+    }
+    return null;
+  }
+
+  function syncBossVisual(a: Actor, spec: BossModelSpec): void {
+    if (a.bossVisual) {
+      if (a.bossVisual.spec.id === spec.id) return;
+      detachBossVisual(a);
+      if (!a.sciFiChassis) {
+        a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy', false);
+        a.sciFiChassis.setShadow(a.castingShadow);
+      }
+      if (!a.ornament && !a.corpse) {
+        a.ornament = ornaments.bossCrown();
+        a.rig.root.add(a.ornament);
+      }
+    }
+    a.bossSpec = spec;
+    const tpl = requestBossTemplate(spec);
+    if (tpl) attachBossVisual(a, tpl);
+  }
+
   const ready = (async () => {
-    const templates = await Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id)));
+    const initialBossSpec = activeBossSpec;
+    const shouldPreloadBoss =
+      sim.level.spawns.some((sp) => sp.kind === 'understudy') || hasUnderstudyEntity(sim.world);
+    const [templates, initialBossTemplate] = await Promise.all([
+      Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id))),
+      shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
+    ]);
     if (disposed) return;
+    if (shouldPreloadBoss) {
+      resolvedBossTemplates.set(initialBossSpec.id, initialBossTemplate);
+    }
     ALL_CHARACTERS.forEach((id, i) => {
       merged.set(id, mergeCharacter(templates[i] as NonNullable<(typeof templates)[number]>));
     });
@@ -218,6 +344,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const mat = materials.get(role) as THREE.Material;
     const rig = pool.acquire(meshId, () => new CharacterRig(merged.get(meshId) as MergedCharacter, mat));
     rig.mesh.material = mat;
+    rig.mesh.visible = true;
     initActorUserData(rig.mesh);
     rig.mesh.castShadow = false;
     rig.mesh.receiveShadow = false;
@@ -234,6 +361,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.ornament.removeFromParent();
       a.ornament = null;
     }
+    detachBossVisual(a);
+    a.bossSpec = null;
     if (a.heroVisual) {
       a.heroVisual.dispose();
       a.heroVisual = null;
@@ -242,6 +371,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.sciFiChassis.dispose();
       a.sciFiChassis = null;
     }
+    a.rig.mesh.visible = true;
     pool.release(a.meshId, a.rig);
     if (a === playerActor) playerActor = null;
   }
@@ -456,6 +586,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         }
         actors.set(ent, a);
       }
+      if (sk === 'understudy') {
+        activeBossSpec = bossSpecForTileset(resolveTileset(s.level).id);
+        syncBossVisual(a, activeBossSpec);
+      }
       if (a.elite !== elite) {
         // Promoted on wake (Friction): grow and take the rim + calligraphic filigree.
         a.elite = elite;
@@ -478,7 +612,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
       a.rig.mesh.userData.elite = elite ? 1 : 0;
-      setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
+      if (!a.bossVisual) {
+        setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
+      }
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       const state = (en.state[id] ?? 'idle') as EnemyAnim;
       if (state === 'windup' && (en.stateSteps[id] ?? 0) === 0) a.windup = 0;
@@ -509,6 +645,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk]);
         actors.set(ent, a);
+      }
+      if (sk === 'understudy') {
+        activeBossSpec = bossSpecForTileset(resolveTileset(s.level).id);
+        syncBossVisual(a, activeBossSpec);
       }
       a.seen = frameNo;
       a.corpse = true;
@@ -615,6 +755,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         a.castingShadow = castShadow;
         a.rig.mesh.castShadow = castShadow;
         a.sciFiChassis?.setShadow(castShadow);
+        if (a.bossVisual) {
+          for (const m of a.bossVisual.meshes) m.castShadow = castShadow;
+        }
         if (a.weapon) a.weapon.castShadow = castShadow;
       }
       viewSphere.center.set(a.x, 1, a.z);
@@ -679,6 +822,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (loaded && levelChanged) {
         clearAll();
         level = s.level;
+        activeBossSpec = bossSpecForTileset(resolveTileset(s.level).id);
+        if (s.level.spawns.some((sp) => sp.kind === 'understudy')) {
+          void requestBossTemplate(activeBossSpec);
+        }
         buildCast();
       } else if (levelChanged) {
         fx.clear();
@@ -743,11 +890,17 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       disposed = true;
       for (const a of actors.values()) {
         if (a.weapon) a.weapon.removeFromParent();
+        if (a.ornament) a.ornament.removeFromParent();
+        detachBossVisual(a);
+        a.bossSpec = null;
         a.heroVisual?.dispose();
         a.sciFiChassis?.dispose();
         a.rig.dispose();
       }
       actors.clear();
+      resolvedBossTemplates.clear();
+      pendingBossLoads.clear();
+      disposeBossModelCache();
       pool.dispose();
       fx.dispose();
       drones.dispose();

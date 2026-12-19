@@ -35,7 +35,46 @@ export type SurfaceId =
   | 'acg_b3_Grate002'
   | 'acg_b3_Plaster001'
   | 'acg_b3_Asphalt022'
-  | 'acg_b3_Rock038';
+  | 'acg_b3_Rock038'
+  | 'acg_b4_Asphalt030'
+  | 'acg_b4_Bricks039'
+  | 'acg_b4_Concrete038'
+  | 'acg_b4_Metal035'
+  | 'acg_b4_Metal036'
+  | 'acg_b4_Plaster004'
+  | 'acg_b5_Concrete039'
+  | 'acg_b5_Metal037'
+  | 'acg_b5_PavingStones120'
+  | 'acg_b5_Plaster005'
+  | 'acg_b5_Rock045'
+  | 'acg_b5_Tiles125'
+  | 'ph_b5_asphalt_02'
+  | 'ph_b5_brick_wall_001'
+  | 'ph_b5_concrete_wall_007'
+  | 'ph_b5_green_metal_rust'
+  | 'ph_b5_mossy_stone_wall'
+  | 'ph_b5_rusty_metal_05'
+  | 'ph_b6_castle_wall_slates'
+  | 'ph_b6_concrete_floor_worn_02'
+  | 'ph_b6_damaged_plaster'
+  | 'ph_b6_dirty_tiles'
+  | 'ph_b6_grey_stone_path'
+  | 'ph_b6_rusty_painted_metal'
+  | 'acg_b6_Bricks055'
+  | 'acg_b6_Concrete033'
+  | 'acg_b6_Grate001'
+  | 'acg_b6_Metal032'
+  | 'acg_b6_Rock035'
+  | 'acg_b7_Asphalt016'
+  | 'acg_b7_Bricks075A'
+  | 'acg_b7_Concrete025'
+  | 'acg_b7_CorrugatedSteel005'
+  | 'acg_b7_DiamondPlate006C'
+  | 'acg_b7_Rust004'
+  | 'ph_b7_asphalt_01'
+  | 'ph_b7_chipped_concrete'
+  | 'ph_b7_cliff_side'
+  | 'ph_b7_interior_tiles';
 export interface CharacterAsset {
   file: string;
   anim: string;
@@ -363,5 +402,278 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     orm: 'assets/textures/acg_b3_Rock038_orm.webp',
     bytes: 1210470,
     tile: 3.5,
+  },
+  acg_b4_Asphalt030: {
+    color: 'assets/textures/acg_b4_Asphalt030_color.webp',
+    normal: 'assets/textures/acg_b4_Asphalt030_normal.webp',
+    orm: 'assets/textures/acg_b4_Asphalt030_orm.webp',
+    bytes: 1062544,
+    tile: 2,
+  },
+  acg_b4_Bricks039: {
+    color: 'assets/textures/acg_b4_Bricks039_color.webp',
+    normal: 'assets/textures/acg_b4_Bricks039_normal.webp',
+    orm: 'assets/textures/acg_b4_Bricks039_orm.webp',
+    bytes: 1066534,
+    tile: 2,
+  },
+  acg_b4_Concrete038: {
+    color: 'assets/textures/acg_b4_Concrete038_color.webp',
+    normal: 'assets/textures/acg_b4_Concrete038_normal.webp',
+    orm: 'assets/textures/acg_b4_Concrete038_orm.webp',
+    bytes: 952372,
+    tile: 2,
+  },
+  acg_b4_Metal035: {
+    color: 'assets/textures/acg_b4_Metal035_color.webp',
+    normal: 'assets/textures/acg_b4_Metal035_normal.webp',
+    orm: 'assets/textures/acg_b4_Metal035_orm.webp',
+    bytes: 30146,
+    tile: 2,
+  },
+  acg_b4_Metal036: {
+    color: 'assets/textures/acg_b4_Metal036_color.webp',
+    normal: 'assets/textures/acg_b4_Metal036_normal.webp',
+    orm: 'assets/textures/acg_b4_Metal036_orm.webp',
+    bytes: 40078,
+    tile: 2,
+  },
+  acg_b4_Plaster004: {
+    color: 'assets/textures/acg_b4_Plaster004_color.webp',
+    normal: 'assets/textures/acg_b4_Plaster004_normal.webp',
+    orm: 'assets/textures/acg_b4_Plaster004_orm.webp',
+    bytes: 840916,
+    tile: 2,
+  },
+  acg_b5_Concrete039: {
+    color: 'assets/textures/acg_b5_Concrete039_color.webp',
+    normal: 'assets/textures/acg_b5_Concrete039_normal.webp',
+    orm: 'assets/textures/acg_b5_Concrete039_orm.webp',
+    bytes: 761240,
+    tile: 2,
+  },
+  acg_b5_Metal037: {
+    color: 'assets/textures/acg_b5_Metal037_color.webp',
+    normal: 'assets/textures/acg_b5_Metal037_normal.webp',
+    orm: 'assets/textures/acg_b5_Metal037_orm.webp',
+    bytes: 194872,
+    tile: 2,
+  },
+  acg_b5_PavingStones120: {
+    color: 'assets/textures/acg_b5_PavingStones120_color.webp',
+    normal: 'assets/textures/acg_b5_PavingStones120_normal.webp',
+    orm: 'assets/textures/acg_b5_PavingStones120_orm.webp',
+    bytes: 992690,
+    tile: 2,
+  },
+  acg_b5_Plaster005: {
+    color: 'assets/textures/acg_b5_Plaster005_color.webp',
+    normal: 'assets/textures/acg_b5_Plaster005_normal.webp',
+    orm: 'assets/textures/acg_b5_Plaster005_orm.webp',
+    bytes: 681450,
+    tile: 2,
+  },
+  acg_b5_Rock045: {
+    color: 'assets/textures/acg_b5_Rock045_color.webp',
+    normal: 'assets/textures/acg_b5_Rock045_normal.webp',
+    orm: 'assets/textures/acg_b5_Rock045_orm.webp',
+    bytes: 1062408,
+    tile: 2,
+  },
+  acg_b5_Tiles125: {
+    color: 'assets/textures/acg_b5_Tiles125_color.webp',
+    normal: 'assets/textures/acg_b5_Tiles125_normal.webp',
+    orm: 'assets/textures/acg_b5_Tiles125_orm.webp',
+    bytes: 374074,
+    tile: 2,
+  },
+  ph_b5_asphalt_02: {
+    color: 'assets/textures/ph_b5_asphalt_02_color.webp',
+    normal: 'assets/textures/ph_b5_asphalt_02_normal.webp',
+    orm: 'assets/textures/ph_b5_asphalt_02_orm.webp',
+    bytes: 1101164,
+    tile: 2,
+  },
+  ph_b5_brick_wall_001: {
+    color: 'assets/textures/ph_b5_brick_wall_001_color.webp',
+    normal: 'assets/textures/ph_b5_brick_wall_001_normal.webp',
+    orm: 'assets/textures/ph_b5_brick_wall_001_orm.webp',
+    bytes: 536608,
+    tile: 2,
+  },
+  ph_b5_concrete_wall_007: {
+    color: 'assets/textures/ph_b5_concrete_wall_007_color.webp',
+    normal: 'assets/textures/ph_b5_concrete_wall_007_normal.webp',
+    orm: 'assets/textures/ph_b5_concrete_wall_007_orm.webp',
+    bytes: 244102,
+    tile: 2,
+  },
+  ph_b5_green_metal_rust: {
+    color: 'assets/textures/ph_b5_green_metal_rust_color.webp',
+    normal: 'assets/textures/ph_b5_green_metal_rust_normal.webp',
+    orm: 'assets/textures/ph_b5_green_metal_rust_orm.webp',
+    bytes: 72482,
+    tile: 2,
+  },
+  ph_b5_mossy_stone_wall: {
+    color: 'assets/textures/ph_b5_mossy_stone_wall_color.webp',
+    normal: 'assets/textures/ph_b5_mossy_stone_wall_normal.webp',
+    orm: 'assets/textures/ph_b5_mossy_stone_wall_orm.webp',
+    bytes: 830310,
+    tile: 2,
+  },
+  ph_b5_rusty_metal_05: {
+    color: 'assets/textures/ph_b5_rusty_metal_05_color.webp',
+    normal: 'assets/textures/ph_b5_rusty_metal_05_normal.webp',
+    orm: 'assets/textures/ph_b5_rusty_metal_05_orm.webp',
+    bytes: 285338,
+    tile: 2,
+  },
+  ph_b6_castle_wall_slates: {
+    color: 'assets/textures/ph_b6_castle_wall_slates_color.webp',
+    normal: 'assets/textures/ph_b6_castle_wall_slates_normal.webp',
+    orm: 'assets/textures/ph_b6_castle_wall_slates_orm.webp',
+    bytes: 898178,
+    tile: 2,
+  },
+  ph_b6_concrete_floor_worn_02: {
+    color: 'assets/textures/ph_b6_concrete_floor_worn_02_color.webp',
+    normal: 'assets/textures/ph_b6_concrete_floor_worn_02_normal.webp',
+    orm: 'assets/textures/ph_b6_concrete_floor_worn_02_orm.webp',
+    bytes: 583388,
+    tile: 2,
+  },
+  ph_b6_damaged_plaster: {
+    color: 'assets/textures/ph_b6_damaged_plaster_color.webp',
+    normal: 'assets/textures/ph_b6_damaged_plaster_normal.webp',
+    orm: 'assets/textures/ph_b6_damaged_plaster_orm.webp',
+    bytes: 552014,
+    tile: 2,
+  },
+  ph_b6_dirty_tiles: {
+    color: 'assets/textures/ph_b6_dirty_tiles_color.webp',
+    normal: 'assets/textures/ph_b6_dirty_tiles_normal.webp',
+    orm: 'assets/textures/ph_b6_dirty_tiles_orm.webp',
+    bytes: 138678,
+    tile: 2,
+  },
+  ph_b6_grey_stone_path: {
+    color: 'assets/textures/ph_b6_grey_stone_path_color.webp',
+    normal: 'assets/textures/ph_b6_grey_stone_path_normal.webp',
+    orm: 'assets/textures/ph_b6_grey_stone_path_orm.webp',
+    bytes: 615610,
+    tile: 2,
+  },
+  ph_b6_rusty_painted_metal: {
+    color: 'assets/textures/ph_b6_rusty_painted_metal_color.webp',
+    normal: 'assets/textures/ph_b6_rusty_painted_metal_normal.webp',
+    orm: 'assets/textures/ph_b6_rusty_painted_metal_orm.webp',
+    bytes: 106314,
+    tile: 2,
+  },
+  acg_b6_Bricks055: {
+    color: 'assets/textures/acg_b6_Bricks055_color.webp',
+    normal: 'assets/textures/acg_b6_Bricks055_normal.webp',
+    orm: 'assets/textures/acg_b6_Bricks055_orm.webp',
+    bytes: 694012,
+    tile: 2,
+  },
+  acg_b6_Concrete033: {
+    color: 'assets/textures/acg_b6_Concrete033_color.webp',
+    normal: 'assets/textures/acg_b6_Concrete033_normal.webp',
+    orm: 'assets/textures/acg_b6_Concrete033_orm.webp',
+    bytes: 734988,
+    tile: 2,
+  },
+  acg_b6_Grate001: {
+    color: 'assets/textures/acg_b6_Grate001_color.webp',
+    normal: 'assets/textures/acg_b6_Grate001_normal.webp',
+    orm: 'assets/textures/acg_b6_Grate001_orm.webp',
+    bytes: 593064,
+    tile: 2,
+  },
+  acg_b6_Metal032: {
+    color: 'assets/textures/acg_b6_Metal032_color.webp',
+    normal: 'assets/textures/acg_b6_Metal032_normal.webp',
+    orm: 'assets/textures/acg_b6_Metal032_orm.webp',
+    bytes: 18888,
+    tile: 2,
+  },
+  acg_b6_Rock035: {
+    color: 'assets/textures/acg_b6_Rock035_color.webp',
+    normal: 'assets/textures/acg_b6_Rock035_normal.webp',
+    orm: 'assets/textures/acg_b6_Rock035_orm.webp',
+    bytes: 1089176,
+    tile: 2,
+  },
+  acg_b7_Asphalt016: {
+    color: 'assets/textures/acg_b7_Asphalt016_color.webp',
+    normal: 'assets/textures/acg_b7_Asphalt016_normal.webp',
+    orm: 'assets/textures/acg_b7_Asphalt016_orm.webp',
+    bytes: 928618,
+    tile: 2,
+  },
+  acg_b7_Bricks075A: {
+    color: 'assets/textures/acg_b7_Bricks075A_color.webp',
+    normal: 'assets/textures/acg_b7_Bricks075A_normal.webp',
+    orm: 'assets/textures/acg_b7_Bricks075A_orm.webp',
+    bytes: 558652,
+    tile: 2,
+  },
+  acg_b7_Concrete025: {
+    color: 'assets/textures/acg_b7_Concrete025_color.webp',
+    normal: 'assets/textures/acg_b7_Concrete025_normal.webp',
+    orm: 'assets/textures/acg_b7_Concrete025_orm.webp',
+    bytes: 1249010,
+    tile: 2,
+  },
+  acg_b7_CorrugatedSteel005: {
+    color: 'assets/textures/acg_b7_CorrugatedSteel005_color.webp',
+    normal: 'assets/textures/acg_b7_CorrugatedSteel005_normal.webp',
+    orm: 'assets/textures/acg_b7_CorrugatedSteel005_orm.webp',
+    bytes: 347080,
+    tile: 2,
+  },
+  acg_b7_DiamondPlate006C: {
+    color: 'assets/textures/acg_b7_DiamondPlate006C_color.webp',
+    normal: 'assets/textures/acg_b7_DiamondPlate006C_normal.webp',
+    orm: 'assets/textures/acg_b7_DiamondPlate006C_orm.webp',
+    bytes: 786464,
+    tile: 2,
+  },
+  acg_b7_Rust004: {
+    color: 'assets/textures/acg_b7_Rust004_color.webp',
+    normal: 'assets/textures/acg_b7_Rust004_normal.webp',
+    orm: 'assets/textures/acg_b7_Rust004_orm.webp',
+    bytes: 630260,
+    tile: 2,
+  },
+  ph_b7_asphalt_01: {
+    color: 'assets/textures/ph_b7_asphalt_01_color.webp',
+    normal: 'assets/textures/ph_b7_asphalt_01_normal.webp',
+    orm: 'assets/textures/ph_b7_asphalt_01_orm.webp',
+    bytes: 901812,
+    tile: 2,
+  },
+  ph_b7_chipped_concrete: {
+    color: 'assets/textures/ph_b7_chipped_concrete_color.webp',
+    normal: 'assets/textures/ph_b7_chipped_concrete_normal.webp',
+    orm: 'assets/textures/ph_b7_chipped_concrete_orm.webp',
+    bytes: 543338,
+    tile: 2,
+  },
+  ph_b7_cliff_side: {
+    color: 'assets/textures/ph_b7_cliff_side_color.webp',
+    normal: 'assets/textures/ph_b7_cliff_side_normal.webp',
+    orm: 'assets/textures/ph_b7_cliff_side_orm.webp',
+    bytes: 555298,
+    tile: 2,
+  },
+  ph_b7_interior_tiles: {
+    color: 'assets/textures/ph_b7_interior_tiles_color.webp',
+    normal: 'assets/textures/ph_b7_interior_tiles_normal.webp',
+    orm: 'assets/textures/ph_b7_interior_tiles_orm.webp',
+    bytes: 177892,
+    tile: 2,
   },
 };
