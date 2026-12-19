@@ -69,10 +69,35 @@ const sectionOf = (title) => /^(\d+)\.\s/.exec(title)?.[1] ?? null;
 const isPrimary = (b) =>
   numberOf(b.title) !== null && !/^\d+\.\d+ (execute:|run-tests-\d+|correct-\d+)/.test(b.title);
 
+/**
+ * Closes the beads and returns the ids that bd refused. bd refuses a bead whose blocker is still
+ * open; the blocker may sit later in the same batch, so repeat until a pass closes nothing more.
+ * What is left then waits on a task that is not ticked yet.
+ */
 function closeAll(ids, reason) {
   // Children before parents: longer ids first.
-  const sorted = [...ids].sort((a, b) => b.length - a.length || a.localeCompare(b));
-  for (let i = 0; i < sorted.length; i += 20) bd('close', ...sorted.slice(i, i + 20), '--reason', reason);
+  let left = [...ids].sort((a, b) => b.length - a.length || a.localeCompare(b));
+  for (;;) {
+    for (let i = 0; i < left.length; i += 20) {
+      try {
+        execFileSync('bd', ['close', ...left.slice(i, i + 20), '--reason', reason], {
+          cwd: ROOT,
+          env,
+          stdio: 'ignore',
+        });
+      } catch {
+        // Some of the batch were blocked; the next read of the bead states says which.
+      }
+    }
+    const open = new Set(
+      allBeads()
+        .filter((b) => b.status !== 'closed')
+        .map((b) => b.id),
+    );
+    const next = left.filter((id) => open.has(id));
+    if (next.length === 0 || next.length === left.length) return next;
+    left = next;
+  }
 }
 
 function sync(name, beads = allBeads()) {
@@ -106,9 +131,12 @@ function sync(name, beads = allBeads()) {
     if (s && open(b) && sections.get(s) === true) toClose.push(b.id);
   }
   const allDone = tasks.length > 0 && tasks.every((t) => t.done);
-  if (toClose.length > 0) closeAll(toClose, 'Done in tasks.md');
-  if (allDone && open(mol.root)) bd('close', mol.root.id, '--reason', 'All tasks of the change are done');
-  return { name, epic: mol.root.id, total: tasks.length, done: done.size, ticked, closed: toClose.length };
+  const stuck = toClose.length > 0 ? closeAll(toClose, 'Done in tasks.md') : [];
+  if (allDone && stuck.length === 0 && open(mol.root)) {
+    bd('close', mol.root.id, '--reason', 'All tasks of the change are done');
+  }
+  const closed = toClose.length - stuck.length;
+  return { name, epic: mol.root.id, total: tasks.length, done: done.size, ticked, closed, stuck };
 }
 
 function compile(name) {
@@ -154,6 +182,7 @@ try {
       const r = sync(name, beads);
       if (r.epic)
         console.log(`${name}: ${r.done}/${r.total} done, ticked ${r.ticked}, closed ${r.closed} beads`);
+      if (r.stuck.length > 0) console.log(`  waiting on an open task: ${r.stuck.join(' ')}`);
     }
   } else if (cmd === 'status') status();
   else {
