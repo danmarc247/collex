@@ -1,5 +1,5 @@
 /**
- * World Sector Atlas (`[N]` key or `[ATLAS N]` button on the minimap).
+ * World Sector Atlas (`[N]` key or the `[ATLAS N]` button in the Local Map `[M]` header).
  *
  * Completes the Collex navigation triad:
  *  1. Circular Tactical Radar Mini-Map (always-on HUD, top-right)

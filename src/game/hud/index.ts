@@ -100,7 +100,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const stims = createStims();
   const place = createPlace();
   const streak = createStreak();
-  const minimap = createMinimap();
+  const minimap = createMinimap({ onOpenAtlas: () => openAtlas() });
   const prompt = createPrompt();
   const barks = createBarks();
   const conversation = createConversation(ui, intents);
@@ -241,6 +241,12 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const isTestMode =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
 
+  /** `[ATLAS N]` quick switch: close the Local Map, then open the atlas. */
+  function openAtlas(): void {
+    minimap.setExpanded(false);
+    worldMap.setOpen(true);
+  }
+
   function onKeyDown(e: KeyboardEvent): void {
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =
@@ -260,9 +266,10 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       store.getState().flow === 'playing' &&
       !isInventoryOpen() &&
       !isSettingsOpen() &&
-      !worldMap.isOpen() &&
       !debugAtlas.isOpen()
     ) {
+      // The Local Map and the World Sector Atlas are never open together.
+      if (worldMap.isOpen()) worldMap.setOpen(false);
       minimap.toggleExpanded();
       e.preventDefault();
       return;
@@ -275,6 +282,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       !isSettingsOpen() &&
       !debugAtlas.isOpen()
     ) {
+      if (!worldMap.isOpen()) minimap.setExpanded(false);
       worldMap.toggle();
       e.preventDefault();
       return;

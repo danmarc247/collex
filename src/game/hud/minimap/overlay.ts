@@ -31,6 +31,8 @@ export interface OverlayDeps {
   getWaypoint(): Waypoint | null;
   setWaypoint(w: Waypoint | null): void;
   onClose(): void;
+  /** Quick switch to the World Sector Atlas; the caller closes this overlay. */
+  onOpenAtlas?(): void;
 }
 
 export interface OverlayInput {
@@ -71,6 +73,12 @@ export function createOverlay(deps: OverlayDeps) {
   const zoomIn = btn('+', 'Zoom in', () => zoomBy(1), 'minimap-zoom-in');
   const clear = btn('CLR WPT', 'Clear waypoint', () => deps.setWaypoint(null), 'minimap-clear-waypoint');
   const close = btn('CLOSE [M]', 'Close tactical map', () => deps.onClose(), 'minimap-close');
+  const atlas = btn(
+    'ATLAS [N]',
+    'Open the World Sector Atlas',
+    () => deps.onOpenAtlas?.(),
+    'minimap-open-atlas',
+  );
   const readout = h('div', { class: 'mmo-readout mono', 'data-testid': 'minimap-overlay-readout' });
   const legend = h('ul', {
     class: 'mmo-legend mono',
@@ -98,7 +106,7 @@ export function createOverlay(deps: OverlayDeps) {
     h('span', { class: 'mmo-title mono', text: '[ TACTICAL MAP ]' }),
     readout,
   );
-  const tools = h('div', { class: 'mmo-tools' }, zoomOut, zoomLabel, zoomIn, clear, close);
+  const tools = h('div', { class: 'mmo-tools' }, zoomOut, zoomLabel, zoomIn, clear, atlas, close);
   const side = h('div', { class: 'mmo-side' }, legend, tools);
   const el = h(
     'div',

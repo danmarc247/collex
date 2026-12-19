@@ -64,7 +64,12 @@ export interface MinimapPart extends Part {
   overlay: ReturnType<typeof createOverlay>;
 }
 
-export function createMinimap(): MinimapPart {
+export interface MinimapOptions {
+  /** The `[ATLAS N]` button of the Local Map header was activated. */
+  onOpenAtlas?(): void;
+}
+
+export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const canvas = h('canvas', {
     class: 'minimap-canvas',
     role: 'img',
@@ -100,6 +105,7 @@ export function createMinimap(): MinimapPart {
       if (last) part.update(last);
     },
     onClose: () => setExpanded(false),
+    onOpenAtlas: () => opts.onOpenAtlas?.(),
   });
   const el = h('div', { class: 'minimap' }, canvas, coordsEl, overlay.el);
   canvas.addEventListener('click', () => setExpanded(!overlay.isOpen()));
