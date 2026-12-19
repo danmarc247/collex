@@ -74,6 +74,8 @@ export function createWallMaterial(
 
   mat.colorNode = vec4(mix(sideColor, topColor, isTop), 1);
   mat.emissiveNode = rimEmissive;
+  mat.normalMap = maps.normal;
+  mat.normalScale = new THREE.Vector2(1.1, 1.1);
   mat.roughnessNode = mix(orm.g.mul(0.88).clamp(0.28, 1), float(tileset?.whiteMode ? 0.78 : 0.95), isTop);
   mat.metalnessNode = orm.b.mul(0.22).mul(float(1).sub(isTop));
   mat.aoNode = mix(orm.r, float(1), isTop);

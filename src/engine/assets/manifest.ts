@@ -9,7 +9,11 @@ export type SurfaceId =
   | 'rust'
   | 'linoleum'
   | 'plywood'
-  | 'plastic_dark';
+  | 'plastic_dark'
+  | 'ph_antiskid'
+  | 'ph_metal_plate'
+  | 'ph_concrete_damaged'
+  | 'ph_concrete_tiles';
 export interface CharacterAsset {
   file: string;
   anim: string;
@@ -155,5 +159,33 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     orm: 'assets/textures/plastic_dark_orm.webp',
     bytes: 119656,
     tile: 0.5,
+  },
+  ph_antiskid: {
+    color: 'assets/textures/ph_antiskid_color.webp',
+    normal: 'assets/textures/ph_antiskid_normal.webp',
+    orm: 'assets/textures/ph_antiskid_orm.webp',
+    bytes: 231424,
+    tile: 1.5,
+  },
+  ph_metal_plate: {
+    color: 'assets/textures/ph_metal_plate_color.webp',
+    normal: 'assets/textures/ph_metal_plate_normal.webp',
+    orm: 'assets/textures/ph_metal_plate_orm.webp',
+    bytes: 65536,
+    tile: 2,
+  },
+  ph_concrete_damaged: {
+    color: 'assets/textures/ph_concrete_damaged_color.webp',
+    normal: 'assets/textures/ph_concrete_damaged_normal.webp',
+    orm: 'assets/textures/ph_concrete_damaged_orm.webp',
+    bytes: 277504,
+    tile: 2.5,
+  },
+  ph_concrete_tiles: {
+    color: 'assets/textures/ph_concrete_tiles_color.webp',
+    normal: 'assets/textures/ph_concrete_tiles_normal.webp',
+    orm: 'assets/textures/ph_concrete_tiles_orm.webp',
+    bytes: 208896,
+    tile: 2,
   },
 };

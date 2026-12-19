@@ -69,9 +69,28 @@ export interface LevelView extends View {
   readonly tileset: TilesetSpec;
 }
 
-/** Surface sets a level needs: its floor kinds, the wall set and the kit detail sets. */
-function neededSets(level: Level): SurfaceId[] {
-  const sets = new Set<SurfaceId>(['concrete_wall', 'rust', 'plywood', 'plastic_dark']);
+/** Selects the matched CC0 PBR wall surface scan for each regional tileset. */
+function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
+  if (tileset.whiteMode) return 'ph_concrete_tiles';
+  if (
+    tileset.wallMode === 'ferrofluid_iron' ||
+    tileset.wallMode === 'amber_spore' ||
+    tileset.wallMode === 'scanline_monolith'
+  )
+    return 'ph_metal_plate';
+  if (tileset.wallMode === 'cad_wireframe' || tileset.wallMode === 'astrolabe_dark') return 'ph_antiskid';
+  return 'ph_concrete_damaged';
+}
+
+/** Surface sets a level needs: its floor kinds, matched wall set and the kit detail sets. */
+function neededSets(level: Level, tileset: TilesetSpec): SurfaceId[] {
+  const sets = new Set<SurfaceId>([
+    wallSurfaceFor(tileset),
+    'concrete_wall',
+    'rust',
+    'plywood',
+    'plastic_dark',
+  ]);
   for (const k of floorKinds(level)) {
     const look = FLOOR[k];
     if (look) sets.add(look.set);
@@ -149,7 +168,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const pendingBreaks: string[] = [];
 
   const build = async () => {
-    const ids = neededSets(level);
+    const ids = neededSets(level, tileset);
     const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
     if (disposed) return;
     const maps = new Map<SurfaceId, SurfaceMaps>();
@@ -163,7 +182,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       return m;
     };
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset);
-    walls = createWalls(level, get('concrete_wall'), uniforms, tier.detail, tileset);
+    walls = createWalls(level, get(wallSurfaceFor(tileset)), uniforms, tier.detail, tileset);
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
