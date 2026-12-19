@@ -26,5 +26,5 @@
 
 ## 4. Review
 
-- [ ] 4.1 Look at each hub on WebGPU with its tileset (top and low camera) and fix what reads badly
+- [x] 4.1 Look at each hub on WebGPU with its tileset (top and low camera) and fix what reads badly (banner name fixed; low-camera captures in `review/2026-12-19/hubs-low/`; floor brightness left to the floor material work)
 - [ ] 4.2 Owner signs off each hub's layout and look
