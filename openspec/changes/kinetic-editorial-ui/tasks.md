@@ -6,11 +6,11 @@
 - [x] 1.5 Implement `uFade` `64×36` scan-slice pixel-glitch and `warpPulse` RGB shift in `src/engine/look.ts`
 
 ## 2. Tests (One Per Spec Scenario)
-- [ ] 2.1 Browser test `tests/browser/kineticUi.browser.test.ts`: `animateTitleScreen` splits `.logo` into `.gsap-char` spans once while preserving `aria-label`
-- [ ] 2.2 Browser test `tests/browser/kineticUi.browser.test.ts`: rapid open/close/open on `.dlg` kills prior GSAP tweens without leaving stuck opacity or stray transforms
-- [ ] 2.3 Browser test `tests/browser/kineticUi.browser.test.ts`: `.hud.reduced-motion` disables `collex-menu-glitch-in` animation and hover micro-glitch
+- [x] 2.1 Browser test `tests/browser/kineticUi.browser.test.ts`: `animateTitleScreen` splits `.logo` into `.gsap-char` spans once while preserving `aria-label`
+- [x] 2.2 Browser test `tests/browser/kineticUi.browser.test.ts`: rapid open/close/open on `.dlg` kills prior GSAP tweens without leaving stuck opacity or stray transforms
+- [x] 2.3 Browser test `tests/browser/kineticUi.browser.test.ts`: `.hud.reduced-motion` disables `collex-menu-glitch-in` animation and hover micro-glitch
 - [ ] 2.4 Browser test `tests/browser/warpGlitch.browser.test.ts`: `look.ts` post pipeline renders `uFade = 0` with zero scan-slice distortion and pulses cleanly at `uFade = 0.5` under `?forceWebGL=1`
-- [ ] 2.5 Browser test `tests/browser/kineticUi.browser.test.ts`: `?test=1` skips `animateStreakPulse` and rests immediately at `scale(1)`
+- [x] 2.5 Browser test `tests/browser/kineticUi.browser.test.ts`: `?test=1` skips `animateStreakPulse` and rests immediately at `scale(1)`
 
 ## 3. Verification
 - [ ] 3.1 Run `npm run verify`

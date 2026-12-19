@@ -44,7 +44,7 @@ export function animateTitleScreen(root: HTMLElement): void {
   const buttons = Array.from(root.querySelectorAll<HTMLElement>('.menu-buttons > button'));
   const footer = Array.from(root.querySelectorAll<HTMLElement>('.muted.small, .build-label'));
 
-  gsap.killTweensOf([root, glyph, logo, tagline, ...buttons, ...footer].filter(Boolean));
+  killTweens([root, glyph, logo, tagline, ...buttons, ...footer]);
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
 
   if (glyph) {
@@ -57,7 +57,7 @@ export function animateTitleScreen(root: HTMLElement): void {
   }
   if (logo) {
     const chars = splitChars(logo);
-    gsap.killTweensOf(chars);
+    killTweens(chars);
     tl.fromTo(
       chars,
       { opacity: 0, y: 18, filter: 'blur(4px)' },
@@ -93,6 +93,15 @@ export function animateTitleScreen(root: HTMLElement): void {
   }
 }
 
+/**
+ * Ends every tween of each element. One call per element on purpose: gsap ends a tween outright only
+ * when the targets passed are exactly the tween's own. Given a longer list it strips properties one by
+ * one and can leave the tween alive, so a quick close and reopen kept the first reveal running.
+ */
+function killTweens(targets: readonly (Element | null | undefined)[]): void {
+  for (const target of targets) if (target) gsap.killTweensOf(target);
+}
+
 /** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
 export function animateDialogReveal(dialogEl: HTMLElement): void {
   markUsed('gsap');
@@ -104,11 +113,25 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
   const title = dialogEl.querySelector<HTMLElement>('.dlg-title');
   const buttons = Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8);
 
-  gsap.killTweensOf([dialogEl, title, ...buttons].filter(Boolean));
+  killTweens([dialogEl, title, ...buttons]);
+  // The dialog also runs the CSS settle `collex-menu-glitch-in`, which animates `translate`. gsap folds
+  // whatever `translate` it finds into its own inline transform when it starts, and again when
+  // `clearProps` runs, so both left the keyframe's offset behind as an inline style. Pin x here and
+  // remove the inline transform by hand at the end instead.
   gsap.fromTo(
     dialogEl,
-    { opacity: 0, y: 8, scale: 0.99 },
-    { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'expo.out', clearProps: 'transform' },
+    { opacity: 0, x: 0, y: 8, scale: 0.99 },
+    {
+      opacity: 1,
+      x: 0,
+      y: 0,
+      scale: 1,
+      duration: 0.32,
+      ease: 'expo.out',
+      onComplete: () => {
+        for (const prop of ['transform', 'translate', 'rotate', 'scale']) dialogEl.style.removeProperty(prop);
+      },
+    },
   );
   if (title) {
     gsap.fromTo(
@@ -132,7 +155,7 @@ export function animatePlaceBanner(el: HTMLElement): void {
   if (isReducedMotion()) return;
   const name = el.querySelector<HTMLElement>('.place-name');
   const depth = el.querySelector<HTMLElement>('.place-depth');
-  gsap.killTweensOf([el, name, depth].filter(Boolean));
+  killTweens([el, name, depth]);
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
   tl.fromTo(el, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.55, clearProps: 'transform' }, 0);
   if (name) {
