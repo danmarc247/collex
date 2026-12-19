@@ -99,14 +99,14 @@
 }
 .hud .cs-h {
   font-family: var(--font-mono);
-  font-size: 0.68em;
+  font-size: 0.9em;
   font-weight: 500;
   letter-spacing: 0.2em;
   color: var(--ink);
 }
 .hud .cs-code {
   font-family: var(--font-mono);
-  font-size: 0.62em;
+  font-size: 0.85em;
   letter-spacing: 0.12em;
   color: var(--cs-dim);
 }
@@ -249,7 +249,7 @@
 .hud .cs-xp-nums,
 .hud .cs-xp-pct {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   fill: var(--cs-dim);
   font-variant-numeric: tabular-nums;
@@ -273,7 +273,7 @@
 }
 .hud .cs-fig-label {
   font-family: var(--font-mono);
-  font-size: 0.58em;
+  font-size: 0.85em;
   letter-spacing: 0.16em;
   color: var(--cs-dim);
 }
@@ -287,7 +287,7 @@
 }
 .hud .cs-fig-unit {
   font-family: var(--font-mono);
-  font-size: 0.58em;
+  font-size: 0.85em;
   color: var(--cs-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -313,7 +313,7 @@
 }
 .hud .cs-av-pose {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 11.5px;
   letter-spacing: 0.14em;
   fill: var(--cs-dim);
 }
@@ -361,7 +361,7 @@
 }
 .hud .cs-av-readouts text {
   font-family: var(--font-mono);
-  font-size: 6.5px;
+  font-size: 11.5px;
   fill: var(--cs-cyan);
   font-variant-numeric: tabular-nums;
 }
@@ -394,7 +394,7 @@
 }
 .hud .cs-av-lab-slot {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 11.5px;
   letter-spacing: 0.18em;
   fill: var(--cs-dim);
 }
@@ -406,7 +406,7 @@
 }
 .hud .cs-av-lab-tier {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 11.5px;
   letter-spacing: -0.02em;
   fill: var(--cs-dim);
 }
@@ -431,13 +431,13 @@
 }
 .hud .cs-axis {
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   fill: var(--cs-dim);
 }
 .hud .cs-axis-val {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -467,7 +467,7 @@
 }
 .hud .cs-legend {
   font-family: var(--font-mono);
-  font-size: 0.6em;
+  font-size: 0.85em;
   letter-spacing: 0.14em;
   color: var(--cs-dim);
   white-space: pre;
@@ -499,19 +499,19 @@
 }
 .hud .cs-wf-axis text {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 11.5px;
   fill: var(--cs-dim);
   font-variant-numeric: tabular-nums;
 }
 .hud .cs-wf-label {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   fill: var(--cs-dim);
 }
 .hud .cs-wf-val {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12.5px;
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -547,12 +547,12 @@
 }
 .hud .cs-wf-preview text {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   fill: var(--cs-cyan);
 }
 .hud .cs-caption {
   font-family: var(--font-mono);
-  font-size: 0.6em;
+  font-size: 0.85em;
   letter-spacing: 0.06em;
   color: var(--cs-dim);
   margin-top: 2px;
@@ -603,7 +603,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.62em;
+  font-size: 0.85em;
   letter-spacing: 0.16em;
 }
 .hud .cs-card-idx {
@@ -638,7 +638,7 @@
 }
 .hud .cs-card-meta {
   font-family: var(--font-mono);
-  font-size: 0.6em;
+  font-size: 0.85em;
   letter-spacing: 0.12em;
   color: var(--cs-dim);
 }
@@ -655,7 +655,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(5.5em, 0.9fr);
   align-items: center;
   gap: 6px;
-  font-size: 0.68em;
+  font-size: 0.9em;
 }
 .hud .cs-affix-name {
   color: var(--cs-dim);
@@ -677,7 +677,7 @@
   align-items: center;
   gap: 3px;
   font-family: var(--font-mono);
-  font-size: 0.82em;
+  font-size: 0.94em;
   color: var(--cs-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -727,7 +727,7 @@
   min-height: 3.6em;
 }
 .hud .cs-compare-sub {
-  font-size: 0.68em;
+  font-size: 0.9em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -742,7 +742,7 @@
   grid-template-columns: 1em 3.2em minmax(0, 1fr) minmax(4em, 0.8fr);
   align-items: center;
   gap: 4px;
-  font-size: 0.7em;
+  font-size: 0.9em;
   font-variant-numeric: tabular-nums;
 }
 .hud .cs-cmp-val {
@@ -805,7 +805,7 @@
 }
 .hud .cs-combo-lab {
   font-family: var(--font-mono);
-  font-size: 0.58em;
+  font-size: 0.85em;
   letter-spacing: 0.12em;
   color: var(--cs-dim);
   white-space: nowrap;
@@ -826,7 +826,7 @@
 }
 .hud .cs-next {
   font-family: var(--font-mono);
-  font-size: 0.6em;
+  font-size: 0.85em;
   letter-spacing: 0.12em;
   color: var(--cs-cyan);
   text-align: center;

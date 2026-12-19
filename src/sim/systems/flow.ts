@@ -324,12 +324,23 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
     case 'useStim': {
       const inv = inventory(sim.world);
       const pe = sim.player;
-      if (!pe || inv.stims <= 0 || run(sim.world).flow !== 'playing') return true;
+      if (!pe || run(sim.world).flow !== 'playing') return true;
+      if (inv.stims <= 0) {
+        emit(sim, { type: 'bark', speaker: 'K-04', line: 'No stimpacks remaining.' });
+        return true;
+      }
       const h = must(pe.get(Health));
-      if (h.hp >= h.max || h.hp <= 0) return true;
+      if (h.hp <= 0) return true;
+      if (h.hp >= h.max) {
+        emit(sim, { type: 'bark', speaker: 'K-04', line: 'Integrity already at 100%.' });
+        return true;
+      }
       inv.stims--;
+      const totalHeal = h.max * STIM.healShare;
+      const instantHeal = totalHeal * 0.35;
+      pe.set(Health, { hp: Math.min(h.max, h.hp + instantHeal), max: h.max });
       sim.p.stimSteps = STIM.steps;
-      sim.p.stimPerStep = (h.max * STIM.healShare) / STIM.steps;
+      sim.p.stimPerStep = (totalHeal - instantHeal) / STIM.steps;
       emit(sim, { type: 'stim' });
       return true;
     }

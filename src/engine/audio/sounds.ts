@@ -412,8 +412,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   step_concrete: {
     layers: [
+      n({ color: 'brown', dur: 0.055, attack: 0.001, release: 0.05, filter: lp(280) }, 0, 0.7),
       n({ color: 'pink', dur: 0.045, attack: 0.001, release: 0.04, filter: bp(900, 1.4) }),
-      z({ freq: 110, release: 0.05, slide: -2 }, 0, 0.5),
     ],
     gain: 0.28,
     pitchVar: 0.12,
@@ -438,8 +438,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   step_grate: {
     layers: [
-      z({ freq: 420, release: 0.05, shape: 5, volume: 0.4 }),
-      n({ color: 'white', dur: 0.14, attack: 0.001, release: 0.13, filter: bp(2800, 7) }, 0, 0.9),
+      n({ color: 'brown', dur: 0.05, attack: 0.001, release: 0.045, filter: bp(340, 2.2) }, 0, 0.55),
+      n({ color: 'white', dur: 0.11, attack: 0.001, release: 0.1, filter: bp(2600, 5.5) }, 0, 0.75),
     ],
     gain: 0.32,
     pitchVar: 0.1,
@@ -451,8 +451,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   step_linoleum: {
     layers: [
-      n({ color: 'pink', dur: 0.04, attack: 0.001, release: 0.035, filter: bp(1500, 1.2) }),
-      z({ freq: 1900, attack: 0.01, release: 0.04, shape: 1, slide: 15, volume: 0.25 }, 0.01),
+      n({ color: 'brown', dur: 0.04, attack: 0.001, release: 0.035, filter: lp(320) }, 0, 0.5),
+      n({ color: 'pink', dur: 0.04, attack: 0.001, release: 0.035, filter: bp(1400, 1.2) }),
     ],
     gain: 0.26,
     pitchVar: 0.12,
@@ -477,8 +477,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   step_plywood: {
     layers: [
-      z({ freq: 160, release: 0.09, shape: 1 }),
-      n({ color: 'pink', dur: 0.07, attack: 0.001, release: 0.065, filter: bp(420, 3) }, 0, 0.8),
+      n({ color: 'brown', dur: 0.075, attack: 0.001, release: 0.07, filter: bp(190, 2.4) }, 0, 0.8),
+      n({ color: 'pink', dur: 0.065, attack: 0.001, release: 0.06, filter: bp(460, 2.5) }, 0, 0.7),
     ],
     gain: 0.32,
     pitchVar: 0.12,

@@ -416,11 +416,12 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
         },
       }),
     );
-    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy.mock.calls.length).toBeGreaterThanOrEqual(1);
     const tweenVars = fromToSpy.mock.calls[0]?.[2] as { ease?: string } | undefined;
     expect(tweenVars?.ease).toBe('expo.out');
 
-    // Updating the same open conversation does not re-trigger reveal.
+    // Updating the open conversation with new lines animates the new lines/choices smoothly.
+    const callsAfterOpen = fromToSpy.mock.calls.length;
     part.update(
       makeState({
         settings: { ...DEFAULT_SETTINGS, reducedMotion: false },
@@ -430,7 +431,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
         },
       }),
     );
-    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy.mock.calls.length).toBeGreaterThan(callsAfterOpen);
     part.dispose?.();
 
     // 2. ?test=1 bypasses GSAP tweening.

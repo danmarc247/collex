@@ -438,7 +438,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         pendingStationClick = null;
       } else if (hoverStation && input.leftPressed) {
         const dist = Math.hypot(hoverStation.x - focus.x, hoverStation.z - focus.z);
-        if (dist <= 2.3) {
+        if (dist <= 3.2) {
           if (!openNearStation()) latch.interact = true;
           actions.moveTo = null;
           pendingStationClick = null;
@@ -455,7 +455,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     // Complete a station click once K-04 walks into range.
     if (pendingStationClick) {
       const dist = Math.hypot(pendingStationClick.x - focus.x, pendingStationClick.z - focus.z);
-      if (dist <= 2.2) {
+      if (dist <= 3.1) {
         pendingStationClick = null;
         actions.moveTo = null;
         if (!openNearStation()) latch.interact = true;
@@ -499,6 +499,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         if (!calm) rig.addShake(GAME.shake.explosion);
         flash = Math.max(flash, 0.18);
         pipeline.controls.flashColor.setHex(0xffb347);
+      } else if (e.type === 'stim') {
+        flash = Math.max(flash, 0.2);
+        pipeline.controls.flashColor.setHex(0x22e89a);
+        pulse = Math.max(pulse, 0.35);
       } else if (e.type === 'death' && !calm) rig.addShake(GAME.shake.death);
     }
   }
@@ -597,8 +601,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     viewportSize.h = canvas.clientHeight || window.innerHeight;
     const patch = sync.build(sim, events, rig, p, viewportSize, dt);
     if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
-    if (r && r.scene !== 'hub' && store.getState().openStation) patch.openStation = null;
-    else delete patch.openStation;
+    const curOpenStation = store.getState().openStation;
+    if (r && curOpenStation && (r.scene !== 'hub' || r.nearStation !== curOpenStation)) {
+      patch.openStation = null;
+    } else delete patch.openStation;
     patch.flow = flow.state;
     patch.decay = decay;
     patch.conversation = modules.narrator?.conversation?.() ?? null;

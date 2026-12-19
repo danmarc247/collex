@@ -3,7 +3,7 @@
  * focus moved in on open and restored on close.
  */
 
-import { animateDialogReveal } from '../../engine/gsapUi';
+import { animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import { animatePanelIn, cancelPanelMotion } from '../../engine/motion';
 import { focusFirst, h, setHidden, trapTab } from './dom';
 
@@ -64,7 +64,10 @@ export function createDialog(opts: { title: string; testid: string; cls?: string
       if (next === open) return;
       open = next;
       setHidden(el, !next);
-      if (!next) cancelPanelMotion(body);
+      if (!next) {
+        cancelDialogReveal(el);
+        cancelPanelMotion(body);
+      }
       if (next) {
         const a = document.activeElement;
         returnTo = a instanceof HTMLElement && a !== document.body ? a : null;

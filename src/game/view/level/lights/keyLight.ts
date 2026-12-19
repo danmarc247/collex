@@ -44,6 +44,7 @@ export class KeyLight {
     this.sun.name = 'key-sodium';
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    this.sun.shadow.radius = 2.5;
     this.sun.shadow.bias = KEY_LIGHT.bias;
     this.sun.shadow.normalBias = KEY_LIGHT.normalBias;
     const cam = this.sun.shadow.camera;

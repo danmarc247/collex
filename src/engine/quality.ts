@@ -58,7 +58,7 @@ export const QUALITY: Record<TierName, Quality> = {
   low: {
     tier: 'low',
     resolutionScale: 0.8,
-    shadowMapSize: 512,
+    shadowMapSize: 1024,
     pointLights: 4,
     rainStreaks: 450,
     bloom: false,
@@ -77,7 +77,7 @@ export const QUALITY: Record<TierName, Quality> = {
   mid: {
     tier: 'mid',
     resolutionScale: 0.85,
-    shadowMapSize: 512,
+    shadowMapSize: 1024,
     pointLights: 4,
     rainStreaks: 300,
     bloom: true,
@@ -96,7 +96,7 @@ export const QUALITY: Record<TierName, Quality> = {
   high: {
     tier: 'high',
     resolutionScale: 0.95,
-    shadowMapSize: 1024,
+    shadowMapSize: 2048,
     pointLights: 5,
     rainStreaks: 450,
     bloom: true,
@@ -115,7 +115,7 @@ export const QUALITY: Record<TierName, Quality> = {
   ultra: {
     tier: 'ultra',
     resolutionScale: 1,
-    shadowMapSize: 1024,
+    shadowMapSize: 2048,
     pointLights: 6,
     rainStreaks: 650,
     bloom: true,

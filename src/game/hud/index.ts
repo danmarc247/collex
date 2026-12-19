@@ -198,6 +198,11 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   });
 
   function setInventory(open: boolean): void {
+    if (open) {
+      if (store.getState().openStation) intents.openStation(null);
+      if (worldMap.isOpen()) worldMap.setOpen(false);
+      if (minimap.isExpanded()) minimap.setExpanded(false);
+    }
     overlay.send({ type: 'TOGGLE_INVENTORY', open });
   }
   const rerender = () => render(store.getState());
@@ -270,6 +275,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     ) {
       // The Local Map and the World Sector Atlas are never open together.
       if (worldMap.isOpen()) worldMap.setOpen(false);
+      if (store.getState().openStation) intents.openStation(null);
       minimap.toggleExpanded();
       e.preventDefault();
       return;
@@ -282,7 +288,10 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       !isSettingsOpen() &&
       !debugAtlas.isOpen()
     ) {
-      if (!worldMap.isOpen()) minimap.setExpanded(false);
+      if (!worldMap.isOpen()) {
+        minimap.setExpanded(false);
+        if (store.getState().openStation) intents.openStation(null);
+      }
       worldMap.toggle();
       e.preventDefault();
       return;
@@ -293,8 +302,13 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       debugAtlas.setOpen(false);
     } else if (worldMap.isOpen()) {
       worldMap.setOpen(false);
+    } else if (minimap.isExpanded()) {
+      ui.sound('close');
+      minimap.setExpanded(false);
     } else if (isSettingsOpen()) {
       intentsClose(() => overlay.send({ type: 'CLOSE' }));
+    } else if (conversation.isOpen()) {
+      conversation.close();
     } else if (station && station !== 'exit' && s.flow === 'playing') {
       ui.sound('close');
       intents.openStation(null);
@@ -352,7 +366,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
-      overlay.send({ type: 'TOGGLE_INVENTORY', open });
+      const next = open ?? !isInventoryOpen();
+      setInventory(next);
       rerender();
     },
   };

@@ -40,7 +40,7 @@ export const PLAYER = {
   /** Hits taking at least this share of max hp put the player into the 'hit' state. */
   hitStateShare: 0.15,
   hitStateSteps: 10,
-  stationRange: 2.2,
+  stationRange: 3.5,
 } as const;
 
 export const DODGE = {

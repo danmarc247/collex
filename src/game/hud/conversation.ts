@@ -3,13 +3,18 @@
  * numbered 1-4 keycap choices from StoryDirector. Supports mouse click, 1-4 keyboard shortcuts,
  * subtle logarithmic GSAP reveal via gsapUi, and Escape/backdrop dismissal.
  */
-import { animateDialogReveal } from '../../engine/gsapUi';
+import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';
 import type { Ui } from './ui';
 
-export function createConversation(ui: Ui, intents: HudIntents): Part {
+export interface ConversationPart extends Part {
+  isOpen(): boolean;
+  close(): void;
+}
+
+export function createConversation(ui: Ui, intents: HudIntents): ConversationPart {
   const speaker = h('div', { class: 'story-speaker', 'data-testid': 'story-speaker' });
   const closeBtn = h('button', {
     type: 'button',
@@ -79,6 +84,7 @@ export function createConversation(ui: Ui, intents: HudIntents): Part {
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
+    cancelDialogReveal(el);
     setHidden(el, true);
     setAttr(el, 'data-open', 'false');
     ui.sound('close');
@@ -213,7 +219,12 @@ export function createConversation(ui: Ui, intents: HudIntents): Part {
       );
 
       if (justOpened) maybeAnimateReveal(s.settings.reducedMotion);
+      if (!s.settings.reducedMotion && typeof el.querySelectorAll === 'function') {
+        animateConversationLines(el);
+      }
     },
+    isOpen: () => isOpen,
+    close: closeConversation,
     dispose() {
       window.removeEventListener('keydown', onKeyDown, true);
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {

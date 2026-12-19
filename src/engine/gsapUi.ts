@@ -102,6 +102,23 @@ function killTweens(targets: readonly (Element | null | undefined)[]): void {
   for (const target of targets) if (target) gsap.killTweensOf(target);
 }
 
+/** Cancels any running dialog reveal tween cleanly on close so hidden dialogs never linger. */
+export function cancelDialogReveal(dialogEl: HTMLElement): void {
+  if (!dialogEl) return;
+  const title =
+    typeof dialogEl.querySelector === 'function' ? dialogEl.querySelector<HTMLElement>('.dlg-title') : null;
+  const buttons =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8)
+      : [];
+  killTweens([dialogEl, title, ...buttons]);
+  if (dialogEl.style && typeof dialogEl.style.removeProperty === 'function') {
+    for (const prop of ['opacity', 'transform', 'translate', 'rotate', 'scale']) {
+      dialogEl.style.removeProperty(prop);
+    }
+  }
+}
+
 /** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
 export function animateDialogReveal(dialogEl: HTMLElement): void {
   markUsed('gsap');
@@ -114,37 +131,81 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
   const buttons = Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8);
 
   killTweens([dialogEl, title, ...buttons]);
-  // The dialog also runs the CSS settle `collex-menu-glitch-in`, which animates `translate`. gsap folds
-  // whatever `translate` it finds into its own inline transform when it starts, and again when
-  // `clearProps` runs, so both left the keyframe's offset behind as an inline style. Pin x here and
-  // remove the inline transform by hand at the end instead.
+  // Animate opacity only on the dialog container so CSS `transform: translate(-50%, -50%)`
+  // is never overwritten or shifted while the user clicks controls inside the dialog.
   gsap.fromTo(
     dialogEl,
-    { opacity: 0, x: 0, y: 8, scale: 0.99 },
+    { opacity: 0 },
     {
       opacity: 1,
-      x: 0,
-      y: 0,
-      scale: 1,
-      duration: 0.32,
+      duration: 0.22,
       ease: 'expo.out',
-      onComplete: () => {
-        for (const prop of ['transform', 'translate', 'rotate', 'scale']) dialogEl.style.removeProperty(prop);
-      },
+      clearProps: 'opacity',
     },
   );
   if (title) {
     gsap.fromTo(
       title,
-      { opacity: 0, letterSpacing: '0.32em' },
-      { opacity: 1, letterSpacing: '0.14em', duration: 0.44, ease: 'expo.out', clearProps: 'letterSpacing' },
+      { opacity: 0, letterSpacing: '0.26em' },
+      {
+        opacity: 1,
+        letterSpacing: '0.14em',
+        duration: 0.34,
+        ease: 'expo.out',
+        clearProps: 'letterSpacing,opacity',
+      },
     );
   }
   if (buttons.length > 0) {
     gsap.fromTo(
       buttons,
-      { opacity: 0, y: 8 },
-      { opacity: 1, y: 0, duration: 0.36, stagger: 0.045, ease: 'power3.out', clearProps: 'transform' },
+      { opacity: 0, y: 6 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.28,
+        stagger: 0.04,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+    );
+  }
+}
+
+/** Staggered kinetic entrance for conversation dialogue lines and choice buttons. */
+export function animateConversationLines(dialogEl: HTMLElement): void {
+  markUsed('gsap');
+  if (isReducedMotion()) return;
+  const lines = Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-line'));
+  const choices = Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-choice'));
+  killTweens([...lines, ...choices]);
+  if (lines.length > 0) {
+    gsap.fromTo(
+      lines,
+      { opacity: 0, y: 6 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.34,
+        stagger: 0.09,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+    );
+  }
+  if (choices.length > 0) {
+    gsap.fromTo(
+      choices,
+      { opacity: 0, x: -8 },
+      {
+        opacity: 1,
+        x: 0,
+        duration: 0.28,
+        delay: Math.min(0.32, lines.length * 0.07),
+        stagger: 0.055,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
     );
   }
 }

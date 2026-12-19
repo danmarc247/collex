@@ -38,7 +38,7 @@
   box-sizing: border-box;
 }
 .hud [hidden] {
-  display: none;
+  display: none !important;
 }
 .hud button,
 .hud input,
@@ -510,12 +510,12 @@
   min-height: 0;
 }
 .dlg h3 {
-  font-size: 0.72em;
+  font-size: 0.88em;
   color: var(--muted);
   margin-bottom: 6px;
 }
 .dlg h4 {
-  font-size: 0.7em;
+  font-size: 0.85em;
   color: var(--amber);
   margin: 6px 0;
 }
@@ -576,7 +576,9 @@
 .controls-list {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 3px 16px;
+  gap: 5px 16px;
+  font-size: 0.95em;
+  line-height: 1.45;
 }
 .run-stats dt,
 .telemetry dt,
@@ -663,7 +665,7 @@
   justify-content: center;
   gap: 1px;
   padding: 1px;
-  font-size: 0.62em;
+  font-size: 0.78em;
   cursor: pointer;
   position: relative;
   border-radius: 0;
@@ -679,11 +681,11 @@
 }
 .slot {
   aspect-ratio: auto;
-  min-height: 64px;
-  font-size: 0.7em;
+  min-height: 68px;
+  font-size: 0.84em;
 }
 .slot-name {
-  font-size: 0.8em;
+  font-size: 0.86em;
   color: var(--muted);
 }
 .cell-name {
@@ -719,7 +721,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78em;
+  font-size: 0.88em;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -743,14 +745,14 @@
   margin-top: 6px;
 }
 .tt-compare-head {
-  font-size: 0.68em;
+  font-size: 0.84em;
   color: var(--muted);
   letter-spacing: 0.1em;
 }
 .tt-delta {
   display: flex;
   gap: 8px;
-  font-size: 0.85em;
+  font-size: 0.94em;
 }
 .tt-delta.up .tt-delta-val {
   color: var(--cyan);
