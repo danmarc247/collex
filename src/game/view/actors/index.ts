@@ -13,6 +13,7 @@
  */
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
+import { pulseHitSquash } from '../../../engine/animeThree';
 import { loadCharacter } from '../../../engine/assets/loader';
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
@@ -583,7 +584,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         const a = actors.get(e.target);
         if (a) {
           a.flashT0 = frame.time;
-          if (a.type === 'enemy' && !e.killed) a.flinchT0 = frame.time;
+          if (a.type === 'enemy' && !e.killed) {
+            a.flinchT0 = frame.time;
+            pulseHitSquash(a.rig.root, a.rig.root.scale.x, e.crit);
+          }
         }
       } else if (e.type === 'telegraph') {
         const a = actors.get(e.entity);
