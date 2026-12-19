@@ -48,7 +48,7 @@ an OpenSpec change.
 | Story | ink sources in `story/*.ink`, built by `npm run story:build`, played by `src/game/story/` (inkjs) | 4 acts; open tasks in change `story-four-acts` |
 | World-building engine | our own hex generator in `src/sim/level/`; cave interiors by rot.js on hex neighbours (`rotAdapter.ts`), Labyrinthos still selectable (`LABYRINTH.engine`) | hubs are one hand-built map today; change `hub-maps` replaces it with five |
 | Decision engine | Sutra rule tree for enemy intent, Yuka for steering (`src/sim/ai/`, `src/sim/systems/tactics.ts`) | live for every awake enemy; Kompute unused; hub NPCs do not use it |
-| Look | `style-refs/` (79 pictures) and `style-refs/NOTES.md` | review scores and the ten most valuable changes are in the notes of bead `Collex-hw7` |
+| Look & Design System | `mood.md` (`mood-protocol` moodboard), `DESIGN.md` (`google-labs-code/design.md` tokens), `style-refs/` (79 refs + `anti-01-waving-shader-slop.jpg`) and `style-refs/NOTES.md` | `DESIGN.md` linted with `@google/design.md`; `mood.md` links all 79 refs + anti-ref to `DESIGN.md` tokens; review scores and follow-ups in bead `Collex-hw7` |
 | Playing while agents edit | `bash scripts/build-stable.sh`, then the `collex-stable` launch entry (port 4173) | the dev server on 5173 reloads on every file edit. The stable build is of commit `9697bc8`: rebuild it |
 | Screenshots for the owner | `review/2026-12-19/{hero,minimap,character}/` (ignored by git) | before and after pictures from today's subagents |
 
