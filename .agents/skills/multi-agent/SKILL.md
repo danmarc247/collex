@@ -30,7 +30,7 @@ All agents share one working tree on `main`. These rules keep them from overwrit
 
 ## Practical facts
 
-- The dev server reloads on every edit, so do not play on it while agents work. Play on the stable build: `bash scripts/build-stable.sh`, port 4173.
+- The dev server reloads on every edit, so do not play on it while agents work. Play on the stable build: `bash scripts/build-stable.sh`, port 4174 (4173 belongs to `vite preview` and the end-to-end checks).
 - Wall-clock and frame-time tests are unreliable while many agents run. Rerun alone before trusting a timing failure.
 - Parallel `bd` writes are safe; the embedded database queues them.
 

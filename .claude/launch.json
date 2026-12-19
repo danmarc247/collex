@@ -19,10 +19,10 @@
         "--outDir",
         "dist-stable",
         "--port",
-        "4173",
+        "4174",
         "--strictPort"
       ],
-      "port": 4173
+      "port": 4174
     }
   ]
 }
