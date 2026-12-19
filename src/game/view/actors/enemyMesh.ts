@@ -1,15 +1,17 @@
 /**
- * Sleek Hard-Surface Sci-Fi Chassis Builder for Enemies & Outpost Units (Zero Medieval Models!).
+ * Shared-Geometry, Shared-Material Hard-Surface Sci-Fi Chassis Builder for Enemies & Outpost Units.
  *
- * Replaces all cartoon KayKit medieval knights/skeletons by hiding the legacy mesh and
- * mounting articulated dark-titanium / obsidian cybernetic armor plates, angular visor helmets,
- * and single crisp optic slits directly onto the live animated skeleton bones.
+ * Follows Codrops 2025 Three.js performance discipline:
+ *  - ZERO per-enemy material allocations (all enemies share 1 cached material set per archetype)
+ *  - ZERO per-enemy geometry allocations (all enemies share 1 cached geometry library)
+ *  - Clean disposal removes only child mesh nodes without leaking GPU buffers or shaders.
  */
 import * as THREE from 'three/webgpu';
 import type { EnemyKind } from '../../../sim/level/schema';
 import type { CharacterRig } from './character';
 
 export interface SciFiChassis {
+  setShadow(cast: boolean): void;
   dispose(): void;
 }
 
@@ -37,97 +39,126 @@ const ARCHETYPE_PALETTE: Record<string, { body: number; plate: number; optic: nu
   cast: { body: 0x1c2028, plate: 0x454e5c, optic: 0x18e0d0, bulk: 1.02 },
 };
 
+interface SharedMatSet {
+  dark: THREE.MeshStandardNodeMaterial;
+  plate: THREE.MeshStandardNodeMaterial;
+  optic: THREE.MeshStandardNodeMaterial;
+}
+
+const matCache = new Map<string, SharedMatSet>();
+
+function getMaterials(kind: string, elite: boolean): SharedMatSet {
+  const key = `${kind}:${elite ? 1 : 0}`;
+  const hit = matCache.get(key);
+  if (hit) return hit;
+  const pal = ARCHETYPE_PALETTE[kind] ?? { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 };
+  const dark = new THREE.MeshStandardNodeMaterial({ color: pal.body, roughness: 0.48, metalness: 0.62 });
+  const plate = new THREE.MeshStandardNodeMaterial({
+    color: elite ? 0xd8dce4 : pal.plate,
+    roughness: 0.28,
+    metalness: 0.78,
+  });
+  const optic = new THREE.MeshStandardNodeMaterial({
+    color: 0x050507,
+    roughness: 0.1,
+    metalness: 0.1,
+    emissive: new THREE.Color(pal.optic),
+    emissiveIntensity: elite ? 2.2 : 1.6,
+  });
+  const set: SharedMatSet = { dark, plate, optic };
+  matCache.set(key, set);
+  return set;
+}
+
+interface SharedGeos {
+  helm: THREE.BufferGeometry;
+  visor: THREE.BufferGeometry;
+  torso: THREE.BufferGeometry;
+  breast: THREE.BufferGeometry;
+  pelvis: THREE.BufferGeometry;
+  arm: THREE.BufferGeometry;
+  leg: THREE.BufferGeometry;
+}
+
+let sharedGeos: SharedGeos | null = null;
+function getGeos(): SharedGeos {
+  if (sharedGeos) return sharedGeos;
+  sharedGeos = {
+    helm: new THREE.OctahedronGeometry(0.19, 1),
+    visor: new THREE.BoxGeometry(0.26, 0.045, 0.1),
+    torso: new THREE.CylinderGeometry(0.24, 0.18, 0.44, 6),
+    breast: new THREE.BoxGeometry(0.38, 0.26, 0.24),
+    pelvis: new THREE.CylinderGeometry(0.18, 0.16, 0.22, 6),
+    arm: new THREE.CylinderGeometry(0.068, 0.048, 0.56, 5),
+    leg: new THREE.CylinderGeometry(0.092, 0.06, 0.78, 5),
+  };
+  return sharedGeos;
+}
+
 export function attachSciFiChassis(
   rig: CharacterRig,
   kind: EnemyKind | 'cast',
   elite: boolean,
 ): SciFiChassis {
-  // Hide the legacy cartoon medieval KayKit mesh completely.
   rig.mesh.visible = false;
 
   const pal = ARCHETYPE_PALETTE[kind] ?? { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 };
   const b = pal.bulk;
-  const mats: THREE.Material[] = [];
-  const geos: THREE.BufferGeometry[] = [];
+  const mats = getMaterials(kind, elite);
+  const geos = getGeos();
   const attached: THREE.Object3D[] = [];
+  const shadowMeshes: THREE.Mesh[] = [];
 
-  const mkMat = (color: number, roughness: number, metalness: number, emissive?: number) => {
-    const m = new THREE.MeshStandardNodeMaterial({ color, roughness, metalness });
-    if (emissive !== undefined) {
-      m.emissive = new THREE.Color(emissive);
-      m.emissiveIntensity = elite ? 2.4 : 1.7;
-    }
-    mats.push(m);
-    return m;
-  };
-  const add = <T extends THREE.BufferGeometry>(g: T) => {
-    geos.push(g);
-    return g;
-  };
   const mount = (bone: THREE.Object3D | null, obj: THREE.Object3D) => {
     if (!bone) return;
     bone.add(obj);
     attached.push(obj);
   };
-
-  const darkMat = mkMat(pal.body, 0.48, 0.62);
-  const plateMat = mkMat(elite ? 0xd8dce4 : pal.plate, 0.28, 0.78);
-  const opticMat = mkMat(0x050507, 0.1, 0.1, pal.optic);
+  const mkMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = false) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = cast;
+    if (cast) shadowMeshes.push(m);
+    return m;
+  };
 
   const head = findBone(rig.root, ['head']);
   const chest = findBone(rig.root, ['chest', 'spine']);
   const hips = findBone(rig.root, ['hips', 'pelvis']);
   const armL = findBone(rig.root, ['upperarm.l', 'arm.l']);
   const armR = findBone(rig.root, ['upperarm.r', 'arm.r']);
-  const foreL = findBone(rig.root, ['lowerarm.l', 'forearm.l']);
-  const foreR = findBone(rig.root, ['lowerarm.r', 'forearm.r']);
   const thighL = findBone(rig.root, ['upperleg.l', 'thigh.l']);
   const thighR = findBone(rig.root, ['upperleg.r', 'thigh.r']);
-  const shinL = findBone(rig.root, ['lowerleg.l', 'shin.l']);
-  const shinR = findBone(rig.root, ['lowerleg.r', 'shin.r']);
 
-  // Angular faceted cyber-helmet + piercing optic visor slit (zero medieval helmets!).
+  // Minimal draw-call budget: 1 helm + 1 visor + 2 torso + 1 pelvis + 2 arms + 2 legs = 9 shared-material meshes.
   if (head) {
     const g = new THREE.Group();
-    const helm = new THREE.Mesh(add(new THREE.OctahedronGeometry(0.19 * b, 1)), plateMat);
-    helm.scale.set(0.92, 1.08, 1.05);
+    const helm = mkMesh(geos.helm, mats.plate, true);
+    helm.scale.set(0.92 * b, 1.08 * b, 1.05 * b);
     helm.position.set(0, 0.17, 0);
-    helm.castShadow = true;
-    const visor = new THREE.Mesh(add(new THREE.BoxGeometry(0.26 * b, 0.045 * b, 0.1 * b)), opticMat);
+    const visor = mkMesh(geos.visor, mats.optic, false);
+    visor.scale.setScalar(b);
     visor.position.set(0, 0.17, 0.14 * b);
     g.add(helm, visor);
     mount(head, g);
   }
 
-  // Faceted armored cyber-torso + dorsal spine pack + shoulder pauldrons.
   if (chest) {
     const g = new THREE.Group();
-    const torso = new THREE.Mesh(add(new THREE.CylinderGeometry(0.24 * b, 0.18 * b, 0.44, 6)), darkMat);
-    torso.scale.set(1.12, 1, 0.78);
+    const torso = mkMesh(geos.torso, mats.dark, true);
+    torso.scale.set(1.12 * b, 1, 0.78 * b);
     torso.position.set(0, 0.16, 0);
-    torso.castShadow = true;
-    const breastplate = new THREE.Mesh(add(new THREE.BoxGeometry(0.38 * b, 0.26, 0.24 * b)), plateMat);
-    breastplate.position.set(0, 0.22, 0.05);
-    breastplate.castShadow = true;
-    const spine = new THREE.Mesh(add(new THREE.BoxGeometry(0.18 * b, 0.34, 0.14 * b)), plateMat);
-    spine.position.set(0, 0.2, -0.16 * b);
-    const coreLed = new THREE.Mesh(add(new THREE.BoxGeometry(0.08 * b, 0.03, 0.04)), opticMat);
-    coreLed.position.set(0, 0.24, 0.18 * b);
-    g.add(torso, breastplate, spine, coreLed);
+    const breast = mkMesh(geos.breast, mats.plate, false);
+    breast.scale.set(b, 1, b);
+    breast.position.set(0, 0.22, 0.05);
+    g.add(torso, breast);
     mount(chest, g);
   }
 
   if (hips) {
-    const pelvis = new THREE.Mesh(add(new THREE.CylinderGeometry(0.18 * b, 0.16 * b, 0.22, 6)), darkMat);
-    pelvis.castShadow = true;
+    const pelvis = mkMesh(geos.pelvis, mats.dark, false);
+    pelvis.scale.set(b, 1, b);
     mount(hips, pelvis);
   }
-
-  // Articulated cyber-limbs extending along -Y (matching KayKit bone orientation).
-  const armGeo = add(new THREE.CylinderGeometry(0.068 * b, 0.056 * b, 0.34, 6));
-  const foreGeo = add(new THREE.CylinderGeometry(0.058 * b, 0.046 * b, 0.32, 6));
-  const thighGeo = add(new THREE.CylinderGeometry(0.095 * b, 0.075 * b, 0.44, 6));
-  const shinGeo = add(new THREE.CylinderGeometry(0.075 * b, 0.055 * b, 0.44, 6));
 
   const placeLimb = (
     bone: THREE.Object3D | null,
@@ -136,25 +167,22 @@ export function attachSciFiChassis(
     yOff: number,
   ) => {
     if (!bone) return;
-    const m = new THREE.Mesh(geo, mat);
+    const m = mkMesh(geo, mat, false);
+    m.scale.set(b, 1, b);
     m.position.set(0, yOff, 0);
-    m.castShadow = true;
     mount(bone, m);
   };
-  placeLimb(armL, armGeo, plateMat, -0.15);
-  placeLimb(armR, armGeo, plateMat, -0.15);
-  placeLimb(foreL, foreGeo, darkMat, -0.14);
-  placeLimb(foreR, foreGeo, darkMat, -0.14);
-  placeLimb(thighL, thighGeo, darkMat, -0.2);
-  placeLimb(thighR, thighGeo, darkMat, -0.2);
-  placeLimb(shinL, shinGeo, plateMat, -0.2);
-  placeLimb(shinR, shinGeo, plateMat, -0.2);
+  placeLimb(armL, geos.arm, mats.plate, -0.24);
+  placeLimb(armR, geos.arm, mats.plate, -0.24);
+  placeLimb(thighL, geos.leg, mats.plate, -0.36);
+  placeLimb(thighR, geos.leg, mats.plate, -0.36);
 
   return {
+    setShadow(cast) {
+      for (const m of shadowMeshes) m.castShadow = cast;
+    },
     dispose() {
       for (const o of attached) o.removeFromParent();
-      for (const g of geos) g.dispose();
-      for (const m of mats) m.dispose();
       rig.mesh.visible = true;
     },
   };

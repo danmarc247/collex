@@ -558,6 +558,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       const castShadow = !hidden && shadows < ctx.quality.shadowCasters;
       if (castShadow) shadows++;
       a.rig.mesh.castShadow = castShadow;
+      a.sciFiChassis?.setShadow(castShadow);
       if (a.weapon) a.weapon.castShadow = castShadow;
       const detailed = a.type === 'player' || (full < CROWD.fullDetail && a.dist2 <= far2);
       if (detailed) full++;

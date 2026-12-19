@@ -5,7 +5,7 @@ import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
-import { abs, cos, float, mix, pass, screenUV, sin, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { abs, cos, float, mix, pass, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Quality } from './quality';
@@ -132,7 +132,10 @@ export function createPipeline(
     steps.push('dof');
   }
 
-  out = v4(rgbShift(out, uShift, 0.6));
+  // Pixelation & glitch-slice transition pulse during Zone warps (`uFade` in 0..1; zero cost/effect at rest).
+  const warpPulse = uFade.mul(float(1).sub(uFade)).mul(4);
+  const effectiveShift = uShift.add(warpPulse.mul(0.014));
+  out = v4(rgbShift(out, effectiveShift, 0.6));
   steps.push('shift');
 
   if (quality.grain) {
@@ -144,7 +147,21 @@ export function createPipeline(
   const centered = screenUV.sub(0.5);
   const d = centered.length();
   const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
-  const graded = out.rgb.mul(vig).add(uFlashColor.mul(uFlash));
+  // Crisp pixelated horizontal scan-slice grid overlay strictly during Zone transitions.
+  const pixCell = screenUV.mul(vec2(64, 36)).floor();
+  const glitchBand = sin(pixCell.y.mul(19.7).add(uFade.mul(42)))
+    .mul(0.5)
+    .add(0.5);
+  const pixGate = smoothstep(0.72, 0.96, glitchBand).mul(warpPulse);
+  const pixTint = mix(
+    vec3(0.1, 0.9, 0.84),
+    vec3(1.0, 0.14, 0.28),
+    smoothstep(0.4, 0.6, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
+  );
+  const graded = out.rgb
+    .mul(vig)
+    .add(uFlashColor.mul(uFlash))
+    .add(pixTint.mul(pixGate.mul(0.28)));
 
   // Act IV Collapse Sequence (Design Bible Section 9):
   // Phase A (Sodium Burn -> neon magenta), Phase B (edge bleed), Phase C (prismatic overexposure),

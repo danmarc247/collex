@@ -194,18 +194,30 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     });
     props = createProps(level, kitMat, propOverrides);
     stations = createStations(level, kitMat);
+    const freezeStatic = (obj: THREE.Object3D) => {
+      obj.updateMatrix();
+      obj.matrixAutoUpdate = false;
+    };
     for (const m of floor.meshes) {
       buildMeshBvh(m.geometry);
+      freezeStatic(m);
       group.add(m);
     }
     if (walls.mesh) {
       buildMeshBvh(walls.mesh.geometry);
+      freezeStatic(walls.mesh);
       group.add(walls.mesh);
+    }
+    for (const m of props.meshes) {
+      freezeStatic(m);
+      group.add(m);
+    }
+    if (stations.mesh) {
+      freezeStatic(stations.mesh);
+      group.add(stations.mesh);
     }
     navPathfinder = createNavPathfinder(floor.meshes);
     gameBus.emit('level:built', level);
-    for (const m of props.meshes) group.add(m);
-    if (stations.mesh) group.add(stations.mesh);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
     group.visible = true;
