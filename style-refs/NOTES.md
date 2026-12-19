@@ -156,3 +156,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-34.jpg` — Animated Style Element (Gossamer Moiré Silk-Line Ribbons)
 - **Visual:** Flowing, folding 3D ribbons formed by dense parallel hairline curves creating translucent monochrome moiré silk / Lissajous smoke volumes.
 - **Game Translation:** Use animated TSL curl-flowing parallel-line moiré ribbon meshes for ambient floating spatial anomalies, portal vortices, dodge-dash trails, and heavy weapon swing arcs (luminous gossamer white in dark tilesets, dark charcoal ink in White Void / Schematic tilesets).
+
+## `ref-35.jpg` — Pattern Reference (Concentric Grainy Chromatic Arc-Rings)
+- **Visual:** Concentric counter-rotating circular arc segments separated by pitch-black gaps, filled with heavy analog static grain in silver-white, muted crimson, ochre, emerald, violet, and cyan.
+- **Game Translation:** Use live TSL counter-rotating grainy arc-ring shaders on sector exit portals, hub transit gates, boss arena floor circles, and animated background discs.
