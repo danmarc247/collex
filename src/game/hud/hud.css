@@ -2129,7 +2129,9 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 .hud .wm-node:hover {
   background: rgba(24, 224, 208, 0.12);
