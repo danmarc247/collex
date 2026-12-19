@@ -16,9 +16,9 @@ an OpenSpec change.
 |---|---|
 | Sender | Claude Code (Fable 5.2 lead), resuming after Antigravity shipped Builds 137 to 140 |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, about 21:00 |
-| Trigger | Build 142: the lead verified Build 140, then ran two waves of subagents (rulebook scenario tests, sim fixes, debug commands inside `step()`) |
-| Trace | `git log origin/main..main` shows what is local and not pushed. Verification of Build 140: bead `Collex-ckv`. Spec against code: bead `Collex-nob`. Current build: 142 |
+| Written | 19 Dec 2026, about 21:25 |
+| Trigger | Build 143: three subagent waves reviewed and committed (rulebook scenario tests, sim fixes, debug commands inside `step()`, curve refactor) |
+| Trace | `git log origin/main..main` shows what is local and not pushed. Verification of Builds 140 and 142: bead `Collex-ckv` (browser suite is flaky on file start under load; see its notes). Spec against code: bead `Collex-nob`. Current build: 143 |
 
 ## 2. Rules in force (inherit these)
 
