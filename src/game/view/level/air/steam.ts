@@ -7,6 +7,7 @@ import { attribute, float, fract, mx_noise_float, sin, vec2, vec3 } from 'three/
 import { sphericalBillboard } from '../../../../engine/fx/billboard';
 import { softDisc } from '../../../../engine/fx/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { hexToWorld } from '../../../../sim/hex';
 import { type Level, Surface, Tile } from '../../../../sim/level/schema';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
@@ -35,7 +36,9 @@ export function pickVents(level: Level, max: number): { x: number; z: number }[]
     while (used.has(pick) && guard++ < 8) pick = pool[Math.floor(rng() * pool.length)] ?? 0;
     if (used.has(pick)) break;
     used.add(pick);
-    out.push({ x: (pick % level.w) + 0.5, z: Math.floor(pick / level.w) + 0.5 });
+    const col = pick % level.w;
+    const row = Math.floor(pick / level.w);
+    out.push(hexToWorld(col, row));
   }
   return out;
 }

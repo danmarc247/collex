@@ -1,7 +1,11 @@
 import { Paint, type PaintId } from '../events';
+import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
 import { Tile } from '../level/schema';
 import { PaintGrid } from '../traits';
 import { emit, must, type SimInternal } from './internal';
+
+const tmpHex = { col: 0, row: 0 };
+const tmpWorld = { x: 0, z: 0 };
 
 export function paintGrid(sim: SimInternal) {
   return must(sim.world.get(PaintGrid), 'PaintGrid');
@@ -10,10 +14,9 @@ export function paintGrid(sim: SimInternal) {
 /** Paint id under a world point (NONE outside). */
 export function paintAt(sim: SimInternal, x: number, z: number): number {
   const g = paintGrid(sim);
-  const cx = Math.floor(x);
-  const cz = Math.floor(z);
-  if (cx < 0 || cz < 0 || cx >= g.w || cz >= g.h) return Paint.NONE;
-  return g.cells[cz * g.w + cx] ?? Paint.NONE;
+  const { col, row } = worldToHex(x, z, tmpHex);
+  if (col < 0 || row < 0 || col >= g.w || row >= g.h) return Paint.NONE;
+  return g.cells[row * g.w + col] ?? Paint.NONE;
 }
 
 function writeCell(sim: SimInternal, cx: number, cz: number, paint: PaintId): boolean {
@@ -26,7 +29,7 @@ function writeCell(sim: SimInternal, cx: number, cz: number, paint: PaintId): bo
   return true;
 }
 
-/** Writes a round blob of paint (cells whose centre lies inside the radius) and emits a splat. */
+/** Writes a round blob of paint (hexes whose centre lies inside the radius) and emits a splat. */
 export function splatBlob(
   sim: SimInternal,
   x: number,
@@ -36,24 +39,26 @@ export function splatBlob(
   angle = 0,
 ): number {
   let n = 0;
-  const r = Math.max(radius, 0.5);
-  for (let cz = Math.floor(z - r); cz <= Math.floor(z + r); cz++) {
-    for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
-      const dx = cx + 0.5 - x;
-      const dz = cz + 0.5 - z;
+  const r = Math.max(radius, 0.55);
+  const c0 = worldToHex(x, z, tmpHex);
+  const rc = Math.ceil(r / HEX_W) + 1;
+  const rr = Math.ceil(r / HEX_ROW) + 1;
+  for (let row = c0.row - rr; row <= c0.row + rr; row++) {
+    for (let col = c0.col - rc; col <= c0.col + rc; col++) {
+      const pt = hexToWorld(col, row, tmpWorld);
+      const dx = pt.x - x;
+      const dz = pt.z - z;
       if (dx * dx + dz * dz > r * r) continue;
-      if (writeCell(sim, cx, cz, paint)) n++;
+      if (writeCell(sim, col, row, paint)) n++;
     }
   }
-  // A blob smaller than a cell still marks the cell it lands in.
-  if (n === 0 && writeCell(sim, Math.floor(x), Math.floor(z), paint)) n = 1;
+  if (n === 0 && writeCell(sim, c0.col, c0.row, paint)) n = 1;
   emit(sim, { type: 'splat', x, z, radius, paint, angle, streak: 0 });
   return n;
 }
 
 /**
- * Writes a streak along an arc around (x, z) at `radius`, from angle `a0` across `width` radians (facing
- * convention: 0 is +z). Emits one splat with the arc's centre angle and length.
+ * Writes a streak along an arc around (x, z) at `radius`, from angle `a0` across `width` radians.
  */
 export function splatArc(
   sim: SimInternal,
@@ -69,8 +74,8 @@ export function splatArc(
   let n = 0;
   for (let i = 0; i <= samples; i++) {
     const a = a0 + (width * i) / samples;
-    if (writeCell(sim, Math.floor(x + Math.sin(a) * radius), Math.floor(z + Math.cos(a) * radius), paint))
-      n++;
+    const { col, row } = worldToHex(x + Math.sin(a) * radius, z + Math.cos(a) * radius, tmpHex);
+    if (writeCell(sim, col, row, paint)) n++;
   }
   const mid = a0 + width / 2;
   emit(sim, {
@@ -85,7 +90,8 @@ export function splatArc(
   return n;
 }
 
-/** Writes exactly one cell (corpse foam, cut-to-black void). Returns whether it was written. */
+/** Writes exactly one hex cell (corpse foam, cut-to-black void). Returns whether it was written. */
 export function paintCell(sim: SimInternal, x: number, z: number, paint: PaintId): boolean {
-  return writeCell(sim, Math.floor(x), Math.floor(z), paint);
+  const { col, row } = worldToHex(x, z, tmpHex);
+  return writeCell(sim, col, row, paint);
 }

@@ -1,3 +1,4 @@
+import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../hex';
 import type { Level, LevelLight, Prop, PropKind, Room, Spawn, Station, Theme } from './schema';
 import { GENERATOR_VERSION, Tile } from './schema';
 import type { SurfaceId } from './tuning';
@@ -96,34 +97,50 @@ export class LevelBuilder {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) this.setFloor(x, y, surface);
   }
 
+  /** Carves a true non-orthogonal hexagonal chamber inscribed inside `r`. */
+  fillHexChamber(r: Rect, surface: SurfaceId) {
+    const cx = r.x + Math.floor(r.w / 2);
+    const cy = r.y + Math.floor(r.h / 2);
+    const rad = Math.max(2, Math.floor(Math.min(r.w, r.h) * 0.52));
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (hexDistance(x, y, cx, cy) <= rad) this.setFloor(x, y, surface);
+      }
+    }
+  }
+
   /** Keeps a (2r+1)^2 square free of solid props. */
   reserve(cx: number, cy: number, r = 1) {
     for (let y = cy - r; y <= cy + r; y++)
       for (let x = cx - r; x <= cx + r; x++) if (this.inside(x, y)) this.keep[this.idx(x, y)] = 1;
   }
 
-  /** Every VOID cell that touches FLOOR (8-neighbourhood) becomes WALL. */
+  /** Every VOID cell that touches FLOOR (6-hex-neighbourhood) becomes WALL. */
   enclose() {
-    for (let y = 0; y < this.h; y++)
+    for (let y = 0; y < this.h; y++) {
+      const dirs = HEX_DIRS[y & 1] as readonly (readonly [number, number])[];
       for (let x = 0; x < this.w; x++) {
         if (this.tiles[this.idx(x, y)] !== Tile.VOID) continue;
-        for (const [dx, dy] of RING)
+        for (let d = 0; d < 6; d++) {
+          const [dx, dy] = dirs[d] as readonly [number, number];
           if (this.isFloor(x + dx, y + dy)) {
             this.setWall(x, y);
             break;
           }
+        }
       }
+    }
   }
 
   /**
-   * True when a solid prop on (cx, cy) keeps every walkable neighbour connected to the others
-   * through the 8-ring alone, so no path anywhere in the level can be cut.
+   * True when a solid prop on (cx, cy) keeps every walkable hex neighbour connected to the others
+   * through the 6-hex-ring alone, so no path anywhere in the level can be cut.
    */
   canBlock(cx: number, cy: number) {
-    const open: boolean[] = RING.map(([dx, dy]) => this.walkable(cx + dx, cy + dy));
-    // count closed-to-open transitions around the ring; all open is one run
+    const dirs = HEX_DIRS[cy & 1] as readonly (readonly [number, number])[];
+    const open: boolean[] = dirs.map(([dx, dy]) => this.walkable(cx + dx, cy + dy));
     let runs = 0;
-    for (let k = 0; k < 8; k++) if (open[k] && !open[(k + 7) % 8]) runs++;
+    for (let k = 0; k < 6; k++) if (open[k] && !open[(k + 5) % 6]) runs++;
     return runs <= 1;
   }
 
@@ -172,7 +189,9 @@ export class LevelBuilder {
       const c = queue[head++] as number;
       const x = c % this.w;
       const y = (c - x) / this.w;
-      for (const [dx, dy] of DIR4) {
+      const dirs = HEX_DIRS[y & 1] as readonly (readonly [number, number])[];
+      for (let d = 0; d < 6; d++) {
+        const [dx, dy] = dirs[d] as readonly [number, number];
         const nx = x + dx;
         const ny = y + dy;
         if (!this.walkable(nx, ny)) continue;
@@ -192,6 +211,15 @@ export class LevelBuilder {
     start: { x: number; z: number },
     exit: { x: number; z: number },
   ): Level {
+    // Convert cell-space coordinates (cx + 0.5, cy + 0.5) to exact hexagonal world-space coordinates.
+    const toHexPt = (x: number, z: number) => {
+      const col = Math.floor(x);
+      const row = Math.floor(z);
+      const c = hexToWorld(col, row);
+      const ox = (x - (col + 0.5)) * HEX_W * 0.65;
+      const oz = (z - (row + 0.5)) * HEX_ROW * 0.65;
+      return { x: r2(c.x + ox), z: r2(c.z + oz) };
+    };
     return {
       v: GENERATOR_VERSION,
       theme,
@@ -203,12 +231,12 @@ export class LevelBuilder {
       surface: Array.from(this.surface),
       rooms: this.rooms,
       links: this.links,
-      props: this.props,
-      lights: this.lights,
-      spawns: this.spawns,
-      stations: this.stations,
-      start,
-      exit,
+      props: this.props.map((p) => ({ ...p, ...toHexPt(p.x, p.z) })),
+      lights: this.lights.map((l) => ({ ...l, ...toHexPt(l.x, l.z) })),
+      spawns: this.spawns.map((s) => ({ ...s, ...toHexPt(s.x, s.z) })),
+      stations: this.stations.map((s) => ({ ...s, ...toHexPt(s.x, s.z) })),
+      start: toHexPt(start.x, start.z),
+      exit: toHexPt(exit.x, exit.z),
     };
   }
 }

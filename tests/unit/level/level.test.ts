@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
+import { worldToHex } from '../../../src/sim/hex';
 import { generateSector, sectorParams } from '../../../src/sim/level/generate';
 import {
   buildLevel,
@@ -29,7 +30,10 @@ const GOLDEN_CASES: [string, Parameters<typeof buildLevel>][] = [
   ['reference', ['reference', 7, 0]],
 ];
 
-const cell = (x: number, z: number) => [Math.floor(x), Math.floor(z)] as const;
+const cell = (x: number, z: number) => {
+  const { col, row } = worldToHex(x, z);
+  return [col, row] as const;
+};
 
 describe('Levels are validated data', () => {
   test('Hub passes the schema', () => {
@@ -46,7 +50,12 @@ describe('Levels are validated data', () => {
   test('hub stations have 2 m of free floor in front and are spread out', () => {
     const hub = buildLevel('hub', 7, 0);
     const solid = new Set(
-      hub.props.filter((p) => p.solid).map((p) => `${Math.floor(p.x)},${Math.floor(p.z)}`),
+      hub.props
+        .filter((p) => p.solid)
+        .map((p) => {
+          const { col, row } = worldToHex(p.x, p.z);
+          return `${col},${row}`;
+        }),
     );
     for (const s of hub.stations) {
       const [cx, cy] = cell(s.x, s.z);
@@ -75,7 +84,12 @@ describe('Levels are validated data', () => {
     expect(ref.spawns).toHaveLength(0);
     expect(ref.lights.length).toBeGreaterThanOrEqual(5);
     expect(new Set(ref.lights.map((l) => l.flicker)).size).toBeGreaterThanOrEqual(4);
-    expect(ref.start).toEqual({ x: 12, z: 12 });
+    const startCell = worldToHex(ref.start.x, ref.start.z);
+    expect(startCell.col).toBeGreaterThanOrEqual(11);
+    expect(startCell.col).toBeLessThanOrEqual(12);
+    expect(startCell.row).toBeGreaterThanOrEqual(11);
+    expect(startCell.row).toBeLessThanOrEqual(12);
+    expect(isFloor(ref, startCell.col, startCell.row)).toBe(true);
     expect(ref.surface.filter((s) => s === Surface.ASPHALT).length).toBe(22 * 22);
   });
 

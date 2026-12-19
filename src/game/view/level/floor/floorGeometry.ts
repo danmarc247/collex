@@ -1,11 +1,12 @@
 /**
- * Floor geometry: one flat mesh per surface kind.
+ * True hexagonal floor geometry: one flat mesh per surface kind.
  *
- * Cells of one kind are merged row by row into long quads (a run of 12 asphalt cells is one
- * quad, two triangles). UVs are not stored: floor materials derive them from world position, so
- * texture scale and paint lookup are seamless across runs and kinds.
+ * Every floor hex cell (col, row) of surface `kind` is built as a 6-triangle pointy-top
+ * hexagon centred at `hexToWorld(col, row)`. Adjacent hexes share exact edge coordinates,
+ * so different surfaces meet cleanly along 60/120-degree hexagonal seams.
  */
 import * as THREE from 'three/webgpu';
+import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld } from '../../../../sim/hex';
 import { cellIndex, type Level, Tile } from '../../../../sim/level/schema';
 
 /** Surface kinds present on floor cells, in ascending order. */
@@ -17,27 +18,28 @@ export function floorKinds(level: Level): number[] {
   return [...seen].sort((a, b) => a - b);
 }
 
-/** Merged quads of all floor cells of surface `kind`. Null when there are none. */
+/** True hexagonal mesh of all floor cells of surface `kind`. Null when there are none. */
 export function buildFloorGeometry(level: Level, kind: number): THREE.BufferGeometry | null {
   const pos: number[] = [];
   const idx: number[] = [];
-  const isKind = (cx: number, cy: number) => {
-    const i = cellIndex(level, cx, cy);
-    return level.tiles[i] === Tile.FLOOR && (level.surface[i] ?? 0) === kind;
-  };
-  for (let cy = 0; cy < level.h; cy++) {
-    let cx = 0;
-    while (cx < level.w) {
-      if (!isKind(cx, cy)) {
-        cx++;
-        continue;
+  const c = { x: 0, z: 0 };
+
+  for (let row = 0; row < level.h; row++) {
+    for (let col = 0; col < level.w; col++) {
+      const i = cellIndex(level, col, row);
+      if (level.tiles[i] !== Tile.FLOOR || (level.surface[i] ?? 0) !== kind) continue;
+      hexToWorld(col, row, c);
+      const baseV = pos.length / 3;
+      // Centre vertex.
+      pos.push(c.x, 0, c.z);
+      // 6 outer corners (clockwise from -30 deg in XZ).
+      for (let k = 0; k < 6; k++) {
+        pos.push(c.x + (HEX_CORNER_X[k] as number), 0, c.z + (HEX_CORNER_Z[k] as number));
       }
-      const start = cx;
-      while (cx < level.w && isKind(cx, cy)) cx++;
-      const v = pos.length / 3;
-      // Counter-clockwise seen from above (+y): normal up.
-      pos.push(start, 0, cy, start, 0, cy + 1, cx, 0, cy + 1, cx, 0, cy);
-      idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      // CCW seen from above (+y) -> normal +y.
+      for (let k = 0; k < 6; k++) {
+        idx.push(baseV, baseV + 1 + ((k + 1) % 6), baseV + 1 + k);
+      }
     }
   }
   if (pos.length === 0) return null;

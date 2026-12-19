@@ -4,6 +4,7 @@
  */
 import { attribute, cameraViewMatrix, cos, float, normalize, sin, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { HEX_APOTHEM, hexToWorld } from '../../../../sim/hex';
 import { type Level, Tile } from '../../../../sim/level/schema';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
@@ -26,8 +27,9 @@ export function createLitter(level: Level, count: number, u: LevelUniforms): Air
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const cell = floors[Math.floor(rng() * floors.length)] ?? 0;
-    const x = (cell % level.w) + rng();
-    const z = Math.floor(cell / level.w) + rng();
+    const wpos = hexToWorld(cell % level.w, Math.floor(cell / level.w));
+    const x = wpos.x + (rng() - 0.5) * HEX_APOTHEM * 1.4;
+    const z = wpos.z + (rng() - 0.5) * HEX_APOTHEM * 1.4;
     batch.set('aPiece', i, x, z, rng() * 6.283, 0.12 + rng() * 0.16);
     c.setHex(SHADES[Math.floor(rng() * SHADES.length)] ?? 0x8a8678);
     batch.set('aShade', i, c.r, c.g, c.b);

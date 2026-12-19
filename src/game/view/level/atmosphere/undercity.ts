@@ -22,6 +22,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
+import { hexWorldBounds, worldToHex } from '../../../../sim/hex';
 import type { Level } from '../../../../sim/level/schema';
 import { seedOf, viewRng } from '../rng';
 import type { LevelUniforms } from '../uniforms';
@@ -81,16 +82,16 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
   inst.name = 'undercity-piers';
   inst.frustumCulled = false;
 
+  const { worldW, worldH } = hexWorldBounds(level.w, level.h);
   const dummy = new THREE.Object3D();
-  const cx = level.w * 0.5;
-  const cz = level.h * 0.5;
+  const cx = worldW * 0.5;
+  const cz = worldH * 0.5;
   let placed = 0;
   for (let i = 0; i < count * 3 && placed < count; i++) {
-    const x = range(-margin, level.w + margin);
-    const z = range(-margin, level.h + margin);
+    const x = range(-margin, worldW + margin);
+    const z = range(-margin, worldH + margin);
     // Keep a narrow chasm between playable sector walls and surrounding undercity piers.
-    const gx = Math.floor(x);
-    const gz = Math.floor(z);
+    const { col: gx, row: gz } = worldToHex(x, z);
     let nearPlay = false;
     for (let dz0 = -2; dz0 <= 2 && !nearPlay; dz0++) {
       for (let dx0 = -2; dx0 <= 2; dx0++) {
@@ -107,8 +108,8 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
     const w = range(2.4, 6.5);
     const d = range(2.4, 6.5);
     // Keep piers near enough to be seen around the sector perimeter.
-    const dx = Math.abs(x - cx) - level.w * 0.5;
-    const dz = Math.abs(z - cz) - level.h * 0.5;
+    const dx = Math.abs(x - cx) - worldW * 0.5;
+    const dz = Math.abs(z - cz) - worldH * 0.5;
     if (dx > margin * 0.9 && dz > margin * 0.9) continue;
 
     dummy.position.set(x, topY - h * 0.5, z);
@@ -131,7 +132,7 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
   meshes.push(inst);
 
   // 2. Drifting neon undercity mist sheet deep below the playfield.
-  const hazeGeo = new THREE.PlaneGeometry(level.w + margin * 2.5, level.h + margin * 2.5);
+  const hazeGeo = new THREE.PlaneGeometry(worldW + margin * 2.5, worldH + margin * 2.5);
   hazeGeo.rotateX(-Math.PI / 2);
   geos.push(hazeGeo);
 

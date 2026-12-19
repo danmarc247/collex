@@ -1,18 +1,21 @@
+import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level/schema';
 import type { NavGrid } from './sim';
 import { NAV } from './tuning';
 
 export const UNREACHABLE = 0xffff;
 
-/** Cell index of a world point, or -1 outside the grid. */
+const tmpHex = { col: 0, row: 0 };
+const tmpWorld = { x: 0, z: 0 };
+
+/** Hex cell index of a world point, or -1 outside the grid. */
 export function cellAt(grid: { w: number; h: number }, x: number, z: number): number {
-  const cx = Math.floor(x);
-  const cz = Math.floor(z);
-  if (cx < 0 || cz < 0 || cx >= grid.w || cz >= grid.h) return -1;
-  return cz * grid.w + cx;
+  const { col, row } = worldToHex(x, z, tmpHex);
+  if (col < 0 || row < 0 || col >= grid.w || row >= grid.h) return -1;
+  return row * grid.w + col;
 }
 
-/** Walkability per cell: floor without an unbroken solid prop. `brokenProps` holds level.props indices. */
+/** Walkability per hex cell: floor without an unbroken solid prop. */
 export function buildNav(level: Level, brokenProps?: ReadonlySet<number>): NavGrid {
   const n = level.w * level.h;
   const walk = new Uint8Array(n);
@@ -33,7 +36,7 @@ export function walkable(nav: NavGrid, x: number, z: number): boolean {
   return c >= 0 && nav.walk[c] === 1;
 }
 
-// Dial's algorithm with four rotating buckets (edge costs are 2 and 3).
+// Dial's algorithm with 4 rotating buckets (uniform hex edge cost = NAV.straight = 2).
 const buckets: number[][] = [[], [], [], []];
 let pending = 0;
 
@@ -46,8 +49,7 @@ function relax(out: Uint16Array, n: number, cost: number): void {
 }
 
 /**
- * Fills `out` with the travel cost from every cell to `goal` (2 per straight step, 3 per diagonal, no
- * corner cutting), UNREACHABLE beyond `maxCost` or when blocked.
+ * Fills `out` with the hex travel cost from every cell to `goal` across the 6 true hex neighbours.
  */
 export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost: number): void {
   out.fill(UNREACHABLE);
@@ -62,25 +64,18 @@ export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost:
     for (let i = 0; i < b.length; i++) {
       const c = b[i] as number;
       if (out[c] !== cur) continue;
+      const ns = cur + NAV.straight;
+      if (ns > maxCost) continue;
       const cx = c % w;
       const cz = (c - cx) / w;
-      const e = cx + 1 < w && walk[c + 1] === 1;
-      const wst = cx > 0 && walk[c - 1] === 1;
-      const s = cz + 1 < h && walk[c + w] === 1;
-      const nn = cz > 0 && walk[c - w] === 1;
-      const ns = cur + NAV.straight;
-      const nd = cur + NAV.diagonal;
-      if (ns <= maxCost) {
-        if (e) relax(out, c + 1, ns);
-        if (wst) relax(out, c - 1, ns);
-        if (s) relax(out, c + w, ns);
-        if (nn) relax(out, c - w, ns);
-      }
-      if (nd <= maxCost) {
-        if (e && s && walk[c + w + 1] === 1) relax(out, c + w + 1, nd);
-        if (e && nn && walk[c - w + 1] === 1) relax(out, c - w + 1, nd);
-        if (wst && s && walk[c + w - 1] === 1) relax(out, c + w - 1, nd);
-        if (wst && nn && walk[c - w - 1] === 1) relax(out, c - w - 1, nd);
+      const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+      for (let d = 0; d < 6; d++) {
+        const pair = dirs[d] as readonly [number, number];
+        const nx = cx + pair[0];
+        const nz = cz + pair[1];
+        if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+        const ni = nz * w + nx;
+        if (walk[ni] === 1) relax(out, ni, ns);
       }
     }
     pending -= b.length;
@@ -89,7 +84,7 @@ export function fillField(nav: NavGrid, goal: number, out: Uint16Array, maxCost:
   for (const b of buckets) b.length = 0;
 }
 
-/** Rebuilds the flow field toward the player's cell when that cell changed. */
+/** Rebuilds the flow field toward the player's hex cell when that cell changed. */
 export function updateFlow(nav: NavGrid, px: number, pz: number): void {
   const c = cellAt(nav, px, pz);
   if (c === nav.target) return;
@@ -103,8 +98,8 @@ export function invalidateFlow(nav: NavGrid): void {
 }
 
 /**
- * Direction (unit vector) to descend `field` from a point: toward the centre of the cheapest neighbour
- * cell. Returns false when the cell is unreachable or already the goal.
+ * Direction (unit vector) to descend `field` from a point: toward the world centre of the cheapest
+ * of the 6 hex neighbours. Returns false when unreachable or already at the goal.
  */
 export function descend(
   nav: NavGrid,
@@ -112,7 +107,7 @@ export function descend(
   x: number,
   z: number,
   out: { x: number; z: number },
-) {
+): boolean {
   const c = cellAt(nav, x, z);
   if (c < 0) return false;
   const here = field[c] as number;
@@ -120,36 +115,35 @@ export function descend(
   const { w, h, walk } = nav;
   const cx = c % w;
   const cz = (c - cx) / w;
+  const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
   let best = here;
-  let bx = 0;
-  let bz = 0;
-  for (let dz = -1; dz <= 1; dz++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx === 0 && dz === 0) continue;
-      const nx = cx + dx;
-      const nz = cz + dz;
-      if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-      const n = nz * w + nx;
-      if (walk[n] !== 1) continue;
-      if (dx !== 0 && dz !== 0 && (walk[c + dx] !== 1 || walk[c + dz * w] !== 1)) continue;
-      const v = field[n] as number;
-      if (v < best) {
-        best = v;
-        bx = nx;
-        bz = nz;
-      }
+  let bx = cx;
+  let bz = cz;
+  for (let d = 0; d < 6; d++) {
+    const pair = dirs[d] as readonly [number, number];
+    const nx = cx + pair[0];
+    const nz = cz + pair[1];
+    if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+    const n = nz * w + nx;
+    if (walk[n] !== 1) continue;
+    const v = field[n] as number;
+    if (v < best) {
+      best = v;
+      bx = nx;
+      bz = nz;
     }
   }
   if (best === here) return false;
-  const tx = bx + 0.5 - x;
-  const tz = bz + 0.5 - z;
+  const pt = hexToWorld(bx, bz, tmpWorld);
+  const tx = pt.x - x;
+  const tz = pt.z - z;
   const len = Math.hypot(tx, tz) || 1;
   out.x = tx / len;
   out.z = tz / len;
   return true;
 }
 
-/** True when no wall cell lies on the segment between the two points (grid traversal). */
+/** True when no wall hex lies on the segment between the two world points. */
 export function lineOfSight(
   nav: NavGrid,
   level: Level,
@@ -159,31 +153,15 @@ export function lineOfSight(
   bz: number,
 ): boolean {
   const { w, h } = nav;
-  let cx = Math.floor(ax);
-  let cz = Math.floor(az);
-  const ex = Math.floor(bx);
-  const ez = Math.floor(bz);
   const dx = bx - ax;
   const dz = bz - az;
-  const stepX = dx > 0 ? 1 : -1;
-  const stepZ = dz > 0 ? 1 : -1;
-  const tDx = dx !== 0 ? Math.abs(1 / dx) : Number.POSITIVE_INFINITY;
-  const tDz = dz !== 0 ? Math.abs(1 / dz) : Number.POSITIVE_INFINITY;
-  let tMaxX = dx !== 0 ? (dx > 0 ? cx + 1 - ax : ax - cx) * tDx : Number.POSITIVE_INFINITY;
-  let tMaxZ = dz !== 0 ? (dz > 0 ? cz + 1 - az : az - cz) * tDz : Number.POSITIVE_INFINITY;
-  for (let guard = 0; guard < 4 * (w + h); guard++) {
-    if (cx < 0 || cz < 0 || cx >= w || cz >= h) return false;
-    if (level.tiles[cz * w + cx] === Tile.WALL) return false;
-    if (cx === ex && cz === ez) return true;
-    if (tMaxX < tMaxZ) {
-      if (tMaxX > 1) return true;
-      tMaxX += tDx;
-      cx += stepX;
-    } else {
-      if (tMaxZ > 1) return true;
-      tMaxZ += tDz;
-      cz += stepZ;
-    }
+  const dist = Math.hypot(dx, dz);
+  const steps = Math.max(1, Math.ceil(dist / (HEX_R * 0.45)));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const { col, row } = worldToHex(ax + dx * t, az + dz * t, tmpHex);
+    if (col < 0 || row < 0 || col >= w || row >= h) return false;
+    if (level.tiles[row * w + col] === Tile.WALL) return false;
   }
   return true;
 }

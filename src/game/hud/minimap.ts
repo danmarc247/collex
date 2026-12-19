@@ -8,6 +8,7 @@
  * x' = dx cos a - dz sin a, y' = dx sin a + dz cos a with a = azimuth. If the game's
  * camera turns the other way, flip MINIMAP.rotationSign.
  */
+import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld, hexWorldBounds } from '../../sim/hex';
 import { h } from './dom';
 import type { Part } from './part';
 import type { HudState, MinimapDot } from './state';
@@ -82,29 +83,43 @@ export function createMinimap(): Part {
   let cacheKey = '';
   let cache: HTMLCanvasElement | null = null;
 
+  const CACHE_PPM = 4;
+
   function rebuild(s: HudState): void {
     const { w, h: ht, tiles } = s.map;
     if (w <= 0 || ht <= 0) {
       cache = null;
       return;
     }
+    const { worldW, worldH } = hexWorldBounds(w, ht);
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = ht;
+    c.width = Math.max(4, Math.ceil(worldW * CACHE_PPM));
+    c.height = Math.max(4, Math.ceil(worldH * CACHE_PPM));
     const cx = c.getContext('2d');
     if (!cx) return;
-    const img = cx.createImageData(w, ht);
-    const parse = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-    const col = [parse(MINIMAP.void), parse(MINIMAP.floor), parse(MINIMAP.wall)];
-    for (let i = 0; i < w * ht; i++) {
-      const t = Math.max(0, Math.min(2, tiles[i] ?? 0));
-      const [r, g, b] = col[t] as number[];
-      img.data[i * 4] = r as number;
-      img.data[i * 4 + 1] = g as number;
-      img.data[i * 4 + 2] = b as number;
-      img.data[i * 4 + 3] = 255;
+    cx.fillStyle = MINIMAP.void;
+    cx.fillRect(0, 0, c.width, c.height);
+    const pt = { x: 0, z: 0 };
+    const fillHex = (col: number, row: number, color: string) => {
+      hexToWorld(col, row, pt);
+      cx.fillStyle = color;
+      cx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const px = (pt.x + (HEX_CORNER_X[k] as number)) * CACHE_PPM;
+        const py = (pt.z + (HEX_CORNER_Z[k] as number)) * CACHE_PPM;
+        if (k === 0) cx.moveTo(px, py);
+        else cx.lineTo(px, py);
+      }
+      cx.closePath();
+      cx.fill();
+    };
+    for (let row = 0; row < ht; row++) {
+      for (let col = 0; col < w; col++) {
+        const t = tiles[row * w + col] ?? 0;
+        if (t === 1) fillHex(col, row, MINIMAP.floor);
+        else if (t === 2) fillHex(col, row, MINIMAP.wall);
+      }
     }
-    cx.putImageData(img, 0, 0);
     cache = c;
   }
 
@@ -127,13 +142,14 @@ export function createMinimap(): Part {
       ctx.fillRect(0, 0, size, size);
       const half = size / 2;
       if (cache) {
-        ctx.imageSmoothingEnabled = false;
-        // world (x, z) -> canvas: translate(half) * R(a) * scale * (p - me)
+        ctx.imageSmoothingEnabled = true;
+        // world (x, z) -> canvas: translate(half) * R(a) * scale * (p - me), cache is CACHE_PPM px/m.
+        const k = sc / CACHE_PPM;
         ctx.setTransform(
-          cos * sc,
-          sin * sc,
-          -sin * sc,
-          cos * sc,
+          cos * k,
+          sin * k,
+          -sin * k,
+          cos * k,
           half - (cos * s.me.x - sin * s.me.z) * sc,
           half - (sin * s.me.x + cos * s.me.z) * sc,
         );

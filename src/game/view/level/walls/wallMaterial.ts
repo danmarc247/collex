@@ -82,36 +82,17 @@ export function createWallMaterial(
     .mul(float(1).sub(streak.mul(0.6)))
     .mul(float(1).sub(relief.mul(0.6)));
 
-  // Top: poured concrete slab with expansion joints, subtle damp sheen, and double-bevel coping.
+  // Top: gritty rain-darkened hexagonal concrete slab with a subtle wet steel bevel along exposed edges.
   const e = attribute('aExpose', 'vec4');
-  const w = WALLS.edgeWidth;
-  const edgeN = e.x.mul(smoothstep(w, 0, wuv.y));
-  const edgeE = e.y.mul(smoothstep(w, 0, float(1).sub(wuv.x)));
-  const edgeS = e.z.mul(smoothstep(w, 0, float(1).sub(wuv.y)));
-  const edgeW = e.w.mul(smoothstep(w, 0, wuv.x));
-  const edge = max(max(edgeN, edgeE), max(edgeS, edgeW));
-  const innerW = w * 2.6;
-  const innerN = e.x.mul(smoothstep(innerW, w * 1.1, wuv.y)).mul(smoothstep(w * 0.7, w * 1.1, wuv.y));
-  const innerE = e.y
-    .mul(smoothstep(innerW, w * 1.1, float(1).sub(wuv.x)))
-    .mul(smoothstep(w * 0.7, w * 1.1, float(1).sub(wuv.x)));
-  const innerS = e.z
-    .mul(smoothstep(innerW, w * 1.1, float(1).sub(wuv.y)))
-    .mul(smoothstep(w * 0.7, w * 1.1, float(1).sub(wuv.y)));
-  const innerWEdge = e.w.mul(smoothstep(innerW, w * 1.1, wuv.x)).mul(smoothstep(w * 0.7, w * 1.1, wuv.x));
-  const innerLine = max(max(innerN, innerE), max(innerS, innerWEdge));
-  const topJoint = max(
-    smoothstep(0.03, 0.0, fract(positionWorld.x.mul(0.5)).min(fract(positionWorld.x.mul(0.5)).oneMinus())),
-    smoothstep(0.03, 0.0, fract(positionWorld.z.mul(0.5)).min(fract(positionWorld.z.mul(0.5)).oneMinus())),
-  );
-  const topNoise = mx_noise_float(positionWorld.xz.mul(0.65)).mul(0.18).add(0.91);
+  const edge = smoothstep(0.88, 0.99, e.x).mul(0.5);
+  const innerLine = smoothstep(0.72, 0.82, e.x).mul(smoothstep(0.88, 0.82, e.x));
+  const topNoise = mx_noise_float(positionWorld.xz.mul(0.85)).mul(0.28).add(0.82);
   const top = new THREE.Color(WALLS.topColor);
   const edgeCol = new THREE.Color(WALLS.edgeColor);
   const slabCol = vec3(top.r, top.g, top.b)
     .mul(topNoise)
-    .mul(float(1).sub(topJoint.mul(0.45)))
     .mul(float(1).sub(innerLine.mul(0.35)));
-  const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b), edge);
+  const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(topNoise), edge);
 
   // Syd Mead / Blade Runner recessed flickering neon conduit strip along wall mid-line (y ~ 1.45 m).
   const stripBand = smoothstep(0.055, 0.012, y.sub(1.45).abs()).mul(side);

@@ -1,4 +1,4 @@
-import { DIR4, RING } from './builder';
+import { HEX_DIRS, worldToHex } from '../hex';
 import type { Level } from './schema';
 import { LevelSchema, Surface, Tile } from './schema';
 import { MAX_LIGHTS, MAX_SPAWNS, SPAWN_CLEAR_RADIUS } from './tuning';
@@ -22,21 +22,31 @@ export function validateLevel(level: Level): { ok: boolean; errors: string[] } {
 
   const inside = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < w && cy < h;
   const tile = (cx: number, cy: number) => (inside(cx, cy) ? (tiles[cy * w + cx] as number) : Tile.VOID);
-  const floorAt = (x: number, z: number) => tile(Math.floor(x), Math.floor(z)) === Tile.FLOOR;
-  const cellOf = (x: number, z: number) => Math.floor(z) * w + Math.floor(x);
+  const floorAt = (x: number, z: number) => {
+    const { col, row } = worldToHex(x, z);
+    return tile(col, row) === Tile.FLOOR;
+  };
+  const cellOf = (x: number, z: number) => {
+    const { col, row } = worldToHex(x, z);
+    return row * w + col;
+  };
 
-  // floor enclosed by walls, with a surface
-  for (let cy = 0; cy < h; cy++)
+  // floor enclosed by walls (6-hex-neighbourhood), with a surface
+  for (let cy = 0; cy < h; cy++) {
+    const dirs = HEX_DIRS[cy & 1] as readonly (readonly [number, number])[];
     for (let cx = 0; cx < w; cx++) {
       if (tile(cx, cy) !== Tile.FLOOR) continue;
       if (surface[cy * w + cx] === Surface.NONE) errors.push(`floor (${cx},${cy}) has no surface`);
-      for (const [dx, dy] of RING)
+      for (let d = 0; d < 6; d++) {
+        const [dx, dy] = dirs[d] as readonly [number, number];
         if (tile(cx + dx, cy + dy) === Tile.VOID) {
           errors.push(`floor (${cx},${cy}) touches void`);
           break;
         }
+      }
       if (errors.length > 20) return { ok: false, errors };
     }
+  }
 
   const solid = new Uint8Array(w * h);
   level.props.forEach((p, i) => {
@@ -73,7 +83,9 @@ export function validateLevel(level: Level): { ok: boolean; errors: string[] } {
     const c = queue[head++] as number;
     const cx = c % w;
     const cy = (c - cx) / w;
-    for (const [dx, dy] of DIR4) {
+    const dirs = HEX_DIRS[cy & 1] as readonly (readonly [number, number])[];
+    for (let d = 0; d < 6; d++) {
+      const [dx, dy] = dirs[d] as readonly [number, number];
       const nx = cx + dx;
       const ny = cy + dy;
       if (tile(nx, ny) !== Tile.FLOOR) continue;

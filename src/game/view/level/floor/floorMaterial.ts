@@ -34,6 +34,7 @@ import { rainRipples } from '../../../../engine/fx/ripples';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { puddleMask } from '../../../../engine/fx/wetness';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import { HEX_ROW, HEX_W } from '../../../../sim/hex';
 import type { PaintLayer } from '../paint/paintLayer';
 import { type FloorLook, PAINT, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -72,8 +73,8 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const nt = texture(maps.normal, uvT).xyz.mul(2).sub(1);
   const groundN = vec3(nt.x.mul(look.normalScale), nt.y.mul(look.normalScale), nt.z);
 
-  // 2. Hexagonal Syd Mead paving slabs + optional grate slots.
-  const hex = hexGrid(p, 0.72, 0.05);
+  // 2. Hexagonal Syd Mead paving slabs aligned 1:1 with the true 3D hex tile grid + optional grate slots.
+  const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, 0.048);
   const hexGroove = hex.edge.mul(o.flooded ? 0.25 : 0.75);
   const hexVar = hex.hash.mul(0.18).add(0.91);
   let slot: FloatNode = float(0);

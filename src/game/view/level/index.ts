@@ -17,6 +17,7 @@ import * as THREE from 'three/webgpu';
 import { loadPropModel, loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
+import { hexWorldBounds } from '../../../sim/hex';
 import type { Level, PropKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import { Run } from '../../../sim/traits';
@@ -83,7 +84,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   ctx.scene.add(group);
 
   const uniforms = createLevelUniforms();
-  const paint = new PaintLayer(level.w, level.h);
+  const { worldW, worldH } = hexWorldBounds(level.w, level.h);
+  const paint = new PaintLayer(worldW, worldH);
   const mask = createFloorMask(level);
   let env: THREE.RenderTarget | null = null;
   try {

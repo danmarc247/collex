@@ -195,8 +195,9 @@ describe('Weapon attacks', () => {
     const sim = refSim();
     equipWeapon(sim, 'baton');
     invulnerable(sim);
-    spawn(sim, 'understudy', 12, 13.6);
-    const log = run(sim, actions({ attack: true, aimX: 12, aimZ: 20 }), 300);
+    const p = playerPos(sim);
+    spawn(sim, 'understudy', p.x, p.z + 1.5);
+    const log = run(sim, actions({ attack: true, aimX: p.x, aimZ: p.z + 8 }), 300);
     expect(ofType(log, 'static').length).toBeGreaterThan(0);
   });
 });

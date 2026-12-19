@@ -1,4 +1,5 @@
 import { createNoise2D } from 'simplex-noise';
+import { hexDistance } from '../hex';
 import type { Rng } from '../rng';
 import { createRng, deriveSeed } from '../rng';
 import type { Rect } from './builder';
@@ -387,8 +388,15 @@ function carveRoom(
   plywood: number,
 ) {
   const st = room.style;
+  // Non-template procedural rooms carve genuine hexagonal chambers (clipped corners via hexDistance),
+  // while static anchor templates keep their exact authored footprint.
+  const useHexChamber = !room.template && room.w >= 7 && room.h >= 7;
+  const cx = room.x + Math.floor(room.w / 2);
+  const cy = room.y + Math.floor(room.h / 2);
+  const hexRadius = Math.max(3, Math.floor(Math.min(room.w, room.h) * 0.58));
   for (let y = room.y; y < room.y + room.h; y++)
     for (let x = room.x; x < room.x + room.w; x++) {
+      if (useHexChamber && hexDistance(x, y, cx, cy) > hexRadius) continue;
       let s = st.surface;
       if (st.patchAmount > 0 && noise(x * 0.16, y * 0.16) > 1 - st.patchAmount * 2) s = st.patch;
       if (plywood > 0 && ply(x * 0.09, y * 0.09) < -1 + plywood * 2) s = Surface.PLYWOOD;

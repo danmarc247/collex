@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { hexToWorld } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';
 import { buildNav, cellAt, lineOfSight, UNREACHABLE, updateFlow } from '../../../src/sim/nav';
 
@@ -6,28 +7,39 @@ const level = buildLevel('reference', 7, 0);
 
 test('nav: walls and solid props block, floor is walkable', () => {
   const nav = buildNav(level);
-  expect(nav.walk[cellAt(nav, 0.5, 0.5)]).toBe(0);
-  expect(nav.walk[cellAt(nav, 12.5, 12.5)]).toBe(1);
-  expect(nav.walk[cellAt(nav, 6.5, 7.5)]).toBe(0); // crate
+  const wallPos = hexToWorld(0, 0);
+  const floorPos = hexToWorld(12, 12);
+  expect(nav.walk[cellAt(nav, wallPos.x, wallPos.z)]).toBe(0);
+  expect(nav.walk[cellAt(nav, floorPos.x, floorPos.z)]).toBe(1);
   const crate = level.props.findIndex((p) => p.kind === 'crate');
+  const crateProp = level.props[crate];
+  expect(nav.walk[cellAt(nav, crateProp?.x ?? 0, crateProp?.z ?? 0)]).toBe(0); // crate
   const opened = buildNav(level, new Set([crate]));
-  expect(opened.walk[cellAt(nav, level.props[crate]?.x ?? 0, level.props[crate]?.z ?? 0)]).toBe(1);
+  expect(opened.walk[cellAt(nav, crateProp?.x ?? 0, crateProp?.z ?? 0)]).toBe(1);
 });
 
 test('nav: flow field counts down toward the player and skips walls', () => {
   const nav = buildNav(level);
-  updateFlow(nav, 12.5, 12.5);
-  expect(nav.dist[cellAt(nav, 12.5, 12.5)]).toBe(0);
-  expect(nav.dist[cellAt(nav, 13.5, 12.5)]).toBe(2);
-  expect(nav.dist[cellAt(nav, 13.5, 13.5)]).toBe(3);
-  expect(nav.dist[cellAt(nav, 0.5, 0.5)]).toBe(UNREACHABLE);
+  const center = hexToWorld(12, 12);
+  const east = hexToWorld(13, 12);
+  const southEast = hexToWorld(12, 13);
+  const twoAway = hexToWorld(14, 12);
+  const wallPos = hexToWorld(0, 0);
+  updateFlow(nav, center.x, center.z);
+  expect(nav.dist[cellAt(nav, center.x, center.z)]).toBe(0);
+  expect(nav.dist[cellAt(nav, east.x, east.z)]).toBe(2);
+  expect(nav.dist[cellAt(nav, southEast.x, southEast.z)]).toBe(2);
+  expect(nav.dist[cellAt(nav, twoAway.x, twoAway.z)]).toBe(4);
+  expect(nav.dist[cellAt(nav, wallPos.x, wallPos.z)]).toBe(UNREACHABLE);
   const target = nav.target;
-  updateFlow(nav, 12.7, 12.2);
+  updateFlow(nav, center.x + 0.1, center.z - 0.1);
   expect(nav.target).toBe(target);
 });
 
 test('nav: line of sight stops at walls only', () => {
   const nav = buildNav(level);
-  expect(lineOfSight(nav, level, 2, 2, 20, 20)).toBe(true);
-  expect(lineOfSight(nav, level, 2, 12, -3, 12)).toBe(false);
+  const a = hexToWorld(2, 2);
+  const b = hexToWorld(20, 20);
+  expect(lineOfSight(nav, level, a.x, a.z, b.x, b.z)).toBe(true);
+  expect(lineOfSight(nav, level, a.x, 12, -3, 12)).toBe(false);
 });

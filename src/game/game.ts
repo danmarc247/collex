@@ -7,6 +7,7 @@ import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { createSim, destroySim } from '../sim/create';
 import type { SimEvent } from '../sim/events';
+import { worldToHex } from '../sim/hex';
 import type { Zone } from '../sim/level/schema';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
@@ -418,8 +419,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function mixFor(p: { x: number; z: number }): AudioMix {
     const r = run();
     const zones: Partial<Record<Zone, number>> = {};
-    const cx = Math.floor(p.x);
-    const cz = Math.floor(p.z);
+    const { col: cx, row: cz } = worldToHex(p.x, p.z);
     const room = sim.level.rooms.find((m) => cx >= m.x && cx < m.x + m.w && cz >= m.y && cz < m.y + m.h);
     if (room) zones[room.zone] = 1;
     let awake = 0;
