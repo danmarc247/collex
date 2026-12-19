@@ -160,3 +160,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-35.jpg` — Pattern Reference (Concentric Grainy Chromatic Arc-Rings)
 - **Visual:** Concentric counter-rotating circular arc segments separated by pitch-black gaps, filled with heavy analog static grain in silver-white, muted crimson, ochre, emerald, violet, and cyan.
 - **Game Translation:** Use live TSL counter-rotating grainy arc-ring shaders on sector exit portals, hub transit gates, boss arena floor circles, and animated background discs.
+
+## `ref-36.jpg` — Mood Reference (Copper-Rust Ferrofluid / Anisotropic Flow Field)
+- **Visual:** Dense rhythmic waves of directional hair/filament strokes in oxidized copper-rust, bronze, silver-white highlights, and deep velvety black troughs.
+- **Game Translation:** Use animated anisotropic copper-rust / ferrofluid flow-field wave shaders for `foundry` / `amber` industrial slurry channels, chasm floor waves, and metallic directional sheen.
