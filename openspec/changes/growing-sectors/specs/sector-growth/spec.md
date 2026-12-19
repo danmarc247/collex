@@ -1,0 +1,60 @@
+## ADDED Requirements
+
+### Requirement: Sector side follows progress
+A sector SHALL be a square whose side depends on progress: Tenement Row 170 cells, Foundry Vaults 180 cells, Stacks floor 0 186 cells and every deeper Stacks floor 196 cells, the capped side: the side at which the Stacks spawn target reaches the spawn cap. No sector SHALL exceed 320 cells a side.
+
+#### Scenario: First sector is the smallest
+- **WHEN** a Tenement Row sector is generated for seed 7
+- **THEN** its width and height are 170 cells
+
+#### Scenario: Foundry is larger
+- **WHEN** a Foundry Vaults sector is generated for seed 7
+- **THEN** its width and height are 180 cells
+
+#### Scenario: Stacks stop growing at the cap
+- **WHEN** Stacks floors 0 to 14 are generated for seed 7
+- **THEN** floor 0 is 186 cells a side and every floor from 1 on is 196 cells a side
+
+### Requirement: Totals rise with progress
+The spawn target of a sector SHALL be min(600, ceil(floor cells / 100 x theme density)). Over seeds 1 to 40 the median spawn total SHALL be 420 to 520 in Tenement Row, 490 to 590 in Foundry Vaults and 520 to 599 on Stacks floor 0, and on the Stacks the median SHALL not fall from one floor to the next and SHALL be 600 from the capped floor on.
+
+#### Scenario: Three zones in order
+- **WHEN** seeds 1 to 40 are generated for Tenement Row, Foundry Vaults and Stacks floor 0
+- **THEN** the median totals are inside their ranges and rise in that order
+
+#### Scenario: Stacks reach the cap and stay there
+- **WHEN** Stacks floors 0 to 14 are generated for seeds 1 to 40
+- **THEN** each floor's median total is at least that of the floor before, and floors at the capped side hold 600
+
+#### Scenario: Never more than the cap
+- **WHEN** any sector is generated
+- **THEN** it holds at most 600 spawns
+
+### Requirement: Density never falls with depth
+Enemies per 100 floor cells SHALL be at least the Build 136 value of the sector's theme, and on the Stacks the median over seeds 1 to 40 SHALL not be lower on a deeper floor than on a shallower one by more than 8 % (at the capped side the total is fixed at 600 while the floor share still varies a little with depth).
+
+#### Scenario: Not thinner than Build 136
+- **WHEN** seeds 1 to 40 are generated for each theme
+- **THEN** every sector has at least 97 % of its theme's Build 136 density or holds 600 spawns
+
+#### Scenario: Deep floors are not thinner
+- **WHEN** Stacks floors 1, 6 and 12 are generated for seeds 1 to 40
+- **THEN** the median density of floor 12 is at least 92 % of that of floor 6, and that of floor 6 at least 92 % of floor 1
+
+### Requirement: Calm opening
+Spawns added to reach the area target SHALL follow the route-pressure bands of normal placement: a pack whose room has progress below 0.25 gets no extra members and is no larger than the theme's base pack maximum.
+
+#### Scenario: Opening packs stay small
+- **WHEN** seeds 1 to 40 of Tenement Row are generated
+- **THEN** no pack in a room with progress below 0.25 has more members than the tenement base pack maximum
+
+#### Scenario: A new character survives first contact
+- **WHEN** the end-to-end check "the Auditor can hunt, kill, loot and paint the floor" runs unchanged on seed 7
+- **THEN** it passes with at least 3 kills
+
+### Requirement: Sectors stay valid and inside budgets
+Every sector SHALL pass level validation on the first attempt, and generating the largest sector SHALL stay inside the generation budget of `GAME.md`.
+
+#### Scenario: Still valid
+- **WHEN** 300 seeds per theme are generated
+- **THEN** every level passes validation on the first attempt
