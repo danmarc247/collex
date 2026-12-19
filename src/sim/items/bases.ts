@@ -28,10 +28,14 @@ const a = (id: string, name: string, kind: ItemSlot, stats: Stats): BaseDef => (
 });
 
 export const BASES: readonly BaseDef[] = [
-  // Rebar-Halberds: heavy, slow, wide.
-  w('rebar_halberd', 'Rebar Halberd', 'halberd', { damage: 24, attackSpeedPct: -25, splatterPct: 10 }),
-  w('conduit_halberd', 'Conduit Halberd', 'halberd', { damage: 27, attackSpeedPct: -30, splatterPct: 5 }),
-  w('boom_halberd', 'Boom-Pole Halberd', 'halberd', { damage: 22, attackSpeedPct: -20, splatterPct: 15 }),
+  // Sonic Pole-Cannons (class id 'halberd'): heavy, slow, wide.
+  w('rebar_halberd', 'Rebar Pole-Cannon', 'halberd', { damage: 24, attackSpeedPct: -25, splatterPct: 10 }),
+  w('conduit_halberd', 'Conduit Pole-Cannon', 'halberd', { damage: 27, attackSpeedPct: -30, splatterPct: 5 }),
+  w('boom_halberd', 'Boom-Pole Sonic Cannon', 'halberd', {
+    damage: 22,
+    attackSpeedPct: -20,
+    splatterPct: 15,
+  }),
   // Shock-Batons: fast, stagger.
   w('shock_baton', 'Shock Baton', 'baton', { damage: 9, attackSpeedPct: 20, staggerPct: 25 }),
   w('taped_shocker', 'Taped Shocker', 'baton', { damage: 8, attackSpeedPct: 25, staggerPct: 30 }),

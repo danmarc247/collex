@@ -1,219 +1,536 @@
 /**
- * Bespoke Couture-Sci-Fi Hero Mesh for Unit K-04 (ref-48, ref-51, ref-52, ref-53, ref-54).
+ * Unit K-04, the hero (style refs ref-01, ref-48 to ref-54): a lean 7.5-head figure in a gloss-white
+ * bubble helmet with a black mirror visor ringed in cyan, a matte-black sculpted suit with charcoal
+ * carapace plates and bronze seams, one crimson pauldron on the left shoulder, split charcoal
+ * coat-tails lined in crimson, white greaves and dark articulated boots.
  *
- * Replaces the chunky cartoon KayKit mesh on the player while mounting directly onto the
- * live 41-joint animated skeleton bones (hips, spine, chest, head, arms, legs, feet) so all
- * walk/run/strafe/dodge/attack animations drive a sleek, realistic-proportion sci-fi silhouette:
- *  - Gloss-white spherical helmet with pitch-black mirror bubble visor & Sputnik wire antennae
- *  - Matte-black sculpted carapace chest with brushed bronze/titanium seams & dorsal cable pack
- *  - Asymmetric arterial-crimson right shoulder pauldron
- *  - Long split charcoal coat-tails with arterial-crimson inner lining
- *  - Contrasting sleek white armored legs & matte-black articulated combat boots
+ * One skinned mesh, one material, built in code on the hero's own skeleton (hero-rig.ts), which
+ * copies the KayKit rig's animation every frame on lean proportions, keeps the feet on the floor,
+ * puts the left hand on two-handed grips and swings the coat-tails. The KayKit figure stays
+ * loaded and animated underneath but is hidden.
  */
+import {
+  attribute,
+  clamp,
+  color,
+  dot,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  pow,
+  userData,
+  vec3,
+} from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { CharacterRig } from './character';
-import { GeoBuilder } from './prop-geo';
+import {
+  chain,
+  loft,
+  type Paint,
+  type Ring,
+  rigid,
+  ring,
+  roundBox,
+  SkinBuilder,
+  smooth01,
+  sphereCap,
+  thickSheet,
+  type WeightFn,
+  wire,
+} from './hero-geo';
+import { COAT_SEGS, coatPoint, type HeroBoneName, HeroSkeleton } from './hero-rig';
+import { HERO_BODY, HERO_COAT } from './tuning';
+import { WEAPON_GRIP } from './weapons';
 
-const WHITE_SHELL = 0xebedf2;
-const SILVER = 0xb8bec8;
-const CHARCOAL = 0x16181e;
-const MATTE_BLACK = 0x090a0d;
-const BRONZE = 0x8c7456;
-const CRIMSON = 0xd91834;
-const CYAN_LED = 0x38f2ff;
+/** Hero palette (GAME.md paint colours: cyan accent, crimson as the one warm note). */
+const PAINT = {
+  shell: { color: 0xf1f2f4, rough: 0.16, metal: 0.04, coat: 1 },
+  visor: { color: 0x040507, rough: 0.04, metal: 0.7, coat: 1 },
+  suit: { color: 0x121318, rough: 0.62, metal: 0.08 },
+  carapace: { color: 0x262931, rough: 0.34, metal: 0.45, coat: 0.3 },
+  bronze: { color: 0x9a7a52, rough: 0.3, metal: 0.9 },
+  alloy: { color: 0xa3aab4, rough: 0.28, metal: 0.88 },
+  crimson: { color: 0xa50f27, rough: 0.2, metal: 0.25, coat: 1 },
+  lining: { color: 0x7d0c1f, rough: 0.58, metal: 0.05 },
+  coat: { color: 0x1b1d23, rough: 0.5, metal: 0.1, coat: 0.15 },
+  greave: { color: 0xe4e6ea, rough: 0.22, metal: 0.1, coat: 0.8 },
+  boot: { color: 0x0d0e11, rough: 0.4, metal: 0.3 },
+  sole: { color: 0x2a2c31, rough: 0.7, metal: 0.2 },
+  glove: { color: 0x0b0c0f, rough: 0.48, metal: 0.15 },
+  cyan: { color: 0x37e6ff, rough: 0.3, metal: 0, glow: 2.6 },
+} as const satisfies Record<string, Paint>;
 
 export interface HeroVisual {
+  /** Root of the hero figure (child of the rig's lean group). */
   readonly attachments: THREE.Object3D[];
+  readonly mesh: THREE.SkinnedMesh;
+  readonly skeleton: HeroSkeleton;
+  readonly triangles: number;
   dispose(): void;
 }
 
-function makePart(
-  geo: THREE.BufferGeometry,
-  mat: THREE.Material,
-  name: string,
-  pos?: [number, number, number],
-  rot?: [number, number, number],
-): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  m.name = name;
-  if (pos) m.position.set(pos[0], pos[1], pos[2]);
-  if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
-  m.castShadow = true;
-  m.receiveShadow = true;
+const FWD = new THREE.Vector3(0, 0, 1);
+const UPV = new THREE.Vector3(0, 1, 0);
+
+function buildGeometry(h: HeroSkeleton): THREE.BufferGeometry {
+  const b = new SkinBuilder();
+  const P = (n: HeroBoneName) => (h.bind[h.i(n)] as THREE.Vector3).clone();
+  const I = (n: HeroBoneName) => h.i(n);
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+  // --- Torso: one sculpted loft, pelvis to neck. Weights follow the spine joints by height.
+  const spineW = chain(
+    [P('hips'), P('spine'), P('chest'), P('head')],
+    [I('hips'), I('spine'), I('chest')],
+    0.07,
+  );
+  const torso: Ring[] = [
+    { t: 0.0, a: 0.11, b: 0.085, n: 2.2 },
+    { t: 0.08, a: 0.146, b: 0.105, n: 2.4 },
+    { t: 0.21, a: 0.163, b: 0.118, n: 2.5 },
+    { t: 0.33, a: 0.142, b: 0.104, n: 2.3 },
+    { t: 0.46, a: 0.148, b: 0.111, n: 2.4, front: 0.003 },
+    { t: 0.6, a: 0.168, b: 0.124, n: 2.6, front: 0.012 },
+    { t: 0.73, a: 0.183, b: 0.127, n: 2.8, front: 0.017 },
+    { t: 0.83, a: 0.186, b: 0.117, n: 2.9, front: 0.012 },
+    { t: 0.9, a: 0.168, b: 0.1, n: 2.6, front: 0.004 },
+    { t: 0.96, a: 0.11, b: 0.08, n: 2.2 },
+    { t: 1.0, a: 0.07, b: 0.066 },
+  ];
+  b.add(loft(V(0, 0.8, 0), V(0, 1.49, 0), torso, 32, FWD, { start: 0.035 }), PAINT.suit, spineW);
+  // Neck seal: ribbed dark collar up into the helmet.
+  const neckW = chain([P('chest'), P('head'), P('head').add(V(0, 0.2, 0))], [I('chest'), I('head')], 0.035);
+  b.add(
+    loft(
+      V(0, 1.43, -0.005),
+      V(0, 1.56, 0.0),
+      [
+        { t: 0, a: 0.085, b: 0.08 },
+        { t: 0.3, a: 0.062, b: 0.06 },
+        { t: 0.45, a: 0.066, b: 0.064 },
+        { t: 0.6, a: 0.06, b: 0.058 },
+        { t: 0.75, a: 0.064, b: 0.062 },
+        { t: 1, a: 0.058, b: 0.056 },
+      ],
+      20,
+      FWD,
+    ),
+    PAINT.carapace,
+    neckW,
+  );
+  // Carapace: pectoral plates over a bronze V seam, segmented abdomen, dorsal plate.
+  for (const x of [-1, 1]) {
+    b.add(
+      roundBox(
+        V(x * 0.075, 1.322, 0.118),
+        V(0.078, 0.066, 0.026),
+        0.55,
+        10,
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.18, x * 0.3, x * 0.06)),
+      ),
+      PAINT.carapace,
+      spineW,
+    );
+  }
+  b.add(
+    wire(
+      [
+        V(-0.165, 1.3, 0.088),
+        V(-0.08, 1.258, 0.138),
+        V(0, 1.236, 0.15),
+        V(0.08, 1.258, 0.138),
+        V(0.165, 1.3, 0.088),
+      ],
+      0.0055,
+      6,
+    ),
+    PAINT.bronze,
+    spineW,
+  );
+  b.add(wire([V(0, 1.236, 0.15), V(0, 1.36, 0.148), V(0, 1.43, 0.11)], 0.005, 6), PAINT.bronze, spineW);
+  [1.175, 1.115, 1.058].forEach((y, k) => {
+    b.add(
+      roundBox(V(0, y, 0.104 - k * 0.003), V(0.088 - k * 0.006, 0.024, 0.02), 0.5, 8),
+      PAINT.carapace,
+      spineW,
+    );
+  });
+  b.add(roundBox(V(0, 1.29, -0.118), V(0.095, 0.13, 0.03), 0.55, 10), PAINT.carapace, spineW);
+  // Cyan accent: one thin line down the dorsal plate (reads from the top-down camera).
+  b.add(wire([V(0, 1.4, -0.142), V(0, 1.29, -0.15), V(0, 1.17, -0.143)], 0.0045, 6), PAINT.cyan, spineW);
+  // Belt with a bronze buckle.
+  b.add(
+    loft(
+      V(0, 0.985, 0),
+      V(0, 1.025, 0),
+      [
+        { t: 0, a: 0.16, b: 0.121, n: 2.4 },
+        { t: 1, a: 0.155, b: 0.117, n: 2.4 },
+      ],
+      32,
+      FWD,
+    ),
+    PAINT.carapace,
+    spineW,
+  );
+  b.add(roundBox(V(0, 1.005, 0.122), V(0.03, 0.022, 0.008), 0.5, 6), PAINT.bronze, spineW);
+
+  // --- Helmet: gloss-white bubble, black mirror visor with a cyan rim, ear pods, antennae.
+  const head = rigid(I('head'));
+  const hc = P('head').add(V(...HERO_BODY.helmet));
+  const R = 0.132;
+  b.add(roundBox(hc, V(R, R, R), 1, 16), PAINT.shell, head);
+  const vDir = V(0, -0.14, 1).normalize();
+  const vR = R + 0.004;
+  const vA = THREE.MathUtils.degToRad(57);
+  b.add(sphereCap(hc, vR, vDir, vA, 40, 10, 0.014), PAINT.visor, head);
+  b.add(
+    ring(hc.clone().addScaledVector(vDir, vR * Math.cos(vA)), vDir, vR * Math.sin(vA), 0.0035, 48, 6),
+    PAINT.cyan,
+    head,
+  );
+  for (const x of [-1, 1]) {
+    const pod = hc.clone().add(V(x * (R - 0.006), -0.01, -0.01));
+    const podG = new THREE.CylinderGeometry(0.045, 0.045, 0.03, 24, 1);
+    podG.rotateZ(Math.PI / 2);
+    podG.translate(pod.x, pod.y, pod.z);
+    b.add(podG, PAINT.alloy, head);
+    const capG = new THREE.CylinderGeometry(0.028, 0.03, 0.012, 20, 1);
+    capG.rotateZ(Math.PI / 2);
+    capG.translate(pod.x + x * 0.019, pod.y, pod.z);
+    b.add(capG, PAINT.carapace, head);
+  }
+  // Crown ridge over the top, front to back.
+  const ridge: THREE.Vector3[] = [];
+  for (let k = 0; k <= 8; k++) {
+    const a = THREE.MathUtils.degToRad(40 + k * 16);
+    ridge.push(hc.clone().add(V(0, Math.sin(a) * (R + 0.003), Math.cos(a) * (R + 0.003))));
+  }
+  b.add(wire(ridge, 0.007, 8), PAINT.alloy, head);
+  // Swept-back wire antennae (ref-54): two long, one short, from the back of the crown.
+  const ant = (x: number, len: number, rise: number, r: number) => {
+    const base = hc.clone().add(V(x * 0.06, R * 0.62, -R * 0.74));
+    const tip = base.clone().add(V(x * 0.12 * len, rise * len, -len));
+    b.add(wire([base, base.clone().lerp(tip, 0.5), tip], r, 5), PAINT.alloy, head);
+    b.add(roundBox(tip, V(0.007, 0.007, 0.007), 1, 4), PAINT.alloy, head);
+  };
+  ant(1, 0.42, 0.42, 0.0035);
+  ant(-1, 0.36, 0.5, 0.0035);
+  ant(0.3, 0.2, 0.7, 0.003);
+
+  // --- Arms.
+  for (const s of ['l', 'r'] as const) {
+    const A = P(`upperarm${s}`);
+    const E = P(`lowerarm${s}`);
+    const W = P(`wrist${s}`);
+    const H = P(`hand${s}`);
+    const ax = E.clone().sub(A).normalize();
+    const aIn = A.clone().addScaledVector(ax, -0.05);
+    const armW = chain(
+      [aIn, A, E, W, H],
+      [I('chest'), I(`upperarm${s}`), I(`lowerarm${s}`), I(`wrist${s}`)],
+      0.045,
+    );
+    b.add(
+      loft(
+        aIn,
+        E.clone().addScaledVector(ax, 0.02),
+        [
+          { t: 0, a: 0.054, b: 0.056 },
+          { t: 0.22, a: 0.062, b: 0.06 },
+          { t: 0.6, a: 0.05, b: 0.049 },
+          { t: 1, a: 0.043, b: 0.043 },
+        ],
+        20,
+        UPV,
+        { start: 0.02 },
+      ),
+      PAINT.suit,
+      armW,
+    );
+    b.add(
+      loft(
+        E.clone().addScaledVector(ax, -0.01),
+        W.clone().addScaledVector(ax, 0.01),
+        [
+          { t: 0, a: 0.041, b: 0.041 },
+          { t: 0.3, a: 0.043, b: 0.04 },
+          { t: 1, a: 0.031, b: 0.03 },
+        ],
+        18,
+        UPV,
+      ),
+      PAINT.suit,
+      armW,
+    );
+    // Alloy bracer over the forearm.
+    b.add(
+      loft(
+        E.clone().addScaledVector(ax, 0.07),
+        W.clone().addScaledVector(ax, -0.02),
+        [
+          { t: 0, a: 0.044, b: 0.043, n: 2.6 },
+          { t: 0.5, a: 0.046, b: 0.042, n: 2.6 },
+          { t: 1, a: 0.037, b: 0.035, n: 2.6 },
+        ],
+        18,
+        UPV,
+      ),
+      PAINT.alloy,
+      armW,
+    );
+    if (s === 'l')
+      b.add(ring(W.clone().addScaledVector(ax, -0.012), ax, 0.036, 0.006, 24, 6), PAINT.crimson, armW);
+    // Gloved hand closed around a grip (the source rig has no fingers), thumb on top.
+    const handW = chain([W, H, H.clone().addScaledVector(ax, 0.2)], [I(`wrist${s}`), I(`hand${s}`)], 0.02);
+    const q = new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), ax);
+    b.add(
+      roundBox(H.clone().addScaledVector(ax, 0.035), V(0.05, 0.026, 0.042), 0.55, 8, q),
+      PAINT.glove,
+      handW,
+    );
+    b.add(
+      roundBox(
+        H.clone()
+          .addScaledVector(ax, 0.02)
+          .add(V(0, 0.012, 0.035)),
+        V(0.032, 0.014, 0.014),
+        0.7,
+        6,
+        q,
+      ),
+      PAINT.glove,
+      handW,
+    );
+  }
+
+  // --- Crimson pauldron on the left shoulder (two lacquered lames), shared by chest and arm.
+  const padW: WeightFn = () => [I('upperarml'), 0.55, I('chest'), 0.45];
+  const sh = P('upperarml');
+  b.add(
+    sphereCap(sh.clone().add(V(0.012, 0.028, 0)), 0.088, V(0.5, 1, 0), 1.15, 32, 9, 0.012, V(1.22, 1, 0.8)),
+    PAINT.crimson,
+    padW,
+  );
+  b.add(
+    sphereCap(sh.clone().add(V(0.045, -0.006, 0)), 0.078, V(1, 0.45, 0), 0.95, 28, 7, 0.01, V(1.15, 1, 0.8)),
+    PAINT.crimson,
+    padW,
+  );
+  b.add(
+    ring(
+      sh
+        .clone()
+        .add(V(0.012, 0.028, 0))
+        .addScaledVector(V(0.5, 1, 0).normalize(), 0.088 * Math.cos(1.15) * 0.8),
+      V(0.5, 1, 0),
+      0.088 * Math.sin(1.15) * 1.0,
+      0.004,
+      32,
+      5,
+    ),
+    PAINT.bronze,
+    padW,
+  );
+
+  // Right shoulder: a low charcoal deltoid plate (the crimson stays one-sided).
+  const shR = P('upperarmr');
+  b.add(
+    sphereCap(shR.clone().add(V(-0.01, 0.02, 0)), 0.074, V(-0.6, 1, 0), 1.05, 28, 7, 0.01, V(1.15, 1, 0.8)),
+    PAINT.carapace,
+    () => [I('upperarmr'), 0.55, I('chest'), 0.45],
+  );
+
+  // --- Legs: suit thighs, knee caps, white greaves, articulated boots.
+  for (const s of ['l', 'r'] as const) {
+    const J0 = P(`upperleg${s}`);
+    const J1 = P(`lowerleg${s}`);
+    const J2 = P(`foot${s}`);
+    const J3 = P(`toes${s}`);
+    const top = J0.clone().add(V(0, 0.09, 0));
+    const legW = chain(
+      [top, J0, J1, J2, J3],
+      [I('hips'), I(`upperleg${s}`), I(`lowerleg${s}`), I(`foot${s}`)],
+      0.055,
+    );
+    b.add(
+      loft(
+        top,
+        J1.clone().add(V(0, -0.02, 0)),
+        [
+          { t: 0, a: 0.082, b: 0.085 },
+          { t: 0.18, a: 0.088, b: 0.09 },
+          { t: 0.55, a: 0.074, b: 0.078 },
+          { t: 0.9, a: 0.058, b: 0.06 },
+          { t: 1, a: 0.055, b: 0.058 },
+        ],
+        22,
+        FWD,
+      ),
+      PAINT.suit,
+      legW,
+    );
+    b.add(
+      roundBox(J1.clone().add(V(0, 0.005, 0.05)), V(0.042, 0.05, 0.022), 0.6, 8),
+      PAINT.carapace,
+      rigid(I(`lowerleg${s}`)),
+    );
+    const shinW = chain([J1, J2, J3], [I(`lowerleg${s}`), I(`foot${s}`)], 0.035);
+    b.add(
+      loft(
+        J1.clone().add(V(0, 0.01, 0)),
+        J2.clone().add(V(0, 0.02, 0)),
+        [
+          { t: 0, a: 0.056, b: 0.058 },
+          { t: 0.22, a: 0.062, b: 0.067, front: -0.004 },
+          { t: 0.7, a: 0.046, b: 0.049 },
+          { t: 1, a: 0.039, b: 0.041 },
+        ],
+        22,
+        FWD,
+      ),
+      PAINT.greave,
+      shinW,
+    );
+    // Boot: cuff around the ankle, foot shell, toe cap, sole. Weighted foot -> toes across the ball.
+    const bootW: WeightFn = (p) => {
+      const w = smooth01(J3.z - 0.035, J3.z + 0.035, p.z);
+      return w <= 0 ? [I(`foot${s}`), 1, I(`foot${s}`), 0] : [I(`toes${s}`), w, I(`foot${s}`), 1 - w];
+    };
+    b.add(
+      loft(
+        V(J2.x, 0.06, J2.z),
+        V(J2.x, 0.16, J2.z),
+        [
+          { t: 0, a: 0.05, b: 0.058, n: 2.6 },
+          { t: 1, a: 0.045, b: 0.048, n: 2.4 },
+        ],
+        20,
+        FWD,
+        { start: 0 },
+      ),
+      PAINT.boot,
+      shinW,
+    );
+    b.add(roundBox(V(J2.x, 0.05, J2.z + 0.045), V(0.048, 0.05, 0.115), 0.6, 10), PAINT.boot, bootW);
+    b.add(roundBox(V(J2.x, 0.048, J2.z + 0.14), V(0.044, 0.035, 0.045), 0.7, 8), PAINT.carapace, bootW);
+    b.add(roundBox(V(J2.x, 0.009, J2.z + 0.05), V(0.05, 0.009, 0.125), 0.4, 8), PAINT.sole, bootW);
+  }
+
+  // --- Coat-tails: two thick panels (charcoal outside, crimson lining) on the coat rope bones.
+  for (const s of ['l', 'r'] as const) {
+    const joints: THREE.Vector3[] = [];
+    for (let k = 0; k <= COAT_SEGS; k++) joints.push(coatPoint(s, 0.5, k / COAT_SEGS, new THREE.Vector3()));
+    const top = joints[0]?.clone().add(V(0, 0.08, 0)) as THREE.Vector3;
+    const bones = [I('hips')];
+    for (let k = 0; k < COAT_SEGS; k++) bones.push(I(`coat${s}${k as 0 | 1 | 2}`));
+    const along = chain([top, ...joints], bones, 0.05);
+    // Every vertex takes the weights of the panel's centre line at its height.
+    const coatW: WeightFn = (p) => {
+      const v = Math.min(1, Math.max(0, (HERO_COAT.top - p.y) / HERO_COAT.length));
+      return along(coatPoint(s, 0.5, v, new THREE.Vector3()));
+    };
+    const sheet = thickSheet(
+      9,
+      14,
+      (u, v, out) => {
+        coatPoint(s, s === 'l' ? u : 1 - u, v, out);
+      },
+      HERO_COAT.thickness,
+    );
+    b.add(sheet.outer, PAINT.coat, coatW);
+    b.add(sheet.inner, PAINT.lining, coatW);
+  }
+  return b.build();
+}
+
+function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
+  const m = new THREE.MeshPhysicalNodeMaterial();
+  m.name = 'hero-k04';
+  type N = Node<'float'>;
+  const c = attribute('color', 'vec3') as unknown as Node<'vec3'>;
+  const pbr = attribute('pbr', 'vec4') as unknown as Node<'vec4'>;
+  const glow = pbr.w as unknown as N;
+  const flash = userData('flash', 'float') as unknown as N;
+  const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
+  m.colorNode = mix(c.mul(float(1).sub(glow.min(1).mul(0.6))), vec3(1, 1, 1), flash.mul(0.5));
+  m.roughnessNode = pbr.x;
+  m.metalnessNode = pbr.y;
+  m.clearcoatNode = pbr.z;
+  m.clearcoatRoughnessNode = float(0.06);
+  // Cool rim so the dark suit separates from wet dark floors; hit flash on top.
+  m.emissiveNode = c
+    .mul(glow)
+    .add(color(0x6f8fb0).mul(fres.mul(0.22)))
+    .add(vec3(1, 0.95, 0.86).mul(flash.mul(2.4)));
   return m;
 }
 
-function buildHelmetGeo(): THREE.BufferGeometry {
-  // ref-48.jpg + ref-54.jpg: Gloss-white spherical helmet + deep black bubble visor + Sputnik antennae.
-  const b = new GeoBuilder();
-  // Main sleek white helmet dome (slightly elongated front-to-back).
-  b.sphere(0.24, 14, WHITE_SHELL, 0.06, { p: [0, 0.16, -0.01], s: [0.96, 1.02, 1.06] });
-  // Deep pitch-black reflective bubble visor covering the front face (+Z).
-  b.sphere(0.225, 14, MATTE_BLACK, 0.02, { p: [0, 0.155, 0.065], s: [0.88, 0.84, 0.78] });
-  // Subtle forehead brow ridge & metallic crown strip.
-  b.box(0.055, 0.04, 0.34, SILVER, 0, { p: [0, 0.37, -0.02] });
-  // Side circular ear transducer pods.
-  for (const s of [-1, 1] as const) {
-    b.cyl(0.065, 0.065, 0.045, 12, SILVER, 0, { p: [s * 0.22, 0.15, -0.01], r: [0, 0, Math.PI / 2] });
-    b.cyl(0.038, 0.038, 0.052, 10, MATTE_BLACK, 0, { p: [s * 0.225, 0.15, -0.01], r: [0, 0, Math.PI / 2] });
-  }
-  // Swept-back Sputnik thin titanium wire antennae (ref-54.jpg).
-  b.cyl(0.004, 0.007, 0.56, 5, SILVER, 0.2, { p: [-0.12, 0.44, -0.18], r: [-0.55, 0, 0.22] });
-  b.cyl(0.004, 0.007, 0.48, 5, SILVER, 0.2, { p: [0.14, 0.4, -0.16], r: [-0.5, 0, -0.26] });
-  b.cyl(0.003, 0.005, 0.38, 5, CRIMSON, 0.8, { p: [0.02, 0.42, -0.22], r: [-0.72, 0, 0.05] });
-  // Matte-black ribbed neck seal collar.
-  b.cyl(0.14, 0.16, 0.14, 12, CHARCOAL, 0, { p: [0, -0.02, 0] });
-  // Tiny crisp cyan telemetry status pinpoint on temple.
-  b.sphere(0.014, 6, CYAN_LED, 3.2, { p: [0.22, 0.22, 0.05] });
-  return b.build();
-}
-
-function buildChestGeo(): THREE.BufferGeometry {
-  // ref-48.jpg + ref-51.jpg + ref-52.jpg: Matte-black sculpted athletic carapace + crimson right pauldron.
-  const b = new GeoBuilder();
-  // Tapered athletic chest armor.
-  b.box(0.42, 0.44, 0.25, CHARCOAL, 0, { p: [0, 0.18, 0] });
-  // Sculpted matte-black pectoral plates + bronze sternum trim (ref-51.jpg).
-  b.box(0.36, 0.22, 0.27, MATTE_BLACK, 0, { p: [0, 0.24, 0.015] });
-  b.box(0.035, 0.32, 0.285, BRONZE, 0.15, { p: [0, 0.2, 0.01] });
-  b.box(0.3, 0.024, 0.28, BRONZE, 0.15, { p: [0, 0.29, 0.01] });
-  // High architectural tech collar.
-  b.cyl(0.17, 0.2, 0.1, 10, MATTE_BLACK, 0, { p: [0, 0.4, -0.01] });
-  // Asymmetric arterial-crimson right shoulder pauldron (ref-48.jpg).
-  b.sphere(0.145, 10, CRIMSON, 0.2, { p: [-0.26, 0.31, 0], s: [0.95, 0.85, 1.05] });
-  b.box(0.04, 0.06, 0.18, WHITE_SHELL, 0.2, { p: [-0.32, 0.32, 0] });
-  // Sleek matte-black left shoulder pauldron with silver trim.
-  b.sphere(0.13, 10, MATTE_BLACK, 0, { p: [0.25, 0.31, 0], s: [0.9, 0.8, 1.0] });
-  // Compact dorsal telemetry pack + spine LED strip (readable from top-down camera!).
-  b.box(0.24, 0.32, 0.12, MATTE_BLACK, 0, { p: [0, 0.2, -0.17] });
-  b.box(0.025, 0.26, 0.025, WHITE_SHELL, 1.8, { p: [0, 0.2, -0.235] });
-  b.cyl(0.012, 0.012, 0.24, 6, CRIMSON, 0.4, { p: [-0.14, 0.16, -0.18], r: [0.25, 0, 0.15] });
-  return b.build();
-}
-
-function buildHipsAndCoatGeo(): THREE.BufferGeometry {
-  // ref-52.jpg + ref-54.jpg: Slender waist harness + long split charcoal coat-tails with crimson lining.
-  const b = new GeoBuilder();
-  b.box(0.34, 0.18, 0.22, MATTE_BLACK, 0, { p: [0, 0.02, 0] });
-  b.box(0.36, 0.05, 0.24, BRONZE, 0.1, { p: [0, 0.08, 0] });
-  // Split flowing back/side coat-tails (charcoal exterior, arterial-crimson interior lining!).
-  for (const s of [-1, 1] as const) {
-    // Exterior charcoal tail panel.
-    b.box(0.2, 0.68, 0.028, CHARCOAL, 0, {
-      p: [s * 0.14, -0.32, -0.15],
-      r: [0.18, s * 0.22, s * 0.08],
-    });
-    // Crimson inner lining flashing beneath.
-    b.box(0.18, 0.64, 0.014, CRIMSON, 0.28, {
-      p: [s * 0.135, -0.31, -0.132],
-      r: [0.18, s * 0.22, s * 0.08],
-    });
-  }
-  return b.build();
-}
-
-function buildUpperLimbGeo(color: number, radius: number, len: number, dir = 1): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  b.cyl(radius * 0.9, radius, len, 8, color, 0, { p: [0, dir * len * 0.5, 0] });
-  return b.build();
-}
-
-function buildForearmGeo(): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  b.cyl(0.058, 0.072, 0.34, 8, CHARCOAL, 0, { p: [0, -0.17, 0] });
-  // Silver bracer + sharp crimson wrist cuff (ref-53.jpg).
-  b.cyl(0.068, 0.076, 0.16, 8, SILVER, 0, { p: [0, -0.2, 0] });
-  b.cyl(0.072, 0.072, 0.035, 8, CRIMSON, 0.45, { p: [0, -0.28, 0] });
-  return b.build();
-}
-
-function buildShinGeo(): THREE.BufferGeometry {
-  // ref-52.jpg: Sleek contrasting alabaster-white armored lower leg + matte-black knee cap.
-  const b = new GeoBuilder();
-  b.cyl(0.074, 0.092, 0.46, 8, WHITE_SHELL, 0.04, { p: [0, -0.23, 0] });
-  b.box(0.09, 0.1, 0.11, MATTE_BLACK, 0, { p: [0, -0.04, 0.03] });
-  return b.build();
-}
-
-function buildBootGeo(): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  b.box(0.11, 0.09, 0.26, MATTE_BLACK, 0, { p: [0, 0.04, 0.05] });
-  b.box(0.115, 0.025, 0.27, SILVER, 0, { p: [0, 0.01, 0.05] });
-  return b.build();
-}
-
 /**
- * Mounts the sleek couture-sci-fi K-04 mesh onto the live animated skeleton bones
- * and hides the underlying cartoon KayKit mesh.
+ * Builds K-04 on the rig: hides the KayKit figure, adds the hero figure under the rig's lean
+ * group, routes the weapon slots to the hero's hands and copies the pose every mixer update.
  */
 export function attachHeroMesh(rig: CharacterRig): HeroVisual {
-  // Hide the chunky cartoon KayKit geometry while keeping its live 41-bone animation skeleton!
+  const hero = new HeroSkeleton(rig.mesh);
+  const geometry = buildGeometry(hero);
+  const material = createHeroMaterial();
+  const mesh = new THREE.SkinnedMesh(geometry, material);
+  mesh.name = 'k04_body';
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.flash = 0;
+  hero.root.add(mesh);
+  // Positions are in the figure root's bind space; the root is at identity right now.
+  hero.root.updateMatrixWorld(true);
+  mesh.bind(hero.skeleton, new THREE.Matrix4());
+
+  // The rig's root carries the figure scale for the KayKit model; the hero is built in metres.
+  rig.root.updateMatrixWorld(true);
+  const s = rig.root.scale.x || 1;
+  hero.root.scale.setScalar(1 / s);
+  rig.lean.add(hero.root);
   rig.mesh.visible = false;
-
-  // 3 distinct PBR materials for editorial material separation:
-  // 1) Glossy porcelain/ceramic shell & mirror visor (crisp matcap-like specular rim)
-  const ceramicMat = new THREE.MeshStandardNodeMaterial({
-    vertexColors: true,
-    roughness: 0.1,
-    metalness: 0.22,
-  });
-  ceramicMat.name = 'hero-k04-ceramic';
-  // 2) Matte architectural carbon carapace & tailored split coat-tails
-  const carapaceMat = new THREE.MeshStandardNodeMaterial({
-    vertexColors: true,
-    roughness: 0.72,
-    metalness: 0.14,
-  });
-  carapaceMat.name = 'hero-k04-carapace';
-  // 3) Brushed titanium bracers, crimson alloy trim & articulated boots
-  const alloyMat = new THREE.MeshStandardNodeMaterial({
-    vertexColors: true,
-    roughness: 0.24,
-    metalness: 0.82,
-  });
-  alloyMat.name = 'hero-k04-alloy';
-
-  const geos: THREE.BufferGeometry[] = [];
-  const attachments: THREE.Object3D[] = [];
-  const byName = new Map<string, THREE.Bone>();
-  for (const b of rig.bones) byName.set(b.name.toLowerCase(), b);
-
-  const addToBone = (
-    boneName: string,
-    geo: THREE.BufferGeometry,
-    name: string,
-    mat: THREE.Material = carapaceMat,
-  ) => {
-    geos.push(geo);
-    const bone = byName.get(boneName);
-    if (!bone) return;
-    const mesh = makePart(geo, mat, name);
-    bone.add(mesh);
-    attachments.push(mesh);
+  const prevR = rig.handR;
+  const prevL = rig.handL;
+  rig.handR = hero.slotR;
+  rig.handL = hero.slotL;
+  rig.costume = mesh;
+  let weaponName = '';
+  rig.afterUpdate = (dt) => {
+    // Grip of the weapon in the right hand (two-handed weapons pull the left hand onto it).
+    const w = hero.slotR.children[0];
+    const name = w?.name ?? '';
+    if (name !== weaponName) {
+      weaponName = name;
+      const g = WEAPON_GRIP[name.replace(/^weapon_/, '')];
+      hero.grip = g ? { axis: new THREE.Vector3(...g.axis), dist: g.dist } : null;
+    }
+    hero.strideTarget = rig.stride;
+    hero.update(dt);
+    mesh.userData.flash = rig.mesh.userData.flash ?? 0;
+    mesh.castShadow = rig.mesh.castShadow;
   };
-
-  addToBone('head', buildHelmetGeo(), 'k04-helmet', ceramicMat);
-  addToBone('chest', buildChestGeo(), 'k04-chest', carapaceMat);
-  addToBone('hips', buildHipsAndCoatGeo(), 'k04-hips-coat', carapaceMat);
-  addToBone('upperarm.l', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-l', carapaceMat);
-  addToBone('upperarm.r', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-r', carapaceMat);
-  addToBone('lowerarm.l', buildForearmGeo(), 'k04-larm-l', alloyMat);
-  addToBone('lowerarm.r', buildForearmGeo(), 'k04-larm-r', alloyMat);
-  addToBone('upperleg.l', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-l', ceramicMat);
-  addToBone('upperleg.r', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-r', ceramicMat);
-  addToBone('lowerleg.l', buildShinGeo(), 'k04-lleg-l', ceramicMat);
-  addToBone('lowerleg.r', buildShinGeo(), 'k04-lleg-r', ceramicMat);
-  addToBone('foot.l', buildBootGeo(), 'k04-boot-l', alloyMat);
-  addToBone('foot.r', buildBootGeo(), 'k04-boot-r', alloyMat);
+  hero.update(0);
+  const triangles = (geometry.index?.count ?? 0) / 3;
 
   return {
-    attachments,
+    attachments: [hero.root],
+    mesh,
+    skeleton: hero,
+    triangles,
     dispose() {
-      for (const a of attachments) a.removeFromParent();
-      for (const g of geos) g.dispose();
-      ceramicMat.dispose();
-      carapaceMat.dispose();
-      alloyMat.dispose();
+      rig.afterUpdate = null;
+      rig.costume = null;
+      rig.handR = prevR;
+      rig.handL = prevL;
+      for (const c of [...hero.slotR.children, ...hero.slotL.children]) c.removeFromParent();
+      mesh.removeFromParent();
+      hero.dispose();
+      geometry.dispose();
+      material.dispose();
       rig.mesh.visible = true;
     },
   };

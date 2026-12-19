@@ -9,6 +9,18 @@ export type ItemKind = ItemSlot | 'lens' | 'cue' | 'prop';
 export const WEAPON_CLASSES = ['halberd', 'baton', 'shotgun', 'rifle', 'proptool'] as const;
 export type WeaponClass = (typeof WEAPON_CLASSES)[number];
 
+/**
+ * Display name of each weapon class (HUD labels). The ids above are stable save and simulation
+ * keys; these names follow the industrial weapon set the hero carries (ref-49).
+ */
+export const WEAPON_CLASS_NAMES: Record<WeaponClass, string> = {
+  halberd: 'Sonic Pole-Cannon',
+  baton: 'Arc-Baton',
+  shotgun: 'Pneumatic Cannon',
+  rifle: 'Rail-Rifle',
+  proptool: 'Rigged Floodlight',
+};
+
 /** 1 Issue, 2 Field-Modified, 3 Contraband, 4 Auteur Relic, 5 Director's Cut, 6 Unredacted. */
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 

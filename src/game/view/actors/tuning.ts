@@ -71,6 +71,26 @@ export const LOCO = {
 } as const;
 
 /**
+ * K-04's locomotion (animate.ts, hero-rig.ts): ground speed each clip covers at timeScale 1 on the
+ * hero's long legs with the stride warped by `stride`, measured from the stance foot's speed in
+ * the hero capture harness. Clip speed = actual speed / this, so the planted foot does not slide.
+ */
+export const HERO_LOCO = {
+  walkRunSplit: 2.5,
+  /** Stride warp for walking (and backing up) and for running and strafing. */
+  stride: { walk: 2.2, run: 1 },
+  clipSpeed: {
+    Walking_A: 1.62,
+    Walking_Backwards: 1.75,
+    Running_A: 5.2,
+    Running_Strafe_Left: 4.25,
+    Running_Strafe_Right: 4.25,
+  } as Record<string, number>,
+  minScale: 0.6,
+  maxScale: 2.0,
+} as const;
+
+/**
  * Fraction (0..1) of each attack clip at which the blow lands. Attack clips are time-warped so
  * this frame coincides with the simulation's first active step.
  */
@@ -115,6 +135,13 @@ export const CROWD = {
   viewRadius: 2.5,
   /** Beyond this distance actors are hidden. */
   hideDistance: 30,
+  /**
+   * Enemy and corpse figures are built only within `buildDistance` of the focus and go back to the
+   * rig pool beyond `releaseDistance` (hysteresis), so the scene holds the visible crowd, not the
+   * level's population. Between the two a figure is kept but out of the scene graph.
+   */
+  buildDistance: 30,
+  releaseDistance: 36,
 } as const;
 
 /** Hub vendors stand this far behind their station, facing out of it. */
@@ -136,6 +163,84 @@ export const FLOATS = {
 /** Loot labels for item drops within this distance of the focus. */
 export const LOOT_LABEL_RANGE = 12;
 export const LOOT_LABEL_HEIGHT = 1.1;
+
+/**
+ * Unit K-04's body (hero-rig.ts), in metres, T-pose bind: lean 7.5-head proportions for a 1.7 m
+ * figure (head unit 0.227 m; the bubble helmet is a little larger). Lengths are bone to child bone.
+ */
+export const HERO_BODY = {
+  /** Pelvis height; hip joints sit `hip` from it. */
+  hipsY: 0.95,
+  spine: 0.1,
+  chest: 0.2,
+  /** Chest to the base of the skull (helmet pivot). */
+  neck: 0.215,
+  /** Shoulder joint from the chest bone: [out, up]. */
+  shoulder: [0.172, 0.165] as const,
+  upperArm: 0.28,
+  foreArm: 0.255,
+  wrist: 0.035,
+  /** Weapon slot offset from the hand, as a share of the source rig's offset. */
+  slotScale: 0.6,
+  /** Hip joint from the pelvis: [out, up]. */
+  hip: [0.09, -0.045] as const,
+  thigh: 0.425,
+  shin: 0.395,
+  toe: 0.1,
+  /** Boot sole: height of the sole under heel and toe tip, heel behind the ankle, tip past the toes joint. */
+  sole: 0.0,
+  heel: 0.065,
+  toeTip: 0.1,
+  /**
+   * Body contacts with the floor (lying, kneeling): radius around each joint (m). The soles are
+   * contacts too. Helmet centre is given in the head bone's bind frame [x, up, forward].
+   */
+  contact: { hips: 0.11, chest: 0.12, helmet: 0.135, knee: 0.06, elbow: 0.05, hand: 0.045 },
+  helmet: [0, 0.118, 0.012] as const,
+  /** The source counts as standing (foot lifts apply) while its pelvis is above this share of rest. */
+  standingHips: 0.6,
+  /** Source pelvis height share (of rest) below which the body tilts to lie flat (full below the first). */
+  lying: [0.45, 0.62] as const,
+  /**
+   * Foot lift (both feet off the floor) in metres per source-rig unit, and its cap (m). The source
+   * clips bounce like a cartoon; a lean figure keeps a short flight phase.
+   */
+  liftScale: 0.45,
+  maxLift: 0.12,
+  /** Stride warping (leg IK reach scaled fore-aft and sideways): blend time (s) toward the locomotion state's value. */
+  strideBlend: 0.12,
+  /**
+   * Two-handed grip: distance (source-rig units) of the clip's left palm from the weapon axis at
+   * which the left hand is fully on the fore-grip, and at which it lets go.
+   */
+  gripHold: [0.36, 0.6] as const,
+} as const;
+
+/** K-04's coat-tails: panel shape (hero-rig.ts coatPoint) and the verlet rope that swings it. */
+export const HERO_COAT = {
+  /** Waist height of the panel's top edge and its length down to the hem (m). */
+  top: 1.045,
+  length: 0.64,
+  /** Panel spans this arc around the body, from the back seam to the side (radians from -Z). */
+  arc: [0.2, 1.38] as const,
+  /** Ellipse half sizes around the body at the waist [side, back] and their growth to the hem. */
+  radius: [0.178, 0.142] as const,
+  flare: [0.06, 0.075] as const,
+  /** Extra sweep backward at the hem (m, quadratic down the panel). */
+  back: 0.05,
+  thickness: 0.011,
+  /** Velocity kept per 1/60 s (air drag), gravity (m/s2), pull toward the rest shape per 1/60 s. */
+  damping: 0.8,
+  gravity: 9.8,
+  stiffness: [0.38, 0.24, 0.16] as const,
+  iterations: 3,
+  /** Furthest each joint may stray from its rigid rest position (m). */
+  tether: [0.12, 0.24, 0.34] as const,
+  /** Collision radii around thigh and shin axes, and the lowest hem height (m). */
+  thighR: 0.125,
+  shinR: 0.1,
+  floor: 0.02,
+} as const;
 
 /** Dodge afterimages (mid and high tier): ghost copies left along the roll. */
 export const AFTERIMAGE = { count: 3, everySteps: 4, life: 0.22, color: 0x18e0d0 } as const;

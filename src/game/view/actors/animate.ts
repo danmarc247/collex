@@ -19,7 +19,15 @@ import {
   type SkinnedEnemy,
 } from './anim-table';
 import type { CharacterRig } from './character';
-import { BLEND, DEATH_SPEED, IMPACT_AT, IMPACT_DEFAULT, LOCO, PLAYER_HEIGHT } from './tuning';
+import { BLEND, DEATH_SPEED, HERO_LOCO, IMPACT_AT, IMPACT_DEFAULT, LOCO, PLAYER_HEIGHT } from './tuning';
+
+/** Locomotion speeds of a figure: clip ground speeds and the time-scale range. */
+export interface LocoTable {
+  walkRunSplit: number;
+  clipSpeed: Readonly<Record<string, number>>;
+  minScale: number;
+  maxScale: number;
+}
 
 const TAU = Math.PI * 2;
 
@@ -33,13 +41,16 @@ export function wrap(a: number): number {
 
 /**
  * Maps attack progress to clip time so the clip's impact fraction lands at the end of the wind-up.
- * p: steps since the attack started; windup, total: steps.
+ * p: steps since the attack started; windup, total: steps. The wind-up runs linearly (the clip's
+ * own anticipation shows from the first frame); after the impact the swing carries through fast
+ * and settles (ease-out), so the blow reads as heavy instead of a constant-speed sweep.
  */
 export function warpAttack(p: number, windup: number, total: number, impact: number): number {
   const w = Math.max(1, windup);
   const t = Math.max(w + 1, total);
   if (p <= w) return (p / w) * impact;
-  return impact + Math.min(1, (p - w) / (t - w)) * (1 - impact);
+  const x = Math.min(1, (p - w) / (t - w));
+  return impact + (1 - (1 - x) * (1 - x)) * (1 - impact);
 }
 
 /** Relative direction of travel to facing: forward, back, left, right. */
@@ -59,15 +70,16 @@ export function locomotion(
   side: 'forward' | 'back' | 'left' | 'right',
   walkClip: string = LOCOMOTION.walk,
   runClip: string = LOCOMOTION.run,
+  table: LocoTable = LOCO,
 ): void {
   let clip: string;
   if (side === 'back') clip = LOCOMOTION.back;
-  else if (side === 'left' && speed > LOCO.walkRunSplit) clip = LOCOMOTION.strafeLeft;
-  else if (side === 'right' && speed > LOCO.walkRunSplit) clip = LOCOMOTION.strafeRight;
-  else clip = speed > LOCO.walkRunSplit ? runClip : walkClip;
-  const native = LOCO.clipSpeed[clip] ?? 2;
+  else if (side === 'left' && speed > table.walkRunSplit) clip = LOCOMOTION.strafeLeft;
+  else if (side === 'right' && speed > table.walkRunSplit) clip = LOCOMOTION.strafeRight;
+  else clip = speed > table.walkRunSplit ? runClip : walkClip;
+  const native = table.clipSpeed[clip] ?? 2;
   const scale = (speed / native) * (PLAYER_HEIGHT / Math.max(0.5, figureHeight));
-  const ts = Math.min(LOCO.maxScale, Math.max(LOCO.minScale, scale));
+  const ts = Math.min(table.maxScale, Math.max(table.minScale, scale));
   rig.play(clip, BLEND.loco, ts);
 }
 
@@ -89,13 +101,24 @@ export interface PlayerAnimInput {
 }
 
 export function animatePlayer(rig: CharacterRig, s: PlayerAnimInput): void {
+  // K-04 runs on long legs (hero-rig.ts): lengthened stride and its own clip speeds while moving.
+  rig.stride = 1;
   switch (s.state) {
     case 'move': {
       if (s.speed < LOCO.still) {
         rig.play(PLAYER_IDLE[s.weapon], BLEND.base);
         break;
       }
-      locomotion(rig, s.speed, s.figureHeight, sideOf(s.moveAngle, s.facing));
+      rig.stride = s.speed > HERO_LOCO.walkRunSplit ? HERO_LOCO.stride.run : HERO_LOCO.stride.walk;
+      locomotion(
+        rig,
+        s.speed,
+        s.figureHeight,
+        sideOf(s.moveAngle, s.facing),
+        LOCOMOTION.walk,
+        LOCOMOTION.run,
+        HERO_LOCO,
+      );
       break;
     }
     case 'attack': {

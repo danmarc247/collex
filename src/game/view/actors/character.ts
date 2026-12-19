@@ -30,8 +30,9 @@ export class CharacterRig {
   readonly model: THREE.Object3D;
   readonly mesh: THREE.SkinnedMesh;
   readonly mixer: THREE.AnimationMixer;
-  readonly handR: THREE.Object3D | null;
-  readonly handL: THREE.Object3D | null;
+  /** Weapon slots. A costume with its own skeleton (heroMesh.ts) points these at its own bones. */
+  handR: THREE.Object3D | null;
+  handL: THREE.Object3D | null;
   readonly bones: THREE.Bone[];
   private readonly clips: Map<string, THREE.AnimationClip>;
   private readonly layers: Layer[] = [];
@@ -41,6 +42,15 @@ export class CharacterRig {
   acc = 0;
   /** Mixer speed chosen by the state machine this frame (0 holds the pose). */
   speedNow = 1;
+  /**
+   * Called after every mixer update with the frame time: a costume on its own skeleton copies the
+   * pose here (heroMesh.ts). Render-side only.
+   */
+  afterUpdate: ((dt: number) => void) | null = null;
+  /** Skinned costume shown instead of `mesh` (the hero K-04); afterimages clone it. */
+  costume: THREE.SkinnedMesh | null = null;
+  /** Stride lengthening asked by the locomotion state (read by the hero skeleton; 1 = as authored). */
+  stride = 1;
 
   constructor(merged: MergedCharacter, material: THREE.Material) {
     const c = cloneMerged(merged, material);
@@ -153,6 +163,7 @@ export class CharacterRig {
       if (l.action) l.action.setEffectiveWeight(l.weight * inv);
     }
     this.mixer.update(dt * speed);
+    this.afterUpdate?.(dt);
   }
 
   /** Stops everything and resets the pose, before the rig goes back to its pool. */
@@ -167,6 +178,7 @@ export class CharacterRig {
     this.current = '';
     this.acc = 0;
     this.speedNow = 1;
+    this.stride = 1;
     this.lean.rotation.set(0, 0, 0);
     this.root.visible = true;
     this.root.scale.setScalar(1);

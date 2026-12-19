@@ -2,6 +2,7 @@
  * Tactile ARPG action hotbar along the bottom-center edge: shows primary weapon, hold-attack,
  * dodge readiness, stim count (clickable), and inventory toggle (clickable).
  */
+import { WEAPON_CLASS_NAMES } from '../../sim/items/types';
 import { h, setText, toggleClass } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';
@@ -41,7 +42,8 @@ export function createHotbar(intents: HudIntents): Part {
   return {
     el,
     update(s: HudState) {
-      const wName = s.equipped.weapon?.weaponClass?.toUpperCase() ?? 'BATON';
+      const wc = s.equipped.weapon?.weaponClass;
+      const wName = (wc ? WEAPON_CLASS_NAMES[wc] : WEAPON_CLASS_NAMES.baton).toUpperCase();
       setText(lmb.nameEl, wName);
       toggleClass(dodge.el, 'hb-dim', s.energy < 25);
       toggleClass(stim.el, 'hb-dim', s.stims <= 0);

@@ -4,11 +4,15 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { HERO_BODY } from '../../src/game/view/actors/tuning';
+import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
+import { BASES } from '../../src/sim/items/bases';
 import type { Item } from '../../src/sim/items/types';
+import { WEAPON_CLASS_NAMES } from '../../src/sim/items/types';
 import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
@@ -88,7 +92,10 @@ afterAll(() => {
   renderer.dispose();
 });
 
-function spawnPlayer(world: World, weaponClass: 'halberd' | 'shotgun' = 'halberd'): Entity {
+function spawnPlayer(
+  world: World,
+  weaponClass: 'halberd' | 'shotgun' | 'rifle' | 'baton' = 'halberd',
+): Entity {
   return world.spawn(
     IsPlayer,
     Position({ x: 0, z: 0 }),
@@ -402,6 +409,191 @@ test('mid tier leaves dodge afterimages that fade', async () => {
     p.set(Player, { state: 'idle', stateSteps: 0 });
     for (let i = 0; i < 30; i++) view.update(sim, [], frame());
     expect(view.debug().afterimages).toBe(0);
+  } finally {
+    view.dispose();
+    world.destroy();
+  }
+});
+
+/** World position of a named object under the view (after a matrix update). */
+function at(view: ActorsView, name: string): THREE.Vector3 {
+  const o = view.group.getObjectByName(name);
+  if (!o) throw new Error(`no ${name}`);
+  o.updateWorldMatrix(true, false);
+  return new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+}
+
+/** Lowest point of K-04's soles above the floor: ankle and toes joints minus their rest heights. */
+function soleHeight(view: ActorsView): number {
+  view.group.updateMatrixWorld(true);
+  let m = Number.POSITIVE_INFINITY;
+  for (const s of ['l', 'r']) {
+    m = Math.min(m, at(view, `k04_foot${s}`).y - 0.085, at(view, `k04_toes${s}`).y - 0.013);
+  }
+  return m;
+}
+
+test('the hero K-04 is one lean skinned mesh in budget, on its own skeleton, KayKit figure hidden', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world, 'halberd');
+    view.update(sim, [], frame());
+    const hero = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+    expect(hero?.isSkinnedMesh).toBe(true);
+    // GAME.md hero budget: 15k triangles, 2 materials.
+    const tris = (hero.geometry.index?.count ?? 0) / 3;
+    expect(tris).toBeGreaterThan(3000);
+    expect(tris).toBeLessThanOrEqual(15000);
+    expect(Array.isArray(hero.material)).toBe(false);
+    const body = view.group.getObjectByName('body') as THREE.SkinnedMesh;
+    expect(body.visible).toBe(false);
+    // Proportions are pose-independent bone lengths: legs about half the 1.7 m height
+    // (the KayKit source has 27%), arm span about the height.
+    view.group.updateMatrixWorld(true);
+    const len = (a: string, b: string) => at(view, a).distanceTo(at(view, b));
+    const leg = len('k04_upperlegl', 'k04_lowerlegl') + len('k04_lowerlegl', 'k04_footl') + 0.085;
+    expect(leg / 1.7).toBeGreaterThan(0.48);
+    expect(leg / 1.7).toBeLessThan(0.56);
+    const arm = len('k04_upperarml', 'k04_lowerarml') + len('k04_lowerarml', 'k04_wristl');
+    expect(arm).toBeCloseTo(HERO_BODY.upperArm + HERO_BODY.foreArm, 3);
+    // The weapon hangs from the hero's hand, not the hidden KayKit hand.
+    const w = view.group.getObjectByName('weapon_halberd');
+    expect(w?.parent?.name).toBe('k04_handslotr');
+  });
+});
+
+test('K-04 keeps the soles on the floor in every state and never sinks', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'halberd');
+    const check = (label: string, frames: number, set: (i: number) => Parameters<typeof p.set>[1]) => {
+      let lowest = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < frames; i++) {
+        p.set(Player, set(i));
+        view.update(sim, [], frame());
+        const h = soleHeight(view);
+        lowest = Math.min(lowest, h);
+        expect(h, `${label} frame ${i}`).toBeGreaterThan(-0.03);
+      }
+      // Something touches the floor during the state (runs have short flight phases).
+      expect(lowest, label).toBeLessThan(0.03);
+    };
+    check('idle', 40, () => ({ state: 'idle', speed: 0, stateSteps: 0 }));
+    check('run', 60, () => ({ state: 'move', speed: 7.8, stateSteps: 0 }));
+    check('walk', 60, () => ({ state: 'move', speed: 2, stateSteps: 0 }));
+    for (const combo of [0, 1, 2])
+      check(`attack ${combo}`, 34, (i) => ({ state: 'attack', combo, attackSteps: 34, stateSteps: i }));
+    check('hit', 10, (i) => ({ state: 'hit', stateSteps: i }));
+    check('dodge', 15, (i) => ({ state: 'dodge', stateSteps: i }));
+  });
+});
+
+test('K-04 lies on the floor when dead: no body part below it, none left hanging high', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'halberd');
+    for (let i = 0; i < 160; i++) {
+      p.set(Player, { state: 'dead', stateSteps: i });
+      view.update(sim, [], frame());
+    }
+    view.group.updateMatrixWorld(true);
+    const ys = ['k04_hips', 'k04_chest', 'k04_head', 'k04_lowerlegl', 'k04_lowerlegr'].map(
+      (n) => at(view, n).y,
+    );
+    for (const y of ys) expect(y).toBeGreaterThan(0.02);
+    expect(Math.min(...ys)).toBeLessThan(0.2);
+    expect(at(view, 'k04_head').y).toBeLessThan(0.45);
+  });
+});
+
+test('two-handed weapons keep the left hand on the fore-grip; one-handed ones let it go', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'halberd');
+    const gripGap = (key: 'halberd' | 'shotgun' | 'rifle') => {
+      view.group.updateMatrixWorld(true);
+      const slot = view.group.getObjectByName('k04_handslotr') as THREE.Object3D;
+      const g = WEAPON_GRIP[key] as { axis: readonly [number, number, number]; dist: number };
+      const q = slot.getWorldQuaternion(new THREE.Quaternion());
+      const target = at(view, 'k04_handslotr').addScaledVector(
+        new THREE.Vector3(...g.axis).applyQuaternion(q),
+        g.dist,
+      );
+      return at(view, 'k04_handslotl').distanceTo(target);
+    };
+    for (const wc of ['halberd', 'shotgun', 'rifle'] as const) {
+      p.set(Player, { state: 'idle', speed: 0, stateSteps: 0, weaponClass: wc });
+      for (let i = 0; i < 30; i++) view.update(sim, [], frame());
+      expect(gripGap(wc), wc).toBeLessThan(0.05);
+    }
+    // Halberd-class wind-up and impact frames of the first swing.
+    p.set(Player, { weaponClass: 'halberd' });
+    for (let i = 0; i <= 13; i++) {
+      p.set(Player, { state: 'attack', combo: 0, attackSteps: 30, stateSteps: i });
+      view.update(sim, [], frame());
+    }
+    expect(gripGap('halberd')).toBeLessThan(0.08);
+  });
+});
+
+test('the coat-tails trail a run and swing on after a stop, inside the tether and above the floor', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world, 'halberd');
+    const tipLocal = () => {
+      view.group.updateMatrixWorld(true);
+      const hips = view.group.getObjectByName('k04_hips') as THREE.Object3D;
+      return hips.worldToLocal(at(view, 'k04_coatl2'));
+    };
+    p.set(Player, { state: 'idle', speed: 0 });
+    for (let i = 0; i < 40; i++) view.update(sim, [], frame());
+    const rest = tipLocal();
+    // Run forward (+z) for a second: the root moves, the coat lags behind.
+    for (let i = 0; i < 60; i++) {
+      p.set(Player, { state: 'move', speed: 7.8 });
+      p.set(Position, { x: 0, z: (i * 7.8) / 60 });
+      p.set(PrevPosition, { x: 0, z: (i * 7.8) / 60 });
+      p.set(Velocity, { x: 0, z: 7.8 });
+      view.update(sim, [], frame());
+      expect(at(view, 'k04_coatl2').y).toBeGreaterThan(0);
+    }
+    const running = tipLocal();
+    expect(running.distanceTo(rest)).toBeGreaterThan(0.01);
+    // Stop dead: the coat keeps moving for a few frames, then settles back near rest.
+    p.set(Player, { state: 'idle', speed: 0 });
+    p.set(Velocity, { x: 0, z: 0 });
+    const trace: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      view.update(sim, [], frame());
+      trace.push(tipLocal().distanceTo(rest));
+    }
+    expect(Math.max(...trace.slice(0, 10))).toBeGreaterThan(0.01);
+    expect(trace[trace.length - 1] as number).toBeLessThan(Math.max(...trace.slice(0, 10)));
+    for (const d of trace) expect(Number.isFinite(d)).toBe(true);
+  });
+});
+
+test('no medieval names: weapon class labels and item base names follow the industrial set', () => {
+  for (const name of Object.values(WEAPON_CLASS_NAMES)) expect(name).not.toMatch(/halberd|sword|axe|spear/i);
+  expect(WEAPON_CLASS_NAMES.halberd).toBe('Sonic Pole-Cannon');
+  for (const b of BASES) expect(b.name).not.toMatch(/halberd/i);
+});
+
+test('mid tier afterimages of the hero are clones of K-04, not the KayKit figure', async () => {
+  const world = createWorld();
+  world.add(Run);
+  const sim = fakeSim(world);
+  const view = createActorsView({ ...ctx, quality: QUALITY.mid }, sim);
+  await view.ready;
+  try {
+    const p = spawnPlayer(world);
+    p.set(Player, { state: 'dodge', stateSteps: 2 });
+    for (let i = 0; i < 8; i++)
+      view.update(sim, i === 0 ? [{ type: 'dodge', x: 0, z: 0, angle: 1 }] : [], frame());
+    const ghosts = view.group.getObjectByName('afterimages') as THREE.Object3D;
+    const visible: THREE.SkinnedMesh[] = [];
+    ghosts.traverseVisible((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) visible.push(o as THREE.SkinnedMesh);
+    });
+    expect(visible.length).toBeGreaterThan(0);
+    const hero = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+    for (const g of visible) expect(g.geometry).toBe(hero.geometry);
+    await render();
   } finally {
     view.dispose();
     world.destroy();
