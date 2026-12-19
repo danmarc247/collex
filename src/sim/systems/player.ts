@@ -49,7 +49,8 @@ export function weaponDamage(sim: SimInternal): number {
 }
 
 function attackScale(sim: SimInternal, steps: number): number {
-  return Math.max(1, Math.round(steps / (1 + (sim.p.stats.attackSpeedPct ?? 0) / 100)));
+  const streakBonus = Math.min(36, run(sim.world).streak * 3);
+  return Math.max(1, Math.round(steps / (1 + ((sim.p.stats.attackSpeedPct ?? 0) + streakBonus) / 100)));
 }
 
 /** Click-to-move: direction toward actions.moveTo, or null on arrival / no path. */

@@ -192,6 +192,33 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (!E.awake) wakePack(sim, E.pack);
   if (killed) {
     killEnemy(sim, e, crit);
+    // Kinetic shockwave splash on Crit Kills or Elite Kills for explosive pack-clearing fun!
+    if ((crit || E.elite) && !o.forceCrit) {
+      const blastR = E.elite ? 3.2 : 2.5;
+      const blastR2 = blastR * blastR;
+      const splashDmg = Math.max(4, Math.round(amount * (E.elite ? 0.45 : 0.32)));
+      emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: blastR });
+      for (const other of [...sim.world.query(Enemy, Position)]) {
+        if (other === e || !sim.world.has(other)) continue;
+        const op = other.get(Position);
+        if (!op) continue;
+        const dx = op.x - pos.x;
+        const dz = op.z - pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 0.001 && d2 <= blastR2) {
+          const d = Math.sqrt(d2);
+          damageEnemy(sim, other, splashDmg, {
+            crit: false,
+            forceCrit: true, // marks splash so it never infinite-recurses
+            dirX: dx / d,
+            dirZ: dz / d,
+            knockback: 0.65,
+            stagger: 35,
+            leech: false,
+          });
+        }
+      }
+    }
     return amount;
   }
   // Knockback, scaled down for heavy bodies.
