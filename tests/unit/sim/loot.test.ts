@@ -19,7 +19,7 @@ describe('Drops and pickup', () => {
     expect(sim.world.query(Drop).length).toBe(drops.length);
     assert(
       drops.some((d) => d.type === 'drop' && d.what === 'item'),
-      "should hold: drops.some((d) => d.type === 'drop' && d.what === 'item')",
+      'killing an elite must drop a loot item',
     );
   });
 
@@ -36,7 +36,7 @@ describe('Drops and pickup', () => {
     expect(i.items.length).toBe(count + 1);
     assert(
       i.items.some((it) => it.id === item.id),
-      'should hold: i.items.some((it) => it.id === item.id)',
+      'picking up an item must add it to the bag',
     );
     assert(!sim.world.has(must(d)), 'should not hold: sim.world.has(must(d))');
     expect(ofType(log, 'pickup')[0]?.ev.item?.id).toBe(item.id);
@@ -61,7 +61,7 @@ describe('Drops and pickup', () => {
     const p = playerPos(sim);
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'item', amount: 1, tier: 1, item }]);
     const log = run(sim, actions(), 60);
-    assert(sim.world.has(must(d)), 'should hold: sim.world.has(must(d))');
+    assert(sim.world.has(must(d)), 'a dropped item must stay on the floor when the bag is full');
     expect(i.items.length).toBe(INVENTORY_CAPACITY);
     expect(ofType(log, 'pickup')).toHaveLength(0);
   });
@@ -73,7 +73,7 @@ describe('Drops and pickup', () => {
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'stim', amount: 1, tier: 0, item: null }]);
     run(sim, actions(), 30);
     expect(inv(sim).stims).toBe(MAX_STIMS);
-    assert(sim.world.has(must(d)), 'should hold: sim.world.has(must(d))');
+    assert(sim.world.has(must(d)), 'a stim must stay on the floor when the stim cap is reached');
   });
 
   test('a dropped item is not picked straight back up', () => {
@@ -88,7 +88,7 @@ describe('Drops and pickup', () => {
     run(sim, actions(), 30);
     assert(
       i.items.some((x) => x.id === it.id),
-      'should hold: i.items.some((x) => x.id === it.id)',
+      'walking back over a dropped item must pick it up again',
     );
   });
 });

@@ -78,10 +78,10 @@ describe('Travel', () => {
     assert(!runState(sim).exitOpen, 'should not hold: runState(sim).exitOpen');
     step(sim, actions());
     killGuards(sim);
-    assert(runState(sim).exitOpen, 'should hold: runState(sim).exitOpen');
+    assert(runState(sim).exitOpen, 'the exit must stay closed while guards are alive');
     assert(
       sim.events.some((e) => e.type === 'exitOpen'),
-      "should hold: sim.events.some((e) => e.type === 'exitOpen')",
+      'clearing the guards must emit an exitOpen event',
     );
   });
 
@@ -89,7 +89,7 @@ describe('Travel', () => {
     const sim = makeSim({ scene: 'stacks', depth: 2 });
     step(sim, actions());
     killGuards(sim);
-    assert(runState(sim).exitOpen, 'should hold: runState(sim).exitOpen');
+    assert(runState(sim).exitOpen, 'the stack exit must open once the guards are killed');
     standAt(sim, 'exit');
     step(sim, actions({ interact: true }));
     expect(runState(sim).scene).toBe('stacks');
@@ -129,7 +129,7 @@ describe('Death and respawn', () => {
     expect(runState(sim).flow).toBe('dead');
     assert(
       sim.events.some((e) => e.type === 'playerDeath'),
-      "should hold: sim.events.some((e) => e.type === 'playerDeath')",
+      'dying must emit a playerDeath event',
     );
     run(sim, actions({ moveX: 1, attack: true }), 30);
     expect(runState(sim).flow).toBe('dead');

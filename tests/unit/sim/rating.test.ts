@@ -90,7 +90,7 @@ describe('Friction', () => {
     expect(ofType(log, 'explosion').length).toBeGreaterThan(0);
     assert(
       ofType(log, 'death').some((d) => d.ev.entity === (victim as number)),
-      "should hold: ofType(log, 'death').some((d) => d.ev.entity === (victim as number))",
+      'a red barrel explosion must kill an enemy standing next to it',
     );
   });
 });

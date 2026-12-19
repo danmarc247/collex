@@ -93,7 +93,7 @@ describe('seeded item generation', () => {
           expect(it.effects).toHaveLength(1);
           assert(
             it.effects[0] === 'cardboard_decoy' || it.effects[0] === 'static_debt',
-            "should hold: it.effects[0] === 'cardboard_decoy' || it.effects[0] === 'static_debt'",
+            'a tier 4 item must carry a cardboard decoy or static debt effect',
           );
         }
         expect(it.flavor.length).toBeGreaterThan(10);
@@ -113,13 +113,14 @@ describe('seeded item generation', () => {
         if (tier === 3) {
           assert(
             it.affixes.some((a) => a.id === 'leech' || a.id === 'cooldown_refund'),
-            "should hold: it.affixes.some((a) => a.id === 'leech' || a.id === 'cooldown_refund')",
+            'a tier 3 item must carry leech or cooldown refund',
           );
         }
         // affixes are valid and unique
         const ids = it.affixes.map((a) => a.id);
         expect(new Set(ids).size).toBe(ids.length);
-        for (const a of it.affixes) assert(AFFIX_BY_ID.has(a.id), 'should hold: AFFIX_BY_ID.has(a.id)');
+        for (const a of it.affixes)
+          assert(AFFIX_BY_ID.has(a.id), 'every affix on a generated item must be a known affix');
       }
     }
     const mean = (xs: number[] = []) => xs.reduce((s, x) => s + x, 0) / xs.length;
@@ -156,7 +157,7 @@ describe('seeded item generation', () => {
       const it = generateItem(rng, freshInv(), { tier: 3, level: 3, kind: 'weapon', allowExotic: true });
       if (it.weaponClass === 'proptool') seen = true;
     }
-    assert(seen, 'should hold: seen');
+    assert(seen, 'exotic prop tools must be able to roll when exotic is allowed');
   });
 
   test('gems carry one effect and are not equippable', () => {
@@ -251,7 +252,7 @@ describe('drops (pure part of Kill drops loot)', () => {
       expect(d.length).toBeGreaterThanOrEqual(2);
       assert(
         d.some((x) => x.what === 'item' && x.item),
-        "should hold: d.some((x) => x.what === 'item' && x.item)",
+        'an elite kill must drop an item',
       );
       expect(d[0]?.what).toBe('scrip');
       expect(d[0]?.amount).toBeGreaterThan(0);
@@ -299,9 +300,9 @@ describe('equipment and stats', () => {
     const b = generateItem(rng, inv, { tier: 2, level: 1, kind: 'weapon' });
     addItem(inv, a);
     addItem(inv, b);
-    assert(equip(inv, a.id), 'should hold: equip(inv, a.id)');
+    assert(equip(inv, a.id), 'equipping an item from the bag must succeed');
     expect(inv.equipped.weapon).toBe(a);
-    assert(equip(inv, b.id), 'should hold: equip(inv, b.id)');
+    assert(equip(inv, b.id), 'equipping a second item must swap it in for the first');
     expect(inv.equipped.weapon).toBe(b);
     expect(inv.items).toContain(a);
     expect(inv.items).not.toContain(b);
@@ -362,7 +363,7 @@ describe('equipment and stats', () => {
       'should not hold: addItem(inv, generateItem(rng, inv, { level: 1 }))',
     );
     removeItem(inv, inv.items[0]?.id ?? -1);
-    assert(unequip(inv, 'weapon'), "should hold: unequip(inv, 'weapon')");
+    assert(unequip(inv, 'weapon'), 'unequipping the weapon must succeed once the bag has room');
     expect(inv.equipped.weapon).toBeNull();
     expect(bagWith().items).toHaveLength(0);
   });
@@ -375,7 +376,7 @@ describe('equipment and stats', () => {
     expect(inv.currencies.scrip).toBe(40);
     assert(
       [inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1),
-      'should hold: [inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1)',
+      'the starter kit must be all tier 1',
     );
   });
 });
@@ -387,7 +388,7 @@ describe('reroll and describe', () => {
       const it = generateItem(rng, freshInv(), { tier: (3 + (i % 4 === 3 ? 3 : 0)) as Tier, level: 6 });
       const n = it.affixes.length;
       const old = it.affixes[0]?.id;
-      assert(rerollAffix(rng, it, 0), 'should hold: rerollAffix(rng, it, 0)');
+      assert(rerollAffix(rng, it, 0), 'rerolling an affix on any generated item must succeed');
       expect(it.affixes).toHaveLength(n);
       expect(it.affixes[0]?.id).not.toBe(old);
       expect(new Set(it.affixes.map((a) => a.id)).size).toBe(n);

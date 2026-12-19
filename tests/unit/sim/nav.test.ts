@@ -43,7 +43,7 @@ test('nav: line of sight stops at walls only', () => {
   const b = hexToWorld(20, 20);
   assert(
     lineOfSight(nav, level, a.x, a.z, b.x, b.z),
-    'should hold: lineOfSight(nav, level, a.x, a.z, b.x, b.z)',
+    'the line between two open cells must be clear of walls',
   );
   assert(
     !lineOfSight(nav, level, a.x, 12, -3, 12),

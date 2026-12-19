@@ -37,7 +37,7 @@ describe('Hexagonal coordinate system', () => {
         const backDirs = HEX_DIRS[nr & 1] as readonly (readonly [number, number])[];
         assert(
           backDirs.some(([bc, br]) => nc + bc === col && nr + br === row),
-          'should hold: backDirs.some(([bc, br]) => nc + bc === col && nr + br === row)',
+          'stepping to a neighbour and back must return to the starting hex',
         );
       }
     }
@@ -49,7 +49,7 @@ describe('Hexagonal coordinate system', () => {
     // Place circle overlapping the east face of the hex.
     const pos = { x: center.x + HEX_APOTHEM + radius * 0.4, z: center.z };
     const hit = pushCircleOutOfHex(pos, center.x, center.z, radius);
-    assert(hit, 'should hold: hit');
+    assert(hit, 'a circle overlapping a hex edge must be reported as a hit');
     expect(pos.x).toBeGreaterThanOrEqual(center.x + HEX_APOTHEM + radius - 1e-4);
     // Second pass should report no further overlap.
     assert(

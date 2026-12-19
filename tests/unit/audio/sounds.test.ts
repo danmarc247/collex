@@ -146,12 +146,9 @@ describe('event sound table', () => {
     );
     assert(
       lightIsHeard({ kind: 'sodium', flicker: 'dying' }),
-      "should hold: lightIsHeard({ kind: 'sodium', flicker: 'dying' })",
+      'a dying sodium light must be heard as a misbehaving light',
     );
-    assert(
-      lightIsHeard({ kind: 'tube', flicker: 'steady' }),
-      "should hold: lightIsHeard({ kind: 'tube', flicker: 'steady' })",
-    );
+    assert(lightIsHeard({ kind: 'tube', flicker: 'steady' }), 'a steady tube light must still be heard');
   });
 });
 

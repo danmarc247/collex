@@ -31,7 +31,7 @@ describe('audio layer table', () => {
         !l.tags.some((t) => /music|melody|chord|beat|rhythm|song/.test(t)),
         'should not hold: l.tags.some((t) => /music|melody|chord|beat|rhythm|song/.test(t))',
       );
-      assert(allowed.has(l.recipe.kind), 'should hold: allowed.has(l.recipe.kind)');
+      assert(allowed.has(l.recipe.kind), 'every layer must use one of the allowed non-musical sound kinds');
       expect(JSON.stringify(l.recipe)).not.toMatch(/notes|sequence|transport|bpm|tempo|chord/i);
     }
   });
@@ -68,9 +68,9 @@ describe('audio layer table', () => {
     const a = loud(street);
     const b = loud(breakroom);
     expect([...a].sort()).not.toEqual([...b].sort());
-    assert(a.has('rain_asphalt'), "should hold: a.has('rain_asphalt')");
+    assert(a.has('rain_asphalt'), 'the street zone must include the asphalt rain layer');
     assert(!b.has('rain_asphalt'), "should not hold: b.has('rain_asphalt')");
-    assert(b.has('vending_compressor'), "should hold: b.has('vending_compressor')");
+    assert(b.has('vending_compressor'), 'the breakroom zone must include the vending compressor layer');
     assert(!a.has('vending_compressor'), "should not hold: a.has('vending_compressor')");
   });
 

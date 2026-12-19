@@ -61,10 +61,10 @@ describe('Movement', () => {
       placePlayer(sim, 12, 12);
       for (let i = 0; i < 120; i++) {
         step(sim, actions({ moveX: mx, moveZ: mz }));
-        assert(wallFree(), 'should hold: wallFree()');
+        assert(wallFree(), 'the player must stay out of walls while walking into them');
         assert(
           circleFree(sim.nav, playerPos(sim).x, playerPos(sim).z, r),
-          'should hold: circleFree(sim.nav, playerPos(sim).x, playerPos(sim).z, r)',
+          'the player circle must stay clear of walls while moving',
         );
       }
     }
@@ -74,7 +74,7 @@ describe('Movement', () => {
     for (let i = 0; i < 60; i++) {
       a.dodge = i % 20 === 0;
       step(sim, a);
-      assert(wallFree(), 'should hold: wallFree()');
+      assert(wallFree(), 'the player must stay out of walls after pressing into them');
     }
   });
 
@@ -102,7 +102,7 @@ describe('Movement', () => {
     const log = run(sim, actions({ moveX: 1 }), 60);
     const steps = ofType(log, 'step');
     expect(steps.length).toBeGreaterThanOrEqual(4);
-    assert(steps[0]?.ev.wet, 'should hold: steps[0]?.ev.wet'); // asphalt
+    assert(steps[0]?.ev.wet, 'footsteps on asphalt must be flagged as wet'); // asphalt
   });
 });
 
@@ -153,7 +153,7 @@ describe('Weapon attacks', () => {
     const log = run(sim, a, 1);
     log.push(...run(sim, a, sim.p.windup + 1));
     const hit = new Set(ofType(log, 'hit').map((h) => h.ev.target));
-    for (const t of targets) assert(hit.has(t as number), 'should hold: hit.has(t as number)');
+    for (const t of targets) assert(hit.has(t as number), 'every enemy in the halberd arc must be hit');
     expect(ofType(log, 'swing').length).toBeGreaterThan(0);
     expect(ofType(log, 'splat').length).toBeGreaterThan(0);
   });
@@ -192,7 +192,7 @@ describe('Weapon attacks', () => {
     expect(ofType(log, 'shot')).toHaveLength(1);
     assert(
       ofType(log, 'hit').some((h) => h.ev.target === (target as number)),
-      "should hold: ofType(log, 'hit').some((h) => h.ev.target === (target as number))",
+      'the shotgun blast must hit the target enemy',
     );
     const after = must(target.get(Position)).z - playerPos(sim).z;
     expect(after).toBeGreaterThan(before + 0.5);
@@ -220,7 +220,8 @@ describe('Enemy behaviour', () => {
       assert(!must(e.get(Enemy)).awake, 'should not hold: must(e.get(Enemy)).awake');
     placePlayer(sim, 15, 17);
     const log = run(sim, actions(), 1);
-    for (const e of pack) assert(must(e.get(Enemy)).awake, 'should hold: must(e.get(Enemy)).awake');
+    for (const e of pack)
+      assert(must(e.get(Enemy)).awake, 'every enemy in the pack must be awake once the pack wakes');
     assert(!must(other.get(Enemy)).awake, 'should not hold: must(other.get(Enemy)).awake');
     const wake = ofType(log, 'wake');
     expect(wake).toHaveLength(1);
@@ -255,7 +256,7 @@ describe('Enemy behaviour', () => {
       if (sim.events.some((ev) => ev.type === 'telegraph')) invulnerable(sim, 40);
       if (must(e.get(Enemy)).state === 'strike') struck = true;
     }
-    assert(struck, 'should hold: struck');
+    assert(struck, 'the enemy must reach its strike state so the dodge is tested');
     expect(hpOf(player(sim))).toBe(hp0);
   });
 
@@ -266,9 +267,9 @@ describe('Enemy behaviour', () => {
     damageEnemy(sim, e, 999, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
     assert(
       sim.events.some((ev) => ev.type === 'death' && ev.entity === (e as number)),
-      "should hold: sim.events.some((ev) => ev.type === 'death' && ev.entity === (e as number))",
+      'a killed enemy must emit a death event',
     );
-    assert(e.has(Corpse), 'should hold: e.has(Corpse)');
+    assert(e.has(Corpse), 'a dead enemy must leave a corpse');
     assert(!e.has(Enemy), 'should not hold: e.has(Enemy)');
     const log = run(sim, actions(), 300);
     expect(ofType(log, 'foam')).toHaveLength(1);
