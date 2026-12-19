@@ -1,0 +1,115 @@
+# Style Reference Notes
+
+Internal visual direction log for Collex. Do not link from README.md.
+
+## `ref-01.jpg` — Character Inspiration (Unit K-04)
+- **Subject:** Shaved head, gaunt weathered human face with light stubble, haunted/deadpan gaze.
+- **Mood & Treatment:** High-grain monochrome, stark pitch-black negative space cutting the frame, figure seen through translucent sheer/plastic drapery.
+- **Game Translation:** Move K-04 away from bulky/cartoonish armored silhouettes toward a lean, gaunt, shaved-head human figure in dark industrial rainwear / translucent wet-sheen coat or poncho with harsh rim lighting and quiet, unsettling presence.
+
+## `ref-02.jpg`, `ref-03.jpg`, `ref-04.jpg` — Skybox & Atmosphere Styles
+- **`ref-02.jpg` (Crimson / Ice-Cyan Turbulence):** Painterly, billowing fluid/smoke clouds swirling between luminous pale ice-cyan and deep arterial crimson/magenta. Great for `stacks` / high-intensity sectors.
+- **`ref-03.jpg` (Deep Cobalt & Vertical Shaft):** Dark midnight-blue/electric-cyan storm cloud bank with a single piercing vertical searchlight beam cutting down into darkness. Great for `tenement` / rain-soaked night sectors.
+- **`ref-04.jpg` (Sodium Amber / Dark Verdigris Lightbox):** Warm ochre/amber and dark oxidized teal/umber swirling clouds segmented behind bold black architectural mullions and frosted cyan-grey side panels. Great for `foundry` and `hub` (and doubles as wet-floor reflection + deep chasm backdrop).
+- **Game Translation:** Use domain-warped TSL cloud shaders + vertical light shafts + optional architectural mullion framing in the undercity void/skybox AND feed matching environment reflections into the wet hex floors so the sky palette lives in every puddle.
+
+## `ref-05.jpg`, `ref-06.png`, `ref-07.png`, `ref-08.jpg` — Texture & Surface Language
+- **`ref-05.jpg` (Corroded Brutalist Concrete):** High-contrast distressed monochrome wall/slab texture with harsh black oil stains, bleached mineral grit, vertical drips, and raw collage/formwork decay.
+- **`ref-06.png` (Dark Scratched Filament / Rain Specular):** Pitch-black surface/space crossed by faint icy blue-white diagonal light filaments and falling vertical micro-streaks. Ideal for wet metallic sheen, rain/atmosphere streaks, and dark glass/emissive overlays.
+- **`ref-07.png` (Hairline-Cracked Matte Concrete/Plaster):** Restrained pale grey raw concrete veined with crisp dark branching cracks. Ideal for clean architectural hex slabs and hub surfaces so combat paint and light pop sharply against them.
+- **`ref-08.jpg` (Violent Mixed-Media Paint Splatter):** Abstract-expressionist smeared & scraped pigment (arterial crimson, acid emerald green, chalk white, dusty rose, deep violet, black strokes). Direct blueprint for Collex's permanent floor combat splatter and weapon trail brushes.
+
+## `ref-09.jpg` — Room Feeling & Spatial Scale
+- **Composition:** Monumental monochrome black-box performance/installation space — a massive, blindingly crisp white/silver backlit wall displaying fine vertical scanline/moiré interference patterns and stark geometric dark vertical bars.
+- **Scale & Silhouettes:** Lone dark figure dwarfed by the immense light-wall; minimal matte-black PA speaker stacks, floor wedges/monitors, and overhead ceiling rig lights in deep shadow.
+- **Game Translation:** Rooms should feel stark, clinical, monumental, and theatrical — pitch-black architectural framing punctuated by giant humming vertical-scanline monochrome light walls / telescreens, letting lone silhouettes and violent splashes of color (`ref-08`) hit with extreme contrast.
+
+## `ref-10.png`, `ref-11.png` — UI & Typography Style
+- **`ref-10.png` (Circular Telemetry Radar):** Pitch-black circular frame with a razor-thin 1px crisp white ring, tiny cardinal ticks (`N`, `E`, `S`, `W`), and fine vector motion trails terminating in pinpoint white glowing dots. Ideal blueprint for the circular minimap/radar.
+- **`ref-11.png` (Clinical Swiss / Scientific Data-Matrix HUD):** Stark monochrome (`#000` / `#fff` / neutral grey `#888`), 1px hairline grids, zero cheesy neon-glow borders or beveled gradients. Micro-telemetry widgets: dot-matrix counters, vertical bar histograms, waveform strips, barcode dividers, hex/binary readouts (`bc e5 c5 f7`), ultra-light large tabular numerals (`33 369` / `26 cpm`), and minimal timestamps (`now 2.6 s`).
+- **Google Fonts Match:**
+  - **Ultra-light Swiss Sans (numerals & headers):** `Inter` (weights `200`, `300`, `400`, `500`, `font-variant-numeric: tabular-nums`) or `IBM Plex Sans` (`200`, `300`, `400`).
+  - **Technical Monospace (telemetry, hex, labels, timers):** `IBM Plex Mono` (`300`, `400`, `500`) — matches the exact crisp scientific proportions of `ref-11.png`.
+
+## `ref-12.jpg` — Lighting & Contrast Impression
+- **Palette & Contrast:** Overwhelming pitch-black darkness (`#000`) pierced only by stark blown-out white and deep arterial crimson light sources.
+- **Optical Feel:** Long vertical grainy light streaks / rain-curtain specular smears above and below every bright point, textured with fine analog silver-halide film grain (avoiding smooth/plastic CGI glow).
+- **Game Translation:** Deepen shadows and drop ambient fill so unlit hexes fall into near-black; let harsh white and crimson practicals cast grainy vertical light shafts / wet-floor specular streaks with tight wall occlusion.
+
+## `ref-13.jpg` — Enemy Visual Language
+- **Subject & Treatment:** High-contrast monochrome human figures emerging from pitch-black shadow, sheared into offset horizontal slices (VHS/signal displacement bands) with closed/erased features and stark chiaroscuro lighting.
+- **Game Translation:** Desaturate enemy materials into stark silver/charcoal/pitch-black chiaroscuro with real-time TSL vertex horizontal-band shear glitches (subtle idle drift, violent displacement spikes when taking hits, staggering, or attacking) so enemies read immediately as uncanny, glitched figures against the dark architecture.
+
+## `ref-14.jpg` — Level Structures & Architectural Geometry
+- **Geometry:** Isometric architectural wireframe of stepped diagonal vaults, cantilevered brutalist terraces, and hexagonal/polygonal tunnel sections over matte `#111` charcoal-black.
+- **Game Translation:**
+  - Step hex wall heights progressively away from room interiors (terraced brutalist profiles rather than uniform flat walls).
+  - Add crisp hairline architectural wireframe / CAD structural ribs on distant undercity structures, vault ceilings/frames, and recessed wall seams (fitting seamlessly with our true hex prism geometry).
+
+## `ref-15.jpg` — Characters / Hub Operators & Consoles
+- **Subject:** Shaved-head technician wearing dark-rimmed glasses, hunched over a tangled analog modular patch-bay rack lit by a small gooseneck work lamp and pinpoint white LED matrices, surrounded by pitch-black shadow.
+- **Game Translation:** Style Greenroom-04 hub operators (Merchant-09, Gaffer, Script Supervisor, Dubbing Booth) as stark monochrome technicians behind angled modular patch-bay consoles with looping patch cables, crisp pinpoint LED grids, and tight focused gooseneck task lighting.
+
+## `ref-16.jpg` — Hub Scene & First Quest Sanctuary (`Greenroom-04`)
+- **Atmosphere:** Pitch-black immersive projection-mapping installation — dark silhouetted figures standing on a glossy dark floor crossed by flowing luminous cyan/white light-river streams, surrounded by towering walls shimmering with vertical cascading cyan light waterfalls, sweeping emerald-cyan ribbon arcs, and dense blooming clusters of magenta, rose, and gold particles.
+- **Game Translation:** Transform `Greenroom-04` from a fluorescent beige breakroom into a breathtaking dark projection sanctuary: pitch-black mirror-wet hex floor with flowing cyan light-river shaders, hub walls carrying vertical cascading light waterfalls + glowing magenta/gold particle clusters, and operators/K-04 reading as crisp dark silhouettes against the luminous projection walls.
+
+## `ref-17.jpg` — Level Landmark Feeling (Glowing Bloom Panel Walls)
+- **Atmosphere:** Pitch-black room dominated by tall, thin-mullioned multi-panel backlit projection walls covered in dense, shimmering organic particle/blossom clusters in cool lilac, electric periwinkle blue, ice-white, and pale gold, with actors silhouetted cleanly in pure black against the glow.
+- **Game Translation:** Use tall segmented projection-wall panels (telescreens / room focal walls) in selected chambers that alternate between stark monochrome scanline walls (`ref-09`) and luminous cool-lilac/periwinkle/ice-white blooming particle-cluster walls (`ref-17`), giving procedural hex sectors unforgettable visual landmarks and dramatic silhouette backlighting.
+
+## Regional Hex Tileset Architecture (Owner Requirement)
+- Every region/sector must have its own **distinct visual tileset** (not a uniform recolor of one wall/floor look), driven by a modular tileset registry (`tilesets.ts`) defining floor treatment, stepped hex wall geometry/shader, skybox/chasm backdrop, landmark projection walls, and lighting contrast:
+  1. **Hub (`Greenroom-04` — Projection Sanctuary):** `ref-16` + `ref-15` — mirror-black floor with flowing cyan light rivers, cascading waterfall/blossom projection walls, modular patch-bay consoles & gooseneck task lamps.
+  2. **Tenement (`Tenement Row` — Corroded Noir / Cobalt Rain):** `ref-03` + `ref-05` + `ref-06` + `ref-12` — high-contrast corroded monochrome concrete, pitch-black shadows with stark white/crimson vertical light streaks, deep cobalt storm chasm + vertical beam.
+  3. **Foundry (`Foundry Vaults` — Hairline Brutalist / Sodium Lightbox):** `ref-04` + `ref-07` + `ref-09` — pale hairline-cracked architectural slabs, monumental monochrome vertical-scanline light walls, sodium-amber & dark-verdigris mullioned lightbox sky.
+  4. **Stacks (`The Stacks` — CAD Wireframe Vault / Bloom & Ink Chasm):** `ref-02` + `ref-14` + `ref-17` — stepped brutalist CAD-wireframe hex terraces over `#111`, billowing crimson/ice-cyan ink-cloud chasm, multi-panel lilac/periwinkle bloom projection walls (cycling tileset variants on deeper floors).
+  5. **Extensible for additional regional tilesets** as more sectors/acts are added.
+
+## `ref-18.jpg` — Walking Through a Scene (Honeycomb Grate & Rain Curtain)
+- **Visual:** Dark, wet perforated **hexagonal honeycomb steel grating** with crisp silver-grey specular rims receding into pitch-black shadow, veiled by sweeping curtains of bright silver-white rain streaks.
+- **Game Translation:** Upgrade `GRATE` and industrial dark hex floors with a crisp dual-scale hexagonal honeycomb specular mesh (macro hex tile + fine micro-honeycomb perforation lattice catching specular rain light), paired with high-contrast silver rain curtains that pop cleanly against the pitch-black background.
+
+## `ref-19.jpg` — Overall Mood (Triptych Silhouette & Mirror Floor)
+- **Visual:** Giant three-panel blinding ice-white backlit triptych screens divided by pitch-black mullions, casting crisp reflections onto a dark glossy mirror floor, with stark pure-black silhouettes dissolving into drifting flocks of black particle fragments, and a faint whisper of deep violet light in the overhead ceiling truss.
+- **Game Translation:** Use pure-white backlit triptych monolith screens with drifting black-fragment silhouettes as landmark focal walls, keep wet floors dark and mirror-reflective so bright walls cast crisp vertical reflections, and let defeated/dissolving enemies scatter into stark dark particle flocks alongside the expressionist paint smears.
+
+## `ref-20.jpg` — "Mood White" (Alabaster Point-Cloud Regional Tileset)
+- **Atmosphere:** High-key, blindingly clean pure-white architectural space (`#f4f4f6` / `#ffffff`) inhabited by delicate cellular/hexagonal point-cloud structures and stippled dotted trajectories in dusty magenta, olive-ochre, and slate-teal.
+- **Game Translation:** Dedicated **"White Void / Bleach" regional tileset** (e.g. rotating into `The Stacks` floors and high-contrast chambers): bright alabaster-white hex floor slabs with crisp hairline cracks (`ref-07`), white atmospheric fog, point-cloud stippled wall/chasm formations in muted magenta & ochre, and stark pitch-black silhouettes for K-04, sheared enemies, and violent paint smears.
+
+## `ref-21.jpg` — Organic / Generative Cellular Structures
+- **Visual:** Generative cellular/Voronoi coral-bone lattices evolving from sparse black node-and-edge wireframes to porous matte grey webs to glossy wet ivory/bone-ceramic perforated organic sculptures.
+- **Game Translation:** Use procedural cellular/Voronoi-perforated ivory-bone ceramic columns, organic archway props, and node-graph wireframe sculptures as signature landmarks in organic/biomechanical chambers and the White Void / deep Stacks tilesets (TSL cellular pore displacement/alpha + glossy ceramic clearcoat sheen).
+
+## `ref-22.jpg` — Ornamental Pattern Language (Reaction-Diffusion / Turing Medallions)
+- **Visual:** Circular Turing / reaction-diffusion cellular labyrinth overlaid with sweeping white branching tendril lines, transitioning smoothly across cobalt blue, emerald green, and bright ochre-gold.
+- **Game Translation:** Use procedural TSL reaction-diffusion / contour-labyrinth medallions as floor inlays at sector gates, hub centerpieces, boss arenas, and shrine/anchor rooms — plus subtle ornamental badges for Tier 4–6 relics, Lens Gems, and Cue Cores.
+
+## `ref-23.jpg` — Title Screen & "Splintered Web" Map Tileset (IMPORTANT)
+- **Visual:** Pitch-black void containing a dense, eerie, organic 3D shattered-Voronoi / spiderweb tensile wireframe structure in crisp glowing white, shooting long taut radial structural filaments outward toward the edges of the frame.
+- **Typography:** Bold, crisp white high-contrast editorial serif (`Newsreader` / `Playfair Display` on Google Fonts) centered over the live 3D sculpture, paired with minimal uppercase `IBM Plex Mono` micro-links in the corners.
+- **Game Translation:**
+  - **Title Screen:** Replace the static title overlay backdrop with a **live, animated, breathing 3D splintered-Voronoi + radial filament WebGPU/TSL sculpture** that morphs, pulses, and responds eerily in real time behind the crisp `COLLEX` title.
+  - **Map Tileset ("Splintered Web / Tensile Void"):** Add a dedicated eerie animated regional tileset with pitch-black void, taut white radiating tensile filaments spanning chasms, and animated breathing Voronoi fracture-web wall & floor shaders.
+
+## `ref-24.jpg` — Elite / Boss Enemy Ornament & Silhouette
+- **Visual:** Expressive, contorted monochrome human figure in pitch-black darkness, entwined with razor-sharp, high-contrast black-and-white ornamental ink/biomechanical filigree ribbons and jagged floating shell shards.
+- **Game Translation:** Distinguish Elite enemies and Bosses (`Director's Understudy`) by orbiting jagged stark-white/black calligraphic filigree ribbon arcs and sharp graphic contour overlays around their sheared monochrome silhouettes (`ref-13`).
+
+## `ref-25.jpg` — "Observatory / Astrolabe Abyss" Regional Tileset
+- **Visual:** Deep hexagonal/polygonal vortex tunnel framed by crisp hairline white astrolabe rings, radial triangulation rays, pinpoint node constellations, and fine telemetry numerals (`1010mb`, `2π × 1000`), set against a split painterly cloud/canyon chasm of deep cerulean-violet and warm ochre-amber with drifting white silhouette flocks.
+- **Game Translation:** Dedicated **"Astrolabe / Observatory" regional tileset** — dark slate/obsidian hex tiles etched with crisp concentric white geometric arcs & radial triangulation hairlines, split cerulean-violet / golden-ochre cloud chasm below, and drifting white aerial silhouettes.
+
+## `ref-26.jpg` — Floating / Bioluminescent Enemy Archetype (`Gaffer Drone` / Anomaly)
+- **Visual:** Translucent milky-white and ice-blue bioluminescent medusa/jellyfish organism undulating in abyssal blue-black darkness, with crisp glowing Fresnel bell rims, a bright pinpoint star-flare core, and thin 1px red computer-vision tracking bounding boxes overlaid on its anatomy.
+- **Game Translation:** Transform `gaffer` floating enemies into pulsing translucent Fresnel-rimmed ghost-white medusa anomalies (GPU vertex bell undulation + additive milky core + floating 1px red telemetry lock-on boxes), giving the enemy roster three completely distinct visual archetypes (`ref-13` sheared humanoids, `ref-24` filigree elites/bosses, `ref-26` translucent medusa anomalies).
+
+## Enemy-to-Tileset Matching (Owner Requirement)
+- Enemies visually adapt to match the active regional tileset (both archetype styling and material shader response):
+  - **Corroded Noir / Cobalt Rain (`tenement`):** Horizontally-sheared monochrome humanoids (`ref-13`) + translucent ghost-white medusa drones with red CV tracking boxes (`ref-26`).
+  - **Hairline Brutalist / Sodium Lightbox (`foundry`):** High-contrast stark chiaroscuro sheared figures (`ref-13`) + black-and-white ornamental filigree Elites & Boss (`ref-24`).
+  - **Splintered Web / Tensile Void (`stacks` variant A):** Tensile-web fractured silhouettes + filigree Elites (`ref-24`).
+  - **Bloom Gallery (`stacks` variant B):** Pure pitch-black backlit silhouettes (`ref-17`/`ref-19`) + translucent bioluminescent medusa swarms (`ref-26`).
+  - **White Void / Point-Cloud (`stacks` variant C):** Stark pitch-black ink silhouettes + calligraphic filigree (`ref-24`) contrasting sharply against blinding white floors (`ref-20`).
+  - **Observatory / Astrolabe Abyss (`stacks` variant D):** Translucent ice-white medusa anomalies with red tracking boxes (`ref-26`) + stark monochrome sheared figures (`ref-13`).
