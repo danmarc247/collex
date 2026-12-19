@@ -119,7 +119,9 @@ function rifleDamage(stillBefore: number, walkWhileWinding = false): number {
     log = run(sim, actions({ attack: true, moveZ: 1, aimX: 15, aimZ: 12 }), 9);
     log.push(...run(sim, actions({ aimX: 15, aimZ: 12 }), 11));
   } else {
-    if (stillBefore > 8) run(sim, idle(), stillBefore - 8);
+    // The round leaves on the 9th attack step (wind-up 8), and that step counts as still too
+    // (damage-model "Example E": the shot after 120 still steps reads 120).
+    if (stillBefore > 9) run(sim, idle(), stillBefore - 9);
     log = run(sim, actions({ attack: true, aimX: 15, aimZ: 12 }), 20);
   }
   return must(ofType(log, 'hit').find((h) => h.ev.target === (target as number))).ev.amount;
@@ -1090,9 +1092,8 @@ describe('Relic effects', () => {
     return sim;
   }
 
-  test.fails('Decoy lifetime', () => {
-    // Expressed as the spec states it: a decoy dropped at tick T exists until T + 120 and is gone at T + 121.
-    // The code removes it at T + 119 (decoyStep runs in the same step as the dodge).
+  test('Decoy lifetime', () => {
+    // A decoy dropped at tick T exists until T + 120 and is gone at T + 121.
     const sim = withDecoyRelic();
     placePlayer(sim, 12, 12);
     step(sim, actions({ dodge: true, moveX: 1 }));
@@ -1104,7 +1105,7 @@ describe('Relic effects', () => {
     expect(sim.world.query(Decoy)).toHaveLength(0);
   });
 
-  test.fails('Decoy draws aggro', () => {
+  test('Decoy draws aggro', () => {
     const sim = withDecoyRelic();
     placePlayer(sim, 19, 18);
     step(sim, actions({ dodge: true, moveX: 0 })); // the decoy is left at (19, 18)

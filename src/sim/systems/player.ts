@@ -2,6 +2,7 @@ import type { Entity } from 'koota';
 import type { Actions } from '../actions';
 import { linear } from '../curves';
 import { Paint } from '../events';
+import { DODGE_BUFF_STEPS } from '../items/stats';
 import { Surface } from '../level/schema';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
 import {
@@ -32,7 +33,7 @@ import {
 } from '../tuning';
 import { moveCircle } from './collide';
 import { damageEnemy } from './combat';
-import { angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
+import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt, splatArc } from './paint';
 import { damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
@@ -273,6 +274,7 @@ export function pendingHitStep(sim: SimInternal): void {
       knockback: 0,
       stagger: 4,
       leech: true,
+      delayed: true,
     });
   }
   sim.pendingHits = keep;
@@ -297,6 +299,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   }
   const stats = sim.p.stats;
   P.stateSteps++;
+  if (sim.p.sinceDodge >= 0) sim.p.sinceDodge++;
   if (P.iframes > 0) P.iframes--;
   if (P.dodgeCooldown > 0) P.dodgeCooldown--;
   if (sim.p.comboWindow > 0) sim.p.comboWindow--;
@@ -371,9 +374,17 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       DODGE.steps + Math.round(DODGE.cooldown * Math.max(0.2, 1 - (stats.cooldownPct ?? 0) / 100));
     fac.angle = Math.atan2(sim.p.dodgeX, sim.p.dodgeZ);
     emit(sim, { type: 'dodge', x: pos.x, z: pos.z, angle: fac.angle });
+    sim.p.sinceDodge = 0;
     if (sim.p.effects.has('cardboard_decoy')) {
       sim.world.spawn(Decoy({ steps: DODGE.decoySteps }), Position({ x: pos.x, z: pos.z }));
     }
+  }
+
+  // After-dodge conditional affixes ride on the sheet while the window (0..DODGE_BUFF_STEPS) is open.
+  const dodgeWindow = sim.p.sinceDodge >= 0 && sim.p.sinceDodge <= DODGE_BUFF_STEPS;
+  if (dodgeWindow !== sim.p.dodgeBonus) {
+    sim.p.dodgeBonus = dodgeWindow;
+    addStats(stats, sim.p.cond.dodge, dodgeWindow ? 1 : -1);
   }
 
   if (actions.attack && (P.state === 'idle' || P.state === 'move')) {
@@ -431,6 +442,9 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     vel.x = 0;
     vel.z = 0;
   }
+  // Stillness counts this step before a strike reads it (rifles ramp with it).
+  if (moved < 1e-4) P.stillSteps++;
+  else P.stillSteps = 0;
 
   // Attack phases.
   if (P.state === 'attack') {
@@ -471,9 +485,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   } else if (moved <= 1e-4) sim.p.stride = 0;
 
-  // Stillness (rifles ramp with it; Friction when an awake pack watches).
-  if (moved < 1e-4) P.stillSteps++;
-  else P.stillSteps = 0;
+  // Friction when an awake pack watches a still player.
   if (P.stillSteps > 0 && awakeNear(sim, pos.x, pos.z, RATING.stillRange)) {
     sim.p.stillFriction++;
     if (sim.p.stillFriction >= RATING.stillSteps) {
@@ -510,12 +522,12 @@ export function stimStep(sim: SimInternal): void {
   sim.player.set(Health, { hp: Math.min(h.max, h.hp + sim.p.stimPerStep), max: h.max });
 }
 
-/** Decoys tick down and vanish. */
+/** Decoys tick down and vanish: one dropped at tick T exists through T + decoySteps. Runs before playerStep. */
 export function decoyStep(sim: SimInternal): void {
   for (const e of sim.world.query(Decoy)) {
     const d = must(e.get(Decoy));
     d.steps--;
-    if (d.steps <= 0) e.destroy();
+    if (d.steps < 0) e.destroy();
     else e.set(Decoy, d);
   }
 }

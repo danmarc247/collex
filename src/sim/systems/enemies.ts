@@ -389,7 +389,7 @@ export function enemyStep(sim: SimInternal): void {
         }
         // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
         if (tactic) {
-          steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach);
+          steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach, target === player);
           wantX = steerOut.x;
           wantZ = steerOut.z;
           speedMul *= steerOut.speed;

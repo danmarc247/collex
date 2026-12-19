@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
-import type { EffectId, InventoryState, Stats } from '../items/types';
+import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../items/types';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
 import { Inventory, Run } from '../traits';
@@ -31,6 +31,24 @@ export interface PlayerScratch {
   stillFriction: number;
   /** Energy earned since the last player step (kills). */
   energyGain: number;
+  /**
+   * Conditional affix contributions of the equipment, one sheet per condition, computed in refreshStats
+   * so hits and frames read them without allocating. They are not part of `stats` (see dodgeBonus).
+   */
+  cond: CondStats;
+  /** Steps since the last dodge started; -1 before the first dodge. */
+  sinceDodge: number;
+  /** True while `cond.dodge` is added into `stats` (the after-dodge window is open). */
+  dodgeBonus: boolean;
+}
+
+/** Stats of conditional affixes, by the condition under which they count. */
+export interface CondStats {
+  elite: Stats;
+  staggered: Stats;
+  still: Stats;
+  paint: Stats;
+  dodge: Stats;
 }
 
 export interface EnemyExtra {
@@ -154,5 +172,16 @@ export function newPlayerScratch(): PlayerScratch {
     moveGoal: -1,
     stillFriction: 0,
     energyGain: 0,
+    cond: { elite: {}, staggered: {}, still: {}, paint: {}, dodge: {} },
+    sinceDodge: -1,
+    dodgeBonus: false,
   };
+}
+
+/** Adds (sign 1) or removes (sign -1) every stat of `from` into `into`, in place. */
+export function addStats(into: Stats, from: Stats, sign: 1 | -1): void {
+  for (const k of STAT_KEYS) {
+    const v = from[k];
+    if (v !== undefined) into[k] = (into[k] ?? 0) + sign * v;
+  }
 }

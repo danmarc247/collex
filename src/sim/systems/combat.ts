@@ -16,11 +16,11 @@ import {
   Tactic,
   Velocity,
 } from '../traits';
-import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING } from '../tuning';
+import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING, RIFLE_STILL } from '../tuning';
 import { moveCircle } from './collide';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
-import { paintCell, splatBlob } from './paint';
+import { paintAt, paintCell, splatBlob } from './paint';
 import { onKill } from './rating';
 
 /** hp/damage multiplier of an enemy level. */
@@ -163,16 +163,44 @@ export interface HitOpts {
   stagger: number;
   /** Heal the player by leechPct of the damage. */
   leech?: boolean;
+  /** A delayed Chromatic Shearing hit: never crits and never causes a kill shockwave. */
+  delayed?: boolean;
 }
 
-function critOf(sim: SimInternal): { chance: number; mult: number } {
+/** Crit chance (0..1) of a player hit on this target; conditional affixes count at the moment of the hit. */
+function critChance(sim: SimInternal, E: { elite: boolean; state: string }): number {
+  const c = sim.p.cond;
+  let pct = PLAYER.baseCritPct + (sim.p.stats.critPct ?? 0);
+  if (E.elite) pct += c.elite.critPct ?? 0;
+  if (E.state === 'stagger') pct += c.staggered.critPct ?? 0;
+  return pct / 100;
+}
+
+/** Crit multiplier of a player hit on this target. */
+function critMult(sim: SimInternal, E: { elite: boolean; state: string }): number {
   const s = sim.p.stats;
+  const c = sim.p.cond;
   const pl = sim.player ? sim.player.get(Player) : undefined;
-  const still = pl && pl.weaponClass === 'rifle' && pl.stillSteps >= 240 ? (s.stillCritPct ?? 0) : 0;
-  return {
-    chance: (PLAYER.baseCritPct + (s.critPct ?? 0)) / 100,
-    mult: PLAYER.critMult + ((s.critDamagePct ?? 0) + still) / 100,
-  };
+  const still =
+    pl && pl.weaponClass === 'rifle' && pl.stillSteps >= RIFLE_STILL.fullSteps
+      ? (s.stillCritPct ?? 0) + (c.still.stillCritPct ?? 0)
+      : 0;
+  let pct = (s.critDamagePct ?? 0) + still;
+  if (E.elite) pct += c.elite.critDamagePct ?? 0;
+  if (E.state === 'stagger') pct += c.staggered.critDamagePct ?? 0;
+  return PLAYER.critMult + pct / 100;
+}
+
+/**
+ * Damage percentage that conditional affixes add on this target. Percentages add before multiplying,
+ * so the caller rescales a raw amount that already carries the sheet's damagePct.
+ */
+function condDamagePct(sim: SimInternal, E: { elite: boolean; state: string }): number {
+  const c = sim.p.cond;
+  let pct = 0;
+  if (E.elite) pct += c.elite.damagePct ?? 0;
+  if (E.state === 'stagger') pct += c.staggered.damagePct ?? 0;
+  return pct;
 }
 
 /** Applies player damage to an enemy. Returns the damage dealt (0 when the target is gone). */
@@ -182,10 +210,15 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   const S = ENEMY_STATS[E.kind];
   let crit = o.forceCrit ?? false;
   let amount = raw;
+  // Weapon hits (those that roll a crit, and delayed Shearing parts) take conditional damage affixes.
+  if (o.crit || o.delayed) {
+    const extra = condDamagePct(sim, E);
+    const sheetMult = 1 + (sim.p.stats.damagePct ?? 0) / 100;
+    if (extra !== 0 && sheetMult > 0) amount *= (sheetMult + extra / 100) / sheetMult;
+  }
   if (o.crit) {
-    const c = critOf(sim);
-    crit = sim.rng.combat.chance(c.chance);
-    if (crit) amount *= c.mult;
+    crit = sim.rng.combat.chance(critChance(sim, E));
+    if (crit) amount *= critMult(sim, E);
   }
   if (E.fragile) amount *= RATING.fragileMult;
   else amount -= S.armor;
@@ -208,7 +241,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (killed) {
     killEnemy(sim, e, crit);
     // Kinetic shockwave splash on Crit Kills or Elite Kills for explosive pack-clearing fun!
-    if ((crit || E.elite) && !o.forceCrit) {
+    if ((crit || E.elite) && !o.forceCrit && !o.delayed) {
       const blastR = E.elite ? 3.2 : 2.5;
       const blastR2 = blastR * blastR;
       const splashDmg = Math.max(4, Math.round(amount * (E.elite ? 0.45 : 0.32)));
@@ -351,12 +384,14 @@ export function hurtPlayer(
     }
     return false;
   }
-  const armor = Math.max(0, sim.p.stats.armor ?? 0);
+  const pos = must(pe.get(Position));
+  const paintArmor = sim.p.cond.paint.armor ?? 0;
+  const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
+  const armor = Math.max(0, (sim.p.stats.armor ?? 0) + (onPaint ? paintArmor : 0));
   const amount = Math.max(1, Math.round(((raw * PLAYER.armorScale) / (PLAYER.armorScale + armor)) * 10) / 10);
   // Debug god mode: hits still land and show, but never kill; godStep refills at step end.
   h.hp = Math.max(sim.god ? 1 : 0, h.hp - amount);
   pe.set(Health, h);
-  const pos = must(pe.get(Position));
   const killed = h.hp <= 0;
   emit(sim, {
     type: 'hit',

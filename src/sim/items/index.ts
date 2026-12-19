@@ -6,7 +6,14 @@ export { rollDrops, starterInventory } from './drops';
 export type { GenOptions } from './generate';
 export { affixCap, generateItem, makeGem, makePropBrick, rerollAffix, scaledBaseStats } from './generate';
 export { addItem, equip, findOwned, removeItem, unequip } from './inventory';
-export { calibratedStats, computeValue, itemEffects, recomputeValue, sheet } from './stats';
+export {
+  calibratedStats,
+  computeValue,
+  conditionalStats,
+  itemEffects,
+  recomputeValue,
+  sheet,
+} from './stats';
 export { rollTier, tierWeights } from './tier';
 export {
   CALIBRATED_STATS,

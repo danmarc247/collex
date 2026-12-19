@@ -641,14 +641,15 @@ describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
       sim.p.stats.critPct = -1000;
       placePlayer(sim, 3, 12);
       const target = spawn(sim, 'standin', 15, 12, { level: 99 }); // armor 0
-      // Wind-up is 8 steps: strike() runs before P.stillSteps++ on the 9th step, so +8 steps accrue.
+      // Wind-up is 8 steps and the 9th (firing) step counts as still too, so +9 steps accrue
+      // (rulebook damage-model "Example E": the shot after 120 still steps reads 120).
       if (targetStillAtShot === 0) {
         // Keep moving during wind-up so stillSteps stays 0 when the round spawns.
         const logMove = run(sim, actions({ attack: true, moveZ: 1, aimX: 15, aimZ: 12 }), 9);
         logMove.push(...run(sim, actions({ aimX: 15, aimZ: 12 }), 11));
         return must(ofType(logMove, 'hit').find((h) => h.ev.target === (target as number))).ev.amount;
       }
-      const priorSteps = Math.max(0, targetStillAtShot - 8);
+      const priorSteps = Math.max(0, targetStillAtShot - 9);
       if (priorSteps > 0) run(sim, actions(), priorSteps);
       if (moveBeforeShot) {
         // Move for 1 step to reset stillSteps, then walk during windup so stillSteps stays 0.
@@ -929,7 +930,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     expect(sim.world.query(Decoy)).toHaveLength(2);
 
     // Advance until first decoy finishes its 120-step lifetime.
-    while (tick(sim) < 121) step(sim, actions());
+    while (tick(sim) < 122) step(sim, actions()); // rulebook weapons "Decoy lifetime": dropped at T, gone at T + 121
     expect(sim.world.query(Decoy)).toHaveLength(1);
   });
 });

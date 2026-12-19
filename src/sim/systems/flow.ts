@@ -2,7 +2,7 @@ import type { Actions, Command, SceneId } from '../actions';
 import { linear, rounded } from '../curves';
 import { restock } from '../economy';
 import { speciesById } from '../enemies/tilesets';
-import { itemEffects, removeItem, sheet } from '../items';
+import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
@@ -21,9 +21,9 @@ import {
   Velocity,
   VendorStock,
 } from '../traits';
-import { ENEMY, PLAYER, RATING, STIM, TRAVEL } from '../tuning';
+import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL } from '../tuning';
 import { spawnEnemy } from './combat';
-import { emit, inventory, must, run, type SimInternal } from './internal';
+import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { spawnProps } from './props';
 import { addFriction, maxHpFor } from './rating';
@@ -83,6 +83,16 @@ export function refreshStats(sim: SimInternal): void {
   sim.statsDirty = false;
   const inv = inventory(sim.world);
   sim.p.stats = sheet(inv.equipped);
+  const eq = inv.equipped;
+  sim.p.cond = {
+    elite: conditionalStats(eq, { targetElite: true }),
+    staggered: conditionalStats(eq, { targetStaggered: true }),
+    still: conditionalStats(eq, { weaponClass: 'rifle', stillSteps: RIFLE_STILL.fullSteps }),
+    paint: conditionalStats(eq, { inPaint: true }),
+    dodge: conditionalStats(eq, { stepsSinceDodge: 0 }),
+  };
+  // Frame conditions on the sheet: an open after-dodge window carries over to the new sheet.
+  if (sim.p.dodgeBonus) addStats(sim.p.stats, sim.p.cond.dodge, 1);
   sim.p.effects = new Set(itemEffects(inv.equipped));
   const weapon = inv.equipped.weapon;
   sim.p.hasWeapon = !!weapon;
@@ -96,7 +106,9 @@ export function refreshStats(sim: SimInternal): void {
   const h = must(pe.get(Health));
   const max = maxHpFor(run(sim.world).level, sim.p.stats.retention ?? 0);
   if (max !== h.max) {
-    // Changing equipment never heals: health only drops when it would exceed the new maximum.
+    // Changing equipment never heals: health only drops when it would exceed the new maximum
+    // (spec level-persistence "Equipping does not heal"; the older rulebook scenario
+    // "Health rises with retention" contradicts it and is marked as an expected failure).
     const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp)) : 0;
     pe.set(Health, { hp, max });
   }

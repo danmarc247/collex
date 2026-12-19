@@ -210,6 +210,7 @@ export function steerChase(
   dist: number,
   los: boolean,
   reach: number,
+  onPlayer = true,
 ): void {
   steerOut.speed = 1;
   steerOut.face = false;
@@ -243,14 +244,14 @@ export function steerChase(
       if (los && dist > 1e-6) {
         const k = (TACTICS.flankOffset * ex.side) / dist;
         steer.seek(target.x - dz * k, target.z + dx * k);
-      } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+      } else moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
       break;
     case 'boss_surge':
       steerOut.speed = TACTICS.surgeSpeed;
-      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
       break;
     default:
-      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach);
+      moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
   }
   if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
     forNear(pos.x, pos.z, TACTICS.sepRadius, slotOf[i] as number, addNeighbor);
@@ -262,7 +263,7 @@ export function steerChase(
 
 /**
  * Advance / strike / surge: ranged kinds hold their distance band (drones strafe), melee kinds
- * close in; the flow field routes around walls when the target is not in sight.
+ * close in; the flow field routes around walls when the target is the player and not in sight.
  * Returns false when the enemy holds still.
  */
 function approach(
@@ -276,6 +277,7 @@ function approach(
   dist: number,
   los: boolean,
   reach: number,
+  onPlayer: boolean,
 ): boolean {
   const ranged = S.keepMax > 0;
   const dx = target.x - pos.x;
@@ -296,6 +298,10 @@ function approach(
   if (dist < 3 && (dist < 1.5 || los)) {
     if (intent === 'strike') steer.arrive(target.x, target.z, ranged ? 0 : reach * 0.8);
     else steer.seek(target.x, target.z);
+  } else if (!onPlayer) {
+    // The flow field leads to the player; a decoy (always within aggro range) is sought directly.
+    if (dist <= 1e-6) return false;
+    steer.seek(target.x, target.z);
   } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
     steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
   } else if (los && dist > 1e-6) {

@@ -94,6 +94,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   copyPrev(s);
   commands(s, actions);
   if (s.statsDirty) refreshStats(s);
+  // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
+  decoyStep(s);
   playerStep(s, actions);
   if (s.player) {
     const p = must(s.player.get(Position));
@@ -106,7 +108,6 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   corpseStep(s);
   pickupStep(s);
   stimStep(s);
-  decoyStep(s);
   ratingStep(s);
   updateNear(s);
   interactStep(s, actions);

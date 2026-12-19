@@ -318,6 +318,8 @@ describe('Requirement: The stat sheet', () => {
     expect(must(player(sim).get(Health)).max).toBe(120);
   });
 
+  // Two specs disagree: level-persistence "Equipping does not heal" (newer, and it closes an
+  // equip/unequip heal exploit) wins in the code. Owner to settle the rulebook wording (bead Collex-nob).
   test.fails('Health rises with retention: current health also rises to 120', () => {
     const sim = fresh();
     bareHands(sim);
@@ -576,7 +578,7 @@ describe('Requirement: Conditional affixes', () => {
     }
   });
 
-  test.fails('Elite bonus only on elites: the elite hit should be 26.9', () => {
+  test('Elite bonus only on elites: the elite hit should be 26.9', () => {
     // Damage vs. Elites 12 adds 12 percent only against elites: 24 times 1.12 = 26.88.
     const build = () => {
       const sim = fresh();
@@ -603,7 +605,7 @@ describe('Requirement: Conditional affixes', () => {
     expect(eliteHit?.ev.amount).toBeCloseTo(26.9, 6);
   });
 
-  test.fails('Staggered target: crit chance is 30 percent with Crit vs. Staggered 18', () => {
+  test('Staggered target: crit chance is 30 percent with Crit vs. Staggered 18', () => {
     // Pure rule first: the affix contributes 18 when the target is staggered.
     const sim = fresh();
     bareHands(sim);
@@ -615,7 +617,8 @@ describe('Requirement: Conditional affixes', () => {
     );
     expect(sheet(inv(sim).equipped, { targetStaggered: true }).critPct).toBe(18);
     // In combat: a staggered target is hit with 30 percent crit chance (12 plus 18).
-    const foe = tough(spawn(sim, 'standin', 6, 6));
+    // Awake: a first hit on a sleeping enemy wakes its pack, which sets the state to chase.
+    const foe = tough(spawn(sim, 'standin', 6, 6, { awake: true }));
     patchEnemy(foe, { state: 'stagger' });
     const n = 4_000;
     let crits = 0;
@@ -623,7 +626,7 @@ describe('Requirement: Conditional affixes', () => {
     expect(Math.abs(crits - 0.3 * n)).toBeLessThan(fiveSigma(n, 0.3));
   });
 
-  test.fails('Paint armour: on crimson paint the player armour is 15 (87.0 taken from 100)', () => {
+  test('Paint armour: on crimson paint the player armour is 15 (87.0 taken from 100)', () => {
     const sim = fresh();
     bareHands(sim);
     wear(
@@ -643,7 +646,7 @@ describe('Requirement: Conditional affixes', () => {
     expect(hurtAmount(sim, 100, sim.p.stats.armor ?? 0)).toBeCloseTo(87.0, 6);
   });
 
-  test.fails('Dodge window: the bonus applies at 119 steps and not at 121 (in combat, after a dodge)', () => {
+  test('Dodge window: the bonus applies at 119 steps and not at 121 (in combat, after a dodge)', () => {
     const sim = fresh();
     bareHands(sim);
     weapon(
@@ -873,6 +876,22 @@ describe('Requirement: Kill shockwave', () => {
     expect(sim.events.filter((e) => e.type === 'explosion').length).toBe(1);
     expect(hpOf(bystander)).toBe(1_000_000);
   });
+
+  test('Delayed Shearing hits never cause a shockwave, even on an elite kill', () => {
+    const sim = fresh();
+    bareHands(sim);
+    weapon(sim, 'halberd', { damage: 24 }, { effects: ['chromatic_shearing'] });
+    sim.p.stats.critPct = -12; // no crit roll can succeed
+    const elite = spawn(sim, 'standin', 12, 13.2, { elite: true });
+    elite.set(Health, { hp: 12, max: 12 }); // survives the first part, dies to a delayed one
+    tough(spawn(sim, 'standin', 13.5, 13.2)); // within the 3.2 m elite blast radius
+    const events = swing(sim, 12, 13.2);
+    const onElite = ofType(events, 'hit').filter((h) => h.ev.target === (elite as number));
+    expect(onElite.length).toBeGreaterThan(1);
+    expect(onElite[0]?.ev.killed).toBe(false);
+    expect(onElite[onElite.length - 1]?.ev.killed).toBe(true);
+    expect(events.some((l) => l.ev.type === 'explosion')).toBe(false);
+  });
 });
 
 /* ---------- Requirement: Worked damage examples ---------- */
@@ -937,9 +956,7 @@ describe('Requirement: Worked damage examples', () => {
     expect(onEnforcer).toBeCloseTo(9.0, 6);
   });
 
-  // Mismatch: the round reads stillSteps before the same step's increment (player.ts strike runs before
-  // the stillSteps++ near line 475), so "after 120 still steps" uses 119 and the amount is 116.76, not 117.2.
-  test.fails('Example E, rifle on the foundry boss: 64.4, 117.2 and 170.0', () => {
+  test('Example E, rifle on the foundry boss: 64.4, 117.2 and 170.0', () => {
     // A round's damage is 32 times 2.2 times the stillness ramp; the boss has armour 6.
     const shot = (stillStart: number, moving: boolean) => {
       const sim = fresh();
