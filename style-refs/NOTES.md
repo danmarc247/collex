@@ -132,3 +132,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 2. **Furniture & Props:** Tileset-specific sculptural props, landmarks, and focal walls (modular racks, scanline walls, bloom panels, Voronoi coral-bone columns, tensile filaments, astrolabe rings, synaptic clusters, resin dew pillars, drafting markers).
 3. **Enemies:** Visually matched enemy archetypes & shaders per tileset (`ref-13`, `ref-24`, `ref-26`, high-contrast ink silhouettes).
 4. **Friends, Machines, Portals & Shops:** Tileset-specific variations of portals (e.g., `ref-22` Turing/reaction-diffusion medallions), machines/consoles (`ref-15`), friendly NPCs/operators, and shop/station silhouettes.
+
+## `ref-30.jpg` — Dialog, Inventory & Telemetry UI Language
+- **Visual:** Pitch-black spatial panes framed by razor-thin 1px white hairlines, populated with tiny crisp white monospace text fragments, sharp crimson / cyan / violet / cobalt highlight-block pills (redaction tags), and delicate faint white vector web lines linking related nodes.
+- **Game Translation:** Style Inventory, Shop, Telemetry Log, and Conversation dialogs as pure `#000` hairline-framed panes with `IBM Plex Mono` micro-type, crisp solid-color highlight tag pills for item tiers/affixes/redactions, and hairline vector links connecting Tier 5–6 socketed Frame / Lens Gem / Cue Core slots.
