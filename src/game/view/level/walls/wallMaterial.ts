@@ -11,6 +11,7 @@ import {
   mix,
   mx_noise_float,
   normalLocal,
+  output,
   positionWorld,
   smoothstep,
   step,
@@ -79,5 +80,9 @@ export function createWallMaterial(
   mat.roughnessNode = mix(orm.g.mul(0.88).clamp(0.28, 1), float(tileset?.whiteMode ? 0.78 : 0.95), isTop);
   mat.metalnessNode = orm.b.mul(0.22).mul(float(1).sub(isTop));
   mat.aoNode = mix(orm.r, float(1), isTop);
+  // The top away from the rim is void, not a lit surface: a black albedo still picks up specular
+  // light and fog and reads as dark brown. Replace the finished colour there with the void colour.
+  const voidMask = isTop.mul(float(1).sub(rimMask));
+  mat.outputNode = vec4(mix(output.rgb, vec3(voidBg.r, voidBg.g, voidBg.b), voidMask), output.a);
   return mat;
 }
