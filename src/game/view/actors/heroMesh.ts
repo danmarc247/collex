@@ -112,26 +112,26 @@ function buildHipsAndCoatGeo(): THREE.BufferGeometry {
   return b.build();
 }
 
-function buildUpperLimbGeo(color: number, radius: number, len: number): THREE.BufferGeometry {
+function buildUpperLimbGeo(color: number, radius: number, len: number, dir = 1): THREE.BufferGeometry {
   const b = new GeoBuilder();
-  b.cyl(radius * 0.9, radius, len, 8, color, 0, { p: [0, len * 0.5, 0] });
+  b.cyl(radius * 0.9, radius, len, 8, color, 0, { p: [0, dir * len * 0.5, 0] });
   return b.build();
 }
 
 function buildForearmGeo(): THREE.BufferGeometry {
   const b = new GeoBuilder();
-  b.cyl(0.058, 0.072, 0.34, 8, CHARCOAL, 0, { p: [0, 0.17, 0] });
+  b.cyl(0.058, 0.072, 0.34, 8, CHARCOAL, 0, { p: [0, -0.17, 0] });
   // Silver bracer + sharp crimson wrist cuff (ref-53.jpg).
-  b.cyl(0.068, 0.076, 0.16, 8, SILVER, 0, { p: [0, 0.2, 0] });
-  b.cyl(0.072, 0.072, 0.035, 8, CRIMSON, 0.45, { p: [0, 0.28, 0] });
+  b.cyl(0.068, 0.076, 0.16, 8, SILVER, 0, { p: [0, -0.2, 0] });
+  b.cyl(0.072, 0.072, 0.035, 8, CRIMSON, 0.45, { p: [0, -0.28, 0] });
   return b.build();
 }
 
 function buildShinGeo(): THREE.BufferGeometry {
   // ref-52.jpg: Sleek contrasting alabaster-white armored lower leg + matte-black knee cap.
   const b = new GeoBuilder();
-  b.cyl(0.074, 0.092, 0.46, 8, WHITE_SHELL, 0.04, { p: [0, 0.23, 0] });
-  b.box(0.09, 0.1, 0.11, MATTE_BLACK, 0, { p: [0, 0.04, 0.03] });
+  b.cyl(0.074, 0.092, 0.46, 8, WHITE_SHELL, 0.04, { p: [0, -0.23, 0] });
+  b.box(0.09, 0.1, 0.11, MATTE_BLACK, 0, { p: [0, -0.04, 0.03] });
   return b.build();
 }
 
@@ -174,12 +174,12 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   addToBone('head', buildHelmetGeo(), 'k04-helmet');
   addToBone('chest', buildChestGeo(), 'k04-chest');
   addToBone('hips', buildHipsAndCoatGeo(), 'k04-hips-coat');
-  addToBone('upperarm.l', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34), 'k04-uarm-l');
-  addToBone('upperarm.r', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34), 'k04-uarm-r');
+  addToBone('upperarm.l', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-l');
+  addToBone('upperarm.r', buildUpperLimbGeo(CHARCOAL, 0.082, 0.34, -1), 'k04-uarm-r');
   addToBone('lowerarm.l', buildForearmGeo(), 'k04-larm-l');
   addToBone('lowerarm.r', buildForearmGeo(), 'k04-larm-r');
-  addToBone('upperleg.l', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44), 'k04-uleg-l');
-  addToBone('upperleg.r', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44), 'k04-uleg-r');
+  addToBone('upperleg.l', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-l');
+  addToBone('upperleg.r', buildUpperLimbGeo(WHITE_SHELL, 0.105, 0.44, -1), 'k04-uleg-r');
   addToBone('lowerleg.l', buildShinGeo(), 'k04-lleg-l');
   addToBone('lowerleg.r', buildShinGeo(), 'k04-lleg-r');
   addToBone('foot.l', buildBootGeo(), 'k04-boot-l');

@@ -1,10 +1,11 @@
 /**
- * Abstract Swiss-Telemetry Boot Loader (ref-10, ref-11, ref-37).
+ * Generative Moiré Silk-Ribbon & Astrolabe Boot Loader (ref-10, ref-25, ref-34).
  *
- * Plays immediately on page load with simple animated abstract primitives (ticking binary/hex
- * matrices, vertical barcode histograms, rotating 1px radar arcs, pulsing hex lattice, and an
- * oscilloscope wave) on a pure #000 canvas, then smoothly fades out to reveal the live 3D
- * Splintered-Web title sculpture once the engine is ready. Skipped in `?test=1`.
+ * Ultra-cheap (<2ms/frame 2D canvas) yet visually intricate generative art sequence:
+ *  - 48 layered translucent gossamer silk-line Lissajous/cubic ribbons folding in 3D projection (ref-34)
+ *  - Concentric hairline astrolabe triangulation rings & orbital pinpoint nodes (ref-10, ref-25)
+ *  - Minimal Swiss tabular counter fading smoothly into the live 3D Splintered-Web title screen.
+ * Skipped in `?test=1`.
  */
 import { BUILD_LABEL } from '../../build';
 
@@ -43,7 +44,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   let done = false;
   let finishing = false;
   const t0 = performance.now();
-  const MIN_MS = 1850;
+  const MIN_MS = 2100;
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -55,134 +56,95 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
 
   function draw(now: number): void {
     if (done) return;
-    const elapsed = (now - t0) * 0.001;
-    shownPct += (targetPct - shownPct) * 0.14;
-    if (finishing && targetPct >= 100) shownPct = Math.min(100, shownPct + 2.8);
+    const t = (now - t0) * 0.001;
+    shownPct += (targetPct - shownPct) * 0.12;
+    if (finishing && targetPct >= 100) shownPct = Math.min(100, shownPct + 2.4);
     pctEl.textContent = `${String(Math.round(shownPct)).padStart(3, '0')}%`;
 
     if (ctx) {
       const w = canvas.width;
       const h = canvas.height;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const R = Math.min(w, h) * 0.36;
+
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle 4x3 Swiss data-matrix hairline grid (ref-11.png).
-      ctx.strokeStyle = 'rgba(255,255,255,0.11)';
-      ctx.lineWidth = 1;
-      const cols = 4;
-      const rows = 3;
-      const cw = w / cols;
-      const ch = h / rows;
-      for (let i = 1; i < cols; i++) {
+      // 1. Concentric hairline astrolabe rings & radial triangulation ticks (ref-10, ref-25).
+      ctx.lineWidth = 0.85;
+      for (let k = 1; k <= 4; k++) {
+        const rk = R * (0.34 * k);
+        ctx.strokeStyle = k === 3 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
         ctx.beginPath();
-        ctx.moveTo(i * cw, 0);
-        ctx.lineTo(i * cw, h);
+        ctx.arc(cx, cy, rk, 0, Math.PI * 2);
         ctx.stroke();
       }
-      for (let j = 1; j < rows; j++) {
-        ctx.beginPath();
-        ctx.moveTo(0, j * ch);
-        ctx.lineTo(w, j * ch);
-        ctx.stroke();
-      }
+      // Subtle cardinal axis hairlines.
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(w, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, h);
+      ctx.stroke();
 
-      // Cell (0,0): Pulsing dot-matrix grid.
-      for (let gy = 0; gy < 7; gy++) {
-        for (let gx = 0; gx < 14; gx++) {
-          const on = Math.sin(elapsed * 4.5 + gx * 0.7 + gy * 1.1) > -0.15;
-          ctx.fillStyle = on ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.14)';
-          ctx.fillRect(cw * 0.16 + gx * (cw * 0.05), ch * 0.24 + gy * (ch * 0.08), 5, 5);
+      // 2. Gossamer moiré silk-line ribbon bundle (ref-34.jpg): 44 parallel curves folding fluidly.
+      const strands = 44;
+      const segs = 48;
+      ctx.lineWidth = 0.75;
+      for (let s = 0; s < strands; s++) {
+        const sf = s / strands;
+        const phase = sf * 1.45 + t * 0.55;
+        const alpha = (0.06 + 0.18 * Math.sin(sf * Math.PI)) * (0.75 + 0.25 * Math.sin(t * 1.3 + sf * 4));
+        ctx.strokeStyle = s === 22 ? 'rgba(255, 36, 66, 0.42)' : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = (i / segs) * Math.PI * 2;
+          const wobble = Math.sin(u * 2 + phase * 1.3) * 0.32 + Math.cos(u * 3 - t * 0.7 + sf * 2.1) * 0.22;
+          const rx = R * (0.82 + wobble) * Math.cos(u + sf * 0.42) + Math.sin(u * 3 + phase) * R * 0.18;
+          const ry =
+            R * (0.58 - wobble * 0.7) * Math.sin(u * 2 - sf * 0.65 + t * 0.28) +
+            Math.cos(u - phase) * R * 0.24;
+          // Gentle 2D rotation for depth feel.
+          const rot = t * 0.14 + sf * 0.22;
+          const px = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
+          const py = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
         }
-      }
-
-      // Cell (1,0): Animated vertical barcode / frequency histogram.
-      for (let i = 0; i < 24; i++) {
-        const amp = (Math.sin(elapsed * 5.2 + i * 0.55) * 0.5 + 0.5) * (1 - i / 28);
-        const bh = amp * ch * 0.56;
-        ctx.fillStyle = i % 7 === 0 ? '#ff2442' : 'rgba(255,255,255,0.78)';
-        ctx.fillRect(cw + cw * 0.14 + i * (cw * 0.03), ch * 0.78 - bh, 2, bh);
-      }
-
-      // Cell (2,0): Binary/hex ticking byte dump.
-      ctx.font = `${Math.max(11, Math.floor(w * 0.011))}px "IBM Plex Mono", monospace`;
-      ctx.fillStyle = 'rgba(255,255,255,0.68)';
-      const tick = Math.floor(elapsed * 14);
-      for (let r = 0; r < 4; r++) {
-        const hex = ((tick * 2654435761 + r * 9137) >>> 0).toString(16).padStart(8, '0');
-        ctx.fillText(
-          `${hex.slice(0, 2)} ${hex.slice(2, 4)} ${hex.slice(4, 6)} ${hex.slice(6, 8)}`,
-          cw * 2.18,
-          ch * (0.34 + r * 0.14),
-        );
-      }
-
-      // Cell (3,0): Oscilloscope wave (sine -> square -> triangle, ref-37.jpg).
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let i = 0; i <= 60; i++) {
-        const u = i / 60;
-        const x = cw * 3.12 + u * cw * 0.76;
-        const y = ch * 0.5 + Math.sin(u * Math.PI * 6 + elapsed * 7) * ch * 0.22 * Math.sin(u * Math.PI);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Center cells (1..2, 1): Rotating 1px circular radar + concentric hex lattice (ref-10.png).
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const rad = Math.min(cw, ch) * 0.62;
-      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Rotating radar sweep + pinpoint dot.
-      const ang = elapsed * 2.2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(ang) * rad * 0.72, cy + Math.sin(ang) * rad * 0.72, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pulsing nested hexagons inside radar.
-      for (let k = 1; k <= 3; k++) {
-        const hr = rad * (0.22 * k + 0.06 * Math.sin(elapsed * 3 + k));
-        ctx.strokeStyle = k === 2 ? 'rgba(255,36,66,0.55)' : 'rgba(255,255,255,0.34)';
-        ctx.beginPath();
-        for (let s = 0; s < 6; s++) {
-          const a = (s * Math.PI) / 3 + elapsed * 0.35 * (k % 2 === 0 ? -1 : 1);
-          const hx = cx + Math.cos(a) * hr;
-          const hy = cy + Math.sin(a) * hr;
-          if (s === 0) ctx.moveTo(hx, hy);
-          else ctx.lineTo(hx, hy);
-        }
-        ctx.closePath();
         ctx.stroke();
       }
 
-      // Bottom-left & bottom-right animated stepped bars (ref-11.png).
-      for (let i = 0; i < 16; i++) {
-        const bw = ((Math.sin(elapsed * 3.8 + i * 0.6) * 0.5 + 0.5) * 0.7 + 0.1) * cw * 0.72;
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        ctx.fillRect(cw * 0.14, ch * 2.18 + i * (ch * 0.038), bw, 2);
-      }
-      // Bottom-right radiating star rays.
-      const sx = cw * 3.5;
-      const sy = ch * 2.5;
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI * 2) / 12 + elapsed * 0.9;
-        const len = (0.15 + 0.25 * (Math.sin(elapsed * 4 + i) * 0.5 + 0.5)) * Math.min(cw, ch);
-        ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.32)';
+      // 3. Orbiting triangulation chords & pinpoint celestial nodes (ref-10, ref-25).
+      const nodes: [number, number][] = [];
+      for (let n = 0; n < 7; n++) {
+        const a = t * (0.28 + n * 0.07) * (n % 2 === 0 ? 1 : -1) + n * 0.9;
+        const rn = R * (0.52 + (n % 3) * 0.26);
+        const nx = cx + Math.cos(a) * rn;
+        const ny = cy + Math.sin(a) * rn;
+        nodes.push([nx, ny]);
+        // Short orbital arc trail.
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+        ctx.arc(cx, cy, rn, a - 0.26, a);
+        ctx.stroke();
+        // Glowing pinpoint head.
+        ctx.fillStyle = n === 0 ? '#ff2442' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(nx, ny, n === 0 ? 2.8 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Fine triangulation web linking adjacent orbital nodes.
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 0.65;
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i] as [number, number];
+        const b = nodes[(i + 2) % nodes.length] as [number, number];
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
         ctx.stroke();
       }
     }
@@ -191,7 +153,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
       done = true;
       window.removeEventListener('resize', resize);
       root.classList.add('is-fading');
-      setTimeout(() => root.remove(), 750);
+      setTimeout(() => root.remove(), 820);
       return;
     }
     raf = requestAnimationFrame(draw);

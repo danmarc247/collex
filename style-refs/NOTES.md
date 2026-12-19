@@ -231,3 +231,12 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 
 ## `ref-66.jpg` — End Boss Interaction & Telegraph Choreography (Not Visual Style)
 - **Combat Choreography:** Sweeping multi-ribbon wide cleave arcs, concentric geometric halo charge rings around the boss's head/core, piercing high-velocity beam/lance projectiles, and branching ground lightning fissures radiating from heavy impacts.
+
+## `ref-67.jpg` – `ref-70.png` — Additional Matched Enemy Archetypes
+- **`ref-67.jpg` (Tesla-Coil Cyber-Zealot):** Dorsal high-voltage yellow-banded capacitor coils arcing electric blue-white lightning (`corroded_noir`, `cyanotype_vault`).
+- **`ref-68.jpg` (Four-Armed Neon-Piped Enforcer):** Multi-armed street enforcer in glowing seam-piped trench coat (`subdeck_media`, `ferrofluid_forge`).
+- **`ref-69.jpg` (Hex-Dome Heavy Exo-Trooper):** Heavy industrial armor with a hexagonal-paneled dorsal reactor dome and glowing warm-gold energy blade (`sodium_lightbox`, `frost_monolith`).
+- **`ref-70.png` (Glass-Cylinder Head-Tank Trooper):** Industrial soldier wearing an oversized transparent glass specimen cylinder helmet with mounted shoulder work-lamp & exhaust pipes (`white_void`, `schematic_vellum`, `subdeck_media`).
+
+## `ref-71.jpg` — Final End Game Scene
+- **Visual:** Monumental brutalist concrete hall pierced by towering split monoliths with concentric glowing crimson-rimmed circular cutouts opening out onto real daylight sky, calm water, green horizon, and birds — casting dramatic concentric sunlight bands across a geometric stone-and-water-channel floor.

@@ -14,7 +14,7 @@
   --uv: #b088ff;
   --ink: #f5f5f7;
   --muted: #7c7c82;
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-display: "Inter", "Noto Sans", system-ui, sans-serif;
   --font-body: "Inter", "Noto Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -1413,13 +1413,14 @@
 
 .hud .dlg-title-screen .logo {
   font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(3.2rem, 6.2vw, 5.2rem);
-  letter-spacing: 0.08em;
-  text-transform: none;
+  font-weight: 300;
+  font-size: clamp(3.8rem, 7.5vw, 6.2rem);
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+  text-transform: uppercase;
   color: #ffffff;
-  text-shadow: 0 2px 32px rgba(0, 0, 0, 0.95);
-  line-height: 1.02;
+  text-shadow: 0 2px 38px rgba(0, 0, 0, 0.96);
+  line-height: 1.0;
 }
 
 .hud .dlg-title-screen .tagline {
