@@ -49,8 +49,8 @@ Report mean, 95th percentile and worst frame. The worst frame is the hitch budge
 
 ## Gates
 
-- Every PR, in the cloud: draw calls, triangles, texture bytes and entity count per scene against the tier budgets; chunk sizes after build.
-- On the owner's machine with a real GPU: `bench(600)` per scene without `forceWebGL`, at 1x and at 4x CPU throttle, plus first-playable time. Paste the numbers into the PR. Run it as a GitHub Actions self-hosted runner job or by hand (runner setup not tested here).
+- Every commit, in the cloud: draw calls, triangles, texture bytes and entity count per scene against the tier budgets; chunk sizes after build.
+- On the owner's machine with a real GPU: `bench(600)` per scene without `forceWebGL`, at 1x and at 4x CPU throttle, plus first-playable time. Paste the numbers into the bead. Run it as a GitHub Actions self-hosted runner job or by hand (runner setup not tested here).
 - A fast GPU hides problems. Judge the mid tier with CPU throttling and a lowered resolution scale, or on a real mid-tier device.
 
 ## Device tiers

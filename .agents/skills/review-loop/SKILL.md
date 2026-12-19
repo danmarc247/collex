@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: Use when preparing a pull request that changes what the player sees, hears or feels, when producing the screenshot gallery or clip for the owner, when running a playtest, or when deciding whether a change may merge.
+description: Use when preparing a change for the owner's review that alters what the player sees, hears or feels, when producing the screenshot gallery or clip for the owner, when running a playtest, or when deciding whether a change may merge.
 ---
 
 # Human review loop
@@ -11,9 +11,11 @@ Tests prove a change is correct. They cannot tell whether it is beautiful or fun
 
 `GAME.md` lists three pillars. In a proposal, name the pillar the change serves. A feature that serves none is cut or rewritten, however well it is built.
 
-## What a PR carries
+## What a change carries for review
 
-| Change touches | PR must include |
+There are no pull requests in this project: work lands on `main`. The review material goes into `review/<date>/` and is named in the bead.
+
+| Change touches | Review must include |
 |---|---|
 | anything visible | fixed-camera gallery, before and after |
 | look (tone mapping, light, post, palette) | the reference scene gallery, exposure statistics |
@@ -22,17 +24,17 @@ Tests prove a change is correct. They cannot tell whether it is beautiful or fun
 | content | the asset in the viewer scene, asset lint output |
 | sound | which events changed; measured loudness of new samples |
 
-Text in the PR: bead id, OpenSpec change name, the pillar served, what to look at, what is knowingly unfinished.
+Text in the bead: bead id, OpenSpec change name, the pillar served, what to look at, what is knowingly unfinished.
 
 ## Producing the material
 
 All with tools already in the stack; each step was run in testing.
 
 - Gallery: for each named camera, `await page.evaluate((c) => window.__game.setCamera(c), name)` then `page.screenshot()`. Save under `review/<scene>-<camera>.png`.
-- Before and after: run the gallery on the base branch and on the PR branch; put the pairs side by side in the PR description.
+- Before and after: run the gallery on the commit before the change and on the commit with it; put the pairs side by side in the bead.
 - Clip: step frame by frame and encode with `ffmpeg` (skill `game-feel`). Keep it short; one clip per changed behaviour.
-- CI: upload `review/` as a workflow artifact and link it in the PR. Attach images to tests with `testInfo.attach()` so they also appear in the Playwright HTML report.
-- Screens and clips come from the WebGL 2 path. Say so in the PR; the owner checks the WebGPU path while playing.
+- CI: upload `review/` as a workflow artifact and link it in the bead. Attach images to tests with `testInfo.attach()` so they also appear in the Playwright HTML report.
+- Screens and clips come from the WebGL 2 path. Say so in the bead; the owner checks the WebGPU path while playing.
 
 ## Sign-off
 

@@ -84,5 +84,5 @@ for (let i = 0; i < frames; i++) {
 
 ## Rules
 
-- Feel changes need a clip in the PR and the owner's sign-off.
+- Feel changes need a clip in the bead and the owner's sign-off.
 - Tuning values (speeds, blend times, shake strength, forgiveness windows) sit in one data file per system, not scattered through code.

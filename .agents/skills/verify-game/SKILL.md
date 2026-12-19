@@ -1,6 +1,6 @@
 ---
 name: verify-game
-description: Use before every pull request and whenever a test, build, snapshot or screenshot check fails - explains the verification loop, the test hooks, headless browser flags and how to update golden files.
+description: Use before every finished commit and whenever a test, build, snapshot or screenshot check fails - explains the verification loop, the test hooks, headless browser flags and how to update golden files.
 ---
 
 # Verification loop
@@ -60,7 +60,7 @@ await page.waitForFunction(() => window.__game && (window.__game.ready || window
 ## Golden files
 
 - Snapshot goldens are exact. Screenshot goldens allow a small pixel tolerance.
-- Update goldens only when the change in output is intended, in the same PR, and say why. Never update goldens to make an unexplained failure pass: find the cause first.
+- Update goldens only when the change in output is intended, in the same commit, and say why. Never update goldens to make an unexplained failure pass: find the cause first.
 
 ## When something fails
 
@@ -70,11 +70,11 @@ await page.waitForFunction(() => window.__game && (window.__game.ready || window
 - A blank or black screenshot: confirm `forceWebGL=1`, that `await renderer.init()` ran, and that the loop calls `pipeline.render()`.
 - Different results between runs: look for wall-clock time, `Math.random()` or iteration over unordered data in `src/sim`.
 
-## What the PR shows
+## What the bead or hand-back report shows
 
 - Result of `npm run verify`.
 - The bead id and, for behaviour changes, the OpenSpec change name.
 - One screenshot of the changed scene (before and after when visuals changed).
 - Snapshot diff when goldens changed.
 - New packages and new asset sources, each with one line of reason.
-- Anything a skill marked as not tested that this PR exercised, with the outcome.
+- Anything a skill marked as not tested that this change exercised, with the outcome.

@@ -72,6 +72,6 @@ const mean = s.channels[0].mean, crushed = lo / data.length, clipped = hi / data
 
 ## Rules
 
-- A change to anything in this skill is a look change: it needs the reference gallery in the PR and the owner's sign-off.
+- A change to anything in this skill is a look change: it needs the reference gallery in the bead and the owner's sign-off.
 - Never fix a dark or washed-out scene by editing materials one by one. Fix light, exposure or tone mapping.
 - Keep emissive values and light intensities physically plausible relative to each other; bloom then needs no per-object tuning.

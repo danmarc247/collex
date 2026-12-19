@@ -83,12 +83,12 @@ Run with `vitest bench --run`; `--reporter=verbose` prints the table (hz, mean, 
 What to measure where:
 
 - **Sim cost** (step time, generator time, pathfinding): benchmarks in Node. Budget: all sim work for one step well under 4 ms on the owner's machine. Absolute numbers differ per machine, so compare against a baseline from the same machine, or assert ratios.
-- **Render load**: deterministic counters, checked in e2e on every PR: `renderer.info.render.drawCalls`, `.triangles`, loaded bytes, entity count from `snapshot()`. These do not depend on the machine.
-- **Frame time**: only meaningful on a real GPU. Cloud sessions render in software (about 13 frames per second in testing). On the owner's machine, `await __game.bench(600)` without `forceWebGL` reports mean, 95th percentile and worst frame; record it in the PR, do not gate CI on it. Method and tools: skill `performance-budgets`.
+- **Render load**: deterministic counters, checked in e2e on every commit: `renderer.info.render.drawCalls`, `.triangles`, loaded bytes, entity count from `snapshot()`. These do not depend on the machine.
+- **Frame time**: only meaningful on a real GPU. Cloud sessions render in software (about 13 frames per second in testing). On the owner's machine, `await __game.bench(600)` without `forceWebGL` reports mean, 95th percentile and worst frame; record it in the bead, do not gate CI on it. Method and tools: skill `performance-budgets`.
 - **Download size**: after `vite build`, check chunk sizes against the budget in `GAME.md`; break them down per package with `rollup-plugin-visualizer`.
 - **Leaks**: `renderer.info.memory` and the JS heap after load and unload cycles (soak test in `performance-budgets`).
 
-Benchmarks are not part of `npm run verify`. Run them when a change touches a hot path and paste the table into the PR.
+Benchmarks are not part of `npm run verify`. Run them when a change touches a hot path and paste the table into the bead.
 
 ## Concurrency
 
@@ -132,4 +132,4 @@ Eight clients sending 200 messages lost none in testing. For load beyond a test 
 
 - Tests are deterministic: fixed seeds, stepped time, no sleeps except where a network round trip needs a short wait.
 - A failing property test prints a seed and a counterexample. Add that case as a plain regression test before fixing.
-- Do not weaken or delete a test to get a PR through. If the spec changed, change the spec first.
+- Do not weaken or delete a test to get a change through. If the spec changed, change the spec first.

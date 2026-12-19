@@ -70,4 +70,4 @@ await sharp(ao).joinChannel([rough, metal]).toColourspace('srgb').png().toFile(o
 
 ## Size sanity
 
-After a build, list the largest files in `public/assets/` in the PR. A single prop above 2 MB or a character above 4 MB needs a reason.
+After a build, list the largest files in `public/assets/` in the bead. A single prop above 2 MB or a character above 4 MB needs a reason.

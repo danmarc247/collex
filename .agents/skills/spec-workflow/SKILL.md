@@ -41,7 +41,7 @@ Capabilities are durable behaviours of the game, named in kebab-case: `player-mo
 npx openspec new change <name>               # scaffold a change
 npx openspec status --change <name>          # which artifacts are missing or blocked
 npx openspec instructions <artifact> --change <name>   # how to write proposal | specs | design | tasks
-npx openspec validate <name>                 # must pass before the PR
+npx openspec validate <name>                 # must pass before the commit
 npx openspec validate --all                  # part of npm run verify
 npx openspec list                            # open changes;  --specs lists capabilities
 npx openspec show <name>                     # print a change or spec
@@ -78,7 +78,7 @@ The player SHALL leave the ground when the jump action fires while grounded.
 
 ## Finishing
 
-After the PR merges, archive with the `openspec-archive-change` skill. It moves the folder to `changes/archive/` and merges the deltas into `openspec/specs/`. The CLI's own `npx openspec archive <name> -y` does the same merge and was tested, but the tool recommends the skill when an agent does the work. Then close the bead.
+After the work is committed and verified, archive with the `openspec-archive-change` skill. It moves the folder to `changes/archive/` and merges the deltas into `openspec/specs/`. The CLI's own `npx openspec archive <name> -y` does the same merge and was tested, but the tool recommends the skill when an agent does the work. Then close the bead.
 
 ## Project rules
 

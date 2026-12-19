@@ -38,7 +38,7 @@ Apply these upstream Superpowers skills as written (with Collex test/verify comm
 - `writing-plans` — write deliverables in OpenSpec `tasks.md` and compile executable tasks into Beads via `npm run plan -- compile <change>`, never in `docs/superpowers/plans/`.
 - `dispatching-parallel-agents` — discover eligible work via `npx bd ready --json`, respect Beads dependencies, atomically claim each Bead, and enforce worktree or disjoint-file isolation (`multi-agent`, `beads-parallel`).
 - `subagent-driven-development` — retain implementer + two-stage reviewer discipline while respecting Collex's lead-integrates orchestration (subagents never commit or push).
-- `finishing-a-development-branch` — coordinate integration through the project's established branching and merge strategy (PR + `npm run verify` + `review-loop`, or lead commit on `main` when the owner explicitly directs `main`-only dev).
+- `finishing-a-development-branch` — coordinate integration through the project's rule: no feature branches or pull requests; the lead commits on `main` after `npm run verify` and `review-loop`.
 
 ### Avoid competing execution workflows
 

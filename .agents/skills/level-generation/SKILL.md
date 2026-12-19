@@ -68,6 +68,6 @@ test('every seed yields a valid level', () => {
 ## Rules
 
 - One RNG per concern (layout, loot, decoration), each derived from the level seed, so tuning one does not reshuffle the others.
-- Bump the generator version whenever output for an existing seed would change, and regenerate goldens in the same PR.
+- Bump the generator version whenever output for an existing seed would change, and regenerate goldens in the same commit.
 - A language model may propose level JSON while developing. Its output goes through the same schema and validators and is committed as data. The running game never calls a model.
 - Keep generation off the main thread or split it across frames if it takes more than a few milliseconds.

@@ -39,7 +39,7 @@ npx bd search <words>
 ## What goes into a bead
 
 - One bead per OpenSpec change, with the change path in the description.
-- Bugs and follow-ups discovered while working: create them at once, linked with `bd dep add` or `--parent`, instead of fixing unrelated things in the current PR.
+- Bugs and follow-ups discovered while working: create them at once, linked with `bd dep add` or `--parent`, instead of fixing unrelated things in the current change.
 - Work to hand to another agent or a later session.
 - Lines of a change's `tasks.md` become beads only through `npm run plan -- compile` (next section), never by hand.
 
@@ -75,8 +75,8 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 
 1. Close finished beads, add a note to unfinished ones, create beads for leftovers.
 2. `npm run verify`.
-3. `npx bd dolt push` to publish the task database (see below).
-4. Commit and push code on the branch as usual.
+3. Commit on `main`.
+4. Push only when the owner asks: `git push origin main`, then `npx bd dolt push` (see below).
 
 ## Sync
 
@@ -84,14 +84,14 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 - A fresh clone restores everything with `npx bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing` (done by `scripts/setup.sh`). The command is safe to repeat.
 - Before starting in a long-lived checkout: `npx bd dolt pull`.
 - Two clones that both created beads merged cleanly on pull and push.
-- Cloud sessions: `bd dolt push` writes `refs/dolt/data` and the branch `__dolt_remote_info__`. A session that may push only to its own branch does not run it without the owner's permission. Instead run `npx bd export --include-memories -o .beads/issues.jsonl`, commit that file in the PR and say so. `scripts/setup.sh` loads it with `npx bd import` (upsert: a second import changed nothing in testing), and the owner can push the Dolt remote later. Without `--include-memories` the file carries beads only.
+- Cloud sessions: `bd dolt push` writes `refs/dolt/data` and the branch `__dolt_remote_info__`. A session that may push only to its own branch does not run it without the owner's permission. Instead run `npx bd export --include-memories -o .beads/issues.jsonl`, commit that file in the bead and say so. `scripts/setup.sh` loads it with `npx bd import` (upsert: a second import changed nothing in testing), and the owner can push the Dolt remote later. Without `--include-memories` the file carries beads only.
 
 ## Several agents at once
 
 - Claiming is atomic: when two agents claimed the same bead at the same moment, one succeeded and the other got "already claimed". Always claim before starting and stop if the claim fails.
 - Eight `bd` processes writing to the same checkout in parallel all succeeded; the embedded database queues them. Parallel agents on one checkout are fine for normal use.
 - Give each agent a name for the audit trail: `export BEADS_ACTOR=<agent-name>`.
-- One branch and one bead per agent. Agents do not edit each other's claimed beads.
+- One bead per agent; all agents work on `main` (skill `multi-agent`). Agents do not edit each other's claimed beads.
 
 ## Setup facts
 

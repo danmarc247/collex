@@ -53,4 +53,4 @@ Two paths; `GAME.md` says which one the game uses.
 
 ## Review
 
-New or changed content appears in the reference scene or an asset viewer scene (`?scene=assets&id=<name>`) with a fixed camera, so the gallery in the PR shows it (skill `review-loop`).
+New or changed content appears in the reference scene or an asset viewer scene (`?scene=assets&id=<name>`) with a fixed camera, so the gallery in the bead shows it (skill `review-loop`).
