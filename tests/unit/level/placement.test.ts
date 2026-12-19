@@ -439,7 +439,7 @@ describe('Placement keeps other streams', () => {
     const before: Record<string, string> = {
       'tenement/7/0': '3156d008',
       'foundry/7/0': 'fb5a044f',
-      'stacks/7/6': '8244203f',
+      'stacks/7/6': 'e2e103f1', // rot-hex-caves: this sector rolls cave interiors
       'stacks/11/5': 'c660b76e',
     };
     for (const [name, hash] of Object.entries(before)) {

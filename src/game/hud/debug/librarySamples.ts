@@ -37,7 +37,9 @@ import { computeKomputeSteer } from '../../../sim/ai/komputeSteering';
 import { evaluateTacticalIntent } from '../../../sim/ai/sutraRules';
 import { YukaSteering } from '../../../sim/ai/yukaAgent';
 import { generateLabyrinthMask } from '../../../sim/level/labyrinthosAdapter';
+import { generateRotCaveMask } from '../../../sim/level/rotAdapter';
 import { ThemeSchema } from '../../../sim/level/schema';
+import { LABYRINTH } from '../../../sim/level/tuning';
 import { createRng } from '../../../sim/rng';
 import { createFlow } from '../../flow';
 import { h } from '../dom';
@@ -215,6 +217,28 @@ export const SAMPLES: Record<string, Sample> = {
     return {
       ok: true,
       text: `cellular 32x32, seed ${seed}: ${floor} floor cells (${Math.round((floor / 1024) * 100)} %)`,
+      visual: el,
+    };
+  },
+
+  'rot-js': async ({ seed }) => {
+    const n = 32;
+    const mask = generateRotCaveMask(n, n, seed, LABYRINTH.rot);
+    // odd-r hexes drawn as 2x2 pixel blocks, odd rows shifted by one pixel
+    const { el, ctx } = canvas(2 * n + 1);
+    if (ctx) {
+      ctx.fillStyle = 'rgb(20,20,20)';
+      ctx.fillRect(0, 0, 2 * n + 1, 2 * n);
+      ctx.fillStyle = 'rgb(235,235,235)';
+      mask.forEach((v, i) => {
+        const row = Math.floor(i / n);
+        if (v) ctx.fillRect(2 * (i % n) + (row & 1), 2 * row, 2, 2);
+      });
+    }
+    const floor = mask.reduce((s, v) => s + v, 0);
+    return {
+      ok: true,
+      text: `hex cave ${n}x${n}, seed ${seed}: ${floor} floor cells (${Math.round((floor / (n * n)) * 100)} %)`,
       visual: el,
     };
   },

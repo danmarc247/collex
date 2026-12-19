@@ -11,7 +11,6 @@
 
 export { markUsed, usageCount } from '../sim/usage';
 
-
 /**
  * How a library is wired today, checked against the call sites (19 Dec 2026):
  * - `game`: the running game calls the adapter;
@@ -133,6 +132,17 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     feedsInto: ['koota', 'zod'],
     wiring: 'game',
     note: 'generateLabyrinthMask is called by src/sim/level/labyrinth.ts for cave and maze layouts.',
+  },
+  {
+    pkg: 'rot-js',
+    version: '2.2.1',
+    layer: 'Procedural Generation',
+    role: 'Hex (six-neighbour) cellular cave interiors, plus hex field of view and A* path helpers (BSD-3-Clause)',
+    module: 'src/sim/level/rotAdapter.ts',
+    readsFrom: ['pure-rand'],
+    feedsInto: ['koota', 'zod'],
+    wiring: 'partial',
+    note: 'generateRotCaveMask is the default cave engine (LABYRINTH.engine) via src/sim/level/labyrinth.ts; hexFov and hexPath have no caller in the game yet.',
   },
   // WebGPU Renderer & VFX
   {

@@ -3,6 +3,7 @@ import { createRng, deriveSeed } from '../rng';
 import type { LevelBuilder, Rect } from './builder';
 import { rectCenter } from './builder';
 import { generateLabyrinthMask } from './labyrinthosAdapter';
+import { generateRotCaveMask } from './rotAdapter';
 import { Tile } from './schema';
 import type { SectorTheme } from './tuning';
 import { LABYRINTH } from './tuning';
@@ -14,7 +15,7 @@ export interface LabyrinthRoom extends Rect {
 }
 
 /**
- * Whether a sector gets Labyrinthos cave interiors. Uses its own RNG stream derived from the
+ * Whether a sector gets cave interiors. Uses its own RNG stream derived from the
  * level seed, so every other stream (layout, decoration, spawns, lights) stays as it was.
  */
 export function labyrinthActive(theme: SectorTheme, levelSeed: number, depth: number): boolean {
@@ -41,8 +42,18 @@ export function labyrinthRooms(
   return out;
 }
 
+/** Cave engine: rot-js hex automaton (default) or the Labyrinthos square automaton. */
+export type CaveEngine = 'rot' | 'labyrinthos';
+
+/** Rock mask (`1 = floor`) for one chamber from the chosen engine, in chamber-local odd-r order. */
+export function caveMask(engine: CaveEngine, room: Rect, seed: number): Uint8Array {
+  if (engine === 'labyrinthos')
+    return generateLabyrinthMask('cellular', room.w, room.h, seed, LABYRINTH.cellular);
+  return generateRotCaveMask(room.w, room.h, seed, { ...LABYRINTH.rot, rowParity: room.y & 1 });
+}
+
 /**
- * Carves Labyrinthos cellular-automata rock into the chosen chambers: rock cells become void
+ * Carves cellular-automata rock (engine from `LABYRINTH.engine`) into the chosen chambers: rock cells become void
  * (walled later by `enclose`). Corridor lanes and the chamber centre stay floor, and any chamber
  * floor left cut off from `from` is filled in, so connectivity is unchanged.
  * Call after all floor carving and before `b.enclose()`. Returns the ids that were changed.
@@ -53,18 +64,13 @@ export function applyLabyrinthInteriors(
   ids: readonly number[],
   levelSeed: number,
   from: { x: number; y: number },
+  engine: CaveEngine = LABYRINTH.engine,
 ): number[] {
   const changed = new Set<number>();
   for (const id of ids) {
     const room = rooms[id];
     if (!room) continue;
-    const mask = generateLabyrinthMask(
-      'cellular',
-      room.w,
-      room.h,
-      deriveSeed(levelSeed, `labyrinth:room:${id}`),
-      LABYRINTH.cellular,
-    );
+    const mask = caveMask(engine, room, deriveSeed(levelSeed, `labyrinth:room:${id}`));
     const c = rectCenter(room);
     for (let y = room.y; y < room.y + room.h; y++)
       for (let x = room.x; x < room.x + room.w; x++) {

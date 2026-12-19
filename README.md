@@ -127,6 +127,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **Procedural Gen** | `pure-rand` | `8.4.2` | Seedable PRNG (`xoroshiro128+`) for deterministic worlds & loot (`src/sim/rng.ts`) |
 | **Procedural Gen** | `simplex-noise` | `4.0.3` | 3-octave fBm elevation & moisture drainage banding (`src/sim/level/generate.ts`) |
 | **Procedural Gen** | `labyrinthos` | `1.1.2` | Procedural maze & macro-dungeon topology adapter (`src/sim/level/labyrinthosAdapter.ts`) |
+| **Procedural Gen** | `rot-js` | `2.2.1` | BSD-3-Clause; hex cellular cave interiors (default cave engine), hex FOV & path helpers (`src/sim/level/rotAdapter.ts`) |
 | **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
 | **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
 | **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`) |

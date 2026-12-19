@@ -329,11 +329,14 @@ export const STACKS_SCALING = {
 } as const;
 
 /**
- * Labyrinthos cave interiors (`labyrinth.ts`): chance per sector that some plain combat chambers
- * get a cellular-automata rock interior, the share of eligible chambers that get one, and the
- * Labyrinthos cellular parameters (about 40 % rock, hugging the chamber edge, with outcrops).
+ * Cave interiors (`labyrinth.ts`): chance per sector that some plain combat chambers get a
+ * cellular-automata rock interior and the share of eligible chambers that get one. `engine` picks
+ * the automaton: `'rot'` (rot-js, BSD-3-Clause, true six-neighbour hex rule, `rot` settings) or
+ * `'labyrinthos'` (AGPL-3.0, square eight-neighbour rule mapped onto hexes, `cellular` settings),
+ * kept so the two can be compared until the owner rules on the Labyrinthos licence.
  */
 export const LABYRINTH = {
+  engine: 'rot' as 'rot' | 'labyrinthos',
   sectorChance: { tenement: 0.3, foundry: 0.4, stacks: 0.35 } as Record<SectorTheme, number>,
   /** From this stacks depth on, every floor rolls the higher chance below. */
   deepStacksDepth: 3,
@@ -342,5 +345,11 @@ export const LABYRINTH = {
   minRoomSide: 9,
   /** Cells within this hex distance of the chamber centre always stay floor. */
   keepRadius: 1,
+  /** Labyrinthos cellular parameters (about 40 % rock, hugging the chamber edge, with outcrops). */
   cellular: { wallChance: 0.5, neighborThreshold: 5, iterations: 4 },
+  /**
+   * rot-js hex automaton: rock is alive; `born` / `survive` count rock among the six hex
+   * neighbours. The mask's outer ring is sealed as rock; `connect` joins open pockets.
+   */
+  rot: { fill: 0.45, born: [5, 6], survive: [4, 5, 6], iterations: 2, connect: true },
 } as const;

@@ -90,7 +90,7 @@ describe('Labyrinthos cave interiors', () => {
     }
   });
 
-  test('Lanes and centre stay floor, and the chamber stays connected', () => {
+  test('Lanes and centre stay floor, and the chamber stays connected (labyrinthos engine)', () => {
     for (let seed = 0; seed < 30; seed++) {
       const b = new LevelBuilder(24, 24);
       const room: LabyrinthRoom = { id: 0, x: 3, y: 3, w: 18, h: 16, template: null };
@@ -105,7 +105,7 @@ describe('Labyrinthos cave interiors', () => {
         b.setFloor(x, c.y, 1);
         b.lane[b.idx(x, c.y)] = 1;
       }
-      const changed = applyLabyrinthInteriors(b, [room], [0], seed, c);
+      const changed = applyLabyrinthInteriors(b, [room], [0], seed, c, 'labyrinthos');
       expect(changed).toEqual([0]);
       const reach = b.reach(c.x, c.y);
       let rock = 0;
