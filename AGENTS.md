@@ -7,7 +7,7 @@ This file holds only what applies to every task. Exact APIs, flags and recipes l
 
 - Read `GAME.md` (the game brief) and `ARCHITECTURE.md` (modules, data flow, modularity rules). If it is missing or has empty fields, ask the owner, then fill it in before building features.
 - Run `npx bd prime` at session start and after context compaction, then `npx bd ready` to pick work.
-- Load the matching skill before working in its area (list at the end). Skill contents were tested on 18 Dec 2026.
+- Load `superpowers` first, then the matching skill before working in its area (list at the end). Skill contents were tested on 18 Dec 2026.
 - Before using an API that no skill shows, read its types or source in `node_modules`. Do not write Three.js code from memory: most public examples target the old WebGL renderer and are wrong here.
 - If an installed package behaves differently from a skill, the package wins. Fix the skill in the same PR.
 
@@ -160,6 +160,7 @@ Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic
 | `ink-story` | story, dialogue or quests |
 | `ui-input-accessibility` | HUD, menus, input bindings or settings |
 | `dolt-data` | versioned game data tables, or inspecting the Beads database |
+| `superpowers` | every task: brainstorm, plan, test first, verify, review |
 | `multi-agent` | several agents or subagents work on the repository at once |
 | `multiplayer` | only if `GAME.md` enables multiplayer |
 | `desktop-offline` | only if `GAME.md` enables a desktop build or offline play |
