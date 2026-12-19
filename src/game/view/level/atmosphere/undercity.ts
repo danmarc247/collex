@@ -42,10 +42,10 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
-  // 1. Brutalist megacity piers rising out of the abyss around and beneath the sector.
+  // 1. Tapered 6-sided HEXAGONAL brutalist megacity monoliths rising out of the abyss.
   const margin = 22;
   const count = 72;
-  const box = new THREE.BoxGeometry(1, 1, 1);
+  const box = new THREE.CylinderGeometry(0.62, 0.7, 1, 6);
   geos.push(box);
 
   const tintArr = new Float32Array(count * 3);

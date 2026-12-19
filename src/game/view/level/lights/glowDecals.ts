@@ -13,6 +13,7 @@ import {
   attribute,
   cameraPosition,
   float,
+  mix,
   mx_noise_float,
   normalize,
   positionWorld,
@@ -72,6 +73,15 @@ export function createGlowDecals(
   const tint = attribute('aTint', 'vec3');
   const lvl = attribute('aLevel', 'float');
   const floorAt = () => sampleFloorMask(mask, level, positionWorld.xz);
+  // 2D raymarched wall occlusion along the floor mask: blocks light from bleeding into adjacent rooms.
+  const wallVis = () => {
+    const lpos = vec2(light.x, light.z);
+    const wpos = positionWorld.xz;
+    const v1 = sampleFloorMask(mask, level, mix(lpos, wpos, 0.28)).r;
+    const v2 = sampleFloorMask(mask, level, mix(lpos, wpos, 0.55)).r;
+    const v3 = sampleFloorMask(mask, level, mix(lpos, wpos, 0.8)).r;
+    return smoothstep(0.15, 0.65, v1.mul(v2).mul(v3));
+  };
   const wetAt = () => {
     const m = floorAt();
     return puddleMask(positionWorld.xz, m.g.mul(1.4).sub(0.6), shapeFor()).mul(m.r);
@@ -94,6 +104,7 @@ export function createGlowDecals(
     .mul(lvl)
     .mul(softDisc(poolUv, 2.6))
     .mul(poolFloor.r)
+    .mul(wallVis())
     .mul(poolWet.mul(1.2).add(0.6))
     .mul(GLOW.poolGain);
   meshes.push(quadMesh(pools, poolMat, 'glow-pools'));

@@ -198,11 +198,11 @@ export const LIGHT_POOL = {
   hysteresis: 2.5,
   /** Seconds for a slot to fade out or in when reassigned. */
   fade: 0.18,
-  /** Multiplier from level intensity to PointLight intensity. */
-  intensityScale: 10,
-  /** Multiplier on the level radius for the PointLight distance. */
-  distanceScale: 1.25,
-  decay: 1.6,
+  /** Multiplier from level intensity to PointLight intensity (punchy local pool, less room bleed). */
+  intensityScale: 13,
+  /** Multiplier on the level radius for the PointLight distance (tight containment inside rooms). */
+  distanceScale: 0.85,
+  decay: 2.3,
 } as const;
 
 /** Fake light: glow pools under fixtures and their reflection streaks on wet floor. */

@@ -5,41 +5,51 @@ function blocked(nav: NavGrid, cx: number, cz: number): boolean {
   return nav.walk[cz * nav.w + cx] !== 1;
 }
 
-/** Pushes a circle out of every blocked cell around it. */
+/**
+ * Pushes a circle out of every blocked cell around it.
+ * Resolves cardinal faces before diagonal corners across 4 passes so moving along walls or
+ * through tight doorways slides smoothly and never gets wedged on a tile corner.
+ */
 function resolve(nav: NavGrid, pos: { x: number; z: number }, r: number): void {
-  for (let pass = 0; pass < 2; pass++) {
+  const r2 = r * r;
+  for (let pass = 0; pass < 4; pass++) {
     const cx = Math.floor(pos.x);
     const cz = Math.floor(pos.z);
     let moved = false;
-    for (let dz = -1; dz <= 1; dz++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const bx = cx + dx;
-        const bz = cz + dz;
-        if (!blocked(nav, bx, bz)) continue;
-        const qx = Math.max(bx, Math.min(pos.x, bx + 1));
-        const qz = Math.max(bz, Math.min(pos.z, bz + 1));
-        const ox = pos.x - qx;
-        const oz = pos.z - qz;
-        const d2 = ox * ox + oz * oz;
-        if (d2 >= r * r) continue;
-        if (d2 > 1e-12) {
-          const d = Math.sqrt(d2);
-          const push = r - d + 1e-6;
-          pos.x += (ox / d) * push;
-          pos.z += (oz / d) * push;
-        } else {
-          // Centre inside the box: leave along the shortest axis.
-          const left = pos.x - bx;
-          const right = bx + 1 - pos.x;
-          const up = pos.z - bz;
-          const down = bz + 1 - pos.z;
-          const m = Math.min(left, right, up, down);
-          if (m === left) pos.x = bx - r - 1e-6;
-          else if (m === right) pos.x = bx + 1 + r + 1e-6;
-          else if (m === up) pos.z = bz - r - 1e-6;
-          else pos.z = bz + 1 + r + 1e-6;
+    // Cardinal neighbours first (clean wall sliding), then diagonals (smooth corner deflection).
+    for (let ring = 0; ring < 2; ring++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const isDiag = dx !== 0 && dz !== 0;
+          if ((ring === 0) === isDiag) continue;
+          const bx = cx + dx;
+          const bz = cz + dz;
+          if (!blocked(nav, bx, bz)) continue;
+          const qx = Math.max(bx, Math.min(pos.x, bx + 1));
+          const qz = Math.max(bz, Math.min(pos.z, bz + 1));
+          const ox = pos.x - qx;
+          const oz = pos.z - qz;
+          const d2 = ox * ox + oz * oz;
+          if (d2 >= r2) continue;
+          if (d2 > 1e-12) {
+            const d = Math.sqrt(d2);
+            const push = r - d + 1e-5;
+            pos.x += (ox / d) * push;
+            pos.z += (oz / d) * push;
+          } else {
+            // Centre inside the box: leave along the shortest axis.
+            const left = pos.x - bx;
+            const right = bx + 1 - pos.x;
+            const up = pos.z - bz;
+            const down = bz + 1 - pos.z;
+            const m = Math.min(left, right, up, down);
+            if (m === left) pos.x = bx - r - 1e-5;
+            else if (m === right) pos.x = bx + 1 + r + 1e-5;
+            else if (m === up) pos.z = bz - r - 1e-5;
+            else pos.z = bz + 1 + r + 1e-5;
+          }
+          moved = true;
         }
-        moved = true;
       }
     }
     if (!moved) return;

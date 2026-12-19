@@ -3,7 +3,7 @@
  * passed a window grid, blinds, or a slowly turning ventilation fan. Pattern per lamp from its
  * index. Additive decals flickering with their lamp. Mid and high tiers. One draw call.
  */
-import { atan, attribute, cos, float, fract, length, smoothstep, step, vec2, vec3 } from 'three/tsl';
+import { atan, attribute, cos, float, fract, length, mix, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { softDisc } from '../../../../engine/fx/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
@@ -63,16 +63,22 @@ export function createGobos(level: Level, mask: THREE.DataTexture, u: LevelUnifo
     .mul(isK(0))
     .add(blinds.mul(isK(1)))
     .add(fan.mul(isK(2)));
-  const m = sampleFloorMask(
-    mask,
-    level,
-    vec2(a.x.add(corner.x.mul(a.z).mul(2)), a.y.add(corner.y.sub(0.5).mul(a.z).mul(2))),
+  const wpos = vec2(a.x.add(corner.x.mul(a.z).mul(2)), a.y.add(corner.y.sub(0.5).mul(a.z).mul(2)));
+  const m = sampleFloorMask(mask, level, wpos);
+  const lpos = vec2(a.x, a.y);
+  const vis = smoothstep(
+    0.15,
+    0.65,
+    sampleFloorMask(mask, level, mix(lpos, wpos, 0.35)).r.mul(
+      sampleFloorMask(mask, level, mix(lpos, wpos, 0.7)).r,
+    ),
   );
   mat.colorNode = tint.xyz
     .mul(attribute('aLevel', 'float'))
     .mul(pattern)
     .mul(softDisc(vec2(corner.x.add(0.5), corner.y), 1.4))
     .mul(m.r)
+    .mul(vis)
     .mul(GAIN);
   const mesh = quadMesh(batch, mat, 'gobos');
   return {

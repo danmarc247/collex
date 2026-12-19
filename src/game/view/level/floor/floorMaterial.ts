@@ -29,6 +29,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
+import { hexGrid } from '../../../../engine/fx/hex';
 import { rainRipples } from '../../../../engine/fx/ripples';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { puddleMask } from '../../../../engine/fx/wetness';
@@ -71,7 +72,10 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const nt = texture(maps.normal, uvT).xyz.mul(2).sub(1);
   const groundN = vec3(nt.x.mul(look.normalScale), nt.y.mul(look.normalScale), nt.z);
 
-  // 2. Grate slots.
+  // 2. Hexagonal Syd Mead paving slabs + optional grate slots.
+  const hex = hexGrid(p, 0.72, 0.05);
+  const hexGroove = hex.edge.mul(o.flooded ? 0.25 : 0.75);
+  const hexVar = hex.hash.mul(0.18).add(0.91);
   let slot: FloatNode = float(0);
   if (look.grate) {
     const g = fract(p.x.mul(3.2));
@@ -106,15 +110,23 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const flatWorld = vec3(0, 1, 0);
   const waterWorld = normalize(flatWorld.add(vec3(rip.x, 0, rip.y)).add(swell));
 
-  const wetAlbedo = albedo.mul(mix(float(1), float(look.wetDarken), wet));
-  const slotAlbedo = wetAlbedo.mul(float(1).sub(slot.mul(0.92)));
+  const wetAlbedo = albedo
+    .mul(hexVar)
+    .mul(mix(float(1), float(look.wetDarken), max(wet, hexGroove.mul(0.85))));
+  const slotAlbedo = wetAlbedo.mul(float(1).sub(slot.mul(0.92))).mul(float(1).sub(hexGroove.mul(0.42)));
   const color = mix(slotAlbedo, pc.rgb, coverage);
   const dryRough = orm.g.mul(look.roughness).add(slot.mul(0.3)).min(1);
-  const emissive = paintGlow(pc.rgb, coverage);
+  // Subtle sodium/cyan recessed maintenance stud on ~6% of hex junctions.
+  const hexPin = hex.vertex
+    .mul(smoothstep(0.93, 0.96, hex.hash))
+    .mul(float(1).sub(coverage))
+    .mul(o.detail ? 0.55 : 0);
+  const pinCol = mix(vec3(0.0, 0.94, 1.0), vec3(1.0, 0.72, 0.3), smoothstep(0.95, 0.98, hex.hash));
+  const emissive = paintGlow(pc.rgb, coverage).add(pinCol.mul(hexPin));
 
   // Use single-BRDF MeshStandardNodeMaterial across tiers for sharp wet speculars at half the fragment cost.
   const mat = new THREE.MeshStandardNodeMaterial();
-  const rough = mix(dryRough, float(look.wetRoughness), wet);
+  const rough = mix(dryRough, float(look.wetRoughness), max(wet, hexGroove.mul(0.65)));
   mat.roughnessNode = mix(rough, float(PAINT.roughness), coverage);
   const n = normalize(mix(groundWorld, waterWorld, wet.mul(o.detail ? 0.95 : 0.85)));
   mat.normalNode = toView(normalize(mix(n, flatWorld, coverage.mul(0.65))));

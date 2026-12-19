@@ -51,6 +51,23 @@ export interface InputState {
   rightHeld: boolean;
   /** Shift key currently held down (stand-in-place attack modifier). */
   shiftHeld: boolean;
+  /** Analog gamepad state (polled once per frame via pollGamepad). */
+  pad: {
+    active: boolean;
+    moveX: number;
+    moveY: number;
+    aimX: number;
+    aimY: number;
+    attack: boolean;
+    dodgePressed: boolean;
+    interactPressed: boolean;
+    stimPressed: boolean;
+    inventoryPressed: boolean;
+    pausePressed: boolean;
+    camTurn: number;
+  };
+  /** Polls the standard browser Gamepad API once per frame. */
+  pollGamepad(): void;
   /** Wheel steps since the last endFrame() (positive zooms out). */
   wheel: number;
   /** Horizontal drag with the middle button since the last endFrame(), in pixels. */
@@ -77,6 +94,69 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
     leftPressed: false,
     rightHeld: false,
     shiftHeld: false,
+    pad: {
+      active: false,
+      moveX: 0,
+      moveY: 0,
+      aimX: 0,
+      aimY: 0,
+      attack: false,
+      dodgePressed: false,
+      interactPressed: false,
+      stimPressed: false,
+      inventoryPressed: false,
+      pausePressed: false,
+      camTurn: 0,
+    },
+    pollGamepad() {
+      const p = state.pad;
+      p.dodgePressed = false;
+      p.interactPressed = false;
+      p.stimPressed = false;
+      p.inventoryPressed = false;
+      p.pausePressed = false;
+      p.moveX = 0;
+      p.moveY = 0;
+      p.aimX = 0;
+      p.aimY = 0;
+      p.attack = false;
+      p.camTurn = 0;
+      const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
+      const gp = pads ? Array.from(pads).find((g) => g?.connected) : null;
+      if (!gp) {
+        p.active = false;
+        prevPad.fill(false);
+        return;
+      }
+      p.active = true;
+      const dz = (x: number, y: number, dead: number): [number, number] => {
+        const m = Math.hypot(x, y);
+        if (m < dead) return [0, 0];
+        const s = Math.min(1, (m - dead) / (1 - dead)) / m;
+        return [x * s, y * s];
+      };
+      const [lx, ly] = dz(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.18);
+      const [rx, ry] = dz(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.22);
+      p.moveX = lx;
+      p.moveY = -ly; // Stick up (-1) = screen forward (+1).
+      p.aimX = rx;
+      p.aimY = -ry;
+      const btn = (i: number) => (gp.buttons[i]?.pressed ?? false) || (gp.buttons[i]?.value ?? 0) > 0.35;
+      const edge = (i: number) => {
+        const now = btn(i);
+        const was = prevPad[i] ?? false;
+        prevPad[i] = now;
+        return now && !was;
+      };
+      p.attack = btn(0) || btn(7); // A or RT
+      p.dodgePressed = edge(1) || edge(4); // B or LB
+      p.interactPressed = edge(2); // X
+      p.stimPressed = edge(3) || edge(5); // Y or RB
+      p.inventoryPressed = edge(8); // Back / Select
+      p.pausePressed = edge(9); // Start
+      p.camTurn = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); // D-pad Right / Left
+      if (Math.abs(lx) > 0.05 || Math.abs(ly) > 0.05 || p.attack || p.dodgePressed) state.gesture = true;
+    },
     wheel: 0,
     orbitDrag: 0,
     gesture: false,
@@ -93,6 +173,7 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
   };
   const ac = new AbortController();
   const opts = { signal: ac.signal } as const;
+  const prevPad: boolean[] = [];
   let orbiting = false;
 
   const press = (code: string) => {

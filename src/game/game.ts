@@ -285,12 +285,23 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   function readInput(dt: number): void {
+    input.pollGamepad();
+    const pad = input.pad;
     const b = rig.basis();
-    const fwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
-    const side = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
+    const keyFwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
+    const keySide = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
+    const fwd = Math.max(-1, Math.min(1, keyFwd + pad.moveY));
+    const side = Math.max(-1, Math.min(1, keySide + pad.moveX));
     actions.moveX = b.fx * fwd + b.rx * side;
     actions.moveZ = b.fz * fwd + b.rz * side;
-    if (input.pointer.inside) rig.groundPoint(input.pointer.x, input.pointer.y, aim);
+
+    // Right-stick twin-stick aim overrides mouse aim when deflected; otherwise track mouse cursor.
+    if (Math.hypot(pad.aimX, pad.aimY) > 0.05) {
+      aim.x = focus.x + (b.fx * pad.aimY + b.rx * pad.aimX) * 6;
+      aim.z = focus.z + (b.fz * pad.aimY + b.rz * pad.aimX) * 6;
+    } else if (input.pointer.inside) {
+      rig.groundPoint(input.pointer.x, input.pointer.y, aim);
+    }
     actions.aimX = aim.x;
     actions.aimZ = aim.z;
 
@@ -312,15 +323,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       cursorPos.z = aim.z;
     }
 
-    // Classic ARPG mouse controls:
+    // Classic ARPG mouse + keyboard + gamepad controls:
+    // - WASD / Arrows / Left Stick: immediate 360-degree camera-relative movement.
     // - LMB on open ground (click or hold): move continuously toward cursor.
     // - LMB on enemy (click or hold): walk into range and attack.
     // - LMB on station: walk up and interact/open.
-    // - RMB (hold) or Shift+LMB or J: stand-and-attack toward cursor.
-    let wantAttack = input.rightHeld || input.held('attack');
-    // Note: DEFAULT_BINDINGS maps Mouse0 to 'attack', so separate LMB from keyboard J here.
+    // - RMB (hold) or Shift+LMB or J or Gamepad A/RT: stand-and-attack toward cursor/right-stick.
     const keyAttack = input.held('attack') && !input.leftHeld;
-    wantAttack = input.rightHeld || keyAttack;
+    let wantAttack = input.rightHeld || keyAttack || pad.attack;
 
     if (input.leftHeld) {
       if (input.shiftHeld) {
@@ -364,15 +374,17 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
     }
 
-    if (fwd !== 0 || side !== 0) {
+    if (Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01) {
       actions.moveTo = null;
       pendingStationClick = null;
     }
     actions.attack = wantAttack;
-    if (input.pressed('dodge')) latch.dodge = true;
-    if (input.pressed('stim')) pending.push({ type: 'useStim' });
-    if (input.pressed('interact') && !openNearStation()) latch.interact = true;
-    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0);
+    if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
+    if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
+    if ((input.pressed('interact') || pad.interactPressed) && !openNearStation()) latch.interact = true;
+    if (pad.inventoryPressed) hud.toggleInventory();
+    if (pad.pausePressed) flow.send({ type: 'PAUSE' });
+    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + pad.camTurn;
     if (turn !== 0) rig.rotate(turn * 1.9 * dt);
     if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
     if (input.wheel !== 0) rig.zoom(input.wheel);

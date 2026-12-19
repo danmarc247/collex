@@ -1,6 +1,6 @@
 # Collex
 
-**Build 103** (see [`src/build.ts`](src/build.ts))
+**Build 104** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -88,3 +88,4 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 101 | All modules registered (level view, actors view, 45-layer audio, 4-act ink story), full verification green |
 | 102 | ARPG LMB move/attack/interact controls, 3D ground cursor, GPU/shader optimizations, cyberpunk HUD design system, enemy HP & boss bars, action hotbar, undercity megacity depth, real-time Collapse pipeline, upgraded ambientCG PBR textures & KayKit sci-fi/urban prop GLBs |
 | 103 | Zero-slide ARPG movement tuning (2-step accel/decel, 42 rad/s turn, recovery move-cancel / orb-walking, cursor-aimed dodge dash, zero-lurch camera lock) and spoiler-free README |
+| 104 | Non-orthogonal Syd Mead / Blade Runner hexagonal floor paving & chamfered wall architecture, hexagonal undercity monoliths, flickering wall neon conduits, 2D raymarched room light occlusion (no light bleed through walls), un-stickable 4-pass collision, and full Gamepad/Controller twin-stick support |

@@ -113,8 +113,28 @@ export function createWallMaterial(
     .mul(float(1).sub(innerLine.mul(0.35)));
   const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b), edge);
 
+  // Syd Mead / Blade Runner recessed flickering neon conduit strip along wall mid-line (y ~ 1.45 m).
+  const stripBand = smoothstep(0.055, 0.012, y.sub(1.45).abs()).mul(side);
+  const segNoise = mx_noise_float(vec2(wuv.x.mul(0.55).floor(), positionWorld.z.mul(0.35)))
+    .mul(0.5)
+    .add(0.5);
+  const segOn = smoothstep(0.56, 0.62, segNoise);
+  const flick = smoothstep(
+    0.15,
+    0.85,
+    mx_noise_float(vec2(u.time.mul(6.5), segNoise.mul(31.7)))
+      .mul(0.5)
+      .add(0.5),
+  );
+  const stripCol = mix(vec3(0.0, 0.94, 1.0), vec3(1.0, 0.68, 0.24), smoothstep(0.72, 0.82, segNoise));
+  const stripGlow = stripCol
+    .mul(stripBand)
+    .mul(segOn)
+    .mul(flick.mul(0.6).add(0.4))
+    .mul(detail ? 1.35 : 0);
+
   mat.colorNode = vec4(mix(sideColor, topColor, isTop), 1);
-  mat.emissiveNode = vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(edge.mul(isTop).mul(0.26));
+  mat.emissiveNode = vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(edge.mul(isTop).mul(0.26)).add(stripGlow);
   mat.roughnessNode = mix(mix(orm.g.mul(0.95), float(0.35), streak), float(0.72), isTop);
   mat.metalnessNode = float(0);
   mat.aoNode = mix(orm.r, float(1), isTop).mul(float(1).sub(relief.mul(0.5)));
