@@ -11,6 +11,8 @@ const DEG = Math.PI / 180;
 export const PLAYER = {
   radius: 0.4,
   baseHp: 100,
+  /** Maximum health gained per character level above 1. */
+  levelHp: 12,
   baseEnergy: 100,
   /** Top speed in m/s before moveSpeedPct. */
   speed: 7.8,

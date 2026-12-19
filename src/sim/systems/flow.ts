@@ -24,7 +24,7 @@ import { spawnEnemy } from './combat';
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { spawnProps } from './props';
-import { addFriction } from './rating';
+import { addFriction, maxHpFor } from './rating';
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 
@@ -83,9 +83,10 @@ export function refreshStats(sim: SimInternal): void {
   P.energy = Math.min(P.energy, P.energyMax);
   pe.set(Player, P);
   const h = must(pe.get(Health));
-  const max = Math.max(1, PLAYER.baseHp + (sim.p.stats.retention ?? 0));
+  const max = maxHpFor(run(sim.world).level, sim.p.stats.retention ?? 0);
   if (max !== h.max) {
-    const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp + Math.max(0, max - h.max))) : 0;
+    // Changing equipment never heals: health only drops when it would exceed the new maximum.
+    const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp)) : 0;
     pe.set(Health, { hp, max });
   }
 }

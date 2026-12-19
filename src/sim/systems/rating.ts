@@ -1,9 +1,14 @@
 import { Clock, Health, Player, Run } from '../traits';
-import { RATING } from '../tuning';
+import { PLAYER, RATING } from '../tuning';
 import { clamp, emit, must, run, type SimInternal } from './internal';
 
 export function xpForLevel(level: number): number {
   return Math.round(100 * 1.22 ** Math.max(0, level - 1));
+}
+
+/** Maximum health: a pure function of character level and the retention stat. */
+export function maxHpFor(level: number, retention: number): number {
+  return Math.max(1, PLAYER.baseHp + PLAYER.levelHp * (Math.max(1, level) - 1) + retention);
 }
 
 /** Grants character XP and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
@@ -18,8 +23,7 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     r.xpNext = xpForLevel(r.level);
     leveled = true;
     if (sim.player) {
-      const h = must(sim.player.get(Health));
-      const newMax = h.max + 12;
+      const newMax = maxHpFor(r.level, sim.p.stats.retention ?? 0);
       sim.player.set(Health, { hp: newMax, max: newMax });
       const pl = must(sim.player.get(Player));
       sim.player.set(Player, { ...pl, energy: pl.energyMax });

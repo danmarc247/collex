@@ -10,6 +10,7 @@ import {
   WEAPON_CLASSES,
 } from './items/types';
 import type { SaveData, Sim } from './sim';
+import { xpForLevel } from './systems/rating';
 import { Clock, Inventory, Run } from './traits';
 
 const TierSchema = z.literal([1, 2, 3, 4, 5, 6]);
@@ -84,22 +85,32 @@ export const InventorySchema: z.ZodType<InventoryState> = z
     message: 'equipped items must sit in their own slot',
   });
 
+/** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
+export const SAVE_VERSION = 2;
+const MAX_LEVEL = 99;
+
 const Rating = z.number().finite().min(0).max(100);
 
-export const SaveSchema: z.ZodType<SaveData> = z.object({
-  v: z.literal(1),
-  seed: z.number().int(),
-  inventory: InventorySchema,
-  run: z.object({
-    kills: Count,
-    deaths: Count,
-    sectorsCleared: Count,
-    bestDepth: Count,
-    compliance: Rating,
-    friction: Rating,
-    fellFor: Count,
-  }),
-});
+export const SaveSchema: z.ZodType<SaveData> = z
+  .object({
+    v: z.literal(SAVE_VERSION),
+    seed: z.number().int(),
+    inventory: InventorySchema,
+    run: z.object({
+      kills: Count,
+      deaths: Count,
+      sectorsCleared: Count,
+      bestDepth: Count,
+      compliance: Rating,
+      friction: Rating,
+      fellFor: Count,
+      level: z.number().int().min(1).max(MAX_LEVEL),
+      xp: Count,
+    }),
+  })
+  .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
+    message: 'xp must be below the XP needed for the level',
+  });
 
 /** Owned things and run counters, as plain JSON. */
 export function toSave(sim: Sim): SaveData {
@@ -108,7 +119,7 @@ export function toSave(sim: Sim): SaveData {
   const run = sim.world.get(Run);
   if (!clock || !inv || !run) throw new Error('simulation has no world traits');
   return {
-    v: 1,
+    v: SAVE_VERSION,
     seed: clock.seed,
     inventory: structuredClone(inv),
     run: {
@@ -119,12 +130,24 @@ export function toSave(sim: Sim): SaveData {
       compliance: run.compliance,
       friction: run.friction,
       fellFor: run.fellFor,
+      level: run.level,
+      xp: run.xp,
     },
   };
 }
 
+/** Upgrades an older save to the current format; anything else is passed on to be rejected. */
+function migrate(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw;
+  const s = raw as { v?: unknown; run?: unknown };
+  if (s.v === 1 && typeof s.run === 'object' && s.run !== null) {
+    return { ...s, v: 2, run: { level: 1, xp: 0, ...s.run } };
+  }
+  return raw;
+}
+
 /** Validates a save. Null when invalid: the caller starts a fresh run. */
 export function parseSave(raw: unknown): SaveData | null {
-  const r = SaveSchema.safeParse(raw);
+  const r = SaveSchema.safeParse(migrate(raw));
   return r.success ? r.data : null;
 }

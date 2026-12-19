@@ -18,7 +18,7 @@ export interface SimOptions {
 
 /** What a save holds besides seed and tick. Plain JSON. */
 export interface SaveData {
-  v: 1;
+  v: 2;
   seed: number;
   inventory: InventoryState;
   run: {
@@ -29,6 +29,9 @@ export interface SaveData {
     compliance: number;
     friction: number;
     fellFor: number;
+    /** Character level 1 to 99 and XP towards the next level. */
+    level: number;
+    xp: number;
   };
 }
 

@@ -8,6 +8,7 @@ import { createRng, deriveSeed } from './rng';
 import type { Sim, SimOptions } from './sim';
 import { enterLevel, levelSeed, refreshStats, restockLevel } from './systems/flow';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
+import { xpForLevel } from './systems/rating';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
 export type { SimInternal } from './systems/internal';
@@ -33,6 +34,7 @@ export function createSim(opts: SimOptions): Sim {
   if (save) {
     const r = must(world.get(Run));
     Object.assign(r, save.run);
+    r.xpNext = xpForLevel(r.level);
     world.set(Run, r);
   }
   const sectorsCleared = must(world.get(Run)).sectorsCleared;
