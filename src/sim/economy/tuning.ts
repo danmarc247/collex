@@ -17,6 +17,8 @@ export const DEATH_ARMOR_BIAS = 4;
 export const DEATH_MAX_CALIBRATION = 5;
 export const REDACTION_PRICE_BASE = 2;
 export const REDACTION_PRICE_PER_3_LEVELS = 1;
+/** The Redaction price rises every this many levels. */
+export const REDACTION_PRICE_STEP = 3;
 
 export const STIM_PRICE_BASE = 25;
 export const STIM_PRICE_GROWTH = 0.1;
@@ -27,6 +29,8 @@ export const GAMBLE_TIER_WEIGHT: Record<2 | 3 | 4 | 5, number> = { 2: 52, 3: 30,
 export const GAMBLE_BRICK_CHANCE = 0.05;
 
 export const CALIBRATE_BASE = 2;
+/** Calibration cost: (CALIBRATE_BASE + CALIBRATE_PER_LEVEL * level) * (1 + CALIBRATE_STEP * calibration). */
+export const CALIBRATE_PER_LEVEL = 1;
 export const CALIBRATE_STEP = 0.35;
 export const REROLL_BASE = 12;
 export const REROLL_PER_LEVEL = 4;

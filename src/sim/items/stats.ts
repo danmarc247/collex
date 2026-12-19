@@ -1,3 +1,4 @@
+import { linear } from '../curves';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
@@ -18,7 +19,7 @@ function add(out: Stats, key: StatKey, v: number): void {
 /** Base stats of one item with calibration applied. */
 export function calibratedStats(item: Item): Stats {
   const out: Stats = {};
-  const m = 1 + CALIBRATION_BONUS * item.calibration;
+  const m = linear(1, CALIBRATION_BONUS, item.calibration);
   for (const k of STAT_KEYS) {
     const v = item.stats[k];
     if (v !== undefined) add(out, k, CALIBRATED_STATS.includes(k) ? v * m : v);
@@ -70,7 +71,8 @@ export function computeValue(item: Item): number {
   if (item.kind === 'prop') return 0;
   const base = TIER_VALUE[item.tier] * levelScale(item.level, VALUE_GROWTH);
   if (item.kind === 'lens' || item.kind === 'cue') return Math.max(1, Math.round(base * GEM_VALUE_FACTOR));
-  const mult = (1 + VALUE_PER_AFFIX * item.affixes.length) * (1 + VALUE_PER_CALIBRATION * item.calibration);
+  const mult =
+    linear(1, VALUE_PER_AFFIX, item.affixes.length) * linear(1, VALUE_PER_CALIBRATION, item.calibration);
   return Math.max(1, Math.round(base * mult));
 }
 

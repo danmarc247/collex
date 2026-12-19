@@ -428,6 +428,20 @@ export const RATING = {
   fragileMult: 1.65,
 } as const;
 
+/** Character XP: needed per level `round(base * growth ^ (level - 1))`; per kill `killBase + killPerLevel * enemyLevel`. */
+export const XP = {
+  base: 100,
+  growth: 1.22,
+  maxLevel: 99,
+  killBase: 18,
+  killPerLevel: 8,
+  eliteMult: 2.5,
+  bossMult: 8,
+} as const;
+
+/** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
+export const LEVEL_DAMAGE_GROWTH = 0.08;
+
 export const TRAVEL = {
   respawnScripLoss: 0.2,
   /** Item level for hub restocks: base + per sector cleared + per stacks floor reached. */

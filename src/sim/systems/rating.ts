@@ -1,14 +1,20 @@
+import { geometric, linear, rounded } from '../curves';
 import { Clock, Health, Player, Run } from '../traits';
-import { PLAYER, RATING } from '../tuning';
+import { PLAYER, RATING, XP } from '../tuning';
 import { clamp, emit, must, run, type SimInternal } from './internal';
 
 export function xpForLevel(level: number): number {
-  return Math.round(100 * 1.22 ** Math.max(0, level - 1));
+  return rounded(geometric(XP.base, XP.growth, level - 1));
 }
 
 /** Maximum health: a pure function of character level and the retention stat. */
 export function maxHpFor(level: number, retention: number): number {
-  return Math.max(1, PLAYER.baseHp + PLAYER.levelHp * (Math.max(1, level) - 1) + retention);
+  return Math.max(1, linear(PLAYER.baseHp, PLAYER.levelHp, Math.max(1, level) - 1) + retention);
+}
+
+/** XP of one kill: 18 + 8 per enemy level, times 2.5 for an elite and 8 for a boss. */
+export function killXp(enemyLevel: number, elite: boolean, boss: boolean): number {
+  return linear(XP.killBase, XP.killPerLevel, enemyLevel) * (boss ? XP.bossMult : elite ? XP.eliteMult : 1);
 }
 
 /** Grants character XP and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
@@ -17,7 +23,7 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
   const r = run(sim.world);
   r.xp += Math.round(amount);
   let leveled = false;
-  while (r.level < 99 && r.xp >= r.xpNext) {
+  while (r.level < XP.maxLevel && r.xp >= r.xpNext) {
     r.xp -= r.xpNext;
     r.level++;
     r.xpNext = xpForLevel(r.level);
@@ -58,7 +64,7 @@ export function onKill(sim: SimInternal, enemyLevel = 1, elite = false, boss = f
   r.streak = tick - sim.lastKillTick <= RATING.streakWindow && r.streak > 0 ? r.streak + 1 : 1;
   r.streakSteps = RATING.streakWindow;
   sim.world.set(Run, r);
-  grantXp(sim, (18 + enemyLevel * 8) * (boss ? 8 : elite ? 2.5 : 1));
+  grantXp(sim, killXp(enemyLevel, elite, boss));
   sim.lastKillTick = tick;
   sim.noKillSteps = 0;
   sim.levelKills++;

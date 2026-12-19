@@ -1,3 +1,4 @@
+import { linear, stepped } from '../curves';
 import type { EnemyKind } from '../level/schema';
 import type { Rng } from '../rng';
 import { generateItem } from './generate';
@@ -14,6 +15,7 @@ import {
   REDACTION_CHANCE,
   REDACTION_ELITE_MULT,
   REDACTION_FRICTION_STEP,
+  REDACTION_PER_STEP,
   STARTER_SCRIP,
   STARTER_STIMS,
   TAPE_BASE,
@@ -67,7 +69,7 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
   if (rng.chance(table.tape + (ctx.elite ? ELITE_TAPE_BONUS : 0))) {
     const amount = Math.max(
       1,
-      Math.round((TAPE_BASE + TAPE_PER_LEVEL * level) * (ctx.elite ? ELITE_TAPE_MULT : 1)),
+      Math.round(linear(TAPE_BASE, TAPE_PER_LEVEL, level) * (ctx.elite ? ELITE_TAPE_MULT : 1)),
     );
     out.push({ what: 'tape', amount, tier: 0, item: null });
   }
@@ -77,7 +79,7 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
     if (rng.chance(chance)) {
       out.push({
         what: 'redaction',
-        amount: 1 + Math.floor(friction / REDACTION_FRICTION_STEP),
+        amount: stepped(1, REDACTION_PER_STEP, friction, REDACTION_FRICTION_STEP),
         tier: 0,
         item: null,
       });

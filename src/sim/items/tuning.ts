@@ -1,3 +1,4 @@
+import { linear } from '../curves';
 import type { StatKey, Tier } from './types';
 
 /** All item and loot tuning in one place. */
@@ -39,7 +40,7 @@ export function clampLevel(level: number): number {
 }
 
 export function levelScale(level: number, growth: number = BASE_GROWTH): number {
-  return 1 + growth * (clampLevel(level) - 1);
+  return linear(1, growth, clampLevel(level) - 1);
 }
 
 /** Multiplier on level-scaled base stats (damage, armor, retention) by tier. */
@@ -64,6 +65,10 @@ export const GEM_VALUE_FACTOR = 0.7;
 /** Alloy & Bolts from scrapping outdated gear, per tier. */
 export const TIER_SCRAP: Record<Tier, number> = { 1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50 };
 export const SCRAP_PER_LEVEL = 0.75;
+/** Tier 1 weight floor as a share of its level 1 weight. */
+export const TIER1_LEVEL_FLOOR = 0.3;
+/** Redaction drop stacks: 1 plus 1 per this much Friction. */
+export const REDACTION_PER_STEP = 1;
 
 /** Affix counts per tier: [min, max]. */
 export const AFFIX_COUNT: Record<Tier, [number, number]> = {

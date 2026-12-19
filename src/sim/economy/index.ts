@@ -1,4 +1,5 @@
 import type { Command } from '../actions';
+import { linear, rounded, stepped } from '../curves';
 import type { SimEvent } from '../events';
 import {
   addItem,
@@ -30,6 +31,7 @@ import type { StockEntry } from '../traits';
 import {
   BUY_MARKUP,
   CALIBRATE_BASE,
+  CALIBRATE_PER_LEVEL,
   CALIBRATE_STEP,
   DEATH_ARMOR_BIAS,
   DEATH_MAX_CALIBRATION,
@@ -43,6 +45,7 @@ import {
   MERCHANT_TIER_WEIGHT,
   REDACTION_PRICE_BASE,
   REDACTION_PRICE_PER_3_LEVELS,
+  REDACTION_PRICE_STEP,
   REROLL_BASE,
   REROLL_PER_LEVEL,
   REROLL_TIER_MULT,
@@ -79,26 +82,37 @@ export function priceOf(item: Item): number {
 
 export function scrapValue(item: Item): number {
   const level = Math.max(1, item.level);
-  return Math.max(1, Math.round((1 + SCRAP_PER_LEVEL * level) * TIER_SCRAP[item.tier]) + item.calibration);
+  return Math.max(
+    1,
+    Math.round(linear(1, SCRAP_PER_LEVEL, level) * TIER_SCRAP[item.tier]) + item.calibration,
+  );
 }
 
 export function calibrateCost(item: Item): number {
-  return Math.max(1, Math.round((CALIBRATE_BASE + item.level) * (1 + CALIBRATE_STEP * item.calibration)));
+  return Math.max(
+    1,
+    Math.round(
+      linear(CALIBRATE_BASE, CALIBRATE_PER_LEVEL, item.level) * linear(1, CALIBRATE_STEP, item.calibration),
+    ),
+  );
 }
 
 export function rerollCost(item: Item): number {
-  return Math.round((REROLL_BASE + REROLL_PER_LEVEL * item.level) * REROLL_TIER_MULT[item.tier]);
+  return Math.round(linear(REROLL_BASE, REROLL_PER_LEVEL, item.level) * REROLL_TIER_MULT[item.tier]);
 }
 
 /* ---------- restock ---------- */
 
 const ARMOR_KINDS: readonly ItemSlot[] = ['head', 'chest', 'gloves', 'boots', 'lanyard'];
 
-function stimPrice(level: number): number {
-  return Math.round(STIM_PRICE_BASE * (1 + STIM_PRICE_GROWTH * (Math.max(1, level) - 1)));
+export function redactionPriceFor(level: number): number {
+  return stepped(REDACTION_PRICE_BASE, REDACTION_PRICE_PER_3_LEVELS, level, REDACTION_PRICE_STEP);
 }
-function gamblePrice(level: number): number {
-  return Math.round(GAMBLE_PRICE_BASE * (1 + GAMBLE_PRICE_GROWTH * (Math.max(1, level) - 1)));
+export function stimPrice(level: number): number {
+  return rounded(STIM_PRICE_BASE * linear(1, STIM_PRICE_GROWTH, Math.max(1, level) - 1));
+}
+export function gamblePrice(level: number): number {
+  return rounded(GAMBLE_PRICE_BASE * linear(1, GAMBLE_PRICE_GROWTH, Math.max(1, level) - 1));
 }
 
 function pickTier(rng: Rng): Tier {
@@ -139,7 +153,7 @@ export function restock(
   const gaffer = pickGems(rng, inv, 'lens', level, GAFFER_COUNT, GAFFER_TIER).map(
     (item): StockEntry => ({ item, price: priceOf(item), currency: 'scrip' }),
   );
-  const redactionPrice = REDACTION_PRICE_BASE + Math.floor(level / 3) * REDACTION_PRICE_PER_3_LEVELS;
+  const redactionPrice = redactionPriceFor(level);
   const supervisor = pickGems(rng, inv, 'cue', level, SUPERVISOR_COUNT, SUPERVISOR_TIER).map(
     (item): StockEntry => ({ item, price: redactionPrice, currency: 'redactions' }),
   );
