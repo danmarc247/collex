@@ -136,3 +136,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-30.jpg` — Dialog, Inventory & Telemetry UI Language
 - **Visual:** Pitch-black spatial panes framed by razor-thin 1px white hairlines, populated with tiny crisp white monospace text fragments, sharp crimson / cyan / violet / cobalt highlight-block pills (redaction tags), and delicate faint white vector web lines linking related nodes.
 - **Game Translation:** Style Inventory, Shop, Telemetry Log, and Conversation dialogs as pure `#000` hairline-framed panes with `IBM Plex Mono` micro-type, crisp solid-color highlight tag pills for item tiers/affixes/redactions, and hairline vector links connecting Tier 5–6 socketed Frame / Lens Gem / Cue Core slots.
+
+## `ref-31.jpg` — "Sub-Deck / Concrete Media-Wall" Typical Tileset
+- **Visual:** Raw underground parking-deck concrete (yellow-banded numbered structural columns like `5`, exposed overhead piping, damp scuffed concrete floor) contrasted against a massive floor-to-ceiling glowing cellular ice-blue/white LED media wall casting wet cyan-green specular reflections across the concrete.
+- **Game Translation:** Grounded urban-brutalist baseline for `tenement` / `sub-deck` sectors — damp scuffed concrete hex floors, numbered yellow-band structural hex columns, exposed pipe props, and glowing cellular blue-white media walls spilling reflections onto wet concrete.
