@@ -3,6 +3,10 @@
 ### Requirement: Enemy stats and level scaling
 Every enemy kind SHALL have the base stats below. Health and damage SHALL be multiplied by 1 plus 0.12 times (level minus 1). Health SHALL be rounded to a whole number. Damage SHALL stay unrounded until it reaches the player's armour formula.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 Base stats (level 1, not elite):
 
 | Kind | Health | Damage | Armour | Speed (m/s) | Radius (m) | Stagger resist | Flies |
@@ -47,6 +51,10 @@ Enemy level per scene: tenement 1, foundry 3, stacks floor d is round(2 plus 1.2
 
 ### Requirement: Shared behaviour states
 Every enemy SHALL move through the states idle, chase, windup, strike, recover, stagger, frozen and dead. A sleeping enemy SHALL stay in idle. An awake enemy with a target SHALL chase it until it can attack, then telegraph, strike, recover and chase again after a cooldown. Stagger SHALL interrupt a wind-up. When the player is dead or absent awake enemies SHALL return to idle.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 ```mermaid
 stateDiagram-v2
@@ -102,6 +110,10 @@ Attack timing per kind (steps; 60 steps are one second). The shortest gap is win
 ### Requirement: Stand-in
 The Stand-in SHALL be the basic melee body. It SHALL start a swing when the distance to the target is at most 2.0 m (engage 1.4 plus the target's radius 0.4 plus half its own radius 0.2), telegraph a 90 degree arc of reach 1.6 m for 20 steps, and hit once on the first strike step if the player's circle is inside the arc. A hit SHALL push the player 0.3 m. It SHALL accelerate at 25 percent of the velocity gap per step.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Timeline (steps after the telegraph) | What happens |
 |---|---|
 | 0 | telegraph event: arc 90 degrees, range 1.6, steps 20 |
@@ -128,6 +140,10 @@ The Stand-in SHALL be the basic melee body. It SHALL start a swing when the dist
 
 ### Requirement: Runner
 The Runner SHALL be a fast body that lunges. It SHALL approach along a curve, offset by 0.5 rad to one fixed side while farther than 4 m, begin the wind-up when within about 3.8 m, telegraph a 30 degree line of 3.6 m for 18 steps, and then cover 3.4 m in the 8 active steps (0.425 m per step). It SHALL damage the player once per lunge when the player's circle is within 0.9 m plus the player's radius of it. During recovery it SHALL back away at 0.6 times its speed.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Quantity | Value |
 |---|---|
@@ -156,6 +172,10 @@ The Runner SHALL be a fast body that lunges. It SHALL approach along a curve, of
 ### Requirement: Enforcer
 The Enforcer SHALL be a slow, armoured slammer. It SHALL begin when the distance is at most 3.3 m, telegraph a full circle of radius 2.6 m centred 1.6 m in front of it for 36 steps, and hit once on the first strike step if the player's circle overlaps that circle. A hit SHALL push the player 3.0 m. The Enforcer SHALL have armour 4 and resist knockback and stagger.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Quantity | Value |
 |---|---|
 | Wind-up | 36 steps (0.6 s) |
@@ -183,6 +203,10 @@ The Enforcer SHALL be a slow, armoured slammer. It SHALL begin when the distance
 
 ### Requirement: Heretic
 The Heretic SHALL be a ranged canister thrower that keeps a band of 7 to 10 m from its target. It SHALL begin a throw when within 12 m with a line of sight, aim at the target's position at the start of the wind-up, telegraph a circle of radius 2.0 m on that point for 24 plus 40 steps, and land a canister 64 steps after the telegraph. The canister SHALL damage the player when it lands if the player's circle overlaps the pool, and SHALL leave an ochre pool of radius 2.0 m either way.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Quantity | Value |
 |---|---|
@@ -213,6 +237,10 @@ The Heretic SHALL be a ranged canister thrower that keeps a band of 7 to 10 m fr
 ### Requirement: Drone
 The Drone SHALL be a flying ranged body that ignores floor paint. It SHALL keep a band of 5 to 7 m from its target, strafe sideways at 0.6 of its speed while inside the band, back away below 5 m, begin a shot at 9 m or less with a line of sight, telegraph a thin 8 degree line of 9 m for 18 steps and fire one zap that flies 14 m/s for at most 39 steps. A zap SHALL damage the player on contact unless the player has iframes, in which case it passes through.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Quantity | Value |
 |---|---|
 | Health | 10, one hit from any starter weapon |
@@ -239,6 +267,10 @@ The Drone SHALL be a flying ranged body that ignores floor paint. It SHALL keep 
 
 ### Requirement: Understudy
 The Understudy SHALL be the boss of the foundry's boss room. It SHALL alternate a triple slam and a wide sweep, summon four stand-ins at 60 percent and again at 30 percent of its health, and pause with a bark when the player leaves its 14 m leash. It SHALL be immune to Missed Mark and be generated as an elite.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Attack | Wind-up | Active | Recover | Shape | Damage |
 |---|---|---|---|---|---|
@@ -271,17 +303,7 @@ At level 3 as elite the boss has 4514 health and deals 52.1 per hit with armour 
 - **THEN** it is not frozen
 
 ### Requirement: Packs sleep and wake together
-Enemies SHALL spawn asleep in packs with a random facing. A pack SHALL wake together, in one step, when any sleeping member is within 9 m of the player with a clear line of sight, or when any member takes damage. A `wake` event SHALL carry the pack id, the centroid and the count. Dead packs SHALL not wake.
-
-Pack and spawn numbers per sector kind:
-
-| Sector | Spawn total | Pack size | Mix by weight (percent of spawns) |
-|---|---|---|---|
-| Tenement Row | 62 to 86 | 3 to 7 | stand-in 52, runner 26, drone 16, enforcer 6 |
-| Foundry Vaults | 74 to 104 | 4 to 8 | stand-in 25, enforcer 30, heretic 25, drone 20 |
-| The Stacks floor 1 | 53 to 65 | 3 to 6 | stand-in 30, runner 20, drone 20, enforcer 15, heretic 15 |
-
-Other rules: no spawn closer than 8 m to the start; the elite or boss room before the exit holds its own pack; one pack in four is an elite pack with an elite leader; hand-set anchor rooms add one pack from their spawn marks.
+Enemies SHALL spawn asleep in packs with a random facing. A pack SHALL wake together, in one step, when any sleeping member is within 9 m of the player with a clear line of sight, or when any member takes damage. A `wake` event SHALL carry the pack id, the centroid and the count. A waking pack SHALL also wake up to two sleeping packs near its centroid, once and without cascading. Spawn totals and pack sizes per sector are specified in the enemy-ecology capability.
 
 #### Scenario: Pack wakes together
 - **WHEN** the player comes within 9 m of one pack member with line of sight
@@ -295,16 +317,20 @@ Other rules: no spawn closer than 8 m to the start; the elite or boss room befor
 - **WHEN** a shotgun pellet hits a sleeping enemy from beyond 9 m
 - **THEN** the pack wakes
 
+#### Scenario: Neighbouring packs may follow
+- **WHEN** a pack wakes and a sleeping pack has a member within 10.5 m of its centroid (13.5 m when the waking pack holds a runner or drone)
+- **THEN** that pack wakes with probability 0.42 (0.58 with a scout), at most two packs per wake, and the packs it wakes do not wake further packs
+
 #### Scenario: Start is clear
 - **WHEN** a sector is generated
 - **THEN** no spawn lies within 8 m of the start point
 
-#### Scenario: Pack sizes
-- **WHEN** a tenement sector is generated
-- **THEN** every non-special pack has 3 to 7 members
-
 ### Requirement: Elites
 An elite SHALL have 2.6 times health, 1.4 times damage and 1.2 times body radius, resist knockback by an extra factor of 1.3, drop at least one item and 2.5 times the Scrip, and be shown with a distinct marker. Elites SHALL appear as leaders of one in four packs, as the guards of the elite or boss room, and by promotion at wake time: each non-elite member of a waking pack becomes elite with probability Friction divided by 400.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Friction | Promotion chance per member |
 |---|---|
@@ -357,6 +383,10 @@ Enemies SHALL not overlap each other or the player. Overlaps SHALL be resolved b
 ### Requirement: Death, corpse and foam
 An enemy at zero health SHALL emit a death event, paint a blob, roll its drops, raise Compliance and give energy, and then become a corpse for 300 steps (5 s). When the timer ends the corpse SHALL be replaced by one cell of foam paint and a foam event. Corpses SHALL not collide, attack or block.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 Kill paint: blob radius is random between 1.5 and 2.5 m times (1 plus splatter percentage), written as crimson unless a lens changes the colour; only floor cells, a minimum of one cell, never over a void cell.
 
 | Splatter stat | Blob radius range | Cells at radius 2.0 (area about 12.6) |
@@ -379,4 +409,4 @@ Kill paint: blob radius is random between 1.5 and 2.5 m times (1 plus splatter p
 
 #### Scenario: Death rolls loot and rating
 - **WHEN** a stand-in dies
-- **THEN** a scrip drop is emitted, the kill counter rises by one and energy rises by 6
+- **THEN** a scrip drop is emitted, the kill counter rises by one and energy rises by 10

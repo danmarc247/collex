@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Fixed step with an accumulator
-The game loop SHALL advance the simulation only in fixed steps of 1/60 s. Frame time SHALL be added to an accumulator, clamped to 0.1 s per frame, and one `step()` SHALL run for every whole 1/60 s in the accumulator. The remainder SHALL be kept for the next frame.
+The game loop SHALL advance the simulation only in fixed steps of 1/60 s. Frame time SHALL be added to an accumulator, clamped to 0.1 s per frame, and one `step()` SHALL run for every whole 1/60 s in the accumulator, at most 3 per rendered frame. The remainder SHALL be kept for the next frame, except that more than 3 steps' worth left over SHALL be dropped.
 
 Reference values:
 
@@ -12,7 +12,7 @@ Reference values:
 | 0.0333 (30 Hz display) | 2 | about 0 | about 0 |
 | 0.040 | 2 | 0.0067 | 0.40 |
 | 0.0069 (144 Hz display), three frames in a row | 0, 0, 1 | 0.0040 after the third frame | 0.24 |
-| 0.5 (tab was hidden) | at most 6 | less than 1/60 | between 0 and 1 |
+| 0.5 (tab was hidden, clamped to 0.1) | at most 3 | anything above 3 steps' worth is dropped | between 0 and 1 |
 
 #### Scenario: Sixty hertz display runs one step per frame
 - **WHEN** ten frames of 1/60 s each are fed to the loop
@@ -24,10 +24,14 @@ Reference values:
 
 #### Scenario: Long frames are clamped
 - **WHEN** a frame of 0.5 s is fed to the loop
-- **THEN** at most 6 steps run and the remaining time is dropped, not queued
+- **THEN** at most 3 steps run and time beyond 3 steps' worth is dropped, not queued
+
+#### Scenario: Frame is clamped before use
+- **WHEN** a frame of 0.5 s is fed to an empty accumulator
+- **THEN** only 0.1 s is added
 
 #### Scenario: Remainder carries over
-- **WHEN** a frame of 0.040 s is fed to an empty accumulator and then a frame of 0.010 s
+- **WHEN** a frame of 0.040 s is fed to an empty accumulator and then a frame of 0.012 s
 - **THEN** the first frame runs 2 steps with remainder 0.0067 s and the second frame runs 1 step
 
 #### Scenario: Frame delta never reaches the simulation
@@ -61,7 +65,7 @@ The order matters for these rules:
 
 #### Scenario: Dodge beats a same-step strike
 - **WHEN** the dodge action is pressed in the step in which an enemy strike would land on the player
-- **THEN** the player takes no damage and iframes remain 11 at the end of the step
+- **THEN** the player takes no damage and iframes are 12 at the end of the step
 
 #### Scenario: Kill shows in the same step
 - **WHEN** a swing kills a stand-in in step N
@@ -106,7 +110,7 @@ sequenceDiagram
 - **THEN** it holds plain values (numbers, arrays of plain objects) and no entity handles
 
 ### Requirement: Pause and screen flow
-The app flow SHALL be a state machine with the states title, playing, paused and dead. The loop SHALL call `step()` only in the state playing. Audio SHALL pause with the game.
+The app flow SHALL be a state machine with the states title, playing, paused and dead. The loop SHALL call `step()` only in the state playing (a dead flow additionally runs one step to process a queued respawn). Audio SHALL pause with the game.
 
 | From | Event | To |
 |---|---|---|
@@ -140,7 +144,7 @@ stateDiagram-v2
 
 #### Scenario: Resume continues exactly
 - **WHEN** the game is paused at tick 300 and resumed
-- **THEN** the next step makes the tick 301 and the accumulator is empty, so no burst of catch-up steps runs
+- **THEN** the next step makes the tick 301 and the accumulator holds less than one step, so no burst of catch-up steps runs
 
 #### Scenario: Death changes the screen
 - **WHEN** the player's health reaches zero
@@ -151,19 +155,21 @@ stateDiagram-v2
 - **THEN** the panel closes and the flow stays playing
 
 #### Scenario: Audio follows the flow
-- **WHEN** the flow becomes paused
-- **THEN** ambience and effect output are suspended and resume when the flow is playing again
+- **WHEN** the page becomes hidden
+- **THEN** the game pauses, ambience and effect output are suspended and resume when the page is visible again (the pause menu itself keeps its sounds, see `audio-ambience`)
 
 ### Requirement: Hit-stop is presentation only
-Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit, never a change inside `step()`. It SHALL NOT change the result of any action list: the same seed and actions SHALL give equal summaries with and without hit-stop. Its trigger events and durations SHALL live in one tuning table; the numbers are listed as open in `design.md`.
+Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit, never a change inside `step()`: while it lasts no frame time is added to the accumulator. It SHALL NOT change the result of any action list: the same seed and actions SHALL give equal summaries with and without hit-stop. Its durations SHALL live in one tuning table (`GAME.hitStop`) and SHALL be off when reduced motion is on.
 
-| Trigger (event) | Hit-stop applies | Notes |
-|---|---|---|
-| `hit` with `crit` true and `killed` true on an elite | yes | rewards the finisher |
-| `hit` on the player with amount at least 15 percent of max health | yes | matches the player's hit state threshold |
-| `explosion` | yes | barrel chain |
-| `hit` on a stand-in or runner that does not kill | no | the soup must keep flowing |
-| `step`, `swing`, `shot`, `drop`, `pickup` | no | |
+| Trigger (event) | Hit-stop (s) |
+|---|---|
+| `hit` on the player (any damage) | 0.025 |
+| `hit` on an enemy with `crit` true | 0.02 |
+| `hit` on an enemy that kills without a crit | 0 |
+| `hit` on an enemy without kill or crit | no |
+| `explosion`, `step`, `swing`, `shot`, `drop`, `pickup` | no |
+
+When several triggers fire in one frame the longest wins.
 
 #### Scenario: Hit-stop leaves results equal
 - **WHEN** the same seed and action list run once with hit-stop enabled and once with it disabled
@@ -174,7 +180,15 @@ Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit
 - **THEN** the tick does not advance during those frames and no step runs with a longer duration
 
 #### Scenario: Soup is not stopped by trash hits
-- **WHEN** ten stand-ins are hit without dying within 60 steps
+- **WHEN** ten stand-ins are hit without dying or crit within 60 steps
+- **THEN** no hit-stop is requested
+
+#### Scenario: Player hit stops briefly
+- **WHEN** an enemy hit lands on the player and reduced motion is off
+- **THEN** the loop adds no frame time for the next 0.025 s
+
+#### Scenario: Reduced motion
+- **WHEN** reduced motion is on and the player is hit
 - **THEN** no hit-stop is requested
 
 #### Scenario: Test mode has no hit-stop
@@ -193,7 +207,8 @@ Reset list when a level is entered:
 | Paint grid | new, all zero, w by h cells |
 | Player position | level start point, previous position equal |
 | Player velocity, iframes, still counter, attack | zero |
-| Player health, energy | kept in sectors; full on hub arrival |
+| Player health | kept in sectors; full on hub arrival |
+| Player energy | kept (a respawn also refills it) |
 | Compliance, Friction, kills, inventory | kept |
 | Exit | open at once only when the level has no guard enemies |
 | Enemy spawn state | asleep, scattered facing from the spawn RNG |

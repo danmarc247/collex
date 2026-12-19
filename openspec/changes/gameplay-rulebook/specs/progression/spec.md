@@ -3,6 +3,10 @@
 ### Requirement: Session loop and scene graph
 A session SHALL cycle hub, sector, exit, hub. Scenes SHALL be hub, tenement, foundry and stacks (plus the reference scene for tests). The exit of the tenement SHALL lead to the foundry, the exit of the foundry SHALL lead to the hub, and the exit of a Stacks floor SHALL lead to the next floor. The player SHALL be able to travel from any sector straight back to the hub.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 ```mermaid
 flowchart TD
   T[Title screen] -->|START| H[Hub: Greenroom-04]
@@ -62,11 +66,15 @@ flowchart TD
 ### Requirement: Exit opens when the guards are dead
 Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry) before the exit. The enemies spawned in it SHALL be guards. The exit SHALL open in the step the last guard dies, emit an exitOpen event with the exit position, and SHALL be used with the interact action or a travel command while the player stands at it. The hub SHALL have no exit.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Sector | Guard room | Guards |
 |---|---|---|
-| Tenement Row | elite room | 4 to 7 enemies, 1 to 2 elite leaders of enforcer or runner, the rest the sector mix |
+| Tenement Row | elite room | 6 to 12 enemies (the sector pack size), 1 to 2 elite leaders of enforcer or runner, the rest the sector mix |
 | Foundry Vaults | boss room | the Understudy (elite) plus 3 to 4 escorts of enforcer or heretic |
-| The Stacks | elite room | 4 or more enemies at the floor's pack size, 1 to 2 elite leaders of enforcer, heretic or runner |
+| The Stacks | elite room | 4 or more enemies at the floor's pack size, 1 to 2 elite leaders of enforcer or heretic, the rest the sector mix |
 
 #### Scenario: Exit opens
 - **WHEN** every enemy of the elite room is dead
@@ -86,6 +94,10 @@ Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry
 
 ### Requirement: Level seeds and repeatability
 A level SHALL be built from the seed derived from the master seed and the string scene, depth and sectors cleared. The same state SHALL always give the same level, byte for byte. Dying SHALL NOT change the layout of the sector the player enters next with the same counters. Clearing a sector SHALL change the seed of every later sector.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | State | Level seed string |
 |---|---|
@@ -111,19 +123,15 @@ A level SHALL be built from the seed derived from the master seed and the string
 - **THEN** the tiles, props and stations are equal
 
 ### Requirement: Sector parameters
-The generator SHALL build each sector from its parameter row.
+The generator SHALL build each sector from its parameter row: grid side, enemy level, spawn total, pack size and camera posts.
 
-| Sector | Grid (cells) | Enemy level | Spawn total | Pack size | Camera posts | Surfaces |
-|---|---|---|---|---|---|---|
-| Tenement Row | 72 by 72 | 1 | 62 to 86 | 3 to 7 | 1 to 3 | concrete, linoleum, asphalt, flooded |
-| Foundry Vaults | 80 by 80 | 3 | 74 to 104 | 4 to 8 | 1 to 3 | grate, concrete, flooded |
-| The Stacks floor 1 | 60 by 60 | 3 | 53 to 65 | 3 to 6 | 1 to 3 | concrete, grate, linoleum, flooded |
+#### Scenario: Parameter rows
+- **WHEN** the sectors are generated
+- **THEN** Tenement Row has a 136 by 136 grid, enemy level 1, 190 to 260 spawns and packs of 6 to 12; Foundry Vaults 148 by 148, level 3, 240 to 320 spawns and packs of 7 to 14; The Stacks floor 0 128 by 128, level round(2 plus 1.2 times floor), 210 to 290 spawns and packs of 6 to 12; every sector has 2 to 5 camera posts
 
-Caps: at most 140 spawns and 220 lights in any level; no spawn closer than 8 m to the start; at most 20 generation attempts before failing loudly.
-
-#### Scenario: Tenement numbers
-- **WHEN** 50 tenement sectors are generated
-- **THEN** each has between 62 and 86 spawns (the cap may remove some) and a 72 by 72 grid
+#### Scenario: Caps
+- **WHEN** any level is generated
+- **THEN** it holds at most 480 spawns and 260 lights, no spawn lies closer than 8 m to the start, and generation makes at most 20 attempts before failing loudly
 
 #### Scenario: Foundry has a boss
 - **WHEN** a foundry is generated
@@ -131,29 +139,18 @@ Caps: at most 140 spawns and 220 lights in any level; no spawn closer than 8 m t
 
 #### Scenario: Camera posts
 - **WHEN** a sector is generated
-- **THEN** it holds 1 to 3 camera posts
+- **THEN** it holds 2 to 5 camera posts
 
 #### Scenario: Retry limit
 - **WHEN** 20 attempts fail validation
 - **THEN** generation throws instead of returning an invalid level
 
 ### Requirement: Endless depth scaling in the Stacks
-Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 56 plus 4 per floor up to 88; the spawn range is 44 to 56 plus 9 per floor, capped at 130 to 140; the pack size range is 3 to 6 plus one on both ends for every 3 floors, capped at 6 on the lower end and 9 on the upper end; the enemy level is round(2 plus 1.2 times d); the plywood floor share is 0.06 per floor from floor 4 (cap 0.5); and enemy mix stays that of the Stacks row.
+Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 128 plus 8 per floor up to 176; both spawn bounds rise by 24 per floor, capped at 470 and 480; the upper pack bound is 12 plus one for every 2 floors, capped at 16 (the lower bound stays 6); the enemy level is round(2 plus 1.2 times d). From floor 4 on the plywood floor share SHALL be 0.06 times (d minus 3), capped at 0.5.
 
-| Floor d | Grid | Spawn range | Pack size | Enemy level | Stand-in health | Elite enforcer damage (raw) | Plywood floor share |
-|---|---|---|---|---|---|---|---|
-| 1 | 60 | 53 to 65 | 3 to 6 | 3 | 27 | 45.1 | 0.00 |
-| 2 | 64 | 62 to 74 | 3 to 6 | 4 | 30 | 49.5 | 0.00 |
-| 3 | 68 | 71 to 83 | 4 to 7 | 6 | 35 | 58.2 | 0.00 |
-| 4 | 72 | 80 to 92 | 4 to 7 | 7 | 38 | 62.6 | 0.06 |
-| 5 | 76 | 89 to 101 | 4 to 7 | 8 | 40 | 67.0 | 0.12 |
-| 6 | 80 | 98 to 110 | 5 to 8 | 9 | 43 | 71.3 | 0.18 |
-| 8 | 88 | 116 to 128 | 5 to 8 | 12 | 51 | 84.4 | 0.30 |
-| 10 | 88 | 130 to 140 | 6 to 9 | 14 | 56 | 93.2 | 0.42 |
-| 15 | 88 | 130 to 140 | 6 to 9 | 20 | 72 | 119.4 | 0.50 |
-| 20 | 88 | 130 to 140 | 6 to 9 | 26 | 88 | 145.6 | 0.50 |
-
-Stand-in health is round(22 times (1 plus 0.12 times (level minus 1))). The elite enforcer damage is 26 times that factor times 1.4. From floor 4 on the staging shows: plywood floors, scaffolds and flats.
+#### Scenario: Floor table
+- **WHEN** floors 1, 2, 4, 8, 11 and 20 are generated
+- **THEN** the grid sides are 136, 144, 160, 176, 176 and 176; the spawn ranges 234 to 314, 258 to 338, 306 to 386, 402 to 480, 470 to 480 and 470 to 480; the pack sizes 6 to 12, 6 to 13, 6 to 14, 6 to 16, 6 to 16 and 6 to 16; the enemy levels 3, 4, 7, 12, 15 and 26
 
 #### Scenario: Deeper is denser
 - **WHEN** stacks floor 1 and floor 8 are generated for one seed
@@ -163,13 +160,17 @@ Stand-in health is round(22 times (1 plus 0.12 times (level minus 1))). The elit
 - **WHEN** floors 1, 4, 6 and 10 are entered
 - **THEN** the enemy levels are 3, 7, 9 and 14
 
+#### Scenario: Enemy stats follow the level
+- **WHEN** a stand-in of floor 10 (level 14) spawns
+- **THEN** its health is round(22 times (1 plus 0.12 times 13)), which is 56
+
 #### Scenario: Caps hold
 - **WHEN** floor 30 is generated
-- **THEN** the grid side is 88, spawns are at most 140 and the pack upper bound is 9
+- **THEN** the grid side is 176, spawns are at most 480 and the pack upper bound is 16
 
 #### Scenario: Plywood appears on floor 4
 - **WHEN** floors 3 and 4 are generated
-- **THEN** floor 3 has no plywood floor cells from staging and floor 4 has some
+- **THEN** floor 3 has no plywood floor cells from staging and floor 4 has some (share 0.06)
 
 #### Scenario: Best depth follows
 - **WHEN** the player reaches floor 5 and later floor 3
@@ -204,6 +205,10 @@ Items sold or rolled by the economy SHALL use the restock level: round(1 plus 0.
 ### Requirement: Run counters and telemetry
 The run SHALL count kills (every enemy death), deaths (at respawn), sectors cleared (at an exit use), best depth (deepest Stacks floor entered) and times the player fell for a staged trap. The Script Supervisor's log SHALL show them. Counters SHALL survive death and be saved.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Event | Counter |
 |---|---|
 | Enemy dies | kills plus 1 |
@@ -226,7 +231,7 @@ The run SHALL count kills (every enemy death), deaths (at respawn), sectors clea
 
 #### Scenario: Telemetry in the panel
 - **WHEN** the Supervisor panel opens after 2 deaths
-- **THEN** it reads takes ruined 2
+- **THEN** it shows the death count 2
 
 ### Requirement: Death
 When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards.
@@ -249,6 +254,10 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 
 ### Requirement: Respawn
 A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. It SHALL cost one fifth of the Scrip, rounded down, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Scrip before | Lost | Scrip after |
 |---|---|---|
@@ -281,6 +290,10 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 
 ### Requirement: Save data
 Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (1), the master seed, the whole inventory (bag, equipped items with their gems, stims, currencies, next item id) and the run counters (kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for). Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Stored under key | Content |
 |---|---|

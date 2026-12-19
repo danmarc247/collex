@@ -3,6 +3,10 @@
 ### Requirement: Compliance gain from kills and streaks
 Every kill SHALL raise Compliance by 1 plus the current streak length divided by 3. A kill continues the streak when it happens within 180 steps (3 s) of the previous kill; otherwise the streak restarts at 1. The streak SHALL lapse to 0 when 180 steps pass without a kill, and on the player's death. Compliance SHALL be clamped to 0 through 100. A compliance event SHALL be emitted whenever the whole-number part changes, with the delta of the whole numbers and the reason kill, streak or decay.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Kill number in the streak | Gain (1 plus n/3) | Total after n kills |
 |---|---|---|
 | 1 | 1.333 | 1.33 |
@@ -69,6 +73,10 @@ A run that reached 10.0 with five fast kills and then stood still returns to 0 a
 ### Requirement: What Compliance does
 Compliance SHALL multiply the item chance of non-elite drops by 1 plus Compliance divided by 200 (up to 1.5 at 100). Compliance SHALL also drive presentation: louder audio, brighter loot beams and more eager telescreen praise, each scaling continuously with Compliance divided by 100. Compliance SHALL NOT change enemy stats or the damage formula.
 
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
+
 | Compliance | Item chance multiplier | Presentation scale |
 |---|---|---|
 | 0 | 1.000 | 0.00 |
@@ -95,6 +103,10 @@ Compliance SHALL multiply the item chance of non-elite drops by 1 plus Complianc
 
 ### Requirement: Friction sources
 Friction SHALL rise only through unscripted acts. Every source SHALL emit a friction event with a reason. Friction SHALL be clamped to 0 through 100.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Source | Amount | Condition and reset | Reason in the event |
 |---|---|---|---|
@@ -154,23 +166,27 @@ Friction SHALL NOT decay with time and SHALL NOT reset on death, level change or
 - **THEN** Friction is unchanged
 
 ### Requirement: What Friction does
-Friction SHALL (a) promote each non-elite member of a waking pack to elite with probability Friction divided by 400, (b) give tier 6 a drop weight of 0.06 per point, (c) drop Redactions with chance Friction divided by 100 times 25 percent (times 3 for elites) in amounts of 1 plus one per full 40 points, (d) enter the Vending Machine's tier weights the same way as drops, and (e) drive the interface decay value.
+Friction SHALL (a) promote each non-elite member of a waking pack to elite with probability Friction divided by 400, (b) give tier 6 a drop weight of 0.015 per point, (c) drop Redactions with chance Friction divided by 100 times 25 percent (times 3 for elites) in amounts of 1 plus one per full 40 points, (d) enter the Vending Machine's tier weights the same way as drops, and (e) drive the interface decay value.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Friction | Elite promotion | Tier 6 weight (level 1) | Tier 6 share of a level 1 drop | Redaction chance per kill | Redaction amount |
 |---|---|---|---|---|---|
 | 0 | 0.00 percent | 0 | 0.0 percent | 0.00 percent | none |
-| 10 | 2.50 percent | 0.6 | 0.6 percent | 2.50 percent | 1 |
-| 25 | 6.25 percent | 1.5 | 1.5 percent | 6.25 percent | 1 |
-| 40 | 10.00 percent | 2.4 | 2.3 percent | 10.00 percent | 2 |
-| 50 | 12.50 percent | 3.0 | 2.9 percent | 12.50 percent | 2 |
-| 80 | 20.00 percent | 4.8 | 4.6 percent | 20.00 percent | 3 |
-| 100 | 25.00 percent | 6.0 | 5.6 percent | 25.00 percent | 3 |
+| 10 | 2.50 percent | 0.15 | 0.15 percent | 2.50 percent | 1 |
+| 25 | 6.25 percent | 0.375 | 0.4 percent | 6.25 percent | 1 |
+| 40 | 10.00 percent | 0.6 | 0.6 percent | 10.00 percent | 2 |
+| 50 | 12.50 percent | 0.75 | 0.7 percent | 12.50 percent | 2 |
+| 80 | 20.00 percent | 1.2 | 1.2 percent | 20.00 percent | 3 |
+| 100 | 25.00 percent | 1.5 | 1.5 percent | 25.00 percent | 3 |
 
-Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0: item chance 8 percent, tier 6 share 5.6 percent, so 0.45 percent of kills (1 in 221) drop a tier 6 item.
+Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0: item chance 8 percent, tier 6 share 1.5 percent, so about 0.12 percent of kills (1 in 830) drop a tier 6 item.
 
 #### Scenario: Friction unlocks tier 6
-- **WHEN** many drops are rolled at Friction 100
-- **THEN** at least one is tier 6
+- **WHEN** 10000 drops are rolled at Friction 100
+- **THEN** about 148 are tier 6 (Artifact)
 
 #### Scenario: Elites appear
 - **WHEN** 200 packs of 5 wake at Friction 100
@@ -178,7 +194,7 @@ Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0:
 
 #### Scenario: Tier 6 weight is linear
 - **WHEN** the weights at Friction 25 and Friction 50 are computed
-- **THEN** the tier 6 weights are 1.5 and 3.0
+- **THEN** the tier 6 weights are 0.375 and 0.75
 
 #### Scenario: Redaction amounts
 - **WHEN** a Redaction drops at Friction 85
@@ -186,6 +202,10 @@ Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0:
 
 ### Requirement: Interface decay labels
 The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak). The Friction label SHALL always read FRICTION.
+
+#### Scenario: Reference values
+- **WHEN** the values of this requirement are read
+- **THEN** they are as follows
 
 | Decay | Health label | Energy label | Compliance label | Minimap | Damage number prefix |
 |---|---|---|---|---|---|

@@ -1,30 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Attack phases and attack speed
-Every attack SHALL run three phases in order: wind-up, active, recovery. The hit or the shot happens on the first step of the active phase. Each phase length in steps SHALL be the class value divided by one plus the attack speed percentage of the stat sheet, rounded to the nearest whole step and never below 1. The weapon's own base attack speed counts in that percentage. An attack SHALL start only from idle or move, in the aim direction fixed at the start.
+Every attack SHALL run wind-up, active and recovery in order, with the hit or shot on the first active step. Each phase length SHALL be the class value divided by one plus the attack speed percentage, rounded and never below 1. The percentage SHALL be the sheet's attack speed plus 3 per kill in the current streak, capped at 36. An attack SHALL start only from idle or move, aimed in the direction fixed at the start.
 
-Class timings before attack speed (steps at 60 per second):
+#### Scenario: Class timings before attack speed
+- **WHEN** the class timings in steps (wind-up, active, recovery) are read
+- **THEN** halberd attacks 1 and 2 are 12, 4, 14 and attack 3 is 14, 6, 18; baton attacks 1 and 2 are 5, 3, 6 and attack 3 is 6, 3, 9; the shotgun is 4, 1, 26 and the rifle 8, 1, 18 for every attack
 
-| Class | Combo | Wind-up | Active | Recovery | Total | Seconds |
-|---|---|---|---|---|---|---|
-| Halberd | 1 | 12 | 4 | 14 | 30 | 0.50 |
-| Halberd | 2 | 12 | 4 | 14 | 30 | 0.50 |
-| Halberd | 3 | 14 | 6 | 18 | 38 | 0.63 |
-| Baton | 1 | 5 | 3 | 6 | 14 | 0.23 |
-| Baton | 2 | 5 | 3 | 6 | 14 | 0.23 |
-| Baton | 3 | 6 | 3 | 9 | 18 | 0.30 |
-| Shotgun | 1 to 3 | 4 | 1 | 26 | 31 | 0.52 |
-| Rifle | 1 to 3 | 8 | 1 | 18 | 27 | 0.45 |
+#### Scenario: Starter weapon timings
+- **WHEN** the starter weapons' attack speeds are applied
+- **THEN** the Rebar Halberd (-25 percent) takes 16, 5, 19 (40 steps) for attack 1 and 19, 8, 24 (51) for attack 3; the Shock Baton (+20 percent) 4, 3, 5 (12) and 5, 3, 8 (16); the Pneumatic Shotgun 4, 1, 26 (31); the Telephoto Rifle (-35 percent) 12, 2, 28 (42)
 
-Timings with the base attack speed of the starter weapon of each class:
-
-| Weapon (attack speed) | Combo 1 (wind-up, active, recovery = total) | Combo 3 |
-|---|---|---|
-| Rebar Halberd (-25 percent) | 16, 5, 19 = 40 | 19, 8, 24 = 51 |
-| Rebar Halberd with a +10 percent affix (-15 percent total) | 14, 5, 16 = 35 | 16, 7, 21 = 44 |
-| Shock Baton (+20 percent) | 4, 3, 5 = 12 | 5, 3, 8 = 16 |
-| Pneumatic Shotgun (0 percent) | 4, 1, 26 = 31 | 4, 1, 26 = 31 |
-| Telephoto Rifle (-35 percent) | 12, 2, 28 = 42 | 12, 2, 28 = 42 |
+#### Scenario: Streak speeds attacks up
+- **WHEN** the kill streak is 4 and the sheet attack speed is 0
+- **THEN** the attack speed percentage is 12 and a baton attack 1 takes 4, 3, 5 steps; at streak 12 or more the bonus stays 36
 
 #### Scenario: Halberd timing
 - **WHEN** a player with a starter Rebar Halberd presses attack once on open floor
@@ -35,8 +24,8 @@ Timings with the base attack speed of the starter weapon of each class:
 - **THEN** the swing event comes 4 steps after the press and the attack ends after 12 steps
 
 #### Scenario: Attack speed affix shortens phases
-- **WHEN** a +10 percent attack speed affix is added to the Rebar Halberd
-- **THEN** the first attack lasts 35 steps
+- **WHEN** a +10 percent attack speed affix is added to the Rebar Halberd (-15 percent in total)
+- **THEN** the first attack takes 14, 5, 16 steps, 35 in all
 
 #### Scenario: Cannot start while rolling
 - **WHEN** the attack action is held during a dodge
@@ -47,14 +36,11 @@ Timings with the base attack speed of the starter weapon of each class:
 - **THEN** the swing event's angle is the angle at the press
 
 ### Requirement: Three-hit combo chain
-Each weapon SHALL have a chain of three attacks. A new attack that starts within 20 steps after the previous one ended, or while attack is held at the end of the previous one, SHALL advance the chain. Otherwise it SHALL restart at the first attack. The third attack SHALL be the finisher with a higher multiplier.
+Each weapon SHALL have a chain of three attacks. A new attack that starts within 24 steps after the previous one ended, or while attack is held at the end of the previous one, SHALL advance the chain; otherwise it SHALL restart at the first attack. The third attack SHALL be the finisher with a higher multiplier.
 
-| Class | Arc (1, 2, 3) | Range m (1, 2, 3) | Damage multiplier (1, 2, 3) |
-|---|---|---|---|
-| Halberd | 150, 150, 360 degrees | 3.0, 3.0, 3.2 | 1.0, 1.1, 1.5 |
-| Baton | 100, 100, 120 degrees | 1.9, 1.9, 2.0 | 1.0, 1.0, 1.3 |
-| Shotgun | 34 degree cone | 8 | 1.0 |
-| Rifle | line | 30 | 1.0 |
+#### Scenario: Arcs, ranges and multipliers
+- **WHEN** the three attacks of each class are read
+- **THEN** the halberd has arcs 150, 150 and 360 degrees, ranges 3.0, 3.0 and 3.2 m, multipliers 1.0, 1.1 and 1.5; the baton arcs 100, 100 and 120 degrees, ranges 1.9, 1.9 and 2.0 m, multipliers 1.0, 1.0 and 1.3; the shotgun a 34 degree cone, range 8 m, multiplier 1.0; the rifle a line of 30 m, multiplier 1.0
 
 #### Scenario: Holding attack chains
 - **WHEN** the attack action is held for 130 steps with a starter Rebar Halberd
@@ -73,19 +59,15 @@ Each weapon SHALL have a chain of three attacks. A new attack that starts within
 - **THEN** the hits deal 24.0, 26.4 and 36.0
 
 ### Requirement: Rebar-Halberd cleaves and paints
-The Rebar-Halberd class SHALL hit every body inside its arc and range, push each by 1.1 m (reduced by the body's stagger resistance), add 24 stagger, damage breakable props in the arc and, when it hit at least one enemy, write a paint streak along the arc at 0.75 times the range. The streak colour SHALL be cyan for the first attack, crimson for the second and ochre for the third.
+The Rebar-Halberd class SHALL hit every body inside its arc and range, push each by 1.1 m (reduced by the body's stagger resistance), add 24 stagger and damage breakable props in the arc. When it hit at least one enemy it SHALL write a paint streak along the arc at 0.75 times the range, cyan for the first attack, crimson for the second and ochre for the third.
 
-Hit test: a body is hit when its centre is no farther than range plus its radius, and its direction lies within half the arc plus the angle its radius subtends.
+#### Scenario: Hit test
+- **WHEN** a body is tested against attack 1 (arc 150 degrees, range 3.0)
+- **THEN** it is hit when its centre is within range plus its radius and its direction lies within half the arc plus the angle its radius subtends: a stand-in (radius 0.4) at 3.3 m dead ahead is hit, at 3.5 m it is missed, at 2.0 m and 80 degrees off it is hit, at 100 degrees off it is missed, and with attack 3 (full circle) it is hit
 
-| Example | Result |
-|---|---|
-| Stand-in (radius 0.4) at 3.3 m, dead ahead, attack 1 | hit (3.3 is at most 3.0 plus 0.4) |
-| Stand-in at 3.5 m, dead ahead, attack 1 | missed |
-| Stand-in at 2.0 m and 80 degrees off the aim line, attack 1 | hit (80 is at most 75 plus 11.5) |
-| Stand-in at 2.0 m and 100 degrees off, attack 1 | missed |
-| Same stand-in at 100 degrees, attack 3 | hit (full circle) |
-| Enforcer (radius 0.6, resist 3) hit | pushed 1.1 divided by 1.73, which is 0.64 m |
-| Elite enforcer hit | pushed 0.64 divided by 1.3, which is 0.49 m |
+#### Scenario: Push by resistance
+- **WHEN** a halberd hit lands on an enforcer and on an elite enforcer
+- **THEN** they are pushed 0.64 m and 0.49 m
 
 #### Scenario: Halberd cleaves a group
 - **WHEN** three stand-ins stand inside the first attack's arc and the attack reaches its active step
@@ -110,13 +92,9 @@ Hit test: a body is hit when its centre is no farther than range plus its radius
 ### Requirement: Shock-Baton builds Static Debt
 The Shock-Baton class SHALL swing quickly, add 12 Static Debt per enemy hit and 18 stagger per hit, and detonate when the debt reaches 100 or more. The detonation SHALL reset the debt to 0 and hit every enemy within 3.5 m of the player for 3 times the weapon damage with a crit roll, 100 stagger and 0.8 m of knockback, and emit a static event. The debt SHALL also reset to 0 on respawn.
 
-| Swing | Enemies hit | Debt after | Detonation |
-|---|---|---|---|
-| 1 | 3 | 36 | no |
-| 2 | 3 | 72 | no |
-| 3 | 3 | 108 | yes, debt becomes 0 |
-| Single target only, hit 9 | 1 | 108 | yes |
-| Single target only, hit 8 | 1 | 96 | no |
+#### Scenario: Debt per swing
+- **WHEN** each swing hits three enemies
+- **THEN** the debt after swings 1, 2 and 3 is 36, 72 and 108 and swing 3 detonates and resets it to 0
 
 #### Scenario: Detonation on the ninth hit
 - **WHEN** nine single-target hits land with a Shock Baton
@@ -141,15 +119,13 @@ The Shock-Baton class SHALL swing quickly, add 12 Static Debt per enemy hit and 
 ### Requirement: Pneumatic Shotgun burst and knockback
 The Pneumatic Shotgun class SHALL fire 9 pellets in a 34 degree cone, each carrying 35 percent of the shot damage, at 30 m/s for 16 steps (about 8 m), each with its own crit roll, 10 stagger and 0.87 m of knockback, and SHALL stop at the first body hit. The shot SHALL leave 26 steps of recovery.
 
-Pellet spread: pellet i of 9 points at aim plus (i/8 minus 0.5) times 34 degrees, plus a random jitter of up to 0.03 rad from the combat RNG.
+#### Scenario: Pellet spread
+- **WHEN** pellet i of 9 is fired
+- **THEN** it points at the aim plus (i/8 minus 0.5) times 34 degrees plus a combat-RNG jitter of up to 0.03 rad
 
-| Case | Result |
-|---|---|
-| Point blank on a stand-in, all 9 pellets hit, shot damage 14 | 9 times 4.9 equals 44.1 damage |
-| Same on an enforcer (armour 4) | each pellet 0.9, floored to 1.0, total 9.0 |
-| Stand-in at 5 m dead ahead, cone is 3.05 m wide there, pellets 0.37 m apart | 3 of 9 pellets hit (body 0.4 plus pellet 0.15 gives a 0.55 m catch radius) |
-| Stand-in at 9 m | no pellet reaches it |
-| Knockback if all 9 hit a stand-in | up to 7.8 m in total, stopped by walls |
+#### Scenario: Point blank damage
+- **WHEN** all 9 pellets of a sheet damage 14 shot hit a stand-in and an enforcer (armour 4)
+- **THEN** a pellet deals 4.9 on the stand-in (44.1 in all) and 1.0 on the enforcer (9.0 in all)
 
 #### Scenario: Nine pellets per shot
 - **WHEN** a shotgun fires
@@ -174,14 +150,9 @@ Pellet spread: pellet i of 9 points at aim plus (i/8 minus 0.5) times 34 degrees
 ### Requirement: Telephoto Rifle rewards stillness
 The Telephoto Rifle class SHALL fire one round at 60 m/s for 30 steps (30 m) through up to two bodies, with 2.2 times the shot damage. The shot damage SHALL ramp from 1.0 times to 2.5 times with the steps the player has stood still, linearly over 240 steps. At 240 still steps or more the stillness crit damage stat SHALL also count.
 
-| Still steps | Ramp multiplier | Rifle 32 base, shot damage | Crit with stillCritPct 40 |
-|---|---|---|---|
-| 0 (moving) | 1.00 | 70.4 | 105.6 (1.5 times) |
-| 60 | 1.375 | 96.8 | 145.2 (1.5 times) |
-| 120 | 1.75 | 123.2 | 184.8 (1.5 times) |
-| 180 | 2.125 | 149.6 | 224.4 (1.5 times) |
-| 240 | 2.50 | 176.0 | 334.4 (1.9 times) |
-| 600 | 2.50 | 176.0 | 334.4 |
+#### Scenario: Ramp values
+- **WHEN** the player has stood still for 0, 60, 120, 180 and 240 steps with a rifle of base 32
+- **THEN** the ramp is 1.0, 1.375, 1.75, 2.125 and 2.5 and the shot damage before crit is 70.4, 96.8, 123.2, 149.6 and 176.0
 
 #### Scenario: Stillness raises damage
 - **WHEN** the player stands still for 120 steps and fires, versus firing while moving
@@ -204,7 +175,7 @@ The Telephoto Rifle class SHALL fire one round at 60 m/s for 30 steps (30 m) thr
 - **THEN** the round expires before it hits
 
 ### Requirement: Prop-Tool is an exotic baton
-The Prop-Tool class SHALL use the Shock-Baton timings, arcs, ranges and Static Debt rules until its own mechanics are specified. Prop-Tool bases SHALL come only from the Vending Machine, from tier 5 and 6 weapon rolls (exotic weight 0.5 against 1 for each normal class) and from the Union Megaphone relic of tier 4. The two bases differ by stats: the Leaking Floodlight adds 30 percent splatter spread and the Rigged Megaphone 35 percent stagger build-up.
+The Prop-Tool class SHALL use the Shock-Baton timings, arcs, ranges and Static Debt rules until its own mechanics are specified. Prop-Tool bases SHALL come only from the Vending Machine, from tier 5 and 6 weapon rolls (exotic weight 0.5 against 1 for each normal class) and from a tier 4 relic. The Leaking Floodlight adds 30 percent splatter and the Rigged Megaphone 35 percent stagger build-up.
 
 #### Scenario: Prop-Tool swings like a baton
 - **WHEN** a Prop-Tool is equipped and attack is pressed
@@ -242,16 +213,11 @@ With no weapon equipped the player SHALL fight with baton timings and half of th
 - **THEN** nothing changes
 
 ### Requirement: Lens gems
-A lens gem socketed in a Rig Frame SHALL add its small stat bonus to the sheet and its effect to the effect set. Effects SHALL act on kill paint and hits as listed. When more than one paint effect is active the order of precedence SHALL be Industrial Cyan, Monochrome Bleach, Sodium Overdrive.
+A lens gem socketed in a Rig Frame SHALL add its small stat bonus to the sheet and its effect to the effect set. When more than one paint effect is active the order of precedence SHALL be Industrial Cyan, Monochrome Bleach, Sodium Overdrive.
 
-| Lens | Effect | Stat bonus at item level 1 (grows by this per level) |
-|---|---|---|
-| Sodium Overdrive | A critical kill leaves amber paint instead of crimson | +5 percent damage (0.5) |
-| Chromatic Shearing | Each melee strike deals 40 percent of its damage three times, the first at once and two more 9 steps apart (0.15 s); the delayed hits cannot crit | +3 percent crit chance (0.2) |
-| Industrial Cyan | Every kill leaves cyan paint, which speeds the player and makes enemies slide | +4 percent damage (0.4) |
-| Monochrome Bleach | Every kill leaves white paint and Compliance per kill is multiplied by 1.5 | +4 percent damage (0.4) |
-
-Chromatic Shearing example: base hit 24 on an enemy of armour 0 gives 9.6 + 9.6 + 9.6 = 28.8. On armour 4 each part is 5.6, total 16.8. Shearing therefore loses value against armour.
+#### Scenario: Lens effects
+- **WHEN** the four lenses are described
+- **THEN** Sodium Overdrive leaves amber paint on a critical kill instead of crimson (+5 damage percent at level 1); Chromatic Shearing makes each melee strike deal 40 percent of its damage three times, the first at once and two more 9 steps apart, and the delayed hits cannot crit (+3 crit chance); Industrial Cyan leaves cyan paint on every kill, which speeds the player and makes enemies slide (+4 damage percent); Monochrome Bleach leaves white paint on every kill and multiplies Compliance per kill by 1.5 (+4 damage percent)
 
 #### Scenario: Sodium paints amber on a crit kill
 - **WHEN** a crit kill happens with Sodium Overdrive socketed and no other paint lens
@@ -274,14 +240,11 @@ Chromatic Shearing example: base hit 24 on an enemy of armour 0 gives 9.6 + 9.6 
 - **THEN** Compliance rises by 1.333 times 1.5, which is 2.0
 
 ### Requirement: Cue cores
-A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect. The four cue cores SHALL behave as listed.
+A cue core socketed in a Rig Frame SHALL add its small stat bonus and its effect.
 
-| Cue core | Effect | Stat bonus at level 1 (per level) |
-|---|---|---|
-| Missed Mark | An enemy whose strike meets the player's dodge iframes freezes for 108 steps (1.8 s) and a bark is emitted; bosses are immune | +4 percent dodge cooldown reduction (0.3) |
-| Budget Cut | 5 kills within 180 steps make the next pack that wakes fragile: armour ignored and damage times 1.65 | +3 percent dodge cooldown reduction (0.3) |
-| Second Take | Reserved: slain trash returns as a harmless stand-in that bursts into paint (not acting yet) | +3 percent dodge cooldown reduction (0.3) |
-| Cut to Black | A critical kill turns the kill cell into a void tile that no paint can overwrite | +3 percent crit chance (0.2) |
+#### Scenario: Cue effects
+- **WHEN** the four cue cores are described
+- **THEN** Missed Mark freezes an enemy whose strike meets the player's dodge iframes for 108 steps with a bark, bosses immune (+4 dodge cooldown reduction at level 1); Budget Cut makes the next pack that wakes after 5 kills within 180 steps fragile (+3 dodge cooldown reduction); Second Take is reserved and has no effect yet (+3 dodge cooldown reduction); Cut to Black turns the cell of a critical kill into a void tile no paint can overwrite (+3 crit chance)
 
 #### Scenario: Missed Mark freezes
 - **WHEN** a stand-in's strike lands during the player's iframes with Missed Mark socketed

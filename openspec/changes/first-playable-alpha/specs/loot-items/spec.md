@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Seeded item generation
-Items SHALL be generated from the loot RNG domain only, with tier-dependent affix counts and a narrative tell per tier.
+Items SHALL be generated from the loot RNG domain only, in six tiers (Common, Uncommon, Rare, Epic, Legendary, Artifact) with tier-dependent affix counts and a narrative tell per tier.
 
 #### Scenario: Same roll, same item
 - **WHEN** an item is generated twice from equal RNG state and parameters
@@ -9,11 +9,11 @@ Items SHALL be generated from the loot RNG domain only, with tier-dependent affi
 
 #### Scenario: Tier shapes the item
 - **WHEN** items of tiers 1 to 6 are generated
-- **THEN** tier 1 has no conditional affix, tiers 5 and 6 are Rig Frames with a lens and a cue socket, and only tier 6 carries paradox affixes
+- **THEN** Common has one flat affix and no conditional affix, Legendary and Artifact are Rig Frames with a lens and a cue socket, and only Artifact carries paradox affixes
 
-#### Scenario: Tier 6 needs Friction
+#### Scenario: Artifact needs Friction
 - **WHEN** drops are rolled with zero Friction
-- **THEN** no tier 6 item appears
+- **THEN** no tier 6 (Artifact) item appears
 
 ### Requirement: Drops and pickup
 Slain enemies SHALL drop scrip and sometimes items; walking over a drop picks it up when there is room.

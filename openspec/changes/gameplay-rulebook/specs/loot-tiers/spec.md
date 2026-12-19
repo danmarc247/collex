@@ -1,118 +1,104 @@
 ## ADDED Requirements
 
 ### Requirement: Six tiers and their shape
-Every item SHALL have one of six tiers with a fixed name, colour, affix count, affix groups, base-stat multiplier, scrap yield and value. Tier SHALL never be shown by colour alone: the tier name or a shape SHALL accompany it.
+Every item SHALL have one of six tiers: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 Legendary, 6 Artifact, each with a fixed colour, affix count, forced affix groups, base-stat multiplier and value. Tier SHALL never be shown by colour alone: the tier name or a shape SHALL accompany it.
 
-| Tier | Name | Colour | Affixes | Forced affix groups | Base multiplier | Sockets | Value at level 1, plain | Scrap (Tape & Bolts) at level 1 |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Issue Gear | grey `#c8c8c8` | 1 to 2 | flat only | 1.00 | none | 8 | 2 |
-| 2 | Field-Modified | blue `#4a90ff` | 2 | one conditional, one flat or plain | 1.08 | none | 20 | 3 |
-| 3 | Contraband | yellow `#f2d03c` | 3 to 4 | one refund (leech or cooldown), rest any up to tier 3 | 1.18 | none | 60 | 6 |
-| 4 | Auteur Relic | orange `#ff8a1f` | 2 | none, plus one relic rule rewrite | 1.30 | none | 220 | 13 |
-| 5 | Director's Cut | crimson `#dc143c` | 4 | one refund, rest any | 1.45 | lens and cue | 600 | 22 |
-| 6 | Unredacted | prismatic `#e8e8ff` | 4 to 5 | one refund, 1 to 2 paradox, rest any | 1.60 | lens and cue | 1500 | 38 |
+#### Scenario: Tier table
+- **WHEN** the six tiers are described
+- **THEN** the colours are white `#e8e8e8`, green `#36d96a`, blue `#3b8cff`, purple `#b455ff`, orange `#ff8a1f` and red `#ff2442`; the affix counts are 1, 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6; the base multipliers are 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35; the level 1 plain values are 8, 20, 60, 220, 600 and 1500 scrip
 
-Affix groups: flat (damage, armour, move speed), plain (damage percent, crit chance, crit damage, attack speed, retention, caffeine, dodge distance, detection, splatter, scrip find, stagger), conditional (crit versus staggered, damage versus elites, crit damage while still, armour in paint, move speed after a dodge), refund (leech, dodge cooldown refund), paradox (tier 6 only). An item SHALL never carry the same affix twice. Affixes SHALL be limited to the item kinds and weapon classes in the affix table.
-
-Affix roll range at item level L: the base range times (1 plus the affix's growth per level times (L minus 1)), rounded, at least 1. Example ranges at level 1 / 10 / 20: Flat damage 2 to 5 / up to 12 / up to 19; Damage percent 5 to 12 / up to 15 / up to 19; Crit chance 3 to 8; Retention 8 to 20; Leech 1 to 3.
-
-Value formula: tier value times (1 plus 0.2 times (L minus 1)) times (1 plus 0.12 per affix) times (1 plus 0.1 per calibration level), rounded, at least 1. Gems are worth 0.7 of the tier-3 value. The prop brick is worth 0.
-
-#### Scenario: Tier 1 has flat affixes only
+#### Scenario: Tier 1 has one flat affix
 - **WHEN** 200 tier 1 items are generated
-- **THEN** every item has 1 or 2 affixes and each is a flat affix
+- **THEN** every item has exactly 1 affix and it is a flat affix
 
 #### Scenario: Tier 2 has a conditional
 - **WHEN** 200 tier 2 items are generated
-- **THEN** each has exactly 2 affixes and exactly one is conditional
+- **THEN** each has exactly 2 affixes, exactly one is conditional and the other is flat or plain
 
 #### Scenario: Tier 3 has a refund
 - **WHEN** 200 tier 3 items are generated
 - **THEN** each has 3 or 4 affixes and at least one is leech or cooldown refund
 
+#### Scenario: Tier 4 carries a relic rule
+- **WHEN** 200 tier 4 items are generated
+- **THEN** each has 3 or 4 affixes, exactly one effect id and a relic name
+
 #### Scenario: Tiers 5 and 6 have sockets
 - **WHEN** tier 5 and tier 6 items are generated
 - **THEN** each has a sockets object with an empty lens and an empty cue, and tiers 1 to 4 have none
+
+#### Scenario: No affix twice
+- **WHEN** any item is generated
+- **THEN** no affix id appears twice on it and every affix is allowed for the item's kind and weapon class
 
 #### Scenario: Tier is not colour alone
 - **WHEN** an item is shown in the bag, a tooltip or a drop label
 - **THEN** its tier name is in the text
 
+### Requirement: Affix groups and roll ranges
+Affixes SHALL belong to the groups flat (tier 1 and up), plain and conditional (tier 2 and up), refund (tier 3 and up) and paradox (tier 6 only). An affix value SHALL be rolled uniformly between its minimum and maximum, times (1 plus its growth per level times (item level minus 1)), rounded, at least 1. Value SHALL be the tier value times (1 plus 0.2 times (level minus 1)) times (1 plus 0.12 per affix) times (1 plus 0.1 per calibration level), rounded, at least 1.
+
+#### Scenario: Affix ranges at level 1
+- **WHEN** affixes are rolled at item level 1
+- **THEN** flat damage is 2 to 5, flat armour 2 to 4, flat move speed 2 to 4, damage percent 5 to 12, crit chance 3 to 8, crit damage 10 to 25, attack speed 4 to 10, retention 8 to 20, caffeine 5 to 12, dodge distance 5 to 12, detection 1 to 3, splatter 8 to 20, scrip find 5 to 12, stagger 8 to 18, leech 1 to 3 and dodge cooldown refund 5 to 12
+
+#### Scenario: Flat damage growth
+- **WHEN** flat damage affixes are rolled at levels 1, 10 and 20 (growth 0.15 per level)
+- **THEN** their maxima are 5, 12 and 19
+
+#### Scenario: Conditional and refund ranges
+- **WHEN** the conditional affixes are rolled at level 1
+- **THEN** crit vs. staggered is 10 to 22, damage vs. elites 8 to 18, crit while still 12 to 26, armour in paint 3 to 7 and move speed after dodge 4 to 9
+
+#### Scenario: Value of a plain item
+- **WHEN** a level 1 tier 3 item has 3 affixes and calibration 0
+- **THEN** its value is round(60 times 1.36), which is 82
+
+#### Scenario: Gems and brick
+- **WHEN** a lens gem or cue core of tier 3 and level 1 is valued, and a prop brick
+- **THEN** the gem is worth round(60 times 0.7) which is 42 and the brick is worth 0
+
 ### Requirement: Tier weights by level, source and Friction
-The tier of a drop SHALL be rolled by weight. Base weights SHALL be 60, 28, 9, 2.5, 0.8 and 0 for tiers 1 to 6. The tier 1 weight SHALL be multiplied by the larger of 0.3 and 1 minus 0.02 times (level minus 1), so the tier 1 share falls with level and stops falling at level 36. The tier 6 weight SHALL be 0.06 per point of Friction (zero at Friction 0). Elite drops SHALL multiply the weights by 0.4, 1, 2, 3, 4 and 2. Boss multipliers (0, 0.5, 3, 8, 10, 3) are defined for a future boss flag and SHALL NOT act on current drops.
+The tier of a drop SHALL be rolled by weight. Base weights SHALL be 58, 28, 10.5, 2.8, 0.65 and 0 for tiers 1 to 6. The tier 1 weight SHALL be multiplied by the larger of 0.3 and 1 minus 0.02 times (level minus 1). The tier 6 weight SHALL be 0.015 per point of Friction. Elite drops SHALL multiply the weights by 0.4, 1, 2, 3, 4 and 2.
 
-Worked weights (weights, then percent):
-
-| Source | T1 | T2 | T3 | T4 | T5 | T6 | Total | Percent T1 / T2 / T3 / T4 / T5 / T6 |
-|---|---|---|---|---|---|---|---|---|
-| Level 1, Friction 0 | 60 | 28 | 9 | 2.5 | 0.8 | 0 | 100.3 | 59.8 / 27.9 / 9.0 / 2.5 / 0.8 / 0.0 |
-| Level 10, Friction 0 | 49.2 | 28 | 9 | 2.5 | 0.8 | 0 | 89.5 | 55.0 / 31.3 / 10.1 / 2.8 / 0.9 / 0.0 |
-| Level 20, Friction 0 | 37.2 | 28 | 9 | 2.5 | 0.8 | 0 | 77.5 | 48.0 / 36.1 / 11.6 / 3.2 / 1.0 / 0.0 |
-| Level 35, Friction 0 | 19.2 | 28 | 9 | 2.5 | 0.8 | 0 | 59.5 | 32.3 / 47.1 / 15.1 / 4.2 / 1.3 / 0.0 |
-| Level 50, Friction 0 | 18.0 (floor) | 28 | 9 | 2.5 | 0.8 | 0 | 58.3 | 30.9 / 48.0 / 15.4 / 4.3 / 1.4 / 0.0 |
-| Level 1, Friction 100 | 60 | 28 | 9 | 2.5 | 0.8 | 6.0 | 106.3 | 56.4 / 26.3 / 8.5 / 2.4 / 0.8 / 5.6 |
-| Level 10, Friction 50 | 49.2 | 28 | 9 | 2.5 | 0.8 | 3.0 | 92.5 | 53.2 / 30.3 / 9.7 / 2.7 / 0.9 / 3.2 |
-| Level 10, Friction 100 | 49.2 | 28 | 9 | 2.5 | 0.8 | 6.0 | 95.5 | 51.5 / 29.3 / 9.4 / 2.6 / 0.8 / 6.3 |
-| Elite, level 1, Friction 0 | 24 | 28 | 18 | 7.5 | 3.2 | 0 | 80.7 | 29.7 / 34.7 / 22.3 / 9.3 / 4.0 / 0.0 |
-| Elite, level 3, Friction 20 | 23.04 | 28 | 18 | 7.5 | 3.2 | 2.4 | 82.1 | 28.0 / 34.1 / 21.9 / 9.1 / 3.9 / 2.9 |
-| Elite, level 10, Friction 50 | 19.68 | 28 | 18 | 7.5 | 3.2 | 6.0 | 82.4 | 23.9 / 34.0 / 21.8 / 9.1 / 3.9 / 7.3 |
-| Elite, level 10, Friction 100 | 19.68 | 28 | 18 | 7.5 | 3.2 | 12.0 | 88.4 | 22.3 / 31.7 / 20.4 / 8.5 / 3.6 / 13.6 |
+#### Scenario: Boss multipliers are not used
+- **WHEN** boss multipliers 0, 0.5, 3, 8, 10 and 3 exist in the tuning table
+- **THEN** no drop roll passes the boss flag and they do not act
 
 #### Scenario: Tier 6 needs Friction
 - **WHEN** 10000 drops are rolled at Friction 0
 - **THEN** none is tier 6
 
+#### Scenario: Weights by level
+- **WHEN** the weights at Friction 0 are computed for levels 1, 10, 20 and 50
+- **THEN** the tier 1 weights are 58, 47.56, 35.96 and 17.4 (the floor) and tiers 2 to 5 stay 28, 10.5, 2.8 and 0.65
+
+#### Scenario: Tier 6 weight is linear
+- **WHEN** the weights at Friction 25, 50 and 100 are computed
+- **THEN** the tier 6 weights are 0.375, 0.75 and 1.5
+
 #### Scenario: Tier 6 share at Friction 100
 - **WHEN** 10000 non-elite tiers are rolled at level 1 and Friction 100
-- **THEN** about 564 are tier 6 (5.6 percent), within 5 sigma
-
-#### Scenario: Level shifts weight off tier 1
-- **WHEN** the weights for level 20 and Friction 0 are computed
-- **THEN** the tier 1 weight is 37.2 and the others are unchanged
-
-#### Scenario: Floor of 30 percent
-- **WHEN** the weights for level 80 are computed
-- **THEN** the tier 1 weight is 18.0
+- **THEN** about 148 are tier 6 (1.5 percent of a total weight of 101.45), within 5 sigma
 
 #### Scenario: Elite mix
 - **WHEN** the weights for an elite at level 1 and Friction 0 are computed
-- **THEN** they are 24, 28, 18, 7.5, 3.2 and 0
+- **THEN** they are 23.2, 28, 21, 8.4, 2.6 and 0
 
-#### Scenario: Boss multipliers are inert
-- **WHEN** the elite foundry boss dies
+#### Scenario: Boss kill uses elite weights
+- **WHEN** the Understudy dies
 - **THEN** its tier weights are those of an elite, not of an elite times the boss multipliers
 
 ### Requirement: Drop tables per enemy kind
-A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Tape & Bolts by the kind's table. Elites SHALL always drop an item and gain bonuses. Scrip SHALL be a uniform roll between the kind's low and high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Tape SHALL be round(1 plus 0.5 times level) times 2 for elites. The heretic and no other kind SHALL roll the item tier twice and keep the better.
+A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Tape & Bolts by its kind's table. Elites SHALL always drop an item. Scrip SHALL be a uniform roll from the kind's low to its high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Tape SHALL be round(1 plus 0.5 times level), times 2 for elites. Only the heretic SHALL roll the item tier twice and keep the better.
 
-| Kind | Scrip (level 1) | Item chance | Stim chance | Tape chance | Tier rolls |
-|---|---|---|---|---|---|
-| Stand-in | 2 to 5 | 8 percent | 3 percent | 5 percent | 1 |
-| Drone | 3 to 7 | 12 percent | 4 percent | 12 percent | 1 |
-| Enforcer | 5 to 10 | 20 percent | 6 percent | 10 percent | 1 |
-| Heretic | 4 to 9 | 30 percent | 6 percent | 8 percent | 2 (best of two) |
-| Runner | 2 to 6 | 10 percent | 5 percent | 6 percent | 1 |
-| Understudy | 6 to 12 | 25 percent | 8 percent | 10 percent | 1 |
+#### Scenario: Table values
+- **WHEN** the tables for stand-in, drone, enforcer, heretic, runner and understudy are read
+- **THEN** Scrip is 2 to 5, 3 to 7, 5 to 10, 4 to 9, 2 to 6 and 6 to 12; item chance 8, 12, 20, 30, 10 and 25 percent; stim chance 3, 4, 6, 6, 5 and 8 percent; tape chance 5, 12, 10, 8, 6 and 10 percent; tier rolls 1, 1, 1, 2, 1 and 1
 
-Elite adjustments: Scrip times 2.5, item chance 100 percent, stim chance plus 15 points, Tape chance plus 30 points and Tape amount times 2.
-
-Worked drops (Scrip range after scaling, item chance, stim, tape and tape amount):
-
-| Case | Scrip | Item | Stim | Tape (amount) |
-|---|---|---|---|---|
-| Stand-in, level 1, Compliance 0 | 2 to 5 | 8.0 percent | 3 percent | 5 percent (2) |
-| Stand-in, level 3, Compliance 100 | 2 to 8 | 12.0 percent | 3 percent | 5 percent (3) |
-| Elite stand-in, level 3 | 7 to 20 | 100 percent | 18 percent | 35 percent (5) |
-| Runner, level 3, Compliance 100 | 2 to 9 | 15.0 percent | 5 percent | 6 percent (3) |
-| Drone, level 1 | 3 to 7 | 12.0 percent | 4 percent | 12 percent (2) |
-| Enforcer, level 1 | 5 to 10 | 20.0 percent | 6 percent | 10 percent (2) |
-| Heretic, level 3, Compliance 100 | 5 to 13 | 45.0 percent | 6 percent | 8 percent (3) |
-| Elite enforcer, level 3 | 17 to 38 | 100 percent | 21 percent | 40 percent (5) |
-| Understudy (elite), level 3 | 21 to 45 | 100 percent | 23 percent | 40 percent (5) |
-
-Expected yield of 100 level 1 stand-ins at Compliance 0: about 350 Scrip, 8 items, 3 stims and 5 Tape drops of 2.
-
-Heretic tier roll, level 1, Friction 0: best of two gives 35.8 / 41.2 / 16.6 / 4.9 / 1.6 percent for tiers 1 to 5, against 59.8 / 27.9 / 9.0 / 2.5 / 0.8 for a single roll.
+#### Scenario: Elite adjustments
+- **WHEN** an elite dies
+- **THEN** Scrip is times 2.5, the item chance is 100 percent, the stim chance rises by 15 points, the tape chance by 30 points and the tape amount doubles
 
 #### Scenario: Scrip always drops
 - **WHEN** 100 enemies of any kind die
@@ -127,30 +113,27 @@ Heretic tier roll, level 1, Friction 0: best of two gives 35.8 / 41.2 / 16.6 / 4
 - **THEN** every one leaves at least one item drop
 
 #### Scenario: Heretic rolls twice
-- **WHEN** 20000 heretic tiers are rolled at level 1
-- **THEN** about 1.6 percent are tier 5, double the single-roll share
+- **WHEN** 20000 heretic tiers are rolled at level 1 and Friction 0
+- **THEN** the tier shares are about 33.7, 40.4, 19.2, 5.5 and 1.3 percent for tiers 1 to 5, against 58.0, 28.0, 10.5, 2.8 and 0.65 for a single roll
 
 #### Scenario: Scrip scaling
 - **WHEN** a level 3 elite stand-in dies with Scrip found +10 percent
 - **THEN** its Scrip is between 7 and 23
 
+#### Scenario: Tape amount
+- **WHEN** a non-elite drops tape at levels 1 and 3, and an elite at level 3
+- **THEN** the amounts are 2, 3 and 5
+
 #### Scenario: Items carry the enemy's level
 - **WHEN** a level 8 enemy drops an item
-- **THEN** the item's level is 8
+- **THEN** the item's level is 8, whatever the character level
 
 ### Requirement: Compliance boosts item chance
 The item chance of a non-elite drop SHALL be multiplied by 1 plus Compliance divided by 200, capped at 100 percent.
 
-| Compliance | Multiplier | Stand-in item chance | Heretic item chance |
-|---|---|---|---|
-| 0 | 1.000 | 8.0 percent | 30.0 percent |
-| 25 | 1.125 | 9.0 percent | 33.8 percent |
-| 50 | 1.250 | 10.0 percent | 37.5 percent |
-| 100 | 1.500 | 12.0 percent | 45.0 percent |
-
-#### Scenario: Compliance 100 raises the rate
-- **WHEN** 20000 level 1 stand-ins die at Compliance 100
-- **THEN** about 2400 item drops appear (12 percent)
+#### Scenario: Multiplier values
+- **WHEN** Compliance is 0, 25, 50 and 100
+- **THEN** the multipliers are 1.000, 1.125, 1.250 and 1.500 and a stand-in's item chance is 8.0, 9.0, 10.0 and 12.0 percent
 
 #### Scenario: Cap at certainty
 - **WHEN** the base chance times the multiplier exceeds 1
@@ -161,28 +144,15 @@ The item chance of a non-elite drop SHALL be multiplied by 1 plus Compliance div
 - **THEN** both drop an item with probability 1
 
 ### Requirement: Item kinds, bases and exotics
-A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, gloves 12, boots 14, lanyard 14 (out of 100). A weapon SHALL pick its class evenly among halberd, baton, shotgun and rifle; the Prop-Tool class SHALL join with weight 0.5 only at tiers 5 and 6 or from the Vending Machine. A tier 4 item SHALL be a named relic of its slot with one rule rewrite.
+A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, gloves 12, boots 14, lanyard 14. A weapon SHALL pick its class evenly among halberd, baton, shotgun and rifle; the Prop-Tool class SHALL join with weight 0.5 at tier 5 and 6 or from the Vending Machine. A tier 4 item SHALL be a named relic of its slot with one rule rewrite.
 
-| Base | Kind | Level 1 base stats |
-|---|---|---|
-| Rebar Halberd | weapon, halberd | damage 24, attack speed -25, splatter 10 |
-| Conduit Halberd | weapon, halberd | damage 27, attack speed -30, splatter 5 |
-| Boom-Pole Halberd | weapon, halberd | damage 22, attack speed -20, splatter 15 |
-| Shock Baton | weapon, baton | damage 9, attack speed 20, stagger 25 |
-| Taped Shocker | weapon, baton | damage 8, attack speed 25, stagger 30 |
-| Cable Truncheon | weapon, baton | damage 10, attack speed 15, stagger 20 |
-| Pneumatic Shotgun | weapon, shotgun | damage 14, stagger 15 |
-| Slurry Canister Gun | weapon, shotgun | damage 12, stagger 20, splatter 15 |
-| Telephoto Rifle | weapon, rifle | damage 32, attack speed -35, standing crit 40 |
-| Long-Lens Rifle | weapon, rifle | damage 36, attack speed -40, standing crit 50 |
-| Leaking Floodlight, Rigged Megaphone | weapon, Prop-Tool (exotic) | damage 11 and 13 |
-| Plastic Visor, Ranging Optic, Safety Goggles | head | armour 3, 2, 4 |
-| Utility Coat, Kevlar Rig, Hi-Vis Vest | chest | armour 8, 12, 5 and retention 20, 10, 35 |
-| Work Grips, Rigging Gloves, Foam Mitts | gloves | armour 2, 3, 1 |
-| Rubber Treads, Steel-Toe Treads, Slurry Waders | boots | armour 3, 5, 4 |
-| Visitor Pass, Press Credentials, Unpaid Intern Badge | lanyard | armour 1; retention 15; retention 10 and caffeine 5 |
+#### Scenario: Weapon bases
+- **WHEN** the weapon bases are listed at level 1 and tier 1
+- **THEN** halberds are Rebar 24, Conduit 27 and Boom-Pole 22 damage; batons Shock 9, Taped Shocker 8 and Cable Truncheon 10; shotguns Pneumatic 14 and Slurry Canister Gun 12; rifles Telephoto 32 and Long-Lens 36; Prop-Tools Leaking Floodlight 11 and Rigged Megaphone 13
 
-Tier 4 relics carry Cardboard Decoy (dodge leaves a decoy for 2 s) or Static Debt (label). Example relics: The Boom Operator's Regret (Boom-Pole Halberd, decoy), Static Debt Collector (Shock Baton), Hero Prop Slug Gun (Pneumatic Shotgun, decoy), Focal Length: Adequate (Telephoto Rifle, decoy), Last Reel Overcoat (Utility Coat, decoy).
+#### Scenario: Armour bases
+- **WHEN** the armour bases are listed at level 1 and tier 1
+- **THEN** heads give armour 3 (Plastic Visor), 2 (Ranging Optic) and 4 (Safety Goggles); chests armour 8, 12 and 5 with retention 20, 10 and 35 (Utility Coat, Kevlar Rig, Hi-Vis Vest); gloves armour 2, 3 and 1; boots armour 3, 5 and 4; lanyards armour 1 (Visitor Pass), retention 15 (Press Credentials) and retention 10 with caffeine 5 (Unpaid Intern Badge)
 
 #### Scenario: Kind weights
 - **WHEN** 10000 random items are generated
@@ -190,29 +160,22 @@ Tier 4 relics carry Cardboard Decoy (dodge leaves a decoy for 2 s) or Static Deb
 
 #### Scenario: Relic at tier 4
 - **WHEN** a tier 4 item is generated
-- **THEN** it has exactly one effect id and a relic name
-
-#### Scenario: Weapons have a class
-- **WHEN** any weapon item is generated
-- **THEN** its weapon class is set and non-weapons have none
+- **THEN** it has exactly one effect id (cardboard_decoy or static_debt) and a relic name
 
 #### Scenario: Exotics are rare
 - **WHEN** 1000 tier 1 to 3 weapons are generated without the exotic flag
 - **THEN** none is a Prop-Tool
 
+#### Scenario: Exotic share at tier 5
+- **WHEN** 10000 tier 5 weapon classes are rolled without a fixed class
+- **THEN** the Prop-Tool share is about 11 percent (0.5 of 4.5)
+
 ### Requirement: Rig Frames and sockets
-Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue socket. A lens gem SHALL fit only the lens socket and a cue core only the cue socket. A socketed gem SHALL add its small stat and its effect to the stat sheet while its frame is equipped; a gem in a frame in the bag SHALL do nothing.
+Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue socket. A lens gem SHALL fit only the lens socket and a cue core only the cue socket. A socketed gem SHALL add its small stat and its effect while its frame is equipped; a gem in a frame in the bag SHALL do nothing. A gem's stat SHALL be round(base plus per level times (level minus 1)), at least 1.
 
-Gem stat bonus is round(base plus per level times (level minus 1)), at least 1:
-
-| Gem | Stat | Level 1 | Level 10 | Level 30 |
-|---|---|---|---|---|
-| Sodium Overdrive | damage percent | 5 | 10 | 20 |
-| Chromatic Shearing | crit chance | 3 | 5 | 9 |
-| Industrial Cyan, Monochrome Bleach | damage percent | 4 | 8 | 16 |
-| Missed Mark | dodge cooldown | 4 | 7 | 13 |
-| Budget Cut, Second Take | dodge cooldown | 3 | 6 | 12 |
-| Cut to Black | crit chance | 3 | 5 | 9 |
+#### Scenario: Gem stats
+- **WHEN** the gems are generated at levels 1, 10 and 30
+- **THEN** Sodium Overdrive gives damage percent 5, 10, 20; Chromatic Shearing crit chance 3, 5, 9; Industrial Cyan and Monochrome Bleach damage percent 4, 8, 16; Missed Mark dodge cooldown 4, 7, 13; Budget Cut and Second Take dodge cooldown 3, 6, 12; Cut to Black crit chance 3, 5, 9
 
 #### Scenario: Frame gets its sockets
 - **WHEN** a tier 5 chest is generated
@@ -231,29 +194,15 @@ Gem stat bonus is round(base plus per level times (level minus 1)), at least 1:
 - **THEN** it goes to the cue socket and never the lens socket
 
 ### Requirement: Tier 6 paradox rules
-A tier 6 item SHALL carry 4 or 5 affixes of which 1 or 2 are paradox affixes, one is a refund and the rest are ordinary. A paradox affix SHALL roll its listed maximum times level scaling times a random factor from 2 to 3.5, rounded, and SHALL ignore the ordinary caps of its stat. Paradox affixes SHALL be shown corrupted. Tier 6 SHALL drop only above Friction 0. A rerolled paradox affix SHALL stay paradox.
-
-Paradox ranges at item level 1 (growth per level in brackets):
-
-| Paradox affix | Listed maximum | Range at level 1 | Range at level 10 | Applies to |
-|---|---|---|---|---|
-| Splash radius percent (3 percent) | 80 | 160 to 280 | 203 to 356 | weapon, gloves |
-| Damage percent (3 percent) | 12 | 24 to 42 | 30 to 53 | weapon |
-| Crit damage percent (3 percent) | 25 | 50 to 88 | 64 to 111 | weapon, head |
-| Crit damage while still (3 percent) | 60 | 120 to 210 | 152 to 267 | rifle |
-| Attack speed percent (2 percent) | 10 | 20 to 35 | 24 to 41 | weapon, gloves |
-| Move speed percent (2 percent) | 9 | 18 to 32 | 21 to 37 | boots, chest, lanyard |
-| Retention (15 percent) | 20 | 40 to 70 | 94 to 165 | chest, lanyard, head |
-| Armour (15 percent) | 4 | 8 to 14 | 19 to 33 | any armour slot |
-| Leech percent (2 percent) | 3 | 6 to 11 | 7 to 12 | weapon, gloves, lanyard |
-
-Ordinary (non-paradox) affix values never exceed their listed maximum times level scaling: flat damage tops out at 5 at level 1, 12 at level 10 and 19 at level 20.
-
-Example: a level 1 tier 6 halberd rolling Splash radius 240 and Damage 30 has splatter (kill blob radius range 1.5 to 2.5) multiplied by 1 plus 2.4 plus the base 0.1, which is 3.5.
+A tier 6 Artifact SHALL carry 5 or 6 affixes of which 1 or 2 are paradox affixes, one is a refund and the rest are ordinary. A paradox affix SHALL roll its listed maximum times level scaling times a random factor from 2 to 3.5, rounded, and SHALL ignore the ordinary caps of its stat. Paradox affixes SHALL be shown corrupted. A rerolled paradox affix SHALL stay paradox.
 
 #### Scenario: Paradox count
 - **WHEN** 200 tier 6 items are generated
-- **THEN** each has 1 or 2 paradox affixes and 4 or 5 affixes in total
+- **THEN** each has 1 or 2 paradox affixes and 5 or 6 affixes in total
+
+#### Scenario: Paradox ranges at level 1
+- **WHEN** paradox affixes are rolled at level 1
+- **THEN** splatter is 160 to 280, damage percent 24 to 42, crit damage 50 to 88, crit while still 120 to 210, attack speed 20 to 35, move speed 16 to 32, retention 40 to 70, armour 8 to 14 and leech 6 to 11
 
 #### Scenario: Paradox beats the ordinary cap
 - **WHEN** a level 1 paradox damage affix rolls
@@ -263,25 +212,16 @@ Example: a level 1 tier 6 halberd rolling Splash radius 240 and Damage 30 has sp
 - **WHEN** 1000 level 1 non-paradox flat damage affixes are rolled
 - **THEN** none exceeds 5
 
-#### Scenario: Friction gate
-- **WHEN** a tier 6 item is requested through a drop roll at Friction 0
-- **THEN** the tier weights give zero chance and no tier 6 appears
-
 #### Scenario: Paradox survives a reroll
-- **WHEN** a paradox affix is rerolled at the Dubbing Booth
+- **WHEN** a paradox affix is rerolled at the reroll station
 - **THEN** the new affix is another paradox affix
 
 ### Requirement: Redaction drops
 Redactions SHALL drop only with Friction above 0. The chance per kill SHALL be Friction divided by 100 times 25 percent, times 3 for elites, capped at 100 percent. The amount SHALL be 1 plus the whole number of 40s in Friction. Destroying a camera post SHALL always drop one Redaction.
 
-| Friction | Chance per normal kill | Chance per elite kill | Amount |
-|---|---|---|---|
-| 10 | 2.5 percent | 7.5 percent | 1 |
-| 25 | 6.25 percent | 18.75 percent | 1 |
-| 40 | 10 percent | 30 percent | 2 |
-| 50 | 12.5 percent | 37.5 percent | 2 |
-| 80 | 20 percent | 60 percent | 3 |
-| 100 | 25 percent | 75 percent | 3 |
+#### Scenario: Chance table
+- **WHEN** Friction is 10, 40 and 100
+- **THEN** the chance per normal kill is 2.5, 10 and 25 percent, per elite kill 7.5, 30 and 75 percent, and the amount is 1, 2 and 3
 
 #### Scenario: No Friction no Redactions
 - **WHEN** 5000 enemies die at Friction 0
@@ -295,24 +235,20 @@ Redactions SHALL drop only with Friction above 0. The chance per kill SHALL be F
 - **WHEN** a camera post breaks at Friction 0
 - **THEN** one Redaction drop appears
 
-#### Scenario: Elite triple
-- **WHEN** 4000 elites die at Friction 50
-- **THEN** about 1500 Redaction drops appear (37.5 percent)
-
 ### Requirement: Pickup, scatter and bag limits
-Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor, arc for a moment and be pickable after 20 steps of age. Currency, stim and tape drops SHALL be pulled in within 1.6 m plus 0.1 m per point of detection. Item drops SHALL be taken when the player is within 1.0 m and the bag has room. The bag SHALL hold 40 items; stims SHALL cap at 5. A dropped item SHALL not be re-taken until the player has left its 2.0 m neighbourhood.
+Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency, stim and tape drops SHALL be pulled in within 2.8 m plus 0.1 m per point of detection. Item drops SHALL be taken when the player is within 1.3 m and the bag has room. The bag SHALL hold 40 items and stims SHALL cap at 5. A dropped item SHALL not be re-taken until the player has been farther than 3.2 m from it.
 
 #### Scenario: Pickup delay
 - **WHEN** a scrip drop lands next to the player
-- **THEN** it is picked up no earlier than 20 steps after it landed
+- **THEN** it is picked up no earlier than 14 steps after it landed
 
 #### Scenario: Magnet radius
-- **WHEN** the player stands 1.5 m from a scrip drop with detection 0
-- **THEN** it is collected, and at 1.7 m it is not
+- **WHEN** the player stands 2.7 m from a scrip drop with detection 0
+- **THEN** it is collected, and at 2.9 m it is not
 
 #### Scenario: Detection widens the magnet
 - **WHEN** the player has detection 3 (adds 0.3 m)
-- **THEN** a scrip drop 1.8 m away is collected
+- **THEN** a scrip drop 3.0 m away is collected
 
 #### Scenario: Full bag leaves items
 - **WHEN** the bag holds 40 items and the player walks over an item drop
@@ -324,7 +260,7 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor, arc for a mome
 
 #### Scenario: Dropped item is not re-taken
 - **WHEN** the player drops an item from the bag and stands still
-- **THEN** it stays on the floor until the player has moved more than 2.0 m away and returned
+- **THEN** it stays on the floor until the player has moved farther than 3.2 m away and returned
 
 ### Requirement: Starter kit
 A new run SHALL start with 40 Scrip, 2 stims, a level 1 tier 1 Rebar Halberd equipped, and a level 1 tier 1 Shock Baton, Pneumatic Shotgun and Telephoto Rifle in the bag. The hub SHALL top stims up to at least 2 on every arrival.

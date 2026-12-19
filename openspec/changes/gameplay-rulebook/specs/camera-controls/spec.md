@@ -1,38 +1,49 @@
 ## ADDED Requirements
 
 ### Requirement: Camera frame and defaults
-The play camera SHALL be a perspective camera looking down at the follow point from a high angle. Its defaults SHALL be: vertical field of view 46 degrees, pitch 56 degrees above the horizon, azimuth 45 degrees, distance 21 m, near plane 0.5 m and far plane 220 m, looking at a point 0.9 m above the ground at the follow point.
+The play camera SHALL be a perspective camera looking down at the follow point from a high angle. Its defaults SHALL be: vertical field of view 46 degrees, pitch 50 degrees above the horizon, azimuth 45 degrees, distance 15.5 m, near plane 0.5 m and far plane 220 m, looking at a point 0.9 m above the ground at the follow point.
 
 Camera placement: horizontal offset is distance times cos(pitch), height is distance times sin(pitch), and the offset direction is (sin azimuth, cos azimuth) from the follow point.
 
-| Distance (m) | Camera height (m) at pitch 56 degrees | Horizontal offset (m) |
+| Distance (m) | Camera height (m) at pitch 50 degrees | Horizontal offset (m) |
 |---|---|---|
-| 11 (closest) | 9.12 | 6.15 |
-| 21 (default) | 17.41 | 11.74 |
-| 30 (farthest) | 24.87 | 16.78 |
+| 9 (closest) | 6.89 | 5.79 |
+| 15.5 (default) | 11.87 | 9.96 |
+| 25 (farthest) | 19.15 | 16.07 |
 
-At the default azimuth 45 degrees the camera stands at the follow point plus (8.30, 17.41, 8.30) for distance 21 in world x, y and z.
+At the default azimuth 45 degrees the camera stands at the follow point plus (7.05, 11.87, 7.05) for distance 15.5 in world x, y and z.
 
 The field of view of 46 degrees is outside the 50 to 60 degree range of `GAME.md`; `design.md` lists the difference.
 
 #### Scenario: Default placement
 - **WHEN** the camera is created and snapped to the point (10, 10)
-- **THEN** its position is (18.30, 17.41, 18.30) plus or minus 0.02 and it looks at (10, 0.9, 10)
+- **THEN** its position is (17.05, 11.87, 17.05) plus or minus 0.02 and it looks at (10, 0.9, 10)
 
 #### Scenario: Aspect ratio follows the window
 - **WHEN** the window is resized to 1600 by 900
 - **THEN** the camera aspect is 1.778
 
-#### Scenario: Snap on level change
-- **WHEN** a level is entered
+#### Scenario: Snap in the hub and in test mode
+- **WHEN** the hub is entered, or any level is entered in test mode
 - **THEN** the camera snaps to the start point without smoothing
 
 #### Scenario: Look-at height
 - **WHEN** the camera looks at a follow point at any pitch
 - **THEN** the look-at point's y is 0.9
 
+### Requirement: Fly-by on entering a sector
+When a sector is entered outside test mode the camera SHALL play a 2.0 s fly-by instead of snapping: it starts 15.5 m further out, with the focus 4.5 m east and 3.5 m north of the follow point, with its azimuth lowered by 0.52 rad (30 degrees), and settles onto the normal play view with a logarithmic ease-out. Fixed views SHALL not fly by, and the fly-by SHALL never change the simulation.
+
+#### Scenario: Fly-by length
+- **WHEN** a sector is entered in a normal session
+- **THEN** the camera is back on the play view after 2.0 s and its distance equals the zoom goal
+
+#### Scenario: No fly-by in the hub or tests
+- **WHEN** the hub is entered, or `?test=1` is active
+- **THEN** the camera snaps and no fly-by plays
+
 ### Requirement: Rotation about the map
-The player SHALL be able to circle the camera around the follow point with the camera-left and camera-right keys at 1.9 rad/s (0.0317 rad per step, 109 degrees per second, a full circle in 3.3 s) and by dragging with the middle mouse button. Azimuth SHALL wrap modulo a full turn. The pitch SHALL stay between 38 and 80 degrees whenever the pitch input is used. Rotation SHALL never change the simulation; only the screen-relative mapping of the move keys changes.
+The player SHALL be able to circle the camera around the follow point with the camera-left and camera-right keys at 1.9 rad/s (0.0317 rad per step, 109 degrees per second, a full circle in 3.3 s) and by dragging with the middle mouse button. Azimuth SHALL wrap modulo a full turn. The pitch SHALL stay between 36 and 78 degrees whenever the pitch input is used. Rotation SHALL never change the simulation; only the screen-relative mapping of the move keys changes.
 
 | Held for | Key rotation (rotation speed 1.9 rad/s) |
 |---|---|
@@ -55,82 +66,74 @@ The player SHALL be able to circle the camera around the follow point with the c
 
 #### Scenario: Pitch clamp
 - **WHEN** a pitch change of 2.0 rad is requested
-- **THEN** the pitch is 80 degrees, and a change of minus 2.0 rad gives 38 degrees
+- **THEN** the pitch is 78 degrees, and a change of minus 2.0 rad gives 36 degrees
 
 #### Scenario: Move keys follow the screen
 - **WHEN** the camera azimuth is 90 degrees and W is held
 - **THEN** the player moves toward the top of the screen
 
 ### Requirement: Zoom
-The mouse wheel SHALL zoom in steps of 1.6 m of camera distance between 11 m and 30 m. A positive wheel step SHALL zoom out. The shown distance SHALL ease toward the goal with a time constant of 0.1 s.
+The mouse wheel SHALL zoom in steps of 1.4 m of camera distance between 9 m and 25 m. A positive wheel step SHALL zoom out. The shown distance SHALL ease toward the goal with a time constant of 0.1 s.
 
-| Wheel steps from 21 m | Goal distance (m) |
+| Wheel steps from 15.5 m | Goal distance (m) |
 |---|---|
-| +1 | 22.6 |
-| +3 | 25.8 |
-| +6 | 30.0 (30.6 clamped) |
-| +7 | 30.0 |
-| -3 | 16.2 |
-| -6 | 11.4 |
-| -7 | 11.0 (9.8 clamped) |
+| +1 | 16.9 |
+| +3 | 19.7 |
+| +6 | 23.9 |
+| +7 | 25.0 (25.3 clamped) |
+| -3 | 11.3 |
+| -4 | 9.9 |
+| -5 | 9.0 (8.5 clamped) |
 
 #### Scenario: Zoom out three steps
 - **WHEN** the wheel is turned three steps outward from the default
-- **THEN** the goal distance is 25.8 m and the shown distance reaches it within 0.5 s
+- **THEN** the goal distance is 19.7 m and the shown distance reaches it within 0.5 s
 
 #### Scenario: Clamp far
 - **WHEN** the wheel is turned 20 steps outward
-- **THEN** the distance stops at 30 m
+- **THEN** the distance stops at 25 m
 
 #### Scenario: Clamp near
 - **WHEN** the wheel is turned 20 steps inward
-- **THEN** the distance stops at 11 m
+- **THEN** the distance stops at 9 m
 
 #### Scenario: Easing
 - **WHEN** the goal changes by 5 m
 - **THEN** after 0.1 s the shown distance has covered about 63 percent of the change
 
 ### Requirement: Follow smoothing and aim lead
-The camera SHALL follow the interpolated player position with exponential smoothing of 0.14 s (a share of 1 minus e to the minus dt over 0.14 of the gap per frame, about 11 percent per 1/60 s step). It SHALL also lean toward the pointer's ground point by 0.12 of the offset between the point and the player, each axis clamped to plus or minus 12 m, so the lead is at most 1.44 m.
-
-| Aim offset (m) | Lead (m) |
-|---|---|
-| 0 | 0.00 |
-| 5 | 0.60 |
-| 12 | 1.44 |
-| 30 | 1.44 |
-| -8 | -0.96 |
+The camera SHALL follow the interpolated player position with exponential smoothing of 0.08 s (a share of 1 minus e to the minus dt over 0.08 of the gap per frame, about 19 percent per 1/60 s step). The aim lead SHALL be 0: the camera SHALL NOT lean toward the pointer. The lead mechanism (0.12 of the offset, each axis clamped to plus or minus 12 m) is kept in code behind the tuning value.
 
 #### Scenario: Smoothing time
-- **WHEN** the player teleports 10 m and the camera follows for 0.14 s
+- **WHEN** the player teleports 10 m and the camera follows for 0.08 s
 - **THEN** the camera has covered about 63 percent of the distance
 
-#### Scenario: Lead is capped
+#### Scenario: No lead
 - **WHEN** the pointer's ground point is 30 m from the player
-- **THEN** the camera focus leans by 1.44 m
+- **THEN** the camera focus is the player's position with no lean
 
 #### Scenario: No lead in fixed views
 - **WHEN** a named fixed camera is active
 - **THEN** the aim lead does not apply
 
-#### Scenario: Smoothing inside the limit
+#### Scenario: Smoothing against the brief
 - **WHEN** the smoothing time is read from the tuning table
-- **THEN** it is between 0.1 and 0.2 s as `GAME.md` requires
+- **THEN** it is 0.08 s, below the 0.1 to 0.2 s of `GAME.md`, a difference the owner chose for a crisp hero lock
 
 ### Requirement: Screen shake
-Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). It SHALL decay by 7 times its value per second plus a constant 0.4 per second, and shift the camera and its look-at point sideways by value squared times 0.45 m, using fixed-frequency sine and cosine noise of the deterministic time. Shake SHALL be applied after smoothing, SHALL never change simulation state, and SHALL be zero when reduced motion is on.
+Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). It SHALL decay by 8 times its value per second plus a constant 0.4 per second, and shift the camera and its look-at point sideways by value squared times 0.38 m, using fixed-frequency sine and cosine noise of the deterministic time. Shake SHALL be applied after smoothing, SHALL never change simulation state, and SHALL not be added when reduced motion is on.
 
 | Shake value | Offset (m) | Time to decay to 0 from this value (s) |
 |---|---|---|
-| 1.00 | 0.450 | about 0.40 |
-| 0.50 | 0.113 | about 0.32 |
-| 0.25 | 0.028 | about 0.22 |
+| 1.00 | 0.380 | about 0.38 |
+| 0.50 | 0.095 | about 0.30 |
+| 0.25 | 0.024 | about 0.22 |
 
-Which events add shake, and how much, is an open number: the intended triggers are an enforcer slam or boss slam that hits the player, a barrel explosion, a Static Debt detonation and the player's death.
+Events add shake as follows: enemy hit 0.08, enemy critical hit 0.18, hit on the player 0.28, explosion 0.45, any death 0.14.
 
 #### Scenario: Offset size
 - **WHEN** shake is 0.5
-- **THEN** the camera offset is at most 0.113 m
+- **THEN** the camera offset is at most 0.095 m
 
 #### Scenario: Shake decays
 - **WHEN** shake is set to 1 and 0.5 s pass
@@ -144,19 +147,23 @@ Which events add shake, and how much, is an open number: the intended triggers a
 - **WHEN** reduced motion is on and a barrel explodes
 - **THEN** the camera offset stays 0
 
+#### Scenario: Explosion shake
+- **WHEN** an explosion event arrives with reduced motion off
+- **THEN** 0.45 is added to the shake value
+
 #### Scenario: Shake is presentation only
 - **WHEN** the same action list runs with shake events being ignored by the camera
 - **THEN** the simulation summaries are equal
 
 ### Requirement: Named fixed cameras
-The camera SHALL offer the named views hero, top, low and play. A fixed view SHALL ignore rotation, zoom, pitch input and aim lead until play is selected. Selecting play SHALL restore azimuth 45 degrees, pitch 56 degrees and distance 21 m and clear shake. Selecting a view SHALL place the camera at once without smoothing.
+The camera SHALL offer the named views hero, top, low and play. A fixed view SHALL ignore rotation, zoom, pitch input and aim lead until play is selected. Selecting play SHALL restore azimuth 45 degrees, pitch 50 degrees and distance 15.5 m and clear shake. Selecting a view SHALL place the camera at once without smoothing.
 
 | View | Azimuth | Pitch | Distance (m) | Use |
 |---|---|---|---|---|
 | hero | 45 degrees | 56 degrees | 15 | character gallery shot |
 | top | 0 degrees | 89 degrees | 24 | map overview and minimap checks |
 | low | -36 degrees | 16 degrees | 9 | dramatic ground-level shot |
-| play | 45 degrees | 56 degrees | 21 | follow camera |
+| play | 45 degrees | 50 degrees | 15.5 | follow camera |
 
 #### Scenario: Hero view
 - **WHEN** the hero view is selected at the point (5, 5)
@@ -168,11 +175,11 @@ The camera SHALL offer the named views hero, top, low and play. A fixed view SHA
 
 #### Scenario: Play restores
 - **WHEN** play is selected after the low view
-- **THEN** azimuth, pitch and distance are 45 degrees, 56 degrees and 21 m
+- **THEN** azimuth, pitch and distance are 45 degrees, 50 degrees and 15.5 m
 
 #### Scenario: Unknown view
 - **WHEN** a camera name outside the list is requested through the test hook
-- **THEN** the hook throws and the camera is unchanged
+- **THEN** the hook rejects with `unknown camera: <name>` and the camera is unchanged
 
 ### Requirement: Default input bindings
 Input SHALL be a data table from action names to key codes and mouse buttons. The defaults SHALL be as listed. One action MAY have several codes; held means any code is down, pressed means any went down since the last frame ended.
@@ -240,7 +247,7 @@ The aim point SHALL be the intersection of the ray through the pointer with the 
 
 #### Scenario: Centre of the screen
 - **WHEN** the pointer is at the centre of the canvas with the default camera following a player at (10, 10)
-- **THEN** the aim point lies within 1.5 m of the point where the look-at ray meets the ground, which is the player position shifted toward the camera's view direction by 0.9 m divided by tan(56 degrees)
+- **THEN** the aim point lies within 1.5 m of the point where the look-at ray meets the ground, which is the player position shifted toward the camera's view direction by 0.9 m divided by tan(50 degrees)
 
 #### Scenario: Sky keeps the old aim
 - **WHEN** the pointer is above the horizon in the low view
