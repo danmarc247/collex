@@ -166,11 +166,15 @@ describe('level view', () => {
     await cycle(level, async (view, sim) => {
       expect(ctx.scene.children).toContain(view.group);
       expect(view.group.visible).toBe(true);
-      expect(ctx.scene.fog).not.toBeNull();
+      // Noir tilesets keep a pitch-black void with no fog; only white biomes add fog.
+      expect(ctx.scene.background).not.toBeNull();
+      expect(ctx.scene.fog !== null).toBe(Boolean(view.tileset.whiteMode));
       const r = await renderOnce();
       expect(r.tris).toBeGreaterThan(0);
       expect(r.calls).toBeLessThanOrEqual(110);
       expect(view.stats().props).toBe(4);
+      // All four stand inside the shadow reach of the focus, so none is culled.
+      expect(view.stats().propsDrawn).toBe(4);
       expect(view.stats().lights).toBe(QUALITY.low.pointLights + 2);
 
       // A splat draws into the paint canvas and schedules exactly one upload.
@@ -181,6 +185,8 @@ describe('level view', () => {
       ];
       view.update(sim, events, frame(2, 6, 8));
       expect(view.paint.marks).toBe(1);
+      // The broken crate leaves its instanced mesh.
+      expect(view.stats().propsDrawn).toBe(3);
       expect(view.paint.texture.version).toBeGreaterThan(version);
       expect(view.paint.dirty).toBe(false);
       view.update(sim, [], frame(3, 6, 8));
@@ -223,12 +229,17 @@ describe('level view', () => {
   test('Counters in budget: the tenement sector at its start position', async () => {
     const level = buildLevel('tenement', 7, 0);
     aim(level.start.x, level.start.z);
-    await cycle(level, async () => {
+    await cycle(level, async (view) => {
       const r = await renderOnce();
-      // Level view alone on the low tier: well inside the mid-tier sector budget (300 / 500k).
+      // Level view alone on the low tier: inside the low-tier budget of GAME.md (150 / 200k).
       expect(r.calls).toBeLessThanOrEqual(110);
-      expect(r.tris).toBeLessThanOrEqual(250_000);
+      expect(r.tris).toBeLessThanOrEqual(200_000);
       expect(r.tris).toBeGreaterThan(0);
+      // Props out of view and out of shadow reach are not drawn: a sector holds hundreds.
+      const { props, propsDrawn } = view.stats();
+      expect(props).toBeGreaterThan(200);
+      expect(propsDrawn).toBeGreaterThan(0);
+      expect(propsDrawn).toBeLessThan(props / 4);
     });
   });
 });
