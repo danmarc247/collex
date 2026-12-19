@@ -8,6 +8,7 @@
  */
 import {
   cameraViewMatrix,
+  cos,
   float,
   max,
   min,
@@ -15,6 +16,7 @@ import {
   mx_noise_float,
   normalize,
   positionWorld,
+  sin,
   smoothstep,
   texture,
   vec2,
@@ -28,6 +30,7 @@ import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../../../../engine
 import { puddleMask } from '../../../../engine/fx/wetness';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
 import { HEX_ROW, HEX_W } from '../../../../sim/hex';
+import { Surface } from '../../../../sim/level/schema';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, PAINT, WATER } from '../tuning';
@@ -41,6 +44,8 @@ export interface FloorMaterialOptions {
   uniforms: LevelUniforms;
   detail: boolean;
   flooded: boolean;
+  /** Optional simulation `Surface` enum value for per-kind architectural contrast (e.g. GRATE, ASPHALT). */
+  surfaceKind?: number;
   tileset?: TilesetSpec;
   /** Tileset floor surface; when given, `maps` is its set and `mean` the set's linear mean colour. */
   surface?: { look: TilesetFloorLook; mean: THREE.Color };
@@ -80,7 +85,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
       // Cyanotype (ref-33): the scan's dark cracks print as chalk-white borders between cells.
       const meanLum = s.mean.r * 0.3 + s.mean.g * 0.59 + s.mean.b * 0.11;
       const lum = scan.dot(vec3(0.3, 0.59, 0.11)).div(meanLum);
-      albedo = mix(albedo, v3(lin(t.motifColor)), smoothstep(0.7, 0.4, lum));
+      albedo = mix(albedo, v3(lin(t.motifColor)), float(1).sub(smoothstep(0.4, 0.7, lum)));
     }
     return {
       albedo,
@@ -131,26 +136,41 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const coverage = pc.a;
 
   const groundWorld = normalize(vec3(groundN.x, groundN.z, groundN.y.negate()));
-  const flatWorld = vec3(0, 1, 0);
+  let flatWorld: Vec3Node = vec3(0, 1, 0);
+  if (o.flooded) {
+    // Subtle deterministic rain-swell normal perturbation on standing flooded water.
+    const tSw = o.uniforms.time.mul(WATER.swellSpeed);
+    const rx = sin(p.x.mul(WATER.rippleDensity * 1.6).add(tSw.mul(3.2))).mul(WATER.swellStrength * 0.45);
+    const rz = cos(p.y.mul(WATER.rippleDensity * 1.4).sub(tSw.mul(2.7))).mul(WATER.swellStrength * 0.45);
+    flatWorld = normalize(vec3(rx, 1, rz));
+  }
+
+  const isGrate = o.surfaceKind === Surface.GRATE;
+  const isAsphalt = o.surfaceKind === Surface.ASPHALT;
+  const surfaceShade = isAsphalt && !white ? float(0.86) : float(1);
 
   const wetDark = white ? 0.92 : look.wetDarken;
   let albedo: Vec3Node = g.albedo
+    .mul(surfaceShade)
     .mul(hexVar)
     .mul(grime)
     .mul(mix(float(1), float(wetDark), max(wet.mul(0.75), hexGroove.mul(0.7))));
-  let rough: FloatNode = g.rough;
+  let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(0.08, 1) : g.rough;
   let metal: FloatNode = g.metal;
 
   if (t) {
     // Seam: tinted ink line (dark on most floors), or chalk-white cell borders.
     if (chalk) albedo = mix(albedo, v3(lin(t.motifColor)), hex.edge.mul(0.85));
     else if (t.seam > 0) albedo = mix(albedo, v3(lin(t.seamColor)), hex.edge.mul(t.seam));
-    if (t.motif === 'honeycomb') {
+    const applyHoneycomb =
+      (t.motif === 'honeycomb' && (isGrate || o.surfaceKind === undefined)) || (!white && isGrate);
+    if (applyHoneycomb) {
       // Fine honeycomb grate (~6 cells per metre): dark open cells, oil-weathered steel rims (ref-18).
       const hc = hexGrid(p, 6, 0.16).edge;
       const steelWear = orm.r.mul(0.45).add(0.55);
-      albedo = mix(albedo.mul(0.36), v3(lin(t.motifColor)).mul(0.5).mul(steelWear), hc);
-      rough = mix(rough, orm.g.mul(0.5).add(0.28), hc);
+      const grateCol = t.motif === 'honeycomb' ? t.motifColor : 0x5c626a;
+      albedo = mix(albedo.mul(0.32), v3(lin(grateCol)).mul(0.52).mul(steelWear), hc);
+      rough = mix(rough, orm.g.mul(0.5).add(0.26), hc);
       metal = mix(metal, float(0.78), hc);
     }
   } else {

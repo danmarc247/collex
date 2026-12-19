@@ -53,6 +53,7 @@ export function createFloor(
       uniforms,
       detail,
       flooded: kind === Surface.FLOODED,
+      surfaceKind: kind,
       tileset,
       surface,
     });

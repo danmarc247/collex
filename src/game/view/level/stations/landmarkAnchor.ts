@@ -23,6 +23,8 @@ const LANDMARK_HEIGHT_M = 3.2;
 /** Secondary brutalist / architectural landmark options selected deterministically per seed/depth. */
 export const SECONDARY_LANDMARKS: Partial<Record<TilesetId, string>> = {
   corroded_noir: '/assets/landmarks/grit_ventilation_shaft.glb',
+  subdeck_media: '/assets/landmarks/grit_arch_drain_culvert.glb',
+  cyanotype_vault: '/assets/landmarks/grit_concrete_sluice.glb',
 };
 
 export interface LandmarkAnchorPart {

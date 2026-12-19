@@ -1,0 +1,955 @@
+/**
+ * Read-only Outpost-04 Telemetry & Trophy Wall HUD Panel (`src/game/hud/telemetryWallPanel.ts`).
+ *
+ * Swiss-brutalist accessible modal (`role="dialog"`) displaying:
+ *  1. Sector 01 5-Wing Clearance Matrix (`0/5..5/5` nodes with CLEARED / LOCKED badges)
+ *  2. Neutralized Rares counter, Capstone Boss (`VULC-9 SLAG CONSTRUCT`) defeat plaque
+ *     (`PENDING` vs `NEUTRALIZED`), and Fastest Extraction duration (`formatTicksAsShiftDuration`)
+ *  3. Active Operator Debrief Status (`Pell`, `Solis`, `Kroll` with `!` unread indicators)
+ *  4. Accessible Close button emitting `onClose()` (plus Escape dismissal & Tab trapping)
+ *
+ * Pure HUD view: never reads or mutates ECS, save, or simulation state directly.
+ */
+import {
+  type DebriefBeaconsSnapshot,
+  formatTicksAsShiftDuration,
+  HUB_OPERATOR_DIRECTORY,
+  HUB_OPERATOR_IDS,
+  type HubOperatorId,
+  type HubTelemetryWall,
+  SECTOR_01_TOTAL_WINGS,
+  SECTOR_01_WING_IDS,
+  type Sector01WingId,
+} from '../../sim/npc/hubProgression';
+import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from './dom';
+
+export const TELEMETRY_WALL_BOSS_NAME = 'VULC-9 SLAG CONSTRUCT';
+
+export interface TelemetryWallWingMeta {
+  readonly id: Sector01WingId;
+  readonly code: string;
+  readonly label: string;
+}
+
+export const SECTOR_01_WING_DIRECTORY: Readonly<Record<Sector01WingId, TelemetryWallWingMeta>> =
+  Object.freeze({
+    wing_01_intake: Object.freeze({
+      id: 'wing_01_intake',
+      code: 'W-01',
+      label: 'INTAKE MANIFOLD',
+    }),
+    wing_02_conduit: Object.freeze({
+      id: 'wing_02_conduit',
+      code: 'W-02',
+      label: 'CONDUIT SPINE',
+    }),
+    wing_03_sump: Object.freeze({
+      id: 'wing_03_sump',
+      code: 'W-03',
+      label: 'THERMAL SUMP',
+    }),
+    wing_04_vault: Object.freeze({
+      id: 'wing_04_vault',
+      code: 'W-04',
+      label: 'CONTAINMENT VAULT',
+    }),
+    wing_05_capstone: Object.freeze({
+      id: 'wing_05_capstone',
+      code: 'W-05',
+      label: 'CAPSTONE CORE',
+    }),
+  });
+
+export interface TelemetryWallPanelOptions {
+  readonly onClose?: () => void;
+  readonly root?: HTMLElement | null;
+  readonly visible?: boolean;
+}
+
+export interface TelemetryWallPanel {
+  readonly el: HTMLElement;
+  update(wall: HubTelemetryWall | null | undefined, debriefs?: DebriefBeaconsSnapshot | null): void;
+  setVisible(on: boolean): void;
+  dispose(): void;
+}
+
+const TELEMETRY_WALL_STYLE_TESTID = 'telemetry-wall-style';
+
+const TELEMETRY_WALL_CSS = `
+.telemetry-wall-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+  background: #000000;
+  color: #f5f5f7;
+  border: 1px solid #4a4e58;
+  border-top: 2px solid #18e0d0;
+  border-radius: 0;
+  pointer-events: auto;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: "Inter", "Noto Sans", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.telemetry-wall-panel[hidden] {
+  display: none !important;
+}
+.telemetry-wall-panel *,
+.telemetry-wall-panel *::before,
+.telemetry-wall-panel *::after {
+  box-sizing: border-box;
+}
+.twp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: #0a0a0c;
+  border-bottom: 1px solid #3a3d45;
+}
+.twp-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.twp-kicker {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #18e0d0;
+}
+.twp-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+  line-height: 1.2;
+}
+.twp-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.twp-mode-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid #3a3d45;
+  background: #121318;
+  color: #b4b4be;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.twp-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid #f5f5f7;
+  border-radius: 0;
+  background: #000000;
+  color: #f5f5f7;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.twp-close:hover {
+  background: #f5f5f7;
+  color: #000000;
+}
+.twp-close:focus-visible {
+  outline: 2px solid #18e0d0;
+  outline-offset: 2px;
+}
+.twp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+}
+.twp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #0a0a0c;
+  border: 1px solid #3a3d45;
+}
+.twp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #2b2d34;
+}
+.twp-section-title {
+  margin: 0;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d6d8df;
+}
+.twp-section-summary {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #18e0d0;
+}
+.twp-section-summary.is-clear {
+  color: #b4b4be;
+}
+.twp-section-summary.is-alert {
+  color: #ffb347;
+}
+.twp-wing-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.twp-wing-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #111216;
+  border: 1px solid #3a3d45;
+  border-left: 3px solid #4a4e58;
+}
+.twp-wing-node.is-cleared {
+  background: #071918;
+  border-color: #1b6660;
+  border-left-color: #18e0d0;
+}
+.twp-wing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.twp-wing-code {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d6d8df;
+}
+.twp-wing-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid #4a4e58;
+  background: #000000;
+  color: #b4b4be;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.twp-wing-node.is-cleared .twp-wing-badge {
+  border-color: #18e0d0;
+  background: #18e0d0;
+  color: #000000;
+}
+.twp-wing-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
+.twp-wing-node.is-locked .twp-wing-name {
+  color: #b4b4be;
+}
+.twp-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .twp-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.twp-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #111216;
+  border: 1px solid #3a3d45;
+}
+.twp-stat-label {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b4b4be;
+}
+.twp-stat-value {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f5f5f7;
+}
+.twp-stat-sub {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #b4b4be;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.twp-boss-plaque {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #14080b;
+  border: 1px solid #6b1d29;
+  border-left: 3px solid #ff5c72;
+}
+.twp-boss-plaque.is-neutralized {
+  background: #071918;
+  border-color: #1b6660;
+  border-left-color: #18e0d0;
+}
+.twp-boss-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.twp-boss-kicker {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #d6d8df;
+}
+.twp-boss-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid #ff5c72;
+  background: #3a0710;
+  color: #ffd6dc;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.twp-boss-plaque.is-neutralized .twp-boss-status {
+  border-color: #18e0d0;
+  background: #18e0d0;
+  color: #000000;
+}
+.twp-boss-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
+.twp-boss-detail {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #d6d8df;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.twp-debrief-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.twp-debrief-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #111216;
+  border: 1px solid #3a3d45;
+  border-left: 3px solid #4a4e58;
+}
+.twp-debrief-row.is-unread {
+  background: #171207;
+  border-color: #6b4e16;
+  border-left-color: #ffb347;
+}
+.twp-debrief-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.twp-debrief-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.twp-debrief-callsign {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #18e0d0;
+}
+.twp-debrief-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
+.twp-debrief-role {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #b4b4be;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.twp-debrief-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.twp-debrief-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid #ffb347;
+  background: #ffb347;
+  color: #000000;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.twp-debrief-marker[hidden] {
+  display: none !important;
+}
+.twp-debrief-status {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b4b4be;
+}
+.twp-debrief-row.is-unread .twp-debrief-status {
+  color: #ffb347;
+}
+`;
+
+interface WingNodeRef {
+  readonly id: Sector01WingId;
+  readonly root: HTMLElement;
+  readonly badge: HTMLElement;
+}
+
+interface DebriefRowRef {
+  readonly id: HubOperatorId;
+  readonly root: HTMLElement;
+  readonly marker: HTMLElement;
+  readonly status: HTMLElement;
+}
+
+function detachNode(node: { remove?: () => void; parentElement?: HTMLElement | null } | null): void {
+  if (!node) return;
+  if (typeof node.remove === 'function') {
+    node.remove();
+    return;
+  }
+  const parent = node.parentElement;
+  if (parent && typeof parent.removeChild === 'function') {
+    parent.removeChild(node as unknown as Node);
+  }
+}
+
+function mountScopedStyle(fallbackRoot?: HTMLElement | null): HTMLStyleElement | null {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const host =
+    (document.head as HTMLElement | null | undefined) ??
+    fallbackRoot ??
+    (document.body as HTMLElement | null | undefined) ??
+    null;
+  if (!host) return null;
+  const existing =
+    typeof host.querySelector === 'function'
+      ? host.querySelector(`[data-testid=${TELEMETRY_WALL_STYLE_TESTID}]`)
+      : null;
+  if (existing) return null;
+  const styleEl = document.createElement('style');
+  styleEl.setAttribute('data-testid', TELEMETRY_WALL_STYLE_TESTID);
+  styleEl.textContent = TELEMETRY_WALL_CSS;
+  host.append(styleEl);
+  return styleEl;
+}
+
+function resolveClearedWingSet(wall: HubTelemetryWall | null | undefined): Set<Sector01WingId> {
+  const cleared = new Set<Sector01WingId>();
+  if (!wall) return cleared;
+
+  if (Array.isArray(wall.clearedWingIds) && wall.clearedWingIds.length > 0) {
+    for (const id of wall.clearedWingIds) {
+      if ((SECTOR_01_WING_IDS as readonly string[]).includes(id)) {
+        cleared.add(id);
+      }
+    }
+  }
+
+  const targetCount = Number.isFinite(wall.wingsCleared)
+    ? Math.max(0, Math.min(SECTOR_01_TOTAL_WINGS, Math.floor(wall.wingsCleared)))
+    : 0;
+  for (const id of SECTOR_01_WING_IDS) {
+    if (cleared.size >= targetCount) break;
+    cleared.add(id);
+  }
+  return cleared;
+}
+
+function formatRaresValue(raresNeutralized: number | undefined): string {
+  const clean =
+    typeof raresNeutralized === 'number' && Number.isFinite(raresNeutralized)
+      ? Math.max(0, Math.floor(raresNeutralized))
+      : 0;
+  return String(clean).padStart(2, '0');
+}
+
+/**
+ * Creates the read-only Outpost-04 Telemetry & Trophy Wall modal panel.
+ * Callers pass `{ onClose }` and drive updates via `update(wall, debriefs)` and `setVisible(on)`.
+ */
+export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): TelemetryWallPanel {
+  const onClose = options?.onClose;
+  const root = options?.root ?? null;
+  const injectedStyle = mountScopedStyle(root);
+
+  const titleEl = h('h2', {
+    class: 'twp-title',
+    id: 'telemetry-wall-title',
+    'data-testid': 'telemetry-wall-title',
+    text: 'TELEMETRY & TROPHY WALL',
+  });
+
+  const closeBtn = h('button', {
+    type: 'button',
+    class: 'twp-close',
+    'data-testid': 'telemetry-wall-close',
+    'aria-label': 'Close telemetry and trophy wall',
+    text: 'CLOSE [ESC]',
+  });
+
+  const header = h(
+    'header',
+    { class: 'twp-header' },
+    h(
+      'div',
+      { class: 'twp-title-group' },
+      h('div', { class: 'twp-kicker', text: 'OUTPOST-04 // SECTOR 01 TELEMETRY' }),
+      titleEl,
+    ),
+    h('div', { class: 'twp-actions' }, h('span', { class: 'twp-mode-tag', text: 'READ-ONLY' }), closeBtn),
+  );
+
+  // 1. Sector 01 5-Wing Clearance Matrix
+  const wingSummaryEl = h('span', {
+    class: 'twp-section-summary',
+    'data-testid': 'telemetry-wall-wings-summary',
+    text: `0/${SECTOR_01_TOTAL_WINGS} CLEARED`,
+  });
+
+  const wingNodes: WingNodeRef[] = SECTOR_01_WING_IDS.map((wingId) => {
+    const meta = SECTOR_01_WING_DIRECTORY[wingId];
+    const badge = h('span', {
+      class: 'twp-wing-badge',
+      'data-testid': `telemetry-wall-wing-badge-${wingId}`,
+      text: '[--] LOCKED',
+    });
+    const node = h(
+      'li',
+      {
+        class: 'twp-wing-node is-locked',
+        'data-testid': `telemetry-wall-wing-${wingId}`,
+        'data-wing-id': wingId,
+        'data-cleared': 'false',
+      },
+      h('div', { class: 'twp-wing-top' }, h('span', { class: 'twp-wing-code', text: meta.code }), badge),
+      h('div', { class: 'twp-wing-name', text: meta.label }),
+    );
+    return { id: wingId, root: node, badge };
+  });
+
+  const wingsSection = h(
+    'section',
+    { class: 'twp-section', 'aria-labelledby': 'twp-wings-heading' },
+    h(
+      'div',
+      { class: 'twp-section-head' },
+      h('h3', {
+        class: 'twp-section-title',
+        id: 'twp-wings-heading',
+        text: 'SECTOR 01 CLEARANCE MATRIX',
+      }),
+      wingSummaryEl,
+    ),
+    h(
+      'ul',
+      { class: 'twp-wing-grid', 'data-testid': 'telemetry-wall-wings' },
+      ...wingNodes.map((n) => n.root),
+    ),
+  );
+
+  // 2. Neutralized Rares, Fastest Extraction, and Capstone Boss Plaque
+  const raresValueEl = h('div', {
+    class: 'twp-stat-value',
+    'data-testid': 'telemetry-wall-rares',
+    text: '00',
+  });
+  const raresCard = h(
+    'div',
+    { class: 'twp-stat-card', 'data-testid': 'telemetry-wall-rares-card' },
+    h('div', { class: 'twp-stat-label', text: 'NEUTRALIZED RARES' }),
+    raresValueEl,
+    h('div', { class: 'twp-stat-sub', text: 'HIGH-THREAT SPECIMENS LOGGED' }),
+  );
+
+  const extractionDurationEl = h('div', {
+    class: 'twp-stat-value',
+    'data-testid': 'telemetry-wall-extraction-duration',
+    text: '--:--.--',
+  });
+  const extractionTicksEl = h('div', {
+    class: 'twp-stat-sub',
+    'data-testid': 'telemetry-wall-extraction-ticks',
+    text: 'NO EXTRACTION LOGGED',
+  });
+  const extractionCard = h(
+    'div',
+    { class: 'twp-stat-card', 'data-testid': 'telemetry-wall-extraction-card' },
+    h('div', { class: 'twp-stat-label', text: 'FASTEST EXTRACTION' }),
+    extractionDurationEl,
+    extractionTicksEl,
+  );
+
+  const bossStatusEl = h('span', {
+    class: 'twp-boss-status',
+    'data-testid': 'telemetry-wall-boss-status',
+    text: 'PENDING',
+  });
+  const bossNameEl = h('div', {
+    class: 'twp-boss-name',
+    'data-testid': 'telemetry-wall-boss-name',
+    text: TELEMETRY_WALL_BOSS_NAME,
+  });
+  const bossDetailEl = h('div', {
+    class: 'twp-boss-detail',
+    'data-testid': 'telemetry-wall-boss-detail',
+    text: 'SECTOR 01 CAPSTONE PLAQUE // CONTAINMENT UNCLEARED',
+  });
+  const bossPlaqueEl = h(
+    'div',
+    {
+      class: 'twp-boss-plaque is-pending',
+      'data-testid': 'telemetry-wall-boss-plaque',
+      'data-defeated': 'false',
+    },
+    h(
+      'div',
+      { class: 'twp-boss-top' },
+      h('span', { class: 'twp-boss-kicker', text: 'CAPSTONE BOSS PLAQUE' }),
+      bossStatusEl,
+    ),
+    bossNameEl,
+    bossDetailEl,
+  );
+
+  const metricsSection = h(
+    'section',
+    { class: 'twp-section', 'aria-labelledby': 'twp-metrics-heading' },
+    h(
+      'div',
+      { class: 'twp-section-head' },
+      h('h3', {
+        class: 'twp-section-title',
+        id: 'twp-metrics-heading',
+        text: 'COMBAT & EXTRACTION RECORD',
+      }),
+    ),
+    h('div', { class: 'twp-metrics-grid' }, raresCard, extractionCard, bossPlaqueEl),
+  );
+
+  // 3. Active Operator Debrief Status (`Pell`, `Solis`, `Kroll`)
+  const debriefSummaryEl = h('span', {
+    class: 'twp-section-summary is-clear',
+    'data-testid': 'telemetry-wall-debrief-summary',
+    text: 'ALL CHANNELS CLEAR',
+  });
+
+  const debriefRows: DebriefRowRef[] = HUB_OPERATOR_IDS.map((opId) => {
+    const desc = HUB_OPERATOR_DIRECTORY[opId];
+    const marker = h('span', {
+      class: 'twp-debrief-marker',
+      'data-testid': `telemetry-wall-debrief-marker-${opId}`,
+      'aria-label': `${desc.displayName} unread debrief`,
+      hidden: true,
+      text: '!',
+    });
+    setHidden(marker, true);
+
+    const status = h('span', {
+      class: 'twp-debrief-status',
+      'data-testid': `telemetry-wall-debrief-status-${opId}`,
+      text: 'CLEAR',
+    });
+
+    const row = h(
+      'li',
+      {
+        class: 'twp-debrief-row is-clear',
+        'data-testid': `telemetry-wall-debrief-${opId}`,
+        'data-operator-id': opId,
+        'data-unread': 'false',
+      },
+      h(
+        'div',
+        { class: 'twp-debrief-info' },
+        h(
+          'div',
+          { class: 'twp-debrief-identity' },
+          h('span', { class: 'twp-debrief-callsign', text: desc.callsign }),
+          h('span', { class: 'twp-debrief-name', text: desc.displayName }),
+        ),
+        h('div', { class: 'twp-debrief-role', text: `${desc.roleLabel} · ${desc.bayLabel}` }),
+      ),
+      h('div', { class: 'twp-debrief-state' }, marker, status),
+    );
+    return { id: opId, root: row, marker, status };
+  });
+
+  const debriefSection = h(
+    'section',
+    { class: 'twp-section', 'aria-labelledby': 'twp-debriefs-heading' },
+    h(
+      'div',
+      { class: 'twp-section-head' },
+      h('h3', {
+        class: 'twp-section-title',
+        id: 'twp-debriefs-heading',
+        text: 'OPERATOR DEBRIEF STATUS',
+      }),
+      debriefSummaryEl,
+    ),
+    h(
+      'ul',
+      { class: 'twp-debrief-list', 'data-testid': 'telemetry-wall-debriefs' },
+      ...debriefRows.map((r) => r.root),
+    ),
+  );
+
+  const bodyEl = h('div', { class: 'twp-body' }, wingsSection, metricsSection, debriefSection);
+
+  const el = h(
+    'section',
+    {
+      class: 'telemetry-wall-panel',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'telemetry-wall-title',
+      'data-testid': 'telemetry-wall-panel',
+      'data-visible': 'false',
+      'aria-hidden': 'true',
+      tabindex: -1,
+      hidden: true,
+    },
+    header,
+    bodyEl,
+  );
+
+  let disposed = false;
+  let visible = false;
+
+  const emitClose = (): void => {
+    if (disposed) return;
+    onClose?.();
+  };
+
+  const onCloseClick = (): void => {
+    emitClose();
+  };
+
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (disposed || !visible) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      emitClose();
+      return;
+    }
+    trapTab(el, e);
+  };
+
+  closeBtn.addEventListener?.('click', onCloseClick);
+  el.addEventListener?.('keydown', onKeyDown);
+
+  if (root) root.append(el);
+
+  function setVisible(on: boolean): void {
+    if (disposed) return;
+    visible = Boolean(on);
+    setHidden(el, !visible);
+    setAttr(el, 'data-visible', visible ? 'true' : 'false');
+    setAttr(el, 'aria-hidden', visible ? 'false' : 'true');
+    setStyle(el, 'display', visible ? 'flex' : 'none');
+    if (visible && typeof el.focus === 'function' && typeof closeBtn.focus === 'function') {
+      focusFirst(el);
+    }
+  }
+
+  function update(wall: HubTelemetryWall | null | undefined, debriefs?: DebriefBeaconsSnapshot | null): void {
+    if (disposed) return;
+
+    // 1. Wing Clearance Matrix
+    const clearedSet = resolveClearedWingSet(wall);
+    const clearedCount = clearedSet.size;
+    setText(wingSummaryEl, `${clearedCount}/${SECTOR_01_TOTAL_WINGS} CLEARED`);
+    setAttr(el, 'data-wings-cleared', String(clearedCount));
+
+    for (const node of wingNodes) {
+      const isCleared = clearedSet.has(node.id);
+      toggleClass(node.root, 'is-cleared', isCleared);
+      toggleClass(node.root, 'is-locked', !isCleared);
+      setAttr(node.root, 'data-cleared', isCleared ? 'true' : 'false');
+      setText(node.badge, isCleared ? '[OK] CLEARED' : '[--] LOCKED');
+    }
+
+    // 2. Rares, Fastest Extraction, Capstone Boss Plaque
+    setText(raresValueEl, formatRaresValue(wall?.raresNeutralized));
+
+    const ticks = wall?.fastestExtractionTicks;
+    if (typeof ticks === 'number' && Number.isFinite(ticks) && ticks >= 0) {
+      const cleanTicks = Math.floor(ticks);
+      setText(extractionDurationEl, formatTicksAsShiftDuration(cleanTicks));
+      setText(extractionTicksEl, `${cleanTicks} TICKS`);
+    } else {
+      setText(extractionDurationEl, '--:--.--');
+      setText(extractionTicksEl, 'NO EXTRACTION LOGGED');
+    }
+
+    const bossDefeated = Boolean(wall?.bossDefeated);
+    toggleClass(bossPlaqueEl, 'is-neutralized', bossDefeated);
+    toggleClass(bossPlaqueEl, 'is-pending', !bossDefeated);
+    setAttr(bossPlaqueEl, 'data-defeated', bossDefeated ? 'true' : 'false');
+    setText(bossStatusEl, bossDefeated ? 'NEUTRALIZED' : 'PENDING');
+    setText(bossNameEl, TELEMETRY_WALL_BOSS_NAME);
+    setText(
+      bossDetailEl,
+      bossDefeated
+        ? 'SECTOR 01 CAPSTONE PLAQUE // PERMANENT RECORD LOGGED'
+        : 'SECTOR 01 CAPSTONE PLAQUE // CONTAINMENT UNCLEARED',
+    );
+
+    // 3. Operator Debrief Status (`pell`, `solis`, `kroll`)
+    let totalUnread = 0;
+    for (const row of debriefRows) {
+      const op = debriefs?.operators[row.id];
+      const unreadCount =
+        typeof op?.unreadCount === 'number' && Number.isFinite(op.unreadCount)
+          ? Math.max(0, Math.floor(op.unreadCount))
+          : 0;
+      const hasUnread = Boolean(op?.hasUnread || unreadCount > 0 || op?.overheadMarker === '!');
+      if (hasUnread) {
+        totalUnread += unreadCount > 0 ? unreadCount : 1;
+      }
+
+      toggleClass(row.root, 'is-unread', hasUnread);
+      toggleClass(row.root, 'is-clear', !hasUnread);
+      setAttr(row.root, 'data-unread', hasUnread ? 'true' : 'false');
+      setAttr(row.root, 'data-marker', hasUnread ? '!' : '');
+      setHidden(row.marker, !hasUnread);
+      setText(row.marker, '!');
+      setText(row.status, hasUnread ? (unreadCount > 0 ? `${unreadCount} UNREAD` : 'UNREAD') : 'CLEAR');
+    }
+
+    const anyUnread = totalUnread > 0;
+    toggleClass(debriefSummaryEl, 'is-alert', anyUnread);
+    toggleClass(debriefSummaryEl, 'is-clear', !anyUnread);
+    setText(debriefSummaryEl, anyUnread ? `${totalUnread} UNREAD` : 'ALL CHANNELS CLEAR');
+  }
+
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    closeBtn.removeEventListener?.('click', onCloseClick);
+    el.removeEventListener?.('keydown', onKeyDown);
+    detachNode(el);
+
+    const remaining =
+      typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
+        ? document.querySelectorAll('.telemetry-wall-panel').length
+        : 0;
+    if (remaining === 0) {
+      const styleNode =
+        injectedStyle ??
+        (typeof document !== 'undefined' && typeof document.head?.querySelector === 'function'
+          ? (document.head.querySelector(
+              `[data-testid=${TELEMETRY_WALL_STYLE_TESTID}]`,
+            ) as HTMLStyleElement | null)
+          : null) ??
+        (typeof root?.querySelector === 'function'
+          ? (root.querySelector(`[data-testid=${TELEMETRY_WALL_STYLE_TESTID}]`) as HTMLStyleElement | null)
+          : null);
+      detachNode(styleNode);
+    }
+  }
+
+  setVisible(Boolean(options?.visible));
+
+  return { el, update, setVisible, dispose };
+}

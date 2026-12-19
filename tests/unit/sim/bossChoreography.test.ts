@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   BOSS_PATTERN_IDS,
@@ -9,12 +11,28 @@ import {
   type BossPhase,
   createBossAttackInstance,
   createBossChoreography,
+  createSector1BossEncounter,
+  isPlayerInSector1HazardZone,
   isPointInBossAttack,
+  isPointInSector1BossTelegraph,
   resolveBossPhase,
   resolveBossPhaseFromRatio,
   resolvePatternPlan,
+  resolveSector1BossPatternTiming,
+  resolveSector1BossPhase,
+  SECTOR1_BOSS_ID,
+  SECTOR1_BOSS_INTRO_STEPS,
+  SECTOR1_BOSS_MAX_HP,
+  SECTOR1_BOSS_NAME,
+  SECTOR1_BOSS_OUTPOST_DEBRIEF,
+  SECTOR1_BOSS_PHASE3_ADD_COUNT,
+  SECTOR1_BOSS_SLAM_WINDUP_STEPS,
+  SECTOR1_BOSS_STAGGER_DURATION_STEPS,
+  SECTOR1_BOSS_VULNERABILITY_MULT,
   snapshotBossChoreography,
+  snapshotSector1BossEncounter,
   stepBossChoreography,
+  stepSector1BossEncounter,
 } from '../../../src/sim/ai/bossChoreography';
 
 describe('End Boss Choreography & Phase Sequencer (ref-65 / ref-66)', () => {
@@ -344,5 +362,229 @@ describe('End Boss Choreography & Phase Sequencer (ref-65 / ref-66)', () => {
     for (const cadence of Object.values(BOSS_PHASE_CADENCE)) {
       expect(cadence.designation).not.toMatch(forbiddenTheatrical);
     }
+  });
+});
+
+describe('Sector 01 Capstone Boss Encounter (VULC-9 SLAG CONSTRUCT)', () => {
+  test('Scenario: Crossing threshold locks arena and initiates 120-step intro sequence', () => {
+    const sim = createSector1BossEncounter({ seed: 7, thresholdX: 20, bossX: 30, bossZ: 0 });
+
+    // Positioned immediately before threshold: remains dormant
+    stepSector1BossEncounter(sim, { playerX: 19.5, playerZ: 0 });
+    const before = snapshotSector1BossEncounter(sim);
+    expect(before.boss.active).toBe(false);
+    expect(before.boss.gateLocked).toBe(false);
+    expect(before.boss.hp).toBe(SECTOR1_BOSS_MAX_HP);
+
+    // Step across threshold coordinate
+    stepSector1BossEncounter(sim, { playerX: 20.1, playerZ: 0 });
+    const snap = snapshotSector1BossEncounter(sim);
+    expect(snap.boss.id).toBe(SECTOR1_BOSS_ID);
+    expect(snap.boss.name).toBe(SECTOR1_BOSS_NAME);
+    expect(snap.boss.active).toBe(true);
+    expect(snap.boss.phase).toBe(0);
+    expect(snap.boss.gateLocked).toBe(true);
+    expect(snap.boss.hp).toBe(1000);
+    expect(snap.boss.remainingIntroSteps).toBe(SECTOR1_BOSS_INTRO_STEPS);
+
+    const introEv = sim.events.find((e) => e.type === 'bossIntro');
+    expect(introEv).toBeDefined();
+    if (introEv?.type === 'bossIntro') {
+      expect(introEv.bossId).toBe('vulc9_slag_construct');
+      expect(introEv.introSteps).toBe(120);
+    }
+
+    // Remains in intro for 119 steps, transitions to Phase 1 on step 120
+    for (let i = 0; i < 119; i++) {
+      stepSector1BossEncounter(sim, { playerX: 22, playerZ: 0 });
+      expect(sim.phase).toBe(0);
+    }
+    stepSector1BossEncounter(sim, { playerX: 22, playerZ: 0 });
+    expect(sim.phase).toBe(1);
+    expect(sim.events.some((e) => e.type === 'bossPhaseChange' && e.phase === 1)).toBe(true);
+
+    // First Phase 1 attack is heavy_slag_slam with 60-step windup telegraph
+    stepSector1BossEncounter(sim, { playerX: 22, playerZ: 0 });
+    const telegraph = snapshotSector1BossEncounter(sim).boss.currentTelegraph;
+    expect(telegraph).not.toBeNull();
+    if (!telegraph) throw new Error('expected telegraph');
+    expect(telegraph.pattern).toBe('heavy_slag_slam');
+    expect(telegraph.windupSteps).toBe(SECTOR1_BOSS_SLAM_WINDUP_STEPS);
+    expect(isPointInSector1BossTelegraph(telegraph, 27, 0, 0.4)).toBe(true);
+    expect(isPointInSector1BossTelegraph(telegraph, 10, 0, 0.4)).toBe(false);
+  });
+
+  test('Scenario: Phase transition triggers at <65% HP threshold and activates arena hazard zones', () => {
+    expect(resolveSector1BossPhase(650, 1000)).toBe(1);
+    expect(resolveSector1BossPhase(649, 1000)).toBe(2);
+
+    const sim = createSector1BossEncounter({
+      seed: 7,
+      initialActive: true,
+      initialPhase: 1,
+      initialHp: 650,
+    });
+    expect(snapshotSector1BossEncounter(sim).boss.hazardZonesActive).toBe(false);
+
+    stepSector1BossEncounter(sim, { playerX: 25, playerZ: 0, incomingDamage: 1 });
+    const snap = snapshotSector1BossEncounter(sim);
+    expect(snap.boss.hp).toBe(649);
+    expect(snap.boss.phase).toBe(2);
+    expect(snap.boss.hazardZonesActive).toBe(true);
+    expect(snap.boss.hazardZones.length).toBeGreaterThan(0);
+
+    const phaseEv = sim.events.find((e) => e.type === 'bossPhaseChange');
+    expect(phaseEv).toBeDefined();
+    if (phaseEv?.type === 'bossPhaseChange') {
+      expect(phaseEv.phase).toBe(2);
+    }
+    expect(sim.events.some((e) => e.type === 'bossHazardSpawn')).toBe(true);
+
+    const firstZone = snap.boss.hazardZones[0];
+    expect(firstZone).toBeDefined();
+    if (firstZone) {
+      expect(isPlayerInSector1HazardZone(sim, firstZone.x, firstZone.z, 0.4)).toBe(true);
+      expect(isPlayerInSector1HazardZone(sim, firstZone.x + 100, firstZone.z + 100, 0.4)).toBe(false);
+    }
+  });
+
+  test('Scenario: Enraged Phase 3 spawns 3 slag add units at <30% HP and accelerates cadence by 30%', () => {
+    expect(resolveSector1BossPhase(300, 1000)).toBe(2);
+    expect(resolveSector1BossPhase(299, 1000)).toBe(3);
+
+    const sim = createSector1BossEncounter({
+      seed: 7,
+      initialActive: true,
+      initialPhase: 2,
+      initialHp: 300,
+    });
+    const beforeCount = snapshotSector1BossEncounter(sim).enemies.count;
+    expect(beforeCount).toBe(1);
+
+    stepSector1BossEncounter(sim, { playerX: 25, playerZ: 0, incomingDamage: 1 });
+    const snap = snapshotSector1BossEncounter(sim);
+    expect(snap.boss.hp).toBe(299);
+    expect(snap.boss.phase).toBe(3);
+    expect(snap.boss.enraged).toBe(true);
+    expect(snap.enemies.addsCount).toBe(SECTOR1_BOSS_PHASE3_ADD_COUNT);
+    expect(snap.enemies.count).toBe(beforeCount + 3);
+    expect(sim.events.some((e) => e.type === 'bossPhaseChange' && e.phase === 3)).toBe(true);
+    expect(sim.events.some((e) => e.type === 'bossAddWaveSpawn')).toBe(true);
+
+    // 30% faster cadence in Phase 3 (60 * 0.7 = 42 steps)
+    const p1Timing = resolveSector1BossPatternTiming('heavy_slag_slam', 1);
+    const p3Timing = resolveSector1BossPatternTiming('heavy_slag_slam', 3);
+    expect(p1Timing.windupSteps).toBe(60);
+    expect(p3Timing.windupSteps).toBe(42);
+  });
+
+  test('Scenario: Stagger gauge completion triggers 180-step 1.5x vulnerability window and recovers cleanly', () => {
+    const sim = createSector1BossEncounter({
+      seed: 7,
+      initialActive: true,
+      initialPhase: 1,
+      initialHp: 1000,
+      initialStaggerGauge: 95,
+    });
+
+    // Parry slam pushes 95% -> 100%
+    stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0, parrySlam: true });
+    const staggeredSnap = snapshotSector1BossEncounter(sim);
+    expect(staggeredSnap.boss.staggered).toBe(true);
+    expect(staggeredSnap.boss.vulnerabilityMultiplier).toBe(SECTOR1_BOSS_VULNERABILITY_MULT);
+    expect(staggeredSnap.boss.remainingStaggerSteps).toBe(SECTOR1_BOSS_STAGGER_DURATION_STEPS);
+    expect(sim.events.some((e) => e.type === 'bossStaggerBreak')).toBe(true);
+
+    // Incoming damage during vulnerability window is multiplied by 1.5x
+    stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0, incomingDamage: 100 });
+    expect(sim.hp).toBe(850);
+    expect(sim.remainingStaggerSteps).toBe(179);
+
+    // Remaining 179 steps recover cleanly
+    for (let i = 0; i < 179; i++) {
+      stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0 });
+    }
+    const recoveredSnap = snapshotSector1BossEncounter(sim);
+    expect(recoveredSnap.boss.staggered).toBe(false);
+    expect(recoveredSnap.boss.vulnerabilityMultiplier).toBe(1);
+    expect(recoveredSnap.boss.remainingStaggerSteps).toBe(0);
+    expect(recoveredSnap.boss.staggerGauge).toBe(0);
+    expect(sim.events.some((e) => e.type === 'bossStaggerRecover')).toBe(true);
+
+    // Dodging heavy slams also accumulates stagger deterministically
+    stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0, dodgeHeavySlam: true });
+    expect(sim.staggerGauge).toBeGreaterThan(0);
+  });
+
+  test('Scenario: Boss defeat grants guaranteed Tier 3+ reward drop, clears Sector 01, and triggers Outpost-04 debrief', () => {
+    const sim = createSector1BossEncounter({
+      seed: 7,
+      initialActive: true,
+      initialPhase: 3,
+      initialHp: 1,
+    });
+
+    stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0, incomingDamage: 1 });
+    const snap = snapshotSector1BossEncounter(sim);
+    expect(snap.boss.hp).toBe(0);
+    expect(snap.boss.defeated).toBe(true);
+    expect(snap.boss.active).toBe(false);
+    expect(snap.boss.gateLocked).toBe(false);
+    expect(snap.boss.hazardZonesActive).toBe(false);
+    expect(snap.inventory.tier3GearDropped).toBe(true);
+    expect(snap.inventory.items.length).toBe(1);
+    expect(snap.inventory.items[0]?.tier).toBeGreaterThanOrEqual(3);
+    expect(snap.inventory.scrip).toBeGreaterThan(0);
+    expect(snap.inventory.tape).toBeGreaterThan(0);
+    expect(snap.inventory.redactions).toBeGreaterThan(0);
+    expect(snap.sector1.cleared).toBe(true);
+    expect(snap.sector1.exitGateUnlocked).toBe(true);
+    expect(snap.sector1.debriefTriggered).toBe(true);
+    expect(snap.sector1.debriefOutpost).toBe(SECTOR1_BOSS_OUTPOST_DEBRIEF);
+
+    expect(sim.events.some((e) => e.type === 'bossDefeated' && e.bossId === 'vulc9_slag_construct')).toBe(
+      true,
+    );
+    const debriefEv = sim.events.find((e) => e.type === 'triggerDebrief');
+    expect(debriefEv).toBeDefined();
+    if (debriefEv?.type === 'triggerDebrief') {
+      expect(debriefEv.outpostId).toBe('outpost-04');
+    }
+
+    // Subsequent steps after defeat are idempotent and do not duplicate rewards
+    stepSector1BossEncounter(sim, { playerX: 26, playerZ: 0, incomingDamage: 50 });
+    expect(sim.events.length).toBe(0);
+    expect(snapshotSector1BossEncounter(sim).inventory.items.length).toBe(1);
+  });
+
+  test('determinism and purity: identical seed replays identically and source has no three/DOM/wall-clock/film-set terms', () => {
+    const runEncounter = (seed: number) => {
+      const sim = createSector1BossEncounter({ seed });
+      const log: unknown[] = [];
+      for (let t = 0; t < 400; t++) {
+        const px = t === 0 ? 19 : 24 + Math.sin(t * 0.05) * 4;
+        const pz = Math.cos(t * 0.05) * 4;
+        const dmg = t > 125 && t % 20 === 0 ? 75 : 0;
+        const events = stepSector1BossEncounter(sim, {
+          playerX: px,
+          playerZ: pz,
+          incomingDamage: dmg,
+          parrySlam: t === 145,
+          dodgeHeavySlam: t === 210,
+        });
+        if (events.length > 0) log.push(...events);
+      }
+      return { log, snap: snapshotSector1BossEncounter(sim) };
+    };
+
+    expect(runEncounter(7)).toEqual(runEncounter(7));
+
+    const srcPath = resolve(import.meta.dirname, '../../../src/sim/ai/bossChoreography.ts');
+    const src = readFileSync(srcPath, 'utf8');
+    expect(/\bfrom\s+['"]three\b/.test(src)).toBe(false);
+    expect(/\b(window|document|Math\.random|Date\.now)\b/.test(src)).toBe(false);
+    const forbiddenFilmSet =
+      /\b(director|understudy|greenroom|soundstage|stage|film|movie|cinema|auditorium|curtain|encore|marquee|spotlight|rehearsal|performer|audience|script|take|cut|act|scene|drama|theat(?:er|re))\b/i;
+    expect(forbiddenFilmSet.test(src)).toBe(false);
   });
 });

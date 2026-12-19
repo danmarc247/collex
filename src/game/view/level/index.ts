@@ -75,8 +75,12 @@ export interface LevelView extends View {
 }
 
 /** Selects the matched CC0 PBR wall surface scan for each regional tileset. */
-function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
+export function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
   if (tileset.whiteMode) return 'ph_concrete_tiles';
+  if (tileset.id === 'projection_sanctuary') return 'ph_extra_ribbed_concrete_wall';
+  if (tileset.id === 'corroded_noir') return 'ph_b7_chipped_concrete';
+  if (tileset.id === 'subdeck_media') return 'ph_b5_concrete_wall_007';
+  if (tileset.id === 'cyanotype_vault') return 'acg_b6_Concrete033';
   if (
     tileset.wallMode === 'ferrofluid_iron' ||
     tileset.wallMode === 'amber_spore' ||
@@ -213,10 +217,21 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       if (!tpl) return;
       const mat = new THREE.MeshStandardNodeMaterial({
         color: tint,
-        roughness: 0.42,
-        metalness: 0.35,
+        roughness: tpl.roughnessMap ? tpl.roughness : Math.max(0.58, tpl.roughness),
+        metalness: tpl.metalnessMap ? tpl.metalness : Math.min(0.65, tpl.metalness),
       });
       if (tpl.map) mat.map = tpl.map;
+      if (tpl.normalMap) {
+        mat.normalMap = tpl.normalMap;
+        mat.normalScale = new THREE.Vector2(1.0, 1.0);
+      }
+      if (tpl.roughnessMap) mat.roughnessMap = tpl.roughnessMap;
+      if (tpl.metalnessMap && tpl.metalness > 0) mat.metalnessMap = tpl.metalnessMap;
+      if (tpl.emissiveMap) {
+        mat.emissiveMap = tpl.emissiveMap;
+        mat.emissive = new THREE.Color(0xffffff);
+        mat.emissiveIntensity = 0.85;
+      }
       mat.name = `prop-glb-${kind}`;
       extraMats.push(mat);
       propOverrides[kind] = { geometry: tpl.geometry, material: mat };

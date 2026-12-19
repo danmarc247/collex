@@ -242,7 +242,7 @@ export const SECTOR1_CAPSTONE_BOSS: CapstoneBossSummary = {
     },
   ],
   tacticalNote:
-    'Fill the stagger gauge by parrying or dodging heavy slams to trigger a 180-step 1.5x vulnerability window.',
+    'Fill the stagger gauge by parrying or dodging heavy slams to trigger a 180-step 1.5x vulnerability phase.',
 } as const;
 
 export interface ProgressiveRarityInput {

@@ -1,11 +1,13 @@
 /**
  * True hexagonal wall geometry: every wall hex cell is extruded as a 6-sided hexagonal prism.
  *
- * Side quads are emitted only on the 6 hex edges where the adjacent hex neighbour is floor
- * (or a lower, chipped wall). Heights vary deterministically per hex cell to break the skyline.
+ * Side quads are emitted only on the 6 hex edges where the adjacent hex neighbour is walkable floor.
+ * All unwalkable cells (`Tile.WALL` and `Tile.VOID`) share a uniform ceiling height so the
+ * unlit `#000000` ceiling cap is watertight with zero model bleeding.
  * Attributes:
- *  - uv: sides (metres along the hex face, height y); top (radial 0 at centre, 1 at rim).
- *  - aExpose (vec4): top triangles carry x = 1 along outer edges that face open floor, 0 at centre.
+ *  - uv: sides (metres along the hex face, height y); top (0.5, 0.5).
+ *  - aExpose (vec4): sides carry x = normalized height (0 floor -> 1 ceiling lip), y = face param (0..1);
+ *    top caps carry (1, 0.5, 0, 0).
  */
 import * as THREE from 'three/webgpu';
 import {
@@ -89,7 +91,7 @@ function buildWallRegion(
         pos.push(c.x + (HEX_CORNER_X[d] as number), h, c.z + (HEX_CORNER_Z[d] as number));
         nrm.push(0, 1, 0);
         uv.push(0.5, 0.5);
-        exp.push(0, 0, 0, 0);
+        exp.push(1, 0.5, 0, 0);
       }
       idx.push(
         baseV,
@@ -126,8 +128,9 @@ function buildWallRegion(
         pos.push(bx, 0, bz, ax, 0, az, ax, h, az, bx, h, bz);
         for (let k = 0; k < 4; k++) {
           nrm.push(nx, 0, nz);
-          exp.push(0, 0, 0, 0);
         }
+        // aExpose: x = normalized wall height (0 floor -> 1 ceiling lip), y = horizontal face param (0..1).
+        exp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
         uv.push(u0, 0, u1, 0, u1, h, u0, h);
         idx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
       }
