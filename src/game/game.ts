@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { createAdaptiveResolution } from '../engine/adaptiveResolution';
 import type { AudioMix, ListenerState } from '../engine/audio/api';
 import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
@@ -6,7 +7,7 @@ import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import type { RapierPhysics } from '../engine/physics/rapier';
-import { pickTier, QUALITY, type Quality, type TierName } from '../engine/quality';
+import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { createSim, destroySim } from '../sim/create';
@@ -88,9 +89,13 @@ const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve
 export async function createGame(opts: GameOptions): Promise<Game> {
   const { canvas, renderer, testMode, modules } = opts;
   let settings = opts.settings;
-  const quality: Quality = opts.quality
-    ? QUALITY[opts.quality]
-    : pickTier(testMode, settings.quality, opts.backend === 'webgpu');
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const quality: Quality = pickTier(
+    testMode,
+    settings.quality,
+    { backend: opts.backend, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency },
+    opts.quality,
+  );
 
   /* ---------- simulation ---------- */
   const save = testMode ? null : parseSave(opts.rawSave);
@@ -106,11 +111,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
   const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, quality);
+  // The one place that sets the pixel ratio: the tier's capped base times the adaptive scale.
+  // The adaptive scale runs in the real-time loop only; test mode stays at 1.
+  const adaptive = createAdaptiveResolution({ budgetMs: quality.frameBudgetMs });
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    // Crisp native Retina resolution (capped at 1.75x) — zero blurriness.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75) * quality.resolutionScale);
+    const base = basePixelRatio(quality, window.devicePixelRatio, w, h);
+    renderer.setPixelRatio(base * (testMode ? 1 : adaptive.scale));
     renderer.setSize(w, h, false);
     rig.resize(w / Math.max(1, h));
   };
@@ -626,6 +634,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function loop(now: number): void {
     if (disposed) return;
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    if (document.visibilityState === 'visible' && !rebuilding) {
+      if (adaptive.update(now - lastTime)) {
+        resize();
+        statsOverlay.setNote(`res ${Math.round(adaptive.scale * 100)}%`);
+      }
+    } else adaptive.reset();
     lastTime = now;
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
@@ -750,11 +764,28 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         frame.push(t1 - last);
         last = t1;
       }
+      let objects = 0;
+      let skinned = 0;
+      scene.traverse((o) => {
+        objects++;
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned++;
+      });
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       return {
         cpuMs: stats(cpu),
         frameMs: stats(frame),
         drawCalls: renderer.info.render.drawCalls,
         triangles: renderer.info.render.triangles,
+        counts: {
+          objects,
+          skinned,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          width: size.x,
+          height: size.y,
+          pixelRatio: renderer.getPixelRatio(),
+          samples: pipeline.samples,
+        },
       };
     },
     probe() {

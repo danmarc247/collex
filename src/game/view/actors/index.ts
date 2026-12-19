@@ -354,6 +354,22 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     },
   };
 
+  const build2 = CROWD.buildDistance * CROWD.buildDistance;
+  const release2 = CROWD.releaseDistance * CROWD.releaseDistance;
+
+  /**
+   * Actor lifetime by distance (hysteresis): no figure is built beyond buildDistance, and one
+   * beyond releaseDistance goes back to the pool. Returns false when the entity has no figure.
+   */
+  function inRange(a: Actor | undefined, ent: number, x: number, z: number, frame: FrameInfo): boolean {
+    const d2 = (x - frame.focus.x) ** 2 + (z - frame.focus.z) ** 2;
+    if (!a) return d2 <= build2;
+    if (d2 <= release2) return true;
+    release(a);
+    actors.delete(ent);
+    return false;
+  }
+
   function syncEntities(s: Sim, frame: FrameInfo): void {
     const w = s.world;
     frameNo++;
@@ -421,6 +437,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (kind === 'drone') continue;
       const sk = kind as SkinnedEnemy;
       let a = actors.get(ent);
+      if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
       const elite = !!en.elite[id];
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1));
@@ -488,6 +505,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (kind === 'drone') continue;
       const sk = kind as SkinnedEnemy;
       let a = actors.get(ent);
+      if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk]);
         actors.set(ent, a);
@@ -561,7 +579,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     for (const a of sorted) {
       const speed = a.rig.speedNow;
       const hidden = a.dist2 > hide2 && a.type !== 'player';
-      a.rig.root.visible = !hidden;
+      // A hidden figure leaves the scene graph, so it costs no matrix update and no culling test.
+      if (hidden) {
+        if (a.rig.root.parent) a.rig.root.removeFromParent();
+      } else if (!a.rig.root.parent) group.add(a.rig.root);
       const castShadow = !hidden && shadows < ctx.quality.shadowCasters;
       if (castShadow) shadows++;
       a.rig.mesh.castShadow = castShadow;

@@ -1,0 +1,112 @@
+## MODIFIED Requirements
+
+### Requirement: Five device tiers
+The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters, the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing, the scene pass MSAA samples, a pixel ratio cap, a device-pixel budget and a frame budget.
+
+| Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
+|---|---|---|---|---|---|---|
+| minimal | 0.75 | 512 | 2 | 0 | 4 | off |
+| low | 0.80 | 512 | 4 | 450 | 6 | off |
+| mid | 0.85 | 512 | 4 | 300 | 4 | on |
+| high | 0.95 | 1024 | 5 | 450 | 6 | on |
+| ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
+
+| Tier | MSAA samples | FXAA | Pixel ratio cap | Device pixels | Frame budget |
+|---|---|---|---|---|---|
+| minimal | 0 | off | 1.00 | 1,000,000 | 16.6 ms |
+| low | 0 | on | 1.25 | 1,400,000 | 16.6 ms |
+| mid | 0 | on | 1.50 | 2,100,000 | 16.6 ms |
+| high | 4 | off | 1.75 | 3,700,000 | 8.3 ms |
+| ultra | 4 | off | 1.75 | 4,100,000 | 8.3 ms |
+
+Ambient occlusion, depth of field, flares and grain are off in every tier. No tier SHALL run both MSAA and FXAA. The renderer SHALL have no MSAA of its own; the scene pass SHALL take its samples from the tier.
+
+#### Scenario: Table values
+- **WHEN** the quality table is read
+- **THEN** it holds the values above
+
+#### Scenario: Tiers are ordered
+- **WHEN** the tiers are compared from minimal to ultra
+- **THEN** resolution scale and shadow map size never decrease
+
+#### Scenario: One anti-aliasing per tier
+- **WHEN** any tier is read
+- **THEN** it does not have MSAA samples above 0 and FXAA on together
+
+#### Scenario: Scene pass samples follow the tier
+- **WHEN** a pipeline is built with 0 and then with 4 MSAA samples on a renderer created with antialias
+- **THEN** the scene pass render target has 0 and then 4 samples
+
+### Requirement: Tier choice
+A tier named in the URL SHALL be used, also in a test run. Otherwise a test run SHALL use the test frame: the low tier's content with 4 MSAA samples, no FXAA and a pixel ratio cap of 1.75 with no pixel budget. Otherwise a tier named in the options SHALL be used. With the setting auto the game SHALL start from ultra and lower it to mid on the WebGL 2 fallback, to low at 2 GB of device memory or 2 cores or fewer, to mid at 4 GB or 4 cores or fewer, and to high below 8 GB or 8 cores; an unknown value lowers nothing. The base pixel ratio SHALL be the device pixel ratio capped by the tier's pixel ratio cap and by the square root of its device-pixel budget over the canvas's CSS pixel count, times the tier's resolution scale.
+
+#### Scenario: Test mode
+- **WHEN** the game boots with `?test=1`
+- **THEN** the tier is low with 4 MSAA samples, and the pixel ratio on a 2x display is 1.4
+
+#### Scenario: URL forces a tier
+- **WHEN** the game boots with `?test=1&quality=ultra`
+- **THEN** the tier is ultra
+
+#### Scenario: Auto on a strong device
+- **WHEN** a player starts with the setting auto on WebGPU with 8 GB and 10 cores
+- **THEN** the tier is ultra
+
+#### Scenario: Auto on the fallback
+- **WHEN** a player starts with the setting auto on the WebGL 2 fallback
+- **THEN** the tier is mid or lower
+
+#### Scenario: Pixel ratio cap
+- **WHEN** the device pixel ratio is 3 on the ultra tier and the canvas is 400 x 800 CSS pixels
+- **THEN** the base pixel ratio is 1.75
+
+#### Scenario: Big screen
+- **WHEN** the ultra tier renders a 2560 x 1440 CSS pixel canvas on a 2x display
+- **THEN** the base pixel ratio is below 1.1 and the frame has at most 4,100,000 device pixels
+
+## ADDED Requirements
+
+### Requirement: Adaptive resolution
+Outside test mode the game SHALL scale the base pixel ratio by an adaptive factor between 0.6 and 1. The factor SHALL follow the smoothed frame interval (weight 0.1 per frame) against the larger of the tier's frame budget and the measured display refresh interval. It SHALL step down by a factor of 0.9 after 1 s above 1.2 times that budget, and step up by 0.05 after 4 s below 1.08 times it. Test mode SHALL keep the factor at 1.
+
+#### Scenario: On budget
+- **WHEN** frames arrive every 16.7 ms for 30 s on the mid tier
+- **THEN** the factor stays 1
+
+#### Scenario: A 60 Hz display on ultra
+- **WHEN** frames arrive every 16.7 ms on a tier with an 8.3 ms budget
+- **THEN** the factor stays 1
+
+#### Scenario: Slow frames
+- **WHEN** frames arrive every 33 ms for 1.6 s after 2 s on budget
+- **THEN** the factor is 0.9
+
+#### Scenario: Floor
+- **WHEN** frames arrive every 40 ms for 30 s
+- **THEN** the factor is 0.6
+
+### Requirement: Adaptive resolution hysteresis
+A step down within 10 s of a step up SHALL double the wait before the next step up, to at most 32 s. A frame interval over 250 ms, a hidden tab or a level rebuild SHALL reset the history without a step.
+
+#### Scenario: Recovery and backoff
+- **WHEN** the factor stepped up to 0.95 and slow frames step it down within 10 s
+- **THEN** no step up happens in the next 6 s on budget, and one happens within the 3 s after
+
+#### Scenario: Stall
+- **WHEN** one frame interval is 2000 ms
+- **THEN** the factor does not change
+
+### Requirement: Actors exist only near the focus
+The actors view SHALL build an enemy or corpse figure only within 30 m of the focus and SHALL return a figure beyond 36 m to the rig pool. A figure beyond the 30 m hide distance SHALL be out of the scene graph. The player, drones, vendors and death dissolves SHALL keep working.
+
+#### Scenario: Far enemies are not built
+- **WHEN** a level has one enemy 5 m from the focus and 40 enemies 60 m away
+- **THEN** the view holds one enemy figure
+
+#### Scenario: Figures return with the focus
+- **WHEN** the focus moves to the 40 far enemies and back twice
+- **THEN** the view holds 40 and then 1 enemy figures, and the second round trip creates no new rig
+
+#### Scenario: Hidden figures leave the graph
+- **WHEN** an enemy's figure is 33 m from the focus
+- **THEN** the figure is kept but none of its skinned meshes is in the scene

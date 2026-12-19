@@ -49,3 +49,23 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
   expect(renderer.info.render.triangles).toBeGreaterThan(0);
   renderer.dispose();
 });
+
+test('the scene pass takes its MSAA samples from the tier, not from the renderer', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 90;
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: true });
+  await renderer.init();
+  expect(renderer.samples).toBe(4);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 50);
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicNodeMaterial()));
+  for (const samples of [0, 4]) {
+    const pipeline = createPipeline(renderer, scene, camera, { bloom: false, msaaSamples: samples });
+    await new Promise(requestAnimationFrame);
+    pipeline.render();
+    expect(pipeline.samples).toBe(samples);
+  }
+  renderer.dispose();
+});

@@ -5,7 +5,21 @@ import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
-import { abs, cos, float, mix, pass, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import {
+  abs,
+  cos,
+  float,
+  mix,
+  pass,
+  renderOutput,
+  screenUV,
+  sin,
+  smoothstep,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Quality } from './quality';
@@ -67,10 +81,12 @@ export interface Pipeline {
   controls: PostControls;
   /** Names of the steps that are active, in order. For the debug overlay and tests. */
   steps: readonly string[];
+  /** MSAA samples of the scene pass's render target, as the renderer set it up (0 before the first render). */
+  readonly samples: number;
 }
 
 export type PostQuality = Pick<Quality, 'bloom'> &
-  Partial<Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa'>>;
+  Partial<Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa' | 'msaaSamples'>>;
 
 type V4 = Node<'vec4'>;
 const v4 = (n: unknown) => n as V4;
@@ -82,7 +98,8 @@ export function createPipeline(
   quality: PostQuality,
 ): Pipeline {
   const pipeline = new THREE.RenderPipeline(renderer);
-  const scenePass = pass(scene, camera);
+  // MSAA is the tier's choice, never the renderer's default (PassNode would copy renderer.samples).
+  const scenePass = pass(scene, camera, { samples: quality.msaaSamples ?? 0 });
   const color = scenePass.getTextureNode('output');
   const steps: string[] = ['scene'];
 
@@ -217,7 +234,9 @@ export function createPipeline(
   steps.push('vignette');
 
   if (quality.fxaa) {
-    pipeline.outputNode = fxaa(faded);
+    // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
+    pipeline.outputColorTransform = false;
+    pipeline.outputNode = fxaa(renderOutput(faded));
     steps.push('fxaa');
   } else {
     pipeline.outputNode = faded;
@@ -236,6 +255,9 @@ export function createPipeline(
   return {
     controls,
     steps,
+    get samples() {
+      return scenePass.renderTarget.samples;
+    },
     render: () => {
       uShift.value =
         LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;

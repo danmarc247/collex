@@ -8,9 +8,13 @@ export interface Engine {
   resize(): void;
 }
 
-/** Creates and initializes the renderer. Must be awaited before the first render. */
+/**
+ * Creates and initializes the renderer. Must be awaited before the first render.
+ * No renderer-wide MSAA: the scene pass sets its own samples per tier (look.ts), and the
+ * post-processing quad and the canvas need none. The pixel ratio is set by the game, per tier.
+ */
 export async function createEngine(canvas: HTMLCanvasElement, forceWebGL: boolean): Promise<Engine> {
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL });
   await renderer.init();
   const backend: Backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'webgpu'
@@ -19,7 +23,6 @@ export async function createEngine(canvas: HTMLCanvasElement, forceWebGL: boolea
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(w, h, false);
   };
   resize();

@@ -15,11 +15,12 @@ import { pass, uniform, color, mix, positionWorld, sin } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 const forceWebGL = new URLSearchParams(location.search).get('forceWebGL') === '1';
-const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL });
+const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL });
 await renderer.init();
 const backend = (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl2';
 ```
 
+- MSAA is per tier, not on the renderer: `pass(scene, camera, { samples: quality.msaaSamples })`. Without `options.samples`, `PassNode` copies `renderer.samples` (4 with `antialias: true`) into the scene target on every tier. FXAA needs `renderOutput()` before it and `pipeline.outputColorTransform = false`.
 - Always `await renderer.init()` before the first render, then drive frames with `renderer.setAnimationLoop(fn)`.
 - Time: `const timer = new THREE.Timer(); timer.update(); timer.getDelta()`.
 

@@ -13,6 +13,8 @@ export interface StatsOverlay {
   toggle(): boolean;
   isVisible(): boolean;
   update(): void;
+  /** A short line under the graphs (the adaptive resolution scale). Written only when it changes. */
+  setNote(text: string): void;
   dispose(): void;
 }
 
@@ -24,6 +26,7 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       toggle: () => false,
       isVisible: () => false,
       update() {},
+      setNote() {},
       dispose() {},
     };
   }
@@ -57,6 +60,10 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
   dom.style.zIndex = '45';
   dom.style.opacity = '0.88';
   dom.style.pointerEvents = 'auto';
+  const note = document.createElement('div');
+  note.style.cssText = 'font: 10px monospace; color: #18e0d0; padding: 2px 4px; align-self: center;';
+  note.textContent = 'res 100%';
+  dom.appendChild(note);
   document.body.appendChild(dom);
 
   let visible = true;
@@ -72,6 +79,9 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       return visible;
     },
     isVisible: () => visible,
+    setNote(text) {
+      note.textContent = text;
+    },
     update() {
       if (visible) stats.update();
     },

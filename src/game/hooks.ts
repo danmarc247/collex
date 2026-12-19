@@ -20,6 +20,21 @@ export interface BenchResult {
   frameMs: BenchStats;
   drawCalls: number;
   triangles: number;
+  /** Exact counts after the last bench frame: what the frame holds and at what size it renders. */
+  counts?: BenchCounts;
+}
+
+export interface BenchCounts {
+  /** Objects reachable from the scene root, and skinned meshes among them. */
+  objects: number;
+  skinned: number;
+  geometries: number;
+  textures: number;
+  /** Drawing buffer size in device pixels, the renderer's pixel ratio, and scene-pass MSAA samples. */
+  width: number;
+  height: number;
+  pixelRatio: number;
+  samples: number;
 }
 
 /** Test hooks, present with ?test=1 or in dev. See AGENTS.md, Architecture in brief. */
