@@ -1942,3 +1942,60 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     -0.6px 0 rgba(255, 36, 66, 0.55),
     0.6px 0 rgba(24, 224, 208, 0.55);
 }
+
+/* Kinema-inspired responsive menu navigation + tech-glitch future neon focus rails */
+.hud .menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.hud .menu-buttons .btn {
+  position: relative;
+  text-align: left;
+  padding: 12px 18px 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-left: 3px solid rgba(24, 224, 208, 0.55);
+  background: rgba(5, 7, 11, 0.88);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 120ms ease;
+}
+.hud .menu-buttons .btn:hover,
+.hud .menu-buttons .btn:focus-visible {
+  transform: translateX(6px);
+  background: rgba(24, 224, 208, 0.14);
+  color: #ffffff;
+  border-color: rgba(24, 224, 208, 0.85);
+  border-left-color: #ff2442;
+  box-shadow:
+    -4px 0 14px rgba(255, 36, 66, 0.32),
+    inset 0 0 14px rgba(24, 224, 208, 0.16);
+  text-shadow:
+    -0.8px 0 rgba(255, 36, 66, 0.65),
+    0.8px 0 rgba(24, 224, 208, 0.65);
+}
+.hud .menu-buttons .btn-big {
+  border-left: 3px solid #ff2442;
+  background: rgba(255, 36, 66, 0.16);
+  color: #ffffff;
+  border-color: rgba(255, 36, 66, 0.72);
+}
+.hud .menu-buttons .btn-big:hover,
+.hud .menu-buttons .btn-big:focus-visible {
+  background: #ff2442;
+  color: #000000;
+  border-color: #ff2442;
+  border-left-color: #18e0d0;
+  box-shadow:
+    0 0 18px rgba(255, 36, 66, 0.48),
+    -4px 0 12px rgba(24, 224, 208, 0.45);
+  text-shadow: none;
+}
+.hud .dlg {
+  max-height: 88dvh;
+}

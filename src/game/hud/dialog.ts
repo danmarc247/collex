@@ -33,7 +33,24 @@ export function createDialog(opts: { title: string; testid: string; cls?: string
   );
   let open = false;
   let returnTo: HTMLElement | null = null;
-  el.addEventListener('keydown', (e) => trapTab(el, e));
+  el.addEventListener('keydown', (e) => {
+    trapTab(el, e);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = Array.from(
+        el.querySelectorAll<HTMLElement>(
+          'button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled])',
+        ),
+      ).filter((n) => n.offsetParent !== null);
+      if (items.length === 0) return;
+      const idx = items.indexOf(document.activeElement as HTMLElement);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const next = items[(idx + step + items.length) % items.length];
+      if (next) {
+        next.focus({ preventScroll: true });
+        e.preventDefault();
+      }
+    }
+  });
   return {
     el,
     body,
