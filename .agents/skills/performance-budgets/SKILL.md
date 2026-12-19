@@ -7,6 +7,8 @@ description: Use when measuring or improving frame time, load time, download siz
 
 Budgets live in `GAME.md` under Quality bar. This skill says how to measure against them and which tool measures what.
 
+Before a renderer, asset or performance change is finished, a subagent checks it against `optimization-checklist.md` (this folder).
+
 ## What can be measured where
 
 | Quantity | Tool | Cloud session | Real GPU machine |
