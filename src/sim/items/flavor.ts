@@ -71,7 +71,7 @@ export const TELLS: Record<Tier, string[]> = {
     'A signature prop. The merchant looks at it, then at you, then at a clipboard.',
     'Billed above the title. The vendors stand up when you carry it.',
     'It has a call sheet of its own. You are on it.',
-    'The Gaffer lowers his goggles to look at it. He says nothing and charges more.',
+    'The Optics Technician lowers his goggles to inspect it. He says nothing and charges more.',
   ],
   5: [
     'A Rig Frame: brushed titanium, bolted together with duct tape. Take {t} of the shot.',

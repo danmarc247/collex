@@ -1,11 +1,11 @@
 /**
- * VRM 1.0 Avatar Loader Module (`@pixiv/three-vrm@3.6.1`).
+ * Optional VRM 1.0 Avatar Loader Adapter (`@pixiv/three-vrm@3.6.1`).
  *
- * Loads `.vrm` humanoid avatars using Three.js `GLTFLoader` + `VRMLoaderPlugin`,
- * automatically remapping MToon/GLSL materials onto WebGPU-native `MeshStandardNodeMaterial`
- * so VRM avatars render cleanly under Three.js r187 `WebGPURenderer` and `?forceWebGL=1`.
+ * Unused at runtime (no `.vrm` avatars ship in `public/assets`). Kept as a lazy-loaded adapter
+ * via dynamic `import('@pixiv/three-vrm')` so the package stays out of the boot bundle unless
+ * explicitly invoked.
  */
-import { type VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import type { VRM } from '@pixiv/three-vrm';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { markUsed } from '../../../engine/libraryRegistry';
@@ -49,6 +49,7 @@ function remapVrmMaterialsToWebGPU(root: THREE.Object3D): void {
 
 export async function loadVrmAvatar(url: string): Promise<LoadedVrmAvatar> {
   markUsed('@pixiv/three-vrm');
+  const { VRMLoaderPlugin, VRMUtils } = await import('@pixiv/three-vrm');
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser as never));
   const gltf = await loader.loadAsync(url);

@@ -1,9 +1,12 @@
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { SURFACES } from '../../src/engine/assets/manifest';
 import { flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
 import { createLevelView, type LevelView } from '../../src/game/view/level';
+import { FLOOR_SETS, TILESET_FLOOR } from '../../src/game/view/level/floor/floorSurfaces';
+import { TILESET_IDS } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { SimEvent } from '../../src/sim/events';
 import { buildLevel } from '../../src/sim/level';
@@ -240,6 +243,31 @@ describe('level view', () => {
       expect(props).toBeGreaterThan(200);
       expect(propsDrawn).toBeGreaterThan(0);
       expect(propsDrawn).toBeLessThan(props / 4);
+    });
+  });
+
+  test('every regional tileset & Outpost maps to a registered Poly Haven PBR floor scan', async () => {
+    const sets = new Set<string>();
+    for (const id of TILESET_IDS) {
+      const f = TILESET_FLOOR[id];
+      expect(f, id).toBeDefined();
+      expect(FLOOR_SETS[f.set], `${id} -> ${f.set}`).toBeDefined();
+      expect(SURFACES[f.set], `${id} -> manifest ${f.set}`).toBeDefined();
+      sets.add(f.set);
+    }
+    expect(sets.size).toBeGreaterThanOrEqual(10);
+    const configs = TILESET_IDS.map((id) => JSON.stringify(TILESET_FLOOR[id]));
+    expect(new Set(configs).size).toBe(TILESET_IDS.length);
+
+    const level = tinyLevel();
+    aim(level.start.x, level.start.z);
+    await cycle(level, async (view) => {
+      const floors = view.group.children.filter((c) => c.name.startsWith('floor-')) as THREE.Mesh[];
+      expect(floors.length).toBeGreaterThan(0);
+      const want = `floor-${TILESET_FLOOR[view.tileset.id].set}`;
+      for (const m of floors) expect((m.material as THREE.Material).name.startsWith(want)).toBe(true);
+      const r = await renderOnce();
+      expect(r.tris).toBeGreaterThan(0);
     });
   });
 });

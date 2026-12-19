@@ -11,7 +11,7 @@ export function createCollapseOverlay(intents: HudIntents): Part {
     type: 'button',
     class: 'collapse-prompt',
     'data-testid': 'collapse-new-take',
-    text: '[START NEW TAKE]',
+    text: '[REINITIALIZE DEPLOYMENT]',
     hidden: true,
   });
   btn.addEventListener('click', () => intents.newTake?.());

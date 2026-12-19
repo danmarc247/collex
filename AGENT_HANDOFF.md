@@ -14,11 +14,11 @@ an OpenSpec change.
 
 | | |
 |---|---|
-| Sender | Claude Code (Fable 5.2 lead with Haiku, Sonnet and Opus subagents) |
+| Sender | Antigravity |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, about 16:15, after the owner told all subagents to wrap up |
-| Trigger | the owner asked that every open task of the lead and its subagents be put into Beads, OpenSpec and this file |
-| Trace | `git log origin/main..main` shows what is local and not pushed. Last push: commit `c06412e`, 19 Dec 2026 about 15:25. Last full `npm run verify`: Build 135, commit `2e61477`. Current build: 136 |
+| Written | 19 Dec 2026, ~16:40 |
+| Trigger | Build 137 handoff update (`Collex-hw7` dark floors wired/verified, `Collex-20s` bench coverage, `Collex-jv3` docs, `DESIGN.md` & `mood.md`, WebGPU 3D combat text) |
+| Trace | `git log origin/main..main` shows what is local and not pushed. Last push: commit `76a3ae8`, 19 Dec 2026. Last full `npm run verify`: Build 135, commit `2e61477`. Current build: 137 |
 
 ## 2. Rules in force (inherit these)
 
@@ -42,13 +42,13 @@ an OpenSpec change.
 | What | Where | State on 19 Dec 2026 |
 |---|---|---|
 | Work queue and project memory | Beads: `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | current. The old epic `collex-u3d` and its children are stale (bead `Collex-2d5`) |
-| Behaviour | OpenSpec: `openspec/changes/<name>/`, `npx openspec list` | `openspec/specs/` is empty: no change was ever archived (bead `Collex-u6v` gives the order). 16 open changes |
-| Tasks of a change as beads | `npm run plan -- status` lists every change with its epic id and tasks done | compiled on 19 Dec: every change whose code is committed. Not yet compiled: see section 5 |
+| Behaviour | OpenSpec: `openspec/changes/<name>/`, `npx openspec list` | `openspec/specs/` is empty: no change was ever archived (bead `Collex-u6v` gives the order). 21 changes (`level-persistence` complete, 20 open) |
+| Tasks of a change as beads | `npm run plan -- status` lists every change with its epic id and tasks done | 21 OpenSpec changes tracked via `beads-plan`: 19 compiled (`as-built-baseline` through `world-sector-atlas`), 2 newly added (`kinetic-editorial-ui`, `six-boss-archetypes`) pending compilation |
 | Architecture | `ARCHITECTURE.md` (13 Mermaid diagrams), `npm run arch:report` | describes commit `404506f`; the gaps it found are beads `Collex-14c`, `-1mh`, `-uwl`, `-4y4`, `-ryi`, `-uoy`, `-dq2` |
 | Story | ink sources in `story/*.ink`, built by `npm run story:build`, played by `src/game/story/` (inkjs) | 4 acts; open tasks in change `story-four-acts` |
 | World-building engine | our own hex generator in `src/sim/level/`; cave interiors by rot.js on hex neighbours (`rotAdapter.ts`), Labyrinthos still selectable (`LABYRINTH.engine`) | hubs are one hand-built map today; change `hub-maps` replaces it with five |
 | Decision engine | Sutra rule tree for enemy intent, Yuka for steering (`src/sim/ai/`, `src/sim/systems/tactics.ts`) | live for every awake enemy; Kompute unused; hub NPCs do not use it |
-| Look & Design System | `mood.md` (`mood-protocol` moodboard), `DESIGN.md` (`google-labs-code/design.md` tokens), `style-refs/` (79 refs + `anti-01-waving-shader-slop.jpg`) and `style-refs/NOTES.md` | `DESIGN.md` linted with `@google/design.md`; `mood.md` links all 79 refs + anti-ref to `DESIGN.md` tokens; review scores and follow-ups in bead `Collex-hw7` |
+| Look & Design System | `DESIGN.md` (`google-labs-code/design.md` tokens), `mood.md` (`mood-protocol` moodboard), `style-refs/` (79 refs + `anti-01-waving-shader-slop.jpg`) and `style-refs/NOTES.md` | `DESIGN.md` linted with `@google/design.md`; `mood.md` links all 79 refs + anti-ref to `DESIGN.md` tokens; Build 137 wires `Collex-hw7` Poly Haven dark floors per tileset |
 | Playing while agents edit | `bash scripts/build-stable.sh`, then the `collex-stable` launch entry (port 4173) | the dev server on 5173 reloads on every file edit. The stable build is of commit `9697bc8`: rebuild it |
 | Screenshots for the owner | `review/2026-12-19/{hero,minimap,character}/` (ignored by git) | before and after pictures from today's subagents |
 
@@ -60,10 +60,10 @@ these files modified and no agent running, the work was interrupted: read the be
 
 | Work | Bead | OpenSpec change | Files in the working tree |
 |---|---|---|---|
-| Dark floors and a floor surface per tileset from Poly Haven textures | `Collex-hw7` | none yet: write one before committing | `src/game/view/level/floor/**`, `lights/keyLight.ts`, `src/game/view/level/tuning.ts`, `public/assets/textures/ph_*`, `assets-src/{manifest.json,SOURCES.md}`, `scripts/fetch-polyhaven-textures.mjs`, `tests/browser/levelView.browser.test.ts` |
+| Dark floors and a floor surface per tileset from Poly Haven textures (**wired and verified**, awaiting commit) | `Collex-hw7` | `tileset-dark-floors` | `src/game/view/level/floor/{floorSurfaces.ts,floorMaterial.ts,floorView.ts}`, `src/game/view/level/{index.ts,tilesets.ts}`, `src/engine/assets/manifest.ts`, `public/assets/textures/ph_*`, `assets-src/{manifest.json,SOURCES.md}`, `scripts/fetch-polyhaven-textures.mjs`, `tests/browser/levelView.browser.test.ts` |
+| Build 137 working-tree updates (post-process fast path, Outpost-04 labels, docs & 60fps bench) | `Collex-jv3`, `Collex-20s` | `world-combat-text`, `world-sector-atlas`, `kinetic-editorial-ui`, `six-boss-archetypes` | `src/build.ts`, `src/engine/{libraryRegistry.ts,look.ts}`, `src/game/{game.ts,hud/{collapse.ts,menus.ts,strings.ts},view/actors/vrmLoader.ts}`, `src/sim/items/flavor.ts`, `tests/unit/**`, `tests/bench/sim.bench.ts`, `README.md`, `AGENT_HANDOFF.md` |
 
-The subagent for this row had the wrap-up signal and had not reported when this was written.
-Run `git status`: if these files are committed, this section is empty.
+`Collex-hw7` dark floors are now wired (`TILESET_FLOOR` and `floorSurfaces.ts` connected through `floorView.ts`, `floorMaterial.ts`, and `level/index.ts`, with browser test coverage in `tests/browser/levelView.browser.test.ts`). Check `git status` before committing.
 
 ## 5. Open matters that no tracker fully holds
 
@@ -74,7 +74,7 @@ Each has a bead; this is the context a bead title does not carry.
 - **Hub maps (`Collex-15i`, change `hub-maps`).** The owner wants five fixed hub maps authored by the lead agent ("one time generated by you"). Proposal, design with a layout brief per hub, spec and tasks are written; no code. Open design point, task 1.1: which progress value tells the flow which installment's hub to load (today it always passes 0, so only the first hub tileset is ever seen).
 - **Bigger sectors (`Collex-se9`, change `bigger-sectors`).** The owner finds the maps small and also wants density to rise. Written as measure first, then two steps (1.25 and 1.5 times the side). It should not start before walls and floors can be culled in chunks (`Collex-zg4`).
 - **Full verification (`Collex-ckv`).** Nothing has run end to end since Build 135. Commits since then landed on typecheck, lint, unit tests and the agents' own browser tests. Level, snapshot and screenshot goldens will differ for intended reasons (enemy positions, caves, wall tops, floors, hero, FXAA on low and mid); update them deliberately. One unexplained difference must be found first: the default test frame of `smooth-frames` has identical counts but a different picture hash (task 5.5 there).
-- **Wall-clock tests (`Collex-20s`).** `Step budget with a full sector awake` and `generating one sector takes well under 100 ms` fail in `npm test` when the machine is busy and pass alone. They are not regressions.
+- **Wall-clock tests (`Collex-20s`).** `Step budget with a full sector awake`, `a big awake crowd stays fast`, and `generating one sector takes well under 100 ms` were moved out of `tests/unit/` (keeping deterministic count/stability checks there) and added to `tests/bench/sim.bench.ts` (full-sector step `< 4ms`, 120-enemy combat crowd tick `< 4ms`, and `tenement` / `foundry` / `stacks` generation `< 100ms`).
 
 **Handed back by subagents on 19 Dec, committed, open tasks in each change's `tasks.md`**
 

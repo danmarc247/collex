@@ -32,8 +32,8 @@ import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
-import { floorKinds } from './floor/floorGeometry';
 import { createFloorMask } from './floor/floorMask';
+import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
 import { createKitMaterial } from './kit/kitMaterial';
 import { createFixtureMaterial } from './lights/fixtureMaterial';
@@ -47,7 +47,7 @@ import { createProps, type PropOverride, type PropsPart } from './props/propsVie
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
-import { FLOOR, TIER } from './tuning';
+import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
 import { createWalls, type WallPart } from './walls/wallView';
 import { createRain, type WeatherPart } from './weather/rain';
@@ -85,19 +85,16 @@ function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
   return 'ph_concrete_damaged';
 }
 
-/** Surface sets a level needs: its floor kinds, matched wall set and the kit detail sets. */
-function neededSets(level: Level, tileset: TilesetSpec): SurfaceId[] {
+/** Surface sets a level needs: its matched floor & wall scans and the kit detail sets. */
+function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
   const sets = new Set<SurfaceId>([
     wallSurfaceFor(tileset),
+    floorSurfaceFor(tileset),
     'concrete_wall',
     'rust',
     'plywood',
     'plastic_dark',
   ]);
-  for (const k of floorKinds(level)) {
-    const look = FLOOR[k];
-    if (look) sets.add(look.set);
-  }
   return [...sets].sort();
 }
 
@@ -232,10 +229,10 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       freezeStatic(m);
       group.add(m);
     }
-    if (walls.mesh) {
-      buildMeshBvh(walls.mesh.geometry);
-      freezeStatic(walls.mesh);
-      group.add(walls.mesh);
+    for (const m of walls.meshes) {
+      buildMeshBvh(m.geometry);
+      freezeStatic(m);
+      group.add(m);
     }
     for (const m of props.meshes) {
       freezeStatic(m);
@@ -306,7 +303,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       takramAtmo.dispose();
       navPathfinder?.dispose();
       if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
-      if (walls?.mesh) disposeMeshBvh(walls.mesh.geometry);
+      if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
       env?.dispose();
       key.dispose();
       pool.dispose();

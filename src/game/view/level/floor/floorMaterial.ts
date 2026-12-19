@@ -1,9 +1,10 @@
 /**
- * Clean, grounded PBR hexagonal floor material (zero noisy procedural shader slop).
+ * Grounded PBR hexagonal floor material (zero noisy procedural shader slop).
  *
- * Uses scanned ambientCG PBR maps (albedo, ORM, normal) graded subtly by the active regional
- * tileset, crisp recessed hex paving seams, physical wet puddle roughness, and permanent
- * combat paint/residue decals.
+ * Uses scanned Poly Haven / ambientCG PBR maps (albedo, ORM, OpenGL normal) normalised to a
+ * chiaroscuro or high-key albedo per regional tileset (`TILESET_FLOOR`), crisp recessed hex
+ * paving seams, physical wet puddle roughness, at most one cheap static motif (`honeycomb` or
+ * `chalk_cells`), and permanent combat paint/residue decals.
  */
 import {
   cameraViewMatrix,
@@ -14,6 +15,7 @@ import {
   mx_noise_float,
   normalize,
   positionWorld,
+  smoothstep,
   texture,
   vec2,
   vec3,
@@ -22,7 +24,7 @@ import {
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { hexGrid } from '../../../../engine/fx/hex';
-import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../../../../engine/fx/tsl';
 import { puddleMask } from '../../../../engine/fx/wetness';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
 import { HEX_ROW, HEX_W } from '../../../../sim/hex';
@@ -30,6 +32,7 @@ import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, PAINT, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
+import type { TilesetFloorLook } from './floorSurfaces';
 
 export interface FloorMaterialOptions {
   maps: SurfaceMaps;
@@ -39,9 +42,13 @@ export interface FloorMaterialOptions {
   detail: boolean;
   flooded: boolean;
   tileset?: TilesetSpec;
+  /** Tileset floor surface; when given, `maps` is its set and `mean` the set's linear mean colour. */
+  surface?: { look: TilesetFloorLook; mean: THREE.Color };
 }
 
 const toView = (n: Vec3Node): Vec3Node => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+const lin = (hex: number) => new THREE.Color(hex);
+const v3 = (c: THREE.Color) => vec3(c.r, c.g, c.b);
 
 /** Paint emission: saturated pigments glow subtly, greys and black do not. */
 export function paintGlow(rgb: Vec3Node, alpha: FloatNode): Vec3Node {
@@ -52,27 +59,68 @@ export function paintGlow(rgb: Vec3Node, alpha: FloatNode): Vec3Node {
     .mul(PAINT.glow[1] ?? 0.65);
 }
 
-export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandardNodeMaterial {
-  const { maps, look, paint } = o;
-  const p = positionWorld.xz;
-  const uvT = vec2(p.x, p.y.negate()).div(maps.tile);
+interface Finish {
+  albedo: Vec3Node;
+  rough: FloatNode;
+  metal: FloatNode;
+}
 
-  // 1. Grounded PBR albedo, ORM, and normal scan, tinted cleanly to the active regional tileset.
+/** Albedo and finish of the dry ground (before seams, water, and paint). */
+function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
+  const { maps, look } = o;
+  const s = o.surface;
+  if (s) {
+    const t = s.look;
+    const tint = lin(t.tint);
+    const gain = vec3(tint.r / s.mean.r, tint.g / s.mean.g, tint.b / s.mean.b);
+    const scan = texture(maps.color, uvT).rgb;
+    const raw = scan.mul(gain);
+    let albedo: Vec3Node = mix(v3(tint), raw, t.contrast);
+    if (t.motif === 'chalk_cells') {
+      // Cyanotype (ref-33): the scan's dark cracks print as chalk-white borders between cells.
+      const meanLum = s.mean.r * 0.3 + s.mean.g * 0.59 + s.mean.b * 0.11;
+      const lum = scan.dot(vec3(0.3, 0.59, 0.11)).div(meanLum);
+      albedo = mix(albedo, v3(lin(t.motifColor)), smoothstep(0.7, 0.4, lum));
+    }
+    return {
+      albedo,
+      rough: orm.g.mul(t.roughness).min(1),
+      metal: orm.b.max(float(0.35)).mul(t.metalness),
+    };
+  }
   const ts = o.tileset;
   const baseTint = new THREE.Color(look.tint);
   if (ts) baseTint.lerp(new THREE.Color(ts.floorTint), ts.whiteMode ? 0.85 : 0.45);
-  const albedo = tintedAlbedo(maps.color, uvT, baseTint, ts?.whiteMode ? 0.28 : look.contrast);
+  return {
+    albedo: tintedAlbedo(maps.color, uvT, baseTint, ts?.whiteMode ? 0.28 : look.contrast),
+    rough: orm.g.mul(look.roughness).min(1),
+    metal: orm.b.mul(look.metalness),
+  };
+}
+
+export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandardNodeMaterial {
+  const { maps, look, paint } = o;
+  const ts = o.tileset;
+  const white = ts?.whiteMode ?? false;
+  const t = o.surface?.look;
+  const p = positionWorld.xz;
+  const uvT = vec2(p.x, p.y.negate()).div(maps.tile);
+
+  // 1. Scanned PBR albedo, ORM, and normal graded to the active regional tileset.
   const orm = texture(maps.orm, uvT);
+  const g = ground(o, uvT, orm);
+  const nScale = t ? t.normalScale * (o.flooded ? 0.5 : 1) : look.normalScale;
   const nt = texture(maps.normal, uvT).xyz.mul(2).sub(1);
-  const groundN = vec3(nt.x.mul(look.normalScale), nt.y.mul(look.normalScale), nt.z);
+  const groundN = vec3(nt.x.mul(nScale), nt.y.mul(nScale), nt.z);
 
   // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation.
-  const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, 0.036);
+  const chalk = t?.motif === 'chalk_cells';
+  const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, chalk ? 0.05 : 0.036);
   const hexGroove = hex.edge.mul(o.flooded ? 0.2 : 0.62);
-  const hexVar = hex.hash.mul(ts?.whiteMode ? 0.05 : 0.14).add(ts?.whiteMode ? 0.96 : 0.9);
+  const hexVar = hex.hash.mul(white ? 0.05 : 0.14).add(white ? 0.96 : 0.9);
 
   // 3. Restrained physical wetness puddles (darkened albedo + crisp wet specular).
-  const bias = float(look.wet).add(mx_noise_float(p.mul(0.035)).mul(0.22));
+  const bias = float(look.wet + (t?.wet ?? 0)).add(mx_noise_float(p.mul(0.035)).mul(0.22));
   const wet = o.flooded
     ? float(0.88)
     : puddleMask(p, bias, { frequency: WATER.puddleFrequency, rim: WATER.puddleRim });
@@ -84,25 +132,38 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const groundWorld = normalize(vec3(groundN.x, groundN.z, groundN.y.negate()));
   const flatWorld = vec3(0, 1, 0);
 
-  const wetDark = ts?.whiteMode ? 0.92 : look.wetDarken;
-  const surfaceAlbedo = albedo
+  const wetDark = white ? 0.92 : look.wetDarken;
+  let albedo: Vec3Node = g.albedo
     .mul(hexVar)
-    .mul(mix(float(1), float(wetDark), max(wet.mul(0.75), hexGroove.mul(0.7))))
-    .mul(float(1).sub(hexGroove.mul(ts?.whiteMode ? 0.12 : 0.35)));
+    .mul(mix(float(1), float(wetDark), max(wet.mul(0.75), hexGroove.mul(0.7))));
+  let rough: FloatNode = g.rough;
+  let metal: FloatNode = g.metal;
 
-  const color = mix(surfaceAlbedo, pc.rgb, coverage);
-  const dryRough = orm.g.mul(look.roughness).min(1);
-  const rough = mix(dryRough, float(look.wetRoughness), max(wet.mul(0.8), hexGroove.mul(0.45)));
+  if (t) {
+    // Seam: tinted ink line (dark on most floors), or chalk-white cell borders.
+    if (chalk) albedo = mix(albedo, v3(lin(t.motifColor)), hex.edge.mul(0.85));
+    else if (t.seam > 0) albedo = mix(albedo, v3(lin(t.seamColor)), hex.edge.mul(t.seam));
+    if (t.motif === 'honeycomb') {
+      // Fine honeycomb grate (~6 cells per metre): dark open cells, brushed steel rims (ref-18).
+      const hc = hexGrid(p, 6, 0.16).edge;
+      albedo = mix(albedo.mul(0.4), v3(lin(t.motifColor)).mul(0.55), hc);
+      rough = mix(rough, float(0.28), hc);
+      metal = mix(metal, float(0.85), hc);
+    }
+  } else {
+    albedo = albedo.mul(float(1).sub(hexGroove.mul(white ? 0.12 : 0.35)));
+  }
+
+  const color = mix(albedo, pc.rgb, coverage);
+  const wetRough = t?.wetRoughness ?? look.wetRoughness;
+  const roughWet = mix(rough, float(wetRough), max(wet.mul(0.8), hexGroove.mul(0.45)));
 
   const mat = new THREE.MeshStandardNodeMaterial();
-  mat.name = `floor-${look.set}${o.flooded ? '-flooded' : ''}`;
+  mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
   mat.colorNode = vec4(color, 1);
-  mat.roughnessNode = mix(rough, float(PAINT.roughness), coverage);
+  mat.roughnessNode = mix(roughWet, float(PAINT.roughness), coverage);
   mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wet.mul(0.75), coverage.mul(0.65)))));
-  mat.metalnessNode = orm.b
-    .mul(look.metalness)
-    .mul(float(1).sub(coverage))
-    .mul(float(1).sub(wet.mul(0.4)));
+  mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wet.mul(0.4)));
   mat.aoNode = orm.r;
   mat.emissiveNode = paintGlow(pc.rgb, coverage);
   return mat;

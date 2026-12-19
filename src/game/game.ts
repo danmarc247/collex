@@ -6,7 +6,6 @@ import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
-import type { RapierPhysics } from '../engine/physics/rapier';
 import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
@@ -230,17 +229,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const quarksFx = createQuarksFx(scene);
-  let rapier: RapierPhysics | null = null;
-  if (!testMode) {
-    void import('../engine/physics/rapier')
-      .then((m) => m.createRapierPhysics(sim.level))
-      .then((phys) => {
-        if (disposed) phys.dispose();
-        else rapier = phys;
-      })
-      .catch(() => {});
-  }
-  const offLevelBuilt = gameBus.on('level:built', (lvl) => rapier?.rebuildLevel(lvl));
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
@@ -624,7 +612,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
     }
     quarksFx.update(dt);
-    rapier?.step();
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
@@ -818,13 +805,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     dispose() {
       disposed = true;
-      offLevelBuilt();
       offBurst();
       offStats();
       offInspector();
       statsOverlay.dispose();
       quarksFx.dispose();
-      rapier?.dispose();
       persist();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onHide);

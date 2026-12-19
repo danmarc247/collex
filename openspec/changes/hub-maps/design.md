@@ -12,7 +12,7 @@ Three ways were weighed:
 - **Size:** between 40 by 30 and 64 by 48 cells. Larger than today so each hub reads as a place, small enough to cross in a few seconds.
 - **Floor surface** comes from the hub definition (a default surface plus an optional per-region override) and replaces the hard-coded "x >= 24 is concrete" rule.
 - **Lights:** the existing rule "more than half the lights are tubes" described the breakroom. It is replaced by a rule every hub can keep: every station has a light within 4 cells.
-- **Installment index:** `Math.abs(depth) % 5`, as the view does today. The flow must pass a real value. Which progress value that is has to be read from the sector tileset selection in `src/game/view/level/tilesets.ts` before the flow is changed (task 1.1); the default is the installment of the deepest sector the player has cleared.
+- **Installment index:** `Math.abs(depth) % 5`, as the view (`resolveTileset` in `src/game/view/level/tilesets.ts`) does today. Sector tilesets map `tenement` to Installment I (`subdeck_media`/`corroded_noir`), `foundry` to Installment II (`ferrofluid_forge`/`sodium_lightbox`), and `stacks` across all 14 rotation tilesets by `depth + (seed & 0xff)`. The flow passes `hubInstallment(run) = Math.min(4, Math.max(run.sectorsCleared, run.bestDepth))` as the hub `depth`: 0 on a new game (Installment I, `projection_sanctuary`), 1 after clearing Tenement (`hub_foundry`), 2 after clearing Foundry (`hub_gallery`), 3 at Stacks depth/clears 3 (`hub_bleach`), and 4 at 4+ (`hub_collapse`, clamped so endgame never wraps back to I).
 - **Seed:** kept in the level record for the schema, ignored by the layout.
 
 ## Layout brief per hub

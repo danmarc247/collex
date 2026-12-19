@@ -176,7 +176,7 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
   },
   hub_foundry: {
     id: 'hub_foundry',
-    label: 'HUB II // SODIUM GREENROOM',
+    label: 'OUTPOST II // SODIUM SANCTUARY',
     whiteMode: false,
     bgColor: 0x060402,
     fogColor: 0x0c0805,
@@ -197,7 +197,7 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
   },
   hub_gallery: {
     id: 'hub_gallery',
-    label: 'HUB III // OPTIC GREENROOM',
+    label: 'OUTPOST III // OPTIC SANCTUARY',
     whiteMode: false,
     bgColor: 0x040208,
     fogColor: 0x080412,
@@ -218,7 +218,7 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
   },
   hub_bleach: {
     id: 'hub_bleach',
-    label: 'HUB IV // BLEACHED GREENROOM',
+    label: 'OUTPOST IV // BLEACHED SANCTUARY',
     whiteMode: true,
     bgColor: 0xf0f0f3,
     fogColor: 0xf4f4f7,
@@ -239,7 +239,7 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
   },
   hub_collapse: {
     id: 'hub_collapse',
-    label: 'HUB V // COLLAPSE GREENROOM',
+    label: 'OUTPOST V // COLLAPSE SANCTUARY',
     whiteMode: false,
     bgColor: 0x000000,
     fogColor: 0x020204,

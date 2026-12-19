@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { type Actions, noActions } from '../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
+import { buildLevel } from '../../src/sim/level';
 import type { EnemyKind } from '../../src/sim/level/schema';
 import { step } from '../../src/sim/step';
 import { spawnEnemy } from '../../src/sim/systems/combat';
@@ -11,6 +12,15 @@ const KINDS: EnemyKind[] = ['standin', 'standin', 'runner', 'drone', 'drone', 'e
 function invulnerable(sim: SimInternal): void {
   const P = sim.player?.get(Player);
   if (sim.player && P) sim.player.set(Player, { ...P, iframes: 1e9 });
+}
+
+function meanMs<K extends string>(
+  results: { get(name: K): { latency?: { mean: number } } | undefined },
+  name: K,
+): number {
+  const mean = results.get(name)?.latency?.mean;
+  if (mean === undefined) throw new Error(`Missing benchmark result: ${name}`);
+  return mean;
 }
 
 function crowd(count: number): { sim: SimInternal; a: Actions } {
@@ -41,7 +51,7 @@ function awakeSector(): { sim: SimInternal; a: Actions } {
   return { sim, a: noActions() };
 }
 
-test('sim step cost', async ({ bench }) => {
+test('sim step cost (60fps < 4ms target)', async ({ bench }) => {
   const small = crowd(30);
   const big = crowd(120);
   const sector = awakeSector();
@@ -56,11 +66,35 @@ test('sim step cost', async ({ bench }) => {
   };
   const r = await bench.compare(
     bench('step, 30 awake enemies', drive(small)),
-    bench('step, 120 awake enemies', drive(big)),
-    bench('step, stacks depth 5 all awake', drive(sector)),
+    bench('step, 120 awake enemies (combat crowd)', drive(big)),
+    bench('step, stacks depth 5 full sector awake', drive(sector)),
   );
-  // Budget: all sim work for one step well under 4 ms.
-  // biome-ignore lint/suspicious/noExplicitAny: bench result shape
-  expect((r.get('step, 120 awake enemies') as any).latency.mean).toBeLessThan(4);
+  // Budget (GAME.md): all sim work for one fixed 60 Hz step well under 4 ms.
+  expect(meanMs(r, 'step, 120 awake enemies (combat crowd)')).toBeLessThan(4);
+  expect(meanMs(r, 'step, stacks depth 5 full sector awake')).toBeLessThan(4);
   for (const s of [small, big, sector]) destroySim(s.sim);
+});
+
+test('sector generation (< 100ms target)', async ({ bench }) => {
+  let seedOffset = 0;
+  const nextSeed = () => 100 + (seedOffset++ % 5);
+  // Warm up each generator path before measuring steady-state latency.
+  buildLevel('tenement', 1, 0);
+  buildLevel('foundry', 1, 0);
+  buildLevel('stacks', 1, 10);
+
+  const r = await bench.compare(
+    bench('generate, tenement', () => {
+      buildLevel('tenement', nextSeed(), 0);
+    }),
+    bench('generate, foundry', () => {
+      buildLevel('foundry', nextSeed(), 0);
+    }),
+    bench('generate, stacks depth 10', () => {
+      buildLevel('stacks', nextSeed(), 10);
+    }),
+  );
+  expect(meanMs(r, 'generate, tenement')).toBeLessThan(100);
+  expect(meanMs(r, 'generate, foundry')).toBeLessThan(100);
+  expect(meanMs(r, 'generate, stacks depth 10')).toBeLessThan(100);
 });

@@ -76,12 +76,12 @@ export function createPause(ui: Ui, intents: HudIntents, openSettings: () => voi
         sound: 'open',
       }),
       ui.button(
-        STR.pause.greenroom,
+        STR.pause.outpost,
         () => {
           intents.command({ type: 'travel', to: 'hub' });
           intents.flow('resume');
         },
-        { key: 'pause:greenroom', testid: 'pause-greenroom' },
+        { key: 'pause:outpost', testid: 'pause-greenroom' },
       ),
     ),
     h('h3', { text: STR.pause.controls }),

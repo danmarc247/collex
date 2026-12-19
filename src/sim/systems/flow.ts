@@ -198,6 +198,11 @@ function leaveSector(sim: SimInternal, viaExit: boolean): void {
   }
 }
 
+/** Hub installment index (0..4) reached by the player, passed as hub `depth`. */
+export function hubInstallment(r: { sectorsCleared: number; bestDepth: number }): number {
+  return Math.min(4, Math.max(r.sectorsCleared, r.bestDepth));
+}
+
 /** Where a sector's open exit leads. */
 export function nextStop(scene: SceneId, depth: number): { scene: SceneId; depth: number } {
   if (scene === 'tenement') return { scene: 'foundry', depth: 0 };
@@ -210,7 +215,8 @@ function exitTravel(sim: SimInternal): boolean {
   if (r.scene === 'hub' || !r.exitOpen || r.nearStation !== 'exit') return false;
   const to = nextStop(r.scene, r.depth);
   leaveSector(sim, true);
-  loadLevel(sim, to.scene, to.depth);
+  const nextDepth = to.scene === 'hub' ? hubInstallment(run(sim.world)) : to.depth;
+  loadLevel(sim, to.scene, nextDepth);
   return true;
 }
 
@@ -221,7 +227,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   if (to === 'hub') {
     if (r.scene === 'hub') return false;
     leaveSector(sim, false);
-    loadLevel(sim, 'hub', 0);
+    loadLevel(sim, 'hub', hubInstallment(run(sim.world)));
     return true;
   }
   if (r.scene === 'hub') {
@@ -254,7 +260,7 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Player, P);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });
-  loadLevel(sim, 'hub', 0);
+  loadLevel(sim, 'hub', hubInstallment(run(sim.world)));
   return true;
 }
 

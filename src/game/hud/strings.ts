@@ -76,7 +76,7 @@ export const STR = {
     heading: 'SYSTEM PAUSED',
     resume: 'RESUME',
     settings: 'SETTINGS',
-    greenroom: 'RETURN TO OUTPOST',
+    outpost: 'RETURN TO OUTPOST',
     controls: 'CONTROLS',
   },
   dead: {
@@ -120,8 +120,8 @@ export const STR = {
     stimKey: '[Q]',
     streak: 'STREAK',
     scrip: 'SCRIP',
-    tape: 'TAPE & BOLTS',
-    redactions: 'REDACTIONS',
+    tape: 'ALLOY & BOLTS',
+    redactions: 'CIPHER KEYS',
     depth: 'DEPTH',
     hpAria: 'health',
     controlsStrip: [

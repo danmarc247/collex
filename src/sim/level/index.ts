@@ -10,6 +10,7 @@ import { MAX_ATTEMPTS } from './tuning';
 import { validateLevel } from './validate';
 
 export { generateSector, LevelGenError } from './generate';
+export { HUB_DEFS, hubDefForDepth } from './hubs';
 export { PLACE_NAMES } from './tuning';
 export { validateLevel } from './validate';
 
@@ -19,7 +20,7 @@ export { validateLevel } from './validate';
  * seed (stored in `level.seed`), and after 20 failed attempts this throws.
  */
 export function buildLevel(scene: SceneId, seed: number, depth: number): Level {
-  if (scene === 'hub') return buildHub(seed);
+  if (scene === 'hub') return buildHub(seed, depth);
   if (scene === 'reference') return buildReference(seed);
   return buildSector(scene, seed, depth);
 }

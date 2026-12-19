@@ -54,7 +54,35 @@ export function wallHeight(level: Level, col: number, row: number, tileset?: Til
   return base;
 }
 
-export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.BufferGeometry | null {
+/** Tile width/height of each spatial terrain chunk (32x32 hex cells, ~16 chunks on 128x128 sectors). */
+export const CHUNK_TILES = 32;
+
+export interface WallChunkGeometry {
+  readonly cx: number;
+  readonly cz: number;
+  readonly geometry: THREE.BufferGeometry;
+}
+
+function computeWallHeights(level: Level, tileset?: TilesetSpec): Float32Array {
+  const heights = new Float32Array(level.w * level.h);
+  for (let row = 0; row < level.h; row++) {
+    for (let col = 0; col < level.w; col++) {
+      if ((level.tiles[cellIndex(level, col, row)] ?? 0) === Tile.WALL) {
+        heights[cellIndex(level, col, row)] = wallHeight(level, col, row, tileset);
+      }
+    }
+  }
+  return heights;
+}
+
+function buildWallRegion(
+  level: Level,
+  heights: Float32Array,
+  colStart: number,
+  colEnd: number,
+  rowStart: number,
+  rowEnd: number,
+): THREE.BufferGeometry | null {
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];
@@ -66,21 +94,15 @@ export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.Bu
       ? Tile.VOID
       : (level.tiles[cellIndex(level, col, row)] ?? 0);
 
-  const heights = new Float32Array(level.w * level.h);
-  for (let row = 0; row < level.h; row++)
-    for (let col = 0; col < level.w; col++)
-      if (tile(col, row) === Tile.WALL)
-        heights[cellIndex(level, col, row)] = wallHeight(level, col, row, tileset);
-
   const hAt = (col: number, row: number) =>
     col < 0 || row < 0 || col >= level.w || row >= level.h ? 0 : (heights[cellIndex(level, col, row)] ?? 0);
 
   const c = { x: 0, z: 0 };
   const sideLen = HEX_R;
 
-  for (let row = 0; row < level.h; row++) {
+  for (let row = rowStart; row < rowEnd; row++) {
     const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
-    for (let col = 0; col < level.w; col++) {
+    for (let col = colStart; col < colEnd; col++) {
       if (tile(col, row) !== Tile.WALL) continue;
       const h = hAt(col, row);
       hexToWorld(col, row, c);
@@ -140,4 +162,33 @@ export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.Bu
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
   return geo;
+}
+
+export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.BufferGeometry | null {
+  const heights = computeWallHeights(level, tileset);
+  return buildWallRegion(level, heights, 0, level.w, 0, level.h);
+}
+
+/** Partitions level wall geometry into spatial `chunkTiles x chunkTiles` chunks for frustum culling. */
+export function buildWallChunks(
+  level: Level,
+  tileset?: TilesetSpec,
+  chunkTiles = CHUNK_TILES,
+): WallChunkGeometry[] {
+  const step = Math.max(1, Math.floor(chunkTiles));
+  const heights = computeWallHeights(level, tileset);
+  const chunks: WallChunkGeometry[] = [];
+  const cols = Math.ceil(level.w / step);
+  const rows = Math.ceil(level.h / step);
+  for (let cz = 0; cz < rows; cz++) {
+    const rowStart = cz * step;
+    const rowEnd = Math.min(level.h, rowStart + step);
+    for (let cx = 0; cx < cols; cx++) {
+      const colStart = cx * step;
+      const colEnd = Math.min(level.w, colStart + step);
+      const geometry = buildWallRegion(level, heights, colStart, colEnd, rowStart, rowEnd);
+      if (geometry) chunks.push({ cx, cz, geometry });
+    }
+  }
+  return chunks;
 }

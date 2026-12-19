@@ -18,14 +18,29 @@ export function floorKinds(level: Level): number[] {
   return [...seen].sort((a, b) => a - b);
 }
 
-/** True hexagonal mesh of all floor cells of surface `kind`. Null when there are none. */
-export function buildFloorGeometry(level: Level, kind: number): THREE.BufferGeometry | null {
+/** Tile width/height of each spatial terrain chunk (32x32 hex cells, ~16 chunks on 128x128 sectors). */
+export const CHUNK_TILES = 32;
+
+export interface FloorChunkGeometry {
+  readonly cx: number;
+  readonly cz: number;
+  readonly geometry: THREE.BufferGeometry;
+}
+
+function buildFloorRegion(
+  level: Level,
+  kind: number,
+  colStart: number,
+  colEnd: number,
+  rowStart: number,
+  rowEnd: number,
+): THREE.BufferGeometry | null {
   const pos: number[] = [];
   const idx: number[] = [];
   const c = { x: 0, z: 0 };
 
-  for (let row = 0; row < level.h; row++) {
-    for (let col = 0; col < level.w; col++) {
+  for (let row = rowStart; row < rowEnd; row++) {
+    for (let col = colStart; col < colEnd; col++) {
       const i = cellIndex(level, col, row);
       if (level.tiles[i] !== Tile.FLOOR || (level.surface[i] ?? 0) !== kind) continue;
       hexToWorld(col, row, c);
@@ -52,4 +67,28 @@ export function buildFloorGeometry(level: Level, kind: number): THREE.BufferGeom
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
   return geo;
+}
+
+/** True hexagonal mesh of all floor cells of surface `kind`. Null when there are none. */
+export function buildFloorGeometry(level: Level, kind: number): THREE.BufferGeometry | null {
+  return buildFloorRegion(level, kind, 0, level.w, 0, level.h);
+}
+
+/** Partitions floor geometry of surface `kind` into spatial `chunkTiles x chunkTiles` chunks. */
+export function buildFloorChunks(level: Level, kind: number, chunkTiles = CHUNK_TILES): FloorChunkGeometry[] {
+  const step = Math.max(1, Math.floor(chunkTiles));
+  const chunks: FloorChunkGeometry[] = [];
+  const cols = Math.ceil(level.w / step);
+  const rows = Math.ceil(level.h / step);
+  for (let cz = 0; cz < rows; cz++) {
+    const rowStart = cz * step;
+    const rowEnd = Math.min(level.h, rowStart + step);
+    for (let cx = 0; cx < cols; cx++) {
+      const colStart = cx * step;
+      const colEnd = Math.min(level.w, colStart + step);
+      const geometry = buildFloorRegion(level, kind, colStart, colEnd, rowStart, rowEnd);
+      if (geometry) chunks.push({ cx, cz, geometry });
+    }
+  }
+  return chunks;
 }

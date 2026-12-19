@@ -1,6 +1,6 @@
 # Collex
 
-**Build 135** (see [`src/build.ts`](src/build.ts))
+**Build 137** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -59,6 +59,8 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
 ## Architecture & Loaded Library Graph
+
+Visual identity and UI styling follow [`mood.md`](mood.md) (the visual moodboard for brutalist chiaroscuro contrast and Swiss telemetry) mapped directly to authoritative design tokens in [`DESIGN.md`](DESIGN.md) (palette, typography, elevation, and motion).
 
 Frame flow runs strictly in one direction:
 
@@ -123,18 +125,18 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **Simulation & ECS** | `zod` | `4.6.7` | Runtime validation for level grids & saves (`src/sim/level/schema.ts`) |
 | **AI & Rules** | `@yantra-core/sutra` | `1.8.0` | Declarative behavior-tree tactical rule engine (`src/sim/ai/sutraRules.ts`) |
 | **AI & Rules** | `yuka` | `0.7.8` | Headless autonomous vehicles, flocking & encounter coordinator (`src/sim/ai/yukaAgent.ts`) |
-| **AI & Rules** | `kompute` | `1.13.0` | Spatial Arrive/Seek/Separation steering solver (`src/sim/ai/komputeSteering.ts`) |
+| **AI & Rules** | `kompute` | `1.13.0` | Spatial Arrive/Seek/Separation steering solver (`src/sim/ai/komputeSteering.ts`, adapter-only; live steering uses `yuka`) |
 | **Procedural Gen** | `pure-rand` | `8.4.2` | Seedable PRNG (`xoroshiro128+`) for deterministic worlds & loot (`src/sim/rng.ts`) |
 | **Procedural Gen** | `simplex-noise` | `4.0.3` | 3-octave fBm elevation & moisture drainage banding (`src/sim/level/generate.ts`) |
 | **Procedural Gen** | `labyrinthos` | `1.1.2` | Procedural maze & macro-dungeon topology adapter (`src/sim/level/labyrinthosAdapter.ts`) |
 | **Procedural Gen** | `rot-js` | `2.2.1` | BSD-3-Clause; hex cellular cave interiors (default cave engine), hex FOV & path helpers (`src/sim/level/rotAdapter.ts`) |
 | **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
 | **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
-| **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`) |
+| **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | Optional VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`, adapter-only; lazy-loaded on explicit call) |
 | **WebGPU & VFX** | `stats-gl` | `4.2.3` | Live GPU/CPU frame telemetry overlay (`src/game/hud/statsOverlay.ts`) |
-| **Physics & Nav** | `@dimforge/rapier3d-compat` | `0.21.0` | WASM 3D rigid-body physics world (`src/engine/physics/rapier.ts`) |
+| **Physics & Nav** | `@dimforge/rapier3d-compat` | `0.21.0` | Optional WASM 3D rigid-body physics adapter (`src/engine/physics/rapier.ts`, adapter-only; not booted by default) |
 | **Physics & Nav** | `three-mesh-bvh` | `0.10.1` | Accelerated BVH raycasting & static mesh collision (`src/engine/physics/bvh.ts`) |
-| **Physics & Nav** | `three-pathfinding` | `1.3.0` | NavMesh polygon zone builder & A* path queries (`src/engine/navigation/pathfinder.ts`) |
+| **Physics & Nav** | `three-pathfinding` | `1.3.0` | NavMesh polygon zone builder (`src/engine/navigation/pathfinder.ts`, partial; path queries not yet wired) |
 | **UI & Motion** | `d3` | `7.9.2` | 6-axis Combat Telemetry Radar & articulated K-04 rig preview (`src/game/hud/inventoryViz.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
 | **UI & Motion** | `motion` | `15.0.3` | Logarithmic panel & scalar micro-transitions (`src/engine/motion.ts`) |
@@ -159,7 +161,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
 
 - **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_old_military_crate`, `ph_utility_box_01`, `ph_plastic_container`, `ph_industrial_pipe_lamp`, `ph_concrete_road_barrier_02`), CC0.
-- **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
+- **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_terrazzo`, `ph_rough_concrete`, `ph_white_plaster`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 
 ## Build History
 
@@ -169,7 +171,7 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 101 | All modules registered (level view, actors view, 45-layer audio, 4-act ink story), full verification green |
 | 102 | ARPG LMB move/attack/interact controls, 3D ground cursor, GPU/shader optimizations, cyberpunk HUD design system, enemy HP & boss bars, action hotbar, undercity megacity depth, real-time Collapse pipeline, upgraded ambientCG PBR textures & KayKit sci-fi/urban prop GLBs |
 | 103 | Zero-slide ARPG movement tuning (2-step accel/decel, 42 rad/s turn, recovery move-cancel / orb-walking, cursor-aimed dodge dash, zero-lurch camera lock) and spoiler-free README |
-| 104 | Non-orthogonal Syd Mead / Blade Runner hexagonal floor paving & chamfered wall architecture, hexagonal undercity monoliths, flickering wall neon conduits, 2D raymarched room light occlusion (no light bleed through walls), un-stickable 4-pass collision, and full Gamepad/Controller twin-stick support |
+| 104 | Non-orthogonal industrial noir hexagonal floor paving & chamfered wall architecture, hexagonal undercity monoliths, flickering wall neon conduits, 2D raymarched room light occlusion (no light bleed through walls), un-stickable 4-pass collision, and full Gamepad/Controller twin-stick support |
 | 105 | Full hexagonal tiling engine rebuild: true odd-r pointy-top hex coordinate system (`src/sim/hex.ts`), 6-neighbour hex flow-field navigation, exact circle-vs-hexagon collision, 6-sided extruded hex wall prisms & hex floor meshes, hex-aligned floor masks & paint layers, true hexagonal minimap, and hybrid static hubs/anchors + procedurally generated hexagonal chambers |
 | 106 | Complete Swiss monochrome design system (`Inter`, `IBM Plex Mono`, `Newsreader`, 1px circular `N/E/S/W` vector radar, diagonal charcoal modal panels + waveform glyphs), live 3D animated Splintered-Web title sculpture, 16 regional hex tilesets + Hub grouped into 5 Installments & Zones (`GAMEDESIGN.md`, `?tileset=<id>` override), and stepped brutalist terraced hex walls |
 | 107 | Matched character & enemy visual overhaul (monochrome veiled K-04, real-time GPU horizontal slice-shear hostile figures, elite calligraphic filigree contours, translucent Fresnel medusa drones with 1px crimson tracking frames), expressionist mixed-media combat paint scrapes, regional light color-grading & high-key white exposure control, curated architectural focal-panel projection walls, and cinematic Zone Entry Fly-By camera swoop |
@@ -202,3 +204,4 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 134 | GSAP kinetic UI, D3 avatar and radar, World Map on `[N]`, adapter files for Sutra, Yuka and Kompute, chiaroscuro lighting, K-04 three-material PBR, enemy silhouettes, Library Graph and power-assert tests |
 | 135 | Verification pass, all of `npm run verify` green again: **per-frame prop instance culling** (`src/game/view/level/props/propsView.ts` — each prop kind's `InstancedMesh` now draws only the props inside the camera frustum or within the key light's shadow reach, instead of every prop of the sector in both the colour and the shadow pass; Foundry Vaults at Ultra went from **5.6 M to about 0.6–0.7 M triangles per frame**, Tenement Row from 5.4 M to 0.3 M), Poly Haven crate and road barrier rebuilt to the 3k-triangle prop budget of `GAME.md` (`scripts/fetch-polyhaven-props.mjs` now reuses local raw files, simplifies each model until it fits and reports the ones that do not), actors view GPU leak closed (K-04 hero mesh and shared enemy chassis geometries/materials are now disposed with the view), Sutra rule table tidied, lint errors cleared, and stale HUD / level-view browser tests brought in line with the Build 118 sci-fi labels, the Build 124 tier names and the fog-free noir void |
 | 136 | **Enemies think, crowd by rule and animate smoothly.** Live tactics: a Sutra rule tree and Yuka steering drive enemies in the simulation (`src/sim/systems/tactics.ts`). Placement by rule from each tileset's own roster on a rising density curve, 245 to 600 enemies a sector (`src/sim/level/placement.ts`). Cave interiors, now carved by rot.js on true hex neighbours (`src/sim/level/rotAdapter.ts`), replacing the AGPL Labyrinthos generator as the default. Crowd animation runs every frame for on-screen characters instead of every fourth. Wall tops are pure void black. Character level and XP are saved (save version 2). Growth formulas on one set of pure curves (`src/sim/curves.ts`). Debug view with a Beads board, OpenSpec tree, ink story graph, three.js Inspector and a runnable sample per library. Two over-budget props replaced and six added from Poly Haven. 25 as-built OpenSpec specs, `ARCHITECTURE.md` with 13 diagrams and an enforced module-boundary test, beads-plan bridge between OpenSpec tasks and Beads (`npm run plan`), a multi-agent skill, an optimisation checklist, 190 new tests, and a stable build of the last commit on port 4173 (`scripts/build-stable.sh`). |
+| 137 | **Hero rebuild, smooth 60fps pipeline, Poly Haven dark floors, fog-of-war minimap, 3D combat text, and design system.** Unit K-04 rebuilt on the real 41-bone skeleton with industrial weapons (`src/game/view/actors/heroMesh.ts`); smooth-frame pass (FXAA on low/mid, boot tier selection, adaptive resolution, proximity actor culling, and two-path `look.ts` post-processing); fog-of-war hex minimap with zoom/pan overlay and character telemetry screen; WebGPU-native 3D floating combat text with Settings toggle; 8 Poly Haven CC0 1K floor texture sets wired per tileset (`TILESET_FLOOR` in `src/game/view/level/floor/floorSurfaces.ts`) with chiaroscuro albedo normalization; [`DESIGN.md`](DESIGN.md) design tokens and [`mood.md`](mood.md) visual moodboard; and 60fps sim & sector-generation benchmarks in [`tests/bench/sim.bench.ts`](tests/bench/sim.bench.ts). |

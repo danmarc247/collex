@@ -55,5 +55,19 @@
     "plywood": { "ambientcg": "Chipboard004", "tile": 1 },
     "plastic_dark": { "ambientcg": "Plastic006", "tile": 0.5 }
   },
-  "ambientcgResolution": "1K-JPG"
+  "ambientcgResolution": "1K-JPG",
+  "polyhavenTextures": {
+    "ph_antiskid": "anti_skid_tiles",
+    "ph_metal_plate": "blue_metal_plate",
+    "ph_concrete_damaged": "concrete_floor_damaged_01",
+    "ph_concrete_tiles": "concrete_tiles_02",
+    "ph_painted_concrete": "concrete_floor_painted",
+    "ph_hangar_concrete": "hangar_concrete_floor",
+    "ph_cracked_concrete": "cracked_concrete",
+    "ph_rusty_metal": "rusty_metal_04",
+    "ph_slate": "slate_floor",
+    "ph_terrazzo": "terrazzo_tiles",
+    "ph_rough_concrete": "rough_concrete",
+    "ph_white_plaster": "white_plaster_02"
+  }
 }

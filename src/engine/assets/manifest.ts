@@ -13,7 +13,15 @@ export type SurfaceId =
   | 'ph_antiskid'
   | 'ph_metal_plate'
   | 'ph_concrete_damaged'
-  | 'ph_concrete_tiles';
+  | 'ph_concrete_tiles'
+  | 'ph_cracked_concrete'
+  | 'ph_hangar_concrete'
+  | 'ph_painted_concrete'
+  | 'ph_rough_concrete'
+  | 'ph_rusty_metal'
+  | 'ph_slate'
+  | 'ph_terrazzo'
+  | 'ph_white_plaster';
 export interface CharacterAsset {
   file: string;
   anim: string;
@@ -187,5 +195,61 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     orm: 'assets/textures/ph_concrete_tiles_orm.webp',
     bytes: 208896,
     tile: 2,
+  },
+  ph_cracked_concrete: {
+    color: 'assets/textures/ph_cracked_concrete_color.webp',
+    normal: 'assets/textures/ph_cracked_concrete_normal.webp',
+    orm: 'assets/textures/ph_cracked_concrete_orm.webp',
+    bytes: 478864,
+    tile: 3.5,
+  },
+  ph_hangar_concrete: {
+    color: 'assets/textures/ph_hangar_concrete_color.webp',
+    normal: 'assets/textures/ph_hangar_concrete_normal.webp',
+    orm: 'assets/textures/ph_hangar_concrete_orm.webp',
+    bytes: 334994,
+    tile: 3,
+  },
+  ph_painted_concrete: {
+    color: 'assets/textures/ph_painted_concrete_color.webp',
+    normal: 'assets/textures/ph_painted_concrete_normal.webp',
+    orm: 'assets/textures/ph_painted_concrete_orm.webp',
+    bytes: 773968,
+    tile: 3,
+  },
+  ph_rough_concrete: {
+    color: 'assets/textures/ph_rough_concrete_color.webp',
+    normal: 'assets/textures/ph_rough_concrete_normal.webp',
+    orm: 'assets/textures/ph_rough_concrete_orm.webp',
+    bytes: 1064972,
+    tile: 2.5,
+  },
+  ph_rusty_metal: {
+    color: 'assets/textures/ph_rusty_metal_color.webp',
+    normal: 'assets/textures/ph_rusty_metal_normal.webp',
+    orm: 'assets/textures/ph_rusty_metal_orm.webp',
+    bytes: 588534,
+    tile: 2.5,
+  },
+  ph_slate: {
+    color: 'assets/textures/ph_slate_color.webp',
+    normal: 'assets/textures/ph_slate_normal.webp',
+    orm: 'assets/textures/ph_slate_orm.webp',
+    bytes: 489604,
+    tile: 3,
+  },
+  ph_terrazzo: {
+    color: 'assets/textures/ph_terrazzo_color.webp',
+    normal: 'assets/textures/ph_terrazzo_normal.webp',
+    orm: 'assets/textures/ph_terrazzo_orm.webp',
+    bytes: 400594,
+    tile: 1.6,
+  },
+  ph_white_plaster: {
+    color: 'assets/textures/ph_white_plaster_color.webp',
+    normal: 'assets/textures/ph_white_plaster_normal.webp',
+    orm: 'assets/textures/ph_white_plaster_orm.webp',
+    bytes: 575502,
+    tile: 3,
   },
 };

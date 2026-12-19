@@ -8,7 +8,9 @@ import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
 import {
   abs,
   cos,
+  Fn,
   float,
+  If,
   mix,
   pass,
   renderOutput,
@@ -149,98 +151,119 @@ export function createPipeline(
     steps.push('dof');
   }
 
-  // Pixelation & glitch-slice transition pulse during Zone warps (`uFade` in 0..1; zero cost/effect at rest).
-  const warpPulse = uFade.mul(float(1).sub(uFade)).mul(4);
-  const effectiveShift = uShift.add(warpPulse.mul(0.014));
-  out = v4(rgbShift(out, effectiveShift, 0.6));
+  // Two output graphs share the scene/AO/bloom/DoF prefix:
+  // - `restOutput` skips `rgbShift` (and its RTT pass + 3 texture samples) as well as warp,
+  //   collapse and snap math when all effect uniforms are 0 (identical pixels at rest).
+  // - `effectOutput` runs `rgbShift` and gates each warp/collapse/snap block behind a uniform `If`
+  //   so combat shifts never pay for collapse/snap trigonometry.
   steps.push('shift');
+  if (quality.grain) steps.push('grain');
+  steps.push('vignette');
 
-  if (quality.grain) {
-    out = v4(film(out, float(LOOK.grain)));
-    steps.push('grain');
-  }
-
-  // Vignette: darker corners pull the eye to the fight in the middle.
   const centered = screenUV.sub(0.5);
   const d = centered.length();
   const vig = float(1).sub(smoothstep(0.35, 0.85, d).mul(LOOK.vignette));
-  // Crisp pixelated horizontal scan-slice grid overlay strictly during Zone transitions.
-  const pixCell = screenUV.mul(vec2(64, 36)).floor();
-  const glitchBand = sin(pixCell.y.mul(19.7).add(uFade.mul(42)))
-    .mul(0.5)
-    .add(0.5);
-  const pixGate = smoothstep(0.72, 0.96, glitchBand).mul(warpPulse);
-  const pixTint = mix(
-    vec3(0.1, 0.9, 0.84),
-    vec3(1.0, 0.14, 0.28),
-    smoothstep(0.4, 0.6, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
-  );
-  const graded = out.rgb
-    .mul(vig)
-    .add(uFlashColor.mul(uFlash))
-    .add(pixTint.mul(pixGate.mul(0.28)));
 
-  // Act IV Collapse Sequence (Design Bible Section 9):
-  // Phase A (Sodium Burn -> neon magenta), Phase B (edge bleed), Phase C (prismatic overexposure),
-  // then The Snap (hairline cyan streak collapsing to a 1x1 pixel dot -> pure #000000).
-  const cProg = uCollapse;
-  const phaseA = smoothstep(0.0, 0.35, cProg);
-  const phaseB = smoothstep(0.32, 0.72, cProg);
-  const phaseC = smoothstep(0.65, 1.0, cProg);
-  const sodiumBurn = vec3(1.0, 0.52, 0.18)
-    .mul(float(1).sub(phaseB))
-    .add(vec3(1.0, 0.14, 0.56).mul(phaseB));
-  const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
-  const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(18)))
-    .mul(0.5)
-    .add(0.5)
-    .mul(
-      cos(centered.y.mul(22).add(uCollapseTime.mul(12)))
+  const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
+  const restFaded = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
+
+  const warpPulse = uFade.mul(float(1).sub(uFade)).mul(4);
+  const effectiveShift = uShift.add(warpPulse.mul(0.014));
+  const shifted = v4(rgbShift(out, effectiveShift, 0.6));
+  const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
+
+  const effectFaded = Fn(() => {
+    const color = effectBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)).toVar();
+
+    // Crisp pixelated horizontal scan-slice grid overlay strictly during Zone transitions.
+    If(warpPulse.greaterThan(0), () => {
+      const pixCell = screenUV.mul(vec2(64, 36)).floor();
+      const glitchBand = sin(pixCell.y.mul(19.7).add(uFade.mul(42)))
         .mul(0.5)
-        .add(0.5),
-    );
-  const prism = vec3(
-    sin(uCollapseTime.mul(7).add(d.mul(14)))
-      .mul(0.5)
-      .add(0.5),
-    cos(uCollapseTime.mul(5.3).add(centered.x.mul(16)))
-      .mul(0.5)
-      .add(0.5),
-    sin(uCollapseTime.mul(9.1).sub(centered.y.mul(16)))
-      .mul(0.5)
-      .add(0.5),
-  );
-  const burned = mix(graded, graded.mul(sodiumBurn).add(sodiumBurn.mul(0.35)), phaseA.mul(0.75));
-  const bleached = burned
-    .add(vec3(0.95, 0.98, 1.0).mul(slit.mul(1.8)))
-    .add(prism.mul(corridor).mul(phaseB.mul(1.6)));
-  const overexposed = bleached.add(prism.add(vec3(0.7, 0.85, 1.0)).mul(phaseC.mul(phaseC).mul(5.5)));
-  const collapsed = mix(graded, overexposed, smoothstep(0.0, 0.01, cProg));
+        .add(0.5);
+      const pixGate = smoothstep(0.72, 0.96, glitchBand).mul(warpPulse);
+      const pixTint = mix(
+        vec3(0.1, 0.9, 0.84),
+        vec3(1.0, 0.14, 0.28),
+        smoothstep(0.4, 0.6, sin(pixCell.x.mul(7.3)).mul(0.5).add(0.5)),
+      );
+      color.addAssign(pixTint.mul(pixGate.mul(0.28)));
+    });
 
-  // The Snap: hairline cyan streak shrinking to a single pixel dot, then pure #000000.
-  const snapW = float(0.5)
-    .mul(float(1).sub(smoothstep(0.0, 0.85, uCollapseSnap)))
-    .max(0.0012);
-  const snapH = float(0.012)
-    .mul(float(1).sub(smoothstep(0.0, 0.9, uCollapseSnap)))
-    .max(0.0018);
-  const lineMask = smoothstep(snapW, snapW.mul(0.35), abs(centered.x))
-    .mul(smoothstep(snapH, snapH.mul(0.35), abs(centered.y)))
-    .mul(float(1).sub(smoothstep(0.88, 0.96, uCollapseSnap)));
-  const snapColor = vec3(0.1, 0.95, 0.9).mul(lineMask.mul(3.5));
-  const afterSnap = mix(collapsed, snapColor, smoothstep(0.0, 0.02, uCollapseSnap));
+    // Act IV Collapse Sequence (Design Bible Section 9):
+    // Phase A (Sodium Burn -> neon magenta), Phase B (edge bleed), Phase C (prismatic overexposure).
+    If(uCollapse.greaterThan(0), () => {
+      const cProg = uCollapse;
+      const phaseA = smoothstep(0.0, 0.35, cProg);
+      const phaseB = smoothstep(0.32, 0.72, cProg);
+      const phaseC = smoothstep(0.65, 1.0, cProg);
+      const sodiumBurn = vec3(1.0, 0.52, 0.18)
+        .mul(float(1).sub(phaseB))
+        .add(vec3(1.0, 0.14, 0.56).mul(phaseB));
+      const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
+      const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(18)))
+        .mul(0.5)
+        .add(0.5)
+        .mul(
+          cos(centered.y.mul(22).add(uCollapseTime.mul(12)))
+            .mul(0.5)
+            .add(0.5),
+        );
+      const prism = vec3(
+        sin(uCollapseTime.mul(7).add(d.mul(14)))
+          .mul(0.5)
+          .add(0.5),
+        cos(uCollapseTime.mul(5.3).add(centered.x.mul(16)))
+          .mul(0.5)
+          .add(0.5),
+        sin(uCollapseTime.mul(9.1).sub(centered.y.mul(16)))
+          .mul(0.5)
+          .add(0.5),
+      );
+      const burned = mix(color, color.mul(sodiumBurn).add(sodiumBurn.mul(0.35)), phaseA.mul(0.75));
+      const bleached = burned
+        .add(vec3(0.95, 0.98, 1.0).mul(slit.mul(1.8)))
+        .add(prism.mul(corridor).mul(phaseB.mul(1.6)));
+      const overexposed = bleached.add(prism.add(vec3(0.7, 0.85, 1.0)).mul(phaseC.mul(phaseC).mul(5.5)));
+      color.assign(mix(color, overexposed, smoothstep(0.0, 0.01, cProg)));
+    });
 
-  const faded = vec4(mix(afterSnap, vec3(0, 0, 0), uFade), 1);
-  steps.push('vignette');
+    // The Snap: hairline cyan streak shrinking to a single pixel dot, then pure #000000.
+    If(uCollapseSnap.greaterThan(0), () => {
+      const snapW = float(0.5)
+        .mul(float(1).sub(smoothstep(0.0, 0.85, uCollapseSnap)))
+        .max(0.0012);
+      const snapH = float(0.012)
+        .mul(float(1).sub(smoothstep(0.0, 0.9, uCollapseSnap)))
+        .max(0.0018);
+      const lineMask = smoothstep(snapW, snapW.mul(0.35), abs(centered.x))
+        .mul(smoothstep(snapH, snapH.mul(0.35), abs(centered.y)))
+        .mul(float(1).sub(smoothstep(0.88, 0.96, uCollapseSnap)));
+      const snapColor = vec3(0.1, 0.95, 0.9).mul(lineMask.mul(3.5));
+      color.assign(mix(color, snapColor, smoothstep(0.0, 0.02, uCollapseSnap)));
+    });
 
+    If(uFade.greaterThan(0), () => {
+      color.assign(mix(color, vec3(0, 0, 0), uFade));
+    });
+
+    return vec4(color, 1);
+  })();
+
+  let restOutput: V4;
+  let effectOutput: V4;
   if (quality.fxaa) {
     // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
     pipeline.outputColorTransform = false;
-    pipeline.outputNode = fxaa(renderOutput(faded));
+    restOutput = v4(fxaa(renderOutput(restFaded)));
+    effectOutput = v4(fxaa(renderOutput(effectFaded)));
     steps.push('fxaa');
   } else {
-    pipeline.outputNode = faded;
+    restOutput = v4(restFaded);
+    effectOutput = v4(effectFaded);
   }
+  let usingEffect = false;
+  pipeline.outputNode = restOutput;
 
   const controls: PostControls = {
     shift: 0,
@@ -268,6 +291,13 @@ export function createPipeline(
       uCollapse.value = controls.collapse;
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;
+      const wantEffect =
+        uShift.value > 0 || controls.fade > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
+      if (wantEffect !== usingEffect) {
+        usingEffect = wantEffect;
+        pipeline.outputNode = wantEffect ? effectOutput : restOutput;
+        pipeline.needsUpdate = true;
+      }
       pipeline.render();
     },
   };
