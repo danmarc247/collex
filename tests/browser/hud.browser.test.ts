@@ -5,6 +5,7 @@ import type { HudIntents, HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot, Tier } from '../../src/sim/items/types';
+import { DODGE } from '../../src/sim/tuning';
 
 interface Calls {
   commands: Command[];
@@ -297,5 +298,14 @@ describe('HUD', () => {
     const base = host.querySelectorAll('*').length;
     for (let n = 2; n < 302; n++) store.setState(mk(n));
     expect(host.querySelectorAll('*').length).toBe(base);
+  });
+
+  test('Hotbar: DODGE is available at exactly the dodge cost and dimmed one below it', () => {
+    setup({ flow: 'playing', energy: DODGE.cost });
+    const slot = () =>
+      [...host.querySelectorAll<HTMLElement>('.hb-slot')].find((e) => e.textContent?.includes('DODGE'));
+    expect(slot()?.classList.contains('hb-dim')).toBe(false);
+    setup({ energy: DODGE.cost - 1 });
+    expect(slot()?.classList.contains('hb-dim')).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
  * dodge readiness, stim count (clickable), and inventory toggle (clickable).
  */
 import { WEAPON_CLASS_NAMES } from '../../sim/items/types';
+import { DODGE } from '../../sim/tuning';
 import { h, setText, toggleClass } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';
@@ -45,7 +46,7 @@ export function createHotbar(intents: HudIntents): Part {
       const wc = s.equipped.weapon?.weaponClass;
       const wName = (wc ? WEAPON_CLASS_NAMES[wc] : WEAPON_CLASS_NAMES.baton).toUpperCase();
       setText(lmb.nameEl, wName);
-      toggleClass(dodge.el, 'hb-dim', s.energy < 25);
+      toggleClass(dodge.el, 'hb-dim', s.energy < DODGE.cost);
       toggleClass(stim.el, 'hb-dim', s.stims <= 0);
       stim.badgeEl.hidden = false;
       setText(stim.badgeEl, String(s.stims));
