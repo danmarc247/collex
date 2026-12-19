@@ -16,9 +16,9 @@ an OpenSpec change.
 |---|---|
 | Sender | Claude Code (Fable 5.2 lead), resuming after Antigravity shipped Builds 137 to 140 |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, about 20:00 |
-| Trigger | the lead verified commit `80a070d` (Build 140) end to end in a clean copy and fixed what it found (Build 141) |
-| Trace | `git log origin/main..main` shows what is local and not pushed. Full verification of Build 140: bead `Collex-ckv` (notes of 19 Dec 19:55). Current build: 141 |
+| Written | 19 Dec 2026, about 21:00 |
+| Trigger | Build 142: the lead verified Build 140, then ran two waves of subagents (rulebook scenario tests, sim fixes, debug commands inside `step()`) |
+| Trace | `git log origin/main..main` shows what is local and not pushed. Verification of Build 140: bead `Collex-ckv`. Spec against code: bead `Collex-nob`. Current build: 142 |
 
 ## 2. Rules in force (inherit these)
 
@@ -67,7 +67,7 @@ these files modified and no agent running, the work was interrupted: read the be
 
 **A second agent is editing this checkout.** On 19 Dec at 19:20 Codex processes were running and the working tree held uncommitted work that is not the lead's: `.github/workflows/ci.yml`, `package.json` and `package-lock.json` (dependency-cruiser, `architecture:check`, `spec:trace` added to `verify`), `.dependency-cruiser.cjs`, `.config/wt.toml`, `docs/engineering/`, six new skills under `.agents/skills/`, `scripts/forge-*.mjs` and `scripts/fetch-*`, about 120 files under `public/assets/`, `src/engine/{assets/manifest.ts,look.ts}`, `src/game/hud/hud.css`, floor and tileset view files, `tests/unit/workflow/agenticWorkflow.test.ts`. Leave them to their author; commit your own work by path.
 
-**Lead's subagents, second wave started 19 Dec about 20:25 (none commits; the lead reviews and commits by path).** The first wave is committed (`2d08bf2` debug commands inside `step()`, `9490b89` hotbar, `7b240ce` rulebook tests for weapons, damage model, loot tiers, rating). Running now: four test writers, one new file each, `tests/unit/rulebook/{enemies,economy-stations,progression,camera-controls}.test.ts` (epic `Collex-gad`); and one agent fixing the code side of bead `Collex-nob` in `src/sim` (decoy lifetime and aggro, rifle still-step ramp, delayed Shearing shockwave, `paradox_move` range, conditional affixes, health on equip), flipping the matching `test.fails` to `test`. If this session ended before they reported, their files are uncommitted and unreviewed: run `npm test` before trusting them.
+**Lead's subagents: none running.** Both waves of 19 Dec are reviewed and committed (debug commands inside `step()`, hotbar, eight rulebook test files, sim fixes). `tests/unit/rulebook/` holds one test per scenario of change `gameplay-rulebook`; a `test.fails` there marks a place where spec and code disagree and is listed in bead `Collex-nob` with what was fixed, what looks like a code bug and what is the owner's call. When you fix one, turn its `test.fails` into `test`. Two specs contradict each other on healing when equipping (`level-persistence` says no, the rulebook says yes); the code follows `level-persistence`.
 
 ## 5. Open matters that no tracker fully holds
 
