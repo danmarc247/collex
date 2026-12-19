@@ -11,7 +11,7 @@
  *  - winged_eye_swarm.glb      (ref-47: sleek geometric winged single-eye drone for instanced swarms)
  *
  * Uses Three.js GLTFExporter + @gltf-transform/cli (`optimize --compress meshopt`, `validate`).
- * Every asset follows mood.md & DESIGN.md (zero medieval shapes, <= 4,000 tris each, +Y up, +Z front).
+ * Every asset follows MOOD.md & DESIGN.md (zero medieval shapes, <= 4,000 tris each, +Y up, +Z front).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const MAX_TRIS = 4000;
 
 // ---------------------------------------------------------------------------
-// DESIGN.md + mood.md PBR Material Library
+// DESIGN.md + MOOD.md PBR Material Library
 // ---------------------------------------------------------------------------
 const MATERIAL_DEFS = {
   voidBlack: { color: '#040406', roughness: 0.9, metalness: 0.05 },

@@ -1,6 +1,6 @@
 ## Why
 
-The `style-refs` visual review (bead `Collex-hw7`) scored floor textures and lighting 2 of 5: `floorMaterial.ts` lerps every regional tileset onto the same tan `concrete_floor` scan, while the directional key light plus hemisphere and environment fill (`0.38` + `0.42 * ambientScale`) wash dark-biome hexes into flat grey instead of the chiaroscuro contrast and scanned surface identity defined in `DESIGN.md` and `mood.md` (`ref-05`, `ref-07`, `ref-12`, `ref-18`, `ref-33`, `ref-77`).
+The `style-refs` visual review (bead `Collex-hw7`) scored floor textures and lighting 2 of 5: `floorMaterial.ts` lerps every regional tileset onto the same tan `concrete_floor` scan, while the directional key light plus hemisphere and environment fill (`0.38` + `0.42 * ambientScale`) wash dark-biome hexes into flat grey instead of the chiaroscuro contrast and scanned surface identity defined in `DESIGN.md` and `MOOD.md` (`ref-05`, `ref-07`, `ref-12`, `ref-18`, `ref-33`, `ref-77`).
 
 ## What Changes
 

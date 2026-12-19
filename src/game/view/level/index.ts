@@ -45,6 +45,7 @@ import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { propSpecsFor } from './props/tilesetProps';
+import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
@@ -163,6 +164,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let walls: WallPart | null = null;
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
+  let landmarkAnchor: LandmarkAnchorPart | null = null;
   let navPathfinder: NavPathfinder | null = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
@@ -171,8 +173,12 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   const build = async () => {
     const ids = neededSets(level, tileset);
+    const landmarkPromise = tier.detail ? createLandmarkAnchor(level, tileset) : Promise.resolve(null);
     const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
-    if (disposed) return;
+    if (disposed) {
+      void landmarkPromise.then((part) => part?.dispose());
+      return;
+    }
     const maps = new Map<SurfaceId, SurfaceMaps>();
     ids.forEach((id, i) => {
       const m = loaded[i];
@@ -192,8 +198,15 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     );
     // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
     const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
-    const loadedProps = await Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
-    if (disposed) return;
+    const [loadedProps, resolvedLandmark] = await Promise.all([
+      Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h))),
+      landmarkPromise,
+    ]);
+    if (disposed) {
+      resolvedLandmark?.dispose();
+      return;
+    }
+    landmarkAnchor = resolvedLandmark;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
     propSpecs.forEach(([kind, , , tint], idx) => {
       const tpl = loadedProps[idx];
@@ -231,6 +244,10 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     if (stations.mesh) {
       freezeStatic(stations.mesh);
       group.add(stations.mesh);
+    }
+    if (landmarkAnchor?.mesh) {
+      freezeStatic(landmarkAnchor.mesh);
+      group.add(landmarkAnchor.mesh);
     }
     navPathfinder = createNavPathfinder(floor.meshes);
     gameBus.emit('level:built', level);
@@ -308,6 +325,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       walls?.dispose();
       props?.dispose();
       stations?.dispose();
+      landmarkAnchor?.dispose();
       kitMat?.dispose();
       for (const m of extraMats) m.dispose();
       mask.dispose();

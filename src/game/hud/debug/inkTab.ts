@@ -8,6 +8,7 @@
  * lists them as buttons. "Visited" reads visit counts from the running story through the
  * read-only probe in src/game/story/probe.ts.
  */
+import { getStoryProbe } from '../../story/probe';
 import {
   forceCollide,
   forceLink,
@@ -20,8 +21,7 @@ import {
   select,
   zoom,
   zoomIdentity,
-} from 'd3';
-import { getStoryProbe } from '../../story/probe';
+} from '../character/d3Adapter';
 import { h, setText, svg } from '../dom';
 import { loadDevData } from './devData';
 import { asInkPayload, buildInkGraph, type InkGraph, type InkNode, searchInk } from './parsers';

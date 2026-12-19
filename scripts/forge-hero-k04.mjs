@@ -2,7 +2,7 @@
 /**
  * Deterministic Couture-Sci-Fi Hero Unit K-04 GLB Forge for Collex (`Collex-ri8`).
  *
- * Generates `public/assets/characters/hero_k04_couture.glb` matching `mood.md`,
+ * Generates `public/assets/characters/hero_k04_couture.glb` matching `MOOD.md`,
  * `DESIGN.md`, and `style-refs/NOTES.md` (`ref-48`..`ref-54`):
  *  - Lean 7.5-head realistic athletic proportions (~1.73m helmet top, +Y up, +Z front, minY = 0)
  *  - <= 12,000 triangles

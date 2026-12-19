@@ -23,7 +23,7 @@
 
 ## 5. Integration (other modules)
 
-- [ ] 5.1 Boot: create the director from `public/story/collex.json`, restore and save it with the game (built, no test: src/game/boot.ts, src/game/registry.ts, src/game/game.ts)
-- [ ] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices, interface decay from `progress()` (built, no test: src/game/hud/conversation.ts, src/game/hudSync.ts)
-- [ ] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open (built, no test: src/game/story/narrator.ts, src/game/game.ts)
-- [ ] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines (built, no test: src/game/story/narrator.ts, src/game/collapse.ts)
+- [x] 5.1 Boot: create the director from `public/story/collex.json`, restore and save it with the game (built, no test: src/game/boot.ts, src/game/registry.ts, src/game/game.ts)
+- [x] 5.2 HUD: show `StoryLine`s as barks and subtitles, title cards, conversations with choices, interface decay from `progress()` (built, no test: src/game/hud/conversation.ts, src/game/hudSync.ts)
+- [x] 5.3 Sim glue: build `StoryContext` each frame; call `due` on scene entry and `greet` on station open (built, no test: src/game/story/narrator.ts, src/game/game.ts)
+- [x] 5.4 Collapse sequence: read `ending()` and call `collapse()` for echo lines (built, no test: src/game/story/narrator.ts, src/game/collapse.ts)

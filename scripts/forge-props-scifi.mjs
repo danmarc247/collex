@@ -13,7 +13,7 @@
  *  7. scifi_patch_cable_rack.glb     (compact technician patch-cable side rack with pinpoint white LEDs, ref-15)
  *  8. scifi_vent_grate_box.glb       (heavy hexagonal-perforated industrial exhaust housing, ref-18)
  *
- * Every asset binds strictly to DESIGN.md color tokens and mood.md art direction.
+ * Every asset binds strictly to DESIGN.md color tokens and MOOD.md art direction.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,7 +33,7 @@ const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const TRI_BUDGET = 2000;
 
 // ---------------------------------------------------------------------------
-// DESIGN.md & mood.md PBR Material Palette
+// DESIGN.md & MOOD.md PBR Material Palette
 // ---------------------------------------------------------------------------
 const MATERIAL_SPECS = {
   voidBlack: { hex: '#040406', roughness: 0.9, metalness: 0.05 },

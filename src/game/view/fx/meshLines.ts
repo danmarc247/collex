@@ -2,7 +2,7 @@
  * WebGPU-native animated mesh lines using `Line2` + `LineGeometry` + `Line2NodeMaterial`.
  *
  * Built for gossamer telemetry filaments, tensile web strands, and directional telegraphs
- * (`mood.md` `ref-23` / `ref-34`) with zero GLSL and zero per-frame allocations in `update(time)`.
+ * (`MOOD.md` `ref-23` / `ref-34`) with zero GLSL and zero per-frame allocations in `update(time)`.
  */
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { Line2 } from 'three/addons/lines/webgpu/Line2.js';

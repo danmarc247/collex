@@ -7,7 +7,7 @@
  *  - 6 Boss Archetypes      -> public/assets/bosses/*.glb    (<= 6,000 tris each)
  *  - 6 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
  *
- * Every asset binds strictly to DESIGN.md color tokens and mood.md art direction
+ * Every asset binds strictly to DESIGN.md color tokens and MOOD.md art direction
  * (brutalist chiaroscuro, couture-sci-fi silhouettes, zero medieval tropes).
  */
 import { execFileSync } from 'node:child_process';

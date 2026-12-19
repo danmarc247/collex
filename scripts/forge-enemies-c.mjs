@@ -42,7 +42,7 @@ const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const TRI_BUDGET = 4000;
 
 // ---------------------------------------------------------------------------
-// DESIGN.md + mood.md PBR Material Palette
+// DESIGN.md + MOOD.md PBR Material Palette
 // ---------------------------------------------------------------------------
 const MATERIAL_SPECS = {
   porcelainCeramic: { color: '#F5F5F7', roughness: 0.1, metalness: 0.06 },

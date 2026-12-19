@@ -8,15 +8,15 @@
 | Category | Directory / Source | Count | Disk Footprint | Notes |
 |---|---|---:|---:|---|
 | Bespoke Murals | `public/assets/murals/` | 7 | 1.28 MB | Embedded sector projection murals (WebP) |
-| Scanned PBR Texture Sets | `public/assets/textures/` | 24 (72 maps) | 10.75 MB | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |
+| Scanned PBR Texture Sets | `public/assets/textures/` | 28 (84 maps) | 12.47 MB | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |
 | Installments & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
-| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 11 GLBs (+ Unit K-04 rig) | 2.34 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
+| Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 14 GLBs (+ Unit K-04 rig) | 2.64 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
 | Weapons | `public/assets/weapons/` | 5 | 135.8 KB | Industrial sci-fi hardware (Meshopt GLB) |
 | Installment Bosses | `public/assets/bosses/` | 6 | 179.1 KB | 5 Installment Sovereigns + Finale Sovereign |
 | Enemy Archetypes | `public/assets/enemies/` | 17 | 0.73 MB | Hard-surface & bio-mechanical combat units |
 | Biome Landmarks | `public/assets/landmarks/` | 22 | 0.57 MB | Monumental focal structures per sector |
-| Environment Props | `public/assets/props/` | 34 | 5.31 MB | 26 Poly Haven CC0 props + 8 Sci-Fi custom props |
-| **Total Packaged Assets** | `public/assets/` | **174 files** | **21.29 MB** | WebGPU + WebGL 2 compatible |
+| Environment Props | `public/assets/props/` | 42 | 7.70 MB | 26 Poly Haven CC0 props + 8 Sci-Fi custom props |
+| **Total Packaged Assets** | `public/assets/` | **197 files** | **25.71 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. Bespoke Murals (`public/assets/murals/`)
 
@@ -34,10 +34,14 @@ All **7** bespoke WebP murals used for sector projection walls and landmark mono
 
 ## 3. Scanned PBR Surface Library (`public/assets/textures/`)
 
-Color map previews across all **24** PBR texture sets (72 WebP maps: `_color`, `_normal`, `_orm`):
+Color map previews across all **28** PBR texture sets (84 WebP maps: `_color`, `_normal`, `_orm`):
 
 | Color Map Preview | Surface ID | Tile Scale | Maps | Set Size | Assigned Floor / Wall Tilesets |
 |---|---|---:|---|---:|---|
+| ![acg_extra_Concrete042C](public/assets/textures/acg_extra_Concrete042C_color.webp) | `acg_extra_Concrete042C` | custom | `color / normal / orm` | 644.0 KB | Supplemental PBR scan |
+| ![acg_extra_DiamondPlate008C](public/assets/textures/acg_extra_DiamondPlate008C_color.webp) | `acg_extra_DiamondPlate008C` | custom | `color / normal / orm` | 506.9 KB | Supplemental PBR scan |
+| ![acg_extra_Metal024](public/assets/textures/acg_extra_Metal024_color.webp) | `acg_extra_Metal024` | custom | `color / normal / orm` | 365.6 KB | Supplemental PBR scan |
+| ![acg_extra_Tiles140](public/assets/textures/acg_extra_Tiles140_color.webp) | `acg_extra_Tiles140` | custom | `color / normal / orm` | 250.9 KB | Supplemental PBR scan |
 | ![asphalt](public/assets/textures/asphalt_color.webp) | `asphalt` | 2m | `color / normal / orm` | 1148.6 KB | Floor: `projection_sanctuary`, `hub_foundry`, `hub_gallery` |
 | ![concrete_floor](public/assets/textures/concrete_floor_color.webp) | `concrete_floor` | 2m | `color / normal / orm` | 572.6 KB | Kit / Architectural detail |
 | ![concrete_wall](public/assets/textures/concrete_wall_color.webp) | `concrete_wall` | 2m | `color / normal / orm` | 537.5 KB | Kit / Architectural detail |
@@ -129,6 +133,9 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `heretic.glb` | `heretic` | 2.17m | Base humanoid skeletal unit rig | 104.5 KB |
 | `hero_k04_couture.glb` | `unit_k04_hero` | 1.73m | Couture-sci-fi Unit K-04 hero GLB (ceramic visor, carapace coat, alloy pauldron) | 165.2 KB |
 | `merchant.glb` | `merchant` | 2.31m | Base humanoid skeletal unit rig | 102.0 KB |
+| `op_optics_tech.glb` | `op_optics_tech` | — | Base humanoid skeletal unit rig | 106.0 KB |
+| `op_quartermaster.glb` | `op_quartermaster` | — | Base humanoid skeletal unit rig | 109.7 KB |
+| `op_telemetry_archivist.glb` | `op_telemetry_archivist` | — | Base humanoid skeletal unit rig | 96.9 KB |
 | `runner.glb` | `runner` | 2.17m | Base humanoid skeletal unit rig | 122.5 KB |
 | `standin.glb` | `standin` | 2.17m | Base humanoid skeletal unit rig | 117.5 KB |
 | `supervisor.glb` | `supervisor` | 2.19m | Base humanoid skeletal unit rig | 97.8 KB |
@@ -203,10 +210,18 @@ Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** 
 | `triptych_monolith.glb` | `hub_gallery`, `triptych_monolith` | 11.5 KB |
 | `voronoi_coral_column.glb` | `bloom_gallery` | 33.5 KB |
 
-### 5.6 Environment & Sector Props (34 GLBs in `public/assets/props/`)
+### 5.6 Environment & Sector Props (42 GLBs in `public/assets/props/`)
 
 | File | Family | Tileset Slot Assignments | Size |
 |---|---|---|---:|
+| `ph_b3_fire_hydrant.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 277.1 KB |
+| `ph_b3_hand_truck.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 503.1 KB |
+| `ph_b3_industrial_storage_cart.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 245.3 KB |
+| `ph_b3_korean_public_payphone_01.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 218.3 KB |
+| `ph_b3_metal_tool_chest.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 265.3 KB |
+| `ph_b3_portable_generator.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 431.9 KB |
+| `ph_b3_portable_welding_cart.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 256.6 KB |
+| `ph_b3_power_box_01.glb` | Poly Haven CC0 | Standalone sci-fi kit prop | 244.2 KB |
 | `ph_Barrel_01.glb` | Poly Haven CC0 | 7 tileset slots (barrel) | 334.3 KB |
 | `ph_Barrel_02.glb` | Poly Haven CC0 | 7 tileset slots (barrel) | 156.6 KB |
 | `ph_barrel_03.glb` | Poly Haven CC0 | 4 tileset slots (barrel, barrel_red) | 87.1 KB |

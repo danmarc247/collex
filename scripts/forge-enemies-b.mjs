@@ -15,7 +15,7 @@
  *        -> npx gltf-transform validate (0 errors)
  *
  * Strictly <= 4,000 tris each, ground-center pivot, +Y up, +Z front,
- * zero medieval tropes, bound to mood.md & DESIGN.md tokens.
+ * zero medieval tropes, bound to MOOD.md & DESIGN.md tokens.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

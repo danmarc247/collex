@@ -1,6 +1,6 @@
 ## Approach
 
-Use pooled `THREE.Sprite` billboards backed by `SpriteNodeMaterial` and pre-allocated `512×128` `CanvasTexture` surfaces in `src/game/view/fx/worldText.ts`, avoiding legacy `ShaderMaterial` / `onBeforeCompile` and avoiding runtime texture allocation. Styling follows `DESIGN.md` tokens (`Inter` bold for numbers, `IBM Plex Mono` bold inside `#000000` redaction backing bars for events, `TIER_COLORS` for Tier 3–6 drops) and `mood.md` (`ref-30.jpg` clinical redaction tags).
+Use pooled `THREE.Sprite` billboards backed by `SpriteNodeMaterial` and pre-allocated `512×128` `CanvasTexture` surfaces in `src/game/view/fx/worldText.ts`, avoiding legacy `ShaderMaterial` / `onBeforeCompile` and avoiding runtime texture allocation. Styling follows `DESIGN.md` tokens (`Inter` bold for numbers, `IBM Plex Mono` bold inside `#000000` redaction backing bars for events, `TIER_COLORS` for Tier 3–6 drops) and `MOOD.md` (`ref-30.jpg` clinical redaction tags).
 
 ## Applicable Skills and Rules
 

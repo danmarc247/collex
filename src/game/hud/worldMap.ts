@@ -8,12 +8,17 @@
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
+import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { INSTALLMENTS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { createDialog } from './dialog';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
 
 export const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+
+export function sectorDispatch(installment: number, idx = 0): string {
+  return generateSectorLore(installment * 31 + idx, idx);
+}
 
 export function buildDeployUrl(search: string, scene: string, tileset: TilesetId): string {
   const params = new URLSearchParams(search);
@@ -72,6 +77,7 @@ export function createWorldMap(intents?: HudIntents) {
     for (const inst of INSTALLMENTS) {
       const hubTs = TILESETS[inst.hub];
       const sceneForInst = sceneForInstallment(inst.installment);
+      const instLore = sectorDispatch(inst.installment, 0);
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
@@ -81,6 +87,7 @@ export function createWorldMap(intents?: HudIntents) {
         {
           type: 'button',
           class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''}`.trim(),
+          title: sectorDispatch(inst.installment, 1),
         },
         h(
           'div',
@@ -99,7 +106,7 @@ export function createWorldMap(intents?: HudIntents) {
 
       // Zones + Finale
       const allZones = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
-      for (const zid of allZones) {
+      for (const [zoneIdx, zid] of allZones.entries()) {
         const ts = TILESETS[zid];
         const eco = TILESET_ECOLOGIES[zid];
         const isFinale = zid === inst.finale;
@@ -112,6 +119,7 @@ export function createWorldMap(intents?: HudIntents) {
           {
             type: 'button',
             class: `wm-node ${isFinale ? 'wm-node-finale' : ''} ${isActive ? 'is-active' : ''}`.trim(),
+            title: sectorDispatch(inst.installment, zoneIdx + 2),
           },
           h(
             'div',
@@ -136,14 +144,37 @@ export function createWorldMap(intents?: HudIntents) {
         nodes.push(node);
       }
 
-      cols.push(
-        h(
-          'section',
-          { class: 'wm-installment' },
-          h('h4', { class: 'wm-inst-title mono', text: inst.name }),
-          h('div', { class: 'wm-chain' }, ...nodes),
-        ),
+      const loreEl = h('div', {
+        class: 'wm-lore mono muted',
+        title: instLore,
+        text: instLore,
+      });
+      loreEl.style.fontSize = '9.5px';
+      loreEl.style.lineHeight = '1.25';
+      loreEl.style.opacity = '0.74';
+      loreEl.style.whiteSpace = 'nowrap';
+      loreEl.style.overflow = 'hidden';
+      loreEl.style.textOverflow = 'ellipsis';
+
+      const instHeader = h(
+        'header',
+        { class: 'wm-inst-head', title: instLore },
+        h('h4', { class: 'wm-inst-title mono', text: inst.name }),
+        loreEl,
       );
+      instHeader.style.display = 'flex';
+      instHeader.style.flexDirection = 'column';
+      instHeader.style.gap = '4px';
+      instHeader.style.minWidth = '0';
+
+      const section = h(
+        'section',
+        { class: 'wm-installment' },
+        instHeader,
+        h('div', { class: 'wm-chain' }, ...nodes),
+      );
+      section.style.minWidth = '0';
+      cols.push(section);
     }
     grid.replaceChildren(...cols);
   }

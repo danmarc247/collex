@@ -22,7 +22,7 @@ const DELAY_MS = 1050;
 
 /**
  * Four CC0 Poly Haven 1K textures not already in `public/assets/textures/`
- * chosen to match `mood.md` (Noir Telemetry & Brutalist Chiaroscuro):
+ * chosen to match `MOOD.md` (Noir Telemetry & Brutalist Chiaroscuro):
  * - metal_grate_rusty: industrial perforated/corroded metal grating
  * - ribbed_concrete_wall: grooved vertical brutalist concrete
  * - clean_asphalt: dark grey fine-grained asphalt

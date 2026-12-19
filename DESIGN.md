@@ -129,7 +129,7 @@ components:
 
 # Collex Design System (`DESIGN.md`)
 
-> **Perceptual Upstream Brief:** See [`mood.md`](mood.md) (authored via `mood-protocol`) and the visual archive in `style-refs/` (`ref-01.jpg`–`ref-79.jpg` + `anti-01-waving-shader-slop.jpg`). Every token below is anchored to that moodboard and synchronized with `src/game/hud/hud.css`, `src/sim/items/tuning.ts`, and `src/game/view/level/tilesets.ts`.
+> **Perceptual Upstream Brief:** See [`MOOD.md`](MOOD.md) (authored via `mood-protocol`) and the visual archive in `style-refs/` (`ref-01.jpg`–`ref-79.jpg` + `anti-01-waving-shader-slop.jpg`). Every token below is anchored to that moodboard and synchronized with `src/game/hud/hud.css`, `src/sim/items/tuning.ts`, and `src/game/view/level/tilesets.ts`.
 
 ## Overview
 
@@ -233,11 +233,12 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **Do** keep UI animations logarithmic (`expo.out`), restrained, and automatically disabled in `?test=1` and `prefers-reduced-motion`.
 - **Do** use the exact 6-tier ARPG rarity colors (`#E8E8E8`, `#36D96A`, `#3B8CFF`, `#B455FF`, `#FF8A1F`, `#FF2442`) everywhere items appear.
 - **Do** keep `src/sim/` 100% pure (zero Three.js, zero DOM, deterministic fixed `1/60s` steps) and `three/webgpu` + `three/tsl` as the sole renderer.
-- **Do** pair `DESIGN.md` with `mood.md` before making any visual, lighting, shader, or HUD decision.
+- **Do** pair `DESIGN.md` with `MOOD.md` before making any visual, lighting, shader, or HUD decision.
 
 ### Don't
 - **Don't** turn floors or walls into noisy waving, rainbow, or psychedelic shader demos (see `style-refs/anti-01-waving-shader-slop.jpg`).
 - **Don't** render translucent floors or a visible undercity beneath walkable terrain — unwalkable space is solid `#000000` matte void.
+- **Don't** fall back on glossy/clean mainstream sci-fi clichés (plastic armor, sterile glowing panels, neon-wash ambient light, generic cyberpunk tubes) — keep every material weathered, brutalist, gritty, and tactile (`MOOD.md`, `Collex-2hx`).
 - **Don't** use chunky cartoon or medieval meshes/weapons anywhere in the game.
 - **Don't** use film-set / movie / "cut" / "take" / "director" / "greenroom" terminology or leak early unreality hints in UI, docs, or Installments I–II.
 - **Don't** reference other games or franchises in code, docs, commits, or game text.

@@ -29,6 +29,7 @@ import { createHotbar } from './hotbar';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
+import { createOverlayController } from './overlayMachine';
 import type { Part } from './part';
 import { createPrompt } from './prompt';
 import { createSettings } from './settings';
@@ -137,9 +138,10 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     loot,
   ];
 
-  // Overlay state kept by the HUD.
-  let inventoryOpen = false;
-  let settingsOpen = false;
+  // Overlay state kept by the HUD via XState v5 overlay machine.
+  const overlay = createOverlayController();
+  const isInventoryOpen = () => overlay.state === 'inventory';
+  const isSettingsOpen = () => overlay.state === 'settings';
   let flow = store.getState().flow;
   let station = store.getState().openStation;
 
@@ -181,23 +183,32 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     collapseOverlay.el,
   );
 
+  let prevOverlay = overlay.state;
+  const unsubscribeOverlay = overlay.subscribe((next) => {
+    if (next === prevOverlay) return;
+    const prev = prevOverlay;
+    prevOverlay = next;
+    if (prev === 'inventory' && next !== 'inventory') inventory.setOpen(false);
+    if (next === 'inventory') {
+      inventory.setOpen(true);
+      inventory.update(store.getState());
+    }
+    if (prev === 'settings' && next !== 'settings') settings.setOpen(false);
+    if (next === 'settings') settings.setOpen(true);
+  });
+
   function setInventory(open: boolean): void {
-    if (open === inventoryOpen) return;
-    inventoryOpen = open;
-    inventory.setOpen(open);
-    if (open) inventory.update(store.getState());
+    overlay.send({ type: 'TOGGLE_INVENTORY', open });
   }
   const rerender = () => render(store.getState());
   function setSettings(open: boolean): void {
-    if (open === settingsOpen) return;
-    settingsOpen = open;
-    settings.setOpen(open);
+    overlay.send({ type: 'TOGGLE_SETTINGS', open });
   }
 
   function render(s: HudState): void {
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
-      if (s.flow !== 'playing') setInventory(false);
+      if (s.flow !== 'playing') overlay.send({ type: 'FLOW_LEFT_PLAY' });
       if (s.flow === 'playing' || s.flow === 'dead') setSettings(false);
       flow = s.flow;
     }
@@ -213,6 +224,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     setHidden(fps, !(s.fps > 0));
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
+    const settingsOpen = isSettingsOpen();
     title.setOpen(s.flow === 'title' && !settingsOpen);
     pause.setOpen(s.flow === 'paused' && !settingsOpen);
     dead.dialog.setOpen(s.flow === 'dead');
@@ -246,8 +258,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       (e.key === 'm' || e.key === 'M') &&
       !e.defaultPrevented &&
       store.getState().flow === 'playing' &&
-      !inventoryOpen &&
-      !settingsOpen &&
+      !isInventoryOpen() &&
+      !isSettingsOpen() &&
       !worldMap.isOpen() &&
       !debugAtlas.isOpen()
     ) {
@@ -259,8 +271,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       (e.key === 'n' || e.key === 'N') &&
       !e.defaultPrevented &&
       store.getState().flow === 'playing' &&
-      !inventoryOpen &&
-      !settingsOpen &&
+      !isInventoryOpen() &&
+      !isSettingsOpen() &&
       !debugAtlas.isOpen()
     ) {
       worldMap.toggle();
@@ -273,13 +285,13 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       debugAtlas.setOpen(false);
     } else if (worldMap.isOpen()) {
       worldMap.setOpen(false);
-    } else if (settingsOpen) {
-      intentsClose(() => setSettings(false));
+    } else if (isSettingsOpen()) {
+      intentsClose(() => overlay.send({ type: 'CLOSE' }));
     } else if (station && station !== 'exit' && s.flow === 'playing') {
       ui.sound('close');
       intents.openStation(null);
-    } else if (inventoryOpen) {
-      intentsClose(() => setInventory(false));
+    } else if (isInventoryOpen()) {
+      intentsClose(() => overlay.send({ type: 'CLOSE' }));
     } else if (s.flow === 'playing') {
       intents.flow('pause');
     } else if (s.flow === 'paused') {
@@ -302,6 +314,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   return {
     dispose() {
       unsubscribe();
+      unsubscribeOverlay();
+      overlay.dispose();
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
       minimap.dispose?.();
@@ -318,9 +332,9 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       const inCollapse = (s.collapsePhase ?? 'idle') !== 'idle';
       return (
         s.flow !== 'playing' ||
-        inventoryOpen ||
+        isInventoryOpen() ||
         (s.openStation !== null && s.openStation !== 'exit') ||
-        settingsOpen ||
+        isSettingsOpen() ||
         worldMap.isOpen() ||
         debugAtlas.isOpen() ||
         inConv ||
@@ -330,7 +344,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
-      setInventory(open ?? !inventoryOpen);
+      overlay.send({ type: 'TOGGLE_INVENTORY', open });
       rerender();
     },
   };

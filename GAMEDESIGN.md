@@ -1,6 +1,6 @@
 # COLLEX — Game Design & Visual Architecture Document
 
-> **Terminology Standard:** The campaign is divided into **5 Installments** (Installments I–V). Playable areas are called **Zones** (never "missions"). Safe areas are **Hubs** (`Greenroom-04`).
+> **Terminology Standard:** The campaign is divided into **5 Installments** (Installments I–V). Playable areas are called **Zones** (never "missions"). Safe areas are **Hubs** (`Outpost-04`). Canonical design tokens live in [`DESIGN.md`](DESIGN.md) and perceptual art direction in [`MOOD.md`](MOOD.md).
 
 ---
 
@@ -8,7 +8,7 @@
 
 **COLLEX** is a single-player, top-down hexagonal action RPG set in **Sector Zero** — a rain-soaked, avant-garde brutalist megastructure where stark monochrome architectural spaces collide with violent mixed-media combat paint, luminous projection walls, and clinical Swiss telemetry.
 
-- **Protagonist:** Unit K-04 — a lean, gaunt, monochrome-veiled enforcer (`style-refs/ref-01.jpg`) wielding industrial tools, pneumatic weapons, and exotic stage equipment.
+- **Protagonist:** Unit K-04 — a lean, gaunt, monochrome-veiled operative (`style-refs/ref-01.jpg`) wielding weathered industrial tools, pneumatic weapons, and brutalist acoustic/rail hardware — leaving clean/glossy mainstream sci-fi tropes behind.
 - **Hybrid World Architecture:** Combines **statically authored Hubs & landmark anchor rooms** with **procedurally generated hexagonal Zones** (true pointy-top odd-r hex tiling across geometry, navigation, collision, floor masks, and circular radar).
 - **Audio Mandate:** Layered procedural ambience, reverb, delay, and kinetic spatial effects only. **No music** is generated or bundled.
 
@@ -17,19 +17,19 @@
 ## 2. Master Palette & Design System
 
 ### Overall Palette Architecture
-All **16 Zone Tilesets** (plus the `Greenroom-04` Hub) derive from one unified **Master Palette System** with per-tileset hue skews, luminance inversions (pitch-black noir vs. high-key alabaster white), and accent shifts:
+All **16 Zone Tilesets** (plus the 5 `Outpost-04` Hub variants) derive from one unified **Master Palette System** (`DESIGN.md` + `MOOD.md`) with per-tileset hue skews, luminance inversions (pitch-black noir vs. high-key alabaster white), and harsh, weathered brutalist materiality:
 
-- **Noir Anchor:** `#000000` pitch-black shadow void, `#14161a` wet concrete, `#f5f5f7` blown-out white speculars.
+- **Noir Anchor:** `#000000` pitch-black shadow void, `#14161a` wet corroded concrete, `#f5f5f7` blown-out white speculars.
 - **High-Key Inversion (Installment IV):** `#f4f4f6` alabaster/vellum void with `#111113` crisp ink geometry.
 - **Signal Accents (Skewed per Installment):**
-  - Arterial Crimson (`#ff2442`) — hostility, tracking boxes, danger, Installment I/III/V accents.
-  - Ice Cyan (`#38f2ff`) — projection rivers, cellular media walls, Hub sanctuary.
-  - Sodium Amber / Honey Gold (`#f2a840` / `#ffb824`) — Installment II lightboxes, ferrofluid, golden spores.
-  - Periwinkle / Lilac / Ultraviolet (`#d6b0ff` / `#9842e8`) — Installment III bloom walls & triptych overhead rigs.
-  - Prussian Cobalt (`#123e88`) — cyanotype vaults & storm chasms.
+  - Arterial Crimson (`#FF2442`) — hostility, tracking boxes, danger, Installment I/III/V accents.
+  - Telemetry Cyan (`#18E0D0` / `#D4F4FF`) — projection rivers, cellular media walls, Hub sanctuary.
+  - Sodium Amber / Ochre (`#FFB347` / `#C8A258`) — Installment II lightboxes, ferrofluid, golden spores.
+  - Ultraviolet (`#B088FF`) — Installment III bloom walls & triptych overhead rigs.
+  - Prussian Cobalt (`#102854`) — cyanotype vaults & storm chasms.
 
 ### Clinical Swiss UI & Typography
-- **Title Display:** `Newsreader` (editorial serif) centered over a live, breathing 3D Splintered-Web tensile sculpture (`#000` void).
+- **Title Display:** `Bodoni Moda` (editorial serif) centered over a live, breathing 3D Splintered-Web tensile sculpture (`#000` void).
 - **HUD Numerals & Headers:** `Inter` (`200`–`500`, `tabular-nums`) for large ultra-light counters and clean headers.
 - **Telemetry & Micro-Type:** `IBM Plex Mono` (`300`–`500`) for coordinates, status tags, hex readouts, and action keys.
 - **Chrome & Radar:** 1px hairline monochrome frames (`#000` / `#fff` / `#888`), diagonal crosshatched charcoal modal backdrops with minimalist `sine / square / triangle` waveform glyphs, solid redaction-block tier pills, and a pure-black **circular `N / E / S / W` vector telemetry radar**.
@@ -44,7 +44,7 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 3. Visually matched enemies (sheared monochrome humanoids, filigree elites, symmetrical Rorschach horned bosses, red-tracked translucent medusa anomalies, or pure ink silhouettes)
 4. Variations of friendly operators, modular consoles, portals, and stations
 
-### Hub — `Greenroom-04`
+### Hub — `Outpost-04`
 - **Tileset:** `projection_sanctuary`
 - **Visual Ecosystem:** Pitch-black mirror-wet hex floor crossed by flowing cyan light rivers; towering walls radiating cascading cyan waterfalls and blooming magenta/gold particle clusters; dark-silhouette technicians hunched over tangled modular patch-bay consoles lit by gooseneck lamps; circular Turing reaction-diffusion portal medallion.
 
@@ -82,7 +82,7 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 | 13 | `splintered_web` | Matte `#0a0a0c` stepped CAD-wireframe hex vaults laced with living animated white radial tensile filaments & pulsing Voronoi fracture seams | Fractured tensile-web silhouettes + filigree Elites |
 | 14 | `astrolabe_abyss` | Obsidian hexes etched with concentric hairline white astrolabe rings & radial triangulation rays, split cerulean-violet & golden-ochre cloud chasm with drifting white flocks | Red-tracked translucent medusa anomalies + sheared humanoids |
 | 15 | `synaptic_cortex` | Glossy obsidian folded hex ridges dusted with warm gold micro-sparks, glowing white synaptic node-webs, iridescent horizontally-streaked chromatic bokeh orbs | Bioluminescent medusa swarms + horned Rorschach Elites |
-| 16 | `wet_room_finale` | **Installment V Final Boss Stage:** Flooded mirror-black soundstage hexes, blinding vertical-scanline & triptych monolith backdrop, concentric grainy arc-ring arena floor, stark white/crimson rain streaks | Full Ensemble & symmetrical Rorschach Boss climax |
+| 16 | `wet_room_finale` | **Installment V Final Boss Stage:** Flooded mirror-black concrete hall hexes, monumental split-monolith cutouts opening onto sunlit sky and calm water (`ref-71.jpg`), concentric grainy arc-ring arena floor | Full Ensemble & End Boss climax (`ref-65`, `ref-66`) |
 
 ---
 
@@ -90,7 +90,7 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 
 - **Movement & Controls:** Responsive top-down ARPG controls (LMB move/attack/interact, RMB/Shift+LMB stationary attack, WASD direct movement, Space cursor-aimed dodge, full W3C Gamepad twin-stick support) with 4-pass exact circle-vs-hexagon collision.
 - **Permanent Expressionist Paint:** Combat hits and heavy weapons spray layered, scraped mixed-media pigment smears (arterial crimson, acid green, chalk white, deep violet, black) permanently onto the hex floor.
-- **Equipment & Economy:** 6 progression tiers (Issue → Field-Modified → Contraband → Auteur Relics → 3-Socket Director's Cuts → Corrupted Paradox gear) calibrated via Scrip, Tape & Bolts, and Redactions at the Hub stations.
+- **Equipment & Economy:** 6 canonical ARPG progression tiers (`Common` `#E8E8E8` → `Uncommon` `#36D96A` → `Rare` `#3B8CFF` → `Epic` `#B455FF` → `Legendary` `#FF8A1F` → `Artifact` `#FF2442`) with fixed-level items salvaged for **Scrip**, **Alloy**, and **Cipher Keys** at `Outpost-04` Hub stations.
 
 ---
 
@@ -108,7 +108,7 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
   4. **High** — full regional shaders, focal-panel projections, bloom, reflections.
   5. **Ultra High (Default)** — full 5-tier quality across all 16 Zone tilesets & 5 Hub variants.
 
-### 5 Distinct Hub Variants (`Greenroom-04` per Installment)
+### 5 Distinct Hub Variants (`Outpost-04` per Installment)
 - **Hub I (`projection_sanctuary`):** Ice-cyan light rivers & cascading magenta/gold projection walls.
 - **Hub II (`hub_foundry`):** Sodium-amber light rivers, monochrome scanline monoliths & mullioned lightbox chasm.
 - **Hub III (`hub_gallery`):** Ultraviolet/lilac bloom projection panels & crimson/cyan ink chasm.
@@ -126,4 +126,4 @@ Every regional tileset fields its own visually and behaviourally distinct enemy 
 | **Core (Small–Medium)** | 5–7 species | 3–5 | Tactical squads (horizontally-sheared humanoids `ref-13`, UV dancers `ref-41`, ranged flare-techs, drifter medusas `ref-26`) |
 | **Heavy Solo (Large)** | 3–5 species | 1 (solo) | Commanding lone threats (plate juggernauts, giant Fresnel medusa bells, Voronoi bone-constructs `ref-21`) |
 | **Rare Elite (Very Large)** | 1–3 species | 1 (rare) | Towering champions wrapped in orbiting black-and-white calligraphic filigree (`ref-24`) & redaction auras |
-| **Boss (Super-Large)** | 1 species | 1 (climax) | Monumental centerpiece — e.g., Symmetrical Chrome-White Rorschach Horned Sovereign (`ref-32`) |
+| **Boss (Super-Large)** | 6 distinct Installment archetypes (`ref-55`–`ref-60`) + End Boss (`ref-65`, `ref-66`) | 1 (climax) | Monumental centerpiece — biome-matched sovereigns culminating in the multi-phase End Boss |

@@ -19,7 +19,7 @@ A `TILESET_FLOOR` table SHALL map every entry in `TILESETS` (all 21 tilesets acr
 - **THEN** `releaseFloorSet('ph_hangar_concrete')` decrements the reference count to 0 and disposes its three GPU textures without throwing
 
 ### Requirement: Chiaroscuro dark-biome lighting and solid opaque void
-For tilesets with `whiteMode: false`, ambient hemisphere fill and `scene.environmentIntensity` SHALL stay low enough that unlit hexes recede into deep shadow while normal-mapped wet puddles and PCF key/local pool lights define floor relief (`DESIGN.md`, `mood.md` `ref-12`). Unwalkable exterior space and wall tops SHALL remain pure `#000000` matte void (`ref-77`), and `whiteMode: true` tilesets SHALL retain high-key alabaster lighting (`ref-20`).
+For tilesets with `whiteMode: false`, ambient hemisphere fill and `scene.environmentIntensity` SHALL stay low enough that unlit hexes recede into deep shadow while normal-mapped wet puddles and PCF key/local pool lights define floor relief (`DESIGN.md`, `MOOD.md` `ref-12`). Unwalkable exterior space and wall tops SHALL remain pure `#000000` matte void (`ref-77`), and `whiteMode: true` tilesets SHALL retain high-key alabaster lighting (`ref-20`).
 
 #### Scenario: Dark vs high-key biome contrast
 - **WHEN** `corroded_noir` (`whiteMode: false`) and `white_void` (`whiteMode: true`) are rendered in `LevelView`

@@ -42,7 +42,7 @@ Every subagent prompt MUST state:
 1. Exact owned file paths (strict boundary — never touch unowned files).
 2. `NEVER run git commit` — only the lead reviews, verifies, and commits.
 3. Verify owned files before returning (`npm run typecheck`, `npx biome check <owned>`, relevant `vitest` / `gltf-transform validate`).
-4. Check all visual/asset outputs against `mood.md` (and `style-refs/anti-01-waving-shader-slop.jpg`) and `DESIGN.md`.
+4. Check all visual/asset outputs against `MOOD.md` (and `style-refs/anti-01-waving-shader-slop.jpg`) and `DESIGN.md`.
 
 ## 4. Rolling Parallel Grinding Pool (No Wave Barriers)
 

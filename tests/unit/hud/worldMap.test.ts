@@ -1,5 +1,12 @@
-import { describe, expect, test } from 'vitest';
-import { buildDeployUrl, formatZoneTag, hexCss, sceneForInstallment } from '../../../src/game/hud/worldMap';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  buildDeployUrl,
+  createWorldMap,
+  formatZoneTag,
+  hexCss,
+  sceneForInstallment,
+  sectorDispatch,
+} from '../../../src/game/hud/worldMap';
 import { INSTALLMENTS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 
@@ -137,5 +144,219 @@ describe('World Sector Atlas — tag and swatch formatting', () => {
     expect(hexCss(0x00ff44)).toBe('#00ff44');
     expect(hexCss(0x38f2ff)).toBe('#38f2ff');
     expect(hexCss(0xffffff)).toBe('#ffffff');
+  });
+});
+
+interface FakeElement {
+  tagName: string;
+  className: string;
+  textContent: string | null;
+  hidden: boolean;
+  children: FakeElement[];
+  parentElement: FakeElement | null;
+  attrs: Map<string, string>;
+  style: Record<string, string> & {
+    getPropertyValue(prop: string): string;
+    setProperty(prop: string, value: string): void;
+    removeProperty(prop: string): void;
+  };
+  classList: {
+    contains(cls: string): boolean;
+    toggle(cls: string, force?: boolean): boolean;
+  };
+  setAttribute(name: string, value: string): void;
+  getAttribute(name: string): string | null;
+  hasAttribute(name: string): boolean;
+  removeAttribute(name: string): void;
+  append(...nodes: (FakeElement | string)[]): void;
+  replaceChildren(...nodes: FakeElement[]): void;
+  addEventListener(): void;
+  focus(): void;
+  closest(selector: string): FakeElement | null;
+  querySelectorAll(selector: string): FakeElement[];
+}
+
+function installFakeDom(): void {
+  class StubElement implements FakeElement {
+    tagName: string;
+    className = '';
+    textContent: string | null = null;
+    hidden = false;
+    children: FakeElement[] = [];
+    parentElement: FakeElement | null = null;
+    attrs = new Map<string, string>();
+    style: FakeElement['style'];
+    classList: FakeElement['classList'];
+
+    constructor(tagName: string) {
+      this.tagName = tagName.toUpperCase();
+      const props = new Map<string, string>();
+      this.style = new Proxy(
+        {
+          getPropertyValue: (p: string) => props.get(p) ?? '',
+          setProperty: (p: string, v: string) => {
+            props.set(p, v);
+          },
+          removeProperty: (p: string) => {
+            props.delete(p);
+          },
+        } as FakeElement['style'],
+        {
+          set(target, prop, value) {
+            if (typeof prop === 'string') props.set(prop, String(value));
+            Reflect.set(target, prop, value);
+            return true;
+          },
+          get(target, prop) {
+            if (typeof prop === 'string' && !(prop in target)) return props.get(prop) ?? '';
+            return Reflect.get(target, prop);
+          },
+        },
+      );
+      this.classList = {
+        contains: (cls: string) => this.className.split(/\s+/).includes(cls),
+        toggle: (cls: string, force?: boolean) => {
+          const parts = new Set(this.className.split(/\s+/).filter(Boolean));
+          const on = force ?? !parts.has(cls);
+          if (on) parts.add(cls);
+          else parts.delete(cls);
+          this.className = [...parts].join(' ');
+          return on;
+        },
+      };
+    }
+
+    setAttribute(name: string, value: string): void {
+      this.attrs.set(name, value);
+    }
+    getAttribute(name: string): string | null {
+      return this.attrs.get(name) ?? null;
+    }
+    hasAttribute(name: string): boolean {
+      return this.attrs.has(name);
+    }
+    removeAttribute(name: string): void {
+      this.attrs.delete(name);
+    }
+    append(...nodes: (FakeElement | string)[]): void {
+      for (const n of nodes) {
+        if (typeof n === 'string') continue;
+        n.parentElement = this;
+        this.children.push(n);
+      }
+    }
+    replaceChildren(...nodes: FakeElement[]): void {
+      this.children = [];
+      this.append(...nodes);
+    }
+    addEventListener(): void {}
+    focus(): void {}
+    closest(selector: string): FakeElement | null {
+      if (selector === '[hidden]') {
+        let cur: FakeElement | null = this;
+        while (cur) {
+          if (cur.hidden) return cur;
+          cur = cur.parentElement;
+        }
+      }
+      return null;
+    }
+    querySelectorAll(selector: string): FakeElement[] {
+      const out: FakeElement[] = [];
+      const classMatch = selector.startsWith('.') ? selector.slice(1) : null;
+      const visit = (node: FakeElement) => {
+        for (const child of node.children) {
+          if (classMatch) {
+            if (child.classList.contains(classMatch)) out.push(child);
+          } else if (selector.includes('button') && child.tagName === 'BUTTON') {
+            out.push(child);
+          }
+          visit(child);
+        }
+      };
+      visit(this);
+      return out;
+    }
+  }
+
+  const body = new StubElement('body');
+  vi.stubGlobal('HTMLElement', StubElement);
+  vi.stubGlobal('document', {
+    activeElement: body,
+    body,
+    createElement: (tag: string) => new StubElement(tag),
+    querySelector: () => null,
+  });
+}
+
+describe('World Sector Atlas — deterministic Tracery telemetry dispatches', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('sectorDispatch is deterministic and free of #tag# leaks across all Installments and node indices', () => {
+    for (const inst of INSTALLMENTS) {
+      const nodeCount = 2 + inst.zones.length + (inst.finale ? 1 : 0);
+      for (let idx = 0; idx < nodeCount; idx++) {
+        const first = sectorDispatch(inst.installment, idx);
+        const second = sectorDispatch(inst.installment, idx);
+        expect(first).toBe(second);
+        expect(first.trim().length).toBeGreaterThan(20);
+        expect(first).not.toContain('#');
+      }
+    }
+  });
+
+  test('every Installment renders a non-empty deterministic .wm-lore caption and node tooltips with zero #tag# leaks', () => {
+    installFakeDom();
+    const map = createWorldMap();
+    map.setOpen(true);
+
+    const sections = map.dialog.el.querySelectorAll('.wm-installment') as unknown as FakeElement[];
+    expect(sections).toHaveLength(INSTALLMENTS.length);
+
+    const firstRenderLore: string[] = [];
+    const firstRenderTooltips: string[] = [];
+
+    for (const [instIdx, section] of sections.entries()) {
+      const inst = INSTALLMENTS[instIdx];
+      expect(inst).toBeDefined();
+      if (!inst) throw new Error(`Missing installment at index ${instIdx}`);
+      const loreEls = section.querySelectorAll('.wm-lore');
+      expect(loreEls).toHaveLength(1);
+
+      const loreEl = loreEls[0] as FakeElement;
+      const caption = loreEl.textContent ?? '';
+      const headerTooltip = loreEl.getAttribute('title') ?? '';
+
+      expect(caption.trim().length).toBeGreaterThan(20);
+      expect(caption).toBe(sectorDispatch(inst.installment, 0));
+      expect(headerTooltip).toBe(caption);
+      expect(caption).not.toContain('#');
+      firstRenderLore.push(caption);
+
+      const nodes = section.querySelectorAll('.wm-node');
+      const expectedNodes = 1 + inst.zones.length + (inst.finale ? 1 : 0);
+      expect(nodes).toHaveLength(expectedNodes);
+      for (const [nodeIdx, node] of nodes.entries()) {
+        const tip = node.getAttribute('title') ?? '';
+        expect(tip.trim().length).toBeGreaterThan(20);
+        expect(tip).toBe(sectorDispatch(inst.installment, nodeIdx + 1));
+        expect(tip).not.toContain('#');
+        firstRenderTooltips.push(tip);
+      }
+    }
+
+    // Re-opening regenerates identical deterministic telemetry strings.
+    map.setOpen(false);
+    map.setOpen(true);
+    const secondRenderLore = (map.dialog.el.querySelectorAll('.wm-lore') as unknown as FakeElement[]).map(
+      (el) => el.textContent ?? '',
+    );
+    const secondRenderTooltips = (map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[]).map(
+      (el) => el.getAttribute('title') ?? '',
+    );
+    expect(secondRenderLore).toEqual(firstRenderLore);
+    expect(secondRenderTooltips).toEqual(firstRenderTooltips);
   });
 });

@@ -22,7 +22,7 @@
 
 - [x] 4.1 Level view: surfaces, walls, props, lights with flicker, rain, paint texture
 - [x] 4.2 Characters, drones, projectiles, drops, telegraphs, hit effects
-- [ ] 4.3 Camera rig, input to actions, boot, flow, saves, test hooks (built, no test: src/game/camera.ts, src/engine/input.ts; boot and hooks only via tests/e2e/boot.spec.ts)
+- [x] 4.3 Camera rig, input to actions, boot, flow, saves, test hooks (camera-rig, camera-effects, camera-input, flow, saveSettings, e2e/boot)
 - [x] 4.4 Audio engine: ambience layers, sends, events, light sync, volumes (audio-ambience scenarios)
 - [x] 4.5 HUD: bars, minimap, inventory, tooltips, vendors, menus, settings, decay (hud scenarios)
 - [ ] 4.6 Reference scene with fixed cameras and palette swatches (built, no test: src/sim/level/reference.ts; the reference scene only boots in tests/e2e/boot.spec.ts, no swatch or camera check)

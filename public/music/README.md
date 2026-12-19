@@ -2,7 +2,7 @@
 
 Collex ships with **zero bundled or procedurally generated music** (per `GAME.md` and `DESIGN.md`). Instead, `src/engine/audio/musicPlayer.ts` automatically detects, decodes, loops, and smoothly crossfades owner-supplied `.mp3` files placed in this folder, while leaving procedural SFX and environmental ambience untouched.
 
-See [`manifest.json`](./manifest.json) for the full machine-readable slot specification, BPM ranges, and `mood.md` / `DESIGN.md` atmosphere notes.
+See [`manifest.json`](./manifest.json) for the full machine-readable slot specification, BPM ranges, and `MOOD.md` / `DESIGN.md` atmosphere notes.
 
 ---
 
@@ -28,7 +28,7 @@ You can test any `.mp3` loop in real time against the live 3D scene and ambience
 4. Use the **file picker** (`Choose File`) to load any local `.mp3` directly into `music.loadLocalFile(file)`. It decodes in-memory and crossfades into an immediate seamless loop.
 5. Tap **`Tab`** again to hide the overlay and listen while moving and fighting; return to **`LIVE STATE`** and click **`STOP LOOP`** when done.
 
-Once a loop feels right against `mood.md` and the procedural ambience layers, drop it into `public/music/` under the target slot filename below.
+Once a loop feels right against `MOOD.md` and the procedural ambience layers, drop it into `public/music/` under the target slot filename below.
 
 ---
 
@@ -36,7 +36,7 @@ Once a loop feels right against `mood.md` and the procedural ambience layers, dr
 
 ### Core & Narrative Slots
 
-| Slot | Target Filename(s) | BPM | Mood / Reference (`mood.md`) |
+| Slot | Target Filename(s) | BPM | Mood / Reference (`MOOD.md`) |
 |---|---|---:|---|
 | `title` | `title.mp3` (or `default.mp3`) | 68–78 | 2:00 AM splintered Voronoi monolith (`ref-23`); sub-bass drone, crisp sparse transients |
 | `hub` | `hub.mp3` (plus 5 Outpost overrides) | 74–86 | Outpost-04 Sanctuary (`ref-15`, `ref-16`); patch-bay console hum, calm clinical pulse |

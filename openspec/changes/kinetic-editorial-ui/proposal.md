@@ -1,6 +1,6 @@
 ## Why
 
-Collex pairs clinical Swiss telemetry (`Inter` + `IBM Plex Mono`, 1 px hairlines, chamfered `#000000` frames) with high-fashion editorial gravity (`Bodoni Moda` title mark, `DESIGN.md` & `mood.md` `ref-10`, `ref-11`, `ref-23`, `ref-30`, `ref-37`, `ref-78`, `ref-79`). While `gsapUi.ts`, `motion.ts`, `hud.css`, and `look.ts` implement logarithmic editorial reveals, `Bodoni Moda` title sequencing, subtle menu/shop micro-glitches, and `uFade` pixel-glitch Zone warps, those behaviors lack a dedicated spec and end-to-end verification tests.
+Collex pairs clinical Swiss telemetry (`Inter` + `IBM Plex Mono`, 1 px hairlines, chamfered `#000000` frames) with high-fashion editorial gravity (`Bodoni Moda` title mark, `DESIGN.md` & `MOOD.md` `ref-10`, `ref-11`, `ref-23`, `ref-30`, `ref-37`, `ref-78`, `ref-79`). While `gsapUi.ts`, `motion.ts`, `hud.css`, and `look.ts` implement logarithmic editorial reveals, `Bodoni Moda` title sequencing, subtle menu/shop micro-glitches, and `uFade` pixel-glitch Zone warps, those behaviors lack a dedicated spec and end-to-end verification tests.
 
 ## What Changes
 
@@ -15,7 +15,7 @@ Collex pairs clinical Swiss telemetry (`Inter` + `IBM Plex Mono`, 1 px hairlines
 - `kinetic-editorial-ui`: `Bodoni Moda` title choreography, logarithmic GSAP/Motion editorial HUD transitions, subtle menu/shop micro-glitch, reduced-motion bypass, and `uFade` pixel-glitch Zone warps.
 
 ### Modified Capabilities
-None (`as-built-baseline/hud-motion` documents baseline motion counters; this change covers the full `DESIGN.md` & `mood.md` editorial UI + warp shader contract).
+None (`as-built-baseline/hud-motion` documents baseline motion counters; this change covers the full `DESIGN.md` & `MOOD.md` editorial UI + warp shader contract).
 
 ## Out of scope
 

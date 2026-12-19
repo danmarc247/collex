@@ -4,7 +4,7 @@ Complete the unfinished work documented in bead `Collex-hw7`: wire the already-f
 
 ## Applicable Skills and Rules
 
-- `look-and-lighting` & `DESIGN.md` / `mood.md` (`ref-05`, `ref-07`, `ref-12`, `ref-18`, `ref-33`, `ref-77`, `anti-01-waving-shader-slop`): Chiaroscuro contrast, scanned PBR normal relief, solid opaque floors, pure `#000000` matte void borders.
+- `look-and-lighting` & `DESIGN.md` / `MOOD.md` (`ref-05`, `ref-07`, `ref-12`, `ref-18`, `ref-33`, `ref-77`, `anti-01-waving-shader-slop`): Chiaroscuro contrast, scanned PBR normal relief, solid opaque floors, pure `#000000` matte void borders.
 - `threejs-webgpu-tsl`: TSL `MeshStandardNodeMaterial`, `texture()`, `normalNode`, WebGL 2 fallback compatibility (`AGENTS.md` Rules 1–2).
 - `performance-budgets` & `assets-sourcing`: 1K WebP CC0 Poly Haven assets only, single retained set per level, zero per-frame light-count recompiles (`LightPool` fixed pool size).
 - `AGENTS.md` Rule 13: Exposure guard (mean 90–160 in `GAME.md` vs `ref-12` deep darkness) requires explicit owner sign-off with before/after captures.

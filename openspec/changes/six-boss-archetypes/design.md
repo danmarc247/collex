@@ -1,6 +1,6 @@
 ## Approach
 
-Replace the single shared `rorschach_boss` silhouette and 3-move boss loop with a modular 6-archetype boss system grounded in `DESIGN.md` and `mood.md` (`ref-55`–`ref-60`, `ref-65`–`ref-66`), plus a dedicated monumental landmark builder for the Installment V Finale (`ref-71.jpg`) layered atop `createTakramAtmosphere`.
+Replace the single shared `rorschach_boss` silhouette and 3-move boss loop with a modular 6-archetype boss system grounded in `DESIGN.md` and `MOOD.md` (`ref-55`–`ref-60`, `ref-65`–`ref-66`), plus a dedicated monumental landmark builder for the Installment V Finale (`ref-71.jpg`) layered atop `createTakramAtmosphere`.
 
 ## Applicable Skills and Rules
 

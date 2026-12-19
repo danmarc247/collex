@@ -101,8 +101,6 @@ const ALLOWLIST: readonly Allowed[] = [
   { file: 'src/game/hud/debug/librarySamples.ts', target: 'tone', why: 'gap 3: library lab sample' },
   { file: 'src/game/hud/debug/librarySamples.ts', target: 'zzfx', why: 'gap 3: library lab sample' },
   { file: 'src/game/hud/debug/librarySamples.ts', target: 'zustand', why: 'gap 3: library lab sample' },
-  // Gap 3: the ink viewer draws its story graph with d3 directly.
-  { file: 'src/game/hud/debug/inkTab.ts', target: 'd3', why: 'gap 3: ink graph in the debug view' },
 ];
 
 interface Violation {

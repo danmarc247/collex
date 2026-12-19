@@ -92,7 +92,7 @@ const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tin
 });
 
 /**
- * Tileset -> floor surface (DESIGN.md & mood.md: grounded scanned PBR, chiaroscuro darks,
+ * Tileset -> floor surface (DESIGN.md & MOOD.md: grounded scanned PBR, chiaroscuro darks,
  * alabaster high-key Installment IV, never flat beige concrete or procedural shader slop).
  * 12 distinct scans across 21 tilesets (16 regional zones + 5 Outposts).
  */

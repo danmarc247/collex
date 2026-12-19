@@ -1,7 +1,7 @@
 # Mood: Noir Telemetry & Brutalist Chiaroscuro
 
 > **Protocol:** Authored via [`mood-protocol`](https://github.com/Owl-Listener/perceptual-protocols/tree/main/mood-protocol) from all 79 visual references (`style-refs/ref-01.jpg`–`ref-79.jpg`) plus 1 explicit anti-reference (`style-refs/anti-01-waving-shader-slop.jpg`).
-> **Downstream Design System:** Every perceptual quality below maps directly into [`DESIGN.md`](DESIGN.md) tokens and components (`mood.md → DESIGN.md → AGENTS.md → shipped UI & 3D`).
+> **Downstream Design System:** Every perceptual quality below maps directly into [`DESIGN.md`](DESIGN.md) tokens and components (`MOOD.md → DESIGN.md → AGENTS.md → shipped UI & 3D`).
 
 ## Essence
 
@@ -104,14 +104,14 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 - **No Translucent Floors or Undercity Bleed:** Owner explicitly killed translucent floors with a visible city underneath — it destroys spatial clarity. All walkable floors are 100% solid opaque; all exterior void is pure `#000000`.
 - **No Cartoon or Medieval Fantasy Assets:** Zero rounded toy proportions, zero swords, shields, axes, or medieval armor silhouettes.
 - **No Blurry/Washed-Out Rendering:** Never wash out shadows with high ambient hemisphere fill (`1.15` flat grey), cloudy fog/haze overlay sheets, resting chromatic aberration, or half-res blurry FXAA on high tiers.
-- **No Generic Neon-Purple SaaS / Arcade UI:** Zero rounded pill cards, drop-shadow neon glow boxes, edgy grunge display fonts, or cheesy glitch spam.
+- **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic cyberpunk armor, clean sterile spaceship panels, glowing blue power-tubes, or cheesy glitch spam. Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
 - **No Early Meta-Fiction / Film-Set Framing:** Zero "movie", "cut", "take", "director", or "greenroom" references anywhere in UI or Installments I–II.
 
 ## Agent Instructions
 
 When making any visual, lighting, shader, material, asset, or UI decision in Collex:
 
-1. **Read `mood.md` for feel, then `DESIGN.md` for exact tokens.** Never invent arbitrary hex colors, border radii, or fonts — bind to `DESIGN.md` tokens (`{colors.void}`, `{colors.accent.crimson}`, `{colors.accent.cyan}`, `{colors.rarity.*}`, `Bodoni Moda` / `Inter` / `IBM Plex Mono`).
+1. **Read `MOOD.md` for feel, then `DESIGN.md` for exact tokens.** Never invent arbitrary hex colors, border radii, or fonts — bind to `DESIGN.md` tokens (`{colors.void}`, `{colors.accent.crimson}`, `{colors.accent.cyan}`, `{colors.rarity.*}`, `Bodoni Moda` / `Inter` / `IBM Plex Mono`).
 2. **Test every 3D addition against `anti-01-waving-shader-slop.jpg`.** If a shader makes a room look like a trippy tech demo instead of a dark, tactile, readable top-down sci-fi ARPG, cut it or dial it back by 80%. Prefer scanned CC0 Poly Haven / ambientCG normal-mapped PBR + dynamic PCF shadows over procedural surface noise.
 3. **Protect figure-ground contrast.** Keep walkable floors grounded and darker than combat telegraphs, keep exterior voids pure `#000000`, and ensure K-04's glossy ceramic helmet + crimson pauldron and every enemy role silhouette read instantaneously from top-down camera distance.
 4. **Respect the owner sign-off gate.** Agents never self-approve look-and-feel changes (`GAME.md` Review rule); always capture fixed-camera screenshots and verify on `?forceWebGL=1` before presenting changes.

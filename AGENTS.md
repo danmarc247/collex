@@ -1,15 +1,15 @@
 # AGENTS.md
 
-Personal browser 3D game on Three.js r187, built with coding agents (Claude Code, Codex, Antigravity).
-This file holds only what applies to every task. Exact APIs, flags and recipes live in skills under `.agents/skills/`.
+Personal browser 3D game on Three.js r187, built with coding agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Grok Build).
+This file holds only what applies to every task. Exact APIs, flags and recipes live in `.agents/skills/`.
 
 ## Start here
 
-- Read `GAME.md` (the game brief) and `ARCHITECTURE.md` (modules, data flow, modularity rules). If it is missing or has empty fields, ask the owner, then fill it in before building features.
-- Run `npx bd prime` at session start and after context compaction, then `npx bd ready` to pick work.
-- Load `superpowers` first, then the matching skill before working in its area (list at the end). Skill contents were tested on 18 Dec 2026.
-- Before using an API that no skill shows, read its types or source in `node_modules`. Do not write Three.js code from memory: most public examples target the old WebGL renderer and are wrong here.
-- If an installed package behaves differently from a skill, the package wins. Fix the skill in the same PR.
+- Read `GAME.md` and `ARCHITECTURE.md` (if incomplete, ask the owner first).
+- Run `npx bd prime` at session start / after compaction, then `npx bd ready`.
+- Load `superpowers` first, then the area skill below.
+- Check `node_modules` types/source before undocumented APIs; never write Three.js from WebGL memory.
+- If an installed package disagrees with a skill, the package wins — fix the skill in the same PR.
 
 ## Workflow
 
@@ -26,6 +26,15 @@ Loop:
 5. After merge: archive the change (skill `openspec-archive-change`), `npx bd close <id>`, `npx bd dolt push`.
 
 Where `bd prime` output or a generated `openspec-*` skill disagrees with this file, this file wins. `tasks.md` inside a change is the only markdown task list allowed.
+
+## Superpowers
+
+Official Superpowers (`obra/superpowers`) provides engineering discipline; full policies, 12-step parallel flow, verb routing, bridge skills (`openspec-to-beads`, `execute-beads`, `reconcile-progress`) and setup live in `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`.
+
+- **Ownership**: Linear (product, if connected) · OpenSpec (specs/design/tasks) · Beads (tasks/deps/memory) · Superpowers (TDD, debugging, verification, review).
+- **Direct**: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `using-git-worktrees`, `writing-skills`.
+- **Adapt**: `brainstorming` → OpenSpec proposal/design; `writing-plans` → `tasks.md` + Beads; `dispatching-parallel-agents` / `subagent-driven-development` → `bd ready --json`, claims, worktrees; `finishing-a-development-branch` → project merge flow.
+- **Avoid**: `executing-plans` scheduler, duplicate backlogs/ledgers, `docs/superpowers/`, auto Linear issues.
 
 ## Rules
 
@@ -46,18 +55,18 @@ Where `bd prime` output or a generated `openspec-*` skill disagrees with this fi
 ## Commands
 
 ```bash
-bash scripts/setup.sh     # once per environment (needs network)
-npm run dev               # Vite dev server
-npm run typecheck         # tsc --noEmit
-npm run lint              # biome check
-npm test                  # vitest run: unit and Node integration tests
-npm run test:browser      # vitest browser mode: integration tests in real Chromium
-npm run build             # vite build
-npm run e2e               # Playwright: boot, snapshot and screenshot checks
-npm run verify            # all of the above in this order, then openspec validate --all
-npm run bench             # vitest bench: performance, not part of verify
-npm run assets:fetch      # download ids listed in assets-src/manifest.json
-npm run assets:build      # optimize into public/assets/
+bash scripts/setup.sh  # once per env (network)
+npm run dev            # Vite dev server
+npm run typecheck      # tsc --noEmit
+npm run lint           # biome check
+npm test               # vitest unit + Node integration
+npm run test:browser   # vitest Chromium integration
+npm run build          # vite build
+npm run e2e            # Playwright boot/snapshot/screenshot
+npm run verify         # all above + openspec validate --all
+npm run bench          # vitest bench (not in verify)
+npm run assets:fetch   # fetch assets-src/manifest.json
+npm run assets:build   # optimize into public/assets/
 ```
 
 Node 22.20 or newer, npm, TypeScript with `"moduleResolution": "bundler"` and `"strict": true`.
@@ -65,23 +74,23 @@ Node 22.20 or newer, npm, TypeScript with `"moduleResolution": "bundler"` and `"
 ## Layout
 
 ```
-GAME.md             game brief (owner)
-openspec/           specs/, changes/, config.yaml
-.beads/             Beads config (committed) and embedded Dolt data (ignored, synced by bd)
-src/sim/            pure logic: traits, systems, step(), generators, schemas
-src/engine/         renderer, loaders, audio, input, loading
-src/game/           scenes, HTML/CSS HUD, boot, test hooks
-story/              *.ink (only if the game has story)
-assets-src/         manifest.json, SOURCES.md, vendor/ (owner-added), raw/ (gitignored)
-public/assets/      optimized assets (committed)
-tests/              unit, browser, e2e, bench, golden
-server/ desktop/    only if GAME.md enables them
-.agents/skills/     skills (real folder); .claude/skills links to it
+GAME.md          game brief (owner)
+openspec/        specs/, changes/, config.yaml
+.beads/          Beads config (committed) + Dolt data (ignored)
+src/sim/         pure logic: traits, systems, step(), generators, schemas
+src/engine/      renderer, loaders, audio, input, loading
+src/game/        scenes, HTML/CSS HUD, boot, test hooks
+story/           *.ink (if story enabled)
+assets-src/      manifest.json, SOURCES.md, vendor/, raw/ (gitignored)
+public/assets/   optimized assets (committed)
+tests/           unit, browser, e2e, bench, golden
+server/ desktop/ only if GAME.md enables them
+.agents/skills/  skills; .claude/skills symlinks here
 ```
 
 ## Default picks
 
-Pin exact versions. These are the versions tested together. A newer version is fine when `npm run verify` passes; upgrade `three` in a PR of its own and re-check the `threejs-webgpu-tsl` skill against the new source.
+Pin exact versions tested together. Newer versions are fine if `npm run verify` passes; upgrade `three` in its own PR and re-check `threejs-webgpu-tsl`.
 
 Always installed:
 
@@ -131,7 +140,7 @@ Test hooks, active with `?test=1` or in dev:
 window.__game = { ready, error, snapshot(), step(n), frame(), setActions(a), setCamera(name), bench(frames) };
 ```
 
-In test mode the loop ignores wall-clock time. `step(n)` advances the simulation only; `await frame()` steps once and renders on the next animation frame. The renderer redraws at most once per animation frame, so never render in a synchronous loop. `snapshot()` holds no timings. Boot URL: `/?test=1&seed=7&scene=<id>&forceWebGL=1`.
+In test mode the loop ignores wall-clock time. `step(n)` advances sim only; `await frame()` steps once and renders on the next animation frame (never render in a sync loop). `snapshot()` holds no timings. Boot URL: `/?test=1&seed=7&scene=<id>&forceWebGL=1`.
 
 Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic `import()`.
 
@@ -169,8 +178,8 @@ Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic
 
 ## Agent platform notes
 
-- Codex and Antigravity read this file and `.agents/skills/` directly. Claude Code reads `CLAUDE.md`, which imports this file, and `.claude/skills`, a link created by `scripts/link-skills.sh`.
-- Keep this file under 12,000 characters (the smallest rule-file limit among the three agents). Put new detail into a skill, not here. Do not add a `GEMINI.md`, and do not let a tool append to this file.
-- Skills written for this project use only `name` and `description` in their frontmatter.
-- Cloud sessions have no GPU: they test on the WebGL 2 fallback. An agent on the owner's machine with a real browser also checks the WebGPU path by eye.
-- When you learn something that contradicts this file or a skill, correct it in the same PR.
+- Codex, Antigravity, Gemini CLI, Cursor and Grok Build read `AGENTS.md` and `.agents/skills/`. Claude Code reads `CLAUDE.md` (`@AGENTS.md`) and `.claude/skills` (linked by `scripts/link-skills.sh`).
+- Keep this file < 12,000 chars. Put detail in skills, not here. Never add `GEMINI.md` or auto-append here.
+- Project skills use only `name` and `description` in frontmatter.
+- Cloud sessions test WebGL 2; local runs with a real browser also check WebGPU by eye.
+- If anything contradicts this file or a skill, fix it in the same PR.

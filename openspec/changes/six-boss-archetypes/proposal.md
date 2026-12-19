@@ -1,6 +1,6 @@
 ## Why
 
-Currently every Installment and Zone boss in `src/sim/enemies/ecology.ts` reuses one visual archetype (`rorschach_boss`) and one three-move attack loop, and the Installment V Finale tileset (`wet_room_finale`) provides only a directional daylight light (`takramAtmosphere.ts`) without its monumental split-monolith chamber (`mood.md` `ref-71.jpg`). Implementing the 6 Installment Boss archetypes (`ref-55`–`ref-60`), the End Boss (`ref-65`, `ref-66`) multi-phase combat pattern, and the sunlit split-monolith Finale chamber delivers the visual and tactical climax defined in `DESIGN.md` and `mood.md`.
+Currently every Installment and Zone boss in `src/sim/enemies/ecology.ts` reuses one visual archetype (`rorschach_boss`) and one three-move attack loop, and the Installment V Finale tileset (`wet_room_finale`) provides only a directional daylight light (`takramAtmosphere.ts`) without its monumental split-monolith chamber (`MOOD.md` `ref-71.jpg`). Implementing the 6 Installment Boss archetypes (`ref-55`–`ref-60`), the End Boss (`ref-65`, `ref-66`) multi-phase combat pattern, and the sunlit split-monolith Finale chamber delivers the visual and tactical climax defined in `DESIGN.md` and `MOOD.md`.
 
 ## What Changes
 

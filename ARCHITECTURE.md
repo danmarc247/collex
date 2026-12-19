@@ -16,7 +16,7 @@ where `AGENTS.md` or a skill disagrees with the code.
 | Document | Holds | Wins when it disagrees with this file? |
 |---|---|---|
 | `AGENTS.md` | binding rules for every agent | yes |
-| `mood.md` -> `DESIGN.md` | upstream aesthetic essence, colour/typography/motion tokens, 3D art direction | yes, for visual design tokens |
+| `MOOD.md` -> `DESIGN.md` | upstream aesthetic essence, colour/typography/motion tokens, 3D art direction | yes, for visual design tokens |
 | `openspec/` | what the game should do (behaviour) | yes, for behaviour |
 | Beads (`npx bd`) | open work and project memory | yes, for work |
 | `AGENT_HANDOFF.md` | state of the checkout, in-flight work, decisions | yes, for current state |
@@ -33,7 +33,7 @@ flowchart LR
   player(["Player"]) -->|"keyboard, mouse, gamepad"| browser["Browser tab: Collex"]
   browser -->|"static files"| host["Static host (GitHub Pages, planned)"]
   browser -->|"saves, settings, story state"| idb[("IndexedDB")]
-  owner(["Owner"]) -->|"GAME.md, mood.md, DESIGN.md, sign-off"| repo["Git repository on GitHub"]
+  owner(["Owner"]) -->|"GAME.md, MOOD.md, DESIGN.md, sign-off"| repo["Git repository on GitHub"]
   agents(["Coding agents: Claude Code, Codex, Antigravity"]) -->|"commits on main"| repo
   agents --> tools["npm scripts, Vitest, Playwright, OpenSpec, Beads"]
   tools --> repo
@@ -42,14 +42,14 @@ flowchart LR
 
 The game is a static web app: no server, no accounts (`GAME.md`). Everything it needs at run time
 comes from its own origin (`public/`, the Vite bundle) and the browser's IndexedDB
-(`src/game/storage.ts`). Visual and typographic decisions flow downstream from `mood.md` into
+(`src/game/storage.ts`). Visual and typographic decisions flow downstream from `MOOD.md` into
 `DESIGN.md` tokens, which govern both the HTML/CSS HUD and 3D world-space telemetry.
 
 ## 3. Layers and the dependency rule
 
 ```mermaid
 flowchart TD
-  design["Upstream Design Layer: mood.md -> DESIGN.md"] -.->|"tokens & art direction"| game
+  design["Upstream Design Layer: MOOD.md -> DESIGN.md"] -.->|"tokens & art direction"| game
   game["src/game: boot, loop, flow, views, HUD, story player, test hooks"]
   engine["src/engine: renderer, post, input, audio, loaders, physics, nav, motion adapters"]
   sim["src/sim: pure deterministic simulation, generators, hubs, tracery lore, schemas"]
@@ -482,7 +482,7 @@ friction, fellFor, level, XP). Version 1 saves migrate to level 1 with 0 XP. Ind
 
 ```mermaid
 flowchart LR
-  mood["mood.md (essence, palette, lighting)"] --> design["DESIGN.md (design tokens, typography, components)"]
+  mood["MOOD.md (essence, palette, lighting)"] --> design["DESIGN.md (design tokens, typography, components)"]
   design -.->|"tokens for HUD, WorldTextLayer, 16 tilesets"| pub
   manifest["assets-src/manifest.json"] --> fetch["npm run assets:fetch and scripts/fetch-*.mjs"]
   fetch --> raw["assets-src/raw/ (gitignored)"]

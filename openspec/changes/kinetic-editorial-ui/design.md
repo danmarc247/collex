@@ -1,6 +1,6 @@
 ## Approach
 
-Align the kinetic UI and post-processing transition pipeline with `DESIGN.md` (Typography, Shapes, Components, Post-Processing Restraint) and `mood.md` (`ref-10`, `ref-11`, `ref-23`, `ref-30`, `ref-37`, `ref-78`, `ref-79`). Separate fast DOM editorial motion (`gsap` + `motion.ts` + CSS micro-glitch) from WebGPU/TSL warp pulses (`uFade` in `src/engine/look.ts`), ensuring deterministic resting frames under `?test=1` and `prefers-reduced-motion`.
+Align the kinetic UI and post-processing transition pipeline with `DESIGN.md` (Typography, Shapes, Components, Post-Processing Restraint) and `MOOD.md` (`ref-10`, `ref-11`, `ref-23`, `ref-30`, `ref-37`, `ref-78`, `ref-79`). Separate fast DOM editorial motion (`gsap` + `motion.ts` + CSS micro-glitch) from WebGPU/TSL warp pulses (`uFade` in `src/engine/look.ts`), ensuring deterministic resting frames under `?test=1` and `prefers-reduced-motion`.
 
 ## Applicable Skills and Rules
 

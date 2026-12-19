@@ -54,7 +54,7 @@ const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const TRI_BUDGET = 3000;
 
 // ---------------------------------------------------------------------------
-// DESIGN.md & mood.md PBR Material Palette
+// DESIGN.md & MOOD.md PBR Material Palette
 // ---------------------------------------------------------------------------
 const MATERIAL_SPECS = {
   voidBlack: { hex: '#040406', roughness: 0.9, metalness: 0.05 },
