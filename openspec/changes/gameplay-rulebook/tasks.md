@@ -7,12 +7,12 @@
 - [x] 2.2 Check the per-step dodge table against `src/sim/tuning.ts`
 
 ## 3. Weapons
-- [ ] 3.1 Tests cover every scenario in specs/weapons/spec.md
+- [x] 3.1 Tests cover every scenario in specs/weapons/spec.md (`tests/unit/rulebook/weapons.test.ts`: 63 scenarios, 2 expected failures; mismatches in bead `Collex-nob`)
 - [ ] 3.2 Decide weapon swap during an attack and write the rule
 - [ ] 3.3 Decide the Prop-Tool unique mechanics and the Second Take effect
 
 ## 4. Damage model
-- [ ] 4.1 Tests cover every scenario in specs/damage-model/spec.md, including worked examples A to K
+- [x] 4.1 Tests cover every scenario in specs/damage-model/spec.md, including worked examples A to K (`tests/unit/rulebook/damage-model.test.ts`: 64 scenarios, 6 expected failures; mismatches in bead `Collex-nob`)
 - [ ] 4.2 Gate conditional affixes in `src/sim/items/stats.ts`; scenarios for them fail until then
 
 ## 5. Enemies
@@ -20,7 +20,7 @@
 - [ ] 5.2 Confirm whether the foundry boss is an elite
 
 ## 6. Loot tiers
-- [ ] 6.1 Tests cover every scenario in specs/loot-tiers/spec.md
+- [x] 6.1 Tests cover every scenario in specs/loot-tiers/spec.md (`tests/unit/rulebook/loot-tiers.test.ts`: 61 scenarios, 2 expected failures; mismatches in bead `Collex-nob`)
 - [ ] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
 
 ## 7. Economy and stations
@@ -28,7 +28,7 @@
 - [ ] 7.2 Decide on Strip Paint and Re-Socket stations
 
 ## 8. Rating
-- [ ] 8.1 Tests cover every scenario in specs/rating/spec.md
+- [x] 8.1 Tests cover every scenario in specs/rating/spec.md (`tests/unit/rulebook/rating.test.ts`: 47 scenarios, 12 expected failures, 10 todo in the game layer; mismatches in bead `Collex-nob`)
 - [ ] 8.2 Fill in the Friction decay rule, interface decay mapping and Compliance presentation bands
 - [ ] 8.3 Add the extra Friction sources or remove them from the bible
 
