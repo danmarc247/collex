@@ -74,10 +74,11 @@ export function createDebugAtlas() {
     tabBar.append(b);
   }
 
-  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'CLOSE [F9]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'CLOSE [ESC]' });
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
   dialog.body.append(tabBar, content);
+  dialog.setOpen(false);
 
   // Live fields updated without rebuilding DOM on the Live State tab.
   const livePos = h('span', { class: 'mono' });
@@ -331,7 +332,7 @@ export function createDebugAtlas() {
     type: 'button',
     class: 'dbg-trigger',
     text: 'DBG',
-    title: 'Open WIP Debug & World Atlas [F9]',
+    title: 'Open WIP Debug & World Atlas [F9] (Esc to close)',
     'data-testid': 'debug-trigger',
   });
   if (isTest) triggerBtn.hidden = true;
