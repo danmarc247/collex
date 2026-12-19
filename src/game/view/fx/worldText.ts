@@ -279,6 +279,9 @@ export class WorldTextLayer {
       s.texture.dispose();
       s.material.dispose();
     }
+    // Every THREE.Sprite shares one quad geometry owned by three. Once a sprite has been drawn the
+    // renderer holds its buffers, so release them here; three uploads them again on the next use.
+    this.slots[0]?.sprite.geometry.dispose();
     this.group.removeFromParent();
   }
 }
