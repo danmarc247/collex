@@ -1,9 +1,9 @@
-export type TierName = 'low' | 'mid' | 'high';
+export type TierName = 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
 
-/** What a device tier switches. Budgets per tier are in GAME.md, Quality bar, Performance. */
+/** What a device tier switches (5 Detail Levels: minimal -> ultra, always defaulting to ultra). */
 export interface Quality {
   tier: TierName;
-  /** Multiplier on devicePixelRatio (capped at 2). */
+  /** Multiplier on devicePixelRatio (capped at 1.25). */
   resolutionScale: number;
   shadowMapSize: number;
   /** Size of the pool of real point lights assigned to the nearest level lights. */
@@ -13,7 +13,7 @@ export interface Quality {
   bloom: boolean;
   /** Ground-truth ambient occlusion from the depth buffer. */
   ao: boolean;
-  /** Depth of field focused on the player: a miniature, tilt-shift look. */
+  /** Depth of field focused on the player. */
   dof: boolean;
   /** Lens ghosts from bright lights, built from the bloom buffer. */
   flares: boolean;
@@ -26,12 +26,26 @@ export interface Quality {
 }
 
 export const QUALITY: Record<TierName, Quality> = {
+  minimal: {
+    tier: 'minimal',
+    resolutionScale: 0.75,
+    shadowMapSize: 512,
+    pointLights: 2,
+    rainStreaks: 0,
+    bloom: false,
+    ao: false,
+    dof: false,
+    flares: false,
+    grain: false,
+    fxaa: false,
+    shadowCasters: 4,
+  },
   low: {
     tier: 'low',
-    resolutionScale: 0.6,
+    resolutionScale: 0.8,
     shadowMapSize: 512,
     pointLights: 4,
-    rainStreaks: 600,
+    rainStreaks: 450,
     bloom: false,
     ao: false,
     dof: false,
@@ -45,7 +59,7 @@ export const QUALITY: Record<TierName, Quality> = {
     resolutionScale: 0.9,
     shadowMapSize: 1024,
     pointLights: 6,
-    rainStreaks: 900,
+    rainStreaks: 850,
     bloom: true,
     ao: false,
     dof: false,
@@ -59,7 +73,7 @@ export const QUALITY: Record<TierName, Quality> = {
     resolutionScale: 1,
     shadowMapSize: 1024,
     pointLights: 8,
-    rainStreaks: 1400,
+    rainStreaks: 1200,
     bloom: true,
     ao: false,
     dof: false,
@@ -68,11 +82,25 @@ export const QUALITY: Record<TierName, Quality> = {
     fxaa: true,
     shadowCasters: 14,
   },
+  ultra: {
+    tier: 'ultra',
+    resolutionScale: 1,
+    shadowMapSize: 1024,
+    pointLights: 10,
+    rainStreaks: 1600,
+    bloom: true,
+    ao: false,
+    dof: false,
+    flares: false,
+    grain: false,
+    fxaa: true,
+    shadowCasters: 16,
+  },
 };
 
-/** Test runs use a fixed small tier so goldens do not depend on the machine. */
-export function pickTier(testMode: boolean, override: 'auto' | TierName, hasWebGPU: boolean): Quality {
+/** Test runs use a fixed small tier; players always start on Ultra High unless overridden in Options. */
+export function pickTier(testMode: boolean, override: 'auto' | TierName, _hasWebGPU: boolean): Quality {
   if (testMode) return QUALITY.low;
   if (override !== 'auto') return QUALITY[override];
-  return hasWebGPU ? QUALITY.high : QUALITY.mid;
+  return QUALITY.ultra;
 }

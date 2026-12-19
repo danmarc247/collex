@@ -14,7 +14,7 @@ const SettingsSchema = z.object({
   reducedMotion: z.boolean(),
   subtitles: z.boolean(),
   textScale: z.number().min(0.5).max(2),
-  quality: z.enum(['auto', 'low', 'mid', 'high']),
+  quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']),
 });
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {

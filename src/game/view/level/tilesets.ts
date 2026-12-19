@@ -11,6 +11,10 @@ import type { Level } from '../../../sim/level/schema';
 
 export type TilesetId =
   | 'projection_sanctuary'
+  | 'hub_foundry'
+  | 'hub_gallery'
+  | 'hub_bleach'
+  | 'hub_collapse'
   | 'corroded_noir'
   | 'subdeck_media'
   | 'cyanotype_vault'
@@ -33,36 +37,41 @@ export type InstallmentIndex = 0 | 1 | 2 | 3 | 4 | 5;
 export interface InstallmentGroup {
   readonly installment: InstallmentIndex;
   readonly name: string;
+  readonly hub: TilesetId;
   readonly zones: readonly TilesetId[];
   readonly finale?: TilesetId;
 }
 
-/** 5 Installments (3 Zones each + Installment V Final Boss Stage = 16 playable Zone tilesets) + Hub. */
+/** 5 Installments (each with its own Hub variant + 3 Zones, plus Installment V Final Boss Stage). */
 export const INSTALLMENTS: readonly InstallmentGroup[] = [
-  { installment: 0, name: 'HUB // GREENROOM-04', zones: ['projection_sanctuary'] },
   {
     installment: 1,
     name: 'INSTALLMENT I — SURFACE & SUB-DECK',
+    hub: 'projection_sanctuary',
     zones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
   },
   {
     installment: 2,
     name: 'INSTALLMENT II — FOUNDRY & FERROFLUID',
+    hub: 'hub_foundry',
     zones: ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'],
   },
   {
     installment: 3,
     name: 'INSTALLMENT III — GALLERY & OPTIC',
+    hub: 'hub_gallery',
     zones: ['bloom_gallery', 'triptych_monolith', 'polarized_prism'],
   },
   {
     installment: 4,
     name: 'INSTALLMENT IV — BLUEPRINT & BLEACHED SPACE',
+    hub: 'hub_bleach',
     zones: ['white_void', 'schematic_vellum', 'frost_monolith'],
   },
   {
     installment: 5,
     name: 'INSTALLMENT V — SIGNAL COLLAPSE',
+    hub: 'hub_collapse',
     zones: ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'],
     finale: 'wet_room_finale',
   },
@@ -146,7 +155,7 @@ export interface TilesetSpec {
 export const TILESETS: Record<TilesetId, TilesetSpec> = {
   projection_sanctuary: {
     id: 'projection_sanctuary',
-    label: 'PROJECTION SANCTUARY',
+    label: 'HUB I // PROJECTION SANCTUARY',
     whiteMode: false,
     bgColor: 0x020305,
     fogColor: 0x030508,
@@ -164,6 +173,90 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
     wallEdgeTint: 0x38f2ff,
     wallHeightScale: 1.15,
     terraceStep: 0.45,
+  },
+  hub_foundry: {
+    id: 'hub_foundry',
+    label: 'HUB II // SODIUM GREENROOM',
+    whiteMode: false,
+    bgColor: 0x060402,
+    fogColor: 0x0c0805,
+    fogDensity: 0.012,
+    ambientScale: 0.7,
+    floorMode: 'light_river',
+    wallMode: 'scanline_monolith',
+    chasmMode: 'sodium_mullion',
+    enemyTreatment: 'filigree_monolith',
+    primaryAccent: 0xf2a840,
+    secondaryAccent: 0x38d8c8,
+    floorTint: 0x221c16,
+    wallTint: 0x28221c,
+    wallTopTint: 0x0c0a08,
+    wallEdgeTint: 0xf2a840,
+    wallHeightScale: 1.15,
+    terraceStep: 0.48,
+  },
+  hub_gallery: {
+    id: 'hub_gallery',
+    label: 'HUB III // OPTIC GREENROOM',
+    whiteMode: false,
+    bgColor: 0x040208,
+    fogColor: 0x080412,
+    fogDensity: 0.011,
+    ambientScale: 0.68,
+    floorMode: 'light_river',
+    wallMode: 'lilac_bloom',
+    chasmMode: 'ink_crimson_cyan',
+    enemyTreatment: 'ink_silhouette',
+    primaryAccent: 0xd4a4ff,
+    secondaryAccent: 0x38f2ff,
+    floorTint: 0x14101e,
+    wallTint: 0x1c1628,
+    wallTopTint: 0x06040a,
+    wallEdgeTint: 0xd4a4ff,
+    wallHeightScale: 1.18,
+    terraceStep: 0.5,
+  },
+  hub_bleach: {
+    id: 'hub_bleach',
+    label: 'HUB IV // BLEACHED GREENROOM',
+    whiteMode: true,
+    bgColor: 0xf0f0f3,
+    fogColor: 0xf4f4f7,
+    fogDensity: 0.012,
+    ambientScale: 1.85,
+    floorMode: 'schematic_draft',
+    wallMode: 'vellum_ink',
+    chasmMode: 'white_cloud',
+    enemyTreatment: 'ink_silhouette',
+    primaryAccent: 0xd4223a,
+    secondaryAccent: 0x1888b8,
+    floorTint: 0xededf0,
+    wallTint: 0xe2e2e6,
+    wallTopTint: 0xf8f8fa,
+    wallEdgeTint: 0x18181c,
+    wallHeightScale: 1.12,
+    terraceStep: 0.5,
+  },
+  hub_collapse: {
+    id: 'hub_collapse',
+    label: 'HUB V // COLLAPSE GREENROOM',
+    whiteMode: false,
+    bgColor: 0x000000,
+    fogColor: 0x020204,
+    fogDensity: 0.011,
+    ambientScale: 0.55,
+    floorMode: 'triptych_mirror',
+    wallMode: 'triptych_white',
+    chasmMode: 'splintered_filaments',
+    enemyTreatment: 'ink_silhouette',
+    primaryAccent: 0xffffff,
+    secondaryAccent: 0xff2442,
+    floorTint: 0x0e0e12,
+    wallTint: 0x101014,
+    wallTopTint: 0x030305,
+    wallEdgeTint: 0xffffff,
+    wallHeightScale: 1.22,
+    terraceStep: 0.65,
   },
   corroded_noir: {
     id: 'corroded_noir',
@@ -535,8 +628,16 @@ export function resolveTileset(level: Level): TilesetSpec {
   const forced = urlTilesetOverride();
   if (forced) return TILESETS[forced];
   switch (level.theme) {
-    case 'hub':
-      return TILESETS.projection_sanctuary;
+    case 'hub': {
+      const hubCycle: readonly TilesetId[] = [
+        'projection_sanctuary',
+        'hub_foundry',
+        'hub_gallery',
+        'hub_bleach',
+        'hub_collapse',
+      ];
+      return TILESETS[hubCycle[Math.abs(level.depth) % hubCycle.length] ?? 'projection_sanctuary'];
+    }
     case 'tenement':
       return (Math.abs(level.seed) & 1) === 0 ? TILESETS.subdeck_media : TILESETS.corroded_noir;
     case 'foundry':

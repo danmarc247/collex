@@ -12,8 +12,8 @@ export interface Settings {
   reducedMotion: boolean;
   subtitles: boolean;
   textScale: number;
-  /** Graphics tier override. */
-  quality: 'auto' | 'low' | 'mid' | 'high';
+  /** Graphics tier override (5 detail levels, always defaulting to ultra). */
+  quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
 }
 
 export interface MinimapDot {
@@ -141,5 +141,5 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   subtitles: true,
   textScale: 1,
-  quality: 'auto',
+  quality: 'ultra',
 };

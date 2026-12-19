@@ -106,10 +106,12 @@ export const STR = {
       ['1.3', 'Extra large'],
     ] as const,
     qualities: [
-      ['auto', 'Auto'],
-      ['low', 'Low'],
-      ['mid', 'Medium'],
+      ['ultra', 'Ultra High (Default)'],
       ['high', 'High'],
+      ['mid', 'Medium'],
+      ['low', 'Low (Reduced Shaders)'],
+      ['minimal', 'Minimal (Shaders Off)'],
+      ['auto', 'Auto (Ultra)'],
     ] as const,
   },
   hud: {

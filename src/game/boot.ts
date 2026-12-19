@@ -27,7 +27,13 @@ const sceneParam = params.get('scene');
 const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) : null;
 const qualityParam = params.get('quality');
 const quality =
-  qualityParam === 'low' || qualityParam === 'mid' || qualityParam === 'high' ? qualityParam : null;
+  qualityParam === 'minimal' ||
+  qualityParam === 'low' ||
+  qualityParam === 'mid' ||
+  qualityParam === 'high' ||
+  qualityParam === 'ultra'
+    ? qualityParam
+    : null;
 const collapsePreview = params.get('collapse') === '1';
 const exposeHooks = testMode || import.meta.env.DEV;
 

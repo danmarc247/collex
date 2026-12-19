@@ -109,12 +109,15 @@ export function createWallMaterial(
     .mul(float(1).sub(innerLine.mul(0.32)));
   const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(topNoise), edge);
 
-  // Per-tileset signature architectural wall shader emission (grounded in style-refs/).
+  // Per-tileset signature architectural wall shader emission (disabled on minimal/low tiers for max FPS).
   const mode = tileset?.wallMode ?? 'corroded_conduit';
   let emissive: Vec3Node = vec3(0, 0, 0);
   const wp = positionWorld.xz;
 
-  if (mode === 'waterfall_projection') {
+  if (!detail) {
+    // Subtle bare architectural edge only when shaders are dialed down in Options.
+    emissive = primV.mul(smoothstep(0.92, 0.99, e.x).mul(isTop)).mul(0.25);
+  } else if (mode === 'waterfall_projection') {
     // ref-16.jpg: cascading vertical cyan light waterfalls + blooming magenta/gold clusters
     // gated onto curated architectural focal panels framed by pitch-black negative space.
     const panelMask = step(

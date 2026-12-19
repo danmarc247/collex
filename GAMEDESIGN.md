@@ -96,3 +96,21 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 
 ## 5. Zone Entry Fly-By Sequence
 - Every time K-04 enters a new Zone, the camera performs a dramatic real-time architectural fly-by descending across the Zone's active hex tileset (stepped monoliths, skybox chasm, and glowing landmark walls) paired with a crisp Swiss monochrome Installment/Zone chyron before locking onto K-04 (skipped automatically in `?test=1` automated runs).
+
+---
+
+## 6. Performance & 5 Levels of Visual Detail
+- Shaders are kept **subtle, selective, and fast** (no heavy raymarch loops; focal-panel projection gating).
+- Settings expose **5 Detail Levels** (always defaulting to **Ultra High**):
+  1. **Minimal (Shaders Off)** — bare crisp hex geometry, zero rain/chasm/wall shaders.
+  2. **Low (Reduced Shaders)** — lightweight lighting & base hex floor.
+  3. **Medium** — standard hex shaders, light pool, rain, undercity piers.
+  4. **High** — full regional shaders, focal-panel projections, bloom, reflections.
+  5. **Ultra High (Default)** — full 5-tier quality across all 16 Zone tilesets & 5 Hub variants.
+
+### 5 Distinct Hub Variants (`Greenroom-04` per Installment)
+- **Hub I (`projection_sanctuary`):** Ice-cyan light rivers & cascading magenta/gold projection walls.
+- **Hub II (`hub_foundry`):** Sodium-amber light rivers, monochrome scanline monoliths & mullioned lightbox chasm.
+- **Hub III (`hub_gallery`):** Ultraviolet/lilac bloom projection panels & crimson/cyan ink chasm.
+- **Hub IV (`hub_bleach`):** High-key alabaster/vellum white sanctuary with crisp black/crimson drafting lines.
+- **Hub V (`hub_collapse`):** Stark pitch-black mirror hall, blinding white triptych screens & taut tensile filaments.

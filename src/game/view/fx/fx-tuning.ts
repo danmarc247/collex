@@ -314,9 +314,11 @@ export const CAPACITY: Record<
   TierName,
   { particles: number; sprites: number; decals: number; beams: number; lights: number }
 > = {
+  minimal: { particles: 200, sprites: 320, decals: 48, beams: 24, lights: 1 },
   low: { particles: 420, sprites: 640, decals: 96, beams: 48, lights: 2 },
   mid: { particles: 900, sprites: 1200, decals: 160, beams: 96, lights: 3 },
-  high: { particles: 1500, sprites: 1900, decals: 220, beams: 128, lights: 3 },
+  high: { particles: 1400, sprites: 1800, decals: 200, beams: 120, lights: 3 },
+  ultra: { particles: 1800, sprites: 2200, decals: 240, beams: 144, lights: 4 },
 };
 
 export const TELEGRAPH = {
