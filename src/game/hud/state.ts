@@ -126,6 +126,7 @@ export interface HudState {
 export type DebugAction =
   | SimDebugAction
   | { type: 'toggle_god' }
+  | { type: 'toggle_stats' }
   | { type: 'trigger_collapse' }
   | { type: 'trigger_flyby' }
   | { type: 'set_decay'; value: number | null };

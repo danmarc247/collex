@@ -177,6 +177,7 @@ export function createDebugAtlas(intents?: HudIntents) {
       actionBtn('+20 REDACTIONS', { type: 'grant_currencies', redactions: 20 }),
       actionBtn('FULL HEAL + MAX STIMS', { type: 'full_heal' }, 'accent'),
       actionBtn('TOGGLE GOD MODE', { type: 'toggle_god' }, 'danger'),
+      actionBtn('TOGGLE STATS-GL', { type: 'toggle_stats' }, 'accent'),
     );
     wrap.append(vitalGrid);
 
@@ -398,6 +399,13 @@ export function createDebugAtlas(intents?: HudIntents) {
       ['Portal Concentric Grainy Vortex Shader', 'LIVE'],
       ['Enemy Horizontal Scan-Band Shear + Filigree + Medusa Drones', 'LIVE'],
       ['Couture-Sci-Fi Unit K-04 + Acoustic Sonic Pole-Cannon', 'LIVE'],
+      ['Rapier 3D WASM Physics (@dimforge/rapier3d-compat)', 'LIVE'],
+      ['BVH Accelerated Mesh Collisions (three-mesh-bvh)', 'LIVE'],
+      ['NavMesh Pathfinding (three-pathfinding)', 'LIVE'],
+      ['WebGPU Batched Particles (three.quarks/webgpu)', 'LIVE'],
+      ['Physical WebGPU Atmosphere (@takram/three-atmosphere)', 'LIVE'],
+      ['VRM 1.0 Avatar Loader (@pixiv/three-vrm)', 'LIVE'],
+      ['GPU/CPU Telemetry Overlay (stats-gl) & Event Bus (nanoevents)', 'LIVE'],
       ['Owner MP3 Seamless Loop Engine (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],
       ['Per-Tileset Bespoke Furniture & Voronoi Coral Sculptures', 'COMING SOON'],
       ['Bespoke Teleport Warp Screen-Space Shader + Warp SFX', 'COMING SOON'],

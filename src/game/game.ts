@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
 import type { AudioMix, ListenerState } from '../engine/audio/api';
+import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
 import { createPipeline, type Pipeline } from '../engine/look';
+import { installBvh } from '../engine/physics/bvh';
+import type { RapierPhysics } from '../engine/physics/rapier';
 import { pickTier, QUALITY, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
@@ -22,10 +25,12 @@ import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import type { HudIntents, Settings } from './hud/state';
+import { createStatsOverlay } from './hud/statsOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { storeSave, storeSettings, storeStory } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
+import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
 import type { FrameInfo, View, ViewContext } from './view/types';
 
@@ -95,6 +100,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   /* ---------- rendering ---------- */
+  installBvh();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
@@ -172,6 +178,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         godMode = !godMode;
         return `God Mode ${godMode ? 'ENABLED' : 'DISABLED'}`;
       }
+      if (action.type === 'toggle_stats') {
+        const on = statsOverlay.toggle();
+        return `Stats-GL Overlay ${on ? 'SHOWN' : 'HIDDEN'}`;
+      }
       if (action.type === 'trigger_collapse') {
         if (flow.state === 'title') flow.send({ type: 'START' });
         collapse.start();
@@ -207,6 +217,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sync = createHudSync(new THREE.Vector3());
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
+  const statsOverlay = createStatsOverlay(renderer, !testMode);
+  const quarksFx = createQuarksFx(scene);
+  let rapier: RapierPhysics | null = null;
+  if (!testMode) {
+    void import('../engine/physics/rapier')
+      .then((m) => m.createRapierPhysics(sim.level))
+      .then((phys) => {
+        if (disposed) phys.dispose();
+        else rapier = phys;
+      })
+      .catch(() => {});
+  }
+  const offLevelBuilt = gameBus.on('level:built', (lvl) => rapier?.rebuildLevel(lvl));
+  const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
+  const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const focusVec = new THREE.Vector3();
   const collapse = createCollapseController();
   if (opts.collapsePreview) {
@@ -580,9 +605,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (levelGrp && !rebuilding) levelGrp.visible = true;
     }
 
+    // Update WebGPU batched particle bursts (three.quarks/webgpu) on combat hits & crits.
+    for (const ev of events) {
+      if (ev.type === 'hit') {
+        quarksFx.burst(ev.x, 1.0, ev.z, ev.crit ? 0xff2442 : 0x18e0d0, ev.crit ? 22 : 10);
+      }
+    }
+    quarksFx.update(dt);
+    rapier?.step();
+
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
     pipeline.render();
+    statsOverlay.update();
   }
 
   /* ---------- real-time loop ---------- */
@@ -748,6 +783,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     dispose() {
       disposed = true;
+      offLevelBuilt();
+      offBurst();
+      offStats();
+      statsOverlay.dispose();
+      quarksFx.dispose();
+      rapier?.dispose();
       persist();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onHide);

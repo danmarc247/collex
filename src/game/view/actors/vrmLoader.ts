@@ -1,0 +1,72 @@
+/**
+ * VRM 1.0 Avatar Loader Module (`@pixiv/three-vrm@3.6.1`).
+ *
+ * Loads `.vrm` humanoid avatars using Three.js `GLTFLoader` + `VRMLoaderPlugin`,
+ * automatically remapping MToon/GLSL materials onto WebGPU-native `MeshStandardNodeMaterial`
+ * so VRM avatars render cleanly under Three.js r187 `WebGPURenderer` and `?forceWebGL=1`.
+ */
+import { type VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three/webgpu';
+
+export interface LoadedVrmAvatar {
+  vrm: VRM;
+  root: THREE.Object3D;
+  update(dt: number): void;
+  dispose(): void;
+}
+
+/** Converts legacy MToon/Standard materials on a loaded VRM into WebGPU-safe MeshStandardNodeMaterial. */
+function remapVrmMaterialsToWebGPU(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const convert = (mat: THREE.Material): THREE.MeshStandardNodeMaterial => {
+      const m = mat as THREE.MeshStandardMaterial;
+      const nodeMat = new THREE.MeshStandardNodeMaterial({
+        color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+        map: m.map ?? null,
+        normalMap: m.normalMap ?? null,
+        roughness: typeof m.roughness === 'number' ? m.roughness : 0.65,
+        metalness: typeof m.metalness === 'number' ? m.metalness : 0.15,
+        transparent: m.transparent ?? false,
+        alphaTest: m.alphaTest ?? 0,
+        side: m.side ?? THREE.FrontSide,
+      });
+      nodeMat.name = `vrm-webgpu-${mat.name || 'mat'}`;
+      return nodeMat;
+    };
+    if (Array.isArray(mesh.material)) {
+      mesh.material = mesh.material.map(convert);
+    } else {
+      mesh.material = convert(mesh.material);
+    }
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  });
+}
+
+export async function loadVrmAvatar(url: string): Promise<LoadedVrmAvatar> {
+  const loader = new GLTFLoader();
+  loader.register((parser) => new VRMLoaderPlugin(parser as never));
+  const gltf = await loader.loadAsync(url);
+  const vrm = (gltf.userData as { vrm?: VRM }).vrm;
+  if (!vrm) throw new Error(`VRM data missing in ${url}`);
+
+  VRMUtils.removeUnnecessaryVertices(vrm.scene);
+  VRMUtils.combineSkeletons(vrm.scene);
+  const root = vrm.scene as unknown as THREE.Object3D;
+  remapVrmMaterialsToWebGPU(root);
+
+  return {
+    vrm,
+    root,
+    update(dt: number) {
+      vrm.update(Math.min(dt, 0.05));
+    },
+    dispose() {
+      root.removeFromParent();
+      VRMUtils.deepDispose(vrm.scene);
+    },
+  };
+}

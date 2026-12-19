@@ -16,6 +16,9 @@
 import * as THREE from 'three/webgpu';
 import { loadPropModel, loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
+import { gameBus } from '../../../engine/bus';
+import { createNavPathfinder, type NavPathfinder } from '../../../engine/navigation/pathfinder';
+import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { Level, PropKind } from '../../../sim/level/schema';
@@ -31,6 +34,7 @@ import { type AirPart, createShafts } from './air/shafts';
 import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
+import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { floorKinds } from './floor/floorGeometry';
 import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -98,6 +102,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     env = null;
   }
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
+  const takramAtmo = createTakramAtmosphere(ctx.scene, ctx.camera, tileset, tier.detail);
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize);
   const pool = new LightPool(
@@ -143,6 +148,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let walls: WallPart | null = null;
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
+  let navPathfinder: NavPathfinder | null = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
   let disposed = false;
@@ -194,8 +200,16 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     });
     props = createProps(level, kitMat, propOverrides);
     stations = createStations(level, kitMat);
-    for (const m of floor.meshes) group.add(m);
-    if (walls.mesh) group.add(walls.mesh);
+    for (const m of floor.meshes) {
+      buildMeshBvh(m.geometry);
+      group.add(m);
+    }
+    if (walls.mesh) {
+      buildMeshBvh(walls.mesh.geometry);
+      group.add(walls.mesh);
+    }
+    navPathfinder = createNavPathfinder(floor.meshes);
+    gameBus.emit('level:built', level);
     for (const m of props.meshes) group.add(m);
     if (stations.mesh) group.add(stations.mesh);
     for (const tag of pendingBreaks) props.breakByTag(tag);
@@ -249,6 +263,10 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       disposed = true;
       group.removeFromParent();
       restoreAtmosphere();
+      takramAtmo.dispose();
+      navPathfinder?.dispose();
+      if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
+      if (walls?.mesh) disposeMeshBvh(walls.mesh.geometry);
       env?.dispose();
       key.dispose();
       pool.dispose();
