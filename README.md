@@ -157,7 +157,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 
 Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
 
-- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`, `Space Base Bits 1.0`, `City Builder Bits 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_old_military_crate`, `ph_utility_box_01`, `ph_portable_generator`, `ph_flood_lights`, `ph_concrete_road_barrier_02`), CC0.
+- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_old_military_crate`, `ph_utility_box_01`, `ph_portable_generator`, `ph_flood_lights`, `ph_concrete_road_barrier_02`), CC0.
 - **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 
 ## Build History
@@ -178,4 +178,25 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 111 | Abstract Swiss-telemetry boot loader (`src/game/hud/introLoader.ts`) with animated dot-matrix, barcode histogram, hex dump, oscilloscope wave, and rotating hex radar that smoothly fades into the live 3D Splintered-Web title screen |
 | 112 | Bespoke couture-sci-fi Unit K-04 hero mesh (`src/game/view/actors/heroMesh.ts` — gloss-white bubble-visor helmet with Sputnik wire antennae, matte-black sculpted carapace with crimson shoulder pauldron, split crimson-lined coat-tails, contrasting white armored legs) mounted onto the live 41-bone animated rig, plus full industrial sci-fi weapon overhaul (Acoustic Sonic Pole-Cannon, zero medieval blades) |
 | 113 | Generative moiré silk-ribbon & astrolabe boot loader (`ref-10`, `ref-25`, `ref-34`), refined artful `Cormorant Garamond` light serif `COLLEX` title typography, and K-04 limb bone alignment polish |
+| 114 | Tab-toggled Debug Sandbox Console, logarithmic rotating intro, staged title reveal, and `ref-72` to `ref-76` updates |
+| 115 | Preload hang fix, solid void borders (`ref-77`), 6 to 12 times larger macro hex maps with 6 layouts, Bodoni Moda logo, enemy chain-pull, HMR hot-swap and a performance pass |
+| 116 | Adds Rapier 3D physics, three-mesh-bvh, three-pathfinding, three.quarks/webgpu, `@takram/three-atmosphere/webgpu` (removed again in Build 119), `@pixiv/three-vrm`, stats-gl and a nanoevents bus |
+| 117 | Renderer rebuild with native Retina pixel ratio, ACESFilmic tone mapping, true `#000000` voids, no wall or fog transparency, and a faster loader |
+| 118 | Removes movie, cut and take references and early-unreality hints, moving the UI to a sci-fi theme with Outpost-04 and an updated README |
+| 119 | Removes the incompatible `@takram/three-atmosphere/webgpu` package, which crashed on r187, and adds a native WebGPU daylight atmosphere |
+| 120 | Merges `ref-78` telemetry broadcast and `ref-79` chamfered dual-tone UI design system, plus a 60-tick radar dial |
+| 121 | Removes the noisy floor and wall shaders, replaces the medieval KayKit meshes with a minimal dark sci-fi chassis, and adds a hairline reticle |
+| 122 | Full five-installment Ink story rewrite in pure sci-fi terms, with the story tests passing (73 of 73) |
+| 123 | Three.js performance pass from Codrops patterns: shared enemy geometry and materials, static matrix freeze and shadow culling; subtle menu micro-glitch and pixelated Zone transitions |
+| 124 | Six-tier ARPG rarities (Common White to Artifact Red), character XP and leveling from 1 to 99, fixed-level items that do not scale, and salvage scaling |
+| 125 | Higher enemy density, 190 to 480 enemies per Zone in packs of 6 to 16 |
+| 126 | Arrow-key menu navigation and neon focus rails for menus |
+| 127 | Three-octave fBm Simplex elevation and moisture-based drainage biome banding across macro hex maps |
+| 128 | Fog-of-war hex minimap, translucent full-map overlay toggled with `[M]`, and a field-of-view cone with an exit beacon |
+| 129 | Combat pass with streak attack-speed momentum, critical and elite shockwave splash, a wider loot magnet and a snappier dodge, plus a labyrinthos adapter |
+| 130 | Adds a motion.dev (`motion@15.0.3`) adapter for HUD and Three.js animations |
+| 131 | Adds an animejs (`animejs@5.1.0`) adapter for Three.js character secondary motion: hit squash-and-stretch and spawn pop |
+| 132 | Six Poly Haven CC0 prop GLBs in WebP and meshopt, instanced, plus Lygia-inspired architectural datum trim |
+| 133 | Four Poly Haven CC0 1K PBR normal-mapped texture sets, with per-tileset wall PBR selection and normal mapping |
+| 134 | GSAP kinetic UI, D3 avatar and radar, World Map on `[N]`, adapter files for Sutra, Yuka and Kompute, chiaroscuro lighting, K-04 three-material PBR, enemy silhouettes, Library Graph and power-assert tests |
 | 135 | Verification pass, all of `npm run verify` green again: **per-frame prop instance culling** (`src/game/view/level/props/propsView.ts` — each prop kind's `InstancedMesh` now draws only the props inside the camera frustum or within the key light's shadow reach, instead of every prop of the sector in both the colour and the shadow pass; Foundry Vaults at Ultra went from **5.6 M to about 0.6–0.7 M triangles per frame**, Tenement Row from 5.4 M to 0.3 M), Poly Haven crate and road barrier rebuilt to the 3k-triangle prop budget of `GAME.md` (`scripts/fetch-polyhaven-props.mjs` now reuses local raw files, simplifies each model until it fits and reports the ones that do not), actors view GPU leak closed (K-04 hero mesh and shared enemy chassis geometries/materials are now disposed with the view), Sutra rule table tidied, lint errors cleared, and stale HUD / level-view browser tests brought in line with the Build 118 sci-fi labels, the Build 124 tier names and the fog-free noir void |
