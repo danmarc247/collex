@@ -45,6 +45,7 @@ import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
 import { Labels } from './labels';
+import { createOrnamentLibrary } from './ornaments';
 import { createPropMaterial } from './prop-geo';
 import { createActorMaterial, createGhostMaterial, initActorUserData } from './rematerial';
 import { type MergedCharacter, mergeCharacter } from './rig';
@@ -112,6 +113,7 @@ interface Actor {
   seed: number;
   weaponKey: string;
   weapon: THREE.Mesh | null;
+  ornament: THREE.Object3D | null;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;
@@ -159,6 +161,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const labels = new Labels();
   const pool = new RigPool();
   const weapons = new WeaponLibrary(propMaterial);
+  const ornaments = createOrnamentLibrary();
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();
   const materials = new Map<Role, THREE.MeshStandardNodeMaterial>();
@@ -219,6 +222,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.weapon.removeFromParent();
       a.weapon = null;
     }
+    if (a.ornament) {
+      a.ornament.removeFromParent();
+      a.ornament = null;
+    }
     pool.release(a.meshId, a.rig);
     if (a === playerActor) playerActor = null;
   }
@@ -247,6 +254,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       seed,
       weaponKey: '',
       weapon: null,
+      ornament: null,
       flashT0: -1e9,
       flinchT0: -1e9,
       mem: {
@@ -401,13 +409,27 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (!a) {
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1));
         a.elite = elite;
+        if (sk === 'understudy') {
+          a.ornament = ornaments.bossCrown();
+          a.rig.root.add(a.ornament);
+        } else if (elite) {
+          a.ornament = ornaments.eliteFiligree();
+          a.rig.root.add(a.ornament);
+        }
         actors.set(ent, a);
       }
       if (a.elite !== elite) {
-        // Promoted on wake (Friction): grow and take the rim.
+        // Promoted on wake (Friction): grow and take the rim + calligraphic filigree.
         a.elite = elite;
         a.rig.root.scale.setScalar(figureScale(a.meshId, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1)));
         a.weaponKey = '';
+        if (elite && !a.ornament && sk !== 'understudy') {
+          a.ornament = ornaments.eliteFiligree();
+          a.rig.root.add(a.ornament);
+        }
+      }
+      if (a.ornament && sk !== 'understudy') {
+        a.ornament.rotation.y = frame.time * 0.9 + a.seed * 6.28;
       }
       a.seen = frameNo;
       a.corpse = false;

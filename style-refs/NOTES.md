@@ -199,3 +199,11 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 - Warp animation inspiration: `https://www.shadertoy.com/view/XsXXDn` (original TSL volumetric warp/bloom transition re-graded to the active Zone's regional palette).
 - Minor procedural shader elements archive: `https://cc0shaders.com/` (CC0 — always adapted to TSL and color-matched to the active regional tileset palette).
 - Lightweight procedural shader reference library: `https://github.com/The-Library-Of-Shaders/the-library-of-shaders.github.io` (cheap, subtle, selective effects only; all shaders scale down/off across the 5 Detail Levels, defaulting to Ultra High).
+
+## `ref-42.jpg` – `ref-47.jpg` — Expanded Quirky/Surreal Enemy Archetypes (Color-Graded per Tileset)
+- **`ref-42.jpg` (Wire-Scribble Phantom):** Humanoid formed from tangled luminous cyan/white wire-scribble loops over `#000`.
+- **`ref-43.jpg` (Floating Chrome Mylar Tripods):** Glossy reflective metallic balloon-domes with dangling articulated metal ribbon-legs drifting in industrial halls.
+- **`ref-44.jpg` (Glass-Canopy Cortex Walker):** Heavy bipedal industrial walker housing a pulsing organic brain under a clear dome (solo Large Heavy).
+- **`ref-45.jpg` (Scrap CRT-Goggle Automaton):** Eerie junk-assembled skull construct with giant lens goggles, CRT monitor shoulders, wire-cage head, and hanging fabric strips (solo Heavy / Rare Elite).
+- **`ref-46.jpg` (Projected Shadow-Double Walkers):** Crisp dark silhouettes striding across stark black-and-white geometric projection grids.
+- **`ref-47.jpg` (Surreal Winged-Eye Swarms):** Uncanny floating winged single-eye apparitions (perfect for Swarm [10–30] packs in Gallery/White/Prism Zones, re-graded to the active Zone's palette).

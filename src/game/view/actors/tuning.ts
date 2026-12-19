@@ -16,9 +16,9 @@ export const PLAYER_HEIGHT = 1.7;
 export const ENEMY_SIZE: Record<Exclude<EnemyKind, 'drone'>, number> = {
   standin: 0.9,
   runner: 0.95,
-  enforcer: 1.15,
-  heretic: 1.0,
-  understudy: 1.9,
+  enforcer: 1.24,
+  heretic: 1.04,
+  understudy: 2.45,
 };
 
 /** Which character mesh each enemy kind wears. The understudy borrows the enforcer's costume. */
@@ -30,7 +30,7 @@ export const ENEMY_MESH: Record<Exclude<EnemyKind, 'drone'>, CharacterId> = {
   understudy: 'enforcer',
 };
 
-export const ELITE_SCALE = 1.12;
+export const ELITE_SCALE = 1.52;
 
 export const BLEND = {
   /** Default cross-fade between two states. GAME.md asks 0.15 to 0.25; snappy states go lower. */

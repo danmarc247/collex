@@ -114,3 +114,16 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 - **Hub III (`hub_gallery`):** Ultraviolet/lilac bloom projection panels & crimson/cyan ink chasm.
 - **Hub IV (`hub_bleach`):** High-key alabaster/vellum white sanctuary with crisp black/crimson drafting lines.
 - **Hub V (`hub_collapse`):** Stark pitch-black mirror hall, blinding white triptych screens & taut tensile filaments.
+
+---
+
+## 7. Per-Tileset 5-Tier Enemy Ecology
+Every regional tileset fields its own visually and behaviourally distinct enemy roster across 5 scale/pack tiers:
+
+| Tier | Species Count / Tileset | Pack Size | Visual & Tactical Role |
+|---|---|---|---|
+| **Swarm (Very Small)** | 2–3 species | 10–30 | Fast, fragile swarmers (ink-mites, medusa polyps, wire-sparks) that rush in packs and burst into expressionist paint |
+| **Core (Small–Medium)** | 5–7 species | 3–5 | Tactical squads (horizontally-sheared humanoids `ref-13`, UV dancers `ref-41`, ranged flare-techs, drifter medusas `ref-26`) |
+| **Heavy Solo (Large)** | 3–5 species | 1 (solo) | Commanding lone threats (plate juggernauts, giant Fresnel medusa bells, Voronoi bone-constructs `ref-21`) |
+| **Rare Elite (Very Large)** | 1–3 species | 1 (rare) | Towering champions wrapped in orbiting black-and-white calligraphic filigree (`ref-24`) & redaction auras |
+| **Boss (Super-Large)** | 1 species | 1 (climax) | Monumental centerpiece — e.g., Symmetrical Chrome-White Rorschach Horned Sovereign (`ref-32`) |

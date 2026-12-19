@@ -44,6 +44,7 @@ import { KeyLight } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
+import { createPortalVortex } from './stations/portalVortex';
 import { createStations, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
 import { FLOOR, TIER } from './tuning';
@@ -115,6 +116,10 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   poleMat.name = 'fixture-poles';
   const fixtures = createFixtures(level, fixtureMat, poleMat);
   const glow = createGlowDecals(level, mask, uniforms, tier.reflectionStreaks);
+  const portalVortex = tier.detail
+    ? createPortalVortex(level, uniforms, tileset)
+    : { mesh: null, dispose() {} };
+  if (portalVortex.mesh) group.add(portalVortex.mesh);
   const undercity = tier.detail ? createUndercity(level, uniforms, tileset) : { meshes: [], dispose() {} };
 
   // Weather and air.
@@ -254,6 +259,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       fixtureMat.dispose();
       poleMat.dispose();
       glow.dispose();
+      portalVortex.dispose();
       undercity.dispose();
       for (const w of weather) w.dispose();
       for (const a of air) a.dispose();
