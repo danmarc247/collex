@@ -13,10 +13,10 @@
 
 ## 4. Damage model
 - [x] 4.1 Tests cover every scenario in specs/damage-model/spec.md, including worked examples A to K (`tests/unit/rulebook/damage-model.test.ts`: 64 scenarios, 6 expected failures; mismatches in bead `Collex-nob`)
-- [ ] 4.2 Gate conditional affixes in `src/sim/items/stats.ts`; scenarios for them fail until then
+- [x] 4.2 Gate conditional affixes in `src/sim/items/stats.ts`; scenarios for them fail until then (done: `refreshStats` precomputes one sheet per condition in `sim.p.cond`; applied in `damageEnemy`, `hurtPlayer` and the after-dodge window)
 
 ## 5. Enemies
-- [ ] 5.1 Tests cover every scenario in specs/enemies/spec.md
+- [x] 5.1 Tests cover every scenario in specs/enemies/spec.md (`tests/unit/rulebook/enemies.test.ts`: 62 scenarios, 3 expected failures; mismatches in bead `Collex-nob`)
 - [ ] 5.2 Confirm whether the foundry boss is an elite
 
 ## 6. Loot tiers
@@ -24,7 +24,7 @@
 - [ ] 6.2 Add a boss flag to `rollDrops` or drop `TIER_BOSS_MULT`
 
 ## 7. Economy and stations
-- [ ] 7.1 Tests cover every scenario in specs/economy-stations/spec.md
+- [x] 7.1 Tests cover every scenario in specs/economy-stations/spec.md (`tests/unit/rulebook/economy-stations.test.ts`: 58 scenarios, 2 expected failures, 1 todo; mismatches in bead `Collex-nob`)
 - [ ] 7.2 Decide on Strip Paint and Re-Socket stations
 
 ## 8. Rating
@@ -33,11 +33,11 @@
 - [ ] 8.3 Add the extra Friction sources or remove them from the bible
 
 ## 9. Progression
-- [ ] 9.1 Tests cover every scenario in specs/progression/spec.md
+- [x] 9.1 Tests cover every scenario in specs/progression/spec.md (`tests/unit/rulebook/progression.test.ts`: 54 scenarios, 11 expected failures, 4 todo; mismatches in bead `Collex-nob`)
 - [ ] 9.2 Decide save timing and the `fellFor` trigger
 
 ## 10. Camera and controls
-- [ ] 10.1 Tests cover every scenario in specs/camera-controls/spec.md
+- [x] 10.1 Tests cover every scenario in specs/camera-controls/spec.md (`tests/unit/rulebook/camera-controls.test.ts`: 42 scenarios, 1 expected failure, 4 todo; mismatches in bead `Collex-nob`)
 - [ ] 10.2 Fill in shake amounts, hit-stop, orbit-drag sensitivity and the pitch binding
 - [ ] 10.3 Decide the 46 degree field of view against `GAME.md`
 
