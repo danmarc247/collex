@@ -44,6 +44,7 @@ import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAni
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
+import { attachSciFiChassis, type SciFiChassis } from './enemyMesh';
 import { attachHeroMesh, type HeroVisual } from './heroMesh';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
@@ -116,6 +117,7 @@ interface Actor {
   weapon: THREE.Mesh | null;
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
+  sciFiChassis?: SciFiChassis | null;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;
@@ -232,6 +234,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.heroVisual.dispose();
       a.heroVisual = null;
     }
+    if (a.sciFiChassis) {
+      a.sciFiChassis.dispose();
+      a.sciFiChassis = null;
+    }
     pool.release(a.meshId, a.rig);
     if (a === playerActor) playerActor = null;
   }
@@ -248,6 +254,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
+    const sciFiChassis = type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', false) : null;
     return {
       ent,
       type,
@@ -261,6 +268,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       weaponKey: '',
       weapon: null,
       ornament: null,
+      sciFiChassis,
       flashT0: -1e9,
       flinchT0: -1e9,
       mem: {

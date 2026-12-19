@@ -1,7 +1,7 @@
 // ============================================================================
-// COLLEX // act2.ink : ACT II, THE MIRRORING (unease)
-// Chapters 5 to 8. Pre-production archive, the casting of the man before K-04,
-// a lesson in falling, and a bunker that has built a model of K-04's bedroom.
+// COLLEX // act2.ink : ACT II, STRUCTURAL SEAMS (Installment II -> III)
+// Chapters 5 to 8. Pre-lockdown surveillance archive, biometric screening,
+// kinetic impact training, and a rebel bunker holding K-04's own schematics.
 //   ch05 UMBRELLA MARGINS                    broadcast  story 1
 //   ch06 CASTING CALL                        talk       story 2   supervisor
 //   ch07 THE CORRECT WAY TO FALL DOWN        talk       story 9   gaffer
@@ -9,238 +9,247 @@
 // ============================================================================
 
 // ---------------------------------------------------------------------------
-// CHAPTER 5: UMBRELLA MARGINS. An archived production meeting, shown on a
-// telescreen in the Stacks. The reason nobody owns an umbrella.
+// CHAPTER 5: UMBRELLA MARGINS. Archived Directorate Policy Reel.
 // ---------------------------------------------------------------------------
 === chapter_05
 ~ seen += ch05
 ~ learn(5)
-Pre-production. Lived first. Archive reel, no sound check. #card:CHAPTER FIVE: UMBRELLA MARGINS #speaker:titlecard #sfx:static #line:chapter_05_001
-A conference room with no windows and four chairs. Rain falls on the other side of the wall. #speaker:stage #mood:hush #line:chapter_05_002
-Four people sit around a table with a carafe of coffee that has gone cold in every possible way. #speaker:stage #line:chapter_05_003
-The meeting will come to order. Item one: coffee. #speaker:anselm #line:chapter_05_004
-Anselm Tern is younger than you have ever seen him. He has a lanyard and no vest. #speaker:stage #line:chapter_05_005
-The machine downstairs makes a lukewarm coffee. I have a note from Retention. #speaker:dagny #line:chapter_05_006
-It is sixty-three point seven degrees. It is an excellent temperature. I would like it recorded. #speaker:octavia #line:chapter_05_007
-Noted. Item two. The rain. #speaker:anselm #line:chapter_05_008
-Rain is the brand, so I would like to propose that nothing in the lot be dry. #speaker:dagny #line:chapter_05_009
-Continuity agrees. A dry set is a set with edges. #speaker:dagny #line:chapter_05_010
-Retention agrees. A wet set is a set with feelings. #speaker:octavia #line:chapter_05_011
-Loss Prevention has a concern. #speaker:hollis #line:chapter_05_012
-Hollis Varga does not look at anyone. He turns his badge over in his fingers and puts it back. #speaker:stage #line:chapter_05_013
+Pre-lockdown archive. Security Committee Session 14. Audio-only clearance. #card:CHAPTER FIVE: UMBRELLA MARGINS #speaker:titlecard #sfx:static #line:chapter_05_001
+A windowless sub-level conference room with four steel chairs. Heavy condenser mist patters beyond the outer plating. #speaker:stage #mood:hush #line:chapter_05_002
+Four administrators sit around a thermal carafe of coffee gone cold at the base. #speaker:stage #line:chapter_05_003
+Session will come to order. Item one: municipal ration coffee calibration. #speaker:anselm #line:chapter_05_004
+Anselm Tern appears decades younger than in his Spire broadcasts, wearing an unbadged utility jacket. #speaker:stage #line:chapter_05_005
+The dispenser downstairs holds sixty-three point seven degrees Celsius across all wards. Retention Logistics logged the spec. #speaker:dagny #line:chapter_05_006
+Warm enough to stave off vascular constriction, cool enough to prevent scald claims. Record that threshold. #speaker:octavia #line:chapter_05_007
+Recorded. Item two: atmospheric condensate discharge. #speaker:anselm #line:chapter_05_008
+Continuous mist keeps street-level thermal signatures clean against cold concrete. Continuity recommends keeping the condensers at full cycle. #speaker:dagny #line:chapter_05_009
+Dry air reduces conductive corrosion, which cuts maintenance friction. Too clean, too visible. #speaker:dagny #line:chapter_05_010
+Retention agrees. Persistent rain keeps patrol units moving from checkpoint to checkpoint. #speaker:octavia #line:chapter_05_011
+Loss Prevention has a containment objection. #speaker:hollis #line:chapter_05_012
+Hollis Varga keeps his eyes on the table, rotating his metal security badge between thumb and forefinger. #speaker:stage #line:chapter_05_013
 Go ahead, Hollis. #speaker:anselm #line:chapter_05_014
-Umbrellas. #speaker:hollis #line:chapter_05_015
-Nobody laughs. It is not that kind of word. #speaker:stage #line:chapter_05_016
-I did the maths. Twelve million cubic metres of rain a year, and a retail margin on umbrellas of eleven percent. #speaker:hollis #line:chapter_05_017
-We could sell one umbrella to every extra, every month, and make the whole rain pay for itself. #speaker:hollis #line:chapter_05_018
-That is a very good margin. Why is that a concern? #speaker:octavia #line:chapter_05_019
-Because an umbrella is a roof. A roof is a position. A subject who owns a position can stand still. #speaker:hollis #line:chapter_05_020
-And the overhead cameras. #speaker:dagny #line:chapter_05_021
-And the overhead cameras. From above, an umbrella is a black circle. You cannot see the face. You cannot see the hands. #speaker:hollis #line:chapter_05_022
-You cannot see what the face is doing in the rain. And that is the product. #speaker:hollis #line:chapter_05_023
-So you wish to ban the umbrella. #speaker:anselm #line:chapter_05_024
-I wish to remove it from the world so thoroughly that nobody will remember it was missing. #speaker:hollis #line:chapter_05_025
-Is that legal? #speaker:octavia #line:chapter_05_026
-Everything in here is legal. We are the law. We are also the lighting. #speaker:hollis #line:chapter_05_027
-There is a long digression about whether the word "ban" is warm enough. They settle on "omit". #speaker:stage #line:chapter_05_028
-It takes eleven minutes. It is the funniest part of the meeting, and nobody smiles. #speaker:stage #line:chapter_05_029
-Item three. Memo One Hundred Fourteen. All in favour of omitting umbrellas from the lot. #speaker:anselm #line:chapter_05_030
-Three hands go up. Octavia's goes up second, and a little bent. #speaker:stage #line:chapter_05_031
-There is a pause. The carafe ticks as it cools. #speaker:stage #mood:hold #line:chapter_05_032
-One umbrella is in the ledger. I found it this morning. #speaker:dagny #line:chapter_05_033
-Dagny pushes a page across the table. It says: ITEM 0. UMBRELLA, BLACK, WOODEN HANDLE. OWNER: NONE. #speaker:stage #line:chapter_05_034
-Who ordered it? #speaker:anselm #line:chapter_05_035
-Nobody. It is not on any invoice. It just arrived with the first delivery of rain. #speaker:dagny #line:chapter_05_036
-Then destroy it. #speaker:hollis #line:chapter_05_037
-We tried. We put it in the furnace. It was in the corridor in the morning, dry. #speaker:dagny #line:chapter_05_038
-It is the only object in the building that nobody owns. We cannot touch what we do not own. #speaker:dagny #line:chapter_05_039
-Hollis stands. He takes his coffee carafe in one hand. It is a heavy, old, glass carafe. #speaker:stage #line:chapter_05_040
-He drops it on the table. It does not break. It rolls, with a slow ringing, and stops against Anselm's elbow. #speaker:stage #sfx:clank #line:chapter_05_041
-Then it breaks, because he steps on it. #speaker:stage #sfx:crack #line:chapter_05_042
-That is what a roof is. It is the thing that does not break when you drop it. Find me the umbrella. #speaker:hollis #line:chapter_05_043
-Hollis leaves. Anselm looks at the glass for a long time and then lifts his head and smiles at the camera. #speaker:stage #line:chapter_05_044
-The meeting is adjourned. The correct way to fall down is to land on something soft. We will discuss it at the next meeting. #speaker:anselm #line:chapter_05_045
-The reel runs out. For a moment the screen holds an empty chair, and the water in the corner of the room. #speaker:stage #mood:hold #line:chapter_05_046
+Personal weather canopies. Umbrellas. #speaker:hollis #line:chapter_05_015
+Nobody smiles. The word lands flat on the steel tabletop. #speaker:stage #line:chapter_05_016
+I ran the procurement projections. Twelve million cubic metres of condensate per year, eleven percent retail margin on civilian umbrellas. #speaker:hollis #line:chapter_05_017
+Bulk Logistics wants to sell one to every sector resident and recover the condenser operating cost. #speaker:hollis #line:chapter_05_018
+An eleven percent revenue recovery is substantial. Why oppose the rollout? #speaker:octavia #line:chapter_05_019
+Because an umbrella is a portable roof. A roof establishes fixed cover. A subject under fixed cover can stop moving indefinitely. #speaker:hollis #line:chapter_05_020
+And overhead optical tracking. #speaker:dagny #line:chapter_05_021
+Overhead drones lose facial geometry and gait lock under a black circular canopy. You cannot track stress posture or pulse dilation from above. #speaker:hollis #line:chapter_05_022
+If the telemetry arrays lose visual lock on the subject, containment fails. #speaker:hollis #line:chapter_05_023
+So Loss Prevention moves to prohibit personal umbrellas across Sector Zero. #speaker:anselm #line:chapter_05_024
+Not merely prohibit. Purge them from municipal inventory so completely nobody remembers issuing them. #speaker:hollis #line:chapter_05_025
+Does the charter permit total omission? #speaker:octavia #line:chapter_05_026
+We drafted the charter. We also control the atmospheric grid. #speaker:hollis #line:chapter_05_027
+An eleven-minute procedural debate follows over replacing the word "ban" with "de-allocate". #speaker:stage #line:chapter_05_028
+Nobody raises their voice. Every syllable sounds like an accounting ledger closing. #speaker:stage #line:chapter_05_029
+Item three. Ordinance One Hundred Fourteen. All in favor of de-allocating umbrellas from Sector Zero. #speaker:anselm #line:chapter_05_030
+Three hands lift. Octavia's rises second, fingers slightly curled. #speaker:stage #line:chapter_05_031
+Silence settles while the glass carafe ticks as it cools. #speaker:stage #mood:hold #line:chapter_05_032
+One anomaly remains in the central supply manifest. I flagged it this morning. #speaker:dagny #line:chapter_05_033
+Dagny slides a single printout across the steel table. It reads: ITEM ZERO. WEATHER CANOPY, BLACK, WOODEN HANDLE. CUSTODIAN: NONE. #speaker:stage #line:chapter_05_034
+Which bureau ordered it? #speaker:anselm #line:chapter_05_035
+None of them. No requisition invoice exists. It turned up beside the main intake lock when the condensers first powered on. #speaker:dagny #line:chapter_05_036
+Incinerate it. #speaker:hollis #line:chapter_05_037
+We fed it into Furnace Four yesterday. It was leaning dry against the corridor airlock at dawn. #speaker:dagny #line:chapter_05_038
+It is the only asset in Sector Zero without an owner code. Our automated salvage system cannot delete what was never provisioned. #speaker:dagny #line:chapter_05_039
+Hollis stands slowly, gripping the heavy glass carafe by its handle. #speaker:stage #line:chapter_05_040
+He lets it drop onto the steel table. The thick glass refuses to shatter, rolling with a dull bell-tone against Anselm's elbow. #speaker:stage #sfx:clank #line:chapter_05_041
+Hollis sweeps it onto the floor and crushes it cleanly under his boot heel. #speaker:stage #sfx:crack #line:chapter_05_042
+That is what an unowned roof represents. Something that refuses to break on schedule. Locate Item Zero and lock it down. #speaker:hollis #line:chapter_05_043
+Hollis exits. Anselm stares at the shattered glass for a long moment before glancing up toward the ceiling sensor node. #speaker:stage #line:chapter_05_044
+Session adjourned. Next agenda item: ballistic impact mitigation protocols for field units. #speaker:anselm #line:chapter_05_045
+The archive feed cuts to static, leaving only the cold hum of a ventilation grate and dark water gathering in the corner. #speaker:stage #mood:hold #line:chapter_05_046
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 6: CASTING CALL. Philippa Marrow tells how the first Auditor was chosen.
+// CHAPTER 6: CASTING CALL. Philippa Marrow at the Records Terminal.
 // ---------------------------------------------------------------------------
 === chapter_06
 ~ seen += ch06
 ~ learn(3)
-Pre-production. Lived second. Told by a woman with a stamp. #card:CHAPTER SIX: CASTING CALL #speaker:titlecard #sfx:slate #line:chapter_06_001
-The booth smells of ink and warm plexiglass. Philippa Marrow does not look up when you arrive. #speaker:stage #mood:hush #line:chapter_06_002
-Sit. I will tell you something I am not meant to. I will stamp it first so that it is official. #speaker:supervisor #line:chapter_06_003
+Pre-deployment archive. Screening records from Continuity File 02. #card:CHAPTER SIX: CASTING CALL #speaker:titlecard #sfx:slate #line:chapter_06_001
+The terminal booth smells of ozone, dry paper, and damp concrete. Philippa Marrow does not look up from her ledger as you step to the glass. #speaker:stage #mood:hush #line:chapter_06_002
+Sit down, Unit. I am going to show you a restricted screening file. Let me stamp the access slip first so Security sees a routine audit. #speaker:supervisor #line:chapter_06_003
 Stamp. #speaker:supervisor #sfx:stamp #line:chapter_06_004
-There were four hundred faces. We needed one that could take rain. #speaker:supervisor #line:chapter_06_005
-Rain-compatible. It is a real term. It means the face does not collapse when it is wet. #speaker:supervisor #line:chapter_06_006
-Some faces are brave in the dry and vanish in the wet. Yours did not vanish. #speaker:supervisor #line:chapter_06_007
-Mine? #speaker:k04 #line:chapter_06_008
-His. Yours. It was the same face. The face is the part we reuse. #speaker:supervisor #line:chapter_06_009
+Four hundred biometric candidates were screened when Sector Zero went online. Central needed a cortical frame that would not degrade under constant barometric pressure. #speaker:supervisor #line:chapter_06_005
+Condensate-tolerant. That was the actual engineering specification. Most neural links drift or seize after seventy hours in wet sodium mist. #speaker:supervisor #line:chapter_06_006
+Candidate frames looked sturdy in dry lab bays and collapsed within three patrols down here. His never drifted. #speaker:supervisor #line:chapter_06_007
+His? #speaker:k04 #line:chapter_06_008
+K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a tolerant chassis template, they do not waste it. #speaker:supervisor #line:chapter_06_009
 -> ch06_menu
 
 = ch06_menu
-* [Who was he? #line:chapter_06_010]
+* [Ask who K-03 was before deployment. #line:chapter_06_010]
     ~ asked_about_k03 = true
     ~ bump(trust_supervisor, 1)
     ~ learn(5)
-    Who was he? #speaker:k04 #line:chapter_06_011
-    Unit K-03. A polite man. He asked eleven questions at the audition. #speaker:supervisor #line:chapter_06_012
-    I stamped each of them. The eleventh was funny. That is why he was hired. #speaker:supervisor #line:chapter_06_013
-    What was the eleventh? #speaker:k04 #line:chapter_06_014
-    He asked: "If the rain stops, who gets the blame?" #speaker:supervisor #line:chapter_06_015
+    Who was he before the sector transfer? #speaker:k04 #line:chapter_06_011
+    Unit K-03. Quiet, methodical. During cortical induction he asked eleven technical questions without raising his pulse once. #speaker:supervisor #line:chapter_06_012
+    I stamped every query into the record. The eleventh question is why the Directorate cleared him for active service. #speaker:supervisor #line:chapter_06_013
+    What did he ask? #speaker:k04 #line:chapter_06_014
+    He looked at the ceiling vent and asked: "If the atmospheric condensers fail, who absorbs the containment liability?" #speaker:supervisor #line:chapter_06_015
     -> ch06_menu
-* [What are the pages? #line:chapter_06_016]
+* [Ask about the duplicate serial hashes. #line:chapter_06_016]
+    ~ noticed_serials = true
     ~ learn(4)
-    What are the pages? #speaker:k04 #line:chapter_06_017
-    They are what happens next. Every day there are new ones. Every night someone changes them. #speaker:supervisor #line:chapter_06_018
-    Who? #speaker:k04 #line:chapter_06_019
-    Stamp. I do not know. I would tell you if I knew. I am told it is the one thing I am not allowed to know. #speaker:supervisor #line:chapter_06_020
+    Three drones I downed in different districts carried identical chassis serial hashes. Explain that. #speaker:k04 #line:chapter_06_017
+    Philippa pauses, her thumb resting on the ink pad. #speaker:stage #line:chapter_06_018
+    You actually checked the salvage tags? Most enforcers never look closer than the scrap weight. #speaker:supervisor #line:chapter_06_019
+    Every morning, the overnight dispatch manifests update themselves. Whole squad designations repeat across sectors without an assembly invoice. #speaker:supervisor #line:chapter_06_020
+    It looks less like manufacturing and more like automated cloning out of a single template buffer. #speaker:supervisor #line:chapter_06_021
     -> ch06_menu
-* [Why do you stamp everything? #line:chapter_06_021]
+* [Ask why she still uses an ink stamp. #line:chapter_06_022]
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
-    Why do you stamp everything? #speaker:k04 #line:chapter_06_022
-    Because a stamp is a decision that has been made by someone else. It is restful. #speaker:supervisor #line:chapter_06_023
-    If I stamp a thing, it is no longer mine to worry about. I stamp my own hands, some days. #speaker:supervisor #line:chapter_06_024
+    Why stamp physical paper when everything routes through the main terminal? #speaker:k04 #line:chapter_06_023
+    Because digital records silently roll back at zero-five-hundred hours when Continuity syncs the network. #speaker:supervisor #line:chapter_06_024
+    Physical ink stays where I press it. Some days I stamp my own wrist just to verify my shift actually happened. #speaker:supervisor #line:chapter_06_025
     -> ch06_menu
-* [Why tell me this? #line:chapter_06_025]
+* [Ask why she is sharing restricted files. #line:chapter_06_026]
     ~ bump(trust_supervisor, 1)
     ~ learn(5)
-    Why tell me this? #speaker:k04 #line:chapter_06_026
-    Because someone will be told to tell you worse. I would rather it were me. I would rather you heard it dull. #speaker:supervisor #line:chapter_06_027
+    Why hand me restricted induction records? #speaker:k04 #line:chapter_06_027
+    Because sooner or later someone in Loss Prevention will feed you a fabricated version to force compliance. Better you see the raw file first. #speaker:supervisor #line:chapter_06_028
     -> ch06_menu
-* [Thank her. Stand up. #line:chapter_06_028]
+* [Thank her and stand up. #line:chapter_06_029]
     -> ch06_end
 
 = ch06_end
-She slides a form through the slot. FORM 11-B: NOTICE OF CONTINUED EXISTENCE. It is stamped, and it is already signed. #speaker:stage #line:chapter_06_029
-It is yours. It is a receipt for you. Please keep it somewhere dry. #speaker:supervisor #line:chapter_06_030
-The lights in the corridor flicker, and a shadow longer than a person passes the plexiglass. #speaker:stage #mood:hold #line:chapter_06_031
-Mirela Quint steps up to the booth. She is tall, very clean, and she is holding a baton as if it were a bunch of flowers. #speaker:stage #line:chapter_06_032
-I am so sorry. #speaker:mirela #line:chapter_06_033
-She brings the baton down on the plexiglass. It does not break at first. It stars, a hundred silver lines spreading from the point of impact. #speaker:stage #sfx:crack #line:chapter_06_034
-I am very sorry. I have to. It is my job. #speaker:mirela #line:chapter_06_035
-Again. The star becomes a spider. The glass sags inward but holds, because someone rated it for this. #speaker:stage #line:chapter_06_036
-Philippa has not moved. She is still holding the stamp. #speaker:stage #line:chapter_06_037
-She always apologises first. It is a union thing. #speaker:supervisor #line:chapter_06_038
-Mirela dabs at her eye with the back of her glove, and walks away, her baton hanging from two fingers. #speaker:stage #line:chapter_06_039
+She slides a crisp card through the pass-through tray: FORM 11-B, CONTINUED ASSET AUTHORIZATION. Stamped and pre-signed. #speaker:stage #line:chapter_06_030
+Keep that sealed in dry nylon. Consider it proof your chassis cleared inspection. #speaker:supervisor #line:chapter_06_031
+Fluorescent tubes down the hub corridor flicker, and a tall shadow halts outside the armored plexiglass. #speaker:stage #mood:hold #line:chapter_06_032
+Mirela Quint of Internal Security steps up to the booth, gripping a heavy shock-baton loosely at her side. #speaker:stage #line:chapter_06_033
+I am truly sorry about this. #speaker:mirela #line:chapter_06_034
+She drives the baton downward against the plexiglass partition. A tight starburst of silver fractures spiders outward across the pane. #speaker:stage #sfx:crack #line:chapter_06_035
+Apologies again. Routine structural stress audit. Compliance quota requires quarterly verification. #speaker:mirela #line:chapter_06_036
+She strikes a second time. The armored sheet bows inward a fraction of an inch and holds firm. #speaker:stage #line:chapter_06_037
+Philippa has not flinched. Her hand rests calmly over the wooden stamp handle. #speaker:stage #line:chapter_06_038
+Security always apologizes before swinging. Standardized courtesy protocol. #speaker:supervisor #line:chapter_06_039
+Mirela wipes condensation from her visor rim with one gloved wrist and walks quietly back down the corridor. #speaker:stage #line:chapter_06_040
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 7: THE CORRECT WAY TO FALL DOWN. The Gaffer lectures; Loss Prevention arrives.
+// CHAPTER 7: THE CORRECT WAY TO FALL DOWN. Optics & Rigging Tech.
 // ---------------------------------------------------------------------------
 === chapter_07
 ~ seen += ch07
 ~ learn(3)
-Week Three. Lived ninth. Hands on the cart, please. #card:CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN #speaker:titlecard #sfx:slate #line:chapter_07_001
-The Gaffer's cart is a small, wet market of glass. Every pane has a slightly different idea of the light. #speaker:stage #mood:hush #line:chapter_07_002
-Marguerite Okonkwo-Bell lowers her goggles to the tip of her nose and then raises them again. #speaker:stage #line:chapter_07_003
-Do you know how many correct ways there are to fall down? #speaker:gaffer #line:chapter_07_004
-There are fourteen. I will describe nine. The others are unlisted. #speaker:gaffer #line:chapter_07_005
-One: the tuck. Chin to chest, exhale on contact, arms in a loose cradle, as if holding a very small cat. #speaker:gaffer #line:chapter_07_006
-Two: the slide. You lose the feet and keep the dignity. Knees soft, back long, eyes up. Look at nothing. #speaker:gaffer #line:chapter_07_007
-Three: the swoon. It is for the second act. It requires a surface that is slightly forgiving. #speaker:gaffer #line:chapter_07_008
-Four: the crumple. A building that has lost an argument. You will like the crumple. It is easy. #speaker:gaffer #line:chapter_07_009
-Five: the long plank. It is for the ones who are shot from the front and want to be remembered. #speaker:gaffer #line:chapter_07_010
-I could go on. I will go on. The point is that the floor must be told in advance. #speaker:gaffer #line:chapter_07_011
+Shift Cycle Three. Optics & Rigging Cart. Brace your joints before dropping. #card:CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN #speaker:titlecard #sfx:slate #line:chapter_07_001
+Marguerite's equipment cart is packed with glass prisms, sodium arc-bulbs, and calibrated optical filters gleaming softly under mist. #speaker:stage #mood:hush #line:chapter_07_002
+Marguerite Okonkwo-Bell pushes her dark arc-shield goggles up to her brow, eyes squinting against the dim bay, then snaps them back down. #speaker:stage #line:chapter_07_003
+Do you know how many survivable ways exist to hit wet concrete under heavy armor load? #speaker:gaffer #line:chapter_07_004
+Fourteen documented impact protocols. I teach nine to field units. The other five are internal security takedowns. #speaker:gaffer #line:chapter_07_005
+First: the forward tuck. Chin locked, exhale on contact, elbows tucked tight around your rib plating. #speaker:gaffer #line:chapter_07_006
+Second: the lateral slide. Bleed horizontal velocity across wet decking instead of taking the impulse through your knees. #speaker:gaffer #line:chapter_07_007
+Third: the controlled drop. Built for shockwave knockbacks when you cannot afford a snapped femur actuator. #speaker:gaffer #line:chapter_07_008
+Fourth: the collapse. Drop your center of mass straight down like a de-energized bulkhead. Saves your spine relays when armor power cuts. #speaker:gaffer #line:chapter_07_009
+Fifth: the brace roll. For kinetic trauma from frontal gunfire when you still need your halberd arm clear. #speaker:gaffer #line:chapter_07_010
+Every single impact works on one principle: anticipate the surface before your boots leave it. #speaker:gaffer #line:chapter_07_011
 -> ch07_menu
 
 = ch07_menu
-* [Ask about the cameras. #line:chapter_07_012]
+* [Ask about the overhead tracking arrays. #line:chapter_07_012]
     ~ learn(4)
-    Where do the cameras want me to fall? #speaker:k04 #line:chapter_07_013
-    Directly above. A good fall is a fall into a lens. #speaker:gaffer #line:chapter_07_014
-    If you fall out of the lens, it is a bad fall, and someone gets a note. #speaker:gaffer #line:chapter_07_015
+    Why do the overhead flood-arrays sit directly over every combat chokepoint? #speaker:k04 #line:chapter_07_013
+    To keep thermal and optical sensors clear of mist interference. If you drop outside the flood cone, telemetry flags a blind spot. #speaker:gaffer #line:chapter_07_014
+    And when telemetry flags a blind spot, Security comes down to my cart asking why my lamps drifted off angle. #speaker:gaffer #line:chapter_07_015
     -> ch07_menu
-* [Ask about K-03's fall. #line:chapter_07_016]
+* [Ask how K-03 handled falls. #line:chapter_07_016]
     ~ asked_about_k03 = true
     ~ learn(5)
-    How did the one before me fall? #speaker:k04 #line:chapter_07_017
-    Once. Only once. In take thirty-one. He fell the wrong way on purpose, and I saw it. #speaker:gaffer #line:chapter_07_018
-    He fell upstage and out of the light. It was the best thing I ever lit. #speaker:gaffer #line:chapter_07_019
+    Did the unit before me follow your impact drills? #speaker:k04 #line:chapter_07_017
+    Once he broke formation completely. Sector Thirty-One, heavy drop. He rolled backward straight into an unlit service alcove, out of sensor range. #speaker:gaffer #line:chapter_07_018
+    Command went frantic for twelve seconds trying to reacquire his transponder. Cleanest piece of evasion I ever witnessed. #speaker:gaffer #line:chapter_07_019
     -> ch07_menu
-* [Ask her to show you the fall. #line:chapter_07_020]
+* [Ask her to demonstrate the drop. #line:chapter_07_020]
     ~ learn(2)
-    Show me. #speaker:k04 #line:chapter_07_021
-    Marguerite hesitates. She puts a hand on the cart, bends at the knee, and falls. It is perfect. It is so perfect that nobody could have seen it. #speaker:stage #line:chapter_07_022
-    She stays on the floor for exactly three seconds. Then she gets up and dusts her hands. #speaker:stage #line:chapter_07_023
-    Now you. #speaker:gaffer #line:chapter_07_024
-    * * [Fall. The tuck. #line:chapter_07_025]
+    Show me the lateral slide. #speaker:k04 #line:chapter_07_021
+    Marguerite checks the wet floor plating, bends her left knee, and drops smoothly across the linoleum without a single jarring thud. #speaker:stage #line:chapter_07_022
+    She holds low for three heartbeats, then rises cleanly and brushes grit from her coveralls. #speaker:stage #line:chapter_07_023
+    Your turn, Unit. Let me check your joint clearance. #speaker:gaffer #line:chapter_07_024
+    * * [Execute the forward tuck. #line:chapter_07_025]
         ~ fell_on_cue = true
         ~ bump(trust_gaffer, 1)
-        You fall. The linoleum meets you gently, as if someone had padded it. You land in the light. #speaker:stage #line:chapter_07_026
-        Beautiful, she says. Stand up slowly. Do not look as if you enjoyed it. #speaker:gaffer #line:chapter_07_027
+        You drop and roll. The floor grate yields slightly beneath padded polymer plating, absorbing the impact cleanly inside the sodium pool. #speaker:stage #line:chapter_07_026
+        Text-book form, she says quietly. Keep your eyes level when you stand. No need to advertise you practiced it. #speaker:gaffer #line:chapter_07_027
         -> ch07_menu
-    * * [Refuse to fall. #line:chapter_07_028]
+    * * [Refuse the drill. #line:chapter_07_028]
         ~ refused_to_fall = true
         ~ bump(trust_gaffer, 2)
         ~ learn(3)
-        I will not fall for you. #speaker:k04 #line:chapter_07_029
-        She puts her goggles up. She looks at you with eyes that are red and wet. #speaker:stage #line:chapter_07_030
-        Good, she says. I mean, bad. I mean, I am so glad. #speaker:gaffer #line:chapter_07_031
+        I do not fall on command. #speaker:k04 #line:chapter_07_029
+        She lifts her dark goggles. Her eyes are bloodshot from arc-glare and wet at the corners. #speaker:stage #line:chapter_07_030
+        Unacceptable, she whispers loudly for the hall sensors—then drops her voice: good. Stay upright as long as you can. #speaker:gaffer #line:chapter_07_031
         -> ch07_menu
-* [Thank her. Go. #line:chapter_07_032]
+* [Ask about the hollow corridor walls. #line:chapter_07_032]
+    ~ noticed_architecture = true
+    ~ learn(4)
+    I struck a sealed Tenement bulkhead yesterday. No echo. Why are there hollow partitions where load-bearing walls should be? #speaker:k04 #line:chapter_07_033
+    Marguerite's fingers tighten around a brass prism ring until her knuckles whiten. #speaker:stage #line:chapter_07_034
+    Do not drill into the Tenement masonry. Two weeks ago I anchored a sodium bracket into Block Six, and the bit punched straight through painted fiberglass into dead air. #speaker:gaffer #line:chapter_07_035
+    There are no apartments behind half those doors, K. Just steel scaffolding struts and silence. #speaker:gaffer #line:chapter_07_036
+    -> ch07_menu
+* [Thank her and move on. #line:chapter_07_037]
     -> ch07_end
 
 = ch07_end
-Marguerite takes a gel from the cart and holds it up against a lamp. The light turns the colour of a very old tooth. #speaker:stage #line:chapter_07_033
-Take care of your joints. They are what holds the story up. #speaker:gaffer #line:chapter_07_034
-The door opens. Three people enter with the quiet of ushers at a funeral. #speaker:stage #mood:hold #line:chapter_07_035
-Kaz Dedrick, adjusting his earpiece. Mirela Quint, holding her baton close. Bram Tolliver, looking at his wristwatch. #speaker:stage #line:chapter_07_036
-Strike one. #speaker:kaz #line:chapter_07_037
-Mirela puts a gloved hand on the Gaffer's cart. She says she is sorry. She says it again. #speaker:stage #line:chapter_07_038
-Then she pushes. The cart tips, and a thousand pieces of glass slide to the floor in one long, ringing breath. #speaker:stage #sfx:glass #line:chapter_07_039
-Prisms break into lights that spread across the ceiling like bright fish. #speaker:stage #line:chapter_07_040
-Bram does not move. He looks at his watch. Then he looks at the clock on the wall. They disagree. #speaker:stage #line:chapter_07_041
-Kaz picks up a single lens, studies it, and puts it in his pocket. #speaker:stage #line:chapter_07_042
-Marguerite is on the floor. It is the fall she described: the slide, knees soft, eyes up. #speaker:stage #line:chapter_07_043
-She looks at nothing, and the nothing is the ceiling, and the ceiling is full of colour. #speaker:stage #line:chapter_07_044
-That is how you do it, she says to the room. Did you all see? That is the correct way. #speaker:gaffer #line:chapter_07_045
-Mirela helps her up and brushes down her coat. She apologises. She apologises again. #speaker:stage #line:chapter_07_046
+Marguerite lifts an amber optical filter toward the bay light, bathing her face in warm sodium gold. #speaker:stage #line:chapter_07_038
+Protect your knee actuators down in the Stacks. Those corridors loop back on themselves harder the deeper you descend. #speaker:gaffer #line:chapter_07_039
+The bay door slides open. Three Internal Security officers file in with quiet, practiced efficiency. #speaker:stage #mood:hold #line:chapter_07_040
+Kaz Dedrick taps his comm earpiece. Mirela Quint carries her shock-baton at low ready. Bram Tolliver checks his wrist chronometer. #speaker:stage #line:chapter_07_041
+Infraction logged. Unauthorized optical divergence. #speaker:kaz #line:chapter_07_042
+Mirela rests one gloved palm against the steel handle of Marguerite's lens cart. She whispers a soft apology twice. #speaker:stage #line:chapter_07_043
+Then she shoves hard. The cart tips sideways, spilling hundreds of calibrated glass prisms and bulbs across the concrete in a shattering chime. #speaker:stage #sfx:glass #line:chapter_07_044
+Refracted sodium beams scatter across the ceiling pipes like bright fractured grids. #speaker:stage #line:chapter_07_045
+Bram glances from his wrist chronometer to the wall clock. They sit four minutes apart. #speaker:stage #line:chapter_07_046
+Kaz stoops, selects a single unbroken targeting lens, inspects the serial etch, and pockets it. #speaker:stage #line:chapter_07_047
+Marguerite lies flat beside the overturned cart—knees soft, spine straight, having executed the lateral slide to perfection. #speaker:stage #line:chapter_07_048
+Her eyes stay fixed on the refracted ceiling beams, refusing to blink. #speaker:stage #line:chapter_07_049
+Textbook impact mitigation, she calls out flatly to the empty ceiling sensors. Zero joint trauma. #speaker:gaffer #line:chapter_07_050
+Mirela helps her upright, brushing glass dust off her coat shoulders while murmuring another quiet apology. #speaker:stage #line:chapter_07_051
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 8: BLUEPRINTS OF A BEDROOM. The resistance bunker. Scene.
+// CHAPTER 8: BLUEPRINTS OF A BEDROOM. Cell Seven bunker (Installment III).
 // ---------------------------------------------------------------------------
 === chapter_08
 ~ seen += ch08
 ~ learn(6)
-Week Six. Lived tenth. The resistance has a filing system. #card:CHAPTER EIGHT: BLUEPRINTS OF A BEDROOM #speaker:titlecard #sfx:slate #line:chapter_08_001
-The bunker door is unlocked. It has a sign: PLEASE KNOCK. THE KNOCKING IS PART OF THE EXPERIENCE. #speaker:stage #mood:hush #line:chapter_08_002
-Inside, long tables. A hundred lamps, each with a green shade, none lit. #speaker:stage #line:chapter_08_003
-On the walls are laminated spreadsheets. Row after row. The columns are labelled with names you know. #speaker:stage #line:chapter_08_004
-DODGE-ROLL COOLDOWN: 0.85 S, PLUS OR MINUS 0.04. SOURCE: K-04. #speaker:telescreen #line:chapter_08_005
-PREFERRED DIRECTION OF FLIGHT: LEFT. CONFIDENCE: 0.91. #speaker:telescreen #line:chapter_08_006
-SEROTONIN CURVE, TUESDAYS: BEST AFTER A STIM, WORST AFTER A BARREL. #speaker:telescreen #line:chapter_08_007
-SHOULDER WIDTH: 0.62 M. PAULDRON WIDTH: 0.74 M. VENT WIDTH, ALL VENTS: 0.80 M. #speaker:telescreen #line:chapter_08_008
-Someone has underlined the last line twice, in pencil, and added a small, hopeful tick. #speaker:stage #line:chapter_08_009
-On the largest table lies a blueprint. It is drawn by hand, in blue. #speaker:stage #line:chapter_08_010
-It is a plan of a room: a bed, a window, a kettle, ten hooks, a door that opens inward. #speaker:stage #line:chapter_08_011
-In the margin: WALL TIDE MARK AT 1.1 M. DO NOT CORRECT. #speaker:stage #line:chapter_08_012
-It is your bedroom. It has your kettle. It has the dent in the bed in dotted pencil. #speaker:stage #mood:hold #line:chapter_08_013
-A floorboard creaks. A woman steps from the shadows, in a long coat and a single, beautiful scarf. #speaker:stage #line:chapter_08_014
-Ysolde Kray. She has the face of a rebel leader: lined, determined, with a hint of weather. #speaker:stage #line:chapter_08_015
-So you found us. Cell Seven has been waiting for you since the ninth of the month. #speaker:ysolde #line:chapter_08_016
-You will be wanting to join us, or kill us. The first is more fun. #speaker:ysolde #line:chapter_08_017
-Where is the Architect. #speaker:k04 #line:chapter_08_018
-She does not answer. She looks at her watch. It is a large, silver watch, and it ticks very loudly. #speaker:stage #line:chapter_08_019
-Line? #speaker:ysolde #line:chapter_08_020
-...What? #speaker:k04 #line:chapter_08_021
-I said, line. I am sorry. It is a habit. I am supposed to say it when I am prompted. #speaker:ysolde #line:chapter_08_022
-From behind a stack of crates, a small man with a clapper appears. Ludo Fennimore. He is holding a slate. #speaker:stage #line:chapter_08_023
-Mark! #speaker:ludo #sfx:slate #line:chapter_08_024
-Ludo. We talked about this. #speaker:ysolde #line:chapter_08_025
-He says we are not rolling. He says the real take is outside. I came in to see if you were hurt. #speaker:ludo #line:chapter_08_026
-Ysolde sits on the edge of the table. For a moment she looks very old, and very tired, and very much like someone's mother. #speaker:stage #line:chapter_08_027
-You read the sheets. You were not supposed to read the sheets. #speaker:ysolde #line:chapter_08_028
-Why do you have them? #speaker:k04 #line:chapter_08_029
-Because I am Continuity. I am the one who keeps you the same. I am also the one who plays your enemy. #speaker:ysolde #line:chapter_08_030
-It is a very good job. It has pension and a view of the rain. #speaker:ysolde #line:chapter_08_031
-She takes the blueprint, folds it once, and hands it to you. #speaker:stage #line:chapter_08_032
-Keep it. We have copies. We have copies of everything. #speaker:ysolde #line:chapter_08_033
-Outside, in the corridor, a voice on a radio says: strike two is not in the pages. Strike two is a rumour. #speaker:dagny #line:chapter_08_034
-Ysolde unplugs the radio, with her thumb and forefinger, as if it were an insect. #speaker:stage #line:chapter_08_035
-Go now. Be a little late for the next room. It will help me with my notes. #speaker:ysolde #line:chapter_08_036
+Shift Cycle Six. Intercepted rebel safehouse beneath Foundry Vaults. #card:CHAPTER EIGHT: BLUEPRINTS OF A BEDROOM #speaker:titlecard #sfx:slate #line:chapter_08_001
+The heavy blast door stands unlatched. Stenciled across the steel lintel: CELL SEVEN COMMAND. AUTHORIZED ENTRY ONLY. #speaker:stage #mood:hush #line:chapter_08_002
+Inside stretches a long drafting chamber lined with tables and a hundred green-shaded desk lamps, every bulb switched off. #speaker:stage #line:chapter_08_003
+Pinned across the concrete walls hang laminated telemetry spreadsheets. Every column tracks a single subject identifier. #speaker:stage #line:chapter_08_004
+DODGE-THRUST COOLDOWN: 0.85 S, PLUS OR MINUS 0.04. TARGET SOURCE: UNIT K-04. #speaker:telescreen #line:chapter_08_005
+EVASION VECTOR BIAS: LEFT-FLANK ROLL. PREDICTIVE CONFIDENCE: 0.91. #speaker:telescreen #line:chapter_08_006
+SEROTONIN / CORTISOL CURVE: PEAK POST-STIM, SHARP TROUGH POST-CANISTER. #speaker:telescreen #line:chapter_08_007
+SHOULDER SPAN: 0.62 M. PAULDRON ARMOR: 0.74 M. STANDARDIZED VENT DUCT WIDTH: 0.80 M. #speaker:telescreen #line:chapter_08_008
+Someone has underlined that final measurement twice in graphite pencil and drawn a small check mark beside it. #speaker:stage #line:chapter_08_009
+Spread across the central drafting table lies a crisp architectural blueprint inked on blue vellum. #speaker:stage #line:chapter_08_010
+It maps a single compartment: a metal bunk, a cracked viewport, a boiler, ten wall hooks, and a door swinging inward. #speaker:stage #line:chapter_08_011
+Printed along the lower margin: COOLANT TIDE MARK AT 1.1 M. DO NOT CORRECT SEEPAGE. #speaker:stage #line:chapter_08_012
+It is a 1:1 schematic of Quarters 4-K—down to the compression hollow in your bunk mattress sketched in dotted line. #speaker:stage #mood:hold #line:chapter_08_013
+A floor grate shifts. A woman steps out from behind the server racks, wearing a rain-slicked trench coat and grey wool scarf. #speaker:stage #line:chapter_08_014
+Ysolde Kray. Field commander of the Cell Seven insurgency—eyes sharp, posture disciplined, voice gravelly from damp air. #speaker:stage #line:chapter_08_015
+At last you breached Sector Four. Cell Seven has been tracking your approach since the ninth of the cycle. #speaker:ysolde #line:chapter_08_016
+Stand down or open fire, Enforcer. Either way works for my morning report. #speaker:ysolde #line:chapter_08_017
+Where is the Chief Systems Architect. #speaker:k04 #line:chapter_08_018
+Ysolde freezes mid-stride. She glances down at a heavy mechanical chronometer strapped over her sleeve, listening to its loud tick. #speaker:stage #line:chapter_08_019
+Prompt? #speaker:ysolde #line:chapter_08_020
+...What did you say? #speaker:k04 #line:chapter_08_021
+I said—comms prompt. Sorry. Reflex when my visor uplink drops packets. #speaker:ysolde #line:chapter_08_022
+From behind a stack of ammo crates steps Ludo Fennimore, the transit gate operator, holding a portable diagnostic bulkhead counter. #speaker:stage #line:chapter_08_023
+Sync check! #speaker:ludo #sfx:slate #line:chapter_08_024
+Ludo. Not down here. #speaker:ysolde #line:chapter_08_025
+Telemetry flagged a five-second stall outside the blast door. Came down to verify neither of you locked up. #speaker:ludo #line:chapter_08_026
+Ysolde sinks slowly onto the edge of the drafting table. Suddenly she looks decades older, exhausted beneath the fluorescent hum. #speaker:stage #line:chapter_08_027
+You inspected the spreadsheets. You were routed to clear the courtyard, not read the telemetry walls. #speaker:ysolde #line:chapter_08_028
+Why does an insurgent cell keep blueprints of my sleeping quarters? #speaker:k04 #line:chapter_08_029
+Because Continuity operates Cell Seven, K. We maintain structural consistency—and we supply your calibrated opposition so your combat metrics hold steady. #speaker:ysolde #line:chapter_08_030
+Steady contract, hazard pay, dry boots in the back offices. Half the "rebels" you fought last week clock out on the same lift I do. #speaker:ysolde #line:chapter_08_031
+She folds the blue schematic of Quarters 4-K cleanly along the crease and presses it into your gauntlet. #speaker:stage #line:chapter_08_032
+Keep this copy. Central maintains redundant backups of every millimeter in Sector Zero anyway. #speaker:ysolde #line:chapter_08_033
+A clipped radio voice crackles from the hallway intercom: Anomaly Two is unconfirmed. Keep Sector Four containment sealed. #speaker:dagny #line:chapter_08_034
+Ysolde reaches behind the desk and yanks the intercom power lead straight out of its wall socket. #speaker:stage #line:chapter_08_035
+Move out through the north shaft. Arrive thirty seconds late to the next junction—it will throw off their predictive buffer, and it helps me bury this audit. #speaker:ysolde #line:chapter_08_036
 -> DONE

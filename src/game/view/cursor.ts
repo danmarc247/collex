@@ -33,13 +33,13 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   group.name = 'ground-cursor';
   scene.add(group);
 
-  // Outer reticle ring.
-  const ringGeo = new THREE.RingGeometry(0.42, 0.52, 32);
+  // Razor-thin minimal tactical reticle ring (zero bulky cartoon bullseye).
+  const ringGeo = new THREE.RingGeometry(0.28, 0.305, 32);
   ringGeo.rotateX(-Math.PI / 2);
   const ringMat = new THREE.MeshBasicNodeMaterial({
     color: COLORS.ground,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.55,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -47,13 +47,13 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   ring.position.y = 0.045;
   group.add(ring);
 
-  // Inner dot.
-  const dotGeo = new THREE.CircleGeometry(0.1, 16);
+  // Pinpoint center dot.
+  const dotGeo = new THREE.CircleGeometry(0.032, 16);
   dotGeo.rotateX(-Math.PI / 2);
   const dotMat = new THREE.MeshBasicNodeMaterial({
     color: COLORS.ground,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.65,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
