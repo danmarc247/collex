@@ -152,3 +152,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-33.jpg` — "Cyanotype / Cobalt Photogram" Surface & Tileset Style
 - **Visual:** Analog Prussian-blue / deep cobalt cyanotype photogram texture with rough, hand-exposed chalk-white polygonal/hexagonal cell borders framing velvety indigo-blue fibrous voids.
 - **Game Translation:** Use as an analog cyanotype floor/wall material variant (deep Prussian-blue hex cavities with textured chalk-white exposed borders) and as an unmistakable regional tileset / surface accent alongside `ref-03` cobalt storm skies.
+
+## `ref-34.jpg` — Animated Style Element (Gossamer Moiré Silk-Line Ribbons)
+- **Visual:** Flowing, folding 3D ribbons formed by dense parallel hairline curves creating translucent monochrome moiré silk / Lissajous smoke volumes.
+- **Game Translation:** Use animated TSL curl-flowing parallel-line moiré ribbon meshes for ambient floating spatial anomalies, portal vortices, dodge-dash trails, and heavy weapon swing arcs (luminous gossamer white in dark tilesets, dark charcoal ink in White Void / Schematic tilesets).
