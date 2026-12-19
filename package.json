@@ -20,7 +20,8 @@
     "bench": "vitest bench --run",
     "assets:fetch": "node scripts/assets-fetch.mjs",
     "assets:build": "node scripts/assets-build.mjs",
-    "story:build": "node scripts/story-build.mjs"
+    "story:build": "node scripts/story-build.mjs",
+    "arch:report": "node scripts/arch-report.mjs"
   },
   "devDependencies": {
     "@beads/bd": "1.4.0",
