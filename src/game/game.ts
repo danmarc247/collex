@@ -6,6 +6,7 @@ import { pickTier, QUALITY, type Quality, type TierName } from '../engine/qualit
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { createSim, destroySim } from '../sim/create';
+import { runDebugSandbox } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { worldToHex } from '../sim/hex';
 import type { Zone } from '../sim/level/schema';
@@ -13,7 +14,7 @@ import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
-import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Enemy, Health, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { createCollapseController } from './collapse';
@@ -164,6 +165,39 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     newTake: () => {
       if (!testMode) location.reload();
     },
+    debugAction: (action) => {
+      if (action.type === 'toggle_god') {
+        godMode = !godMode;
+        return `God Mode ${godMode ? 'ENABLED' : 'DISABLED'}`;
+      }
+      if (action.type === 'trigger_collapse') {
+        if (flow.state === 'title') flow.send({ type: 'START' });
+        collapse.start();
+        return 'Triggered Collapse Sequence';
+      }
+      if (action.type === 'trigger_flyby') {
+        const p = playerPosition(1);
+        rig.startFlyby(p.x, p.z);
+        return 'Triggered Zone Entry Architectural Fly-By';
+      }
+      if (action.type === 'set_decay') {
+        decayOverride = action.value;
+        return action.value === null
+          ? 'UI Decay restored to automatic'
+          : `UI Decay forced to ${Math.round(action.value * 100)}%`;
+      }
+      const msg = runDebugSandbox(sim, action);
+      if (sim.events.length > 0) {
+        for (const e of sim.events) frameEvents.push(e);
+      }
+      if (action.type === 'deploy_scene') {
+        if (flow.state === 'title') flow.send({ type: 'START' });
+        fadeGoal = 1;
+        pipeline.controls.fade = 1;
+        void buildViews();
+      }
+      return msg;
+    },
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
@@ -195,6 +229,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let sinceSave = 0;
   let fps = 0;
   let disposed = false;
+  let godMode = false;
+  let decayOverride: number | null = null;
   let lastTime = performance.now();
   rig.snap(focus.x, focus.z);
 
@@ -458,8 +494,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (!rebuilding) for (const v of views) v.update(sim, events, frame);
 
     const r = run();
+    if (godMode) {
+      const pe = sim.world.queryFirst(Player, Health);
+      if (pe) {
+        const h = pe.get(Health);
+        if (h && h.hp < h.max) pe.set(Health, { hp: h.max, max: h.max });
+        const pl = pe.get(Player);
+        if (pl && pl.energy < pl.energyMax) pe.set(Player, { ...pl, energy: pl.energyMax });
+      }
+    }
     const friction = (r?.friction ?? 0) / 100;
-    const decay = Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
+    const decay =
+      decayOverride !== null
+        ? decayOverride
+        : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
     pulse = Math.max(0, pulse - dt * 2.5);
     flash = Math.max(0, flash - dt * 1.8);
     const c = pipeline.controls;

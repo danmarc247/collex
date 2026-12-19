@@ -158,7 +158,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     rerender();
   });
   const dead = createDead(ui, intents);
-  const debugAtlas = createDebugAtlas();
+  const debugAtlas = createDebugAtlas(intents);
   el.append(
     decayFx.el,
     playing,
@@ -217,8 +217,11 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     collapseOverlay.update(s);
   }
 
+  const isTestMode =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
+
   function onKeyDown(e: KeyboardEvent): void {
-    if (e.key === 'F9') {
+    if (!isTestMode && (e.key === 'Tab' || e.key === 'F9')) {
       debugAtlas.toggle();
       e.preventDefault();
       e.stopPropagation();

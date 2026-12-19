@@ -1,4 +1,5 @@
 import type { Command, SceneId } from '../../sim/actions';
+import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 import type { StockEntry } from '../../sim/traits';
@@ -122,6 +123,13 @@ export interface HudState {
   fps: number;
 }
 
+export type DebugAction =
+  | SimDebugAction
+  | { type: 'toggle_god' }
+  | { type: 'trigger_collapse' }
+  | { type: 'trigger_flyby' }
+  | { type: 'set_decay'; value: number | null };
+
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   command(cmd: Command): void;
@@ -132,6 +140,7 @@ export interface HudIntents {
   uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
   chooseStory?(index: number): void;
   newTake?(): void;
+  debugAction?(action: DebugAction): string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -19,7 +19,6 @@ const AMBER = 0xffb347;
 const MAGENTA = 0xff2e88;
 const UV = 0x7a3cff;
 const CRIMSON = 0xd1123f;
-const CARD = 0x8a6a42;
 const TAPE = 0x0b0b0b;
 
 function halberd(): THREE.BufferGeometry {

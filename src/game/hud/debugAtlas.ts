@@ -1,21 +1,22 @@
 /**
- * WIP Debug & World Atlas Inspector (`[DBG]` button / `F9`).
+ * Tab-Toggled WIP Debug, Live Sandbox & World Atlas Console (`Tab` / `F9` / `[DBG]`, `Esc` to close).
  *
- * Clinical Swiss monochrome overlay listing live build & player telemetry, all 5 Installments,
- * all 16 regional Zone tilesets + 5 Hub variants with color-palette swatches and one-click jumps,
- * the complete 5-tier enemy ecology, all PBR textures/shaders, and a local MP3 loop auditioner.
+ * Clinical Swiss monochrome overlay with instantaneous Tab show/hide so you can summon any enemy,
+ * swarm pack, rare elite, super-large boss, item tier (1–6), weapon class, currency, paint burst,
+ * or special sequence and immediately tap Tab to inspect the live 3D result.
  */
 import { BUILD_LABEL } from '../../build';
 import { SURFACES } from '../../engine/assets/manifest';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { worldToHex } from '../../sim/hex';
+import type { Tier, WeaponClass } from '../../sim/items/types';
 import { INSTALLMENTS, TILESETS, type TilesetId, type TilesetSpec } from '../view/level/tilesets';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
-import type { HudState } from './state';
+import type { DebugAction, HudIntents, HudState } from './state';
 
-type DebugTab = 'state' | 'tilesets' | 'hubs' | 'enemies' | 'assets';
+type DebugTab = 'sandbox' | 'state' | 'tilesets' | 'hubs' | 'enemies' | 'assets';
 
 const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -39,20 +40,22 @@ function jumpTo(scene: string, tileset: TilesetId): void {
   window.location.search = params.toString();
 }
 
-export function createDebugAtlas() {
+export function createDebugAtlas(intents?: HudIntents) {
   const dialog = createDialog({
-    title: `COLLEX // WIP ATLAS & DEBUG (${BUILD_LABEL})`,
+    title: `COLLEX // DEBUG SANDBOX & ATLAS (${BUILD_LABEL})`,
     testid: 'debug-atlas',
     cls: 'dlg-debug',
     labelId: 'dlg-debug-title',
   });
 
   const music = createMusicPlayer();
-  let activeTab: DebugTab = 'state';
+  let activeTab: DebugTab = 'sandbox';
   let open = false;
   let lastState: HudState | null = null;
+  let lastLog = 'READY — PRESS [TAB] ANYTIME TO SHOW / HIDE INSTANTLY';
 
   const tabs: readonly [DebugTab, string][] = [
+    ['sandbox', 'SANDBOX / SUMMON'],
     ['state', 'LIVE STATE'],
     ['tilesets', '16 TILESETS'],
     ['hubs', '5 HUBS'],
@@ -63,6 +66,7 @@ export function createDebugAtlas() {
   const tabBar = h('div', { class: 'dbg-tabs' });
   const tabBtns = new Map<DebugTab, HTMLButtonElement>();
   const content = h('div', { class: 'dbg-content' });
+  const logBar = h('div', { class: 'dbg-log mono', text: lastLog });
 
   for (const [id, label] of tabs) {
     const b = h('button', { type: 'button', class: 'dbg-tab', text: label });
@@ -74,17 +78,130 @@ export function createDebugAtlas() {
     tabBar.append(b);
   }
 
-  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'CLOSE [ESC]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'HIDE [TAB / ESC]' });
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
-  dialog.body.append(tabBar, content);
+  dialog.body.append(tabBar, content, logBar);
   dialog.setOpen(false);
+
+  function fire(action: DebugAction): void {
+    const msg = intents?.debugAction?.(action) ?? 'No live game binding';
+    lastLog = `> ${msg}  —  [PRESS TAB TO SEE LIVE]`;
+    setText(logBar, lastLog);
+    intents?.uiSound('click');
+  }
+
+  function actionBtn(label: string, action: DebugAction, cls = ''): HTMLButtonElement {
+    const b = h('button', { type: 'button', class: `dbg-btn ${cls}`.trim(), text: label });
+    b.addEventListener('click', () => fire(action));
+    return b;
+  }
 
   // Live fields updated without rebuilding DOM on the Live State tab.
   const livePos = h('span', { class: 'mono' });
   const liveScene = h('span', { class: 'mono' });
   const liveStats = h('span', { class: 'mono' });
   const liveTrack = h('span', { class: 'mono', text: music.currentTrack() });
+
+  function renderSandboxTab(): HTMLElement {
+    const wrap = h('div', { class: 'dbg-section' });
+
+    // 1. Enemies & Swarms
+    wrap.append(h('h4', { class: 'dbg-group-title', text: 'SUMMON ENEMIES, SWARMS, ELITES & BOSSES' }));
+    const enemyGrid = h(
+      'div',
+      { class: 'dbg-grid' },
+      actionBtn('+1 STAND-IN', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
+      actionBtn('+1 RUNNER', { type: 'spawn_enemy', kind: 'runner', count: 1 }),
+      actionBtn('+1 ENFORCER', { type: 'spawn_enemy', kind: 'enforcer', count: 1 }),
+      actionBtn('+1 HERETIC', { type: 'spawn_enemy', kind: 'heretic', count: 1 }),
+      actionBtn('+1 MEDUSA DRONE', { type: 'spawn_enemy', kind: 'drone', count: 1 }),
+      actionBtn(
+        '+1 RARE FILIGREE ELITE',
+        { type: 'spawn_enemy', kind: 'enforcer', elite: true, count: 1 },
+        'accent',
+      ),
+      actionBtn(
+        '+1 SUPER-LARGE BOSS',
+        { type: 'spawn_enemy', kind: 'understudy', elite: false, count: 1 },
+        'danger',
+      ),
+      actionBtn('SQUAD x5 (CORE PACK)', { type: 'spawn_enemy', kind: 'standin', count: 5 }),
+      actionBtn('SWARM x15 (RUNNERS)', { type: 'spawn_enemy', kind: 'runner', count: 15 }, 'accent'),
+      actionBtn('DRONE SWARM x10', { type: 'spawn_enemy', kind: 'drone', count: 10 }),
+      actionBtn(
+        'ELITE HIT SQUAD x3',
+        { type: 'spawn_enemy', kind: 'heretic', elite: true, count: 3 },
+        'danger',
+      ),
+      actionBtn('CLEAR ALL ENEMIES', { type: 'clear_enemies' }, 'danger'),
+    );
+    wrap.append(enemyGrid);
+
+    // 2. Items & Weapon Classes
+    wrap.append(
+      h('h4', { class: 'dbg-group-title', text: 'SUMMON ITEMS (TIERS 1–6) & EQUIP WEAPON CLASSES' }),
+    );
+    const tiers: readonly [Tier, string, string][] = [
+      [1, 'DROP T1 COMMON', ''],
+      [2, 'DROP T2 ISSUED', ''],
+      [3, 'DROP T3 RIGGED', ''],
+      [4, 'DROP T4 RELIC', 'accent'],
+      [5, 'DROP T5 DIRECTOR CUT', 'accent'],
+      [6, 'DROP T6 PARADOX', 'danger'],
+    ];
+    const weapons: readonly [WeaponClass, string][] = [
+      ['halberd', 'EQUIP SONIC POLE-CANNON'],
+      ['baton', 'EQUIP ARC BATON'],
+      ['shotgun', 'EQUIP PNEUMATIC SHOTGUN'],
+      ['rifle', 'EQUIP RAIL RIFLE'],
+      ['proptool', 'EQUIP PROP-TOOL'],
+    ];
+    const itemGrid = h(
+      'div',
+      { class: 'dbg-grid' },
+      ...tiers.map(([tier, label, cls]) => actionBtn(label, { type: 'spawn_item', tier }, cls)),
+      ...weapons.map(([weaponClass, label]) =>
+        actionBtn(label, { type: 'spawn_item', tier: 4, weaponClass, equip: true }, 'accent'),
+      ),
+    );
+    wrap.append(itemGrid);
+
+    // 3. Currencies, Vitals & Player Modifiers
+    wrap.append(h('h4', { class: 'dbg-group-title', text: 'CURRENCIES, VITALS & CHEATS' }));
+    const vitalGrid = h(
+      'div',
+      { class: 'dbg-grid' },
+      actionBtn('+500 SCRIP', { type: 'grant_currencies', scrip: 500 }),
+      actionBtn('+50 TAPE', { type: 'grant_currencies', tape: 50 }),
+      actionBtn('+20 REDACTIONS', { type: 'grant_currencies', redactions: 20 }),
+      actionBtn('FULL HEAL + MAX STIMS', { type: 'full_heal' }, 'accent'),
+      actionBtn('TOGGLE GOD MODE', { type: 'toggle_god' }, 'danger'),
+    );
+    wrap.append(vitalGrid);
+
+    // 4. Special Events, Sequences & Live Zone Deploy
+    wrap.append(h('h4', { class: 'dbg-group-title', text: 'SPECIAL EVENTS, METERS & ZONE TRANSITIONS' }));
+    const eventGrid = h(
+      'div',
+      { class: 'dbg-grid' },
+      actionBtn('PAINT SPLAT BURST x16', { type: 'paint_burst', count: 16 }, 'accent'),
+      actionBtn('COMPLIANCE +35', { type: 'meters', complianceDelta: 35 }),
+      actionBtn('FRICTION +35', { type: 'meters', frictionDelta: 35 }),
+      actionBtn('RESET METERS', { type: 'meters', reset: true }),
+      actionBtn('FORCE MAX UI DECAY', { type: 'set_decay', value: 1 }, 'danger'),
+      actionBtn('AUTO UI DECAY', { type: 'set_decay', value: null }),
+      actionBtn('OPEN EXIT PORTAL', { type: 'open_exit' }, 'accent'),
+      actionBtn('ZONE ENTRY FLY-BY', { type: 'trigger_flyby' }),
+      actionBtn('TRIGGER COLLAPSE SEQ', { type: 'trigger_collapse' }, 'danger'),
+      actionBtn('DEPLOY: TENEMENT', { type: 'deploy_scene', scene: 'tenement' }),
+      actionBtn('DEPLOY: FOUNDRY', { type: 'deploy_scene', scene: 'foundry' }),
+      actionBtn('DEPLOY: STACKS', { type: 'deploy_scene', scene: 'stacks' }),
+    );
+    wrap.append(eventGrid);
+
+    return wrap;
+  }
 
   function renderStateTab(): HTMLElement {
     const box = h('div', { class: 'dbg-section' });
@@ -103,7 +220,6 @@ export function createDebugAtlas() {
       liveTrack,
     );
 
-    // Local MP3 loop auditioner (zero bundled music — plays owner's own MP3 files!).
     const fileInput = h('input', { type: 'file', accept: 'audio/mpeg,audio/mp3,audio/*', class: 'dbg-file' });
     fileInput.addEventListener('change', () => {
       const f = fileInput.files?.[0];
@@ -133,19 +249,23 @@ export function createDebugAtlas() {
         text: '[DONE] True Odd-R Hexagonal Engine (coords, 6-dir nav, circle-vs-hex collision, 3D hex geometry, circular radar)',
       }),
       h('li', {
-        text: '[DONE] Swiss Monochrome Design System (Inter, IBM Plex Mono, Newsreader, waveform glyphs, redaction pills)',
+        text: '[DONE] Swiss Monochrome Design System (Cormorant Garamond, Inter, IBM Plex Mono, Newsreader, redaction pills)',
       }),
-      h('li', { text: '[DONE] Live 3D Splintered-Web Title Sculpture + Zone Entry Architectural Fly-By' }),
+      h('li', {
+        text: '[DONE] Moire Ribbon Intro Loader + Live 3D Splintered-Web Title Sculpture + Zone Fly-By',
+      }),
       h('li', {
         text: '[DONE] 16 Regional Hex Tilesets + 5 Installment Hubs + 5-Level Detail Options (Minimal -> Ultra High)',
       }),
       h('li', {
-        text: '[DONE] 5-Tier Enemy Ecology Registry + Sheared/Filigree/Medusa/Rorschach Boss Ornaments + Portal Vortex',
+        text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Pole-Cannon + Tab Live Sandbox Console',
       }),
       h('li', {
-        text: '[COMING SOON] Bespoke per-tileset furniture GLBs, 10-30 instanced swarm creatures, Cortex Walkers & CRT Automatons',
+        text: '[NEXT] Solid Opaque Ground (Remove Undercity) + 6-12x Macro Hex Maps + 6 Layout Archetypes (Maze/Prairie/Cave)',
       }),
-      h('li', { text: '[COMING SOON] Owner MP3 loop library in public/music/ (engine ready now)' }),
+      h('li', {
+        text: '[COMING SOON] Bespoke per-tileset furniture, 10-30 instanced swarm creatures, 6 Boss rigs & Finale scene',
+      }),
     );
     box.append(grid, musicRow, h('h4', { text: 'PROJECT PROGRESS' }), statusList);
     return box;
@@ -275,9 +395,9 @@ export function createDebugAtlas() {
       ['Title Splintered-Web 3D Sculpture', 'LIVE'],
       ['Regional Hex Floor Shaders (14 modes)', 'LIVE'],
       ['Regional Hex Wall Projection & Wireframe Shaders (14 modes)', 'LIVE'],
-      ['Regional Chasm Skyboxes & Mullion Lightboxes (8 modes)', 'LIVE'],
       ['Portal Concentric Grainy Vortex Shader', 'LIVE'],
       ['Enemy Horizontal Scan-Band Shear + Filigree + Medusa Drones', 'LIVE'],
+      ['Couture-Sci-Fi Unit K-04 + Acoustic Sonic Pole-Cannon', 'LIVE'],
       ['Owner MP3 Seamless Loop Engine (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],
       ['Per-Tileset Bespoke Furniture & Voronoi Coral Sculptures', 'COMING SOON'],
       ['Bespoke Teleport Warp Screen-Space Shader + Warp SFX', 'COMING SOON'],
@@ -297,7 +417,8 @@ export function createDebugAtlas() {
 
   function renderTab(): void {
     for (const [id, btn] of tabBtns) btn.classList.toggle('active', id === activeTab);
-    if (activeTab === 'state') content.replaceChildren(renderStateTab());
+    if (activeTab === 'sandbox') content.replaceChildren(renderSandboxTab());
+    else if (activeTab === 'state') content.replaceChildren(renderStateTab());
     else if (activeTab === 'tilesets') content.replaceChildren(renderTilesetsTab());
     else if (activeTab === 'hubs') content.replaceChildren(renderHubsTab());
     else if (activeTab === 'enemies') content.replaceChildren(renderEnemiesTab());
@@ -331,8 +452,8 @@ export function createDebugAtlas() {
   const triggerBtn = h('button', {
     type: 'button',
     class: 'dbg-trigger',
-    text: 'DBG',
-    title: 'Open WIP Debug & World Atlas [F9] (Esc to close)',
+    text: 'DBG [TAB]',
+    title: 'Toggle Debug Sandbox & World Atlas [Tab] (Esc to close)',
     'data-testid': 'debug-trigger',
   });
   if (isTest) triggerBtn.hidden = true;

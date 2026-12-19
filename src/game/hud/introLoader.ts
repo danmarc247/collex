@@ -35,6 +35,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   stageEl.textContent = `INIT // ${BUILD_LABEL.toUpperCase()}`;
   info.append(pctEl, stageEl);
   root.append(canvas, info);
+  document.body.classList.add('intro-active');
   document.body.append(root);
 
   const ctx = canvas.getContext('2d');
@@ -44,7 +45,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   let done = false;
   let finishing = false;
   const t0 = performance.now();
-  const MIN_MS = 2100;
+  const MIN_MS = 1450;
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -70,6 +71,17 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
 
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
+
+      // Organic logarithmic fade-in and graceful rotation of the entire composition.
+      const fadeIn = 1 - Math.exp(-t * 4.2);
+      const canvasRot = Math.log1p(t * 2.4) * 0.42 + t * 0.12;
+      const canvasScale = 0.92 + 0.08 * fadeIn;
+      ctx.save();
+      ctx.globalAlpha = fadeIn;
+      ctx.translate(cx, cy);
+      ctx.rotate(canvasRot);
+      ctx.scale(canvasScale, canvasScale);
+      ctx.translate(-cx, -cy);
 
       // 1. Concentric hairline astrolabe rings & radial triangulation ticks (ref-10, ref-25).
       ctx.lineWidth = 0.85;
@@ -147,13 +159,17 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
         ctx.lineTo(b[0], b[1]);
         ctx.stroke();
       }
+      ctx.restore();
     }
 
     if (finishing && now - t0 >= MIN_MS && shownPct >= 99.5) {
       done = true;
       window.removeEventListener('resize', resize);
       root.classList.add('is-fading');
-      setTimeout(() => root.remove(), 820);
+      // Stage 1: background fades in as loader dissolves; Stage 2: logo; Stage 3: menu.
+      document.body.classList.remove('intro-active');
+      document.body.classList.add('intro-reveal');
+      setTimeout(() => root.remove(), 460);
       return;
     }
     raf = requestAnimationFrame(draw);

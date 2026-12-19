@@ -240,3 +240,10 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 
 ## `ref-71.jpg` — Final End Game Scene
 - **Visual:** Monumental brutalist concrete hall pierced by towering split monoliths with concentric glowing crimson-rimmed circular cutouts opening out onto real daylight sky, calm water, green horizon, and birds — casting dramatic concentric sunlight bands across a geometric stone-and-water-channel floor.
+
+## `ref-72.jpg` – `ref-76.jpg` — Extended Biome-Matched Enemy Archetypes
+- **`ref-72.jpg` (Glass-Domed Cyber-Skull Husk):** Translucent oval glass visor enclosing a wired skull with a glowing mechanical monocle optic and trailing umbilical neck hoses (`corroded_noir`, `observatory`, `splintered_web`).
+- **`ref-73.jpg` (Asymmetric Chitin-Visor Stalker):** Half-plated matte-black bio-mechanical cranial visor & curved mantis arm-blade with electric cyan accent hair/energy (`bloom_gallery`, `prism_refraction`, `cyanotype_vault`).
+- **`ref-74.jpg` (Porcelain-Plated Android):** Sleek, clinical gloss-white ceramic cybernetic plates over a pale humanoid profile (`white_void`, `schematic_vellum`, `alabaster_lattice`).
+- **`ref-75.jpg` (Crimson-Thread Void Mannequin):** Pale synthetic mannequin suspended in pitch-black void, entwined with floating crimson organic coral-thread wisps, hovering pearl spheres, and dark botanical fronds (`splintered_web`, `synaptic_cortex`, `wet_room_finale`).
+- **`ref-76.jpg` (Bio-Plated Spiked Berserker):** Heavy teal-and-violet mottled bio-armor with spiked iron maul, hanging canisters, and glowing amber eyes (`ferrofluid_forge`, `sodium_lightbox`, `rust_monolith`).

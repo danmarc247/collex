@@ -4,20 +4,7 @@
  * Rendered on every Hub Gate and Zone Exit pad in a single draw call, precisely color-graded
  * to the active regional tileset's primary and secondary accents.
  */
-import {
-  atan,
-  float,
-  fract,
-  length,
-  mix,
-  mx_noise_float,
-  sin,
-  smoothstep,
-  uv,
-  vec2,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { atan, fract, length, mix, mx_noise_float, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../../sim/level/schema';
 import type { TilesetSpec } from '../tilesets';
