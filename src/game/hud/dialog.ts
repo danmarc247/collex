@@ -2,6 +2,7 @@
  * Dialog shell used by every panel and menu: role="dialog", aria-modal, Tab focus trap,
  * focus moved in on open and restored on close.
  */
+import { animatePanelIn } from '../../engine/motion';
 import { focusFirst, h, setHidden, trapTab } from './dom';
 
 export interface Dialog {
@@ -64,6 +65,7 @@ export function createDialog(opts: { title: string; testid: string; cls?: string
       if (next) {
         const a = document.activeElement;
         returnTo = a instanceof HTMLElement && a !== document.body ? a : null;
+        animatePanelIn(el);
         focusFirst(el);
       } else if (returnTo?.isConnected) {
         returnTo.focus({ preventScroll: true });

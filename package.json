@@ -49,6 +49,7 @@
     "inkjs": "2.4.0",
     "koota": "0.6.6",
     "labyrinthos": "1.1.2",
+    "motion": "15.0.3",
     "nanoevents": "10.0.0",
     "pure-rand": "8.4.2",
     "simplex-noise": "4.0.3",
