@@ -148,3 +148,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-32.jpg` — Boss / Heavy Enemy Archetype (Symmetrical Rorschach Horned Totem)
 - **Visual:** Symmetrical high-contrast black-and-white Rorschach biomechanical horned skull totem floating in `#000`, with swept chrome-white antlers/horns and etched monochrome ink-and-halftone texture.
 - **Game Translation:** Give `understudy` bosses and heavy bruiser elites a dramatic symmetrical horned chrome-white crown/headpiece and stark high-contrast xeroxed Rorschach monochrome shading so bosses immediately tower as mythic monochrome totems in darkness.
+
+## `ref-33.jpg` — "Cyanotype / Cobalt Photogram" Surface & Tileset Style
+- **Visual:** Analog Prussian-blue / deep cobalt cyanotype photogram texture with rough, hand-exposed chalk-white polygonal/hexagonal cell borders framing velvety indigo-blue fibrous voids.
+- **Game Translation:** Use as an analog cyanotype floor/wall material variant (deep Prussian-blue hex cavities with textured chalk-white exposed borders) and as an unmistakable regional tileset / surface accent alongside `ref-03` cobalt storm skies.
