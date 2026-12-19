@@ -42,5 +42,5 @@
 - [ ] 10.3 Decide the 46 degree field of view against `GAME.md`
 
 ## 11. Wrap-up
-- [ ] 11.1 Run `npx openspec validate gameplay-rulebook`
+- [x] 11.1 Run `npx openspec validate gameplay-rulebook`
 - [ ] 11.2 Resolve each open number in design.md or move it to a bead
