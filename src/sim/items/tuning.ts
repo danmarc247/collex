@@ -3,12 +3,12 @@ import type { StatKey, Tier } from './types';
 /** All item and loot tuning in one place. */
 
 export const TIER_NAMES: Record<Tier, string> = {
-  1: 'Issue Gear',
+  1: 'Standard Issue',
   2: 'Field-Modified',
   3: 'Contraband',
-  4: 'Auteur Relic',
-  5: "Director's Cut",
-  6: 'Unredacted',
+  4: 'Prototype Relic',
+  5: 'Apex Frame',
+  6: 'Paradox Anomaly',
 };
 
 export const TIER_COLORS: Record<Tier, number> = {

@@ -10,7 +10,7 @@ type LightKind = LevelLight['kind'];
 type Flicker = LevelLight['flicker'];
 
 export const PLACE_NAMES: Record<SceneId, string> = {
-  hub: 'GREENROOM-04',
+  hub: 'OUTPOST-04',
   tenement: 'TENEMENT ROW',
   foundry: 'FOUNDRY VAULTS',
   stacks: 'THE STACKS',

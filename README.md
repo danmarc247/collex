@@ -1,34 +1,32 @@
 # Collex
 
-**Build 104** (see [`src/build.ts`](src/build.ts))
+**Build 118** (see [`src/build.ts`](src/build.ts))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
 ## Background & Setting
 
-Welcome to **Sector Zero**—a sprawling, brutalist concrete megacity drenched in sodium floodlights, failing neon, and a relentless nocturnal downpour where nobody seems to own an umbrella.
+Welcome to **Sector Zero**—a sprawling, brutalist megastructure drenched in sodium floodlights, failing neon conduits, and a relentless nocturnal downpour.
 
-You are **Unit K-04 ("The Auditor")**, a field enforcer dispatched across the rain-slicked tenements, subterranean foundry vaults, and endless vertical depths of The Stacks to clear out **Unscripted Dissenters**. Overhead telescreens broadcast authorized bulletins, fluorescent breakrooms hum between runs, and every corridor is slick with standing water, oil, and the glowing residue of past engagements.
-
-The city runs on tight margins and odd procedures. Gear drops feel suspiciously convenient. Vendors greet you like regulars on a tight schedule. The longer you stay out in the rain—and the more you stray from expected procedure—the stranger Sector Zero becomes.
+You are **Unit K-04**, a field operative dispatched across the rain-slicked tenements, subterranean foundry vaults, and deep descending levels of The Stacks to contain rogue synthetic factions and clear hostile anomalies. Overhead terminals broadcast automated civic directives, industrial outposts hum between deployments, and every hexagonal corridor is slick with standing water, oil, and the glowing residue of past engagements.
 
 ## Core Gameplay Loop
 
-- **Fast Top-Down Action Combat:** Push into rain-soaked sectors, read enemy telegraphs, dodge-roll through mobs, chain three-hit weapon combos, and leave permanent bioluminescent paint and slurry across the concrete floor.
-- **Compliance vs. Friction:**
-  - **Compliance (Rating)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating the city's attention.
-  - **Friction** climbs when you break procedure or act off-script—drawing tougher elites, unlocking rare **Redactions**, and opening the door to unstable endgame gear.
+- **Fast Top-Down Action Combat:** Push into vast hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave permanent bioluminescent residue across the floor.
+- **Rating vs. Entropy:**
+  - **Rating (Sync)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating sector response.
+  - **Entropy** climbs when you push past containment limits—drawing tougher elites, unlocking rare **Cipher Keys**, and opening the door to unstable endgame hardware.
 - **Five Weapon Classes & Six Gear Tiers:**
-  - **Weapons:** *Rebar-Halberds* (wide cleave + persistent paint arcs), *Shock-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Telephoto Rifles* (precision damage ramping while holding still), and *Prop-Tools* (converted industrial hardware).
-  - **Armor & Badges:** Headgear (optics/visors), Chest (rig/outerwear), Gloves (grips), Boots (treads), and Lanyard badges.
-  - **Progression:** Six escalating item tiers—from standardized Issue Gear and Field-Modified hardware up to Contraband, Auteur Relics, socketable three-slot **Director's Cut** Rig Frames (**Lens Gems** + **Cue Cores**), and corrupted **Unredacted** Paradox items.
-- **Greenroom-04 (Hub) & Economy:**
-  - Between runs, return to the fluorescent-lit breakroom/warehouse of **Greenroom-04**.
-  - Trade **Scrip**, salvage unwanted gear into **Tape & Bolts**, and spend **Redactions** across **Merchant-09**, **The Gaffer** (Lens Gems), **The Script Supervisor** (Cue Cores & Telemetry Log), **The Prop Table** (Calibration `+1` to `+15`), **The Dubbing Booth** (affix rerolls), and **The Vending Machine** (gambling).
-- **Semi-Procedural Sectors & Endless Depths:**
-  - Deterministic seeded generation across **Tenement Row**, **Foundry Vaults**, and the endless descending floors of **The Stacks**, viewed from a circling, zoomable top-down camera over a towering neon undercity.
-- **Four-Act Interactive Narrative:**
-  - A full non-linear story written in ink (`story/*.ink`) woven into telescreen broadcasts, vendor conversations, and escalating interface telemetry.
+  - **Weapons:** *Acoustic Sonic Pole-Cannons* (wide cleave + persistent energy arcs), *Arc-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Rail Rifles* (precision damage ramping while holding still), and *Industrial Multi-Tools* (converted heavy hardware).
+  - **Armor & Modules:** Headgear (optics/visors), Chest (carapace/rig), Gloves (grips), Boots (treads), and ID Lanyards.
+  - **Progression:** Six escalating item tiers—from Standard Issue and Field-Modified hardware up to Contraband, Prototype Relics, socketable three-slot **Apex Frames** (**Optic Modules** + **Core Modules**), and unstable **Paradox Anomaly** items.
+- **Outpost-04 (Hub) & Economy:**
+  - Between deployments, return to **Outpost-04** (with 5 distinct Installment Hub variants).
+  - Trade **Scrip**, salvage unwanted gear into **Alloy & Bolts**, and spend **Cipher Keys** across **Quartermaster-09**, **Optics Lab**, **Telemetry Archive**, **Calibration Bench** (`+1` to `+15`), **Reforge Terminal** (module recalibration), and the **Fabricator**.
+- **Semi-Procedural Hex Zones & Endless Depths:**
+  - Deterministic seeded generation across **16 Regional Hex Tilesets** grouped into **5 Installments**, viewed from a circling, zoomable top-down camera with solid opaque terrain framed by pure `#000000` architectural voids.
+- **Interactive Branching Narrative:**
+  - A full non-linear sci-fi story written in ink (`story/*.ink`, powered by `inkjs`) woven into terminal broadcasts, outpost conversations, and escalating telemetry.
 
 ## Controls
 

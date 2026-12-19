@@ -9,34 +9,34 @@ describe('labelsFor', () => {
         'INTEGRITY',
         'STAMINA',
         'RATING',
-        'FRICTION',
+        'ENTROPY',
       ]);
       expect(l.dots).toBe('shapes');
       expect(l.floatPrefix).toBe('');
     }
   });
-  test('some labels slip from 0.35', () => {
-    expect(labelsFor(0.35).energy).toBe('CAFFEINE');
+  test('some labels shift from 0.35', () => {
+    expect(labelsFor(0.35).energy).toBe('STAMINA');
     expect(labelsFor(0.5).health).toBe('INTEGRITY');
     expect(labelsFor(0.7).health).not.toBe('INTEGRITY');
   });
-  test('leaks above 0.8 exactly', () => {
+  test('drifts above 0.8 exactly', () => {
     const l = labelsFor(0.81);
-    expect(l.health).toBe('AUDIENCE RETENTION');
-    expect(l.energy).toBe('CAFFEINE / ADRENALINE');
+    expect(l.health).toBe('CHASSIS COHERENCE');
+    expect(l.energy).toBe('NEURAL LOAD');
     expect(l.dots).toBe('marks');
-    expect(l.floatPrefix).toBe('Δc ');
-    expect(labelsFor(0.8).health).not.toBe('AUDIENCE RETENTION');
+    expect(l.floatPrefix).toBe('Δ ');
+    expect(labelsFor(0.8).health).not.toBe('CHASSIS COHERENCE');
   });
   test('clamps and survives bad numbers', () => {
-    expect(labelsFor(5).health).toBe('AUDIENCE RETENTION');
+    expect(labelsFor(5).health).toBe('CHASSIS COHERENCE');
     expect(labelsFor(-3).health).toBe('INTEGRITY');
     expect(labelsFor(Number.NaN).health).toBe('INTEGRITY');
   });
-  test('stage marks exist for every dot kind', () => {
-    expect(STAGE_MARKS.enemy).toBe('[X]');
-    expect(STAGE_MARKS.elite).toBe('[SLATE]');
-    expect(STAGE_MARKS.station).toBe('[KEY LIGHT]');
+  test('telemetry marks exist for every dot kind', () => {
+    expect(STAGE_MARKS.enemy).toBe('[TGT]');
+    expect(STAGE_MARKS.elite).toBe('[PRIME]');
+    expect(STAGE_MARKS.station).toBe('[NODE]');
   });
 });
 

@@ -15,8 +15,8 @@ import { loadRawSave, loadSettings, loadStory } from './storage';
  */
 const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks'];
 const CRASH = {
-  title: 'The production has stopped.',
-  hint: 'Something failed. Reloading usually helps.',
+  title: 'System fault detected.',
+  hint: 'An unexpected fault occurred. Reloading usually resolves it.',
   reload: 'Reload',
 } as const;
 

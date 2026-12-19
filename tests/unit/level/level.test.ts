@@ -314,7 +314,7 @@ describe('sector design rules', () => {
 
   test('place names', () => {
     expect(PLACE_NAMES).toEqual({
-      hub: 'GREENROOM-04',
+      hub: 'OUTPOST-04',
       tenement: 'TENEMENT ROW',
       foundry: 'FOUNDRY VAULTS',
       stacks: 'THE STACKS',

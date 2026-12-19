@@ -189,7 +189,7 @@ describe('seeded item generation', () => {
   });
 
   test('tier names and colours', () => {
-    expect(TIER_NAMES[4]).toBe('Auteur Relic');
+    expect(TIER_NAMES[4]).toBe('Prototype Relic');
     expect(TIER_COLORS[6]).toBe(0xe8e8ff);
   });
 });
