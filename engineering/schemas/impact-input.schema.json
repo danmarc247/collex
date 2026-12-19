@@ -7,6 +7,19 @@
   "additionalProperties": false,
   "required": [
     "changed_files",
+    "added_files",
+    "renamed_files",
+    "deleted_files",
+    "git_base",
+    "git_head",
+    "working_tree_dirty",
+    "affected_projects",
+    "static_dependency_paths",
+    "recorded_test_dependencies",
+    "openspec_scenarios",
+    "architecture_constraints",
+    "execution_context",
+    "owner_instructions",
     "evidence_fresh",
     "evidence_complete"
   ],
@@ -33,7 +46,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["from", "to"],
+        "required": [
+          "from",
+          "to"
+        ],
         "properties": {
           "from": {
             "type": "string",
@@ -80,7 +96,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["from", "to"],
+        "required": [
+          "from",
+          "to"
+        ],
         "properties": {
           "from": {
             "type": "string",
@@ -121,7 +140,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["test_file", "modules"],
+        "required": [
+          "test_file",
+          "modules"
+        ],
         "properties": {
           "test_file": {
             "type": "string",
@@ -152,7 +174,9 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["scenario"],
+        "required": [
+          "scenario"
+        ],
         "properties": {
           "change": {
             "type": "string"
@@ -196,7 +220,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["rule", "severity", "from", "to"],
+            "required": [
+              "rule",
+              "severity",
+              "from",
+              "to"
+            ],
             "properties": {
               "rule": {
                 "type": "string",
@@ -204,7 +233,11 @@
               },
               "severity": {
                 "type": "string",
-                "enum": ["error", "warn", "info"]
+                "enum": [
+                  "error",
+                  "warn",
+                  "info"
+                ]
               },
               "from": {
                 "type": "string",
@@ -228,7 +261,10 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["file", "symbols"],
+            "required": [
+              "file",
+              "symbols"
+            ],
             "properties": {
               "file": {
                 "type": "string",
@@ -247,7 +283,12 @@
             }
           }
         }
-      }
+      },
+      "required": [
+        "nx_available",
+        "dependency_cruiser_available",
+        "violations"
+      ]
     },
     "evidence_fresh": {
       "type": "boolean",
@@ -264,11 +305,21 @@
       "properties": {
         "mode": {
           "type": "string",
-          "enum": ["local", "ci", "observation", "agent"]
+          "enum": [
+            "local",
+            "ci",
+            "observation",
+            "agent"
+          ]
         },
         "requested_scope": {
           "type": "string",
-          "enum": ["auto", "affected", "full", "plan"]
+          "enum": [
+            "auto",
+            "affected",
+            "full",
+            "plan"
+          ]
         },
         "force_full": {
           "type": "boolean"
@@ -305,7 +356,12 @@
             }
           }
         }
-      }
+      },
+      "required": [
+        "mode",
+        "missing_tools",
+        "stale_sources"
+      ]
     },
     "owner_instructions": {
       "type": "object",
@@ -336,6 +392,10 @@
           }
         }
       }
+    },
+    "nx_tasks": {
+      "type": "object",
+      "description": "Nx affected task reasons, upstream ordering and touched targets."
     }
   }
 }

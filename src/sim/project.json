@@ -2,10 +2,13 @@
   "name": "sim",
   "projectType": "library",
   "sourceRoot": "src/sim",
-  "tags": ["layer:sim", "pure"],
+  "tags": [
+    "layer:sim",
+    "pure"
+  ],
   "targets": {
-    "typecheck": { "command": "npm run typecheck" },
-    "lint": { "command": "npx biome check src/sim" },
-    "architecture-check": { "command": "npm run architecture:check" }
+    "lint": {
+      "command": "npx biome check src/sim"
+    }
   }
 }

@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js 22.20
         uses: actions/setup-node@v4
@@ -31,29 +34,71 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Install checksum-verified OPA
+        run: node scripts/install-opa.mjs
 
-      - name: Lint & format check (Biome)
-        run: npm run lint
+      - name: Predict before verification
+        continue-on-error: true
+        env:
+          IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/observe-ci.ts predict
 
-      - name: Architectural boundary check (dependency-cruiser)
-        run: npm run architecture:check
+      - name: typecheck
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run typecheck npm run typecheck
 
-      - name: Run unit & architecture tests
-        run: npm test
+      - name: lint
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run lint npm run lint
 
-      - name: Build production bundle
-        run: npm run build
+      - name: architecture_check
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run architecture_check npm run architecture:check
 
-      - name: Validate OpenSpec changes and specs
-        run: npx openspec validate --all
+      - name: unit_tests
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run unit_tests npm test
 
-      - name: Verify OpenSpec scenario-to-test traceability
-        run: npm run spec:trace
+      - name: build
+        id: bundle
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run build npm run build
 
-      - name: Install checksum-verified OPA & run policy tests (observation mode)
-        run: node scripts/install-opa.mjs && npm run policy:test
+      - name: openspec_validate
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run openspec_validate node_modules/.bin/openspec validate --all
 
-      - name: Compute dependency-aware verification plan (observation mode)
-        run: npm run impact -- --base origin/main --json || true
+      - name: spec_trace
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run spec_trace npm run spec:trace
+
+      - name: policy_check
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run policy_check npm run policy:check
+
+      - name: policy_test
+        if: ${{ !cancelled() }}
+        run: node scripts/observe-ci.ts run policy_test npm run policy:test
+
+      - name: browser_tests
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/observe-ci.ts run browser_tests npm run test:browser
+
+      - name: e2e_tests
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
+        continue-on-error: true
+        run: node scripts/observe-ci.ts run e2e_tests npm run e2e
+
+      - name: Compare predictions with observed gates
+        if: always()
+        continue-on-error: true
+        run: node scripts/observe-ci.ts report
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: impact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/impact-observation/
+          retention-days: 14

@@ -12,6 +12,26 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+
+function contract(name: string) {
+  const url = new URL(`../engineering/schemas/${name}.schema.json`, import.meta.url);
+  return z.fromJSONSchema(JSON.parse(fs.readFileSync(url, 'utf8')));
+}
+const inputSchema = contract('impact-input');
+const planSchema = contract('verification-plan');
+type Edge = {
+  from: string;
+  to: string;
+  dependency_types: string[];
+  type_only: boolean;
+  unresolved: boolean;
+  circular: boolean;
+};
+type Violation = { from: string; to: string; rule: string; severity: string };
+type Observation = { test_file: string; modules: string[]; stale: boolean; recorded_at: string };
+type Scenario = { change: string; scenario: string; verification_targets: string[] };
+type Rename = { from: string; to: string };
 
 export interface CheckCommand {
   readonly cmd: string;
@@ -91,20 +111,26 @@ export const CHECK_REGISTRY: Readonly<Record<string, CheckCommand>> = {
 export interface ImpactInput {
   changed_files: string[];
   added_files: string[];
-  renamed_files: string[];
+  renamed_files: Rename[];
   deleted_files: string[];
   git_base: string;
   git_head: string;
   working_tree_dirty: boolean;
   affected_projects: string[];
-  static_dependency_paths: Record<string, string[]>;
-  recorded_test_dependencies: Record<string, string[]>;
-  openspec_scenarios: string[];
-  architecture_constraints: string[];
+  nx_tasks: Record<string, unknown>;
+  static_dependency_paths: Edge[];
+  recorded_test_dependencies: Observation[];
+  openspec_scenarios: Scenario[];
+  architecture_constraints: {
+    dependency_cruiser_available: boolean;
+    nx_available: boolean;
+    vitest_deps_available?: boolean;
+    violations: Violation[];
+  };
   evidence_fresh: boolean;
   evidence_complete: boolean;
-  execution_context: 'local' | 'ci';
-  owner_instructions: string[];
+  execution_context: { mode: 'local' | 'ci'; stale_sources: string[]; missing_tools: string[] };
+  owner_instructions: { block_execution?: boolean; require_full_verify?: boolean };
 }
 
 export interface VerificationPlan {
@@ -114,9 +140,9 @@ export interface VerificationPlan {
   required_checks: string[];
   excluded_checks: Array<{ check: string; reason: string }>;
   reasons: string[];
-  supporting_evidence: Record<string, unknown>;
-  unresolved_dependencies: string[];
-  required_human_decisions: string[];
+  supporting_evidence: Array<{ kind: string; summary: string; paths?: string[] }>;
+  unresolved_dependencies: Array<{ target: string; reason: string; source?: string }>;
+  required_human_decisions: Array<{ id: string; reason: string; files?: string[]; symbols?: string[] }>;
   evidence_freshness: Record<string, unknown>;
 }
 
@@ -140,151 +166,297 @@ function resolveNxBin(cwd: string): string | null {
   return fs.existsSync(local) ? local : null;
 }
 
-function collectGitFiles(
-  cwd: string,
-  base: string,
-): {
-  changed: string[];
-  added: string[];
-  renamed: string[];
-  deleted: string[];
-  dirty: boolean;
-  head: string;
-} {
-  let head = 'HEAD';
-  try {
-    head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
-  } catch {
-    head = 'unknown';
-  }
-
-  const changed = new Set<string>();
-  const added = new Set<string>();
-  const renamed = new Set<string>();
-  const deleted = new Set<string>();
-
-  try {
-    const diffOut = execFileSync('git', ['diff', '--name-status', base], {
+function collectGitFiles(cwd: string, base: string) {
+  const git = (...args: string[]) =>
+    execFileSync('git', ['--no-optional-locks', ...args], {
       cwd,
       encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
     });
-    for (const line of diffOut.split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      const parts = line.split('\t');
-      const status = parts[0] ?? '';
-      const file = parts[parts.length - 1] ?? '';
-      if (!file) continue;
-      changed.add(file);
-      if (status.startsWith('A')) added.add(file);
-      else if (status.startsWith('R')) renamed.add(file);
-      else if (status.startsWith('D')) deleted.add(file);
-    }
-  } catch {
-    // Base may not exist in shallow/fresh repo; rely on working tree below.
-  }
-
-  let dirty = false;
+  const changed = new Set<string>(),
+    added = new Set<string>(),
+    deleted = new Set<string>();
+  const renamed: Rename[] = [];
+  const head = git('rev-parse', 'HEAD').trim();
+  let complete = true;
   try {
-    const statusOut = execFileSync('git', ['status', '--porcelain'], { cwd, encoding: 'utf8' });
-    for (const line of statusOut.split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      dirty = true;
-      const code = line.slice(0, 2);
-      const file = line
-        .slice(3)
-        .trim()
-        .replace(/^.* -> /, '');
-      if (!file) continue;
+    const fields = git('diff', '--name-status', '-z', '--find-renames', '--end-of-options', base, '--').split(
+      '\0',
+    );
+    for (let i = 0; i < fields.length - 1; ) {
+      const status = fields[i++] ?? '';
+      const file = fields[i++] ?? '';
       changed.add(file);
-      if (code.includes('?') || code.includes('A')) added.add(file);
-      if (code.includes('D')) deleted.add(file);
-      if (code.includes('R')) renamed.add(file);
+      if (status.startsWith('R')) {
+        const to = fields[i++] ?? '';
+        renamed.push({ from: file, to });
+        changed.add(to);
+      } else if (status === 'A') added.add(file);
+      else if (status === 'D') deleted.add(file);
     }
   } catch {
-    dirty = false;
+    complete = false;
   }
-
+  const status = git('status', '--porcelain=v1', '--no-renames', '-z', '--untracked-files=all');
+  for (const entry of status.split('\0').filter(Boolean)) {
+    const file = entry.slice(3),
+      code = entry.slice(0, 2);
+    changed.add(file);
+    if (/[?A]/.test(code)) added.add(file);
+    if (code.includes('D')) deleted.add(file);
+  }
   return {
     changed: [...changed].sort(),
     added: [...added].sort(),
-    renamed: [...renamed].sort(),
     deleted: [...deleted].sort(),
-    dirty,
+    renamed,
     head,
+    dirty: !!status,
+    complete,
   };
 }
 
-function collectNxAffected(cwd: string, files: string[]): { projects: string[]; ok: boolean } {
-  const nxBin = resolveNxBin(cwd);
-  if (!nxBin || files.length === 0) {
-    return { projects: [], ok: nxBin !== null };
-  }
+function collectNxAffected(cwd: string, files: string[]) {
+  const bin = resolveNxBin(cwd);
+  const empty = { projects: [] as string[], ok: false, explanation: {} };
+  if (!bin || files.length === 0) return { ...empty, ok: !!bin };
   try {
-    const out = execFileSync(
-      nxBin,
-      ['show', 'projects', '--affected', `--files=${files.join(',')}`, '--json'],
-      {
-        cwd,
-        encoding: 'utf8',
-        env: { ...process.env, NX_DAEMON: 'false', NX_NO_CLOUD: 'true', NX_INTERACTIVE: 'false' },
-        stdio: ['ignore', 'pipe', 'pipe'],
+    const args = [
+      'affected',
+      '-t',
+      'typecheck',
+      'lint',
+      'lint-all',
+      'architecture-check',
+      'test-unit',
+      'test-browser',
+      'test-e2e',
+      'build',
+      'story-build',
+      'assets-build',
+      'spec-trace',
+      'openspec-validate',
+      'policy-test',
+      '--explain=stdout',
+      `--files=${files.join(',')}`,
+    ];
+    const out = execFileSync(bin, args, {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      env: {
+        ...process.env,
+        NX_DAEMON: 'false',
+        NX_ISOLATE_PLUGINS: 'false',
+        NX_NO_CLOUD: 'true',
+        NX_INTERACTIVE: 'false',
       },
-    ).trim();
-    const start = out.indexOf('[');
-    if (start === -1) return { projects: [], ok: false };
-    const parsed = JSON.parse(out.slice(start)) as unknown;
-    return { projects: Array.isArray(parsed) ? (parsed as string[]).sort() : [], ok: true };
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const explanation = z
+      .object({
+        affected: z.record(z.string(), z.array(z.unknown())),
+        upstream: z.record(z.string(), z.unknown()),
+        touched: z.array(z.string()),
+      })
+      .parse(JSON.parse(out));
+    const projects = [
+      ...new Set(Object.keys(explanation.affected).map((id) => id.split(':')[0] ?? id)),
+    ].sort();
+    return { projects, ok: true, explanation };
   } catch {
-    return { projects: [], ok: false };
+    return empty;
   }
 }
 
-function collectVitestRecordedDeps(
-  cwd: string,
-  files: string[],
-): {
-  records: Record<string, string[]>;
-  available: boolean;
-} {
-  const vitestCacheRoot = path.join(cwd, 'node_modules', '.vite', 'vitest');
-  const candidates: string[] = [path.join(vitestCacheRoot, 'dependencies.json')];
-  if (fs.existsSync(vitestCacheRoot)) {
-    for (const entry of fs.readdirSync(vitestCacheRoot, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        candidates.push(path.join(vitestCacheRoot, entry.name, 'dependencies.json'));
+interface CruiseReport {
+  modules: Array<{
+    source: string;
+    dependencies: Array<{
+      resolved: string;
+      dependencyTypes: string[];
+      couldNotResolve: boolean;
+      circular: boolean;
+      dynamic: boolean;
+    }>;
+  }>;
+  summary: { violations: Array<{ from: string; to: string; rule: { name: string; severity: string } }> };
+}
+
+function collectGraph(cwd: string, files: string[]) {
+  const edges: Edge[] = [];
+  const violations: Violation[] = [];
+  try {
+    const bin = path.join(
+      cwd,
+      'node_modules',
+      '.bin',
+      process.platform === 'win32' ? 'depcruise.cmd' : 'depcruise',
+    );
+    const roots = [
+      'src',
+      'tests',
+      'scripts',
+      'vite.config.ts',
+      'vitest.config.ts',
+      'vitest.browser.config.ts',
+      'playwright.config.ts',
+    ].filter((f) => fs.existsSync(path.join(cwd, f)));
+    if (!roots.length) throw Error('Missing graph roots');
+    const args = [...roots, '--config', '.dependency-cruiser.cjs', '--no-cache', '--output-type', 'json'];
+    let raw: string;
+    try {
+      raw = execFileSync(bin, args, {
+        cwd,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (error) {
+      // A boundary violation can set a nonzero exit code while still yielding a report.
+      const output = (error as { stdout?: string }).stdout;
+      if (!output) throw error;
+      raw = output;
+    }
+    const report: CruiseReport = JSON.parse(raw);
+    for (const v of report.summary.violations)
+      violations.push({ from: v.from, to: v.to, rule: v.rule.name, severity: v.rule.severity });
+    const reverse = new Map<string, Edge[]>();
+    const sources = new Set<string>();
+    for (const mod of report.modules) {
+      sources.add(mod.source);
+      for (const d of mod.dependencies) {
+        const edge = {
+          from: mod.source,
+          to: d.resolved,
+          dependency_types: d.dynamic ? [...d.dependencyTypes, 'dynamic'] : d.dependencyTypes,
+          type_only: d.dependencyTypes.includes('type-only'),
+          unresolved: !!d.couldNotResolve,
+          circular: !!d.circular,
+        };
+        const incoming = reverse.get(edge.to) ?? [];
+        incoming.push(edge);
+        reverse.set(edge.to, incoming);
       }
     }
+    // Preserve actual edges, including cycles. Rego computes reachability over this slice.
+    const seen = new Set(files);
+    for (const to of seen)
+      for (const edge of reverse.get(to) ?? []) {
+        edges.push(edge);
+        seen.add(edge.from);
+      }
+    for (const [to, incoming] of reverse)
+      if (!seen.has(to))
+        for (const edge of incoming) if (files.includes(edge.from) || edge.unresolved) edges.push(edge);
+    const ok =
+      roots.every((root) => [...sources].some((f) => f === root || f.startsWith(`${root}/`))) &&
+      files.every((f) => !/^(src|tests|scripts)\/.*\.[cm]?[jt]sx?$/.test(f) || sources.has(f));
+    return { edges, violations, ok };
+  } catch {
+    return { edges: [], violations, ok: false };
   }
-  const found = candidates.find((p) => fs.existsSync(p));
-  if (!found) return { records: {}, available: false };
+}
 
+const cacheEntry = z.object({
+  at: z.number().int().positive().max(8640000000000000),
+  deps: z.array(z.number().int().nonnegative()),
+});
+const cacheSchema = z.object({
+  version: z.literal(2),
+  projects: z.record(
+    z.string(),
+    z.object({
+      modules: z.array(z.string().min(1)),
+      config: cacheEntry,
+      files: z.record(z.string(), cacheEntry),
+    }),
+  ),
+});
+
+export function collectVitestRecordedDeps(cwd: string, files: string[]) {
+  const root = path.join(cwd, 'node_modules', '.vite', 'vitest');
+  const records: Observation[] = [];
+  const covered = new Set<string>();
+  let available = false;
+  let stale = false;
+  const times = new Map<string, number>();
+  function modified(file: string) {
+    if (!times.has(file))
+      times.set(file, fs.statSync(path.resolve(cwd, file), { throwIfNoEntry: false })?.mtimeMs ?? Infinity);
+    return times.get(file) ?? Infinity;
+  }
+  const normalize = (f: string) => path.relative(cwd, path.resolve(cwd, f)).replaceAll('\\', '/');
   try {
-    const raw = JSON.parse(fs.readFileSync(found, 'utf8')) as {
-      version?: number;
-      projects?: Record<string, { modules?: string[]; files?: Record<string, { deps?: number[] }> }>;
-    };
-    const records: Record<string, string[]> = {};
-    if (raw.version === 2 && raw.projects) {
-      for (const proj of Object.values(raw.projects)) {
-        const mods = proj.modules ?? [];
-        const testFiles = proj.files ?? {};
-        for (const file of files) {
-          const normalized = file.replace(/\\/g, '/');
-          const matched = new Set<string>(records[file] ?? []);
-          for (const [testPath, entry] of Object.entries(testFiles)) {
-            const deps = entry.deps ?? [];
-            if (deps.some((idx) => mods[idx]?.replace(/\\/g, '/').endsWith(normalized))) {
-              matched.add(testPath.replace(/\\/g, '/'));
-            }
-          }
-          if (matched.size > 0) records[file] = [...matched].sort();
+    const paths = [
+      root,
+      ...fs
+        .readdirSync(root, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => path.join(root, d.name)),
+    ];
+    for (const dir of paths) {
+      const file = path.join(dir, 'dependencies.json');
+      if (!fs.existsSync(file)) continue;
+      const cache = cacheSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
+      for (const project of Object.values(cache.projects)) {
+        const names = project.modules.map(normalize);
+        for (const [test, entry] of Object.entries(project.files)) {
+          const test_file = normalize(test);
+          const modules = [
+            ...new Set(
+              [...project.config.deps, ...entry.deps].map((i) => {
+                const name = names[i];
+                if (!name) throw Error('Invalid Vitest dependency index');
+                return name;
+              }),
+            ),
+          ].sort();
+          const obsolete =
+            entry.at > Date.now() ||
+            [test_file, 'vitest.config.ts', 'package-lock.json', 'tsconfig.json', ...modules].some(
+              (f) => modified(f) > entry.at,
+            );
+          stale ||= obsolete;
+          covered.add(test_file);
+          if (files.some((f) => modules.includes(f)))
+            records.push({
+              test_file,
+              modules,
+              stale: obsolete,
+              recorded_at: new Date(entry.at).toISOString(),
+            });
         }
       }
     }
-    return { records, available: true };
+    const tests = fs
+      .readdirSync(path.join(cwd, 'tests/unit'), { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.test.ts'));
+    available = tests.length > 0 && tests.every((t) => covered.has(normalize(`tests/unit/${t}`)));
   } catch {
-    return { records: {}, available: false };
+    available = false;
   }
+  return { records, available, stale };
+}
+
+function collectScenarios(cwd: string, targets: Set<string>) {
+  const root = path.join(cwd, 'openspec/changes');
+  const scenarios: Scenario[] = [];
+  if (!fs.existsSync(root)) return scenarios;
+  for (const change of fs.readdirSync(root).sort()) {
+    const table = path.join(root, change, 'verification.md');
+    if (change === 'archive' || !fs.existsSync(table)) continue;
+    for (const row of fs.readFileSync(table, 'utf8').split(/\r?\n/)) {
+      const [, scenario, verification] = row
+        .trim()
+        .split('|')
+        .map((v) => v.trim());
+      if (!scenario || !verification) continue;
+      const refs = verification.match(/[\w.-]+(?:\/[\w.-]+)*\.[a-z0-9]+/gi) ?? [];
+      if (refs.some((f) => targets.has(f))) scenarios.push({ change, scenario, verification_targets: refs });
+    }
+  }
+  return scenarios;
 }
 
 export function buildImpactInput(opts: {
@@ -300,7 +472,8 @@ export function buildImpactInput(opts: {
     ? {
         changed: [...new Set(opts.files)].sort(),
         added: [] as string[],
-        renamed: [] as string[],
+        renamed: [] as Rename[],
+        complete: true,
         deleted: [] as string[],
         dirty: false,
         head: 'explicit',
@@ -310,6 +483,24 @@ export function buildImpactInput(opts: {
   const nx = collectNxAffected(cwd, git.changed);
   const vitest = collectVitestRecordedDeps(cwd, git.changed);
 
+  const graph = collectGraph(cwd, git.changed);
+  const targets = new Set([
+    ...git.changed,
+    ...graph.edges.map((e) => e.from),
+    ...vitest.records.map((r) => r.test_file),
+  ]);
+  const scenarios = collectScenarios(cwd, targets);
+  // Node recordings are supplementary for executable inputs. A prose or spec edit
+  // needs no warm game cache, but any actual consumer we observed still counts.
+  const runtime =
+    git.changed.some((f) => !f.endsWith('.md') && !f.startsWith('engineering/')) || vitest.records.length > 0;
+  const missing: string[] = [];
+  if (!git.complete) missing.push('git_base');
+  if (git.deleted.length || git.renamed.length) missing.push('base_graph');
+  if (!nx.ok) missing.push('nx');
+  if (!graph.ok) missing.push('dependency_cruiser');
+  if (runtime && !vitest.available) missing.push('vitest_recorded_deps');
+  const stale = runtime && vitest.stale ? ['recorded_test_dependencies'] : [];
   return {
     changed_files: git.changed,
     added_files: git.added,
@@ -319,24 +510,47 @@ export function buildImpactInput(opts: {
     git_head: git.head,
     working_tree_dirty: git.dirty,
     affected_projects: nx.projects,
-    static_dependency_paths: {},
+    nx_tasks: nx.explanation,
+    static_dependency_paths: graph.edges,
     recorded_test_dependencies: vitest.records,
-    openspec_scenarios: [],
-    architecture_constraints: [
-      'sim-no-three',
-      'sim-no-engine-or-game',
-      'engine-no-game',
-      'no-webgl-legacy-three-root',
-      'no-dev-deps-in-src',
-    ],
-    evidence_fresh: true,
-    evidence_complete: nx.ok,
-    execution_context: opts.context ?? (process.env.CI ? 'ci' : 'local'),
-    owner_instructions: [],
+    openspec_scenarios: scenarios,
+    architecture_constraints: {
+      dependency_cruiser_available: graph.ok,
+      nx_available: nx.ok,
+      ...(runtime ? { vitest_deps_available: vitest.available } : {}),
+      violations: graph.violations,
+    },
+    evidence_fresh: stale.length === 0,
+    evidence_complete: missing.length === 0,
+    execution_context: {
+      mode: opts.context ?? (process.env.CI ? 'ci' : 'local'),
+      missing_tools: missing,
+      stale_sources: stale,
+    },
+    owner_instructions: {},
   };
 }
 
+export function validatePlan(value: unknown): VerificationPlan {
+  const plan = planSchema.parse(value) as VerificationPlan;
+  resolveApprovedCommands(plan.required_checks);
+  if (plan.excluded_checks.some((item) => plan.required_checks.includes(item.check)))
+    throw Error('Conflicting check selection');
+  if (
+    plan.impact_classification === 'verified_no_impact' &&
+    (plan.required_checks.length ||
+      plan.unresolved_dependencies.length ||
+      !plan.evidence_freshness.complete ||
+      !plan.evidence_freshness.fresh)
+  )
+    throw Error('Unsupported no-impact decision');
+  if (plan.permitted && !plan.required_checks.length && plan.impact_classification !== 'verified_no_impact')
+    throw Error('Unsafe empty plan');
+  return plan;
+}
+
 export function evaluateVerificationPlan(input: ImpactInput, cwd = process.cwd()): VerificationPlan {
+  const validated = inputSchema.parse(input);
   const opaBin = resolveOpaBin(cwd);
   const policyDir = path.join(cwd, 'engineering', 'policies');
   const raw = execFileSync(
@@ -344,12 +558,12 @@ export function evaluateVerificationPlan(input: ImpactInput, cwd = process.cwd()
     ['eval', '--data', policyDir, '--stdin-input', '--format', 'raw', 'data.collex.verification.plan'],
     {
       cwd,
-      input: JSON.stringify(input),
+      input: JSON.stringify(validated),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     },
   ).trim();
-  return JSON.parse(raw) as VerificationPlan;
+  return validatePlan(JSON.parse(raw));
 }
 
 export function resolveApprovedCommands(checkIds: readonly string[]): Array<{
@@ -359,7 +573,7 @@ export function resolveApprovedCommands(checkIds: readonly string[]): Array<{
   const resolved: Array<{ id: string; command: CheckCommand }> = [];
   for (const id of checkIds) {
     const entry = CHECK_REGISTRY[id];
-    if (!entry) {
+    if (!Object.hasOwn(CHECK_REGISTRY, id) || !entry) {
       throw new Error(`Refusing to execute unregistered check identifier: "${id}"`);
     }
     resolved.push({ id, command: entry });
@@ -410,7 +624,11 @@ function main(): void {
   if (parsed.json || !parsed.execute) {
     console.log(
       JSON.stringify(
-        { input_summary: { files: input.changed_files, affected_projects: input.affected_projects }, plan },
+        {
+          input_summary: { files: input.changed_files, affected_projects: input.affected_projects },
+          input,
+          plan,
+        },
         null,
         2,
       ),

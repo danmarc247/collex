@@ -108,43 +108,73 @@ To keep `typescript@7.1.2` untouched without `--force`, `--legacy-peer-deps`, or
 
 ## 6. Local & CI Observation-Mode Execution
 
-### 6.1 Planned Agent & Developer Commands
+### 6.1 Inspect a decision
+
+Run `npm run --silent impact -- --files src/game/view/actors/heroModels.ts --json`.
+The JSON contains `input_summary`, the full `input` validated against the impact schema and the validated `plan`.
+Follow `static_dependency_paths` from the importing test to its input. Look for
+`tests/unit/actors/heroModels.test.ts` in the reverse graph. The matching Vitest record
+is separate evidence and depends on prior local execution. Either source can select
+`unit_tests`. The executor runs that whole suite. Nx projects provide additional context.
+
+The collector reads local Vitest v2 cache files, checks coverage of the configured Node
+test glob and compares each recording timestamp with its test, loaded modules,
+Vitest configuration, TypeScript configuration and lockfile. Missing files and future
+timestamps count as stale. A partial, corrupt or missing cache widens executable
+verification. Prose and spec edits can be planned without a warm game cache. Known
+consumers still apply. Modification times cannot prove content identity across checkouts.
+The planner reports missing base evidence for deletions and renames until a historical
+graph is available. Review `unresolved_dependencies` before accepting a recommendation.
+
+Run `node_modules/.bin/vitest run tests/unit/workflow/impactPlan.test.ts` to exercise the
+[fixture](../../engineering/fixtures/impact.json) in a temporary workspace.
+The test separates a runtime-only dependency from an indirect static import and
+checks the policy response to stale, cold and malformed evidence.
+
+### Commands
 
 | Command | Purpose | Mutates Repo? |
 |---|---|---|
-| `npm run impact -- --files <paths> --json` | Compute `impact-input.json` + OPA `verification-plan.json` without executing checks | No |
-| `npm run verify:plan` | Print human-readable verification plan for current Git diff | No |
+| `npm run impact -- --files <paths> --json` | Print validated facts and decision without executing checks | No |
+| `npm run verify:plan` | Print JSON verification plan for current Git diff | No |
 | `npm run verify:affected` | Execute only OPA-approved checks via the controlled command registry | No (runs checks) |
 | `npm run verify:full` / `npm run verify` | Authoritative full verification chain (preserved unchanged) | No |
-| `npm run policy:check` | Validate schemas and run OPA evaluation against current workspace facts | No |
+| `npm run policy:check` | Check Rego syntax and compilation | No |
 | `npm run policy:test` | Run `.tools/bin/opa test engineering/policies -v` | No |
 | `npm run architecture:graph` | Emit `dependency-cruiser` graph (`--output-type dot` / JSON) | No |
-| `npm run architecture:affected` | Query reverse importers and source-to-test paths from `dependency-cruiser` | No |
+| `npm run architecture:affected` | Report boundary violations across source, tests and scripts | No |
 
 ### 6.2 CI Observation Mode (`.github/workflows/ci.yml`)
 
-During initial rollout, [`ci.yml`](../../.github/workflows/ci.yml) operates in **observation mode**:
+CI checks out full history and records a prediction before running the verification commands.
+Pull requests compare the tested merge revision with the event base SHA. Pushes use the previous
+tip. The advisory predictor never determines which mandatory commands run. An unavailable
+base, prediction failure or revision mismatch invalidates the comparison.
 
-1. **All mandatory CI gates stay unchanged and blocking:** `npm run typecheck`, `npm run lint`, `npm run architecture:check`, `npm test`, `npm run build`, `npx openspec validate --all`, and `npm run spec:trace`.
-2. **Observation step runs alongside:** Installs `.tools/bin/opa` via `node scripts/install-opa.mjs`, runs `npm run policy:test`, and generates `verification-plan.json` for the PR/push diff against `origin/main` (recording planned checks vs. actual gates without skipping any mandatory check).
-3. **Promotion criteria:** Only after observation runs confirm zero missed regressions and clean fallback behavior on unresolved dependencies should CI consider proportional gating for non-code docs PRs.
+The job summary and 14-day artifact include the revision, input fingerprint, decision, wall
+times, missed failing gates, extra passing gates and requested checks without observations.
+Review those discrepancies for pre-existing failures and flakes. An extra pass alone cannot
+establish wasted work. Browser and E2E observations remain advisory. The original gates
+remain blocking. The workflow currently runs npm commands directly, so it has no Nx task
+cache hits to measure.
 
----
+## 7. Cache invalidation and ordering
 
-## 7. Cache Invalidation Rules
+Inspect `input.nx_tasks` in the planner JSON. Nx explains touched targets, input patterns
+and upstream tasks without executing the targets. For example, try
+`node_modules/.bin/nx affected -t build story-build --files=story/collex.ink --explain=stdout`.
 
-Incorrect caching in a game build or multi-agent repo causes silent false passes. [`nx.json`](../../nx.json#L8-L58) encodes strict invalidation boundaries:
+Workspace type checking and architecture checks each live on the engineering project.
+Local lint targets cover their project and `engineering:lint-all` checks the whole workspace.
+Run `node_modules/.bin/nx run engineering:typecheck` twice to observe cache reuse.
+Compiler inputs include source, tests, scripts, root configurations and toolchain files.
 
-1. **`BASE_PATH` ([`vite.config.ts`](../../vite.config.ts#L5)):** Production builds rewrite asset base URLs from `process.env.BASE_PATH`. Listed in `namedInputs.sharedGlobals` as `{ "env": "BASE_PATH" }` so changing the deploy prefix invalidates `build` and `typecheck`/`test-unit` cache entries.
-2. **`DEVDATA_SNAPSHOT` ([`scripts/vite-devdata.mjs`](../../scripts/vite-devdata.mjs#L7-L8)):** When `DEVDATA_SNAPSHOT=1`, Vite writes `public/dev/devdata.json` from Beads, OpenSpec, and Ink files before bundling. Listed in `namedInputs.sharedGlobals` as `{ "env": "DEVDATA_SNAPSHOT" }` so snapshot builds never reuse a standard build's `dist/` cache.
-3. **Shared toolchain configs:** `package.json`, `package-lock.json`, `tsconfig.json`, `biome.json`, `.dependency-cruiser.cjs`, `vite.config.ts`, and `vitest.config.ts` sit in `sharedGlobals`.
-4. **Explicitly uncached targets & operations:**
-   - **Browser & E2E tests** (`tests/browser/project.json` `cache: false`, `tests/e2e/project.json` `cache: false`): Playwright/Chromium SwiftShader behavior depends on browser binaries, static server state, and visual/golden outputs that are unsafe to cache across runs.
-   - **Mutable Beads & Dolt commands** (`npx bd ...`): Mutate `.beads/embeddeddolt/` state and must never run behind a computation cache.
-   - **External downloads & asset fetches** (`npm run assets:fetch`, `scripts/fetch-*.mjs`, `scripts/install-opa.mjs`): Network-bound and side-effecting on `assets-src/raw/` or `.tools/bin/`.
-   - **OpenSpec state & archive commands** (`openspec archive`, `scripts/spec-beads-bridge.ts`): Mutate repo files and Beads issues.
-
----
+The e2e target requires the production build, which requires story compilation. Asset conversion
+remains explicit because it requires local raw downloads and writes tracked outputs. Build
+consumes the optimized public tree and generated manifest. Build caching stays disabled
+because snapshot builds read live Dolt state and may write public/dev/devdata.json. Unit,
+browser, E2E, trace, asset and OPA targets also run uncached because of live fixtures,
+external binaries, browser state or side effects. Nx still records their file inputs.
 
 ## 8. Agent Integration & Controlled Command Registry
 
@@ -156,25 +186,18 @@ Incorrect caching in a game build or multi-agent repo causes silent false passes
 
 ### 8.2 Controlled Command Execution Registry
 
-OPA policies are **pure decision functions**; they never return shell strings.
+The collector uses Zod to load both JSON schemas. It validates the facts before
+calling OPA and checks the decision before resolving any commands. The executor
+accepts only registered IDs with fixed arguments. Contradictory selections,
+malformed JSON and unknown check IDs stop execution.
 
-- `engineering/policies/verification.rego` emits structured check identifiers (e.g., `typecheck`, `lint`, `architecture-check`, `test-unit`, `test-browser`, `build`, `test-e2e`, `story-build`, `openspec-validate`, `spec-trace`, `policy-test`) validated against `engineering/schemas/verification-plan.schema.json`.
-- `scripts/impact-plan.ts` maintains a closed TypeScript `Record<CheckId, { command: string; args: readonly string[] }>` registry executed via `execFileSync` (no shell interpolation).
-- **Fail-closed guarantee:** If a plan contains any unrecognized check ID, `scripts/impact-plan.ts` rejects the plan and exits non-zero immediately without spawning any process.
+## 9. Policy authoring
 
----
-
-## 9. Policy Authoring (`engineering/policies/*.rego`)
-
-All policies use **OPA Rego v1** (`package collex.verification`, etc.) and follow four design rules:
-
-1. **Pure & Deterministic:** Policies read only the schema-validated `input` (`impact-input.json`)—never environment variables, wall-clock timestamps, or external HTTP endpoints.
-2. **Exhaustive File-Class Coverage:**
-   - Pure prose markdown (`INTENTION.md`, `README.md` with zero tooling consumers) -> `required_checks: []` (or docs-only checks), `permitted: true`, explicit exclusion reasons for game suites.
-   - Engineering markdown (`openspec/**`, `AGENTS.md`, `.agents/skills/**`, `docs/engineering/**`) -> triggers `openspec-validate` / `spec-trace` / workflow checks rather than treating `.md` as inert prose.
-   - Domain-specific routes: `engineering/policies/*.rego` -> `policy-test`; `src/sim/**` -> `typecheck`, `lint`, `architecture-check`, `test-unit` (plus `build` / browser/e2e when hooks/snapshots or contracts change); `src/game/hud/*.css` & `src/game/view/**` -> browser & visual checks + `required_human_decisions` reminder for look/feel sign-off; `story/*.ink` -> `story-build` + story tests; `src/engine/assets/manifest.ts` -> asset/build checks; `package-lock.json` / `tsconfig.json` -> full verification.
-3. **Explicit Uncertainty & Safe Fallback:** Whenever `input.tools.nx_available == false`, `input.tools.vitest_deps_fresh == false`, or `count(input.unresolved_dependencies) > 0`, policies emit explicit reasons in `unresolved_dependencies` and escalate to safe fallback checks (`verify:full`) rather than silently returning an empty list.
-4. **Test-First Policy Changes:** Every policy rule must have positive, negative, and fallback unit tests in `engineering/policies/verification_test.rego`, verified via `npm run policy:test`.
+Use the Rego tests for isolated policy rules and the workflow fixture for the
+collector-to-policy contract. Check both inclusion and exclusion. For example,
+`README.md`, `INTENTION.md` and `INSTALL-TOOLCHAIN.md` can produce zero checks
+when no consumer is found. Unclassified files or missing evidence should produce
+an explicit reason and a broader plan. The exact fallback depends on the missing source.
 
 ---
 

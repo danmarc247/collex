@@ -27,14 +27,28 @@ export interface TraceResult {
   exists: boolean;
   rows: TraceRow[];
   errors: string[];
+  gaps: string[];
 }
 
-const FILE_REF_RE = /(?:tests|src|scripts)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|js|mjs|cjs)/g;
+const FILE_REF_RE = /(?:tests|src|scripts|engineering|docs|openspec|story|public)\/[A-Za-z0-9_./-]+\.[\w]+/g;
 
 export function checkVerificationTrace(change: string, cwd = process.cwd()): TraceResult {
   const verificationFile = path.join(cwd, 'openspec', 'changes', change, 'verification.md');
+  const gaps: string[] = [];
+  const root = path.join(cwd, 'openspec', 'changes', change, 'specs');
+  const expected = new Set<string>();
+  if (fs.existsSync(root))
+    for (const file of fs.readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+      if (!file.endsWith('spec.md')) continue;
+      for (const match of fs
+        .readFileSync(path.join(root, file), 'utf8')
+        .matchAll(/^####\s+Scenario:\s*(.+)$/gm)) {
+        if (match[1]) expected.add(match[1].trim());
+      }
+    }
   if (!fs.existsSync(verificationFile)) {
-    return { change, verificationFile, exists: false, rows: [], errors: [] };
+    gaps.push(`${change}: missing verification.md (${expected.size} scenarios)`);
+    return { change, verificationFile, exists: false, rows: [], errors: [], gaps };
   }
   const content = fs.readFileSync(verificationFile, 'utf8');
   const lines = content.split(/\r?\n/);
@@ -48,28 +62,42 @@ export function checkVerificationTrace(change: string, cwd = process.cwd()): Tra
       .slice(1, -1)
       .split('|')
       .map((c) => c.trim());
-    if (cells.length < 4) continue;
+
     const [scenario, verification, bead, evidence] = cells;
-    if (!scenario || !verification || !bead || !evidence) continue;
+    if (!scenario || !verification || !bead || !evidence) {
+      errors.push(`${change}: incomplete verification row`);
+      continue;
+    }
     if (scenario.toLowerCase() === 'scenario' || /^-+$/.test(scenario.replace(/\s+/g, ''))) {
       continue;
     }
+    if (!expected.delete(scenario)) gaps.push(`${change}: unmatched or duplicate scenario ${scenario}`);
     const referencedFiles = [...new Set(verification.match(FILE_REF_RE) ?? [])];
     const missingFiles = referencedFiles.filter((rel) => !fs.existsSync(path.join(cwd, rel)));
     for (const missing of missingFiles) {
       errors.push(`${change} [${scenario}]: referenced test file does not exist: ${missing}`);
     }
-    if (/^skipped$/i.test(evidence)) {
-      errors.push(`${change} [${scenario}]: skipped test cannot satisfy verification evidence`);
+    if (!referencedFiles.length && !/^manual\b/i.test(verification))
+      gaps.push(`${change} [${scenario}]: no concrete verification target`);
+    if (
+      !/\b(pass(?:ed)?|approved)\b/i.test(evidence) ||
+      !/\b(?:[a-f0-9]{7,40}|\d{4}-\d{2}-\d{2}|run[- #]+\d+)\b/i.test(evidence) ||
+      /pending|unverified/i.test(evidence)
+    )
+      gaps.push(`${change} [${scenario}]: missing run, revision or dated approval`);
+    if (/\b(skipped|failed|failure|fail|blocked)\b/i.test(evidence)) {
+      errors.push(`${change} [${scenario}]: failed or skipped test cannot satisfy verification evidence`);
     }
     rows.push({ scenario, verification, bead, evidence, referencedFiles, missingFiles });
   }
 
-  return { change, verificationFile, exists: true, rows, errors };
+  for (const name of expected) gaps.push(`${change}: missing scenario ${name}`);
+  return { change, verificationFile, exists: true, rows, errors, gaps };
 }
 
 function main(): void {
-  const args = process.argv.slice(2);
+  const strict = process.argv.includes('--strict');
+  const args = process.argv.slice(2).filter((a) => a !== '--strict');
   const cwd = process.cwd();
   let changes: string[] = [];
   if (args.includes('--all') || args.length === 0) {
@@ -85,11 +113,16 @@ function main(): void {
     changes = args.filter((a) => !a.startsWith('-'));
   }
 
-  const results = changes.map((c) => checkVerificationTrace(c, cwd)).filter((r) => r.exists);
+  const reports = changes.map((c) => checkVerificationTrace(c, cwd));
+  const results = reports.filter((r) => r.exists);
+  const gaps = reports.flatMap((r) => r.gaps);
   const allErrors = results.flatMap((r) => r.errors);
   console.log(
     JSON.stringify(
       {
+        totalChanges: reports.length,
+        gapCount: gaps.length,
+        gaps: strict ? gaps : undefined,
         checkedChanges: results.length,
         totalRows: results.reduce((n, r) => n + r.rows.length, 0),
         errors: allErrors,
@@ -98,7 +131,7 @@ function main(): void {
       2,
     ),
   );
-  if (allErrors.length > 0) process.exit(1);
+  if (allErrors.length > 0 || (strict && gaps.length > 0)) process.exit(1);
 }
 
 const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

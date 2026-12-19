@@ -6,6 +6,7 @@ import rego.v1
 # Never treat the `.md` extension alone as inert.
 pure_prose_candidates := {
 	"INTENTION.md",
+	"INSTALL-TOOLCHAIN.md",
 	"README.md",
 }
 
@@ -31,6 +32,10 @@ is_engineering_policy_file(file) if {
 
 is_engineering_policy_file(file) if {
 	startswith(file, "engineering/schemas/")
+}
+
+is_engineering_policy_file(file) if {
+	startswith(file, "engineering/fixtures/")
 }
 
 is_sim_file(file) if {

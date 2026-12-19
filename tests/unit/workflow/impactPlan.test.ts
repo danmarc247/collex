@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'vitest';
+import fixture from '../../../engineering/fixtures/impact.json';
 import {
   buildImpactInput,
   CHECK_REGISTRY,
+  collectVitestRecordedDeps,
   evaluateVerificationPlan,
   resolveApprovedCommands,
+  validatePlan,
 } from '../../../scripts/impact-plan';
 
 describe('Dependency-aware impact & OPA verification plan', () => {
@@ -84,3 +90,125 @@ describe('Dependency-aware impact & OPA verification plan', () => {
     assert.ok(CHECK_REGISTRY.typecheck);
   });
 });
+
+describe('Evidence reaching OPA', () => {
+  it('finds the hero registry unit consumer even with a cold Vitest cache', () => {
+    const input = buildImpactInput({ files: ['src/game/view/actors/heroModels.ts'] });
+    const plan = evaluateVerificationPlan(input);
+    assert.ok(plan.required_checks.includes('unit_tests'));
+    assert.ok(
+      plan.supporting_evidence.some(
+        (e) => e.kind === 'dependency_cruiser' && e.paths?.includes('tests/unit/actors/heroModels.test.ts'),
+      ),
+    );
+  }, 30000);
+
+  it('rejects malformed evidence before invoking OPA', () => {
+    const input = buildImpactInput({ files: ['README.md'] });
+    assert.throws(
+      () => evaluateVerificationPlan({ ...input, recorded_test_dependencies: {} as never }),
+      /recorded_test_dependencies/,
+    );
+    assert.throws(() => resolveApprovedCommands(['constructor']), /unregistered/);
+  });
+  it('keeps installation instructions free of game checks', () => {
+    assert.deepEqual(
+      evaluateVerificationPlan(buildImpactInput({ files: ['INSTALL-TOOLCHAIN.md'] })).required_checks,
+      [],
+    );
+  });
+});
+
+it('propagates recorded-only and transitive consumers through the actual collector and OPA', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'collex-impact-'));
+  const { source, indirect, unit, browser } = fixture;
+  const write = (file: string, data: string) => {
+    const dest = path.join(cwd, file);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, data);
+    fs.utimesSync(dest, 1, 1);
+  };
+  try {
+    write('package.json', '{"name":"impact-fixture","private":true}');
+    write('nx.json', '{"neverConnectToCloud":true,"analytics":false}');
+    write('src/project.json', '{"name":"fixture"}');
+    write('tsconfig.json', '{}');
+    write('package-lock.json', '{"lockfileVersion":3,"packages":{}}');
+    write('vitest.config.ts', 'export default {}');
+    write('.dependency-cruiser.cjs', 'module.exports={forbidden:[],options:{tsPreCompilationDeps:true}}');
+    write(source, 'export const asset=1;');
+    write(indirect, "export {asset} from './registry';");
+    write(browser, "import '../../src/game/view/loader';");
+    write(unit, '// No static import. Only the recording connects this test.');
+    const cache = 'node_modules/.vite/vitest/local/dependencies.json';
+    const record = (deps: number[], at = 2000) =>
+      write(
+        cache,
+        JSON.stringify({
+          version: 2,
+          projects: {
+            local: {
+              modules: ['vitest.config.ts', source],
+              config: { at, deps: [0] },
+              files: { [unit]: { at, deps } },
+            },
+          },
+        }),
+      );
+    record([1]);
+    fs.symlinkSync(path.resolve('node_modules/.bin'), path.join(cwd, 'node_modules/.bin'), 'junction');
+    fs.symlinkSync(path.resolve('node_modules/nx'), path.join(cwd, 'node_modules/nx'), 'junction');
+    const input = buildImpactInput({ cwd, files: [source] });
+    const plan = evaluateVerificationPlan(input);
+    assert.deepEqual(plan.evidence_freshness, {
+      fresh: true,
+      complete: true,
+      missing_tools: [],
+      stale_sources: [],
+    });
+    assert.deepEqual(plan.required_checks, fixture.expected);
+    assert.ok(
+      plan.supporting_evidence.some(
+        (e) => e.kind === 'vitest_recorded_dependencies' && e.paths?.includes(unit),
+      ),
+    );
+    assert.ok(input.static_dependency_paths.some((e) => e.from === browser && e.to === indirect));
+    const staticOnly = evaluateVerificationPlan({ ...input, recorded_test_dependencies: [] });
+    assert.ok(!staticOnly.required_checks.includes('unit_tests'));
+    const example = input.static_dependency_paths[0];
+    assert.ok(example);
+    const transitive = evaluateVerificationPlan({
+      ...input,
+      changed_files: [source],
+      static_dependency_paths: [...input.static_dependency_paths, { ...example, from: unit, to: indirect }],
+      recorded_test_dependencies: [],
+    });
+    assert.ok(transitive.required_checks.includes('unit_tests'));
+    assert.throws(() => validatePlan({ ...plan, required_checks: ['sh'] }));
+    assert.throws(() => validatePlan({ ...plan, permitted: 'yes' }));
+    assert.throws(() => validatePlan({ ...plan, required_checks: [] }));
+    assert.throws(() => validatePlan({ ...plan, required_checks: ['unit_tests', 'unit_tests'] }));
+    assert.throws(() => validatePlan({ ...plan, extra: true }));
+    write('openspec/changes/registry/verification.md', `| Registry lookup | ${unit} | fixture | pending |\n`);
+    record([1], 500);
+    const stale = buildImpactInput({ cwd, files: [source] });
+    const fallback = evaluateVerificationPlan(stale);
+    assert.equal(fallback.impact_classification, 'incomplete_analysis');
+    assert.ok(fallback.required_checks.includes('spec_trace'));
+    assert.ok(fallback.supporting_evidence.some((e) => e.kind === 'openspec_scenario'));
+    record([42]);
+    assert.equal(collectVitestRecordedDeps(cwd, [source]).available, false);
+    write(cache, '{"version":1}');
+    assert.equal(collectVitestRecordedDeps(cwd, [source]).available, false);
+    record([1]);
+    write('tests/unit/extra.test.ts', '');
+    assert.equal(collectVitestRecordedDeps(cwd, [source]).available, false);
+    fs.unlinkSync(path.join(cwd, cache));
+    const cold = buildImpactInput({ cwd, files: [source] });
+    assert.equal(cold.evidence_complete, false);
+    assert.ok(cold.execution_context.missing_tools.includes('vitest_recorded_deps'));
+    assert.ok(evaluateVerificationPlan(cold).required_checks.includes('unit_tests'));
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+}, 90000);

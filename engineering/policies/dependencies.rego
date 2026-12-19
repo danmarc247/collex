@@ -214,8 +214,16 @@ matched_recorded_tests contains match if {
 	}
 }
 
+reverse_graph := {target: importers |
+	some dep in input.static_dependency_paths
+	target := dep.to
+	importers := {e.from | some e in input.static_dependency_paths; e.to == target; not is_unresolved_edge(e)}
+}
+
+reachable := graph.reachable(reverse_graph, all_changed_files)
+
 reverse_static_importers contains edge if {
 	some edge in object.get(input, "static_dependency_paths", [])
-	edge.to in all_changed_files
+	edge.to in reachable
 	not is_unresolved_edge(edge)
 }

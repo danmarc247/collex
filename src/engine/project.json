@@ -2,11 +2,15 @@
   "name": "engine",
   "projectType": "library",
   "sourceRoot": "src/engine",
-  "tags": ["layer:engine"],
-  "implicitDependencies": ["sim"],
+  "tags": [
+    "layer:engine"
+  ],
+  "implicitDependencies": [
+    "sim"
+  ],
   "targets": {
-    "typecheck": { "command": "npm run typecheck" },
-    "lint": { "command": "npx biome check src/engine" },
-    "architecture-check": { "command": "npm run architecture:check" }
+    "lint": {
+      "command": "npx biome check src/engine"
+    }
   }
 }

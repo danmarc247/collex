@@ -202,8 +202,7 @@
         "dependency_audit",
         "build",
         "lint",
-        "e2e_tests",
-        "smoke_tests"
+        "e2e_tests"
       ]
     }
   }

@@ -190,6 +190,38 @@ function isTruthyFlag(value: unknown): boolean {
   return value === true || value === 'true';
 }
 
+/** Resolve both generations of IDs without rewriting a live backlog. */
+export function resolveChange(change: string, issues: BeadsIssue[]) {
+  const spec = epicSpecId(change);
+  const roots = issues.filter(
+    (i) =>
+      i.spec_id === spec ||
+      (i.metadata?.openspec_change === change && i.metadata?.openspec_kind === 'epic') ||
+      (i.issue_type === 'epic' && !i.id.includes('.') && i.metadata?.change === change),
+  );
+  if (roots.length > 1) throw Error(`Ambiguous epics for ${change}: ${roots.map((i) => i.id).join(', ')}`);
+  const epic = roots[0];
+  const tasks = new Map<string, BeadsIssue[]>();
+  for (const issue of issues) {
+    const explicit = issue.spec_id?.startsWith(`${spec}#`) ? issue.spec_id.slice(spec.length + 1) : undefined;
+    const meta = issue.metadata?.openspec_change === change ? issue.metadata.openspec_task : undefined;
+    const legacy =
+      epic?.metadata?.change === change && issue.id.startsWith(`${epic.id}.`)
+        ? /^(\d+\.\d+)\s+(?!execute:|run-tests-\d+|correct-\d+)/.exec(issue.title)?.[1]
+        : undefined;
+    const keys = new Set(
+      [explicit, meta, legacy].filter((v): v is string => typeof v === 'string' && v.length > 0),
+    );
+    if (keys.size > 1) throw Error(`Conflicting task identifiers on ${issue.id}`);
+    for (const key of keys) {
+      const bucket = tasks.get(key) ?? [];
+      bucket.push(issue);
+      tasks.set(key, bucket);
+    }
+  }
+  return { epic, tasks };
+}
+
 export function importOpenSpecChange(change: string, opts: BridgeOptions = {}): ImportResult {
   const cwd = opts.cwd ?? process.cwd();
   const dryRun = opts.dryRun ?? false;
@@ -207,12 +239,12 @@ export function importOpenSpecChange(change: string, opts: BridgeOptions = {}): 
   const existing = listAllBeads(opts);
   const targetEpicSpec = epicSpecId(change);
 
-  const existingEpic = existing.find(
-    (issue) =>
-      issue.spec_id === targetEpicSpec ||
-      (getMetadataField(issue, 'openspec_change') === change &&
-        getMetadataField(issue, 'openspec_kind') === 'epic'),
-  );
+  const ids = new Set(deliverables.map((d) => d.taskId));
+  if (ids.size !== deliverables.length) throw Error('Duplicate task identifier');
+  for (const d of deliverables)
+    for (const dep of d.dependsOn) if (!ids.has(dep)) throw Error(`Unknown dependency ${dep}`);
+  const { epic: existingEpic, tasks: existingByTaskId } = resolveChange(change, existing);
+  if (!existingEpic && existingByTaskId.size) throw Error('Task links exist without an epic');
 
   let epicId = existingEpic?.id ?? null;
   let epicCreated = false;
@@ -238,23 +270,6 @@ export function importOpenSpecChange(change: string, opts: BridgeOptions = {}): 
       );
       const created = parseJsonOutput<BeadsIssue>(out);
       epicId = created.id;
-    }
-  }
-
-  const existingByTaskId = new Map<string, BeadsIssue[]>();
-  for (const issue of existing) {
-    const metaChange = getMetadataField(issue, 'openspec_change');
-    const metaTask = getMetadataField(issue, 'openspec_task');
-    let matchedTaskId: string | null = null;
-    if (metaChange === change && typeof metaTask === 'string') {
-      matchedTaskId = metaTask;
-    } else if (issue.spec_id?.startsWith(`${targetEpicSpec}#`)) {
-      matchedTaskId = issue.spec_id.slice(targetEpicSpec.length + 1);
-    }
-    if (matchedTaskId) {
-      const bucket = existingByTaskId.get(matchedTaskId) ?? [];
-      bucket.push(issue);
-      existingByTaskId.set(matchedTaskId, bucket);
     }
   }
 
@@ -315,8 +330,9 @@ export function importOpenSpecChange(change: string, opts: BridgeOptions = {}): 
       if (!dryRun) {
         try {
           runBd(['dep', 'add', childBead, depBead], opts);
-        } catch {
-          // Idempotent: ignore if dependency already exists.
+        } catch (error) {
+          const message = String((error as { stderr?: string }).stderr ?? error);
+          if (!/already exists|already depends/i.test(message)) throw error;
         }
       }
     }
@@ -356,25 +372,7 @@ export function reconcileOpenSpecChange(change: string, opts: BridgeOptions = {}
   const lines = original.split(/\r?\n/);
   const deliverables = parseTasksMarkdown(original);
   const existing = listAllBeads(opts);
-  const targetEpicSpec = epicSpecId(change);
-
-  const linkedByTaskId = new Map<string, BeadsIssue[]>();
-  for (const issue of existing) {
-    const metaChange = getMetadataField(issue, 'openspec_change');
-    const metaTask = getMetadataField(issue, 'openspec_task');
-    let matchedTaskId: string | null = null;
-    if (metaChange === change && typeof metaTask === 'string') {
-      matchedTaskId = metaTask;
-    } else if (issue.spec_id?.startsWith(`${targetEpicSpec}#`)) {
-      matchedTaskId = issue.spec_id.slice(targetEpicSpec.length + 1);
-    }
-    if (matchedTaskId) {
-      const bucket = linkedByTaskId.get(matchedTaskId) ?? [];
-      bucket.push(issue);
-      linkedByTaskId.set(matchedTaskId, bucket);
-    }
-  }
-
+  const { tasks: linkedByTaskId } = resolveChange(change, existing);
   const items: ReconcileItem[] = [];
   const missingLinks: string[] = [];
   let changed = false;

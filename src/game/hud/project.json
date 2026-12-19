@@ -2,10 +2,16 @@
   "name": "hud",
   "projectType": "library",
   "sourceRoot": "src/game/hud",
-  "tags": ["layer:hud"],
-  "implicitDependencies": ["sim", "engine"],
+  "tags": [
+    "layer:hud"
+  ],
+  "implicitDependencies": [
+    "sim",
+    "engine"
+  ],
   "targets": {
-    "typecheck": { "command": "npm run typecheck" },
-    "lint": { "command": "npx biome check src/game/hud" }
+    "lint": {
+      "command": "npx biome check src/game/hud"
+    }
   }
 }

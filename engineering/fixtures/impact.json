@@ -1,0 +1,7 @@
+{
+  "source": "src/game/view/registry.ts",
+  "indirect": "src/game/view/loader.ts",
+  "browser": "tests/browser/loader.browser.test.ts",
+  "unit": "tests/unit/registry.test.ts",
+  "expected": ["architecture_check", "browser_tests", "typecheck", "unit_tests", "visual_check"]
+}

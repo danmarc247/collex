@@ -2,10 +2,27 @@
   "name": "engineering",
   "projectType": "library",
   "sourceRoot": "engineering",
-  "tags": ["layer:engineering"],
+  "tags": [
+    "layer:engineering"
+  ],
   "targets": {
-    "policy-test": { "command": "npm run policy:test" },
-    "openspec-validate": { "command": "npx openspec validate --all" },
-    "spec-trace": { "command": "npm run spec:trace" }
+    "policy-test": {
+      "command": "npm run policy:test"
+    },
+    "openspec-validate": {
+      "command": "npx openspec validate --all"
+    },
+    "spec-trace": {
+      "command": "npm run spec:trace"
+    },
+    "typecheck": {
+      "command": "npm run typecheck"
+    },
+    "architecture-check": {
+      "command": "npm run architecture:check"
+    },
+    "lint-all": {
+      "command": "npm run lint"
+    }
   }
 }

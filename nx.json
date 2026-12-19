@@ -6,56 +6,151 @@
   "defaultBase": "main",
   "namedInputs": {
     "default": ["{projectRoot}/**/*"],
-    "sharedGlobals": [
-      "{workspaceRoot}/package.json",
-      "{workspaceRoot}/package-lock.json",
-      "{workspaceRoot}/tsconfig.json",
-      "{workspaceRoot}/biome.json",
-      "{workspaceRoot}/.dependency-cruiser.cjs",
+    "toolchain": [
+      "{workspaceRoot}/package*.json",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/**/project.json",
+      {
+        "runtime": "node --version"
+      },
+      {
+        "runtime": "node -p \"process.platform + process.arch\""
+      }
+    ],
+    "code": ["{workspaceRoot}/src/**/*", "{workspaceRoot}/tsconfig.json"],
+    "app": [
+      "code",
+      "{workspaceRoot}/public/**/*",
+      "{workspaceRoot}/index.html",
       "{workspaceRoot}/vite.config.ts",
-      "{workspaceRoot}/vitest.config.ts",
-      { "env": "BASE_PATH" },
-      { "env": "DEVDATA_SNAPSHOT" }
+      "{workspaceRoot}/scripts/vite-devdata.mjs",
+      "{workspaceRoot}/story/**/*.ink",
+      "{workspaceRoot}/scripts/story-build.mjs",
+      {
+        "env": "BASE_PATH"
+      },
+      {
+        "env": "DEVDATA_SNAPSHOT"
+      }
+    ],
+    "checks": [
+      "code",
+      "{workspaceRoot}/tests/**/*",
+      "{workspaceRoot}/scripts/**/*",
+      "{workspaceRoot}/engineering/**/*",
+      "{workspaceRoot}/*.ts",
+      "{workspaceRoot}/.dependency-cruiser.cjs",
+      "{workspaceRoot}/biome.json"
     ]
   },
   "targetDefaults": {
     "typecheck": {
       "cache": true,
-      "inputs": ["default", "^default", "sharedGlobals"]
+      "inputs": ["toolchain", "checks"]
     },
     "lint": {
       "cache": true,
-      "inputs": ["default", "{workspaceRoot}/biome.json"]
+      "inputs": ["toolchain", "default", "{workspaceRoot}/biome.json", "{workspaceRoot}/.gitignore"]
+    },
+    "lint-all": {
+      "cache": true,
+      "inputs": [
+        "toolchain",
+        "checks",
+        "{workspaceRoot}/*.json",
+        "{workspaceRoot}/index.html",
+        "{workspaceRoot}/.gitignore"
+      ]
     },
     "architecture-check": {
       "cache": true,
-      "inputs": ["default", "^default", "{workspaceRoot}/.dependency-cruiser.cjs"]
+      "inputs": ["toolchain", "code", "{workspaceRoot}/.dependency-cruiser.cjs"]
     },
     "test-unit": {
-      "cache": true,
-      "inputs": ["default", "^default", "sharedGlobals"]
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "checks",
+        "app",
+        "{workspaceRoot}/openspec/**/*",
+        "{workspaceRoot}/assets-src/manifest.json"
+      ]
     },
-    "build": {
-      "cache": true,
-      "inputs": ["default", "^default", "sharedGlobals"],
-      "outputs": ["{workspaceRoot}/dist"]
+    "test-browser": {
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "app",
+        "{workspaceRoot}/tests/browser/**/*",
+        "{workspaceRoot}/tests/golden/**/*",
+        "{workspaceRoot}/vitest.browser.config.ts"
+      ]
+    },
+    "test-e2e": {
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "app",
+        "{workspaceRoot}/tests/e2e/**/*",
+        "{workspaceRoot}/tests/golden/**/*",
+        "{workspaceRoot}/playwright.config.ts"
+      ],
+      "dependsOn": [
+        {
+          "projects": ["game"],
+          "target": "build"
+        }
+      ]
     },
     "story-build": {
       "cache": true,
-      "inputs": ["{workspaceRoot}/story/**/*.ink", "{workspaceRoot}/scripts/story-build.mjs"],
+      "inputs": ["toolchain", "{workspaceRoot}/story/**/*.ink", "{workspaceRoot}/scripts/story-build.mjs"],
       "outputs": ["{workspaceRoot}/public/story/collex.json"]
+    },
+    "assets-build": {
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "{workspaceRoot}/assets-src/**/*",
+        "{workspaceRoot}/scripts/assets-*.mjs",
+        "{workspaceRoot}/scripts/asset-lint.mjs",
+        "{workspaceRoot}/scripts/lib/**/*"
+      ],
+      "outputs": ["{workspaceRoot}/public/assets", "{workspaceRoot}/src/engine/assets/manifest.ts"]
+    },
+    "build": {
+      "cache": false,
+      "inputs": ["toolchain", "app", "{workspaceRoot}/openspec/**/*", "{workspaceRoot}/.beads/issues.jsonl"],
+      "outputs": ["{workspaceRoot}/dist"],
+      "dependsOn": [
+        {
+          "projects": ["story"],
+          "target": "story-build"
+        }
+      ]
     },
     "openspec-validate": {
       "cache": true,
-      "inputs": ["{workspaceRoot}/openspec/**/*"]
+      "inputs": ["toolchain", "{workspaceRoot}/openspec/**/*"]
     },
     "spec-trace": {
-      "cache": true,
-      "inputs": ["{workspaceRoot}/openspec/**/verification.md", "{workspaceRoot}/scripts/spec-trace-check.ts"]
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "checks",
+        "{workspaceRoot}/openspec/**/*",
+        "{workspaceRoot}/docs/**/*",
+        "{workspaceRoot}/public/**/*"
+      ]
     },
     "policy-test": {
-      "cache": true,
-      "inputs": ["{workspaceRoot}/engineering/policies/**/*.rego"]
+      "cache": false,
+      "inputs": [
+        "toolchain",
+        "{workspaceRoot}/engineering/**/*",
+        "{workspaceRoot}/scripts/impact-plan.ts",
+        "{workspaceRoot}/scripts/install-opa.mjs"
+      ]
     }
   }
 }

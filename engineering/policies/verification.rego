@@ -5,10 +5,12 @@ import rego.v1
 import data.collex.architecture
 import data.collex.dependencies
 
-policy_version := "1.0.0"
+policy_version := "1.1.0"
 
 # Candidate checks eligible for explicit exclusion explanations when not required.
 candidate_checks := {
+	"e2e_tests",
+	"lint",
 	"openspec_validate",
 	"spec_trace",
 	"engineering_consistency",
@@ -230,10 +232,40 @@ required_checks contains "workflow_integration" if {
 	startswith(edge.from, "scripts/")
 }
 
+required_checks contains "spec_trace" if {
+	some scenario in input.openspec_scenarios
+	some target in scenario.verification_targets
+	target in dependencies.reachable
+}
+
+required_checks contains "spec_trace" if {
+	some scenario in input.openspec_scenarios
+	some test in dependencies.matched_recorded_tests
+	test.test_file in scenario.verification_targets
+}
+
+required_checks contains check if {
+	some check in {"build", "e2e_tests"}
+	some edge in dependencies.reverse_static_importers
+	startswith(edge.from, "tests/e2e/")
+}
+
 # 19. Safe fallback when dependencies are unknown or evidence is stale/incomplete
 required_checks contains check if {
 	dependencies.needs_safe_fallback
 	some check in {"typecheck", "architecture_check", "unit_tests"}
+}
+
+# Missing graph data may hide browser and integration consumers.
+required_checks contains check if {
+	some source in dependencies.missing_tools
+	source in {"dependency_cruiser", "base_graph", "git_base"}
+	some check in {"browser_tests", "build", "e2e_tests"}
+}
+
+required_checks contains check if {
+	"git_base" in dependencies.missing_tools
+	some check in {"lint", "openspec_validate", "spec_trace", "policy_test"}
 }
 
 # 20. Blocking architecture violations always require architecture_check and typecheck
@@ -305,7 +337,7 @@ exclusion_reason(check) := "No changed files detected and dependency evidence is
 	impact_classification == "verified_no_impact"
 	not dependencies.has_changes
 	check != ""
-} else := "Pure prose documentation (INTENTION.md / README.md) changed with no tooling, runtime, or spec consumers." if {
+} else := "Pure prose documentation (INTENTION.md / INSTALL-TOOLCHAIN.md / README.md) changed with no tooling, runtime, or spec consumers." if {
 	impact_classification == "verified_no_impact"
 	check != ""
 } else := "Not required: no OpenSpec proposals, delta specs, or verification tables were modified." if {
@@ -332,7 +364,7 @@ exclusion_reason(check) := "No changed files detected and dependency evidence is
 reasons contains msg if {
 	impact_classification == "verified_no_impact"
 	dependencies.has_changes
-	msg := "All changed files are verified pure-prose documentation (INTENTION.md / README.md) with zero tooling or test consumers; game checks are excluded."
+	msg := "All changed files are verified pure-prose documentation (INTENTION.md / INSTALL-TOOLCHAIN.md / README.md) with zero tooling or test consumers; game checks are excluded."
 }
 
 reasons contains msg if {
@@ -360,6 +392,11 @@ reasons contains msg if {
 reasons contains msg if {
 	architecture.has_blocking_violations
 	msg := "Execution blocked: one or more error-severity architectural boundary violations were detected."
+}
+
+supporting_evidence contains ev if {
+	some scenario in input.openspec_scenarios
+	ev := {"kind": "openspec_scenario", "summary": scenario.scenario, "paths": scenario.verification_targets}
 }
 
 # Supporting evidence
