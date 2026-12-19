@@ -16,3 +16,4 @@ One line per source file or pack. Add the line in the same PR as the asset.
 | public/assets/textures/plastic_dark_* | ambientCG Plastic006 (1K-JPG) | https://ambientcg.com/view?id=Plastic006 | CC0 | assets-build | 2026-12-18 |
 | public/assets/props/{cargo_packed,container,structure_tall}.glb | KayKit Space Base Bits 1.0 (Kay Lousberg) | https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0 | CC0 (LICENSE.txt) | assets-build | 2026-12-18 |
 | public/assets/props/{dumpster,streetlight,watertower}.glb | KayKit City Builder Bits 1.0 (Kay Lousberg) | https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 | CC0 (LICENSE.txt) | assets-build | 2026-12-18 |
+| public/assets/props/ph_{barrel_03,old_military_crate,utility_box_01,portable_generator,flood_lights,concrete_road_barrier_02}.glb | Poly Haven 3D Models (1K glTF -> WebP+meshopt) | https://polyhaven.com/models | CC0 | fetch-polyhaven-props | 2026-12-19 |

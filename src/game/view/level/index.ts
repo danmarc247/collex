@@ -169,11 +169,17 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
       uniforms,
     );
+    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
     const propSpecs: readonly [PropKind, string, number, number][] = tier.detail
       ? [
-          ['crate', 'cargo_packed', 0.95, 0x3b4858],
-          ['dumpster', 'dumpster', 1.25, 0x26413c],
-          ['ac_unit', 'container', 1.15, 0x3d3b46],
+          ['crate', 'ph_old_military_crate', 0.85, 0xd8dce0],
+          ['barrel', 'ph_barrel_03', 1.05, 0xd8dce0],
+          ['barrel_red', 'ph_barrel_03', 1.05, 0xd12c38],
+          ['dumpster', 'ph_portable_generator', 1.25, 0xd4d8dc],
+          ['ac_unit', 'ph_utility_box_01', 1.15, 0xd4d8dc],
+          ['terminal', 'ph_utility_box_01', 1.2, 0xc8d8e4],
+          ['floodlight_stand', 'ph_flood_lights', 1.75, 0xd8dce0],
+          ['rubble', 'ph_concrete_road_barrier_02', 0.95, 0xc8ccd0],
         ]
       : [];
     const loadedProps = await Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));

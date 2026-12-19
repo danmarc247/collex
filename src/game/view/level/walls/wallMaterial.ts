@@ -64,10 +64,13 @@ export function createWallMaterial(
   const rimCol = mix(vec3(top.r, top.g, top.b), vec3(edgeCol.r, edgeCol.g, edgeCol.b), edge.mul(0.55));
   const topColor = mix(vec3(voidBg.r, voidBg.g, voidBg.b), rimCol, rimMask);
 
-  // Single ultra-restrained architectural rim highlight (zero noisy plasma/stripes).
+  // Tasteful, ultra-cheap Lygia-inspired architectural trim (4 ALU ops: subtle rim hairline + recessed horizontal datum line).
   const prim = new THREE.Color(tileset?.primaryAccent ?? 0x18e0d0);
+  const sec = new THREE.Color(tileset?.secondaryAccent ?? 0xff2442);
   const primV = vec3(prim.r, prim.g, prim.b);
-  const rimEmissive = detail ? primV.mul(edge.mul(isTop)).mul(0.18) : vec3(0, 0, 0);
+  const secV = vec3(sec.r, sec.g, sec.b);
+  const datumLine = smoothstep(0.032, 0.008, y.sub(1.15).abs()).mul(float(1).sub(isTop)).mul(0.14);
+  const rimEmissive = detail ? primV.mul(edge.mul(isTop)).mul(0.22).add(secV.mul(datumLine)) : vec3(0, 0, 0);
 
   mat.colorNode = vec4(mix(sideColor, topColor, isTop), 1);
   mat.emissiveNode = rimEmissive;
