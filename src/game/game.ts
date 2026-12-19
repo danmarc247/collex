@@ -23,7 +23,7 @@ import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks'
 import { createHud, createHudStore } from './hud';
 import type { HudIntents, Settings } from './hud/state';
 import { createHudSync } from './hudSync';
-import type { GameModules } from './modules';
+import type { GameModules, ViewFactory } from './modules';
 import { storeSave, storeSettings, storeStory } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -72,6 +72,8 @@ export interface Game {
   setCamera(name: string): Promise<void>;
   bench(frames: number): Promise<BenchResult>;
   probe(): Probe;
+  /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
+  hotSwapViews(next: ViewFactory[]): Promise<void>;
   dispose(): void;
 }
 
@@ -100,8 +102,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    // Cap DPR at 1.25 so Retina displays stay crisp without burning 4x GPU fill rate.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25) * quality.resolutionScale);
+    // Cap DPR at 1.0 for locked 60fps fluidity on high-DPI Retina displays.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0) * quality.resolutionScale);
     renderer.setSize(w, h, false);
     rig.resize(w / Math.max(1, h));
   };
@@ -739,6 +741,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         exitOpen: run()?.exitOpen ?? false,
         openStation: store.getState().openStation,
       };
+    },
+    async hotSwapViews(next) {
+      modules.views = next;
+      await buildViews();
     },
     dispose() {
       disposed = true;

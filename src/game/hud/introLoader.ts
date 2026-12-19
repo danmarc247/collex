@@ -12,12 +12,15 @@ import { BUILD_LABEL } from '../../build';
 export interface IntroLoader {
   setProgress(pct: number, stage: string): void;
   finish(): void;
+  abort(): void;
 }
 
 export function startIntroLoader(enabled: boolean): IntroLoader {
   if (!enabled || typeof document === 'undefined') {
-    return { setProgress() {}, finish() {} };
+    return { setProgress() {}, finish() {}, abort() {} };
   }
+  // Remove any stale loader from a prior HMR reload.
+  for (const old of document.querySelectorAll('.intro-loader')) old.remove();
 
   const root = document.createElement('div');
   root.className = 'intro-loader';
@@ -54,6 +57,21 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   };
   resize();
   window.addEventListener('resize', resize);
+
+  let failSafeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function dismiss(): void {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    if (failSafeTimer) clearTimeout(failSafeTimer);
+    window.removeEventListener('resize', resize);
+    root.classList.add('is-fading');
+    // Stage 1: background fades in as loader dissolves; Stage 2: logo; Stage 3: menu.
+    document.body.classList.remove('intro-active');
+    document.body.classList.add('intro-reveal');
+    setTimeout(() => root.remove(), 460);
+  }
 
   function draw(now: number): void {
     if (done) return;
@@ -162,14 +180,8 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
       ctx.restore();
     }
 
-    if (finishing && now - t0 >= MIN_MS && shownPct >= 99.5) {
-      done = true;
-      window.removeEventListener('resize', resize);
-      root.classList.add('is-fading');
-      // Stage 1: background fades in as loader dissolves; Stage 2: logo; Stage 3: menu.
-      document.body.classList.remove('intro-active');
-      document.body.classList.add('intro-reveal');
-      setTimeout(() => root.remove(), 460);
+    if (finishing && now - t0 >= MIN_MS && shownPct >= 99) {
+      dismiss();
       return;
     }
     raf = requestAnimationFrame(draw);
@@ -185,7 +197,13 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
       targetPct = 100;
       stageEl.textContent = 'SECTOR ZERO // SIGNAL LOCKED';
       finishing = true;
-      if (done) cancelAnimationFrame(raf);
+      // Hard failsafe so the loader NEVER hangs even if rAF is throttled in a background tab.
+      const waitMs = Math.max(80, MIN_MS - (performance.now() - t0)) + 260;
+      if (failSafeTimer) clearTimeout(failSafeTimer);
+      failSafeTimer = setTimeout(dismiss, waitMs);
+    },
+    abort() {
+      dismiss();
     },
   };
 }

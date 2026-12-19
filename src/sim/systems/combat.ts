@@ -74,12 +74,17 @@ export function spawnEnemy(
   return e;
 }
 
-/** Wakes every sleeping member of a pack (elite promotion by Friction, Budget Cut fragility). */
-export function wakePack(sim: SimInternal, pack: number): void {
+/**
+ * Wakes every sleeping member of a pack (elite promotion by Friction, Budget Cut fragility)
+ * and naturally communicates with nearby unalerted packs (bounded radius & seeded randomness
+ * so adjacent packs can chain-pull organically without pulling the entire map).
+ */
+export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   const friction = run(sim.world).friction;
   let count = 0;
   let sx = 0;
   let sz = 0;
+  let hasScout = false;
   const fragile = sim.fragileNext;
   for (const e of sim.world.query(Enemy)) {
     const E = must(e.get(Enemy));
@@ -87,6 +92,7 @@ export function wakePack(sim: SimInternal, pack: number): void {
     E.awake = true;
     E.state = 'chase';
     E.stateSteps = 0;
+    if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
     if (fragile) E.fragile = true;
     if (!E.elite && friction > 0 && sim.rng.spawn.chance(friction / RATING.eliteDiv)) {
       E.elite = true;
@@ -103,7 +109,32 @@ export function wakePack(sim: SimInternal, pack: number): void {
   }
   if (count === 0) return;
   if (fragile) sim.fragileNext = false;
-  emit(sim, { type: 'wake', pack, x: sx / count, z: sz / count, count });
+  const cx = sx / count;
+  const cz = sz / count;
+  emit(sim, { type: 'wake', pack, x: cx, z: cz, count });
+
+  // Organic pack-to-pack communication: pull 0–2 nearby packs with seeded probability (never cascades past depth 1).
+  if (chainDepth < 1) {
+    const commRadius = hasScout ? 13.5 : 10.5;
+    const commR2 = commRadius * commRadius;
+    const nearbyPacks = new Set<number>();
+    for (const other of sim.world.query(Enemy, Position)) {
+      const OE = must(other.get(Enemy));
+      if (OE.awake || OE.pack === pack) continue;
+      const op = must(other.get(Position));
+      const d2 = (op.x - cx) ** 2 + (op.z - cz) ** 2;
+      if (d2 <= commR2) nearbyPacks.add(OE.pack);
+    }
+    let pulled = 0;
+    const pullChance = hasScout ? 0.58 : 0.42;
+    for (const nextPack of nearbyPacks) {
+      if (pulled >= 2) break;
+      if (sim.rng.spawn.chance(pullChance)) {
+        pulled++;
+        wakePack(sim, nextPack, chainDepth + 1);
+      }
+    }
+  }
 }
 
 export interface HitOpts {

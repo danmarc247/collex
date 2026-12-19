@@ -104,10 +104,10 @@ export const FLICKER_WEIGHTS: readonly (readonly [Flicker, number])[] = [
   ['strobe', 3],
 ];
 
-export const MAX_LIGHTS = 220;
-export const MAX_SPAWNS = 140;
+export const MAX_LIGHTS = 260;
+export const MAX_SPAWNS = 240;
 /** Corridor light spacing in cells. */
-export const CORRIDOR_LIGHT_STEP = 8;
+export const CORRIDOR_LIGHT_STEP = 11;
 /** No spawn closer than this to the start point (metres). */
 export const SPAWN_CLEAR_RADIUS = 8;
 export const MAX_ATTEMPTS = 20;
@@ -242,42 +242,42 @@ const STACKS_STYLES: RoomStyle[] = [
 
 export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
   tenement: {
-    size: 72,
-    minLeaf: 9,
-    maxLeaf: 15,
-    minRoom: 6,
-    corridorWidth: [2, 3],
+    size: 136,
+    minLeaf: 12,
+    maxLeaf: 22,
+    minRoom: 7,
+    corridorWidth: [2, 4],
     corridorSurface: Surface.ASPHALT,
     corridorZone: 'alley',
     corridorLights: ['sodium', 'sign', 'sodium', 'emergency'],
-    loopChance: 0.4,
-    loopReach: 16,
+    loopChance: 0.45,
+    loopReach: 24,
     styles: TENEMENT_STYLES,
-    spawnTotal: [62, 86],
-    packSize: [3, 7],
+    spawnTotal: [135, 180],
+    packSize: [4, 8],
     enemies: [
       ['standin', 10],
-      ['runner', 5],
+      ['runner', 6],
       ['drone', 3],
-      ['enforcer', 1.2],
+      ['enforcer', 1.6],
     ],
     escorts: ['enforcer', 'runner', 'standin'],
-    cameraPosts: [1, 3],
+    cameraPosts: [2, 5],
   },
   foundry: {
-    size: 80,
-    minLeaf: 11,
-    maxLeaf: 20,
-    minRoom: 7,
-    corridorWidth: [2, 3],
+    size: 148,
+    minLeaf: 14,
+    maxLeaf: 26,
+    minRoom: 8,
+    corridorWidth: [3, 4],
     corridorSurface: Surface.GRATE,
     corridorZone: 'foundry',
     corridorLights: ['tube', 'emergency', 'sodium'],
-    loopChance: 0.3,
-    loopReach: 20,
+    loopChance: 0.38,
+    loopReach: 28,
     styles: FOUNDRY_STYLES,
-    spawnTotal: [74, 104],
-    packSize: [4, 8],
+    spawnTotal: [155, 205],
+    packSize: [4, 9],
     enemies: [
       ['enforcer', 6],
       ['heretic', 5],
@@ -285,42 +285,42 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
       ['standin', 5],
     ],
     escorts: ['enforcer', 'heretic'],
-    cameraPosts: [1, 3],
+    cameraPosts: [2, 5],
   },
   stacks: {
-    size: 56,
-    minLeaf: 9,
-    maxLeaf: 15,
-    minRoom: 6,
-    corridorWidth: [2, 3],
+    size: 128,
+    minLeaf: 12,
+    maxLeaf: 22,
+    minRoom: 7,
+    corridorWidth: [2, 4],
     corridorSurface: Surface.CONCRETE,
     corridorZone: 'shaft',
     corridorLights: ['emergency', 'tube', 'sign', 'crt'],
-    loopChance: 0.3,
-    loopReach: 16,
+    loopChance: 0.4,
+    loopReach: 24,
     styles: STACKS_STYLES,
-    spawnTotal: [44, 56],
-    packSize: [3, 6],
+    spawnTotal: [120, 165],
+    packSize: [4, 8],
     enemies: [
       ['standin', 6],
-      ['runner', 4],
+      ['runner', 5],
       ['drone', 4],
       ['enforcer', 3],
       ['heretic', 3],
     ],
     escorts: ['enforcer', 'heretic', 'runner'],
-    cameraPosts: [1, 3],
+    cameraPosts: [2, 5],
   },
 };
 
 /** Stacks growth per depth. */
 export const STACKS_SCALING = {
-  sizePerDepth: 4,
-  maxSize: 88,
-  spawnsPerDepth: 9,
+  sizePerDepth: 8,
+  maxSize: 176,
+  spawnsPerDepth: 12,
   /** Pack size bounds grow by one every this many floors. */
   packStepDepth: 3,
-  maxPack: 9,
+  maxPack: 10,
   /** From this depth on the staging shows: plywood floors, scaffolds, flats. */
   stagingDepth: 4,
   plywoodPerDepth: 0.06,

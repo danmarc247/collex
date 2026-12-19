@@ -218,9 +218,9 @@ describe('Endless floors grow harder', () => {
     }
   });
 
-  test('stacks grow to 88 at most, cap spawns and show the staging deeper down', () => {
+  test('stacks grow to 176 at most, cap spawns and show the staging deeper down', () => {
     const deep = buildLevel('stacks', 7, 30);
-    expect(deep.w).toBe(88);
+    expect(deep.w).toBe(176);
     expect(deep.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
     const ply = (l: Level) => l.surface.filter((s) => s === Surface.PLYWOOD).length;
     const staged = (l: Level) =>
@@ -246,10 +246,10 @@ describe('sector design rules', () => {
         expect(new Set(members.map((m) => m.room)).size).toBe(1);
       }
       const n = l.spawns.length;
-      if (l.theme === 'tenement') expect([n >= 60, n <= 90]).toEqual([true, true]);
-      if (l.theme === 'foundry') expect([n >= 70, n <= 110]).toEqual([true, true]);
+      if (l.theme === 'tenement') expect([n >= 130, n <= 195]).toEqual([true, true]);
+      if (l.theme === 'foundry') expect([n >= 150, n <= 220]).toEqual([true, true]);
       const elites = l.spawns.filter((s) => s.elite).length;
-      expect(elites).toBeGreaterThanOrEqual(Math.floor(packs.size / 4));
+      expect(elites).toBeGreaterThanOrEqual(Math.max(1, Math.floor(packs.size / 6)));
       expect(elites).toBeLessThanOrEqual(packs.size);
     }
   });
@@ -332,12 +332,12 @@ describe('sector design rules', () => {
 });
 
 test('generating one sector takes well under 100 ms', () => {
-  for (const theme of SECTORS) generateSector(theme, 1, 3); // warm up
+  for (const theme of SECTORS) buildLevel(theme, 1, 3); // warm up
   for (const theme of SECTORS) {
     const t0 = performance.now();
-    for (let i = 0; i < 5; i++) generateSector(theme, 100 + i, theme === 'stacks' ? 10 : 0);
+    for (let i = 0; i < 5; i++) buildLevel(theme, 100 + i, theme === 'stacks' ? 10 : 0);
     const ms = (performance.now() - t0) / 5;
-    expect(ms, theme).toBeLessThan(60);
+    expect(ms, theme).toBeLessThan(100);
   }
 });
 

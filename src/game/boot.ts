@@ -3,9 +3,9 @@ import './base.css';
 import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
-import { createGame } from './game';
+import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
-import { startIntroLoader } from './hud/introLoader';
+import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
 import { loadRawSave, loadSettings, loadStory } from './storage';
 
@@ -53,8 +53,12 @@ const hooks: GameHooks = {
 };
 if (exposeHooks) window.__game = hooks;
 
-/** One crash path: sets the hook error and shows the HTML overlay. */
+let activeLoader: IntroLoader | null = null;
+let activeGame: Game | null = null;
+
+/** One crash path: sets the hook error, aborts the intro loader, and shows the HTML overlay. */
 function fail(reason: unknown): void {
+  activeLoader?.abort();
   const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
   if (hooks.error === null) hooks.error = message;
   const overlay = document.getElementById('overlay');
@@ -75,6 +79,7 @@ window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 
 async function boot(): Promise<void> {
   const loader = startIntroLoader(!testMode && !collapsePreview);
+  activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
@@ -111,6 +116,7 @@ async function boot(): Promise<void> {
     collapsePreview,
     showFps: import.meta.env.DEV && !testMode,
   });
+  activeGame = game;
   loader.finish();
   Object.assign(hooks, {
     snapshot: game.snapshot,
@@ -125,3 +131,23 @@ async function boot(): Promise<void> {
 }
 
 boot().catch(fail);
+
+// Vite HMR hot-swap: live-replace pluggable view modules without restarting the ECS world or losing state.
+if (import.meta.hot) {
+  import.meta.hot.accept(['./registry.ts', './view/level/index.ts', './view/actors/index.ts'], async () => {
+    if (!activeGame) return;
+    try {
+      const next = await loadModules({
+        testMode,
+        seed,
+        story: null,
+        base: import.meta.env.BASE_URL,
+        warn: (name, reason) => console.warn(`hot-swap module ${name} unavailable`, reason),
+      });
+      await activeGame.hotSwapViews(next.views);
+    } catch (err) {
+      console.warn('hot-swap failed, reloading', err);
+      import.meta.hot?.invalidate();
+    }
+  });
+}

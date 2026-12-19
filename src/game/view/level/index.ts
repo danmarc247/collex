@@ -31,7 +31,6 @@ import { type AirPart, createShafts } from './air/shafts';
 import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
-import { createUndercity } from './atmosphere/undercity';
 import { floorKinds } from './floor/floorGeometry';
 import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -120,7 +119,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     ? createPortalVortex(level, uniforms, tileset)
     : { mesh: null, dispose() {} };
   if (portalVortex.mesh) group.add(portalVortex.mesh);
-  const undercity = tier.detail ? createUndercity(level, uniforms, tileset) : { meshes: [], dispose() {} };
 
   // Weather and air.
   const weather: WeatherPart[] = [];
@@ -137,7 +135,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   for (const m of fixtures.meshes) group.add(m);
   for (const m of glow.meshes) group.add(m);
-  for (const m of undercity.meshes) group.add(m);
   for (const w of weather) group.add(w.mesh);
   for (const a of air) if (a.mesh) group.add(a.mesh);
 
@@ -260,7 +257,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       poleMat.dispose();
       glow.dispose();
       portalVortex.dispose();
-      undercity.dispose();
       for (const w of weather) w.dispose();
       for (const a of air) a.dispose();
       floor?.dispose();

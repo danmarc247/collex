@@ -57,6 +57,174 @@ export function sectorParams(theme: SectorTheme, depth: number): SectorParams {
   };
 }
 
+export const MAP_LAYOUTS = ['maze', 'prairie', 'cave', 'courtyard', 'spoke_ring', 'catwalk_islands'] as const;
+export type MapLayout = (typeof MAP_LAYOUTS)[number];
+
+/** Adapts BSP & carving parameters for each macro-scale map archetype. */
+function applyLayoutParams(base: SectorParams, layout: MapLayout): SectorParams {
+  switch (layout) {
+    case 'maze':
+      return {
+        ...base,
+        minLeaf: 10,
+        maxLeaf: 16,
+        minRoom: 6,
+        corridorWidth: [2, 3],
+        loopChance: 0.68,
+        loopReach: 28,
+      };
+    case 'prairie':
+      return {
+        ...base,
+        minLeaf: 16,
+        maxLeaf: 28,
+        minRoom: 10,
+        corridorWidth: [4, 6],
+        loopChance: 0.6,
+        loopReach: 32,
+      };
+    case 'cave':
+      return {
+        ...base,
+        minLeaf: 15,
+        maxLeaf: 25,
+        minRoom: 6,
+        corridorWidth: [2, 3],
+        loopChance: 0.34,
+        loopReach: 26,
+      };
+    case 'courtyard':
+      return {
+        ...base,
+        minLeaf: 18,
+        maxLeaf: 30,
+        minRoom: 12,
+        corridorWidth: [4, 6],
+        loopChance: 0.55,
+        loopReach: 34,
+      };
+    case 'spoke_ring':
+      return {
+        ...base,
+        minLeaf: 14,
+        maxLeaf: 24,
+        minRoom: 7,
+        corridorWidth: [3, 5],
+        loopChance: 0.5,
+        loopReach: 28,
+      };
+    case 'catwalk_islands':
+      return {
+        ...base,
+        minLeaf: 13,
+        maxLeaf: 22,
+        minRoom: 7,
+        corridorWidth: [3, 4],
+        loopChance: 0.52,
+        loopReach: 28,
+      };
+  }
+}
+
+/**
+ * Stamps macro-scale terrain features for prairie, spoke_ring, cave, and courtyard archetypes
+ * directly onto the hex grid before `b.enclose()` seals all playable edges with crisp walls.
+ */
+function applyMacroTopology(
+  b: LevelBuilder,
+  layout: MapLayout,
+  rooms: readonly GenRoom[],
+  baseSurface: number,
+  noise: (x: number, y: number) => number,
+  rng: Rng,
+): void {
+  const size = b.w;
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const setCell = (x: number, y: number, tile: number, surf: number) => {
+    const i = y * b.w + x;
+    b.tiles[i] = tile;
+    b.surface[i] = surf;
+  };
+  const inAnyRoom = (x: number, y: number, pad: number) => {
+    for (const r of rooms) {
+      if (x >= r.x - pad && x < r.x + r.w + pad && y >= r.y - pad && y < r.y + r.h + pad) return true;
+    }
+    return false;
+  };
+
+  if (layout === 'prairie') {
+    // Vast open hex expanse with irregular boundary + scattered solid architectural ruin islands.
+    const maxR = size * 0.44;
+    for (let y = 3; y < size - 3; y++) {
+      for (let x = 3; x < size - 3; x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        const edge = maxR + noise(x * 0.045, y * 0.045) * 11;
+        if (d < edge && b.tiles[y * b.w + x] === Tile.VOID) {
+          setCell(x, y, Tile.FLOOR, baseSurface);
+        }
+      }
+    }
+    // Stamp 22–30 solid architectural monoliths / broken wall spines as cover interruptions (never touching rooms).
+    const obstacles = rng.int(22, 30);
+    for (let i = 0; i < obstacles; i++) {
+      const ox = rng.int(10, size - 11);
+      const oy = rng.int(10, size - 11);
+      if (inAnyRoom(ox, oy, 4)) continue;
+      const rw = rng.int(2, 5);
+      const rh = rng.int(2, 5);
+      for (let dy = -rh; dy <= rh; dy++) {
+        for (let dx = -rw; dx <= rw; dx++) {
+          const px = ox + dx;
+          const py = oy + dy;
+          if (px <= 4 || py <= 4 || px >= size - 5 || py >= size - 5) continue;
+          if (
+            (dx * dx) / (rw * rw + 0.5) + (dy * dy) / (rh * rh + 0.5) <= 1.0 &&
+            !inAnyRoom(px, py, 2) &&
+            !b.lane[py * b.w + px]
+          ) {
+            setCell(px, py, Tile.VOID, Surface.NONE);
+          }
+        }
+      }
+    }
+  } else if (layout === 'spoke_ring') {
+    // Two concentric hex ring-roads + 6 radial spoke avenues converging on a central vault arena.
+    const rInner = size * 0.21;
+    const rOuter = size * 0.37;
+    const ringW = 3.2;
+    for (let y = 3; y < size - 3; y++) {
+      for (let x = 3; x < size - 3; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const d = Math.hypot(dx, dy);
+        if (d < 8.5 || Math.abs(d - rInner) < ringW || Math.abs(d - rOuter) < ringW) {
+          setCell(x, y, Tile.FLOOR, baseSurface);
+        } else if (d < rOuter + ringW) {
+          const ang = ((Math.atan2(dy, dx) % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3);
+          const distToSpoke = Math.min(ang, Math.PI / 3 - ang) * d;
+          if (distToSpoke < 2.2) setCell(x, y, Tile.FLOOR, baseSurface);
+        }
+      }
+    }
+  } else if (layout === 'cave') {
+    // Organic irregular cavern pockets along room perimeters.
+    for (const r of rooms) {
+      if (r.template) continue;
+      const rc = rectCenter(r);
+      const rad = Math.max(r.w, r.h) * 0.55;
+      for (let y = Math.max(3, r.y - 2); y < Math.min(size - 3, r.y + r.h + 2); y++) {
+        for (let x = Math.max(3, r.x - 2); x < Math.min(size - 3, r.x + r.w + 2); x++) {
+          const d = Math.hypot(x - rc.x, y - rc.y);
+          if (d < rad + noise(x * 0.14, y * 0.14) * 3.2) {
+            setCell(x, y, Tile.FLOOR, r.style.surface);
+          }
+        }
+      }
+    }
+  }
+}
+
 /** One attempt at a sector. Pure: same theme, seed and depth give the same level. */
 export function generateSector(theme: SectorTheme, seed: number, depth: number): Level {
   const levelSeed = deriveSeed(deriveSeed(seed, `theme:${theme}`), `depth:${depth}`);
@@ -64,7 +232,8 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
   const rDeco = createRng(deriveSeed(levelSeed, 'decoration'));
   const rSpawn = createRng(deriveSeed(levelSeed, 'spawns'));
   const rLight = createRng(deriveSeed(levelSeed, 'lights'));
-  const p = sectorParams(theme, depth);
+  const layout = rLayout.pick(MAP_LAYOUTS);
+  const p = applyLayoutParams(sectorParams(theme, depth), layout);
   const size = p.size;
   const b = new LevelBuilder(size, size);
 
@@ -109,6 +278,7 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
     );
   }
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
+  applyMacroTopology(b, layout, rooms, p.corridorSurface, noise, rLayout);
   b.enclose();
 
   // 4. Rooms in the level: generated rooms first, corridor segments after
@@ -735,7 +905,9 @@ function populate(
     seed?: [number, number],
   ) => {
     const cells = roomCells(b, room, ok);
-    if (cells.length < kinds.length) return 0;
+    const actualCount = seed ? Math.min(kinds.length, cells.length) : kinds.length;
+    if (actualCount === 0 || cells.length < actualCount) return 0;
+    const chosen = kinds.slice(0, actualCount);
     const inner = cells.filter(([x, y]) => !wallSide(b, x, y) && !b.lane[b.idx(x, y)]);
     const [cx, cy] = seed ?? rng.pick(inner.length > 0 ? inner : cells);
     cells.sort(
@@ -744,7 +916,7 @@ function populate(
         u[1] - v[1] ||
         u[0] - v[0],
     );
-    kinds.forEach((k, j) => {
+    chosen.forEach((k, j) => {
       const [x, y] = cells[j] as [number, number];
       taken[b.idx(x, y)] = 1;
       b.spawns.push({
@@ -757,7 +929,7 @@ function populate(
       });
     });
     pack++;
-    return kinds.length;
+    return chosen.length;
   };
 
   // the elite or boss room before the exit

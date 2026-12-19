@@ -126,10 +126,12 @@ export function createCameraRig(aspect: number): CameraRig {
       place(0, 0);
     },
     update(focus, aim, dt, time) {
+      const safeDt = Math.min(dt, 0.05);
       if (flybyT > 0 && !fixed) {
-        flybyT = Math.max(0, flybyT - dt);
+        flybyT = Math.max(0, flybyT - safeDt);
+        // Organic logarithmic deceleration curve (fast swoop that glides naturally to rest).
         const u = flybyT / 2.0;
-        const ease = u * u * (3 - 2 * u);
+        const ease = Math.log1p(u * 4.5) / Math.log1p(4.5);
         center.set(focus.x + ease * 4.5, 0, focus.z - ease * 3.5);
         distance = goalDistance + ease * 15.5;
         azimuth = flybyBaseAz - ease * 0.52;

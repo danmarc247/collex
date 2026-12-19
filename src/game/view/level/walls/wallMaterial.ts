@@ -95,19 +95,22 @@ export function createWallMaterial(
     .mul(float(1).sub(streak.mul(0.55)))
     .mul(float(1).sub(relief.mul(0.55)));
 
-  // Top: regional hex concrete/ink cap with subtle bevel along exposed edges.
+  // Top: sculpted hex rim along playable floor dropping seamlessly into pure matte void (ref-77.jpg).
   const e = attribute('aExpose', 'vec4');
+  const rimMask = smoothstep(0.52, 0.96, e.x);
   const edge = smoothstep(0.88, 0.99, e.x).mul(
-    tileset?.wallMode === 'cad_wireframe' || tileset?.wallMode === 'vellum_ink' ? 0.92 : 0.48,
+    tileset?.wallMode === 'cad_wireframe' || tileset?.wallMode === 'vellum_ink' ? 0.92 : 0.55,
   );
-  const innerLine = smoothstep(0.72, 0.82, e.x).mul(smoothstep(0.88, 0.82, e.x));
   const topNoise = mx_noise_float(positionWorld.xz.mul(0.85)).mul(0.22).add(0.86);
+  const voidBg = new THREE.Color(tileset?.whiteMode ? tileset.bgColor : 0x020305);
   const top = new THREE.Color(tileset?.wallTopTint ?? WALLS.topColor);
   const edgeCol = new THREE.Color(tileset?.wallEdgeTint ?? WALLS.edgeColor);
-  const slabCol = vec3(top.r, top.g, top.b)
-    .mul(topNoise)
-    .mul(float(1).sub(innerLine.mul(0.32)));
-  const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(topNoise), edge);
+  const rimCol = mix(
+    vec3(top.r, top.g, top.b).mul(topNoise),
+    vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(topNoise),
+    edge,
+  );
+  const topColor = mix(vec3(voidBg.r, voidBg.g, voidBg.b), rimCol, rimMask);
 
   // Per-tileset signature architectural wall shader emission (disabled on minimal/low tiers for max FPS).
   const mode = tileset?.wallMode ?? 'corroded_conduit';

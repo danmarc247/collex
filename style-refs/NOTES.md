@@ -247,3 +247,6 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 - **`ref-74.jpg` (Porcelain-Plated Android):** Sleek, clinical gloss-white ceramic cybernetic plates over a pale humanoid profile (`white_void`, `schematic_vellum`, `alabaster_lattice`).
 - **`ref-75.jpg` (Crimson-Thread Void Mannequin):** Pale synthetic mannequin suspended in pitch-black void, entwined with floating crimson organic coral-thread wisps, hovering pearl spheres, and dark botanical fronds (`splintered_web`, `synaptic_cortex`, `wet_room_finale`).
 - **`ref-76.jpg` (Bio-Plated Spiked Berserker):** Heavy teal-and-violet mottled bio-armor with spiked iron maul, hanging canisters, and glowing amber eyes (`ferrofluid_forge`, `sodium_lightbox`, `rust_monolith`).
+
+## `ref-77.jpg` — Solid Opaque Playable Terrain & Pure Black Void Borders
+- **Visual:** 100% solid opaque, richly textured ground plane framed by sculpted wall rims that drop cleanly into pure matte black void (`#000000`) in all unwalkable areas between rooms/passages — zero translucent floors or distracting undercity beneath, maximizing top-down ARPG readability.
