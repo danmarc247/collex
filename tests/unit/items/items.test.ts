@@ -189,8 +189,13 @@ describe('seeded item generation', () => {
   });
 
   test('tier names and colours', () => {
-    expect(TIER_NAMES[4]).toBe('Prototype Relic');
-    expect(TIER_COLORS[6]).toBe(0xe8e8ff);
+    expect(TIER_NAMES[1]).toBe('Common');
+    expect(TIER_NAMES[2]).toBe('Uncommon');
+    expect(TIER_NAMES[3]).toBe('Rare');
+    expect(TIER_NAMES[4]).toBe('Epic');
+    expect(TIER_NAMES[5]).toBe('Legendary');
+    expect(TIER_NAMES[6]).toBe('Artifact');
+    expect(TIER_COLORS[6]).toBe(0xff2442);
   });
 });
 
@@ -218,7 +223,8 @@ describe('tier rolls', () => {
     const rng = createRng(9);
     let n = 0;
     for (let i = 0; i < 2000; i++) if (rollTier(rng, { level: 10, elite: false, friction: 100 }) === 6) n++;
-    expect(n).toBeGreaterThan(40);
+    expect(n).toBeGreaterThan(10);
+    expect(n).toBeLessThan(80);
   });
 });
 

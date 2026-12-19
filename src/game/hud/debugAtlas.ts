@@ -143,12 +143,12 @@ export function createDebugAtlas(intents?: HudIntents) {
       h('h4', { class: 'dbg-group-title', text: 'SUMMON ITEMS (TIERS 1–6) & EQUIP WEAPON CLASSES' }),
     );
     const tiers: readonly [Tier, string, string][] = [
-      [1, 'DROP T1 COMMON', ''],
-      [2, 'DROP T2 ISSUED', ''],
-      [3, 'DROP T3 RIGGED', ''],
-      [4, 'DROP T4 RELIC', 'accent'],
-      [5, 'DROP T5 DIRECTOR CUT', 'accent'],
-      [6, 'DROP T6 PARADOX', 'danger'],
+      [1, 'DROP T1 COMMON (WHITE)', ''],
+      [2, 'DROP T2 UNCOMMON (GREEN)', ''],
+      [3, 'DROP T3 RARE (BLUE)', ''],
+      [4, 'DROP T4 EPIC (PURPLE)', 'accent'],
+      [5, 'DROP T5 LEGENDARY (ORANGE)', 'accent'],
+      [6, 'DROP T6 ARTIFACT (RED)', 'danger'],
     ];
     const weapons: readonly [WeaponClass, string][] = [
       ['halberd', 'EQUIP SONIC POLE-CANNON'],
@@ -174,7 +174,8 @@ export function createDebugAtlas(intents?: HudIntents) {
       { class: 'dbg-grid' },
       actionBtn('+500 SCRIP', { type: 'grant_currencies', scrip: 500 }),
       actionBtn('+50 TAPE', { type: 'grant_currencies', tape: 50 }),
-      actionBtn('+20 REDACTIONS', { type: 'grant_currencies', redactions: 20 }),
+      actionBtn('+20 CIPHER KEYS', { type: 'grant_currencies', redactions: 20 }),
+      actionBtn('+1 CHARACTER LEVEL', { type: 'level_up', levels: 1 }, 'accent'),
       actionBtn('FULL HEAL + MAX STIMS', { type: 'full_heal' }, 'accent'),
       actionBtn('TOGGLE GOD MODE', { type: 'toggle_god' }, 'danger'),
       actionBtn('TOGGLE STATS-GL', { type: 'toggle_stats' }, 'accent'),

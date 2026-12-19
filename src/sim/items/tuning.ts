@@ -3,21 +3,21 @@ import type { StatKey, Tier } from './types';
 /** All item and loot tuning in one place. */
 
 export const TIER_NAMES: Record<Tier, string> = {
-  1: 'Standard Issue',
-  2: 'Field-Modified',
-  3: 'Contraband',
-  4: 'Prototype Relic',
-  5: 'Apex Frame',
-  6: 'Paradox Anomaly',
+  1: 'Common',
+  2: 'Uncommon',
+  3: 'Rare',
+  4: 'Epic',
+  5: 'Legendary',
+  6: 'Artifact',
 };
 
 export const TIER_COLORS: Record<Tier, number> = {
-  1: 0xc8c8c8,
-  2: 0x4a90ff,
-  3: 0xf2d03c,
-  4: 0xff8a1f,
-  5: 0xdc143c,
-  6: 0xe8e8ff,
+  1: 0xe8e8e8, // White
+  2: 0x36d96a, // Green
+  3: 0x3b8cff, // Blue
+  4: 0xb455ff, // Purple
+  5: 0xff8a1f, // Orange
+  6: 0xff2442, // Red (extremely rare Artifact)
 };
 
 export const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6];
@@ -27,8 +27,8 @@ export const MAX_CALIBRATION = 15;
 export const CALIBRATION_BONUS = 0.06;
 export const CALIBRATED_STATS: readonly StatKey[] = ['damage', 'armor', 'retention'];
 
-/** Growth per item level for base stats (damage, armor, retention). */
-export const BASE_GROWTH = 0.15;
+/** Growth per item level for base stats (damage, armor, retention). Items stay fixed at drop level. */
+export const BASE_GROWTH = 0.18;
 /** Growth per item level for scrip-denominated numbers. */
 export const VALUE_GROWTH = 0.2;
 export const MIN_LEVEL = 1;
@@ -43,7 +43,14 @@ export function levelScale(level: number, growth: number = BASE_GROWTH): number 
 }
 
 /** Multiplier on level-scaled base stats (damage, armor, retention) by tier. */
-export const TIER_STAT_MULT: Record<Tier, number> = { 1: 1, 2: 1.08, 3: 1.18, 4: 1.3, 5: 1.45, 6: 1.6 };
+export const TIER_STAT_MULT: Record<Tier, number> = {
+  1: 1.0,
+  2: 1.14,
+  3: 1.32,
+  4: 1.56,
+  5: 1.88,
+  6: 2.35,
+};
 
 /** Stats that scale with item level and tier. Others are fixed per base. */
 export const LEVEL_SCALED_STATS: readonly StatKey[] = ['damage', 'armor', 'retention'];
@@ -54,18 +61,18 @@ export const VALUE_PER_AFFIX = 0.12;
 export const VALUE_PER_CALIBRATION = 0.1;
 export const GEM_VALUE_FACTOR = 0.7;
 
-/** Tape & Bolts from scrapping, per tier. */
-export const TIER_SCRAP: Record<Tier, number> = { 1: 1, 2: 2, 3: 4, 4: 8, 5: 14, 6: 24 };
-export const SCRAP_PER_LEVEL = 0.6;
+/** Alloy & Bolts from scrapping outdated gear, per tier. */
+export const TIER_SCRAP: Record<Tier, number> = { 1: 2, 2: 4, 3: 8, 4: 15, 5: 28, 6: 50 };
+export const SCRAP_PER_LEVEL = 0.75;
 
 /** Affix counts per tier: [min, max]. */
 export const AFFIX_COUNT: Record<Tier, [number, number]> = {
-  1: [1, 2],
+  1: [1, 1],
   2: [2, 2],
   3: [3, 4],
-  4: [2, 2],
-  5: [4, 4],
-  6: [4, 5],
+  4: [3, 4],
+  5: [4, 5],
+  6: [5, 6],
 };
 export const PARADOX_COUNT: [number, number] = [1, 2];
 /** Paradox affix values are the normal maximum times a factor in this range. */
@@ -86,13 +93,13 @@ export const EXOTIC_WEIGHT = 0.5;
 
 /* ---------- tier rolls ---------- */
 
-export const TIER_BASE_WEIGHT: Record<Tier, number> = { 1: 60, 2: 28, 3: 9, 4: 2.5, 5: 0.8, 6: 0 };
+export const TIER_BASE_WEIGHT: Record<Tier, number> = { 1: 58, 2: 28, 3: 10.5, 4: 2.8, 5: 0.65, 6: 0 };
 export const TIER_ELITE_MULT: Record<Tier, number> = { 1: 0.4, 2: 1, 3: 2, 4: 3, 5: 4, 6: 2 };
 export const TIER_BOSS_MULT: Record<Tier, number> = { 1: 0, 2: 0.5, 3: 3, 4: 8, 5: 10, 6: 3 };
 /** Tier 1 weight loses this fraction per level, down to a floor of 30 %. */
 export const TIER1_LEVEL_DECAY = 0.02;
-/** Tier 6 weight per point of Friction. Zero Friction means zero weight. */
-export const TIER6_PER_FRICTION = 0.06;
+/** Extremely rare Tier 6 (Artifact) weight per point of Entropy. Zero Entropy means zero weight. */
+export const TIER6_PER_FRICTION = 0.015;
 
 /* ---------- drops ---------- */
 

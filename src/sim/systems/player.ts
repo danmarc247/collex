@@ -38,13 +38,14 @@ import { addFriction } from './rating';
 const STEP_S = 1 / 60;
 const dir = { x: 0, z: 0 };
 
-/** Flat weapon damage for the current equipment. */
+/** Flat weapon damage for the current equipment, scaled by K-04's character level. */
 export function weaponDamage(sim: SimInternal): number {
   const P = sim.player ? sim.player.get(Player) : undefined;
   const W = WEAPONS[P?.weaponClass ?? 'baton'];
   const flat = sim.p.stats.damage ?? 0;
   const base = flat > 0 ? flat : W.baseDamage * (sim.p.hasWeapon ? 1 : UNARMED_DAMAGE_SHARE);
-  return base * (1 + (sim.p.stats.damagePct ?? 0) / 100);
+  const lvlMult = 1 + Math.max(0, run(sim.world).level - 1) * 0.08;
+  return base * lvlMult * (1 + (sim.p.stats.damagePct ?? 0) / 100);
 }
 
 function attackScale(sim: SimInternal, steps: number): number {

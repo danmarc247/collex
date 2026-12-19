@@ -15,6 +15,10 @@ export const Run = trait({
   scene: 'hub' as SceneId,
   depth: 0,
   flow: 'playing' as FlowState,
+  /** Character progression: K-04 levels up via XP while dropped items remain fixed at drop level. */
+  level: 1,
+  xp: 0,
+  xpNext: 100,
   /** 0..100. Raised by fast, stylish kills. */
   compliance: 0,
   /** 0..100. Raised by unscripted acts. */

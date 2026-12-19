@@ -1,6 +1,33 @@
-import { Clock, Run } from '../traits';
+import { Clock, Health, Player, Run } from '../traits';
 import { RATING } from '../tuning';
 import { clamp, emit, must, run, type SimInternal } from './internal';
+
+export function xpForLevel(level: number): number {
+  return Math.round(100 * 1.22 ** Math.max(0, level - 1));
+}
+
+/** Grants character XP and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
+export function grantXp(sim: SimInternal, amount: number): boolean {
+  if (amount <= 0) return false;
+  const r = run(sim.world);
+  r.xp += Math.round(amount);
+  let leveled = false;
+  while (r.level < 99 && r.xp >= r.xpNext) {
+    r.xp -= r.xpNext;
+    r.level++;
+    r.xpNext = xpForLevel(r.level);
+    leveled = true;
+    if (sim.player) {
+      const h = must(sim.player.get(Health));
+      const newMax = h.max + 12;
+      sim.player.set(Health, { hp: newMax, max: newMax });
+      const pl = must(sim.player.get(Player));
+      sim.player.set(Player, { ...pl, energy: pl.energyMax });
+    }
+  }
+  sim.world.set(Run, r);
+  return leveled;
+}
 
 export function addCompliance(sim: SimInternal, delta: number, reason: string): void {
   const r = run(sim.world);
@@ -19,14 +46,15 @@ export function addFriction(sim: SimInternal, delta: number, reason: string): vo
   if (r.friction !== before) emit(sim, { type: 'friction', delta: r.friction - before, reason });
 }
 
-/** Kill bookkeeping: counters, streak, Compliance and the Budget Cut cue. */
-export function onKill(sim: SimInternal): void {
+/** Kill bookkeeping: counters, XP/leveling, streak, Compliance and the Budget Cut cue. */
+export function onKill(sim: SimInternal, enemyLevel = 1, elite = false, boss = false): void {
   const tick = must(sim.world.get(Clock)).tick;
   const r = run(sim.world);
   r.kills++;
   r.streak = tick - sim.lastKillTick <= RATING.streakWindow && r.streak > 0 ? r.streak + 1 : 1;
   r.streakSteps = RATING.streakWindow;
   sim.world.set(Run, r);
+  grantXp(sim, (18 + enemyLevel * 8) * (boss ? 8 : elite ? 2.5 : 1));
   sim.lastKillTick = tick;
   sim.noKillSteps = 0;
   sim.levelKills++;

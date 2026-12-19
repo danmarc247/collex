@@ -245,7 +245,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     scripPct: sim.p.stats.scripPct ?? 0,
   });
   spawnDrops(sim, pos.x, pos.z, rolls);
-  onKill(sim);
+  onKill(sim, E.level, E.elite, E.kind === 'understudy');
   sim.p.energyGain += PLAYER.energyPerKill;
   // Becomes a corpse: same entity id, so the view can play the death on the same mesh.
   e.remove(Enemy, Health, Body, Velocity);

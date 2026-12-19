@@ -16,6 +16,7 @@ import { spawnEnemy } from './systems/combat';
 import { inventory, must, run, type SimInternal } from './systems/internal';
 import { spawnDrops } from './systems/loot';
 import { splatBlob } from './systems/paint';
+import { grantXp } from './systems/rating';
 import { Enemy, Health, Player, Position } from './traits';
 
 export type SimDebugAction =
@@ -23,6 +24,7 @@ export type SimDebugAction =
   | { type: 'clear_enemies' }
   | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
   | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
+  | { type: 'level_up'; levels?: number }
   | { type: 'meters'; complianceDelta?: number; frictionDelta?: number; reset?: boolean }
   | { type: 'full_heal' }
   | { type: 'open_exit' }
@@ -115,6 +117,12 @@ export function runDebugSandbox(sim: Sim, action: SimDebugAction): string {
       if (action.redactions) inv.currencies.redactions += action.redactions;
       if (action.stims) inv.stims = Math.min(MAX_STIMS, inv.stims + action.stims);
       return `Granted currencies (S:${inv.currencies.scrip} T:${inv.currencies.tape} R:${inv.currencies.redactions})`;
+    }
+
+    case 'level_up': {
+      const n = Math.max(1, action.levels ?? 1);
+      for (let i = 0; i < n; i++) grantXp(s, r.xpNext);
+      return `Leveled up to LVL ${r.level} (XP ${r.xp}/${r.xpNext})`;
     }
 
     case 'meters': {
