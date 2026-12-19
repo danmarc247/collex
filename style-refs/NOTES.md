@@ -250,3 +250,7 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 
 ## `ref-77.jpg` — Solid Opaque Playable Terrain & Pure Black Void Borders
 - **Visual:** 100% solid opaque, richly textured ground plane framed by sculpted wall rims that drop cleanly into pure matte black void (`#000000`) in all unwalkable areas between rooms/passages — zero translucent floors or distracting undercity beneath, maximizing top-down ARPG readability.
+
+## `ref-78.jpg` & `ref-79.jpg` — Merged Sci-Fi Telemetry Broadcast + Chamfered Luminous UI Design System
+- **`ref-78.jpg`:** Pure `#000000` telemetry matrix with micro-dot grid, bold arterial-crimson bracketed header pills (`[ HEADER ]`), circular radial tick-ring gauges around the radar, and segmented white/crimson equalizer micro-bars.
+- **`ref-79.jpg`:** Chamfered stepped sci-fi modal frames (`clip-path` bevels), notched left-edge vent slots, dotted telemetry background, and a crisp luminous dual-tone rim gradient (arterial crimson `#ff2442` → electric ice-cyan `#18e0d0`).

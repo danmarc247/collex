@@ -233,11 +233,33 @@ export function createMinimap(): Part {
       ctx.fill();
       ctx.restore();
 
-      // Razor-thin 1px white outer radar ring + N/E/S/W cardinal ticks (ref-10.png).
-      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      // Razor-thin 1px white outer radar ring + 60-tick radial telemetry dial (ref-10.png + ref-78.jpg).
+      ctx.strokeStyle = 'rgba(255,255,255,0.68)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(half, half, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 60 radial telemetry micro-ticks around the compass perimeter (ref-78.jpg).
+      for (let t = 0; t < 60; t++) {
+        const theta = (t / 60) * Math.PI * 2;
+        const major = t % 15 === 0;
+        const mid = t % 5 === 0;
+        const r0 = radius + 2;
+        const r1 = radius + (major ? 6 : mid ? 4.5 : 3);
+        ctx.strokeStyle = major ? '#ff2442' : mid ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = major ? 1.25 : 0.75;
+        ctx.beginPath();
+        ctx.moveTo(half + Math.cos(theta) * r0, half + Math.sin(theta) * r0);
+        ctx.lineTo(half + Math.cos(theta) * r1, half + Math.sin(theta) * r1);
+        ctx.stroke();
+      }
+      // Glowing dual-tone heading arc (ref-78.jpg + ref-79.jpg).
+      const headAng = Math.atan2(vy, vx);
+      ctx.strokeStyle = '#ff2442';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(half, half, radius + 1.2, headAng - 0.35, headAng + 0.35);
       ctx.stroke();
 
       ctx.font = '8px "IBM Plex Mono", monospace';
