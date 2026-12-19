@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "neverConnectToCloud": true,
+  "analytics": false,
+  "cacheDirectory": ".nx/cache",
+  "defaultBase": "main",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*"],
+    "sharedGlobals": [
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/tsconfig.json",
+      "{workspaceRoot}/biome.json",
+      "{workspaceRoot}/.dependency-cruiser.cjs",
+      "{workspaceRoot}/vite.config.ts",
+      "{workspaceRoot}/vitest.config.ts",
+      { "env": "BASE_PATH" },
+      { "env": "DEVDATA_SNAPSHOT" }
+    ]
+  },
+  "targetDefaults": {
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^default", "sharedGlobals"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/biome.json"]
+    },
+    "architecture-check": {
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/.dependency-cruiser.cjs"]
+    },
+    "test-unit": {
+      "cache": true,
+      "inputs": ["default", "^default", "sharedGlobals"]
+    },
+    "build": {
+      "cache": true,
+      "inputs": ["default", "^default", "sharedGlobals"],
+      "outputs": ["{workspaceRoot}/dist"]
+    },
+    "story-build": {
+      "cache": true,
+      "inputs": ["{workspaceRoot}/story/**/*.ink", "{workspaceRoot}/scripts/story-build.mjs"],
+      "outputs": ["{workspaceRoot}/public/story/collex.json"]
+    },
+    "openspec-validate": {
+      "cache": true,
+      "inputs": ["{workspaceRoot}/openspec/**/*"]
+    },
+    "spec-trace": {
+      "cache": true,
+      "inputs": ["{workspaceRoot}/openspec/**/verification.md", "{workspaceRoot}/scripts/spec-trace-check.ts"]
+    },
+    "policy-test": {
+      "cache": true,
+      "inputs": ["{workspaceRoot}/engineering/policies/**/*.rego"]
+    }
+  }
+}

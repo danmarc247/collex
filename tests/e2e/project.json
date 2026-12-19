@@ -1,0 +1,10 @@
+{
+  "name": "tests-e2e",
+  "projectType": "library",
+  "sourceRoot": "tests/e2e",
+  "tags": ["layer:test-e2e"],
+  "implicitDependencies": ["game", "hud", "story", "assets"],
+  "targets": {
+    "test-e2e": { "command": "npm run test:e2e", "cache": false }
+  }
+}

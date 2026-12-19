@@ -1,0 +1,11 @@
+{
+  "name": "engineering",
+  "projectType": "library",
+  "sourceRoot": "engineering",
+  "tags": ["layer:engineering"],
+  "targets": {
+    "policy-test": { "command": "npm run policy:test" },
+    "openspec-validate": { "command": "npx openspec validate --all" },
+    "spec-trace": { "command": "npm run spec:trace" }
+  }
+}

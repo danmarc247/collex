@@ -5,5 +5,6 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.ts'],
     testTimeout: 15_000,
     benchmark: { include: ['tests/bench/**/*.bench.ts'] },
+    experimental: { recordDependencies: true },
   },
 });

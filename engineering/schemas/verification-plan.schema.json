@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collex.local/schemas/verification-plan.schema.json",
+  "title": "Collex Verification Plan",
+  "description": "Schema-validated verification plan emitted by OPA Rego v1 policies using controlled check IDs only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_version",
+    "permitted",
+    "impact_classification",
+    "required_checks",
+    "excluded_checks",
+    "reasons",
+    "supporting_evidence",
+    "unresolved_dependencies",
+    "required_human_decisions",
+    "evidence_freshness"
+  ],
+  "properties": {
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic version of the Collex verification policy bundle."
+    },
+    "permitted": {
+      "type": "boolean",
+      "description": "Whether execution/acceptance of the change is permitted under architectural and policy constraints."
+    },
+    "impact_classification": {
+      "type": "string",
+      "enum": [
+        "verified_no_impact",
+        "scoped_impact",
+        "unknown_impact",
+        "incomplete_analysis"
+      ],
+      "description": "Overall classification of the change's verification scope."
+    },
+    "required_checks": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Controlled check identifiers selected for execution (never shell commands).",
+      "items": {
+        "$ref": "#/$defs/checkId"
+      }
+    },
+    "excluded_checks": {
+      "type": "array",
+      "description": "Checks explicitly omitted from required_checks along with deterministic reasons.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "reason"],
+        "properties": {
+          "check": {
+            "$ref": "#/$defs/checkId"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "description": "Human-readable policy explanations for classification and check selection.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "supporting_evidence": {
+      "type": "array",
+      "description": "Structured evidence entries backing the verification decision.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "summary"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "unresolved_dependencies": {
+      "type": "array",
+      "description": "Explicit uncertainty records when dependencies are unknown or evidence is stale/incomplete.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "reason"],
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "required_human_decisions": {
+      "type": "array",
+      "description": "Gameplay balance, look-and-feel, or owner sign-off decisions required before acceptance.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "reason"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "symbols": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "evidence_freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fresh", "complete", "stale_sources", "missing_tools"],
+      "properties": {
+        "fresh": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "stale_sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "missing_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "checkId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "enum": [
+        "openspec_validate",
+        "spec_trace",
+        "engineering_consistency",
+        "policy_test",
+        "workflow_integration",
+        "typecheck",
+        "architecture_check",
+        "unit_tests",
+        "browser_tests",
+        "visual_check",
+        "story_build",
+        "story_tests",
+        "asset_validation",
+        "dependency_audit",
+        "build",
+        "lint",
+        "e2e_tests",
+        "smoke_tests"
+      ]
+    }
+  }
+}

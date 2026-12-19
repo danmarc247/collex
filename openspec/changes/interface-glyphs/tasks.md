@@ -1,0 +1,22 @@
+## 1. Table and builder
+
+- [ ] 1.1 Failing unit tests `tests/unit/hud/glyphs.test.ts`: counts (1, 1, 8, 6, 7), live area, one stroke, one accent, distinct station and map glyphs, fallback for an unknown station kind
+- [ ] 1.2 `src/game/hud/glyphs.ts` and `glyphs.css`: table and builder on top of `buildIcon`; draw the 8 station glyphs
+- [ ] 1.3 Draw the 6 map glyphs and the 7 hotbar glyphs (4 slot, 3 state)
+- [ ] 1.4 Draw the symbol and the wordmark (6 letters, one glitch cut)
+
+## 2. Redraws
+
+- [ ] 2.1 Failing browser test `tests/browser/glyphRaster.browser.test.ts`: rasterise the 7 icons at 24 px, ink 8 to 30 percent, longer side at least 16, siblings differ at least 12 percent
+- [ ] 2.2 Redraw the 7 entries in `src/game/hud/itemIcons.ts` until 2.1 and the existing `tests/unit/hud/itemIcons.test.ts` pass
+
+## 3. In the interface
+
+- [ ] 3.1 Failing browser tests: title symbol and heading text, station header glyph, hotbar state glyphs, legend uses the radar's path data
+- [ ] 3.2 Wire the glyphs into `menus.ts`, `stations/index.ts`, `hotbar.ts`, `minimap/icons.ts` and the legend
+
+## 4. Review
+
+- [ ] 4.1 `src/game/hud/debug/glyphsTab.ts` and its entry in `debugAtlas.ts`: the 30-row sheet
+- [ ] 4.2 Capture the sheet and the title, one station and the hotbar at 2x into `review/`
+- [ ] 4.3 Owner signs off the glyph set and decides whether the wordmark replaces the Bodoni text

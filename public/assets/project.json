@@ -1,0 +1,9 @@
+{
+  "name": "assets",
+  "projectType": "library",
+  "sourceRoot": "public/assets",
+  "tags": ["layer:assets"],
+  "targets": {
+    "assets-build": { "command": "npm run assets:build", "cache": false }
+  }
+}

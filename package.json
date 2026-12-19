@@ -20,8 +20,16 @@
     "build": "vite build",
     "e2e": "playwright test",
     "architecture:check": "depcruise src --config .dependency-cruiser.cjs",
-    "architecture:graph": "depcruise src --config .dependency-cruiser.cjs --output-type dot",
+    "architecture:graph": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type json",
+    "architecture:affected": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type err",
     "spec:trace": "node scripts/spec-trace-check.ts --all",
+    "tools:setup": "node scripts/install-opa.mjs && node scripts/install-nx.mjs",
+    "impact": "node scripts/impact-plan.ts",
+    "verify:plan": "node scripts/impact-plan.ts --json",
+    "verify:affected": "node scripts/impact-plan.ts --execute",
+    "verify:full": "npm run verify",
+    "policy:check": ".tools/bin/opa check engineering/policies",
+    "policy:test": ".tools/bin/opa test engineering/policies -v",
     "verify": "npm run typecheck && npm run lint && npm run architecture:check && npm test && npm run test:browser && npm run build && npm run e2e && openspec validate --all && npm run spec:trace",
     "bench": "vitest bench --run",
     "assets:fetch": "node scripts/assets-fetch.mjs",
@@ -46,11 +54,17 @@
     "dependency-cruiser": "^18.9.1",
     "fast-check": "5.0.1",
     "meshoptimizer": "1.3.0",
+    "nx": "24.1.1",
     "power-assert": "1.6.1",
     "sharp": "0.35.6",
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "nx": {
+      "typescript": "$typescript"
+    }
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

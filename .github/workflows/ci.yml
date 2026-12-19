@@ -51,3 +51,9 @@ jobs:
 
       - name: Verify OpenSpec scenario-to-test traceability
         run: npm run spec:trace
+
+      - name: Install checksum-verified OPA & run policy tests (observation mode)
+        run: node scripts/install-opa.mjs && npm run policy:test
+
+      - name: Compute dependency-aware verification plan (observation mode)
+        run: npm run impact -- --base origin/main --json || true

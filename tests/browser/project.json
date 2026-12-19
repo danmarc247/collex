@@ -1,0 +1,10 @@
+{
+  "name": "tests-browser",
+  "projectType": "library",
+  "sourceRoot": "tests/browser",
+  "tags": ["layer:test-browser"],
+  "implicitDependencies": ["engine", "game", "hud", "assets"],
+  "targets": {
+    "test-browser": { "command": "npm run test:browser", "cache": false }
+  }
+}

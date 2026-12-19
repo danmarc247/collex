@@ -1,0 +1,9 @@
+{
+  "name": "story",
+  "projectType": "library",
+  "sourceRoot": "story",
+  "tags": ["layer:story"],
+  "targets": {
+    "story-build": { "command": "npm run story:build" }
+  }
+}

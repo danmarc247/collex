@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collex.local/schemas/impact-input.schema.json",
+  "title": "Collex Verification Impact Input",
+  "description": "Structured Git diff, Nx, dependency-cruiser, Vitest, OpenSpec, architecture, and freshness evidence passed to OPA verification policies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "changed_files",
+    "evidence_fresh",
+    "evidence_complete"
+  ],
+  "properties": {
+    "changed_files": {
+      "type": "array",
+      "description": "Repo-relative POSIX paths of modified files.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "added_files": {
+      "type": "array",
+      "description": "Repo-relative POSIX paths of newly added files.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "renamed_files": {
+      "type": "array",
+      "description": "Renamed file pairs from Git diff.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "deleted_files": {
+      "type": "array",
+      "description": "Repo-relative POSIX paths of deleted files.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "git_base": {
+      "type": "string",
+      "description": "Base Git ref or commit SHA used to compute changes."
+    },
+    "git_head": {
+      "type": "string",
+      "description": "Head Git ref, commit SHA, or working-tree identifier."
+    },
+    "working_tree_dirty": {
+      "type": "boolean",
+      "description": "True when uncommitted modifications exist in the workspace."
+    },
+    "affected_projects": {
+      "type": "array",
+      "description": "Logical Nx project identifiers affected by the change.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "static_dependency_paths": {
+      "type": "array",
+      "description": "Static dependency edges/paths reported by dependency-cruiser.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string"
+          },
+          "type_only": {
+            "type": "boolean"
+          },
+          "circular": {
+            "type": "boolean"
+          },
+          "unresolved": {
+            "type": "boolean"
+          },
+          "dependency_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "recorded_test_dependencies": {
+      "type": "array",
+      "description": "Observed runtime module dependencies recorded by Vitest.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["test_file", "modules"],
+        "properties": {
+          "test_file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "openspec_scenarios": {
+      "type": "array",
+      "description": "OpenSpec scenarios and verification.md traceability links.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scenario"],
+        "properties": {
+          "change": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          },
+          "scenario": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification_targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "architecture_constraints": {
+      "type": "object",
+      "description": "Architecture tool availability, boundary rule violations, and changed symbol hints.",
+      "additionalProperties": false,
+      "properties": {
+        "dependency_cruiser_available": {
+          "type": "boolean"
+        },
+        "nx_available": {
+          "type": "boolean"
+        },
+        "vitest_deps_available": {
+          "type": "boolean"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "severity", "from", "to"],
+            "properties": {
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              },
+              "severity": {
+                "type": "string",
+                "enum": ["error", "warn", "info"]
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1
+              },
+              "comment": {
+                "type": "string"
+              },
+              "allowlisted": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "changed_symbol_hints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "symbols"],
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence_fresh": {
+      "type": "boolean",
+      "description": "True when all collected dependency and traceability inputs reflect the current repository state."
+    },
+    "evidence_complete": {
+      "type": "boolean",
+      "description": "True when all required dependency and traceability collectors succeeded."
+    },
+    "execution_context": {
+      "type": "object",
+      "description": "Collector runtime context including tool availability, staleness, and changed symbol metadata.",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["local", "ci", "observation", "agent"]
+        },
+        "requested_scope": {
+          "type": "string",
+          "enum": ["auto", "affected", "full", "plan"]
+        },
+        "force_full": {
+          "type": "boolean"
+        },
+        "available_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "missing_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stale_sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "changed_symbols": {
+          "type": "object",
+          "description": "Map of repo-relative file path to modified symbol identifiers.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "owner_instructions": {
+      "type": "object",
+      "description": "Explicit owner instructions, overrides, and pre-approved decision IDs.",
+      "additionalProperties": false,
+      "properties": {
+        "require_full_verify": {
+          "type": "boolean"
+        },
+        "require_human_signoff": {
+          "type": "boolean"
+        },
+        "block_execution": {
+          "type": "boolean"
+        },
+        "approved_decisions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

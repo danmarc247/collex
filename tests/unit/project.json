@@ -1,0 +1,10 @@
+{
+  "name": "tests-unit",
+  "projectType": "library",
+  "sourceRoot": "tests/unit",
+  "tags": ["layer:test-unit"],
+  "implicitDependencies": ["sim", "engine", "game", "hud", "story", "engineering"],
+  "targets": {
+    "test-unit": { "command": "npm test" }
+  }
+}

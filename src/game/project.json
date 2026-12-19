@@ -1,0 +1,12 @@
+{
+  "name": "game",
+  "projectType": "application",
+  "sourceRoot": "src/game",
+  "tags": ["layer:game"],
+  "implicitDependencies": ["sim", "engine", "hud", "story", "assets"],
+  "targets": {
+    "typecheck": { "command": "npm run typecheck" },
+    "lint": { "command": "npx biome check src/game" },
+    "build": { "command": "npm run build" }
+  }
+}

@@ -15,6 +15,7 @@ Executes quality gates proportionally to change scope and produces an explicit a
 
 ## Procedure
 
+0. **Dependency-aware plan:** Run `npm run verify:plan` (or `npm run impact -- --base main --json`) to inspect the OPA-computed `required_checks`, `excluded_checks`, `unresolved_dependencies`, and `required_human_decisions` before choosing checks (or run `npm run verify:affected` to execute the approved plan).
 1. **G01 OpenSpec structural validity:** `openspec validate <change>` (or `openspec validate --all`).
 2. **G06/G07 Typecheck, lint & unit tests:** `npm run typecheck`, `npm run lint`, `npm test`.
 3. **G08 Architectural boundaries:** `npm run architecture:check` (`dependency-cruiser`).

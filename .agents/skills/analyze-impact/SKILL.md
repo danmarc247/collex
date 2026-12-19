@@ -15,14 +15,15 @@ Maps affected modules, callers, interfaces, and potential parallel-worker confli
 
 ## Procedure
 
-1. If GitNexus is licensed for this project's usage and installed, verify the branch/commit of its index before querying symbol callers/callees. Otherwise (or when commercial use is intended without a GitNexus license), use open-source alternatives below.
-2. Run `npm run architecture:check` (`dependency-cruiser`) to inspect module boundaries and dependency direction.
-3. Inspect direct importers and exported contracts via `grep`/TypeScript compiler (`npm run typecheck`) and source reads.
+1. Run `npm run impact -- --files <changed-files> --json` (or `npm run impact -- --base main --json`) first to collect Nx affected projects, Vitest recorded dependencies, and OPA Rego v1 verification decisions.
+2. Run `npm run architecture:check` (`dependency-cruiser`) or `npm run architecture:graph` to inspect static module boundaries and dependency paths.
+3. Inspect direct importers and exported contracts via `npm run typecheck` and source reads.
 4. Identify:
    - Affected modules and public interfaces (`src/sim/`, `src/engine/`, `src/game/`).
+   - Implicit data-flow dependencies (e.g., ECS traits such as `Run.friction` read by multiple systems without direct imports).
    - Potential file-ownership collisions between candidate parallel Beads tasks.
    - Hidden blocking dependencies that must be encoded in Beads (`bd dep add`).
-5. Report findings without modifying code (read-only by default).
+5. Report findings without modifying code (read-only by default). Keep executable policy in `engineering/policies/*.rego` authoritative; never duplicate policy logic in prose.
 
 ## Failure & Recovery
 
