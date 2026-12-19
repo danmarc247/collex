@@ -15,4 +15,4 @@
 - [x] 4.2 `systems/flow.ts`: `sceneLevel` stacks level and `restockLevel` as linear curves
 - [x] 4.3 `systems/player.ts`: weapon level multiplier = linear(1, LEVEL_DAMAGE_GROWTH, level - 1)
 - [x] 4.4 `systems/rating.ts`: Compliance per kill `1 + streak / streakDiv`; `systems/player.ts` streak attack-speed `min(36, streak * 3)`
-- [ ] 4.5 `level/tuning.ts` STACKS_SCALING (`sizePerDepth`, `spawnsPerDepth`, `packStepDepth`, `plywoodPerDepth`) as linear and stepped curves
+- [x] 4.5 `level/tuning.ts` STACKS_SCALING (`sizePerDepth`, `packStepDepth`, `plywoodPerDepth`) as linear and stepped curves (`spawnsPerDepth` is unused; spawn range stays in `placementTuning.ts`)

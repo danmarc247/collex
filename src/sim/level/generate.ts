@@ -1,4 +1,5 @@
 import { createNoise2D } from 'simplex-noise';
+import { linear, stepped } from '../curves';
 import type { SpeciesSpec } from '../enemies/ecology';
 import { sectorEcology } from '../enemies/tilesets';
 import { hexDistance, hexToWorld, worldToHex } from '../hex';
@@ -68,14 +69,21 @@ interface Segment extends Rect {
   horizontal: boolean;
 }
 
+/** Plywood floor share of a Stacks floor: 0 before the staging depth, then it grows per floor up to the cap. */
+export function stacksPlywood(depth: number): number {
+  const s = STACKS_SCALING;
+  if (depth < s.stagingDepth) return 0;
+  return Math.min(s.maxPlywood, linear(0, s.plywoodPerDepth, depth - s.stagingDepth + 1));
+}
+
 /** Theme parameters with the endless-floor scaling applied. */
 export function sectorParams(theme: SectorTheme, depth: number): SectorParams {
   const base = SECTOR_PARAMS[theme];
   // spawn totals follow the density curve of enemy placement (placementTuning.ts)
   if (theme !== 'stacks') return { ...base, spawnTotal: densityRange(theme, depth) };
   const s = STACKS_SCALING;
-  const step = Math.floor(depth / s.packStepDepth);
-  const size = Math.min(s.maxSize, base.size + depth * s.sizePerDepth);
+  const step = stepped(0, 1, depth, s.packStepDepth);
+  const size = Math.min(s.maxSize, linear(base.size, s.sizePerDepth, depth));
   return {
     ...base,
     size,
@@ -388,13 +396,7 @@ export function generateSector(
   // 3. Carve rooms, corridors, templates; then walls
   const noise = createNoise2D(() => rDeco.next());
   const plyNoise = createNoise2D(() => rDeco.next());
-  const plywood =
-    theme === 'stacks' && depth >= STACKS_SCALING.stagingDepth
-      ? Math.min(
-          STACKS_SCALING.maxPlywood,
-          (depth - STACKS_SCALING.stagingDepth + 1) * STACKS_SCALING.plywoodPerDepth,
-        )
-      : 0;
+  const plywood = theme === 'stacks' ? stacksPlywood(depth) : 0;
   for (const room of rooms) carveRoom(b, room, noise, plyNoise, plywood);
   const exitRoom = rooms[roles.exit] as GenRoom;
   const segments: Segment[] = [];
