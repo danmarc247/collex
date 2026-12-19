@@ -125,3 +125,10 @@ Internal visual direction log for Collex. Do not link from README.md.
 ## `ref-29.jpg` — "Amber Dew / Golden Spore" Regional Tileset
 - **Visual:** Warm macro-organic world bathed in molten honey-gold, sodium-amber, and deep espresso-black shadow — glossy refractive amber dew spheres, radial golden spore filaments, and luminous warm bokeh orbs floating in darkness.
 - **Game Translation:** Dedicated **"Amber Dew" regional tileset** — dark glossy resin/amber hex floors with warm gold cellular highlights, espresso-black walls catching molten amber rim light, drifting golden bokeh orbs & spore-filament clusters in the chasm, paired with golden-rimmed translucent medusa (`ref-26`) and dark silhouette enemies.
+
+## Complete Per-Tileset Ecosystem Mandate (Owner Requirement)
+Every regional tileset owns its **entire visual ecosystem** — never just a wall/floor color swap:
+1. **Architecture & Shaders:** Custom hex floor treatment, stepped hex wall profile/material, skybox/chasm backdrop, and lighting contrast/grain.
+2. **Furniture & Props:** Tileset-specific sculptural props, landmarks, and focal walls (modular racks, scanline walls, bloom panels, Voronoi coral-bone columns, tensile filaments, astrolabe rings, synaptic clusters, resin dew pillars, drafting markers).
+3. **Enemies:** Visually matched enemy archetypes & shaders per tileset (`ref-13`, `ref-24`, `ref-26`, high-contrast ink silhouettes).
+4. **Friends, Machines, Portals & Shops:** Tileset-specific variations of portals (e.g., `ref-22` Turing/reaction-diffusion medallions), machines/consoles (`ref-15`), friendly NPCs/operators, and shop/station silhouettes.
