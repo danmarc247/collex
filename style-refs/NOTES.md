@@ -197,3 +197,4 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 - Regional tileset shader inspirations: `fcsfW7`, `ffXBzB`, `7clyWX` (implemented from scratch in Three.js TSL, precisely color-graded to their matching regional tileset).
 - Teleport vortex basis: `ttKGDt` — swirling concentric portal tunnel/vortex shader + bespoke multi-layered spatial teleport sound effect (no music; resonant sub-drop + filtered shimmer + stereo delay tail).
 - Warp animation inspiration: `https://www.shadertoy.com/view/XsXXDn` (original TSL volumetric warp/bloom transition re-graded to the active Zone's regional palette).
+- Minor procedural shader elements archive: `https://cc0shaders.com/` (CC0 — always adapted to TSL and color-matched to the active regional tileset palette).
