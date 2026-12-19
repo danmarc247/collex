@@ -4,6 +4,7 @@ import type { Rng } from '../rng';
 import { createRng, deriveSeed } from '../rng';
 import type { Rect } from './builder';
 import { DIR4, LevelBuilder, r2, rectCenter } from './builder';
+import { applyLabyrinthInteriors, labyrinthActive, labyrinthRooms } from './labyrinth';
 import type { EnemyKind, Level, LevelLight, PropKind, Room } from './schema';
 import { Surface, Tile } from './schema';
 import type { AnchorTemplate } from './templates';
@@ -230,9 +231,14 @@ function applyMacroTopology(
   }
 }
 
+/** Root seed of one sector attempt; every generation stream derives from it. */
+export function sectorSeed(theme: SectorTheme, seed: number, depth: number): number {
+  return deriveSeed(deriveSeed(seed, `theme:${theme}`), `depth:${depth}`);
+}
+
 /** One attempt at a sector. Pure: same theme, seed and depth give the same level. */
 export function generateSector(theme: SectorTheme, seed: number, depth: number): Level {
-  const levelSeed = deriveSeed(deriveSeed(seed, `theme:${theme}`), `depth:${depth}`);
+  const levelSeed = sectorSeed(theme, seed, depth);
   const rLayout = createRng(deriveSeed(levelSeed, 'layout'));
   const rDeco = createRng(deriveSeed(levelSeed, 'decoration'));
   const rSpawn = createRng(deriveSeed(levelSeed, 'spawns'));
@@ -284,6 +290,11 @@ export function generateSector(theme: SectorTheme, seed: number, depth: number):
   }
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
   applyMacroTopology(b, layout, rooms, p.corridorSurface, noise, rLayout);
+  // Labyrinthos cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
+  if (labyrinthActive(theme, levelSeed, depth)) {
+    const ids = labyrinthRooms(rooms, [roles.start, roles.exit, roles.elite], levelSeed);
+    applyLabyrinthInteriors(b, rooms, ids, levelSeed, rectCenter(rooms[roles.start] as GenRoom));
+  }
   b.enclose();
 
   // 4. Rooms in the level: generated rooms first, corridor segments after

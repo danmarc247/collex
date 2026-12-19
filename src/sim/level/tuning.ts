@@ -326,3 +326,20 @@ export const STACKS_SCALING = {
   plywoodPerDepth: 0.06,
   maxPlywood: 0.5,
 } as const;
+
+/**
+ * Labyrinthos cave interiors (`labyrinth.ts`): chance per sector that some plain combat chambers
+ * get a cellular-automata rock interior, the share of eligible chambers that get one, and the
+ * Labyrinthos cellular parameters (about 40 % rock, hugging the chamber edge, with outcrops).
+ */
+export const LABYRINTH = {
+  sectorChance: { tenement: 0.3, foundry: 0.4, stacks: 0.35 } as Record<SectorTheme, number>,
+  /** From this stacks depth on, every floor rolls the higher chance below. */
+  deepStacksDepth: 3,
+  deepStacksChance: 0.55,
+  roomChance: 0.7,
+  minRoomSide: 9,
+  /** Cells within this hex distance of the chamber centre always stay floor. */
+  keepRadius: 1,
+  cellular: { wallChance: 0.5, neighborThreshold: 5, iterations: 4 },
+} as const;
