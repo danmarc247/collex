@@ -1493,3 +1493,175 @@
   background: #ffffff;
   color: #000000;
 }
+
+/* ============================================================================
+ * WIP DEBUG & WORLD ATLAS INSPECTOR ([DBG] / F9)
+ * ============================================================================ */
+.hud .dbg-trigger {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.86);
+  color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.hud .dbg-trigger:hover {
+  background: #ffffff;
+  color: #000000;
+}
+.hud .dlg-debug {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(940px, 94vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+}
+.hud .dlg-debug .dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hud .dlg-debug .dlg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  padding: 14px 18px 18px;
+}
+.hud .dbg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  padding-bottom: 10px;
+}
+.hud .dbg-tab {
+  background: #000000;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.hud .dbg-tab.active,
+.hud .dbg-tab:hover {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+.hud .dbg-content {
+  overflow-y: auto;
+  max-height: 62vh;
+  padding-right: 6px;
+}
+.hud .dbg-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hud .dbg-group-title {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  padding-bottom: 4px;
+}
+.hud .dbg-kv {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 6px 12px;
+  font-size: 12px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.hud .dbg-music-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.hud .dbg-file {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #ffffff;
+}
+.hud .dbg-roadmap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.hud .dbg-card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.hud .dbg-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.hud .dbg-swatches {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.hud .dbg-swatch {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+}
+.hud .dbg-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding: 1px 6px;
+}
+.hud .dbg-badge.live {
+  background: #ffffff;
+  color: #000000;
+}
+.hud .dbg-badge.wip {
+  background: #ff2442;
+  color: #ffffff;
+}
+.hud .dbg-jump {
+  margin-left: auto;
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.hud .dbg-jump:hover {
+  background: #ffffff;
+  color: #000000;
+}

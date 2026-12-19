@@ -15,6 +15,7 @@ import { createBars, createMeters } from './bars';
 import { createCollapseOverlay } from './collapse';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
+import { createDebugAtlas } from './debugAtlas';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
@@ -157,15 +158,18 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     rerender();
   });
   const dead = createDead(ui, intents);
+  const debugAtlas = createDebugAtlas();
   el.append(
     decayFx.el,
     playing,
+    debugAtlas.triggerBtn,
     inventory.dialog.el,
     stationPanel.dialog.el,
     title.el,
     pause.el,
     dead.dialog.el,
     settings.dialog.el,
+    debugAtlas.dialog.el,
     collapseOverlay.el,
   );
 
@@ -209,13 +213,22 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     stationPanel.update(inPlay && s.flow === 'playing' ? s : { ...s, openStation: null });
     settings.update(s);
     settings.setOpen(settingsOpen);
+    debugAtlas.update(s);
     collapseOverlay.update(s);
   }
 
   function onKeyDown(e: KeyboardEvent): void {
+    if (e.key === 'F9') {
+      debugAtlas.toggle();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const s = store.getState();
-    if (settingsOpen) {
+    if (debugAtlas.isOpen()) {
+      debugAtlas.setOpen(false);
+    } else if (settingsOpen) {
       intentsClose(() => setSettings(false));
     } else if (station && station !== 'exit' && s.flow === 'playing') {
       ui.sound('close');
@@ -247,6 +260,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       window.removeEventListener('keydown', onKeyDown, true);
       barks.dispose?.();
       conversation.dispose?.();
+      debugAtlas.dispose();
       el.remove();
     },
     capturesInput() {
@@ -260,6 +274,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
         inventoryOpen ||
         (s.openStation !== null && s.openStation !== 'exit') ||
         settingsOpen ||
+        debugAtlas.isOpen() ||
         inConv ||
         inCollapse ||
         typing
