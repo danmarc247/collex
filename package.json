@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Collex: a rain-soaked top-down sci-fi action RPG for the browser",
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22.20"
   },
