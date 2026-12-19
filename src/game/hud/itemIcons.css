@@ -1,0 +1,69 @@
+/* Item icons (change item-icons): line icons in the tier colour, next to the item's name. */
+.item-icon {
+  display: block;
+  flex: none;
+  color: var(--icon-tier, currentColor);
+  overflow: visible;
+}
+.item-icon-empty {
+  color: var(--muted, #8a8f98);
+}
+
+/* Inventory cells and equipment slots: the icon above the short name, shrinking in small cells. */
+.cell .item-icon {
+  width: 32px;
+  height: 32px;
+  max-width: 60%;
+  max-height: 48%;
+  /* In a small cell the icon gives way first, so the short name and the tier pips stay readable. */
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Vendor and bag rows: icon to the left of name and tier badge. */
+.row-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Tooltip head: 48 px icon beside the title. */
+.tt-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tt-head .tt-title {
+  min-width: 0;
+}
+
+/* Debug review sheet: every icon at 24, 48 and 96 px on pure black. */
+.icon-sheet {
+  background: #000;
+  color: #fff;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+.icon-sheet-row {
+  display: grid;
+  grid-template-columns: 24px 48px 96px;
+  grid-template-rows: auto 96px;
+  align-items: end;
+  gap: 6px 16px;
+  padding: 10px 12px;
+  background: #000;
+  outline: 1px solid #1c1c1c;
+}
+.icon-sheet-name {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #bbb;
+}
+.icon-sheet-key {
+  color: #666;
+  margin-left: 6px;
+}

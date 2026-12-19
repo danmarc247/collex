@@ -14,6 +14,7 @@ import { clear, h } from './dom';
 import { tierPips } from './icons';
 import { createInventoryViz } from './inventoryViz';
 import { actionBar, itemActionButtons } from './itemActions';
+import { itemIcon, slotIcon } from './itemIcons';
 import { itemSig, tierBadge, tierCss, tooltipBody } from './itemview';
 import type { HudIntents, HudState } from './state';
 import { fmtNum, STAT_LABELS, STR } from './strings';
@@ -234,9 +235,14 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       cell.append(h('span', { class: 'slot-name', text: STR.slots[slot] }));
       if (it) {
         cell.style.setProperty('--tier', tierCss(it));
+        cell.append(itemIcon(it, 24));
         cell.append(h('span', { class: 'cell-name', text: shortName(it.name) }));
         cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
-      } else cell.append(h('span', { class: 'cell-name muted', text: STR.inventory.emptySlot }));
+      } else
+        cell.append(
+          slotIcon(slot, 24),
+          h('span', { class: 'cell-name muted', text: STR.inventory.emptySlot }),
+        );
       cell.addEventListener('click', () => {
         if (!it) {
           ui.sound('deny');
@@ -269,6 +275,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
         'aria-label': `${it.name}, ${tierBadge(it).textContent ?? ''}. ${STR.inventory.equipHint}`,
       });
       cell.style.setProperty('--tier', tierCss(it));
+      cell.append(itemIcon(it, 24));
       cell.append(h('span', { class: 'cell-name', text: shortName(it.name) }));
       cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
       if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));

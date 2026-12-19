@@ -4,7 +4,7 @@ The owner's goal of 19 Dec 2026 asks to "start finding an creating real proper a
 
 ## What Changes
 
-- An original set of line icons, drawn for this game: one for each of the 27 item bases (12 weapons, 15 pieces of gear), one for each of the 4 lens gems and 4 cue cores, one for the prop brick, and one placeholder for each of the 7 equipment slots when empty.
+- An original set of line icons, drawn for this game: one for each of the 27 item bases (12 weapons, 15 pieces of gear), one for each of the 4 lens gems and 4 cue cores, one for the prop brick, and one placeholder for each of the 6 equipment slots when empty (42 drawings in all).
 - One design language for the whole set (see `design.md`): 24 by 24 grid, one hairline stroke weight, square caps, no fills except one small solid accent block, no gradients, glow or shadow. Each icon is a flat technical elevation of the object with one measurement mark.
 - The icons are data in the HUD code (inline SVG, no image files, no network request), coloured by `currentColor` so the tier colour and the decay palette apply.
 - Inventory cells, equipment slots, vendor entries and the item tooltip show the icon. The tier shape, pips and tier name stay: tier is still never colour alone.

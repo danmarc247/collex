@@ -1,0 +1,147 @@
+/**
+ * Item icons in the HUD (OpenSpec change item-icons): inventory cells, equipment slots, vendor
+ * rows and the tooltip show the item's line icon; icons are decorative; no per-frame DOM work.
+ */
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import type { StoreApi } from 'zustand/vanilla';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { TIER_NAMES } from '../../src/sim/items/tuning';
+import type { Item, ItemSlot } from '../../src/sim/items/types';
+import { ITEM_SLOTS } from '../../src/sim/items/types';
+
+function makeItem(id: number, over: Partial<Item> = {}): Item {
+  return {
+    id,
+    kind: 'weapon',
+    base: 'rebar_halberd',
+    name: 'Rebar Pole-Cannon',
+    tier: 3,
+    level: 5,
+    weaponClass: 'halberd',
+    stats: { damage: 12 },
+    affixes: [],
+    effects: [],
+    sockets: null,
+    calibration: 0,
+    flavor: '',
+    value: 20,
+    ...over,
+  };
+}
+
+let host: HTMLElement;
+let store: StoreApi<HudState>;
+let hud: Hud;
+
+const q = <T extends Element = HTMLElement>(sel: string): T => {
+  const el = host.querySelector<T>(sel);
+  if (!el) throw new Error(`missing ${sel}`);
+  return el;
+};
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+  const intents: HudIntents = {
+    command: () => {},
+    flow: () => {},
+    openStation: () => {},
+    toggleInventory: () => {},
+    settings: () => {},
+    uiSound: () => {},
+  };
+  store = createHudStore();
+  hud = createHud(host, store, intents);
+});
+afterEach(() => {
+  hud.dispose();
+  host.remove();
+});
+
+describe('item icons in the HUD', () => {
+  test('Inventory cell shows the icon: a tier 3 Rebar Pole-Cannon cell holds its icon and names item and tier', () => {
+    store.setState({ flow: 'playing', items: [makeItem(11)] });
+    hud.toggleInventory(true);
+    const cell = q('[data-item-id="11"]');
+    expect(cell.querySelector('svg.item-icon')?.getAttribute('data-icon')).toBe('rebar_halberd');
+    const label = cell.getAttribute('aria-label') ?? '';
+    expect(label).toContain('Rebar Pole-Cannon');
+    expect(label).toMatch(new RegExp(TIER_NAMES[3], 'i'));
+    // Tooltip shows the 48 px icon and still the tier badge in words.
+    cell.focus();
+    const tip = q('.inspector');
+    expect(tip.querySelector('svg.item-icon')?.getAttribute('width')).toBe('48');
+    expect(tip.querySelector('.tier-badge')?.textContent).toMatch(new RegExp(TIER_NAMES[3], 'i'));
+  });
+
+  test('Empty slot placeholder: empty equipment slots show their dashed placeholder', () => {
+    const equipped = Object.fromEntries(ITEM_SLOTS.map((s) => [s, null])) as Record<ItemSlot, Item | null>;
+    equipped.head = makeItem(5, {
+      kind: 'head',
+      base: 'safety_goggles',
+      name: 'Safety Goggles',
+      weaponClass: null,
+    });
+    store.setState({ flow: 'playing', items: [], equipped });
+    hud.toggleInventory(true);
+    expect(q('[data-slot="head"] svg.item-icon').getAttribute('data-icon')).toBe('safety_goggles');
+    for (const slot of ITEM_SLOTS.filter((s) => s !== 'head')) {
+      expect(q(`[data-slot="${slot}"] svg.item-icon`).getAttribute('data-icon')).toBe(`slot:${slot}`);
+    }
+  });
+
+  test('Vendor entries show the icon of the stocked item', () => {
+    const stock = [
+      {
+        item: makeItem(50, {
+          kind: 'lanyard',
+          base: 'visitor_pass',
+          name: 'Visitor Pass',
+          weaponClass: null,
+        }),
+        price: 30,
+        currency: 'scrip' as const,
+      },
+    ];
+    store.setState({
+      flow: 'playing',
+      openStation: 'merchant',
+      stock: { merchant: stock, gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 },
+      currencies: { scrip: 100, tape: 0, redactions: 0 },
+    });
+    expect(q('[data-testid=station-panel] [data-item-id="50"] svg.item-icon').getAttribute('data-icon')).toBe(
+      'visitor_pass',
+    );
+  });
+
+  test('Icons are decorative: hidden from assistive technology and not focusable', () => {
+    store.setState({ flow: 'playing', items: [makeItem(1), makeItem(2, { base: 'unknown_base' })] });
+    hud.toggleInventory(true);
+    q('[data-item-id="1"]').focus();
+    const icons = host.querySelectorAll('svg.item-icon');
+    expect(icons.length).toBeGreaterThan(2);
+    for (const svg of icons) {
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('focusable')).toBe('false');
+      expect(svg.querySelector('linearGradient, radialGradient, filter, image')).toBeNull();
+      expect(svg.querySelectorAll('.item-icon-accent').length).toBeLessThanOrEqual(1);
+    }
+    // Unknown base falls back to its weapon class.
+    expect(q('[data-item-id="2"] svg.item-icon').getAttribute('data-icon')).toBe('rebar_halberd');
+  });
+
+  test('No per-frame work: 300 state updates without a bag change keep the element count', () => {
+    store.setState({
+      flow: 'playing',
+      items: [makeItem(1), makeItem(2, { base: 'kevlar_rig', kind: 'chest' })],
+    });
+    hud.toggleInventory(true);
+    const panel = q('[data-testid=inventory-panel]');
+    const before = panel.querySelectorAll('*').length;
+    const icon = panel.querySelector('[data-item-id="1"] svg.item-icon');
+    for (let i = 0; i < 300; i++) store.setState({ hp: 50 + (i % 10) });
+    expect(panel.querySelectorAll('*').length).toBe(before);
+    expect(panel.querySelector('[data-item-id="1"] svg.item-icon')).toBe(icon);
+  });
+});

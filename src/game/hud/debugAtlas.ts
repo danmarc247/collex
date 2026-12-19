@@ -27,6 +27,7 @@ export type DebugTab =
   | 'enemies'
   | 'assets'
   | 'asset_gallery'
+  | 'item_icons'
   | 'beads'
   | 'openspec'
   | 'ink'
@@ -40,6 +41,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
   enemies: () => import('./debug/atlasTabs').then((m) => m.mountEnemiesTab),
   assets: () => import('./debug/atlasTabs').then((m) => m.mountAssetsTab),
   asset_gallery: () => import('./debug/assetGalleryTab').then((m) => m.mountAssetGalleryTab),
+  item_icons: () => import('./debug/itemIconsTab').then((m) => m.mountItemIconsTab),
   beads: () => import('./debug/beadsTab').then((m) => m.mountBeadsTab),
   openspec: () => import('./debug/openspecTab').then((m) => m.mountOpenSpecTab),
   ink: () => import('./debug/inkTab').then((m) => m.mountInkTab),
@@ -77,6 +79,7 @@ export function createDebugAtlas(intents?: HudIntents) {
     ['enemies', 'ENEMY ECOLOGY'],
     ['assets', 'TEXTURES & SHADERS'],
     ['asset_gallery', 'ASSET GALLERY'],
+    ['item_icons', 'ITEM ICONS'],
   ];
 
   const tabBar = h('div', { class: 'dbg-tabs' });

@@ -4,6 +4,7 @@ import type { Item, StatKey, Stats } from '../../sim/items/types';
 import { STAT_KEYS } from '../../sim/items/types';
 import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
+import { itemIcon } from './itemIcons';
 import { fmtDelta, STAT_LABELS, STR } from './strings';
 
 export function itemSig(it: Item): string {
@@ -72,7 +73,9 @@ export function compareStats(item: Item, other: Item | null): Delta[] {
 export function tooltipBody(item: Item, equipped: Item | null): HTMLElement {
   const d = describeItem(item);
   const root = h('div', { class: 'tooltip-body' });
-  root.append(h('div', { class: 'tt-title', text: d.title }));
+  root.append(
+    h('div', { class: 'tt-head' }, itemIcon(item, 48), h('div', { class: 'tt-title', text: d.title })),
+  );
   root.append(tierBadge(item));
   const ul = h('ul', { class: 'tt-lines' });
   for (const line of d.lines) ul.append(h('li', { text: line }));

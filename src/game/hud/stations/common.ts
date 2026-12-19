@@ -4,6 +4,7 @@ import type { StationKind } from '../../../sim/level/schema';
 import type { StockEntry } from '../../../sim/traits';
 import { h } from '../dom';
 import { currencyIcon } from '../icons';
+import { itemIcon } from '../itemIcons';
 import { tierBadge } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -52,7 +53,10 @@ export function itemRow(item: Item, buttons: HTMLElement[], extra?: HTMLElement 
     tierBadge(item),
   );
   if (extra) main.append(typeof extra === 'string' ? h('span', { class: 'row-extra', text: extra }) : extra);
-  row.append(main, h('div', { class: 'row-actions' }, ...buttons));
+  row.append(
+    h('div', { class: 'row-lead' }, itemIcon(item, 24), main),
+    h('div', { class: 'row-actions' }, ...buttons),
+  );
   return row;
 }
 
