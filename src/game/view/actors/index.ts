@@ -45,7 +45,7 @@ import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAni
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
-import { attachSciFiChassis, type SciFiChassis } from './enemyMesh';
+import { attachSciFiChassis, disposeSharedChassis, type SciFiChassis } from './enemyMesh';
 import { attachHeroMesh, type HeroVisual } from './heroMesh';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
@@ -683,6 +683,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       disposed = true;
       for (const a of actors.values()) {
         if (a.weapon) a.weapon.removeFromParent();
+        a.heroVisual?.dispose();
+        a.sciFiChassis?.dispose();
         a.rig.dispose();
       }
       actors.clear();
@@ -691,6 +693,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       drones.dispose();
       afterimages?.dispose();
       weapons.dispose();
+      disposeSharedChassis();
       for (const mc of merged.values()) {
         mc.geometry.dispose();
         mc.map?.dispose();
