@@ -1,0 +1,8 @@
+# Maps beads-plan capability tiers to the models this project's agents use (owner rule, 19 Dec 2026:
+# cheap Haiku for routine work, Sonnet for scans and ordinary tasks, Opus for the harder ones).
+default_profile = "anthropic"
+
+[profile.anthropic]
+fast = "haiku"
+standard = "sonnet"
+advanced = "opus"

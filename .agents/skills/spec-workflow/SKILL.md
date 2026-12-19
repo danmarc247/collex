@@ -73,7 +73,7 @@ The player SHALL leave the ground when the jump action fires while grounded.
 ## From spec to tests and tasks
 
 - Each scenario becomes at least one test, named after it. Sim scenarios are unit tests in Node; anything needing the browser is a browser or e2e test (skill `test-strategy`).
-- `tasks.md` lists the steps of this one change and is ticked while building.
+- `tasks.md` lists the steps of this one change and is ticked while building. Once written, compile it into beads with `npm run plan -- compile <change>` and keep both in step with `npm run plan -- sync` (skill `beads-tasks`).
 - One bead tracks the whole change: `npx bd create --title="<change-name>" --type=feature --description="openspec/changes/<change-name>"`. Do not copy every task line into Beads. Create extra beads only for work that outlives the change: follow-ups, bugs found on the way, or parts handed to another agent.
 
 ## Finishing

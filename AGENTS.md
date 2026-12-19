@@ -20,7 +20,7 @@ This file holds only what applies to every task. Exact APIs, flags and recipes l
 Loop:
 
 1. `npx bd ready`, then claim one bead: `npx bd update <id> --claim`. No bead for the work yet: create one.
-2. New or changed behaviour: write an OpenSpec change first (skill `openspec-propose`). Small change: proposal and code in one PR. New system, new package or more than a day of work: proposal PR first, wait for the owner. Bug fixes and chores need no change.
+2. New or changed behaviour: write an OpenSpec change first (skill `openspec-propose`). `npm run plan -- compile <change>` turns its tasks into beads (beads-plan). Small change: proposal and code in one PR. New system, new package or more than a day of work: proposal PR first, wait for the owner. Bug fixes and chores need no change.
 3. Build it, ticking `tasks.md`. Each spec scenario becomes at least one test (skill `test-strategy`).
 4. `npm run verify`, open the PR.
 5. After merge: archive the change (skill `openspec-archive-change`), `npx bd close <id>`, `npx bd dolt push`.
@@ -160,6 +160,7 @@ Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic
 | `ink-story` | story, dialogue or quests |
 | `ui-input-accessibility` | HUD, menus, input bindings or settings |
 | `dolt-data` | versioned game data tables, or inspecting the Beads database |
+| `multi-agent` | several agents or subagents work on the repository at once |
 | `multiplayer` | only if `GAME.md` enables multiplayer |
 | `desktop-offline` | only if `GAME.md` enables a desktop build or offline play |
 

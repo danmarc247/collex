@@ -41,7 +41,25 @@ npx bd search <words>
 - One bead per OpenSpec change, with the change path in the description.
 - Bugs and follow-ups discovered while working: create them at once, linked with `bd dep add` or `--parent`, instead of fixing unrelated things in the current PR.
 - Work to hand to another agent or a later session.
-- Not every line of a change's `tasks.md`. That checklist stays in the change folder.
+- Lines of a change's `tasks.md` become beads only through `npm run plan -- compile` (next section), never by hand.
+
+## OpenSpec changes as beads (beads-plan)
+
+Owner rule since 19 Dec 2026: Beads and OpenSpec are joined with beads-plan (github pstradowski/beads-plan), through the wrapper `scripts/plan-change.mjs`.
+
+```bash
+npm run plan -- install            # once per machine: builds beads-plan at a pinned commit into .tools/bin (needs Go)
+npm run plan -- compile <change>   # after tasks.md is written: one epic, section epics, one bead per task
+npm run plan -- sync               # make tasks.md ticks and bead states agree, both ways
+npm run plan -- status             # per change: epic id, tasks done
+```
+
+- Compile each change once. The wrapper refuses a second compile and closes the beads of tasks that are already ticked. The epic is found by its metadata `change = <name>`.
+- Work the leaf beads through `npx bd ready`. Finish a task by closing its bead or ticking `tasks.md`, then run `sync`; run it before every commit that touches a change.
+- Each leaf carries a tier in its metadata: fast, standard, advanced. `.beads-plan.toml` maps them to Haiku, Sonnet and Opus; use that model for the subagent that takes the bead.
+- A task in a section named Tests becomes a small epic with `execute`, `run-tests` and `correct` beads.
+- Tested here: compile, sync and status with bd 1.4.0. `beads-plan view` printed an empty list with this bd version, so the wrapper does the sync itself. The `meow-openspec` gated formula was not tried.
+- No Go on the machine (cloud sessions): tick `tasks.md` as before; the next session with Go runs `sync`.
 
 ## Project memory
 

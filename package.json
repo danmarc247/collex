@@ -21,7 +21,8 @@
     "assets:fetch": "node scripts/assets-fetch.mjs",
     "assets:build": "node scripts/assets-build.mjs",
     "story:build": "node scripts/story-build.mjs",
-    "arch:report": "node scripts/arch-report.mjs"
+    "arch:report": "node scripts/arch-report.mjs",
+    "plan": "node scripts/plan-change.mjs"
   },
   "devDependencies": {
     "@beads/bd": "1.4.0",
