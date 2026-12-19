@@ -117,3 +117,7 @@ Internal visual direction log for Collex. Do not link from README.md.
 ## `ref-27.jpg` — "Synaptic Cortex / Bioluminescent Vault" Regional Tileset
 - **Visual:** Deep obsidian darkness studded with iridescent chromatic bokeh orbs (amber, cyan, emerald, ruby) carrying faint horizontal optical streaks, dark glossy folded organic ridges dusted with warm gold micro-sparks, and crisp glowing white synaptic node-and-edge constellation webs bridging across the space.
 - **Game Translation:** Dedicated **"Synaptic Cortex" regional tileset** — obsidian glossy folded hex floors with warm gold micro-spark clusters, glowing white synaptic node-graph filaments spanning hex chambers, iridescent chromatic floating orbs in the chasm, and bioluminescent medusa (`ref-26`) + filigree (`ref-24`) enemies.
+
+## `ref-28.jpg` — "Schematic Drafting / Architectural Vellum" Regional Tileset
+- **Visual:** Crisp pure-white drafting-paper space (`#fafafa`) inked with razor-thin multi-color architectural/biomechanical CAD schematics — black graphite geometry, fine crimson & cyan projection arcs, radial measurement rays, concentric compass rings, and delicate technical annotation lines.
+- **Game Translation:** Dedicated **"Schematic / Drafting" regional tileset** — bright architectural-vellum hex floor etched with fine black/crimson/cyan geometric arcs & projection rays, crisp black-ink wall edges (`#111`) on white slabs, and stark dark-ink/filigree enemies (`ref-24`) moving across a living blueprint.
