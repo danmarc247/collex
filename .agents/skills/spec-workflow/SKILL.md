@@ -86,5 +86,5 @@ After the work is committed and verified, archive with the `openspec-archive-cha
 - A design may not contradict `AGENTS.md`. If a change needs to break a rule, the proposal says so in its first lines and waits for the owner.
 - Proposals stay under one screen. State what is out of scope.
 - Do not run `npx openspec feedback` (it submits text to the tool's maintainers) or `npx openspec install`.
-- Usage statistics are switched off by `npx openspec config set telemetry.enabled false` in `scripts/setup.sh`.
+- Bootstrap sets OPENSPEC_TELEMETRY=0 for its own commands and preserves user settings.
 - `openspec init` and `openspec update` may only be run with `--scope project`, so skills land in this repository and not in the home folder.

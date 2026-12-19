@@ -149,7 +149,6 @@ export function inventory() {
       'playwright-cli',
       'mcp-agent-mail',
       'wt',
-      'bv',
     ].map((name) => [name, executable(name)]),
   );
   const skills = fs

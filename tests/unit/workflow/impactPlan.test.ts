@@ -157,7 +157,8 @@ it('propagates recorded-only and transitive consumers through the actual collect
       );
     record([1]);
     fs.symlinkSync(path.resolve('node_modules/.bin'), path.join(cwd, 'node_modules/.bin'), 'junction');
-    fs.symlinkSync(path.resolve('node_modules/nx'), path.join(cwd, 'node_modules/nx'), 'junction');
+    fs.mkdirSync(path.join(cwd, '.tools'));
+    fs.symlinkSync(path.resolve('.tools/nx'), path.join(cwd, '.tools/nx'), 'junction');
     const input = buildImpactInput({ cwd, files: [source] });
     const plan = evaluateVerificationPlan(input);
     assert.deepEqual(plan.evidence_freshness, {

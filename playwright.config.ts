@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
@@ -14,7 +15,12 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 640, height: 360 },
-    channel: 'chrome',
+    channel:
+      process.env.COLLEX_BROWSER_CHANNEL ??
+      (existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ||
+      existsSync('/usr/bin/google-chrome')
+        ? 'chrome'
+        : undefined),
     headless: true,
     trace: 'off',
     launchOptions: {

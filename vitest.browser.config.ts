@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
@@ -10,7 +11,12 @@ export default defineConfig({
       screenshotFailures: false,
       provider: playwright({
         launchOptions: {
-          channel: 'chrome',
+          channel:
+            process.env.COLLEX_BROWSER_CHANNEL ??
+            (existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ||
+            existsSync('/usr/bin/google-chrome')
+              ? 'chrome'
+              : undefined),
           args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
         },
       }),

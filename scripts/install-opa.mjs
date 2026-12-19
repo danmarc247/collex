@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const OPA_VERSION = 'v1.23.3';
 const REPO = 'open-policy-agent/opa';
@@ -70,7 +71,8 @@ async function main() {
   console.log(`Verified SHA-256 (${actualHash.slice(0, 12)}...) and installed:\n${versionOut.trim()}`);
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });

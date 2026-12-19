@@ -22,7 +22,7 @@ Each tool owns exactly one concern with zero competing backlogs or duplicate exe
 | **Beads + Dolt** (`@beads/bd@1.4.0`) | Work queue, task dependencies, atomic claims, execution state, versioned project memory (`.beads/`) | Does not replace OpenSpec requirements or CI policy |
 | **Superpowers** | Engineering discipline (TDD, systematic debugging, review, verification before completion) | Does not replace repository gates or policy schemas |
 | **`dependency-cruiser`** (`18.9.1`) | Source-level static import graph, boundary enforcement, reverse importers across `src/`, `tests/`, `scripts/` | Does not evaluate runtime ECS/event coupling or cache task outputs |
-| **Nx** (`nx@24.1.1` core, planned devDependency) | Logical project boundaries, task graph, local computation cache (`.nx/cache`), machine-readable affected projects | Zero source file moves, zero Nx Cloud, zero `@nx/eslint` or `@nx/js` |
+| **Nx** (`nx@24.1.1` isolated toolchain) | Logical project boundaries, task graph, local computation cache (`.nx/cache`), machine-readable affected projects | Zero source file moves, zero Nx Cloud, zero `@nx/eslint` or `@nx/js` |
 | **Vitest** (`5.1.2`) | Node unit/property test execution and observed runtime module loads (`experimental.recordDependencies`) | Does not cover Playwright E2E, browser pools reliably, or unexecuted branches |
 | **OPA** (`v1.23.3`, Apache-2.0) | Pure declarative verification, architecture, and dependency policies (`engineering/policies/*.rego`) | Never executes shell commands or reads network/ambient state |
 | **Deterministic Executor** (`scripts/impact-plan.ts`) | Collects Git diff + tool facts, invokes `opa eval`, validates JSON against schemas, executes fixed registry commands | Never runs arbitrary command strings emitted by policy data |
@@ -79,14 +79,12 @@ flowchart TD
 
 ### 5.1 TypeScript `7.1.2` (`tsgo`) + Nx `24.1.1` Compatibility
 
-Collex pins `"typescript": "7.1.2"` in [`package.json`](../../package.json#L51) (`tsc --noEmit` runs TypeScript 7's native `tsgo` compiler). `nx@24.1.1` declares `typescript: "^5.8.0 || ^6.0.0"` as an **optional** peer dependency (`peerDependenciesMeta.typescript.optional = true`).
-
-To keep `typescript@7.1.2` untouched without `--force`, `--legacy-peer-deps`, or compiler downgrades:
-
-1. **Install minimal core `nx@24.1.1` only** as a `devDependency` (once approved by the owner).
-2. **Do not install `@nx/js` or `@nx/vitest`:** `@nx/js` enforces stricter TypeScript `^5.8 || ^6.0` peer expectations, and `@nx/vitest` pulls `@nx/eslint` (Collex uses Biome [`biome check`](../../package.json#L14)).
-3. **Define explicit `project.json` targets instead of Nx inference plugins:** Every logical project uses explicit command targets (`npm run typecheck`, `npx biome check ...`, `npm test`, etc.), so Nx orchestrates caching and affected analysis without invoking a TS 5/6 plugin compiler inside Nx.
-4. **Contingency if npm emits a peer conflict:** Isolate any TypeScript-6-dependent analyzer in an auxiliary sub-directory/workspace rather than modifying the root `typescript@7.1.2` dependency, or halt and report to the owner before altering lockfiles.
+Run `npm run bootstrap`. The application retains TypeScript 7.1.2. Nx 24.1.1
+declares TypeScript 5.8 or 6 as its optional peer. The [tool manifest](../../engineering/toolchain/nx/package.json)
+and sibling lockfile pin a single Nx installation with TypeScript 6.0.3 under
+`.tools/nx`. Both the planner and `npm run nx -- show projects` resolve that copy.
+The wrapper scopes NODE_PATH to the Nx process. The application uses its own compiler.
+Update both tool files together and rerun bootstrap after any version change.
 
 ### 5.2 Checksum-Verified OPA `v1.23.3` Setup
 
@@ -162,11 +160,11 @@ cache hits to measure.
 
 Inspect `input.nx_tasks` in the planner JSON. Nx explains touched targets, input patterns
 and upstream tasks without executing the targets. For example, try
-`node_modules/.bin/nx affected -t build story-build --files=story/collex.ink --explain=stdout`.
+`npm run nx -- affected -t build story-build --files=story/collex.ink --explain=stdout`.
 
 Workspace type checking and architecture checks each live on the engineering project.
 Local lint targets cover their project and `engineering:lint-all` checks the whole workspace.
-Run `node_modules/.bin/nx run engineering:typecheck` twice to observe cache reuse.
+Run `npm run nx -- run engineering:typecheck` twice to observe cache reuse.
 Compiler inputs include source, tests, scripts, root configurations and toolchain files.
 
 The e2e target requires the production build, which requires story compilation. Asset conversion
@@ -223,7 +221,7 @@ an explicit reason and a broader plan. The exact fallback depends on the missing
 | **Vitest `dependencies.json` missing / cold cache** | First run, `cache: false`, or `experimental.recordDependencies` not yet executed | Run `npm test` once with cache enabled (`vitest` writes `<cacheDir>/dependencies.json`); until present, OPA treats Vitest runtime coverage as stale and falls back safely. |
 | **Nx `affected` reports everything or wrong diff** | Shallow Git clone in CI (`fetch-depth: 1`), stale `.nx/cache`, or `defaultBase` mismatch | Ensure CI checkout has `main` history (`fetch-depth: 0` or base SHA), check `nx.json` `defaultBase: "main"`, or run `npx nx reset` to clear `.nx/cache`. |
 | **`.tools/bin/opa` missing or SHA-256 mismatch** | Offline environment, proxy altering GitHub release asset, or stale binary | Re-run `node scripts/install-opa.mjs` with network access to `github.com/open-policy-agent/opa/releases`; never bypass SHA-256 verification. |
-| **`npm install` warns on `nx` vs `typescript@7.1.2` peer** | Installing `@nx/js` or another plugin instead of core `nx@24.1.1` | Keep only core `nx@24.1.1` (where `typescript` peer is optional); never downgrade `typescript@7.1.2` or pass `--force`/`--legacy-peer-deps`. |
+| Nx dependency tree failure | Duplicate root Nx or stale isolated lock | Run `npm run bootstrap` and inspect `npm run health` |
 | **OPA plan unexpectedly escalates to full verify** | Unrecognized file extension, dynamic `import()`, or missing tool JSON in `impact-input.json` | Inspect `unresolved_dependencies` in `--json` output; regenerate `dependency-cruiser` / Vitest inputs or add explicit file classification rules + tests in `engineering/policies/`. |
 | **Registry rejects check ID (`unknown check identifier`)** | Policy emitted a check ID not defined in `scripts/impact-plan.ts` | Align the check ID string between `engineering/policies/verification.rego`, `verification-plan.schema.json`, and `scripts/impact-plan.ts`'s fixed registry. |
 

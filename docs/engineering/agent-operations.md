@@ -27,7 +27,7 @@ review when installed. Keep owner approval separate from review findings.
 Only delegate when authorized. The lead assigns up to three independent workers
 by default. Check `bd ready --json`, input consumers, shared interfaces, generated
 outputs, port use and existing edits before assignment. Keep Beads authoritative.
-The Viewer export can lag Dolt. Worktrunk exercises belong in disposable repositories.
+Viewer integration is retired because the export can lag Dolt. Worktrunk exercises belong in disposable repositories.
 
 Use one unique BEADS_ACTOR per worker. Replace the sample issue ID and paths
 with the actual assignment. The initial check is read-only.

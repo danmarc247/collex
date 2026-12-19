@@ -1,44 +1,24 @@
 #!/usr/bin/env bash
-# Environment setup for cloud agent sessions and local machines.
-# Run in the network-enabled setup phase. The agent phase may have no internet.
-# First-time setup of a new repository is described in docs/agent-kit.md.
+# One locked bootstrap for local checkouts and hosted runners.
 set -euo pipefail
-
-node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=20)?0:1)' \
-  || { echo "Node 22.20 or newer required"; exit 1; }
-
-bash scripts/link-skills.sh
-
-# Do not pass --ignore-scripts: @beads/bd fetches its binary in a postinstall step.
-npm ci
-
-# Switch off usage statistics of the workflow tools on this machine.
-npx openspec config set telemetry.enabled false >/dev/null 2>&1 || true
-npx bd metrics off >/dev/null 2>&1 || true
-
-# Beads: restore the task database in a fresh clone. Safe to repeat.
-if [ -f .beads/metadata.json ]; then
-  npx bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing \
-    || echo "bd init failed; task database not restored"
-else
-  echo "Beads not initialized in this repository yet (see docs/agent-kit.md)"
+cd "$(dirname "$0")/.."
+node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit((major===22&&minor>=20)||major===24||major>=26?0:1)' || {
+  echo "Use Node 22.20+, 24 or 26+" >&2
+  exit 1
+}
+export NX_DAEMON=false NX_NO_CLOUD=true OPENSPEC_TELEMETRY=0 OPENSPEC_NO_UPDATE_CHECK=1
+npm ci --no-fund --no-audit
+if [[ ! -x node_modules/@beads/bd/bin/bd ]]; then
+  env -u CI node node_modules/@beads/bd/scripts/postinstall.js
 fi
-# Beads exported into the repository (used while the Dolt remote cannot be pushed). Upsert, safe to repeat.
-if [ -f .beads/metadata.json ] && [ -f .beads/issues.jsonl ]; then
-  npx bd import .beads/issues.jsonl >/dev/null 2>&1 || echo "bd import failed; beads from .beads/issues.jsonl not loaded"
+node_modules/.bin/bd version
+npm run tools:setup
+if [[ ! -e .claude/skills ]]; then bash scripts/link-skills.sh; fi
+# Never merge a stale JSONL export into an existing Dolt database.
+if [[ -z "${CI:-}" && -f .beads/metadata.json && ! -d .beads/embeddeddolt && ! -d .beads/dolt ]]; then
+  node_modules/.bin/bd init --quiet --non-interactive --skip-agents --skip-hooks --init-if-missing
 fi
-
-# OpenSpec: regenerate its skills if they were not committed.
-if [ -f openspec/config.yaml ] && [ ! -f .agents/skills/openspec-propose/SKILL.md ]; then
-  npx openspec init --scope project --tools claude,codex,antigravity --no-animation \
-    || echo "openspec init failed; openspec-* skills missing"
+if [[ ! -x /usr/bin/google-chrome ]] && [[ ! -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]]; then
+  node_modules/.bin/playwright install chromium
 fi
-
-# Browser for Playwright and Vitest browser mode: system Chrome if present, else Chromium.
-command -v google-chrome >/dev/null 2>&1 || npx playwright install --with-deps chromium
-
-# Asset hosts (allow them in the environment's network settings):
-#   github.com  api.polyhaven.com  dl.polyhaven.org  ambientcg.com
-# Optimized assets are committed, so a failed fetch does not block building.
-npm run assets:fetch --if-present || echo "assets:fetch skipped or failed; using committed assets"
-npm run assets:build --if-present || echo "assets:build skipped or failed; using committed assets"
+npm run health

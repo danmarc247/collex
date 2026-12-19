@@ -49,7 +49,8 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 ## How to Run
 
 ```bash
-bash scripts/setup.sh   # install dependencies, restore task DB, build assets
+npm run bootstrap       # restore locked tooling and check this checkout
+npm run health          # repeat checks without reinstalling
 npm run dev             # start Vite dev server (http://localhost:5173/)
 npm run build           # production build
 npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec

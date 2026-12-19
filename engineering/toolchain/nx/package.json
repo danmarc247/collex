@@ -1,0 +1,9 @@
+{
+  "name": "collex-nx-tooling",
+  "private": true,
+  "description": "Isolated side-by-side Nx 24.1.1 + TypeScript 6.0.3 compiler API tooling preserving root TypeScript 7.1.2",
+  "dependencies": {
+    "nx": "24.1.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "$schema": "./.tools/nx/node_modules/nx/schemas/nx-schema.json",
   "neverConnectToCloud": true,
   "analytics": false,
   "cacheDirectory": ".nx/cache",
@@ -9,6 +9,7 @@
     "toolchain": [
       "{workspaceRoot}/package*.json",
       "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/engineering/toolchain/nx/package*.json",
       "{workspaceRoot}/**/project.json",
       {
         "runtime": "node --version"

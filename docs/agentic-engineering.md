@@ -10,21 +10,23 @@ This repository uses three official upstream frameworks with strict, non-overlap
 
 ## 1. Installation & Onboarding
 
-### macOS (recommended)
-```bash
-brew install beads openspec
-```
+Run `npm run bootstrap` from the checkout with Git, Bash, Node 22.20+ on a supported
+Node release and npm. The same command runs in GitHub Actions. It restores the
+application and Nx from separate lockfiles, provisions the native Beads CLI and
+checksum-verified OPA, checks the shared skill link, selects Chrome or provisions
+Playwright Chromium, and runs installation checks. Run it between agent sessions
+because npm ci replaces node_modules. Asset conversion and optional host tools
+stay separate. Existing Beads data and user settings are preserved.
 
-### Node / Project-Local Dependencies
-Both `@beads/bd@1.4.0` and `@fission-ai/openspec@2.4.1` are also pinned in `package.json` (`npm install`). Avoid installing extra duplicate copies through other package managers.
+Local setup initializes a missing Beads database. CI uses disposable Beads fixtures.
+Use native `node_modules/.bin/bd ready --json` for current scheduling. Viewer
+integration is retired because the exported JSONL can lag the live database.
 
-### Verify Installation
-```bash
-bd version
-openspec --version
-bd doctor --check=artifacts --check=conventions --check=pollution
-openspec validate --all
-```
+Run `npm run health` for a summary or `npm run --silent health -- --json` for
+structured results. Required installation failures return a nonzero exit code.
+Optional local integrations, missing evidence and unavailable harnesses appear
+separately. PATH discovery cannot verify agent credentials or native plugins.
+The checks can refresh Nx caches. They never install packages or run game tests.
 
 ### Superpowers Plugin per Coding Harness
 Shared engineering rules live once in [`AGENTS.md`](../AGENTS.md) and [`.agents/skills/`](../.agents/skills/). Install the official Superpowers plugin natively in your harness:

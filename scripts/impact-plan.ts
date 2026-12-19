@@ -153,8 +153,6 @@ function resolveOpaBin(cwd: string): string {
 }
 
 function resolveNxBin(cwd: string): string | null {
-  const rootBin = path.join(cwd, 'node_modules', '.bin', process.platform === 'win32' ? 'nx.cmd' : 'nx');
-  if (fs.existsSync(rootBin)) return rootBin;
   const local = path.join(
     cwd,
     '.tools',
@@ -246,6 +244,7 @@ function collectNxAffected(cwd: string, files: string[]) {
       maxBuffer: 32 * 1024 * 1024,
       env: {
         ...process.env,
+        NODE_PATH: path.join(cwd, '.tools/nx/node_modules'),
         NX_DAEMON: 'false',
         NX_ISOLATE_PLUGINS: 'false',
         NX_NO_CLOUD: 'true',
