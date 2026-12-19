@@ -342,6 +342,20 @@ export const BOSS_ATTACKS = [
   { name: 'summon', windup: 50, active: 1, recover: 30 },
 ] as const;
 
+/**
+ * Crowd yield (enemy steering, systems/tactics.ts): a chasing enemy does not walk into an awake
+ * neighbour it touches; it slides around it or holds, so packs wrap around the target instead of
+ * stacking (spec gameplay-rulebook, enemies, "No stacking").
+ */
+export const CROWD = {
+  /** Neighbours count as touching within the sum of the two radii plus this gap, metres. */
+  contactGap: 0.08,
+  /** After sliding, still heading into a touching neighbour faster than this share of full speed: hold. */
+  blockedDot: 0.4,
+  /** Hold when the slide left is shorter than this share of the wanted speed. */
+  minSlide: 0.1,
+} as const;
+
 export const ENEMY = {
   /** hp and damage grow by this share per level above 1. */
   levelScale: 0.12,

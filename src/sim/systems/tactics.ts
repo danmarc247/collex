@@ -8,8 +8,8 @@ import type { Entity } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
 import { YukaSteering } from '../ai/yukaAgent';
 import { descend } from '../nav';
-import { Enemy, Health, Position, Tactic } from '../traits';
-import type { EnemyStats } from '../tuning';
+import { Body, Enemy, Health, Position, Tactic } from '../traits';
+import { CROWD, type EnemyStats } from '../tuning';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 
 export const TACTICS = {
@@ -48,6 +48,8 @@ const readTactic = (e: Entity) => e.get(Tactic);
 /* Scratch buffers of the awake enemies of this step, reused between steps. */
 let ax = new Float64Array(256);
 let az = new Float64Array(256);
+/** Body radius per awake slot. */
+let ar = new Float64Array(256);
 let anext = new Int32Array(256);
 /** Enemy-list index to awake slot, -1 for sleeping or dead. */
 let slotOf = new Int32Array(256);
@@ -55,6 +57,8 @@ let ahead = new Int32Array(0);
 let gw = 0;
 let gh = 0;
 let awakeN = 0;
+/** Largest body radius among the awake enemies of this step (bounds the contact query). */
+let maxR = 0;
 /** Pack id to the awake slot of its rallying elite; rebuilt every step, never iterated. */
 const rallyByPack = new Map<number, number>();
 const steer = new YukaSteering();
@@ -78,6 +82,7 @@ function grow(n: number): void {
   const m = Math.max(n, ax.length * 2);
   ax = new Float64Array(m);
   az = new Float64Array(m);
+  ar = new Float64Array(m);
   anext = new Int32Array(m);
   slotOf = new Int32Array(m);
 }
@@ -93,6 +98,7 @@ export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: numbe
   grow(n);
   awakeN = 0;
   rallyByPack.clear();
+  maxR = 0;
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
@@ -105,6 +111,9 @@ export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: numbe
     slotOf[i] = s;
     ax[s] = p.x;
     az[s] = p.z;
+    const r = must(e.get(Body)).radius;
+    ar[s] = r;
+    if (r > maxR) maxR = r;
     if (E.elite && readTactic(e)?.intent === 'rally_pack') rallyByPack.set(E.pack, s);
   }
   gw = Math.ceil(sim.nav.w / CELL) + 1;
@@ -143,7 +152,6 @@ let allyCount = 0;
 const countAlly = () => {
   allyCount++;
 };
-const addNeighbor = (s: number) => steer.addNeighbor(ax[s] as number, az[s] as number);
 
 /** True when the enemy evaluates its intent on this tick. */
 export function tacticDue(e: Entity, T: TacticRec, tick: number): boolean {
@@ -254,11 +262,68 @@ export function steerChase(
       moving = approach(sim, S, E.kind, ex, T.intent, pos, target, dist, los, reach, onPlayer);
   }
   if (moving && (steer.out.x !== 0 || steer.out.z !== 0)) {
-    forNear(pos.x, pos.z, TACTICS.sepRadius, slotOf[i] as number, addNeighbor);
-    steer.separate(TACTICS.sepWeight);
+    // One neighbour pass: Yuka separation neighbours and the bodies this enemy touches.
+    const self = slotOf[i] as number;
+    yx = pos.x;
+    yz = pos.z;
+    yr = self >= 0 ? (ar[self] as number) : 0;
+    contacts = 0;
+    forNear(pos.x, pos.z, Math.max(TACTICS.sepRadius, yr + maxR + CROWD.contactGap), self, gather);
+    if (T.intent !== 'retreat' && T.intent !== 'kite') yieldToCrowd();
+    if (steer.out.x !== 0 || steer.out.z !== 0) steer.separate(TACTICS.sepWeight);
   }
   steerOut.x = steer.out.x;
   steerOut.z = steer.out.z;
+}
+
+/* Scratch state of the neighbour pass of `steerChase` (module-level: the callback does not allocate). */
+let yx = 0;
+let yz = 0;
+let yr = 0;
+const SEP2 = TACTICS.sepRadius * TACTICS.sepRadius;
+/** Unit directions to the touching neighbours of the enemy being steered. */
+const MAX_CONTACTS = 16;
+const cux = new Float64Array(MAX_CONTACTS);
+const cuz = new Float64Array(MAX_CONTACTS);
+let contacts = 0;
+const gather = (s: number) => {
+  const ox = (ax[s] as number) - yx;
+  const oz = (az[s] as number) - yz;
+  const d2 = ox * ox + oz * oz;
+  if (d2 <= SEP2) steer.addNeighbor(ax[s] as number, az[s] as number);
+  const touch = yr + (ar[s] as number) + CROWD.contactGap;
+  if (d2 >= touch * touch || d2 < 1e-18 || contacts >= MAX_CONTACTS) return;
+  const d = Math.sqrt(d2);
+  cux[contacts] = ox / d;
+  cuz[contacts] = oz / d;
+  contacts++;
+};
+
+/**
+ * Crowd yield: an enemy does not walk into an awake neighbour it touches. The part of its wanted
+ * direction that points into each touching neighbour is removed, so it slides around the body in
+ * front (the crowd wraps around the target instead of compressing); if it still heads into a
+ * touching body, or too little slide is left, it holds and queues behind. Neighbour positions are
+ * those of the start of the step, so the result does not depend on the order enemies move in.
+ */
+function yieldToCrowd(): void {
+  const out = steer.out;
+  const want = Math.hypot(out.x, out.z);
+  for (let c = 0; c < contacts; c++) {
+    const into = out.x * (cux[c] as number) + out.z * (cuz[c] as number);
+    if (into <= 0) continue;
+    out.x -= into * (cux[c] as number);
+    out.z -= into * (cuz[c] as number);
+  }
+  const len = Math.hypot(out.x, out.z);
+  let blocked = len < CROWD.minSlide * want;
+  for (let c = 0; c < contacts && !blocked; c++) {
+    if (out.x * (cux[c] as number) + out.z * (cuz[c] as number) > CROWD.blockedDot) blocked = true;
+  }
+  if (blocked) {
+    out.x = 0;
+    out.z = 0;
+  }
 }
 
 /**

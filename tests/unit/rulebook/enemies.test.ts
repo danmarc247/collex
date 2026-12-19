@@ -1129,7 +1129,7 @@ function kill(sim: SimInternal, e: Entity): number {
 }
 
 describe('Crowding and separation', () => {
-  test.fails('No stacking: after 300 steps no two of 120 chasing enemies overlap by more than 20 percent', () => {
+  test('No stacking: after 300 steps no two of 120 chasing enemies overlap by more than 20 percent', () => {
     const sim = refSim();
     invulnerable(sim);
     placePlayer(sim, 12, 22);
@@ -1147,6 +1147,31 @@ describe('Crowding and separation', () => {
         expect(overlap).toBeLessThanOrEqual(0.2 * 0.4 + 1e-9);
       }
     }
+  }, 60_000);
+
+  test('No stacking keeps the crowd fighting: after 10 s at least a full ring of 120 chasers is within attack reach', () => {
+    const sim = refSim();
+    invulnerable(sim);
+    placePlayer(sim, 12, 12);
+    const es: Entity[] = [];
+    for (let i = 0; i < 120; i++) {
+      es.push(spawn(sim, 'standin', 2 + (i % 12) * 1.8, 2 + Math.floor(i / 12) * 1.6, { awake: true }));
+    }
+    const pr = must(player(sim).get(Body)).radius;
+    const r = BASE.standin.radius;
+    const reach = ENEMY_STATS.standin.engage + pr + r * 0.5;
+    // Bodies that fit side by side on the ring where a striking stand-in holds (0.8 of its reach).
+    const fit = Math.floor(Math.PI / Math.asin(r / (reach * 0.8)));
+    const attacked = new Set<Entity>();
+    for (let t = 0; t < 600; t++) {
+      step(sim, idle());
+      for (const e of es) if (enemyOf(e).state === 'windup') attacked.add(e);
+    }
+    const p = playerPos(sim);
+    const inReach = es.filter((e) => dist(posOf(e), p) <= reach).length;
+    expect(fit).toBe(12);
+    expect(inReach).toBeGreaterThanOrEqual(fit);
+    expect(attacked.size).toBeGreaterThanOrEqual(fit);
   }, 60_000);
 
   test('Big pushes small: an enforcer overlapping a stand-in by 0.3 m pushes the stand-in farther', () => {
