@@ -21,4 +21,4 @@
 - [ ] 5.2 Owner looks at the character tab at 640x360, 1280x720 and 4K and signs off the look
 - [ ] 5.3 Capture and check 640x360 and 4K screenshots (only 1280x720 captured so far)
 - [x] 5.4 Route `d3-*` imports of `src/game/hud/character/` through one HUD D3 adapter (architecture boundaries test allowlist)
-- [ ] 5.5 Ask for a pure sim export of weapon damage and crit (`weaponDamage` needs a sim view stub; crit formula mirrors `critOf` with `PLAYER` constants)
+- [x] 5.5 Ask for a pure sim export of weapon damage and crit (`weaponDamage` needs a sim view stub; crit formula mirrors `critOf` with `PLAYER` constants)

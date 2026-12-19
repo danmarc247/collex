@@ -17,7 +17,7 @@ import type {
   WeaponClass,
 } from '../../../sim/items/types';
 import { ITEM_SLOTS, STAT_KEYS } from '../../../sim/items/types';
-import { weaponDamage } from '../../../sim/systems/player';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../sim/sheetNumbers';
 import { maxHpFor, xpForLevel } from '../../../sim/systems/rating';
 import { PLAYER } from '../../../sim/tuning';
 
@@ -38,31 +38,12 @@ export const DEFAULT_CHARACTER: CharacterInfo = {
   hasWeapon: false,
 };
 
-/**
- * Calls the simulation's `weaponDamage` with a read-only view holding only the fields it reads
- * (player weapon class, sheet stats, armed flag, run level). The sim function stays the single source of
- * the damage formula; nothing here repeats it.
- */
-export function simWeaponDamage(
-  stats: Stats,
-  level: number,
-  weaponClass: WeaponClass,
-  hasWeapon: boolean,
-): number {
-  const view = {
-    player: { get: () => ({ weaponClass }) },
-    p: { stats, hasWeapon },
-    world: { get: () => ({ level }) },
-  };
-  return weaponDamage(view as unknown as Parameters<typeof weaponDamage>[0]);
-}
+/** Damage per hit of a sheet: the simulation's own `sheetWeaponDamage`, nothing repeated here. */
+export const simWeaponDamage = sheetWeaponDamage;
 
-/** Crit chance (0..1, capped) and multiplier for a sheet, from the sim's PLAYER constants. */
+/** Crit chance (0..1, capped) and multiplier of a sheet, from the simulation's `sheetNumbers`. */
 export function critOf(stats: Stats): { chance: number; mult: number } {
-  return {
-    chance: Math.min(1, Math.max(0, (PLAYER.baseCritPct + (stats.critPct ?? 0)) / 100)),
-    mult: PLAYER.critMult + (stats.critDamagePct ?? 0) / 100,
-  };
+  return { chance: sheetCritChance(stats), mult: sheetCritMult(stats) };
 }
 
 export type SegmentKey = 'base' | 'flat' | 'level' | 'pct' | 'crit';

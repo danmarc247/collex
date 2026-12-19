@@ -5,6 +5,7 @@ import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items/stats';
 import { Surface } from '../level/schema';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
+import { sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
 import {
   Body,
   Clock,
@@ -20,7 +21,6 @@ import {
 } from '../traits';
 import {
   DODGE,
-  LEVEL_DAMAGE_GROWTH,
   NAV,
   PAINT_RULES,
   PLAYER,
@@ -28,7 +28,6 @@ import {
   RIFLE_STILL,
   SHEARING,
   STATIC_DEBT,
-  UNARMED_DAMAGE_SHARE,
   WEAPONS,
 } from '../tuning';
 import { moveCircle } from './collide';
@@ -43,8 +42,7 @@ const STREAK_SPEED_PER_KILL = 3;
 const STREAK_SPEED_CAP = 36;
 const dir = { x: 0, z: 0 };
 
-/** Character-level multiplier for weapon damage. */
-export const weaponLevelMult = (level: number) => linear(1, LEVEL_DAMAGE_GROWTH, level - 1);
+export { weaponLevelMult };
 
 /** Attack-speed percentage bonus from the current kill streak, capped at 36%. */
 export function streakAttackSpeedPct(streak: number): number {
@@ -54,11 +52,7 @@ export function streakAttackSpeedPct(streak: number): number {
 /** Flat weapon damage for the current equipment, scaled by K-04's character level. */
 export function weaponDamage(sim: SimInternal): number {
   const P = sim.player ? sim.player.get(Player) : undefined;
-  const W = WEAPONS[P?.weaponClass ?? 'baton'];
-  const flat = sim.p.stats.damage ?? 0;
-  const base = flat > 0 ? flat : W.baseDamage * (sim.p.hasWeapon ? 1 : UNARMED_DAMAGE_SHARE);
-  const lvlMult = weaponLevelMult(run(sim.world).level);
-  return base * lvlMult * (1 + (sim.p.stats.damagePct ?? 0) / 100);
+  return sheetWeaponDamage(sim.p.stats, run(sim.world).level, P?.weaponClass ?? 'baton', sim.p.hasWeapon);
 }
 
 function attackScale(sim: SimInternal, steps: number): number {

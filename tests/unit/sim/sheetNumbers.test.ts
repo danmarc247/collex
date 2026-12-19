@@ -1,0 +1,123 @@
+import { describe, expect, test } from 'vitest';
+import { deriveModel } from '../../../src/game/hud/character/model';
+import type { SimInternal } from '../../../src/sim/create';
+import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
+import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
+import { damageEnemy } from '../../../src/sim/systems/combat';
+import { refreshStats } from '../../../src/sim/systems/flow';
+import { weaponDamage } from '../../../src/sim/systems/player';
+import { Health, Run } from '../../../src/sim/traits';
+import { ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
+import { inv, refSim, runState, spawn } from './helpers';
+
+function blank(p: Partial<Item> & Pick<Item, 'kind'>): Item {
+  return {
+    id: 0,
+    base: 'test_item',
+    name: 'Test item',
+    tier: 1,
+    level: 1,
+    weaponClass: null,
+    stats: {},
+    affixes: [],
+    effects: [],
+    sockets: null,
+    calibration: 0,
+    flavor: '',
+    value: 0,
+    ...p,
+  } as Item;
+}
+
+function armed(seed: number, weaponClass: WeaponClass, stats: Stats, level: number): SimInternal {
+  const sim = refSim(seed);
+  const eq = inv(sim).equipped;
+  for (const k of Object.keys(eq) as ItemSlot[]) eq[k] = null;
+  const w = blank({ kind: 'weapon', weaponClass, base: `test_${weaponClass}`, stats });
+  w.id = inv(sim).nextId++;
+  eq.weapon = w;
+  const r = runState(sim);
+  r.level = level;
+  sim.world.set(Run, r);
+  refreshStats(sim);
+  return sim;
+}
+
+/** Amount of a real `damageEnemy` weapon hit on a standin, with the crit roll forced either way. */
+function realHit(sim: SimInternal, crit: boolean): number {
+  const stats = sim.p.stats;
+  const saved = stats.critPct;
+  stats.critPct = crit ? 1000 : -1000;
+  const foe = spawn(sim, 'standin', 6, 6);
+  foe.set(Health, { hp: 1_000_000, max: 1_000_000 });
+  sim.events.length = 0;
+  const dealt = damageEnemy(sim, foe, weaponDamage(sim), {
+    crit: true,
+    dirX: 1,
+    dirZ: 0,
+    knockback: 0,
+    stagger: 0,
+  });
+  stats.critPct = saved;
+  return dealt;
+}
+
+const wrap = (n: number) => Math.max(1, Math.round(n * 10) / 10);
+
+const BUILDS: { name: string; cls: WeaponClass; stats: Stats; level: number }[] = [
+  { name: 'plain weapon', cls: 'halberd', stats: { damage: 24 }, level: 1 },
+  {
+    name: 'crit and crit damage',
+    cls: 'rifle',
+    stats: { damage: 30, critPct: 12, critDamagePct: 40 },
+    level: 1,
+  },
+  { name: 'damagePct', cls: 'baton', stats: { damage: 20, damagePct: 25 }, level: 1 },
+  { name: 'level multiplier', cls: 'shotgun', stats: { damage: 18, critPct: 5 }, level: 11 },
+  { name: 'empty sheet', cls: 'halberd', stats: {}, level: 4 },
+];
+
+describe('Sheet numbers equal the combat path', () => {
+  for (const b of BUILDS) {
+    test(b.name, () => {
+      const sim = armed(7, b.cls, b.stats, b.level);
+      const dmg = sheetWeaponDamage(sim.p.stats, b.level, b.cls, sim.p.hasWeapon);
+      expect(dmg).toBe(weaponDamage(sim));
+      const armor = ENEMY_STATS.standin.armor;
+      expect(realHit(sim, false)).toBe(wrap(dmg - armor));
+      const mult = sheetCritMult(sim.p.stats);
+      expect(realHit(sim, true)).toBe(wrap(dmg * mult - armor));
+      expect(sheetCritChance(sim.p.stats)).toBeCloseTo(
+        Math.min(1, (PLAYER.baseCritPct + (b.stats.critPct ?? 0)) / 100),
+        9,
+      );
+    });
+  }
+
+  test('the crit chance is a probability', () => {
+    expect(sheetCritChance({ critPct: 500 })).toBe(1);
+    expect(sheetCritChance({ critPct: -500 })).toBe(0);
+  });
+});
+
+describe('The character screen shows the exported numbers', () => {
+  for (const b of BUILDS) {
+    test(b.name, () => {
+      const weapon = blank({ id: 1, kind: 'weapon', weaponClass: b.cls, stats: b.stats });
+      const equipped = { weapon, head: null, chest: null, gloves: null, boots: null, lanyard: null };
+      const m = deriveModel(
+        {
+          equipped,
+          character: { level: b.level, xp: 0, xpNext: 100, weaponClass: b.cls, hasWeapon: true },
+        },
+        null,
+      );
+      expect(m.current.hit).toBe(sheetWeaponDamage(m.stats, b.level, b.cls, true));
+      expect(m.current.critChance).toBe(sheetCritChance(m.stats));
+      expect(m.current.critMult).toBe(sheetCritMult(m.stats));
+      const sim = armed(7, b.cls, b.stats, b.level);
+      expect(m.current.hit).toBe(weaponDamage(sim));
+      expect(m.current.critMult).toBe(sheetCritMult(sim.p.stats));
+    });
+  }
+});

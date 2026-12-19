@@ -3,6 +3,7 @@ import { linear } from '../curves';
 import { Paint, type PaintId } from '../events';
 import { rollDrops } from '../items';
 import type { EnemyKind } from '../level/schema';
+import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
   Body,
   Corpse,
@@ -170,10 +171,10 @@ export interface HitOpts {
 /** Crit chance (0..1) of a player hit on this target; conditional affixes count at the moment of the hit. */
 function critChance(sim: SimInternal, E: { elite: boolean; state: string }): number {
   const c = sim.p.cond;
-  let pct = PLAYER.baseCritPct + (sim.p.stats.critPct ?? 0);
+  let pct = 0;
   if (E.elite) pct += c.elite.critPct ?? 0;
   if (E.state === 'stagger') pct += c.staggered.critPct ?? 0;
-  return pct / 100;
+  return sheetCritChance(sim.p.stats, pct);
 }
 
 /** Crit multiplier of a player hit on this target. */
@@ -185,10 +186,10 @@ function critMult(sim: SimInternal, E: { elite: boolean; state: string }): numbe
     pl && pl.weaponClass === 'rifle' && pl.stillSteps >= RIFLE_STILL.fullSteps
       ? (s.stillCritPct ?? 0) + (c.still.stillCritPct ?? 0)
       : 0;
-  let pct = (s.critDamagePct ?? 0) + still;
+  let pct = still;
   if (E.elite) pct += c.elite.critDamagePct ?? 0;
   if (E.state === 'stagger') pct += c.staggered.critDamagePct ?? 0;
-  return PLAYER.critMult + pct / 100;
+  return sheetCritMult(s, pct);
 }
 
 /**
