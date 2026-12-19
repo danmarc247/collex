@@ -133,6 +133,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     quality,
     testMode,
     reducedMotion: settings.reducedMotion,
+    combatText: settings.combatText,
   };
   let views: View[] = [];
   let rebuilding = false;
@@ -171,6 +172,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     settings(patch) {
       settings = { ...settings, ...patch };
       ctx.reducedMotion = settings.reducedMotion;
+      ctx.combatText = settings.combatText;
       store.setState({ settings });
       applyVolumes();
       if (!testMode) void storeSettings(settings);

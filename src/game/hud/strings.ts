@@ -96,6 +96,7 @@ export const STR = {
     ambience: 'Ambience volume',
     reducedMotion: 'Reduced motion',
     subtitles: 'Subtitles',
+    combatText: 'Combat numbers & 3D event text',
     textSize: 'Text size',
     quality: 'Graphics quality',
     close: 'BACK',

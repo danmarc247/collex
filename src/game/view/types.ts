@@ -12,6 +12,8 @@ export interface ViewContext {
   /** True with ?test=1: no wall clock, no unseeded randomness, alpha is always 1. */
   testMode: boolean;
   reducedMotion: boolean;
+  /** Toggle for 3D floating combat numbers and special event text (Settings). */
+  combatText?: boolean;
 }
 
 export interface FrameInfo {

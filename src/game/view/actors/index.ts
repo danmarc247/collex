@@ -667,6 +667,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         );
       }
       fx.onEvents(events, frame.time, lookup);
+      fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       labels.onEvents(events, frame.time, lookup.player);

@@ -67,7 +67,7 @@ export function createFloats(): Part {
     el,
     update(s: HudState) {
       prefix = labelsFor(s.decay).floatPrefix;
-      pool.sync(s.floats);
+      pool.sync(s.settings.combatText ? s.floats : []);
     },
   };
 }

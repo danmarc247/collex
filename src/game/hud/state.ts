@@ -14,6 +14,8 @@ export interface Settings {
   ambience: number;
   reducedMotion: boolean;
   subtitles: boolean;
+  /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
+  combatText: boolean;
   textScale: number;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
@@ -158,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambience: 0.8,
   reducedMotion: false,
   subtitles: true,
+  combatText: true,
   textScale: 1,
   quality: 'ultra',
 };

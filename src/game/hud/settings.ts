@@ -27,7 +27,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     outputs[key] = out;
     return h('div', { class: 'set-row' }, h('label', { for: id, text: label }), input, out);
   };
-  const check = (key: 'reducedMotion' | 'subtitles', label: string) => {
+  const check = (key: 'reducedMotion' | 'subtitles' | 'combatText', label: string) => {
     const id = `set-${key}`;
     const input = h('input', { type: 'checkbox', id, 'data-testid': id });
     input.addEventListener('change', () => {
@@ -63,6 +63,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     slider('ambience', STR.settings.ambience),
     check('reducedMotion', STR.settings.reducedMotion),
     check('subtitles', STR.settings.subtitles),
+    check('combatText', STR.settings.combatText),
     select('textScale', STR.settings.textSize, STR.settings.sizes),
     select('quality', STR.settings.quality, STR.settings.qualities),
     h(
@@ -85,6 +86,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       }
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
       (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
+      (inputs.combatText as HTMLInputElement).checked = v.combatText;
       const ts = inputs.textScale as HTMLSelectElement;
       if (ts.value !== String(v.textScale)) ts.value = String(v.textScale);
       const q = inputs.quality as HTMLSelectElement;

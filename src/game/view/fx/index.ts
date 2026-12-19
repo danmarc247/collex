@@ -21,6 +21,7 @@ import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { Telegraphs } from './telegraphs';
 import { Trails } from './trails';
+import { WorldTextLayer } from './worldText';
 
 /** What the effects need to know about actors (supplied by the actors view). */
 export interface ActorLookup {
@@ -45,6 +46,7 @@ export class Fx {
   readonly projectiles: Projectiles;
   readonly drops: Drops;
   readonly lights: FlashLights;
+  readonly worldText: WorldTextLayer;
   private rng = new CosmeticRng(7);
   private countMul: number;
   private time = 0;
@@ -77,6 +79,7 @@ export class Fx {
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
+    this.worldText = new WorldTextLayer(quality.tier === 'low' ? 18 : 36);
     this.group.add(
       this.decalsAlpha.mesh,
       this.decalsAdd.mesh,
@@ -85,7 +88,12 @@ export class Fx {
       this.projectiles.canisters,
       this.drops.group,
       this.lights.group,
+      this.worldText.group,
     );
+  }
+
+  setWorldTextEnabled(on: boolean): void {
+    this.worldText.setEnabled(on);
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
@@ -138,6 +146,14 @@ export class Fx {
             if (e.crit || e.killed)
               this.trails.shock(e.crit ? 'static' : 'slam', e.x, e.z, e.crit ? 1.1 : 0.75, time);
           }
+          const amt = Math.max(1, Math.round(e.amount));
+          if (e.player) {
+            this.worldText.spawn(`-${amt}`, e.x, 1.85, e.z, 'hurt', time, this.rng.next());
+          } else if (e.crit) {
+            this.worldText.spawn(`CRIT ${amt}!`, e.x, 1.75, e.z, 'crit', time, this.rng.next());
+          } else {
+            this.worldText.spawn(`${amt}`, e.x, 1.55, e.z, 'hit', time, this.rng.next());
+          }
           break;
         }
         case 'death': {
@@ -146,7 +162,13 @@ export class Fx {
             P.burst('smoke', e.x, 1.2, e.z, 0, -1, m * 0.4);
             this.lights.flash('zap', e.x, e.z, time);
           }
-          if (e.elite || e.kind === 'understudy') this.trails.shock('elite', e.x, e.z, 2, time);
+          if (e.kind === 'understudy') {
+            this.trails.shock('elite', e.x, e.z, 2, time);
+            this.worldText.spawn('SECTOR BOSS NEUTRALIZED', e.x, 2.2, e.z, 'boss', time, this.rng.next());
+          } else if (e.elite) {
+            this.trails.shock('elite', e.x, e.z, 2, time);
+            this.worldText.spawn('ELITE DOWN', e.x, 2.0, e.z, 'event', time, this.rng.next());
+          }
           break;
         }
         case 'playerDeath':
@@ -174,20 +196,24 @@ export class Fx {
           P.burst('smoke', e.x, 0.8, e.z, 0, -1, m);
           this.trails.shock('explosion', e.x, e.z, e.radius, time);
           this.lights.flash('explosion', e.x, e.z, time);
+          this.worldText.spawn('DETONATION', e.x, 1.9, e.z, 'event', time, this.rng.next(), '#FF8A1F');
           break;
         case 'static':
           P.burst('staticSparks', e.x, 1.0, e.z, 0, -1, m);
           this.trails.shock('static', e.x, e.z, e.radius, time);
           this.lights.flash('static', e.x, e.z, time);
+          this.worldText.spawn('STATIC BURST', e.x, 1.85, e.z, 'event', time, this.rng.next(), '#18E0D0');
           break;
         case 'drop':
           P.burst('glint', e.x, 0.4, e.z, 0, e.tier > 0 ? -1 : PAL.amber, m * 0.6);
+          if (e.tier >= 3) this.worldText.spawnLootDrop(e.tier, e.x, e.z, time, this.rng.next());
           break;
         case 'pickup':
           P.burst('glint', e.x, 0.3, e.z, 0, -1, m * 0.8);
           break;
         case 'exitOpen':
           this.trails.shock('exit', e.x, e.z, 1, time);
+          this.worldText.spawn('EXIT PORTAL OPEN', e.x, 2.3, e.z, 'event', time, this.rng.next(), '#18E0D0');
           break;
         case 'level':
           this.clear();
@@ -213,6 +239,7 @@ export class Fx {
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
     this.lights.update(time);
+    this.worldText.update(time);
     this.spritesAdd.end();
     this.spritesAlpha.end();
     this.decalsAlpha.end();
@@ -225,6 +252,7 @@ export class Fx {
     this.trails.clear();
     this.projectiles.clear();
     this.lights.clear();
+    this.worldText.clear();
   }
 
   dispose(): void {
@@ -235,6 +263,7 @@ export class Fx {
     this.projectiles.dispose();
     this.drops.dispose();
     this.lights.dispose();
+    this.worldText.dispose();
     this.group.removeFromParent();
   }
 }
