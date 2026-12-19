@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as fc from 'fast-check';
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { worldToHex } from '../../../src/sim/hex';
 import { generateSector, sectorParams } from '../../../src/sim/level/generate';
@@ -38,13 +39,16 @@ const cell = (x: number, z: number) => {
 describe('Levels are validated data', () => {
   test('Hub passes the schema', () => {
     const hub = buildLevel('hub', 7, 0);
-    expect(LevelSchema.safeParse(hub).success).toBe(true);
+    assert(LevelSchema.safeParse(hub).success, 'should hold: LevelSchema.safeParse(hub).success');
     expect(validateLevel(hub)).toEqual({ ok: true, errors: [] });
     const kinds = hub.stations.map((s) => s.kind).sort();
     expect(kinds).toEqual(['dubbing', 'gaffer', 'gate', 'merchant', 'proptable', 'supervisor', 'vending']);
     expect(hub.spawns).toHaveLength(0);
     expect(hub.exit).toEqual(hub.start);
-    expect(hub.rooms.every((r) => r.zone === 'breakroom')).toBe(true);
+    assert(
+      hub.rooms.every((r) => r.zone === 'breakroom'),
+      "should hold: hub.rooms.every((r) => r.zone === 'breakroom')",
+    );
   });
 
   test('hub stations have 2 m of free floor in front and are spread out', () => {
@@ -73,13 +77,16 @@ describe('Levels are validated data', () => {
         if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(6);
     const tubes = hub.lights.filter((l) => l.kind === 'tube');
     expect(tubes.length).toBeGreaterThan(hub.lights.length / 2);
-    expect(tubes.some((l) => l.flicker === 'buzz')).toBe(true);
+    assert(
+      tubes.some((l) => l.flicker === 'buzz'),
+      "should hold: tubes.some((l) => l.flicker === 'buzz')",
+    );
     expect(tubes.filter((l) => l.flicker === 'dying')).toHaveLength(1);
   });
 
   test('reference arena is open, lit in the palette and has no spawns', () => {
     const ref = buildLevel('reference', 7, 0);
-    expect(validateLevel(ref).ok).toBe(true);
+    assert(validateLevel(ref).ok, 'should hold: validateLevel(ref).ok');
     expect(ref.w).toBe(24);
     expect(ref.spawns).toHaveLength(0);
     expect(ref.lights.length).toBeGreaterThanOrEqual(5);
@@ -89,20 +96,32 @@ describe('Levels are validated data', () => {
     expect(startCell.col).toBeLessThanOrEqual(12);
     expect(startCell.row).toBeGreaterThanOrEqual(11);
     expect(startCell.row).toBeLessThanOrEqual(12);
-    expect(isFloor(ref, startCell.col, startCell.row)).toBe(true);
+    assert(
+      isFloor(ref, startCell.col, startCell.row),
+      'should hold: isFloor(ref, startCell.col, startCell.row)',
+    );
     expect(ref.surface.filter((s) => s === Surface.ASPHALT).length).toBe(22 * 22);
   });
 
   test('Malformed level is rejected', () => {
     const level = buildLevel('reference', 7, 0);
-    expect(validateLevel({ ...level, tiles: level.tiles.slice(1) }).ok).toBe(false);
-    expect(validateLevel({ ...level, surface: level.surface.slice(3) }).ok).toBe(false);
+    assert(
+      !validateLevel({ ...level, tiles: level.tiles.slice(1) }).ok,
+      'should not hold: validateLevel({ ...level, tiles: level.tiles.slice(1) }).ok',
+    );
+    assert(
+      !validateLevel({ ...level, surface: level.surface.slice(3) }).ok,
+      'should not hold: validateLevel({ ...level, surface: level.surface.slice(3) }).ok',
+    );
     const holed = [...level.tiles];
     holed[0] = Tile.VOID;
     holed[1 * level.w + 1] = Tile.FLOOR;
     holed[1 * level.w] = Tile.VOID;
     expect(validateLevel({ ...level, tiles: holed }).errors.join()).toMatch(/touches void/);
-    expect(validateLevel({ ...level, start: { x: 0.5, z: 0.5 } }).ok).toBe(false);
+    assert(
+      !validateLevel({ ...level, start: { x: 0.5, z: 0.5 } }).ok,
+      'should not hold: validateLevel({ ...level, start: { x: 0.5, z: 0.5 } }).ok',
+    );
     const props = [
       ...level.props,
       { kind: 'crate' as const, x: 12.5, z: 12.5, rot: 0, solid: true, breakable: true },
@@ -192,7 +211,7 @@ describe('Every seed yields a valid sector', () => {
     expect(seeds).toHaveLength(4);
     expect(new Set(seeds).size).toBe(4);
     expect(level.seed).toBe(seeds[3]);
-    expect(validateLevel(level).ok).toBe(true);
+    assert(validateLevel(level).ok, 'should hold: validateLevel(level).ok');
 
     let calls = 0;
     const broken = (theme: 'tenement' | 'foundry' | 'stacks', seed: number, depth: number) => {
@@ -260,7 +279,7 @@ describe('sector design rules', () => {
       expect(boss).toHaveLength(1);
       const us = l.spawns.filter((s) => s.kind === 'understudy');
       expect(us).toHaveLength(1);
-      expect(us[0]?.elite).toBe(true);
+      assert(us[0]?.elite, 'should hold: us[0]?.elite');
       expect(us[0]?.room).toBe(boss[0]?.id);
       const exit = l.rooms.find((r) => r.kind === 'exit');
       expect(
@@ -275,7 +294,10 @@ describe('sector design rules', () => {
     for (const l of levels) {
       const count = (k: string) => l.props.filter((p) => p.kind === k).length;
       expect(count('camera_post')).toBeGreaterThanOrEqual(1);
-      expect(l.props.filter((p) => p.kind === 'camera_post').every((p) => p.solid && p.breakable)).toBe(true);
+      assert(
+        l.props.filter((p) => p.kind === 'camera_post').every((p) => p.solid && p.breakable),
+        "should hold: l.props.filter((p) => p.kind === 'camera_post').every((p) => p.solid && p.breakable)",
+      );
       expect(count('barrel_red')).toBeGreaterThanOrEqual(3);
       expect(count('crate')).toBeGreaterThanOrEqual(5);
       expect(count('telescreen')).toBeGreaterThanOrEqual(1);
@@ -288,7 +310,7 @@ describe('sector design rules', () => {
       expect(l.lights.length).toBeLessThanOrEqual(MAX_LIGHTS);
       expect(l.lights.length).toBeGreaterThanOrEqual(l.rooms.filter((r) => r.kind !== 'corridor').length);
       for (const li of l.lights) {
-        expect(colours.has(li.color)).toBe(true);
+        assert(colours.has(li.color), 'should hold: colours.has(li.color)');
         expect(li.y).toBeGreaterThanOrEqual(2.2);
         expect(li.y).toBeLessThanOrEqual(3.5);
         expect(li.radius).toBeGreaterThanOrEqual(5);
@@ -324,10 +346,10 @@ describe('sector design rules', () => {
 
   test('isFloor answers false outside the grid', () => {
     const l = buildLevel('reference', 7, 0);
-    expect(isFloor(l, -1, 3)).toBe(false);
-    expect(isFloor(l, 0, 0)).toBe(false);
-    expect(isFloor(l, 5, 5)).toBe(true);
-    expect(isFloor(l, 24, 5)).toBe(false);
+    assert(!isFloor(l, -1, 3), 'should not hold: isFloor(l, -1, 3)');
+    assert(!isFloor(l, 0, 0), 'should not hold: isFloor(l, 0, 0)');
+    assert(isFloor(l, 5, 5), 'should hold: isFloor(l, 5, 5)');
+    assert(!isFloor(l, 24, 5), 'should not hold: isFloor(l, 24, 5)');
   });
 });
 

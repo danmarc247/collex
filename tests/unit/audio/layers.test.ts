@@ -1,4 +1,5 @@
 import * as fc from 'fast-check';
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import type { AudioMix } from '../../../src/engine/audio/api';
 import {
@@ -26,8 +27,11 @@ describe('audio layer table', () => {
     const allowed = new Set(['noiseBed', 'drone', 'fm', 'grains']);
     for (const l of LAYERS) {
       expect(l.tags).not.toContain('music');
-      expect(l.tags.some((t) => /music|melody|chord|beat|rhythm|song/.test(t))).toBe(false);
-      expect(allowed.has(l.recipe.kind)).toBe(true);
+      assert(
+        !l.tags.some((t) => /music|melody|chord|beat|rhythm|song/.test(t)),
+        'should not hold: l.tags.some((t) => /music|melody|chord|beat|rhythm|song/.test(t))',
+      );
+      assert(allowed.has(l.recipe.kind), 'should hold: allowed.has(l.recipe.kind)');
       expect(JSON.stringify(l.recipe)).not.toMatch(/notes|sequence|transport|bpm|tempo|chord/i);
     }
   });
@@ -64,10 +68,10 @@ describe('audio layer table', () => {
     const a = loud(street);
     const b = loud(breakroom);
     expect([...a].sort()).not.toEqual([...b].sort());
-    expect(a.has('rain_asphalt')).toBe(true);
-    expect(b.has('rain_asphalt')).toBe(false);
-    expect(b.has('vending_compressor')).toBe(true);
-    expect(a.has('vending_compressor')).toBe(false);
+    assert(a.has('rain_asphalt'), "should hold: a.has('rain_asphalt')");
+    assert(!b.has('rain_asphalt'), "should not hold: b.has('rain_asphalt')");
+    assert(b.has('vending_compressor'), "should hold: b.has('vending_compressor')");
+    assert(!a.has('vending_compressor'), "should not hold: a.has('vending_compressor')");
   });
 
   test('reactive layers follow combat, compliance, friction and depth', () => {

@@ -1,4 +1,5 @@
 import * as fc from 'fast-check';
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import {
   AFFIX_BY_ID,
@@ -90,7 +91,10 @@ describe('seeded item generation', () => {
         }
         if (tier === 4) {
           expect(it.effects).toHaveLength(1);
-          expect(it.effects[0] === 'cardboard_decoy' || it.effects[0] === 'static_debt').toBe(true);
+          assert(
+            it.effects[0] === 'cardboard_decoy' || it.effects[0] === 'static_debt',
+            "should hold: it.effects[0] === 'cardboard_decoy' || it.effects[0] === 'static_debt'",
+          );
         }
         expect(it.flavor.length).toBeGreaterThan(10);
         expect(it.flavor).not.toMatch(/\{\w+\}/);
@@ -107,12 +111,15 @@ describe('seeded item generation', () => {
         const it = generateItem(rng, freshInv(), { tier, level: 5 });
         counts[tier] = [...(counts[tier] ?? []), it.affixes.length];
         if (tier === 3) {
-          expect(it.affixes.some((a) => a.id === 'leech' || a.id === 'cooldown_refund')).toBe(true);
+          assert(
+            it.affixes.some((a) => a.id === 'leech' || a.id === 'cooldown_refund'),
+            "should hold: it.affixes.some((a) => a.id === 'leech' || a.id === 'cooldown_refund')",
+          );
         }
         // affixes are valid and unique
         const ids = it.affixes.map((a) => a.id);
         expect(new Set(ids).size).toBe(ids.length);
-        for (const a of it.affixes) expect(AFFIX_BY_ID.has(a.id)).toBe(true);
+        for (const a of it.affixes) assert(AFFIX_BY_ID.has(a.id), 'should hold: AFFIX_BY_ID.has(a.id)');
       }
     }
     const mean = (xs: number[] = []) => xs.reduce((s, x) => s + x, 0) / xs.length;
@@ -149,7 +156,7 @@ describe('seeded item generation', () => {
       const it = generateItem(rng, freshInv(), { tier: 3, level: 3, kind: 'weapon', allowExotic: true });
       if (it.weaponClass === 'proptool') seen = true;
     }
-    expect(seen).toBe(true);
+    assert(seen, 'should hold: seen');
   });
 
   test('gems carry one effect and are not equippable', () => {
@@ -160,7 +167,7 @@ describe('seeded item generation', () => {
       expect(g.kind).toBe(kind);
       expect(g.effects).toHaveLength(1);
       addItem(inv, g);
-      expect(equip(inv, g.id)).toBe(false);
+      assert(!equip(inv, g.id), 'should not hold: equip(inv, g.id)');
     }
   });
 
@@ -242,7 +249,10 @@ describe('drops (pure part of Kill drops loot)', () => {
         scripPct: 10,
       });
       expect(d.length).toBeGreaterThanOrEqual(2);
-      expect(d.some((x) => x.what === 'item' && x.item)).toBe(true);
+      assert(
+        d.some((x) => x.what === 'item' && x.item),
+        "should hold: d.some((x) => x.what === 'item' && x.item)",
+      );
       expect(d[0]?.what).toBe('scrip');
       expect(d[0]?.amount).toBeGreaterThan(0);
     }
@@ -289,14 +299,14 @@ describe('equipment and stats', () => {
     const b = generateItem(rng, inv, { tier: 2, level: 1, kind: 'weapon' });
     addItem(inv, a);
     addItem(inv, b);
-    expect(equip(inv, a.id)).toBe(true);
+    assert(equip(inv, a.id), 'should hold: equip(inv, a.id)');
     expect(inv.equipped.weapon).toBe(a);
-    expect(equip(inv, b.id)).toBe(true);
+    assert(equip(inv, b.id), 'should hold: equip(inv, b.id)');
     expect(inv.equipped.weapon).toBe(b);
     expect(inv.items).toContain(a);
     expect(inv.items).not.toContain(b);
     expect(inv.items).toHaveLength(1);
-    expect(equip(inv, 9999)).toBe(false);
+    assert(!equip(inv, 9999), 'should not hold: equip(inv, 9999)');
   });
 
   test('Stats follow equipment', () => {
@@ -342,14 +352,17 @@ describe('equipment and stats', () => {
 
   test('unequip fails when the bag is full or the slot empty', () => {
     const inv = starterInventory(createRng(1));
-    expect(unequip(inv, 'head')).toBe(false);
+    assert(!unequip(inv, 'head'), "should not hold: unequip(inv, 'head')");
     const rng = createRng(1);
     while (inv.items.length < INVENTORY_CAPACITY)
       addItem(inv, generateItem(rng, inv, { tier: 1, level: 1, kind: 'head' }));
-    expect(unequip(inv, 'weapon')).toBe(false);
-    expect(addItem(inv, generateItem(rng, inv, { level: 1 }))).toBe(false);
+    assert(!unequip(inv, 'weapon'), "should not hold: unequip(inv, 'weapon')");
+    assert(
+      !addItem(inv, generateItem(rng, inv, { level: 1 })),
+      'should not hold: addItem(inv, generateItem(rng, inv, { level: 1 }))',
+    );
     removeItem(inv, inv.items[0]?.id ?? -1);
-    expect(unequip(inv, 'weapon')).toBe(true);
+    assert(unequip(inv, 'weapon'), "should hold: unequip(inv, 'weapon')");
     expect(inv.equipped.weapon).toBeNull();
     expect(bagWith().items).toHaveLength(0);
   });
@@ -360,7 +373,10 @@ describe('equipment and stats', () => {
     expect(inv.items.map((i) => i.weaponClass).sort()).toEqual(['baton', 'rifle', 'shotgun']);
     expect(inv.stims).toBe(2);
     expect(inv.currencies.scrip).toBe(40);
-    expect([inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1)).toBe(true);
+    assert(
+      [inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1),
+      'should hold: [inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1)',
+    );
   });
 });
 
@@ -371,7 +387,7 @@ describe('reroll and describe', () => {
       const it = generateItem(rng, freshInv(), { tier: (3 + (i % 4 === 3 ? 3 : 0)) as Tier, level: 6 });
       const n = it.affixes.length;
       const old = it.affixes[0]?.id;
-      expect(rerollAffix(rng, it, 0)).toBe(true);
+      assert(rerollAffix(rng, it, 0), 'should hold: rerollAffix(rng, it, 0)');
       expect(it.affixes).toHaveLength(n);
       expect(it.affixes[0]?.id).not.toBe(old);
       expect(new Set(it.affixes.map((a) => a.id)).size).toBe(n);

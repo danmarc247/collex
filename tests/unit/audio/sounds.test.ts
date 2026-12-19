@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import {
   EVENT_SOUNDS,
@@ -139,9 +140,18 @@ describe('event sound table', () => {
 
   test('every light kind has a hum, and misbehaving lights are heard', () => {
     for (const k of LIGHT_KINDS) expect(LIGHT_HUMS[k]).toBeDefined();
-    expect(lightIsHeard({ kind: 'sodium', flicker: 'steady' })).toBe(false);
-    expect(lightIsHeard({ kind: 'sodium', flicker: 'dying' })).toBe(true);
-    expect(lightIsHeard({ kind: 'tube', flicker: 'steady' })).toBe(true);
+    assert(
+      !lightIsHeard({ kind: 'sodium', flicker: 'steady' }),
+      "should not hold: lightIsHeard({ kind: 'sodium', flicker: 'steady' })",
+    );
+    assert(
+      lightIsHeard({ kind: 'sodium', flicker: 'dying' }),
+      "should hold: lightIsHeard({ kind: 'sodium', flicker: 'dying' })",
+    );
+    assert(
+      lightIsHeard({ kind: 'tube', flicker: 'steady' }),
+      "should hold: lightIsHeard({ kind: 'tube', flicker: 'steady' })",
+    );
   });
 });
 

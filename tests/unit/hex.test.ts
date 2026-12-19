@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import {
   HEX_APOTHEM,
@@ -34,7 +35,10 @@ describe('Hexagonal coordinate system', () => {
         const nr = row + dr;
         expect(hexDistance(col, row, nc, nr)).toBe(1);
         const backDirs = HEX_DIRS[nr & 1] as readonly (readonly [number, number])[];
-        expect(backDirs.some(([bc, br]) => nc + bc === col && nr + br === row)).toBe(true);
+        assert(
+          backDirs.some(([bc, br]) => nc + bc === col && nr + br === row),
+          'should hold: backDirs.some(([bc, br]) => nc + bc === col && nr + br === row)',
+        );
       }
     }
   });
@@ -45,12 +49,18 @@ describe('Hexagonal coordinate system', () => {
     // Place circle overlapping the east face of the hex.
     const pos = { x: center.x + HEX_APOTHEM + radius * 0.4, z: center.z };
     const hit = pushCircleOutOfHex(pos, center.x, center.z, radius);
-    expect(hit).toBe(true);
+    assert(hit, 'should hold: hit');
     expect(pos.x).toBeGreaterThanOrEqual(center.x + HEX_APOTHEM + radius - 1e-4);
     // Second pass should report no further overlap.
-    expect(pushCircleOutOfHex(pos, center.x, center.z, radius)).toBe(false);
+    assert(
+      !pushCircleOutOfHex(pos, center.x, center.z, radius),
+      'should not hold: pushCircleOutOfHex(pos, center.x, center.z, radius)',
+    );
     // Circle well outside the hex circumradius is untouched.
     const far = { x: center.x + HEX_R + radius + 0.5, z: center.z };
-    expect(pushCircleOutOfHex(far, center.x, center.z, radius)).toBe(false);
+    assert(
+      !pushCircleOutOfHex(far, center.x, center.z, radius),
+      'should not hold: pushCircleOutOfHex(far, center.x, center.z, radius)',
+    );
   });
 });

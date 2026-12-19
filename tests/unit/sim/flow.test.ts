@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { parseSave, toSave } from '../../../src/sim/save';
@@ -74,18 +75,21 @@ describe('Travel', () => {
   test('Exit opens', () => {
     const sim = makeSim({ scene: 'tenement' });
     expect(sim.guards).toBeGreaterThan(0);
-    expect(runState(sim).exitOpen).toBe(false);
+    assert(!runState(sim).exitOpen, 'should not hold: runState(sim).exitOpen');
     step(sim, actions());
     killGuards(sim);
-    expect(runState(sim).exitOpen).toBe(true);
-    expect(sim.events.some((e) => e.type === 'exitOpen')).toBe(true);
+    assert(runState(sim).exitOpen, 'should hold: runState(sim).exitOpen');
+    assert(
+      sim.events.some((e) => e.type === 'exitOpen'),
+      "should hold: sim.events.some((e) => e.type === 'exitOpen')",
+    );
   });
 
   test('Stacks descend', () => {
     const sim = makeSim({ scene: 'stacks', depth: 2 });
     step(sim, actions());
     killGuards(sim);
-    expect(runState(sim).exitOpen).toBe(true);
+    assert(runState(sim).exitOpen, 'should hold: runState(sim).exitOpen');
     standAt(sim, 'exit');
     step(sim, actions({ interact: true }));
     expect(runState(sim).scene).toBe('stacks');
@@ -123,7 +127,10 @@ describe('Death and respawn', () => {
     step(sim, actions());
     hurtPlayer(sim, 1e6, 0, 0, 0, null);
     expect(runState(sim).flow).toBe('dead');
-    expect(sim.events.some((e) => e.type === 'playerDeath')).toBe(true);
+    assert(
+      sim.events.some((e) => e.type === 'playerDeath'),
+      "should hold: sim.events.some((e) => e.type === 'playerDeath')",
+    );
     run(sim, actions({ moveX: 1, attack: true }), 30);
     expect(runState(sim).flow).toBe('dead');
     step(sim, actions({ commands: [{ type: 'respawn' }] }));

@@ -1,4 +1,5 @@
 import * as fc from 'fast-check';
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import type { Command } from '../../../src/sim/actions';
 import {
@@ -34,11 +35,20 @@ describe('vendors', () => {
       const ctx = makeCtx(s);
       expect(ctx.stock.merchant.length).toBeGreaterThanOrEqual(6);
       expect(ctx.stock.merchant.length).toBeLessThanOrEqual(8);
-      expect(ctx.stock.merchant.some((e) => e.item.kind === 'weapon')).toBe(true);
-      expect(ctx.stock.merchant.every((e) => e.item.tier <= 3 && e.currency === 'scrip')).toBe(true);
+      assert(
+        ctx.stock.merchant.some((e) => e.item.kind === 'weapon'),
+        "should hold: ctx.stock.merchant.some((e) => e.item.kind === 'weapon')",
+      );
+      assert(
+        ctx.stock.merchant.every((e) => e.item.tier <= 3 && e.currency === 'scrip'),
+        "should hold: ctx.stock.merchant.every((e) => e.item.tier <= 3 && e.currency === 'scrip')",
+      );
       expect(ctx.stock.gaffer.length).toBeGreaterThanOrEqual(3);
       expect(ctx.stock.gaffer.length).toBeLessThanOrEqual(4);
-      expect(ctx.stock.gaffer.every((e) => e.item.kind === 'lens')).toBe(true);
+      assert(
+        ctx.stock.gaffer.every((e) => e.item.kind === 'lens'),
+        "should hold: ctx.stock.gaffer.every((e) => e.item.kind === 'lens')",
+      );
       expect(ctx.stock.supervisor.length).toBeGreaterThanOrEqual(3);
       expect(ctx.stock.supervisor.every((e) => e.item.kind === 'cue' && e.currency === 'redactions')).toBe(
         true,
@@ -53,7 +63,10 @@ describe('vendors', () => {
     if (!entry) throw new Error('no stock');
     const n = ctx.stock.merchant.length;
     const before = ctx.inv.currencies.scrip;
-    expect(applyEconomyCommand({ type: 'buy', station: 'merchant', index: 1 }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'buy', station: 'merchant', index: 1 }, ctx),
+      "should hold: applyEconomyCommand({ type: 'buy', station: 'merchant', index: 1 }, ctx)",
+    );
     expect(ctx.inv.currencies.scrip).toBe(before - entry.price);
     expect(ctx.inv.items).toContain(entry.item);
     expect(ctx.stock.merchant).toHaveLength(n - 1);
@@ -64,12 +77,21 @@ describe('vendors', () => {
   test('buy from the gaffer and the supervisor uses the right currency', () => {
     const g = makeCtx(3, 'gaffer');
     g.inv.currencies.scrip = 100000;
-    expect(applyEconomyCommand({ type: 'buy', station: 'gaffer', index: 0 }, g)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'buy', station: 'gaffer', index: 0 }, g),
+      "should hold: applyEconomyCommand({ type: 'buy', station: 'gaffer', index: 0 }, g)",
+    );
     const s = makeCtx(3, 'supervisor');
-    expect(applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s),
+      "should not hold: applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s)",
+    );
     s.inv.currencies.redactions = 50;
     const price = s.stock.supervisor[0]?.price ?? 0;
-    expect(applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s),
+      "should hold: applyEconomyCommand({ type: 'buy', station: 'supervisor', index: 0 }, s)",
+    );
     expect(s.inv.currencies.redactions).toBe(50 - price);
   });
 
@@ -77,7 +99,10 @@ describe('vendors', () => {
     const ctx = makeCtx(2, 'merchant');
     ctx.inv.currencies.scrip = 0;
     const snapshot = JSON.stringify([ctx.inv, ctx.stock]);
-    expect(applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)",
+    );
     expect(JSON.stringify([ctx.inv, ctx.stock])).toBe(snapshot);
     expect(lastVendor(ctx)).toEqual({ type: 'vendor', station: 'merchant', action: 'denied', item: null });
   });
@@ -85,7 +110,10 @@ describe('vendors', () => {
   test('buying out of range is denied', () => {
     const ctx = makeCtx(2, 'vending');
     ctx.inv.currencies.scrip = 100000;
-    expect(applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)",
+    );
     expect(lastVendor(ctx)?.action).toBe('denied');
   });
 
@@ -94,7 +122,10 @@ describe('vendors', () => {
     ctx.inv.currencies.scrip = 100000;
     while (ctx.inv.items.length < INVENTORY_CAPACITY)
       addItem(ctx.inv, generateItem(ctx.rng, ctx.inv, { level: 1, tier: 1, kind: 'head' }));
-    expect(applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'buy', station: 'merchant', index: 0 }, ctx)",
+    );
     expect(ctx.inv.currencies.scrip).toBe(100000);
   });
 
@@ -102,12 +133,18 @@ describe('vendors', () => {
     const ctx = makeCtx(4, 'merchant');
     const item = ctx.inv.items[0] as Item;
     const before = ctx.inv.currencies.scrip;
-    expect(applyEconomyCommand({ type: 'sell', itemId: item.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'sell', itemId: item.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'sell', itemId: item.id }, ctx)",
+    );
     expect(ctx.inv.items).not.toContain(item);
     expect(ctx.inv.currencies.scrip).toBe(before + item.value);
     ctx.near = 'vending';
     const other = ctx.inv.items[0] as Item;
-    expect(applyEconomyCommand({ type: 'sell', itemId: other.id }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'sell', itemId: other.id }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'sell', itemId: other.id }, ctx)",
+    );
     expect(ctx.inv.items).toContain(other);
   });
 
@@ -115,11 +152,14 @@ describe('vendors', () => {
     const ctx = makeCtx(4, 'merchant');
     ctx.inv.currencies.scrip = 1000;
     ctx.inv.stims = 2;
-    expect(applyEconomyCommand({ type: 'buy', station: 'merchant', index: -1 }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'buy', station: 'merchant', index: -1 }, ctx),
+      "should hold: applyEconomyCommand({ type: 'buy', station: 'merchant', index: -1 }, ctx)",
+    );
     expect(ctx.inv.stims).toBe(3);
     expect(ctx.inv.currencies.scrip).toBe(1000 - ctx.stock.stimPrice);
     ctx.inv.stims = MAX_STIMS;
-    expect(buyStim(ctx)).toBe(false);
+    assert(!buyStim(ctx), 'should not hold: buyStim(ctx)');
     expect(ctx.inv.stims).toBe(MAX_STIMS);
   });
 
@@ -153,21 +193,30 @@ describe('vending machine', () => {
     const ctx = makeCtx(5, 'vending');
     ctx.inv.currencies.scrip = 1000;
     const n = ctx.inv.items.length;
-    expect(applyEconomyCommand({ type: 'gamble' }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'gamble' }, ctx),
+      "should hold: applyEconomyCommand({ type: 'gamble' }, ctx)",
+    );
     expect(ctx.inv.currencies.scrip).toBe(1000 - ctx.stock.gamblePrice);
     expect(ctx.inv.items).toHaveLength(n + 1);
     const got = ctx.inv.items.at(-1) as Item;
-    expect(got.kind === 'prop' || got.tier >= 2).toBe(true);
+    assert(got.kind === 'prop' || got.tier >= 2, "should hold: got.kind === 'prop' || got.tier >= 2");
     expect(lastVendor(ctx)).toMatchObject({ station: 'vending', action: 'gamble' });
   });
 
   test('gamble needs money and range; bricks about 5 percent; tier 6 only with friction', () => {
     const ctx = makeCtx(5, 'merchant');
     ctx.inv.currencies.scrip = 1000;
-    expect(applyEconomyCommand({ type: 'gamble' }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'gamble' }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'gamble' }, ctx)",
+    );
     ctx.near = 'vending';
     ctx.inv.currencies.scrip = 10;
-    expect(applyEconomyCommand({ type: 'gamble' }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'gamble' }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'gamble' }, ctx)",
+    );
     let bricks = 0;
     let t6 = 0;
     const N = 2000;
@@ -203,7 +252,10 @@ describe('prop table', () => {
     const item = ctx.inv.items[0] as Item;
     const expected = scrapValue(item);
     expect(expected).toBeGreaterThan(0);
-    expect(applyEconomyCommand({ type: 'scrap', itemId: item.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'scrap', itemId: item.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'scrap', itemId: item.id }, ctx)",
+    );
     expect(ctx.inv.items).not.toContain(item);
     expect(ctx.inv.currencies.tape).toBe(expected);
   });
@@ -222,11 +274,17 @@ describe('prop table', () => {
     const cost = calibrateCost(w);
     ctx.inv.currencies.tape = cost;
     const dmg = sheet(ctx.inv.equipped).damage ?? 0;
-    expect(applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)",
+    );
     expect(w.calibration).toBe(1);
     expect(ctx.inv.currencies.tape).toBe(0);
     expect(sheet(ctx.inv.equipped).damage ?? 0).toBeGreaterThan(dmg);
-    expect(applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)",
+    );
     expect(lastVendor(ctx)?.action).toBe('denied');
   });
 
@@ -235,7 +293,10 @@ describe('prop table', () => {
     const w = ctx.inv.equipped.weapon as Item;
     w.calibration = 15;
     ctx.inv.currencies.tape = 100000;
-    expect(applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'calibrate', itemId: w.id }, ctx)",
+    );
     expect(w.calibration).toBe(15);
     expect(ctx.inv.currencies.tape).toBe(100000);
   });
@@ -258,20 +319,32 @@ describe('prop table', () => {
     const lens2 = generateItem(ctx.rng, ctx.inv, { kind: 'lens', level: 6 });
     const cue = generateItem(ctx.rng, ctx.inv, { kind: 'cue', level: 6 });
     for (const it of [frame, lens, lens2, cue]) addItem(ctx.inv, it);
-    expect(applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens.id }, ctx)",
+    );
     expect(frame.sockets?.lens).toBe(lens);
     expect(ctx.inv.items).not.toContain(lens);
     // cue goes into the cue socket, replacing returns the old gem
-    expect(applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: cue.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: cue.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: cue.id }, ctx)",
+    );
     expect(frame.sockets?.cue).toBe(cue);
-    expect(applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens2.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens2.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'socket', frameId: frame.id, gemId: lens2.id }, ctx)",
+    );
     expect(frame.sockets?.lens).toBe(lens2);
     expect(ctx.inv.items).toContain(lens);
     // a tier 1 item has no sockets
     const plain = ctx.inv.items.find((i) => i.tier === 1) as Item;
     const spare = generateItem(ctx.rng, ctx.inv, { kind: 'lens', level: 1 });
     addItem(ctx.inv, spare);
-    expect(applyEconomyCommand({ type: 'socket', frameId: plain.id, gemId: spare.id }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'socket', frameId: plain.id, gemId: spare.id }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'socket', frameId: plain.id, gemId: spare.id }, ctx)",
+    );
   });
 });
 
@@ -283,15 +356,27 @@ describe('dubbing booth', () => {
     ctx.inv.currencies.scrip = 1000;
     const n = it.affixes.length;
     const cost = rerollCost(it);
-    expect(applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
+      "should hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)",
+    );
     expect(it.affixes).toHaveLength(n);
     expect(ctx.inv.currencies.scrip).toBe(1000 - cost);
     ctx.inv.currencies.scrip = 0;
-    expect(applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)",
+    );
     ctx.inv.currencies.scrip = 1000;
-    expect(applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 99 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 99 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 99 }, ctx)",
+    );
     ctx.near = 'proptable';
-    expect(applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)",
+    );
   });
 });
 
@@ -299,12 +384,21 @@ describe('other commands and equipment', () => {
   test('equip and unequip work anywhere and emit an equip event', () => {
     const ctx = makeCtx(10, '');
     const baton = ctx.inv.items.find((i) => i.weaponClass === 'baton') as Item;
-    expect(applyEconomyCommand({ type: 'equip', itemId: baton.id }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'equip', itemId: baton.id }, ctx),
+      "should hold: applyEconomyCommand({ type: 'equip', itemId: baton.id }, ctx)",
+    );
     expect(ctx.inv.equipped.weapon).toBe(baton);
     expect(ctx.events).toContainEqual({ type: 'equip', item: baton });
-    expect(applyEconomyCommand({ type: 'unequip', slot: 'weapon' }, ctx)).toBe(true);
+    assert(
+      applyEconomyCommand({ type: 'unequip', slot: 'weapon' }, ctx),
+      "should hold: applyEconomyCommand({ type: 'unequip', slot: 'weapon' }, ctx)",
+    );
     expect(ctx.inv.equipped.weapon).toBeNull();
-    expect(applyEconomyCommand({ type: 'equip', itemId: 99999 }, ctx)).toBe(false);
+    assert(
+      !applyEconomyCommand({ type: 'equip', itemId: 99999 }, ctx),
+      "should not hold: applyEconomyCommand({ type: 'equip', itemId: 99999 }, ctx)",
+    );
   });
 
   test('unhandled commands change nothing', () => {
@@ -316,7 +410,8 @@ describe('other commands and equipment', () => {
       { type: 'travel', to: 'hub' },
       { type: 'respawn' },
     ];
-    for (const c of cmds) expect(applyEconomyCommand(c, ctx)).toBe(false);
+    for (const c of cmds)
+      assert(!applyEconomyCommand(c, ctx), 'should not hold: applyEconomyCommand(c, ctx)');
     expect(JSON.stringify(ctx.inv)).toBe(snap);
     expect(ctx.events).toHaveLength(0);
   });

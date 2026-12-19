@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { rollDrops } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
@@ -53,7 +54,7 @@ describe('Friction', () => {
     const cp = must(must(cam).get(Position));
     placePlayer(sim, cp.x - 7, cp.z);
     const log = run(sim, actions({ attack: true, aimX: cp.x, aimZ: cp.z }), 60);
-    expect(sim.world.has(must(cam))).toBe(false);
+    assert(!sim.world.has(must(cam)), 'should not hold: sim.world.has(must(cam))');
     expect(runState(sim).friction).toBe(8);
     expect(ofType(log, 'friction')[0]?.ev.reason).toBe('camera');
     expect(ofType(log, 'propBreak')[0]?.ev.kind).toMatch(/^camera_post#\d+$/);
@@ -87,7 +88,10 @@ describe('Friction', () => {
     placePlayer(sim, bp.x, bp.z + 8);
     const log = run(sim, actions({ attack: true, aimX: bp.x, aimZ: bp.z }), 40);
     expect(ofType(log, 'explosion').length).toBeGreaterThan(0);
-    expect(ofType(log, 'death').some((d) => d.ev.entity === (victim as number))).toBe(true);
+    assert(
+      ofType(log, 'death').some((d) => d.ev.entity === (victim as number)),
+      "should hold: ofType(log, 'death').some((d) => d.ev.entity === (victim as number))",
+    );
   });
 });
 

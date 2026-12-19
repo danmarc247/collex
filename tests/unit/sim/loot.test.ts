@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { generateItem, sheet } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, MAX_STIMS } from '../../../src/sim/items/types';
@@ -16,7 +17,10 @@ describe('Drops and pickup', () => {
     const drops = sim.events.filter((ev) => ev.type === 'drop');
     expect(drops.length).toBeGreaterThan(0);
     expect(sim.world.query(Drop).length).toBe(drops.length);
-    expect(drops.some((d) => d.type === 'drop' && d.what === 'item')).toBe(true);
+    assert(
+      drops.some((d) => d.type === 'drop' && d.what === 'item'),
+      "should hold: drops.some((d) => d.type === 'drop' && d.what === 'item')",
+    );
   });
 
   test('Pickup', () => {
@@ -30,8 +34,11 @@ describe('Drops and pickup', () => {
     // Walk over it.
     const log = run(sim, actions({ moveTo: { x: dp.x, z: dp.z } }), 40);
     expect(i.items.length).toBe(count + 1);
-    expect(i.items.some((it) => it.id === item.id)).toBe(true);
-    expect(sim.world.has(must(d))).toBe(false);
+    assert(
+      i.items.some((it) => it.id === item.id),
+      'should hold: i.items.some((it) => it.id === item.id)',
+    );
+    assert(!sim.world.has(must(d)), 'should not hold: sim.world.has(must(d))');
     expect(ofType(log, 'pickup')[0]?.ev.item?.id).toBe(item.id);
   });
 
@@ -54,7 +61,7 @@ describe('Drops and pickup', () => {
     const p = playerPos(sim);
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'item', amount: 1, tier: 1, item }]);
     const log = run(sim, actions(), 60);
-    expect(sim.world.has(must(d))).toBe(true);
+    assert(sim.world.has(must(d)), 'should hold: sim.world.has(must(d))');
     expect(i.items.length).toBe(INVENTORY_CAPACITY);
     expect(ofType(log, 'pickup')).toHaveLength(0);
   });
@@ -66,7 +73,7 @@ describe('Drops and pickup', () => {
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'stim', amount: 1, tier: 0, item: null }]);
     run(sim, actions(), 30);
     expect(inv(sim).stims).toBe(MAX_STIMS);
-    expect(sim.world.has(must(d))).toBe(true);
+    assert(sim.world.has(must(d)), 'should hold: sim.world.has(must(d))');
   });
 
   test('a dropped item is not picked straight back up', () => {
@@ -75,11 +82,14 @@ describe('Drops and pickup', () => {
     const it = must(i.items[0]);
     run(sim, actions({ commands: [{ type: 'drop', itemId: it.id }] }), 1);
     run(sim, actions(), 60);
-    expect(i.items.some((x) => x.id === it.id)).toBe(false);
+    assert(!i.items.some((x) => x.id === it.id), 'should not hold: i.items.some((x) => x.id === it.id)');
     run(sim, actions({ moveX: 1 }), 30);
     run(sim, actions({ moveX: -1 }), 30);
     run(sim, actions(), 30);
-    expect(i.items.some((x) => x.id === it.id)).toBe(true);
+    assert(
+      i.items.some((x) => x.id === it.id),
+      'should hold: i.items.some((x) => x.id === it.id)',
+    );
   });
 });
 

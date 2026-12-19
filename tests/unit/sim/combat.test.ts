@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { describe, expect, test } from 'vitest';
 import { Paint } from '../../../src/sim/events';
 import { Tile } from '../../../src/sim/level/schema';
@@ -60,8 +61,11 @@ describe('Movement', () => {
       placePlayer(sim, 12, 12);
       for (let i = 0; i < 120; i++) {
         step(sim, actions({ moveX: mx, moveZ: mz }));
-        expect(wallFree()).toBe(true);
-        expect(circleFree(sim.nav, playerPos(sim).x, playerPos(sim).z, r)).toBe(true);
+        assert(wallFree(), 'should hold: wallFree()');
+        assert(
+          circleFree(sim.nav, playerPos(sim).x, playerPos(sim).z, r),
+          'should hold: circleFree(sim.nav, playerPos(sim).x, playerPos(sim).z, r)',
+        );
       }
     }
     // Dodging into a wall does not tunnel either.
@@ -70,7 +74,7 @@ describe('Movement', () => {
     for (let i = 0; i < 60; i++) {
       a.dodge = i % 20 === 0;
       step(sim, a);
-      expect(wallFree()).toBe(true);
+      assert(wallFree(), 'should hold: wallFree()');
     }
   });
 
@@ -98,7 +102,7 @@ describe('Movement', () => {
     const log = run(sim, actions({ moveX: 1 }), 60);
     const steps = ofType(log, 'step');
     expect(steps.length).toBeGreaterThanOrEqual(4);
-    expect(steps[0]?.ev.wet).toBe(true); // asphalt
+    assert(steps[0]?.ev.wet, 'should hold: steps[0]?.ev.wet'); // asphalt
   });
 });
 
@@ -149,7 +153,7 @@ describe('Weapon attacks', () => {
     const log = run(sim, a, 1);
     log.push(...run(sim, a, sim.p.windup + 1));
     const hit = new Set(ofType(log, 'hit').map((h) => h.ev.target));
-    for (const t of targets) expect(hit.has(t as number)).toBe(true);
+    for (const t of targets) assert(hit.has(t as number), 'should hold: hit.has(t as number)');
     expect(ofType(log, 'swing').length).toBeGreaterThan(0);
     expect(ofType(log, 'splat').length).toBeGreaterThan(0);
   });
@@ -186,7 +190,10 @@ describe('Weapon attacks', () => {
     const log = run(sim, a, 1);
     log.push(...run(sim, a, sim.p.windup + 5));
     expect(ofType(log, 'shot')).toHaveLength(1);
-    expect(ofType(log, 'hit').some((h) => h.ev.target === (target as number))).toBe(true);
+    assert(
+      ofType(log, 'hit').some((h) => h.ev.target === (target as number)),
+      "should hold: ofType(log, 'hit').some((h) => h.ev.target === (target as number))",
+    );
     const after = must(target.get(Position)).z - playerPos(sim).z;
     expect(after).toBeGreaterThan(before + 0.5);
   });
@@ -209,11 +216,12 @@ describe('Enemy behaviour', () => {
     const pack = [spawn(sim, 'standin', 20, 20, { pack: 1 }), spawn(sim, 'standin', 21, 3, { pack: 1 })];
     const other = spawn(sim, 'standin', 3, 21, { pack: 2 });
     run(sim, actions(), 5);
-    for (const e of [...pack, other]) expect(must(e.get(Enemy)).awake).toBe(false);
+    for (const e of [...pack, other])
+      assert(!must(e.get(Enemy)).awake, 'should not hold: must(e.get(Enemy)).awake');
     placePlayer(sim, 15, 17);
     const log = run(sim, actions(), 1);
-    for (const e of pack) expect(must(e.get(Enemy)).awake).toBe(true);
-    expect(must(other.get(Enemy)).awake).toBe(false);
+    for (const e of pack) assert(must(e.get(Enemy)).awake, 'should hold: must(e.get(Enemy)).awake');
+    assert(!must(other.get(Enemy)).awake, 'should not hold: must(other.get(Enemy)).awake');
     const wake = ofType(log, 'wake');
     expect(wake).toHaveLength(1);
     expect(wake[0]?.ev.count).toBe(2);
@@ -247,7 +255,7 @@ describe('Enemy behaviour', () => {
       if (sim.events.some((ev) => ev.type === 'telegraph')) invulnerable(sim, 40);
       if (must(e.get(Enemy)).state === 'strike') struck = true;
     }
-    expect(struck).toBe(true);
+    assert(struck, 'should hold: struck');
     expect(hpOf(player(sim))).toBe(hp0);
   });
 
@@ -256,12 +264,15 @@ describe('Enemy behaviour', () => {
     const e = spawn(sim, 'standin', 12, 16);
     step(sim, actions());
     damageEnemy(sim, e, 999, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
-    expect(sim.events.some((ev) => ev.type === 'death' && ev.entity === (e as number))).toBe(true);
-    expect(e.has(Corpse)).toBe(true);
-    expect(e.has(Enemy)).toBe(false);
+    assert(
+      sim.events.some((ev) => ev.type === 'death' && ev.entity === (e as number)),
+      "should hold: sim.events.some((ev) => ev.type === 'death' && ev.entity === (e as number))",
+    );
+    assert(e.has(Corpse), 'should hold: e.has(Corpse)');
+    assert(!e.has(Enemy), 'should not hold: e.has(Enemy)');
     const log = run(sim, actions(), 300);
     expect(ofType(log, 'foam')).toHaveLength(1);
-    expect(sim.world.has(e)).toBe(false);
+    assert(!sim.world.has(e), 'should not hold: sim.world.has(e)');
   });
 
   test('understudy pauses when the player leaves its leash', () => {

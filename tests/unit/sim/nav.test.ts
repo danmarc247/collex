@@ -1,3 +1,4 @@
+import assert from 'power-assert';
 import { expect, test } from 'vitest';
 import { hexToWorld } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';
@@ -40,6 +41,12 @@ test('nav: line of sight stops at walls only', () => {
   const nav = buildNav(level);
   const a = hexToWorld(2, 2);
   const b = hexToWorld(20, 20);
-  expect(lineOfSight(nav, level, a.x, a.z, b.x, b.z)).toBe(true);
-  expect(lineOfSight(nav, level, a.x, 12, -3, 12)).toBe(false);
+  assert(
+    lineOfSight(nav, level, a.x, a.z, b.x, b.z),
+    'should hold: lineOfSight(nav, level, a.x, a.z, b.x, b.z)',
+  );
+  assert(
+    !lineOfSight(nav, level, a.x, 12, -3, 12),
+    'should not hold: lineOfSight(nav, level, a.x, 12, -3, 12)',
+  );
 });
