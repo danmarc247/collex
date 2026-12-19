@@ -30,7 +30,9 @@ declare module 'kompute' {
   }
 
   export class ArriveBehavior extends SteeringBehavior {
-    constructor(opts?: { satisfyRadius?: number; slowDownRadius?: number });
+    satisfactionRadius: number;
+    slowDownRadius: number;
+    constructor(opts?: { satisfactionRadius?: number; slowDownRadius?: number });
   }
 
   export class SeparationBehavior extends SteeringBehavior {

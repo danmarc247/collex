@@ -32,18 +32,28 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   batchRenderer.name = 'quarks-particles';
   scene.add(batchRenderer as unknown as THREE.Object3D);
 
-  const active: { sys: ParticleSystem; mat: THREE.MeshBasicNodeMaterial; ttl: number }[] = [];
+  const active: { sys: ParticleSystem; ttl: number }[] = [];
+  const matCache = new Map<number, THREE.MeshBasicNodeMaterial>();
+
+  function getBurstMaterial(colorHex: number): THREE.MeshBasicNodeMaterial {
+    let mat = matCache.get(colorHex);
+    if (!mat) {
+      mat = new THREE.MeshBasicNodeMaterial({
+        color: new THREE.Color(colorHex),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      matCache.set(colorHex, mat);
+    }
+    return mat;
+  }
 
   function burst(x: number, y: number, z: number, colorHex: number, count = 18): void {
     markUsed('three.quarks');
     if (active.length >= 16) return;
     const c = new THREE.Color(colorHex);
-    const mat = new THREE.MeshBasicNodeMaterial({
-      color: c,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
+    const mat = getBurstMaterial(colorHex);
     const sys = new ParticleSystem({
       duration: 0.45,
       looping: false,
@@ -64,7 +74,7 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
     sys.emitter.position.set(x, y, z);
     batchRenderer.addSystem(sys);
     scene.add(sys.emitter as unknown as THREE.Object3D);
-    active.push({ sys, mat, ttl: 0.55 });
+    active.push({ sys, ttl: 0.55 });
   }
 
   return {
@@ -80,7 +90,6 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
           batchRenderer.deleteSystem(entry.sys);
           entry.sys.emitter.removeFromParent();
           entry.sys.dispose();
-          entry.mat.dispose();
           active.splice(i, 1);
         }
       }
@@ -90,9 +99,10 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
         batchRenderer.deleteSystem(entry.sys);
         entry.sys.emitter.removeFromParent();
         entry.sys.dispose();
-        entry.mat.dispose();
       }
       active.length = 0;
+      for (const mat of matCache.values()) mat.dispose();
+      matCache.clear();
       batchRenderer.removeFromParent();
       batchRenderer.dispose();
     },

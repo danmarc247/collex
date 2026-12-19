@@ -26,6 +26,7 @@ const scratchSize = new Vector3D(0.8, 1.8, 0.8);
 const scratchTarget = new Vector3D(0, 0, 0);
 const scratchAgent = new Steerable('sim-agent', scratchPos, scratchSize);
 const seekBehavior = new SeekBehavior();
+const arriveBehavior = new ArriveBehavior({ satisfactionRadius: 0.35, slowDownRadius: 1 });
 
 /**
  * Computes a combined Kompute Arrive/Seek + Pack Separation acceleration vector in XZ plane.
@@ -48,13 +49,14 @@ export function computeKomputeSteer(
   scratchTarget.set(targetX, 0, targetZ);
   scratchAgent.setTargetPosition(scratchTarget);
 
-  const behavior =
-    arriveRadius > 0
-      ? new ArriveBehavior({
-          satisfyRadius: Math.max(0.2, arriveRadius * 0.35),
-          slowDownRadius: arriveRadius,
-        })
-      : seekBehavior;
+  let behavior: SeekBehavior | ArriveBehavior;
+  if (arriveRadius > 0) {
+    arriveBehavior.satisfactionRadius = Math.max(0.2, arriveRadius * 0.35);
+    arriveBehavior.slowDownRadius = arriveRadius;
+    behavior = arriveBehavior;
+  } else {
+    behavior = seekBehavior;
+  }
   const res = behavior.compute(scratchAgent);
   let ax = Number.isFinite(res?.linear?.x) ? res.linear.x : 0;
   let az = Number.isFinite(res?.linear?.z) ? res.linear.z : 0;

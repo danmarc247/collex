@@ -28,13 +28,18 @@ function remapVrmMaterialsToWebGPU(root: THREE.Object3D): void {
         color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
         map: m.map ?? null,
         normalMap: m.normalMap ?? null,
+        emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+        emissiveMap: m.emissiveMap ?? null,
         roughness: typeof m.roughness === 'number' ? m.roughness : 0.65,
+        roughnessMap: m.roughnessMap ?? null,
         metalness: typeof m.metalness === 'number' ? m.metalness : 0.15,
+        metalnessMap: m.metalnessMap ?? null,
         transparent: m.transparent ?? false,
         alphaTest: m.alphaTest ?? 0,
         side: m.side ?? THREE.FrontSide,
       });
       nodeMat.name = `vrm-webgpu-${mat.name || 'mat'}`;
+      mat.dispose();
       return nodeMat;
     };
     if (Array.isArray(mesh.material)) {
