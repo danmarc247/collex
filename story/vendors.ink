@@ -247,7 +247,7 @@
 {shuffle:
 - Back again. They ordered maximum key-illumination on your vector. I throttled it down so the glare spares your eyes. #speaker:gaffer #line:greet_gaffer_020
 - High-output lighting draws telemetry power. Darkness hides what is bolted to the rafters. #speaker:gaffer #line:greet_gaffer_021
-- Step closer. Do not stare straight up at the overhead emitter grid while the rain cuts out. #speaker:gaffer #line:greet_gaffer_022
+- Step closer. Do not stare straight up at the overhead emitter grid while the rain shuts off. #speaker:gaffer #line:greet_gaffer_022
 }
 -> DONE
 
@@ -692,7 +692,7 @@
 
 = g8
 {shuffle:
-- Come in. Speak freely here. Cut the exterior telemetry uplink for three minutes. #speaker:dubbing #line:greet_dubbing_017
+- Come in. Speak freely here. Severed the exterior telemetry uplink for three minutes. #speaker:dubbing #line:greet_dubbing_017
 - Say whatever you want. The diagnostic recorder is offline. I checked the jumper pins twice. #speaker:dubbing #line:greet_dubbing_018
 }
 -> DONE

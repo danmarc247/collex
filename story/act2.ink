@@ -23,7 +23,7 @@ The dispenser downstairs holds sixty-three point seven degrees Celsius across al
 Warm enough to stave off vascular constriction, cool enough to prevent scald claims. Record that threshold. #speaker:octavia #line:chapter_05_007
 Recorded. Item two: atmospheric condensate discharge. #speaker:anselm #line:chapter_05_008
 Continuous mist keeps street-level thermal signatures clean against cold concrete. Continuity recommends keeping the condensers at full cycle. #speaker:dagny #line:chapter_05_009
-Dry air reduces conductive corrosion, which cuts maintenance friction. Too clean, too visible. #speaker:dagny #line:chapter_05_010
+Dry air reduces conductive corrosion, which lowers maintenance friction. Too clean, too visible. #speaker:dagny #line:chapter_05_010
 Retention agrees. Persistent rain keeps patrol units moving from checkpoint to checkpoint. #speaker:octavia #line:chapter_05_011
 Loss Prevention has a containment objection. #speaker:hollis #line:chapter_05_012
 Hollis Varga keeps his eyes on the table, rotating his metal security badge between thumb and forefinger. #speaker:stage #line:chapter_05_013
@@ -59,7 +59,7 @@ Hollis sweeps it onto the floor and crushes it cleanly under his boot heel. #spe
 That is what an unowned roof represents. Something that refuses to break on schedule. Locate Item Zero and lock it down. #speaker:hollis #line:chapter_05_043
 Hollis exits. Anselm stares at the shattered glass for a long moment before glancing up toward the ceiling sensor node. #speaker:stage #line:chapter_05_044
 Session adjourned. Next agenda item: ballistic impact mitigation protocols for field units. #speaker:anselm #line:chapter_05_045
-The archive feed cuts to static, leaving only the cold hum of a ventilation grate and dark water gathering in the corner. #speaker:stage #mood:hold #line:chapter_05_046
+The archive feed drops to static, leaving only the cold hum of a ventilation grate and dark water gathering in the corner. #speaker:stage #mood:hold #line:chapter_05_046
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -143,7 +143,7 @@ Fourteen documented impact protocols. I teach nine to field units. The other fiv
 First: the forward tuck. Chin locked, exhale on contact, elbows tucked tight around your rib plating. #speaker:gaffer #line:chapter_07_006
 Second: the lateral slide. Bleed horizontal velocity across wet decking instead of taking the impulse through your knees. #speaker:gaffer #line:chapter_07_007
 Third: the controlled drop. Built for shockwave knockbacks when you cannot afford a snapped femur actuator. #speaker:gaffer #line:chapter_07_008
-Fourth: the collapse. Drop your center of mass straight down like a de-energized bulkhead. Saves your spine relays when armor power cuts. #speaker:gaffer #line:chapter_07_009
+Fourth: the collapse. Drop your center of mass straight down like a de-energized bulkhead. Saves your spine relays when armor power fails. #speaker:gaffer #line:chapter_07_009
 Fifth: the brace roll. For kinetic trauma from frontal gunfire when you still need your halberd arm clear. #speaker:gaffer #line:chapter_07_010
 Every single impact works on one principle: anticipate the surface before your boots leave it. #speaker:gaffer #line:chapter_07_011
 -> ch07_menu

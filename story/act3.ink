@@ -42,7 +42,7 @@ Lucius collapses backward into the dark puddle—arms folded neatly, eyes wide a
 Slowly, from the split collar seal, thick grey dielectric stabilizer fluid oozes outward instead of blood. Zero iron smell. #speaker:stage #line:chapter_10_017
 A short-range tactical transceiver clipped to his lapel chirps awake on an open relay channel. #speaker:stage #line:chapter_10_018
 Clean impact signature. Telemetry lock confirmed on eastern gantry array. #speaker:ines #line:chapter_10_019
-A second, sharper voice cuts across the unencrypted frequency. #speaker:stage #line:chapter_10_020
+A second, sharper voice breaks across the unencrypted frequency. #speaker:stage #line:chapter_10_020
 Ines, mute that downlink immediately. You are transmitting on a live unit channel. #speaker:dagny #line:chapter_10_021
 Only filing the optical angle. The Observer node favored the eastern vector on this sweep. #speaker:ines #line:chapter_10_022
 Do not reference the Observer node on open comms, Ines. #speaker:dagny #line:chapter_10_023
@@ -241,7 +241,7 @@ A low, static-laced voice bleeds straight out of the hollow ventilation grate be
 The Observer array is locked onto your dorsal beacon, Unit. Reading every heartbeat variance. Watching closely. #speaker:ines #line:chapter_13_021
 Ludo goes ash-white. He presses one finger across his lips and begins clacking his metal diagnostic counter loudly to mask the audio leak. #speaker:stage #line:chapter_13_022
 Check. Check. Check. #speaker:ludo #line:chapter_13_023
-The vent speaker cuts dead. Across the puddle, the floating encounter cards flip gently downward as the sump current shifts. #speaker:stage #mood:hold #line:chapter_13_024
+The vent speaker snaps dead. Across the puddle, the floating encounter cards flip gently downward as the sump current shifts. #speaker:stage #mood:hold #line:chapter_13_024
 Take the left corridor, Ludo whispers fast. Sodium array is on, and the spawn zone ahead is empty. #speaker:ludo #line:chapter_13_025
 He is wrong. Somebody is waiting around the bend—already provisioned with orders that you are approaching. #speaker:stage #line:chapter_13_026
 -> DONE
@@ -288,7 +288,7 @@ She slides the final page across the steel tray. Written neatly along the lower 
 
 = ch14_confront
 You stare at your own handwriting, then down at your gauntlets. Every wound, every firefight, every narrow escape begins rearranging itself in cold telemetry. #speaker:stage #mood:hold #line:chapter_14_024
-* [Confront her: were every one of my victories just scripted telemetry? #line:chapter_14_025]
+* [Confront her: were every one of my victories just pre-computed telemetry? #line:chapter_14_025]
     ~ confronted_memory = true
     ~ learn(5)
     Every sector I cleared—every squad I broke in Tenement Row and the Foundry—was all of it balanced just to keep my telemetry curve at ninety-nine percent? #speaker:k04 #line:chapter_14_026

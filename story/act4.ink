@@ -222,7 +222,7 @@ When the floor glows bright with chemical slurry and the chamber falls still, An
 You keep the halberd lowered. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
 Four seconds pass. Automated warning chimes stutter, drop pitch, and lose synchronization. #speaker:stage #line:chapter_16_053
 Six seconds. Someone in a distant relay booth triggers an empty squad radio ping, thin and unsteady. #speaker:stage #line:chapter_16_054
-Eight seconds. Every emitter whine cuts dead. The ankle-deep coolant settles glass-flat around your boots. #speaker:stage #sfx:rain_hush #line:chapter_16_055
+Eight seconds. Every emitter whine snaps dead. The ankle-deep coolant settles glass-flat around your boots. #speaker:stage #sfx:rain_hush #line:chapter_16_055
 Suspended droplets of neon slurry drift off the floor grates and hang weightless in the air like unrendered particles. #speaker:stage #mood:void #line:chapter_16_056
 You lower the rebar-halberd straight into the shallow water and open your gauntlet. It strikes the steel grate with one clean, ringing clank. #speaker:stage #sfx:clank #line:chapter_16_057
 Turn off the rain. #speaker:k04 #line:chapter_16_058
