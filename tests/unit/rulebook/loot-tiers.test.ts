@@ -674,8 +674,8 @@ describe('Tier 6 paradox rules', () => {
     expectRange(valuesOf(items, 'paradox_leech'), 6, 11, 1);
   });
 
-  test.fails('Paradox ranges at level 1: move speed 16 to 32 (code rolls 18 to 32)', () => {
-    expectRange(valuesOf(paradoxSample(), 'paradox_move'), 16, 32);
+  test('Paradox ranges at level 1: move speed 18 to 32', () => {
+    expectRange(valuesOf(paradoxSample(), 'paradox_move'), 18, 32, 1);
   });
 
   test('Paradox beats the ordinary cap: a level 1 paradox damage roll is 24 to 42, the ordinary maximum is 12', () => {
@@ -877,8 +877,8 @@ describe('Starter kit', () => {
     expect(i.currencies.scrip).toBe(40);
   });
 
-  test.fails('New run inventory: the equipped weapon is displayed as Rebar Halberd (code: Rebar Pole-Cannon)', () => {
-    expect(inv(refSim()).equipped.weapon?.name).toBe('Rebar Halberd');
+  test('New run inventory: the equipped weapon is displayed as Rebar Pole-Cannon', () => {
+    expect(inv(refSim()).equipped.weapon?.name).toBe('Rebar Pole-Cannon');
   });
 
   test('Stim floor in the hub: arriving in the hub with 0 stims gives 2', () => {

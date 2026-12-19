@@ -9,14 +9,14 @@ Every attack SHALL run wind-up, active and recovery in order, with the hit or sh
 
 #### Scenario: Starter weapon timings
 - **WHEN** the starter weapons' attack speeds are applied
-- **THEN** the Rebar Halberd (-25 percent) takes 16, 5, 19 (40 steps) for attack 1 and 19, 8, 24 (51) for attack 3; the Shock Baton (+20 percent) 4, 3, 5 (12) and 5, 3, 8 (16); the Pneumatic Shotgun 4, 1, 26 (31); the Telephoto Rifle (-35 percent) 12, 2, 28 (42)
+- **THEN** the Rebar Pole-Cannon (-25 percent) takes 16, 5, 19 (40 steps) for attack 1 and 19, 8, 24 (51) for attack 3; the Shock Baton (+20 percent) 4, 3, 5 (12) and 5, 3, 8 (16); the Pneumatic Shotgun 4, 1, 26 (31); the Telephoto Rifle (-35 percent) 12, 2, 28 (42)
 
 #### Scenario: Streak speeds attacks up
 - **WHEN** the kill streak is 4 and the sheet attack speed is 0
 - **THEN** the attack speed percentage is 12 and a baton attack 1 takes 4, 3, 5 steps; at streak 12 or more the bonus stays 36
 
 #### Scenario: Halberd timing
-- **WHEN** a player with a starter Rebar Halberd presses attack once on open floor
+- **WHEN** a player with a starter Rebar Pole-Cannon presses attack once on open floor
 - **THEN** the swing event comes 16 steps after the press and the attack ends 40 steps after the press
 
 #### Scenario: Baton timing
@@ -24,7 +24,7 @@ Every attack SHALL run wind-up, active and recovery in order, with the hit or sh
 - **THEN** the swing event comes 4 steps after the press and the attack ends after 12 steps
 
 #### Scenario: Attack speed affix shortens phases
-- **WHEN** a +10 percent attack speed affix is added to the Rebar Halberd (-15 percent in total)
+- **WHEN** a +10 percent attack speed affix is added to the Rebar Pole-Cannon (-15 percent in total)
 - **THEN** the first attack takes 14, 5, 16 steps, 35 in all
 
 #### Scenario: Cannot start while rolling
@@ -43,7 +43,7 @@ Each weapon SHALL have a chain of three attacks. A new attack that starts within
 - **THEN** the halberd has arcs 150, 150 and 360 degrees, ranges 3.0, 3.0 and 3.2 m, multipliers 1.0, 1.1 and 1.5; the baton arcs 100, 100 and 120 degrees, ranges 1.9, 1.9 and 2.0 m, multipliers 1.0, 1.0 and 1.3; the shotgun a 34 degree cone, range 8 m, multiplier 1.0; the rifle a line of 30 m, multiplier 1.0
 
 #### Scenario: Holding attack chains
-- **WHEN** the attack action is held for 130 steps with a starter Rebar Halberd
+- **WHEN** the attack action is held for 130 steps with a starter Rebar Pole-Cannon
 - **THEN** swing events come at steps 16, 56 and 99 after the first press with arcs of 150, 150 and 360 degrees
 
 #### Scenario: Pause breaks the chain
@@ -201,7 +201,7 @@ With no weapon equipped the player SHALL fight with baton timings and half of th
 - **THEN** it deals 3.5
 
 #### Scenario: Class changes with the weapon
-- **WHEN** the starter Rebar Halberd is swapped for the starter Pneumatic Shotgun
+- **WHEN** the starter Rebar Pole-Cannon is swapped for the starter Pneumatic Shotgun
 - **THEN** the player's weapon class is shotgun after one step and the halberd is in the bag
 
 #### Scenario: Unarmed floor

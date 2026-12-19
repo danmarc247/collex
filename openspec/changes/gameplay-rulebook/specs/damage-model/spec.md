@@ -4,15 +4,15 @@
 The base damage, armour and retention of an item SHALL be the base definition's value times (1 plus 0.18 times (item level minus 1)) times the tier multiplier, rounded and never below 1. Item level SHALL be clamped to 1 through 99 and stay fixed at the level the item dropped at. Tier multipliers SHALL be 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35 for tiers 1 to 6. All other base stats SHALL be fixed per base.
 
 #### Scenario: Level one tier one is the base
-- **WHEN** a level 1 tier 1 Rebar Halberd is generated
+- **WHEN** a level 1 tier 1 Rebar Pole-Cannon is generated
 - **THEN** its base damage stat is 24
 
 #### Scenario: Level and tier multiply
-- **WHEN** a level 5 tier 3 Rebar Halberd is generated
+- **WHEN** a level 5 tier 3 Rebar Pole-Cannon is generated
 - **THEN** its base damage stat is 54 (24 times 1.72 times 1.32, rounded)
 
 #### Scenario: Worked values
-- **WHEN** Rebar Halberds (damage 24), Shock Batons (damage 9) and Utility Coats (retention 20) of tiers 1, 3, 5 and 6 are generated
+- **WHEN** Rebar Pole-Cannons (damage 24), Shock Batons (damage 9) and Utility Coats (retention 20) of tiers 1, 3, 5 and 6 are generated
 - **THEN** at level 1 the halberd is 24, 32, 45, 56 and the coat 20, 26, 38, 47; at level 5 the halberd is 41, 54, 78, 97 and the baton 15, 20, 29, 36; at level 10 the halberd is 63, 83, 118, 148 and the coat 52, 69, 99, 123; at level 20 the halberd is 106, 140, 199, 249 and the baton 40, 53, 75, 93
 
 #### Scenario: Level clamp
@@ -20,7 +20,7 @@ The base damage, armour and retention of an item SHALL be the base definition's 
 - **THEN** its level is 99 and its stats use level 99
 
 #### Scenario: Fixed stats do not scale
-- **WHEN** a Rebar Halberd of any level is generated
+- **WHEN** a Rebar Pole-Cannon of any level is generated
 - **THEN** its attack speed stat is -25 and its splatter stat is 10
 
 ### Requirement: Calibration raises base stats
@@ -46,7 +46,7 @@ Each calibration level SHALL add 6 percent of the base value of damage, armour a
 The stat sheet SHALL be the sum, over the six equipped items, of calibrated base stats, affix values and the stats of socketed gems. Every stat is added up unconditionally; percentage stats add together and are applied once. The player's maximum health SHALL be 100 plus the retention total, and maximum energy 100 plus the caffeine total. The sheet SHALL be recomputed after any equipment, socket or calibration change.
 
 #### Scenario: Sum of four items
-- **WHEN** a Rebar Halberd, Utility Coat, Plastic Visor and Rubber Treads, all level 1 tier 1, are equipped
+- **WHEN** a Rebar Pole-Cannon, Utility Coat, Plastic Visor and Rubber Treads, all level 1 tier 1, are equipped
 - **THEN** the sheet shows damage 24, armour 14, retention 20, detection 1, move speed 3, attack speed -25, splatter 10 and maximum health 120
 
 #### Scenario: Health rises with retention

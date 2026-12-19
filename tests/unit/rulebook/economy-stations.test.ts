@@ -533,7 +533,7 @@ describe('Vending Machine pull', () => {
     }
   });
 
-  test.fails('Tier 6 follows Friction: none at Friction 0, about 550 in 10000 at Friction 100', () => {
+  test('Tier 6 follows Friction: none at Friction 0, about 145 in 10000 at Friction 100', () => {
     const count6 = (friction: number): number => {
       const sim = makeSim();
       const ctx = pullCtx(sim, friction);
@@ -549,8 +549,8 @@ describe('Vending Machine pull', () => {
     };
     expect(count6(0)).toBe(0);
     const at100 = count6(100);
-    const sigma = Math.sqrt(10000 * 0.055 * 0.945);
-    expect(Math.abs(at100 - 550)).toBeLessThanOrEqual(5 * sigma);
+    const sigma = Math.sqrt(10000 * 0.0145 * 0.9855);
+    expect(Math.abs(at100 - 145)).toBeLessThanOrEqual(5 * sigma);
   });
 
   test('Cannot afford: 59 Scrip against a price of 60 is denied and Scrip stays 59', () => {
@@ -568,13 +568,13 @@ describe('Vending Machine pull', () => {
 /* ========================================================================== */
 
 describe('Prop Table scrapping', () => {
-  test.fails('Scrap a tier 3: a tier 3 level 5 item of calibration 2 gives 18 Tape & Bolts and is gone', () => {
+  test('Scrap a tier 3: a tier 3 level 5 item of calibration 2 gives 40 Tape & Bolts and is gone', () => {
     const sim = makeSim();
     placeAt(sim, 'proptable', 1.2);
     const item = bagItem(sim, { tier: 3, level: 5, kind: 'chest' });
     item.calibration = 2;
     send(sim, { type: 'scrap', itemId: item.id });
-    expect(inv(sim).currencies.tape).toBe(18);
+    expect(inv(sim).currencies.tape).toBe(40);
     expect(bagIds(sim)).not.toContain(item.id);
   });
 

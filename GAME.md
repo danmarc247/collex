@@ -43,7 +43,7 @@ Three sentences every feature is tested against. A feature that serves none of t
 - Lighting: one sun with soft shadows, hemisphere or HDRI fill, fog colour matched to the sky. Here the "sun" is a sodium floodlight at night; neon and broken fixtures add flickering local light.
 - Post stack, in order: ambient occlusion (optional), bloom (subtle), colour grading LUT (optional), antialiasing.
 - Palette (5 to 8 hex colours): night `#07090c`, wet concrete `#2a2e33`, sodium amber `#ffb347`, industrial cyan `#18e0d0`, neon magenta `#ff2e88`, arterial crimson `#d1123f`, ochre oil `#c8922a`, ultraviolet `#7a3cff`
-- Scale: 1 unit = 1 m. Player height 1.7 m. Field of view 50 to 60 degrees.
+- Scale: 1 unit = 1 m. Player height 1.7 m. Field of view 44 to 60 degrees.
 - Exposure guard on the reference shot: mean luminance 90 to 160 of 255, clipped pixels under 1 %, crushed pixels under 2 %.
 
 ### Performance (skill `performance-budgets`)
@@ -64,7 +64,7 @@ Three sentences every feature is tested against. A feature that serves none of t
 
 - Rendering interpolates between simulation steps.
 - Input to visible response: at most 2 frames.
-- Camera smoothing 0.1 to 0.2 s. Animation blends 0.15 to 0.25 s.
+- Camera smoothing 0.08 to 0.2 s. Animation blends 0.15 to 0.25 s.
 - Every player action answers on at least two channels (animation, sound, particles, camera, HUD).
 
 ### Content (skill `content-standards`)

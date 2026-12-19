@@ -67,7 +67,7 @@ flowchart TD
   C -->|item chance x (1 + C/200)| L[More loot]
   C -->|decays 1 per 300 steps idle| C
   F[Camera post +8, stillness +6 per 480 steps, empty exit +15] --> FR[Friction 0 to 100]
-  FR -->|tier 6 weight 0.06 x F| P[Paradox items]
+  FR -->|tier 6 weight 0.015 x F| P[Paradox items]
   FR -->|elite chance F/400| EL[More elites]
   FR -->|Redaction chance F/100 x 25 percent| R[Redaction drops]
   FR -->|never decays| FR

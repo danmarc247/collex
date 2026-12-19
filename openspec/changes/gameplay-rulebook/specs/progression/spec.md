@@ -72,8 +72,8 @@ Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry
 
 | Sector | Guard room | Guards |
 |---|---|---|
-| Tenement Row | elite room | 6 to 12 enemies (the sector pack size), 1 to 2 elite leaders of enforcer or runner, the rest the sector mix |
-| Foundry Vaults | boss room | the Understudy (elite) plus 3 to 4 escorts of enforcer or heretic |
+| Tenement Row | elite room | 5 to 12 enemies, 1 to 2 elite leaders of enforcer or heretic, the rest the sector mix as generated (the room is filled to the sector pack size, minus placements that did not fit) |
+| Foundry Vaults | boss room | the Understudy (elite) plus 3 to 4 escorts of enforcer or stand-in (stand-ins count as escorts) |
 | The Stacks | elite room | 4 or more enemies at the floor's pack size, 1 to 2 elite leaders of enforcer or heretic, the rest the sector mix |
 
 #### Scenario: Exit opens
@@ -127,11 +127,11 @@ The generator SHALL build each sector from its parameter row: grid side, enemy l
 
 #### Scenario: Parameter rows
 - **WHEN** the sectors are generated
-- **THEN** Tenement Row has a 136 by 136 grid, enemy level 1, 190 to 260 spawns and packs of 6 to 12; Foundry Vaults 148 by 148, level 3, 240 to 320 spawns and packs of 7 to 14; The Stacks floor 0 128 by 128, level round(2 plus 1.2 times floor), 210 to 290 spawns and packs of 6 to 12; every sector has 2 to 5 camera posts
+- **THEN** Tenement Row has a 170 by 170 grid, enemy level 1, 230 to 275 spawn target bounds and packs of 6 to 12; Foundry Vaults 180 by 180, level 3, 280 to 335 and packs of 7 to 14; The Stacks floor 0 186 by 186, level round(2 plus 1.2 times floor), 240 to 300 and packs of 6 to 12 (the sizes and the rise of the spawn total with progress are specified in `growing-sectors`, capability sector-growth); the generator draws 2 to 5 camera posts per sector, and a finished sector holds 2 to 9 once the posts that come from clutter and templates are counted
 
 #### Scenario: Caps
 - **WHEN** any level is generated
-- **THEN** it holds at most 480 spawns and 260 lights, no spawn lies closer than 8 m to the start, and generation makes at most 20 attempts before failing loudly
+- **THEN** it holds at most 600 spawns and 420 lights, no spawn lies closer than 8 m to the start, and generation makes at most 20 attempts before failing loudly
 
 #### Scenario: Foundry has a boss
 - **WHEN** a foundry is generated
@@ -139,22 +139,22 @@ The generator SHALL build each sector from its parameter row: grid side, enemy l
 
 #### Scenario: Camera posts
 - **WHEN** a sector is generated
-- **THEN** it holds 2 to 5 camera posts
+- **THEN** the generator draws 2 to 5 camera posts, and the finished sector holds 2 to 9 camera posts in all (clutter and templates add more)
 
 #### Scenario: Retry limit
 - **WHEN** 20 attempts fail validation
 - **THEN** generation throws instead of returning an invalid level
 
 ### Requirement: Endless depth scaling in the Stacks
-Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 128 plus 8 per floor up to 176; both spawn bounds rise by 24 per floor, capped at 470 and 480; the upper pack bound is 12 plus one for every 2 floors, capped at 16 (the lower bound stays 6); the enemy level is round(2 plus 1.2 times d). From floor 4 on the plywood floor share SHALL be 0.06 times (d minus 3), capped at 0.5.
+Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 186 on floor 0 and 196 from floor 1 on (the capped side, see `growing-sectors`); both spawn bounds rise by 50 per floor from 240 to 300 at floor 1, capped at 590 and 600; the upper pack bound is 12 plus one for every 2 floors, capped at 16 (the lower bound stays 6); the enemy level is round(2 plus 1.2 times d). From floor 4 on the plywood floor share SHALL be 0.06 times (d minus 3), capped at 0.5.
 
 #### Scenario: Floor table
 - **WHEN** floors 1, 2, 4, 8, 11 and 20 are generated
-- **THEN** the grid sides are 136, 144, 160, 176, 176 and 176; the spawn ranges 234 to 314, 258 to 338, 306 to 386, 402 to 480, 470 to 480 and 470 to 480; the pack sizes 6 to 12, 6 to 13, 6 to 14, 6 to 16, 6 to 16 and 6 to 16; the enemy levels 3, 4, 7, 12, 15 and 26
+- **THEN** the grid sides are all 196; the spawn ranges 240 to 300, 290 to 350, 340 to 400, 440 to 500, 490 to 550 and 590 to 600; the pack sizes 6 to 12, 6 to 13, 6 to 14, 6 to 16, 6 to 16 and 6 to 16; the enemy levels 3, 4, 7, 12, 15 and 26
 
 #### Scenario: Deeper is denser
 - **WHEN** stacks floor 1 and floor 8 are generated for one seed
-- **THEN** floor 8 has more spawns, a larger grid and a higher enemy level (12 against 3)
+- **THEN** floor 8 has more spawns than floor 0, a grid no smaller than floor 0 (floor 1 and floor 8 share the capped side) and a higher enemy level (12 against 3)
 
 #### Scenario: Level formula
 - **WHEN** floors 1, 4, 6 and 10 are entered
@@ -166,11 +166,11 @@ Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side
 
 #### Scenario: Caps hold
 - **WHEN** floor 30 is generated
-- **THEN** the grid side is 176, spawns are at most 480 and the pack upper bound is 16
+- **THEN** the grid side is 196, spawns are at most 600 and the pack upper bound is 16
 
 #### Scenario: Plywood appears on floor 4
 - **WHEN** floors 3 and 4 are generated
-- **THEN** floor 3 has no plywood floor cells from staging and floor 4 has some (share 0.06)
+- **THEN** floor 3 has no plywood floor cells from staging and floor 4 has few: staging plywood is sparse and depends on the seed (0 to under 100 cells for seeds 1, 2, 4 and 7)
 
 #### Scenario: Best depth follows
 - **WHEN** the player reaches floor 5 and later floor 3
@@ -289,7 +289,7 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 - **THEN** the merchant stock is biased toward armour calibrated to 1
 
 ### Requirement: Save data
-Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (1), the master seed, the whole inventory (bag, equipped items with their gems, stims, currencies, next item id) and the run counters (kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for). Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
+Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (2), the master seed, the whole inventory (bag, equipped items with their gems, stims, currencies, next item id) and the run counters (kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for). Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read

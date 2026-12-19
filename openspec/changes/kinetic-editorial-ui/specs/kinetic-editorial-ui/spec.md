@@ -15,7 +15,7 @@ The title dialog SHALL render `.logo` in `Bodoni Moda` (`4.5rem` max, weight `40
 - **THEN** prior GSAP tweens on that dialog are killed cleanly without stacked transforms or stuck opacity
 
 ### Requirement: Subtle menu and shop micro-glitch
-Non-title dialogs (`.dlg:not(.dlg-title-screen)`) SHALL play a brief `190 ms` horizontal settle (`collex-menu-glitch-in`) on open, and menu/shop/debug buttons SHALL apply a subtle `±0.6 px` arterial-crimson (`#FF2442`) and electric-cyan (`#18E0D0`) hover text-shadow plus a `2 px` cyan focus rail. Title screen and HUD combat counters SHALL omit this micro-glitch.
+Non-title dialogs (`.dlg:not(.dlg-title-screen)`) SHALL play a brief `160 ms` horizontal settle (`collex-menu-glitch-in`) on open, and menu/shop/debug buttons SHALL apply a subtle `±0.6 px` arterial-crimson (`#FF2442`) and electric-cyan (`#18E0D0`) hover text-shadow plus a `2 px` cyan focus rail. Title screen and HUD combat counters SHALL omit this micro-glitch.
 
 #### Scenario: Micro-glitch suppressed under reduced motion
 - **WHEN** `.hud` carries `.reduced-motion` or `@media (prefers-reduced-motion: reduce)` is active

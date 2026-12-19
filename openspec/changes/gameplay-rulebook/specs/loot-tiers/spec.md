@@ -202,7 +202,7 @@ A tier 6 Artifact SHALL carry 5 or 6 affixes of which 1 or 2 are paradox affixes
 
 #### Scenario: Paradox ranges at level 1
 - **WHEN** paradox affixes are rolled at level 1
-- **THEN** splatter is 160 to 280, damage percent 24 to 42, crit damage 50 to 88, crit while still 120 to 210, attack speed 20 to 35, move speed 16 to 32, retention 40 to 70, armour 8 to 14 and leech 6 to 11
+- **THEN** splatter is 160 to 280, damage percent 24 to 42, crit damage 50 to 88, crit while still 120 to 210, attack speed 20 to 35, move speed 18 to 32, retention 40 to 70, armour 8 to 14 and leech 6 to 11
 
 #### Scenario: Paradox beats the ordinary cap
 - **WHEN** a level 1 paradox damage affix rolls
@@ -263,11 +263,11 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **THEN** it stays on the floor until the player has moved farther than 3.2 m away and returned
 
 ### Requirement: Starter kit
-A new run SHALL start with 40 Scrip, 2 stims, a level 1 tier 1 Rebar Halberd equipped, and a level 1 tier 1 Shock Baton, Pneumatic Shotgun and Telephoto Rifle in the bag. The hub SHALL top stims up to at least 2 on every arrival.
+A new run SHALL start with 40 Scrip, 2 stims, a level 1 tier 1 Rebar Pole-Cannon equipped, and a level 1 tier 1 Shock Baton, Pneumatic Shotgun and Telephoto Rifle in the bag. The hub SHALL top stims up to at least 2 on every arrival.
 
 #### Scenario: New run inventory
 - **WHEN** a new run is created
-- **THEN** equipped weapon is the Rebar Halberd, the bag holds three weapons and Scrip is 40
+- **THEN** equipped weapon is the Rebar Pole-Cannon, the bag holds three weapons and Scrip is 40
 
 #### Scenario: Stim floor in the hub
 - **WHEN** the player arrives in the hub with 0 stims

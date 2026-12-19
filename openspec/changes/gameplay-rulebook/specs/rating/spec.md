@@ -201,7 +201,7 @@ Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0:
 - **THEN** its amount is 3
 
 ### Requirement: Interface decay labels
-The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak). The Friction label SHALL always read FRICTION.
+The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak). The Friction label SHALL always read ENTROPY (the HUD names Friction ENTROPY; the meter text for the rating itself is unchanged).
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read
@@ -210,23 +210,23 @@ The HUD SHALL name its bars and marks from the interface decay value (0 to 1, va
 | Decay | Health label | Energy label | Compliance label | Minimap | Damage number prefix |
 |---|---|---|---|---|---|
 | below 0.35 | INTEGRITY | STAMINA | RATING | shapes | none |
-| 0.35 to below 0.6 | INTEGRITY | CAFFEINE | RATING | shapes | none |
-| 0.6 up to and including 0.8 | RETENTION | CAFFEINE | COMPLIANCE | shapes | none |
-| above 0.8 | AUDIENCE RETENTION | CAFFEINE / ADRENALINE | COMPLIANCE DELTA | stage marks | "Δc " |
+| 0.35 to below 0.6 | INTEGRITY | STAMINA | RATING | shapes | none |
+| 0.6 up to and including 0.8 | COHERENCE | STAMINA | SYNC | shapes | none |
+| above 0.8 | CHASSIS COHERENCE | NEURAL LOAD | SYNC DRIFT | stage marks | "Δ " |
 
-Stage marks at high decay: enemy [X], elite [SLATE], drop [CUE], station [KEY LIGHT], exit [EXIT LEFT]. A scanline and jitter overlay SHALL appear above decay 0.05, with jitter only above 0.5 and never with reduced motion.
+Stage marks at high decay: enemy [TGT], elite [PRIME], drop [CACHE], station [NODE], exit [GATE]. A scanline and jitter overlay SHALL appear above decay 0.05, with jitter only above 0.5 and never with reduced motion.
 
 #### Scenario: Labels leak
 - **WHEN** decay is above 0.8
-- **THEN** the health label reads AUDIENCE RETENTION
+- **THEN** the health label reads CHASSIS COHERENCE
 
 #### Scenario: Boundaries
 - **WHEN** decay is 0.8 exactly and then 0.81
-- **THEN** the health labels are RETENTION and AUDIENCE RETENTION
+- **THEN** the health labels are COHERENCE and CHASSIS COHERENCE
 
 #### Scenario: Slip at 0.35
 - **WHEN** decay is 0.34 and then 0.35
-- **THEN** the energy labels are STAMINA and CAFFEINE
+- **THEN** the energy labels are both STAMINA (the energy label changes to NEURAL LOAD only above 0.8)
 
 #### Scenario: Clamp and garbage
 - **WHEN** decay is -3, 7 or not a number
@@ -234,7 +234,7 @@ Stage marks at high decay: enemy [X], elite [SLATE], drop [CUE], station [KEY LI
 
 #### Scenario: Marks at high decay
 - **WHEN** decay is 0.9 and an elite is on the minimap
-- **THEN** its dot is the text [SLATE]
+- **THEN** its dot is the text [PRIME]
 
 #### Scenario: Reduced motion
 - **WHEN** decay is 0.7 and reduced motion is on

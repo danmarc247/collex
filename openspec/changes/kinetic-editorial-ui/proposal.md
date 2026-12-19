@@ -6,7 +6,7 @@ Collex pairs clinical Swiss telemetry (`Inter` + `IBM Plex Mono`, 1 px hairlines
 
 - Specify **Logarithmic Editorial Typography & GSAP Choreography** (`src/engine/gsapUi.ts`): `Bodoni Moda` `.logo` character split & blur-clear reveal, `.wave-glyph`, `.tagline` tracking collapse, staggered menu buttons, dialog reveals (`animateDialogReveal`), Zone place banners (`animatePlaceBanner`), and kill-streak pulses (`animateStreakPulse`) using `expo.out` (`cubic-bezier(0.16, 1, 0.3, 1)`).
 - Specify **Motion Panel Reveals** (`src/engine/motion.ts`) and **Reduced-Motion / `?test=1` Bypass** so interactive controls remain immediately focusable and deterministic in test mode.
-- Specify **Subtle Menu & Shop Micro-Glitch** (`src/game/hud/hud.css`): brief `190 ms` `collex-menu-glitch-in` entrance on non-title dialogs and subtle `±0.6 px` crimson/cyan hover chromatic split, suppressed under `.reduced-motion` and `@media (prefers-reduced-motion: reduce)`.
+- Specify **Subtle Menu & Shop Micro-Glitch** (`src/game/hud/hud.css`): brief `160 ms` `collex-menu-glitch-in` entrance on non-title dialogs and subtle `±0.6 px` crimson/cyan hover chromatic split, suppressed under `.reduced-motion` and `@media (prefers-reduced-motion: reduce)`.
 - Specify **Pixel-Glitch Zone Warp Transitions** (`src/engine/look.ts`): TSL `uFade`-driven `64×36` horizontal scan-slice pixelation and `rgbShift` pulse (`warpPulse`) active strictly during Zone transitions (`uFade` in `(0, 1)`) with zero resting chromatic blur (`uFade = 0`).
 
 ## Capabilities

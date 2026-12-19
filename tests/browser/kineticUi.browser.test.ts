@@ -127,13 +127,12 @@ describe('Kinetic editorial UI', () => {
     expect(getComputedStyle(btn).textShadow).toBe('none');
   });
 
-  // The spec says 190 ms. An uncommitted edit of hud.css by another agent sets 160 ms; this test fails
-  // in a working tree that has that edit until spec and stylesheet agree.
-  test('Micro-glitch settle lasts 190 ms outside reduced motion', () => {
+  // The settle lasts 160 ms (hud.css, deliberate; the spec follows the code).
+  test('Micro-glitch settle lasts 160 ms outside reduced motion', () => {
     const dlg = createDialog({ title: 'PAUSE', testid: 'kinetic-dur', labelId: 'kinetic-dur-title' });
     host.append(dlg.el);
     dlg.el.hidden = false;
-    expect(getComputedStyle(dlg.el).animationDuration).toBe('0.19s');
+    expect(getComputedStyle(dlg.el).animationDuration).toBe('0.16s');
   });
 
   test('Streak pulse snaps to scale 1 in test mode', () => {

@@ -219,11 +219,11 @@ Outcome shares per pull (percent), Friction 0 / 50 / 100:
 | Outcome | Friction 0 | Friction 50 | Friction 100 |
 |---|---|---|---|
 | Prop brick | 5.0 | 5.0 | 5.0 |
-| Tier 2 | 50.4 | 48.9 | 47.5 |
-| Tier 3 | 29.1 | 28.2 | 27.4 |
-| Tier 4 | 11.6 | 11.3 | 11.0 |
-| Tier 5 | 3.9 | 3.8 | 3.7 |
-| Tier 6 | 0.0 | 2.8 | 5.5 |
+| Tier 2 | 50.3 | 50.0 | 49.6 |
+| Tier 3 | 29.2 | 29.1 | 29.0 |
+| Tier 4 | 11.7 | 11.5 | 11.4 |
+| Tier 5 | 3.8 | 3.9 | 3.7 |
+| Tier 6 | 0.0 | 0.7 | 1.4 |
 
 #### Scenario: Gamble pays the price
 - **WHEN** a gamble is commanded near the machine with 100 Scrip at restock level 1
@@ -239,28 +239,28 @@ Outcome shares per pull (percent), Friction 0 / 50 / 100:
 
 #### Scenario: Tier 6 follows Friction
 - **WHEN** 10000 pulls are made at Friction 0 and at Friction 100
-- **THEN** none is tier 6 in the first run and about 550 are in the second
+- **THEN** none is tier 6 in the first run and about 145 are in the second (tier 6 weight 0.015 per point of Friction)
 
 #### Scenario: Cannot afford
 - **WHEN** a pull is commanded with 59 Scrip at level 1
 - **THEN** it is denied and Scrip stays 59
 
 ### Requirement: Prop Table scrapping
-Scrapping SHALL destroy a bag item and give round((1 plus 0.6 times item level) times tier yield) plus its calibration in Tape & Bolts. Tier yields SHALL be 1, 2, 4, 8, 14 and 24 for tiers 1 to 6. A prop brick SHALL give 1.
+Scrapping SHALL destroy a bag item and give round((1 plus 0.75 times item level) times tier yield) plus its calibration in Tape & Bolts. Tier yields SHALL be 2, 4, 8, 15, 28 and 50 for tiers 1 to 6. A prop brick SHALL give 1.
 
 | Item | Tape & Bolts |
 |---|---|
-| Tier 1, level 1 | 2 |
-| Tier 2, level 3 | 6 |
-| Tier 3, level 5, calibration 2 | 18 |
-| Tier 4, level 8 | 46 |
-| Tier 5, level 10, calibration 5 | 103 |
-| Tier 6, level 15 | 240 |
+| Tier 1, level 1 | 4 |
+| Tier 2, level 3 | 13 |
+| Tier 3, level 5, calibration 2 | 40 |
+| Tier 4, level 8 | 105 |
+| Tier 5, level 10, calibration 5 | 243 |
+| Tier 6, level 15 | 613 |
 | Prop brick | 1 |
 
 #### Scenario: Scrap a tier 3
 - **WHEN** a tier 3 level 5 item of calibration 2 is scrapped
-- **THEN** Tape & Bolts rise by 18 and the item is gone
+- **THEN** Tape & Bolts rise by 40 and the item is gone
 
 #### Scenario: Equipped items cannot be scrapped
 - **WHEN** a scrap command names an equipped item

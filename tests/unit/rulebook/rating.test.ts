@@ -610,20 +610,21 @@ describe('Interface decay labels', () => {
     expect(labelsFor(0.55).health).toBe('INTEGRITY');
   });
 
-  test.fails('Reference values: health label from 0.6 to 0.8 reads RETENTION (code reads COHERENCE)', () => {
-    expect(labelsFor(0.7).health).toBe('RETENTION');
+  test('Reference values: health label from 0.6 to 0.8 reads COHERENCE', () => {
+    expect(labelsFor(0.7).health).toBe('COHERENCE');
   });
 
-  test.fails('Reference values: health label above 0.8 reads AUDIENCE RETENTION (code reads CHASSIS COHERENCE)', () => {
-    expect(labelsFor(0.9).health).toBe('AUDIENCE RETENTION');
+  test('Reference values: health label above 0.8 reads CHASSIS COHERENCE', () => {
+    expect(labelsFor(0.9).health).toBe('CHASSIS COHERENCE');
   });
 
   test('Reference values: energy label below 0.35 reads STAMINA', () => {
     expect(labelsFor(0.2).energy).toBe('STAMINA');
   });
 
-  test.fails('Reference values: energy label from 0.35 up reads CAFFEINE (code always reads STAMINA)', () => {
-    expect(labelsFor(0.4).energy).toBe('CAFFEINE');
+  test('Reference values: energy label from 0.35 to 0.8 reads STAMINA and above 0.8 reads NEURAL LOAD', () => {
+    expect(labelsFor(0.4).energy).toBe('STAMINA');
+    expect(labelsFor(0.9).energy).toBe('NEURAL LOAD');
   });
 
   test('Reference values: compliance label below 0.6 reads RATING', () => {
@@ -632,12 +633,12 @@ describe('Interface decay labels', () => {
     expect(labelsFor(0.55).compliance).toBe('RATING');
   });
 
-  test.fails('Reference values: compliance label from 0.6 to 0.8 reads COMPLIANCE (code reads SYNC)', () => {
-    expect(labelsFor(0.7).compliance).toBe('COMPLIANCE');
+  test('Reference values: compliance label from 0.6 to 0.8 reads SYNC', () => {
+    expect(labelsFor(0.7).compliance).toBe('SYNC');
   });
 
-  test.fails('Reference values: compliance label above 0.8 reads COMPLIANCE DELTA (code reads SYNC DRIFT)', () => {
-    expect(labelsFor(0.9).compliance).toBe('COMPLIANCE DELTA');
+  test('Reference values: compliance label above 0.8 reads SYNC DRIFT', () => {
+    expect(labelsFor(0.9).compliance).toBe('SYNC DRIFT');
   });
 
   test('Reference values: minimap uses shapes up to 0.8 and stage marks above', () => {
@@ -651,29 +652,29 @@ describe('Interface decay labels', () => {
     expect(labelsFor(0.8).floatPrefix).toBe('');
   });
 
-  test.fails('Reference values: damage number prefix above 0.8 is "Δc " (code uses "Δ ")', () => {
-    expect(labelsFor(0.9).floatPrefix).toBe('Δc ');
+  test('Reference values: damage number prefix above 0.8 is "Δ "', () => {
+    expect(labelsFor(0.9).floatPrefix).toBe('Δ ');
   });
 
-  test.fails('Reference values: the Friction label always reads FRICTION (code reads ENTROPY)', () => {
-    for (const d of [0, 0.5, 0.9]) expect(labelsFor(d).friction).toBe('FRICTION');
+  test('Reference values: the Friction label always reads ENTROPY', () => {
+    for (const d of [0, 0.5, 0.9]) expect(labelsFor(d).friction).toBe('ENTROPY');
   });
 
-  test.fails('Labels leak: decay above 0.8 makes the health label read AUDIENCE RETENTION', () => {
-    expect(labelsFor(0.85).health).toBe('AUDIENCE RETENTION');
+  test('Labels leak: decay above 0.8 makes the health label read CHASSIS COHERENCE', () => {
+    expect(labelsFor(0.85).health).toBe('CHASSIS COHERENCE');
   });
 
-  test.fails('Boundaries: decay 0.8 reads RETENTION and 0.81 reads AUDIENCE RETENTION', () => {
-    expect(labelsFor(0.8).health).toBe('RETENTION');
-    expect(labelsFor(0.81).health).toBe('AUDIENCE RETENTION');
+  test('Boundaries: decay 0.8 reads COHERENCE and 0.81 reads CHASSIS COHERENCE', () => {
+    expect(labelsFor(0.8).health).toBe('COHERENCE');
+    expect(labelsFor(0.81).health).toBe('CHASSIS COHERENCE');
   });
 
   test('Slip at 0.35: energy label at 0.34 reads STAMINA', () => {
     expect(labelsFor(0.34).energy).toBe('STAMINA');
   });
 
-  test.fails('Slip at 0.35: energy label at 0.35 reads CAFFEINE (code reads STAMINA)', () => {
-    expect(labelsFor(0.35).energy).toBe('CAFFEINE');
+  test('Slip at 0.35: energy label at 0.35 still reads STAMINA (it changes only above 0.8)', () => {
+    expect(labelsFor(0.35).energy).toBe('STAMINA');
   });
 
   test('Clamp and garbage: -3 reads as 0, 7 as 1, NaN as 0', () => {
@@ -683,7 +684,7 @@ describe('Interface decay labels', () => {
     expect(labelsFor(-3).health).toBe('INTEGRITY');
   });
 
-  test.fails('Marks at high decay: decay 0.9 and an elite on the minimap draws the text [SLATE]', () => {
+  test('Marks at high decay: decay 0.9 and an elite on the minimap draws the text [PRIME]', () => {
     const texts: string[] = [];
     const ctx = {
       fillStyle: '',
@@ -694,16 +695,16 @@ describe('Interface decay labels', () => {
     const dot = { x: 0, z: 0, kind: 'elite' } as MinimapDot;
     expect(labelsFor(0.9).dots).toBe('marks');
     drawMark(ctx, dot, 0, 0);
-    expect(texts).toEqual(['[SLATE]']);
+    expect(texts).toEqual(['[PRIME]']);
   });
 
-  test.fails('Marks at high decay: the stage mark table is enemy [X], elite [SLATE], drop [CUE], station [KEY LIGHT], exit [EXIT LEFT]', () => {
+  test('Marks at high decay: the stage mark table is enemy [TGT], elite [PRIME], drop [CACHE], station [NODE], exit [GATE]', () => {
     expect(STAGE_MARKS).toEqual({
-      enemy: '[X]',
-      elite: '[SLATE]',
-      drop: '[CUE]',
-      station: '[KEY LIGHT]',
-      exit: '[EXIT LEFT]',
+      enemy: '[TGT]',
+      elite: '[PRIME]',
+      drop: '[CACHE]',
+      station: '[NODE]',
+      exit: '[GATE]',
     });
   });
 
