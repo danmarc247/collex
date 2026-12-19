@@ -1,26 +1,19 @@
 /**
- * Wall material: wet poured concrete, dark tops with a cold edge line, line-of-sight cut-out.
- *
- * - Sides: concrete_wall scan in wall-space UVs (metres along, metres up), grime toward the
- *   base, vertical wet streaks from the top (darker and glossier).
- *   Detailed tiers add formwork panel seams and tie holes as extra relief.
- * - Tops: near-black (seen from above they would otherwise read as floor) with a thin cool
- *   highlight along edges that face the playfield, so the layout reads at a glance.
- * - Fade: fragments in a tube around the camera-to-focus line dissolve with a screen-door
- *   dither (opaque material, no sorting). Shadows ignore the fade.
+ * Regional hex wall material: adapts completely to the active TilesetSpec (14 distinct architectural
+ * looks grounded in style-refs/) while preserving line-of-sight dither cutout for walls hiding K-04.
  */
 import {
   attribute,
   bool,
-  cameraPosition,
+  cos,
   float,
   fract,
   max,
   mix,
   mx_noise_float,
   normalLocal,
-  normalMap,
   positionWorld,
+  sin,
   smoothstep,
   step,
   texture,
@@ -32,100 +25,272 @@ import {
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { ditherKeep } from '../../../../engine/fx/dither';
-import { lineOfSightFade } from '../../../../engine/fx/lineOfSight';
-import type { FloatNode } from '../../../../engine/fx/tsl';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
+
+/**
+ * 1 when the world point lies in the camera-to-focus corridor (close to the focus and on the
+ * camera side of it), 0 elsewhere.
+ */
+function occluding(wp: Vec3Node, u: LevelUniforms): FloatNode {
+  const toCam = vec2(sin(u.azimuth), cos(u.azimuth));
+  const rel = vec2(wp.x.sub(u.focus.x), wp.z.sub(u.focus.z));
+  const ahead = rel.dot(toCam);
+  const across = rel.x.mul(toCam.y).sub(rel.y.mul(toCam.x)).abs();
+  const inFront = smoothstep(float(0.3), float(WALLS.fadeInner), ahead).mul(
+    smoothstep(float(WALLS.fadeOuter + 1.5), float(WALLS.fadeOuter), ahead),
+  );
+  const narrow = smoothstep(float(WALLS.fadeOuter), float(WALLS.fadeInner), across);
+  return inFront.mul(narrow).mul(step(float(WALLS.focusHeight * 0.55), wp.y));
+}
 
 export function createWallMaterial(
   maps: SurfaceMaps,
   u: LevelUniforms,
   detail: boolean,
+  tileset?: TilesetSpec,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
-  mat.name = 'walls';
+  mat.name = `walls-${tileset?.id ?? 'default'}`;
   const y = positionWorld.y;
   const isTop = step(0.5, normalLocal.y);
   const side = float(1).sub(isTop);
   const wuv = uv();
   const uvT = wuv.div(maps.tile);
 
-  const tint = new THREE.Color(WALLS.tint);
-  const base = tintedAlbedo(maps.color, uvT, tint, WALLS.contrast);
+  const tint = new THREE.Color(tileset?.wallTint ?? WALLS.tint);
+  const prim = new THREE.Color(tileset?.primaryAccent ?? 0xffffff);
+  const sec = new THREE.Color(tileset?.secondaryAccent ?? 0xff2442);
+  const primV = vec3(prim.r, prim.g, prim.b);
+  const secV = vec3(sec.r, sec.g, sec.b);
+
+  const base = tintedAlbedo(maps.color, uvT, tint, tileset?.whiteMode ? 0.45 : WALLS.contrast);
   const orm = texture(maps.orm, uvT);
 
-  // Grime toward the base, wet streaks from the top.
-  const grime = mix(float(1 - WALLS.grime), float(1), smoothstep(0.0, 1.3, y));
+  // Grime toward the base, wet streaks from the top (suppressed on clean white biomes).
+  const grimeAmt = tileset?.whiteMode ? 0.12 : WALLS.grime;
+  const grime = mix(float(1 - grimeAmt), float(1), smoothstep(0.0, 1.3, y));
   const streakNoise = mx_noise_float(vec2(wuv.x.mul(5.5), y.mul(0.35)))
     .mul(0.5)
     .add(0.5);
   const streak = smoothstep(0.55, 0.85, streakNoise)
     .mul(smoothstep(0.2, 2.2, y))
-    .mul(WALLS.streaks);
+    .mul(tileset?.whiteMode ? 0.1 : WALLS.streaks);
+
   let relief: FloatNode = float(0);
   if (detail) {
-    // Formwork panels 2.4 x 1.2 m: dark seams and a grid of tie holes.
     const pu = fract(wuv.x.div(2.4));
     const pv = fract(y.div(1.2));
     const seam = max(
       smoothstep(0.012, 0.0, pu.min(pu.oneMinus())),
       smoothstep(0.02, 0.0, pv.min(pv.oneMinus())),
     );
-    const tu = fract(wuv.x.div(0.6)).sub(0.5);
-    const tv = fract(y.div(0.6)).sub(0.5);
-    const tie = smoothstep(0.05, 0.03, vec2(tu, tv).length());
-    relief = max(seam.mul(0.7), tie.mul(0.8));
+    relief = seam.mul(tileset?.whiteMode ? 0.35 : 0.65);
   }
   const sideColor = base
     .mul(grime)
-    .mul(float(1).sub(streak.mul(0.6)))
-    .mul(float(1).sub(relief.mul(0.6)));
+    .mul(float(1).sub(streak.mul(0.55)))
+    .mul(float(1).sub(relief.mul(0.55)));
 
-  // Top: gritty rain-darkened hexagonal concrete slab with a subtle wet steel bevel along exposed edges.
+  // Top: regional hex concrete/ink cap with subtle bevel along exposed edges.
   const e = attribute('aExpose', 'vec4');
-  const edge = smoothstep(0.88, 0.99, e.x).mul(0.5);
+  const edge = smoothstep(0.88, 0.99, e.x).mul(
+    tileset?.wallMode === 'cad_wireframe' || tileset?.wallMode === 'vellum_ink' ? 0.92 : 0.48,
+  );
   const innerLine = smoothstep(0.72, 0.82, e.x).mul(smoothstep(0.88, 0.82, e.x));
-  const topNoise = mx_noise_float(positionWorld.xz.mul(0.85)).mul(0.28).add(0.82);
-  const top = new THREE.Color(WALLS.topColor);
-  const edgeCol = new THREE.Color(WALLS.edgeColor);
+  const topNoise = mx_noise_float(positionWorld.xz.mul(0.85)).mul(0.22).add(0.86);
+  const top = new THREE.Color(tileset?.wallTopTint ?? WALLS.topColor);
+  const edgeCol = new THREE.Color(tileset?.wallEdgeTint ?? WALLS.edgeColor);
   const slabCol = vec3(top.r, top.g, top.b)
     .mul(topNoise)
-    .mul(float(1).sub(innerLine.mul(0.35)));
+    .mul(float(1).sub(innerLine.mul(0.32)));
   const topColor = mix(slabCol, vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(topNoise), edge);
 
-  // Syd Mead / Blade Runner recessed flickering neon conduit strip along wall mid-line (y ~ 1.45 m).
-  const stripBand = smoothstep(0.055, 0.012, y.sub(1.45).abs()).mul(side);
-  const segNoise = mx_noise_float(vec2(wuv.x.mul(0.55).floor(), positionWorld.z.mul(0.35)))
-    .mul(0.5)
-    .add(0.5);
-  const segOn = smoothstep(0.56, 0.62, segNoise);
-  const flick = smoothstep(
-    0.15,
-    0.85,
-    mx_noise_float(vec2(u.time.mul(6.5), segNoise.mul(31.7)))
+  // Per-tileset signature architectural wall shader emission (grounded in style-refs/).
+  const mode = tileset?.wallMode ?? 'corroded_conduit';
+  let emissive: Vec3Node = vec3(0, 0, 0);
+  const wp = positionWorld.xz;
+
+  if (mode === 'waterfall_projection') {
+    // ref-16.jpg: cascading vertical cyan light waterfalls + blooming magenta/gold particle clusters.
+    const fallUv = vec2(wuv.x.mul(3.4), y.mul(0.55).add(u.time.mul(0.65)));
+    const threads = smoothstep(0.42, 0.82, mx_noise_float(fallUv).mul(0.5).add(0.5));
+    const cluster = smoothstep(
+      0.54,
+      0.84,
+      mx_noise_float(vec2(wuv.x.mul(1.8), y.mul(1.8).sub(u.time.mul(0.12))))
+        .mul(0.5)
+        .add(0.5),
+    );
+    const goldMask = smoothstep(
+      0.62,
+      0.88,
+      mx_noise_float(vec2(wuv.x.mul(3.1).add(9.2), y.mul(2.4)))
+        .mul(0.5)
+        .add(0.5),
+    );
+    const bloomCol = mix(secV, vec3(1.0, 0.84, 0.25), goldMask);
+    const wallProj = primV.mul(threads.mul(0.75)).add(bloomCol.mul(cluster.mul(1.25)));
+    emissive = wallProj
+      .mul(side)
+      .mul(smoothstep(0.15, 0.7, y))
+      .mul(detail ? 1.15 : 0.7);
+  } else if (mode === 'scanline_monolith') {
+    // ref-09.jpg: monumental stark white/silver vertical-scanline / moire backlit panels.
+    const panelCell = fract(wuv.x.div(3.2));
+    const mullion = smoothstep(0.04, 0.08, panelCell).mul(smoothstep(0.04, 0.08, panelCell.oneMinus()));
+    const vBand = smoothstep(0.35, 0.65, y).mul(smoothstep(2.9, 2.5, y));
+    const scan = sin(wuv.x.mul(48)).mul(0.28).add(0.72);
+    const moire = sin(y.mul(5.5).add(u.time.mul(0.4)))
+      .mul(0.22)
+      .add(0.78);
+    const segOn = step(
+      0.45,
+      mx_noise_float(vec2(wuv.x.div(3.2).floor(), wp.y.mul(0.2)))
+        .mul(0.5)
+        .add(0.5),
+    );
+    emissive = primV.mul(mullion).mul(vBand).mul(scan).mul(moire).mul(segOn).mul(side).mul(1.35);
+  } else if (mode === 'cellular_media') {
+    // ref-31.jpg: raw concrete pillars + glowing floor-to-ceiling blue-white cellular LED media panels.
+    const cellN = mx_noise_float(vec2(wuv.x.mul(1.9), y.mul(1.9).add(u.time.mul(0.14)))).abs();
+    const membrane = smoothstep(0.16, 0.03, cellN);
+    const panelOn = step(
+      0.38,
+      mx_noise_float(vec2(wp.x.mul(0.22).floor(), wp.y.mul(0.22).floor()))
+        .mul(0.5)
+        .add(0.5),
+    );
+    const mediaGlow = mix(vec3(0.14, 0.42, 0.75), primV, membrane)
+      .mul(panelOn)
+      .mul(smoothstep(0.15, 0.5, y));
+    // Yellow industrial band on non-media concrete columns (ref-31 pillar "5").
+    const yellowBand = smoothstep(0.08, 0.02, y.sub(1.35).abs()).mul(float(1).sub(panelOn));
+    emissive = mediaGlow
+      .mul(0.95)
+      .add(secV.mul(yellowBand.mul(0.35)))
+      .mul(side);
+  } else if (mode === 'lilac_bloom') {
+    // ref-17.jpg: multi-panel backlit lilac/periwinkle/ice-white organic bloom walls.
+    const panel = fract(wuv.x.div(2.2));
+    const mullion = smoothstep(0.03, 0.06, panel).mul(smoothstep(0.03, 0.06, panel.oneMinus()));
+    const n1 = mx_noise_float(vec2(wuv.x.mul(4.8), y.mul(4.8).add(u.time.mul(0.08))))
       .mul(0.5)
-      .add(0.5),
-  );
-  const stripCol = mix(vec3(0.0, 0.94, 1.0), vec3(1.0, 0.68, 0.24), smoothstep(0.72, 0.82, segNoise));
-  const stripGlow = stripCol
-    .mul(stripBand)
-    .mul(segOn)
-    .mul(flick.mul(0.6).add(0.4))
-    .mul(detail ? 1.35 : 0);
+      .add(0.5);
+    const n2 = mx_noise_float(vec2(wuv.x.mul(9.2).add(5.3), y.mul(9.2)))
+      .mul(0.5)
+      .add(0.5);
+    const petals = smoothstep(0.42, 0.78, n1.mul(0.6).add(n2.mul(0.4)));
+    const col = mix(secV, primV, smoothstep(0.4, 0.8, n2));
+    emissive = mix(col, vec3(1, 1, 1), smoothstep(0.76, 0.92, n1))
+      .mul(petals)
+      .mul(mullion)
+      .mul(side)
+      .mul(1.25);
+  } else if (mode === 'triptych_white') {
+    // ref-19.jpg: blinding pure ice-white triptych screens divided by pitch-black mullions + faint violet rim.
+    const panel = fract(wuv.x.div(2.6));
+    const mullion = smoothstep(0.06, 0.09, panel).mul(smoothstep(0.06, 0.09, panel.oneMinus()));
+    const flock = smoothstep(
+      0.72,
+      0.86,
+      mx_noise_float(vec2(wuv.x.mul(3.5), y.mul(3.5).sub(u.time.mul(0.28))))
+        .mul(0.5)
+        .add(0.5),
+    );
+    const screen = primV
+      .mul(float(1).sub(flock.mul(0.85)))
+      .mul(mullion)
+      .mul(smoothstep(0.2, 0.45, y));
+    const violetTop = secV.mul(smoothstep(2.3, 2.9, y)).mul(0.55);
+    emissive = screen.mul(1.35).add(violetTop).mul(side);
+  } else if (mode === 'cad_wireframe') {
+    // ref-14.jpg + ref-23.jpg: matte #111 stepped vaults with crisp hairline white CAD wireframe edges.
+    const gx = fract(wuv.x.mul(1.613));
+    const gy = fract(y.mul(1.1));
+    const wire = max(
+      smoothstep(0.032, 0.008, gx.min(gx.oneMinus())),
+      smoothstep(0.032, 0.008, gy.min(gy.oneMinus())),
+    );
+    const topWire = smoothstep(0.92, 0.99, e.x).mul(isTop);
+    emissive = primV.mul(max(wire.mul(side), topWire)).mul(0.9);
+  } else if (mode === 'white_stipple' || mode === 'vellum_ink') {
+    // ref-20.jpg / ref-28.jpg: high-key alabaster/vellum walls — subtle tinted drafting accent, no dark glow.
+    const line = smoothstep(0.025, 0.005, fract(y.mul(1.4)).min(fract(y.mul(1.4)).oneMinus()));
+    emissive = primV.mul(line).mul(side).mul(0.18);
+  } else if (mode === 'cyanotype_wall') {
+    // ref-33.jpg: Prussian-blue walls with chalk-white exposed polygonal rim & photogram grain.
+    const rim = smoothstep(0.84, 0.98, e.x).mul(isTop);
+    const seam = smoothstep(0.04, 0.01, fract(wuv.x.mul(1.613)).min(fract(wuv.x.mul(1.613)).oneMinus())).mul(
+      side,
+    );
+    emissive = primV.mul(max(rim.mul(0.55), seam.mul(0.42)));
+  } else if (mode === 'synaptic_web' || mode === 'astrolabe_dark') {
+    // ref-27.jpg / ref-25.jpg: dark glossy walls laced with glowing white geometric/synaptic filaments.
+    const diag = fract(wuv.x.mul(0.85).add(y.mul(0.65)));
+    const filament = smoothstep(0.022, 0.004, diag.min(diag.oneMinus()));
+    const node = smoothstep(
+      0.84,
+      0.92,
+      mx_noise_float(vec2(wuv.x.mul(3.5), y.mul(3.5)))
+        .mul(0.5)
+        .add(0.5),
+    );
+    emissive = primV
+      .mul(filament.mul(0.75))
+      .add(secV.mul(node.mul(0.85)))
+      .mul(side);
+  } else if (mode === 'amber_spore' || mode === 'ferrofluid_iron') {
+    // ref-29.jpg / ref-36.jpg: dark espresso/iron walls with molten amber/copper glow veins.
+    const vein = smoothstep(
+      0.12,
+      0.02,
+      mx_noise_float(vec2(wuv.x.mul(1.6), y.mul(1.1).sub(u.time.mul(0.08)))).abs(),
+    );
+    emissive = mix(primV, secV, smoothstep(1.2, 2.4, y))
+      .mul(vein)
+      .mul(side)
+      .mul(0.95);
+  } else {
+    // corroded_conduit (ref-05 + ref-12): stark white & arterial crimson vertical light streaks + flickering conduit.
+    const stripBand = smoothstep(0.055, 0.012, y.sub(1.45).abs()).mul(side);
+    const segNoise = mx_noise_float(vec2(wuv.x.mul(0.55).floor(), wp.y.mul(0.35)))
+      .mul(0.5)
+      .add(0.5);
+    const segOn = smoothstep(0.54, 0.62, segNoise);
+    const flick = smoothstep(
+      0.15,
+      0.85,
+      mx_noise_float(vec2(u.time.mul(6.5), segNoise.mul(31.7)))
+        .mul(0.5)
+        .add(0.5),
+    );
+    const stripCol = mix(primV, secV, smoothstep(0.68, 0.78, segNoise));
+    emissive = stripCol
+      .mul(stripBand)
+      .mul(segOn)
+      .mul(flick.mul(0.6).add(0.4))
+      .mul(detail ? 1.4 : 0.8);
+  }
 
   mat.colorNode = vec4(mix(sideColor, topColor, isTop), 1);
-  mat.emissiveNode = vec3(edgeCol.r, edgeCol.g, edgeCol.b).mul(edge.mul(isTop).mul(0.26)).add(stripGlow);
-  mat.roughnessNode = mix(mix(orm.g.mul(0.95), float(0.35), streak), float(0.72), isTop);
-  mat.metalnessNode = float(0);
-  mat.aoNode = mix(orm.r, float(1), isTop).mul(float(1).sub(relief.mul(0.5)));
-  mat.normalNode = normalMap(texture(maps.normal, uvT), vec2(1.1, 1.1).mul(side));
-
-  // Line-of-sight dither fade; the base stays solid so the floor plan reads.
-  const fade = lineOfSightFade(positionWorld, cameraPosition, u.focus, WALLS.fadeInner, WALLS.fadeOuter).mul(
-    smoothstep(0.25, 1.0, y),
+  mat.emissiveNode = emissive;
+  mat.roughnessNode = mix(
+    orm.g
+      .mul(0.88)
+      .mul(float(1).sub(streak.mul(0.35)))
+      .clamp(0.18, 1),
+    float(tileset?.whiteMode ? 0.72 : 0.92),
+    isTop,
   );
-  mat.maskNode = ditherKeep(fade.mul(0.88));
+  mat.metalnessNode = orm.b.mul(0.25).mul(side);
+  mat.aoNode = mix(orm.r, float(1), isTop);
+
+  const fade = occluding(positionWorld, u);
+  mat.maskNode = bool(fade.lessThan(0.02)).or(ditherKeep(fade.mul(0.75)));
   mat.maskShadowNode = bool(true);
   return mat;
 }

@@ -15,15 +15,15 @@ import type { HudState, MinimapDot } from './state';
 import { labelsFor, STAGE_MARKS } from './strings';
 
 export const MINIMAP = {
-  size: 160,
+  size: 168,
   /** Pixels per metre. */
   scale: 4,
   rotationSign: 1,
-  floor: '#3a4048',
-  wall: '#7d8791',
-  void: '#07090c',
-  me: '#ffb347',
-  colors: { enemy: '#ff2e88', elite: '#d1123f', drop: '#ffb347', station: '#18e0d0', exit: '#ffffff' },
+  floor: '#1a1c20',
+  wall: '#52565f',
+  void: '#000000',
+  me: '#ffffff',
+  colors: { enemy: '#ff2442', elite: '#ff2442', drop: '#ffffff', station: '#b8f0ff', exit: '#ffffff' },
 } as const;
 
 function drawShape(ctx: CanvasRenderingContext2D, kind: MinimapDot['kind'], x: number, y: number): void {
@@ -137,13 +137,21 @@ export function createMinimap(): Part {
       const a = s.azimuth * MINIMAP.rotationSign;
       const cos = Math.cos(a);
       const sin = Math.sin(a);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = MINIMAP.void;
-      ctx.fillRect(0, 0, size, size);
       const half = size / 2;
+      const radius = half - 14;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      // Circular telemetry radar clip (ref-10.png).
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(half, half, radius, 0, Math.PI * 2);
+      ctx.fillStyle = MINIMAP.void;
+      ctx.fill();
+      ctx.clip();
+
       if (cache) {
         ctx.imageSmoothingEnabled = true;
-        // world (x, z) -> canvas: translate(half) * R(a) * scale * (p - me), cache is CACHE_PPM px/m.
         const k = sc / CACHE_PPM;
         ctx.setTransform(
           cos * k,
@@ -156,42 +164,87 @@ export function createMinimap(): Part {
         ctx.drawImage(cache, 0, 0);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
+
+      // Subtle crosshair & inner telemetry ring.
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.arc(half, half, radius * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+
       const marks = labelsFor(s.decay).dots === 'marks';
       if (marks) {
-        ctx.font = '9px monospace';
+        ctx.font = '8px "IBM Plex Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
       }
       for (const d of s.dots) {
         const dx = d.x - s.me.x;
         const dz = d.z - s.me.z;
-        const x = half + (dx * cos - dz * sin) * sc;
-        const y = half + (dx * sin + dz * cos) * sc;
-        if (x < -8 || y < -8 || x > size + 8 || y > size + 8) continue;
+        const rx = (dx * cos - dz * sin) * sc;
+        const ry = (dx * sin + dz * cos) * sc;
+        if (rx * rx + ry * ry > (radius - 2) * (radius - 2)) continue;
+        const x = half + rx;
+        const y = half + ry;
         if (marks) {
           ctx.fillStyle = MINIMAP.colors[d.kind];
           ctx.fillText(STAGE_MARKS[d.kind], x, y);
-        } else drawShape(ctx, d.kind, x, y);
+        } else {
+          // Fine radial vector tail toward centre for moving/hostile targets (ref-10.png).
+          if (d.kind === 'enemy' || d.kind === 'elite') {
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - rx * 0.18, y - ry * 0.18);
+            ctx.stroke();
+          }
+          drawShape(ctx, d.kind, x, y);
+        }
       }
-      // Player arrow. angle 0 faces +x in world space, rotated with the map.
+
+      // Player pinpoint + fine heading vector.
       const ang = s.me.angle;
       const fx = Math.cos(ang);
       const fz = Math.sin(ang);
-      const px = half + (fx * cos - fz * sin) * 6;
-      const py = half + (fx * sin + fz * cos) * 6;
-      const heading = Math.atan2(py - half, px - half);
-      ctx.save();
-      ctx.translate(half, half);
-      ctx.rotate(heading);
+      const vx = fx * cos - fz * sin;
+      const vy = fx * sin + fz * cos;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(half, half);
+      ctx.lineTo(half + vx * 11, half + vy * 11);
+      ctx.stroke();
       ctx.fillStyle = MINIMAP.me;
       ctx.beginPath();
-      ctx.moveTo(6, 0);
-      ctx.lineTo(-4, 4);
-      ctx.lineTo(-2, 0);
-      ctx.lineTo(-4, -4);
-      ctx.closePath();
+      ctx.arc(half, half, 2.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Razor-thin 1px white outer radar ring + N/E/S/W cardinal ticks (ref-10.png).
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(half, half, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '8px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const cardinals: [string, number, number, number, number][] = [
+        ['N', half, half - radius - 8, 0, -1],
+        ['S', half, half + radius + 8, 0, 1],
+        ['W', half - radius - 8, half, -1, 0],
+        ['E', half + radius + 8, half, 1, 0],
+      ];
+      for (const [lbl, tx, ty, nx, ny] of cardinals) {
+        ctx.fillText(lbl, tx, ty);
+        ctx.beginPath();
+        ctx.moveTo(half + nx * (radius - 2), half + ny * (radius - 2));
+        ctx.lineTo(half + nx * (radius + 2), half + ny * (radius + 2));
+        ctx.stroke();
+      }
     },
   };
 }

@@ -25,6 +25,7 @@ import { createHudSync } from './hudSync';
 import type { GameModules } from './modules';
 import { storeSave, storeSettings, storeStory } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
+import { createTitleSculpture } from './view/titleSculpture';
 import type { FrameInfo, View, ViewContext } from './view/types';
 
 /** Tuning of the loop and of screen feedback. Simulation rules live in src/sim. */
@@ -169,6 +170,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const input = createInput(canvas);
   const sync = createHudSync(new THREE.Vector3());
   const cursor = createGroundCursor(scene);
+  const titleSculpture = createTitleSculpture(scene);
   const focusVec = new THREE.Vector3();
   const collapse = createCollapseController();
   if (opts.collapsePreview) {
@@ -506,6 +508,23 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       collapsePhase: collapse.phase,
       fps: opts.showFps ? fps : 0,
     });
+
+    // Live 3D Splintered-Web Title Sculpture (ref-23.jpg) when on the title screen.
+    const showTitleWeb = flow.state === 'title' && !testMode;
+    titleSculpture.setVisible(showTitleWeb);
+    if (showTitleWeb) {
+      const levelGrp = scene.getObjectByName('level');
+      if (levelGrp) levelGrp.visible = false;
+      scene.background = new THREE.Color(0x000000);
+      rig.camera.position.set(0, 0, 8.2);
+      rig.camera.lookAt(0, 0, 0);
+      const px = input.pointer.x * 2 - 1;
+      const py = -(input.pointer.y * 2 - 1);
+      titleSculpture.update(performance.now() * 0.001, px, py);
+    } else {
+      const levelGrp = scene.getObjectByName('level');
+      if (levelGrp && !rebuilding) levelGrp.visible = true;
+    }
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();

@@ -25,6 +25,7 @@ import { createAdditiveMaterial } from '../../../../engine/materials/additive';
 import { hexWorldBounds, worldToHex } from '../../../../sim/hex';
 import type { Level } from '../../../../sim/level/schema';
 import { seedOf, viewRng } from '../rng';
+import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
 
 export interface UndercityPart {
@@ -32,9 +33,9 @@ export interface UndercityPart {
   dispose(): void;
 }
 
-const PIER_COLORS = [0xffb347, 0x18e0d0, 0xff2e88, 0x7a3cff] as const;
+const PIER_COLORS = [0xffffff, 0xff2442, 0x38f2ff, 0xf2a840] as const;
 
-export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
+export function createUndercity(level: Level, u: LevelUniforms, tileset?: TilesetSpec): UndercityPart {
   if (level.theme === 'reference') return { meshes: [], dispose() {} };
 
   const rand = viewRng(seedOf(level.seed, 913));
@@ -70,12 +71,18 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
   );
   const lit = smoothstep(0.72, 0.78, rowHash).mul(floorBand).mul(windowMask).mul(isSide);
   const depthFade = smoothstep(-24, -4.0, p.y);
-  const baseDark = vec3(0.028, 0.034, 0.048).mul(depthFade.mul(0.7).add(0.3));
+  // Gunmetal steel micro-towers (ref-39.jpg) or alabaster frosted monoliths in white biomes (ref-40.jpg).
+  const baseDark = tileset?.whiteMode
+    ? vec3(0.84, 0.85, 0.88).mul(depthFade.mul(0.25).add(0.75))
+    : vec3(0.036, 0.048, 0.068).mul(depthFade.mul(0.75).add(0.25));
 
   mat.colorNode = vec4(baseDark, 1);
-  mat.emissiveNode = aTint.mul(lit).mul(depthFade).mul(1.05);
-  mat.roughnessNode = float(0.85);
-  mat.metalnessNode = float(0.2);
+  mat.emissiveNode = aTint
+    .mul(lit)
+    .mul(depthFade)
+    .mul(tileset?.whiteMode ? 0.45 : 1.15);
+  mat.roughnessNode = float(tileset?.whiteMode ? 0.55 : 0.34);
+  mat.metalnessNode = float(tileset?.whiteMode ? 0.1 : 0.68);
   mats.push(mat);
 
   const inst = new THREE.InstancedMesh(box, mat, count);
@@ -131,23 +138,79 @@ export function createUndercity(level: Level, u: LevelUniforms): UndercityPart {
   box.setAttribute('aPierSeed', new THREE.InstancedBufferAttribute(seedArr, 1));
   meshes.push(inst);
 
-  // 2. Drifting neon undercity mist sheet deep below the playfield.
+  // 2. Regional chasm skybox cloud/atmosphere plane below the playfield (ref-02, ref-03, ref-04, ref-20, ref-25, ref-27, ref-29).
   const hazeGeo = new THREE.PlaneGeometry(worldW + margin * 2.5, worldH + margin * 2.5);
   hazeGeo.rotateX(-Math.PI / 2);
   geos.push(hazeGeo);
 
-  const hazeMat = createAdditiveMaterial('undercity-haze');
+  const cMode = tileset?.chasmMode ?? 'cobalt_beam';
+  const hazeMat = tileset?.whiteMode
+    ? new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })
+    : createAdditiveMaterial('undercity-haze');
+  hazeMat.name = `undercity-haze-${cMode}`;
   const wp = positionWorld.xz;
-  const drift = wp.mul(0.045).add(vec2(u.airTime.mul(0.018), u.airTime.mul(-0.012)));
-  const n1 = mx_noise_float(drift).mul(0.5).add(0.5);
-  const n2 = mx_noise_float(drift.mul(2.1).add(vec2(7.4, -3.2)))
+  const drift = wp.mul(0.038).add(vec2(u.airTime.mul(0.016), u.airTime.mul(-0.011)));
+  // Domain-warped painterly FBM cloud turbulence (ref-02, ref-04).
+  const warpX = mx_noise_float(drift.mul(1.3));
+  const warpY = mx_noise_float(drift.mul(1.3).add(vec2(5.2, -3.7)));
+  const warped = drift.add(vec2(warpX, warpY).mul(0.55));
+  const n1 = mx_noise_float(warped).mul(0.5).add(0.5);
+  const n2 = mx_noise_float(warped.mul(2.15).add(vec2(7.4, -3.2)))
     .mul(0.5)
     .add(0.5);
-  const glow = smoothstep(0.32, 0.82, n1.mul(0.65).add(n2.mul(0.35)));
-  const cyanCol = vec3(0.06, 0.24, 0.28);
-  const amberCol = vec3(0.28, 0.14, 0.05);
-  const mistCol = mix(cyanCol, amberCol, smoothstep(0.35, 0.72, n2));
-  hazeMat.colorNode = mistCol.mul(glow).mul(0.28);
+  const glow = smoothstep(0.26, 0.84, n1.mul(0.62).add(n2.mul(0.38)));
+
+  let colA = vec3(0.04, 0.2, 0.42);
+  let colB = vec3(0.08, 0.45, 0.62);
+  let strength = 0.42;
+  if (cMode === 'ink_crimson_cyan') {
+    // ref-02.jpg: ice-cyan & arterial crimson billowing turbulence.
+    colA = vec3(0.58, 0.05, 0.2);
+    colB = vec3(0.32, 0.72, 0.78);
+    strength = 0.48;
+  } else if (cMode === 'sodium_mullion') {
+    // ref-04.jpg: sodium-amber & oxidized dark verdigris clouds behind architectural mullions.
+    colA = vec3(0.06, 0.18, 0.16);
+    colB = vec3(0.65, 0.42, 0.14);
+    strength = 0.46;
+  } else if (cMode === 'split_astrolabe') {
+    // ref-25.jpg: cerulean-violet split against golden-ochre storm clouds.
+    colA = vec3(0.14, 0.24, 0.58);
+    colB = vec3(0.62, 0.4, 0.12);
+    strength = 0.45;
+  } else if (cMode === 'amber_bokeh') {
+    // ref-29.jpg: molten honey-gold & burnt-amber bokeh.
+    colA = vec3(0.38, 0.14, 0.02);
+    colB = vec3(0.85, 0.55, 0.08);
+    strength = 0.46;
+  } else if (cMode === 'synaptic_bokeh') {
+    // ref-27.jpg: iridescent cyan/gold/ruby chromatic bokeh orbs.
+    colA = vec3(0.08, 0.34, 0.42);
+    colB = vec3(0.55, 0.28, 0.14);
+    strength = 0.42;
+  } else if (cMode === 'white_cloud') {
+    // ref-20.jpg: dusty magenta & olive-ochre stippled cloud veil in white space.
+    colA = vec3(0.76, 0.52, 0.68);
+    colB = vec3(0.72, 0.68, 0.44);
+    strength = 0.32;
+  } else if (cMode === 'splintered_filaments') {
+    // ref-23.jpg: stark cool silver-white wireframe mist.
+    colA = vec3(0.14, 0.16, 0.2);
+    colB = vec3(0.45, 0.48, 0.54);
+    strength = 0.28;
+  }
+  const mistCol = mix(colA, colB, smoothstep(0.32, 0.72, n2));
+  if (cMode === 'sodium_mullion') {
+    // Architectural black mullion grid framing the clouds (ref-04.jpg).
+    const mx = fract(wp.x.mul(0.075));
+    const mz = fract(wp.y.mul(0.075));
+    const mullion = smoothstep(0.02, 0.045, mx.min(mx.oneMinus())).mul(
+      smoothstep(0.02, 0.045, mz.min(mz.oneMinus())),
+    );
+    hazeMat.colorNode = vec4(mistCol.mul(glow).mul(mullion).mul(strength), 1);
+  } else {
+    hazeMat.colorNode = vec4(mistCol.mul(glow).mul(strength), tileset?.whiteMode ? glow.mul(0.35) : 1);
+  }
   mats.push(hazeMat);
 
   const haze = new THREE.Mesh(hazeGeo, hazeMat);

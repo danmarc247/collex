@@ -19,17 +19,42 @@ import {
 } from '../../../../sim/hex';
 import { cellIndex, type Level, Tile } from '../../../../sim/level/schema';
 import { seedOf, viewRng } from '../rng';
+import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 
-/** Height of the wall at hex cell (col, row): mostly full, some chipped. Deterministic. */
-export function wallHeight(level: Level, col: number, row: number): number {
+/** Height of the wall at hex cell (col, row): varied + stepped brutalist terracing (ref-14). */
+export function wallHeight(level: Level, col: number, row: number, tileset?: TilesetSpec): number {
   const r = viewRng(seedOf(level.seed, col, row, 11))();
-  if (r < 0.06) return WALLS.height * 0.55;
-  if (r < 0.16) return WALLS.height * 0.85;
-  return WALLS.height;
+  const scale = tileset?.wallHeightScale ?? 1;
+  let base = WALLS.height * scale;
+  if (r < 0.06) base *= 0.58;
+  else if (r < 0.16) base *= 0.85;
+  // Stepped terrace lift for outer wall cells not directly bordering playable floor.
+  const step = tileset?.terraceStep ?? 0.45;
+  if (step > 0) {
+    const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+    let touchesFloor = false;
+    for (let d = 0; d < 6; d++) {
+      const [dc, dr] = dirs[d] as readonly [number, number];
+      const nc = col + dc;
+      const nr = row + dr;
+      if (
+        nc >= 0 &&
+        nr >= 0 &&
+        nc < level.w &&
+        nr < level.h &&
+        level.tiles[cellIndex(level, nc, nr)] === Tile.FLOOR
+      ) {
+        touchesFloor = true;
+        break;
+      }
+    }
+    if (!touchesFloor) base += step * (0.6 + r * 0.9);
+  }
+  return base;
 }
 
-export function buildWallGeometry(level: Level): THREE.BufferGeometry | null {
+export function buildWallGeometry(level: Level, tileset?: TilesetSpec): THREE.BufferGeometry | null {
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];
@@ -44,7 +69,8 @@ export function buildWallGeometry(level: Level): THREE.BufferGeometry | null {
   const heights = new Float32Array(level.w * level.h);
   for (let row = 0; row < level.h; row++)
     for (let col = 0; col < level.w; col++)
-      if (tile(col, row) === Tile.WALL) heights[cellIndex(level, col, row)] = wallHeight(level, col, row);
+      if (tile(col, row) === Tile.WALL)
+        heights[cellIndex(level, col, row)] = wallHeight(level, col, row, tileset);
 
   const hAt = (col: number, row: number) =>
     col < 0 || row < 0 || col >= level.w || row >= level.h ? 0 : (heights[cellIndex(level, col, row)] ?? 0);

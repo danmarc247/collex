@@ -1,22 +1,23 @@
-/* COLLEX HUD — High-End Cyberpunk Neon Design System (Adobe Color harmonized palette + Google Fonts). */
+/* COLLEX HUD — Clinical Swiss Monochrome Data-Matrix Design System (ref-10, ref-11, ref-23, ref-30, ref-37). */
 .hud {
-  --night: #06090f;
-  --glass: rgba(8, 12, 20, 0.82);
-  --glass-strong: rgba(8, 12, 20, 0.94);
-  --border-neon: rgba(0, 240, 255, 0.24);
-  --concrete: #262e3a;
-  --concrete-2: #121822;
-  --amber: #ffb84d;
-  --cyan: #00f0ff;
-  --magenta: #ff2a85;
-  --crimson: #ff1e4d;
-  --ochre: #e09f3e;
-  --uv: #9d4edd;
-  --ink: #ecf3fa;
-  --muted: #8496ab;
-  --font-display: "Rajdhani", "Space Grotesk", system-ui, sans-serif;
-  --font-body: "Space Grotesk", "Noto Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --night: #000000;
+  --glass: rgba(0, 0, 0, 0.86);
+  --glass-strong: rgba(0, 0, 0, 0.96);
+  --border-neon: rgba(255, 255, 255, 0.28);
+  --concrete: #1c1c1e;
+  --concrete-2: #0a0a0c;
+  --amber: #e2b857;
+  --cyan: #d4f4ff;
+  --magenta: #ff2442;
+  --crimson: #ff2442;
+  --ochre: #c8a258;
+  --uv: #b088ff;
+  --ink: #f5f5f7;
+  --muted: #7c7c82;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-display: "Inter", "Noto Sans", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --hud-scale: 1;
   --decay: 0;
   position: fixed;
@@ -1266,4 +1267,229 @@
 .hb-dim {
   opacity: 0.42;
   border-color: rgba(132, 150, 171, 0.2);
+}
+
+/* ============================================================================
+ * CLINICAL SWISS MONOCHROME DATA-MATRIX OVERRIDE (ref-10, ref-11, ref-23, ref-30, ref-37)
+ * ============================================================================ */
+
+.hud .minimap {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.hud .minimap-canvas {
+  display: block;
+  border-radius: 50%;
+}
+
+.hud .currencies,
+.hud .vitals,
+.hud .stim-box,
+.hud .hotbar,
+.hud .streak-box {
+  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-left: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.hud .cur-val,
+.hud .bar-num,
+.hud .stim-num,
+.hud .streak-num {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.hud .cur-name,
+.hud .bar-label,
+.hud .meter-label,
+.hud .stim-label,
+.hud .place-name,
+.hud .place-sub {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.68em;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.hud .place-name {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 0.95em;
+  letter-spacing: 0.34em;
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95);
+}
+
+.hud .bar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  height: 7px;
+}
+
+.hud .bar-hp .bar-fill {
+  background: repeating-linear-gradient(90deg, #ffffff 0 3px, transparent 3px 5px);
+  box-shadow: none;
+}
+
+.hud .bar-hp.low .bar-fill {
+  background: repeating-linear-gradient(90deg, #ff2442 0 3px, transparent 3px 5px);
+}
+
+.hud .bar-en .bar-fill {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.58) 0 2px, transparent 2px 4px);
+  box-shadow: none;
+}
+
+.hud .hotbar-slot {
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  min-width: 68px;
+}
+
+.hud .hotbar-slot:hover,
+.hud .hotbar-slot.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.hud .hotbar-slot:hover .hb-key,
+.hud .hotbar-slot:hover .hb-lbl,
+.hud .hotbar-slot.active .hb-key,
+.hud .hotbar-slot.active .hb-lbl {
+  color: #000000;
+}
+
+.hud .hb-key,
+.hud .hb-lbl,
+.hud .hb-badge {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+.hud .hb-badge {
+  background: #ff2442;
+  color: #ffffff;
+  padding: 0 3px;
+}
+
+/* Modal & Dialog panels: ref-37 diagonal monochrome ink + ref-30 black-box hairlines */
+.hud .dlg {
+  background-color: #000000;
+  background-image:
+    repeating-linear-gradient(-42deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 6px),
+    radial-gradient(circle at 22% 14%, rgba(255, 255, 255, 0.07), transparent 58%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.92);
+  color: #f5f5f7;
+}
+
+.hud .dlg-title-screen {
+  background: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.72) 72%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  padding: 40px 48px;
+  text-align: center;
+}
+
+.hud .wave-glyph {
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0 auto 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.hud .dlg-title-screen .logo {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(3.2rem, 6.2vw, 5.2rem);
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: #ffffff;
+  text-shadow: 0 2px 32px rgba(0, 0, 0, 0.95);
+  line-height: 1.02;
+}
+
+.hud .dlg-title-screen .tagline {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: 0.76rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 10px;
+}
+
+.hud .btn {
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+  transition:
+    background 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease;
+}
+
+.hud .btn:hover,
+.hud .btn:focus-visible {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.hud .btn-big {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 500;
+}
+
+.hud .btn-big:hover,
+.hud .btn-big:focus-visible {
+  background: #ff2442;
+  color: #ffffff;
+  border-color: #ff2442;
+}
+
+/* Redaction highlight pills for item tiers (ref-30.jpg) */
+.hud .tier-tag,
+.hud .badge-tier {
+  font-family: var(--font-mono);
+  font-size: 0.68em;
+  padding: 1px 5px;
+  letter-spacing: 0.1em;
+}
+.hud .t3 .tier-tag {
+  background: #e2b857;
+  color: #000000;
+}
+.hud .t4 .tier-tag {
+  background: #ff6b2b;
+  color: #000000;
+}
+.hud .t5 .tier-tag {
+  background: #ff2442;
+  color: #ffffff;
+}
+.hud .t6 .tier-tag {
+  background: #ffffff;
+  color: #000000;
 }

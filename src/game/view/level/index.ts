@@ -45,6 +45,7 @@ import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { createStations, type StationsPart } from './stations/stationsView';
+import { resolveTileset, type TilesetSpec } from './tilesets';
 import { FLOOR, TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
 import { createWalls, type WallPart } from './walls/wallView';
@@ -63,6 +64,8 @@ export interface LevelView extends View {
   readonly uniforms: LevelUniforms;
   /** This frame's flicker level per level light (index as in level.lights). */
   readonly lightLevels: Float32Array;
+  /** Active regional hex tileset driving this level's architecture, atmosphere, and enemy look. */
+  readonly tileset: TilesetSpec;
 }
 
 /** Surface sets a level needs: its floor kinds, the wall set and the kit detail sets. */
@@ -77,6 +80,7 @@ function neededSets(level: Level): SurfaceId[] {
 
 export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const level = sim.level;
+  const tileset = resolveTileset(level);
   const tier = TIER[ctx.quality.tier];
   const group = new THREE.Group();
   group.name = 'level';
@@ -93,7 +97,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   } catch {
     env = null;
   }
-  const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null);
+  const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize);
   const pool = new LightPool(level, ctx.quality.pointLights, group);
@@ -105,7 +109,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   poleMat.name = 'fixture-poles';
   const fixtures = createFixtures(level, fixtureMat, poleMat);
   const glow = createGlowDecals(level, mask, uniforms, tier.reflectionStreaks);
-  const undercity = tier.detail ? createUndercity(level, uniforms) : { meshes: [], dispose() {} };
+  const undercity = tier.detail ? createUndercity(level, uniforms, tileset) : { meshes: [], dispose() {} };
 
   // Weather and air.
   const weather: WeatherPart[] = [];
@@ -150,8 +154,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       if (!m) throw new Error(`level view: surface ${id} missing`);
       return m;
     };
-    floor = createFloor(level, maps, paint, uniforms, tier.detail);
-    walls = createWalls(level, get('concrete_wall'), uniforms, tier.detail);
+    floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset);
+    walls = createWalls(level, get('concrete_wall'), uniforms, tier.detail, tileset);
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
@@ -216,6 +220,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     paint,
     uniforms,
     lightLevels: levels,
+    tileset,
     stats: () => ({ lights: pool.lights.length + 2, props: props?.count ?? 0 }),
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo) {
       for (let i = 0; i < events.length; i++) {

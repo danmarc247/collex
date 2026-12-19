@@ -168,3 +168,18 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-37.jpg` — Menu, Shop & Inventory Atmosphere (Brutalist Monochrome Ink + Waveform Glyph)
 - **Visual:** Dramatic diagonal monochrome charcoal-and-silver dry-brush/crosshatched architectural shadows over `#000`, centered by a single razor-thin white geometric waveform glyph (sine → square → triangle).
 - **Game Translation:** Combine `ref-37` with `ref-10`, `ref-11`, and `ref-30` for all Menu, Shop, Inventory, Pause, and Crafting screens: deep `#000` diagonal crosshatched/halftone monochrome backdrops, 1px hairline grids, crisp minimalist white SVG waveform/oscillator glyphs as section marks, `Inter` + `IBM Plex Mono` typography, and sharp solid-color redaction-block highlight pills (`ref-30`).
+
+## `ref-38.jpg` — "Polarized Prism / Ruby-Turquoise Crystal" Tileset & Shader Material
+- **Visual:** Polarized-microscopy translucent ruby-crimson crystalline plates & glossy blistered glass over pitch black, sliced cleanly by an incandescent electric-turquoise and fiery-amber chevron prism.
+- **Game Translation:** Dedicated **"Polarized Prism" regional tileset** (and Lens Gem / exotic weapon crystal material): glossy deep ruby-black faceted hex surfaces with electric turquoise + molten orange-gold prismatic edge refraction and chevron light beams.
+
+## `ref-39.jpg` & `ref-40.jpg` — Undercity Steel Megacity & Frost Gold-Veined Monolith
+- **`ref-39.jpg` (Gunmetal Steel Micro-Tower Sea):** Dense tilt-shift sea of dark blue-steel specular micro-towers sparkling with pinpoint white & warm-gold lights around twin chamfered brutalist megablocks. Direct blueprint for our undercity chasm pier density & specular steel finish.
+- **`ref-40.jpg` (Frosted Stone & Molten Gold Circuit Veins):** High-key snow-frosted pale grey stone ruins surrounded by white frost crystalline spires, cracked open with glowing warm molten-gold circuit seams. Enriches `white_void` / `frost_monolith` high-key biomes.
+
+## `ref-41.jpg` — Enemy Reference (Ultraviolet Kinetic Performer / Gallery Dancer)
+- **Visual:** Agile contemporary stage performer in stark white rehearsal wear, bathed in saturated ultraviolet/electric-violet light with projected hexagonal/polygonal UV glyphs washing over body and backdrop.
+- **Game Translation:** Signature agile enemy treatment for Installment III (`bloom_gallery` / `triptych_monolith`) — stark white-garbed kinetic figures bathed in ultraviolet projection light with sweeping theatrical attack poses.
+
+## Shader Reference Note (`https://www.shadertoy.com/view/NcffRB`)
+- Owner shared as a visual shader mood/motion inspiration (adapted to Collex's Master Palette System with re-tinted/skewed regional colors, implemented cleanly from scratch in Three.js TSL).

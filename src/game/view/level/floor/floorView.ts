@@ -7,6 +7,7 @@ import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { SurfaceId } from '../../../../engine/assets/manifest';
 import { type Level, Surface } from '../../../../sim/level/schema';
 import type { PaintLayer } from '../paint/paintLayer';
+import type { TilesetSpec } from '../tilesets';
 import { FLOOR } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { buildFloorGeometry, floorKinds } from './floorGeometry';
@@ -23,6 +24,7 @@ export function createFloor(
   paint: PaintLayer,
   uniforms: LevelUniforms,
   detail: boolean,
+  tileset?: TilesetSpec,
 ): FloorPart {
   const meshes: THREE.Mesh[] = [];
   for (const kind of floorKinds(level)) {
@@ -40,6 +42,7 @@ export function createFloor(
       uniforms,
       detail,
       flooded: kind === Surface.FLOODED,
+      tileset,
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `floor-${kind}`;
