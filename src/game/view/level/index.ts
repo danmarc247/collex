@@ -198,10 +198,10 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
           ['crate', 'ph_old_military_crate', 0.85, 0xd8dce0],
           ['barrel', 'ph_barrel_03', 1.05, 0xd8dce0],
           ['barrel_red', 'ph_barrel_03', 1.05, 0xd12c38],
-          ['dumpster', 'ph_portable_generator', 1.25, 0xd4d8dc],
+          ['dumpster', 'ph_plastic_container', 1.0, 0xd4d8dc],
           ['ac_unit', 'ph_utility_box_01', 1.15, 0xd4d8dc],
           ['terminal', 'ph_utility_box_01', 1.2, 0xc8d8e4],
-          ['floodlight_stand', 'ph_flood_lights', 1.75, 0xd8dce0],
+          ['floodlight_stand', 'ph_industrial_pipe_lamp', 1.5, 0xd8dce0],
           ['rubble', 'ph_concrete_road_barrier_02', 0.95, 0xc8ccd0],
         ]
       : [];

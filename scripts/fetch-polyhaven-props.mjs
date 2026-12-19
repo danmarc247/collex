@@ -9,6 +9,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { prune } from '@gltf-transform/functions';
 
 /** Prop class budget (GAME.md, Content) and the share of it the simplifier aims for. */
 const PROP_TRIANGLES = 3000;
@@ -24,15 +27,58 @@ function lintFacts(file) {
   return JSON.parse(json[0]);
 }
 
-const UA = 'collex-asset-fetch/1.0 (https://github.com/danmarc247/collex)';
-const IDS = [
+/** Generic client name: requests to outside services carry no personal or project names. */
+const UA = process.env.ASSET_FETCH_UA ?? 'gameasset-fetch/1.0';
+/** Output folder; set PROPS_OUT to build trial candidates somewhere else. */
+const OUT_DIR = process.env.PROPS_OUT ?? join('public', 'assets', 'props');
+const DEFAULT_IDS = [
   'barrel_03',
   'old_military_crate',
   'utility_box_01',
-  'portable_generator',
-  'flood_lights',
   'concrete_road_barrier_02',
+  // Replacements for portable_generator and flood_lights (over the triangle budget and more than one material).
+  'plastic_container',
+  'industrial_pipe_lamp',
+  // Not yet wired into the level view: candidates for more variety.
+  'street_lamp_01',
+  'barrel_stove',
+  'propane_tank',
+  'steel_frame_shelves_01',
+  'vintage_spacecraft_instrument',
+  'trashbag',
 ];
+/** Ids on the command line replace the default list (used to trial candidates). */
+const IDS = process.argv.length > 2 ? process.argv.slice(2) : DEFAULT_IDS;
+
+/**
+ * A prop may use one material (GAME.md). Poly Haven models often carry extra glass or bulb parts with their own
+ * material: drop the glass parts, and the bulb parts too when that is still needed to reach a single material.
+ * Seen from the camera distance of this game the lost parts are not visible. Returns the file to optimize.
+ */
+async function singleMaterialSource(gltfPath, prunedPath) {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(gltfPath);
+  const drop = (re) => {
+    for (const mesh of doc.getRoot().listMeshes()) {
+      for (const prim of mesh.listPrimitives()) {
+        const name = prim.getMaterial()?.getName() ?? '';
+        if (re.test(name)) prim.dispose();
+      }
+    }
+    return doc.transform(prune());
+  };
+  const used = () =>
+    new Set(
+      doc
+        .getRoot()
+        .listMeshes()
+        .flatMap((m) => m.listPrimitives().map((p) => p.getMaterial())),
+    );
+  await drop(/_glass$/i);
+  if (used().size > 1) await drop(/_bulb$/i);
+  await io.write(prunedPath, doc);
+  return prunedPath;
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,9 +112,12 @@ for (const id of IDS) {
     }
     await sleep(1050);
   }
-  const outGlb = join('public', 'assets', 'props', `ph_${id}.glb`);
+  const outGlb = join(OUT_DIR, `ph_${id}.glb`);
   mkdirSync(dirname(outGlb), { recursive: true });
-  const rawTris = lintFacts(gltfPath).tris;
+  const source = await singleMaterialSource(gltfPath, join(rawDir, `${id}.single.glb`));
+  // Ground-centre pivot: centred on x and z, lowest point at y = 0.
+  execFileSync('npx', ['gltf-transform', 'center', source, source, '--pivot', 'below'], { stdio: 'inherit' });
+  const rawTris = lintFacts(source).tris;
   // Keep at most 45 % of the vertices, and fewer when that still exceeds the prop budget.
   const ratio = Math.min(0.45, (PROP_TRIANGLES * TARGET_SHARE) / rawTris);
   let tris = Number.POSITIVE_INFINITY;
@@ -78,7 +127,7 @@ for (const id of IDS) {
       [
         'gltf-transform',
         'optimize',
-        gltfPath,
+        source,
         outGlb,
         '--texture-compress',
         'webp',
