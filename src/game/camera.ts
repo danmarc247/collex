@@ -37,6 +37,8 @@ export interface CameraRig {
   addShake(amount: number): void;
   /** Snaps to the focus without smoothing (teleport, level change). */
   snap(x: number, z: number): void;
+  /** Starts a short architectural fly-by descending into a newly entered Zone. */
+  startFlyby(x: number, z: number): void;
   /** Follows the focus. `time` is deterministic time in seconds, used for shake noise. */
   update(
     focus: { x: number; z: number },
@@ -66,6 +68,8 @@ export function createCameraRig(aspect: number): CameraRig {
   let goalDistance: number = CAMERA.distance;
   let shake = 0;
   let fixed = false;
+  let flybyT = 0;
+  let flybyBaseAz = CAMERA.azimuth;
   const center = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -110,10 +114,28 @@ export function createCameraRig(aspect: number): CameraRig {
       shake = Math.min(1, shake + amount);
     },
     snap(x, z) {
+      flybyT = 0;
       center.set(x, 0, z);
       place(0, 0);
     },
+    startFlyby(x, z) {
+      if (fixed) return;
+      center.set(x, 0, z);
+      flybyT = 2.0;
+      flybyBaseAz = azimuth;
+      place(0, 0);
+    },
     update(focus, aim, dt, time) {
+      if (flybyT > 0 && !fixed) {
+        flybyT = Math.max(0, flybyT - dt);
+        const u = flybyT / 2.0;
+        const ease = u * u * (3 - 2 * u);
+        center.set(focus.x + ease * 4.5, 0, focus.z - ease * 3.5);
+        distance = goalDistance + ease * 15.5;
+        azimuth = flybyBaseAz - ease * 0.52;
+        place(0, 0);
+        return;
+      }
       let tx = focus.x;
       let tz = focus.z;
       if (aim && !fixed) {

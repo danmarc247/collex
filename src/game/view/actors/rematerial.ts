@@ -25,11 +25,14 @@ import {
   mix,
   mx_noise_float,
   normalView,
+  positionLocal,
   positionViewDirection,
   pow,
+  sin,
   smoothstep,
   step,
   texture,
+  time,
   userData,
   uv,
   vec3,
@@ -165,14 +168,38 @@ export function createActorMaterial(role: Role, map: THREE.Texture | null): THRE
 
   const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
 
+  // Horizontal scan-band slice-shear glitch on hostile roles (ref-13.jpg): subtle idle drift,
+  // spiking violently when taking hits (flash) or for elites/bosses (ref-24.jpg).
+  const isHostile =
+    role === 'standin' ||
+    role === 'runner' ||
+    role === 'enforcer' ||
+    role === 'heretic' ||
+    role === 'understudy';
+  if (isHostile) {
+    const sliceId = rig.y.mul(8.5).floor();
+    const sliceWave = sin(sliceId.mul(17.3).add(time.mul(2.4)));
+    const sliceGate = step(0.68, abs(sliceWave));
+    const shearAmp = float(0.032).add(flash.mul(0.16)).add(elite.mul(0.045));
+    const shearX = sliceWave.mul(sliceGate).mul(shearAmp);
+    m.positionNode = positionLocal.add(vec3(shearX, 0, 0));
+  }
+
   const toFoam = smoothstep(0.0, 0.5, dissolve) as N;
-  m.colorNode = mix(mix(base, color(DISSOLVE.foam), toFoam), vec3(1, 1, 1), flash.mul(0.45));
+  // Elite filigree contour stripes (ref-24.jpg / ref-32.jpg): high-contrast white ink bands.
+  const filigree = step(0.84, fract(rig.y.mul(14).add(abs(rig.x).mul(9)))).mul(elite);
+  m.colorNode = mix(
+    mix(base, color(DISSOLVE.foam), toFoam),
+    vec3(1, 1, 1),
+    max(flash.mul(0.55), filigree.mul(0.85)),
+  );
   m.emissiveNode = color(c.accent)
     .mul(accent.mul(c.accentGain))
     .add(color(c.eyes).mul(eyes.mul(c.eyeGain)))
     .add(color(c.rim).mul(fres.mul(c.rimGain)))
     .add(color(ELITE_RIM.color).mul(fres.mul(elite).mul(ELITE_RIM.gain)))
-    .add(vec3(1, 0.95, 0.86).mul(flash.mul(2.2)))
+    .add(vec3(1, 1, 1).mul(filigree.mul(1.35)))
+    .add(vec3(1, 0.95, 0.86).mul(flash.mul(2.4)))
     .add(color(DISSOLVE.edge).mul(edge.mul(DISSOLVE.edgeGain)));
   m.roughnessNode = float(c.roughness).add(lum.mul(0.12));
   m.metalnessNode = float(c.metalness);

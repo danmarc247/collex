@@ -183,3 +183,17 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 
 ## Shader Reference Note (`https://www.shadertoy.com/view/NcffRB`)
 - Owner shared as a visual shader mood/motion inspiration (adapted to Collex's Master Palette System with re-tinted/skewed regional colors, implemented cleanly from scratch in Three.js TSL).
+
+## Zone Entry Fly-By Transition (`https://www.shadertoy.com/view/ffByzK` Inspiration)
+- Entering any Zone triggers a short cinematic camera fly-by swoop descending through the Zone's active regional tileset architecture (stepped hex vaults, chasm clouds, landmark walls, and Installment/Zone Swiss telemetry chyron) before smoothly locking onto K-04.
+
+## Shader Reference Note (`https://www.shadertoy.com/view/scSyzz`)
+- Owner shared as a regional tileset shader mood/pattern inspiration (implemented cleanly from scratch in Three.js TSL, color-graded to the matching tileset's sub-palette).
+
+## Shader Reference Note (`https://www.shadertoy.com/view/sc2yDK`)
+- Owner shared as a regional tileset shader pattern/color-grade inspiration (implemented cleanly from scratch in Three.js TSL, color-matched to the regional tileset palette).
+
+## Additional Shader References
+- Regional tileset shader inspirations: `fcsfW7`, `ffXBzB`, `7clyWX` (implemented from scratch in Three.js TSL, precisely color-graded to their matching regional tileset).
+- Teleport vortex basis: `ttKGDt` — swirling concentric portal tunnel/vortex shader + bespoke multi-layered spatial teleport sound effect (no music; resonant sub-drop + filtered shimmer + stereo delay tail).
+- Warp animation inspiration: `https://www.shadertoy.com/view/XsXXDn` (original TSL volumetric warp/bloom transition re-graded to the active Zone's regional palette).

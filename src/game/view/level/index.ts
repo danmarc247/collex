@@ -100,7 +100,13 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize);
-  const pool = new LightPool(level, ctx.quality.pointLights, group);
+  const pool = new LightPool(
+    level,
+    ctx.quality.pointLights,
+    group,
+    tileset.whiteMode ? 0.34 : 1.0,
+    tileset.primaryAccent,
+  );
   const levels = new Float32Array(level.lights.length).fill(1);
 
   // Fixtures and fake light (no textures needed).

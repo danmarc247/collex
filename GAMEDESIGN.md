@@ -91,3 +91,8 @@ Every regional tileset is a **complete self-contained ecosystem** owning its own
 - **Movement & Controls:** Responsive top-down ARPG controls (LMB move/attack/interact, RMB/Shift+LMB stationary attack, WASD direct movement, Space cursor-aimed dodge, full W3C Gamepad twin-stick support) with 4-pass exact circle-vs-hexagon collision.
 - **Permanent Expressionist Paint:** Combat hits and heavy weapons spray layered, scraped mixed-media pigment smears (arterial crimson, acid green, chalk white, deep violet, black) permanently onto the hex floor.
 - **Equipment & Economy:** 6 progression tiers (Issue → Field-Modified → Contraband → Auteur Relics → 3-Socket Director's Cuts → Corrupted Paradox gear) calibrated via Scrip, Tape & Bolts, and Redactions at the Hub stations.
+
+---
+
+## 5. Zone Entry Fly-By Sequence
+- Every time K-04 enters a new Zone, the camera performs a dramatic real-time architectural fly-by descending across the Zone's active hex tileset (stepped monoliths, skybox chasm, and glowing landmark walls) paired with a crisp Swiss monochrome Installment/Zone chyron before locking onto K-04 (skipped automatically in `?test=1` automated runs).

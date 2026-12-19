@@ -209,7 +209,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
     audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
     const p = playerPosition(1);
-    rig.snap(p.x, p.z);
+    if (!testMode && flow.state === 'playing' && sim.level.theme !== 'hub') {
+      rig.startFlyby(p.x, p.z);
+    } else {
+      rig.snap(p.x, p.z);
+    }
     rebuilding = false;
     fadeGoal = 0;
   }

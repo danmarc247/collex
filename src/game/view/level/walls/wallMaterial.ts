@@ -115,29 +115,37 @@ export function createWallMaterial(
   const wp = positionWorld.xz;
 
   if (mode === 'waterfall_projection') {
-    // ref-16.jpg: cascading vertical cyan light waterfalls + blooming magenta/gold particle clusters.
+    // ref-16.jpg: cascading vertical cyan light waterfalls + blooming magenta/gold clusters
+    // gated onto curated architectural focal panels framed by pitch-black negative space.
+    const panelMask = step(
+      0.48,
+      mx_noise_float(vec2(wp.x.mul(0.24).floor(), wp.y.mul(0.24).floor()))
+        .mul(0.5)
+        .add(0.5),
+    );
     const fallUv = vec2(wuv.x.mul(3.4), y.mul(0.55).add(u.time.mul(0.65)));
-    const threads = smoothstep(0.42, 0.82, mx_noise_float(fallUv).mul(0.5).add(0.5));
+    const threads = smoothstep(0.45, 0.85, mx_noise_float(fallUv).mul(0.5).add(0.5));
     const cluster = smoothstep(
-      0.54,
-      0.84,
+      0.56,
+      0.86,
       mx_noise_float(vec2(wuv.x.mul(1.8), y.mul(1.8).sub(u.time.mul(0.12))))
         .mul(0.5)
         .add(0.5),
     );
     const goldMask = smoothstep(
-      0.62,
+      0.64,
       0.88,
       mx_noise_float(vec2(wuv.x.mul(3.1).add(9.2), y.mul(2.4)))
         .mul(0.5)
         .add(0.5),
     );
     const bloomCol = mix(secV, vec3(1.0, 0.84, 0.25), goldMask);
-    const wallProj = primV.mul(threads.mul(0.75)).add(bloomCol.mul(cluster.mul(1.25)));
+    const wallProj = primV.mul(threads.mul(0.65)).add(bloomCol.mul(cluster.mul(1.05)));
     emissive = wallProj
+      .mul(panelMask)
       .mul(side)
       .mul(smoothstep(0.15, 0.7, y))
-      .mul(detail ? 1.15 : 0.7);
+      .mul(detail ? 1.05 : 0.65);
   } else if (mode === 'scanline_monolith') {
     // ref-09.jpg: monumental stark white/silver vertical-scanline / moire backlit panels.
     const panelCell = fract(wuv.x.div(3.2));
@@ -174,7 +182,13 @@ export function createWallMaterial(
       .add(secV.mul(yellowBand.mul(0.35)))
       .mul(side);
   } else if (mode === 'lilac_bloom') {
-    // ref-17.jpg: multi-panel backlit lilac/periwinkle/ice-white organic bloom walls.
+    // ref-17.jpg: curated multi-panel backlit lilac/periwinkle/ice-white bloom walls framed by dark walls.
+    const panelOn = step(
+      0.5,
+      mx_noise_float(vec2(wp.x.mul(0.22).floor(), wp.y.mul(0.22).floor()))
+        .mul(0.5)
+        .add(0.5),
+    );
     const panel = fract(wuv.x.div(2.2));
     const mullion = smoothstep(0.03, 0.06, panel).mul(smoothstep(0.03, 0.06, panel.oneMinus()));
     const n1 = mx_noise_float(vec2(wuv.x.mul(4.8), y.mul(4.8).add(u.time.mul(0.08))))
@@ -183,11 +197,12 @@ export function createWallMaterial(
     const n2 = mx_noise_float(vec2(wuv.x.mul(9.2).add(5.3), y.mul(9.2)))
       .mul(0.5)
       .add(0.5);
-    const petals = smoothstep(0.42, 0.78, n1.mul(0.6).add(n2.mul(0.4)));
+    const petals = smoothstep(0.44, 0.8, n1.mul(0.6).add(n2.mul(0.4)));
     const col = mix(secV, primV, smoothstep(0.4, 0.8, n2));
-    emissive = mix(col, vec3(1, 1, 1), smoothstep(0.76, 0.92, n1))
+    emissive = mix(col, vec3(1, 1, 1), smoothstep(0.78, 0.94, n1))
       .mul(petals)
       .mul(mullion)
+      .mul(panelOn)
       .mul(side)
       .mul(1.25);
   } else if (mode === 'triptych_white') {

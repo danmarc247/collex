@@ -81,22 +81,28 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
   const c = Math.cos(shape.angle);
   const s = Math.sin(shape.angle);
 
-  // Core: 3 to 5 overlapping lobes pushed along the throw.
+  // Core: jagged palette-knife / expressionist mixed-media scrapes (ref-08.jpg).
   const lobes = 3 + Math.floor(rng() * 3);
   for (let i = 0; i < lobes; i++) {
-    const along = (rng() - 0.3) * r * 0.8;
-    const across = (rng() - 0.5) * r * 0.6;
-    const lr = r * (0.45 + rng() * 0.45);
-    blob(
-      g,
-      cx + c * along - s * across,
-      cy + s * along + c * across,
-      lr * 1.25,
-      lr,
-      shape.angle + (rng() - 0.5) * 0.6,
-      hex,
-      0.95,
-    );
+    const along = (rng() - 0.3) * r * 0.85;
+    const across = (rng() - 0.5) * r * 0.65;
+    const lr = r * (0.45 + rng() * 0.5);
+    const px = cx + c * along - s * across;
+    const py = cy + s * along + c * across;
+    blob(g, px, py, lr * 1.4, lr * 0.82, shape.angle + (rng() - 0.5) * 0.8, hex, 0.95);
+    // Dry-brush scraped pigment slash + contrasting chalk-white / black expressionist flecks.
+    g.save();
+    g.translate(px, py);
+    g.rotate(shape.angle + (rng() - 0.5) * 0.7);
+    g.fillStyle = cssColor(i === 0 ? 0x0a0a0c : i === 1 ? 0xf2f0f5 : hex, i < 2 ? 0.42 : 0.78);
+    g.beginPath();
+    g.moveTo(-lr * 1.35, -lr * 0.22);
+    g.lineTo(lr * 1.45, -lr * 0.06);
+    g.lineTo(lr * 1.15, lr * 0.26);
+    g.lineTo(-lr * 0.95, lr * 0.18);
+    g.closePath();
+    g.fill();
+    g.restore();
   }
 
   if (shape.streak > 0) {

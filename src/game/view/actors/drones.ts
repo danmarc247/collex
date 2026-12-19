@@ -34,29 +34,31 @@ const DRONE = {
 } as const;
 
 function droneGeometry(): THREE.BufferGeometry {
+  // ref-26.jpg: Translucent bioluminescent ghost-white medusa anomaly + 1px red CV tracking box.
   const b = new GeoBuilder();
-  const SHELL = 0x1b1f26;
-  const PLATE = 0x2c323c;
-  b.sphere(0.2, 8, SHELL, 0, { s: [1, 0.55, 1.15] });
-  b.box(0.26, 0.05, 0.3, PLATE, 0, { p: [0, 0.08, -0.02] });
-  b.torus(0.42, 0.025, 16, PLATE, 0, { r: [Math.PI / 2, 0, 0], p: [0, 0.04, 0] });
-  b.torus(0.42, 0.006, 16, 0xff2a1a, 1.2, { r: [Math.PI / 2, 0, 0], p: [0, 0.07, 0] });
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    b.box(0.34, 0.025, 0.04, SHELL, 0, {
-      p: [Math.sin(a) * 0.24, 0.04, Math.cos(a) * 0.24],
-      r: [0, a + Math.PI / 2, 0],
+  const BELL = 0xd8ecff;
+  const CORE = 0xffffff;
+  const TRACK = 0xff1e3c;
+  // Translucent outer medusa bell dome + flared ruffled rim.
+  b.sphere(0.36, 10, BELL, 0.55, { s: [1.15, 0.48, 1.15], p: [0, 0.1, 0] });
+  b.torus(0.38, 0.032, 16, CORE, 0.85, { r: [Math.PI / 2, 0, 0], p: [0, 0.04, 0] });
+  // Milky-white hanging organic oral arms / undulating tendrils.
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI * 2) / 6;
+    b.cyl(0.038, 0.012, 0.44, 6, BELL, 0.75, {
+      p: [Math.cos(a) * 0.14, -0.18, Math.sin(a) * 0.14],
+      r: [Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18],
     });
   }
-  // Rotor disc inside the ring: spinning blades read as a faint lit blur from above.
-  b.cyl(0.4, 0.4, 0.006, 16, 0x262b33, 0.25, { p: [0, 0.055, 0] });
-  b.cyl(0.05, 0.05, 0.04, 6, 0x9aa4b0, 0.6, { p: [0, 0.07, 0] });
-  // Status strip along the back.
-  b.box(0.2, 0.02, 0.02, 0x18e0d0, 2.5, { p: [0, 0.1, -0.2] });
-  // Eye forward (+z), underslung emitter.
-  b.sphere(0.085, 8, 0xff1a1a, 1, { p: [0, -0.01, 0.21] }, 2);
-  b.cyl(0.03, 0.07, 0.16, 6, PLATE, 0, { p: [0, -0.16, 0.04] });
-  b.cyl(0.045, 0.045, 0.012, 6, 0xff2e88, 2, { p: [0, -0.245, 0.04] });
+  // Pinpoint star-flare core (flag 2 brightens during attack wind-up).
+  b.sphere(0.095, 8, CORE, 2.2, { p: [0, 0.02, 0.08] }, 2);
+  // Crisp 1px crimson computer-vision target-tracking bounding frame (ref-26.jpg).
+  const s = 0.44;
+  const t = 0.011;
+  b.box(s * 2, t, t, TRACK, 2.4, { p: [0, s * 0.65, s * 0.4] });
+  b.box(s * 2, t, t, TRACK, 2.4, { p: [0, -s * 0.65, s * 0.4] });
+  b.box(t, s * 1.3, t, TRACK, 2.4, { p: [-s, 0, s * 0.4] });
+  b.box(t, s * 1.3, t, TRACK, 2.4, { p: [s, 0, s * 0.4] });
   return b.build();
 }
 
