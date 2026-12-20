@@ -68,7 +68,7 @@ export function createViewportCache(el: ViewportTarget): ViewportCache {
   // Measure once up front so steady-state read() calls invoke getBoundingClientRect() zero times.
   measure();
 
-  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const ac = new AbortController();
 
   let ro: ResizeObserver | null = null;
   if (typeof ResizeObserver !== 'undefined') {
@@ -94,11 +94,11 @@ export function createViewportCache(el: ViewportTarget): ViewportCache {
     const onWindowChange = () => {
       if (!disposed) dirty = true;
     };
-    const listenerOpts = ac ? { signal: ac.signal, passive: true } : { passive: true };
-    window.addEventListener('resize', onWindowChange, listenerOpts);
+    window.addEventListener('resize', onWindowChange, { passive: true, signal: ac.signal });
     window.addEventListener('scroll', onWindowChange, {
-      ...listenerOpts,
+      passive: true,
       capture: true,
+      signal: ac.signal,
     });
   }
 
@@ -115,7 +115,7 @@ export function createViewportCache(el: ViewportTarget): ViewportCache {
       disposed = true;
       ro?.disconnect();
       ro = null;
-      ac?.abort();
+      ac.abort();
     },
   };
 }
