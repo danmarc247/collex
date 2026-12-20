@@ -49,6 +49,8 @@ export type Command =
   | { type: 'toggle_lock'; itemId: number }
   /** Apply deterministic ailment buildup or stacks to the player. */
   | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
+  /** Switch the hub Proving Bay target configuration. */
+  | { type: 'proving_mode'; mode: 'single_standin' | 'three_pack_cluster' | 'armored_elite' }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };

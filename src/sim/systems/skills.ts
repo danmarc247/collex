@@ -7,10 +7,11 @@ import { sheetWeaponDamage } from '../sheetNumbers';
 import type { Sim } from '../sim';
 import { Body, Enemy, Facing, Player, Position } from '../traits';
 import { moveCircle } from './collide';
-import { damageEnemy } from './combat';
+import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
 import { splatArc, splatBlob } from './paint';
 import { damageProp, propsInArc } from './props';
+import type { ProvingAilment, ProvingTarget } from './provingBay';
 
 const STEP_S = 1 / 60;
 const SLOT_COUNT = 4;
@@ -671,6 +672,64 @@ function applyEnemySkillHit(
   }
 }
 
+function provingAilmentsForSkill(skillId: SkillId): Partial<Record<ProvingAilment, number>> | undefined {
+  switch (skillId) {
+    case 'arc_discharge':
+    case 'rail_overwatch':
+    case 'telemetry_ping':
+      return { shock: 45 };
+    case 'sodium_flare':
+      return { burn: 55 };
+    case 'cryo_vent':
+      return { cryo: 35 };
+    case 'pneumatic_breach':
+    case 'rebar_sweep':
+      return { corrosive: 30 };
+    default:
+      return undefined;
+  }
+}
+
+function applyProvingSkillHit(
+  sim: SimInternal,
+  loadout: SkillLoadoutState,
+  slot: SkillSlotIndex,
+  def: SkillDef,
+  target: ProvingTarget,
+  rawDamage: number,
+  out: SkillEvent[],
+): void {
+  const keyId = -1000 - target.index;
+  if (loadout.hitEntities.includes(keyId)) return;
+  loadout.hitEntities.push(keyId);
+
+  const res = hitProvingTarget(sim, target, rawDamage, {
+    crit: true,
+    stagger: def.stagger,
+    leech: true,
+    ailments: provingAilmentsForSkill(def.id),
+  });
+  if (!res || res.effectiveDamage <= 0) return;
+
+  out.push({
+    type: 'skillHit',
+    slot,
+    skillId: def.id,
+    target: target.entityId,
+    x: target.x,
+    z: target.z,
+    amount: res.effectiveDamage,
+    crit: res.crit,
+    killed: res.killed,
+  });
+
+  if (def.energyOnHit && sim.player) {
+    const P = must(sim.player.get(Player));
+    P.energy = Math.min(P.energyMax, P.energy + def.energyOnHit);
+    sim.player.set(Player, P);
+  }
+}
+
 function distanceToRaySegment(
   px: number,
   pz: number,
@@ -748,6 +807,13 @@ function executeSkillActiveStep(
       const len = d || 1;
       applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, ex / len, ez / len, out);
     }
+    if (sim.provingBay) {
+      for (const target of sim.provingBay.targets) {
+        const d = Math.hypot(target.x - pos.x, target.z - pos.z);
+        if (d > hitRadius + target.radius) continue;
+        applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
+      }
+    }
     if (s.phaseSteps === 0 && def.paint !== Paint.NONE) {
       splatBlob(sim, pos.x, pos.z, 1.4, def.paint, angle);
     }
@@ -782,6 +848,18 @@ function executeSkillActiveStep(
       if (!sim.world.has(t.e) || !t.e.has(Enemy)) continue;
       applyEnemySkillHit(sim, loadout, slot, def, t.e, rawDamage, dirX, dirZ, out);
     }
+    if (sim.provingBay) {
+      const provingTargets = sim.provingBay.targets
+        .map((target) => ({
+          target,
+          ...distanceToRaySegment(target.x, target.z, pos.x, pos.z, dirX, dirZ, effRange),
+        }))
+        .filter((entry) => entry.dist <= entry.target.radius + def.arc)
+        .sort((a, b) => a.along - b.along);
+      for (const entry of provingTargets) {
+        applyProvingSkillHit(sim, loadout, slot, def, entry.target, rawDamage, out);
+      }
+    }
     for (const prop of propsInArc(sim, pos.x, pos.z, angle, 0.35, effRange)) {
       damageProp(sim, prop, rawDamage);
     }
@@ -815,6 +893,19 @@ function executeSkillActiveStep(
     }
     const len = d || 1;
     applyEnemySkillHit(sim, loadout, slot, def, e, rawDamage, dx / len, dz / len, out);
+  }
+  if (sim.provingBay) {
+    for (const target of sim.provingBay.targets) {
+      const dx = target.x - pos.x;
+      const dz = target.z - pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > def.range + target.radius) continue;
+      if (def.arc < Math.PI * 2 && d > 1e-6) {
+        const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
+        if (da > def.arc / 2 + Math.asin(Math.min(1, target.radius / d))) continue;
+      }
+      applyProvingSkillHit(sim, loadout, slot, def, target, rawDamage, out);
+    }
   }
   for (const prop of propsInArc(sim, pos.x, pos.z, angle, def.arc, def.range)) {
     damageProp(sim, prop, rawDamage);

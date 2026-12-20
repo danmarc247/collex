@@ -4,7 +4,7 @@ import { Tile } from '../level/schema';
 import { cellAt } from '../nav';
 import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
 import { ENEMY, PROPS } from '../tuning';
-import { damageEnemy, hurtPlayer } from './combat';
+import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
@@ -110,6 +110,29 @@ export function projectileStep(sim: SimInternal): void {
           }
           dead = true;
           break;
+        }
+        if (!dead && sim.provingBay) {
+          for (const target of sim.provingBay.targets) {
+            if (ex?.provingHits?.includes(target.id)) continue;
+            if ((target.x - pos.x) ** 2 + (target.z - pos.z) ** 2 > (target.radius + pr.radius) ** 2) {
+              continue;
+            }
+            hitProvingTarget(sim, target, pr.damage, {
+              crit: true,
+              stagger: ex?.stagger ?? 0,
+              leech: true,
+            });
+            if (ex) {
+              if (!ex.provingHits) ex.provingHits = [];
+              ex.provingHits.push(target.id);
+              if (ex.pierce > 0) {
+                ex.pierce--;
+                continue;
+              }
+            }
+            dead = true;
+            break;
+          }
         }
       } else if (pe) {
         if (sim.nav.walk[c] !== 1) {

@@ -74,6 +74,8 @@ export interface EnemyExtra {
 export interface ProjectileExtra {
   pierce: number;
   hits: Entity[];
+  /** Proving Bay target IDs already hit by this piercing projectile. */
+  provingHits?: string[];
   knockback: number;
   stagger: number;
   /** Canisters: start, target and flight time. */
@@ -88,6 +90,8 @@ export interface ProjectileExtra {
 
 export interface PendingHit {
   target: Entity;
+  /** When set, applies the delayed hit to this Proving Bay target instead of an enemy entity. */
+  provingTargetId?: string;
   at: number;
   amount: number;
   crit: boolean;

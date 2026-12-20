@@ -32,7 +32,7 @@ import {
 } from '../tuning';
 import { shedBurnOnDodge } from './ailments';
 import { moveCircle } from './collide';
-import { damageEnemy } from './combat';
+import { damageEnemy, hitProvingTarget } from './combat';
 import {
   LOCOMOTION_TUNING,
   SURFACE_TRACTION,
@@ -257,6 +257,41 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     }
   }
   for (const e of propsInArc(sim, pos.x, pos.z, angle, arc, range)) damageProp(sim, e, base);
+  if (sim.provingBay) {
+    for (const target of sim.provingBay.targets) {
+      const dx = target.x - pos.x;
+      const dz = target.z - pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > range + target.radius) continue;
+      if (arc < Math.PI * 2 && d > 1e-6) {
+        const da = Math.abs(angleDiff(Math.atan2(dx, dz), angle));
+        if (da > arc / 2 + Math.asin(Math.min(1, target.radius / d))) continue;
+      }
+      hits++;
+      const amount = shearing ? base * SHEARING.share : base;
+      hitProvingTarget(sim, target, amount, {
+        crit: true,
+        stagger: W.stagger,
+        leech: true,
+        ailments: W.staticPerHit > 0 ? { shock: W.staticPerHit * 2 } : undefined,
+      });
+      if (shearing) {
+        for (let j = 1; j < SHEARING.hits; j++) {
+          sim.pendingHits.push({
+            target: pe,
+            provingTargetId: target.id,
+            at: tick + j * SHEARING.gap,
+            amount,
+            crit: false,
+            angle,
+          });
+        }
+      }
+      if (W.staticPerHit > 0) {
+        P.staticDebt += W.staticPerHit;
+      }
+    }
+  }
   if (hits > 0 && P.weaponClass === 'halberd') {
     const paint = k === 0 ? Paint.CYAN : k === 1 ? Paint.CRIMSON : Paint.OCHRE;
     const width = Math.min(arc, Math.PI * 2 - 0.01);
@@ -281,6 +316,17 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         stagger: STATIC_DEBT.stagger,
       });
     }
+    if (sim.provingBay) {
+      for (const target of sim.provingBay.targets) {
+        const d = Math.hypot(target.x - pos.x, target.z - pos.z);
+        if (d > STATIC_DEBT.radius + target.radius) continue;
+        hitProvingTarget(sim, target, dmg, {
+          crit: true,
+          stagger: STATIC_DEBT.stagger,
+          ailments: { shock: 40 },
+        });
+      }
+    }
   }
 }
 
@@ -292,6 +338,18 @@ export function pendingHitStep(sim: SimInternal): void {
   for (const h of sim.pendingHits) {
     if (h.at > tick) {
       keep.push(h);
+      continue;
+    }
+    if (h.provingTargetId) {
+      const target = sim.provingBay?.targets.find((t) => t.id === h.provingTargetId);
+      if (target) {
+        hitProvingTarget(sim, target, h.amount, {
+          forceCrit: h.crit,
+          stagger: 4,
+          leech: true,
+          delayed: true,
+        });
+      }
       continue;
     }
     damageEnemy(sim, h.target, h.amount, {

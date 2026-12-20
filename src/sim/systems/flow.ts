@@ -27,7 +27,7 @@ import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { spawnProps } from './props';
-import { createProvingBay } from './provingBay';
+import { createProvingBay, resolveProvingBayCenter, setProvingMode } from './provingBay';
 import { addFriction, maxHpFor } from './rating';
 import { cancelActiveSkill, type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './skills';
 import {
@@ -267,7 +267,8 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
 
   const r = run(world);
   const clockSeed = must(world.get(Clock)).seed;
-  sim.provingBay = scene === 'hub' ? createProvingBay({ seed: clockSeed }) : null;
+  sim.provingBay =
+    scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
   sim.level = built;
   sim.nav = buildNav(sim.level);
   invalidateFlow(sim.nav);
@@ -495,6 +496,11 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     case 'respawn':
       respawn(sim);
+      return true;
+    case 'proving_mode':
+      if (sim.provingBay) {
+        setProvingMode(sim.provingBay, cmd.mode, sim.events);
+      }
       return true;
     default:
       return false;

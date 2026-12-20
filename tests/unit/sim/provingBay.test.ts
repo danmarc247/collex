@@ -23,6 +23,7 @@ import {
   tryUseStimInBay,
 } from '../../../src/sim/systems/provingBay';
 import { Position } from '../../../src/sim/traits';
+import { actions, equipWeapon, makeSim, ofType, placePlayer, run } from './helpers';
 
 function makePlayer(overrides?: Partial<ProvingPlayerState>): ProvingPlayerState {
   return {
@@ -386,5 +387,86 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
     } finally {
       destroySim(sectorSim);
     }
+  });
+
+  it('switches target presets via live proving_mode commands in step()', () => {
+    const sim = makeSim({ seed: 7, scene: 'hub' });
+    const bay = must(sim.provingBay);
+    expect(bay.mode).toBe('single_standin');
+    expect(bay.targets).toHaveLength(1);
+
+    const switchCluster = actions({ commands: [{ type: 'proving_mode', mode: 'three_pack_cluster' }] });
+    step(sim, switchCluster);
+    expect(switchCluster.commands).toHaveLength(0);
+    expect(bay.mode).toBe('three_pack_cluster');
+    expect(bay.targets).toHaveLength(3);
+    expect(bay.targets.every((t) => t.maxShield > 0 && t.armor > 0)).toBe(true);
+    expect(sim.events.some((ev) => ev.type === 'bark' && ev.line.includes('Three-Pack Cluster'))).toBe(true);
+
+    const switchElite = actions({ commands: [{ type: 'proving_mode', mode: 'armored_elite' }] });
+    step(sim, switchElite);
+    expect(bay.mode).toBe('armored_elite');
+    expect(bay.targets).toHaveLength(1);
+    expect(bay.targets[0]?.elite).toBe(true);
+    expect(bay.targets[0]?.maxShield).toBe(PROVING_MODE_SPECS.armored_elite.maxShield);
+
+    const switchSingle = actions({ commands: [{ type: 'proving_mode', mode: 'single_standin' }] });
+    step(sim, switchSingle);
+    expect(bay.mode).toBe('single_standin');
+    expect(bay.targets).toHaveLength(1);
+    expect(bay.targets[0]?.elite).toBe(false);
+  });
+
+  it('resolves live player melee swings against provingBay targets and climbs rolling 5s DPS', () => {
+    const sim = makeSim({ seed: 7, scene: 'hub' });
+    equipWeapon(sim, 'halberd');
+    const bay = must(sim.provingBay);
+    const target = must(bay.targets[0]);
+
+    // Stand within halberd melee reach (~1.4m west of target) and aim directly at the dummy.
+    placePlayer(sim, target.x - 1.4, target.z);
+    const log = run(sim, actions({ attack: true, aimX: target.x, aimZ: target.z }), 30);
+
+    const hits = ofType(log, 'hit').filter((h) => !h.ev.player && h.ev.target === target.entityId);
+    expect(hits.length).toBeGreaterThanOrEqual(1);
+    expect(target.hp).toBeLessThan(target.maxHp);
+    const tel = getProvingTelemetry(bay);
+    expect(tel.totalHits).toBeGreaterThanOrEqual(1);
+    expect(tel.totalDamage).toBeGreaterThan(0);
+    expect(tel.rollingDps).toBeGreaterThan(0);
+  });
+
+  it('resolves live player projectiles and skills against provingBay targets across presets', () => {
+    const sim = makeSim({ seed: 13, scene: 'hub' });
+    equipWeapon(sim, 'rifle');
+    const bay = must(sim.provingBay);
+
+    // Switch to 3-pack cluster and fire a rifle round directly at target 0.
+    step(sim, actions({ commands: [{ type: 'proving_mode', mode: 'three_pack_cluster' }] }));
+    const target = must(bay.targets[0]);
+    placePlayer(sim, target.x - 2.6, target.z);
+    const projLog = run(sim, actions({ attack: true, aimX: target.x, aimZ: target.z }), 20);
+
+    const projHits = ofType(projLog, 'hit').filter((h) => !h.ev.player);
+    expect(projHits.length).toBeGreaterThanOrEqual(1);
+    expect(getProvingTelemetry(bay).totalHits).toBeGreaterThanOrEqual(1);
+    expect(getProvingTelemetry(bay).rollingDps).toBeGreaterThan(0);
+    expect(target.shield).toBeLessThan(target.maxShield);
+
+    // Assign and cast an active skill (arc_discharge) inside range of the cluster.
+    step(
+      sim,
+      actions({
+        commands: [{ type: 'assign_skill', slot: 0, skillId: 'arc_discharge' }],
+      }),
+    );
+    const preSkillHits = getProvingTelemetry(bay).totalHits;
+    const castLog = run(sim, actions({ skill1: true, aimX: target.x, aimZ: target.z }), 1);
+    const activeLog = run(sim, actions({ aimX: target.x, aimZ: target.z }), 12);
+    const skillHits = [...castLog, ...activeLog].filter(
+      (entry) => (entry.ev as { type: string }).type === 'skillHit',
+    );
+    expect(skillHits.length).toBeGreaterThanOrEqual(1);
+    expect(getProvingTelemetry(bay).totalHits).toBeGreaterThan(preSkillHits);
   });
 });
