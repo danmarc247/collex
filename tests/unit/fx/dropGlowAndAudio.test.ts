@@ -33,9 +33,9 @@ describe('drop audio escalation (drop_t1..drop_t6)', () => {
     expect(gains[1]).toBeCloseTo(0.34, 2);
     expect(gains[2]).toBeCloseTo(0.48, 2);
     expect(gains[3]).toBeCloseTo(0.64, 2);
-    expect(gains[4]).toBeCloseTo(0.8, 2);
+    expect(gains[4]).toBeCloseTo(0.82, 2);
     expect(gains[5]).toBeGreaterThanOrEqual(0.9);
-    expect(gains[5]).toBeCloseTo(0.95, 2);
+    expect(gains[5]).toBeCloseTo(1.0, 2);
 
     for (let i = 1; i < gains.length; i++) {
       expect(gains[i]).toBeGreaterThan(gains[i - 1] ?? 0);

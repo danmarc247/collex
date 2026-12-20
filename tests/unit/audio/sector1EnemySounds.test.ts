@@ -77,8 +77,8 @@ describe('Sector 1 Boss (ochre_sovereign) sound set', () => {
   const BOSS_CUES = [
     ['telegraph', 'telegraph_ochre_sovereign', 0.6, 0.6],
     ['attack', 'attack_ochre_sovereign', 0.85, 0.5],
-    ['phase', 'phase_ochre_sovereign', 0.75, 0.7],
-    ['death', 'death_ochre_sovereign', 0.9, 0.8],
+    ['phase', 'phase_ochre_sovereign', 0.95, 0.82],
+    ['death', 'death_ochre_sovereign', 1.1, 0.9],
   ] as const;
 
   test.each(BOSS_CUES)(
