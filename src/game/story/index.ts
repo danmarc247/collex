@@ -510,3 +510,23 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
   };
   return director;
 }
+
+export interface DebugStorySample {
+  choosePath(path: string): void;
+  readLines(maxLines: number): string[];
+  choices(): string[];
+}
+
+/** Isolated ink Story wrapper for the debug library lab. */
+export function createDebugStory(storyJson: string): DebugStorySample {
+  const story = new Story(storyJson);
+  return {
+    choosePath: (path) => story.ChoosePathString(path),
+    readLines: (maxLines) => {
+      const lines: string[] = [];
+      while (story.canContinue && lines.length < maxLines) lines.push((story.Continue() ?? '').trim());
+      return lines;
+    },
+    choices: () => story.currentChoices.map((c) => c.text),
+  };
+}

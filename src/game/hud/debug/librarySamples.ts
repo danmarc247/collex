@@ -9,7 +9,6 @@
  * that cannot run here returns `{ ok: false, text }` saying why instead of faking a result.
  */
 import { keys } from 'idb-keyval';
-import { Story } from 'inkjs';
 import { createWorld, trait } from 'koota';
 import { createNanoEvents } from 'nanoevents';
 import { createNoise2D } from 'simplex-noise';
@@ -23,10 +22,9 @@ import {
   TorusKnotGeometry,
   Vector3,
 } from 'three/webgpu';
-import { getContext } from 'tone';
 import { createStore } from 'zustand/vanilla';
-import { ZZFX } from 'zzfx';
 import { pulseHitSquash } from '../../../engine/animeThree';
+import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
 import { animateStreakPulse } from '../../../engine/gsapUi';
 import { animatePanelIn } from '../../../engine/motion';
 import { createNavPathfinder } from '../../../engine/navigation/pathfinder';
@@ -40,6 +38,7 @@ import { ThemeSchema } from '../../../sim/level/schema';
 import { LABYRINTH } from '../../../sim/level/tuning';
 import { createRng } from '../../../sim/rng';
 import { createFlow } from '../../flow';
+import { createDebugStory } from '../../story/index';
 import { curveLinearClosed, lineRadial, scaleLinear } from '../character/d3Adapter';
 import { h } from '../dom';
 
@@ -367,12 +366,11 @@ export const SAMPLES: Record<string, Sample> = {
   inkjs: async () => {
     const res = await fetch(`${import.meta.env.BASE_URL}story/collex.json`).catch(() => null);
     if (!res?.ok) return fail('public/story/collex.json not served: run `node scripts/story-build.mjs`.');
-    const story = new Story(await res.text());
+    const story = createDebugStory(await res.text());
     try {
-      story.ChoosePathString('chapter_02');
-      const lines: string[] = [];
-      while (story.canContinue && lines.length < 4) lines.push((story.Continue() ?? '').trim());
-      const choices = story.currentChoices.map((c) => `[${c.text}]`);
+      story.choosePath('chapter_02');
+      const lines = story.readLines(4);
+      const choices = story.choices().map((c) => `[${c}]`);
       return {
         ok: true,
         text: `own Story instance, knot chapter_02:\n${lines.join('\n')}\n${choices.join(' ')}`,
@@ -431,17 +429,16 @@ export const SAMPLES: Record<string, Sample> = {
   },
 
   zzfx: async () => {
-    const samples = ZZFX.buildSamples(1, 0.05, 220, 0, 0.1, 0.2, 2, 1.5);
-    const ch = samples;
+    const { samples, sampleRate } = buildDebugZzfxSamples(1, 0.05, 220, 0, 0.1, 0.2, 2, 1.5);
     return {
       ok: true,
-      text: `ZZFX.buildSamples: ${ch.length} samples at ${ZZFX.sampleRate} Hz (not played)`,
-      visual: waveform(ch),
+      text: `ZZFX.buildSamples: ${samples.length} samples at ${sampleRate} Hz (not played)`,
+      visual: waveform(samples),
     };
   },
 
   tone: async () => {
-    const ctx = getContext();
+    const ctx = probeToneContext();
     return {
       ok: true,
       text: `read-only Tone context: state ${ctx.state}, ${ctx.sampleRate} Hz, lookAhead ${ctx.lookAhead}s. No offline render: Tone.Offline would swap the game's global context.`,

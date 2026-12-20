@@ -45,3 +45,24 @@ export async function bootAudio(): Promise<AudioEngineCore> {
     },
   });
 }
+
+/** Read-only sample synthesis helper for the debug library lab (never plays audio). */
+export function buildDebugZzfxSamples(...params: Parameters<typeof ZZFX.buildSamples>): {
+  samples: Float32Array | number[];
+  sampleRate: number;
+} {
+  return {
+    samples: ZZFX.buildSamples(...params),
+    sampleRate: ZZFX.sampleRate,
+  };
+}
+
+/** Read-only Tone.js context probe for the debug library lab. */
+export function probeToneContext(): { state: string; sampleRate: number; lookAhead: number } {
+  const ctx = getContext();
+  return {
+    state: ctx.state,
+    sampleRate: ctx.sampleRate,
+    lookAhead: ctx.lookAhead,
+  };
+}
