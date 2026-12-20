@@ -300,70 +300,114 @@ describe('Affix groups and roll ranges', () => {
 /* ---------- Requirement: Tier weights by level, source and Friction ---------- */
 
 describe('Tier weights by level, source and Friction', () => {
-  test('Boss multipliers are not used: elite drops follow elite weights, not boss multipliers', () => {
-    expect(TIER_BOSS_MULT).toEqual({ 1: 0, 2: 0.5, 3: 3, 4: 8, 5: 10, 6: 3 });
-    const items = itemsOf(rollMany(10000, { enemyKind: 'standin', elite: true }));
-    const eliteWeights = [23.2, 28, 21, 8.4, 2.6, 0];
-    expectTierShares(
-      items.map((i) => i.tier),
-      eliteWeights.map((w) => w / 83.2),
-    );
+  test('Lv 1-2 strictly lock drops to Common (Tier 1) regardless of source or Friction', () => {
+    for (const level of [1, 2]) {
+      expect(tierWeights({ level, elite: false, friction: 0 })).toEqual({
+        1: 1,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+        6: 0,
+      });
+      expect(tierWeights({ level, elite: true, friction: 100, boss: true })).toEqual({
+        1: 1,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+        6: 0,
+      });
+    }
+    const items = itemsOf(rollMany(1000, { enemyKind: 'standin', elite: true, level: 2, friction: 100 }));
+    expect(items).toHaveLength(1000);
+    expect(items.every((i) => i.tier === 1)).toBe(true);
   });
 
-  test('Tier 6 needs Friction: 10000 tiers rolled at Friction 0', () => {
-    const rng = createRng(SEED);
-    let sixes = 0;
-    for (let i = 0; i < 10000; i++) if (rollTier(rng, { level: 1, elite: false, friction: 0 }) === 6) sixes++;
-    expect(sixes).toBe(0);
-  });
-
-  test('Weights by level: tier 1 falls by 2 percent per level to a 30 percent floor', () => {
-    const at = (level: number) => tierWeights({ level, elite: false, friction: 0 });
-    expect(at(1)[1]).toBeCloseTo(58, 6);
-    expect(at(10)[1]).toBeCloseTo(47.56, 6);
-    expect(at(20)[1]).toBeCloseTo(35.96, 6);
-    expect(at(50)[1]).toBeCloseTo(17.4, 6);
-    for (const level of [1, 10, 20, 50]) {
-      const w = at(level);
-      expect([w[2], w[3], w[4], w[5]]).toEqual([28, 10.5, 2.8, 0.65]);
+  test('Character-level unlock thresholds: Uncommon at Lv 3, Rare at Lv 6, Epic at Lv 12, Legendary at Lv 18, Artifact at Lv 25', () => {
+    const expectedMaxTier: [number, Tier][] = [
+      [1, 1],
+      [2, 1],
+      [3, 2],
+      [5, 2],
+      [6, 3],
+      [11, 3],
+      [12, 4],
+      [17, 4],
+      [18, 5],
+      [24, 5],
+      [25, 6],
+      [30, 6],
+    ];
+    for (const [level, maxTier] of expectedMaxTier) {
+      const w = tierWeights({ level, elite: false, friction: 0 });
+      for (const t of TIER_LIST) {
+        if (t <= maxTier) expect(w[t], `level ${level} tier ${t}`).toBeGreaterThan(0);
+        else expect(w[t], `level ${level} tier ${t}`).toBe(0);
+      }
+      expect(w[3], `Rare stays genuinely rare at level ${level}`).toBeLessThanOrEqual(0.12);
     }
   });
 
-  test('Tier 6 weight is linear: 0.015 per point of Friction', () => {
-    const at = (friction: number) => tierWeights({ level: 1, elite: false, friction })[6];
-    expect(at(25)).toBeCloseTo(0.375, 9);
-    expect(at(50)).toBeCloseTo(0.75, 9);
-    expect(at(100)).toBeCloseTo(1.5, 9);
-  });
-
-  test('Tier 6 share at Friction 100: about 148 of 10000 non-elite tiers', () => {
-    const w = tierWeights({ level: 1, elite: false, friction: 100 });
-    const total = TIER_LIST.reduce((s, t) => s + w[t], 0);
-    expect(total).toBeCloseTo(101.45, 6);
-    const rng = createRng(SEED);
-    let sixes = 0;
-    for (let i = 0; i < 10000; i++)
-      if (rollTier(rng, { level: 1, elite: false, friction: 100 }) === 6) sixes++;
-    expectWithin5Sigma(sixes, 10000, w[6] / total);
-  });
-
-  test('Elite mix: weights for an elite at level 1 and Friction 0', () => {
-    const w = tierWeights({ level: 1, elite: true, friction: 0 });
-    expect(TIER_LIST.map((t) => w[t])).toEqual([
-      expect.closeTo(23.2, 9),
-      28,
-      expect.closeTo(21, 9),
-      expect.closeTo(8.4, 9),
-      expect.closeTo(2.6, 9),
-      0,
-    ]);
-  });
-
-  test('Boss kill uses elite weights: the Understudy drops with elite weights', () => {
-    const items = itemsOf(rollMany(10000, { enemyKind: 'understudy', elite: true }));
+  test('Boss multipliers are not used: elite drops at Lv 25 follow elite weights, not boss multipliers', () => {
+    expect(TIER_BOSS_MULT).toEqual({ 1: 0, 2: 0.5, 3: 3, 4: 8, 5: 10, 6: 3 });
+    const eliteW = tierWeights({ level: 25, elite: true, friction: 0 });
+    const bossW = tierWeights({ level: 25, elite: false, friction: 0, boss: true });
+    expect(eliteW[1]).toBeGreaterThan(bossW[1]);
+    expect(eliteW[2]).toBeLessThan(bossW[2]);
+    const items = itemsOf(rollMany(10000, { enemyKind: 'standin', elite: true, level: 25 }));
     expectTierShares(
       items.map((i) => i.tier),
-      [23.2, 28, 21, 8.4, 2.6, 0].map((w) => w / 83.2),
+      TIER_LIST.map((t) => eliteW[t]),
+    );
+  });
+
+  test('Tier 6 is gated below Lv 25 and scales linearly with Friction at Lv 25+', () => {
+    const rng = createRng(SEED);
+    for (const level of [1, 24]) {
+      let sixes = 0;
+      for (let i = 0; i < 5000; i++) {
+        if (rollTier(rng, { level, elite: true, friction: 100 }) === 6) sixes++;
+      }
+      expect(sixes).toBe(0);
+    }
+    const base = tierWeights({ level: 25, elite: false, friction: 0 })[6];
+    expect(base).toBeCloseTo(0.0004, 9);
+    expect(tierWeights({ level: 25, elite: false, friction: 25 })[6]).toBeCloseTo(base * (1 + 25 * 0.015), 9);
+    expect(tierWeights({ level: 25, elite: false, friction: 50 })[6]).toBeCloseTo(base * (1 + 50 * 0.015), 9);
+    expect(tierWeights({ level: 25, elite: false, friction: 100 })[6]).toBeCloseTo(
+      base * (1 + 100 * 0.015),
+      9,
+    );
+  });
+
+  test('Full Tier 1-6 distribution at Lv 25+ with Friction and elite drops', () => {
+    const w = tierWeights({ level: 25, elite: false, friction: 100 });
+    const total = TIER_LIST.reduce((s, t) => s + w[t], 0);
+    expect(total).toBeCloseTo(1, 9);
+    const rng = createRng(SEED);
+    const rolled: Tier[] = [];
+    for (let i = 0; i < 20000; i++) rolled.push(rollTier(rng, { level: 25, elite: false, friction: 100 }));
+    expectTierShares(
+      rolled,
+      TIER_LIST.map((t) => w[t]),
+    );
+
+    const eliteW = tierWeights({ level: 30, elite: true, friction: 50 });
+    const eliteRolled: Tier[] = [];
+    for (let i = 0; i < 20000; i++) eliteRolled.push(rollTier(rng, { level: 30, elite: true, friction: 50 }));
+    expectTierShares(
+      eliteRolled,
+      TIER_LIST.map((t) => eliteW[t]),
+    );
+  });
+
+  test('Boss kill uses elite weights: the Understudy drops with elite weights at Lv 25', () => {
+    const eliteW = tierWeights({ level: 25, elite: true, friction: 0 });
+    const items = itemsOf(rollMany(10000, { enemyKind: 'understudy', elite: true, level: 25 }));
+    expectTierShares(
+      items.map((i) => i.tier),
+      TIER_LIST.map((t) => eliteW[t]),
     );
   });
 });
@@ -439,11 +483,19 @@ describe('Drop tables per enemy kind', () => {
     }
   });
 
-  test('Heretic rolls twice: tier shares against a single roll', () => {
-    const items = itemsOf(rollMany(20000, { enemyKind: 'heretic' }));
+  test('Heretic rolls twice: tier shares at Lv 25 against a single roll', () => {
+    const w = tierWeights({ level: 25, elite: false, friction: 0 });
+    const maxOfTwoProbs: number[] = [];
+    let prevCdf = 0;
+    for (const t of TIER_LIST) {
+      const cdf = prevCdf + w[t];
+      maxOfTwoProbs.push(cdf * cdf - prevCdf * prevCdf);
+      prevCdf = cdf;
+    }
+    const items = itemsOf(rollMany(20000, { enemyKind: 'heretic', level: 25 }));
     expectTierShares(
       items.map((i) => i.tier),
-      [0.337, 0.404, 0.192, 0.055, 0.013, 0],
+      maxOfTwoProbs,
     );
   });
 
