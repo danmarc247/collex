@@ -21,7 +21,7 @@ import {
   resetRoster,
   saveRoster,
   selectActiveSlot,
-} from '../rosterStorage';
+} from '../contracts/rosterStorage';
 import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
 import { getOutpostBootLines } from './introLoader';

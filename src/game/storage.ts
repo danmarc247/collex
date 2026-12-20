@@ -1,4 +1,4 @@
-import { del, get, keys, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
@@ -130,8 +130,4 @@ export const loadStory = async (): Promise<string | null> => {
 };
 export const storeStory = (state: string) => quiet(() => set(STORY_KEY, state), undefined);
 
-/** Lists all keys in the default IndexedDB store (used by the Library Lab). */
-export function listStorageKeys(): Promise<IDBValidKey[]> {
-  markUsed('idb-keyval');
-  return keys();
-}
+export { listStorageKeys } from './contracts/storageProbe';

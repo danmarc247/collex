@@ -8,8 +8,27 @@
  *
  * Never imported by `src/sim/` and never mutates simulation state.
  */
-import { getAssetMemoryStats } from './assets/loader';
 import { LOADED_LIBRARIES, usageCount } from './libraryRegistry';
+
+/** Minimal GPU asset VRAM stats shape supplied by `engine/assets/loader`. */
+export interface AssetLoaderStatsSnapshot {
+  readonly estimatedVramMB: number;
+  readonly budgetMB: number;
+}
+
+export type AssetLoaderStatsProvider = () => AssetLoaderStatsSnapshot;
+
+const DEFAULT_ASSET_LOADER_STATS: AssetLoaderStatsSnapshot = Object.freeze({
+  estimatedVramMB: 0,
+  budgetMB: 0,
+});
+
+let assetLoaderStatsProvider: AssetLoaderStatsProvider | null = null;
+
+/** Registers a live GPU asset VRAM stats provider without creating an `engine <-> engine/assets` cycle. */
+export function registerAssetLoaderStatsProvider(provider: AssetLoaderStatsProvider | null): void {
+  assetLoaderStatsProvider = provider;
+}
 
 /** Browser Chromium `performance.memory` extension (non-standard, safely feature-detected). */
 interface PerformanceMemoryLike {
@@ -143,7 +162,7 @@ export function resetLibraryProfiler(): void {
 /** Builds a complete snapshot of per-library memory, GPU VRAM, and CPU telemetry. */
 export function snapshotLibraryProfile(): LibraryProfileSnapshot {
   const mem = readJsHeapBytes();
-  const vram = getAssetMemoryStats();
+  const vram = assetLoaderStatsProvider ? assetLoaderStatsProvider() : DEFAULT_ASSET_LOADER_STATS;
   const gpuVramUsedMb = Math.round(vram.estimatedVramMB * 100) / 100;
   const gpuVramBudgetMb = Math.round(vram.budgetMB * 100) / 100;
 

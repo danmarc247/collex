@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
+import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
 import type { TierName } from '../quality';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import {
@@ -178,6 +179,8 @@ export function enforceAssetMemoryBudget(activeScope: AssetScope): EvictionResul
 export function getAssetMemoryStats(): AssetMemoryStats {
   return residencyTracker.getStats();
 }
+
+registerAssetLoaderStatsProvider(getAssetMemoryStats);
 
 /** Updates the quality tier used for VRAM budget calculations without clearing tracked entries. */
 export function setAssetMemoryTier(tier: TierName): void {

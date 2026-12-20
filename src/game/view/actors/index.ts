@@ -48,8 +48,7 @@ import {
   Velocity,
 } from '../../../sim/traits';
 import { ENEMY } from '../../../sim/tuning';
-import type { FloatTextEntry, LootLabelEntry } from '../../contracts';
-import type { FeedbackOptions } from '../../feedback';
+import type { FeedbackOptions, FloatTextEntry, LootLabelEntry } from '../../contracts';
 import { type ActorLookup, Fx } from '../fx';
 import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChoreography';
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';

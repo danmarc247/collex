@@ -31,9 +31,13 @@ import {
   signSector1TelemetrySeal,
 } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
-import { buildHubBountiesSnapshot, buildStashPanelViewModel, buildTelemetryWallSnapshot } from '../hudSync';
-import type { Narrator } from '../modules';
-import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../rosterStorage';
+import type { Narrator } from '../contracts/narrator';
+import {
+  buildHubBountiesSnapshot,
+  buildStashPanelViewModel,
+  buildTelemetryWallSnapshot,
+} from '../contracts/outpostSnapshots';
+import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../contracts/rosterStorage';
 import { resolveGreetingKnot } from '../story/table';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';

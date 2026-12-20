@@ -20,7 +20,7 @@ import {
   normalizeCharacterLevel,
   type ProfileTierStage,
 } from '../../../sim/systems/chassisProfiles';
-import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../../rosterStorage';
+import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../../contracts/rosterStorage';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from '../dom';
 import { fmtNum, STAT_LABELS } from '../strings';
 

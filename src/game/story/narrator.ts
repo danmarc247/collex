@@ -4,7 +4,7 @@ import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore
 import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
-import type { Narrator } from '../modules';
+import type { Narrator } from '../contracts/narrator';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 import { setStoryProbe } from './probe';
 
