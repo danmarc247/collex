@@ -31,7 +31,7 @@ import type { Sim } from '../../../sim/sim';
 import { Drop, type DropKind, Position, Run } from '../../../sim/traits';
 import { GeoBuilder } from '../actors/prop-geo';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
-import { BEAM, DROP, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
+import { BEAM, DROP, dropTierVisual, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
 import { eid, hash01, storeOf, viewTime } from './shared';
 
 type F = Node<'float'>;
@@ -244,52 +244,75 @@ export class Drops {
       }
       if (what !== 'item' || tier < 1) continue;
       const hex = tierColor(tier);
+      const vis = dropTierVisual(tier);
       const rise = Math.min(1, age / DROP.arcSteps);
-      const bh = BEAM.height * (0.3 + 0.7 * rise);
-      if (tier >= 6) {
-        const j = Math.sin(time * BEAM.jitterRate + seed * 40) * BEAM.splitOffset;
-        this.beam(x + j, z, BEAM.glowRadius, bh, 0xff2040, gain * 0.7, 0, seed);
-        this.beam(x - j, z + j * 0.5, BEAM.glowRadius, bh, 0x2040ff, gain * 0.7, 0, seed + 0.3);
-        this.beam(
-          x,
-          z,
-          BEAM.coreRadius,
-          bh * (0.9 + 0.1 * Math.sin(time * 31)),
-          0xffffff,
-          gain * 1.6,
-          1,
-          seed,
-        );
-      } else {
-        this.beam(x, z, BEAM.glowRadius, bh, hex, gain, 0, seed);
-        this.beam(x, z, BEAM.coreRadius, bh, hex, gain * 1.5, 1, seed);
+      if (vis.beamHeightScale > 0) {
+        const bh = BEAM.height * vis.beamHeightScale * (0.3 + 0.7 * rise);
+        const glowR = BEAM.glowRadius * vis.beamRadiusScale;
+        const coreR = BEAM.coreRadius * vis.beamRadiusScale;
+        const glowG = gain * vis.glowGain;
+        const coreG = gain * vis.coreGain;
+        if (tier >= 6) {
+          const j = Math.sin(time * BEAM.jitterRate + seed * 40) * BEAM.splitOffset;
+          this.beam(x + j, z, glowR, bh, 0xff2040, glowG * 0.7, 0, seed);
+          this.beam(x - j, z + j * 0.5, glowR, bh, 0x2040ff, glowG * 0.7, 0, seed + 0.3);
+          this.beam(x, z, coreR, bh * (0.9 + 0.1 * Math.sin(time * 31)), 0xffffff, coreG, 1, seed);
+        } else {
+          this.beam(x, z, glowR, bh, hex, glowG, 0, seed);
+          if (coreG > 0) {
+            this.beam(x, z, coreR, bh, hex, coreG, 1, seed);
+          }
+        }
       }
       const s = this.spec;
+      const ringR = BEAM.ringRadius * vis.ringRadiusScale;
       s.x = x;
       s.y = 0.04;
       s.z = z;
       s.angle = seed * 6.28;
-      s.sx = BEAM.ringRadius;
-      s.sz = BEAM.ringRadius;
+      s.sx = ringR;
+      s.sz = ringR;
       s.shape = DECAL.polygon;
       s.color.setHex(hex);
-      s.alpha = Math.min(1, rise * 1.5);
+      s.alpha = Math.min(1, rise * 1.5) * vis.ringAlpha;
       s.fill = 1;
       s.arc = Math.PI * 2;
       s.flash = 0;
       s.sides = TIER_RING_SIDES[Math.min(6, tier) - 1] ?? 0;
       s.inner = 0.07;
-      s.gain = 2.2 * gain;
+      s.gain = 2.2 * gain * vis.glowGain;
       s.stripes = 0;
       decals.push(s);
-      const vis = this.itemPool.pop() ?? { id: 0, x: 0, y: 0, z: 0, tier: 0, what: 'item' as DropKind };
-      vis.id = ent;
-      vis.x = x;
-      vis.y = y;
-      vis.z = z;
-      vis.tier = tier;
-      vis.what = what;
-      this.items.push(vis);
+      if (vis.impactBurst && age >= DROP.arcSteps && age <= DROP.arcSteps + 24) {
+        const u = (age - DROP.arcSteps) / 24;
+        const ease = 1 - (1 - u) * (1 - u);
+        const burstR = ringR * 2.8;
+        s.x = x;
+        s.y = 0.045;
+        s.z = z;
+        s.angle = 0;
+        s.sx = burstR;
+        s.sz = burstR;
+        s.shape = DECAL.ring;
+        s.color.setHex(hex);
+        s.alpha = (1 - u) * vis.ringAlpha;
+        s.fill = 0.12 + 0.86 * ease;
+        s.arc = Math.PI * 2;
+        s.flash = 0;
+        s.sides = 0;
+        s.inner = 0.09 * (1.6 - u);
+        s.gain = 2.6 * gain * vis.glowGain;
+        s.stripes = 0;
+        decals.push(s);
+      }
+      const itemVis = this.itemPool.pop() ?? { id: 0, x: 0, y: 0, z: 0, tier: 0, what: 'item' as DropKind };
+      itemVis.id = ent;
+      itemVis.x = x;
+      itemVis.y = y;
+      itemVis.z = z;
+      itemVis.tier = tier;
+      itemVis.what = what;
+      this.items.push(itemVis);
     }
     for (const kb of this.kinds.values()) {
       kb.mesh.count = kb.count;

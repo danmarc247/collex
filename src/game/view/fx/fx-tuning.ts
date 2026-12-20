@@ -416,6 +416,79 @@ export const FALLBACK_TIER_COLORS = [0xb8c0c8, 0x3d8bff, 0xffd23d, 0xff7a1a, 0xd
 /** Ground ring shape per tier 1..6: so tier never reads by colour alone. */
 export const TIER_RING_SIDES = [0, -2, 3, 4, 5, -5] as const; // 0 circle, -2 double ring, n polygon, -5 star
 
+export interface DropTierVisual {
+  readonly beamHeightScale: number;
+  readonly beamRadiusScale: number;
+  readonly glowGain: number;
+  readonly coreGain: number;
+  readonly ringRadiusScale: number;
+  readonly ringAlpha: number;
+  readonly impactBurst: boolean;
+}
+
+/** Per-tier drop glow, beam, and ground ring visual curve (tiers 1..6). */
+export const DROP_TIER_VISUALS: Record<1 | 2 | 3 | 4 | 5 | 6, DropTierVisual> = {
+  1: {
+    beamHeightScale: 0,
+    beamRadiusScale: 0,
+    glowGain: 0.12,
+    coreGain: 0,
+    ringRadiusScale: 0.55,
+    ringAlpha: 0.18,
+    impactBurst: false,
+  },
+  2: {
+    beamHeightScale: 0.42,
+    beamRadiusScale: 0.65,
+    glowGain: 0.42,
+    coreGain: 0.55,
+    ringRadiusScale: 0.78,
+    ringAlpha: 0.45,
+    impactBurst: false,
+  },
+  3: {
+    beamHeightScale: 0.78,
+    beamRadiusScale: 0.85,
+    glowGain: 0.76,
+    coreGain: 1.0,
+    ringRadiusScale: 0.95,
+    ringAlpha: 0.72,
+    impactBurst: false,
+  },
+  4: {
+    beamHeightScale: 1.15,
+    beamRadiusScale: 1.05,
+    glowGain: 1.08,
+    coreGain: 1.45,
+    ringRadiusScale: 1.12,
+    ringAlpha: 0.88,
+    impactBurst: false,
+  },
+  5: {
+    beamHeightScale: 1.55,
+    beamRadiusScale: 1.28,
+    glowGain: 1.45,
+    coreGain: 1.9,
+    ringRadiusScale: 1.32,
+    ringAlpha: 0.96,
+    impactBurst: false,
+  },
+  6: {
+    beamHeightScale: 2.15,
+    beamRadiusScale: 1.65,
+    glowGain: 1.95,
+    coreGain: 2.5,
+    ringRadiusScale: 1.65,
+    ringAlpha: 1.0,
+    impactBurst: true,
+  },
+} as const;
+
+export function dropTierVisual(tier: number): DropTierVisual {
+  const t = Math.min(6, Math.max(1, Math.round(tier))) as 1 | 2 | 3 | 4 | 5 | 6;
+  return DROP_TIER_VISUALS[t];
+}
+
 export const BEAM = {
   height: 4.2,
   coreRadius: 0.05,

@@ -1,4 +1,4 @@
-- [ ] 1.1 Add base enemy procedural sound definitions for `standin`, `runner`, `drone`, `enforcer`, and `heretic` (`aggro_*`, `attack_*`, `hurt_*`, `move_*`) in `src/engine/audio/sounds.ts`.
-- [ ] 1.2 Add Sector 1 Boss sound definitions for `ochre_sovereign` (`telegraph_*`, `attack_*`, `phase_*`, `death_*`) in `src/engine/audio/sounds.ts`. (depends: 1.1)
-- [ ] 1.3 Add 6 Rare Elite affix sound definitions (`affix_*`) in `src/engine/audio/sounds.ts`. (depends: 1.1)
-- [ ] 1.4 Update `eventKeys` routing in `src/engine/audio/sounds.ts` to map enemy, boss, and affix simulation events to their dedicated sound IDs and run validation. (depends: 1.1, 1.2, 1.3)
+- [x] 1.1 Add base enemy procedural sound definitions for `standin`, `runner`, `drone`, `enforcer`, and `heretic` (`aggro_*`, `attack_*`, `hurt_*`, `move_*`) in `src/engine/audio/sounds.ts`.
+- [x] 1.2 Add Sector 1 Boss sound definitions for `ochre_sovereign` (`telegraph_*`, `attack_*`, `phase_*`, `death_*`) in `src/engine/audio/sounds.ts`. (depends: 1.1)
+- [x] 1.3 Add 6 Rare Elite affix sound definitions (`affix_*`) in `src/engine/audio/sounds.ts`. (depends: 1.1)
+- [x] 1.4 Update `eventKeys` routing in `src/engine/audio/sounds.ts` to map enemy, boss, and affix simulation events to their dedicated sound IDs and run validation. (depends: 1.1, 1.2, 1.3)

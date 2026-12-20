@@ -1,12 +1,12 @@
-# Verification Matrix: Sector 1 Enemy Sound Sets
+# Verification: sector1-enemy-sound-sets
 
-| Spec Scenario | Design Section | Task ID | Verification Method |
-|---|---|---|---|
-| Stand-In Combat Audio Trigger | Base Archetypes (Stand-In) | Task 1.1, 1.4 | Unit test sound event resolution & validation |
-| Runner Mobility Audio Trigger | Base Archetypes (Runner) | Task 1.1, 1.4 | Unit test sound event resolution & validation |
-| Drone Hover and Attack Audio Trigger | Base Archetypes (Drone) | Task 1.1, 1.4 | Unit test sound event resolution & validation |
-| Enforcer Heavy Impact Audio Trigger | Base Archetypes (Enforcer) | Task 1.1, 1.4 | Unit test sound event resolution & validation |
-| Heretic Defector Resonance Audio Trigger | Base Archetypes (Heretic) | Task 1.1, 1.4 | Unit test sound event resolution & validation |
-| Sovereign Boss Telegraph and Attack | Sector 1 Boss (`ochre_sovereign`) | Task 1.2, 1.4 | Unit test sound event resolution & validation |
-| Sovereign Boss Phase Transition and Death | Sector 1 Boss (`ochre_sovereign`) | Task 1.2, 1.4 | Unit test sound event resolution & validation |
-| Rare Affix Audio Activation | Sector 1 Rare Affixes | Task 1.3, 1.4 | Unit test sound event resolution & validation |
+| Scenario | Verification | Bead | Evidence |
+| --- | --- | --- | --- |
+| Stand-In Combat Audio Trigger | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.1 | passed 2026-12-20 |
+| Runner Mobility Audio Trigger | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.1 | passed 2026-12-20 |
+| Drone Hover and Attack Audio Trigger | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.1 | passed 2026-12-20 |
+| Enforcer Heavy Impact Audio Trigger | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.1 | passed 2026-12-20 |
+| Heretic Defector Resonance Audio Trigger | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.1 | passed 2026-12-20 |
+| Sovereign Boss Telegraph and Attack | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.2 | passed 2026-12-20 |
+| Sovereign Boss Phase Transition and Death | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.2 | passed 2026-12-20 |
+| Rare Affix Audio Activation | `tests/unit/audio/sector1EnemySounds.test.ts` | Collex-n9x9.3 | passed 2026-12-20 |

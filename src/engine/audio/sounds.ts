@@ -7,6 +7,7 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand } from '../../shared/worldVocab';
 import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
+import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
 
 /** Named zzfx parameters; `zzfxArray` turns them into the positional array zzfx expects. */
 export interface ZzfxSpec {
@@ -542,6 +543,77 @@ export const SOUNDS: Record<string, SoundDef> = {
     delay: 0.2,
     maxPerFrame: 2,
   },
+  furniture_break_wood: {
+    layers: [
+      n({ color: 'pink', dur: 0.13, attack: 0.001, release: 0.12, filter: bp(1450, 1.4), sweep: 0.6 }),
+      z({ freq: 155, release: 0.11, shape: 1, slide: -4 }, 0, 0.72),
+      n({ color: 'white', dur: 0.055, attack: 0.001, release: 0.05, filter: bp(2900, 2.8) }, 0.055, 0.45),
+    ],
+    gain: 0.78,
+    pitchVar: 0.08,
+    reverb: 0.28,
+    delay: 0.08,
+    maxPerFrame: 3,
+  },
+  furniture_break_metal: {
+    layers: [
+      z({ freq: 260, release: 0.42, shape: 0, modulation: 3.1 }),
+      n(
+        { color: 'white', dur: 0.32, attack: 0.001, release: 0.3, filter: bp(2400, 5.5), tremolo: 28 },
+        0.01,
+        0.62,
+      ),
+    ],
+    gain: 0.82,
+    pitchVar: 0.06,
+    reverb: 0.42,
+    delay: 0.15,
+    maxPerFrame: 3,
+  },
+  furniture_break_electronic: {
+    layers: [
+      z({ freq: 1620, release: 0.11, shape: 5, bitCrush: 0.55, slide: -38 }),
+      n(
+        { color: 'white', dur: 0.28, attack: 0.001, release: 0.26, filter: hp(4800), tremolo: 34 },
+        0.015,
+        0.68,
+      ),
+      z({ freq: 110, release: 0.12, shape: 1, slide: -3 }, 0, 0.55),
+    ],
+    gain: 0.76,
+    pitchVar: 0.07,
+    reverb: 0.35,
+    delay: 0.18,
+    maxPerFrame: 3,
+  },
+  furniture_break_glass: {
+    layers: [
+      n({ color: 'white', dur: 0.24, attack: 0.0005, release: 0.23, filter: hp(5200), tremolo: 48 }),
+      z({ freq: 3800, release: 0.08, shape: 0, slide: -25 }, 0, 0.5),
+      z({ freq: 4700, release: 0.07, shape: 0, slide: -30 }, 0.045, 0.4),
+    ],
+    gain: 0.74,
+    pitchVar: 0.08,
+    reverb: 0.45,
+    delay: 0.2,
+    maxPerFrame: 3,
+  },
+  furniture_break_concrete: {
+    layers: [
+      z({ freq: 72, release: 0.24, shape: 0, slide: -2.2 }),
+      n({ color: 'brown', dur: 0.36, attack: 0.002, release: 0.34, filter: lp(480), sweep: 0.45 }, 0, 0.9),
+      n(
+        { color: 'pink', dur: 0.26, attack: 0.02, release: 0.23, filter: bp(1600, 1.8), tremolo: 22 },
+        0.06,
+        0.45,
+      ),
+    ],
+    gain: 0.86,
+    pitchVar: 0.06,
+    reverb: 0.38,
+    delay: 0.12,
+    maxPerFrame: 3,
+  },
   explosion: {
     layers: [
       z({ freq: 333, attack: 0.01, release: 0.9, shape: 4, shapeCurve: 1.9, noise: 0.5, bitCrush: 0.6 }),
@@ -580,127 +652,166 @@ export const SOUNDS: Record<string, SoundDef> = {
   // --- loot -------------------------------------------------------------------------------------
   drop_t1: {
     layers: [
-      z({ freq: 200, release: 0.08, shape: 1 }),
-      n({ color: 'brown', dur: 0.08, attack: 0.001, release: 0.07, filter: lp(500) }, 0, 0.6),
+      n({ color: 'brown', dur: 0.07, attack: 0.002, release: 0.065, filter: lp(450) }, 0, 0.9),
+      z({ freq: 150, release: 0.065, shape: 0, filter: -450 }, 0, 0.45),
     ],
-    gain: 0.45,
+    gain: 0.2,
     pitchVar: 0.06,
-    reverb: 0.2,
+    reverb: 0.12,
     delay: 0,
-    maxPerFrame: 4,
+    maxPerFrame: 3,
   },
   drop_t2: {
-    layers: [z({ freq: 1100, release: 0.3, shape: 0 }), z({ freq: 200, release: 0.08, shape: 1 }, 0, 0.6)],
-    gain: 0.45,
-    pitchVar: 0.03,
-    reverb: 0.3,
-    delay: 0.2,
+    layers: [
+      z({ freq: 1120, release: 0.24, shape: 0, volume: 0.8 }),
+      z({ freq: 240, release: 0.07, shape: 1 }, 0, 0.55),
+      n({ color: 'white', dur: 0.03, attack: 0.001, release: 0.025, filter: bp(3200, 3) }, 0, 0.35),
+    ],
+    gain: 0.34,
+    pitchVar: 0.04,
+    reverb: 0.25,
+    delay: 0.15,
     maxPerFrame: 3,
   },
   drop_t3: {
     layers: [
-      z({ freq: 1500, release: 0.6, shape: 0, volume: 0.7 }),
-      z({ freq: 2250, release: 0.5, shape: 0, volume: 0.35 }, 0.002),
-      n({ color: 'white', dur: 0.4, attack: 0.05, release: 0.33, filter: hp(7000) }, 0, 0.3),
+      z({ freq: 1320, release: 0.42, shape: 0, volume: 0.75 }),
+      z({ freq: 1980, release: 0.52, shape: 0, volume: 0.55 }, 0.055),
+      n({ color: 'white', dur: 0.28, attack: 0.02, release: 0.24, filter: hp(6500) }, 0.01, 0.28),
     ],
-    gain: 0.55,
+    gain: 0.48,
     pitchVar: 0.02,
-    reverb: 0.4,
-    delay: 0.35,
-    maxPerFrame: 3,
+    reverb: 0.38,
+    delay: 0.3,
+    maxPerFrame: 2,
   },
   drop_t4: {
     layers: [
-      z({ freq: 520, release: 1.2, shape: 0, volume: 0.7 }),
-      z({ freq: 1310, release: 0.9, shape: 0, volume: 0.4, modulation: 1.5 }),
-      z({ freq: 90, release: 0.3, slide: -1 }, 0, 0.6),
+      z({ freq: 523, release: 0.95, shape: 0, volume: 0.75 }),
+      z({ freq: 1046, release: 0.85, shape: 0, volume: 0.5, modulation: 1.4 }, 0.03),
+      z({ freq: 86, release: 0.34, shape: 0, slide: -1.1 }, 0, 0.7),
     ],
-    gain: 0.65,
+    gain: 0.64,
     pitchVar: 0.01,
-    reverb: 0.55,
-    delay: 0.45,
+    reverb: 0.52,
+    delay: 0.42,
     maxPerFrame: 2,
   },
   drop_t5: {
     layers: [
-      z({ freq: 60, release: 0.8, slide: -0.5 }),
+      z({ freq: 62, release: 0.78, shape: 0, slide: -0.6 }),
+      z({ freq: 880, attack: 0.01, release: 1.15, shape: 0, volume: 0.6 }, 0.015),
       z(
-        { freq: 1760, attack: 0.02, release: 1.5, shape: 0, volume: 0.5, tremolo: 0.3, repeatTime: 0.11 },
-        0.02,
+        { freq: 1320, attack: 0.02, release: 1.35, shape: 0, volume: 0.5, tremolo: 0.25, repeatTime: 0.11 },
+        0.045,
       ),
-      n({ color: 'pink', dur: 1.2, attack: 0.2, release: 0.9, filter: bp(3000, 2), sweep: 1.8 }, 0, 0.3),
+      n(
+        { color: 'pink', dur: 1.05, attack: 0.15, release: 0.85, filter: bp(3200, 2.2), sweep: 1.7 },
+        0,
+        0.32,
+      ),
     ],
     gain: 0.8,
     pitchVar: 0,
-    reverb: 0.7,
-    delay: 0.6,
+    reverb: 0.68,
+    delay: 0.55,
     maxPerFrame: 1,
   },
   drop_t6: {
     layers: [
-      z({
-        freq: 2200,
-        attack: 0.05,
-        sustain: 0.3,
-        release: 1.6,
-        shape: 2,
-        bitCrush: 0.9,
-        tremolo: 0.6,
-        repeatTime: 0.07,
-        filter: -5000,
-      }),
-      n({ color: 'white', dur: 2, attack: 0.3, release: 1.6, filter: bp(1200, 3), sweep: 6 }, 0, 0.6),
-      z({ freq: 48, release: 1.2, slide: -0.3 }, 0, 0.7),
+      z({ freq: 46, attack: 0.005, sustain: 0.25, release: 1.35, shape: 0, slide: -0.4, volume: 1 }),
+      z({ freq: 1046, attack: 0.02, release: 1.4, shape: 0, volume: 0.65 }, 0.02),
+      z(
+        {
+          freq: 1568,
+          attack: 0.04,
+          sustain: 0.22,
+          release: 1.55,
+          shape: 0,
+          tremolo: 0.35,
+          repeatTime: 0.09,
+          volume: 0.55,
+        },
+        0.06,
+      ),
+      z(
+        {
+          freq: 2349,
+          attack: 0.08,
+          sustain: 0.2,
+          release: 1.6,
+          shape: 1,
+          tremolo: 0.5,
+          repeatTime: 0.07,
+          volume: 0.4,
+        },
+        0.11,
+      ),
+      n(
+        { color: 'white', dur: 1.85, attack: 0.22, release: 1.55, filter: bp(1800, 3.2), sweep: 4.5 },
+        0,
+        0.5,
+      ),
     ],
-    gain: 0.9,
+    gain: 0.95,
     pitchVar: 0,
-    reverb: 0.8,
-    delay: 0.7,
+    reverb: 0.82,
+    delay: 0.72,
     maxPerFrame: 1,
   },
   drop_scrip: {
     layers: [
-      z({ freq: 2600, release: 0.05, shape: 1 }),
-      z({ freq: 3100, release: 0.04, shape: 1 }, 0.05, 0.7),
-      z({ freq: 2800, release: 0.03, shape: 1 }, 0.11, 0.45),
+      z({ freq: 2900, release: 0.045, shape: 1 }),
+      n({ color: 'white', dur: 0.06, attack: 0.001, release: 0.055, filter: hp(4800) }, 0, 0.5),
     ],
-    gain: 0.35,
+    gain: 0.16,
     pitchVar: 0.08,
-    reverb: 0.2,
+    reverb: 0.15,
     delay: 0,
-    maxPerFrame: 3,
-  },
-  drop_stim: {
-    layers: [
-      z({ freq: 900, release: 0.06, shape: 1 }),
-      z({ freq: 1300, release: 0.05, shape: 1 }, 0.07, 0.6),
-    ],
-    gain: 0.35,
-    pitchVar: 0.06,
-    reverb: 0.2,
-    delay: 0,
-    maxPerFrame: 3,
+    maxPerFrame: 2,
   },
   drop_tape: {
     layers: [
-      n({ color: 'white', dur: 0.03, attack: 0.001, release: 0.025, filter: bp(3000, 3) }),
-      z({ freq: 600, release: 0.04, shape: 5 }, 0.04, 0.4),
+      n({ color: 'white', dur: 0.075, attack: 0.001, release: 0.07, filter: bp(2600, 3) }),
+      z({ freq: 620, release: 0.04, shape: 5, filter: -2200 }, 0.03, 0.45),
     ],
-    gain: 0.35,
+    gain: 0.17,
     pitchVar: 0.08,
-    reverb: 0.2,
+    reverb: 0.15,
     delay: 0,
-    maxPerFrame: 3,
+    maxPerFrame: 2,
+  },
+  drop_stim: {
+    layers: [
+      z({ freq: 880, release: 0.055, shape: 1 }),
+      n({ color: 'pink', dur: 0.08, attack: 0.001, release: 0.075, filter: bp(1400, 2.5) }, 0, 0.45),
+    ],
+    gain: 0.18,
+    pitchVar: 0.06,
+    reverb: 0.15,
+    delay: 0,
+    maxPerFrame: 2,
   },
   drop_redaction: {
     layers: [
-      n({ color: 'pink', dur: 0.32, attack: 0.04, release: 0.25, filter: bp(2500, 1.5), tremolo: 18 }),
+      n({ color: 'pink', dur: 0.11, attack: 0.012, release: 0.095, filter: bp(2500, 1.8), tremolo: 18 }),
     ],
-    gain: 0.35,
+    gain: 0.19,
     pitchVar: 0.08,
-    reverb: 0.2,
+    reverb: 0.18,
     delay: 0,
-    maxPerFrame: 3,
+    maxPerFrame: 2,
+  },
+  drop_augment: {
+    layers: [
+      z({ freq: 3400, release: 0.065, shape: 0 }),
+      n({ color: 'white', dur: 0.09, attack: 0.001, release: 0.085, filter: hp(5600) }, 0.01, 0.4),
+    ],
+    gain: 0.2,
+    pitchVar: 0.06,
+    reverb: 0.2,
+    delay: 0.05,
+    maxPerFrame: 2,
   },
   pickup_scrip: {
     layers: [
@@ -1158,6 +1269,8 @@ export const SOUNDS: Record<string, SoundDef> = {
     delay: 0,
     maxPerFrame: 1,
   },
+  // --- Sector 1 enemy, boss & rare affix sound sets --------------------------------------------
+  ...SECTOR1_ENEMY_SOUNDS,
 };
 
 /**
@@ -1215,6 +1328,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   'drop:stim': 'drop_stim',
   'drop:tape': 'drop_tape',
   'drop:redaction': 'drop_redaction',
+  'drop:augment': 'drop_augment',
   pickup: 'pickup_item',
   'pickup:scrip': 'pickup_scrip',
   'pickup:item': 'pickup_item',
@@ -1226,6 +1340,26 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   'propBreak:wood': 'propBreak_wood',
   'propBreak:metal': 'propBreak_barrel',
   'propBreak:electronic': 'propBreak_electronic',
+  'propBreak:glass': 'furniture_break_glass',
+  'propBreak:concrete': 'furniture_break_concrete',
+  furniture_break: 'furniture_break_wood',
+  'furniture_break:wood': 'furniture_break_wood',
+  'furniture_break:metal': 'furniture_break_metal',
+  'furniture_break:electronic': 'furniture_break_electronic',
+  'furniture_break:glass': 'furniture_break_glass',
+  'furniture_break:concrete': 'furniture_break_concrete',
+  coverDestroyed: 'furniture_break_concrete',
+  'coverDestroyed:wood': 'furniture_break_wood',
+  'coverDestroyed:metal': 'furniture_break_metal',
+  'coverDestroyed:electronic': 'furniture_break_electronic',
+  'coverDestroyed:glass': 'furniture_break_glass',
+  'coverDestroyed:concrete': 'furniture_break_concrete',
+  propBroken: 'furniture_break_wood',
+  'propBroken:wood': 'furniture_break_wood',
+  'propBroken:metal': 'furniture_break_metal',
+  'propBroken:electronic': 'furniture_break_electronic',
+  'propBroken:glass': 'furniture_break_glass',
+  'propBroken:concrete': 'furniture_break_concrete',
   explosion: 'explosion',
   static: 'static',
   stim: 'stim',
@@ -1245,6 +1379,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   friction: 'friction',
   bark: 'bark',
   exitOpen: 'exitOpen',
+  ...SECTOR1_ENEMY_EVENT_SOUNDS,
 };
 
 export const UI_SOUNDS = {
@@ -1339,6 +1474,8 @@ const PROP_MATERIALS: Readonly<Record<string, 'wood' | 'metal' | 'electronic'>> 
   booth: 'electronic',
 };
 
+export type FurnitureMaterial = 'wood' | 'metal' | 'electronic' | 'glass' | 'concrete';
+
 /** Material of a breakable prop kind for its break sound. */
 export function propMaterial(kind: string): 'wood' | 'metal' | 'electronic' {
   const base = kind.split('#')[0] ?? kind;
@@ -1349,8 +1486,28 @@ export function propMaterial(kind: string): 'wood' | 'metal' | 'electronic' {
   return 'wood';
 }
 
+/** Material of destructible furniture or cover for demolition foley routing. */
+export function furnitureMaterial(kind: string): FurnitureMaterial {
+  const base = kind.split('#')[0] ?? kind;
+  if (/glass|window|pane|display|showcase|vitrine/.test(base)) return 'glass';
+  if (/concrete|pillar|planter|barrier|wall|block|bunker|jersey/.test(base)) return 'concrete';
+  return propMaterial(base);
+}
+
+/** Extended audio-only event shapes supported by `eventKeys` alongside `SimEvent`. */
+export type AudioRoutingEvent =
+  | SimEvent
+  | { type: 'drop'; what: 'augment'; tier?: number; x?: number; z?: number }
+  | { type: 'furniture_break'; material: FurnitureMaterial; x?: number; z?: number }
+  | { type: 'coverDestroyed'; material?: FurnitureMaterial; kind?: string; x?: number; z?: number }
+  | { type: 'propBroken'; material?: FurnitureMaterial; kind?: string; x?: number; z?: number }
+  | { type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase'; kind: string; x?: number; z?: number }
+  | { type: 'telegraph' | 'death'; kind: string; x?: number; z?: number }
+  | { type: 'boss'; action: 'telegraph' | 'attack' | 'phase' | 'death'; kind: string; x?: number; z?: number }
+  | { type: 'affix'; affix: string; x?: number; z?: number };
+
 /** EVENT_SOUNDS keys for an event, most specific first. Empty when the event is silent. */
-export function eventKeys(e: SimEvent): string[] {
+export function eventKeys(e: AudioRoutingEvent): string[] {
   switch (e.type) {
     case 'swing':
     case 'shot': {
@@ -1363,6 +1520,17 @@ export function eventKeys(e: SimEvent): string[] {
       return e.player ? ['hit:player', 'hit'] : e.crit ? ['hit:crit', 'hit'] : ['hit'];
     case 'death':
       return [`death:${e.kind}`, 'death'];
+    case 'aggro':
+    case 'attack':
+    case 'hurt':
+    case 'move':
+      return [`${e.type}:${e.kind}`, e.type];
+    case 'phase':
+      return [`phase:${e.kind}`, `boss:phase:${e.kind}`];
+    case 'boss':
+      return [`boss:${e.action}:${e.kind}`, `${e.action}:${e.kind}`, e.action];
+    case 'affix':
+      return [`affix:${e.affix}`, 'affix'];
     case 'step': {
       const s = SURFACE_NAMES[e.surface] ?? 'concrete';
       return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];
@@ -1374,6 +1542,16 @@ export function eventKeys(e: SimEvent): string[] {
       return [`pickup:${e.what}`, 'pickup'];
     case 'propBreak':
       return [`propBreak:${e.kind}`, `propBreak:${propMaterial(e.kind)}`, 'propBreak'];
+    case 'furniture_break':
+      return [`furniture_break:${e.material}`, 'furniture_break'];
+    case 'coverDestroyed': {
+      const mat = e.material ?? (e.kind ? furnitureMaterial(e.kind) : 'concrete');
+      return [`furniture_break:${mat}`, `coverDestroyed:${mat}`, 'coverDestroyed'];
+    }
+    case 'propBroken': {
+      const mat = e.material ?? (e.kind ? furnitureMaterial(e.kind) : 'wood');
+      return [`furniture_break:${mat}`, `propBroken:${mat}`, 'propBroken'];
+    }
     case 'equip':
       return e.item.weaponClass ? ['equip:weapon', 'equip'] : ['equip'];
     case 'vendor':
@@ -1383,7 +1561,7 @@ export function eventKeys(e: SimEvent): string[] {
     case 'friction':
       return e.delta > 0 ? ['friction'] : [];
     default:
-      return [e.type];
+      return [(e as { type: string }).type];
   }
 }
 
