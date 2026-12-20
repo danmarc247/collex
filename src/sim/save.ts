@@ -15,10 +15,12 @@ import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from '.
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
 import {
+  CHASSIS_PROFILES,
   type ChassisProfileId,
   ChassisProfileIdSchema,
   DEFAULT_CHASSIS_PROFILE_ID,
   getActiveChassisProfile,
+  setActiveChassisProfile,
 } from './systems/chassisProfiles';
 import { createHubBountiesState, HubBountiesSchema, type HubBountiesState } from './systems/hubBounties';
 import { createPrologueState, PROLOGUE_STEPS, type PrologueState } from './systems/prologueOnboarding';
@@ -42,6 +44,11 @@ import {
   SectorProgressSchema,
   type SectorProgressState,
 } from './systems/sectorProgress';
+import {
+  applySkillLoadoutSave as applySkillLoadoutSlots,
+  type SkillLoadoutSaveSlots,
+  serializeSkillLoadout,
+} from './systems/skills';
 import { Clock, Inventory, Run } from './traits';
 
 export {
@@ -88,6 +95,7 @@ export interface ExtendedSaveData extends SaveData {
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
   chassisProfile?: ChassisProfileId;
+  skillLoadout?: SkillLoadoutSaveSlots;
   finaleBossDefeated?: boolean;
 }
 
@@ -107,6 +115,7 @@ export interface ResolvedSaveData extends SaveData {
   seenBeatIds: string[];
   unlockedLoreIds: string[];
   chassisProfile: ChassisProfileId;
+  skillLoadout: SkillLoadoutSaveSlots;
   finaleBossDefeated: boolean;
 }
 
@@ -126,6 +135,7 @@ export type SaveExtras = Pick<
   | 'seenBeatIds'
   | 'unlockedLoreIds'
   | 'chassisProfile'
+  | 'skillLoadout'
   | 'finaleBossDefeated'
 >;
 
@@ -520,6 +530,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
     chassisProfile: ChassisProfileIdSchema.optional(),
+    skillLoadout: SkillSlotBindingsSaveSchema.optional(),
     finaleBossDefeated: z.boolean().optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
@@ -601,6 +612,9 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
   const seenBeatIds = save.seenBeatIds ? [...new Set(save.seenBeatIds)] : [];
   const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
   const chassisProfile: ChassisProfileId = save.chassisProfile ?? DEFAULT_CHASSIS_PROFILE_ID;
+  const skillLoadout: SkillLoadoutSaveSlots = save.skillLoadout
+    ? [save.skillLoadout[0], save.skillLoadout[1], save.skillLoadout[2], save.skillLoadout[3]]
+    : [null, null, null, null];
   const finaleBossDefeated = Boolean(save.finaleBossDefeated);
 
   return {
@@ -622,6 +636,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     seenBeatIds,
     unlockedLoreIds,
     chassisProfile,
+    skillLoadout,
     finaleBossDefeated,
   };
 }
@@ -666,6 +681,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
       xp: clampedXp,
     },
     chassisProfile: getActiveChassisProfile(sim),
+    skillLoadout: serializeSkillLoadout(sim),
   };
   const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
   if (resolvedFinaleBossDefeated !== undefined) {
@@ -712,6 +728,14 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   else if (live?.dirty && live.unlockedLoreIds.length > 0)
     base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
   if (extras.chassisProfile !== undefined) base.chassisProfile = extras.chassisProfile;
+  if (extras.skillLoadout !== undefined) {
+    base.skillLoadout = [
+      extras.skillLoadout[0],
+      extras.skillLoadout[1],
+      extras.skillLoadout[2],
+      extras.skillLoadout[3],
+    ];
+  }
   return base;
 }
 
@@ -786,7 +810,19 @@ export function applyFinaleProgressSave(
   return defeated;
 }
 
-/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `sector3Progress`, `prologue`, `finaleBossDefeated`) into a live `Sim`. */
+/** Restores persisted `skillLoadout` bindings into a live `Sim`, re-validating against gear and chassis unlocks. */
+export function applySkillLoadoutSave(
+  sim: Sim,
+  saveOrSlots: ExtendedSaveData | ResolvedSaveData | readonly (string | null)[] | null | undefined,
+): SkillLoadoutSaveSlots {
+  if (Array.isArray(saveOrSlots)) {
+    return applySkillLoadoutSlots(sim, saveOrSlots);
+  }
+  const save = saveOrSlots as ExtendedSaveData | ResolvedSaveData | null | undefined;
+  return applySkillLoadoutSlots(sim, save?.skillLoadout);
+}
+
+/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `sector3Progress`, `prologue`, `skillLoadout`, `finaleBossDefeated`) into a live `Sim`. */
 export function applySave(
   sim: Sim,
   save: ExtendedSaveData | ResolvedSaveData | null | undefined,
@@ -795,13 +831,18 @@ export function applySave(
   readonly sector2Progress: Sector2ProgressState;
   readonly sector3Progress: Sector3ProgressState;
   readonly prologue: PrologueState;
+  readonly skillLoadout: SkillLoadoutSaveSlots;
   readonly finaleBossDefeated: boolean;
 } {
+  if (save?.chassisProfile && Object.hasOwn(CHASSIS_PROFILES, save.chassisProfile)) {
+    setActiveChassisProfile(sim, save.chassisProfile);
+  }
   return {
     sector1Progress: applySector1Save(sim, save),
     sector2Progress: applySector2Save(sim, save),
     sector3Progress: applySector3Save(sim, save),
     prologue: applyPrologueSave(sim, save),
+    skillLoadout: applySkillLoadoutSave(sim, save),
     finaleBossDefeated: applyFinaleProgressSave(sim, save),
   };
 }

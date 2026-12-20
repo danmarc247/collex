@@ -171,12 +171,17 @@ export function createVisits() {
   };
 }
 
+/** Origin of an active waypoint: player-placed custom pin or game-owned objective/exit beacon. */
+export type WaypointSource = 'custom' | 'objective';
+
 /** A HUD-side waypoint at a hex centre. Never sent to the game. */
 export interface Waypoint {
   col: number;
   row: number;
   x: number;
   z: number;
+  source?: WaypointSource;
+  label?: string;
 }
 
 /** Pings for awake packs outside the radar, nearest first, at most `GEOMETRY.maxPings`. */

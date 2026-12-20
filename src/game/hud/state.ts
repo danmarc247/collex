@@ -1,3 +1,4 @@
+import type { ActionName } from '../../engine/input';
 import type { Command, SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
@@ -37,15 +38,32 @@ export interface Settings {
   master: number;
   effects: number;
   ambience: number;
+  /** Music volume (0..1), applied to adaptive music drivers when present. */
+  music: number;
+  /** Master mute toggle: silences output while preserving slider levels. */
+  muted: boolean;
   reducedMotion: boolean;
   subtitles: boolean;
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
   /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
   enemyNameplates: boolean;
+  /** Legacy text scale alias (synced with `hudScale`). */
   textScale: number;
+  /** Responsive HUD scale factor clamped to [0.85, 1.25]. */
+  hudScale: number;
+  /** Active semantic UI skin id (e.g. 'industrial-noir', 'high-contrast-telemetry'). */
+  uiSkin: string;
+  /** Compact HUD layout mode (`data-hud-compact="true"`). */
+  compactHud: boolean;
+  /** Minimap overlay opacity in [0.2, 1.0]. */
+  minimapOpacity: number;
+  /** Automatically collect nearby scrip drops. */
+  autoPickupScrip: boolean;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
+  /** Optional custom keybind overrides merged over `DEFAULT_BINDINGS`. */
+  keybinds?: Partial<Record<ActionName, string[]>>;
 }
 
 export interface MinimapDot {
@@ -192,10 +210,17 @@ export const DEFAULT_SETTINGS: Settings = {
   master: 0.8,
   effects: 0.9,
   ambience: 0.8,
+  music: 0.7,
+  muted: false,
   reducedMotion: false,
   subtitles: true,
   combatText: true,
   enemyNameplates: true,
   textScale: 1,
+  hudScale: 1,
+  uiSkin: 'industrial-noir',
+  compactHud: false,
+  minimapOpacity: 0.95,
+  autoPickupScrip: true,
   quality: 'ultra',
 };

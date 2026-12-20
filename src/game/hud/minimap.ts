@@ -1,27 +1,36 @@
 /**
- * Minimap entry (minimap-plus): the always-on corner radar and the full-map overlay on M.
+ * Minimap entry (minimap-plus + ui-map-and-waypoint-system): the always-on corner radar
+ * (with discrete `[+]`/`[-]` zoom controls, skinnable `--map-*` tokens, live heading cone,
+ * unified active waypoint rim chevron + distance readout, `3.5 m` custom waypoint auto-clear,
+ * and external provider markers) and the dual-mode Large Tactical Map overlay on M.
  *
- * Data comes only from the HUD store: `map`, `me`, `azimuth`, `dots` and the read-only
- * `minimap` feed copied by `hudSync.ts`. The minimap keeps its own HUD-side memory (trail,
- * visited rooms, waypoint) and never writes game state.
- *
- * Parts, each in `./minimap/`:
- *  - `geometry.ts`  pure maths (radar projection, rim angles, ping fade, zoom, hex snap)
- *  - `data.ts`      feed types, trail, visits, pack pings, threat memory
- *  - `icons.ts`     the 10 icon shapes and decay text marks
- *  - `staticLayer.ts` fog-of-war canvas, painted incrementally
- *  - `radar.ts`     corner radar painter (ring and ticks cached)
- *  - `overlay.ts`   full-map overlay (map layer cached, live layer throttled)
- *
- * Budget: the radar and the overlay live layer redraw at most 20 times per second.
+ * Data comes only from the HUD store: `map`, `me`, `azimuth`, `dots`, `place`, `sectorClearance`,
+ * and the read-only `minimap` feed copied by `hudSync.ts`. The minimap keeps its own HUD-side
+ * memory (trail, visited rooms, waypoint, zoom) and never writes game state.
  */
 import { hexWorldBounds, worldToHex } from '../../sim/hex';
-import { h, setText } from './dom';
+import { h, setAttr, setHidden, setText } from './dom';
 import { createTrail, EMPTY_FEED, type MinimapFeed, type Waypoint } from './minimap/data';
-import { GEOMETRY, headingDegrees } from './minimap/geometry';
+import {
+  type ActiveWaypoint,
+  formatDistanceMetres,
+  GEOMETRY,
+  headingDegrees,
+  RADAR_ZOOM_STEPS,
+  radarRangeMetres,
+  radarScaleForStep,
+  resolveActiveWaypoint,
+  stepRadarZoom,
+} from './minimap/geometry';
 import { createOverlay } from './minimap/overlay';
 import { createRadarPainter } from './minimap/radar';
+import {
+  collectProviderMarkers,
+  listMapMarkerProviders,
+  onMapMarkerProvidersChange,
+} from './minimap/registry';
 import { createFogLayer, shownUnderFog } from './minimap/staticLayer';
+import { createMapTokenCache, type MapTokens } from './minimap/tokens';
 import './minimap/minimap.css';
 import type { Part } from './part';
 import type { HudState } from './state';
@@ -48,9 +57,18 @@ export interface MinimapPart extends Part {
   toggleExpanded(): void;
   setExpanded(open: boolean): void;
   isExpanded(): boolean;
-  /** HUD-side waypoint, or null. */
+  /** HUD-side custom waypoint pin, or null. */
   waypoint(): Waypoint | null;
   setWaypoint(w: Waypoint | null): void;
+  /** Resolved active guidance waypoint (custom pin > rimPointer provider > exit). */
+  activeWaypoint(): ActiveWaypoint | null;
+  /** Discrete corner-radar zoom step index (0..2) and current scale (px/m). */
+  radarZoomIndex(): number;
+  radarScale(): number;
+  zoomRadar(delta: number): void;
+  /** Cached skinnable `--map-*` tokens and explicit refresh hook for theme changes. */
+  tokens(): MapTokens;
+  refreshTokens(): void;
   /** Redraw counters and total cost, for tests and the redraw budget. */
   stats(): MinimapStats;
   /** Rooms visited and total (non-corridor) this level. */
@@ -77,13 +95,39 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     'data-testid': 'hud-minimap',
     title: 'Click or press [M] for the tactical map',
   });
+  const zoomOutBtn = h('button', {
+    class: 'minimap-zoom-btn mono',
+    type: 'button',
+    'aria-label': 'Zoom out minimap',
+    'data-testid': 'minimap-radar-zoom-out',
+    text: '−',
+  });
+  const zoomInBtn = h('button', {
+    class: 'minimap-zoom-btn mono',
+    type: 'button',
+    'aria-label': 'Zoom in minimap',
+    'data-testid': 'minimap-radar-zoom-in',
+    text: '+',
+  });
+  const zoomControls = h('div', { class: 'minimap-zoom-controls' }, zoomOutBtn, zoomInBtn);
+  const wptDistEl = h('span', {
+    class: 'minimap-wpt-dist mono',
+    'data-testid': 'minimap-waypoint-dist',
+    hidden: true,
+    text: '',
+  });
+  const radarWrap = h('div', { class: 'minimap-radar-wrap' }, canvas, zoomControls, wptDistEl);
+
   const hexEl = h('span', { class: 'mm-hex', 'data-testid': 'minimap-hex', text: 'HEX 000·000' });
   const subEl = h('span', { class: 'mm-sub', 'data-testid': 'minimap-sub', text: 'HDG 000° · RM 0/0' });
   const coordsEl = h('div', { class: 'minimap-coords mono', 'data-testid': 'minimap-readout' }, hexEl, subEl);
   const fog = createFogLayer();
   const radar = createRadarPainter();
   const trail = createTrail();
+  const tokenCache = createMapTokenCache();
   let waypoint: Waypoint | null = null;
+  let activeWp: ActiveWaypoint | null = null;
+  let radarZoomIdx: number = GEOMETRY.radarZoomStart;
   let feed: MinimapFeed = EMPTY_FEED;
   /** Pack ids seen awake in view this level (HUD-side memory). */
   const packsSeenAwake = new Set<number>();
@@ -106,9 +150,49 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     },
     onClose: () => setExpanded(false),
     onOpenAtlas: () => opts.onOpenAtlas?.(),
+    getTokens: () => tokenCache.get(el),
+    getProviders: () => listMapMarkerProviders(),
+    onHiddenCategoriesChange: () => {
+      lastDraw = Number.NEGATIVE_INFINITY;
+      if (last) part.update(last);
+    },
   });
-  const el = h('div', { class: 'minimap' }, canvas, coordsEl, overlay.el);
+  const el = h('div', { class: 'minimap' }, radarWrap, coordsEl, overlay.el);
   canvas.addEventListener('click', () => setExpanded(!overlay.isOpen()));
+
+  function syncZoomButtons(): void {
+    const atMin = radarZoomIdx <= 0;
+    const atMax = radarZoomIdx >= RADAR_ZOOM_STEPS.length - 1;
+    zoomOutBtn.disabled = atMin;
+    zoomInBtn.disabled = atMax;
+    setAttr(zoomOutBtn, 'aria-disabled', atMin ? 'true' : 'false');
+    setAttr(zoomInBtn, 'aria-disabled', atMax ? 'true' : 'false');
+  }
+  syncZoomButtons();
+
+  function zoomRadar(delta: number): void {
+    const next = stepRadarZoom(radarZoomIdx, delta);
+    if (next === radarZoomIdx) return;
+    radarZoomIdx = next;
+    syncZoomButtons();
+    lastDraw = Number.NEGATIVE_INFINITY;
+    if (last) part.update(last);
+  }
+
+  zoomOutBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    zoomRadar(-1);
+  });
+  zoomInBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    zoomRadar(1);
+  });
+
+  const unsubProviders = onMapMarkerProvidersChange(() => {
+    overlay.syncLegend();
+    lastDraw = Number.NEGATIVE_INFINITY;
+    if (last) part.update(last);
+  });
 
   const isTest =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
@@ -134,17 +218,18 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   function setExpanded(open: boolean): void {
     if (open === overlay.isOpen()) return;
     overlay.setOpen(open, last ? { s: last, feed, trail, pulse: 0.5 } : null);
-    el.classList.toggle('is-expanded', open);
+    el.classList?.toggle('is-expanded', open);
     lastDraw = Number.NEGATIVE_INFINITY;
   }
 
-  // + and - zoom the overlay from anywhere while it is open; Escape closes it first.
+  // + and - zoom the overlay from anywhere while it is open; Tab toggles overlay mode; Escape closes it first.
   const onKey = (e: KeyboardEvent) => {
     if (!overlay.isOpen() || e.defaultPrevented) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') overlay.zoomBy(1);
     else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') overlay.zoomBy(-1);
+    else if (e.key === 'Tab') overlay.toggleMode();
     else if (e.key === 'Escape') setExpanded(false);
     else return;
     e.preventDefault();
@@ -170,6 +255,16 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       waypoint = w;
       lastDraw = Number.NEGATIVE_INFINITY;
     },
+    activeWaypoint: () => activeWp,
+    radarZoomIndex: () => radarZoomIdx,
+    radarScale: () => radarScaleForStep(radarZoomIdx),
+    zoomRadar,
+    tokens: () => tokenCache.get(el),
+    refreshTokens() {
+      tokenCache.invalidate();
+      lastDraw = Number.NEGATIVE_INFINITY;
+      if (last) part.update(last);
+    },
     visits: () => fog.visits.count(feed.rooms),
     fogState: (col, row) => (fog.isVisible(col, row) ? 2 : fog.isRevealed(col, row) ? 1 : 0),
     knownPacks: () => feed.packs,
@@ -185,8 +280,12 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       };
     },
     dispose() {
-      window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('resize', onResize);
+      unsubProviders();
+      overlay.dispose();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('resize', onResize);
+      }
     },
     update(s) {
       last = s;
@@ -211,6 +310,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       const known = raw.packs.filter((pk) => packsSeenAwake.has(pk.id));
       feed = known.length === raw.packs.length ? raw : { ...raw, packs: known };
       trail.push(s.me.x, s.me.z);
+      // Custom player pins auto-clear within 3.5 m; objective/exit beacons are owned by game state.
       if (waypoint && Math.hypot(waypoint.x - s.me.x, waypoint.z - s.me.z) <= GEOMETRY.arriveRadius) {
         waypoint = null;
         lastDraw = Number.NEGATIVE_INFINITY;
@@ -221,13 +321,46 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       lastDraw = now;
       fitCanvas();
       const ph = pulse(s, now);
+      const tokens = tokenCache.get(el);
+      const scale = radarScaleForStep(radarZoomIdx);
+      const providerMarkers = collectProviderMarkers(
+        { scene: s.scene, depth: s.depth, me: s.me, decay: s.decay },
+        fog,
+        overlay.hiddenCategories(),
+      );
+      activeWp = resolveActiveWaypoint(waypoint, s.dots, providerMarkers);
+
       if (ctx) {
         const t0 = performance.now();
-        radar.draw(ctx, size, dpr, { s, feed, fog, trail, waypoint, pulse: ph });
+        radar.draw(ctx, size, dpr, {
+          s,
+          feed,
+          fog,
+          trail,
+          waypoint,
+          pulse: ph,
+          radarScale: scale,
+          tokens,
+          activeWaypoint: activeWp,
+          providerMarkers,
+        });
         radarCost.count++;
         radarCost.ms += performance.now() - t0;
       }
       overlay.update({ s, feed, trail, pulse: ph });
+
+      const range = radarRangeMetres(size, scale);
+      if (activeWp) {
+        const dist = Math.hypot(activeWp.x - s.me.x, activeWp.z - s.me.z);
+        if (dist > range) {
+          setText(wptDistEl, formatDistanceMetres(dist));
+          setHidden(wptDistEl, false);
+        } else {
+          setHidden(wptDistEl, true);
+        }
+      } else {
+        setHidden(wptDistEl, true);
+      }
 
       const hx = worldToHex(s.me.x, s.me.z);
       const v = fog.visits.count(feed.rooms);
@@ -235,8 +368,10 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       const pad = (n: number) => String(Math.max(0, n)).padStart(3, '0');
       setText(hexEl, `HEX ${pad(hx.col)}·${pad(hx.row)}`);
       setText(subEl, `HDG ${pad(hdg)}° · RM ${v.visited}/${v.total}`);
-      const wpText = waypoint
-        ? ` · WPT ${Math.round(Math.hypot(waypoint.x - s.me.x, waypoint.z - s.me.z))} M`
+      const wpText = activeWp
+        ? ` · ${activeWp.source === 'custom' ? 'WPT' : 'OBJ'} ${formatDistanceMetres(
+            Math.hypot(activeWp.x - s.me.x, activeWp.z - s.me.z),
+          )}`
         : '';
       overlay.setReadout(`HEX ${pad(hx.col)}·${pad(hx.row)} · RM ${v.visited}/${v.total}${wpText}`);
     },

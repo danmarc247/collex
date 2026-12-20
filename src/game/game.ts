@@ -10,7 +10,7 @@ import {
   resolveMusicState,
 } from '../engine/audio/musicHook';
 import { gameBus } from '../engine/bus';
-import { createInput } from '../engine/input';
+import { createInput, mergeBindings } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
@@ -70,6 +70,7 @@ import { createHud, createHudStore } from './hud';
 import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
+import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
 import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
@@ -241,8 +242,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const store = createHudStore();
   const pending: Command[] = [];
   const audio = modules.audio;
-  const applyVolumes = () =>
-    audio?.setVolumes({ master: settings.master, effects: settings.effects, ambience: settings.ambience });
+  let musicHookRef: MusicHookController | null = null;
+  const applyVolumes = () => {
+    const gainScale = settings.muted ? 0 : 1;
+    audio?.setVolumes({
+      master: settings.master * gainScale,
+      effects: settings.effects,
+      ambience: settings.ambience,
+    });
+    const musicDriver = musicHookRef?.getDriver() as { setVolume?: (v: number) => void } | undefined;
+    musicDriver?.setVolume?.(settings.muted ? 0 : settings.master * settings.music);
+  };
+  applyUiSkin(settings.uiSkin);
+  applyReducedMotionAttr(settings.reducedMotion);
   applyVolumes();
 
   const intents: HudIntents = {
@@ -288,9 +300,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     toggleInventory: (open) => hud.toggleInventory(open),
     settings(patch) {
-      settings = { ...settings, ...patch };
+      const normalizedPatch = { ...patch };
+      if (normalizedPatch.hudScale !== undefined && normalizedPatch.textScale === undefined) {
+        normalizedPatch.textScale = normalizedPatch.hudScale;
+      } else if (normalizedPatch.textScale !== undefined && normalizedPatch.hudScale === undefined) {
+        normalizedPatch.hudScale = Math.max(0.85, Math.min(1.25, normalizedPatch.textScale));
+      }
+      settings = { ...settings, ...normalizedPatch };
       ctx.reducedMotion = settings.reducedMotion;
       ctx.combatText = settings.combatText;
+      applyUiSkin(settings.uiSkin);
+      applyReducedMotionAttr(settings.reducedMotion);
+      if ('keybinds' in normalizedPatch) {
+        input.setBindings(mergeBindings(settings.keybinds));
+      }
       store.setState({ settings });
       if (settings.reducedMotion) orbitalTransition?.stop();
       applyVolumes();
@@ -384,7 +407,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
-  const input = createInput(canvas);
+  const input = createInput(canvas, mergeBindings(settings.keybinds));
   const sync = createHudSync(new THREE.Vector3(), {
     getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
   });
@@ -460,6 +483,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const tensionInput: MutableZoneTensionInput = createZoneTensionInput();
   const tensionState: MutableZoneTensionState = createZoneTensionState();
   const musicHook: MusicHookController = createMusicHookController(opts.musicDriver ?? null);
+  musicHookRef = musicHook;
+  applyVolumes();
   const musicIntensityBuf: {
     band: TensionBand;
     tension: number;

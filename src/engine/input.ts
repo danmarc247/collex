@@ -25,6 +25,25 @@ export type ActionName =
 
 export type Bindings = Record<ActionName, string[]>;
 
+export const ACTION_NAMES: readonly ActionName[] = [
+  'up',
+  'down',
+  'left',
+  'right',
+  'attack',
+  'dodge',
+  'interact',
+  'stim',
+  'skill1',
+  'skill2',
+  'skill3',
+  'skill4',
+  'inventory',
+  'camLeft',
+  'camRight',
+  'pause',
+];
+
 /** Keys are KeyboardEvent.code values; Mouse0..2 are mouse buttons. */
 export const DEFAULT_BINDINGS: Bindings = {
   up: ['KeyW', 'ArrowUp'],
@@ -44,6 +63,22 @@ export const DEFAULT_BINDINGS: Bindings = {
   camRight: ['KeyC'],
   pause: ['Escape'],
 };
+
+/** Merges optional partial keybind overrides over `DEFAULT_BINDINGS`, returning a fresh `Bindings` copy. */
+export function mergeBindings(
+  overrides?: Partial<Record<ActionName, readonly string[]>> | Record<string, readonly string[]>,
+): Bindings {
+  const merged = {} as Bindings;
+  for (const action of ACTION_NAMES) {
+    const custom = overrides?.[action];
+    if (Array.isArray(custom) && custom.length > 0) {
+      merged[action] = [...custom];
+    } else {
+      merged[action] = [...DEFAULT_BINDINGS[action]];
+    }
+  }
+  return merged;
+}
 
 export type { SkillActionFlags };
 
@@ -95,6 +130,10 @@ export interface InputState {
   orbitDrag: number;
   /** True once any key or button was used (audio may unlock). */
   gesture: boolean;
+  /** Replaces active keybindings live without recreating the input controller. */
+  setBindings(next: Partial<Bindings> | Bindings): void;
+  /** Returns a defensive snapshot of the active keybindings. */
+  getBindings(): Bindings;
   endFrame(): void;
   dispose(): void;
 }
@@ -129,14 +168,19 @@ export function createInput(
 ): InputState {
   const down = new Set<string>();
   const fresh = new Set<string>();
+  let activeBindings: Bindings = mergeBindings(bindings);
   const byCode = new Map<string, ActionName[]>();
-  for (const [action, codes] of Object.entries(bindings) as [ActionName, string[]][]) {
-    for (const code of codes) byCode.set(code, [...(byCode.get(code) ?? []), action]);
-  }
+  const rebuildByCode = (): void => {
+    byCode.clear();
+    for (const [action, codes] of Object.entries(activeBindings) as [ActionName, string[]][]) {
+      for (const code of codes) byCode.set(code, [...(byCode.get(code) ?? []), action]);
+    }
+  };
+  rebuildByCode();
   const viewportCache = createViewportCache(target);
   const state: InputState = {
-    held: (a) => bindings[a]?.some((c) => down.has(c)) ?? false,
-    pressed: (a) => bindings[a]?.some((c) => fresh.has(c)) ?? false,
+    held: (a) => activeBindings[a]?.some((c) => down.has(c)) ?? false,
+    pressed: (a) => activeBindings[a]?.some((c) => fresh.has(c)) ?? false,
     pointer: { x: 0, y: 0, inside: false },
     moveClick: false,
     leftHeld: false,
@@ -241,6 +285,13 @@ export function createInput(
     wheel: 0,
     orbitDrag: 0,
     gesture: false,
+    setBindings(next) {
+      activeBindings = mergeBindings(next);
+      rebuildByCode();
+    },
+    getBindings() {
+      return mergeBindings(activeBindings);
+    },
     endFrame() {
       fresh.clear();
       state.moveClick = false;

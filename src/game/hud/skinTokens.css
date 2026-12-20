@@ -1,0 +1,135 @@
+/* Semantic UI Skin Token Contract (industrial-noir default + high-contrast-telemetry). */
+
+:root,
+[data-ui-skin="industrial-noir"] {
+  /* Surfaces */
+  --ui-surface-base: #000000;
+  --ui-surface-panel: rgba(0, 0, 0, 0.94);
+  --ui-surface-elevated: #0a0a0c;
+  --ui-surface-scrim: rgba(0, 0, 0, 0.72);
+
+  /* Borders */
+  --ui-border-subtle: #3a3d45;
+  --ui-border-strong: #6b707d;
+  --ui-border-focus: #18e0d0;
+  --ui-focus-width: 2px;
+
+  /* Typography */
+  --ui-font-display: "Inter", "Noto Sans", system-ui, sans-serif;
+  --ui-font-body: "Inter", "Noto Sans", system-ui, sans-serif;
+  --ui-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --ui-font-min: 12px;
+  --ui-hud-scale: 1;
+  --ui-minimap-opacity: 0.95;
+
+  /* Semantic ink & accents */
+  --ui-ink: #f5f5f7;
+  --ui-ink-muted: #8c8c94;
+  --ui-accent-primary: #18e0d0;
+  --ui-accent-secondary: #ffb347;
+  --ui-accent-warn: #ffb347;
+  --ui-accent-danger: #ff2442;
+
+  /* Rarity tokens */
+  --ui-rarity-common: #d4d7de;
+  --ui-rarity-uncommon: #4ade80;
+  --ui-rarity-rare: #38bdf8;
+  --ui-rarity-epic: #c084fc;
+  --ui-rarity-legendary: #ffb347;
+  --ui-rarity-paradox: #ff2442;
+
+  /* Status tokens */
+  --ui-status-hp: #ff2442;
+  --ui-status-energy: #18e0d0;
+  --ui-status-xp: #c8a258;
+  --ui-status-burn: #ff7a33;
+  --ui-status-poison: #6ee755;
+  --ui-status-shock: #38bdf8;
+
+  /* Spacing, radii & motion */
+  --ui-space-unit: 4px;
+  --ui-space-gap: 8px;
+  --ui-space-pad: 12px;
+  --ui-radius-none: 0px;
+  --ui-radius-sm: 2px;
+  --ui-radius-md: 4px;
+  --ui-motion-fast: 120ms;
+  --ui-motion-normal: 200ms;
+  --ui-motion-slow: 320ms;
+}
+
+[data-ui-skin="high-contrast-telemetry"] {
+  /* Solid high-contrast surfaces (>= 7:1 WCAG AAA ink contrast on #000000) */
+  --ui-surface-base: #000000;
+  --ui-surface-panel: #000000;
+  --ui-surface-elevated: #0b0d12;
+  --ui-surface-scrim: rgba(0, 0, 0, 0.88);
+
+  /* High-contrast borders & thicker focus ring */
+  --ui-border-subtle: #c8d0dc;
+  --ui-border-strong: #ffffff;
+  --ui-border-focus: #00ffff;
+  --ui-focus-width: 3px;
+
+  /* High-contrast ink & accents */
+  --ui-ink: #ffffff;
+  --ui-ink-muted: #dce2ec;
+  --ui-accent-primary: #00ffff;
+  --ui-accent-secondary: #ffd60a;
+  --ui-accent-warn: #ffd60a;
+  --ui-accent-danger: #ff4d6d;
+
+  /* High-contrast rarity tokens */
+  --ui-rarity-common: #ffffff;
+  --ui-rarity-uncommon: #6dff9b;
+  --ui-rarity-rare: #66e0ff;
+  --ui-rarity-epic: #e0aaff;
+  --ui-rarity-legendary: #ffd60a;
+  --ui-rarity-paradox: #ff5c8a;
+
+  /* High-contrast status tokens */
+  --ui-status-hp: #ff4d6d;
+  --ui-status-energy: #00ffff;
+  --ui-status-xp: #ffd60a;
+  --ui-status-burn: #ff9f1c;
+  --ui-status-poison: #80ff72;
+  --ui-status-shock: #66e0ff;
+}
+
+/* Reduced motion collapses all semantic motion durations to 0ms */
+[data-reduced-motion="true"],
+.reduced-motion {
+  --ui-motion-fast: 0ms;
+  --ui-motion-normal: 0ms;
+  --ui-motion-slow: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .hud {
+    --ui-motion-fast: 0ms;
+    --ui-motion-normal: 0ms;
+    --ui-motion-slow: 0ms;
+  }
+}
+
+/* Legacy .hud variable aliases so all existing HUD panels respond to skin swaps immediately */
+.hud {
+  --night: var(--ui-surface-base);
+  --glass: var(--ui-surface-panel);
+  --glass-strong: var(--ui-surface-base);
+  --border-neon: var(--ui-border-subtle);
+  --concrete: var(--ui-surface-elevated);
+  --concrete-2: var(--ui-surface-elevated);
+  --amber: var(--ui-accent-secondary);
+  --cyan: var(--ui-accent-primary);
+  --magenta: var(--ui-accent-danger);
+  --crimson: var(--ui-status-hp);
+  --ochre: var(--ui-status-xp);
+  --uv: var(--ui-rarity-epic);
+  --ink: var(--ui-ink);
+  --muted: var(--ui-ink-muted);
+  --font-display: var(--ui-font-display);
+  --font-body: var(--ui-font-body);
+  --font-mono: var(--ui-font-mono);
+}

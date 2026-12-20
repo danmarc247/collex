@@ -8,9 +8,22 @@
  */
 import { hexToWorld, worldToHex } from '../../../sim/hex';
 
+/** Discrete corner-radar zoom scales (px/m): wide, standard, close. */
+export const RADAR_ZOOM_STEPS = [2.2, 3.4, 5.0] as const;
+/** Default corner-radar zoom index (`3.4` px/m). */
+export const RADAR_ZOOM_START = 1;
+/** Euclidean arrival radius (metres) within which a custom player waypoint auto-clears. */
+export const CUSTOM_WAYPOINT_ARRIVE_RADIUS = 3.5;
+/** Live directional heading cone half-angle (radians). */
+export const HEADING_CONE_HALF_ANGLE = 0.45;
+
 export const GEOMETRY = {
-  /** Radar pixels per metre. */
-  radarScale: 3.4,
+  /** Default radar pixels per metre. */
+  radarScale: RADAR_ZOOM_STEPS[RADAR_ZOOM_START],
+  /** Discrete corner-radar zoom steps (px/m). */
+  radarZoomSteps: RADAR_ZOOM_STEPS as readonly number[],
+  /** Default corner-radar zoom step index. */
+  radarZoomStart: RADAR_ZOOM_START,
   /** Gap between the canvas edge and the ring, CSS px (room for ticks and letters). */
   ringInset: 16,
   /** Pings fade out to `pingMinAlpha` at this distance and stop beyond it, metres. */
@@ -25,8 +38,8 @@ export const GEOMETRY = {
   fitMargin: 0.94,
   /** Pointer travel below this is a click, above it a drag, CSS px. */
   clickSlop: 4,
-  /** Waypoint counts as reached within this distance, metres. */
-  arriveRadius: 1.2,
+  /** Custom waypoint counts as reached within this distance, metres. */
+  arriveRadius: CUSTOM_WAYPOINT_ARRIVE_RADIUS,
   /** Trail: a point every this many metres of travel, this many points kept. */
   trailStep: 0.75,
   trailPoints: 16,
@@ -137,4 +150,86 @@ export function snapToHex(x: number, z: number): { col: number; row: number; x: 
 export function headingDegrees(dx: number, dz: number): number {
   const deg = (Math.atan2(dx, -dz) * 180) / Math.PI;
   return Math.round((deg + 360) % 360) % 360;
+}
+
+/** Clamped next corner-radar zoom index after `delta` steps. */
+export function stepRadarZoom(index: number, delta: number): number {
+  const n = RADAR_ZOOM_STEPS.length;
+  return Math.max(0, Math.min(n - 1, Math.trunc(index) + delta));
+}
+
+/** Corner-radar scale (px/m) for a discrete zoom step index. */
+export function radarScaleForStep(index: number): number {
+  const clamped = Math.max(0, Math.min(RADAR_ZOOM_STEPS.length - 1, Math.trunc(index)));
+  return RADAR_ZOOM_STEPS[clamped] ?? GEOMETRY.radarScale;
+}
+
+/** Formats a world distance in metres for rim/header readouts (e.g. `42 m`). */
+export function formatDistanceMetres(metres: number): string {
+  const rounded = Math.max(0, Math.round(Number.isFinite(metres) ? metres : 0));
+  return `${rounded} m`;
+}
+
+/** Unified active waypoint resolved for rim guidance and distance readout. */
+export interface ActiveWaypoint {
+  x: number;
+  z: number;
+  source: 'custom' | 'objective';
+  label?: string;
+  color?: string;
+}
+
+export interface RimPointerCandidate {
+  x: number;
+  z: number;
+  rimPointer?: boolean;
+  priority?: number;
+  label?: string;
+  color?: string;
+}
+
+/**
+ * Resolves the active guidance waypoint:
+ * 1. A custom player-placed pin always takes priority (`source: 'custom'`).
+ * 2. Otherwise, the highest-priority provider marker with `rimPointer: true` (`source: 'objective'`).
+ * 3. Otherwise, an open `exit` dot (`source: 'objective'`).
+ */
+export function resolveActiveWaypoint(
+  customPin: { x: number; z: number; label?: string } | null | undefined,
+  dots: readonly { x: number; z: number; kind: string }[] = [],
+  providerMarkers: readonly RimPointerCandidate[] = [],
+): ActiveWaypoint | null {
+  if (customPin) {
+    return {
+      x: customPin.x,
+      z: customPin.z,
+      source: 'custom',
+      label: customPin.label ?? 'WAYPOINT',
+    };
+  }
+  let bestProvider: RimPointerCandidate | null = null;
+  let bestPriority = Number.NEGATIVE_INFINITY;
+  for (const m of providerMarkers) {
+    if (!m.rimPointer) continue;
+    const prio = m.priority ?? 0;
+    if (prio >= bestPriority) {
+      bestPriority = prio;
+      bestProvider = m;
+    }
+  }
+  if (bestProvider) {
+    return {
+      x: bestProvider.x,
+      z: bestProvider.z,
+      source: 'objective',
+      label: bestProvider.label ?? 'OBJECTIVE',
+      color: bestProvider.color,
+    };
+  }
+  for (const d of dots) {
+    if (d.kind === 'exit') {
+      return { x: d.x, z: d.z, source: 'objective', label: 'EXIT' };
+    }
+  }
+  return null;
 }

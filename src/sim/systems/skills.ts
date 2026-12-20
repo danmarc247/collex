@@ -5,7 +5,15 @@ import { type PropKind, Tile } from '../level/schema';
 import { cellAt } from '../nav';
 import { sheetWeaponDamage } from '../sheetNumbers';
 import type { Sim } from '../sim';
-import { Body, Enemy, Facing, Player, Position } from '../traits';
+import { Body, Enemy, Facing, Inventory, Player, Position, Run } from '../traits';
+import {
+  CHASSIS_ENDGAME_STAGE_LEVEL,
+  CHASSIS_MID_STAGE_LEVEL,
+  CHASSIS_PROFILES,
+  type ChassisProfileId,
+  getActiveChassisProfile,
+  normalizeCharacterLevel,
+} from './chassisProfiles';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
@@ -297,6 +305,7 @@ export interface SkillLoadoutState {
 
 export interface SkillGrantingItem {
   id: number;
+  name?: string;
   grantedSkills?: readonly SkillId[];
   sockets?: {
     lens: SkillGrantingItem | null;
@@ -305,6 +314,76 @@ export interface SkillGrantingItem {
 }
 
 export type EquippedItemsMap = Partial<Record<ItemSlot, SkillGrantingItem | null>>;
+
+export type SkillLoadoutSaveSlots = [string | null, string | null, string | null, string | null];
+
+export interface ChassisSkillGrant {
+  readonly skillId: SkillId;
+  readonly profileId: ChassisProfileId;
+  readonly unlockLevel: number;
+}
+
+/** Signature active skills unlocked by character level per Chassis Profile. */
+export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly ChassisSkillGrant[]>> =
+  Object.freeze({
+    vanguard_breacher: Object.freeze([
+      Object.freeze({ skillId: 'pneumatic_breach', profileId: 'vanguard_breacher', unlockLevel: 1 }),
+      Object.freeze({
+        skillId: 'rebar_sweep',
+        profileId: 'vanguard_breacher',
+        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
+      }),
+      Object.freeze({
+        skillId: 'rig_overclock',
+        profileId: 'vanguard_breacher',
+        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
+      }),
+    ]),
+    arc_technician: Object.freeze([
+      Object.freeze({ skillId: 'arc_discharge', profileId: 'arc_technician', unlockLevel: 1 }),
+      Object.freeze({
+        skillId: 'hydraulic_surge',
+        profileId: 'arc_technician',
+        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
+      }),
+      Object.freeze({
+        skillId: 'cryo_vent',
+        profileId: 'arc_technician',
+        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
+      }),
+    ]),
+    optic_marksman: Object.freeze([
+      Object.freeze({ skillId: 'telemetry_ping', profileId: 'optic_marksman', unlockLevel: 1 }),
+      Object.freeze({
+        skillId: 'rail_overwatch',
+        profileId: 'optic_marksman',
+        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
+      }),
+      Object.freeze({
+        skillId: 'void_shutter',
+        profileId: 'optic_marksman',
+        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
+      }),
+    ]),
+  });
+
+export interface SkillEligibilityResult {
+  readonly eligible: boolean;
+  readonly source: 'chassis' | 'item' | 'locked';
+  readonly reason?: string;
+  readonly unlockLevel?: number;
+  readonly itemName?: string;
+  readonly sourceItemId?: number | null;
+  readonly sourceSlot?: SkillSourceSlot | null;
+  readonly sourceLabel?: string;
+  readonly profileId?: ChassisProfileId;
+}
+
+export interface SkillPoolEntry {
+  readonly skillId: SkillId;
+  readonly def: SkillDef;
+  readonly eligibility: SkillEligibilityResult;
+}
 
 export interface SkillActions {
   skill1?: boolean;
@@ -383,6 +462,7 @@ interface GrantedSkillEntry {
   skillId: SkillId;
   sourceItemId: number;
   sourceSlot: SkillSourceSlot;
+  itemName?: string;
 }
 
 function collectGrantedSkills(equipped: EquippedItemsMap): GrantedSkillEntry[] {
@@ -392,21 +472,31 @@ function collectGrantedSkills(equipped: EquippedItemsMap): GrantedSkillEntry[] {
     if (!item) continue;
     for (const skillId of item.grantedSkills ?? []) {
       if (isSkillId(skillId)) {
-        out.push({ skillId, sourceItemId: item.id, sourceSlot: itemSlot });
+        out.push({ skillId, sourceItemId: item.id, sourceSlot: itemSlot, itemName: item.name });
       }
     }
     if (item.sockets) {
       if (item.sockets.lens) {
         for (const skillId of item.sockets.lens.grantedSkills ?? []) {
           if (isSkillId(skillId)) {
-            out.push({ skillId, sourceItemId: item.sockets.lens.id, sourceSlot: 'lens' });
+            out.push({
+              skillId,
+              sourceItemId: item.sockets.lens.id,
+              sourceSlot: 'lens',
+              itemName: item.sockets.lens.name,
+            });
           }
         }
       }
       if (item.sockets.cue) {
         for (const skillId of item.sockets.cue.grantedSkills ?? []) {
           if (isSkillId(skillId)) {
-            out.push({ skillId, sourceItemId: item.sockets.cue.id, sourceSlot: 'cue' });
+            out.push({
+              skillId,
+              sourceItemId: item.sockets.cue.id,
+              sourceSlot: 'cue',
+              itemName: item.sockets.cue.name,
+            });
           }
         }
       }
@@ -438,11 +528,13 @@ export function syncGrantedSkills(
   const equipped = 'equipped' in equippedOrInv ? equippedOrInv.equipped : equippedOrInv;
   const grants = collectGrantedSkills(equipped);
 
-  // 1. Remove any bound skill whose granting item or socket module is no longer equipped.
+  // 1. Remove any bound item-granted skill whose granting item or socket module is no longer equipped.
+  //    Chassis-unlocked bindings (sourceItemId === null && sourceSlot === null) are preserved.
   for (let i = 0; i < SLOT_COUNT; i++) {
     const idx = i as SkillSlotIndex;
     const s = loadout.slots[idx];
     if (s.skillId === null) continue;
+    if (s.sourceItemId === null && s.sourceSlot === null) continue;
     const stillGranted = grants.some(
       (g) => g.skillId === s.skillId && g.sourceItemId === s.sourceItemId && g.sourceSlot === s.sourceSlot,
     );
@@ -473,8 +565,13 @@ export function syncGrantedSkills(
   }
 }
 
-/** Swaps two hotbar slots (0..3), preserving active slot tracking. */
-export function swapSkillSlots(loadout: SkillLoadoutState, a: SkillSlotIndex, b: SkillSlotIndex): boolean {
+/** Swaps two hotbar slots (0..3), preserving active slot tracking. Accepts either a `SkillLoadoutState` or a `Sim`. */
+export function swapSkillSlots(
+  loadoutOrSim: SkillLoadoutState | Sim,
+  a: SkillSlotIndex | number,
+  b: SkillSlotIndex | number,
+): boolean {
+  const loadout = 'world' in loadoutOrSim ? getSkillLoadout(loadoutOrSim) : loadoutOrSim;
   if (!isValidSlotIndex(a) || !isValidSlotIndex(b) || a === b) return false;
   const tmp = loadout.slots[a];
   loadout.slots[a] = loadout.slots[b];
@@ -1025,13 +1122,196 @@ export function getSkillLoadout(sim: Sim): SkillLoadoutState {
 export function findGrantedSkillSource(
   equipped: EquippedItemsMap,
   skillId: SkillId,
-): { sourceItemId: number; sourceSlot: SkillSourceSlot } | null {
+): { sourceItemId: number; sourceSlot: SkillSourceSlot; itemName?: string } | null {
   for (const g of collectGrantedSkills(equipped)) {
     if (g.skillId === skillId) {
-      return { sourceItemId: g.sourceItemId, sourceSlot: g.sourceSlot };
+      return { sourceItemId: g.sourceItemId, sourceSlot: g.sourceSlot, itemName: g.itemName };
     }
   }
   return null;
+}
+
+const SOURCE_SLOT_LABEL: Readonly<Record<SkillSourceSlot, string>> = Object.freeze({
+  weapon: 'Equipped Weapon',
+  head: 'Equipped Headgear',
+  chest: 'Equipped Rig Frame',
+  gloves: 'Equipped Gloves',
+  boots: 'Equipped Boots',
+  lanyard: 'Equipped Lanyard',
+  lens: 'Socketed Lens',
+  cue: 'Socketed Cue Core',
+});
+
+/**
+ * Pure eligibility evaluation for a skill against a given character level, active Chassis Profile,
+ * and currently equipped items/sockets.
+ */
+export function resolveSkillEligibilityFromContext(
+  skillId: string,
+  ctx: {
+    readonly characterLevel: number;
+    readonly chassisProfileId: ChassisProfileId;
+    readonly equipped: EquippedItemsMap;
+  },
+): SkillEligibilityResult {
+  if (!isSkillId(skillId)) {
+    return {
+      eligible: false,
+      source: 'locked',
+      reason: `Unknown skill: ${skillId}`,
+    };
+  }
+  const def = SKILL_DEFS[skillId];
+  const itemGrant = findGrantedSkillSource(ctx.equipped, skillId);
+  if (itemGrant) {
+    const slotLabel = SOURCE_SLOT_LABEL[itemGrant.sourceSlot];
+    const itemName = itemGrant.itemName?.trim() || slotLabel;
+    return {
+      eligible: true,
+      source: 'item',
+      itemName,
+      sourceItemId: itemGrant.sourceItemId,
+      sourceSlot: itemGrant.sourceSlot,
+      sourceLabel: itemGrant.itemName ? `${slotLabel}: ${itemGrant.itemName}` : slotLabel,
+    };
+  }
+
+  const profileDef = CHASSIS_PROFILES[ctx.chassisProfileId];
+  const chassisGrants = CHASSIS_SKILL_UNLOCKS[ctx.chassisProfileId];
+  const chassisGrant = chassisGrants.find((entry) => entry.skillId === skillId);
+  if (chassisGrant) {
+    const level = normalizeCharacterLevel(ctx.characterLevel);
+    if (level >= chassisGrant.unlockLevel) {
+      return {
+        eligible: true,
+        source: 'chassis',
+        unlockLevel: chassisGrant.unlockLevel,
+        sourceItemId: null,
+        sourceSlot: null,
+        sourceLabel: `Chassis: ${profileDef.name}`,
+        profileId: ctx.chassisProfileId,
+      };
+    }
+    return {
+      eligible: false,
+      source: 'locked',
+      unlockLevel: chassisGrant.unlockLevel,
+      reason: `Requires Level ${chassisGrant.unlockLevel} (${profileDef.name})`,
+      sourceItemId: null,
+      sourceSlot: null,
+      sourceLabel: `Chassis: ${profileDef.name}`,
+      profileId: ctx.chassisProfileId,
+    };
+  }
+
+  return {
+    eligible: false,
+    source: 'locked',
+    reason: `Requires equipped gear or socket granting ${def.name}`,
+    sourceItemId: null,
+    sourceSlot: null,
+    sourceLabel: 'Item-Granted',
+  };
+}
+
+/**
+ * Pure simulation helper determining whether `skillId` is eligible to bind for `sim`
+ * (either via the active Chassis Profile at the player's current level or via equipped gear/sockets).
+ */
+export function resolveSkillEligibility(sim: Sim, skillId: string): SkillEligibilityResult {
+  const level = sim.world.get(Run)?.level ?? 1;
+  const inv = sim.world.get(Inventory);
+  const equipped = (inv?.equipped ?? {}) as unknown as EquippedItemsMap;
+  const chassisProfileId = getActiveChassisProfile(sim);
+  return resolveSkillEligibilityFromContext(skillId, {
+    characterLevel: level,
+    chassisProfileId,
+    equipped,
+  });
+}
+
+/** Lists all defined active skills alongside their current eligibility for `sim`. */
+export function listSkillPool(sim: Sim): SkillPoolEntry[] {
+  const out: SkillPoolEntry[] = [];
+  for (const id of Object.keys(SKILL_DEFS) as SkillId[]) {
+    out.push({
+      skillId: id,
+      def: SKILL_DEFS[id],
+      eligibility: resolveSkillEligibility(sim, id),
+    });
+  }
+  return out;
+}
+
+/**
+ * Pure simulation command helper: assigns an eligible skill (or `null` to clear) to hotbar slot `0..3`.
+ * Auto-swaps if the skill is already bound in another slot. Rejects ineligible skills cleanly without mutating state.
+ */
+export function assignSkillToSlot(
+  sim: Sim,
+  slotIndex: SkillSlotIndex | number,
+  skillId: SkillId | string | null,
+): boolean {
+  if (!isValidSlotIndex(slotIndex)) return false;
+  const loadout = getSkillLoadout(sim);
+  if (skillId === null) {
+    return assignSkill(loadout, slotIndex, null);
+  }
+  const elig = resolveSkillEligibility(sim, skillId);
+  if (!elig.eligible || !isSkillId(skillId)) {
+    return false;
+  }
+  return assignSkill(loadout, slotIndex, skillId, {
+    sourceItemId: elig.sourceItemId ?? null,
+    sourceSlot: elig.sourceSlot ?? null,
+  });
+}
+
+/** Serializes the active 1-4 skill hotbar bindings into a plain 4-tuple for save persistence. */
+export function serializeSkillLoadout(sim: Sim): SkillLoadoutSaveSlots {
+  const loadout = getSkillLoadout(sim);
+  return [
+    loadout.slots[0].skillId,
+    loadout.slots[1].skillId,
+    loadout.slots[2].skillId,
+    loadout.slots[3].skillId,
+  ];
+}
+
+/**
+ * Restores persisted 1-4 skill slot bindings onto `sim`, re-validating every slot against
+ * current equipped gear and Chassis Profile unlock level so stale or tampered bindings are cleared safely.
+ * If `slots` is null/undefined, falls back to syncing equipped item-granted skills.
+ */
+export function applySkillLoadoutSave(
+  sim: Sim,
+  slots: readonly (string | null)[] | null | undefined,
+): SkillLoadoutSaveSlots {
+  const loadout = getSkillLoadout(sim);
+  cancelActiveSkill(loadout);
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    loadout.slots[i as SkillSlotIndex] = emptySkillSlot();
+  }
+  if (!slots) {
+    const inv = sim.world.get(Inventory);
+    if (inv) {
+      syncGrantedSkills(loadout, inv.equipped as unknown as EquippedItemsMap);
+    }
+    return serializeSkillLoadout(sim);
+  }
+  const seen = new Set<SkillId>();
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const raw = slots[i];
+    if (typeof raw !== 'string' || !isSkillId(raw) || seen.has(raw)) continue;
+    const elig = resolveSkillEligibility(sim, raw);
+    if (!elig.eligible) continue;
+    seen.add(raw);
+    assignSkill(loadout, i as SkillSlotIndex, raw, {
+      sourceItemId: elig.sourceItemId ?? null,
+      sourceSlot: elig.sourceSlot ?? null,
+    });
+  }
+  return serializeSkillLoadout(sim);
 }
 
 /** Cancels any in-progress active skill cast without clearing slot bindings or cooldowns. */

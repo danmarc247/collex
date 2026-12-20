@@ -161,12 +161,20 @@ export interface HudSettingsSnapshot {
   readonly master: number;
   readonly effects: number;
   readonly ambience: number;
+  readonly music?: number;
+  readonly muted?: boolean;
   readonly reducedMotion: boolean;
   readonly subtitles: boolean;
   readonly combatText: boolean;
   readonly enemyNameplates: boolean;
   readonly textScale: number;
+  readonly hudScale?: number;
+  readonly uiSkin?: string;
+  readonly compactHud?: boolean;
+  readonly minimapOpacity?: number;
+  readonly autoPickupScrip?: boolean;
   readonly quality: HudQualityOption;
+  readonly keybinds?: Readonly<Record<string, readonly string[] | undefined>>;
 }
 
 export interface MinimapDotEntry {
@@ -559,11 +567,18 @@ export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnaps
     !isFiniteNumber(value.settings.master) ||
     !isFiniteNumber(value.settings.effects) ||
     !isFiniteNumber(value.settings.ambience) ||
+    (value.settings.music !== undefined && !isFiniteNumber(value.settings.music)) ||
+    (value.settings.muted !== undefined && typeof value.settings.muted !== 'boolean') ||
     typeof value.settings.reducedMotion !== 'boolean' ||
     typeof value.settings.subtitles !== 'boolean' ||
     typeof value.settings.combatText !== 'boolean' ||
     typeof value.settings.enemyNameplates !== 'boolean' ||
     !isFiniteNumber(value.settings.textScale) ||
+    (value.settings.hudScale !== undefined && !isFiniteNumber(value.settings.hudScale)) ||
+    (value.settings.uiSkin !== undefined && typeof value.settings.uiSkin !== 'string') ||
+    (value.settings.compactHud !== undefined && typeof value.settings.compactHud !== 'boolean') ||
+    (value.settings.minimapOpacity !== undefined && !isFiniteNumber(value.settings.minimapOpacity)) ||
+    (value.settings.autoPickupScrip !== undefined && typeof value.settings.autoPickupScrip !== 'boolean') ||
     !isOneOf(value.settings.quality, HUD_QUALITY_OPTIONS)
   ) {
     return false;

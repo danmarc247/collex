@@ -7,6 +7,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
+import './skinTokens.css';
 import './hud.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';
@@ -44,8 +45,10 @@ import { createPrologueBanner } from './prologueBanner';
 import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
-import { createSettings } from './settings';
+import { createSettings, type OptionsTabDefinition } from './settings';
 import { createSkillBar } from './skillBar';
+import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
+import { createHudSlotRegistry, type HudSlotWidget, type HudSlotWidgetDescriptor } from './slotRegistry';
 import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
 import {
   type CalibrationBenchCallbacks,
@@ -151,6 +154,9 @@ export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
+  registerWidget(widget: HudSlotWidget<HudState>): () => void;
+  listWidgets(): readonly HudSlotWidgetDescriptor[];
+  registerOptionsTab(tab: OptionsTabDefinition): () => void;
   toggleInventory(open?: boolean): void;
   toggleStash(open?: boolean): void;
   toggleBounties(open?: boolean): void;
@@ -250,7 +256,19 @@ export function createHud(
     hotbar.el,
     hints.el,
   );
-  playing.append(loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc);
+  const br = h('div', { class: 'zone zone-br' });
+  const overlayZone = h('div', { class: 'zone zone-overlay' });
+  playing.append(loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc, br);
+  const slotRegistry = createHudSlotRegistry<HudState>({
+    tl,
+    tc,
+    tr,
+    bl,
+    bc,
+    br,
+    overlay: overlayZone,
+  });
+  let prevHudState: HudState | null = null;
   const statusChipsPart: Part = {
     el: statusChips.el,
     update: (s) => statusChips.update(s.ailments, s.passives),
@@ -397,6 +415,7 @@ export function createHud(
   el.append(
     decayFx.el,
     playing,
+    overlayZone,
     debugAtlas.triggerBtn,
     backdrop.el,
     inventory.dialog.el,
@@ -705,13 +724,28 @@ export function createHud(
     const inPlay = s.flow === 'playing' || s.flow === 'paused';
     setHidden(playing, !inPlay);
     toggleClass(el, 'is-paused', s.flow === 'paused');
-    setStyle(el, '--hud-scale', String(s.settings.textScale));
+    const rawScale = Number.isFinite(s.settings.hudScale) ? s.settings.hudScale : s.settings.textScale;
+    const clampedScale = Math.max(0.85, Math.min(1.25, Number.isFinite(rawScale) ? rawScale : 1));
+    setStyle(el, '--hud-scale', String(clampedScale));
+    setStyle(el, '--ui-hud-scale', String(clampedScale));
+    const mmOpacity = Math.max(
+      0.2,
+      Math.min(1, Number.isFinite(s.settings.minimapOpacity) ? s.settings.minimapOpacity : 0.95),
+    );
+    setStyle(el, '--ui-minimap-opacity', String(mmOpacity));
+    setAttr(el, 'data-hud-compact', s.settings.compactHud ? 'true' : 'false');
+    const appliedSkin = applyUiSkin(s.settings.uiSkin);
+    setAttr(el, 'data-ui-skin', appliedSkin);
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
+    setAttr(el, 'data-reduced-motion', s.settings.reducedMotion ? 'true' : 'false');
+    applyReducedMotionAttr(s.settings.reducedMotion);
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
     syncOverlayAttributes(overlay.state);
 
     if (inPlay) for (const p of parts) p.update(s);
     else decayFx.update(s);
+    slotRegistry.updateAll(s, prevHudState);
+    prevHudState = s;
 
     if (s.flow === 'playing' && conversation.isOpen() && !overlay.isOpen('conversation')) {
       overlay.send({ type: 'TOGGLE_CONVERSATION', open: true, returnFocusEl: activeTriggerEl() });
@@ -761,6 +795,8 @@ export function createHud(
   };
 
   handleKeyDown = (e: KeyboardEvent) => {
+    // While the Controls tab is capturing a keybind, let settings.ts own the keystroke (including Escape).
+    if (settings.isCapturingKeybind()) return;
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =
       e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
@@ -843,6 +879,8 @@ export function createHud(
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('click', onDocumentClick, true);
       }
+      slotRegistry.dispose();
+      settings.dispose();
       barks.dispose?.();
       minimap.dispose?.();
       conversation.dispose?.();
@@ -871,6 +909,18 @@ export function createHud(
       return (
         activeOutpostPanel !== null || overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing })
       );
+    },
+    registerWidget(widget) {
+      const off = slotRegistry.register(widget);
+      const current = store.getState();
+      widget.update(current, null);
+      return off;
+    },
+    listWidgets() {
+      return slotRegistry.listWidgets();
+    },
+    registerOptionsTab(tab) {
+      return settings.registerTab(tab);
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;

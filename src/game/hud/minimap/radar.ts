@@ -1,25 +1,36 @@
 /**
- * Corner radar (ref-10): pitch-black disc, one 1 px ring, 60 hairline ticks, cardinal letters
- * that turn with the camera, the fog layer rotated under it, a vector trail ending in the
- * player's pinpoint, icons, rim pings for awake packs and rim pointers for the exit and the
- * waypoint. The ring and ticks are cached in a frame canvas; everything else is drawn per redraw.
+ * Corner radar (ref-10 + ui-map-and-waypoint-system): skinnable `--map-*` disc, 1 px ring,
+ * 60 hairline ticks, cardinal letters that turn with the camera, fog layer rotated under it,
+ * vector trail, translucent + hairline live heading cone, entity/provider icons, rim pings
+ * for awake packs, and unified active waypoint rim chevron.
  */
 import { hexToWorld } from '../../../sim/hex';
 import type { HudState, MinimapDot } from '../state';
 import { labelsFor } from '../strings';
 import type { MinimapFeed, Waypoint } from './data';
 import { packPings } from './data';
-import { GEOMETRY, radarRadius, radarRangeMetres, rimAngle, toRadar } from './geometry';
-import { dotIcon, drawIcon, drawMark, type IconKind } from './icons';
+import {
+  type ActiveWaypoint,
+  GEOMETRY,
+  HEADING_CONE_HALF_ANGLE,
+  radarRadius,
+  radarRangeMetres,
+  resolveActiveWaypoint,
+  rimAngle,
+  toRadar,
+} from './geometry';
+import { dotIcon, drawIcon, drawMark, drawMarkerShape, iconColorFor } from './icons';
+import type { MapMarker } from './registry';
 import { type FogLayer, shownUnderFog } from './staticLayer';
+import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
 
 export const RADAR = {
   /** Never-seen fog is pure black. */
-  disc: '#000000',
-  ring: 'rgba(255,255,255,0.86)',
-  tick: 'rgba(255,255,255,0.26)',
-  tickMid: 'rgba(255,255,255,0.5)',
-  north: '#ff2442',
+  disc: DEFAULT_MAP_TOKENS.discBg,
+  ring: DEFAULT_MAP_TOKENS.frameBorder,
+  tick: DEFAULT_MAP_TOKENS.tick,
+  tickMid: DEFAULT_MAP_TOKENS.tickMid,
+  north: DEFAULT_MAP_TOKENS.north,
   trail: '255,255,255',
   ping: '255,36,66',
 } as const;
@@ -32,6 +43,14 @@ export interface RadarInput {
   waypoint: Waypoint | null;
   /** 0..1 phase for pulses; constant when reduced motion is on. */
   pulse: number;
+  /** Dynamic corner radar zoom scale (px/m); defaults to `GEOMETRY.radarScale`. */
+  radarScale?: number;
+  /** Skinnable `--map-*` token palette; defaults to `DEFAULT_MAP_TOKENS`. */
+  tokens?: MapTokens;
+  /** Resolved active guidance waypoint (custom pin > rimPointer provider > exit). */
+  activeWaypoint?: ActiveWaypoint | null;
+  /** Fog-filtered markers from registered external providers. */
+  providerMarkers?: readonly MapMarker[];
 }
 
 export function createRadarPainter() {
@@ -40,9 +59,9 @@ export function createRadarPainter() {
   const p = { x: 0, y: 0 };
   const w = { x: 0, z: 0 };
 
-  /** Ring and ticks, cached per size and pixel ratio. */
-  function frameFor(size: number, dpr: number): HTMLCanvasElement {
-    const key = `${size}@${dpr}`;
+  /** Ring and ticks, cached per size, pixel ratio, and skinnable token colors. */
+  function frameFor(size: number, dpr: number, tokens: MapTokens = DEFAULT_MAP_TOKENS): HTMLCanvasElement {
+    const key = `${size}@${dpr}|${tokens.frameBorder}|${tokens.tick}|${tokens.tickMid}`;
     if (frame && frameKey === key) return frame;
     const c = frame ?? document.createElement('canvas');
     c.width = Math.round(size * dpr);
@@ -53,7 +72,7 @@ export function createRadarPainter() {
       g.clearRect(0, 0, size, size);
       const half = size / 2;
       const r = radarRadius(size);
-      g.strokeStyle = RADAR.ring;
+      g.strokeStyle = tokens.frameBorder;
       g.lineWidth = 1;
       g.beginPath();
       g.arc(half, half, r, 0, Math.PI * 2);
@@ -68,7 +87,7 @@ export function createRadarPainter() {
         const mid = t % 5 === 0;
         const r0 = r + 2;
         const r1 = r + (mid ? 5 : 3);
-        g.strokeStyle = mid ? RADAR.tickMid : RADAR.tick;
+        g.strokeStyle = mid ? tokens.tickMid : tokens.tick;
         g.lineWidth = 0.75;
         g.beginPath();
         g.moveTo(half + Math.cos(th) * r0, half + Math.sin(th) * r0);
@@ -84,12 +103,14 @@ export function createRadarPainter() {
   /** Draws one radar frame. `size` in CSS px; the canvas is already sized for `dpr`. */
   function draw(ctx: CanvasRenderingContext2D, size: number, dpr: number, inp: RadarInput): void {
     const { s, feed, fog, trail, waypoint } = inp;
+    const tokens = inp.tokens ?? DEFAULT_MAP_TOKENS;
     const half = size / 2;
     const r = radarRadius(size);
-    const range = radarRangeMetres(size);
-    const sc = GEOMETRY.radarScale;
+    const sc = inp.radarScale ?? GEOMETRY.radarScale;
+    const range = radarRangeMetres(size, sc);
     const a = s.azimuth;
     const text = Math.max(0.75, Math.min(2, s.settings.textScale));
+    const providerMarkers = inp.providerMarkers ?? [];
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
@@ -98,7 +119,7 @@ export function createRadarPainter() {
     ctx.save();
     ctx.beginPath();
     ctx.arc(half, half, r, 0, Math.PI * 2);
-    ctx.fillStyle = RADAR.disc;
+    ctx.fillStyle = tokens.discBg;
     ctx.fill();
     ctx.clip();
     if (fog.canvas) {
@@ -138,16 +159,24 @@ export function createRadarPainter() {
       }
     }
 
-    // Sight cone as two hairlines (no filled blob).
+    // Live heading directional cone: subtle translucent sector bounded by crisp hairlines.
     const fx = Math.cos(s.me.angle);
     const fz = Math.sin(s.me.angle);
-    toRadar(fx, fz, a, 1, p);
-    const head = Math.atan2(p.y, p.x);
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    const head = rimAngle(fx, fz, a);
+    const coneRadius = Math.min(34, r * 0.48);
+    ctx.fillStyle = tokens.coneFill;
     ctx.beginPath();
-    for (const off of [-0.45, 0.45]) {
+    ctx.moveTo(half, half);
+    ctx.arc(half, half, coneRadius, head - HEADING_CONE_HALF_ANGLE, head + HEADING_CONE_HALF_ANGLE);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = tokens.coneStroke;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const off of [-HEADING_CONE_HALF_ANGLE, HEADING_CONE_HALF_ANGLE]) {
       ctx.moveTo(half, half);
-      ctx.lineTo(half + Math.cos(head + off) * 30, half + Math.sin(head + off) * 30);
+      ctx.lineTo(half + Math.cos(head + off) * coneRadius, half + Math.sin(head + off) * coneRadius);
     }
     ctx.stroke();
 
@@ -160,12 +189,16 @@ export function createRadarPainter() {
       if (!fog.isRevealed(col, row)) continue;
       hexToWorld(col, row, w);
       toRadar(w.x - s.me.x, w.z - s.me.z, a, sc, p);
-      if (inside(half + p.x, half + p.y)) drawIcon(ctx, 'anchor', half + p.x, half + p.y);
+      if (inside(half + p.x, half + p.y)) {
+        drawIcon(ctx, 'anchor', half + p.x, half + p.y, 1, iconColorFor('anchor', tokens));
+      }
     }
     for (const c of feed.crates) {
       if (!shownUnderFog(fog, 'crate', c.x, c.z)) continue;
       toRadar(c.x - s.me.x, c.z - s.me.z, a, sc, p);
-      if (inside(half + p.x, half + p.y)) drawIcon(ctx, 'crate', half + p.x, half + p.y, 0.85);
+      if (inside(half + p.x, half + p.y)) {
+        drawIcon(ctx, 'crate', half + p.x, half + p.y, 0.85, iconColorFor('crate', tokens));
+      }
     }
 
     const marks = labelsFor(s.decay).dots === 'marks';
@@ -182,19 +215,40 @@ export function createRadarPainter() {
       const x = half + p.x;
       const y = half + p.y;
       if (!inside(x, y)) continue;
-      if (marks) drawMark(ctx, d, x, y);
-      else drawIcon(ctx, dotIcon(d), x, y);
+      if (marks) drawMark(ctx, d, x, y, tokens);
+      else {
+        const kind = dotIcon(d);
+        drawIcon(ctx, kind, x, y, 1, iconColorFor(kind, tokens));
+      }
     }
     // Seen elites and boss (also asleep), only while their cell is in view.
     for (const t of feed.threats) {
       if (!shownUnderFog(fog, t.kind, t.x, t.z)) continue;
       toRadar(t.x - s.me.x, t.z - s.me.z, a, sc, p);
-      if (inside(half + p.x, half + p.y)) drawIcon(ctx, t.kind, half + p.x, half + p.y);
+      if (inside(half + p.x, half + p.y)) {
+        drawIcon(ctx, t.kind, half + p.x, half + p.y, 1, iconColorFor(t.kind, tokens));
+      }
+    }
+    // Registered external provider markers (fog-filtered and priority-sorted).
+    for (const m of providerMarkers) {
+      toRadar(m.x - s.me.x, m.z - s.me.z, a, sc, p);
+      const x = half + p.x;
+      const y = half + p.y;
+      if (!inside(x, y)) continue;
+      const k = m.pulse ? 1 + 0.15 * inp.pulse : 1;
+      drawMarkerShape(ctx, m.shape ?? 'diamond', x, y, k, m.color ?? tokens.waypoint);
     }
     if (waypoint) {
       toRadar(waypoint.x - s.me.x, waypoint.z - s.me.z, a, sc, p);
-      if (inside(half + p.x, half + p.y))
-        drawIcon(ctx, 'waypoint', half + p.x, half + p.y, 1 + 0.15 * inp.pulse);
+      const wx = half + p.x;
+      const wy = half + p.y;
+      if (inside(wx, wy)) {
+        ctx.fillStyle = tokens.waypointGlow;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 7 + 2 * inp.pulse, 0, Math.PI * 2);
+        ctx.fill();
+        drawIcon(ctx, 'waypoint', wx, wy, 1 + 0.15 * inp.pulse, tokens.waypoint);
+      }
     }
 
     // Player: heading hairline and pinpoint.
@@ -204,7 +258,7 @@ export function createRadarPainter() {
     ctx.moveTo(half, half);
     ctx.lineTo(half + Math.cos(head) * 10, half + Math.sin(head) * 10);
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = tokens.neutral;
     ctx.beginPath();
     ctx.arc(half, half, 2.2, 0, Math.PI * 2);
     ctx.fill();
@@ -212,9 +266,9 @@ export function createRadarPainter() {
 
     // Ring and ticks (cached), heading arc, cardinal letters.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(frameFor(size, dpr), 0, 0);
+    ctx.drawImage(frameFor(size, dpr, tokens), 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = tokens.neutral;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(half, half, r, head - 0.12, head + 0.12);
@@ -231,7 +285,7 @@ export function createRadarPainter() {
     ];
     for (const [ch, dx, dz] of letters) {
       const th = rimAngle(dx, dz, a);
-      ctx.fillStyle = ch === 'N' ? RADAR.north : 'rgba(255,255,255,0.62)';
+      ctx.fillStyle = ch === 'N' ? tokens.north : 'rgba(255,255,255,0.62)';
       ctx.fillText(ch, half + Math.cos(th) * (r + 10), half + Math.sin(th) * (r + 10));
     }
 
@@ -241,16 +295,30 @@ export function createRadarPainter() {
       const alpha = g.alpha * (0.75 + 0.25 * inp.pulse);
       rimChevron(ctx, half, r - 4, th, `rgba(${RADAR.ping},${alpha.toFixed(3)})`, true, 3.4);
     }
-    // Rim pointers: exit (filled) and waypoint (hollow), when outside.
-    const pointer = (x: number, z: number, kind: IconKind) => {
-      const dx = x - s.me.x;
-      const dz = z - s.me.z;
-      if (Math.hypot(dx, dz) <= range) return;
-      const th = rimAngle(dx, dz, a);
-      rimChevron(ctx, half, r - 4, th, '#18e0d0', kind === 'exit', 4.6);
-    };
-    if (exit) pointer(exit.x, exit.z, 'exit');
-    if (waypoint) pointer(waypoint.x, waypoint.z, 'waypoint');
+
+    // Unified active waypoint rim chevron (custom pin > rimPointer provider > exit).
+    const active =
+      inp.activeWaypoint !== undefined
+        ? inp.activeWaypoint
+        : resolveActiveWaypoint(waypoint, s.dots, providerMarkers);
+    if (active) {
+      const dx = active.x - s.me.x;
+      const dz = active.z - s.me.z;
+      if (Math.hypot(dx, dz) > range) {
+        const th = rimAngle(dx, dz, a);
+        const color = active.color ?? tokens.waypoint;
+        rimChevron(ctx, half, r - 4, th, color, active.source === 'objective', 4.8);
+      }
+    }
+    // Secondary subtle exit chevron when a custom pin currently owns primary guidance.
+    if (exit && active && active.source === 'custom') {
+      const dx = exit.x - s.me.x;
+      const dz = exit.z - s.me.z;
+      if (Math.hypot(dx, dz) > range) {
+        const th = rimAngle(dx, dz, a);
+        rimChevron(ctx, half, r - 4, th, tokens.waypoint, true, 3.4);
+      }
+    }
   }
 
   return { draw, frameFor };
@@ -277,7 +345,7 @@ function rimChevron(
   ctx.lineTo(bx - sn * s, by + c * s);
   ctx.lineTo(bx + sn * s, by - c * s);
   ctx.closePath();
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.25;
   if (filled) {
     ctx.fillStyle = color;
     ctx.fill();

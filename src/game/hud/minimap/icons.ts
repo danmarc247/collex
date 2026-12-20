@@ -4,9 +4,12 @@
  */
 import type { MinimapDot } from '../state';
 import { STAGE_MARKS } from '../strings';
+import type { MapTokens } from './tokens';
 
 export type IconKind =
   'enemy' | 'elite' | 'boss' | 'drop' | 'crate' | 'station' | 'npc' | 'exit' | 'anchor' | 'waypoint';
+
+export type ProviderShape = 'dot' | 'diamond' | 'star' | 'pin' | 'ring' | 'chevron' | 'cross';
 
 export const ICON_KINDS: readonly IconKind[] = [
   'enemy',
@@ -20,6 +23,8 @@ export const ICON_KINDS: readonly IconKind[] = [
   'anchor',
   'waypoint',
 ];
+
+const ICON_KIND_SET: ReadonlySet<string> = new Set(ICON_KINDS);
 
 /** Palette: white for neutral, crimson for hostile, cyan for exit and waypoint (ref-10, ref-78). */
 export const ICON_COLOR: Record<IconKind, string> = {
@@ -52,9 +57,25 @@ export const ICON_LABEL: Record<IconKind, string> = {
 /** Stations that are people rather than machines. */
 export const NPC_STATIONS: ReadonlySet<string> = new Set(['merchant', 'gaffer', 'supervisor']);
 
+/** Resolves icon colour from skinnable CSS `--map-*` tokens when supplied, else default palette. */
+export function iconColorFor(kind: IconKind, tokens?: MapTokens): string {
+  if (!tokens) return ICON_COLOR[kind];
+  if (kind === 'enemy' || kind === 'elite' || kind === 'boss') return tokens.danger;
+  if (kind === 'exit' || kind === 'waypoint') return tokens.waypoint;
+  if (kind === 'drop' || kind === 'station' || kind === 'npc') return tokens.neutral;
+  return ICON_COLOR[kind];
+}
+
 /** Draws one icon centred on (x, y). `k` scales the shape (1 = radar size). */
-export function drawIcon(ctx: CanvasRenderingContext2D, kind: IconKind, x: number, y: number, k = 1): void {
-  const c = ICON_COLOR[kind];
+export function drawIcon(
+  ctx: CanvasRenderingContext2D,
+  kind: IconKind,
+  x: number,
+  y: number,
+  k = 1,
+  colorOverride?: string,
+): void {
+  const c = colorOverride ?? ICON_COLOR[kind];
   ctx.fillStyle = c;
   ctx.strokeStyle = c;
   ctx.lineWidth = 1;
@@ -180,7 +201,92 @@ export function dotIcon(d: MinimapDot): IconKind {
 }
 
 /** Interface-decay text mark for the five store dot kinds (interface-decay spec). */
-export function drawMark(ctx: CanvasRenderingContext2D, d: MinimapDot, x: number, y: number): void {
-  ctx.fillStyle = ICON_COLOR[d.kind];
+export function drawMark(
+  ctx: CanvasRenderingContext2D,
+  d: MinimapDot,
+  x: number,
+  y: number,
+  tokens?: MapTokens,
+): void {
+  ctx.fillStyle = iconColorFor(d.kind, tokens);
   ctx.fillText(STAGE_MARKS[d.kind], x, y);
+}
+
+/** Draws either a built-in `IconKind` or a generic provider marker shape centred on (x, y). */
+export function drawMarkerShape(
+  ctx: CanvasRenderingContext2D,
+  shape: ProviderShape | IconKind,
+  x: number,
+  y: number,
+  k = 1,
+  color = '#18e0d0',
+): void {
+  if (ICON_KIND_SET.has(shape)) {
+    drawIcon(ctx, shape as IconKind, x, y, k, color);
+    return;
+  }
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  switch (shape) {
+    case 'dot':
+      ctx.arc(x, y, 2.4 * k, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'diamond':
+      ctx.moveTo(x, y - 4.2 * k);
+      ctx.lineTo(x + 4.2 * k, y);
+      ctx.lineTo(x, y + 4.2 * k);
+      ctx.lineTo(x - 4.2 * k, y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 1.3 * k, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'star': {
+      const outer = 4.6 * k;
+      const inner = 2.0 * k;
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? outer : inner;
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const px = x + Math.cos(a) * rad;
+        const py = y + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'pin':
+      ctx.arc(x, y - 2.2 * k, 2.6 * k, Math.PI, 0, false);
+      ctx.lineTo(x, y + 4.4 * k);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y - 2.2 * k, 1.1 * k, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'ring':
+      ctx.arc(x, y, 4.0 * k, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'chevron':
+      ctx.moveTo(x - 3.6 * k, y + 2.2 * k);
+      ctx.lineTo(x, y - 3.2 * k);
+      ctx.lineTo(x + 3.6 * k, y + 2.2 * k);
+      ctx.stroke();
+      break;
+    case 'cross': {
+      const s = 3.6 * k;
+      ctx.moveTo(x - s, y);
+      ctx.lineTo(x + s, y);
+      ctx.moveTo(x, y - s);
+      ctx.lineTo(x, y + s);
+      ctx.stroke();
+      break;
+    }
+  }
 }

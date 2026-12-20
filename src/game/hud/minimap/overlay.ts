@@ -1,15 +1,16 @@
 /**
- * Full-map overlay (M): a north-up panel over the middle of the screen. Two stacked canvases:
- * the map layer (fog blit, anchor rooms, scale bar) is redrawn only when the fog, zoom, pan or
- * size change; the live layer (trail, icons, packs, waypoint, player) at the radar's 20 Hz.
+ * Large Tactical Map overlay (M): north-up tactical map supporting both **Full Panel** and
+ * **Transparent Overlay** (Diablo-style translucent view) display modes, Sector & Zone +
+ * Clearance progress header, interactive filterable Legend (including dynamic provider
+ * categories), pan/zoom controls, clickable custom waypoint pin placement/clearing, and
+ * registered provider marker rendering.
  *
- * Input: wheel and + / - zoom in 4 steps, drag pans, arrows pan while focused, Home recentres,
- * click or Enter sets a waypoint, Delete or Backspace clears it. The game keeps running and the
- * overlay never writes game state; the waypoint is a HUD marker only.
+ * Two stacked canvases: the map layer (fog blit, anchor rooms, scale bar) redraws only when
+ * fog, zoom, pan, mode, filter, or size change; the live layer redraws at the radar's 20 Hz.
  */
 import { createViewportCache } from '../../../engine/viewportCache';
 import { hexToWorld } from '../../../sim/hex';
-import { h, setText } from '../dom';
+import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';
 import {
@@ -24,8 +25,17 @@ import {
   viewToPixel,
   zoomAbout,
 } from './geometry';
-import { dotIcon, drawIcon, ICON_KINDS, ICON_LABEL } from './icons';
+import { dotIcon, drawIcon, drawMarkerShape, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
+import {
+  collectProviderMarkers,
+  listMapMarkerProviders,
+  type MapMarker,
+  type MapMarkerProvider,
+} from './registry';
 import { type FogLayer, shownUnderFog } from './staticLayer';
+import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
+
+export type OverlayMode = 'panel' | 'transparent';
 
 export interface OverlayDeps {
   fog: FogLayer;
@@ -34,6 +44,14 @@ export interface OverlayDeps {
   onClose(): void;
   /** Quick switch to the World Sector Atlas; the caller closes this overlay. */
   onOpenAtlas?(): void;
+  /** Optional skinnable token reader; defaults to `DEFAULT_MAP_TOKENS`. */
+  getTokens?(): MapTokens;
+  /** Optional provider marker collector override. */
+  getProviderMarkers?(s: HudState, hidden: ReadonlySet<string>): readonly MapMarker[];
+  /** Optional provider list override. */
+  getProviders?(): readonly MapMarkerProvider[];
+  /** Optional callback whenever legend category visibility changes. */
+  onHiddenCategoriesChange?(hidden: ReadonlySet<string>): void;
 }
 
 export interface OverlayInput {
@@ -42,6 +60,8 @@ export interface OverlayInput {
   trail: { xs: readonly number[]; zs: readonly number[] };
   pulse: number;
 }
+
+const BUILTIN_CATEGORIES: ReadonlySet<string> = new Set(ICON_KINDS);
 
 export function createOverlay(deps: OverlayDeps) {
   const { fog } = deps;
@@ -72,6 +92,13 @@ export function createOverlay(deps: OverlayDeps) {
   };
   const zoomOut = btn('−', 'Zoom out', () => zoomBy(-1), 'minimap-zoom-out');
   const zoomIn = btn('+', 'Zoom in', () => zoomBy(1), 'minimap-zoom-in');
+  const modeToggle = btn(
+    'OVERLAY',
+    'Toggle transparent overlay mode',
+    () => toggleMode(),
+    'minimap-mode-toggle',
+  );
+  setAttr(modeToggle, 'aria-pressed', 'false');
   const clear = btn('CLR WPT', 'Clear waypoint', () => deps.setWaypoint(null), 'minimap-clear-waypoint');
   const close = btn('CLOSE [M]', 'Close tactical map', () => deps.onClose(), 'minimap-close');
   const atlas = btn(
@@ -80,14 +107,43 @@ export function createOverlay(deps: OverlayDeps) {
     () => deps.onOpenAtlas?.(),
     'minimap-open-atlas',
   );
+  const sectorEl = h('span', {
+    class: 'mmo-title mono',
+    'data-testid': 'minimap-overlay-sector',
+    text: '[ TACTICAL MAP ]',
+  });
+  const clearanceEl = h('span', {
+    class: 'mmo-clearance mono',
+    'data-testid': 'minimap-overlay-clearance',
+    text: '',
+  });
   const readout = h('div', { class: 'mmo-readout mono', 'data-testid': 'minimap-overlay-readout' });
   const legend = h('ul', {
     class: 'mmo-legend mono',
     'aria-label': 'Legend',
     'data-testid': 'minimap-legend',
   });
+
+  const hiddenCategories = new Set<string>();
+  const legendButtons = new Map<string, HTMLButtonElement>();
+  const dynamicLegendItems = new Map<string, HTMLLIElement>();
+  const initializedProviderDefaults = new Set<string>();
+  let legendSignature = '';
+
   const dpr0 = typeof window !== 'undefined' ? Math.min(3, window.devicePixelRatio || 1) : 1;
-  for (const k of ICON_KINDS) {
+
+  function applyLegendButtonState(category: string, button: HTMLButtonElement): void {
+    const visible = !hiddenCategories.has(category);
+    setAttr(button, 'aria-pressed', visible ? 'true' : 'false');
+    setAttr(button, 'data-hidden', visible ? 'false' : 'true');
+    button.className = visible ? 'mmo-legend-btn mono' : 'mmo-legend-btn mono is-hidden';
+  }
+
+  function makeLegendItem(
+    category: string,
+    label: string,
+    drawPreview: (g: CanvasRenderingContext2D) => void,
+  ): HTMLLIElement {
     const c = h('canvas', {
       class: 'mmo-legend-icon',
       width: 16 * dpr0,
@@ -97,17 +153,34 @@ export function createOverlay(deps: OverlayDeps) {
     const g = c.getContext('2d');
     if (g) {
       g.setTransform(dpr0, 0, 0, dpr0, 0, 0);
-      drawIcon(g, k, 8, 8);
+      drawPreview(g);
     }
-    legend.append(h('li', {}, c, h('span', { text: ICON_LABEL[k] })));
+    const button = h(
+      'button',
+      {
+        class: 'mmo-legend-btn mono',
+        type: 'button',
+        'aria-pressed': 'true',
+        'data-category': category,
+        'data-testid': `minimap-legend-${category}`,
+      },
+      c,
+      h('span', { text: label }),
+    );
+    applyLegendButtonState(category, button);
+    button.addEventListener('click', () => {
+      toggleCategory(category);
+    });
+    legendButtons.set(category, button);
+    return h('li', {}, button);
   }
-  const head = h(
-    'div',
-    { class: 'mmo-head' },
-    h('span', { class: 'mmo-title mono', text: '[ TACTICAL MAP ]' }),
-    readout,
-  );
-  const tools = h('div', { class: 'mmo-tools' }, zoomOut, zoomLabel, zoomIn, clear, atlas, close);
+
+  for (const k of ICON_KINDS) {
+    legend.append(makeLegendItem(k, ICON_LABEL[k], (g) => drawIcon(g, k, 8, 8)));
+  }
+
+  const head = h('div', { class: 'mmo-head' }, sectorEl, clearanceEl, readout);
+  const tools = h('div', { class: 'mmo-tools' }, zoomOut, zoomLabel, zoomIn, modeToggle, clear, atlas, close);
   const side = h('div', { class: 'mmo-side' }, legend, tools);
   const el = h(
     'div',
@@ -117,12 +190,14 @@ export function createOverlay(deps: OverlayDeps) {
       role: 'region',
       'aria-label': 'Tactical map',
       'data-testid': 'minimap-overlay',
+      'data-mode': 'panel',
     },
     head,
     h('div', { class: 'mmo-body' }, stack, side),
   );
 
   let open = false;
+  let mode: OverlayMode = 'panel';
   let size = 480;
   let dpr = 1;
   let zoom: number = GEOMETRY.zoomStart;
@@ -131,10 +206,76 @@ export function createOverlay(deps: OverlayDeps) {
   let mapW = 1;
   let mapH = 1;
   let last: OverlayInput | null = null;
+  let filterRev = 0;
   const mapRedraws = { count: 0, ms: 0 };
   const liveRedraws = { count: 0, ms: 0 };
   const p = { x: 0, y: 0 };
   const wpt = { x: 0, z: 0 };
+
+  const getTokens = (): MapTokens => deps.getTokens?.() ?? DEFAULT_MAP_TOKENS;
+  const getProviders = (): readonly MapMarkerProvider[] => deps.getProviders?.() ?? listMapMarkerProviders();
+
+  function syncLegend(): void {
+    const provs = getProviders();
+    const sig = provs
+      .map((pr) => `${pr.id}:${pr.category}:${pr.label}:${pr.color ?? ''}:${pr.shape ?? ''}`)
+      .join('|');
+    if (sig === legendSignature) return;
+    legendSignature = sig;
+
+    const activeDynamic = new Map<string, MapMarkerProvider>();
+    for (const pr of provs) {
+      if (BUILTIN_CATEGORIES.has(pr.category)) continue;
+      if (!activeDynamic.has(pr.category)) activeDynamic.set(pr.category, pr);
+      if (!initializedProviderDefaults.has(pr.category)) {
+        initializedProviderDefaults.add(pr.category);
+        if (pr.defaultVisible === false) hiddenCategories.add(pr.category);
+      }
+    }
+
+    for (const [cat, li] of dynamicLegendItems) {
+      if (!activeDynamic.has(cat)) {
+        if (typeof li.remove === 'function') li.remove();
+        dynamicLegendItems.delete(cat);
+        legendButtons.delete(cat);
+      }
+    }
+
+    const tokens = getTokens();
+    for (const [cat, pr] of activeDynamic) {
+      if (dynamicLegendItems.has(cat)) continue;
+      const li = makeLegendItem(cat, pr.label, (g) =>
+        drawMarkerShape(g, pr.shape ?? 'diamond', 8, 8, 1, pr.color ?? tokens.waypoint),
+      );
+      dynamicLegendItems.set(cat, li);
+      legend.append(li);
+    }
+  }
+
+  function toggleCategory(category: string): boolean {
+    if (hiddenCategories.has(category)) hiddenCategories.delete(category);
+    else hiddenCategories.add(category);
+    const button = legendButtons.get(category);
+    if (button) applyLegendButtonState(category, button);
+    filterRev++;
+    deps.onHiddenCategoriesChange?.(hiddenCategories);
+    redraw(true);
+    return !hiddenCategories.has(category);
+  }
+
+  function setMode(next: OverlayMode): void {
+    if (next === mode) return;
+    mode = next;
+    setAttr(el, 'data-mode', mode);
+    el.className = mode === 'transparent' ? 'minimap-overlay is-transparent' : 'minimap-overlay';
+    setText(modeToggle, mode === 'transparent' ? 'PANEL' : 'OVERLAY');
+    setAttr(modeToggle, 'aria-pressed', mode === 'transparent' ? 'true' : 'false');
+    redraw(true);
+  }
+
+  function toggleMode(): void {
+    setMode(mode === 'panel' ? 'transparent' : 'panel');
+  }
 
   const ppmFor = (i: number) => fitScale(size, mapW, mapH) * (GEOMETRY.zoomSteps[i] as number);
 
@@ -165,7 +306,7 @@ export function createOverlay(deps: OverlayDeps) {
     redraw(true);
   }
 
-  /** Sets, moves or (same hex) clears the waypoint at a world point. Returns what happened. */
+  /** Sets, moves or (same hex) clears the custom waypoint at a world point. Returns what happened. */
   function placeAt(x: number, z: number): 'set' | 'cleared' | 'none' {
     const c = snapToHex(x, z);
     if (!fog.isRevealed(c.col, c.row) || !fog.isFloor(c.col, c.row)) return 'none';
@@ -174,7 +315,7 @@ export function createOverlay(deps: OverlayDeps) {
       deps.setWaypoint(null);
       return 'cleared';
     }
-    deps.setWaypoint(c);
+    deps.setWaypoint({ ...c, source: 'custom', label: 'WAYPOINT' });
     return 'set';
   }
 
@@ -257,17 +398,35 @@ export function createOverlay(deps: OverlayDeps) {
     redraw(true);
   });
 
+  function updateHeader(s: HudState, feed: MinimapFeed): void {
+    const place = s.place?.trim();
+    setText(sectorEl, place ? place.toUpperCase() : '[ TACTICAL MAP ]');
+    if (s.sectorClearance) {
+      const pct = Math.max(0, Math.min(100, Math.round(s.sectorClearance.clearancePct)));
+      const suffix = s.sectorClearance.exitGateUnlocked ? ' · EXIT OPEN' : '';
+      setText(clearanceEl, `CLEARANCE ${pct}%${suffix}`);
+    } else {
+      const v = fog.visits.count(feed.rooms);
+      setText(clearanceEl, `ROOMS ${v.visited}/${v.total}`);
+    }
+  }
+
   function drawMap(): void {
     const g = mapCanvas.getContext('2d');
     if (!g) return;
     const t0 = performance.now();
+    const tokens = getTokens();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
-    // Never-seen fog is pure black: nothing is drawn there.
-    g.fillStyle = '#000000';
-    g.fillRect(0, 0, size, size);
+    if (mode === 'panel') {
+      // Never-seen fog is pure black in full panel mode.
+      g.fillStyle = tokens.discBg;
+      g.fillRect(0, 0, size, size);
+    }
     if (fog.canvas) {
       const k = view.ppm / fog.ppm;
+      g.save();
+      if (mode === 'transparent') g.globalAlpha = tokens.overlayAlpha;
       g.setTransform(
         dpr * k,
         0,
@@ -279,9 +438,10 @@ export function createOverlay(deps: OverlayDeps) {
       g.imageSmoothingEnabled = true;
       g.drawImage(fog.canvas, 0, 0);
       if (fog.viewCanvas) g.drawImage(fog.viewCanvas, 0, 0);
+      g.restore();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    if (last) {
+    if (last && !hiddenCategories.has('anchor')) {
       for (const room of last.feed.rooms) {
         if (!room.anchor && room.kind !== 'anchor') continue;
         const col = room.x + Math.floor(room.w / 2);
@@ -289,18 +449,18 @@ export function createOverlay(deps: OverlayDeps) {
         if (!fog.isRevealed(col, row)) continue;
         hexToWorld(col, row, wpt);
         viewToPixel(view, wpt.x, wpt.z, p);
-        drawIcon(g, 'anchor', p.x, p.y, 1.2);
+        drawIcon(g, 'anchor', p.x, p.y, 1.2, iconColorFor('anchor', tokens));
       }
     }
     // Hairline frame, north letter, scale bar.
-    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.strokeStyle = mode === 'transparent' ? 'rgba(255,255,255,0.28)' : tokens.panelBorder;
     g.lineWidth = 1;
     g.strokeRect(0.5, 0.5, size - 1, size - 1);
     const text = last ? Math.max(0.75, Math.min(2, last.s.settings.textScale)) : 1;
     g.font = `${Math.round(9 * text)}px "IBM Plex Mono", monospace`;
     g.textBaseline = 'top';
     g.textAlign = 'center';
-    g.fillStyle = '#ff2442';
+    g.fillStyle = tokens.north;
     g.fillText('N', size / 2, 6);
     const barM = view.ppm * 10 > 120 ? 5 : view.ppm * 10 > 40 ? 10 : 25;
     const barPx = barM * view.ppm;
@@ -326,6 +486,7 @@ export function createOverlay(deps: OverlayDeps) {
     if (!g) return;
     const t0 = performance.now();
     const { s, feed, trail } = inp;
+    const tokens = getTokens();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
     const inView = (x: number, y: number) => x >= -8 && y >= -8 && x <= size + 8 && y <= size + 8;
@@ -347,41 +508,74 @@ export function createOverlay(deps: OverlayDeps) {
         py = p.y;
       }
     }
-    for (const c of feed.crates) {
-      viewToPixel(view, c.x, c.z, p);
-      if (inView(p.x, p.y) && shownUnderFog(fog, 'crate', c.x, c.z)) drawIcon(g, 'crate', p.x, p.y);
+    if (!hiddenCategories.has('crate')) {
+      for (const c of feed.crates) {
+        viewToPixel(view, c.x, c.z, p);
+        if (inView(p.x, p.y) && shownUnderFog(fog, 'crate', c.x, c.z)) {
+          drawIcon(g, 'crate', p.x, p.y, 1, iconColorFor('crate', tokens));
+        }
+      }
     }
     for (const d of s.dots) {
+      const kind = dotIcon(d);
+      if (hiddenCategories.has(kind)) continue;
       viewToPixel(view, d.x, d.z, p);
-      if (inView(p.x, p.y) && shownUnderFog(fog, d.kind, d.x, d.z)) drawIcon(g, dotIcon(d), p.x, p.y, 1.15);
+      if (inView(p.x, p.y) && shownUnderFog(fog, d.kind, d.x, d.z)) {
+        drawIcon(g, kind, p.x, p.y, 1.15, iconColorFor(kind, tokens));
+      }
     }
     for (const t of feed.threats) {
+      if (hiddenCategories.has(t.kind)) continue;
       viewToPixel(view, t.x, t.z, p);
-      if (inView(p.x, p.y) && shownUnderFog(fog, t.kind, t.x, t.z)) drawIcon(g, t.kind, p.x, p.y, 1.15);
+      if (inView(p.x, p.y) && shownUnderFog(fog, t.kind, t.x, t.z)) {
+        drawIcon(g, t.kind, p.x, p.y, 1.15, iconColorFor(t.kind, tokens));
+      }
     }
     // Awake packs: thin crimson ring sized by pack, with a count.
     const text = Math.max(0.75, Math.min(2, s.settings.textScale));
     g.font = `${Math.round(8 * text)}px "IBM Plex Mono", monospace`;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    for (const pk of feed.packs) {
-      viewToPixel(view, pk.x, pk.z, p);
-      if (!inView(p.x, p.y) || !shownUnderFog(fog, 'pack', pk.x, pk.z)) continue;
-      g.strokeStyle = `rgba(255,36,66,${(0.55 + 0.25 * inp.pulse).toFixed(3)})`;
-      g.lineWidth = 1;
-      g.beginPath();
-      g.arc(p.x, p.y, 7 + pk.n, 0, Math.PI * 2);
-      g.stroke();
-      g.fillStyle = 'rgba(255,36,66,0.9)';
-      g.fillText(`×${pk.n}`, p.x + 9 + pk.n, p.y);
+    if (!hiddenCategories.has('enemy')) {
+      for (const pk of feed.packs) {
+        viewToPixel(view, pk.x, pk.z, p);
+        if (!inView(p.x, p.y) || !shownUnderFog(fog, 'pack', pk.x, pk.z)) continue;
+        g.strokeStyle = `rgba(255,36,66,${(0.55 + 0.25 * inp.pulse).toFixed(3)})`;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(p.x, p.y, 7 + pk.n, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = 'rgba(255,36,66,0.9)';
+        g.fillText(`×${pk.n}`, p.x + 9 + pk.n, p.y);
+      }
     }
+
+    // Registered external provider markers (fog-filtered and category-filtered).
+    const providerMarkers = deps.getProviderMarkers
+      ? deps.getProviderMarkers(s, hiddenCategories)
+      : collectProviderMarkers(
+          { scene: s.scene, depth: s.depth, me: s.me, decay: s.decay },
+          fog,
+          hiddenCategories,
+        );
+    for (const m of providerMarkers) {
+      viewToPixel(view, m.x, m.z, p);
+      if (!inView(p.x, p.y)) continue;
+      const k = m.pulse ? 1.15 + 0.15 * inp.pulse : 1.15;
+      drawMarkerShape(g, m.shape ?? 'diamond', p.x, p.y, k, m.color ?? tokens.waypoint);
+    }
+
     const wp = deps.getWaypoint();
-    if (wp) {
+    if (wp && !hiddenCategories.has('waypoint')) {
       viewToPixel(view, wp.x, wp.z, p);
-      drawIcon(g, 'waypoint', p.x, p.y, 1.4 + 0.2 * inp.pulse);
+      g.fillStyle = tokens.waypointGlow;
+      g.beginPath();
+      g.arc(p.x, p.y, 9 + 2.5 * inp.pulse, 0, Math.PI * 2);
+      g.fill();
+      drawIcon(g, 'waypoint', p.x, p.y, 1.4 + 0.2 * inp.pulse, tokens.waypoint);
       // Hairline from the player to the waypoint.
       const q = viewToPixel(view, s.me.x, s.me.z);
-      g.strokeStyle = 'rgba(24,224,208,0.45)';
+      g.strokeStyle = tokens.waypointGlow;
       g.setLineDash([2, 3]);
       g.beginPath();
       g.moveTo(q.x, q.y);
@@ -391,18 +585,18 @@ export function createOverlay(deps: OverlayDeps) {
     }
     // Player pinpoint and heading.
     viewToPixel(view, s.me.x, s.me.z, p);
-    g.strokeStyle = '#ffffff';
+    g.strokeStyle = tokens.neutral;
     g.beginPath();
     g.moveTo(p.x, p.y);
     g.lineTo(p.x + Math.cos(s.me.angle) * 12, p.y + Math.sin(s.me.angle) * 12);
     g.stroke();
-    g.fillStyle = '#ffffff';
+    g.fillStyle = tokens.neutral;
     g.beginPath();
     g.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
     g.fill();
     // Keyboard cursor: centre crosshair while focused.
     if (document.activeElement === liveCanvas) {
-      g.strokeStyle = 'rgba(24,224,208,0.8)';
+      g.strokeStyle = tokens.waypoint;
       g.beginPath();
       g.moveTo(size / 2 - 6, size / 2);
       g.lineTo(size / 2 + 6, size / 2);
@@ -416,7 +610,7 @@ export function createOverlay(deps: OverlayDeps) {
 
   function redraw(mapToo: boolean): void {
     if (!open || !last) return;
-    const key = `${fog.rev}|${zoom}|${view.cx.toFixed(3)}|${view.cz.toFixed(3)}|${size}|${dpr}|${last.s.settings.textScale}`;
+    const key = `${fog.rev}|${zoom}|${mode}|${filterRev}|${view.cx.toFixed(3)}|${view.cz.toFixed(3)}|${size}|${dpr}|${last.s.settings.textScale}`;
     if (mapToo || key !== mapKey) {
       mapKey = key;
       drawMap();
@@ -433,6 +627,12 @@ export function createOverlay(deps: OverlayDeps) {
     stats: () => ({ map: { ...mapRedraws }, live: { ...liveRedraws }, size, zoom: zoom + 1 }),
     view: () => view,
     isOpen: () => open,
+    mode: () => mode,
+    setMode,
+    toggleMode,
+    hiddenCategories: (): ReadonlySet<string> => hiddenCategories,
+    toggleCategory,
+    syncLegend,
     zoomBy,
     placeAt,
     setMapBounds(worldW: number, worldH: number) {
@@ -444,9 +644,13 @@ export function createOverlay(deps: OverlayDeps) {
       if (next === open) return;
       open = next;
       el.hidden = !open;
-      if (open) viewportCache.invalidate();
+      if (open) {
+        viewportCache.invalidate();
+        syncLegend();
+      }
       if (open && inp) {
         last = inp;
+        updateHeader(inp.s, inp.feed);
         resize();
         centreOnPlayer(inp.s);
         mapKey = '';
@@ -457,7 +661,10 @@ export function createOverlay(deps: OverlayDeps) {
     /** Live redraw (throttled by the caller); the map layer only when its key changed. */
     update(inp: OverlayInput) {
       last = inp;
-      if (open) redraw(false);
+      if (!open) return;
+      syncLegend();
+      updateHeader(inp.s, inp.feed);
+      redraw(false);
     },
     setReadout(text: string) {
       setText(readout, text);

@@ -1,6 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
+import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 import {
   getActiveRosterSlotIndex,
@@ -11,22 +12,148 @@ import {
   type RosterStorageLike,
 } from './rosterStorage';
 
-/** Persistence in IndexedDB. Everything read back is validated before use. */
+/** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
 const SAVE_KEY = 'collex.save.v1';
 const SETTINGS_KEY = 'collex.settings.v1';
 const STORY_KEY = 'collex.story.v1';
 
-const SettingsSchema = z.object({
-  master: z.number().min(0).max(1),
-  effects: z.number().min(0).max(1),
-  ambience: z.number().min(0).max(1),
-  reducedMotion: z.boolean(),
-  subtitles: z.boolean(),
-  combatText: z.boolean().default(true),
-  enemyNameplates: z.boolean().default(true),
-  textScale: z.number().min(0.5).max(2),
-  quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']),
+export const UI_OPTIONS_STORAGE_KEY = 'collex.uiOptions.v1';
+
+const KeybindsSchema = z.record(z.string(), z.array(z.string().min(1))).optional();
+
+export const SettingsSchema = z.object({
+  master: z.number().min(0).max(1).default(DEFAULT_SETTINGS.master),
+  effects: z.number().min(0).max(1).default(DEFAULT_SETTINGS.effects),
+  ambience: z.number().min(0).max(1).default(DEFAULT_SETTINGS.ambience),
+  music: z.number().min(0).max(1).default(DEFAULT_SETTINGS.music),
+  muted: z.boolean().default(DEFAULT_SETTINGS.muted),
+  reducedMotion: z.boolean().default(DEFAULT_SETTINGS.reducedMotion),
+  subtitles: z.boolean().default(DEFAULT_SETTINGS.subtitles),
+  combatText: z.boolean().default(DEFAULT_SETTINGS.combatText),
+  enemyNameplates: z.boolean().default(DEFAULT_SETTINGS.enemyNameplates),
+  textScale: z.number().min(0.5).max(2).default(DEFAULT_SETTINGS.textScale),
+  hudScale: z.number().min(0.85).max(1.25).optional(),
+  uiSkin: z.string().min(1).default(DEFAULT_SETTINGS.uiSkin),
+  compactHud: z.boolean().default(DEFAULT_SETTINGS.compactHud),
+  minimapOpacity: z.number().min(0.2).max(1).default(DEFAULT_SETTINGS.minimapOpacity),
+  autoPickupScrip: z.boolean().default(DEFAULT_SETTINGS.autoPickupScrip),
+  quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']).default(DEFAULT_SETTINGS.quality),
+  keybinds: KeybindsSchema,
 });
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function defaultSettingsForEnv(): Settings {
+  const reduced =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+  return { ...DEFAULT_SETTINGS, reducedMotion: reduced };
+}
+
+function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
+  const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.25);
+  const base: Settings = {
+    master: data.master,
+    effects: data.effects,
+    ambience: data.ambience,
+    music: data.music,
+    muted: data.muted,
+    reducedMotion: data.reducedMotion,
+    subtitles: data.subtitles,
+    combatText: data.combatText,
+    enemyNameplates: data.enemyNameplates,
+    textScale: hudScale,
+    hudScale,
+    uiSkin: resolveSkinId(data.uiSkin),
+    compactHud: data.compactHud,
+    minimapOpacity: clamp(data.minimapOpacity, 0.2, 1),
+    autoPickupScrip: data.autoPickupScrip,
+    quality: data.quality,
+  };
+  if (data.keybinds && Object.keys(data.keybinds).length > 0) {
+    base.keybinds = data.keybinds as Settings['keybinds'];
+  }
+  return base;
+}
+
+function resolveLocalStorage(
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
+): Pick<Storage, 'getItem' | 'setItem'> | null {
+  if (storage !== undefined) return storage;
+  try {
+    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
+      ? (globalThis.localStorage ?? null)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function readUiOptionsFromLocalStorage(
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
+): Settings | null {
+  const store = resolveLocalStorage(storage);
+  if (!store) return null;
+  try {
+    const rawText = store.getItem(UI_OPTIONS_STORAGE_KEY);
+    if (!rawText) return null;
+    const raw: unknown = JSON.parse(rawText);
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+    const parsed = SettingsSchema.safeParse(raw);
+    return parsed.success ? normalizeParsedSettings(parsed.data) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Synchronously loads and validates UI options from `localStorage` (`collex.uiOptions.v1`).
+ * Falls back safely to `DEFAULT_SETTINGS` when storage is missing, unavailable, or corrupted.
+ */
+export function loadUiOptionsSync(storage?: Pick<Storage, 'getItem' | 'setItem'> | null): Settings {
+  return readUiOptionsFromLocalStorage(storage) ?? defaultSettingsForEnv();
+}
+
+/** Synchronously persists UI options to `localStorage` (`collex.uiOptions.v1`). */
+export function storeUiOptionsSync(
+  s: Settings,
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
+): boolean {
+  const store = resolveLocalStorage(storage);
+  if (!store) return false;
+  try {
+    const parsed = SettingsSchema.safeParse(s);
+    const normalized = parsed.success ? normalizeParsedSettings(parsed.data) : s;
+    store.setItem(UI_OPTIONS_STORAGE_KEY, JSON.stringify(normalized));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loads UI options synchronously and applies skin, scale, and reduced-motion attributes to
+ * `document.documentElement` before the first rendered frame (zero theme flicker).
+ */
+export function applyBootUiOptions(
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
+  doc?: Document,
+): Settings {
+  const opts = loadUiOptionsSync(storage);
+  const targetDoc = doc ?? (typeof document !== 'undefined' ? document : undefined);
+  applyUiSkin(opts.uiSkin, targetDoc);
+  applyReducedMotionAttr(opts.reducedMotion, targetDoc);
+  const style = targetDoc?.documentElement?.style;
+  if (style && typeof style.setProperty === 'function') {
+    const scale = String(clamp(opts.hudScale, 0.85, 1.25));
+    style.setProperty('--hud-scale', scale);
+    style.setProperty('--ui-hud-scale', scale);
+  }
+  return opts;
+}
 
 const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {
   markUsed('idb-keyval');
@@ -38,13 +165,24 @@ const quiet = async <T>(run: () => Promise<T>, fallback: T): Promise<T> => {
 };
 
 export async function loadSettings(): Promise<Settings> {
+  const fromLocal = readUiOptionsFromLocalStorage();
+  if (fromLocal) {
+    applyUiSkin(fromLocal.uiSkin);
+    applyReducedMotionAttr(fromLocal.reducedMotion);
+    return fromLocal;
+  }
   const raw = await quiet(() => get(SETTINGS_KEY), undefined);
   const parsed = SettingsSchema.safeParse(raw);
-  if (parsed.success) return parsed.data;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  return { ...DEFAULT_SETTINGS, reducedMotion: reduced };
+  const resolved = parsed.success ? normalizeParsedSettings(parsed.data) : defaultSettingsForEnv();
+  applyUiSkin(resolved.uiSkin);
+  applyReducedMotionAttr(resolved.reducedMotion);
+  return resolved;
 }
-export const storeSettings = (s: Settings) => quiet(() => set(SETTINGS_KEY, s), undefined);
+
+export const storeSettings = (s: Settings) => {
+  storeUiOptionsSync(s);
+  return quiet(() => set(SETTINGS_KEY, s), undefined);
+};
 
 /** Computes the IndexedDB save key for a roster slot (0..5), or the legacy single-slot key when null. */
 export function saveKeyForSlot(slotIndex: number | null): string {
