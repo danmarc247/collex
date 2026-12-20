@@ -1,11 +1,109 @@
 import { Surface } from '../schema';
-import type { HubDef } from './types';
+import type { HubDef, HubStationKind } from './types';
+
+/** Standardized Outpost-04 station roles per Decision A4. */
+export type Outpost04StationRole =
+  | 'quartermaster'
+  | 'optics_calibration'
+  | 'bounty_telemetry'
+  | 'stash_locker'
+  | 'proving_target_console'
+  | 'warp_gate';
+
+/** Target HUD surface opened by each standardized Outpost-04 station. */
+export type Outpost04HudPanelTarget =
+  'station' | 'stashPanel' | 'hubBountyPanel' | 'telemetryWallPanel' | 'provingConsole';
+
+/**
+ * Standardized Outpost-04 station specification (Decision A4).
+ * Retains underlying `HubStationKind` schema keys (`vending`, `proptable`, `dubbing`)
+ * for LevelSchema / hub-validation parity while standardizing their Outpost-04 roles
+ * to the Stash Locker and Proving Bay Target Console.
+ */
+export interface Outpost04StationStandard {
+  readonly kind: HubStationKind;
+  readonly role: Outpost04StationRole;
+  readonly displayLabel: string;
+  readonly replacesLegacyKind: 'vending' | 'proptable' | 'dubbing' | null;
+  readonly panelTarget: Outpost04HudPanelTarget;
+  readonly cell: readonly [number, number];
+}
+
+export const OUTPOST_04_STATION_STANDARD: Readonly<Record<HubStationKind, Outpost04StationStandard>> =
+  Object.freeze({
+    merchant: Object.freeze({
+      kind: 'merchant',
+      role: 'quartermaster',
+      displayLabel: 'QUARTERMASTER-09 // PELL HARGREAVE',
+      replacesLegacyKind: null,
+      panelTarget: 'station',
+      cell: Object.freeze([14, 10] as const),
+    }),
+    gaffer: Object.freeze({
+      kind: 'gaffer',
+      role: 'optics_calibration',
+      displayLabel: 'OPTICS & CALIBRATION BENCH // DR. MAREN SOLIS',
+      replacesLegacyKind: null,
+      panelTarget: 'station',
+      cell: Object.freeze([23, 32] as const),
+    }),
+    supervisor: Object.freeze({
+      kind: 'supervisor',
+      role: 'bounty_telemetry',
+      displayLabel: 'DISPATCH & TELEMETRY // VESPER KROLL',
+      replacesLegacyKind: null,
+      panelTarget: 'hubBountyPanel',
+      cell: Object.freeze([4, 17] as const),
+    }),
+    vending: Object.freeze({
+      kind: 'vending',
+      role: 'stash_locker',
+      displayLabel: 'STASH LOCKER // LOADOUTS & QUICK-PREP',
+      replacesLegacyKind: 'vending',
+      panelTarget: 'stashPanel',
+      cell: Object.freeze([23, 3] as const),
+    }),
+    proptable: Object.freeze({
+      kind: 'proptable',
+      role: 'stash_locker',
+      displayLabel: 'STASH LOCKER // AUXILIARY SUPPLY CONSOLE',
+      replacesLegacyKind: 'proptable',
+      panelTarget: 'stashPanel',
+      cell: Object.freeze([14, 25] as const),
+    }),
+    dubbing: Object.freeze({
+      kind: 'dubbing',
+      role: 'proving_target_console',
+      displayLabel: 'PROVING BAY // TARGET CONSOLE',
+      replacesLegacyKind: 'dubbing',
+      panelTarget: 'provingConsole',
+      cell: Object.freeze([31, 25] as const),
+    }),
+    gate: Object.freeze({
+      kind: 'gate',
+      role: 'warp_gate',
+      displayLabel: 'WARP GATE // SECTOR 01 TRANSIT',
+      replacesLegacyKind: null,
+      panelTarget: 'station',
+      cell: Object.freeze([44, 17] as const),
+    }),
+  });
+
+/** Returns the standardized Decision A4 role and display metadata for an Outpost-04 station kind. */
+export function getOutpost04StationStandard(kind: HubStationKind): Outpost04StationStandard {
+  return OUTPOST_04_STATION_STANDARD[kind];
+}
+
+/** True when a legacy station kind (`vending`, `proptable`, `dubbing`) maps to a standardized A4 station. */
+export function isLegacyOutpost04StationReplaced(kind: HubStationKind): boolean {
+  return OUTPOST_04_STATION_STANDARD[kind].replacesLegacyKind !== null;
+}
 
 /**
  * Outpost I — Projection Sanctuary (48 x 36).
  * Round central rotunda with consoles on a ring, flooded cyan light-river channels,
  * four cardinal arms, and the Warp Gate at the end of the long eastern projection causeway.
- * Grounded in style-refs ref-15 and ref-16.
+ * Grounded in style-refs ref-15 and ref-16; standardized Outpost-04 station roles per Decision A4.
  */
 export const PROJECTION_SANCTUARY: HubDef = {
   id: 'projection_sanctuary',
@@ -72,19 +170,19 @@ export const PROJECTION_SANCTUARY: HubDef = {
     ['crt', 28, 21, 'cyan', 'steady', 0],
     ['sign', 23, 10, 'ultraviolet', 'steady', 0],
     ['sign', 23, 24, 'ultraviolet', 'steady', 0],
-    // North arm (vending 4)
+    // North arm (4: Stash Locker / legacy vending slot)
     ['sign', 23, 4, 'cyan', 'steady', 0],
-    // North-west rotunda (merchant 1)
+    // North-west rotunda (1: Quartermaster / merchant)
     ['crt', 15, 10, 'magenta', 'steady', 1],
-    // West arm (supervisor 3)
+    // West arm (3: Dispatch, Bounties & Telemetry / supervisor)
     ['sign', 6, 17, 'ultraviolet', 'pulse', 1],
-    // South-west rotunda (proptable 5)
+    // South-west rotunda (5: Stash Locker Auxiliary / legacy proptable slot)
     ['crt', 15, 25, 'cyan', 'steady', 1],
-    // South arm (gaffer 2)
+    // South arm (2: Optics & Calibration Bench / gaffer)
     ['sign', 23, 31, 'magenta', 'steady', 2],
-    // South-east rotunda (dubbing 6)
+    // South-east rotunda (6: Proving Bay Target Console / legacy dubbing slot)
     ['crt', 30, 25, 'ultraviolet', 'steady', 3],
-    // East projection causeway (gate 7)
+    // East projection causeway (7: Warp Gate)
     ['sign', 37, 17, 'cyan', 'pulse', 3],
     ['flood', 42, 17, 'cyan', 'steady', 3],
   ],

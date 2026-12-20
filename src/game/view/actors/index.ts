@@ -50,6 +50,7 @@ import { ENEMY } from '../../../sim/tuning';
 import type { FeedbackOptions } from '../../feedback';
 import type { FloatText, LootLabel } from '../../hud/state';
 import { type ActorLookup, Fx } from '../fx';
+import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChoreography';
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
@@ -129,6 +130,7 @@ export interface ActorsDebug {
   rigsCreated: number;
   afterimages: number;
   provingDummies: number;
+  activeDeaths: number;
   /** Clip in front for the player, '' when none. */
   playerClip: string;
   playerWeapon: string;
@@ -169,6 +171,9 @@ interface Actor {
   dodgeAngle: number;
   corpse: boolean;
   deathStep: number;
+  deathTilt: number;
+  deathFlash: number;
+  deathFinished: boolean;
   seen: number;
   dist2: number;
   x: number;
@@ -179,6 +184,15 @@ interface Actor {
 }
 
 const SHADOW_RANGE2 = 18 * 18;
+
+const BOSS_DEATH_ARCHETYPE_BY_MODEL: Readonly<Record<BossArchetypeId, BossDeathArchetype>> = {
+  boss_01_ochre_sovereign: 'ochre_sovereign',
+  boss_02_cobalt_leviathan: 'cobalt_leviathan',
+  boss_03_chrome_dreadnought: 'chrome_dreadnought',
+  boss_04_ink_colossus: 'ink_colossus',
+  boss_05_masked_wraith: 'masked_wraith',
+  boss_06_pale_sovereign: 'pale_sovereign',
+};
 
 const ENEMY_WEAPON_KEY: Record<SkinnedEnemy, string> = {
   standin: 'enemy:standin',
@@ -217,11 +231,34 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
 
   const propMaterial = createPropMaterial();
   const tinted: THREE.Material[] = [];
-  const fx = new Fx(ctx.quality, propMaterial, (t) => {
-    const m = createPropMaterial(t);
-    tinted.push(m);
-    return m;
-  });
+  const fx = new Fx(
+    ctx.quality,
+    propMaterial,
+    (t) => {
+      const m = createPropMaterial(t);
+      tinted.push(m);
+      return m;
+    },
+    undefined,
+    {
+      reducedMotion: ctx.reducedMotion,
+      callbacks: {
+        onComplete(entity) {
+          const a = actors.get(entity);
+          if (a?.corpse) {
+            a.deathFinished = true;
+            a.deathFlash = 0;
+            a.rig.mesh.userData.dissolve = 1;
+            a.rig.mesh.userData.flash = 0;
+            if (a.ornament) a.ornament.visible = false;
+            if (a.bossVisual || a.sciFiChassis) {
+              a.rig.root.visible = false;
+            }
+          }
+        },
+      },
+    },
+  );
   group.add(fx.group);
   const drones = new Drones(96);
   group.add(drones.mesh);
@@ -438,6 +475,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.sciFiChassis = null;
     }
     a.rig.mesh.visible = true;
+    a.deathTilt = 0;
+    a.deathFlash = -1;
+    a.deathFinished = false;
     pool.release(a.meshId, a.rig);
     if (a === playerActor) playerActor = null;
   }
@@ -480,6 +520,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       dodgeAngle: Number.NaN,
       corpse: false,
       deathStep: 0,
+      deathTilt: 0,
+      deathFlash: -1,
+      deathFinished: false,
       seen: 0,
       dist2: 0,
       x: 0,
@@ -701,6 +744,14 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       }
       a.seen = frameNo;
       a.corpse = false;
+      a.deathFinished = false;
+      a.deathTilt = 0;
+      a.deathFlash = -1;
+      a.rig.root.visible = true;
+      if (a.ornament) {
+        a.ornament.visible = true;
+        a.ornament.scale.setScalar(1);
+      }
       const x1 = pos.x[id] ?? 0;
       const z1 = pos.z[id] ?? 0;
       a.x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
@@ -757,9 +808,18 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       animateDeath(a.rig, elapsed, a.seed);
       a.rig.speedNow = 1;
-      a.rig.mesh.userData.dissolve =
-        steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
-      a.rig.mesh.userData.elite = 0;
+      if (a.deathFinished) {
+        a.rig.mesh.userData.dissolve = 1;
+        a.rig.mesh.userData.elite = 0;
+        a.deathFlash = 0;
+        if (a.bossVisual || a.sciFiChassis) {
+          a.rig.root.visible = false;
+        }
+      } else {
+        a.rig.mesh.userData.dissolve =
+          steps < DISSOLVE_STEPS ? Math.min(1, 1 - (steps - alpha) / DISSOLVE_STEPS) : 0;
+        a.rig.mesh.userData.elite = a.elite && fx.getDeathFrame(ent) ? 1 : 0;
+      }
       if (a.weapon && elapsed > 30) {
         a.weapon.removeFromParent();
         a.weapon = null;
@@ -870,11 +930,38 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.update(acc, speed);
       // Hit flash and flinch.
       const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
-      a.rig.mesh.userData.flash = f;
+      a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
       const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
       a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
+      a.rig.lean.rotation.z = a.deathTilt;
     }
   }
+
+  const applyDeathToActor = (entity: number, df: Readonly<DeathChoreographyFrame>): void => {
+    const a = actors.get(entity);
+    if (!a) return;
+    const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
+    const baseScale = figureScale(a.meshId, ENEMY_SIZE[sk] * (a.elite ? ELITE_SCALE : 1));
+    const dissolveScale = a.bossVisual || a.sciFiChassis ? Math.max(0.05, df.ditherReveal) : 1;
+    a.rig.root.position.set(a.x + df.jitterX, 0, a.z + df.jitterZ);
+    a.rig.root.scale.set(
+      baseScale * df.scaleX * dissolveScale,
+      baseScale * df.scaleY * dissolveScale,
+      baseScale * df.scaleZ * dissolveScale,
+    );
+    a.deathTilt = df.tiltRad;
+    a.deathFlash = df.emissiveStrength;
+    a.rig.lean.rotation.z = df.tiltRad;
+    a.rig.mesh.userData.flash = df.emissiveStrength;
+    a.rig.mesh.userData.dissolve = 1 - df.ditherReveal;
+    if (a.ornament) {
+      a.ornament.scale.setScalar(Math.max(0.05, df.ditherReveal));
+      a.ornament.visible = df.ditherReveal > 0.02;
+    }
+    if (a.bossVisual || a.sciFiChassis) {
+      a.rig.root.visible = df.ditherReveal > 0.02;
+    }
+  };
 
   function onEvents(events: readonly SimEvent[], frame: FrameInfo): void {
     for (const e of events) {
@@ -886,6 +973,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
             a.flinchT0 = frame.time;
             pulseHitSquash(a.rig.root, a.rig.root.scale.x, e.crit);
           }
+        }
+      } else if (e.type === 'death') {
+        const a = actors.get(e.entity);
+        if (a) {
+          a.corpse = true;
+          if (e.elite) a.elite = true;
         }
       } else if (e.type === 'telegraph') {
         const a = actors.get(e.entity);
@@ -973,9 +1066,14 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
           frame.time,
         );
       }
+      fx.setReducedMotion(ctx.reducedMotion);
+      fx.setBossArchetype(BOSS_DEATH_ARCHETYPE_BY_MODEL[activeBossSpec.id] ?? 'ochre_sovereign');
       fx.onEvents(events, frame.time, lookup);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
+      if (loaded) {
+        fx.forEachActiveDeath(applyDeathToActor);
+      }
       drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
@@ -1014,6 +1112,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         rigsCreated: pool.created,
         afterimages: afterimages?.visibleCount ?? 0,
         provingDummies: provingDummies?.visibleCount() ?? 0,
+        activeDeaths: fx.activeDeathCount,
         playerClip: playerActor?.rig.current ?? '',
         playerWeapon: playerActor?.weaponKey ?? '',
         merged: m,

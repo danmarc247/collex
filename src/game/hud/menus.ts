@@ -1,6 +1,25 @@
 /** Title, pause and death screens. All keyboard operable; the first button takes focus on show. */
 import { BUILD_LABEL } from '../../build';
-import { createDialog } from './dialog';
+import {
+  CHASSIS_PROFILE_IDS,
+  CHASSIS_PROFILES,
+  type ChassisProfileId,
+} from '../../sim/systems/chassisProfiles';
+import {
+  type CharacterRosterState,
+  createCharacterInSlot,
+  DEFAULT_CHARACTER_CALLSIGN,
+  DEFAULT_CHASSIS_PROFILE,
+  deleteCharacterSlot,
+  getActiveSlot,
+  loadRoster,
+  MAX_CALLSIGN_LENGTH,
+  MAX_CHARACTER_SLOTS,
+  resetRoster,
+  saveRoster,
+  selectActiveSlot,
+} from '../rosterStorage';
+import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
 import { getOutpostBootLines } from './introLoader';
 import type { HudIntents, HudState } from './state';
@@ -156,6 +175,8 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     telemetryList.append(li);
   }
 
+  const rosterSection = createTitleRosterSection(ui);
+
   dialog.body.append(
     telemetryList,
     h(
@@ -176,11 +197,418 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
         sound: 'open',
       }),
     ),
+    rosterSection,
     h('p', { class: 'muted small', text: STR.title.hint }),
     h('p', { class: 'build-label', 'data-testid': 'build-label', text: BUILD_LABEL }),
   );
   bindMenuKeyboard(dialog.el);
   return dialog;
+}
+
+function createTitleRosterSection(ui: Ui): HTMLElement {
+  let roster: CharacterRosterState = loadRoster();
+  let pendingCreateSlot: number | null = null;
+  let pendingDeleteSlot: number | null = null;
+  let draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
+  let draftProfile: ChassisProfileId = DEFAULT_CHASSIS_PROFILE;
+
+  const section = h('section', {
+    class: 'title-roster',
+    'data-testid': 'title-roster',
+    'aria-label': 'Operative Roster',
+  });
+  applyStyles(section, {
+    width: '100%',
+    maxWidth: '540px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    background: '#0A0A0C',
+    border: '1px solid #3A3D45',
+    padding: '10px',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    textAlign: 'left',
+  });
+
+  const render = () => {
+    const restoreFocus =
+      typeof HTMLElement !== 'undefined' &&
+      typeof document !== 'undefined' &&
+      typeof section.contains === 'function'
+        ? keepFocus(section)
+        : null;
+
+    const active = getActiveSlot(roster);
+    const activeSummary = active
+      ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
+      : 'NO UNIT SELECTED';
+
+    const headerRow = h(
+      'div',
+      { class: 'title-roster-header' },
+      h('span', { text: 'OPERATIVE ROSTER // 6 SLOTS' }),
+      h('span', {
+        'data-testid': 'roster-active-summary',
+        text: activeSummary,
+      }),
+    );
+    applyStyles(headerRow, {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: '6px',
+      fontSize: '0.75rem',
+      letterSpacing: '0.1em',
+      color: active ? '#18E0D0' : '#8C8C94',
+    });
+
+    const nodes: HTMLElement[] = [headerRow];
+
+    if (roster.schemaWarning) {
+      const warningRow = h(
+        'div',
+        { 'data-testid': 'roster-schema-warning', role: 'status' },
+        h('span', { text: roster.schemaWarning }),
+        ui.button(
+          'RESET ROSTER',
+          () => {
+            roster = resetRoster();
+            pendingCreateSlot = null;
+            pendingDeleteSlot = null;
+            render();
+          },
+          { key: 'roster:reset', testid: 'roster-reset-confirm', cls: 'btn-small' },
+        ),
+      );
+      applyStyles(warningRow, {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: '8px',
+        padding: '6px 8px',
+        border: '1px solid #FF2442',
+        color: '#F5F5F7',
+        fontSize: '0.75rem',
+      });
+      nodes.push(warningRow);
+    }
+
+    const grid = h('div', { class: 'title-roster-grid', role: 'list' });
+    applyStyles(grid, {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      gap: '6px',
+      width: '100%',
+    });
+
+    for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) {
+      const slot = roster.slots[i] ?? null;
+      const isSelected = slot !== null && roster.activeSlotIndex === i;
+
+      const card = h('div', {
+        class: 'title-roster-slot',
+        role: 'listitem',
+        'data-testid': `roster-slot-${i}`,
+        'data-slot-index': String(i),
+        'data-occupied': slot ? 'true' : 'false',
+        'data-selected': isSelected ? 'true' : 'false',
+      });
+      applyStyles(card, {
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '6px',
+        padding: '8px',
+        background: isSelected ? '#101619' : '#000000',
+        border: `1px solid ${isSelected ? '#18E0D0' : '#3A3D45'}`,
+        minWidth: '0',
+      });
+
+      if (!slot) {
+        const emptyLabel = h('span', { text: `SLOT 0${i + 1} // EMPTY` });
+        applyStyles(emptyLabel, {
+          color: '#8C8C94',
+          fontSize: '0.75rem',
+          letterSpacing: '0.08em',
+        });
+        const createBtn = ui.button(
+          '+ NEW UNIT',
+          () => {
+            pendingDeleteSlot = null;
+            pendingCreateSlot = i;
+            draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
+            draftProfile = DEFAULT_CHASSIS_PROFILE;
+            render();
+          },
+          {
+            key: `roster:create:${i}`,
+            testid: `roster-create-${i}`,
+            cls: 'btn-small',
+            label: `Create unit in slot ${i + 1}`,
+          },
+        );
+        applyStyles(createBtn, {
+          width: '100%',
+          padding: '6px 8px',
+          fontSize: '0.75rem',
+          letterSpacing: '0.08em',
+        });
+        card.append(emptyLabel, createBtn);
+      } else {
+        const profileName = CHASSIS_PROFILES[slot.chassisProfile].name;
+        const selectBtn = ui.button(
+          '',
+          () => {
+            roster = saveRoster(selectActiveSlot(roster, i));
+            pendingCreateSlot = null;
+            pendingDeleteSlot = null;
+            render();
+          },
+          {
+            key: `roster:select:${i}`,
+            testid: `roster-select-${i}`,
+            cls: isSelected ? 'btn-small btn-on' : 'btn-small',
+            label: `Select ${slot.callsign} level ${slot.unitLevel} ${profileName}`,
+          },
+        );
+        selectBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        applyStyles(selectBtn, {
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: '2px',
+          padding: '6px 8px',
+          fontSize: '0.75rem',
+          textAlign: 'left',
+        });
+        const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
+        const line2 = h('span', { text: ` ${profileName} · ${slot.sectorClearedCount} CLR` });
+        applyStyles(line2, {
+          color: isSelected ? '#18E0D0' : '#8C8C94',
+          fontSize: '0.75rem',
+        });
+        selectBtn.replaceChildren(line1, line2);
+
+        const actionsRow = h('div', { class: 'title-roster-actions' });
+        applyStyles(actionsRow, {
+          display: 'flex',
+          gap: '4px',
+        });
+
+        if (pendingDeleteSlot === i) {
+          const confirmBtn = ui.button(
+            'CONFIRM',
+            () => {
+              roster = saveRoster(deleteCharacterSlot(roster, i));
+              pendingDeleteSlot = null;
+              render();
+            },
+            {
+              key: `roster:delete-confirm:${i}`,
+              testid: `roster-delete-confirm-${i}`,
+              cls: 'btn-small',
+              label: `Confirm delete slot ${i + 1}`,
+            },
+          );
+          applyStyles(confirmBtn, {
+            flex: '1',
+            padding: '4px 6px',
+            fontSize: '0.75rem',
+            borderColor: '#FF2442',
+            color: '#FF2442',
+          });
+          const cancelBtn = ui.button(
+            'CANCEL',
+            () => {
+              pendingDeleteSlot = null;
+              render();
+            },
+            {
+              key: `roster:delete-cancel:${i}`,
+              testid: `roster-delete-cancel-${i}`,
+              cls: 'btn-small',
+              label: `Cancel delete slot ${i + 1}`,
+            },
+          );
+          applyStyles(cancelBtn, {
+            flex: '1',
+            padding: '4px 6px',
+            fontSize: '0.75rem',
+          });
+          actionsRow.append(confirmBtn, cancelBtn);
+        } else {
+          const deleteBtn = ui.button(
+            'DELETE',
+            () => {
+              pendingCreateSlot = null;
+              pendingDeleteSlot = i;
+              render();
+            },
+            {
+              key: `roster:delete:${i}`,
+              testid: `roster-delete-${i}`,
+              cls: 'btn-small',
+              label: `Delete unit in slot ${i + 1}`,
+            },
+          );
+          applyStyles(deleteBtn, {
+            width: '100%',
+            padding: '4px 6px',
+            fontSize: '0.75rem',
+            color: '#8C8C94',
+          });
+          actionsRow.append(deleteBtn);
+        }
+
+        card.append(selectBtn, actionsRow);
+      }
+
+      grid.append(card);
+    }
+
+    nodes.push(grid);
+
+    if (pendingCreateSlot !== null) {
+      const slotIdx = pendingCreateSlot;
+      const creator = h('div', {
+        class: 'title-roster-creator',
+        'data-testid': 'roster-creator',
+      });
+      applyStyles(creator, {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+        padding: '8px',
+        background: '#000000',
+        border: '1px solid #18E0D0',
+      });
+
+      const creatorTitle = h('div', { text: `INITIALIZE SLOT 0${slotIdx + 1}` });
+      applyStyles(creatorTitle, {
+        color: '#18E0D0',
+        fontSize: '0.75rem',
+        letterSpacing: '0.1em',
+      });
+
+      const callsignInput = h('input', {
+        type: 'text',
+        value: draftCallsign,
+        maxlength: String(MAX_CALLSIGN_LENGTH),
+        'data-testid': 'roster-callsign-input',
+        'aria-label': 'Operative callsign',
+      });
+      (callsignInput as HTMLInputElement).value = draftCallsign;
+      applyStyles(callsignInput, {
+        background: '#0A0A0C',
+        border: '1px solid #3A3D45',
+        color: '#F5F5F7',
+        fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+        fontSize: '0.75rem',
+        padding: '5px 8px',
+      });
+      callsignInput.addEventListener('input', () => {
+        draftCallsign = (callsignInput as HTMLInputElement).value;
+      });
+
+      const callsignRow = h('label', {}, h('span', { text: 'CALLSIGN' }), callsignInput);
+      applyStyles(callsignRow, {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        fontSize: '0.75rem',
+        color: '#8C8C94',
+      });
+
+      const profileRow = h('div', { role: 'group', 'aria-label': 'Chassis profile' });
+      applyStyles(profileRow, {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+        gap: '6px',
+      });
+      for (const profileId of CHASSIS_PROFILE_IDS) {
+        const selected = draftProfile === profileId;
+        const profBtn = ui.button(
+          CHASSIS_PROFILES[profileId].name,
+          () => {
+            draftProfile = profileId;
+            render();
+          },
+          {
+            key: `roster:profile:${profileId}`,
+            testid: `roster-profile-${profileId}`,
+            cls: selected ? 'btn-small btn-on' : 'btn-small',
+          },
+        );
+        profBtn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        applyStyles(profBtn, {
+          padding: '6px',
+          fontSize: '0.75rem',
+          borderColor: selected ? '#18E0D0' : '#3A3D45',
+        });
+        profileRow.append(profBtn);
+      }
+
+      const confirmRow = h('div');
+      applyStyles(confirmRow, {
+        display: 'flex',
+        gap: '6px',
+        justifyContent: 'flex-end',
+      });
+      const initBtn = ui.button(
+        'INITIALIZE UNIT',
+        () => {
+          roster = saveRoster(
+            createCharacterInSlot(roster, slotIdx, {
+              callsign: draftCallsign,
+              chassisProfile: draftProfile,
+            }),
+          );
+          pendingCreateSlot = null;
+          render();
+        },
+        {
+          key: 'roster:create:confirm',
+          testid: 'roster-create-confirm',
+          cls: 'btn-small btn-on',
+        },
+      );
+      applyStyles(initBtn, {
+        padding: '6px 10px',
+        fontSize: '0.75rem',
+        borderColor: '#18E0D0',
+      });
+      const cancelBtn = ui.button(
+        'CANCEL',
+        () => {
+          pendingCreateSlot = null;
+          render();
+        },
+        {
+          key: 'roster:create:cancel',
+          testid: 'roster-create-cancel',
+          cls: 'btn-small',
+        },
+      );
+      applyStyles(cancelBtn, {
+        padding: '6px 10px',
+        fontSize: '0.75rem',
+      });
+      confirmRow.append(initBtn, cancelBtn);
+
+      creator.append(creatorTitle, callsignRow, profileRow, confirmRow);
+      nodes.push(creator);
+    }
+
+    section.replaceChildren(...nodes);
+    restoreFocus?.();
+  };
+
+  render();
+  return section;
 }
 
 function controlsList(): HTMLElement {

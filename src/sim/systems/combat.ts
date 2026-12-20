@@ -1,7 +1,7 @@
-import type { Entity } from 'koota';
+import type { Entity, World } from 'koota';
 import { linear } from '../curves';
 import { Paint, type PaintId } from '../events';
-import { rollDrops } from '../items';
+import { generateItem, rollDrops, rollTier } from '../items';
 import type { EnemyKind } from '../level/schema';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -19,6 +19,8 @@ import {
 } from '../traits';
 import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING, RIFLE_STILL } from '../tuning';
 import { moveCircle } from './collide';
+import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
+import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
@@ -28,8 +30,60 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
-import { onKill } from './rating';
+import { grantXp, killXp, onKill } from './rating';
 import { applySurvivalIncomingDamage, getPassiveSkillsState, onSurvivalCritOrKill } from './survivalPassives';
+
+export interface EnemyLiveState {
+  readonly spawnLevel: number;
+  readonly frozenAtSpawn: true;
+  readonly role: EnemyLevelRole;
+  readonly category: EnemyAffixCategory;
+  readonly affixes: readonly EnemyAffixId[];
+  readonly strippedByAntiClump: boolean;
+  readonly affixHpMult: number;
+  readonly affixDamageMult: number;
+  readonly affixSpeedMult: number;
+  readonly affixArmorBonus: number;
+  readonly baseHpMult: number;
+}
+
+const enemyLiveByWorld = new WeakMap<World, Map<Entity, EnemyLiveState>>();
+const enemyBaseHpMultByWorld = new WeakMap<World, Map<Entity, number>>();
+
+function getWorldLiveMap(world: World): Map<Entity, EnemyLiveState> {
+  let map = enemyLiveByWorld.get(world);
+  if (!map) {
+    map = new Map<Entity, EnemyLiveState>();
+    enemyLiveByWorld.set(world, map);
+  }
+  return map;
+}
+
+function getWorldBaseHpMultMap(world: World): Map<Entity, number> {
+  let map = enemyBaseHpMultByWorld.get(world);
+  if (!map) {
+    map = new Map<Entity, number>();
+    enemyBaseHpMultByWorld.set(world, map);
+  }
+  return map;
+}
+
+export function getEnemyLiveState(world: World, e: Entity): EnemyLiveState | undefined {
+  return enemyLiveByWorld.get(world)?.get(e);
+}
+
+export function setEnemyLiveState(world: World, e: Entity, state: EnemyLiveState): void {
+  getWorldLiveMap(world).set(e, state);
+}
+
+export function getEnemyBaseHpMult(world: World, e: Entity): number {
+  return enemyBaseHpMultByWorld.get(world)?.get(e) ?? 1;
+}
+
+export function clearEnemyLiveState(world: World, e: Entity): void {
+  enemyLiveByWorld.get(world)?.delete(e);
+  enemyBaseHpMultByWorld.get(world)?.delete(e);
+}
 
 /** hp/damage multiplier of an enemy level. */
 export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
@@ -92,6 +146,8 @@ export function spawnEnemy(
     pause: 0,
     guard: o.guard ?? false,
   };
+  const baseHpMult = o.hpMult ?? 1;
+  if (baseHpMult !== 1) getWorldBaseHpMultMap(sim.world).set(e, baseHpMult);
   sim.enemyExtra.set(e, extra);
   if (extra.guard) sim.guards++;
   return e;
@@ -120,7 +176,9 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     if (!E.elite && friction > 0 && sim.rng.spawn.chance(elitePromotionChance(friction))) {
       E.elite = true;
       const h = must(e.get(Health));
-      const max = enemyMaxHp(E.kind, E.level, true);
+      const live = getEnemyLiveState(sim.world, e);
+      const mult = (live?.baseHpMult ?? getEnemyBaseHpMult(sim.world, e)) * (live?.affixHpMult ?? 1);
+      const max = Math.max(1, Math.round(enemyMaxHp(E.kind, E.level, true) * mult));
       e.set(Health, { hp: Math.round((h.hp / h.max) * max), max });
       e.set(Body, { radius: ENEMY_STATS[E.kind].radius * ENEMY.eliteRadius });
     }
@@ -228,8 +286,14 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     crit = sim.rng.combat.chance(critChance(sim, E));
     if (crit) amount *= critMult(sim, E);
   }
+  const live = getEnemyLiveState(sim.world, e);
   if (E.fragile) amount *= RATING.fragileMult;
-  else amount -= S.armor;
+  else amount -= S.armor + (live?.affixArmorBonus ?? 0);
+  if (live) {
+    const playerLevel = Math.max(1, run(sim.world).level);
+    const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
+    amount *= levelMods.damageTakenMult;
+  }
   amount = Math.max(1, Math.round(amount * 10) / 10);
   const h = must(e.get(Health));
   h.hp -= amount;
@@ -428,16 +492,76 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     emit(sim, { type: 'splat', x: pos.x, z: pos.z, radius: 0.5, paint: Paint.VOID, angle: 0, streak: 0 });
   }
   const r = run(sim.world);
-  const rolls = rollDrops(sim.rng.loot, inventory(sim.world), {
+  const inv = inventory(sim.world);
+  const isBoss = E.kind === 'understudy';
+  const live = getEnemyLiveState(sim.world, e);
+  const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
+  const dropCtx = {
     enemyKind: E.kind,
     elite: E.elite,
-    level: E.level,
+    level: effectiveEnemyLevel,
     friction: r.friction,
     compliance: r.compliance,
     scripPct: sim.p.stats.scripPct ?? 0,
-  });
+    ...(isBoss ? { isBoss: true, boss: true } : {}),
+  };
+  const rolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
+  if (isBoss) {
+    const tierLevel = Math.max(1, r.level);
+    let sawItem = false;
+    for (const roll of rolls) {
+      if (roll.what !== 'item') continue;
+      sawItem = true;
+      const bossTier = rollTier(sim.rng.loot, {
+        level: tierLevel,
+        elite: E.elite,
+        friction: r.friction,
+        boss: true,
+      });
+      const bossItem = generateItem(sim.rng.loot, inv, {
+        level: effectiveEnemyLevel,
+        tier: bossTier,
+        friction: r.friction,
+      });
+      roll.tier = bossItem.tier;
+      roll.item = bossItem;
+    }
+    if (!sawItem) {
+      const bossTier = rollTier(sim.rng.loot, {
+        level: tierLevel,
+        elite: E.elite,
+        friction: r.friction,
+        boss: true,
+      });
+      const bossItem = generateItem(sim.rng.loot, inv, {
+        level: effectiveEnemyLevel,
+        tier: bossTier,
+        friction: r.friction,
+      });
+      rolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
+    }
+  }
   spawnDrops(sim, pos.x, pos.z, rolls);
-  onKill(sim, E.level, E.elite, E.kind === 'understudy');
+  if (live) {
+    const playerLevel = Math.max(1, r.level);
+    const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
+    const baseXp = killXp(live.spawnLevel, E.elite, isBoss);
+    const rawAdded = Math.round(baseXp);
+    const targetAdded = Math.max(0, Math.round(baseXp * levelMods.xpMult));
+    if (targetAdded < rawAdded) {
+      const diff = rawAdded - targetAdded;
+      const preRun = run(sim.world);
+      sim.world.set(Run, { ...preRun, xp: preRun.xp - diff });
+      onKill(sim, live.spawnLevel, E.elite, isBoss);
+    } else {
+      onKill(sim, live.spawnLevel, E.elite, isBoss);
+      if (targetAdded > rawAdded) {
+        grantXp(sim, targetAdded - rawAdded);
+      }
+    }
+  } else {
+    onKill(sim, E.level, E.elite, isBoss);
+  }
   sim.p.energyGain += PLAYER.energyPerKill;
   if (sim.player) {
     const ph = must(sim.player.get(Health));
@@ -459,6 +583,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   e.remove(Enemy, Health, Body, Velocity);
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
   sim.enemyExtra.delete(e);
+  clearEnemyLiveState(sim.world, e);
   if (extra?.guard) {
     sim.guards--;
     const rr = run(sim.world);

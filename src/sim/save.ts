@@ -16,6 +16,13 @@ import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema }
 import type { SaveData, Sim } from './sim';
 import { createHubBountiesState, HubBountiesSchema, type HubBountiesState } from './systems/hubBounties';
 import { xpForLevel } from './systems/rating';
+import {
+  createSectorProgressState,
+  type Outpost2GateState as ProgressGateState,
+  SECTOR1_ZONE_IDS,
+  SectorProgressSchema,
+  type SectorProgressState,
+} from './systems/sectorProgress';
 import { Clock, Inventory, Run } from './traits';
 
 export {
@@ -55,6 +62,7 @@ export interface ExtendedSaveData extends SaveData {
   telemetryWall?: HubTelemetryWall;
   rarityPacing?: RarityPacingState;
   sectorProgress?: SectorProgressSave;
+  sector1Progress?: SectorProgressSave;
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
 }
@@ -68,6 +76,7 @@ export interface ResolvedSaveData extends SaveData {
   telemetryWall: HubTelemetryWall;
   rarityPacing: RarityPacingState;
   sectorProgress: SectorProgressSave;
+  sector1Progress: SectorProgressSave;
   seenBeatIds: string[];
   unlockedLoreIds: string[];
 }
@@ -81,9 +90,30 @@ export type SaveExtras = Pick<
   | 'telemetryWall'
   | 'rarityPacing'
   | 'sectorProgress'
+  | 'sector1Progress'
   | 'seenBeatIds'
   | 'unlockedLoreIds'
 >;
+
+export interface LiveSector1SaveSnapshot {
+  sectorProgress: SectorProgressSave;
+  unlockedLoreIds: string[];
+  seenBeatIds: string[];
+  dirty: boolean;
+}
+
+const liveSector1Readers = new WeakMap<object, () => LiveSector1SaveSnapshot>();
+const liveSector1Restorers = new WeakMap<object, (save: ExtendedSaveData) => SectorProgressState>();
+
+/** Registers live Sector 1 state accessors for a simulation world without introducing import cycles. */
+export function registerSector1SaveBridge(
+  world: object,
+  reader: () => LiveSector1SaveSnapshot,
+  restorer: (save: ExtendedSaveData) => SectorProgressState,
+): void {
+  liveSector1Readers.set(world, reader);
+  liveSector1Restorers.set(world, restorer);
+}
 
 const Count = z.number().int().min(0);
 
@@ -226,12 +256,117 @@ export function createDefaultSectorProgressSave(): SectorProgressSave {
   };
 }
 
-export const SectorProgressSaveSchema: z.ZodType<SectorProgressSave> = z.object({
+/** Converts a runtime `SectorProgressState` into compact persisted `SectorProgressSave` JSON. */
+export function sectorProgressToSave(state: SectorProgressState): SectorProgressSave {
+  const clearedZones: string[] = [];
+  for (const zoneId of SECTOR1_ZONE_IDS) {
+    if (state.zones[zoneId].status === 'cleared') {
+      clearedZones.push(zoneId);
+    }
+  }
+  const floorCheckpoints: Record<string, number> = {};
+  for (const zoneId of SECTOR1_ZONE_IDS) {
+    const cp = state.floorCheckpoints[zoneId];
+    if (cp !== undefined) {
+      floorCheckpoints[zoneId] = cp;
+    }
+  }
+  return {
+    clearedZones,
+    floorCheckpoints,
+    outpost2GateState: state.outpost2GateState,
+    krollTransitAuthorized: state.krollTransitAuthorized,
+    telemetrySealSigned: state.telemetrySealSigned,
+  };
+}
+
+/** Hydrates a runtime `SectorProgressState` from compact or full early-dev save payloads. */
+export function sectorProgressFromSave(
+  saved: Partial<SectorProgressSave> | SectorProgressState | undefined,
+): SectorProgressState {
+  if (!saved) return createSectorProgressState();
+  if ('zones' in saved && typeof saved.zones === 'object' && saved.zones !== null) {
+    const parsed = SectorProgressSchema.safeParse(saved);
+    return parsed.success ? parsed.data : createSectorProgressState();
+  }
+  const compact = saved as Partial<SectorProgressSave>;
+  const clearedSet = new Set(compact.clearedZones ?? []);
+  const zones: Record<
+    string,
+    { status: 'cleared' | 'uncleared'; bossDefeated: boolean; mapEmptied: boolean }
+  > = {};
+  for (const zoneId of SECTOR1_ZONE_IDS) {
+    const cleared = clearedSet.has(zoneId);
+    zones[zoneId] = {
+      status: cleared ? 'cleared' : 'uncleared',
+      bossDefeated: cleared,
+      mapEmptied: cleared,
+    };
+  }
+  const allCleared = SECTOR1_ZONE_IDS.every((id) => clearedSet.has(id));
+  const legacyAuthorized =
+    allCleared &&
+    compact.outpost2GateState === 'authorized_open' &&
+    compact.krollTransitAuthorized === undefined &&
+    compact.telemetrySealSigned === undefined;
+  const parsed = SectorProgressSchema.safeParse({
+    zones,
+    outpost2GateState: compact.outpost2GateState as ProgressGateState | undefined,
+    krollTransitAuthorized: legacyAuthorized ? true : compact.krollTransitAuthorized,
+    telemetrySealSigned: legacyAuthorized ? true : compact.telemetrySealSigned,
+    floorCheckpoints: compact.floorCheckpoints ?? {},
+  });
+  return parsed.success ? parsed.data : createSectorProgressState();
+}
+
+const CompactSectorProgressSaveSchema = z.object({
   clearedZones: z.array(z.string().min(1)).default(() => []),
   floorCheckpoints: z.record(z.string().min(1), z.number().int().min(0)).default(() => ({})),
   outpost2GateState: z.enum(OUTPOST2_GATE_STATES).default('locked_zones'),
   krollTransitAuthorized: z.boolean().default(false),
   telemetrySealSigned: z.boolean().default(false),
+});
+
+export const SectorProgressSaveSchema: z.ZodType<SectorProgressSave> = z.unknown().transform((v, ctx) => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
+    ctx.addIssue({ code: 'custom', message: 'Expected sectorProgress object' });
+    return z.NEVER;
+  }
+  const obj = v as Record<string, unknown>;
+  if ('zones' in obj && obj.zones !== undefined) {
+    if (
+      obj.outpost2GateState !== undefined &&
+      !OUTPOST2_GATE_STATES.includes(obj.outpost2GateState as Outpost2GateState)
+    ) {
+      ctx.addIssue({ code: 'custom', message: 'Invalid outpost2GateState', path: ['outpost2GateState'] });
+      return z.NEVER;
+    }
+    if (obj.floorCheckpoints !== undefined) {
+      const cpCheck = z.record(z.string().min(1), z.number().int().min(0)).safeParse(obj.floorCheckpoints);
+      if (!cpCheck.success) {
+        for (const issue of cpCheck.error.issues) {
+          ctx.addIssue({ code: 'custom', message: issue.message, path: ['floorCheckpoints', ...issue.path] });
+        }
+        return z.NEVER;
+      }
+    }
+    const parsedState = SectorProgressSchema.safeParse(obj);
+    if (!parsedState.success) {
+      for (const issue of parsedState.error.issues) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+      }
+      return z.NEVER;
+    }
+    return sectorProgressToSave(parsedState.data);
+  }
+  const parsedCompact = CompactSectorProgressSaveSchema.safeParse(obj);
+  if (!parsedCompact.success) {
+    for (const issue of parsedCompact.error.issues) {
+      ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    }
+    return z.NEVER;
+  }
+  return parsedCompact.data;
 });
 
 const SaveIdListSchema = z.array(z.string().min(1));
@@ -265,6 +400,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     telemetryWall: HubTelemetryWallSchema.optional(),
     rarityPacing: RarityPacingSchema.optional(),
     sectorProgress: SectorProgressSaveSchema.optional(),
+    sector1Progress: SectorProgressSaveSchema.optional(),
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
   })
@@ -318,15 +454,23 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     : createHubBountiesState(save.seed, 0);
   const telemetryWall = save.telemetryWall ? structuredClone(save.telemetryWall) : aggregateTelemetryWall({});
   const rarityPacing = save.rarityPacing ? structuredClone(save.rarityPacing) : createRarityPacingState();
-  const sectorProgress: SectorProgressSave = save.sectorProgress
+  const rawSectorProgress = save.sectorProgress ?? save.sector1Progress;
+  const sectorProgress: SectorProgressSave = rawSectorProgress
     ? {
-        clearedZones: [...save.sectorProgress.clearedZones],
-        floorCheckpoints: { ...save.sectorProgress.floorCheckpoints },
-        outpost2GateState: save.sectorProgress.outpost2GateState,
-        krollTransitAuthorized: save.sectorProgress.krollTransitAuthorized,
-        telemetrySealSigned: save.sectorProgress.telemetrySealSigned,
+        clearedZones: [...rawSectorProgress.clearedZones],
+        floorCheckpoints: { ...rawSectorProgress.floorCheckpoints },
+        outpost2GateState: rawSectorProgress.outpost2GateState,
+        krollTransitAuthorized: rawSectorProgress.krollTransitAuthorized,
+        telemetrySealSigned: rawSectorProgress.telemetrySealSigned,
       }
     : createDefaultSectorProgressSave();
+  const sector1Progress: SectorProgressSave = {
+    clearedZones: [...sectorProgress.clearedZones],
+    floorCheckpoints: { ...sectorProgress.floorCheckpoints },
+    outpost2GateState: sectorProgress.outpost2GateState,
+    krollTransitAuthorized: sectorProgress.krollTransitAuthorized,
+    telemetrySealSigned: sectorProgress.telemetrySealSigned,
+  };
   const seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
   const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
 
@@ -342,6 +486,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     telemetryWall,
     rarityPacing,
     sectorProgress,
+    sector1Progress,
     seenBeatIds,
     unlockedLoreIds,
   };
@@ -355,6 +500,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const inv = sim.world.get(Inventory);
   const run = sim.world.get(Run);
   if (!clock || !inv || !run) throw new Error('simulation has no world traits');
+  const live = liveSector1Readers.get(sim.world)?.();
   const base: ExtendedSaveData = {
     v: SAVE_VERSION,
     seed: clock.seed,
@@ -371,7 +517,15 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
       xp: run.xp,
     },
   };
-  if (!extras) return base;
+  if (!extras) {
+    if (live?.dirty) {
+      base.sectorProgress = structuredClone(live.sectorProgress);
+      base.sector1Progress = structuredClone(live.sectorProgress);
+      if (live.unlockedLoreIds.length > 0) base.unlockedLoreIds = [...live.unlockedLoreIds];
+      if (live.seenBeatIds.length > 0) base.seenBeatIds = [...live.seenBeatIds];
+    }
+    return base;
+  }
   if (extras.stash !== undefined) base.stash = structuredClone(extras.stash);
   if (extras.loadouts !== undefined) base.loadouts = structuredClone(extras.loadouts);
   if (extras.weaponRack !== undefined) base.weaponRack = structuredClone(extras.weaponRack);
@@ -379,9 +533,29 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (extras.telemetryWall !== undefined) base.telemetryWall = structuredClone(extras.telemetryWall);
   if (extras.rarityPacing !== undefined) base.rarityPacing = structuredClone(extras.rarityPacing);
   if (extras.sectorProgress !== undefined) base.sectorProgress = structuredClone(extras.sectorProgress);
+  if (extras.sector1Progress !== undefined) base.sector1Progress = structuredClone(extras.sector1Progress);
+  if (extras.sectorProgress === undefined && extras.sector1Progress === undefined && live?.dirty) {
+    base.sectorProgress = structuredClone(live.sectorProgress);
+    base.sector1Progress = structuredClone(live.sectorProgress);
+  }
   if (extras.seenBeatIds !== undefined) base.seenBeatIds = [...extras.seenBeatIds];
+  else if (live?.dirty && live.seenBeatIds.length > 0) base.seenBeatIds = [...live.seenBeatIds];
   if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = [...extras.unlockedLoreIds];
+  else if (live?.dirty && live.unlockedLoreIds.length > 0) base.unlockedLoreIds = [...live.unlockedLoreIds];
   return base;
+}
+
+/** Restores persisted `sectorProgress` / `sector1Progress`, floor checkpoints, `outpost2GateState`, and lore into a live `Sim`. */
+export function applySector1Save(
+  sim: Sim,
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): SectorProgressState {
+  if (!save) return createSectorProgressState();
+  const restorer = liveSector1Restorers.get(sim.world);
+  if (restorer) {
+    return restorer(save);
+  }
+  return sectorProgressFromSave(save.sectorProgress ?? save.sector1Progress);
 }
 
 /** Upgrades an older save to the current format; anything else is passed on to be rejected. */

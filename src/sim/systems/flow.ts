@@ -1,16 +1,27 @@
+import type { Entity } from 'koota';
 import type { Actions, Command, SceneId } from '../actions';
 import { linear, rounded } from '../curves';
 import { restock } from '../economy';
+import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { speciesById } from '../enemies/tilesets';
 import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
 import { ITEM_SLOTS, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
 import { buildLevel } from '../level';
+import type { HubId } from '../level/hubs/types';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
 import { deriveSeed } from '../rng';
 import {
+  type ExtendedSaveData,
+  registerSector1SaveBridge,
+  sectorProgressFromSave,
+  sectorProgressToSave,
+} from '../save';
+import type { Sim } from '../sim';
+import {
   Body,
   Clock,
+  Enemy,
   Facing,
   Health,
   IsPlayer,
@@ -29,6 +40,50 @@ import { spawnDrops } from './loot';
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter, setProvingMode } from './provingBay';
 import { addFriction, maxHpFor } from './rating';
+import {
+  BOSS_SUMMON_TELEGRAPH_STEPS,
+  type HostileTrackingInput,
+  type WalkableTileCandidate,
+  walkableTilesFromNavGrid,
+} from './sectorClearance';
+import {
+  attemptBacktrackToFloor,
+  type BacktrackAttemptResult,
+  computeFloorDifficultyProfile,
+  createSectorFloorDescent,
+  deriveFloorSeed,
+  descendToNextFloor,
+  type FloorDifficultyProfile,
+  getSectorFloorDescentHudSnapshot,
+  onFinalFloorBossDefeated,
+  onFloorHostileDefeated,
+  resolveZoneFloorCount,
+  type SectorFloorDescentEvent,
+  type SectorFloorDescentHudSnapshot,
+  type SectorFloorDescentState,
+  stepSectorFloorDescent,
+} from './sectorFloorDescent';
+import {
+  type AuthorizeOutpost2Result,
+  authorizeKrollTransit,
+  authorizeOutpost2Exit,
+  canTravelToHub,
+  createSectorProgressState,
+  getFloorCheckpoint,
+  getSector1Overview,
+  type HubTravelCheckResult,
+  isZoneUnlocked,
+  markZoneInProgress,
+  OUTPOST_1_HUB_ID,
+  OUTPOST_2_HUB_ID,
+  resetFloorCheckpointOnDeath,
+  type Sector1Overview,
+  type Sector1ZoneId,
+  type SectorProgressState,
+  saveFloorCheckpoint,
+  signOutpostTelemetrySeal,
+  syncZoneFromSectorClearance,
+} from './sectorProgress';
 import { cancelActiveSkill, type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './skills';
 import {
   getPassiveSkillsState,
@@ -40,6 +95,135 @@ import {
 } from './survivalPassives';
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
+
+const HUB_ID_TO_DEPTH: Readonly<Record<HubId, number>> = {
+  projection_sanctuary: 0,
+  hub_foundry: 1,
+  hub_gallery: 2,
+  hub_bleach: 3,
+  hub_collapse: 4,
+};
+
+const HUB_DEPTH_TO_ID: readonly HubId[] = [
+  'projection_sanctuary',
+  'hub_foundry',
+  'hub_gallery',
+  'hub_bleach',
+  'hub_collapse',
+];
+
+interface LiveSector1State {
+  progress: SectorProgressState;
+  descent: SectorFloorDescentState | null;
+  activeZoneId: Sector1ZoneId | null;
+  bossEntity: Entity | null;
+  transitioningSector1: boolean;
+  pendingDifficultyProfile: FloorDifficultyProfile | null;
+  dirty: boolean;
+  unlockedLoreIds: string[];
+  seenBeatIds: string[];
+  lastDescentEvents: SectorFloorDescentEvent[];
+}
+
+export interface DeploySector1ZoneOptions {
+  readonly floorIndex?: number;
+  readonly telegraphSteps?: number;
+}
+
+export interface DeploySector1ZoneResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly zoneId: Sector1ZoneId;
+  readonly currentFloor: number;
+  readonly totalFloors: number;
+  readonly floorSeed: number;
+  readonly descent: SectorFloorDescentState | null;
+  readonly progress: SectorProgressState;
+}
+
+export interface DescendSector1FloorResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly zoneId: Sector1ZoneId | null;
+  readonly fromFloor: number;
+  readonly toFloor: number;
+  readonly totalFloors: number;
+  readonly floorSeed: number;
+  readonly events: readonly SectorFloorDescentEvent[];
+  readonly descent: SectorFloorDescentState | null;
+}
+
+export interface ExtractSector1ZoneResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly zoneId: Sector1ZoneId | null;
+  readonly savedFloor: number | null;
+  readonly progress: SectorProgressState;
+}
+
+export interface Sector1HudSnapshot {
+  readonly progress: Sector1Overview;
+  readonly activeZoneId: Sector1ZoneId | null;
+  readonly descent: SectorFloorDescentHudSnapshot | null;
+  readonly unlockedLoreIds: readonly string[];
+  readonly bossActive: boolean;
+}
+
+const liveSector1States = new WeakMap<object, LiveSector1State>();
+const cachedLevelWalkableTiles = new WeakMap<object, WalkableTileCandidate[]>();
+
+function getCachedWalkableTiles(sim: SimInternal): WalkableTileCandidate[] {
+  let cached = cachedLevelWalkableTiles.get(sim.level);
+  if (!cached) {
+    cached = walkableTilesFromNavGrid(sim.nav);
+    cachedLevelWalkableTiles.set(sim.level, cached);
+  }
+  return cached;
+}
+
+function recordLoreId(state: LiveSector1State, loreId: string): void {
+  if (loreId && !state.unlockedLoreIds.includes(loreId)) {
+    state.unlockedLoreIds.push(loreId);
+    state.dirty = true;
+  }
+}
+
+function ensureSector1State(sim: Sim): LiveSector1State {
+  let state = liveSector1States.get(sim.world);
+  if (!state) {
+    state = {
+      progress: createSectorProgressState(),
+      descent: null,
+      activeZoneId: null,
+      bossEntity: null,
+      transitioningSector1: false,
+      pendingDifficultyProfile: null,
+      dirty: false,
+      unlockedLoreIds: [],
+      seenBeatIds: [],
+      lastDescentEvents: [],
+    };
+    liveSector1States.set(sim.world, state);
+    const captured = state;
+    registerSector1SaveBridge(
+      sim.world,
+      () => ({
+        sectorProgress: sectorProgressToSave(captured.progress),
+        unlockedLoreIds: [...captured.unlockedLoreIds],
+        seenBeatIds: [...captured.seenBeatIds],
+        dirty: captured.dirty,
+      }),
+      (save: ExtendedSaveData) => {
+        captured.progress = sectorProgressFromSave(save.sectorProgress ?? save.sector1Progress);
+        captured.unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
+        captured.seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
+        captured.dirty = true;
+        return captured.progress;
+      },
+    );
+  }
+  return state;
+}
 
 interface EquipmentSnapshot {
   items: (unknown | null)[];
@@ -265,6 +449,14 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   sim.guards = 0;
   sim.levelKills = 0;
 
+  const s1 = ensureSector1State(sim);
+  if (!s1.transitioningSector1) {
+    s1.activeZoneId = null;
+    s1.descent = null;
+    s1.bossEntity = null;
+    s1.lastDescentEvents = [];
+  }
+
   const r = run(world);
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
@@ -297,18 +489,21 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   sim.p.dodgeBufferSteps = 0;
 
   spawnProps(sim);
-  const level = sceneLevel(scene, depth);
+  const profile = s1.transitioningSector1 ? s1.pendingDifficultyProfile : null;
+  const level = sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0);
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
     // ordinary enemies take their species' health; elites and the boss keep elite/boss health
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;
+    const baseHpMult = species?.hpMult ?? 1;
+    const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
     spawnEnemy(sim, s.kind, s.x, s.z, {
-      hpMult: species?.hpMult,
+      hpMult,
       pack: s.pack,
       elite: s.elite,
       level,
-      guard: kind === 'elite' || kind === 'boss',
+      guard: s1.transitioningSector1 ? false : kind === 'elite' || kind === 'boss',
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
   }
@@ -317,7 +512,7 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   r.depth = depth;
   r.nearStation = '';
   r.nearStationIndex = -1;
-  r.exitOpen = scene !== 'hub' && sim.guards === 0;
+  r.exitOpen = s1.transitioningSector1 ? false : scene !== 'hub' && sim.guards === 0;
   if (scene === 'stacks') r.bestDepth = Math.max(r.bestDepth, depth);
   world.set(Run, r);
 
@@ -364,6 +559,16 @@ export function nextStop(scene: SceneId, depth: number): { scene: SceneId; depth
 function exitTravel(sim: SimInternal): boolean {
   const r = run(sim.world);
   if (r.scene === 'hub' || !r.exitOpen || r.nearStation !== 'exit') return false;
+  const s1 = liveSector1States.get(sim.world);
+  if (s1?.activeZoneId && s1.descent) {
+    if (s1.descent.currentFloor < s1.descent.totalFloors) {
+      return descendSector1Floor(sim).ok;
+    }
+    if (s1.descent.extractionGateOpen) {
+      return extractSector1Zone(sim).ok;
+    }
+    return false;
+  }
   const to = nextStop(r.scene, r.depth);
   leaveSector(sim, true);
   const nextDepth = to.scene === 'hub' ? hubSector(run(sim.world)) : to.depth;
@@ -377,8 +582,24 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   if (r.flow !== 'playing') return false;
   if (to === 'hub') {
     if (r.scene === 'hub') return false;
+    const s1 = liveSector1States.get(sim.world);
+    if (depth !== undefined && depth > 0) {
+      const targetHub = HUB_DEPTH_TO_ID[depth] ?? OUTPOST_2_HUB_ID;
+      const check = canTravelToHub(ensureSector1State(sim).progress, targetHub);
+      if (!check.allowed) return false;
+    }
+    if (s1?.activeZoneId && s1.descent) {
+      s1.progress = saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor);
+      s1.dirty = true;
+      s1.activeZoneId = null;
+      s1.descent = null;
+      s1.bossEntity = null;
+      leaveSector(sim, false);
+      loadLevel(sim, 'hub', depth ?? 0);
+      return true;
+    }
     leaveSector(sim, false);
-    loadLevel(sim, 'hub', hubSector(run(sim.world)));
+    loadLevel(sim, 'hub', depth ?? hubSector(run(sim.world)));
     return true;
   }
   if (r.scene === 'hub') {
@@ -395,6 +616,15 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
 export function respawn(sim: SimInternal): boolean {
   const r = run(sim.world);
   if (r.flow !== 'dead') return false;
+  const s1 = liveSector1States.get(sim.world);
+  const respawnAtOutpost1 = Boolean(s1?.activeZoneId || (s1?.dirty && !s1.progress.canAccessOutpost2));
+  if (s1?.activeZoneId) {
+    s1.progress = resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId);
+    s1.dirty = true;
+    s1.activeZoneId = null;
+    s1.descent = null;
+    s1.bossEntity = null;
+  }
   r.deaths++;
   r.flow = 'playing';
   r.streak = 0;
@@ -413,7 +643,7 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Health, { hp: h.max, max: h.max });
   resetPassiveTransientState(getPassiveSkillsState(sim));
   cancelActiveSkill(getSkillLoadout(sim));
-  loadLevel(sim, 'hub', hubSector(run(sim.world)));
+  loadLevel(sim, 'hub', respawnAtOutpost1 ? 0 : hubSector(run(sim.world)));
   return true;
 }
 
@@ -504,5 +734,489 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     default:
       return false;
+  }
+}
+
+function collectLiveHostiles(sim: SimInternal): HostileTrackingInput[] {
+  const hostiles: HostileTrackingInput[] = [];
+  for (const e of sim.world.query(Enemy, Position)) {
+    const pos = must(e.get(Position));
+    hostiles.push({ id: e as number, x: pos.x, z: pos.z, alive: true });
+  }
+  return hostiles;
+}
+
+/** Returns current Sector 1 zone progression state for `sim`. */
+export function getSector1Progress(sim: Sim): SectorProgressState {
+  return ensureSector1State(sim).progress;
+}
+
+/** Returns the active Sector 1 floor descent state, or `null` when not inside a Sector 1 zone. */
+export function getSector1FloorDescent(sim: Sim): SectorFloorDescentState | null {
+  return ensureSector1State(sim).descent;
+}
+
+/** Returns the read-only Sector 1 HUD snapshot for `sim`. */
+export function getSector1HudSnapshot(sim: Sim): Sector1HudSnapshot {
+  const s1 = ensureSector1State(sim);
+  return {
+    progress: getSector1Overview(s1.progress),
+    activeZoneId: s1.activeZoneId,
+    descent: s1.descent ? getSectorFloorDescentHudSnapshot(s1.descent) : null,
+    unlockedLoreIds: [...s1.unlockedLoreIds],
+    bossActive: s1.bossEntity !== null && s1.descent?.floorStatus === 'boss_active',
+  };
+}
+
+/**
+ * Deploys into a Sector 1 zone (`corroded_noir` -> `subdeck_media` -> `cyanotype_vault`)
+ * with fixed `3 / 4 / 5` floors, enforcing sequential zone unlock and resuming from any saved
+ * extraction floor checkpoint.
+ */
+export function deploySector1Zone(
+  sim: Sim,
+  zoneId: Sector1ZoneId,
+  options: DeploySector1ZoneOptions = {},
+): DeploySector1ZoneResult {
+  const s = sim as SimInternal;
+  const s1 = ensureSector1State(s);
+  const r = run(s.world);
+  const clock = must(s.world.get(Clock));
+
+  if (r.flow !== 'playing') {
+    return {
+      ok: false,
+      reason: 'player_dead',
+      zoneId,
+      currentFloor: 0,
+      totalFloors: resolveZoneFloorCount(clock.seed, zoneId),
+      floorSeed: 0,
+      descent: s1.descent,
+      progress: s1.progress,
+    };
+  }
+
+  const totalFloors = resolveZoneFloorCount(clock.seed, zoneId);
+  if (!isZoneUnlocked(s1.progress, zoneId)) {
+    return {
+      ok: false,
+      reason: 'zone_locked',
+      zoneId,
+      currentFloor: 0,
+      totalFloors,
+      floorSeed: 0,
+      descent: s1.descent,
+      progress: s1.progress,
+    };
+  }
+
+  const rawFloor = options.floorIndex ?? getFloorCheckpoint(s1.progress, zoneId);
+  const resumeFloor = Number.isFinite(rawFloor)
+    ? Math.max(1, Math.min(totalFloors, Math.floor(rawFloor)))
+    : 1;
+  const zoneSeed = deriveSeed(clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`);
+  const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
+
+  s1.progress = markZoneInProgress(s1.progress, zoneId).state;
+  s1.dirty = true;
+  s1.transitioningSector1 = true;
+  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors);
+  try {
+    enterLevel(s, buildLevel('tenement', floorSeed, resumeFloor), 'tenement', resumeFloor);
+  } finally {
+    s1.transitioningSector1 = false;
+    s1.pendingDifficultyProfile = null;
+  }
+
+  const pe = s.player;
+  const pPos = pe ? must(pe.get(Position)) : s.level.start;
+  const hostiles = collectLiveHostiles(s);
+  const walkableTiles = getCachedWalkableTiles(s);
+
+  s1.activeZoneId = zoneId;
+  s1.bossEntity = null;
+  s1.lastDescentEvents = [];
+  s1.descent = createSectorFloorDescent({
+    zoneId,
+    tilesetId: zoneId,
+    zoneSeed,
+    totalFloors,
+    initialFloor: resumeFloor,
+    hostiles,
+    playerPos: { x: pPos.x, z: pPos.z },
+    walkableTiles,
+    telegraphSteps: options.telegraphSteps ?? BOSS_SUMMON_TELEGRAPH_STEPS,
+  });
+
+  const rr = run(s.world);
+  rr.exitOpen = false;
+  s.world.set(Run, rr);
+
+  return {
+    ok: true,
+    zoneId,
+    currentFloor: resumeFloor,
+    totalFloors,
+    floorSeed,
+    descent: s1.descent,
+    progress: s1.progress,
+  };
+}
+
+/**
+ * Advances one-way through an open Descent Gate to the next sequential floor of the active
+ * Sector 1 zone, sealing the previous floor and spawning escalated enemies.
+ */
+export function descendSector1Floor(sim: Sim): DescendSector1FloorResult {
+  const s = sim as SimInternal;
+  const s1 = ensureSector1State(s);
+  const descent = s1.descent;
+  const zoneId = s1.activeZoneId;
+
+  if (!descent || !zoneId) {
+    return {
+      ok: false,
+      reason: 'no_active_zone_run',
+      zoneId: null,
+      fromFloor: 0,
+      toFloor: 0,
+      totalFloors: 0,
+      floorSeed: 0,
+      events: [],
+      descent: null,
+    };
+  }
+
+  if (descent.currentFloor >= descent.totalFloors) {
+    return {
+      ok: false,
+      reason: 'already_on_final_floor',
+      zoneId,
+      fromFloor: descent.currentFloor,
+      toFloor: descent.currentFloor,
+      totalFloors: descent.totalFloors,
+      floorSeed: descent.currentFloorSeed,
+      events: [],
+      descent,
+    };
+  }
+
+  if (!descent.descentGateOpen) {
+    return {
+      ok: false,
+      reason: 'descent_gate_locked',
+      zoneId,
+      fromFloor: descent.currentFloor,
+      toFloor: descent.currentFloor,
+      totalFloors: descent.totalFloors,
+      floorSeed: descent.currentFloorSeed,
+      events: [],
+      descent,
+    };
+  }
+
+  const fromFloor = descent.currentFloor;
+  const toFloor = fromFloor + 1;
+  const floorSeed = deriveFloorSeed(descent.zoneSeed, toFloor);
+
+  s1.transitioningSector1 = true;
+  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors);
+  try {
+    enterLevel(s, buildLevel('tenement', floorSeed, toFloor), 'tenement', toFloor);
+  } finally {
+    s1.transitioningSector1 = false;
+    s1.pendingDifficultyProfile = null;
+  }
+
+  const pe = s.player;
+  const pPos = pe ? must(pe.get(Position)) : s.level.start;
+  const hostiles = collectLiveHostiles(s);
+  const walkableTiles = getCachedWalkableTiles(s);
+  const events = descendToNextFloor(descent, hostiles, {
+    playerPos: { x: pPos.x, z: pPos.z },
+    walkableTiles,
+  });
+
+  s1.bossEntity = null;
+  s1.lastDescentEvents = [...events];
+  const rr = run(s.world);
+  rr.exitOpen = false;
+  s.world.set(Run, rr);
+
+  return {
+    ok: true,
+    zoneId,
+    fromFloor,
+    toFloor,
+    totalFloors: descent.totalFloors,
+    floorSeed,
+    events,
+    descent,
+  };
+}
+
+/** Enforces strict one-way descent by rejecting any attempt to backtrack to an earlier floor. */
+export function attemptSector1Backtrack(sim: Sim, targetFloor: number): BacktrackAttemptResult {
+  const s1 = ensureSector1State(sim);
+  if (!s1.descent) {
+    return {
+      allowed: false,
+      targetFloor,
+      currentFloor: 0,
+      reason: 'FLOOR_NOT_REACHED',
+    };
+  }
+  return attemptBacktrackToFloor(s1.descent, targetFloor);
+}
+
+/**
+ * Extracts from the active Sector 1 zone back to Outpost I, saving the player's current floor
+ * as their resume checkpoint for the next deployment into that zone.
+ */
+export function extractSector1Zone(sim: Sim): ExtractSector1ZoneResult {
+  const s = sim as SimInternal;
+  const s1 = ensureSector1State(s);
+  const zoneId = s1.activeZoneId;
+  const descent = s1.descent;
+
+  if (!zoneId || !descent) {
+    return {
+      ok: false,
+      reason: 'no_active_zone_run',
+      zoneId: null,
+      savedFloor: null,
+      progress: s1.progress,
+    };
+  }
+
+  s1.progress = saveFloorCheckpoint(s1.progress, zoneId, descent.currentFloor);
+  s1.dirty = true;
+  const savedFloor = getFloorCheckpoint(s1.progress, zoneId);
+
+  s1.activeZoneId = null;
+  s1.descent = null;
+  s1.bossEntity = null;
+  s1.lastDescentEvents = [];
+
+  loadLevel(s, 'hub', HUB_ID_TO_DEPTH[OUTPOST_1_HUB_ID]);
+
+  return {
+    ok: true,
+    zoneId,
+    savedFloor,
+    progress: s1.progress,
+  };
+}
+
+/** Records Vesper Kroll's Sector 01 transit authorization on `sim`. */
+export function authorizeSector1KrollTransit(sim: Sim): AuthorizeOutpost2Result {
+  const s1 = ensureSector1State(sim);
+  const tick = must(sim.world.get(Clock)).tick;
+  const res = authorizeKrollTransit(s1.progress, { tick });
+  s1.progress = res.state;
+  s1.dirty = true;
+  return res;
+}
+
+/** Records completion of the Final Outpost-04 Telemetry Seal on `sim`. */
+export function signSector1TelemetrySeal(sim: Sim): AuthorizeOutpost2Result {
+  const s1 = ensureSector1State(sim);
+  const tick = must(sim.world.get(Clock)).tick;
+  const res = signOutpostTelemetrySeal(s1.progress, { tick });
+  s1.progress = res.state;
+  s1.dirty = true;
+  return res;
+}
+
+/** Applies pre-exit Outpost II authorization flags on `sim` (optionally recording a lore log ID). */
+export function authorizeSector1Outpost2Exit(
+  sim: Sim,
+  options: {
+    readonly krollTransitAuthorized?: boolean;
+    readonly telemetrySealSigned?: boolean;
+    readonly loreId?: string;
+  } = {},
+): AuthorizeOutpost2Result {
+  const s1 = ensureSector1State(sim);
+  const tick = must(sim.world.get(Clock)).tick;
+  if (options.loreId) {
+    recordLoreId(s1, options.loreId);
+  }
+  const res = authorizeOutpost2Exit(s1.progress, {
+    krollTransitAuthorized: options.krollTransitAuthorized,
+    telemetrySealSigned: options.telemetrySealSigned,
+    tick,
+  });
+  s1.progress = res.state;
+  s1.dirty = true;
+  return res;
+}
+
+/**
+ * Completes the pre-exit briefing / `log-sector-07` authorization, transitioning Outpost II
+ * from `'awaiting_exit_lore'` to `'authorized_open'` once all 3 Sector 1 zones are cleared.
+ */
+export function completeSector1PreExitBriefing(sim: Sim, loreId = 'log-sector-07'): AuthorizeOutpost2Result {
+  const s1 = ensureSector1State(sim);
+  recordLoreId(s1, loreId);
+  const res = authorizeSector1Outpost2Exit(sim, { loreId });
+  if (res.authorized) {
+    recordLoreId(s1, 'log-sector-06');
+  }
+  return res;
+}
+
+/** Checks whether Outpost II (`hub_foundry`) is currently unlocked for transit. */
+export function canTravelToOutpost2(sim: Sim): HubTravelCheckResult {
+  return canTravelToHub(ensureSector1State(sim).progress, OUTPOST_2_HUB_ID);
+}
+
+/** Attempts to travel to a hub (`projection_sanctuary`, `hub_foundry`, etc.) enforcing `canTravelToHub`. */
+export function travelToSectorHub(sim: Sim, hubId: HubId | string): HubTravelCheckResult {
+  const s = sim as SimInternal;
+  const s1 = ensureSector1State(s);
+  const check = canTravelToHub(s1.progress, hubId);
+  if (!check.allowed) {
+    return check;
+  }
+
+  if (s1.activeZoneId && s1.descent) {
+    s1.progress = saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor);
+    s1.dirty = true;
+  }
+  s1.activeZoneId = null;
+  s1.descent = null;
+  s1.bossEntity = null;
+  s1.lastDescentEvents = [];
+
+  const targetDepth = Object.hasOwn(HUB_ID_TO_DEPTH, hubId) ? HUB_ID_TO_DEPTH[hubId as HubId] : 0;
+  loadLevel(s, 'hub', targetDepth);
+  return check;
+}
+
+/**
+ * Advances live Sector 1 floor descent, hostile clearance, 120-step final-floor boss summon,
+ * live Zone Boss spawning & defeat detection, and death checkpoint reset inside `step()`.
+ */
+export function sector1Step(sim: SimInternal): void {
+  const s1 = liveSector1States.get(sim.world);
+  if (!s1?.activeZoneId || !s1.descent) return;
+
+  const r = run(sim.world);
+  if (r.flow === 'dead') {
+    const resetProgress = resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId);
+    if (resetProgress !== s1.progress) {
+      s1.progress = resetProgress;
+      s1.dirty = true;
+    }
+    return;
+  }
+
+  const descent = s1.descent;
+  const zoneId = s1.activeZoneId;
+  const clock = must(sim.world.get(Clock));
+  const pe = sim.player;
+  const pPos = pe ? must(pe.get(Position)) : sim.level.start;
+  const playerPos = { x: pPos.x, z: pPos.z };
+  const walkableTiles = getCachedWalkableTiles(sim);
+
+  const prevBossState = descent.activeClearance.bossState;
+  const newlyDefeatedIds: (number | string)[] = [];
+  for (const h of descent.activeClearance.hostiles) {
+    if (!h.alive) continue;
+    const entity = h.id as Entity;
+    const alive = sim.world.has(entity) && entity.has(Enemy) && (entity.get(Health)?.hp ?? 0) > 0;
+    if (!alive) {
+      newlyDefeatedIds.push(h.id);
+    } else {
+      const ep = entity.get(Position);
+      if (ep) {
+        h.x = ep.x;
+        h.z = ep.z;
+      }
+    }
+  }
+
+  const stepEvents: SectorFloorDescentEvent[] = [];
+  for (const id of newlyDefeatedIds) {
+    const evs = onFloorHostileDefeated(descent, id, playerPos, walkableTiles);
+    for (const ev of evs) stepEvents.push(ev);
+  }
+
+  const enteredTelegraphFromDefeat =
+    prevBossState === 'dormant' && descent.activeClearance.bossState === 'telegraphing';
+  if (enteredTelegraphFromDefeat) {
+    descent.tick += 1;
+    descent.activeClearance.tick += 1;
+  } else {
+    const evs = stepSectorFloorDescent(descent, 1);
+    for (const ev of evs) stepEvents.push(ev);
+  }
+
+  if (descent.floorStatus === 'boss_active' && s1.bossEntity === null) {
+    const spawnTile = descent.activeClearance.bossSpawnTile ?? {
+      x: sim.level.exit.x,
+      z: sim.level.exit.z,
+    };
+    const eco = TILESET_ECOLOGIES[zoneId];
+    const bossSpec = eco?.boss;
+    const bossLevel = sceneLevel('tenement', descent.currentFloor) + descent.difficultyProfile.lootTierBonus;
+    const angle = Math.atan2(playerPos.x - spawnTile.x, playerPos.z - spawnTile.z);
+    s1.bossEntity = spawnEnemy(sim, bossSpec?.baseKind ?? 'understudy', spawnTile.x, spawnTile.z, {
+      pack: 9999,
+      elite: false,
+      level: bossLevel,
+      awake: true,
+      guard: false,
+      hpMult: bossSpec?.hpMult,
+      angle,
+    });
+  }
+
+  if (descent.floorStatus === 'boss_active' && s1.bossEntity !== null) {
+    const bossAlive =
+      sim.world.has(s1.bossEntity) && s1.bossEntity.has(Enemy) && (s1.bossEntity.get(Health)?.hp ?? 0) > 0;
+    if (!bossAlive) {
+      const bossDefeatEvents = onFinalFloorBossDefeated(descent);
+      for (const ev of bossDefeatEvents) stepEvents.push(ev);
+      const payout = descent.activeClearance.bossLootPayout;
+      if (bossDefeatEvents.length > 0 && payout) {
+        const inv = inventory(sim.world);
+        inv.currencies.scrip += payout.scrip;
+        inv.currencies.tape += payout.tape;
+        inv.currencies.redactions += payout.redactions;
+      }
+      const syncRes = syncZoneFromSectorClearance(s1.progress, {
+        zoneId,
+        remainingHostiles: 0,
+        clearancePct: 100,
+        mapEmptied: true,
+        bossDefeated: true,
+        tick: clock.tick,
+      });
+      s1.progress = syncRes.state;
+      s1.dirty = true;
+      if (zoneId === 'cyanotype_vault') {
+        recordLoreId(s1, 'log-sector-07');
+      }
+      if (syncRes.cleared) {
+        const r2 = run(sim.world);
+        r2.sectorsCleared += 1;
+        sim.world.set(Run, r2);
+      }
+    }
+  }
+
+  s1.lastDescentEvents = stepEvents;
+
+  const rr = run(sim.world);
+  const isFinalFloor = descent.currentFloor === descent.totalFloors;
+  const shouldExitOpen = isFinalFloor ? descent.extractionGateOpen : descent.descentGateOpen;
+  if (rr.exitOpen !== shouldExitOpen) {
+    rr.exitOpen = shouldExitOpen;
+    sim.world.set(Run, rr);
+    if (shouldExitOpen) {
+      emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+    }
   }
 }

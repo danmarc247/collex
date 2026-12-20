@@ -1,6 +1,26 @@
-import type { Entity } from 'koota';
+import type { Entity, World } from 'koota';
+import {
+  ENEMY_INERTIA_PROFILES,
+  type EnemyInertiaProfile,
+  resolveEnemySurfaceTraction,
+  stepEnemyHexMove,
+} from '../ai/enemyLocomotion';
+import {
+  createFixedPostState,
+  createRoomPackMemberState,
+  createSmallCorridorState,
+  type FixedPostState,
+  ROAMING_TUNING,
+  type RoomPackMemberState,
+  type SmallCorridorState,
+  stepFixedPost,
+  stepRoomPack,
+  stepSmallCorridor,
+  type Vec2XZ,
+} from '../ai/enemyRoaming';
 import { Paint } from '../events';
-import { lineOfSight } from '../nav';
+import { type EnemyKind, type Room, Surface } from '../level/schema';
+import { cellAt, lineOfSight } from '../nav';
 import {
   Body,
   Clock,
@@ -14,9 +34,34 @@ import {
   Projectile,
   Velocity,
 } from '../traits';
-import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats } from '../tuning';
+import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
+import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
-import { enemyDamage, hurtPlayer, spawnEnemy, wakePack } from './combat';
+import {
+  type EnemyLiveState,
+  enemyDamage,
+  enemyMaxHp,
+  getEnemyBaseHpMult,
+  getEnemyLiveState,
+  hurtPlayer,
+  setEnemyLiveState,
+  spawnEnemy,
+  wakePack,
+} from './combat';
+
+export { type EnemyLiveState, getEnemyLiveState };
+
+import {
+  assignCampaignAffixesWithAntiClumping,
+  CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,
+  CAMPAIGN_AFFIX_MAX_PER_CLUSTER,
+  CAMPAIGN_AFFIX_MIN_SEPARATION_M,
+  type CampaignAffixSpawnInput,
+  ENEMY_AFFIX_POOL,
+  type EnemyAffixCategory,
+  type EnemyAffixId,
+} from './enemyAffixes';
+import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt } from './paint';
 import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
@@ -24,6 +69,399 @@ import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } fro
 const STEP_S = 1 / 60;
 const TAU = Math.PI * 2;
 const SEP_CELL = 2;
+const ID_MASK = 0xfffff;
+
+const UNDERSTUDY_INERTIA_PROFILE: EnemyInertiaProfile = {
+  id: 'enforcer',
+  mass: 1.4,
+  friction: 0.95,
+  maxSpeed: ENEMY_STATS.understudy.speed,
+  radius: ENEMY_STATS.understudy.radius,
+  accelRate: 6.5,
+  decelRate: 11.0,
+  turnRateRadPerSec: 10.0,
+  turnSpeedRetention: 0.85,
+  microTurnMaxRad: (24 * Math.PI) / 180,
+  pivotBrakeMult: 1.8,
+  cornerGlideMaxOverlap: 0.22,
+  cornerGlideNudge: 0.1,
+  flying: false,
+};
+
+type RoamingEntry =
+  | { kind: 'fixed_post'; state: FixedPostState; entrySafe: boolean }
+  | { kind: 'small_corridor'; state: SmallCorridorState; entrySafe: boolean }
+  | { kind: 'room_pack'; state: RoomPackMemberState; entrySafe: boolean };
+
+const roamingByWorld = new WeakMap<World, Map<Entity, RoamingEntry>>();
+
+function getRoamingMap(world: World): Map<Entity, RoamingEntry> {
+  let map = roamingByWorld.get(world);
+  if (!map) {
+    map = new Map<Entity, RoamingEntry>();
+    roamingByWorld.set(world, map);
+  }
+  return map;
+}
+
+function enemyRoleAndCategory(
+  kind: EnemyKind,
+  elite: boolean,
+): { role: EnemyLevelRole; category: EnemyAffixCategory } {
+  if (kind === 'understudy') {
+    return { role: 'boss', category: 'boss' };
+  }
+  if (elite) {
+    return { role: 'elite', category: 'rare' };
+  }
+  if (kind === 'runner' || kind === 'drone') {
+    return { role: 'swarm', category: 'common' };
+  }
+  if (kind === 'enforcer') {
+    return { role: 'heavy', category: 'common' };
+  }
+  if (kind === 'heretic') {
+    return { role: 'core', category: 'common' };
+  }
+  return { role: 'common', category: 'common' };
+}
+
+function computeAffixAggregate(affixes: readonly EnemyAffixId[]): {
+  hpMult: number;
+  damageMult: number;
+  speedMult: number;
+  armorBonus: number;
+} {
+  let hpMult = 1;
+  let damageMult = 1;
+  let speedMult = 1;
+  let armorBonus = 0;
+  for (const id of affixes) {
+    const def = ENEMY_AFFIX_POOL[id];
+    hpMult *= def.hpMult;
+    damageMult *= def.damageMult;
+    speedMult *= def.speedMult;
+    armorBonus += def.armorBonus;
+  }
+  return { hpMult, damageMult, speedMult, armorBonus };
+}
+
+/**
+ * Assigns frozen spawn levels (`-2..+2` non-boss, `playerLevel + 3` boss) and rolls campaign
+ * 12-affix progression with spatial anti-clumping for all uninitialized enemies in `sim.world`.
+ */
+export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = true): void {
+  const enemies = sim.world.query(Enemy, Position, Health);
+  const uninitialized: Entity[] = [];
+  const existingAffixed: { x: number; z: number; category: EnemyAffixCategory; clusterCount: number }[] = [];
+
+  const r = run(sim.world);
+  const playerLevel = Math.max(1, Math.floor(r.level));
+  const skipRefLv1 = !includeReferenceLv1 && r.scene === 'reference' && playerLevel === 1;
+
+  for (const e of enemies) {
+    const live = getEnemyLiveState(sim.world, e);
+    if (!live) {
+      if (skipRefLv1) {
+        const E = must(e.get(Enemy));
+        if (E.kind !== 'understudy') continue;
+      }
+      uninitialized.push(e);
+    } else if (live.affixes.length > 0) {
+      const p = must(e.get(Position));
+      existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
+    }
+  }
+  if (uninitialized.length === 0) return;
+
+  // Recompute cluster counts among pre-existing affixed enemies.
+  const clusterRadiusSq = CAMPAIGN_AFFIX_CLUSTER_RADIUS_M * CAMPAIGN_AFFIX_CLUSTER_RADIUS_M;
+  const minSepSq = CAMPAIGN_AFFIX_MIN_SEPARATION_M * CAMPAIGN_AFFIX_MIN_SEPARATION_M;
+  for (let i = 0; i < existingAffixed.length; i++) {
+    const a = existingAffixed[i];
+    if (!a) continue;
+    for (let j = i + 1; j < existingAffixed.length; j++) {
+      const b = existingAffixed[j];
+      if (!b) continue;
+      const dx = a.x - b.x;
+      const dz = a.z - b.z;
+      if (dx * dx + dz * dz <= clusterRadiusSq) {
+        a.clusterCount++;
+        b.clusterCount++;
+      }
+    }
+  }
+
+  const seed = must(sim.world.get(Clock)).seed;
+  const zoneId = r.scene;
+  const floorIndex = Math.max(1, r.depth || 1);
+
+  const pendingMeta: {
+    entity: Entity;
+    E: EnemyRec;
+    pos: { x: number; z: number };
+    role: EnemyLevelRole;
+    category: EnemyAffixCategory;
+    spawnLevel: number;
+  }[] = [];
+  const affixInputs: CampaignAffixSpawnInput[] = [];
+
+  for (const e of uninitialized) {
+    const E = must(e.get(Enemy));
+    const pos = must(e.get(Position));
+    const { role, category } = enemyRoleAndCategory(E.kind, E.elite);
+    const enemyKey = (e as number) & ID_MASK;
+    const levelRoll = rollEnemySpawnLevel({
+      seed,
+      zoneId,
+      floorIndex,
+      enemyId: enemyKey,
+      characterLevel: playerLevel,
+      role,
+    });
+    pendingMeta.push({
+      entity: e,
+      E,
+      pos,
+      role,
+      category,
+      spawnLevel: levelRoll.level,
+    });
+    affixInputs.push({
+      id: enemyKey,
+      x: pos.x,
+      z: pos.z,
+      category,
+      unitLevel: levelRoll.level,
+    });
+  }
+
+  const affixAssignments = assignCampaignAffixesWithAntiClumping(affixInputs, seed);
+
+  for (let i = 0; i < pendingMeta.length; i++) {
+    const meta = pendingMeta[i];
+    const assigned = affixAssignments[i];
+    if (!meta || !assigned) continue;
+
+    let affixes = assigned.affixes;
+    let strippedByAntiClump = assigned.strippedByAntiClump;
+
+    // Enforce anti-clumping against any pre-existing affixed enemies (e.g. boss summons).
+    if (affixes.length > 0 && existingAffixed.length > 0) {
+      let blocked = false;
+      const nearby: typeof existingAffixed = [];
+      for (const existing of existingAffixed) {
+        const dx = meta.pos.x - existing.x;
+        const dz = meta.pos.z - existing.z;
+        const d2 = dx * dx + dz * dz;
+        if (meta.category === 'common' && existing.category === 'common' && d2 < minSepSq) {
+          blocked = true;
+          break;
+        }
+        if (d2 <= clusterRadiusSq) {
+          if (existing.clusterCount >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
+            blocked = true;
+            break;
+          }
+          nearby.push(existing);
+        }
+      }
+      if (!blocked && nearby.length >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
+        blocked = true;
+      }
+      if (blocked) {
+        affixes = [];
+        strippedByAntiClump = true;
+      } else {
+        for (const n of nearby) n.clusterCount++;
+        existingAffixed.push({
+          x: meta.pos.x,
+          z: meta.pos.z,
+          category: meta.category,
+          clusterCount: 1 + nearby.length,
+        });
+      }
+    } else if (affixes.length > 0) {
+      existingAffixed.push({
+        x: meta.pos.x,
+        z: meta.pos.z,
+        category: meta.category,
+        clusterCount: 1,
+      });
+    }
+
+    const agg = computeAffixAggregate(affixes);
+    const baseHpMult = getEnemyBaseHpMult(sim.world, meta.entity);
+    const nextE = { ...meta.E, level: meta.spawnLevel };
+    meta.entity.set(Enemy, nextE);
+
+    const h = must(meta.entity.get(Health));
+    if (h.max < 100_000) {
+      const nextMax = Math.max(
+        1,
+        Math.round(enemyMaxHp(nextE.kind, meta.spawnLevel, nextE.elite) * baseHpMult * agg.hpMult),
+      );
+      const hpRatio = h.max > 0 ? Math.min(1, Math.max(0, h.hp / h.max)) : 1;
+      const nextHp = h.hp > 0 ? Math.max(1, Math.round(hpRatio * nextMax)) : 0;
+      meta.entity.set(Health, { hp: nextHp, max: nextMax });
+    }
+
+    setEnemyLiveState(sim.world, meta.entity, {
+      spawnLevel: meta.spawnLevel,
+      frozenAtSpawn: true,
+      role: meta.role,
+      category: meta.category,
+      affixes,
+      strippedByAntiClump,
+      affixHpMult: agg.hpMult,
+      affixDamageMult: agg.damageMult,
+      affixSpeedMult: agg.speedMult,
+      affixArmorBonus: agg.armorBonus,
+      baseHpMult,
+    });
+  }
+}
+
+function inertiaProfileFor(kind: EnemyKind, radius: number): EnemyInertiaProfile {
+  const base = kind === 'understudy' ? UNDERSTUDY_INERTIA_PROFILE : ENEMY_INERTIA_PROFILES[kind];
+  if (Math.abs(radius - base.radius) <= 1e-6) return base;
+  return { ...base, radius };
+}
+
+function findEnclosingRoom(rooms: readonly Room[], x: number, z: number): Room | null {
+  for (const room of rooms) {
+    if (x >= room.x && x < room.x + room.w && z >= room.y && z < room.y + room.h) {
+      return room;
+    }
+  }
+  return null;
+}
+
+function roamingHeadingToFacing(heading: number): number {
+  return Math.atan2(Math.cos(heading), Math.sin(heading));
+}
+
+function facingToRoamingHeading(angle: number): number {
+  return Math.atan2(Math.cos(angle), Math.sin(angle));
+}
+
+function isWalkableCell(sim: SimInternal, x: number, z: number): boolean {
+  const c = cellAt(sim.nav, x, z);
+  return c >= 0 && sim.nav.walk[c] === 1;
+}
+
+function buildCorridorWaypoints(sim: SimInternal, room: Room, pos: Vec2XZ): Vec2XZ[] | null {
+  const cx = room.x + room.w * 0.5;
+  const cz = room.y + room.h * 0.5;
+  const horizontal = room.w >= room.h;
+  const halfSpan = Math.max(2.5, Math.min(6.0, (horizontal ? room.w : room.h) * 0.4));
+  const a: Vec2XZ = horizontal ? { x: cx - halfSpan, z: cz } : { x: cx, z: cz - halfSpan };
+  const b: Vec2XZ = horizontal ? { x: cx + halfSpan, z: cz } : { x: cx, z: cz + halfSpan };
+  const start = sim.level.start;
+  const safeDist = ROAMING_TUNING.entrySafeBufferM;
+  if (
+    !isWalkableCell(sim, a.x, a.z) ||
+    !isWalkableCell(sim, b.x, b.z) ||
+    Math.hypot(a.x - start.x, a.z - start.z) < safeDist ||
+    Math.hypot(b.x - start.x, b.z - start.z) < safeDist ||
+    Math.hypot(b.x - a.x, b.z - a.z) < 4
+  ) {
+    return null;
+  }
+  const dA = Math.hypot(pos.x - a.x, pos.z - a.z);
+  const dB = Math.hypot(pos.x - b.x, pos.z - b.z);
+  return dA <= dB ? [a, b] : [b, a];
+}
+
+function ensureRoamingEntry(
+  sim: SimInternal,
+  e: Entity,
+  E: EnemyRec,
+  S: EnemyStats,
+  ex: EnemyExtra,
+  pos: { x: number; z: number },
+  fac: { angle: number },
+): RoamingEntry {
+  const map = getRoamingMap(sim.world);
+  const existing = map.get(e);
+  if (existing) return existing;
+
+  const start = sim.level.start;
+  const entrySafe = Math.hypot(pos.x - start.x, pos.z - start.z) >= ROAMING_TUNING.entrySafeBufferM;
+  const room = findEnclosingRoom(sim.level.rooms, pos.x, pos.z);
+
+  let created: RoamingEntry;
+  if (
+    ex.guard ||
+    E.kind === 'understudy' ||
+    !room ||
+    room.kind === 'elite' ||
+    room.kind === 'boss' ||
+    room.kind === 'start' ||
+    room.kind === 'exit' ||
+    room.kind === 'vendor'
+  ) {
+    created = {
+      kind: 'fixed_post',
+      entrySafe,
+      state: createFixedPostState({
+        anchor: { x: pos.x, z: pos.z },
+        baseHeading: facingToRoamingHeading(fac.angle),
+        moveSpeed: Math.max(0.5, S.speed * 0.5),
+        returnSpeed: Math.max(0.5, S.speed * 0.45),
+      }),
+    };
+  } else if (room.kind === 'corridor') {
+    const waypoints = buildCorridorWaypoints(sim, room, pos);
+    if (waypoints) {
+      created = {
+        kind: 'small_corridor',
+        entrySafe,
+        state: createSmallCorridorState({
+          waypoints,
+          position: { x: pos.x, z: pos.z },
+          heading: facingToRoamingHeading(fac.angle),
+          moveSpeed: Math.max(0.5, S.speed * 0.55),
+          validateSpan: false,
+        }),
+      };
+    } else {
+      created = {
+        kind: 'fixed_post',
+        entrySafe,
+        state: createFixedPostState({
+          anchor: { x: pos.x, z: pos.z },
+          baseHeading: facingToRoamingHeading(fac.angle),
+          moveSpeed: Math.max(0.5, S.speed * 0.5),
+          returnSpeed: Math.max(0.5, S.speed * 0.45),
+        }),
+      };
+    }
+  } else {
+    const roomRadiusM = Math.max(2, Math.min(room.w, room.h) * 0.42);
+    created = {
+      kind: 'room_pack',
+      entrySafe,
+      state: createRoomPackMemberState({
+        id: String((e as number) & ID_MASK),
+        packId: E.pack,
+        roomCenter: { x: room.x + room.w * 0.5, z: room.y + room.h * 0.5 },
+        roomRadiusM,
+        position: { x: pos.x, z: pos.z },
+        territorialSpacingM: Math.min(
+          ROAMING_TUNING.roomPackDefaultSpacingM,
+          Math.max(1.2, roomRadiusM * 0.6),
+        ),
+        moveSpeed: Math.max(0.5, S.speed * 0.45),
+        aggroSpeed: Math.max(0.5, S.speed),
+        heading: facingToRoamingHeading(fac.angle),
+      }),
+    };
+  }
+
+  map.set(e, created);
+  return created;
+}
 
 /* Scratch buffers, reused between steps. */
 let xs = new Float64Array(256);
@@ -165,6 +603,23 @@ function spawnEnemyProjectile(
   });
 }
 
+function hitPlayerFromEnemy(
+  sim: SimInternal,
+  source: Entity,
+  dmg: number,
+  fromX: number,
+  fromZ: number,
+  knockback: number,
+  live: EnemyLiveState | undefined,
+): void {
+  if (!hurtPlayer(sim, dmg, fromX, fromZ, knockback, source)) return;
+  if (!live || live.affixes.length === 0) return;
+  for (const id of live.affixes) {
+    const ailment = ENEMY_AFFIX_POOL[id].ailment;
+    if (ailment) applyAilmentBuildup(sim, ailment, 25, id);
+  }
+}
+
 /** Strike effects of a step in the strike state. */
 function strikeStep(
   sim: SimInternal,
@@ -177,19 +632,20 @@ function strikeStep(
   radius: number,
   player: Target | null,
 ): void {
-  const dmg = enemyDamage(E.kind, E.level, E.elite);
+  const live = getEnemyLiveState(sim.world, e);
+  const dmg = enemyDamage(E.kind, E.level, E.elite) * (live?.affixDamageMult ?? 1);
   const first = E.stateSteps === 0;
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
   switch (S.shape) {
     case 'arc':
       if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
-        hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
       break;
     case 'slam':
       if (first && player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= S.reach + player.r) {
-        hurtPlayer(sim, dmg, ex.tx, ex.tz, S.knockback, e);
+        hitPlayerFromEnemy(sim, e, dmg, ex.tx, ex.tz, S.knockback, live);
       }
       break;
     case 'lunge': {
@@ -201,7 +657,7 @@ function strikeStep(
         Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
       ) {
         ex.struck = true;
-        hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
       break;
     }
@@ -215,7 +671,7 @@ function strikeStep(
     case 'boss':
       if (E.attack === 0) {
         if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
-          hurtPlayer(sim, dmg, pos.x, pos.z, S.knockback, e);
+          hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
         }
       } else if (E.attack === 1) {
         if (E.stateSteps % ENEMY.bossSlamGap === 0) {
@@ -225,7 +681,7 @@ function strikeStep(
             const cx = pos.x + sin * d;
             const cz = pos.z + cos * d;
             if (Math.hypot(player.x - cx, player.z - cz) <= ENEMY.bossSlamRadius + player.r) {
-              hurtPlayer(sim, dmg, cx, cz, S.knockback, e);
+              hitPlayerFromEnemy(sim, e, dmg, cx, cz, S.knockback, live);
             }
           }
         }
@@ -249,6 +705,7 @@ function strikeStep(
             angle: a,
           });
         }
+        initializeLiveEnemies(sim, false);
       }
       break;
   }
@@ -270,6 +727,8 @@ function adoptFreeze(e: Entity, E: EnemyRec): boolean {
 
 /** Wake checks, enemy state machines, movement and separation. */
 export function enemyStep(sim: SimInternal): void {
+  initializeLiveEnemies(sim, false);
+
   const world = sim.world;
   const pe = sim.player;
   const r = run(world);
@@ -303,6 +762,46 @@ export function enemyStep(sim: SimInternal): void {
   const tick = must(world.get(Clock)).tick;
   tacticsBegin(sim, list, n);
 
+  // Prepare and step sleeping room_pack groups cleanly via enemyRoaming.ts.
+  const roomPackGroups = new Map<
+    number,
+    { entity: Entity; entry: Extract<RoamingEntry, { kind: 'room_pack' }> }[]
+  >();
+  const roomPackResults = new Map<Entity, RoomPackMemberState>();
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Entity;
+    const E = must(e.get(Enemy));
+    if (E.awake || E.state === 'dead') continue;
+    const ex = sim.enemyExtra.get(e);
+    if (!ex) continue;
+    const pos = must(e.get(Position));
+    const fac = must(e.get(Facing));
+    const entry = ensureRoamingEntry(sim, e, E, ENEMY_STATS[E.kind], ex, pos, fac);
+    if (entry.kind === 'room_pack') {
+      entry.state = { ...entry.state, position: { x: pos.x, z: pos.z } };
+      let group = roomPackGroups.get(E.pack);
+      if (!group) {
+        group = [];
+        roomPackGroups.set(E.pack, group);
+      }
+      group.push({ entity: e, entry });
+    }
+  }
+  for (const group of roomPackGroups.values()) {
+    const stepped = stepRoomPack(
+      group.map((g) => g.entry.state),
+      { playerPos: null },
+      STEP_S,
+    );
+    for (let k = 0; k < group.length; k++) {
+      const g = group[k];
+      const st = stepped[k];
+      if (!g || !st) continue;
+      g.entry.state = st;
+      roomPackResults.set(g.entity, st);
+    }
+  }
+
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
@@ -311,156 +810,236 @@ export function enemyStep(sim: SimInternal): void {
     xs[i] = pos.x;
     zs[i] = pos.z;
     rs[i] = radius;
-    if (!E.awake) continue;
     const S = ENEMY_STATS[E.kind];
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const vel = must(e.get(Velocity));
     const fac = must(e.get(Facing));
-    E.stateSteps++;
-    if (E.attackCooldown > 0) E.attackCooldown--;
-
-    // Who it is after: the nearest decoy in aggro range, else the player.
-    let target = player;
-    if (player && decoys.length > 0) {
-      let best: number = DODGE.decoyAggroRange;
-      for (const d of decoys) {
-        const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
-        if (dd < best) {
-          best = dd;
-          target = d;
-        }
-      }
-    }
-    const dx = target ? target.x - pos.x : 0;
-    const dz = target ? target.z - pos.z : 0;
-    const dist = Math.hypot(dx, dz);
+    const live = getEnemyLiveState(world, e);
 
     let wantX = 0;
     let wantZ = 0;
-    let speedMul = 1;
+    let speedMul = live?.affixSpeedMult ?? 1;
     let faceTarget = false;
+    let roamingHeading: number | null = null;
+    let dx = 0;
+    let dz = 0;
+    let target: Target | null = null;
 
-    // Tactical intent from the Sutra rule tree, cached and re-evaluated on a staggered cadence.
-    let tactic: TacticRec | null = null;
-    if (player && target && E.state !== 'dead') {
-      const range = S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
-      tactic = tacticsIntent(e, i, E, pos, dist, range, tick);
-    }
-
-    if (!player && E.state !== 'frozen' && E.state !== 'stagger') {
-      if (E.state !== 'idle') {
-        E.state = 'idle';
-        E.stateSteps = 0;
+    if (!E.awake) {
+      if (E.state !== 'dead') {
+        const entry = ensureRoamingEntry(sim, e, E, S, ex, pos, fac);
+        if (entry.kind === 'fixed_post') {
+          entry.state = { ...entry.state, position: { x: pos.x, z: pos.z } };
+          const res = stepFixedPost(entry.state, { target: null }, STEP_S);
+          entry.state = res.state;
+          wantX = res.wishVelocity.x / Math.max(0.1, S.speed);
+          wantZ = res.wishVelocity.z / Math.max(0.1, S.speed);
+          roamingHeading = roamingHeadingToFacing(res.heading);
+        } else if (entry.kind === 'small_corridor') {
+          entry.state = { ...entry.state, position: { x: pos.x, z: pos.z } };
+          const res = stepSmallCorridor(entry.state, STEP_S);
+          entry.state = res.state;
+          wantX = res.wishVelocity.x / Math.max(0.1, S.speed);
+          wantZ = res.wishVelocity.z / Math.max(0.1, S.speed);
+          roamingHeading = roamingHeadingToFacing(res.heading);
+        } else {
+          const st = roomPackResults.get(e) ?? entry.state;
+          wantX = st.velocity.x / Math.max(0.1, S.speed);
+          wantZ = st.velocity.z / Math.max(0.1, S.speed);
+          roamingHeading = roamingHeadingToFacing(st.heading);
+        }
+        const wishLen = Math.hypot(wantX, wantZ);
+        if (wishLen > 1) {
+          wantX /= wishLen;
+          wantZ /= wishLen;
+        }
+        if (entry.entrySafe && (wantX !== 0 || wantZ !== 0)) {
+          const sx = pos.x - sim.level.start.x;
+          const sz = pos.z - sim.level.start.z;
+          const sd = Math.hypot(sx, sz);
+          if (sd <= ROAMING_TUNING.entrySafeBufferM + 0.5 && sd > 1e-5) {
+            const nx = sx / sd;
+            const nz = sz / sd;
+            const inward = wantX * -nx + wantZ * -nz;
+            if (inward > 0) {
+              wantX += nx * inward;
+              wantZ += nz * inward;
+            }
+          }
+        }
+        // Only move/rotate if actively patrolling or scanning.
+        if (wantX === 0 && wantZ === 0 && vel.x === 0 && vel.z === 0 && roamingHeading === null) {
+          continue;
+        }
+      } else {
+        continue;
       }
-    }
+    } else {
+      E.stateSteps++;
+      if (E.attackCooldown > 0) E.attackCooldown--;
 
-    switch (E.state) {
-      case 'frozen':
-        if (E.stateSteps >= ENEMY.frozenSteps) {
-          E.state = 'chase';
+      // Who it is after: the nearest decoy in aggro range, else the player.
+      target = player;
+      if (player && decoys.length > 0) {
+        let best: number = DODGE.decoyAggroRange;
+        for (const d of decoys) {
+          const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
+          if (dd < best) {
+            best = dd;
+            target = d;
+          }
+        }
+      }
+      dx = target ? target.x - pos.x : 0;
+      dz = target ? target.z - pos.z : 0;
+      const dist = Math.hypot(dx, dz);
+
+      // Tactical intent from the Sutra rule tree, cached and re-evaluated on a staggered cadence.
+      let tactic: TacticRec | null = null;
+      if (player && target && E.state !== 'dead') {
+        const range = S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
+        tactic = tacticsIntent(e, i, E, pos, dist, range, tick);
+      }
+
+      if (!player && E.state !== 'frozen' && E.state !== 'stagger') {
+        if (E.state !== 'idle') {
+          E.state = 'idle';
           E.stateSteps = 0;
         }
-        break;
-      case 'stagger':
-        if (E.stateSteps >= ENEMY.staggerSteps) {
-          E.state = 'chase';
-          E.stateSteps = 0;
-        }
-        break;
-      case 'idle':
-        if (ex.pause > 0) ex.pause--;
-        if (player && ex.pause === 0) {
-          E.state = 'chase';
-          E.stateSteps = 0;
-        }
-        break;
-      case 'chase': {
-        if (!target) break;
-        if (E.kind === 'understudy') {
-          if (dist <= ENEMY.leash) ex.leashArmed = true;
-          else if (ex.leashArmed) {
-            ex.leashArmed = false;
-            ex.pause = ENEMY.leashPause;
-            E.state = 'idle';
+      }
+
+      switch (E.state) {
+        case 'frozen':
+          if (E.stateSteps >= ENEMY.frozenSteps) {
+            E.state = 'chase';
             E.stateSteps = 0;
-            emit(sim, { type: 'bark', ...BARKS.leash });
+          }
+          break;
+        case 'stagger':
+          if (E.stateSteps >= ENEMY.staggerSteps) {
+            E.state = 'chase';
+            E.stateSteps = 0;
+          }
+          break;
+        case 'idle':
+          if (ex.pause > 0) ex.pause--;
+          if (player && ex.pause === 0) {
+            E.state = 'chase';
+            E.stateSteps = 0;
+          }
+          break;
+        case 'chase': {
+          if (!target) break;
+          if (E.kind === 'understudy') {
+            if (dist <= ENEMY.leash) ex.leashArmed = true;
+            else if (ex.leashArmed) {
+              ex.leashArmed = false;
+              ex.pause = ENEMY.leashPause;
+              E.state = 'idle';
+              E.stateSteps = 0;
+              emit(sim, { type: 'bark', ...BARKS.leash });
+              break;
+            }
+            const h = must(e.get(Health));
+            const at = ENEMY.bossSummonAt[ex.summons];
+            if (at !== undefined && h.hp / h.max <= at) {
+              ex.summons++;
+              ex.summonPending = true;
+            }
+          }
+          const ranged = S.keepMax > 0;
+          const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
+          const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
+          if (E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
+            beginWindup(sim, e, E, S, ex, pos, fac, target);
             break;
           }
-          const h = must(e.get(Health));
-          const at = ENEMY.bossSummonAt[ex.summons];
-          if (at !== undefined && h.hp / h.max <= at) {
-            ex.summons++;
-            ex.summonPending = true;
+          // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
+          if (tactic) {
+            steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach, target === player);
+            wantX = steerOut.x;
+            wantZ = steerOut.z;
+            speedMul *= steerOut.speed;
+            faceTarget = steerOut.face;
           }
-        }
-        const ranged = S.keepMax > 0;
-        const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
-        const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
-        if (E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
-          beginWindup(sim, e, E, S, ex, pos, fac, target);
           break;
         }
-        // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
-        if (tactic) {
-          steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach, target === player);
-          wantX = steerOut.x;
-          wantZ = steerOut.z;
-          speedMul *= steerOut.speed;
-          faceTarget = steerOut.face;
-        }
-        break;
-      }
-      case 'windup':
-        if (E.stateSteps >= phaseSteps(E, S).windup) {
-          E.state = 'strike';
-          E.stateSteps = 0;
+        case 'windup':
+          if (E.stateSteps >= phaseSteps(E, S).windup) {
+            E.state = 'strike';
+            E.stateSteps = 0;
+            strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
+            adoptFreeze(e, E);
+          }
+          break;
+        case 'strike':
           strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
-          adoptFreeze(e, E);
-        }
-        break;
-      case 'strike':
-        strikeStep(sim, e, E, S, ex, pos, fac, radius, player);
-        if (adoptFreeze(e, E)) break;
-        if (E.stateSteps >= phaseSteps(E, S).active - 1) {
-          E.state = 'recover';
-          E.stateSteps = 0;
-        }
-        break;
-      case 'recover':
-        if (E.kind === 'runner' && target && dist > 1e-6) {
-          wantX = (-dx / dist) * 0.6;
-          wantZ = (-dz / dist) * 0.6;
-          faceTarget = true;
-        }
-        if (E.stateSteps >= phaseSteps(E, S).recover) {
-          E.state = 'chase';
-          E.stateSteps = 0;
-          E.attackCooldown = S.cooldown;
-        }
-        break;
-      case 'dead':
-        break;
+          if (adoptFreeze(e, E)) break;
+          if (E.stateSteps >= phaseSteps(E, S).active - 1) {
+            E.state = 'recover';
+            E.stateSteps = 0;
+          }
+          break;
+        case 'recover':
+          if (E.kind === 'runner' && target && dist > 1e-6) {
+            wantX = (-dx / dist) * 0.6;
+            wantZ = (-dz / dist) * 0.6;
+            faceTarget = true;
+          }
+          if (E.stateSteps >= phaseSteps(E, S).recover) {
+            E.state = 'chase';
+            E.stateSteps = 0;
+            E.attackCooldown = S.cooldown;
+          }
+          break;
+        case 'dead':
+          break;
+      }
     }
 
-    // Movement with paint: ochre slows walkers, cyan makes them slide.
+    // Logarithmic inertia locomotion with surface traction and wall-tangent gliding.
+    const cell = cellAt(sim.nav, pos.x, pos.z);
+    const surface = cell >= 0 ? (sim.level.surface[cell] ?? Surface.CONCRETE) : Surface.CONCRETE;
     const paint = S.flying ? 0 : paintAt(sim, pos.x, pos.z);
-    if (paint === Paint.OCHRE) speedMul *= 0.6;
-    const accel = S.accel * (paint === Paint.CYAN ? ENEMY.cyanAccel : 1);
-    const top = S.speed * speedMul;
-    vel.x += (wantX * top - vel.x) * accel;
-    vel.z += (wantZ * top - vel.z) * accel;
+    const profile = inertiaProfileFor(E.kind, radius);
+    const baseTraction = resolveEnemySurfaceTraction(profile, surface, paint);
+    const traction =
+      paint === Paint.OCHRE ? { ...baseTraction, speedMult: PAINT_RULES.ochreSlow } : baseTraction;
+
     if (E.state === 'windup' || E.state === 'frozen' || E.state === 'stagger' || E.state === 'strike') {
+      wantX = 0;
+      wantZ = 0;
       vel.x *= 0.5;
       vel.z *= 0.5;
     }
+
     const ox = pos.x;
     const oz = pos.z;
-    if (vel.x !== 0 || vel.z !== 0) moveCircle(sim.nav, pos, vel.x * STEP_S, vel.z * STEP_S, radius);
+    const moveRes = stepEnemyHexMove(
+      pos.x,
+      pos.z,
+      vel.x,
+      vel.z,
+      wantX,
+      wantZ,
+      profile,
+      sim.nav,
+      traction,
+      STEP_S,
+      S.speed * speedMul,
+    );
+    pos.x = moveRes.x;
+    pos.z = moveRes.z;
+    vel.x = moveRes.vx;
+    vel.z = moveRes.vz;
     const moved = Math.hypot(pos.x - ox, pos.z - oz);
     E.speed = moved / STEP_S;
+
     const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1);
-    if (E.state === 'chase' || E.state === 'recover') {
+    if (!E.awake && roamingHeading !== null) {
+      fac.angle = turnToward(fac.angle, roamingHeading, turn * 0.35);
+    } else if (E.state === 'chase' || E.state === 'recover') {
       if (faceTarget && target) fac.angle = turnToward(fac.angle, Math.atan2(dx, dz), turn);
       else if (E.speed > 0.3) fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), turn);
     }

@@ -15,6 +15,12 @@ import '@fontsource/noto-sans/latin-ext-700.css';
 import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
+import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
+import type {
+  HubBountiesState,
+  Sector1DeploymentOption,
+  Sector1ThreatDossier,
+} from '../../sim/systems/hubBounties';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
@@ -28,6 +34,7 @@ import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
 import { createHotbar } from './hotbar';
+import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
@@ -38,8 +45,10 @@ import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings } from './settings';
 import { createSkillBar } from './skillBar';
+import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
 import { createStationPanel } from './stations/index';
 import { createStatusChips } from './statusChips';
+import { createTelemetryWallPanel } from './telemetryWallPanel';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
 
@@ -116,14 +125,42 @@ export function createHudStore(): StoreApi<HudState> {
   return createStore<HudState>(() => initialHudState());
 }
 
+export type OutpostPanelKind = 'stash' | 'bounty' | 'telemetry';
+
+export interface OutpostPanelCallbacks {
+  readonly stash?: StashPanelCallbacks;
+  readonly bounty?: HubBountyPanelCallbacks;
+  readonly telemetry?: { readonly onClose?: () => void };
+}
+
 export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
   toggleInventory(open?: boolean): void;
+  toggleStash(open?: boolean): void;
+  toggleBounties(open?: boolean): void;
+  toggleTelemetryWall(open?: boolean): void;
+  updateStash(viewModel: StashPanelViewModel): void;
+  updateBounties(
+    state: HubBountiesState | null | undefined,
+    dossier?: Sector1ThreatDossier | null,
+    wings?: readonly Sector1DeploymentOption[] | null,
+  ): void;
+  updateTelemetryWall(
+    wall: HubTelemetryWall | null | undefined,
+    debriefs?: DebriefBeaconsSnapshot | null,
+  ): void;
+  setOutpostPanelCallbacks(callbacks: OutpostPanelCallbacks): void;
+  getActiveOutpostPanel(): OutpostPanelKind | null;
 }
 
-export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents: HudIntents): Hud {
+export function createHud(
+  root: HTMLElement,
+  store: StoreApi<HudState>,
+  intents: HudIntents,
+  outpostCallbacks?: OutpostPanelCallbacks,
+): Hud {
   const ui = createUi(intents);
   const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
   root.append(el);
@@ -280,6 +317,37 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     setInventory(false);
     rerender();
   });
+  let currentOutpostCallbacks: OutpostPanelCallbacks = outpostCallbacks ?? {};
+  let activeOutpostPanel: OutpostPanelKind | null = null;
+  let outpostReturnFocus: HTMLElement | null = null;
+  let closeOutpostFromWidget: (kind: OutpostPanelKind) => void = () => {};
+
+  const stashPanel = createStashPanel(
+    {
+      onSelectTab: (tab) => currentOutpostCallbacks.stash?.onSelectTab?.(tab),
+      onWithdraw: (tab, slot) => currentOutpostCallbacks.stash?.onWithdraw?.(tab, slot),
+      onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
+      onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),
+      onQuickPrep: () => currentOutpostCallbacks.stash?.onQuickPrep?.(),
+      onBulkScrap: () => currentOutpostCallbacks.stash?.onBulkScrap?.(),
+      onClose: () => closeOutpostFromWidget('stash'),
+    },
+    el,
+  );
+  const hubBountyPanel = createHubBountyPanel(
+    {
+      onClaim: (bountyId) => currentOutpostCallbacks.bounty?.onClaim?.(bountyId),
+      onDeployWing: (wing) => currentOutpostCallbacks.bounty?.onDeployWing?.(wing),
+      onClose: () => closeOutpostFromWidget('bounty'),
+    },
+    el,
+  );
+  const telemetryWallPanel = createTelemetryWallPanel({
+    onClose: () => closeOutpostFromWidget('telemetry'),
+    root: el,
+    visible: false,
+  });
+
   const stationPanel = createStationPanel(ui, intents);
   const title = createTitle(ui, intents, () => {
     ui.sound('open');
@@ -300,6 +368,9 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     backdrop.el,
     inventory.dialog.el,
     stationPanel.dialog.el,
+    stashPanel.el,
+    hubBountyPanel.el,
+    telemetryWallPanel.el,
     title.el,
     pause.el,
     dead.dialog.el,
@@ -320,9 +391,46 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
         ) ?? null)
       : null;
 
+  const outpostPanelByKind = (kind: OutpostPanelKind) => {
+    switch (kind) {
+      case 'stash':
+        return stashPanel;
+      case 'bounty':
+        return hubBountyPanel;
+      case 'telemetry':
+        return telemetryWallPanel;
+    }
+  };
+
   const syncOverlayAttributes = (state: OverlayState): void => {
-    setAttr(el, 'data-overlay', state);
-    backdrop.setOpen(state !== 'none');
+    const effective = state !== 'none' ? state : (activeOutpostPanel ?? 'none');
+    setAttr(el, 'data-overlay', effective);
+    backdrop.setOpen(effective !== 'none');
+  };
+
+  const closeActiveOutpostPanel = (restoreFocus: boolean, emitUserClose: boolean): void => {
+    const prev = activeOutpostPanel;
+    if (prev === null) return;
+    activeOutpostPanel = null;
+    outpostPanelByKind(prev).setVisible(false);
+    if (emitUserClose) {
+      if (prev === 'stash') currentOutpostCallbacks.stash?.onClose?.();
+      else if (prev === 'bounty') currentOutpostCallbacks.bounty?.onClose?.();
+      else currentOutpostCallbacks.telemetry?.onClose?.();
+    }
+    const target = outpostReturnFocus;
+    outpostReturnFocus = null;
+    if (restoreFocus && target?.isConnected && typeof target.focus === 'function') {
+      target.focus({ preventScroll: true });
+    }
+    syncOverlayAttributes(overlay.state);
+  };
+
+  closeOutpostFromWidget = (kind) => {
+    if (activeOutpostPanel !== kind) return;
+    ui.sound('close');
+    closeActiveOutpostPanel(true, true);
+    rerender();
   };
 
   function activeOverlayElement(state: OverlayState): HTMLElement | null {
@@ -342,7 +450,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       case 'debug':
         return debugAtlas.dialog.el;
       default:
-        return null;
+        return activeOutpostPanel !== null ? outpostPanelByKind(activeOutpostPanel).el : null;
     }
   }
 
@@ -353,6 +461,9 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     if (next === prevOverlay) return;
     const prev = prevOverlay;
     prevOverlay = next;
+    if (next !== 'none' && activeOutpostPanel !== null) {
+      closeActiveOutpostPanel(false, false);
+    }
     syncOverlayAttributes(next);
 
     if (prev === 'inventory') inventory.setOpen(false);
@@ -413,7 +524,40 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     });
   }
 
+  function setOutpostPanel(kind: OutpostPanelKind, open?: boolean): void {
+    const s = store.getState();
+    const next = open ?? activeOutpostPanel !== kind;
+    if (next && s.flow !== 'playing') return;
+    if (!next) {
+      if (activeOutpostPanel === kind) {
+        ui.sound('close');
+        closeActiveOutpostPanel(true, true);
+        rerender();
+      }
+      return;
+    }
+    if (activeOutpostPanel === kind) return;
+    if (overlay.isOpen()) {
+      overlay.send({ type: 'CLOSE' });
+    }
+    if (activeOutpostPanel !== null) {
+      closeActiveOutpostPanel(false, false);
+    }
+    outpostReturnFocus = activeTriggerEl();
+    activeOutpostPanel = kind;
+    outpostPanelByKind(kind).setVisible(true);
+    ui.sound('open');
+    syncOverlayAttributes(overlay.state);
+    rerender();
+  }
+
   dismissActiveOverlay = (reason) => {
+    if (activeOutpostPanel !== null) {
+      ui.sound('close');
+      closeActiveOutpostPanel(true, true);
+      rerender();
+      return;
+    }
     if (!overlay.isOpen()) return;
     const wasConversation = overlay.isOpen('conversation');
     if (!wasConversation) ui.sound('close');
@@ -491,11 +635,16 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   function render(s: HudState): void {
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
-      if (s.flow !== 'playing') overlay.send({ type: 'FLOW_LEFT_PLAY' });
+      if (s.flow !== 'playing') {
+        overlay.send({ type: 'FLOW_LEFT_PLAY' });
+        closeActiveOutpostPanel(false, false);
+      }
       if ((s.flow === 'playing' || s.flow === 'dead') && overlay.isOpen('settings')) {
         overlay.send({ type: 'TOGGLE_SETTINGS', open: false });
       }
       flow = s.flow;
+    } else if (s.flow !== 'playing' && activeOutpostPanel !== null) {
+      closeActiveOutpostPanel(false, false);
     }
 
     const wantsStation = s.flow === 'playing' && isStationPanelKind(s.openStation);
@@ -561,7 +710,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   }
 
   handleDocClick = (e: Event) => {
-    if (e.defaultPrevented || !overlay.isOpen()) return;
+    if (e.defaultPrevented || (!overlay.isOpen() && activeOutpostPanel === null)) return;
     const activeEl = activeOverlayElement(overlay.state);
     if (activeEl && isInsideNode(activeEl, e.target)) return;
     if (
@@ -610,7 +759,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const s = store.getState();
-    if (overlay.isOpen()) {
+    if (overlay.isOpen() || activeOutpostPanel !== null) {
       dismissActiveOverlay('escape');
     } else if (s.flow === 'playing') {
       intents.flow('pause');
@@ -649,6 +798,9 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       sectorClearance.dispose();
       bossHud.dispose();
       provingReadout.dispose();
+      stashPanel.dispose();
+      hubBountyPanel.dispose();
+      telemetryWallPanel.dispose();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();
@@ -662,13 +814,39 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
         (field as { tagName?: string }).tagName === 'INPUT' &&
         (field as HTMLInputElement).type === 'text';
       const inCollapse = (s.collapsePhase ?? 'idle') !== 'idle';
-      return overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing });
+      return (
+        activeOutpostPanel !== null || overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing })
+      );
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
       const next = open ?? !overlay.isOpen('inventory');
       setInventory(next);
       rerender();
+    },
+    toggleStash(open) {
+      setOutpostPanel('stash', open);
+    },
+    toggleBounties(open) {
+      setOutpostPanel('bounty', open);
+    },
+    toggleTelemetryWall(open) {
+      setOutpostPanel('telemetry', open);
+    },
+    updateStash(viewModel) {
+      stashPanel.update(viewModel);
+    },
+    updateBounties(state, dossier, wings) {
+      hubBountyPanel.update(state, dossier, wings);
+    },
+    updateTelemetryWall(wall, debriefs) {
+      telemetryWallPanel.update(wall, debriefs);
+    },
+    setOutpostPanelCallbacks(callbacks) {
+      currentOutpostCallbacks = callbacks;
+    },
+    getActiveOutpostPanel() {
+      return activeOutpostPanel;
     },
   };
 }

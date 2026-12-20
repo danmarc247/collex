@@ -13,6 +13,7 @@ import {
   loadLevel,
   refreshStats,
   restockLevel,
+  sector1Step,
   simCommand,
   syncPassivesForLevel,
   updateNear,
@@ -236,6 +237,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ailmentStep(s);
   ratingStep(s);
   updateNear(s);
+  sector1Step(s);
   interactStep(s, actions);
   if (s.provingBay && run(s.world).scene === 'hub') {
     let playerInput: ProvingPlayerInput | undefined;

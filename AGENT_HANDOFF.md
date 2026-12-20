@@ -14,11 +14,11 @@ an OpenSpec change.
 
 | | |
 |---|---|
-| Sender | Claude Code (Fable 5.2 lead), resuming after Antigravity shipped Builds 137 to 140 |
+| Sender | Antigravity Lead, wrapping up Sector 1 Core Loop Wave 1, Library Pruning, Global `installment` → `sector` Rename & Per-Library Memory/CPU Profiler |
 | Receiver | any agent opening this repository next |
-| Written | 19 Dec 2026, late evening |
-| Trigger | Build 145: item icon set (first original artwork), crowd steering fix, atlas and Local Map exclusion, dialog tween fixes, shared damage numbers, five new browser test files, changes `story-four-acts` and `growth-curves` archived |
-| Trace | `git log origin/main..main` shows what is local and not pushed. Verification of Builds 140 and 142: bead `Collex-ckv` (browser suite is flaky on file start under load; see its notes). Spec against code: bead `Collex-nob`. Current build: 145 |
+| Written | 20 Dec 2026, ~14:00 |
+| Trigger | Clean wrap-up after shipping: (1) 6-library pruning & GSAP consolidation (`8bda10e`), (2) per-library Memory & CPU profiler in `LIBRARY LAB` (`8bda10e`), (3) global `installment` → `sector` rename across 191 files + Outpost-04 ceiling baffle fix (`c952b59`), and (4) Sector 1 Core Loop Wave 1 (`Collex-5d20.1`, `.2`, `.5`, `.6`, `.7`, `.8` + `Collex-453`) |
+| Trace | `git log -n 10 --oneline` shows recent verified commits on `main` (pushed to `origin/main`). `npm run typecheck`, `npm run architecture:check` (441 modules, 0 violations), `npm run build`, and all 6 new Wave 1 test suites (35/35) pass. |
 
 ## 2. Rules in force (inherit these)
 
@@ -66,6 +66,24 @@ these files modified and no agent running, the work was interrupted: read the be
 `Collex-hw7` dark floors are now wired (`TILESET_FLOOR` and `floorSurfaces.ts` connected through `floorView.ts`, `floorMaterial.ts`, and `level/index.ts`, with browser test coverage in `tests/browser/levelView.browser.test.ts`). Check `git status` before committing.
 
 **A second agent is editing this checkout.** On 19 Dec at 19:20 Codex processes were running and the working tree held uncommitted work that is not the lead's: `.github/workflows/ci.yml`, `package.json` and `package-lock.json` (dependency-cruiser, `architecture:check`, `spec:trace` added to `verify`), `.dependency-cruiser.cjs`, `.config/wt.toml`, `docs/engineering/`, six new skills under `.agents/skills/`, `scripts/forge-*.mjs` and `scripts/fetch-*`, about 120 files under `public/assets/`, `src/engine/{assets/manifest.ts,look.ts}`, `src/game/hud/hud.css`, floor and tileset view files, `tests/unit/workflow/agenticWorkflow.test.ts`. Leave them to their author; commit your own work by path.
+
+**Antigravity lead, 20 Dec 2026, ~14:00: clean wrap-up on `main` (pushed to `origin/main`).**
+- **Owner-locked decisions & rules in Beads (`npx bd memories`):**
+  - **Campaign mode only ("The Legend to Come"):** 5 Sectors × 3 Zones + Finale (`wet_room_finale`); NEVER add dead Endless menu entries. Global rename `installment` → `sector` is complete (`c952b59`).
+  - **Terminology (`docs/engineering/arpg-terminology-map.md`):** Never call them "classes" — use **Chassis Profiles** (`Vanguard Breacher`, `Arc Technician`, `Optic Marksman`, zero profile-specific items). Zero fantasy/medieval terms in player-facing copy.
+  - **Pre-beta rename rule (`owner-pre-beta-rename-with-refactor-subagent`):** Rename variables/entities at will pre-beta, but ALWAYS run a refactoring double-check subagent afterward.
+  - **Server/Client boundary (`owner-keep-server-client-boundary-clean`):** Stay offline-first, keep pure headless deterministic `src/sim/` strictly isolated from `src/game/` + `src/engine/`, and route new HUD/view reads through `src/game/contracts/` so a Last Epoch–style Hybrid Offline/Online transport stays pluggable later.
+  - **Proactive decomposition (`owner-always-decompose-open-work-regularly`):** Regularly decompose open epics into concrete, parallel-ready Beads child tasks without waiting to be asked.
+  - **Sector 1 Lock-In (A1–A5):** Sequential Zone unlock (`corroded_noir` → `subdeck_media` → `cyanotype_vault`), fixed `3 / 4 / 5` one-way floors (extract saves checkpoint, death resets to Floor 1), strict character-level 6-tier rarity cap everywhere, Outpost-04 cast standardized on Pell Hargreave / Dr. Maren Solis / Vesper Kroll, UI is functional-only for now (redesign later), save format is adaptive in early dev.
+  - **Enemy & Progression rules:** Fixed 15-Zone levels (`Lv 1` → `Lv 26`, finishing ~`Lv 27`) on first campaign pass, then dynamic scaling (~5–6 runs to `Lv 30` for `wet_room_finale`). Regular enemies spawn `-2..+2` around player level, Bosses always `playerLevel + 3`, frozen at spawn; level-delta damage & XP curve active; 12-affix campaign progression (Bosses 0 affixes, Rares Lv 10/20/30, Commons Lv 2/15/30, spatial anti-clumping).
+- **Shipped this session:**
+  - Pruned 6 unused/overlapping libraries (`@dimforge/rapier3d-compat`, `@pixiv/three-vrm`, `kompute`, `three-pathfinding`, `animejs`, `motion`), consolidated animation onto `gsap` (`src/engine/gsapThree.ts`, `src/engine/motion.ts`), and added Per-Library Memory & CPU Profiler in Debug `LIBRARY LAB` (`src/engine/libraryProfiler.ts`, `8bda10e`).
+  - Global `installment` → `sector` rename across 191 files + fixed Outpost-04 Hub black ceiling baffle strip (`src/game/view/level/hubLandmarks.ts`, `c952b59`).
+  - **Sector 1 Core Loop Wave 1 (all 6 Beads closed):** `Collex-5d20.1` (sequential zones, 3/4/5 floors, checkpoints, death reset, 120-step boss summon, Outpost II gate, `save.ts`), `Collex-5d20.2` + `Collex-453` (live enemy `-2..+2` / Boss `+3`, level-delta damage/XP, 12 affixes + anti-clumping, logarithmic locomotion/roaming, boss `isBoss` drops), `Collex-5d20.5` (live 3D Boss & Rare death choreographies), `Collex-5d20.6` (overlay enemy nameplates, `LV XX` badges, Energy bars, de-overlap, Options toggle), `Collex-5d20.7` (Outpost-04 station standardization + Stash/Bounty/Telemetry panels mounted), `Collex-5d20.8` (6-slot `localStorage` Character Roster & Title selector).
+- **Next up (immediately ready in Beads):**
+  - **Sector 1 Wave 2:** `Collex-5d20.3` (live 3-phase boss choreography + zone tension), `Collex-5d20.4` (live 3 reconfigurable Chassis Profiles in player stats + Calibration Bench), then `Collex-5d20.9` (full E2E verification, screenshots, `dist-stable` rebuild).
+  - **Perf hotspot filed:** `Collex-3f7p` (`step()` is 0.037–1.46 ms, well under 4 ms; `generate()` on larger `foundry` 268 ms and `stacks depth 10` 398 ms needs optimization below 100 ms).
+  - **Untracked parallel-session files:** Leave the 6 untracked `openspec/specs/*` directories untouched unless owned. No subagents or crons left running (Vite dev server on `5173` kept alive for local testing).
 
 **Claude lead, 20 Dec 2026, about 01:30: owner decisions carried out (Build 149).** (1) Licence: owner chose 'AGPL, keep all'; the game is AGPL-3.0-only (`LICENSE`, `package.json`), `gsap` is the named exception in AGENTS.md rule 6, Sutra stays, Labyrinthos is removed (`10c2f34`; rot-js only, golden hashes unchanged). (2) As-built specs archived as a description of the code (`6256e90`): `openspec/specs/` holds 27 capabilities; `level-persistence` archived too. Deltas of `enemy-placement` and `smooth-frames` now carry the scenarios of the archived requirements they modify. (3) Code-wins rule adopted and applied (`e0131c4`): 26 of 28 rulebook `test.fails` are plain tests; `GAME.md` camera ranges widened to the code's values. (4) Pushed once at the owner's word (up to `efc24f3`); later commits are local. STILL OPEN with the owner: look and feel sign-offs (`Collex-34x`, nothing approved), hit-feedback numbers, the finale fight, health on equip, and the rulebook decisions listed on `Collex-nob`. RED: three economy-station rulebook tests fail since another agent's commit `b9050a8` (bead filed); another agent's change `ailment-combos-and-enemy-statuses` fails `openspec validate`. `npm run plan -- sync` unticks tasks (`Collex-n862`): do not run it on hand-ticked changes. Nothing of the lead is running or claimed.
 
