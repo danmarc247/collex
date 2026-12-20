@@ -83,14 +83,7 @@ interface Allowed {
 // ALLOWLIST: violations that exist today. Remove an entry when its gap is fixed. Never add one
 // without adding the matching gap to ARCHITECTURE.md.
 // ---------------------------------------------------------------------------------------------
-const ALLOWLIST: readonly Allowed[] = [
-  // Gap 3: the debug view's library lab runs one sample per library and imports four of them
-  // directly instead of through their adapters.
-  { file: 'src/game/hud/debug/librarySamples.ts', target: 'idb-keyval', why: 'gap 3: library lab sample' },
-  { file: 'src/game/hud/debug/librarySamples.ts', target: 'nanoevents', why: 'gap 3: library lab sample' },
-  { file: 'src/game/hud/debug/librarySamples.ts', target: 'simplex-noise', why: 'gap 3: library lab sample' },
-  { file: 'src/game/hud/debug/librarySamples.ts', target: 'zustand', why: 'gap 3: library lab sample' },
-];
+const ALLOWLIST: readonly Allowed[] = [];
 
 interface Violation {
   file: string;

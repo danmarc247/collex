@@ -7,10 +7,7 @@
  * tree-shaking intact (a namespace `import('three/webgpu')` pulled all of three into the app). A sample
  * that cannot run here returns `{ ok: false, text }` saying why instead of faking a result.
  */
-import { keys } from 'idb-keyval';
 import { createWorld, trait } from 'koota';
-import { createNanoEvents } from 'nanoevents';
-import { createNoise2D } from 'simplex-noise';
 import {
   Mesh,
   MeshBasicNodeMaterial,
@@ -20,22 +17,25 @@ import {
   TorusKnotGeometry,
   Vector3,
 } from 'three/webgpu';
-import { createStore } from 'zustand/vanilla';
 import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
+import { createDebugBus } from '../../../engine/bus';
 import { pulseHitSquash } from '../../../engine/gsapThree';
 import { animateStreakPulse } from '../../../engine/gsapUi';
 import { animatePanelIn } from '../../../engine/motion';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import { evaluateTacticalIntent } from '../../../sim/ai/sutraRules';
 import { YukaSteering } from '../../../sim/ai/yukaAgent';
+import { createSimplexNoise2D } from '../../../sim/level/generate';
 import { generateRotCaveMask } from '../../../sim/level/rotAdapter';
 import { ThemeSchema } from '../../../sim/level/schema';
 import { LABYRINTH } from '../../../sim/level/tuning';
 import { createRng } from '../../../sim/rng';
 import { createFlow } from '../../flow';
+import { listStorageKeys } from '../../storage';
 import { createDebugStory } from '../../story/index';
 import { curveLinearClosed, lineRadial, scaleLinear } from '../character/d3Adapter';
 import { h } from '../dom';
+import { createDebugStore } from '../index';
 
 export interface SampleResult {
   ok: boolean;
@@ -212,7 +212,7 @@ export const SAMPLES: Record<string, Sample> = {
 
   'simplex-noise': async ({ seed }) => {
     const rng = createRng(seed);
-    const noise = createNoise2D(() => rng.next());
+    const noise = createSimplexNoise2D(rng);
     const { el, ctx } = canvas(64);
     if (ctx) {
       const img = ctx.createImageData(64, 64);
@@ -348,7 +348,7 @@ export const SAMPLES: Record<string, Sample> = {
 
   'idb-keyval': async () => {
     try {
-      const ks = await keys();
+      const ks = await listStorageKeys();
       return {
         ok: true,
         text: `read-only: ${ks.length} keys in the default store: ${ks.map(String).join(', ')}`,
@@ -376,7 +376,7 @@ export const SAMPLES: Record<string, Sample> = {
   },
 
   nanoevents: async () => {
-    const bus = createNanoEvents<{ ping: (n: number) => void }>();
+    const bus = createDebugBus<{ ping: (n: number) => void }>();
     let total = 0;
     const off = bus.on('ping', (n) => {
       total += n;
@@ -387,7 +387,7 @@ export const SAMPLES: Record<string, Sample> = {
   },
 
   zustand: async () => {
-    const store = createStore<{ n: number }>(() => ({ n: 0 }));
+    const store = createDebugStore<{ n: number }>(() => ({ n: 0 }));
     let notified = 0;
     const off = store.subscribe(() => {
       notified++;

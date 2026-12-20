@@ -5,7 +5,7 @@
  * `debug:inspector*`). Simulation systems communicate via ECS traits and `sim.events`,
  * never through this bus.
  */
-import { createNanoEvents } from 'nanoevents';
+import { createNanoEvents, type DefaultEvents, type Emitter, type EventsMap } from 'nanoevents';
 import type { Level } from '../sim/level/schema';
 
 export interface GameBusEvents {
@@ -26,3 +26,8 @@ export interface InspectorState {
 }
 
 export const gameBus = createNanoEvents<GameBusEvents>();
+
+/** Creates an isolated nanoevents emitter (used by the Library Lab). */
+export function createDebugBus<Events extends EventsMap = DefaultEvents>(): Emitter<Events> {
+  return createNanoEvents<Events>();
+}

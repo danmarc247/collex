@@ -30,6 +30,20 @@ module.exports = {
 			to: { path: '^src/game/' },
 		},
 		{
+			name: 'engine-no-sim',
+			severity: 'warn',
+			comment: 'src/engine is reusable infrastructure and should not depend on src/sim (legacy imports exist in sectors/audio/input/bus/libraryRegistry).',
+			from: { path: '^src/engine/' },
+			to: { path: '^src/sim/' },
+		},
+		{
+			name: 'view-no-hud',
+			severity: 'warn',
+			comment: 'src/game/view renders ECS/world state and should not depend on src/game/hud.',
+			from: { path: '^src/game/view/' },
+			to: { path: '^src/game/hud/' },
+		},
+		{
 			name: 'no-webgl-legacy-three-root',
 			severity: 'error',
 			comment: 'AGENTS.md Rule 1: import from three/webgpu, three/tsl, or three/addons/* only.',

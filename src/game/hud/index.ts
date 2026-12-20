@@ -131,6 +131,11 @@ export function createHudStore(): StoreApi<HudState> {
   return createStore<HudState>(() => initialHudState());
 }
 
+/** Creates an isolated vanilla Zustand store (used by the Library Lab). */
+export function createDebugStore<T>(init: () => T): StoreApi<T> {
+  return createStore<T>(init);
+}
+
 export type OutpostPanelKind = 'stash' | 'bounty' | 'telemetry' | 'calibration';
 
 export interface OutpostPanelCallbacks {

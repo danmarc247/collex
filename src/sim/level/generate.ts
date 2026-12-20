@@ -76,6 +76,11 @@ function fastHexDist(c1: number, r1: number, c2: number, r2: number): number {
 /** Thrown when one attempt cannot produce a sector; the caller retries with a derived seed. */
 export class LevelGenError extends Error {}
 
+/** Creates a deterministic 2D simplex noise sampler seeded from `rng`. */
+export function createSimplexNoise2D(rng: Rng): (x: number, y: number) => number {
+  return createNoise2D(() => rng.next());
+}
+
 interface GenRoom extends Rect {
   id: number;
   style: RoomStyle;
