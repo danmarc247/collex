@@ -1,6 +1,11 @@
 /**
- * Pure simulation enemy `-2..+2` level variance, relative threat classification,
+ * Pure simulation enemy level variance (`-2..+2` non-boss, `+3` boss),
+ * live relative level-delta combat/XP modifiers, threat classification,
  * and deterministic 2D nameplate de-overlap helper.
+ *
+ * Invariant (`frozenAtSpawn: true`): an enemy's `spawnLevel` is frozen when
+ * spawned and NEVER changes when the player levels up mid-zone; live combat
+ * and XP payouts instead recompute `delta = enemySpawnLevel - playerCurrentLevel`.
  *
  * Pure TypeScript: zero renderer imports, zero DOM access, zero ambient RNG,
  * and zero wall-clock timers.
@@ -8,6 +13,7 @@
 
 export const ENEMY_LEVEL_DELTA_MIN = -2;
 export const ENEMY_LEVEL_DELTA_MAX = 2;
+export const BOSS_LEVEL_DELTA = 3;
 
 export type EnemyLevelRole = 'swarm' | 'common' | 'core' | 'heavy' | 'elite' | 'boss';
 
@@ -26,6 +32,14 @@ export interface RelativeThreatClassification {
   readonly delta: number;
 }
 
+export interface LevelDeltaCombatModifiers {
+  readonly delta: number;
+  readonly damageTakenMult: number;
+  readonly xpMult: number;
+  readonly threatBand: ThreatBandColor;
+  readonly threatHex: string;
+}
+
 export interface RollEnemySpawnLevelInput {
   readonly seed: number;
   readonly zoneId: string | number;
@@ -38,6 +52,7 @@ export interface RollEnemySpawnLevelInput {
 export interface RollEnemySpawnLevelResult {
   readonly level: number;
   readonly delta: number;
+  readonly frozenAtSpawn: true;
   readonly threatBand: ThreatBandColor;
   readonly threatHex: string;
   readonly hpMult: number;
@@ -86,14 +101,45 @@ const ROLE_DELTA_TABLES: Readonly<Record<EnemyLevelRole, readonly RoleDeltaEntry
     { delta: 1, weight: 60 },
     { delta: 2, weight: 40 },
   ],
-  boss: [{ delta: 2, weight: 100 }],
+  boss: [{ delta: BOSS_LEVEL_DELTA, weight: 100 }],
 };
+
+const DAMAGE_TAKEN_MULT_MIN_DELTA = -3;
+const DAMAGE_TAKEN_MULT_MAX_DELTA = 4;
+const DAMAGE_TAKEN_MULTS: readonly number[] = [
+  1.2, // <= -3
+  1.14, // -2
+  1.07, // -1
+  1.0, // 0
+  0.93, // +1
+  0.86, // +2
+  0.8, // +3 (Boss at spawn)
+  0.72, // >= +4
+];
+
+const XP_MULT_MIN_DELTA = -4;
+const XP_MULT_MAX_DELTA = 4;
+const XP_MULTS: readonly number[] = [
+  0.35, // <= -4
+  0.55, // -3
+  0.72, // -2
+  0.86, // -1
+  1.0, // 0
+  1.14, // +1
+  1.28, // +2
+  1.45, // +3 (Boss at spawn)
+  1.55, // >= +4
+];
 
 const NAMEPLATE_VERTICAL_GAP_PX = 2;
 
 function normalizePositiveInt(value: number, fallback = 1): number {
   if (!Number.isFinite(value)) return fallback;
   return Math.max(1, Math.floor(value));
+}
+
+function clampInt(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, Math.trunc(value)));
 }
 
 function round3(value: number): number {
@@ -146,6 +192,9 @@ function hashSpawnCoordinates(
 }
 
 function pickWeightedDelta(hash: number, role: EnemyLevelRole): number {
+  if (role === 'boss') {
+    return BOSS_LEVEL_DELTA;
+  }
   const table = ROLE_DELTA_TABLES[role];
   let totalWeight = 0;
   for (const entry of table) totalWeight += entry.weight;
@@ -161,7 +210,10 @@ function pickWeightedDelta(hash: number, role: EnemyLevelRole): number {
   return Math.max(ENEMY_LEVEL_DELTA_MIN, Math.min(ENEMY_LEVEL_DELTA_MAX, selected));
 }
 
-/** Classifies an enemy level relative to K-04's level into a discrete threat band & hex color. */
+/**
+ * Classifies an enemy level relative to K-04's level into a discrete threat band & hex color.
+ * Any `delta >= 2` (including `+3` Bosses) maps to `'danger'` (`#FF2442`).
+ */
 export function classifyRelativeThreat(
   enemyLevel: number,
   characterLevel: number,
@@ -189,8 +241,34 @@ export function classifyRelativeThreat(
 }
 
 /**
- * Deterministically rolls an enemy's spawn level within `[-2, +2]` of `characterLevel`,
- * weighted by enemy role and clamped to `>= 1`, along with coherent stat multipliers.
+ * Computes live combat & XP multipliers from `delta = enemySpawnLevel - playerCurrentLevel`.
+ * Because `enemySpawnLevel` is frozen at spawn (`frozenAtSpawn: true`), mid-zone player
+ * level-ups shift `delta` by `-1` per level gained, increasing `damageTakenMult` and reducing `xpMult`.
+ */
+export function computeLevelDeltaCombatModifiers(
+  enemySpawnLevel: number,
+  playerCurrentLevel: number,
+): LevelDeltaCombatModifiers {
+  const threat = classifyRelativeThreat(enemySpawnLevel, playerCurrentLevel);
+  const dmgIdx =
+    clampInt(threat.delta, DAMAGE_TAKEN_MULT_MIN_DELTA, DAMAGE_TAKEN_MULT_MAX_DELTA) -
+    DAMAGE_TAKEN_MULT_MIN_DELTA;
+  const xpIdx = clampInt(threat.delta, XP_MULT_MIN_DELTA, XP_MULT_MAX_DELTA) - XP_MULT_MIN_DELTA;
+
+  return {
+    delta: threat.delta,
+    damageTakenMult: DAMAGE_TAKEN_MULTS[dmgIdx] ?? 1.0,
+    xpMult: XP_MULTS[xpIdx] ?? 1.0,
+    threatBand: threat.threatBand,
+    threatHex: threat.threatHex,
+  };
+}
+
+/**
+ * Deterministically rolls an enemy's frozen spawn level (`[-2, +2]` for non-boss roles
+ * clamped `>= 1`; strictly `characterLevel + 3` for `role === 'boss'`) along with coherent
+ * spawn multipliers. The returned `level` is frozen at spawn (`frozenAtSpawn: true`) and
+ * never changes if the player levels up mid-zone.
  */
 export function rollEnemySpawnLevel(input: RollEnemySpawnLevelInput): RollEnemySpawnLevelResult {
   const charLevel = normalizePositiveInt(input.characterLevel, 1);
@@ -198,20 +276,20 @@ export function rollEnemySpawnLevel(input: RollEnemySpawnLevelInput): RollEnemyS
   const hash = hashSpawnCoordinates(input.seed, input.zoneId, floorIndex, input.enemyId);
   const rolledDelta = pickWeightedDelta(hash, input.role);
   const level = Math.max(1, charLevel + rolledDelta);
-  const threat = classifyRelativeThreat(level, charLevel);
+  const modifiers = computeLevelDeltaCombatModifiers(level, charLevel);
 
-  const hpMult = round3(1.16 ** threat.delta);
-  const damageMult = round3(1.11 ** threat.delta);
-  const xpMult = round3(1.14 ** threat.delta);
+  const hpMult = round3(1.16 ** modifiers.delta);
+  const damageMult = round3(1.11 ** modifiers.delta);
 
   return {
     level,
-    delta: threat.delta,
-    threatBand: threat.threatBand,
-    threatHex: threat.threatHex,
+    delta: modifiers.delta,
+    frozenAtSpawn: true,
+    threatBand: modifiers.threatBand,
+    threatHex: modifiers.threatHex,
     hpMult,
     damageMult,
-    xpMult,
+    xpMult: modifiers.xpMult,
   };
 }
 

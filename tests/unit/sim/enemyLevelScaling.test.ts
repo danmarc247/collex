@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  BOSS_LEVEL_DELTA,
   classifyRelativeThreat,
+  computeLevelDeltaCombatModifiers,
   deoverlapNameplates,
   ENEMY_LEVEL_DELTA_MAX,
   ENEMY_LEVEL_DELTA_MIN,
@@ -15,9 +17,10 @@ function boxesOverlap(a: NameplateBox, b: NameplateBox): boolean {
 }
 
 describe('enemyLevelScaling', () => {
-  test('exports expected delta bounds and threat palette', () => {
+  test('exports expected delta bounds, boss delta, and threat palette', () => {
     expect(ENEMY_LEVEL_DELTA_MIN).toBe(-2);
     expect(ENEMY_LEVEL_DELTA_MAX).toBe(2);
+    expect(BOSS_LEVEL_DELTA).toBe(3);
     expect(THREAT_BAND_HEX).toEqual({
       below: '#8C96A4',
       even: '#F5F5F7',
@@ -51,6 +54,11 @@ describe('enemyLevelScaling', () => {
       threatBand: 'danger',
       threatHex: '#FF2442',
       delta: 2,
+    });
+    expect(classifyRelativeThreat(13, 10)).toEqual({
+      threatBand: 'danger',
+      threatHex: '#FF2442',
+      delta: 3,
     });
     expect(classifyRelativeThreat(15, 10)).toEqual({
       threatBand: 'danger',
@@ -95,14 +103,14 @@ describe('enemyLevelScaling', () => {
     expect(seenLevels.size).toBeGreaterThanOrEqual(3);
   });
 
-  test('rollEnemySpawnLevel enforces role delta bands and clamps enemy level >= 1', () => {
+  test('rollEnemySpawnLevel enforces role delta bands, boss +3, frozenAtSpawn, and clamps >= 1', () => {
     const expectedBounds: Record<EnemyLevelRole, readonly [number, number]> = {
       swarm: [-2, 1],
       common: [-2, 1],
       core: [-1, 1],
       heavy: [-1, 1],
       elite: [1, 2],
-      boss: [2, 2],
+      boss: [3, 3],
     };
 
     for (const role of Object.keys(expectedBounds) as EnemyLevelRole[]) {
@@ -118,6 +126,7 @@ describe('enemyLevelScaling', () => {
           characterLevel: 10,
           role,
         });
+        expect(res.frozenAtSpawn).toBe(true);
         expect(res.delta).toBeGreaterThanOrEqual(minDelta);
         expect(res.delta).toBeLessThanOrEqual(maxDelta);
         expect(res.level).toBe(10 + res.delta);
@@ -125,11 +134,27 @@ describe('enemyLevelScaling', () => {
       }
 
       if (role === 'boss') {
-        expect([...observedDeltas]).toEqual([2]);
+        expect([...observedDeltas]).toEqual([3]);
       } else {
         expect(observedDeltas.size).toBeGreaterThan(1);
       }
     }
+
+    // Boss strictly spawns at characterLevel + 3 even at level 1.
+    const lowBoss = rollEnemySpawnLevel({
+      seed: 99,
+      zoneId: 'tenement',
+      floorIndex: 1,
+      enemyId: 'zone-boss',
+      characterLevel: 1,
+      role: 'boss',
+    });
+    expect(lowBoss.level).toBe(4);
+    expect(lowBoss.delta).toBe(3);
+    expect(lowBoss.frozenAtSpawn).toBe(true);
+    expect(lowBoss.threatBand).toBe('danger');
+    expect(lowBoss.threatHex).toBe('#FF2442');
+    expect(lowBoss.xpMult).toBe(1.45);
 
     // Clamp at level 1 when characterLevel is 1.
     for (let i = 0; i < 50; i++) {
@@ -146,6 +171,100 @@ describe('enemyLevelScaling', () => {
       expect(low.delta).toBe(low.level - 1);
       expect(low.threatBand).toBe(classifyRelativeThreat(low.level, 1).threatBand);
     }
+  });
+
+  test('computeLevelDeltaCombatModifiers returns exact balance table values for d = -4..+4 and monotonic curves', () => {
+    const expectedTable: readonly {
+      delta: number;
+      damageTakenMult: number;
+      xpMult: number;
+      threatBand: 'below' | 'even' | 'elevated' | 'danger';
+      threatHex: string;
+    }[] = [
+      { delta: -4, damageTakenMult: 1.2, xpMult: 0.35, threatBand: 'below', threatHex: '#8C96A4' },
+      { delta: -3, damageTakenMult: 1.2, xpMult: 0.55, threatBand: 'below', threatHex: '#8C96A4' },
+      { delta: -2, damageTakenMult: 1.14, xpMult: 0.72, threatBand: 'below', threatHex: '#8C96A4' },
+      { delta: -1, damageTakenMult: 1.07, xpMult: 0.86, threatBand: 'below', threatHex: '#8C96A4' },
+      { delta: 0, damageTakenMult: 1.0, xpMult: 1.0, threatBand: 'even', threatHex: '#F5F5F7' },
+      { delta: 1, damageTakenMult: 0.93, xpMult: 1.14, threatBand: 'elevated', threatHex: '#FFB347' },
+      { delta: 2, damageTakenMult: 0.86, xpMult: 1.28, threatBand: 'danger', threatHex: '#FF2442' },
+      { delta: 3, damageTakenMult: 0.8, xpMult: 1.45, threatBand: 'danger', threatHex: '#FF2442' },
+      { delta: 4, damageTakenMult: 0.72, xpMult: 1.55, threatBand: 'danger', threatHex: '#FF2442' },
+    ];
+
+    const playerLevel = 10;
+    const results = expectedTable.map((row) =>
+      computeLevelDeltaCombatModifiers(playerLevel + row.delta, playerLevel),
+    );
+
+    expect(results).toEqual(expectedTable);
+
+    // Floors and caps beyond -4..+4.
+    expect(computeLevelDeltaCombatModifiers(4, 10)).toEqual({
+      delta: -6,
+      damageTakenMult: 1.2,
+      xpMult: 0.35,
+      threatBand: 'below',
+      threatHex: '#8C96A4',
+    });
+    expect(computeLevelDeltaCombatModifiers(16, 10)).toEqual({
+      delta: 6,
+      damageTakenMult: 0.72,
+      xpMult: 1.55,
+      threatBand: 'danger',
+      threatHex: '#FF2442',
+    });
+
+    // Monotonicity across -4..+4: damageTakenMult non-increasing (strictly decreasing from -3..+4), xpMult strictly increasing.
+    for (let i = 1; i < results.length; i++) {
+      const prev = results[i - 1];
+      const cur = results[i];
+      expect(prev).toBeDefined();
+      expect(cur).toBeDefined();
+      if (prev && cur) {
+        expect(cur.damageTakenMult).toBeLessThanOrEqual(prev.damageTakenMult);
+        if (cur.delta >= -2) {
+          expect(cur.damageTakenMult).toBeLessThan(prev.damageTakenMult);
+        }
+        expect(cur.xpMult).toBeGreaterThan(prev.xpMult);
+      }
+    }
+  });
+
+  test('frozen spawnLevel stays fixed on mid-zone player level-up, shifting delta by -1', () => {
+    const spawn = rollEnemySpawnLevel({
+      seed: 42,
+      zoneId: 'foundry',
+      floorIndex: 3,
+      enemyId: 'boss-01',
+      characterLevel: 10,
+      role: 'boss',
+    });
+
+    // Boss spawns at 13 and remains frozen at 13 even if player levels up to 11.
+    expect(spawn.level).toBe(13);
+    expect(spawn.frozenAtSpawn).toBe(true);
+
+    const atSpawn = computeLevelDeltaCombatModifiers(spawn.level, 10);
+    expect(atSpawn).toEqual({
+      delta: 3,
+      damageTakenMult: 0.8,
+      xpMult: 1.45,
+      threatBand: 'danger',
+      threatHex: '#FF2442',
+    });
+
+    const afterLevelUp = computeLevelDeltaCombatModifiers(spawn.level, 11);
+    expect(afterLevelUp.delta).toBe(atSpawn.delta - 1);
+    expect(afterLevelUp.damageTakenMult).toBeGreaterThan(atSpawn.damageTakenMult);
+    expect(afterLevelUp.xpMult).toBeLessThan(atSpawn.xpMult);
+    expect(afterLevelUp).toEqual({
+      delta: 2,
+      damageTakenMult: 0.86,
+      xpMult: 1.28,
+      threatBand: 'danger',
+      threatHex: '#FF2442',
+    });
   });
 
   test('rollEnemySpawnLevel scales hpMult, damageMult, and xpMult monotonically with delta', () => {
