@@ -164,6 +164,7 @@ export interface HudSettingsSnapshot {
   readonly reducedMotion: boolean;
   readonly subtitles: boolean;
   readonly combatText: boolean;
+  readonly enemyNameplates: boolean;
   readonly textScale: number;
   readonly quality: HudQualityOption;
 }
@@ -525,6 +526,7 @@ export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnaps
     typeof value.settings.reducedMotion !== 'boolean' ||
     typeof value.settings.subtitles !== 'boolean' ||
     typeof value.settings.combatText !== 'boolean' ||
+    typeof value.settings.enemyNameplates !== 'boolean' ||
     !isFiniteNumber(value.settings.textScale) ||
     !isOneOf(value.settings.quality, HUD_QUALITY_OPTIONS)
   ) {

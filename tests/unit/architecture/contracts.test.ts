@@ -217,6 +217,7 @@ describe('cross-layer contract type guards', () => {
         reducedMotion: false,
         subtitles: true,
         combatText: true,
+        enemyNameplates: true,
         textScale: 1,
         quality: 'ultra',
       },

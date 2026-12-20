@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { fmtDelta, fmtNum, labelsFor, pct, STAGE_MARKS, STR } from '../../../src/game/hud/strings';
 
 describe('labelsFor', () => {
@@ -59,5 +60,7 @@ describe('number helpers', () => {
   test('strings: four text sizes, three volumes, no music slider', () => {
     expect(STR.settings.sizes.map((s) => s[0])).toEqual(['0.85', '1', '1.15', '1.3']);
     expect(JSON.stringify(STR.settings)).not.toMatch(/music/i);
+    expect(STR.settings.enemyNameplates).toBe('ENEMY NAMEPLATES (LEVEL & BARS)');
+    expect(DEFAULT_SETTINGS.enemyNameplates).toBe(true);
   });
 });

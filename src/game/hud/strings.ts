@@ -97,6 +97,7 @@ export const STR = {
     reducedMotion: 'Reduced motion',
     subtitles: 'Subtitles',
     combatText: 'Combat numbers & 3D event text',
+    enemyNameplates: 'ENEMY NAMEPLATES (LEVEL & BARS)',
     textSize: 'Text size',
     quality: 'Graphics quality',
     close: 'BACK',

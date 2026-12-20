@@ -26,6 +26,8 @@ export interface Settings {
   subtitles: boolean;
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
+  /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
+  enemyNameplates: boolean;
   textScale: number;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
@@ -184,6 +186,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   subtitles: true,
   combatText: true,
+  enemyNameplates: true,
   textScale: 1,
   quality: 'ultra',
 };

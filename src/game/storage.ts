@@ -15,6 +15,7 @@ const SettingsSchema = z.object({
   reducedMotion: z.boolean(),
   subtitles: z.boolean(),
   combatText: z.boolean().default(true),
+  enemyNameplates: z.boolean().default(true),
   textScale: z.number().min(0.5).max(2),
   quality: z.enum(['auto', 'minimal', 'low', 'mid', 'high', 'ultra']),
 });
