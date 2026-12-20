@@ -353,13 +353,13 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
       expect(el.querySelector(`[data-testid=roster-create-${i}]`)).not.toBeNull();
     }
 
-    // Fresh / empty roster shows BEGIN PROLOGUE // START CAMPAIGN
+    // Fresh / empty roster shows NEW GAME // ZONE 0 PROLOGUE
     const startBtn = el.querySelector('[data-testid=title-start]');
     const deployBtn = el.querySelector('[data-testid=title-deploy]');
     const settingsBtn = el.querySelector('[data-testid=title-settings]');
-    expect(startBtn?.textContent).toBe('BEGIN PROLOGUE // START CAMPAIGN');
+    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
-    expect(deployBtn?.textContent).toBe('QUICK DEPLOY // SECTOR I');
+    expect(deployBtn?.textContent).toBe('SKIP TO SECTOR I');
     expect(settingsBtn?.textContent).toBe('SETTINGS');
 
     // Clicking title-start calls startPrologue when provided
@@ -367,10 +367,10 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
     expect(startPrologue).toHaveBeenCalledTimes(1);
     expect(intents.flow).not.toHaveBeenCalled();
 
-    // Create a fresh Lv 1 unit in slot 0 -> still shows BEGIN PROLOGUE
+    // Create a fresh Lv 1 unit in slot 0 -> still shows NEW GAME // ZONE 0 PROLOGUE
     el.querySelector('[data-testid=roster-create-0]')?.click();
     el.querySelector('[data-testid=roster-create-confirm]')?.click();
-    expect(startBtn?.textContent).toBe('BEGIN PROLOGUE // START CAMPAIGN');
+    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
   });
 
@@ -383,12 +383,12 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
     doc.body.append(el);
 
     const startBtn = el.querySelector('[data-testid=title-start]');
-    expect(startBtn?.textContent).toBe('BEGIN PROLOGUE // START CAMPAIGN');
+    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
     startBtn?.click();
     expect(intents.flow).toHaveBeenCalledWith('start');
   });
 
-  test('shows CONTINUE CAMPAIGN // ENTER OUTPOST-04 for progressed slots and updates live when switching slots', () => {
+  test('shows CONTINUE // OUTPOST-04 for progressed slots and updates live when switching slots', () => {
     const storage = createMemoryStorage();
     let roster = loadRoster(storage);
     // Slot 0: fresh Lv 1, 0 clears
@@ -416,7 +416,7 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
     doc.body.append(el);
 
     const startBtn = el.querySelector('[data-testid=title-start]');
-    expect(startBtn?.textContent).toBe('CONTINUE CAMPAIGN // ENTER OUTPOST-04');
+    expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('continue');
 
     // Progressed slot launches via intents.flow('start'), not startPrologue
@@ -424,14 +424,14 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
     expect(intents.flow).toHaveBeenCalledWith('start');
     expect(startPrologue).not.toHaveBeenCalled();
 
-    // Selecting fresh slot 0 updates CTA back to BEGIN PROLOGUE
+    // Selecting fresh slot 0 updates CTA back to NEW GAME // ZONE 0 PROLOGUE
     el.querySelector('[data-testid=roster-select-0]')?.click();
-    expect(startBtn?.textContent).toBe('BEGIN PROLOGUE // START CAMPAIGN');
+    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
 
-    // Selecting progressed slot 1 switches CTA back to CONTINUE CAMPAIGN
+    // Selecting progressed slot 1 switches CTA back to CONTINUE // OUTPOST-04
     el.querySelector('[data-testid=roster-select-1]')?.click();
-    expect(startBtn?.textContent).toBe('CONTINUE CAMPAIGN // ENTER OUTPOST-04');
+    expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('continue');
   });
 
@@ -492,6 +492,10 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
     const el = banner.el as unknown as MiniElement;
     doc.body.append(el);
 
+    // Breathing room styles so banner never crowds the top header
+    expect(el.style.marginTop).toBe('14px');
+    expect(el.style.padding).toBe('12px 18px');
+
     // Initially hidden before update
     expect(el.hidden).toBe(true);
 
@@ -509,9 +513,11 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
     expect(el.hidden).toBe(false);
     expect(el.getAttribute('data-active')).toBe('true');
     expect(el.getAttribute('data-step')).toBe('move');
-    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe('PROLOGUE // STEP 1 OF 4');
+    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe(
+      'SECTOR I · ZONE 0 // STEP 1 OF 4',
+    );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'MOVE — WASD or Left-Click',
+      'MOVE FORWARD — WASD or Left-Click',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('13%');
 
@@ -526,8 +532,12 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
         prologueCompleted: false,
       }),
     );
-    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe('PROLOGUE // STEP 2 OF 4');
-    expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe('DASH — Press Space');
+    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe(
+      'SECTOR I · ZONE 0 // STEP 2 OF 4',
+    );
+    expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
+      'DASH — Press Space to Evade',
+    );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('25%');
 
     // Beat 3: COMBAT (0/3 -> 2/3)
@@ -539,9 +549,11 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
         prologueCompleted: false,
       }),
     );
-    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe('PROLOGUE // STEP 3 OF 4');
+    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe(
+      'SECTOR I · ZONE 0 // STEP 3 OF 4',
+    );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'COMBAT — Defeat 3 Training Drones (0/3)',
+      'ATTACK — Defeat 3 Hostiles (0/3)',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('50%');
 
@@ -554,7 +566,7 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
       }),
     );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'COMBAT — Defeat 3 Training Drones (2/3)',
+      'ATTACK — Defeat 3 Hostiles (2/3)',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('67%');
 
@@ -570,9 +582,11 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
         prologueCompleted: false,
       }),
     );
-    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe('PROLOGUE // STEP 4 OF 4');
+    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe(
+      'SECTOR I · ZONE 0 // STEP 4 OF 4',
+    );
     expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
-      'GEAR — Click or Press [E] to Pick Up & Equip',
+      'LOOT — Click or Press [E] to Pick Up & Equip White Gear',
     );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('87%');
 
@@ -586,8 +600,12 @@ describe('createPrologueBanner live onboarding HUD widget', () => {
         prologueCompleted: false,
       }),
     );
-    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe('PROLOGUE // FINAL OBJECTIVE');
-    expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe('ENTER OUTPOST-04');
+    expect(el.querySelector('[data-testid=prologue-step]')?.textContent).toBe(
+      'SECTOR I · ZONE 0 // FINAL OBJECTIVE',
+    );
+    expect(el.querySelector('[data-testid=prologue-headline]')?.textContent).toBe(
+      'PROCEED EAST — Enter Outpost-04 Hub',
+    );
     expect(el.querySelector('[data-testid=prologue-progress-fill]')?.style.width).toBe('100%');
 
     // Skip button fires callback

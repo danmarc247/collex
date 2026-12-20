@@ -116,9 +116,10 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(el, {
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    width: 'min(420px, calc(100vw - 32px))',
-    padding: '10px 14px',
+    gap: '10px',
+    width: 'min(440px, calc(100vw - 32px))',
+    marginTop: '14px',
+    padding: '12px 18px',
     background: 'rgba(5, 6, 8, 0.92)',
     border: '1px solid #3A3D45',
     borderLeft: '3px solid #18E0D0',

@@ -1101,7 +1101,8 @@ export function createHudSync(
               : EXIT_LOCKED_PROMPT
             : PROMPT_OBJS[near];
 
-      const place = placeName(run.scene, run.depth);
+      const inPrologueZone0 = Boolean(sim.prologue && !sim.prologue.prologueCompleted && run.scene !== 'hub');
+      const place = inPrologueZone0 ? 'ZONE 0 // PROLOGUE CORRIDOR' : placeName(run.scene, run.depth);
 
       if (inv.equipped !== lastEquipped) {
         lastEquipped = inv.equipped;
@@ -1468,7 +1469,7 @@ export function createHudSync(
       patchObj.ailments = cachedAilments;
       patchObj.skills = cachedSkills;
       patchObj.boss = cachedBoss;
-      patchObj.sectorClearance = cachedClearance;
+      patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;
       patchObj.proving = cachedProving;
       const pr = sim.prologue;
       patchObj.prologue =

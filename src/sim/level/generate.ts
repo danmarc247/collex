@@ -1486,3 +1486,10 @@ function topUpAreaSpawns(
     if (placed === 0) full[r.id] = 1;
   }
 }
+
+export {
+  buildPrologueCorridorLevel,
+  createPrologueGuaranteedWhiteDrop,
+  PROLOGUE_DEFAULT_SEED,
+  PROLOGUE_ZONE_ID,
+} from './prologueCorridor';

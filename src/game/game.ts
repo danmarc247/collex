@@ -29,12 +29,14 @@ import { summarize } from '../sim/summary';
 import {
   advancePrologueEvent,
   completePrologueHubBriefing,
+  deployPrologueZone0,
   deploySector1Zone,
   deploySector2Zone,
   getPrologueHudState,
   getSector2HudSnapshot,
   type PrologueHudState,
   type Sector2HudSnapshot,
+  spawnPrologueGuaranteedWhiteDrop,
   travelToSectorHub,
 } from '../sim/systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
@@ -317,12 +319,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
     },
     startPrologue: () => {
-      sim.prologue = createPrologueState({ skipPrologue: false });
       prologueDistanceMoved = 0;
       flow.send({ type: 'START' });
       void audio?.unlock();
-      void transitionWithPreload('PROLOGUE // SECTOR I CORRIDOR', () => {
-        deployToSector(sim, 'tenement');
+      void transitionWithPreload('SECTOR I // ZONE 0 PROLOGUE', () => {
+        deployPrologueZone0(sim);
       });
     },
     skipPrologue: () => {
@@ -576,8 +577,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         if (e.type === 'dodge') {
           advancePrologueEvent(sim, { type: 'dash', count: 1 });
         } else if (e.type === 'hit' && !e.player && e.killed) {
-          advancePrologueEvent(sim, { type: 'defeat_hostile', count: 1 });
-        } else if (e.type === 'pickup') {
+          const prevStep = sim.prologue?.step;
+          const nextPr = advancePrologueEvent(sim, { type: 'defeat_hostile', count: 1 });
+          if (prevStep !== 'pickup_and_equip' && nextPr.step === 'pickup_and_equip') {
+            spawnPrologueGuaranteedWhiteDrop(sim, e.x, e.z);
+          }
+        } else if (e.type === 'pickup' && e.what === 'item') {
           advancePrologueEvent(sim, { type: 'pickup_item' });
         } else if (e.type === 'level' && e.scene === 'hub') {
           advancePrologueEvent(sim, { type: 'enter_hub' });

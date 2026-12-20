@@ -206,13 +206,13 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   });
   applyStyles(deployBtn, {
     order: '2',
-    padding: '9px 14px',
+    padding: '8px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: '0.7rem',
     letterSpacing: '0.1em',
-    background: 'rgba(14, 16, 20, 0.85)',
-    border: '1px solid #3A3D45',
-    color: '#C8CBD2',
+    background: 'rgba(10, 12, 16, 0.72)',
+    border: '1px solid #2A2E36',
+    color: '#8C8C94',
   });
 
   const startBtn = ui.button(
@@ -234,14 +234,14 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     order: '1',
     gridColumn: '1 / -1',
     width: '100%',
-    padding: '13px 18px',
+    padding: '15px 20px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.875rem',
+    fontSize: '0.9375rem',
     fontWeight: '600',
-    letterSpacing: '0.14em',
+    letterSpacing: '0.16em',
     textTransform: 'uppercase',
-    background: 'rgba(24, 224, 208, 0.14)',
-    border: '1px solid #18E0D0',
+    background: 'rgba(24, 224, 208, 0.18)',
+    border: '2px solid #18E0D0',
     color: '#F5F5F7',
   });
 
@@ -253,13 +253,13 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   });
   applyStyles(settingsBtn, {
     order: '3',
-    padding: '9px 14px',
+    padding: '8px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
+    fontSize: '0.7rem',
     letterSpacing: '0.1em',
-    background: 'rgba(14, 16, 20, 0.85)',
-    border: '1px solid #3A3D45',
-    color: '#C8CBD2',
+    background: 'rgba(10, 12, 16, 0.72)',
+    border: '1px solid #2A2E36',
+    color: '#8C8C94',
   });
 
   const syncPrimaryCta = (slot: CharacterSlot | null) => {

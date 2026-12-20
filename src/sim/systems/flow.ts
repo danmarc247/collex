@@ -8,6 +8,11 @@ import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
 import { ITEM_SLOTS, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
 import { buildLevel } from '../level';
 import type { HubId } from '../level/hubs/types';
+import {
+  buildPrologueCorridorLevel,
+  createPrologueGuaranteedWhiteDrop,
+  PROLOGUE_DEFAULT_SEED,
+} from '../level/prologueCorridor';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
 import { deriveSeed } from '../rng';
@@ -49,7 +54,7 @@ import {
 } from './prologueOnboarding';
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter, setProvingMode } from './provingBay';
-import { addFriction, maxHpFor } from './rating';
+import { addFriction, maxHpFor, xpForLevel } from './rating';
 import {
   type AuthorizeOutpost3Result,
   authorizeFoundryTransit,
@@ -415,6 +420,46 @@ export function getPrologueHudState(sim: Sim): PrologueHudState {
     prompt: getPrologueHudPrompt(state),
     zone1Unlocked: isZone1UnlockedByPrologue(state),
   };
+}
+
+/**
+ * Starts a fresh Campaign Unit Level 1 run in the dedicated Zone 0 Prologue Corridor
+ * (corroded_noir tileset, exactly 3 trivial Lv 1 enemies, East Exit Gate to Outpost-04 Hub).
+ */
+export function deployPrologueZone0(sim: Sim, seed = PROLOGUE_DEFAULT_SEED): void {
+  const internal = sim as SimInternal;
+  const world = internal.world;
+  const r = run(world);
+  r.level = 1;
+  r.xp = 0;
+  r.xpNext = xpForLevel(1);
+  r.kills = 0;
+  r.streak = 0;
+  r.friction = 0;
+  r.compliance = 0;
+  r.sectorsCleared = 0;
+  r.bestDepth = 0;
+  r.flow = 'playing';
+  world.set(Run, r);
+
+  internal.prologue = createPrologueState({ skipPrologue: false });
+  refreshStats(internal);
+  const pe = internal.player;
+  if (pe) {
+    const h = pe.get(Health);
+    if (h) pe.set(Health, { hp: h.max, max: h.max });
+  }
+
+  const corridor = buildPrologueCorridorLevel(seed);
+  enterLevel(internal, corridor, 'tenement', 0);
+}
+
+/** Spawns the hard-coded White (T1 Common, 0-affix) gear drop at `(x, z)` when the 3rd Zone 0 hostile falls. */
+export function spawnPrologueGuaranteedWhiteDrop(sim: Sim, x: number, z: number): void {
+  const internal = sim as SimInternal;
+  const inv = inventory(internal.world);
+  const whiteGear = createPrologueGuaranteedWhiteDrop(inv.nextId++);
+  spawnDrops(internal, x, z, [{ what: 'item', amount: 1, tier: 1, item: whiteGear }]);
 }
 
 interface EquipmentSnapshot {
@@ -812,6 +857,11 @@ function exitTravel(sim: SimInternal): boolean {
       return extractSector2Zone(sim).ok;
     }
     return false;
+  }
+  if (sim.prologue && !sim.prologue.prologueCompleted) {
+    advancePrologueEvent(sim, { type: 'enter_hub' });
+    loadLevel(sim, 'hub', 0);
+    return true;
   }
   const to = nextStop(r.scene, r.depth);
   leaveSector(sim, true);
