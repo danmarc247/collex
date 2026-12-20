@@ -12,7 +12,9 @@ import {
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
   deleteCharacterSlot,
+  exportRosterBackupJson,
   getActiveSlot,
+  importRosterBackupJson,
   loadRoster,
   MAX_CALLSIGN_LENGTH,
   MAX_CHARACTER_SLOTS,
@@ -377,6 +379,9 @@ function createTitleRosterSection(
   let pendingDeleteSlot: number | null = null;
   let draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
   let draftProfile: ChassisProfileId = DEFAULT_CHASSIS_PROFILE;
+  let backupMode: 'export' | 'import' | null = null;
+  let backupText = '';
+  let backupStatus: { text: string; tone: 'ok' | 'error' } | null = null;
 
   const section = h('section', {
     class: 'title-roster',
@@ -768,6 +773,259 @@ function createTitleRosterSection(
 
       creator.append(creatorTitle, callsignRow, profileRow, confirmRow);
       nodes.push(creator);
+    }
+
+    const backupStatusEl = h('span', {
+      class: 'title-roster-backup-status',
+      'data-testid': 'roster-backup-status',
+      role: 'status',
+      text: backupStatus ? backupStatus.text : '',
+    });
+    applyStyles(backupStatusEl, {
+      fontSize: '0.6875rem',
+      letterSpacing: '0.08em',
+      color: backupStatus?.tone === 'error' ? '#FF2442' : '#18E0D0',
+    });
+
+    const exportBackupBtn = ui.button(
+      'EXPORT BACKUP',
+      () => {
+        const serialized = exportRosterBackupJson();
+        pendingCreateSlot = null;
+        pendingDeleteSlot = null;
+        backupMode = 'export';
+        backupText = serialized;
+        backupStatus = { text: 'BACKUP READY', tone: 'ok' };
+        if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+          void navigator.clipboard
+            .writeText(serialized)
+            .then(() => {
+              backupStatus = { text: 'BACKUP COPIED', tone: 'ok' };
+              render();
+            })
+            .catch(() => {
+              // Clipboard unavailable or denied: textarea remains ready to copy/download.
+            });
+        }
+        render();
+      },
+      {
+        key: 'roster:backup:export',
+        testid: 'roster-export-json',
+        cls: 'btn-small',
+        label: 'Export roster JSON backup',
+      },
+    );
+    applyStyles(exportBackupBtn, {
+      padding: '4px 8px',
+      fontSize: '0.6875rem',
+      letterSpacing: '0.08em',
+      background: 'rgba(10, 12, 16, 0.72)',
+      border: '1px solid #2A2E36',
+      color: '#8C8C94',
+    });
+
+    const importBackupBtn = ui.button(
+      'IMPORT BACKUP',
+      () => {
+        pendingCreateSlot = null;
+        pendingDeleteSlot = null;
+        backupMode = backupMode === 'import' ? null : 'import';
+        backupText = '';
+        backupStatus = null;
+        render();
+      },
+      {
+        key: 'roster:backup:import',
+        testid: 'roster-import-json',
+        cls: 'btn-small',
+        label: 'Import roster JSON backup',
+      },
+    );
+    applyStyles(importBackupBtn, {
+      padding: '4px 8px',
+      fontSize: '0.6875rem',
+      letterSpacing: '0.08em',
+      background: 'rgba(10, 12, 16, 0.72)',
+      border: '1px solid #2A2E36',
+      color: '#8C8C94',
+    });
+
+    const backupActions = h(
+      'div',
+      { class: 'title-roster-backup-actions' },
+      exportBackupBtn,
+      importBackupBtn,
+    );
+    applyStyles(backupActions, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '6px',
+    });
+
+    const rosterFooter = h('div', { class: 'title-roster-footer' }, backupStatusEl, backupActions);
+    applyStyles(rosterFooter, {
+      display: 'flex',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: '8px',
+      paddingTop: '6px',
+      borderTop: '1px solid #1E2128',
+    });
+    nodes.push(rosterFooter);
+
+    if (backupMode !== null) {
+      const panel = h('div', {
+        class: 'title-roster-backup-panel',
+        'data-testid': 'roster-backup-panel',
+      });
+      applyStyles(panel, {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        padding: '8px',
+        background: '#000000',
+        border: '1px solid #2A2E36',
+      });
+
+      const panelTitle = h('div', {
+        text: backupMode === 'export' ? 'ROSTER BACKUP JSON' : 'PASTE ROSTER BACKUP JSON',
+      });
+      applyStyles(panelTitle, {
+        color: '#18E0D0',
+        fontSize: '0.6875rem',
+        letterSpacing: '0.1em',
+      });
+
+      const textarea = h('textarea', {
+        rows: '4',
+        'data-testid': 'roster-backup-textarea',
+        'aria-label': 'Roster backup JSON',
+      });
+      (textarea as HTMLTextAreaElement).value = backupText;
+      if (backupMode === 'export') {
+        textarea.setAttribute('readonly', 'true');
+      } else {
+        textarea.addEventListener('input', () => {
+          backupText = (textarea as HTMLTextAreaElement).value;
+        });
+      }
+      applyStyles(textarea, {
+        width: '100%',
+        background: '#0A0A0C',
+        border: '1px solid #3A3D45',
+        color: '#F5F5F7',
+        fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+        fontSize: '0.6875rem',
+        padding: '6px 8px',
+        resize: 'vertical',
+      });
+
+      const panelControls = h('div');
+      applyStyles(panelControls, {
+        display: 'flex',
+        justifyContent: 'flex-end',
+        gap: '6px',
+      });
+
+      if (backupMode === 'export') {
+        const downloadBtn = ui.button(
+          'DOWNLOAD JSON',
+          () => {
+            if (
+              typeof Blob !== 'undefined' &&
+              typeof URL !== 'undefined' &&
+              typeof URL.createObjectURL === 'function'
+            ) {
+              const blob = new Blob([backupText], { type: 'application/json' });
+              const href = URL.createObjectURL(blob);
+              const link = h('a', { href, download: 'collex-roster-backup.json' });
+              link.click();
+              if (typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(href);
+              }
+              backupStatus = { text: 'BACKUP DOWNLOADED', tone: 'ok' };
+              render();
+            }
+          },
+          {
+            key: 'roster:backup:download',
+            testid: 'roster-backup-download',
+            cls: 'btn-small',
+          },
+        );
+        applyStyles(downloadBtn, {
+          padding: '4px 8px',
+          fontSize: '0.6875rem',
+          borderColor: '#18E0D0',
+        });
+        const closeBtn = ui.button(
+          'CLOSE',
+          () => {
+            backupMode = null;
+            render();
+          },
+          {
+            key: 'roster:backup:close',
+            testid: 'roster-backup-close',
+            cls: 'btn-small',
+          },
+        );
+        applyStyles(closeBtn, {
+          padding: '4px 8px',
+          fontSize: '0.6875rem',
+        });
+        panelControls.append(downloadBtn, closeBtn);
+      } else {
+        const restoreBtn = ui.button(
+          'RESTORE',
+          () => {
+            try {
+              const restored = importRosterBackupJson(backupText);
+              roster = restored.roster;
+              backupMode = null;
+              backupText = '';
+              backupStatus = { text: 'BACKUP RESTORED', tone: 'ok' };
+              render();
+            } catch {
+              backupStatus = { text: 'INVALID BACKUP JSON', tone: 'error' };
+              render();
+            }
+          },
+          {
+            key: 'roster:backup:restore',
+            testid: 'roster-import-confirm',
+            cls: 'btn-small btn-on',
+          },
+        );
+        applyStyles(restoreBtn, {
+          padding: '4px 8px',
+          fontSize: '0.6875rem',
+          borderColor: '#18E0D0',
+        });
+        const cancelBtn = ui.button(
+          'CANCEL',
+          () => {
+            backupMode = null;
+            backupText = '';
+            render();
+          },
+          {
+            key: 'roster:backup:cancel',
+            testid: 'roster-import-cancel',
+            cls: 'btn-small',
+          },
+        );
+        applyStyles(cancelBtn, {
+          padding: '4px 8px',
+          fontSize: '0.6875rem',
+        });
+        panelControls.append(restoreBtn, cancelBtn);
+      }
+
+      panel.append(panelTitle, textarea, panelControls);
+      nodes.push(panel);
     }
 
     section.replaceChildren(...nodes);

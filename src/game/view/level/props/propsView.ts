@@ -41,6 +41,14 @@ export interface PropOverride {
 
 /** Metres added to a prop's bounding radius, so nothing pops at the screen edge. */
 const CULL_MARGIN = 1;
+/** Extra frustum margin so off-screen props whose ~1.7m key-light shadows enter view stay drawn. */
+const SHADOW_CAST_MARGIN = 2.5;
+/**
+ * Cap the unconditional focus-circle retention radius so widening the key-light shadow box
+ * (36m halfSize -> 56m reach) does not pull hundreds of off-screen props behind the camera.
+ * Props beyond this radius are still kept whenever they (or their shadow) intersect the frustum.
+ */
+const MAX_FOCUS_SHADOW_RADIUS = 22;
 const RUBBLE_OVERLAY_CAPACITY = 256;
 
 function buildRubbleOverlayGeometry(): THREE.BufferGeometry {
@@ -102,7 +110,7 @@ export function createProps(
     if (!ov) ownedGeos.push(geo);
     const mesh = new THREE.InstancedMesh(geo, ov ? ov.material : material, list.length);
     mesh.name = `prop-${kind}`;
-    mesh.castShadow = true;
+    mesh.castShadow = kind !== 'rubble';
     mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const home = new Float32Array(list.length * 16);
@@ -172,12 +180,15 @@ export function createProps(
   /** Writes the shown slots of a batch into its instance buffer, front-packed. */
   const write = (b: KindBatch) => {
     const out = b.mesh.instanceMatrix.array;
-    for (let i = 0; i < b.shown.length; i++) {
-      const from = (b.shown[i] ?? 0) * 16;
-      for (let k = 0; k < 16; k++) out[i * 16 + k] = b.home[from + k] ?? 0;
+    const home = b.home;
+    const shown = b.shown;
+    for (let i = 0; i < shown.length; i++) {
+      const from = (shown[i] as number) * 16;
+      const to = i * 16;
+      for (let k = 0; k < 16; k++) out[to + k] = home[from + k] as number;
     }
-    b.mesh.count = b.shown.length;
-    b.mesh.visible = b.shown.length > 0;
+    b.mesh.count = shown.length;
+    b.mesh.visible = shown.length > 0;
     b.mesh.instanceMatrix.needsUpdate = true;
   };
 
@@ -219,11 +230,13 @@ export function createProps(
       camera.updateMatrixWorld();
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
+      const focusShadowRadius = Math.min(shadowRadius, MAX_FOCUS_SHADOW_RADIUS);
       let total = 0;
       for (const b of batches) {
         next.length = 0;
-        const reach = shadowRadius + b.radius;
-        sphere.radius = b.radius + CULL_MARGIN;
+        const reach = focusShadowRadius + b.radius;
+        const reachSq = reach * reach;
+        sphere.radius = b.radius + CULL_MARGIN + SHADOW_CAST_MARGIN;
         for (let slot = 0; slot < b.props.length; slot++) {
           const propIndex = b.props[slot] ?? -1;
           if (alive[propIndex] !== 1) continue;
@@ -231,7 +244,7 @@ export function createProps(
           const z = b.home[slot * 16 + 14] ?? 0;
           const dx = x - focusX;
           const dz = z - focusZ;
-          if (dx * dx + dz * dz > reach * reach) {
+          if (dx * dx + dz * dz > reachSq) {
             sphere.center.set(x, b.centerY, z);
             if (!frustum.intersectsSphere(sphere)) continue;
           }
@@ -241,7 +254,8 @@ export function createProps(
         let same = next.length === b.shown.length;
         for (let i = 0; same && i < next.length; i++) same = next[i] === b.shown[i];
         if (same) continue;
-        b.shown = next.slice();
+        b.shown.length = next.length;
+        for (let i = 0; i < next.length; i++) b.shown[i] = next[i] as number;
         write(b);
       }
       drawn = total;

@@ -9,10 +9,10 @@
 - [x] 2.3 Implement boss power-dip and vignette pulse handling in renderer / post-processing pipeline.
 
 ## 3. Audible Foley & Future-Ready Music Loop Hook
-- [ ] 3.1 Implement procedural foley escalation in `src/engine/audio/` (sub-bass hum, hydraulic thuds, vent pressure, metallic creaks).
-- [ ] 3.2 Implement boss arrival alarm klaxon and bass pressure swell foley triggers.
+- [x] 3.1 Implement procedural foley escalation in `src/engine/audio/` (sub-bass hum, hydraulic thuds, vent pressure, metallic creaks).
+- [x] 3.2 Implement boss arrival alarm klaxon and bass pressure swell foley triggers.
 - [x] 3.3 Expose `MusicIntensityHook` and `MusicLoopDriver` interface in `src/engine/audio/api.ts` with default no-op behavior.
 
 ## 4. Verification & Testing
-- [ ] 4.1 Run unit tests and browser tests (`npm run verify`) to ensure zero regression and correct test coverage.
+- [x] 4.1 Run unit tests and browser tests (`npm run verify`) to ensure zero regression and correct test coverage.
 - [x] 4.2 Validate OpenSpec change (`npx openspec validate zone-tension-escalation-and-boss-climax --strict`).

@@ -4,7 +4,7 @@
  * tests can build the same graph on an OfflineAudioContext.
  */
 import type { SimEvent } from '../../shared/protocol';
-import type { LevelLight, Theme, Zone } from '../../shared/worldVocab';
+import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 import { flickerLevel, flickerStruck } from '../flicker';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';
@@ -17,7 +17,7 @@ import {
   THEME_ZONE,
   zoneWeights,
 } from './layers';
-import type { SoundDef } from './sounds';
+import type { SoundDef, TensionCue } from './sounds';
 import {
   EVENT_SOUNDS,
   eventKeys,
@@ -25,6 +25,8 @@ import {
   LIGHT_HUMS,
   lightIsHeard,
   SOUNDS,
+  TENSION_SOUNDS,
+  tensionCueForTransition,
   throwFor,
   UI_SOUNDS,
 } from './sounds';
@@ -127,6 +129,8 @@ export class AudioEngineCore implements AudioEngine {
   private lastLightTick = -1;
   private menu = false;
   private char: ZoneCharacter;
+  private lastTensionBand: TensionBand | null = null;
+  private lastBossPhase: BossPhase = 1;
 
   constructor(deps: EngineDeps) {
     this.deps = deps;
@@ -299,6 +303,8 @@ export class AudioEngineCore implements AudioEngine {
     this.lights = lights;
     this.lightTimer = Number.POSITIVE_INFINITY;
     this.lastLightTick = -1;
+    this.lastTensionBand = null;
+    this.lastBossPhase = 1;
     for (const v of this.lightVoices) this.releaseLight(v);
   }
 
@@ -381,6 +387,8 @@ export class AudioEngineCore implements AudioEngine {
         }
       }
 
+      this.frameCount.delete(TENSION_SOUNDS.escalate);
+      this.frameCount.delete(TENSION_SOUNDS.boss_klaxon);
       this.updateLights(listener, dt, now);
       this.warmBuffers(3);
     } catch {
@@ -421,6 +429,48 @@ export class AudioEngineCore implements AudioEngine {
     }
   }
 
+  /**
+   * Triggers a procedural zone-tension foley cue (`escalate` or `boss_klaxon`).
+   * Safe no-op when disposed, locked, paused, or muted (`?test=1` / zero master or effects gain).
+   * Respects `SoundDef.maxPerFrame` and `SoundDef.minGapTicks` rate limits.
+   */
+  playTensionCue(cue: TensionCue, listener: ListenerState | null = null): boolean {
+    if (
+      this.disposed ||
+      !this._unlocked ||
+      this.paused ||
+      this.volumes.master <= 0 ||
+      this.volumes.effects <= 0
+    ) {
+      return false;
+    }
+    const soundName = TENSION_SOUNDS[cue];
+    if (!soundName) return false;
+    try {
+      const delayThrow = cue === 'boss_klaxon' ? 1.5 : 1;
+      return this.play(soundName, listener, undefined, undefined, delayThrow);
+    } catch {
+      this.errors++;
+      return false;
+    }
+  }
+
+  /**
+   * Observes a zone tension band and boss phase update, firing the appropriate procedural
+   * escalation or boss-arrival klaxon cue only on upward band transitions or boss phase shifts.
+   */
+  notifyTensionState(
+    band: TensionBand,
+    bossPhase: BossPhase = 1,
+    listener: ListenerState | null = null,
+  ): boolean {
+    const cue = tensionCueForTransition(this.lastTensionBand, band, this.lastBossPhase, bossPhase);
+    this.lastTensionBand = band;
+    this.lastBossPhase = bossPhase;
+    if (!cue) return false;
+    return this.playTensionCue(cue, listener);
+  }
+
   setPaused(paused: boolean): void {
     if (this.disposed) return;
     this.paused = paused;
@@ -459,6 +509,8 @@ export class AudioEngineCore implements AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     this._unlocked = false;
+    this.lastTensionBand = null;
+    this.lastBossPhase = 1;
     for (const v of this.voices.values()) this.stopLayer(v);
     this.voices.clear();
     for (const v of this.oneShots) stopSafely(v.src);

@@ -7,13 +7,19 @@ import {
   type FloatTextEntry,
   type FrameInfo,
   type HudActionIntent,
+  type HudCurrenciesView,
+  type HudPromptView,
   type HudReadonlySnapshot,
+  type HudVitalsView,
   isFeedbackCue,
   isFeedbackOptions,
   isFloatTextEntry,
   isFrameInfo,
   isHudActionIntent,
+  isHudCurrenciesView,
+  isHudPromptView,
   isHudReadonlySnapshot,
+  isHudVitalsView,
   isLootLabelEntry,
   isNarratorContract,
   isStoryDialogSnapshot,
@@ -57,6 +63,24 @@ describe('src/game/contracts/index.ts boundary invariants', () => {
     for (const spec of specifiers) {
       expect(spec).not.toMatch(/(^|\/)(hud|view|story)(\/|$)/);
       expect(spec).not.toMatch(/^three(\/|$)/);
+    }
+  });
+
+  test('routed HUD modules consume read-only view contracts without direct src/sim imports', () => {
+    const routedModules = [
+      { path: 'src/game/hud/bars.ts', contract: 'HudVitalsView' },
+      { path: 'src/game/hud/currencies.ts', contract: 'HudCurrenciesView' },
+      { path: 'src/game/hud/prompt.ts', contract: 'HudPromptView' },
+    ] as const;
+
+    for (const mod of routedModules) {
+      const modCode = stripComments(readFileSync(join(ROOT, mod.path), 'utf8'));
+      const specifiers = [...modCode.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
+      expect(specifiers, `${mod.path} should import contracts from ../contracts`).toContain('../contracts');
+      expect(modCode, `${mod.path} should reference ${mod.contract}`).toContain(mod.contract);
+      for (const spec of specifiers) {
+        expect(spec, `${mod.path} must not directly import from src/sim`).not.toMatch(/(^|\/)sim(\/|$)/);
+      }
     }
   });
 });
@@ -225,6 +249,9 @@ describe('cross-layer contract type guards', () => {
     };
 
     expect(isHudReadonlySnapshot(snapshot)).toBe(true);
+    expect(isHudVitalsView(snapshot)).toBe(true);
+    expect(isHudCurrenciesView(snapshot)).toBe(true);
+    expect(isHudPromptView(snapshot)).toBe(true);
     expect(isHudReadonlySnapshot({ ...snapshot, flow: 'broken' })).toBe(false);
     expect(isHudReadonlySnapshot({ ...snapshot, scene: 'unknown' })).toBe(false);
     expect(isHudReadonlySnapshot({ ...snapshot, hp: Number.NaN })).toBe(false);
@@ -232,5 +259,45 @@ describe('cross-layer contract type guards', () => {
     expect(isHudReadonlySnapshot({ ...snapshot, settings: { ...snapshot.settings, quality: 'bad' } })).toBe(
       false,
     );
+  });
+
+  test('isHudVitalsView, isHudCurrenciesView, and isHudPromptView validate read-only HUD view slices', () => {
+    const vitals: HudVitalsView = {
+      hp: 80,
+      hpMax: 100,
+      energy: 50,
+      energyMax: 100,
+      compliance: 30,
+      friction: 15,
+      decay: 0.2,
+      character: { level: 4 },
+    };
+    expect(isHudVitalsView(vitals)).toBe(true);
+    expect(isHudVitalsView({ ...vitals, character: undefined })).toBe(true);
+    expect(isHudVitalsView({ ...vitals, hp: Number.NaN })).toBe(false);
+    expect(isHudVitalsView({ ...vitals, character: { level: '4' } })).toBe(false);
+    expect(isHudVitalsView(null)).toBe(false);
+
+    const currencies: HudCurrenciesView = {
+      currencies: { scrip: 250, tape: 12, redactions: 2 },
+      stims: 3,
+      scene: 'tenement',
+      place: 'TENEMENT ROW',
+      depth: 2,
+      streak: 5,
+    };
+    expect(isHudCurrenciesView(currencies)).toBe(true);
+    expect(isHudCurrenciesView({ ...currencies, scene: 'invalid' })).toBe(false);
+    expect(isHudCurrenciesView({ ...currencies, currencies: { scrip: 1, tape: 2 } })).toBe(false);
+    expect(isHudCurrenciesView({ ...currencies, stims: Number.POSITIVE_INFINITY })).toBe(false);
+    expect(isHudCurrenciesView(undefined)).toBe(false);
+
+    const promptActive: HudPromptView = { prompt: { station: 'merchant', text: 'F Requisition' } };
+    const promptEmpty: HudPromptView = { prompt: null };
+    expect(isHudPromptView(promptActive)).toBe(true);
+    expect(isHudPromptView(promptEmpty)).toBe(true);
+    expect(isHudPromptView({ prompt: { station: 'unknown', text: 'F Open' } })).toBe(false);
+    expect(isHudPromptView({ prompt: { station: 'merchant', text: 123 } })).toBe(false);
+    expect(isHudPromptView({})).toBe(false);
   });
 });

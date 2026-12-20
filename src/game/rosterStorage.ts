@@ -12,8 +12,12 @@ import {
 export const MAX_CHARACTER_SLOTS = 6;
 /** Versioned localStorage key for the 6-slot character roster. */
 export const ROSTER_STORAGE_KEY = 'collex.roster.v1';
+/** Versioned localStorage key for the account-wide shared ledger. */
+export const ACCOUNT_LEDGER_STORAGE_KEY = 'collex.account.ledger.v1';
 /** Envelope schema version for early-dev adaptive schema validation. */
 export const ROSTER_SCHEMA_VERSION = 1;
+/** Backup envelope version for full roster + shared account ledger JSON exports. */
+export const ROSTER_BACKUP_VERSION = 1;
 export const DEFAULT_CHARACTER_CALLSIGN = 'K-04';
 export const DEFAULT_CHASSIS_PROFILE: ChassisProfileId = 'vanguard_breacher';
 export const MAX_CALLSIGN_LENGTH = 24;
@@ -42,6 +46,19 @@ export interface CharacterRosterState {
   activeSlotIndex: number | null;
   slots: (CharacterSlot | null)[];
   schemaWarning?: string;
+}
+
+export interface SharedAccountLedger {
+  sharedScrip: number;
+  sharedTape: number;
+  sharedRedactions: number;
+  unlockedCodexIds: string[];
+}
+
+export interface RosterBackupPayload {
+  version: number;
+  roster: CharacterRosterState;
+  ledger: SharedAccountLedger;
 }
 
 export interface CreateCharacterOptions {
@@ -99,6 +116,19 @@ const RosterEnvelopeSchema = z
   .refine((env) => env.slots.every((slot, idx) => slot === null || slot.slotIndex === idx), {
     message: 'slot.slotIndex must match its array index',
   });
+
+export const SharedAccountLedgerSchema: z.ZodType<SharedAccountLedger> = z.object({
+  sharedScrip: z.number().int().min(0),
+  sharedTape: z.number().int().min(0),
+  sharedRedactions: z.number().int().min(0),
+  unlockedCodexIds: z.array(z.string().trim().min(1).max(128)),
+});
+
+const RosterBackupSchema = z.object({
+  version: z.literal(ROSTER_BACKUP_VERSION),
+  roster: RosterEnvelopeSchema,
+  ledger: SharedAccountLedgerSchema,
+});
 
 function getDefaultLocalStorage(): RosterStorageLike | null {
   try {
@@ -537,5 +567,143 @@ export function importRosterJson(json: string): CharacterRosterState {
     schemaVersion: ROSTER_SCHEMA_VERSION,
     activeSlotIndex,
     slots,
+  };
+}
+
+function normalizeNonNegativeInt(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
+}
+
+function normalizeAccountLedger(ledger: SharedAccountLedger): SharedAccountLedger {
+  const seen = new Set<string>();
+  const unlockedCodexIds: string[] = [];
+  for (const rawId of ledger.unlockedCodexIds) {
+    const trimmed = rawId.trim().slice(0, 128);
+    if (trimmed.length > 0 && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      unlockedCodexIds.push(trimmed);
+    }
+  }
+  return {
+    sharedScrip: normalizeNonNegativeInt(ledger.sharedScrip),
+    sharedTape: normalizeNonNegativeInt(ledger.sharedTape),
+    sharedRedactions: normalizeNonNegativeInt(ledger.sharedRedactions),
+    unlockedCodexIds,
+  };
+}
+
+/** Creates an empty account-wide shared ledger. */
+export function createEmptyAccountLedger(): SharedAccountLedger {
+  return {
+    sharedScrip: 0,
+    sharedTape: 0,
+    sharedRedactions: 0,
+    unlockedCodexIds: [],
+  };
+}
+
+/** Loads the account-wide shared ledger from localStorage (Node/SSR safe and resilient to corrupt payloads). */
+export function loadAccountLedger(storage?: RosterStorageLike | null): SharedAccountLedger {
+  const target = storage === undefined ? getDefaultLocalStorage() : storage;
+  if (!target) {
+    return createEmptyAccountLedger();
+  }
+
+  let raw: string | null = null;
+  try {
+    raw = target.getItem(ACCOUNT_LEDGER_STORAGE_KEY);
+  } catch {
+    return createEmptyAccountLedger();
+  }
+
+  if (raw === null || raw.trim() === '') {
+    return createEmptyAccountLedger();
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(raw);
+  } catch {
+    return createEmptyAccountLedger();
+  }
+
+  const parsed = SharedAccountLedgerSchema.safeParse(parsedJson);
+  if (!parsed.success) {
+    return createEmptyAccountLedger();
+  }
+
+  return normalizeAccountLedger(parsed.data);
+}
+
+/** Persists the account-wide shared ledger under its versioned localStorage key. */
+export function saveAccountLedger(
+  ledger: SharedAccountLedger,
+  storage?: RosterStorageLike | null,
+): SharedAccountLedger {
+  const normalized = normalizeAccountLedger(ledger);
+  const target = storage === undefined ? getDefaultLocalStorage() : storage;
+  if (target) {
+    try {
+      target.setItem(ACCOUNT_LEDGER_STORAGE_KEY, JSON.stringify(normalized));
+    } catch {
+      // Blocked storage or quota exceeded: keep operating cleanly in memory.
+    }
+  }
+  return normalized;
+}
+
+/** Resets the persisted shared account ledger to zero balances and empty codex unlocks. */
+export function resetAccountLedger(storage?: RosterStorageLike | null): SharedAccountLedger {
+  return saveAccountLedger(createEmptyAccountLedger(), storage);
+}
+
+/** Serializes the full 6-slot roster and shared account ledger into a versioned JSON backup string. */
+export function exportRosterBackupJson(storage?: RosterStorageLike | null): string {
+  const payload: RosterBackupPayload = {
+    version: ROSTER_BACKUP_VERSION,
+    roster: normalizeRosterShape(loadRoster(storage)),
+    ledger: loadAccountLedger(storage),
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * Strictly validates and restores a versioned JSON backup containing both the 6-slot roster
+ * and the shared account ledger. Rejects malformed or incompatible payloads without mutating
+ * existing persisted state.
+ */
+export function importRosterBackupJson(
+  rawJson: string,
+  storage?: RosterStorageLike | null,
+): RosterBackupPayload {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rawJson);
+  } catch {
+    throw new Error('Invalid roster backup JSON');
+  }
+
+  const parsed = RosterBackupSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error('Incompatible roster backup schema');
+  }
+
+  const slots = parsed.data.roster.slots.map((slot) => (slot ? cloneSlot(slot) : null));
+  const activeSlotIndex = normalizeActiveSlotIndex(slots, parsed.data.roster.activeSlotIndex);
+  const nextRoster: CharacterRosterState = {
+    schemaVersion: ROSTER_SCHEMA_VERSION,
+    activeSlotIndex,
+    slots,
+  };
+  const nextLedger = normalizeAccountLedger(parsed.data.ledger);
+
+  const persistedRoster = persistRoster(nextRoster, storage);
+  const persistedLedger = saveAccountLedger(nextLedger, storage);
+
+  return {
+    version: ROSTER_BACKUP_VERSION,
+    roster: persistedRoster,
+    ledger: persistedLedger,
   };
 }

@@ -1,8 +1,10 @@
 /** Health and energy bars (bottom-left) plus the two thin opposed meters (compliance, friction). */
+import type { HudVitalsView } from '../contracts';
 import { h, setAttr, setStyle, setText } from './dom';
 import type { Part } from './part';
-import type { HudState } from './state';
 import { labelsFor, pct } from './strings';
+
+export type VitalsPart = Omit<Part, 'update'> & { update(s: HudVitalsView): void };
 
 const BARS_LEVEL_STYLE_TESTID = 'bars-level-style';
 
@@ -68,7 +70,7 @@ function bar(testid: string, cls: string) {
   return { el, label, num, fill, track };
 }
 
-export function createBars(): Part {
+export function createBars(): VitalsPart {
   const level = h('span', {
     class: 'bar-level mono',
     'data-testid': 'hud-player-level',
@@ -91,7 +93,7 @@ export function createBars(): Part {
   };
   return {
     el,
-    update(s: HudState) {
+    update(s: HudVitalsView) {
       const playerLevel = Number.isFinite(s.character?.level)
         ? Math.max(1, Math.floor(s.character?.level ?? 1))
         : 1;
@@ -105,7 +107,7 @@ export function createBars(): Part {
 }
 
 /** Two thin meters grow from the middle in opposite directions: compliance to the left, friction to the right. */
-export function createMeters(): Part {
+export function createMeters(): VitalsPart {
   const cLabel = h('span', { class: 'meter-label' });
   const fLabel = h('span', { class: 'meter-label' });
   const cNum = h('span', { class: 'meter-num' });
@@ -130,7 +132,7 @@ export function createMeters(): Part {
   );
   return {
     el,
-    update(s) {
+    update(s: HudVitalsView) {
       const l = labelsFor(s.decay);
       setText(cLabel, l.compliance);
       setText(fLabel, l.friction);

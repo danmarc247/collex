@@ -4,7 +4,7 @@
  * normalized, and played at `gain` relative to the reference sound `hit` (gain 1).
  */
 import type { SimEvent } from '../../shared/protocol';
-import type { LevelLight } from '../../shared/worldVocab';
+import type { BossPhase, LevelLight, TensionBand } from '../../shared/worldVocab';
 import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
 
@@ -998,6 +998,100 @@ export const SOUNDS: Record<string, SoundDef> = {
     maxPerFrame: 2,
     maxDist: 14,
   },
+  // --- zone tension & boss climax ---------------------------------------------------------------
+  tensionEscalate: {
+    layers: [
+      // Low metallic generator hum + relay pulse stepping up a tension band.
+      z({
+        freq: 72,
+        attack: 0.04,
+        sustain: 0.22,
+        release: 0.36,
+        shape: 2,
+        slide: 0.8,
+        filter: -380,
+        volume: 0.85,
+      }),
+      z(
+        {
+          freq: 460,
+          attack: 0.005,
+          sustain: 0.05,
+          release: 0.14,
+          shape: 5,
+          bitCrush: 0.25,
+          filter: -2200,
+          volume: 0.55,
+        },
+        0.03,
+        0.55,
+      ),
+      n(
+        { color: 'brown', dur: 0.45, attack: 0.015, release: 0.4, filter: bp(220, 2.2), sweep: 0.65 },
+        0,
+        0.7,
+      ),
+      n(
+        { color: 'pink', dur: 0.32, attack: 0.06, release: 0.24, filter: bp(1650, 4.5), sweep: 1.35 },
+        0.05,
+        0.35,
+      ),
+    ],
+    gain: 0.65,
+    pitchVar: 0.03,
+    reverb: 0.55,
+    delay: 0.35,
+    maxPerFrame: 1,
+    minGapTicks: 20,
+  },
+  bossArrivalKlaxon: {
+    layers: [
+      // Industrial warning klaxon + dissonant brassy harmonic + deep sub-bass pressure swell.
+      z(
+        {
+          freq: 440,
+          attack: 0.02,
+          sustain: 0.34,
+          release: 0.14,
+          shape: 2,
+          slide: -1.8,
+          tremolo: 0.35,
+          repeatTime: 0.18,
+          filter: -2800,
+          volume: 0.95,
+        },
+        0,
+        0.9,
+      ),
+      z(
+        {
+          freq: 311,
+          attack: 0.03,
+          sustain: 0.36,
+          release: 0.18,
+          shape: 5,
+          slide: -1.2,
+          filter: -1900,
+          volume: 0.75,
+        },
+        0.04,
+        0.65,
+      ),
+      z({ freq: 52, attack: 0.18, sustain: 0.55, release: 0.65, shape: 0, slide: -0.6, volume: 1 }, 0, 1),
+      n({ color: 'brown', dur: 1.35, attack: 0.14, release: 1.1, filter: lp(320), sweep: 0.35 }, 0, 0.95),
+      n(
+        { color: 'pink', dur: 0.75, attack: 0.02, release: 0.65, filter: bp(1400, 3.5), tremolo: 14 },
+        0.02,
+        0.45,
+      ),
+    ],
+    gain: 1.15,
+    pitchVar: 0,
+    reverb: 0.75,
+    delay: 0.6,
+    maxPerFrame: 1,
+    minGapTicks: 45,
+  },
   // --- UI ---------------------------------------------------------------------------------------
   ui_hover: {
     layers: [z({ freq: 1800, release: 0.02, shape: 0 })],
@@ -1162,6 +1256,50 @@ export const UI_SOUNDS = {
   equip: 'ui_equip',
   tab: 'ui_tab',
 } as const;
+
+export const TENSION_SOUNDS = {
+  escalate: 'tensionEscalate',
+  boss_klaxon: 'bossArrivalKlaxon',
+} as const;
+
+export type TensionCue = keyof typeof TENSION_SOUNDS;
+
+const TENSION_BAND_RANK: Readonly<Record<TensionBand, number>> = {
+  extraction_relief: 0,
+  recon: 1,
+  escalating: 2,
+  compressed: 3,
+  boss_telegraph: 4,
+  boss_climax: 5,
+};
+
+/**
+ * Resolves which procedural tension foley cue (if any) should fire on a tension band
+ * or boss phase transition. Returns null when tension stays flat or drops.
+ */
+export function tensionCueForTransition(
+  prevBand: TensionBand | null,
+  nextBand: TensionBand,
+  prevBossPhase: BossPhase = 1,
+  nextBossPhase: BossPhase = 1,
+): TensionCue | null {
+  if (nextBand === 'boss_telegraph' && prevBand !== 'boss_telegraph') return 'boss_klaxon';
+  if (nextBand === 'boss_climax' && prevBand === 'boss_climax' && nextBossPhase > prevBossPhase) {
+    return 'boss_klaxon';
+  }
+  if (nextBand === 'boss_climax' && prevBand !== 'boss_climax' && prevBand !== 'boss_telegraph') {
+    return 'boss_klaxon';
+  }
+  if (
+    prevBand !== null &&
+    nextBand !== 'boss_climax' &&
+    nextBand !== 'boss_telegraph' &&
+    TENSION_BAND_RANK[nextBand] > TENSION_BAND_RANK[prevBand]
+  ) {
+    return 'escalate';
+  }
+  return null;
+}
 
 const SURFACE_NAMES: Record<number, string> = {
   [Surface.ASPHALT]: 'asphalt',

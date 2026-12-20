@@ -230,27 +230,41 @@ export interface HudCharacterSnapshot {
   readonly hasWeapon: boolean;
 }
 
-/** Read-only view-model snapshot projected from sim + view state for HTML/CSS HUD rendering. */
-export interface HudReadonlySnapshot {
-  readonly flow: HudFlowName;
-  readonly scene: SceneId;
-  readonly place: string;
-  readonly depth: number;
+/** Read-only HUD view-model slice for health, energy, compliance/friction meters, and player level. */
+export interface HudVitalsView {
   readonly hp: number;
   readonly hpMax: number;
   readonly energy: number;
   readonly energyMax: number;
   readonly compliance: number;
   readonly friction: number;
-  readonly streak: number;
-  readonly stims: number;
+  readonly decay: number;
+  readonly character?: Pick<HudCharacterSnapshot, 'level'>;
+}
+
+/** Read-only HUD view-model slice for currencies, stims, sector place/depth banner, and kill streak. */
+export interface HudCurrenciesView {
   readonly currencies: Readonly<Currencies>;
+  readonly stims: number;
+  readonly scene: SceneId;
+  readonly place: string;
+  readonly depth: number;
+  readonly streak: number;
+}
+
+/** Read-only HUD view-model slice for the bottom-centre interact prompt. */
+export interface HudPromptView {
+  readonly prompt: { readonly station: StationKind; readonly text: string } | null;
+}
+
+/** Read-only view-model snapshot projected from sim + view state for HTML/CSS HUD rendering. */
+export interface HudReadonlySnapshot extends HudVitalsView, HudCurrenciesView, HudPromptView {
+  readonly flow: HudFlowName;
   readonly kills: number;
   readonly items: readonly Item[];
   readonly equipped: Readonly<Record<ItemSlot, Item | null>>;
   readonly sheet: Readonly<Stats>;
   readonly character?: HudCharacterSnapshot;
-  readonly prompt: { readonly station: StationKind; readonly text: string } | null;
   readonly openStation: StationKind | null;
   readonly stock: {
     readonly merchant: readonly StockEntry[];
@@ -458,27 +472,35 @@ export function isHudActionIntent(value: unknown): value is HudActionIntent {
   }
 }
 
-/** Lightweight read-only structural type guard for `HudReadonlySnapshot`. */
-export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnapshot {
+/** Lightweight read-only structural type guard for `HudVitalsView`. */
+export function isHudVitalsView(value: unknown): value is HudVitalsView {
   if (!isRecord(value)) return false;
-  if (!isOneOf(value.flow, HUD_FLOW_NAMES)) return false;
-  if (!isOneOf(value.scene, HUD_SCENE_IDS)) return false;
-  if (typeof value.place !== 'string') return false;
   if (
-    !isFiniteNumber(value.depth) ||
     !isFiniteNumber(value.hp) ||
     !isFiniteNumber(value.hpMax) ||
     !isFiniteNumber(value.energy) ||
     !isFiniteNumber(value.energyMax) ||
     !isFiniteNumber(value.compliance) ||
     !isFiniteNumber(value.friction) ||
-    !isFiniteNumber(value.streak) ||
-    !isFiniteNumber(value.stims) ||
-    !isFiniteNumber(value.kills) ||
-    !isFiniteNumber(value.azimuth) ||
-    !isFiniteNumber(value.decay) ||
-    !isFiniteNumber(value.fps)
+    !isFiniteNumber(value.decay)
   ) {
+    return false;
+  }
+  if (
+    value.character !== undefined &&
+    (!isRecord(value.character) || !isFiniteNumber(value.character.level))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** Lightweight read-only structural type guard for `HudCurrenciesView`. */
+export function isHudCurrenciesView(value: unknown): value is HudCurrenciesView {
+  if (!isRecord(value)) return false;
+  if (!isOneOf(value.scene, HUD_SCENE_IDS)) return false;
+  if (typeof value.place !== 'string') return false;
+  if (!isFiniteNumber(value.depth) || !isFiniteNumber(value.streak) || !isFiniteNumber(value.stims)) {
     return false;
   }
   if (
@@ -489,15 +511,29 @@ export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnaps
   ) {
     return false;
   }
-  if (!Array.isArray(value.items) || !isRecord(value.equipped) || !isRecord(value.sheet)) return false;
-  if (
-    value.prompt !== null &&
-    (!isRecord(value.prompt) ||
-      !isOneOf(value.prompt.station, HUD_STATION_KINDS) ||
-      typeof value.prompt.text !== 'string')
-  ) {
+  return true;
+}
+
+/** Lightweight read-only structural type guard for `HudPromptView`. */
+export function isHudPromptView(value: unknown): value is HudPromptView {
+  if (!isRecord(value)) return false;
+  return (
+    value.prompt === null ||
+    (isRecord(value.prompt) &&
+      isOneOf(value.prompt.station, HUD_STATION_KINDS) &&
+      typeof value.prompt.text === 'string')
+  );
+}
+
+/** Lightweight read-only structural type guard for `HudReadonlySnapshot`. */
+export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnapshot {
+  if (!isRecord(value)) return false;
+  if (!isOneOf(value.flow, HUD_FLOW_NAMES)) return false;
+  if (!isHudVitalsView(value) || !isHudCurrenciesView(value) || !isHudPromptView(value)) return false;
+  if (!isFiniteNumber(value.kills) || !isFiniteNumber(value.azimuth) || !isFiniteNumber(value.fps)) {
     return false;
   }
+  if (!Array.isArray(value.items) || !isRecord(value.equipped) || !isRecord(value.sheet)) return false;
   if (value.openStation !== null && !isOneOf(value.openStation, HUD_STATION_KINDS)) return false;
   if (!isRecord(value.stock) || !isRecord(value.telemetry) || !isRecord(value.map)) return false;
   if (
