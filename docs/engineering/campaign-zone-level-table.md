@@ -1,0 +1,47 @@
+# Campaign Zone Level Progression Table ("The Legend to Come")
+
+> [!IMPORTANT]
+> **Authoritative Campaign Scaling Rule (`owner-fixed-15-zone-levels-then-dynamic-scaling`):**
+> 1. **Initial Campaign Pass (Zones 1–15):** Every Zone runs at its **fixed canonical Zone Level** below (dynamic scaling is **OFF** during the first pass through the 15 Zones, even though the engine supports a `dynamicScaling` flag for future Endless mode).
+> 2. **Post-15-Zones Unlock (~Unit Level 27):** The moment **all 15 Campaign Zones have been cleared once**, **dynamic player-level scaling activates** across all 15 Zones (including earlier Outposts' Zones), allowing ~5–6 repeatable Zone clears to bridge K-04 from **~Lv 27 → Lv 30**.
+> 3. **Finale Boss Stage (`wet_room_finale`):** Strictly gated behind **Unit Level 30** (Finale Boss spawns at `30 + 3 = Lv 33`).
+> 4. **Within Any Zone:** Non-boss enemies roll `-2..+2` around the Zone's active level (clamped `>= 1`, frozen at spawn); Bosses spawn at `activeLevel + 3`.
+
+---
+
+## Complete 15-Zone Fixed Level Table (+ Finale)
+
+| # | Installment | Hub (Outpost) | Zone (`tilesetId`) | Floors | Fixed Zone Level | Expected Player Level on Entry → Exit | Local Boss (`+3` at Spawn) |
+|---|---|---|---|---|---|---|---|
+| **1** | **I — Surface & Sub-Deck** | Outpost-04 (`projection_sanctuary`) | `corroded_noir` | 3 | **Lv 1** | Lv 1 → Lv 2–3 | THE RORSCHACH AUDITOR (Lv 4) |
+| **2** | **I — Surface & Sub-Deck** | Outpost-04 | `subdeck_media` | 4 | **Lv 3** | Lv 3 → Lv 4–5 | DECK-05 SOVEREIGN (Lv 6) |
+| **3** | **I — Surface & Sub-Deck** | Outpost-04 | `cyanotype_vault` | 5 | **Lv 5** | Lv 5 → Lv 6–7 | PRUSSIAN ARCHITECT (Lv 8) |
+| **4** | **II — Foundry & Ferrofluid** | Outpost II (`hub_foundry`) | `sodium_lightbox` | 3–5 | **Lv 7** | Lv 7 → Lv 8–9 | MONOLITH ARBITER (Lv 10) |
+| **5** | **II — Foundry & Ferrofluid** | Outpost II | `ferrofluid_forge` | 3–5 | **Lv 9** | Lv 9 → Lv 10–11 | COPPER-OXIDE PRIME (Lv 12) |
+| **6** | **II — Foundry & Ferrofluid** | Outpost II | `amber_dew` | 3–5 | **Lv 11** | Lv 11 → Lv 12–13 | AMBER MANIFOLD (Lv 14) |
+| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3–5 | **Lv 13** | Lv 13 → Lv 14–15 | LILAC AUTEUR (Lv 16) |
+| **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 3–5 | **Lv 15** | Lv 15 → Lv 16–17 | TRIPTYCH WARDEN (Lv 18) |
+| **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 3–5 | **Lv 17** | Lv 17 → Lv 18 | CHROME DREADNOUGHT (Lv 20) |
+| **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3–5 | **Lv 19** | Lv 19 → Lv 20 | ALABASTER POINT-CLOUD (Lv 22) |
+| **11** | **IV — Blueprint & Bleached** | Outpost IV | `schematic_vellum` | 3–5 | **Lv 21** | Lv 21 → Lv 22 | VELLUM DRAFTER (Lv 24) |
+| **12** | **IV — Blueprint & Bleached** | Outpost IV | `frost_monolith` | 3–5 | **Lv 23** | Lv 23 → Lv 24 | INK COLOSSUS (Lv 26) |
+| **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3–5 | **Lv 24** | Lv 24 → Lv 25 | TENSILE WEAVER (Lv 27) |
+| **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 3–5 | **Lv 25** | Lv 25 → Lv 26 | ASTROLABE SOVEREIGN (Lv 28) |
+| **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 3–5 | **Lv 26** | Lv 26 → **~Lv 27** | MASKED WRAITH (Lv 29) |
+| **—** | **Post-15 Repeatable Push** | Any Outpost I–V | Any of Zones 1–15 | 3–5 | **Dynamic (`= Player Level`)** | **Lv 27 → Lv 30** *(~5–6 Zones)* | Zone Boss (`Player + 3`) |
+| **16** | **Finale Boss Stage** | Outpost V *(Lv 30 Gate)* | `wet_room_finale` | Finale | **Lv 30** *(strict Lv 30 gate)* | **Lv 30** | **THE PALE SOVEREIGN (Lv 33)** |
+
+---
+
+## Rarity & Affix Milestones Across the Table
+
+- **Lv 1–2 (`corroded_noir`):** Strictly **Common** drops; Common enemies rarely roll 1 affix from Lv 2+.
+- **Lv 3 (`subdeck_media`):** **Uncommon** drops ramp in smoothly.
+- **Lv 6 (`cyanotype_vault` → Outpost II):** **Rare** drops unlock (and stay rare); **Mid-Game Chassis Profile Perk** unlocks at Lv 6.
+- **Lv 10 (`ferrofluid_forge`):** **Rare enemies** begin rolling **1** random affix from the 12-affix pool.
+- **Lv 12 (`amber_dew`):** **Epic** drops unlock.
+- **Lv 16 (`triptych_monolith`):** **Endgame Chassis Profile Keystone** unlocks at Lv 16.
+- **Lv 18 (`polarized_prism`):** **Legendary** drops unlock.
+- **Lv 20 (`white_void`):** **Rare enemies** roll **1–2** unique affixes.
+- **Lv 25 (`astrolabe_abyss`):** **Artifact** (Tier 6) drops unlock.
+- **Lv 30 (`wet_room_finale`):** **Rare enemies** always roll **2–3** unique affixes; **Common enemies** very rarely roll 2 unique affixes; **Finale Boss Stage** unlocks!
