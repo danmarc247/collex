@@ -1,13 +1,13 @@
 /**
- * Pure TypeScript types for the 5-Installment (Sector) Lazy-Loading Registry.
+ * Pure TypeScript types for the 5-Sector Lazy-Loading Registry.
  *
  * Zero Three.js, zero DOM — safe to import from engine, game, or tests.
  */
 
-export type InstallmentId = 1 | 2 | 3 | 4 | 5;
+export type SectorId = 1 | 2 | 3 | 4 | 5;
 
-export interface InstallmentManifest {
-  readonly id: InstallmentId;
+export interface SectorManifest {
+  readonly id: SectorId;
   readonly code: string;
   readonly name: string;
   readonly hubTileset: string;
@@ -19,23 +19,23 @@ export interface InstallmentManifest {
   readonly propPrefixes: readonly string[];
 }
 
-export interface LoadedInstallmentBundle {
-  readonly manifest: InstallmentManifest;
+export interface LoadedSectorBundle {
+  readonly manifest: SectorManifest;
   readonly loadedAtOrder: number;
   readonly rosterModule: Record<string, unknown>;
   readonly hazardsModule?: Record<string, unknown>;
 }
 
-export interface InstallmentLoaderOptions {
-  readonly onEvict?: (evictedId: InstallmentId) => void;
+export interface SectorLoaderOptions {
+  readonly onEvict?: (evictedId: SectorId) => void;
 }
 
-export interface InstallmentLoader {
-  load(id: InstallmentId): Promise<LoadedInstallmentBundle>;
-  preload(id: InstallmentId): Promise<void>;
-  unload(id: InstallmentId): boolean;
-  unloadExcept(activeId: InstallmentId): InstallmentId[];
-  getLoadedIds(): InstallmentId[];
-  isLoaded(id: InstallmentId): boolean;
-  getActiveId(): InstallmentId | null;
+export interface SectorLoader {
+  load(id: SectorId): Promise<LoadedSectorBundle>;
+  preload(id: SectorId): Promise<void>;
+  unload(id: SectorId): boolean;
+  unloadExcept(activeId: SectorId): SectorId[];
+  getLoadedIds(): SectorId[];
+  isLoaded(id: SectorId): boolean;
+  getActiveId(): SectorId | null;
 }

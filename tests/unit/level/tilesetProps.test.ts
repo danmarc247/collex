@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { propSpecsFor } from '../../../src/game/view/level/props/tilesetProps';
-import { INSTALLMENTS, TILESET_IDS, TILESETS } from '../../../src/game/view/level/tilesets';
+import { SECTORS, TILESET_IDS, TILESETS } from '../../../src/game/view/level/tilesets';
 import type { PropKind } from '../../../src/sim/level/schema';
 
 const PROPS_DIR = resolve(import.meta.dirname, '../../../public/assets/props');
@@ -39,9 +39,9 @@ describe('propSpecsFor', () => {
     }
   });
 
-  test('All Installment hubs, zones, and finale use varied Poly Haven prop sets', () => {
+  test('All Sector hubs, zones, and finale use varied Poly Haven prop sets', () => {
     const setsBySignature = new Set<string>();
-    for (const group of INSTALLMENTS) {
+    for (const group of SECTORS) {
       const groupIds = [group.hub, ...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const id of groupIds) {
         const specs = propSpecsFor(TILESETS[id]);

@@ -51,7 +51,7 @@ VAR trades_proptable = 0
 VAR vend_pulls = 0
 VAR vend_bricks = 0
 
-// Choice and realization flags across the 5 Installments.
+// Choice and realization flags across the 5 Sectors.
 VAR told_coffee_truth = false
 VAR took_the_can = false
 VAR kept_receipt = false

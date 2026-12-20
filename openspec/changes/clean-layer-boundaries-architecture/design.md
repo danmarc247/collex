@@ -42,7 +42,7 @@
   - `View`, `ViewContext`, `FrameInfo`, `FeedbackOptions`
   - `HudState`, `HudIntents`, `FloatText`, `LootLabel`, `EnemyBar`, `MinimapDot`, `Settings`, `FlowName` (HUD-facing plain DTOs with no `src/sim/` type imports where decoupled, or mapped cleanly through `hudSync`)
   - `Narrator`, `StoryDialogState`
-  - Pure data catalogs needed by both World Atlas / Asset Gallery HUD and 3D level/actor views (tileset metadata, palette swatches, installment tables) extracted out of `src/game/view/level/tilesets.ts` into pure data modules.
+  - Pure data catalogs needed by both World Atlas / Asset Gallery HUD and 3D level/actor views (tileset metadata, palette swatches, sector tables) extracted out of `src/game/view/level/tilesets.ts` into pure data modules.
 
 ### 2. Explicit Barrel Facades (`index.ts`)
 - Add `index.ts` barrels to every subsystem that currently lacks one:

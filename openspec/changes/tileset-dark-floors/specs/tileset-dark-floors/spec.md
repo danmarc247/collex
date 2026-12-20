@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Per-tileset Poly Haven floor surface registry
-A `TILESET_FLOOR` table SHALL map every entry in `TILESETS` (all 21 tilesets across 5 Installments) to a `FloorSetId` in `FLOOR_SETS` (the 12 CC0 Poly Haven / scanned 1K WebP sets), scale repeat, and surface motif (`standard`, `honeycomb`, `chalk_cell`, `hairline`). Floor albedo SHALL normalize the scanned color map by `FloorSetAsset.mean` before applying the tileset tint.
+A `TILESET_FLOOR` table SHALL map every entry in `TILESETS` (all 21 tilesets across 5 Sectors) to a `FloorSetId` in `FLOOR_SETS` (the 12 CC0 Poly Haven / scanned 1K WebP sets), scale repeat, and surface motif (`standard`, `honeycomb`, `chalk_cell`, `hairline`). Floor albedo SHALL normalize the scanned color map by `FloorSetAsset.mean` before applying the tileset tint.
 
 #### Scenario: Complete mapping across 21 tilesets
 - **WHEN** `TILESET_FLOOR` is read for every key of `TILESETS`
-- **THEN** all 21 tilesets resolve to a valid `FloorSetId` in `FLOOR_SETS`, and adjacent Installment biomes use distinct physical texture sets rather than sharing one `concrete_floor` scan
+- **THEN** all 21 tilesets resolve to a valid `FloorSetId` in `FLOOR_SETS`, and adjacent Sector biomes use distinct physical texture sets rather than sharing one `concrete_floor` scan
 
 #### Scenario: Mean-normalized tinting
 - **WHEN** a floor material is built for `ph_slate` and `ph_terrazzo` with the same target tint

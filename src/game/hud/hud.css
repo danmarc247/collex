@@ -2004,7 +2004,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   max-height: 64vh;
   padding-right: 4px;
 }
-.hud .wm-installment {
+.hud .wm-sector {
   border: 1px solid #3a3d45;
   background: #000000;
   padding: 10px;
@@ -2012,7 +2012,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   flex-direction: column;
   gap: 8px;
 }
-.hud .wm-inst-title {
+.hud .wm-sector-title {
   font-size: 12px;
   letter-spacing: 0.18em;
   color: #ffffff;

@@ -4,7 +4,7 @@
  * Replaces `@takram/three-atmosphere/webgpu` (which throws at module evaluation under
  * Three.js r187: `Cannot read properties of undefined (reading 'name')`) with a clean,
  * zero-crash WebGPU directional sun + hemisphere sky scatter for high-key white and
- * Installment V Finale daylight biomes.
+ * Sector V Finale daylight biomes.
  */
 import * as THREE from 'three/webgpu';
 import type { TilesetSpec } from '../tilesets';

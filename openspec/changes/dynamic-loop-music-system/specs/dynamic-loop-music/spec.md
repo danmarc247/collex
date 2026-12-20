@@ -16,10 +16,10 @@ The music engine SHALL enforce a strict zero placeholder music invariant. If no 
 ---
 
 ### Requirement: Scalable Declarative Loop Manifest Schema
-The system SHALL ingest and validate audio loop configurations using a Zod-validated declarative manifest located at `public/assets/music/manifest.json`, supporting dozens to hundreds of tracks across multiple installments, hubs, zones, and boss phases.
+The system SHALL ingest and validate audio loop configurations using a Zod-validated declarative manifest located at `public/assets/music/manifest.json`, supporting dozens to hundreds of tracks across multiple sectors, hubs, zones, and boss phases.
 
 #### Scenario: Valid manifest parsing
-- **WHEN** a valid JSON manifest containing multiple loop definitions across installments and tension ranges is loaded
+- **WHEN** a valid JSON manifest containing multiple loop definitions across sectors and tension ranges is loaded
 - **THEN** the parser successfully validates all fields including BPM, bars, layer roles, and LUFS trims.
 
 #### Scenario: Malformed manifest rejection
@@ -41,16 +41,16 @@ The `MusicLoopDriver` SHALL provide phase-locked vertical stem layering driven b
 
 ---
 
-### Requirement: Memory-Bounded Streaming and Installment Eviction
-The system SHALL integrate with the memory budget manager and stream queue to enforce decoded `AudioBuffer` LRU memory limits, active voice caps, predictive prefetching, and immediate Installment eviction.
+### Requirement: Memory-Bounded Streaming and Sector Eviction
+The system SHALL integrate with the memory budget manager and stream queue to enforce decoded `AudioBuffer` LRU memory limits, active voice caps, predictive prefetching, and immediate Sector eviction.
 
 #### Scenario: LRU memory budget enforcement
 - **WHEN** decoded audio buffer memory usage exceeds the device tier limit (`32MB` to `64MB`)
 - **THEN** least-recently-used audio buffers are evicted from memory.
 
-#### Scenario: Predictive prefetching and installment cleanup
-- **WHEN** floor clearance reaches or exceeds 75% or an Installment transition occurs
-- **THEN** upcoming boss loops are prefetched and previous Installment buffers are immediately dereferenced.
+#### Scenario: Predictive prefetching and sector cleanup
+- **WHEN** floor clearance reaches or exceeds 75% or an Sector transition occurs
+- **THEN** upcoming boss loops are prefetched and previous Sector buffers are immediately dereferenced.
 
 ---
 

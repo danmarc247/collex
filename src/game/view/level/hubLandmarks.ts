@@ -179,19 +179,19 @@ interface CeilingBaffleSpec {
   readonly depth: number;
 }
 
-/** Watertight black ceiling baffles spanning outer walls and void flanks of `projection_sanctuary` (48 x 36). */
+/**
+ * Outer perimeter ceiling baffles outside the hex grid border (`projection_sanctuary`).
+ * Note: Every `Tile.WALL` and `Tile.VOID` hex cell already receives a watertight `#000000`
+ * hex ceiling cap from `wallGeometry.ts`, so interior corner boxes must NOT be placed here
+ * (they would overhang walkable hexes with straight rectangular edges).
+ */
 const CEILING_BAFFLE_SPECS: readonly CeilingBaffleSpec[] = Object.freeze([
-  // Outer north/south perimeter wall caps
-  { cellX: 24, cellZ: 0.5, width: 52, depth: 1.8 },
-  { cellX: 24, cellZ: 35.5, width: 52, depth: 1.8 },
-  // Outer west/east perimeter wall caps
-  { cellX: 0.5, cellZ: 18, width: 1.8, depth: 36 },
-  { cellX: 47.5, cellZ: 18, width: 1.8, depth: 36 },
-  // Four corner void pockets outside the cruciform rotunda arms
-  { cellX: 9, cellZ: 6.5, width: 20, depth: 13 },
-  { cellX: 39, cellZ: 6.5, width: 20, depth: 13 },
-  { cellX: 9, cellZ: 29.5, width: 20, depth: 13 },
-  { cellX: 39, cellZ: 29.5, width: 20, depth: 13 },
+  // Far outer north/south perimeter skirts strictly outside walkable hexes
+  { cellX: 24, cellZ: -1.5, width: 56, depth: 1.6 },
+  { cellX: 24, cellZ: 37.5, width: 56, depth: 1.6 },
+  // Far outer west/east perimeter skirts strictly outside walkable hexes
+  { cellX: -1.5, cellZ: 18, width: 1.6, depth: 40 },
+  { cellX: 49.5, cellZ: 18, width: 1.6, depth: 40 },
 ]);
 
 export interface HubLandmarksRig {

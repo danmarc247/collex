@@ -22,7 +22,7 @@ Typography MUST use `Bodoni Moda` for editorial headers, `Inter` for body copy, 
 - **THEN** `Bodoni Moda`, `Inter`, and `IBM Plex Mono` are loaded correctly.
 
 ### Requirement: Hard Sci-Fi Terminology
-All UI strings and Installments I–II narrative text MUST use hard sci-fi framing with zero film-set or production terminology.
+All UI strings and Sectors I–II narrative text MUST use hard sci-fi framing with zero film-set or production terminology.
 
 #### Scenario: Validating terminology
 - **GIVEN** UI strings and narrative content

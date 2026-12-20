@@ -4,7 +4,7 @@
  */
 import { SURFACES } from '../../../engine/assets/manifest';
 import { TILESET_ECOLOGIES } from '../../../sim/enemies/ecology';
-import { INSTALLMENTS, TILESETS, type TilesetId, type TilesetSpec } from '../../view/level/tilesets';
+import { SECTORS, TILESETS, type TilesetId, type TilesetSpec } from '../../view/level/tilesets';
 import { h } from '../dom';
 import type { DebugTabMount } from './types';
 
@@ -32,12 +32,12 @@ function jumpTo(scene: string, tileset: TilesetId): void {
 
 function renderTilesetsTab(): HTMLElement {
   const wrap = h('div', { class: 'dbg-section' });
-  for (const inst of INSTALLMENTS) {
-    wrap.append(h('h4', { class: 'dbg-group-title', text: inst.name }));
-    const list = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
+  for (const group of SECTORS) {
+    wrap.append(h('h4', { class: 'dbg-group-title', text: group.name }));
+    const list = [...group.zones, ...(group.finale ? [group.finale] : [])];
     for (const id of list) {
       const ts = TILESETS[id];
-      const scene = inst.installment === 1 ? 'tenement' : inst.installment === 2 ? 'foundry' : 'stacks';
+      const scene = group.sector === 1 ? 'tenement' : group.sector === 2 ? 'foundry' : 'stacks';
       const btn = h('button', { type: 'button', class: 'dbg-jump', text: 'LOAD ZONE' });
       btn.addEventListener('click', () => jumpTo(scene, id));
       const row = h(
@@ -65,11 +65,11 @@ function renderTilesetsTab(): HTMLElement {
 
 function renderHubsTab(): HTMLElement {
   const wrap = h('div', { class: 'dbg-section' });
-  wrap.append(h('h4', { class: 'dbg-group-title', text: '5 INSTALLMENT OUTPOST VARIANTS (OUTPOST-04)' }));
-  for (const inst of INSTALLMENTS) {
-    const ts = TILESETS[inst.hub];
+  wrap.append(h('h4', { class: 'dbg-group-title', text: '5 SECTOR OUTPOST VARIANTS (OUTPOST-04)' }));
+  for (const group of SECTORS) {
+    const ts = TILESETS[group.hub];
     const btn = h('button', { type: 'button', class: 'dbg-jump', text: 'LOAD HUB' });
-    btn.addEventListener('click', () => jumpTo('hub', inst.hub));
+    btn.addEventListener('click', () => jumpTo('hub', group.hub));
     wrap.append(
       h(
         'div',
@@ -77,14 +77,14 @@ function renderHubsTab(): HTMLElement {
         h(
           'div',
           { class: 'dbg-card-head' },
-          h('strong', { text: `${ts.label} (${inst.hub})` }),
+          h('strong', { text: `${ts.label} (${group.hub})` }),
           swatchRow(ts),
           h('span', { class: 'dbg-badge live', text: 'LIVE' }),
           btn,
         ),
         h('div', {
           class: 'muted small mono',
-          text: `Paired with ${inst.name} | floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode}`,
+          text: `Paired with ${group.name} | floor:${ts.floorMode} | wall:${ts.wallMode} | chasm:${ts.chasmMode}`,
         }),
       ),
     );

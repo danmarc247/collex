@@ -2,23 +2,23 @@
  * Debug tab: ASSET GALLERY (read-only visual & telemetry catalog).
  *
  * Interactive Swiss monochrome gallery of Sector Zero assets:
- *  - 21 Tilesets (5 Outposts + 16 Zones across 5 Installments) with palette swatches, mural & floor previews
+ *  - 21 Tilesets (5 Outposts + 16 Zones across 5 Sectors) with palette swatches, mural & floor previews
  *  - 7 Bespoke WebP Murals (/assets/murals/*.webp)
  *  - 91 Scanned CC0 PBR Texture Sets (/assets/textures/*_color.webp, 273 maps)
  *  - 14 Character & Rig GLBs (/assets/characters/*.glb)
- *  - 29 Enemy Archetypes, 6 Installment Bosses, 9 Weapons, 30 Landmarks, and 103 Environment Props
+ *  - 29 Enemy Archetypes, 6 Sector Bosses, 9 Weapons, 30 Landmarks, and 103 Environment Props
  */
 import { getAssetMemoryStats } from '../../../engine/assets/loader';
 import { ANIMS, CHARACTERS, SURFACES, type SurfaceId } from '../../../engine/assets/manifest';
-import { bossSpecForInstallment, bossSpecForTileset } from '../../view/actors/bossModels';
+import { bossSpecForSector, bossSpecForTileset } from '../../view/actors/bossModels';
 import { ENEMY_ARCHETYPE_GLBS, type EnemyRole } from '../../view/actors/enemyModels';
 import { WEAPON_GLBS } from '../../view/actors/weaponModels';
 import { TILESET_FLOOR } from '../../view/level/floor/floorSurfaces';
 import { TILESET_LANDMARKS } from '../../view/level/murals';
 import { propSpecsFor } from '../../view/level/props/tilesetProps';
 import {
-  INSTALLMENTS,
-  type InstallmentIndex,
+  SECTORS,
+  type SectorIndex,
   TILESET_IDS,
   TILESETS,
   type TilesetId,
@@ -583,11 +583,11 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
   }
 
   // 1. TILESETS (21)
-  for (const inst of INSTALLMENTS) {
+  for (const group of SECTORS) {
     const entries: { id: TilesetId; role: 'OUTPOST' | 'ZONE' | 'FINALE' }[] = [
-      { id: inst.hub, role: 'OUTPOST' },
-      ...inst.zones.map((z) => ({ id: z, role: 'ZONE' as const })),
-      ...(inst.finale ? [{ id: inst.finale, role: 'FINALE' as const }] : []),
+      { id: group.hub, role: 'OUTPOST' },
+      ...group.zones.map((z) => ({ id: z, role: 'ZONE' as const })),
+      ...(group.finale ? [{ id: group.finale, role: 'FINALE' as const }] : []),
     ];
     for (const { id, role } of entries) {
       const ts = TILESETS[id];
@@ -601,15 +601,15 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
       const scene =
         role === 'OUTPOST'
           ? 'hub'
-          : inst.installment === 1
+          : group.sector === 1
             ? 'tenement'
-            : inst.installment === 2
+            : group.sector === 2
               ? 'foundry'
               : 'stacks';
       const searchText = [
         id,
         ts.label,
-        inst.name,
+        group.name,
         role,
         floorSpec?.set,
         ts.floorMode,
@@ -652,7 +652,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
             h(
               'div',
               { class: 'dbg-card-head' },
-              chip(`I-${inst.installment} ${role}`, role === 'FINALE' ? 'warn' : 'type'),
+              chip(`S-${group.sector} ${role}`, role === 'FINALE' ? 'warn' : 'type'),
               chip(ts.whiteMode ? 'HIGH-KEY' : 'NOIR', ts.whiteMode ? 'live' : 'muted-chip'),
               jumpBtn,
             ),
@@ -841,11 +841,11 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
 
   // 6. BOSSES (6)
   const bossEntries = [
-    ...([1, 2, 3, 4, 5] as InstallmentIndex[]).map((inst) => ({
-      spec: bossSpecForInstallment(inst),
-      stage: `Installment ${inst}`,
+    ...([1, 2, 3, 4, 5] as SectorIndex[]).map((sector) => ({
+      spec: bossSpecForSector(sector),
+      stage: `Sector ${sector}`,
     })),
-    { spec: bossSpecForTileset('wet_room_finale'), stage: 'Installment V Finale' },
+    { spec: bossSpecForTileset('wet_room_finale'), stage: 'Sector V Finale' },
   ];
   for (const { spec, stage } of bossEntries) {
     const file = spec.glbPath.split('/').pop() ?? spec.id;

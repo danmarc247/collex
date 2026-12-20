@@ -1,7 +1,7 @@
 # Proposal: Audio Foley & Dynamic Ambience
 
 ## Summary
-Add comprehensive pure foley footsteps across all 14 floor surface types (zero synth blips), spatial combat SFX mixing, dynamic zone ambience beds per Installment, and boss phase audio tension transitions.
+Add comprehensive pure foley footsteps across all 14 floor surface types (zero synth blips), spatial combat SFX mixing, dynamic zone ambience beds per Sector, and boss phase audio tension transitions.
 
 ## Scope
 - In-scope: 14 floor surface foley mapping and procedural sample synthesis/selection via Web Audio API / Tone.js, spatial 3D combat SFX mixing, dynamic zone ambience beds, boss phase audio tension transitions.

@@ -9,7 +9,7 @@
  * - Live coolant conduits & coolant pools (breach -> freezing vapor zone, 40% slow, cold/freeze buildup).
  * - Pressure vents / steam valves (periodic cadence, LoS-blocked linear blast, stagger, knockback, obscuration).
  * - Arc pylons / tripwire arc beacons (corridor beam crossing detection, instant shock, chained lightning arcs).
- * - Destructible cover objects (tiered HP across 5 installments, shatter threshold, collision & LoS blocking,
+ * - Destructible cover objects (tiered HP across 5 sectors, shatter threshold, collision & LoS blocking,
  *   deterministic debris dispersal vectors, paint drop & loot drop events, high-caliber bullet penetration).
  */
 
@@ -19,49 +19,49 @@ import { STEP } from '../sim';
 
 export const TRAP_STEP_S = STEP;
 
-export const INSTALLMENT_NUMBERS = [1, 2, 3, 4, 5] as const;
-export type InstallmentNumber = (typeof INSTALLMENT_NUMBERS)[number];
+export const SECTOR_NUMBERS = [1, 2, 3, 4, 5] as const;
+export type SectorNumber = (typeof SECTOR_NUMBERS)[number];
 
-export interface InstallmentHazardScale {
-  readonly installment: InstallmentNumber;
+export interface SectorHazardScale {
+  readonly sector: SectorNumber;
   readonly label: string;
   readonly hpMult: number;
   readonly damageMult: number;
   readonly buildupMult: number;
 }
 
-export const INSTALLMENT_HAZARD_SCALES: Readonly<Record<InstallmentNumber, InstallmentHazardScale>> =
+export const SECTOR_HAZARD_SCALES: Readonly<Record<SectorNumber, SectorHazardScale>> =
   Object.freeze({
     1: Object.freeze({
-      installment: 1,
+      sector: 1,
       label: 'Projection Sanctuary',
       hpMult: 1,
       damageMult: 1,
       buildupMult: 1,
     }),
     2: Object.freeze({
-      installment: 2,
+      sector: 2,
       label: 'Foundry',
       hpMult: 1.15,
       damageMult: 1.2,
       buildupMult: 1.1,
     }),
     3: Object.freeze({
-      installment: 3,
+      sector: 3,
       label: 'Gallery',
       hpMult: 1.3,
       damageMult: 1.35,
       buildupMult: 1.2,
     }),
     4: Object.freeze({
-      installment: 4,
+      sector: 4,
       label: 'Bleached Space',
       hpMult: 1.5,
       damageMult: 1.55,
       buildupMult: 1.3,
     }),
     5: Object.freeze({
-      installment: 5,
+      sector: 5,
       label: 'Collapse Zone',
       hpMult: 1.75,
       damageMult: 1.8,
@@ -237,7 +237,7 @@ export interface TrapUnit {
 
 export interface SlagCanister {
   readonly id: string;
-  readonly installment: InstallmentNumber;
+  readonly sector: SectorNumber;
   readonly x: number;
   readonly z: number;
   readonly radius: number;
@@ -254,7 +254,7 @@ export interface SlagCanister {
 
 export interface CoolantConduit {
   readonly id: string;
-  readonly installment: InstallmentNumber;
+  readonly sector: SectorNumber;
   readonly x: number;
   readonly z: number;
   readonly radius: number;
@@ -324,7 +324,7 @@ export interface ArcPylon {
 export interface DestructibleCover {
   readonly id: string;
   readonly tier: CoverTier;
-  readonly installment: InstallmentNumber;
+  readonly sector: SectorNumber;
   readonly x: number;
   readonly z: number;
   readonly radius: number;
@@ -464,7 +464,7 @@ export type TrapSimEvent =
 export interface TrapSimState {
   readonly seed: number;
   tick: number;
-  installment: InstallmentNumber;
+  sector: SectorNumber;
   readonly walls: WallBox[];
   readonly units: TrapUnit[];
   readonly slagCanisters: SlagCanister[];
@@ -626,12 +626,12 @@ export function segmentsIntersect(
 
 /** Creates an empty deterministic trap & destructible cover simulation state. */
 export function createTrapSimState(
-  opts: { seed?: number; installment?: InstallmentNumber; walls?: readonly WallBox[] } = {},
+  opts: { seed?: number; sector?: SectorNumber; walls?: readonly WallBox[] } = {},
 ): TrapSimState {
   return {
     seed: opts.seed ?? 7,
     tick: 0,
-    installment: opts.installment ?? 1,
+    sector: opts.sector ?? 1,
     walls: opts.walls ? [...opts.walls] : [],
     units: [],
     slagCanisters: [],
@@ -703,15 +703,15 @@ export function addSlagCanister(
     damage?: number;
     burnBuildup?: number;
     ignitionThreshold?: number;
-    installment?: InstallmentNumber;
+    sector?: SectorNumber;
   },
 ): SlagCanister {
-  const installment = opts.installment ?? state.installment;
-  const scale = INSTALLMENT_HAZARD_SCALES[installment];
+  const sector = opts.sector ?? state.sector;
+  const scale = SECTOR_HAZARD_SCALES[sector];
   const maxHp = opts.hp ?? Math.round(HAZARD_TUNING.slag.hp * scale.hpMult);
   const canister: SlagCanister = {
     id: opts.id,
-    installment,
+    sector,
     x: opts.x,
     z: opts.z,
     radius: opts.radius ?? HAZARD_TUNING.slag.radius,
@@ -741,15 +741,15 @@ export function addCoolantConduit(
     poolDurationSteps?: number;
     speedMult?: number;
     coldBuildupPerStep?: number;
-    installment?: InstallmentNumber;
+    sector?: SectorNumber;
   },
 ): CoolantConduit {
-  const installment = opts.installment ?? state.installment;
-  const scale = INSTALLMENT_HAZARD_SCALES[installment];
+  const sector = opts.sector ?? state.sector;
+  const scale = SECTOR_HAZARD_SCALES[sector];
   const maxHp = opts.hp ?? Math.round(HAZARD_TUNING.coolant.conduitHp * scale.hpMult);
   const conduit: CoolantConduit = {
     id: opts.id,
-    installment,
+    sector,
     x: opts.x,
     z: opts.z,
     radius: opts.radius ?? HAZARD_TUNING.coolant.conduitRadius,
@@ -818,7 +818,7 @@ export function addPressureVent(
   },
 ): PressureVent {
   const dir = normalizeDir(opts.dirX, opts.dirZ);
-  const scale = INSTALLMENT_HAZARD_SCALES[state.installment];
+  const scale = SECTOR_HAZARD_SCALES[state.sector];
   const vent: PressureVent = {
     id: opts.id,
     x: opts.x,
@@ -863,7 +863,7 @@ export function addArcPylon(
     enabled?: boolean;
   },
 ): ArcPylon {
-  const scale = INSTALLMENT_HAZARD_SCALES[state.installment];
+  const scale = SECTOR_HAZARD_SCALES[state.sector];
   const pylon: ArcPylon = {
     id: opts.id,
     ax: opts.ax,
@@ -900,14 +900,14 @@ export function addDestructibleCover(
     debrisCount?: number;
     paintDrop?: PaintId | null;
     lootTable?: CoverLootTable;
-    installment?: InstallmentNumber;
-    scaleByInstallment?: boolean;
+    sector?: SectorNumber;
+    scaleBySector?: boolean;
   },
 ): DestructibleCover {
   const tier = opts.tier ?? 'industrial_crate';
   const spec = COVER_TIER_SPECS[tier];
-  const installment = opts.installment ?? state.installment;
-  const mult = opts.scaleByInstallment ? INSTALLMENT_HAZARD_SCALES[installment].hpMult : 1;
+  const sector = opts.sector ?? state.sector;
+  const mult = opts.scaleBySector ? SECTOR_HAZARD_SCALES[sector].hpMult : 1;
   const maxHp = opts.maxHp ?? Math.round(spec.hp * mult);
   const hp = clamp(opts.hp ?? maxHp, 0, maxHp);
   const shatterThreshold = opts.shatterThreshold ?? Math.round(spec.shatterThreshold * mult);
@@ -917,7 +917,7 @@ export function addDestructibleCover(
   const cover: DestructibleCover = {
     id: opts.id,
     tier,
-    installment,
+    sector,
     x: opts.x,
     z: opts.z,
     radius: opts.radius ?? spec.radius,
@@ -1148,7 +1148,7 @@ function generateCoverDebris(seed: number, cover: DestructibleCover): DebrisPiec
 function rollCoverLoot(seed: number, cover: DestructibleCover): TrapLootEntry[] {
   if (cover.lootTable === 'none') return [];
   const rng = createRng(deriveSeed(seed, `loot:${cover.id}`));
-  const mult = INSTALLMENT_HAZARD_SCALES[cover.installment].hpMult;
+  const mult = SECTOR_HAZARD_SCALES[cover.sector].hpMult;
   const drops: TrapLootEntry[] = [];
 
   if (cover.lootTable === 'crate') {

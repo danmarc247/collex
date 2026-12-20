@@ -6,7 +6,7 @@
 // ============================================================================
 
 // ---------------------------------------------------------------------------
-// CHAPTER 1 CONTENT: SUB-LEVEL 00 BLACK-BOX LOG (Installment I: pure sci-fi).
+// CHAPTER 1 CONTENT: SUB-LEVEL 00 BLACK-BOX LOG (Sector I: pure sci-fi).
 // ---------------------------------------------------------------------------
 === take_41
 Sub-Level 00, Condenser Vault. Atmospheric discharge falls onto standing coolant that never drains. #speaker:deck-log #mood:hold #line:take_41_001
@@ -51,7 +51,7 @@ The steel diagnostic chair completes another quarter turn. #speaker:deck-log #li
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 4 CONTENT: RESIDENTIAL UNIT 4-K (Installment I: grounded sci-fi).
+// CHAPTER 4 CONTENT: RESIDENTIAL UNIT 4-K (Sector I: grounded sci-fi).
 // ---------------------------------------------------------------------------
 === take_apartment
 First shift orientation. The bulkhead door opens inward toward the sleeping bay, standard Ward pressure-lock protocol. #speaker:deck-log #mood:hush #line:take_apartment_001
@@ -89,7 +89,7 @@ He sits on the edge of the bunk. The compressed foam yields, and the sump pipes 
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 9 CONTENT: 04:04 LOG (Installment III: anomaly deepens).
+// CHAPTER 9 CONTENT: 04:04 LOG (Sector III: anomaly deepens).
 // ---------------------------------------------------------------------------
 === take_0404
 04:04. Quarters 4-K are unlit, and brackish coolant has seeped up to the second floor grate. #speaker:stage #mood:hush #line:take_0404_001

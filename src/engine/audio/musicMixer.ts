@@ -3,10 +3,10 @@ import {
   estimateLoopDecodedBytes,
   type MusicContext,
   type MusicFadeCurve,
-  type MusicInstallment,
   type MusicLayerRole,
   type MusicLoopDef,
   type MusicManifest,
+  type MusicSector,
 } from './musicManifest';
 
 export const MUSIC_TIER_LIMITS = {
@@ -37,7 +37,7 @@ const LAYER_ROLE_PRIORITY: Record<MusicLayerRole, number> = {
 };
 
 export interface MusicPlanInput {
-  readonly installment: MusicInstallment;
+  readonly sector: MusicSector;
   readonly context: MusicContext;
   readonly tilesetId?: string;
   readonly tension: number;
@@ -50,7 +50,7 @@ export interface MusicPlanInput {
 export interface ActiveMusicLoopPlan {
   readonly id: string;
   readonly file: string;
-  readonly installment: MusicInstallment;
+  readonly sector: MusicSector;
   readonly context: MusicContext;
   readonly layerRole: MusicLayerRole;
   readonly variationGroup?: string;
@@ -84,7 +84,7 @@ export interface DynamicMusicPlanner {
 
 interface ResidentBufferEntry {
   readonly id: string;
-  readonly installment: MusicInstallment;
+  readonly sector: MusicSector;
   readonly bytes: number;
   lastUsedOrder: number;
 }
@@ -102,7 +102,7 @@ interface EvaluatedLoopCandidate {
   readonly duckGain: number;
   readonly lufsTrimGain: number;
   readonly gain: number;
-  readonly installmentSpecificity: number;
+  readonly sectorSpecificity: number;
   readonly tilesetSpecificity: number;
   readonly rolePriority: number;
 }
@@ -255,7 +255,7 @@ function pickWeightedVariation(
 
 function isLoopEligible(loop: MusicLoopDef, input: MusicPlanInput): boolean {
   if (loop.context !== input.context) return false;
-  if (loop.installment !== 'core' && loop.installment !== input.installment) return false;
+  if (loop.sector !== 'core' && loop.sector !== input.sector) return false;
 
   if (loop.tilesets && loop.tilesets.length > 0) {
     if (!input.tilesetId || !loop.tilesets.includes(input.tilesetId)) {
@@ -274,8 +274,8 @@ function isLoopEligible(loop: MusicLoopDef, input: MusicPlanInput): boolean {
 
 function compareCandidates(a: EvaluatedLoopCandidate, b: EvaluatedLoopCandidate): number {
   if (b.rolePriority !== a.rolePriority) return b.rolePriority - a.rolePriority;
-  if (b.installmentSpecificity !== a.installmentSpecificity) {
-    return b.installmentSpecificity - a.installmentSpecificity;
+  if (b.sectorSpecificity !== a.sectorSpecificity) {
+    return b.sectorSpecificity - a.sectorSpecificity;
   }
   if (b.tilesetSpecificity !== a.tilesetSpecificity) {
     return b.tilesetSpecificity - a.tilesetSpecificity;
@@ -339,7 +339,7 @@ function toActiveLoopPlan(candidate: EvaluatedLoopCandidate): ActiveMusicLoopPla
   return {
     id: loop.id,
     file: loop.file,
-    installment: loop.installment,
+    sector: loop.sector,
     context: loop.context,
     layerRole: loop.layerRole,
     ...(loop.variationGroup !== undefined ? { variationGroup: loop.variationGroup } : {}),
@@ -419,9 +419,9 @@ export function createDynamicMusicPlanner(
 
       const evictLoopIds: string[] = [];
 
-      // 1. Evict decoded buffers belonging to inactive numbered installments on switch.
+      // 1. Evict decoded buffers belonging to inactive numbered sectors on switch.
       for (const entry of [...residentBuffers.values()]) {
-        if (entry.installment !== 'core' && entry.installment !== input.installment) {
+        if (entry.sector !== 'core' && entry.sector !== input.sector) {
           residentBuffers.delete(entry.id);
           evictLoopIds.push(entry.id);
         }
@@ -450,7 +450,7 @@ export function createDynamicMusicPlanner(
           duckGain,
           lufsTrimGain,
           gain,
-          installmentSpecificity: loop.installment === input.installment ? 1 : 0,
+          sectorSpecificity: loop.sector === input.sector ? 1 : 0,
           tilesetSpecificity:
             input.tilesetId !== undefined && loop.tilesets?.includes(input.tilesetId) ? 1 : 0,
           rolePriority: LAYER_ROLE_PRIORITY[loop.layerRole],
@@ -471,7 +471,7 @@ export function createDynamicMusicPlanner(
       // 3. Resolve each variation group to a single loop, rotating after `bars` without immediate repeats.
       const resolvedVariations: EvaluatedLoopCandidate[] = [];
       for (const [groupName, groupCandidates] of variationBuckets.entries()) {
-        const stateKey = `${String(input.installment)}::${input.context}::${groupName}`;
+        const stateKey = `${String(input.sector)}::${input.context}::${groupName}`;
         const existingState = variationStates.get(stateKey);
 
         let chosen: EvaluatedLoopCandidate | undefined;
@@ -532,7 +532,7 @@ export function createDynamicMusicPlanner(
         if (computeDecodedRamBytes() + bytes <= maxRamBytes) {
           residentBuffers.set(loopId, {
             id: loopId,
-            installment: candidate.loop.installment,
+            sector: candidate.loop.sector,
             bytes,
             lastUsedOrder: ++accessOrder,
           });

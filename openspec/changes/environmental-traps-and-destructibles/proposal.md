@@ -1,14 +1,14 @@
-# Proposal: Environmental Traps and Destructibles Across All 5 Installments
+# Proposal: Environmental Traps and Destructibles Across All 5 Sectors
 
 ## Problem
 
-The game world currently lacks interactive environmental hazards and breakable covers across the five campaign installments. Sectors feature static geometry without explosive slag canisters, live coolant conduits, steam pressure valves, tripwire arc beacons, or industrial cover crates, missing dynamic chain-reaction physics and tactical hazard gameplay.
+The game world currently lacks interactive environmental hazards and breakable covers across the five campaign sectors. Sectors feature static geometry without explosive slag canisters, live coolant conduits, steam pressure valves, tripwire arc beacons, or industrial cover crates, missing dynamic chain-reaction physics and tactical hazard gameplay.
 
 ## Proposal
 
 1. **Environmental Hazards Engine (`environmental-hazards`)**:
    - Implement simulation-driven trap entities in `src/sim/systems/hazards.ts`: explosive slag canisters (chain-reaction radial ignition), live coolant conduits (slow/freeze + slip zones), steam pressure valves (intermittent line-of-sight steam bursts), and tripwire arc beacons (shock buildup + chained lightning arcs).
-   - Support deterministic trigger logic across all 5 Installments (Foundry, Gallery, Bleached Space, Collapse Zones) with zero floating-point nondeterminism in `src/sim/`.
+   - Support deterministic trigger logic across all 5 Sectors (Foundry, Gallery, Bleached Space, Collapse Zones) with zero floating-point nondeterminism in `src/sim/`.
 
 2. **Destructible Cover & Physics (`destructible-cover`)**:
    - Implement breakable industrial cover crates in `src/sim/systems/destructibles.ts` with tiered HP, debris dispersal payloads, and bullet/explosion penetration physics.

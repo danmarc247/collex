@@ -150,13 +150,13 @@ export const OutpostHubProgressSchema: z.ZodType<OutpostHubProgress> = z.object(
 
 export interface OutpostServicesState {
   seed: number;
-  maxInstallment: 1 | 2 | 3 | 4 | 5;
+  maxSector: 1 | 2 | 3 | 4 | 5;
   hubs: Record<OutpostServiceHubId, OutpostHubProgress>;
 }
 
 export const OutpostServicesStateSchema: z.ZodType<OutpostServicesState> = z.object({
   seed: z.number().int(),
-  maxInstallment: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+  maxSector: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   hubs: z.object({
     hub_foundry: OutpostHubProgressSchema,
     hub_gallery: OutpostHubProgressSchema,
@@ -172,7 +172,7 @@ export interface CalibrationTierSpec {
   readonly id: 'field_forge' | 'optic_precision' | 'archival_vault' | 'paradox_overclock';
   readonly name: string;
   readonly hubId: OutpostServiceHubId;
-  readonly minInstallment: 2 | 3 | 4 | 5;
+  readonly minSector: 2 | 3 | 4 | 5;
   readonly minPip: number;
   readonly maxPip: number;
   readonly scripMultiplier: number;
@@ -185,7 +185,7 @@ export const CALIBRATION_TIER_SPECS: Readonly<Record<CalibrationTier, Calibratio
     id: 'field_forge',
     name: 'Tier I // Field Foundry',
     hubId: 'hub_foundry',
-    minInstallment: 2,
+    minSector: 2,
     minPip: 0,
     maxPip: 5,
     scripMultiplier: 1.0,
@@ -196,7 +196,7 @@ export const CALIBRATION_TIER_SPECS: Readonly<Record<CalibrationTier, Calibratio
     id: 'optic_precision',
     name: 'Tier II // Optic Precision',
     hubId: 'hub_gallery',
-    minInstallment: 3,
+    minSector: 3,
     minPip: 0,
     maxPip: 9,
     scripMultiplier: 1.15,
@@ -207,7 +207,7 @@ export const CALIBRATION_TIER_SPECS: Readonly<Record<CalibrationTier, Calibratio
     id: 'archival_vault',
     name: 'Tier III // Archival Vault',
     hubId: 'hub_bleach',
-    minInstallment: 4,
+    minSector: 4,
     minPip: 0,
     maxPip: 12,
     scripMultiplier: 1.3,
@@ -218,7 +218,7 @@ export const CALIBRATION_TIER_SPECS: Readonly<Record<CalibrationTier, Calibratio
     id: 'paradox_overclock',
     name: 'Tier IV // Paradox Overclock',
     hubId: 'hub_collapse',
-    minInstallment: 5,
+    minSector: 5,
     minPip: 0,
     maxPip: MAX_CALIBRATION,
     scripMultiplier: 1.5,
@@ -238,7 +238,7 @@ export function calibrationTierForPip(targetPip: number): CalibrationTier {
 
 export interface OutpostServiceDescriptor {
   readonly hubId: OutpostServiceHubId;
-  readonly installment: 2 | 3 | 4 | 5;
+  readonly sector: 2 | 3 | 4 | 5;
   readonly outpostNumber: 'II' | 'III' | 'IV' | 'V';
   readonly label: string;
   readonly serviceId: OutpostServiceId;
@@ -259,7 +259,7 @@ export const OUTPOST_SERVICE_CATALOG: Readonly<Record<OutpostServiceHubId, Outpo
   Object.freeze({
     hub_foundry: Object.freeze({
       hubId: 'hub_foundry',
-      installment: 2,
+      sector: 2,
       outpostNumber: 'II',
       label: HUB_FOUNDRY.label,
       serviceId: 'foundry_smelt_reforge',
@@ -281,7 +281,7 @@ export const OUTPOST_SERVICE_CATALOG: Readonly<Record<OutpostServiceHubId, Outpo
     }),
     hub_gallery: Object.freeze({
       hubId: 'hub_gallery',
-      installment: 3,
+      sector: 3,
       outpostNumber: 'III',
       label: HUB_GALLERY.label,
       serviceId: 'gallery_optics_bench',
@@ -305,7 +305,7 @@ export const OUTPOST_SERVICE_CATALOG: Readonly<Record<OutpostServiceHubId, Outpo
     }),
     hub_bleach: Object.freeze({
       hubId: 'hub_bleach',
-      installment: 4,
+      sector: 4,
       outpostNumber: 'IV',
       label: HUB_BLEACH.label,
       serviceId: 'bleach_redaction_vault',
@@ -328,7 +328,7 @@ export const OUTPOST_SERVICE_CATALOG: Readonly<Record<OutpostServiceHubId, Outpo
     }),
     hub_collapse: Object.freeze({
       hubId: 'hub_collapse',
-      installment: 5,
+      sector: 5,
       outpostNumber: 'V',
       label: HUB_COLLAPSE.label,
       serviceId: 'collapse_paradox_forge',
@@ -369,7 +369,7 @@ export interface OutpostRecipeSpec {
   readonly kind: OutpostRecipeKind;
   readonly label: string;
   readonly description: string;
-  readonly minInstallment: 2 | 3 | 4 | 5;
+  readonly minSector: 2 | 3 | 4 | 5;
   readonly minStandingTier: StandingTier;
   readonly minFriction: number;
   readonly baseCost: CurrencyCost;
@@ -383,7 +383,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'conversion',
     label: 'Smelt Surplus Gear',
     description: 'Smelts an unlocked bag item into Tape & Bolts plus reclaimed scrip.',
-    minInstallment: 2,
+    minSector: 2,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 0, tape: 0, redactions: 0 }),
@@ -395,7 +395,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'conversion',
     label: 'Press Scrip into Tape & Bolts',
     description: 'Converts 60 Scrip into 6 Tape & Bolts at the Foundry press.',
-    minInstallment: 2,
+    minSector: 2,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 60, tape: 0, redactions: 0 }),
@@ -408,7 +408,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     label: 'Smelt-Reforge Armament',
     description:
       'Reforges an unlocked item, upgrading Tier 1–2 up to Tier 3 and adding +1 calibration (cap 5).',
-    minInstallment: 2,
+    minSector: 2,
     minStandingTier: 2,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 75, tape: 6, redactions: 0 }),
@@ -420,7 +420,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'synthesis',
     label: 'Synthesize Optic Lens',
     description: 'Grinds a fresh Optic Lens calibrated to sector level and Gallery standing.',
-    minInstallment: 3,
+    minSector: 3,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 90, tape: 5, redactions: 0 }),
@@ -432,7 +432,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'synthesis',
     label: 'Synthesize Cue Core',
     description: 'Encodes a fresh Cue Core for Rig Frame socketing.',
-    minInstallment: 3,
+    minSector: 3,
     minStandingTier: 2,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 110, tape: 6, redactions: 1 }),
@@ -444,7 +444,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'socket',
     label: 'Optics Bench Socket Assembly',
     description: 'Aligns and inserts an Optic Lens or Cue Core into a Tier 5–6 Rig Frame.',
-    minInstallment: 3,
+    minSector: 3,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 25, tape: 3, redactions: 0 }),
@@ -456,7 +456,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'socket',
     label: 'Optics Bench Module Extraction',
     description: 'Safely unseats a socketed Optic Lens or Cue Core back to inventory.',
-    minInstallment: 3,
+    minSector: 3,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 35, tape: 4, redactions: 0 }),
@@ -468,7 +468,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'upgrade',
     label: 'Optics Polish & Tier Tune',
     description: 'Promotes an Optic Lens or Cue Core by +1 tier (up to Tier 5) and sharpens its stat bonus.',
-    minInstallment: 3,
+    minSector: 3,
     minStandingTier: 3,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 130, tape: 8, redactions: 1 }),
@@ -480,7 +480,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'conversion',
     label: 'Certify Redaction Seals',
     description: 'Converts 120 Scrip and 8 Tape & Bolts into 2 Redaction Seals.',
-    minInstallment: 4,
+    minSector: 4,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 120, tape: 8, redactions: 0 }),
@@ -492,7 +492,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'conversion',
     label: 'Declassify Redaction Seal',
     description: 'Converts 1 Redaction Seal into 75 Scrip and 4 Tape & Bolts.',
-    minInstallment: 4,
+    minSector: 4,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 0, tape: 0, redactions: 1 }),
@@ -504,7 +504,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'upgrade',
     label: 'Redaction Affix Scrub',
     description: 'Deterministically scrubs and rerolls one affix slot on an unlocked gear piece.',
-    minInstallment: 4,
+    minSector: 4,
     minStandingTier: 1,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 80, tape: 0, redactions: 1 }),
@@ -517,7 +517,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     label: 'Rig Frame Ascension (Tier 5)',
     description:
       'Elevates a Tier 3–4 gear piece into a Tier 5 Socketed Rig Frame with dual Lens/Cue sockets.',
-    minInstallment: 4,
+    minSector: 4,
     minStandingTier: 2,
     minFriction: 0,
     baseCost: Object.freeze({ scrip: 220, tape: 14, redactions: 3 }),
@@ -530,7 +530,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     label: 'Paradox Frame Overclock (Tier 6)',
     description:
       'Recompiles a Tier 5 Rig Frame into a Tier 6 Unredacted Paradox item (requires Friction > 0).',
-    minInstallment: 5,
+    minSector: 5,
     minStandingTier: 1,
     minFriction: 1,
     baseCost: Object.freeze({ scrip: 320, tape: 18, redactions: 5 }),
@@ -542,7 +542,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'paradox',
     label: 'Fabricate Unredacted Paradox',
     description: 'Manifests a fresh Tier 6 Unredacted Paradox item gated on active Friction.',
-    minInstallment: 5,
+    minSector: 5,
     minStandingTier: 2,
     minFriction: 10,
     baseCost: Object.freeze({ scrip: 380, tape: 22, redactions: 6 }),
@@ -554,7 +554,7 @@ export const OUTPOST_RECIPE_CATALOG: Readonly<Record<OutpostRecipeId, OutpostRec
     kind: 'paradox',
     label: 'Reforge Paradox Affixes',
     description: 'Rewrites Paradox affixes on a Tier 6 item using active Friction and Redactions.',
-    minInstallment: 5,
+    minSector: 5,
     minStandingTier: 1,
     minFriction: 1,
     baseCost: Object.freeze({ scrip: 180, tape: 10, redactions: 3 }),
@@ -587,16 +587,16 @@ function createHubProgress(hubId: OutpostServiceHubId, unlocked: boolean): Outpo
 
 /**
  * Creates a deterministic Outpost II–V services state, automatically unlocking outposts
- * whose installment (`2..5`) is `<= maxInstallment`.
+ * whose sector (`2..5`) is `<= maxSector`.
  */
 export function createOutpostServicesState(
   seed: number,
-  maxInstallment: 1 | 2 | 3 | 4 | 5 = 2,
+  maxSector: 1 | 2 | 3 | 4 | 5 = 2,
 ): OutpostServicesState {
-  const clampedInst = Math.max(1, Math.min(5, Math.floor(maxInstallment))) as 1 | 2 | 3 | 4 | 5;
+  const clampedInst = Math.max(1, Math.min(5, Math.floor(maxSector))) as 1 | 2 | 3 | 4 | 5;
   return {
     seed: seed | 0,
-    maxInstallment: clampedInst,
+    maxSector: clampedInst,
     hubs: {
       hub_foundry: createHubProgress('hub_foundry', clampedInst >= 2),
       hub_gallery: createHubProgress('hub_gallery', clampedInst >= 3),
@@ -614,35 +614,35 @@ export function parseOutpostServicesState(raw: unknown, fallbackSeed = 1): Outpo
   for (const hubId of OUTPOST_SERVICE_HUB_IDS) {
     const progress = data.hubs[hubId];
     progress.standingTier = standingTierForPoints(progress.standingPoints);
-    if (data.maxInstallment >= OUTPOST_SERVICE_CATALOG[hubId].installment) {
+    if (data.maxSector >= OUTPOST_SERVICE_CATALOG[hubId].sector) {
       progress.unlocked = true;
     }
   }
   return data;
 }
 
-/** Returns true when `hubId` is unlocked either explicitly or by campaign installment progress. */
+/** Returns true when `hubId` is unlocked either explicitly or by campaign sector progress. */
 export function isOutpostUnlocked(state: OutpostServicesState, hubId: OutpostServiceHubId): boolean {
   const spec = OUTPOST_SERVICE_CATALOG[hubId];
-  return state.hubs[hubId].unlocked || state.maxInstallment >= spec.installment;
+  return state.hubs[hubId].unlocked || state.maxSector >= spec.sector;
 }
 
 /**
- * Advances `maxInstallment` (monotonically) and unlocks newly reached Outpost II–V hubs.
+ * Advances `maxSector` (monotonically) and unlocks newly reached Outpost II–V hubs.
  * Returns the list of hub ids newly unlocked by this call.
  */
-export function unlockOutpostsForInstallment(
+export function unlockOutpostsForSector(
   state: OutpostServicesState,
-  installment: 1 | 2 | 3 | 4 | 5,
+  sector: 1 | 2 | 3 | 4 | 5,
 ): OutpostServiceHubId[] {
-  const clamped = Math.max(1, Math.min(5, Math.floor(installment))) as 1 | 2 | 3 | 4 | 5;
-  if (clamped > state.maxInstallment) {
-    state.maxInstallment = clamped;
+  const clamped = Math.max(1, Math.min(5, Math.floor(sector))) as 1 | 2 | 3 | 4 | 5;
+  if (clamped > state.maxSector) {
+    state.maxSector = clamped;
   }
   const newlyUnlocked: OutpostServiceHubId[] = [];
   for (const hubId of OUTPOST_SERVICE_HUB_IDS) {
     const spec = OUTPOST_SERVICE_CATALOG[hubId];
-    if (state.maxInstallment >= spec.installment && !state.hubs[hubId].unlocked) {
+    if (state.maxSector >= spec.sector && !state.hubs[hubId].unlocked) {
       state.hubs[hubId].unlocked = true;
       newlyUnlocked.push(hubId);
     }
@@ -2081,7 +2081,7 @@ export interface OutpostIntelLog {
 
 export interface OutpostTelemetryEntry {
   readonly hubId: OutpostServiceHubId;
-  readonly installment: 2 | 3 | 4 | 5;
+  readonly sector: 2 | 3 | 4 | 5;
   readonly outpostNumber: 'II' | 'III' | 'IV' | 'V';
   readonly label: string;
   readonly serviceId: OutpostServiceId;
@@ -2208,7 +2208,7 @@ function buildIntelLogsForHub(
         id: `${spec.hubId}:locked`,
         channel: 'GATEWAY',
         severity: 'info',
-        message: `${spec.label} sealed until Installment ${spec.outpostNumber} clearance.`,
+        message: `${spec.label} sealed until Sector ${spec.outpostNumber} clearance.`,
       },
     ];
   }
@@ -2275,7 +2275,7 @@ export function buildOutpostTelemetrySnapshot(
 
     entries[hubId] = {
       hubId,
-      installment: spec.installment,
+      sector: spec.sector,
       outpostNumber: spec.outpostNumber,
       label: spec.label,
       serviceId: spec.serviceId,

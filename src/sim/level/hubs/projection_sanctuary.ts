@@ -9,7 +9,7 @@ import type { HubDef } from './types';
  */
 export const PROJECTION_SANCTUARY: HubDef = {
   id: 'projection_sanctuary',
-  installment: 1,
+  sector: 1,
   label: 'OUTPOST I // PROJECTION SANCTUARY',
   map: [
     '################################################', // 0

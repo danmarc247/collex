@@ -8,7 +8,7 @@ All values are at or below the `GAME.md` classes ("other character": 8k triangle
 | heavy | enforcer, every elite | 8,000 | 2 | 1024 | 2.5 MB | 41 |
 | drone | drone | 3,000 | 1 | 512 | 1 MB | up to 12 |
 | swarm | swarm species (instanced) | 800 | 1 | 256 | 0.4 MB | up to 8 |
-| boss | understudy, six installment bosses, end boss | 8,000 | 2 | 1024 | 3 MB | up to 80 |
+| boss | understudy, six sector bosses, end boss | 8,000 | 2 | 1024 | 3 MB | up to 80 |
 | npc | hub operators, vendors | 8,000 | 2 | 1024 | 3 MB | 41 |
 
 Boss class is the owner's call: `six-boss-archetypes` and `GAME.md` give 8k and 2 materials; the atlas-09 trial needs about 15k and 4. If the owner raises it, the boss row changes here and in `scripts/asset-lint.mjs`, and nowhere else.

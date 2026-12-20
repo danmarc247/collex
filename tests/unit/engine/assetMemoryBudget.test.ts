@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   enforceAssetMemoryBudget,
-  evictInactiveInstallmentAssets,
+  evictInactiveSectorAssets,
   getAssetMemoryStats,
   loadAnim,
   loadCharacter,
@@ -62,14 +62,14 @@ describe('VRAM estimation & tier budgets', () => {
 });
 
 describe('AssetResidencyTracker', () => {
-  test('evictInactiveScopes disposes installment-1 entries once each and preserves core + active scope', () => {
+  test('evictInactiveScopes disposes sector-1 entries once each and preserves core + active scope', () => {
     const tracker = createAssetResidencyTracker('mid');
 
     const coreDispose = vi.fn();
-    const inst1SurfaceDispose = vi.fn();
-    const inst1PropDispose = vi.fn();
-    const inst2SurfaceDispose = vi.fn();
-    const inst3PropDispose = vi.fn();
+    const sec1SurfaceDispose = vi.fn();
+    const sec1PropDispose = vi.fn();
+    const sec2SurfaceDispose = vi.fn();
+    const sec3PropDispose = vi.fn();
 
     tracker.register({
       key: 'surface:concrete_wall',
@@ -81,43 +81,43 @@ describe('AssetResidencyTracker', () => {
     tracker.register({
       key: 'surface:asphalt',
       kind: 'surface',
-      scope: 'installment-1',
+      scope: 'sector-1',
       estimatedBytes: 16_000_000,
-      dispose: inst1SurfaceDispose,
+      dispose: sec1SurfaceDispose,
     });
     tracker.register({
       key: 'prop:crate:0.62',
       kind: 'prop',
-      scope: 'installment-1',
+      scope: 'sector-1',
       estimatedBytes: 4_000_000,
-      dispose: inst1PropDispose,
+      dispose: sec1PropDispose,
     });
     tracker.register({
       key: 'surface:ph_slate',
       kind: 'surface',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: 12_000_000,
-      dispose: inst2SurfaceDispose,
+      dispose: sec2SurfaceDispose,
     });
     tracker.register({
       key: 'prop:beacon:1.5',
       kind: 'prop',
-      scope: 'installment-3',
+      scope: 'sector-3',
       estimatedBytes: 6_000_000,
-      dispose: inst3PropDispose,
+      dispose: sec3PropDispose,
     });
 
-    const result = tracker.evictInactiveScopes('installment-2');
+    const result = tracker.evictInactiveScopes('sector-2');
 
     expect(result).toEqual({
       evictedCount: 3,
       freedBytes: 26_000_000,
     });
-    expect(inst1SurfaceDispose).toHaveBeenCalledTimes(1);
-    expect(inst1PropDispose).toHaveBeenCalledTimes(1);
-    expect(inst3PropDispose).toHaveBeenCalledTimes(1);
+    expect(sec1SurfaceDispose).toHaveBeenCalledTimes(1);
+    expect(sec1PropDispose).toHaveBeenCalledTimes(1);
+    expect(sec3PropDispose).toHaveBeenCalledTimes(1);
     expect(coreDispose).not.toHaveBeenCalled();
-    expect(inst2SurfaceDispose).not.toHaveBeenCalled();
+    expect(sec2SurfaceDispose).not.toHaveBeenCalled();
 
     expect(tracker.has('surface:concrete_wall')).toBe(true);
     expect(tracker.has('surface:ph_slate')).toBe(true);
@@ -126,9 +126,9 @@ describe('AssetResidencyTracker', () => {
     expect(tracker.has('prop:beacon:1.5')).toBe(false);
 
     // Calling again is a no-op; disposed callbacks are never called a second time.
-    const second = tracker.evictInactiveScopes('installment-2');
+    const second = tracker.evictInactiveScopes('sector-2');
     expect(second).toEqual({ evictedCount: 0, freedBytes: 0 });
-    expect(inst1SurfaceDispose).toHaveBeenCalledTimes(1);
+    expect(sec1SurfaceDispose).toHaveBeenCalledTimes(1);
   });
 
   test('evictScope never evicts core unless forceCore is true', () => {
@@ -159,8 +159,8 @@ describe('AssetResidencyTracker', () => {
     const budgetBytes = TIER_VRAM_BUDGET_MB.low * BYTES_PER_MB; // 256 MB
 
     const coreDispose = vi.fn();
-    const inst1Dispose = vi.fn();
-    const inst2Dispose = vi.fn();
+    const sec1Dispose = vi.fn();
+    const sec2Dispose = vi.fn();
 
     // 70% total (< 80% watermark) -> no eviction.
     tracker.register({
@@ -171,43 +171,43 @@ describe('AssetResidencyTracker', () => {
       dispose: coreDispose,
     });
     tracker.register({
-      key: 'surface:inst1_a',
+      key: 'surface:sec1_a',
       kind: 'surface',
-      scope: 'installment-1',
+      scope: 'sector-1',
       estimatedBytes: Math.round(budgetBytes * 0.3),
-      dispose: inst1Dispose,
+      dispose: sec1Dispose,
     });
     tracker.register({
-      key: 'surface:inst2_a',
+      key: 'surface:sec2_a',
       kind: 'surface',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: Math.round(budgetBytes * 0.2),
-      dispose: inst2Dispose,
+      dispose: sec2Dispose,
     });
 
-    expect(tracker.enforceBudget('installment-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
-    expect(inst1Dispose).not.toHaveBeenCalled();
+    expect(tracker.enforceBudget('sector-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
+    expect(sec1Dispose).not.toHaveBeenCalled();
 
     // Push utilization to 85% (>= 80% watermark).
-    const inst1ExtraDispose = vi.fn();
-    const inst1ExtraBytes = Math.round(budgetBytes * 0.15);
+    const sec1ExtraDispose = vi.fn();
+    const sec1ExtraBytes = Math.round(budgetBytes * 0.15);
     tracker.register({
-      key: 'prop:inst1_b',
+      key: 'prop:sec1_b',
       kind: 'prop',
-      scope: 'installment-1',
-      estimatedBytes: inst1ExtraBytes,
-      dispose: inst1ExtraDispose,
+      scope: 'sector-1',
+      estimatedBytes: sec1ExtraBytes,
+      dispose: sec1ExtraDispose,
     });
 
     const statsBefore = tracker.getStats();
     expect(statsBefore.utilizationRatio).toBeGreaterThanOrEqual(EVICTION_HIGH_WATERMARK);
 
-    const evicted = tracker.enforceBudget('installment-2');
+    const evicted = tracker.enforceBudget('sector-2');
     expect(evicted.evictedCount).toBe(2);
-    expect(inst1Dispose).toHaveBeenCalledTimes(1);
-    expect(inst1ExtraDispose).toHaveBeenCalledTimes(1);
+    expect(sec1Dispose).toHaveBeenCalledTimes(1);
+    expect(sec1ExtraDispose).toHaveBeenCalledTimes(1);
     expect(coreDispose).not.toHaveBeenCalled();
-    expect(inst2Dispose).not.toHaveBeenCalled();
+    expect(sec2Dispose).not.toHaveBeenCalled();
   });
 
   test('enforceBudget falls back to LRU non-core eviction when active scope exceeds 100% budget', () => {
@@ -229,21 +229,21 @@ describe('AssetResidencyTracker', () => {
     tracker.register({
       key: 'surface:touched_first',
       kind: 'surface',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: Math.round(budgetBytes * 0.35),
       dispose: touchedDispose,
     });
     tracker.register({
       key: 'surface:untouched_second',
       kind: 'surface',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: Math.round(budgetBytes * 0.35),
       dispose: oldestDispose,
     });
     tracker.register({
       key: 'prop:newest',
       kind: 'prop',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: Math.round(budgetBytes * 0.3),
       dispose: newestDispose,
     });
@@ -252,7 +252,7 @@ describe('AssetResidencyTracker', () => {
     expect(tracker.touch('surface:touched_first')).toBe(true);
     expect(tracker.touch('missing:key')).toBe(false);
 
-    const res = tracker.enforceBudget('installment-2');
+    const res = tracker.enforceBudget('sector-2');
     expect(res.evictedCount).toBe(1);
     expect(oldestDispose).toHaveBeenCalledTimes(1);
     expect(touchedDispose).not.toHaveBeenCalled();
@@ -269,14 +269,14 @@ describe('AssetResidencyTracker', () => {
     tracker.register({
       key: 'surface:asphalt',
       kind: 'surface',
-      scope: 'installment-1',
+      scope: 'sector-1',
       estimatedBytes: 16 * BYTES_PER_MB,
       dispose: disposeSurface,
     });
     tracker.register({
       key: 'prop:crate',
       kind: 'prop',
-      scope: 'installment-2',
+      scope: 'sector-2',
       estimatedBytes: 8 * BYTES_PER_MB,
       dispose: vi.fn(),
     });
@@ -304,33 +304,33 @@ describe('AssetResidencyTracker', () => {
     expect(before.countsByKind).toEqual({ surface: 1, prop: 1, character: 1, anim: 1 });
     expect(before.bytesByScope).toEqual({
       core: 6 * BYTES_PER_MB,
-      'installment-1': 16 * BYTES_PER_MB,
-      'installment-2': 8 * BYTES_PER_MB,
-      'installment-3': 0,
-      'installment-4': 0,
-      'installment-5': 0,
+      'sector-1': 16 * BYTES_PER_MB,
+      'sector-2': 8 * BYTES_PER_MB,
+      'sector-3': 0,
+      'sector-4': 0,
+      'sector-5': 0,
     });
     expect(before.totalEvictions).toBe(0);
     expect(before.totalFreedBytes).toBe(0);
 
-    tracker.evictInactiveScopes('installment-2');
+    tracker.evictInactiveScopes('sector-2');
 
     const after = tracker.getStats();
     expect(after.entryCount).toBe(3);
     expect(after.estimatedVramMB).toBeCloseTo(14, 5);
     expect(after.countsByKind).toEqual({ surface: 0, prop: 1, character: 1, anim: 1 });
-    expect(after.bytesByScope['installment-1']).toBe(0);
+    expect(after.bytesByScope['sector-1']).toBe(0);
     expect(after.totalEvictions).toBe(1);
     expect(after.totalFreedBytes).toBe(16 * BYTES_PER_MB);
   });
 });
 
-describe('loader integration with Installment residency tracking', () => {
+describe('loader integration with Sector residency tracking', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     setActiveAssetScope('core');
     setAssetMemoryTier('mid');
-    evictInactiveInstallmentAssets('core');
+    evictInactiveSectorAssets('core');
   });
 
   test('tags surfaces & props with active scope, pins concrete_wall and rust to core, and disposes on eviction', async () => {
@@ -374,11 +374,11 @@ describe('loader integration with Installment residency tracking', () => {
     });
 
     setAssetMemoryTier('low');
-    setActiveAssetScope('installment-1');
+    setActiveAssetScope('sector-1');
 
-    // concrete_wall and rust stay pinned to 'core' even during installment-1.
+    // concrete_wall and rust stay pinned to 'core' even during sector-1.
     const concrete = await loadSurface('concrete_wall');
-    const rust = await loadSurface('rust', 'installment-1');
+    const rust = await loadSurface('rust', 'sector-1');
     const asphalt = await loadSurface('asphalt');
     const prop = await loadPropModel('test_crate', 1.2);
 
@@ -389,13 +389,13 @@ describe('loader integration with Installment residency tracking', () => {
     expect(statsBefore.tier).toBe('low');
     expect(statsBefore.budgetMB).toBe(256);
     expect(statsBefore.bytesByScope.core).toBeGreaterThan(0);
-    expect(statsBefore.bytesByScope['installment-1']).toBeGreaterThan(0);
+    expect(statsBefore.bytesByScope['sector-1']).toBeGreaterThan(0);
     expect(statsBefore.countsByKind.surface).toBe(3);
     expect(statsBefore.countsByKind.prop).toBe(1);
 
-    // Transition to installment-2 and evict installment-1 assets.
-    setActiveAssetScope('installment-2');
-    const evicted = evictInactiveInstallmentAssets('installment-2');
+    // Transition to sector-2 and evict sector-1 assets.
+    setActiveAssetScope('sector-2');
+    const evicted = evictInactiveSectorAssets('sector-2');
     expect(evicted.evictedCount).toBe(2);
 
     // asphalt (3 maps) + prop (geometry + unique maps) disposed; core surfaces untouched.
@@ -420,13 +420,13 @@ describe('loader integration with Installment residency tracking', () => {
     // Reloading asphalt after eviction creates fresh textures instead of returning disposed ones.
     const reloadedAsphalt = await loadSurface('asphalt');
     expect(reloadedAsphalt).not.toBe(asphalt);
-    expect(getAssetMemoryStats().bytesByScope['installment-2']).toBeGreaterThan(0);
+    expect(getAssetMemoryStats().bytesByScope['sector-2']).toBeGreaterThan(0);
 
     // enforceAssetMemoryBudget works through the exported wrapper.
-    expect(enforceAssetMemoryBudget('installment-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
+    expect(enforceAssetMemoryBudget('sector-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
   });
 
-  test('pins K-04 hero character (auditor) and its animation family (medium) to core while disposing evicted installment characters', async () => {
+  test('pins K-04 hero character (auditor) and its animation family (medium) to core while disposing evicted sector characters', async () => {
     interface SceneSpyRecord {
       geoDispose: ReturnType<typeof vi.spyOn>;
       texDispose: ReturnType<typeof vi.spyOn>;
@@ -482,19 +482,19 @@ describe('loader integration with Installment residency tracking', () => {
       });
 
     const statsInitial = getAssetMemoryStats();
-    setActiveAssetScope('installment-1');
+    setActiveAssetScope('sector-1');
 
     // Hero K-04 ('auditor') + 'medium' anim family must stay pinned to 'core' even with explicit scope.
-    const hero = await loadCharacter('auditor', 'installment-1');
+    const hero = await loadCharacter('auditor', 'sector-1');
     const enforcer = await loadCharacter('enforcer');
-    const merchant = await loadCharacter('merchant', 'installment-2');
+    const merchant = await loadCharacter('merchant', 'sector-2');
 
     const statsLoaded = getAssetMemoryStats();
     expect(statsLoaded.countsByKind.character - statsInitial.countsByKind.character).toBe(3);
     expect(statsLoaded.countsByKind.anim - statsInitial.countsByKind.anim).toBe(1);
     expect(statsLoaded.bytesByScope.core).toBeGreaterThan(statsInitial.bytesByScope.core);
-    expect(statsLoaded.bytesByScope['installment-1']).toBeGreaterThan(0);
-    expect(statsLoaded.bytesByScope['installment-2']).toBeGreaterThan(0);
+    expect(statsLoaded.bytesByScope['sector-1']).toBeGreaterThan(0);
+    expect(statsLoaded.bytesByScope['sector-2']).toBeGreaterThan(0);
 
     // Cache hit returns the same template and anim clips without calling GLTFLoader again.
     const callsBeforeHit = loadAsyncSpy.mock.calls.length;
@@ -502,9 +502,9 @@ describe('loader integration with Installment residency tracking', () => {
     expect(await loadAnim('medium')).toBe(hero.clips);
     expect(loadAsyncSpy.mock.calls.length).toBe(callsBeforeHit);
 
-    // Switch to installment-2 and evict installment-1 assets: only enforcer is evicted & disposed.
-    setActiveAssetScope('installment-2');
-    const evicted = evictInactiveInstallmentAssets('installment-2');
+    // Switch to sector-2 and evict sector-1 assets: only enforcer is evicted & disposed.
+    setActiveAssetScope('sector-2');
+    const evicted = evictInactiveSectorAssets('sector-2');
     expect(evicted.evictedCount).toBe(1);
     expect(evicted.freedBytes).toBeGreaterThan(0);
 
@@ -524,7 +524,7 @@ describe('loader integration with Installment residency tracking', () => {
     expect(merchantRecords).toHaveLength(1);
     expect(merchantRecords[0]?.geoDispose).not.toHaveBeenCalled();
 
-    // K-04 hero & medium anim remain cached and un-evictable; merchant ('installment-2') also stays cached.
+    // K-04 hero & medium anim remain cached and un-evictable; merchant ('sector-2') also stays cached.
     expect(await loadCharacter('auditor')).toBe(hero);
     expect(await loadCharacter('merchant')).toBe(merchant);
     expect(await loadAnim('medium')).toBe(hero.clips);
@@ -535,7 +535,7 @@ describe('loader integration with Installment residency tracking', () => {
     expect(recordsByPath.get('/assets/characters/enforcer.glb')).toHaveLength(2);
   });
 
-  test('tracks non-core animation families by scope and evicts them on installment switch', async () => {
+  test('tracks non-core animation families by scope and evicts them on sector switch', async () => {
     const testFamily = '__test_boss_anim';
     ANIMS[testFamily] = {
       file: 'assets/characters/anim_test_boss.glb',
@@ -557,20 +557,20 @@ describe('loader integration with Installment residency tracking', () => {
         userData: {},
       }));
 
-      setActiveAssetScope('installment-1');
+      setActiveAssetScope('sector-1');
       const before = getAssetMemoryStats();
       const firstClips = await loadAnim(testFamily);
       const loaded = getAssetMemoryStats();
 
       expect(loaded.countsByKind.anim - before.countsByKind.anim).toBe(1);
-      expect(loaded.bytesByScope['installment-1'] - before.bytesByScope['installment-1']).toBe(
+      expect(loaded.bytesByScope['sector-1'] - before.bytesByScope['sector-1']).toBe(
         expectedTrackBytes,
       );
       expect(await loadAnim(testFamily)).toBe(firstClips);
       expect(loadSpy).toHaveBeenCalledTimes(1);
 
-      setActiveAssetScope('installment-2');
-      const evicted = evictInactiveInstallmentAssets('installment-2');
+      setActiveAssetScope('sector-2');
+      const evicted = evictInactiveSectorAssets('sector-2');
       expect(evicted).toEqual({
         evictedCount: 1,
         freedBytes: expectedTrackBytes,
@@ -579,9 +579,9 @@ describe('loader integration with Installment residency tracking', () => {
       const reloadedClips = await loadAnim(testFamily);
       expect(reloadedClips).not.toBe(firstClips);
       expect(loadSpy).toHaveBeenCalledTimes(2);
-      expect(getAssetMemoryStats().bytesByScope['installment-2']).toBe(expectedTrackBytes);
+      expect(getAssetMemoryStats().bytesByScope['sector-2']).toBe(expectedTrackBytes);
     } finally {
-      evictInactiveInstallmentAssets('core');
+      evictInactiveSectorAssets('core');
       delete ANIMS[testFamily];
     }
   });

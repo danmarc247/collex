@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Explosive Slag Canisters
-The simulation SHALL define explosive slag canisters that detonate when damaged by weapon fire or explosions, dealing radial fire damage and applying burn buildup in a deterministic AoE across all 5 Installments.
+The simulation SHALL define explosive slag canisters that detonate when damaged by weapon fire or explosions, dealing radial fire damage and applying burn buildup in a deterministic AoE across all 5 Sectors.
 
 #### Scenario: Slag canister detonates on damage and triggers chain reaction
 - **GIVEN** an explosive slag canister at grid position `(10, 5)` and a second canister within its blast radius

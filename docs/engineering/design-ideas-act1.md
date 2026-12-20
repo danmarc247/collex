@@ -69,8 +69,8 @@ This document permanently captures the core design ideas, systems architecture, 
 - **Active Game Mode — Campaign / Story ("The Legend to Come"):**
   - All current development targets **Campaign / Story mode: "The Legend to Come"**.
   - An endless / grind mode may be added later — **never add a dead/placeholder Endless menu entry right now**.
-- **Installment V Finale Pacing (`owner-installment5-lv30-finale-gate`):**
+- **Sector V Finale Pacing (`owner-sector5-lv30-finale-gate`):**
   - Clearing all 15 campaign Zones once brings K-04 to **~Unit Level 27** (intentionally short of max **Unit Level 30**).
-  - After Installment V's 3 Zones are cleared, Outpost V dialogue suggests replaying Zones at will (including lower Zones from earlier Outposts).
+  - After Sector V's 3 Zones are cleared, Outpost V dialogue suggests replaying Zones at will (including lower Zones from earlier Outposts).
   - Approximately **5–6 extra repeatable Zone clears** bridge K-04 from ~Lv 27 to **Unit Level 30**, which is the strict prerequisite to enter the Final Boss map (`wet_room_finale`, to be designed later).
 - **Visual Progress Evidence:** Regularly capture and attach live Playwright/browser screenshots in chat whenever verifying visual or integration milestones (auto-pruning captured screenshots older than 5 hours).

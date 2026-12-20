@@ -107,7 +107,7 @@ export interface DynamicRarityOptions {
 
 export interface DynamicEncounterScalingOptions {
   characterLevel: number;
-  installmentBand?: readonly [number, number];
+  sectorBand?: readonly [number, number];
   floorIndex?: number;
   source?: DynamicEncounterSource;
 }
@@ -255,7 +255,7 @@ const ENCOUNTER_SOURCE_FACTORS: Readonly<
 
 /**
  * Computes smooth dynamic encounter and item-level scaling for an enemy or drop source,
- * optionally clamped to an installment level band.
+ * optionally clamped to a sector level band.
  */
 export function computeDynamicEncounterScaling(
   options: DynamicEncounterScalingOptions,
@@ -266,8 +266,8 @@ export function computeDynamicEncounterScaling(
   const sourceFactor = ENCOUNTER_SOURCE_FACTORS[source];
 
   let effectiveLevel = charLevel;
-  if (options.installmentBand) {
-    const [rawA, rawB] = options.installmentBand;
+  if (options.sectorBand) {
+    const [rawA, rawB] = options.sectorBand;
     const bandA = Number.isFinite(rawA) ? Math.max(1, Math.floor(rawA)) : 1;
     const bandB = Number.isFinite(rawB) ? Math.max(1, Math.floor(rawB)) : bandA;
     const bandMin = Math.min(bandA, bandB);

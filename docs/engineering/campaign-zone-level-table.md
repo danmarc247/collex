@@ -11,7 +11,7 @@
 
 ## Complete 15-Zone Fixed Level Table (+ Finale)
 
-| # | Installment | Hub (Outpost) | Zone (`tilesetId`) | Floors | Fixed Zone Level | Expected Player Level on Entry → Exit | Local Boss (`+3` at Spawn) |
+| # | Sector | Hub (Outpost) | Zone (`tilesetId`) | Floors | Fixed Zone Level | Expected Player Level on Entry → Exit | Local Boss (`+3` at Spawn) |
 |---|---|---|---|---|---|---|---|
 | **1** | **I — Surface & Sub-Deck** | Outpost-04 (`projection_sanctuary`) | `corroded_noir` | 3 | **Lv 1** | Lv 1 → Lv 2–3 | THE RORSCHACH AUDITOR (Lv 4) |
 | **2** | **I — Surface & Sub-Deck** | Outpost-04 | `subdeck_media` | 4 | **Lv 3** | Lv 3 → Lv 4–5 | DECK-05 SOVEREIGN (Lv 6) |

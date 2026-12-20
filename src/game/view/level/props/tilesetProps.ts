@@ -1,5 +1,5 @@
 /**
- * Per-tileset Poly Haven CC0 prop mappings for all 16 regional zones (Installments I-V) and 5 Outposts.
+ * Per-tileset Poly Haven CC0 prop mappings for all 16 regional zones (Sectors I-V) and 5 Outposts.
  *
  * Keeps the 8 gameplay `PropKind` slots (`crate`, `barrel`, `barrel_red`, `dumpster`, `ac_unit`,
  * `terminal`, `floodlight_stand`, `rubble`) so simulation rules, collision, and breakable drops stay
@@ -11,7 +11,7 @@ import type { TilesetId, TilesetSpec } from '../tilesets';
 export type PropSpec = [PropKind, string, number, number];
 
 const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
-  // Installment I — Surface & Sub-Deck
+  // Sector I — Surface & Sub-Deck
   projection_sanctuary: [
     ['crate', 'ph_b6_wooden_military_crate', 1.15, 0xb8c0c8],
     ['barrel', 'ph_b6_metal_jerrycan', 0.55, 0xb6c0c8],
@@ -53,7 +53,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['rubble', 'ph_concrete_road_barrier', 0.92, 0xa8bed8],
   ],
 
-  // Installment II — Foundry & Ferrofluid
+  // Sector II — Foundry & Ferrofluid
   hub_foundry: [
     ['crate', 'ph_b7_bench_vice_01', 0.75, 0xc8beb0],
     ['barrel', 'grit_b2_oil_drum_cluster', 1.05, 0xc4b8a8],
@@ -95,7 +95,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['rubble', 'ph_b4_brass_blowtorch', 0.4, 0xb8a07e],
   ],
 
-  // Installment III — Gallery & Optic
+  // Sector III — Gallery & Optic
   hub_gallery: [
     ['crate', 'ph_b6_wooden_military_crate', 1.15, 0xbab4c8],
     ['barrel', 'ph_b6_metal_jerrycan', 0.55, 0xb6b0c4],
@@ -137,7 +137,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['rubble', 'ph_b4_bolt_cutters_01', 0.76, 0xb4a4ae],
   ],
 
-  // Installment IV — Blueprint & Bleached Space
+  // Sector IV — Blueprint & Bleached Space
   hub_bleach: [
     ['crate', 'ph_b6_plastic_crate_01', 0.45, 0xd8dade],
     ['barrel', 'ph_b6_industrial_pastic_container', 1.1, 0xd4d6da],
@@ -179,7 +179,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['rubble', 'ph_b4_cement_bag', 0.35, 0xc2cad4],
   ],
 
-  // Installment V — Signal Collapse
+  // Sector V — Signal Collapse
   hub_collapse: [
     ['crate', 'ph_b7_bench_vice_01', 0.75, 0xb6b8c0],
     ['barrel', 'ph_b6_industrial_pastic_container', 1.1, 0xb2b4bc],

@@ -2,7 +2,7 @@
 
 ## 1. Campaign Structure (`src/sim/campaign/`, `src/sim/systems/`)
 - [ ] 1.1 Define `CampaignState`, `Checkpoint`, `TetherAnchor`, `SyncStreak`, and `FieldEventState` traits in `src/sim/traits.ts` and wire defaults into `src/sim/create.ts` and `src/sim/summary.ts`.
-- [ ] 1.2 Implement `xstate` v5 Act-by-Act Directive machine in `src/sim/campaign/campaignMachine.ts` and `src/sim/campaign/directives.ts` (Installments I–IV, stage progression, gate unlocks, deterministic Directive rollback).
+- [ ] 1.2 Implement `xstate` v5 Act-by-Act Directive machine in `src/sim/campaign/campaignMachine.ts` and `src/sim/campaign/directives.ts` (Sectors I–IV, stage progression, gate unlocks, deterministic Directive rollback).
 - [ ] 1.3 Implement Transit Relay unlock/travel, interruptible `180`-step Outpost Return Tether, and automated Checkpoint respawn in `src/sim/systems/campaignTransit.ts` and wire actions into `src/sim/actions.ts` and `src/sim/step.ts`.
 - [ ] 1.4 Implement `@yantra-core/sutra` dynamic mid-sector Field Events (`hold_relay`, `escort_drone`, `rigged_cache`, `elite_bounty`) in `src/sim/systems/fieldEvents.ts` and `yuka` encounter behaviors in `src/sim/ai/fieldEventBehaviors.ts`.
 - [ ] 1.5 Implement `240`-step Sync Kill-Streak escalation (`15/30/50` tiers -> `1.5x/2.0x/3.0x` XP payout) in `src/sim/systems/syncStreak.ts` and staged Boss Bulkhead phase transitions (`70%`, `35%`, gate unseal) in `src/sim/ai/bossPhases.ts`.

@@ -18,8 +18,8 @@ import {
   damageSlagCanister,
   HAZARD_TUNING,
   hasLineOfSight,
-  INSTALLMENT_HAZARD_SCALES,
-  INSTALLMENT_NUMBERS,
+  SECTOR_HAZARD_SCALES,
+  SECTOR_NUMBERS,
   isPointObscuredBySteam,
   moveTrapUnit,
   resolveProjectileShot,
@@ -28,12 +28,12 @@ import {
 } from '../../../src/sim/systems/trapsAndDestructibles';
 
 describe('environmental traps and destructible cover system', () => {
-  describe('installments and cover tiers', () => {
-    it('supports all 5 installments and tiered cover HP definitions', () => {
-      expect(INSTALLMENT_NUMBERS).toEqual([1, 2, 3, 4, 5]);
-      for (const n of INSTALLMENT_NUMBERS) {
-        const scale = INSTALLMENT_HAZARD_SCALES[n];
-        expect(scale.installment).toBe(n);
+  describe('sectors and cover tiers', () => {
+    it('supports all 5 sectors and tiered cover HP definitions', () => {
+      expect(SECTOR_NUMBERS).toEqual([1, 2, 3, 4, 5]);
+      for (const n of SECTOR_NUMBERS) {
+        const scale = SECTOR_HAZARD_SCALES[n];
+        expect(scale.sector).toBe(n);
         expect(scale.hpMult).toBeGreaterThanOrEqual(1);
         expect(scale.damageMult).toBeGreaterThanOrEqual(1);
         expect(scale.buildupMult).toBeGreaterThanOrEqual(1);
@@ -53,7 +53,7 @@ describe('environmental traps and destructible cover system', () => {
 
   describe('explosive slag canisters', () => {
     it('detonates on zero HP, applies radial damage and burn buildup, and chains to nearby canisters on the next fixed step', () => {
-      const state = createTrapSimState({ seed: 11, installment: 1 });
+      const state = createTrapSimState({ seed: 11, sector: 1 });
       const canisterA = addSlagCanister(state, { id: 'slag_a', x: 10, z: 5, hp: 40 });
       const canisterB = addSlagCanister(state, { id: 'slag_b', x: 12.5, z: 5, hp: 40 });
       const canisterC = addSlagCanister(state, { id: 'slag_c', x: 15.2, z: 5, hp: 40 });
@@ -115,13 +115,13 @@ describe('environmental traps and destructible cover system', () => {
       expect(eventsStep2.filter((e) => e.type === 'slagDetonated')).toHaveLength(1);
     });
 
-    it('scales slag canister damage across higher installments', () => {
-      const s1 = createTrapSimState({ seed: 7, installment: 1 });
+    it('scales slag canister damage across higher sectors', () => {
+      const s1 = createTrapSimState({ seed: 7, sector: 1 });
       const c1 = addSlagCanister(s1, { id: 'c1', x: 5, z: 5 });
       const u1 = addTrapUnit(s1, { id: 'u1', x: 6, z: 5, hp: 300 });
       damageSlagCanister(s1, c1.id, c1.hp);
 
-      const s5 = createTrapSimState({ seed: 7, installment: 5 });
+      const s5 = createTrapSimState({ seed: 7, sector: 5 });
       const c5 = addSlagCanister(s5, { id: 'c5', x: 5, z: 5 });
       const u5 = addTrapUnit(s5, { id: 'u5', x: 6, z: 5, hp: 300 });
       damageSlagCanister(s5, c5.id, c5.hp);
@@ -132,7 +132,7 @@ describe('environmental traps and destructible cover system', () => {
 
   describe('live coolant conduits and coolant pools', () => {
     it('ruptures upon weapon breach, creates a fixed-duration pool, and reduces movement speed by 40%', () => {
-      const state = createTrapSimState({ seed: 7, installment: 1 });
+      const state = createTrapSimState({ seed: 7, sector: 1 });
       const conduit = addCoolantConduit(state, {
         id: 'cool_1',
         x: 10,
@@ -374,7 +374,7 @@ describe('environmental traps and destructible cover system', () => {
 
   describe('destructible cover objects and bullet penetration', () => {
     it('absorbs cumulative damage through shatter threshold, clears collision/LoS on destruction, and emits debris/paint/loot events', () => {
-      const state = createTrapSimState({ seed: 42, installment: 2 });
+      const state = createTrapSimState({ seed: 42, sector: 2 });
       const cover = addDestructibleCover(state, {
         id: 'crate_1',
         tier: 'industrial_crate',
@@ -496,7 +496,7 @@ describe('environmental traps and destructible cover system', () => {
 
   describe('determinism across fixed steps and seeds', () => {
     function runScenario(seed: number) {
-      const state = createTrapSimState({ seed, installment: 3 });
+      const state = createTrapSimState({ seed, sector: 3 });
       addSlagCanister(state, { id: 's1', x: 8, z: 5 });
       addSlagCanister(state, { id: 's2', x: 10, z: 5 });
       addCoolantConduit(state, { id: 'cc1', x: 6, z: 8 });

@@ -6,19 +6,19 @@ import {
   hexCss,
   isHubUnlocked,
   isZoneUnlocked,
-  sceneForInstallment,
+  sceneForSector,
   sectorDispatch,
 } from '../../../src/game/hud/worldMap';
-import { INSTALLMENTS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
+import { SECTORS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 
-describe('World Sector Atlas — Installments, Outposts, and Zones census', () => {
-  test('contains exactly 5 Installments, 5 Outpost hubs, and 16 combat Zones', () => {
-    expect(INSTALLMENTS).toHaveLength(5);
-    expect(INSTALLMENTS.map((i) => i.installment)).toEqual([1, 2, 3, 4, 5]);
+describe('World Sector Atlas — Sectors, Outposts, and Zones census', () => {
+  test('contains exactly 5 Sectors, 5 Outpost hubs, and 16 combat Zones', () => {
+    expect(SECTORS).toHaveLength(5);
+    expect(SECTORS.map((i) => i.sector)).toEqual([1, 2, 3, 4, 5]);
 
-    const outposts = INSTALLMENTS.map((i) => i.hub);
-    const zones = INSTALLMENTS.flatMap((i) => [...i.zones, ...(i.finale ? [i.finale] : [])]);
+    const outposts = SECTORS.map((i) => i.hub);
+    const zones = SECTORS.flatMap((i) => [...i.zones, ...(i.finale ? [i.finale] : [])]);
 
     expect(outposts).toHaveLength(5);
     expect(new Set(outposts).size).toBe(5);
@@ -32,25 +32,25 @@ describe('World Sector Atlas — Installments, Outposts, and Zones census', () =
     }
     expect(outposts.length + zones.length).toBe(Object.keys(TILESETS).length);
 
-    // Installments I–IV have 3 zones and no finale; Installment V has 3 zones + 1 finale.
-    for (const inst of INSTALLMENTS) {
-      expect(inst.zones).toHaveLength(3);
-      if (inst.installment === 5) {
-        expect(inst.finale).toBe('wet_room_finale');
+    // Sectors I–IV have 3 zones and no finale; Sector V has 3 zones + 1 finale.
+    for (const group of SECTORS) {
+      expect(group.zones).toHaveLength(3);
+      if (group.sector === 5) {
+        expect(group.finale).toBe('wet_room_finale');
       } else {
-        expect(inst.finale).toBeUndefined();
+        expect(group.finale).toBeUndefined();
       }
     }
   });
 
   test('every Outpost and Zone resolves in TILESETS and every Zone has a named Sector Boss', () => {
-    for (const inst of INSTALLMENTS) {
-      const hubSpec = TILESETS[inst.hub];
+    for (const group of SECTORS) {
+      const hubSpec = TILESETS[group.hub];
       expect(hubSpec).toBeDefined();
-      expect(hubSpec.id).toBe(inst.hub);
+      expect(hubSpec.id).toBe(group.hub);
       expect(hubSpec.label.length).toBeGreaterThan(0);
 
-      const allZones: TilesetId[] = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
+      const allZones: TilesetId[] = [...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const zid of allZones) {
         const ts = TILESETS[zid];
         const eco = TILESET_ECOLOGIES[zid];
@@ -66,12 +66,12 @@ describe('World Sector Atlas — Installments, Outposts, and Zones census', () =
 });
 
 describe('World Sector Atlas — deploy URL generation', () => {
-  test('maps Installment index to the expected scene id', () => {
-    expect(sceneForInstallment(1)).toBe('tenement');
-    expect(sceneForInstallment(2)).toBe('foundry');
-    expect(sceneForInstallment(3)).toBe('stacks');
-    expect(sceneForInstallment(4)).toBe('stacks');
-    expect(sceneForInstallment(5)).toBe('stacks');
+  test('maps Sector index to the expected scene id', () => {
+    expect(sceneForSector(1)).toBe('tenement');
+    expect(sceneForSector(2)).toBe('foundry');
+    expect(sceneForSector(3)).toBe('stacks');
+    expect(sceneForSector(4)).toBe('stacks');
+    expect(sceneForSector(5)).toBe('stacks');
   });
 
   test('sets scene and tileset from an empty query string', () => {
@@ -97,15 +97,15 @@ describe('World Sector Atlas — deploy URL generation', () => {
   });
 
   test('generates valid deployment URLs for all 5 Outposts and 16 Zones', () => {
-    for (const inst of INSTALLMENTS) {
-      const hubUrl = buildDeployUrl('?seed=7', 'hub', inst.hub);
+    for (const group of SECTORS) {
+      const hubUrl = buildDeployUrl('?seed=7', 'hub', group.hub);
       const hubParams = new URLSearchParams(hubUrl);
       expect(hubParams.get('scene')).toBe('hub');
-      expect(hubParams.get('tileset')).toBe(inst.hub);
+      expect(hubParams.get('tileset')).toBe(group.hub);
       expect(hubParams.get('seed')).toBe('7');
 
-      const expectedScene = sceneForInstallment(inst.installment);
-      const allZones = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
+      const expectedScene = sceneForSector(group.sector);
+      const allZones = [...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const zid of allZones) {
         const zoneUrl = buildDeployUrl('?seed=7', expectedScene, zid);
         const zoneParams = new URLSearchParams(zoneUrl);
@@ -125,12 +125,12 @@ describe('World Sector Atlas — tag and swatch formatting', () => {
     expect(formatZoneTag(false, false)).toBe('NOIR');
   });
 
-  test('classifies every Zone in INSTALLMENTS with its expected tag', () => {
+  test('classifies every Zone in SECTORS with its expected tag', () => {
     const tags = new Map<TilesetId, string>();
-    for (const inst of INSTALLMENTS) {
-      const allZones = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
+    for (const group of SECTORS) {
+      const allZones = [...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const zid of allZones) {
-        tags.set(zid, formatZoneTag(zid === inst.finale, TILESETS[zid].whiteMode));
+        tags.set(zid, formatZoneTag(zid === group.finale, TILESETS[zid].whiteMode));
       }
     }
 
@@ -311,12 +311,12 @@ describe('World Sector Atlas — deterministic Tracery telemetry dispatches', ()
     vi.unstubAllGlobals();
   });
 
-  test('sectorDispatch is deterministic and free of #tag# leaks across all Installments and node indices', () => {
-    for (const inst of INSTALLMENTS) {
-      const nodeCount = 2 + inst.zones.length + (inst.finale ? 1 : 0);
+  test('sectorDispatch is deterministic and free of #tag# leaks across all Sectors and node indices', () => {
+    for (const group of SECTORS) {
+      const nodeCount = 2 + group.zones.length + (group.finale ? 1 : 0);
       for (let idx = 0; idx < nodeCount; idx++) {
-        const first = sectorDispatch(inst.installment, idx);
-        const second = sectorDispatch(inst.installment, idx);
+        const first = sectorDispatch(group.sector, idx);
+        const second = sectorDispatch(group.sector, idx);
         expect(first).toBe(second);
         expect(first.trim().length).toBeGreaterThan(20);
         expect(first).not.toContain('#');
@@ -324,21 +324,21 @@ describe('World Sector Atlas — deterministic Tracery telemetry dispatches', ()
     }
   });
 
-  test('every Installment renders a non-empty deterministic .wm-lore caption and node tooltips with zero #tag# leaks', () => {
+  test('every Sector renders a non-empty deterministic .wm-lore caption and node tooltips with zero #tag# leaks', () => {
     installFakeDom();
     const map = createWorldMap();
     map.setOpen(true);
 
-    const sections = map.dialog.el.querySelectorAll('.wm-installment') as unknown as FakeElement[];
-    expect(sections).toHaveLength(INSTALLMENTS.length);
+    const sections = map.dialog.el.querySelectorAll('.wm-sector') as unknown as FakeElement[];
+    expect(sections).toHaveLength(SECTORS.length);
 
     const firstRenderLore: string[] = [];
     const firstRenderTooltips: string[] = [];
 
-    for (const [instIdx, section] of sections.entries()) {
-      const inst = INSTALLMENTS[instIdx];
-      expect(inst).toBeDefined();
-      if (!inst) throw new Error(`Missing installment at index ${instIdx}`);
+    for (const [sectorIdx, section] of sections.entries()) {
+      const group = SECTORS[sectorIdx];
+      expect(group).toBeDefined();
+      if (!group) throw new Error(`Missing sector at index ${sectorIdx}`);
       const loreEls = section.querySelectorAll('.wm-lore');
       expect(loreEls).toHaveLength(1);
 
@@ -347,18 +347,18 @@ describe('World Sector Atlas — deterministic Tracery telemetry dispatches', ()
       const headerTooltip = loreEl.getAttribute('title') ?? '';
 
       expect(caption.trim().length).toBeGreaterThan(20);
-      expect(caption).toBe(sectorDispatch(inst.installment, 0));
+      expect(caption).toBe(sectorDispatch(group.sector, 0));
       expect(headerTooltip).toBe(caption);
       expect(caption).not.toContain('#');
       firstRenderLore.push(caption);
 
       const nodes = section.querySelectorAll('.wm-node');
-      const expectedNodes = 1 + inst.zones.length + (inst.finale ? 1 : 0);
+      const expectedNodes = 1 + group.zones.length + (group.finale ? 1 : 0);
       expect(nodes).toHaveLength(expectedNodes);
       for (const [nodeIdx, node] of nodes.entries()) {
         const tip = node.getAttribute('title') ?? '';
         expect(tip.trim().length).toBeGreaterThan(20);
-        expect(tip).toBe(sectorDispatch(inst.installment, nodeIdx + 1));
+        expect(tip).toBe(sectorDispatch(group.sector, nodeIdx + 1));
         expect(tip).not.toContain('#');
         firstRenderTooltips.push(tip);
       }
@@ -395,7 +395,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     vi.unstubAllGlobals();
   });
 
-  test('defaults safely with Outpost-04 + corroded_noir unlocked and all other zones/installments [LOCKED]', () => {
+  test('defaults safely with Outpost-04 + corroded_noir unlocked and all other zones/sectors [LOCKED]', () => {
     installFakeDom();
     const win = installFakeWindow('?seed=7');
     const uiSound = vi.fn();
@@ -426,7 +426,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(zone1?.getAttribute('data-locked')).toBe('false');
     expect(zone1?.hasAttribute('disabled')).toBe(false);
 
-    // Zone 2, Zone 3, Outpost II–V, and Installments II–V are locked and display [LOCKED].
+    // Zone 2, Zone 3, Outpost II–V, and Sectors II–V are locked and display [LOCKED].
     for (const lockedId of [
       'subdeck_media',
       'cyanotype_vault',
@@ -503,7 +503,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('true');
     expect(getNode('sodium_lightbox')?.getAttribute('data-locked')).toBe('true');
 
-    // Authorizing Outpost II unlocks Outpost II + Installment II Zone 1 while keeping III–V locked.
+    // Authorizing Outpost II unlocks Outpost II + Sector II Zone 1 while keeping III–V locked.
     map.setCampaignState({
       clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
       outpost2Authorized: true,
@@ -543,7 +543,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(params.get('dev')).toBe('1');
   });
 
-  test('pure lock helpers evaluate installment and zone progression deterministically', () => {
+  test('pure lock helpers evaluate sector and zone progression deterministically', () => {
     const inst1Zones: TilesetId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
     expect(isHubUnlocked(1)).toBe(true);
     expect(isHubUnlocked(2)).toBe(false);

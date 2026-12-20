@@ -76,8 +76,8 @@ describe('Five fixed hub maps', () => {
   });
 });
 
-describe('Hub chosen by installment', () => {
-  test('Map and tileset agree for every installment and wrap by |depth| mod 5', () => {
+describe('Hub chosen by sector', () => {
+  test('Map and tileset agree for every sector and wrap by |depth| mod 5', () => {
     const expectedIds = [
       'projection_sanctuary',
       'hub_foundry',
@@ -110,7 +110,7 @@ describe('Hub chosen by installment', () => {
     }
   });
 
-  test('Later installment: returning to hub after reaching installment III loads hub_gallery', () => {
+  test('Later sector: returning to hub after reaching sector III loads hub_gallery', () => {
     const sim = createSim({ seed: 7, scene: 'foundry' });
     try {
       const r = sim.world.get(Run);
@@ -129,8 +129,8 @@ describe('Hub chosen by installment', () => {
   });
 });
 
-describe('Hub installment when a game starts', () => {
-  test('Loading a save: a player who reached installment III reopens in hub_gallery', () => {
+describe('Hub sector when a game starts', () => {
+  test('Loading a save: a player who reached sector III reopens in hub_gallery', () => {
     const fresh = createSim({ seed: 7, scene: 'hub' });
     let inventory: NonNullable<ReturnType<typeof fresh.world.get<typeof Inventory>>>;
     try {
@@ -159,7 +159,7 @@ describe('Hub installment when a game starts', () => {
       assert.equal(
         sim.level.depth,
         2,
-        'a restored run with 2 sectors cleared must open the hub of installment III',
+        'a restored run with 2 sectors cleared must open the hub of sector III',
       );
       expect(resolveTileset(sim.level).id).toBe('hub_gallery');
       expect(sim.level.tiles).toEqual(buildLevel('hub', 7, 2).tiles);
@@ -169,10 +169,10 @@ describe('Hub installment when a game starts', () => {
     }
   });
 
-  test('Forced installment: an explicit depth opens that hub', () => {
+  test('Forced sector: an explicit depth opens that hub', () => {
     const sim = createSim({ seed: 7, scene: 'hub', depth: 3 });
     try {
-      assert.equal(sim.level.depth, 3, 'depth 3 must open the hub of installment IV');
+      assert.equal(sim.level.depth, 3, 'depth 3 must open the hub of sector IV');
       expect(resolveTileset(sim.level).id).toBe('hub_bleach');
     } finally {
       destroySim(sim);
@@ -294,7 +294,7 @@ describe('Each hub has its own mood', () => {
 });
 
 describe('Each hub announces its own name', () => {
-  test('Hub named on arrival: the place name of a hub is the label of its installment', () => {
+  test('Hub named on arrival: the place name of a hub is the label of its sector', () => {
     for (let depth = 0; depth < 5; depth++) {
       assert.equal(
         placeName('hub', depth),

@@ -53,7 +53,7 @@ export function createPlace(): Part {
   return {
     el,
     update(s) {
-      // A hub's depth is its installment, which its name already carries: no depth line there.
+      // A hub's depth is its sector, which its name already carries: no depth line there.
       const floor = s.scene === 'hub' ? 0 : s.depth;
       const key = `${s.place}|${floor}`;
       setText(name, s.place);

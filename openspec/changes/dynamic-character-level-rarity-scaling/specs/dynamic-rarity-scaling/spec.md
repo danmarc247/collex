@@ -21,7 +21,7 @@ Drop source multipliers and rng rolls SHALL NOT produce any tier whose weight at
 - **THEN** Epic, Legendary, and Artifact tiers SHALL have zero chance of selection.
 
 ### Requirement: Dynamic Item Level and Stat Power Scaling
-Dropped items SHALL calculate effective item level based on character level, installment band, and source offset, scaling stat power smoothly.
+Dropped items SHALL calculate effective item level based on character level, sector band, and source offset, scaling stat power smoothly.
 
 #### Scenario: Stat Power Multiplier Calculation
 - **WHEN** calculating item power for an item level 10 Epic item

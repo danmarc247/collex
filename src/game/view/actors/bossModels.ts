@@ -1,7 +1,7 @@
 /**
- * Installment Boss GLB Registry & WebGPU Loader Adapter (`public/assets/bosses/*.glb`).
+ * Sector Boss GLB Registry & WebGPU Loader Adapter (`public/assets/bosses/*.glb`).
  *
- * Maps every `InstallmentIndex` (1..5, plus `wet_room_finale` -> `boss_06_pale_sovereign`) and
+ * Maps every `SectorIndex` (1..5, plus `wet_room_finale` -> `boss_06_pale_sovereign`) and
  * all 21 `TilesetId`s to their forged Meshopt-compressed GLB archetype, hard sci-fi display title,
  * target height (`2.65–3.2 m`), and `DESIGN.md` accent color.
  *
@@ -11,7 +11,7 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
-import { INSTALLMENTS, type InstallmentIndex, type TilesetId } from '../level/tilesets';
+import { SECTORS, type SectorIndex, type TilesetId } from '../level/tilesets';
 
 export type BossArchetypeId =
   | 'boss_01_ochre_sovereign'
@@ -84,7 +84,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
   },
 };
 
-const BY_INSTALLMENT: Record<InstallmentIndex, BossModelSpec> = {
+const BY_SECTOR: Record<SectorIndex, BossModelSpec> = {
   0: ARCHETYPE_SPECS.boss_01_ochre_sovereign,
   1: ARCHETYPE_SPECS.boss_01_ochre_sovereign,
   2: ARCHETYPE_SPECS.boss_02_cobalt_leviathan,
@@ -95,8 +95,8 @@ const BY_INSTALLMENT: Record<InstallmentIndex, BossModelSpec> = {
 
 function buildTilesetBossMap(): Record<TilesetId, BossModelSpec> {
   const map = {} as Record<TilesetId, BossModelSpec>;
-  for (const group of INSTALLMENTS) {
-    const spec = BY_INSTALLMENT[group.installment];
+  for (const group of SECTORS) {
+    const spec = BY_SECTOR[group.sector];
     map[group.hub] = spec;
     for (const zone of group.zones) {
       map[zone] = spec;
@@ -109,22 +109,22 @@ function buildTilesetBossMap(): Record<TilesetId, BossModelSpec> {
 }
 
 /**
- * Registry mapping every `InstallmentIndex` (`0..5`) and all 21 `TilesetId`s
+ * Registry mapping every `SectorIndex` (`0..5`) and all 21 `TilesetId`s
  * (including `wet_room_finale` -> `boss_06_pale_sovereign`) to its boss GLB spec.
  */
-export const BOSS_MODELS: Readonly<Record<InstallmentIndex | TilesetId, BossModelSpec>> = {
-  ...BY_INSTALLMENT,
+export const BOSS_MODELS: Readonly<Record<SectorIndex | TilesetId, BossModelSpec>> = {
+  ...BY_SECTOR,
   ...buildTilesetBossMap(),
 };
 
 /** Pure selector returning the boss GLB spec for any regional tileset. */
 export function bossSpecForTileset(tilesetId: TilesetId): BossModelSpec {
-  return BOSS_MODELS[tilesetId] ?? BY_INSTALLMENT[1];
+  return BOSS_MODELS[tilesetId] ?? BY_SECTOR[1];
 }
 
-/** Pure selector returning the boss GLB spec for an installment index. */
-export function bossSpecForInstallment(installment: InstallmentIndex): BossModelSpec {
-  return BY_INSTALLMENT[installment] ?? BY_INSTALLMENT[1];
+/** Pure selector returning the boss GLB spec for a sector index. */
+export function bossSpecForSector(sector: SectorIndex): BossModelSpec {
+  return BY_SECTOR[sector] ?? BY_SECTOR[1];
 }
 
 // ---------------------------------------------------------------------------

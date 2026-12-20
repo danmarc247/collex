@@ -84,7 +84,7 @@ function scanTextures() {
 }
 
 // Load live registries
-const { INSTALLMENTS, TILESETS, TILESET_IDS } = await importTsData('src/game/view/level/tilesets.ts');
+const { SECTORS, TILESETS, TILESET_IDS } = await importTsData('src/game/view/level/tilesets.ts');
 const { TILESET_LANDMARKS } = await importTsData('src/game/view/level/murals.ts');
 const { TILESET_PROPS } = await importTsData(
   'src/game/view/level/props/tilesetProps.ts',
@@ -99,7 +99,7 @@ const { wallSurfaceFor } = await importTsData(
 );
 const { WEAPON_GLBS } = await importTsData('src/game/view/actors/weaponModels.ts');
 const { ENEMY_ARCHETYPE_GLBS, enemyGlbFor } = await importTsData('src/game/view/actors/enemyModels.ts');
-const { bossSpecForTileset, bossSpecForInstallment } = await importTsData(
+const { bossSpecForTileset, bossSpecForSector } = await importTsData(
   'src/game/view/actors/bossModels.ts',
   (js) =>
     js
@@ -107,8 +107,8 @@ const { bossSpecForTileset, bossSpecForInstallment } = await importTsData(
       .replace(/import \{ GLTFLoader \} from ['"][^'"]+['"];?/, 'class GLTFLoader {}')
       .replace(/import \* as THREE from ['"]three\/webgpu['"];?/, 'const THREE = {};')
       .replace(
-        /import\s*\{[^}]*INSTALLMENTS[^}]*\}\s*from\s*['"]\.\.\/level\/tilesets['"];?/,
-        `const INSTALLMENTS = ${JSON.stringify(INSTALLMENTS)};`,
+        /import\s*\{[^}]*SECTORS[^}]*\}\s*from\s*['"]\.\.\/level\/tilesets['"];?/,
+        `const SECTORS = ${JSON.stringify(SECTORS)};`,
       ),
 );
 const { CHARACTERS, ANIMS, SURFACES } = await importTsData('src/engine/assets/manifest.ts');
@@ -178,16 +178,16 @@ for (const tid of TILESET_IDS) {
 // Build boss metadata lookup from bossModels.ts
 const bossMetaByFile = new Map();
 for (const inst of [1, 2, 3, 4, 5]) {
-  const spec = bossSpecForInstallment(inst);
+  const spec = bossSpecForSector(inst);
   bossMetaByFile.set(path.basename(spec.glbPath), {
     ...spec,
-    assignment: `Installment ${inst}`,
+    assignment: `Sector ${inst}`,
   });
 }
 const finaleBoss = bossSpecForTileset('wet_room_finale');
 bossMetaByFile.set(path.basename(finaleBoss.glbPath), {
   ...finaleBoss,
-  assignment: 'Installment V Finale (`wet_room_finale`)',
+  assignment: 'Sector V Finale (`wet_room_finale`)',
 });
 
 // Build weapon lookup
@@ -244,10 +244,10 @@ push(
   '|---|---|---:|---:|---|',
   `| Bespoke Murals | \`public/assets/murals/\` | ${muralFiles.length} | ${fmtMb(sumBytes(muralFiles))} | Embedded sector projection murals (WebP) |`,
   `| Scanned PBR Texture Sets | \`public/assets/textures/\` | ${textureSets.length} (${textureSets.length * 3} maps) | ${fmtMb(sumBytes(textureSets))} | CC0 Color + OpenGL Normal + packed ORM (1K WebP) |`,
-  `| Installments & Tilesets | \`src/game/view/level/tilesets.ts\` | ${INSTALLMENTS.length} / ${TILESET_IDS.length} | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |`,
+  `| Sectors & Tilesets | \`src/game/view/level/tilesets.ts\` | ${SECTORS.length} / ${TILESET_IDS.length} | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |`,
   `| Hero & Character Rigs | \`public/assets/characters/\` + \`heroMesh.ts\` | ${characterFiles.length} GLBs (+ Unit K-04 rig) | ${fmtMb(sumBytes(characterFiles))} | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |`,
   `| Weapons | \`public/assets/weapons/\` | ${weaponFiles.length} | ${fmtKb(sumBytes(weaponFiles))} | Industrial sci-fi hardware (Meshopt GLB) |`,
-  `| Installment Bosses | \`public/assets/bosses/\` | ${bossFiles.length} | ${fmtKb(sumBytes(bossFiles))} | 5 Installment Sovereigns + Finale Sovereign |`,
+  `| Sector Bosses | \`public/assets/bosses/\` | ${bossFiles.length} | ${fmtKb(sumBytes(bossFiles))} | 5 Sector Sovereigns + Finale Sovereign |`,
   `| Enemy Archetypes | \`public/assets/enemies/\` | ${enemyFiles.length} | ${fmtMb(sumBytes(enemyFiles))} | Hard-surface & bio-mechanical combat units |`,
   `| Biome Landmarks | \`public/assets/landmarks/\` | ${landmarkFiles.length} | ${fmtMb(sumBytes(landmarkFiles))} | Monumental focal structures per sector |`,
   `| Environment Props | \`public/assets/props/\` | ${propFiles.length} | ${fmtMb(sumBytes(propFiles))} | 26 Poly Haven CC0 props + 8 Sci-Fi custom props |`,
@@ -301,15 +301,15 @@ for (const tex of textureSets) {
 }
 push('');
 
-// 4. 5-Installment / 21-Tileset Showcase
+// 4. 5-Sector / 21-Tileset Showcase
 push(
-  '## 4. 5-Installment / 21-Tileset Visual Showcase',
+  '## 4. 5-Sector / 21-Tileset Visual Showcase',
   '',
-  'Complete architectural matrix across all **5 Installments** (**5 Outpost Hubs** + **16 Combat Zones**, including the Installment V Finale):',
+  'Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **16 Combat Zones**, including the Sector V Finale):',
   '',
 );
 
-for (const inst of INSTALLMENTS) {
+for (const inst of SECTORS) {
   const orderedIds = [
     { id: inst.hub, role: 'OUTPOST' },
     ...inst.zones.map((z) => ({ id: z, role: 'ZONE' })),
@@ -401,7 +401,7 @@ push('');
 
 // 5.3 Bosses
 push(
-  `### 5.3 Installment Bosses (${bossFiles.length} GLBs in \`public/assets/bosses/\`)`,
+  `### 5.3 Sector Bosses (${bossFiles.length} GLBs in \`public/assets/bosses/\`)`,
   '',
   '| File | Sovereign Title | Assignment | Target Height | Accent Hex | Size |',
   '|---|---|---|---:|---|---:|',

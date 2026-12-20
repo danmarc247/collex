@@ -1,5 +1,5 @@
-import { getInstallmentManifest } from '../sectors/manifests';
-import type { InstallmentId } from '../sectors/types';
+import { getSectorManifest } from '../sectors/manifests';
+import type { SectorId } from '../sectors/types';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import type { AssetScope } from './memoryBudget';
 import type { AssetTier, StreamProgress } from './streamQueue';
@@ -40,7 +40,7 @@ interface MeasuredAssetSpec {
   readonly kind: ResidencyAssetKind;
 }
 
-interface InstallmentResidencyConfig {
+interface SectorResidencyConfig {
   readonly primaryEnemy: CharacterId;
   readonly zoneEnemies: readonly CharacterId[];
   readonly primaryWeapon: MeasuredAssetSpec;
@@ -76,7 +76,7 @@ const CORE_BOOT_AUDIO: MeasuredAssetSpec = {
   kind: 'audio',
 };
 
-const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
+const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
   1: {
     primaryEnemy: 'standin',
     zoneEnemies: ['merchant', 'gaffer', 'runner'],
@@ -136,20 +136,20 @@ const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
       kind: 'story',
     },
     hubAudio: {
-      key: 'installment_1_hub_bed',
-      path: 'audio/installment_1_hub_bed.ogg',
+      key: 'sector_1_hub_bed',
+      path: 'audio/sector_1_hub_bed.ogg',
       byteSize: 229_376,
       kind: 'audio',
     },
     zoneAudio: {
-      key: 'installment_1_zone_layers',
-      path: 'audio/installment_1_zone_layers.ogg',
+      key: 'sector_1_zone_layers',
+      path: 'audio/sector_1_zone_layers.ogg',
       byteSize: 393_216,
       kind: 'audio',
     },
     bossAudio: {
-      key: 'installment_1_boss_ambience',
-      path: 'audio/installment_1_boss_ambience.ogg',
+      key: 'sector_1_boss_ambience',
+      path: 'audio/sector_1_boss_ambience.ogg',
       byteSize: 327_680,
       kind: 'audio',
     },
@@ -213,20 +213,20 @@ const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
       kind: 'story',
     },
     hubAudio: {
-      key: 'installment_2_hub_bed',
-      path: 'audio/installment_2_hub_bed.ogg',
+      key: 'sector_2_hub_bed',
+      path: 'audio/sector_2_hub_bed.ogg',
       byteSize: 229_376,
       kind: 'audio',
     },
     zoneAudio: {
-      key: 'installment_2_zone_layers',
-      path: 'audio/installment_2_zone_layers.ogg',
+      key: 'sector_2_zone_layers',
+      path: 'audio/sector_2_zone_layers.ogg',
       byteSize: 409_600,
       kind: 'audio',
     },
     bossAudio: {
-      key: 'installment_2_boss_ambience',
-      path: 'audio/installment_2_boss_ambience.ogg',
+      key: 'sector_2_boss_ambience',
+      path: 'audio/sector_2_boss_ambience.ogg',
       byteSize: 344_064,
       kind: 'audio',
     },
@@ -290,20 +290,20 @@ const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
       kind: 'story',
     },
     hubAudio: {
-      key: 'installment_3_hub_bed',
-      path: 'audio/installment_3_hub_bed.ogg',
+      key: 'sector_3_hub_bed',
+      path: 'audio/sector_3_hub_bed.ogg',
       byteSize: 229_376,
       kind: 'audio',
     },
     zoneAudio: {
-      key: 'installment_3_zone_layers',
-      path: 'audio/installment_3_zone_layers.ogg',
+      key: 'sector_3_zone_layers',
+      path: 'audio/sector_3_zone_layers.ogg',
       byteSize: 425_984,
       kind: 'audio',
     },
     bossAudio: {
-      key: 'installment_3_boss_ambience',
-      path: 'audio/installment_3_boss_ambience.ogg',
+      key: 'sector_3_boss_ambience',
+      path: 'audio/sector_3_boss_ambience.ogg',
       byteSize: 344_064,
       kind: 'audio',
     },
@@ -367,20 +367,20 @@ const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
       kind: 'story',
     },
     hubAudio: {
-      key: 'installment_4_hub_bed',
-      path: 'audio/installment_4_hub_bed.ogg',
+      key: 'sector_4_hub_bed',
+      path: 'audio/sector_4_hub_bed.ogg',
       byteSize: 229_376,
       kind: 'audio',
     },
     zoneAudio: {
-      key: 'installment_4_zone_layers',
-      path: 'audio/installment_4_zone_layers.ogg',
+      key: 'sector_4_zone_layers',
+      path: 'audio/sector_4_zone_layers.ogg',
       byteSize: 425_984,
       kind: 'audio',
     },
     bossAudio: {
-      key: 'installment_4_boss_ambience',
-      path: 'audio/installment_4_boss_ambience.ogg',
+      key: 'sector_4_boss_ambience',
+      path: 'audio/sector_4_boss_ambience.ogg',
       byteSize: 360_448,
       kind: 'audio',
     },
@@ -450,20 +450,20 @@ const INSTALLMENT_CONFIGS: Record<InstallmentId, InstallmentResidencyConfig> = {
       kind: 'story',
     },
     hubAudio: {
-      key: 'installment_5_hub_bed',
-      path: 'audio/installment_5_hub_bed.ogg',
+      key: 'sector_5_hub_bed',
+      path: 'audio/sector_5_hub_bed.ogg',
       byteSize: 229_376,
       kind: 'audio',
     },
     zoneAudio: {
-      key: 'installment_5_zone_layers',
-      path: 'audio/installment_5_zone_layers.ogg',
+      key: 'sector_5_zone_layers',
+      path: 'audio/sector_5_zone_layers.ogg',
       byteSize: 458_752,
       kind: 'audio',
     },
     bossAudio: {
-      key: 'installment_5_boss_ambience',
-      path: 'audio/installment_5_boss_ambience.ogg',
+      key: 'sector_5_boss_ambience',
+      path: 'audio/sector_5_boss_ambience.ogg',
       byteSize: 393_216,
       kind: 'audio',
     },
@@ -541,21 +541,21 @@ function resolveSurfaceIds(prefixes: readonly string[]): SurfaceId[] {
 
 /**
  * Builds a deterministic, byte-sized 4-tier (`boot`, `critical`, `near`, `far`)
- * residency manifest for the requested Installment (1..5).
+ * residency manifest for the requested Sector (1..5).
  */
-export function buildInstallmentResidencyManifest(
-  installmentId: InstallmentId,
+export function buildSectorResidencyManifest(
+  sectorId: SectorId,
 ): readonly ResidencyManifestEntry[] {
-  const installmentManifest = getInstallmentManifest(installmentId);
-  const config = INSTALLMENT_CONFIGS[installmentId];
-  const scope: AssetScope = `installment-${installmentId}`;
+  const sectorManifest = getSectorManifest(sectorId);
+  const config = SECTOR_CONFIGS[sectorId];
+  const scope: AssetScope = `sector-${sectorId}`;
 
-  const regionalSurfaces = resolveSurfaceIds(installmentManifest.surfacePrefixes);
+  const regionalSurfaces = resolveSurfaceIds(sectorManifest.surfacePrefixes);
   const [criticalSurface, ...nearSurfaces] = regionalSurfaces;
 
   const entries: ResidencyManifestEntry[] = [];
 
-  // 1. boot — menu & core startup runtime shared across all installments
+  // 1. boot — menu & core startup runtime shared across all sectors
   const mediumAnim = ANIMS.medium;
   entries.push(makeCharacterEntry('auditor', 'boot', 'core'));
   if (mediumAnim) {

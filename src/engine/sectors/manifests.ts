@@ -1,14 +1,14 @@
-import type { InstallmentId, InstallmentManifest } from './types';
+import type { SectorId, SectorManifest } from './types';
 
 /**
- * Lightweight static metadata for all 5 Installments (Sectors I-V).
+ * Lightweight static metadata for all 5 Sectors (Sectors I-V).
  * Contains zero heavy simulation, Three.js, or DOM imports so it can live in the boot chunk.
  */
-export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.freeze([
+export const SECTOR_MANIFESTS: readonly SectorManifest[] = Object.freeze([
   Object.freeze({
     id: 1,
     code: 'I',
-    name: 'INSTALLMENT I — SURFACE & SUB-DECK',
+    name: 'SECTOR I — SURFACE & SUB-DECK',
     hubTileset: 'projection_sanctuary',
     zoneTilesets: Object.freeze(['corroded_noir', 'subdeck_media', 'cyanotype_vault']),
     estimatedDownloadMB: 14,
@@ -24,7 +24,7 @@ export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.free
   Object.freeze({
     id: 2,
     code: 'II',
-    name: 'INSTALLMENT II — FOUNDRY & FERROFLUID',
+    name: 'SECTOR II — FOUNDRY & FERROFLUID',
     hubTileset: 'hub_foundry',
     zoneTilesets: Object.freeze(['sodium_lightbox', 'ferrofluid_forge', 'amber_dew']),
     estimatedDownloadMB: 16,
@@ -40,7 +40,7 @@ export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.free
   Object.freeze({
     id: 3,
     code: 'III',
-    name: 'INSTALLMENT III — GALLERY & OPTIC',
+    name: 'SECTOR III — GALLERY & OPTIC',
     hubTileset: 'hub_gallery',
     zoneTilesets: Object.freeze(['bloom_gallery', 'triptych_monolith', 'polarized_prism']),
     estimatedDownloadMB: 18,
@@ -56,7 +56,7 @@ export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.free
   Object.freeze({
     id: 4,
     code: 'IV',
-    name: 'INSTALLMENT IV — BLUEPRINT & BLEACHED SPACE',
+    name: 'SECTOR IV — BLUEPRINT & BLEACHED SPACE',
     hubTileset: 'hub_bleach',
     zoneTilesets: Object.freeze(['white_void', 'schematic_vellum', 'frost_monolith']),
     estimatedDownloadMB: 17,
@@ -67,7 +67,7 @@ export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.free
   Object.freeze({
     id: 5,
     code: 'V',
-    name: 'INSTALLMENT V — SIGNAL COLLAPSE',
+    name: 'SECTOR V — SIGNAL COLLAPSE',
     hubTileset: 'hub_collapse',
     zoneTilesets: Object.freeze(['splintered_web', 'astrolabe_abyss', 'synaptic_cortex']),
     finaleTileset: 'wet_room_finale',
@@ -78,12 +78,12 @@ export const INSTALLMENT_MANIFESTS: readonly InstallmentManifest[] = Object.free
   }),
 ]);
 
-const MANIFEST_BY_ID = new Map<InstallmentId, InstallmentManifest>(
-  INSTALLMENT_MANIFESTS.map((manifest) => [manifest.id, manifest]),
+const MANIFEST_BY_ID = new Map<SectorId, SectorManifest>(
+  SECTOR_MANIFESTS.map((manifest) => [manifest.id, manifest]),
 );
 
-const MANIFEST_BY_TILESET = new Map<string, InstallmentManifest>();
-for (const manifest of INSTALLMENT_MANIFESTS) {
+const MANIFEST_BY_TILESET = new Map<string, SectorManifest>();
+for (const manifest of SECTOR_MANIFESTS) {
   MANIFEST_BY_TILESET.set(manifest.hubTileset, manifest);
   for (const zoneTileset of manifest.zoneTilesets) {
     MANIFEST_BY_TILESET.set(zoneTileset, manifest);
@@ -93,16 +93,16 @@ for (const manifest of INSTALLMENT_MANIFESTS) {
   }
 }
 
-/** Returns the static manifest for a given Installment ID. */
-export function getInstallmentManifest(id: InstallmentId): InstallmentManifest {
+/** Returns the static manifest for a given Sector ID. */
+export function getSectorManifest(id: SectorId): SectorManifest {
   const manifest = MANIFEST_BY_ID.get(id);
   if (!manifest) {
-    throw new RangeError(`Unknown installment id: ${String(id)}`);
+    throw new RangeError(`Unknown sector id: ${String(id)}`);
   }
   return manifest;
 }
 
-/** Maps a hub, zone, or finale tileset ID to its owning Installment manifest, or null if unknown. */
-export function findInstallmentForTileset(tilesetId: string): InstallmentManifest | null {
+/** Maps a hub, zone, or finale tileset ID to its owning Sector manifest, or null if unknown. */
+export function findSectorForTileset(tilesetId: string): SectorManifest | null {
   return MANIFEST_BY_TILESET.get(tilesetId) ?? null;
 }

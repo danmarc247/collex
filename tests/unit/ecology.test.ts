@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { bossSpecForTileset } from '../../src/game/view/actors/bossModels';
-import { INSTALLMENTS, TILESET_IDS } from '../../src/game/view/level/tilesets';
+import { SECTORS, TILESET_IDS } from '../../src/game/view/level/tilesets';
 import {
   BOSS_ARCHETYPE_SPECS,
   BOSS_ARCHETYPES,
@@ -64,7 +64,7 @@ describe('Per-Tileset 5-Tier Enemy Ecology', () => {
     expect(TILESET_IDS).toHaveLength(21);
     expect(Object.keys(TILESET_BOSS_ARCHETYPES).sort()).toEqual([...TILESET_IDS].sort());
 
-    const expectedByInstallment: Record<1 | 2 | 3 | 4 | 5, BossArchetype> = {
+    const expectedBySector: Record<1 | 2 | 3 | 4 | 5, BossArchetype> = {
       1: 'ochre_sovereign',
       2: 'cobalt_leviathan',
       3: 'chrome_dreadnought',
@@ -72,9 +72,9 @@ describe('Per-Tileset 5-Tier Enemy Ecology', () => {
       5: 'masked_wraith',
     };
 
-    for (const group of INSTALLMENTS) {
-      const inst = group.installment as 1 | 2 | 3 | 4 | 5;
-      const expected = expectedByInstallment[inst];
+    for (const group of SECTORS) {
+      const sector = group.sector as 1 | 2 | 3 | 4 | 5;
+      const expected = expectedBySector[sector];
       expect(bossArchetypeForTileset(group.hub)).toBe(expected);
       for (const zone of group.zones) {
         expect(bossArchetypeForTileset(zone)).toBe(expected);

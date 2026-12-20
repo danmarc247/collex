@@ -6,12 +6,12 @@ import {
   BOSS_MODELS,
   type BossArchetypeId,
   type BossModelSpec,
-  bossSpecForInstallment,
+  bossSpecForSector,
   bossSpecForTileset,
 } from '../../../src/game/view/actors/bossModels';
 import {
-  INSTALLMENTS,
-  type InstallmentIndex,
+  SECTORS,
+  type SectorIndex,
   TILESET_IDS,
   type TilesetId,
 } from '../../../src/game/view/level/tilesets';
@@ -140,7 +140,7 @@ function parseGlbMetadata(absPath: string): GlbMetadata {
   };
 }
 
-describe('six-boss-archetypes: tileset & installment registry', () => {
+describe('six-boss-archetypes: tileset & sector registry', () => {
   test('all 21 tilesets map to one of the 6 boss archetypes with valid height and DESIGN.md accent color', () => {
     assert.equal(TILESET_IDS.length, 21);
 
@@ -188,8 +188,8 @@ describe('six-boss-archetypes: tileset & installment registry', () => {
     assert.equal(uniqueAccents.size, 6, 'each archetype must have a distinct accent color');
   });
 
-  test('Installments I-V hubs/zones and wet_room_finale match canonical archetype assignments', () => {
-    const expectedInstallmentBoss: Record<InstallmentIndex, BossArchetypeId> = {
+  test('Sectors I-V hubs/zones and wet_room_finale match canonical archetype assignments', () => {
+    const expectedSectorBoss: Record<SectorIndex, BossArchetypeId> = {
       0: 'boss_01_ochre_sovereign',
       1: 'boss_01_ochre_sovereign',
       2: 'boss_02_cobalt_leviathan',
@@ -200,14 +200,14 @@ describe('six-boss-archetypes: tileset & installment registry', () => {
 
     for (const idx of [0, 1, 2, 3, 4, 5] as const) {
       const fromMap = BOSS_MODELS[idx];
-      const fromFn = bossSpecForInstallment(idx);
+      const fromFn = bossSpecForSector(idx);
       assert.deepEqual(fromFn, fromMap);
-      assert.equal(fromFn.id, expectedInstallmentBoss[idx]);
+      assert.equal(fromFn.id, expectedSectorBoss[idx]);
     }
 
     const coveredTilesets = new Set<TilesetId>();
-    for (const group of INSTALLMENTS) {
-      const expectedBoss = expectedInstallmentBoss[group.installment];
+    for (const group of SECTORS) {
+      const expectedBoss = expectedSectorBoss[group.sector];
       assert.equal(bossSpecForTileset(group.hub).id, expectedBoss);
       coveredTilesets.add(group.hub);
 
@@ -223,14 +223,14 @@ describe('six-boss-archetypes: tileset & installment registry', () => {
       }
     }
 
-    assert.equal(coveredTilesets.size, 21, 'INSTALLMENTS must account for all 21 tilesets');
+    assert.equal(coveredTilesets.size, 21, 'SECTORS must account for all 21 tilesets');
     for (const tilesetId of TILESET_IDS) {
-      assert.ok(coveredTilesets.has(tilesetId), `tileset ${tilesetId} missing from INSTALLMENTS`);
+      assert.ok(coveredTilesets.has(tilesetId), `tileset ${tilesetId} missing from SECTORS`);
     }
 
     // Defensive fallback for unknown runtime values
     assert.equal(bossSpecForTileset('nonexistent_tileset' as TilesetId).id, 'boss_01_ochre_sovereign');
-    assert.equal(bossSpecForInstallment(99 as InstallmentIndex).id, 'boss_01_ochre_sovereign');
+    assert.equal(bossSpecForSector(99 as SectorIndex).id, 'boss_01_ochre_sovereign');
   });
 });
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Installment I–III Biome Landmark GLB Forge for Collex (`Collex-at7.1`–`9`).
+ * Sector I–III Biome Landmark GLB Forge for Collex (`Collex-at7.1`–`9`).
  *
  * Generates 8 multi-part, PBR-authored, meshopt-compressed GLB landmarks in
  * `public/assets/landmarks/biome_*.glb` (<= 3,000 tris each, ground-centered pivot):

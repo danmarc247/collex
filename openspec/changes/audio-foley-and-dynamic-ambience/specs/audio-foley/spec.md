@@ -17,7 +17,7 @@ Combat sound effects (melee impacts, gunshots, energy discharges, explosions) MU
 - **Then** the spatial mixer applies distance attenuation and low-pass occlusion filtering corresponding to the obstruction.
 
 ### Requirement: Dynamic Zone Ambience Beds
-Each game zone/Installment MUST feature a dynamic multi-layered ambience bed that responds smoothly to player positioning, weather state changes, and interior/exterior transitions.
+Each game zone/Sector MUST feature a dynamic multi-layered ambience bed that responds smoothly to player positioning, weather state changes, and interior/exterior transitions.
 
 #### Scenario: Zone ambience crossfade on zone entry
 - **When** the player crosses a zone boundary from exterior dust wastes into interior industrial sector

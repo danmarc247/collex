@@ -159,13 +159,13 @@ function estimateAnimBytes(clips: THREE.AnimationClip[], fallbackBytes: number):
   return trackBytes > 0 ? trackBytes : Math.max(0, Math.round(fallbackBytes));
 }
 
-/** Tags subsequent asset loads with the active Installment scope unless overridden or core-pinned. */
+/** Tags subsequent asset loads with the active Sector scope unless overridden or core-pinned. */
 export function setActiveAssetScope(scope: AssetScope): void {
   activeAssetScope = scope;
 }
 
-/** Evicts and disposes all non-core assets outside the given active Installment scope. */
-export function evictInactiveInstallmentAssets(activeScope: AssetScope): EvictionResult {
+/** Evicts and disposes all non-core assets outside the given active Sector scope. */
+export function evictInactiveSectorAssets(activeScope: AssetScope): EvictionResult {
   return residencyTracker.evictInactiveScopes(activeScope);
 }
 

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: World sector atlas
-The N key (while playing, with no inventory, settings or debug view open) SHALL toggle a world atlas dialog; Escape or its CLOSE button closes it. The atlas SHALL list the 5 installments in columns, each with its Outpost hub node followed by its zone nodes (3 zones per installment, plus the finale zone in installment V), 16 zones and 5 hubs in all.
+The N key (while playing, with no inventory, settings or debug view open) SHALL toggle a world atlas dialog; Escape or its CLOSE button closes it. The atlas SHALL list the 5 sectors in columns, each with its Outpost hub node followed by its zone nodes (3 zones per sector, plus the finale zone in sector V), 16 zones and 5 hubs in all.
 
 #### Scenario: Open and close
 - **WHEN** the player presses N while playing and then Escape
@@ -27,10 +27,10 @@ Each zone node SHALL show a swatch of the tileset's primary accent, its label, a
 - **THEN** only the white_void node is marked active
 
 ### Requirement: One-click deployment
-Activating a node SHALL play the click sound and reload the page with the `scene` and `tileset` query parameters set: `hub` for a hub node; `tenement` for installment I, `foundry` for II and `stacks` for III to V for a zone node. Other query parameters SHALL be kept.
+Activating a node SHALL play the click sound and reload the page with the `scene` and `tileset` query parameters set: `hub` for a hub node; `tenement` for sector I, `foundry` for II and `stacks` for III to V for a zone node. Other query parameters SHALL be kept.
 
 #### Scenario: Deploy a foundry zone
-- **WHEN** the node of an installment II zone is activated
+- **WHEN** the node of an sector II zone is activated
 - **THEN** the URL gets scene=foundry and that zone's tileset id
 
 #### Scenario: Deploy a hub

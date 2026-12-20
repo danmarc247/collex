@@ -3,10 +3,10 @@ import {
   EMPTY_MUSIC_MANIFEST,
   estimateLoopDecodedBytes,
   type MusicContext,
-  type MusicInstallment,
   type MusicLayerRole,
   type MusicLoopDef,
   type MusicManifest,
+  type MusicSector,
   parseMusicManifest,
 } from '../../../src/engine/audio/musicManifest';
 import {
@@ -24,7 +24,7 @@ const BYTES_PER_MB = 1024 * 1024;
 function makeLoop(overrides: Partial<MusicLoopDef> & { id: string }): MusicLoopDef {
   return {
     file: `music/${overrides.id}.ogg`,
-    installment: 1,
+    sector: 1,
     context: 'zone',
     bpm: 120,
     beatsPerBar: 4,
@@ -41,30 +41,30 @@ function makeLoop(overrides: Partial<MusicLoopDef> & { id: string }): MusicLoopD
 }
 
 /**
- * Generates a realistic 60-loop manifest spanning all 5 Installments (12 loops per Installment):
- * - 10 zone loops per installment covering all 5 non-boss layer roles & overlapping tension ranges
- * - 2 boss/hub/extraction loops per installment
+ * Generates a realistic 60-loop manifest spanning all 5 Sectors (12 loops per Sector):
+ * - 10 zone loops per sector covering all 5 non-boss layer roles & overlapping tension ranges
+ * - 2 boss/hub/extraction loops per sector
  */
 function createSixtyLoopManifest(): MusicManifest {
   const loops: MusicLoopDef[] = [];
   const roles: readonly MusicLayerRole[] = ['bed', 'pulse', 'percussion', 'lead', 'tension'];
 
-  for (const inst of [1, 2, 3, 4, 5] as const) {
-    // 10 zone loops per installment (2 per role, all overlapping at tension = 0.5)
+  for (const sec of [1, 2, 3, 4, 5] as const) {
+    // 10 zone loops per sector (2 per role, all overlapping at tension = 0.5)
     for (let r = 0; r < roles.length; r++) {
       const role = roles[r] ?? 'bed';
       loops.push(
         makeLoop({
-          id: `inst${inst}_zone_${role}_a`,
-          installment: inst,
+          id: `sec${sec}_zone_${role}_a`,
+          sector: sec,
           context: 'zone',
           layerRole: role,
           tensionRange: [0, 1],
           estimatedDecodedBytes: 2 * BYTES_PER_MB,
         }),
         makeLoop({
-          id: `inst${inst}_zone_${role}_b`,
-          installment: inst,
+          id: `sec${sec}_zone_${role}_b`,
+          sector: sec,
           context: 'zone',
           layerRole: role,
           tensionRange: [0.2, 1],
@@ -73,11 +73,11 @@ function createSixtyLoopManifest(): MusicManifest {
       );
     }
 
-    // 2 extra loops per installment for boss & hub contexts (5 * 12 = 60 loops total)
+    // 2 extra loops per sector for boss & hub contexts (5 * 12 = 60 loops total)
     loops.push(
       makeLoop({
-        id: `inst${inst}_boss_phase1`,
-        installment: inst,
+        id: `sec${sec}_boss_phase1`,
+        sector: sec,
         context: 'boss',
         layerRole: 'boss_phase',
         bossPhase: 1,
@@ -85,8 +85,8 @@ function createSixtyLoopManifest(): MusicManifest {
         estimatedDecodedBytes: 2 * BYTES_PER_MB,
       }),
       makeLoop({
-        id: `inst${inst}_hub_bed`,
-        installment: inst,
+        id: `sec${sec}_hub_bed`,
+        sector: sec,
         context: 'hub',
         layerRole: 'bed',
         tensionRange: [0, 1],
@@ -135,8 +135,8 @@ describe('musicManifest', () => {
         defaultBpm: 110,
         loops: [
           {
-            ...makeLoop({ id: 'bad_installment' }),
-            installment: 99,
+            ...makeLoop({ id: 'bad_sector' }),
+            sector: 99,
           },
         ],
       }),
@@ -150,7 +150,7 @@ describe('musicManifest', () => {
       loops: [
         makeLoop({
           id: 'core_title_bed',
-          installment: 'core',
+          sector: 'core',
           context: 'title',
           tilesets: ['tenement'],
           variationGroup: 'title_var',
@@ -190,15 +190,15 @@ describe('musicManifest', () => {
 });
 
 describe('Zero-Placeholder-Audio enforcement', () => {
-  test('empty manifest returns clean silent no-op across all contexts and installments', () => {
+  test('empty manifest returns clean silent no-op across all contexts and sectors', () => {
     const planner = createDynamicMusicPlanner(EMPTY_MUSIC_MANIFEST, 'high');
     const contexts: readonly MusicContext[] = ['title', 'hub', 'zone', 'boss', 'extraction'];
-    const installments: readonly MusicInstallment[] = ['core', 1, 2, 3, 4, 5];
+    const sectors: readonly MusicSector[] = ['core', 1, 2, 3, 4, 5];
 
-    for (const installment of installments) {
+    for (const sector of sectors) {
       for (const context of contexts) {
         const result = planner.plan({
-          installment,
+          sector,
           context,
           tilesetId: 'tenement',
           tension: 0.75,
@@ -264,7 +264,7 @@ describe('Equal-power crossfades, tension curves, ducking, and LUFS trim', () =>
     for (let step = 0; step <= 10; step++) {
       const tension = step / 10;
       const res = planner.plan({
-        installment: 1,
+        sector: 1,
         context: 'zone',
         tension,
         ducked: false,
@@ -315,7 +315,7 @@ describe('Equal-power crossfades, tension curves, ducking, and LUFS trim', () =>
     const planner = createDynamicMusicPlanner(manifest, 'mid');
 
     const unducked = planner.plan({
-      installment: 1,
+      sector: 1,
       context: 'zone',
       tension: 0.5,
       ducked: false,
@@ -323,7 +323,7 @@ describe('Equal-power crossfades, tension curves, ducking, and LUFS trim', () =>
       seed: 1,
     });
     const ducked = planner.plan({
-      installment: 1,
+      sector: 1,
       context: 'zone',
       tension: 0.5,
       ducked: true,
@@ -346,8 +346,8 @@ describe('Equal-power crossfades, tension curves, ducking, and LUFS trim', () =>
   });
 });
 
-describe('60-loop multi-installment stress test, voice caps, variation rotation & LRU eviction', () => {
-  test('selects only active Installment & context loops and enforces maxVoices (4 / 8 / 12)', () => {
+describe('60-loop multi-sector stress test, voice caps, variation rotation & LRU eviction', () => {
+  test('selects only active Sector & context loops and enforces maxVoices (4 / 8 / 12)', () => {
     const manifest = createSixtyLoopManifest();
     expect(manifest.loops).toHaveLength(60);
 
@@ -360,17 +360,17 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
     const cases: readonly {
       tier: 'low' | 'mid' | 'high';
       expectedMaxVoices: number;
-      inst: 1 | 2 | 3 | 4 | 5;
+      sec: 1 | 2 | 3 | 4 | 5;
     }[] = [
-      { tier: 'low', expectedMaxVoices: 4, inst: 1 },
-      { tier: 'mid', expectedMaxVoices: 8, inst: 3 },
-      { tier: 'high', expectedMaxVoices: 12, inst: 5 },
+      { tier: 'low', expectedMaxVoices: 4, sec: 1 },
+      { tier: 'mid', expectedMaxVoices: 8, sec: 3 },
+      { tier: 'high', expectedMaxVoices: 12, sec: 5 },
     ];
 
-    for (const { tier, expectedMaxVoices, inst } of cases) {
+    for (const { tier, expectedMaxVoices, sec } of cases) {
       const planner = createDynamicMusicPlanner(manifest, tier);
       const res = planner.plan({
-        installment: inst,
+        sector: sec,
         context: 'zone',
         tension: 0.6,
         ducked: false,
@@ -379,14 +379,14 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
       });
 
       expect(res.isNoop).toBe(false);
-      // Each installment has 10 zone loops, so low=4, mid=8, high=min(12, 10)=10
+      // Each sector has 10 zone loops, so low=4, mid=8, high=min(12, 10)=10
       expect(res.activeLoops.length).toBeLessThanOrEqual(expectedMaxVoices);
       if (expectedMaxVoices <= 10) {
         expect(res.activeLoops).toHaveLength(expectedMaxVoices);
       }
 
       for (const loop of res.activeLoops) {
-        expect(loop.installment).toBe(inst);
+        expect(loop.sector).toBe(sec);
         expect(loop.context).toBe('zone');
       }
 
@@ -402,14 +402,14 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
       ...manifest,
       loops: [
         ...manifest.loops,
-        makeLoop({ id: 'core_zone_bed_extra', installment: 'core', context: 'zone', layerRole: 'bed' }),
-        makeLoop({ id: 'core_zone_pulse_extra', installment: 'core', context: 'zone', layerRole: 'pulse' }),
-        makeLoop({ id: 'core_zone_lead_extra', installment: 'core', context: 'zone', layerRole: 'lead' }),
+        makeLoop({ id: 'core_zone_bed_extra', sector: 'core', context: 'zone', layerRole: 'bed' }),
+        makeLoop({ id: 'core_zone_pulse_extra', sector: 'core', context: 'zone', layerRole: 'pulse' }),
+        makeLoop({ id: 'core_zone_lead_extra', sector: 'core', context: 'zone', layerRole: 'lead' }),
       ],
     });
     const highPlanner = createDynamicMusicPlanner(expandedManifest, 'high');
     const highRes = highPlanner.plan({
-      installment: 2,
+      sector: 2,
       context: 'zone',
       tension: 0.7,
       ducked: false,
@@ -417,7 +417,7 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
       seed: 99,
     });
     expect(highRes.activeLoops).toHaveLength(12);
-    expect(highRes.activeLoops.every((l) => l.installment === 2 || l.installment === 'core')).toBe(true);
+    expect(highRes.activeLoops.every((l) => l.sector === 2 || l.sector === 'core')).toBe(true);
   });
 
   test('filters by tilesetId and bossPhase when specified on loops', () => {
@@ -435,7 +435,7 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
     const planner = createDynamicMusicPlanner(manifest, 'mid');
 
     const foundryPlan = planner.plan({
-      installment: 1,
+      sector: 1,
       context: 'zone',
       tilesetId: 'foundry',
       tension: 0.5,
@@ -446,7 +446,7 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
     expect(foundryPlan.activeLoops.map((l) => l.id).sort()).toEqual(['foundry_pulse', 'generic_zone']);
 
     const bossP2Plan = planner.plan({
-      installment: 1,
+      sector: 1,
       context: 'boss',
       tension: 0.9,
       bossPhase: 2,
@@ -494,7 +494,7 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
     // Step across 40 bars (10 phrases of 4 bars each)
     for (let bar = 0; bar < 40; bar++) {
       const resA = plannerA.plan({
-        installment: 1,
+        sector: 1,
         context: 'zone',
         tension: 0.5,
         ducked: false,
@@ -502,7 +502,7 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
         seed: 1337,
       });
       const resB = plannerB.plan({
-        installment: 1,
+        sector: 1,
         context: 'zone',
         tension: 0.5,
         ducked: false,
@@ -532,69 +532,69 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
     }
   });
 
-  test('switching Installment 1 -> 2 evicts Installment 1 decoded buffers and enforces LRU RAM budget', () => {
+  test('switching Sector 1 -> 2 evicts Sector 1 decoded buffers and enforces LRU RAM budget', () => {
     const manifest = createSixtyLoopManifest();
     const planner = createDynamicMusicPlanner(manifest, 'mid'); // 48 MB, 8 voices
 
-    // Boot into Installment 1 (8 voices * 2 MB = 16 MB)
-    const inst1Plan = planner.plan({
-      installment: 1,
+    // Boot into Sector 1 (8 voices * 2 MB = 16 MB)
+    const sec1Plan = planner.plan({
+      sector: 1,
       context: 'zone',
       tension: 0.6,
       ducked: false,
       barIndex: 0,
       seed: 7,
     });
-    expect(inst1Plan.activeLoops).toHaveLength(8);
-    expect(inst1Plan.evictLoopIds).toEqual([]);
-    expect(inst1Plan.decodedRamBytes).toBe(16 * BYTES_PER_MB);
+    expect(sec1Plan.activeLoops).toHaveLength(8);
+    expect(sec1Plan.evictLoopIds).toEqual([]);
+    expect(sec1Plan.decodedRamBytes).toBe(16 * BYTES_PER_MB);
 
-    const inst1ResidentIds = planner.getResidentLoopIds();
-    expect(inst1ResidentIds).toHaveLength(8);
-    expect(inst1ResidentIds.every((id) => id.startsWith('inst1_'))).toBe(true);
+    const sec1ResidentIds = planner.getResidentLoopIds();
+    expect(sec1ResidentIds).toHaveLength(8);
+    expect(sec1ResidentIds.every((id) => id.startsWith('sec1_'))).toBe(true);
 
-    // Switch to Installment 2 -> all Installment 1 buffers must be evicted!
-    const inst2Plan = planner.plan({
-      installment: 2,
+    // Switch to Sector 2 -> all Sector 1 buffers must be evicted!
+    const sec2Plan = planner.plan({
+      sector: 2,
       context: 'zone',
       tension: 0.6,
       ducked: false,
       barIndex: 0,
       seed: 7,
     });
-    expect(inst2Plan.activeLoops).toHaveLength(8);
-    expect([...inst2Plan.evictLoopIds].sort()).toEqual([...inst1ResidentIds].sort());
-    expect(inst2Plan.decodedRamBytes).toBe(16 * BYTES_PER_MB);
-    expect(planner.getResidentLoopIds().every((id) => id.startsWith('inst2_'))).toBe(true);
+    expect(sec2Plan.activeLoops).toHaveLength(8);
+    expect([...sec2Plan.evictLoopIds].sort()).toEqual([...sec1ResidentIds].sort());
+    expect(sec2Plan.decodedRamBytes).toBe(16 * BYTES_PER_MB);
+    expect(planner.getResidentLoopIds().every((id) => id.startsWith('sec2_'))).toBe(true);
 
-    // LRU RAM cap enforcement within a single installment (low tier: maxRamMB = 32 MB)
+    // LRU RAM cap enforcement within a single sector (low tier: maxRamMB = 32 MB)
     const heavyLoopsManifest = parseMusicManifest({
       version: 1,
       defaultBpm: 120,
       loops: [
         makeLoop({
           id: 'core_shared',
-          installment: 'core',
+          sector: 'core',
           context: 'hub',
           estimatedDecodedBytes: 8 * BYTES_PER_MB,
         }),
         makeLoop({
           id: 'h1',
-          installment: 1,
+          sector: 1,
           context: 'zone',
           layerRole: 'bed',
           estimatedDecodedBytes: 12 * BYTES_PER_MB,
         }),
         makeLoop({
           id: 'h2',
-          installment: 1,
+          sector: 1,
           context: 'zone',
           layerRole: 'pulse',
           estimatedDecodedBytes: 12 * BYTES_PER_MB,
         }),
         makeLoop({
           id: 'h3',
-          installment: 1,
+          sector: 1,
           context: 'extraction',
           layerRole: 'bed',
           estimatedDecodedBytes: 12 * BYTES_PER_MB,
@@ -602,16 +602,16 @@ describe('60-loop multi-installment stress test, voice caps, variation rotation 
       ],
     });
     const lowPlanner = createDynamicMusicPlanner(heavyLoopsManifest, 'low'); // 32 MB max
-    lowPlanner.plan({ installment: 1, context: 'hub', tension: 0.5, ducked: false, barIndex: 0, seed: 1 });
+    lowPlanner.plan({ sector: 1, context: 'hub', tension: 0.5, ducked: false, barIndex: 0, seed: 1 });
     expect(lowPlanner.getDecodedRamBytes()).toBe(8 * BYTES_PER_MB);
 
     // Load 24 MB of zone loops -> total 32 MB (8 + 12 + 12)
-    lowPlanner.plan({ installment: 1, context: 'zone', tension: 0.5, ducked: false, barIndex: 1, seed: 1 });
+    lowPlanner.plan({ sector: 1, context: 'zone', tension: 0.5, ducked: false, barIndex: 1, seed: 1 });
     expect(lowPlanner.getDecodedRamBytes()).toBe(32 * BYTES_PER_MB);
 
     // Load extraction (12 MB) -> must evict oldest LRU buffer ('core_shared') to stay <= 32 MB
     const extractPlan = lowPlanner.plan({
-      installment: 1,
+      sector: 1,
       context: 'extraction',
       tension: 0.5,
       ducked: false,

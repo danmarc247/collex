@@ -288,17 +288,17 @@ describe('computeDynamicEncounterScaling', () => {
     }
   });
 
-  test('clamps effectiveLevel to installmentBand while preserving floor and source bonuses', () => {
+  test('clamps effectiveLevel to sectorBand while preserving floor and source bonuses', () => {
     const overLeveled = computeDynamicEncounterScaling({
       characterLevel: 20,
-      installmentBand: [1, 6],
+      sectorBand: [1, 6],
     });
     expect(overLeveled.effectiveLevel).toBe(6);
     expect(overLeveled.itemLevel).toBe(6);
 
     const underLeveled = computeDynamicEncounterScaling({
       characterLevel: 3,
-      installmentBand: [7, 12],
+      sectorBand: [7, 12],
     });
     expect(underLeveled.effectiveLevel).toBe(7);
     expect(underLeveled.itemLevel).toBe(7);

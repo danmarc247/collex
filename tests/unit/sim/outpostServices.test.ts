@@ -21,7 +21,7 @@ import {
   STANDING_THRESHOLDS,
   standingTierForPoints,
   triggerOutpostRestock,
-  unlockOutpostsForInstallment,
+  unlockOutpostsForSector,
 } from '../../../src/sim/economy/outpostServices';
 import { generateItem, makePropBrick } from '../../../src/sim/items';
 import { resolveFramePairSynergy } from '../../../src/sim/items/craftingParadox';
@@ -60,7 +60,7 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
     }
   });
 
-  test('unlocks outposts monotonically by installment and validates Zod state roundtrip', () => {
+  test('unlocks outposts monotonically by sector and validates Zod state roundtrip', () => {
     const state = createOutpostServicesState(42, 1);
     expect(OUTPOST_SERVICE_HUB_IDS.map((id) => isOutpostUnlocked(state, id))).toEqual([
       false,
@@ -69,12 +69,12 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
       false,
     ]);
 
-    expect(unlockOutpostsForInstallment(state, 2)).toEqual(['hub_foundry']);
-    expect(unlockOutpostsForInstallment(state, 4)).toEqual(['hub_gallery', 'hub_bleach']);
+    expect(unlockOutpostsForSector(state, 2)).toEqual(['hub_foundry']);
+    expect(unlockOutpostsForSector(state, 4)).toEqual(['hub_gallery', 'hub_bleach']);
     expect(isOutpostUnlocked(state, 'hub_collapse')).toBe(false);
-    expect(unlockOutpostsForInstallment(state, 5)).toEqual(['hub_collapse']);
-    expect(unlockOutpostsForInstallment(state, 3)).toEqual([]);
-    expect(state.maxInstallment).toBe(5);
+    expect(unlockOutpostsForSector(state, 5)).toEqual(['hub_collapse']);
+    expect(unlockOutpostsForSector(state, 3)).toEqual([]);
+    expect(state.maxSector).toBe(5);
 
     const parsed = OutpostServicesStateSchema.parse(JSON.parse(JSON.stringify(state)));
     expect(parsed).toEqual(state);
@@ -452,7 +452,7 @@ describe('Telemetry Terminal sector status diagnostics and intel logs', () => {
     expect(snapLow.entries.hub_collapse.status).toBe('locked');
     expect(snapLow.entries.hub_gallery.hazards.some((h) => h.active)).toBe(true);
 
-    unlockOutpostsForInstallment(state, 5);
+    unlockOutpostsForSector(state, 5);
     const snapDormantParadox = buildOutpostTelemetrySnapshot(state, {
       level: 22,
       compliance: 80,

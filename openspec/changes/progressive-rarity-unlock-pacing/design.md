@@ -17,7 +17,7 @@ See [proposal.md](./proposal.md) for motivation. Currently `src/sim/items/tier.t
 ## Goals / Non-Goals
 
 **Goals:**
-- Gate item rarity weights (`tierWeights`, `rollTier`, `rollDrops`) strictly by Installment (`1..5`), level band, drop source (`mob`, `elite`, `boss`, `capstone`, `rare_chest`, `stacks`), `friction`, and Act V finale completion.
+- Gate item rarity weights (`tierWeights`, `rollTier`, `rollDrops`) strictly by Sector (`1..5`), level band, drop source (`mob`, `elite`, `boss`, `capstone`, `rare_chest`, `stacks`), `friction`, and Act V finale completion.
 - Persist deterministic pity counters (`misses`, `chaseTier`), `maxUnlockedTier`, `bossMilestones`, and `actVFinaleCleared` in ECS traits and `SaveData`.
 - Enforce campaign rarity caps inside `restock()` and `gamble()` so Outpost shops never spoil future tiers.
 - Scale drop beam height/radius/gain, audio stingers, `WorldTextLayer` callouts, and HUD unlock toasts monotonically across Tiers 1–6.
@@ -29,14 +29,14 @@ See [proposal.md](./proposal.md) for motivation. Currently `src/sim/items/tier.t
 ## Architecture & Decisions
 
 ### 1. Campaign Gate Resolution (`src/sim/items/tier.ts`, `src/sim/items/tuning.ts`, `src/sim/items/drops.ts`)
-- Extend `TierContext` and `DropContext` with optional `installment?: 1 | 2 | 3 | 4 | 5`, `source?: 'mob' | 'elite' | 'boss' | 'capstone' | 'rare_chest' | 'stacks'`, `scene?: SceneId`, `depth?: number`, and `actVFinaleCleared?: boolean`.
-- When `installment` is omitted, derive it deterministically from `level` bands (`1..6 -> 1`, `7..12 -> 2`, `13..16 -> 3`, `17..22 -> 4`, `23+ -> 5`) so existing level-driven callers remain ergonomic.
+- Extend `TierContext` and `DropContext` with optional `sector?: 1 | 2 | 3 | 4 | 5`, `source?: 'mob' | 'elite' | 'boss' | 'capstone' | 'rare_chest' | 'stacks'`, `scene?: SceneId`, `depth?: number`, and `actVFinaleCleared?: boolean`.
+- When `sector` is omitted, derive it deterministically from `level` bands (`1..6 -> 1`, `7..12 -> 2`, `13..16 -> 3`, `17..22 -> 4`, `23+ -> 5`) so existing level-driven callers remain ergonomic.
 - Compute `tierUnlockMask(ctx)` returning per-tier eligibility (`Record<Tier, boolean>`):
-  - **Installment I (1–6)**: T1–T2 always; T3 only when `elite || boss || source === 'capstone'`; T4–T6 false.
-  - **Installment II (7–12)**: T1–T3 always; T4 only when `source === 'capstone' || source === 'rare_chest'`; T5–T6 false.
-  - **Installment III (13–16)**: T1–T4 (T4 boosted on elites/bosses); T5 only when `boss || source === 'capstone'`; T6 false.
-  - **Installment IV (17–22)**: T1–T5; T6 false.
-  - **Installment V & Endless Stacks (23+)**: T1–T5; T6 true **only** when `friction > 0 && (actVFinaleCleared || (scene === 'stacks' && (depth >= STACKS_T6_MIN_DEPTH || friction >= STACKS_T6_MIN_FRICTION)))`.
+  - **Sector I (1–6)**: T1–T2 always; T3 only when `elite || boss || source === 'capstone'`; T4–T6 false.
+  - **Sector II (7–12)**: T1–T3 always; T4 only when `source === 'capstone' || source === 'rare_chest'`; T5–T6 false.
+  - **Sector III (13–16)**: T1–T4 (T4 boosted on elites/bosses); T5 only when `boss || source === 'capstone'`; T6 false.
+  - **Sector IV (17–22)**: T1–T5; T6 false.
+  - **Sector V & Endless Stacks (23+)**: T1–T5; T6 true **only** when `friction > 0 && (actVFinaleCleared || (scene === 'stacks' && (depth >= STACKS_T6_MIN_DEPTH || friction >= STACKS_T6_MIN_FRICTION)))`.
 - **Rationale / Alternative**: Masking weights in `tierWeights()` before `rng.weighted()` guarantees zero chance for locked tiers while preserving `TIER_BASE_WEIGHT`, `TIER_ELITE_MULT`, and `TIER_BOSS_MULT` shapes for unlocked tiers. Also add `TIER_DESIGNATIONS` (`Issue`, `Field-Modified`, `Contraband`, `Auteur Relic`, `Socketed Rig Frame`, `Unredacted Paradox`) in `tuning.ts` while keeping `TIER_NAMES` unchanged for backward compatibility with existing UI/tests.
 
 ### 2. Deterministic Pity & First-Kill Milestones (`src/sim/traits.ts`, `src/sim/save.ts`, `src/sim/systems/combat.ts`)

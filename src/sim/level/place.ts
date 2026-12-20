@@ -3,7 +3,7 @@ import { hubDefForDepth } from './hubs';
 import { PLACE_NAMES } from './tuning';
 
 /**
- * Display name of the place a run is in. A hub carries the label of its installment
+ * Display name of the place a run is in. A hub carries the label of its sector
  * (its depth), the Stacks carry their floor, every other scene its fixed name.
  */
 export function placeName(scene: SceneId, depth: number): string {

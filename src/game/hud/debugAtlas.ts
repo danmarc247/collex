@@ -301,7 +301,7 @@ export function createDebugAtlas(intents?: HudIntents) {
         text: '[DONE] Moire Ribbon Intro Loader + Live 3D Splintered-Web Title Sculpture + Zone Fly-By',
       }),
       h('li', {
-        text: '[DONE] 16 Regional Hex Tilesets + 5 Installment Hubs + 5-Level Detail Options (Minimal -> Ultra High)',
+        text: '[DONE] 16 Regional Hex Tilesets + 5 Sector Hubs + 5-Level Detail Options (Minimal -> Ultra High)',
       }),
       h('li', {
         text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Pole-Cannon + Tab Live Sandbox Console',

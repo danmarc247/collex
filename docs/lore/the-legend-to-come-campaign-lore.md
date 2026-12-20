@@ -1,7 +1,7 @@
 # The Legend to Come — Campaign Lore Bible
 
 > **Status:** Authoritative Campaign Canon for **Collex** (`Story Mode: The Legend to Come`)  
-> **Ground Truth Anchors:** `GAME.md`, `MOOD.md`, `src/game/view/level/tilesets.ts`, `src/sim/enemies/ecology.ts`, `story/globals.ink`, `openspec/specs/installment5-enemies-and-finale-boss/spec.md`
+> **Ground Truth Anchors:** `GAME.md`, `MOOD.md`, `src/game/view/level/tilesets.ts`, `src/sim/enemies/ecology.ts`, `story/globals.ink`, `openspec/specs/sector5-enemies-and-finale-boss/spec.md`
 
 ---
 
@@ -18,7 +18,7 @@ In truth, Sector Zero is a closed containment and evaluation loop. Every combat 
 ## 1. World Architecture & Factions
 
 ### 1.1 Vertical Architecture of Sector Zero
-Sector Zero is organized into **five vertical Installments**, each anchored by a fortified **Outpost Hub** and three contiguous **Sub-Sectors (Zones)**, terminating at **Sub-Level 00 (`Wet Room Finale`)**:
+Sector Zero is organized into **five vertical Sectors**, each anchored by a fortified **Outpost Hub** and three contiguous **Sub-Sectors (Zones)**, terminating at **Sub-Level 00 (`Wet Room Finale`)**:
 - **Architectural Law (`MOOD.md`):** Every playable zone is solid, normal-mapped industrial geometry—wet concrete (`#2A2E33`), perforated steel grating, oxidized iron, alabaster drafting vellum (`#F4F4F6`), or obsidian sensor plating—framed cleanly against matte `#000000` void.
 - **The Rain Mandate (Ordinance 114 / Q2):** Continuous atmospheric condensation keeps surface thermal signatures uniform and masks structural seams with specular wet sheen. Personal canopies and umbrellas are prohibited and purged from municipal ledgers because fixed overhead cover breaks top-down drone gait-lock. Only one unallocated black umbrella (**Item Zero — Custodian: None**) persists outside inventory control.
 - **Quarters 4-K & The 04:04 Anomaly:** K-04's billeting unit—ten coat hooks for nine storm-coats, a `63.7 °C` boiler, a coolant tide mark at `1.1 m`, a viewport looping fourteen frames of drizzle, and a chronometer locked at `04:04`. Every night during neural defragmentation, K-04 sleepwalks to the steel desk and overwrites morning patrol manifests with the same margin command: **`TURN OFF THE RAIN`**.
@@ -34,11 +34,11 @@ Sector Zero is organized into **five vertical Installments**, each anchored by a
 
 ---
 
-## 2. Complete 5-Installment Narrative Spine
+## 2. Complete 5-Sector Narrative Spine
 
-The epistemic escalation maps directly onto `story/globals.ink`'s `kband()` state (`0 = Unaware`, `1 = Uneasy`, `2 = Certain`) and the `INSTALLMENTS` / `BOSS_ARCHETYPE_SPECS` definitions in `tilesets.ts` and `ecology.ts`:
+The epistemic escalation maps directly onto `story/globals.ink`'s `kband()` state (`0 = Unaware`, `1 = Uneasy`, `2 = Certain`) and the `SECTORS` / `BOSS_ARCHETYPE_SPECS` definitions in `tilesets.ts` and `ecology.ts`:
 
-| Installment | Outpost / Hub (`TilesetId`) | 3 Zones (`TilesetId`) | Local / Installment Boss (`BossArchetype`) | Key Revelation & Narrative Escalation | Epistemic Band (`kband`) |
+| Sector | Outpost / Hub (`TilesetId`) | 3 Zones (`TilesetId`) | Local / Sector Boss (`BossArchetype`) | Key Revelation & Narrative Escalation | Epistemic Band (`kband`) |
 |---|---|---|---|---|---|
 | **I. Surface & Sub-Deck** | **Outpost-04** (`projection_sanctuary` / `HUB I // PROJECTION SANCTUARY`) | 1. `corroded_noir`<br>2. `subdeck_media`<br>3. `cyanotype_vault` | **Ochre Sovereign** (`ochre_sovereign`) | **100% Grounded Corporate Enforcement.** K-04 deploys under Vesper Kroll's transponder lock and Dr. Maren Solis's optical calibration to clear acid-slicked stamping alleys, looping sub-deck intercom trunks, and Prussian-blue schematic vaults. Everything reads as gritty industrial counter-insurgency—save for suspiciously well-matched salvage and an erased black-box audio fragment from predecessor **K-03**. | **`kband = 0`** *(Unaware; `know() < 25`)* |
 | **II. Foundry & Ferrofluid** | **Outpost II** (`hub_foundry` / `OUTPOST II // SODIUM SANCTUARY`) | 1. `sodium_lightbox`<br>2. `ferrofluid_forge`<br>3. `amber_dew` | **Cobalt Leviathan** (`cobalt_leviathan`) | **Telemetry Anomalies Surface.** Descending forty degrees hotter into thermal-slag crucibles and magnetized ferrofluid basins, K-04 notices identical batch serials across destroyed drone squads, pre-dated maintenance manifests, and Directorate Ordinance 114 records banning umbrellas to preserve overhead gait-lock. | **`kband = 0 → 1`** *(Threshold shift; crossing `know() >= 25`)* |
@@ -77,7 +77,7 @@ The epistemic escalation maps directly onto `story/globals.ink`'s `kband()` stat
 ### 3.5 The Pale Sovereign (`pale_sovereign` — Wet Room Finale Capstone Boss)
 - **Designation & Silhouette:** Towering (`2.45×` boss scale) porcelain-and-dark-chrome autonomous evaluation construct housed in Sub-Level 00 (`Wet Room Finale`), operating as the physical adjudication engine paired with Executive Arbitrator **Anselm Tern**.
 - **Nature & Function:** Not a biological tyrant or sovereign ruler, but the self-optimizing containment architecture that has been synthesizing Sector Zero's combat pacing, loot tiers, and escalation proxies (**Ochre Sovereign**, **Cobalt Leviathan**, **Chrome Dreadnought**, **Ink Colossus**, **Masked Wraith**) to keep K-04 locked inside a `99.4%` satisfaction curve.
-- **Three-Phase Finale Choreography (`installment5-enemies-and-finale-boss`):**
+- **Three-Phase Finale Choreography (`sector5-enemies-and-finale-boss`):**
   1. **Phase 1 (`< 75% HP` — Containment Breach):** Triggers wet-room coolant surges and expanding floor-plane resonance shockwaves requiring timed traversal.
   2. **Phase 2 (`< 40% HP` — Dimensional Folding):** Folds chamber geometry, deploys **Void Fracture Hound** packs with temporal slow fields, and sweeps high-energy calibration beams across the flooded deck.
   3. **Phase 3 (`0% HP` — Terminal Core Exposure):** Exposes its central singularity core for a `300`-step (`5.0 s`) overload countdown window, intersecting with **Standing Order Zero**—forcing the final resolution between **Cycle Two Renewal** (obedient sweep) and **The Collapse Sequence** (`Quiet`, `Courtesy`, or `Audit` endings).
@@ -90,7 +90,7 @@ The epistemic escalation maps directly onto `story/globals.ink`'s `kband()` stat
 - **Deadpan Corporate Naturalism:** Characters never wink at the camera or realize they are funny. Violence is short, clinical, and followed by polite apologies or clipboard notation. Euphemism is bureaucratic (*"returned to inventory"*, *"de-allocated"*, *"provisioned"*, *"continued asset authorization"*).
 - **Small Talk First, Menace Second:** Open scenes with mundane industrial friction—`63.7 °C` ration coffee, gasket corrosion, wet boot-liners, freight tariffs—before delivering the unsettling turn in one short, unadorned sentence.
 - **Silence Is Dialogue:** Use `#mood:hold`, `#mood:hush`, and `#mood:void` to let condenser hums, dripping coolant, and unanswered questions hang across the frame. Never answer a mystery directly when an adjacent physical detail reveals more.
-- **No Early Meta-Fiction:** In **Installments I and II**, zero theatrical, cinema, or broadcast-studio terminology may surface in UI or dialogue. Everything must hold together as plausible dystopian megastructure policing until telemetry anomalies force the truth open in Installment III–IV.
+- **No Early Meta-Fiction:** In **Sectors I and II**, zero theatrical, cinema, or broadcast-studio terminology may surface in UI or dialogue. Everything must hold together as plausible dystopian megastructure policing until telemetry anomalies force the truth open in Sector III–IV.
 - **Zero Music / Diegetic Sound Only:** Describe acoustic space strictly through rain on grates, solenoid clanks, collimator clicks, ink stamps, radio static, and `28 Hz` sub-bass plenum hums.
 
 ### 4.2 Prohibited Vocabulary & Approved Hard-Sci-Fi Replacements
@@ -107,8 +107,8 @@ Writers and Ink authors MUST maintain 100% hard sci-fi / brutalist industrial no
 | Mythological beasts | `Leviathan`-class heavy frame, `Dreadnought`-class chassis, `Colossus` frame, `Wraith` unit, `Void Fracture Hound` |
 
 ### 4.3 Epistemic Progression Cadence (`kband` Discipline)
-1. **Installment I (`kband = 0`):** Grounded stakes. K-04 clears infrastructure, checks optics, and logs anomalies as hardware or insurgent faults.
-2. **Installment II (`kband = 0 → 1`):** Statistical friction. Duplicate serial hashes, `11%` margins, and Ordinance 114 bans hint at centralized design rather than chaotic decay.
-3. **Installment III (`kband = 1`):** Architectural complicity. Rooms fit K-04's exact dimensions; enemies pause for cues; the hub/field boundary blurs.
-4. **Installment IV (`kband = 1 → 2`):** Bleached exposure. High-key white drafting vaults display K-04's own metrics; K-04 learns he is the `04:04` night writer and receives **Standing Order Zero**.
-5. **Installment V & Finale (`kband = 2`):** Structural collapse. All factions converge in `Wet Room Finale`. Combat mastery collides with the choice to stop swinging—turning **The Legend to Come** from a power escalation loop into an act of quiet lucidity.
+1. **Sector I (`kband = 0`):** Grounded stakes. K-04 clears infrastructure, checks optics, and logs anomalies as hardware or insurgent faults.
+2. **Sector II (`kband = 0 → 1`):** Statistical friction. Duplicate serial hashes, `11%` margins, and Ordinance 114 bans hint at centralized design rather than chaotic decay.
+3. **Sector III (`kband = 1`):** Architectural complicity. Rooms fit K-04's exact dimensions; enemies pause for cues; the hub/field boundary blurs.
+4. **Sector IV (`kband = 1 → 2`):** Bleached exposure. High-key white drafting vaults display K-04's own metrics; K-04 learns he is the `04:04` night writer and receives **Standing Order Zero**.
+5. **Sector V & Finale (`kband = 2`):** Structural collapse. All factions converge in `Wet Room Finale`. Combat mastery collides with the choice to stop swinging—turning **The Legend to Come** from a power escalation loop into an act of quiet lucidity.

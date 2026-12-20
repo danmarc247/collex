@@ -32,45 +32,45 @@ export type TilesetId =
   | 'synaptic_cortex'
   | 'wet_room_finale';
 
-export type InstallmentIndex = 0 | 1 | 2 | 3 | 4 | 5;
+export type SectorIndex = 0 | 1 | 2 | 3 | 4 | 5;
 
-export interface InstallmentGroup {
-  readonly installment: InstallmentIndex;
+export interface SectorGroup {
+  readonly sector: SectorIndex;
   readonly name: string;
   readonly hub: TilesetId;
   readonly zones: readonly TilesetId[];
   readonly finale?: TilesetId;
 }
 
-/** 5 Installments (each with its own Hub variant + 3 Zones, plus Installment V Final Boss Stage). */
-export const INSTALLMENTS: readonly InstallmentGroup[] = [
+/** 5 Sectors (each with its own Hub variant + 3 Zones, plus Sector V Final Boss Stage). */
+export const SECTORS: readonly SectorGroup[] = [
   {
-    installment: 1,
-    name: 'INSTALLMENT I — SURFACE & SUB-DECK',
+    sector: 1,
+    name: 'SECTOR I — SURFACE & SUB-DECK',
     hub: 'projection_sanctuary',
     zones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
   },
   {
-    installment: 2,
-    name: 'INSTALLMENT II — FOUNDRY & FERROFLUID',
+    sector: 2,
+    name: 'SECTOR II — FOUNDRY & FERROFLUID',
     hub: 'hub_foundry',
     zones: ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'],
   },
   {
-    installment: 3,
-    name: 'INSTALLMENT III — GALLERY & OPTIC',
+    sector: 3,
+    name: 'SECTOR III — GALLERY & OPTIC',
     hub: 'hub_gallery',
     zones: ['bloom_gallery', 'triptych_monolith', 'polarized_prism'],
   },
   {
-    installment: 4,
-    name: 'INSTALLMENT IV — BLUEPRINT & BLEACHED SPACE',
+    sector: 4,
+    name: 'SECTOR IV — BLUEPRINT & BLEACHED SPACE',
     hub: 'hub_bleach',
     zones: ['white_void', 'schematic_vellum', 'frost_monolith'],
   },
   {
-    installment: 5,
-    name: 'INSTALLMENT V — SIGNAL COLLAPSE',
+    sector: 5,
+    name: 'SECTOR V — SIGNAL COLLAPSE',
     hub: 'hub_collapse',
     zones: ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'],
     finale: 'wet_room_finale',
@@ -575,7 +575,7 @@ export const TILESETS: Record<TilesetId, TilesetSpec> = {
   },
   wet_room_finale: {
     id: 'wet_room_finale',
-    label: 'INSTALLMENT V // FINALE',
+    label: 'SECTOR V // FINALE',
     whiteMode: false,
     bgColor: 0x000000,
     fogColor: 0x020203,

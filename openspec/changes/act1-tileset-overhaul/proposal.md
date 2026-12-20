@@ -1,8 +1,8 @@
-# Proposal: First Act (Installment I) Tileset Overhaul
+# Proposal: First Act (Sector I) Tileset Overhaul
 
 ## Why
 
-Installment I (`projection_sanctuary`, `corroded_noir`, `subdeck_media`, `cyanotype_vault`) is the player's first visual impression of Sector Zero, yet four concrete rendering gaps hold it back from the brutalist chiaroscuro bar in `MOOD.md` and `DESIGN.md`:
+Sector I (`projection_sanctuary`, `corroded_noir`, `subdeck_media`, `cyanotype_vault`) is the player's first visual impression of Sector Zero, yet four concrete rendering gaps hold it back from the brutalist chiaroscuro bar in `MOOD.md` and `DESIGN.md`:
 
 1. **`corroded_noir` prop mapping bug**: `tilesetProps.ts` currently maps 6 of the 8 `corroded_noir` prop slots to scaled-up hand tools (`ph_b6_sledgehammer_01`, `ph_b6_pipe_wrench`, `ph_b7_screwdriver`, `ph_b7_pliers`, `ph_b7_hatchet`, `ph_b7_jug_01`) instead of the forged brutalist industrial GLBs already present in `public/assets/props/` (`grit_noir_sump_pump`, `grit_noir_conduit_junction`, `grit_noir_callbox`, `grit_b2_rebar_barricade`, `ph_b5_flood_lights`, `ph_Barrel_01`, `ph_small_lpg_tank`).
 2. **Prop PBR & multi-mesh fidelity**: `loadPropModel()` currently extracts only the first sub-mesh and only the diffuse `map`, discarding normal/roughness/metalness maps and multi-part geometry, while `level/index.ts` overrides all props with uniform shiny `roughness: 0.42` plastic.

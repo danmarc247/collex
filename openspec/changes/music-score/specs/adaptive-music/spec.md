@@ -12,11 +12,11 @@ The game SHALL play only audio files that the owner places in `public/music/`; n
 - **THEN** every slot resolves to it as a calm stem, the combat stem is absent, and the combat state plays the calm stem alone
 
 ### Requirement: Slots per family
-The system SHALL map each scene and tileset to one slot of the manifest: `title`, `hub`, `installment_1` to `installment_5`, `boss` and `finale`. A tileset SHALL use its own file first (`<tilesetId>`), then its installment slot, then its scene fallback, then `default`.
+The system SHALL map each scene and tileset to one slot of the manifest: `title`, `hub`, `sector_1` to `sector_5`, `boss` and `finale`. A tileset SHALL use its own file first (`<tilesetId>`), then its sector slot, then its scene fallback, then `default`.
 
 #### Scenario: Corroded Noir
 - **WHEN** the level's tileset is `corroded_noir`
-- **THEN** the slot is `installment_1`, and the first file tried is `corroded_noir.calm.mp3`
+- **THEN** the slot is `sector_1`, and the first file tried is `corroded_noir.calm.mp3`
 
 #### Scenario: Hub variant
 - **WHEN** the scene is `hub` with tileset `hub_foundry`
@@ -72,7 +72,7 @@ Gain changes SHALL be linear ramps: 1.5 s between calm and combat, 2.5 s into th
 
 #### Scenario: Slot change
 - **WHEN** the player leaves a hub for `corroded_noir`
-- **THEN** the hub stem falls to 0.0001 over 1.1 s while `installment_1.calm` rises over the same time, and the hub source is stopped and disconnected 1.2 s after the change
+- **THEN** the hub stem falls to 0.0001 over 1.1 s while `sector_1.calm` rises over the same time, and the hub source is stopped and disconnected 1.2 s after the change
 
 #### Scenario: Same state
 - **WHEN** the director asks for calm while calm plays
@@ -141,5 +141,5 @@ Decoded music SHALL stay at or below 80 MB (48 kHz, 32-bit float, 384 KB per ste
 The debug view SHALL show the slot, the state, the three stem gains and the decoded memory in MB, and SHALL keep its local audition of one file.
 
 #### Scenario: Live line
-- **WHEN** the state is combat in slot `installment_2`
+- **WHEN** the state is combat in slot `sector_2`
 - **THEN** the line reads the slot, "combat", gains near 0.3, 1, 0 and the memory total

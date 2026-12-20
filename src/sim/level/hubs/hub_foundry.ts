@@ -8,7 +8,7 @@ import type { HubDef } from './types';
  */
 export const HUB_FOUNDRY: HubDef = {
   id: 'hub_foundry',
-  installment: 2,
+  sector: 2,
   label: 'OUTPOST II // SODIUM SANCTUARY',
   map: [
     '######################################################', // 0

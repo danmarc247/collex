@@ -11,7 +11,7 @@ import {
   resolveLandmarkPlacement,
   SECONDARY_LANDMARKS,
 } from '../../../src/game/view/level/stations/landmarkAnchor';
-import { INSTALLMENTS, resolveTileset, TILESETS } from '../../../src/game/view/level/tilesets';
+import { resolveTileset, SECTORS, TILESETS } from '../../../src/game/view/level/tilesets';
 import { worldToHex } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';
 import { cellIndex, Tile } from '../../../src/sim/level/schema';
@@ -37,12 +37,12 @@ function expectNonEmptyFile(filePath: string, label: string): void {
   expect(statSync(filePath).size, `${label} is empty at ${filePath}`).toBeGreaterThan(0);
 }
 
-describe('Installment I Vertical Slice: Hub I (projection_sanctuary) + Zone 1 (corroded_noir)', () => {
-  test('Installment I wires projection_sanctuary as Hub I and corroded_noir as Zone 1', () => {
-    const inst1 = INSTALLMENTS.find((g) => g.installment === 1);
-    expect(inst1).toBeDefined();
-    expect(inst1?.hub).toBe('projection_sanctuary');
-    expect(inst1?.zones[0]).toBe('corroded_noir');
+describe('Sector I Vertical Slice: Hub I (projection_sanctuary) + Zone 1 (corroded_noir)', () => {
+  test('Sector I wires projection_sanctuary as Hub I and corroded_noir as Zone 1', () => {
+    const sector1 = SECTORS.find((g) => g.sector === 1);
+    expect(sector1).toBeDefined();
+    expect(sector1?.hub).toBe('projection_sanctuary');
+    expect(sector1?.zones[0]).toBe('corroded_noir');
   });
 
   test('Both tilesets exist with whiteMode: false, pure #000000 wallTopTint, and ambientScale <= 0.4', () => {

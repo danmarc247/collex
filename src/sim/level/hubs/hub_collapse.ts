@@ -9,7 +9,7 @@ import type { HubDef } from './types';
  */
 export const HUB_COLLAPSE: HubDef = {
   id: 'hub_collapse',
-  installment: 5,
+  sector: 5,
   label: 'OUTPOST V // COLLAPSE SANCTUARY',
   map: [
     '################################################', // 0

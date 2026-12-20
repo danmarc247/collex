@@ -68,7 +68,7 @@ export interface GameOptions {
   testMode: boolean;
   seed: number;
   scene: SceneId | null;
-  /** Start depth from the URL (?depth=): stacks floor or hub installment. Null: stacks floor 1, hub by progress. */
+  /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
   depth?: number | null;
   settings: Settings;
   rawSave: unknown;

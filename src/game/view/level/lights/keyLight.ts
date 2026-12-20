@@ -36,7 +36,7 @@ export class KeyLight {
     const isWhite = tileset?.whiteMode ?? false;
     const keyColor = new THREE.Color(isWhite ? 0xf6f8fc : KEY_LIGHT.color);
     if (tileset && !isWhite) {
-      // Subtle 18% tint toward regional accent so each Installment grades shadows distinctly.
+      // Subtle 18% tint toward regional accent so each Sector grades shadows distinctly.
       keyColor.lerp(new THREE.Color(tileset.primaryAccent), 0.18);
     }
     const keyIntensity = isWhite ? 2.85 : 3.55;

@@ -5,7 +5,7 @@ import { animateDialogReveal, animateTitleScreen } from '../../src/engine/gsapUi
 import { isReducedMotion } from '../../src/engine/reducedMotion';
 import { createWorldMap } from '../../src/game/hud/worldMap';
 import { WorldTextLayer } from '../../src/game/view/fx/worldText';
-import { INSTALLMENTS } from '../../src/game/view/level/tilesets';
+import { SECTORS } from '../../src/game/view/level/tilesets';
 
 let host: HTMLElement;
 let originalUrl: string;
@@ -105,7 +105,7 @@ describe('WorldTextLayer 3D floating combat text', () => {
 });
 
 describe('World Sector Atlas', () => {
-  test('opens, lists all 5 Installments, 5 Outpost hubs, and 16 combat Zones, and closes cleanly', () => {
+  test('opens, lists all 5 Sectors, 5 Outpost hubs, and 16 combat Zones, and closes cleanly', () => {
     const map = createWorldMap();
     host.append(map.dialog.el);
 
@@ -118,18 +118,18 @@ describe('World Sector Atlas', () => {
     expect(map.dialog.isOpen()).toBe(true);
     expect(map.dialog.el.hidden).toBe(false);
 
-    const installments = map.dialog.el.querySelectorAll('.wm-installment');
+    const sectors = map.dialog.el.querySelectorAll('.wm-sector');
     const hubs = map.dialog.el.querySelectorAll('.wm-node-hub');
     const combatZones = map.dialog.el.querySelectorAll('.wm-node:not(.wm-node-hub)');
     const finales = map.dialog.el.querySelectorAll('.wm-node-finale');
 
-    expect(installments).toHaveLength(5);
+    expect(sectors).toHaveLength(5);
     expect(hubs).toHaveLength(5);
     expect(combatZones).toHaveLength(16);
     expect(finales).toHaveLength(1);
 
-    const titles = Array.from(map.dialog.el.querySelectorAll('.wm-inst-title')).map((el) => el.textContent);
-    expect(titles).toEqual(INSTALLMENTS.map((inst) => inst.name));
+    const titles = Array.from(map.dialog.el.querySelectorAll('.wm-sector-title')).map((el) => el.textContent);
+    expect(titles).toEqual(SECTORS.map((group) => group.name));
 
     const closeBtn = map.dialog.el.querySelector<HTMLButtonElement>('.dlg-header .btn');
     expect(closeBtn).toBeTruthy();

@@ -1,7 +1,7 @@
-# Proposal: Installment I Zones 2–3 Subdeck Media & Cyanotype Vault
+# Proposal: Sector I Zones 2–3 Subdeck Media & Cyanotype Vault
 
 ## Goal
-Implement Installment I Zones 2–3: `subdeck_media` (cellular media walls, caustic projection floors) and `cyanotype_vault` (Prussian-blue photogram chambers), complete with distinct enemies, rare variants, zone hazards, mini-bosses, loot tables, and progression path directly from `corroded_noir`.
+Implement Sector I Zones 2–3: `subdeck_media` (cellular media walls, caustic projection floors) and `cyanotype_vault` (Prussian-blue photogram chambers), complete with distinct enemies, rare variants, zone hazards, mini-bosses, loot tables, and progression path directly from `corroded_noir`.
 
 ## Out of Scope
 - Multiplayer synchronization or server replication

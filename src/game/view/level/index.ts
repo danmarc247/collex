@@ -16,7 +16,7 @@
 import * as THREE from 'three/webgpu';
 import {
   enforceAssetMemoryBudget,
-  evictInactiveInstallmentAssets,
+  evictInactiveSectorAssets,
   loadPropModel,
   loadSurface,
   type SurfaceMaps,
@@ -26,7 +26,7 @@ import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
 import { gameBus } from '../../../engine/bus';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
-import { findInstallmentForTileset } from '../../../engine/sectors/manifests';
+import { findSectorForTileset } from '../../../engine/sectors/manifests';
 import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { WeaponClass } from '../../../sim/items/types';
@@ -129,7 +129,7 @@ function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
   return [...sets].sort();
 }
 
-let activeInstallmentScope: AssetScope | null = null;
+let activeSectorScope: AssetScope | null = null;
 
 interface SimHubBridge {
   readonly hubRoutines?: HubRoutinesSnapshot;
@@ -332,13 +332,13 @@ function createOutpostHubMount(group: THREE.Group, seed: number): OutpostHubMoun
 export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const level = sim.level;
   const tileset = resolveTileset(level);
-  const inst = findInstallmentForTileset(tileset.id);
-  const scope: AssetScope = inst ? (`installment-${inst.id}` as AssetScope) : 'core';
-  const switchedScope = activeInstallmentScope !== null && activeInstallmentScope !== scope;
-  activeInstallmentScope = scope;
+  const sector = findSectorForTileset(tileset.id);
+  const scope: AssetScope = sector ? (`sector-${sector.id}` as AssetScope) : 'core';
+  const switchedScope = activeSectorScope !== null && activeSectorScope !== scope;
+  activeSectorScope = scope;
   setActiveAssetScope(scope);
   if (switchedScope) {
-    evictInactiveInstallmentAssets(scope);
+    evictInactiveSectorAssets(scope);
     enforceAssetMemoryBudget(scope);
   }
   const tier = TIER[ctx.quality.tier];

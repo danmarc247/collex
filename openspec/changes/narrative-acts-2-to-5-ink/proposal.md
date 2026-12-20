@@ -1,7 +1,7 @@
 # Proposal: Narrative Acts II to V Ink Branches
 
 ## Summary
-Implement the complete Ink narrative branches (`story/`) for Installments II through V in the browser 3D game: hub operator triads in Outposts 02–05, Compliance vs Friction faction branching, field intercom dispatches, and the 3 Act V endings (`quiet`, `courtesy`, `audit`).
+Implement the complete Ink narrative branches (`story/`) for Sectors II through V in the browser 3D game: hub operator triads in Outposts 02–05, Compliance vs Friction faction branching, field intercom dispatches, and the 3 Act V endings (`quiet`, `courtesy`, `audit`).
 
 ## Out of Scope
 - Multiplayer synchronization of dialog states (single-player local state only).

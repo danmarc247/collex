@@ -1,6 +1,6 @@
 # Sector 1 Progressive Lore Matrix & Hub-Exit Gate Script
 
-**Campaign:** *The Legend to Come* — Installment I (`projection_sanctuary` → `corroded_noir` / `subdeck_media` / `cyanotype_vault` → `hub_foundry`)  
+**Campaign:** *The Legend to Come* — Sector I (`projection_sanctuary` → `corroded_noir` / `subdeck_media` / `cyanotype_vault` → `hub_foundry`)  
 **Tone Lock (`MOOD.md`):** 100% grounded hard corporate-dystopian industrial sci-fi. Zero fantasy or medieval terminology, zero external franchise references, and zero early meta-fiction or film-set vocabulary in player-facing UI or Act I dialogue.
 
 ---

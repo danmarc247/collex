@@ -417,11 +417,11 @@ export function resolveProgressiveRarityStatus(input: ProgressiveRarityInput = {
   } else if (unlockCeiling < 4) {
     nextUnlockTier = 4;
     nextMilestone =
-      'Defeat the Installment II Foundry Capstone Boss (or reach Level 13) to unlock Tier 4 Epic gear.';
+      'Defeat the Sector II Foundry Capstone Boss (or reach Level 13) to unlock Tier 4 Epic gear.';
   } else if (unlockCeiling < 5) {
     nextUnlockTier = 5;
     nextMilestone =
-      'Defeat the Installment III Gallery Capstone Boss (or reach Level 17) to unlock Tier 5 Legendary Rig Frames.';
+      'Defeat the Sector III Gallery Capstone Boss (or reach Level 17) to unlock Tier 5 Legendary Rig Frames.';
   } else if (unlockCeiling < 6) {
     nextUnlockTier = 6;
     nextMilestone =

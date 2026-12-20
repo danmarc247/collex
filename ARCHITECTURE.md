@@ -454,7 +454,7 @@ Presentation state lives in the zustand HUD store (`HudState`, `src/game/hud/sta
 xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
 (`src/game/hud/overlayMachine.ts`); none of these are read by the simulation.
 
-### 7.2 Level data, Installment hubs, and deterministic lore
+### 7.2 Level data, Sector hubs, and deterministic lore
 
 - **Level schema**: `Level` (`src/sim/level/schema.ts`, zod `LevelSchema`, `GENERATOR_VERSION = 1`):
   `theme`, `seed`, `depth`, grid size `w` by `h` (`8` to `320`), per-cell `tiles` and `surface`
@@ -462,10 +462,10 @@ xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
   `stations`, `start`, `exit`. Built by `buildLevel(scene, seed, depth)` in `src/sim/level/index.ts`;
   the seed comes from `levelSeed(seed, scene, depth, sectorsCleared)` in `src/sim/systems/flow.ts`.
   Goldens: `tests/golden/levels.json`.
-- **5 Installment Outpost hubs**: `src/sim/level/hubs/` holds five fixed, hand-authored Outpost hub
-  definitions (`projection_sanctuary.ts` Installment I, `hub_foundry.ts` Installment II,
-  `hub_gallery.ts` Installment III, `hub_bleach.ts` Installment IV, `hub_collapse.ts`
-  Installment V), indexed by `HUB_DEFS` and selected via `hubDefForDepth(depth)` (`|depth| mod 5`).
+- **5 Sector Outpost hubs**: `src/sim/level/hubs/` holds five fixed, hand-authored Outpost hub
+  definitions (`projection_sanctuary.ts` Sector I, `hub_foundry.ts` Sector II,
+  `hub_gallery.ts` Sector III, `hub_bleach.ts` Sector IV, `hub_collapse.ts`
+  Sector V), indexed by `HUB_DEFS` and selected via `hubDefForDepth(depth)` (`|depth| mod 5`).
   `buildHub(seed, depth)` in `src/sim/level/hub.ts` compiles the ASCII layout, station rotations,
   palettes, floor regions, and lighting into a schema-valid `Level`.
 - **Deterministic sci-fi lore**: `src/sim/lore/traceryLore.ts` (`generateSectorLore`,
@@ -647,7 +647,7 @@ named at the end of its item.
 
 ## 11. Target Domain Folder Structure & Evolution Roadmap
 
-As Collex scales across all five Sector Zero installments, four narrative acts, deterministic lore,
+As Collex scales across all five Sector Zero sectors, four narrative acts, deterministic lore,
 quest tracking, and data-driven content, the current three-layer split (`sim/`, `engine/`, `game/`)
 naturally evolves into domain-oriented packages paired with externalized data and canonical specs.
 
@@ -661,7 +661,7 @@ src/
 │   └── persistence/    # versioned SaveData migration, IndexedDB storage adapter
 ├── world/
 │   ├── generation/     # hex sector layouts, rot-js caves, placement, hubs
-│   ├── maps/           # hand-authored Installment Outpost hubs & static anchor layouts
+│   ├── maps/           # hand-authored Sector Outpost hubs & static anchor layouts
 │   ├── importers/      # validated level/map loaders & schema deserializers
 │   └── navigation/     # pure-sim flow fields + three-pathfinding navmesh adapter
 ├── characters/
@@ -674,7 +674,7 @@ src/
 │   ├── adapters/       # Tracery grammar lore generators + narrative-to-sim event bridges
 │   └── dialogue/       # conversation view-model, barks, Sector Zero terminal dispatches
 ├── quests/
-│   ├── definitions/    # deterministic contract/bounty & installment progression specs
+│   ├── definitions/    # deterministic contract/bounty & sector progression specs
 │   ├── machines/       # XState v5 quest & objective state machines
 │   ├── objectives/     # pure-sim counters, triggers, sector-clearance evaluators
 │   └── rewards/        # scrip, tape, redactions & deterministic drop tables
@@ -890,40 +890,40 @@ flowchart LR
 
 ---
 
-## 15. Five-Installment Lazy-Loading & GPU Memory Governance
+## 15. Five-Sector Lazy-Loading & GPU Memory Governance
 
-To support all **5 Installments** (5 Hub variants + 15 Zone tilesets + 1 Finale stage = 21 tileset configs, 73+ PBR surface sets, 472+ assets) within `GAME.md`'s hard GPU memory budgets (`low`: **256 MB**, `mid`: **512 MB**, `high`: **1 GB**) and download limits (boot `< 5 MB`, each further level `< 25 MB`), Collex separates **Resident Core** from **Lazy-Loaded Installment Bundles** and enforces **Installment-Scoped GPU Eviction**.
+To support all **5 Sectors** (5 Hub variants + 15 Zone tilesets + 1 Finale stage = 21 tileset configs, 73+ PBR surface sets, 472+ assets) within `GAME.md`'s hard GPU memory budgets (`low`: **256 MB**, `mid`: **512 MB**, `high`: **1 GB**) and download limits (boot `< 5 MB`, each further level `< 25 MB`), Collex separates **Resident Core** from **Lazy-Loaded Sector Bundles** and enforces **Sector-Scoped GPU Eviction**.
 
 ### 15.1 Residency & Lazy-Loading Architecture
 
 ```mermaid
 flowchart TB
   BOOT["Resident Core ('core' scope)<br/>K-04 rig, shared weapons, HUD, sim loop,<br/>concrete_wall + rust PBR, registry metadata"]
-  REG["Installment Registry<br/>src/engine/sectors/registry.ts<br/>(zero eager Act II-V imports)"]
+  REG["Sector Registry<br/>src/engine/sectors/registry.ts<br/>(zero eager Act II-V imports)"]
 
-  subgraph LAZY["Dynamic import() Code-Split Installment Chunks"]
-    I1["installment1.ts<br/>Outpost-04 + 3 Zones"]
-    I2["installment2.ts<br/>Foundry Hub + 3 Zones + Hazards"]
-    I3["installment3.ts<br/>Gallery Hub + 3 Zones"]
-    I4["installment4.ts<br/>Bleach Hub + 3 Zones"]
-    I5["installment5.ts<br/>Collapse Hub + 3 Zones + Finale"]
+  subgraph LAZY["Dynamic import() Code-Split Sector Chunks"]
+    I1["sector1.ts<br/>Outpost-04 + 3 Zones"]
+    I2["sector2.ts<br/>Foundry Hub + 3 Zones + Hazards"]
+    I3["sector3.ts<br/>Gallery Hub + 3 Zones"]
+    I4["sector4.ts<br/>Bleach Hub + 3 Zones"]
+    I5["sector5.ts<br/>Collapse Hub + 3 Zones + Finale"]
   end
 
   MEM["GPU Asset Residency Tracker<br/>src/engine/assets/memoryBudget.ts<br/>+ src/engine/assets/loader.ts"]
-  GPU["WebGPU / WebGL2 VRAM<br/>Bounded: Core + 1 Active Installment<br/>(~85-140 MB peak)"]
+  GPU["WebGPU / WebGL2 VRAM<br/>Bounded: Core + 1 Active Sector<br/>(~85-140 MB peak)"]
 
   BOOT --> REG
   REG -->|"dynamic import()"| I1 & I2 & I3 & I4 & I5
-  I1 & I2 & I3 & I4 & I5 -->|"setActiveAssetScope(installment-k)"| MEM
-  MEM -->|"evictInactiveInstallmentAssets() -> .dispose()"| GPU
+  I1 & I2 & I3 & I4 & I5 -->|"setActiveAssetScope(sector-k)"| MEM
+  MEM -->|"evictInactiveSectorAssets() -> .dispose()"| GPU
 ```
 
 ### 15.2 Measured Memory Footprint & Eviction Policy
 
 | Category | On-Disk (`public/assets` / `dist`) | Uncompressed Runtime / VRAM Risk | Policy |
 |---|---|---|---|
-| **PBR Surface Sets (`textures/`)** | 50 MB (73 sets, WebP) | ~16.8 MB VRAM/set (3× 1024² RGBA8 + mipmaps) → **~1.17 GB** if all retained | Tag by active Installment scope; evict & `.dispose()` inactive Installment textures on transition or at 80% tier budget |
-| **Prop GLBs (`props/`)** | 22 MB | Geometry + embedded textures accumulate in `propCache` | Scope-tagged in `loader.ts`; `.dispose()` geometry & textures on Installment switch |
-| **Characters / Enemies / Bosses** | 10.8 MB (`characters`, `enemies`, `bosses`) | Skinned rigs + clips | K-04 + base anims pinned `'core'`; Installment-specific bosses/variants evicted on switch |
-| **JS Bundles (`dist/assets/`)** | `index` 2.1 MB, `rapier` 4.1 MB (async), Act II–V rosters ~256 KB | Eager imports bloat boot chunk | `src/engine/sectors/installment1..5.ts` dynamically imported via `createInstallmentLoader()` so Vite splits 5 async chunks |
+| **PBR Surface Sets (`textures/`)** | 50 MB (73 sets, WebP) | ~16.8 MB VRAM/set (3× 1024² RGBA8 + mipmaps) → **~1.17 GB** if all retained | Tag by active Sector scope; evict & `.dispose()` inactive Sector textures on transition or at 80% tier budget |
+| **Prop GLBs (`props/`)** | 22 MB | Geometry + embedded textures accumulate in `propCache` | Scope-tagged in `loader.ts`; `.dispose()` geometry & textures on Sector switch |
+| **Characters / Enemies / Bosses** | 10.8 MB (`characters`, `enemies`, `bosses`) | Skinned rigs + clips | K-04 + base anims pinned `'core'`; Sector-specific bosses/variants evicted on switch |
+| **JS Bundles (`dist/assets/`)** | `index` 2.1 MB, `rapier` 4.1 MB (async), Act II–V rosters ~256 KB | Eager imports bloat boot chunk | `src/engine/sectors/sector1..5.ts` dynamically imported via `createSectorLoader()` so Vite splits 5 async chunks |
 | **Peak Active Residency** | `< 5 MB` boot / `< 25 MB` per level | **~85–140 MB VRAM** (Core + 1 Hub + 1 Active Zone) | Fits comfortably inside `low` (256 MB), `mid` (512 MB), and `high` (1 GB) tiers |

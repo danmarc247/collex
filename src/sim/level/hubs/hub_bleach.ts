@@ -8,7 +8,7 @@ import type { HubDef } from './types';
  */
 export const HUB_BLEACH: HubDef = {
   id: 'hub_bleach',
-  installment: 4,
+  sector: 4,
   label: 'OUTPOST IV // BLEACHED SANCTUARY',
   map: [
     '########################################################', // 0

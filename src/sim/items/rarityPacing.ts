@@ -14,13 +14,13 @@ import {
 } from './tuning';
 import type { Tier } from './types';
 
-/** Campaign installment index (I through V). */
-export type Installment = 1 | 2 | 3 | 4 | 5;
+/** Campaign sector index (I through V). */
+export type Sector = 1 | 2 | 3 | 4 | 5;
 
 /** Drop source used by campaign rarity gates. */
 export type DropSource = 'mob' | 'elite' | 'boss' | 'capstone' | 'rare_chest' | 'stacks';
 
-/** Boss first-kill milestone identifiers across Installments I–V. */
+/** Boss first-kill milestone identifiers across Sectors I–V. */
 export const BOSS_MILESTONE_IDS = [
   'inst1_capstone',
   'inst2_foundry',
@@ -55,10 +55,10 @@ export const PITY_THRESHOLD: Record<Tier, number> = {
 export const STACKS_T6_MIN_DEPTH = 5;
 export const STACKS_T6_MIN_FRICTION = 50;
 
-/** Minimum level band for Installment V / Endless Stacks Tier 6 eligibility. */
+/** Minimum level band for Sector V / Endless Stacks Tier 6 eligibility. */
 export const LATE_CAMPAIGN_MIN_LEVEL = 23;
 
-/** Signature minimum reward tier guaranteed on first kill of each installment boss milestone. */
+/** Signature minimum reward tier guaranteed on first kill of each sector boss milestone. */
 export const BOSS_MILESTONE_TIER: Record<BossMilestoneId, Tier> = {
   inst1_capstone: 3,
   inst2_foundry: 4,
@@ -92,7 +92,7 @@ export interface RarityPacingState {
 
 export interface RarityGateContext {
   level?: number;
-  installment?: Installment;
+  sector?: Sector;
   source?: DropSource;
   elite?: boolean;
   boss?: boolean;
@@ -245,8 +245,8 @@ function clampFriction(friction: number): number {
   return Math.min(100, friction);
 }
 
-/** Maps a character/sector level to its campaign Installment (1..5). */
-export function installmentFromLevel(level: number): Installment {
+/** Maps a character/sector level to its campaign Sector (1..5). */
+export function sectorFromLevel(level: number): Sector {
   const clamped = clampLevel(level);
   if (clamped <= 6) return 1;
   if (clamped <= 12) return 2;
@@ -261,7 +261,7 @@ export function installmentFromLevel(level: number): Installment {
  */
 export function resolveCampaignCeiling(ctx: RarityGateContext = {}): Tier {
   const level = clampLevel(ctx.level ?? 1);
-  const installment = ctx.installment ?? installmentFromLevel(level);
+  const sector = ctx.sector ?? sectorFromLevel(level);
   const friction = clampFriction(ctx.friction ?? 0);
   const sectorsCleared = Math.max(0, Math.floor(ctx.sectorsCleared ?? 0));
   const depth = Math.max(0, Math.floor(ctx.depth ?? 0));
@@ -285,16 +285,16 @@ export function resolveCampaignCeiling(ctx: RarityGateContext = {}): Tier {
   if (
     friction > 0 &&
     (finaleCleared ||
-      (installment >= 5 &&
+      (sector >= 5 &&
         inStacks &&
         (effectiveDepth >= STACKS_T6_MIN_DEPTH || friction >= STACKS_T6_MIN_FRICTION)))
   ) {
     ceiling = 6;
-  } else if (installment >= 4 || galleryCleared) {
+  } else if (sector >= 4 || galleryCleared) {
     ceiling = 5;
-  } else if (installment >= 3 || foundryCleared) {
+  } else if (sector >= 3 || foundryCleared) {
     ceiling = 4;
-  } else if (installment >= 2 || sector1Cleared) {
+  } else if (sector >= 2 || sector1Cleared) {
     ceiling = 3;
   }
 
@@ -310,12 +310,12 @@ export function resolveCampaignCeiling(ctx: RarityGateContext = {}): Tier {
 
 /**
  * Computes per-tier drop eligibility mask for a given campaign + encounter context.
- * Enforces Installment I–V gates, Sector 01 elite/boss T3, Foundry capstone/rare_chest T4,
+ * Enforces Sector I–V gates, Sector 01 elite/boss T3, Foundry capstone/rare_chest T4,
  * Gallery boss T5, and late-campaign friction-gated T6.
  */
 export function tierUnlockMask(ctx: RarityGateContext = {}): Record<Tier, boolean> {
   const level = clampLevel(ctx.level ?? 1);
-  const installment = ctx.installment ?? installmentFromLevel(level);
+  const sector = ctx.sector ?? sectorFromLevel(level);
   const friction = clampFriction(ctx.friction ?? 0);
   const depth = Math.max(0, Math.floor(ctx.depth ?? 0));
   const bestDepth = Math.max(0, Math.floor(ctx.bestDepth ?? 0));
@@ -338,32 +338,32 @@ export function tierUnlockMask(ctx: RarityGateContext = {}): Record<Tier, boolea
     6: false,
   };
 
-  if (installment === 1) {
+  if (sector === 1) {
     mask[3] = isElite || isBoss || campaignCeiling >= 3;
     return mask;
   }
 
-  if (installment === 2) {
+  if (sector === 2) {
     mask[3] = true;
     mask[4] = isCapstone || isRareChest || campaignCeiling >= 4;
     return mask;
   }
 
-  if (installment === 3) {
+  if (sector === 3) {
     mask[3] = true;
     mask[4] = true;
     mask[5] = isBoss || campaignCeiling >= 5;
     return mask;
   }
 
-  if (installment === 4) {
+  if (sector === 4) {
     mask[3] = true;
     mask[4] = true;
     mask[5] = true;
     return mask;
   }
 
-  // Installment V & Endless Stacks (Levels 23+)
+  // Sector V & Endless Stacks (Levels 23+)
   mask[3] = true;
   mask[4] = true;
   mask[5] = true;

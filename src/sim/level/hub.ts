@@ -41,7 +41,7 @@ function surfaceAt(def: HubDef, ch: string, x: number, y: number): SurfaceId {
 }
 
 /**
- * Builds the fixed Outpost hub level for the given installment depth (`|depth| mod 5`).
+ * Builds the fixed Outpost hub level for the given sector depth (`|depth| mod 5`).
  * The seed is recorded on the level for schema parity but never alters the layout.
  */
 export function buildHub(seed: number, depth = 0): Level {

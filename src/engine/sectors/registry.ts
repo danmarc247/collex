@@ -1,57 +1,57 @@
-import { findInstallmentForTileset, getInstallmentManifest, INSTALLMENT_MANIFESTS } from './manifests';
+import { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS } from './manifests';
 import type {
-  InstallmentId,
-  InstallmentLoader,
-  InstallmentLoaderOptions,
-  LoadedInstallmentBundle,
+  LoadedSectorBundle,
+  SectorId,
+  SectorLoader,
+  SectorLoaderOptions,
 } from './types';
 
 export type {
-  InstallmentId,
-  InstallmentLoader,
-  InstallmentLoaderOptions,
-  InstallmentManifest,
-  LoadedInstallmentBundle,
+  LoadedSectorBundle,
+  SectorId,
+  SectorLoader,
+  SectorLoaderOptions,
+  SectorManifest,
 } from './types';
-export { findInstallmentForTileset, getInstallmentManifest, INSTALLMENT_MANIFESTS };
+export { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS };
 
-interface InstallmentChunkModule {
-  loadInstallmentBundle(loadedAtOrder?: number): Promise<LoadedInstallmentBundle>;
+interface SectorChunkModule {
+  loadSectorBundle(loadedAtOrder?: number): Promise<LoadedSectorBundle>;
 }
 
 /**
- * Explicit switch-based dynamic import so Vite statically splits all 5 Installment chunks
- * (`installment1-*.js` .. `installment5-*.js`) without pulling Installments II-V into boot.
+ * Explicit switch-based dynamic import so Vite statically splits all 5 Sector chunks
+ * (`sector1-*.js` .. `sector5-*.js`) without pulling Sectors II-V into boot.
  */
-function importInstallmentChunk(id: InstallmentId): Promise<InstallmentChunkModule> {
+function importSectorChunk(id: SectorId): Promise<SectorChunkModule> {
   switch (id) {
     case 1:
-      return import('./installment1');
+      return import('./sector1');
     case 2:
-      return import('./installment2');
+      return import('./sector2');
     case 3:
-      return import('./installment3');
+      return import('./sector3');
     case 4:
-      return import('./installment4');
+      return import('./sector4');
     case 5:
-      return import('./installment5');
+      return import('./sector5');
   }
 }
 
 /**
- * Creates a lazy-loading registry/loader for the 5 Installments with in-flight deduplication
- * and explicit eviction hooks so inactive Installment bundles can be GC'd.
+ * Creates a lazy-loading registry/loader for the 5 Sectors with in-flight deduplication
+ * and explicit eviction hooks so inactive Sector bundles can be GC'd.
  */
-export function createInstallmentLoader(options?: InstallmentLoaderOptions): InstallmentLoader {
-  const loaded = new Map<InstallmentId, LoadedInstallmentBundle>();
-  const inFlight = new Map<InstallmentId, Promise<LoadedInstallmentBundle>>();
-  const epochs = new Map<InstallmentId, number>();
-  let activeId: InstallmentId | null = null;
+export function createSectorLoader(options?: SectorLoaderOptions): SectorLoader {
+  const loaded = new Map<SectorId, LoadedSectorBundle>();
+  const inFlight = new Map<SectorId, Promise<LoadedSectorBundle>>();
+  const epochs = new Map<SectorId, number>();
+  let activeId: SectorId | null = null;
   let loadOrderCounter = 0;
 
-  const loadInternal = (id: InstallmentId, markActive: boolean): Promise<LoadedInstallmentBundle> => {
+  const loadInternal = (id: SectorId, markActive: boolean): Promise<LoadedSectorBundle> => {
     // Validate ID against the static manifest table before attempting a chunk import.
-    getInstallmentManifest(id);
+    getSectorManifest(id);
     if (markActive) {
       activeId = id;
     }
@@ -69,8 +69,8 @@ export function createInstallmentLoader(options?: InstallmentLoaderOptions): Ins
     const requestEpoch = (epochs.get(id) ?? 0) + 1;
     epochs.set(id, requestEpoch);
 
-    const promise = importInstallmentChunk(id)
-      .then((chunk) => chunk.loadInstallmentBundle(++loadOrderCounter))
+    const promise = importSectorChunk(id)
+      .then((chunk) => chunk.loadSectorBundle(++loadOrderCounter))
       .then((bundle) => {
         if (inFlight.get(id) === promise) {
           inFlight.delete(id);
@@ -91,7 +91,7 @@ export function createInstallmentLoader(options?: InstallmentLoaderOptions): Ins
     return promise;
   };
 
-  const unload = (id: InstallmentId): boolean => {
+  const unload = (id: SectorId): boolean => {
     const wasLoaded = loaded.delete(id);
     const wasInFlight = inFlight.delete(id);
     if (wasLoaded || wasInFlight) {
@@ -106,9 +106,9 @@ export function createInstallmentLoader(options?: InstallmentLoaderOptions): Ins
     return wasLoaded;
   };
 
-  const unloadExcept = (keepId: InstallmentId): InstallmentId[] => {
-    getInstallmentManifest(keepId);
-    const toEvict = new Set<InstallmentId>();
+  const unloadExcept = (keepId: SectorId): SectorId[] => {
+    getSectorManifest(keepId);
+    const toEvict = new Set<SectorId>();
     for (const id of loaded.keys()) {
       if (id !== keepId) toEvict.add(id);
     }
@@ -116,7 +116,7 @@ export function createInstallmentLoader(options?: InstallmentLoaderOptions): Ins
       if (id !== keepId) toEvict.add(id);
     }
 
-    const evicted: InstallmentId[] = [];
+    const evicted: SectorId[] = [];
     const sortedIds = Array.from(toEvict).sort((a, b) => a - b);
     for (const id of sortedIds) {
       if (unload(id)) {
@@ -127,21 +127,21 @@ export function createInstallmentLoader(options?: InstallmentLoaderOptions): Ins
   };
 
   return {
-    load(id: InstallmentId): Promise<LoadedInstallmentBundle> {
+    load(id: SectorId): Promise<LoadedSectorBundle> {
       return loadInternal(id, true);
     },
-    async preload(id: InstallmentId): Promise<void> {
+    async preload(id: SectorId): Promise<void> {
       await loadInternal(id, false);
     },
     unload,
     unloadExcept,
-    getLoadedIds(): InstallmentId[] {
+    getLoadedIds(): SectorId[] {
       return Array.from(loaded.keys()).sort((a, b) => a - b);
     },
-    isLoaded(id: InstallmentId): boolean {
+    isLoaded(id: SectorId): boolean {
       return loaded.has(id);
     },
-    getActiveId(): InstallmentId | null {
+    getActiveId(): SectorId | null {
       return activeId;
     },
   };

@@ -307,7 +307,7 @@ export function stepDitherReveal(
 }
 
 /**
- * Determines whether the next sector or installment should begin predictive prefetching
+ * Determines whether the next sector should begin predictive prefetching
  * based on encounter clearance progress (>= 0.75) or proximity to the sector exit (<= 18 m).
  */
 export function shouldTriggerPredictivePrefetch(clearanceRatio: number, distanceToExitM: number): boolean {

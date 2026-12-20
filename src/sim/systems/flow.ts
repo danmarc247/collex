@@ -349,8 +349,8 @@ function leaveSector(sim: SimInternal, viaExit: boolean): void {
   }
 }
 
-/** Hub installment index (0..4) reached by the player, passed as hub `depth`. */
-export function hubInstallment(r: { sectorsCleared: number; bestDepth: number }): number {
+/** Hub sector index (0..4) reached by the player, passed as hub `depth`. */
+export function hubSector(r: { sectorsCleared: number; bestDepth: number }): number {
   return Math.min(4, Math.max(r.sectorsCleared, r.bestDepth));
 }
 
@@ -366,7 +366,7 @@ function exitTravel(sim: SimInternal): boolean {
   if (r.scene === 'hub' || !r.exitOpen || r.nearStation !== 'exit') return false;
   const to = nextStop(r.scene, r.depth);
   leaveSector(sim, true);
-  const nextDepth = to.scene === 'hub' ? hubInstallment(run(sim.world)) : to.depth;
+  const nextDepth = to.scene === 'hub' ? hubSector(run(sim.world)) : to.depth;
   loadLevel(sim, to.scene, nextDepth);
   return true;
 }
@@ -378,7 +378,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   if (to === 'hub') {
     if (r.scene === 'hub') return false;
     leaveSector(sim, false);
-    loadLevel(sim, 'hub', hubInstallment(run(sim.world)));
+    loadLevel(sim, 'hub', hubSector(run(sim.world)));
     return true;
   }
   if (r.scene === 'hub') {
@@ -413,7 +413,7 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Health, { hp: h.max, max: h.max });
   resetPassiveTransientState(getPassiveSkillsState(sim));
   cancelActiveSkill(getSkillLoadout(sim));
-  loadLevel(sim, 'hub', hubInstallment(run(sim.world)));
+  loadLevel(sim, 'hub', hubSector(run(sim.world)));
   return true;
 }
 

@@ -64,9 +64,9 @@
 | Collex Term | Classic ARPG Equivalent (Diablo / PoE) | Notes |
 |---|---|---|
 | **The Legend to Come** | Campaign / Story Mode | Active development target |
-| **Installment I–V (Sector 1–5)** | Act I–V | 5 Installments total |
-| **Outpost (e.g., Outpost-04)** | Town / Encampment / Hideout (Hub) | 1 Outpost per Installment |
-| **Zone (3 per Installment)** | Campaign Zone / Area / Dungeon | Unlocked sequentially (`1 → 2 → 3`) |
+| **Sector I–V** | Act I–V | 5 Sectors total (each Sector contains 3 **Zones** + 1 Outpost Hub) |
+| **Outpost (e.g., Outpost-04)** | Town / Encampment / Hideout (Hub) | 1 Outpost Hub per Sector |
+| **Zone (3 per Sector)** | Campaign Zone / Area / Dungeon | Unlocked sequentially (`1 → 2 → 3`) |
 | **Multi-Floor Descent (3 / 4 / 5 Floors)** | Multi-Level Dungeon (No Backtracking) | Clear floor → One-Way Descent Gate; extract saves checkpoint |
 | **Sector Clearance Gauge + Boss Summon** | Rift Progress Bar + Rift Guardian / Zone Boss | Final floor clear summons Local Boss (120-step telegraph) |
 | **Pell Hargreave** *(id: `merchant`)* | Town Vendor / Quartermaster | Buy / sell / quick-prep |

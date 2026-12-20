@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const MUSIC_INSTALLMENTS = ['core', 1, 2, 3, 4, 5] as const;
+export const MUSIC_SECTORS = ['core', 1, 2, 3, 4, 5] as const;
 
-export const MusicInstallmentSchema = z.union([
+export const MusicSectorSchema = z.union([
   z.literal('core'),
   z.literal(1),
   z.literal(2),
@@ -10,7 +10,7 @@ export const MusicInstallmentSchema = z.union([
   z.literal(4),
   z.literal(5),
 ]);
-export type MusicInstallment = z.infer<typeof MusicInstallmentSchema>;
+export type MusicSector = z.infer<typeof MusicSectorSchema>;
 
 export const MUSIC_CONTEXTS = ['title', 'hub', 'zone', 'boss', 'extraction'] as const;
 export const MusicContextSchema = z.enum(MUSIC_CONTEXTS);
@@ -27,7 +27,7 @@ export type MusicFadeCurve = z.infer<typeof MusicFadeCurveSchema>;
 export const MusicLoopSchema = z.object({
   id: z.string().min(1),
   file: z.string().min(1),
-  installment: MusicInstallmentSchema,
+  sector: MusicSectorSchema,
   context: MusicContextSchema,
   tilesets: z.array(z.string().min(1)).optional(),
   bpm: z.number().finite().positive(),

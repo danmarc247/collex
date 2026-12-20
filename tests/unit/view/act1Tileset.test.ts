@@ -57,7 +57,7 @@ function makeMiniLevel(tiles: number[], w: number, h: number, seed = 1, depth = 
   };
 }
 
-describe('First Act (Installment I) tileset overhaul', () => {
+describe('First Act (Sector I) tileset overhaul', () => {
   test('corroded_noir uses authentic industrial/brutalist props with zero scaled hand tools', () => {
     const specs = propSpecsFor(TILESETS.corroded_noir);
     expect(specs).toHaveLength(8);

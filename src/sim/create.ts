@@ -6,7 +6,7 @@ import { buildLevel } from './level';
 import { buildNav } from './nav';
 import { createRng, deriveSeed } from './rng';
 import type { Sim, SimOptions } from './sim';
-import { enterLevel, hubInstallment, levelSeed, refreshStats, restockLevel } from './systems/flow';
+import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel } from './systems/flow';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
 import { xpForLevel } from './systems/rating';
@@ -16,7 +16,7 @@ export type { SimInternal } from './systems/internal';
 
 /**
  * Depth of the level a game starts in. Stacks start on floor 1 or deeper. The hub's depth is its
- * installment: the one asked for, else the one the (restored) run has reached. Others have none.
+ * sector: the one asked for, else the one the (restored) run has reached. Others have none.
  */
 function startDepth(
   scene: SceneId,
@@ -24,7 +24,7 @@ function startDepth(
   run: { sectorsCleared: number; bestDepth: number },
 ): number {
   if (scene === 'stacks') return Math.max(1, depth ?? 1);
-  if (scene === 'hub') return depth === undefined ? hubInstallment(run) : Math.abs(depth | 0);
+  if (scene === 'hub') return depth === undefined ? hubSector(run) : Math.abs(depth | 0);
   return 0;
 }
 
@@ -46,7 +46,7 @@ export function createSim(opts: SimOptions): Sim {
     Object.assign(started, save.run);
     started.xpNext = xpForLevel(started.level);
   }
-  // After the save is applied: the hub's installment follows the restored progress.
+  // After the save is applied: the hub's sector follows the restored progress.
   const depth = startDepth(scene, opts.depth, started);
   started.depth = depth;
   world.set(Run, started);

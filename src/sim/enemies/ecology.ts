@@ -13,12 +13,12 @@ import type { EnemyKind } from '../level/schema';
 export type ScaleTier = 'swarm' | 'core' | 'heavy' | 'elite' | 'boss';
 
 export type BossArchetype =
-  | 'ochre_sovereign' // ref-55: Installment I Ochre-Gold Biomechanical Sovereign
-  | 'cobalt_leviathan' // ref-56: Installment II Cobalt Mechanical Leviathan
-  | 'chrome_dreadnought' // ref-57: Installment III Chrome Swept-Fin Dreadnought
-  | 'ink_colossus' // ref-58: Installment IV High-Voltage Ink Colossus
-  | 'masked_wraith' // ref-59: Installment V Four-Armed Masked Wraith
-  | 'pale_sovereign'; // ref-60 / ref-65–66: Installment V Finale Pale Monochrome Sovereign
+  | 'ochre_sovereign' // ref-55: Sector I Ochre-Gold Biomechanical Sovereign
+  | 'cobalt_leviathan' // ref-56: Sector II Cobalt Mechanical Leviathan
+  | 'chrome_dreadnought' // ref-57: Sector III Chrome Swept-Fin Dreadnought
+  | 'ink_colossus' // ref-58: Sector IV High-Voltage Ink Colossus
+  | 'masked_wraith' // ref-59: Sector V Four-Armed Masked Wraith
+  | 'pale_sovereign'; // ref-60 / ref-65–66: Sector V Finale Pale Monochrome Sovereign
 
 export const BOSS_ARCHETYPES: readonly BossArchetype[] = [
   'ochre_sovereign',
@@ -32,16 +32,16 @@ export const BOSS_ARCHETYPES: readonly BossArchetype[] = [
 export interface BossArchetypeSpec {
   readonly id: BossArchetype;
   readonly title: string;
-  readonly installment: 1 | 2 | 3 | 4 | 5;
+  readonly sector: 1 | 2 | 3 | 4 | 5;
 }
 
 export const BOSS_ARCHETYPE_SPECS: Readonly<Record<BossArchetype, BossArchetypeSpec>> = {
-  ochre_sovereign: { id: 'ochre_sovereign', title: 'OCHRE SOVEREIGN', installment: 1 },
-  cobalt_leviathan: { id: 'cobalt_leviathan', title: 'COBALT LEVIATHAN', installment: 2 },
-  chrome_dreadnought: { id: 'chrome_dreadnought', title: 'CHROME DREADNOUGHT', installment: 3 },
-  ink_colossus: { id: 'ink_colossus', title: 'INK COLOSSUS', installment: 4 },
-  masked_wraith: { id: 'masked_wraith', title: 'MASKED WRAITH', installment: 5 },
-  pale_sovereign: { id: 'pale_sovereign', title: 'PALE SOVEREIGN', installment: 5 },
+  ochre_sovereign: { id: 'ochre_sovereign', title: 'OCHRE SOVEREIGN', sector: 1 },
+  cobalt_leviathan: { id: 'cobalt_leviathan', title: 'COBALT LEVIATHAN', sector: 2 },
+  chrome_dreadnought: { id: 'chrome_dreadnought', title: 'CHROME DREADNOUGHT', sector: 3 },
+  ink_colossus: { id: 'ink_colossus', title: 'INK COLOSSUS', sector: 4 },
+  masked_wraith: { id: 'masked_wraith', title: 'MASKED WRAITH', sector: 5 },
+  pale_sovereign: { id: 'pale_sovereign', title: 'PALE SOVEREIGN', sector: 5 },
 };
 
 /**
@@ -49,27 +49,27 @@ export const BOSS_ARCHETYPE_SPECS: Readonly<Record<BossArchetype, BossArchetypeS
  * to their assigned boss archetype (`ref-55`–`ref-60`).
  */
 export const TILESET_BOSS_ARCHETYPES: Readonly<Record<string, BossArchetype>> = {
-  // Installment I
+  // Sector I
   projection_sanctuary: 'ochre_sovereign',
   corroded_noir: 'ochre_sovereign',
   subdeck_media: 'ochre_sovereign',
   cyanotype_vault: 'ochre_sovereign',
-  // Installment II
+  // Sector II
   hub_foundry: 'cobalt_leviathan',
   sodium_lightbox: 'cobalt_leviathan',
   ferrofluid_forge: 'cobalt_leviathan',
   amber_dew: 'cobalt_leviathan',
-  // Installment III
+  // Sector III
   hub_gallery: 'chrome_dreadnought',
   bloom_gallery: 'chrome_dreadnought',
   triptych_monolith: 'chrome_dreadnought',
   polarized_prism: 'chrome_dreadnought',
-  // Installment IV
+  // Sector IV
   hub_bleach: 'ink_colossus',
   white_void: 'ink_colossus',
   schematic_vellum: 'ink_colossus',
   frost_monolith: 'ink_colossus',
-  // Installment V + Finale
+  // Sector V + Finale
   hub_collapse: 'masked_wraith',
   splintered_web: 'masked_wraith',
   astrolabe_abyss: 'masked_wraith',
@@ -230,9 +230,9 @@ function buildEcology(
   };
 }
 
-/** All 16 Zone Tilesets (5 Installments x 3 Zones + Final Boss Stage) with unique 5-tier rosters. */
+/** All 16 Zone Tilesets (5 Sectors x 3 Zones + Final Boss Stage) with unique 5-tier rosters. */
 export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
-  // Installment I — Surface & Sub-Deck
+  // Sector I — Surface & Sub-Deck
   corroded_noir: buildEcology(
     'corroded_noir',
     'Noir',
@@ -257,7 +257,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'PRUSSIAN ARCHITECT',
   ),
-  // Installment II — Foundry & Ferrofluid
+  // Sector II — Foundry & Ferrofluid
   sodium_lightbox: buildEcology(
     'sodium_lightbox',
     'Scanline',
@@ -282,7 +282,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'voronoi_construct',
     'AMBER MANIFOLD',
   ),
-  // Installment III — Gallery & Optic
+  // Sector III — Gallery & Optic
   bloom_gallery: buildEcology(
     'bloom_gallery',
     'Bloom',
@@ -307,7 +307,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'filigree_elite',
     'RUBY CHEVRON PRIME',
   ),
-  // Installment IV — Blueprint & Bleached Space
+  // Sector IV — Blueprint & Bleached Space
   white_void: buildEcology(
     'white_void',
     'Bleach',
@@ -332,7 +332,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'voronoi_construct',
     'GOLD-VEINED MONOLITH',
   ),
-  // Installment V — Signal Collapse
+  // Sector V — Signal Collapse
   splintered_web: buildEcology(
     'splintered_web',
     'Tensile',

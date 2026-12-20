@@ -2,7 +2,7 @@
 
 ## Why
 
-Installment I (`projection_sanctuary` Outpost-04 Hub I + `corroded_noir` Zone 1) currently has one fleshed-out Hub operator (`Pell Hargreave / Merchant-09` in `story/act1.ink`) and zero interactive field encounters inside `corroded_noir`. To deliver a cohesive, gritty brutalist vertical slice that leaves mainstream sci-fi tropes behind (`MOOD.md`, `DESIGN.md`, `Collex-2hx`), Act I needs living field encounters in `corroded_noir`, the full 3-operator Outpost-04 Hub I triad, and a tight playable "Shift Cycle 01" intro sequence.
+Sector I (`projection_sanctuary` Outpost-04 Hub I + `corroded_noir` Zone 1) currently has one fleshed-out Hub operator (`Pell Hargreave / Merchant-09` in `story/act1.ink`) and zero interactive field encounters inside `corroded_noir`. To deliver a cohesive, gritty brutalist vertical slice that leaves mainstream sci-fi tropes behind (`MOOD.md`, `DESIGN.md`, `Collex-2hx`), Act I needs living field encounters in `corroded_noir`, the full 3-operator Outpost-04 Hub I triad, and a tight playable "Shift Cycle 01" intro sequence.
 
 ## What Changes (Priority Order: 2 → 1 → 3)
 

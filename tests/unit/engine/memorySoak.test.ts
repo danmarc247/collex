@@ -6,7 +6,7 @@ import {
   estimateTextureVramBytes,
   TIER_VRAM_BUDGET_MB,
 } from '../../../src/engine/assets/memoryBudget';
-import { createInstallmentLoader, type InstallmentId } from '../../../src/engine/sectors/registry';
+import { createSectorLoader, type SectorId } from '../../../src/engine/sectors/registry';
 import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
@@ -18,9 +18,9 @@ import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives
 import { Inventory, Position } from '../../../src/sim/traits';
 
 const CYCLES = 20;
-const INSTALLMENT_SEQUENCE: readonly InstallmentId[] = [2, 3, 4, 5, 1];
-const SURFACES_PER_INSTALLMENT = 6;
-const PROPS_PER_INSTALLMENT = 8;
+const SECTOR_SEQUENCE: readonly SectorId[] = [2, 3, 4, 5, 1];
+const SURFACES_PER_SECTOR = 6;
+const PROPS_PER_SECTOR = 8;
 
 /** FNV-1a 32-bit hex digest for deterministic simulation state assertions. */
 function fnv1aHex(input: string): string {
@@ -33,10 +33,10 @@ function fnv1aHex(input: string): string {
 }
 
 describe('Memory & dereferencing soak (20 cycles)', () => {
-  test('20-cycle 5-Installment load & evict soak keeps VRAM under low budget and returns to baseline', async () => {
+  test('20-cycle 5-Sector load & evict soak keeps VRAM under low budget and returns to baseline', async () => {
     const tracker = createAssetResidencyTracker('low');
-    const evictedByLoader: InstallmentId[] = [];
-    const loader = createInstallmentLoader({
+    const evictedByLoader: SectorId[] = [];
+    const loader = createSectorLoader({
       onEvict: (id) => {
         evictedByLoader.push(id);
       },
@@ -69,20 +69,20 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
 
     interface RegisteredAssetRecord {
       cycle: number;
-      installmentId: InstallmentId;
+      sectorId: SectorId;
       key: string;
       dispose: ReturnType<typeof vi.fn>;
     }
 
-    const activeRecordsByInstallment = new Map<InstallmentId, RegisteredAssetRecord[]>();
+    const activeRecordsBySector = new Map<SectorId, RegisteredAssetRecord[]>();
     const evictedRecords: RegisteredAssetRecord[] = [];
 
-    const registerInstallmentAssets = (cycle: number, id: InstallmentId) => {
-      const scope = `installment-${id}` as AssetScope;
+    const registerSectorAssets = (cycle: number, id: SectorId) => {
+      const scope = `sector-${id}` as AssetScope;
       const batch: RegisteredAssetRecord[] = [];
 
-      for (let s = 0; s < SURFACES_PER_INSTALLMENT; s++) {
-        const key = `surface:inst${id}_set_${s}`;
+      for (let s = 0; s < SURFACES_PER_SECTOR; s++) {
+        const key = `surface:sec${id}_set_${s}`;
         const dispose = vi.fn();
         tracker.register({
           key,
@@ -91,11 +91,11 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
           estimatedBytes: surfaceSetBytes,
           dispose,
         });
-        batch.push({ cycle, installmentId: id, key, dispose });
+        batch.push({ cycle, sectorId: id, key, dispose });
       }
 
-      for (let p = 0; p < PROPS_PER_INSTALLMENT; p++) {
-        const key = `prop:inst${id}_prop_${p}`;
+      for (let p = 0; p < PROPS_PER_SECTOR; p++) {
+        const key = `prop:sec${id}_prop_${p}`;
         const dispose = vi.fn();
         tracker.register({
           key,
@@ -104,15 +104,15 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
           estimatedBytes: propTemplateBytes,
           dispose,
         });
-        batch.push({ cycle, installmentId: id, key, dispose });
+        batch.push({ cycle, sectorId: id, key, dispose });
       }
 
-      activeRecordsByInstallment.set(id, batch);
+      activeRecordsBySector.set(id, batch);
     };
 
-    // Baseline: Installment 1 loaded with core assets.
+    // Baseline: Sector 1 loaded with core assets.
     await loader.load(1);
-    registerInstallmentAssets(0, 1);
+    registerSectorAssets(0, 1);
     const baselineStats = tracker.getStats();
     expect(baselineStats.budgetMB).toBe(TIER_VRAM_BUDGET_MB.low);
     expect(baselineStats.estimatedVramMB).toBeLessThanOrEqual(TIER_VRAM_BUDGET_MB.low);
@@ -121,25 +121,25 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
     let transitions = 0;
 
     for (let cycle = 1; cycle <= CYCLES; cycle++) {
-      for (const nextId of INSTALLMENT_SEQUENCE) {
+      for (const nextId of SECTOR_SEQUENCE) {
         transitions += 1;
         const bundle = await loader.load(nextId);
         expect(bundle.manifest.id).toBe(nextId);
 
-        // Register incoming Installment assets before eviction to verify worst-case transient peak.
-        registerInstallmentAssets(cycle, nextId);
+        // Register incoming Sector assets before eviction to verify worst-case transient peak.
+        registerSectorAssets(cycle, nextId);
         peakVramMB = Math.max(peakVramMB, tracker.getStats().estimatedVramMB);
 
         const evictedIds = loader.unloadExcept(nextId);
         expect(evictedIds).toHaveLength(1);
 
-        const evictedAssets = tracker.evictInactiveScopes(`installment-${nextId}` as AssetScope);
-        expect(evictedAssets.evictedCount).toBe(SURFACES_PER_INSTALLMENT + PROPS_PER_INSTALLMENT);
+        const evictedAssets = tracker.evictInactiveScopes(`sector-${nextId}` as AssetScope);
+        expect(evictedAssets.evictedCount).toBe(SURFACES_PER_SECTOR + PROPS_PER_SECTOR);
 
-        for (const [id, records] of activeRecordsByInstallment.entries()) {
+        for (const [id, records] of activeRecordsBySector.entries()) {
           if (id !== nextId) {
             evictedRecords.push(...records);
-            activeRecordsByInstallment.delete(id);
+            activeRecordsBySector.delete(id);
           }
         }
 
@@ -152,7 +152,7 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
 
     expect(transitions).toBe(100);
     expect(evictedByLoader).toHaveLength(100);
-    expect(evictedRecords).toHaveLength(100 * (SURFACES_PER_INSTALLMENT + PROPS_PER_INSTALLMENT));
+    expect(evictedRecords).toHaveLength(100 * (SURFACES_PER_SECTOR + PROPS_PER_SECTOR));
 
     // Peak VRAM across all 100 transitions never exceeded low-tier 256 MB budget.
     expect(peakVramMB).toBeLessThanOrEqual(TIER_VRAM_BUDGET_MB.low);
@@ -167,21 +167,21 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
       expect(record.dispose).toHaveBeenCalledTimes(1);
     }
 
-    // Currently active Installment 1 assets remain resident and undisposed.
-    const finalActive = activeRecordsByInstallment.get(1) ?? [];
-    expect(finalActive).toHaveLength(SURFACES_PER_INSTALLMENT + PROPS_PER_INSTALLMENT);
+    // Currently active Sector 1 assets remain resident and undisposed.
+    const finalActive = activeRecordsBySector.get(1) ?? [];
+    expect(finalActive).toHaveLength(SURFACES_PER_SECTOR + PROPS_PER_SECTOR);
     for (const record of finalActive) {
       expect(record.dispose).not.toHaveBeenCalled();
       expect(tracker.has(record.key)).toBe(true);
     }
 
-    // Tracker entryCount and VRAM return to exact single-Installment baseline.
+    // Tracker entryCount and VRAM return to exact single-Sector baseline.
     const finalStats = tracker.getStats();
     expect(finalStats.entryCount).toBe(baselineStats.entryCount);
     expect(finalStats.estimatedVramMB).toBe(baselineStats.estimatedVramMB);
     expect(finalStats.countsByKind).toEqual(baselineStats.countsByKind);
     expect(finalStats.bytesByScope).toEqual(baselineStats.bytesByScope);
-    expect(finalStats.totalEvictions).toBe(100 * (SURFACES_PER_INSTALLMENT + PROPS_PER_INSTALLMENT));
+    expect(finalStats.totalEvictions).toBe(100 * (SURFACES_PER_SECTOR + PROPS_PER_SECTOR));
   });
 
   test('20-cycle createSim / step / destroySim soak produces identical summary hashes with zero state leakage', () => {

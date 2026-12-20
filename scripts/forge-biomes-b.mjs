@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Deterministic Installment IV-V & Outpost Hub Landmark GLB Forge for Collex.
+ * Deterministic Sector IV-V & Outpost Hub Landmark GLB Forge for Collex.
  *
  * Generates 8 validated, Meshopt-compressed architectural landmark GLBs
  * (<= 3,000 tris each, ground-centered pivot) using Three.js GLTFExporter

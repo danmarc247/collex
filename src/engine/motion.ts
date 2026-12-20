@@ -33,7 +33,7 @@ export function cancelPanelMotion(el: HTMLElement): void {
   const c = running.get(el);
   if (!c) return;
   running.delete(el);
-  c.kill();
+  if (typeof c.kill === 'function') c.kill();
   el.style.removeProperty('transform');
   el.style.removeProperty('clip-path');
 }
@@ -87,7 +87,11 @@ export function animateScalar(
     onUpdate: () => onUpdate(proxy.value),
     onComplete: () => onUpdate(to),
   });
-  return { stop: () => tween.kill() };
+  return {
+    stop: () => {
+      if (typeof tween?.kill === 'function') tween.kill();
+    },
+  };
 }
 
 export interface RollCounterOptions {

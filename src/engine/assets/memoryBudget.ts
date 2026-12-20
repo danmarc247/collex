@@ -14,17 +14,17 @@ const RGBA8_BYTES_PER_PIXEL = 4;
 const MIPMAP_OVERHEAD_FACTOR = 4 / 3;
 
 export type AssetScope =
-  'core' | 'installment-1' | 'installment-2' | 'installment-3' | 'installment-4' | 'installment-5';
+  'core' | 'sector-1' | 'sector-2' | 'sector-3' | 'sector-4' | 'sector-5';
 
 export type AssetKind = 'surface' | 'prop' | 'character' | 'anim';
 
 export const ASSET_SCOPES: readonly AssetScope[] = [
   'core',
-  'installment-1',
-  'installment-2',
-  'installment-3',
-  'installment-4',
-  'installment-5',
+  'sector-1',
+  'sector-2',
+  'sector-3',
+  'sector-4',
+  'sector-5',
 ];
 
 export const ASSET_KINDS: readonly AssetKind[] = ['surface', 'prop', 'character', 'anim'];
@@ -241,11 +241,11 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
       };
       const bytesByScope: Record<AssetScope, number> = {
         core: 0,
-        'installment-1': 0,
-        'installment-2': 0,
-        'installment-3': 0,
-        'installment-4': 0,
-        'installment-5': 0,
+        'sector-1': 0,
+        'sector-2': 0,
+        'sector-3': 0,
+        'sector-4': 0,
+        'sector-5': 0,
       };
 
       for (const entry of entries.values()) {

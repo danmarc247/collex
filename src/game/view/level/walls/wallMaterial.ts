@@ -154,13 +154,13 @@ export function createWallMaterial(
     const louverSlit = revSmooth(0.005, 0.022, fract(wuv.x.mul(0.8)).sub(0.5).abs()).mul(louverBand);
     if (detail) sideEmissive = priCol.mul(louverSlit).mul(0.14).mul(isSide);
   } else {
-    // Default datum line for Installments II-V walls.
+    // Default datum line for Sectors II-V walls.
     const datumLine = revSmooth(0.008, 0.032, y.sub(1.15).abs()).mul(isSide).mul(0.14);
     if (detail) sideEmissive = secCol.mul(datumLine);
   }
 
   // Ceiling over every unwalkable cell (Tile.WALL and Tile.VOID): solid unlit matte #000000
-  // (or high-key bgColor in Installment IV whiteMode) with full depthWrite so no models bleed through.
+  // (or high-key bgColor in Sector IV whiteMode) with full depthWrite so no models bleed through.
   const voidBg = lin(isWhite && tileset ? tileset.bgColor : 0x000000);
   const voidV = v3(voidBg);
 

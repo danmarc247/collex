@@ -4,7 +4,7 @@
 The game SHALL have five hub maps, one for each hub tileset: projection_sanctuary, hub_foundry, hub_gallery, hub_bleach and hub_collapse. Each map SHALL be fixed data in the repository. Building a hub SHALL NOT use the seed or any random number for its layout, props, stations or lights.
 
 #### Scenario: Same hub for every seed
-- **WHEN** the hub of installment II is built with seed 7 and again with seed 99
+- **WHEN** the hub of sector II is built with seed 7 and again with seed 99
 - **THEN** tiles, surfaces, props, stations, lights and rooms are identical in both levels
 
 #### Scenario: Five different layouts
@@ -15,8 +15,8 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 - **WHEN** any hub is built
 - **THEN** it is at least 40 by 30 cells and at most 64 by 48 cells
 
-### Requirement: Hub chosen by installment
-`buildLevel('hub', seed, depth)` SHALL pick the hub map with index `|depth| mod 5` in the order projection_sanctuary, hub_foundry, hub_gallery, hub_bleach, hub_collapse. The view SHALL pick the hub tileset with the same index, so a hub map is always drawn with its own tileset. When the flow loads the hub it SHALL pass the installment the player has reached.
+### Requirement: Hub chosen by sector
+`buildLevel('hub', seed, depth)` SHALL pick the hub map with index `|depth| mod 5` in the order projection_sanctuary, hub_foundry, hub_gallery, hub_bleach, hub_collapse. The view SHALL pick the hub tileset with the same index, so a hub map is always drawn with its own tileset. When the flow loads the hub it SHALL pass the sector the player has reached.
 
 #### Scenario: Map and tileset agree
 - **WHEN** the hub is built with depth 3
@@ -26,20 +26,20 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 - **WHEN** a new game starts
 - **THEN** the hub is the projection_sanctuary map
 
-#### Scenario: Later installment
-- **WHEN** the player has reached installment III and returns to the hub
+#### Scenario: Later sector
+- **WHEN** the player has reached sector III and returns to the hub
 - **THEN** the hub is the hub_gallery map
 
 #### Scenario: Loading a save
-- **WHEN** a saved game whose run has reached installment III is loaded
+- **WHEN** a saved game whose run has reached sector III is loaded
 - **THEN** the game opens in the hub_gallery map, not in projection_sanctuary
 
-#### Scenario: Forced installment for review
+#### Scenario: Forced sector for review
 - **WHEN** the game is booted with `scene=hub&depth=3`
 - **THEN** the hub is the hub_bleach map
 
 #### Scenario: Hub named on arrival
-- **WHEN** the player stands in the hub of installment n (0 to 4)
+- **WHEN** the player stands in the hub of sector n (0 to 4)
 - **THEN** the place banner shows that hub's own label (for example "OUTPOST IV // BLEACHED SANCTUARY") and no depth line
 
 ### Requirement: Every hub is a valid, safe level

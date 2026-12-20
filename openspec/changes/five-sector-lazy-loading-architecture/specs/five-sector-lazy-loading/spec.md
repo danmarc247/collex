@@ -1,31 +1,31 @@
 ## ADDED Requirements
 
 ### Requirement: Shared Core Residency
-The engine SHALL maintain resident core assets including the hero rig, shared weapons, HUD, and utility textures across all installments with boot footprint under 5 MB.
+The engine SHALL maintain resident core assets including the hero rig, shared weapons, HUD, and utility textures across all sectors with boot footprint under 5 MB.
 
 #### Scenario: Core assets remain resident
-- **WHEN** transitioning between installments
+- **WHEN** transitioning between sectors
 - **THEN** core assets are retained in cache and never disposed
 
-### Requirement: Installment Dynamic Chunks
-The system SHALL load installment modules dynamically via async import and parse self-contained tile sets, enemy rosters, and asset manifests.
+### Requirement: Sector Dynamic Chunks
+The system SHALL load sector modules dynamically via async import and parse self-contained tile sets, enemy rosters, and asset manifests.
 
-#### Scenario: Load installment async chunk
-- **WHEN** an installment transition is requested
-- **THEN** the installment module is dynamically imported and initialized
+#### Scenario: Load sector async chunk
+- **WHEN** an sector transition is requested
+- **THEN** the sector module is dynamically imported and initialized
 
 ### Requirement: Scope Tagging and LRU Eviction
-The asset manager SHALL tag assets by scope and evict inactive installment assets when VRAM exceeds 80 percent of the active tier budget or on transition.
+The asset manager SHALL tag assets by scope and evict inactive sector assets when VRAM exceeds 80 percent of the active tier budget or on transition.
 
-#### Scenario: Evict inactive installment VRAM
-- **WHEN** transitioning away from an installment or exceeding VRAM budget
+#### Scenario: Evict inactive sector VRAM
+- **WHEN** transitioning away from an sector or exceeding VRAM budget
 - **THEN** non-core textures and prop geometries are evicted and disposed
 
 ### Requirement: Zero Pop-In Preload
-The asset pipeline SHALL preload installment assets behind the orbital glitch overlay and execute renderer compile async before revealing meshes.
+The asset pipeline SHALL preload sector assets behind the orbital glitch overlay and execute renderer compile async before revealing meshes.
 
 #### Scenario: Preload and compile before render
-- **WHEN** an installment or zone is being prepared for reveal
+- **WHEN** an sector or zone is being prepared for reveal
 - **THEN** assets are preloaded and compiled asynchronously to prevent frame hitches
 
 ### Requirement: Observability and Leak Verification

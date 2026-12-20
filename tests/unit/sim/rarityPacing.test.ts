@@ -6,7 +6,7 @@ import {
   capShopTierWeights,
   createRarityPacingState,
   gatedTierWeights,
-  installmentFromLevel,
+  sectorFromLevel,
   migrateRarityPacingState,
   PITY_THRESHOLD,
   parseRarityPacingState,
@@ -28,17 +28,17 @@ import type { Tier } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
 
 describe('Campaign rarity unlock ceiling rules', () => {
-  test('installmentFromLevel maps levels to Installments I–V', () => {
-    expect(installmentFromLevel(1)).toBe(1);
-    expect(installmentFromLevel(6)).toBe(1);
-    expect(installmentFromLevel(7)).toBe(2);
-    expect(installmentFromLevel(12)).toBe(2);
-    expect(installmentFromLevel(13)).toBe(3);
-    expect(installmentFromLevel(16)).toBe(3);
-    expect(installmentFromLevel(17)).toBe(4);
-    expect(installmentFromLevel(22)).toBe(4);
-    expect(installmentFromLevel(23)).toBe(5);
-    expect(installmentFromLevel(50)).toBe(5);
+  test('sectorFromLevel maps levels to Sectors I–V', () => {
+    expect(sectorFromLevel(1)).toBe(1);
+    expect(sectorFromLevel(6)).toBe(1);
+    expect(sectorFromLevel(7)).toBe(2);
+    expect(sectorFromLevel(12)).toBe(2);
+    expect(sectorFromLevel(13)).toBe(3);
+    expect(sectorFromLevel(16)).toBe(3);
+    expect(sectorFromLevel(17)).toBe(4);
+    expect(sectorFromLevel(22)).toBe(4);
+    expect(sectorFromLevel(23)).toBe(5);
+    expect(sectorFromLevel(50)).toBe(5);
   });
 
   test('start of Act I allows only Tiers 1 and 2 on normal mobs across 500 rolls', () => {
@@ -58,7 +58,7 @@ describe('Campaign rarity unlock ceiling rules', () => {
     }
   });
 
-  test('Installment I elites, Sector 01 boss, and mid-Act I milestone unlock Tier 3 Contraband', () => {
+  test('Sector I elites, Sector 01 boss, and mid-Act I milestone unlock Tier 3 Contraband', () => {
     const eliteWeights = gatedTierWeights({ level: 4, elite: true, friction: 0 });
     expect(eliteWeights[3]).toBeGreaterThan(0);
     expect(eliteWeights[4]).toBe(0);
@@ -75,10 +75,10 @@ describe('Campaign rarity unlock ceiling rules', () => {
     expect(resolveCampaignCeiling({ level: 5, bossMilestones: { inst1_capstone: true } })).toBe(3);
   });
 
-  test('Installment II promotes Tier 3 to standard drops and locks Tier 4 to capstone or rare chests', () => {
-    const mobWeights = gatedTierWeights({ installment: 2, level: 9, source: 'mob', friction: 0 });
+  test('Sector II promotes Tier 3 to standard drops and locks Tier 4 to capstone or rare chests', () => {
+    const mobWeights = gatedTierWeights({ sector: 2, level: 9, source: 'mob', friction: 0 });
     const eliteWeights = gatedTierWeights({
-      installment: 2,
+      sector: 2,
       level: 9,
       elite: true,
       source: 'elite',
@@ -91,17 +91,17 @@ describe('Campaign rarity unlock ceiling rules', () => {
     expect(eliteWeights[5]).toBe(0);
     expect(eliteWeights[6]).toBe(0);
 
-    const capstoneWeights = gatedTierWeights({ installment: 2, level: 10, source: 'capstone', friction: 0 });
-    const chestWeights = gatedTierWeights({ installment: 2, level: 10, source: 'rare_chest', friction: 0 });
+    const capstoneWeights = gatedTierWeights({ sector: 2, level: 10, source: 'capstone', friction: 0 });
+    const chestWeights = gatedTierWeights({ sector: 2, level: 10, source: 'rare_chest', friction: 0 });
     expect(capstoneWeights[4]).toBeGreaterThan(0);
     expect(chestWeights[4]).toBeGreaterThan(0);
     expect(capstoneWeights[5]).toBe(0);
     expect(capstoneWeights[6]).toBe(0);
   });
 
-  test('Installment III and IV gate Tier 4 to elites/mobs and Tier 5 to III boss or IV+', () => {
+  test('Sector III and IV gate Tier 4 to elites/mobs and Tier 5 to III boss or IV+', () => {
     const inst3Elite = gatedTierWeights({
-      installment: 3,
+      sector: 3,
       level: 14,
       elite: true,
       source: 'elite',
@@ -111,11 +111,11 @@ describe('Campaign rarity unlock ceiling rules', () => {
     expect(inst3Elite[5]).toBe(0);
     expect(inst3Elite[6]).toBe(0);
 
-    const inst3Boss = gatedTierWeights({ installment: 3, level: 16, boss: true, friction: 0 });
+    const inst3Boss = gatedTierWeights({ sector: 3, level: 16, boss: true, friction: 0 });
     expect(inst3Boss[5]).toBeGreaterThan(0);
     expect(inst3Boss[6]).toBe(0);
 
-    const inst4Mob = gatedTierWeights({ installment: 4, level: 19, source: 'mob', friction: 0 });
+    const inst4Mob = gatedTierWeights({ sector: 4, level: 19, source: 'mob', friction: 0 });
     expect(inst4Mob[5]).toBeGreaterThan(0);
     expect(inst4Mob[6]).toBe(0);
   });
@@ -260,7 +260,7 @@ describe('Deterministic bad-luck pity accumulator (recordDropForPity)', () => {
           expect(reloaded).not.toBeNull();
           if (reloaded) state = reloaded;
         }
-        const ctx = { installment: 2 as const, level: 9, source: 'mob' as const, friction: 0 };
+        const ctx = { sector: 2 as const, level: 9, source: 'mob' as const, friction: 0 };
         const rolled = rollGatedTier(rng, ctx);
         const pityOutcome = recordDropForPity(state.pity, rolled, 3);
         state = { ...state, pity: pityOutcome.pity };

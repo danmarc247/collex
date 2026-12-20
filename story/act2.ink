@@ -1,5 +1,5 @@
 // ============================================================================
-// COLLEX // act2.ink : ACT II, STRUCTURAL SEAMS (Installment II -> III)
+// COLLEX // act2.ink : ACT II, STRUCTURAL SEAMS (Sector II -> III)
 // Chapters 5 to 8. Pre-lockdown surveillance archive, biometric screening,
 // kinetic impact training, and a rebel bunker holding K-04's own schematics.
 //   ch05 UMBRELLA MARGINS                    broadcast  story 1
@@ -211,7 +211,7 @@ Mirela helps her upright, brushing glass dust off her coat shoulders while murmu
 -> DONE
 
 // ---------------------------------------------------------------------------
-// CHAPTER 8: BLUEPRINTS OF A BEDROOM. Cell Seven bunker (Installment III).
+// CHAPTER 8: BLUEPRINTS OF A BEDROOM. Cell Seven bunker (Sector III).
 // ---------------------------------------------------------------------------
 === chapter_08
 ~ seen += ch08

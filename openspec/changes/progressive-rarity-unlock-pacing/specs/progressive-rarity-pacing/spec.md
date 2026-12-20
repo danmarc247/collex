@@ -2,53 +2,53 @@
 
 ## ADDED Requirements
 
-### Requirement: Installment I Rarity Gate
-In Installment I (Levels 1–6), standard enemy and crate drops SHALL roll only Tier 1 (Issue) and Tier 2 (Field-Modified) items. Tier 3 (Contraband) drops SHALL unlock exclusively on Sector 01 Rare/Elite packs and the Sector 01 Capstone Boss, while Tiers 4–6 SHALL have zero drop weight.
+### Requirement: Sector I Rarity Gate
+In Sector I (Levels 1–6), standard enemy and crate drops SHALL roll only Tier 1 (Issue) and Tier 2 (Field-Modified) items. Tier 3 (Contraband) drops SHALL unlock exclusively on Sector 01 Rare/Elite packs and the Sector 01 Capstone Boss, while Tiers 4–6 SHALL have zero drop weight.
 
-#### Scenario: Installment I normal mobs drop only Tiers 1 and 2
-- **GIVEN** an Installment I simulation context at `level = 3`, `elite = false`, `boss = false`, and `friction = 0`
+#### Scenario: Sector I normal mobs drop only Tiers 1 and 2
+- **GIVEN** an Sector I simulation context at `level = 3`, `elite = false`, `boss = false`, and `friction = 0`
 - **WHEN** `tierWeights` is evaluated and 500 item drops are rolled via `rollDrops`
 - **THEN** weights for Tiers 3, 4, 5, and 6 are `0`
 - **AND** every rolled item has `tier` in `[1, 2]`
 
-#### Scenario: Installment I elites and Sector 01 boss can drop Tier 3 Contraband
-- **GIVEN** an Installment I simulation context at `level = 4` with `elite = true` or `boss = true`
+#### Scenario: Sector I elites and Sector 01 boss can drop Tier 3 Contraband
+- **GIVEN** an Sector I simulation context at `level = 4` with `elite = true` or `boss = true`
 - **WHEN** `tierWeights` is inspected
 - **THEN** Tier 3 weight is `> 0` while Tiers 4, 5, and 6 weights remain `0`
 
-### Requirement: Installment II Rarity Gate
-In Installment II (Levels 7–12), Tier 3 (Contraband) SHALL become a standard drop on elites, bosses, and mid-tier rolls. Tier 4 (Auteur Relic) SHALL unlock exclusively from the Foundry Capstone Boss and rare chests, while Tiers 5 and 6 SHALL have zero drop weight.
+### Requirement: Sector II Rarity Gate
+In Sector II (Levels 7–12), Tier 3 (Contraband) SHALL become a standard drop on elites, bosses, and mid-tier rolls. Tier 4 (Auteur Relic) SHALL unlock exclusively from the Foundry Capstone Boss and rare chests, while Tiers 5 and 6 SHALL have zero drop weight.
 
-#### Scenario: Installment II promotes Tier 3 to standard elite and boss drops
-- **GIVEN** an Installment II simulation context (`installment = 2`, `level = 9`, `source = 'mob'` or `'elite'`)
+#### Scenario: Sector II promotes Tier 3 to standard elite and boss drops
+- **GIVEN** an Sector II simulation context (`sector = 2`, `level = 9`, `source = 'mob'` or `'elite'`)
 - **WHEN** `tierWeights` is evaluated
 - **THEN** Tier 3 has positive weight across standard and elite rolls
 - **AND** Tiers 4, 5, and 6 have weight `0` for non-capstone, non-rare-chest rolls
 
 #### Scenario: Foundry Capstone Boss and rare chests unlock Tier 4 Auteur Relic
-- **GIVEN** an Installment II simulation context (`installment = 2`, `level = 10`) with `source = 'capstone'` or `source = 'rare_chest'`
+- **GIVEN** an Sector II simulation context (`sector = 2`, `level = 10`) with `source = 'capstone'` or `source = 'rare_chest'`
 - **WHEN** `tierWeights` is evaluated
 - **THEN** Tier 4 weight is `> 0` while Tiers 5 and 6 weights remain `0`
 
-### Requirement: Installment III and IV Rarity Gate
-Across Installments III and IV (Levels 13–22), Tier 4 (Auteur Relic) SHALL become a common elite and boss drop. Tier 5 (Socketed Rig Frame) SHALL unlock on the Installment III Capstone Boss and throughout Installment IV (Levels 17–22), while Tier 6 SHALL remain at zero drop weight.
+### Requirement: Sector III and IV Rarity Gate
+Across Sectors III and IV (Levels 13–22), Tier 4 (Auteur Relic) SHALL become a common elite and boss drop. Tier 5 (Socketed Rig Frame) SHALL unlock on the Sector III Capstone Boss and throughout Sector IV (Levels 17–22), while Tier 6 SHALL remain at zero drop weight.
 
-#### Scenario: Installment III makes Tier 4 common on elites and bosses while blocking Tier 5 on mobs
-- **GIVEN** an Installment III simulation context (`installment = 3`, `level = 14`) with `elite = true` and `source = 'elite'`
+#### Scenario: Sector III makes Tier 4 common on elites and bosses while blocking Tier 5 on mobs
+- **GIVEN** an Sector III simulation context (`sector = 3`, `level = 14`) with `elite = true` and `source = 'elite'`
 - **WHEN** `tierWeights` is evaluated
 - **THEN** Tier 4 weight is `> 0` and Tiers 5 and 6 weights are `0`
 
-#### Scenario: Installment III boss and Installment IV unlock Tier 5 Socketed Rig Frame
-- **GIVEN** either an Installment III Capstone Boss (`installment = 3`, `boss = true`, `level = 16`) OR an Installment IV context (`installment = 4`, `level = 19`)
+#### Scenario: Sector III boss and Sector IV unlock Tier 5 Socketed Rig Frame
+- **GIVEN** either an Sector III Capstone Boss (`sector = 3`, `boss = true`, `level = 16`) OR an Sector IV context (`sector = 4`, `level = 19`)
 - **WHEN** `tierWeights` is evaluated and a Tier 5 item is rolled
 - **THEN** Tier 5 weight is `> 0` and generated Tier 5 gear includes `{ lens: null, cue: null }` sockets
 - **AND** Tier 6 weight remains `0`
 
-### Requirement: Installment V and Endless Stacks Tier 6 Gate
-In Installment V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, cap-breaking affixes) SHALL unlock exclusively after clearing the Act V finale OR in Endless Stacks sectors at high depth or high Entropy with Friction > 0. Before those gates, Tier 6 drop weight SHALL remain zero.
+### Requirement: Sector V and Endless Stacks Tier 6 Gate
+In Sector V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, cap-breaking affixes) SHALL unlock exclusively after clearing the Act V finale OR in Endless Stacks sectors at high depth or high Entropy with Friction > 0. Before those gates, Tier 6 drop weight SHALL remain zero.
 
 #### Scenario: Tier 6 Unredacted Paradox stays locked before Act V finale or deep Stacks
-- **GIVEN** an Installment V run (`level = 24`, `friction = 60`) with `actVFinaleCleared = false` and `scene !== 'stacks'` (or `stacks` at `depth = 2`, `friction = 20`)
+- **GIVEN** an Sector V run (`level = 24`, `friction = 60`) with `actVFinaleCleared = false` and `scene !== 'stacks'` (or `stacks` at `depth = 2`, `friction = 20`)
 - **WHEN** `tierWeights` is evaluated
 - **THEN** Tier 6 weight is `0`
 
@@ -61,7 +61,7 @@ In Installment V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, ca
 The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. Reaching the tier's pity threshold SHALL guarantee the chase tier without Math.random() or wall-clock timers.
 
 #### Scenario: Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop
-- **GIVEN** a deterministic simulation initialized with `seed = 7` in Installment II (`chaseTier = 3`) with `pity.misses = PITY_THRESHOLD[3] - 1`
+- **GIVEN** a deterministic simulation initialized with `seed = 7` in Sector II (`chaseTier = 3`) with `pity.misses = PITY_THRESHOLD[3] - 1`
 - **WHEN** an eligible elite/item drop fails to roll Tier 3 naturally
 - **THEN** the pity protection forces the drop to `tier = 3`
 - **AND** `snapshot().pity.misses` resets to `0`
@@ -72,9 +72,9 @@ The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in
 - **THEN** both simulations produce identical `pity` counters and identical drop tiers
 
 ### Requirement: Boss First-Kill Guaranteed Tier Milestone
-The simulation SHALL persist per-boss first-kill milestone flags in ECS state and SaveData. Defeating each Installment Capstone or Boss for the first time SHALL guarantee at least its signature unlocked tier drop and emit a rarity discovery event; repeat kills SHALL use normal boss weights and pity.
+The simulation SHALL persist per-boss first-kill milestone flags in ECS state and SaveData. Defeating each Sector Capstone or Boss for the first time SHALL guarantee at least its signature unlocked tier drop and emit a rarity discovery event; repeat kills SHALL use normal boss weights and pity.
 
-#### Scenario: First kill of an installment boss guarantees its milestone rarity tier
+#### Scenario: First kill of an sector boss guarantees its milestone rarity tier
 - **GIVEN** a fresh run where `foundry_capstone` has not yet been defeated
 - **WHEN** the Foundry Capstone Boss is killed for the first time
 - **THEN** its dropped loot includes at least one item of `tier >= 4` (Auteur Relic)
@@ -89,13 +89,13 @@ The simulation SHALL persist per-boss first-kill milestone flags in ECS state an
 Hub vendor restocks (merchant, gaffer, supervisor) and vending gambles SHALL cap rolled gear and gem tiers to the player's highest unlocked campaign rarity tier so Outpost shops never expose late-game tiers prematurely.
 
 #### Scenario: Outpost shops cap stocked item and gem tiers to current campaign unlock
-- **GIVEN** an Installment I simulation (`sectorsCleared = 0`, `bestDepth = 0`, `maxUnlockedTier = 2`) arriving at `hub`
+- **GIVEN** an Sector I simulation (`sectorsCleared = 0`, `bestDepth = 0`, `maxUnlockedTier = 2`) arriving at `hub`
 - **WHEN** `restock` populates `VendorStock` for `merchant`, `gaffer`, and `supervisor`
 - **THEN** every stocked entry has `item.tier <= 2`
 - **AND** after unlocking Tier 3 (`sectorsCleared >= 1`), `restock` permits up to Tier 3 entries
 
 #### Scenario: Vending gamble cannot roll locked late-game tiers early
-- **GIVEN** a simulation at Installment I (`maxUnlockedTier = 2`) with sufficient Scrip at the `vending` station
+- **GIVEN** a simulation at Sector I (`maxUnlockedTier = 2`) with sufficient Scrip at the `vending` station
 - **WHEN** 100 `gamble` commands execute sequentially
 - **THEN** zero gambled items exceed `tier = 2`
 

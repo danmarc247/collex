@@ -2,16 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { ANIMS, CHARACTERS, SURFACES } from '../../../src/engine/assets/manifest';
 import {
   BOOT_CRITICAL_BUDGET_BYTES,
-  buildInstallmentResidencyManifest,
+  buildSectorResidencyManifest,
   computeResidencyProgress,
   LEVEL_DOWNLOAD_BUDGET_BYTES,
   type ResidencyManifestEntry,
   summarizeResidencyManifest,
 } from '../../../src/engine/assets/residencyManifest';
 import { type AssetTier, createAssetStreamQueue } from '../../../src/engine/assets/streamQueue';
-import type { InstallmentId } from '../../../src/engine/sectors/types';
+import type { SectorId } from '../../../src/engine/sectors/types';
 
-const ALL_INSTALLMENTS: readonly InstallmentId[] = [1, 2, 3, 4, 5];
+const ALL_SECTORS: readonly SectorId[] = [1, 2, 3, 4, 5];
 const ALL_TIERS: readonly AssetTier[] = ['boot', 'critical', 'near', 'far'];
 
 describe('residencyManifest budget constants', () => {
@@ -21,11 +21,11 @@ describe('residencyManifest budget constants', () => {
   });
 });
 
-describe('buildInstallmentResidencyManifest', () => {
-  test('builds deterministic 4-tier manifests with unique entries and valid byte sizes for all 5 Installments', () => {
-    for (const installmentId of ALL_INSTALLMENTS) {
-      const first = buildInstallmentResidencyManifest(installmentId);
-      const second = buildInstallmentResidencyManifest(installmentId);
+describe('buildSectorResidencyManifest', () => {
+  test('builds deterministic 4-tier manifests with unique entries and valid byte sizes for all 5 Sectors', () => {
+    for (const sectorId of ALL_SECTORS) {
+      const first = buildSectorResidencyManifest(sectorId);
+      const second = buildSectorResidencyManifest(sectorId);
 
       expect(first).toEqual(second);
       expect(first.length).toBeGreaterThan(0);
@@ -51,7 +51,7 @@ describe('buildInstallmentResidencyManifest', () => {
         if (entry.tier === 'boot') {
           expect(entry.scope).toBe('core');
         } else {
-          expect(entry.scope === 'core' || entry.scope === `installment-${installmentId}`).toBe(true);
+          expect(entry.scope === 'core' || entry.scope === `sector-${sectorId}`).toBe(true);
         }
       }
 
@@ -63,7 +63,7 @@ describe('buildInstallmentResidencyManifest', () => {
   });
 
   test('uses real byte sizes from SURFACES, CHARACTERS, and ANIMS in manifest.ts', () => {
-    const manifest1 = buildInstallmentResidencyManifest(1);
+    const manifest1 = buildSectorResidencyManifest(1);
     const byId = new Map(manifest1.map((entry) => [entry.id, entry]));
 
     expect(byId.get('boot:model:auditor')?.byteSize).toBe(CHARACTERS.auditor.bytes);
@@ -77,9 +77,9 @@ describe('buildInstallmentResidencyManifest', () => {
     expect(byId.get('near:texture:ph_painted_concrete')?.byteSize).toBe(SURFACES.ph_painted_concrete.bytes);
   });
 
-  test('includes wet_room_finale boss (boss_06_pale_sovereign) only in Installment 5 far tier', () => {
-    for (const id of ALL_INSTALLMENTS) {
-      const entries = buildInstallmentResidencyManifest(id);
+  test('includes wet_room_finale boss (boss_06_pale_sovereign) only in Sector 5 far tier', () => {
+    for (const id of ALL_SECTORS) {
+      const entries = buildSectorResidencyManifest(id);
       const paleSovereign = entries.find((entry) => entry.id === 'far:model:boss_06_pale_sovereign');
       if (id === 5) {
         expect(paleSovereign).toBeDefined();
@@ -90,16 +90,16 @@ describe('buildInstallmentResidencyManifest', () => {
     }
   });
 
-  test('throws RangeError for invalid installment IDs', () => {
-    expect(() => buildInstallmentResidencyManifest(0 as InstallmentId)).toThrow(RangeError);
-    expect(() => buildInstallmentResidencyManifest(6 as InstallmentId)).toThrow(RangeError);
+  test('throws RangeError for invalid sector IDs', () => {
+    expect(() => buildSectorResidencyManifest(0 as SectorId)).toThrow(RangeError);
+    expect(() => buildSectorResidencyManifest(6 as SectorId)).toThrow(RangeError);
   });
 });
 
 describe('summarizeResidencyManifest', () => {
-  test('verifies all 5 Installments stay strictly within 5 MB boot+critical and 25 MB level budgets', () => {
-    for (const installmentId of ALL_INSTALLMENTS) {
-      const entries = buildInstallmentResidencyManifest(installmentId);
+  test('verifies all 5 Sectors stay strictly within 5 MB boot+critical and 25 MB level budgets', () => {
+    for (const sectorId of ALL_SECTORS) {
+      const entries = buildSectorResidencyManifest(sectorId);
       const summary = summarizeResidencyManifest(entries);
 
       expect(summary.bootAndCriticalWithinBudget).toBe(true);
@@ -131,7 +131,7 @@ describe('summarizeResidencyManifest', () => {
       id,
       path: `assets/${id}.bin`,
       tier,
-      scope: tier === 'boot' ? 'core' : 'installment-1',
+      scope: tier === 'boot' ? 'core' : 'sector-1',
       byteSize,
       kind: 'model',
     });
@@ -188,7 +188,7 @@ describe('summarizeResidencyManifest', () => {
         id: 'nan',
         path: 'b',
         tier: 'near',
-        scope: 'installment-1',
+        scope: 'sector-1',
         byteSize: Number.NaN,
         kind: 'texture',
       },
@@ -196,7 +196,7 @@ describe('summarizeResidencyManifest', () => {
         id: 'ok',
         path: 'c',
         tier: 'far',
-        scope: 'installment-1',
+        scope: 'sector-1',
         byteSize: 1024,
         kind: 'audio',
       },
@@ -209,7 +209,7 @@ describe('summarizeResidencyManifest', () => {
 
 describe('computeResidencyProgress & streamQueue integration', () => {
   test('computes exact loadedBytes / totalBytes progress matching streamQueue.getProgress()', () => {
-    const entries = buildInstallmentResidencyManifest(1);
+    const entries = buildSectorResidencyManifest(1);
     const summary = summarizeResidencyManifest(entries);
 
     expect(computeResidencyProgress(entries, [])).toEqual({

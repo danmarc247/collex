@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Act-by-Act Directive State Machine
-The campaign simulation SHALL model Installments I–IV as an `xstate` v5 machine of sequential Directives with typed stages (`talk`, `clear_sector`, `interact_terminal`, `defeat_boss`). Completing all stages unlocks the next Directive or Act gate, and players may roll back to any completed Directive, deterministically resetting active sector progress.
+The campaign simulation SHALL model Sectors I–IV as an `xstate` v5 machine of sequential Directives with typed stages (`talk`, `clear_sector`, `interact_terminal`, `defeat_boss`). Completing all stages unlocks the next Directive or Act gate, and players may roll back to any completed Directive, deterministically resetting active sector progress.
 
 #### Scenario: Completing a Directive advances the Act state machine and unlocks the next gate
 - **GIVEN** a deterministic simulation at seed `7` on Act `1`, Directive `act1_d1` with final stage `interact_terminal`

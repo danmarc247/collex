@@ -1,6 +1,6 @@
 ## Approach
 
-Replace the single shared `rorschach_boss` silhouette and 3-move boss loop with a modular 6-archetype boss system grounded in `DESIGN.md` and `MOOD.md` (`ref-55`–`ref-60`, `ref-65`–`ref-66`), plus a dedicated monumental landmark builder for the Installment V Finale (`ref-71.jpg`) layered atop `createTakramAtmosphere`.
+Replace the single shared `rorschach_boss` silhouette and 3-move boss loop with a modular 6-archetype boss system grounded in `DESIGN.md` and `MOOD.md` (`ref-55`–`ref-60`, `ref-65`–`ref-66`), plus a dedicated monumental landmark builder for the Sector V Finale (`ref-71.jpg`) layered atop `createTakramAtmosphere`.
 
 ## Applicable Skills and Rules
 
@@ -10,7 +10,7 @@ Replace the single shared `rorschach_boss` silhouette and 3-move boss loop with 
 
 ## Modules Touched
 
-- `src/sim/enemies/ecology.ts`: Expand boss `VisualArchetype` union with the 6 archetypes (`sovereign_ochre`, `leviathan_cobalt`, `dreadnought_chrome`, `colossus_volt`, `wraith_masked`, `sovereign_pale`) and assign across Installments I–V.
+- `src/sim/enemies/ecology.ts`: Expand boss `VisualArchetype` union with the 6 archetypes (`sovereign_ochre`, `leviathan_cobalt`, `dreadnought_chrome`, `colossus_volt`, `wraith_masked`, `sovereign_pale`) and assign across Sectors I–V.
 - `src/sim/tuning.ts`, `src/sim/systems/ai.ts`, `src/sim/systems/combat.ts`: Deterministic End Boss 4-pattern attack cycle, lance projectile / fissure hitboxes, and telegraph durations.
 - `src/game/view/actors/enemyMesh.ts`, `src/game/view/actors/ornaments.ts`, `src/game/view/actors/rematerial.ts`: Cached procedural geometry and TSL material presets for all 6 boss archetypes plus `ref-65` End Boss detailing.
 - `src/game/view/fx/telegraphs.ts`: Multi-ribbon cleave, concentric halo ring, lance line, and branching fissure telegraph visuals.

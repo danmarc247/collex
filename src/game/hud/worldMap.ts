@@ -4,12 +4,12 @@
  * Completes the Collex navigation triad:
  *  1. Circular Tactical Radar Mini-Map (always-on HUD, top-right)
  *  2. Local Fog-of-War Hex Map (`[M]` key — 480x480 tactical sector overlay)
- *  3. World Sector Atlas (`[N]` key — all 5 Installments, 16 interconnected Zones,
+ *  3. World Sector Atlas (`[N]` key — all 5 Sectors, 16 interconnected Zones,
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
-import { INSTALLMENTS, TILESETS, type TilesetId } from '../view/level/tilesets';
+import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
 import { createDialog } from './dialog';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
@@ -32,26 +32,26 @@ export function isDevOverrideActive(search?: string, explicitOverride?: boolean)
 }
 
 export function isHubUnlocked(
-  installment: number,
+  sector: number,
   campaign?: WorldMapCampaignState,
   devOverride?: boolean,
 ): boolean {
   if (devOverride) return true;
-  if (installment === 1) return true;
-  if (installment === 2) return Boolean(campaign?.outpost2Authorized);
+  if (sector === 1) return true;
+  if (sector === 2) return Boolean(campaign?.outpost2Authorized);
   return false;
 }
 
 export function isZoneUnlocked(
-  installment: number,
+  sector: number,
   zoneIdx: number,
   allZones: readonly TilesetId[],
   campaign?: WorldMapCampaignState,
   devOverride?: boolean,
 ): boolean {
   if (devOverride) return true;
-  if (installment !== 1 && installment !== 2) return false;
-  if (installment === 2 && !campaign?.outpost2Authorized) return false;
+  if (sector !== 1 && sector !== 2) return false;
+  if (sector === 2 && !campaign?.outpost2Authorized) return false;
   if (zoneIdx <= 0) return true;
   const prevZone = allZones[zoneIdx - 1];
   if (!prevZone) return false;
@@ -59,8 +59,8 @@ export function isZoneUnlocked(
   return clearedSet.has(prevZone);
 }
 
-export function sectorDispatch(installment: number, idx = 0): string {
-  return generateSectorLore(installment * 31 + idx, idx);
+export function sectorDispatch(sector: number, idx = 0): string {
+  return generateSectorLore(sector * 31 + idx, idx);
 }
 
 export function buildDeployUrl(search: string, scene: string, tileset: TilesetId): string {
@@ -70,8 +70,8 @@ export function buildDeployUrl(search: string, scene: string, tileset: TilesetId
   return `?${params.toString()}`;
 }
 
-export function sceneForInstallment(installment: number): 'tenement' | 'foundry' | 'stacks' {
-  return installment === 1 ? 'tenement' : installment === 2 ? 'foundry' : 'stacks';
+export function sceneForSector(sector: number): 'tenement' | 'foundry' | 'stacks' {
+  return sector === 1 ? 'tenement' : sector === 2 ? 'foundry' : 'stacks';
 }
 
 export function formatZoneTag(isFinale: boolean, whiteMode: boolean): 'FINALE' | 'HIGH-KEY' | 'NOIR' {
@@ -123,27 +123,27 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     const devUnlocked = isDevOverrideActive(search, options?.devOverride);
     const cols: HTMLElement[] = [];
 
-    for (const inst of INSTALLMENTS) {
-      const hubTs = TILESETS[inst.hub];
-      const sceneForInst = sceneForInstallment(inst.installment);
-      const instLore = sectorDispatch(inst.installment, 0);
+    for (const group of SECTORS) {
+      const hubTs = TILESETS[group.hub];
+      const sceneForGroup = sceneForSector(group.sector);
+      const sectorLore = sectorDispatch(group.sector, 0);
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
-      const hubUnlocked = isHubUnlocked(inst.installment, campaignState, devUnlocked);
+      const hubUnlocked = isHubUnlocked(group.sector, campaignState, devUnlocked);
       const hubLocked = !hubUnlocked;
       const hubActive =
-        hubUnlocked && (forced === inst.hub || (!forced && activeScene === 'hub' && inst.installment === 1));
+        hubUnlocked && (forced === group.hub || (!forced && activeScene === 'hub' && group.sector === 1));
       const hubBtn = h(
         'button',
         {
           type: 'button',
           class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''} ${hubLocked ? 'is-locked' : ''}`.trim(),
-          title: sectorDispatch(inst.installment, 1),
+          title: sectorDispatch(group.sector, 1),
           disabled: hubLocked,
           'aria-disabled': hubLocked ? 'true' : null,
           'data-locked': hubLocked ? 'true' : 'false',
-          'data-tileset': inst.hub,
+          'data-tileset': group.hub,
         },
         h(
           'div',
@@ -152,7 +152,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
           h('strong', { text: hubTs.label }),
           hubLocked ? h('span', { class: 'wm-tag wm-tag-locked mono', text: '[LOCKED]' }) : null,
         ),
-        h('div', { class: 'wm-node-sub mono muted', text: `OUTPOST · ${inst.hub}` }),
+        h('div', { class: 'wm-node-sub mono muted', text: `OUTPOST · ${group.hub}` }),
       );
       hubBtn.style.borderLeftColor = hexCss(hubTs.primaryAccent);
       if (hubLocked) {
@@ -165,17 +165,17 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
           return;
         }
         intents?.uiSound('click');
-        deployZone('hub', inst.hub);
+        deployZone('hub', group.hub);
       });
       nodes.push(hubBtn);
 
       // Zones + Finale
-      const allZones = [...inst.zones, ...(inst.finale ? [inst.finale] : [])];
+      const allZones = [...group.zones, ...(group.finale ? [group.finale] : [])];
       for (const [zoneIdx, zid] of allZones.entries()) {
         const ts = TILESETS[zid];
         const eco = TILESET_ECOLOGIES[zid];
-        const isFinale = zid === inst.finale;
-        const zoneUnlocked = isZoneUnlocked(inst.installment, zoneIdx, allZones, campaignState, devUnlocked);
+        const isFinale = zid === group.finale;
+        const zoneUnlocked = isZoneUnlocked(group.sector, zoneIdx, allZones, campaignState, devUnlocked);
         const zoneLocked = !zoneUnlocked;
         const isActive = zoneUnlocked && forced === zid;
         const swatch = h('span', { class: 'wm-swatch' });
@@ -187,7 +187,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             type: 'button',
             class:
               `wm-node ${isFinale ? 'wm-node-finale' : ''} ${isActive ? 'is-active' : ''} ${zoneLocked ? 'is-locked' : ''}`.trim(),
-            title: sectorDispatch(inst.installment, zoneIdx + 2),
+            title: sectorDispatch(group.sector, zoneIdx + 2),
             disabled: zoneLocked,
             'aria-disabled': zoneLocked ? 'true' : null,
             'data-locked': zoneLocked ? 'true' : 'false',
@@ -219,15 +219,15 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             return;
           }
           intents?.uiSound('click');
-          deployZone(sceneForInst, zid);
+          deployZone(sceneForGroup, zid);
         });
         nodes.push(node);
       }
 
       const loreEl = h('div', {
         class: 'wm-lore mono muted',
-        title: instLore,
-        text: instLore,
+        title: sectorLore,
+        text: sectorLore,
       });
       loreEl.style.fontSize = '9.5px';
       loreEl.style.lineHeight = '1.25';
@@ -236,21 +236,21 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       loreEl.style.overflow = 'hidden';
       loreEl.style.textOverflow = 'ellipsis';
 
-      const instHeader = h(
+      const sectorHeader = h(
         'header',
-        { class: 'wm-inst-head', title: instLore },
-        h('h4', { class: 'wm-inst-title mono', text: inst.name }),
+        { class: 'wm-sector-head', title: sectorLore },
+        h('h4', { class: 'wm-sector-title mono', text: group.name }),
         loreEl,
       );
-      instHeader.style.display = 'flex';
-      instHeader.style.flexDirection = 'column';
-      instHeader.style.gap = '4px';
-      instHeader.style.minWidth = '0';
+      sectorHeader.style.display = 'flex';
+      sectorHeader.style.flexDirection = 'column';
+      sectorHeader.style.gap = '4px';
+      sectorHeader.style.minWidth = '0';
 
       const section = h(
         'section',
-        { class: 'wm-installment' },
-        instHeader,
+        { class: 'wm-sector' },
+        sectorHeader,
         h('div', { class: 'wm-chain' }, ...nodes),
       );
       section.style.minWidth = '0';

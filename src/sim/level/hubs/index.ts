@@ -8,7 +8,7 @@ import type { HubDef } from './types';
 export type { HubDef, HubFloorRegion, HubFloorSpec, HubId, HubLightSpec, HubStationKind } from './types';
 export { HUB_BLEACH, HUB_COLLAPSE, HUB_FOUNDRY, HUB_GALLERY, PROJECTION_SANCTUARY };
 
-/** All five fixed Outpost hub definitions in installment order (I..V). */
+/** All five fixed Outpost hub definitions in sector order (I..V). */
 export const HUB_DEFS: readonly HubDef[] = [
   PROJECTION_SANCTUARY,
   HUB_FOUNDRY,
@@ -17,7 +17,7 @@ export const HUB_DEFS: readonly HubDef[] = [
   HUB_COLLAPSE,
 ];
 
-/** Selects a hub definition by installment index `|depth| mod 5`. */
+/** Selects a hub definition by sector index `|depth| mod 5`. */
 export function hubDefForDepth(depth: number): HubDef {
   const idx = Math.abs(depth | 0) % HUB_DEFS.length;
   return HUB_DEFS[idx] ?? PROJECTION_SANCTUARY;

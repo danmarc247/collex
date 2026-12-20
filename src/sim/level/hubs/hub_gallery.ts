@@ -8,7 +8,7 @@ import type { HubDef } from './types';
  */
 export const HUB_GALLERY: HubDef = {
   id: 'hub_gallery',
-  installment: 3,
+  sector: 3,
   label: 'OUTPOST III // OPTIC SANCTUARY',
   map: [
     '####################################################', // 0

@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   BOSS_MODELS,
-  bossSpecForInstallment,
+  bossSpecForSector,
   bossSpecForTileset,
 } from '../../../src/game/view/actors/bossModels';
-import { INSTALLMENTS, type InstallmentIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
+import { SECTORS, type SectorIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const BOSSES_DIR = resolve(ROOT, 'public/assets/bosses');
@@ -50,8 +50,8 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
     }
   });
 
-  test('InstallmentIndex 1..5 and wet_room_finale cover all 6 boss GLBs on disk', () => {
-    const expectedByInstallment: Record<Exclude<InstallmentIndex, 0>, string> = {
+  test('SectorIndex 1..5 and wet_room_finale cover all 6 boss GLBs on disk', () => {
+    const expectedBySector: Record<Exclude<SectorIndex, 0>, string> = {
       1: 'public/assets/bosses/boss_01_ochre_sovereign.glb',
       2: 'public/assets/bosses/boss_02_cobalt_leviathan.glb',
       3: 'public/assets/bosses/boss_03_chrome_dreadnought.glb',
@@ -62,8 +62,8 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
     const usedGlbs = new Set<string>();
     for (const idx of [1, 2, 3, 4, 5] as const) {
       const spec = BOSS_MODELS[idx];
-      expect(spec).toEqual(bossSpecForInstallment(idx));
-      expect(spec.glbPath).toBe(expectedByInstallment[idx]);
+      expect(spec).toEqual(bossSpecForSector(idx));
+      expect(spec.glbPath).toBe(expectedBySector[idx]);
       expect(existsSync(resolve(ROOT, spec.glbPath))).toBe(true);
       usedGlbs.add(spec.glbPath);
     }
@@ -82,9 +82,9 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
     expect(diskGlbs).toHaveLength(6);
   });
 
-  test('every Installment hub and zone maps to its own installment boss while finale maps to Pale Sovereign', () => {
-    for (const group of INSTALLMENTS) {
-      const expected = BOSS_MODELS[group.installment];
+  test('every Sector hub and zone maps to its own sector boss while finale maps to Pale Sovereign', () => {
+    for (const group of SECTORS) {
+      const expected = BOSS_MODELS[group.sector];
       expect(bossSpecForTileset(group.hub)).toEqual(expected);
       for (const zone of group.zones) {
         expect(bossSpecForTileset(zone)).toEqual(expected);

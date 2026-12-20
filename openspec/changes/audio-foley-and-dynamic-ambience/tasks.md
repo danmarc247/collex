@@ -4,7 +4,7 @@
 - [ ] 1.2 Add unit test for 14-surface foley footstep event dispatching and material matching (`audioFoley.test.ts`)
 - [ ] 1.3 Implement spatial 3D combat SFX mixing with distance attenuation and occlusion
 - [ ] 1.4 Add unit test for spatial combat SFX distance attenuation and mixing (`audioCombat.test.ts`)
-- [ ] 1.5 Implement dynamic multi-layered zone ambience beds with smooth crossfading per Installment
+- [ ] 1.5 Implement dynamic multi-layered zone ambience beds with smooth crossfading per Sector
 - [ ] 1.6 Add browser test for zone ambience crossfading on boundary crossing (`audioAmbience.browser.test.ts`)
 - [ ] 1.7 Implement boss phase audio tension transitions and musical parameter scaling
 - [ ] 1.8 Add unit test for boss phase tension modulation and frequency shifts (`audioBoss.test.ts`)

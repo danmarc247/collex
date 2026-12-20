@@ -1,7 +1,7 @@
 import type { LevelLight, Room, StationKind } from '../schema';
 import type { PaletteName, SurfaceId } from '../tuning';
 
-/** Five Outpost hub identifiers, one per Installment (I to V). */
+/** Five Outpost hub identifiers, one per Sector (I to V). */
 export type HubId = 'projection_sanctuary' | 'hub_foundry' | 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
 
 export type HubStationKind = Exclude<StationKind, 'exit'>;
@@ -33,7 +33,7 @@ export interface HubFloorSpec {
 /** Fixed, hand-authored Outpost hub definition. */
 export interface HubDef {
   readonly id: HubId;
-  readonly installment: 1 | 2 | 3 | 4 | 5;
+  readonly sector: 1 | 2 | 3 | 4 | 5;
   readonly label: string;
   readonly map: readonly string[];
   readonly rooms: readonly Omit<Room, 'id'>[];

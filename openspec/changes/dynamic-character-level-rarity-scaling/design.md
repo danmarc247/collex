@@ -16,7 +16,7 @@ All functions reside in `src/sim/items/dynamicRarityScaling.ts`.
    - Source multipliers (`mob 1.0x`, `elite 1.6x`, `boss 2.8x`, depth bonus `+10%/floor`) only apply to tiers where $W_t(L) > 0$.
 
 3. **Item Level (`ilvl`) & Stat Power**:
-   - Effective encounter level scales with $L$ and active Installment band + depth offset.
+   - Effective encounter level scales with $L$ and active Sector band + depth offset.
    - `ilvl = effectiveLevel + sourceOffset` (mob `+0`, elite `+1`, boss `+2`).
    - Stat power multiplier = \((1 + 0.14 \times (\text{ilvl} - 1) + 0.004 \times (\text{ilvl} - 1)^2) \times \text{tierMultiplier}\).
    - Tier multipliers: Common `1.00`, Uncommon `1.18`, Rare `1.38`, Epic `1.62`, Legendary `1.90`, Artifact `2.25`.
