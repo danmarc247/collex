@@ -1,5 +1,5 @@
 /**
- * Act IV Collapse blackout & `[START NEW TAKE]` resolution overlay (Design Bible Section 9).
+ * Sector IV Collapse blackout & `[START NEW CYCLE]` resolution overlay (Design Bible Section 9).
  * Absolute #000000 blackness for 11 full seconds; on frame 11.01, a single blinking prompt.
  */
 import { h, setHidden } from './dom';

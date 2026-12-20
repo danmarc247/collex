@@ -2,9 +2,9 @@
 
 ## 1. Simulation and Hazard Pads
 
-- [ ] 1.1 Implement pure simulation logic for Outpost-04 hazard pads (`thermal_coil`, `coolant_leak`, `arc_plate`) in `src/sim/systems/hubCalibrationBay.ts` and verify unit test passes via `npm test`.
-- [ ] 1.2 Implement dodge-extinguishes-burn and stim-cleanses-poison logic in simulation and verify unit test passes via `npm test`.
-- [ ] 1.3 Implement survival passive trigger simulator (*Simulate Critical Hit*) and instant energy/cooldown reset pad in simulation and verify unit test passes via `npm test`.
+- [x] 1.1 Implement pure simulation logic for Outpost-04 hazard pads (`thermal_coil`, `coolant_leak`, `arc_plate`) in `src/sim/systems/hubCalibrationBay.ts` and verify unit test passes via `npm test`.
+- [x] 1.2 Implement dodge-extinguishes-burn and stim-cleanses-poison logic in simulation and verify unit test passes via `npm test`.
+- [x] 1.3 Implement survival passive trigger simulator (*Simulate Critical Hit*) and instant energy/cooldown reset pad in simulation and verify unit test passes via `npm test`.
 
 ## 2. Rendering and Integration
 

@@ -63,7 +63,7 @@ import {
 import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
-import { createCollapseController } from './collapse';
+import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -398,7 +398,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
   const focusVec = new THREE.Vector3();
-  const collapse = createCollapseController();
+  const collapse = createCollapseController({
+    onEnter: () => {
+      audio?.setPaused(true);
+    },
+  });
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -1126,7 +1130,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       collapse.start();
     }
     if (collapse.phase !== 'idle') {
-      audio?.setPaused(true);
       collapse.update(dt, rig.camera, c, p);
       for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
     }
@@ -1242,8 +1245,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       persist();
       if (flow.state === 'playing' && !testMode) flow.send({ type: 'PAUSE' });
     }
-    // The context sleeps only while the tab is hidden, so menus keep their sounds.
-    audio?.setPaused(document.visibilityState === 'hidden');
+    // The context sleeps while the tab is hidden or during the Act IV collapse sequence.
+    if (collapse.phase === 'idle') {
+      audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
+    }
   };
   document.addEventListener('visibilitychange', onHide);
 

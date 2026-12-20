@@ -142,16 +142,22 @@ describe('seeded item generation', () => {
     }
   });
 
-  test('exotic prop-tool only from tier 4 up or when allowed', () => {
+  test('exotic prop-tool only from tier 5 up or when allowed', () => {
     const rng = createRng(8);
     for (let i = 0; i < 400; i++) {
       const it = generateItem(rng, freshInv(), {
-        tier: (1 + (i % 3 === 0 ? 0 : 1)) as Tier,
+        tier: (1 + (i % 4)) as Tier,
         level: 3,
         kind: 'weapon',
       });
       expect(it.weaponClass).not.toBe('proptool');
     }
+    let seenTier5 = false;
+    for (let i = 0; i < 400; i++) {
+      const it = generateItem(rng, freshInv(), { tier: 5, level: 3, kind: 'weapon' });
+      if (it.weaponClass === 'proptool') seenTier5 = true;
+    }
+    assert(seenTier5, 'exotic prop tools must be able to roll from tier 5 up');
     let seen = false;
     for (let i = 0; i < 400; i++) {
       const it = generateItem(rng, freshInv(), { tier: 3, level: 3, kind: 'weapon', allowExotic: true });

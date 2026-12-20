@@ -69,6 +69,8 @@ export interface BridgeOptions {
   dryRun?: boolean;
   actor?: string;
   bdBin?: string;
+  /** When true, never untick tasks that are already `[x]` in `tasks.md`. */
+  preserveChecked?: boolean;
 }
 
 const TASK_LINE_RE = /^(\s*-\s*\[)([ xX])(\]\s*)(\d+(?:\.\d+)*)\s+(.+)$/;
@@ -416,6 +418,11 @@ export function reconcileOpenSpecChange(change: string, opts: BridgeOptions = {}
       reason = 'all linked Beads closed, integrated, and accepted';
     }
 
+    if (opts.preserveChecked && d.checked && !nextChecked) {
+      nextChecked = true;
+      reason = `preserved existing [x] in tasks.md (${reason})`;
+    }
+
     if (nextChecked !== d.checked) {
       changed = true;
       const mark = nextChecked ? 'x' : ' ';
@@ -452,12 +459,17 @@ function main(): void {
   const cmd = args[0];
   const change = args[1];
   const dryRun = args.includes('--dry-run');
+  const preserveChecked = args.includes('--preserve-checked');
   if (!cmd || !change || (cmd !== 'import' && cmd !== 'reconcile')) {
-    console.error('Usage: node scripts/spec-beads-bridge.ts <import|reconcile> <change> [--dry-run]');
+    console.error(
+      'Usage: node scripts/spec-beads-bridge.ts <import|reconcile> <change> [--dry-run] [--preserve-checked]',
+    );
     process.exit(1);
   }
   const result =
-    cmd === 'import' ? importOpenSpecChange(change, { dryRun }) : reconcileOpenSpecChange(change, { dryRun });
+    cmd === 'import'
+      ? importOpenSpecChange(change, { dryRun })
+      : reconcileOpenSpecChange(change, { dryRun, preserveChecked });
   console.log(JSON.stringify(result, null, 2));
 }
 

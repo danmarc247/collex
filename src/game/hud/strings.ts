@@ -6,6 +6,8 @@
 import type { StatKey } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 
+export { placeName } from '../../sim/level/place';
+
 export interface Labels {
   health: string;
   energy: string;

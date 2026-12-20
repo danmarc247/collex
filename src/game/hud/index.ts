@@ -773,6 +773,22 @@ export function createHud(
     }
     const inField = isFormFieldTarget(e.target);
     if (
+      (e.code === 'KeyI' || e.key === 'i' || e.key === 'I') &&
+      !e.repeat &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.defaultPrevented &&
+      !inField &&
+      store.getState().flow === 'playing'
+    ) {
+      setInventory(!overlay.isOpen('inventory'));
+      rerender();
+      e.preventDefault();
+      e.stopImmediatePropagation?.();
+      return;
+    }
+    if (
       (e.key === 'm' || e.key === 'M') &&
       !e.defaultPrevented &&
       !inField &&

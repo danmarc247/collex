@@ -105,14 +105,20 @@ export function onKill(
   }
 }
 
-/** Per-step timers: streak lapse and Compliance decay. Stillness Friction lives in the player system. */
+/** Per-step timers: streak lapse, Compliance decay, and anomaly (fellFor) logging on death. */
 export function ratingStep(sim: SimInternal): void {
   const r = run(sim.world);
+  let dirty = false;
   if (r.streakSteps > 0) {
     r.streakSteps--;
     if (r.streakSteps === 0) r.streak = 0;
-    sim.world.set(Run, r);
+    dirty = true;
   }
+  if (sim.events.some((ev) => ev.type === 'playerDeath')) {
+    r.fellFor++;
+    dirty = true;
+  }
+  if (dirty) sim.world.set(Run, r);
   sim.noKillSteps++;
   if (sim.noKillSteps % RATING.decaySteps === 0 && r.compliance > 0) addCompliance(sim, -1, 'decay');
 }

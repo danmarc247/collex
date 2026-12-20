@@ -325,4 +325,22 @@ describe('OpenSpec + Beads + Superpowers isolated workflow integration (14 scena
     const reclaimOut = run('bd', ['reclaim', '--older-than', '24h'], repoDir);
     assert.equal(typeof reclaimOut, 'string');
   });
+
+  it('17. Verifies preserveChecked (plan sync default) never unticks finished [x] tasks in tasks.md', () => {
+    const tasksPath = path.join(repoDir, 'openspec', 'changes', CHANGE, 'tasks.md');
+    // Manually tick 1.1 (whose linked bead was reopened in test 11) and leave 2.1 unchecked.
+    const before = fs
+      .readFileSync(tasksPath, 'utf8')
+      .replace('- [ ] 1.1 Build core module', '- [x] 1.1 Build core module');
+    fs.writeFileSync(tasksPath, before, 'utf8');
+
+    const rec = reconcileOpenSpecChange(CHANGE, { cwd: repoDir, preserveChecked: true });
+    const item11 = rec.items.find((i) => i.taskId === '1.1');
+    assert.equal(item11?.previousChecked, true);
+    assert.equal(item11?.nextChecked, true);
+    assert.match(item11?.reason ?? '', /preserved existing \[x\]/i);
+
+    const after = fs.readFileSync(tasksPath, 'utf8');
+    assert.match(after, /- \[x\] 1\.1 Build core module/);
+  });
 });

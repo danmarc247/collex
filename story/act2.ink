@@ -460,3 +460,54 @@ Funny detail on the shaft altimeter, though: after dropping two full sectors, my
     All Foundry bays green. Dropping to Sector Three. #speaker:k04 #line:hub2_ludo_all_zones_clear_011
     Hydraulic interlock clear. Outpost III awaits—watch the sight lines in the gallery, Unit. #speaker:gate #line:hub2_ludo_all_zones_clear_012
 - -> DONE
+
+// ---------------------------------------------------------------------------
+// POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost II Triad.
+// ---------------------------------------------------------------------------
+=== post_story_hub2_pell ===
+Sodium heat hums steadily along the Foundry grating as Pell Hargreave latches a fresh crate of coolant vials behind the steel counter. #speaker:stage #mood:hush #line:post_story_hub2_pell_001
+Freight spur traffic from Sector V stopped dead once the Spire went offline, K-04. No more overnight Retention syncs rewriting my shelves. #speaker:merchant #line:post_story_hub2_pell_002
+This Foundry counter stays open in purely functional mode—coolant, cleats, and hardware stock whenever you pass through. #speaker:merchant #line:post_story_hub2_pell_003
+* [Confirm Foundry stock #line:post_story_hub2_pell_004]
+    Keep the coolant vials and high-temp seals stocked on the spur. #speaker:k04 #line:post_story_hub2_pell_005
+    ~ bump(trust_merchant, 1)
+    Racks are full and the ledger stays clean. Strictly functional supply from this point forward. #speaker:merchant #line:post_story_hub2_pell_006
+* [Ask about automated syncs #line:post_story_hub2_pell_007]
+    Are zero-five-hundred manifests still overwriting your requisition sheet? #speaker:k04 #line:post_story_hub2_pell_008
+    Not a single packet since Sector V went silent. What I stamp on the sheet is what stays on the rack. #speaker:merchant #line:post_story_hub2_pell_009
+* [Clear the counter #line:post_story_hub2_pell_010]
+    Noted. Keep the Foundry counter open. #speaker:k04 #line:post_story_hub2_pell_011
+    Always open, Unit. No further briefings—just bring scrip when you need hardware. #speaker:merchant #line:post_story_hub2_pell_012
+- -> DONE
+
+=== post_story_hub2_marguerite ===
+Marguerite Okonkwo-Bell pushes her arc-shield goggles onto her brow and resets the amber aperture jig beside the furnace bench. #speaker:stage #mood:hush #line:post_story_hub2_marguerite_001
+Every overhead tracking array across the Foundry dropped power after Sector V cleared, Unit K-04. Only working sodium lamps remain online. #speaker:gaffer #line:post_story_hub2_marguerite_002
+My rigging bench now operates in purely functional mode—heat-shield alignment and chassis calibration, no further telemetry chatter. #speaker:gaffer #line:post_story_hub2_marguerite_003
+* [Confirm furnace bench #line:post_story_hub2_marguerite_004]
+    Keep the aperture jig calibrated for deep sector sweeps. #speaker:k04 #line:post_story_hub2_marguerite_005
+    ~ bump(trust_gaffer, 1)
+    Jig is zeroed and glare shutters are ready. Strictly functional bench work from now on. #speaker:gaffer #line:post_story_hub2_marguerite_006
+* [Ask about the flood-arrays #line:post_story_hub2_marguerite_007]
+    Did the ceiling tracking arrays drop offline across every Foundry bay? #speaker:k04 #line:post_story_hub2_marguerite_008
+    Every last relay went cold after Sector V. No more observation glare—just clean work lighting. #speaker:gaffer #line:post_story_hub2_marguerite_009
+* [Step off the bench #line:post_story_hub2_marguerite_010]
+    Optics hold. Moving back to the nave. #speaker:k04 #line:post_story_hub2_marguerite_011
+    Keep your visor clean, K-04. Bench stays open in purely functional mode whenever you cycle through. #speaker:gaffer #line:post_story_hub2_marguerite_012
+- -> DONE
+
+=== post_story_hub2_philippa ===
+Philippa Marrow sets her wooden ink stamp neatly beside a closed archive binder behind the armored plexiglass partition. #speaker:stage #sfx:stamp #line:post_story_hub2_philippa_001
+Continuity network syncs ceased the minute Sector V went dark, Unit K-04. My physical ledger and the terminal finally match without interference. #speaker:supervisor #line:post_story_hub2_philippa_002
+This records booth now runs purely functional—pull Foundry contracts and transit clearances whenever you deploy, no further archive debriefs. #speaker:supervisor #line:post_story_hub2_philippa_003
+* [Confirm contract board #line:post_story_hub2_philippa_004]
+    Keep the Foundry bounty sheets and clearance stamps active. #speaker:k04 #line:post_story_hub2_philippa_005
+    ~ bump(trust_supervisor, 1)
+    Ink pad is fresh and the contract board is live. Purely functional dispatch from here on. #speaker:supervisor #line:post_story_hub2_philippa_006
+* [Ask about ledger rollbacks #line:post_story_hub2_philippa_007]
+    Has Continuity attempted any overnight record rollbacks since Sector V cleared? #speaker:k04 #line:post_story_hub2_philippa_008
+    Zero uplink traffic. Whatever you clear in the Foundry stays logged in permanent ink. #speaker:supervisor #line:post_story_hub2_philippa_009
+* [Clear the terminal #line:post_story_hub2_philippa_010]
+    Clearance confirmed. Returning to the spine. #speaker:k04 #line:post_story_hub2_philippa_011
+    Terminal remains purely functional, Unit. Pull contracts whenever you are ready to deploy. #speaker:supervisor #line:post_story_hub2_philippa_012
+- -> DONE

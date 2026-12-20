@@ -36,10 +36,11 @@ function install() {
 }
 
 const args = process.argv.slice(2);
-const [cmd, arg] = args.filter((v) => v !== '--dry-run');
+const [cmd, arg] = args.filter((v) => v !== '--dry-run' && v !== '--allow-untick');
 const opts = {
   cwd: ROOT,
   dryRun: args.includes('--dry-run'),
+  preserveChecked: !args.includes('--allow-untick'),
   bdBin: join(ROOT, 'node_modules', '.bin', 'bd'),
 };
 if (cmd === 'install' && !opts.dryRun) install();

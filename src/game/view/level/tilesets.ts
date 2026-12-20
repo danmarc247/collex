@@ -1,11 +1,11 @@
 /**
- * Modular Regional Hex Tileset Registry (14 distinct visual ecosystems grounded in style-refs/).
+ * Modular Regional Hex Tileset Registry (21 visual ecosystems: 5 Sector Hubs + 15 Zones + 1 Finale, grounded in style-refs/).
  *
  * Each tileset defines its own floor treatment, stepped hex wall geometry/shader, skybox/chasm
  * backdrop, landmark projection walls, portal pattern, lighting contrast, and matched enemy
  * treatment — never just a uniform color tint swap.
  *
- * Supports `?tileset=<id>` URL override for instant inspection of any of the 14 biomes.
+ * Supports `?tileset=<id>` URL override for instant inspection of any of the 21 tilesets.
  */
 import type { Level } from '../../../sim/level/schema';
 

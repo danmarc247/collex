@@ -45,13 +45,9 @@
 .hud *::after {
   box-sizing: border-box;
 }
-.hud [hidden] {
-  display: none !important;
-}
 .hud button,
 .hud input,
-.hud select,
-.hud .dlg {
+.hud select {
   pointer-events: auto;
   font: inherit;
 }
@@ -471,10 +467,15 @@
   color: var(--ink);
   border: 1px solid #3a3d45;
   border-bottom-width: 2px;
-  padding: 6px 14px;
+  padding: 10px 18px;
+  letter-spacing: 0.14em;
   cursor: pointer;
   font-size: max(var(--font-min), 0.86em);
   border-radius: 0;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 .btn:hover {
   background: var(--concrete-2);
@@ -505,6 +506,8 @@
 
 /* ---------- dialogs ---------- */
 .dlg {
+  pointer-events: auto;
+  font: inherit;
   position: absolute;
   background: var(--night);
   border: 1px solid #3a3d45;
@@ -913,9 +916,6 @@
     transform: translateY(-1px);
   }
 }
-.hud[data-decay="high"]:not(.reduced-motion) .bar-label {
-  animation: label-jitter 2.4s steps(1) infinite;
-}
 @keyframes label-jitter {
   0%,
   92% {
@@ -926,21 +926,6 @@
   }
   97% {
     transform: translateX(-1px);
-  }
-}
-.reduced-motion *,
-.reduced-motion *::before,
-.reduced-motion *::after {
-  animation: none !important;
-  transition: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .intro-loader,
-  .hud *,
-  .hud *::before,
-  .hud *::after {
-    animation: none !important;
-    transition: none !important;
   }
 }
 
@@ -1100,14 +1085,6 @@
   color: var(--ink);
   text-shadow: none;
 }
-.btn {
-  padding: 10px 18px;
-  letter-spacing: 0.14em;
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
 .btn-big {
   padding: 14px 26px;
   font-size: 1.08em;
@@ -1257,7 +1234,7 @@
   font-size: 12px;
   line-height: 1.2;
   color: var(--amber);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
 }
 .hb-name {
   font-family: var(--font-display);
@@ -1334,6 +1311,10 @@
   color: #c8ccd4;
 }
 
+.hud[data-decay="high"]:not(.reduced-motion) .bar-label {
+  animation: label-jitter 2.4s steps(1) infinite;
+}
+
 .hud .place-name {
   font-family: var(--font-display);
   font-weight: 300;
@@ -1354,14 +1335,26 @@
   box-shadow: none;
 }
 
-.hud .bar-hp.low .bar-fill {
-  background: repeating-linear-gradient(90deg, #ff2442 0 3px, transparent 3px 5px);
-}
-
 .hud .bar-energy .bar-fill,
 .hud .bar-en .bar-fill {
   background: repeating-linear-gradient(90deg, rgba(245, 245, 247, 0.68) 0 2px, transparent 2px 4px);
   box-shadow: none;
+}
+
+.hud .bar-hp.low .bar-fill {
+  background: repeating-linear-gradient(90deg, #ff2442 0 3px, transparent 3px 5px);
+}
+
+.hud .hb-lbl,
+.hud .hb-badge {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+.hud .hb-badge {
+  background: #ff2442;
+  color: #000000;
+  padding: 0 3px;
 }
 
 .hud .hotbar-slot {
@@ -1385,19 +1378,6 @@
   color: #000000;
 }
 
-.hud .hb-key,
-.hud .hb-lbl,
-.hud .hb-badge {
-  font-family: var(--font-mono);
-  letter-spacing: 0.12em;
-}
-
-.hud .hb-badge {
-  background: #ff2442;
-  color: #000000;
-  padding: 0 3px;
-}
-
 /* Modal & Dialog panels: ref-37 diagonal monochrome ink + ref-30 black-box hairlines */
 .hud .dlg {
   background-color: #000000;
@@ -1405,6 +1385,7 @@
   border: 1px solid #3a3d45;
   box-shadow: none;
   color: #f5f5f7;
+  max-height: 88dvh;
 }
 
 .hud .dlg-title-screen {
@@ -1543,9 +1524,10 @@
   left: 24px;
   transform: none;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.86);
-  color: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #000000;
+  color: #f5f5f7;
+  border: 1px solid #ff2442;
+  box-shadow: none;
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.22em;
@@ -1553,8 +1535,9 @@
   cursor: pointer;
 }
 .hud .dbg-trigger:hover {
-  background: #ffffff;
+  background: #ff2442;
   color: #000000;
+  border-color: #ff2442;
 }
 .hud .dlg-debug {
   left: 50%;
@@ -1761,6 +1744,62 @@
   color: #18e0d0;
 }
 
+/* Utilitarian industrial menu navigation — crisp 1px monochrome hairlines */
+.hud .menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  max-width: 340px;
+  margin: 0 auto;
+}
+.hud .menu-buttons .btn {
+  position: relative;
+  text-align: left;
+  padding: 12px 18px 12px 22px;
+  border: 1px solid #3a3d45;
+  border-left: 2px solid #8c8c94;
+  background: #000000;
+  color: #f5f5f7;
+  box-shadow: none;
+  text-shadow: none;
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 110ms ease,
+    border-color 110ms ease,
+    color 110ms ease;
+}
+.hud .menu-buttons .btn:hover,
+.hud .menu-buttons .btn:focus-visible {
+  transform: translateX(4px);
+  background: #f5f5f7;
+  color: #000000;
+  border-color: #f5f5f7;
+  border-left-color: #ff2442;
+  box-shadow: none;
+}
+.hud .menu-buttons .btn-big {
+  border: 1px solid #ff2442;
+  border-left: 3px solid #ff2442;
+  background: #000000;
+  color: #f5f5f7;
+}
+.hud .menu-buttons .btn-big:hover,
+.hud .menu-buttons .btn-big:focus-visible {
+  background: #ff2442;
+  color: #000000;
+  border-color: #ff2442;
+  border-left-color: #000000;
+  box-shadow: none;
+}
+.hud:not(.reduced-motion) .btn:hover,
+.hud:not(.reduced-motion) .btn:focus-visible,
+.hud:not(.reduced-motion) .menu-buttons .btn:hover,
+.hud:not(.reduced-motion) .menu-buttons .btn:focus-visible {
+  text-shadow:
+    -1px 0 rgba(255, 36, 66, 0.55),
+    1px 0 rgba(24, 224, 208, 0.55);
+}
+
 /* ============================================================================
  * ABSTRACT SWISS-TELEMETRY INTRO LOADER (organic logarithmic fade + rotate)
  * ============================================================================ */
@@ -1910,24 +1949,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   letter-spacing: 0.22em;
 }
 
-.hud .minimap-coords {
-  background: rgba(7, 9, 12, 0.78);
-  padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.hud .dbg-trigger {
-  background: #000000;
-  border: 1px solid #ff2442;
-  color: #f5f5f7;
-  box-shadow: none;
-}
-.hud .dbg-trigger:hover {
-  background: #ff2442;
-  color: #000000;
-  border-color: #ff2442;
-}
-
 /* Brief mechanical settle on modal open (disabled under reduced-motion) */
 @keyframes collex-menu-glitch-in {
   0% {
@@ -1941,59 +1962,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 .hud:not(.reduced-motion) .dlg:not(.dlg-title-screen):not([hidden]) {
   animation: collex-menu-glitch-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Utilitarian industrial menu navigation — crisp 1px monochrome hairlines */
-.hud .menu-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--grid-gap);
-  max-width: 340px;
-  margin: 0 auto;
-}
-.hud .menu-buttons .btn {
-  position: relative;
-  text-align: left;
-  padding: 12px 18px 12px 22px;
-  border: 1px solid #3a3d45;
-  border-left: 2px solid #8c8c94;
-  background: #000000;
-  color: #f5f5f7;
-  box-shadow: none;
-  text-shadow: none;
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 110ms ease,
-    border-color 110ms ease,
-    color 110ms ease;
-}
-.hud .menu-buttons .btn:hover,
-.hud .menu-buttons .btn:focus-visible {
-  transform: translateX(4px);
-  background: #f5f5f7;
-  color: #000000;
-  border-color: #f5f5f7;
-  border-left-color: #ff2442;
-  box-shadow: none;
-  text-shadow: none;
-}
-.hud .menu-buttons .btn-big {
-  border: 1px solid #ff2442;
-  border-left: 3px solid #ff2442;
-  background: #000000;
-  color: #f5f5f7;
-}
-.hud .menu-buttons .btn-big:hover,
-.hud .menu-buttons .btn-big:focus-visible {
-  background: #ff2442;
-  color: #000000;
-  border-color: #ff2442;
-  border-left-color: #000000;
-  box-shadow: none;
-  text-shadow: none;
-}
-.hud .dlg {
-  max-height: 88dvh;
 }
 
 /* World Sector Atlas ([N]) */
@@ -2096,4 +2064,24 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   font-size: 12px;
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Global HUD utility overrides placed last to avoid !important */
+.hud.hud.hud [hidden] {
+  display: none;
+}
+.hud.reduced-motion.reduced-motion.reduced-motion *,
+.hud.reduced-motion.reduced-motion.reduced-motion *::before,
+.hud.reduced-motion.reduced-motion.reduced-motion *::after {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-loader.intro-loader,
+  .hud.hud.hud.hud *,
+  .hud.hud.hud.hud *::before,
+  .hud.hud.hud.hud *::after {
+    animation: none;
+    transition: none;
+  }
 }

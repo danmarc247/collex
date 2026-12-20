@@ -469,3 +469,54 @@ Notice the bulkhead chronometer above the shaft door still holds steady at 04:04
     All seals green. Opening the freight shaft. #speaker:k04 #line:hub_outpost2_telemetry_seal_011
     Lift armed and seal verified. Outpost II — Sodium Sanctuary is open. Watch the slag vents at the bottom of the drop, K-04. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
 - -> DONE
+
+// ---------------------------------------------------------------------------
+// POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost-04 Triad.
+// ---------------------------------------------------------------------------
+=== post_story_merchant ===
+The thermal boiler ticks evenly beside a quiet requisition rack as Pell Hargreave wipes condensation off the steel counter. #speaker:stage #mood:hush #line:post_story_merchant_001
+Sector V went quiet on every logistics channel, K-04. No more central audits, no more shift briefings—just clean hardware and ration stock. #speaker:merchant #line:post_story_merchant_002
+From here on, this counter runs purely functional: scrip, canisters, and gaskets whenever you cycle through. #speaker:merchant #line:post_story_merchant_003
+* [Check ration stock #line:post_story_merchant_004]
+    Keep the sixty-three-point-seven-degree dispenser pressurized and the rack stocked. #speaker:k04 #line:post_story_merchant_005
+    ~ bump(trust_merchant, 1)
+    Boiler stays hot and the ledger stays open. Strictly supply and requisition from this point forward. #speaker:merchant #line:post_story_merchant_006
+* [Ask about Sector V silence #line:post_story_merchant_007]
+    Any manifest traffic coming down from Sector V? #speaker:k04 #line:post_story_merchant_008
+    Dead carrier on every terminal since the Spire went dark. No dispatches, no surprises—just inventory. #speaker:merchant #line:post_story_merchant_009
+* [Open the counter #line:post_story_merchant_010]
+    Understood. Keep the counter operational. #speaker:k04 #line:post_story_merchant_011
+    Counter stays active whenever you need supplies, Unit. Purely functional from here on. #speaker:merchant #line:post_story_merchant_012
+- -> DONE
+
+=== post_story_gaffer ===
+Dr. Maren Solis parks the 400-nanometre collimator arm beside a clean stainless mat as the bay's uplink diode stays dark. #speaker:stage #mood:hush #line:post_story_gaffer_001
+The central telemetry bus dropped offline after Sector V cleared, Unit K-04. No more external diagnostic pulls or compliance logs. #speaker:solis #line:post_story_gaffer_002
+My calibration bench remains open in purely functional mode—optical alignment, seal checks, and chassis tuning whenever you deploy. #speaker:solis #line:post_story_gaffer_003
+* [Confirm bench readiness #line:post_story_gaffer_004]
+    Keep the collimator aligned and the calibration bench powered. #speaker:k04 #line:post_story_gaffer_005
+    ~ bump(trust_solis, 1)
+    Bench power is steady and tolerances are locked. Step up anytime for calibration—no further debriefs. #speaker:solis #line:post_story_gaffer_006
+* [Check local diagnostics #line:post_story_gaffer_007]
+    Are my visor logs staying isolated on this bay console? #speaker:k04 #line:post_story_gaffer_008
+    Zero uplink draw since Sector V went dark. Every stress profile stays strictly local on this bench now. #speaker:solis #line:post_story_gaffer_009
+* [Clear the bay #line:post_story_gaffer_010]
+    Bench status noted. Moving out. #speaker:k04 #line:post_story_gaffer_011
+    Purely functional maintenance from here on, K-04. Bring your chassis in whenever the seals wear. #speaker:solis #line:post_story_gaffer_012
+- -> DONE
+
+=== post_story_supervisor ===
+Vesper Kroll toggles the patch-bay bus to local standby, leaving every Sector One indicator lamp glowing steady green. #speaker:stage #sfx:click #line:post_story_supervisor_001
+Sector V is neutralized and Central's directive feed is silent, Unit K-04. There are no further operational briefings left to issue. #speaker:kroll #line:post_story_supervisor_002
+The bounty board and transit gate now run purely functional—pull contracts and deploy on your own schedule. #speaker:kroll #line:post_story_supervisor_003
+* [Confirm gate telemetry #line:post_story_supervisor_004]
+    Keep the transit interlocks and bounty board online. #speaker:k04 #line:post_story_supervisor_005
+    ~ bump(trust_kroll, 1)
+    All relay lamps are green and the board posts standard contracts. Strictly operational from here. #speaker:kroll #line:post_story_supervisor_006
+* [Ask about the bulkhead clock #line:post_story_supervisor_007]
+    Did the bulkhead chronometer start moving after Sector V went dark? #speaker:k04 #line:post_story_supervisor_008
+    Ticking forward again for the first time in cycles. No more command directives—just open transit. #speaker:kroll #line:post_story_supervisor_009
+* [Acknowledge dispatch mode #line:post_story_supervisor_010]
+    Understood. Keep the gate armed. #speaker:k04 #line:post_story_supervisor_011
+    Gate stays armed and purely functional, K-04. Pull contracts from the board whenever you deploy. #speaker:kroll #line:post_story_supervisor_012
+- -> DONE

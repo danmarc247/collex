@@ -208,7 +208,7 @@ function pickBase(rng: Rng, kind: ItemSlot, tier: Tier, opts: GenOptions): BaseD
   }
   let wc: WeaponClass | null = null;
   if (kind === 'weapon') {
-    const exoticOk = tier >= 4 || opts.allowExotic === true;
+    const exoticOk = tier >= 5 || opts.allowExotic === true;
     if (opts.weaponClass) wc = opts.weaponClass;
     else {
       const classes: WeaponClass[] = [...NORMAL_CLASSES];
@@ -216,13 +216,19 @@ function pickBase(rng: Rng, kind: ItemSlot, tier: Tier, opts: GenOptions): BaseD
       wc = rng.weighted(classes, (c) => (c === 'proptool' ? EXOTIC_WEIGHT : 1));
     }
   }
-  return rng.pick(basesFor(kind, wc, tier >= 4 || opts.allowExotic === true));
+  return rng.pick(basesFor(kind, wc, tier >= 5 || opts.allowExotic === true));
 }
 
 function pickRelic(rng: Rng, kind: ItemSlot, opts: GenOptions): RelicDef {
+  const exoticOk = opts.allowExotic === true || opts.weaponClass === 'proptool' || opts.base !== undefined;
   let list = RELICS.filter((r) => {
     const b = BASE_BY_ID.get(r.base);
-    return b !== undefined && b.kind === kind && (!opts.weaponClass || b.weaponClass === opts.weaponClass);
+    return (
+      b !== undefined &&
+      b.kind === kind &&
+      (!opts.weaponClass || b.weaponClass === opts.weaponClass) &&
+      (exoticOk || !b.exotic)
+    );
   });
   if (opts.base) {
     const forced = list.filter((r) => r.base === opts.base);
@@ -230,7 +236,10 @@ function pickRelic(rng: Rng, kind: ItemSlot, opts: GenOptions): RelicDef {
   }
   if (list.length === 0) {
     // No relic for this slot and class: fall back to any relic of the slot.
-    list = RELICS.filter((r) => BASE_BY_ID.get(r.base)?.kind === kind);
+    list = RELICS.filter((r) => {
+      const b = BASE_BY_ID.get(r.base);
+      return b !== undefined && b.kind === kind && (exoticOk || !b.exotic);
+    });
   }
   return rng.pick(list);
 }

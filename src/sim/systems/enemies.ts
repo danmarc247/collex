@@ -957,7 +957,9 @@ export function enemyStep(sim: SimInternal): void {
           }
           // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
           if (tactic) {
-            steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, reach, target === player);
+            // Stand-ins close to body-contact distance (target.r + radius) rather than holding at 0.8 * reach.
+            const steerReach = E.kind === 'standin' ? (target.r + radius) / 0.8 : reach;
+            steerChase(sim, e, i, E, S, ex, tactic, pos, target, dist, los, steerReach, target === player);
             wantX = steerOut.x;
             wantZ = steerOut.z;
             speedMul *= steerOut.speed;
@@ -1113,28 +1115,40 @@ function separate(sim: SimInternal, list: readonly Entity[], n: number, player: 
         }
       }
     }
-    if (player) {
-      const ddx = x - player.x;
-      const ddz = z - player.z;
-      const min = ri + player.r;
-      const d2 = ddx * ddx + ddz * ddz;
-      if (d2 < min * min && d2 > 1e-12) {
-        const d = Math.sqrt(d2);
-        pushX[i] = (pushX[i] as number) + (ddx / d) * (min - d);
-        pushZ[i] = (pushZ[i] as number) + (ddz / d) * (min - d);
-      }
-    }
   }
   for (let i = 0; i < n; i++) {
     const px = pushX[i] as number;
     const pz = pushZ[i] as number;
-    if (px === 0 && pz === 0) continue;
     const e = list[i] as Entity;
+    const ri = rs[i] as number;
     const pos = { x: xs[i] as number, z: zs[i] as number };
-    // Clamp so a crowd cannot fling a body through a wall in one step.
-    const len = Math.hypot(px, pz);
-    const k = len > 0.3 ? 0.3 / len : 1;
-    moveCircle(sim.nav, pos, px * k, pz * k, rs[i] as number);
-    e.set(Position, pos);
+    let moved = false;
+    if (px !== 0 || pz !== 0) {
+      // Clamp so a crowd cannot fling a body through a wall in one step.
+      const len = Math.hypot(px, pz);
+      const k = len > 0.3 ? 0.3 / len : 1;
+      moveCircle(sim.nav, pos, px * k, pz * k, ri);
+      moved = true;
+    }
+    if (player) {
+      const ddx = pos.x - player.x;
+      const ddz = pos.z - player.z;
+      const min = ri + player.r;
+      const d2 = ddx * ddx + ddz * ddz;
+      if (d2 < min * min) {
+        let ux = ddx;
+        let uz = ddz;
+        let d = Math.sqrt(d2);
+        if (d < 1e-6) {
+          ux = i % 2 === 0 ? 1 : -1;
+          uz = 0;
+          d = 1;
+        }
+        const push = min - d;
+        moveCircle(sim.nav, pos, (ux / d) * push, (uz / d) * push, ri);
+        moved = true;
+      }
+    }
+    if (moved) e.set(Position, pos);
   }
 }

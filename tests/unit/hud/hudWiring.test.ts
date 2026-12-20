@@ -842,3 +842,65 @@ describe('HUD wiring for ProvingReadout', () => {
     expect(host.querySelector('[data-testid=proving-readout]')).toBeNull();
   });
 });
+
+describe('HUD keyboard shortcuts in ?test=1 mode', () => {
+  test('pressing KeyI toggles inventory overlay in ?test=1 mode when playing and ignores form fields', () => {
+    const { body, doc } = installDom();
+    const host = new StubElement('div', doc);
+    body.append(host);
+
+    const intents: HudIntents = {
+      command: vi.fn(),
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound: vi.fn(),
+    };
+
+    const store = createHudStore();
+    const hud = createHud(host as unknown as HTMLElement, store, intents);
+
+    const dispatchKeyI = (target: unknown = body) => {
+      const ev = Object.assign(new Event('keydown', { cancelable: true }), {
+        key: 'i',
+        code: 'KeyI',
+        repeat: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+      });
+      Object.defineProperty(ev, 'target', { value: target });
+      window.dispatchEvent(ev);
+      return ev;
+    };
+
+    try {
+      const hudRoot = host.querySelector('[data-testid=hud-root]');
+      expect(hudRoot?.getAttribute('data-overlay')).toBe('none');
+
+      // Title flow: pressing I does not open inventory
+      dispatchKeyI();
+      expect(hudRoot?.getAttribute('data-overlay')).toBe('none');
+
+      // Playing flow: pressing I opens inventory even in ?test=1 mode
+      store.setState({ flow: 'playing', scene: 'hub' });
+      const openEv = dispatchKeyI();
+      expect(openEv.defaultPrevented).toBe(true);
+      expect(hudRoot?.getAttribute('data-overlay')).toBe('inventory');
+
+      // Typing inside an input field does not toggle inventory
+      const input = new StubElement('input', doc);
+      const fieldEv = dispatchKeyI(input);
+      expect(fieldEv.defaultPrevented).toBe(false);
+      expect(hudRoot?.getAttribute('data-overlay')).toBe('inventory');
+
+      // Pressing I again closes inventory
+      const closeEv = dispatchKeyI();
+      expect(closeEv.defaultPrevented).toBe(true);
+      expect(hudRoot?.getAttribute('data-overlay')).toBe('none');
+    } finally {
+      hud.dispose();
+    }
+  });
+});

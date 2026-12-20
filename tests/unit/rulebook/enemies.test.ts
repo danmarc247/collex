@@ -1185,18 +1185,17 @@ describe('Crowding and separation', () => {
     expect(dist(posOf(small), s0)).toBeGreaterThan(dist(posOf(big), b0));
   });
 
-  test.fails('Player body blocks: a stand-in walking into the standing player stops at 0.8 m between centres', () => {
+  test('Player body blocks: a stand-in walking into the standing player stops at 0.8 m between centres', () => {
     const sim = refSim();
     invulnerable(sim);
     placePlayer(sim, 12, 12);
     const e = spawn(sim, 'standin', 12, 16, { awake: true });
     let minD = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 150; i++) {
       step(sim, idle());
       minD = Math.min(minD, dist(posOf(e), playerPos(sim)));
     }
     expect(minD).toBeGreaterThanOrEqual(0.8 - 1e-6);
-    // Fails today: the stand-in holds its attack distance (about 1.4 m) and never walks to contact.
     expect(minD).toBeCloseTo(0.8, 1);
   });
 

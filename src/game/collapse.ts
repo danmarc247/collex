@@ -20,6 +20,19 @@ export const COLLAPSE = {
 
 export type CollapsePhase = 'idle' | 'running' | 'hold' | 'prompt';
 
+export interface CollapseOptions {
+  /** Called once when the collapse sequence transitions from `idle` to `running`. */
+  onEnter?: () => void;
+}
+
+/** Whether main game audio must stay paused given tab visibility and collapse phase. */
+export function shouldPauseGameAudio(
+  visibilityState: DocumentVisibilityState,
+  collapsePhase: CollapsePhase,
+): boolean {
+  return visibilityState === 'hidden' || collapsePhase !== 'idle';
+}
+
 export interface CollapseController {
   readonly phase: CollapsePhase;
   readonly elapsed: number;
@@ -82,7 +95,7 @@ function startCollapseAudio(): CollapseAudio | null {
   }
 }
 
-export function createCollapseController(): CollapseController {
+export function createCollapseController(options?: CollapseOptions): CollapseController {
   let phase: CollapsePhase = 'idle';
   let elapsed = 0;
   let audio: CollapseAudio | null = null;
@@ -117,6 +130,7 @@ export function createCollapseController(): CollapseController {
       phase = 'running';
       elapsed = 0;
       audio = startCollapseAudio();
+      options?.onEnter?.();
     },
     update(dt, camera, controls, focus) {
       if (phase === 'idle') return;
