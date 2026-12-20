@@ -12,7 +12,7 @@
   background: #000000;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  font-size: 11px;
+  font-size: 12px;
   padding: 5px 8px;
   min-width: 220px;
 }
@@ -30,7 +30,7 @@
 .hud .dbgx-empty {
   padding: 18px;
   border: 1px dashed rgba(255, 255, 255, 0.3);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.75);
 }
@@ -42,7 +42,7 @@
 }
 .hud .dbgx-chip {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -88,7 +88,7 @@
   position: relative;
   display: inline-block;
   width: 110px;
-  height: 12px;
+  height: 16px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   vertical-align: middle;
 }
@@ -100,8 +100,8 @@
 .hud .dbgx-progress-label {
   position: relative;
   display: block;
-  font-size: 9px;
-  line-height: 10px;
+  font-size: 12px;
+  line-height: 14px;
   text-align: center;
   color: #ffffff;
 }
@@ -168,7 +168,7 @@
   background: none;
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #7df6ec;
-  font-size: 10px;
+  font-size: 12px;
   padding: 0 4px;
   cursor: pointer;
 }
@@ -252,7 +252,7 @@
 .hud .dbgx-node text {
   fill: rgba(255, 255, 255, 0.75);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 12px;
   pointer-events: none;
 }
 .hud .dbgx-node {
@@ -289,7 +289,7 @@
   stroke: #7c7c82;
 }
 .hud .dbgx-file {
-  font-size: 9.5px;
+  font-size: 12px;
   padding: 0 4px;
   border-left: 3px solid currentColor;
 }
@@ -319,7 +319,7 @@
 }
 .hud .dbgx-key {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   padding: 0 4px;
   border-bottom: 2px solid;
 }
@@ -358,7 +358,7 @@
 }
 .hud .dbgx-lab-out {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   max-height: 180px;
   overflow: auto;

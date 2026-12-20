@@ -111,24 +111,44 @@ export function cancelDialogReveal(dialogEl: HTMLElement): void {
     typeof dialogEl.querySelectorAll === 'function'
       ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8)
       : [];
-  killTweens([dialogEl, title, ...buttons]);
-  if (dialogEl.style && typeof dialogEl.style.removeProperty === 'function') {
-    for (const prop of ['opacity', 'transform', 'translate', 'rotate', 'scale']) {
-      dialogEl.style.removeProperty(prop);
+  const lines =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-line'))
+      : [];
+  const choices =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-choice'))
+      : [];
+  killTweens([dialogEl, title, ...buttons, ...lines, ...choices]);
+  for (const el of [dialogEl, title, ...buttons, ...lines, ...choices]) {
+    if (el?.style && typeof el.style.removeProperty === 'function') {
+      for (const prop of ['opacity', 'transform', 'translate', 'rotate', 'scale', 'letter-spacing']) {
+        el.style.removeProperty(prop);
+      }
     }
   }
+}
+
+function isMotionReducedFor(el?: HTMLElement | null): boolean {
+  if (isReducedMotion()) return true;
+  if (el && typeof el.closest === 'function') return isReducedMotion(el);
+  return false;
 }
 
 /** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
 export function animateDialogReveal(dialogEl: HTMLElement): void {
   markUsed('gsap');
-  if (isReducedMotion()) return;
-  if (dialogEl.classList.contains('dlg-title-screen')) {
+  if (!dialogEl || isMotionReducedFor(dialogEl)) return;
+  if (dialogEl.classList?.contains('dlg-title-screen')) {
     animateTitleScreen(dialogEl);
     return;
   }
-  const title = dialogEl.querySelector<HTMLElement>('.dlg-title');
-  const buttons = Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8);
+  const title =
+    typeof dialogEl.querySelector === 'function' ? dialogEl.querySelector<HTMLElement>('.dlg-title') : null;
+  const buttons =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8)
+      : [];
 
   killTweens([dialogEl, title, ...buttons]);
   // Animate opacity only on the dialog container so CSS `transform: translate(-50%, -50%)`
@@ -138,7 +158,7 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
     { opacity: 0 },
     {
       opacity: 1,
-      duration: 0.22,
+      duration: 0.18,
       ease: 'expo.out',
       clearProps: 'opacity',
     },
@@ -150,7 +170,7 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         letterSpacing: '0.14em',
-        duration: 0.34,
+        duration: 0.24,
         ease: 'expo.out',
         clearProps: 'letterSpacing,opacity',
       },
@@ -163,9 +183,9 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         y: 0,
-        duration: 0.28,
-        stagger: 0.04,
-        ease: 'power3.out',
+        duration: 0.18,
+        stagger: 0.025,
+        ease: 'expo.out',
         clearProps: 'transform,opacity',
       },
     );
@@ -175,9 +195,15 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
 /** Staggered kinetic entrance for conversation dialogue lines and choice buttons. */
 export function animateConversationLines(dialogEl: HTMLElement): void {
   markUsed('gsap');
-  if (isReducedMotion()) return;
-  const lines = Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-line'));
-  const choices = Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-choice'));
+  if (!dialogEl || isMotionReducedFor(dialogEl)) return;
+  const lines =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-line'))
+      : [];
+  const choices =
+    typeof dialogEl.querySelectorAll === 'function'
+      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-choice'))
+      : [];
   killTweens([...lines, ...choices]);
   if (lines.length > 0) {
     gsap.fromTo(
@@ -186,9 +212,9 @@ export function animateConversationLines(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         y: 0,
-        duration: 0.34,
-        stagger: 0.09,
-        ease: 'power3.out',
+        duration: 0.2,
+        stagger: 0.04,
+        ease: 'expo.out',
         clearProps: 'transform,opacity',
       },
     );
@@ -200,10 +226,10 @@ export function animateConversationLines(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         x: 0,
-        duration: 0.28,
-        delay: Math.min(0.32, lines.length * 0.07),
-        stagger: 0.055,
-        ease: 'power3.out',
+        duration: 0.18,
+        delay: Math.min(0.14, lines.length * 0.035),
+        stagger: 0.03,
+        ease: 'expo.out',
         clearProps: 'transform,opacity',
       },
     );
@@ -251,5 +277,22 @@ export function animateStreakPulse(el: HTMLElement): void {
     el,
     { scale: 1.24, filter: 'brightness(1.35)' },
     { scale: 1, filter: 'brightness(1)', duration: 0.32, ease: 'power3.out', clearProps: 'transform,filter' },
+  );
+}
+
+/** Crisp <= 180 ms damped horizontal pulse when a disabled or unaffordable action is triggered. */
+export function animateDenialShake(el: HTMLElement): void {
+  markUsed('gsap');
+  if (!el || isMotionReducedFor(el)) return;
+  gsap.killTweensOf(el);
+  gsap.fromTo(
+    el,
+    { x: 0 },
+    {
+      keyframes: { x: [0, -4, 4, -2.5, 1.5, 0], easeEach: 'power2.out' },
+      duration: 0.16,
+      ease: 'none',
+      clearProps: 'transform',
+    },
   );
 }

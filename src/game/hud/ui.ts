@@ -1,6 +1,100 @@
 /** UI factory: buttons with sounds, aria-disabled handling and stable focus keys. */
-import { h } from './dom';
+import { createDenialShake, createRafDriver } from '../../engine/motionCounters';
+import { isReducedMotion } from '../../engine/reducedMotion';
+import { h, setAttr, toggleClass } from './dom';
 import type { HudIntents } from './state';
+
+/** Duration (ms) for visual denial feedback (`data-denied` / `.is-denied` and shake). */
+export const DENIAL_FEEDBACK_MS = 180;
+
+const denialShake = createDenialShake({ durationMs: DENIAL_FEEDBACK_MS });
+const elementKeys = new WeakMap<HTMLElement, string>();
+const clearTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const activeShakes = new Map<string, HTMLElement>();
+let nextElementId = 1;
+
+function keyFor(el: HTMLElement): string {
+  let key = elementKeys.get(el);
+  if (!key) {
+    key = `ui-deny-${nextElementId++}`;
+    elementKeys.set(el, key);
+  }
+  return key;
+}
+
+function setDenialTransform(el: HTMLElement, px: number | null): void {
+  const style = (el as { style?: CSSStyleDeclaration }).style;
+  if (!style) return;
+  if (px === null) {
+    if (typeof style.removeProperty === 'function') style.removeProperty('transform');
+    else style.transform = '';
+    return;
+  }
+  const value = `translate3d(${px.toFixed(2)}px, 0, 0)`;
+  if (typeof style.setProperty === 'function') style.setProperty('transform', value);
+  else style.transform = value;
+}
+
+function checkReducedMotion(el: HTMLElement): boolean {
+  if (typeof window === 'undefined') return true;
+  if (typeof el.closest === 'function') return isReducedMotion(el);
+  if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+    return isReducedMotion();
+  }
+  if (new URLSearchParams(window.location?.search ?? '').get('test') === '1') return true;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+const rafDriver = createRafDriver((dtMs) => {
+  denialShake.step(dtMs);
+  for (const [key, el] of [...activeShakes.entries()]) {
+    if (denialShake.isActive(key)) {
+      setDenialTransform(el, denialShake.offsetPx(key));
+    } else {
+      setDenialTransform(el, null);
+      activeShakes.delete(key);
+    }
+  }
+  return activeShakes.size > 0;
+});
+
+/**
+ * Triggers visual denial feedback (`data-denied="true"` + `.is-denied` for `180 ms`,
+ * paired with a damped horizontal shake unless reduced motion is active).
+ */
+export function triggerDenialFeedback(el: HTMLElement): void {
+  const key = keyFor(el);
+  const prevTimer = clearTimers.get(el);
+  if (prevTimer !== undefined) clearTimeout(prevTimer);
+
+  setAttr(el, 'data-denied', 'true');
+  toggleClass(el, 'is-denied', true);
+
+  const reduced = checkReducedMotion(el);
+  if (reduced) {
+    denialShake.trigger(key, { instant: true });
+    activeShakes.delete(key);
+    setDenialTransform(el, null);
+    if (activeShakes.size === 0) rafDriver.stop();
+  } else {
+    denialShake.trigger(key, { instant: false });
+    activeShakes.set(key, el);
+    setDenialTransform(el, denialShake.offsetPx(key));
+    rafDriver.start();
+  }
+
+  const timer = setTimeout(() => {
+    if (clearTimers.get(el) !== timer) return;
+    clearTimers.delete(el);
+    setAttr(el, 'data-denied', null);
+    toggleClass(el, 'is-denied', false);
+    denialShake.cancel(key);
+    activeShakes.delete(key);
+    setDenialTransform(el, null);
+    if (activeShakes.size === 0) rafDriver.stop();
+  }, DENIAL_FEEDBACK_MS);
+  clearTimers.set(el, timer);
+}
 
 export interface ButtonOpts {
   key?: string;
@@ -34,8 +128,11 @@ export function createUi(intents: HudIntents): Ui {
       });
       b.addEventListener('mouseenter', () => intents.uiSound('hover'));
       b.addEventListener('click', () => {
-        if (opts.disabled) {
+        const ariaDisabled = b.getAttribute('aria-disabled');
+        const isDisabled = ariaDisabled === 'true' || (ariaDisabled === null && opts.disabled === true);
+        if (isDisabled) {
           intents.uiSound('deny');
+          triggerDenialFeedback(b);
           return;
         }
         intents.uiSound(opts.sound ?? 'click');
