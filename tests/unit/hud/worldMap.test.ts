@@ -4,6 +4,8 @@ import {
   createWorldMap,
   formatZoneTag,
   hexCss,
+  isHubUnlocked,
+  isZoneUnlocked,
   sceneForInstallment,
   sectorDispatch,
 } from '../../../src/game/hud/worldMap';
@@ -170,7 +172,8 @@ interface FakeElement {
   removeAttribute(name: string): void;
   append(...nodes: (FakeElement | string)[]): void;
   replaceChildren(...nodes: FakeElement[]): void;
-  addEventListener(): void;
+  addEventListener(type: string, fn: () => void): void;
+  click(): void;
   focus(): void;
   closest(selector: string): FakeElement | null;
   querySelectorAll(selector: string): FakeElement[];
@@ -185,6 +188,7 @@ function installFakeDom(): void {
     children: FakeElement[] = [];
     parentElement: FakeElement | null = null;
     attrs = new Map<string, string>();
+    listeners = new Map<string, (() => void)[]>();
     style: FakeElement['style'];
     classList: FakeElement['classList'];
 
@@ -249,7 +253,14 @@ function installFakeDom(): void {
       this.children = [];
       this.append(...nodes);
     }
-    addEventListener(): void {}
+    addEventListener(type: string, fn: () => void): void {
+      const list = this.listeners.get(type) ?? [];
+      list.push(fn);
+      this.listeners.set(type, list);
+    }
+    click(): void {
+      for (const fn of this.listeners.get('click') ?? []) fn();
+    }
     focus(): void {}
     closest(selector: string): FakeElement | null {
       if (selector === '[hidden]') {
@@ -287,6 +298,12 @@ function installFakeDom(): void {
     createElement: (tag: string) => new StubElement(tag),
     querySelector: () => null,
   });
+}
+
+function installFakeWindow(initialSearch = ''): { location: { search: string } } {
+  const win = { location: { search: initialSearch } };
+  vi.stubGlobal('window', win);
+  return win;
 }
 
 describe('World Sector Atlas — deterministic Tracery telemetry dispatches', () => {
@@ -361,5 +378,183 @@ describe('World Sector Atlas — deterministic Tracery telemetry dispatches', ()
 
     const headerTitle = map.dialog.titleEl.textContent ?? '';
     expect(headerTitle).toContain('THE LEGEND TO COME // SECTOR OVERVIEW');
+  });
+});
+
+function collectText(el: FakeElement): string {
+  const parts: string[] = [];
+  if (el.textContent) parts.push(el.textContent);
+  for (const child of el.children) {
+    parts.push(collectText(child));
+  }
+  return parts.join(' ');
+}
+
+describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('defaults safely with Outpost-04 + corroded_noir unlocked and all other zones/installments [LOCKED]', () => {
+    installFakeDom();
+    const win = installFakeWindow('?seed=7');
+    const uiSound = vi.fn();
+    const map = createWorldMap({
+      command: vi.fn(),
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound,
+    });
+    map.setOpen(true);
+
+    const nodes = map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[];
+    const byTileset = new Map(nodes.map((n) => [n.getAttribute('data-tileset') ?? '', n]));
+
+    // Outpost-04 & Zone 1 (corroded_noir) are unlocked by default.
+    const outpost04 = byTileset.get('projection_sanctuary');
+    const zone1 = byTileset.get('corroded_noir');
+    const zone2 = byTileset.get('subdeck_media');
+    const zone3 = byTileset.get('cyanotype_vault');
+    const outpost2 = byTileset.get('hub_foundry');
+    const inst2Zone1 = byTileset.get('sodium_lightbox');
+    const finale = byTileset.get('wet_room_finale');
+
+    expect(outpost04?.getAttribute('data-locked')).toBe('false');
+    expect(outpost04?.hasAttribute('disabled')).toBe(false);
+    expect(zone1?.getAttribute('data-locked')).toBe('false');
+    expect(zone1?.hasAttribute('disabled')).toBe(false);
+
+    // Zone 2, Zone 3, Outpost II–V, and Installments II–V are locked and display [LOCKED].
+    for (const lockedId of [
+      'subdeck_media',
+      'cyanotype_vault',
+      'hub_foundry',
+      'sodium_lightbox',
+      'ferrofluid_forge',
+      'amber_dew',
+      'hub_gallery',
+      'bloom_gallery',
+      'hub_bleach',
+      'white_void',
+      'hub_collapse',
+      'wet_room_finale',
+    ]) {
+      const node = byTileset.get(lockedId);
+      expect(node).toBeDefined();
+      expect(node?.getAttribute('data-locked')).toBe('true');
+      expect(node?.hasAttribute('disabled')).toBe(true);
+      expect(node?.classList.contains('is-locked')).toBe(true);
+      expect(collectText(node as FakeElement)).toContain('[LOCKED]');
+    }
+
+    // Clicking a locked node must not deploy or change window.location.search.
+    zone2?.click();
+    zone3?.click();
+    outpost2?.click();
+    inst2Zone1?.click();
+    finale?.click();
+    expect(win.location.search).toBe('?seed=7');
+    expect(uiSound).toHaveBeenCalledWith('deny');
+    expect(uiSound).not.toHaveBeenCalledWith('click');
+
+    // Clicking unlocked Zone 1 deploys cleanly.
+    zone1?.click();
+    expect(uiSound).toHaveBeenCalledWith('click');
+    const deployedParams = new URLSearchParams(win.location.search);
+    expect(deployedParams.get('scene')).toBe('tenement');
+    expect(deployedParams.get('tileset')).toBe('corroded_noir');
+  });
+
+  test('unlocks Zone 2 after Zone 1, Zone 3 after Zone 2, and Outpost II only when outpost2Authorized is true', () => {
+    installFakeDom();
+    const win = installFakeWindow('?seed=7');
+    const uiSound = vi.fn();
+    const map = createWorldMap(
+      {
+        command: vi.fn(),
+        flow: vi.fn(),
+        openStation: vi.fn(),
+        toggleInventory: vi.fn(),
+        settings: vi.fn(),
+        uiSound,
+      },
+      { clearedZones: ['corroded_noir'] },
+    );
+    map.setOpen(true);
+
+    const getNode = (id: string) =>
+      (map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[]).find(
+        (n) => n.getAttribute('data-tileset') === id,
+      );
+
+    // Zone 2 unlocked, Zone 3 + Outpost II still locked.
+    expect(getNode('subdeck_media')?.getAttribute('data-locked')).toBe('false');
+    expect(getNode('cyanotype_vault')?.getAttribute('data-locked')).toBe('true');
+    expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('true');
+
+    // Clearing Zone 2 unlocks Zone 3, while Outpost II remains locked until authorized.
+    map.setCampaignState({
+      clearedZones: ['corroded_noir', 'subdeck_media'],
+      outpost2Authorized: false,
+    });
+    expect(getNode('cyanotype_vault')?.getAttribute('data-locked')).toBe('false');
+    expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('true');
+    expect(getNode('sodium_lightbox')?.getAttribute('data-locked')).toBe('true');
+
+    // Authorizing Outpost II unlocks Outpost II + Installment II Zone 1 while keeping III–V locked.
+    map.setCampaignState({
+      clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
+      outpost2Authorized: true,
+    });
+    expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('false');
+    expect(getNode('sodium_lightbox')?.getAttribute('data-locked')).toBe('false');
+    expect(getNode('ferrofluid_forge')?.getAttribute('data-locked')).toBe('true');
+    expect(getNode('hub_gallery')?.getAttribute('data-locked')).toBe('true');
+    expect(getNode('hub_bleach')?.getAttribute('data-locked')).toBe('true');
+    expect(getNode('hub_collapse')?.getAttribute('data-locked')).toBe('true');
+
+    getNode('hub_foundry')?.click();
+    const params = new URLSearchParams(win.location.search);
+    expect(params.get('scene')).toBe('hub');
+    expect(params.get('tileset')).toBe('hub_foundry');
+  });
+
+  test('preserves ?dev=1 override so all 5 Outposts and 16 Zones are unlocked for dev inspection', () => {
+    installFakeDom();
+    const win = installFakeWindow('?seed=7&dev=1');
+    const map = createWorldMap();
+    map.setOpen(true);
+
+    const nodes = map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[];
+    expect(nodes).toHaveLength(21);
+    for (const node of nodes) {
+      expect(node.getAttribute('data-locked')).toBe('false');
+      expect(node.hasAttribute('disabled')).toBe(false);
+      expect(collectText(node)).not.toContain('[LOCKED]');
+    }
+
+    const finale = nodes.find((n) => n.getAttribute('data-tileset') === 'wet_room_finale');
+    finale?.click();
+    const params = new URLSearchParams(win.location.search);
+    expect(params.get('scene')).toBe('stacks');
+    expect(params.get('tileset')).toBe('wet_room_finale');
+    expect(params.get('dev')).toBe('1');
+  });
+
+  test('pure lock helpers evaluate installment and zone progression deterministically', () => {
+    const inst1Zones: TilesetId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
+    expect(isHubUnlocked(1)).toBe(true);
+    expect(isHubUnlocked(2)).toBe(false);
+    expect(isHubUnlocked(2, { outpost2Authorized: true })).toBe(true);
+    expect(isHubUnlocked(3, { outpost2Authorized: true })).toBe(false);
+    expect(isHubUnlocked(5, {}, true)).toBe(true);
+
+    expect(isZoneUnlocked(1, 0, inst1Zones)).toBe(true);
+    expect(isZoneUnlocked(1, 1, inst1Zones)).toBe(false);
+    expect(isZoneUnlocked(1, 1, inst1Zones, { clearedZones: ['corroded_noir'] })).toBe(true);
+    expect(isZoneUnlocked(1, 2, inst1Zones, { clearedZones: ['corroded_noir'] })).toBe(false);
+    expect(isZoneUnlocked(1, 2, inst1Zones, { clearedZones: ['corroded_noir', 'subdeck_media'] })).toBe(true);
   });
 });

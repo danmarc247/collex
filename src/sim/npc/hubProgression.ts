@@ -5,8 +5,9 @@
  * Zero Three.js, zero DOM, 100% deterministic with zero randomness or wall-clock reads:
  *  - **Operator Debrief Beacons**: tracks unread Ink chapter and post-run debriefs
  *    for `pell`, `solis`, and `kroll`, driving overhead `!` markers and minimap pins.
- *  - **Telemetry & Trophy Wall**: aggregates Sector 01 wing clears (`0..5`), rare
- *    neutralizations, capstone boss defeat plaque, and fastest extraction tick count,
+ *  - **Telemetry & Trophy Wall**: aggregates Sector 01 3-zone clearance (`corroded_noir`,
+ *    `subdeck_media`, `cyanotype_vault`, `0..3`) alongside legacy wing compatibility (`0..5`),
+ *    rare neutralizations, Sector 01 boss defeat plaques, and fastest extraction tick count,
  *    validated by `HubTelemetryWallSchema`.
  *  - **Environmental Evolution**: deterministic Outpost-04 supply crate stacking,
  *    frozen bulkhead chronometer state, and post-death countermeasure rack highlights
@@ -281,6 +282,8 @@ export interface SyncDebriefProgressInput {
   readonly deaths: number;
   readonly know: number;
   readonly wingsCleared?: number;
+  readonly zonesCleared?: number;
+  readonly clearedZones?: readonly string[];
   readonly bossDefeated?: boolean;
   /** Ink chapters already seen in story state; any matching unread topic is marked read. */
   readonly seenChapters?: readonly string[];
@@ -300,6 +303,13 @@ export function syncDebriefsFromProgress(
   const deaths = Math.max(0, Math.floor(input.deaths));
   const know = Math.max(0, Math.min(100, input.know));
   const wingsCleared = Math.max(0, Math.min(SECTOR_01_TOTAL_WINGS, Math.floor(input.wingsCleared ?? 0)));
+  const explicitZoneCount = input.clearedZones
+    ? new Set(
+        input.clearedZones.filter((z): z is Sector01ZoneId =>
+          (SECTOR_01_ZONE_IDS as readonly string[]).includes(z),
+        ),
+      ).size
+    : Math.max(0, Math.min(SECTOR_01_TOTAL_ZONES, Math.floor(input.zonesCleared ?? 0)));
   const bossDefeated = Boolean(input.bossDefeated);
   const seenSet = new Set(dedupeStrings(input.seenChapters));
 
@@ -313,7 +323,7 @@ export function syncDebriefsFromProgress(
   if (runs >= 2 || deaths >= 1) {
     next = unlockOperatorDebrief(next, 'kroll', 'post_run_telemetry_sync', { runIndex: runs });
   }
-  if (wingsCleared >= 3) {
+  if (wingsCleared >= 3 || explicitZoneCount >= 2) {
     next = unlockOperatorDebrief(next, 'kroll', 'sector_01_mid_clearance', { runIndex: runs });
   }
   if (know >= 25) {
@@ -397,6 +407,41 @@ export function snapshotDebriefBeacons(state: DebriefTrackerState): DebriefBeaco
 // 2. Telemetry & Trophy Wall Aggregator
 // ---------------------------------------------------------------------------
 
+export const SECTOR_01_TOTAL_ZONES = 3;
+
+export const SECTOR_01_ZONE_IDS = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+
+export type Sector01ZoneId = (typeof SECTOR_01_ZONE_IDS)[number];
+
+export interface Sector01ZoneDescriptor {
+  readonly id: Sector01ZoneId;
+  readonly code: string;
+  readonly label: string;
+  readonly bossName: string;
+}
+
+export const SECTOR_01_ZONE_DIRECTORY: Readonly<Record<Sector01ZoneId, Sector01ZoneDescriptor>> =
+  Object.freeze({
+    corroded_noir: Object.freeze({
+      id: 'corroded_noir',
+      code: 'Z-01',
+      label: 'CORRODED NOIR',
+      bossName: 'THE RORSCHACH AUDITOR',
+    }),
+    subdeck_media: Object.freeze({
+      id: 'subdeck_media',
+      code: 'Z-02',
+      label: 'SUBDECK MEDIA',
+      bossName: 'DECK-05 SOVEREIGN',
+    }),
+    cyanotype_vault: Object.freeze({
+      id: 'cyanotype_vault',
+      code: 'Z-03',
+      label: 'CYANOTYPE VAULT',
+      bossName: 'PRUSSIAN ARCHITECT',
+    }),
+  });
+
 export const SECTOR_01_TOTAL_WINGS = 5;
 
 export const SECTOR_01_WING_IDS = [
@@ -409,14 +454,26 @@ export const SECTOR_01_WING_IDS = [
 
 export type Sector01WingId = (typeof SECTOR_01_WING_IDS)[number];
 
+const LEGACY_WING_TO_ZONE: Readonly<Record<Sector01WingId, Sector01ZoneId>> = Object.freeze({
+  wing_01_intake: 'corroded_noir',
+  wing_02_conduit: 'subdeck_media',
+  wing_03_sump: 'subdeck_media',
+  wing_04_vault: 'cyanotype_vault',
+  wing_05_capstone: 'cyanotype_vault',
+});
+
 export const HubTelemetryWallSchema = z.object({
   wingsCleared: z.number().int().min(0).max(SECTOR_01_TOTAL_WINGS),
   totalWings: z.literal(SECTOR_01_TOTAL_WINGS).default(SECTOR_01_TOTAL_WINGS),
+  zonesCleared: z.number().int().min(0).max(SECTOR_01_TOTAL_ZONES).optional(),
+  totalZones: z.literal(SECTOR_01_TOTAL_ZONES).optional(),
   raresNeutralized: z.number().int().min(0),
   bossDefeated: z.boolean(),
   fastestExtractionTicks: z.number().int().min(0).nullable(),
   clearedWingIds: z.array(z.enum(SECTOR_01_WING_IDS)).max(SECTOR_01_TOTAL_WINGS).optional(),
+  clearedZoneIds: z.array(z.enum(SECTOR_01_ZONE_IDS)).max(SECTOR_01_TOTAL_ZONES).optional(),
   wingProgressLabel: z.string().min(1).optional(),
+  zoneProgressLabel: z.string().min(1).optional(),
   rareTallyLabel: z.string().min(1).optional(),
   bossPlaqueTitle: z.string().min(1).optional(),
   fastestExtractionLabel: z.string().min(1).optional(),
@@ -427,7 +484,10 @@ export type HubTelemetryWall = z.infer<typeof HubTelemetryWallSchema>;
 export interface TelemetryWallInput {
   readonly save?: Pick<SaveData, 'run'>;
   readonly wingsCleared?: number;
+  readonly zonesCleared?: number;
   readonly clearedWingIds?: readonly Sector01WingId[];
+  readonly clearedZoneIds?: readonly Sector01ZoneId[];
+  readonly clearedZones?: readonly string[];
   readonly raresNeutralized?: number;
   readonly bossDefeated?: boolean;
   readonly fastestExtractionTicks?: number | null;
@@ -447,7 +507,72 @@ export function formatTicksAsShiftDuration(ticks: number): string {
   return `${mm}:${ss}.${cc}`;
 }
 
-function normalizeClearedWings(input: TelemetryWallInput): {
+function normalizeClearedZones(
+  input: TelemetryWallInput,
+  resolvedWingIds: readonly Sector01WingId[],
+  fallbackWingCount: number,
+): {
+  zonesCleared: number;
+  clearedZoneIds: readonly Sector01ZoneId[];
+} {
+  const explicitZoneList = input.clearedZoneIds ?? input.clearedZones;
+  if (explicitZoneList !== undefined) {
+    const validSet = new Set<Sector01ZoneId>();
+    for (const id of explicitZoneList) {
+      if ((SECTOR_01_ZONE_IDS as readonly string[]).includes(id)) {
+        validSet.add(id as Sector01ZoneId);
+      }
+    }
+    const ordered = SECTOR_01_ZONE_IDS.filter((id) => validSet.has(id));
+    const requestedCount =
+      input.zonesCleared !== undefined && Number.isFinite(input.zonesCleared)
+        ? Math.max(0, Math.min(SECTOR_01_TOTAL_ZONES, Math.floor(input.zonesCleared)))
+        : 0;
+    const count = Math.max(ordered.length, requestedCount);
+    const resolvedSet = new Set<Sector01ZoneId>(ordered);
+    for (const id of SECTOR_01_ZONE_IDS) {
+      if (resolvedSet.size >= count) break;
+      resolvedSet.add(id);
+    }
+    const resolved = SECTOR_01_ZONE_IDS.filter((id) => resolvedSet.has(id));
+    return {
+      zonesCleared: resolved.length,
+      clearedZoneIds: Object.freeze(resolved),
+    };
+  }
+
+  if (input.zonesCleared !== undefined) {
+    const finiteCount = Number.isFinite(input.zonesCleared) ? Math.floor(input.zonesCleared) : 0;
+    const clamped = Math.max(0, Math.min(SECTOR_01_TOTAL_ZONES, finiteCount));
+    return {
+      zonesCleared: clamped,
+      clearedZoneIds: Object.freeze(SECTOR_01_ZONE_IDS.slice(0, clamped)),
+    };
+  }
+
+  if (input.clearedWingIds !== undefined) {
+    const mappedSet = new Set<Sector01ZoneId>();
+    for (const wid of resolvedWingIds) {
+      mappedSet.add(LEGACY_WING_TO_ZONE[wid]);
+    }
+    const resolved = SECTOR_01_ZONE_IDS.filter((id) => mappedSet.has(id));
+    return {
+      zonesCleared: resolved.length,
+      clearedZoneIds: Object.freeze(resolved),
+    };
+  }
+
+  const clamped = Math.max(0, Math.min(SECTOR_01_TOTAL_ZONES, fallbackWingCount));
+  return {
+    zonesCleared: clamped,
+    clearedZoneIds: Object.freeze(SECTOR_01_ZONE_IDS.slice(0, clamped)),
+  };
+}
+
+function normalizeClearedWings(
+  input: TelemetryWallInput,
+  fallbackZoneCount?: number,
+): {
   wingsCleared: number;
   clearedWingIds: readonly Sector01WingId[];
 } {
@@ -475,7 +600,7 @@ function normalizeClearedWings(input: TelemetryWallInput): {
     };
   }
 
-  const rawCount = input.wingsCleared ?? input.save?.run.sectorsCleared ?? 0;
+  const rawCount = input.wingsCleared ?? fallbackZoneCount ?? input.save?.run.sectorsCleared ?? 0;
   const finiteCount = Number.isFinite(rawCount) ? Math.floor(rawCount) : 0;
   const clamped = Math.max(0, Math.min(SECTOR_01_TOTAL_WINGS, finiteCount));
   return {
@@ -508,7 +633,14 @@ function resolveFastestTicks(
  * deeply frozen Telemetry & Trophy Wall snapshot.
  */
 export function aggregateTelemetryWall(input: TelemetryWallInput): Readonly<HubTelemetryWall> {
-  const { wingsCleared, clearedWingIds } = normalizeClearedWings(input);
+  const hasExplicitZones =
+    input.clearedZoneIds !== undefined ||
+    input.clearedZones !== undefined ||
+    input.zonesCleared !== undefined;
+  const preliminaryZones = hasExplicitZones ? normalizeClearedZones(input, [], 0) : null;
+  const { wingsCleared, clearedWingIds } = normalizeClearedWings(input, preliminaryZones?.zonesCleared);
+  const { zonesCleared, clearedZoneIds } =
+    preliminaryZones ?? normalizeClearedZones(input, clearedWingIds, wingsCleared);
   const rawRares = input.raresNeutralized ?? 0;
   const raresNeutralized = Number.isFinite(rawRares) ? Math.max(0, Math.floor(rawRares)) : 0;
   const bossDefeated = Boolean(input.bossDefeated);
@@ -520,15 +652,19 @@ export function aggregateTelemetryWall(input: TelemetryWallInput): Readonly<HubT
   const wall = HubTelemetryWallSchema.parse({
     wingsCleared,
     totalWings: SECTOR_01_TOTAL_WINGS,
+    zonesCleared,
+    totalZones: SECTOR_01_TOTAL_ZONES,
     raresNeutralized,
     bossDefeated,
     fastestExtractionTicks,
     clearedWingIds: [...clearedWingIds],
+    clearedZoneIds: [...clearedZoneIds],
     wingProgressLabel: `SECTOR 01 // ${wingsCleared}/${SECTOR_01_TOTAL_WINGS} WINGS CLEARED`,
+    zoneProgressLabel: `SECTOR 01 // ${zonesCleared}/${SECTOR_01_TOTAL_ZONES} ZONES CLEARED`,
     rareTallyLabel: `RARES NEUTRALIZED // ${String(raresNeutralized).padStart(2, '0')}`,
     bossPlaqueTitle: bossDefeated
-      ? 'CAPSTONE PLAQUE // SECTOR 01 WARDEN NEUTRALIZED'
-      : 'CAPSTONE PLAQUE // SECTOR 01 WARDEN UNCLEARED',
+      ? 'SECTOR 01 PLAQUES // ALL 3 ZONE BOSSES NEUTRALIZED'
+      : 'SECTOR 01 PLAQUES // SECTOR 01 BOSSES UNCLEARED',
     fastestExtractionLabel:
       fastestExtractionTicks !== null
         ? `FASTEST EXTRACTION // ${fastestExtractionTicks} TICKS (${formatTicksAsShiftDuration(fastestExtractionTicks)})`
@@ -538,11 +674,15 @@ export function aggregateTelemetryWall(input: TelemetryWallInput): Readonly<HubT
   if (wall.clearedWingIds) {
     Object.freeze(wall.clearedWingIds);
   }
+  if (wall.clearedZoneIds) {
+    Object.freeze(wall.clearedZoneIds);
+  }
   return Object.freeze(wall);
 }
 
 export interface ExtractionRunUpdate {
   readonly clearedWingId?: Sector01WingId;
+  readonly clearedZoneId?: Sector01ZoneId;
   readonly raresNeutralizedDelta?: number;
   readonly bossDefeated?: boolean;
   readonly extractionTicks?: number | null;
@@ -558,10 +698,17 @@ export function recordExtractionRun(
 ): Readonly<HubTelemetryWall> {
   const priorWings = wall.clearedWingIds ?? SECTOR_01_WING_IDS.slice(0, wall.wingsCleared);
   const nextWingIds = update.clearedWingId ? [...priorWings, update.clearedWingId] : [...priorWings];
+  const priorZones =
+    wall.clearedZoneIds ??
+    SECTOR_01_ZONE_IDS.slice(0, wall.zonesCleared ?? Math.min(SECTOR_01_TOTAL_ZONES, wall.wingsCleared));
+  const mappedFromWing = update.clearedWingId ? LEGACY_WING_TO_ZONE[update.clearedWingId] : undefined;
+  const addedZone = update.clearedZoneId ?? mappedFromWing;
+  const nextZoneIds = addedZone ? [...priorZones, addedZone] : [...priorZones];
   const deltaRares = Math.max(0, Math.floor(update.raresNeutralizedDelta ?? 0));
 
   return aggregateTelemetryWall({
-    clearedWingIds: nextWingIds,
+    clearedWingIds: update.clearedWingId || priorWings.length > 0 ? nextWingIds : undefined,
+    clearedZoneIds: nextZoneIds,
     raresNeutralized: wall.raresNeutralized + deltaRares,
     bossDefeated: wall.bossDefeated || Boolean(update.bossDefeated),
     fastestExtractionTicks: resolveFastestTicks(wall.fastestExtractionTicks, [

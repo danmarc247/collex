@@ -2,9 +2,11 @@
  * Read-only Outpost-04 Telemetry & Trophy Wall HUD Panel (`src/game/hud/telemetryWallPanel.ts`).
  *
  * Swiss-brutalist accessible modal (`role="dialog"`) displaying:
- *  1. Sector 01 5-Wing Clearance Matrix (`0/5..5/5` nodes with CLEARED / LOCKED badges)
- *  2. Neutralized Rares counter, Capstone Boss (`VULC-9 SLAG CONSTRUCT`) defeat plaque
- *     (`PENDING` vs `NEUTRALIZED`), and Fastest Extraction duration (`formatTicksAsShiftDuration`)
+ *  1. Sector 01 3-Zone Clearance Matrix (`0/3..3/3` nodes for `Corroded Noir`,
+ *     `Subdeck Media`, `Cyanotype Vault` with CLEARED / LOCKED badges)
+ *  2. Neutralized Rares counter, Sector 01 Zone Boss Plaques (`THE RORSCHACH AUDITOR`,
+ *     `DECK-05 SOVEREIGN`, `PRUSSIAN ARCHITECT`) (`PENDING` vs `NEUTRALIZED`), and
+ *     Fastest Extraction duration (`formatTicksAsShiftDuration`)
  *  3. Active Operator Debrief Status (`Pell`, `Solis`, `Kroll` with `!` unread indicators)
  *  4. Accessible Close button emitting `onClose()` (plus Escape dismissal & Tab trapping)
  *
@@ -17,48 +19,38 @@ import {
   HUB_OPERATOR_IDS,
   type HubOperatorId,
   type HubTelemetryWall,
-  SECTOR_01_TOTAL_WINGS,
-  SECTOR_01_WING_IDS,
-  type Sector01WingId,
+  SECTOR_01_TOTAL_ZONES,
+  SECTOR_01_ZONE_IDS,
+  type Sector01ZoneId,
+  SECTOR_01_ZONE_DIRECTORY as SIM_SECTOR_01_ZONE_DIRECTORY,
 } from '../../sim/npc/hubProgression';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from './dom';
 
-export const TELEMETRY_WALL_BOSS_NAME = 'VULC-9 SLAG CONSTRUCT';
+export const TELEMETRY_WALL_BOSS_NAMES = Object.freeze([
+  'THE RORSCHACH AUDITOR',
+  'DECK-05 SOVEREIGN',
+  'PRUSSIAN ARCHITECT',
+] as const);
 
-export interface TelemetryWallWingMeta {
-  readonly id: Sector01WingId;
+export const TELEMETRY_WALL_BOSS_NAME = TELEMETRY_WALL_BOSS_NAMES.join(' · ');
+
+export interface TelemetryWallZoneMeta {
+  readonly id: Sector01ZoneId;
   readonly code: string;
   readonly label: string;
+  readonly bossName: string;
 }
 
-export const SECTOR_01_WING_DIRECTORY: Readonly<Record<Sector01WingId, TelemetryWallWingMeta>> =
-  Object.freeze({
-    wing_01_intake: Object.freeze({
-      id: 'wing_01_intake',
-      code: 'W-01',
-      label: 'INTAKE MANIFOLD',
-    }),
-    wing_02_conduit: Object.freeze({
-      id: 'wing_02_conduit',
-      code: 'W-02',
-      label: 'CONDUIT SPINE',
-    }),
-    wing_03_sump: Object.freeze({
-      id: 'wing_03_sump',
-      code: 'W-03',
-      label: 'THERMAL SUMP',
-    }),
-    wing_04_vault: Object.freeze({
-      id: 'wing_04_vault',
-      code: 'W-04',
-      label: 'CONTAINMENT VAULT',
-    }),
-    wing_05_capstone: Object.freeze({
-      id: 'wing_05_capstone',
-      code: 'W-05',
-      label: 'CAPSTONE CORE',
-    }),
-  });
+export const SECTOR_01_ZONE_DIRECTORY: Readonly<Record<Sector01ZoneId, TelemetryWallZoneMeta>> =
+  SIM_SECTOR_01_ZONE_DIRECTORY;
+
+const LEGACY_WING_TO_ZONE: Readonly<Record<string, Sector01ZoneId>> = Object.freeze({
+  wing_01_intake: 'corroded_noir',
+  wing_02_conduit: 'subdeck_media',
+  wing_03_sump: 'subdeck_media',
+  wing_04_vault: 'cyanotype_vault',
+  wing_05_capstone: 'cyanotype_vault',
+});
 
 export interface TelemetryWallPanelOptions {
   readonly onClose?: () => void;
@@ -396,6 +388,57 @@ const TELEMETRY_WALL_CSS = `
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+.twp-boss-roster {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+.twp-boss-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  background: #111216;
+  border: 1px solid #3a3d45;
+  border-left: 3px solid #6b1d29;
+}
+.twp-boss-entry.is-neutralized {
+  background: #071918;
+  border-color: #1b6660;
+  border-left-color: #18e0d0;
+}
+.twp-boss-entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.twp-boss-entry-zone {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #b4b4be;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.twp-boss-entry-badge {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd6dc;
+}
+.twp-boss-entry.is-neutralized .twp-boss-entry-badge {
+  color: #18e0d0;
+}
+.twp-boss-entry-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
 .twp-debrief-list {
   margin: 0;
   padding: 0;
@@ -487,10 +530,16 @@ const TELEMETRY_WALL_CSS = `
 }
 `;
 
-interface WingNodeRef {
-  readonly id: Sector01WingId;
+interface ZoneNodeRef {
+  readonly id: Sector01ZoneId;
   readonly root: HTMLElement;
   readonly badge: HTMLElement;
+}
+
+interface BossEntryRef {
+  readonly id: Sector01ZoneId;
+  readonly root: HTMLElement;
+  readonly status: HTMLElement;
 }
 
 interface DebriefRowRef {
@@ -532,22 +581,28 @@ function mountScopedStyle(fallbackRoot?: HTMLElement | null): HTMLStyleElement |
   return styleEl;
 }
 
-function resolveClearedWingSet(wall: HubTelemetryWall | null | undefined): Set<Sector01WingId> {
-  const cleared = new Set<Sector01WingId>();
+function resolveClearedZoneSet(wall: HubTelemetryWall | null | undefined): Set<Sector01ZoneId> {
+  const cleared = new Set<Sector01ZoneId>();
   if (!wall) return cleared;
 
-  if (Array.isArray(wall.clearedWingIds) && wall.clearedWingIds.length > 0) {
-    for (const id of wall.clearedWingIds) {
-      if ((SECTOR_01_WING_IDS as readonly string[]).includes(id)) {
+  if (Array.isArray(wall.clearedZoneIds) && wall.clearedZoneIds.length > 0) {
+    for (const id of wall.clearedZoneIds) {
+      if ((SECTOR_01_ZONE_IDS as readonly string[]).includes(id)) {
         cleared.add(id);
       }
     }
+  } else if (Array.isArray(wall.clearedWingIds) && wall.clearedWingIds.length > 0) {
+    for (const wid of wall.clearedWingIds) {
+      const mapped = LEGACY_WING_TO_ZONE[wid];
+      if (mapped) cleared.add(mapped);
+    }
   }
 
-  const targetCount = Number.isFinite(wall.wingsCleared)
-    ? Math.max(0, Math.min(SECTOR_01_TOTAL_WINGS, Math.floor(wall.wingsCleared)))
+  const rawCount = wall.zonesCleared ?? wall.wingsCleared;
+  const targetCount = Number.isFinite(rawCount)
+    ? Math.max(0, Math.min(SECTOR_01_TOTAL_ZONES, Math.floor(rawCount)))
     : 0;
-  for (const id of SECTOR_01_WING_IDS) {
+  for (const id of SECTOR_01_ZONE_IDS) {
     if (cleared.size >= targetCount) break;
     cleared.add(id);
   }
@@ -598,32 +653,32 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     h('div', { class: 'twp-actions' }, h('span', { class: 'twp-mode-tag', text: 'READ-ONLY' }), closeBtn),
   );
 
-  // 1. Sector 01 5-Wing Clearance Matrix
+  // 1. Sector 01 3-Zone Clearance Matrix
   const wingSummaryEl = h('span', {
     class: 'twp-section-summary',
     'data-testid': 'telemetry-wall-wings-summary',
-    text: `0/${SECTOR_01_TOTAL_WINGS} CLEARED`,
+    text: `0/${SECTOR_01_TOTAL_ZONES} CLEARED`,
   });
 
-  const wingNodes: WingNodeRef[] = SECTOR_01_WING_IDS.map((wingId) => {
-    const meta = SECTOR_01_WING_DIRECTORY[wingId];
+  const zoneNodes: ZoneNodeRef[] = SECTOR_01_ZONE_IDS.map((zoneId) => {
+    const meta = SECTOR_01_ZONE_DIRECTORY[zoneId];
     const badge = h('span', {
       class: 'twp-wing-badge',
-      'data-testid': `telemetry-wall-wing-badge-${wingId}`,
+      'data-testid': `telemetry-wall-zone-badge-${zoneId}`,
       text: '[--] LOCKED',
     });
     const node = h(
       'li',
       {
         class: 'twp-wing-node is-locked',
-        'data-testid': `telemetry-wall-wing-${wingId}`,
-        'data-wing-id': wingId,
+        'data-testid': `telemetry-wall-zone-${zoneId}`,
+        'data-zone-id': zoneId,
         'data-cleared': 'false',
       },
       h('div', { class: 'twp-wing-top' }, h('span', { class: 'twp-wing-code', text: meta.code }), badge),
       h('div', { class: 'twp-wing-name', text: meta.label }),
     );
-    return { id: wingId, root: node, badge };
+    return { id: zoneId, root: node, badge };
   });
 
   const wingsSection = h(
@@ -642,7 +697,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     h(
       'ul',
       { class: 'twp-wing-grid', 'data-testid': 'telemetry-wall-wings' },
-      ...wingNodes.map((n) => n.root),
+      ...zoneNodes.map((n) => n.root),
     ),
   );
 
@@ -691,7 +746,31 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
   const bossDetailEl = h('div', {
     class: 'twp-boss-detail',
     'data-testid': 'telemetry-wall-boss-detail',
-    text: 'SECTOR 01 CAPSTONE PLAQUE // CONTAINMENT UNCLEARED',
+    text: 'SECTOR 01 BOSS PLAQUES // CONTAINMENT UNCLEARED',
+  });
+  const bossEntries: BossEntryRef[] = SECTOR_01_ZONE_IDS.map((zoneId) => {
+    const meta = SECTOR_01_ZONE_DIRECTORY[zoneId];
+    const status = h('span', {
+      class: 'twp-boss-entry-badge',
+      'data-testid': `telemetry-wall-boss-status-${zoneId}`,
+      text: 'PENDING',
+    });
+    const entry = h(
+      'li',
+      {
+        class: 'twp-boss-entry is-pending',
+        'data-testid': `telemetry-wall-boss-${zoneId}`,
+        'data-defeated': 'false',
+      },
+      h(
+        'div',
+        { class: 'twp-boss-entry-top' },
+        h('span', { class: 'twp-boss-entry-zone', text: `${meta.code} · ${meta.label}` }),
+        status,
+      ),
+      h('div', { class: 'twp-boss-entry-name', text: meta.bossName }),
+    );
+    return { id: zoneId, root: entry, status };
   });
   const bossPlaqueEl = h(
     'div',
@@ -703,11 +782,16 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     h(
       'div',
       { class: 'twp-boss-top' },
-      h('span', { class: 'twp-boss-kicker', text: 'CAPSTONE BOSS PLAQUE' }),
+      h('span', { class: 'twp-boss-kicker', text: 'SECTOR 01 BOSS PLAQUES' }),
       bossStatusEl,
     ),
     bossNameEl,
     bossDetailEl,
+    h(
+      'ul',
+      { class: 'twp-boss-roster', 'data-testid': 'telemetry-wall-boss-roster' },
+      ...bossEntries.map((b) => b.root),
+    ),
   );
 
   const metricsSection = h(
@@ -855,13 +939,14 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
   function update(wall: HubTelemetryWall | null | undefined, debriefs?: DebriefBeaconsSnapshot | null): void {
     if (disposed) return;
 
-    // 1. Wing Clearance Matrix
-    const clearedSet = resolveClearedWingSet(wall);
+    // 1. Sector 01 3-Zone Clearance Matrix
+    const clearedSet = resolveClearedZoneSet(wall);
     const clearedCount = clearedSet.size;
-    setText(wingSummaryEl, `${clearedCount}/${SECTOR_01_TOTAL_WINGS} CLEARED`);
+    setText(wingSummaryEl, `${clearedCount}/${SECTOR_01_TOTAL_ZONES} CLEARED`);
     setAttr(el, 'data-wings-cleared', String(clearedCount));
+    setAttr(el, 'data-zones-cleared', String(clearedCount));
 
-    for (const node of wingNodes) {
+    for (const node of zoneNodes) {
       const isCleared = clearedSet.has(node.id);
       toggleClass(node.root, 'is-cleared', isCleared);
       toggleClass(node.root, 'is-locked', !isCleared);
@@ -869,7 +954,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
       setText(node.badge, isCleared ? '[OK] CLEARED' : '[--] LOCKED');
     }
 
-    // 2. Rares, Fastest Extraction, Capstone Boss Plaque
+    // 2. Rares, Fastest Extraction, Sector 01 Zone Boss Plaques
     setText(raresValueEl, formatRaresValue(wall?.raresNeutralized));
 
     const ticks = wall?.fastestExtractionTicks;
@@ -891,9 +976,16 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     setText(
       bossDetailEl,
       bossDefeated
-        ? 'SECTOR 01 CAPSTONE PLAQUE // PERMANENT RECORD LOGGED'
-        : 'SECTOR 01 CAPSTONE PLAQUE // CONTAINMENT UNCLEARED',
+        ? 'SECTOR 01 BOSS PLAQUES // PERMANENT RECORD LOGGED'
+        : 'SECTOR 01 BOSS PLAQUES // CONTAINMENT UNCLEARED',
     );
+    for (const entry of bossEntries) {
+      const zoneDefeated = bossDefeated || clearedSet.has(entry.id);
+      toggleClass(entry.root, 'is-neutralized', zoneDefeated);
+      toggleClass(entry.root, 'is-pending', !zoneDefeated);
+      setAttr(entry.root, 'data-defeated', zoneDefeated ? 'true' : 'false');
+      setText(entry.status, zoneDefeated ? 'NEUTRALIZED' : 'PENDING');
+    }
 
     // 3. Operator Debrief Status (`pell`, `solis`, `kroll`)
     let totalUnread = 0;

@@ -10,7 +10,9 @@ import {
   HUB_ROTUNDA_CELL,
   HUB_WING_SPECS,
   MAX_HUB_LANDMARKS_DRAW_CALLS,
+  SECTOR_01_DIORAMA_ZONES,
   SECTOR_01_WING_COUNT,
+  SECTOR_01_ZONE_COUNT,
 } from '../../../src/game/view/level/hubLandmarks';
 import { buildHub } from '../../../src/sim/level/hub';
 import { PROVING_BAY_CONSTANTS } from '../../../src/sim/systems/provingBay';
@@ -190,9 +192,22 @@ describe('hubLandmarks — GAME.md conduit colors & Outpost-04 spatial routing',
 });
 
 describe('hubLandmarks — Sector 01 Tactical Hologram Diorama sync & zero-allocation discipline', () => {
-  test('lights up 0..5 wing nodes as wingsCleared advances and shifts boss core when bossDefeated', () => {
+  test('lights up 0..3 canonical Sector 1 Zone nodes as clearance advances and shifts boss core when bossDefeated', () => {
     const rig = createHubLandmarksRig();
     const rotundaWorld = cellToWorld(HUB_ROTUNDA_CELL.x, HUB_ROTUNDA_CELL.z);
+
+    expect(SECTOR_01_ZONE_COUNT).toBe(3);
+    expect(SECTOR_01_WING_COUNT).toBe(3);
+    expect(SECTOR_01_DIORAMA_ZONES.map((z) => z.label)).toEqual([
+      'Corroded Noir',
+      'Subdeck Media',
+      'Cyanotype Vault',
+    ]);
+    expect(rig.dioramaWingNodesMesh.userData.zoneIds).toEqual([
+      'corroded_noir',
+      'subdeck_media',
+      'cyanotype_vault',
+    ]);
 
     expect(rig.dioramaGroup.position.x).toBeCloseTo(rotundaWorld.x + HUB_DIORAMA_WORLD_OFFSET.x, 5);
     expect(rig.dioramaGroup.position.z).toBeCloseTo(rotundaWorld.z + HUB_DIORAMA_WORLD_OFFSET.z, 5);
@@ -209,10 +224,11 @@ describe('hubLandmarks — Sector 01 Tactical Hologram Diorama sync & zero-alloc
     const tmpColor = new THREE.Color();
     const bossMat = rig.dioramaBossCoreMesh.material as THREE.MeshBasicNodeMaterial;
 
-    // Step through 0..5 cleared wings with boss still active
-    for (let cleared = 0; cleared <= 5; cleared++) {
+    // Step through 0..3 cleared Sector 1 zones with boss still active
+    for (let cleared = 0; cleared <= SECTOR_01_WING_COUNT; cleared++) {
       rig.syncDiorama(cleared, false, 1 / 60);
       expect(rig.dioramaGroup.userData.wingsCleared).toBe(cleared);
+      expect(rig.dioramaGroup.userData.zonesCleared).toBe(cleared);
       expect(rig.dioramaWingNodesMesh.userData.litCount).toBe(cleared);
       expect(rig.dioramaBossCoreMesh.userData.bossDefeated).toBe(false);
       expect(bossMat.color.getHex()).toBe(HUB_CONDUIT_COLORS.provingBay);
@@ -229,16 +245,16 @@ describe('hubLandmarks — Sector 01 Tactical Hologram Diorama sync & zero-alloc
       }
     }
 
-    // Clamps out-of-range wing counts safely
+    // Clamps out-of-range zone counts safely
     rig.syncDiorama(-3, false, 1 / 60);
     expect(rig.dioramaGroup.userData.wingsCleared).toBe(0);
     rig.syncDiorama(99, false, 1 / 60);
-    expect(rig.dioramaGroup.userData.wingsCleared).toBe(5);
+    expect(rig.dioramaGroup.userData.wingsCleared).toBe(3);
     rig.syncDiorama(Number.NaN, false, Number.NaN);
     expect(rig.dioramaGroup.userData.wingsCleared).toBe(0);
 
     // Boss defeated shifts boss core indicator from crimson threat to cyan neutralized
-    rig.syncDiorama(5, true, 1 / 60);
+    rig.syncDiorama(3, true, 1 / 60);
     expect(rig.dioramaGroup.userData.bossDefeated).toBe(true);
     expect(rig.dioramaBossCoreMesh.userData.bossDefeated).toBe(true);
     expect(bossMat.color.getHex()).toBe(HUB_CONDUIT_COLORS.warpGate);
@@ -266,7 +282,7 @@ describe('hubLandmarks — Sector 01 Tactical Hologram Diorama sync & zero-alloc
     const geoDisposeSpy = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
 
     for (let frame = 0; frame < 300; frame++) {
-      rig.syncDiorama(frame % 6, frame > 150, 1 / 60);
+      rig.syncDiorama(frame % (SECTOR_01_WING_COUNT + 1), frame > 150, 1 / 60);
     }
 
     expect(addSpy).not.toHaveBeenCalled();

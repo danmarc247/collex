@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createTelemetryWallPanel, TELEMETRY_WALL_BOSS_NAME } from '../../../src/game/hud/telemetryWallPanel';
+import {
+  createTelemetryWallPanel,
+  TELEMETRY_WALL_BOSS_NAME,
+  TELEMETRY_WALL_BOSS_NAMES,
+} from '../../../src/game/hud/telemetryWallPanel';
 import {
   aggregateTelemetryWall,
   clearOperatorDebrief,
@@ -8,7 +12,8 @@ import {
   HUB_OPERATOR_DIRECTORY,
   HUB_OPERATOR_IDS,
   recordExtractionRun,
-  SECTOR_01_WING_IDS,
+  SECTOR_01_ZONE_DIRECTORY,
+  SECTOR_01_ZONE_IDS,
   snapshotDebriefBeacons,
   syncDebriefsFromProgress,
 } from '../../../src/sim/npc/hubProgression';
@@ -297,53 +302,53 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     expect(body.querySelectorAll('[data-testid=telemetry-wall-style]')).toHaveLength(0);
   });
 
-  test('renders 5-wing Sector 01 clearance matrix from 0/5 through 5/5 with cleared and locked badges', () => {
+  test('renders 3-zone Sector 01 clearance matrix from 0/3 through 3/3 with cleared and locked badges', () => {
     const { body } = installDom();
     const panel = createTelemetryWallPanel({ onClose: () => {}, root: body as unknown as HTMLElement });
     const el = panel.el as unknown as StubElement;
 
     const summary = () => el.querySelector('[data-testid=telemetry-wall-wings-summary]')?.textContent;
-    const wingEl = (id: (typeof SECTOR_01_WING_IDS)[number]) =>
-      el.querySelector(`[data-testid=telemetry-wall-wing-${id}]`);
-    const wingBadge = (id: (typeof SECTOR_01_WING_IDS)[number]) =>
-      el.querySelector(`[data-testid=telemetry-wall-wing-badge-${id}]`)?.textContent;
+    const zoneEl = (id: (typeof SECTOR_01_ZONE_IDS)[number]) =>
+      el.querySelector(`[data-testid=telemetry-wall-zone-${id}]`);
+    const zoneBadge = (id: (typeof SECTOR_01_ZONE_IDS)[number]) =>
+      el.querySelector(`[data-testid=telemetry-wall-zone-badge-${id}]`)?.textContent;
 
-    // 0/5 default
-    panel.update(aggregateTelemetryWall({ wingsCleared: 0 }));
-    expect(summary()).toBe('0/5 CLEARED');
-    for (const id of SECTOR_01_WING_IDS) {
-      expect(wingEl(id)?.getAttribute('data-cleared')).toBe('false');
-      expect(wingBadge(id)).toBe('[--] LOCKED');
+    // 0/3 default
+    panel.update(aggregateTelemetryWall({ zonesCleared: 0 }));
+    expect(summary()).toBe('0/3 CLEARED');
+    for (const id of SECTOR_01_ZONE_IDS) {
+      expect(zoneEl(id)?.getAttribute('data-cleared')).toBe('false');
+      expect(zoneBadge(id)).toBe('[--] LOCKED');
+      expect(collectAllText(zoneEl(id) as StubElement)).toContain(SECTOR_01_ZONE_DIRECTORY[id].label);
     }
 
-    // 3/5 non-contiguous explicit wing clears
+    // 2/3 non-contiguous explicit zone clears
     panel.update(
       aggregateTelemetryWall({
-        clearedWingIds: ['wing_01_intake', 'wing_03_sump', 'wing_05_capstone'],
+        clearedZoneIds: ['corroded_noir', 'cyanotype_vault'],
       }),
     );
-    expect(summary()).toBe('3/5 CLEARED');
-    expect(wingEl('wing_01_intake')?.getAttribute('data-cleared')).toBe('true');
-    expect(wingBadge('wing_01_intake')).toBe('[OK] CLEARED');
-    expect(wingEl('wing_02_conduit')?.getAttribute('data-cleared')).toBe('false');
-    expect(wingBadge('wing_02_conduit')).toBe('[--] LOCKED');
-    expect(wingEl('wing_03_sump')?.getAttribute('data-cleared')).toBe('true');
-    expect(wingEl('wing_04_vault')?.getAttribute('data-cleared')).toBe('false');
-    expect(wingEl('wing_05_capstone')?.getAttribute('data-cleared')).toBe('true');
+    expect(summary()).toBe('2/3 CLEARED');
+    expect(zoneEl('corroded_noir')?.getAttribute('data-cleared')).toBe('true');
+    expect(zoneBadge('corroded_noir')).toBe('[OK] CLEARED');
+    expect(zoneEl('subdeck_media')?.getAttribute('data-cleared')).toBe('false');
+    expect(zoneBadge('subdeck_media')).toBe('[--] LOCKED');
+    expect(zoneEl('cyanotype_vault')?.getAttribute('data-cleared')).toBe('true');
+    expect(zoneBadge('cyanotype_vault')).toBe('[OK] CLEARED');
 
-    // 5/5 full clear
-    panel.update(aggregateTelemetryWall({ wingsCleared: 5 }));
-    expect(summary()).toBe('5/5 CLEARED');
-    for (const id of SECTOR_01_WING_IDS) {
-      expect(wingEl(id)?.getAttribute('data-cleared')).toBe('true');
-      expect(wingEl(id)?.classList.contains('is-cleared')).toBe(true);
-      expect(wingBadge(id)).toBe('[OK] CLEARED');
+    // 3/3 full clear
+    panel.update(aggregateTelemetryWall({ zonesCleared: 3 }));
+    expect(summary()).toBe('3/3 CLEARED');
+    for (const id of SECTOR_01_ZONE_IDS) {
+      expect(zoneEl(id)?.getAttribute('data-cleared')).toBe('true');
+      expect(zoneEl(id)?.classList.contains('is-cleared')).toBe(true);
+      expect(zoneBadge(id)).toBe('[OK] CLEARED');
     }
 
     panel.dispose();
   });
 
-  test('renders neutralized rares, VULC-9 SLAG CONSTRUCT plaque, and fastest extraction duration', () => {
+  test('renders neutralized rares, Sector 01 3 canonical Zone Boss plaques, and fastest extraction duration', () => {
     const { body } = installDom();
     const panel = createTelemetryWallPanel({ onClose: () => {}, root: body as unknown as HTMLElement });
     const el = panel.el as unknown as StubElement;
@@ -352,6 +357,8 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     const bossName = () => el.querySelector('[data-testid=telemetry-wall-boss-name]')?.textContent;
     const bossStatus = () => el.querySelector('[data-testid=telemetry-wall-boss-status]')?.textContent;
     const bossPlaque = () => el.querySelector('[data-testid=telemetry-wall-boss-plaque]');
+    const zoneBossStatus = (id: (typeof SECTOR_01_ZONE_IDS)[number]) =>
+      el.querySelector(`[data-testid=telemetry-wall-boss-status-${id}]`)?.textContent;
     const durationText = () =>
       el.querySelector('[data-testid=telemetry-wall-extraction-duration]')?.textContent;
     const ticksText = () => el.querySelector('[data-testid=telemetry-wall-extraction-ticks]')?.textContent;
@@ -360,17 +367,28 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     const emptyWall = aggregateTelemetryWall({});
     panel.update(emptyWall);
     expect(raresText()).toBe('00');
+    expect(TELEMETRY_WALL_BOSS_NAMES).toEqual([
+      'THE RORSCHACH AUDITOR',
+      'DECK-05 SOVEREIGN',
+      'PRUSSIAN ARCHITECT',
+    ]);
     expect(bossName()).toBe(TELEMETRY_WALL_BOSS_NAME);
-    expect(bossName()).toBe('VULC-9 SLAG CONSTRUCT');
+    expect(bossName()).toContain('THE RORSCHACH AUDITOR');
+    expect(bossName()).toContain('DECK-05 SOVEREIGN');
+    expect(bossName()).toContain('PRUSSIAN ARCHITECT');
+    expect(collectAllText(el)).not.toContain('VULC-9');
     expect(bossStatus()).toBe('PENDING');
     expect(bossPlaque()?.getAttribute('data-defeated')).toBe('false');
     expect(bossPlaque()?.classList.contains('is-pending')).toBe(true);
+    for (const id of SECTOR_01_ZONE_IDS) {
+      expect(zoneBossStatus(id)).toBe('PENDING');
+    }
     expect(durationText()).toBe('--:--.--');
     expect(ticksText()).toBe('NO EXTRACTION LOGGED');
 
-    // Record run with rare kills, fastest extraction, and capstone defeat
+    // Record run with rare kills, fastest extraction, and Sector 01 Zone Boss defeat
     const updatedWall = recordExtractionRun(emptyWall, {
-      clearedWingId: 'wing_05_capstone',
+      clearedZoneId: 'cyanotype_vault',
       raresNeutralizedDelta: 4,
       bossDefeated: true,
       extractionTicks: 10800, // 180s = 03:00.00
@@ -383,6 +401,9 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     expect(bossStatus()).toBe('NEUTRALIZED');
     expect(bossPlaque()?.getAttribute('data-defeated')).toBe('true');
     expect(bossPlaque()?.classList.contains('is-neutralized')).toBe(true);
+    for (const id of SECTOR_01_ZONE_IDS) {
+      expect(zoneBossStatus(id)).toBe('NEUTRALIZED');
+    }
     expect(durationText()).toBe(formatTicksAsShiftDuration(10800));
     expect(durationText()).toBe('03:00.00');
     expect(ticksText()).toBe('10800 TICKS');

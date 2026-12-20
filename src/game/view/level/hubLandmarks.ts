@@ -8,8 +8,9 @@
  *    toward Merchant, Gaffer, Supervisor, Proving Bay, and Warp Gate wings.
  *  - Renders instanced stenciled zone markers, overhead industrial lightboxes
  *    synchronized with `flicker.ts`, and watertight black ceiling baffles over walls/voids.
- *  - Drives the central rotunda Sector 01 Tactical Hologram Diorama with 5 wing nodes
- *    (`wingsCleared` 0..5) and a Boss threat core indicator (`bossDefeated`), with zero
+ *  - Drives the central rotunda Sector 01 Tactical Hologram Diorama with 3 canonical
+ *    Sector 1 Zone nodes (`Corroded Noir`, `Subdeck Media`, `Cyanotype Vault`,
+ *    `wingsCleared` 0..3) and a Boss threat core indicator (`bossDefeated`), with zero
  *    per-frame allocations in `syncDiorama()`.
  */
 import * as THREE from 'three/webgpu';
@@ -30,8 +31,41 @@ export const HUB_CONDUIT_COLORS = {
 
 export type HubConduitWingId = keyof typeof HUB_CONDUIT_COLORS;
 
-export const SECTOR_01_WING_COUNT = 5;
+export const SECTOR_01_ZONE_COUNT = 3;
+/** Backward-compatible alias for the 3 canonical Sector 1 Zones in the rotunda diorama. */
+export const SECTOR_01_WING_COUNT = SECTOR_01_ZONE_COUNT;
 export const MAX_HUB_LANDMARKS_DRAW_CALLS = 12;
+
+export type Sector01DioramaZoneId = 'corroded_noir' | 'subdeck_media' | 'cyanotype_vault';
+
+export interface Sector01DioramaZoneSpec {
+  readonly id: Sector01DioramaZoneId;
+  readonly label: string;
+  readonly bossName: string;
+  readonly accentColor: number;
+}
+
+/** Three canonical Sector 1 Zones represented by the central rotunda hologram diorama. */
+export const SECTOR_01_DIORAMA_ZONES: readonly Sector01DioramaZoneSpec[] = Object.freeze([
+  Object.freeze({
+    id: 'corroded_noir',
+    label: 'Corroded Noir',
+    bossName: 'THE RORSCHACH AUDITOR',
+    accentColor: 0xd1123f,
+  }),
+  Object.freeze({
+    id: 'subdeck_media',
+    label: 'Subdeck Media',
+    bossName: 'DECK-05 SOVEREIGN',
+    accentColor: 0xffb347,
+  }),
+  Object.freeze({
+    id: 'cyanotype_vault',
+    label: 'Cyanotype Vault',
+    bossName: 'PRUSSIAN ARCHITECT',
+    accentColor: 0x18e0d0,
+  }),
+]);
 
 /** Central rotunda `@` cell coordinates from `PROJECTION_SANCTUARY`. */
 export const HUB_ROTUNDA_CELL = Object.freeze({
@@ -503,7 +537,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   dioramaHologramMesh.position.set(0, 1.12, 0);
   dioramaHologramMesh.renderOrder = 3;
 
-  // 5 Sector 01 Wing Nodes (1 InstancedMesh draw call)
+  // 3 Canonical Sector 1 Zone Nodes (1 InstancedMesh draw call)
   const wingNodeGeo = trackGeo(new THREE.OctahedronGeometry(0.11, 0));
   const wingActiveAttr = new THREE.InstancedBufferAttribute(
     new Float32Array(SECTOR_01_WING_COUNT).fill(0.18),
@@ -537,6 +571,8 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const dioramaWingNodesMesh = new THREE.InstancedMesh(wingNodeGeo, wingNodeMat, SECTOR_01_WING_COUNT);
   dioramaWingNodesMesh.name = 'hub_diorama_wing_nodes';
   dioramaWingNodesMesh.renderOrder = 4;
+  dioramaWingNodesMesh.userData.zoneIds = SECTOR_01_DIORAMA_ZONES.map((z) => z.id);
+  dioramaWingNodesMesh.userData.zoneLabels = SECTOR_01_DIORAMA_ZONES.map((z) => z.label);
 
   quat.identity();
   scl.set(1, 1, 1);
@@ -713,6 +749,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
 
     // Read-only metadata mirror for diagnostics/tests
     dioramaGroup.userData.wingsCleared = clampedWings;
+    dioramaGroup.userData.zonesCleared = clampedWings;
     dioramaGroup.userData.bossDefeated = defeated;
     dioramaWingNodesMesh.userData.litCount = clampedWings;
     dioramaBossCoreMesh.userData.bossDefeated = defeated;

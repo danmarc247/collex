@@ -14,7 +14,10 @@ import {
   HUB_OPERATOR_IDS,
   HubTelemetryWallSchema,
   recordExtractionRun,
+  SECTOR_01_TOTAL_ZONES,
   SECTOR_01_WING_IDS,
+  SECTOR_01_ZONE_DIRECTORY,
+  SECTOR_01_ZONE_IDS,
   STAGING_EVOLUTION_CONSTANTS,
   StagingEvolutionSchema,
   snapshotDebriefBeacons,
@@ -277,6 +280,44 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
       ).toBe(false);
 
       expect(SECTOR_01_WING_IDS).toHaveLength(5);
+      expect(SECTOR_01_TOTAL_ZONES).toBe(3);
+      expect(SECTOR_01_ZONE_IDS).toEqual(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
+    });
+
+    it('tracks Sector 01 3 canonical zones (corroded_noir, subdeck_media, cyanotype_vault) and zone bosses', () => {
+      expect(SECTOR_01_ZONE_DIRECTORY.corroded_noir.bossName).toBe('THE RORSCHACH AUDITOR');
+      expect(SECTOR_01_ZONE_DIRECTORY.subdeck_media.bossName).toBe('DECK-05 SOVEREIGN');
+      expect(SECTOR_01_ZONE_DIRECTORY.cyanotype_vault.bossName).toBe('PRUSSIAN ARCHITECT');
+
+      const z1 = aggregateTelemetryWall({
+        clearedZones: ['corroded_noir'],
+        raresNeutralized: 2,
+        bossDefeated: false,
+      });
+      expect(z1.zonesCleared).toBe(1);
+      expect(z1.totalZones).toBe(3);
+      expect(z1.clearedZoneIds).toEqual(['corroded_noir']);
+      expect(z1.zoneProgressLabel).toBe('SECTOR 01 // 1/3 ZONES CLEARED');
+
+      const z2 = recordExtractionRun(z1, {
+        clearedZoneId: 'subdeck_media',
+        raresNeutralizedDelta: 1,
+        extractionTicks: 2400,
+      });
+      expect(z2.zonesCleared).toBe(2);
+      expect(z2.clearedZoneIds).toEqual(['corroded_noir', 'subdeck_media']);
+      expect(z2.zoneProgressLabel).toBe('SECTOR 01 // 2/3 ZONES CLEARED');
+
+      const z3 = recordExtractionRun(z2, {
+        clearedZoneId: 'cyanotype_vault',
+        bossDefeated: true,
+        extractionTicks: 1800,
+      });
+      expect(z3.zonesCleared).toBe(3);
+      expect(z3.clearedZoneIds).toEqual(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
+      expect(z3.bossDefeated).toBe(true);
+      expect(z3.bossPlaqueTitle).toContain('NEUTRALIZED');
+      expect(HubTelemetryWallSchema.safeParse(z3).success).toBe(true);
     });
   });
 

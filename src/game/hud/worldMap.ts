@@ -14,7 +14,50 @@ import { createDialog } from './dialog';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
 
+export interface WorldMapCampaignState {
+  readonly clearedZones?: readonly string[];
+  readonly outpost2Authorized?: boolean;
+}
+
+export interface WorldMapOptions extends WorldMapCampaignState {
+  readonly devOverride?: boolean;
+}
+
 export const hexCss = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+
+export function isDevOverrideActive(search?: string, explicitOverride?: boolean): boolean {
+  if (explicitOverride) return true;
+  const query = search ?? (typeof window !== 'undefined' && window.location ? window.location.search : '');
+  return new URLSearchParams(query).get('dev') === '1';
+}
+
+export function isHubUnlocked(
+  installment: number,
+  campaign?: WorldMapCampaignState,
+  devOverride?: boolean,
+): boolean {
+  if (devOverride) return true;
+  if (installment === 1) return true;
+  if (installment === 2) return Boolean(campaign?.outpost2Authorized);
+  return false;
+}
+
+export function isZoneUnlocked(
+  installment: number,
+  zoneIdx: number,
+  allZones: readonly TilesetId[],
+  campaign?: WorldMapCampaignState,
+  devOverride?: boolean,
+): boolean {
+  if (devOverride) return true;
+  if (installment !== 1 && installment !== 2) return false;
+  if (installment === 2 && !campaign?.outpost2Authorized) return false;
+  if (zoneIdx <= 0) return true;
+  const prevZone = allZones[zoneIdx - 1];
+  if (!prevZone) return false;
+  const clearedSet = new Set(campaign?.clearedZones ?? []);
+  return clearedSet.has(prevZone);
+}
 
 export function sectorDispatch(installment: number, idx = 0): string {
   return generateSectorLore(installment * 31 + idx, idx);
@@ -39,7 +82,7 @@ function deployZone(scene: string, tileset: TilesetId): void {
   window.location.search = buildDeployUrl(window.location.search, scene, tileset);
 }
 
-export function createWorldMap(intents?: HudIntents) {
+export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) {
   const dialog = createDialog({
     title: 'THE LEGEND TO COME // SECTOR OVERVIEW [N]',
     testid: 'world-map',
@@ -67,11 +110,17 @@ export function createWorldMap(intents?: HudIntents) {
 
   let open = false;
   let lastState: HudState | null = null;
+  let campaignState: WorldMapCampaignState = {
+    clearedZones: options?.clearedZones,
+    outpost2Authorized: options?.outpost2Authorized,
+  };
 
   function render(): void {
     const activeScene = lastState?.scene ?? 'hub';
-    const forced =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tileset') : null;
+    const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
+    const params = new URLSearchParams(search);
+    const forced = params.get('tileset');
+    const devUnlocked = isDevOverrideActive(search, options?.devOverride);
     const cols: HTMLElement[] = [];
 
     for (const inst of INSTALLMENTS) {
@@ -81,24 +130,40 @@ export function createWorldMap(intents?: HudIntents) {
       const nodes: HTMLElement[] = [];
 
       // Outpost Hub node
-      const hubActive = forced === inst.hub || (!forced && activeScene === 'hub' && inst.installment === 1);
+      const hubUnlocked = isHubUnlocked(inst.installment, campaignState, devUnlocked);
+      const hubLocked = !hubUnlocked;
+      const hubActive =
+        hubUnlocked && (forced === inst.hub || (!forced && activeScene === 'hub' && inst.installment === 1));
       const hubBtn = h(
         'button',
         {
           type: 'button',
-          class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''}`.trim(),
+          class: `wm-node wm-node-hub ${hubActive ? 'is-active' : ''} ${hubLocked ? 'is-locked' : ''}`.trim(),
           title: sectorDispatch(inst.installment, 1),
+          disabled: hubLocked,
+          'aria-disabled': hubLocked ? 'true' : null,
+          'data-locked': hubLocked ? 'true' : 'false',
+          'data-tileset': inst.hub,
         },
         h(
           'div',
           { class: 'wm-node-top' },
           h('span', { class: 'mono', text: '◇ HUB' }),
           h('strong', { text: hubTs.label }),
+          hubLocked ? h('span', { class: 'wm-tag wm-tag-locked mono', text: '[LOCKED]' }) : null,
         ),
         h('div', { class: 'wm-node-sub mono muted', text: `OUTPOST · ${inst.hub}` }),
       );
       hubBtn.style.borderLeftColor = hexCss(hubTs.primaryAccent);
+      if (hubLocked) {
+        hubBtn.style.opacity = '0.52';
+        hubBtn.style.cursor = 'not-allowed';
+      }
       hubBtn.addEventListener('click', () => {
+        if (hubLocked) {
+          intents?.uiSound('deny');
+          return;
+        }
         intents?.uiSound('click');
         deployZone('hub', inst.hub);
       });
@@ -110,7 +175,9 @@ export function createWorldMap(intents?: HudIntents) {
         const ts = TILESETS[zid];
         const eco = TILESET_ECOLOGIES[zid];
         const isFinale = zid === inst.finale;
-        const isActive = forced === zid;
+        const zoneUnlocked = isZoneUnlocked(inst.installment, zoneIdx, allZones, campaignState, devUnlocked);
+        const zoneLocked = !zoneUnlocked;
+        const isActive = zoneUnlocked && forced === zid;
         const swatch = h('span', { class: 'wm-swatch' });
         swatch.style.background = hexCss(ts.primaryAccent);
 
@@ -118,8 +185,13 @@ export function createWorldMap(intents?: HudIntents) {
           'button',
           {
             type: 'button',
-            class: `wm-node ${isFinale ? 'wm-node-finale' : ''} ${isActive ? 'is-active' : ''}`.trim(),
+            class:
+              `wm-node ${isFinale ? 'wm-node-finale' : ''} ${isActive ? 'is-active' : ''} ${zoneLocked ? 'is-locked' : ''}`.trim(),
             title: sectorDispatch(inst.installment, zoneIdx + 2),
+            disabled: zoneLocked,
+            'aria-disabled': zoneLocked ? 'true' : null,
+            'data-locked': zoneLocked ? 'true' : 'false',
+            'data-tileset': zid,
           },
           h(
             'div',
@@ -127,8 +199,8 @@ export function createWorldMap(intents?: HudIntents) {
             swatch,
             h('strong', { text: ts.label }),
             h('span', {
-              class: 'wm-tag mono',
-              text: formatZoneTag(isFinale, ts.whiteMode),
+              class: `wm-tag mono ${zoneLocked ? 'wm-tag-locked' : ''}`.trim(),
+              text: zoneLocked ? '[LOCKED]' : formatZoneTag(isFinale, ts.whiteMode),
             }),
           ),
           h('div', {
@@ -137,7 +209,15 @@ export function createWorldMap(intents?: HudIntents) {
           }),
         );
         node.style.borderLeftColor = hexCss(ts.primaryAccent);
+        if (zoneLocked) {
+          node.style.opacity = '0.52';
+          node.style.cursor = 'not-allowed';
+        }
         node.addEventListener('click', () => {
+          if (zoneLocked) {
+            intents?.uiSound('deny');
+            return;
+          }
           intents?.uiSound('click');
           deployZone(sceneForInst, zid);
         });
@@ -185,13 +265,30 @@ export function createWorldMap(intents?: HudIntents) {
     if (next) render();
   }
 
+  function setCampaignState(next: WorldMapCampaignState): void {
+    campaignState = {
+      clearedZones: next.clearedZones,
+      outpost2Authorized: next.outpost2Authorized,
+    };
+    if (open) render();
+  }
+
   return {
     dialog,
     isOpen: () => open,
     setOpen,
+    setCampaignState,
     toggle: () => setOpen(!open),
-    update(s: HudState) {
+    update(s: HudState, campaign?: WorldMapCampaignState) {
       lastState = s;
+      const candidate = campaign ?? (s as HudState & WorldMapCampaignState);
+      if (candidate.clearedZones !== undefined || candidate.outpost2Authorized !== undefined) {
+        campaignState = {
+          clearedZones: candidate.clearedZones ?? campaignState.clearedZones,
+          outpost2Authorized: candidate.outpost2Authorized ?? campaignState.outpost2Authorized,
+        };
+        if (open) render();
+      }
     },
   };
 }
