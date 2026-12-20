@@ -224,6 +224,63 @@ describe('computePlayerGlowState — ailment signatures & priority blending', ()
     expect(extreme.lightIntensity).toBeLessThanOrEqual(2.4);
   });
 
+  test('simultaneous burn + shock preserves saturated distinct hues, clamps emissive <= 0.92, and locks cleanly on reducedMotion', () => {
+    const burnAndShock = withActive({ burn: { stacks: 3 }, shock: { stacks: 3 } });
+    const samples = Array.from({ length: 48 }, (_, i) =>
+      computePlayerGlowState({
+        ailments: burnAndShock,
+        hpRatio: 1,
+        time: i / 24,
+        reducedMotion: false,
+      }),
+    );
+
+    let sawBurnWarm = false;
+    let sawShockCool = false;
+    for (const s of samples) {
+      expect(s.dominantAilment).toBe('burn');
+      expect(s.emissiveStrength).toBeGreaterThan(0);
+      expect(s.emissiveStrength).toBeLessThanOrEqual(0.92);
+
+      const { r, g, b } = rgbOf(s.emissiveHex);
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const chroma = max - min;
+      const saturation = max > 0 ? chroma / max : 0;
+
+      // Never muddies into neutral grey/tan even mid-transition.
+      expect(chroma).toBeGreaterThanOrEqual(140);
+      expect(saturation).toBeGreaterThanOrEqual(0.58);
+
+      if (r > b + 60 && r > g) sawBurnWarm = true;
+      if (b > r + 60) sawShockCool = true;
+    }
+
+    expect(sawBurnWarm).toBe(true);
+    expect(sawShockCool).toBe(true);
+
+    // reducedMotion locks stably to the highest-priority active ailment hue (burn) across time.
+    const reducedSamples = [0, 0.17, 0.53, 1.29].map((time) =>
+      computePlayerGlowState({
+        ailments: burnAndShock,
+        hpRatio: 1,
+        time,
+        reducedMotion: true,
+      }),
+    );
+    const first = reducedSamples[0];
+    expect(first?.dominantAilment).toBe('burn');
+    expect(first?.emissiveStrength).toBeLessThanOrEqual(0.92);
+    if (first) {
+      const { r, g, b } = rgbOf(first.emissiveHex);
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(b);
+      for (const s of reducedSamples) {
+        expect(s).toEqual(first);
+      }
+    }
+  });
+
   test('scales lightDistance by 0.75x on low and minimal quality tiers', () => {
     const snap = emptyAilments();
     const high = computePlayerGlowState({ ailments: snap, hpRatio: 1, time: 0, qualityTier: 'high' });

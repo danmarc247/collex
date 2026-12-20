@@ -99,6 +99,110 @@ function lerpHex(hexA: number, hexB: number, t: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
+function hsvLerpHex(hexA: number, hexB: number, t: number): number {
+  const u = clamp01(t);
+  if (u <= 0 || hexA === hexB) return hexA;
+  if (u >= 1) return hexB;
+
+  const ar = ((hexA >> 16) & 0xff) / 255;
+  const ag = ((hexA >> 8) & 0xff) / 255;
+  const ab = (hexA & 0xff) / 255;
+  const aMax = Math.max(ar, ag, ab);
+  const aMin = Math.min(ar, ag, ab);
+  const aDelta = aMax - aMin;
+  const va = aMax;
+  const sa = aMax > 0 ? aDelta / aMax : 0;
+  let ha = 0;
+  if (aDelta > 0) {
+    if (aMax === ar) ha = ((ag - ab) / aDelta + (ag < ab ? 6 : 0)) / 6;
+    else if (aMax === ag) ha = ((ab - ar) / aDelta + 2) / 6;
+    else ha = ((ar - ag) / aDelta + 4) / 6;
+  }
+
+  const br = ((hexB >> 16) & 0xff) / 255;
+  const bg = ((hexB >> 8) & 0xff) / 255;
+  const bb = (hexB & 0xff) / 255;
+  const bMax = Math.max(br, bg, bb);
+  const bMin = Math.min(br, bg, bb);
+  const bDelta = bMax - bMin;
+  const vb = bMax;
+  const sb = bMax > 0 ? bDelta / bMax : 0;
+  let hb = 0;
+  if (bDelta > 0) {
+    if (bMax === br) hb = ((bg - bb) / bDelta + (bg < bb ? 6 : 0)) / 6;
+    else if (bMax === bg) hb = ((bb - br) / bDelta + 2) / 6;
+    else hb = ((br - bg) / bDelta + 4) / 6;
+  }
+
+  let h: number;
+  if (sa <= 0) {
+    h = hb;
+  } else if (sb <= 0) {
+    h = ha;
+  } else {
+    let dh = hb - ha;
+    if (dh > 0.5) dh -= 1;
+    else if (dh < -0.5) dh += 1;
+
+    // Avoid crossing the poison-green band [95deg..155deg] when blending non-green ailments (e.g. burn <-> shock).
+    const aInGreen = ha >= 0.264 && ha <= 0.431;
+    const bInGreen = hb >= 0.264 && hb <= 0.431;
+    if (!aInGreen && !bInGreen) {
+      const hm = (((ha + dh * 0.5) % 1) + 1) % 1;
+      if (hm >= 0.264 && hm <= 0.431) {
+        dh = dh > 0 ? dh - 1 : dh + 1;
+      }
+    }
+    h = (((ha + dh * u) % 1) + 1) % 1;
+  }
+
+  const s = sa + (sb - sa) * u;
+  const v = va + (vb - va) * u;
+
+  const h6 = h * 6;
+  const sector = Math.floor(h6);
+  const frac = h6 - sector;
+  const p = v * (1 - s);
+  const q = v * (1 - frac * s);
+  const k = v * (1 - (1 - frac) * s);
+
+  let r = v;
+  let g = k;
+  let b = p;
+  switch (sector % 6) {
+    case 1:
+      r = q;
+      g = v;
+      b = p;
+      break;
+    case 2:
+      r = p;
+      g = v;
+      b = k;
+      break;
+    case 3:
+      r = p;
+      g = q;
+      b = v;
+      break;
+    case 4:
+      r = k;
+      g = p;
+      b = v;
+      break;
+    case 5:
+      r = v;
+      g = p;
+      b = q;
+      break;
+  }
+
+  const ri = clamp(Math.round(r * 255), 0, 255);
+  const gi = clamp(Math.round(g * 255), 0, 255);
+  const bi = clamp(Math.round(b * 255), 0, 255);
+  return (ri << 16) | (gi << 8) | bi;
+}
+
 interface AilmentSample {
   id: AilmentId;
   weight: number;
@@ -110,51 +214,60 @@ interface AilmentSample {
   lightDistance: number;
 }
 
-function sampleBurn(
-  t: number,
-  stackRatio: number,
-  reducedMotion: boolean,
-): Omit<AilmentSample, 'id' | 'weight'> {
+function makeScratchSample(): AilmentSample {
+  return {
+    id: 'burn',
+    weight: 0,
+    stackRatio: 0,
+    lightHex: 0,
+    emissiveHex: 0,
+    lightIntensity: 0,
+    emissiveStrength: 0,
+    lightDistance: 0,
+  };
+}
+
+const SCRATCH_SAMPLES: [AilmentSample, AilmentSample, AilmentSample] = [
+  makeScratchSample(),
+  makeScratchSample(),
+  makeScratchSample(),
+];
+
+function sampleBurnInto(out: AilmentSample, t: number, stackRatio: number, reducedMotion: boolean): void {
   const flicker = reducedMotion
     ? 0.65
     : clamp01(0.5 + 0.32 * Math.sin(t * 19.3) + 0.18 * Math.cos(t * 31.7 + 0.7));
+  const flickerPulse = flicker * flicker * (3 - 2 * flicker);
   const hex = lerpHex(PLAYER_GLOW_COLORS.burn, PLAYER_GLOW_COLORS.burnPeak, flicker * 0.25);
   const baseIntensity = 1.32 + 0.48 * stackRatio;
-  const baseEmissive = 0.85 + 0.48 * stackRatio;
-  return {
-    stackRatio,
-    lightHex: hex,
-    emissiveHex: hex,
-    lightIntensity: baseIntensity * (0.76 + 0.34 * flicker),
-    emissiveStrength: baseEmissive * (0.72 + 0.36 * flicker),
-    lightDistance: 7.0 + 1.1 * stackRatio,
-  };
+  const baseEmissive = 0.52 + 0.28 * stackRatio;
+  out.id = 'burn';
+  out.weight = 0.45 + 0.55 * stackRatio;
+  out.stackRatio = stackRatio;
+  out.lightHex = hex;
+  out.emissiveHex = hex;
+  out.lightIntensity = baseIntensity * (0.76 + 0.34 * flicker);
+  out.emissiveStrength = baseEmissive * (0.58 + 0.54 * flickerPulse);
+  out.lightDistance = 7.0 + 1.1 * stackRatio;
 }
 
-function samplePoison(
-  t: number,
-  stackRatio: number,
-  reducedMotion: boolean,
-): Omit<AilmentSample, 'id' | 'weight'> {
+function samplePoisonInto(out: AilmentSample, t: number, stackRatio: number, reducedMotion: boolean): void {
   const throb = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.1);
+  const throbPulse = throb * throb * (3 - 2 * throb);
   const hex = lerpHex(PLAYER_GLOW_COLORS.poisonDeep, PLAYER_GLOW_COLORS.poison, 0.35 + 0.65 * throb);
   const baseIntensity = 1.2 + 0.42 * stackRatio;
-  const baseEmissive = 0.76 + 0.44 * stackRatio;
-  return {
-    stackRatio,
-    lightHex: hex,
-    emissiveHex: hex,
-    lightIntensity: baseIntensity * (0.72 + 0.34 * throb),
-    emissiveStrength: baseEmissive * (0.68 + 0.38 * throb),
-    lightDistance: 6.8 + 0.9 * stackRatio,
-  };
+  const baseEmissive = 0.46 + 0.26 * stackRatio;
+  out.id = 'poison';
+  out.weight = 0.45 + 0.55 * stackRatio;
+  out.stackRatio = stackRatio;
+  out.lightHex = hex;
+  out.emissiveHex = hex;
+  out.lightIntensity = baseIntensity * (0.72 + 0.34 * throb);
+  out.emissiveStrength = baseEmissive * (0.54 + 0.6 * throbPulse);
+  out.lightDistance = 6.8 + 0.9 * stackRatio;
 }
 
-function sampleShock(
-  t: number,
-  stackRatio: number,
-  reducedMotion: boolean,
-): Omit<AilmentSample, 'id' | 'weight'> {
+function sampleShockInto(out: AilmentSample, t: number, stackRatio: number, reducedMotion: boolean): void {
   let arc = 0.55;
   if (!reducedMotion) {
     const stepIdx = Math.floor(t * 32);
@@ -162,34 +275,46 @@ function sampleShock(
     const fastWave = 0.5 + 0.5 * Math.sin(t * 53.0);
     arc = clamp01(0.65 * stepArc + 0.35 * fastWave);
   }
+  const arcSnap = arc * arc;
   // Sweep within [0.28, 0.84] between ultraviolet (#7A3CFF) and cyan (#18E0D0) so b >= g > r holds.
   const hex = lerpHex(PLAYER_GLOW_COLORS.shockArc, PLAYER_GLOW_COLORS.shockCyan, 0.28 + 0.56 * arc);
   const baseIntensity = 1.28 + 0.5 * stackRatio;
-  const baseEmissive = 0.82 + 0.5 * stackRatio;
-  return {
-    stackRatio,
-    lightHex: hex,
-    emissiveHex: hex,
-    lightIntensity: baseIntensity * (0.7 + 0.48 * arc),
-    emissiveStrength: baseEmissive * (0.65 + 0.5 * arc),
-    lightDistance: 7.1 + 1.1 * stackRatio,
-  };
+  const baseEmissive = 0.5 + 0.28 * stackRatio;
+  out.id = 'shock';
+  out.weight = 0.45 + 0.55 * stackRatio;
+  out.stackRatio = stackRatio;
+  out.lightHex = hex;
+  out.emissiveHex = hex;
+  out.lightIntensity = baseIntensity * (0.7 + 0.48 * arc);
+  out.emissiveStrength = baseEmissive * (0.52 + 0.64 * arcSnap);
+  out.lightDistance = 7.1 + 1.1 * stackRatio;
 }
 
-function sampleAilment(
+function sampleAilmentInto(
+  out: AilmentSample,
   id: AilmentId,
   t: number,
   stackRatio: number,
   reducedMotion: boolean,
-): Omit<AilmentSample, 'id' | 'weight'> {
+): void {
   switch (id) {
     case 'burn':
-      return sampleBurn(t, stackRatio, reducedMotion);
+      sampleBurnInto(out, t, stackRatio, reducedMotion);
+      break;
     case 'poison':
-      return samplePoison(t, stackRatio, reducedMotion);
+      samplePoisonInto(out, t, stackRatio, reducedMotion);
+      break;
     case 'shock':
-      return sampleShock(t, stackRatio, reducedMotion);
+      sampleShockInto(out, t, stackRatio, reducedMotion);
+      break;
   }
+}
+
+function sampleOutranks(a: AilmentSample, b: AilmentSample): boolean {
+  return (
+    a.stackRatio > b.stackRatio ||
+    (a.stackRatio === b.stackRatio && AILMENT_PRIORITY[a.id] > AILMENT_PRIORITY[b.id])
+  );
 }
 
 /**
@@ -205,8 +330,8 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
   const debtRatio = clamp01((input.staticDebt ?? 0) / 100);
   const tierScale = input.qualityTier === 'low' || input.qualityTier === 'minimal' ? 0.75 : 1;
 
-  // Collect active ailments from read-only snapshot.
-  const activeSamples: AilmentSample[] = [];
+  // Collect active ailments from read-only snapshot into preallocated scratch slots.
+  let activeCount = 0;
   const ailments = input.ailments;
   if (ailments) {
     for (const id of AILMENT_IDS) {
@@ -214,16 +339,12 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
       if (!slot?.active || slot.stacks <= 0) continue;
       const maxStacks = Math.max(1, AILMENT_DEFS[id].maxStacks);
       const stackRatio = clamp01(slot.stacks / maxStacks);
-      const sampled = sampleAilment(id, t, stackRatio, reducedMotion);
-      activeSamples.push({
-        id,
-        weight: 0.45 + 0.55 * stackRatio,
-        ...sampled,
-      });
+      sampleAilmentInto(SCRATCH_SAMPLES[activeCount] as AilmentSample, id, t, stackRatio, reducedMotion);
+      activeCount++;
     }
   }
 
-  if (activeSamples.length === 0) {
+  if (activeCount === 0) {
     const breath = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.1);
     const lowHpMix = hpRatio < LOW_HP_RATIO_THRESHOLD ? smoothstep(LOW_HP_RATIO_THRESHOLD, 0.18, hpRatio) : 0;
     const warnPulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * (5.2 + 3.0 * lowHpMix));
@@ -248,56 +369,58 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
     };
   }
 
-  // Pick dominant ailment by highest stackRatio, breaking ties via AILMENT_PRIORITY.
-  let dominant = activeSamples[0] as AilmentSample;
-  for (let i = 1; i < activeSamples.length; i++) {
-    const cand = activeSamples[i] as AilmentSample;
-    if (
-      cand.stackRatio > dominant.stackRatio ||
-      (cand.stackRatio === dominant.stackRatio && AILMENT_PRIORITY[cand.id] > AILMENT_PRIORITY[dominant.id])
-    ) {
-      dominant = cand;
+  // Sort active scratch slots descending by stackRatio, breaking ties via AILMENT_PRIORITY.
+  for (let i = 1; i < activeCount; i++) {
+    for (let j = i; j > 0; j--) {
+      const curr = SCRATCH_SAMPLES[j] as AilmentSample;
+      const prev = SCRATCH_SAMPLES[j - 1] as AilmentSample;
+      if (sampleOutranks(curr, prev)) {
+        SCRATCH_SAMPLES[j] = prev;
+        SCRATCH_SAMPLES[j - 1] = curr;
+      } else {
+        break;
+      }
     }
+  }
+
+  const dominant = SCRATCH_SAMPLES[0];
+  let maxDist = dominant.lightDistance;
+  for (let i = 1; i < activeCount; i++) {
+    const s = SCRATCH_SAMPLES[i] as AilmentSample;
+    if (s.lightDistance > maxDist) maxDist = s.lightDistance;
   }
 
   let lightHex = dominant.lightHex;
   let emissiveHex = dominant.emissiveHex;
   let lightIntensity = dominant.lightIntensity;
   let emissiveStrength = dominant.emissiveStrength;
-  let lightDistance = dominant.lightDistance;
+  const lightDistance = maxDist;
 
-  if (activeSamples.length > 1) {
-    let totalW = 0;
-    let lr = 0;
-    let lg = 0;
-    let lb = 0;
-    let er = 0;
-    let eg = 0;
-    let eb = 0;
-    let sumInt = 0;
-    let sumEm = 0;
-    let maxDist = 0;
-
-    for (const s of activeSamples) {
-      const w = s.id === dominant.id ? s.weight * 1.4 : s.weight;
-      totalW += w;
-      lr += ((s.lightHex >> 16) & 0xff) * w;
-      lg += ((s.lightHex >> 8) & 0xff) * w;
-      lb += (s.lightHex & 0xff) * w;
-      er += ((s.emissiveHex >> 16) & 0xff) * w;
-      eg += ((s.emissiveHex >> 8) & 0xff) * w;
-      eb += (s.emissiveHex & 0xff) * w;
-      sumInt += s.lightIntensity * w;
-      sumEm += s.emissiveStrength * w;
-      if (s.lightDistance > maxDist) maxDist = s.lightDistance;
+  if (activeCount > 1 && !reducedMotion) {
+    if (activeCount === 2) {
+      const a = SCRATCH_SAMPLES[0];
+      const b = SCRATCH_SAMPLES[1];
+      const wave = 0.5 - 0.5 * Math.cos(t * Math.PI * 1.9);
+      const rawU = smoothstep(0.18, 0.86, wave);
+      const domBias = 1 + 0.5 * clamp01(a.stackRatio - b.stackRatio);
+      const u = rawU ** domBias;
+      lightHex = hsvLerpHex(a.lightHex, b.lightHex, u);
+      emissiveHex = hsvLerpHex(a.emissiveHex, b.emissiveHex, u);
+      lightIntensity = a.lightIntensity + (b.lightIntensity - a.lightIntensity) * u;
+      emissiveStrength = a.emissiveStrength + (b.emissiveStrength - a.emissiveStrength) * u;
+    } else {
+      const seg = (((t * 1.35) % 3) + 3) % 3;
+      const idxA = Math.min(2, Math.floor(seg));
+      const idxB = (idxA + 1) % 3;
+      const frac = seg - idxA;
+      const u = smoothstep(0.45, 0.95, frac);
+      const a = SCRATCH_SAMPLES[idxA] as AilmentSample;
+      const b = SCRATCH_SAMPLES[idxB] as AilmentSample;
+      lightHex = hsvLerpHex(a.lightHex, b.lightHex, u);
+      emissiveHex = hsvLerpHex(a.emissiveHex, b.emissiveHex, u);
+      lightIntensity = a.lightIntensity + (b.lightIntensity - a.lightIntensity) * u;
+      emissiveStrength = a.emissiveStrength + (b.emissiveStrength - a.emissiveStrength) * u;
     }
-
-    const invW = 1 / totalW;
-    lightHex = (Math.round(lr * invW) << 16) | (Math.round(lg * invW) << 8) | Math.round(lb * invW);
-    emissiveHex = (Math.round(er * invW) << 16) | (Math.round(eg * invW) << 8) | Math.round(eb * invW);
-    lightIntensity = sumInt * invW;
-    emissiveStrength = sumEm * invW;
-    lightDistance = maxDist;
   }
 
   lightIntensity = (lightIntensity + dodgeBoost * 0.25 + debtRatio * 0.1) * deadFactor;
