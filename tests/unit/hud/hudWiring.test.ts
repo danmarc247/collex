@@ -8,7 +8,7 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
-import { Inventory } from '../../../src/sim/traits';
+import { Enemy, Health, Inventory } from '../../../src/sim/traits';
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -490,5 +490,204 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
     expect(host.querySelector('[data-testid=status-chips]')).toBeNull();
     expect(host.querySelector('[data-testid=skill-bar]')).toBeNull();
     expect(head.querySelectorAll('[data-testid=skill-bar-style]')).toHaveLength(0);
+  });
+});
+
+describe('HUD wiring for BossHud & SectorClearanceHud', () => {
+  test('initialHudState provides null defaults for boss and sectorClearance', () => {
+    const init = initialHudState();
+    expect(init.boss).toBeNull();
+    expect(init.sectorClearance).toBeNull();
+  });
+
+  test('hudSync returns null in hub and syncs live sectorClearance and active boss HP/stagger in sectors with zero thrash', () => {
+    const hubSim = createSim({ seed: 7, scene: 'hub' });
+    try {
+      const rig = createCameraRig(1);
+      const sync = createHudSync(new THREE.Vector3());
+      const focus = { x: hubSim.level.start.x, z: hubSim.level.start.z };
+      const vp = { w: 1280, h: 720 };
+
+      const hubPatch = sync.build(hubSim, [], rig, focus, vp, 1 / 60);
+      expect(hubPatch.boss).toBeNull();
+      expect(hubPatch.sectorClearance).toBeNull();
+    } finally {
+      destroySim(hubSim);
+    }
+
+    const sim = createSim({ seed: 7, scene: 'foundry' });
+    try {
+      const rig = createCameraRig(1);
+      const sync = createHudSync(new THREE.Vector3());
+      const focus = { x: sim.level.start.x, z: sim.level.start.z };
+      const vp = { w: 1280, h: 720 };
+
+      const p1 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const sc1 = p1.sectorClearance;
+      expect(sc1).not.toBeNull();
+      expect(sc1?.initialHostiles).toBeGreaterThan(0);
+      expect(sc1?.remainingHostiles).toBe(sc1?.initialHostiles);
+      expect(sc1?.clearancePct).toBe(0);
+      // Foundry boss starts asleep, so boss HUD stays null until engaged
+      expect(p1.boss).toBeNull();
+
+      // Unchanged frame reuses exact cached object reference (zero thrash)
+      const p2 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      expect(p2.sectorClearance).toBe(sc1);
+      expect(p2.boss).toBeNull();
+
+      // Defeat one non-boss enemy -> remainingHostiles decrements and clearancePct updates
+      const nonBoss = sim.world.query(Enemy, Health).find((e) => e.get(Enemy)?.kind !== 'understudy');
+      expect(nonBoss).toBeDefined();
+      if (nonBoss) {
+        const h = nonBoss.get(Health);
+        if (h) nonBoss.set(Health, { hp: 0, max: h.max });
+      }
+      const p3 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const sc3 = p3.sectorClearance;
+      expect(sc3).not.toBe(sc1);
+      expect(sc3?.remainingHostiles).toBe((sc1?.remainingHostiles ?? 0) - 1);
+      expect(sc3?.clearancePct).toBeGreaterThan(0);
+
+      // Wake and damage/stagger the understudy boss -> boss HUD populates & sectorClearance yields
+      const bossEnt = sim.world.query(Enemy, Health).find((e) => e.get(Enemy)?.kind === 'understudy');
+      expect(bossEnt).toBeDefined();
+      if (bossEnt) {
+        const E = bossEnt.get(Enemy);
+        const h = bossEnt.get(Health);
+        if (E && h) {
+          bossEnt.set(Enemy, { ...E, awake: true, stagger: 42 });
+          bossEnt.set(Health, { hp: Math.round(h.max * 0.5), max: h.max });
+        }
+      }
+      const p4 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const b4 = p4.boss;
+      expect(b4).not.toBeNull();
+      expect(b4 && 'hp' in b4 ? b4.phase : 0).toBe(2);
+      expect(b4 && 'staggerGauge' in b4 ? b4.staggerGauge : 0).toBe(42);
+      expect(p4.sectorClearance?.bossState).toBe('boss_active');
+
+      // Unchanged boss frame reuses exact cached BossHudState reference
+      const p5 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      expect(p5.boss).toBe(b4);
+      expect(p5.sectorClearance).toBe(p4.sectorClearance);
+
+      // Defeat the boss -> boss returns to null cleanly
+      if (bossEnt) {
+        const h = bossEnt.get(Health);
+        if (h) bossEnt.set(Health, { hp: 0, max: h.max });
+      }
+      const p6 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      expect(p6.boss).toBeNull();
+      expect(p6.sectorClearance?.bossState).not.toBe('boss_active');
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('createHud mounts sector-clearance-hud and boss-hud inside zone-tc, updates live, and disposes cleanly', () => {
+    const { head, body, doc } = installDom();
+    const host = new StubElement('div', doc);
+    body.append(host);
+
+    const intents: HudIntents = {
+      command: vi.fn(),
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound: vi.fn(),
+    };
+
+    const store = createHudStore();
+    const hud = createHud(host as unknown as HTMLElement, store, intents);
+
+    try {
+      const zoneTc = host.querySelector('.zone-tc');
+      expect(zoneTc).not.toBeNull();
+      expect(zoneTc?.querySelector('[data-testid=sector-clearance-hud]')).not.toBeNull();
+      expect(zoneTc?.querySelector('[data-testid=boss-hud]')).not.toBeNull();
+
+      store.setState({
+        flow: 'playing',
+        scene: 'tenement',
+        sectorClearance: {
+          hudMode: 'clearance',
+          clearanceLabel: 'CLEARANCE 50%',
+          clearancePct: 50,
+          initialHostiles: 10,
+          defeatedHostiles: 5,
+          remainingHostiles: 5,
+          stragglerPingsActive: true,
+          stragglerPings: [{ id: 1, x: 2, z: 3 }],
+          bossState: 'dormant',
+          bossSummonTelegraph: 0,
+          telegraphAlert: null,
+          telegraphBeacon: null,
+          bossSpawnTile: null,
+          exitGateUnlocked: false,
+          guaranteedBossLootAwarded: false,
+        },
+      });
+
+      const scEl = host.querySelector('[data-testid=sector-clearance-hud]');
+      const bossEl = host.querySelector('[data-testid=boss-hud]');
+      expect(scEl?.hidden).toBe(false);
+      expect(host.querySelector('[data-testid=sector-clearance-label]')?.textContent).toBe('CLEARANCE 50%');
+      expect(bossEl?.hidden).toBe(true);
+
+      // Boss active yields clearance HUD and reveals boss banner
+      store.setState({
+        sectorClearance: {
+          hudMode: 'boss_banner',
+          clearanceLabel: 'CLEARANCE 100%',
+          clearancePct: 100,
+          initialHostiles: 10,
+          defeatedHostiles: 10,
+          remainingHostiles: 0,
+          stragglerPingsActive: false,
+          stragglerPings: [],
+          bossState: 'boss_active',
+          bossSummonTelegraph: 0,
+          telegraphAlert: null,
+          telegraphBeacon: null,
+          bossSpawnTile: null,
+          exitGateUnlocked: false,
+          guaranteedBossLootAwarded: false,
+        },
+        boss: {
+          id: 'vulc9_slag_construct',
+          name: 'VULC-9 SLAG CONSTRUCT',
+          active: true,
+          defeated: false,
+          gateLocked: true,
+          hp: 650,
+          maxHp: 1000,
+          phase: 2,
+          status: 'active',
+          remainingIntroSteps: 0,
+          staggerGauge: 60,
+          staggered: false,
+          remainingStaggerSteps: 0,
+          vulnerabilityMultiplier: 1,
+          enraged: false,
+          hazardZonesActive: false,
+          hazardZones: [],
+          currentTelegraph: null,
+        },
+      });
+
+      expect(scEl?.hidden).toBe(true);
+      expect(bossEl?.hidden).toBe(false);
+      expect(host.querySelector('[data-testid=boss-hud-hp-value]')?.textContent).toBe('650 / 1000');
+      expect(host.querySelector('[data-testid=boss-hud-stagger-value]')?.textContent).toBe('60 / 100');
+    } finally {
+      hud.dispose();
+    }
+
+    expect(host.querySelector('[data-testid=sector-clearance-hud]')).toBeNull();
+    expect(host.querySelector('[data-testid=boss-hud]')).toBeNull();
+    expect(head.querySelectorAll('[data-testid=boss-hud-style]')).toHaveLength(0);
+    expect(head.querySelectorAll('[data-testid=sector-clearance-hud-style]')).toHaveLength(0);
   });
 });

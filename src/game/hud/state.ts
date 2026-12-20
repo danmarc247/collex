@@ -6,9 +6,13 @@ import type { AilmentsSnapshot } from '../../sim/systems/ailments';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
+import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
+import type { SectorClearanceHudInput } from './sectorClearanceHud';
 import type { SkillBarViewModel } from './skillBar';
+
+export type BossHudState = NonNullable<BossHudInput>;
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
@@ -139,6 +143,10 @@ export interface HudState {
   passives?: PassiveSkillsState | null;
   /** Live item-granted 1-2-3-4 active skill bar state or view model. */
   skills?: SkillLoadoutState | SkillBarViewModel | null;
+  /** Live boss encounter banner state (HP, phase, stagger, status), or null when inactive. */
+  boss?: BossHudState | null;
+  /** Live sector clearance gauge & multi-floor descent state, or null when in hub. */
+  sectorClearance?: SectorClearanceHudInput | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }

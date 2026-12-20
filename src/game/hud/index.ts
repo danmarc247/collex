@@ -17,6 +17,7 @@ import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
+import { createBossHud } from './bossHud';
 import { createCollapseOverlay } from './collapse';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
@@ -33,6 +34,7 @@ import { createMinimap } from './minimap';
 import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
 import { createPrompt } from './prompt';
+import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings } from './settings';
 import { createSkillBar } from './skillBar';
 import { createStationPanel } from './stations/index';
@@ -102,6 +104,8 @@ export function initialHudState(): HudState {
     ailments: null,
     passives: null,
     skills: null,
+    boss: null,
+    sectorClearance: null,
     fps: 0,
   };
 }
@@ -168,6 +172,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const bl = h('div', { class: 'zone zone-bl' }, statusChips.el, bars.el, meters.el, stims.el);
   const tl = h('div', { class: 'zone zone-tl' }, currencies.el, streak.el);
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
+  const sectorClearance = createSectorClearanceHud(tc);
+  const bossHud = createBossHud(tc);
   const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
   const bc = h(
     'div',
@@ -190,6 +196,28 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     update: (s) => skillBar.update(s.skills ?? null),
     dispose: () => skillBar.dispose(),
   };
+  let prevBoss: HudState['boss'];
+  let prevSectorClearance: HudState['sectorClearance'];
+  const sectorClearancePart: Part = {
+    el: sectorClearance.el,
+    update: (s) => {
+      const next = s.sectorClearance ?? null;
+      if (next === prevSectorClearance) return;
+      prevSectorClearance = next;
+      sectorClearance.update(next);
+    },
+    dispose: () => sectorClearance.dispose(),
+  };
+  const bossHudPart: Part = {
+    el: bossHud.el,
+    update: (s) => {
+      const next = s.boss ?? null;
+      if (next === prevBoss) return;
+      prevBoss = next;
+      bossHud.update(next);
+    },
+    dispose: () => bossHud.dispose(),
+  };
   const parts: Part[] = [
     decayFx,
     statusChipsPart,
@@ -198,6 +226,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     currencies,
     stims,
     place,
+    sectorClearancePart,
+    bossHudPart,
     streak,
     minimap,
     prompt,
@@ -587,6 +617,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       conversation.dispose?.();
       statusChips.dispose();
       skillBar.dispose();
+      sectorClearance.dispose();
+      bossHud.dispose();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();

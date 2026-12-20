@@ -1,4 +1,14 @@
 import type * as THREE from 'three/webgpu';
+import type { SceneId } from '../sim/actions';
+import {
+  resolveSector1BossPhase,
+  SECTOR1_BOSS_ID,
+  SECTOR1_BOSS_NAME,
+  SECTOR1_BOSS_STAGGER_MAX,
+  SECTOR1_BOSS_VULNERABILITY_MULT,
+  type Sector1BossPhase,
+  type Sector1BossStatus,
+} from '../sim/ai/bossChoreography';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
 import { type Currencies, ITEM_SLOTS, type ItemSlot, type WeaponClass } from '../sim/items/types';
@@ -12,6 +22,13 @@ import {
   getAilmentState,
   summarizeAilments,
 } from '../sim/systems/ailments';
+import {
+  type ClearanceHudMode,
+  computeClearancePct,
+  type LocalBossState,
+  type StragglerPing,
+  shouldRevealStragglerPings,
+} from '../sim/systems/sectorClearance';
 import {
   createSkillLoadout,
   type SkillGrantingItem,
@@ -30,6 +47,7 @@ import {
   Run,
   VendorStock,
 } from '../sim/traits';
+import { ENEMY } from '../sim/tuning';
 import type { CameraRig } from './camera';
 import {
   createThreatMemory,
@@ -39,8 +57,9 @@ import {
   type MinimapThreat,
   packCentres,
 } from './hud/minimap/data';
+import type { SectorClearanceHudInput } from './hud/sectorClearanceHud';
 import type { SkillBarViewModel } from './hud/skillBar';
-import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import type { Bark, BossHudState, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
 import { stationName } from './hud/strings';
 
 /**
@@ -97,6 +116,23 @@ export interface HudSync {
   reset(): void;
 }
 
+const EMPTY_HAZARD_ZONES = Object.freeze([]);
+const EMPTY_STRAGGLER_PINGS: readonly StragglerPing[] = Object.freeze([]);
+
+function mapEnemyBossStatus(state: string, staggered: boolean): Sector1BossStatus {
+  if (staggered) return 'staggered';
+  switch (state) {
+    case 'windup':
+      return 'windup';
+    case 'strike':
+      return 'active';
+    case 'recover':
+      return 'recovery';
+    default:
+      return 'idle';
+  }
+}
+
 export function createHudSync(v3: THREE.Vector3): HudSync {
   let nextId = 1;
   const floats: LiveFloat[] = [];
@@ -139,6 +175,23 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   const prevEquippedSkillIds = new Int32Array(ITEM_SLOTS.length * 3).fill(-1);
   let lastSkillEnergy = Number.NaN;
   let cachedSkills: SkillBarViewModel | null = null;
+  let cachedBoss: BossHudState | null = null;
+  let lastBossEntityId = -1;
+  let lastBossHp = -1;
+  let lastBossMaxHp = -1;
+  let lastBossStagger = -1;
+  let lastBossStaggered = false;
+  let lastBossPhase: Sector1BossPhase = 0;
+  let lastBossStatus: Sector1BossStatus = 'dormant';
+  let lastBossEnraged = false;
+  let cachedClearance: SectorClearanceHudInput | null = null;
+  let levelInitialHostiles = 0;
+  let lastClearanceScene: SceneId | null = null;
+  let lastClearanceInitial = -1;
+  let lastClearanceRemaining = -1;
+  let lastClearanceExitOpen = false;
+  let lastClearanceBossState: LocalBossState | null = null;
+  const stragglerPool: { id: number; x: number; z: number }[] = [];
   const meObj = { x: 0, z: 0, angle: 0 };
   const minimapObj: MinimapFeed = { rooms: minimapRooms, crates, threats: cachedThreats, packs: cachedPacks };
   const patchObj: Partial<HudState> = {};
@@ -275,6 +328,22 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       prevEquippedSkillIds.fill(-1);
       lastSkillEnergy = Number.NaN;
       cachedSkills = null;
+      cachedBoss = null;
+      lastBossEntityId = -1;
+      lastBossHp = -1;
+      lastBossMaxHp = -1;
+      lastBossStagger = -1;
+      lastBossStaggered = false;
+      lastBossPhase = 0;
+      lastBossStatus = 'dormant';
+      lastBossEnraged = false;
+      cachedClearance = null;
+      levelInitialHostiles = 0;
+      lastClearanceScene = null;
+      lastClearanceInitial = -1;
+      lastClearanceRemaining = -1;
+      lastClearanceExitOpen = false;
+      lastClearanceBossState = null;
     },
     build(sim, events, rig, focus, vp, dt) {
       const world = sim.world;
@@ -397,6 +466,16 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         awake.length = 0;
       }
 
+      let aliveHostiles = 0;
+      let stragglerCount = 0;
+      let activeBossId = -1;
+      let activeBossHp = 0;
+      let activeBossMaxHp = 1;
+      let activeBossStagger = 0;
+      let activeBossStaggered = false;
+      let activeBossStateSteps = 0;
+      let activeBossState = 'idle';
+
       enemyBars.length = 0;
       const r2 = HUD_SYNC.minimapRange ** 2;
       const barR2 = 18 * 18;
@@ -404,8 +483,32 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         const E = e.get(Enemy);
         const p = e.get(Position);
         const h = e.get(Health);
-        if (!E || !p || !h || h.hp <= 0) return;
-        const boss = E.kind === 'understudy';
+        if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') return;
+        aliveHostiles++;
+        if (stragglerCount < 5) {
+          let sp = stragglerPool[stragglerCount];
+          if (!sp) {
+            sp = { id: e as number, x: p.x, z: p.z };
+            stragglerPool[stragglerCount] = sp;
+          } else {
+            sp.id = e as number;
+            sp.x = p.x;
+            sp.z = p.z;
+          }
+          stragglerCount++;
+        }
+        const boss = E.kind === 'understudy' || Boolean((E as { boss?: boolean }).boss);
+        if (boss && activeBossId === -1 && (E.awake || h.hp < h.max)) {
+          activeBossId = e as number;
+          activeBossHp = Math.max(0, h.hp);
+          activeBossMaxHp = Math.max(1, h.max);
+          activeBossStaggered = E.state === 'stagger';
+          activeBossStagger = activeBossStaggered
+            ? SECTOR1_BOSS_STAGGER_MAX
+            : Math.max(0, Math.min(SECTOR1_BOSS_STAGGER_MAX, Math.round(E.stagger)));
+          activeBossStateSteps = E.stateSteps;
+          activeBossState = E.state;
+        }
         if (scanMinimap && (E.elite || boss)) {
           pushLiving(e as number, p.x, p.z, boss ? 'boss' : 'elite');
         }
@@ -587,6 +690,136 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         };
       }
 
+      if (activeBossId === -1) {
+        if (cachedBoss !== null) {
+          cachedBoss = null;
+          lastBossEntityId = -1;
+          lastBossHp = -1;
+          lastBossMaxHp = -1;
+          lastBossStagger = -1;
+          lastBossStaggered = false;
+          lastBossPhase = 0;
+          lastBossStatus = 'dormant';
+          lastBossEnraged = false;
+        }
+      } else {
+        const phase = resolveSector1BossPhase(activeBossHp, activeBossMaxHp);
+        const status = mapEnemyBossStatus(activeBossState, activeBossStaggered);
+        const enraged = phase === 3;
+        if (
+          !cachedBoss ||
+          lastBossEntityId !== activeBossId ||
+          lastBossHp !== activeBossHp ||
+          lastBossMaxHp !== activeBossMaxHp ||
+          lastBossStagger !== activeBossStagger ||
+          lastBossStaggered !== activeBossStaggered ||
+          lastBossPhase !== phase ||
+          lastBossStatus !== status ||
+          lastBossEnraged !== enraged
+        ) {
+          lastBossEntityId = activeBossId;
+          lastBossHp = activeBossHp;
+          lastBossMaxHp = activeBossMaxHp;
+          lastBossStagger = activeBossStagger;
+          lastBossStaggered = activeBossStaggered;
+          lastBossPhase = phase;
+          lastBossStatus = status;
+          lastBossEnraged = enraged;
+          cachedBoss = {
+            id: SECTOR1_BOSS_ID,
+            name: SECTOR1_BOSS_NAME,
+            active: true,
+            defeated: false,
+            gateLocked: true,
+            hp: activeBossHp,
+            maxHp: activeBossMaxHp,
+            phase,
+            status,
+            remainingIntroSteps: 0,
+            staggerGauge: activeBossStagger,
+            staggered: activeBossStaggered,
+            remainingStaggerSteps: activeBossStaggered
+              ? Math.max(0, ENEMY.staggerSteps - activeBossStateSteps)
+              : 0,
+            vulnerabilityMultiplier: activeBossStaggered ? SECTOR1_BOSS_VULNERABILITY_MULT : 1,
+            enraged,
+            hazardZonesActive: false,
+            hazardZones: EMPTY_HAZARD_ZONES,
+            currentTelegraph: null,
+          };
+        }
+      }
+
+      if (run.scene === 'hub') {
+        if (cachedClearance !== null) {
+          cachedClearance = null;
+          levelInitialHostiles = 0;
+          lastClearanceScene = 'hub';
+          lastClearanceInitial = -1;
+          lastClearanceRemaining = -1;
+          lastClearanceExitOpen = false;
+          lastClearanceBossState = null;
+        }
+      } else {
+        if (levelChanged || lastClearanceScene !== run.scene) {
+          levelInitialHostiles = Math.max(aliveHostiles, sim.level.spawns.length);
+        } else if (aliveHostiles > levelInitialHostiles) {
+          levelInitialHostiles = aliveHostiles;
+        }
+        const initialHostiles = levelInitialHostiles;
+        const remainingHostiles = aliveHostiles;
+        const exitGateUnlocked = run.exitOpen;
+        const bossState: LocalBossState =
+          activeBossId !== -1
+            ? 'boss_active'
+            : remainingHostiles === 0 && exitGateUnlocked
+              ? 'defeated'
+              : 'dormant';
+
+        if (
+          !cachedClearance ||
+          levelChanged ||
+          lastClearanceScene !== run.scene ||
+          lastClearanceInitial !== initialHostiles ||
+          lastClearanceRemaining !== remainingHostiles ||
+          lastClearanceExitOpen !== exitGateUnlocked ||
+          lastClearanceBossState !== bossState
+        ) {
+          lastClearanceScene = run.scene;
+          lastClearanceInitial = initialHostiles;
+          lastClearanceRemaining = remainingHostiles;
+          lastClearanceExitOpen = exitGateUnlocked;
+          lastClearanceBossState = bossState;
+
+          const defeatedHostiles = Math.max(0, initialHostiles - remainingHostiles);
+          const clearancePct = computeClearancePct(initialHostiles, defeatedHostiles);
+          const stragglerPingsActive = shouldRevealStragglerPings(remainingHostiles);
+          const hudMode: ClearanceHudMode =
+            bossState === 'boss_active' ? 'boss_banner' : exitGateUnlocked ? 'exit_unlocked' : 'clearance';
+          const stragglerPings: StragglerPing[] = stragglerPingsActive
+            ? stragglerPool.slice(0, stragglerCount).map((s) => ({ id: s.id, x: s.x, z: s.z }))
+            : (EMPTY_STRAGGLER_PINGS as StragglerPing[]);
+
+          cachedClearance = {
+            hudMode,
+            clearanceLabel: `CLEARANCE ${Math.round(clearancePct)}%`,
+            clearancePct,
+            initialHostiles,
+            defeatedHostiles,
+            remainingHostiles,
+            stragglerPingsActive,
+            stragglerPings,
+            bossState,
+            bossSummonTelegraph: 0,
+            telegraphAlert: null,
+            telegraphBeacon: null,
+            bossSpawnTile: null,
+            exitGateUnlocked,
+            guaranteedBossLootAwarded: false,
+          };
+        }
+      }
+
       meObj.x = focus.x;
       meObj.z = focus.z;
       meObj.angle = angle;
@@ -627,6 +860,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       patchObj.loot = loot;
       patchObj.ailments = cachedAilments;
       patchObj.skills = cachedSkills;
+      patchObj.boss = cachedBoss;
+      patchObj.sectorClearance = cachedClearance;
       return patchObj;
     },
   };
