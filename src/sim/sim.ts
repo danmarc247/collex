@@ -3,6 +3,8 @@ import type { Actions, SceneId } from './actions';
 import type { SimEvent } from './events';
 import type { InventoryState } from './items/types';
 import type { Level } from './level/schema';
+import type { FieldEncountersSim } from './npc/fieldEncounters';
+import type { ShiftIntroState } from './npc/shiftIntro';
 import type { ProvingBayState } from './systems/provingBay';
 
 /** Fixed simulation step in seconds. */
@@ -58,6 +60,8 @@ export interface Sim {
   nav: NavGrid;
   events: SimEvent[];
   provingBay?: ProvingBayState | null;
+  fieldEncounters?: FieldEncountersSim | null;
+  shiftIntro?: ShiftIntroState;
 }
 
 export interface SimSummary {

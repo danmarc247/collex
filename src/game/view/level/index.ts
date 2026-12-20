@@ -56,6 +56,7 @@ import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
+import { createUndercity } from './atmosphere/undercity';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
@@ -362,6 +363,12 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   }
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
   const takramAtmo = createTakramAtmosphere(ctx.scene, ctx.camera, tileset, tier.detail);
+  // Undercity chasm below combat sectors (1 draw call on low tier, 2 on mid+, 0 in hubs/minimal).
+  const undercity =
+    level.theme !== 'hub' && level.theme !== 'reference' && ctx.quality.tier !== 'minimal'
+      ? createUndercity(level, uniforms, tileset, { includePiers: tier.detail })
+      : null;
+  if (undercity) for (const m of undercity.meshes) group.add(m);
 
   const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset);
   const pool = new LightPool(
@@ -584,6 +591,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       group.removeFromParent();
       restoreAtmosphere();
       takramAtmo.dispose();
+      undercity?.dispose();
       if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
       if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
       env?.dispose();

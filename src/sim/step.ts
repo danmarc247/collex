@@ -3,6 +3,7 @@ import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand } from './economy';
 import type { SimEvent } from './events';
 import { updateFlow } from './nav';
+import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import {
@@ -298,6 +299,16 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
         s.player.set(Player, P);
       }
     }
+  }
+  if (s.fieldEncounters && run(s.world).scene === 'tenement' && s.player) {
+    const pos = must(s.player.get(Position));
+    const P = must(s.player.get(Player));
+    stepFieldEncounters(s.fieldEncounters, {
+      playerX: pos.x,
+      playerZ: pos.z,
+      playerAttacked: P.attackSteps > 0,
+      dt: STEP,
+    });
   }
   godStep(s);
 }

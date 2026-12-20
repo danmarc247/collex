@@ -2,16 +2,8 @@
   "name": "game",
   "projectType": "application",
   "sourceRoot": "src/game",
-  "tags": [
-    "layer:game"
-  ],
-  "implicitDependencies": [
-    "sim",
-    "engine",
-    "hud",
-    "story",
-    "assets"
-  ],
+  "tags": ["layer:game"],
+  "implicitDependencies": ["sim", "engine", "hud", "story", "assets"],
   "targets": {
     "lint": {
       "command": "npx biome check src/game"

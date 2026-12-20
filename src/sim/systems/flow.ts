@@ -15,6 +15,8 @@ import {
 } from '../level/prologueCorridor';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
+import { createFieldEncountersSim } from '../npc/fieldEncounters';
+import { advanceShiftIntro } from '../npc/shiftIntro';
 import { deriveSeed } from '../rng';
 import {
   type ExtendedSaveData,
@@ -879,6 +881,10 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
+  sim.fieldEncounters = scene === 'tenement' ? createFieldEncountersSim(built.seed) : null;
+  if (sim.shiftIntro && !sim.shiftIntro.complete) {
+    sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
+  }
   sim.level = built;
   sim.nav = buildNav(sim.level);
   invalidateFlow(sim.nav);

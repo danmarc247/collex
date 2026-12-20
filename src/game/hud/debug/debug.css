@@ -19,14 +19,6 @@
 .hud .dbgx-select {
   min-width: 0;
 }
-.hud .dbgx-search:focus-visible,
-.hud .dbgx-select:focus-visible,
-.hud .dbgx-details > summary:focus-visible,
-.hud .dbgx-link:focus-visible,
-.hud .dbgx-node:focus-visible {
-  outline: 2px solid #18e0d0;
-  outline-offset: 1px;
-}
 .hud .dbgx-empty {
   padding: 18px;
   border: 1px dashed rgba(255, 255, 255, 0.3);
@@ -379,4 +371,12 @@
   width: 24px;
   height: 24px;
   background: #ffffff;
+}
+.hud .dbgx-search:focus-visible,
+.hud .dbgx-select:focus-visible,
+.hud .dbgx-details > summary:focus-visible,
+.hud .dbgx-link:focus-visible,
+.hud .dbgx-node:focus-visible {
+  outline: 2px solid #18e0d0;
+  outline-offset: 1px;
 }

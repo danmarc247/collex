@@ -33,110 +33,130 @@ export interface UndercityPart {
   dispose(): void;
 }
 
+export interface UndercityOptions {
+  /** Include the instanced megastructure piers (adds 1 draw call; disable on low tier to stay lean). */
+  readonly includePiers?: boolean;
+}
+
 const PIER_COLORS = [0xffffff, 0xff2442, 0x38f2ff, 0xf2a840] as const;
 
-export function createUndercity(level: Level, u: LevelUniforms, tileset?: TilesetSpec): UndercityPart {
-  if (level.theme === 'reference') return { meshes: [], dispose() {} };
+export function createUndercity(
+  level: Level,
+  u: LevelUniforms,
+  tileset?: TilesetSpec,
+  opts?: UndercityOptions,
+): UndercityPart {
+  if (level.theme === 'reference' || level.theme === 'hub') return { meshes: [], dispose() {} };
 
+  const includePiers = opts?.includePiers ?? true;
   const rand = viewRng(seedOf(level.seed, 913));
   const range = (lo: number, hi: number) => lo + rand() * (hi - lo);
   const meshes: THREE.Object3D[] = [];
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
 
-  // 1. Tapered 6-sided HEXAGONAL brutalist megacity monoliths rising out of the abyss.
   const margin = 22;
-  const count = 72;
-  const box = new THREE.CylinderGeometry(0.62, 0.7, 1, 6);
-  geos.push(box);
-
-  const tintArr = new Float32Array(count * 3);
-  const seedArr = new Float32Array(count);
-  const col = new THREE.Color();
-  const mat = new THREE.MeshStandardNodeMaterial();
-  mat.name = 'undercity-piers';
-
-  const aTint = attribute('aPierTint', 'vec3');
-  const aSeed = attribute('aPierSeed', 'float');
-  const p = positionWorld;
-  const isSide = float(1).sub(step(0.5, normalLocal.y.abs()));
-  // Fine horizontal window strips and vertical structural bays on distant pier facades.
-  const floorBand = smoothstep(0.58, 0.64, fract(p.y.mul(0.85).add(aSeed.mul(3.1))));
-  const windowCell = fract(p.x.add(p.z).mul(1.15).add(aSeed.mul(7.3)));
-  const windowMask = step(0.32, windowCell).mul(step(windowCell, 0.68));
-  const rowHash = fract(
-    mx_noise_float(vec2(p.y.mul(0.45).floor(), aSeed.mul(19.7)))
-      .mul(4.5)
-      .add(0.5),
-  );
-  const lit = smoothstep(0.72, 0.78, rowHash).mul(floorBand).mul(windowMask).mul(isSide);
-  const depthFade = smoothstep(-24, -4.0, p.y);
-  // Gunmetal steel micro-towers (ref-39.jpg) or alabaster frosted monoliths in white biomes (ref-40.jpg).
-  const baseDark = tileset?.whiteMode
-    ? vec3(0.84, 0.85, 0.88).mul(depthFade.mul(0.25).add(0.75))
-    : vec3(0.036, 0.048, 0.068).mul(depthFade.mul(0.75).add(0.25));
-
-  mat.colorNode = vec4(baseDark, 1);
-  mat.emissiveNode = aTint
-    .mul(lit)
-    .mul(depthFade)
-    .mul(tileset?.whiteMode ? 0.45 : 1.15);
-  mat.roughnessNode = float(tileset?.whiteMode ? 0.55 : 0.34);
-  mat.metalnessNode = float(tileset?.whiteMode ? 0.1 : 0.68);
-  mats.push(mat);
-
-  const inst = new THREE.InstancedMesh(box, mat, count);
-  inst.name = 'undercity-piers';
-  inst.frustumCulled = false;
-
   const { worldW, worldH } = hexWorldBounds(level.w, level.h);
-  const dummy = new THREE.Object3D();
   const cx = worldW * 0.5;
   const cz = worldH * 0.5;
-  let placed = 0;
-  for (let i = 0; i < count * 3 && placed < count; i++) {
-    const x = range(-margin, worldW + margin);
-    const z = range(-margin, worldH + margin);
-    // Keep a narrow chasm between playable sector walls and surrounding undercity piers.
-    const { col: gx, row: gz } = worldToHex(x, z);
-    let nearPlay = false;
-    for (let dz0 = -2; dz0 <= 2 && !nearPlay; dz0++) {
-      for (let dx0 = -2; dx0 <= 2; dx0++) {
-        const tx = gx + dx0;
-        const tz = gz + dz0;
-        if (tx >= 0 && tx < level.w && tz >= 0 && tz < level.h && (level.tiles[tz * level.w + tx] ?? 0) > 0) {
-          nearPlay = true;
-          break;
+
+  // 1. Tapered 6-sided HEXAGONAL brutalist megacity monoliths rising out of the abyss.
+  if (includePiers) {
+    const count = 72;
+    const box = new THREE.CylinderGeometry(0.62, 0.7, 1, 6);
+    geos.push(box);
+
+    const tintArr = new Float32Array(count * 3);
+    const seedArr = new Float32Array(count);
+    const col = new THREE.Color();
+    const mat = new THREE.MeshStandardNodeMaterial();
+    mat.name = 'undercity-piers';
+
+    const aTint = attribute('aPierTint', 'vec3');
+    const aSeed = attribute('aPierSeed', 'float');
+    const p = positionWorld;
+    const isSide = float(1).sub(step(0.5, normalLocal.y.abs()));
+    // Fine horizontal window strips and vertical structural bays on distant pier facades.
+    const floorBand = smoothstep(0.58, 0.64, fract(p.y.mul(0.85).add(aSeed.mul(3.1))));
+    const windowCell = fract(p.x.add(p.z).mul(1.15).add(aSeed.mul(7.3)));
+    const windowMask = step(0.32, windowCell).mul(step(windowCell, 0.68));
+    const rowHash = fract(
+      mx_noise_float(vec2(p.y.mul(0.45).floor(), aSeed.mul(19.7)))
+        .mul(4.5)
+        .add(0.5),
+    );
+    const lit = smoothstep(0.72, 0.78, rowHash).mul(floorBand).mul(windowMask).mul(isSide);
+    const depthFade = smoothstep(-24, -4.0, p.y);
+    // Gunmetal steel micro-towers (ref-39.jpg) or alabaster frosted monoliths in white biomes (ref-40.jpg).
+    const baseDark = tileset?.whiteMode
+      ? vec3(0.84, 0.85, 0.88).mul(depthFade.mul(0.25).add(0.75))
+      : vec3(0.036, 0.048, 0.068).mul(depthFade.mul(0.75).add(0.25));
+
+    mat.colorNode = vec4(baseDark, 1);
+    mat.emissiveNode = aTint
+      .mul(lit)
+      .mul(depthFade)
+      .mul(tileset?.whiteMode ? 0.45 : 1.15);
+    mat.roughnessNode = float(tileset?.whiteMode ? 0.55 : 0.34);
+    mat.metalnessNode = float(tileset?.whiteMode ? 0.1 : 0.68);
+    mats.push(mat);
+
+    const inst = new THREE.InstancedMesh(box, mat, count);
+    inst.name = 'undercity-piers';
+    inst.frustumCulled = false;
+
+    const dummy = new THREE.Object3D();
+    let placed = 0;
+    for (let i = 0; i < count * 3 && placed < count; i++) {
+      const x = range(-margin, worldW + margin);
+      const z = range(-margin, worldH + margin);
+      // Keep a narrow chasm between playable sector walls and surrounding undercity piers.
+      const { col: gx, row: gz } = worldToHex(x, z);
+      let nearPlay = false;
+      for (let dz0 = -2; dz0 <= 2 && !nearPlay; dz0++) {
+        for (let dx0 = -2; dx0 <= 2; dx0++) {
+          const tx = gx + dx0;
+          const tz = gz + dz0;
+          if (
+            tx >= 0 &&
+            tx < level.w &&
+            tz >= 0 &&
+            tz < level.h &&
+            (level.tiles[tz * level.w + tx] ?? 0) > 0
+          ) {
+            nearPlay = true;
+            break;
+          }
         }
       }
+      const h = nearPlay ? range(9, 14) : range(16, 26);
+      const topY = nearPlay ? range(-6.5, -4.2) : range(-4.0, -1.8);
+      const w = range(2.4, 6.5);
+      const d = range(2.4, 6.5);
+      // Keep piers near enough to be seen around the sector perimeter.
+      const dx = Math.abs(x - cx) - worldW * 0.5;
+      const dz = Math.abs(z - cz) - worldH * 0.5;
+      if (dx > margin * 0.9 && dz > margin * 0.9) continue;
+
+      dummy.position.set(x, topY - h * 0.5, z);
+      dummy.scale.set(w, h, d);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(placed, dummy.matrix);
+
+      col.setHex(PIER_COLORS[Math.floor(rand() * PIER_COLORS.length)] ?? 0xffb347);
+      tintArr[placed * 3] = col.r;
+      tintArr[placed * 3 + 1] = col.g;
+      tintArr[placed * 3 + 2] = col.b;
+      seedArr[placed] = rand();
+      placed++;
     }
-    const h = nearPlay ? range(9, 14) : range(16, 26);
-    const topY = nearPlay ? range(-6.5, -4.2) : range(-4.0, -1.8);
-    const w = range(2.4, 6.5);
-    const d = range(2.4, 6.5);
-    // Keep piers near enough to be seen around the sector perimeter.
-    const dx = Math.abs(x - cx) - worldW * 0.5;
-    const dz = Math.abs(z - cz) - worldH * 0.5;
-    if (dx > margin * 0.9 && dz > margin * 0.9) continue;
-
-    dummy.position.set(x, topY - h * 0.5, z);
-    dummy.scale.set(w, h, d);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    inst.setMatrixAt(placed, dummy.matrix);
-
-    col.setHex(PIER_COLORS[Math.floor(rand() * PIER_COLORS.length)] ?? 0xffb347);
-    tintArr[placed * 3] = col.r;
-    tintArr[placed * 3 + 1] = col.g;
-    tintArr[placed * 3 + 2] = col.b;
-    seedArr[placed] = rand();
-    placed++;
+    inst.count = placed;
+    inst.instanceMatrix.needsUpdate = true;
+    box.setAttribute('aPierTint', new THREE.InstancedBufferAttribute(tintArr, 3));
+    box.setAttribute('aPierSeed', new THREE.InstancedBufferAttribute(seedArr, 1));
+    meshes.push(inst);
   }
-  inst.count = placed;
-  inst.instanceMatrix.needsUpdate = true;
-  box.setAttribute('aPierTint', new THREE.InstancedBufferAttribute(tintArr, 3));
-  box.setAttribute('aPierSeed', new THREE.InstancedBufferAttribute(seedArr, 1));
-  meshes.push(inst);
 
   // 2. Regional chasm skybox cloud/atmosphere plane below the playfield (ref-02, ref-03, ref-04, ref-20, ref-25, ref-27, ref-29).
   const hazeGeo = new THREE.PlaneGeometry(worldW + margin * 2.5, worldH + margin * 2.5);

@@ -2,10 +2,7 @@
   "name": "sim",
   "projectType": "library",
   "sourceRoot": "src/sim",
-  "tags": [
-    "layer:sim",
-    "pure"
-  ],
+  "tags": ["layer:sim", "pure"],
   "targets": {
     "lint": {
       "command": "npx biome check src/sim"
