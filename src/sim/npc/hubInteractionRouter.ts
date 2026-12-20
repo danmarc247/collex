@@ -218,13 +218,6 @@ export const ACT1_OPERATOR_BEATS: readonly OperatorDialogueBeat[] = Object.freez
     priority: 10,
   }),
   Object.freeze({
-    id: 'gaffer_pauldron_calibration',
-    operatorId: 'gaffer',
-    inkKnot: 'ch02b_solis_calibration',
-    requiredClearedZones: Object.freeze(['corroded_noir']),
-    priority: 25,
-  }),
-  Object.freeze({
     id: 'gaffer_post_corroded_noir',
     operatorId: 'gaffer',
     inkKnot: 'hub_maren_corroded_clear',

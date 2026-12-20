@@ -205,7 +205,7 @@ describe('story director: chapters', () => {
   test('Sector entry unlocks chapter 1; Takes arrive card first and drain as barks', () => {
     const d = make();
     const lines = d.due(ctx({ scene: 'tenement', tick: 600 }));
-    expect(lines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(lines[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     expect(lines).toHaveLength(2);
     expect(d.due(ctx({ scene: 'tenement', tick: 700 }))).toEqual([]);
     const next = d.onEvents([], ctx({ scene: 'tenement', tick: 700 }));
@@ -228,7 +228,7 @@ describe('story director: chapters', () => {
 
   test('Chapter 3 follows the Foundry or forty kills', () => {
     const a = make();
-    expect(a.due(ctx({ scene: 'foundry', tick: 100 }))[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(a.due(ctx({ scene: 'foundry', tick: 100 }))[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     const b = make();
     b.due(ctx({ scene: 'tenement', tick: 100 }));
     expect(b.due(ctx({ scene: 'tenement', tick: 2000, kills: 39 }))).toEqual([]);
@@ -277,7 +277,7 @@ describe('story director: chapters', () => {
     expect(counts['CHAPTER THREE: APPROVED UPRISING']).toBeGreaterThan(10);
     expect(counts['CHAPTER EIGHT: BLUEPRINTS OF A BEDROOM']).toBeGreaterThan(10);
     expect(counts['CHAPTER FIVE: UMBRELLA MARGINS']).toBeGreaterThan(10);
-    expect(counts['CHAPTER ONE: TAKE FORTY-ONE']).toBe(2);
+    expect(counts['CHAPTER ONE: CYCLE FORTY-ONE']).toBe(2);
   });
 
   test('Progress stays in range: a full run never decreases it', () => {
@@ -486,7 +486,7 @@ describe('narrator: title cards', () => {
       sim.world.set(Clock, { tick: 600 });
       const narrator = createNarrator(json, 7, null);
       const chapterLines = narrator.update(sim, []);
-      expect(chapterLines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+      expect(chapterLines[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
 
       sim.world.set(Clock, { tick: 1200 });
       const barkLines = narrator.update(sim, [wake()]);

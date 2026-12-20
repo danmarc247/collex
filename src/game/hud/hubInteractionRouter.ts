@@ -24,10 +24,17 @@ import {
   getChassisRespecCost,
   normalizeCharacterLevel,
 } from '../../sim/systems/chassisProfiles';
+import {
+  authorizeSector1KrollTransit,
+  completeSector1PreExitBriefing,
+  getSector1Progress,
+  signSector1TelemetrySeal,
+} from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
 import { buildHubBountiesSnapshot, buildStashPanelViewModel, buildTelemetryWallSnapshot } from '../hudSync';
 import type { Narrator } from '../modules';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../rosterStorage';
+import { resolveGreetingKnot } from '../story/table';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
@@ -262,10 +269,43 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   let hadActiveConversation = false;
 
   const syncClearedZonesFromRun = (): void => {
-    const clearedCount = sim.world.get(Run)?.sectorsCleared ?? 0;
-    for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
-      const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
-      if (zoneId) clearedZones.add(zoneId);
+    let hasSectorProgress = false;
+    try {
+      const progress = getSector1Progress(sim);
+      if (progress?.zones) {
+        hasSectorProgress = true;
+        for (const zoneId of SECTOR1_ZONES_BY_CLEAR_COUNT) {
+          if (progress.zones[zoneId]?.status === 'cleared') {
+            clearedZones.add(zoneId);
+          }
+        }
+      }
+    } catch {
+      hasSectorProgress = false;
+    }
+
+    if (!hasSectorProgress) {
+      const clearedCount = sim.world.get(Run)?.sectorsCleared ?? 0;
+      for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
+        const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
+        if (zoneId) clearedZones.add(zoneId);
+      }
+    }
+  };
+
+  const applyBeatSimSideEffects = (beatId: string): void => {
+    let changed = false;
+    if (beatId === 'supervisor_outpost2_authorization') {
+      changed = authorizeSector1KrollTransit(sim).changed || changed;
+    } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
+      changed = signSector1TelemetrySeal(sim).changed || changed;
+    }
+    const progress = getSector1Progress(sim);
+    if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
+      changed = completeSector1PreExitBriefing(sim).changed || changed;
+    }
+    if (changed) {
+      deps.onPersist?.();
     }
   };
 
@@ -308,8 +348,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const greetWithKnot = (station: StationKind, inkKnot?: string): void => {
+    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const resolvedKnot =
+      inkKnot ?? (isHubActive() ? (resolveGreetingKnot(station, hubDepth) ?? undefined) : undefined);
     if (deps.greetOperator) {
-      deps.greetOperator(station, inkKnot);
+      deps.greetOperator(station, resolvedKnot);
       return;
     }
     if (!deps.narrator) return;
@@ -318,7 +361,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       st: StationKind,
       knot?: string,
     ) => readonly { speaker: string; line: string }[];
-    const lines = inkKnot !== undefined ? greetFn(sim, station, inkKnot) : greetFn(sim, station);
+    const lines = resolvedKnot !== undefined ? greetFn(sim, station, resolvedKnot) : greetFn(sim, station);
     for (const l of lines ?? []) {
       deps.onBark?.(l.speaker, l.line);
     }
@@ -351,6 +394,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       });
       if (resolution.mode === 'dialogue') {
         seenBeatIds.add(resolution.beat.id);
+        applyBeatSimSideEffects(resolution.beat.id);
         const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
         greetWithKnot(station, resolution.beat?.inkKnot);
         if (hasConversation()) {

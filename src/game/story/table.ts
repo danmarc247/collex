@@ -53,7 +53,7 @@ const c = (
 });
 
 export const CHAPTERS: readonly ChapterDef[] = [
-  c(1, 'take', 1, 5, 'Take Forty-One'),
+  c(1, 'take', 1, 5, 'Cycle Forty-One'),
   c(2, 'talk', 1, 7, 'The Fourth Coffee', 'merchant'),
   c(3, 'broadcast', 1, 8, 'Approved Uprising'),
   c(4, 'take', 1, 3, 'Residential Unit 4-K'),
@@ -82,6 +82,30 @@ export const GREETING_STATIONS: readonly StationKind[] = [
   'dubbing',
   'gate',
 ];
+
+/**
+ * Outpost-04 (Act I / hubDepth 0) default greeting knot overrides so Dr. Maren Solis
+ * and Vesper Kroll route to their Act I greeting knots (`greet_solis`, `greet_kroll`)
+ * while preserving `greet_gaffer` and `greet_supervisor` for Outpost II+ hubs.
+ */
+export const OUTPOST04_GREETING_KNOTS: Readonly<Partial<Record<StationKind, string>>> = Object.freeze({
+  gaffer: 'greet_solis',
+  supervisor: 'greet_kroll',
+});
+
+/**
+ * Resolves the default greeting knot for `station`.
+ * At Outpost-04 (`hubDepth <= 0`), returns `greet_solis` / `greet_kroll` for `gaffer` / `supervisor`;
+ * at deeper hubs (Outpost II+), preserves `greet_<station>`.
+ */
+export function resolveGreetingKnot(station: StationKind, hubDepth = 0): string | null {
+  if (!GREETING_STATIONS.includes(station)) return null;
+  if (hubDepth <= 0) {
+    const outpost04Knot = OUTPOST04_GREETING_KNOTS[station];
+    if (outpost04Knot) return outpost04Knot;
+  }
+  return `greet_${station}`;
+}
 
 /** Tuning for the reactive barks. Steps are 1/60 s. */
 export const BARK_TUNING = {

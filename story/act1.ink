@@ -2,7 +2,7 @@
 // COLLEX // act1.ink : ACT I, THE AUTHORIZED SWEEP (Sector I)
 // Chapters 1 to 4. 100% grounded corporate-dystopian sci-fi.
 // Zero film terms, zero early unreality hints.
-//   ch01 TAKE FORTY-ONE            log        story 5
+//   ch01 CYCLE FORTY-ONE           log        story 5
 //   ch02 THE FOURTH COFFEE         talk       story 7   merchant
 //   ch03 APPROVED UPRISING         broadcast  story 8
 //   ch04 RESIDENTIAL UNIT 4-K      log        story 3
@@ -11,7 +11,7 @@
 === chapter_01
 ~ seen += ch01
 ~ learn(2)
-Cycle forty-one. Recovered black-box audio from Sub-Level 00 drainage conduit. #card:CHAPTER ONE: TAKE FORTY-ONE #speaker:titlecard #sfx:slate #line:chapter_01_001
+Cycle forty-one. Recovered black-box audio from Sub-Level 00 drainage conduit. #card:CHAPTER ONE: CYCLE FORTY-ONE #speaker:titlecard #sfx:slate #line:chapter_01_001
 -> take_41
 
 // ---------------------------------------------------------------------------
@@ -169,6 +169,7 @@ Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static
 Rainwater leaks along the west bulkhead seam, pooling black against the lift threshold plating. #speaker:stage #mood:hush #line:ch01_kroll_briefing_002
 Vesper Kroll stands behind the angled patch-bay console without looking away from the amber packet trace. #speaker:stage #line:ch01_kroll_briefing_003
 Unit K-04. Your helmet transponder locked onto Relay Four at zero-four-hundred. #speaker:kroll #line:ch01_kroll_briefing_004
+Clean extraction through the Zone 0 corridor — and ignore Central's "Cell Seven" broadcast label, it is cover for rogue autonomous synthetic proxy frames. #speaker:kroll #line:ch01_kroll_briefing_023
 Zone One — Corroded Noir sector — has been under pressure lock since the water-tower relay tripped last shift. #speaker:kroll #line:ch01_kroll_briefing_005
 Acid condensate is eating through the old copper wall intercoms along the lower catwalks. Two of them still ring on open carrier lines when a patrol unit passes within four metres. #speaker:kroll #line:ch01_kroll_briefing_006
 Downlink packet loss sits at eleven percent below sub-deck. Keep your beacon active until you clear the junction lock. #speaker:kroll #line:ch01_kroll_briefing_007
@@ -323,21 +324,21 @@ Two sub-sectors remain locked behind Sector One's transit bulkhead: Sub-Deck Med
 === hub_kroll_all_zones_clear ===
 All three Sector One clearance lamps glow steady green above the gate console as Kroll unlatches a heavy brass interlock pin. #speaker:stage #sfx:clank #line:hub_kroll_all_zones_clear_001
 Corroded Noir, Sub-Deck Media, and the Cyanotype Vault all report verified clearance, Unit K-04. #speaker:kroll #line:hub_kroll_all_zones_clear_002
-I am signing your transit authorization down the main freight shaft to Outpost II. #speaker:kroll #line:hub_kroll_all_zones_clear_003
+I am issuing your transit clearance token for the main freight shaft to Outpost II, pending your final departure telemetry seal at the gate console. #speaker:kroll #line:hub_kroll_all_zones_clear_003
 Sodium Sanctuary runs forty degrees hotter than this bay. Expect slag vents, crucible glare, and zero condensate relief. #speaker:kroll #line:hub_kroll_all_zones_clear_004
 * [Accept transit token #line:hub_kroll_all_zones_clear_005]
     Transmit the Outpost II shaft token to my transponder. #speaker:k04 #line:hub_kroll_all_zones_clear_006
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Token active. The lift bulkhead drops straight into Sodium Sanctuary once you step onto the grate. #speaker:kroll #line:hub_kroll_all_zones_clear_007
+    Token uploaded, K-04. Commit your departure telemetry seal at the Outpost II lift console to retract the hydraulic pins into Sodium Sanctuary. #speaker:kroll #line:hub_kroll_all_zones_clear_007
 * [Ask heat hazards #line:hub_kroll_all_zones_clear_008]
     What equipment fails first under Sodium Sanctuary heat? #speaker:k04 #line:hub_kroll_all_zones_clear_009
     ~ bump(trust_kroll, 1)
     ~ learn(2)
-    Unshielded seals and low-grade visor coatings. Check in with the Foundry quartermaster for heat-shield calibration as soon as you land. #speaker:kroll #line:hub_kroll_all_zones_clear_010
-* [Unlatch the lift #line:hub_kroll_all_zones_clear_011]
-    Drop the safety pins. I am heading down. #speaker:k04 #line:hub_kroll_all_zones_clear_012
-    Lift armed, K-04. Outpost II transit authorized. Try not to melt your boots on arrival. #speaker:kroll #line:hub_kroll_all_zones_clear_013
+    Unshielded seals and low-grade visor coatings. Commit your departure telemetry seal at the lift console when ready, and check in with the Foundry quartermaster as soon as you land. #speaker:kroll #line:hub_kroll_all_zones_clear_010
+* [Request shaft clearance #line:hub_kroll_all_zones_clear_011]
+    Queue the freight shaft. I am heading to the console. #speaker:k04 #line:hub_kroll_all_zones_clear_012
+    Transit token queued, K-04. Sign the final departure telemetry seal at the Outpost II gate to arm the lift. #speaker:kroll #line:hub_kroll_all_zones_clear_013
 - -> DONE
 
 === hub_pell_arrival ===
@@ -362,6 +363,7 @@ Caustic condensate down there eats untreated rubber seals inside twenty minutes.
 Dr. Maren Solis swings the 400-nanometre collimator arm over the steel bench and aligns its cyan ring across your factory-fresh visor. #speaker:stage #mood:hush #line:hub_maren_arrival_001
 Baseline optical check before Shift Cycle One deployment, Unit K-04. Your quartz lens has zero field pitting so far. #speaker:solis #line:hub_maren_arrival_002
 Do not stare straight into pulsing sodium arc-faults inside Corroded Noir. Unfiltered glare burns ghost lines across the rangefinder. #speaker:solis #line:hub_maren_arrival_003
+My Calibration Bench is also open for Chassis Profile reconfiguration — free up to Unit Level 10. #speaker:solis #line:hub_maren_arrival_013
 * [Hold steady for baseline scan #line:hub_maren_arrival_004]
     Run the baseline collimator sweep. #speaker:k04 #line:hub_maren_arrival_005
     ~ bump(trust_solis, 1)
@@ -451,19 +453,19 @@ Outpost II down the freight shaft runs forty degrees hotter than this bay. Let m
 
 === hub_outpost2_telemetry_seal ===
 Three green verification indicators lock across the Gate Manifest Console as Kroll slides a brass checksum key into the lift interlock slot. #speaker:stage #sfx:clank #line:hub_outpost2_telemetry_seal_001
-Final Outpost-04 departure telemetry seal, Unit K-04. Checksum verified by Vesper Kroll, optic prism sealed by Dr. Maren Solis, thermal gaskets signed by Pell Hargreave. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
+Final Outpost-04 departure telemetry seal, Unit K-04. Your chassis telemetry seal is the last handshake needed to finalize the Outpost II lift lock. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
 Notice the bulkhead chronometer above the shaft door still holds steady at 04:04, even as the uplink bus acknowledges our packet without reply. #speaker:kroll #line:hub_outpost2_telemetry_seal_003
 * [Commit telemetry seal #line:hub_outpost2_telemetry_seal_004]
     Commit the departure checksum and unlatch the Sector Two lift. #speaker:k04 #line:hub_outpost2_telemetry_seal_005
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Telemetry seal committed to Archive Log 06. Hydraulic pins retracted—Outpost II, Sodium Sanctuary, is authorized open. #speaker:kroll #line:hub_outpost2_telemetry_seal_006
+    Telemetry seal committed to Archive Log 06. Lift armed and hydraulic pins retracted — Outpost II, Sodium Sanctuary, is authorized open. #speaker:kroll #line:hub_outpost2_telemetry_seal_006
 * [Log chronometer anomaly #line:hub_outpost2_telemetry_seal_007]
     Record the frozen 04:04 bulkhead clock on the exit manifest. #speaker:k04 #line:hub_outpost2_telemetry_seal_008
     ~ bump(trust_kroll, 2)
     ~ learn(3)
-    Logged in permanent ink on my private ledger. Lift seal verified. Outpost II — Sodium Sanctuary is open. #speaker:kroll #line:hub_outpost2_telemetry_seal_009
+    Logged in permanent ink on my private ledger. Lift armed and seal verified — Outpost II, Sodium Sanctuary, is open. #speaker:kroll #line:hub_outpost2_telemetry_seal_009
 * [Step onto the lift #line:hub_outpost2_telemetry_seal_010]
     All seals green. Opening the freight shaft. #speaker:k04 #line:hub_outpost2_telemetry_seal_011
-    Lift seal verified. Outpost II — Sodium Sanctuary is open. Watch the slag vents at the bottom of the drop, K-04. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
+    Lift armed and seal verified. Outpost II — Sodium Sanctuary is open. Watch the slag vents at the bottom of the drop, K-04. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
 - -> DONE

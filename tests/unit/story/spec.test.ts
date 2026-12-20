@@ -45,7 +45,7 @@ describe('spec: chapters and unlock rules', () => {
   test('Chapter 5 needs depth two and knowledge twenty', () => {
     const d = make();
     const weak = { scene: 'stacks', bestDepth: 2, deaths: 2, friction: 20 } as const;
-    expect(cardOf(d.due(ctx({ ...weak, tick: 1000 })))).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(cardOf(d.due(ctx({ ...weak, tick: 1000 })))).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     // passive 2*2 + 20/4 + 2 = 11, plus 2 earned: know() = 13
     expect(d.due(ctx({ ...weak, tick: 3000 }))).toEqual([]);
     const strong = { scene: 'stacks', bestDepth: 4, deaths: 6, friction: 40 } as const;
@@ -66,7 +66,7 @@ describe('spec: chapters and unlock rules', () => {
     const d = make();
     const c = (tick: number, compliance: number, kills: number) =>
       ctx({ scene: 'tenement', tick, compliance, kills });
-    expect(cardOf(d.due(c(1000, 10, 40)))).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(cardOf(d.due(c(1000, 10, 40)))).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     expect(cardOf(d.due(c(3000, 10, 40)))).toBe('CHAPTER THREE: APPROVED UPRISING');
     expect(d.due(c(5000, 54, 150))).toEqual([]);
     expect(d.due(c(7000, 55, 149))).toEqual([]);
@@ -84,7 +84,7 @@ describe('spec: chapters and unlock rules', () => {
   test('Chapter gap and once only', () => {
     const d = make();
     const c = (tick: number) => ctx({ scene: 'tenement', tick, kills: 40 });
-    expect(cardOf(d.due(c(1000)))).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(cardOf(d.due(c(1000)))).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
     expect(d.due(c(1100))).toEqual([]);
     expect(cardOf(d.due(c(2200)))).toBe('CHAPTER THREE: APPROVED UPRISING');
     expect(d.due(c(9000))).toEqual([]);

@@ -19,6 +19,31 @@ export interface ConversationOptions {
   backdropEl?: HTMLElement | null;
 }
 
+const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.freeze({
+  gaffer: 'DR. MAREN SOLIS',
+  solis: 'DR. MAREN SOLIS',
+  maren: 'DR. MAREN SOLIS',
+  supervisor: 'VESPER KROLL',
+  kroll: 'VESPER KROLL',
+  merchant: 'PELL HARGREAVE',
+  pell: 'PELL HARGREAVE',
+  stage: null,
+});
+
+/**
+ * Maps internal Ink speaker tags (`gaffer`, `supervisor`, `merchant`, `stage`, etc.)
+ * to diegetic Outpost-04 display names (`DR. MAREN SOLIS`, `VESPER KROLL`, `PELL HARGREAVE`).
+ * Returns `null` for stage/narrator lines so no raw `STAGE:` prefix leaks to the player.
+ */
+export function formatSpeakerDisplayName(rawSpeaker: string | undefined | null): string | null {
+  const normalized = (rawSpeaker ?? '').trim().toLowerCase();
+  if (!normalized) return null;
+  if (Object.hasOwn(SPEAKER_DISPLAY_NAMES, normalized)) {
+    return SPEAKER_DISPLAY_NAMES[normalized] ?? null;
+  }
+  return normalized.toUpperCase();
+}
+
 export function createConversation(
   ui: Ui,
   intents: HudIntents,
@@ -189,20 +214,29 @@ export function createConversation(
       activeCount = conv.choices.length;
       choiceIndices = conv.choices.map((c) => c.index);
 
-      const lastSpeaker = conv.lines[conv.lines.length - 1]?.speaker ?? 'TRANSMISSION';
-      setText(speaker, `OUTPOST-04 // ${lastSpeaker.toUpperCase()}`);
+      let headerSpeaker = 'TRANSMISSION';
+      for (let i = conv.lines.length - 1; i >= 0; i--) {
+        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker);
+        if (formatted !== null) {
+          headerSpeaker = formatted;
+          break;
+        }
+      }
+      setText(speaker, `OUTPOST-04 // ${headerSpeaker}`);
 
       linesEl.replaceChildren(
-        ...conv.lines
-          .slice(-4)
-          .map((l) =>
-            h(
-              'p',
-              { class: 'story-line' },
-              h('span', { class: 'story-tag', text: `${l.speaker.toUpperCase()}: ` }),
-              l.line,
-            ),
-          ),
+        ...conv.lines.slice(-4).map((l) => {
+          const displayName = formatSpeakerDisplayName(l.speaker);
+          if (displayName === null) {
+            return h('p', { class: 'story-line story-line--narrator' }, l.line);
+          }
+          return h(
+            'p',
+            { class: 'story-line' },
+            h('span', { class: 'story-tag', text: `${displayName}: ` }),
+            l.line,
+          );
+        }),
       );
 
       choicesEl.replaceChildren(

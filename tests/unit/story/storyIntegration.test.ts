@@ -302,7 +302,7 @@ describe('5.1 Boot: create director/narrator from public/story/collex.json, save
 
       patchRun(sim, 600, { scene: 'tenement' });
       const ch1 = narrator.update(sim, []);
-      expect(ch1[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+      expect(ch1[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
       expect(getStoryProbe()?.visitCount('chapter_01')).toBe(1);
 
       const saved = narrator.save();
@@ -391,7 +391,7 @@ describe('5.2 HUD: StoryLines as barks/subtitles, title cards, interactive choic
       patchRun(sim, 600, { scene: 'tenement' });
       const ch1Lines = narrator.update(sim, []);
       expect(ch1Lines).toHaveLength(2);
-      expect(ch1Lines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+      expect(ch1Lines[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
 
       // Reactive wake bark carries speaker and line without a title card.
       patchRun(sim, 1200, { scene: 'tenement' });
@@ -513,7 +513,7 @@ describe('5.3 Sim glue: StoryContext per frame, due on scene entry, greet on sta
       const beforeClock = { ...sim.world.get(Clock) };
 
       const lines = narrator.update(sim, [{ type: 'level', scene: 'tenement', depth: 0 }]);
-      expect(lines.some((l) => l.card === 'CHAPTER ONE: TAKE FORTY-ONE')).toBe(true);
+      expect(lines.some((l) => l.card === 'CHAPTER ONE: CYCLE FORTY-ONE')).toBe(true);
       expect(lines.length).toBeGreaterThanOrEqual(2);
 
       // Narrator is strictly read-only toward the simulation.

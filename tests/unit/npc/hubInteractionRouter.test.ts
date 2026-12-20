@@ -30,8 +30,8 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     });
   });
 
-  test('ACT1_OPERATOR_BEATS defines all 15 expected reactive beats with unique ids', () => {
-    expect(ACT1_OPERATOR_BEATS).toHaveLength(15);
+  test('ACT1_OPERATOR_BEATS defines all 14 expected reactive beats with unique ids', () => {
+    expect(ACT1_OPERATOR_BEATS).toHaveLength(14);
 
     const ids = ACT1_OPERATOR_BEATS.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -43,7 +43,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     }
 
     expect(byOp.get('merchant')).toBe(5);
-    expect(byOp.get('gaffer')).toBe(5);
+    expect(byOp.get('gaffer')).toBe(4);
     expect(byOp.get('supervisor')).toBe(5);
   });
 
@@ -205,7 +205,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     expect(getNextUnreadBeat('supervisor', afterAuth)?.inkKnot).toBe('hub_outpost2_telemetry_seal');
   });
 
-  test('full Act I progression exhausts all 15 beats deterministically across zones and death', () => {
+  test('full Act I progression exhausts all 14 beats deterministically across zones and death', () => {
     const seen = new Set<string>();
     const cleared = new Set<string>();
     let deaths = 0;
@@ -239,7 +239,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     // 3. Zone 1: corroded_noir
     cleared.add('corroded_noir');
     expect(drainOperator('merchant')).toEqual(['merchant_post_corroded_noir']);
-    expect(drainOperator('gaffer')).toEqual(['gaffer_pauldron_calibration', 'gaffer_post_corroded_noir']);
+    expect(drainOperator('gaffer')).toEqual(['gaffer_post_corroded_noir']);
     expect(drainOperator('supervisor')).toEqual(['supervisor_post_corroded_noir']);
 
     // 4. Zone 2: subdeck_media

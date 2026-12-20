@@ -253,12 +253,14 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
 
     expect(root.hidden).toBe(false);
     expect(root.getAttribute('data-open')).toBe('true');
-    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe('OUTPOST-04 // MERCHANT');
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe(
+      'OUTPOST-04 // PELL HARGREAVE',
+    );
 
     const lines = root.querySelectorAll('.story-line');
     expect(lines).toHaveLength(2);
     expect(lines[0]?.children[0]?.textContent).toBe('K04: ');
-    expect(lines[1]?.children[0]?.textContent).toBe('MERCHANT: ');
+    expect(lines[1]?.children[0]?.textContent).toBe('PELL HARGREAVE: ');
 
     const buttons = root.querySelectorAll('.story-choice');
     expect(buttons).toHaveLength(4);

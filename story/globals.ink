@@ -129,7 +129,7 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 ~ return 2
 
 === function total_trust()
-~ return trust_merchant + trust_gaffer + trust_supervisor + trust_dubbing + trust_proptable
+~ return trust_merchant + trust_gaffer + trust_supervisor + trust_dubbing + trust_proptable + trust_solis + trust_kroll
 
 // Which narrative phase the story is in. Phase 4 starts when chapter 15 has been told.
 === function act()
