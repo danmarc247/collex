@@ -475,26 +475,38 @@ describe('Friction persistence', () => {
 
 // ---------------------------------------------------------------------------------------------
 describe('What Friction does', () => {
-  test('Reference values: tier 6 weight is 0.015 per point of Friction', () => {
+  test('Reference values: tier 6 is gated below level 25 and scales linearly with Friction at level 25+', () => {
     for (const f of [0, 10, 25, 40, 50, 80, 100]) {
-      const w = tierWeights({ level: 1, elite: false, friction: f })[6];
-      expect(w).toBeCloseTo(0.015 * f, 9);
+      for (const level of [1, 2, 10, 24]) {
+        expect(tierWeights({ level, elite: false, friction: f })[6]).toBe(0);
+      }
+      const w = tierWeights({ level: 25, elite: false, friction: f })[6];
+      expect(w).toBeCloseTo(0.0004 * (1 + 0.015 * f), 9);
     }
   });
 
-  test('Reference values: tier 6 share of a level 1 drop', () => {
+  test('Reference values: tier 6 share of a level 25 drop (and 0 at level 1)', () => {
     const rows: [number, number][] = [
-      [10, 0.15],
-      [25, 0.4],
-      [40, 0.6],
-      [50, 0.7],
-      [80, 1.2],
-      [100, 1.5],
+      [0, 0.04],
+      [10, 0.046],
+      [25, 0.055],
+      [40, 0.064],
+      [50, 0.07],
+      [80, 0.088],
+      [100, 0.1],
     ];
     for (const [f, sharePct] of rows) {
-      const w = tierWeights({ level: 1, elite: false, friction: f });
+      expect(tierWeights({ level: 1, elite: false, friction: f })).toEqual({
+        1: 1,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+        6: 0,
+      });
+      const w = tierWeights({ level: 25, elite: false, friction: f });
       const total = Object.values(w).reduce((a, b) => a + b, 0);
-      expect(Math.abs((w[6] / total) * 100 - sharePct)).toBeLessThanOrEqual(0.05);
+      expect(Math.abs((w[6] / total) * 100 - sharePct)).toBeLessThanOrEqual(1e-6);
     }
   });
 
@@ -567,19 +579,27 @@ describe('What Friction does', () => {
     expect(Math.abs(elites - 100)).toBeLessThanOrEqual(38);
   });
 
-  test('Tier 6 weight is linear: the weights at Friction 25 and 50 are 0.375 and 0.75', () => {
-    expect(tierWeights({ level: 1, elite: false, friction: 25 })[6]).toBeCloseTo(0.375, 9);
-    expect(tierWeights({ level: 1, elite: false, friction: 50 })[6]).toBeCloseTo(0.75, 9);
+  test('Tier 6 weight is linear in Friction at level 25: Friction 25 and 50 give 0.00055 and 0.0007', () => {
+    expect(tierWeights({ level: 25, elite: false, friction: 0 })[6]).toBeCloseTo(0.0004, 9);
+    expect(tierWeights({ level: 25, elite: false, friction: 25 })[6]).toBeCloseTo(0.00055, 9);
+    expect(tierWeights({ level: 25, elite: false, friction: 50 })[6]).toBeCloseTo(0.0007, 9);
   });
 
-  test('Friction unlocks tier 6: 10000 tier rolls at Friction 100 give about 148 Artifact (tier 6)', () => {
+  test('Level 25+ unlocks tier 6 with Friction boost: 20000 tier rolls at level 25 and Friction 100 give about 20 Artifact (tier 6)', () => {
     const rng = createRng(99);
-    let six = 0;
-    for (let i = 0; i < 10_000; i++) {
-      if (rollTier(rng, { level: 1, elite: false, friction: 100 }) === 6) six++;
+    for (const level of [1, 24]) {
+      let gated = 0;
+      for (let i = 0; i < 2000; i++) {
+        if (rollTier(rng, { level, elite: false, friction: 100 }) === 6) gated++;
+      }
+      expect(gated).toBe(0);
     }
-    expect(six).toBeGreaterThanOrEqual(120);
-    expect(six).toBeLessThanOrEqual(180);
+    let six = 0;
+    for (let i = 0; i < 20_000; i++) {
+      if (rollTier(rng, { level: 25, elite: false, friction: 100 }) === 6) six++;
+    }
+    expect(six).toBeGreaterThanOrEqual(8);
+    expect(six).toBeLessThanOrEqual(40);
   });
 
   test('Redaction amounts: a Redaction dropped at Friction 85 has amount 3', () => {

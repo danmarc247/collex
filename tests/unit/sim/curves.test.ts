@@ -22,7 +22,12 @@ import {
   scrapValue,
   stimPrice,
 } from '../../../src/sim/economy';
-import { computeValue, tierWeights } from '../../../src/sim/items';
+import {
+  computeDynamicRarityDistribution,
+  computeValue,
+  DYNAMIC_RARITY_TIERS,
+  tierWeights,
+} from '../../../src/sim/items';
 import {
   CALIBRATION_BONUS,
   clampLevel,
@@ -30,13 +35,8 @@ import {
   REDACTION_FRICTION_STEP,
   TAPE_BASE,
   TAPE_PER_LEVEL,
-  TIER_BASE_WEIGHT,
-  TIER_BOSS_MULT,
-  TIER_ELITE_MULT,
   TIER_SCRAP,
   TIER_VALUE,
-  TIER1_LEVEL_DECAY,
-  TIER6_PER_FRICTION,
   VALUE_GROWTH,
   VALUE_PER_AFFIX,
   VALUE_PER_CALIBRATION,
@@ -303,14 +303,22 @@ describe('refactor preserves values (old formula vs curve code)', () => {
           [false, true],
         ] as const) {
           const w = tierWeights({ level, friction, elite, boss });
+          const expected = computeDynamicRarityDistribution({
+            characterLevel: level,
+            source: boss ? 'boss' : elite ? 'elite' : 'mob',
+            friction,
+          });
+          let total = 0;
           for (const t of TIERS) {
-            let x = TIER_BASE_WEIGHT[t];
-            if (t === 1) x *= Math.max(0.3, 1 - TIER1_LEVEL_DECAY * (level - 1));
-            if (t === 6) x = friction > 0 ? friction * TIER6_PER_FRICTION : 0;
-            if (elite) x *= TIER_ELITE_MULT[t];
-            if (boss) x *= TIER_BOSS_MULT[t];
-            expect(w[t]).toBe(x);
+            expect(w[t]).toBe(expected[t]);
+            if (level <= 2) {
+              expect(w[t]).toBe(t === 1 ? 1 : 0);
+            } else if (level < DYNAMIC_RARITY_TIERS[t].unlockLevel) {
+              expect(w[t]).toBe(0);
+            }
+            total += w[t];
           }
+          expect(total).toBeCloseTo(1, 9);
         }
   });
 

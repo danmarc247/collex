@@ -208,31 +208,38 @@ describe('seeded item generation', () => {
 });
 
 describe('tier rolls', () => {
-  test('Tier 6 needs Friction', () => {
+  test('Tier 6 is gated below level 25 even at high Friction', () => {
     const rng = createRng(9);
-    for (let i = 0; i < 3000; i++) {
-      expect(rollTier(rng, { level: 10, elite: i % 2 === 0, friction: 0, boss: i % 7 === 0 })).not.toBe(6);
+    for (const level of [1, 2]) {
+      for (let i = 0; i < 500; i++) {
+        expect(rollTier(rng, { level, elite: true, friction: 100, boss: true })).toBe(1);
+      }
     }
-    const inv = freshInv();
-    for (let i = 0; i < 1500; i++) {
-      const drops = rollDrops(rng, inv, {
-        enemyKind: 'heretic',
-        elite: true,
-        level: 10,
-        friction: 0,
-        compliance: 50,
-        scripPct: 0,
-      });
-      for (const d of drops) expect(d.tier).not.toBe(6);
+    for (const level of [10, 24]) {
+      for (let i = 0; i < 3000; i++) {
+        expect(rollTier(rng, { level, elite: i % 2 === 0, friction: 100, boss: i % 7 === 0 })).not.toBe(6);
+      }
+      const inv = freshInv();
+      for (let i = 0; i < 1500; i++) {
+        const drops = rollDrops(rng, inv, {
+          enemyKind: 'heretic',
+          elite: true,
+          level,
+          friction: 100,
+          compliance: 50,
+          scripPct: 0,
+        });
+        for (const d of drops) expect(d.tier).not.toBe(6);
+      }
     }
   });
 
-  test('tier 6 does occur at high Friction', () => {
+  test('tier 6 does occur at level 25+ with high Friction', () => {
     const rng = createRng(9);
     let n = 0;
-    for (let i = 0; i < 2000; i++) if (rollTier(rng, { level: 10, elite: false, friction: 100 }) === 6) n++;
-    expect(n).toBeGreaterThan(10);
-    expect(n).toBeLessThan(80);
+    for (let i = 0; i < 20_000; i++) if (rollTier(rng, { level: 25, elite: false, friction: 100 }) === 6) n++;
+    expect(n).toBeGreaterThan(8);
+    expect(n).toBeLessThan(40);
   });
 });
 
