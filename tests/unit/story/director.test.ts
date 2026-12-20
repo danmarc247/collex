@@ -210,7 +210,7 @@ describe('story director: chapters', () => {
     expect(d.due(ctx({ scene: 'tenement', tick: 700 }))).toEqual([]);
     const next = d.onEvents([], ctx({ scene: 'tenement', tick: 700 }));
     expect(next).toHaveLength(1);
-    expect(next[0]?.speaker).toBe('stage');
+    expect(next[0]?.speaker).toBe('deck-log');
     expect(d.onEvents([], ctx({ scene: 'tenement', tick: 800 }))).toHaveLength(0);
     expect(d.onEvents([], ctx({ scene: 'tenement', tick: 1100 }))).toHaveLength(1);
   });

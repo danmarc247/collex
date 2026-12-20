@@ -5,11 +5,14 @@ import {
   enforceAssetMemoryBudget,
   evictInactiveInstallmentAssets,
   getAssetMemoryStats,
+  loadAnim,
+  loadCharacter,
   loadPropModel,
   loadSurface,
   setActiveAssetScope,
   setAssetMemoryTier,
 } from '../../../src/engine/assets/loader';
+import { ANIMS } from '../../../src/engine/assets/manifest';
 import {
   createAssetResidencyTracker,
   EVICTION_HIGH_WATERMARK,
@@ -421,5 +424,165 @@ describe('loader integration with Installment residency tracking', () => {
 
     // enforceAssetMemoryBudget works through the exported wrapper.
     expect(enforceAssetMemoryBudget('installment-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
+  });
+
+  test('pins K-04 hero character (auditor) and its animation family (medium) to core while disposing evicted installment characters', async () => {
+    interface SceneSpyRecord {
+      geoDispose: ReturnType<typeof vi.spyOn>;
+      texDispose: ReturnType<typeof vi.spyOn>;
+      matDispose: ReturnType<typeof vi.spyOn>;
+    }
+    const recordsByPath = new Map<string, SceneSpyRecord[]>();
+    const makeCharGltf = (pathKey: string): GLTF => {
+      const geo = new THREE.BoxGeometry(0.5, 1.8, 0.5);
+      const tex = new THREE.Texture();
+      tex.image = { width: 512, height: 512 };
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughnessMap: tex });
+      const meshA = new THREE.Mesh(geo, mat);
+      const meshB = new THREE.Mesh(geo, mat);
+      const scene = new THREE.Group();
+      scene.add(meshA, meshB);
+
+      const list = recordsByPath.get(pathKey) ?? [];
+      list.push({
+        geoDispose: vi.spyOn(geo, 'dispose'),
+        texDispose: vi.spyOn(tex, 'dispose'),
+        matDispose: vi.spyOn(mat, 'dispose'),
+      });
+      recordsByPath.set(pathKey, list);
+
+      return {
+        scene,
+        scenes: [scene],
+        animations: [],
+        cameras: [],
+        asset: {},
+        parser: {} as GLTF['parser'],
+        userData: {},
+      };
+    };
+
+    const loadAsyncSpy = vi
+      .spyOn(GLTFLoader.prototype, 'loadAsync')
+      .mockImplementation(async (resourceUrl: string) => {
+        if (resourceUrl.includes('anim_medium.glb')) {
+          const track = new THREE.VectorKeyframeTrack('Hips.position', [0, 1], [0, 0, 0, 0, 1, 0]);
+          const clip = new THREE.AnimationClip('Idle', 1, [track]);
+          return {
+            scene: new THREE.Group(),
+            scenes: [],
+            animations: [clip],
+            cameras: [],
+            asset: {},
+            parser: {} as GLTF['parser'],
+            userData: {},
+          };
+        }
+        return makeCharGltf(resourceUrl);
+      });
+
+    const statsInitial = getAssetMemoryStats();
+    setActiveAssetScope('installment-1');
+
+    // Hero K-04 ('auditor') + 'medium' anim family must stay pinned to 'core' even with explicit scope.
+    const hero = await loadCharacter('auditor', 'installment-1');
+    const enforcer = await loadCharacter('enforcer');
+    const merchant = await loadCharacter('merchant', 'installment-2');
+
+    const statsLoaded = getAssetMemoryStats();
+    expect(statsLoaded.countsByKind.character - statsInitial.countsByKind.character).toBe(3);
+    expect(statsLoaded.countsByKind.anim - statsInitial.countsByKind.anim).toBe(1);
+    expect(statsLoaded.bytesByScope.core).toBeGreaterThan(statsInitial.bytesByScope.core);
+    expect(statsLoaded.bytesByScope['installment-1']).toBeGreaterThan(0);
+    expect(statsLoaded.bytesByScope['installment-2']).toBeGreaterThan(0);
+
+    // Cache hit returns the same template and anim clips without calling GLTFLoader again.
+    const callsBeforeHit = loadAsyncSpy.mock.calls.length;
+    expect(await loadCharacter('auditor')).toBe(hero);
+    expect(await loadAnim('medium')).toBe(hero.clips);
+    expect(loadAsyncSpy.mock.calls.length).toBe(callsBeforeHit);
+
+    // Switch to installment-2 and evict installment-1 assets: only enforcer is evicted & disposed.
+    setActiveAssetScope('installment-2');
+    const evicted = evictInactiveInstallmentAssets('installment-2');
+    expect(evicted.evictedCount).toBe(1);
+    expect(evicted.freedBytes).toBeGreaterThan(0);
+
+    const enforcerRecords = recordsByPath.get('/assets/characters/enforcer.glb') ?? [];
+    expect(enforcerRecords).toHaveLength(1);
+    expect(enforcerRecords[0]?.geoDispose).toHaveBeenCalledTimes(1);
+    expect(enforcerRecords[0]?.texDispose).toHaveBeenCalledTimes(1);
+    expect(enforcerRecords[0]?.matDispose).toHaveBeenCalledTimes(1);
+
+    const auditorRecords = recordsByPath.get('/assets/characters/auditor.glb') ?? [];
+    expect(auditorRecords).toHaveLength(1);
+    expect(auditorRecords[0]?.geoDispose).not.toHaveBeenCalled();
+    expect(auditorRecords[0]?.texDispose).not.toHaveBeenCalled();
+    expect(auditorRecords[0]?.matDispose).not.toHaveBeenCalled();
+
+    const merchantRecords = recordsByPath.get('/assets/characters/merchant.glb') ?? [];
+    expect(merchantRecords).toHaveLength(1);
+    expect(merchantRecords[0]?.geoDispose).not.toHaveBeenCalled();
+
+    // K-04 hero & medium anim remain cached and un-evictable; merchant ('installment-2') also stays cached.
+    expect(await loadCharacter('auditor')).toBe(hero);
+    expect(await loadCharacter('merchant')).toBe(merchant);
+    expect(await loadAnim('medium')).toBe(hero.clips);
+
+    // Evicted enforcer was removed from characters Map so reloading fetches a fresh template.
+    const reloadedEnforcer = await loadCharacter('enforcer');
+    expect(reloadedEnforcer).not.toBe(enforcer);
+    expect(recordsByPath.get('/assets/characters/enforcer.glb')).toHaveLength(2);
+  });
+
+  test('tracks non-core animation families by scope and evicts them on installment switch', async () => {
+    const testFamily = '__test_boss_anim';
+    ANIMS[testFamily] = {
+      file: 'assets/characters/anim_test_boss.glb',
+      bytes: 65536,
+      clips: ['Roar'],
+    };
+
+    try {
+      const track = new THREE.VectorKeyframeTrack('Spine.position', [0, 0.5, 1], [0, 0, 0, 0, 1, 0, 0, 0, 0]);
+      const expectedTrackBytes = track.times.byteLength + track.values.byteLength;
+
+      const loadSpy = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async () => ({
+        scene: new THREE.Group(),
+        scenes: [],
+        animations: [new THREE.AnimationClip('Roar', 1, [track])],
+        cameras: [],
+        asset: {},
+        parser: {} as GLTF['parser'],
+        userData: {},
+      }));
+
+      setActiveAssetScope('installment-1');
+      const before = getAssetMemoryStats();
+      const firstClips = await loadAnim(testFamily);
+      const loaded = getAssetMemoryStats();
+
+      expect(loaded.countsByKind.anim - before.countsByKind.anim).toBe(1);
+      expect(loaded.bytesByScope['installment-1'] - before.bytesByScope['installment-1']).toBe(
+        expectedTrackBytes,
+      );
+      expect(await loadAnim(testFamily)).toBe(firstClips);
+      expect(loadSpy).toHaveBeenCalledTimes(1);
+
+      setActiveAssetScope('installment-2');
+      const evicted = evictInactiveInstallmentAssets('installment-2');
+      expect(evicted).toEqual({
+        evictedCount: 1,
+        freedBytes: expectedTrackBytes,
+      });
+
+      const reloadedClips = await loadAnim(testFamily);
+      expect(reloadedClips).not.toBe(firstClips);
+      expect(loadSpy).toHaveBeenCalledTimes(2);
+      expect(getAssetMemoryStats().bytesByScope['installment-2']).toBe(expectedTrackBytes);
+    } finally {
+      evictInactiveInstallmentAssets('core');
+      delete ANIMS[testFamily];
+    }
   });
 });

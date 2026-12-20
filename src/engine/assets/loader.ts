@@ -52,11 +52,23 @@ const anims = new Map<string, Promise<THREE.AnimationClip[]>>();
 const propCache = new Map<string, Promise<PropTemplate | null>>();
 
 const CORE_PINNED_SURFACES = new Set<SurfaceId>(['concrete_wall', 'rust']);
+const CORE_PINNED_CHARACTERS = new Set<string>(['auditor', 'hero', 'player']);
+const CORE_PINNED_ANIMS = new Set<string>([CHARACTERS.auditor.anim]);
 const residencyTracker = createAssetResidencyTracker('mid');
 let activeAssetScope: AssetScope = 'core';
 
 function resolveSurfaceScope(id: SurfaceId, scope?: AssetScope): AssetScope {
   if (CORE_PINNED_SURFACES.has(id)) return 'core';
+  return scope ?? activeAssetScope;
+}
+
+function resolveCharacterScope(id: CharacterId, scope?: AssetScope): AssetScope {
+  if (CORE_PINNED_CHARACTERS.has(id)) return 'core';
+  return scope ?? activeAssetScope;
+}
+
+function resolveAnimScope(family: string, scope?: AssetScope): AssetScope {
+  if (CORE_PINNED_ANIMS.has(family)) return 'core';
   return scope ?? activeAssetScope;
 }
 
@@ -101,6 +113,50 @@ function collectPropMaps(prop: PropTemplate): Set<THREE.Texture> {
     if (m) uniqueMaps.add(m);
   }
   return uniqueMaps;
+}
+
+function collectSceneResources(scene: THREE.Object3D): {
+  geometries: Set<THREE.BufferGeometry>;
+  materials: Set<THREE.Material>;
+  textures: Set<THREE.Texture>;
+} {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+
+  scene.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    if (obj.geometry) geometries.add(obj.geometry);
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      materials.add(mat);
+      for (const value of Object.values(mat as unknown as Record<string, unknown>)) {
+        if (value instanceof THREE.Texture) textures.add(value);
+      }
+    }
+  });
+
+  return { geometries, materials, textures };
+}
+
+function estimateSceneBytes(scene: THREE.Object3D, fallbackBytes: number): number {
+  const { geometries, textures } = collectSceneResources(scene);
+  let total = 0;
+  for (const geo of geometries) total += estimateGeometryBytes(geo);
+  for (const tex of textures) total += estimateTextureBytes(tex);
+  return total > 0 ? total : Math.max(0, Math.round(fallbackBytes));
+}
+
+function estimateAnimBytes(clips: THREE.AnimationClip[], fallbackBytes: number): number {
+  let trackBytes = 0;
+  for (const clip of clips) {
+    for (const track of clip.tracks) {
+      if (track.times?.byteLength) trackBytes += track.times.byteLength;
+      if (track.values?.byteLength) trackBytes += track.values.byteLength;
+    }
+  }
+  return trackBytes > 0 ? trackBytes : Math.max(0, Math.round(fallbackBytes));
 }
 
 /** Tags subsequent asset loads with the active Installment scope unless overridden or core-pinned. */
@@ -173,29 +229,72 @@ export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceM
   return p;
 }
 
-function loadAnim(family: string): Promise<THREE.AnimationClip[]> {
+/** Shared animation clips of one rig family. Cached and tracked by AssetResidencyTracker. */
+export function loadAnim(family: string, scope?: AssetScope): Promise<THREE.AnimationClip[]> {
+  const entryKey = `anim:${family}`;
+  const targetScope = resolveAnimScope(family, scope);
   let p = anims.get(family);
-  if (!p) {
-    const a = ANIMS[family];
-    if (!a) return Promise.reject(new Error(`unknown animation family: ${family}`));
-    p = gltfLoader.loadAsync(url(a.file)).then((g) => g.animations);
-    anims.set(family, p);
+  if (p) {
+    residencyTracker.touch(entryKey);
+    residencyTracker.setScope(entryKey, targetScope);
+    return p;
   }
+
+  const a = ANIMS[family];
+  if (!a) return Promise.reject(new Error(`unknown animation family: ${family}`));
+
+  p = gltfLoader.loadAsync(url(a.file)).then((g) => {
+    const clips = g.animations;
+    residencyTracker.register({
+      key: entryKey,
+      kind: 'anim',
+      scope: targetScope,
+      estimatedBytes: estimateAnimBytes(clips, a.bytes),
+      dispose: () => {
+        if (anims.get(family) === p) anims.delete(family);
+      },
+    });
+    return clips;
+  });
+  anims.set(family, p);
   return p;
 }
 
 /** Mesh template plus the shared clips of its rig family. Cached; clone with cloneCharacter(). */
-export function loadCharacter(id: CharacterId): Promise<CharacterTemplate> {
+export function loadCharacter(id: CharacterId, scope?: AssetScope): Promise<CharacterTemplate> {
+  const entryKey = `character:${id}`;
+  const targetScope = resolveCharacterScope(id, scope);
+  const c = CHARACTERS[id];
   let p = characters.get(id);
-  if (!p) {
-    const c = CHARACTERS[id];
-    p = Promise.all([gltfLoader.loadAsync(url(c.file)), loadAnim(c.anim)]).then(([g, clips]) => ({
+  if (p) {
+    residencyTracker.touch(entryKey);
+    residencyTracker.setScope(entryKey, targetScope);
+    if (c) void loadAnim(c.anim, targetScope);
+    return p;
+  }
+
+  p = Promise.all([gltfLoader.loadAsync(url(c.file)), loadAnim(c.anim, targetScope)]).then(([g, clips]) => {
+    const template: CharacterTemplate = {
       scene: g.scene,
       clips,
       height: c.height,
-    }));
-    characters.set(id, p);
-  }
+    };
+    residencyTracker.register({
+      key: entryKey,
+      kind: 'character',
+      scope: targetScope,
+      estimatedBytes: estimateSceneBytes(g.scene, c.bytes),
+      dispose: () => {
+        if (characters.get(id) === p) characters.delete(id);
+        const { geometries, materials, textures } = collectSceneResources(g.scene);
+        for (const geo of geometries) geo.dispose();
+        for (const tex of textures) tex.dispose();
+        for (const mat of materials) mat.dispose();
+      },
+    });
+    return template;
+  });
+  characters.set(id, p);
   return p;
 }
 

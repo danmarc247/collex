@@ -9,9 +9,9 @@
 // CHAPTER 1 CONTENT: SUB-LEVEL 00 BLACK-BOX LOG (Installment I: pure sci-fi).
 // ---------------------------------------------------------------------------
 === take_41
-Sub-Level 00, Condenser Vault. Atmospheric discharge falls onto standing coolant that never drains. #speaker:stage #mood:hold #line:take_41_001
-At the center of the deck, a steel diagnostic chair turns a quarter rotation every sixty seconds on a seized hydraulic post. #speaker:stage #line:take_41_002
-An enforcer stands with his back to the threshold sensor. His storm-coat is the same pattern and weight you were issued. #speaker:stage #line:take_41_003
+Sub-Level 00, Condenser Vault. Atmospheric discharge falls onto standing coolant that never drains. #speaker:deck-log #mood:hold #line:take_41_001
+At the center of the deck, a steel diagnostic chair turns a quarter rotation every sixty seconds on a seized hydraulic post. #speaker:deck-log #line:take_41_002
+An enforcer stands with his back to the threshold sensor. His storm-coat is the same pattern and weight you were issued. #speaker:deck-log #line:take_41_003
 Diagnostic cycle forty-one. Audio buffer open. #speaker:interlocutor #line:take_41_004
 Buffer locked. #speaker:ludo #sfx:slate #line:take_41_005
 Is this the hearing where I sign the atmospheric clearance? #speaker:k03 #line:take_41_006
@@ -20,72 +20,72 @@ I know the Directorate wording. I also logged what the pressure gauges actually 
 Your telemetry readings are thorough, K. They match the compliance template. #speaker:interlocutor #line:take_41_009
 The compliance template is not mine. It was pre-loaded onto my visor before deployment. #speaker:k03 #line:take_41_010
 Log that. Log that Unit K-03 is refusing protocol verification. #speaker:interlocutor #line:take_41_011
-A records clerk lifts her mechanical stamp and presses it once. Another technician stops typing and watches the desk. #speaker:stage #line:take_41_012
+A records clerk lifts her mechanical stamp and presses it once. Another technician stops typing and watches the desk. #speaker:deck-log #line:take_41_012
 Have you checked the atmospheric intake ratios this quarter, K? #speaker:interlocutor #line:take_41_013
 No. Do not start the containment lecture again. #speaker:k03 #line:take_41_014
 Twelve million cubic metres of condensate a year, and zero civilian shelter canopies permitted in any ward. Think about the logistics. #speaker:interlocutor #line:take_41_015
 I have thought about it. The exhaust ducts lead upward into sealed steel, not open sky. #speaker:k03 #line:take_41_016
-The overhead mist valves cycle down. Cold droplets hang in the sodium glare before falling. #speaker:stage #sfx:rain_hush #line:take_41_017
-He raises one gloved palm. A single drop settles on the composite leather and leaves an oily sheen. #speaker:stage #line:take_41_018
+The overhead mist valves cycle down. Cold droplets hang in the sodium glare before falling. #speaker:deck-log #sfx:rain_hush #line:take_41_017
+He raises one gloved palm. A single drop settles on the composite leather and leaves an oily sheen. #speaker:deck-log #line:take_41_018
 Where is the Chief Systems Architect. #speaker:interlocutor #line:take_41_019
-Anselm Tern speaks the title flatly, mirroring the exact query K-03 filed three weeks ago. #speaker:stage #line:take_41_020
+Anselm Tern speaks the title flatly, mirroring the exact query K-03 filed three weeks ago. #speaker:deck-log #line:take_41_020
 A clean question. Was that in your briefing packet? Central expected a routine patrol sign-off. #speaker:interlocutor #line:take_41_021
 I am filing an unscheduled override. #speaker:k03 #line:take_41_022
 There is no unscheduled override. There is standard patrol clearance and there is decommission. #speaker:interlocutor #line:take_41_023
 Then log the decommission. #speaker:k03 #line:take_41_024
-A technician in a gold hazard vest reaches toward a taped emergency relay and freezes, as if testing a live circuit. #speaker:stage #line:take_41_025
+A technician in a gold hazard vest reaches toward a taped emergency relay and freezes, as if testing a live circuit. #speaker:deck-log #line:take_41_025
 Leave the purge relay alone. Do not vent this vault while the hatches are sealed. #speaker:k03 #line:take_41_026
 Everyone on this deck has a service quota, K. The optics crews have families in the upper tiers. #speaker:interlocutor #line:take_41_027
 I know the optics crews. They keep dry storm-canopies locked in the maintenance lockers. #speaker:k03 #line:take_41_028
 Cycle forty-one is closing. Confirm the clearance and return to Quarters 4-K. #speaker:interlocutor #line:take_41_029
 Shut down the condensers. #speaker:k03 #line:take_41_030
-Eleven seconds of dead air pass across the deck while the coolant pumps hum. #speaker:stage #mood:hold #line:take_41_031
+Eleven seconds of dead air pass across the deck while the coolant pumps hum. #speaker:deck-log #mood:hold #line:take_41_031
 That command is not in your authorization tier. #speaker:interlocutor #line:take_41_032
 I am entering it manually. #speaker:k03 #line:take_41_033
-He pulls a roll of grey electrical tape from his utility belt, tears a strip with his teeth, and tapes down the purge interlock himself. #speaker:stage #line:take_41_034
+He pulls a roll of grey electrical tape from his utility belt, tears a strip with his teeth, and tapes down the purge interlock himself. #speaker:deck-log #line:take_41_034
 Get Continuity on the line. Get somebody down here with wire-cutters. #speaker:interlocutor #line:take_41_035
 The interlock is sealed. Log the timestamp. #speaker:k03 #line:take_41_036
-Eleven more seconds drag past. The pump gauges needle upward into the red band. #speaker:stage #mood:void #line:take_41_037
+Eleven more seconds drag past. The pump gauges needle upward into the red band. #speaker:deck-log #mood:void #line:take_41_037
 Decommission the unit. Return him to cold inventory. #speaker:hollis #line:take_41_038
-The steel diagnostic chair completes another quarter turn. #speaker:stage #line:take_41_039
+The steel diagnostic chair completes another quarter turn. #speaker:deck-log #line:take_41_039
 -> DONE
 
 // ---------------------------------------------------------------------------
 // CHAPTER 4 CONTENT: RESIDENTIAL UNIT 4-K (Installment I: grounded sci-fi).
 // ---------------------------------------------------------------------------
 === take_apartment
-First shift orientation. The bulkhead door opens inward toward the sleeping bay, standard Ward pressure-lock protocol. #speaker:stage #mood:hush #line:take_apartment_001
+First shift orientation. The bulkhead door opens inward toward the sleeping bay, standard Ward pressure-lock protocol. #speaker:deck-log #mood:hush #line:take_apartment_001
 Here are your quarters, Unit. The water boiler is already primed at sixty-three point seven degrees. #speaker:nadia #line:take_apartment_002
 Why is the bulkhead insulation stained halfway up the wall? #speaker:k03 #line:take_apartment_003
 Coolant main seepage from Deck Five. The tide line sits at one point one metres. Maintenance left it marked so we know if the pumps fail. #speaker:nadia #line:take_apartment_004
-Beyond the reinforced viewport, heavy acid condensate sheets past the sodium floodlights in steady gusts. #speaker:stage #line:take_apartment_005
+Beyond the reinforced viewport, heavy acid condensate sheets past the sodium floodlights in steady gusts. #speaker:deck-log #line:take_apartment_005
 Is that exhaust from the upper industrial stacks? #speaker:k03 #line:take_apartment_006
 Sector Zero weather discharge. Do not lean on the viewport seal; the pressure gasket is hairline-cracked. #speaker:nadia #line:take_apartment_007
-Along the entry wall hang nine weathered slickers on numbered pegs, beside a tenth peg left bare. #speaker:stage #line:take_apartment_008
+Along the entry wall hang nine weathered slickers on numbered pegs, beside a tenth peg left bare. #speaker:deck-log #line:take_apartment_008
 Whose patrol coats are these? #speaker:k03 #line:take_apartment_009
 Surplus issue from prior sector shifts. Different insulation weights for different humidity zones. #speaker:nadia #line:take_apartment_010
 And the tenth peg? #speaker:k03 #line:take_apartment_011
 Reserved for next rotation. #speaker:nadia #line:take_apartment_012
 Who is rotating in? #speaker:k03 #line:take_apartment_013
 Nobody assigned yet. Just standard quartermaster surplus protocol. Forget I mentioned rotation. #speaker:nadia #line:take_apartment_014
-Propped against the airlock jamb stands a closed black weather-canopy, tagged in stenciled block letters: UNALLOCATED ASSET. #speaker:stage #line:take_apartment_015
-He looks at the canopy for several seconds without reaching for it. #speaker:stage #line:take_apartment_016
-Possession of an unissued weather shield carries a Class-B forfeiture penalty under Ward Ordinance. #speaker:stage #mood:hold #line:take_apartment_017
-The narrow bunk mattress bears a permanent compression hollow. #speaker:stage #line:take_apartment_018
+Propped against the airlock jamb stands a closed black weather-canopy, tagged in stenciled block letters: UNALLOCATED ASSET. #speaker:deck-log #line:take_apartment_015
+He looks at the canopy for several seconds without reaching for it. #speaker:deck-log #line:take_apartment_016
+Possession of an unissued weather shield carries a Class-B forfeiture penalty under Ward Ordinance. #speaker:deck-log #mood:hold #line:take_apartment_017
+The narrow bunk mattress bears a permanent compression hollow. #speaker:deck-log #line:take_apartment_018
 This bunk was used by someone slightly taller than my frame spec. #speaker:k03 #line:take_apartment_019
 Recycled barracks billeting. The foam never fully recovers after a heavy-armor shift. #speaker:nadia #line:take_apartment_020
 It feels like stepping into someone else's chassis measurements. #speaker:k03 #line:take_apartment_021
 Keep comments like that off the hall comm, K. Compliance flags orientation dissent immediately. #speaker:nadia #line:take_apartment_022
-The cold-locker hums. Inside sit twenty-four lukewarm nutrient cans and a half-empty tub of synthetic licorice. #speaker:stage #line:take_apartment_023
+The cold-locker hums. Inside sit twenty-four lukewarm nutrient cans and a half-empty tub of synthetic licorice. #speaker:deck-log #line:take_apartment_023
 Who stocked synthetic licorice in a tactical ration locker? #speaker:k03 #line:take_apartment_024
 Previous unit's commissary allowance. You get used to the taste when the salt rations run low. #speaker:nadia #line:take_apartment_025
-Above the bulkhead hatch, a digital chronometer sits frozen at 04:04, its colon blinking slowly. #speaker:stage #line:take_apartment_026
-Condensate pools in the far corner where the floor plating meets the wall seam. #speaker:stage #line:take_apartment_027
+Above the bulkhead hatch, a digital chronometer sits frozen at 04:04, its colon blinking slowly. #speaker:deck-log #line:take_apartment_026
+Condensate pools in the far corner where the floor plating meets the wall seam. #speaker:deck-log #line:take_apartment_027
 Everything in this compartment feels laid out for a shift that already happened. #speaker:k03 #line:take_apartment_028
 Every unit says that on day one. #speaker:nadia #line:take_apartment_029
 Settle in, K. It is dry above the tide line, and the lock holds from the inside. #speaker:nadia #line:take_apartment_030
 I will log the inventory discrepancy myself. #speaker:k03 #line:take_apartment_031
-He sits on the edge of the bunk. The compressed foam yields, and the sump pipes shudder under the deck. #speaker:stage #line:take_apartment_032
+He sits on the edge of the bunk. The compressed foam yields, and the sump pipes shudder under the deck. #speaker:deck-log #line:take_apartment_032
 -> DONE
 
 // ---------------------------------------------------------------------------
