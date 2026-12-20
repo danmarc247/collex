@@ -56,17 +56,29 @@ import {
   type WalkableTileCandidate,
   type WorldPoint,
 } from './sectorClearance';
+import { resolveZoneFloorCount } from './sectorFloorDescent';
 import {
+  type AuthorizeOutpost2ExitOptions,
+  type AuthorizeOutpost2Options,
+  type AuthorizeOutpost2Result,
+  authorizeKrollTransit,
+  authorizeOutpost2Exit,
   canTravelToHub,
   createSectorProgressState,
+  getFloorCheckpoint,
   getSector1Overview,
+  isZoneUnlocked,
   markZoneInProgress,
   type NextHubUnlockedEvent,
   OUTPOST_1_HUB_ID,
+  type Outpost2GateState,
+  resetFloorCheckpointOnDeath,
   type Sector1Overview,
   type Sector1ZoneId,
   type SectorProgressEvent,
   type SectorProgressState,
+  saveFloorCheckpoint,
+  signOutpostTelemetrySeal,
   syncZoneFromSectorClearance,
 } from './sectorProgress';
 
@@ -87,6 +99,8 @@ export interface SectorRunCoordinator {
   hubLoop: HubLoopState;
   sectorProgress: SectorProgressState;
   activeZoneId: Sector1ZoneId | null;
+  activeFloor: number | null;
+  activeTotalFloors: number | null;
   activeClearance: SectorClearanceState | null;
   activeSpawnEvaluation: SpawnEvaluationResult | null;
   activeEntryPoint: Vec2XZ | null;
@@ -106,10 +120,15 @@ export interface StartSector1ZoneRunOptions {
   readonly telegraphSteps?: number;
   readonly minSpawnDistanceM?: number;
   readonly startingScrip?: number;
+  readonly floorIndex?: number;
 }
 
 export interface StartSector1ZoneRunResult {
+  readonly ok: boolean;
+  readonly reason?: string;
   readonly zoneId: Sector1ZoneId;
+  readonly currentFloor: number;
+  readonly totalFloors: number;
   readonly spawnEvaluation: SpawnEvaluationResult;
   readonly acceptedHostiles: readonly SpawnCandidate[];
   readonly clearance: SectorClearanceState;
@@ -167,6 +186,25 @@ export interface TryDeployToHubResult {
   readonly currentHubId: HubId;
   readonly remainingZoneIds: readonly Sector1ZoneId[];
   readonly reason: string | null;
+  readonly prompt?: string;
+}
+
+export interface ExtractZoneRunResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly zoneId: Sector1ZoneId | null;
+  readonly savedFloor: number | null;
+  readonly progress: SectorProgressState;
+}
+
+export interface DescendZoneFloorResult {
+  readonly ok: boolean;
+  readonly reason?: string;
+  readonly zoneId: Sector1ZoneId | null;
+  readonly fromFloor: number | null;
+  readonly toFloor: number | null;
+  readonly totalFloors: number | null;
+  readonly clearance: SectorClearanceState | null;
 }
 
 export interface SectorRunCoordinatorSnapshot {
@@ -174,7 +212,11 @@ export interface SectorRunCoordinatorSnapshot {
   readonly tick: number;
   readonly currentHubId: HubId;
   readonly activeZoneId: Sector1ZoneId | null;
+  readonly activeFloor: number | null;
+  readonly activeTotalFloors: number | null;
+  readonly outpost2GateState: Outpost2GateState;
   readonly canAccessOutpost2: boolean;
+  readonly floorCheckpoints: Partial<Record<Sector1ZoneId, number>>;
   readonly overview: Sector1Overview;
   readonly clearance: SectorClearanceHudSnapshot | null;
   readonly hubLoop: HubLoopSnapshot;
@@ -201,6 +243,8 @@ export function createSectorRunCoordinator(
     }),
     sectorProgress: options.initialProgress ?? createSectorProgressState(),
     activeZoneId: null,
+    activeFloor: null,
+    activeTotalFloors: null,
     activeClearance: null,
     activeSpawnEvaluation: null,
     activeEntryPoint: null,
@@ -209,12 +253,52 @@ export function createSectorRunCoordinator(
 
 /**
  * Starts a Sector 1 zone combat run:
- * 1. Filters enemy spawn candidates through `validateAndEnforceSpawns` (`>= 10 m` entry safe buffer,
+ * 1. Enforces sequential Sector 1 zone unlock (`isZoneUnlocked`).
+ * 2. Resolves fixed Sector 1 floor count (`3 / 4 / 5`) and resumes from the saved checkpoint floor.
+ * 3. Filters enemy spawn candidates through `validateAndEnforceSpawns` (`>= 10 m` entry safe buffer,
  *    `<= 2` common scouts in entry perimeter, `rareSpawnPolicy` enforcement).
- * 2. Initializes `sectorClearance` from accepted spawns with `bossState: 'dormant'`.
- * 3. Marks the zone `'in_progress'` in `sectorProgress` (monotonic against already-cleared zones).
- * 4. Ensures `hubLoop` is deployed into Sector 01.
+ * 4. Initializes `sectorClearance` from accepted spawns with `bossState: 'dormant'`.
+ * 5. Marks the zone `'in_progress'` in `sectorProgress` (monotonic against already-cleared zones).
+ * 6. Ensures `hubLoop` is deployed into Sector 01.
  */
+function prepareFloorSpawnAndClearance(
+  zoneId: Sector1ZoneId,
+  candidates: readonly SpawnCandidate[],
+  entryPoint: Vec2XZ,
+  options: StartSector1ZoneRunOptions,
+): {
+  readonly spawnEvaluation: SpawnEvaluationResult;
+  readonly clearance: SectorClearanceState;
+} {
+  const spawnMetadata: ZoneSpawnMetadata = {
+    zoneId,
+    zoneKind: options.zoneKind ?? 'combat',
+    isEntryZone: options.isEntryZone ?? false,
+    isHub: false,
+    allowRareSpawns: options.allowRareSpawns,
+    rareSpawnPolicy: options.rareSpawnPolicy,
+    entryPoint,
+    entrySafeBufferM: options.entrySafeBufferM,
+    entryPerimeterRadiusM: options.entryPerimeterRadiusM,
+    entryPerimeterMaxScouts: options.entryPerimeterMaxScouts,
+  };
+  const spawnEvaluation = validateAndEnforceSpawns(candidates, spawnMetadata, options.spawnEnforcement);
+  const hostiles: HostileTrackingInput[] = spawnEvaluation.accepted.map((candidate) => ({
+    id: candidate.id,
+    x: candidate.x,
+    z: candidate.z,
+    alive: true,
+  }));
+  const clearance = createSectorClearanceState({
+    hostiles,
+    playerPos: options.playerPos ?? entryPoint,
+    walkableTiles: options.walkableTiles,
+    telegraphSteps: options.telegraphSteps,
+    minSpawnDistanceM: options.minSpawnDistanceM,
+  });
+  return { spawnEvaluation, clearance };
+}
+
 export function startSector1ZoneRun(
   coord: SectorRunCoordinator,
   zoneId: Sector1ZoneId,
@@ -223,35 +307,35 @@ export function startSector1ZoneRun(
   options: StartSector1ZoneRunOptions = {},
 ): StartSector1ZoneRunResult {
   const safeEntry: Vec2XZ = { x: entryPoint.x, z: entryPoint.z };
-  const spawnMetadata: ZoneSpawnMetadata = {
+  const totalFloors = resolveZoneFloorCount(coord.seed, zoneId);
+
+  if (!isZoneUnlocked(coord.sectorProgress, zoneId)) {
+    const empty = prepareFloorSpawnAndClearance(zoneId, [], safeEntry, options);
+    return {
+      ok: false,
+      reason: 'zone_locked',
+      zoneId,
+      currentFloor: 0,
+      totalFloors,
+      spawnEvaluation: empty.spawnEvaluation,
+      acceptedHostiles: [],
+      clearance: empty.clearance,
+      progress: coord.sectorProgress,
+      hudSnapshot: getSectorClearanceHudSnapshot(empty.clearance),
+    };
+  }
+
+  const rawResumeFloor = options.floorIndex ?? getFloorCheckpoint(coord.sectorProgress, zoneId);
+  const resumeFloor = Number.isFinite(rawResumeFloor)
+    ? Math.max(1, Math.min(totalFloors, Math.floor(rawResumeFloor)))
+    : 1;
+
+  const { spawnEvaluation, clearance } = prepareFloorSpawnAndClearance(
     zoneId,
-    zoneKind: options.zoneKind ?? 'combat',
-    isEntryZone: options.isEntryZone ?? false,
-    isHub: false,
-    allowRareSpawns: options.allowRareSpawns,
-    rareSpawnPolicy: options.rareSpawnPolicy,
-    entryPoint: safeEntry,
-    entrySafeBufferM: options.entrySafeBufferM,
-    entryPerimeterRadiusM: options.entryPerimeterRadiusM,
-    entryPerimeterMaxScouts: options.entryPerimeterMaxScouts,
-  };
-
-  const spawnEvaluation = validateAndEnforceSpawns(candidates, spawnMetadata, options.spawnEnforcement);
-
-  const hostiles: HostileTrackingInput[] = spawnEvaluation.accepted.map((candidate) => ({
-    id: candidate.id,
-    x: candidate.x,
-    z: candidate.z,
-    alive: true,
-  }));
-
-  const clearance = createSectorClearanceState({
-    hostiles,
-    playerPos: options.playerPos ?? safeEntry,
-    walkableTiles: options.walkableTiles,
-    telegraphSteps: options.telegraphSteps,
-    minSpawnDistanceM: options.minSpawnDistanceM,
-  });
+    candidates,
+    safeEntry,
+    options,
+  );
 
   const progressResult = markZoneInProgress(coord.sectorProgress, zoneId);
   coord.sectorProgress = progressResult.state;
@@ -267,12 +351,17 @@ export function startSector1ZoneRun(
   }
 
   coord.activeZoneId = zoneId;
+  coord.activeFloor = resumeFloor;
+  coord.activeTotalFloors = totalFloors;
   coord.activeClearance = clearance;
   coord.activeSpawnEvaluation = spawnEvaluation;
   coord.activeEntryPoint = safeEntry;
 
   return {
+    ok: true,
     zoneId,
+    currentFloor: resumeFloor,
+    totalFloors,
     spawnEvaluation,
     acceptedHostiles: spawnEvaluation.accepted,
     clearance,
@@ -501,8 +590,148 @@ export function defeatLocalBoss(
 }
 
 /**
+ * Advances the active Sector 1 run down one sequential floor (`1..totalFloors`) and refreshes
+ * `activeClearance` for the new floor.
+ */
+export function descendZoneFloor(
+  coord: SectorRunCoordinator,
+  nextFloorCandidates: readonly SpawnCandidate[] = [],
+  options: StartSector1ZoneRunOptions = {},
+): DescendZoneFloorResult {
+  const zoneId = coord.activeZoneId;
+  const fromFloor = coord.activeFloor;
+  const totalFloors = coord.activeTotalFloors;
+  if (!zoneId || fromFloor === null || totalFloors === null) {
+    return {
+      ok: false,
+      reason: 'no_active_zone_run',
+      zoneId: null,
+      fromFloor: null,
+      toFloor: null,
+      totalFloors: null,
+      clearance: null,
+    };
+  }
+  if (fromFloor >= totalFloors) {
+    return {
+      ok: false,
+      reason: 'already_on_final_floor',
+      zoneId,
+      fromFloor,
+      toFloor: fromFloor,
+      totalFloors,
+      clearance: coord.activeClearance,
+    };
+  }
+
+  const toFloor = fromFloor + 1;
+  const safeEntry = coord.activeEntryPoint ?? { x: 0, z: 0 };
+  const { spawnEvaluation, clearance } = prepareFloorSpawnAndClearance(
+    zoneId,
+    nextFloorCandidates,
+    safeEntry,
+    options,
+  );
+
+  coord.activeFloor = toFloor;
+  coord.activeClearance = clearance;
+  coord.activeSpawnEvaluation = spawnEvaluation;
+
+  return {
+    ok: true,
+    zoneId,
+    fromFloor,
+    toFloor,
+    totalFloors,
+    clearance,
+  };
+}
+
+/**
+ * Extracts from the active Sector 1 zone run, saving `activeFloor` into `floorCheckpoints`
+ * so the next deployment into that zone resumes on the extracted floor.
+ */
+export function extractZoneRun(coord: SectorRunCoordinator): ExtractZoneRunResult {
+  const zoneId = coord.activeZoneId;
+  const currentFloor = coord.activeFloor;
+  if (!zoneId || currentFloor === null) {
+    return {
+      ok: false,
+      reason: 'no_active_zone_run',
+      zoneId: null,
+      savedFloor: null,
+      progress: coord.sectorProgress,
+    };
+  }
+
+  coord.sectorProgress = saveFloorCheckpoint(coord.sectorProgress, zoneId, currentFloor);
+  const savedFloor = getFloorCheckpoint(coord.sectorProgress, zoneId);
+
+  if (coord.hubLoop.phase === 'extracted') {
+    returnToHub(coord.hubLoop);
+  } else if (coord.hubLoop.phase === 'deployed') {
+    const scripTransferred = Math.max(0, Math.floor(coord.hubLoop.carriedScrip));
+    coord.hubLoop.hubStorage.scrip += scripTransferred;
+    coord.hubLoop.carriedScrip = 0;
+    coord.hubLoop.activeRun = null;
+    coord.hubLoop.phase = 'hub';
+    coord.hubLoop.location = 'outpost_04';
+    coord.hubLoop.spawnZone = 'gate';
+  }
+
+  coord.activeZoneId = null;
+  coord.activeFloor = null;
+  coord.activeTotalFloors = null;
+  coord.activeClearance = null;
+  coord.activeSpawnEvaluation = null;
+  coord.activeEntryPoint = null;
+  coord.currentHubId = OUTPOST_1_HUB_ID;
+
+  return {
+    ok: true,
+    zoneId,
+    savedFloor,
+    progress: coord.sectorProgress,
+  };
+}
+
+/** Records Vesper Kroll's Sector 01 transit authorization on the coordinator's progress state. */
+export function authorizeCoordinatorKrollTransit(
+  coord: SectorRunCoordinator,
+  options: AuthorizeOutpost2Options = {},
+): AuthorizeOutpost2Result {
+  const res = authorizeKrollTransit(coord.sectorProgress, { tick: options.tick ?? coord.tick });
+  coord.sectorProgress = res.state;
+  return res;
+}
+
+/** Records the Final Outpost-04 Telemetry Seal on the coordinator's progress state. */
+export function signCoordinatorTelemetrySeal(
+  coord: SectorRunCoordinator,
+  options: AuthorizeOutpost2Options = {},
+): AuthorizeOutpost2Result {
+  const res = signOutpostTelemetrySeal(coord.sectorProgress, { tick: options.tick ?? coord.tick });
+  coord.sectorProgress = res.state;
+  return res;
+}
+
+/** Applies pre-exit Outpost II authorization flags on the coordinator's progress state. */
+export function authorizeCoordinatorOutpost2Exit(
+  coord: SectorRunCoordinator,
+  options: AuthorizeOutpost2ExitOptions = {},
+): AuthorizeOutpost2Result {
+  const res = authorizeOutpost2Exit(coord.sectorProgress, {
+    ...options,
+    tick: options.tick ?? coord.tick,
+  });
+  coord.sectorProgress = res.state;
+  return res;
+}
+
+/**
  * Enforces `canTravelToHub` so Outpost II (`hub_foundry`) remains blocked until
- * all 3 Sector 1 zones (`corroded_noir`, `subdeck_media`, `cyanotype_vault`) are cleared.
+ * all 3 Sector 1 zones (`corroded_noir`, `subdeck_media`, `cyanotype_vault`) are cleared
+ * AND both pre-exit lore authorizations are completed (`'authorized_open'`).
  */
 export function tryDeployToHub(coord: SectorRunCoordinator, hubId: HubId | string): TryDeployToHubResult {
   const travelCheck = canTravelToHub(coord.sectorProgress, hubId);
@@ -514,6 +743,7 @@ export function tryDeployToHub(coord: SectorRunCoordinator, hubId: HubId | strin
       currentHubId: coord.currentHubId,
       remainingZoneIds: travelCheck.remainingZoneIds,
       reason: travelCheck.reason,
+      ...(travelCheck.prompt !== undefined ? { prompt: travelCheck.prompt } : {}),
     };
   }
 
@@ -534,7 +764,8 @@ export function tryDeployToHub(coord: SectorRunCoordinator, hubId: HubId | strin
 
 /**
  * Applies damage to K-04 in the active Sector 1 run and resolves Outpost-04 Med-Bay
- * recovery on lethal damage without regressing previously cleared Sector 1 zones.
+ * recovery on lethal damage without regressing previously cleared Sector 1 zones,
+ * while resetting the active zone's floor checkpoint back to Floor `1`.
  */
 export function applyZonePlayerDamage(
   coord: SectorRunCoordinator,
@@ -551,8 +782,13 @@ export function applyZonePlayerDamage(
   }
 
   if (dmgResult.isDead) {
+    if (coord.activeZoneId) {
+      coord.sectorProgress = resetFloorCheckpointOnDeath(coord.sectorProgress, coord.activeZoneId);
+    }
     resolvePlayerDeath(coord.hubLoop);
     coord.activeZoneId = null;
+    coord.activeFloor = null;
+    coord.activeTotalFloors = null;
     coord.activeClearance = null;
     coord.activeSpawnEvaluation = null;
     coord.activeEntryPoint = null;
@@ -573,7 +809,11 @@ export function snapshotSectorRunCoordinator(coord: SectorRunCoordinator): Secto
     tick: coord.tick,
     currentHubId: coord.currentHubId,
     activeZoneId: coord.activeZoneId,
+    activeFloor: coord.activeFloor,
+    activeTotalFloors: coord.activeTotalFloors,
+    outpost2GateState: coord.sectorProgress.outpost2GateState,
     canAccessOutpost2: coord.sectorProgress.canAccessOutpost2,
+    floorCheckpoints: { ...coord.sectorProgress.floorCheckpoints },
     overview: getSector1Overview(coord.sectorProgress),
     clearance: coord.activeClearance ? getSectorClearanceHudSnapshot(coord.activeClearance) : null,
     hubLoop: snapshotHubLoop(coord.hubLoop),

@@ -6,14 +6,19 @@ import {
   type WalkableTileCandidate,
 } from '../../../src/sim/systems/sectorClearance';
 import {
+  AWAITING_EXIT_LORE_PROMPT,
   OUTPOST_1_HUB_ID,
   OUTPOST_2_HUB_ID,
   type Sector1ZoneId,
 } from '../../../src/sim/systems/sectorProgress';
 import {
   applyZonePlayerDamage,
+  authorizeCoordinatorKrollTransit,
   createSectorRunCoordinator,
   defeatLocalBoss,
+  descendZoneFloor,
+  extractZoneRun,
+  signCoordinatorTelemetrySeal,
   snapshotSectorRunCoordinator,
   startSector1ZoneRun,
   stepSector1ZoneRun,
@@ -243,22 +248,45 @@ describe('Sector 1 Unified Run Coordinator', () => {
     expect(blockedAfter2.allowed).toBe(false);
     expect(blockedAfter2.remainingZoneIds).toEqual(['cyanotype_vault']);
 
-    // Zone 3: cyanotype_vault -> emits nextHubUnlocked for hub_foundry & unlocks Outpost II
+    // Zone 3: cyanotype_vault -> transitions to awaiting_exit_lore (Outpost II stays locked until Kroll + seal)
     const res3 = playZone('cyanotype_vault');
     expect(res3.ok).toBe(true);
     expect(res3.overview.allCleared).toBe(true);
     expect(res3.overview.clearedCount).toBe(3);
-    expect(res3.canAccessOutpost2).toBe(true);
-    expect(res3.nextHubUnlocked).toEqual({
+    expect(res3.overview.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(res3.canAccessOutpost2).toBe(false);
+    expect(res3.nextHubUnlocked).toBeNull();
+    expect(res3.progressEvents).toHaveLength(1);
+    expect(coord.hubLoop.runsCompleted).toBe(1);
+    expect(coord.hubLoop.bossDefeated).toBe(true);
+    expect(coord.hubLoop.hubStorage.scrip).toBeGreaterThan(100);
+
+    // Transit lift returns AWAITING_EXIT_LORE + diegetic prompt while awaiting_exit_lore
+    const awaitingAttempt = tryDeployToHub(coord, OUTPOST_2_HUB_ID);
+    expect(awaitingAttempt).toEqual({
+      ok: false,
+      allowed: false,
+      hubId: OUTPOST_2_HUB_ID,
+      currentHubId: OUTPOST_1_HUB_ID,
+      remainingZoneIds: [],
+      reason: 'AWAITING_EXIT_LORE',
+      prompt: AWAITING_EXIT_LORE_PROMPT,
+    });
+
+    // Complete Kroll transit authorization + Outpost-04 telemetry seal -> opens Outpost II
+    const krollAuth = authorizeCoordinatorKrollTransit(coord);
+    expect(krollAuth.authorized).toBe(false);
+    expect(krollAuth.outpost2GateState).toBe('awaiting_exit_lore');
+
+    const sealAuth = signCoordinatorTelemetrySeal(coord);
+    expect(sealAuth.authorized).toBe(true);
+    expect(sealAuth.outpost2GateState).toBe('authorized_open');
+    expect(sealAuth.nextHubUnlocked).toEqual({
       type: 'nextHubUnlocked',
       hubId: OUTPOST_2_HUB_ID,
       triggeredByZoneId: 'cyanotype_vault',
       tick: coord.tick,
     });
-    expect(res3.progressEvents).toHaveLength(2);
-    expect(coord.hubLoop.runsCompleted).toBe(1);
-    expect(coord.hubLoop.bossDefeated).toBe(true);
-    expect(coord.hubLoop.hubStorage.scrip).toBeGreaterThan(100);
 
     // Now hub_foundry deployment succeeds!
     const unlockedHubAttempt = tryDeployToHub(coord, OUTPOST_2_HUB_ID);
@@ -268,6 +296,125 @@ describe('Sector 1 Unified Run Coordinator', () => {
     expect(unlockedHubAttempt.reason).toBeNull();
     expect(coord.currentHubId).toBe(OUTPOST_2_HUB_ID);
     expect(coord.hubLoop.phase).toBe('hub');
+  });
+
+  it('enforces sequential Sector 1 zone unlock (A1) in startSector1ZoneRun', () => {
+    const coord = createSectorRunCoordinator({ seed: 21 });
+    const entryPoint = { x: 0, z: 0 };
+    const tiles = makeZoneWalkableTiles(entryPoint);
+    const candidates: SpawnCandidate[] = [{ id: 'e1', kind: 'runner', x: 14, z: 0 }];
+
+    // Initially subdeck_media & cyanotype_vault are locked
+    const lockedSubdeck = startSector1ZoneRun(coord, 'subdeck_media', candidates, entryPoint, {
+      walkableTiles: tiles,
+    });
+    expect(lockedSubdeck.ok).toBe(false);
+    expect(lockedSubdeck.reason).toBe('zone_locked');
+    expect(coord.activeZoneId).toBeNull();
+    expect(coord.sectorProgress.zones.subdeck_media.status).toBe('uncleared');
+
+    const lockedVault = startSector1ZoneRun(coord, 'cyanotype_vault', candidates, entryPoint, {
+      walkableTiles: tiles,
+    });
+    expect(lockedVault.ok).toBe(false);
+    expect(lockedVault.reason).toBe('zone_locked');
+
+    // Clear corroded_noir -> unlocks subdeck_media, keeps cyanotype_vault locked
+    const startedCorroded = startSector1ZoneRun(coord, 'corroded_noir', candidates, entryPoint, {
+      walkableTiles: tiles,
+    });
+    expect(startedCorroded.ok).toBe(true);
+    expect(startedCorroded.totalFloors).toBe(3);
+    stepSector1ZoneRun(coord, { defeatedHostileIds: ['e1'] });
+    stepSector1ZoneRun(coord, { steps: BOSS_SUMMON_TELEGRAPH_STEPS });
+    defeatLocalBoss(coord);
+
+    expect(
+      startSector1ZoneRun(coord, 'cyanotype_vault', candidates, entryPoint, { walkableTiles: tiles }).ok,
+    ).toBe(false);
+
+    const startedSubdeck = startSector1ZoneRun(coord, 'subdeck_media', candidates, entryPoint, {
+      walkableTiles: tiles,
+    });
+    expect(startedSubdeck.ok).toBe(true);
+    expect(startedSubdeck.totalFloors).toBe(4);
+  });
+
+  it('uses fixed 3/4/5 floors, saves floor checkpoint on extraction, and resets to Floor 1 on death (A2)', () => {
+    const coord = createSectorRunCoordinator({ seed: 33, initialScrip: 100 });
+    const entryPoint = { x: 0, z: 0 };
+    const tiles = makeZoneWalkableTiles(entryPoint);
+
+    // Clear corroded_noir (3 floors) first so subdeck_media (4 floors) unlocks
+    const r1 = startSector1ZoneRun(
+      coord,
+      'corroded_noir',
+      [{ id: 'c1', kind: 'runner', x: 14, z: 0 }],
+      entryPoint,
+      {
+        walkableTiles: tiles,
+      },
+    );
+    expect(r1.totalFloors).toBe(3);
+    expect(r1.currentFloor).toBe(1);
+    stepSector1ZoneRun(coord, { defeatedHostileIds: ['c1'] });
+    stepSector1ZoneRun(coord, { steps: BOSS_SUMMON_TELEGRAPH_STEPS });
+    defeatLocalBoss(coord);
+
+    // Enter subdeck_media (4 floors) at Floor 1 -> descend to Floor 3 -> extract
+    const r2 = startSector1ZoneRun(
+      coord,
+      'subdeck_media',
+      [{ id: 's1', kind: 'runner', x: 14, z: 0 }],
+      entryPoint,
+      {
+        walkableTiles: tiles,
+      },
+    );
+    expect(r2.ok).toBe(true);
+    expect(r2.totalFloors).toBe(4);
+    expect(r2.currentFloor).toBe(1);
+
+    expect(descendZoneFloor(coord, [{ id: 's2', kind: 'runner', x: 14, z: 0 }]).toFloor).toBe(2);
+    expect(descendZoneFloor(coord, [{ id: 's3', kind: 'runner', x: 14, z: 0 }]).toFloor).toBe(3);
+    expect(coord.activeFloor).toBe(3);
+
+    const extracted = extractZoneRun(coord);
+    expect(extracted.ok).toBe(true);
+    expect(extracted.savedFloor).toBe(3);
+    expect(coord.sectorProgress.floorCheckpoints.subdeck_media).toBe(3);
+    expect(coord.activeZoneId).toBeNull();
+
+    // Next deployment into subdeck_media resumes at Floor 3!
+    const resumed = startSector1ZoneRun(
+      coord,
+      'subdeck_media',
+      [{ id: 's3b', kind: 'runner', x: 14, z: 0 }],
+      entryPoint,
+      {
+        walkableTiles: tiles,
+      },
+    );
+    expect(resumed.ok).toBe(true);
+    expect(resumed.currentFloor).toBe(3);
+    expect(resumed.totalFloors).toBe(4);
+
+    // Death resets subdeck_media checkpoint back to Floor 1!
+    const death = applyZonePlayerDamage(coord, 999);
+    expect(death.isDead).toBe(true);
+    expect(coord.sectorProgress.floorCheckpoints.subdeck_media).toBe(1);
+
+    const afterDeath = startSector1ZoneRun(
+      coord,
+      'subdeck_media',
+      [{ id: 's1b', kind: 'runner', x: 14, z: 0 }],
+      entryPoint,
+      {
+        walkableTiles: tiles,
+      },
+    );
+    expect(afterDeath.ok).toBe(true);
+    expect(afterDeath.currentFloor).toBe(1);
   });
 
   it('preserves cleared zones across player death and remains strictly deterministic', () => {

@@ -1,18 +1,26 @@
 import { describe, expect, test } from 'vitest';
 import {
+  AWAITING_EXIT_LORE_PROMPT,
+  authorizeKrollTransit,
+  authorizeOutpost2Exit,
   canTravelToHub,
   createSectorProgressState,
+  getFloorCheckpoint,
   getSector1Overview,
   isFinalSectorUnlocked,
+  isZoneUnlocked,
   markZoneCleared,
   markZoneInProgress,
   OUTPOST_1_HUB_ID,
   OUTPOST_2_HUB_ID,
   parseSectorProgress,
   parseSectorProgressOrDefault,
+  resetFloorCheckpointOnDeath,
   SECTOR1_ZONE_IDS,
   SECTOR1_ZONE_LABELS,
   SectorProgressSchema,
+  saveFloorCheckpoint,
+  signOutpostTelemetrySeal,
   syncZoneFromSectorClearance,
 } from '../../../src/sim/systems/sectorProgress';
 
@@ -20,7 +28,11 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
   test('Scenario: Sector 1 zones start uncleared with bossDefeated false and Outpost II locked', () => {
     const state = createSectorProgressState();
 
+    expect(state.outpost2GateState).toBe('locked_zones');
+    expect(state.krollTransitAuthorized).toBe(false);
+    expect(state.telemetrySealSigned).toBe(false);
     expect(state.canAccessOutpost2).toBe(false);
+    expect(state.floorCheckpoints).toEqual({});
     expect(state.unlockedHubs).toEqual([OUTPOST_1_HUB_ID]);
     for (const zoneId of SECTOR1_ZONE_IDS) {
       expect(state.zones[zoneId]).toEqual({
@@ -37,6 +49,7 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
     expect(overview.totalCount).toBe(3);
     expect(overview.remainingZoneIds).toEqual(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
     expect(overview.allCleared).toBe(false);
+    expect(overview.outpost2GateState).toBe('locked_zones');
     expect(overview.canAccessOutpost2).toBe(false);
     expect(overview.summaryLabel).toBe('0 / 3 ZONES CLEARED');
   });
@@ -198,46 +211,90 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
     expect(canTravelToHub(state, 'unknown_hub').allowed).toBe(false);
   });
 
-  test('Scenario: Clearing final Sector 1 zone emits nextHubUnlocked and enables travel to Outpost II', () => {
+  test('Scenario: Clearing 3rd Sector 1 zone enters awaiting_exit_lore; completing Kroll + telemetry seal opens Outpost II', () => {
     let state = createSectorProgressState();
 
     const first = markZoneCleared(state, 'corroded_noir', { tick: 100 });
     expect(first.nextHubUnlocked).toBeNull();
+    expect(first.state.outpost2GateState).toBe('locked_zones');
     expect(first.state.canAccessOutpost2).toBe(false);
     state = first.state;
 
-    const second = markZoneCleared(state, 'cyanotype_vault', { tick: 200 });
+    const second = markZoneCleared(state, 'subdeck_media', { tick: 200 });
     expect(second.nextHubUnlocked).toBeNull();
+    expect(second.state.outpost2GateState).toBe('locked_zones');
     expect(second.state.canAccessOutpost2).toBe(false);
     state = second.state;
 
-    const third = markZoneCleared(state, 'subdeck_media', { tick: 360 });
+    // 3rd zone cleared -> transitions to 'awaiting_exit_lore', keeping Outpost II locked!
+    const third = markZoneCleared(state, 'cyanotype_vault', { tick: 360 });
     expect(third.changed).toBe(true);
     expect(third.cleared).toBe(true);
-    expect(third.state.canAccessOutpost2).toBe(true);
-    expect(third.state.unlockedHubs).toContain('hub_foundry');
-    expect(third.nextHubUnlocked).toEqual({
-      type: 'nextHubUnlocked',
-      hubId: 'hub_foundry',
-      triggeredByZoneId: 'subdeck_media',
-      tick: 360,
-    });
+    expect(third.state.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(third.state.canAccessOutpost2).toBe(false);
+    expect(third.state.unlockedHubs).not.toContain('hub_foundry');
+    expect(third.nextHubUnlocked).toBeNull();
     expect(third.events).toEqual([
       {
         type: 'zoneCleared',
-        zoneId: 'subdeck_media',
+        zoneId: 'cyanotype_vault',
         bossDefeated: true,
-        tick: 360,
-      },
-      {
-        type: 'nextHubUnlocked',
-        hubId: 'hub_foundry',
-        triggeredByZoneId: 'subdeck_media',
         tick: 360,
       },
     ]);
 
-    const travel = canTravelToHub(third.state, 'hub_foundry');
+    // While awaiting_exit_lore, hub_foundry travel returns AWAITING_EXIT_LORE + diegetic prompt
+    const blockedTravel = canTravelToHub(third.state, 'hub_foundry');
+    expect(blockedTravel).toEqual({
+      allowed: false,
+      hubId: 'hub_foundry',
+      remainingZoneIds: [],
+      reason: 'AWAITING_EXIT_LORE',
+      prompt: AWAITING_EXIT_LORE_PROMPT,
+    });
+
+    const overviewAwaiting = getSector1Overview(third.state);
+    expect(overviewAwaiting.clearedCount).toBe(3);
+    expect(overviewAwaiting.remainingZoneIds).toEqual([]);
+    expect(overviewAwaiting.allCleared).toBe(true);
+    expect(overviewAwaiting.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(overviewAwaiting.canAccessOutpost2).toBe(false);
+    expect(overviewAwaiting.summaryLabel).toBe('3 / 3 ZONES CLEARED');
+
+    // Step 1: Kroll transit authorization alone is not enough
+    const afterKroll = authorizeKrollTransit(third.state, { tick: 400 });
+    expect(afterKroll.changed).toBe(true);
+    expect(afterKroll.authorized).toBe(false);
+    expect(afterKroll.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(afterKroll.state.krollTransitAuthorized).toBe(true);
+    expect(afterKroll.state.telemetrySealSigned).toBe(false);
+    expect(afterKroll.state.canAccessOutpost2).toBe(false);
+    expect(afterKroll.nextHubUnlocked).toBeNull();
+    expect(canTravelToHub(afterKroll.state, 'hub_foundry').allowed).toBe(false);
+
+    // Step 2: Signing the telemetry seal flips to 'authorized_open' and emits nextHubUnlocked
+    const afterSeal = signOutpostTelemetrySeal(afterKroll.state, { tick: 420 });
+    expect(afterSeal.changed).toBe(true);
+    expect(afterSeal.authorized).toBe(true);
+    expect(afterSeal.outpost2GateState).toBe('authorized_open');
+    expect(afterSeal.state.canAccessOutpost2).toBe(true);
+    expect(afterSeal.state.unlockedHubs).toContain('hub_foundry');
+    expect(afterSeal.nextHubUnlocked).toEqual({
+      type: 'nextHubUnlocked',
+      hubId: 'hub_foundry',
+      triggeredByZoneId: 'cyanotype_vault',
+      tick: 420,
+    });
+    expect(afterSeal.events).toEqual([
+      {
+        type: 'nextHubUnlocked',
+        hubId: 'hub_foundry',
+        triggeredByZoneId: 'cyanotype_vault',
+        tick: 420,
+      },
+    ]);
+
+    const travel = canTravelToHub(afterSeal.state, 'hub_foundry');
     expect(travel).toEqual({
       allowed: true,
       hubId: 'hub_foundry',
@@ -245,18 +302,98 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
       reason: null,
     });
 
-    const overview = getSector1Overview(third.state);
-    expect(overview.clearedCount).toBe(3);
-    expect(overview.remainingZoneIds).toEqual([]);
-    expect(overview.allCleared).toBe(true);
-    expect(overview.canAccessOutpost2).toBe(true);
-    expect(overview.summaryLabel).toBe('3 / 3 ZONES CLEARED');
+    const overviewOpen = getSector1Overview(afterSeal.state);
+    expect(overviewOpen.outpost2GateState).toBe('authorized_open');
+    expect(overviewOpen.canAccessOutpost2).toBe(true);
 
-    // Re-clearing an already-cleared zone does not duplicate nextHubUnlocked
-    const duplicate = markZoneCleared(third.state, 'subdeck_media', { tick: 400 });
-    expect(duplicate.changed).toBe(false);
-    expect(duplicate.events).toEqual([]);
-    expect(duplicate.nextHubUnlocked).toBeNull();
+    // Re-clearing an already-cleared zone or re-signing does not duplicate nextHubUnlocked
+    const duplicateClear = markZoneCleared(afterSeal.state, 'cyanotype_vault', { tick: 450 });
+    expect(duplicateClear.changed).toBe(false);
+    expect(duplicateClear.events).toEqual([]);
+    expect(duplicateClear.nextHubUnlocked).toBeNull();
+
+    const duplicateSeal = signOutpostTelemetrySeal(afterSeal.state, { tick: 460 });
+    expect(duplicateSeal.changed).toBe(false);
+    expect(duplicateSeal.events).toEqual([]);
+    expect(duplicateSeal.nextHubUnlocked).toBeNull();
+  });
+
+  test('Pre-exit lore gate works in reverse order (seal then Kroll), via authorizeOutpost2Exit, and stays locked before 3/3 zones', () => {
+    // Authorizing flags before all 3 zones clear never opens Outpost II
+    let early = createSectorProgressState();
+    early = authorizeOutpost2Exit(early, { tick: 10 }).state;
+    expect(early.krollTransitAuthorized).toBe(true);
+    expect(early.telemetrySealSigned).toBe(true);
+    expect(early.outpost2GateState).toBe('locked_zones');
+    expect(early.canAccessOutpost2).toBe(false);
+
+    // Reverse order: seal first, then Kroll
+    let state = createSectorProgressState();
+    state = markZoneCleared(state, 'corroded_noir', { tick: 10 }).state;
+    state = markZoneCleared(state, 'subdeck_media', { tick: 20 }).state;
+    state = markZoneCleared(state, 'cyanotype_vault', { tick: 30 }).state;
+
+    const sealFirst = signOutpostTelemetrySeal(state, { tick: 40 });
+    expect(sealFirst.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(sealFirst.nextHubUnlocked).toBeNull();
+
+    const krollSecond = authorizeKrollTransit(sealFirst.state, { tick: 50 });
+    expect(krollSecond.outpost2GateState).toBe('authorized_open');
+    expect(krollSecond.state.canAccessOutpost2).toBe(true);
+    expect(krollSecond.nextHubUnlocked?.hubId).toBe('hub_foundry');
+
+    // Single-call authorizeOutpost2Exit helper opens gate when 3/3 cleared
+    const combined = authorizeOutpost2Exit(state, { tick: 60 });
+    expect(combined.authorized).toBe(true);
+    expect(combined.outpost2GateState).toBe('authorized_open');
+    expect(combined.nextHubUnlocked?.tick).toBe(60);
+  });
+
+  test('Scenario: Sequential Sector 1 zone unlock (A1) enforces corroded_noir -> subdeck_media -> cyanotype_vault', () => {
+    let state = createSectorProgressState();
+
+    expect(isZoneUnlocked(state, 'corroded_noir')).toBe(true);
+    expect(isZoneUnlocked(state, 'subdeck_media')).toBe(false);
+    expect(isZoneUnlocked(state, 'cyanotype_vault')).toBe(false);
+
+    // In-progress corroded_noir does not unlock subdeck_media
+    state = markZoneInProgress(state, 'corroded_noir').state;
+    expect(isZoneUnlocked(state, 'subdeck_media')).toBe(false);
+    expect(isZoneUnlocked(state, 'cyanotype_vault')).toBe(false);
+
+    // Clearing corroded_noir unlocks subdeck_media only
+    state = markZoneCleared(state, 'corroded_noir').state;
+    expect(isZoneUnlocked(state, 'corroded_noir')).toBe(true);
+    expect(isZoneUnlocked(state, 'subdeck_media')).toBe(true);
+    expect(isZoneUnlocked(state, 'cyanotype_vault')).toBe(false);
+
+    // Clearing subdeck_media unlocks cyanotype_vault
+    state = markZoneCleared(state, 'subdeck_media').state;
+    expect(isZoneUnlocked(state, 'cyanotype_vault')).toBe(true);
+  });
+
+  test('Scenario: Per-zone floor checkpoints save on extraction and reset to Floor 1 on death (A2)', () => {
+    let state = createSectorProgressState();
+    expect(getFloorCheckpoint(state, 'corroded_noir')).toBe(1);
+    expect(getFloorCheckpoint(state, 'subdeck_media')).toBe(1);
+    expect(getFloorCheckpoint(state, 'cyanotype_vault')).toBe(1);
+
+    // Extraction on Floor 3 of subdeck_media saves checkpoint 3
+    state = saveFloorCheckpoint(state, 'subdeck_media', 3);
+    expect(getFloorCheckpoint(state, 'subdeck_media')).toBe(3);
+    expect(state.floorCheckpoints.subdeck_media).toBe(3);
+
+    // Clamps to zone's fixed floor ceiling (3 / 4 / 5)
+    state = saveFloorCheckpoint(state, 'corroded_noir', 99);
+    expect(getFloorCheckpoint(state, 'corroded_noir')).toBe(3);
+    state = saveFloorCheckpoint(state, 'cyanotype_vault', 5);
+    expect(getFloorCheckpoint(state, 'cyanotype_vault')).toBe(5);
+
+    // Death in subdeck_media resets only subdeck_media to Floor 1
+    state = resetFloorCheckpointOnDeath(state, 'subdeck_media');
+    expect(getFloorCheckpoint(state, 'subdeck_media')).toBe(1);
+    expect(getFloorCheckpoint(state, 'corroded_noir')).toBe(3);
+    expect(getFloorCheckpoint(state, 'cyanotype_vault')).toBe(5);
   });
 
   test('SectorProgressSchema supports backward-compatible defaults and rejects malformed values', () => {
@@ -285,16 +422,35 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
     expect(partial.canAccessOutpost2).toBe(false);
     expect(partial.unlockedHubs).toEqual(['projection_sanctuary']);
 
-    // All three cleared derives Outpost II unlock even if canAccessOutpost2 was omitted
-    const allClearedLegacy = SectorProgressSchema.parse({
+    // All three cleared without pre-exit lore flags enters awaiting_exit_lore
+    const allClearedAwaiting = SectorProgressSchema.parse({
       zones: {
         corroded_noir: { status: 'cleared', bossDefeated: true },
         subdeck_media: { status: 'cleared', bossDefeated: true },
         cyanotype_vault: { status: 'cleared', bossDefeated: true },
       },
     });
+    expect(allClearedAwaiting.outpost2GateState).toBe('awaiting_exit_lore');
+    expect(allClearedAwaiting.canAccessOutpost2).toBe(false);
+
+    // Legacy pre-gate save with canAccessOutpost2: true migrates safely to authorized_open
+    const allClearedLegacy = SectorProgressSchema.parse({
+      zones: {
+        corroded_noir: { status: 'cleared', bossDefeated: true },
+        subdeck_media: { status: 'cleared', bossDefeated: true },
+        cyanotype_vault: { status: 'cleared', bossDefeated: true },
+      },
+      canAccessOutpost2: true,
+      floorCheckpoints: {
+        subdeck_media: 3,
+      },
+    });
+    expect(allClearedLegacy.outpost2GateState).toBe('authorized_open');
+    expect(allClearedLegacy.krollTransitAuthorized).toBe(true);
+    expect(allClearedLegacy.telemetrySealSigned).toBe(true);
     expect(allClearedLegacy.canAccessOutpost2).toBe(true);
     expect(allClearedLegacy.unlockedHubs).toContain('hub_foundry');
+    expect(allClearedLegacy.floorCheckpoints).toEqual({ subdeck_media: 3 });
 
     // Invalid payloads are rejected by parseSectorProgress and safely defaulted by parseSectorProgressOrDefault
     const badInput = { zones: { corroded_noir: { status: 'unknown_state' } } };

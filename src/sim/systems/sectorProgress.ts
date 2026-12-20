@@ -27,6 +27,18 @@ export type Sector1ZoneId = (typeof SECTOR1_ZONE_IDS)[number];
 export const ZONE_CLEARANCE_STATUSES = ['uncleared', 'in_progress', 'cleared'] as const;
 export type ZoneClearanceStatus = (typeof ZONE_CLEARANCE_STATUSES)[number];
 
+export const OUTPOST2_GATE_STATES = ['locked_zones', 'awaiting_exit_lore', 'authorized_open'] as const;
+export type Outpost2GateState = (typeof OUTPOST2_GATE_STATES)[number];
+
+export const AWAITING_EXIT_LORE_PROMPT =
+  'Complete Vesper Kroll transit authorization & Outpost-04 telemetry seal before departing to Outpost II.';
+
+export const SECTOR1_ZONE_MAX_FLOORS: Readonly<Record<Sector1ZoneId, number>> = Object.freeze({
+  corroded_noir: 3,
+  subdeck_media: 4,
+  cyanotype_vault: 5,
+});
+
 export const SECTOR1_ZONE_LABELS: Readonly<Record<Sector1ZoneId, string>> = Object.freeze({
   corroded_noir: 'CORRODED NOIR',
   subdeck_media: 'SUB-DECK MEDIA',
@@ -41,8 +53,12 @@ export interface ZoneProgress {
 
 export interface SectorProgressState {
   readonly zones: Readonly<Record<Sector1ZoneId, ZoneProgress>>;
+  readonly outpost2GateState: Outpost2GateState;
+  readonly krollTransitAuthorized: boolean;
+  readonly telemetrySealSigned: boolean;
   readonly canAccessOutpost2: boolean;
   readonly unlockedHubs: readonly HubId[];
+  readonly floorCheckpoints: Partial<Record<Sector1ZoneId, number>>;
 }
 
 export interface ZoneClearedEvent {
@@ -85,6 +101,9 @@ export interface Sector1Overview {
   readonly totalCount: number;
   readonly remainingZoneIds: readonly Sector1ZoneId[];
   readonly allCleared: boolean;
+  readonly outpost2GateState: Outpost2GateState;
+  readonly krollTransitAuthorized: boolean;
+  readonly telemetrySealSigned: boolean;
   readonly canAccessOutpost2: boolean;
   readonly summaryLabel: string;
 }
@@ -94,6 +113,26 @@ export interface HubTravelCheckResult {
   readonly hubId: HubId | string;
   readonly remainingZoneIds: readonly Sector1ZoneId[];
   readonly reason: string | null;
+  readonly prompt?: string;
+}
+
+export interface AuthorizeOutpost2Options {
+  readonly tick?: number;
+}
+
+export interface AuthorizeOutpost2ExitOptions {
+  readonly krollTransitAuthorized?: boolean;
+  readonly telemetrySealSigned?: boolean;
+  readonly tick?: number;
+}
+
+export interface AuthorizeOutpost2Result {
+  readonly state: SectorProgressState;
+  readonly changed: boolean;
+  readonly authorized: boolean;
+  readonly outpost2GateState: Outpost2GateState;
+  readonly events: readonly SectorProgressEvent[];
+  readonly nextHubUnlocked: NextHubUnlockedEvent | null;
 }
 
 export interface MarkZoneInProgressOptions {
@@ -118,7 +157,16 @@ export interface SectorClearanceProgressInput {
 
 export const Sector1ZoneIdSchema = z.enum(SECTOR1_ZONE_IDS);
 export const ZoneClearanceStatusSchema = z.enum(ZONE_CLEARANCE_STATUSES);
+export const Outpost2GateStateSchema = z.enum(OUTPOST2_GATE_STATES);
 export const HubIdSchema = z.enum(HUB_IDS);
+
+const RawFloorCheckpointsSchema = z
+  .object({
+    corroded_noir: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.corroded_noir).optional(),
+    subdeck_media: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.subdeck_media).optional(),
+    cyanotype_vault: z.number().int().min(1).max(SECTOR1_ZONE_MAX_FLOORS.cyanotype_vault).optional(),
+  })
+  .prefault({});
 
 const RawZoneProgressSchema = z
   .object({
@@ -161,28 +209,65 @@ function collectRemainingSector1ZoneIds(
   return remaining;
 }
 
-function buildUnlockedHubs(existing: readonly HubId[], allSector1Cleared: boolean): HubId[] {
+function buildUnlockedHubs(existing: readonly HubId[], outpost2Authorized: boolean): HubId[] {
   const unlocked = new Set<HubId>([OUTPOST_1_HUB_ID]);
   for (const hub of existing) {
     if (hub !== OUTPOST_2_HUB_ID) {
       unlocked.add(hub);
     }
   }
-  if (allSector1Cleared) {
+  if (outpost2Authorized) {
     unlocked.add(OUTPOST_2_HUB_ID);
   }
   return Array.from(unlocked);
 }
 
+function resolveOutpost2Gate(
+  zones: Readonly<Record<Sector1ZoneId, ZoneProgress>>,
+  krollTransitAuthorized: boolean,
+  telemetrySealSigned: boolean,
+): { readonly outpost2GateState: Outpost2GateState; readonly canAccessOutpost2: boolean } {
+  if (!areAllSector1ZonesCleared(zones)) {
+    return {
+      outpost2GateState: 'locked_zones',
+      canAccessOutpost2: false,
+    };
+  }
+  if (krollTransitAuthorized && telemetrySealSigned) {
+    return {
+      outpost2GateState: 'authorized_open',
+      canAccessOutpost2: true,
+    };
+  }
+  return {
+    outpost2GateState: 'awaiting_exit_lore',
+    canAccessOutpost2: false,
+  };
+}
+
+function clampFloorCheckpoint(zoneId: Sector1ZoneId, floorIndex: number): number {
+  const maxFloors = SECTOR1_ZONE_MAX_FLOORS[zoneId];
+  if (!Number.isFinite(floorIndex)) {
+    return 1;
+  }
+  return Math.max(1, Math.min(maxFloors, Math.floor(floorIndex)));
+}
+
 /**
  * Backward-compatible Zod schema for persisted Sector 1 zone progression and hub gating.
  * Missing or partial payloads safely default to all Sector 1 zones `'uncleared'` and Outpost II locked.
+ * Legacy saves with all 3 zones cleared and `canAccessOutpost2: true` (without explicit gate flags)
+ * migrate cleanly to `'authorized_open'` so returning players are never softlocked.
  */
 export const SectorProgressSchema = z
   .object({
     zones: RawZonesMapSchema,
+    outpost2GateState: Outpost2GateStateSchema.optional(),
+    krollTransitAuthorized: z.boolean().optional(),
+    telemetrySealSigned: z.boolean().optional(),
     canAccessOutpost2: z.boolean().optional(),
     unlockedHubs: z.array(HubIdSchema).optional(),
+    floorCheckpoints: RawFloorCheckpointsSchema,
   })
   .prefault({})
   .transform((raw): SectorProgressState => {
@@ -192,11 +277,38 @@ export const SectorProgressSchema = z
       cyanotype_vault: normalizeZoneEntry(raw.zones.cyanotype_vault),
     };
     const allCleared = areAllSector1ZonesCleared(zones);
-    const unlockedHubs = buildUnlockedHubs(raw.unlockedHubs ?? [OUTPOST_1_HUB_ID], allCleared);
+    const legacyPreGateAuthorized =
+      allCleared &&
+      raw.krollTransitAuthorized === undefined &&
+      raw.telemetrySealSigned === undefined &&
+      (raw.outpost2GateState === 'authorized_open' ||
+        (raw.outpost2GateState === undefined && raw.canAccessOutpost2 === true));
+
+    const krollTransitAuthorized = legacyPreGateAuthorized ? true : (raw.krollTransitAuthorized ?? false);
+    const telemetrySealSigned = legacyPreGateAuthorized ? true : (raw.telemetrySealSigned ?? false);
+    const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
+      zones,
+      krollTransitAuthorized,
+      telemetrySealSigned,
+    );
+    const unlockedHubs = buildUnlockedHubs(raw.unlockedHubs ?? [OUTPOST_1_HUB_ID], canAccessOutpost2);
+
+    const floorCheckpoints: Partial<Record<Sector1ZoneId, number>> = {};
+    for (const id of SECTOR1_ZONE_IDS) {
+      const cp = raw.floorCheckpoints[id];
+      if (cp !== undefined) {
+        floorCheckpoints[id] = clampFloorCheckpoint(id, cp);
+      }
+    }
+
     return {
       zones,
-      canAccessOutpost2: allCleared,
+      outpost2GateState,
+      krollTransitAuthorized,
+      telemetrySealSigned,
+      canAccessOutpost2,
       unlockedHubs,
+      floorCheckpoints,
     };
   });
 
@@ -217,6 +329,71 @@ export function parseSectorProgress(raw: unknown): SectorProgressState | null {
 /** Parses persisted progress data, falling back to clean initial defaults when invalid or missing. */
 export function parseSectorProgressOrDefault(raw: unknown): SectorProgressState {
   return parseSectorProgress(raw) ?? createSectorProgressState();
+}
+
+/**
+ * Sequential Sector 1 zone unlock check:
+ * - `corroded_noir` is unlocked initially.
+ * - `subdeck_media` unlocks only after `corroded_noir` is `'cleared'`.
+ * - `cyanotype_vault` unlocks only after `subdeck_media` (and prior zones) are `'cleared'`.
+ */
+export function isZoneUnlocked(state: SectorProgressState, zoneId: Sector1ZoneId): boolean {
+  const idx = SECTOR1_ZONE_IDS.indexOf(zoneId);
+  if (idx < 0) return false;
+  for (let i = 0; i < idx; i++) {
+    const prevId = SECTOR1_ZONE_IDS[i];
+    if (prevId && state.zones[prevId].status !== 'cleared') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Returns the saved extraction floor checkpoint for `zoneId` (defaults to Floor `1`). */
+export function getFloorCheckpoint(state: SectorProgressState, zoneId: Sector1ZoneId): number {
+  const saved = state.floorCheckpoints[zoneId];
+  return saved === undefined ? 1 : clampFloorCheckpoint(zoneId, saved);
+}
+
+/**
+ * Saves the player's current floor (`1..N`) on extraction so the next run in `zoneId`
+ * resumes at that floor.
+ */
+export function saveFloorCheckpoint(
+  state: SectorProgressState,
+  zoneId: Sector1ZoneId,
+  floorIndex: number,
+): SectorProgressState {
+  const clamped = clampFloorCheckpoint(zoneId, floorIndex);
+  if (state.floorCheckpoints[zoneId] === clamped) {
+    return state;
+  }
+  return {
+    ...state,
+    floorCheckpoints: {
+      ...state.floorCheckpoints,
+      [zoneId]: clamped,
+    },
+  };
+}
+
+/**
+ * Resets `zoneId`'s floor checkpoint back to Floor `1` on player death.
+ */
+export function resetFloorCheckpointOnDeath(
+  state: SectorProgressState,
+  zoneId: Sector1ZoneId,
+): SectorProgressState {
+  if (state.floorCheckpoints[zoneId] === 1) {
+    return state;
+  }
+  return {
+    ...state,
+    floorCheckpoints: {
+      ...state.floorCheckpoints,
+      [zoneId]: 1,
+    },
+  };
 }
 
 /**
@@ -265,11 +442,19 @@ export function markZoneInProgress(
     },
   };
 
+  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
+    nextZones,
+    state.krollTransitAuthorized,
+    state.telemetrySealSigned,
+  );
+
   return {
     state: {
+      ...state,
       zones: nextZones,
-      canAccessOutpost2: areAllSector1ZonesCleared(nextZones),
-      unlockedHubs: buildUnlockedHubs(state.unlockedHubs, areAllSector1ZonesCleared(nextZones)),
+      outpost2GateState,
+      canAccessOutpost2,
+      unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
     },
     changed: true,
     cleared: false,
@@ -280,7 +465,8 @@ export function markZoneInProgress(
 
 /**
  * Marks a Sector 1 zone as cleared once both map clearance and local boss defeat are satisfied.
- * Emits `nextHubUnlocked` (`hubId: 'hub_foundry'`) when the final Sector 1 zone transitions to `'cleared'`.
+ * Transitions `outpost2GateState` to `'awaiting_exit_lore'` once all 3 Sector 1 zones are cleared
+ * (emitting `nextHubUnlocked` only if both pre-exit lore flags are already satisfied).
  */
 export function markZoneCleared(
   state: SectorProgressState,
@@ -310,7 +496,7 @@ export function markZoneCleared(
     });
   }
 
-  const wasOutpost2Accessible = areAllSector1ZonesCleared(state.zones);
+  const wasOutpost2Accessible = state.canAccessOutpost2;
   const nextZones: Record<Sector1ZoneId, ZoneProgress> = {
     ...state.zones,
     [zoneId]: {
@@ -320,11 +506,17 @@ export function markZoneCleared(
     },
   };
 
-  const nowOutpost2Accessible = areAllSector1ZonesCleared(nextZones);
+  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(
+    nextZones,
+    state.krollTransitAuthorized,
+    state.telemetrySealSigned,
+  );
   const nextState: SectorProgressState = {
+    ...state,
     zones: nextZones,
-    canAccessOutpost2: nowOutpost2Accessible,
-    unlockedHubs: buildUnlockedHubs(state.unlockedHubs, nowOutpost2Accessible),
+    outpost2GateState,
+    canAccessOutpost2,
+    unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
   };
 
   const zoneClearedEvent: ZoneClearedEvent = {
@@ -335,7 +527,7 @@ export function markZoneCleared(
   };
 
   const nextHubUnlockedEvent: NextHubUnlockedEvent | null =
-    !wasOutpost2Accessible && nowOutpost2Accessible
+    !wasOutpost2Accessible && canAccessOutpost2
       ? {
           type: 'nextHubUnlocked',
           hubId: 'hub_foundry',
@@ -355,6 +547,98 @@ export function markZoneCleared(
     events,
     nextHubUnlocked: nextHubUnlockedEvent,
   };
+}
+
+function applyPreExitGateFlags(
+  state: SectorProgressState,
+  grantKrollTransit: boolean,
+  grantTelemetrySeal: boolean,
+  tickInput = 0,
+): AuthorizeOutpost2Result {
+  const nextKroll = state.krollTransitAuthorized || grantKrollTransit;
+  const nextSeal = state.telemetrySealSigned || grantTelemetrySeal;
+  const tick = Math.max(0, Math.floor(tickInput));
+
+  const { outpost2GateState, canAccessOutpost2 } = resolveOutpost2Gate(state.zones, nextKroll, nextSeal);
+
+  if (
+    nextKroll === state.krollTransitAuthorized &&
+    nextSeal === state.telemetrySealSigned &&
+    outpost2GateState === state.outpost2GateState &&
+    canAccessOutpost2 === state.canAccessOutpost2
+  ) {
+    return {
+      state,
+      changed: false,
+      authorized: state.canAccessOutpost2,
+      outpost2GateState: state.outpost2GateState,
+      events: [],
+      nextHubUnlocked: null,
+    };
+  }
+
+  const wasAccessible = state.canAccessOutpost2;
+  const nextState: SectorProgressState = {
+    ...state,
+    krollTransitAuthorized: nextKroll,
+    telemetrySealSigned: nextSeal,
+    outpost2GateState,
+    canAccessOutpost2,
+    unlockedHubs: buildUnlockedHubs(state.unlockedHubs, canAccessOutpost2),
+  };
+
+  const nextHubUnlockedEvent: NextHubUnlockedEvent | null =
+    !wasAccessible && canAccessOutpost2
+      ? {
+          type: 'nextHubUnlocked',
+          hubId: 'hub_foundry',
+          triggeredByZoneId: 'cyanotype_vault',
+          tick,
+        }
+      : null;
+
+  return {
+    state: nextState,
+    changed: true,
+    authorized: canAccessOutpost2,
+    outpost2GateState,
+    events: nextHubUnlockedEvent ? [nextHubUnlockedEvent] : [],
+    nextHubUnlocked: nextHubUnlockedEvent,
+  };
+}
+
+/** Records Vesper Kroll's Sector 01 transit authorization sign-off. */
+export function authorizeKrollTransit(
+  state: SectorProgressState,
+  options: AuthorizeOutpost2Options = {},
+): AuthorizeOutpost2Result {
+  return applyPreExitGateFlags(state, true, false, options.tick ?? 0);
+}
+
+/** Records completion of the Final Outpost-04 Telemetry Seal. */
+export function signOutpostTelemetrySeal(
+  state: SectorProgressState,
+  options: AuthorizeOutpost2Options = {},
+): AuthorizeOutpost2Result {
+  return applyPreExitGateFlags(state, false, true, options.tick ?? 0);
+}
+
+/**
+ * Applies pre-exit Outpost II authorization flags (`krollTransitAuthorized` & `telemetrySealSigned`).
+ * When called with no explicit boolean flags, grants both flags; only opens Outpost II and emits
+ * `nextHubUnlocked` once all 3 Sector 1 zones are cleared and both flags are true.
+ */
+export function authorizeOutpost2Exit(
+  state: SectorProgressState,
+  options: AuthorizeOutpost2ExitOptions = {},
+): AuthorizeOutpost2Result {
+  const grantBoth = options.krollTransitAuthorized === undefined && options.telemetrySealSigned === undefined;
+  return applyPreExitGateFlags(
+    state,
+    grantBoth ? true : Boolean(options.krollTransitAuthorized),
+    grantBoth ? true : Boolean(options.telemetrySealSigned),
+    options.tick ?? 0,
+  );
 }
 
 /**
@@ -440,14 +724,17 @@ export function getSector1Overview(state: SectorProgressState): Sector1Overview 
     totalCount,
     remainingZoneIds,
     allCleared,
-    canAccessOutpost2: allCleared,
+    outpost2GateState: state.outpost2GateState,
+    krollTransitAuthorized: state.krollTransitAuthorized,
+    telemetrySealSigned: state.telemetrySealSigned,
+    canAccessOutpost2: state.canAccessOutpost2,
     summaryLabel: `${clearedCount} / ${totalCount} ZONES CLEARED`,
   };
 }
 
 /**
  * Strict hub travel gate. Blocks Outpost II (`hub_foundry`) and later hubs until all Sector 1
- * zones reach `'cleared'`, returning the remaining uncleared Sector 1 zone IDs when blocked.
+ * zones reach `'cleared'` AND both pre-exit lore authorizations are completed (`'authorized_open'`).
  */
 export function canTravelToHub(state: SectorProgressState, hubId: HubId | string): HubTravelCheckResult {
   if (hubId === OUTPOST_1_HUB_ID) {
@@ -470,6 +757,15 @@ export function canTravelToHub(state: SectorProgressState, hubId: HubId | string
         reason: `Outpost II locked until Sector 1 zones clear: ${remainingZoneIds.join(', ')}`,
       };
     }
+    if (state.outpost2GateState === 'awaiting_exit_lore' || !state.canAccessOutpost2) {
+      return {
+        allowed: false,
+        hubId,
+        remainingZoneIds: [],
+        reason: 'AWAITING_EXIT_LORE',
+        prompt: AWAITING_EXIT_LORE_PROMPT,
+      };
+    }
     return {
       allowed: true,
       hubId,
@@ -485,6 +781,15 @@ export function canTravelToHub(state: SectorProgressState, hubId: HubId | string
         hubId,
         remainingZoneIds,
         reason: `Sector 1 incomplete; remaining zones: ${remainingZoneIds.join(', ')}`,
+      };
+    }
+    if (state.outpost2GateState === 'awaiting_exit_lore' || !state.canAccessOutpost2) {
+      return {
+        allowed: false,
+        hubId,
+        remainingZoneIds: [],
+        reason: 'AWAITING_EXIT_LORE',
+        prompt: AWAITING_EXIT_LORE_PROMPT,
       };
     }
     if (!state.unlockedHubs.includes(hubId)) {

@@ -22,6 +22,7 @@ import {
   onFinalFloorBossDefeated,
   onFloorHostileDefeated,
   resolveZoneFloorCount,
+  SECTOR1_FIXED_FLOORS,
   stepSectorFloorDescent,
 } from '../../../src/sim/systems/sectorFloorDescent';
 
@@ -53,17 +54,29 @@ describe('Sector Floor Descent (3–5 Sequential One-Way Floors)', () => {
     expect(FLOOR_DESCENT_FOLEY_CUE).toBe('sector_floor_descent_gate_open');
   });
 
-  it('deterministically resolves floor count in [3, 5] and derives distinct floor seeds with identical tilesetId', () => {
+  it('returns fixed 3 / 4 / 5 floor counts for Sector 1 zones and deterministic 3–5 for other zones', () => {
+    expect(SECTOR1_FIXED_FLOORS).toEqual({
+      corroded_noir: 3,
+      subdeck_media: 4,
+      cyanotype_vault: 5,
+    });
+
+    for (let seed = 1; seed <= 40; seed++) {
+      expect(resolveZoneFloorCount(seed, 'corroded_noir')).toBe(3);
+      expect(resolveZoneFloorCount(seed, 'subdeck_media')).toBe(4);
+      expect(resolveZoneFloorCount(seed, 'cyanotype_vault')).toBe(5);
+    }
+
     const counts = new Set<number>();
     for (let seed = 1; seed <= 40; seed++) {
-      const c1 = resolveZoneFloorCount(seed, 'corroded_noir');
-      const c2 = resolveZoneFloorCount(seed, 'corroded_noir');
+      const c1 = resolveZoneFloorCount(seed, 'foundry_smelter');
+      const c2 = resolveZoneFloorCount(seed, 'foundry_smelter');
       expect(c1).toBe(c2);
       expect(c1).toBeGreaterThanOrEqual(MIN_SECTOR_FLOORS);
       expect(c1).toBeLessThanOrEqual(MAX_SECTOR_FLOORS);
       counts.add(c1);
     }
-    // Over 40 seeds we should observe all 3, 4, 5 floor counts
+    // Over 40 seeds we should observe all 3, 4, 5 floor counts for non-Sector-1 zones
     expect(counts).toEqual(new Set([3, 4, 5]));
 
     // Overrides are clamped to [3, 5]
@@ -454,5 +467,32 @@ describe('Sector Floor Descent (3–5 Sequential One-Way Floors)', () => {
     expect(runA.state.floorStatus).toBe('zone_cleared');
     expect(runA.state.extractionGateOpen).toBe(true);
     expect(runA.hud.sealedFloorsCount).toBe(runA.state.totalFloors - 1);
+  });
+
+  it('supports resuming at a checkpointed initialFloor with earlier floors sealed', () => {
+    const resumed = createSectorFloorDescent({
+      zoneId: 'subdeck_media',
+      zoneSeed: 314,
+      initialFloor: 3,
+      hostiles: makeHostiles('f3', 2),
+      walkableTiles: makeRoomTiles(),
+    });
+    expect(resumed.totalFloors).toBe(4);
+    expect(resumed.currentFloor).toBe(3);
+    expect(resumed.sealedFloors).toEqual([1, 2]);
+    expect(resumed.currentFloorSeed).toBe(deriveFloorSeed(314, 3));
+    expect(resumed.hudAlert).toBeNull();
+
+    const resumedFinal = createSectorFloorDescent({
+      zoneId: 'cyanotype_vault',
+      zoneSeed: 314,
+      initialFloor: 5,
+      hostiles: makeHostiles('f5', 1),
+      walkableTiles: makeRoomTiles(),
+    });
+    expect(resumedFinal.totalFloors).toBe(5);
+    expect(resumedFinal.currentFloor).toBe(5);
+    expect(resumedFinal.sealedFloors).toEqual([1, 2, 3, 4]);
+    expect(resumedFinal.hudAlert).toBe(FINAL_FLOOR_ALERT);
   });
 });

@@ -31,6 +31,12 @@ export const MIN_SECTOR_FLOORS = 3;
 export const MAX_SECTOR_FLOORS = 5;
 export const DEFAULT_SECTOR_FLOORS = 4;
 
+export const SECTOR1_FIXED_FLOORS = {
+  corroded_noir: 3,
+  subdeck_media: 4,
+  cyanotype_vault: 5,
+} as const;
+
 export const FLOOR_DESCENT_GATE_ALERT = 'FLOOR CLEARED — DESCENT GATE OPEN (NO BACKTRACK)';
 export const FINAL_FLOOR_ALERT = 'FINAL DECK — CLEAR HOSTILES TO SUMMON LOCAL BOSS';
 export const FLOOR_DESCENT_FOLEY_CUE = 'sector_floor_descent_gate_open';
@@ -128,6 +134,7 @@ export interface CreateSectorFloorDescentOptions {
   readonly tilesetId?: string;
   readonly zoneSeed: number;
   readonly totalFloors?: number;
+  readonly initialFloor?: number;
   readonly initialHostiles?: number;
   readonly hostiles?: readonly HostileTrackingInput[];
   readonly playerPos?: WorldPoint;
@@ -171,12 +178,17 @@ function clampFloorCount(floors: number): number {
 }
 
 /**
- * Deterministically picks 3..5 sequential floors for a zone from `(seed, zoneId)`
- * using a pure 32-bit integer hash, or clamps `overrideFloors` into `[3, 5]`.
+ * Returns fixed floor counts (`3 / 4 / 5`) for Sector 1 zones (`corroded_noir`, `subdeck_media`,
+ * `cyanotype_vault`), or deterministically picks 3..5 sequential floors for other zones from
+ * `(seed, zoneId)` using a pure 32-bit integer hash, or clamps `overrideFloors` into `[3, 5]`.
  */
 export function resolveZoneFloorCount(seed: number, zoneId: string, overrideFloors?: number): number {
   if (overrideFloors !== undefined && Number.isFinite(overrideFloors)) {
     return clampFloorCount(overrideFloors);
+  }
+
+  if (Object.hasOwn(SECTOR1_FIXED_FLOORS, zoneId)) {
+    return SECTOR1_FIXED_FLOORS[zoneId as keyof typeof SECTOR1_FIXED_FLOORS];
   }
 
   let h = (seed | 0) ^ hashString(zoneId);
@@ -312,10 +324,15 @@ function toFinalFloorTelegraphEvent(
  */
 export function createSectorFloorDescent(options: CreateSectorFloorDescentOptions): SectorFloorDescentState {
   const totalFloors = resolveZoneFloorCount(options.zoneSeed, options.zoneId, options.totalFloors);
-  const currentFloor = 1;
+  const rawInitialFloor = options.initialFloor ?? 1;
+  const currentFloor = Number.isFinite(rawInitialFloor)
+    ? Math.max(1, Math.min(totalFloors, Math.floor(rawInitialFloor)))
+    : 1;
   const currentFloorSeed = deriveFloorSeed(options.zoneSeed, currentFloor);
+  const sealedFloors = Array.from({ length: currentFloor - 1 }, (_, idx) => idx + 1);
   const difficultyProfile = computeFloorDifficultyProfile(currentFloor, totalFloors);
   const telegraphSteps = options.telegraphSteps ?? 120;
+  const isFinalFloor = currentFloor === totalFloors;
 
   const activeClearance = createSectorClearanceState({
     initialHostiles: options.initialHostiles,
@@ -333,14 +350,14 @@ export function createSectorFloorDescent(options: CreateSectorFloorDescentOption
     totalFloors,
     currentFloor,
     currentFloorSeed,
-    sealedFloors: [],
+    sealedFloors,
     floorStatus: 'clearing',
     descentGateOpen: false,
     extractionGateOpen: false,
     activeClearance,
     totalHostilesDefeatedAcrossFloors: 0,
     tick: 0,
-    hudAlert: null,
+    hudAlert: isFinalFloor ? FINAL_FLOOR_ALERT : null,
     foleyCue: null,
     difficultyProfile,
     telegraphSteps,
