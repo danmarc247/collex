@@ -196,6 +196,26 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     reducedMotionSafe: true,
     tags: Object.freeze(['combat', 'proving_bay', 'dummy', 'flash', 'hit']),
   }),
+  Object.freeze({
+    id: 'boss_death_climax',
+    label: 'Boss Death Climax',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description:
+      '4-beat boss death choreography: hydraulic lock, emissive overload, shockwave collapse with loot ejection, and Bayer dither dissolve.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'boss', 'death', 'climax', 'choreography', 'dither', 'dissolve']),
+  }),
+  Object.freeze({
+    id: 'rare_death_burst',
+    label: 'Rare Death Burst',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description:
+      'Snappy rare enemy death burst across scanline shear, filigree ink unravel, capacitor shortout, and thermal slag meltdown variants.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'rare', 'elite', 'death', 'burst', 'choreography', 'dissolve']),
+  }),
 
   // Boss Telegraph
   Object.freeze({

@@ -24,6 +24,8 @@ const EXPECTED_CORE_IDS_BY_CATEGORY: Readonly<
     'camera_trauma_kick',
     'world_text_damage_crit',
     'proving_dummy_flash',
+    'boss_death_climax',
+    'rare_death_burst',
   ],
   boss_telegraph: ['boss_slam_ring', 'boss_cone_sweep', 'boss_molten_hazard', 'boss_summon_beacon'],
   locomotion_fx: ['dodge_afterimage_burst', 'sprint_gate_laser'],
