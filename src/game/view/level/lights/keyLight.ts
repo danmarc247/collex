@@ -62,10 +62,10 @@ export class KeyLight {
     parent.add(this.sun);
     parent.add(this.sun.target);
 
-    // Chiaroscuro contrast: drop noir hemisphere fill from flat 1.15 -> 0.38 so dynamic shadows & normals pop.
+    // Balanced chiaroscuro fill: keep dynamic shadows dramatic without crushing floor textures to black.
     const hemiSky = isWhite ? 0xe8edf5 : ATMOSPHERE.hemiSky;
-    const hemiGround = isWhite ? 0x8a929e : 0x090b10;
-    const hemiIntensity = isWhite ? 0.92 : 0.38;
+    const hemiGround = isWhite ? 0x8a929e : 0x1a1e26;
+    const hemiIntensity = isWhite ? 0.92 : 0.62;
     this.fill = new THREE.HemisphereLight(hemiSky, hemiGround, hemiIntensity);
     this.fill.name = 'fill-hemi';
     parent.add(this.fill);

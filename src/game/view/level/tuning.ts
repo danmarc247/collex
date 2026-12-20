@@ -39,11 +39,11 @@ export const KEY_LIGHT = {
   intensity: 1.65,
   /** Direction the light comes from (normalised in code). */
   from: { x: -0.55, y: 1, z: -0.35 },
-  distance: 30,
-  /** Half size of the shadow frustum. */
-  halfSize: 15,
+  distance: 48,
+  /** Half size of the shadow frustum (wide enough to cover the full zoomed-out viewport without edge clipping). */
+  halfSize: 36,
   near: 1,
-  far: 70,
+  far: 120,
   bias: -0.0006,
   normalBias: 0.02,
 } as const;
