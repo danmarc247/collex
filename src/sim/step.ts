@@ -3,6 +3,7 @@ import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand } from './economy';
 import { updateFlow } from './nav';
 import type { Sim } from './sim';
+import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
@@ -58,6 +59,10 @@ function commands(sim: SimInternal, actions: Actions): void {
     }
     const flow = run(sim.world).flow;
     if (flow === 'dead' && cmd.type !== 'respawn') continue;
+    if (cmd.type === 'apply_ailment') {
+      applyAilmentBuildup(sim, cmd.ailment, cmd.amount);
+      continue;
+    }
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
     const r = run(sim.world);
@@ -108,6 +113,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   corpseStep(s);
   pickupStep(s);
   stimStep(s);
+  ailmentStep(s);
   ratingStep(s);
   updateNear(s);
   interactStep(s, actions);

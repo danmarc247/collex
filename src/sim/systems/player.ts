@@ -30,6 +30,7 @@ import {
   STATIC_DEBT,
   WEAPONS,
 } from '../tuning';
+import { shedBurnOnDodge } from './ailments';
 import { moveCircle } from './collide';
 import { damageEnemy } from './combat';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
@@ -368,6 +369,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       DODGE.steps + Math.round(DODGE.cooldown * Math.max(0.2, 1 - (stats.cooldownPct ?? 0) / 100));
     fac.angle = Math.atan2(sim.p.dodgeX, sim.p.dodgeZ);
     emit(sim, { type: 'dodge', x: pos.x, z: pos.z, angle: fac.angle });
+    shedBurnOnDodge(sim);
     sim.p.sinceDodge = 0;
     if (sim.p.effects.has('cardboard_decoy')) {
       sim.world.spawn(Decoy({ steps: DODGE.decoySteps }), Position({ x: pos.x, z: pos.z }));
