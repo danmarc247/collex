@@ -28,7 +28,7 @@ import {
   vendorStock,
 } from './systems/flow';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
-import { pickupStep } from './systems/loot';
+import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
@@ -53,6 +53,7 @@ export type { SimSummary } from './sim';
 export { STEP } from './sim';
 
 const worldDynamicMoveSpeed = new WeakMap<object, { statsRef: object; moveSpeedPct: number }>();
+const worldPrevInteract = new WeakMap<object, boolean>();
 
 function syncAdrenalineMoveSpeed(sim: SimInternal, bonusPct: number): void {
   let entry = worldDynamicMoveSpeed.get(sim.world);
@@ -149,6 +150,10 @@ function commands(sim: SimInternal, actions: Actions): void {
       }
       setActiveChassisProfile(sim, cmd.profileId);
       syncChassisProfileStats(sim);
+      continue;
+    }
+    if (cmd.type === 'pickup_item') {
+      pickupNearestItemDrop(sim, MANUAL_GEAR_PICKUP_RADIUS, cmd.dropEntityId);
       continue;
     }
     updateNear(sim);
@@ -266,6 +271,16 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   updateNear(s);
   sector1Step(s);
   interactStep(s, actions);
+  const prevInteract = worldPrevInteract.get(s.world) ?? false;
+  const interactPressed = actions.interact && !prevInteract;
+  worldPrevInteract.set(s.world, actions.interact);
+  if (interactPressed && !s.traveled) {
+    const r = run(s.world);
+    const stationHasPriority = r.nearStation !== '' && (r.nearStation !== 'exit' || r.exitOpen);
+    if (r.flow === 'playing' && !stationHasPriority) {
+      pickupNearestItemDrop(s, MANUAL_GEAR_PICKUP_RADIUS);
+    }
+  }
   if (s.provingBay && run(s.world).scene === 'hub') {
     let playerInput: ProvingPlayerInput | undefined;
     if (s.player) {

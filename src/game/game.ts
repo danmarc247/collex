@@ -12,7 +12,7 @@ import {
 import { gameBus } from '../engine/bus';
 import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
-import { createPipeline, LOOK, type Pipeline } from '../engine/look';
+import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
@@ -830,7 +830,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       } else if (tensionState.visualHints.climaxPowerDip) {
         exposureDip = 0.14;
       }
-      renderer.toneMappingExposure = Math.max(0.45, LOOK.exposure - exposureDip);
+      pipeline.controls.setClimaxExposureDip?.(exposureDip);
     }
   }
 
@@ -1162,7 +1162,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     dispose() {
       disposed = true;
       climaxVfxTimer = 0;
-      renderer.toneMappingExposure = LOOK.exposure;
+      pipeline.controls.setClimaxExposureDip?.(0);
       musicHook.dispose();
       offBurst();
       offStats();

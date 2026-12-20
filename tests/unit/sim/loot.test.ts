@@ -31,8 +31,10 @@ describe('Drops and pickup', () => {
     const [d] = spawnDrops(sim, p.x + 3, p.z, [{ what: 'item', amount: 1, tier: 2, item }]);
     const dp = must(must(d).get(Position));
     const count = i.items.length;
-    // Walk over it.
-    const log = run(sim, actions({ moveTo: { x: dp.x, z: dp.z } }), 40);
+    // Walk over it, then trigger manual gear pickup (gear is never auto-vacuumed).
+    run(sim, actions({ moveTo: { x: dp.x, z: dp.z } }), 40);
+    expect(i.items.length).toBe(count);
+    const log = run(sim, actions({ commands: [{ type: 'pickup_item' }] }), 1);
     expect(i.items.length).toBe(count + 1);
     assert(
       i.items.some((it) => it.id === item.id),
@@ -87,8 +89,13 @@ describe('Drops and pickup', () => {
     run(sim, actions({ moveX: -1 }), 30);
     run(sim, actions(), 30);
     assert(
+      !i.items.some((x) => x.id === it.id),
+      'walking back over a dropped item must not auto-vacuum it',
+    );
+    run(sim, actions({ commands: [{ type: 'pickup_item' }] }), 1);
+    assert(
       i.items.some((x) => x.id === it.id),
-      'walking back over a dropped item must pick it up again',
+      'manual pickup on a dropped item must pick it up again',
     );
   });
 });

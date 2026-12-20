@@ -13,8 +13,7 @@ const DEFAULT_TEXTURE_DIMENSION = 1024;
 const RGBA8_BYTES_PER_PIXEL = 4;
 const MIPMAP_OVERHEAD_FACTOR = 4 / 3;
 
-export type AssetScope =
-  'core' | 'sector-1' | 'sector-2' | 'sector-3' | 'sector-4' | 'sector-5';
+export type AssetScope = 'core' | 'sector-1' | 'sector-2' | 'sector-3' | 'sector-4' | 'sector-5';
 
 export type AssetKind = 'surface' | 'prop' | 'character' | 'anim';
 

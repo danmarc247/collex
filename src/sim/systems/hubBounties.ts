@@ -424,8 +424,7 @@ export function resolveProgressiveRarityStatus(input: ProgressiveRarityInput = {
       'Defeat the Sector III Gallery Capstone Boss (or reach Level 17) to unlock Tier 5 Legendary Rig Frames.';
   } else if (unlockCeiling < 6) {
     nextUnlockTier = 6;
-    nextMilestone =
-      'Clear the Act V Finale or reach Endless Stacks Depth 5 with Friction > 0 to unlock Tier 6 Artifact paradox gear.';
+    nextMilestone = 'Clear the Sector V Finale to unlock Tier 6 Artifact paradox gear.';
   }
 
   return {

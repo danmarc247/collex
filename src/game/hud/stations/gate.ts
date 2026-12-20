@@ -1,4 +1,4 @@
-/** Gate: destination buttons and the best depth reached. */
+/** Gate: campaign Sector deployment buttons and cleared zone telemetry. */
 import { h } from '../dom';
 import { STR } from '../strings';
 import type { StationCtx } from './common';
@@ -14,5 +14,9 @@ export function buildGate(c: StationCtx): HTMLElement[] {
       }),
     );
   }
-  return [wrap, h('p', { class: 'best-depth', text: `${STR.gate.best}: ${c.s.telemetry.bestDepth}` })];
+  return [
+    wrap,
+    h('p', { class: 'best-depth', text: `${STR.gate.cleared}: ${c.s.telemetry.sectorsCleared}` }),
+    h('p', { class: 'best-depth', text: STR.gate.atlasHint }),
+  ];
 }

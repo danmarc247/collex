@@ -70,8 +70,8 @@ export function buildDeployUrl(search: string, scene: string, tileset: TilesetId
   return `?${params.toString()}`;
 }
 
-export function sceneForSector(sector: number): 'tenement' | 'foundry' | 'stacks' {
-  return sector === 1 ? 'tenement' : sector === 2 ? 'foundry' : 'stacks';
+export function sceneForSector(sector: number): 'tenement' | 'foundry' {
+  return sector === 1 ? 'tenement' : 'foundry';
 }
 
 export function formatZoneTag(isFinale: boolean, whiteMode: boolean): 'FINALE' | 'HIGH-KEY' | 'NOIR' {

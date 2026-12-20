@@ -543,9 +543,7 @@ function resolveSurfaceIds(prefixes: readonly string[]): SurfaceId[] {
  * Builds a deterministic, byte-sized 4-tier (`boot`, `critical`, `near`, `far`)
  * residency manifest for the requested Sector (1..5).
  */
-export function buildSectorResidencyManifest(
-  sectorId: SectorId,
-): readonly ResidencyManifestEntry[] {
+export function buildSectorResidencyManifest(sectorId: SectorId): readonly ResidencyManifestEntry[] {
   const sectorManifest = getSectorManifest(sectorId);
   const config = SECTOR_CONFIGS[sectorId];
   const scope: AssetScope = `sector-${sectorId}`;

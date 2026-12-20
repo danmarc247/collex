@@ -848,7 +848,7 @@ export function deploySector1Zone(
   s1.progress = markZoneInProgress(s1.progress, zoneId).state;
   s1.dirty = true;
   s1.transitioningSector1 = true;
-  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors);
+  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors, zoneId);
   try {
     enterLevel(s, buildLevel('tenement', floorSeed, resumeFloor), 'tenement', resumeFloor);
   } finally {
@@ -948,7 +948,7 @@ export function descendSector1Floor(sim: Sim): DescendSector1FloorResult {
   const floorSeed = deriveFloorSeed(descent.zoneSeed, toFloor);
 
   s1.transitioningSector1 = true;
-  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors);
+  s1.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors, zoneId);
   try {
     enterLevel(s, buildLevel('tenement', floorSeed, toFloor), 'tenement', toFloor);
   } finally {

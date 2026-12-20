@@ -823,14 +823,14 @@ describe('Pickup, scatter and bag limits', () => {
     expect(steps).toBeGreaterThanOrEqual(14);
   });
 
-  test('Magnet radius: a scrip drop 2.7 m away with detection 0 is collected, at 2.9 m it is not', () => {
+  test('Magnet radius: a scrip drop 2.4 m away with detection 0 is collected, at 2.6 m it is not', () => {
     const near = refSim();
     const scrip0 = inv(near).currencies.scrip;
     const [dn] = spawnDrops(near, playerPos(near).x, playerPos(near).z, [
       { what: 'scrip', amount: 9, tier: 0, item: null },
     ]);
     const dpn = must(must(dn).get(Position));
-    placePlayer(near, dpn.x + 2.7, dpn.z);
+    placePlayer(near, dpn.x + 2.4, dpn.z);
     run(near, actions(), 25);
     expect(inv(near).currencies.scrip).toBe(scrip0 + 9);
 
@@ -840,13 +840,13 @@ describe('Pickup, scatter and bag limits', () => {
       { what: 'scrip', amount: 9, tier: 0, item: null },
     ]);
     const dpf = must(must(df).get(Position));
-    placePlayer(far, dpf.x + 2.9, dpf.z);
+    placePlayer(far, dpf.x + 2.6, dpf.z);
     run(far, actions(), 25);
     expect(inv(far).currencies.scrip).toBe(scrip1);
     expect(far.world.has(must(df))).toBe(true);
   });
 
-  test('Detection widens the magnet: detection 3 (adds 0.3 m) collects a scrip drop 3.0 m away', () => {
+  test('Detection widens the magnet: detection 3 (adds 0.3 m) collects a scrip drop 2.7 m away', () => {
     const sim = refSim();
     const rng = createRng(SEED);
     const i = inv(sim);
@@ -864,7 +864,7 @@ describe('Pickup, scatter and bag limits', () => {
       { what: 'scrip', amount: 4, tier: 0, item: null },
     ]);
     const dp = must(must(d).get(Position));
-    placePlayer(sim, dp.x + 3.0, dp.z);
+    placePlayer(sim, dp.x + 2.7, dp.z);
     run(sim, actions(), 25);
     expect(i.currencies.scrip).toBe(scrip0 + 4);
   });
@@ -897,7 +897,7 @@ describe('Pickup, scatter and bag limits', () => {
     expect(sim.world.has(must(d))).toBe(true);
   });
 
-  test('Dropped item is not re-taken: it stays until the player moves farther than 3.2 m away and returns', () => {
+  test('Dropped item is not re-taken automatically: it requires manual pickup when returning', () => {
     const sim = refSim();
     const i = inv(sim);
     const it = must(i.items[0]);
@@ -912,6 +912,8 @@ describe('Pickup, scatter and bag limits', () => {
     const pp = playerPos(sim);
     expect(Math.hypot(pp.x - dp.x, pp.z - dp.z)).toBeGreaterThan(3.2);
     run(sim, actions({ moveTo: { x: dp.x, z: dp.z } }), 240);
+    expect(i.items.some((x) => x.id === it.id)).toBe(false);
+    run(sim, actions({ commands: [{ type: 'pickup_item' }] }), 1);
     expect(i.items.some((x) => x.id === it.id)).toBe(true);
   });
 });

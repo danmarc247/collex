@@ -30,44 +30,43 @@ export interface SectorHazardScale {
   readonly buildupMult: number;
 }
 
-export const SECTOR_HAZARD_SCALES: Readonly<Record<SectorNumber, SectorHazardScale>> =
-  Object.freeze({
-    1: Object.freeze({
-      sector: 1,
-      label: 'Projection Sanctuary',
-      hpMult: 1,
-      damageMult: 1,
-      buildupMult: 1,
-    }),
-    2: Object.freeze({
-      sector: 2,
-      label: 'Foundry',
-      hpMult: 1.15,
-      damageMult: 1.2,
-      buildupMult: 1.1,
-    }),
-    3: Object.freeze({
-      sector: 3,
-      label: 'Gallery',
-      hpMult: 1.3,
-      damageMult: 1.35,
-      buildupMult: 1.2,
-    }),
-    4: Object.freeze({
-      sector: 4,
-      label: 'Bleached Space',
-      hpMult: 1.5,
-      damageMult: 1.55,
-      buildupMult: 1.3,
-    }),
-    5: Object.freeze({
-      sector: 5,
-      label: 'Collapse Zone',
-      hpMult: 1.75,
-      damageMult: 1.8,
-      buildupMult: 1.45,
-    }),
-  });
+export const SECTOR_HAZARD_SCALES: Readonly<Record<SectorNumber, SectorHazardScale>> = Object.freeze({
+  1: Object.freeze({
+    sector: 1,
+    label: 'Projection Sanctuary',
+    hpMult: 1,
+    damageMult: 1,
+    buildupMult: 1,
+  }),
+  2: Object.freeze({
+    sector: 2,
+    label: 'Foundry',
+    hpMult: 1.15,
+    damageMult: 1.2,
+    buildupMult: 1.1,
+  }),
+  3: Object.freeze({
+    sector: 3,
+    label: 'Gallery',
+    hpMult: 1.3,
+    damageMult: 1.35,
+    buildupMult: 1.2,
+  }),
+  4: Object.freeze({
+    sector: 4,
+    label: 'Bleached Space',
+    hpMult: 1.5,
+    damageMult: 1.55,
+    buildupMult: 1.3,
+  }),
+  5: Object.freeze({
+    sector: 5,
+    label: 'Collapse Zone',
+    hpMult: 1.75,
+    damageMult: 1.8,
+    buildupMult: 1.45,
+  }),
+});
 
 export const COVER_TIERS = [
   'wood_crate',

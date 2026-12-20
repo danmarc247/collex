@@ -249,11 +249,11 @@ export const STR = {
     noItems: 'No hardware available.',
   },
   gate: {
-    best: 'BEST DEPTH',
+    cleared: 'ZONES CLEARED',
+    atlasHint: 'Press [N] to open the World Sector Atlas for all 5 Sectors (16 Zones).',
     destinations: [
-      ['tenement', 'TENEMENT ROW'],
-      ['foundry', 'FOUNDRY VAULTS'],
-      ['stacks', 'THE STACKS'],
+      ['tenement', 'SECTOR I // TENEMENT ROW'],
+      ['foundry', 'SECTOR II // FOUNDRY VAULTS'],
     ] as const,
   },
   supervisor: {

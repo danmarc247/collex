@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+
 type SkillId =
   | 'rebar_sweep'
   | 'arc_discharge'
@@ -10,6 +11,7 @@ type SkillId =
   | 'cryo_vent'
   | 'telemetry_ping'
   | 'void_shutter';
+
 import { type AffixDef, type AffixGroup, affixPool } from './affixes';
 import { BASE_BY_ID, type BaseDef, basesFor, GEMS, type GemDef, PROP_BRICK_BASE } from './bases';
 import {
@@ -172,9 +174,7 @@ function rollAffixes(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tier: Tie
   const defs: AffixDef[] = [];
   const pool = (groups?: readonly AffixGroup[]) => affixPool(kind, wc, tier, groups);
 
-  if (tier === 2) {
-    defs.push(...pickDistinct(rng, pool(['conditional']), 1, taken));
-  } else if (tier === 3 || tier === 5 || tier === 6) {
+  if (tier === 3 || tier === 5 || tier === 6) {
     defs.push(...pickDistinct(rng, pool(['refund']), 1, taken));
   }
   if (tier === 6) {

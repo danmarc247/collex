@@ -190,7 +190,9 @@ function createArchetypeMaterial(
   const ndotv = TSL.clamp(TSL.abs(TSL.dot(TSL.normalView, TSL.positionViewDirection)), 0, 1);
   const fresnel = TSL.pow(TSL.float(1).sub(ndotv), 2.2);
   // Modulates per-instance color (from InstancedMesh.setColorAt) along silhouette edges.
-  material.emissiveNode = TSL.instanceColor.mul(fresnel).mul(rimStrength as unknown as ReturnType<typeof TSL.float>);
+  material.emissiveNode = TSL.instanceColor
+    .mul(fresnel)
+    .mul(rimStrength as unknown as ReturnType<typeof TSL.float>);
 
   return material;
 }

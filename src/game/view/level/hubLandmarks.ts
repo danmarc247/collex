@@ -293,7 +293,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   );
   conduitMat.name = 'hub_conduit_strips_mat';
   conduitMat.colorNode = vec4(aStripColor.mul(0.28), 1);
-  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(1.9);
+  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(1.35);
 
   const conduitsMesh = new THREE.InstancedMesh(conduitGeo, conduitMat, conduitTotal);
   conduitsMesh.name = 'hub_conduit_strips';
@@ -325,7 +325,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     }),
   );
   markerMat.name = 'hub_zone_markers_mat';
-  markerMat.colorNode = vec4(aMarkerColor.mul(1.35), stencilAlpha);
+  markerMat.colorNode = vec4(aMarkerColor.mul(1.0), stencilAlpha);
 
   const zoneMarkersMesh = new THREE.InstancedMesh(markerGeo, markerMat, HUB_WING_SPECS.length);
   zoneMarkersMesh.name = 'hub_zone_markers';

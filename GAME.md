@@ -6,7 +6,7 @@ Owner fills this in. Agents read it first and ask when a field is empty.
 - One-sentence pitch: A rain-soaked, top-down sci-fi action RPG in which enforcer Unit K-04 loots his way through the megacity Sector Zero and slowly learns that every fight, drop and line was staged for him alone.
 - Genre and core loop (what the player does every 30 seconds): top-down action RPG. Push into a room, read the telegraphs, dodge-cancel through a mob, kill in masses, leave paint and slurry on the floor for good, pick up and compare loot, move on.
 - Camera: top-down, at a high angle; the player can circle it around the map and zoom
-- Scope: one hub (Greenroom-04), many sector maps with hand-set anchors and semi-procedural parts, and an endless dungeon; four story acts (see `docs/design-bible.md`)
+- Scope: campaign "The Legend to Come" — 5 Sectors × 3 Zones + Finale (16 combat zones) and 5 Outpost hubs (starting at Outpost-04), with hand-set anchors and semi-procedural layouts (see `docs/design-bible.md`)
 - Art direction: stylized low-poly (assumed, owner to confirm): one character rig family, re-materialed dark with neon accents; wet, dirty, half-broken, flickering night city
 - Target devices: desktop browser (assumed, owner to confirm)
 - Story and dialogue: yes
@@ -39,7 +39,7 @@ Three sentences every feature is tested against. A feature that serves none of t
 
 ### Look (skill `look-and-lighting`)
 
-- Tone mapping: NeutralToneMapping for stylized, AgXToneMapping for photoreal. Exposure 1.0. Output sRGB. In use: NeutralToneMapping.
+- Tone mapping: NeutralToneMapping for stylized, AgXToneMapping for photoreal, ACESFilmicToneMapping for high-contrast neon noir. Exposure 1.0. Output sRGB. In use: ACESFilmicToneMapping.
 - Lighting: one sun with soft shadows, hemisphere or HDRI fill, fog colour matched to the sky. Here the "sun" is a sodium floodlight at night; neon and broken fixtures add flickering local light.
 - Post stack, in order: ambient occlusion (optional), bloom (subtle), colour grading LUT (optional), antialiasing.
 - Palette (5 to 8 hex colours): night `#07090c`, wet concrete `#2a2e33`, sodium amber `#ffb347`, industrial cyan `#18e0d0`, neon magenta `#ff2e88`, arterial crimson `#d1123f`, ochre oil `#c8922a`, ultraviolet `#7a3cff`

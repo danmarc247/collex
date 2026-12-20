@@ -76,6 +76,8 @@ export interface PostControls {
   collapseSnap: number;
   /** Elapsed collapse time in seconds (drives prism corridor motion). */
   collapseTime: number;
+  /** Temporarily dip renderer exposure during climax power-dip/VFX beats (0 restores LOOK.exposure). */
+  setClimaxExposureDip?(amount: number): void;
 }
 
 export interface Pipeline {
@@ -265,6 +267,12 @@ export function createPipeline(
   let usingEffect = false;
   pipeline.outputNode = restOutput;
 
+  const MIN_CLIMAX_EXPOSURE = 0.45;
+  const setClimaxExposureDip = (amount: number): void => {
+    const clampedDip = Number.isFinite(amount) && amount > 0 ? amount : 0;
+    renderer.toneMappingExposure = Math.max(MIN_CLIMAX_EXPOSURE, LOOK.exposure - clampedDip);
+  };
+
   const controls: PostControls = {
     shift: 0,
     flash: 0,
@@ -274,6 +282,7 @@ export function createPipeline(
     collapse: 0,
     collapseSnap: 0,
     collapseTime: 0,
+    setClimaxExposureDip,
   };
   return {
     controls,

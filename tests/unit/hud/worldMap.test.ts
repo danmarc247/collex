@@ -69,9 +69,9 @@ describe('World Sector Atlas — deploy URL generation', () => {
   test('maps Sector index to the expected scene id', () => {
     expect(sceneForSector(1)).toBe('tenement');
     expect(sceneForSector(2)).toBe('foundry');
-    expect(sceneForSector(3)).toBe('stacks');
-    expect(sceneForSector(4)).toBe('stacks');
-    expect(sceneForSector(5)).toBe('stacks');
+    expect(sceneForSector(3)).toBe('foundry');
+    expect(sceneForSector(4)).toBe('foundry');
+    expect(sceneForSector(5)).toBe('foundry');
   });
 
   test('sets scene and tileset from an empty query string', () => {
@@ -538,7 +538,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     const finale = nodes.find((n) => n.getAttribute('data-tileset') === 'wet_room_finale');
     finale?.click();
     const params = new URLSearchParams(win.location.search);
-    expect(params.get('scene')).toBe('stacks');
+    expect(params.get('scene')).toBe('foundry');
     expect(params.get('tileset')).toBe('wet_room_finale');
     expect(params.get('dev')).toBe('1');
   });

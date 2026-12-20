@@ -1041,6 +1041,13 @@
 }
 .zone-tc {
   top: 24px;
+  gap: 12px;
+}
+.hud .zone-tc > .sector-clearance-hud {
+  position: static;
+  top: auto;
+  left: auto;
+  transform: none;
 }
 .zone-bc {
   bottom: 20px;

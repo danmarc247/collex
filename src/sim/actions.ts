@@ -1,5 +1,6 @@
 import type { ItemSlot, Tier, WeaponClass } from './items/types';
 import type { EnemyKind, StationKind } from './level/schema';
+
 type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 
 /**
@@ -28,6 +29,8 @@ export type Command =
   | { type: 'equip'; itemId: number }
   | { type: 'unequip'; slot: ItemSlot }
   | { type: 'drop'; itemId: number }
+  /** Manually pick up a floor gear/item drop by entity id, or the nearest item drop within pickup radius. */
+  | { type: 'pickup_item'; dropEntityId?: number }
   | { type: 'useStim' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
