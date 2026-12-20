@@ -1,8 +1,8 @@
 /**
- * HUD entry point: wires the store to the parts, owns the overlay open states (inventory,
- * settings) and the one keyboard rule the HUD owns: Escape.
- *
- * Esc order: settings, station panel, inventory, then pause (playing) or resume (paused).
+ * HUD entry point: wires the store to the parts and coordinates all seven modal overlays
+ * (`inventory`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`)
+ * through the unified XState v5 `overlayMachine` with mutual exclusion, single `Escape`
+ * dismissal, shared backdrop dismissal, and `data-overlay` / `capturesInput()` parity.
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { HudIntents, HudState } from './state';
@@ -21,6 +21,7 @@ import { createCollapseOverlay } from './collapse';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
 import { createDebugAtlas } from './debugAtlas';
+import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
@@ -29,13 +30,37 @@ import { createHotbar } from './hotbar';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
-import { createOverlayController } from './overlayMachine';
+import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
 import { createPrompt } from './prompt';
 import { createSettings } from './settings';
 import { createStationPanel } from './stations/index';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
+
+function isStationPanelKind(kind: HudState['openStation']): boolean {
+  return kind !== null && kind !== 'exit';
+}
+
+function isInsideNode(root: HTMLElement | null | undefined, target: EventTarget | null): boolean {
+  if (!root || !target || typeof target !== 'object') return false;
+  if (target === root) return true;
+  return typeof root.contains === 'function' ? root.contains(target as Node) : false;
+}
+
+function activeTriggerEl(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const active = document.activeElement;
+  if (!active || typeof active !== 'object' || active === document.body) return null;
+  if (typeof HTMLElement !== 'undefined') return active instanceof HTMLElement ? active : null;
+  return typeof (active as { focus?: unknown }).focus === 'function' ? (active as HTMLElement) : null;
+}
+
+function isFormFieldTarget(target: EventTarget | null): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const tag = (target as { tagName?: string }).tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
 
 export function initialHudState(): HudState {
   const equipped = { weapon: null, head: null, chest: null, gloves: null, boots: null, lanyard: null };
@@ -89,8 +114,26 @@ export interface Hud {
 
 export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents: HudIntents): Hud {
   const ui = createUi(intents);
-  const el = h('div', { class: 'hud', 'data-testid': 'hud-root' });
+  const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
   root.append(el);
+
+  // Overlay state kept by the HUD via XState v5 overlay machine.
+  const overlay = createOverlayController();
+  let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
+  let handleDocClick: ((e: Event) => void) | null = null;
+  const onWindowKeyDown = (e: KeyboardEvent) => handleKeyDown?.(e);
+  const onDocumentClick = (e: Event) => handleDocClick?.(e);
+
+  // Register HUD capture listeners before sub-widgets so unified Escape / backdrop routing runs first.
+  window.addEventListener('keydown', onWindowKeyDown, true);
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', onDocumentClick, true);
+  }
+
+  let dismissActiveOverlay: (reason: 'escape' | 'backdrop') => void = () => {};
+  const backdrop = createModalBackdrop(null, {
+    onDismiss: () => dismissActiveOverlay('backdrop'),
+  });
 
   // Playing layer (always mounted, hidden outside play and pause).
   const decayFx = createDecayFx();
@@ -103,7 +146,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const minimap = createMinimap({ onOpenAtlas: () => openAtlas() });
   const prompt = createPrompt();
   const barks = createBarks();
-  const conversation = createConversation(ui, intents);
+  const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
   const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints();
   const hotbar = createHotbar(intents);
@@ -138,12 +181,10 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     loot,
   ];
 
-  // Overlay state kept by the HUD via XState v5 overlay machine.
-  const overlay = createOverlayController();
-  const isInventoryOpen = () => overlay.state === 'inventory';
-  const isSettingsOpen = () => overlay.state === 'settings';
   let flow = store.getState().flow;
-  let station = store.getState().openStation;
+  let prevStoreStation: HudState['openStation'] = null;
+  let prevWantsStation = false;
+  let suppressStationIntent = false;
 
   const settings = createSettings(ui, intents, () => {
     ui.sound('close');
@@ -172,6 +213,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     decayFx.el,
     playing,
     debugAtlas.triggerBtn,
+    backdrop.el,
     inventory.dialog.el,
     stationPanel.dialog.el,
     title.el,
@@ -183,59 +225,241 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     collapseOverlay.el,
   );
 
-  let prevOverlay = overlay.state;
-  const unsubscribeOverlay = overlay.subscribe((next) => {
+  const minimapRadarCanvas =
+    typeof minimap.el.querySelector === 'function'
+      ? minimap.el.querySelector<HTMLElement>('[data-testid="hud-minimap"]')
+      : null;
+  const hotbarGearBtn =
+    typeof hotbar.el.querySelectorAll === 'function'
+      ? (Array.from(hotbar.el.querySelectorAll<HTMLElement>('button')).find((b) =>
+          b.textContent?.includes('GEAR'),
+        ) ?? null)
+      : null;
+
+  const syncOverlayAttributes = (state: OverlayState): void => {
+    setAttr(el, 'data-overlay', state);
+    backdrop.setOpen(state !== 'none');
+  };
+
+  function activeOverlayElement(state: OverlayState): HTMLElement | null {
+    switch (state) {
+      case 'inventory':
+        return inventory.dialog.el;
+      case 'station':
+        return stationPanel.dialog.el;
+      case 'localMap':
+        return minimap.overlay.el;
+      case 'worldMap':
+        return worldMap.dialog.el;
+      case 'settings':
+        return settings.dialog.el;
+      case 'conversation':
+        return conversation.el;
+      case 'debug':
+        return debugAtlas.dialog.el;
+      default:
+        return null;
+    }
+  }
+
+  let prevOverlay: OverlayState = overlay.state;
+  let lastReturnFocus: HTMLElement | null = null;
+  const unsubscribeOverlay = overlay.subscribe((next, ctx) => {
+    if (ctx.returnFocusEl) lastReturnFocus = ctx.returnFocusEl;
     if (next === prevOverlay) return;
     const prev = prevOverlay;
     prevOverlay = next;
-    if (prev === 'inventory' && next !== 'inventory') inventory.setOpen(false);
+    syncOverlayAttributes(next);
+
+    if (prev === 'inventory') inventory.setOpen(false);
+    else if (prev === 'settings') settings.setOpen(false);
+    else if (prev === 'station') stationPanel.dialog.setOpen(false);
+    else if (prev === 'localMap') minimap.setExpanded(false);
+    else if (prev === 'worldMap') worldMap.setOpen(false);
+    else if (prev === 'debug') debugAtlas.setOpen(false);
+    else if (prev === 'conversation') {
+      if (store.getState().flow === 'playing') conversation.close();
+      else conversation.update(store.getState());
+    }
+
+    const s = store.getState();
     if (next === 'inventory') {
       inventory.setOpen(true);
-      inventory.update(store.getState());
+      inventory.update(s);
+    } else if (next === 'settings') {
+      settings.setOpen(true);
+      settings.update(s);
+    } else if (next === 'station') {
+      stationPanel.update(s);
+    } else if (next === 'localMap') {
+      minimap.setExpanded(true);
+    } else if (next === 'worldMap') {
+      worldMap.setOpen(true);
+    } else if (next === 'debug') {
+      debugAtlas.setOpen(true);
     }
-    if (prev === 'settings' && next !== 'settings') settings.setOpen(false);
-    if (next === 'settings') settings.setOpen(true);
+
+    if (next === 'none') {
+      const restoreTarget = lastReturnFocus;
+      lastReturnFocus = null;
+      if (prev === 'localMap' && restoreTarget?.isConnected && typeof restoreTarget.focus === 'function') {
+        restoreTarget.focus({ preventScroll: true });
+      }
+    }
+
+    if (prev === 'station' && !suppressStationIntent) {
+      const st = store.getState().openStation;
+      if (isStationPanelKind(st)) intents.openStation(null);
+    }
   });
 
   function setInventory(open: boolean): void {
-    if (open) {
-      if (store.getState().openStation) intents.openStation(null);
-      if (worldMap.isOpen()) worldMap.setOpen(false);
-      if (minimap.isExpanded()) minimap.setExpanded(false);
-    }
-    overlay.send({ type: 'TOGGLE_INVENTORY', open });
+    overlay.send({
+      type: 'TOGGLE_INVENTORY',
+      open,
+      returnFocusEl: open ? activeTriggerEl() : undefined,
+    });
   }
   const rerender = () => render(store.getState());
   function setSettings(open: boolean): void {
-    overlay.send({ type: 'TOGGLE_SETTINGS', open });
+    overlay.send({
+      type: 'TOGGLE_SETTINGS',
+      open,
+      returnFocusEl: open ? activeTriggerEl() : undefined,
+    });
   }
+
+  dismissActiveOverlay = (reason) => {
+    if (!overlay.isOpen()) return;
+    const wasConversation = overlay.isOpen('conversation');
+    if (!wasConversation) ui.sound('close');
+    overlay.send({ type: reason === 'escape' ? 'ESCAPE' : 'BACKDROP_CLICK' });
+    rerender();
+  };
+
+  // Sync overlayMachine when sub-widgets close/toggle via their own internal buttons.
+  minimap.el.addEventListener('click', () => {
+    if (minimap.isExpanded()) {
+      if (store.getState().flow !== 'playing') {
+        minimap.setExpanded(false);
+        return;
+      }
+      if (!overlay.isOpen('localMap')) {
+        overlay.send({ type: 'TOGGLE_LOCAL_MAP', open: true, returnFocusEl: activeTriggerEl() });
+        rerender();
+      }
+    } else if (overlay.isOpen('localMap')) {
+      ui.sound('close');
+      overlay.send({ type: 'TOGGLE_LOCAL_MAP', open: false });
+      rerender();
+    }
+  });
+
+  worldMap.dialog.el.addEventListener('click', () => {
+    if (!worldMap.isOpen() && overlay.isOpen('worldMap')) {
+      ui.sound('close');
+      overlay.send({ type: 'TOGGLE_WORLD_MAP', open: false });
+      rerender();
+    }
+  });
+
+  debugAtlas.triggerBtn.addEventListener('click', () => {
+    if (debugAtlas.isOpen()) {
+      if (!overlay.isOpen('debug')) {
+        overlay.send({ type: 'TOGGLE_DEBUG', open: true, returnFocusEl: activeTriggerEl() });
+        rerender();
+      }
+    } else if (overlay.isOpen('debug')) {
+      ui.sound('close');
+      overlay.send({ type: 'TOGGLE_DEBUG', open: false });
+      rerender();
+    }
+  });
+
+  debugAtlas.dialog.el.addEventListener('click', () => {
+    if (!debugAtlas.isOpen() && overlay.isOpen('debug')) {
+      ui.sound('close');
+      overlay.send({ type: 'TOGGLE_DEBUG', open: false });
+      rerender();
+    }
+  });
+
+  conversation.el.addEventListener('click', () => {
+    if (overlay.isOpen('conversation') && !conversation.isOpen()) {
+      overlay.send({ type: 'TOGGLE_CONVERSATION', open: false });
+      rerender();
+    }
+  });
+
+  stationPanel.dialog.el.addEventListener('click', (e) => {
+    const target = e.target as { closest?: (sel: string) => Element | null } | null;
+    if (target?.closest?.('[data-key="st:close"]') && overlay.isOpen('station')) {
+      suppressStationIntent = true;
+      try {
+        overlay.send({ type: 'TOGGLE_STATION', open: false });
+      } finally {
+        suppressStationIntent = false;
+      }
+      rerender();
+    }
+  });
 
   function render(s: HudState): void {
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
       if (s.flow !== 'playing') overlay.send({ type: 'FLOW_LEFT_PLAY' });
-      if (s.flow === 'playing' || s.flow === 'dead') setSettings(false);
+      if ((s.flow === 'playing' || s.flow === 'dead') && overlay.isOpen('settings')) {
+        overlay.send({ type: 'TOGGLE_SETTINGS', open: false });
+      }
       flow = s.flow;
     }
-    station = s.openStation;
+
+    const wantsStation = s.flow === 'playing' && isStationPanelKind(s.openStation);
+    if (wantsStation && (!prevWantsStation || s.openStation !== prevStoreStation)) {
+      if (!overlay.isOpen('station')) {
+        overlay.send({ type: 'TOGGLE_STATION', open: true, returnFocusEl: activeTriggerEl() });
+      }
+    } else if (!wantsStation && prevWantsStation) {
+      if (overlay.isOpen('station')) {
+        suppressStationIntent = true;
+        try {
+          overlay.send({ type: 'TOGGLE_STATION', open: false });
+        } finally {
+          suppressStationIntent = false;
+        }
+      }
+    }
+    prevWantsStation = wantsStation;
+    prevStoreStation = s.openStation;
+
     const inPlay = s.flow === 'playing' || s.flow === 'paused';
     setHidden(playing, !inPlay);
     toggleClass(el, 'is-paused', s.flow === 'paused');
     setStyle(el, '--hud-scale', String(s.settings.textScale));
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
+    syncOverlayAttributes(overlay.state);
+
     if (inPlay) for (const p of parts) p.update(s);
     else decayFx.update(s);
+
+    if (s.flow === 'playing' && conversation.isOpen() && !overlay.isOpen('conversation')) {
+      overlay.send({ type: 'TOGGLE_CONVERSATION', open: true, returnFocusEl: activeTriggerEl() });
+    } else if (overlay.isOpen('conversation') && !conversation.isOpen()) {
+      overlay.send({ type: 'TOGGLE_CONVERSATION', open: false });
+    }
+
     setHidden(fps, !(s.fps > 0));
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
-    const settingsOpen = isSettingsOpen();
+    const settingsOpen = overlay.isOpen('settings');
     title.setOpen(s.flow === 'title' && !settingsOpen);
     pause.setOpen(s.flow === 'paused' && !settingsOpen);
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);
-    stationPanel.update(inPlay && s.flow === 'playing' ? s : { ...s, openStation: null });
+    if (overlay.isOpen('station')) stationPanel.update(s);
+    else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);
     settings.update(s);
     settings.setOpen(settingsOpen);
     worldMap.update(s);
@@ -246,89 +470,74 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const isTestMode =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
 
-  /** `[ATLAS N]` quick switch: close the Local Map, then open the atlas. */
+  /** `[ATLAS N]` quick switch: transition cleanly from Local Map to World Sector Atlas. */
   function openAtlas(): void {
-    minimap.setExpanded(false);
-    worldMap.setOpen(true);
+    overlay.send({ type: 'OPEN', overlay: 'worldMap', returnFocusEl: activeTriggerEl() });
+    rerender();
   }
 
-  function onKeyDown(e: KeyboardEvent): void {
+  handleDocClick = (e: Event) => {
+    if (e.defaultPrevented || !overlay.isOpen()) return;
+    const activeEl = activeOverlayElement(overlay.state);
+    if (activeEl && isInsideNode(activeEl, e.target)) return;
+    if (
+      isInsideNode(debugAtlas.triggerBtn, e.target) ||
+      isInsideNode(minimapRadarCanvas, e.target) ||
+      isInsideNode(hotbarGearBtn, e.target)
+    ) {
+      return;
+    }
+    dismissActiveOverlay('backdrop');
+  };
+
+  handleKeyDown = (e: KeyboardEvent) => {
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =
-      e.key === 'Tab' &&
-      e.target instanceof HTMLElement &&
-      (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') &&
-      debugAtlas.dialog.el.contains(e.target);
+      e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
     if (!isTestMode && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
-      debugAtlas.toggle();
+      overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
+      rerender();
       e.preventDefault();
       e.stopPropagation();
       return;
     }
+    const inField = isFormFieldTarget(e.target);
     if (
       (e.key === 'm' || e.key === 'M') &&
       !e.defaultPrevented &&
-      store.getState().flow === 'playing' &&
-      !isInventoryOpen() &&
-      !isSettingsOpen() &&
-      !debugAtlas.isOpen()
+      !inField &&
+      store.getState().flow === 'playing'
     ) {
-      // The Local Map and the World Sector Atlas are never open together.
-      if (worldMap.isOpen()) worldMap.setOpen(false);
-      if (store.getState().openStation) intents.openStation(null);
-      minimap.toggleExpanded();
+      overlay.send({ type: 'TOGGLE_LOCAL_MAP', returnFocusEl: activeTriggerEl() });
+      rerender();
       e.preventDefault();
       return;
     }
     if (
       (e.key === 'n' || e.key === 'N') &&
       !e.defaultPrevented &&
-      store.getState().flow === 'playing' &&
-      !isInventoryOpen() &&
-      !isSettingsOpen() &&
-      !debugAtlas.isOpen()
+      !inField &&
+      store.getState().flow === 'playing'
     ) {
-      if (!worldMap.isOpen()) {
-        minimap.setExpanded(false);
-        if (store.getState().openStation) intents.openStation(null);
-      }
-      worldMap.toggle();
+      overlay.send({ type: 'TOGGLE_WORLD_MAP', returnFocusEl: activeTriggerEl() });
+      rerender();
       e.preventDefault();
       return;
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     const s = store.getState();
-    if (debugAtlas.isOpen()) {
-      debugAtlas.setOpen(false);
-    } else if (worldMap.isOpen()) {
-      worldMap.setOpen(false);
-    } else if (minimap.isExpanded()) {
-      ui.sound('close');
-      minimap.setExpanded(false);
-    } else if (isSettingsOpen()) {
-      intentsClose(() => overlay.send({ type: 'CLOSE' }));
-    } else if (conversation.isOpen()) {
-      conversation.close();
-    } else if (station && station !== 'exit' && s.flow === 'playing') {
-      ui.sound('close');
-      intents.openStation(null);
-    } else if (isInventoryOpen()) {
-      intentsClose(() => overlay.send({ type: 'CLOSE' }));
+    if (overlay.isOpen()) {
+      dismissActiveOverlay('escape');
     } else if (s.flow === 'playing') {
       intents.flow('pause');
     } else if (s.flow === 'paused') {
       intents.flow('resume');
-    } else return;
+    } else {
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
-  }
-  function intentsClose(fn: () => void): void {
-    ui.sound('close');
-    fn();
-    rerender();
-  }
-  // Capture phase so the game's own Esc handler never double-fires on a closed panel.
-  window.addEventListener('keydown', onKeyDown, true);
+  };
 
   const unsubscribe = store.subscribe(render);
   render(store.getState());
@@ -338,7 +547,11 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribe();
       unsubscribeOverlay();
       overlay.dispose();
-      window.removeEventListener('keydown', onKeyDown, true);
+      backdrop.dispose();
+      window.removeEventListener('keydown', onWindowKeyDown, true);
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('click', onDocumentClick, true);
+      }
       barks.dispose?.();
       minimap.dispose?.();
       conversation.dispose?.();
@@ -348,25 +561,18 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     },
     capturesInput() {
       const s = store.getState();
-      const field = document.activeElement;
-      const typing = field instanceof HTMLInputElement && field.type === 'text';
-      const inConv = s.conversation != null && s.conversation.choices.length > 0;
+      const field = typeof document !== 'undefined' ? document.activeElement : null;
+      const typing =
+        field != null &&
+        typeof field === 'object' &&
+        (field as { tagName?: string }).tagName === 'INPUT' &&
+        (field as HTMLInputElement).type === 'text';
       const inCollapse = (s.collapsePhase ?? 'idle') !== 'idle';
-      return (
-        s.flow !== 'playing' ||
-        isInventoryOpen() ||
-        (s.openStation !== null && s.openStation !== 'exit') ||
-        isSettingsOpen() ||
-        worldMap.isOpen() ||
-        debugAtlas.isOpen() ||
-        inConv ||
-        inCollapse ||
-        typing
-      );
+      return overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing });
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
-      const next = open ?? !isInventoryOpen();
+      const next = open ?? !overlay.isOpen('inventory');
       setInventory(next);
       rerender();
     },
