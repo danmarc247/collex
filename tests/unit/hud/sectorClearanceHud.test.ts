@@ -477,4 +477,129 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
     checklist.setVisible(true);
     expect(el.hidden).toBe(true);
   });
+
+  test('hides floor descent badge when floorDescent is omitted and displays multi-floor descent transitions without DOM thrashing', () => {
+    const { body } = installDom();
+    const hud = createSectorClearanceHud(body as unknown as HTMLElement);
+    const el = hud.el as unknown as StubElement;
+
+    const floorContainer = () => el.querySelector('[data-testid=sector-clearance-floor-descent]');
+    const floorBadge = () => el.querySelector('[data-testid=sector-clearance-floor-badge]');
+    const descentPill = () => el.querySelector('[data-testid=sector-clearance-descent-pill]');
+    const extractionPill = () => el.querySelector('[data-testid=sector-clearance-extraction-pill]');
+    const floorBanner = () => el.querySelector('[data-testid=sector-clearance-floor-banner]');
+
+    // 1. Omitted floorDescent -> floor container stays hidden.
+    hud.update(makeClearanceSnap({ clearancePct: 25, remainingHostiles: 6 }));
+    expect(el.hidden).toBe(false);
+    expect(el.getAttribute('data-has-floor-descent')).toBe('false');
+    expect(floorContainer()?.hidden).toBe(true);
+    expect(descentPill()?.hidden).toBe(true);
+    expect(extractionPill()?.hidden).toBe(true);
+
+    // 2. Floor 1/4 active -> displays FLOOR 1/4, descent & extraction pills hidden.
+    hud.update({
+      ...makeClearanceSnap({ clearancePct: 40, remainingHostiles: 6 }),
+      floorDescent: {
+        currentFloor: 1,
+        totalFloors: 4,
+        isFinalFloor: false,
+        descentGateOpen: false,
+        extractionGateOpen: false,
+        sealedFloorsCount: 0,
+      },
+    });
+    expect(el.getAttribute('data-has-floor-descent')).toBe('true');
+    expect(floorContainer()?.hidden).toBe(false);
+    expect(floorBadge()?.textContent).toBe('FLOOR 1/4');
+    expect(floorContainer()?.getAttribute('data-floor')).toBe('1');
+    expect(floorContainer()?.getAttribute('data-total-floors')).toBe('4');
+    expect(floorContainer()?.getAttribute('data-sealed-floors')).toBe('0');
+    expect(floorContainer()?.classList.contains('is-final-floor')).toBe(false);
+    expect(descentPill()?.hidden).toBe(true);
+    expect(extractionPill()?.hidden).toBe(true);
+    expect(floorBanner()?.hidden).toBe(true);
+
+    // 3. Floor 1/4 cleared -> descent gate open (no backtrack).
+    hud.update({
+      ...makeClearanceSnap({ clearancePct: 100, remainingHostiles: 0 }),
+      floorDescent: {
+        currentFloor: 1,
+        totalFloors: 4,
+        isFinalFloor: false,
+        descentGateOpen: true,
+        extractionGateOpen: false,
+        sealedFloorsCount: 0,
+        statusBanner: 'PROCEED TO ELEVATOR',
+      },
+    });
+    expect(floorBadge()?.textContent).toBe('FLOOR 1/4');
+    expect(descentPill()?.hidden).toBe(false);
+    expect(descentPill()?.textContent).toBe('DESCENT GATE OPEN — NO BACKTRACK');
+    expect(extractionPill()?.hidden).toBe(true);
+    expect(floorBanner()?.hidden).toBe(false);
+    expect(floorBanner()?.textContent).toBe('PROCEED TO ELEVATOR');
+
+    // Verify zero per-frame DOM thrashing on identical consecutive updates.
+    const floorContainerNode = floorContainer();
+    expect(floorContainerNode).not.toBeNull();
+    const setAttrSpy = vi.spyOn(floorContainerNode as StubElement, 'setAttribute');
+    hud.update({
+      ...makeClearanceSnap({ clearancePct: 100, remainingHostiles: 0 }),
+      floorDescent: {
+        currentFloor: 1,
+        totalFloors: 4,
+        isFinalFloor: false,
+        descentGateOpen: true,
+        extractionGateOpen: false,
+        sealedFloorsCount: 0,
+        statusBanner: 'PROCEED TO ELEVATOR',
+      },
+    });
+    expect(setAttrSpy).not.toHaveBeenCalled();
+    setAttrSpy.mockRestore();
+
+    // 4. Final Floor 4/4 -> BOSS DECK, descent pill suppressed, then extraction gate unlocked.
+    hud.update({
+      ...makeClearanceSnap({ clearancePct: 100, remainingHostiles: 0, exitGateUnlocked: true }),
+      floorDescent: {
+        currentFloor: 4,
+        totalFloors: 4,
+        isFinalFloor: true,
+        descentGateOpen: true,
+        extractionGateOpen: true,
+        sealedFloorsCount: 3,
+      },
+    });
+    expect(floorContainer()?.hidden).toBe(false);
+    expect(floorContainer()?.classList.contains('is-final-floor')).toBe(true);
+    expect(floorContainer()?.getAttribute('data-sealed-floors')).toBe('3');
+    expect(floorBadge()?.textContent).toBe('FINAL FLOOR 4/4 — BOSS DECK');
+    expect(descentPill()?.hidden).toBe(true);
+    expect(extractionPill()?.hidden).toBe(false);
+    expect(extractionPill()?.textContent).toBe('EXTRACTION GATE UNLOCKED');
+    expect(floorBanner()?.hidden).toBe(true);
+
+    // 5. Yields cleanly when boss_active, and hides again if floorDescent is omitted.
+    hud.update({
+      ...makeClearanceSnap({ bossState: 'boss_active' }),
+      floorDescent: {
+        currentFloor: 4,
+        totalFloors: 4,
+        isFinalFloor: true,
+        descentGateOpen: false,
+        extractionGateOpen: false,
+        sealedFloorsCount: 3,
+      },
+    });
+    expect(el.hidden).toBe(true);
+    expect(floorContainer()?.hidden).toBe(true);
+
+    hud.update(makeClearanceSnap({ clearancePct: 50, remainingHostiles: 5 }));
+    expect(el.hidden).toBe(false);
+    expect(floorContainer()?.hidden).toBe(true);
+    expect(el.getAttribute('data-has-floor-descent')).toBe('false');
+
+    hud.dispose();
+  });
 });

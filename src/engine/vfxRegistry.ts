@@ -322,6 +322,16 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     reducedMotionSafe: false,
     tags: Object.freeze(['environment', 'lighting', 'fluorescent', 'flicker', 'strobe', 'ballast']),
   }),
+  Object.freeze({
+    id: 'floor_descent_transition',
+    label: 'Floor Descent Gate Transition',
+    category: 'environment_fx',
+    mode: 'trigger',
+    description:
+      'One-way multi-floor sector descent transition alternating CW/CCW logarithmic orbital glitch sweep.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['orbital', 'glitch', 'transition', 'floor', 'descent', 'no_backtrack']),
+  }),
 ];
 
 export const VFX_REGISTRY: readonly VfxEntry[] = Object.freeze([

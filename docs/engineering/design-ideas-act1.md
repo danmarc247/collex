@@ -55,3 +55,14 @@ This document permanently captures the core design ideas, systems architecture, 
 3. **Contracts-First + Rolling 6–10 Worker Pool:** Land shared hub-file edits (`traits.ts`, `events.ts`, `actions.ts`, `step.ts`, `save.ts`) once in the lead, then keep 6–10 disjoint workers running continuously (replacing each worker immediately on completion instead of waiting for wave barriers).
 4. **Scripts Over LLM Loops:** Use deterministic Node/Python scripts for batch Beads imports (`spec-beads-bridge.ts`), manifest generation, asset optimization, and status summaries.
 5. **Zero-Conflict Guardrails:** Lead-only sequential Dolt writes, targeted `git add <exact-paths>`, and strict non-overlap with concurrent sessions (`src/sim/level/*`) or active tileset workers (`src/game/view/level/*`).
+
+---
+
+## 5. Owner FYI & Multi-Floor Sector Descent Plan
+
+- **FYI — Map Size Scaling:** Current procedural maps are still far too small for the long-term target, though workable for current Act I iteration. Keep a dedicated future macro-scale map expansion pass on the roadmap once Act I gameplay wiring and multi-floor descent are complete.
+- **Multi-Floor One-Way Descent (`multi-floor-sector-descent-no-backtracking`):**
+  - Each Sector Zone spans **3–5 sequential sub-levels (floors/decks)** sharing the same regional tileset, lighting grade, and enemy ecology.
+  - Each non-final floor `1..(N-1)` tracks its own **Floor Clearance Gauge** (`0%–100%`, `<= 5` straggler pings). Emptying the floor unlocks a **One-Way Forward Descent Gate** to floor `k+1` (zero backtracking to cleared floors; each descent triggers a fresh CW/CCW `orbitalGlitchVariants` transition).
+  - Threat density, pack composition, and environmental hazards escalate from floor `1` to floor `N`, while every floor preserves the `>= 10 m` entry safe buffer and `<= 2` perimeter scout cap.
+  - Only upon emptying the **final floor `N`** is the **Local Sector Boss** summoned via the 120-step telegraph (`sectorClearance.ts`); defeating it unlocks the Sector Extraction Gate back to the Hub and marks the Zone `cleared` in `sectorProgress.ts`.

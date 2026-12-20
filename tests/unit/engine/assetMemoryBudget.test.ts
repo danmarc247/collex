@@ -1,0 +1,425 @@
+import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three/webgpu';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  enforceAssetMemoryBudget,
+  evictInactiveInstallmentAssets,
+  getAssetMemoryStats,
+  loadPropModel,
+  loadSurface,
+  setActiveAssetScope,
+  setAssetMemoryTier,
+} from '../../../src/engine/assets/loader';
+import {
+  createAssetResidencyTracker,
+  EVICTION_HIGH_WATERMARK,
+  estimateGeometryVramBytes,
+  estimateTextureVramBytes,
+  getTierVramBudgetMB,
+  TIER_VRAM_BUDGET_MB,
+} from '../../../src/engine/assets/memoryBudget';
+
+const BYTES_PER_MB = 1024 * 1024;
+
+describe('VRAM estimation & tier budgets', () => {
+  test('TIER_VRAM_BUDGET_MB matches GAME.md Quality Bar (256 / 512 / 1024 MB)', () => {
+    expect(TIER_VRAM_BUDGET_MB).toEqual({
+      low: 256,
+      mid: 512,
+      high: 1024,
+    });
+    expect(getTierVramBudgetMB('minimal')).toBe(256);
+    expect(getTierVramBudgetMB('low')).toBe(256);
+    expect(getTierVramBudgetMB('mid')).toBe(512);
+    expect(getTierVramBudgetMB('high')).toBe(1024);
+    expect(getTierVramBudgetMB('ultra')).toBe(1024);
+    expect(EVICTION_HIGH_WATERMARK).toBe(0.8);
+  });
+
+  test('estimateTextureVramBytes computes RGBA8 + mipmaps (~5.59 MB per 1024x1024 map, ~16.78 MB for 3 maps)', () => {
+    const singleMapBytes = estimateTextureVramBytes(1024, 1024, true);
+    const defaultMapBytes = estimateTextureVramBytes(1024, 1024);
+    const fallbackUnloadedBytes = estimateTextureVramBytes(0, 0);
+    const noMipBytes = estimateTextureVramBytes(1024, 1024, false);
+
+    expect(defaultMapBytes).toBe(singleMapBytes);
+    expect(fallbackUnloadedBytes).toBe(singleMapBytes);
+    expect(singleMapBytes).toBe(Math.round(1024 * 1024 * 4 * (4 / 3)));
+    expect(singleMapBytes / 1_000_000).toBeCloseTo(5.59, 2);
+    expect((singleMapBytes * 3) / 1_000_000).toBeCloseTo(16.78, 2);
+    expect(noMipBytes).toBe(1024 * 1024 * 4);
+  });
+
+  test('estimateGeometryVramBytes handles valid, zero, and invalid byte lengths', () => {
+    expect(estimateGeometryVramBytes(128_000)).toBe(128_000);
+    expect(estimateGeometryVramBytes(0)).toBe(0);
+    expect(estimateGeometryVramBytes(-42)).toBe(0);
+    expect(estimateGeometryVramBytes(Number.NaN)).toBe(0);
+  });
+});
+
+describe('AssetResidencyTracker', () => {
+  test('evictInactiveScopes disposes installment-1 entries once each and preserves core + active scope', () => {
+    const tracker = createAssetResidencyTracker('mid');
+
+    const coreDispose = vi.fn();
+    const inst1SurfaceDispose = vi.fn();
+    const inst1PropDispose = vi.fn();
+    const inst2SurfaceDispose = vi.fn();
+    const inst3PropDispose = vi.fn();
+
+    tracker.register({
+      key: 'surface:concrete_wall',
+      kind: 'surface',
+      scope: 'core',
+      estimatedBytes: 16_000_000,
+      dispose: coreDispose,
+    });
+    tracker.register({
+      key: 'surface:asphalt',
+      kind: 'surface',
+      scope: 'installment-1',
+      estimatedBytes: 16_000_000,
+      dispose: inst1SurfaceDispose,
+    });
+    tracker.register({
+      key: 'prop:crate:0.62',
+      kind: 'prop',
+      scope: 'installment-1',
+      estimatedBytes: 4_000_000,
+      dispose: inst1PropDispose,
+    });
+    tracker.register({
+      key: 'surface:ph_slate',
+      kind: 'surface',
+      scope: 'installment-2',
+      estimatedBytes: 12_000_000,
+      dispose: inst2SurfaceDispose,
+    });
+    tracker.register({
+      key: 'prop:beacon:1.5',
+      kind: 'prop',
+      scope: 'installment-3',
+      estimatedBytes: 6_000_000,
+      dispose: inst3PropDispose,
+    });
+
+    const result = tracker.evictInactiveScopes('installment-2');
+
+    expect(result).toEqual({
+      evictedCount: 3,
+      freedBytes: 26_000_000,
+    });
+    expect(inst1SurfaceDispose).toHaveBeenCalledTimes(1);
+    expect(inst1PropDispose).toHaveBeenCalledTimes(1);
+    expect(inst3PropDispose).toHaveBeenCalledTimes(1);
+    expect(coreDispose).not.toHaveBeenCalled();
+    expect(inst2SurfaceDispose).not.toHaveBeenCalled();
+
+    expect(tracker.has('surface:concrete_wall')).toBe(true);
+    expect(tracker.has('surface:ph_slate')).toBe(true);
+    expect(tracker.has('surface:asphalt')).toBe(false);
+    expect(tracker.has('prop:crate:0.62')).toBe(false);
+    expect(tracker.has('prop:beacon:1.5')).toBe(false);
+
+    // Calling again is a no-op; disposed callbacks are never called a second time.
+    const second = tracker.evictInactiveScopes('installment-2');
+    expect(second).toEqual({ evictedCount: 0, freedBytes: 0 });
+    expect(inst1SurfaceDispose).toHaveBeenCalledTimes(1);
+  });
+
+  test('evictScope never evicts core unless forceCore is true', () => {
+    const tracker = createAssetResidencyTracker('low');
+    const coreDispose = vi.fn();
+    tracker.register({
+      key: 'surface:rust',
+      kind: 'surface',
+      scope: 'core',
+      estimatedBytes: 10_000_000,
+      dispose: coreDispose,
+    });
+
+    expect(tracker.evictScope('core')).toEqual({ evictedCount: 0, freedBytes: 0 });
+    expect(coreDispose).not.toHaveBeenCalled();
+    expect(tracker.has('surface:rust')).toBe(true);
+
+    expect(tracker.evictScope('core', { forceCore: true })).toEqual({
+      evictedCount: 1,
+      freedBytes: 10_000_000,
+    });
+    expect(coreDispose).toHaveBeenCalledTimes(1);
+    expect(tracker.has('surface:rust')).toBe(false);
+  });
+
+  test('enforceBudget stays silent below 80% utilization and evicts inactive scopes at >= 80%', () => {
+    const tracker = createAssetResidencyTracker('low');
+    const budgetBytes = TIER_VRAM_BUDGET_MB.low * BYTES_PER_MB; // 256 MB
+
+    const coreDispose = vi.fn();
+    const inst1Dispose = vi.fn();
+    const inst2Dispose = vi.fn();
+
+    // 70% total (< 80% watermark) -> no eviction.
+    tracker.register({
+      key: 'surface:concrete_wall',
+      kind: 'surface',
+      scope: 'core',
+      estimatedBytes: Math.round(budgetBytes * 0.2),
+      dispose: coreDispose,
+    });
+    tracker.register({
+      key: 'surface:inst1_a',
+      kind: 'surface',
+      scope: 'installment-1',
+      estimatedBytes: Math.round(budgetBytes * 0.3),
+      dispose: inst1Dispose,
+    });
+    tracker.register({
+      key: 'surface:inst2_a',
+      kind: 'surface',
+      scope: 'installment-2',
+      estimatedBytes: Math.round(budgetBytes * 0.2),
+      dispose: inst2Dispose,
+    });
+
+    expect(tracker.enforceBudget('installment-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
+    expect(inst1Dispose).not.toHaveBeenCalled();
+
+    // Push utilization to 85% (>= 80% watermark).
+    const inst1ExtraDispose = vi.fn();
+    const inst1ExtraBytes = Math.round(budgetBytes * 0.15);
+    tracker.register({
+      key: 'prop:inst1_b',
+      kind: 'prop',
+      scope: 'installment-1',
+      estimatedBytes: inst1ExtraBytes,
+      dispose: inst1ExtraDispose,
+    });
+
+    const statsBefore = tracker.getStats();
+    expect(statsBefore.utilizationRatio).toBeGreaterThanOrEqual(EVICTION_HIGH_WATERMARK);
+
+    const evicted = tracker.enforceBudget('installment-2');
+    expect(evicted.evictedCount).toBe(2);
+    expect(inst1Dispose).toHaveBeenCalledTimes(1);
+    expect(inst1ExtraDispose).toHaveBeenCalledTimes(1);
+    expect(coreDispose).not.toHaveBeenCalled();
+    expect(inst2Dispose).not.toHaveBeenCalled();
+  });
+
+  test('enforceBudget falls back to LRU non-core eviction when active scope exceeds 100% budget', () => {
+    const tracker = createAssetResidencyTracker('low');
+    const budgetBytes = TIER_VRAM_BUDGET_MB.low * BYTES_PER_MB; // 256 MB
+
+    const coreDispose = vi.fn();
+    const oldestDispose = vi.fn();
+    const touchedDispose = vi.fn();
+    const newestDispose = vi.fn();
+
+    tracker.register({
+      key: 'surface:core',
+      kind: 'surface',
+      scope: 'core',
+      estimatedBytes: Math.round(budgetBytes * 0.2),
+      dispose: coreDispose,
+    });
+    tracker.register({
+      key: 'surface:touched_first',
+      kind: 'surface',
+      scope: 'installment-2',
+      estimatedBytes: Math.round(budgetBytes * 0.35),
+      dispose: touchedDispose,
+    });
+    tracker.register({
+      key: 'surface:untouched_second',
+      kind: 'surface',
+      scope: 'installment-2',
+      estimatedBytes: Math.round(budgetBytes * 0.35),
+      dispose: oldestDispose,
+    });
+    tracker.register({
+      key: 'prop:newest',
+      kind: 'prop',
+      scope: 'installment-2',
+      estimatedBytes: Math.round(budgetBytes * 0.3),
+      dispose: newestDispose,
+    });
+
+    // Total = 120% of budget. Touch 'touched_first' so 'untouched_second' becomes LRU.
+    expect(tracker.touch('surface:touched_first')).toBe(true);
+    expect(tracker.touch('missing:key')).toBe(false);
+
+    const res = tracker.enforceBudget('installment-2');
+    expect(res.evictedCount).toBe(1);
+    expect(oldestDispose).toHaveBeenCalledTimes(1);
+    expect(touchedDispose).not.toHaveBeenCalled();
+    expect(newestDispose).not.toHaveBeenCalled();
+    expect(coreDispose).not.toHaveBeenCalled();
+    expect(tracker.getStats().utilizationRatio).toBeLessThanOrEqual(1);
+  });
+
+  test('getStats accurately tracks countsByKind, bytesByScope, totalEvictions, and totalFreedBytes', () => {
+    const tracker = createAssetResidencyTracker('high');
+    const disposeSurface = vi.fn();
+    const disposeChar = vi.fn();
+
+    tracker.register({
+      key: 'surface:asphalt',
+      kind: 'surface',
+      scope: 'installment-1',
+      estimatedBytes: 16 * BYTES_PER_MB,
+      dispose: disposeSurface,
+    });
+    tracker.register({
+      key: 'prop:crate',
+      kind: 'prop',
+      scope: 'installment-2',
+      estimatedBytes: 8 * BYTES_PER_MB,
+      dispose: vi.fn(),
+    });
+    tracker.register({
+      key: 'character:enforcer',
+      kind: 'character',
+      scope: 'core',
+      estimatedBytes: 4 * BYTES_PER_MB,
+      dispose: disposeChar,
+    });
+    tracker.register({
+      key: 'anim:medium',
+      kind: 'anim',
+      scope: 'core',
+      estimatedBytes: 2 * BYTES_PER_MB,
+      dispose: vi.fn(),
+    });
+
+    const before = tracker.getStats();
+    expect(before.tier).toBe('high');
+    expect(before.budgetMB).toBe(1024);
+    expect(before.estimatedVramMB).toBeCloseTo(30, 5);
+    expect(before.utilizationRatio).toBeCloseTo(30 / 1024, 5);
+    expect(before.entryCount).toBe(4);
+    expect(before.countsByKind).toEqual({ surface: 1, prop: 1, character: 1, anim: 1 });
+    expect(before.bytesByScope).toEqual({
+      core: 6 * BYTES_PER_MB,
+      'installment-1': 16 * BYTES_PER_MB,
+      'installment-2': 8 * BYTES_PER_MB,
+      'installment-3': 0,
+      'installment-4': 0,
+      'installment-5': 0,
+    });
+    expect(before.totalEvictions).toBe(0);
+    expect(before.totalFreedBytes).toBe(0);
+
+    tracker.evictInactiveScopes('installment-2');
+
+    const after = tracker.getStats();
+    expect(after.entryCount).toBe(3);
+    expect(after.estimatedVramMB).toBeCloseTo(14, 5);
+    expect(after.countsByKind).toEqual({ surface: 0, prop: 1, character: 1, anim: 1 });
+    expect(after.bytesByScope['installment-1']).toBe(0);
+    expect(after.totalEvictions).toBe(1);
+    expect(after.totalFreedBytes).toBe(16 * BYTES_PER_MB);
+  });
+});
+
+describe('loader integration with Installment residency tracking', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setActiveAssetScope('core');
+    setAssetMemoryTier('mid');
+    evictInactiveInstallmentAssets('core');
+  });
+
+  test('tags surfaces & props with active scope, pins concrete_wall and rust to core, and disposes on eviction', async () => {
+    const createdTextures: THREE.Texture[] = [];
+    const disposeSpies: Array<ReturnType<typeof vi.spyOn>> = [];
+
+    vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(async () => {
+      const tex = new THREE.Texture<HTMLImageElement>();
+      tex.image = { width: 1024, height: 1024 } as unknown as HTMLImageElement;
+      tex.generateMipmaps = true;
+      disposeSpies.push(vi.spyOn(tex, 'dispose'));
+      createdTextures.push(tex);
+      return tex;
+    });
+
+    const propGeo = new THREE.BoxGeometry(1, 2, 1);
+    const propColorMap = new THREE.Texture();
+    propColorMap.image = { width: 512, height: 512 };
+    const sharedOrmMap = new THREE.Texture();
+    sharedOrmMap.image = { width: 512, height: 512 };
+    const propColorDispose = vi.spyOn(propColorMap, 'dispose');
+    const sharedOrmDispose = vi.spyOn(sharedOrmMap, 'dispose');
+
+    const mat = new THREE.MeshStandardMaterial({
+      map: propColorMap,
+      roughnessMap: sharedOrmMap,
+      metalnessMap: sharedOrmMap,
+    });
+    const mesh = new THREE.Mesh(propGeo, mat);
+    const scene = new THREE.Group();
+    scene.add(mesh);
+
+    vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValue({
+      scene,
+      scenes: [scene],
+      animations: [],
+      cameras: [],
+      asset: {},
+      parser: {} as GLTF['parser'],
+      userData: {},
+    });
+
+    setAssetMemoryTier('low');
+    setActiveAssetScope('installment-1');
+
+    // concrete_wall and rust stay pinned to 'core' even during installment-1.
+    const concrete = await loadSurface('concrete_wall');
+    const rust = await loadSurface('rust', 'installment-1');
+    const asphalt = await loadSurface('asphalt');
+    const prop = await loadPropModel('test_crate', 1.2);
+
+    expect(prop).not.toBeNull();
+    const propGeoDispose = prop ? vi.spyOn(prop.geometry, 'dispose') : null;
+
+    const statsBefore = getAssetMemoryStats();
+    expect(statsBefore.tier).toBe('low');
+    expect(statsBefore.budgetMB).toBe(256);
+    expect(statsBefore.bytesByScope.core).toBeGreaterThan(0);
+    expect(statsBefore.bytesByScope['installment-1']).toBeGreaterThan(0);
+    expect(statsBefore.countsByKind.surface).toBe(3);
+    expect(statsBefore.countsByKind.prop).toBe(1);
+
+    // Transition to installment-2 and evict installment-1 assets.
+    setActiveAssetScope('installment-2');
+    const evicted = evictInactiveInstallmentAssets('installment-2');
+    expect(evicted.evictedCount).toBe(2);
+
+    // asphalt (3 maps) + prop (geometry + unique maps) disposed; core surfaces untouched.
+    const concreteSet = new Set([concrete.color, concrete.normal, concrete.orm]);
+    const rustSet = new Set([rust.color, rust.normal, rust.orm]);
+    const asphaltSet = new Set([asphalt.color, asphalt.normal, asphalt.orm]);
+
+    for (const [idx, tex] of createdTextures.entries()) {
+      const spy = disposeSpies[idx];
+      if (asphaltSet.has(tex)) {
+        expect(spy).toHaveBeenCalledTimes(1);
+      } else if (concreteSet.has(tex) || rustSet.has(tex)) {
+        expect(spy).not.toHaveBeenCalled();
+      }
+    }
+
+    expect(propGeoDispose).toHaveBeenCalledTimes(1);
+    expect(propColorDispose).toHaveBeenCalledTimes(1);
+    // Shared ORM texture assigned to both roughnessMap and metalnessMap is disposed only once.
+    expect(sharedOrmDispose).toHaveBeenCalledTimes(1);
+
+    // Reloading asphalt after eviction creates fresh textures instead of returning disposed ones.
+    const reloadedAsphalt = await loadSurface('asphalt');
+    expect(reloadedAsphalt).not.toBe(asphalt);
+    expect(getAssetMemoryStats().bytesByScope['installment-2']).toBeGreaterThan(0);
+
+    // enforceAssetMemoryBudget works through the exported wrapper.
+    expect(enforceAssetMemoryBudget('installment-2')).toEqual({ evictedCount: 0, freedBytes: 0 });
+  });
+});

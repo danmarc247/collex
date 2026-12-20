@@ -47,9 +47,23 @@ export interface Sector1OverviewSnapshot {
   readonly outpost2Unlocked?: boolean;
 }
 
+export interface FloorDescentHudState {
+  readonly currentFloor: number;
+  readonly totalFloors: number;
+  readonly isFinalFloor: boolean;
+  readonly descentGateOpen: boolean;
+  readonly extractionGateOpen: boolean;
+  readonly sealedFloorsCount: number;
+  readonly statusBanner?: string;
+}
+
+export type SectorClearanceHudInput = SectorClearanceHudSnapshot & {
+  readonly floorDescent?: FloorDescentHudState;
+};
+
 export interface SectorClearanceHud {
   readonly el: HTMLElement;
-  update(snap: SectorClearanceHudSnapshot | null | undefined): void;
+  update(snap: SectorClearanceHudInput | null | undefined): void;
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -64,6 +78,8 @@ export interface Sector1OverviewChecklist {
 const STYLE_TESTID = 'sector-clearance-hud-style';
 const STRAGGLER_BADGE_TEXT = 'CLEANUP PHASE — PINGING STRAGGLERS';
 const EXIT_UNLOCKED_TEXT = 'EXIT GATE UNLOCKED';
+const DESCENT_GATE_OPEN_TEXT = 'DESCENT GATE OPEN — NO BACKTRACK';
+const EXTRACTION_GATE_UNLOCKED_TEXT = 'EXTRACTION GATE UNLOCKED';
 
 const SECTOR_CLEARANCE_HUD_CSS = `
 .sector-clearance-hud {
@@ -117,11 +133,85 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   flex-direction: column;
   gap: 6px;
 }
+.sc-floor-descent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #2b2e36;
+}
+.sc-floor-descent[hidden],
+.sc-descent-pill[hidden],
+.sc-extraction-pill[hidden],
+.sc-floor-banner[hidden],
 .sc-bar-group[hidden],
 .sc-straggler-badge[hidden],
 .sc-telegraph-banner[hidden],
 .sc-exit-badge[hidden] {
   display: none !important;
+}
+.sc-floor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sc-floor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  background: #0a0a0c;
+  color: #f5f5f7;
+  border: 1px solid #3a3d45;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sc-floor-descent.is-final-floor .sc-floor-badge {
+  background: #1a070b;
+  color: #ffd6dc;
+  border-color: #ff4d67;
+}
+.sc-descent-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  background: #18e0d0;
+  color: #000000;
+  border: 1px solid #18e0d0;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sc-extraction-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  background: #ffb347;
+  color: #000000;
+  border: 1px solid #18e0d0;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sc-floor-banner {
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c4c7d0;
 }
 .sc-bar-head {
   display: flex;
@@ -418,6 +508,40 @@ function sanitizeCount(value: number): number {
 export function createSectorClearanceHud(root?: HTMLElement | null): SectorClearanceHud {
   const injectedStyle = mountScopedStyle(root);
 
+  const floorBadgeEl = h('span', {
+    class: 'sc-floor-badge',
+    'data-testid': 'sector-clearance-floor-badge',
+    text: 'FLOOR 1/1',
+  });
+  const descentPillEl = h('span', {
+    class: 'sc-descent-pill',
+    'data-testid': 'sector-clearance-descent-pill',
+    hidden: true,
+    text: DESCENT_GATE_OPEN_TEXT,
+  });
+  const extractionPillEl = h('span', {
+    class: 'sc-extraction-pill',
+    'data-testid': 'sector-clearance-extraction-pill',
+    hidden: true,
+    text: EXTRACTION_GATE_UNLOCKED_TEXT,
+  });
+  const floorBannerEl = h('span', {
+    class: 'sc-floor-banner',
+    'data-testid': 'sector-clearance-floor-banner',
+    hidden: true,
+    text: '',
+  });
+  const floorDescentEl = h(
+    'div',
+    {
+      class: 'sc-floor-descent',
+      'data-testid': 'sector-clearance-floor-descent',
+      hidden: true,
+    },
+    h('div', { class: 'sc-floor-row' }, floorBadgeEl, descentPillEl, extractionPillEl),
+    floorBannerEl,
+  );
+
   const clearanceLabelEl = h('span', {
     class: 'sc-clearance-label',
     'data-testid': 'sector-clearance-label',
@@ -499,11 +623,13 @@ export function createSectorClearanceHud(root?: HTMLElement | null): SectorClear
       'data-visible': 'false',
       'data-boss-state': 'dormant',
       'data-yielded': 'false',
+      'data-has-floor-descent': 'false',
       role: 'region',
       'aria-label': 'Sector clearance status',
       'aria-hidden': 'true',
       hidden: true,
     },
+    floorDescentEl,
     barGroupEl,
     h('div', { class: 'sc-badges' }, stragglerBadgeEl, telegraphBannerEl, exitBadgeEl),
   );
@@ -512,15 +638,136 @@ export function createSectorClearanceHud(root?: HTMLElement | null): SectorClear
   if (root) root.append(el);
 
   let disposed = false;
+  let lastFloorMemo: {
+    visible: boolean;
+    floorText: string;
+    isFinalFloor: boolean;
+    descentPillVisible: boolean;
+    extractionPillVisible: boolean;
+    bannerText: string;
+    currentFloorAttr: string;
+    totalFloorsAttr: string;
+    sealedFloorsAttr: string;
+    finalFloorAttr: string;
+    descentOpenAttr: string;
+    extractionOpenAttr: string;
+  } = {
+    visible: false,
+    floorText: 'FLOOR 1/1',
+    isFinalFloor: false,
+    descentPillVisible: false,
+    extractionPillVisible: false,
+    bannerText: '',
+    currentFloorAttr: '',
+    totalFloorsAttr: '',
+    sealedFloorsAttr: '',
+    finalFloorAttr: '',
+    descentOpenAttr: '',
+    extractionOpenAttr: '',
+  };
+
+  function applyFloorDescent(fd: FloorDescentHudState | undefined, forceHide: boolean): void {
+    if (!fd || forceHide) {
+      if (!lastFloorMemo.visible) return;
+      setHidden(floorDescentEl, true);
+      setHidden(descentPillEl, true);
+      setHidden(extractionPillEl, true);
+      setHidden(floorBannerEl, true);
+      toggleClass(floorDescentEl, 'is-final-floor', false);
+      setAttr(el, 'data-has-floor-descent', 'false');
+      lastFloorMemo = {
+        ...lastFloorMemo,
+        visible: false,
+        isFinalFloor: false,
+        descentPillVisible: false,
+        extractionPillVisible: false,
+      };
+      return;
+    }
+
+    const totalFloors = Math.max(1, sanitizeCount(fd.totalFloors));
+    const currentFloor = Math.max(1, Math.min(totalFloors, sanitizeCount(fd.currentFloor)));
+    const sealedFloorsCount = sanitizeCount(fd.sealedFloorsCount);
+    const isFinalFloor = Boolean(fd.isFinalFloor);
+    const descentGateOpen = Boolean(fd.descentGateOpen);
+    const extractionGateOpen = Boolean(fd.extractionGateOpen);
+    const descentPillVisible = descentGateOpen && !isFinalFloor;
+    const extractionPillVisible = extractionGateOpen;
+    const floorText = isFinalFloor
+      ? `FINAL FLOOR ${currentFloor}/${totalFloors} — BOSS DECK`
+      : `FLOOR ${currentFloor}/${totalFloors}`;
+    const bannerText = typeof fd.statusBanner === 'string' ? fd.statusBanner.trim() : '';
+    const currentFloorAttr = String(currentFloor);
+    const totalFloorsAttr = String(totalFloors);
+    const sealedFloorsAttr = String(sealedFloorsCount);
+    const finalFloorAttr = isFinalFloor ? 'true' : 'false';
+    const descentOpenAttr = descentGateOpen ? 'true' : 'false';
+    const extractionOpenAttr = extractionGateOpen ? 'true' : 'false';
+
+    if (!lastFloorMemo.visible) {
+      setHidden(floorDescentEl, false);
+      setAttr(el, 'data-has-floor-descent', 'true');
+    }
+    if (lastFloorMemo.floorText !== floorText) {
+      setText(floorBadgeEl, floorText);
+    }
+    if (lastFloorMemo.isFinalFloor !== isFinalFloor) {
+      toggleClass(floorDescentEl, 'is-final-floor', isFinalFloor);
+    }
+    if (!lastFloorMemo.visible || lastFloorMemo.descentPillVisible !== descentPillVisible) {
+      setHidden(descentPillEl, !descentPillVisible);
+    }
+    if (!lastFloorMemo.visible || lastFloorMemo.extractionPillVisible !== extractionPillVisible) {
+      setHidden(extractionPillEl, !extractionPillVisible);
+    }
+    if (!lastFloorMemo.visible || lastFloorMemo.bannerText !== bannerText) {
+      setHidden(floorBannerEl, bannerText.length === 0);
+      setText(floorBannerEl, bannerText);
+    }
+    if (lastFloorMemo.currentFloorAttr !== currentFloorAttr) {
+      setAttr(floorDescentEl, 'data-floor', currentFloorAttr);
+    }
+    if (lastFloorMemo.totalFloorsAttr !== totalFloorsAttr) {
+      setAttr(floorDescentEl, 'data-total-floors', totalFloorsAttr);
+    }
+    if (lastFloorMemo.sealedFloorsAttr !== sealedFloorsAttr) {
+      setAttr(floorDescentEl, 'data-sealed-floors', sealedFloorsAttr);
+    }
+    if (lastFloorMemo.finalFloorAttr !== finalFloorAttr) {
+      setAttr(floorDescentEl, 'data-final-floor', finalFloorAttr);
+    }
+    if (lastFloorMemo.descentOpenAttr !== descentOpenAttr) {
+      setAttr(floorDescentEl, 'data-descent-gate-open', descentOpenAttr);
+    }
+    if (lastFloorMemo.extractionOpenAttr !== extractionOpenAttr) {
+      setAttr(floorDescentEl, 'data-extraction-gate-open', extractionOpenAttr);
+    }
+
+    lastFloorMemo = {
+      visible: true,
+      floorText,
+      isFinalFloor,
+      descentPillVisible,
+      extractionPillVisible,
+      bannerText,
+      currentFloorAttr,
+      totalFloorsAttr,
+      sealedFloorsAttr,
+      finalFloorAttr,
+      descentOpenAttr,
+      extractionOpenAttr,
+    };
+  }
 
   function setVisible(on: boolean): void {
     if (disposed) return;
     applyVisible(el, Boolean(on));
   }
 
-  function update(snap: SectorClearanceHudSnapshot | null | undefined): void {
+  function update(snap: SectorClearanceHudInput | null | undefined): void {
     if (disposed) return;
     if (!snap) {
+      applyFloorDescent(undefined, true);
       setAttr(el, 'data-yielded', 'false');
       setVisible(false);
       return;
@@ -532,6 +779,7 @@ export function createSectorClearanceHud(root?: HTMLElement | null): SectorClear
     setAttr(el, 'data-yielded', yieldedToBossHud ? 'true' : 'false');
 
     if (yieldedToBossHud) {
+      applyFloorDescent(snap.floorDescent, true);
       setHidden(barGroupEl, true);
       setHidden(stragglerBadgeEl, true);
       setHidden(telegraphBannerEl, true);
@@ -544,6 +792,7 @@ export function createSectorClearanceHud(root?: HTMLElement | null): SectorClear
     }
 
     setVisible(true);
+    applyFloorDescent(snap.floorDescent, false);
     setHidden(barGroupEl, false);
 
     const pct = clampPct(snap.clearancePct);

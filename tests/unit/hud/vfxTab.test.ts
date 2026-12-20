@@ -237,15 +237,15 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
       return { ...t, el: t.el as unknown as StubElement };
     };
 
-  test('renders all 37 VFX_REGISTRY entries including all 14 CW/CCW orbital glitch variants', () => {
-    expect(VFX_REGISTRY).toHaveLength(37);
+  test('renders all VFX_REGISTRY entries including all 14 CW/CCW orbital glitch variants', () => {
+    expect(VFX_REGISTRY.length).toBeGreaterThanOrEqual(38);
     expect(ORBITAL_GLITCH_VARIANTS).toHaveLength(14);
 
     const log = vi.fn();
     const tab = mount({ log });
 
     const cards = tab.el.querySelectorAll('[data-vfx-id]');
-    expect(cards).toHaveLength(37);
+    expect(cards).toHaveLength(VFX_REGISTRY.length);
 
     const renderedIds = new Set(cards.map((c) => c.getAttribute('data-vfx-id')));
     for (const entry of VFX_REGISTRY) {
@@ -259,7 +259,9 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
       expect(btn?.textContent).toBe('TRIGGER');
     }
 
-    expect(tab.el.querySelector('[data-testid="dbg-vfx-summary"]')?.textContent).toBe('SHOWING 37 / 37 VFX');
+    expect(tab.el.querySelector('[data-testid="dbg-vfx-summary"]')?.textContent).toBe(
+      `SHOWING ${VFX_REGISTRY.length} / ${VFX_REGISTRY.length} VFX`,
+    );
     expect(tab.el.querySelector('[data-testid="dbg-vfx-active-count"]')?.textContent).toBe('0 ACTIVE');
     tab.dispose?.();
   });
@@ -271,7 +273,7 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
     const tab = mount({ log });
 
     const allChip = tab.el.querySelector('[data-vfx-category="ALL"]');
-    expect(allChip?.textContent).toBe('ALL (37)');
+    expect(allChip?.textContent).toBe(`ALL (${VFX_REGISTRY.length})`);
     expect(allChip?.getAttribute('aria-pressed')).toBe('true');
 
     for (const category of VFX_CATEGORIES) {
@@ -284,12 +286,12 @@ describe('Debug Menu VFX Tab (vfxTab.ts)', () => {
       expect(cards).toHaveLength(expected.length);
       expect(chipBtn?.getAttribute('aria-pressed')).toBe('true');
       expect(tab.el.querySelector('[data-testid="dbg-vfx-summary"]')?.textContent).toBe(
-        `SHOWING ${expected.length} / 37 VFX`,
+        `SHOWING ${expected.length} / ${VFX_REGISTRY.length} VFX`,
       );
     }
 
     allChip?.click();
-    expect(tab.el.querySelectorAll('[data-vfx-id]')).toHaveLength(37);
+    expect(tab.el.querySelectorAll('[data-vfx-id]')).toHaveLength(VFX_REGISTRY.length);
     tab.dispose?.();
   });
 

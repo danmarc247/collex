@@ -887,3 +887,43 @@ flowchart LR
   AGENTS -->|"verified diffs"| LEAD
   LEAD --> GATES -->|"pass"| BD
 ```
+
+---
+
+## 15. Five-Installment Lazy-Loading & GPU Memory Governance
+
+To support all **5 Installments** (5 Hub variants + 15 Zone tilesets + 1 Finale stage = 21 tileset configs, 73+ PBR surface sets, 472+ assets) within `GAME.md`'s hard GPU memory budgets (`low`: **256 MB**, `mid`: **512 MB**, `high`: **1 GB**) and download limits (boot `< 5 MB`, each further level `< 25 MB`), Collex separates **Resident Core** from **Lazy-Loaded Installment Bundles** and enforces **Installment-Scoped GPU Eviction**.
+
+### 15.1 Residency & Lazy-Loading Architecture
+
+```mermaid
+flowchart TB
+  BOOT["Resident Core ('core' scope)<br/>K-04 rig, shared weapons, HUD, sim loop,<br/>concrete_wall + rust PBR, registry metadata"]
+  REG["Installment Registry<br/>src/engine/sectors/registry.ts<br/>(zero eager Act II-V imports)"]
+
+  subgraph LAZY["Dynamic import() Code-Split Installment Chunks"]
+    I1["installment1.ts<br/>Outpost-04 + 3 Zones"]
+    I2["installment2.ts<br/>Foundry Hub + 3 Zones + Hazards"]
+    I3["installment3.ts<br/>Gallery Hub + 3 Zones"]
+    I4["installment4.ts<br/>Bleach Hub + 3 Zones"]
+    I5["installment5.ts<br/>Collapse Hub + 3 Zones + Finale"]
+  end
+
+  MEM["GPU Asset Residency Tracker<br/>src/engine/assets/memoryBudget.ts<br/>+ src/engine/assets/loader.ts"]
+  GPU["WebGPU / WebGL2 VRAM<br/>Bounded: Core + 1 Active Installment<br/>(~85-140 MB peak)"]
+
+  BOOT --> REG
+  REG -->|"dynamic import()"| I1 & I2 & I3 & I4 & I5
+  I1 & I2 & I3 & I4 & I5 -->|"setActiveAssetScope(installment-k)"| MEM
+  MEM -->|"evictInactiveInstallmentAssets() -> .dispose()"| GPU
+```
+
+### 15.2 Measured Memory Footprint & Eviction Policy
+
+| Category | On-Disk (`public/assets` / `dist`) | Uncompressed Runtime / VRAM Risk | Policy |
+|---|---|---|---|
+| **PBR Surface Sets (`textures/`)** | 50 MB (73 sets, WebP) | ~16.8 MB VRAM/set (3× 1024² RGBA8 + mipmaps) → **~1.17 GB** if all retained | Tag by active Installment scope; evict & `.dispose()` inactive Installment textures on transition or at 80% tier budget |
+| **Prop GLBs (`props/`)** | 22 MB | Geometry + embedded textures accumulate in `propCache` | Scope-tagged in `loader.ts`; `.dispose()` geometry & textures on Installment switch |
+| **Characters / Enemies / Bosses** | 10.8 MB (`characters`, `enemies`, `bosses`) | Skinned rigs + clips | K-04 + base anims pinned `'core'`; Installment-specific bosses/variants evicted on switch |
+| **JS Bundles (`dist/assets/`)** | `index` 2.1 MB, `rapier` 4.1 MB (async), Act II–V rosters ~256 KB | Eager imports bloat boot chunk | `src/engine/sectors/installment1..5.ts` dynamically imported via `createInstallmentLoader()` so Vite splits 5 async chunks |
+| **Peak Active Residency** | `< 5 MB` boot / `< 25 MB` per level | **~85–140 MB VRAM** (Core + 1 Hub + 1 Active Zone) | Fits comfortably inside `low` (256 MB), `mid` (512 MB), and `high` (1 GB) tiers |
