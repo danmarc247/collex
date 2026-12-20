@@ -337,3 +337,255 @@ In the stillness that follows, you hear the entire facility—pumps, vents, sodi
 She slides her iron stamp cleanly to the center of the desk, aligning its base square with the edge. #speaker:stage #line:chapter_14_055
 I left the final manifest page unstamped. Keeping it clean for your signature. #speaker:supervisor #line:chapter_14_056
 -> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST III (OPTIC SANCTUARY) REACTIVE KNOTS:
+// Pell Hargreave (QM-03), Dr. Maren Solis (OPT-03), Philippa Marrow (ARC-03),
+// Odalys Frame (MOD-03), Teddy Vasquez-Moll (TEL-03), Ludo Fennimore (GATE-03).
+// ---------------------------------------------------------------------------
+=== hub3_solis_arrival ===
+Ultraviolet reflections ripple across the central courtyard pool as Dr. Maren Solis swings a 400-nanometre collimator arm into line with your visor. #speaker:stage #mood:hush #line:hub3_solis_arrival_001
+Outpost III online, Unit K-04. Optic Sanctuary runs colder than the Foundry, and every ceiling louver here is mirror-polished aluminum. #speaker:gaffer #line:hub3_solis_arrival_002
+Strange detail on the baseline sweep: the gallery reflection angles align to your exact optical axis before I even zero the rig. #speaker:gaffer #line:hub3_solis_arrival_003
+* [Zero the 400nm collimator #line:hub3_solis_arrival_004]
+    Lock the ultraviolet filter and verify my visor seal. #speaker:k04 #line:hub3_solis_arrival_005
+    ~ bump(trust_gaffer, 1)
+    ~ learn(1)
+    Filter seated within twelve microns. You will hold clear contrast once Bloom Gallery spins up its prism lamps. #speaker:gaffer #line:hub3_solis_arrival_006
+* [Question the ceiling alignment #line:hub3_solis_arrival_007]
+    Why do the overhead baffles match my visor elevation without calibration? #speaker:k04 #line:hub3_solis_arrival_008
+    ~ asked_about_ceiling = true
+    ~ bump(trust_gaffer, 1)
+    ~ learn(2)
+    Because the ceiling rig was not built to illuminate maintenance crews, K-04. It was angled for a single 1.7-metre chassis. #speaker:gaffer #line:hub3_solis_arrival_009
+* [Clear the collimator bench #line:hub3_solis_arrival_010]
+    Optics nominal. Moving to the north gallery. #speaker:k04 #line:hub3_solis_arrival_011
+    Watch the backlit glass in Bloom Gallery, Unit. Reflections lag half a beat behind movement down there. #speaker:gaffer #line:hub3_solis_arrival_012
+- -> DONE
+
+=== hub3_pell_arrival ===
+Pell Hargreave leans against the West Gallery requisition rail, chewing ration gum in a flat rhythm beneath a magenta strip lamp. #speaker:stage #line:hub3_pell_arrival_001
+Welcome to Optic Sanctuary, Unit K-04. Retention shipped my forward crates down the freight chute forty minutes before your lift cleared the lock. #speaker:merchant #line:hub3_pell_arrival_002
+Opened the top seal expecting standard ballast—found ammo cells and thermal stims packed to your exact Foundry depletion curve. #speaker:merchant #line:hub3_pell_arrival_003
+* [Draw Gallery supply allocation #line:hub3_pell_arrival_004]
+    Issue the polarized visor wipes and standard power cells. #speaker:k04 #line:hub3_pell_arrival_005
+    ~ bump(trust_merchant, 1)
+    ~ learn(1)
+    Logged and dispensed. Keep your spare seals dry; the courtyard condensate carries trace ferric grit. #speaker:merchant #line:hub3_pell_arrival_006
+* [Audit the pre-sorted crate #line:hub3_pell_arrival_007]
+    How did Logistics compute my exact depletion curve before I docked? #speaker:k04 #line:hub3_pell_arrival_008
+    ~ learn(2)
+    Either Retention forecasts your trigger cadence down to the cartridge, or someone upstairs balances your restock before you pull the lever. #speaker:merchant #line:hub3_pell_arrival_009
+* [Step clear of the rail #line:hub3_pell_arrival_010]
+    Inventory verified. Checking the bounty board. #speaker:k04 #line:hub3_pell_arrival_011
+    Keep your scrip clipped tight, Unit. Optical glass eats cheap alloy sheaths fast. #speaker:merchant #line:hub3_pell_arrival_012
+- -> DONE
+
+=== hub3_philippa_arrival ===
+Philippa Marrow presses her iron stamp cleanly onto a matte black Sector Three dossier and slides it beneath the North Gallery glass. #speaker:stage #sfx:stamp #line:hub3_philippa_arrival_001
+Outpost III induction logged, Unit K-04. Three calibration wings branch off this rotunda: Bloom Gallery, Triptych Monolith, and Polarized Prism. #speaker:supervisor #line:hub3_philippa_arrival_002
+Before you deploy, note the corridor clearance spec on the schematic: eighty centimetres flat across every gallery duct—six centimetres wider than your pauldrons. #speaker:supervisor #line:hub3_philippa_arrival_003
+* [Log the clearance anomaly #line:hub3_philippa_arrival_004]
+    ~ noticed_architecture = true
+    ~ bump(trust_supervisor, 1)
+    ~ learn(2)
+    Archive the eighty-centimetre duct measurement alongside the Foundry logs. #speaker:k04 #line:hub3_philippa_arrival_005
+    Stamped in physical ink where Continuity syncs cannot smooth it over. Routing Bloom Gallery coordinates to your visor now. #speaker:supervisor #line:hub3_philippa_arrival_006
+* [Request Bloom Gallery dossier #line:hub3_philippa_arrival_007]
+    What opposition is flagged inside Bloom Gallery? #speaker:k04 #line:hub3_philippa_arrival_008
+    ~ learn(1)
+    Refractive sentinel frames and an ultraviolet prism controller designated Ultraviolet Choreographer. Expect sweeping beam grids. #speaker:supervisor #line:hub3_philippa_arrival_009
+* [Deploy to Bloom Gallery #line:hub3_philippa_arrival_010]
+    Coordinates received. Moving to the transit bulkhead. #speaker:k04 #line:hub3_philippa_arrival_011
+    Keep your transponder live once you cross the threshold, Unit. The magenta glare drops passive ping strength by half. #speaker:supervisor #line:hub3_philippa_arrival_012
+- -> DONE
+
+=== hub3_solis_bloom_clear ===
+Dr. Maren Solis wipes lilac ash from her vernier jaw with an oiled cloth, studying a cracked prism lens pulled from Bloom Gallery. #speaker:stage #mood:hush #line:hub3_solis_bloom_clear_001
+Bloom Gallery is clear and Ultraviolet Choreographer is offline, Unit K-04. Your optical baffles held clean through the lattice sweeps. #speaker:gaffer #line:hub3_solis_bloom_clear_002
+I inspected the blind glass behind the gallery murals on your visor playback: those are not decorative mirrors. They are recessed observation apertures tuned straight to 400-nanometre tracking optics. #speaker:gaffer #line:hub3_solis_bloom_clear_003
+* [Record the observation apertures #line:hub3_solis_bloom_clear_004]
+    ~ noticed_architecture = true
+    ~ bump(trust_gaffer, 2)
+    ~ learn(3)
+    Cross-reference those aperture coordinates against Central's official hazard map. #speaker:k04 #line:hub3_solis_bloom_clear_005
+    Already did. On Central's blueprints, every single aperture is labeled solid concrete bulkhead. Somebody built a darkroom around your patrol route. #speaker:gaffer #line:hub3_solis_bloom_clear_006
+* [Tune shields for Triptych Monolith #line:hub3_solis_bloom_clear_007]
+    Calibrate my visor aperture for tri-panel backlit glare in Triptych Monolith. #speaker:k04 #line:hub3_solis_bloom_clear_008
+    ~ bump(trust_gaffer, 1)
+    ~ learn(1)
+    Polarizer stepped down two notches. The backlit slabs in Triptych Monolith flash hard when a barrier rotates. #speaker:gaffer #line:hub3_solis_bloom_clear_009
+* [Clear the calibration bench #line:hub3_solis_bloom_clear_010]
+    Aperture noted. Heading to the workbench. #speaker:k04 #line:hub3_solis_bloom_clear_011
+    Do not stare straight into the dead mirrors, K-04. Even when a lamp drops, the lens behind it stays warm. #speaker:gaffer #line:hub3_solis_bloom_clear_012
+- -> DONE
+
+=== hub3_odalys_bloom_clear ===
+Odalys Frame clamps a scorched sentinel forearm into the Modding Workbench vice, measuring its thread pitch with a brass gauge. #speaker:stage #line:hub3_odalys_bloom_clear_001
+Fourteen threads per centimetre, left-hand pitch. Bloom Gallery is dark, K-04, and your shoulder plating absorbed the worst of the beam shear. #speaker:proptable #line:hub3_odalys_bloom_clear_002
+Look at the torque bolts I pulled out of Ultraviolet Choreographer's servo knee: exact same custom thread pitch I milled for Unit K-03's left brace. #speaker:proptable #line:hub3_odalys_bloom_clear_003
+* [Match the bolt serials #line:hub3_odalys_bloom_clear_004]
+    ~ k03_hash_matched = true
+    ~ bump(trust_proptable, 2)
+    ~ learn(2)
+    Check the alloy hash against my forearm coupler. #speaker:k04 #line:hub3_odalys_bloom_clear_005
+    Same forge lot, same lathe chatter. Central is not building separate hardware for you and the hostiles—they are cutting both sides off the same bar stock. #speaker:proptable #line:hub3_odalys_bloom_clear_006
+* [Re-seat armor sockets #line:hub3_odalys_bloom_clear_007]
+    Tighten the module sockets before I enter Triptych Monolith. #speaker:k04 #line:hub3_odalys_bloom_clear_008
+    ~ bump(trust_proptable, 1)
+    ~ learn(1)
+    Sockets torqued and sealed. Your frame will hold steady when those monolith slabs slam the deck. #speaker:proptable #line:hub3_odalys_bloom_clear_009
+* [Step back from the vice #line:hub3_odalys_bloom_clear_010]
+    Seals verified. Moving out. #speaker:k04 #line:hub3_odalys_bloom_clear_011
+    Bring back any intact prism housings from Triptych Monolith, Unit. Good glass is worth twice its weight in scrip. #speaker:proptable #line:hub3_odalys_bloom_clear_012
+- -> DONE
+
+=== hub3_philippa_bloom_clear ===
+Philippa Marrow flips the first Sector Three indicator toggle to green and taps a laminated dispatch slip against the tray glass. #speaker:stage #sfx:click #line:hub3_philippa_bloom_clear_001
+Bloom Gallery cleared, Unit K-04. Continuity logged the prism shutdown seven seconds before your visor packet reached my terminal. #speaker:supervisor #line:hub3_philippa_bloom_clear_002
+Routing Triptych Monolith coordinates now. Watch for an unindexed Cell Seven signal bunker tucked behind the central backlit panels. #speaker:supervisor #line:hub3_philippa_bloom_clear_003
+* [Question the seven-second lead #line:hub3_philippa_bloom_clear_004]
+    ~ challenged_telemetry = true
+    ~ bump(trust_supervisor, 1)
+    ~ learn(2)
+    How did Continuity log the shutdown seven seconds ahead of my telemetry? #speaker:k04 #line:hub3_philippa_bloom_clear_005
+    Because the wing sensors report directly to the upper control node before they mirror down here. Keep your eyes open inside that Cell Seven bunker. #speaker:supervisor #line:hub3_philippa_bloom_clear_006
+* [Review Triptych Monolith hazards #line:hub3_philippa_bloom_clear_007]
+    What heavy construct guards Triptych Monolith? #speaker:k04 #line:hub3_philippa_bloom_clear_008
+    ~ learn(1)
+    The Three-Panel Warden. Rotating shield slabs, refractive sentinel escorts, and tight corridor sight lines. #speaker:supervisor #line:hub3_philippa_bloom_clear_009
+* [Move toward Triptych Monolith #line:hub3_philippa_bloom_clear_010]
+    Bounty updated. Deploying to Triptych Monolith. #speaker:k04 #line:hub3_philippa_bloom_clear_011
+    Bring back anything printed on laminated stock inside that bunker, Unit. Physical sheets do not vanish on sync. #speaker:supervisor #line:hub3_philippa_bloom_clear_012
+- -> DONE
+
+=== hub3_teddy_triptych_clear ===
+Teddy Vasquez-Moll spreads three water-spotted laminated sheets across the Telemetry Wall desk, pinning the corners with empty tape spools. #speaker:stage #mood:hush #line:hub3_teddy_triptych_clear_001
+Triptych Monolith is clear and The Three-Panel Warden is down, K-04. I pulled the recovery pouch you hauled out of the Cell Seven bunker. #speaker:dubbing #line:hub3_teddy_triptych_clear_002
+Look at sheet two: it is not an insurgent manifesto. It is a laminated table of your exact dodge cooldowns—and a one-to-one floor plan of Quarters 4-K. #speaker:dubbing #line:hub3_teddy_triptych_clear_003
+* [Audit the cooldown spreadsheet #line:hub3_teddy_triptych_clear_004]
+    ~ challenged_telemetry = true
+    ~ bump(trust_dubbing, 2)
+    ~ learn(3)
+    Verify those timestamps against my actual combat logs from Triptych Monolith. #speaker:k04 #line:hub3_teddy_triptych_clear_005
+    Matches to the millisecond. Cell Seven did not steal your numbers, K-04—Retention printed their briefing sheets out of your own telemetry buffer. #speaker:dubbing #line:hub3_teddy_triptych_clear_006
+* [Inspect the Quarters 4-K plan #line:hub3_teddy_triptych_clear_007]
+    ~ confronted_memory = true
+    ~ bump(trust_dubbing, 1)
+    ~ learn(2)
+    Why does a dissident bunker carry a scaled blueprint of my quarters? #speaker:k04 #line:hub3_teddy_triptych_clear_008
+    Ten coat hooks, sixty-three point seven degree boiler, zero-four-oh-four chronometer lock—every measurement stamped with a Continuity revision number. #speaker:dubbing #line:hub3_teddy_triptych_clear_009
+* [Step off the Telemetry Wall #line:hub3_teddy_triptych_clear_010]
+    Archive the sheets offline. Preparing for Polarized Prism. #speaker:k04 #line:hub3_teddy_triptych_clear_011
+    Locked inside my analog drawer, Unit. Keep your visor audio narrow in Polarized Prism; the beam splitters sing right before they discharge. #speaker:dubbing #line:hub3_teddy_triptych_clear_012
+- -> DONE
+
+=== hub3_pell_triptych_clear ===
+Pell Hargreave unlocks the upper cage behind the Supply Vendor counter, sliding a fresh tray of high-output optical shielding cells across the steel lip. #speaker:stage #line:hub3_pell_triptych_clear_001
+The Three-Panel Warden is scrap, Unit K-04, and Retention just unlocked high-tier optical plating on my terminal without waiting for my requisition request. #speaker:merchant #line:hub3_pell_triptych_clear_002
+Funny coincidence: the shielding spec matches Polarized Prism's ruby beam frequency to three decimal places. #speaker:merchant #line:hub3_pell_triptych_clear_003
+* [Acquire Polarized Prism shielding #line:hub3_pell_triptych_clear_004]
+    Issue the optical shielding cells and verify my power rail. #speaker:k04 #line:hub3_pell_triptych_clear_005
+    ~ bump(trust_merchant, 1)
+    ~ learn(1)
+    Loaded and balanced. That plating should blunt Ruby Chevron Prime's split beams long enough to close distance. #speaker:merchant #line:hub3_pell_triptych_clear_006
+* [Press Pell on the automatic unlock #line:hub3_pell_triptych_clear_007]
+    ~ refused_premise = true
+    ~ bump(trust_merchant, 1)
+    ~ learn(2)
+    Does every hostile surge down here come paired with an exact counter-shipment? #speaker:k04 #line:hub3_pell_triptych_clear_008
+    Every single shift since Week One, K-04. Keeps your survival margin inside spec—never too easy, never fatal enough to halt the ledger. #speaker:merchant #line:hub3_pell_triptych_clear_009
+* [Clear the vendor rail #line:hub3_pell_triptych_clear_010]
+    Gear logged. Reporting to Philippa. #speaker:k04 #line:hub3_pell_triptych_clear_011
+    Watch the chrome glare in Polarized Prism, Unit. Even matte armor throws a shadow in there. #speaker:merchant #line:hub3_pell_triptych_clear_012
+- -> DONE
+
+=== hub3_philippa_triptych_clear ===
+Philippa Marrow ticks the second Sector Three box in dark blue ink and sets a sealed Polarized Prism transit card on the tray. #speaker:stage #sfx:stamp #line:hub3_philippa_triptych_clear_001
+Two of three Gallery wings cleared, Unit K-04. Only Polarized Prism stands between Outpost III and the lower vertical shaft. #speaker:supervisor #line:hub3_philippa_triptych_clear_002
+Telemetry flags both Ruby Chevron Prime and the Sector Three capstone chassis—Chrome Dreadnought—holding the final prism chamber. #speaker:supervisor #line:hub3_philippa_triptych_clear_003
+* [Accept Polarized Prism clearance #line:hub3_philippa_triptych_clear_004]
+    Upload the Polarized Prism vectors and arm the breach lock. #speaker:k04 #line:hub3_philippa_triptych_clear_005
+    ~ bump(trust_supervisor, 1)
+    ~ learn(1)
+    Vectors synced. Neutralize Chrome Dreadnought and report back to Ludo Fennimore for Outpost IV authorization. #speaker:supervisor #line:hub3_philippa_triptych_clear_006
+* [Ask what lies below Optic Sanctuary #line:hub3_philippa_triptych_clear_007]
+    What is down in Sector Four past the prism shaft? #speaker:k04 #line:hub3_philippa_triptych_clear_008
+    ~ learn(2)
+    Outpost IV—Bleached Sanctuary. No wet concrete, no sodium shadows. Pure white drafting vellum where Central stopped hiding the grid lines. #speaker:supervisor #line:hub3_philippa_triptych_clear_009
+* [Deploy to Polarized Prism #line:hub3_philippa_triptych_clear_010]
+    Final Gallery wing queued. Moving out. #speaker:k04 #line:hub3_philippa_triptych_clear_011
+    Keep off the intersecting ruby beams, Unit. Chrome Dreadnought punishes anyone who holds still on the center tile. #speaker:supervisor #line:hub3_philippa_triptych_clear_012
+- -> DONE
+
+=== hub3_solis_prism_clear ===
+Dr. Maren Solis lowers her ultraviolet wand over your charred pauldron, her hand pausing half a second above the polished titanium seam. #speaker:stage #mood:hush #line:hub3_solis_prism_clear_001
+Polarized Prism is silent and Chrome Dreadnought is neutralized, Unit K-04. Every reflection array in Sector Three just dropped to standby. #speaker:gaffer #line:hub3_solis_prism_clear_002
+Before Ludo drops you into Outpost IV—Bleached Sanctuary—let me swap your dark-gallery visor tint for high-key alabaster baffles. #speaker:gaffer #line:hub3_solis_prism_clear_003
+* [Install high-key alabaster baffles #line:hub3_solis_prism_clear_004]
+    Fit the white-space filters so the Bleached Sanctuary glare does not wash out my HUD. #speaker:k04 #line:hub3_solis_prism_clear_005
+    ~ bump(trust_gaffer, 2)
+    ~ learn(2)
+    Filters locked. Down in Sector Four, every floor tile is bright enough to read CAD contours etched straight into the slab. #speaker:gaffer #line:hub3_solis_prism_clear_006
+* [Ask about Chrome Dreadnought's optics #line:hub3_solis_prism_clear_007]
+    What did you pull from Chrome Dreadnought's optical core? #speaker:k04 #line:hub3_solis_prism_clear_008
+    ~ learn(2)
+    Not a combat targeting computer—a precision telemetry recorder. It was measuring your reaction latency while you broke it apart. #speaker:gaffer #line:hub3_solis_prism_clear_009
+* [Head to the Transit Gate #line:hub3_solis_prism_clear_010]
+    Visor calibrated. Moving to Fennimore's gate. #speaker:k04 #line:hub3_solis_prism_clear_011
+    Watch your footing in White Void, K-04. Without dark shadows, depth perception lies until your boots hit the seam. #speaker:gaffer #line:hub3_solis_prism_clear_012
+- -> DONE
+
+=== hub3_ludo_all_zones_clear ===
+Three ultraviolet clearance strips lock steady emerald above the North Gallery Transit Gate as Ludo Fennimore cycles the heavy brass bulkhead pins. #speaker:stage #sfx:clank #line:hub3_ludo_all_zones_clear_001
+Bloom Gallery, Triptych Monolith, Polarized Prism—and Chrome Dreadnought cleared off the optic ledger, Unit K-04. Outpost IV transit is authorized. #speaker:gate #line:hub3_ludo_all_zones_clear_002
+Strange note on the shaft elevation print: the bulkhead wall separating Optic Sanctuary from Bleached Sanctuary measures zero millimetres thick on the structural CAD file. #speaker:gate #line:hub3_ludo_all_zones_clear_003
+* [Accept Outpost IV transit clearance #line:hub3_ludo_all_zones_clear_004]
+    Engage the lift interlock and route me to Bleached Sanctuary. #speaker:k04 #line:hub3_ludo_all_zones_clear_005
+    ~ learn(2)
+    Interlock green. Outpost IV — Bleached Sanctuary — is open for arrival, K-04. #speaker:gate #line:hub3_ludo_all_zones_clear_006
+* [Question the zero-thickness bulkhead #line:hub3_ludo_all_zones_clear_007]
+    ~ noticed_architecture = true
+    ~ learn(3)
+    How does a pressurized lift shaft pass through a wall with zero structural thickness? #speaker:k04 #line:hub3_ludo_all_zones_clear_008
+    Only if the shaft is not moving you through rock at all—just cycling the chamber lighting from black-box gallery to white drafting vellum. #speaker:gate #line:hub3_ludo_all_zones_clear_009
+* [Board the Sector Four lift #line:hub3_ludo_all_zones_clear_010]
+    All Gallery wings clear. Dropping to Outpost IV. #speaker:k04 #line:hub3_ludo_all_zones_clear_011
+    Bulkhead pins retracted. Brace for high-key glare on the other side, Unit. #speaker:gate #line:hub3_ludo_all_zones_clear_012
+- -> DONE
+
+=== hub3_odalys_post_story ===
+The magenta lamps above the Modding Workbench hum at half voltage as Odalys Frame oils a strip of salvaged steel without glancing up at the quiet intercom. #speaker:stage #mood:hush #line:hub3_odalys_post_story_001
+Telemetry loops can collapse or reset, K-04, yet hardened alloy still holds its edge once the gauges go dark. #speaker:proptable #line:hub3_odalys_post_story_002
+Every coupler I fitted onto your left arm came off K-03's frame—and neither of you broke when the pressure peaked. #speaker:proptable #line:hub3_odalys_post_story_003
+* [Check left forearm seams #line:hub3_odalys_post_story_004]
+    Run a final torque check on the salvaged rivets. #speaker:k04 #line:hub3_odalys_post_story_005
+    ~ bump(trust_proptable, 1)
+    ~ learn(1)
+    Three hundred and thirteen rivets locked flush. Not a single seam out of spec. #speaker:proptable #line:hub3_odalys_post_story_006
+* [Ask what she does after the loop #line:hub3_odalys_post_story_007]
+    Will you stay at this bench now that Central's sync went quiet? #speaker:k04 #line:hub3_odalys_post_story_008
+    ~ learn(1)
+    Tools are mine, vice is bolted down, and nobody is sending morning manifests anymore. Best shift I have worked in four years. #speaker:proptable #line:hub3_odalys_post_story_009
+* [Leave the workbench #line:hub3_odalys_post_story_010]
+    Frame holds. Keep the drawer locked, Odalys. #speaker:k04 #line:hub3_odalys_post_story_011
+    Always do, Unit. Walk steady across the courtyard. #speaker:proptable #line:hub3_odalys_post_story_012
+- -> DONE
+
+=== hub3_teddy_post_story ===
+Across the South Gallery Telemetry Wall, every analog VU needle rests dead flat against the left pin while condensate ticks softly onto the linoleum. #speaker:stage #mood:hold #line:hub3_teddy_post_story_001
+Hear that, K-04? No twenty-eight-hertz carrier, no synthetic storm stems in the ceiling plenums—just real pump hum and wet boots. #speaker:dubbing #line:hub3_teddy_post_story_002
+First time since induction that the gallery mirrors are only reflecting light instead of logging it. #speaker:dubbing #line:hub3_teddy_post_story_003
+* [Verify the dead uplink #line:hub3_teddy_post_story_004]
+    Confirm the fiber trunk to Spire Central reads zero carrier. #speaker:k04 #line:hub3_teddy_post_story_005
+    ~ bump(trust_dubbing, 1)
+    ~ learn(1)
+    Flat zero across every channel. Whatever sat on the other end of the meter stopped polling. #speaker:dubbing #line:hub3_teddy_post_story_006
+* [Ask about the offline boot reel #line:hub3_teddy_post_story_007]
+    Still keeping that off-grid tape spool inside your boot heel? #speaker:k04 #line:hub3_teddy_post_story_008
+    ~ learn(1)
+    Right where I left it. Good to keep one honest recording in case the condensers ever spin back up. #speaker:dubbing #line:hub3_teddy_post_story_009
+* [Step back into the gallery #line:hub3_teddy_post_story_010]
+    Signal clear. Enjoy the quiet, Teddy. #speaker:k04 #line:hub3_teddy_post_story_011
+    Quiet is the cleanest mix I have ever run, Unit. #speaker:dubbing #line:hub3_teddy_post_story_012
+- -> DONE
