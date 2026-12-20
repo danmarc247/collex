@@ -332,6 +332,15 @@ const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
     reducedMotionSafe: true,
     tags: Object.freeze(['orbital', 'glitch', 'transition', 'floor', 'descent', 'no_backtrack']),
   }),
+  Object.freeze({
+    id: 'zone_tension_climax',
+    label: 'Zone Tension Climax',
+    category: 'environment_fx',
+    mode: 'trigger',
+    description: 'Boss Climax power-dip and vignette tension pulse across active sector lighting.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['environment', 'tension', 'boss', 'climax', 'power_dip', 'vignette']),
+  }),
 ];
 
 export const VFX_REGISTRY: readonly VfxEntry[] = Object.freeze([

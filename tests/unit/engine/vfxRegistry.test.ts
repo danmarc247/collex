@@ -28,7 +28,13 @@ const EXPECTED_CORE_IDS_BY_CATEGORY: Readonly<
   boss_telegraph: ['boss_slam_ring', 'boss_cone_sweep', 'boss_molten_hazard', 'boss_summon_beacon'],
   locomotion_fx: ['dodge_afterimage_burst', 'sprint_gate_laser'],
   hub_vfx: ['hub_tactical_hologram', 'hub_calibration_spark', 'hub_debrief_beacon', 'hub_rig_inspection_pad'],
-  environment_fx: ['hub_skylight_rain', 'hub_steam_vents', 'fluorescent_flicker_surge'],
+  environment_fx: [
+    'hub_skylight_rain',
+    'hub_steam_vents',
+    'fluorescent_flicker_surge',
+    'floor_descent_transition',
+    'zone_tension_climax',
+  ],
 };
 
 describe('VFX Debug Registry', () => {
@@ -122,6 +128,18 @@ describe('VFX Debug Registry', () => {
     const burn = getVfxEntry('ailment_burn_glow');
     expect(burn?.category).toBe('ailment_glow');
     expect(burn?.label).toContain('Burn');
+
+    const descent = getVfxEntry('floor_descent_transition');
+    expect(descent).toBeDefined();
+    expect(descent?.category).toBe('environment_fx');
+    expect(descent?.mode).toBe('trigger');
+
+    const climax = getVfxEntry('zone_tension_climax');
+    expect(climax).toBeDefined();
+    expect(climax?.category).toBe('environment_fx');
+    expect(climax?.mode).toBe('trigger');
+    expect(climax?.reducedMotionSafe).toBe(true);
+    expect(climax?.tags).toEqual(['environment', 'tension', 'boss', 'climax', 'power_dip', 'vignette']);
 
     expect(searchVfxEntries('')).toEqual(VFX_REGISTRY);
     expect(searchVfxEntries('   ', 'ailment_glow')).toEqual(listVfxByCategory('ailment_glow'));

@@ -128,15 +128,16 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
 
   // Overlay state kept by the HUD via XState v5 overlay machine.
   const overlay = createOverlayController();
+  const ac = new AbortController();
   let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
   let handleDocClick: ((e: Event) => void) | null = null;
   const onWindowKeyDown = (e: KeyboardEvent) => handleKeyDown?.(e);
   const onDocumentClick = (e: Event) => handleDocClick?.(e);
 
   // Register HUD capture listeners before sub-widgets so unified Escape / backdrop routing runs first.
-  window.addEventListener('keydown', onWindowKeyDown, true);
+  window.addEventListener('keydown', onWindowKeyDown, { capture: true, signal: ac.signal });
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('click', onDocumentClick, true);
+    document.addEventListener('click', onDocumentClick, { capture: true, signal: ac.signal });
   }
 
   let dismissActiveOverlay: (reason: 'escape' | 'backdrop') => void = () => {};
@@ -608,7 +609,12 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       unsubscribeOverlay();
       overlay.dispose();
       backdrop.dispose();
-      window.removeEventListener('keydown', onWindowKeyDown, true);
+      ac.abort();
+      handleKeyDown = null;
+      handleDocClick = null;
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('keydown', onWindowKeyDown, true);
+      }
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('click', onDocumentClick, true);
       }

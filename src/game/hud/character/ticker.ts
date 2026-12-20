@@ -23,6 +23,8 @@ export interface Ticker {
   setPaused(paused: boolean): void;
   /** True while an animation frame is requested (test hook). */
   pending(): boolean;
+  /** Cancel pending frames and detach document listeners. */
+  dispose?(): void;
 }
 
 function isDocumentHidden(): boolean {
@@ -30,11 +32,13 @@ function isDocumentHidden(): boolean {
   return document.hidden === true || document.visibilityState === 'hidden';
 }
 
-export function createTicker(root: HTMLElement): Ticker {
+export function createTicker(root: HTMLElement): Ticker & { dispose(): void } {
   const jobs = new Map<string, Job>();
+  const ac = new AbortController();
   let raf = 0;
   let open = false;
   let paused = false;
+  let disposed = false;
   let docHidden = isDocumentHidden();
   let lastNow = -1;
 
@@ -69,6 +73,7 @@ export function createTicker(root: HTMLElement): Ticker {
   const frame = (now: number) => {
     raf = 0;
     lastNow = now;
+    if (disposed) return;
     if (!open) {
       finishAll();
       mark();
@@ -93,6 +98,7 @@ export function createTicker(root: HTMLElement): Ticker {
   };
 
   const syncPause = () => {
+    if (disposed) return;
     if (isPaused()) {
       cancelRaf();
       pauseJobs();
@@ -103,15 +109,19 @@ export function createTicker(root: HTMLElement): Ticker {
     }
   };
 
+  const onVisibilityChange = () => {
+    if (disposed || ac.signal.aborted) return;
+    docHidden = isDocumentHidden();
+    syncPause();
+  };
+
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('visibilitychange', () => {
-      docHidden = isDocumentHidden();
-      syncPause();
-    });
+    document.addEventListener('visibilitychange', onVisibilityChange, { signal: ac.signal });
   }
 
   return {
     run(key, interp, apply, ms = 420) {
+      if (disposed) return;
       if (!open || isReducedMotion(root)) {
         jobs.delete(key);
         apply(interp(1));
@@ -129,6 +139,7 @@ export function createTicker(root: HTMLElement): Ticker {
       mark();
     },
     setOpen(o) {
+      if (disposed) return;
       open = o;
       docHidden = isDocumentHidden();
       if (!o) {
@@ -141,9 +152,22 @@ export function createTicker(root: HTMLElement): Ticker {
       }
     },
     setPaused(p) {
+      if (disposed) return;
       paused = p;
       syncPause();
     },
     pending: () => raf !== 0,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      open = false;
+      cancelRaf();
+      jobs.clear();
+      mark();
+      ac.abort();
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
+    },
   };
 }
