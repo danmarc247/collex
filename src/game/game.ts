@@ -13,11 +13,17 @@ import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { worldToHex } from '../sim/hex';
-import type { Zone } from '../sim/level/schema';
+import type { StationKind, Zone } from '../sim/level/schema';
+import {
+  type HubOperatorId,
+  type HubStationActivity,
+  resolveOperatorInteraction,
+} from '../sim/npc/hubInteractionRouter';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
+import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
 import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
@@ -25,6 +31,7 @@ import { createCollapseController } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
+import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
@@ -187,7 +194,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         flow.send({ type: 'RESPAWN' });
       } else flow.send({ type: 'TITLE' });
     },
-    openStation: (station) => store.setState({ openStation: station }),
+    openStation: (station) => {
+      if (station === null) shortcutOpenedStation = null;
+      store.setState({ openStation: station });
+    },
     toggleInventory: (open) => hud.toggleInventory(open),
     settings(patch) {
       settings = { ...settings, ...patch };
@@ -287,6 +297,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let godMode = false;
   let decayOverride: number | null = null;
   let lastTime = performance.now();
+  let shortcutOpenedStation: StationKind | null = null;
+  let pendingOperatorFallback: { station: HubOperatorId; fromShortcut: boolean } | null = null;
+  let hadActiveConversation = false;
+  let activeProvingMode: ProvingMode = sim.provingBay?.mode ?? 'single_standin';
+  const seenBeatIds = new Set<string>(save?.seenBeatIds ?? []);
+  const clearedZones = new Set<string>(save?.sectorProgress?.clearedZones ?? []);
   rig.snap(focus.x, focus.z);
 
   const run = () => sim.world.get(Run);
@@ -336,6 +352,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     for (const e of sim.events) {
       frameEvents.push(e);
       if (e.type === 'level') {
+        if (e.scene === 'hub') {
+          activeProvingMode = sim.provingBay?.mode ?? 'single_standin';
+        } else {
+          shortcutOpenedStation = null;
+          pendingOperatorFallback = null;
+        }
         fadeGoal = 1;
         pipeline.controls.fade = 1;
         void buildViews();
@@ -346,13 +368,140 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     a.interact = false;
   }
 
+  const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = {
+    shop_merchant: 'merchant',
+    bench_calibration: 'gaffer',
+    board_bounties: 'supervisor',
+  };
+  const SECTOR1_ZONES_BY_CLEAR_COUNT = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+
+  const isHubOperator = (station: StationKind): station is HubOperatorId =>
+    station === 'merchant' || station === 'gaffer' || station === 'supervisor';
+
+  function syncClearedZonesFromRun(): void {
+    const clearedCount = run()?.sectorsCleared ?? 0;
+    for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
+      const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
+      if (zoneId) clearedZones.add(zoneId);
+    }
+  }
+
+  function openStationPanel(station: StationKind, openedByShortcut: boolean): void {
+    shortcutOpenedStation = openedByShortcut ? station : null;
+    store.setState({ openStation: station });
+    audio?.ui('open');
+  }
+
+  /**
+   * Routes Hub operator interactions through `hubInteractionRouter` so unread Ink
+   * dialogue plays first and seamlessly hands off to the operator's station activity,
+   * while non-operator stations open directly.
+   */
+  function openHubStation(station: StationKind, openedByShortcut: boolean): void {
+    if (sim.level.theme === 'hub' && isHubOperator(station)) {
+      syncClearedZonesFromRun();
+      const resolution = resolveOperatorInteraction(station, {
+        seenBeatIds,
+        clearedZones,
+        deaths: run()?.deaths ?? 0,
+      });
+      if (resolution.mode === 'dialogue') {
+        seenBeatIds.add(resolution.beat.id);
+        const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
+        for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
+        if (modules.narrator?.conversation?.()) {
+          pendingOperatorFallback = { station: fallbackStation, fromShortcut: openedByShortcut };
+          audio?.ui('open');
+        } else {
+          pendingOperatorFallback = null;
+          openStationPanel(fallbackStation, openedByShortcut);
+        }
+        return;
+      }
+      const activityStation = ACTIVITY_TO_STATION[resolution.activity];
+      pendingOperatorFallback = null;
+      openStationPanel(activityStation, openedByShortcut);
+      return;
+    }
+
+    pendingOperatorFallback = null;
+    openStationPanel(station, openedByShortcut);
+    for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
+  }
+
+  const hubShortcutAc = new AbortController();
+  const hubShortcuts = createHubShortcutRegistry({
+    isHubActive: () => sim.level.theme === 'hub',
+    isInputCaptured: () => hud.capturesInput() || flow.state !== 'playing',
+    onTrigger: (target: HubShortcutTarget) => {
+      switch (target) {
+        case 'merchant':
+          openHubStation('merchant', true);
+          break;
+        case 'gaffer':
+          openHubStation('gaffer', true);
+          break;
+        case 'supervisor':
+          openHubStation('supervisor', true);
+          break;
+        case 'stash':
+          pendingOperatorFallback = null;
+          openStationPanel('merchant', true);
+          break;
+        case 'proving_bay': {
+          const idx = PROVING_MODES.indexOf(activeProvingMode);
+          const nextMode: ProvingMode = PROVING_MODES[(idx + 1) % PROVING_MODES.length] ?? 'single_standin';
+          activeProvingMode = nextMode;
+          pending.push({ type: 'proving_mode', mode: nextMode });
+          audio?.ui('tab');
+          break;
+        }
+        default:
+          break;
+      }
+    },
+  });
+  hubShortcuts.register({
+    id: 'hub-merchant',
+    label: 'Pell Hargreave / Vendor',
+    code: 'KeyV',
+    target: 'merchant',
+  });
+  hubShortcuts.register({
+    id: 'hub-gaffer',
+    label: 'Dr. Maren Solis / Calibration',
+    code: 'KeyC',
+    target: 'gaffer',
+  });
+  hubShortcuts.register({
+    id: 'hub-supervisor',
+    label: 'Vesper Kroll / Bounties',
+    code: 'KeyB',
+    target: 'supervisor',
+  });
+  hubShortcuts.register({
+    id: 'hub-stash',
+    label: 'Stash Locker',
+    code: 'KeyT',
+    target: 'stash',
+  });
+  hubShortcuts.register({
+    id: 'hub-proving-bay',
+    label: 'Proving Bay Mode Cycle',
+    code: 'KeyP',
+    target: 'proving_bay',
+  });
+  const onHubShortcutKey = (e: KeyboardEvent): void => {
+    if (e.defaultPrevented || e.repeat) return;
+    hubShortcuts.handleKeyDown(e);
+  };
+  window.addEventListener('keydown', onHubShortcutKey, { signal: hubShortcutAc.signal });
+
   /** Interact next to a vendor opens its panel; anything else is left to the simulation. */
   function openNearStation(): boolean {
     const near = run()?.nearStation ?? '';
     if (near === '' || near === 'exit') return false;
-    store.setState({ openStation: near });
-    audio?.ui('open');
-    for (const l of modules.narrator?.greet(sim, near) ?? []) sync.bark(l.speaker, l.line);
+    openHubStation(near, false);
     return true;
   }
 
@@ -623,12 +772,33 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const patch = sync.build(sim, events, rig, p, viewportSize, dt);
     if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
     const curOpenStation = store.getState().openStation;
-    if (r && curOpenStation && (r.scene !== 'hub' || r.nearStation !== curOpenStation)) {
+    if (curOpenStation === null) shortcutOpenedStation = null;
+    if (
+      r &&
+      curOpenStation &&
+      (r.scene !== 'hub' || (shortcutOpenedStation !== curOpenStation && r.nearStation !== curOpenStation))
+    ) {
       patch.openStation = null;
+      shortcutOpenedStation = null;
     } else delete patch.openStation;
     patch.flow = flow.state;
     patch.decay = decay;
-    patch.conversation = modules.narrator?.conversation?.() ?? null;
+    const activeConversation = modules.narrator?.conversation?.() ?? null;
+    if (activeConversation !== null) {
+      hadActiveConversation = true;
+    } else if (hadActiveConversation) {
+      hadActiveConversation = false;
+      if (pendingOperatorFallback !== null) {
+        const next = pendingOperatorFallback;
+        pendingOperatorFallback = null;
+        if (r?.scene === 'hub') {
+          shortcutOpenedStation = next.fromShortcut ? next.station : null;
+          patch.openStation = next.station;
+          audio?.ui('open');
+        }
+      }
+    }
+    patch.conversation = activeConversation;
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);
@@ -712,7 +882,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function persist(): void {
     sinceSave = 0;
     if (testMode) return;
-    void storeSave(toSave(sim));
+    void storeSave(seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
     const story = modules.narrator?.save();
     if (story) void storeStory(story);
   }
@@ -852,6 +1022,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       offBurst();
       offStats();
       offInspector();
+      hubShortcutAc.abort();
+      hubShortcuts.dispose();
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       quarksFx.dispose();
