@@ -316,16 +316,45 @@ export function createFloats(): Part {
   };
 }
 
-export function createLoot(): Part {
-  const el = h('div', { class: 'loot-labels', 'aria-hidden': 'true' });
-  const refs = new WeakMap<HTMLElement, { pips: HTMLElement; name: HTMLElement }>();
+interface LootNodeRefs {
+  pips: HTMLElement;
+  name: HTMLElement;
+  hint: HTMLElement;
+  id: number;
+  worldX?: number;
+  worldZ?: number;
+}
+
+export function createLoot(
+  onPickup?: (dropEntityId: number, worldX?: number, worldZ?: number) => void,
+): Part {
+  const el = h('div', { class: 'loot-labels' });
+  const refs = new WeakMap<HTMLElement, LootNodeRefs>();
   const pool = new Pool<LootLabel>(
     el,
     () => {
       const pips = h('span', { class: 'loot-pips' });
       const name = h('span', { class: 'loot-name' });
-      const node = h('div', { class: 'loot' }, pips, name);
-      refs.set(node, { pips, name });
+      const hint = h('span', { class: 'loot-hint', text: '[E]' });
+      const node = h(
+        'button',
+        { type: 'button', class: 'loot', 'data-testid': 'loot-label' },
+        pips,
+        name,
+        hint,
+      );
+      const ref: LootNodeRefs = { pips, name, hint, id: -1 };
+      refs.set(node, ref);
+      node.addEventListener('pointerdown', (e) => {
+        e.stopPropagation?.();
+      });
+      node.addEventListener('click', (e) => {
+        e.stopPropagation?.();
+        const cur = refs.get(node);
+        if (cur && cur.id >= 0) {
+          onPickup?.(cur.id, cur.worldX, cur.worldZ);
+        }
+      });
       return node;
     },
     (node, l) => {
@@ -333,9 +362,13 @@ export function createLoot(): Part {
       const color = cssColor(TIER_COLORS[tier]);
       const r = refs.get(node);
       if (r) {
+        r.id = l.id;
+        r.worldX = l.worldX;
+        r.worldZ = l.worldZ;
         setText(r.pips, tierPips(tier).replaceAll('○', ''));
         setText(r.name, `${l.name} (${TIER_NAMES[tier]})`);
       }
+      setAttr(node, 'data-drop-id', String(l.id));
       setStyle(node, 'color', color);
       setStyle(node, 'transform', `translate(${Math.round(l.x)}px, ${Math.round(l.y)}px)`);
       setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');

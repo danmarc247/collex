@@ -66,11 +66,26 @@ export const STAGE_MARKS = {
 export const STR = {
   title: {
     name: 'COLLEX',
+    campaignSubtitle: 'CAMPAIGN // THE LEGEND TO COME',
+    outpostBadge: 'OUTPOST-04 // PROJECTION SANCTUARY',
     tagline: 'SECTOR ZERO // AUTONOMOUS FIELD DIRECTIVE',
-    deploy: 'DEPLOY TO ZONE',
-    start: 'ENTER OUTPOST-04',
+    startPrologue: 'BEGIN PROLOGUE // START CAMPAIGN',
+    continueCampaign: 'CONTINUE CAMPAIGN // ENTER OUTPOST-04',
+    deploy: 'QUICK DEPLOY // SECTOR I',
+    start: 'BEGIN PROLOGUE // START CAMPAIGN',
     settings: 'SETTINGS',
     hint: 'LMB move / attack · RMB or Shift+LMB attack · WASD move · Space dodge · Tab debug',
+  },
+  prologue: {
+    stepLabel: (stepNum: number, total: number) => `PROLOGUE // STEP ${stepNum} OF ${total}`,
+    finalLabel: 'PROLOGUE // FINAL OBJECTIVE',
+    skip: '[SKIP TUTORIAL]',
+    moveHeadline: 'MOVE — WASD or Left-Click',
+    dashHeadline: 'DASH — Press Space',
+    combatHeadline: (defeated: number, total: number) =>
+      `COMBAT — Defeat ${total} Training Drones (${defeated}/${total})`,
+    gearHeadline: 'GEAR — Click or Press [E] to Pick Up & Equip',
+    enterHubHeadline: 'ENTER OUTPOST-04',
   },
   pause: {
     heading: 'SYSTEM PAUSED',

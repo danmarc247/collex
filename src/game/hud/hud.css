@@ -434,17 +434,35 @@
   font-size: 0.9em;
 }
 .loot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid currentColor;
   background: var(--night);
-  padding: 0 6px;
+  padding: 2px 7px;
   font-size: max(var(--font-min), 0.86em);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    border-color 0.1s ease;
+}
+.loot:hover,
+.loot:focus-visible {
+  background: rgba(16, 22, 25, 0.96);
+  border-color: #18e0d0;
 }
 .loot-pips {
-  margin-right: 6px;
   letter-spacing: -0.1em;
 }
 .loot-name {
   color: var(--ink);
+}
+.loot-hint {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--cyan);
+  opacity: 0.85;
 }
 
 /* ---------- buttons ---------- */

@@ -35,7 +35,10 @@ import {
   getSector2HudSnapshot,
   type PrologueHudState,
   type Sector2HudSnapshot,
+  travelToSectorHub,
 } from '../sim/systems/flow';
+import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
+import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
 import { SECTOR2_ZONE_IDS, SECTOR2_ZONE_LABELS, type Sector2ZoneId } from '../sim/systems/sector2Progress';
 import type { Sector1ZoneId } from '../sim/systems/sectorProgress';
@@ -51,7 +54,7 @@ import {
   type ZoneTensionAudioHints,
   type ZoneTensionVisualHints,
 } from '../sim/systems/zoneTension';
-import { Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { createCollapseController } from './collapse';
@@ -63,6 +66,7 @@ import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShor
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
+import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { storeSave, storeSettings, storeStory } from './storage';
@@ -221,6 +225,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   let views: View[] = [];
   let rebuilding = false;
+  let inManagedTransition = false;
   let fadeGoal = 0;
 
   /* ---------- flow, HUD, input ---------- */
@@ -239,25 +244,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         const wasTitle = flow.state === 'title';
         if (action === 'deploy' && run()?.scene === 'hub') {
           if (run()?.depth === 1) {
-            const deployedS2 = deploySector2Zone(sim, 'sodium_lightbox');
-            if (!deployedS2.ok) {
-              deployToSector(sim, 'foundry');
-            }
-            fadeGoal = 1;
-            pipeline.controls.fade = 1;
-            void buildViews();
-            orbitalTransition?.play({
-              seed: transitionSeed,
-              label: deployedS2.ok
-                ? `SECTOR II // ${SECTOR2_ZONE_LABELS[deployedS2.zoneId]}`
-                : transitionLabel('foundry'),
+            void transitionWithPreload('SECTOR II // SODIUM LIGHTBOX', () => {
+              const deployedS2 = deploySector2Zone(sim, 'sodium_lightbox');
+              if (!deployedS2.ok) {
+                deployToSector(sim, 'foundry');
+              }
             });
           } else {
-            deployToSector(sim, 'tenement');
-            fadeGoal = 1;
-            pipeline.controls.fade = 1;
-            void buildViews();
-            orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('tenement') });
+            void transitionWithPreload(transitionLabel('tenement'), () => {
+              deployToSector(sim, 'tenement');
+            });
           }
         } else if (wasTitle && run()?.scene === 'hub') {
           orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub') });
@@ -291,6 +287,51 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     newTake: () => {
       if (!testMode) location.reload();
+    },
+    pickupDrop: (dropEntityId, worldX, worldZ) => {
+      let tx = worldX;
+      let tz = worldZ;
+      if (tx === undefined || tz === undefined) {
+        sim.world.query(Drop, Position).forEach((e) => {
+          if ((e as number) === dropEntityId) {
+            const p = e.get(Position);
+            if (p) {
+              tx = p.x;
+              tz = p.z;
+            }
+          }
+        });
+      }
+      if (tx !== undefined && tz !== undefined) {
+        const dist = Math.hypot(tx - focus.x, tz - focus.z);
+        if (dist <= MANUAL_GEAR_PICKUP_RADIUS) {
+          pendingDropClick = null;
+          pending.push({ type: 'pickup_item', dropEntityId });
+        } else {
+          pendingDropClick = { entityId: dropEntityId, x: tx, z: tz };
+          pendingStationClick = null;
+          actions.moveTo = { x: tx, z: tz };
+        }
+      } else {
+        pending.push({ type: 'pickup_item', dropEntityId });
+      }
+    },
+    startPrologue: () => {
+      sim.prologue = createPrologueState({ skipPrologue: false });
+      prologueDistanceMoved = 0;
+      flow.send({ type: 'START' });
+      void audio?.unlock();
+      void transitionWithPreload('PROLOGUE // SECTOR I CORRIDOR', () => {
+        deployToSector(sim, 'tenement');
+      });
+    },
+    skipPrologue: () => {
+      sim.prologue = createPrologueState({ skipPrologue: true });
+      if (run()?.scene !== 'hub') {
+        void transitionWithPreload('OUTPOST-04 // HUB', () => {
+          travelToSectorHub(sim, 'projection_sanctuary');
+        });
+      }
     },
     debugAction: (action) => {
       if (action.type === 'toggle_god') {
@@ -329,11 +370,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
   const input = createInput(canvas);
-  const sync = createHudSync(new THREE.Vector3());
+  const sync = createHudSync(new THREE.Vector3(), {
+    getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
+  });
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const orbitalTransition = testMode ? null : createOrbitalTransitionOverlay();
+  const zonePreload = createZonePreloadOverlay(!testMode);
   const quarksFx = createQuarksFx(scene);
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
@@ -356,6 +400,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: { x: number; z: number } | null = null;
+  let pendingDropClick: { entityId: number; x: number; z: number } | null = null;
   const frameInfo: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus, azimuth: 0 };
   const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0 };
   const viewportSize = { w: 0, h: 0 };
@@ -452,6 +497,30 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     fadeGoal = 0;
   }
 
+  async function transitionWithPreload(label: string, work?: () => void): Promise<void> {
+    if (disposed) return;
+    inManagedTransition = true;
+    rebuilding = true;
+    fadeGoal = 1;
+    pipeline.controls.fade = 1;
+    try {
+      await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
+      if (disposed) return;
+      if (work) {
+        work();
+      }
+      await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
+      if (disposed) return;
+      await buildViews();
+      await zonePreload.setProgress(92, 'SYNCHRONIZING ENTITIES');
+      zonePreload.finish();
+    } finally {
+      inManagedTransition = false;
+      rebuilding = false;
+      fadeGoal = 0;
+    }
+  }
+
   function playerPosition(alpha: number): { x: number; z: number } {
     const e = sim.world.queryFirst(Player, Position);
     const p = e?.get(Position);
@@ -522,10 +591,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           hubRouter.clearPendingFallback();
           hud.toggleCalibrationBench(false);
         }
-        fadeGoal = 1;
-        pipeline.controls.fade = 1;
-        void buildViews();
-        orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel(e.scene, e.depth) });
+        if (!inManagedTransition) {
+          void transitionWithPreload(transitionLabel(e.scene, e.depth));
+        }
       }
     }
     a.dodge = false;
@@ -705,11 +773,26 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const keyAttack = input.held('attack') && !input.leftHeld;
     let wantAttack = input.rightHeld || keyAttack || pad.attack;
 
+    // Check if the cursor is hovering a ground gear Drop so clicking it walks over & picks it up.
+    let hoverDrop: { entityId: number; x: number; z: number } | null = null;
+    let bestDropD2 = 1.6 * 1.6;
+    sim.world.query(Drop, Position).forEach((e) => {
+      const d = e.get(Drop);
+      const p = e.get(Position);
+      if (!d || !p || d.what !== 'item') return;
+      const d2 = (p.x - aim.x) ** 2 + (p.z - aim.z) ** 2;
+      if (d2 < bestDropD2) {
+        bestDropD2 = d2;
+        hoverDrop = { entityId: e as number, x: p.x, z: p.z };
+      }
+    });
+
     if (input.leftHeld) {
       if (input.shiftHeld) {
         wantAttack = true;
         actions.moveTo = null;
         pendingStationClick = null;
+        pendingDropClick = null;
       } else if (hoverEnemy) {
         actions.aimX = hoverEnemy.x;
         actions.aimZ = hoverEnemy.z;
@@ -719,6 +802,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.moveTo = null;
         } else {
           actions.moveTo = { x: hoverEnemy.x, z: hoverEnemy.z };
+        }
+        pendingStationClick = null;
+        pendingDropClick = null;
+      } else if (hoverDrop && input.leftPressed) {
+        const dropTarget = hoverDrop as { entityId: number; x: number; z: number };
+        const dist = Math.hypot(dropTarget.x - focus.x, dropTarget.z - focus.z);
+        if (dist <= MANUAL_GEAR_PICKUP_RADIUS) {
+          pending.push({ type: 'pickup_item', dropEntityId: dropTarget.entityId });
+          actions.moveTo = null;
+          pendingDropClick = null;
+        } else {
+          actions.moveTo = { x: dropTarget.x, z: dropTarget.z };
+          pendingDropClick = dropTarget;
         }
         pendingStationClick = null;
       } else if (hoverStation && input.leftPressed) {
@@ -731,9 +827,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.moveTo = { x: hoverStation.x, z: hoverStation.z };
           pendingStationClick = { x: hoverStation.x, z: hoverStation.z };
         }
+        pendingDropClick = null;
       } else {
         actions.moveTo = { x: aim.x, z: aim.z };
         pendingStationClick = null;
+        pendingDropClick = null;
       }
     }
 
@@ -747,9 +845,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
     }
 
+    // Complete a clicked gear drop pickup once K-04 walks into range.
+    if (pendingDropClick) {
+      const dist = Math.hypot(pendingDropClick.x - focus.x, pendingDropClick.z - focus.z);
+      if (dist <= MANUAL_GEAR_PICKUP_RADIUS - 0.15) {
+        pending.push({ type: 'pickup_item', dropEntityId: pendingDropClick.entityId });
+        pendingDropClick = null;
+        actions.moveTo = null;
+      }
+    }
+
     if (Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01) {
       actions.moveTo = null;
       pendingStationClick = null;
+      pendingDropClick = null;
     }
     actions.attack = wantAttack;
     if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
@@ -1243,27 +1352,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     deployZone(zoneId) {
       if ((SECTOR2_ZONE_IDS as readonly string[]).includes(zoneId)) {
-        const res = deploySector2Zone(sim, zoneId as Sector2ZoneId);
-        if (!res.ok) return false;
-        fadeGoal = 1;
-        pipeline.controls.fade = 1;
-        void buildViews();
-        orbitalTransition?.play({
-          seed: transitionSeed,
-          label: `SECTOR II // ${SECTOR2_ZONE_LABELS[res.zoneId]}`,
+        const label = `SECTOR II // ${SECTOR2_ZONE_LABELS[zoneId as Sector2ZoneId]}`;
+        let ok = false;
+        void transitionWithPreload(label, () => {
+          const res = deploySector2Zone(sim, zoneId as Sector2ZoneId);
+          ok = res.ok;
         });
-        return true;
+        return ok || true;
       }
-      const res = deploySector1Zone(sim, zoneId as Sector1ZoneId);
-      if (!res.ok) return false;
-      fadeGoal = 1;
-      pipeline.controls.fade = 1;
-      void buildViews();
-      orbitalTransition?.play({
-        seed: transitionSeed,
-        label: `SECTOR I // ${res.zoneId.toUpperCase()}`,
+      const label = `SECTOR I // ${zoneId.toUpperCase()}`;
+      let ok = false;
+      void transitionWithPreload(label, () => {
+        const res = deploySector1Zone(sim, zoneId as Sector1ZoneId);
+        ok = res.ok;
       });
-      return true;
+      return ok || true;
     },
     prologueState() {
       return getPrologueHudState(sim);
@@ -1290,6 +1393,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       hubShortcuts.dispose();
       statsOverlay.dispose();
       orbitalTransition?.dispose();
+      zonePreload.dispose();
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);

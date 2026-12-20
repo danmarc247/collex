@@ -7,6 +7,7 @@ import {
 } from '../../sim/systems/chassisProfiles';
 import {
   type CharacterRosterState,
+  type CharacterSlot,
   createCharacterInSlot,
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
@@ -70,7 +71,17 @@ function bindMenuKeyboard(dialogEl: HTMLElement): void {
   });
 }
 
-export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => void) {
+/** True when the active operative slot has not yet progressed past a fresh Lv 1 start. */
+export function isFreshOperativeSlot(slot: CharacterSlot | null): boolean {
+  if (!slot) return true;
+  return slot.unitLevel <= 1 && slot.sectorClearedCount === 0;
+}
+
+type TitleHudIntents = HudIntents & {
+  startPrologue?: () => void;
+};
+
+export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () => void) {
   const dialog = createDialog({
     title: STR.title.name,
     testid: 'title-screen',
@@ -79,33 +90,52 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
   applyStyles(dialog.el, {
     background: '#000000',
+    backgroundColor: 'rgba(5, 6, 8, 0.92)',
+    backdropFilter: 'blur(12px)',
+    width: 'min(720px, calc(100vw - 32px))',
+    maxWidth: '720px',
+    padding: '24px 28px',
     borderColor: '#3A3D45',
     borderTop: '2px solid #FF2442',
     borderBottom: '2px solid #18E0D0',
     boxShadow: 'none',
     color: '#F5F5F7',
+    textAlign: 'left',
   });
 
   const waveGlyph = h('div', { class: 'wave-glyph', 'aria-hidden': 'true' });
   waveGlyph.innerHTML =
-    '<svg viewBox="0 0 96 20" width="64" height="14" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 10 C6 2, 12 2, 16 10 C20 18, 26 18, 30 10 L36 10 L36 3 L48 3 L48 17 L60 17 L60 10 L68 10 L76 3 L84 17 L92 10"/></svg>';
+    '<svg viewBox="0 0 96 20" width="56" height="12" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 10 C6 2, 12 2, 16 10 C20 18, 26 18, 30 10 L36 10 L36 3 L48 3 L48 17 L60 17 L60 10 L68 10 L76 3 L84 17 L92 10"/></svg>';
+  applyStyles(waveGlyph, {
+    color: '#18E0D0',
+    display: 'inline-flex',
+    alignItems: 'center',
+  });
 
   const outpostBadge = h('span', {
     class: 'title-outpost-pill',
     'data-testid': 'title-outpost-badge',
-    text: 'OUTPOST-04 // PROJECTION SANCTUARY',
+    text: STR.title.outpostBadge,
   });
   applyStyles(outpostBadge, {
     display: 'inline-block',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.625rem',
+    fontSize: '0.6875rem',
     fontWeight: '500',
     letterSpacing: '0.16em',
     textTransform: 'uppercase',
-    color: '#000000',
+    color: '#050608',
     background: '#F5F5F7',
     padding: '2px 8px',
-    marginBottom: '10px',
+  });
+
+  const metaRow = h('div', { class: 'title-meta-row' }, waveGlyph, outpostBadge);
+  applyStyles(metaRow, {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '10px',
+    width: '100%',
   });
 
   const logo = h('h1', { class: 'logo', id: 'dlg-title', text: STR.title.name });
@@ -113,21 +143,17 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     fontFamily: '"Bodoni Moda", "Didot", Georgia, serif',
     fontWeight: '400',
     letterSpacing: '0.18em',
+    paddingLeft: '0',
+    margin: '4px 0 0',
+    lineHeight: '1.05',
     color: '#F5F5F7',
-    textShadow: 'none',
-  });
-
-  const tagline = h('p', { class: 'tagline', text: STR.title.tagline });
-  applyStyles(tagline, {
-    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    color: '#8C8C94',
     textShadow: 'none',
   });
 
   const campaignSubtitle = h('p', {
     class: 'title-campaign-subtitle',
     'data-testid': 'title-campaign-subtitle',
-    text: 'CAMPAIGN // THE LEGEND TO COME',
+    text: STR.title.campaignSubtitle,
   });
   applyStyles(campaignSubtitle, {
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
@@ -136,11 +162,135 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     letterSpacing: '0.18em',
     textTransform: 'uppercase',
     color: '#18E0D0',
-    margin: '6px 0 0',
+    margin: '4px 0 0',
   });
 
-  dialog.header.replaceChildren(waveGlyph, outpostBadge, logo, tagline, campaignSubtitle);
+  const tagline = h('p', { class: 'tagline', text: STR.title.tagline });
+  applyStyles(tagline, {
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    letterSpacing: '0.12em',
+    color: '#8C8C94',
+    textShadow: 'none',
+    margin: '2px 0 0',
+  });
+
+  applyStyles(dialog.header, {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '4px',
+    padding: '0 0 16px',
+    background: 'transparent',
+    borderBottom: '1px solid #262930',
+    width: '100%',
+  });
+  dialog.header.replaceChildren(metaRow, logo, campaignSubtitle, tagline);
   dialog.el.setAttribute('aria-labelledby', 'dlg-title');
+
+  applyStyles(dialog.body, {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: '16px',
+    padding: '16px 0 0',
+    width: '100%',
+  });
+
+  let activeSlot: CharacterSlot | null = getActiveSlot(loadRoster());
+
+  const deployBtn = ui.button(STR.title.deploy, () => intents.flow('deploy'), {
+    key: 'title:deploy',
+    testid: 'title-deploy',
+    cls: 'btn-small',
+  });
+  applyStyles(deployBtn, {
+    order: '2',
+    padding: '9px 14px',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    letterSpacing: '0.1em',
+    background: 'rgba(14, 16, 20, 0.85)',
+    border: '1px solid #3A3D45',
+    color: '#C8CBD2',
+  });
+
+  const startBtn = ui.button(
+    isFreshOperativeSlot(activeSlot) ? STR.title.startPrologue : STR.title.continueCampaign,
+    () => {
+      if (isFreshOperativeSlot(activeSlot) && typeof intents.startPrologue === 'function') {
+        intents.startPrologue();
+      } else {
+        intents.flow('start');
+      }
+    },
+    {
+      key: 'title:start',
+      testid: 'title-start',
+      cls: 'btn-big',
+    },
+  );
+  applyStyles(startBtn, {
+    order: '1',
+    gridColumn: '1 / -1',
+    width: '100%',
+    padding: '13px 18px',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.875rem',
+    fontWeight: '600',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    background: 'rgba(24, 224, 208, 0.14)',
+    border: '1px solid #18E0D0',
+    color: '#F5F5F7',
+  });
+
+  const settingsBtn = ui.button(STR.title.settings, openSettings, {
+    key: 'title:settings',
+    testid: 'title-settings',
+    cls: 'btn-small',
+    sound: 'open',
+  });
+  applyStyles(settingsBtn, {
+    order: '3',
+    padding: '9px 14px',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    letterSpacing: '0.1em',
+    background: 'rgba(14, 16, 20, 0.85)',
+    border: '1px solid #3A3D45',
+    color: '#C8CBD2',
+  });
+
+  const syncPrimaryCta = (slot: CharacterSlot | null) => {
+    activeSlot = slot;
+    const fresh = isFreshOperativeSlot(slot);
+    setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
+    startBtn.setAttribute('data-launch-mode', fresh ? 'prologue' : 'continue');
+  };
+  syncPrimaryCta(activeSlot);
+
+  const menuButtons = h(
+    'div',
+    { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
+    deployBtn,
+    startBtn,
+    settingsBtn,
+  );
+  applyStyles(menuButtons, {
+    order: '2',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: '10px',
+    width: '100%',
+    minWidth: '0',
+  });
+
+  const rosterSection = createTitleRosterSection(ui, syncPrimaryCta);
+  applyStyles(rosterSection, {
+    order: '1',
+    maxWidth: '100%',
+  });
 
   const bootLines = getOutpostBootLines('projection_sanctuary', BUILD_LABEL);
   const telemetryList = h('ul', {
@@ -151,18 +301,16 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   applyStyles(telemetryList, {
     listStyle: 'none',
     margin: '0',
-    padding: '8px 12px',
-    width: '100%',
-    maxWidth: '420px',
-    background: '#0A0A0C',
-    border: '1px solid #3A3D45',
-    borderLeft: '2px solid #18E0D0',
+    padding: '0',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '4px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.625rem',
-    lineHeight: '1.45',
+    lineHeight: '1.35',
     letterSpacing: '0.08em',
     fontVariantNumeric: 'tabular-nums',
-    color: '#8C8C94',
+    color: '#6E727C',
     textAlign: 'left',
   });
   for (const line of bootLines) {
@@ -175,37 +323,55 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     telemetryList.append(li);
   }
 
-  const rosterSection = createTitleRosterSection(ui);
+  const hintEl = h('p', { class: 'muted small', text: STR.title.hint });
+  applyStyles(hintEl, {
+    margin: '0',
+    fontSize: '0.6875rem',
+    color: '#8C8C94',
+  });
 
-  dialog.body.append(
-    telemetryList,
-    h(
-      'div',
-      { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
-      ui.button(STR.title.deploy, () => intents.flow('deploy'), {
-        key: 'title:deploy',
-        testid: 'title-deploy',
-        cls: 'btn-big',
-      }),
-      ui.button(STR.title.start, () => intents.flow('start'), {
-        key: 'title:start',
-        testid: 'title-start',
-      }),
-      ui.button(STR.title.settings, openSettings, {
-        key: 'title:settings',
-        testid: 'title-settings',
-        sound: 'open',
-      }),
-    ),
-    rosterSection,
-    h('p', { class: 'muted small', text: STR.title.hint }),
-    h('p', { class: 'build-label', 'data-testid': 'build-label', text: BUILD_LABEL }),
-  );
+  const buildLabelEl = h('p', {
+    class: 'build-label',
+    'data-testid': 'build-label',
+    text: BUILD_LABEL,
+  });
+  applyStyles(buildLabelEl, {
+    margin: '0',
+    fontSize: '0.6875rem',
+    color: '#6E727C',
+    whiteSpace: 'nowrap',
+  });
+
+  const metaFooterRow = h('div', { class: 'title-footer-meta' }, hintEl, buildLabelEl);
+  applyStyles(metaFooterRow, {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px 16px',
+    width: '100%',
+  });
+
+  const footer = h('footer', { class: 'title-footer' }, metaFooterRow, telemetryList);
+  applyStyles(footer, {
+    order: '3',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+    paddingTop: '12px',
+    borderTop: '1px solid #22252C',
+    width: '100%',
+  });
+
+  dialog.body.append(menuButtons, rosterSection, footer);
   bindMenuKeyboard(dialog.el);
   return dialog;
 }
 
-function createTitleRosterSection(ui: Ui): HTMLElement {
+function createTitleRosterSection(
+  ui: Ui,
+  onActiveSlotChange?: (slot: CharacterSlot | null) => void,
+): HTMLElement {
   let roster: CharacterRosterState = loadRoster();
   let pendingCreateSlot: number | null = null;
   let pendingDeleteSlot: number | null = null;
@@ -219,13 +385,13 @@ function createTitleRosterSection(ui: Ui): HTMLElement {
   });
   applyStyles(section, {
     width: '100%',
-    maxWidth: '540px',
+    maxWidth: '100%',
     display: 'flex',
     flexDirection: 'column',
-    gap: '8px',
-    background: '#0A0A0C',
-    border: '1px solid #3A3D45',
-    padding: '10px',
+    gap: '10px',
+    background: 'rgba(10, 11, 14, 0.85)',
+    border: '1px solid #2A2E36',
+    padding: '12px 14px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.75rem',
     textAlign: 'left',
@@ -240,6 +406,7 @@ function createTitleRosterSection(ui: Ui): HTMLElement {
         : null;
 
     const active = getActiveSlot(roster);
+    onActiveSlotChange?.(active);
     const activeSummary = active
       ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
       : 'NO UNIT SELECTED';

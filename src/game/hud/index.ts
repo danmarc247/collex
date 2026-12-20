@@ -40,6 +40,7 @@ import { createDead, createPause, createTitle } from './menus';
 import { createMinimap } from './minimap';
 import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
+import { createPrologueBanner } from './prologueBanner';
 import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
@@ -123,6 +124,7 @@ export function initialHudState(): HudState {
     boss: null,
     sectorClearance: null,
     proving: null,
+    prologue: null,
     fps: 0,
   };
 }
@@ -219,7 +221,10 @@ export function createHud(
   const hotbar = createHotbar(intents);
   const floats = createFloats();
   const enemyBars = createEnemyBars();
-  const loot = createLoot();
+  const loot = createLoot((id, wx, wz) => {
+    if (intents.pickupDrop) intents.pickupDrop(id, wx, wz);
+    else intents.command({ type: 'pickup_item', dropEntityId: id });
+  });
   const fps = h('div', { class: 'fps', hidden: true });
 
   const playing = h('div', { class: 'layer-play' });
@@ -228,6 +233,8 @@ export function createHud(
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const sectorClearance = createSectorClearanceHud(tc);
   const bossHud = createBossHud(tc);
+  const prologueBanner = createPrologueBanner(() => intents.skipPrologue?.());
+  tc.append(prologueBanner.el);
   const provingReadout = createProvingReadout();
   setStyle(provingReadout.el, 'position', 'static');
   setStyle(provingReadout.el, 'top', 'auto');
@@ -302,6 +309,7 @@ export function createHud(
     place,
     sectorClearancePart,
     bossHudPart,
+    prologueBanner,
     streak,
     minimap,
     provingPart,

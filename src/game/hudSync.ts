@@ -41,6 +41,7 @@ import {
   getAilmentState,
   summarizeAilments,
 } from '../sim/systems/ailments';
+import { getEnemyLiveState } from '../sim/systems/combat';
 import { getSector1Progress } from '../sim/systems/flow';
 import {
   buildSector1ThreatDossier,
@@ -83,8 +84,9 @@ import {
   Run,
   VendorStock,
 } from '../sim/traits';
-import { ENEMY } from '../sim/tuning';
+import { ENEMY, ENEMY_STATS } from '../sim/tuning';
 import type { CameraRig } from './camera';
+import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from './hud/floats';
 import type { OutpostPanelKind } from './hud/index';
 import {
   createThreatMemory,
@@ -100,7 +102,6 @@ import type { StashPanelViewModel } from './hud/stashPanel';
 import type {
   Bark,
   BossHudState,
-  EnemyBar,
   FloatText,
   HudState,
   LootLabel,
@@ -117,6 +118,10 @@ export const HUD_SYNC = {
   /** Enemies and drops farther than this from the player are left off the minimap, metres. */
   minimapRange: 26,
   maxFloats: 24,
+  /** Candidate cap for projected enemy nameplates before floats.ts priority-culls to 12. */
+  maxEnemyBars: 24,
+  /** Enemy nameplates are projected within this distance, metres (matches MAX_NAMEPLATE_RANGE_M). */
+  enemyBarRange: MAX_NAMEPLATE_RANGE_M,
   maxLootLabels: 14,
   /** Loot labels are shown within this distance, metres. */
   lootLabelRange: 14,
@@ -165,6 +170,7 @@ export interface OutpostHudTarget {
 export interface HudSyncOptions {
   readonly hud?: OutpostHudTarget | null;
   readonly seenBeatIds?: ReadonlySet<string> | readonly string[];
+  readonly getEnemyNameplatesEnabled?: () => boolean;
 }
 
 export interface HudSync {
@@ -539,6 +545,9 @@ export function createHudSync(
     ? hudOrOptions
     : (hudOrOptions?.hud ?? null);
   const optionSeenBeatIds = isOutpostHudTarget(hudOrOptions) ? undefined : hudOrOptions?.seenBeatIds;
+  const optionGetEnemyNameplatesEnabled = isOutpostHudTarget(hudOrOptions)
+    ? undefined
+    : hudOrOptions?.getEnemyNameplatesEnabled;
   const defaultStash = createEmptyStash();
   const defaultPresets = createEmptyLoadouts();
   let lastStashKey: string | null = null;
@@ -560,8 +569,8 @@ export function createHudSync(
   // Reused pools to avoid per-frame GC churn (Collex-mmu).
   const dotsPool: MinimapDot[] = [];
   const dots: MinimapDot[] = [];
-  const enemyBarPool: EnemyBar[] = [];
-  const enemyBars: EnemyBar[] = [];
+  const enemyBarPool: EnemyBarView[] = [];
+  const enemyBars: EnemyBarView[] = [];
   const lootPool: LootLabel[] = [];
   const loot: LootLabel[] = [];
   const livingPool: MinimapThreat[] = [];
@@ -673,11 +682,30 @@ export function createHudSync(
     elite: boolean,
     boss: boolean,
     name: string,
+    spawnLevel: number,
+    distance: number,
+    hasEnergy: boolean,
+    energyPct: number | undefined,
   ) => {
     const idx = enemyBars.length;
     let b = enemyBarPool[idx];
     if (!b) {
-      b = { id, x, y, pct, elite, boss, name };
+      b = {
+        id,
+        x,
+        y,
+        pct,
+        elite,
+        boss,
+        name,
+        level: spawnLevel,
+        spawnLevel,
+        distance,
+        hasEnergy,
+      };
+      if (hasEnergy && energyPct !== undefined) {
+        b.energyPct = energyPct;
+      }
       enemyBarPool[idx] = b;
     } else {
       b.id = id;
@@ -687,15 +715,32 @@ export function createHudSync(
       b.elite = elite;
       b.boss = boss;
       b.name = name;
+      b.level = spawnLevel;
+      b.spawnLevel = spawnLevel;
+      b.distance = distance;
+      b.hasEnergy = hasEnergy;
+      if (hasEnergy && energyPct !== undefined) {
+        b.energyPct = energyPct;
+      } else {
+        delete b.energyPct;
+      }
     }
     enemyBars.push(b);
   };
 
-  const pushLoot = (id: number, x: number, y: number, name: string, tier: number) => {
+  const pushLoot = (
+    id: number,
+    x: number,
+    y: number,
+    name: string,
+    tier: number,
+    worldX?: number,
+    worldZ?: number,
+  ) => {
     const idx = loot.length;
     let l = lootPool[idx];
     if (!l) {
-      l = { id, x, y, name, tier };
+      l = { id, x, y, name, tier, worldX, worldZ };
       lootPool[idx] = l;
     } else {
       l.id = id;
@@ -703,6 +748,8 @@ export function createHudSync(
       l.y = y;
       l.name = name;
       l.tier = tier;
+      l.worldX = worldX;
+      l.worldZ = worldZ;
     }
     loot.push(l);
   };
@@ -922,7 +969,8 @@ export function createHudSync(
 
       enemyBars.length = 0;
       const r2 = HUD_SYNC.minimapRange ** 2;
-      const barR2 = 18 * 18;
+      const barR2 = HUD_SYNC.enemyBarRange ** 2;
+      const nameplatesEnabled = optionGetEnemyNameplatesEnabled ? optionGetEnemyNameplatesEnabled() : true;
       world.query(Enemy, Position, Health).forEach((e) => {
         const E = e.get(Enemy);
         const p = e.get(Position);
@@ -956,25 +1004,52 @@ export function createHudSync(
         if (scanMinimap && (E.elite || boss)) {
           pushLiving(e as number, p.x, p.z, boss ? 'boss' : 'elite');
         }
-        if (!E.awake) return;
         const dx = p.x - focus.x;
         const dz = p.z - focus.z;
         const d2 = dx * dx + dz * dz;
-        if (scanMinimap) {
+        if (E.awake && scanMinimap) {
           pushAwake(E.pack, p.x, p.z);
           if (d2 <= r2) pushDot(p.x, p.z, E.elite ? 'elite' : 'enemy');
         }
-        if (d2 <= barR2 && enemyBars.length < 16 && (boss || E.elite || h.hp < h.max)) {
+        const shouldProjectBoss = boss && (E.awake || d2 <= barR2 || h.hp < h.max);
+        const shouldProjectEnemy =
+          nameplatesEnabled && d2 <= barR2 && enemyBars.length < HUD_SYNC.maxEnemyBars;
+        if (shouldProjectBoss || shouldProjectEnemy) {
           const s = project(rig, p.x, boss ? 3.5 : E.elite ? 2.4 : 2.05, p.z, vp);
-          if (s.ok) {
+          if (s.ok || shouldProjectBoss) {
+            const live = getEnemyLiveState(world, e);
+            const rawLevel = live?.spawnLevel ?? (E.level > 0 ? E.level : run.level);
+            const spawnLevel =
+              typeof rawLevel === 'number' && Number.isFinite(rawLevel) && rawLevel > 0
+                ? Math.max(1, Math.floor(rawLevel))
+                : Math.max(1, Math.floor(run.level));
+            const pct = Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max)) * 100)));
+            const isCaster = E.kind === 'heretic' || E.kind === 'drone';
+            const isShielded = Boolean(
+              live?.affixes.includes('shield_projector') || live?.affixes.includes('arc_capacitor'),
+            );
+            const hasEnergy = boss || isCaster || isShielded;
+            let energyPct: number | undefined;
+            if (hasEnergy) {
+              const maxCooldown = Math.max(1, ENEMY_STATS[E.kind]?.cooldown ?? 60);
+              const cd = Math.max(0, E.attackCooldown);
+              energyPct = Math.max(
+                0,
+                Math.min(100, Math.round((1 - Math.min(cd, maxCooldown) / maxCooldown) * 100)),
+              );
+            }
             pushEnemyBar(
               e as number,
               s.x,
               s.y,
-              Math.max(0, Math.min(100, Math.round((h.hp / Math.max(1, h.max)) * 100))),
+              pct,
               E.elite,
               boss,
               boss ? 'THE UNDERSTUDY' : E.elite ? `ELITE ${E.kind.toUpperCase()}` : E.kind.toUpperCase(),
+              spawnLevel,
+              Math.sqrt(d2),
+              hasEnergy,
+              energyPct,
             );
           }
         }
@@ -990,7 +1065,7 @@ export function createHudSync(
         if (scanMinimap && dist2 <= r2) pushDot(p.x, p.z, 'drop');
         if (d.item && dist2 <= l2 && loot.length < HUD_SYNC.maxLootLabels) {
           const s = project(rig, p.x, 0.9, p.z, vp);
-          if (s.ok) pushLoot(e as number, s.x, s.y, d.item.name, d.item.tier);
+          if (s.ok) pushLoot(e as number, s.x, s.y, d.item.name, d.item.tier, p.x, p.z);
         }
       });
 
@@ -1395,6 +1470,22 @@ export function createHudSync(
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = cachedClearance;
       patchObj.proving = cachedProving;
+      const pr = sim.prologue;
+      patchObj.prologue =
+        pr && !pr.prologueCompleted && pr.step !== 'complete'
+          ? {
+              active: true,
+              step: pr.step,
+              distanceMovedMeters: pr.distanceMovedMeters,
+              dashesTriggered: pr.dashesTriggered,
+              hostilesDefeated: pr.hostilesDefeated,
+              sampleItemSpawned: pr.sampleItemSpawned,
+              sampleItemPickedUp: pr.sampleItemPickedUp,
+              sampleItemEquipped: pr.sampleItemEquipped,
+              outpostGateOpen: pr.outpostGateOpen,
+              prologueCompleted: pr.prologueCompleted,
+            }
+          : null;
       return patchObj;
     },
   };

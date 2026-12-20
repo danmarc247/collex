@@ -1,0 +1,261 @@
+/**
+ * Live Prologue Onboarding Tutorial HUD Banner (`src/game/hud/prologueBanner.ts`).
+ *
+ * Displays a minimal, high-contrast onboarding objective card ONLY while
+ * `prologue.active && !prologue.prologueCompleted` and outside `?test=1`.
+ */
+import {
+  PROLOGUE_DASH_REQUIRED_COUNT,
+  PROLOGUE_MOVE_THRESHOLD_METERS,
+  PROLOGUE_TARGET_HOSTILES,
+} from '../../sim/systems/prologueOnboarding';
+import { h, setAttr, setHidden, setStyle, setText } from './dom';
+import type { Part } from './part';
+import type { HudState, PrologueBannerState } from './state';
+import { STR } from './strings';
+
+export type { PrologueBannerState };
+
+export type PrologueBannerHudState = HudState & {
+  readonly prologue?: PrologueBannerState | null;
+};
+
+export interface PrologueBannerPart extends Part {
+  update(s: PrologueBannerHudState): void;
+  dispose(): void;
+}
+
+const TOTAL_PROLOGUE_STEPS = 4;
+
+function applyStyles(el: HTMLElement, styles: Record<string, string>): void {
+  if (!el.style) return;
+  for (const [key, value] of Object.entries(styles)) {
+    el.style[key as unknown as number] = value;
+  }
+}
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+function isTestMode(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.location?.search === 'string' &&
+    new URLSearchParams(window.location.search).get('test') === '1'
+  );
+}
+
+interface BannerView {
+  readonly stepLabel: string;
+  readonly headline: string;
+  readonly progressPct: number;
+}
+
+function resolveBannerView(prologue: PrologueBannerState): BannerView {
+  switch (prologue.step) {
+    case 'move': {
+      const ratio = clamp01((prologue.distanceMovedMeters ?? 0) / PROLOGUE_MOVE_THRESHOLD_METERS);
+      return {
+        stepLabel: STR.prologue.stepLabel(1, TOTAL_PROLOGUE_STEPS),
+        headline: STR.prologue.moveHeadline,
+        progressPct: Math.round(ratio * 25),
+      };
+    }
+    case 'dash': {
+      const ratio = clamp01((prologue.dashesTriggered ?? 0) / PROLOGUE_DASH_REQUIRED_COUNT);
+      return {
+        stepLabel: STR.prologue.stepLabel(2, TOTAL_PROLOGUE_STEPS),
+        headline: STR.prologue.dashHeadline,
+        progressPct: 25 + Math.round(ratio * 25),
+      };
+    }
+    case 'combat': {
+      const defeated = Math.max(0, Math.min(PROLOGUE_TARGET_HOSTILES, Math.floor(prologue.hostilesDefeated)));
+      const ratio = clamp01(defeated / PROLOGUE_TARGET_HOSTILES);
+      return {
+        stepLabel: STR.prologue.stepLabel(3, TOTAL_PROLOGUE_STEPS),
+        headline: STR.prologue.combatHeadline(defeated, PROLOGUE_TARGET_HOSTILES),
+        progressPct: 50 + Math.round(ratio * 25),
+      };
+    }
+    case 'pickup_and_equip': {
+      const bonus = prologue.sampleItemEquipped ? 25 : prologue.sampleItemPickedUp ? 12 : 0;
+      return {
+        stepLabel: STR.prologue.stepLabel(4, TOTAL_PROLOGUE_STEPS),
+        headline: STR.prologue.gearHeadline,
+        progressPct: 75 + bonus,
+      };
+    }
+    case 'enter_hub':
+      return {
+        stepLabel: STR.prologue.finalLabel,
+        headline: STR.prologue.enterHubHeadline,
+        progressPct: 100,
+      };
+    case 'complete':
+      return {
+        stepLabel: STR.prologue.finalLabel,
+        headline: STR.prologue.enterHubHeadline,
+        progressPct: 100,
+      };
+  }
+}
+
+export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
+  const el = h('section', {
+    class: 'prologue-banner',
+    'data-testid': 'prologue-banner',
+    'data-active': 'false',
+    role: 'status',
+    'aria-live': 'polite',
+    'aria-label': 'Prologue onboarding objective',
+    hidden: true,
+  });
+  applyStyles(el, {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    width: 'min(420px, calc(100vw - 32px))',
+    padding: '10px 14px',
+    background: 'rgba(5, 6, 8, 0.92)',
+    border: '1px solid #3A3D45',
+    borderLeft: '3px solid #18E0D0',
+    color: '#F5F5F7',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    pointerEvents: 'auto',
+    boxSizing: 'border-box',
+  });
+
+  const stepEl = h('span', {
+    class: 'prologue-banner-step',
+    'data-testid': 'prologue-step',
+    text: STR.prologue.stepLabel(1, TOTAL_PROLOGUE_STEPS),
+  });
+  applyStyles(stepEl, {
+    fontSize: '0.75rem',
+    fontWeight: '600',
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: '#18E0D0',
+  });
+
+  const skipBtn = h('button', {
+    type: 'button',
+    class: 'prologue-banner-skip',
+    'data-testid': 'prologue-skip',
+    'aria-label': 'Skip prologue tutorial',
+    text: STR.prologue.skip,
+  });
+  applyStyles(skipBtn, {
+    background: 'transparent',
+    border: '1px solid #3A3D45',
+    color: '#8C8C94',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.6875rem',
+    letterSpacing: '0.1em',
+    padding: '2px 7px',
+    cursor: 'pointer',
+  });
+
+  const handleSkipClick = () => {
+    onSkip?.();
+  };
+  skipBtn.addEventListener('click', handleSkipClick);
+
+  const headerRow = h('div', { class: 'prologue-banner-header' }, stepEl, skipBtn);
+  applyStyles(headerRow, {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+  });
+
+  const headlineEl = h('div', {
+    class: 'prologue-banner-headline',
+    'data-testid': 'prologue-headline',
+    text: STR.prologue.moveHeadline,
+  });
+  applyStyles(headlineEl, {
+    fontSize: '0.875rem',
+    fontWeight: '600',
+    letterSpacing: '0.04em',
+    color: '#F5F5F7',
+    lineHeight: '1.35',
+  });
+
+  const progressFill = h('div', {
+    class: 'prologue-banner-progress-fill',
+    'data-testid': 'prologue-progress-fill',
+  });
+  applyStyles(progressFill, {
+    height: '100%',
+    width: '0%',
+    background: '#18E0D0',
+    transition: 'width 140ms ease-out',
+  });
+
+  const progressTrack = h(
+    'div',
+    {
+      class: 'prologue-banner-progress-track',
+      'data-testid': 'prologue-progress-track',
+      role: 'progressbar',
+      'aria-valuemin': 0,
+      'aria-valuemax': 100,
+      'aria-valuenow': 0,
+    },
+    progressFill,
+  );
+  applyStyles(progressTrack, {
+    width: '100%',
+    height: '4px',
+    background: '#1B1E24',
+    overflow: 'hidden',
+  });
+
+  el.append(headerRow, headlineEl, progressTrack);
+  setHidden(el, true);
+
+  let disposed = false;
+
+  return {
+    el,
+    update(s: PrologueBannerHudState) {
+      if (disposed) return;
+      const prologue = s.prologue ?? null;
+      const visible =
+        !isTestMode() &&
+        prologue !== null &&
+        prologue.active === true &&
+        prologue.prologueCompleted !== true &&
+        prologue.step !== 'complete';
+
+      setHidden(el, !visible);
+      setAttr(el, 'data-active', visible ? 'true' : 'false');
+      if (!visible || !prologue) {
+        setAttr(el, 'data-step', null);
+        return;
+      }
+
+      const view = resolveBannerView(prologue);
+      setAttr(el, 'data-step', prologue.step);
+      setText(stepEl, view.stepLabel);
+      setText(headlineEl, view.headline);
+      setAttr(progressTrack, 'aria-valuenow', String(view.progressPct));
+      setStyle(progressFill, 'width', `${view.progressPct}%`);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      setHidden(el, true);
+      if (typeof skipBtn.removeEventListener === 'function') {
+        skipBtn.removeEventListener('click', handleSkipClick);
+      }
+      if (typeof el.remove === 'function') {
+        el.remove();
+      }
+    },
+  };
+}

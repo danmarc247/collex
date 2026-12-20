@@ -3,6 +3,7 @@ import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 import type { AilmentsSnapshot } from '../../sim/systems/ailments';
+import type { PrologueStep } from '../../sim/systems/prologueOnboarding';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
@@ -16,6 +17,19 @@ import type { SkillBarViewModel } from './skillBar';
 
 export type BossHudState = NonNullable<BossHudInput>;
 export type ProvingReadoutState = NonNullable<ProvingReadoutInput>;
+
+export interface PrologueBannerState {
+  readonly active?: boolean;
+  readonly step: PrologueStep;
+  readonly distanceMovedMeters?: number;
+  readonly dashesTriggered?: number;
+  readonly hostilesDefeated: number;
+  readonly sampleItemSpawned?: boolean;
+  readonly sampleItemPickedUp?: boolean;
+  readonly sampleItemEquipped?: boolean;
+  readonly outpostGateOpen?: boolean;
+  readonly prologueCompleted: boolean;
+}
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
@@ -67,7 +81,10 @@ export interface EnemyBar {
   name: string;
 }
 
-export type LootLabel = LootLabelEntry;
+export interface LootLabel extends LootLabelEntry {
+  worldX?: number;
+  worldZ?: number;
+}
 
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
@@ -140,6 +157,8 @@ export interface HudState {
   sectorClearance?: SectorClearanceHudInput | null;
   /** Live Ballistics Proving Bay DPS telemetry readout state, or null when inactive/outside Proving Bay. */
   proving?: ProvingReadoutState | null;
+  /** Live Prologue Onboarding Tutorial HUD banner state, or null when complete/inactive. */
+  prologue?: PrologueBannerState | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }
@@ -163,6 +182,9 @@ export interface HudIntents {
   chooseStory?(index: number): void;
   newTake?(): void;
   activateSkill?(slotIndex: SkillSlotIndex): void;
+  pickupDrop?(dropEntityId: number, worldX?: number, worldZ?: number): void;
+  startPrologue?(): void;
+  skipPrologue?(): void;
   debugAction?(action: DebugAction): string;
 }
 
