@@ -4,7 +4,7 @@
  * The enemy system (enemies.ts) still starts attacks, runs attack phases, integrates velocity
  * and resolves collision. Spec: openspec/changes/enemy-tactics-live.
  */
-import type { Entity } from 'koota';
+import type { Entity, World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
 import { YukaSteering } from '../ai/yukaAgent';
 import { descend } from '../nav';
@@ -59,8 +59,18 @@ let gh = 0;
 let awakeN = 0;
 /** Largest body radius among the awake enemies of this step (bounds the contact query). */
 let maxR = 0;
-/** Pack id to the awake slot of its rallying elite; rebuilt every step, never iterated. */
-const rallyByPack = new Map<number, number>();
+/** Pack id to the awake slot of its rallying elite, keyed per World so destroyed sims are GC'd. */
+const rallyByWorld = new WeakMap<World, Map<number, number>>();
+let activeRally: Map<number, number> | null = null;
+
+function getRallyByPack(world: World): Map<number, number> {
+  let map = rallyByWorld.get(world);
+  if (!map) {
+    map = new Map<number, number>();
+    rallyByWorld.set(world, map);
+  }
+  return map;
+}
 const steer = new YukaSteering();
 const flow = { x: 0, z: 0 };
 const ctx = {
@@ -97,7 +107,9 @@ const cellZ = (z: number) => Math.min(gh - 1, Math.max(0, Math.floor(z / CELL)))
 export function tacticsBegin(sim: SimInternal, list: readonly Entity[], n: number): void {
   grow(n);
   awakeN = 0;
+  const rallyByPack = getRallyByPack(sim.world);
   rallyByPack.clear();
+  activeRally = rallyByPack;
   maxR = 0;
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
@@ -180,7 +192,7 @@ export function tacticsIntent(
   allyCount = 0;
   forNear(pos.x, pos.z, TACTICS.allyRadius, self, countAlly);
   const h = must(e.get(Health));
-  const rally = E.elite ? undefined : rallyByPack.get(E.pack);
+  const rally = E.elite ? undefined : activeRally?.get(E.pack);
   ctx.kind = E.kind;
   ctx.elite = E.elite;
   ctx.dist = dist;
