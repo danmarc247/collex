@@ -26,6 +26,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import type { ChassisProfileId } from '../../../sim/systems/chassisProfiles';
 import type { CharacterRig } from './character';
 import {
   chain,
@@ -71,6 +72,9 @@ export interface HeroVisual {
   readonly mesh: THREE.SkinnedMesh;
   readonly skeleton: HeroSkeleton;
   readonly triangles: number;
+  /** Subtle bone-mounted Chassis Profile visual trims (only one active at a time). */
+  readonly profileGroups: Readonly<Record<ChassisProfileId, readonly THREE.Group[]>>;
+  activeProfile: ChassisProfileId;
   dispose(): void;
 }
 
@@ -562,6 +566,156 @@ export function syncHeroAilmentGlow(meshOrGroup: HeroGlowTarget, glowState: Hero
   syncObjectAilmentGlow(meshOrGroup, emissiveHex, clampedStrength);
 }
 
+/** Switches K-04's subtle bone-mounted Chassis Profile silhouette/trim visibility (zero allocations). */
+export function syncHeroChassisProfile(
+  visual: HeroVisual | null | undefined,
+  profileId: ChassisProfileId,
+): void {
+  if (!visual || visual.activeProfile === profileId) return;
+  visual.activeProfile = profileId;
+  const profiles: readonly ChassisProfileId[] = ['vanguard_breacher', 'arc_technician', 'optic_marksman'];
+  for (let i = 0; i < profiles.length; i++) {
+    const id = profiles[i] as ChassisProfileId;
+    const visible = id === profileId;
+    const groups = visual.profileGroups[id];
+    for (let j = 0; j < groups.length; j++) {
+      const g = groups[j];
+      if (g) g.visible = visible;
+    }
+  }
+}
+
+interface BuiltProfileTrims {
+  readonly profileGroups: Readonly<Record<ChassisProfileId, readonly THREE.Group[]>>;
+  dispose(): void;
+}
+
+/**
+ * Builds subtle, hard-sci-fi silhouette & trim attachments for the 3 Chassis Profiles,
+ * mounted directly onto K-04's animated `chest` and `head` bones so they move naturally.
+ */
+function buildChassisProfileTrims(hero: HeroSkeleton): BuiltProfileTrims {
+  const chestBone = hero.skeleton.bones[hero.i('chest')] ?? hero.root;
+  const headBone = hero.skeleton.bones[hero.i('head')] ?? hero.root;
+
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
+    geos.push(g);
+    return g;
+  };
+  const trackMat = <T extends THREE.Material>(m: T): T => {
+    mats.push(m);
+    return m;
+  };
+
+  const gunmetalMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({ color: 0x262a30, roughness: 0.42, metalness: 0.72 }),
+  );
+  const crimsonArmorMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({
+      color: 0xb81a38,
+      emissive: 0x3b0712,
+      emissiveIntensity: 0.45,
+      roughness: 0.36,
+      metalness: 0.48,
+    }),
+  );
+  const cyanCoilMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({
+      color: 0x18e0d0,
+      emissive: 0x18e0d0,
+      emissiveIntensity: 1.35,
+      roughness: 0.25,
+      metalness: 0.2,
+    }),
+  );
+  const amberOpticMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({
+      color: 0xffb347,
+      emissive: 0xffb347,
+      emissiveIntensity: 1.5,
+      roughness: 0.2,
+      metalness: 0.15,
+    }),
+  );
+
+  // 1. Vanguard Breacher: reinforced angular left pauldron shield + sternum bumper plate.
+  const vanguardChest = new THREE.Group();
+  vanguardChest.name = 'k04_profile_vanguard_chest';
+  const pauldronShield = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.11, 0.14, 0.16)), crimsonArmorMat);
+  pauldronShield.position.set(0.24, 0.12, 0.01);
+  pauldronShield.rotation.set(0.08, 0.12, -0.28);
+  pauldronShield.castShadow = true;
+  const sternumPlate = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.2, 0.13, 0.055)), gunmetalMat);
+  sternumPlate.position.set(0, 0.06, 0.125);
+  sternumPlate.castShadow = true;
+  vanguardChest.add(pauldronShield, sternumPlate);
+  chestBone.add(vanguardChest);
+
+  // 2. Arc Technician: twin compact dorsal dielectric capacitor coils with cyan emitter rings.
+  const arcChest = new THREE.Group();
+  arcChest.name = 'k04_profile_arc_chest';
+  const coilBodyGeo = trackGeo(new THREE.CylinderGeometry(0.032, 0.036, 0.2, 8));
+  const coilRingGeo = trackGeo(new THREE.TorusGeometry(0.038, 0.009, 6, 12));
+  for (const side of [-1, 1] as const) {
+    const coil = new THREE.Mesh(coilBodyGeo, gunmetalMat);
+    coil.position.set(side * 0.095, 0.14, -0.145);
+    coil.rotation.set(-0.22, 0, side * 0.14);
+    coil.castShadow = true;
+    const ring = new THREE.Mesh(coilRingGeo, cyanCoilMat);
+    ring.position.set(side * 0.098, 0.18, -0.152);
+    ring.rotation.set(Math.PI / 2 - 0.22, 0, side * 0.14);
+    arcChest.add(coil, ring);
+  }
+  arcChest.visible = false;
+  chestBone.add(arcChest);
+
+  // 3. Optic Marksman: asymmetric left-temple rangefinder monocular + sleek collar telemetry mast.
+  const opticHead = new THREE.Group();
+  opticHead.name = 'k04_profile_optic_head';
+  const scopeHousing = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.045, 0.042, 0.11)), gunmetalMat);
+  scopeHousing.position.set(0.115, 0.04, 0.055);
+  const scopeLens = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.015, 8)),
+    amberOpticMat,
+  );
+  scopeLens.rotation.x = Math.PI / 2;
+  scopeLens.position.set(0.115, 0.04, 0.112);
+  opticHead.add(scopeHousing, scopeLens);
+  opticHead.visible = false;
+  headBone.add(opticHead);
+
+  const opticChest = new THREE.Group();
+  opticChest.name = 'k04_profile_optic_chest';
+  const mast = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.008, 0.01, 0.24, 6)), gunmetalMat);
+  mast.position.set(-0.14, 0.24, -0.1);
+  mast.rotation.z = 0.16;
+  const mastTip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.022, 0.022, 0.022)), amberOpticMat);
+  mastTip.position.set(-0.16, 0.355, -0.1);
+  opticChest.add(mast, mastTip);
+  opticChest.visible = false;
+  chestBone.add(opticChest);
+
+  const profileGroups: Readonly<Record<ChassisProfileId, readonly THREE.Group[]>> = {
+    vanguard_breacher: [vanguardChest],
+    arc_technician: [arcChest],
+    optic_marksman: [opticHead, opticChest],
+  };
+
+  return {
+    profileGroups,
+    dispose() {
+      vanguardChest.removeFromParent();
+      arcChest.removeFromParent();
+      opticHead.removeFromParent();
+      opticChest.removeFromParent();
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+    },
+  };
+}
+
 /**
  * Builds K-04 on the rig: hides the KayKit figure, adds the hero figure under the rig's lean
  * group, routes the weapon slots to the hero's hands and copies the pose every mixer update.
@@ -608,6 +762,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
     mesh.castShadow = rig.mesh.castShadow;
   };
   hero.update(0);
+  const trims = buildChassisProfileTrims(hero);
   const triangles = (geometry.index?.count ?? 0) / 3;
 
   return {
@@ -615,7 +770,10 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
     mesh,
     skeleton: hero,
     triangles,
+    profileGroups: trims.profileGroups,
+    activeProfile: 'vanguard_breacher',
     dispose() {
+      trims.dispose();
       rig.afterUpdate = null;
       rig.costume = null;
       rig.handR = prevR;

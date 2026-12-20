@@ -26,6 +26,7 @@ import {
   type AilmentsSnapshot,
   getAilmentState,
 } from '../../../sim/systems/ailments';
+import { getActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
 import {
   createProvingBay,
   type ProvingBaySnapshot,
@@ -70,7 +71,7 @@ import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
 import { attachSciFiChassis, disposeSharedChassis, type SciFiChassis } from './enemyMesh';
-import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow } from './heroMesh';
+import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
 import {
@@ -697,6 +698,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       playerGlowRig.light.visible = true;
       playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
       syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
+      syncHeroChassisProfile(a.heroVisual, getActiveChassisProfile(s));
     }
     if (!lookup.player.ok) {
       playerGlowRig.light.visible = false;
