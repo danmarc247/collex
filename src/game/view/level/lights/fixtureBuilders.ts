@@ -23,6 +23,21 @@ export interface FixtureSpec {
 const metal = { roughness: 0.5, metalness: 0.7 };
 const lamp = (strength: number) => ({ emissive: strength, fx: FX.LAMP, roughness: 0.3 });
 
+/** Rectangular tapered frustum with base at y = 0 and top at y = h (12 tris). */
+function taperedBox(wBot: number, dBot: number, wTop: number, dTop: number, h: number): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const isTop = pos.getY(i) > 0;
+    const w = isTop ? wTop : wBot;
+    const d = isTop ? dTop : dBot;
+    pos.setXYZ(i, pos.getX(i) * w, isTop ? h : 0, pos.getZ(i) * d);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export const FIXTURES: Record<LightKind, FixtureSpec> = {
   tube: {
     anchor: 'light',
@@ -38,26 +53,33 @@ export const FIXTURES: Record<LightKind, FixtureSpec> = {
     },
   },
   sign: {
-    anchor: 'light',
+    anchor: 'ground',
     poleTop: null,
     build(k) {
-      k.box(1.7, 0.95, 0.08, 0, -0.47, -0.06, C.rubber, metal);
-      // Glyph-like strokes: a frame and a few bars.
-      k.box(1.6, 0.04, 0.03, 0, 0.38, 0, 0xffffff, lamp(1));
-      k.box(1.6, 0.04, 0.03, 0, -0.38, 0, 0xffffff, lamp(1));
-      k.box(0.04, 0.8, 0.03, -0.78, -0.4, 0, 0xffffff, lamp(1));
-      k.box(0.04, 0.8, 0.03, 0.78, -0.4, 0, 0xffffff, lamp(1));
-      const bars: [number, number, number][] = [
-        [-0.5, 0.5, 0],
-        [-0.3, 0.3, 1],
-        [0, 0.55, 0],
-        [0.25, 0.2, 1],
-        [0.5, 0.45, 0],
-      ];
-      for (const [x, h, tilt] of bars)
-        k.box(0.05, h, 0.03, x, -h / 2, 0, 0xffffff, { ...lamp(1), rot: [0, 0, tilt ? 0.5 : 0] });
-      k.rod([-0.6, 0, -0.1], [-0.6, 0, -0.6], 0.02, C.darkSteel, metal, 4);
-      k.rod([0.6, 0, -0.1], [0.6, 0, -0.6], 0.02, C.darkSteel, metal, 4);
+      // Heavy bolted base plate (tapered brutalist plinth, 12 tris).
+      k.add(taperedBox(1.86, 0.44, 1.66, 0.28, 0.18), 0, 0, 0, C.darkSteel, {
+        ...metal,
+        detail: DETAIL.RUST,
+      });
+      // Reinforced industrial gantry uprights.
+      k.box(0.1, 2.74, 0.16, -0.76, 0.18, 0, C.darkSteel, metal);
+      k.box(0.1, 2.74, 0.16, 0.76, 0.18, 0, C.darkSteel, metal);
+      k.box(1.5, 0.1, 0.18, 0, 1.8, 0, C.steel, metal);
+      // Hooded backlit lightbox frame with side fins and louvers.
+      k.box(1.18, 0.9, 0.14, 0, 1.9, -0.02, C.rubber, metal);
+      k.box(1.76, 0.09, 0.36, 0, 2.84, 0.08, C.darkSteel, { ...metal, rot: [0.22, 0, 0] });
+      k.box(0.045, 0.88, 0.24, -0.61, 1.91, 0.05, C.steel, metal);
+      k.box(0.045, 0.88, 0.24, 0.61, 1.91, 0.05, C.steel, metal);
+      for (const side of [-1, 1] as const) {
+        for (const y of [2.16, 2.54]) {
+          k.add(new THREE.PlaneGeometry(0.085, 0.22), side * 0.67, y, 0.04, C.steel, {
+            ...metal,
+            rot: [0.55, 0, 0],
+          });
+        }
+      }
+      k.panel(1.12, 0.8, 0, 2.35, 0.055, 0xffffff, lamp(1));
+      k.box(1.16, 0.05, 0.03, 0, 2.34, 0.072, C.darkSteel, metal);
     },
   },
   flood: {
@@ -73,12 +95,41 @@ export const FIXTURES: Record<LightKind, FixtureSpec> = {
     },
   },
   crt: {
-    anchor: 'light',
-    poleTop: -0.3,
+    anchor: 'ground',
+    poleTop: null,
     build(k) {
-      k.box(0.62, 0.52, 0.5, 0, -0.26, 0, C.plastic, { roughness: 0.6, detail: DETAIL.PLASTIC });
-      k.panel(0.5, 0.38, 0, 0, 0.255, 0xffffff, lamp(1));
-      k.box(0.3, 0.04, 0.3, 0, -0.3, 0, C.darkSteel, metal);
+      // Grounded weighted plinth base.
+      k.add(taperedBox(0.58, 0.46, 0.34, 0.24, 0.24), 0, 0, 0, C.darkSteel, {
+        ...metal,
+        detail: DETAIL.RUST,
+      });
+      // Twin structural steel struts + mid tie-plate + central conduit stanchion.
+      k.box(0.065, 1.64, 0.11, -0.13, 0.24, -0.02, C.darkSteel, metal);
+      k.box(0.065, 1.64, 0.11, 0.13, 0.24, -0.02, C.darkSteel, metal);
+      k.box(0.32, 0.07, 0.07, 0, 1.04, -0.02, C.steel, metal);
+      k.rod(
+        [0, 0.24, -0.03],
+        [0, 1.9, -0.03],
+        0.03,
+        C.rust,
+        {
+          roughness: 0.7,
+          metalness: 0.5,
+          detail: DETAIL.RUST,
+        },
+        4,
+      );
+      // Mounting yoke + recessed hooded brutalist monitor shroud with angled bevel visor.
+      k.box(0.72, 0.09, 0.44, 0, 1.86, 0.02, C.darkSteel, metal);
+      k.add(taperedBox(0.7, 0.52, 0.52, 0.38, 0.4), 0, 2.21, 0.16, C.plastic, {
+        roughness: 0.58,
+        detail: DETAIL.PLASTIC,
+        rot: [-Math.PI / 2, 0, 0],
+      });
+      k.box(0.055, 0.52, 0.18, -0.325, 1.95, 0.21, C.darkSteel, metal);
+      k.box(0.055, 0.52, 0.18, 0.325, 1.95, 0.21, C.darkSteel, metal);
+      k.box(0.72, 0.06, 0.28, 0, 2.45, 0.2, C.steel, { ...metal, rot: [0.3, 0, 0] });
+      k.panel(0.56, 0.38, 0, 2.21, 0.18, 0xffffff, { ...lamp(1), rot: [0.06, 0, 0] });
     },
   },
   sodium: {
