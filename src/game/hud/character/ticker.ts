@@ -8,6 +8,7 @@ import { easeCubicOut } from './d3Adapter';
 
 interface Job {
   start: number;
+  elapsed: number;
   dur: number;
   interp: (t: number) => unknown;
   apply: (v: unknown) => void;
@@ -18,17 +19,46 @@ export interface Ticker {
   run<T>(key: string, interp: (t: number) => T, apply: (v: T) => void, ms?: number): void;
   /** The screen opened or closed. Closing finishes every job at its end state and cancels the frame. */
   setOpen(open: boolean): void;
+  /** Pause or resume active jobs (e.g. on tab switch or panel hide) without settling them. */
+  setPaused(paused: boolean): void;
   /** True while an animation frame is requested (test hook). */
   pending(): boolean;
+}
+
+function isDocumentHidden(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.hidden === true || document.visibilityState === 'hidden';
 }
 
 export function createTicker(root: HTMLElement): Ticker {
   const jobs = new Map<string, Job>();
   let raf = 0;
   let open = false;
+  let paused = false;
+  let docHidden = isDocumentHidden();
+  let lastNow = -1;
+
+  const isPaused = () => paused || docHidden;
+
   /** Test hook on the root: "1" while a frame is requested. */
   const mark = () => {
     root.dataset.csAnim = raf ? '1' : '0';
+  };
+
+  const cancelRaf = () => {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+
+  const pauseJobs = () => {
+    for (const j of jobs.values()) {
+      if (j.start >= 0 && lastNow >= j.start) {
+        j.elapsed += lastNow - j.start;
+      }
+      j.start = -1;
+    }
   };
 
   const finishAll = () => {
@@ -38,19 +68,47 @@ export function createTicker(root: HTMLElement): Ticker {
 
   const frame = (now: number) => {
     raf = 0;
+    lastNow = now;
     if (!open) {
       finishAll();
+      mark();
+      return;
+    }
+    if (isPaused()) {
+      pauseJobs();
+      mark();
       return;
     }
     for (const [key, j] of jobs) {
       if (j.start < 0) j.start = now;
-      const t = Math.min(1, (now - j.start) / j.dur);
+      const elapsed = j.elapsed + Math.max(0, now - j.start);
+      const t = Math.min(1, elapsed / j.dur);
       j.apply(j.interp(easeCubicOut(t)));
       if (t >= 1) jobs.delete(key);
     }
-    if (jobs.size > 0) raf = requestAnimationFrame(frame);
+    if (open && !isPaused() && jobs.size > 0 && !raf) {
+      raf = requestAnimationFrame(frame);
+    }
     mark();
   };
+
+  const syncPause = () => {
+    if (isPaused()) {
+      cancelRaf();
+      pauseJobs();
+      mark();
+    } else if (open && jobs.size > 0 && !raf) {
+      raf = requestAnimationFrame(frame);
+      mark();
+    }
+  };
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      docHidden = isDocumentHidden();
+      syncPause();
+    });
+  }
 
   return {
     run(key, interp, apply, ms = 420) {
@@ -59,23 +117,32 @@ export function createTicker(root: HTMLElement): Ticker {
         apply(interp(1));
         return;
       }
+      docHidden = isDocumentHidden();
       jobs.set(key, {
         start: -1,
+        elapsed: 0,
         dur: Math.max(1, ms),
         interp,
         apply: apply as (v: unknown) => void,
       });
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (!isPaused() && !raf) raf = requestAnimationFrame(frame);
       mark();
     },
     setOpen(o) {
       open = o;
+      docHidden = isDocumentHidden();
       if (!o) {
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0;
+        cancelRaf();
         finishAll();
         mark();
+      } else if (!isPaused() && jobs.size > 0 && !raf) {
+        raf = requestAnimationFrame(frame);
+        mark();
       }
+    },
+    setPaused(p) {
+      paused = p;
+      syncPause();
     },
     pending: () => raf !== 0,
   };

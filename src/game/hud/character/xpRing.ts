@@ -56,6 +56,10 @@ export function createXpRing(ticker: Ticker): XpRing {
 
   let shown = 0;
   let first = true;
+  let hasRendered = false;
+  let lastLevel = Number.NaN;
+  let lastXp = Number.NaN;
+  let lastXpNext = Number.NaN;
   const lit = ticks.selectAll<SVGLineElement, unknown>('line');
   const draw = (f: number) => {
     shown = f;
@@ -66,6 +70,19 @@ export function createXpRing(ticker: Ticker): XpRing {
   return {
     el,
     update(level, xp, xpNext) {
+      if (
+        hasRendered &&
+        Object.is(level, lastLevel) &&
+        Object.is(xp, lastXp) &&
+        Object.is(xpNext, lastXpNext)
+      ) {
+        return;
+      }
+      hasRendered = true;
+      lastLevel = level;
+      lastXp = xp;
+      lastXpNext = xpNext;
+
       const p = xpProgress(level, xp, xpNext);
       lv.text(levelLabel(level));
       nums.text(p.atCap ? 'MAX' : `${xp} / ${xpNext}`);

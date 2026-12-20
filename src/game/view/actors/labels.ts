@@ -31,8 +31,10 @@ export class Labels {
   private nextId = 1;
   private out: FloatText[] = [];
   private outPool: FloatText[] = [];
+  private floatsScratch: FloatText[] = [];
   private lootOut: LootLabel[] = [];
   private lootPool: LootLabel[] = [];
+  private lootScratch: LootLabel[] = [];
 
   /** Adds labels for this frame's events. `where` gives the position for compliance deltas. */
   onEvents(events: readonly SimEvent[], time: number, player: { x: number; z: number; ok: boolean }): void {
@@ -155,11 +157,21 @@ export class Labels {
   }
 
   floats(): FloatText[] {
-    return this.out.slice();
+    const out = this.floatsScratch;
+    const src = this.out;
+    const len = src.length;
+    for (let i = 0; i < len; i++) out[i] = src[i] as FloatText;
+    out.length = len;
+    return out;
   }
 
   loot(): LootLabel[] {
-    return this.lootOut.slice();
+    const out = this.lootScratch;
+    const src = this.lootOut;
+    const len = src.length;
+    for (let i = 0; i < len; i++) out[i] = src[i] as LootLabel;
+    out.length = len;
+    return out;
   }
 
   clear(): void {
