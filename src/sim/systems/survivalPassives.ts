@@ -7,6 +7,7 @@
 
 import { type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
 import { type Level, Tile } from '../level/schema';
+import type { Sim } from '../sim';
 import { PLAYER, STIM } from '../tuning';
 
 export const SURVIVAL_PASSIVE_IDS = [
@@ -203,6 +204,18 @@ function parsePassiveId(raw: string | undefined | null): SurvivalPassiveId | nul
   if (!raw) return null;
   const trimmed = raw.startsWith('passive:') ? raw.slice('passive:'.length) : raw;
   return PASSIVE_ID_SET.has(trimmed) ? (trimmed as SurvivalPassiveId) : null;
+}
+
+const worldPassives = new WeakMap<object, PassiveSkillsState>();
+
+/** Returns the per-world survival passives state, initializing it on first access. */
+export function getPassiveSkillsState(sim: Sim): PassiveSkillsState {
+  let state = worldPassives.get(sim.world);
+  if (!state) {
+    state = createPassiveSkillsState();
+    worldPassives.set(sim.world, state);
+  }
+  return state;
 }
 
 /** Creates a fresh deterministic `PassiveSkillsState`. */

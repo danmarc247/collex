@@ -1,30 +1,65 @@
 import type { Actions } from './actions';
 import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand } from './economy';
+import type { SimEvent } from './events';
 import { updateFlow } from './nav';
-import type { Sim } from './sim';
+import { type Sim, STEP } from './sim';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
+  hasEquipmentChanged,
   interactStep,
   loadLevel,
   refreshStats,
   restockLevel,
   simCommand,
+  syncPassivesForLevel,
   updateNear,
   vendorStock,
 } from './systems/flow';
-import { inventory, must, run, type SimInternal } from './systems/internal';
+import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { ratingStep } from './systems/rating';
-import { Clock, Facing, Position, PrevPosition } from './traits';
+import {
+  assignSkill,
+  type EquippedItemsMap,
+  findGrantedSkillSource,
+  getSkillLoadout,
+  SKILL_DEFS,
+  type SkillId,
+  type SkillSlotIndex,
+  skillsStep,
+  swapSkillSlots,
+} from './systems/skills';
+import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
+import { Clock, Facing, Health, Player, Position, PrevPosition } from './traits';
+import { PLAYER } from './tuning';
 
 export type { SimSummary } from './sim';
 export { STEP } from './sim';
+
+const worldDynamicMoveSpeed = new WeakMap<object, { statsRef: object; moveSpeedPct: number }>();
+
+function syncAdrenalineMoveSpeed(sim: SimInternal, bonusPct: number): void {
+  let entry = worldDynamicMoveSpeed.get(sim.world);
+  if (!entry || entry.statsRef !== sim.p.stats) {
+    entry = { statsRef: sim.p.stats, moveSpeedPct: 0 };
+    worldDynamicMoveSpeed.set(sim.world, entry);
+  }
+  const delta = bonusPct - entry.moveSpeedPct;
+  if (delta !== 0) {
+    sim.p.stats.moveSpeedPct = (sim.p.stats.moveSpeedPct ?? 0) + delta;
+    entry.moveSpeedPct = bonusPct;
+  }
+}
+
+function isSkillSlot(slot: number): slot is SkillSlotIndex {
+  return Number.isInteger(slot) && slot >= 0 && slot < 4;
+}
 
 /** Copies current transforms into the previous ones, for render interpolation. */
 function copyPrev(sim: SimInternal): void {
@@ -63,6 +98,32 @@ function commands(sim: SimInternal, actions: Actions): void {
       applyAilmentBuildup(sim, cmd.ailment, cmd.amount);
       continue;
     }
+    if (cmd.type === 'assign_skill') {
+      if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
+      else syncPassivesForLevel(sim);
+      if (isSkillSlot(cmd.slot)) {
+        const loadout = getSkillLoadout(sim);
+        if (cmd.skillId === null) {
+          assignSkill(loadout, cmd.slot, null);
+        } else if (Object.hasOwn(SKILL_DEFS, cmd.skillId)) {
+          const id = cmd.skillId as SkillId;
+          const src = findGrantedSkillSource(
+            inventory(sim.world).equipped as unknown as EquippedItemsMap,
+            id,
+          );
+          assignSkill(loadout, cmd.slot, id, src ?? undefined);
+        }
+      }
+      continue;
+    }
+    if (cmd.type === 'swap_skill_slots') {
+      if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
+      else syncPassivesForLevel(sim);
+      if (isSkillSlot(cmd.a) && isSkillSlot(cmd.b)) {
+        swapSkillSlots(getSkillLoadout(sim), cmd.a, cmd.b);
+      }
+      continue;
+    }
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
     const r = run(sim.world);
@@ -98,10 +159,23 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
   copyPrev(s);
   commands(s, actions);
-  if (s.statsDirty) refreshStats(s);
+  if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);
+  else syncPassivesForLevel(s);
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
   decoyStep(s);
   playerStep(s, actions);
+  const passiveState = getPassiveSkillsState(s);
+  for (const ev of s.events) {
+    if (ev.type === 'dodge') {
+      for (const proc of onSurvivalDodge(passiveState)) {
+        emit(s, proc as unknown as SimEvent);
+      }
+      break;
+    }
+  }
+  for (const ev of skillsStep(s, getSkillLoadout(s), actions)) {
+    emit(s, ev as unknown as SimEvent);
+  }
   if (s.player) {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
@@ -112,6 +186,51 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   explosionStep(s);
   corpseStep(s);
   pickupStep(s);
+  if (s.player) {
+    const pe = s.player;
+    const P = must(pe.get(Player));
+    const h = must(pe.get(Health));
+    const pos = must(pe.get(Position));
+    const inv = inventory(s.world);
+    const r = run(s.world);
+    const passiveRes = survivalPassiveStep(passiveState, {
+      hp: h.hp,
+      maxHp: h.max,
+      dead: r.flow === 'dead' || P.state === 'dead',
+      stillSteps: P.stillSteps,
+      level: s.level,
+      x: pos.x,
+      z: pos.z,
+      stims: inv.stims,
+      stimActive: s.p.stimSteps > 0,
+      dodgeCooldown: P.dodgeCooldown,
+    });
+    for (const ev of passiveRes.events) {
+      emit(s, ev as unknown as SimEvent);
+    }
+    if (passiveRes.stimTriggered) {
+      inv.stims = passiveRes.stims;
+      pe.set(Health, { hp: passiveRes.hp, max: h.max });
+      s.p.stimSteps = passiveRes.stimSteps;
+      s.p.stimPerStep = passiveRes.stimPerStep;
+      emit(s, { type: 'stim' });
+    }
+    let playerDirty = false;
+    if (passiveRes.dodgeCooldownBonusDecrement > 0 && P.dodgeCooldown > 0) {
+      P.dodgeCooldown = Math.max(0, P.dodgeCooldown - passiveRes.dodgeCooldownBonusDecrement);
+      playerDirty = true;
+    }
+    if (passiveRes.energyRegenMult > 1 && P.state !== 'dodge' && P.state !== 'dead') {
+      const bonusEnergy = PLAYER.energyRegenPerSecond * STEP * (passiveRes.energyRegenMult - 1);
+      const nextEnergy = Math.min(P.energyMax, P.energy + bonusEnergy);
+      if (nextEnergy !== P.energy) {
+        P.energy = nextEnergy;
+        playerDirty = true;
+      }
+    }
+    if (playerDirty) pe.set(Player, P);
+    syncAdrenalineMoveSpeed(s, passiveRes.moveSpeedBonusPct);
+  }
   stimStep(s);
   ailmentStep(s);
   ratingStep(s);

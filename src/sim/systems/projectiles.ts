@@ -121,7 +121,12 @@ export function projectileStep(sim: SimInternal): void {
         if ((pp.x - pos.x) ** 2 + (pp.z - pos.z) ** 2 <= (r + pr.radius) ** 2) {
           // Iframes let a zap pass through.
           const src = ex && sim.p.effects.has('missed_mark') ? sourceOf(sim, ex.source) : null;
-          if (hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src)) dead = true;
+          if (
+            hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
+              isProjectile: true,
+            })
+          )
+            dead = true;
         }
       }
     }

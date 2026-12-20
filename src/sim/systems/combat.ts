@@ -23,6 +23,7 @@ import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from '.
 import { spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
 import { onKill } from './rating';
+import { applySurvivalIncomingDamage, getPassiveSkillsState, onSurvivalCritOrKill } from './survivalPassives';
 
 /** hp/damage multiplier of an enemy level. */
 export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
@@ -238,6 +239,22 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
         sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (amount * leech) / 100), max: ph.max });
     }
   }
+  if (crit && !o.forceCrit && !o.delayed && sim.player) {
+    const ph = must(sim.player.get(Health));
+    if (ph.hp > 0) {
+      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
+        kind: 'crit',
+        hp: ph.hp,
+        maxHp: ph.max,
+      });
+      if (siphon.hpRestored > 0) {
+        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
+      }
+      for (const ev of siphon.events) {
+        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
+      }
+    }
+  }
   if (!E.awake) wakePack(sim, E.pack);
   if (killed) {
     killEnemy(sim, e, crit);
@@ -323,6 +340,22 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   spawnDrops(sim, pos.x, pos.z, rolls);
   onKill(sim, E.level, E.elite, E.kind === 'understudy');
   sim.p.energyGain += PLAYER.energyPerKill;
+  if (sim.player) {
+    const ph = must(sim.player.get(Health));
+    if (ph.hp > 0) {
+      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
+        kind: 'kill',
+        hp: ph.hp,
+        maxHp: ph.max,
+      });
+      if (siphon.hpRestored > 0) {
+        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
+      }
+      for (const ev of siphon.events) {
+        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
+      }
+    }
+  }
   // Becomes a corpse: same entity id, so the view can play the death on the same mesh.
   e.remove(Enemy, Health, Body, Velocity);
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
@@ -356,9 +389,13 @@ export function corpseStep(sim: SimInternal): void {
   }
 }
 
+export interface HurtPlayerOpts {
+  isProjectile?: boolean;
+}
+
 /**
  * Damages the player. Returns false when iframes or death absorbed it (`dodged` true for iframes).
- * Armour: damage * 100 / (100 + armor).
+ * Armour: damage * 100 / (100 + armor), then survival passive mitigation, shields, and cheat-death.
  */
 export function hurtPlayer(
   sim: SimInternal,
@@ -367,6 +404,7 @@ export function hurtPlayer(
   fromZ: number,
   knockback: number,
   source: Entity | null,
+  opts?: HurtPlayerOpts,
 ): boolean {
   const pe = sim.player;
   if (!pe) return false;
@@ -389,11 +427,25 @@ export function hurtPlayer(
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
   const armor = Math.max(0, (sim.p.stats.armor ?? 0) + (onPaint ? paintArmor : 0));
-  const amount = Math.max(1, Math.round(((raw * PLAYER.armorScale) / (PLAYER.armorScale + armor)) * 10) / 10);
+  const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
+    rawDamage: raw,
+    hp: h.hp,
+    maxHp: h.max,
+    baseArmor: armor,
+    isProjectile: opts?.isProjectile,
+    godMode: sim.god,
+  });
+  for (const ev of dmgRes.events) {
+    emit(sim, ev as unknown as Parameters<typeof emit>[1]);
+  }
+  if (dmgRes.deflected) {
+    return true;
+  }
   // Debug god mode: hits still land and show, but never kill; godStep refills at step end.
-  h.hp = Math.max(sim.god ? 1 : 0, h.hp - amount);
+  h.hp = dmgRes.hp;
   pe.set(Health, h);
-  const killed = h.hp <= 0;
+  const amount = dmgRes.damageToHp;
+  const killed = dmgRes.killed;
   emit(sim, {
     type: 'hit',
     target: pe as number,
@@ -404,7 +456,7 @@ export function hurtPlayer(
     player: true,
     killed,
   });
-  if (knockback > 0 && !killed) {
+  if (knockback > 0 && !killed && amount > 0) {
     let dx = pos.x - fromX;
     let dz = pos.z - fromZ;
     const len = Math.hypot(dx, dz);

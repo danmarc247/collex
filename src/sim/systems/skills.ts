@@ -4,6 +4,7 @@ import { ITEM_SLOTS, type ItemSlot } from '../items/types';
 import { Tile } from '../level/schema';
 import { cellAt } from '../nav';
 import { sheetWeaponDamage } from '../sheetNumbers';
+import type { Sim } from '../sim';
 import { Body, Enemy, Facing, Player, Position } from '../traits';
 import { moveCircle } from './collide';
 import { damageEnemy } from './combat';
@@ -904,6 +905,43 @@ function advanceActiveSlot(sim: SimInternal, loadout: SkillLoadoutState, out: Sk
   }
 }
 
+const worldSkillLoadouts = new WeakMap<object, SkillLoadoutState>();
+
+/** Returns the per-world active skill loadout state, initializing it on first access. */
+export function getSkillLoadout(sim: Sim): SkillLoadoutState {
+  let loadout = worldSkillLoadouts.get(sim.world);
+  if (!loadout) {
+    loadout = createSkillLoadout();
+    worldSkillLoadouts.set(sim.world, loadout);
+  }
+  return loadout;
+}
+
+/** Finds the equipped item or socket source currently granting `skillId`, if any. */
+export function findGrantedSkillSource(
+  equipped: EquippedItemsMap,
+  skillId: SkillId,
+): { sourceItemId: number; sourceSlot: SkillSourceSlot } | null {
+  for (const g of collectGrantedSkills(equipped)) {
+    if (g.skillId === skillId) {
+      return { sourceItemId: g.sourceItemId, sourceSlot: g.sourceSlot };
+    }
+  }
+  return null;
+}
+
+/** Cancels any in-progress active skill cast without clearing slot bindings or cooldowns. */
+export function cancelActiveSkill(loadout: SkillLoadoutState): void {
+  if (isValidSlotIndex(loadout.activeSlot)) {
+    const active = loadout.slots[loadout.activeSlot];
+    active.phase = 'idle';
+    active.phaseSteps = 0;
+    active.channeling = false;
+  }
+  loadout.activeSlot = -1;
+  loadout.hitEntities = [];
+}
+
 /**
  * Advances cooldowns, multi-charge recharge, active skill phases (`windup` -> `active` -> `recovery`),
  * dodge cancellations, and new `skill1`..`skill4` casts for one fixed `1/60 s` simulation step.
@@ -920,14 +958,7 @@ export function skillsStep(
   const r = run(sim.world);
   const P = must(pe.get(Player));
   if (r.flow === 'dead' || P.state === 'dead') {
-    if (isValidSlotIndex(loadout.activeSlot)) {
-      const active = loadout.slots[loadout.activeSlot];
-      active.phase = 'idle';
-      active.phaseSteps = 0;
-      active.channeling = false;
-      loadout.activeSlot = -1;
-      loadout.hitEntities = [];
-    }
+    cancelActiveSkill(loadout);
     return events;
   }
 

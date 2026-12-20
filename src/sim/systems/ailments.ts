@@ -4,6 +4,11 @@ import type { Sim } from '../sim';
 import { Health, Player, Position, Run, Velocity } from '../traits';
 import { clamp, emit, must, run, type SimInternal } from './internal';
 import { paintAt } from './paint';
+import {
+  getPassiveSkillsState,
+  thermalGroundingBuildupMult,
+  thermalGroundingDotMult,
+} from './survivalPassives';
 
 /** Player status ailment identifiers. Designed for zero-rewrite extension. */
 export type AilmentId = 'burn' | 'poison' | 'shock';
@@ -254,7 +259,8 @@ export function applyAilmentBuildup(
   const resistMult = clamp(1 - resistPct / 100, AILMENT_RESIST_BOUNDS.minMult, AILMENT_RESIST_BOUNDS.maxMult);
   const paintMods = playerAilmentPaintModifiers(sim);
   const paintMult = ailment === 'shock' ? paintMods.shockBuildupMult : 1;
-  const scaled = rawAmount * resistMult * paintMult;
+  const groundingMult = thermalGroundingBuildupMult(getPassiveSkillsState(sim));
+  const scaled = rawAmount * resistMult * paintMult * groundingMult;
   if (scaled <= 0) return false;
 
   slot.buildup += scaled;
@@ -327,7 +333,8 @@ export function ailmentStep(sim: Sim): void {
 
     if (slot.tickTimer <= 0) {
       slot.tickTimer = def.tickIntervalSteps;
-      const damage = def.dotPerStack * slot.stacks;
+      const groundingDotMult = thermalGroundingDotMult(getPassiveSkillsState(s));
+      const damage = def.dotPerStack * slot.stacks * groundingDotMult;
       const energyDrain = def.energyDrainPerTick * slot.stacks;
 
       if (damage > 0) {

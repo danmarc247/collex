@@ -3,7 +3,7 @@ import { linear, rounded } from '../curves';
 import { restock } from '../economy';
 import { speciesById } from '../enemies/tilesets';
 import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
-import { ITEM_SLOTS, type ItemSlot } from '../items/types';
+import { ITEM_SLOTS, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
@@ -46,11 +46,26 @@ interface EquipmentSnapshot {
   cues: (unknown | null)[];
   skillCounts: number[];
   level: number;
+  passiveBonus: Stats;
 }
 
 const equipmentSnapshots = new WeakMap<object, EquipmentSnapshot>();
 
-function recordEquipmentSnapshot(sim: SimInternal): void {
+function collectExplicitPassives(sim: SimInternal): SurvivalPassiveId[] {
+  const passiveState = getPassiveSkillsState(sim);
+  const explicit: SurvivalPassiveId[] = [];
+  for (const id of SURVIVAL_PASSIVE_IDS) {
+    if (
+      passiveState.sources[id].includes('debug') ||
+      (passiveState.unlocked[id] && passiveState.sources[id].length === 0)
+    ) {
+      explicit.push(id);
+    }
+  }
+  return explicit;
+}
+
+function recordEquipmentSnapshot(sim: SimInternal, passiveBonus: Stats): void {
   const eq = inventory(sim.world).equipped;
   const level = run(sim.world).level;
   let snap = equipmentSnapshots.get(sim.world);
@@ -61,6 +76,7 @@ function recordEquipmentSnapshot(sim: SimInternal): void {
       cues: new Array(ITEM_SLOTS.length).fill(null),
       skillCounts: new Array(ITEM_SLOTS.length).fill(0),
       level,
+      passiveBonus: { ...passiveBonus },
     };
     equipmentSnapshots.set(sim.world, snap);
   }
@@ -73,13 +89,13 @@ function recordEquipmentSnapshot(sim: SimInternal): void {
     snap.skillCounts[i] = item?.grantedSkills?.length ?? 0;
   }
   snap.level = level;
+  snap.passiveBonus = { ...passiveBonus };
 }
 
-/** Returns true if equipped items, socketed gems, granted-skill counts, or player level changed since last refresh. */
-export function hasEquipmentOrLevelChanged(sim: SimInternal): boolean {
+/** Returns true if equipped items, socketed gems, or granted-skill counts changed since last refresh. */
+export function hasEquipmentChanged(sim: SimInternal): boolean {
   const snap = equipmentSnapshots.get(sim.world);
   if (!snap) return true;
-  if (snap.level !== run(sim.world).level) return true;
   const eq = inventory(sim.world).equipped;
   for (let i = 0; i < ITEM_SLOTS.length; i++) {
     const slot = ITEM_SLOTS[i] as ItemSlot;
@@ -90,6 +106,41 @@ export function hasEquipmentOrLevelChanged(sim: SimInternal): boolean {
     if (snap.skillCounts[i] !== (item?.grantedSkills?.length ?? 0)) return true;
   }
   return false;
+}
+
+/** Updates survival passive unlocks when player level changes without resetting `sim.p.effects` or custom stats. */
+export function syncPassivesForLevel(sim: SimInternal): void {
+  const snap = equipmentSnapshots.get(sim.world);
+  const level = run(sim.world).level;
+  if (snap && snap.level === level) return;
+  const passiveState = getPassiveSkillsState(sim);
+  const eq = inventory(sim.world).equipped;
+  const nextBonus = recomputePassiveUnlocks(passiveState, {
+    equipped: eq as unknown as Partial<Record<ItemSlot, PassiveGrantItemLike | null>>,
+    level,
+    explicit: collectExplicitPassives(sim),
+  });
+  const prevBonus = snap?.passiveBonus ?? {};
+  for (const k of STAT_KEYS) {
+    const delta = (nextBonus[k] ?? 0) - (prevBonus[k] ?? 0);
+    if (delta !== 0) sim.p.stats[k] = (sim.p.stats[k] ?? 0) + delta;
+  }
+  if (snap) {
+    snap.level = level;
+    snap.passiveBonus = { ...nextBonus };
+  }
+  const pe = sim.player;
+  if (!pe) return;
+  const P = must(pe.get(Player));
+  P.energyMax = PLAYER.baseEnergy + (sim.p.stats.caffeine ?? 0);
+  P.energy = Math.min(P.energy, P.energyMax);
+  pe.set(Player, P);
+  const h = must(pe.get(Health));
+  const max = maxHpFor(level, sim.p.stats.retention ?? 0);
+  if (max !== h.max) {
+    const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp)) : 0;
+    pe.set(Health, { hp, max });
+  }
 }
 
 /** Level of the enemies a scene spawns. */
@@ -156,23 +207,14 @@ export function refreshStats(sim: SimInternal): void {
   // Frame conditions on the sheet: an open after-dodge window carries over to the new sheet.
   if (sim.p.dodgeBonus) addStats(sim.p.stats, sim.p.cond.dodge, 1);
   const passiveState = getPassiveSkillsState(sim);
-  const explicitPassives: SurvivalPassiveId[] = [];
-  for (const id of SURVIVAL_PASSIVE_IDS) {
-    if (
-      passiveState.sources[id].includes('debug') ||
-      (passiveState.unlocked[id] && passiveState.sources[id].length === 0)
-    ) {
-      explicitPassives.push(id);
-    }
-  }
-  recomputePassiveUnlocks(passiveState, {
+  const passiveBonus = recomputePassiveUnlocks(passiveState, {
     equipped: eq as unknown as Partial<Record<ItemSlot, PassiveGrantItemLike | null>>,
     level: run(sim.world).level,
-    explicit: explicitPassives,
+    explicit: collectExplicitPassives(sim),
     targetStats: sim.p.stats,
   });
   syncGrantedSkills(getSkillLoadout(sim), eq as unknown as EquippedItemsMap);
-  recordEquipmentSnapshot(sim);
+  recordEquipmentSnapshot(sim, passiveBonus);
   sim.p.effects = new Set(itemEffects(inv.equipped));
   const weapon = inv.equipped.weapon;
   sim.p.hasWeapon = !!weapon;
