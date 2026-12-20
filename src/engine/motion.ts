@@ -1,20 +1,19 @@
 /**
- * Motion.dev Animation Adapter (`motion@15.0.3`).
+ * GSAP Panel & Scalar Motion Adapter (`gsap@3.15.1`).
  *
- * Provides organic logarithmic easing (`[0.16, 1, 0.3, 1]`) and spring physics for both
- * HUD panels/menus and Three.js `Object3D` / scalar properties (camera swoops, loot pops,
- * recoil kicks, portal pulses). Automatically respects `reduced-motion` and `?test=1`.
+ * Provides organic logarithmic deceleration (`power3.out` / `expo.out`) for HUD panels,
+ * counters, and scalar micro-transitions. Automatically respects `reduced-motion` and `?test=1`.
  */
-import { animate } from 'motion';
+import gsap from 'gsap';
 import { markUsed } from './libraryRegistry';
 import { isReducedMotion } from './reducedMotion';
 
-/** Organic logarithmic deceleration curve (fast initial energy gliding naturally to rest). */
+/** Organic logarithmic deceleration curve (kept for callers referencing cubic-bezier tokens). */
 export const LOG_EASE = [0.16, 1, 0.3, 1] as const;
 
 const DEFAULT_ROLL_DURATION_S = 0.22;
 
-const running = new WeakMap<HTMLElement, { stop(): void }>();
+const running = new WeakMap<HTMLElement, gsap.core.Tween>();
 const activeRolls = new WeakMap<HTMLElement, { stop(): void }>();
 let started = 0;
 
@@ -34,7 +33,7 @@ export function cancelPanelMotion(el: HTMLElement): void {
   const c = running.get(el);
   if (!c) return;
   running.delete(el);
-  c.stop();
+  c.kill();
   el.style.removeProperty('transform');
   el.style.removeProperty('clip-path');
 }
@@ -45,21 +44,25 @@ export function cancelPanelMotion(el: HTMLElement): void {
  * Skipped under reduced motion (`.hud.reduced-motion` ancestor, OS preference) and `?test=1`.
  */
 export function animatePanelIn(el: HTMLElement): void {
-  markUsed('motion');
+  markUsed('gsap');
   cancelPanelMotion(el);
   if (isMotionReducedFor(el)) return;
   try {
-    const controls = animate(
+    const tween = gsap.fromTo(
       el,
-      { clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'], y: [6, 0] },
-      { duration: 0.18, ease: LOG_EASE },
+      { clipPath: 'inset(0 0 100% 0)', y: 6 },
+      {
+        clipPath: 'inset(0 0 0% 0)',
+        y: 0,
+        duration: 0.18,
+        ease: 'expo.out',
+        onComplete: () => {
+          if (running.get(el) === tween) cancelPanelMotion(el);
+        },
+      },
     );
     started++;
-    running.set(el, controls);
-    const done = () => {
-      if (running.get(el) === controls) cancelPanelMotion(el);
-    };
-    controls.finished.then(done, done);
+    running.set(el, tween);
   } catch {
     // Graceful no-op in headless/jsdom environments.
   }
@@ -76,12 +79,15 @@ export function animateScalar(
     onUpdate(to);
     return { stop() {} };
   }
-  const controls = animate(from, to, {
+  const proxy = { value: from };
+  const tween = gsap.to(proxy, {
+    value: to,
     duration,
-    ease: LOG_EASE,
-    onUpdate,
+    ease: 'expo.out',
+    onUpdate: () => onUpdate(proxy.value),
+    onComplete: () => onUpdate(to),
   });
-  return { stop: () => controls.stop() };
+  return { stop: () => tween.kill() };
 }
 
 export interface RollCounterOptions {
@@ -106,7 +112,7 @@ export function rollCounter(
   to: number,
   opts: RollCounterOptions = {},
 ): { stop(): void } {
-  markUsed('motion');
+  markUsed('gsap');
   if (!el) return { stop() {} };
 
   const prev = activeRolls.get(el);

@@ -143,7 +143,6 @@ describe('Hub I (Outpost-04) NPC AI & ambient behaviour (src/sim/npc/hubNpcs.ts)
 
   it('emits gritty Outpost-04 Tracery barks on schedule and enforces cooldown against bark spam', () => {
     const yukaBefore = usageCount('yuka');
-    const komputeBefore = usageCount('kompute');
     const sutraBefore = usageCount('@yantra-core/sutra');
 
     const sim = createHubNpcSim(23);
@@ -192,7 +191,6 @@ describe('Hub I (Outpost-04) NPC AI & ambient behaviour (src/sim/npc/hubNpcs.ts)
     expect(afterCooldown.lastBarkTick).toBeGreaterThan(firstBarkTick);
 
     expect(usageCount('yuka')).toBeGreaterThan(yukaBefore);
-    expect(usageCount('kompute')).toBeGreaterThan(komputeBefore);
     expect(usageCount('@yantra-core/sutra')).toBeGreaterThan(sutraBefore);
   });
 

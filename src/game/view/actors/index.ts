@@ -13,9 +13,9 @@
  */
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
-import { pulseHitSquash } from '../../../engine/animeThree';
 import { loadCharacter } from '../../../engine/assets/loader';
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
+import { pulseHitSquash } from '../../../engine/gsapThree';
 import type { SimEvent } from '../../../sim/events';
 import type { WeaponClass } from '../../../sim/items/types';
 import type { EnemyKind } from '../../../sim/level/schema';

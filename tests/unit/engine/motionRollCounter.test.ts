@@ -1,4 +1,4 @@
-import { animate } from 'motion';
+import gsap from 'gsap';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   animatePanelIn,
@@ -9,30 +9,12 @@ import {
   rollCounter,
 } from '../../../src/engine/motion';
 
-const rafBridge = vi.hoisted(() => {
-  let onRaf: ((cb: FrameRequestCallback) => number) | null = null;
-  let onCancel: ((id: number) => void) | null = null;
-  if (typeof globalThis.requestAnimationFrame === 'undefined') {
-    globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number => (onRaf ? onRaf(cb) : 0);
-    globalThis.cancelAnimationFrame = (id: number): void => {
-      onCancel?.(id);
-    };
-  }
-  return {
-    set(raf: ((cb: FrameRequestCallback) => number) | null, cancel: ((id: number) => void) | null) {
-      onRaf = raf;
-      onCancel = cancel;
-    },
-  };
-});
-
-vi.mock('motion', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('motion')>();
-  return {
-    ...actual,
-    animate: vi.fn(actual.animate),
-  };
-});
+vi.mock('gsap', () => ({
+  default: {
+    fromTo: vi.fn(),
+    to: vi.fn(),
+  },
+}));
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -112,46 +94,18 @@ function installDom(
   return { hud };
 }
 
-function installFakeRaf() {
-  const callbacks = new Map<number, FrameRequestCallback>();
-  let nextId = 1;
-  let nowMs = 1000;
-  vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
-  rafBridge.set(
-    (cb: FrameRequestCallback) => {
-      const id = nextId++;
-      callbacks.set(id, cb);
-      return id;
-    },
-    (id: number) => {
-      callbacks.delete(id);
-    },
-  );
-  return {
-    async flushFrame(stepMs: number) {
-      nowMs += stepMs;
-      const pending = [...callbacks.values()];
-      callbacks.clear();
-      for (const cb of pending) cb(nowMs);
-      await Promise.resolve();
-    },
-    pendingCount() {
-      return callbacks.size;
-    },
-  };
-}
-
-const animateMock = vi.mocked(animate);
+const fromToMock = vi.mocked(gsap.fromTo);
+const toMock = vi.mocked(gsap.to);
 
 afterEach(() => {
-  rafBridge.set(null, null);
-  animateMock.mockClear();
+  fromToMock.mockReset();
+  toMock.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('motion.ts exports & animatePanelIn', () => {
-  test('preserves existing exports and tunes animatePanelIn to 180 ms LOG_EASE with rapid cancellation', () => {
+describe('motion.ts exports & animatePanelIn (GSAP-backed)', () => {
+  test('preserves existing exports and tunes animatePanelIn to 180 ms expo.out with rapid cancellation', () => {
     expect(LOG_EASE).toEqual([0.16, 1, 0.3, 1]);
     expect(typeof panelMotionStarted).toBe('function');
     expect(typeof cancelPanelMotion).toBe('function');
@@ -163,28 +117,27 @@ describe('motion.ts exports & animatePanelIn', () => {
     const panel = new StubElement('div', 'dlg-body');
     hud.append(panel);
 
-    const stopFirst = vi.fn();
-    const stopSecond = vi.fn();
-    animateMock
-      .mockReturnValueOnce({ stop: stopFirst, finished: Promise.resolve() } as never)
-      .mockReturnValueOnce({ stop: stopSecond, finished: Promise.resolve() } as never);
+    const killFirst = vi.fn();
+    const killSecond = vi.fn();
+    fromToMock
+      .mockReturnValueOnce({ kill: killFirst } as never)
+      .mockReturnValueOnce({ kill: killSecond } as never);
 
     const before = panelMotionStarted();
     animatePanelIn(panel as unknown as HTMLElement);
     expect(panelMotionStarted()).toBe(before + 1);
-    expect(animateMock).toHaveBeenCalledTimes(1);
-    expect(animateMock.mock.calls[0]?.[0]).toBe(panel);
-    expect(animateMock.mock.calls[0]?.[2]).toEqual({ duration: 0.18, ease: LOG_EASE });
+    expect(fromToMock).toHaveBeenCalledTimes(1);
+    expect(fromToMock.mock.calls[0]?.[0]).toBe(panel);
+    expect(fromToMock.mock.calls[0]?.[2]).toMatchObject({ duration: 0.18, ease: 'expo.out' });
 
-    // Re-opening rapidly stops the prior entrance before starting the next.
+    // Re-opening rapidly kills the prior entrance before starting the next.
     animatePanelIn(panel as unknown as HTMLElement);
-    expect(stopFirst).toHaveBeenCalledTimes(1);
+    expect(killFirst).toHaveBeenCalledTimes(1);
     expect(panelMotionStarted()).toBe(before + 2);
-    expect(animateMock).toHaveBeenCalledTimes(2);
-    expect(animateMock.mock.calls[1]?.[2]).toEqual({ duration: 0.18, ease: LOG_EASE });
+    expect(fromToMock).toHaveBeenCalledTimes(2);
 
     cancelPanelMotion(panel as unknown as HTMLElement);
-    expect(stopSecond).toHaveBeenCalledTimes(1);
+    expect(killSecond).toHaveBeenCalledTimes(1);
   });
 
   test('animatePanelIn skips animation in ?test=1, OS reduced motion, and .hud.reduced-motion', () => {
@@ -201,62 +154,70 @@ describe('motion.ts exports & animatePanelIn', () => {
       animatePanelIn(panel as unknown as HTMLElement);
 
       expect(panelMotionStarted()).toBe(before);
-      expect(animateMock).not.toHaveBeenCalled();
-      animateMock.mockClear();
+      expect(fromToMock).not.toHaveBeenCalled();
+      fromToMock.mockReset();
       vi.unstubAllGlobals();
     }
   });
 });
 
-describe('rollCounter', () => {
-  test('drives el.textContent via animateScalar (default 0.22 s LOG_EASE) and custom formatter', async () => {
+describe('rollCounter (GSAP-backed)', () => {
+  test('drives el.textContent via animateScalar (default 0.22 s expo.out) and custom formatter', () => {
     const { hud } = installDom({ search: '', prefersReducedMotion: false });
-    const raf = installFakeRaf();
     const el = new StubElement('span', 'cur-val');
     hud.append(el);
+
+    const killFn = vi.fn();
+    let capturedProxy: { value: number } | undefined;
+    let onUpdate: (() => void) | undefined;
+    let onComplete: (() => void) | undefined;
+    toMock.mockImplementationOnce((target, vars) => {
+      capturedProxy = target as { value: number };
+      onUpdate = (vars as { onUpdate?: () => void }).onUpdate;
+      onComplete = (vars as { onComplete?: () => void }).onComplete;
+      return { kill: killFn } as never;
+    });
 
     const handle = rollCounter(el as unknown as HTMLElement, 10, 110, {
       format: (v) => `$${Math.round(v)}`,
     });
 
-    expect(animateMock).toHaveBeenCalledTimes(1);
-    expect(animateMock.mock.calls[0]?.[0]).toBe(10);
-    expect(animateMock.mock.calls[0]?.[1]).toBe(110);
-    expect(animateMock.mock.calls[0]?.[2]).toMatchObject({
+    expect(toMock).toHaveBeenCalledTimes(1);
+    expect(capturedProxy?.value).toBe(10);
+    expect(toMock.mock.calls[0]?.[1]).toMatchObject({
+      value: 110,
       duration: 0.22,
-      ease: LOG_EASE,
+      ease: 'expo.out',
     });
 
-    const seen: string[] = [];
-    for (let step = 0; step <= 20; step++) {
-      await raf.flushFrame(20);
-      if (el.textContent) seen.push(el.textContent);
-      if (el.textContent === '$110') break;
-    }
+    if (capturedProxy) capturedProxy.value = 60;
+    onUpdate?.();
+    expect(el.textContent).toBe('$60');
 
-    expect(seen.length).toBeGreaterThan(1);
+    if (capturedProxy) capturedProxy.value = 110;
+    onComplete?.();
     expect(el.textContent).toBe('$110');
     handle.stop();
   });
 
   test('cancels any prior active roll on the same element via WeakMap without affecting other elements', () => {
     const { hud } = installDom({ search: '', prefersReducedMotion: false });
-    installFakeRaf();
     const elA = new StubElement('span', 'cur-val');
     const elB = new StubElement('span', 'cur-val');
     hud.append(elA, elB);
 
-    const capturedCallbacks: Array<(value: number) => void> = [];
-    const stopA1 = vi.fn();
-    const stopA2 = vi.fn();
-    const stopB1 = vi.fn();
+    const captured: Array<{ proxy: { value: number }; onUpdate: () => void }> = [];
+    const killA1 = vi.fn();
+    const killA2 = vi.fn();
+    const killB1 = vi.fn();
 
-    animateMock.mockImplementation((_from, _to, options) => {
-      const cb = (options as { onUpdate?: (v: number) => void } | undefined)?.onUpdate;
-      if (cb) capturedCallbacks.push(cb);
-      const index = capturedCallbacks.length;
+    toMock.mockImplementation((target, vars) => {
+      const proxy = target as { value: number };
+      const onUpdate = (vars as { onUpdate?: () => void }).onUpdate ?? (() => {});
+      captured.push({ proxy, onUpdate });
+      const index = captured.length;
       return {
-        stop: index === 1 ? stopA1 : index === 2 ? stopB1 : stopA2,
+        kill: index === 1 ? killA1 : index === 2 ? killB1 : killA2,
       } as never;
     });
 
@@ -264,46 +225,65 @@ describe('rollCounter', () => {
     rollCounter(elB as unknown as HTMLElement, 0, 50);
 
     // Mid-flight update on both elements works independently.
-    capturedCallbacks[0]?.(40);
-    capturedCallbacks[1]?.(25);
+    if (captured[0]) {
+      captured[0].proxy.value = 40;
+      captured[0].onUpdate();
+    }
+    if (captured[1]) {
+      captured[1].proxy.value = 25;
+      captured[1].onUpdate();
+    }
     expect(elA.textContent).toBe('40');
     expect(elB.textContent).toBe('25');
 
-    // Rolling elA again must cancel roll A1 while leaving elB untouched.
+    // Rolling elA again must kill roll A1 while leaving elB untouched.
     rollCounter(elA as unknown as HTMLElement, 40, 200, { durationS: 0.16 });
-    expect(stopA1).toHaveBeenCalledTimes(1);
-    expect(stopB1).not.toHaveBeenCalled();
+    expect(killA1).toHaveBeenCalledTimes(1);
+    expect(killB1).not.toHaveBeenCalled();
 
     // Even if an old callback were invoked after stop, it cannot overwrite elA.
-    capturedCallbacks[2]?.(120);
+    if (captured[2]) {
+      captured[2].proxy.value = 120;
+      captured[2].onUpdate();
+    }
     expect(elA.textContent).toBe('120');
-    capturedCallbacks[0]?.(99);
+    if (captured[0]) {
+      captured[0].proxy.value = 99;
+      captured[0].onUpdate();
+    }
     expect(elA.textContent).toBe('120');
 
-    capturedCallbacks[1]?.(50);
+    if (captured[1]) {
+      captured[1].proxy.value = 50;
+      captured[1].onUpdate();
+    }
     expect(elB.textContent).toBe('50');
   });
 
-  test('calling stop() on the returned handle stops the underlying scalar animation', () => {
+  test('calling stop() on the returned handle kills the underlying GSAP tween', () => {
     const { hud } = installDom({ search: '', prefersReducedMotion: false });
     const el = new StubElement('span', 'bar-num');
     hud.append(el);
 
-    const stopFn = vi.fn();
-    let onUpdate: ((v: number) => void) | undefined;
-    animateMock.mockImplementationOnce((_from, _to, options) => {
-      onUpdate = (options as { onUpdate?: (v: number) => void } | undefined)?.onUpdate;
-      return { stop: stopFn } as never;
+    const killFn = vi.fn();
+    let proxy: { value: number } | undefined;
+    let onUpdate: (() => void) | undefined;
+    toMock.mockImplementationOnce((target, vars) => {
+      proxy = target as { value: number };
+      onUpdate = (vars as { onUpdate?: () => void }).onUpdate;
+      return { kill: killFn } as never;
     });
 
     const handle = rollCounter(el as unknown as HTMLElement, 0, 100);
-    onUpdate?.(55);
+    if (proxy) proxy.value = 55;
+    onUpdate?.();
     expect(el.textContent).toBe('55');
 
     handle.stop();
-    expect(stopFn).toHaveBeenCalledTimes(1);
+    expect(killFn).toHaveBeenCalledTimes(1);
 
-    onUpdate?.(100);
+    if (proxy) proxy.value = 100;
+    onUpdate?.();
     expect(el.textContent).toBe('55');
   });
 
@@ -312,19 +292,19 @@ describe('rollCounter', () => {
     const el = new StubElement('span', 'cur-val');
     hud.append(el);
 
-    const stopPrior = vi.fn();
-    animateMock.mockReturnValueOnce({ stop: stopPrior } as never);
+    const killPrior = vi.fn();
+    toMock.mockReturnValueOnce({ kill: killPrior } as never);
 
     rollCounter(el as unknown as HTMLElement, 0, 100);
-    expect(animateMock).toHaveBeenCalledTimes(1);
+    expect(toMock).toHaveBeenCalledTimes(1);
 
     rollCounter(el as unknown as HTMLElement, 0, 250, {
       instant: true,
       format: (v) => `${Math.round(v)} SCR`,
     });
 
-    expect(stopPrior).toHaveBeenCalledTimes(1);
-    expect(animateMock).toHaveBeenCalledTimes(1);
+    expect(killPrior).toHaveBeenCalledTimes(1);
+    expect(toMock).toHaveBeenCalledTimes(1);
     expect(el.textContent).toBe('250 SCR');
   });
 
@@ -342,9 +322,9 @@ describe('rollCounter', () => {
         format: (v) => `${v} XP`,
       });
 
-      expect(animateMock).not.toHaveBeenCalled();
+      expect(toMock).not.toHaveBeenCalled();
       expect(el.textContent).toBe('99 XP');
-      animateMock.mockClear();
+      toMock.mockReset();
       vi.unstubAllGlobals();
     }
 
@@ -357,6 +337,6 @@ describe('rollCounter', () => {
     expect(el.textContent).toBe('42');
     rollCounter(el as unknown as HTMLElement, 10, 75, { durationS: 0 });
     expect(el.textContent).toBe('75');
-    expect(animateMock).not.toHaveBeenCalled();
+    expect(toMock).not.toHaveBeenCalled();
   });
 });

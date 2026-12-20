@@ -4,16 +4,13 @@
  * Zero Three.js, zero DOM, 100% deterministic per seed (`pure-rand`, fixed `1/60 s` step):
  *  - **Yuka** (`yuka`): `EntityManager` + `Vehicle` + `SeekBehavior` steering each operator's
  *    facing orientation smoothly toward K-04 within `4.5 m` and back to their console heading
- *    when K-04 departs.
- *  - **Kompute** (`kompute`): `Steerable` + `ArriveBehavior` computing a normalized attention /
- *    bark-readiness utility score in `[0, 1]`.
+ *    when K-04 departs, plus proximity attention utility scoring in `[0, 1]`.
  *  - **Sutra** (`@yantra-core/sutra`): declarative rule tree driving clean transitions across
  *    `'idle_console' | 'notice_player' | 'greet_ready' | 'barking'`.
  *  - **Tracery** (`tracery-grammar`): seeded hard sci-fi Outpost-04 console/radio barks with
  *    deterministic cooldown gating.
  */
 import { createSutra } from '@yantra-core/sutra';
-import { ArriveBehavior, Steerable, Vector3D } from 'kompute';
 import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
 import { createRng, deriveSeed } from '../rng';
@@ -190,9 +187,6 @@ interface HubNpcOperator {
   readonly ambientIntervalS: number;
   readonly vehicle: YUKA.Vehicle;
   readonly seekBehavior: YUKA.SeekBehavior;
-  readonly steerable: Steerable;
-  readonly arriveBehavior: ArriveBehavior;
-  readonly targetVec: Vector3D;
   facingYaw: number;
   distanceToPlayer: number;
   state: HubNpcState;
@@ -306,11 +300,6 @@ function createOperator(
   vehicle.steering.add(seekBehavior);
   entityManager.add(vehicle);
 
-  const steerable = new Steerable(callsign, new Vector3D(x, 0, z), new Vector3D(0.7, 1.7, 0.7));
-  steerable.maxSpeed = 1;
-  steerable.maxAcceleration = 1;
-  const arriveBehavior = new ArriveBehavior({ slowDownRadius: HUB_NPC_CONSTANTS.noticeRadius });
-
   return {
     id: role,
     callsign,
@@ -321,9 +310,6 @@ function createOperator(
     ambientIntervalS,
     vehicle,
     seekBehavior,
-    steerable,
-    arriveBehavior,
-    targetVec: new Vector3D(x, 0, z),
     facingYaw: consoleYaw,
     distanceToPlayer: Number.POSITIVE_INFINITY,
     state: 'idle_console',
@@ -396,24 +382,15 @@ function updateOperatorSeekTarget(op: HubNpcOperator, playerX: number, playerZ: 
   op.seekBehavior.target.set(op.x + dirX * 2, 0, op.z + dirZ * 2);
 }
 
-function computeKomputeUtility(
+function computeAttentionUtility(
   op: HubNpcOperator,
   playerX: number,
   playerZ: number,
   isNearNotice: boolean,
 ): number {
-  markUsed('kompute');
-  op.steerable.position.set(playerX, 0, playerZ);
-  op.steerable.velocity.set(0, 0, 0);
-  op.steerable.maxSpeed = 1;
-  op.steerable.maxAcceleration = 1;
-  op.targetVec.set(op.x, 0, op.z);
-  op.steerable.setTargetPosition(op.targetVec);
-
-  const steerRes = op.arriveBehavior.compute(op.steerable);
-  const rawMag = Math.hypot(steerRes.linear.x, steerRes.linear.z);
-  const clampedMag = Number.isFinite(rawMag) ? Math.min(1, Math.max(0, rawMag)) : 1;
-  const proximityUtility = isNearNotice ? 1 - clampedMag : 0;
+  const dist = Math.hypot(playerX - op.x, playerZ - op.z);
+  const clampedNorm = Math.min(1, Math.max(0, dist / HUB_NPC_CONSTANTS.noticeRadius));
+  const proximityUtility = isNearNotice ? 1 - clampedNorm : 0;
 
   let facingAlignment = 0;
   if (isNearNotice) {
@@ -468,7 +445,7 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
       op.ambientCharge = Math.min(1, op.ambientCharge + (dt * rateScale) / op.ambientIntervalS);
     }
 
-    op.utilityScore = computeKomputeUtility(op, playerX, playerZ, isNearNotice);
+    op.utilityScore = computeAttentionUtility(op, playerX, playerZ, isNearNotice);
 
     markUsed('@yantra-core/sutra');
     sutraResult.nextState = 'idle_console';

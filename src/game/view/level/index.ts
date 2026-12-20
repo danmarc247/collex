@@ -25,7 +25,6 @@ import {
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
 import { gameBus } from '../../../engine/bus';
-import { createNavPathfinder, type NavPathfinder } from '../../../engine/navigation/pathfinder';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import { findInstallmentForTileset } from '../../../engine/sectors/manifests';
 import type { SimEvent } from '../../../sim/events';
@@ -410,7 +409,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
   let landmarkAnchor: LandmarkAnchorPart | null = null;
-  let navPathfinder: NavPathfinder | null = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
   let disposed = false;
@@ -505,7 +503,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       freezeStatic(landmarkAnchor.mesh);
       group.add(landmarkAnchor.mesh);
     }
-    navPathfinder = createNavPathfinder(floor.meshes);
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
@@ -567,7 +564,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       group.removeFromParent();
       restoreAtmosphere();
       takramAtmo.dispose();
-      navPathfinder?.dispose();
       if (floor) for (const m of floor.meshes) disposeMeshBvh(m.geometry);
       if (walls) for (const m of walls.meshes) disposeMeshBvh(m.geometry);
       env?.dispose();

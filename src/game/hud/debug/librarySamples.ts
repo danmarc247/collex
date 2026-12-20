@@ -4,8 +4,7 @@
  * Each sample exercises the project's own adapter (or the library directly when there is no
  * adapter) in isolation: its own instances, no access to the running world, no writes to game
  * state. This module is itself a lazy chunk (loaded when the tab opens); named static imports keep
- * tree-shaking intact (a namespace `import('three/webgpu')` pulled all of three into the app). Rapier's
- * WASM still loads only when its sample runs, inside createRapierPhysics. A sample
+ * tree-shaking intact (a namespace `import('three/webgpu')` pulled all of three into the app). A sample
  * that cannot run here returns `{ ok: false, text }` saying why instead of faking a result.
  */
 import { keys } from 'idb-keyval';
@@ -16,21 +15,17 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   Object3D,
-  PlaneGeometry,
   Raycaster,
   REVISION,
   TorusKnotGeometry,
   Vector3,
 } from 'three/webgpu';
 import { createStore } from 'zustand/vanilla';
-import { pulseHitSquash } from '../../../engine/animeThree';
 import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
+import { pulseHitSquash } from '../../../engine/gsapThree';
 import { animateStreakPulse } from '../../../engine/gsapUi';
 import { animatePanelIn } from '../../../engine/motion';
-import { createNavPathfinder } from '../../../engine/navigation/pathfinder';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
-import { createRapierPhysics } from '../../../engine/physics/rapier';
-import { computeKomputeSteer } from '../../../sim/ai/komputeSteering';
 import { evaluateTacticalIntent } from '../../../sim/ai/sutraRules';
 import { YukaSteering } from '../../../sim/ai/yukaAgent';
 import { generateRotCaveMask } from '../../../sim/level/rotAdapter';
@@ -82,7 +77,7 @@ function waveform(data: ArrayLike<number>): HTMLCanvasElement {
   return el;
 }
 
-/** Seek-and-separate toy shared by the Yuka and Kompute samples: 6 agents, 60 ticks at 1/60 s. */
+/** Seek-and-separate toy used by the Yuka steering sample: 6 agents, 60 ticks at 1/60 s. */
 function steeringToy(
   step: (i: number, agents: { x: number; z: number; vx: number; vz: number }[]) => { x: number; z: number },
 ): { visual: HTMLCanvasElement; text: string } {
@@ -182,24 +177,6 @@ export const SAMPLES: Record<string, Sample> = {
     return { ok: true, text: `YukaSteering arrive + separate\n${r.text}`, visual: r.visual };
   },
 
-  kompute: async () => {
-    const r = steeringToy((i, agents) => {
-      const a = agents[i] ?? { x: 0, z: 0, vx: 0, vz: 0 };
-      const near = agents.filter((b, j) => j !== i && Math.hypot(a.x - b.x, a.z - b.z) < 1.35);
-      const out = computeKomputeSteer({ ...a, maxSpeed: 4 }, 4, 0, 0.5, near);
-      // Kompute returns an acceleration: integrate it over one tick, as a velocity "want" of length <= 1.
-      const wx = (a.vx + out.ax / 60) / 4;
-      const wz = (a.vz + out.az / 60) / 4;
-      const len = Math.hypot(wx, wz);
-      return len > 1 ? { x: wx / len, z: wz / len } : { x: wx, z: wz };
-    });
-    return {
-      ok: true,
-      text: `computeKomputeSteer (adapter only, not used by the game)\n${r.text}`,
-      visual: r.visual,
-    };
-  },
-
   'rot-js': async ({ seed }) => {
     const n = 32;
     const mask = generateRotCaveMask(n, n, seed, LABYRINTH.rot);
@@ -285,28 +262,12 @@ export const SAMPLES: Record<string, Sample> = {
 
   gsap: async ({ demo }) => {
     animateStreakPulse(demo);
-    return {
-      ok: true,
-      text: 'animateStreakPulse played on the demo square (skipped if reduced motion is on).',
-    };
-  },
-
-  motion: async ({ demo }) => {
     animatePanelIn(demo);
-    return { ok: true, text: 'animatePanelIn played on the demo square (skipped if reduced motion is on).' };
-  },
-
-  animejs: async () => {
     const obj = new Object3D();
     pulseHitSquash(obj, 1, true);
-    const samples: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      await new Promise((r) => setTimeout(r, 60));
-      samples.push(`${obj.scale.x.toFixed(2)}/${obj.scale.y.toFixed(2)}`);
-    }
     return {
       ok: true,
-      text: `pulseHitSquash on a detached Object3D, scale x/y every 60 ms: ${samples.join('  ')}`,
+      text: 'GSAP unified adapter ran animateStreakPulse, animatePanelIn & pulseHitSquash (skipped if reduced motion is on).',
     };
   },
 
@@ -329,37 +290,6 @@ export const SAMPLES: Record<string, Sample> = {
     return {
       ok: true,
       text: `${geo.index ? geo.index.count / 3 : 0} triangles: BVH built in ${(t1 - t0).toFixed(1)} ms, 500 rays in ${(t2 - t1).toFixed(1)} ms, ${hits} hits`,
-    };
-  },
-
-  'three-pathfinding': async () => {
-    const geo = new PlaneGeometry(20, 20, 10, 10);
-    geo.rotateX(-Math.PI / 2);
-    const mesh = new Mesh(geo, new MeshBasicNodeMaterial());
-    mesh.updateMatrixWorld(true);
-    const nav = createNavPathfinder([mesh]);
-    const path = nav.findPath(-8, -8, 8, 7);
-    nav.dispose();
-    geo.dispose();
-    if (!nav.ready && !path) return fail('NavMesh zone could not be built from a 20x20 plane.');
-    return {
-      ok: path !== null,
-      text: path
-        ? `open 20x20 plane (straight line expected): ${path.length} waypoints from (-8,-8) to (8,7): ${path.map((p) => `(${p.x.toFixed(1)},${p.z.toFixed(1)})`).join(' ')}`
-        : 'No path found on a 20x20 plane.',
-    };
-  },
-
-  '@dimforge/rapier3d-compat': async () => {
-    const t0 = performance.now();
-    const phys = await createRapierPhysics();
-    const t1 = performance.now();
-    const moved = phys.moveCharacter(0, 0, 0.5, 0.25);
-    for (let i = 0; i < 60; i++) phys.step();
-    phys.dispose();
-    return {
-      ok: true,
-      text: `own Rapier world (no colliders), ready in ${(t1 - t0).toFixed(0)} ms: move (0,0)+(0.5,0.25) -> (${moved.x.toFixed(2)}, ${moved.z.toFixed(2)}); 60 steps run, world disposed`,
     };
   },
 
@@ -489,6 +419,4 @@ export const SAMPLES: Record<string, Sample> = {
       'Needs the live WebGPU scene and renderer; it cannot run in isolation. The call count shows bursts the game played.',
     ),
   'stats-gl': async () => fail('Needs the renderer; use TOGGLE STATS-GL in the INSPECTOR or SANDBOX tab.'),
-  '@pixiv/three-vrm': async () =>
-    fail('No .vrm avatar ships in public/assets and no game code calls loadVrmAvatar: nothing to load.'),
 };

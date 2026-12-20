@@ -5,7 +5,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
-import { computeKomputeSteer } from '../../src/sim/ai/komputeSteering';
 import { evaluateTacticalIntent } from '../../src/sim/ai/sutraRules';
 import { YukaEncounterCoordinator } from '../../src/sim/ai/yukaAgent';
 
@@ -102,35 +101,6 @@ describe('Sutra.js declarative tactical rule engine (@yantra-core/sutra)', () =>
   });
 });
 
-describe('Kompute spatial steering adapter (kompute)', () => {
-  it('steers deterministically toward target and produces identical outputs for identical inputs', () => {
-    const agent = { x: 0, z: 0, vx: 0, vz: 0, maxSpeed: 4 };
-    const a = computeKomputeSteer(agent, 10, 0, 2.0, []);
-    const b = computeKomputeSteer(agent, 10, 0, 2.0, []);
-    assert.deepStrictEqual(a, b);
-    assert.ok(a.ax > 0);
-    assert.strictEqual(Math.round(a.az * 1000), 0);
-  });
-
-  it('applies inverse-distance separation away from crowded pack neighbors', () => {
-    const agent = { x: 0, z: 0, vx: 0, vz: 0, maxSpeed: 4 };
-    const noNeighbors = computeKomputeSteer(agent, 0, 10, 0, []);
-    const crowdedEast = computeKomputeSteer(agent, 0, 10, 0, [
-      { x: 0.4, z: 0 },
-      { x: 0.5, z: 0.1 },
-    ]);
-    assert.ok(crowdedEast.ax < noNeighbors.ax);
-  });
-
-  it('caps acceleration magnitude to maxSpeed * 6', () => {
-    const agent = { x: 0, z: 0, vx: 0, vz: 0, maxSpeed: 3 };
-    const dense = Array.from({ length: 12 }, (_, i) => ({ x: 0.05 + i * 0.01, z: 0.02 }));
-    const out = computeKomputeSteer(agent, -50, -50, 0, dense, 2.0, 5.0);
-    const mag = Math.hypot(out.ax, out.az);
-    assert.ok(mag <= agent.maxSpeed * 6 + 1e-6);
-  });
-});
-
 describe('Yuka encounter & NPC coordinator (yuka)', () => {
   it('creates, updates, switches tactical intents, and removes autonomous vehicles deterministically', () => {
     const coord = new YukaEncounterCoordinator();
@@ -160,18 +130,15 @@ describe('Yuka encounter & NPC coordinator (yuka)', () => {
 
 describe('Loaded Library Architecture Registry', () => {
   it('registers all core runtime libraries with valid metadata and dependency links', () => {
-    assert.ok(LOADED_LIBRARIES.length >= 25);
+    assert.ok(LOADED_LIBRARIES.length >= 20);
     const names = new Set(LOADED_LIBRARIES.map((l) => l.pkg));
     for (const required of [
       'three',
       'koota',
       '@yantra-core/sutra',
       'yuka',
-      'kompute',
       'd3',
       'gsap',
-      'motion',
-      'animejs',
       'nanoevents',
       'inkjs',
     ]) {

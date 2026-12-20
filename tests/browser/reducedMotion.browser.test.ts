@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { Object3D } from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { pulseHitSquash, pulseSpawnPop } from '../../src/engine/animeThree';
+import { pulseHitSquash, pulseSpawnPop } from '../../src/engine/gsapThree';
 import { animateStreakPulse } from '../../src/engine/gsapUi';
 import { isReducedMotion } from '../../src/engine/reducedMotion';
 
@@ -36,7 +36,7 @@ describe('reduced motion applies end states synchronously', () => {
     expect(gsap.getProperty(el, 'scale')).toBe(1);
   });
 
-  test('anime.js spawn pop sets the target scale without animating', () => {
+  test('GSAP spawn pop sets the target scale without animating', () => {
     const obj = new Object3D();
     pulseSpawnPop(obj, 2);
     expect(obj.scale.x).toBe(2);
@@ -44,7 +44,7 @@ describe('reduced motion applies end states synchronously', () => {
     expect(obj.scale.z).toBe(2);
   });
 
-  test('anime.js hit squash sets the base scale without animating', () => {
+  test('GSAP hit squash sets the base scale without animating', () => {
     const obj = new Object3D();
     pulseHitSquash(obj, 1.5, true);
     expect(obj.scale.x).toBe(1.5);
