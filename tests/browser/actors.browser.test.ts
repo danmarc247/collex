@@ -4,6 +4,8 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/feedback';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
+import { PLAYER_LIGHT_HEIGHT, PLAYER_LIGHT_NAME } from '../../src/game/view/actors/playerGlow';
 import { HERO_BODY } from '../../src/game/view/actors/tuning';
 import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
@@ -16,6 +18,7 @@ import { WEAPON_CLASS_NAMES } from '../../src/sim/items/types';
 import type { Level } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
+import { applyAilmentBuildup, cleanseAilment } from '../../src/sim/systems/ailments';
 import {
   Drop,
   Enemy,
@@ -597,5 +600,73 @@ test('mid tier afterimages of the hero are clones of K-04, not the KayKit figure
   } finally {
     view.dispose();
     world.destroy();
+  }
+});
+
+test('K-04 dynamic player light and ailment emissive glow track live ailments and reducedMotion', async () => {
+  const sim = createSim({ seed: 7, scene: 'tenement' });
+  const view = createActorsView(ctx, sim);
+  await view.ready;
+  const prevReduced = ctx.reducedMotion;
+  try {
+    const p = sim.world.queryFirst(IsPlayer, Position);
+    expect(p).toBeDefined();
+    p?.set(Position, { x: 2.5, z: -1.5 });
+    p?.set(PrevPosition, { x: 2.5, z: -1.5 });
+
+    view.update(sim, [], frame());
+    await render();
+
+    const light = view.group.getObjectByName(PLAYER_LIGHT_NAME) as THREE.PointLight | undefined;
+    expect(light).toBeInstanceOf(THREE.PointLight);
+    expect(light?.castShadow).toBe(false);
+    expect(light?.visible).toBe(true);
+    expect(light?.position.x).toBeCloseTo(2.5);
+    expect(light?.position.y).toBeCloseTo(PLAYER_LIGHT_HEIGHT);
+    expect(light?.position.z).toBeCloseTo(-1.5);
+
+    const hero = view.group.getObjectByName('k04_body') as THREE.SkinnedMesh;
+    const mat = hero.material as THREE.MeshPhysicalNodeMaterial;
+    const ud = mat.userData as HeroMaterialUserData;
+    const initialColorRef = ud.ailmentColor.value;
+    const baselineStrength = ud.ailmentStrength.value;
+
+    // Burn shifts light and emissive toward warm orange-red.
+    expect(applyAilmentBuildup(sim, 'burn', 120, 'test')).toBe(true);
+    view.update(sim, [], frame());
+    expect(ud.ailmentColor.value).toBe(initialColorRef);
+    expect(ud.ailmentColor.value.r).toBeGreaterThan(ud.ailmentColor.value.g);
+    expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.b);
+    expect(ud.ailmentStrength.value).toBeGreaterThan(baselineStrength);
+    expect(ud.ailmentStrength.value).toBeLessThanOrEqual(HERO_MAX_AILMENT_EMISSIVE);
+    expect(light?.color.r).toBeGreaterThan(light?.color.b ?? 1);
+
+    // Poison shifts light and emissive toward green after burn is cleansed.
+    cleanseAilment(sim, 'burn', 'test');
+    expect(applyAilmentBuildup(sim, 'poison', 120, 'test')).toBe(true);
+    view.update(sim, [], frame());
+    expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.r);
+    expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.b);
+    expect(light?.color.g).toBeGreaterThan(light?.color.r ?? 1);
+
+    // Shock shifts toward ultraviolet-cyan with reducedMotion keeping intensity steady.
+    cleanseAilment(sim, 'poison', 'test');
+    expect(applyAilmentBuildup(sim, 'shock', 120, 'test')).toBe(true);
+    ctx.reducedMotion = true;
+    view.update(sim, [], frame());
+    const shockStrength1 = ud.ailmentStrength.value;
+    const shockIntensity1 = light?.intensity ?? 0;
+    expect(ud.ailmentColor.value.b).toBeGreaterThanOrEqual(ud.ailmentColor.value.g);
+    expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.r);
+    view.update(sim, [], frame());
+    expect(ud.ailmentStrength.value).toBeCloseTo(shockStrength1, 5);
+    expect(light?.intensity).toBeCloseTo(shockIntensity1, 5);
+
+    await render();
+  } finally {
+    ctx.reducedMotion = prevReduced;
+    view.dispose();
+    expect(view.group.getObjectByName(PLAYER_LIGHT_NAME)).toBeUndefined();
+    destroySim(sim);
   }
 });

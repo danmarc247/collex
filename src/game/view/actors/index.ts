@@ -21,11 +21,18 @@ import type { WeaponClass } from '../../../sim/items/types';
 import type { EnemyKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import {
+  AILMENT_DEFS,
+  AILMENT_IDS,
+  type AilmentsSnapshot,
+  getAilmentState,
+} from '../../../sim/systems/ailments';
+import {
   Corpse,
   Drop,
   Enemy,
   type EnemyAnim,
   Facing,
+  Health,
   IsPlayer,
   Player,
   type PlayerAnim,
@@ -56,9 +63,15 @@ import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
 import { attachSciFiChassis, disposeSharedChassis, type SciFiChassis } from './enemyMesh';
-import { attachHeroMesh, type HeroVisual } from './heroMesh';
+import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow } from './heroMesh';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
+import {
+  computePlayerGlowState,
+  createPlayerGlowRig,
+  type PlayerGlowInput,
+  type PlayerGlowPos,
+} from './playerGlow';
 import { createPropMaterial } from './prop-geo';
 import { createActorMaterial, createGhostMaterial, initActorUserData } from './rematerial';
 import { type MergedCharacter, mergeCharacter } from './rig';
@@ -200,6 +213,44 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   group.add(fx.group);
   const drones = new Drones(96);
   group.add(drones.mesh);
+  const playerGlowRig = createPlayerGlowRig(group);
+  playerGlowRig.light.visible = false;
+  const playerAilmentsSnapshot: AilmentsSnapshot = {
+    burn: {
+      active: false,
+      buildup: 0,
+      threshold: AILMENT_DEFS.burn.threshold,
+      stacks: 0,
+      remainingSteps: 0,
+      immunitySteps: 0,
+    },
+    poison: {
+      active: false,
+      buildup: 0,
+      threshold: AILMENT_DEFS.poison.threshold,
+      stacks: 0,
+      remainingSteps: 0,
+      immunitySteps: 0,
+    },
+    shock: {
+      active: false,
+      buildup: 0,
+      threshold: AILMENT_DEFS.shock.threshold,
+      stacks: 0,
+      remainingSteps: 0,
+      immunitySteps: 0,
+    },
+  };
+  const playerGlowInput: PlayerGlowInput = {
+    ailments: playerAilmentsSnapshot,
+    hpRatio: 1,
+    time: 0,
+    playerState: 'idle',
+    staticDebt: 0,
+    qualityTier: ctx.quality.tier,
+    reducedMotion: ctx.reducedMotion,
+  };
+  const playerGlowPos: PlayerGlowPos = { x: 0, z: 0 };
   const labels = new Labels();
   const pool = new RigPool();
   const weapons = new WeaponLibrary(propMaterial);
@@ -514,6 +565,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const en = storeOf(w, Enemy);
     const co = storeOf(w, Corpse);
     const pl = storeOf(w, Player);
+    const hp = storeOf(w, Health);
     const vel = storeOf(w, Velocity);
     const alpha = frame.alpha;
 
@@ -561,6 +613,35 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       playerAnimParams.seed = a.seed;
       playerAnimParams.figureHeight = a.height;
       animatePlayer(a.rig, playerAnimParams);
+
+      const hpMax = hp.max[id] ?? 0;
+      const hpVal = hp.hp[id] ?? 0;
+      const ailmentState = getAilmentState(s);
+      for (let i = 0; i < AILMENT_IDS.length; i++) {
+        const aid = AILMENT_IDS[i] as (typeof AILMENT_IDS)[number];
+        const src = ailmentState?.[aid];
+        const dst = playerAilmentsSnapshot[aid];
+        dst.active = Boolean(src?.active);
+        dst.buildup = src?.buildup ?? 0;
+        dst.stacks = src?.stacks ?? 0;
+        dst.remainingSteps = src?.remainingSteps ?? 0;
+        dst.immunitySteps = src?.immunitySteps ?? 0;
+      }
+      playerGlowInput.hpRatio = hpMax > 0 ? hpVal / hpMax : 1;
+      playerGlowInput.time = frame.time;
+      playerGlowInput.playerState = state;
+      playerGlowInput.staticDebt = pl.staticDebt[id] ?? 0;
+      playerGlowInput.qualityTier = ctx.quality.tier;
+      playerGlowInput.reducedMotion = ctx.reducedMotion;
+      playerGlowPos.x = a.x;
+      playerGlowPos.z = a.z;
+      const glowState = computePlayerGlowState(playerGlowInput);
+      playerGlowRig.light.visible = true;
+      playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
+      syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
+    }
+    if (!lookup.player.ok) {
+      playerGlowRig.light.visible = false;
     }
 
     // Skinned enemies (drones are instanced separately).
@@ -902,6 +983,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       pendingBossLoads.clear();
       disposeBossModelCache();
       pool.dispose();
+      playerGlowRig.dispose();
       fx.dispose();
       drones.dispose();
       afterimages?.dispose();
