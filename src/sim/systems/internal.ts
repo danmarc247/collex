@@ -40,6 +40,8 @@ export interface PlayerScratch {
   sinceDodge: number;
   /** True while `cond.dodge` is added into `stats` (the after-dodge window is open). */
   dodgeBonus: boolean;
+  /** Steps remaining in the dodge input buffer (0 when empty). */
+  dodgeBufferSteps: number;
 }
 
 /** Stats of conditional affixes, by the condition under which they count. */
@@ -175,6 +177,7 @@ export function newPlayerScratch(): PlayerScratch {
     cond: { elite: {}, staggered: {}, still: {}, paint: {}, dodge: {} },
     sinceDodge: -1,
     dodgeBonus: false,
+    dodgeBufferSteps: 0,
   };
 }
 

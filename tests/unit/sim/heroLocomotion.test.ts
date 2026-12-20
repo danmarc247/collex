@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Paint } from '../../../src/sim/events';
 import { Surface } from '../../../src/sim/level/schema';
+import { step } from '../../../src/sim/step';
 import {
   computeHexCornerGlide,
   DODGE_BUFFER_STEPS,
@@ -15,6 +16,9 @@ import {
   stepDodgeBuffer,
   stepVelocityRamp,
 } from '../../../src/sim/systems/heroLocomotion';
+import { Velocity } from '../../../src/sim/traits';
+import { PLAYER } from '../../../src/sim/tuning';
+import { actions, equipWeapon, must, placePlayer, player, playerRec, refSim, run } from './helpers';
 
 const DT = LOCOMOTION_STEP_S;
 const MAX_SPEED = LOCOMOTION_TUNING.baseSpeed;
@@ -309,5 +313,40 @@ describe('heroLocomotion', () => {
     };
 
     expect(runSequence()).toEqual(runSequence());
+  });
+
+  test('live playerStep integrates snappy step-1 accel, zero-overshoot stop, and buffered dodge-cancel', () => {
+    const sim = refSim(7);
+    placePlayer(sim, 6, 12);
+
+    // Step 1 acceleration reaches >= 55% of top speed immediately.
+    step(sim, actions({ moveX: 1 }));
+    expect(playerRec(sim).speed).toBeGreaterThanOrEqual(PLAYER.speed * 0.55);
+
+    // Ramp to top speed, then release input: stops cleanly at 0 with zero overshoot.
+    run(sim, actions({ moveX: 1 }), 4);
+    expect(playerRec(sim).speed).toBeCloseTo(PLAYER.speed, 4);
+    for (let i = 0; i < 3; i++) {
+      step(sim, actions());
+      const v = must(player(sim).get(Velocity));
+      expect(v.x).toBeGreaterThanOrEqual(0);
+    }
+    expect(playerRec(sim).speed).toBe(0);
+    expect(must(player(sim).get(Velocity))).toEqual({ x: 0, z: 0 });
+
+    // Buffered dodge-cancel: equip halberd, start attack, and press dodge 3 steps before recovery.
+    // Attack continues through active frames, then buffered dodge cancels immediately on recovery entry.
+    equipWeapon(sim, 'halberd');
+    step(sim, actions({ attack: true, aimX: 16, aimZ: 12 }));
+    expect(playerRec(sim).state).toBe('attack');
+    const recoveryStart = sim.p.windup + sim.p.active;
+    run(sim, actions(), recoveryStart - 4);
+    expect(playerRec(sim).state).toBe('attack');
+    step(sim, actions({ dodge: true, moveX: 1 })); // 3 steps before recovery: buffered, still attacking
+    expect(playerRec(sim).state).toBe('attack');
+    run(sim, actions(), 2); // still in active frames
+    expect(playerRec(sim).state).toBe('attack');
+    step(sim, actions()); // enters recovery (stateSteps === recoveryStart): buffered dodge fires
+    expect(playerRec(sim).state).toBe('dodge');
   });
 });

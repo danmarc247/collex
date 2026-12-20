@@ -3,6 +3,7 @@ import { linear, rounded } from '../curves';
 import { restock } from '../economy';
 import { speciesById } from '../enemies/tilesets';
 import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
+import { ITEM_SLOTS, type ItemSlot } from '../items/types';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
@@ -27,8 +28,69 @@ import { addStats, emit, inventory, must, run, type SimInternal } from './intern
 import { spawnDrops } from './loot';
 import { spawnProps } from './props';
 import { addFriction, maxHpFor } from './rating';
+import { cancelActiveSkill, type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './skills';
+import {
+  getPassiveSkillsState,
+  type PassiveGrantItemLike,
+  recomputePassiveUnlocks,
+  resetPassiveTransientState,
+  SURVIVAL_PASSIVE_IDS,
+  type SurvivalPassiveId,
+} from './survivalPassives';
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
+
+interface EquipmentSnapshot {
+  items: (unknown | null)[];
+  lenses: (unknown | null)[];
+  cues: (unknown | null)[];
+  skillCounts: number[];
+  level: number;
+}
+
+const equipmentSnapshots = new WeakMap<object, EquipmentSnapshot>();
+
+function recordEquipmentSnapshot(sim: SimInternal): void {
+  const eq = inventory(sim.world).equipped;
+  const level = run(sim.world).level;
+  let snap = equipmentSnapshots.get(sim.world);
+  if (!snap) {
+    snap = {
+      items: new Array(ITEM_SLOTS.length).fill(null),
+      lenses: new Array(ITEM_SLOTS.length).fill(null),
+      cues: new Array(ITEM_SLOTS.length).fill(null),
+      skillCounts: new Array(ITEM_SLOTS.length).fill(0),
+      level,
+    };
+    equipmentSnapshots.set(sim.world, snap);
+  }
+  for (let i = 0; i < ITEM_SLOTS.length; i++) {
+    const slot = ITEM_SLOTS[i] as ItemSlot;
+    const item = eq[slot];
+    snap.items[i] = item ?? null;
+    snap.lenses[i] = item?.sockets?.lens ?? null;
+    snap.cues[i] = item?.sockets?.cue ?? null;
+    snap.skillCounts[i] = item?.grantedSkills?.length ?? 0;
+  }
+  snap.level = level;
+}
+
+/** Returns true if equipped items, socketed gems, granted-skill counts, or player level changed since last refresh. */
+export function hasEquipmentOrLevelChanged(sim: SimInternal): boolean {
+  const snap = equipmentSnapshots.get(sim.world);
+  if (!snap) return true;
+  if (snap.level !== run(sim.world).level) return true;
+  const eq = inventory(sim.world).equipped;
+  for (let i = 0; i < ITEM_SLOTS.length; i++) {
+    const slot = ITEM_SLOTS[i] as ItemSlot;
+    const item = eq[slot];
+    if (snap.items[i] !== (item ?? null)) return true;
+    if (snap.lenses[i] !== (item?.sockets?.lens ?? null)) return true;
+    if (snap.cues[i] !== (item?.sockets?.cue ?? null)) return true;
+    if (snap.skillCounts[i] !== (item?.grantedSkills?.length ?? 0)) return true;
+  }
+  return false;
+}
 
 /** Level of the enemies a scene spawns. */
 export function sceneLevel(scene: SceneId, depth: number): number {
@@ -93,6 +155,24 @@ export function refreshStats(sim: SimInternal): void {
   };
   // Frame conditions on the sheet: an open after-dodge window carries over to the new sheet.
   if (sim.p.dodgeBonus) addStats(sim.p.stats, sim.p.cond.dodge, 1);
+  const passiveState = getPassiveSkillsState(sim);
+  const explicitPassives: SurvivalPassiveId[] = [];
+  for (const id of SURVIVAL_PASSIVE_IDS) {
+    if (
+      passiveState.sources[id].includes('debug') ||
+      (passiveState.unlocked[id] && passiveState.sources[id].length === 0)
+    ) {
+      explicitPassives.push(id);
+    }
+  }
+  recomputePassiveUnlocks(passiveState, {
+    equipped: eq as unknown as Partial<Record<ItemSlot, PassiveGrantItemLike | null>>,
+    level: run(sim.world).level,
+    explicit: explicitPassives,
+    targetStats: sim.p.stats,
+  });
+  syncGrantedSkills(getSkillLoadout(sim), eq as unknown as EquippedItemsMap);
+  recordEquipmentSnapshot(sim);
   sim.p.effects = new Set(itemEffects(inv.equipped));
   const weapon = inv.equipped.weapon;
   sim.p.hasWeapon = !!weapon;
@@ -168,6 +248,7 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   P.stillSteps = 0;
   pe.set(Player, P);
   sim.p.stillFriction = 0;
+  sim.p.dodgeBufferSteps = 0;
 
   spawnProps(sim);
   const level = sceneLevel(scene, depth);
@@ -196,12 +277,14 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
 
   sim.events.unshift({ type: 'level', scene, depth });
   sim.traveled = true;
+  cancelActiveSkill(getSkillLoadout(sim));
   if (r.exitOpen) emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
 
   if (scene === 'hub') {
     const inv = inventory(world);
     restock(sim.rng.loot, vendorStock(sim), inv, { level: restockLevel(sim), deaths: r.deaths });
     inv.stims = Math.max(inv.stims, STIM.minAfterHub);
+    resetPassiveTransientState(getPassiveSkillsState(sim));
     refreshStats(sim);
     const h = must(pe.get(Health));
     pe.set(Health, { hp: h.max, max: h.max });
@@ -282,6 +365,8 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Player, P);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });
+  resetPassiveTransientState(getPassiveSkillsState(sim));
+  cancelActiveSkill(getSkillLoadout(sim));
   loadLevel(sim, 'hub', hubInstallment(run(sim.world)));
   return true;
 }

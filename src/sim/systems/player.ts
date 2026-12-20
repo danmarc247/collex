@@ -33,6 +33,13 @@ import {
 import { shedBurnOnDodge } from './ailments';
 import { moveCircle } from './collide';
 import { damageEnemy } from './combat';
+import {
+  LOCOMOTION_TUNING,
+  SURFACE_TRACTION,
+  type SurfaceTraction,
+  stepDodgeBuffer,
+  stepVelocityRamp,
+} from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt, splatArc } from './paint';
 import { damageProp, propsInArc } from './props';
@@ -41,7 +48,32 @@ import { addFriction } from './rating';
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
 const STREAK_SPEED_CAP = 36;
+const DECEL_SCALE = LOCOMOTION_TUNING.decelSteps / PLAYER.decelSteps;
 const dir = { x: 0, z: 0 };
+
+/** Resolves floor paint into a player traction profile matching tuning and dry-stop rules. */
+function playerTraction(sim: SimInternal, x: number, z: number): SurfaceTraction {
+  const paint = paintAt(sim, x, z);
+  if (paint === Paint.CYAN) {
+    return {
+      speedMult: PAINT_RULES.cyanPlayerBoost,
+      accelMult: SURFACE_TRACTION.cyan_paint.accelMult,
+      decelMult: SURFACE_TRACTION.cyan_paint.decelMult * DECEL_SCALE,
+    };
+  }
+  if (paint === Paint.OCHRE) {
+    return {
+      speedMult: PAINT_RULES.ochreSlow,
+      accelMult: SURFACE_TRACTION.ferrofluid.accelMult,
+      decelMult: SURFACE_TRACTION.ferrofluid.decelMult * DECEL_SCALE,
+    };
+  }
+  return {
+    speedMult: SURFACE_TRACTION.concrete.speedMult,
+    accelMult: SURFACE_TRACTION.concrete.accelMult,
+    decelMult: SURFACE_TRACTION.concrete.decelMult * DECEL_SCALE,
+  };
+}
 
 export { weaponLevelMult };
 
@@ -288,6 +320,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     P.state = 'dead';
     P.stateSteps++;
     P.speed = 0;
+    sim.p.dodgeBufferSteps = 0;
     pe.set(Player, P);
     pe.set(Velocity, { x: 0, z: 0 });
     return;
@@ -334,14 +367,18 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     sim.p.comboWindow = PLAYER.comboWindow;
   }
 
-  // Dodge: allowed from idle/move/hit and from an attack's recovery (dodge-cancel).
-  if (
-    actions.dodge &&
-    P.energy >= DODGE.cost &&
-    P.dodgeCooldown === 0 &&
-    P.state !== 'dodge' &&
-    (P.state !== 'attack' || inRecovery)
-  ) {
+  // Dodge: allowed from idle/move/hit and from an attack's recovery (with 8-step input buffer).
+  const canDodgeState = P.energy >= DODGE.cost && P.dodgeCooldown === 0 && P.state !== 'dodge';
+  const canDodgeNow = canDodgeState && P.state !== 'attack';
+  const canDodgeRecovery = canDodgeState && inRecovery;
+  const dodgeBuf = stepDodgeBuffer(
+    sim.p.dodgeBufferSteps,
+    actions.dodge && P.energy >= DODGE.cost,
+    canDodgeNow,
+    canDodgeRecovery,
+  );
+  sim.p.dodgeBufferSteps = dodgeBuf.bufferSteps;
+  if (dodgeBuf.triggerDodge) {
     let dx = ix;
     let dz = iz;
     if (il < 0.01) {
@@ -407,23 +444,10 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       factor =
         P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
     } else if (P.state === 'hit') factor = 0.3;
-    const paint = paintAt(sim, pos.x, pos.z);
-    if (paint === Paint.OCHRE) factor *= PAINT_RULES.ochreSlow;
-    else if (paint === Paint.CYAN) factor *= PAINT_RULES.cyanPlayerBoost;
     const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
-    const tx = ix * top;
-    const tz = iz * top;
-    const dvx = tx - vel.x;
-    const dvz = tz - vel.z;
-    const dl = Math.hypot(dvx, dvz);
-    const maxDv = il > 0.01 ? PLAYER.speed / PLAYER.accelSteps : PLAYER.speed / PLAYER.decelSteps;
-    if (dl <= maxDv) {
-      vel.x = tx;
-      vel.z = tz;
-    } else {
-      vel.x += (dvx / dl) * maxDv;
-      vel.z += (dvz / dl) * maxDv;
-    }
+    const nextVel = stepVelocityRamp(vel.x, vel.z, ix, iz, top, playerTraction(sim, pos.x, pos.z), STEP_S);
+    vel.x = nextVel.vx;
+    vel.z = nextVel.vz;
     mx = vel.x * STEP_S;
     mz = vel.z * STEP_S;
   }
