@@ -2,6 +2,7 @@ import { createWorld } from 'koota';
 import type { SceneId } from './actions';
 import { restock } from './economy';
 import { starterInventory } from './items';
+import type { InventoryState, WeaponClass } from './items/types';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
 import { createRng, deriveSeed } from './rng';
@@ -17,6 +18,7 @@ import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel } from './
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
 import { xpForLevel } from './systems/rating';
+import { type EquippedItemsMap, getSkillLoadout, type SkillId, syncGrantedSkills } from './systems/skills';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
 export type { SimInternal } from './systems/internal';
@@ -43,6 +45,24 @@ function resolveInitialChassisProfile(save: ExtendedSaveData | undefined): Chass
   return DEFAULT_CHASSIS_PROFILE_ID;
 }
 
+const STARTER_SKILL_BY_CLASS: Record<WeaponClass, SkillId> = {
+  halberd: 'rebar_sweep',
+  baton: 'arc_discharge',
+  shotgun: 'pneumatic_breach',
+  rifle: 'rail_overwatch',
+  proptool: 'sodium_flare',
+};
+
+function ensureStarterWeaponSkills(inv: InventoryState): void {
+  const candidates = [inv.equipped.weapon, ...inv.items];
+  for (const item of candidates) {
+    if (item?.kind !== 'weapon') continue;
+    if (!item.grantedSkills || item.grantedSkills.length === 0) {
+      item.grantedSkills = [STARTER_SKILL_BY_CLASS[item.weaponClass ?? 'baton']];
+    }
+  }
+}
+
 /**
  * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
  * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
@@ -55,7 +75,11 @@ export function createSim(opts: SimOptions): Sim {
   world.add(Clock({ seed, tick: 0 }), Run({ scene, depth: 0 }), Inventory, VendorStock, PaintGrid);
   const loot = createRng(deriveSeed(seed, 'loot'));
   const save = opts.save as ExtendedSaveData | undefined;
-  world.set(Inventory, save ? structuredClone(save.inventory) : starterInventory(loot));
+  const invState = save ? structuredClone(save.inventory) : starterInventory(loot);
+  if (!save) {
+    ensureStarterWeaponSkills(invState);
+  }
+  world.set(Inventory, invState);
   const started = must(world.get(Run));
   if (save) {
     Object.assign(started, save.run);
@@ -97,6 +121,7 @@ export function createSim(opts: SimOptions): Sim {
   };
   enterLevel(sim, level, scene, depth);
   refreshStats(sim);
+  syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);
   setActiveChassisProfile(sim, resolveInitialChassisProfile(save));
   const pe = must(sim.player);
   const h = must(pe.get(Health));

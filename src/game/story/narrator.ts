@@ -90,11 +90,13 @@ export interface NarratorLine {
 /** Narrator specialization preserving optional title cards on lines and conversations. */
 export interface StoryNarrator extends Narrator {
   update(sim: Sim, events: readonly SimEvent[]): readonly NarratorLine[];
-  greet(sim: Sim, station: StationKind): readonly NarratorLine[];
+  greet(sim: Sim, station: StationKind, knotOverride?: string): readonly NarratorLine[];
+  speakKnot(sim: Sim, knotName: string): readonly NarratorLine[];
   conversation(): {
     lines: readonly NarratorLine[];
     choices: readonly { index: number; text: string }[];
   } | null;
+  choose(index: number): void;
   collapse(): readonly NarratorLine[];
 }
 
@@ -148,14 +150,19 @@ export function createNarrator(
       if (!ctx) return [];
       return out([...director.onEvents(events, ctx), ...director.due(ctx)]);
     },
-    greet(sim: Sim, station: StationKind) {
+    greet(sim: Sim, station: StationKind, knotOverride?: string) {
       const ctx = context(sim);
       if (!ctx) return [];
-      const lines = out(director.greet(station, ctx));
+      const lines = out(director.greet(station, ctx, knotOverride));
       if (lines.length === 0 && station !== 'exit' && director.conversation() === null) {
         return [hubAmbientBark(station, (seed ^ ctx.tick) >>> 0)];
       }
       return lines;
+    },
+    speakKnot(sim: Sim, knotName: string) {
+      const ctx = context(sim);
+      if (!ctx) return [];
+      return out(director.speakKnot(knotName, ctx));
     },
     conversation() {
       const c = director.conversation();

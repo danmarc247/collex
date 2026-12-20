@@ -481,7 +481,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     krollTransitAuthorized: sectorProgress.krollTransitAuthorized,
     telemetrySealSigned: sectorProgress.telemetrySealSigned,
   };
-  const seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
+  const seenBeatIds = save.seenBeatIds ? [...new Set(save.seenBeatIds)] : [];
   const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
   const chassisProfile: ChassisProfileId = save.chassisProfile ?? DEFAULT_CHASSIS_PROFILE_ID;
 
@@ -502,6 +502,10 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     unlockedLoreIds,
     chassisProfile,
   };
+}
+
+function dedupeIds(ids: readonly string[]): string[] {
+  return [...new Set(ids)];
 }
 
 /** Owned things and run counters, as plain JSON. */
@@ -534,8 +538,8 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     if (live?.dirty) {
       base.sectorProgress = structuredClone(live.sectorProgress);
       base.sector1Progress = structuredClone(live.sectorProgress);
-      if (live.unlockedLoreIds.length > 0) base.unlockedLoreIds = [...live.unlockedLoreIds];
-      if (live.seenBeatIds.length > 0) base.seenBeatIds = [...live.seenBeatIds];
+      if (live.unlockedLoreIds.length > 0) base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
+      if (live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
     }
     return base;
   }
@@ -551,10 +555,11 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     base.sectorProgress = structuredClone(live.sectorProgress);
     base.sector1Progress = structuredClone(live.sectorProgress);
   }
-  if (extras.seenBeatIds !== undefined) base.seenBeatIds = [...extras.seenBeatIds];
-  else if (live?.dirty && live.seenBeatIds.length > 0) base.seenBeatIds = [...live.seenBeatIds];
-  if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = [...extras.unlockedLoreIds];
-  else if (live?.dirty && live.unlockedLoreIds.length > 0) base.unlockedLoreIds = [...live.unlockedLoreIds];
+  if (extras.seenBeatIds !== undefined) base.seenBeatIds = dedupeIds(extras.seenBeatIds);
+  else if (live?.dirty && live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
+  if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = dedupeIds(extras.unlockedLoreIds);
+  else if (live?.dirty && live.unlockedLoreIds.length > 0)
+    base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
   if (extras.chassisProfile !== undefined) base.chassisProfile = extras.chassisProfile;
   return base;
 }

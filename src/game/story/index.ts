@@ -46,7 +46,8 @@ export interface StoryChoice {
 }
 export interface StoryDirector {
   onEvents(events: readonly SimEvent[], ctx: StoryContext): StoryLine[];
-  greet(station: StationKind, ctx: StoryContext): StoryLine[];
+  greet(station: StationKind, ctx: StoryContext, knotOverride?: string): StoryLine[];
+  speakKnot(knotName: string, ctx: StoryContext): StoryLine[];
   due(ctx: StoryContext): StoryLine[];
   conversation(): { lines: StoryLine[]; choices: StoryChoice[] } | null;
   choose(index: number): void;
@@ -208,11 +209,48 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     return { lines, choices };
   }
 
+  function hasKnot(knot: string): boolean {
+    if (!knot) return false;
+    return story.KnotContainerWithName(knot) !== null;
+  }
+
+  function getVisitCount(path: string): number {
+    try {
+      return story.state.VisitCountAtPathString(path) ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
   function visit(knot: string, vars?: Record<string, number>): StoryLine[] {
     setVar('pick', roll(99));
     if (vars) for (const [k, v] of Object.entries(vars)) setVar(k, v);
     story.ChoosePathString(knot);
     return collect().lines;
+  }
+
+  function visitKnot(knot: string, station: StationKind | null, onceOnly: boolean): StoryLine[] | null {
+    if (!hasKnot(knot)) return null;
+    if (onceOnly && getVisitCount(knot) > 0) return null;
+    setVar('pick', roll(99));
+    story.ChoosePathString(knot);
+    const out = collect();
+    if (out.lines.length === 0 && out.choices.length === 0) return null;
+    if (out.choices.length > 0) {
+      convo = {
+        chapter: 0,
+        station,
+        lines: out.lines,
+        choices: out.choices,
+        closedAt: null,
+      };
+    }
+    return out.lines;
+  }
+
+  function greetDefault(station: StationKind): StoryLine[] {
+    if (!GREETING_STATIONS.includes(station)) return [];
+    return visit(`greet_${station}`);
   }
 
   function closeStaleConversation(tick: number): void {
@@ -383,22 +421,38 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       return lines;
     },
 
-    greet(station, ctx) {
+    greet(station, ctx, knotOverride) {
       closeStaleConversation(ctx.tick);
       if (convo && convo.station === station) return convo.lines;
       if (convo) return [];
       sync(ctx, station);
-      for (const def of CHAPTERS) {
-        if (def.kind === 'talk' && def.station === station && evalFn('chapter_ready', [def.n]) === true) {
-          const lines = startChapter(def, ctx);
-          sync(ctx, '');
-          return lines;
+      let lines: StoryLine[];
+      if (knotOverride !== undefined) {
+        const target = knotOverride.trim();
+        const onceOnly = target !== `greet_${station}`;
+        lines = (target ? visitKnot(target, station, onceOnly) : null) ?? greetDefault(station);
+      } else {
+        let chapterLines: StoryLine[] | null = null;
+        for (const def of CHAPTERS) {
+          if (def.kind === 'talk' && def.station === station && evalFn('chapter_ready', [def.n]) === true) {
+            chapterLines = startChapter(def, ctx);
+            break;
+          }
         }
+        lines = chapterLines ?? greetDefault(station);
       }
-      if (!GREETING_STATIONS.includes(station)) return [];
-      const lines = visit(`greet_${station}`);
       sync(ctx, '');
       return lines;
+    },
+
+    speakKnot(knotName, ctx) {
+      closeStaleConversation(ctx.tick);
+      if (convo) return [];
+      const target = knotName.trim();
+      if (!target) return [];
+      sync(ctx, '');
+      const onceOnly = !target.startsWith('bark_') && !target.startsWith('greet_');
+      return visitKnot(target, null, onceOnly) ?? [];
     },
 
     due(ctx) {
@@ -462,11 +516,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     },
 
     visitCount(path) {
-      try {
-        return story.state.VisitCountAtPathString(path) ?? 0;
-      } catch {
-        return 0;
-      }
+      return getVisitCount(path);
     },
 
     save() {

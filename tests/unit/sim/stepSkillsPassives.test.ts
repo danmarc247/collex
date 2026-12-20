@@ -65,6 +65,7 @@ describe('step() wiring for 1-2-3-4 item-granted active skills', () => {
     const startHp = hpOf(foe);
 
     const i = inv(sim);
+    if (i.equipped.weapon) i.equipped.weapon.grantedSkills = [];
     i.equipped.head = makeSkillItem(sim, 'head', ['arc_discharge']);
     i.equipped.gloves = makeSkillItem(sim, 'gloves', ['sodium_flare']);
     i.equipped.boots = makeSkillItem(sim, 'boots', ['hydraulic_surge']);
@@ -135,6 +136,7 @@ describe('step() wiring for 1-2-3-4 item-granted active skills', () => {
   test('processes assign_skill and swap_skill_slots commands deterministically inside step()', () => {
     const sim = refSim(11);
     const i = inv(sim);
+    if (i.equipped.weapon) i.equipped.weapon.grantedSkills = [];
     const gloves = makeSkillItem(sim, 'gloves', ['arc_discharge']);
     const boots = makeSkillItem(sim, 'boots', ['sodium_flare']);
     i.items.push(gloves, boots);

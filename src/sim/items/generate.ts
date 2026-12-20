@@ -1,4 +1,15 @@
 import type { Rng } from '../rng';
+type SkillId =
+  | 'rebar_sweep'
+  | 'arc_discharge'
+  | 'pneumatic_breach'
+  | 'rail_overwatch'
+  | 'sodium_flare'
+  | 'hydraulic_surge'
+  | 'rig_overclock'
+  | 'cryo_vent'
+  | 'telemetry_ping'
+  | 'void_shutter';
 import { type AffixDef, type AffixGroup, affixPool } from './affixes';
 import { BASE_BY_ID, type BaseDef, basesFor, GEMS, type GemDef, PROP_BRICK_BASE } from './bases';
 import {
@@ -44,6 +55,67 @@ export interface GenOptions {
 }
 
 const NORMAL_CLASSES: readonly WeaponClass[] = ['halberd', 'baton', 'shotgun', 'rifle'];
+
+const WEAPON_PRIMARY_SKILL: Record<WeaponClass, SkillId> = {
+  halberd: 'rebar_sweep',
+  baton: 'arc_discharge',
+  shotgun: 'pneumatic_breach',
+  rifle: 'rail_overwatch',
+  proptool: 'sodium_flare',
+};
+
+const WEAPON_SECONDARY_SKILLS: Record<WeaponClass, readonly SkillId[]> = {
+  halberd: [
+    'sodium_flare',
+    'hydraulic_surge',
+    'arc_discharge',
+    'cryo_vent',
+    'telemetry_ping',
+    'void_shutter',
+    'rig_overclock',
+  ],
+  baton: ['telemetry_ping', 'hydraulic_surge', 'sodium_flare', 'void_shutter', 'cryo_vent', 'rig_overclock'],
+  shotgun: ['sodium_flare', 'cryo_vent', 'arc_discharge', 'hydraulic_surge', 'void_shutter', 'rig_overclock'],
+  rifle: ['telemetry_ping', 'void_shutter', 'cryo_vent', 'sodium_flare', 'arc_discharge', 'hydraulic_surge'],
+  proptool: [
+    'void_shutter',
+    'arc_discharge',
+    'cryo_vent',
+    'telemetry_ping',
+    'hydraulic_surge',
+    'rig_overclock',
+  ],
+};
+
+const ARMOR_UTILITY_SKILLS: Record<Exclude<ItemSlot, 'weapon'>, readonly SkillId[]> = {
+  head: ['cryo_vent', 'telemetry_ping', 'void_shutter'],
+  chest: ['rig_overclock', 'sodium_flare', 'cryo_vent'],
+  gloves: ['void_shutter', 'sodium_flare', 'arc_discharge'],
+  boots: ['hydraulic_surge', 'void_shutter'],
+  lanyard: ['telemetry_ping', 'rig_overclock', 'void_shutter'],
+};
+
+function rollGrantedSkills(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tier: Tier): SkillId[] {
+  if (kind === 'weapon') {
+    const weaponClass: WeaponClass = wc ?? 'baton';
+    const primary = WEAPON_PRIMARY_SKILL[weaponClass];
+    if (tier <= 2) return [primary];
+    const targetCount =
+      tier === 3 ? rng.int(1, 2) : tier === 4 ? rng.int(2, 3) : rng.int(tier === 6 ? 3 : 2, 4);
+    const out: SkillId[] = [primary];
+    const pool = WEAPON_SECONDARY_SKILLS[weaponClass].filter((id) => id !== primary);
+    while (out.length < targetCount && pool.length > 0) {
+      const picked = rng.pick(pool);
+      pool.splice(pool.indexOf(picked), 1);
+      out.push(picked);
+    }
+    return out;
+  }
+  if (tier < 3) return [];
+  const chance = tier >= 5 ? 0.85 : tier === 4 ? 0.7 : 0.5;
+  if (!rng.chance(chance)) return [];
+  return [rng.pick(ARMOR_UTILITY_SKILLS[kind])];
+}
 
 function fill(rng: Rng, template: string, vars: Record<string, string> = {}): string {
   return template.replace(/\{(\w+)\}/g, (m, key: string) => {
@@ -285,6 +357,7 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
     calibration: 0,
     flavor,
     value: 0,
+    grantedSkills: rollGrantedSkills(rng, kind, base.weaponClass, tier),
   };
   item.value = computeValue(item);
   return item;

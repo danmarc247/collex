@@ -9,11 +9,30 @@ import {
   type Sector1BossPhase,
   type Sector1BossStatus,
 } from '../sim/ai/bossChoreography';
+import { createEmptyLoadouts, type LoadoutPreset } from '../sim/economy/loadouts';
+import {
+  bulkScrapUnlockedTier1,
+  createEmptyStash,
+  quickPrepSummary,
+  type StashState,
+} from '../sim/economy/stash';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
 import { type Currencies, ITEM_SLOTS, type ItemSlot, type WeaponClass } from '../sim/items/types';
 import { placeName } from '../sim/level';
 import type { StationKind } from '../sim/level/schema';
+import {
+  aggregateTelemetryWall,
+  createDebriefTracker,
+  type DebriefBeaconsSnapshot,
+  type DebriefTrackerState,
+  HUB_OPERATOR_IDS,
+  type HubTelemetryWall,
+  SECTOR_01_TOTAL_ZONES,
+  SECTOR_01_ZONE_IDS,
+  snapshotDebriefBeacons,
+  syncDebriefsFromProgress,
+} from '../sim/npc/hubProgression';
 import type { Sim } from '../sim/sim';
 import {
   AILMENT_IDS,
@@ -22,6 +41,15 @@ import {
   getAilmentState,
   summarizeAilments,
 } from '../sim/systems/ailments';
+import { getSector1Progress } from '../sim/systems/flow';
+import {
+  buildSector1ThreatDossier,
+  createHubBountiesState,
+  type HubBountiesState,
+  type Sector1DeploymentOption,
+  type Sector1ThreatDossier,
+  type Sector1WingIndex,
+} from '../sim/systems/hubBounties';
 import {
   getProvingTelemetry,
   isInsideProvingBay,
@@ -43,6 +71,7 @@ import {
   syncGrantedSkills,
 } from '../sim/systems/skills';
 import {
+  Clock,
   Drop,
   Enemy,
   Facing,
@@ -56,6 +85,7 @@ import {
 } from '../sim/traits';
 import { ENEMY } from '../sim/tuning';
 import type { CameraRig } from './camera';
+import type { OutpostPanelKind } from './hud/index';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -66,6 +96,7 @@ import {
 } from './hud/minimap/data';
 import type { SectorClearanceHudInput } from './hud/sectorClearanceHud';
 import type { SkillBarViewModel } from './hud/skillBar';
+import type { StashPanelViewModel } from './hud/stashPanel';
 import type {
   Bark,
   BossHudState,
@@ -117,6 +148,25 @@ interface LiveFloat extends FloatText {
   age: number;
 }
 
+export interface OutpostHudTarget {
+  readonly getActiveOutpostPanel?: () => OutpostPanelKind | null;
+  updateStash(viewModel: StashPanelViewModel): void;
+  updateBounties(
+    state: HubBountiesState | null | undefined,
+    dossier?: Sector1ThreatDossier | null,
+    wings?: readonly Sector1DeploymentOption[] | null,
+  ): void;
+  updateTelemetryWall(
+    wall: HubTelemetryWall | null | undefined,
+    debriefs?: DebriefBeaconsSnapshot | null,
+  ): void;
+}
+
+export interface HudSyncOptions {
+  readonly hud?: OutpostHudTarget | null;
+  readonly seenBeatIds?: ReadonlySet<string> | readonly string[];
+}
+
 export interface HudSync {
   /** Feeds events (damage numbers, barks) and returns the next HUD state patch. */
   build(
@@ -126,9 +176,11 @@ export interface HudSync {
     focus: { x: number; z: number },
     viewport: { w: number; h: number },
     dt: number,
+    outpostHud?: OutpostHudTarget | null,
   ): Partial<HudState>;
   /** Adds a line from outside the simulation (story). */
   bark(speaker: string, line: string): void;
+  setOutpostHud?(hud: OutpostHudTarget | null): void;
   reset(): void;
 }
 
@@ -148,6 +200,323 @@ interface SimWithProving {
   readonly proving?: ProvingReadoutState | null;
 }
 
+interface SimWithOutpost {
+  readonly stash?: StashState | null;
+  readonly loadouts?: readonly (LoadoutPreset | null)[] | null;
+  readonly presets?: readonly (LoadoutPreset | null)[] | null;
+  readonly stashStatusMessage?: string | null;
+  readonly hubBounties?: HubBountiesState | null;
+  readonly bounties?: HubBountiesState | null;
+  readonly telemetryWall?: HubTelemetryWall | null;
+  readonly debriefs?: DebriefBeaconsSnapshot | DebriefTrackerState | null;
+  readonly raresNeutralized?: number;
+  readonly fastestExtractionTicks?: number | null;
+  readonly seenBeatIds?: ReadonlySet<string> | readonly string[];
+  readonly hubLoop?: {
+    readonly hubStorage?: { readonly stash?: StashState | null } | null;
+    readonly telemetryWall?: HubTelemetryWall | null;
+    readonly debriefs?: DebriefTrackerState | null;
+  } | null;
+}
+
+function isOutpostHudTarget(value: unknown): value is OutpostHudTarget {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as OutpostHudTarget).updateStash === 'function' &&
+    typeof (value as OutpostHudTarget).updateBounties === 'function' &&
+    typeof (value as OutpostHudTarget).updateTelemetryWall === 'function'
+  );
+}
+
+function isDebriefSnapshot(
+  value: DebriefBeaconsSnapshot | DebriefTrackerState | null | undefined,
+): value is DebriefBeaconsSnapshot {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'anyActive' in value &&
+    'totalUnread' in value &&
+    'operators' in value
+  );
+}
+
+function toSeenBeatList(
+  simBeats: ReadonlySet<string> | readonly string[] | undefined,
+  optBeats: ReadonlySet<string> | readonly string[] | undefined,
+): string[] {
+  const out = new Set<string>();
+  if (simBeats) {
+    for (const id of simBeats) out.add(id);
+  }
+  if (optBeats) {
+    for (const id of optBeats) out.add(id);
+  }
+  return [...out];
+}
+
+/**
+ * Builds a live `StashPanelViewModel` snapshot from `sim` without mutating ECS or simulation state.
+ */
+export function buildStashPanelViewModel(
+  sim: Sim,
+  fallbackStash?: StashState,
+  fallbackPresets?: readonly (LoadoutPreset | null)[],
+): StashPanelViewModel {
+  const simOut = sim as unknown as SimWithOutpost;
+  const inv = sim.world.get(Inventory);
+  const run = sim.world.get(Run);
+  const stock = sim.world.get(VendorStock);
+  const stash = simOut.stash ?? simOut.hubLoop?.hubStorage?.stash ?? fallbackStash ?? createEmptyStash();
+  const presets = simOut.loadouts ?? simOut.presets ?? fallbackPresets ?? createEmptyLoadouts();
+  const ailments = getAilmentState(sim);
+
+  const safeInv = inv ?? {
+    items: [],
+    equipped: { weapon: null, head: null, chest: null, gloves: null, boots: null, lanyard: null },
+    stims: 0,
+    currencies: { scrip: 0, tape: 0, redactions: 0 },
+    nextId: 1,
+  };
+
+  const quickPrep = quickPrepSummary(safeInv, {
+    level: run?.level ?? 1,
+    stimPrice: stock?.stimPrice,
+    activeAilments: {
+      burn: ailments.burn.active,
+      poison: ailments.poison.active,
+      shock: ailments.shock.active,
+    },
+  });
+  const bulkScrap = bulkScrapUnlockedTier1(safeInv, { dryRun: true });
+  return {
+    stash,
+    presets,
+    quickPrep,
+    bulkScrap,
+    scrip: Math.max(0, Math.floor(safeInv.currencies.scrip)),
+    statusMessage: simOut.stashStatusMessage ?? null,
+  };
+}
+
+/**
+ * Builds a live Sector 01 Dispatch & Bounty Board snapshot from `sim`.
+ */
+export function buildHubBountiesSnapshot(sim: Sim): {
+  state: HubBountiesState;
+  dossier: Sector1ThreatDossier;
+  wings: readonly Sector1DeploymentOption[];
+} {
+  const simOut = sim as unknown as SimWithOutpost;
+  const run = sim.world.get(Run);
+  const clock = sim.world.get(Clock);
+  const sector1 = getSector1Progress(sim);
+  let clearedZonesCount = 0;
+  for (const id of SECTOR_01_ZONE_IDS) {
+    if (sector1.zones[id].status === 'cleared') clearedZonesCount++;
+  }
+  const sectorsCleared = Math.max(run?.sectorsCleared ?? 0, clearedZonesCount);
+  const sector1BossDefeated = Boolean(sector1.zones.corroded_noir.bossDefeated) || sectorsCleared >= 1;
+  const highestUnlockedWing = Math.min(5, Math.max(1, 1 + sectorsCleared)) as Sector1WingIndex;
+  const runCount = Math.max(0, Math.floor((run?.sectorsCleared ?? 0) + (run?.deaths ?? 0)));
+
+  const state =
+    simOut.hubBounties ??
+    simOut.bounties ??
+    createHubBountiesState(clock?.seed ?? 7, runCount, {
+      level: run?.level ?? 1,
+      sectorsCleared,
+      highestUnlockedWing,
+    });
+  const dossier = buildSector1ThreatDossier(state, {
+    level: run?.level ?? 1,
+    sectorsCleared,
+    bestDepth: run?.bestDepth ?? 0,
+    friction: run?.friction ?? 0,
+    sector1BossDefeated,
+  });
+  return {
+    state,
+    dossier,
+    wings: dossier.deployment.options,
+  };
+}
+
+/**
+ * Builds a live Outpost-04 Telemetry & Trophy Wall snapshot from `sim`.
+ */
+export function buildTelemetryWallSnapshot(
+  sim: Sim,
+  seenBeatIds?: ReadonlySet<string> | readonly string[],
+): {
+  wall: HubTelemetryWall;
+  debriefs: DebriefBeaconsSnapshot;
+} {
+  const simOut = sim as unknown as SimWithOutpost;
+  const run = sim.world.get(Run);
+  const sector1 = getSector1Progress(sim);
+  const clearedZoneIds = SECTOR_01_ZONE_IDS.filter((id) => sector1.zones[id].status === 'cleared');
+  const zonesCleared = Math.max(
+    clearedZoneIds.length,
+    Math.min(SECTOR_01_TOTAL_ZONES, Math.floor(run?.sectorsCleared ?? 0)),
+  );
+  const bossDefeated =
+    SECTOR_01_ZONE_IDS.every((id) => sector1.zones[id].bossDefeated) ||
+    (run?.sectorsCleared ?? 0) >= SECTOR_01_TOTAL_ZONES;
+
+  const wall =
+    simOut.telemetryWall ??
+    simOut.hubLoop?.telemetryWall ??
+    aggregateTelemetryWall({
+      ...(clearedZoneIds.length > 0 ? { clearedZoneIds } : { zonesCleared }),
+      raresNeutralized: simOut.raresNeutralized ?? 0,
+      bossDefeated,
+      fastestExtractionTicks: simOut.fastestExtractionTicks ?? null,
+    });
+
+  let debriefs: DebriefBeaconsSnapshot;
+  if (isDebriefSnapshot(simOut.debriefs)) {
+    debriefs = simOut.debriefs;
+  } else if (simOut.debriefs) {
+    debriefs = snapshotDebriefBeacons(simOut.debriefs);
+  } else if (simOut.hubLoop?.debriefs) {
+    debriefs = snapshotDebriefBeacons(simOut.hubLoop.debriefs);
+  } else {
+    const tracker = syncDebriefsFromProgress(createDebriefTracker(), {
+      runs: Math.max(0, Math.floor((run?.sectorsCleared ?? 0) + (run?.deaths ?? 0))),
+      deaths: run?.deaths ?? 0,
+      know: 0,
+      zonesCleared,
+      clearedZones: clearedZoneIds,
+      bossDefeated,
+      seenChapters: toSeenBeatList(simOut.seenBeatIds, seenBeatIds),
+    });
+    debriefs = snapshotDebriefBeacons(tracker);
+  }
+
+  return { wall, debriefs };
+}
+
+function computeStashDirtyKey(
+  sim: Sim,
+  fallbackStash: StashState,
+  fallbackPresets: readonly (LoadoutPreset | null)[],
+  ailmentState: AilmentState,
+): string {
+  const simOut = sim as unknown as SimWithOutpost;
+  const inv = sim.world.get(Inventory);
+  const run = sim.world.get(Run);
+  const stock = sim.world.get(VendorStock);
+  const stash = simOut.stash ?? simOut.hubLoop?.hubStorage?.stash ?? fallbackStash;
+  const presets = simOut.loadouts ?? simOut.presets ?? fallbackPresets;
+
+  let stashSig = `${stash.activeTab}`;
+  for (let t = 0; t < stash.tabs.length; t++) {
+    const tab = stash.tabs[t];
+    if (!tab) continue;
+    for (let s = 0; s < tab.length; s++) {
+      const it = tab[s];
+      if (it) stashSig += `|${t}:${s}:${it.id}:${it.locked === true ? 1 : 0}`;
+    }
+  }
+
+  let presetSig = '';
+  for (let i = 0; i < presets.length; i++) {
+    const p = presets[i];
+    if (!p) {
+      presetSig += '-';
+    } else {
+      const eq = p.equipped;
+      presetSig += `${p.name}:${eq.weapon ?? 0},${eq.head ?? 0},${eq.chest ?? 0},${eq.gloves ?? 0},${eq.boots ?? 0},${eq.lanyard ?? 0}:${p.skills.join(',')};`;
+    }
+  }
+
+  let bagSig = '';
+  if (inv) {
+    for (let i = 0; i < inv.items.length; i++) {
+      const it = inv.items[i];
+      if (it) bagSig += `${it.id}:${it.tier}:${it.value}:${it.locked === true ? 1 : 0};`;
+    }
+  }
+
+  return [
+    stashSig,
+    presetSig,
+    inv?.currencies.scrip ?? 0,
+    inv?.stims ?? 0,
+    run?.level ?? 1,
+    stock?.stimPrice ?? 0,
+    ailmentState.burn.active ? 1 : 0,
+    ailmentState.poison.active ? 1 : 0,
+    ailmentState.shock.active ? 1 : 0,
+    bagSig,
+    simOut.stashStatusMessage ?? '',
+  ].join('#');
+}
+
+function computeBountiesDirtyKey(sim: Sim): string {
+  const simOut = sim as unknown as SimWithOutpost;
+  const run = sim.world.get(Run);
+  const clock = sim.world.get(Clock);
+  const sector1 = getSector1Progress(sim);
+  const zoneSig = SECTOR_01_ZONE_IDS.map(
+    (id) => `${sector1.zones[id].status}:${sector1.zones[id].bossDefeated ? 1 : 0}`,
+  ).join(',');
+  const explicit = simOut.hubBounties ?? simOut.bounties;
+  const explicitSig = explicit
+    ? `${explicit.seed}:${explicit.runCount}:${explicit.highestUnlockedWing}:${explicit.selectedDeployWing}:${explicit.bounties.map((b) => `${b.id}:${b.progress}:${b.status}`).join(',')}`
+    : 'auto';
+
+  return [
+    clock?.seed ?? 7,
+    run?.level ?? 1,
+    run?.sectorsCleared ?? 0,
+    run?.bestDepth ?? 0,
+    run?.deaths ?? 0,
+    run?.friction ?? 0,
+    zoneSig,
+    explicitSig,
+  ].join('#');
+}
+
+function computeTelemetryDirtyKey(
+  sim: Sim,
+  seenBeatIds: ReadonlySet<string> | readonly string[] | undefined,
+): string {
+  const simOut = sim as unknown as SimWithOutpost;
+  const run = sim.world.get(Run);
+  const sector1 = getSector1Progress(sim);
+  const zoneSig = SECTOR_01_ZONE_IDS.map(
+    (id) => `${sector1.zones[id].status}:${sector1.zones[id].bossDefeated ? 1 : 0}`,
+  ).join(',');
+  const explicitWall = simOut.telemetryWall ?? simOut.hubLoop?.telemetryWall;
+  const wallSig = explicitWall
+    ? `${explicitWall.wingsCleared}:${explicitWall.zonesCleared ?? ''}:${explicitWall.raresNeutralized}:${explicitWall.bossDefeated ? 1 : 0}:${explicitWall.fastestExtractionTicks ?? 'null'}:${(explicitWall.clearedZoneIds ?? []).join(',')}`
+    : 'auto';
+  const explicitDebrief = simOut.debriefs ?? simOut.hubLoop?.debriefs;
+  let debriefSig = 'auto';
+  if (explicitDebrief) {
+    debriefSig = HUB_OPERATOR_IDS.map((id) => {
+      const op = explicitDebrief.operators[id];
+      return 'unreadCount' in op
+        ? `${op.unreadCount}:${op.unreadTopics.join(',')}`
+        : op.unreadTopics.join(',');
+    }).join('|');
+  }
+  const seenSig = toSeenBeatList(simOut.seenBeatIds, seenBeatIds).sort().join(',');
+
+  return [
+    run?.sectorsCleared ?? 0,
+    run?.deaths ?? 0,
+    simOut.raresNeutralized ?? 0,
+    simOut.fastestExtractionTicks ?? 'null',
+    zoneSig,
+    wallSig,
+    debriefSig,
+    seenSig,
+  ].join('#');
+}
+
 function mapEnemyBossStatus(state: string, staggered: boolean): Sector1BossStatus {
   if (staggered) return 'staggered';
   switch (state) {
@@ -162,7 +531,19 @@ function mapEnemyBossStatus(state: string, staggered: boolean): Sector1BossStatu
   }
 }
 
-export function createHudSync(v3: THREE.Vector3): HudSync {
+export function createHudSync(
+  v3: THREE.Vector3,
+  hudOrOptions?: OutpostHudTarget | HudSyncOptions | null,
+): HudSync {
+  let boundOutpostHud: OutpostHudTarget | null = isOutpostHudTarget(hudOrOptions)
+    ? hudOrOptions
+    : (hudOrOptions?.hud ?? null);
+  const optionSeenBeatIds = isOutpostHudTarget(hudOrOptions) ? undefined : hudOrOptions?.seenBeatIds;
+  const defaultStash = createEmptyStash();
+  const defaultPresets = createEmptyLoadouts();
+  let lastStashKey: string | null = null;
+  let lastBountyKey: string | null = null;
+  let lastTelemetryKey: string | null = null;
   let nextId = 1;
   const floats: LiveFloat[] = [];
   const floatOut: FloatText[] = [];
@@ -372,6 +753,12 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
 
   return {
     bark: addBark,
+    setOutpostHud(hud: OutpostHudTarget | null) {
+      boundOutpostHud = hud;
+      lastStashKey = null;
+      lastBountyKey = null;
+      lastTelemetryKey = null;
+    },
     reset() {
       floats.length = 0;
       floatOut.length = 0;
@@ -397,9 +784,12 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       lastClearanceRemaining = -1;
       lastClearanceExitOpen = false;
       lastClearanceBossState = null;
+      lastStashKey = null;
+      lastBountyKey = null;
+      lastTelemetryKey = null;
       resetProvingCache();
     },
-    build(sim, events, rig, focus, vp, dt) {
+    build(sim, events, rig, focus, vp, dt, outpostHud) {
       const world = sim.world;
       const run = world.get(Run);
       const inv = world.get(Inventory);
@@ -870,7 +1260,38 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
             cachedProving = direct;
           }
         }
+
+        const activeOutpostHud = outpostHud !== undefined ? outpostHud : boundOutpostHud;
+        if (activeOutpostHud) {
+          const openPanel = activeOutpostHud.getActiveOutpostPanel?.();
+          if (openPanel === undefined || openPanel === 'stash') {
+            const nextKey = computeStashDirtyKey(sim, defaultStash, defaultPresets, ailmentState);
+            if (nextKey !== lastStashKey) {
+              lastStashKey = nextKey;
+              activeOutpostHud.updateStash(buildStashPanelViewModel(sim, defaultStash, defaultPresets));
+            }
+          }
+          if (openPanel === undefined || openPanel === 'bounty') {
+            const nextKey = computeBountiesDirtyKey(sim);
+            if (nextKey !== lastBountyKey) {
+              lastBountyKey = nextKey;
+              const snap = buildHubBountiesSnapshot(sim);
+              activeOutpostHud.updateBounties(snap.state, snap.dossier, snap.wings);
+            }
+          }
+          if (openPanel === undefined || openPanel === 'telemetry') {
+            const nextKey = computeTelemetryDirtyKey(sim, optionSeenBeatIds);
+            if (nextKey !== lastTelemetryKey) {
+              lastTelemetryKey = nextKey;
+              const snap = buildTelemetryWallSnapshot(sim, optionSeenBeatIds);
+              activeOutpostHud.updateTelemetryWall(snap.wall, snap.debriefs);
+            }
+          }
+        }
       } else {
+        lastStashKey = null;
+        lastBountyKey = null;
+        lastTelemetryKey = null;
         if (cachedProving !== null || lastProvingSource !== null) resetProvingCache();
         if (levelChanged || lastClearanceScene !== run.scene) {
           levelInitialHostiles = Math.max(aliveHostiles, sim.level.spawns.length);

@@ -24,10 +24,14 @@ import {
   syncChassisProfileStats,
 } from '../../sim/systems/chassisProfiles';
 import { Inventory, Run } from '../../sim/traits';
+import { buildHubBountiesSnapshot, buildStashPanelViewModel, buildTelemetryWallSnapshot } from '../hudSync';
+import type { Narrator } from '../modules';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../rosterStorage';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
+
+export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
 export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = Object.freeze({
   shop_merchant: 'merchant',
@@ -63,12 +67,25 @@ export interface HubInteractionRouterDeps {
   readonly hud: Pick<
     Hud,
     'toggleCalibrationBench' | 'updateCalibrationBench' | 'setOutpostPanelCallbacks' | 'capturesInput'
-  >;
+  > &
+    Partial<
+      Pick<
+        Hud,
+        | 'toggleStash'
+        | 'toggleBounties'
+        | 'toggleTelemetryWall'
+        | 'updateStash'
+        | 'updateBounties'
+        | 'updateTelemetryWall'
+      >
+    >;
   readonly openStationPanel: (station: StationKind, openedByShortcut: boolean) => void;
   readonly isHubActive?: () => boolean;
   readonly seenBeatIds?: Set<string>;
   readonly clearedZones?: Set<string>;
-  readonly greetOperator?: (station: StationKind) => void;
+  readonly greetOperator?: (station: StationKind, inkKnot?: string) => void;
+  readonly narrator?: Narrator | null;
+  readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
   readonly onCycleProvingMode?: () => void;
@@ -83,9 +100,12 @@ export interface HubInteractionRouterDeps {
 export interface HubInteractionRouter {
   readonly calibrationCallbacks: CalibrationBenchCallbacks;
   openCalibrationBench(): boolean;
+  openStash(): boolean;
+  openBounties(): boolean;
+  openTelemetryWall(): boolean;
   openActivity(activity: HubStationActivity, openedByShortcut?: boolean): void;
   openHubStation(station: StationKind, openedByShortcut: boolean): void;
-  handleShortcutTarget(target: HubShortcutTarget): void;
+  handleShortcutTarget(target: HubRouterShortcutTarget): void;
   syncConversationHandoff(activeConversation: unknown): void;
   clearPendingFallback(): void;
   getPendingFallback(): PendingOperatorFallback | null;
@@ -242,9 +262,65 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     return true;
   };
 
+  const openStash = (): boolean => {
+    if (!isHubActive()) return false;
+    pendingFallback = null;
+    hud.updateStash?.(buildStashPanelViewModel(sim));
+    hud.toggleStash?.(true);
+    return true;
+  };
+
+  const openBounties = (): boolean => {
+    if (!isHubActive()) return false;
+    pendingFallback = null;
+    if (hud.updateBounties) {
+      const snap = buildHubBountiesSnapshot(sim);
+      hud.updateBounties(snap.state, snap.dossier, snap.wings);
+    }
+    hud.toggleBounties?.(true);
+    return true;
+  };
+
+  const openTelemetryWall = (): boolean => {
+    if (!isHubActive()) return false;
+    pendingFallback = null;
+    if (hud.updateTelemetryWall) {
+      const snap = buildTelemetryWallSnapshot(sim, seenBeatIds);
+      hud.updateTelemetryWall(snap.wall, snap.debriefs);
+    }
+    hud.toggleTelemetryWall?.(true);
+    return true;
+  };
+
+  const greetWithKnot = (station: StationKind, inkKnot?: string): void => {
+    if (deps.greetOperator) {
+      deps.greetOperator(station, inkKnot);
+      return;
+    }
+    if (!deps.narrator) return;
+    const greetFn = deps.narrator.greet as (
+      s: Sim,
+      st: StationKind,
+      knot?: string,
+    ) => readonly { speaker: string; line: string }[];
+    const lines = inkKnot !== undefined ? greetFn(sim, station, inkKnot) : greetFn(sim, station);
+    for (const l of lines ?? []) {
+      deps.onBark?.(l.speaker, l.line);
+    }
+  };
+
+  const hasConversation = (): boolean => {
+    if (deps.hasActiveConversation) return deps.hasActiveConversation();
+    return Boolean(deps.narrator?.conversation?.());
+  };
+
   const openActivity = (activity: HubStationActivity, openedByShortcut = false): void => {
     if (activity === 'bench_calibration') {
       openCalibrationBench();
+      return;
+    }
+    if (activity === 'board_bounties') {
+      openBounties();
       return;
     }
     openStationPanel(ACTIVITY_TO_STATION[activity], openedByShortcut);
@@ -261,8 +337,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       if (resolution.mode === 'dialogue') {
         seenBeatIds.add(resolution.beat.id);
         const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
-        deps.greetOperator?.(station);
-        if (deps.hasActiveConversation?.()) {
+        greetWithKnot(station, resolution.beat?.inkKnot);
+        if (hasConversation()) {
           pendingFallback = {
             station: fallbackStation,
             activity: resolution.fallbackActivity,
@@ -282,10 +358,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
     pendingFallback = null;
     openStationPanel(station, openedByShortcut);
-    deps.greetOperator?.(station);
+    greetWithKnot(station);
   };
 
-  const handleShortcutTarget = (target: HubShortcutTarget): void => {
+  const handleShortcutTarget = (target: HubRouterShortcutTarget): void => {
     switch (target) {
       case 'merchant':
         openHubStation('merchant', true);
@@ -296,9 +372,14 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       case 'supervisor':
         openHubStation('supervisor', true);
         break;
+      case 'bounties':
+        openBounties();
+        break;
       case 'stash':
-        pendingFallback = null;
-        openStationPanel('merchant', true);
+        openStash();
+        break;
+      case 'telemetry':
+        openTelemetryWall();
         break;
       case 'proving_bay':
         deps.onCycleProvingMode?.();
@@ -379,6 +460,9 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   return {
     calibrationCallbacks,
     openCalibrationBench,
+    openStash,
+    openBounties,
+    openTelemetryWall,
     openActivity,
     openHubStation,
     handleShortcutTarget,

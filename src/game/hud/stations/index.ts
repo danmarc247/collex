@@ -1,7 +1,7 @@
 /** Station panel manager: one dialog that hosts the builder of the open station. */
 import type { StationKind } from '../../../sim/level/schema';
 import { createDialog, keepFocus } from '../dialog';
-import { clear, h, setText } from '../dom';
+import { clear, h, setHidden, setStyle, setText } from '../dom';
 import { itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -24,7 +24,22 @@ const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> =
   gate: buildGate,
 };
 
-export function createStationPanel(ui: Ui, intents: HudIntents) {
+const DEFAULT_TALK_STATIONS = new Set<StationKind>(['merchant', 'gaffer', 'supervisor']);
+
+export interface StationPanelOptions {
+  /** Optional callback invoked when the player clicks `[TALK]` in the station panel header. */
+  readonly onTalk?: (station: StationKind) => void;
+  /** Optional predicate controlling whether `[TALK]` is shown for a station (defaults to hub NPC operators). */
+  readonly canTalk?: (station: StationKind, state: HudState) => boolean;
+}
+
+export function createStationPanel(
+  ui: Ui,
+  intents: HudIntents,
+  opts?: StationPanelOptions | ((station: StationKind) => void),
+) {
+  const options: StationPanelOptions = typeof opts === 'function' ? { onTalk: opts } : (opts ?? {});
+  const onTalk = options.onTalk;
   const dialog = createDialog({
     title: '',
     testid: 'station-panel',
@@ -37,7 +52,31 @@ export function createStationPanel(ui: Ui, intents: HudIntents) {
     cls: 'btn-small',
     sound: 'close',
   });
-  dialog.header.append(closeBtn);
+  const talkBtn = onTalk
+    ? ui.button(
+        '[TALK]',
+        () => {
+          if (lastKind !== null) onTalk(lastKind);
+        },
+        {
+          key: 'st:talk',
+          testid: 'station-talk-btn',
+          cls: 'btn-small',
+          label: 'Talk',
+          title: 'Revisit dialogue',
+          sound: 'open',
+        },
+      )
+    : null;
+  if (talkBtn) {
+    const headerActions = h('div', { class: 'dlg-header-actions' }, talkBtn, closeBtn);
+    setStyle(headerActions, 'display', 'inline-flex');
+    setStyle(headerActions, 'align-items', 'center');
+    setStyle(headerActions, 'gap', '8px');
+    dialog.header.append(headerActions);
+  } else {
+    dialog.header.append(closeBtn);
+  }
   dialog.el.insertBefore(greeting, dialog.body);
   const local: StationLocal = { frameId: null, gemId: null, dubId: null };
   let sig = '';
@@ -105,6 +144,10 @@ export function createStationPanel(ui: Ui, intents: HudIntents) {
       sig = '';
     }
     setText(greeting, greetingFor(s, kind));
+    if (talkBtn) {
+      const talkAllowed = options.canTalk ? options.canTalk(kind, s) : DEFAULT_TALK_STATIONS.has(kind);
+      setHidden(talkBtn, !talkAllowed);
+    }
     const next = signature(s, kind);
     if (next !== sig) {
       sig = next;
