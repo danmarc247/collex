@@ -25,6 +25,7 @@ import { createCollapseController } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
+import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import type { HudIntents, Settings } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createHudSync } from './hudSync';
@@ -100,8 +101,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- simulation ---------- */
   const save = testMode ? null : parseSave(opts.rawSave);
+  const transitionSeed = save?.seed ?? opts.seed;
   const sim: Sim = createSim({
-    seed: save?.seed ?? opts.seed,
+    seed: transitionSeed,
     scene: opts.scene ?? 'hub',
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
@@ -131,6 +133,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   resize();
   window.addEventListener('resize', resize);
+  const onVfxPreview = (ev: Event) => {
+    const detail = (ev as CustomEvent<{ id?: string; category?: string }>).detail;
+    if (detail?.category === 'orbital_glitch' && detail.id) {
+      orbitalTransition?.play({ variantId: detail.id, label: `VFX // ${detail.id.toUpperCase()}` });
+    }
+  };
+  window.addEventListener('collex:vfx-preview', onVfxPreview);
   renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
@@ -159,11 +168,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command: (cmd) => pending.push(cmd),
     flow(action) {
       if (action === 'start' || action === 'deploy') {
+        const wasTitle = flow.state === 'title';
         if (action === 'deploy' && run()?.scene === 'hub') {
           deployToSector(sim, 'tenement');
           fadeGoal = 1;
           pipeline.controls.fade = 1;
           void buildViews();
+          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('tenement') });
+        } else if (wasTitle && run()?.scene === 'hub') {
+          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub') });
         }
         flow.send({ type: 'START' });
         void audio?.unlock();
@@ -181,6 +194,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       ctx.reducedMotion = settings.reducedMotion;
       ctx.combatText = settings.combatText;
       store.setState({ settings });
+      if (settings.reducedMotion) orbitalTransition?.stop();
       applyVolumes();
       if (!testMode) void storeSettings(settings);
     },
@@ -232,6 +246,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
+  const orbitalTransition = testMode ? null : createOrbitalTransitionOverlay();
   const quarksFx = createQuarksFx(scene);
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
@@ -276,6 +291,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const run = () => sim.world.get(Run);
   const tick = () => summarize(sim).tick;
+  const transitionLabel = (sceneId: SceneId, depth = 0): string => {
+    if (sceneId === 'hub') return 'OUTPOST-04 // HUB';
+    if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
+    return `SECTOR // ${sceneId.toUpperCase()}`;
+  };
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
@@ -319,6 +339,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         fadeGoal = 1;
         pipeline.controls.fade = 1;
         void buildViews();
+        orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel(e.scene, e.depth) });
       }
     }
     a.dodge = false;
@@ -832,9 +853,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       offStats();
       offInspector();
       statsOverlay.dispose();
+      orbitalTransition?.dispose();
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('collex:vfx-preview', onVfxPreview);
       document.removeEventListener('visibilitychange', onHide);
       for (const v of views) v.dispose();
       input.dispose();
