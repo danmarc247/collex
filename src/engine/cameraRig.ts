@@ -50,6 +50,7 @@ export interface CameraRig {
   readonly testMode: boolean;
   setTarget(x: number, y: number, z: number, smooth?: boolean): Promise<void>;
   orbitBy(azimuthDelta: number, polarDelta: number, smooth?: boolean): Promise<void>;
+  orbitTo(azimuthAngle: number, polarAngle: number, smooth?: boolean): Promise<void>;
   zoomTo(distance: number, smooth?: boolean): Promise<void>;
   setNamedView(pos: Vec3Input, target: Vec3Input, smooth?: boolean): Promise<void>;
   update(dt: number): boolean;
@@ -171,6 +172,7 @@ export function createCameraRig(
   controls.maxPolarAngle = maxPolarAngle;
   controls.minAzimuthAngle = minAzimuthAngle;
   controls.maxAzimuthAngle = maxAzimuthAngle;
+  controls.enabled = !testMode;
 
   let disposed = false;
 
@@ -202,6 +204,15 @@ export function createCameraRig(
       );
     },
 
+    orbitTo(azimuthAngle: number, polarAngle: number, smooth = true): Promise<void> {
+      if (disposed) return Promise.resolve();
+      const enableTransition = resolveTransition(smooth);
+      return applyImmediateIfSnap(
+        enableTransition,
+        controls.rotateTo(azimuthAngle, polarAngle, enableTransition),
+      );
+    },
+
     zoomTo(distance: number, smooth = true): Promise<void> {
       if (disposed) return Promise.resolve();
       const enableTransition = resolveTransition(smooth);
@@ -222,7 +233,7 @@ export function createCameraRig(
     update(dt: number): boolean {
       if (disposed) return false;
       markUsed('camera-controls');
-      const safeDt = Number.isFinite(dt) && dt > 0 ? dt : 0;
+      const safeDt = testMode ? 0 : Number.isFinite(dt) && dt > 0 ? dt : 0;
       return controls.update(safeDt);
     },
 

@@ -1,4 +1,9 @@
 import * as THREE from 'three/webgpu';
+import {
+  CAMERA_RIG_DEFAULTS,
+  createCameraRig as createEngineCameraRig,
+  type CameraRig as EngineCameraRig,
+} from '../engine/cameraRig';
 
 /**
  * Top-down camera that circles the map. It follows an interpolated focus point with smoothing,
@@ -38,9 +43,20 @@ export const CAMERA = {
 
 export type CameraName = 'hero' | 'top' | 'low' | 'play';
 
+export interface CameraRigOptions {
+  /** Optional canvas/DOM element bound to camera-controls pointer/wheel listeners. */
+  domElement?: HTMLElement;
+  /** Forces instant deterministic snaps with zero wall-clock damping (?test=1 auto-detected when omitted). */
+  testMode?: boolean;
+  /** Damping/smoothing time in seconds for the underlying camera-controls rig (default 0.14 s). */
+  smoothTime?: number;
+}
+
 export interface CameraRig {
   camera: THREE.PerspectiveCamera;
   readonly azimuth: number;
+  readonly testMode: boolean;
+  readonly engineRig: EngineCameraRig;
   resize(aspect: number): void;
   rotate(deltaAzimuth: number, deltaPitch?: number): void;
   zoom(steps: number): void;
@@ -62,6 +78,8 @@ export interface CameraRig {
   groundPoint(ndcX: number, ndcY: number, out: { x: number; z: number }): boolean;
   /** Unit vectors on the ground for "screen up" and "screen right". */
   basis(): { fx: number; fz: number; rx: number; rz: number };
+  /** Disposes underlying camera-controls listeners and resources. */
+  dispose(): void;
 }
 
 const NAMED: Record<Exclude<CameraName, 'play'>, { azimuth: number; pitch: number; distance: number }> = {
@@ -70,9 +88,17 @@ const NAMED: Record<Exclude<CameraName, 'play'>, { azimuth: number; pitch: numbe
   low: { azimuth: -Math.PI / 5, pitch: THREE.MathUtils.degToRad(16), distance: 9 },
 };
 
-export function createCameraRig(aspect: number): CameraRig {
+export function createCameraRig(aspect: number, opts?: CameraRigOptions): CameraRig {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, safeAspect, CAMERA.near, CAMERA.far);
+  const engineRig = createEngineCameraRig(camera, opts?.domElement, {
+    smoothTime: opts?.smoothTime ?? CAMERA_RIG_DEFAULTS.smoothTime,
+    minDistance: CAMERA.distanceMin,
+    maxDistance: CAMERA.distanceMax,
+    minPolarAngle: Math.PI / 2 - CAMERA.pitchMax,
+    maxPolarAngle: Math.PI / 2 - CAMERA.pitchMin,
+    testMode: opts?.testMode,
+  });
   let azimuth: number = CAMERA.azimuth;
   let pitch: number = CAMERA.pitch;
   let distance: number = CAMERA.distance;
@@ -82,28 +108,39 @@ export function createCameraRig(aspect: number): CameraRig {
   let flybyT = 0;
   let flybyBaseAz = CAMERA.azimuth;
   const center = new THREE.Vector3();
+  const posScratch = new THREE.Vector3();
+  const targetScratch = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const hit = new THREE.Vector3();
   const ndc = new THREE.Vector2();
 
-  const place = (shakeX: number, shakeZ: number) => {
+  const place = (shakeX: number, shakeZ: number, dt = 0) => {
     const horizontal = Math.cos(pitch) * distance;
-    camera.position.set(
-      center.x + Math.sin(azimuth) * horizontal + shakeX,
-      Math.sin(pitch) * distance,
-      center.z + Math.cos(azimuth) * horizontal + shakeZ,
-    );
+    const px = center.x + Math.sin(azimuth) * horizontal;
+    const py = Math.sin(pitch) * distance;
+    const pz = center.z + Math.cos(azimuth) * horizontal;
+    posScratch.set(px, py, pz);
+    targetScratch.set(center.x, 0, center.z);
+    void engineRig.setNamedView(posScratch, targetScratch, false);
+    engineRig.update(dt);
+    if (shakeX !== 0 || shakeZ !== 0) {
+      camera.position.set(px + shakeX, py, pz + shakeZ);
+    }
     camera.lookAt(center.x + shakeX, CAMERA.lookAtY, center.z + shakeZ);
     camera.updateMatrixWorld();
   };
-  place(0, 0);
+  place(0, 0, 0);
 
   return {
     camera,
     get azimuth() {
       return azimuth;
     },
+    get testMode() {
+      return engineRig.testMode;
+    },
+    engineRig,
     resize(next) {
       camera.aspect = Number.isFinite(next) && next > 0 ? next : 1;
       camera.updateProjectionMatrix();
@@ -132,13 +169,18 @@ export function createCameraRig(aspect: number): CameraRig {
     startFlyby(x, z) {
       if (fixed) return;
       center.set(x, 0, z);
+      if (engineRig.testMode) {
+        flybyT = 0;
+        place(0, 0, 0);
+        return;
+      }
       flybyT = CAMERA.flybyDuration;
       flybyBaseAz = azimuth;
-      place(0, 0);
+      place(0, 0, 0);
     },
     update(focus, aim, dt, time) {
       const safeDt = Math.min(Math.max(0, dt), 0.05);
-      if (flybyT > 0 && !fixed) {
+      if (!engineRig.testMode && flybyT > 0 && !fixed) {
         flybyT = Math.max(0, flybyT - safeDt);
         // Organic logarithmic deceleration curve (fast swoop that glides naturally to rest).
         const u = flybyT / CAMERA.flybyDuration;
@@ -146,7 +188,7 @@ export function createCameraRig(aspect: number): CameraRig {
         center.set(focus.x + ease * 4.5, 0, focus.z - ease * 3.5);
         distance = goalDistance + ease * 15.5;
         azimuth = flybyBaseAz - ease * 0.52;
-        place(0, 0);
+        place(0, 0, safeDt);
         return;
       }
       let tx = focus.x;
@@ -155,13 +197,19 @@ export function createCameraRig(aspect: number): CameraRig {
         tx += THREE.MathUtils.clamp(aim.x - focus.x, -12, 12) * CAMERA.aimLead;
         tz += THREE.MathUtils.clamp(aim.z - focus.z, -12, 12) * CAMERA.aimLead;
       }
-      const k = 1 - Math.exp(-dt / CAMERA.smoothTime);
-      center.x += (tx - center.x) * k;
-      center.z += (tz - center.z) * k;
-      distance += (goalDistance - distance) * (1 - Math.exp(-dt / CAMERA.zoomSmoothTime));
+      if (engineRig.testMode) {
+        flybyT = 0;
+        center.set(tx, 0, tz);
+        distance = goalDistance;
+      } else {
+        const k = 1 - Math.exp(-dt / CAMERA.smoothTime);
+        center.x += (tx - center.x) * k;
+        center.z += (tz - center.z) * k;
+        distance += (goalDistance - distance) * (1 - Math.exp(-dt / CAMERA.zoomSmoothTime));
+      }
       shake = Math.max(0, shake - CAMERA.shakeDecay * dt * shake - dt * 0.4);
       const s = shake * shake * CAMERA.shakeMetres;
-      place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s);
+      place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s, engineRig.testMode ? 0 : safeDt);
     },
     setNamed(name, focus) {
       flybyT = 0;
@@ -200,6 +248,9 @@ export function createCameraRig(aspect: number): CameraRig {
         rx: Math.cos(azimuth),
         rz: -Math.sin(azimuth),
       };
+    },
+    dispose() {
+      engineRig.dispose();
     },
   };
 }

@@ -1,0 +1,392 @@
+/**
+ * Live Outpost-04 Hub interaction & Calibration Bench router (`src/game/hud/hubInteractionRouter.ts`).
+ *
+ * Bridges the pure simulation NPC dialogue/activity router (`src/sim/npc/hubInteractionRouter.ts`),
+ * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
+ * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
+ */
+import type { Currencies } from '../../sim/items/types';
+import type { StationKind } from '../../sim/level/schema';
+import {
+  type HubOperatorId,
+  type HubStationActivity,
+  resolveOperatorInteraction,
+} from '../../sim/npc/hubInteractionRouter';
+import type { Sim } from '../../sim/sim';
+import {
+  CHASSIS_PROFILES,
+  type ChassisProfileId,
+  type ChassisProfileModifiers,
+  getActiveChassisProfile,
+  getChassisRespecCost,
+  normalizeCharacterLevel,
+  setActiveChassisProfile,
+  syncChassisProfileStats,
+} from '../../sim/systems/chassisProfiles';
+import { Inventory, Run } from '../../sim/traits';
+import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../rosterStorage';
+import type { HubShortcutTarget } from './hubShortcuts';
+import type { Hud } from './index';
+import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
+
+export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = Object.freeze({
+  shop_merchant: 'merchant',
+  bench_calibration: 'gaffer',
+  board_bounties: 'supervisor',
+});
+
+const SECTOR1_ZONES_BY_CLEAR_COUNT = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
+
+export type CalibrationRespecFailureReason =
+  'outside_hub' | 'already_active' | 'insufficient_funds' | 'invalid_profile';
+
+export interface CalibrationRespecResult {
+  readonly ok: boolean;
+  readonly reason: CalibrationRespecFailureReason | null;
+  readonly previousProfileId: ChassisProfileId;
+  readonly nextProfileId: ChassisProfileId;
+  readonly unitLevel: number;
+  readonly scripCost: number;
+  readonly free: boolean;
+  readonly remainingScrip: number;
+  readonly modifiers: ChassisProfileModifiers | null;
+}
+
+export interface PendingOperatorFallback {
+  readonly station: HubOperatorId;
+  readonly activity: HubStationActivity;
+  readonly fromShortcut: boolean;
+}
+
+export interface HubInteractionRouterDeps {
+  readonly sim: Sim;
+  readonly hud: Pick<
+    Hud,
+    'toggleCalibrationBench' | 'updateCalibrationBench' | 'setOutpostPanelCallbacks' | 'capturesInput'
+  >;
+  readonly openStationPanel: (station: StationKind, openedByShortcut: boolean) => void;
+  readonly isHubActive?: () => boolean;
+  readonly seenBeatIds?: Set<string>;
+  readonly clearedZones?: Set<string>;
+  readonly greetOperator?: (station: StationKind) => void;
+  readonly hasActiveConversation?: () => boolean;
+  readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
+  readonly onCycleProvingMode?: () => void;
+  readonly onScripChanged?: (currencies: Currencies) => void;
+  readonly onPersist?: () => void;
+  readonly onCalibrationClose?: () => void;
+  readonly storage?: RosterStorageLike | null;
+  /** When false, skips calling `hud.setOutpostPanelCallbacks` automatically. Defaults to true. */
+  readonly registerHudCallbacks?: boolean;
+}
+
+export interface HubInteractionRouter {
+  readonly calibrationCallbacks: CalibrationBenchCallbacks;
+  openCalibrationBench(): boolean;
+  openActivity(activity: HubStationActivity, openedByShortcut?: boolean): void;
+  openHubStation(station: StationKind, openedByShortcut: boolean): void;
+  handleShortcutTarget(target: HubShortcutTarget): void;
+  syncConversationHandoff(activeConversation: unknown): void;
+  clearPendingFallback(): void;
+  getPendingFallback(): PendingOperatorFallback | null;
+  applyChassisRespec(profileId: ChassisProfileId): CalibrationRespecResult;
+}
+
+export function isHubOperator(station: StationKind): station is HubOperatorId {
+  return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
+}
+
+/**
+ * Builds the live `CalibrationBenchViewModel` snapshot from the simulation's
+ * active Chassis Profile, current Unit Level, and Scrip balance.
+ */
+export function buildCalibrationBenchViewModel(
+  sim: Sim,
+  statusMessage: string | null = null,
+): CalibrationBenchViewModel {
+  const run = sim.world.get(Run);
+  const inv = sim.world.get(Inventory);
+  const activeProfileId = getActiveChassisProfile(sim);
+  return {
+    activeProfileId,
+    selectedProfileId: activeProfileId,
+    unitLevel: normalizeCharacterLevel(run?.level ?? 1),
+    scrip: Math.max(0, Math.floor(inv?.currencies.scrip ?? 0)),
+    statusMessage,
+  };
+}
+
+/**
+ * Executes a live Calibration Bench Chassis Profile respec against `sim` and `rosterStorage`:
+ *  - Verifies the player is inside the Hub (`run.scene === 'hub'`) and switching profiles.
+ *  - Deducts `getChassisRespecCost(unitLevel)` Scrip when `unitLevel > 10` (`0` when `<= 10`).
+ *  - Calls `setActiveChassisProfile(sim, profileId)` + `syncChassisProfileStats(sim)` +
+ *    `updateActiveSlotChassisProfile(profileId, storage)`.
+ */
+export function applyCalibrationBenchRespec(options: {
+  readonly sim: Sim;
+  readonly profileId: ChassisProfileId;
+  readonly storage?: RosterStorageLike | null;
+}): CalibrationRespecResult {
+  const { sim, profileId, storage } = options;
+  const run = sim.world.get(Run);
+  const inv = sim.world.get(Inventory);
+  const previousProfileId = getActiveChassisProfile(sim);
+  const unitLevel = normalizeCharacterLevel(run?.level ?? 1);
+  const scripCost = getChassisRespecCost(unitLevel);
+  const availableScrip = Math.max(0, Math.floor(inv?.currencies.scrip ?? 0));
+
+  if (!Object.hasOwn(CHASSIS_PROFILES, profileId)) {
+    return {
+      ok: false,
+      reason: 'invalid_profile',
+      previousProfileId,
+      nextProfileId: previousProfileId,
+      unitLevel,
+      scripCost,
+      free: scripCost === 0,
+      remainingScrip: availableScrip,
+      modifiers: null,
+    };
+  }
+
+  if (run?.scene !== 'hub') {
+    return {
+      ok: false,
+      reason: 'outside_hub',
+      previousProfileId,
+      nextProfileId: previousProfileId,
+      unitLevel,
+      scripCost,
+      free: scripCost === 0,
+      remainingScrip: availableScrip,
+      modifiers: null,
+    };
+  }
+
+  if (previousProfileId === profileId) {
+    return {
+      ok: false,
+      reason: 'already_active',
+      previousProfileId,
+      nextProfileId: profileId,
+      unitLevel,
+      scripCost,
+      free: scripCost === 0,
+      remainingScrip: availableScrip,
+      modifiers: null,
+    };
+  }
+
+  if (scripCost > 0 && availableScrip < scripCost) {
+    return {
+      ok: false,
+      reason: 'insufficient_funds',
+      previousProfileId,
+      nextProfileId: previousProfileId,
+      unitLevel,
+      scripCost,
+      free: false,
+      remainingScrip: availableScrip,
+      modifiers: null,
+    };
+  }
+
+  if (inv && scripCost > 0) {
+    inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
+  }
+  const remainingScrip = Math.max(0, Math.floor(inv?.currencies.scrip ?? 0));
+
+  const modifiers = setActiveChassisProfile(sim, profileId);
+  syncChassisProfileStats(sim);
+  updateActiveSlotChassisProfile(profileId, storage);
+
+  return {
+    ok: true,
+    reason: null,
+    previousProfileId,
+    nextProfileId: profileId,
+    unitLevel,
+    scripCost,
+    free: scripCost === 0,
+    remainingScrip,
+    modifiers,
+  };
+}
+
+/**
+ * Creates the live Hub operator & Calibration Bench interaction router used by `createGame`.
+ */
+export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubInteractionRouter {
+  const { sim, hud, openStationPanel } = deps;
+  const seenBeatIds = deps.seenBeatIds ?? new Set<string>();
+  const clearedZones = deps.clearedZones ?? new Set<string>();
+  const isHubActive = deps.isHubActive ?? (() => sim.level.theme === 'hub');
+
+  let pendingFallback: PendingOperatorFallback | null = null;
+  let hadActiveConversation = false;
+
+  const syncClearedZonesFromRun = (): void => {
+    const clearedCount = sim.world.get(Run)?.sectorsCleared ?? 0;
+    for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
+      const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
+      if (zoneId) clearedZones.add(zoneId);
+    }
+  };
+
+  const openCalibrationBench = (): boolean => {
+    if (!isHubActive()) return false;
+    pendingFallback = null;
+    hud.updateCalibrationBench(buildCalibrationBenchViewModel(sim));
+    hud.toggleCalibrationBench(true);
+    return true;
+  };
+
+  const openActivity = (activity: HubStationActivity, openedByShortcut = false): void => {
+    if (activity === 'bench_calibration') {
+      openCalibrationBench();
+      return;
+    }
+    openStationPanel(ACTIVITY_TO_STATION[activity], openedByShortcut);
+  };
+
+  const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
+    if (isHubActive() && isHubOperator(station)) {
+      syncClearedZonesFromRun();
+      const resolution = resolveOperatorInteraction(station, {
+        seenBeatIds,
+        clearedZones,
+        deaths: sim.world.get(Run)?.deaths ?? 0,
+      });
+      if (resolution.mode === 'dialogue') {
+        seenBeatIds.add(resolution.beat.id);
+        const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
+        deps.greetOperator?.(station);
+        if (deps.hasActiveConversation?.()) {
+          pendingFallback = {
+            station: fallbackStation,
+            activity: resolution.fallbackActivity,
+            fromShortcut: openedByShortcut,
+          };
+          deps.onPlayAudio?.('open');
+        } else {
+          pendingFallback = null;
+          openActivity(resolution.fallbackActivity, openedByShortcut);
+        }
+        return;
+      }
+      pendingFallback = null;
+      openActivity(resolution.activity, openedByShortcut);
+      return;
+    }
+
+    pendingFallback = null;
+    openStationPanel(station, openedByShortcut);
+    deps.greetOperator?.(station);
+  };
+
+  const handleShortcutTarget = (target: HubShortcutTarget): void => {
+    switch (target) {
+      case 'merchant':
+        openHubStation('merchant', true);
+        break;
+      case 'gaffer':
+        openHubStation('gaffer', true);
+        break;
+      case 'supervisor':
+        openHubStation('supervisor', true);
+        break;
+      case 'stash':
+        pendingFallback = null;
+        openStationPanel('merchant', true);
+        break;
+      case 'proving_bay':
+        deps.onCycleProvingMode?.();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const syncConversationHandoff = (activeConversation: unknown): void => {
+    if (activeConversation !== null && activeConversation !== undefined) {
+      hadActiveConversation = true;
+      return;
+    }
+    if (!hadActiveConversation) return;
+    hadActiveConversation = false;
+    if (pendingFallback === null) return;
+    const next = pendingFallback;
+    pendingFallback = null;
+    if (isHubActive()) {
+      openActivity(next.activity, next.fromShortcut);
+    }
+  };
+
+  const applyChassisRespec = (profileId: ChassisProfileId): CalibrationRespecResult => {
+    const result = applyCalibrationBenchRespec({
+      sim,
+      profileId,
+      storage: deps.storage,
+    });
+    if (!result.ok) {
+      hud.updateCalibrationBench({
+        activeProfileId: result.previousProfileId,
+        selectedProfileId: result.previousProfileId,
+        unitLevel: result.unitLevel,
+        scrip: result.remainingScrip,
+        statusMessage:
+          result.reason === 'insufficient_funds'
+            ? `INSUFFICIENT SCRIP: NEED ${result.scripCost} SCRIP (HAVE ${result.remainingScrip}).`
+            : null,
+      });
+      deps.onPlayAudio?.('deny');
+      return result;
+    }
+
+    const inv = sim.world.get(Inventory);
+    if (inv) {
+      deps.onScripChanged?.({ ...inv.currencies });
+    }
+    hud.updateCalibrationBench({
+      activeProfileId: result.nextProfileId,
+      selectedProfileId: result.nextProfileId,
+      unitLevel: result.unitLevel,
+      scrip: result.remainingScrip,
+      statusMessage: `RECONFIGURED TO ${CHASSIS_PROFILES[result.nextProfileId].name.toUpperCase()}.`,
+    });
+    deps.onPlayAudio?.('equip');
+    deps.onPersist?.();
+    return result;
+  };
+
+  const calibrationCallbacks: CalibrationBenchCallbacks = {
+    onApplyReconfiguration: (payload) => {
+      const result = applyChassisRespec(payload.nextProfileId);
+      if (!result.ok) {
+        updateActiveSlotChassisProfile(result.previousProfileId, deps.storage);
+      }
+    },
+    onClose: () => {
+      deps.onCalibrationClose?.();
+    },
+  };
+
+  if (deps.registerHudCallbacks !== false) {
+    hud.setOutpostPanelCallbacks({ calibration: calibrationCallbacks });
+  }
+
+  return {
+    calibrationCallbacks,
+    openCalibrationBench,
+    openActivity,
+    openHubStation,
+    handleShortcutTarget,
+    syncConversationHandoff,
+    clearPendingFallback: () => {
+      pendingFallback = null;
+    },
+    getPendingFallback: () => pendingFallback,
+    applyChassisRespec,
+  };
+}

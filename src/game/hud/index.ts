@@ -46,6 +46,12 @@ import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings } from './settings';
 import { createSkillBar } from './skillBar';
 import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
+import {
+  type CalibrationBenchCallbacks,
+  type CalibrationBenchPanel,
+  type CalibrationBenchViewModel,
+  createCalibrationBenchPanel,
+} from './stations/calibrationBench';
 import { createStationPanel } from './stations/index';
 import { createStatusChips } from './statusChips';
 import { createTelemetryWallPanel } from './telemetryWallPanel';
@@ -125,12 +131,13 @@ export function createHudStore(): StoreApi<HudState> {
   return createStore<HudState>(() => initialHudState());
 }
 
-export type OutpostPanelKind = 'stash' | 'bounty' | 'telemetry';
+export type OutpostPanelKind = 'stash' | 'bounty' | 'telemetry' | 'calibration';
 
 export interface OutpostPanelCallbacks {
   readonly stash?: StashPanelCallbacks;
   readonly bounty?: HubBountyPanelCallbacks;
   readonly telemetry?: { readonly onClose?: () => void };
+  readonly calibration?: CalibrationBenchCallbacks;
 }
 
 export interface Hud {
@@ -141,6 +148,7 @@ export interface Hud {
   toggleStash(open?: boolean): void;
   toggleBounties(open?: boolean): void;
   toggleTelemetryWall(open?: boolean): void;
+  toggleCalibrationBench(open?: boolean): void;
   updateStash(viewModel: StashPanelViewModel): void;
   updateBounties(
     state: HubBountiesState | null | undefined,
@@ -151,6 +159,7 @@ export interface Hud {
     wall: HubTelemetryWall | null | undefined,
     debriefs?: DebriefBeaconsSnapshot | null,
   ): void;
+  updateCalibrationBench(viewModel: CalibrationBenchViewModel): void;
   setOutpostPanelCallbacks(callbacks: OutpostPanelCallbacks): void;
   getActiveOutpostPanel(): OutpostPanelKind | null;
 }
@@ -347,6 +356,17 @@ export function createHud(
     root: el,
     visible: false,
   });
+  const calibrationBenchPanel: CalibrationBenchPanel = createCalibrationBenchPanel(
+    {
+      onApplyReconfiguration: (payload) =>
+        currentOutpostCallbacks.calibration?.onApplyReconfiguration?.(payload),
+      onSelectProfile: (profileId) => currentOutpostCallbacks.calibration?.onSelectProfile?.(profileId),
+      onClose: () => closeOutpostFromWidget('calibration'),
+      root: el,
+      visible: false,
+    },
+    el,
+  );
 
   const stationPanel = createStationPanel(ui, intents);
   const title = createTitle(ui, intents, () => {
@@ -371,6 +391,7 @@ export function createHud(
     stashPanel.el,
     hubBountyPanel.el,
     telemetryWallPanel.el,
+    calibrationBenchPanel.el,
     title.el,
     pause.el,
     dead.dialog.el,
@@ -399,6 +420,8 @@ export function createHud(
         return hubBountyPanel;
       case 'telemetry':
         return telemetryWallPanel;
+      case 'calibration':
+        return calibrationBenchPanel;
     }
   };
 
@@ -416,7 +439,8 @@ export function createHud(
     if (emitUserClose) {
       if (prev === 'stash') currentOutpostCallbacks.stash?.onClose?.();
       else if (prev === 'bounty') currentOutpostCallbacks.bounty?.onClose?.();
-      else currentOutpostCallbacks.telemetry?.onClose?.();
+      else if (prev === 'telemetry') currentOutpostCallbacks.telemetry?.onClose?.();
+      else currentOutpostCallbacks.calibration?.onClose?.();
     }
     const target = outpostReturnFocus;
     outpostReturnFocus = null;
@@ -801,6 +825,7 @@ export function createHud(
       stashPanel.dispose();
       hubBountyPanel.dispose();
       telemetryWallPanel.dispose();
+      calibrationBenchPanel.dispose();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();
@@ -833,6 +858,9 @@ export function createHud(
     toggleTelemetryWall(open) {
       setOutpostPanel('telemetry', open);
     },
+    toggleCalibrationBench(open) {
+      setOutpostPanel('calibration', open);
+    },
     updateStash(viewModel) {
       stashPanel.update(viewModel);
     },
@@ -841,6 +869,9 @@ export function createHud(
     },
     updateTelemetryWall(wall, debriefs) {
       telemetryWallPanel.update(wall, debriefs);
+    },
+    updateCalibrationBench(viewModel) {
+      calibrationBenchPanel.update(viewModel);
     },
     setOutpostPanelCallbacks(callbacks) {
       currentOutpostCallbacks = callbacks;

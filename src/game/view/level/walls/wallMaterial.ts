@@ -32,6 +32,10 @@ import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import {
+  createBrushedMetalWearNode,
+  createVoronoiCracksNode,
+} from '../../../../engine/materials/tslTextures';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -62,8 +66,36 @@ export function createWallMaterial(
   const uEdge = expose.y; // 0..1 across each hex face
 
   // 1. Scanned concrete/industrial PBR base.
-  const base = tintedAlbedo(maps.color, uvT, lin(tileset?.wallTint ?? WALLS.tint), isWhite ? 0.25 : 0.9);
+  let base = tintedAlbedo(maps.color, uvT, lin(tileset?.wallTint ?? WALLS.tint), isWhite ? 0.25 : 0.9);
   const orm = texture(maps.orm, uvT);
+  let ormRough = orm.g.mul(0.92).clamp(0.32, 1);
+
+  if (detail && !isWhite) {
+    // Subtle micro-wear on dark brutalist walls (brushed metal oxidation vs concrete voronoi seams).
+    const useMetalWear =
+      wallMode === 'corroded_conduit' || wallMode === 'ferrofluid_iron' || wallMode === 'scanline_monolith';
+    const wear = useMetalWear
+      ? createBrushedMetalWearNode({
+          position: positionWorld as unknown as Vec3Node,
+          scale: 1.5,
+          baseColor: tileset?.wallTint ?? WALLS.tint,
+          wearColor: 0x3a2016,
+          corrosionAmount: -0.35,
+          iterations: 3,
+          wetness: 0.45,
+        })
+      : createVoronoiCracksNode({
+          position: positionWorld as unknown as Vec3Node,
+          scale: 1.2,
+          baseColor: tileset?.wallTint ?? WALLS.tint,
+          wearColor: 0x07090c,
+          reticulation: 4.0,
+          crackStrength: 0.24,
+          wetness: 0.55,
+        });
+    base = mix(base, wear.colorNode, 0.11);
+    ormRough = mix(ormRough, wear.roughnessNode, 0.12);
+  }
 
   // 2. Brutalist plinth curb (y < 0.34 m), floor-contact AO, and hex corner AO.
   const bottomAo = smoothstep(0, 0.85, y).mul(0.5).add(0.5);
@@ -106,7 +138,7 @@ export function createWallMaterial(
   // Subtle chamfer highlight along the ceiling coping rim so hex walls pop cleanly against #000000.
   sideColor = mix(sideColor, edgeCol, copingRim);
 
-  let sideRough = orm.g.mul(0.92).clamp(0.32, 1);
+  let sideRough: FloatNode = ormRough;
   // Damp plinth splash-back and vertical rainwater streaks catch specular glints from sodium/neon lights.
   sideRough = mix(sideRough, float(0.22), plinth.mul(isWhite ? 0.1 : 0.55));
   sideRough = mix(sideRough, float(0.26), rainStreak.mul(0.7));

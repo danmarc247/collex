@@ -22,11 +22,6 @@ import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { worldToHex } from '../sim/hex';
 import type { StationKind, Zone } from '../sim/level/schema';
-import {
-  type HubOperatorId,
-  type HubStationActivity,
-  resolveOperatorInteraction,
-} from '../sim/npc/hubInteractionRouter';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
@@ -51,6 +46,7 @@ import { createCollapseController } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
+import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import type { HudIntents, Settings } from './hud/state';
@@ -344,8 +340,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let decayOverride: number | null = null;
   let lastTime = performance.now();
   let shortcutOpenedStation: StationKind | null = null;
-  let pendingOperatorFallback: { station: HubOperatorId; fromShortcut: boolean } | null = null;
-  let hadActiveConversation = false;
   let activeProvingMode: ProvingMode = sim.provingBay?.mode ?? 'single_standin';
   const seenBeatIds = new Set<string>(save?.seenBeatIds ?? []);
   const clearedZones = new Set<string>(save?.sectorProgress?.clearedZones ?? []);
@@ -439,7 +433,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           activeProvingMode = sim.provingBay?.mode ?? 'single_standin';
         } else {
           shortcutOpenedStation = null;
-          pendingOperatorFallback = null;
+          hubRouter.clearPendingFallback();
+          hud.toggleCalibrationBench(false);
         }
         fadeGoal = 1;
         pipeline.controls.fade = 1;
@@ -451,97 +446,45 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     a.interact = false;
   }
 
-  const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = {
-    shop_merchant: 'merchant',
-    bench_calibration: 'gaffer',
-    board_bounties: 'supervisor',
-  };
-  const SECTOR1_ZONES_BY_CLEAR_COUNT = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
-
-  const isHubOperator = (station: StationKind): station is HubOperatorId =>
-    station === 'merchant' || station === 'gaffer' || station === 'supervisor';
-
-  function syncClearedZonesFromRun(): void {
-    const clearedCount = run()?.sectorsCleared ?? 0;
-    for (let i = 0; i < SECTOR1_ZONES_BY_CLEAR_COUNT.length && i < clearedCount; i++) {
-      const zoneId = SECTOR1_ZONES_BY_CLEAR_COUNT[i];
-      if (zoneId) clearedZones.add(zoneId);
-    }
-  }
-
   function openStationPanel(station: StationKind, openedByShortcut: boolean): void {
     shortcutOpenedStation = openedByShortcut ? station : null;
     store.setState({ openStation: station });
     audio?.ui('open');
   }
 
-  /**
-   * Routes Hub operator interactions through `hubInteractionRouter` so unread Ink
-   * dialogue plays first and seamlessly hands off to the operator's station activity,
-   * while non-operator stations open directly.
-   */
-  function openHubStation(station: StationKind, openedByShortcut: boolean): void {
-    if (sim.level.theme === 'hub' && isHubOperator(station)) {
-      syncClearedZonesFromRun();
-      const resolution = resolveOperatorInteraction(station, {
-        seenBeatIds,
-        clearedZones,
-        deaths: run()?.deaths ?? 0,
-      });
-      if (resolution.mode === 'dialogue') {
-        seenBeatIds.add(resolution.beat.id);
-        const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
-        for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
-        if (modules.narrator?.conversation?.()) {
-          pendingOperatorFallback = { station: fallbackStation, fromShortcut: openedByShortcut };
-          audio?.ui('open');
-        } else {
-          pendingOperatorFallback = null;
-          openStationPanel(fallbackStation, openedByShortcut);
-        }
-        return;
-      }
-      const activityStation = ACTIVITY_TO_STATION[resolution.activity];
-      pendingOperatorFallback = null;
-      openStationPanel(activityStation, openedByShortcut);
-      return;
-    }
-
-    pendingOperatorFallback = null;
-    openStationPanel(station, openedByShortcut);
-    for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
-  }
+  const hubRouter = createHubInteractionRouter({
+    sim,
+    hud,
+    openStationPanel,
+    isHubActive: () => sim.level.theme === 'hub',
+    seenBeatIds,
+    clearedZones,
+    greetOperator: (station) => {
+      for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
+    },
+    hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
+    onPlayAudio: (sound) => audio?.ui(sound),
+    onCycleProvingMode: () => {
+      const idx = PROVING_MODES.indexOf(activeProvingMode);
+      const nextMode: ProvingMode = PROVING_MODES[(idx + 1) % PROVING_MODES.length] ?? 'single_standin';
+      activeProvingMode = nextMode;
+      pending.push({ type: 'proving_mode', mode: nextMode });
+      audio?.ui('tab');
+    },
+    onScripChanged: (currencies) => {
+      store.setState({ currencies });
+    },
+    onPersist: () => {
+      persist();
+    },
+  });
 
   const hubShortcutAc = new AbortController();
   const hubShortcuts = createHubShortcutRegistry({
     isHubActive: () => sim.level.theme === 'hub',
     isInputCaptured: () => hud.capturesInput() || flow.state !== 'playing',
     onTrigger: (target: HubShortcutTarget) => {
-      switch (target) {
-        case 'merchant':
-          openHubStation('merchant', true);
-          break;
-        case 'gaffer':
-          openHubStation('gaffer', true);
-          break;
-        case 'supervisor':
-          openHubStation('supervisor', true);
-          break;
-        case 'stash':
-          pendingOperatorFallback = null;
-          openStationPanel('merchant', true);
-          break;
-        case 'proving_bay': {
-          const idx = PROVING_MODES.indexOf(activeProvingMode);
-          const nextMode: ProvingMode = PROVING_MODES[(idx + 1) % PROVING_MODES.length] ?? 'single_standin';
-          activeProvingMode = nextMode;
-          pending.push({ type: 'proving_mode', mode: nextMode });
-          audio?.ui('tab');
-          break;
-        }
-        default:
-          break;
-      }
+      hubRouter.handleShortcutTarget(target);
     },
   });
   hubShortcuts.register({
@@ -584,7 +527,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function openNearStation(): boolean {
     const near = run()?.nearStation ?? '';
     if (near === '' || near === 'exit') return false;
-    openHubStation(near, false);
+    hubRouter.openHubStation(near, false);
     return true;
   }
 
@@ -974,24 +917,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     patch.flow = flow.state;
     patch.decay = decay;
     const activeConversation = modules.narrator?.conversation?.() ?? null;
-    if (activeConversation !== null) {
-      hadActiveConversation = true;
-    } else if (hadActiveConversation) {
-      hadActiveConversation = false;
-      if (pendingOperatorFallback !== null) {
-        const next = pendingOperatorFallback;
-        pendingOperatorFallback = null;
-        if (r?.scene === 'hub') {
-          shortcutOpenedStation = next.fromShortcut ? next.station : null;
-          patch.openStation = next.station;
-          audio?.ui('open');
-        }
-      }
-    }
     patch.conversation = activeConversation;
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);
+    hubRouter.syncConversationHandoff(activeConversation);
 
     // Live 3D Splintered-Web Title Sculpture (ref-23.jpg) when on the title screen.
     const showTitleWeb = flow.state === 'title' && !testMode;

@@ -29,6 +29,7 @@ import { hexGrid } from '../../../../engine/fx/hex';
 import type { FloatNode, Vec2Node, Vec3Node, Vec4Node } from '../../../../engine/fx/tsl';
 import { puddleMask } from '../../../../engine/fx/wetness';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
+import { createWetConcreteWearNode } from '../../../../engine/materials/tslTextures';
 import { HEX_ROW, HEX_W } from '../../../../sim/hex';
 import { Surface } from '../../../../sim/level/schema';
 import type { PaintLayer } from '../paint/paintLayer';
@@ -160,6 +161,22 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .mul(mix(float(1), float(wetDark), max(wetAlbedo.mul(0.82), hexGroove.mul(0.7))));
   let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(0.08, 1) : g.rough;
   let metal: FloatNode = g.metal;
+
+  if (o.detail && !white) {
+    // Subtle micro-wear concrete grime & roughness variation on dark brutalist floors (WebGPU + WebGL 2 parity).
+    const wear = createWetConcreteWearNode({
+      position: positionWorld as unknown as Vec3Node,
+      scale: 1.35,
+      wetness: o.flooded ? 0.85 : 0.62,
+      baseColor: t?.tint ?? ts?.floorTint ?? look.tint,
+      wearColor: 0x07090c,
+      grimeDensity: 0.55,
+      dryRoughness: 0.86,
+      wetRoughness: 0.22,
+    });
+    albedo = mix(albedo, wear.colorNode, o.flooded ? 0.08 : 0.11);
+    rough = mix(rough, wear.roughnessNode, 0.12);
+  }
 
   if (t) {
     // Seam: tinted ink line (dark on most floors), or chalk-white cell borders.
