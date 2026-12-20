@@ -257,8 +257,14 @@ function buy(cmd: Extract<Command, { type: 'buy' }>, ctx: EconomyCtx): boolean {
 
 function sell(itemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'merchant') return deny(ctx, 'merchant');
-  const item = removeItem(ctx.inv, itemId);
+  const item = ctx.inv.items.find((it) => it.id === itemId);
   if (!item) return deny(ctx, 'merchant');
+  if (item.locked === true) {
+    emit(ctx, 'merchant', 'denied', item);
+    ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before selling.' });
+    return false;
+  }
+  removeItem(ctx.inv, itemId);
   ctx.inv.currencies.scrip += item.value;
   emit(ctx, 'merchant', 'sell', item);
   return true;
@@ -292,6 +298,11 @@ function scrap(itemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'proptable') return deny(ctx, 'proptable');
   const item = ctx.inv.items.find((it) => it.id === itemId);
   if (!item) return deny(ctx, 'proptable');
+  if (item.locked === true) {
+    emit(ctx, 'proptable', 'denied', item);
+    ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before scrapping.' });
+    return false;
+  }
   removeItem(ctx.inv, itemId);
   ctx.inv.currencies.tape += item.kind === 'prop' ? 1 : scrapValue(item);
   emit(ctx, 'proptable', 'scrap', item);
@@ -336,6 +347,21 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
   return true;
 }
 
+function toggleLock(itemId: number, ctx: EconomyCtx): boolean {
+  const item = findOwned(ctx.inv, itemId);
+  if (!item) return false;
+  item.locked = !item.locked;
+  return true;
+}
+
+function guardLockedDrop(itemId: number, ctx: EconomyCtx): boolean {
+  const item = findOwned(ctx.inv, itemId);
+  if (item?.locked === true) {
+    ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before dropping.' });
+  }
+  return false;
+}
+
 /** Applies one economy command. Returns true when state changed; other commands return false untouched. */
 export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
   switch (cmd.type) {
@@ -361,6 +387,10 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
       return reroll(cmd.itemId, cmd.affixIndex, ctx);
     case 'socket':
       return socket(cmd.frameId, cmd.gemId, ctx);
+    case 'toggle_lock':
+      return toggleLock(cmd.itemId, ctx);
+    case 'drop':
+      return guardLockedDrop(cmd.itemId, ctx);
     default:
       return false;
   }

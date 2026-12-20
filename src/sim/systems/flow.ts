@@ -348,6 +348,11 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const inv = inventory(sim.world);
       const pe = sim.player;
       if (!pe) return true;
+      const existing = inv.items.find((it) => it.id === cmd.itemId);
+      if (existing?.locked === true) {
+        emit(sim, { type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before dropping.' });
+        return true;
+      }
       const item = removeItem(inv, cmd.itemId);
       if (!item) return true;
       const p = must(pe.get(Position));

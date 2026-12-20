@@ -8,7 +8,6 @@
  * WASM still loads only when its sample runs, inside createRapierPhysics. A sample
  * that cannot run here returns `{ ok: false, text }` saying why instead of faking a result.
  */
-import { curveLinearClosed, lineRadial, scaleLinear } from 'd3';
 import { keys } from 'idb-keyval';
 import { Story } from 'inkjs';
 import { createWorld, trait } from 'koota';
@@ -41,6 +40,7 @@ import { ThemeSchema } from '../../../sim/level/schema';
 import { LABYRINTH } from '../../../sim/level/tuning';
 import { createRng } from '../../../sim/rng';
 import { createFlow } from '../../flow';
+import { curveLinearClosed, lineRadial, scaleLinear } from '../character/d3Adapter';
 import { h } from '../dom';
 
 export interface SampleResult {

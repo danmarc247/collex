@@ -1,6 +1,7 @@
 /**
  * Single HUD adapter for the narrow `d3-*` sub-packages used by HUD screens (character screen,
- * inventory telemetry strip, and debug ink graph). Keeps tree-shaking intact (never imports the `d3` barrel).
+ * inventory telemetry strip, debug ink graph, and debug library lab). Keeps tree-shaking intact
+ * (never imports the `d3` barrel).
  */
 export { easeCubicOut } from 'd3-ease';
 export {

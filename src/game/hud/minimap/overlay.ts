@@ -7,6 +7,7 @@
  * click or Enter sets a waypoint, Delete or Backspace clears it. The game keeps running and the
  * overlay never writes game state; the waypoint is a HUD marker only.
  */
+import { createViewportCache } from '../../../engine/viewportCache';
 import { hexToWorld } from '../../../sim/hex';
 import { h, setText } from '../dom';
 import type { HudState } from '../state';
@@ -148,6 +149,7 @@ export function createOverlay(deps: OverlayDeps) {
     }
     const keepZoom = view.ppm > 0 ? zoom : 0;
     view = { ...view, size, ppm: ppmFor(keepZoom) };
+    viewportCache.invalidate();
   }
 
   function centreOnPlayer(s: HudState): void {
@@ -176,8 +178,9 @@ export function createOverlay(deps: OverlayDeps) {
     return 'set';
   }
 
+  const viewportCache = createViewportCache(liveCanvas);
   const localXY = (e: { clientX: number; clientY: number }) => {
-    const r = liveCanvas.getBoundingClientRect();
+    const r = viewportCache.read();
     return {
       x: ((e.clientX - r.left) * size) / Math.max(1, r.width),
       y: ((e.clientY - r.top) * size) / Math.max(1, r.height),
@@ -441,6 +444,7 @@ export function createOverlay(deps: OverlayDeps) {
       if (next === open) return;
       open = next;
       el.hidden = !open;
+      if (open) viewportCache.invalidate();
       if (open && inp) {
         last = inp;
         resize();
@@ -462,6 +466,9 @@ export function createOverlay(deps: OverlayDeps) {
       if (!open) return;
       resize();
       redraw(true);
+    },
+    dispose() {
+      viewportCache.dispose();
     },
   };
 }
