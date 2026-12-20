@@ -396,6 +396,52 @@
     "nx_tasks": {
       "type": "object",
       "description": "Nx affected task reasons, upstream ordering and touched targets."
+    },
+    "semantic_dependency_paths": {
+      "type": "array",
+      "description": "Implicit semantic producer-to-consumer edges (ECS traits, event channels, Ink symbols, asset keys, HUD contracts).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel_kind",
+          "symbol",
+          "producer",
+          "consumer",
+          "confidence"
+        ],
+        "properties": {
+          "channel_kind": {
+            "type": "string",
+            "enum": [
+              "ecs_trait",
+              "event_channel",
+              "ink_symbol",
+              "asset_key",
+              "hud_contract"
+            ]
+          },
+          "symbol": {
+            "type": "string",
+            "minLength": 1
+          },
+          "producer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consumer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium"
+            ]
+          }
+        }
+      }
     }
   }
 }

@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { extractSemanticDependencies, querySemanticImpact, type SemanticEdge } from './semantic-deps.ts';
 
 function contract(name: string) {
   const url = new URL(`../engineering/schemas/${name}.schema.json`, import.meta.url);
@@ -119,6 +120,7 @@ export interface ImpactInput {
   affected_projects: string[];
   nx_tasks: Record<string, unknown>;
   static_dependency_paths: Edge[];
+  semantic_dependency_paths?: SemanticEdge[];
   recorded_test_dependencies: Observation[];
   openspec_scenarios: Scenario[];
   architecture_constraints: {
@@ -483,9 +485,14 @@ export function buildImpactInput(opts: {
   const vitest = collectVitestRecordedDeps(cwd, git.changed);
 
   const graph = collectGraph(cwd, git.changed);
+  const semanticEdges =
+    git.changed.length > 0
+      ? querySemanticImpact(extractSemanticDependencies(cwd), git.changed).impactedEdges
+      : [];
   const targets = new Set([
     ...git.changed,
     ...graph.edges.map((e) => e.from),
+    ...semanticEdges.map((e) => e.consumer),
     ...vitest.records.map((r) => r.test_file),
   ]);
   const scenarios = collectScenarios(cwd, targets);
@@ -511,6 +518,7 @@ export function buildImpactInput(opts: {
     affected_projects: nx.projects,
     nx_tasks: nx.explanation,
     static_dependency_paths: graph.edges,
+    semantic_dependency_paths: semanticEdges,
     recorded_test_dependencies: vitest.records,
     openspec_scenarios: scenarios,
     architecture_constraints: {

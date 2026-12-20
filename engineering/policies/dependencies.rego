@@ -55,6 +55,16 @@ has_tooling_consumer(file) if {
 	file in object.get(scenario, "verification_targets", [])
 }
 
+has_tooling_consumer(file) if {
+	some edge in object.get(input, "semantic_dependency_paths", [])
+	edge.producer == file
+}
+
+has_tooling_consumer(file) if {
+	some edge in object.get(input, "semantic_dependency_paths", [])
+	edge.consumer == file
+}
+
 is_verified_pure_prose(file) if {
 	architecture.is_pure_prose_candidate(file)
 	not has_tooling_consumer(file)
@@ -226,4 +236,13 @@ reverse_static_importers contains edge if {
 	some edge in object.get(input, "static_dependency_paths", [])
 	edge.to in reachable
 	not is_unresolved_edge(edge)
+}
+
+semantic_impacted_edges contains edge if {
+	some edge in object.get(input, "semantic_dependency_paths", [])
+	edge.producer in all_changed_files
+}
+
+semantic_impacted_files contains edge.consumer if {
+	some edge in semantic_impacted_edges
 }

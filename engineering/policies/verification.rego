@@ -117,6 +117,30 @@ required_checks contains check if {
 	some check in {"typecheck", "architecture_check", "unit_tests", "browser_tests"}
 }
 
+# 13b. Semantic dependency escalation: changed producer -> consumer across layers
+required_checks contains check if {
+	some consumer in dependencies.semantic_impacted_files
+	architecture.is_hud_code_file(consumer)
+	some check in {"typecheck", "browser_tests", "visual_check"}
+}
+
+required_checks contains check if {
+	some consumer in dependencies.semantic_impacted_files
+	architecture.is_view_file(consumer)
+	some check in {"typecheck", "browser_tests", "visual_check"}
+}
+
+required_checks contains check if {
+	some consumer in dependencies.semantic_impacted_files
+	architecture.is_sim_file(consumer)
+	some check in {"typecheck", "unit_tests"}
+}
+
+required_checks contains "story_tests" if {
+	some consumer in dependencies.semantic_impacted_files
+	architecture.is_story_runtime_file(consumer)
+}
+
 # 14. Package manifest / lockfile -> dependency_audit, typecheck, architecture_check, unit_tests
 required_checks contains check if {
 	some file in dependencies.all_changed_files
@@ -427,6 +451,16 @@ supporting_evidence contains ev if {
 	ev := {
 		"kind": "dependency_cruiser",
 		"summary": sprintf("Inspected %d static dependency edge(s) from dependency-cruiser.", [count(edges)]),
+		"paths": paths,
+	}
+}
+
+supporting_evidence contains ev if {
+	count(dependencies.semantic_impacted_edges) > 0
+	paths := sort({edge.producer | some edge in dependencies.semantic_impacted_edges} | {edge.consumer | some edge in dependencies.semantic_impacted_edges})
+	ev := {
+		"kind": "semantic_dependencies",
+		"summary": sprintf("Matched %d semantic dependency edge(s) across implicit data/event/story/asset channels.", [count(dependencies.semantic_impacted_edges)]),
 		"paths": paths,
 	}
 }

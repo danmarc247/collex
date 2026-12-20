@@ -378,3 +378,44 @@ test_added_and_renamed_files_are_included_in_dependency_scope if {
 	checks == {"story_build", "story_tests", "browser_tests", "visual_check"}
 	count(dependencies.all_changed_files) == 3 with input as inp
 }
+
+# Semantic dependency escalation: sim producer -> HUD/view consumer triggers browser_tests & visual_check
+test_semantic_sim_producer_escalates_hud_consumer_to_browser_and_visual if {
+	raw := base_input(["src/sim/systems/combat.ts"])
+	inp := object.union(raw, {
+		"semantic_dependency_paths": [
+			{
+				"channel_kind": "ecs_trait",
+				"symbol": "Health",
+				"producer": "src/sim/systems/combat.ts",
+				"consumer": "src/game/hud/bars.ts",
+				"confidence": "high",
+			},
+		],
+	})
+	plan := verification.plan with input as inp
+	checks := {c | some c in plan.required_checks}
+	count({"typecheck", "unit_tests", "browser_tests", "visual_check"} - checks) == 0
+	some ev in plan.supporting_evidence
+	ev.kind == "semantic_dependencies"
+}
+
+# Semantic dependency guard: prose/data file with semantic consumer is never verified_no_impact
+test_prose_file_with_semantic_consumer_is_not_verified_no_impact if {
+	raw := base_input(["README.md"])
+	inp := object.union(raw, {
+		"semantic_dependency_paths": [
+			{
+				"channel_kind": "asset_key",
+				"symbol": "assets/manifest",
+				"producer": "README.md",
+				"consumer": "src/game/hud/menus.ts",
+				"confidence": "medium",
+			},
+		],
+	})
+	plan := verification.plan with input as inp
+	plan.impact_classification != "verified_no_impact"
+	checks := {c | some c in plan.required_checks}
+	"browser_tests" in checks
+}
