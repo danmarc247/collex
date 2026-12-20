@@ -1,14 +1,37 @@
 import { HUB_FOUNDRY } from '../../level/hubs/hub_foundry';
 import type { Sim } from '../../sim';
 import {
+  authorizeFoundryTransit,
+  authorizeOutpost3Exit,
+  canTravelFromSector2ToHub,
   createSector2ProgressState,
+  getSector2FloorCheckpoint,
+  getSector2Overview,
+  getSector2ZoneSpec,
+  isSector2ZoneUnlocked,
+  markSector2ZoneInProgress,
   OUTPOST_3_HUB_ID,
   parseSector2ProgressOrDefault,
+  resetSector2FloorCheckpointOnDeath,
+  resolveSector2BossLevel,
+  resolveSector2ZoneLevel,
   SECTOR2_FIXED_ZONE_LEVELS,
   SECTOR2_ZONE_IDS,
+  SECTOR2_ZONE_LABELS,
+  Sector2ProgressSchema,
   type Sector2ProgressState,
+  saveSector2FloorCheckpoint,
+  signFoundryTelemetrySeal,
+  syncSector2ZoneFromSectorClearance,
 } from '../../systems/sector2Progress';
-import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import type {
+  Sector2ProgressionOps,
+  SectorHudSummary,
+  SectorModule,
+  StrictProgressParseResult,
+  ZoneModule,
+} from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 interface SimWithSector2Progress extends Sim {
   sector2Progress?: Sector2ProgressState;
@@ -51,7 +74,28 @@ const SECTOR2_ZONES: readonly ZoneModule[] = SECTOR2_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector2',
   tilesetId: zoneId,
   targetLevel: SECTOR2_FIXED_ZONE_LEVELS[zoneId],
+  displayName: SECTOR2_ZONE_LABELS[zoneId],
 }));
+
+export const sector2ProgressionOps: Sector2ProgressionOps = {
+  outpost3HubId: OUTPOST_3_HUB_ID,
+  createProgressState: createSector2ProgressState,
+  parseProgressOrDefault: parseSector2ProgressOrDefault,
+  getOverview: getSector2Overview,
+  getZoneSpec: getSector2ZoneSpec,
+  resolveZoneLevel: resolveSector2ZoneLevel,
+  resolveBossLevel: resolveSector2BossLevel,
+  isZoneUnlocked: isSector2ZoneUnlocked,
+  getFloorCheckpoint: getSector2FloorCheckpoint,
+  saveFloorCheckpoint: saveSector2FloorCheckpoint,
+  resetFloorCheckpointOnDeath: resetSector2FloorCheckpointOnDeath,
+  markZoneInProgress: markSector2ZoneInProgress,
+  syncZoneFromSectorClearance: syncSector2ZoneFromSectorClearance,
+  authorizeFoundryTransit,
+  signFoundryTelemetrySeal,
+  authorizeOutpost3Exit,
+  canTravelToHub: canTravelFromSector2ToHub,
+};
 
 export const sector2Adapter: SectorModule<Sector2ProgressState> = {
   id: 'sector2',
@@ -78,14 +122,24 @@ export const sector2Adapter: SectorModule<Sector2ProgressState> = {
   parseProgress(raw: unknown): Sector2ProgressState {
     return parseSector2ProgressOrDefault(raw);
   },
+  parseProgressStrict(raw: unknown): StrictProgressParseResult<Sector2ProgressState> {
+    const parsed = Sector2ProgressSchema.safeParse(raw);
+    if (!parsed.success) {
+      return {
+        success: false,
+        issues: parsed.error.issues.map((issue) => ({ message: issue.message, path: issue.path })),
+      };
+    }
+    return { success: true, data: parsed.data };
+  },
   readFromSim(sim: Sim): Sector2ProgressState | undefined {
     return readSector2ProgressFromSim(sim);
   },
   writeToSim(sim: Sim, progress: Sector2ProgressState): void {
     writeSector2ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 2 step hook is wired into flow/step during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector2')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector2HudSummary(sim);

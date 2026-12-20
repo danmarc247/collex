@@ -1,15 +1,39 @@
 import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
 import {
+  authorizeGalleryTransit,
+  authorizeOutpost3ForSector3,
+  authorizeOutpost4Exit,
+  canTravelFromSector3ToHub,
   createSector3ProgressState,
+  getSector3FloorCheckpoint,
+  getSector3Overview,
+  getSector3ZoneSpec,
+  isSector3ZoneUnlocked,
+  markSector3ZoneInProgress,
   OUTPOST_4_HUB_ID,
   parseSector3ProgressOrDefault,
+  resetSector3FloorCheckpointOnDeath,
+  resolveSector3BossLevel,
+  resolveSector3ZoneLevel,
   SECTOR3_FIXED_ZONE_LEVELS,
   SECTOR3_NAME,
   SECTOR3_ZONE_IDS,
+  SECTOR3_ZONE_LABELS,
+  Sector3ProgressSchema,
   type Sector3ProgressState,
+  saveSector3FloorCheckpoint,
+  signGalleryTelemetrySeal,
+  syncSector3ZoneFromSectorClearance,
 } from '../../systems/sector3Progress';
-import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import type {
+  Sector3ProgressionOps,
+  SectorHudSummary,
+  SectorModule,
+  StrictProgressParseResult,
+  ZoneModule,
+} from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 interface SimWithSector3Progress extends Sim {
   sector3Progress?: Sector3ProgressState;
@@ -52,7 +76,29 @@ const SECTOR3_ZONES: readonly ZoneModule[] = SECTOR3_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector3',
   tilesetId: zoneId,
   targetLevel: SECTOR3_FIXED_ZONE_LEVELS[zoneId],
+  displayName: SECTOR3_ZONE_LABELS[zoneId],
 }));
+
+export const sector3ProgressionOps: Sector3ProgressionOps = {
+  outpost4HubId: OUTPOST_4_HUB_ID,
+  createProgressState: createSector3ProgressState,
+  parseProgressOrDefault: parseSector3ProgressOrDefault,
+  authorizeOutpost3: authorizeOutpost3ForSector3,
+  getOverview: getSector3Overview,
+  getZoneSpec: getSector3ZoneSpec,
+  resolveZoneLevel: resolveSector3ZoneLevel,
+  resolveBossLevel: resolveSector3BossLevel,
+  isZoneUnlocked: isSector3ZoneUnlocked,
+  getFloorCheckpoint: getSector3FloorCheckpoint,
+  saveFloorCheckpoint: saveSector3FloorCheckpoint,
+  resetFloorCheckpointOnDeath: resetSector3FloorCheckpointOnDeath,
+  markZoneInProgress: markSector3ZoneInProgress,
+  syncZoneFromSectorClearance: syncSector3ZoneFromSectorClearance,
+  authorizeGalleryTransit,
+  signGalleryTelemetrySeal,
+  authorizeOutpost4Exit,
+  canTravelToHub: canTravelFromSector3ToHub,
+};
 
 export const sector3Adapter: SectorModule<Sector3ProgressState> = {
   id: 'sector3',
@@ -79,14 +125,24 @@ export const sector3Adapter: SectorModule<Sector3ProgressState> = {
   parseProgress(raw: unknown): Sector3ProgressState {
     return parseSector3ProgressOrDefault(raw);
   },
+  parseProgressStrict(raw: unknown): StrictProgressParseResult<Sector3ProgressState> {
+    const parsed = Sector3ProgressSchema.safeParse(raw);
+    if (!parsed.success) {
+      return {
+        success: false,
+        issues: parsed.error.issues.map((issue) => ({ message: issue.message, path: issue.path })),
+      };
+    }
+    return { success: true, data: parsed.data };
+  },
   readFromSim(sim: Sim): Sector3ProgressState | undefined {
     return readSector3ProgressFromSim(sim);
   },
   writeToSim(sim: Sim, progress: Sector3ProgressState): void {
     writeSector3ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 3 step hook is wired into flow/step during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector3')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector3HudSummary(sim);

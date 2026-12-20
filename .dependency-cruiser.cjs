@@ -64,6 +64,20 @@ module.exports = {
 			from: { path: '^src/' },
 			to: { dependencyTypes: ['npm-dev'] },
 		},
+		{
+			name: 'core-sim-no-direct-sector-hub-zone-imports',
+			severity: 'error',
+			comment: 'Core simulation modules must interact with concrete sectors, hubs, and prologue zones through src/sim/content contracts/registry rather than direct imports.',
+			from: { path: '^src/sim/(create|step|save|sim)\\.ts$|^src/sim/systems/flow\\.ts$' },
+			to: { path: '^src/sim/(systems/sector[0-9]|enemies/(sector|act)[0-9]|level/hubs/|level/prologueCorridor)' },
+		},
+		{
+			name: 'core-game-no-direct-sector-imports',
+			severity: 'error',
+			comment: 'Core game loop and HUD sync must interact with sectors through src/sim/content registry rather than direct sector/hub/enemy imports.',
+			from: { path: '^src/game/(game|hudSync)\\.ts$' },
+			to: { path: '^src/sim/(systems/sector[0-9]|enemies/(sector|act)[0-9]|level/hubs/)' },
+		},
 	],
 	options: {
 		doNotFollow: {

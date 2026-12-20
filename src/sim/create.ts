@@ -1,5 +1,8 @@
 import { createWorld } from 'koota';
 import type { SceneId } from './actions';
+import type { Sector2ProgressContract, Sector3ProgressContract } from './content/contracts';
+import './content/registerBuiltInSectors';
+import { ensureDefaultSectorsRegistered, listSectorModules } from './content/registry';
 import { restock } from './economy';
 import { starterInventory } from './items';
 import type { InventoryState, WeaponClass } from './items/types';
@@ -21,16 +24,6 @@ import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
 import { xpForLevel } from './systems/rating';
-import {
-  createSector2ProgressState,
-  parseSector2ProgressOrDefault,
-  type Sector2ProgressState,
-} from './systems/sector2Progress';
-import {
-  createSector3ProgressState,
-  parseSector3ProgressOrDefault,
-  type Sector3ProgressState,
-} from './systems/sector3Progress';
 import { type EquippedItemsMap, getSkillLoadout, type SkillId, syncGrantedSkills } from './systems/skills';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
@@ -41,8 +34,10 @@ declare module './sim' {
   }
   interface Sim {
     prologue?: PrologueState;
-    sector2Progress?: Sector2ProgressState;
-    sector3Progress?: Sector3ProgressState;
+    sector1Progress?: unknown;
+    sector2Progress?: Sector2ProgressContract;
+    sector3Progress?: Sector3ProgressContract;
+    sectorProgressById?: Record<string, unknown>;
   }
 }
 
@@ -145,15 +140,10 @@ export function createSim(opts: SimOptions): Sim {
   world.set(Run, started);
   const sectorsCleared = must(world.get(Run)).sectorsCleared;
   const level = buildLevel(scene, levelSeed(seed, scene, depth, sectorsCleared), depth);
+  ensureDefaultSectorsRegistered();
   const initialPrologue: PrologueState = save?.prologue
     ? { ...save.prologue }
     : createPrologueState({ skipPrologue: save ? true : (opts.skipPrologue ?? true) });
-  const initialSector2Progress: Sector2ProgressState = save?.sector2Progress
-    ? parseSector2ProgressOrDefault(save.sector2Progress)
-    : createSector2ProgressState();
-  const initialSector3Progress: Sector3ProgressState = save?.sector3Progress
-    ? parseSector3ProgressOrDefault(save.sector3Progress)
-    : createSector3ProgressState();
   const sim: SimInternal = {
     world,
     level,
@@ -163,8 +153,7 @@ export function createSim(opts: SimOptions): Sim {
     fieldEncounters: scene === 'tenement' ? createFieldEncountersSim(level.seed) : null,
     shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
     prologue: initialPrologue,
-    sector2Progress: initialSector2Progress,
-    sector3Progress: initialSector3Progress,
+    sectorProgressById: {},
     rng: {
       combat: createRng(deriveSeed(seed, 'combat')),
       loot,
@@ -187,6 +176,19 @@ export function createSim(opts: SimOptions): Sim {
     statsDirty: true,
     traveled: false,
   };
+  const saveRecord = save as Record<string, unknown> | undefined;
+  const savedById = save?.sectorProgressById;
+  for (const mod of listSectorModules()) {
+    const rawProgress =
+      savedById?.[mod.id] ??
+      (mod.legacySaveKey ? saveRecord?.[mod.legacySaveKey] : undefined) ??
+      (mod.id === 'sector1' ? save?.sector1Progress : undefined);
+    const progress = rawProgress !== undefined ? mod.parseProgress(rawProgress) : mod.createInitialProgress();
+    mod.writeToSim?.(sim, progress);
+    if (sim.sectorProgressById) {
+      sim.sectorProgressById[mod.id] = progress;
+    }
+  }
   enterLevel(sim, level, scene, depth);
   refreshStats(sim);
   syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);

@@ -1,18 +1,38 @@
 import type { Entity } from 'koota';
 import type { Actions, Command, SceneId } from '../actions';
+import type {
+  AuthorizeOutpost3ResultContract,
+  AuthorizeOutpost4ResultContract,
+  CampaignHubId,
+  Sector2HubTravelCheckResultContract,
+  Sector2OverviewContract,
+  Sector2ProgressContract,
+  Sector2ProgressionOps,
+  Sector2ZoneBossIdContract,
+  Sector2ZoneIdContract,
+  Sector3HubTravelCheckResultContract,
+  Sector3OverviewContract,
+  Sector3ProgressContract,
+  Sector3ProgressionOps,
+  Sector3ZoneBossIdContract,
+  Sector3ZoneIdContract,
+  ZoneModule,
+} from '../content/contracts';
+import {
+  ensureDefaultSectorsRegistered,
+  getHubModule,
+  getSectorOps,
+  getZoneModule,
+  listHubModules,
+  registerSectorStepHandler,
+} from '../content/registry';
 import { linear, rounded } from '../curves';
 import { restock } from '../economy';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { speciesById } from '../enemies/tilesets';
 import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
-import { ITEM_SLOTS, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
+import { ITEM_SLOTS, type Item, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
 import { buildLevel } from '../level';
-import type { HubId } from '../level/hubs/types';
-import {
-  buildPrologueCorridorLevel,
-  createPrologueGuaranteedWhiteDrop,
-  PROLOGUE_DEFAULT_SEED,
-} from '../level/prologueCorridor';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
 import { createFieldEncountersSim } from '../npc/fieldEncounters';
@@ -58,57 +78,6 @@ import {
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter, setProvingMode } from './provingBay';
 import { addFriction, maxHpFor, xpForLevel } from './rating';
-import {
-  type AuthorizeOutpost3Result,
-  authorizeFoundryTransit,
-  authorizeOutpost3Exit,
-  canTravelFromSector2ToHub,
-  createSector2ProgressState,
-  getSector2FloorCheckpoint,
-  getSector2Overview,
-  getSector2ZoneSpec,
-  isSector2ZoneUnlocked,
-  markSector2ZoneInProgress,
-  OUTPOST_3_HUB_ID,
-  parseSector2ProgressOrDefault,
-  resetSector2FloorCheckpointOnDeath,
-  resolveSector2BossLevel,
-  resolveSector2ZoneLevel,
-  type Sector2HubTravelCheckResult,
-  type Sector2Overview,
-  type Sector2ProgressState,
-  type Sector2ZoneBossId,
-  type Sector2ZoneId,
-  saveSector2FloorCheckpoint,
-  signFoundryTelemetrySeal,
-  syncSector2ZoneFromSectorClearance,
-} from './sector2Progress';
-import {
-  type AuthorizeOutpost4Result,
-  authorizeGalleryTransit,
-  authorizeOutpost3ForSector3,
-  authorizeOutpost4Exit,
-  canTravelFromSector3ToHub,
-  createSector3ProgressState,
-  getSector3FloorCheckpoint,
-  getSector3Overview,
-  getSector3ZoneSpec,
-  isSector3ZoneUnlocked,
-  markSector3ZoneInProgress,
-  OUTPOST_4_HUB_ID,
-  parseSector3ProgressOrDefault,
-  resetSector3FloorCheckpointOnDeath,
-  resolveSector3BossLevel,
-  resolveSector3ZoneLevel,
-  type Sector3HubTravelCheckResult,
-  type Sector3Overview,
-  type Sector3ProgressState,
-  type Sector3ZoneBossId,
-  type Sector3ZoneId,
-  saveSector3FloorCheckpoint,
-  signGalleryTelemetrySeal,
-  syncSector3ZoneFromSectorClearance,
-} from './sector3Progress';
 import {
   BOSS_SUMMON_TELEGRAPH_STEPS,
   type HostileTrackingInput,
@@ -165,21 +134,42 @@ import {
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 
-const HUB_ID_TO_DEPTH: Readonly<Record<HubId, number>> = {
-  projection_sanctuary: 0,
-  hub_foundry: 1,
-  hub_gallery: 2,
-  hub_bleach: 3,
-  hub_collapse: 4,
-};
+function resolveHubDepth(hubId: string, fallback = 0): number {
+  ensureDefaultSectorsRegistered();
+  const hub = getHubModule(hubId);
+  return hub ? Math.max(0, hub.hubIndex - 1) : fallback;
+}
 
-const HUB_DEPTH_TO_ID: readonly HubId[] = [
-  'projection_sanctuary',
-  'hub_foundry',
-  'hub_gallery',
-  'hub_bleach',
-  'hub_collapse',
-];
+function resolveHubIdForDepth(depth: number, fallback: string): string {
+  ensureDefaultSectorsRegistered();
+  const match = listHubModules().find((h) => h.hubIndex === depth + 1);
+  return match?.id ?? fallback;
+}
+
+function requireSector2Ops(): Sector2ProgressionOps {
+  const ops = getSectorOps<Sector2ProgressionOps>('sector2');
+  if (!ops) {
+    throw new Error('Sector 2 progression ops are not registered.');
+  }
+  return ops;
+}
+
+function requireSector3Ops(): Sector3ProgressionOps {
+  const ops = getSectorOps<Sector3ProgressionOps>('sector3');
+  if (!ops) {
+    throw new Error('Sector 3 progression ops are not registered.');
+  }
+  return ops;
+}
+
+function requirePrologueZone(): ZoneModule {
+  ensureDefaultSectorsRegistered();
+  const zone = getZoneModule('zone0_prologue');
+  if (!zone) {
+    throw new Error("Prologue zone module 'zone0_prologue' is not registered.");
+  }
+  return zone;
+}
 
 interface LiveSector1State {
   progress: SectorProgressState;
@@ -239,9 +229,9 @@ export interface Sector1HudSnapshot {
 }
 
 interface LiveSector2State {
-  progress: Sector2ProgressState;
+  progress: Sector2ProgressContract;
   descent: SectorFloorDescentState | null;
-  activeZoneId: Sector2ZoneId | null;
+  activeZoneId: Sector2ZoneIdContract | null;
   zoneLevel: number | null;
   bossLevel: number | null;
   bossEntity: Entity | null;
@@ -262,22 +252,22 @@ export interface DeploySector2ZoneOptions {
 export interface DeploySector2ZoneResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector2ZoneId;
+  readonly zoneId: Sector2ZoneIdContract;
   readonly currentFloor: number;
   readonly totalFloors: number;
   readonly zoneLevel: number;
   readonly bossLevel: number;
-  readonly bossId: Sector2ZoneBossId;
+  readonly bossId: Sector2ZoneBossIdContract;
   readonly bossName: string;
   readonly floorSeed: number;
   readonly descent: SectorFloorDescentState | null;
-  readonly progress: Sector2ProgressState;
+  readonly progress: Sector2ProgressContract;
 }
 
 export interface DescendSector2FloorResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector2ZoneId | null;
+  readonly zoneId: Sector2ZoneIdContract | null;
   readonly fromFloor: number;
   readonly toFloor: number;
   readonly totalFloors: number;
@@ -289,14 +279,14 @@ export interface DescendSector2FloorResult {
 export interface ExtractSector2ZoneResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector2ZoneId | null;
+  readonly zoneId: Sector2ZoneIdContract | null;
   readonly savedFloor: number | null;
-  readonly progress: Sector2ProgressState;
+  readonly progress: Sector2ProgressContract;
 }
 
 export interface Sector2HudSnapshot {
-  readonly progress: Sector2Overview;
-  readonly activeZoneId: Sector2ZoneId | null;
+  readonly progress: Sector2OverviewContract;
+  readonly activeZoneId: Sector2ZoneIdContract | null;
   readonly zoneLevel: number | null;
   readonly bossLevel: number | null;
   readonly descent: SectorFloorDescentHudSnapshot | null;
@@ -304,9 +294,9 @@ export interface Sector2HudSnapshot {
 }
 
 interface LiveSector3State {
-  progress: Sector3ProgressState;
+  progress: Sector3ProgressContract;
   descent: SectorFloorDescentState | null;
-  activeZoneId: Sector3ZoneId | null;
+  activeZoneId: Sector3ZoneIdContract | null;
   zoneLevel: number | null;
   bossLevel: number | null;
   bossEntity: Entity | null;
@@ -327,22 +317,22 @@ export interface DeploySector3ZoneOptions {
 export interface DeploySector3ZoneResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector3ZoneId;
+  readonly zoneId: Sector3ZoneIdContract;
   readonly currentFloor: number;
   readonly totalFloors: number;
   readonly zoneLevel: number;
   readonly bossLevel: number;
-  readonly bossId: Sector3ZoneBossId;
+  readonly bossId: Sector3ZoneBossIdContract;
   readonly bossName: string;
   readonly floorSeed: number;
   readonly descent: SectorFloorDescentState | null;
-  readonly progress: Sector3ProgressState;
+  readonly progress: Sector3ProgressContract;
 }
 
 export interface DescendSector3FloorResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector3ZoneId | null;
+  readonly zoneId: Sector3ZoneIdContract | null;
   readonly fromFloor: number;
   readonly toFloor: number;
   readonly totalFloors: number;
@@ -354,14 +344,14 @@ export interface DescendSector3FloorResult {
 export interface ExtractSector3ZoneResult {
   readonly ok: boolean;
   readonly reason?: string;
-  readonly zoneId: Sector3ZoneId | null;
+  readonly zoneId: Sector3ZoneIdContract | null;
   readonly savedFloor: number | null;
-  readonly progress: Sector3ProgressState;
+  readonly progress: Sector3ProgressContract;
 }
 
 export interface Sector3HudSnapshot {
-  readonly progress: Sector3Overview;
-  readonly activeZoneId: Sector3ZoneId | null;
+  readonly progress: Sector3OverviewContract;
+  readonly activeZoneId: Sector3ZoneIdContract | null;
   readonly zoneLevel: number | null;
   readonly bossLevel: number | null;
   readonly descent: SectorFloorDescentHudSnapshot | null;
@@ -395,11 +385,18 @@ function recordLoreId(state: LiveSector1State, loreId: string): void {
   }
 }
 
+function setSector1Progress(sim: Sim, state: LiveSector1State, next: SectorProgressState): void {
+  state.progress = next;
+  (sim as Sim & { sector1Progress?: SectorProgressState }).sector1Progress = next;
+}
+
 function ensureSector1State(sim: Sim): LiveSector1State {
   let state = liveSector1States.get(sim.world);
   if (!state) {
+    const initialProgress =
+      (sim as Sim & { sector1Progress?: SectorProgressState }).sector1Progress ?? createSectorProgressState();
     state = {
-      progress: createSectorProgressState(),
+      progress: initialProgress,
       descent: null,
       activeZoneId: null,
       bossEntity: null,
@@ -411,6 +408,7 @@ function ensureSector1State(sim: Sim): LiveSector1State {
       lastDescentEvents: [],
     };
     liveSector1States.set(sim.world, state);
+    (sim as Sim & { sector1Progress?: SectorProgressState }).sector1Progress = initialProgress;
     const captured = state;
     registerSector1SaveBridge(
       sim.world,
@@ -421,7 +419,11 @@ function ensureSector1State(sim: Sim): LiveSector1State {
         dirty: captured.dirty,
       }),
       (save: ExtendedSaveData) => {
-        captured.progress = sectorProgressFromSave(save.sectorProgress ?? save.sector1Progress);
+        setSector1Progress(
+          sim,
+          captured,
+          sectorProgressFromSave(save.sectorProgress ?? save.sector1Progress),
+        );
         captured.unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
         captured.seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
         captured.dirty = true;
@@ -432,17 +434,18 @@ function ensureSector1State(sim: Sim): LiveSector1State {
   return state;
 }
 
-function setSector2Progress(sim: Sim, state: LiveSector2State, next: Sector2ProgressState): void {
+function setSector2Progress(sim: Sim, state: LiveSector2State, next: Sector2ProgressContract): void {
   state.progress = next;
-  (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress = next;
+  (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress = next;
 }
 
 function ensureSector2State(sim: Sim): LiveSector2State {
   let state = liveSector2States.get(sim.world);
   if (!state) {
+    const ops2 = requireSector2Ops();
     const initialProgress =
-      (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress ??
-      createSector2ProgressState();
+      (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress ??
+      ops2.createProgressState();
     state = {
       progress: initialProgress,
       descent: null,
@@ -457,7 +460,7 @@ function ensureSector2State(sim: Sim): LiveSector2State {
       lastDescentEvents: [],
     };
     liveSector2States.set(sim.world, state);
-    (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress = initialProgress;
+    (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress = initialProgress;
     const captured = state;
     registerSector2SaveBridge(
       sim.world,
@@ -466,11 +469,11 @@ function ensureSector2State(sim: Sim): LiveSector2State {
         dirty: captured.dirty,
       }),
       (save: ExtendedSaveData) => {
-        captured.progress = save.sector2Progress
-          ? parseSector2ProgressOrDefault(save.sector2Progress)
-          : createSector2ProgressState();
+        const ops = requireSector2Ops();
+        const raw = save.sector2Progress ?? save.sectorProgressById?.sector2;
+        captured.progress = raw ? ops.parseProgressOrDefault(raw) : ops.createProgressState();
         captured.dirty = true;
-        (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress = captured.progress;
+        (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress = captured.progress;
         return captured.progress;
       },
     );
@@ -478,17 +481,18 @@ function ensureSector2State(sim: Sim): LiveSector2State {
   return state;
 }
 
-function setSector3Progress(sim: Sim, state: LiveSector3State, next: Sector3ProgressState): void {
+function setSector3Progress(sim: Sim, state: LiveSector3State, next: Sector3ProgressContract): void {
   state.progress = next;
-  (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress = next;
+  (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress = next;
 }
 
 function ensureSector3State(sim: Sim): LiveSector3State {
   let state = liveSector3States.get(sim.world);
   if (!state) {
+    const ops3 = requireSector3Ops();
     const initialProgress =
-      (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress ??
-      createSector3ProgressState();
+      (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress ??
+      ops3.createProgressState();
     state = {
       progress: initialProgress,
       descent: null,
@@ -503,7 +507,7 @@ function ensureSector3State(sim: Sim): LiveSector3State {
       lastDescentEvents: [],
     };
     liveSector3States.set(sim.world, state);
-    (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress = initialProgress;
+    (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress = initialProgress;
     const captured = state;
     registerSector3SaveBridge(
       sim.world,
@@ -512,11 +516,11 @@ function ensureSector3State(sim: Sim): LiveSector3State {
         dirty: captured.dirty,
       }),
       (save: ExtendedSaveData) => {
-        captured.progress = save.sector3Progress
-          ? parseSector3ProgressOrDefault(save.sector3Progress)
-          : createSector3ProgressState();
+        const ops = requireSector3Ops();
+        const raw = save.sector3Progress ?? save.sectorProgressById?.sector3;
+        captured.progress = raw ? ops.parseProgressOrDefault(raw) : ops.createProgressState();
         captured.dirty = true;
-        (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress = captured.progress;
+        (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress = captured.progress;
         return captured.progress;
       },
     );
@@ -567,7 +571,7 @@ export function getPrologueHudState(sim: Sim): PrologueHudState {
  * Starts a fresh Campaign Unit Level 1 run in the dedicated Zone 0 Prologue Corridor
  * (corroded_noir tileset, exactly 3 trivial Lv 1 enemies, East Exit Gate to Outpost-04 Hub).
  */
-export function deployPrologueZone0(sim: Sim, seed = PROLOGUE_DEFAULT_SEED): void {
+export function deployPrologueZone0(sim: Sim, seed?: number): void {
   const internal = sim as SimInternal;
   const world = internal.world;
   const r = run(world);
@@ -591,7 +595,12 @@ export function deployPrologueZone0(sim: Sim, seed = PROLOGUE_DEFAULT_SEED): voi
     if (h) pe.set(Health, { hp: h.max, max: h.max });
   }
 
-  const corridor = buildPrologueCorridorLevel(seed);
+  const prologueZone = requirePrologueZone();
+  const resolvedSeed = seed ?? prologueZone.defaultSeed ?? 104;
+  if (!prologueZone.buildLevel) {
+    throw new Error("Prologue zone module 'zone0_prologue' does not implement buildLevel().");
+  }
+  const corridor = prologueZone.buildLevel(resolvedSeed) as Level;
   enterLevel(internal, corridor, 'tenement', 0);
 }
 
@@ -599,7 +608,11 @@ export function deployPrologueZone0(sim: Sim, seed = PROLOGUE_DEFAULT_SEED): voi
 export function spawnPrologueGuaranteedWhiteDrop(sim: Sim, x: number, z: number): void {
   const internal = sim as SimInternal;
   const inv = inventory(internal.world);
-  const whiteGear = createPrologueGuaranteedWhiteDrop(inv.nextId++);
+  const prologueZone = requirePrologueZone();
+  if (!prologueZone.createGuaranteedDrop) {
+    throw new Error("Prologue zone module 'zone0_prologue' does not implement createGuaranteedDrop().");
+  }
+  const whiteGear = prologueZone.createGuaranteedDrop(inv.nextId++) as Item;
   spawnDrops(internal, x, z, [{ what: 'item', amount: 1, tier: 1, item: whiteGear }]);
 }
 
@@ -1048,12 +1061,12 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
     const s2 = liveSector2States.get(sim.world);
     const s3 = liveSector3States.get(sim.world);
     if (depth !== undefined && depth > 0) {
-      const targetHub = HUB_DEPTH_TO_ID[depth] ?? OUTPOST_2_HUB_ID;
+      const targetHub = resolveHubIdForDepth(depth, OUTPOST_2_HUB_ID);
       if (depth >= 3) {
-        const check3 = canTravelFromSector3ToHub(ensureSector3State(sim).progress, targetHub);
+        const check3 = requireSector3Ops().canTravelToHub(ensureSector3State(sim).progress, targetHub);
         if (!check3.allowed) return false;
       } else if (depth >= 2) {
-        const check2 = canTravelFromSector2ToHub(ensureSector2State(sim).progress, targetHub);
+        const check2 = requireSector2Ops().canTravelToHub(ensureSector2State(sim).progress, targetHub);
         if (!check2.allowed) return false;
       } else {
         const check = canTravelToHub(ensureSector1State(sim).progress, targetHub);
@@ -1061,7 +1074,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
       }
     }
     if (s1?.activeZoneId && s1.descent) {
-      s1.progress = saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor);
+      setSector1Progress(sim, s1, saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor));
       s1.dirty = true;
       s1.activeZoneId = null;
       s1.descent = null;
@@ -1074,7 +1087,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
       setSector2Progress(
         sim,
         s2,
-        saveSector2FloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
+        requireSector2Ops().saveFloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
       );
       s2.dirty = true;
       s2.activeZoneId = null;
@@ -1083,14 +1096,14 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
       s2.bossLevel = null;
       s2.bossEntity = null;
       leaveSector(sim, false);
-      loadLevel(sim, 'hub', depth ?? HUB_ID_TO_DEPTH[OUTPOST_2_HUB_ID]);
+      loadLevel(sim, 'hub', depth ?? resolveHubDepth(OUTPOST_2_HUB_ID, 1));
       return true;
     }
     if (s3?.activeZoneId && s3.descent) {
       setSector3Progress(
         sim,
         s3,
-        saveSector3FloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
+        requireSector3Ops().saveFloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
       );
       s3.dirty = true;
       s3.activeZoneId = null;
@@ -1099,7 +1112,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
       s3.bossLevel = null;
       s3.bossEntity = null;
       leaveSector(sim, false);
-      loadLevel(sim, 'hub', depth ?? HUB_ID_TO_DEPTH[OUTPOST_3_HUB_ID]);
+      loadLevel(sim, 'hub', depth ?? resolveHubDepth(requireSector2Ops().outpost3HubId, 2));
       return true;
     }
     leaveSector(sim, false);
@@ -1156,14 +1169,18 @@ export function respawn(sim: SimInternal): boolean {
     !respawnAtOutpost2 &&
     Boolean(s1?.activeZoneId || (s1?.dirty && !s1.progress.canAccessOutpost2));
   if (s1?.activeZoneId) {
-    s1.progress = resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId);
+    setSector1Progress(sim, s1, resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId));
     s1.dirty = true;
     s1.activeZoneId = null;
     s1.descent = null;
     s1.bossEntity = null;
   }
   if (s2?.activeZoneId) {
-    setSector2Progress(sim, s2, resetSector2FloorCheckpointOnDeath(s2.progress, s2.activeZoneId));
+    setSector2Progress(
+      sim,
+      s2,
+      requireSector2Ops().resetFloorCheckpointOnDeath(s2.progress, s2.activeZoneId),
+    );
     s2.dirty = true;
     s2.activeZoneId = null;
     s2.descent = null;
@@ -1172,7 +1189,11 @@ export function respawn(sim: SimInternal): boolean {
     s2.bossEntity = null;
   }
   if (s3?.activeZoneId) {
-    setSector3Progress(sim, s3, resetSector3FloorCheckpointOnDeath(s3.progress, s3.activeZoneId));
+    setSector3Progress(
+      sim,
+      s3,
+      requireSector3Ops().resetFloorCheckpointOnDeath(s3.progress, s3.activeZoneId),
+    );
     s3.dirty = true;
     s3.activeZoneId = null;
     s3.descent = null;
@@ -1204,9 +1225,9 @@ export function respawn(sim: SimInternal): boolean {
     sim,
     'hub',
     respawnAtOutpost3
-      ? HUB_ID_TO_DEPTH[OUTPOST_3_HUB_ID]
+      ? resolveHubDepth(requireSector2Ops().outpost3HubId, 2)
       : respawnAtOutpost2
-        ? HUB_ID_TO_DEPTH[OUTPOST_2_HUB_ID]
+        ? resolveHubDepth(OUTPOST_2_HUB_ID, 1)
         : respawnAtOutpost1
           ? 0
           : hubSector(run(sim.world)),
@@ -1396,7 +1417,7 @@ export function deploySector1Zone(
   const zoneSeed = deriveSeed(clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
-  s1.progress = markZoneInProgress(s1.progress, zoneId).state;
+  setSector1Progress(s, s1, markZoneInProgress(s1.progress, zoneId).state);
   s1.dirty = true;
   s1.transitioningSector1 = true;
   s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors, zoneId);
@@ -1568,7 +1589,7 @@ export function extractSector1Zone(sim: Sim): ExtractSector1ZoneResult {
     };
   }
 
-  s1.progress = saveFloorCheckpoint(s1.progress, zoneId, descent.currentFloor);
+  setSector1Progress(s, s1, saveFloorCheckpoint(s1.progress, zoneId, descent.currentFloor));
   s1.dirty = true;
   const savedFloor = getFloorCheckpoint(s1.progress, zoneId);
 
@@ -1577,7 +1598,7 @@ export function extractSector1Zone(sim: Sim): ExtractSector1ZoneResult {
   s1.bossEntity = null;
   s1.lastDescentEvents = [];
 
-  loadLevel(s, 'hub', HUB_ID_TO_DEPTH[OUTPOST_1_HUB_ID]);
+  loadLevel(s, 'hub', resolveHubDepth(OUTPOST_1_HUB_ID, 0));
 
   return {
     ok: true,
@@ -1592,7 +1613,7 @@ export function authorizeSector1KrollTransit(sim: Sim): AuthorizeOutpost2Result 
   const s1 = ensureSector1State(sim);
   const tick = must(sim.world.get(Clock)).tick;
   const res = authorizeKrollTransit(s1.progress, { tick });
-  s1.progress = res.state;
+  setSector1Progress(sim, s1, res.state);
   s1.dirty = true;
   return res;
 }
@@ -1602,7 +1623,7 @@ export function signSector1TelemetrySeal(sim: Sim): AuthorizeOutpost2Result {
   const s1 = ensureSector1State(sim);
   const tick = must(sim.world.get(Clock)).tick;
   const res = signOutpostTelemetrySeal(s1.progress, { tick });
-  s1.progress = res.state;
+  setSector1Progress(sim, s1, res.state);
   s1.dirty = true;
   return res;
 }
@@ -1626,7 +1647,7 @@ export function authorizeSector1Outpost2Exit(
     telemetrySealSigned: options.telemetrySealSigned,
     tick,
   });
-  s1.progress = res.state;
+  setSector1Progress(sim, s1, res.state);
   s1.dirty = true;
   return res;
 }
@@ -1651,7 +1672,7 @@ export function canTravelToOutpost2(sim: Sim): HubTravelCheckResult {
 }
 
 /** Attempts to travel to a hub (`projection_sanctuary`, `hub_foundry`, etc.) enforcing `canTravelToHub`. */
-export function travelToSectorHub(sim: Sim, hubId: HubId | string): HubTravelCheckResult {
+export function travelToSectorHub(sim: Sim, hubId: CampaignHubId | string): HubTravelCheckResult {
   const s = sim as SimInternal;
   const s1 = ensureSector1State(s);
   const check = canTravelToHub(s1.progress, hubId);
@@ -1660,7 +1681,7 @@ export function travelToSectorHub(sim: Sim, hubId: HubId | string): HubTravelChe
   }
 
   if (s1.activeZoneId && s1.descent) {
-    s1.progress = saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor);
+    setSector1Progress(s, s1, saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor));
     s1.dirty = true;
   }
   s1.activeZoneId = null;
@@ -1668,19 +1689,18 @@ export function travelToSectorHub(sim: Sim, hubId: HubId | string): HubTravelChe
   s1.bossEntity = null;
   s1.lastDescentEvents = [];
 
-  const targetDepth = Object.hasOwn(HUB_ID_TO_DEPTH, hubId) ? HUB_ID_TO_DEPTH[hubId as HubId] : 0;
+  const targetDepth = resolveHubDepth(hubId, 0);
   loadLevel(s, 'hub', targetDepth);
   return check;
 }
 
 /**
- * Advances live Sector 1 and Sector 2 floor descent, hostile clearance, 120-step final-floor boss summon,
+ * Advances live Sector 1 floor descent, hostile clearance, 120-step final-floor boss summon,
  * live Zone Boss spawning & defeat detection, and death checkpoint reset inside `step()`.
  */
 export function sector1Step(sim: SimInternal): void {
   const s1 = liveSector1States.get(sim.world);
   if (!s1?.activeZoneId || !s1.descent) {
-    sector2Step(sim);
     return;
   }
 
@@ -1688,7 +1708,7 @@ export function sector1Step(sim: SimInternal): void {
   if (r.flow === 'dead') {
     const resetProgress = resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId);
     if (resetProgress !== s1.progress) {
-      s1.progress = resetProgress;
+      setSector1Progress(sim, s1, resetProgress);
       s1.dirty = true;
     }
     return;
@@ -1776,7 +1796,7 @@ export function sector1Step(sim: SimInternal): void {
         bossDefeated: true,
         tick: clock.tick,
       });
-      s1.progress = syncRes.state;
+      setSector1Progress(sim, s1, syncRes.state);
       s1.dirty = true;
       if (zoneId === 'cyanotype_vault') {
         recordLoreId(s1, 'log-sector-07');
@@ -1801,7 +1821,6 @@ export function sector1Step(sim: SimInternal): void {
       emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
     }
   }
-  sector2Step(sim);
 }
 
 // ---------------------------------------------------------------------------
@@ -1809,7 +1828,7 @@ export function sector1Step(sim: SimInternal): void {
 // ---------------------------------------------------------------------------
 
 /** Returns current Sector 2 zone progression state for `sim`. */
-export function getSector2Progress(sim: Sim): Sector2ProgressState {
+export function getSector2Progress(sim: Sim): Sector2ProgressContract {
   return ensureSector2State(sim).progress;
 }
 
@@ -1822,7 +1841,7 @@ export function getSector2FloorDescent(sim: Sim): SectorFloorDescentState | null
 export function getSector2HudSnapshot(sim: Sim): Sector2HudSnapshot {
   const s2 = ensureSector2State(sim);
   return {
-    progress: getSector2Overview(s2.progress),
+    progress: requireSector2Ops().getOverview(s2.progress),
     activeZoneId: s2.activeZoneId,
     zoneLevel: s2.zoneLevel,
     bossLevel: s2.bossLevel,
@@ -1837,20 +1856,21 @@ export function getSector2HudSnapshot(sim: Sim): Sector2HudSnapshot {
  */
 export function deploySector2Zone(
   sim: Sim,
-  zoneId: Sector2ZoneId,
+  zoneId: Sector2ZoneIdContract,
   options: DeploySector2ZoneOptions = {},
 ): DeploySector2ZoneResult {
   const s = sim as SimInternal;
   const s2 = ensureSector2State(s);
+  const ops2 = requireSector2Ops();
   const r = run(s.world);
   const clock = must(s.world.get(Clock));
-  const spec = getSector2ZoneSpec(zoneId);
+  const spec = ops2.getZoneSpec(zoneId);
   const levelOpts = {
     dynamicScaling: options.dynamicScaling,
     playerLevel: options.playerLevel ?? r.level,
   };
-  const zoneLevel = resolveSector2ZoneLevel(zoneId, levelOpts);
-  const bossLevel = resolveSector2BossLevel(zoneId, levelOpts);
+  const zoneLevel = ops2.resolveZoneLevel(zoneId, levelOpts);
+  const bossLevel = ops2.resolveBossLevel(zoneId, levelOpts);
 
   if (r.flow !== 'playing') {
     return {
@@ -1869,7 +1889,7 @@ export function deploySector2Zone(
     };
   }
 
-  if (!isSector2ZoneUnlocked(s2.progress, zoneId)) {
+  if (!ops2.isZoneUnlocked(s2.progress, zoneId)) {
     return {
       ok: false,
       reason: 'zone_locked',
@@ -1886,14 +1906,14 @@ export function deploySector2Zone(
     };
   }
 
-  const rawFloor = options.floorIndex ?? getSector2FloorCheckpoint(s2.progress, zoneId);
+  const rawFloor = options.floorIndex ?? ops2.getFloorCheckpoint(s2.progress, zoneId);
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
   const zoneSeed = deriveSeed(clock.seed, `sector2:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
-  setSector2Progress(s, s2, markSector2ZoneInProgress(s2.progress, zoneId).state);
+  setSector2Progress(s, s2, ops2.markZoneInProgress(s2.progress, zoneId).state);
   s2.dirty = true;
   s2.transitioningSector2 = true;
   s2.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, spec.floors, zoneId);
@@ -2075,9 +2095,10 @@ export function extractSector2Zone(sim: Sim): ExtractSector2ZoneResult {
     };
   }
 
-  setSector2Progress(s, s2, saveSector2FloorCheckpoint(s2.progress, zoneId, descent.currentFloor));
+  const ops2 = requireSector2Ops();
+  setSector2Progress(s, s2, ops2.saveFloorCheckpoint(s2.progress, zoneId, descent.currentFloor));
   s2.dirty = true;
-  const savedFloor = getSector2FloorCheckpoint(s2.progress, zoneId);
+  const savedFloor = ops2.getFloorCheckpoint(s2.progress, zoneId);
 
   s2.activeZoneId = null;
   s2.descent = null;
@@ -2086,7 +2107,7 @@ export function extractSector2Zone(sim: Sim): ExtractSector2ZoneResult {
   s2.bossEntity = null;
   s2.lastDescentEvents = [];
 
-  loadLevel(s, 'hub', HUB_ID_TO_DEPTH[OUTPOST_2_HUB_ID]);
+  loadLevel(s, 'hub', resolveHubDepth(OUTPOST_2_HUB_ID, 1));
 
   return {
     ok: true,
@@ -2097,10 +2118,10 @@ export function extractSector2Zone(sim: Sim): ExtractSector2ZoneResult {
 }
 
 /** Records Outpost II Sector 02 transit authorization sign-off on `sim`. */
-export function authorizeSector2FoundryTransit(sim: Sim): AuthorizeOutpost3Result {
+export function authorizeSector2FoundryTransit(sim: Sim): AuthorizeOutpost3ResultContract {
   const s2 = ensureSector2State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = authorizeFoundryTransit(s2.progress, { tick });
+  const res = requireSector2Ops().authorizeFoundryTransit(s2.progress, { tick });
   setSector2Progress(sim, s2, res.state);
   s2.dirty = true;
   if (res.authorized) {
@@ -2110,10 +2131,10 @@ export function authorizeSector2FoundryTransit(sim: Sim): AuthorizeOutpost3Resul
 }
 
 /** Records completion of the Outpost II Foundry Telemetry Seal on `sim`. */
-export function signSector2FoundryTelemetrySeal(sim: Sim): AuthorizeOutpost3Result {
+export function signSector2FoundryTelemetrySeal(sim: Sim): AuthorizeOutpost3ResultContract {
   const s2 = ensureSector2State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = signFoundryTelemetrySeal(s2.progress, { tick });
+  const res = requireSector2Ops().signFoundryTelemetrySeal(s2.progress, { tick });
   setSector2Progress(sim, s2, res.state);
   s2.dirty = true;
   if (res.authorized) {
@@ -2129,10 +2150,10 @@ export function authorizeSector2Outpost3Exit(
     readonly foundryTransitAuthorized?: boolean;
     readonly foundryTelemetrySealSigned?: boolean;
   } = {},
-): AuthorizeOutpost3Result {
+): AuthorizeOutpost3ResultContract {
   const s2 = ensureSector2State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = authorizeOutpost3Exit(s2.progress, {
+  const res = requireSector2Ops().authorizeOutpost3Exit(s2.progress, {
     foundryTransitAuthorized: options.foundryTransitAuthorized,
     foundryTelemetrySealSigned: options.foundryTelemetrySealSigned,
     tick,
@@ -2146,20 +2167,25 @@ export function authorizeSector2Outpost3Exit(
 }
 
 /** Completes the Outpost II pre-exit briefing, transitioning Outpost III to `'authorized_open'` once all 3 Sector 2 zones clear. */
-export function completeSector2PreExitBriefing(sim: Sim): AuthorizeOutpost3Result {
+export function completeSector2PreExitBriefing(sim: Sim): AuthorizeOutpost3ResultContract {
   return authorizeSector2Outpost3Exit(sim);
 }
 
 /** Checks whether Outpost III (`hub_gallery`) is currently unlocked for transit. */
-export function canTravelToOutpost3(sim: Sim): Sector2HubTravelCheckResult {
-  return canTravelFromSector2ToHub(ensureSector2State(sim).progress, OUTPOST_3_HUB_ID);
+export function canTravelToOutpost3(sim: Sim): Sector2HubTravelCheckResultContract {
+  const ops2 = requireSector2Ops();
+  return ops2.canTravelToHub(ensureSector2State(sim).progress, ops2.outpost3HubId);
 }
 
 /** Attempts to travel from Sector 2 to a hub (`projection_sanctuary`, `hub_foundry`, `hub_gallery`, etc.). */
-export function travelToSector2Hub(sim: Sim, hubId: HubId | string): Sector2HubTravelCheckResult {
+export function travelToSector2Hub(
+  sim: Sim,
+  hubId: CampaignHubId | string,
+): Sector2HubTravelCheckResultContract {
   const s = sim as SimInternal;
   const s2 = ensureSector2State(s);
-  const check = canTravelFromSector2ToHub(s2.progress, hubId);
+  const ops2 = requireSector2Ops();
+  const check = ops2.canTravelToHub(s2.progress, hubId);
   if (!check.allowed) {
     return check;
   }
@@ -2168,7 +2194,7 @@ export function travelToSector2Hub(sim: Sim, hubId: HubId | string): Sector2HubT
     setSector2Progress(
       s,
       s2,
-      saveSector2FloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
+      ops2.saveFloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
     );
     s2.dirty = true;
   }
@@ -2179,7 +2205,7 @@ export function travelToSector2Hub(sim: Sim, hubId: HubId | string): Sector2HubT
   s2.bossEntity = null;
   s2.lastDescentEvents = [];
 
-  const targetDepth = Object.hasOwn(HUB_ID_TO_DEPTH, hubId) ? HUB_ID_TO_DEPTH[hubId as HubId] : 1;
+  const targetDepth = resolveHubDepth(hubId, 1);
   loadLevel(s, 'hub', targetDepth);
   return check;
 }
@@ -2191,13 +2217,13 @@ export function travelToSector2Hub(sim: Sim, hubId: HubId | string): Sector2HubT
 export function sector2Step(sim: SimInternal): void {
   const s2 = liveSector2States.get(sim.world);
   if (!s2?.activeZoneId || !s2.descent) {
-    sector3Step(sim);
     return;
   }
 
+  const ops2 = requireSector2Ops();
   const r = run(sim.world);
   if (r.flow === 'dead') {
-    const resetProgress = resetSector2FloorCheckpointOnDeath(s2.progress, s2.activeZoneId);
+    const resetProgress = ops2.resetFloorCheckpointOnDeath(s2.progress, s2.activeZoneId);
     if (resetProgress !== s2.progress) {
       setSector2Progress(sim, s2, resetProgress);
       s2.dirty = true;
@@ -2253,7 +2279,7 @@ export function sector2Step(sim: SimInternal): void {
     };
     const eco = TILESET_ECOLOGIES[zoneId];
     const bossSpec = eco?.boss;
-    const bossLevel = s2.bossLevel ?? resolveSector2BossLevel(zoneId);
+    const bossLevel = s2.bossLevel ?? ops2.resolveBossLevel(zoneId);
     const angle = Math.atan2(playerPos.x - spawnTile.x, playerPos.z - spawnTile.z);
     s2.bossEntity = spawnEnemy(sim, bossSpec?.baseKind ?? 'understudy', spawnTile.x, spawnTile.z, {
       pack: 9999,
@@ -2279,7 +2305,7 @@ export function sector2Step(sim: SimInternal): void {
         inv.currencies.tape += payout.tape;
         inv.currencies.redactions += payout.redactions;
       }
-      const syncRes = syncSector2ZoneFromSectorClearance(s2.progress, {
+      const syncRes = ops2.syncZoneFromSectorClearance(s2.progress, {
         zoneId,
         remainingHostiles: 0,
         clearancePct: 100,
@@ -2309,7 +2335,6 @@ export function sector2Step(sim: SimInternal): void {
       emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
     }
   }
-  sector3Step(sim);
 }
 
 // ---------------------------------------------------------------------------
@@ -2317,9 +2342,9 @@ export function sector2Step(sim: SimInternal): void {
 // ---------------------------------------------------------------------------
 
 /** Authorizes Outpost III (`hub_gallery`) entry on `sim`'s Sector 3 progression, unlocking `bloom_gallery`. */
-export function authorizeSector3Outpost3(sim: Sim): Sector3ProgressState {
+export function authorizeSector3Outpost3(sim: Sim): Sector3ProgressContract {
   const s3 = ensureSector3State(sim);
-  const next = authorizeOutpost3ForSector3(s3.progress);
+  const next = requireSector3Ops().authorizeOutpost3(s3.progress);
   if (next !== s3.progress) {
     setSector3Progress(sim, s3, next);
     s3.dirty = true;
@@ -2328,7 +2353,7 @@ export function authorizeSector3Outpost3(sim: Sim): Sector3ProgressState {
 }
 
 /** Returns current Sector 3 zone progression state for `sim`. */
-export function getSector3Progress(sim: Sim): Sector3ProgressState {
+export function getSector3Progress(sim: Sim): Sector3ProgressContract {
   return ensureSector3State(sim).progress;
 }
 
@@ -2341,7 +2366,7 @@ export function getSector3FloorDescent(sim: Sim): SectorFloorDescentState | null
 export function getSector3HudSnapshot(sim: Sim): Sector3HudSnapshot {
   const s3 = ensureSector3State(sim);
   return {
-    progress: getSector3Overview(s3.progress),
+    progress: requireSector3Ops().getOverview(s3.progress),
     activeZoneId: s3.activeZoneId,
     zoneLevel: s3.zoneLevel,
     bossLevel: s3.bossLevel,
@@ -2356,25 +2381,26 @@ export function getSector3HudSnapshot(sim: Sim): Sector3HudSnapshot {
  */
 export function deploySector3Zone(
   sim: Sim,
-  zoneId: Sector3ZoneId,
+  zoneId: Sector3ZoneIdContract,
   options: DeploySector3ZoneOptions = {},
 ): DeploySector3ZoneResult {
   const s = sim as SimInternal;
   const s3 = ensureSector3State(s);
+  const ops3 = requireSector3Ops();
   const s2 = liveSector2States.get(s.world);
   if (!s3.progress.outpost3Authorized && s2?.progress.canAccessOutpost3) {
-    setSector3Progress(s, s3, authorizeOutpost3ForSector3(s3.progress));
+    setSector3Progress(s, s3, ops3.authorizeOutpost3(s3.progress));
     s3.dirty = true;
   }
   const r = run(s.world);
   const clock = must(s.world.get(Clock));
-  const spec = getSector3ZoneSpec(zoneId);
+  const spec = ops3.getZoneSpec(zoneId);
   const levelOpts = {
     dynamicScaling: options.dynamicScaling,
     playerLevel: options.playerLevel ?? r.level,
   };
-  const zoneLevel = resolveSector3ZoneLevel(zoneId, levelOpts);
-  const bossLevel = resolveSector3BossLevel(zoneId, levelOpts);
+  const zoneLevel = ops3.resolveZoneLevel(zoneId, levelOpts);
+  const bossLevel = ops3.resolveBossLevel(zoneId, levelOpts);
 
   if (r.flow !== 'playing') {
     return {
@@ -2393,7 +2419,7 @@ export function deploySector3Zone(
     };
   }
 
-  if (!isSector3ZoneUnlocked(s3.progress, zoneId)) {
+  if (!ops3.isZoneUnlocked(s3.progress, zoneId)) {
     return {
       ok: false,
       reason: s3.progress.outpost3Authorized ? 'zone_locked' : 'outpost3_locked',
@@ -2410,14 +2436,14 @@ export function deploySector3Zone(
     };
   }
 
-  const rawFloor = options.floorIndex ?? getSector3FloorCheckpoint(s3.progress, zoneId);
+  const rawFloor = options.floorIndex ?? ops3.getFloorCheckpoint(s3.progress, zoneId);
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
   const zoneSeed = deriveSeed(clock.seed, `sector3:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
-  setSector3Progress(s, s3, markSector3ZoneInProgress(s3.progress, zoneId).state);
+  setSector3Progress(s, s3, ops3.markZoneInProgress(s3.progress, zoneId).state);
   s3.dirty = true;
   s3.transitioningSector3 = true;
   s3.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, spec.floors, zoneId);
@@ -2599,9 +2625,10 @@ export function extractSector3Zone(sim: Sim): ExtractSector3ZoneResult {
     };
   }
 
-  setSector3Progress(s, s3, saveSector3FloorCheckpoint(s3.progress, zoneId, descent.currentFloor));
+  const ops3 = requireSector3Ops();
+  setSector3Progress(s, s3, ops3.saveFloorCheckpoint(s3.progress, zoneId, descent.currentFloor));
   s3.dirty = true;
-  const savedFloor = getSector3FloorCheckpoint(s3.progress, zoneId);
+  const savedFloor = ops3.getFloorCheckpoint(s3.progress, zoneId);
 
   s3.activeZoneId = null;
   s3.descent = null;
@@ -2610,7 +2637,7 @@ export function extractSector3Zone(sim: Sim): ExtractSector3ZoneResult {
   s3.bossEntity = null;
   s3.lastDescentEvents = [];
 
-  loadLevel(s, 'hub', HUB_ID_TO_DEPTH[OUTPOST_3_HUB_ID]);
+  loadLevel(s, 'hub', resolveHubDepth(requireSector2Ops().outpost3HubId, 2));
 
   return {
     ok: true,
@@ -2621,20 +2648,20 @@ export function extractSector3Zone(sim: Sim): ExtractSector3ZoneResult {
 }
 
 /** Records Outpost III Sector 03 transit authorization sign-off on `sim`. */
-export function authorizeSector3GalleryTransit(sim: Sim): AuthorizeOutpost4Result {
+export function authorizeSector3GalleryTransit(sim: Sim): AuthorizeOutpost4ResultContract {
   const s3 = ensureSector3State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = authorizeGalleryTransit(s3.progress, { tick });
+  const res = requireSector3Ops().authorizeGalleryTransit(s3.progress, { tick });
   setSector3Progress(sim, s3, res.state);
   s3.dirty = true;
   return res;
 }
 
 /** Records completion of the Outpost III Optic Telemetry Seal on `sim`. */
-export function signSector3GalleryTelemetrySeal(sim: Sim): AuthorizeOutpost4Result {
+export function signSector3GalleryTelemetrySeal(sim: Sim): AuthorizeOutpost4ResultContract {
   const s3 = ensureSector3State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = signGalleryTelemetrySeal(s3.progress, { tick });
+  const res = requireSector3Ops().signGalleryTelemetrySeal(s3.progress, { tick });
   setSector3Progress(sim, s3, res.state);
   s3.dirty = true;
   return res;
@@ -2647,10 +2674,10 @@ export function authorizeSector3Outpost4Exit(
     readonly galleryTransitAuthorized?: boolean;
     readonly galleryTelemetrySealSigned?: boolean;
   } = {},
-): AuthorizeOutpost4Result {
+): AuthorizeOutpost4ResultContract {
   const s3 = ensureSector3State(sim);
   const tick = must(sim.world.get(Clock)).tick;
-  const res = authorizeOutpost4Exit(s3.progress, {
+  const res = requireSector3Ops().authorizeOutpost4Exit(s3.progress, {
     galleryTransitAuthorized: options.galleryTransitAuthorized,
     galleryTelemetrySealSigned: options.galleryTelemetrySealSigned,
     tick,
@@ -2661,20 +2688,25 @@ export function authorizeSector3Outpost4Exit(
 }
 
 /** Completes the Outpost III pre-exit briefing, transitioning Outpost IV to `'authorized_open'` once all 3 Sector 3 zones clear. */
-export function completeSector3PreExitBriefing(sim: Sim): AuthorizeOutpost4Result {
+export function completeSector3PreExitBriefing(sim: Sim): AuthorizeOutpost4ResultContract {
   return authorizeSector3Outpost4Exit(sim);
 }
 
 /** Checks whether Outpost IV (`hub_bleach`) is currently unlocked for transit. */
-export function canTravelToOutpost4(sim: Sim): Sector3HubTravelCheckResult {
-  return canTravelFromSector3ToHub(ensureSector3State(sim).progress, OUTPOST_4_HUB_ID);
+export function canTravelToOutpost4(sim: Sim): Sector3HubTravelCheckResultContract {
+  const ops3 = requireSector3Ops();
+  return ops3.canTravelToHub(ensureSector3State(sim).progress, ops3.outpost4HubId);
 }
 
 /** Attempts to travel from Sector 3 to a hub (`projection_sanctuary`, `hub_foundry`, `hub_gallery`, `hub_bleach`, etc.). */
-export function travelToSector3Hub(sim: Sim, hubId: HubId | string): Sector3HubTravelCheckResult {
+export function travelToSector3Hub(
+  sim: Sim,
+  hubId: CampaignHubId | string,
+): Sector3HubTravelCheckResultContract {
   const s = sim as SimInternal;
   const s3 = ensureSector3State(s);
-  const check = canTravelFromSector3ToHub(s3.progress, hubId);
+  const ops3 = requireSector3Ops();
+  const check = ops3.canTravelToHub(s3.progress, hubId);
   if (!check.allowed) {
     return check;
   }
@@ -2683,7 +2715,7 @@ export function travelToSector3Hub(sim: Sim, hubId: HubId | string): Sector3HubT
     setSector3Progress(
       s,
       s3,
-      saveSector3FloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
+      ops3.saveFloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
     );
     s3.dirty = true;
   }
@@ -2694,7 +2726,7 @@ export function travelToSector3Hub(sim: Sim, hubId: HubId | string): Sector3HubT
   s3.bossEntity = null;
   s3.lastDescentEvents = [];
 
-  const targetDepth = Object.hasOwn(HUB_ID_TO_DEPTH, hubId) ? HUB_ID_TO_DEPTH[hubId as HubId] : 2;
+  const targetDepth = resolveHubDepth(hubId, 2);
   loadLevel(s, 'hub', targetDepth);
   return check;
 }
@@ -2707,9 +2739,10 @@ export function sector3Step(sim: SimInternal): void {
   const s3 = liveSector3States.get(sim.world);
   if (!s3?.activeZoneId || !s3.descent) return;
 
+  const ops3 = requireSector3Ops();
   const r = run(sim.world);
   if (r.flow === 'dead') {
-    const resetProgress = resetSector3FloorCheckpointOnDeath(s3.progress, s3.activeZoneId);
+    const resetProgress = ops3.resetFloorCheckpointOnDeath(s3.progress, s3.activeZoneId);
     if (resetProgress !== s3.progress) {
       setSector3Progress(sim, s3, resetProgress);
       s3.dirty = true;
@@ -2765,7 +2798,7 @@ export function sector3Step(sim: SimInternal): void {
     };
     const eco = TILESET_ECOLOGIES[zoneId];
     const bossSpec = eco?.boss;
-    const bossLevel = s3.bossLevel ?? resolveSector3BossLevel(zoneId);
+    const bossLevel = s3.bossLevel ?? ops3.resolveBossLevel(zoneId);
     const angle = Math.atan2(playerPos.x - spawnTile.x, playerPos.z - spawnTile.z);
     s3.bossEntity = spawnEnemy(sim, bossSpec?.baseKind ?? 'understudy', spawnTile.x, spawnTile.z, {
       pack: 9999,
@@ -2791,7 +2824,7 @@ export function sector3Step(sim: SimInternal): void {
         inv.currencies.tape += payout.tape;
         inv.currencies.redactions += payout.redactions;
       }
-      const syncRes = syncSector3ZoneFromSectorClearance(s3.progress, {
+      const syncRes = ops3.syncZoneFromSectorClearance(s3.progress, {
         zoneId,
         remainingHostiles: 0,
         clearancePct: 100,
@@ -2822,3 +2855,7 @@ export function sector3Step(sim: SimInternal): void {
     }
   }
 }
+
+registerSectorStepHandler('sector1', (sim) => sector1Step(sim as SimInternal));
+registerSectorStepHandler('sector2', (sim) => sector2Step(sim as SimInternal));
+registerSectorStepHandler('sector3', (sim) => sector3Step(sim as SimInternal));

@@ -1,5 +1,10 @@
 import { PROJECTION_SANCTUARY } from '../../level/hubs/projection_sanctuary';
-import { PROLOGUE_ZONE_ID } from '../../level/prologueCorridor';
+import {
+  buildPrologueCorridorLevel,
+  createPrologueGuaranteedWhiteDrop,
+  PROLOGUE_DEFAULT_SEED,
+  PROLOGUE_ZONE_ID,
+} from '../../level/prologueCorridor';
 import type { Sim } from '../../sim';
 import {
   createSectorProgressState,
@@ -12,6 +17,7 @@ import {
   type SectorProgressState,
 } from '../../systems/sectorProgress';
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 interface SimWithSector1Progress extends Sim {
   sector1Progress?: SectorProgressState;
@@ -110,6 +116,9 @@ const SECTOR1_ZONES: readonly ZoneModule[] = [
     tilesetId: 'corroded_noir',
     targetLevel: 1,
     isPrologue: true,
+    defaultSeed: PROLOGUE_DEFAULT_SEED,
+    buildLevel: buildPrologueCorridorLevel,
+    createGuaranteedDrop: createPrologueGuaranteedWhiteDrop,
   },
   ...SECTOR1_ZONE_IDS.map<ZoneModule>((zoneId) => ({
     id: zoneId,
@@ -150,8 +159,8 @@ export const sector1Adapter: SectorModule<SectorProgressState> = {
   writeToSim(sim: Sim, progress: SectorProgressState): void {
     writeSector1ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 1 step hook is wired into flow/step during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector1')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector1HudSummary(sim);

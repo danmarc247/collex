@@ -1,4 +1,5 @@
 import type { Actions } from './actions';
+import { ensureDefaultSectorsRegistered, listSectorModules } from './content/registry';
 import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
@@ -24,7 +25,6 @@ import {
   loadLevel,
   refreshStats,
   restockLevel,
-  sector1Step,
   simCommand,
   syncPassivesForLevel,
   updateNear,
@@ -338,7 +338,10 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ailmentStep(s);
   ratingStep(s);
   updateNear(s);
-  sector1Step(s);
+  ensureDefaultSectorsRegistered();
+  for (const mod of listSectorModules()) {
+    mod.onStep?.(s);
+  }
   interactStep(s, actions);
   const prevInteract = worldPrevInteract.get(s.world) ?? false;
   const interactPressed = actions.interact && !prevInteract;

@@ -1,10 +1,15 @@
 import { sector1Adapter } from './adapters/sector1Adapter';
-import { sector2Adapter } from './adapters/sector2Adapter';
-import { sector3Adapter } from './adapters/sector3Adapter';
+import { sector2Adapter, sector2ProgressionOps } from './adapters/sector2Adapter';
+import { sector3Adapter, sector3ProgressionOps } from './adapters/sector3Adapter';
 import { sector4Adapter } from './adapters/sector4Adapter';
 import { sector5Adapter } from './adapters/sector5Adapter';
 import type { SectorModule } from './contracts';
-import { getSectorModule, registerSectorModule } from './registry';
+import {
+  getSectorModule,
+  registerSectorModule,
+  registerSectorOps,
+  setDefaultSectorRegistrar,
+} from './registry';
 
 const BUILT_IN_SECTOR_MODULES: readonly SectorModule[] = [
   sector1Adapter,
@@ -24,4 +29,8 @@ export function ensureBuiltInSectorsRegistered(): void {
       registerSectorModule(mod);
     }
   }
+  registerSectorOps('sector2', sector2ProgressionOps);
+  registerSectorOps('sector3', sector3ProgressionOps);
 }
+
+setDefaultSectorRegistrar(ensureBuiltInSectorsRegistered);

@@ -1412,6 +1412,25 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   bark: 'bark',
   exitOpen: 'exitOpen',
   ...SECTOR1_ENEMY_EVENT_SOUNDS,
+  // Live ECS boss (`understudy`) aliases for Sector 1 Ochre Sovereign cues
+  'attack:understudy': 'attack_ochre_sovereign',
+  'phase:understudy': 'phase_ochre_sovereign',
+  'boss:telegraph:understudy': 'telegraph_ochre_sovereign',
+  'boss:attack:understudy': 'attack_ochre_sovereign',
+  'boss:phase:understudy': 'phase_ochre_sovereign',
+  'boss:death:understudy': 'death_ochre_sovereign',
+  // Live campaign enemy affix ID aliases -> Sector 1 rare affix sound cues
+  'affix:arc_capacitor': 'affix_arc_conductor',
+  'affix:coolant_leak': 'affix_corrosive_leak',
+  'affix:reactive_plating': 'affix_armored_bulwark',
+  'affix:shield_projector': 'affix_armored_bulwark',
+  'affix:overclocked_servos': 'affix_pack_commander',
+  'affix:kinetic_suppressor': 'affix_armored_bulwark',
+  'affix:split_volley': 'affix_pack_commander',
+  'affix:signal_jammer': 'affix_pack_commander',
+  'affix:vampiric_siphon': 'affix_corrosive_leak',
+  'affix:phase_flicker': 'affix_arc_conductor',
+  'affix:volatile_core': 'affix_volatile_sump',
 };
 
 export const UI_SOUNDS = {
@@ -1523,6 +1542,7 @@ export function furnitureMaterial(kind: string): FurnitureMaterial {
   const base = kind.split('#')[0] ?? kind;
   if (/glass|window|pane|display|showcase|vitrine/.test(base)) return 'glass';
   if (/concrete|pillar|planter|barrier|wall|block|bunker|jersey/.test(base)) return 'concrete';
+  if (/industrial_crate|reinforced_crate|bulkhead|metal|steel|iron/.test(base)) return 'metal';
   return propMaterial(base);
 }
 
@@ -1531,7 +1551,15 @@ export type AudioRoutingEvent =
   | SimEvent
   | { type: 'drop'; what: 'augment'; tier?: number; x?: number; z?: number }
   | { type: 'furniture_break'; material: FurnitureMaterial; x?: number; z?: number }
-  | { type: 'coverDestroyed'; material?: FurnitureMaterial; kind?: string; x?: number; z?: number }
+  | {
+      type: 'coverDestroyed';
+      material?: FurnitureMaterial;
+      kind?: string;
+      tier?: string;
+      coverId?: string;
+      x?: number;
+      z?: number;
+    }
   | { type: 'propBroken'; material?: FurnitureMaterial; kind?: string; x?: number; z?: number }
   | { type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase'; kind: string; x?: number; z?: number }
   | { type: 'telegraph' | 'death'; kind: string; x?: number; z?: number }
@@ -1567,17 +1595,23 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
       const s = SURFACE_NAMES[e.surface] ?? 'concrete';
       return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];
     }
-    case 'drop':
-      return e.what === 'item' ? [`drop:t${e.tier || 1}`, 'drop'] : [`drop:${e.what}`, 'drop'];
+    case 'drop': {
+      if (e.what === 'item') {
+        const tier = Math.min(6, Math.max(1, e.tier || 1));
+        return [`drop:t${tier}`, 'drop'];
+      }
+      return [`drop:${e.what}`, 'drop'];
+    }
     case 'pickup':
       if (e.what === 'item' && e.item?.kind === 'prop') return ['pickup:prop', 'pickup:item', 'pickup'];
       return [`pickup:${e.what}`, 'pickup'];
     case 'propBreak':
-      return [`propBreak:${e.kind}`, `propBreak:${propMaterial(e.kind)}`, 'propBreak'];
+      return [`propBreak:${e.kind}`, `propBreak:${furnitureMaterial(e.kind)}`, 'propBreak'];
     case 'furniture_break':
       return [`furniture_break:${e.material}`, 'furniture_break'];
     case 'coverDestroyed': {
-      const mat = e.material ?? (e.kind ? furnitureMaterial(e.kind) : 'concrete');
+      const mat =
+        e.material ?? (e.kind ? furnitureMaterial(e.kind) : e.tier ? furnitureMaterial(e.tier) : 'concrete');
       return [`furniture_break:${mat}`, `coverDestroyed:${mat}`, 'coverDestroyed'];
     }
     case 'propBroken': {
@@ -1595,6 +1629,22 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
     default:
       return [(e as { type: string }).type];
   }
+}
+
+/**
+ * Resolves the first matching sound id in `SOUNDS` for an event via `eventKeys` and `EVENT_SOUNDS`.
+ * Returns `undefined` when the event is silent or unmapped.
+ */
+export function resolveSound(e: AudioRoutingEvent): string | undefined {
+  for (const key of eventKeys(e)) {
+    const entry = EVENT_SOUNDS[key];
+    if (typeof entry === 'string') return SOUNDS[entry] ? entry : undefined;
+    if (Array.isArray(entry)) {
+      const first = entry.find((name) => Boolean(SOUNDS[name]));
+      if (first) return first;
+    }
+  }
+  return undefined;
 }
 
 /** World position of an event, or null for sounds heard at the listener. */

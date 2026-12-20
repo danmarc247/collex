@@ -18,6 +18,8 @@ import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
+import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
+import { getZoneModule, listSectorModules } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
@@ -46,8 +48,6 @@ import {
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
-import { SECTOR2_ZONE_IDS, SECTOR2_ZONE_LABELS, type Sector2ZoneId } from '../sim/systems/sector2Progress';
-import { SECTOR3_ZONE_IDS, SECTOR3_ZONE_LABELS, type Sector3ZoneId } from '../sim/systems/sector3Progress';
 import type { Sector1ZoneId } from '../sim/systems/sectorProgress';
 import {
   type BossPhase,
@@ -157,7 +157,7 @@ export interface Game {
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
   /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
-  deployZone(zoneId: Sector1ZoneId | Sector2ZoneId | Sector3ZoneId): boolean;
+  deployZone(zoneId: Sector1ZoneId | Sector2ZoneIdContract | Sector3ZoneIdContract): boolean;
   /** Read-only live Prologue onboarding state and HUD prompt. */
   prologueState(): PrologueHudState;
   /** Read-only live Sector 2 zone progression and floor descent snapshot. */
@@ -530,18 +530,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let activeProvingMode: ProvingMode = sim.provingBay?.mode ?? 'single_standin';
   const seenBeatIds = new Set<string>(save?.seenBeatIds ?? []);
   const clearedZones = new Set<string>(save?.sectorProgress?.clearedZones ?? []);
-  if (save?.sector2Progress) {
-    for (const zId of SECTOR2_ZONE_IDS) {
-      if (save.sector2Progress.zones[zId].status === 'cleared') {
-        clearedZones.add(zId);
-      }
-    }
-  }
-  if (save?.sector3Progress) {
-    for (const zId of SECTOR3_ZONE_IDS) {
-      if (save.sector3Progress.zones[zId].status === 'cleared') {
-        clearedZones.add(zId);
-      }
+  for (const mod of listSectorModules()) {
+    for (const zId of mod.getHudSummary(sim).clearedZones) {
+      clearedZones.add(zId);
     }
   }
   let prologueDistanceMoved = sim.prologue?.distanceMovedMeters ?? 0;
@@ -1498,20 +1489,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     deployZone(zoneId) {
-      if ((SECTOR3_ZONE_IDS as readonly string[]).includes(zoneId)) {
-        const label = `SECTOR III // ${SECTOR3_ZONE_LABELS[zoneId as Sector3ZoneId]}`;
+      const zoneMod = getZoneModule(zoneId);
+      if (zoneMod?.sectorId === 'sector3') {
+        const label = `SECTOR III // ${zoneMod.displayName ?? zoneId.toUpperCase()}`;
         let ok = false;
         void transitionWithPreload(label, () => {
-          const res = deploySector3Zone(sim, zoneId as Sector3ZoneId);
+          const res = deploySector3Zone(sim, zoneId as Sector3ZoneIdContract);
           ok = res.ok;
         });
         return ok || true;
       }
-      if ((SECTOR2_ZONE_IDS as readonly string[]).includes(zoneId)) {
-        const label = `SECTOR II // ${SECTOR2_ZONE_LABELS[zoneId as Sector2ZoneId]}`;
+      if (zoneMod?.sectorId === 'sector2') {
+        const label = `SECTOR II // ${zoneMod.displayName ?? zoneId.toUpperCase()}`;
         let ok = false;
         void transitionWithPreload(label, () => {
-          const res = deploySector2Zone(sim, zoneId as Sector2ZoneId);
+          const res = deploySector2Zone(sim, zoneId as Sector2ZoneIdContract);
           ok = res.ok;
         });
         return ok || true;

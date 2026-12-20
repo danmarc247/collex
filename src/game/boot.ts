@@ -3,6 +3,7 @@ import './base.css';
 import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
+import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
 import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
@@ -81,6 +82,7 @@ window.addEventListener('error', (e) => fail(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 
 async function boot(): Promise<void> {
+  ensureBuiltInSectorsRegistered();
   const loader = startIntroLoader(!testMode && !collapsePreview);
   activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { noActions } from '../../../src/sim/actions';
 import {
   ensureBuiltInSectorsRegistered,
   getHubModule,
@@ -12,16 +13,20 @@ import {
   type SectorModule,
 } from '../../../src/sim/content';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { applySave, parseSave, resolveSaveDefaults, toSave } from '../../../src/sim/save';
 import type { Sim } from '../../../src/sim/sim';
+import { step } from '../../../src/sim/step';
+import { getSector1Progress, getSector2Progress, getSector3Progress } from '../../../src/sim/systems/flow';
 
 interface MockSector6Progress {
   readonly cleared: string[];
   readonly bossDefeated: boolean;
+  readonly stepsRun: number;
 }
 
 function createMockSector6Module(): SectorModule<MockSector6Progress> {
   const stateByWorld = new WeakMap<object, MockSector6Progress>();
-  const defaultState = (): MockSector6Progress => ({ cleared: [], bossDefeated: false });
+  const defaultState = (): MockSector6Progress => ({ cleared: [], bossDefeated: false, stepsRun: 0 });
 
   return {
     id: 'sector6',
@@ -61,12 +66,13 @@ function createMockSector6Module(): SectorModule<MockSector6Progress> {
     },
     parseProgress(raw: unknown): MockSector6Progress {
       if (typeof raw !== 'object' || raw === null) return defaultState();
-      const obj = raw as { cleared?: unknown; bossDefeated?: unknown };
+      const obj = raw as { cleared?: unknown; bossDefeated?: unknown; stepsRun?: unknown };
       return {
         cleared: Array.isArray(obj.cleared)
           ? obj.cleared.filter((z): z is string => typeof z === 'string')
           : [],
         bossDefeated: Boolean(obj.bossDefeated),
+        stepsRun: typeof obj.stepsRun === 'number' && Number.isFinite(obj.stepsRun) ? obj.stepsRun : 0,
       };
     },
     readFromSim(sim: Sim): MockSector6Progress | undefined {
@@ -74,6 +80,10 @@ function createMockSector6Module(): SectorModule<MockSector6Progress> {
     },
     writeToSim(sim: Sim, progress: MockSector6Progress): void {
       stateByWorld.set(sim.world, progress);
+    },
+    onStep(sim: Sim): void {
+      const prev = stateByWorld.get(sim.world) ?? defaultState();
+      stateByWorld.set(sim.world, { ...prev, stepsRun: prev.stepsRun + 1 });
     },
     getHudSummary(sim: Sim): SectorHudSummary {
       const state = stateByWorld.get(sim.world) ?? defaultState();
@@ -274,5 +284,148 @@ describe('content sector registry', () => {
       zones: [{ id: 'corroded_noir', sectorId: 'sector6', tilesetId: 'corroded_noir', targetLevel: 31 }],
     };
     expect(() => registerSectorModule(badZoneMod)).toThrow(/already registered/);
+  });
+
+  it('flows a custom sector6 plugin through createSim, step, toSave/applySave (sectorProgressById), and getHudSummary with zero core edits', () => {
+    ensureBuiltInSectorsRegistered();
+    const sector6 = createMockSector6Module();
+    registerSectorModule(sector6);
+
+    sim = createSim({ seed: 11, scene: 'hub' });
+    expect(sector6.readFromSim?.(sim)).toEqual({ cleared: [], bossDefeated: false, stepsRun: 0 });
+
+    step(sim, noActions());
+    step(sim, noActions());
+    step(sim, noActions());
+    expect(sector6.readFromSim?.(sim)?.stepsRun).toBe(3);
+
+    sector6.writeToSim?.(sim, {
+      cleared: ['annex_stacks', 'annex_sanctum'],
+      bossDefeated: true,
+      stepsRun: 3,
+    });
+
+    const rawSaved = JSON.parse(JSON.stringify(toSave(sim))) as Record<string, unknown>;
+    const parsed = parseSave(rawSaved);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.sectorProgressById?.sector6).toEqual({
+      cleared: ['annex_stacks', 'annex_sanctum'],
+      bossDefeated: true,
+      stepsRun: 3,
+    });
+
+    const resolved = parsed ? resolveSaveDefaults(parsed) : null;
+    expect(resolved?.sectorProgressById.sector6).toEqual({
+      cleared: ['annex_stacks', 'annex_sanctum'],
+      bossDefeated: true,
+      stepsRun: 3,
+    });
+
+    const target = createSim({ seed: 11, scene: 'hub' });
+    try {
+      applySave(target, parsed);
+      expect(sector6.readFromSim?.(target)).toEqual({
+        cleared: ['annex_stacks', 'annex_sanctum'],
+        bossDefeated: true,
+        stepsRun: 3,
+      });
+      expect(sector6.getHudSummary(target)).toEqual({
+        sectorId: 'sector6',
+        displayName: 'SECTOR VI — ARCHIVE ANNEX',
+        clearanceKey: 'annex_stacks,annex_sanctum|1',
+        clearedZones: ['annex_stacks', 'annex_sanctum'],
+        bossDefeatedCount: 1,
+        totalZones: 2,
+        nextGateUnlocked: true,
+      });
+    } finally {
+      destroySim(target);
+    }
+
+    const bootedFromSave = createSim({ seed: 11, scene: 'hub', save: parsed ?? undefined });
+    try {
+      expect(sector6.readFromSim?.(bootedFromSave)).toEqual({
+        cleared: ['annex_stacks', 'annex_sanctum'],
+        bossDefeated: true,
+        stepsRun: 3,
+      });
+    } finally {
+      destroySim(bootedFromSave);
+    }
+  });
+
+  it('lazily registers built-in sectors on createSim and round-trips legacy sector1Progress/sector2Progress/sector3Progress saves', () => {
+    // Do NOT call ensureBuiltInSectorsRegistered() manually; createSim() must lazily populate Sectors 1-5.
+    sim = createSim({ seed: 17, scene: 'hub' });
+    expect(listSectorModules().map((s) => s.id)).toEqual([
+      'sector1',
+      'sector2',
+      'sector3',
+      'sector4',
+      'sector5',
+    ]);
+
+    const s2Base = getSector2Progress(sim);
+    const s3Base = getSector3Progress(sim);
+
+    const legacySave = toSave(sim, {
+      sector1Progress: {
+        clearedZones: ['corroded_noir', 'subdeck_media'],
+        floorCheckpoints: { cyanotype_vault: 3 },
+        outpost2GateState: 'locked_zones',
+        krollTransitAuthorized: false,
+        telemetrySealSigned: false,
+      },
+      sector2Progress: {
+        ...s2Base,
+        zones: {
+          ...s2Base.zones,
+          sodium_lightbox: { status: 'cleared', bossDefeated: true, mapEmptied: true },
+        },
+        floorCheckpoints: { ferrofluid_forge: 2 },
+      },
+      sector3Progress: {
+        ...s3Base,
+        outpost3Authorized: true,
+        floorCheckpoints: { bloom_gallery: 2 },
+      },
+    });
+
+    const wire = JSON.parse(JSON.stringify(legacySave)) as Record<string, unknown>;
+    const parsed = parseSave(wire);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.sector1Progress?.clearedZones).toEqual(['corroded_noir', 'subdeck_media']);
+    expect(parsed?.sector2Progress?.zones.sodium_lightbox.status).toBe('cleared');
+    expect(parsed?.sector2Progress?.floorCheckpoints.ferrofluid_forge).toBe(2);
+    expect(parsed?.sector3Progress?.outpost3Authorized).toBe(true);
+    expect(parsed?.sector3Progress?.floorCheckpoints.bloom_gallery).toBe(2);
+
+    const resolved = parsed ? resolveSaveDefaults(parsed) : null;
+    expect(resolved?.sector1Progress.clearedZones).toEqual(['corroded_noir', 'subdeck_media']);
+    expect(resolved?.sector2Progress.zones.sodium_lightbox.status).toBe('cleared');
+    expect(resolved?.sector3Progress.outpost3Authorized).toBe(true);
+
+    const restored = createSim({ seed: 17, scene: 'hub' });
+    try {
+      const applied = applySave(restored, parsed);
+      expect(applied.sector1Progress.zones.corroded_noir.status).toBe('cleared');
+      expect(applied.sector1Progress.floorCheckpoints.cyanotype_vault).toBe(3);
+      expect(applied.sector2Progress.zones.sodium_lightbox.status).toBe('cleared');
+      expect(applied.sector2Progress.floorCheckpoints.ferrofluid_forge).toBe(2);
+      expect(applied.sector3Progress.outpost3Authorized).toBe(true);
+      expect(applied.sector3Progress.floorCheckpoints.bloom_gallery).toBe(2);
+
+      expect(getSector1Progress(restored).zones.subdeck_media.status).toBe('cleared');
+      expect(getSector2Progress(restored).zones.sodium_lightbox.status).toBe('cleared');
+      expect(getSector3Progress(restored).outpost3Authorized).toBe(true);
+
+      expect(getSectorModule('sector1')?.getHudSummary(restored).clearedZones).toEqual([
+        'corroded_noir',
+        'subdeck_media',
+      ]);
+      expect(getSectorModule('sector2')?.getHudSummary(restored).clearedZones).toEqual(['sodium_lightbox']);
+    } finally {
+      destroySim(restored);
+    }
   });
 });

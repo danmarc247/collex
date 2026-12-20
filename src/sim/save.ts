@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { Sector2ProgressContract, Sector3ProgressContract } from './content/contracts';
+import './content/registerBuiltInSectors';
+import { ensureDefaultSectorsRegistered, getSectorModule, listSectorModules } from './content/registry';
 import type { LoadoutPreset } from './economy/loadouts';
 import type { StashState } from './economy/stash';
 import {
@@ -25,18 +28,6 @@ import {
 import { createHubBountiesState, HubBountiesSchema, type HubBountiesState } from './systems/hubBounties';
 import { createPrologueState, PROLOGUE_STEPS, type PrologueState } from './systems/prologueOnboarding';
 import { xpForLevel } from './systems/rating';
-import {
-  createSector2ProgressState,
-  parseSector2ProgressOrDefault,
-  Sector2ProgressSchema,
-  type Sector2ProgressState,
-} from './systems/sector2Progress';
-import {
-  createSector3ProgressState,
-  parseSector3ProgressOrDefault,
-  Sector3ProgressSchema,
-  type Sector3ProgressState,
-} from './systems/sector3Progress';
 import {
   createSectorProgressState,
   type Outpost2GateState as ProgressGateState,
@@ -89,8 +80,9 @@ export interface ExtendedSaveData extends SaveData {
   rarityPacing?: RarityPacingState;
   sectorProgress?: SectorProgressSave;
   sector1Progress?: SectorProgressSave;
-  sector2Progress?: Sector2ProgressState;
-  sector3Progress?: Sector3ProgressState;
+  sector2Progress?: Sector2ProgressContract;
+  sector3Progress?: Sector3ProgressContract;
+  sectorProgressById?: Record<string, Record<string, unknown>>;
   prologue?: PrologueState;
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
@@ -109,8 +101,9 @@ export interface ResolvedSaveData extends SaveData {
   rarityPacing: RarityPacingState;
   sectorProgress: SectorProgressSave;
   sector1Progress: SectorProgressSave;
-  sector2Progress: Sector2ProgressState;
-  sector3Progress: Sector3ProgressState;
+  sector2Progress: Sector2ProgressContract;
+  sector3Progress: Sector3ProgressContract;
+  sectorProgressById: Record<string, Record<string, unknown>>;
   prologue: PrologueState;
   seenBeatIds: string[];
   unlockedLoreIds: string[];
@@ -131,6 +124,7 @@ export type SaveExtras = Pick<
   | 'sector1Progress'
   | 'sector2Progress'
   | 'sector3Progress'
+  | 'sectorProgressById'
   | 'prologue'
   | 'seenBeatIds'
   | 'unlockedLoreIds'
@@ -147,21 +141,21 @@ export interface LiveSector1SaveSnapshot {
 }
 
 export interface LiveSector2SaveSnapshot {
-  sector2Progress: Sector2ProgressState;
+  sector2Progress: Sector2ProgressContract;
   dirty: boolean;
 }
 
 export interface LiveSector3SaveSnapshot {
-  sector3Progress: Sector3ProgressState;
+  sector3Progress: Sector3ProgressContract;
   dirty: boolean;
 }
 
 const liveSector1Readers = new WeakMap<object, () => LiveSector1SaveSnapshot>();
 const liveSector1Restorers = new WeakMap<object, (save: ExtendedSaveData) => SectorProgressState>();
 const liveSector2Readers = new WeakMap<object, () => LiveSector2SaveSnapshot>();
-const liveSector2Restorers = new WeakMap<object, (save: ExtendedSaveData) => Sector2ProgressState>();
+const liveSector2Restorers = new WeakMap<object, (save: ExtendedSaveData) => Sector2ProgressContract>();
 const liveSector3Readers = new WeakMap<object, () => LiveSector3SaveSnapshot>();
-const liveSector3Restorers = new WeakMap<object, (save: ExtendedSaveData) => Sector3ProgressState>();
+const liveSector3Restorers = new WeakMap<object, (save: ExtendedSaveData) => Sector3ProgressContract>();
 
 /** Registers live Sector 1 state accessors for a simulation world without introducing import cycles. */
 export function registerSector1SaveBridge(
@@ -177,7 +171,7 @@ export function registerSector1SaveBridge(
 export function registerSector2SaveBridge(
   world: object,
   reader: () => LiveSector2SaveSnapshot,
-  restorer: (save: ExtendedSaveData) => Sector2ProgressState,
+  restorer: (save: ExtendedSaveData) => Sector2ProgressContract,
 ): void {
   liveSector2Readers.set(world, reader);
   liveSector2Restorers.set(world, restorer);
@@ -187,7 +181,7 @@ export function registerSector2SaveBridge(
 export function registerSector3SaveBridge(
   world: object,
   reader: () => LiveSector3SaveSnapshot,
-  restorer: (save: ExtendedSaveData) => Sector3ProgressState,
+  restorer: (save: ExtendedSaveData) => Sector3ProgressContract,
 ): void {
   liveSector3Readers.set(world, reader);
   liveSector3Restorers.set(world, restorer);
@@ -462,37 +456,64 @@ export const PrologueSaveSchema: z.ZodType<PrologueState> = z.object({
   firstHubBriefingComplete: z.boolean(),
 });
 
-// Wraps Sector2ProgressSchema so an omitted `sector2Progress` key stays absent while provided objects validate.
-const Sector2ProgressSaveSchema: z.ZodType<Sector2ProgressState> = z.unknown().transform((v, ctx) => {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
+function parseRegisteredSectorOrDefault<T>(sectorId: string, raw: unknown): T {
+  ensureDefaultSectorsRegistered();
+  const mod = getSectorModule(sectorId);
+  if (!mod) {
+    throw new Error(`Sector module '${sectorId}' is not registered.`);
+  }
+  return (raw !== undefined ? mod.parseProgress(raw) : mod.createInitialProgress()) as T;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// Wraps Sector 2 module strict validation so an omitted `sector2Progress` key stays absent while provided objects validate.
+const Sector2ProgressSaveSchema: z.ZodType<Sector2ProgressContract> = z.unknown().transform((v, ctx) => {
+  if (!isPlainRecord(v)) {
     ctx.addIssue({ code: 'custom', message: 'Expected sector2Progress object' });
     return z.NEVER;
   }
-  const parsed = Sector2ProgressSchema.safeParse(v);
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+  ensureDefaultSectorsRegistered();
+  const mod = getSectorModule('sector2');
+  if (mod?.parseProgressStrict) {
+    const parsed = mod.parseProgressStrict(v);
+    if (!parsed.success) {
+      for (const issue of parsed.issues) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: [...issue.path] });
+      }
+      return z.NEVER;
     }
-    return z.NEVER;
+    return parsed.data as Sector2ProgressContract;
   }
-  return parsed.data;
+  return parseRegisteredSectorOrDefault<Sector2ProgressContract>('sector2', v);
 });
 
-// Wraps Sector3ProgressSchema so an omitted `sector3Progress` key stays absent while provided objects validate.
-export const Sector3ProgressSaveSchema: z.ZodType<Sector3ProgressState> = z.unknown().transform((v, ctx) => {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
-    ctx.addIssue({ code: 'custom', message: 'Expected sector3Progress object' });
-    return z.NEVER;
-  }
-  const parsed = Sector3ProgressSchema.safeParse(v);
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+// Wraps Sector 3 module strict validation so an omitted `sector3Progress` key stays absent while provided objects validate.
+export const Sector3ProgressSaveSchema: z.ZodType<Sector3ProgressContract> = z
+  .unknown()
+  .transform((v, ctx) => {
+    if (!isPlainRecord(v)) {
+      ctx.addIssue({ code: 'custom', message: 'Expected sector3Progress object' });
+      return z.NEVER;
     }
-    return z.NEVER;
-  }
-  return parsed.data;
-});
+    ensureDefaultSectorsRegistered();
+    const mod = getSectorModule('sector3');
+    if (mod?.parseProgressStrict) {
+      const parsed = mod.parseProgressStrict(v);
+      if (!parsed.success) {
+        for (const issue of parsed.issues) {
+          ctx.addIssue({ code: 'custom', message: issue.message, path: [...issue.path] });
+        }
+        return z.NEVER;
+      }
+      return parsed.data as Sector3ProgressContract;
+    }
+    return parseRegisteredSectorOrDefault<Sector3ProgressContract>('sector3', v);
+  });
+
+const SectorProgressByIdSchema = z.record(z.string().min(1), z.record(z.string(), z.unknown()));
 
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
@@ -526,6 +547,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     sector1Progress: SectorProgressSaveSchema.optional(),
     sector2Progress: Sector2ProgressSaveSchema.optional(),
     sector3Progress: Sector3ProgressSaveSchema.optional(),
+    sectorProgressById: SectorProgressByIdSchema.optional(),
     prologue: PrologueSaveSchema.optional(),
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
@@ -583,6 +605,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     : createHubBountiesState(save.seed, 0);
   const telemetryWall = save.telemetryWall ? structuredClone(save.telemetryWall) : aggregateTelemetryWall({});
   const rarityPacing = save.rarityPacing ? structuredClone(save.rarityPacing) : createRarityPacingState();
+  ensureDefaultSectorsRegistered();
   const rawSectorProgress = save.sectorProgress ?? save.sector1Progress;
   const sectorProgress: SectorProgressSave = rawSectorProgress
     ? {
@@ -600,12 +623,37 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     krollTransitAuthorized: sectorProgress.krollTransitAuthorized,
     telemetrySealSigned: sectorProgress.telemetrySealSigned,
   };
-  const sector2Progress: Sector2ProgressState = save.sector2Progress
-    ? parseSector2ProgressOrDefault(save.sector2Progress)
-    : createSector2ProgressState();
-  const sector3Progress: Sector3ProgressState = save.sector3Progress
-    ? parseSector3ProgressOrDefault(save.sector3Progress)
-    : createSector3ProgressState();
+  const sector2Progress = parseRegisteredSectorOrDefault<Sector2ProgressContract>(
+    'sector2',
+    save.sector2Progress ?? save.sectorProgressById?.sector2,
+  );
+  const sector3Progress = parseRegisteredSectorOrDefault<Sector3ProgressContract>(
+    'sector3',
+    save.sector3Progress ?? save.sectorProgressById?.sector3,
+  );
+  const sectorProgressById: Record<string, Record<string, unknown>> = {};
+  if (save.sectorProgressById) {
+    for (const [id, entry] of Object.entries(save.sectorProgressById)) {
+      sectorProgressById[id] = structuredClone(entry);
+    }
+  }
+  const saveRecord = save as unknown as Record<string, unknown>;
+  for (const mod of listSectorModules()) {
+    if (sectorProgressById[mod.id] !== undefined) continue;
+    if (mod.id === 'sector1') {
+      sectorProgressById.sector1 = structuredClone(sectorProgress) as unknown as Record<string, unknown>;
+    } else if (mod.id === 'sector2') {
+      sectorProgressById.sector2 = structuredClone(sector2Progress) as unknown as Record<string, unknown>;
+    } else if (mod.id === 'sector3') {
+      sectorProgressById.sector3 = structuredClone(sector3Progress) as unknown as Record<string, unknown>;
+    } else {
+      const raw = mod.legacySaveKey ? saveRecord[mod.legacySaveKey] : undefined;
+      const hydrated = raw !== undefined ? mod.parseProgress(raw) : mod.createInitialProgress();
+      if (isPlainRecord(hydrated)) {
+        sectorProgressById[mod.id] = structuredClone(hydrated);
+      }
+    }
+  }
   const prologue: PrologueState = save.prologue
     ? { ...save.prologue }
     : createPrologueState({ skipPrologue: true });
@@ -632,6 +680,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     sector1Progress,
     sector2Progress,
     sector3Progress,
+    sectorProgressById,
     prologue,
     seenBeatIds,
     unlockedLoreIds,
@@ -653,13 +702,14 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const inv = sim.world.get(Inventory);
   const run = sim.world.get(Run);
   if (!clock || !inv || !run) throw new Error('simulation has no world traits');
+  ensureDefaultSectorsRegistered();
   const live = liveSector1Readers.get(sim.world)?.();
   const liveS2 = liveSector2Readers.get(sim.world)?.();
   const liveS3 = liveSector3Readers.get(sim.world)?.();
   const simWithExtensions = sim as Sim & {
     prologue?: PrologueState;
-    sector2Progress?: Sector2ProgressState;
-    sector3Progress?: Sector3ProgressState;
+    sector2Progress?: Sector2ProgressContract;
+    sector3Progress?: Sector3ProgressContract;
     finaleBossDefeated?: boolean;
   };
   const clampedLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(run.level)));
@@ -701,6 +751,25 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (resolvedSector3 !== undefined) {
     base.sector3Progress = structuredClone(resolvedSector3);
   }
+
+  const sectorProgressById: Record<string, Record<string, unknown>> = {};
+  if (extras?.sectorProgressById) {
+    for (const [id, entry] of Object.entries(extras.sectorProgressById)) {
+      sectorProgressById[id] = structuredClone(entry);
+    }
+  }
+  for (const mod of listSectorModules()) {
+    if (sectorProgressById[mod.id] !== undefined) continue;
+    if (mod.id === 'sector1' || mod.id === 'sector2' || mod.id === 'sector3') continue;
+    const state = mod.readFromSim?.(sim);
+    if (isPlainRecord(state)) {
+      sectorProgressById[mod.id] = structuredClone(state);
+    }
+  }
+  if (Object.keys(sectorProgressById).length > 0) {
+    base.sectorProgressById = sectorProgressById;
+  }
+
   if (!extras) {
     if (live?.dirty) {
       base.sectorProgress = structuredClone(live.sectorProgress);
@@ -768,17 +837,16 @@ export function applyPrologueSave(
 export function applySector2Save(
   sim: Sim,
   save: ExtendedSaveData | ResolvedSaveData | null | undefined,
-): Sector2ProgressState {
+): Sector2ProgressContract {
   const restorer = liveSector2Restorers.get(sim.world);
   if (restorer && save) {
     const restored = restorer(save);
-    (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress = restored;
+    (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress = restored;
     return restored;
   }
-  const next = save?.sector2Progress
-    ? parseSector2ProgressOrDefault(save.sector2Progress)
-    : createSector2ProgressState();
-  (sim as Sim & { sector2Progress?: Sector2ProgressState }).sector2Progress = next;
+  const raw = save?.sector2Progress ?? save?.sectorProgressById?.sector2;
+  const next = parseRegisteredSectorOrDefault<Sector2ProgressContract>('sector2', raw);
+  (sim as Sim & { sector2Progress?: Sector2ProgressContract }).sector2Progress = next;
   return next;
 }
 
@@ -786,17 +854,16 @@ export function applySector2Save(
 export function applySector3Save(
   sim: Sim,
   save: ExtendedSaveData | ResolvedSaveData | null | undefined,
-): Sector3ProgressState {
+): Sector3ProgressContract {
   const restorer = liveSector3Restorers.get(sim.world);
   if (restorer && save) {
     const restored = restorer(save);
-    (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress = restored;
+    (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress = restored;
     return restored;
   }
-  const next = save?.sector3Progress
-    ? parseSector3ProgressOrDefault(save.sector3Progress)
-    : createSector3ProgressState();
-  (sim as Sim & { sector3Progress?: Sector3ProgressState }).sector3Progress = next;
+  const raw = save?.sector3Progress ?? save?.sectorProgressById?.sector3;
+  const next = parseRegisteredSectorOrDefault<Sector3ProgressContract>('sector3', raw);
+  (sim as Sim & { sector3Progress?: Sector3ProgressContract }).sector3Progress = next;
   return next;
 }
 
@@ -822,25 +889,38 @@ export function applySkillLoadoutSave(
   return applySkillLoadoutSlots(sim, save?.skillLoadout);
 }
 
-/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `sector3Progress`, `prologue`, `skillLoadout`, `finaleBossDefeated`) into a live `Sim`. */
+/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `sector3Progress`, `sectorProgressById`, `prologue`, `skillLoadout`, `finaleBossDefeated`) into a live `Sim`. */
 export function applySave(
   sim: Sim,
   save: ExtendedSaveData | ResolvedSaveData | null | undefined,
 ): {
   readonly sector1Progress: SectorProgressState;
-  readonly sector2Progress: Sector2ProgressState;
-  readonly sector3Progress: Sector3ProgressState;
+  readonly sector2Progress: Sector2ProgressContract;
+  readonly sector3Progress: Sector3ProgressContract;
   readonly prologue: PrologueState;
   readonly skillLoadout: SkillLoadoutSaveSlots;
   readonly finaleBossDefeated: boolean;
 } {
+  ensureDefaultSectorsRegistered();
   if (save?.chassisProfile && Object.hasOwn(CHASSIS_PROFILES, save.chassisProfile)) {
     setActiveChassisProfile(sim, save.chassisProfile);
   }
+  const sector1Progress = applySector1Save(sim, save);
+  const sector2Progress = applySector2Save(sim, save);
+  const sector3Progress = applySector3Save(sim, save);
+  const saveRecord = save as Record<string, unknown> | null | undefined;
+  for (const mod of listSectorModules()) {
+    if (mod.id === 'sector1' || mod.id === 'sector2' || mod.id === 'sector3') continue;
+    const raw =
+      save?.sectorProgressById?.[mod.id] ??
+      (mod.legacySaveKey && saveRecord ? saveRecord[mod.legacySaveKey] : undefined);
+    const parsed = raw !== undefined ? mod.parseProgress(raw) : mod.createInitialProgress();
+    mod.writeToSim?.(sim, parsed);
+  }
   return {
-    sector1Progress: applySector1Save(sim, save),
-    sector2Progress: applySector2Save(sim, save),
-    sector3Progress: applySector3Save(sim, save),
+    sector1Progress,
+    sector2Progress,
+    sector3Progress,
     prologue: applyPrologueSave(sim, save),
     skillLoadout: applySkillLoadoutSave(sim, save),
     finaleBossDefeated: applyFinaleProgressSave(sim, save),

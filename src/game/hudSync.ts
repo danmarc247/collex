@@ -9,6 +9,7 @@ import {
   type Sector1BossPhase,
   type Sector1BossStatus,
 } from '../sim/ai/bossChoreography';
+import { ensureDefaultSectorsRegistered, getSectorModule } from '../sim/content/registry';
 import { createEmptyLoadouts, type LoadoutPreset } from '../sim/economy/loadouts';
 import { createEmptyStash, type StashState } from '../sim/economy/stash';
 import type { SimEvent } from '../sim/events';
@@ -20,7 +21,6 @@ import {
   type DebriefBeaconsSnapshot,
   HUB_OPERATOR_IDS,
   type HubTelemetryWall,
-  SECTOR_01_ZONE_IDS,
 } from '../sim/npc/hubProgression';
 import type { Sim } from '../sim/sim';
 import {
@@ -32,7 +32,6 @@ import {
 } from '../sim/systems/ailments';
 import { type ChassisProfileId, getActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import { getEnemyLiveState } from '../sim/systems/combat';
-import { getSector1Progress } from '../sim/systems/flow';
 import type {
   HubBountiesState,
   Sector1DeploymentOption,
@@ -275,10 +274,8 @@ function computeBountiesDirtyKey(sim: Sim): string {
   const simOut = sim as unknown as SimWithOutpost;
   const run = sim.world.get(Run);
   const clock = sim.world.get(Clock);
-  const sector1 = getSector1Progress(sim);
-  const zoneSig = SECTOR_01_ZONE_IDS.map(
-    (id) => `${sector1.zones[id].status}:${sector1.zones[id].bossDefeated ? 1 : 0}`,
-  ).join(',');
+  ensureDefaultSectorsRegistered();
+  const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
   const explicit = simOut.hubBounties ?? simOut.bounties;
   const explicitSig = explicit
     ? `${explicit.seed}:${explicit.runCount}:${explicit.highestUnlockedWing}:${explicit.selectedDeployWing}:${explicit.bounties.map((b) => `${b.id}:${b.progress}:${b.status}`).join(',')}`
@@ -302,10 +299,8 @@ function computeTelemetryDirtyKey(
 ): string {
   const simOut = sim as unknown as SimWithOutpost;
   const run = sim.world.get(Run);
-  const sector1 = getSector1Progress(sim);
-  const zoneSig = SECTOR_01_ZONE_IDS.map(
-    (id) => `${sector1.zones[id].status}:${sector1.zones[id].bossDefeated ? 1 : 0}`,
-  ).join(',');
+  ensureDefaultSectorsRegistered();
+  const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
   const explicitWall = simOut.telemetryWall ?? simOut.hubLoop?.telemetryWall;
   const wallSig = explicitWall
     ? `${explicitWall.wingsCleared}:${explicitWall.zonesCleared ?? ''}:${explicitWall.raresNeutralized}:${explicitWall.bossDefeated ? 1 : 0}:${explicitWall.fastestExtractionTicks ?? 'null'}:${(explicitWall.clearedZoneIds ?? []).join(',')}`

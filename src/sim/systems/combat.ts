@@ -106,6 +106,10 @@ function getChassisCombatState(world: World): ChassisCombatRuntimeState {
   return state;
 }
 
+function emitAudioEvent(sim: SimInternal, event: Record<string, unknown>): void {
+  emit(sim, event as unknown as Parameters<typeof emit>[1]);
+}
+
 function numericMechanic(mechanics: Readonly<Record<string, number | boolean>>, key: string): number {
   const val = mechanics[key];
   return typeof val === 'number' && Number.isFinite(val) ? val : 0;
@@ -263,6 +267,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   let sx = 0;
   let sz = 0;
   let hasScout = false;
+  let leadKind: EnemyKind | null = null;
   const fragile = sim.fragileNext;
   for (const e of sim.world.query(Enemy)) {
     const E = must(e.get(Enemy));
@@ -270,6 +275,9 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     E.awake = true;
     E.state = 'chase';
     E.stateSteps = 0;
+    if (leadKind === null || (leadKind === 'understudy' && E.kind !== 'understudy')) {
+      leadKind = E.kind;
+    }
     if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
     if (fragile) E.fragile = true;
     if (!E.elite && friction > 0 && sim.rng.spawn.chance(elitePromotionChance(friction))) {
@@ -292,6 +300,9 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   const cx = sx / count;
   const cz = sz / count;
   emit(sim, { type: 'wake', pack, x: cx, z: cz, count });
+  if (leadKind && leadKind !== 'understudy') {
+    emitAudioEvent(sim, { type: 'aggro', kind: leadKind, x: cx, z: cz });
+  }
 
   // Organic pack-to-pack communication: pull 0–2 nearby packs with seeded probability (never cascades past depth 1).
   if (chainDepth < 1) {
@@ -530,6 +541,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     chassisRuntime.lockedTarget = null;
   }
   emit(sim, { type: 'hit', target: e as number, x: pos.x, z: pos.z, amount, crit, player: false, killed });
+  if (!killed && E.kind !== 'understudy') {
+    emitAudioEvent(sim, { type: 'hurt', kind: E.kind, x: pos.x, z: pos.z });
+  }
   if (o.leech && sim.player) {
     const leech = sim.p.stats.leechPct ?? 0;
     if (leech > 0) {
@@ -767,7 +781,17 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   }
   if (E.kind === 'understudy') {
     const curHealth = e.get(Health);
-    if (curHealth) onBossDamaged(sim, e, curHealth.hp, curHealth.max);
+    if (curHealth) {
+      const phaseShift = onBossDamaged(sim, e, curHealth.hp, curHealth.max);
+      if (phaseShift) {
+        emitAudioEvent(sim, {
+          type: 'phase',
+          kind: 'ochre_sovereign',
+          x: phaseShift.originX,
+          z: phaseShift.originZ,
+        });
+      }
+    }
   }
   return amount;
 }
@@ -890,6 +914,13 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const pos = must(e.get(Position));
   const extra = sim.enemyExtra.get(e);
   emit(sim, { type: 'death', entity: e as number, kind: E.kind, x: pos.x, z: pos.z, elite: E.elite });
+  const liveAtDeath = getEnemyLiveState(sim.world, e);
+  if (E.kind === 'understudy') {
+    emitAudioEvent(sim, { type: 'boss', action: 'death', kind: 'ochre_sovereign', x: pos.x, z: pos.z });
+  }
+  if (liveAtDeath?.affixes.includes('volatile_core')) {
+    emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
+  }
   const rng = sim.rng.combat;
   const radius =
     (PAINT_RULES.killRadiusMin + rng.next() * (PAINT_RULES.killRadiusMax - PAINT_RULES.killRadiusMin)) *
@@ -1078,6 +1109,20 @@ export function hurtPlayer(
     player: true,
     killed,
   });
+  if (source && sim.world.has(source) && source.has(Enemy)) {
+    const SE = must(source.get(Enemy));
+    emitAudioEvent(sim, {
+      type: 'attack',
+      kind: SE.kind === 'understudy' ? 'ochre_sovereign' : SE.kind,
+      x: fromX,
+      z: fromZ,
+    });
+    const sourceLive = getEnemyLiveState(sim.world, source);
+    const primaryAffix = sourceLive?.affixes[0];
+    if (primaryAffix) {
+      emitAudioEvent(sim, { type: 'affix', affix: primaryAffix, x: fromX, z: fromZ });
+    }
+  }
   if (knockback > 0 && !killed && amount > 0) {
     let dx = pos.x - fromX;
     let dz = pos.z - fromZ;

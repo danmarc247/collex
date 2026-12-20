@@ -1,8 +1,47 @@
+import type { Sim } from '../sim';
 import type { HubModule, SectorModule, ZoneModule } from './contracts';
+
+type SectorStepHandler = (sim: Sim) => void;
 
 const sectorsById = new Map<string, SectorModule>();
 const hubsById = new Map<string, HubModule>();
 const zonesById = new Map<string, ZoneModule>();
+const sectorStepHandlers = new Map<string, SectorStepHandler>();
+const sectorOpsById = new Map<string, unknown>();
+let defaultSectorRegistrar: (() => void) | null = null;
+
+/** Registers a lazy default hook that populates built-in sectors when the registry is empty. */
+export function setDefaultSectorRegistrar(registrar: () => void): void {
+  defaultSectorRegistrar = registrar;
+}
+
+/** Invokes the lazy default sector registrar if no sectors have been registered yet. */
+export function ensureDefaultSectorsRegistered(): void {
+  if (sectorsById.size === 0 && defaultSectorRegistrar) {
+    defaultSectorRegistrar();
+  }
+}
+
+/** Registers a live per-step handler for a sector id without introducing module cycles. */
+export function registerSectorStepHandler(sectorId: string, handler: SectorStepHandler): void {
+  sectorStepHandlers.set(sectorId, handler);
+}
+
+/** Looks up the registered per-step handler for a sector id. */
+export function getSectorStepHandler(sectorId: string): SectorStepHandler | undefined {
+  return sectorStepHandlers.get(sectorId);
+}
+
+/** Registers sector-specific progression ops in the content registry. */
+export function registerSectorOps<TOps>(sectorId: string, ops: TOps): void {
+  sectorOpsById.set(sectorId, ops);
+}
+
+/** Looks up sector-specific progression ops, lazily initializing built-in sectors if empty. */
+export function getSectorOps<TOps>(sectorId: string): TOps | undefined {
+  ensureDefaultSectorsRegistered();
+  return sectorOpsById.get(sectorId) as TOps | undefined;
+}
 
 function unregisterSectorEntries(sectorId: string): void {
   const existing = sectorsById.get(sectorId);
@@ -76,9 +115,10 @@ export function listHubModules(): HubModule[] {
   return [...hubsById.values()].sort((a, b) => a.hubIndex - b.hubIndex || a.id.localeCompare(b.id));
 }
 
-/** Clears all registered sectors, hubs, and zones (intended for isolated tests). */
+/** Clears all registered sectors, hubs, zones, and sector ops (intended for isolated tests). */
 export function resetContentRegistry(): void {
   sectorsById.clear();
   hubsById.clear();
   zonesById.clear();
+  sectorOpsById.clear();
 }
