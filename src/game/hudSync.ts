@@ -23,6 +23,13 @@ import {
   summarizeAilments,
 } from '../sim/systems/ailments';
 import {
+  getProvingTelemetry,
+  isInsideProvingBay,
+  type ProvingAilment,
+  type ProvingBayState,
+  type ProvingMode,
+} from '../sim/systems/provingBay';
+import {
   type ClearanceHudMode,
   computeClearancePct,
   type LocalBossState,
@@ -59,7 +66,16 @@ import {
 } from './hud/minimap/data';
 import type { SectorClearanceHudInput } from './hud/sectorClearanceHud';
 import type { SkillBarViewModel } from './hud/skillBar';
-import type { Bark, BossHudState, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
+import type {
+  Bark,
+  BossHudState,
+  EnemyBar,
+  FloatText,
+  HudState,
+  LootLabel,
+  MinimapDot,
+  ProvingReadoutState,
+} from './hud/state';
 import { stationName } from './hud/strings';
 
 /**
@@ -118,6 +134,19 @@ export interface HudSync {
 
 const EMPTY_HAZARD_ZONES = Object.freeze([]);
 const EMPTY_STRAGGLER_PINGS: readonly StragglerPing[] = Object.freeze([]);
+
+function sameProvingAilments(a: readonly ProvingAilment[], b: readonly ProvingAilment[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+interface SimWithProving {
+  readonly provingBay?: ProvingBayState | null;
+  readonly proving?: ProvingReadoutState | null;
+}
 
 function mapEnemyBossStatus(state: string, staggered: boolean): Sector1BossStatus {
   if (staggered) return 'staggered';
@@ -191,6 +220,30 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let lastClearanceRemaining = -1;
   let lastClearanceExitOpen = false;
   let lastClearanceBossState: LocalBossState | null = null;
+  let cachedProving: ProvingReadoutState | null = null;
+  let lastProvingBay: ProvingBayState | null = null;
+  let lastProvingTick = -1;
+  let lastProvingMode: ProvingMode | null = null;
+  let lastProvingHits = -1;
+  let lastProvingDamage = -1;
+  let lastProvingPeakCrit = -1;
+  let lastProvingAilmentProcs = -1;
+  let lastProvingDps = -1;
+  let lastProvingActiveAilments: readonly ProvingAilment[] = EMPTY_HAZARD_ZONES;
+  let lastProvingSource: ProvingReadoutState | null = null;
+  const resetProvingCache = (): void => {
+    cachedProving = null;
+    lastProvingBay = null;
+    lastProvingTick = -1;
+    lastProvingMode = null;
+    lastProvingHits = -1;
+    lastProvingDamage = -1;
+    lastProvingPeakCrit = -1;
+    lastProvingAilmentProcs = -1;
+    lastProvingDps = -1;
+    lastProvingActiveAilments = EMPTY_HAZARD_ZONES;
+    lastProvingSource = null;
+  };
   const stragglerPool: { id: number; x: number; z: number }[] = [];
   const meObj = { x: 0, z: 0, angle: 0 };
   const minimapObj: MinimapFeed = { rooms: minimapRooms, crates, threats: cachedThreats, packs: cachedPacks };
@@ -344,6 +397,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       lastClearanceRemaining = -1;
       lastClearanceExitOpen = false;
       lastClearanceBossState = null;
+      resetProvingCache();
     },
     build(sim, events, rig, focus, vp, dt) {
       const world = sim.world;
@@ -760,7 +814,64 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
           lastClearanceExitOpen = false;
           lastClearanceBossState = null;
         }
+
+        const simProving = sim as unknown as SimWithProving;
+        const bay = simProving.provingBay ?? null;
+        if (bay !== null) {
+          lastProvingSource = null;
+          const inBay = bay.safety.inBay || isInsideProvingBay(bay, focus.x, focus.z);
+          if (!inBay) {
+            if (cachedProving !== null) resetProvingCache();
+          } else {
+            const mayTimeDecay =
+              (bay.damageSamples.length > 0 || lastProvingActiveAilments.length > 0) &&
+              lastProvingTick !== bay.tick;
+            if (
+              cachedProving === null ||
+              lastProvingBay !== bay ||
+              lastProvingMode !== bay.mode ||
+              lastProvingHits !== bay.totalHits ||
+              lastProvingDamage !== bay.totalDamage ||
+              lastProvingPeakCrit !== bay.peakCrit ||
+              lastProvingAilmentProcs !== bay.totalAilmentProcs ||
+              mayTimeDecay
+            ) {
+              const tel = getProvingTelemetry(bay);
+              const sameValues =
+                cachedProving !== null &&
+                lastProvingBay === bay &&
+                lastProvingMode === bay.mode &&
+                lastProvingHits === tel.totalHits &&
+                lastProvingDamage === tel.totalDamage &&
+                lastProvingPeakCrit === tel.peakCrit &&
+                lastProvingAilmentProcs === tel.totalAilmentProcs &&
+                lastProvingDps === tel.rollingDps &&
+                sameProvingAilments(lastProvingActiveAilments, tel.activeAilments);
+              lastProvingBay = bay;
+              lastProvingTick = bay.tick;
+              lastProvingMode = bay.mode;
+              lastProvingHits = tel.totalHits;
+              lastProvingDamage = tel.totalDamage;
+              lastProvingPeakCrit = tel.peakCrit;
+              lastProvingAilmentProcs = tel.totalAilmentProcs;
+              lastProvingDps = tel.rollingDps;
+              lastProvingActiveAilments = tel.activeAilments;
+              if (!sameValues) {
+                cachedProving = Object.freeze({ ...tel, mode: bay.mode });
+              }
+            }
+          }
+        } else {
+          const direct = simProving.proving ?? null;
+          if (direct === null || ('safety' in direct && !direct.safety.inBay)) {
+            if (cachedProving !== null || lastProvingSource !== null) resetProvingCache();
+          } else if (direct !== lastProvingSource) {
+            lastProvingSource = direct;
+            cachedProving = direct;
+          }
+        }
       } else {
+        if (cachedProving !== null || lastProvingSource !== null) resetProvingCache();
         if (levelChanged || lastClearanceScene !== run.scene) {
           levelInitialHostiles = Math.max(aliveHostiles, sim.level.spawns.length);
         } else if (aliveHostiles > levelInitialHostiles) {
@@ -862,6 +973,7 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       patchObj.skills = cachedSkills;
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = cachedClearance;
+      patchObj.proving = cachedProving;
       return patchObj;
     },
   };

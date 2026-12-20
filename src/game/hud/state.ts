@@ -9,10 +9,12 @@ import type { StockEntry } from '../../sim/traits';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
+import type { ProvingReadoutInput } from './provingReadout';
 import type { SectorClearanceHudInput } from './sectorClearanceHud';
 import type { SkillBarViewModel } from './skillBar';
 
 export type BossHudState = NonNullable<BossHudInput>;
+export type ProvingReadoutState = NonNullable<ProvingReadoutInput>;
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
@@ -147,6 +149,8 @@ export interface HudState {
   boss?: BossHudState | null;
   /** Live sector clearance gauge & multi-floor descent state, or null when in hub. */
   sectorClearance?: SectorClearanceHudInput | null;
+  /** Live Ballistics Proving Bay DPS telemetry readout state, or null when inactive/outside Proving Bay. */
+  proving?: ProvingReadoutState | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }

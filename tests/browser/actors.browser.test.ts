@@ -12,12 +12,13 @@ import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
+import { worldToHex } from '../../src/sim/hex';
 import { BASES } from '../../src/sim/items/bases';
 import type { Item } from '../../src/sim/items/types';
 import { WEAPON_CLASS_NAMES } from '../../src/sim/items/types';
-import type { Level } from '../../src/sim/level/schema';
+import { type Level, Tile } from '../../src/sim/level/schema';
 import type { Sim } from '../../src/sim/sim';
-import { step } from '../../src/sim/step';
+import { deployToSector, step } from '../../src/sim/step';
 import { applyAilmentBuildup, cleanseAilment } from '../../src/sim/systems/ailments';
 import {
   Drop,
@@ -391,6 +392,47 @@ test('the hub gets its vendors and a few seeded extras', async () => {
     await render();
   } finally {
     view.dispose();
+    destroySim(sim);
+  }
+});
+
+test('hub mounts Proving Bay dummies on walkable courtyard floor and disposes them when leaving hub', async () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
+  const view = createActorsView(ctx, sim);
+  await view.ready;
+  try {
+    view.update(sim, [], frame());
+    await render();
+
+    expect(view.debug().provingDummies).toBeGreaterThanOrEqual(1);
+    const rigGroup = view.group.getObjectByName('proving_bay_dummies');
+    expect(rigGroup).toBeDefined();
+    expect(rigGroup?.visible).toBe(true);
+
+    const slot0 = rigGroup?.getObjectByName('proving_dummy_slot_0');
+    expect(slot0?.visible).toBe(true);
+    const dx = slot0?.position.x ?? 0;
+    const dz = slot0?.position.z ?? 0;
+
+    // Must sit on walkable hub floor, clear of walls, stations, and K-04 @ spawn.
+    const hex = worldToHex(dx, dz);
+    const idx = hex.row * sim.level.w + hex.col;
+    expect(sim.level.tiles[idx]).toBe(Tile.FLOOR);
+    expect(sim.nav.walk[idx]).toBe(1);
+    expect(Math.hypot(dx - sim.level.start.x, dz - sim.level.start.z)).toBeGreaterThanOrEqual(2);
+    for (const st of sim.level.stations) {
+      expect(Math.hypot(dx - st.x, dz - st.z)).toBeGreaterThanOrEqual(1.5);
+    }
+
+    // Leaving hub cleans up the Proving Bay dummy rig.
+    deployToSector(sim, 'tenement');
+    view.update(sim, sim.events, frame());
+    await render();
+    expect(view.debug().provingDummies).toBe(0);
+    expect(view.group.getObjectByName('proving_bay_dummies')).toBeUndefined();
+  } finally {
+    view.dispose();
+    expect(view.group.getObjectByName('proving_bay_dummies')).toBeUndefined();
     destroySim(sim);
   }
 });

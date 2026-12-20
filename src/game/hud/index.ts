@@ -34,6 +34,7 @@ import { createMinimap } from './minimap';
 import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
 import { createPrompt } from './prompt';
+import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings } from './settings';
 import { createSkillBar } from './skillBar';
@@ -106,6 +107,7 @@ export function initialHudState(): HudState {
     skills: null,
     boss: null,
     sectorClearance: null,
+    proving: null,
     fps: 0,
   };
 }
@@ -175,7 +177,11 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const sectorClearance = createSectorClearanceHud(tc);
   const bossHud = createBossHud(tc);
-  const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
+  const provingReadout = createProvingReadout();
+  setStyle(provingReadout.el, 'position', 'static');
+  setStyle(provingReadout.el, 'top', 'auto');
+  setStyle(provingReadout.el, 'right', 'auto');
+  const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps, provingReadout.el);
   const bc = h(
     'div',
     { class: 'zone zone-bc' },
@@ -199,6 +205,22 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   };
   let prevBoss: HudState['boss'];
   let prevSectorClearance: HudState['sectorClearance'];
+  let prevProving: HudState['proving'] = null;
+  const provingPart: Part = {
+    el: provingReadout.el,
+    update: (s) => {
+      const next = s.proving ?? null;
+      if (next === prevProving) return;
+      prevProving = next;
+      if (next === null) {
+        provingReadout.setVisible(false);
+      } else {
+        provingReadout.update(next);
+        provingReadout.setVisible(true);
+      }
+    },
+    dispose: () => provingReadout.dispose(),
+  };
   const sectorClearancePart: Part = {
     el: sectorClearance.el,
     update: (s) => {
@@ -231,6 +253,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     bossHudPart,
     streak,
     minimap,
+    provingPart,
     prompt,
     conversation,
     barks,
@@ -625,6 +648,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       skillBar.dispose();
       sectorClearance.dispose();
       bossHud.dispose();
+      provingReadout.dispose();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();

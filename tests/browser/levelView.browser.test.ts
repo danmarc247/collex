@@ -268,6 +268,42 @@ describe('level view', () => {
       for (const m of floors) expect((m.material as THREE.Material).name.startsWith(want)).toBe(true);
       const r = await renderOnce();
       expect(r.tris).toBeGreaterThan(0);
+      expect(view.group.getObjectByName('outpost04_hub_landmarks')).toBeUndefined();
+      expect(view.group.getObjectByName('hub_weapon_rack_and_pad')).toBeUndefined();
+      expect(view.group.getObjectByName('hub_npcs')).toBeUndefined();
     });
   });
+
+  test('mounts Outpost-04 hub landmarks, weapon rack, and living NPCs cleanly', async () => {
+    const level = buildLevel('hub', 7, 0);
+    aim(level.start.x, level.start.z);
+    const mounted: { group: THREE.Group | null } = { group: null };
+
+    await cycle(level, async (view, sim) => {
+      mounted.group = view.group;
+      const landmarks = view.group.getObjectByName('outpost04_hub_landmarks');
+      const rack = view.group.getObjectByName('hub_weapon_rack_and_pad');
+      const npcs = view.group.getObjectByName('hub_npcs');
+
+      expect(landmarks).toBeDefined();
+      expect(rack).toBeDefined();
+      expect(npcs).toBeDefined();
+      expect(npcs?.children.some((c) => c.visible)).toBe(true);
+
+      const r = await renderOnce();
+      expect(r.tris).toBeGreaterThan(0);
+
+      // Advance a few ticks and verify rendering does not mutate sim.
+      const beforeRun = JSON.stringify(sim.world.get(Run));
+      view.update(sim, [], frame(2, level.start.x, level.start.z));
+      view.update(sim, [], frame(3, 21.95, 31.05));
+      await renderOnce();
+      expect(JSON.stringify(sim.world.get(Run))).toBe(beforeRun);
+    });
+
+    expect(mounted.group?.getObjectByName('outpost04_hub_landmarks')).toBeUndefined();
+    expect(mounted.group?.getObjectByName('hub_weapon_rack_and_pad')).toBeUndefined();
+    expect(mounted.group?.getObjectByName('hub_npcs')).toBeUndefined();
+    expect(errors).toEqual([]);
+  }, 25_000);
 });

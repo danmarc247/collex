@@ -17,8 +17,10 @@ import { pulseHitSquash } from '../../../engine/animeThree';
 import { loadCharacter } from '../../../engine/assets/loader';
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import type { SimEvent } from '../../../sim/events';
+import { HEX_DIRS, hexToWorld, worldToHex } from '../../../sim/hex';
 import type { WeaponClass } from '../../../sim/items/types';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind, Level } from '../../../sim/level/schema';
+import { Tile } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
 import {
   AILMENT_DEFS,
@@ -26,6 +28,12 @@ import {
   type AilmentsSnapshot,
   getAilmentState,
 } from '../../../sim/systems/ailments';
+import {
+  createProvingBay,
+  PROVING_BAY_CONSTANTS,
+  type ProvingBaySnapshot,
+  snapshotProvingBay,
+} from '../../../sim/systems/provingBay';
 import {
   Corpse,
   Drop,
@@ -73,6 +81,11 @@ import {
   type PlayerGlowPos,
 } from './playerGlow';
 import { createPropMaterial } from './prop-geo';
+import {
+  createProvingDummiesRig,
+  disposeSharedProvingDummyCache,
+  type ProvingDummiesRig,
+} from './provingDummies';
 import { createActorMaterial, createGhostMaterial, initActorUserData } from './rematerial';
 import { type MergedCharacter, mergeCharacter } from './rig';
 import type { Role } from './roles';
@@ -117,6 +130,7 @@ export interface ActorsDebug {
   projectiles: number;
   rigsCreated: number;
   afterimages: number;
+  provingDummies: number;
   /** Clip in front for the player, '' when none. */
   playerClip: string;
   playerWeapon: string;
@@ -180,6 +194,96 @@ const ALL_CHARACTERS = Object.keys(CHARACTERS) as CharacterId[];
 
 function figureScale(meshId: CharacterId, mul: number): number {
   return (PLAYER_HEIGHT / CHARACTERS[meshId].height) * mul;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Resolves a walkable courtyard world coordinate for the Outpost-04 Ballistics Proving Bay
+ * dummy rig without colliding with walls, solid props, stations, or K-04's `@` spawn.
+ */
+function resolveProvingBayCenter(level: Level): { x: number; z: number } {
+  const { w, h, tiles } = level;
+  if (w <= 0 || h <= 0 || tiles.length < w * h) {
+    return { x: round2(level.start.x + 3), z: round2(level.start.z) };
+  }
+
+  const blocked = new Uint8Array(w * h);
+  const hexTmp = { col: 0, row: 0 };
+  for (let i = 0; i < level.props.length; i++) {
+    const p = level.props[i];
+    if (!p?.solid) continue;
+    worldToHex(p.x, p.z, hexTmp);
+    if (hexTmp.col >= 0 && hexTmp.row >= 0 && hexTmp.col < w && hexTmp.row < h) {
+      blocked[hexTmp.row * w + hexTmp.col] = 1;
+    }
+  }
+
+  const worldTmp = { x: 0, z: 0 };
+  const isClearCell = (col: number, row: number): boolean => {
+    if (col < 0 || row < 0 || col >= w || row >= h) return false;
+    const idx = row * w + col;
+    if (tiles[idx] !== Tile.FLOOR || blocked[idx] === 1) return false;
+    hexToWorld(col, row, worldTmp);
+    const dxStart = worldTmp.x - level.start.x;
+    const dzStart = worldTmp.z - level.start.z;
+    if (dxStart * dxStart + dzStart * dzStart < 4.0) return false;
+    for (let i = 0; i < level.stations.length; i++) {
+      const st = level.stations[i];
+      if (!st) continue;
+      const dx = worldTmp.x - st.x;
+      const dz = worldTmp.z - st.z;
+      if (dx * dx + dz * dz < 2.25) return false;
+    }
+    return true;
+  };
+
+  const countOpenNeighbors = (col: number, row: number): number => {
+    const dirs = HEX_DIRS[row & 1] as readonly (readonly [number, number])[];
+    let open = 0;
+    for (let d = 0; d < 6; d++) {
+      const [dc, dr] = dirs[d] as readonly [number, number];
+      const nc = col + dc;
+      const nr = row + dr;
+      if (nc >= 0 && nr >= 0 && nc < w && nr < h) {
+        const idx = nr * w + nc;
+        if (tiles[idx] === Tile.FLOOR && blocked[idx] === 0) open++;
+      }
+    }
+    return open;
+  };
+
+  const defCol = Math.floor(PROVING_BAY_CONSTANTS.defaultCenter.x);
+  const defRow = Math.floor(PROVING_BAY_CONSTANTS.defaultCenter.z);
+  const defWorld = hexToWorld(defCol, defRow);
+  if (isClearCell(defCol, defRow) && countOpenNeighbors(defCol, defRow) >= 4) {
+    return { x: round2(defWorld.x), z: round2(defWorld.z) };
+  }
+
+  let bestScore = Number.NEGATIVE_INFINITY;
+  let bestX = level.start.x + 3;
+  let bestZ = level.start.z;
+  let found = false;
+  for (let row = 0; row < h; row++) {
+    for (let col = 0; col < w; col++) {
+      if (!isClearCell(col, row)) continue;
+      const open = countOpenNeighbors(col, row);
+      hexToWorld(col, row, worldTmp);
+      const distDef = Math.hypot(worldTmp.x - defWorld.x, worldTmp.z - defWorld.z);
+      const distStart = Math.hypot(worldTmp.x - level.start.x, worldTmp.z - level.start.z);
+      const startPenalty = distStart > 14 ? (distStart - 14) * 0.5 : 0;
+      const score = open * 10 - distDef - startPenalty;
+      if (!found || score > bestScore) {
+        found = true;
+        bestScore = score;
+        bestX = worldTmp.x;
+        bestZ = worldTmp.z;
+      }
+    }
+  }
+  return { x: round2(bestX), z: round2(bestZ) };
 }
 
 function hasUnderstudyEntity(world: Sim['world']): boolean {
@@ -271,6 +375,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   let activeBossSpec = bossSpecForTileset(resolveTileset(sim.level).id);
   let castKeys: number[] = [];
   let playerActor: Actor | null = null;
+  let provingDummies: ProvingDummiesRig | null = null;
+  let provingSnapshot: ProvingBaySnapshot | null = null;
+  let provingLevel: Sim['level'] | null = null;
   const lastDodge = { angle: Number.NaN, tick: -1 };
   const _tmp = { x: 0, z: 0 };
 
@@ -883,6 +990,38 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
   }
 
+  function syncProvingDummies(s: Sim): void {
+    if (s.level.theme !== 'hub') {
+      if (provingDummies) {
+        provingDummies.dispose();
+        provingDummies = null;
+      }
+      provingSnapshot = null;
+      provingLevel = null;
+      return;
+    }
+
+    if (!provingDummies) {
+      provingDummies = createProvingDummiesRig(group);
+    } else if (provingDummies.group.parent !== group) {
+      group.add(provingDummies.group);
+    }
+    provingDummies.group.visible = true;
+
+    if (provingLevel !== s.level || !provingSnapshot) {
+      const center = resolveProvingBayCenter(s.level);
+      const bay = createProvingBay({
+        seed: s.level.seed,
+        initialMode: 'single_standin',
+        center,
+      });
+      provingSnapshot = snapshotProvingBay(bay);
+      provingLevel = s.level;
+    }
+
+    provingDummies.sync(provingSnapshot);
+  }
+
   function itemName(ent: number): string {
     const dr = storeOf(sim.world, Drop);
     const it = dr.item[eid(ent)] as { name?: string } | null | undefined;
@@ -927,6 +1066,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
+      syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
       const el = ctx.renderer.domElement;
       const wpx = el.clientWidth || el.width / Math.max(1, ctx.renderer.getPixelRatio());
@@ -962,6 +1102,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         projectiles: fx.projectiles.count,
         rigsCreated: pool.created,
         afterimages: afterimages?.visibleCount ?? 0,
+        provingDummies: provingDummies?.visibleCount() ?? 0,
         playerClip: playerActor?.rig.current ?? '',
         playerWeapon: playerActor?.weaponKey ?? '',
         merged: m,
@@ -986,6 +1127,11 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       playerGlowRig.dispose();
       fx.dispose();
       drones.dispose();
+      provingDummies?.dispose();
+      provingDummies = null;
+      provingSnapshot = null;
+      provingLevel = null;
+      disposeSharedProvingDummyCache();
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();

@@ -8,6 +8,13 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
+import {
+  createProvingBay,
+  damageProvingTarget,
+  type ProvingBayState,
+  selectProvingMode,
+  stepProvingBay,
+} from '../../../src/sim/systems/provingBay';
 import { Enemy, Health, Inventory } from '../../../src/sim/traits';
 
 class StubClassList {
@@ -689,5 +696,149 @@ describe('HUD wiring for BossHud & SectorClearanceHud', () => {
     expect(host.querySelector('[data-testid=boss-hud]')).toBeNull();
     expect(head.querySelectorAll('[data-testid=boss-hud-style]')).toHaveLength(0);
     expect(head.querySelectorAll('[data-testid=sector-clearance-hud-style]')).toHaveLength(0);
+  });
+});
+
+describe('HUD wiring for ProvingReadout', () => {
+  test('initialHudState defaults proving to null', () => {
+    const init = initialHudState();
+    expect(init.proving).toBeNull();
+  });
+
+  test('hudSync exposes proving in hub only while inside Proving Bay, reuses unchanged refs, and returns null in combat sectors', () => {
+    const hubSim = createSim({ seed: 7, scene: 'hub' });
+    try {
+      const rig = createCameraRig(1);
+      const sync = createHudSync(new THREE.Vector3());
+      const focus = { x: hubSim.level.start.x, z: hubSim.level.start.z };
+      const vp = { w: 1280, h: 720 };
+
+      // No provingBay attached -> null
+      expect(sync.build(hubSim, [], rig, focus, vp, 1 / 60).proving).toBeNull();
+
+      // Attach provingBay while player is outside bay bounds -> null
+      const bay = createProvingBay({ seed: 7, initialMode: 'single_standin' });
+      (hubSim as unknown as { provingBay?: ProvingBayState }).provingBay = bay;
+      stepProvingBay(bay, { player: { x: bay.bounds.minX - 5, z: bay.center.z } });
+      expect(
+        sync.build(hubSim, [], rig, { x: bay.bounds.minX - 5, z: bay.center.z }, vp, 1 / 60).proving,
+      ).toBeNull();
+
+      // Step inside bay -> active readout state exposed
+      stepProvingBay(bay, { player: { x: bay.center.x, z: bay.center.z } });
+      const p1 = sync.build(hubSim, [], rig, { x: bay.center.x, z: bay.center.z }, vp, 1 / 60);
+      const prov1 = p1.proving ?? null;
+      expect(prov1).not.toBeNull();
+      expect(prov1?.mode).toBe('single_standin');
+      const tel1 = prov1 && 'telemetry' in prov1 ? prov1.telemetry : prov1;
+      expect(tel1?.totalHits).toBe(0);
+
+      // Idle frame inside bay with no damage samples or active ailments reuses exact reference
+      stepProvingBay(bay, { player: { x: bay.center.x, z: bay.center.z } });
+      const p2 = sync.build(hubSim, [], rig, { x: bay.center.x, z: bay.center.z }, vp, 1 / 60);
+      expect(p2.proving).toBe(prov1);
+
+      // Deal a hit and switch mode -> updates cleanly
+      const targetId = bay.targets[0]?.id ?? 'proving-single_standin-0';
+      damageProvingTarget(bay, targetId, { amount: 120, crit: true, critMult: 2, ailments: { burn: 100 } });
+      const p3 = sync.build(hubSim, [], rig, { x: bay.center.x, z: bay.center.z }, vp, 1 / 60);
+      const prov3 = p3.proving ?? null;
+      expect(prov3).not.toBe(prov1);
+      const tel3 = prov3 && 'telemetry' in prov3 ? prov3.telemetry : prov3;
+      expect(tel3?.totalHits).toBe(1);
+      expect(tel3?.peakCrit).toBe(240);
+      expect(tel3?.activeAilments).toContain('burn');
+
+      selectProvingMode(bay, 'armored_elite');
+      const p4 = sync.build(hubSim, [], rig, { x: bay.center.x, z: bay.center.z }, vp, 1 / 60);
+      expect(p4.proving?.mode).toBe('armored_elite');
+
+      // Step back outside bay -> returns to null
+      stepProvingBay(bay, { player: { x: bay.bounds.minX - 4, z: bay.center.z } });
+      const p5 = sync.build(hubSim, [], rig, { x: bay.bounds.minX - 4, z: bay.center.z }, vp, 1 / 60);
+      expect(p5.proving).toBeNull();
+    } finally {
+      destroySim(hubSim);
+    }
+
+    // Combat sectors always keep proving null even if a provingBay reference exists
+    const sectorSim = createSim({ seed: 7, scene: 'tenement' });
+    try {
+      const rig = createCameraRig(1);
+      const sync = createHudSync(new THREE.Vector3());
+      const bay = createProvingBay({ seed: 7 });
+      stepProvingBay(bay, { player: { x: bay.center.x, z: bay.center.z } });
+      (sectorSim as unknown as { provingBay?: ProvingBayState }).provingBay = bay;
+      const sectorPatch = sync.build(
+        sectorSim,
+        [],
+        rig,
+        { x: bay.center.x, z: bay.center.z },
+        { w: 1280, h: 720 },
+        1 / 60,
+      );
+      expect(sectorPatch.proving).toBeNull();
+    } finally {
+      destroySim(sectorSim);
+    }
+  });
+
+  test('createHud mounts proving-readout inside zone-tr clear of minimap, toggles visibility with proving state, and disposes cleanly', () => {
+    const { body, doc } = installDom();
+    const host = new StubElement('div', doc);
+    body.append(host);
+
+    const intents: HudIntents = {
+      command: vi.fn(),
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound: vi.fn(),
+    };
+
+    const store = createHudStore();
+    const hud = createHud(host as unknown as HTMLElement, store, intents);
+
+    try {
+      const zoneTr = host.querySelector('.zone-tr');
+      expect(zoneTr).not.toBeNull();
+      const readoutEl = zoneTr?.querySelector('[data-testid=proving-readout]') ?? null;
+      expect(readoutEl).not.toBeNull();
+      expect(readoutEl?.hidden).toBe(true);
+      expect(readoutEl?.style.getPropertyValue('position')).toBe('static');
+
+      const bay = createProvingBay({ seed: 5, initialMode: 'three_pack_cluster' });
+      const targetId = bay.targets[0]?.id ?? 'proving-three_pack_cluster-0';
+      damageProvingTarget(bay, targetId, { amount: 100, crit: true, critMult: 1.5 });
+      const tel = {
+        rollingDps: 30,
+        windowDamage: 150,
+        peakCrit: 150,
+        totalHits: 1,
+        totalCritHits: 1,
+        totalDamage: 150,
+        activeAilments: ['shock'] as const,
+        ailmentBuildup: { stagger: 0, shock: 0, burn: 0, corrosive: 0, cryo: 0 },
+        ailmentProcs: { stagger: 0, shock: 1, burn: 0, corrosive: 0, cryo: 0 },
+        totalAilmentProcs: 1,
+        mode: 'three_pack_cluster' as const,
+      };
+
+      store.setState({ flow: 'playing', scene: 'hub', proving: tel });
+      expect(readoutEl?.hidden).toBe(false);
+      expect(readoutEl?.getAttribute('data-visible')).toBe('true');
+      expect(host.querySelector('[data-testid=proving-preset]')?.textContent).toBe('3-PACK CLUSTER');
+      expect(host.querySelector('[data-testid=proving-rolling-dps]')?.textContent).toBe('30.0');
+      expect(host.querySelector('[data-testid=proving-peak-crit]')?.textContent).toBe('150');
+
+      store.setState({ proving: null });
+      expect(readoutEl?.hidden).toBe(true);
+      expect(readoutEl?.getAttribute('data-visible')).toBe('false');
+    } finally {
+      hud.dispose();
+    }
+
+    expect(host.querySelector('[data-testid=proving-readout]')).toBeNull();
   });
 });
