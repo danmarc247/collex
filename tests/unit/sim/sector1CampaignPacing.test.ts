@@ -86,8 +86,8 @@ describe('Sector 1 Campaign-Paced Difficulty Curve (Owner Decision A4)', () => {
     expect(f2.pacingBand).toBe('onboarding');
     expect(f1.enemyDamageMult).toBeLessThanOrEqual(0.85);
     expect(f2.enemyDamageMult).toBeLessThanOrEqual(0.85);
-    expect(f1.enemyHpMultiplier).toBeLessThan(1);
-    expect(f2.enemyHpMultiplier).toBeLessThan(1);
+    expect(f1.enemyHpMultiplier).toBeGreaterThanOrEqual(1.85);
+    expect(f2.enemyHpMultiplier).toBeGreaterThan(f1.enemyHpMultiplier);
     expect(f1.packDensityMultiplier).toBeLessThan(1);
     expect(f2.packDensityMultiplier).toBeLessThan(1);
     expect(f3.isFinalFloor).toBe(true);

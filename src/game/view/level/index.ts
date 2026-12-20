@@ -70,6 +70,7 @@ import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
 import { PaintLayer } from './paint/paintLayer';
+import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { propSpecsFor } from './props/tilesetProps';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
@@ -405,6 +406,9 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       ? createOutpostHubMount(group, level.seed)
       : null;
 
+  // Dedicated Zone 0 Prologue Corridor diegetic floor chevrons & beat threshold bands.
+  const prologueMarkers = isPrologueCorridorLevel(level) ? createPrologueMarkers(group, level) : null;
+
   // Textured parts arrive asynchronously.
   let floor: FloorPart | null = null;
   let walls: WallPart | null = null;
@@ -571,9 +575,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       }
       stations?.update(frame.time);
       outpostHub?.update(s, frame);
+      prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {
       disposed = true;
+      prologueMarkers?.dispose();
       outpostHub?.dispose();
       group.removeFromParent();
       restoreAtmosphere();

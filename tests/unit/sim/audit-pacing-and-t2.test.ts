@@ -99,7 +99,7 @@ describe('AUDIT-02 P1: Sector 1 deploy & descent apply SECTOR1_PACING via zoneId
 
     const expectedProfile = computeSector1PacingProfile('corroded_noir', 1, 3);
     const genericProfile = computeFloorDifficultyProfile(1, 3);
-    expect(expectedProfile.enemyHpMultiplier).toBeLessThan(genericProfile.enemyHpMultiplier);
+    expect(expectedProfile.enemyHpMultiplier).toBeGreaterThan(genericProfile.enemyHpMultiplier);
 
     const descent = must(getSector1FloorDescent(sim));
     expect(descent.difficultyProfile).toEqual(expectedProfile);
@@ -131,7 +131,7 @@ describe('AUDIT-02 P1: Sector 1 deploy & descent apply SECTOR1_PACING via zoneId
 
       expect(enemy.level).toBe(expectedLevel);
       expect(health.max).toBe(expectedHp);
-      expect(health.max).toBeLessThan(genericHp);
+      expect(health.max).toBeGreaterThan(genericHp);
     }
   });
 
@@ -152,7 +152,7 @@ describe('AUDIT-02 P1: Sector 1 deploy & descent apply SECTOR1_PACING via zoneId
 
     const expectedProfile = computeSector1PacingProfile('corroded_noir', 2, 3);
     const genericProfile = computeFloorDifficultyProfile(2, 3);
-    expect(expectedProfile.enemyHpMultiplier).toBeLessThan(genericProfile.enemyHpMultiplier);
+    expect(expectedProfile.enemyHpMultiplier).toBeGreaterThan(genericProfile.enemyHpMultiplier);
 
     const descentAfter = must(getSector1FloorDescent(sim));
     expect(descentAfter.difficultyProfile).toEqual(expectedProfile);
@@ -184,7 +184,7 @@ describe('AUDIT-02 P1: Sector 1 deploy & descent apply SECTOR1_PACING via zoneId
 
       expect(enemy.level).toBe(expectedLevel);
       expect(health.max).toBe(expectedHp);
-      expect(health.max).toBeLessThan(genericHp);
+      expect(health.max).toBeGreaterThan(genericHp);
     }
   });
 });

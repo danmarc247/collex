@@ -35,6 +35,10 @@ export const SECTOR_01_ZONE_COUNT = 3;
 /** Backward-compatible alias for the 3 canonical Sector 1 Zones in the rotunda diorama. */
 export const SECTOR_01_WING_COUNT = SECTOR_01_ZONE_COUNT;
 export const MAX_HUB_LANDMARKS_DRAW_CALLS = 12;
+/** Minimum dry/matte PBR roughness floor for Outpost-04 surfaces to prevent white specular clipping. */
+export const HUB_MIN_SURFACE_ROUGHNESS = 0.55;
+/** Minimum horizontal clearance (metres) around K-04's spawn for elevated rotunda landmarks & rain streaks. */
+export const HUB_SPAWN_SIGHTLINE_CLEARANCE_M = 1.6;
 
 export type Sector01DioramaZoneId = 'corroded_noir' | 'subdeck_media' | 'cyanotype_vault';
 
@@ -287,13 +291,13 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     .add(0.85);
   const conduitMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
-      roughness: 0.28,
-      metalness: 0.65,
+      roughness: 0.58,
+      metalness: 0.35,
     }),
   );
   conduitMat.name = 'hub_conduit_strips_mat';
   conduitMat.colorNode = vec4(aStripColor.mul(0.28), 1);
-  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(1.35);
+  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(1.05);
 
   const conduitsMesh = new THREE.InstancedMesh(conduitGeo, conduitMat, conduitTotal);
   conduitsMesh.name = 'hub_conduit_strips';
@@ -390,8 +394,8 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const housingMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
       color: 0x16191e,
-      roughness: 0.55,
-      metalness: 0.78,
+      roughness: 0.64,
+      metalness: 0.48,
     }),
   );
   housingMat.name = 'hub_lightbox_housing_mat';
@@ -412,13 +416,13 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const aFlicker = attribute('aFlicker', 'float');
   const tubeMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
-      roughness: 0.2,
-      metalness: 0.1,
+      roughness: 0.58,
+      metalness: 0.05,
     }),
   );
   tubeMat.name = 'hub_lightbox_tubes_mat';
   tubeMat.colorNode = vec4(aTubeColor.mul(0.35), 1);
-  tubeMat.emissiveNode = aTubeColor.mul(aFlicker).mul(2.4);
+  tubeMat.emissiveNode = aTubeColor.mul(aFlicker).mul(1.65);
 
   const lightboxTubeMesh = new THREE.InstancedMesh(tubeGeo, tubeMat, lightboxCount);
   lightboxTubeMesh.name = 'hub_lightbox_tubes';
@@ -495,8 +499,8 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const pedestalMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
       color: 0x14181f,
-      roughness: 0.5,
-      metalness: 0.82,
+      roughness: 0.64,
+      metalness: 0.48,
     }),
   );
   pedestalMat.name = 'hub_diorama_pedestal_mat';
@@ -530,7 +534,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     }),
   );
   holoMat.name = 'hub_diorama_hologram_mat';
-  holoMat.colorNode = vec4(holoTint.mul(1.25), holoAlpha.clamp(0, 0.85));
+  holoMat.colorNode = vec4(holoTint.mul(0.95), holoAlpha.clamp(0, 0.72));
 
   const dioramaHologramMesh = new THREE.Mesh(holoGeo, holoMat);
   dioramaHologramMesh.name = 'hub_diorama_hologram';
@@ -564,7 +568,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   );
   wingNodeMat.name = 'hub_diorama_wing_nodes_mat';
   wingNodeMat.colorNode = vec4(
-    aNodeColor.mul(aNodeActive).mul(nodePulse).mul(1.4),
+    aNodeColor.mul(aNodeActive).mul(nodePulse).mul(1.15),
     aNodeActive.clamp(0.18, 1),
   );
 
@@ -609,7 +613,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     }),
   );
   bossCoreMat.name = 'hub_diorama_boss_core_mat';
-  bossCoreMat.colorNode = vec4(bossCoreColor.mul(bossScan).mul(1.45), 0.92);
+  bossCoreMat.colorNode = vec4(bossCoreColor.mul(bossScan).mul(1.2), 0.88);
 
   const dioramaBossCoreMesh = new THREE.Mesh(bossCoreGeo, bossCoreMat);
   dioramaBossCoreMesh.name = 'hub_diorama_boss_core';
@@ -648,8 +652,12 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
 
   scl.set(1, 1, 1);
   for (let i = 0; i < SKYLIGHT_RAIN_COUNT; i++) {
-    const theta = rng() * Math.PI * 2;
-    const radius = 1.2 + rng() * 2.8;
+    let theta = rng() * Math.PI * 2;
+    const radius = HUB_SPAWN_SIGHTLINE_CLEARANCE_M + rng() * 2.6;
+    // Keep the immediate SE camera-to-spawn sightline corridor clear of vertical rain streaks.
+    if (theta > 0.45 && theta < 1.12 && radius < 2.8) {
+      theta += Math.PI;
+    }
     quat.setFromAxisAngle(up, rng() * Math.PI);
     pos.set(
       rotundaWorld.x + Math.cos(theta) * radius,

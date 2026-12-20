@@ -7,7 +7,9 @@ import {
   createHubLandmarksRig,
   HUB_CONDUIT_COLORS,
   HUB_DIORAMA_WORLD_OFFSET,
+  HUB_MIN_SURFACE_ROUGHNESS,
   HUB_ROTUNDA_CELL,
+  HUB_SPAWN_SIGHTLINE_CLEARANCE_M,
   HUB_WING_SPECS,
   MAX_HUB_LANDMARKS_DRAW_CALLS,
   SECTOR_01_DIORAMA_ZONES,
@@ -362,5 +364,62 @@ describe('hubLandmarks — draw-call budget & clean disposal', () => {
     rig.syncDiorama(4, true, 1 / 60);
     expect(geoDisposeSpy).toHaveBeenCalledTimes(uniqueGeos.size);
     expect(matDisposeSpy).toHaveBeenCalledTimes(uniqueMats.size);
+  });
+});
+
+describe('hubLandmarks — spawn sightline clearance & roughness floor', () => {
+  test('keeps K-04 spawn silhouette and SE camera sightline 100% unobstructed by elevated landmarks', () => {
+    const rig = createHubLandmarksRig();
+    const rotundaWorld = cellToWorld(HUB_ROTUNDA_CELL.x, HUB_ROTUNDA_CELL.z);
+
+    // Diorama sits behind/beside K-04 relative to the SE isometric camera (+x, +z) with >= 2.0m perpendicular clearance.
+    const dioramaDx = rig.dioramaGroup.position.x - rotundaWorld.x;
+    const dioramaDz = rig.dioramaGroup.position.z - rotundaWorld.z;
+    const alongSE = (dioramaDx + dioramaDz) / Math.SQRT2;
+    const perpSE = Math.abs(dioramaDx - dioramaDz) / Math.SQRT2;
+    expect(alongSE).toBeLessThan(0);
+    expect(perpSE).toBeGreaterThanOrEqual(2.0);
+    expect(Math.hypot(dioramaDx, dioramaDz)).toBeGreaterThanOrEqual(HUB_SPAWN_SIGHTLINE_CLEARANCE_M);
+
+    // No elevated instanced landmark (lightboxes, ceiling baffles, rain streaks, steam vents) enters the spawn cylinder.
+    const tmpMat = new THREE.Matrix4();
+    const tmpPos = new THREE.Vector3();
+    const elevatedMeshes = [
+      rig.lightboxHousingMesh,
+      rig.lightboxTubeMesh,
+      rig.ceilingBafflesMesh,
+      rig.skylightRainMesh,
+      rig.steamVentsMesh,
+    ];
+    for (const mesh of elevatedMeshes) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, tmpMat);
+        tmpPos.setFromMatrixPosition(tmpMat);
+        const horizDist = Math.hypot(tmpPos.x - rotundaWorld.x, tmpPos.z - rotundaWorld.z);
+        expect(horizDist).toBeGreaterThanOrEqual(HUB_SPAWN_SIGHTLINE_CLEARANCE_M - 1e-4);
+      }
+    }
+
+    rig.dispose();
+  });
+
+  test('enforces >= 0.55 roughness floor across all Outpost-04 MeshStandardNodeMaterial surfaces', () => {
+    const rig = createHubLandmarksRig();
+
+    expect(HUB_MIN_SURFACE_ROUGHNESS).toBeGreaterThanOrEqual(0.55);
+
+    const standardMaterials: THREE.MeshStandardNodeMaterial[] = [];
+    rig.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardNodeMaterial) {
+        standardMaterials.push(obj.material);
+      }
+    });
+
+    expect(standardMaterials.length).toBeGreaterThanOrEqual(5);
+    for (const mat of standardMaterials) {
+      expect(mat.roughness).toBeGreaterThanOrEqual(HUB_MIN_SURFACE_ROUGHNESS);
+    }
+
+    rig.dispose();
   });
 });

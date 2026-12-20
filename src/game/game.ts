@@ -333,6 +333,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     startPrologue: () => {
       prologueDistanceMoved = 0;
+      orbitalTransition?.stop();
       flow.send({ type: 'START' });
       void audio?.unlock();
       void transitionWithPreload('SECTOR I // ZONE 0 PROLOGUE', () => {
@@ -509,7 +510,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     cachedLevelGroup = scene.getObjectByName('level') ?? null;
     audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
     const p = playerPosition(1);
-    if (!testMode && flow.state === 'playing' && sim.level.theme !== 'hub') {
+    const isPrologueCorridor = Boolean(sim.prologue && !sim.prologue.prologueCompleted);
+    if (!testMode && flow.state === 'playing' && sim.level.theme !== 'hub' && !isPrologueCorridor) {
       rig.startFlyby(p.x, p.z);
     } else {
       rig.snap(p.x, p.z);
@@ -534,11 +536,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (disposed) return;
       await buildViews();
       await zonePreload.setProgress(92, 'SYNCHRONIZING ENTITIES');
+      // The opaque preload overlay handles the visual fade-out; clear shader fade immediately
+      // so the post-process transition warp/scan-slice stripes never bleed onto the live scene.
+      fadeGoal = 0;
+      pipeline.controls.fade = 0;
       zonePreload.finish();
     } finally {
       inManagedTransition = false;
       rebuilding = false;
       fadeGoal = 0;
+      pipeline.controls.fade = 0;
     }
   }
 
@@ -1093,6 +1100,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     c.shift = Math.min(1, pulse + friction * 0.25 + tensionShift);
     c.flash = flash;
     c.fade += (fadeGoal - c.fade) * Math.min(1, dt / GAME.fade);
+    if (Math.abs(fadeGoal - c.fade) < 0.002) c.fade = fadeGoal;
     focusVec.set(p.x, 0.9, p.z);
     c.focus = rig.camera.position.distanceTo(focusVec);
     cursor.update(

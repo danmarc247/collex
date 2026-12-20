@@ -33,6 +33,8 @@ export interface CharacterSlot {
   sectorClearedCount: number;
   lastPlayedAt: string;
   saveData: ExtendedSaveData | null;
+  /** True when newly created and not yet persisted with an IndexedDB run save. */
+  fresh?: boolean;
 }
 
 export interface CharacterRosterState {
@@ -51,6 +53,7 @@ export interface CreateCharacterOptions {
   lastPlayedAt?: string;
   seed?: number;
   saveData?: ExtendedSaveData | null;
+  fresh?: boolean;
 }
 
 const SavePayloadSchema: z.ZodType<ExtendedSaveData | null> = z
@@ -79,6 +82,7 @@ const CharacterSlotSchema: z.ZodType<CharacterSlot> = z.object({
   sectorClearedCount: z.number().int().min(0),
   lastPlayedAt: z.string().min(1),
   saveData: SavePayloadSchema,
+  fresh: z.boolean().optional(),
 });
 
 const RosterEnvelopeSchema = z
@@ -254,8 +258,7 @@ export function loadRoster(storage?: RosterStorageLike | null): CharacterRosterS
   };
 }
 
-/** Persists the 6-slot roster under the versioned localStorage key and returns the normalized state. */
-export function saveRoster(
+function persistRoster(
   roster: CharacterRosterState,
   storage?: RosterStorageLike | null,
 ): CharacterRosterState {
@@ -269,6 +272,39 @@ export function saveRoster(
     }
   }
   return normalized;
+}
+
+/** Persists the 6-slot roster under the versioned localStorage key and returns the normalized state. */
+export function saveRoster(
+  roster: CharacterRosterState,
+  storage?: RosterStorageLike | null,
+): CharacterRosterState {
+  const normalized = normalizeRosterShape(roster);
+  const existing = loadRoster(storage);
+  const mergedSlots = normalized.slots.map((slot, idx) => {
+    const prev = existing.slots[idx];
+    // Preserve `fresh: false` if an earlier storeSave() already persisted a save for this same
+    // slot instance and the caller is saving a stale in-memory roster copy.
+    if (
+      slot &&
+      prev &&
+      slot.fresh === true &&
+      prev.fresh === false &&
+      slot.id === prev.id &&
+      slot.lastPlayedAt === prev.lastPlayedAt
+    ) {
+      return { ...slot, fresh: false };
+    }
+    return slot;
+  });
+  return persistRoster(
+    {
+      schemaVersion: ROSTER_SCHEMA_VERSION,
+      activeSlotIndex: normalized.activeSlotIndex,
+      slots: mergedSlots,
+    },
+    storage,
+  );
 }
 
 /** Resets the stored roster to 6 empty slots and clears any schema warning. */
@@ -314,6 +350,7 @@ export function createCharacterInSlot(
     sectorClearedCount,
     lastPlayedAt: options.lastPlayedAt ?? new Date().toISOString(),
     saveData,
+    fresh: options.fresh ?? true,
   };
 
   const nextSlots = roster.slots.map((entry, idx) =>
@@ -366,6 +403,78 @@ export function getActiveSlot(roster: CharacterRosterState): CharacterSlot | nul
     return null;
   }
   return roster.slots[roster.activeSlotIndex] ?? null;
+}
+
+/** Loads the persisted roster and returns the active slot index (0..5), or null when none is active. */
+export function getActiveRosterSlotIndex(storage?: RosterStorageLike | null): number | null {
+  return loadRoster(storage).activeSlotIndex;
+}
+
+/** Returns true when the given slot exists in the persisted roster and is marked freshly created. */
+export function isSlotFreshlyCreated(slotIndex: number, storage?: RosterStorageLike | null): boolean {
+  if (!isValidSlotIndex(slotIndex)) {
+    return false;
+  }
+  return loadRoster(storage).slots[slotIndex]?.fresh === true;
+}
+
+/** Marks an occupied slot as freshly created so it will never inherit a legacy or stale save. */
+export function markSlotFreshlyCreated(
+  slotIndex: number,
+  storage?: RosterStorageLike | null,
+): CharacterRosterState {
+  assertValidSlotIndex(slotIndex);
+  const roster = loadRoster(storage);
+  const existing = roster.slots[slotIndex];
+  if (!existing || existing.fresh === true) {
+    return roster;
+  }
+  const nextSlots = roster.slots.map((entry, idx) =>
+    idx === slotIndex && entry
+      ? {
+          ...cloneSlot(entry),
+          fresh: true,
+        }
+      : entry
+        ? cloneSlot(entry)
+        : null,
+  );
+  return persistRoster(
+    {
+      schemaVersion: ROSTER_SCHEMA_VERSION,
+      activeSlotIndex: roster.activeSlotIndex,
+      slots: nextSlots,
+    },
+    storage,
+  );
+}
+
+/** Clears the freshly-created flag on an occupied slot once its own run save has been persisted. */
+export function markSlotHasSave(slotIndex: number, storage?: RosterStorageLike | null): CharacterRosterState {
+  assertValidSlotIndex(slotIndex);
+  const roster = loadRoster(storage);
+  const existing = roster.slots[slotIndex];
+  if (existing?.fresh !== true) {
+    return roster;
+  }
+  const nextSlots = roster.slots.map((entry, idx) =>
+    idx === slotIndex && entry
+      ? {
+          ...cloneSlot(entry),
+          fresh: false,
+        }
+      : entry
+        ? cloneSlot(entry)
+        : null,
+  );
+  return persistRoster(
+    {
+      schemaVersion: ROSTER_SCHEMA_VERSION,
+      activeSlotIndex: roster.activeSlotIndex,
+      slots: nextSlots,
+    },
+    storage,
+  );
 }
 
 /**

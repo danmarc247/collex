@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
 const LIVE_SCREENSHOT_PATH =
-  '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4/live_zone0_corridor.png';
+  '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4/live_zone0_corridor_clean.png';
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];
@@ -66,13 +66,28 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
     await expect(clearanceHud).not.toContainText('REMAINING: 480');
   }
 
-  // 4. Step 1 Banner
+  // 4. Step 1 Banner & clean corridor visibility (no orbital glitch overlay)
   const stepEl = page.getByTestId('prologue-step');
   const headlineEl = page.getByTestId('prologue-headline');
   await expect(stepEl).toContainText('STEP 1 OF 4');
   await expect(headlineEl).toContainText('MOVE FORWARD');
 
-  // Capture live screenshot of Zone 0 corridor
+  const orbitalOverlay = page.locator('[data-testid="orbital-transition-overlay"]');
+  if ((await orbitalOverlay.count()) > 0) {
+    await expect(orbitalOverlay).toBeHidden();
+  }
+
+  // Wait 2 animation frames so the post-preload clean frame has rendered before capture.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        }),
+      ),
+  );
+
+  // Capture fresh clean live screenshot of Zone 0 corridor
   if (existsSync(dirname(LIVE_SCREENSHOT_PATH))) {
     await page.screenshot({ path: LIVE_SCREENSHOT_PATH });
   }
@@ -97,6 +112,23 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   await expect(stepEl).toContainText('STEP 3 OF 4', { timeout: 10_000 });
   await expect(headlineEl).toContainText('ATTACK');
   await expect(headlineEl).toContainText('(0/3)');
+
+  // 7. Verify Step 3 combat readiness: move forward along the corridor and fire primary attack
+  // while confirming no clearance bar or orbital glitch overlay reappears.
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(450);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyJ');
+  await page.waitForTimeout(350);
+  await page.keyboard.up('KeyJ');
+
+  await expect(placeName).toHaveText('ZONE 0 // PROLOGUE CORRIDOR');
+  if ((await clearanceHud.count()) > 0) {
+    await expect(clearanceHud).toBeHidden();
+  }
+  if ((await orbitalOverlay.count()) > 0) {
+    await expect(orbitalOverlay).toBeHidden();
+  }
 
   expect(errors).toEqual([]);
 });
