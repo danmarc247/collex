@@ -302,6 +302,15 @@ export const TELEMETRY_LOG_CATALOG: Readonly<Record<string, TelemetryLogSpec>> =
     transcript:
       'Archivist Vesper Kroll log: Outpost-04 bulkhead chronometer remains locked at 04:04 across consecutive shift extractions. External uplink acknowledges telemetry packets without reply.',
   }),
+  'log-sector-07': Object.freeze({
+    id: 'log-sector-07',
+    sectorCode: 'SECTOR 01 // CYANOTYPE VAULT',
+    channel: 'TELEMETRY-BUS-07',
+    title: 'CYANOTYPE VAULT // ETCHED STEEL ARCHIVE',
+    signalFrequencyHz: 320,
+    transcript:
+      'Recovered Prussian-blue etched steel plate beneath potassium ferricyanide brine locks. Sector 01 bulkhead trusses share identical modular bay serials and route an outbound freight shaft toward OUTPOST II // SODIUM SANCTUARY (+40C THERMAL ZONE).',
+  }),
 });
 
 export const TELEMETRY_LOG_CATALOG_IDS: readonly string[] = Object.freeze(Object.keys(TELEMETRY_LOG_CATALOG));
@@ -859,6 +868,69 @@ export function markTelemetryLogRead(state: CodexArchiveState, logId: string): C
       }),
     },
   });
+}
+
+export interface UnlockLoreForSector1ProgressInput {
+  readonly clearedZones: ReadonlySet<string> | readonly string[];
+  readonly outpost2Authorized?: boolean;
+  readonly tick?: number;
+}
+
+export interface UnlockLoreForSector1ProgressResult {
+  readonly state: CodexArchiveState;
+  readonly newlyUnlockedIds: readonly string[];
+  readonly unlockedIds: readonly string[];
+  readonly changed: boolean;
+}
+
+const SECTOR1_LORE_BY_ZONE: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['corroded_noir', ['log-sector-02', 'log-sector-05']],
+  ['subdeck_media', ['log-sector-03', 'log-sector-04']],
+  ['cyanotype_vault', ['log-sector-07']],
+];
+
+/**
+ * Deterministically unlocks Sector 1 Codex telemetry logs for 0/3 arrival,
+ * each cleared Sector 1 combat zone (`corroded_noir`, `subdeck_media`, `cyanotype_vault`),
+ * and Outpost II transit authorization (`log-sector-06`).
+ */
+export function unlockLoreForSector1Progress(
+  state: CodexArchiveState,
+  input: UnlockLoreForSector1ProgressInput,
+): UnlockLoreForSector1ProgressResult {
+  const clearedSet =
+    input.clearedZones instanceof Set ? input.clearedZones : new Set<string>(input.clearedZones);
+  const targetLogIds: string[] = ['log-sector-01'];
+
+  for (const [zoneId, logIds] of SECTOR1_LORE_BY_ZONE) {
+    if (clearedSet.has(zoneId)) {
+      targetLogIds.push(...logIds);
+    }
+  }
+
+  if (input.outpost2Authorized) {
+    targetLogIds.push('log-sector-06');
+  }
+
+  let nextState = state;
+  const newlyUnlockedIds: string[] = [];
+
+  for (const logId of targetLogIds) {
+    const res = recordTelemetryLog(nextState, logId, { tick: input.tick });
+    if (res.changed) {
+      nextState = res.state;
+    }
+    if (res.newlyDiscovered) {
+      newlyUnlockedIds.push(logId);
+    }
+  }
+
+  return {
+    state: nextState,
+    newlyUnlockedIds: Object.freeze(newlyUnlockedIds),
+    unlockedIds: Object.freeze(targetLogIds),
+    changed: nextState !== state,
+  };
 }
 
 export interface BestiaryDossierProjection {

@@ -29,6 +29,7 @@ import {
   serializeCodexArchive,
   TELEMETRY_LOG_CATALOG,
   TELEMETRY_LOG_CATALOG_IDS,
+  unlockLoreForSector1Progress,
 } from '../../../src/sim/lore/codexArchive';
 
 const BANNED_COPY_TERMS =
@@ -295,6 +296,80 @@ describe('Codex Bestiary & Telemetry Archive (src/sim/lore/codexArchive.ts)', ()
       expect(logList.length).toBe(TELEMETRY_LOG_CATALOG_IDS.length + 1);
       expect(logList.at(-1)?.logId).toBe('log-field-99');
     });
+
+    it('includes grounded Cyanotype Vault archive entry log-sector-07 and unlocks Sector 1 lore progressively', () => {
+      expect(TELEMETRY_LOG_CATALOG['log-sector-07']).toBeDefined();
+      expect(TELEMETRY_LOG_CATALOG['log-sector-07']?.sectorCode).toBe('SECTOR 01 // CYANOTYPE VAULT');
+      expect(TELEMETRY_LOG_CATALOG['log-sector-07']?.transcript).toContain('OUTPOST II');
+
+      // 0/3 baseline -> only log-sector-01
+      const stage0 = unlockLoreForSector1Progress(createCodexArchive(), {
+        clearedZones: [],
+        outpost2Authorized: false,
+        tick: 10,
+      });
+      expect(stage0.changed).toBe(true);
+      expect(stage0.newlyUnlockedIds).toEqual(['log-sector-01']);
+      expect(stage0.unlockedIds).toEqual(['log-sector-01']);
+      expect(getTelemetryLogEntry(stage0.state, 'log-sector-01').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage0.state, 'log-sector-02').discovered).toBe(false);
+      expect(getTelemetryLogEntry(stage0.state, 'log-sector-07').discovered).toBe(false);
+      expect(getTelemetryLogEntry(stage0.state, 'log-sector-06').discovered).toBe(false);
+
+      // Idempotent re-run on same milestone
+      const stage0Repeat = unlockLoreForSector1Progress(stage0.state, {
+        clearedZones: [],
+        outpost2Authorized: false,
+        tick: 20,
+      });
+      expect(stage0Repeat.changed).toBe(false);
+      expect(stage0Repeat.newlyUnlockedIds).toEqual([]);
+      expect(stage0Repeat.state).toBe(stage0.state);
+
+      // 1/3 corroded_noir -> log-sector-02 & log-sector-05
+      const stage1 = unlockLoreForSector1Progress(stage0.state, {
+        clearedZones: ['corroded_noir'],
+        outpost2Authorized: false,
+        tick: 100,
+      });
+      expect(stage1.newlyUnlockedIds).toEqual(['log-sector-02', 'log-sector-05']);
+      expect(getTelemetryLogEntry(stage1.state, 'log-sector-02').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage1.state, 'log-sector-05').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage1.state, 'log-sector-03').discovered).toBe(false);
+
+      // 2/3 subdeck_media -> log-sector-03 & log-sector-04
+      const stage2 = unlockLoreForSector1Progress(stage1.state, {
+        clearedZones: ['corroded_noir', 'subdeck_media'],
+        outpost2Authorized: false,
+        tick: 200,
+      });
+      expect(stage2.newlyUnlockedIds).toEqual(['log-sector-03', 'log-sector-04']);
+      expect(getTelemetryLogEntry(stage2.state, 'log-sector-03').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage2.state, 'log-sector-04').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage2.state, 'log-sector-07').discovered).toBe(false);
+
+      // 3/3 cyanotype_vault (not yet authorized) -> log-sector-07 unlocked, log-sector-06 still gated
+      const stage3 = unlockLoreForSector1Progress(stage2.state, {
+        clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
+        outpost2Authorized: false,
+        tick: 300,
+      });
+      expect(stage3.newlyUnlockedIds).toEqual(['log-sector-07']);
+      expect(getTelemetryLogEntry(stage3.state, 'log-sector-07').discovered).toBe(true);
+      expect(getTelemetryLogEntry(stage3.state, 'log-sector-07').transcript).toBe(
+        TELEMETRY_LOG_CATALOG['log-sector-07']?.transcript,
+      );
+      expect(getTelemetryLogEntry(stage3.state, 'log-sector-06').discovered).toBe(false);
+
+      // Outpost II authorized -> log-sector-06 unlocked
+      const authorized = unlockLoreForSector1Progress(stage3.state, {
+        clearedZones: new Set(['corroded_noir', 'subdeck_media', 'cyanotype_vault']),
+        outpost2Authorized: true,
+        tick: 400,
+      });
+      expect(authorized.newlyUnlockedIds).toEqual(['log-sector-06']);
+      expect(getTelemetryLogEntry(authorized.state, 'log-sector-06').discovered).toBe(true);
+    });
   });
 
   describe('Completion Percentage Summary', () => {
@@ -306,7 +381,7 @@ describe('Codex Bestiary & Telemetry Archive (src/sim/lore/codexArchive.ts)', ()
       expect(emptySummary.telemetryLogs.percentage).toBe(0);
       expect(emptySummary.overall.percentage).toBe(0);
 
-      // Partial progress: 1 bestiary entry at weakpoints (2/18 tiers), 2/8 armaments, 3/6 logs
+      // Partial progress: 1 bestiary entry at weakpoints (2/18 tiers), 2/8 armaments, 3/7 logs
       archive = recordEnemyKill(archive, 'standin', { count: 5 }).state;
       archive = recordItemDiscovery(archive, 'halberd').state;
       archive = recordItemDiscovery(archive, 'baton').state;
@@ -321,7 +396,7 @@ describe('Codex Bestiary & Telemetry Archive (src/sim/lore/codexArchive.ts)', ()
       expect(partial.bestiary.tiersTotal).toBe(BESTIARY_CATALOG_IDS.length * 3);
       expect(partial.bestiary.percentage).toBe(11.1);
       expect(partial.armaments.percentage).toBe(25);
-      expect(partial.telemetryLogs.percentage).toBe(50);
+      expect(partial.telemetryLogs.percentage).toBe(42.9);
       expect(partial.telemetryLogs.readCount).toBe(1);
 
       // Complete everything plus extra non-catalog entries

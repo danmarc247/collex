@@ -187,7 +187,7 @@ export class WorldTextLayer {
       slot = this.slots[this.cursor % this.slots.length];
       this.cursor = (this.cursor + 1) % this.slots.length;
     }
-    if (!slot || !slot.ctx) return;
+    if (!slot?.ctx) return;
 
     const { aspect } = drawTextToCanvas(slot.ctx, text, style, accentHex);
     slot.texture.needsUpdate = true;

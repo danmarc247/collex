@@ -36,6 +36,17 @@ export interface ResolvedInventoryState extends Omit<InventoryState, 'items' | '
   equipped: Record<(typeof ITEM_SLOTS)[number], ResolvedSavedItem | null>;
 }
 
+export const OUTPOST2_GATE_STATES = ['locked_zones', 'awaiting_exit_lore', 'authorized_open'] as const;
+export type Outpost2GateState = (typeof OUTPOST2_GATE_STATES)[number];
+
+export interface SectorProgressSave {
+  clearedZones: string[];
+  floorCheckpoints: Record<string, number>;
+  outpost2GateState: Outpost2GateState;
+  krollTransitAuthorized: boolean;
+  telemetrySealSigned: boolean;
+}
+
 export interface ExtendedSaveData extends SaveData {
   stash?: StashState;
   loadouts?: (LoadoutPreset | null)[];
@@ -43,6 +54,9 @@ export interface ExtendedSaveData extends SaveData {
   hubBounties?: HubBountiesState;
   telemetryWall?: HubTelemetryWall;
   rarityPacing?: RarityPacingState;
+  sectorProgress?: SectorProgressSave;
+  seenBeatIds?: string[];
+  unlockedLoreIds?: string[];
 }
 
 export interface ResolvedSaveData extends SaveData {
@@ -53,11 +67,22 @@ export interface ResolvedSaveData extends SaveData {
   hubBounties: HubBountiesState;
   telemetryWall: HubTelemetryWall;
   rarityPacing: RarityPacingState;
+  sectorProgress: SectorProgressSave;
+  seenBeatIds: string[];
+  unlockedLoreIds: string[];
 }
 
 export type SaveExtras = Pick<
   ExtendedSaveData,
-  'stash' | 'loadouts' | 'weaponRack' | 'hubBounties' | 'telemetryWall' | 'rarityPacing'
+  | 'stash'
+  | 'loadouts'
+  | 'weaponRack'
+  | 'hubBounties'
+  | 'telemetryWall'
+  | 'rarityPacing'
+  | 'sectorProgress'
+  | 'seenBeatIds'
+  | 'unlockedLoreIds'
 >;
 
 const Count = z.number().int().min(0);
@@ -191,6 +216,26 @@ const WeaponRackSaveSchema: z.ZodType<WeaponRackState> = z.unknown().transform((
   return parsed.data;
 });
 
+export function createDefaultSectorProgressSave(): SectorProgressSave {
+  return {
+    clearedZones: [],
+    floorCheckpoints: {},
+    outpost2GateState: 'locked_zones',
+    krollTransitAuthorized: false,
+    telemetrySealSigned: false,
+  };
+}
+
+export const SectorProgressSaveSchema: z.ZodType<SectorProgressSave> = z.object({
+  clearedZones: z.array(z.string().min(1)).default(() => []),
+  floorCheckpoints: z.record(z.string().min(1), z.number().int().min(0)).default(() => ({})),
+  outpost2GateState: z.enum(OUTPOST2_GATE_STATES).default('locked_zones'),
+  krollTransitAuthorized: z.boolean().default(false),
+  telemetrySealSigned: z.boolean().default(false),
+});
+
+const SaveIdListSchema = z.array(z.string().min(1));
+
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
 const MAX_LEVEL = 99;
@@ -219,6 +264,9 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     hubBounties: HubBountiesSchema.optional(),
     telemetryWall: HubTelemetryWallSchema.optional(),
     rarityPacing: RarityPacingSchema.optional(),
+    sectorProgress: SectorProgressSaveSchema.optional(),
+    seenBeatIds: SaveIdListSchema.optional(),
+    unlockedLoreIds: SaveIdListSchema.optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
@@ -270,6 +318,17 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     : createHubBountiesState(save.seed, 0);
   const telemetryWall = save.telemetryWall ? structuredClone(save.telemetryWall) : aggregateTelemetryWall({});
   const rarityPacing = save.rarityPacing ? structuredClone(save.rarityPacing) : createRarityPacingState();
+  const sectorProgress: SectorProgressSave = save.sectorProgress
+    ? {
+        clearedZones: [...save.sectorProgress.clearedZones],
+        floorCheckpoints: { ...save.sectorProgress.floorCheckpoints },
+        outpost2GateState: save.sectorProgress.outpost2GateState,
+        krollTransitAuthorized: save.sectorProgress.krollTransitAuthorized,
+        telemetrySealSigned: save.sectorProgress.telemetrySealSigned,
+      }
+    : createDefaultSectorProgressSave();
+  const seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
+  const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
 
   return {
     v: save.v,
@@ -282,6 +341,9 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     hubBounties,
     telemetryWall,
     rarityPacing,
+    sectorProgress,
+    seenBeatIds,
+    unlockedLoreIds,
   };
 }
 
@@ -316,6 +378,9 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (extras.hubBounties !== undefined) base.hubBounties = structuredClone(extras.hubBounties);
   if (extras.telemetryWall !== undefined) base.telemetryWall = structuredClone(extras.telemetryWall);
   if (extras.rarityPacing !== undefined) base.rarityPacing = structuredClone(extras.rarityPacing);
+  if (extras.sectorProgress !== undefined) base.sectorProgress = structuredClone(extras.sectorProgress);
+  if (extras.seenBeatIds !== undefined) base.seenBeatIds = [...extras.seenBeatIds];
+  if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = [...extras.unlockedLoreIds];
   return base;
 }
 

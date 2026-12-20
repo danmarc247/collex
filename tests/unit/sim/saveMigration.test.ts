@@ -20,6 +20,7 @@ import {
 } from '../../../src/sim/items/weaponRack';
 import { aggregateTelemetryWall, recordExtractionRun } from '../../../src/sim/npc/hubProgression';
 import {
+  createDefaultSectorProgressSave,
   DEFAULT_ITEM_GRANTED_SKILLS,
   DEFAULT_ITEM_LOCKED,
   parseSave,
@@ -28,6 +29,7 @@ import {
   SAVE_VERSION,
   type SavedItem,
   SavedItemWithDefaultsSchema,
+  SectorProgressSaveSchema,
   toSave,
 } from '../../../src/sim/save';
 import { createHubBountiesState, recordBountyProgress } from '../../../src/sim/systems/hubBounties';
@@ -64,6 +66,9 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(hydrated?.hubBounties).toEqual(createHubBountiesState(42, 0));
     expect(hydrated?.telemetryWall).toEqual(aggregateTelemetryWall({}));
     expect(hydrated?.rarityPacing).toEqual(createRarityPacingState());
+    expect(hydrated?.sectorProgress).toEqual(createDefaultSectorProgressSave());
+    expect(hydrated?.seenBeatIds).toEqual([]);
+    expect(hydrated?.unlockedLoreIds).toEqual([]);
     for (const item of hydrated?.inventory.items ?? []) {
       expect(item.locked).toBe(DEFAULT_ITEM_LOCKED);
       expect(item.grantedSkills).toEqual(DEFAULT_ITEM_GRANTED_SKILLS);
@@ -101,6 +106,15 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(hydrated?.hubBounties.seed).toBe(v2.seed);
     expect(hydrated?.telemetryWall.wingsCleared).toBe(0);
     expect(hydrated?.rarityPacing.maxUnlockedTier).toBe(2);
+    expect(hydrated?.sectorProgress).toEqual({
+      clearedZones: [],
+      floorCheckpoints: {},
+      outpost2GateState: 'locked_zones',
+      krollTransitAuthorized: false,
+      telemetrySealSigned: false,
+    });
+    expect(hydrated?.seenBeatIds).toEqual([]);
+    expect(hydrated?.unlockedLoreIds).toEqual([]);
   });
 
   test('item locked and grantedSkills default cleanly on legacy items including socketed gems', () => {
@@ -181,6 +195,16 @@ describe('save migration and backward-compatible Zod contracts', () => {
     const pityRes = recordDropForPity(rarityPacing.pity, 2, 3, true);
     rarityPacing = { ...rarityPacing, pity: pityRes.pity };
 
+    const sectorProgress = {
+      clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
+      floorCheckpoints: { corroded_noir: 3, subdeck_media: 3, cyanotype_vault: 2 },
+      outpost2GateState: 'awaiting_exit_lore' as const,
+      krollTransitAuthorized: true,
+      telemetrySealSigned: false,
+    };
+    const seenBeatIds = ['supervisor_sector01_briefing', 'merchant_arrival', 'gaffer_rig_calibration'];
+    const unlockedLoreIds = ['log-sector-01', 'log-sector-02', 'log-sector-05', 'log-sector-07'];
+
     const fullSave = toSave(sim, {
       stash,
       loadouts,
@@ -188,6 +212,9 @@ describe('save migration and backward-compatible Zod contracts', () => {
       hubBounties,
       telemetryWall,
       rarityPacing,
+      sectorProgress,
+      seenBeatIds,
+      unlockedLoreIds,
     });
 
     const json = JSON.parse(JSON.stringify(fullSave)) as unknown;
@@ -195,6 +222,7 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(parsed).not.toBeNull();
     expect(parsed).toEqual(fullSave);
     expect(StashDataSchema.safeParse(parsed?.stash).success).toBe(true);
+    expect(SectorProgressSaveSchema.safeParse(parsed?.sectorProgress).success).toBe(true);
 
     const hydrated = parseSaveWithDefaults(json);
     expect(hydrated).not.toBeNull();
@@ -215,6 +243,9 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(hydrated?.telemetryWall.fastestExtractionTicks).toBe(3900);
     expect(hydrated?.rarityPacing.maxUnlockedTier).toBe(3);
     expect(hydrated?.rarityPacing.bossMilestones.inst1_capstone).toBe(true);
+    expect(hydrated?.sectorProgress).toEqual(sectorProgress);
+    expect(hydrated?.seenBeatIds).toEqual(seenBeatIds);
+    expect(hydrated?.unlockedLoreIds).toEqual(unlockedLoreIds);
 
     // Ensure createSim restores cleanly from parsed extended save
     const restored = createSim({ seed: 77, scene: 'hub', save: parsed ?? undefined }) as SimInternal;
@@ -226,11 +257,15 @@ describe('save migration and backward-compatible Zod contracts', () => {
     const sim = makeTestSim(21);
     const base = JSON.parse(JSON.stringify(toSave(sim))) as Record<string, unknown>;
 
-    // Partial stash and weaponRack fill inner defaults
+    // Partial stash, weaponRack, and sectorProgress fill inner defaults
     const partial = parseSave({
       ...base,
       stash: { activeTab: 2 },
       weaponRack: { unlocked: { baton: true }, calibration: { baton: 3 } },
+      sectorProgress: {
+        clearedZones: ['corroded_noir'],
+        floorCheckpoints: { corroded_noir: 2 },
+      },
     });
     expect(partial).not.toBeNull();
     expect(partial?.stash?.activeTab).toBe(2);
@@ -239,6 +274,14 @@ describe('save migration and backward-compatible Zod contracts', () => {
     expect(partial?.weaponRack?.unlocked.halberd).toBe(false);
     expect(partial?.weaponRack?.calibration.baton).toBe(3);
     expect(partial?.weaponRack?.calibration.halberd).toBe(0);
+    expect(partial?.sectorProgress).toEqual({
+      clearedZones: ['corroded_noir'],
+      floorCheckpoints: { corroded_noir: 2 },
+      outpost2GateState: 'locked_zones',
+      krollTransitAuthorized: false,
+      telemetrySealSigned: false,
+    });
+    expect(SectorProgressSaveSchema.parse({})).toEqual(createDefaultSectorProgressSave());
 
     // Invalid item locked/grantedSkills
     const badLocked = structuredClone(base) as { inventory: { items: Record<string, unknown>[] } };
@@ -264,6 +307,10 @@ describe('save migration and backward-compatible Zod contracts', () => {
       }),
     ).toBeNull();
     expect(parseSave({ ...base, rarityPacing: { maxUnlockedTier: 9 } })).toBeNull();
+    expect(parseSave({ ...base, sectorProgress: { outpost2GateState: 'invalid_gate' } })).toBeNull();
+    expect(parseSave({ ...base, sectorProgress: { floorCheckpoints: { corroded_noir: -1 } } })).toBeNull();
+    expect(parseSave({ ...base, seenBeatIds: [''] })).toBeNull();
+    expect(parseSave({ ...base, unlockedLoreIds: [''] })).toBeNull();
     expect(
       parseSave({
         ...base,

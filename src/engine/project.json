@@ -2,12 +2,8 @@
   "name": "engine",
   "projectType": "library",
   "sourceRoot": "src/engine",
-  "tags": [
-    "layer:engine"
-  ],
-  "implicitDependencies": [
-    "sim"
-  ],
+  "tags": ["layer:engine"],
+  "implicitDependencies": ["sim"],
   "targets": {
     "lint": {
       "command": "npx biome check src/engine"
