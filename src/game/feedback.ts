@@ -16,7 +16,7 @@
  * | player death                 | 4        | 0.9   | crimson 0.5         |
  * | dodge                        | 0        | 0.04  | -                   |
  * | shot (player)                | 0        | 0.1   | -                   |
- * | propBreak                    | 0        | 0.12  | -                   |
+ * | propBreak                    | 1        | 0.14  | -                   |
  * | exitOpen                     | 0        | 0.2   | cyan 0.12           |
  *
  * Values combine by maximum within one frame. With reduced motion, shake and flash are zero
@@ -59,7 +59,7 @@ export const FEEDBACK = {
   playerDeath: row(4, 0.9, 0.5, 0xd1123f),
   dodge: row(0, 0.04),
   shot: row(0, 0.1),
-  propBreak: row(0, 0.12),
+  propBreak: row(1, 0.14),
   exitOpen: row(0, 0.2, 0.12, 0x18e0d0),
 } as const satisfies Record<string, FeedbackRow>;
 

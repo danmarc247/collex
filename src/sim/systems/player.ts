@@ -3,7 +3,7 @@ import type { Actions } from '../actions';
 import { linear } from '../curves';
 import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items/stats';
-import { Surface } from '../level/schema';
+import { type PropKind, Surface, Tile } from '../level/schema';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
 import { sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
 import {
@@ -42,13 +42,15 @@ import {
 } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt, splatArc } from './paint';
-import { damageProp, propsInArc } from './props';
+import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
 
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
 const STREAK_SPEED_CAP = 36;
 const DECEL_SCALE = LOCOMOTION_TUNING.decelSteps / PLAYER.decelSteps;
+const DODGE_SHATTER_PAD = 0.35;
+const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 const dir = { x: 0, z: 0 };
 
 /** Resolves floor paint into a player traction profile matching tuning and dry-stop rules. */
@@ -484,7 +486,8 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
 
   let mx = 0;
   let mz = 0;
-  if (P.state === 'dodge') {
+  const dodging = P.state === 'dodge';
+  if (dodging) {
     const i = P.stateSteps;
     const n = DODGE.steps;
     const d = (DODGE.distance * sim.p.dodgeScale * (2 * (n - i) - 1)) / (n * n);
@@ -510,9 +513,24 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     mz = vel.z * STEP_S;
   }
 
+  const bodyRadius = must(pe.get(Body)).radius;
+  if (dodging) {
+    const smashRadius = bodyRadius + DODGE_SHATTER_PAD;
+    breakPropsInRadius(sim, pos.x, pos.z, smashRadius, DODGE_SHATTER_EXCLUDE);
+    const stepDist = Math.hypot(mx, mz);
+    const subSteps = Math.max(1, Math.ceil(stepDist / smashRadius));
+    for (let s = 1; s <= subSteps; s++) {
+      const sx = pos.x + (mx * s) / subSteps;
+      const sz = pos.z + (mz * s) / subSteps;
+      const c = cellAt(sim.nav, sx, sz);
+      if (c < 0 || sim.level.tiles[c] === Tile.WALL) break;
+      breakPropsInRadius(sim, sx, sz, smashRadius, DODGE_SHATTER_EXCLUDE);
+    }
+  }
+
   const ox = pos.x;
   const oz = pos.z;
-  if (mx !== 0 || mz !== 0) moveCircle(sim.nav, pos, mx, mz, must(pe.get(Body)).radius);
+  if (mx !== 0 || mz !== 0) moveCircle(sim.nav, pos, mx, mz, bodyRadius);
   const moved = Math.hypot(pos.x - ox, pos.z - oz);
   P.speed = moved / STEP_S;
   if (P.state !== 'dodge' && moved < 1e-4 && (mx !== 0 || mz !== 0)) {

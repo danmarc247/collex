@@ -69,7 +69,7 @@ these files modified and no agent running, the work was interrupted: read the be
 
 **Antigravity lead, 20 Dec 2026, ~14:00: clean wrap-up on `main` (pushed to `origin/main`).**
 - **Owner-locked decisions & rules in Beads (`npx bd memories`):**
-  - **Campaign mode only ("The Legend to Come"):** 5 Sectors × 3 Zones + Finale (`wet_room_finale`); NEVER add dead Endless menu entries. Global rename `installment` → `sector` is complete (`c952b59`).
+  - **Campaign mode only ("The Legend to Come"):** 5 Sectors × 3 Zones + Finale (`wet_room_finale`); **NO endless mode** (never add dead Endless menus). **Hard Level 30 cap:** reaching Unit Level 30 stops leveling completely; after defeating the Finale Boss, players freeroam all 5 Sectors / 15 Zones at Level 30 (current endgame), and NPCs play their post-story conversations before switching to purely functional mode once exhausted (`owner-campaign-lv30-cap-and-post-story-freeroam`). Global rename `installment` → `sector` is complete (`c952b59`).
   - **Terminology (`docs/engineering/arpg-terminology-map.md`):** Never call them "classes" — use **Chassis Profiles** (`Vanguard Breacher`, `Arc Technician`, `Optic Marksman`, zero profile-specific items). Zero fantasy/medieval terms in player-facing copy.
   - **Pre-beta rename rule (`owner-pre-beta-rename-with-refactor-subagent`):** Rename variables/entities at will pre-beta, but ALWAYS run a refactoring double-check subagent afterward.
   - **Server/Client boundary (`owner-keep-server-client-boundary-clean`):** Stay offline-first, keep pure headless deterministic `src/sim/` strictly isolated from `src/game/` + `src/engine/`, and route new HUD/view reads through `src/game/contracts/` so a Last Epoch–style Hybrid Offline/Online transport stays pluggable later.

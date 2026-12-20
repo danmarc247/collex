@@ -417,8 +417,25 @@ export const PICKUP = {
 } as const;
 
 export const PROPS = {
-  hp: { crate: 8, barrel_red: 8, camera_post: 5, default: 16 } as Record<string, number>,
+  hp: {
+    crate: 1,
+    table: 1,
+    chair: 1,
+    office_chair: 1,
+    plywood_flat: 1,
+    locker: 1,
+    cart: 1,
+    cable_spool: 1,
+    barrel_red: 1,
+    telescreen: 1,
+    terminal: 1,
+    floodlight_stand: 1,
+    camera_post: 1,
+    default: 1,
+  } as Record<string, number>,
   crateScrip: [2, 6] as readonly [number, number],
+  furnitureScripChance: 0.25,
+  furnitureScrip: [2, 6] as readonly [number, number],
   explosionRadius: 3.5,
   explosionDamage: 40,
   cameraFriction: 8,

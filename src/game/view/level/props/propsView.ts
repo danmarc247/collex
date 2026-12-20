@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level, PropKind } from '../../../../sim/level/schema';
+import { DETAIL, PartKit } from '../kit/partKit';
 import { buildPropGeometry } from './propBuilders';
 
 export interface PropsPart {
@@ -40,6 +41,23 @@ export interface PropOverride {
 
 /** Metres added to a prop's bounding radius, so nothing pops at the screen edge. */
 const CULL_MARGIN = 1;
+const RUBBLE_OVERLAY_CAPACITY = 256;
+
+function buildRubbleOverlayGeometry(): THREE.BufferGeometry {
+  const k = new PartKit();
+  const chips: readonly [number, number, number, number, number, number, number, number, number, number][] = [
+    [0.44, 0.025, 0.09, -0.14, 0.0, 0.08, 0.35, 0.04, 0x6a4f30, DETAIL.PLYWOOD],
+    [0.36, 0.022, 0.08, 0.16, 0.0, -0.09, -0.6, -0.05, 0x9a7648, DETAIL.PLYWOOD],
+    [0.28, 0.03, 0.12, -0.04, 0.01, -0.18, 1.15, 0.06, 0x4a5058, DETAIL.RUST],
+    [0.22, 0.02, 0.1, 0.24, 0.0, 0.16, 0.85, -0.04, 0x24282d, DETAIL.NONE],
+    [0.18, 0.018, 0.14, -0.25, 0.0, -0.05, -1.35, 0.05, 0x55575a, DETAIL.NONE],
+    [0.32, 0.02, 0.07, 0.03, 0.01, 0.2, 2.1, 0.03, 0x3e3a34, DETAIL.PLYWOOD],
+  ];
+  for (const [w, h, d, x, y, z, yaw, tilt, color, detail] of chips) {
+    k.box(w, h, d, x, y, z, color, { roughness: 0.88, metalness: 0.15, detail, rot: [tilt, yaw, 0] });
+  }
+  return k.build();
+}
 
 /** One prop kind: its mesh and the level props it draws, in `level.props` order. */
 interface KindBatch {
@@ -118,6 +136,39 @@ export function createProps(
 
   let drawn = level.props.length;
 
+  const rubbleGeo = buildRubbleOverlayGeometry();
+  ownedGeos.push(rubbleGeo);
+  const rubbleOverlay = new THREE.InstancedMesh(rubbleGeo, material, RUBBLE_OVERLAY_CAPACITY);
+  rubbleOverlay.name = 'prop-rubble-overlay';
+  rubbleOverlay.castShadow = false;
+  rubbleOverlay.receiveShadow = true;
+  rubbleOverlay.frustumCulled = false;
+  rubbleOverlay.count = 0;
+  rubbleOverlay.visible = false;
+  rubbleOverlay.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  meshes.push(rubbleOverlay);
+  let rubbleWriteCursor = 0;
+  let rubbleCount = 0;
+
+  const stampRubble = (propIndex: number) => {
+    const p = level.props[propIndex];
+    if (!p) return;
+    const slot = rubbleWriteCursor;
+    rubbleWriteCursor = (rubbleWriteCursor + 1) % RUBBLE_OVERLAY_CAPACITY;
+    rubbleCount = Math.min(RUBBLE_OVERLAY_CAPACITY, rubbleCount + 1);
+    const yaw = (p.rot * Math.PI) / 2 + ((propIndex % 7) - 3) * 0.27;
+    const scaleXZ = 0.88 + (propIndex % 5) * 0.06;
+    q.setFromAxisAngle(up, yaw);
+    pos.set(p.x, 0.005, p.z);
+    one.set(scaleXZ, 1, scaleXZ);
+    m.compose(pos, q, one);
+    one.set(1, 1, 1);
+    rubbleOverlay.setMatrixAt(slot, m);
+    rubbleOverlay.count = rubbleCount;
+    rubbleOverlay.visible = rubbleCount > 0;
+    rubbleOverlay.instanceMatrix.needsUpdate = true;
+  };
+
   /** Writes the shown slots of a batch into its instance buffer, front-packed. */
   const write = (b: KindBatch) => {
     const out = b.mesh.instanceMatrix.array;
@@ -142,6 +193,7 @@ export function createProps(
       drawn--;
       write(b);
     }
+    stampRubble(index);
     return true;
   };
 

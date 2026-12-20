@@ -519,7 +519,7 @@ export const SOUNDS: Record<string, SoundDef> = {
     pitchVar: 0.08,
     reverb: 0.3,
     delay: 0.1,
-    maxPerFrame: 3,
+    maxPerFrame: 4,
   },
   propBreak_barrel: {
     layers: [
@@ -530,7 +530,7 @@ export const SOUNDS: Record<string, SoundDef> = {
     pitchVar: 0.06,
     reverb: 0.5,
     delay: 0.2,
-    maxPerFrame: 3,
+    maxPerFrame: 4,
   },
   propBreak_electronic: {
     layers: [
@@ -1179,10 +1179,36 @@ export function weaponClassOf(weapon: string): string | null {
   return null;
 }
 
+const PROP_MATERIALS: Readonly<Record<string, 'wood' | 'metal' | 'electronic'>> = {
+  crate: 'wood',
+  table: 'wood',
+  chair: 'wood',
+  office_chair: 'wood',
+  plywood_flat: 'wood',
+  locker: 'metal',
+  cart: 'metal',
+  cable_spool: 'metal',
+  barrel_red: 'metal',
+  telescreen: 'electronic',
+  terminal: 'electronic',
+  floodlight_stand: 'electronic',
+  camera_post: 'electronic',
+  barrel: 'metal',
+  dumpster: 'metal',
+  pipe: 'metal',
+  scaffold: 'metal',
+  ac_unit: 'metal',
+  vending: 'electronic',
+  booth: 'electronic',
+};
+
 /** Material of a breakable prop kind for its break sound. */
 export function propMaterial(kind: string): 'wood' | 'metal' | 'electronic' {
-  if (/barrel|dumpster|pipe|locker|cart|scaffold|ac_unit|floodlight|cable/.test(kind)) return 'metal';
-  if (/camera|telescreen|terminal|vending|booth/.test(kind)) return 'electronic';
+  const base = kind.split('#')[0] ?? kind;
+  const direct = PROP_MATERIALS[base];
+  if (direct) return direct;
+  if (/barrel|dumpster|pipe|locker|cart|scaffold|ac_unit|cable/.test(base)) return 'metal';
+  if (/camera|telescreen|terminal|floodlight|vending|booth/.test(base)) return 'electronic';
   return 'wood';
 }
 

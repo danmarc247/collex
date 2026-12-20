@@ -1,4 +1,5 @@
 import type { Entity } from 'koota';
+import type { PropKind } from '../level/schema';
 import { cellAt, invalidateFlow } from '../nav';
 import { Enemy, Position, PropEntity } from '../traits';
 import { PROPS } from '../tuning';
@@ -11,7 +12,7 @@ import { addFriction } from './rating';
 export function spawnProps(sim: SimInternal): void {
   sim.level.props.forEach((p, index) => {
     if (!p.breakable) return;
-    const hp = PROPS.hp[p.kind] ?? PROPS.hp.default ?? 16;
+    const hp = PROPS.hp[p.kind] ?? PROPS.hp.default ?? 1;
     sim.world.spawn(PropEntity({ index, kind: p.kind, hp }), Position({ x: p.x, z: p.z }));
   });
 }
@@ -56,7 +57,38 @@ export function breakProp(sim: SimInternal, e: Entity): void {
   } else if (pr.kind === 'camera_post') {
     addFriction(sim, PROPS.cameraFriction, 'camera');
     spawnDrops(sim, pos.x, pos.z, [{ what: 'redaction', amount: 1, tier: 0, item: null }]);
+  } else if (sim.rng.loot.chance(PROPS.furnitureScripChance)) {
+    const [lo, hi] = PROPS.furnitureScrip;
+    spawnDrops(sim, pos.x, pos.z, [{ what: 'scrip', amount: sim.rng.loot.int(lo, hi), tier: 0, item: null }]);
   }
+}
+
+/** Breaks matching breakable props within `radius` of (x, z) and returns the count broken. */
+export function breakPropsInRadius(
+  sim: SimInternal,
+  x: number,
+  z: number,
+  radius: number,
+  excludeKinds?: readonly PropKind[],
+): number {
+  if (radius < 0) return 0;
+  const r2 = radius * radius;
+  const targets: Entity[] = [];
+  for (const e of sim.world.query(PropEntity, Position)) {
+    const pr = must(e.get(PropEntity));
+    if ((excludeKinds as readonly string[] | undefined)?.includes(pr.kind)) continue;
+    const p = must(e.get(Position));
+    const dx = p.x - x;
+    const dz = p.z - z;
+    if (dx * dx + dz * dz <= r2) targets.push(e);
+  }
+  let broken = 0;
+  for (const e of targets) {
+    if (!sim.world.has(e) || !e.has(PropEntity)) continue;
+    breakProp(sim, e);
+    broken++;
+  }
+  return broken;
 }
 
 /** Props hit by a strike: within `range` of (x, z) and inside the arc (full width `arc`) around `angle`. */

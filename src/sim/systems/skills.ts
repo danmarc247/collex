@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
 import { Paint, type PaintId } from '../events';
 import { ITEM_SLOTS, type ItemSlot } from '../items/types';
-import { Tile } from '../level/schema';
+import { type PropKind, Tile } from '../level/schema';
 import { cellAt } from '../nav';
 import { sheetWeaponDamage } from '../sheetNumbers';
 import type { Sim } from '../sim';
@@ -10,11 +10,13 @@ import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
 import { splatArc, splatBlob } from './paint';
-import { damageProp, propsInArc } from './props';
+import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import type { ProvingAilment, ProvingTarget } from './provingBay';
 
 const STEP_S = 1 / 60;
 const SLOT_COUNT = 4;
+const DASH_SHATTER_PAD = 0.35;
+const DASH_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 
 /** Identifiers for Sector 1 item-granted active skills on the 1-2-3-4 hotbar. */
 export type SkillId =
@@ -792,6 +794,17 @@ function executeSkillActiveStep(
     const dx = Math.sin(angle) * speed * STEP_S;
     const dz = Math.cos(angle) * speed * STEP_S;
     const body = must(pe.get(Body));
+    const smashRadius = body.radius + DASH_SHATTER_PAD;
+    breakPropsInRadius(sim, pos.x, pos.z, smashRadius, DASH_SHATTER_EXCLUDE);
+    const stepDist = Math.hypot(dx, dz);
+    const subSteps = Math.max(1, Math.ceil(stepDist / smashRadius));
+    for (let st = 1; st <= subSteps; st++) {
+      const sx = pos.x + (dx * st) / subSteps;
+      const sz = pos.z + (dz * st) / subSteps;
+      const c = cellAt(sim.nav, sx, sz);
+      if (c < 0 || sim.level.tiles[c] === Tile.WALL) break;
+      breakPropsInRadius(sim, sx, sz, smashRadius, DASH_SHATTER_EXCLUDE);
+    }
     moveCircle(sim.nav, pos, dx, dz, body.radius);
     pe.set(Position, pos);
 

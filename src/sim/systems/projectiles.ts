@@ -17,10 +17,10 @@ function sourceOf(sim: SimInternal, id: number): Entity | null {
 }
 
 function breakables(sim: SimInternal) {
-  const out: { e: Entity; x: number; z: number }[] = [];
+  const out: { e: Entity; x: number; z: number; cell: number }[] = [];
   for (const e of sim.world.query(PropEntity, Position)) {
     const p = must(e.get(Position));
-    out.push({ e, x: p.x, z: p.z });
+    out.push({ e, x: p.x, z: p.z, cell: cellAt(sim.nav, p.x, p.z) });
   }
   return out;
 }
@@ -28,7 +28,7 @@ function breakables(sim: SimInternal) {
 /** Moves projectiles, resolves hits against walls, bodies and props. */
 export function projectileStep(sim: SimInternal): void {
   const pe = sim.player;
-  let props: { e: Entity; x: number; z: number }[] | null = null;
+  let props: { e: Entity; x: number; z: number; cell: number }[] | null = null;
   for (const e of sim.world.query(Projectile, Position, Velocity)) {
     if (!sim.world.has(e)) continue;
     const pr = must(e.get(Projectile));
@@ -74,11 +74,20 @@ export function projectileStep(sim: SimInternal): void {
         break;
       }
       if (pr.fromPlayer) {
-        // Breakable props in reach take the hit.
+        // Breakable props in reach (or occupying this blocked cell) take the hit;
+        // piercing rounds shatter them without stopping or spending pierce.
         if (!props) props = breakables(sim);
+        const piercing = (ex?.pierce ?? 0) > 0;
         for (const q of props) {
-          if (Math.hypot(q.x - pos.x, q.z - pos.z) <= PROPS.hitRadius + pr.radius && sim.world.has(q.e)) {
+          if (!sim.world.has(q.e) || ex?.hits.includes(q.e)) continue;
+          const inReach = Math.hypot(q.x - pos.x, q.z - pos.z) <= PROPS.hitRadius + pr.radius;
+          const sameBlockedCell = sim.nav.walk[c] !== 1 && q.cell === c;
+          if (inReach || sameBlockedCell) {
             damageProp(sim, q.e, pr.damage);
+            if (piercing) {
+              ex?.hits.push(q.e);
+              continue;
+            }
             dead = true;
             break;
           }
