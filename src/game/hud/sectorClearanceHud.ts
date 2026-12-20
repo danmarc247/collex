@@ -8,7 +8,7 @@
  *    and extraction gate unlock badge when `exitGateUnlocked === true`.
  *  - `createSector1OverviewChecklist(root?)`: Sector 01 3-zone clearance checklist
  *    (`corroded_noir`, `subdeck_media`, `cyanotype_vault`), summary counter,
- *    and Outpost II lock badge listing remaining uncleared zones until unlocked.
+ *    and Outpost II lock badge (zone lock, pre-exit Kroll transit authorization gate, and unlocked states).
  *
  * Pure HUD view: never reads or mutates ECS, save, or simulation state directly.
  */
@@ -38,6 +38,8 @@ export interface Sector1OverviewZoneEntry {
   readonly localBossDefeated?: boolean;
 }
 
+export type Outpost2GateState = 'locked_zones' | 'awaiting_exit_lore' | 'authorized_open';
+
 export interface Sector1OverviewSnapshot {
   readonly zones?: readonly Sector1OverviewZoneEntry[];
   readonly clearedCount?: number;
@@ -45,6 +47,8 @@ export interface Sector1OverviewSnapshot {
   readonly remainingZoneIds?: readonly string[];
   readonly canAccessOutpost2?: boolean;
   readonly outpost2Unlocked?: boolean;
+  readonly outpost2GateState?: Outpost2GateState;
+  readonly outpost2BlockPrompt?: string;
 }
 
 export interface FloorDescentHudState {
@@ -413,6 +417,17 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.4;
+}
+.s1o-outpost-gate.is-awaiting-exit-lore {
+  background: #141108;
+  color: #ffb347;
+  border: 1px solid #ffb347;
+  border-left: 3px solid #18e0d0;
+  font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.s1o-outpost-gate.is-awaiting-exit-lore .s1o-outpost-remaining {
+  color: #18e0d0;
 }
 .s1o-outpost-gate.is-unlocked {
   background: #18e0d0;
@@ -870,6 +885,8 @@ function normalizeOverview(overview: Sector1OverviewSnapshot): {
   readonly totalCount: number;
   readonly remainingZoneIds: readonly string[];
   readonly unlocked: boolean;
+  readonly gateState: Outpost2GateState | undefined;
+  readonly blockPrompt: string | null;
 } {
   const byId = new Map<string, Sector1OverviewZoneEntry>();
   for (const entry of overview.zones ?? []) {
@@ -909,14 +926,30 @@ function normalizeOverview(overview: Sector1OverviewSnapshot): {
       ? [...overview.remainingZoneIds]
       : zones.filter((z) => z.status !== 'cleared').map((z) => z.id);
 
-  const unlocked =
-    typeof overview.canAccessOutpost2 === 'boolean'
-      ? overview.canAccessOutpost2
-      : typeof overview.outpost2Unlocked === 'boolean'
-        ? overview.outpost2Unlocked
-        : remainingZoneIds.length === 0 && clearedCount >= totalCount;
+  const gateState: Outpost2GateState | undefined =
+    overview.outpost2GateState === 'locked_zones' ||
+    overview.outpost2GateState === 'awaiting_exit_lore' ||
+    overview.outpost2GateState === 'authorized_open'
+      ? overview.outpost2GateState
+      : undefined;
 
-  return { zones, clearedCount, totalCount, remainingZoneIds, unlocked };
+  const blockPrompt =
+    typeof overview.outpost2BlockPrompt === 'string' && overview.outpost2BlockPrompt.trim().length > 0
+      ? overview.outpost2BlockPrompt.trim()
+      : null;
+
+  const unlocked =
+    gateState === 'authorized_open'
+      ? true
+      : gateState === 'locked_zones' || gateState === 'awaiting_exit_lore'
+        ? false
+        : typeof overview.canAccessOutpost2 === 'boolean'
+          ? overview.canAccessOutpost2
+          : typeof overview.outpost2Unlocked === 'boolean'
+            ? overview.outpost2Unlocked
+            : remainingZoneIds.length === 0 && clearedCount >= totalCount;
+
+  return { zones, clearedCount, totalCount, remainingZoneIds, unlocked, gateState, blockPrompt };
 }
 
 /**
@@ -998,6 +1031,7 @@ export function createSector1OverviewChecklist(root?: HTMLElement | null): Secto
       class: 's1o-outpost-gate',
       'data-testid': 'sector1-outpost2-badge',
       'data-locked': 'true',
+      'data-gate-state': 'locked_zones',
     },
     outpostStatusEl,
     outpostRemainingEl,
@@ -1058,11 +1092,30 @@ export function createSector1OverviewChecklist(root?: HTMLElement | null): Secto
       toggleClass(ref.row, 'is-uncleared', zone.status === 'uncleared');
     }
 
-    toggleClass(outpostGateEl, 'is-unlocked', normalized.unlocked);
-    setAttr(outpostGateEl, 'data-locked', normalized.unlocked ? 'false' : 'true');
+    const isAwaitingExitLore = normalized.gateState === 'awaiting_exit_lore';
+    const isAuthorizedOpen = normalized.gateState === 'authorized_open';
 
-    if (normalized.unlocked) {
-      setText(outpostStatusEl, 'OUTPOST II: UNLOCKED');
+    toggleClass(outpostGateEl, 'is-unlocked', normalized.unlocked);
+    toggleClass(outpostGateEl, 'is-awaiting-exit-lore', isAwaitingExitLore);
+    setAttr(outpostGateEl, 'data-locked', normalized.unlocked ? 'false' : 'true');
+    setAttr(
+      outpostGateEl,
+      'data-gate-state',
+      normalized.gateState ?? (normalized.unlocked ? 'authorized_open' : 'locked_zones'),
+    );
+    setAttr(outpostGateEl, 'title', normalized.blockPrompt);
+
+    if (isAwaitingExitLore) {
+      setText(outpostStatusEl, 'OUTPOST II: AWAITING KROLL TRANSIT AUTHORIZATION [!]');
+      setText(
+        outpostRemainingEl,
+        normalized.blockPrompt ?? 'ALL ZONES CLEARED — SPEAK WITH VESPER KROLL TO AUTHORIZE TRANSIT',
+      );
+    } else if (normalized.unlocked) {
+      setText(
+        outpostStatusEl,
+        isAuthorizedOpen ? 'OUTPOST II: TRANSIT AUTHORIZED — READY' : 'OUTPOST II: UNLOCKED',
+      );
       setText(outpostRemainingEl, 'ALL ZONES CLEARED — TRANSIT AUTHORIZED');
     } else {
       const remainingDisplay = normalized.remainingZoneIds.map(
@@ -1073,7 +1126,7 @@ export function createSector1OverviewChecklist(root?: HTMLElement | null): Secto
         outpostRemainingEl,
         remainingDisplay.length > 0
           ? `REMAINING: ${remainingDisplay.join(', ')}`
-          : 'REMAINING: CLEAR ALL ZONES TO UNLOCK',
+          : (normalized.blockPrompt ?? 'REMAINING: CLEAR ALL ZONES TO UNLOCK'),
       );
     }
   }

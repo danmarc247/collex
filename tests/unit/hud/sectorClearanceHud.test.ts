@@ -602,4 +602,83 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
 
     hud.dispose();
   });
+
+  test('renders Outpost II gate state transitions: locked_zones -> awaiting_exit_lore -> authorized_open', () => {
+    const { body } = installDom();
+    const checklist = createSector1OverviewChecklist(body as unknown as HTMLElement);
+    const el = checklist.el as unknown as StubElement;
+
+    const outpostBadge = () => el.querySelector('[data-testid=sector1-outpost2-badge]');
+    const outpostStatus = () => el.querySelector('[data-testid=sector1-outpost2-status]')?.textContent;
+    const outpostRemaining = () => el.querySelector('[data-testid=sector1-outpost2-remaining]')?.textContent;
+
+    // 1. locked_zones: 2 / 3 cleared, 1 remaining.
+    checklist.update({
+      zones: [
+        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
+        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
+        { id: 'cyanotype_vault', status: 'uncleared', bossDefeated: false },
+      ],
+      clearedCount: 2,
+      totalCount: 3,
+      remainingZoneIds: ['cyanotype_vault'],
+      canAccessOutpost2: false,
+      outpost2GateState: 'locked_zones',
+    });
+
+    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
+    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('locked_zones');
+    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(false);
+    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(false);
+    expect(outpostStatus()).toBe('OUTPOST II: LOCKED');
+    expect(outpostRemaining()).toContain('cyanotype_vault');
+
+    // 2. awaiting_exit_lore: all 3 zones cleared, awaiting Kroll transit authorization.
+    const blockPrompt = 'REPORT TO VESPER KROLL // ARCHIVE CONSOLE FOR TRANSIT CLEARANCE';
+    checklist.update({
+      zones: [
+        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
+        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
+        { id: 'cyanotype_vault', status: 'cleared', bossDefeated: true },
+      ],
+      clearedCount: 3,
+      totalCount: 3,
+      remainingZoneIds: [],
+      canAccessOutpost2: false,
+      outpost2GateState: 'awaiting_exit_lore',
+      outpost2BlockPrompt: blockPrompt,
+    });
+
+    expect(outpostBadge()?.getAttribute('data-locked')).toBe('true');
+    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('awaiting_exit_lore');
+    expect(outpostBadge()?.getAttribute('title')).toBe(blockPrompt);
+    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(false);
+    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(true);
+    expect(outpostStatus()).toBe('OUTPOST II: AWAITING KROLL TRANSIT AUTHORIZATION [!]');
+    expect(outpostRemaining()).toBe(blockPrompt);
+
+    // 3. authorized_open: transit authorized by Kroll -> unlocked & ready.
+    checklist.update({
+      zones: [
+        { id: 'corroded_noir', status: 'cleared', bossDefeated: true },
+        { id: 'subdeck_media', status: 'cleared', bossDefeated: true },
+        { id: 'cyanotype_vault', status: 'cleared', bossDefeated: true },
+      ],
+      clearedCount: 3,
+      totalCount: 3,
+      remainingZoneIds: [],
+      canAccessOutpost2: true,
+      outpost2GateState: 'authorized_open',
+    });
+
+    expect(outpostBadge()?.getAttribute('data-locked')).toBe('false');
+    expect(outpostBadge()?.getAttribute('data-gate-state')).toBe('authorized_open');
+    expect(outpostBadge()?.hasAttribute('title')).toBe(false);
+    expect(outpostBadge()?.classList.contains('is-unlocked')).toBe(true);
+    expect(outpostBadge()?.classList.contains('is-awaiting-exit-lore')).toBe(false);
+    expect(outpostStatus()).toBe('OUTPOST II: TRANSIT AUTHORIZED — READY');
+    expect(outpostRemaining()).toBe('ALL ZONES CLEARED — TRANSIT AUTHORIZED');
+
+    checklist.dispose();
+  });
 });
