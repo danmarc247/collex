@@ -339,3 +339,131 @@ Sodium Sanctuary runs forty degrees hotter than this bay. Expect slag vents, cru
     Drop the safety pins. I am heading down. #speaker:k04 #line:hub_kroll_all_zones_clear_012
     Lift armed, K-04. Outpost II transit authorized. Try not to melt your boots on arrival. #speaker:kroll #line:hub_kroll_all_zones_clear_013
 - -> DONE
+
+=== hub_pell_arrival ===
+Pell Hargreave wipes boiler condensation off a fresh 63.7 °C thermal canister and checks the bayonet latch on your forearm rig. #speaker:stage #mood:hush #line:hub_pell_arrival_001
+Shift Cycle One, Unit K-04. Standard ration and gasket issue before you drop into Corroded Noir. #speaker:merchant #line:hub_pell_arrival_002
+Caustic condensate down there eats untreated rubber seals inside twenty minutes. Keep spare canisters clipped to your belt. #speaker:merchant #line:hub_pell_arrival_003
+* [Draw first ration canister #line:hub_pell_arrival_004]
+    Issue the first thermal canister and spare seal ring. #speaker:k04 #line:hub_pell_arrival_005
+    ~ bump(trust_merchant, 1)
+    ~ learn(1)
+    Sixty-three point seven degrees, per Logistics spec. Keeps finger tremor down when the alley pumps surge. #speaker:merchant #line:hub_pell_arrival_006
+* [Check requisition ledger #line:hub_pell_arrival_007]
+    What hardware is cleared on my patrol requisition? #speaker:k04 #line:hub_pell_arrival_008
+    ~ learn(1)
+    Starter chassis kit, standard scrip counter, and field stims. Bring back intact copper relay coils and I can expand your rack. #speaker:merchant #line:hub_pell_arrival_009
+* [Acknowledge #line:hub_pell_arrival_010]
+    Gaskets sealed. Moving to the gate. #speaker:k04 #line:hub_pell_arrival_011
+    Watch your footing on wet iron plating, Unit. Requisition lock stays open whenever you make it back. #speaker:merchant #line:hub_pell_arrival_012
+- -> DONE
+
+=== hub_maren_arrival ===
+Dr. Maren Solis swings the 400-nanometre collimator arm over the steel bench and aligns its cyan ring across your factory-fresh visor. #speaker:stage #mood:hush #line:hub_maren_arrival_001
+Baseline optical check before Shift Cycle One deployment, Unit K-04. Your quartz lens has zero field pitting so far. #speaker:solis #line:hub_maren_arrival_002
+Do not stare straight into pulsing sodium arc-faults inside Corroded Noir. Unfiltered glare burns ghost lines across the rangefinder. #speaker:solis #line:hub_maren_arrival_003
+* [Hold steady for baseline scan #line:hub_maren_arrival_004]
+    Run the baseline collimator sweep. #speaker:k04 #line:hub_maren_arrival_005
+    ~ bump(trust_solis, 1)
+    ~ learn(1)
+    Zero-point reticle drift confirmed at zero-point-zero-zero milliradians. Your optics are locked to factory spec. #speaker:solis #line:hub_maren_arrival_006
+* [Check ceramic seal tolerance #line:hub_maren_arrival_007]
+    Verify the collar and pauldron seals before I deploy. #speaker:k04 #line:hub_maren_arrival_008
+    ~ learn(1)
+    Ceramic plating sits flush within two hundredths of a millimetre. Keep caustic slurry off the hinge seams and it will hold. #speaker:solis #line:hub_maren_arrival_009
+* [Clear the bench #line:hub_maren_arrival_010]
+    Visor reads nominal. Clearing the bench. #speaker:k04 #line:hub_maren_arrival_011
+    Good hunting in the alleys, Unit. Bring your helmet back under the lamp if the mist clouds your rangefinder. #speaker:solis #line:hub_maren_arrival_012
+- -> DONE
+
+=== hub_pell_subdeck_clear ===
+Pell turns an unspent brass cartridge shell under the counter lamp, squinting at the stamped bore gauge on its rim. #speaker:stage #line:hub_pell_subdeck_clear_001
+Deck-05 Sovereign is down, and Sub-Deck Media is clear. Funny detail on the salvage you hauled up, though. #speaker:merchant #line:hub_pell_subdeck_clear_002
+These sealed ammo crates bear your exact K-04 caliber stamp dated three weeks prior to your transfer, and Retention never logged the manifest. #speaker:merchant #line:hub_pell_subdeck_clear_003
+* [Draw chemical glove liners #line:hub_pell_subdeck_clear_004]
+    Issue the heavy glove liners before I enter the next bulkhead. #speaker:k04 #line:hub_pell_subdeck_clear_005
+    ~ bump(trust_merchant, 1)
+    ~ learn(1)
+    Smart move. The last locked wing is the Cyanotype Vault, and its reagent brine strips bare polymer off your knuckles. #speaker:merchant #line:hub_pell_subdeck_clear_006
+* [Inspect the crate stamp #line:hub_pell_subdeck_clear_007]
+    Why were my caliber crates staged in Sub-Deck Media weeks ago? #speaker:k04 #line:hub_pell_subdeck_clear_008
+    ~ learn(2)
+    Not a clue, Unit. Logistics routes crates on automated batch numbers, and nobody upstairs answers manifest queries anymore. #speaker:merchant #line:hub_pell_subdeck_clear_009
+* [Return to the bay #line:hub_pell_subdeck_clear_010]
+    Log the salvage and keep the counter open. #speaker:k04 #line:hub_pell_subdeck_clear_011
+    Done. Watch the brine depth inside the Cyanotype Vault; flooded grates hide sharp steel seams. #speaker:merchant #line:hub_pell_subdeck_clear_012
+- -> DONE
+
+=== hub_maren_subdeck_clear ===
+Dr. Maren Solis hooks an oscilloscope probe to your helmet crest and studies a jagged 120-hertz trace across the bench monitor. #speaker:stage #mood:hush #line:hub_maren_subdeck_clear_001
+Sub-Deck Media cleared, though Deck-05 Sovereign left harmonic jitter across your audio pickup and telemetry buffer. #speaker:solis #line:hub_maren_subdeck_clear_002
+If your next drop is the Cyanotype Vault, standard 400-nanometre rangefinders scatter badly against potassium ferricyanide brine. #speaker:solis #line:hub_maren_subdeck_clear_003
+* [Apply anti-halide coat #line:hub_maren_subdeck_clear_004]
+    Coat the outer quartz lens for Prussian-blue vault reflection. #speaker:k04 #line:hub_maren_subdeck_clear_005
+    ~ bump(trust_solis, 2)
+    ~ learn(1)
+    Anti-halide film cured. Your reticle will hold contrast even when the brine-plated archive walls absorb ambient sodium glare. #speaker:solis #line:hub_maren_subdeck_clear_006
+* [Ask about the jitter #line:hub_maren_subdeck_clear_007]
+    What caused the 120-hertz carrier spike in Sub-Deck Media? #speaker:k04 #line:hub_maren_subdeck_clear_008
+    ~ learn(2)
+    Standing feedback off the Sovereign's emitter array—almost like the sub-deck intercoms were tuned to your helmet frequency in advance. #speaker:solis #line:hub_maren_subdeck_clear_009
+* [Seal and deploy #line:hub_maren_subdeck_clear_010]
+    Damp the noise and clear my visor. #speaker:k04 #line:hub_maren_subdeck_clear_011
+    Filter locked, K-04. Keep your shutter tight once you cross into the reagent vault. #speaker:solis #line:hub_maren_subdeck_clear_012
+- -> DONE
+
+=== hub_kroll_subdeck_clear ===
+Vesper Kroll throws the second brass patch-bay toggle, shifting Sub-Deck Media's indicator lamp to steady green beside Corroded Noir. #speaker:stage #sfx:click #line:hub_kroll_subdeck_clear_001
+Two of three Sector One wings cleared, Unit K-04. Deck-05 Sovereign is neutralized on the central bus. #speaker:kroll #line:hub_kroll_subdeck_clear_002
+During your sweep, the Sub-Deck intercom trunks were looping your own encrypted helmet carrier wave straight back into the corridor. #speaker:kroll #line:hub_kroll_subdeck_clear_003
+* [Upload Cyanotype coordinates #line:hub_kroll_subdeck_clear_004]
+    Route the Cyanotype Vault coordinates to my visor. #speaker:k04 #line:hub_kroll_subdeck_clear_005
+    ~ bump(trust_kroll, 1)
+    ~ learn(1)
+    Coordinates uploaded. Thirty-year etched-steel structural plates sit behind those brine locks—clear the Prussian Architect and Outpost II unlocks. #speaker:kroll #line:hub_kroll_subdeck_clear_006
+* [Query carrier loop #line:hub_kroll_subdeck_clear_007]
+    Why were Sub-Deck trunks echoing my helmet carrier wave? #speaker:k04 #line:hub_kroll_subdeck_clear_008
+    ~ bump(trust_kroll, 2)
+    ~ learn(2)
+    Central routes diagnostic reflections through dead copper lines, or someone pre-loaded your patrol signature into the archive relay. #speaker:kroll #line:hub_kroll_subdeck_clear_009
+* [Move to the lock #line:hub_kroll_subdeck_clear_010]
+    One wing left. Moving to the vault bulkhead. #speaker:k04 #line:hub_kroll_subdeck_clear_011
+    Keep your beacon live, K-04. Clear the Cyanotype Vault and report back here for Outpost II transit sign-off. #speaker:kroll #line:hub_kroll_subdeck_clear_012
+- -> DONE
+
+=== hub_pell_cyanotype_clear ===
+Pell scrapes crusty Prussian-blue salt off your heel plating with a flat steel spatula and tosses a ring of orange silicone gaskets onto the counter. #speaker:stage #line:hub_pell_cyanotype_clear_001
+Cyanotype Vault cleared, and your boots look like they walked through a chemical boiler. #speaker:merchant #line:hub_pell_cyanotype_clear_002
+Outpost II down the freight shaft runs forty degrees hotter than this bay. Let me swap your salt-rotted rubber for high-temp silicone seals. #speaker:merchant #line:hub_pell_cyanotype_clear_003
+* [Install thermal gaskets #line:hub_pell_cyanotype_clear_004]
+    Swap the seals and log my departure stock. #speaker:k04 #line:hub_pell_cyanotype_clear_005
+    ~ bump(trust_merchant, 2)
+    ~ learn(1)
+    Silicone rings seated around every collar flange. My requisition manifest is stamped clear for Sodium Sanctuary descent. #speaker:merchant #line:hub_pell_cyanotype_clear_006
+* [Ask about Sodium Sanctuary #line:hub_pell_cyanotype_clear_007]
+    What supply shortages should I expect in Outpost II? #speaker:k04 #line:hub_pell_cyanotype_clear_008
+    ~ learn(1)
+    Coolant cartridges and clean water. The Foundry quartermaster runs a tight ledger—bring scrip and keep your canister seals tight. #speaker:merchant #line:hub_pell_cyanotype_clear_009
+* [Clear the counter #line:hub_pell_cyanotype_clear_010]
+    Manifest noted. Heading to Kroll's console. #speaker:k04 #line:hub_pell_cyanotype_clear_011
+    Do not burn your knuckles on the lift rails, K-04. Good luck down in the heat. #speaker:merchant #line:hub_pell_cyanotype_clear_012
+- -> DONE
+
+=== hub_outpost2_telemetry_seal ===
+Three green verification indicators lock across the Gate Manifest Console as Kroll slides a brass checksum key into the lift interlock slot. #speaker:stage #sfx:clank #line:hub_outpost2_telemetry_seal_001
+Final Outpost-04 departure telemetry seal, Unit K-04. Checksum verified by Vesper Kroll, optic prism sealed by Dr. Maren Solis, thermal gaskets signed by Pell Hargreave. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
+Notice the bulkhead chronometer above the shaft door still holds steady at 04:04, even as the uplink bus acknowledges our packet without reply. #speaker:kroll #line:hub_outpost2_telemetry_seal_003
+* [Commit telemetry seal #line:hub_outpost2_telemetry_seal_004]
+    Commit the departure checksum and unlatch the Sector Two lift. #speaker:k04 #line:hub_outpost2_telemetry_seal_005
+    ~ bump(trust_kroll, 2)
+    ~ learn(2)
+    Telemetry seal committed to Archive Log 06. Hydraulic pins retracted—Outpost II, Sodium Sanctuary, is authorized open. #speaker:kroll #line:hub_outpost2_telemetry_seal_006
+* [Log chronometer anomaly #line:hub_outpost2_telemetry_seal_007]
+    Record the frozen 04:04 bulkhead clock on the exit manifest. #speaker:k04 #line:hub_outpost2_telemetry_seal_008
+    ~ bump(trust_kroll, 2)
+    ~ learn(3)
+    Logged in permanent ink on my private ledger. Lift seal verified. Outpost II — Sodium Sanctuary is open. #speaker:kroll #line:hub_outpost2_telemetry_seal_009
+* [Step onto the lift #line:hub_outpost2_telemetry_seal_010]
+    All seals green. Opening the freight shaft. #speaker:k04 #line:hub_outpost2_telemetry_seal_011
+    Lift seal verified. Outpost II — Sodium Sanctuary is open. Watch the slag vents at the bottom of the drop, K-04. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
+- -> DONE

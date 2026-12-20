@@ -161,7 +161,7 @@
 -> DONE
 
 // ---------------------------------------------------------------------------
-// OPTICS & RIGGING TECH (Marguerite Okonkwo-Bell, arc-shield goggles indoors).
+// OPTICS & RIGGING TECH (Dr. Maren Solis, arc-shield goggles indoors).
 // ---------------------------------------------------------------------------
 === greet_gaffer
 {
@@ -300,7 +300,7 @@
 -> DONE
 
 // ---------------------------------------------------------------------------
-// RECORDS & COMPLIANCE OFFICER (Philippa Marrow, Continuity archives).
+// RECORDS & COMPLIANCE OFFICER (Vesper Kroll, Continuity archives).
 // ---------------------------------------------------------------------------
 === greet_supervisor
 {

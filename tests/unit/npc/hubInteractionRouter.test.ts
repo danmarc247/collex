@@ -30,8 +30,8 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     });
   });
 
-  test('ACT1_OPERATOR_BEATS defines all 11 expected reactive beats with unique ids', () => {
-    expect(ACT1_OPERATOR_BEATS).toHaveLength(11);
+  test('ACT1_OPERATOR_BEATS defines all 15 expected reactive beats with unique ids', () => {
+    expect(ACT1_OPERATOR_BEATS).toHaveLength(15);
 
     const ids = ACT1_OPERATOR_BEATS.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -42,9 +42,24 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
       expect(beat.inkKnot.trim().length).toBeGreaterThan(0);
     }
 
-    expect(byOp.get('merchant')).toBe(4);
-    expect(byOp.get('gaffer')).toBe(3);
-    expect(byOp.get('supervisor')).toBe(4);
+    expect(byOp.get('merchant')).toBe(5);
+    expect(byOp.get('gaffer')).toBe(5);
+    expect(byOp.get('supervisor')).toBe(5);
+  });
+
+  test('every beat.inkKnot in ACT1_OPERATOR_BEATS exists as a knot in story/act1.ink', () => {
+    const act1Path = join(import.meta.dirname, '../../../story/act1.ink');
+    const act1Source = readFileSync(act1Path, 'utf8');
+    const declaredKnots = new Set<string>();
+    for (const match of act1Source.matchAll(/^===\s+([A-Za-z0-9_]+)(?:\s+===)?\s*$/gm)) {
+      if (match[1]) declaredKnots.add(match[1]);
+    }
+
+    for (const beat of ACT1_OPERATOR_BEATS) {
+      expect(declaredKnots.has(beat.inkKnot), `Missing knot === ${beat.inkKnot} === in story/act1.ink`).toBe(
+        true,
+      );
+    }
   });
 
   test('initial arrival returns each operator initial beat and lights all three beacons', () => {
@@ -55,8 +70,11 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     const supervisorBeat = getNextUnreadBeat('supervisor', progress);
 
     expect(merchantBeat?.id).toBe('merchant_arrival');
+    expect(merchantBeat?.inkKnot).toBe('hub_pell_arrival');
     expect(gafferBeat?.id).toBe('gaffer_rig_calibration');
+    expect(gafferBeat?.inkKnot).toBe('hub_maren_arrival');
     expect(supervisorBeat?.id).toBe('supervisor_sector01_briefing');
+    expect(supervisorBeat?.inkKnot).toBe('ch01_kroll_briefing');
 
     expect(getOperatorBeaconStates(progress)).toEqual({
       merchant: { hasUnread: true, unreadCount: 1, nextBeatId: 'merchant_arrival' },
@@ -149,7 +167,7 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     expect(getNextUnreadBeat('merchant', step3)?.id).toBe('merchant_post_first_death');
   });
 
-  test('supervisor Outpost II authorization beat requires all 3 Act I zones cleared', () => {
+  test('supervisor Outpost II authorization and telemetry seal beats require all 3 Act I zones cleared', () => {
     const seenEarlier = [
       'supervisor_sector01_briefing',
       'supervisor_post_corroded_noir',
@@ -175,12 +193,19 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     expect(getNextUnreadBeat('supervisor', allThreeZones)?.id).toBe('supervisor_outpost2_authorization');
     expect(getOperatorBeaconStates(allThreeZones).supervisor).toEqual({
       hasUnread: true,
-      unreadCount: 1,
+      unreadCount: 2,
       nextBeatId: 'supervisor_outpost2_authorization',
     });
+
+    const afterAuth = makeProgress({
+      seenBeatIds: [...seenEarlier, 'supervisor_outpost2_authorization'],
+      clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
+    });
+    expect(getNextUnreadBeat('supervisor', afterAuth)?.id).toBe('supervisor_outpost2_telemetry_seal');
+    expect(getNextUnreadBeat('supervisor', afterAuth)?.inkKnot).toBe('hub_outpost2_telemetry_seal');
   });
 
-  test('full Act I progression exhausts all 11 beats deterministically across zones and death', () => {
+  test('full Act I progression exhausts all 15 beats deterministically across zones and death', () => {
     const seen = new Set<string>();
     const cleared = new Set<string>();
     let deaths = 0;
@@ -214,20 +239,23 @@ describe('Hub NPC Interaction Router (Outpost-04 Act I)', () => {
     // 3. Zone 1: corroded_noir
     cleared.add('corroded_noir');
     expect(drainOperator('merchant')).toEqual(['merchant_post_corroded_noir']);
-    expect(drainOperator('gaffer')).toEqual(['gaffer_post_corroded_noir']);
+    expect(drainOperator('gaffer')).toEqual(['gaffer_pauldron_calibration', 'gaffer_post_corroded_noir']);
     expect(drainOperator('supervisor')).toEqual(['supervisor_post_corroded_noir']);
 
     // 4. Zone 2: subdeck_media
     cleared.add('subdeck_media');
     expect(drainOperator('merchant')).toEqual(['merchant_post_subdeck_media']);
-    expect(drainOperator('gaffer')).toEqual([]);
+    expect(drainOperator('gaffer')).toEqual(['gaffer_post_subdeck_media']);
     expect(drainOperator('supervisor')).toEqual(['supervisor_post_subdeck_media']);
 
     // 5. Zone 3: cyanotype_vault
     cleared.add('cyanotype_vault');
-    expect(drainOperator('merchant')).toEqual([]);
+    expect(drainOperator('merchant')).toEqual(['merchant_post_cyanotype_vault']);
     expect(drainOperator('gaffer')).toEqual(['gaffer_post_cyanotype_vault']);
-    expect(drainOperator('supervisor')).toEqual(['supervisor_outpost2_authorization']);
+    expect(drainOperator('supervisor')).toEqual([
+      'supervisor_outpost2_authorization',
+      'supervisor_outpost2_telemetry_seal',
+    ]);
 
     expect(seen.size).toBe(ACT1_OPERATOR_BEATS.length);
     const finalBeacons = getOperatorBeaconStates({ seenBeatIds: seen, clearedZones: cleared, deaths });
