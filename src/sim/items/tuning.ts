@@ -72,8 +72,8 @@ export const REDACTION_PER_STEP = 1;
 
 /** Affix counts per tier: [min, max]. */
 export const AFFIX_COUNT: Record<Tier, [number, number]> = {
-  1: [1, 1],
-  2: [2, 2],
+  1: [0, 0],
+  2: [1, 2],
   3: [3, 4],
   4: [3, 4],
   5: [4, 5],

@@ -5,7 +5,14 @@ import { starterInventory } from './items';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
 import { createRng, deriveSeed } from './rng';
+import type { ExtendedSaveData } from './save';
 import type { Sim, SimOptions } from './sim';
+import {
+  CHASSIS_PROFILE_IDS,
+  type ChassisProfileId,
+  DEFAULT_CHASSIS_PROFILE_ID,
+  setActiveChassisProfile,
+} from './systems/chassisProfiles';
 import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel } from './systems/flow';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
@@ -28,6 +35,14 @@ function startDepth(
   return 0;
 }
 
+function resolveInitialChassisProfile(save: ExtendedSaveData | undefined): ChassisProfileId {
+  const candidate = save?.chassisProfile;
+  if (candidate && CHASSIS_PROFILE_IDS.includes(candidate)) {
+    return candidate;
+  }
+  return DEFAULT_CHASSIS_PROFILE_ID;
+}
+
 /**
  * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
  * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
@@ -39,7 +54,7 @@ export function createSim(opts: SimOptions): Sim {
   const world = createWorld();
   world.add(Clock({ seed, tick: 0 }), Run({ scene, depth: 0 }), Inventory, VendorStock, PaintGrid);
   const loot = createRng(deriveSeed(seed, 'loot'));
-  const save = opts.save;
+  const save = opts.save as ExtendedSaveData | undefined;
   world.set(Inventory, save ? structuredClone(save.inventory) : starterInventory(loot));
   const started = must(world.get(Run));
   if (save) {
@@ -82,6 +97,7 @@ export function createSim(opts: SimOptions): Sim {
   };
   enterLevel(sim, level, scene, depth);
   refreshStats(sim);
+  setActiveChassisProfile(sim, resolveInitialChassisProfile(save));
   const pe = must(sim.player);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });

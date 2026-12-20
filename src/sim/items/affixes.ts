@@ -171,7 +171,7 @@ export const AFFIXES: readonly AffixDef[] = [
     text: '+{v}% Stagger Build-up',
   },
 
-  // Tier 2 and up: conditional.
+  // Tier 4 and up: conditional.
   {
     id: 'crit_vs_staggered',
     stat: 'critPct',
@@ -351,7 +351,7 @@ export function isConditional(id: string): boolean {
   return AFFIX_BY_ID.get(id)?.group === 'conditional';
 }
 
-const GROUP_MIN_TIER: Record<AffixGroup, Tier> = { flat: 1, plain: 2, conditional: 2, refund: 3, paradox: 6 };
+const GROUP_MIN_TIER: Record<AffixGroup, Tier> = { flat: 1, plain: 2, conditional: 4, refund: 3, paradox: 6 };
 
 /** Affix defs that may appear on an item. `group` filters to one or more groups. */
 export function affixPool(

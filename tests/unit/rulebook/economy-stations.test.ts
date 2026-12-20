@@ -248,34 +248,35 @@ describe('Currencies, sources and sinks', () => {
 /* ========================================================================== */
 
 describe('Merchant-09 stock and purchases', () => {
-  test('Buy with enough Scrip: 40 Scrip buys a 23 entry, Scrip is 17, item in bag, entry gone, buy event', () => {
+  test('Buy with enough Scrip: 40 Scrip buys a 20 entry, Scrip is 20, item in bag, entry gone, buy event', () => {
     const sim = makeSim();
     placeAt(sim, 'merchant', 1.2);
     const item = generateItem(sim.rng.loot, inv(sim), { tier: 1, level: 1, kind: 'chest' });
-    expect(priceOf(item)).toBe(23);
+    expect(priceOf(item)).toBe(20);
     const stock = vendorStock(sim);
     stock.merchant = [
       { item, price: priceOf(item), currency: 'scrip' },
       {
         item: generateItem(sim.rng.loot, inv(sim), { tier: 1, level: 1, kind: 'head' }),
-        price: 23,
+        price: 20,
         currency: 'scrip',
       },
     ];
     inv(sim).currencies.scrip = STARTING_SCRIP;
     const ev = send(sim, { type: 'buy', station: 'merchant', index: 0 });
-    expect(inv(sim).currencies.scrip).toBe(17);
+    expect(inv(sim).currencies.scrip).toBe(20);
     expect(bagIds(sim)).toContain(item.id);
     expect(vendorStock(sim).merchant.length).toBe(1);
     expect(ev.map((e) => e.action)).toEqual(['buy']);
   });
 
-  test('Cannot afford: 40 Scrip against an 88 entry changes nothing and emits a denied event', () => {
+  test('Cannot afford: 40 Scrip against a pricey Tier 2 entry changes nothing and emits a denied event', () => {
     const sim = makeSim();
     placeAt(sim, 'merchant', 1.2);
     const item = generateItem(sim.rng.loot, inv(sim), { tier: 2, level: 3, kind: 'chest' });
-    expect(priceOf(item)).toBe(88);
-    vendorStock(sim).merchant = [{ item, price: 88, currency: 'scrip' }];
+    const cost = priceOf(item);
+    expect(cost).toBeGreaterThan(STARTING_SCRIP);
+    vendorStock(sim).merchant = [{ item, price: cost, currency: 'scrip' }];
     inv(sim).currencies.scrip = STARTING_SCRIP;
     const bag = bagIds(sim);
     const ev = send(sim, { type: 'buy', station: 'merchant', index: 0 });

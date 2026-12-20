@@ -14,6 +14,12 @@ import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STI
 import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
+import {
+  type ChassisProfileId,
+  ChassisProfileIdSchema,
+  DEFAULT_CHASSIS_PROFILE_ID,
+  getActiveChassisProfile,
+} from './systems/chassisProfiles';
 import { createHubBountiesState, HubBountiesSchema, type HubBountiesState } from './systems/hubBounties';
 import { xpForLevel } from './systems/rating';
 import {
@@ -65,6 +71,7 @@ export interface ExtendedSaveData extends SaveData {
   sector1Progress?: SectorProgressSave;
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
+  chassisProfile?: ChassisProfileId;
 }
 
 export interface ResolvedSaveData extends SaveData {
@@ -79,6 +86,7 @@ export interface ResolvedSaveData extends SaveData {
   sector1Progress: SectorProgressSave;
   seenBeatIds: string[];
   unlockedLoreIds: string[];
+  chassisProfile: ChassisProfileId;
 }
 
 export type SaveExtras = Pick<
@@ -93,6 +101,7 @@ export type SaveExtras = Pick<
   | 'sector1Progress'
   | 'seenBeatIds'
   | 'unlockedLoreIds'
+  | 'chassisProfile'
 >;
 
 export interface LiveSector1SaveSnapshot {
@@ -403,6 +412,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     sector1Progress: SectorProgressSaveSchema.optional(),
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
+    chassisProfile: ChassisProfileIdSchema.optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
@@ -473,6 +483,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
   };
   const seenBeatIds = save.seenBeatIds ? [...save.seenBeatIds] : [];
   const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
+  const chassisProfile: ChassisProfileId = save.chassisProfile ?? DEFAULT_CHASSIS_PROFILE_ID;
 
   return {
     v: save.v,
@@ -489,6 +500,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     sector1Progress,
     seenBeatIds,
     unlockedLoreIds,
+    chassisProfile,
   };
 }
 
@@ -516,6 +528,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
       level: run.level,
       xp: run.xp,
     },
+    chassisProfile: getActiveChassisProfile(sim),
   };
   if (!extras) {
     if (live?.dirty) {
@@ -542,6 +555,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   else if (live?.dirty && live.seenBeatIds.length > 0) base.seenBeatIds = [...live.seenBeatIds];
   if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = [...extras.unlockedLoreIds];
   else if (live?.dirty && live.unlockedLoreIds.length > 0) base.unlockedLoreIds = [...live.unlockedLoreIds];
+  if (extras.chassisProfile !== undefined) base.chassisProfile = extras.chassisProfile;
   return base;
 }
 

@@ -7,6 +7,7 @@
  */
 
 import { hashString } from '../rng';
+import { SECTOR1_PACING, type Sector1PacingBand } from '../tuning';
 import {
   BOSS_SUMMON_ALERT_TEXT,
   type BossLootPayout,
@@ -32,10 +33,12 @@ export const MAX_SECTOR_FLOORS = 5;
 export const DEFAULT_SECTOR_FLOORS = 4;
 
 export const SECTOR1_FIXED_FLOORS = {
-  corroded_noir: 3,
-  subdeck_media: 4,
-  cyanotype_vault: 5,
+  corroded_noir: SECTOR1_PACING.corroded_noir.floors,
+  subdeck_media: SECTOR1_PACING.subdeck_media.floors,
+  cyanotype_vault: SECTOR1_PACING.cyanotype_vault.floors,
 } as const;
+
+export type Sector1PacingZoneId = keyof typeof SECTOR1_PACING;
 
 export const FLOOR_DESCENT_GATE_ALERT = 'FLOOR CLEARED — DESCENT GATE OPEN (NO BACKTRACK)';
 export const FINAL_FLOOR_ALERT = 'FINAL DECK — CLEAR HOSTILES TO SUMMON LOCAL BOSS';
@@ -52,8 +55,18 @@ export interface FloorDifficultyProfile {
   readonly isFinalFloor: boolean;
   readonly packDensityMultiplier: number;
   readonly enemyHpMultiplier: number;
+  readonly enemyDamageMult: number;
+  readonly bossHpMultiplier: number;
+  readonly bossDamageMult: number;
   readonly hazardWeight: number;
   readonly lootTierBonus: number;
+}
+
+export interface Sector1PacingProfile extends FloorDifficultyProfile {
+  readonly zoneId: string;
+  readonly campaignFloorIndex: number;
+  readonly pacingBand: Sector1PacingBand;
+  readonly isZone3BossFloor: boolean;
 }
 
 export type SectorFloorDescentEvent =
@@ -173,6 +186,14 @@ function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
+function lerpRange(range: readonly [number, number], progress: number): number {
+  return round3(range[0] + (range[1] - range[0]) * progress);
+}
+
+function isSector1PacingZoneId(zoneId: string): zoneId is Sector1PacingZoneId {
+  return Object.hasOwn(SECTOR1_PACING, zoneId);
+}
+
 function clampFloorCount(floors: number): number {
   return Math.max(MIN_SECTOR_FLOORS, Math.min(MAX_SECTOR_FLOORS, Math.floor(floors)));
 }
@@ -214,14 +235,67 @@ export function deriveFloorSeed(zoneSeed: number, floorIndex: number): number {
 }
 
 /**
- * Computes the monotonic per-floor escalation curve from floor `1` to `totalFloors`.
+ * Computes the campaign-paced Sector 1 difficulty profile for `(zoneId, floorIndex)`.
+ * Uses `SECTOR1_PACING` curves for `corroded_noir` (3 floors), `subdeck_media` (4 floors),
+ * and `cyanotype_vault` (5 floors + Zone 3 Boss).
  */
-export function computeFloorDifficultyProfile(
+export function computeSector1PacingProfile(
+  zoneId: Sector1PacingZoneId | (string & {}),
+  floorIndex: number,
+  totalFloorsOverride?: number,
+): Sector1PacingProfile {
+  if (!isSector1PacingZoneId(zoneId)) {
+    const safeTotal =
+      totalFloorsOverride !== undefined && Number.isFinite(totalFloorsOverride)
+        ? Math.max(1, Math.floor(totalFloorsOverride))
+        : DEFAULT_SECTOR_FLOORS;
+    const base = computeGenericFloorDifficultyProfile(floorIndex, safeTotal);
+    return {
+      ...base,
+      zoneId,
+      campaignFloorIndex: base.floorIndex,
+      pacingBand: 'tactical_ramp',
+      isZone3BossFloor: false,
+    };
+  }
+
+  const curve = SECTOR1_PACING[zoneId];
+  const safeTotal =
+    totalFloorsOverride !== undefined && Number.isFinite(totalFloorsOverride)
+      ? Math.max(1, Math.floor(totalFloorsOverride))
+      : curve.floors;
+  const safeFloor = Number.isFinite(floorIndex)
+    ? Math.max(1, Math.min(safeTotal, Math.floor(floorIndex)))
+    : 1;
+  const progress = safeTotal > 1 ? (safeFloor - 1) / (safeTotal - 1) : 1;
+  const isFinalFloor = safeFloor === safeTotal;
+
+  return {
+    zoneId,
+    floorIndex: safeFloor,
+    totalFloors: safeTotal,
+    campaignFloorIndex: curve.campaignFloorOffset + safeFloor,
+    pacingBand: curve.pacingBand,
+    isFinalFloor,
+    isZone3BossFloor: zoneId === 'cyanotype_vault' && isFinalFloor,
+    packDensityMultiplier: lerpRange(curve.packDensityRange, progress),
+    enemyHpMultiplier: lerpRange(curve.enemyHpRange, progress),
+    enemyDamageMult: lerpRange(curve.enemyDamageRange, progress),
+    bossHpMultiplier: lerpRange(curve.bossHpRange, progress),
+    bossDamageMult: lerpRange(curve.bossDamageRange, progress),
+    hazardWeight: lerpRange(curve.hazardWeightRange, progress),
+    lootTierBonus: curve.lootTierOffset + (safeFloor - 1),
+  };
+}
+
+function computeGenericFloorDifficultyProfile(
   floorIndex: number,
   totalFloors: number,
 ): FloorDifficultyProfile {
   const safeTotal = Math.max(1, Math.floor(totalFloors));
-  const safeFloor = Math.max(1, Math.min(safeTotal, Math.floor(floorIndex)));
+  const safeFloor = Number.isFinite(floorIndex)
+    ? Math.max(1, Math.min(safeTotal, Math.floor(floorIndex)))
+    : 1;
   const progress = safeTotal > 1 ? (safeFloor - 1) / (safeTotal - 1) : 1;
 
   return {
@@ -230,9 +304,27 @@ export function computeFloorDifficultyProfile(
     isFinalFloor: safeFloor === safeTotal,
     packDensityMultiplier: round3(1 + progress * 0.6),
     enemyHpMultiplier: round3(1 + progress * 0.8),
+    enemyDamageMult: round3(0.9 + progress * 0.4),
+    bossHpMultiplier: round3(1 + progress * 0.5),
+    bossDamageMult: round3(1 + progress * 0.35),
     hazardWeight: round3(0.2 + progress * 0.8),
     lootTierBonus: safeFloor - 1,
   };
+}
+
+/**
+ * Computes the monotonic per-floor escalation curve from floor `1` to `totalFloors`.
+ * When `zoneId` is a Sector 1 zone, applies the campaign-paced Sector 1 curve.
+ */
+export function computeFloorDifficultyProfile(
+  floorIndex: number,
+  totalFloors: number,
+  zoneId?: string,
+): FloorDifficultyProfile {
+  if (zoneId !== undefined && isSector1PacingZoneId(zoneId)) {
+    return computeSector1PacingProfile(zoneId, floorIndex, totalFloors);
+  }
+  return computeGenericFloorDifficultyProfile(floorIndex, totalFloors);
 }
 
 function recordNonFinalFloorHostileDefeat(
@@ -330,7 +422,7 @@ export function createSectorFloorDescent(options: CreateSectorFloorDescentOption
     : 1;
   const currentFloorSeed = deriveFloorSeed(options.zoneSeed, currentFloor);
   const sealedFloors = Array.from({ length: currentFloor - 1 }, (_, idx) => idx + 1);
-  const difficultyProfile = computeFloorDifficultyProfile(currentFloor, totalFloors);
+  const difficultyProfile = computeFloorDifficultyProfile(currentFloor, totalFloors, options.zoneId);
   const telegraphSteps = options.telegraphSteps ?? 120;
   const isFinalFloor = currentFloor === totalFloors;
 
@@ -484,7 +576,7 @@ export function descendToNextFloor(
   state.currentFloorSeed = deriveFloorSeed(state.zoneSeed, toFloor);
   state.descentGateOpen = false;
   state.floorStatus = 'clearing';
-  state.difficultyProfile = computeFloorDifficultyProfile(toFloor, state.totalFloors);
+  state.difficultyProfile = computeFloorDifficultyProfile(toFloor, state.totalFloors, state.zoneId);
 
   const isFinalFloor = toFloor === state.totalFloors;
   state.hudAlert = isFinalFloor ? FINAL_FLOOR_ALERT : null;

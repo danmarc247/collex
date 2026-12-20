@@ -11,9 +11,13 @@
 
 import { z } from 'zod';
 import { type Currencies, STAT_KEYS, type Stats } from '../items/types';
+import type { Sim } from '../sim';
+import { Run } from '../traits';
+import type { SimInternal } from './internal';
 
 export const CHASSIS_PROFILE_IDS = ['vanguard_breacher', 'arc_technician', 'optic_marksman'] as const;
 export type ChassisProfileId = (typeof CHASSIS_PROFILE_IDS)[number];
+export const DEFAULT_CHASSIS_PROFILE_ID: ChassisProfileId = 'vanguard_breacher';
 
 export const PROFILE_TIER_STAGES = ['early', 'mid', 'endgame'] as const;
 export type ProfileTierStage = (typeof PROFILE_TIER_STAGES)[number];
@@ -302,6 +306,17 @@ export function canEquipItemForProfile(_profileId: ChassisProfileId, _itemKind: 
   return true;
 }
 
+/**
+ * Locked Chassis Profile respec fee in Scrap:
+ * - Free (`0`) for unit levels `1..10`
+ * - Modest scaling Scrap fee (`Math.round(40 + (unitLevel - 10) * 15)`) for `unitLevel > 10`
+ */
+export function getChassisRespecCost(unitLevel: number): number {
+  const level = normalizeCharacterLevel(unitLevel);
+  if (level <= 10) return 0;
+  return Math.round(40 + (level - 10) * 15);
+}
+
 export function computeReconfigureCost(characterLevel: number): ReconfigureCost {
   const level = normalizeCharacterLevel(characterLevel);
   if (resolveProfileStage(level) === 'early') {
@@ -381,4 +396,87 @@ export function reconfigureChassisProfile(
     currencies: remainingCurrencies,
     cost,
   };
+}
+
+interface LiveChassisProfileState {
+  activeProfileId: ChassisProfileId;
+  appliedStats: Stats;
+  appliedStatsRef: Stats | null;
+}
+
+const worldChassisProfiles = new WeakMap<object, LiveChassisProfileState>();
+
+function ensureLiveChassisState(world: object): LiveChassisProfileState {
+  let state = worldChassisProfiles.get(world);
+  if (!state) {
+    state = {
+      activeProfileId: DEFAULT_CHASSIS_PROFILE_ID,
+      appliedStats: {},
+      appliedStatsRef: null,
+    };
+    worldChassisProfiles.set(world, state);
+  }
+  return state;
+}
+
+/** Returns the active Chassis Profile id for a simulation world (default `'vanguard_breacher'`). */
+export function getActiveChassisProfile(sim: Sim): ChassisProfileId {
+  return worldChassisProfiles.get(sim.world)?.activeProfileId ?? DEFAULT_CHASSIS_PROFILE_ID;
+}
+
+/** Returns the active Chassis Profile modifiers derived at the simulation's current character level. */
+export function getActiveChassisProfileModifiers(sim: Sim): ChassisProfileModifiers {
+  const profileId = getActiveChassisProfile(sim);
+  const level = sim.world.get(Run)?.level ?? 1;
+  return computeChassisProfileModifiers(profileId, level);
+}
+
+/**
+ * Re-applies the active Chassis Profile's stat modifiers onto `sim.p.stats` for the current
+ * character level, removing any previously applied profile delta on the same stats sheet.
+ */
+export function syncChassisProfileStats(sim: Sim): ChassisProfileModifiers {
+  const state = ensureLiveChassisState(sim.world);
+  const level = sim.world.get(Run)?.level ?? 1;
+  const mods = computeChassisProfileModifiers(state.activeProfileId, level);
+  const scratch = (sim as Partial<SimInternal>).p;
+  if (scratch?.stats) {
+    if (state.appliedStatsRef === scratch.stats) {
+      for (const key of STAT_KEYS) {
+        const prev = state.appliedStats[key];
+        if (prev !== undefined && prev !== 0) {
+          const restored = (scratch.stats[key] ?? 0) - prev;
+          if (restored === 0) {
+            delete scratch.stats[key];
+          } else {
+            scratch.stats[key] = restored;
+          }
+        }
+      }
+    }
+    const nextApplied: Stats = {};
+    for (const key of STAT_KEYS) {
+      const val = mods.stats[key];
+      if (val !== undefined && val !== 0) {
+        scratch.stats[key] = (scratch.stats[key] ?? 0) + val;
+        nextApplied[key] = val;
+      }
+    }
+    state.appliedStats = nextApplied;
+    state.appliedStatsRef = scratch.stats;
+  }
+  return mods;
+}
+
+/**
+ * Sets the active Chassis Profile for a simulation world and immediately updates live derived
+ * player stats for the world's current character level.
+ */
+export function setActiveChassisProfile(sim: Sim, profileId: ChassisProfileId): ChassisProfileModifiers {
+  if (!Object.hasOwn(CHASSIS_PROFILES, profileId)) {
+    throw new RangeError(`Unknown Chassis Profile: ${String(profileId)}`);
+  }
+  const state = ensureLiveChassisState(sim.world);
+  state.activeProfileId = profileId;
+  return syncChassisProfileStats(sim);
 }

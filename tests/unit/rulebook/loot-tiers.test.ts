@@ -146,24 +146,23 @@ describe('Six tiers and their shape', () => {
       5: 0xff8a1f,
       6: 0xff2442,
     });
-    expect(AFFIX_COUNT).toEqual({ 1: [1, 1], 2: [2, 2], 3: [3, 4], 4: [3, 4], 5: [4, 5], 6: [5, 6] });
+    expect(AFFIX_COUNT).toEqual({ 1: [0, 0], 2: [1, 2], 3: [3, 4], 4: [3, 4], 5: [4, 5], 6: [5, 6] });
     expect(TIER_STAT_MULT).toEqual({ 1: 1, 2: 1.14, 3: 1.32, 4: 1.56, 5: 1.88, 6: 2.35 });
     expect(TIER_VALUE).toEqual({ 1: 8, 2: 20, 3: 60, 4: 220, 5: 600, 6: 1500 });
   });
 
-  test('Tier 1 has one flat affix: 200 items generated', () => {
+  test('Tier 1 has zero affixes (pure base): 200 items generated', () => {
     for (const it of genItems(200, { tier: 1, level: 1 }, 101)) {
-      expect(it.affixes).toHaveLength(1);
-      expect(groupOf(it.affixes[0]?.id ?? '')).toBe('flat');
+      expect(it.affixes).toHaveLength(0);
     }
   });
 
-  test('Tier 2 has a conditional: 200 items generated', () => {
+  test('Tier 2 has 1-2 direct (flat/plain) affixes and no conditionals: 200 items generated', () => {
     for (const it of genItems(200, { tier: 2, level: 1 }, 102)) {
-      expect(it.affixes).toHaveLength(2);
+      expect([1, 2]).toContain(it.affixes.length);
       const groups = it.affixes.map((a) => groupOf(a.id));
-      expect(groups.filter((g) => g === 'conditional')).toHaveLength(1);
-      expect(groups.filter((g) => g === 'flat' || g === 'plain')).toHaveLength(1);
+      expect(groups.filter((g) => g === 'conditional')).toHaveLength(0);
+      expect(groups.every((g) => g === 'flat' || g === 'plain')).toBe(true);
     }
   });
 
@@ -242,11 +241,11 @@ describe('Affix groups and roll ranges', () => {
     ['dodge cooldown refund', 'cooldown_refund', 5, 12],
   ];
 
-  /** Tier 3 covers every non-paradox group; rifles are added for the rifle-only conditional. */
+  /** Tier 4 covers every non-paradox group (including conditionals); rifles are added for the rifle-only conditional. */
   const level1Sample = () =>
-    cached('t3', () => genItems(20000, { tier: 3, level: 1 }, 31)).concat(
-      cached('t3rifle', () =>
-        genItems(3000, { tier: 3, level: 1, kind: 'weapon', weaponClass: 'rifle' }, 32),
+    cached('t4', () => genItems(20000, { tier: 4, level: 1 }, 31)).concat(
+      cached('t4rifle', () =>
+        genItems(3000, { tier: 4, level: 1, kind: 'weapon', weaponClass: 'rifle' }, 32),
       ),
     );
 
@@ -257,7 +256,7 @@ describe('Affix groups and roll ranges', () => {
 
   test('Flat damage growth: maxima at levels 1, 10 and 20', () => {
     const maxAt = (level: number) =>
-      valuesOf(genItems(3000, { tier: 1, level, kind: 'weapon' }, 200 + level), 'flat_damage').reduce(
+      valuesOf(genItems(3000, { tier: 2, level, kind: 'weapon' }, 200 + level), 'flat_damage').reduce(
         (a, b) => Math.max(a, b),
         0,
       );
@@ -737,9 +736,9 @@ describe('Tier 6 paradox rules', () => {
     expectRange(values, 24, 42);
   });
 
-  test('Ordinary affixes stay capped: 1000 level 1 non-paradox flat damage affixes never exceed 5', () => {
-    const values = valuesOf(genItems(1000, { tier: 1, level: 1, kind: 'weapon' }, 620), 'flat_damage');
-    expect(values.length).toBe(1000);
+  test('Ordinary affixes stay capped: level 1 non-paradox flat damage affixes never exceed 5', () => {
+    const values = valuesOf(genItems(2000, { tier: 2, level: 1, kind: 'weapon' }, 620), 'flat_damage');
+    expect(values.length).toBeGreaterThan(200);
     expect(values.every((v) => v <= 5)).toBe(true);
   });
 

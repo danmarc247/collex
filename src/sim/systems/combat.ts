@@ -1,5 +1,6 @@
 import type { Entity, World } from 'koota';
 import { linear } from '../curves';
+import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { Paint, type PaintId } from '../events';
 import { generateItem, rollDrops, rollTier } from '../items';
 import type { EnemyKind } from '../level/schema';
@@ -18,6 +19,17 @@ import {
   Velocity,
 } from '../traits';
 import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING, RIFLE_STILL } from '../tuning';
+import {
+  type BossSpawnAheadOptions,
+  type BossSpawnPlacementResult,
+  clearLiveBossState,
+  findBossSpawnAheadOfPlayer,
+  isBossInvulnerable,
+  onBossDamaged,
+  registerLiveBoss,
+  type Sector1ZoneBossId,
+  stepLiveBossChoreography,
+} from './bossChoreography';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
@@ -153,6 +165,44 @@ export function spawnEnemy(
   return e;
 }
 
+export interface SpawnZoneBossAheadOptions extends BossSpawnAheadOptions {
+  readonly level?: number;
+  readonly pack?: number;
+  readonly awake?: boolean;
+  readonly guard?: boolean;
+  readonly hpMult?: number;
+  readonly seed?: number;
+}
+
+/**
+ * Spawns a Sector 1 Zone Boss (`corroded_noir`, `subdeck_media`, or `cyanotype_vault`)
+ * `6–8 m` ahead of K-04 on walkable floor and registers its 3-phase choreography state.
+ */
+export function spawnZoneBossAheadOfPlayer(
+  sim: SimInternal,
+  zoneId: Sector1ZoneBossId,
+  opts: SpawnZoneBossAheadOptions = {},
+): { readonly entity: Entity; readonly placement: BossSpawnPlacementResult } {
+  const eco = TILESET_ECOLOGIES[zoneId];
+  const bossSpec = eco?.boss;
+  const kind: EnemyKind = bossSpec?.baseKind ?? 'understudy';
+  const placement = findBossSpawnAheadOfPlayer(sim, {
+    ...opts,
+    bodyRadius: opts.bodyRadius ?? ENEMY_STATS[kind].radius,
+  });
+  const entity = spawnEnemy(sim, kind, placement.x, placement.z, {
+    pack: opts.pack ?? 9999,
+    elite: false,
+    level: opts.level ?? Math.max(1, run(sim.world).level),
+    awake: opts.awake ?? true,
+    guard: opts.guard ?? false,
+    angle: placement.facingToPlayer,
+    hpMult: opts.hpMult ?? bossSpec?.hpMult ?? 1,
+  });
+  registerLiveBoss(sim, entity, { zoneId, seed: opts.seed });
+  return { entity, placement };
+}
+
 /**
  * Wakes every sleeping member of a pack (elite promotion by Friction, Budget Cut fragility)
  * and naturally communicates with nearby unalerted packs (bounded radius & seeded randomness
@@ -273,6 +323,9 @@ function condDamagePct(sim: SimInternal, E: { elite: boolean; state: string }): 
 export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts): number {
   if (!sim.world.has(e) || !e.has(Enemy)) return 0;
   const E = must(e.get(Enemy));
+  if (E.kind === 'understudy' && isBossInvulnerable(sim.world, e)) {
+    return 0;
+  }
   const S = ENEMY_STATS[E.kind];
   let crit = o.forceCrit ?? false;
   let amount = raw;
@@ -372,6 +425,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       E2.stateSteps = 0;
     }
     e.set(Enemy, E2);
+  }
+  if (E.kind === 'understudy') {
+    onBossDamaged(sim, e, h.hp, h.max);
   }
   return amount;
 }
@@ -584,6 +640,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
   sim.enemyExtra.delete(e);
   clearEnemyLiveState(sim.world, e);
+  clearLiveBossState(sim.world, e);
   if (extra?.guard) {
     sim.guards--;
     const rr = run(sim.world);
@@ -597,6 +654,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
 
 /** Corpses dissolve into staging foam after their timer. */
 export function corpseStep(sim: SimInternal): void {
+  stepLiveBossChoreography(sim);
   for (const e of sim.world.query(Corpse, Position)) {
     const c = must(e.get(Corpse));
     c.steps--;

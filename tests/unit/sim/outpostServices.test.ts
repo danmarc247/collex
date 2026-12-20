@@ -279,7 +279,7 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     expect(reforge.ok).toBe(true);
     expect(weapon.tier).toBe(2);
     expect(weapon.calibration).toBe(1);
-    expect(weapon.affixes.length).toBeGreaterThanOrEqual(2);
+    expect(weapon.affixes.length).toBeGreaterThanOrEqual(1);
   });
 
   test('Gallery Optics Bench synthesizes gems, sockets them into a Rig Frame, and tunes gem tiers', () => {

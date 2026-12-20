@@ -14,6 +14,7 @@ import type {
   Sector1BossTelegraph,
   Sector1HazardZone,
 } from '../../../sim/ai/bossChoreography';
+import type { PhaseShiftRingTelegraph, Sector1ZoneBossId } from '../../../sim/systems/bossChoreography';
 import { PAL, TELEGRAPH } from './fx-tuning';
 import { type AnimatedMeshLine, createAnimatedMeshLine } from './meshLines';
 
@@ -1133,7 +1134,14 @@ function resolveTelegraphKind(t: FloorTelegraphInput, arcRad: number): FloorTele
   if (t.shape === 'cone' || t.shape === 'sweep' || t.kind === 'cone') {
     return 'cone';
   }
-  if (t.shape === 'circle' || t.shape === 'slam' || t.kind === 'slam' || t.isHeavySlam === true) {
+  if (
+    t.shape === 'circle' ||
+    t.shape === 'slam' ||
+    t.shape === 'phase_shift_ring' ||
+    t.kind === 'slam' ||
+    t.kind === 'phase_shift_ring' ||
+    t.isHeavySlam === true
+  ) {
     return 'slam';
   }
   return arcRad < TAU - 0.01 ? 'cone' : 'slam';
@@ -1505,6 +1513,345 @@ export function createBossTelegraphPool(parent?: THREE.Object3D): BossTelegraphP
       }
       for (let i = 0; i < materials.length; i++) {
         materials[i]?.dispose();
+      }
+      group.removeFromParent();
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Sector 1 Zone Boss Phase-Shift Shockwave Ring Telegraphs (`0.8 s` / 48t)   */
+/* -------------------------------------------------------------------------- */
+
+export const PHASE_SHIFT_RING_POOL_SIZE = 4;
+export const PHASE_SHIFT_RING_SEGMENTS = 64;
+export const PHASE_SHIFT_DEFAULT_TICKS = 48;
+
+export interface Sector1PhaseShiftRingStyle {
+  readonly zoneId: Sector1ZoneBossId;
+  readonly outerColor: number;
+  readonly pulseColor: number;
+  readonly fillColor: number;
+  readonly defaultRadiusMeters: number;
+  readonly dashSpeed: number;
+  readonly pulseSpeed: number;
+}
+
+export const SECTOR1_PHASE_SHIFT_RING_STYLES: Readonly<
+  Record<Sector1ZoneBossId, Sector1PhaseShiftRingStyle>
+> = {
+  corroded_noir: {
+    zoneId: 'corroded_noir',
+    outerColor: FLOOR_TELEGRAPH_PALETTE.crimsonBright,
+    pulseColor: PAL.white,
+    fillColor: FLOOR_TELEGRAPH_PALETTE.crimson,
+    defaultRadiusMeters: 6.5,
+    dashSpeed: 3.2,
+    pulseSpeed: 8.5,
+  },
+  subdeck_media: {
+    zoneId: 'subdeck_media',
+    outerColor: FLOOR_TELEGRAPH_PALETTE.amber,
+    pulseColor: FLOOR_TELEGRAPH_PALETTE.crimsonBright,
+    fillColor: FLOOR_TELEGRAPH_PALETTE.moltenCore,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.6,
+    pulseSpeed: 9.2,
+  },
+  cyanotype_vault: {
+    zoneId: 'cyanotype_vault',
+    outerColor: PAL.cyan,
+    pulseColor: PAL.blue,
+    fillColor: PAL.cyan,
+    defaultRadiusMeters: 7.2,
+    dashSpeed: 4.0,
+    pulseSpeed: 10.0,
+  },
+};
+
+export interface PhaseShiftRingInput {
+  readonly zoneId?: Sector1ZoneBossId;
+  readonly originX?: number;
+  readonly originZ?: number;
+  readonly x?: number;
+  readonly z?: number;
+  readonly radiusMeters?: number;
+  readonly remainingTicks?: number;
+  readonly totalTicks?: number;
+  readonly progress?: number;
+  readonly active?: boolean;
+}
+
+export interface PhaseShiftShockwaveRendererOptions {
+  readonly parent?: THREE.Object3D;
+  readonly resolution?: readonly [number, number];
+  readonly groundY?: number;
+}
+
+export interface PhaseShiftShockwaveRenderer {
+  readonly group: THREE.Group;
+  readonly capacity: number;
+  readonly disposed: boolean;
+  sync(
+    rings:
+      | PhaseShiftRingInput
+      | PhaseShiftRingTelegraph
+      | readonly (PhaseShiftRingInput | PhaseShiftRingTelegraph)[]
+      | null
+      | undefined,
+  ): void;
+  update(time: number): void;
+  resize(width: number, height: number): void;
+  activeCount(): number;
+  dispose(): void;
+}
+
+interface PhaseShiftSlot {
+  readonly root: THREE.Group;
+  readonly boundaryLine: AnimatedMeshLine;
+  readonly shockwaveLine: AnimatedMeshLine;
+  readonly rimMesh: THREE.Mesh;
+  readonly fillMesh: THREE.Mesh;
+  readonly rimMat: THREE.MeshBasicNodeMaterial;
+  readonly fillMat: THREE.MeshBasicNodeMaterial;
+  lastZoneId: Sector1ZoneBossId | null;
+}
+
+function resolvePhaseShiftZone(zoneId: Sector1ZoneBossId | undefined): Sector1ZoneBossId {
+  if (zoneId === 'subdeck_media' || zoneId === 'cyanotype_vault') return zoneId;
+  return 'corroded_noir';
+}
+
+function resolvePhaseShiftProgress(entry: PhaseShiftRingInput): number {
+  if (typeof entry.progress === 'number' && Number.isFinite(entry.progress)) {
+    return clamp01(entry.progress);
+  }
+  const total = Math.max(1, finiteOr(entry.totalTicks, PHASE_SHIFT_DEFAULT_TICKS));
+  if (typeof entry.remainingTicks === 'number' && Number.isFinite(entry.remainingTicks)) {
+    return clamp01(1 - entry.remainingTicks / total);
+  }
+  return 0;
+}
+
+/**
+ * Creates a pooled WebGPU-native floor shockwave ring renderer for all 3 Sector 1 Zone Bosses
+ * (`corroded_noir`, `subdeck_media`, `cyanotype_vault`) during their `48`-tick (`0.8 s`)
+ * invulnerable phase-shift pulse. Zero GLSL, zero per-frame allocations.
+ */
+export function createPhaseShiftShockwaveRenderer(
+  options: PhaseShiftShockwaveRendererOptions = {},
+): PhaseShiftShockwaveRenderer {
+  const groundY = finiteOr(options.groundY, TELEGRAPH.lift + 0.006);
+  const group = new THREE.Group();
+  group.name = 'boss-phase-shift-shockwave-rings';
+  if (options.parent) {
+    options.parent.add(group);
+  }
+
+  const unitRingBuf = new Float32Array((PHASE_SHIFT_RING_SEGMENTS + 1) * 3);
+  writeRingPositions(unitRingBuf, PHASE_SHIFT_RING_SEGMENTS, 1.0, groundY);
+
+  const rimGeo = new THREE.RingGeometry(0.9, 1.0, PHASE_SHIFT_RING_SEGMENTS);
+  rimGeo.rotateX(-Math.PI / 2);
+
+  const fillGeo = new THREE.CircleGeometry(1.0, PHASE_SHIFT_RING_SEGMENTS);
+  fillGeo.rotateX(-Math.PI / 2);
+
+  const slots: PhaseShiftSlot[] = [];
+  const allLines: AnimatedMeshLine[] = [];
+  const slotMaterials: THREE.Material[] = [];
+
+  for (let i = 0; i < PHASE_SHIFT_RING_POOL_SIZE; i++) {
+    const root = new THREE.Group();
+    root.name = `phase-shift-ring-slot-${i}`;
+    root.visible = false;
+
+    const defaultStyle = SECTOR1_PHASE_SHIFT_RING_STYLES.corroded_noir;
+
+    const boundaryLine = createAnimatedMeshLine(unitRingBuf, {
+      name: `phase-shift-boundary-${i}`,
+      color: defaultStyle.outerColor,
+      linewidth: 0.22,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.45,
+      gapSize: 0.16,
+      dashSpeed: defaultStyle.dashSpeed,
+      pulseAmplitude: 0.28,
+      pulseSpeed: defaultStyle.pulseSpeed,
+      opacity: 0.94,
+      transparent: true,
+      depthWrite: false,
+      resolution: options.resolution,
+    });
+    boundaryLine.line.frustumCulled = false;
+
+    const shockwaveLine = createAnimatedMeshLine(unitRingBuf, {
+      name: `phase-shift-shockwave-${i}`,
+      color: defaultStyle.pulseColor,
+      linewidth: 0.3,
+      worldUnits: true,
+      dashed: false,
+      dashSpeed: 0,
+      pulseAmplitude: 0.36,
+      pulseSpeed: defaultStyle.pulseSpeed * 1.2,
+      opacity: 0.96,
+      transparent: true,
+      depthWrite: false,
+      resolution: options.resolution,
+    });
+    shockwaveLine.line.frustumCulled = false;
+
+    const rimMat = new THREE.MeshBasicNodeMaterial({
+      color: defaultStyle.outerColor,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+
+    const fillMat = new THREE.MeshBasicNodeMaterial({
+      color: defaultStyle.fillColor,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+
+    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+    rimMesh.name = 'phase-shift-rim-mesh';
+    rimMesh.position.y = groundY;
+    rimMesh.frustumCulled = false;
+
+    const fillMesh = new THREE.Mesh(fillGeo, fillMat);
+    fillMesh.name = 'phase-shift-fill-mesh';
+    fillMesh.position.y = groundY - 0.002;
+    fillMesh.frustumCulled = false;
+
+    root.add(fillMesh, rimMesh, boundaryLine.line, shockwaveLine.line);
+    group.add(root);
+
+    allLines.push(boundaryLine, shockwaveLine);
+    slotMaterials.push(rimMat, fillMat);
+    slots.push({
+      root,
+      boundaryLine,
+      shockwaveLine,
+      rimMesh,
+      fillMesh,
+      rimMat,
+      fillMat,
+      lastZoneId: null,
+    });
+  }
+
+  let activeSlots = 0;
+  let isDisposed = false;
+
+  function assignSlot(slot: PhaseShiftSlot, entry: PhaseShiftRingInput): void {
+    const zoneId = resolvePhaseShiftZone(entry.zoneId);
+    const style = SECTOR1_PHASE_SHIFT_RING_STYLES[zoneId];
+    const x = finiteOr(entry.originX ?? entry.x, 0);
+    const z = finiteOr(entry.originZ ?? entry.z, 0);
+    const radius = Math.max(0.5, finiteOr(entry.radiusMeters, style.defaultRadiusMeters));
+    const progress = resolvePhaseShiftProgress(entry);
+    const pulseScale = Math.max(0.15, 0.22 + progress * 0.78) * radius;
+    const fillScale = Math.max(MIN_FILL_SCALE, progress) * radius;
+
+    if (slot.lastZoneId !== zoneId) {
+      slot.boundaryLine.setColor(style.outerColor);
+      slot.shockwaveLine.setColor(style.pulseColor);
+      slot.rimMat.color.setHex(style.outerColor);
+      slot.fillMat.color.setHex(style.fillColor);
+      slot.lastZoneId = zoneId;
+    }
+
+    slot.root.position.set(x, 0, z);
+    slot.root.visible = true;
+
+    slot.boundaryLine.line.scale.set(radius, 1, radius);
+    slot.boundaryLine.setProgress(1);
+
+    slot.shockwaveLine.line.scale.set(pulseScale, 1, pulseScale);
+    slot.shockwaveLine.setProgress(1);
+
+    slot.rimMesh.scale.set(radius, 1, radius);
+    slot.fillMesh.scale.set(fillScale, 1, fillScale);
+    slot.fillMat.opacity = 0.28 * (1 - progress * 0.45);
+  }
+
+  return {
+    group,
+    capacity: PHASE_SHIFT_RING_POOL_SIZE,
+    get disposed() {
+      return isDisposed;
+    },
+    sync(rings) {
+      if (isDisposed) return;
+
+      let nextSlot = 0;
+      if (rings) {
+        if (Array.isArray(rings)) {
+          for (let i = 0; i < rings.length && nextSlot < PHASE_SHIFT_RING_POOL_SIZE; i++) {
+            const entry = rings[i];
+            if (!entry || entry.active === false) continue;
+            const slot = slots[nextSlot];
+            if (!slot) break;
+            assignSlot(slot, entry);
+            nextSlot++;
+          }
+        } else {
+          const single = rings as PhaseShiftRingInput;
+          if (single.active !== false) {
+            const slot = slots[0];
+            if (slot) {
+              assignSlot(slot, single);
+              nextSlot = 1;
+            }
+          }
+        }
+      }
+
+      for (let i = nextSlot; i < PHASE_SHIFT_RING_POOL_SIZE; i++) {
+        const slot = slots[i];
+        if (slot) slot.root.visible = false;
+      }
+      activeSlots = nextSlot;
+    },
+    update(time: number) {
+      if (isDisposed) return;
+      const safeTime = Number.isFinite(time) ? time : 0;
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        if (!slot?.root.visible) continue;
+        slot.boundaryLine.update(safeTime);
+        slot.shockwaveLine.update(safeTime);
+      }
+    },
+    resize(width: number, height: number) {
+      if (isDisposed) return;
+      for (let i = 0; i < allLines.length; i++) {
+        allLines[i]?.resize(width, height);
+      }
+    },
+    activeCount() {
+      return activeSlots;
+    },
+    dispose() {
+      if (isDisposed) return;
+      isDisposed = true;
+      activeSlots = 0;
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        if (slot) slot.root.visible = false;
+      }
+      for (let i = 0; i < allLines.length; i++) {
+        allLines[i]?.dispose();
+      }
+      rimGeo.dispose();
+      fillGeo.dispose();
+      for (let i = 0; i < slotMaterials.length; i++) {
+        slotMaterials[i]?.dispose();
       }
       group.removeFromParent();
     },

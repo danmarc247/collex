@@ -368,6 +368,43 @@ export function getActiveSlot(roster: CharacterRosterState): CharacterSlot | nul
   return roster.slots[roster.activeSlotIndex] ?? null;
 }
 
+/**
+ * Updates the active operative slot's Chassis Profile and immediately persists the roster
+ * to localStorage. Returns the updated roster (or current loaded roster if no active slot
+ * exists or the profileId is invalid).
+ */
+export function updateActiveSlotChassisProfile(
+  profileId: ChassisProfileId,
+  storage?: RosterStorageLike | null,
+): CharacterRosterState {
+  const roster = loadRoster(storage);
+  if (!CHASSIS_PROFILE_IDS.includes(profileId)) {
+    return roster;
+  }
+  const active = getActiveSlot(roster);
+  if (!active) {
+    return roster;
+  }
+  const nextSlots = roster.slots.map((entry, idx) =>
+    idx === active.slotIndex && entry
+      ? {
+          ...cloneSlot(entry),
+          chassisProfile: profileId,
+        }
+      : entry
+        ? cloneSlot(entry)
+        : null,
+  );
+  return saveRoster(
+    {
+      schemaVersion: ROSTER_SCHEMA_VERSION,
+      activeSlotIndex: active.slotIndex,
+      slots: nextSlots,
+    },
+    storage,
+  );
+}
+
 /** Serializes the normalized roster to JSON for backup export. */
 export function exportRosterJson(roster: CharacterRosterState): string {
   return JSON.stringify(normalizeRosterShape(roster), null, 2);

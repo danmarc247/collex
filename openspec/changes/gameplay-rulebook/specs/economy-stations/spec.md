@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Stations, range and refusals
-The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supervisor, vending, proptable, dubbing, gate), and every sector an exit station. The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES; the film-set names in this file are the kind ids' original names. A station command SHALL work only while the nearest station within 2.2 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
+The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supervisor, vending, proptable, dubbing, gate), and every sector an exit station. The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES; the film-set names in this file are the kind ids' original names. A station command SHALL work only while the nearest station within 3.5 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
 
 | Station (kind id) | Commands it serves | Currency used |
 |---|---|---|
@@ -18,7 +18,7 @@ Reasons for refusal, shared by all stations:
 
 | Reason | Example |
 |---|---|
-| Not near the matching station | scrap pressed 3.0 m from the Prop Table |
+| Not near the matching station | scrap pressed 4.0 m from the Prop Table |
 | Not enough of the currency | 40 Scrip against a 63 Scrip item |
 | Bag full (40 items) for any command that adds an item | buy, gamble |
 | Item id not found where the command needs it | sell of an equipped item |
@@ -30,11 +30,11 @@ Reasons for refusal, shared by all stations:
 - **THEN** the near-station value is proptable and scrap commands work
 
 #### Scenario: Out of range
-- **WHEN** the player stands 2.5 m from every station
+- **WHEN** the player stands 4.0 m from every station
 - **THEN** the near-station value is empty and a buy command is denied
 
 #### Scenario: Nearest wins
-- **WHEN** two stations are within 2.2 m of the player
+- **WHEN** two stations are within 3.5 m of the player
 - **THEN** the nearer one is the active station
 
 #### Scenario: Denied changes nothing
@@ -386,13 +386,13 @@ All three vendors SHALL be restocked on every hub arrival, which includes the fi
 - **THEN** the merchant stock is regenerated at the new restock level
 
 ### Requirement: Inventory commands
-The commands equip, unequip, drop and useStim SHALL work anywhere, not only at stations. Equip SHALL move a bag item of a gear kind into its slot and return the previous occupant to the bag at the same index. Unequip SHALL need a free bag slot. Drop SHALL place a bag item on the floor beside the player. A stim SHALL heal 45 percent of maximum health over 60 steps and cost one stim.
+The commands equip, unequip, drop and useStim SHALL work anywhere, not only at stations. Equip SHALL move a bag item of a gear kind into its slot and return the previous occupant to the bag at the same index. Unequip SHALL need a free bag slot. Drop SHALL place a bag item on the floor beside the player. A stim SHALL heal 45 percent of maximum health (35 percent instantly and the remaining 65 percent over 60 steps) and cost one stim.
 
-| Maximum health | Healed by one stim | Per step |
-|---|---|---|
-| 100 | 45 | 0.75 |
-| 120 | 54 | 0.9 |
-| 200 | 90 | 1.5 |
+| Maximum health | Healed by one stim | Instant (35%) | Per step (60 steps) |
+|---|---|---|---|
+| 100 | 45 | 15.75 | 0.4875 |
+| 120 | 54 | 18.9 | 0.585 |
+| 200 | 90 | 31.5 | 0.975 |
 
 #### Scenario: Equip swaps
 - **WHEN** an equip command names a bag halberd while another weapon is equipped

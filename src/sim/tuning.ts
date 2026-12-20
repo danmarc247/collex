@@ -456,6 +456,66 @@ export const XP = {
 /** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
 export const LEVEL_DAMAGE_GROWTH = 0.08;
 
+export type Sector1PacingBand = 'onboarding' | 'tactical_ramp' | 'skill_check';
+
+export interface Sector1ZonePacingCurve {
+  readonly floors: number;
+  readonly campaignFloorOffset: number;
+  readonly pacingBand: Sector1PacingBand;
+  readonly packDensityRange: readonly [number, number];
+  readonly enemyHpRange: readonly [number, number];
+  readonly enemyDamageRange: readonly [number, number];
+  readonly bossHpRange: readonly [number, number];
+  readonly bossDamageRange: readonly [number, number];
+  readonly hazardWeightRange: readonly [number, number];
+  readonly lootTierOffset: number;
+}
+
+/**
+ * Campaign-paced difficulty curve for Sector 1 (Owner Decision A4):
+ * - Zone 1 (`corroded_noir`, 3 floors): forgiving onboarding on Floors 1–2 (`enemyDamageMult <= 0.85`).
+ * - Zone 2 (`subdeck_media`, 4 floors): steady tactical ramp across 4 floors.
+ * - Zone 3 (`cyanotype_vault`, 5 floors + Zone 3 Boss): real tactical skill check (`>= 1.25`).
+ */
+export const SECTOR1_PACING = {
+  corroded_noir: {
+    floors: 3,
+    campaignFloorOffset: 0,
+    pacingBand: 'onboarding',
+    packDensityRange: [0.85, 1.05],
+    enemyHpRange: [0.72, 0.92],
+    enemyDamageRange: [0.7, 0.9],
+    bossHpRange: [0.85, 1.0],
+    bossDamageRange: [0.8, 0.95],
+    hazardWeightRange: [0.1, 0.3],
+    lootTierOffset: 0,
+  },
+  subdeck_media: {
+    floors: 4,
+    campaignFloorOffset: 3,
+    pacingBand: 'tactical_ramp',
+    packDensityRange: [1.12, 1.33],
+    enemyHpRange: [1.0, 1.24],
+    enemyDamageRange: [0.96, 1.14],
+    bossHpRange: [1.06, 1.24],
+    bossDamageRange: [1.0, 1.15],
+    hazardWeightRange: [0.38, 0.62],
+    lootTierOffset: 3,
+  },
+  cyanotype_vault: {
+    floors: 5,
+    campaignFloorOffset: 7,
+    pacingBand: 'skill_check',
+    packDensityRange: [1.4, 1.7],
+    enemyHpRange: [1.32, 1.72],
+    enemyDamageRange: [1.2, 1.4],
+    bossHpRange: [1.3, 1.6],
+    bossDamageRange: [1.2, 1.45],
+    hazardWeightRange: [0.7, 1.0],
+    lootTierOffset: 7,
+  },
+} as const satisfies Record<'corroded_noir' | 'subdeck_media' | 'cyanotype_vault', Sector1ZonePacingCurve>;
+
 export const TRAVEL = {
   respawnScripLoss: 0.2,
   /** Item level for hub restocks: base + per sector cleared + per stacks floor reached. */
