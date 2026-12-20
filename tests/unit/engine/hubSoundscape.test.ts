@@ -19,6 +19,12 @@ import {
   type HubFoleyKind,
   renderFoleyBuffer,
 } from '../../../src/engine/audio/hubSoundscape';
+import {
+  type AudioEngine,
+  type AudioMix,
+  attachHubSoundscape,
+  type ListenerState,
+} from '../../../src/engine/audio/index';
 import { flickerLevel } from '../../../src/engine/flicker';
 
 describe('hubSoundscape', () => {
@@ -268,5 +274,78 @@ describe('hubSoundscape', () => {
     expect(ctrl.playFoley('locker_latch', 23.5, 5.5).gain).toBeGreaterThan(0);
 
     ctrl.dispose();
+  });
+
+  test('attachHubSoundscape wires AudioEngine hub lifecycle, ducking, optional hook, and dispose cleanly', async () => {
+    const created: ReturnType<typeof createHubSoundscape>[] = [];
+    let unlocked = false;
+    let baseDisposed = false;
+    const baseEngine: AudioEngine = {
+      async unlock() {
+        unlocked = true;
+      },
+      get unlocked() {
+        return unlocked;
+      },
+      setVolumes() {},
+      setScene() {},
+      update() {},
+      handle() {},
+      ui() {},
+      setPaused() {},
+      debug() {
+        return { layers: 0, audible: [], context: 'mock' };
+      },
+      dispose() {
+        baseDisposed = true;
+      },
+    };
+
+    const wired = attachHubSoundscape(baseEngine, (opts) => {
+      const ctrl = createHubSoundscape({ ...opts, context: null, testMode: false, seed: 7 });
+      created.push(ctrl);
+      return ctrl;
+    });
+
+    const mix: AudioMix = { zones: {}, combat: 0, compliance: 0, friction: 0, menu: false };
+    const pose: ListenerState = { x: 23.5, z: 5.5, azimuth: 0.25, tick: 1 };
+
+    await wired.unlock();
+    wired.setScene('hub', 0, [
+      {
+        kind: 'tube',
+        x: 23.5,
+        y: 3,
+        z: 17.5,
+        color: 0xffffff,
+        intensity: 1,
+        radius: 6,
+        flicker: 'dying',
+        rot: 0,
+      },
+    ]);
+    expect(created).toHaveLength(1);
+    const hubCtrl = created[0];
+    expect(hubCtrl?.unlocked).toBe(true);
+
+    // Update drives hub zone weights + -6 dB menu ducking when in hub.
+    wired.update(pose, { ...mix, menu: true }, 0.2);
+    expect(hubCtrl?.getSnapshot().weights.skylight_rain).toBeGreaterThan(0.75);
+    expect(hubCtrl?.getSnapshot().duckGain).toBeCloseTo(HUB_DUCK_GAIN, 6);
+
+    // Direct optional hook updates coordinates and ducking state cleanly.
+    wired.updateHubSoundscape?.(44.5, 17.5, false);
+    expect(hubCtrl?.getSnapshot().weights.gate_resonance).toBeGreaterThan(0.75);
+    expect(hubCtrl?.getSnapshot().overlayOpen).toBe(false);
+
+    // Leaving hub disposes the active hub soundscape controller without disposing baseEngine.
+    wired.setScene('tenement', 1, []);
+    expect(baseDisposed).toBe(false);
+
+    // Re-entering via mix.hub or updateHubSoundscape recreates and disposes on AudioEngine.dispose().
+    wired.update(pose, { ...mix, hub: true }, 0.016);
+    expect(created).toHaveLength(2);
+    wired.dispose();
+    expect(baseDisposed).toBe(true);
   });
 });

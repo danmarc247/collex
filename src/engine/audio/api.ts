@@ -29,6 +29,8 @@ export interface AudioMix {
   friction: number;
   /** True while a menu or vendor panel is open (duck the world slightly). */
   menu: boolean;
+  /** Optional explicit hub context flag; defaults to `theme === 'hub'` from `setScene`. */
+  hub?: boolean;
 }
 
 /** The one audio system. Created once in the root module; survives scene changes. */
@@ -41,6 +43,8 @@ export interface AudioEngine {
   setScene(theme: Theme, depth: number, lights: readonly LevelLight[]): void;
   /** Once per rendered frame. */
   update(listener: ListenerState, mix: AudioMix, dt: number): void;
+  /** Optional hook to drive the Outpost-04 spatial hub soundscape directly. */
+  updateHubSoundscape?(listenerX: number, listenerZ: number, ducked: boolean): void;
   /** Maps simulation events of the last steps to sounds. */
   handle(events: readonly SimEvent[], listener: ListenerState): void;
   /** UI sounds outside the simulation. */

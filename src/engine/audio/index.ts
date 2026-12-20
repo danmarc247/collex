@@ -1,6 +1,135 @@
 import type { AudioEngine } from './api';
+import type { HubFlickerLight, HubSoundscapeController, HubSoundscapeOptions } from './hubSoundscape';
 
 export type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
+export type {
+  HubFlickerLight,
+  HubListenerPose,
+  HubSoundscapeOptions,
+  HubSoundscapeSnapshot,
+  HubZoneId,
+  HubZoneWeights,
+} from './hubSoundscape';
+
+type HubControllerFactory = (options?: HubSoundscapeOptions) => HubSoundscapeController;
+
+/**
+ * Attaches the Outpost-04 spatial hub soundscape lifecycle onto an `AudioEngine` instance
+ * while preserving 100% of the underlying engine API and zero-music invariant.
+ */
+export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudioContext }>(
+  core: T,
+  createController: HubControllerFactory,
+): T {
+  const baseUnlock = core.unlock.bind(core);
+  const baseSetScene = core.setScene.bind(core);
+  const baseUpdate = core.update.bind(core);
+  const baseSetPaused = core.setPaused.bind(core);
+  const baseDispose = core.dispose.bind(core);
+
+  let hubSoundscape: HubSoundscapeController | null = null;
+  let inHub = false;
+  let paused = false;
+  let disposed = false;
+  let ducked = false;
+  const hubPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
+  const hubLights: HubFlickerLight[] = [];
+
+  const ensureHubSoundscape = (): HubSoundscapeController | null => {
+    if (disposed) return null;
+    if (!hubSoundscape) {
+      hubSoundscape = createController({ context: core.context ?? null });
+      if (core.unlocked) {
+        void hubSoundscape.unlock();
+      }
+      if (ducked) {
+        hubSoundscape.setOverlayOpen(true);
+      }
+    }
+    return hubSoundscape;
+  };
+
+  const disposeHubSoundscape = (): void => {
+    if (!hubSoundscape) return;
+    hubSoundscape.dispose();
+    hubSoundscape = null;
+  };
+
+  core.unlock = async () => {
+    await baseUnlock();
+    if (!disposed && hubSoundscape && !hubSoundscape.unlocked) {
+      await hubSoundscape.unlock();
+    }
+  };
+
+  core.setScene = (theme, depth, lights) => {
+    baseSetScene(theme, depth, lights);
+    inHub = theme === 'hub';
+    hubLights.length = 0;
+    if (inHub) {
+      for (let i = 0; i < lights.length; i++) {
+        const light = lights[i];
+        if (light && light.flicker !== 'steady') {
+          hubLights.push({ id: i, flicker: light.flicker, x: light.x, z: light.z });
+        }
+      }
+      ensureHubSoundscape();
+    } else {
+      disposeHubSoundscape();
+    }
+  };
+
+  core.update = (listener, mix, dt) => {
+    baseUpdate(listener, mix, dt);
+    if (disposed || paused || !core.unlocked) return;
+    const isHub = mix.hub ?? inHub;
+    if (!isHub) {
+      disposeHubSoundscape();
+      return;
+    }
+    const ctrl = ensureHubSoundscape();
+    if (!ctrl) return;
+    if (ducked !== mix.menu) {
+      ducked = mix.menu;
+      ctrl.setOverlayOpen(ducked);
+    }
+    hubPose.x = listener.x;
+    hubPose.z = listener.z;
+    hubPose.azimuth = listener.azimuth;
+    hubPose.tick = listener.tick;
+    const dtMs = Math.min(Math.max(dt, 0), 0.25) * 1000;
+    ctrl.update(hubPose, dtMs, hubLights);
+  };
+
+  core.updateHubSoundscape = (listenerX, listenerZ, nextDucked) => {
+    if (disposed || paused) return;
+    const ctrl = ensureHubSoundscape();
+    if (!ctrl) return;
+    if (ducked !== nextDucked) {
+      ducked = nextDucked;
+      ctrl.setOverlayOpen(ducked);
+    }
+    hubPose.x = listenerX;
+    hubPose.z = listenerZ;
+    ctrl.update(hubPose, 1000 / 60, hubLights);
+  };
+
+  core.setPaused = (nextPaused) => {
+    paused = nextPaused;
+    baseSetPaused(nextPaused);
+  };
+
+  core.dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    inHub = false;
+    hubLights.length = 0;
+    disposeHubSoundscape();
+    baseDispose();
+  };
+
+  return core;
+}
 
 /**
  * Creates the one audio engine. Loads tone and zzfx with dynamic import (never in the boot chunk),
@@ -8,6 +137,10 @@ export type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
  * Call `unlock()` from the first click or key press.
  */
 export async function createAudioEngine(): Promise<AudioEngine> {
-  const { bootAudio } = await import('./boot');
-  return bootAudio();
+  const [{ bootAudio }, { createHubSoundscape }] = await Promise.all([
+    import('./boot'),
+    import('./hubSoundscape'),
+  ]);
+  const core = await bootAudio();
+  return attachHubSoundscape(core, createHubSoundscape);
 }
