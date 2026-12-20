@@ -6,10 +6,10 @@
  * never through this bus.
  */
 import { createNanoEvents, type DefaultEvents, type Emitter, type EventsMap } from 'nanoevents';
-import type { Level } from '../sim/level/schema';
+import type { LevelBuiltPayload } from '../shared/worldVocab';
 
 export interface GameBusEvents {
-  'level:built': (level: Level) => void;
+  'level:built': (level: LevelBuiltPayload) => void;
   'combat:burst': (payload: { x: number; y: number; z: number; color: number; count?: number }) => void;
   'stats:toggle': () => void;
   /** Debug view: attach (true) or detach (false) the three.js Inspector. */

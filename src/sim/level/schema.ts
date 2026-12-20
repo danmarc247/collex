@@ -1,4 +1,16 @@
 import { z } from 'zod';
+import {
+  ENEMY_KINDS,
+  FLICKERS,
+  LIGHT_KINDS,
+  STATION_KINDS,
+  Surface,
+  THEMES,
+  ZONES,
+} from '../../shared/worldVocab';
+
+export type { EnemyKind, LevelLight, StationKind, Theme, Zone } from '../../shared/worldVocab';
+export { ENEMY_KINDS, FLICKERS, LIGHT_KINDS, STATION_KINDS, Surface, THEMES, ZONES };
 
 /**
  * A level is data. The game loads levels only through this schema (level-generation skill).
@@ -9,20 +21,7 @@ export const GENERATOR_VERSION = 1;
 
 export const Tile = { VOID: 0, FLOOR: 1, WALL: 2 } as const;
 
-/** Floor surface per cell: drives material, footstep sound and ambience. */
-export const Surface = {
-  NONE: 0,
-  ASPHALT: 1,
-  CONCRETE: 2,
-  GRATE: 3,
-  LINOLEUM: 4,
-  FLOODED: 5,
-  PLYWOOD: 6,
-} as const;
-
-export const THEMES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
 export const ThemeSchema = z.enum(THEMES);
-export type Theme = z.infer<typeof ThemeSchema>;
 
 export const ROOM_KINDS = [
   'start',
@@ -34,19 +33,7 @@ export const ROOM_KINDS = [
   'vendor',
   'anchor',
 ] as const;
-/** Ambience zone of a room. The audio engine blends layers by zone. */
-export const ZONES = [
-  'street',
-  'alley',
-  'tenement',
-  'foundry',
-  'vault',
-  'flooded',
-  'breakroom',
-  'shaft',
-] as const;
 export const ZoneSchema = z.enum(ZONES);
-export type Zone = z.infer<typeof ZoneSchema>;
 
 export const RoomSchema = z.object({
   id: z.number().int(),
@@ -98,9 +85,6 @@ export const PropSchema = z.object({
 export type Prop = z.infer<typeof PropSchema>;
 export type PropKind = Prop['kind'];
 
-export const LIGHT_KINDS = ['tube', 'sign', 'flood', 'crt', 'sodium', 'barrel_fire', 'emergency'] as const;
-/** How a light misbehaves. The renderer and the audio engine share this value. */
-export const FLICKERS = ['steady', 'buzz', 'dying', 'strobe', 'pulse'] as const;
 export const LightSchema = z.object({
   kind: z.enum(LIGHT_KINDS),
   x: z.number(),
@@ -114,11 +98,8 @@ export const LightSchema = z.object({
   /** Rotation about y in quarter turns, for tubes and signs. */
   rot: z.number().int().min(0).max(3),
 });
-export type LevelLight = z.infer<typeof LightSchema>;
 
-export const ENEMY_KINDS = ['standin', 'drone', 'enforcer', 'heretic', 'runner', 'understudy'] as const;
 export const EnemyKindSchema = z.enum(ENEMY_KINDS);
-export type EnemyKind = z.infer<typeof EnemyKindSchema>;
 
 export const SpawnSchema = z.object({
   kind: EnemyKindSchema,
@@ -133,18 +114,7 @@ export const SpawnSchema = z.object({
 });
 export type Spawn = z.infer<typeof SpawnSchema>;
 
-export const STATION_KINDS = [
-  'merchant',
-  'gaffer',
-  'supervisor',
-  'vending',
-  'proptable',
-  'dubbing',
-  'gate',
-  'exit',
-] as const;
 export const StationKindSchema = z.enum(STATION_KINDS);
-export type StationKind = z.infer<typeof StationKindSchema>;
 export const StationSchema = z.object({
   kind: StationKindSchema,
   x: z.number(),

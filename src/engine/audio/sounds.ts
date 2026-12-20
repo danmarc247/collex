@@ -3,10 +3,9 @@
  * Each sound is rendered once into a buffer (zzfx layers plus filtered-noise layers), peak
  * normalized, and played at `gain` relative to the reference sound `hit` (gain 1).
  */
-import type { SimEvent } from '../../sim/events';
-import { WEAPON_CLASSES } from '../../sim/items/types';
-import type { LevelLight } from '../../sim/level/schema';
-import { Surface } from '../../sim/level/schema';
+import type { SimEvent } from '../../shared/protocol';
+import type { LevelLight } from '../../shared/worldVocab';
+import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
 
 /** Named zzfx parameters; `zzfxArray` turns them into the positional array zzfx expects. */

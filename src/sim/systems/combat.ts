@@ -44,7 +44,7 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
-import { grantXp, killXp, onKill } from './rating';
+import { killXp, onKill } from './rating';
 import { applySurvivalIncomingDamage, getPassiveSkillsState, onSurvivalCritOrKill } from './survivalPassives';
 
 export interface EnemyLiveState {
@@ -859,19 +859,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     const playerLevel = Math.max(1, r.level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
     const baseXp = killXp(live.spawnLevel, E.elite, isBoss);
-    const rawAdded = Math.round(baseXp);
     const targetAdded = Math.max(0, Math.round(baseXp * levelMods.xpMult));
-    if (targetAdded < rawAdded) {
-      const diff = rawAdded - targetAdded;
-      const preRun = run(sim.world);
-      sim.world.set(Run, { ...preRun, xp: preRun.xp - diff });
-      onKill(sim, live.spawnLevel, E.elite, isBoss);
-    } else {
-      onKill(sim, live.spawnLevel, E.elite, isBoss);
-      if (targetAdded > rawAdded) {
-        grantXp(sim, targetAdded - rawAdded);
-      }
-    }
+    onKill(sim, live.spawnLevel, E.elite, isBoss, targetAdded);
   } else {
     onKill(sim, E.level, E.elite, isBoss);
   }

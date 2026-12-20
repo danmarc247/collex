@@ -17,7 +17,10 @@ import type { HudIntents, HudState } from './state';
 export interface WorldMapCampaignState {
   readonly clearedZones?: readonly string[];
   readonly outpost2Authorized?: boolean;
+  readonly finaleBossDefeated?: boolean;
 }
+
+export type WorldMapUnlockState = WorldMapCampaignState;
 
 export interface WorldMapOptions extends WorldMapCampaignState {
   readonly devOverride?: boolean;
@@ -36,7 +39,7 @@ export function isHubUnlocked(
   campaign?: WorldMapCampaignState,
   devOverride?: boolean,
 ): boolean {
-  if (devOverride) return true;
+  if (devOverride || campaign?.finaleBossDefeated) return true;
   if (sector === 1) return true;
   if (sector === 2) return Boolean(campaign?.outpost2Authorized);
   return false;
@@ -49,7 +52,7 @@ export function isZoneUnlocked(
   campaign?: WorldMapCampaignState,
   devOverride?: boolean,
 ): boolean {
-  if (devOverride) return true;
+  if (devOverride || campaign?.finaleBossDefeated) return true;
   if (sector !== 1 && sector !== 2) return false;
   if (sector === 2 && !campaign?.outpost2Authorized) return false;
   if (zoneIdx <= 0) return true;
@@ -113,6 +116,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
   let campaignState: WorldMapCampaignState = {
     clearedZones: options?.clearedZones,
     outpost2Authorized: options?.outpost2Authorized,
+    finaleBossDefeated: options?.finaleBossDefeated,
   };
 
   function render(): void {
@@ -269,6 +273,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     campaignState = {
       clearedZones: next.clearedZones,
       outpost2Authorized: next.outpost2Authorized,
+      finaleBossDefeated: next.finaleBossDefeated,
     };
     if (open) render();
   }
@@ -282,10 +287,15 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     update(s: HudState, campaign?: WorldMapCampaignState) {
       lastState = s;
       const candidate = campaign ?? (s as HudState & WorldMapCampaignState);
-      if (candidate.clearedZones !== undefined || candidate.outpost2Authorized !== undefined) {
+      if (
+        candidate.clearedZones !== undefined ||
+        candidate.outpost2Authorized !== undefined ||
+        candidate.finaleBossDefeated !== undefined
+      ) {
         campaignState = {
           clearedZones: candidate.clearedZones ?? campaignState.clearedZones,
           outpost2Authorized: candidate.outpost2Authorized ?? campaignState.outpost2Authorized,
+          finaleBossDefeated: candidate.finaleBossDefeated ?? campaignState.finaleBossDefeated,
         };
         if (open) render();
       }

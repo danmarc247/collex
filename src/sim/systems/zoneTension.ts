@@ -6,17 +6,15 @@
  * and subtle visual/audio escalation hints from floor depth, clearance, stragglers, and boss state.
  */
 
+import type { BossPhase, TensionBand } from '../../shared/worldVocab';
 import { resolveSector1BossPhase } from '../ai/bossChoreography';
 import type { Sim } from '../sim';
 import { Enemy, Health, Run } from '../traits';
 import { getSector1FloorDescent } from './flow';
 
-export type TensionBand =
-  'recon' | 'escalating' | 'compressed' | 'boss_telegraph' | 'boss_climax' | 'extraction_relief';
+export type { BossPhase, TensionBand };
 
 export type ZoneBossState = 'dormant' | 'telegraphing' | 'boss_active' | 'defeated';
-
-export type BossPhase = 1 | 2 | 3;
 
 export const STRAGGLER_COMPRESSION_THRESHOLD = 5;
 export const EXTRACTION_RELIEF_TENSION = 0.2;

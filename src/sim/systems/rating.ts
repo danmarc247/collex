@@ -26,7 +26,14 @@ export function killCompliance(streak: number): number {
 export function grantXp(sim: SimInternal, amount: number): boolean {
   if (amount <= 0) return false;
   const r = run(sim.world);
-  r.xp += Math.round(amount);
+  if (r.level >= XP.maxLevel) {
+    r.level = XP.maxLevel;
+    r.xp = Math.max(0, r.xp);
+    r.xpNext = xpForLevel(XP.maxLevel);
+    sim.world.set(Run, r);
+    return false;
+  }
+  r.xp = Math.max(0, r.xp) + Math.round(amount);
   let leveled = false;
   while (r.level < XP.maxLevel && r.xp >= r.xpNext) {
     r.xp -= r.xpNext;
@@ -39,6 +46,11 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
       const pl = must(sim.player.get(Player));
       sim.player.set(Player, { ...pl, energy: pl.energyMax });
     }
+  }
+  if (r.level >= XP.maxLevel) {
+    r.level = XP.maxLevel;
+    r.xp = 0;
+    r.xpNext = xpForLevel(XP.maxLevel);
   }
   sim.world.set(Run, r);
   return leveled;
@@ -62,14 +74,20 @@ export function addFriction(sim: SimInternal, delta: number, reason: string): vo
 }
 
 /** Kill bookkeeping: counters, XP/leveling, streak, Compliance and the Budget Cut cue. */
-export function onKill(sim: SimInternal, enemyLevel = 1, elite = false, boss = false): void {
+export function onKill(
+  sim: SimInternal,
+  enemyLevel = 1,
+  elite = false,
+  boss = false,
+  xpAmount?: number,
+): void {
   const tick = must(sim.world.get(Clock)).tick;
   const r = run(sim.world);
   r.kills++;
   r.streak = tick - sim.lastKillTick <= RATING.streakWindow && r.streak > 0 ? r.streak + 1 : 1;
   r.streakSteps = RATING.streakWindow;
   sim.world.set(Run, r);
-  grantXp(sim, killXp(enemyLevel, elite, boss));
+  grantXp(sim, xpAmount !== undefined ? Math.max(0, xpAmount) : killXp(enemyLevel, elite, boss));
   sim.lastKillTick = tick;
   sim.noKillSteps = 0;
   sim.levelKills++;

@@ -1,13 +1,9 @@
 /** Item model shared by the simulation, the HUD and saves. Plain JSON only. */
+import type { ItemKind, ItemSlot, Tier, WeaponClass } from '../../shared/worldVocab';
+import { ITEM_SLOTS, WEAPON_CLASSES } from '../../shared/worldVocab';
 
-export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
-export type ItemSlot = (typeof ITEM_SLOTS)[number];
-
-/** What an item is. 'lens' and 'cue' go into Rig Frame sockets; 'prop' is the worthless brick. */
-export type ItemKind = ItemSlot | 'lens' | 'cue' | 'prop';
-
-export const WEAPON_CLASSES = ['halberd', 'baton', 'shotgun', 'rifle', 'proptool'] as const;
-export type WeaponClass = (typeof WEAPON_CLASSES)[number];
+export type { ItemKind, ItemSlot, Tier, WeaponClass };
+export { ITEM_SLOTS, WEAPON_CLASSES };
 
 /**
  * Display name of each weapon class (HUD labels). The ids above are stable save and simulation
@@ -20,9 +16,6 @@ export const WEAPON_CLASS_NAMES: Record<WeaponClass, string> = {
   rifle: 'Rail-Rifle',
   proptool: 'Rigged Floodlight',
 };
-
-/** 1 Issue, 2 Field-Modified, 3 Contraband, 4 Auteur Relic, 5 Director's Cut, 6 Unredacted. */
-export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Numeric stats. Flat values add; values ending in Pct are percentages that add, then multiply. */
 export const STAT_KEYS = [

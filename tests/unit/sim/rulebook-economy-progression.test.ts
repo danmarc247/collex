@@ -150,7 +150,7 @@ describe('progression — XP, character leveling & scaling formulas', () => {
     expect(playerRec(sim).energy).toBe(playerRec(sim).energyMax);
   });
 
-  test('grantXp caps at XP.maxLevel (99) and weaponDamage scales with level while items stay at drop level', () => {
+  test('grantXp caps at XP.maxLevel (30) and weaponDamage scales with level while items stay at drop level', () => {
     const sim = refSim();
     const baseDmg = weaponDamage(sim);
     const itemLvBefore = must(inv(sim).equipped.weapon).level;
@@ -159,7 +159,7 @@ describe('progression — XP, character leveling & scaling formulas', () => {
     expect(weaponDamage(sim)).toBeCloseTo(baseDmg * weaponLevelMult(2), 6);
     expect(must(inv(sim).equipped.weapon).level).toBe(itemLvBefore);
 
-    // Cap at level 99
+    // Cap at level 30
     const r = runState(sim);
     r.level = XP.maxLevel;
     r.xp = 0;
@@ -1014,11 +1014,12 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     });
     expect(parseSave(wrongSlot)).toBeNull();
 
-    // Invalid level or XP >= xpForLevel(level) below level 99
+    // Invalid level (<= 0) or XP >= xpForLevel(level) below level 30
     expect(parseSave({ ...base, run: { ...base.run, level: 0 } })).toBeNull();
-    expect(parseSave({ ...base, run: { ...base.run, level: 100 } })).toBeNull();
+    // Legacy saves above level 30 gracefully clamp to the Campaign Unit Level 30 cap
+    expect(parseSave({ ...base, run: { ...base.run, level: 100 } })?.run.level).toBe(30);
     expect(parseSave({ ...base, run: { ...base.run, level: 1, xp: xpForLevel(1) } })).toBeNull();
-    // Level 99 allows xp >= xpForLevel(99)
-    expect(parseSave({ ...base, run: { ...base.run, level: 99, xp: xpForLevel(99) + 500 } })).not.toBeNull();
+    // Level 30 cap accepts capped saves cleanly
+    expect(parseSave({ ...base, run: { ...base.run, level: 30, xp: xpForLevel(30) + 500 } })).not.toBeNull();
   });
 });

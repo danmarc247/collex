@@ -33,7 +33,7 @@ export const BASE_GROWTH = 0.18;
 /** Growth per item level for scrip-denominated numbers. */
 export const VALUE_GROWTH = 0.2;
 export const MIN_LEVEL = 1;
-export const MAX_LEVEL = 99;
+export const MAX_LEVEL = 30;
 
 export function clampLevel(level: number): number {
   return Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Math.floor(level)));

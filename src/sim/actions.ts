@@ -1,3 +1,5 @@
+import type { SkillActionFlags } from '../shared/protocol';
+import type { SceneId } from '../shared/worldVocab';
 import type { ItemSlot, Tier, WeaponClass } from './items/types';
 import type { EnemyKind, StationKind } from './level/schema';
 
@@ -62,10 +64,10 @@ export type Command =
   | { type: 'respawn' };
 
 /** Scenes the simulation can hold. 'stacks' is the endless dungeon; depth counts floors. */
-export type SceneId = 'reference' | 'hub' | 'tenement' | 'foundry' | 'stacks';
+export type { SceneId };
 
 /** Device-independent input for one simulation step. Systems read actions, never raw keys. */
-export interface Actions {
+export interface Actions extends SkillActionFlags {
   /** Movement intent in world space on the ground plane, each axis in -1..1 (x east, z south). */
   moveX: number;
   moveZ: number;

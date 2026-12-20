@@ -1,0 +1,100 @@
+/**
+ * Shared simulation-to-engine protocol contracts (skill flags, item references, sim events).
+ *
+ * Zero external or layer dependencies beyond `./worldVocab`.
+ */
+import type { EnemyKind, ItemKind, PaintId, SceneId, StationKind, Tier, WeaponClass } from './worldVocab';
+
+/** Hotbar skill trigger flags populated by input devices and consumed by simulation actions. */
+export interface SkillActionFlags {
+  skill1: boolean;
+  skill2: boolean;
+  skill3: boolean;
+  skill4: boolean;
+}
+
+/** Minimal item shape needed by engine consumers (e.g. audio event routing). */
+export interface ItemRef {
+  readonly kind: ItemKind;
+  readonly weaponClass: WeaponClass | null;
+}
+
+/**
+ * One-shot facts emitted by step() for rendering, audio and HUD feedback.
+ * Cosmetic consumers only: nothing reads events back into the simulation.
+ * Entity ids are koota entity numbers.
+ */
+export type SimEvent<TItem extends ItemRef = ItemRef> =
+  | { type: 'level'; scene: SceneId; depth: number }
+  | {
+      type: 'swing';
+      entity: number;
+      weapon: string;
+      x: number;
+      z: number;
+      angle: number;
+      arc: number;
+      range: number;
+    }
+  | { type: 'shot'; entity: number; weapon: string; x: number; z: number; angle: number }
+  | {
+      type: 'telegraph';
+      entity: number;
+      kind: EnemyKind;
+      x: number;
+      z: number;
+      angle: number;
+      arc: number;
+      range: number;
+      steps: number;
+    }
+  | {
+      type: 'hit';
+      target: number;
+      x: number;
+      z: number;
+      amount: number;
+      crit: boolean;
+      player: boolean;
+      killed: boolean;
+    }
+  | { type: 'death'; entity: number; kind: EnemyKind; x: number; z: number; elite: boolean }
+  | { type: 'playerDeath'; x: number; z: number }
+  | { type: 'dodge'; x: number; z: number; angle: number }
+  | { type: 'step'; x: number; z: number; surface: number; wet: boolean }
+  | { type: 'splat'; x: number; z: number; radius: number; paint: PaintId; angle: number; streak: number }
+  | { type: 'foam'; x: number; z: number }
+  | { type: 'wake'; pack: number; x: number; z: number; count: number }
+  | {
+      type: 'drop';
+      entity: number;
+      x: number;
+      z: number;
+      tier: Tier | 0;
+      what: 'item' | 'scrip' | 'stim' | 'tape' | 'redaction';
+    }
+  | {
+      type: 'pickup';
+      what: 'item' | 'scrip' | 'stim' | 'tape' | 'redaction';
+      amount: number;
+      item: TItem | null;
+      x: number;
+      z: number;
+    }
+  | { type: 'propBreak'; kind: string; x: number; z: number }
+  | { type: 'explosion'; x: number; z: number; radius: number }
+  | { type: 'static'; x: number; z: number; radius: number }
+  | { type: 'stim' }
+  | { type: 'equip'; item: TItem }
+  | {
+      type: 'vendor';
+      station: StationKind;
+      action: 'buy' | 'sell' | 'gamble' | 'scrap' | 'calibrate' | 'reroll' | 'socket' | 'denied';
+      item: TItem | null;
+    }
+  | { type: 'compliance'; delta: number; reason: string }
+  | { type: 'friction'; delta: number; reason: string }
+  | { type: 'bark'; speaker: string; line: string }
+  | { type: 'exitOpen'; x: number; z: number };
+
+export type SimEventType = SimEvent['type'];

@@ -34,7 +34,7 @@ import {
   Velocity,
   VendorStock,
 } from '../traits';
-import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL } from '../tuning';
+import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
@@ -520,6 +520,30 @@ export function syncPassivesForLevel(sim: SimInternal): void {
   }
 }
 
+/** Marks the Sector V Finale End Boss as defeated, unlocking Post-Finale Lv 30 Campaign Freeroam. */
+export function recordFinaleBossDefeated(sim: Sim): boolean {
+  (sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated = true;
+  return true;
+}
+
+/** Returns true once the Sector V Finale End Boss has been defeated and Lv 30 freeroam is active. */
+export function isPostFinaleFreeroam(sim: Sim): boolean {
+  return Boolean((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated);
+}
+
+/**
+ * Returns the effective campaign zone level:
+ * - Post-Finale Freeroam (`finaleBossDefeated === true`): all 5 Sectors / 15+1 Zones scale to Level 30 (`XP.maxLevel`).
+ * - Active Campaign (`finaleBossDefeated === false`): fixed campaign `baseLevel` (clamped to `1..XP.maxLevel`).
+ */
+export function getCampaignZoneEffectiveLevel(sim: Sim, baseLevel: number): number {
+  if (isPostFinaleFreeroam(sim)) {
+    return XP.maxLevel;
+  }
+  const normalized = Number.isFinite(baseLevel) ? Math.floor(baseLevel) : 1;
+  return Math.max(1, Math.min(XP.maxLevel, normalized));
+}
+
 /** Level of the enemies a scene spawns. */
 export function sceneLevel(scene: SceneId, depth: number): number {
   if (scene === 'foundry') return ENEMY.levelFoundry;
@@ -696,10 +720,11 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
     : s2.transitioningSector2
       ? s2.pendingDifficultyProfile
       : null;
-  const level =
+  const rawLevel =
     s2.transitioningSector2 && s2.pendingZoneLevel !== null
       ? s2.pendingZoneLevel
       : sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0);
+  const level = getCampaignZoneEffectiveLevel(sim, rawLevel);
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);

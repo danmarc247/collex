@@ -9,7 +9,7 @@
  * is a plain Map, has no effect on game state and is never read by the simulation.
  */
 
-export { markUsed, usageCount } from '../sim/usage';
+export { markUsed, usageCount } from '../shared/usage';
 
 /**
  * How a library is wired today, checked against the call sites (19 Dec 2026):

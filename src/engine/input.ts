@@ -1,4 +1,4 @@
-import type { Actions } from '../sim/actions';
+import type { SkillActionFlags } from '../shared/protocol';
 import { createViewportCache } from './viewportCache';
 
 /**
@@ -45,7 +45,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   pause: ['Escape'],
 };
 
-export type SkillActionFlags = Pick<Actions, 'skill1' | 'skill2' | 'skill3' | 'skill4'>;
+export type { SkillActionFlags };
 
 export interface InputOptions {
   /** Optional predicate returning true when an overlay or modal captures gameplay input. */

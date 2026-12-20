@@ -3,8 +3,8 @@
  * one-shots on one BaseAudioContext. Imports neither tone nor zzfx: `boot.ts` wires those in, and
  * tests can build the same graph on an OfflineAudioContext.
  */
-import type { SimEvent } from '../../sim/events';
-import type { LevelLight, Theme, Zone } from '../../sim/level/schema';
+import type { SimEvent } from '../../shared/protocol';
+import type { LevelLight, Theme, Zone } from '../../shared/worldVocab';
 import { flickerLevel, flickerStruck } from '../flicker';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';

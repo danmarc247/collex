@@ -3,8 +3,8 @@
  * Every layer is a small synthesis recipe the engine builds from noise, oscillators and filters.
  * Nothing here is music: no notes in sequence, no chords, no transport, no beat.
  */
-import type { Theme, Zone } from '../../sim/level/schema';
-import { ZONES } from '../../sim/level/schema';
+import type { Theme, Zone } from '../../shared/worldVocab';
+import { ZONES } from '../../shared/worldVocab';
 import type { AudioMix } from './api';
 import { clamp01 } from './spatial';
 

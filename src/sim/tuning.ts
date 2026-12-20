@@ -463,7 +463,7 @@ export const RATING = {
 export const XP = {
   base: 100,
   growth: 1.22,
-  maxLevel: 99,
+  maxLevel: 30,
   killBase: 18,
   killPerLevel: 8,
   eliteMult: 2.5,

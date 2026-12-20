@@ -77,7 +77,7 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     label: 'Artifact',
     designation: 'Unredacted Paradox',
     unlockLevel: 25,
-    peakLevel: 35,
+    peakLevel: 30,
     startShare: 0.0004,
     capShare: 0.0045,
     statMultiplier: 2.25,

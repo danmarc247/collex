@@ -81,6 +81,7 @@ export interface ExtendedSaveData extends SaveData {
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
   chassisProfile?: ChassisProfileId;
+  finaleBossDefeated?: boolean;
 }
 
 export interface ResolvedSaveData extends SaveData {
@@ -98,6 +99,7 @@ export interface ResolvedSaveData extends SaveData {
   seenBeatIds: string[];
   unlockedLoreIds: string[];
   chassisProfile: ChassisProfileId;
+  finaleBossDefeated: boolean;
 }
 
 export type SaveExtras = Pick<
@@ -115,6 +117,7 @@ export type SaveExtras = Pick<
   | 'seenBeatIds'
   | 'unlockedLoreIds'
   | 'chassisProfile'
+  | 'finaleBossDefeated'
 >;
 
 export interface LiveSector1SaveSnapshot {
@@ -441,7 +444,7 @@ const Sector2ProgressSaveSchema: z.ZodType<Sector2ProgressState> = z.unknown().t
 
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
-const MAX_LEVEL = 99;
+const MAX_LEVEL = 30;
 
 const Rating = z.number().finite().min(0).max(100);
 
@@ -474,6 +477,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
     chassisProfile: ChassisProfileIdSchema.optional(),
+    finaleBossDefeated: z.boolean().optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
@@ -551,6 +555,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
   const seenBeatIds = save.seenBeatIds ? [...new Set(save.seenBeatIds)] : [];
   const unlockedLoreIds = save.unlockedLoreIds ? [...save.unlockedLoreIds] : [];
   const chassisProfile: ChassisProfileId = save.chassisProfile ?? DEFAULT_CHASSIS_PROFILE_ID;
+  const finaleBossDefeated = Boolean(save.finaleBossDefeated);
 
   return {
     v: save.v,
@@ -570,6 +575,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     seenBeatIds,
     unlockedLoreIds,
     chassisProfile,
+    finaleBossDefeated,
   };
 }
 
@@ -590,7 +596,11 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const simWithExtensions = sim as Sim & {
     prologue?: PrologueState;
     sector2Progress?: Sector2ProgressState;
+    finaleBossDefeated?: boolean;
   };
+  const clampedLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(run.level)));
+  const clampedXp =
+    clampedLevel >= MAX_LEVEL ? 0 : Math.max(0, Math.min(Math.floor(run.xp), xpForLevel(clampedLevel) - 1));
   const base: ExtendedSaveData = {
     v: SAVE_VERSION,
     seed: clock.seed,
@@ -603,11 +613,15 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
       compliance: run.compliance,
       friction: run.friction,
       fellFor: run.fellFor,
-      level: run.level,
-      xp: run.xp,
+      level: clampedLevel,
+      xp: clampedXp,
     },
     chassisProfile: getActiveChassisProfile(sim),
   };
+  const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
+  if (resolvedFinaleBossDefeated !== undefined) {
+    base.finaleBossDefeated = Boolean(resolvedFinaleBossDefeated);
+  }
   const resolvedPrologue = extras?.prologue ?? simWithExtensions.prologue;
   if (resolvedPrologue !== undefined) {
     base.prologue = { ...resolvedPrologue };
@@ -690,7 +704,17 @@ export function applySector2Save(
   return next;
 }
 
-/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `prologue`) into a live `Sim`. */
+/** Restores persisted `finaleBossDefeated` state into a live `Sim` (defaults to false). */
+export function applyFinaleProgressSave(
+  sim: Sim,
+  save: ExtendedSaveData | ResolvedSaveData | null | undefined,
+): boolean {
+  const defeated = Boolean(save?.finaleBossDefeated);
+  (sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated = defeated;
+  return defeated;
+}
+
+/** Restores persisted progression extensions (`sector1Progress`, `sector2Progress`, `prologue`, `finaleBossDefeated`) into a live `Sim`. */
 export function applySave(
   sim: Sim,
   save: ExtendedSaveData | ResolvedSaveData | null | undefined,
@@ -698,20 +722,35 @@ export function applySave(
   readonly sector1Progress: SectorProgressState;
   readonly sector2Progress: Sector2ProgressState;
   readonly prologue: PrologueState;
+  readonly finaleBossDefeated: boolean;
 } {
   return {
     sector1Progress: applySector1Save(sim, save),
     sector2Progress: applySector2Save(sim, save),
     prologue: applyPrologueSave(sim, save),
+    finaleBossDefeated: applyFinaleProgressSave(sim, save),
   };
 }
 
-/** Upgrades an older save to the current format; anything else is passed on to be rejected. */
+/** Upgrades an older save to the current format and clamps legacy levels above MAX_LEVEL (30). */
 function migrate(raw: unknown): unknown {
   if (typeof raw !== 'object' || raw === null) return raw;
   const s = raw as { v?: unknown; run?: unknown };
   if (s.v === 1 && typeof s.run === 'object' && s.run !== null) {
     return { ...s, v: 2, run: { level: 1, xp: 0, ...s.run } };
+  }
+  if (s.v === SAVE_VERSION && typeof s.run === 'object' && s.run !== null) {
+    const runObj = s.run as { level?: unknown; xp?: unknown };
+    if (typeof runObj.level === 'number' && Number.isInteger(runObj.level) && runObj.level > MAX_LEVEL) {
+      return {
+        ...s,
+        run: {
+          ...runObj,
+          level: MAX_LEVEL,
+          xp: typeof runObj.xp === 'number' && Number.isInteger(runObj.xp) && runObj.xp >= 0 ? 0 : runObj.xp,
+        },
+      };
+    }
   }
   return raw;
 }

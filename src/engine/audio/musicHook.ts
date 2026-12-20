@@ -1,4 +1,4 @@
-import type { BossPhase, TensionBand } from '../../sim/systems/zoneTension';
+import type { BossPhase, TensionBand } from '../../shared/worldVocab';
 
 /**
  * High-level adaptive music playback state derived from live Zone Tension.

@@ -31,10 +31,17 @@ module.exports = {
 		},
 		{
 			name: 'engine-no-sim',
-			severity: 'warn',
-			comment: 'src/engine is reusable infrastructure and should not depend on src/sim (legacy imports exist in sectors/audio/input/bus/libraryRegistry).',
+			severity: 'error',
+			comment: 'src/engine is reusable infrastructure and must not depend on src/sim (shared vocabulary and protocol contracts live in src/shared).',
 			from: { path: '^src/engine/' },
 			to: { path: '^src/sim/' },
+		},
+		{
+			name: 'shared-no-outer',
+			severity: 'error',
+			comment: 'src/shared holds zero-dependency shared types and vocabularies and must not import src/sim, src/engine, src/game, three, or external packages.',
+			from: { path: '^src/shared/' },
+			to: { path: '^(src/(sim|engine|game)/|node_modules/)' },
 		},
 		{
 			name: 'view-no-hud',

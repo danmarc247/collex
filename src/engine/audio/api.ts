@@ -1,5 +1,5 @@
-import type { SimEvent } from '../../sim/events';
-import type { LevelLight, Theme, Zone } from '../../sim/level/schema';
+import type { SimEvent } from '../../shared/protocol';
+import type { LevelLight, Theme, Zone } from '../../shared/worldVocab';
 
 export interface AudioVolumes {
   /** 0..1 each. There is no music channel: the owner supplies music later. */
