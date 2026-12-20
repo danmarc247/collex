@@ -13,9 +13,17 @@
  *   deterministic debris dispersal vectors, paint drop & loot drop events, high-caliber bullet penetration).
  */
 
+import type { World } from 'koota';
+import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
+import { type Level, Tile } from '../level/schema';
 import { createRng, deriveSeed } from '../rng';
-import { STEP } from '../sim';
+import { type Sim, STEP } from '../sim';
+import { Body, Health, Player, Position } from '../traits';
+import { applyAilmentBuildup } from './ailments';
+import { moveCircle } from './collide';
+import { hurtPlayer } from './combat';
+import { must, run, type SimInternal } from './internal';
 
 export const TRAP_STEP_S = STEP;
 
@@ -1904,4 +1912,320 @@ export function stepManyTraps(state: TrapSimState, count: number): TrapSimEvent[
     all.push(...evs);
   }
   return all;
+}
+
+/* ---------- Sector 2+ live-step gating and per-world integration ---------- */
+
+const SECTOR_1_HAZARD_EXCLUSIONS = new Set<string>(['corroded_noir', 'subdeck_media', 'cyanotype_vault']);
+
+const HUB_OR_NON_COMBAT_SCENES = new Set<string>([
+  'hub',
+  'reference',
+  'projection_sanctuary',
+  'hub_foundry',
+  'hub_gallery',
+  'hub_bleach',
+  'hub_collapse',
+]);
+
+/**
+ * Gates floor hazard traps & destructible hazards to Sector 2+ combat zones so hubs and Sector 1
+ * (`corroded_noir`, `subdeck_media`, `cyanotype_vault`, `tenement`) stay crisp and readable.
+ */
+export function areFloorHazardsEnabledForScene(sceneId: string, tilesetId?: string | null): boolean {
+  const normalizedScene = sceneId.trim().toLowerCase();
+  const normalizedTileset = tilesetId ? tilesetId.trim().toLowerCase() : '';
+
+  if (!normalizedScene) return false;
+  if (HUB_OR_NON_COMBAT_SCENES.has(normalizedScene) || normalizedScene.startsWith('hub_')) {
+    return false;
+  }
+  if (normalizedTileset) {
+    if (HUB_OR_NON_COMBAT_SCENES.has(normalizedTileset) || normalizedTileset.startsWith('hub_')) {
+      return false;
+    }
+    if (SECTOR_1_HAZARD_EXCLUSIONS.has(normalizedTileset)) {
+      return false;
+    }
+  }
+  if (SECTOR_1_HAZARD_EXCLUSIONS.has(normalizedScene)) {
+    return false;
+  }
+  if (normalizedScene === 'tenement') {
+    return normalizedTileset !== '' && !SECTOR_1_HAZARD_EXCLUSIONS.has(normalizedTileset);
+  }
+  return true;
+}
+
+interface WorldFloorHazardsEntry {
+  levelRef: Level;
+  sceneId: string;
+  tilesetId: string;
+  trapState: TrapSimState;
+}
+
+const worldFloorHazards = new WeakMap<World, WorldFloorHazardsEntry>();
+
+function resolveLevelTilesetId(sceneId: string, level: Level): string | null {
+  if (sceneId === 'tenement' || sceneId === 'foundry' || sceneId === 'stacks') {
+    return sectorTileset(sceneId, level.seed, level.depth);
+  }
+  return null;
+}
+
+function resolveHazardSectorNumber(sceneId: string, depth: number): SectorNumber {
+  if (sceneId === 'stacks') {
+    const scaled = 2 + Math.floor(Math.max(0, depth - 1) / 3);
+    return clamp(scaled, 2, 5) as SectorNumber;
+  }
+  return 2;
+}
+
+function isWalkableFloorCell(level: Level, x: number, z: number): boolean {
+  const cx = Math.floor(x);
+  const cz = Math.floor(z);
+  if (cx < 0 || cz < 0 || cx >= level.w || cz >= level.h) return false;
+  return level.tiles[cz * level.w + cx] === Tile.FLOOR;
+}
+
+const START_SAFE_RADIUS = 3.0;
+const MAX_LEVEL_VENTS = 8;
+const MAX_LEVEL_PYLONS = 6;
+const MAX_LEVEL_SLAG = 6;
+const MAX_LEVEL_COOLANT = 4;
+
+function buildWorldFloorHazardsState(level: Level, sceneId: string, tilesetId: string): TrapSimState {
+  const seed = deriveSeed(level.seed, `floor_hazards:${sceneId}:${tilesetId}`);
+  const rng = createRng(seed);
+  const sector = resolveHazardSectorNumber(sceneId, level.depth);
+  const state = createTrapSimState({ seed, sector });
+
+  const rooms = [...level.rooms].sort((a, b) => a.id - b.id);
+  let ventSeq = 0;
+  let pylonSeq = 0;
+  let slagSeq = 0;
+  let coolantSeq = 0;
+
+  for (const room of rooms) {
+    if (room.kind === 'start' || room.kind === 'vendor') continue;
+    if (room.w < 3 || room.h < 3) continue;
+
+    const cx = room.x + room.w * 0.5;
+    const cz = room.y + room.h * 0.5;
+    if (!isWalkableFloorCell(level, cx, cz)) continue;
+    if (Math.hypot(cx - level.start.x, cz - level.start.z) < START_SAFE_RADIUS) continue;
+
+    // Pressure vent along the longer room axis.
+    if (ventSeq < MAX_LEVEL_VENTS) {
+      const horizontal = room.w >= room.h;
+      const vx = horizontal ? room.x + 1.0 : cx;
+      const vz = horizontal ? cz : room.y + 1.0;
+      const dirX = horizontal ? 1 : 0;
+      const dirZ = horizontal ? 0 : 1;
+      const span = Math.min(HAZARD_TUNING.vent.range, Math.max(2.5, (horizontal ? room.w : room.h) - 2));
+      if (
+        isWalkableFloorCell(level, vx, vz) &&
+        Math.hypot(vx - level.start.x, vz - level.start.z) >= START_SAFE_RADIUS
+      ) {
+        addPressureVent(state, {
+          id: `vent_${room.id}_${ventSeq++}`,
+          x: r4(vx),
+          z: r4(vz),
+          dirX,
+          dirZ,
+          range: r4(span),
+          phaseSteps: rng.int(0, HAZARD_TUNING.vent.intervalSteps - 1),
+        });
+      }
+    }
+
+    // Arc pylon tripwire spanning across the room interior.
+    if (pylonSeq < MAX_LEVEL_PYLONS) {
+      const verticalBeam = room.w >= room.h;
+      const halfSpan = Math.min(2.0, Math.max(1.0, ((verticalBeam ? room.h : room.w) - 2) * 0.5));
+      const ax = verticalBeam ? cx : cx - halfSpan;
+      const az = verticalBeam ? cz - halfSpan : cz;
+      const bx = verticalBeam ? cx : cx + halfSpan;
+      const bz = verticalBeam ? cz + halfSpan : cz;
+      if (
+        isWalkableFloorCell(level, ax, az) &&
+        isWalkableFloorCell(level, bx, bz) &&
+        Math.hypot(cx - level.start.x, cz - level.start.z) >= START_SAFE_RADIUS
+      ) {
+        addArcPylon(state, {
+          id: `pylon_${room.id}_${pylonSeq++}`,
+          ax: r4(ax),
+          az: r4(az),
+          bx: r4(bx),
+          bz: r4(bz),
+        });
+      }
+    }
+
+    // Explosive slag canister offset inside combat/elite/boss rooms.
+    if (
+      slagSeq < MAX_LEVEL_SLAG &&
+      (room.kind === 'combat' || room.kind === 'elite' || room.kind === 'boss')
+    ) {
+      const sx = cx + (rng.next() < 0.5 ? -1.1 : 1.1);
+      const sz = cz + (rng.next() < 0.5 ? -1.1 : 1.1);
+      if (
+        isWalkableFloorCell(level, sx, sz) &&
+        Math.hypot(sx - level.start.x, sz - level.start.z) >= START_SAFE_RADIUS
+      ) {
+        addSlagCanister(state, {
+          id: `slag_${room.id}_${slagSeq++}`,
+          x: r4(sx),
+          z: r4(sz),
+          sector,
+        });
+      }
+    }
+
+    // Coolant conduit offset inside combat/corridor rooms.
+    if (coolantSeq < MAX_LEVEL_COOLANT && (room.kind === 'combat' || room.kind === 'corridor')) {
+      const kx = cx + (rng.next() < 0.5 ? -0.9 : 0.9);
+      const kz = cz + (rng.next() < 0.5 ? 0.9 : -0.9);
+      if (
+        isWalkableFloorCell(level, kx, kz) &&
+        Math.hypot(kx - level.start.x, kz - level.start.z) >= START_SAFE_RADIUS
+      ) {
+        addCoolantConduit(state, {
+          id: `coolant_${room.id}_${coolantSeq++}`,
+          x: r4(kx),
+          z: r4(kz),
+          sector,
+        });
+      }
+    }
+  }
+
+  return state;
+}
+
+/**
+ * Returns the live per-world floor hazards simulation state when active for the current Sector 2+
+ * scene, or `null` when floor hazards are disabled (hubs, Sector 1 zones, or uninitialized).
+ */
+export function getWorldFloorHazardsState(sim: Sim, tilesetIdOverride?: string | null): TrapSimState | null {
+  const r = run(sim.world);
+  const tilesetId = tilesetIdOverride ?? resolveLevelTilesetId(r.scene, sim.level);
+  if (!areFloorHazardsEnabledForScene(r.scene, tilesetId)) return null;
+  const entry = worldFloorHazards.get(sim.world);
+  if (!entry || entry.levelRef !== sim.level || entry.sceneId !== r.scene) return null;
+  return entry.trapState;
+}
+
+function findHazardSourceOrigin(
+  state: TrapSimState,
+  sourceType: 'slag' | 'vent' | 'arc' | 'projectile',
+  sourceId: string,
+  fallbackX: number,
+  fallbackZ: number,
+): { x: number; z: number } {
+  if (sourceType === 'vent') {
+    const v = state.pressureVents.find((item) => item.id === sourceId);
+    if (v) return { x: v.x, z: v.z };
+  } else if (sourceType === 'arc') {
+    const p = state.arcPylons.find((item) => item.id === sourceId);
+    if (p) return { x: (p.ax + p.bx) * 0.5, z: (p.az + p.bz) * 0.5 };
+  } else if (sourceType === 'slag') {
+    const c = state.slagCanisters.find((item) => item.id === sourceId);
+    if (c) return { x: c.x, z: c.z };
+  }
+  return { x: fallbackX, z: fallbackZ };
+}
+
+/**
+ * Steps per-world deterministic floor hazards for Sector 2+ combat zones.
+ * Zero-allocation no-op when `r.flow !== 'playing'` or `!areFloorHazardsEnabledForScene(...)`.
+ */
+export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: string | null): void {
+  const s = sim as SimInternal;
+  const r = run(s.world);
+  if (r.flow !== 'playing') return;
+
+  const tilesetId = tilesetIdOverride ?? resolveLevelTilesetId(r.scene, s.level) ?? '';
+  if (!areFloorHazardsEnabledForScene(r.scene, tilesetId)) return;
+
+  let entry = worldFloorHazards.get(s.world);
+  if (!entry || entry.levelRef !== s.level || entry.sceneId !== r.scene || entry.tilesetId !== tilesetId) {
+    entry = {
+      levelRef: s.level,
+      sceneId: r.scene,
+      tilesetId,
+      trapState: buildWorldFloorHazardsState(s.level, r.scene, tilesetId),
+    };
+    worldFloorHazards.set(s.world, entry);
+  }
+
+  const state = entry.trapState;
+  const pe = s.player;
+  let playerUnit: TrapUnit | undefined;
+
+  if (pe) {
+    const pos = must(pe.get(Position));
+    const h = must(pe.get(Health));
+    const P = must(pe.get(Player));
+    const body = must(pe.get(Body));
+    const alive = P.state !== 'dead' && h.hp > 0;
+
+    playerUnit = state.units.find((u) => u.id === 'player');
+    if (!playerUnit) {
+      playerUnit = addTrapUnit(state, {
+        id: 'player',
+        kind: 'player',
+        x: pos.x,
+        z: pos.z,
+        radius: body.radius,
+        hp: h.hp,
+        maxHp: h.max,
+      });
+      playerUnit.alive = alive;
+    } else {
+      playerUnit.x = pos.x;
+      playerUnit.z = pos.z;
+      playerUnit.radius = body.radius;
+      playerUnit.hp = h.hp;
+      playerUnit.maxHp = h.max;
+      playerUnit.alive = alive;
+    }
+  }
+
+  const events = stepTrapsAndDestructibles(state);
+  if (!pe || !playerUnit || events.length === 0) return;
+
+  for (const ev of events) {
+    if (ev.type === 'unitDamaged' && ev.unitId === 'player' && ev.sourceId !== 'burn_dot') {
+      const pos = must(pe.get(Position));
+      const src = findHazardSourceOrigin(state, ev.sourceType, ev.sourceId, pos.x, pos.z);
+      hurtPlayer(s, ev.amount, src.x, src.z, 0, null);
+    } else if (ev.type === 'pressureVentHit' && ev.unitId === 'player') {
+      const P = must(pe.get(Player));
+      const h = must(pe.get(Health));
+      if (P.state !== 'dead' && h.hp > 0 && P.iframes === 0) {
+        const pos = must(pe.get(Position));
+        const body = must(pe.get(Body));
+        moveCircle(s.nav, pos, ev.knockbackX, ev.knockbackZ, body.radius);
+        pe.set(Position, pos);
+      }
+    } else if (ev.type === 'ailmentBuildup' && ev.unitId === 'player') {
+      if (ev.ailment === 'burn' || ev.ailment === 'shock') {
+        const delta = ev.triggered ? HAZARD_TUNING.ailments.threshold + ev.buildup : ev.buildup;
+        if (delta > 0) {
+          applyAilmentBuildup(s, ev.ailment, delta, ev.sourceId);
+        }
+        if (ev.ailment === 'burn') {
+          playerUnit.burnBuildup = 0;
+          playerUnit.burnActive = false;
+          playerUnit.burnSteps = 0;
+          playerUnit.burnTickTimer = 0;
+        } else {
+          playerUnit.shockBuildup = 0;
+          playerUnit.shockActive = false;
+          playerUnit.shockSteps = 0;
+        }
+      }
+    }
+  }
 }

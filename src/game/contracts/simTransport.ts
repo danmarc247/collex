@@ -1,0 +1,163 @@
+/**
+ * Transport-agnostic simulation seam (`src/game/contracts/simTransport.ts`).
+ *
+ * Isolates client/HUD interaction with `src/sim/` behind a minimal command + frame-step +
+ * readonly-snapshot boundary so local execution (`LocalSimTransport`) can later swap to a
+ * remote server transport (Last Epoch-style Hybrid Offline/Online) without rewriting HUD code.
+ */
+import type { Actions, Command } from '../../sim/actions';
+import type { SimEvent } from '../../sim/events';
+import { placeName } from '../../sim/level';
+import type { Sim } from '../../sim/sim';
+import { step } from '../../sim/step';
+import { type ChassisProfileId, getActiveChassisProfile } from '../../sim/systems/chassisProfiles';
+import { Enemy, type FlowState, Health, Inventory, IsPlayer, Player, Run } from '../../sim/traits';
+
+export type SimTransportMode = 'local' | 'remote';
+
+/**
+ * Serializable, plain-data readonly projection of simulation state required by the HUD.
+ * Contains only JSON-safe primitives so it can cross local or remote transport boundaries verbatim.
+ */
+export interface SimHudReadonlySnapshot {
+  readonly flow: FlowState;
+  readonly level: number;
+  readonly xp: number;
+  readonly xpNext: number;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly energy: number;
+  readonly energyMax: number;
+  readonly scrip: number;
+  readonly tape: number;
+  readonly redactions: number;
+  readonly stims: number;
+  readonly zoneName: string;
+  readonly floor: number;
+  readonly totalFloors: number;
+  readonly bossActive: boolean;
+  readonly finaleBossDefeated: boolean;
+  readonly chassisProfileId: ChassisProfileId;
+}
+
+/** Alias matching the transport contract name for direct consumers of `simTransport.ts`. */
+export type HudReadonlySnapshot = SimHudReadonlySnapshot;
+
+/** Transport-agnostic boundary between client/HUD layers and simulation execution. */
+export interface SimTransport {
+  readonly mode: SimTransportMode;
+  dispatchCommand(cmd: Command): void;
+  stepFrame(actions: Actions, dt?: number): readonly SimEvent[];
+  getHudSnapshot(): HudReadonlySnapshot;
+  dispose(): void;
+}
+
+export interface LocalSimTransportOptions {
+  /** Optional resolver for zone display name (defaults to `placeName(run.scene, run.depth)`). */
+  readonly resolveZoneName?: (sim: Sim) => string;
+  /** Optional resolver for active floor & total floor counts (defaults to `run.depth`). */
+  readonly resolveFloors?: (sim: Sim) => { readonly floor: number; readonly totalFloors: number };
+}
+
+type SimWithProgressionExtensions = Sim & {
+  readonly finaleBossDefeated?: boolean;
+};
+
+const EMPTY_EVENTS: readonly SimEvent[] = Object.freeze([]);
+
+function hasActiveBoss(sim: Sim): boolean {
+  for (const entity of sim.world.query(Enemy, Health)) {
+    const enemy = entity.get(Enemy);
+    const health = entity.get(Health);
+    if (!enemy || !health) continue;
+    if (health.hp <= 0 || enemy.state === 'dead') continue;
+    const isBoss = enemy.kind === 'understudy' || Boolean((enemy as { boss?: boolean }).boss);
+    if (isBoss && (enemy.awake || health.hp < health.max)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function projectHudSnapshot(sim: Sim, options?: LocalSimTransportOptions): HudReadonlySnapshot {
+  const r = sim.world.get(Run);
+  const inv = sim.world.get(Inventory);
+  const playerEntity = sim.world.queryFirst(IsPlayer, Player, Health);
+  const playerTrait = playerEntity?.get(Player);
+  const healthTrait = playerEntity?.get(Health);
+
+  const scene = r?.scene ?? 'hub';
+  const depth = r?.depth ?? 0;
+  const zoneName = options?.resolveZoneName ? options.resolveZoneName(sim) : placeName(scene, depth);
+  const resolvedFloors = options?.resolveFloors
+    ? options.resolveFloors(sim)
+    : (() => {
+        const floor = depth > 0 ? depth : 1;
+        return { floor, totalFloors: Math.max(1, floor) };
+      })();
+
+  const finaleBossDefeated = Boolean((sim as SimWithProgressionExtensions).finaleBossDefeated);
+
+  return {
+    flow: r?.flow ?? 'playing',
+    level: r?.level ?? 1,
+    xp: r?.xp ?? 0,
+    xpNext: r?.xpNext ?? 100,
+    hp: healthTrait?.hp ?? 0,
+    hpMax: healthTrait?.max ?? 0,
+    energy: playerTrait?.energy ?? 0,
+    energyMax: playerTrait?.energyMax ?? 0,
+    scrip: inv?.currencies.scrip ?? 0,
+    tape: inv?.currencies.tape ?? 0,
+    redactions: inv?.currencies.redactions ?? 0,
+    stims: inv?.stims ?? 0,
+    zoneName,
+    floor: resolvedFloors.floor,
+    totalFloors: resolvedFloors.totalFloors,
+    bossActive: hasActiveBoss(sim),
+    finaleBossDefeated,
+    chassisProfileId: getActiveChassisProfile(sim),
+  };
+}
+
+/**
+ * Zero-overhead local `SimTransport` wrapping `step(sim, actions, dt)` in-process.
+ * Reading `getHudSnapshot()` is strictly read-only and never mutates simulation state.
+ * Calling `dispose()` detaches the transport without destroying the caller-owned `Sim`.
+ */
+export function createLocalSimTransport(sim: Sim, options?: LocalSimTransportOptions): SimTransport {
+  const pendingCommands: Command[] = [];
+  let disposed = false;
+
+  return {
+    mode: 'local',
+
+    dispatchCommand(cmd: Command): void {
+      if (disposed) return;
+      pendingCommands.push(cmd);
+    },
+
+    stepFrame(actions: Actions, dt?: number): readonly SimEvent[] {
+      if (disposed) return EMPTY_EVENTS;
+      if (pendingCommands.length > 0) {
+        const queued = pendingCommands.splice(0, pendingCommands.length);
+        if (actions.commands.length === 0) {
+          actions.commands.push(...queued);
+        } else {
+          actions.commands.unshift(...queued);
+        }
+      }
+      step(sim, actions, dt);
+      return sim.events.length === 0 ? EMPTY_EVENTS : sim.events.slice();
+    },
+
+    getHudSnapshot(): HudReadonlySnapshot {
+      return projectHudSnapshot(sim, options);
+    },
+
+    dispose(): void {
+      disposed = true;
+      pendingCommands.length = 0;
+    },
+  };
+}

@@ -46,6 +46,7 @@ import {
   swapSkillSlots,
 } from './systems/skills';
 import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
+import { stepFloorHazards } from './systems/trapsAndDestructibles';
 import { Clock, Facing, Health, Player, Position, PrevPosition } from './traits';
 import { PLAYER } from './tuning';
 
@@ -218,6 +219,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   projectileStep(s);
   pendingHitStep(s);
   explosionStep(s);
+  stepFloorHazards(s, STEP);
   corpseStep(s);
   pickupStep(s);
   if (s.player) {

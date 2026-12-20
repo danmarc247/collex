@@ -1,7 +1,6 @@
 import { type Entity, trait } from 'koota';
 import type { Sim } from '../sim';
-import { Enemy, Health, Position } from '../traits';
-import { killEnemy, wakePack } from './combat';
+import { Corpse, Enemy, Health, Position } from '../traits';
 import { clamp, emit, must, type SimInternal } from './internal';
 
 /** Enemy elemental ailment identifiers. */
@@ -198,6 +197,59 @@ export const ENEMY_AILMENT_RESIST_BOUNDS = {
 } as const;
 
 export const SHATTER_IMPACT_THRESHOLD = 20;
+
+/** Minimum Unit Level that unlocks cross-ailment combo detonations in any zone. */
+export const AILMENT_COMBO_UNLOCK_LEVEL = 7;
+
+const SECTOR2_PLUS_SCENES: ReadonlySet<string> = new Set(['foundry', 'stacks']);
+const SECTOR2_PLUS_TILESETS: ReadonlySet<string> = new Set([
+  'sodium_lightbox',
+  'ferrofluid_forge',
+  'amber_dew',
+  'bloom_gallery',
+  'triptych_monolith',
+  'polarized_prism',
+  'white_void',
+  'schematic_vellum',
+  'frost_monolith',
+  'splintered_web',
+  'astrolabe_abyss',
+  'synaptic_cortex',
+  'wet_room_finale',
+]);
+
+/**
+ * Deterministic progression gate for cross-ailment combo detonations.
+ * Returns `true` when Unit Level >= 7 or when fighting in a Sector 2+ combat zone
+ * (`foundry`, `stacks`, or a Sector 2+ tileset); returns `false` for Lv 1–6 in Sector 1.
+ */
+export function areAilmentCombosUnlocked(level: number, sceneId?: string, tilesetId?: string): boolean {
+  if (Number.isFinite(level) && level >= AILMENT_COMBO_UNLOCK_LEVEL) return true;
+  if (sceneId !== undefined && SECTOR2_PLUS_SCENES.has(sceneId)) return true;
+  if (tilesetId !== undefined && SECTOR2_PLUS_TILESETS.has(tilesetId)) return true;
+  return false;
+}
+
+export interface AilmentCombatHooks {
+  wakePack: (sim: SimInternal, pack: number) => void;
+  killEnemy: (sim: SimInternal, enemy: Entity, crit: boolean) => void;
+}
+
+let combatHooks: AilmentCombatHooks | null = null;
+
+/** Registers combat lifecycle hooks (`wakePack`, `killEnemy`) without introducing a circular module import. */
+export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
+  combatHooks = hooks;
+}
+
+export interface ApplyEnemyAilmentOptions {
+  /**
+   * When `false`, ailment buildup and activation still apply normally,
+   * while cross-ailment combo detonations are suppressed (e.g. Sector 1 / Lv 1–6 gate).
+   * Defaults to `true`.
+   */
+  allowCombo?: boolean;
+}
 
 export const ENEMY_AILMENT_DEFS: Readonly<Record<EnemyAilmentId, EnemyAilmentDef>> = {
   burn: {
@@ -479,9 +531,23 @@ function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number
     killed,
   });
 
-  if (!E.awake) wakePack(sim, E.pack);
+  if (!E.awake) {
+    if (combatHooks) {
+      combatHooks.wakePack(sim, E.pack);
+    } else {
+      E.awake = true;
+      E.state = 'chase';
+      enemy.set(Enemy, E);
+    }
+  }
   if (killed) {
-    killEnemy(sim, enemy, false);
+    if (combatHooks) {
+      combatHooks.killEnemy(sim, enemy, false);
+    } else {
+      emit(sim, { type: 'death', entity: enemy as number, kind: E.kind, x: pos.x, z: pos.z, elite: E.elite });
+      enemy.remove(Enemy, Health);
+      enemy.add(Corpse({ kind: E.kind, steps: 180 }));
+    }
     getWorldState(sim).enemies.delete(enemy);
   }
   return dmg;
@@ -646,6 +712,7 @@ export function applyEnemyAilmentBuildup(
   ailment: EnemyAilmentId,
   rawAmount: number,
   source?: string,
+  opts?: ApplyEnemyAilmentOptions,
 ): ApplyEnemyAilmentResult {
   if (!Number.isFinite(rawAmount) || rawAmount <= 0 || !isLivingEnemy(sim, enemy)) {
     return { applied: false, activated: false, buildup: 0, stacks: 0, combo: null };
@@ -708,7 +775,8 @@ export function applyEnemyAilmentBuildup(
     durationSteps: slot.remainingSteps,
   });
 
-  const comboDef = findMatchingCombo(rec, ailment);
+  const allowCombo = opts?.allowCombo !== false;
+  const comboDef = allowCombo ? findMatchingCombo(rec, ailment) : null;
   const combo = comboDef ? executeComboDetonation(s, enemy, rec, comboDef, ailment) : null;
 
   return {
@@ -729,7 +797,9 @@ export function applyEnemyImpact(
   enemy: Entity,
   impactPower: number,
   minImpactThreshold = SHATTER_IMPACT_THRESHOLD,
+  opts?: ApplyEnemyAilmentOptions,
 ): ComboDetonationResult | null {
+  if (opts?.allowCombo === false) return null;
   if (!Number.isFinite(impactPower) || impactPower < minImpactThreshold || !isLivingEnemy(sim, enemy)) {
     return null;
   }

@@ -1,0 +1,237 @@
+import { afterEach, describe, expect, test } from 'vitest';
+import type {
+  SimHudReadonlySnapshot,
+  SimTransport,
+  SimTransportHudSnapshot,
+} from '../../../src/game/contracts';
+import { createLocalSimTransport, type HudReadonlySnapshot } from '../../../src/game/contracts/simTransport';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { generateItem } from '../../../src/sim/items';
+import type { Sim } from '../../../src/sim/sim';
+import { summarize } from '../../../src/sim/summary';
+import { spawnDrops } from '../../../src/sim/systems/loot';
+import { Clock, Enemy, Health, Inventory, IsPlayer, Player, Position, Run } from '../../../src/sim/traits';
+
+const liveSims: Sim[] = [];
+
+function trackSim(sim: Sim): Sim {
+  liveSims.push(sim);
+  return sim;
+}
+
+afterEach(() => {
+  while (liveSims.length > 0) {
+    const s = liveSims.pop();
+    if (s) destroySim(s);
+  }
+});
+
+describe('SimTransport / createLocalSimTransport', () => {
+  test('exposes local mode and projects a JSON-serializable HudReadonlySnapshot with all required fields', () => {
+    const sim = trackSim(createSim({ seed: 42, scene: 'hub' }));
+    const transport: SimTransport = createLocalSimTransport(sim);
+
+    expect(transport.mode).toBe('local');
+
+    const snapshot: HudReadonlySnapshot = transport.getHudSnapshot();
+    const sameTypeCheck: SimHudReadonlySnapshot = snapshot;
+    const aliasTypeCheck: SimTransportHudSnapshot = sameTypeCheck;
+    expect(aliasTypeCheck).toBe(snapshot);
+
+    expect(snapshot).toMatchObject({
+      flow: 'playing',
+      level: 1,
+      xp: 0,
+      xpNext: expect.any(Number),
+      hp: expect.any(Number),
+      hpMax: expect.any(Number),
+      energy: expect.any(Number),
+      energyMax: expect.any(Number),
+      scrip: expect.any(Number),
+      tape: expect.any(Number),
+      redactions: expect.any(Number),
+      stims: expect.any(Number),
+      zoneName: expect.any(String),
+      floor: 1,
+      totalFloors: 1,
+      bossActive: false,
+      finaleBossDefeated: false,
+      chassisProfileId: 'vanguard_breacher',
+    });
+
+    expect(snapshot.zoneName.length).toBeGreaterThan(0);
+    expect(snapshot.hp).toBeGreaterThan(0);
+    expect(snapshot.hp).toBeLessThanOrEqual(snapshot.hpMax);
+    expect(snapshot.energyMax).toBeGreaterThan(0);
+
+    // Must be plain serializable data (JSON.stringify round-trip identical).
+    const serialized = JSON.stringify(snapshot);
+    expect(JSON.parse(serialized)).toEqual(snapshot);
+
+    transport.dispose();
+  });
+
+  test('dispatches respec_chassis, grant_currencies, level_up, and pickup_item commands deterministically', () => {
+    const sim = trackSim(createSim({ seed: 77, scene: 'hub' })) as SimInternal;
+    const transport = createLocalSimTransport(sim);
+
+    // 1. Grant currencies, level up, and respec chassis in the hub
+    transport.dispatchCommand({ type: 'grant_currencies', scrip: 250, tape: 15, redactions: 3, stims: 2 });
+    transport.dispatchCommand({ type: 'level_up', levels: 1 });
+    transport.dispatchCommand({ type: 'respec_chassis', profileId: 'arc_technician' });
+
+    const before = transport.getHudSnapshot();
+    expect(before.chassisProfileId).toBe('vanguard_breacher');
+
+    transport.stepFrame(noActions(), 1 / 60);
+
+    const afterRespec = transport.getHudSnapshot();
+    expect(afterRespec.chassisProfileId).toBe('arc_technician');
+    expect(afterRespec.level).toBe(2);
+    expect(afterRespec.scrip).toBe(before.scrip + 250);
+    expect(afterRespec.tape).toBe(before.tape + 15);
+    expect(afterRespec.redactions).toBe(before.redactions + 3);
+    expect(afterRespec.stims).toBe(before.stims + 2);
+
+    // 2. Spawn a floor item drop next to the player and collect it via dispatchCommand('pickup_item')
+    const inv = sim.world.get(Inventory);
+    expect(inv).toBeDefined();
+    if (!inv) throw new Error('Expected Inventory trait');
+    const playerEntity = sim.world.queryFirst(IsPlayer, Position);
+    const pPos = playerEntity?.get(Position);
+    if (!pPos) throw new Error('Expected player Position');
+
+    const droppedItem = generateItem(sim.rng.loot, inv, { level: 1, kind: 'head', tier: 2 });
+    const [dropEntity] = spawnDrops(sim, pPos.x, pPos.z, [
+      { what: 'item', amount: 1, tier: 2, item: droppedItem },
+    ]);
+    if (!dropEntity) throw new Error('Expected spawned drop entity');
+    dropEntity.set(Position, { x: pPos.x + 0.5, z: pPos.z });
+
+    const countBeforePickup = inv.items.length;
+    transport.dispatchCommand({ type: 'pickup_item', dropEntityId: dropEntity as number });
+    const events = transport.stepFrame(noActions(), 1 / 60);
+
+    expect(inv.items.length).toBe(countBeforePickup + 1);
+    expect(inv.items.some((it) => it.id === droppedItem.id)).toBe(true);
+    expect(sim.world.has(dropEntity)).toBe(false);
+    expect(events.some((ev) => ev.type === 'pickup' && ev.what === 'item')).toBe(true);
+
+    transport.dispose();
+  });
+
+  test('two local transports with identical seeds, actions, and commands step identically', () => {
+    const simA = trackSim(createSim({ seed: 1337, scene: 'hub' }));
+    const simB = trackSim(createSim({ seed: 1337, scene: 'hub' }));
+    const transportA = createLocalSimTransport(simA);
+    const transportB = createLocalSimTransport(simB);
+
+    transportA.dispatchCommand({ type: 'grant_currencies', scrip: 100 });
+    transportB.dispatchCommand({ type: 'grant_currencies', scrip: 100 });
+    transportA.dispatchCommand({ type: 'respec_chassis', profileId: 'optic_marksman' });
+    transportB.dispatchCommand({ type: 'respec_chassis', profileId: 'optic_marksman' });
+
+    for (let i = 0; i < 15; i++) {
+      const a = noActions();
+      const b = noActions();
+      if (i < 5) {
+        a.moveX = 1;
+        b.moveX = 1;
+      }
+      if (i === 6) {
+        a.dodge = true;
+        b.dodge = true;
+      }
+      const eventsA = transportA.stepFrame(a, 1 / 60);
+      const eventsB = transportB.stepFrame(b, 1 / 60);
+
+      expect(eventsA).toEqual(eventsB);
+      expect(transportA.getHudSnapshot()).toEqual(transportB.getHudSnapshot());
+    }
+
+    expect(summarize(simA)).toEqual(summarize(simB));
+
+    transportA.dispose();
+    transportB.dispose();
+  });
+
+  test('reading getHudSnapshot() never mutates simulation state', () => {
+    const sim = trackSim(createSim({ seed: 99, scene: 'tenement' }));
+    const transport = createLocalSimTransport(sim);
+
+    transport.stepFrame(noActions(), 1 / 60);
+
+    const summaryBefore = JSON.stringify(summarize(sim));
+    const clockBefore = { ...sim.world.get(Clock) };
+    const runBefore = { ...sim.world.get(Run) };
+    const invBefore = structuredClone(sim.world.get(Inventory));
+    const playerEntity = sim.world.queryFirst(IsPlayer, Player, Health);
+    const healthBefore = { ...playerEntity?.get(Health) };
+    const playerBefore = { ...playerEntity?.get(Player) };
+    const eventsBefore = JSON.stringify(sim.events);
+
+    const snap1 = transport.getHudSnapshot();
+    const snap2 = transport.getHudSnapshot();
+    const snap3 = transport.getHudSnapshot();
+
+    expect(snap1).toEqual(snap2);
+    expect(snap2).toEqual(snap3);
+    expect(JSON.stringify(summarize(sim))).toBe(summaryBefore);
+    expect(sim.world.get(Clock)).toEqual(clockBefore);
+    expect(sim.world.get(Run)).toEqual(runBefore);
+    expect(sim.world.get(Inventory)).toEqual(invBefore);
+    expect(playerEntity?.get(Health)).toEqual(healthBefore);
+    expect(playerEntity?.get(Player)).toEqual(playerBefore);
+    expect(JSON.stringify(sim.events)).toBe(eventsBefore);
+
+    transport.dispose();
+  });
+
+  test('projects bossActive, finaleBossDefeated, and optional floor/zone resolvers cleanly', () => {
+    const sim = trackSim(createSim({ seed: 303, scene: 'tenement' }));
+    const transport = createLocalSimTransport(sim, {
+      resolveZoneName: () => 'SECTOR 01 // CORRODED NOIR',
+      resolveFloors: () => ({ floor: 2, totalFloors: 4 }),
+    });
+
+    expect(transport.getHudSnapshot().bossActive).toBe(false);
+    expect(transport.getHudSnapshot().finaleBossDefeated).toBe(false);
+    expect(transport.getHudSnapshot().zoneName).toBe('SECTOR 01 // CORRODED NOIR');
+    expect(transport.getHudSnapshot().floor).toBe(2);
+    expect(transport.getHudSnapshot().totalFloors).toBe(4);
+
+    // Spawn an awake boss entity and mark finaleBossDefeated on the sim
+    sim.world.spawn(
+      Enemy({ kind: 'understudy', state: 'chase', awake: true }),
+      Health({ hp: 500, max: 500 }),
+    );
+    (sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated = true;
+
+    const updated = transport.getHudSnapshot();
+    expect(updated.bossActive).toBe(true);
+    expect(updated.finaleBossDefeated).toBe(true);
+
+    transport.dispose();
+  });
+
+  test('dispose() stops processing commands and steps without destroying caller-owned Sim', () => {
+    const sim = trackSim(createSim({ seed: 55, scene: 'hub' }));
+    const transport = createLocalSimTransport(sim);
+
+    transport.dispatchCommand({ type: 'grant_currencies', scrip: 999 });
+    transport.dispose();
+
+    const tickBefore = sim.world.get(Clock)?.tick ?? -1;
+    const scripBefore = sim.world.get(Inventory)?.currencies.scrip ?? -1;
+
+    transport.dispatchCommand({ type: 'respec_chassis', profileId: 'optic_marksman' });
+    const events = transport.stepFrame(noActions(), 1 / 60);
+
+    expect(events).toEqual([]);
+    expect(sim.world.get(Clock)?.tick).toBe(tickBefore);
+    expect(sim.world.get(Inventory)?.currencies.scrip).toBe(scripBefore);
+    // Caller-owned sim is still intact and readable.
+    expect(transport.getHudSnapshot().chassisProfileId).toBe('vanguard_breacher');
+  });
+});

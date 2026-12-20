@@ -534,3 +534,16 @@ export function isHudReadonlySnapshot(value: unknown): value is HudReadonlySnaps
   }
   return true;
 }
+
+/**
+ * Type-only re-exports for the transport-agnostic simulation seam (`./simTransport`).
+ * The runtime factory `createLocalSimTransport` lives directly in `./simTransport` so this
+ * barrel preserves its zero-runtime-import boundary invariant.
+ */
+export type {
+  HudReadonlySnapshot as SimTransportHudSnapshot,
+  LocalSimTransportOptions,
+  SimHudReadonlySnapshot,
+  SimTransport,
+  SimTransportMode,
+} from './simTransport';

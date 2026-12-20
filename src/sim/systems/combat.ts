@@ -1,6 +1,7 @@
 import type { Entity, World } from 'koota';
 import { linear } from '../curves';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
+import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
 import { generateItem, rollDrops, rollTier } from '../items';
 import type { EnemyKind } from '../level/schema';
@@ -20,6 +21,17 @@ import {
   Velocity,
 } from '../traits';
 import { BARKS, ENEMY, ENEMY_STATS, PAINT_RULES, PLAYER, RATING, RIFLE_STILL } from '../tuning';
+import {
+  type ApplyEnemyAilmentResult,
+  applyEnemyAilmentBuildup,
+  applyEnemyImpact,
+  areAilmentCombosUnlocked,
+  ENEMY_AILMENT_IDS,
+  type EnemyAilmentId,
+  enemyIncomingDamageMult,
+  registerAilmentCombatHooks,
+  SHATTER_IMPACT_THRESHOLD,
+} from './ailmentCombos';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -320,6 +332,60 @@ export interface HitOpts {
   delayed?: boolean;
   /** Secondary perk/splash hit (seismic shockwave, arc chain, harmonic burst): never recurses. */
   secondary?: boolean;
+  /** Optional elemental ailment buildup values to apply on hit. */
+  ailments?: Partial<Record<EnemyAilmentId, number>>;
+  /** Optional tileset ID override for Sector 2+ combo gate resolution. */
+  tilesetId?: string;
+}
+
+export interface CombatAilmentOpts {
+  /** Secondary splash/proc: suppresses cross-ailment combo detonation so combos never recurse. */
+  secondary?: boolean;
+  /** Optional telemetry source label. */
+  source?: string;
+  /** Optional tileset ID override for Sector 2+ combo gate resolution. */
+  tilesetId?: string;
+}
+
+function resolveCombatTilesetId(sim: SimInternal, override?: string): string | undefined {
+  if (override !== undefined) return override;
+  const theme = sim.level.theme;
+  if (theme === 'tenement' || theme === 'foundry' || theme === 'stacks') {
+    return sectorTileset(theme, sim.level.seed, sim.level.depth);
+  }
+  return undefined;
+}
+
+/**
+ * Applies elemental ailment buildup to a living hostile in live combat.
+ * Cross-ailment combo detonations are gated to Sector 2+ (Unit Level >= 7 or Sector 2+ combat zones)
+ * and guarded by `!opts?.secondary` so detonations never recurse infinitely.
+ */
+export function applyCombatAilmentToEnemy(
+  sim: SimInternal,
+  e: Entity,
+  ailment: EnemyAilmentId,
+  rawAmount: number,
+  opts?: CombatAilmentOpts,
+): ApplyEnemyAilmentResult {
+  if (!sim.world.has(e) || !e.has(Enemy)) {
+    return { applied: false, activated: false, buildup: 0, stacks: 0, combo: null };
+  }
+  const r = run(sim.world);
+  const tilesetId = resolveCombatTilesetId(sim, opts?.tilesetId);
+  const allowCombo = !opts?.secondary && areAilmentCombosUnlocked(r.level, r.scene, tilesetId);
+  const result = applyEnemyAilmentBuildup(sim, e, ailment, rawAmount, opts?.source ?? 'combat_hit', {
+    allowCombo,
+  });
+  if (result.combo) {
+    emit(sim, {
+      type: 'explosion',
+      x: result.combo.x,
+      z: result.combo.z,
+      radius: result.combo.radius,
+    });
+  }
+  return result;
 }
 
 /** Crit chance (0..1) of a player hit on this target; conditional affixes count at the moment of the hit. */
@@ -443,6 +509,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
     amount *= levelMods.damageTakenMult;
   }
+  const ailmentVulnMult = enemyIncomingDamageMult(sim, e);
+  if (ailmentVulnMult !== 1) amount *= ailmentVulnMult;
   amount = Math.max(1, Math.round(amount * 10) / 10);
 
   // Optic Marksman endgame: execute non-boss targets at or below executeThresholdPct HP.
@@ -600,6 +668,31 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
     return amount;
   }
+  // Live combat ailment buildup + Sector 2+ gated cross-ailment combo detonation (guarded against recursion).
+  if (!o.secondary && sim.world.has(e) && e.has(Enemy)) {
+    if (o.ailments) {
+      for (const ailmentId of ENEMY_AILMENT_IDS) {
+        const rawBuildup = o.ailments[ailmentId];
+        if (typeof rawBuildup !== 'number' || !Number.isFinite(rawBuildup) || rawBuildup <= 0) continue;
+        if (!sim.world.has(e) || !e.has(Enemy)) break;
+        applyCombatAilmentToEnemy(sim, e, ailmentId, rawBuildup * ailmentPotencyMult, {
+          secondary: o.secondary,
+          source: 'combat_hit',
+          tilesetId: o.tilesetId,
+        });
+      }
+    }
+    if (!o.delayed && o.stagger >= SHATTER_IMPACT_THRESHOLD && sim.world.has(e) && e.has(Enemy)) {
+      const r = run(sim.world);
+      const tilesetId = resolveCombatTilesetId(sim, o.tilesetId);
+      const allowCombo = areAilmentCombosUnlocked(r.level, r.scene, tilesetId);
+      const shatter = applyEnemyImpact(sim, e, o.stagger, SHATTER_IMPACT_THRESHOLD, { allowCombo });
+      if (shatter) {
+        emit(sim, { type: 'explosion', x: shatter.x, z: shatter.z, radius: shatter.radius });
+      }
+    }
+    if (!sim.world.has(e) || !e.has(Enemy)) return amount;
+  }
   // Knockback, scaled down for heavy bodies.
   if (o.knockback > 0) {
     const k = o.knockback / Math.sqrt(Math.max(1, S.staggerResist)) / (E.elite ? 1.3 : 1);
@@ -673,7 +766,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
   }
   if (E.kind === 'understudy') {
-    onBossDamaged(sim, e, h.hp, h.max);
+    const curHealth = e.get(Health);
+    if (curHealth) onBossDamaged(sim, e, curHealth.hp, curHealth.max);
   }
   return amount;
 }
@@ -1025,3 +1119,5 @@ export function playerDies(sim: SimInternal): void {
   const pos = must(pe.get(Position));
   emit(sim, { type: 'playerDeath', x: pos.x, z: pos.z });
 }
+
+registerAilmentCombatHooks({ wakePack, killEnemy });
