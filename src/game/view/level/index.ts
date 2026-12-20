@@ -24,6 +24,7 @@ import {
 } from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { AssetScope } from '../../../engine/assets/memoryBudget';
+import { stepDitherReveal } from '../../../engine/assets/streamQueue';
 import { gameBus } from '../../../engine/bus';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import { findSectorForTileset } from '../../../engine/sectors/manifests';
@@ -55,6 +56,7 @@ import { createSteam } from './air/steam';
 import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
+import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
@@ -411,6 +413,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   let landmarkAnchor: LandmarkAnchorPart | null = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
+  const propRevealControllers: DitherRevealController[] = [];
+  let propReveal = ctx.testMode || ctx.reducedMotion ? 1 : 0;
   let disposed = false;
   const pendingBreaks: string[] = [];
 
@@ -450,6 +454,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       return;
     }
     landmarkAnchor = resolvedLandmark;
+    const instantReveal = ctx.testMode || ctx.reducedMotion;
+    if (instantReveal) propReveal = 1;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
     propSpecs.forEach(([kind, , , tint], idx) => {
       const tpl = loadedProps[idx];
@@ -472,6 +478,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         mat.emissiveIntensity = 0.85;
       }
       mat.name = `prop-glb-${kind}`;
+      propRevealControllers.push(applyDitherReveal(mat, propReveal));
       extraMats.push(mat);
       propOverrides[kind] = { geometry: tpl.geometry, material: mat };
     });
@@ -555,6 +562,13 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach);
+      if (propRevealControllers.length > 0 && propReveal < 1) {
+        const instant = ctx.testMode || ctx.reducedMotion;
+        propReveal = stepDitherReveal(propReveal, frame.dt * 1000, instant);
+        for (let i = 0; i < propRevealControllers.length; i++) {
+          propRevealControllers[i]?.setReveal(propReveal, instant);
+        }
+      }
       stations?.update(frame.time);
       outpostHub?.update(s, frame);
     },
@@ -583,6 +597,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       landmarkAnchor?.dispose();
       kitMat?.dispose();
       for (const m of extraMats) m.dispose();
+      propRevealControllers.length = 0;
       mask.dispose();
       paint.dispose();
     },

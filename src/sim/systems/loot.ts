@@ -1,10 +1,13 @@
 import type { Entity } from 'koota';
-import { addItem, type DropRoll } from '../items';
+import type { DropRoll } from '../items';
 import { MAX_STIMS } from '../items/types';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
 import { emit, inventory, must, type SimInternal } from './internal';
+
+/** Auto-vacuum radius in metres for currency drops (Scrip, Alloy & Bolts, Cipher Keys). */
+export const CURRENCY_VACUUM_RADIUS = 2.5;
 
 /** Spawns drop entities scattered around a point on walkable floor and emits drop events. */
 export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readonly DropRoll[]): Entity[] {
@@ -35,7 +38,10 @@ export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readon
   return out;
 }
 
-/** Ages drops and picks them up: currencies and stims by magnet, items in reach when the bag has room. */
+/**
+ * Ages drops and auto-collects currency drops within CURRENCY_VACUUM_RADIUS (plus detection)
+ * and stims within magnet range. Gear/equipment (`item`) drops remain strictly manual pickup.
+ */
 export function pickupStep(sim: SimInternal): void {
   const pe = sim.player;
   const pp = pe ? pe.get(Position) : undefined;
@@ -53,18 +59,17 @@ export function pickupStep(sim: SimInternal): void {
       if (dist > PICKUP.magnet + 0.4) sim.noPickup.delete(e);
       continue;
     }
-    if (d.what === 'item') {
-      if (dist > PICKUP.itemRange || !d.item) continue;
-      if (!addItem(inv, d.item)) continue;
-    } else {
+    if (d.what === 'item') continue;
+    if (d.what === 'stim') {
       if (dist > PICKUP.magnet + detect) continue;
+      if (inv.stims >= MAX_STIMS) continue;
+      inv.stims = Math.min(MAX_STIMS, inv.stims + d.amount);
+    } else {
+      if (dist > CURRENCY_VACUUM_RADIUS + detect) continue;
       if (d.what === 'scrip') inv.currencies.scrip += d.amount;
       else if (d.what === 'tape') inv.currencies.tape += d.amount;
       else if (d.what === 'redaction') inv.currencies.redactions += d.amount;
-      else {
-        if (inv.stims >= MAX_STIMS) continue;
-        inv.stims = Math.min(MAX_STIMS, inv.stims + d.amount);
-      }
+      else continue;
     }
     emit(sim, { type: 'pickup', what: d.what, amount: d.amount, item: d.item, x: pos.x, z: pos.z });
     sim.noPickup.delete(e);

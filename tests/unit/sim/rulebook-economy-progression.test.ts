@@ -211,17 +211,21 @@ describe('progression — scene levels, restock levels, counters, death & respaw
     expect(runState(sim).bestDepth).toBe(5);
   });
 
-  test('death halts active stim and blocks non-respawn commands; respawn applies 20% Scrip penalty & preserves gear/meters', () => {
-    const penaltyCases: Array<[number, number]> = [
-      [0, 0],
-      [4, 4],
-      [7, 6],
-      [40, 32],
-      [100, 80],
-      [1234, 988],
+  test('death halts active stim and blocks non-respawn commands; respawn applies level-gated Scrip penalty (0% < Lv 20, 10% >= Lv 20) & preserves gear/meters', () => {
+    const penaltyCases: Array<[number, number, number]> = [
+      [1, 100, 100],
+      [19, 100, 100],
+      [20, 0, 0],
+      [20, 9, 9],
+      [20, 40, 36],
+      [20, 100, 90],
+      [20, 1234, 1111],
     ];
-    for (const [before, after] of penaltyCases) {
+    for (const [level, before, after] of penaltyCases) {
       const s = makeSim({ scene: 'tenement', seed: 11 });
+      const rs = runState(s);
+      rs.level = level;
+      s.world.set(Run, rs);
       inv(s).currencies.scrip = before;
       hurtPlayer(s, 1e6, 0, 0, 0, null);
       expect(runState(s).deaths).toBe(0);
@@ -262,7 +266,7 @@ describe('progression — scene levels, restock levels, counters, death & respaw
     expect(hpOf(player(sim))).toBe(must(player(sim).get(Health)).max);
     expect(playerRec(sim).energy).toBe(playerRec(sim).energyMax);
     expect(playerRec(sim).staticDebt).toBe(0);
-    expect(inv(sim).currencies).toEqual({ scrip: 80, tape: 15, redactions: 4 });
+    expect(inv(sim).currencies).toEqual({ scrip: 100, tape: 15, redactions: 4 });
     expect(inv(sim).items.map((x) => x.id)).toEqual(bagIds);
     expect(inv(sim).equipped.weapon?.id).toBe(equippedWeaponId);
     expect(runState(sim).compliance).toBe(30);

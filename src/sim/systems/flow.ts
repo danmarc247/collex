@@ -612,7 +612,33 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   return false;
 }
 
-/** Command respawn: back to the hub with full health, a fifth of the Scrip gone. */
+/**
+ * Level-gated death penalty curve:
+ * - Unit Levels 1–19: 0% Scrip loss, 0% XP loss.
+ * - Unit Levels 20–29: 10% Scrip loss (rounded down), 0% XP loss.
+ * - Unit Level 30+: 10% Scrip loss + 5% current-level XP loss (clamped >= 0, never de-levels).
+ */
+export function computeDeathPenalty(
+  unitLevel: number,
+  currentScrip: number,
+  currentXp: number,
+): { scripLost: number; xpLost: number } {
+  const safeLevel = Number.isFinite(unitLevel) ? Math.floor(unitLevel) : 1;
+  const safeScrip = Number.isFinite(currentScrip) ? Math.max(0, Math.floor(currentScrip)) : 0;
+  const safeXp = Number.isFinite(currentXp) ? Math.max(0, Math.floor(currentXp)) : 0;
+
+  if (safeLevel < 20) {
+    return { scripLost: 0, xpLost: 0 };
+  }
+  const scripLost = Math.min(safeScrip, Math.floor(safeScrip / 10));
+  if (safeLevel < 30) {
+    return { scripLost, xpLost: 0 };
+  }
+  const xpLost = Math.min(safeXp, Math.floor(safeXp / 20));
+  return { scripLost, xpLost };
+}
+
+/** Command respawn: back to the hub with full health and the level-gated death penalty applied. */
 export function respawn(sim: SimInternal): boolean {
   const r = run(sim.world);
   if (r.flow !== 'dead') return false;
@@ -625,13 +651,15 @@ export function respawn(sim: SimInternal): boolean {
     s1.descent = null;
     s1.bossEntity = null;
   }
+  const inv = inventory(sim.world);
+  const penalty = computeDeathPenalty(r.level, inv.currencies.scrip, r.xp);
+  inv.currencies.scrip = Math.max(0, inv.currencies.scrip - penalty.scripLost);
+  r.xp = Math.max(0, r.xp - penalty.xpLost);
   r.deaths++;
   r.flow = 'playing';
   r.streak = 0;
   r.streakSteps = 0;
   sim.world.set(Run, r);
-  const inv = inventory(sim.world);
-  inv.currencies.scrip -= Math.floor(inv.currencies.scrip * TRAVEL.respawnScripLoss);
   const pe = must(sim.player);
   const P = must(pe.get(Player));
   P.state = 'idle';

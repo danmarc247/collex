@@ -76,12 +76,12 @@ describe('travel between scenes', () => {
 });
 
 describe('what a respawn costs', () => {
-  test('respawning with 103 Scrip leaves 83: a fifth, rounded down, is lost', () => {
+  test('respawning at Lv 1 keeps 100% of Scrip (zero penalty until Lv 20)', () => {
     const sim = makeSim({ scene: 'tenement' });
     inv(sim).currencies.scrip = 103;
     die(sim);
     expect(respawn(sim)).toBe(true);
-    expect(inv(sim).currencies.scrip).toBe(83);
+    expect(inv(sim).currencies.scrip).toBe(103);
     expect(runState(sim).scene).toBe('hub');
     expect(runState(sim).deaths).toBe(1);
   });

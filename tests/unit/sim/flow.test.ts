@@ -139,7 +139,7 @@ describe('Death and respawn', () => {
     expect(runState(sim).deaths).toBe(1);
     const h = must(player(sim).get(Health));
     expect(h.hp).toBe(h.max);
-    expect(inv(sim).currencies.scrip).toBe(80);
+    expect(inv(sim).currencies.scrip).toBe(100);
   });
 
   test('Restock after death', () => {
