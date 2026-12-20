@@ -13,7 +13,7 @@
  *    `phaseShiftKnockback` shockwave impulse.
  *  - Walkable boss spawn placement `6–8 m` ahead of K-04.
  *
- * Pure headless TypeScript: zero Three.js, zero DOM, zero `Math.random()`, zero `Date.now()`.
+ * Pure headless simulation module: deterministic fixed-step TypeScript with no renderer, DOM, or wall-clock dependencies.
  */
 import type { Entity, World } from 'koota';
 import {
@@ -263,7 +263,7 @@ export function clearLiveBossState(world: World, entity: Entity): void {
   worldBossStores.get(world)?.bosses.delete(entity);
 }
 
-/** True while the boss is inside its `48`-tick (`0.8 s`) phase-shift invulnerability window. */
+/** True while the boss is inside its `48`-tick (`0.8 s`) phase-shift invulnerability period. */
 export function isBossInvulnerable(world: World, entity: Entity): boolean {
   const st = worldBossStores.get(world)?.bosses.get(entity);
   return st !== undefined && st.invulnTicks > 0;

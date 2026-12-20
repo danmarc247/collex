@@ -1,13 +1,9 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
 const TITLE_URL = '/?forceWebGL=1';
 const HUB_URL = '/?test=1&seed=7&scene=hub&forceWebGL=1';
 const TENEMENT_URL = '/?test=1&seed=7&scene=tenement&forceWebGL=1';
 const DEV_URL = '/?dev=1&forceWebGL=1';
-const LIVE_S1_ZONE1_SHOT =
-  '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4/live_s1_zone1_verified.png';
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];
@@ -39,7 +35,6 @@ async function bootInteractiveTitle(page: Page, url: string): Promise<string[]> 
 }
 
 async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<void> {
-  mkdirSync(dirname(outPath), { recursive: true });
   const pngBuffer = await page.screenshot({ path: outPath });
   expect(pngBuffer.byteLength).toBeGreaterThan(8_000);
 
@@ -152,7 +147,7 @@ test('Sector 1 Zone 1 boots with zero page errors, steps combat ticks cleanly, a
 
 test('Sector 1 Zone 1 renders full-HP enemy nameplates, non-overlapping CLEARANCE HUD, non-black canvas, and live screenshot', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors = await bootTestMode(page, TENEMENT_URL);
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
@@ -215,7 +210,7 @@ test('Sector 1 Zone 1 renders full-HP enemy nameplates, non-overlapping CLEARANC
   }
 
   // Capture verified live Sector 1 Zone 1 screenshot and confirm non-black canvas rendering.
-  await captureAndVerifyNonBlack(page, LIVE_S1_ZONE1_SHOT);
+  await captureAndVerifyNonBlack(page, testInfo.outputPath('live_s1_zone1_verified.png'));
   expect(errors).toEqual([]);
 });
 

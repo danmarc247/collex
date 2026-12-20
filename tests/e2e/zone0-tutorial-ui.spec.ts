@@ -1,10 +1,6 @@
-import { existsSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
-const LIVE_SCREENSHOT_PATH =
-  '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4/live_zone0_corridor_clean.png';
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];
@@ -46,7 +42,7 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
 
 test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -> Step 3 progression', async ({
   page,
-}) => {
+}, testInfo) => {
   const errors = await bootMainMenuAndLaunchZone0(page);
 
   // 1. Unit Level 1 badge
@@ -88,9 +84,7 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   );
 
   // Capture fresh clean live screenshot of Zone 0 corridor
-  if (existsSync(dirname(LIVE_SCREENSHOT_PATH))) {
-    await page.screenshot({ path: LIVE_SCREENSHOT_PATH });
-  }
+  await page.screenshot({ path: testInfo.outputPath('live_zone0_corridor_clean.png') });
 
   // Ensure the canvas/document has focus for live keyboard input
   await page

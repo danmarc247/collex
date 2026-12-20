@@ -6,7 +6,14 @@ import { createRng } from '../../../src/sim/rng';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
-import { deploySector1Zone, getSector1Progress } from '../../../src/sim/systems/flow';
+import {
+  advancePrologueEvent,
+  deployPrologueZone0,
+  deploySector1Zone,
+  getPrologueState,
+  getSector1Progress,
+  spawnPrologueGuaranteedWhiteDrop,
+} from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { CURRENCY_VACUUM_RADIUS, spawnDrops } from '../../../src/sim/systems/loot';
 import {
@@ -17,13 +24,17 @@ import {
   PROLOGUE_CORRIDOR_SPEC,
   PROLOGUE_DASH_REQUIRED_COUNT,
   PROLOGUE_MOVE_THRESHOLD_METERS,
+  PROLOGUE_STEPS,
   PROLOGUE_TARGET_HOSTILES,
   type PrologueEvent,
   type PrologueState,
 } from '../../../src/sim/systems/prologueOnboarding';
 import { isZoneUnlocked } from '../../../src/sim/systems/sectorProgress';
-import { Drop, Inventory, Position } from '../../../src/sim/traits';
+import { Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/traits';
 import { PICKUP } from '../../../src/sim/tuning';
+
+const BANNED_NON_SCIFI_OR_FILM_TERMS =
+  /\b(magic|spell|mana|sword|shield|knight|dragon|dungeon|potion|rune|quest|wizard|movie|film|director|greenroom|gaffer|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
 
 function advanceToStep(
   target: 'dash' | 'combat' | 'pickup_and_equip' | 'enter_hub' | 'complete',
@@ -495,6 +506,218 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
       for (const ev of allEvents) {
         expect(advancePrologue(skipped, ev)).toBe(skipped);
         expect(advancePrologue(afterBriefing, ev)).toBe(afterBriefing);
+      }
+    });
+  });
+
+  describe('Prologue Spec & Hard Sci-Fi HUD Prompts', () => {
+    it('defines a minimal 28x14 corridor spec with 3 trivial Lv 1 spawns, 1 Common T1 0-affix drop, and Outpost-04 gate', () => {
+      expect(PROLOGUE_CORRIDOR_SPEC.widthHexes).toBe(28);
+      expect(PROLOGUE_CORRIDOR_SPEC.heightHexes).toBe(14);
+      expect(PROLOGUE_CORRIDOR_SPEC.moveThresholdMeters).toBe(4);
+      expect(PROLOGUE_CORRIDOR_SPEC.dashRequiredCount).toBe(1);
+      expect(PROLOGUE_CORRIDOR_SPEC.targetDurationSeconds).toBe(90);
+
+      expect(PROLOGUE_CORRIDOR_SPEC.hostileSpawns).toHaveLength(3);
+      for (const spawn of PROLOGUE_CORRIDOR_SPEC.hostileSpawns) {
+        expect(spawn.level).toBe(1);
+        expect(spawn.affixCount).toBe(0);
+        expect(spawn.maxHp).toBeLessThanOrEqual(25);
+        expect(spawn.hexX).toBeGreaterThanOrEqual(0);
+        expect(spawn.hexX).toBeLessThan(28);
+        expect(spawn.hexZ).toBeGreaterThanOrEqual(0);
+        expect(spawn.hexZ).toBeLessThan(14);
+      }
+
+      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.tier).toBe(1);
+      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.rarity).toBe('Common');
+      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.affixCount).toBe(0);
+      expect(PROLOGUE_CORRIDOR_SPEC.guaranteedDrop.level).toBe(1);
+
+      expect(PROLOGUE_CORRIDOR_SPEC.outpostGate.targetHubId).toBe('projection_sanctuary');
+      expect(PROLOGUE_CORRIDOR_SPEC.outpostGate.targetHubLabel).toBe('Outpost-04');
+    });
+
+    it('treats all out-of-order events on initial state as strict zero-alloc no-ops', () => {
+      const initial = createPrologueState();
+      const outOfOrder: readonly PrologueEvent[] = [
+        { type: 'dash' },
+        { type: 'defeat_hostile' },
+        { type: 'pickup_item' },
+        { type: 'equip_item' },
+        { type: 'enter_hub' },
+        { type: 'complete_hub_briefing' },
+        { type: 'move', distanceMeters: -1 },
+        { type: 'move', distanceMeters: Number.NaN },
+      ];
+      for (const ev of outOfOrder) {
+        expect(advancePrologue(initial, ev)).toBe(initial);
+      }
+    });
+
+    it('provides 1-line hard sci-fi k04-internal HUD prompts with zero fantasy/film terms and zero allocations', () => {
+      for (const stepName of PROLOGUE_STEPS) {
+        const prompt = getPrologueHudPrompt({ ...createPrologueState(), step: stepName });
+        expect(prompt.speaker).toBe('k04-internal');
+        expect(prompt.line.length).toBeGreaterThan(10);
+        expect(prompt.line).not.toContain('\n');
+        expect(prompt.line).not.toMatch(BANNED_NON_SCIFI_OR_FILM_TERMS);
+        expect(prompt.objective).not.toMatch(BANNED_NON_SCIFI_OR_FILM_TERMS);
+        expect(getPrologueHudPrompt({ ...createPrologueState(), step: stepName })).toBe(prompt);
+      }
+
+      expect(getPrologueHudPrompt(createPrologueState()).gateOpen).toBe(false);
+      expect(
+        getPrologueHudPrompt(createPrologueState({ skipPrologue: true, firstHubBriefingComplete: true }))
+          .gateOpen,
+      ).toBe(true);
+    });
+  });
+
+  describe('Zone 0 Live Sim Integration', () => {
+    it('deployPrologueZone0 resets progressed run state to Lv 1 and loads the 45x16 corridor with 3 live Lv 1 non-elite enemies', () => {
+      const sim = createSim({ seed: 7, scene: 'hub' });
+      try {
+        const existingRun = sim.world.get(Run);
+        expect(existingRun).toBeDefined();
+        if (!existingRun) return;
+
+        // Mutate sim into a progressed state
+        sim.world.set(Run, {
+          ...existingRun,
+          level: 11,
+          xp: 500,
+          kills: 40,
+          friction: 30,
+          sectorsCleared: 2,
+        });
+
+        deployPrologueZone0(sim);
+
+        const resetRun = sim.world.get(Run);
+        expect(resetRun).toBeDefined();
+        if (!resetRun) return;
+        expect(resetRun.level).toBe(1);
+        expect(resetRun.xp).toBe(0);
+        expect(resetRun.kills).toBe(0);
+        expect(resetRun.friction).toBe(0);
+        expect(resetRun.sectorsCleared).toBe(0);
+
+        const prologue = getPrologueState(sim);
+        expect(prologue.prologueCompleted).toBe(false);
+        expect(prologue.step).toBe('move');
+
+        expect(sim.level.w).toBe(45);
+        expect(sim.level.h).toBe(16);
+
+        const liveEnemies = [...sim.world.query(Enemy, Health)].filter((e) => {
+          const h = e.get(Health);
+          return h !== undefined && h.hp > 0;
+        });
+        expect(liveEnemies).toHaveLength(3);
+        for (const enemyEntity of liveEnemies) {
+          const enemy = enemyEntity.get(Enemy);
+          expect(enemy?.level).toBe(1);
+          expect(enemy?.elite).toBe(false);
+        }
+      } finally {
+        destroySim(sim);
+      }
+    });
+
+    it('spawnPrologueGuaranteedWhiteDrop spawns a T1 0-affix Lv 1 drop, increments inv.nextId, resists auto-vacuum, and collects via pickup_item command', () => {
+      const sim = createSim({ seed: 7, scene: 'hub' });
+      try {
+        deployPrologueZone0(sim);
+        const simInternal = sim as SimInternal;
+        const inv = sim.world.get(Inventory);
+        const playerPos = simInternal.player?.get(Position);
+        expect(inv).toBeDefined();
+        expect(playerPos).toBeDefined();
+        if (!inv || !playerPos) return;
+
+        const nextIdBefore = inv.nextId;
+        const bagCountBefore = inv.items.length;
+        const dropX = playerPos.x;
+        const dropZ = playerPos.z;
+
+        spawnPrologueGuaranteedWhiteDrop(sim, dropX, dropZ);
+
+        expect(inv.nextId).toBe(nextIdBefore + 1);
+
+        const drops = [...sim.world.query(Drop, Position)];
+        expect(drops).toHaveLength(1);
+        const dropEntity = drops[0];
+        expect(dropEntity).toBeDefined();
+        if (!dropEntity) return;
+
+        const dropPos = dropEntity.get(Position);
+        const dropData = dropEntity.get(Drop);
+        expect(dropPos).toBeDefined();
+        if (!dropPos) return;
+        expect(Math.hypot(dropPos.x - dropX, dropPos.z - dropZ)).toBeLessThanOrEqual(PICKUP.scatter);
+        expect(dropData?.what).toBe('item');
+        expect(dropData?.tier).toBe(1);
+        expect(dropData?.item?.tier).toBe(1);
+        expect(dropData?.item?.affixes).toHaveLength(0);
+        expect(dropData?.item?.level).toBe(1);
+        const expectedItemId = dropData?.item?.id;
+        expect(expectedItemId).toBe(nextIdBefore);
+
+        // Walking nearby (stepping past PICKUP.minAge) must NOT auto-vacuum gear drops
+        for (let i = 0; i < PICKUP.minAge + 5; i++) {
+          step(sim, noActions());
+        }
+        expect(sim.world.has(dropEntity)).toBe(true);
+        expect(inv.items).toHaveLength(bagCountBefore);
+
+        // Explicit pickup_item command collects the drop into inventory cleanly
+        step(sim, { ...noActions(), commands: [{ type: 'pickup_item' }] });
+        expect(sim.world.has(dropEntity)).toBe(false);
+        expect(inv.items).toHaveLength(bagCountBefore + 1);
+        expect(inv.items.some((item) => item.id === expectedItemId)).toBe(true);
+      } finally {
+        destroySim(sim);
+      }
+    });
+
+    it('transitions from Zone 0 East Exit Gate directly to Outpost-04 Hub (depth 0) and marks prologueCompleted instead of foundry', () => {
+      const sim = createSim({ seed: 7, scene: 'hub' });
+      try {
+        deployPrologueZone0(sim);
+        const simInternal = sim as SimInternal;
+
+        // Advance prologue state through Beats 1–4 so the Outpost-04 gate is open and prologue is still active
+        advancePrologueEvent(sim, { type: 'move', distanceMeters: PROLOGUE_MOVE_THRESHOLD_METERS });
+        advancePrologueEvent(sim, { type: 'dash' });
+        advancePrologueEvent(sim, { type: 'defeat_hostile', count: PROLOGUE_TARGET_HOSTILES });
+        advancePrologueEvent(sim, { type: 'pickup_item' });
+        advancePrologueEvent(sim, { type: 'equip_item' });
+        expect(getPrologueState(sim).step).toBe('enter_hub');
+        expect(getPrologueState(sim).prologueCompleted).toBe(false);
+
+        // Open the East Exit Gate and position K-04 on the exit station
+        const exitStation = sim.level.stations.find((s) => s.kind === 'exit');
+        expect(exitStation).toBeDefined();
+        if (!exitStation || !simInternal.player) return;
+
+        const r = sim.world.get(Run);
+        expect(r).toBeDefined();
+        if (!r) return;
+        expect(r.scene).toBe('tenement');
+        sim.world.set(Run, { ...r, exitOpen: true });
+        simInternal.player.set(Position, { x: exitStation.x, z: exitStation.z });
+
+        // Interact with the open East Exit Gate -> exitTravel transitions to Outpost-04 Hub (depth 0)
+        step(sim, { ...noActions(), interact: true });
+
+        const afterRun = sim.world.get(Run);
+        expect(afterRun?.scene).toBe('hub');
+        expect(afterRun?.depth).toBe(0);
+        expect(getPrologueState(sim).prologueCompleted).toBe(true);
+        expect(getPrologueState(sim).step).toBe('complete');
+      } finally {
+        destroySim(sim);
       }
     });
   });

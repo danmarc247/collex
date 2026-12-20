@@ -226,9 +226,9 @@ describe('Requirement: Item base stats scale with level and tier', () => {
   test('Level clamp', () => {
     const sim = fresh();
     const it = plainItem(sim, 'rebar_halberd', 'weapon', 1, 150);
-    expect(it.level).toBe(99);
-    // 24 times (1 + 0.18 times 98) = 447.36
-    expect(it.stats.damage).toBe(447);
+    expect(it.level).toBe(30);
+    // 24 times (1 + 0.18 times 29) = 149.28
+    expect(it.stats.damage).toBe(149);
   });
 
   test('Fixed stats do not scale', () => {

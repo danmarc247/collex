@@ -936,7 +936,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
 });
 
 describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline', () => {
-  test('item base stats scale with level and tier, clamp at level 99, and keep fixed stats unscaled', () => {
+  test('item base stats scale with level and tier, clamp at level 30, and keep fixed stats unscaled', () => {
     const halberd = must(BASE_BY_ID.get('rebar_halberd'));
     const baton = must(BASE_BY_ID.get('shock_baton'));
     const coat = must(BASE_BY_ID.get('utility_coat'));
@@ -963,7 +963,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
     expect(scaledBaseStats(halberd, 50, 6).attackSpeedPct).toBe(-25);
     expect(scaledBaseStats(halberd, 50, 6).splatterPct).toBe(10);
 
-    // Level clamped to 99.
+    // Level clamped to 30.
     const sim = refSim();
     const clamped = generateItem(sim.rng.loot, inv(sim), {
       tier: 1,
@@ -971,8 +971,8 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
       kind: 'weapon',
       base: 'rebar_halberd',
     });
-    expect(clamped.level).toBe(99);
-    expect(clamped.stats.damage).toBe(scaledBaseStats(halberd, 99, 1).damage);
+    expect(clamped.level).toBe(30);
+    expect(clamped.stats.damage).toBe(scaledBaseStats(halberd, 30, 1).damage);
     expect(TIERS).toHaveLength(6);
   });
 

@@ -1,10 +1,6 @@
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
 const OUTPOST04_HUB_URL = '/?test=1&seed=7&forceWebGL=1&scene=hub';
-const LIVE_SCREENSHOT_PATH =
-  '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4/live_outpost04_verified.png';
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];
@@ -35,7 +31,6 @@ async function bootOutpost04Hub(page: Page): Promise<string[]> {
 }
 
 async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<void> {
-  mkdirSync(dirname(outPath), { recursive: true });
   const pngBuffer = await page.screenshot({ path: outPath });
   expect(pngBuffer.byteLength).toBeGreaterThan(8_000);
 
@@ -64,7 +59,7 @@ async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<vo
 
 test('Outpost-04 Hub boots cleanly with place header, LV 01 badge, hub stations, and live screenshot', async ({
   page,
-}) => {
+}, testInfo) => {
   const errors = await bootOutpost04Hub(page);
 
   const snap = await page.evaluate(() => window.__game?.snapshot());
@@ -96,9 +91,7 @@ test('Outpost-04 Hub boots cleanly with place header, LV 01 badge, hub stations,
   expect(stationKinds.some((k) => k === 'exit' || k === 'gate' || k === 'stash')).toBe(true);
 
   // Capture verified live Outpost-04 screenshot
-  if (existsSync(dirname(LIVE_SCREENSHOT_PATH)) || LIVE_SCREENSHOT_PATH.includes('brain')) {
-    await captureAndVerifyNonBlack(page, LIVE_SCREENSHOT_PATH);
-  }
+  await captureAndVerifyNonBlack(page, testInfo.outputPath('live_outpost04_verified.png'));
 
   expect(errors).toEqual([]);
 });

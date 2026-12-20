@@ -1,4 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
+import { speciesById } from '../../../src/sim/enemies/tilesets';
+import { step } from '../../../src/sim/step';
+import { damageEnemy, enemyMaxHp } from '../../../src/sim/systems/combat';
+import {
+  deploySector1Zone,
+  descendSector1Floor,
+  getSector1FloorDescent,
+  sceneLevel,
+} from '../../../src/sim/systems/flow';
 import {
   computeFloorDifficultyProfile,
   computeSector1PacingProfile,
@@ -9,7 +18,9 @@ import {
   type Sector1PacingProfile,
   type Sector1PacingZoneId,
 } from '../../../src/sim/systems/sectorFloorDescent';
+import { Enemy, Health } from '../../../src/sim/traits';
 import { SECTOR1_PACING } from '../../../src/sim/tuning';
+import { actions, makeSim, must } from './helpers';
 
 const ZONE_SEQUENCE: readonly Sector1PacingZoneId[] = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
 
@@ -165,5 +176,111 @@ describe('Sector 1 Campaign-Paced Difficulty Curve (Owner Decision A4)', () => {
     expect(fallback.floorIndex).toBe(2);
     expect(fallback.isZone3BossFloor).toBe(false);
     expect(fallback.enemyHpMultiplier).toBeGreaterThan(1);
+  });
+});
+
+function killAllEnemies(sim: ReturnType<typeof makeSim>): void {
+  for (const e of [...sim.world.query(Enemy)]) {
+    damageEnemy(sim, e, 1e6, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+  }
+}
+
+describe('Sector 1 deploy & descent apply SECTOR1_PACING via zoneId', () => {
+  test('deploySector1Zone applies corroded_noir Floor 1 pacing profile to spawned enemies instead of generic profile', () => {
+    const sim = makeSim({ scene: 'hub', seed: 17 });
+    const deploy = deploySector1Zone(sim, 'corroded_noir');
+    expect(deploy.ok).toBe(true);
+    expect(deploy.currentFloor).toBe(1);
+    expect(deploy.totalFloors).toBe(3);
+
+    const expectedProfile = computeSector1PacingProfile('corroded_noir', 1, 3);
+    const genericProfile = computeFloorDifficultyProfile(1, 3);
+    expect(expectedProfile.enemyHpMultiplier).toBeGreaterThan(genericProfile.enemyHpMultiplier);
+
+    const descent = must(getSector1FloorDescent(sim));
+    expect(descent.difficultyProfile).toEqual(expectedProfile);
+
+    const spawnedEnemies = [...sim.world.query(Enemy, Health)];
+    expect(spawnedEnemies.length).toBeGreaterThan(0);
+    expect(spawnedEnemies.length).toBe(sim.level.spawns.length);
+
+    const expectedLevel = sceneLevel('tenement', 1) + expectedProfile.lootTierBonus;
+    for (let i = 0; i < spawnedEnemies.length; i++) {
+      const entity = must(spawnedEnemies[i]);
+      const spawn = must(sim.level.spawns[i]);
+      const enemy = must(entity.get(Enemy));
+      const health = must(entity.get(Health));
+      const species = spawn.species && !spawn.elite ? speciesById(spawn.species) : undefined;
+      const baseHpMult = species?.hpMult ?? 1;
+      const expectedHp = Math.max(
+        1,
+        Math.round(
+          enemyMaxHp(spawn.kind, expectedLevel, spawn.elite) * baseHpMult * expectedProfile.enemyHpMultiplier,
+        ),
+      );
+      const genericHp = Math.max(
+        1,
+        Math.round(
+          enemyMaxHp(spawn.kind, expectedLevel, spawn.elite) * baseHpMult * genericProfile.enemyHpMultiplier,
+        ),
+      );
+
+      expect(enemy.level).toBe(expectedLevel);
+      expect(health.max).toBe(expectedHp);
+      expect(health.max).toBeGreaterThan(genericHp);
+    }
+  });
+
+  test('descendSector1Floor applies corroded_noir Floor 2 pacing profile to spawned enemies instead of generic profile', () => {
+    const sim = makeSim({ scene: 'hub', seed: 17 });
+    const deploy = deploySector1Zone(sim, 'corroded_noir');
+    expect(deploy.ok).toBe(true);
+
+    killAllEnemies(sim);
+    step(sim, actions());
+    const descentBefore = must(getSector1FloorDescent(sim));
+    expect(descentBefore.descentGateOpen).toBe(true);
+
+    const descended = descendSector1Floor(sim);
+    expect(descended.ok).toBe(true);
+    expect(descended.fromFloor).toBe(1);
+    expect(descended.toFloor).toBe(2);
+
+    const expectedProfile = computeSector1PacingProfile('corroded_noir', 2, 3);
+    const genericProfile = computeFloorDifficultyProfile(2, 3);
+    expect(expectedProfile.enemyHpMultiplier).toBeGreaterThan(genericProfile.enemyHpMultiplier);
+
+    const descentAfter = must(getSector1FloorDescent(sim));
+    expect(descentAfter.difficultyProfile).toEqual(expectedProfile);
+
+    const spawnedEnemies = [...sim.world.query(Enemy, Health)];
+    expect(spawnedEnemies.length).toBeGreaterThan(0);
+    expect(spawnedEnemies.length).toBe(sim.level.spawns.length);
+
+    const expectedLevel = sceneLevel('tenement', 2) + expectedProfile.lootTierBonus;
+    for (let i = 0; i < spawnedEnemies.length; i++) {
+      const entity = must(spawnedEnemies[i]);
+      const spawn = must(sim.level.spawns[i]);
+      const enemy = must(entity.get(Enemy));
+      const health = must(entity.get(Health));
+      const species = spawn.species && !spawn.elite ? speciesById(spawn.species) : undefined;
+      const baseHpMult = species?.hpMult ?? 1;
+      const expectedHp = Math.max(
+        1,
+        Math.round(
+          enemyMaxHp(spawn.kind, expectedLevel, spawn.elite) * baseHpMult * expectedProfile.enemyHpMultiplier,
+        ),
+      );
+      const genericHp = Math.max(
+        1,
+        Math.round(
+          enemyMaxHp(spawn.kind, expectedLevel, spawn.elite) * baseHpMult * genericProfile.enemyHpMultiplier,
+        ),
+      );
+
+      expect(enemy.level).toBe(expectedLevel);
+      expect(health.max).toBe(expectedHp);
+      expect(health.max).toBeGreaterThan(genericHp);
+    }
   });
 });

@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
-import { fmtDelta, fmtNum, labelsFor, pct, STAGE_MARKS, STR } from '../../../src/game/hud/strings';
+import {
+  fmtDelta,
+  fmtNum,
+  labelsFor,
+  pct,
+  STAGE_MARKS,
+  STR,
+  stationName,
+} from '../../../src/game/hud/strings';
 
 describe('labelsFor', () => {
   test('straight labels below 0.35', () => {
@@ -62,5 +70,20 @@ describe('number helpers', () => {
     expect(JSON.stringify(STR.settings)).not.toMatch(/music/i);
     expect(STR.settings.enemyNameplates).toBe('ENEMY NAMEPLATES (LEVEL & BARS)');
     expect(DEFAULT_SETTINGS.enemyNameplates).toBe(true);
+  });
+});
+
+describe('interact prompt station names', () => {
+  test('come from the panel titles, in the sci-fi names', () => {
+    expect(stationName('merchant')).toBe('QUARTERMASTER-09');
+    expect(stationName('gaffer')).toBe('OPTICS LAB');
+    expect(stationName('supervisor')).toBe('TELEMETRY ARCHIVE');
+    expect(stationName('exit')).toBe('');
+  });
+
+  test('each name is the first part of its panel title', () => {
+    for (const [kind, title] of Object.entries(STR.stationTitles)) {
+      expect(title.startsWith(stationName(kind as keyof typeof STR.stationTitles))).toBe(true);
+    }
   });
 });

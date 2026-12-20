@@ -664,22 +664,61 @@ describe('Death', () => {
 });
 
 describe('Respawn', () => {
-  test('Reference values: Scrip lost is a fifth, rounded down: 0, 4, 7, 40, 100 and 1234 keep 0, 4, 6, 32, 80 and 988', () => {
-    const rows = [
+  test('Reference values: level-gated death penalty: Lv 1-19 loses 0% Scrip, Lv 20-29 loses 10% Scrip rounded down, Lv 30 loses 10% Scrip and 5% XP', () => {
+    // Lv 1–19: 0% Scrip loss, 0% XP loss
+    for (const [before, after] of [
       [0, 0],
       [4, 4],
-      [7, 6],
-      [40, 32],
-      [100, 80],
-      [1234, 988],
-    ] as const;
-    const sim = makeSim({ scene: 'tenement' });
-    for (const [before, after] of rows) {
+      [7, 7],
+      [40, 40],
+      [100, 100],
+      [1234, 1234],
+    ] as const) {
+      const sim = makeSim({ scene: 'tenement' });
+      const r = runState(sim);
+      r.level = 19;
+      r.xp = 50;
+      sim.world.set(Run, r);
       inv(sim).currencies.scrip = before;
       die(sim);
       expect(respawn(sim)).toBe(true);
       expect(inv(sim).currencies.scrip).toBe(after);
+      expect(runState(sim).xp).toBe(50);
     }
+
+    // Lv 20–29: 10% Scrip loss rounded down, 0% XP loss
+    for (const [before, after] of [
+      [0, 0],
+      [4, 4],
+      [9, 9],
+      [10, 9],
+      [40, 36],
+      [100, 90],
+      [1234, 1111],
+    ] as const) {
+      const sim = makeSim({ scene: 'tenement' });
+      const r = runState(sim);
+      r.level = 20;
+      r.xp = 200;
+      sim.world.set(Run, r);
+      inv(sim).currencies.scrip = before;
+      die(sim);
+      expect(respawn(sim)).toBe(true);
+      expect(inv(sim).currencies.scrip).toBe(after);
+      expect(runState(sim).xp).toBe(200);
+    }
+
+    // Lv 30: 10% Scrip loss + 5% XP loss
+    const sim30 = makeSim({ scene: 'tenement' });
+    const r30 = runState(sim30);
+    r30.level = 30;
+    r30.xp = 200;
+    sim30.world.set(Run, r30);
+    inv(sim30).currencies.scrip = 100;
+    die(sim30);
+    expect(respawn(sim30)).toBe(true);
+    expect(inv(sim30).currencies.scrip).toBe(90);
+    expect(runState(sim30).xp).toBe(190);
   });
 
   test('Die and respawn: the scene is hub, health is full and the death count rose by one', () => {
@@ -691,12 +730,32 @@ describe('Respawn', () => {
     expect(h.hp).toBe(h.max);
   });
 
-  test('Scrip penalty: the player respawns holding 100 Scrip and has 80', () => {
-    const sim = makeSim({ scene: 'tenement' });
-    inv(sim).currencies.scrip = 100;
-    die(sim);
-    respawn(sim);
-    expect(inv(sim).currencies.scrip).toBe(80);
+  test('Scrip penalty: Lv 1 keeps 100 Scrip, Lv 20 keeps 90, Lv 30 keeps 90 Scrip and 95 XP', () => {
+    const sim1 = makeSim({ scene: 'tenement' });
+    inv(sim1).currencies.scrip = 100;
+    die(sim1);
+    respawn(sim1);
+    expect(inv(sim1).currencies.scrip).toBe(100);
+
+    const sim20 = makeSim({ scene: 'tenement' });
+    const r20 = runState(sim20);
+    r20.level = 20;
+    sim20.world.set(Run, r20);
+    inv(sim20).currencies.scrip = 100;
+    die(sim20);
+    respawn(sim20);
+    expect(inv(sim20).currencies.scrip).toBe(90);
+
+    const sim30 = makeSim({ scene: 'tenement' });
+    const r30 = runState(sim30);
+    r30.level = 30;
+    r30.xp = 100;
+    sim30.world.set(Run, r30);
+    inv(sim30).currencies.scrip = 100;
+    die(sim30);
+    respawn(sim30);
+    expect(inv(sim30).currencies.scrip).toBe(90);
+    expect(runState(sim30).xp).toBe(95);
   });
 
   test('Items are kept: the player respawns with 12 bag items and 6 equipped items and all 18 are still owned', () => {

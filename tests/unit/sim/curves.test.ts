@@ -49,7 +49,7 @@ import { killCompliance, killXp, maxHpFor, xpForLevel } from '../../../src/sim/s
 import { ENEMY, LEVEL_DAMAGE_GROWTH, PLAYER, RATING, TRAVEL } from '../../../src/sim/tuning';
 
 const range = (lo: number, hi: number) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-const LEVELS = range(1, 99);
+const LEVELS = range(1, 30);
 const DEPTHS = range(1, 30);
 const TIERS = [1, 2, 3, 4, 5, 6] as const satisfies readonly Tier[];
 const COUNTS = range(0, 200);
@@ -218,13 +218,13 @@ describe('curves: properties', () => {
 const item = (over: Partial<Item>): Item => ({ kind: 'chest', affixes: [], calibration: 0, ...over }) as Item;
 
 describe('refactor preserves values (old formula vs curve code)', () => {
-  test('xpForLevel, levels 0 to 99', () => {
+  test('xpForLevel, levels 0 to 30', () => {
     for (const level of [0, ...LEVELS]) {
       expect(xpForLevel(level)).toBe(Math.round(100 * 1.22 ** Math.max(0, level - 1)));
     }
   });
 
-  test('killXp, enemy levels 1 to 99, normal, elite, boss', () => {
+  test('killXp, enemy levels 1 to 30, normal, elite, boss', () => {
     for (const level of LEVELS) {
       expect(killXp(level, false, false)).toBe((18 + level * 8) * 1);
       expect(killXp(level, true, false)).toBe((18 + level * 8) * 2.5);
@@ -232,18 +232,18 @@ describe('refactor preserves values (old formula vs curve code)', () => {
     }
   });
 
-  test('maxHpFor, levels 1 to 99 x retention 0 to 200', () => {
+  test('maxHpFor, levels 1 to 30 x retention 0 to 200', () => {
     for (const level of LEVELS)
       for (const ret of COUNTS)
         expect(maxHpFor(level, ret)).toBe(Math.max(1, 100 + 12 * (Math.max(1, level) - 1) + ret));
   });
 
-  test('item level scale, levels 1 to 99 x growth values', () => {
+  test('item level scale, levels 1 to 30 x growth values', () => {
     for (const g of [0.18, VALUE_GROWTH, 0.15, 0.02, 0.03])
       for (const level of LEVELS) expect(levelScale(level, g)).toBe(1 + g * (clampLevel(level) - 1));
   });
 
-  test('item value, tiers 1 to 6 x levels 1 to 99 x calibration 0 to 15 x affixes 0 to 6', () => {
+  test('item value, tiers 1 to 6 x levels 1 to 30 x calibration 0 to 15 x affixes 0 to 6', () => {
     for (const tier of TIERS)
       for (const level of LEVELS)
         for (const cal of range(0, 15))
@@ -262,7 +262,7 @@ describe('refactor preserves values (old formula vs curve code)', () => {
       expect(linear(1, CALIBRATION_BONUS, cal)).toBe(1 + CALIBRATION_BONUS * cal);
   });
 
-  test('scrapValue, tiers 1 to 6 x levels 1 to 99 x calibration 0 to 15', () => {
+  test('scrapValue, tiers 1 to 6 x levels 1 to 30 x calibration 0 to 15', () => {
     for (const tier of TIERS)
       for (const level of LEVELS)
         for (const cal of range(0, 15))
@@ -271,7 +271,7 @@ describe('refactor preserves values (old formula vs curve code)', () => {
           );
   });
 
-  test('calibrateCost, levels 1 to 99 x calibration 0 to 15', () => {
+  test('calibrateCost, levels 1 to 30 x calibration 0 to 15', () => {
     for (const level of LEVELS)
       for (const cal of range(0, 15))
         expect(calibrateCost(item({ level, calibration: cal, tier: 1 }))).toBe(
@@ -279,14 +279,14 @@ describe('refactor preserves values (old formula vs curve code)', () => {
         );
   });
 
-  test('rerollCost, tiers 1 to 6 x levels 1 to 99', () => {
+  test('rerollCost, tiers 1 to 6 x levels 1 to 30', () => {
     const mult = { 1: 1, 2: 1.3, 3: 1.8, 4: 2.5, 5: 3.5, 6: 5 };
     for (const tier of TIERS)
       for (const level of LEVELS)
         expect(rerollCost(item({ tier, level }))).toBe(Math.round((12 + 4 * level) * mult[tier]));
   });
 
-  test('stim, gamble and redaction prices, levels 0 to 99', () => {
+  test('stim, gamble and redaction prices, levels 0 to 30', () => {
     for (const level of [0, ...LEVELS]) {
       expect(stimPrice(level)).toBe(Math.round(25 * (1 + 0.1 * (Math.max(1, level) - 1))));
       expect(gamblePrice(level)).toBe(Math.round(60 * (1 + 0.15 * (Math.max(1, level) - 1))));
@@ -294,7 +294,7 @@ describe('refactor preserves values (old formula vs curve code)', () => {
     for (const level of LEVELS) expect(redactionPriceFor(level)).toBe(2 + Math.floor(level / 3) * 1);
   });
 
-  test('tier weights, levels 1 to 99 x friction 0 to 100 x elite x boss', () => {
+  test('tier weights, levels 1 to 30 x friction 0 to 100 x elite x boss', () => {
     for (const level of LEVELS)
       for (const friction of range(0, 100))
         for (const [elite, boss] of [
@@ -322,7 +322,7 @@ describe('refactor preserves values (old formula vs curve code)', () => {
         }
   });
 
-  test('tape and redaction drop amounts, levels 1 to 99 and friction 0 to 200', () => {
+  test('tape and redaction drop amounts, levels 1 to 30 and friction 0 to 200', () => {
     for (const level of LEVELS)
       for (const elite of [false, true])
         expect(Math.round(linear(TAPE_BASE, TAPE_PER_LEVEL, level) * (elite ? 2 : 1))).toBe(

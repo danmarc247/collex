@@ -460,7 +460,7 @@
 }
 .loot-hint {
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.86em;
   color: var(--cyan);
   opacity: 0.85;
 }

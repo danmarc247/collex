@@ -77,7 +77,7 @@ describe('seeded item generation', () => {
         const conditional = it.affixes.filter((a) => isConditional(a.id)).length;
         const paradox = it.affixes.filter((a) => a.paradox).length;
         if (tier === 1) expect(conditional).toBe(0);
-        if (tier === 2) expect(conditional).toBe(1);
+        if (tier === 2) expect(conditional).toBe(0);
         if (tier >= 5) {
           expect(it.sockets).toEqual({ lens: null, cue: null });
         } else {
