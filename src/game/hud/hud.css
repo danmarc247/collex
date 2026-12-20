@@ -186,6 +186,9 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
+  background: rgba(7, 9, 12, 0.78);
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .meter-left .meter-head {
   flex-direction: row;
@@ -334,12 +337,17 @@
   letter-spacing: 0.06em;
 }
 .barks {
+  position: absolute;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   gap: 4px;
   align-items: center;
   width: 100%;
-  margin: 6px 0;
+  max-width: min(560px, calc(100vw - 640px));
+  margin: 0;
 }
 .bark {
   background: var(--night);
@@ -1870,6 +1878,12 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   border-right: 2px solid #18e0d0;
   padding: 4px 14px;
   letter-spacing: 0.22em;
+}
+
+.hud .minimap-coords {
+  background: rgba(7, 9, 12, 0.78);
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .hud .dbg-trigger {
