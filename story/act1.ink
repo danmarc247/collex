@@ -31,7 +31,7 @@ Quick check, Unit. How many ration coffees have you drawn this shift? #speaker:m
     Cumulative metabolic curve. Logistics tracks how many stims an enforcer draws per patrol cycle. #speaker:merchant #line:chapter_02_009
 * [I do not drink coffee. #line:chapter_02_010]
     I do not drink coffee. #speaker:k04 #line:chapter_02_011
-    You drink whatever thermal nutrient supply drops into your gauntlet. Same caffeine compound either way. #speaker:merchant #line:chapter_02_012
+    You drink whatever thermal nutrient supply drops into your forearm rig. Same caffeine compound either way. #speaker:merchant #line:chapter_02_012
 - The fourth canister hits differently. Keeps your hands steady when the third one wore off. #speaker:merchant #line:chapter_02_013
 Pell Hargreave chews a strip of ration gum in a flat rhythm, eyes fixed on the boiler gauge. #speaker:stage #line:chapter_02_014
 Know what temperature the dispenser locks at? Sixty-three point seven degrees Celsius. #speaker:merchant #line:chapter_02_015

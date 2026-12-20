@@ -98,7 +98,7 @@ describe('Act III Gallery & Optic Mirage Enemy Roster', () => {
     }
 
     expect(resolveAct3EnemyKind('Sentinel')).toBe('refractive_sentinel');
-    expect(resolveAct3EnemyKind('Prism Caster')).toBe('prism_caster');
+    expect(resolveAct3EnemyKind('Prism Projector')).toBe('prism_caster');
     expect(resolveAct3EnemyKind('optic stalker')).toBe('optic_stalker');
     expect(resolveAct3EnemyKind('WARDEN')).toBe('monolith_warden');
     expect(resolveAct3EnemyKind('unknown')).toBeUndefined();

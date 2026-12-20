@@ -220,7 +220,7 @@ const EXTRA_ENEMIES: readonly { id: string; filename: string; role: EnemyRole; n
     id: 'grit_b3_ash_stalker',
     filename: 'grit_b3_ash_stalker.glb',
     role: 'runner',
-    note: 'Soot-cloaked stalker with fractured faceplate & rebar lance',
+    note: 'Soot-cloaked stalker with fractured faceplate & rebar spike',
   },
   {
     id: 'grit_b3_furnace_warden',
@@ -289,7 +289,7 @@ const EXTRA_WEAPONS: readonly { filename: string; weaponClass: string; label: st
     filename: 'grit_slag_cutter.glb',
     weaponClass: 'baton',
     label: 'Slag Cutter',
-    note: 'Brutalist arc-slag lance/cutter',
+    note: 'Brutalist arc-slag cutter',
   },
 ];
 

@@ -36,7 +36,7 @@ export const TIER_DESIGNATIONS: Record<Tier, string> = {
   1: 'Issue',
   2: 'Field-Modified',
   3: 'Contraband',
-  4: 'Auteur Relic',
+  4: 'Auteur Prototype',
   5: 'Socketed Rig Frame',
   6: 'Unredacted Paradox',
 };

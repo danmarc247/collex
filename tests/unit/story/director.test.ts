@@ -249,7 +249,7 @@ describe('story director: chapters', () => {
   test('The finale: refusing ends in a Collapse ending and swinging in the renewal', () => {
     const quiet = playthrough(21).d;
     const labels = quiet.conversation()?.choices.map((c) => c.text);
-    expect(labels).toEqual(['Raise the halberd.', 'Do not swing.']);
+    expect(labels).toEqual(['Raise the pole-cannon.', 'Do not swing.']);
     quiet.choose(1);
     expect(quiet.conversation()?.choices.map((c) => c.text)[0]).toBe('Say: it is only a roof.');
     quiet.choose(0);

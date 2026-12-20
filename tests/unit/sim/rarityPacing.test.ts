@@ -338,7 +338,7 @@ describe('First-time rarityUnlock events, boss milestones, and Zod persistence',
       {
         type: 'rarityUnlock',
         tier: 4,
-        designation: 'Auteur Relic',
+        designation: 'Auteur Prototype',
         source: 'inst2_foundry',
       },
     ]);

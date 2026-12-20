@@ -152,7 +152,7 @@ export const ENEMY_ROSTER: Readonly<Record<Sector1EnemyKind, EnemyArchetypeDef>>
   },
   heretic: {
     id: 'heretic',
-    name: 'Heretic',
+    name: 'Signal Defector',
     role: 'ranged',
     tacticalRole: 'artillery',
     hp: 30,

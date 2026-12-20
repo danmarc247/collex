@@ -151,7 +151,7 @@ export const ACT3_ENEMY_ROSTER: Readonly<Record<Act3EnemyKind, Act3EnemyArchetyp
   },
   prism_caster: {
     id: 'prism_caster',
-    name: 'Prism Caster',
+    name: 'Prism Projector',
     role: 'ranged',
     tacticalRole: 'skirmisher',
     hp: 110,
@@ -256,6 +256,8 @@ const ACT3_ENEMY_ALIASES: Readonly<Record<string, Act3EnemyKind>> = {
   'refractive sentinel': 'refractive_sentinel',
   sentinel: 'refractive_sentinel',
   prism_caster: 'prism_caster',
+  'prism projector': 'prism_caster',
+  projector: 'prism_caster',
   'prism caster': 'prism_caster',
   caster: 'prism_caster',
   optic_stalker: 'optic_stalker',

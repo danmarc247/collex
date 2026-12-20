@@ -113,7 +113,7 @@ Down in Sub-Level 00, once the main purge switch drops, the mist clears out in o
     ~ learn(6)
     Why risk Internal Security to tell me that? #speaker:k04 #line:chapter_15_068
     Because I have never seen what sits above the condensers without fog hiding the trusses. Too cowardly to trip the breaker myself—I want you to pull it. #speaker:petrus #line:chapter_15_069
-    He presses the dry thermal liner into your gauntlet. It feels impossibly light and completely free of moisture. #speaker:stage #line:chapter_15_070
+    He presses the dry thermal liner into your palm. It feels impossibly light and completely free of moisture. #speaker:stage #line:chapter_15_070
 * [Ask if the rain can be shut down from outside the vault. #line:chapter_15_071]
     ~ learn(5)
     Could anyone up in the hub kill the condensers remotely? #speaker:k04 #line:chapter_15_072
@@ -168,7 +168,7 @@ Another shift, another ration strip. Hold on—did you recover the encrypted acc
 Prompt? #speaker:ysolde #line:chapter_16_021
 The sky is a dead pixel! Listen to that cadence, K. Clean tactical rhythm. #speaker:interlocutor #line:chapter_16_022
 You built your entire combat muscle memory around predicting that rhythm. #speaker:interlocutor #line:chapter_16_023
-You raise the rebar-halberd. Magenta and rust-orange dielectric slurry drips from its blade tip into the still pool below. #speaker:stage #line:chapter_16_024
+You raise the rebar pole-cannon. Magenta and rust-orange dielectric slurry drips from its blade tip into the still pool below. #speaker:stage #line:chapter_16_024
 Every combatant in this room was paid to bleed when I swing. #speaker:k04 #line:chapter_16_025
 Paid? No, Unit. Provisioned by Central allocation. #speaker:interlocutor #line:chapter_16_026
 He rises slowly. His hydraulic pedestal elevates beneath him until he towers above the floodwater. #speaker:stage #line:chapter_16_027
@@ -195,8 +195,8 @@ Zero weapon cooldowns. Infinite splash telemetry. Pure kinetic overload until th
 { not refusal_open():
     -> ch16_obedient
 }
-Or drop the halberd. Trigger Standing Order Zero and see how fast stillness starves the simulation. #speaker:interlocutor #line:chapter_16_111
-* [Raise the halberd. #line:chapter_16_112]
+Or drop the pole-cannon. Trigger Standing Order Zero and see how fast stillness starves the simulation. #speaker:interlocutor #line:chapter_16_111
+* [Raise the pole-cannon. #line:chapter_16_112]
     -> ch16_swing
 * [Do not swing. #line:chapter_16_113]
     -> ch16_silence
@@ -205,7 +205,7 @@ Or drop the halberd. Trigger Standing Order Zero and see how fast stillness star
 I considered offering you the shutdown option, K. #speaker:interlocutor #line:chapter_16_114
 Look at your own diagnostic telemetry, though. Compliance {compliance}. Friction {friction}. You never broke protocol long enough to question the walls. #speaker:interlocutor #line:chapter_16_115
 No quiet exit today. Execute the final sweep and clear the board for Cycle Two. #speaker:interlocutor #line:chapter_16_116
-* [Raise the halberd. #line:chapter_16_117]
+* [Raise the pole-cannon. #line:chapter_16_117]
     -> ch16_swing
 
 = ch16_swing
@@ -219,12 +219,12 @@ When the floor glows bright with chemical slurry and the chamber falls still, An
 -> chapter_17
 
 = ch16_silence
-You keep the halberd lowered. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
+You keep the pole-cannon lowered. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
 Four seconds pass. Automated warning chimes stutter, drop pitch, and lose synchronization. #speaker:stage #line:chapter_16_053
 Six seconds. Someone in a distant relay booth triggers an empty squad radio ping, thin and unsteady. #speaker:stage #line:chapter_16_054
 Eight seconds. Every emitter whine snaps dead. The ankle-deep coolant settles glass-flat around your boots. #speaker:stage #sfx:rain_hush #line:chapter_16_055
 Suspended droplets of neon slurry drift off the floor grates and hang weightless in the air like unrendered particles. #speaker:stage #mood:void #line:chapter_16_056
-You lower the rebar-halberd straight into the shallow water and open your gauntlet. It strikes the steel grate with one clean, ringing clank. #speaker:stage #sfx:clank #line:chapter_16_057
+You lower the rebar pole-cannon straight into the shallow water and open your grip. It strikes the steel grate with one clean, ringing clank. #speaker:stage #sfx:clank #line:chapter_16_057
 Turn off the rain. #speaker:k04 #line:chapter_16_058
 Anselm Tern's voice fractures. Suddenly he looks narrow, aged, and small inside his elevated chair. #speaker:stage #line:chapter_16_059
 If I purge the atmospheric condensers, there is no specular wet sheen hiding the walls, K. Strip the rain away and this entire city collapses into bare wireframe trusses and dead composite. There is nothing beyond the perimeter. #speaker:interlocutor #line:chapter_16_060

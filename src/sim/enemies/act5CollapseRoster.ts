@@ -652,7 +652,7 @@ export const ACT5_AFFIX_DEFS: Readonly<Record<Act5AffixId, Act5AffixDef>> = {
     armorBonus: 18,
     rimColor: '#18e0d0',
     icon: 'act5_astrolabe_bastion',
-    badgeLabel: 'ASTRA AEGIS',
+    badgeLabel: 'ASTRA BARRIER',
     lootTierBonus: 1,
     scripBonus: 74,
     ailment: null,
@@ -778,6 +778,7 @@ const ACT5_AFFIX_ALIASES: Readonly<Record<string, Act5AffixId>> = {
   paradox: 'paradox_tethered',
   astrolabe_bastion: 'astrolabe_bastion',
   'astrolabe bastion': 'astrolabe_bastion',
+  'astra barrier': 'astrolabe_bastion',
   'astra aegis': 'astrolabe_bastion',
   temporal_fracture: 'temporal_fracture',
   'temporal fracture': 'temporal_fracture',
@@ -1553,7 +1554,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
     minFriction: 0,
     sourceBossId: 'celestial_parallax',
     paradoxAffixId: null,
-    summary: 'Projects an astrolabe micro-aegis that fires counter-bolts on shatter.',
+    summary: 'Projects an astrolabe micro-barrier that fires counter-bolts on shatter.',
   },
   {
     id: 'cortex_node_zero_carapace',
@@ -1573,7 +1574,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
     minFriction: 0,
     sourceBossId: 'wet_room_interlocutor',
     paradoxAffixId: null,
-    summary: "Director's Cut finale halberd radiating wet-room shockwave cleaves.",
+    summary: "Director's Cut finale pole-cannon radiating wet-room shockwave cleaves.",
   },
   {
     id: 'unredacted_wet_room_singularity',
@@ -1597,13 +1598,13 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'paradox_astrolabe_crown',
-    name: 'Unredacted Astrolabe Crown',
+    name: 'Unredacted Astrolabe Gimbal',
     slot: 'head',
     tier: 6,
     minFriction: 50,
     sourceBossId: 'celestial_parallax',
     paradoxAffixId: 'paradox_blood_resonance',
-    summary: 'Tier 6 Paradox helm unlocking overcap leech and wide splatter geometry.',
+    summary: 'Tier 6 Paradox cranial rig unlocking overcap leech and wide splatter geometry.',
   },
 ] as const;
 

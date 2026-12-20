@@ -529,7 +529,7 @@
 = g1
 {shuffle:
 - Bring me alloy worth reforging. I can tell factory-seeded junk from real street wear. #speaker:proptable #line:greet_proptable_003
-- Eleven, twelve, thirteen. That halberd grip feels suspiciously worn for a fresh issue. #speaker:proptable #line:greet_proptable_004
+- Eleven, twelve, thirteen. That pole-cannon grip feels suspiciously worn for a fresh issue. #speaker:proptable #line:greet_proptable_004
 }
 -> DONE
 
@@ -543,7 +543,7 @@
 = g3
 {shuffle:
 - Step up to the bench, Unit. Let us check your frame tolerances. #speaker:proptable #line:greet_proptable_007
-- Eleven rivets, plus your gauntlet lock. Twelve. Hold steady while I reset the caliper. #speaker:proptable #line:greet_proptable_008
+- Eleven rivets, plus your forearm lock. Twelve. Hold steady while I reset the caliper. #speaker:proptable #line:greet_proptable_008
 }
 -> DONE
 

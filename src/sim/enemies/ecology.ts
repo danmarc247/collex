@@ -175,7 +175,7 @@ function buildEcology(
         2.1,
         0.85,
       ),
-      sp(`${prefix}_cantor`, `${prefix} Cantor`, 'heavy', 'heretic', heavyArch, 1, 1, 1.42, 2.2, 0.88),
+      sp(`${prefix}_cantor`, `${prefix} Emitter`, 'heavy', 'heretic', heavyArch, 1, 1, 1.42, 2.2, 0.88),
       sp(
         `${prefix}_colossus`,
         `${prefix} Construct`,
@@ -192,7 +192,7 @@ function buildEcology(
     elite: [
       sp(
         `${prefix}_filigree`,
-        `${prefix} Filigree Archon`,
+        `${prefix} Filigree Enforcer`,
         'elite',
         'enforcer',
         'filigree_elite',
@@ -204,7 +204,7 @@ function buildEcology(
       ),
       sp(
         `${prefix}_seraph`,
-        `${prefix} Signal Seraph`,
+        `${prefix} Signal Apex`,
         'elite',
         'heretic',
         'filigree_elite',
@@ -272,7 +272,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'ink_swarm',
     'sheared_humanoid',
     'voronoi_construct',
-    'COPPER-OXIDE KING',
+    'COPPER-OXIDE PRIME',
   ),
   amber_dew: buildEcology(
     'amber_dew',
@@ -280,7 +280,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'medusa_tracked',
     'voronoi_construct',
-    'AMBER HYDRA',
+    'AMBER MANIFOLD',
   ),
   // Installment III — Gallery & Optic
   bloom_gallery: buildEcology(
@@ -330,7 +330,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'ink_swarm',
     'sheared_humanoid',
     'voronoi_construct',
-    'GOLD-VEINED TITAN',
+    'GOLD-VEINED MONOLITH',
   ),
   // Installment V — Signal Collapse
   splintered_web: buildEcology(

@@ -262,7 +262,7 @@ describe('Act V Paradox / Collapse Affix Packs', () => {
     }
 
     expect(resolveAct5Affix('paradox-tethered')?.id).toBe('paradox_tethered');
-    expect(resolveAct5Affix('ASTRA AEGIS')?.id).toBe('astrolabe_bastion');
+    expect(resolveAct5Affix('ASTRA BARRIER')?.id).toBe('astrolabe_bastion');
     expect(resolveAct5Affix('Temporal Fracture')?.id).toBe('temporal_fracture');
 
     const rolledA = rollAct5EliteAffix(77, 'astrolabe_abyss');

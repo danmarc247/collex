@@ -48,7 +48,7 @@ describe('Outpost II–V service catalog, unlocks, and Zod persistence', () => {
     expect(OUTPOST_SERVICE_CATALOG.hub_foundry.serviceName).toBe('Foundry Smelt-Reforge');
     expect(OUTPOST_SERVICE_CATALOG.hub_gallery.serviceName).toBe('Gallery Optics Bench');
     expect(OUTPOST_SERVICE_CATALOG.hub_bleach.serviceName).toBe('Bleach-Space Redaction Vault');
-    expect(OUTPOST_SERVICE_CATALOG.hub_collapse.serviceName).toBe('Collapse-Zone Paradox Forge');
+    expect(OUTPOST_SERVICE_CATALOG.hub_collapse.serviceName).toBe('Collapse-Zone Paradox Foundry');
 
     expect(CALIBRATION_TIER_SPECS[1].maxPip).toBe(5);
     expect(CALIBRATION_TIER_SPECS[2].maxPip).toBe(9);
@@ -379,7 +379,7 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     expect(relic.sockets).toEqual({ lens: null, cue: null });
   });
 
-  test('Collapse-Zone Paradox Forge gates Tier 6 crafting on Friction > 0 and rejects wrong-hub recipes', () => {
+  test('Collapse-Zone Paradox Foundry gates Tier 6 crafting on Friction > 0 and rejects wrong-hub recipes', () => {
     const state = createOutpostServicesState(606, 5);
     awardOutpostStanding(state, 'hub_collapse', 200, 'supply');
     const inv = makeInventory({ scrip: 5_000, tape: 200, redactions: 50 });

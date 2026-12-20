@@ -584,7 +584,7 @@ describe('5.4 Collapse sequence: read ending() and call collapse() for echo line
 
       // Choose refusal ("Do not swing.") -> ("Say: it is only a roof.") -> ending = 'quiet'.
       expect(narrator.conversation()?.choices.map((c) => c.text)).toEqual([
-        'Raise the halberd.',
+        'Raise the pole-cannon.',
         'Do not swing.',
       ]);
       narrator.choose?.(1);
@@ -637,7 +637,7 @@ describe('5.4 Collapse sequence: read ending() and call collapse() for echo line
   test('renewal ending sets ending="renewal" without Collapse echoes', () => {
     const { sim, narrator } = reachFinale(21);
     try {
-      narrator.choose?.(0); // "Raise the halberd." -> renewal + ch 17
+      narrator.choose?.(0); // "Raise the pole-cannon." -> renewal + ch 17
       expect(narrator.ending?.()).toBe('renewal');
       expect(narrator.collapse()).toEqual([]);
     } finally {

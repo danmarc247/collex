@@ -918,7 +918,7 @@ export const ACT2_ZONE_BOSS_SPECS: Readonly<Record<Act2ZoneBossId, Act2ZoneBossS
   },
   copper_oxide_king: {
     id: 'copper_oxide_king',
-    name: 'Copper-Oxide King',
+    name: 'Copper-Oxide Prime',
     tilesetId: 'ferrofluid_forge',
     maxHp: 1120,
     baseDamage: 32,
@@ -933,7 +933,7 @@ export const ACT2_ZONE_BOSS_SPECS: Readonly<Record<Act2ZoneBossId, Act2ZoneBossS
   },
   amber_hydra: {
     id: 'amber_hydra',
-    name: 'Amber Hydra',
+    name: 'Amber Manifold',
     tilesetId: 'amber_dew',
     maxHp: 1040,
     baseDamage: 30,
@@ -1141,7 +1141,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
     slot: 'weapon',
     tier: 4,
     sourceBossId: 'cobalt_leviathan',
-    summary: 'Heavy foundry polearm discharging magnetized ferrofluid arcs on cleave.',
+    summary: 'Heavy foundry pole-cannon discharging magnetized ferrofluid arcs on cleave.',
   },
 ] as const;
 

@@ -168,7 +168,7 @@ export const CODEX_ITEM_CATALOG: Readonly<Record<string, WeaponCodexSpec>> = Obj
     category: 'weapon',
     name: 'Sonic Pole-Cannon',
     manufacturer: 'Vektor-09 Foundry Works',
-    summary: 'Heavy pneumatic polearm tuned for wide crowd-clearing shockwaves.',
+    summary: 'Heavy pneumatic pole-cannon tuned for wide crowd-clearing shockwaves.',
     lore: 'Stamped from structural conduit rebar and fitted with an industrial pressure transducer. Favored for clearing dense proxy formations in narrow corridors.',
   }),
   baton: Object.freeze({

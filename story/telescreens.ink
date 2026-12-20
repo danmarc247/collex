@@ -218,7 +218,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 - Optic relay down. Switch to overhead array B. Where is array B coverage. #speaker:intercom #line:bark_camera_005
 - Sensor post shattered. Identical replacement unit already queued in adjacent locker. #speaker:telescreen #line:bark_camera_006
 - The red indicator diode dies. Someone behind an intercom lets out a slow breath. #speaker:stage #line:bark_camera_007
-- Clean break. Funny how every sensor pylon is mounted at exact halberd swing height. #speaker:k04 #line:bark_camera_008
+- Clean break. Funny how every sensor pylon is mounted at exact pole-cannon swing height. #speaker:k04 #line:bark_camera_008
 - Unauthorized blind spot created in quadrant four. Patching feed. #speaker:intercom #line:bark_camera_009
 }
 -> DONE

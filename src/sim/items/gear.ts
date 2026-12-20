@@ -194,7 +194,7 @@ export const SECTOR1_GEAR_TEMPLATES: readonly Sector1GearTemplate[] = [
   {
     id: 'contraband_goggles',
     base: 'safety_goggles',
-    name: 'Contraband Recon Hood',
+    name: 'Contraband Recon Mask',
     slot: 'head',
     tier: 3,
     stats: { armor: 11, critPct: 7, detection: 3 },
@@ -224,7 +224,7 @@ export const SECTOR1_GEAR_TEMPLATES: readonly Sector1GearTemplate[] = [
   {
     id: 'contraband_gauntlets',
     base: 'rigging_gloves',
-    name: 'Contraband Arc Gauntlets',
+    name: 'Contraband Arc Forearm Rig',
     slot: 'gloves',
     tier: 3,
     stats: { armor: 8, attackSpeedPct: 10, splatterPct: 16 },

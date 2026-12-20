@@ -136,7 +136,7 @@ export const SAMPLES: Record<string, Sample> = {
         nearbyAllies: 0,
       },
       {
-        label: 'heretic at 20 % hp, 5 m',
+        label: 'signal defector at 20 % hp, 5 m',
         kind: 'heretic',
         elite: false,
         dist: 5,

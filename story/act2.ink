@@ -144,7 +144,7 @@ First: the forward tuck. Chin locked, exhale on contact, elbows tucked tight aro
 Second: the lateral slide. Bleed horizontal velocity across wet decking instead of taking the impulse through your knees. #speaker:gaffer #line:chapter_07_007
 Third: the controlled drop. Built for shockwave knockbacks when you cannot afford a snapped femur actuator. #speaker:gaffer #line:chapter_07_008
 Fourth: the collapse. Drop your center of mass straight down like a de-energized bulkhead. Saves your spine relays when armor power fails. #speaker:gaffer #line:chapter_07_009
-Fifth: the brace roll. For kinetic trauma from frontal gunfire when you still need your halberd arm clear. #speaker:gaffer #line:chapter_07_010
+Fifth: the brace roll. For kinetic trauma from frontal gunfire when you still need your pole-cannon arm clear. #speaker:gaffer #line:chapter_07_010
 Every single impact works on one principle: anticipate the surface before your boots leave it. #speaker:gaffer #line:chapter_07_011
 -> ch07_menu
 
@@ -247,7 +247,7 @@ You inspected the spreadsheets. You were routed to clear the courtyard, not read
 Why does an insurgent cell keep blueprints of my sleeping quarters? #speaker:k04 #line:chapter_08_029
 Because Continuity operates Cell Seven, K. We maintain structural consistency—and we supply your calibrated opposition so your combat metrics hold steady. #speaker:ysolde #line:chapter_08_030
 Steady contract, hazard pay, dry boots in the back offices. Half the "rebels" you fought last week clock out on the same lift I do. #speaker:ysolde #line:chapter_08_031
-She folds the blue schematic of Quarters 4-K cleanly along the crease and presses it into your gauntlet. #speaker:stage #line:chapter_08_032
+She folds the blue schematic of Quarters 4-K cleanly along the crease and presses it into your forearm rig. #speaker:stage #line:chapter_08_032
 Keep this copy. Central maintains redundant backups of every millimeter in Sector Zero anyway. #speaker:ysolde #line:chapter_08_033
 A clipped radio voice crackles from the hallway intercom: Anomaly Two is unconfirmed. Keep Sector Four containment sealed. #speaker:dagny #line:chapter_08_034
 Ysolde reaches behind the desk and yanks the intercom power lead straight out of its wall socket. #speaker:stage #line:chapter_08_035

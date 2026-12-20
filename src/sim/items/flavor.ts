@@ -21,7 +21,7 @@ export const T3_PREFIXES = [
   'Smuggled',
   'Deniable',
   'Back-Channel',
-  'Heretic\u2019s',
+  'Defector\u2019s',
 ];
 
 export const T5_SUFFIX = ['Take {t}', 'Cut {t}', 'Reel {t}', 'Slate {t}'];
@@ -59,11 +59,11 @@ export const TELLS: Record<Tier, string[]> = {
     'Margin note: "Wait for {k} to clear the doorway before popping smoke."',
     'Script note: "{k} drops this at the line. Do not improvise."',
     'Margin note: "Cell leader enters stage left, exits stage left. Same door."',
-    'Script note, page {n}: "The heretic is supposed to lose this. Make it look hard."',
+    'Script note, page {n}: "The defector is supposed to lose this. Make it look hard."',
     'Handwritten: "Cue {k} on the second whistle. Not the first."',
     'Script note: "Dissent beat. Keep it under 90 seconds."',
     'Margin note: "If {k} asks, you never saw this prop."',
-    'Rehearsal note: "Heretics get the good gear so the audience believes it."',
+    'Rehearsal note: "Defectors get the good gear so the audience believes it."',
   ],
   4: [
     'Equipping this changes how the vendors greet you. Scene {n} has been rewritten around it.',

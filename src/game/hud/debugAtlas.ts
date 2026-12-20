@@ -158,7 +158,7 @@ export function createDebugAtlas(intents?: HudIntents) {
       actionBtn('+1 STAND-IN', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
       actionBtn('+1 RUNNER', { type: 'spawn_enemy', kind: 'runner', count: 1 }),
       actionBtn('+1 ENFORCER', { type: 'spawn_enemy', kind: 'enforcer', count: 1 }),
-      actionBtn('+1 HERETIC', { type: 'spawn_enemy', kind: 'heretic', count: 1 }),
+      actionBtn('+1 SIGNAL DEFECTOR', { type: 'spawn_enemy', kind: 'heretic', count: 1 }),
       actionBtn('+1 MEDUSA DRONE', { type: 'spawn_enemy', kind: 'drone', count: 1 }),
       actionBtn(
         '+1 RARE FILIGREE ELITE',

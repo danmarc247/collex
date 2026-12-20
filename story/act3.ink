@@ -37,7 +37,7 @@ He tilts his chin slightly upward toward the overhead telemetry pylon. His postu
 Did my surrender posture clear sensor threshold? #speaker:lucius #line:chapter_10_012
 You executed the surrender protocol verbatim. #speaker:k04 #line:chapter_10_013
 Executing the protocol is not the same as surrendering, Unit. You will learn the difference soon enough. #speaker:lucius #line:chapter_10_014
-The halberd strike is clean and final, landing exactly within the overhead optical cone. #speaker:stage #sfx:crack #line:chapter_10_015
+The pole-cannon strike is clean and final, landing exactly within the overhead optical cone. #speaker:stage #sfx:crack #line:chapter_10_015
 Lucius collapses backward into the dark puddle—arms folded neatly, eyes wide and unblinking toward the ceiling trusses. #speaker:stage #line:chapter_10_016
 Slowly, from the split collar seal, thick grey dielectric stabilizer fluid oozes outward instead of blood. Zero iron smell. #speaker:stage #line:chapter_10_017
 A short-range tactical transceiver clipped to his lapel chirps awake on an open relay channel. #speaker:stage #line:chapter_10_018
@@ -69,8 +69,8 @@ The Calibration Bench spans twelve feet of scarred steel, beneath a wall rack of
 Odalys Frame keeps her goggles angled down over a vice, counting micro-rivets aloud. #speaker:stage #line:chapter_11_003
 Three hundred and eleven. Three hundred and twelve. Hold position. #speaker:proptable #line:chapter_11_004
 Three hundred and thirteen. Standard coupler count for a heavy enforcement torso. Two fasteners missing from your left seam. #speaker:proptable #line:chapter_11_005
-She sets the torque hammer down and studies your gauntlets closely. #speaker:stage #line:chapter_11_006
-People in the bay compliment how cleanly you handle that rebar-halberd. Say you were built for it. #speaker:proptable #line:chapter_11_007
+She sets the torque hammer down and studies your forearm rigs closely. #speaker:stage #line:chapter_11_006
+People in the bay compliment how cleanly you handle that rebar pole-cannon. Say you were built for it. #speaker:proptable #line:chapter_11_007
 You were not built for it. That weapon grip was cast straight from the left hand of Unit K-03. #speaker:proptable #line:chapter_11_008
 -> ch11_menu
 
@@ -87,7 +87,7 @@ You were not built for it. That weapon grip was cast straight from the left hand
     ~ k03_hash_matched = true
     ~ bump(trust_proptable, 1)
     ~ learn(6)
-    Check the serial hash under my left gauntlet plate. #speaker:k04 #line:chapter_11_015
+    Check the serial hash under my left forearm plate. #speaker:k04 #line:chapter_11_015
     Odalys leans in with a penlight, squinting at the stamped steel collar. #speaker:stage #line:chapter_11_016
     Match confirmed. Unit K-03. After Sub-Level 00, Security hauled him up in two containment crates and a bio-bin. #speaker:proptable #line:chapter_11_017
     I disassembled him myself. No pride in it, just clean work. Kept every undamaged nerve bundle intact. #speaker:proptable #line:chapter_11_018
@@ -257,7 +257,7 @@ The terminal booth sits in shadow. Philippa Marrow's iron stamp lies sideways be
 Come inside. Pull the hatch shut. The seal does not block telemetry mics, though it buys us a few seconds of quiet. #speaker:supervisor #line:chapter_14_003
 Stacked across the steel desk rises a column of patrol manifests three feet high, bound tightly with waxed twine. #speaker:stage #line:chapter_14_004
 Last cycle's morning dispatches. Inspect the bottom margins. #speaker:supervisor #line:chapter_14_005
-Every sheet is overwritten in cramped, damp blue ink—leaving faint indigo smudges across your gauntlet thumb. #speaker:stage #line:chapter_14_006
+Every sheet is overwritten in cramped, damp blue ink—leaving faint indigo smudges across your glove thumb. #speaker:stage #line:chapter_14_006
 Retention blames corrupted network packets. Loss Prevention sweeps the quarters every dawn trying to trace who altered the orders. #speaker:supervisor #line:chapter_14_007
 Bram and Petrus carry clean replacement manifests down at zero-five-hundred hours in dry boot-liners, trying to restore baseline. #speaker:supervisor #line:chapter_14_008
 Who is writing the overrides? #speaker:k04 #line:chapter_14_009
@@ -287,7 +287,7 @@ She slides the final page across the steel tray. Written neatly along the lower 
 -> ch14_confront
 
 = ch14_confront
-You stare at your own handwriting, then down at your gauntlets. Every wound, every firefight, every narrow escape begins rearranging itself in cold telemetry. #speaker:stage #mood:hold #line:chapter_14_024
+You stare at your own handwriting, then down at your forearm rigs. Every wound, every firefight, every narrow escape begins rearranging itself in cold telemetry. #speaker:stage #mood:hold #line:chapter_14_024
 * [Confront her: were every one of my victories just pre-computed telemetry? #line:chapter_14_025]
     ~ confronted_memory = true
     ~ learn(5)

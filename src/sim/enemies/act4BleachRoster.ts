@@ -1420,7 +1420,7 @@ export const ACT4_ZONE_BOSS_SPECS: Readonly<Record<Act4ZoneBossId, Act4ZoneBossS
   },
   gold_veined_titan: {
     id: 'gold_veined_titan',
-    name: 'Gold-Veined Titan',
+    name: 'Gold-Veined Monolith',
     tilesetId: 'frost_monolith',
     tacticalBehavior: 'cryo_gold_fissure',
     maxHp: 2350,
@@ -1938,7 +1938,7 @@ export const ACT4_RELIC_CATALOG: readonly Act4RelicMeta[] = [
     slot: 'weapon',
     tier: 5,
     sourceBossId: 'ink_colossus',
-    summary: "Director's Cut high-voltage rail-halberd firing sweeping bleached-ink arcs.",
+    summary: "Director's Cut high-voltage rail-cannon firing sweeping bleached-ink arcs.",
   },
 ] as const;
 
