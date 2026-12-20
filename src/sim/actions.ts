@@ -41,6 +41,14 @@ export type Command =
   | { type: 'reroll'; itemId: number; affixIndex: number }
   /** Put a lens gem or cue core (an inventory item) into a Rig Frame socket. */
   | { type: 'socket'; frameId: number; gemId: number }
+  /** Assign a granted skill to one of hotbar slots 0..3, or clear it with null. */
+  | { type: 'assign_skill'; slot: number; skillId: string | null }
+  /** Swap two hotbar skill slots (0..3). */
+  | { type: 'swap_skill_slots'; a: number; b: number }
+  /** Toggle protection lock on an inventory item so it cannot be scrapped, sold, or dropped. */
+  | { type: 'toggle_lock'; itemId: number }
+  /** Apply deterministic ailment buildup or stacks to the player. */
+  | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };
@@ -62,6 +70,11 @@ export interface Actions {
   dodge: boolean;
   /** Pressed this step: interact with the nearest station, drop or exit. */
   interact: boolean;
+  /** Pressed this step: activate hotbar skill slots 1..4. */
+  skill1: boolean;
+  skill2: boolean;
+  skill3: boolean;
+  skill4: boolean;
   /** Optional click-to-move goal; null means none. Cleared by the sim on arrival or on WASD input. */
   moveTo: { x: number; z: number } | null;
   /** Consumed (emptied) by step(). */
@@ -77,7 +90,30 @@ export function noActions(): Actions {
     attack: false,
     dodge: false,
     interact: false,
+    skill1: false,
+    skill2: false,
+    skill3: false,
+    skill4: false,
     moveTo: null,
     commands: [],
   };
+}
+
+export const emptyActions = noActions;
+
+export function resetActions(actions: Actions): Actions {
+  actions.moveX = 0;
+  actions.moveZ = 0;
+  actions.aimX = 0;
+  actions.aimZ = 0;
+  actions.attack = false;
+  actions.dodge = false;
+  actions.interact = false;
+  actions.skill1 = false;
+  actions.skill2 = false;
+  actions.skill3 = false;
+  actions.skill4 = false;
+  actions.moveTo = null;
+  actions.commands.length = 0;
+  return actions;
 }

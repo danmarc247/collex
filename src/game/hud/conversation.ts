@@ -4,6 +4,7 @@
  * subtle logarithmic GSAP reveal via gsapUi, and Escape/backdrop dismissal.
  */
 import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
+import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';
@@ -14,7 +15,15 @@ export interface ConversationPart extends Part {
   close(): void;
 }
 
-export function createConversation(ui: Ui, intents: HudIntents): ConversationPart {
+export interface ConversationOptions {
+  backdropEl?: HTMLElement | null;
+}
+
+export function createConversation(
+  ui: Ui,
+  intents: HudIntents,
+  opts: ConversationOptions = {},
+): ConversationPart {
   const speaker = h('div', { class: 'story-speaker', 'data-testid': 'story-speaker' });
   const closeBtn = h('button', {
     type: 'button',
@@ -47,6 +56,7 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
     {
       class: 'story-dlg',
       role: 'dialog',
+      'aria-modal': 'true',
       'aria-label': 'Outpost-04 transmission',
       'data-testid': 'story-dialog',
       tabindex: -1,
@@ -64,6 +74,9 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
   let lastChoicesCount = 0;
   let choiceIndices: number[] = [];
   let isOpen = false;
+  let unbindBackdrop: (() => void) | null = null;
+  const focusSession = createFocusSession();
+  const unbindKeyboard = bindDialogKeyboard(el);
 
   const maybeAnimateReveal = (reducedMotion: boolean) => {
     if (reducedMotion) return;
@@ -84,37 +97,32 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
+    unbindBackdrop?.();
+    unbindBackdrop = null;
     cancelDialogReveal(el);
     setHidden(el, true);
     setAttr(el, 'data-open', 'false');
+    focusSession.restore();
     ui.sound('close');
     if (lastChoicesCount === 0) {
       intents.chooseStory?.(0);
     }
   };
 
+  const syncBackdropBinding = () => {
+    unbindBackdrop?.();
+    unbindBackdrop = null;
+    if (isOpen) {
+      unbindBackdrop = bindBackdropDismiss(el, closeConversation, {
+        isOpen: () => isOpen,
+        backdropEl: opts.backdropEl,
+      });
+    }
+  };
+
   closeBtn.addEventListener('click', () => {
     closeConversation();
   });
-
-  const isInsideDialog = (target: EventTarget | null): boolean => {
-    if (!target || typeof target !== 'object') return false;
-    if (target === el) return true;
-    if (typeof el.contains === 'function') {
-      try {
-        return el.contains(target as Node);
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  };
-
-  const onDocumentClick = (e: Event) => {
-    if (!isOpen || e.defaultPrevented) return;
-    if (isInsideDialog(e.target)) return;
-    closeConversation();
-  };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (!isOpen || e.defaultPrevented) return;
@@ -134,9 +142,6 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
     }
   };
   window.addEventListener('keydown', onKeyDown, true);
-  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('click', onDocumentClick, true);
-  }
 
   return {
     el,
@@ -153,18 +158,31 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
       setHidden(el, !show);
       setAttr(el, 'data-open', show ? 'true' : 'false');
       if (!show || !conv) {
+        const wasOpen = isOpen;
         isOpen = false;
         lastKey = '';
         activeCount = 0;
         lastChoicesCount = 0;
         choiceIndices = [];
+        if (wasOpen) {
+          cancelDialogReveal(el);
+          syncBackdropBinding();
+          focusSession.restore();
+        }
         return;
       }
       const justOpened = !isOpen;
+      if (justOpened) {
+        focusSession.capture(el);
+      }
       isOpen = true;
       lastChoicesCount = conv.choices.length;
       if (key === lastKey) {
-        if (justOpened) maybeAnimateReveal(s.settings.reducedMotion);
+        if (justOpened) {
+          syncBackdropBinding();
+          maybeAnimateReveal(s.settings.reducedMotion);
+          focusSession.focusInto(el);
+        }
         return;
       }
       lastKey = key;
@@ -218,7 +236,11 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
         }),
       );
 
-      if (justOpened) maybeAnimateReveal(s.settings.reducedMotion);
+      if (justOpened) {
+        syncBackdropBinding();
+        maybeAnimateReveal(s.settings.reducedMotion);
+        focusSession.focusInto(el);
+      }
       if (!s.settings.reducedMotion && typeof el.querySelectorAll === 'function') {
         animateConversationLines(el);
       }
@@ -227,9 +249,10 @@ export function createConversation(ui: Ui, intents: HudIntents): ConversationPar
     close: closeConversation,
     dispose() {
       window.removeEventListener('keydown', onKeyDown, true);
-      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
-        document.removeEventListener('click', onDocumentClick, true);
-      }
+      unbindBackdrop?.();
+      unbindBackdrop = null;
+      unbindKeyboard();
+      focusSession.clear();
     },
   };
 }

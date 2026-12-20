@@ -51,6 +51,10 @@ describe('default bindings', () => {
       camLeft: ['KeyZ'],
       camRight: ['KeyC'],
       pause: ['Escape'],
+      skill1: ['Digit1'],
+      skill2: ['Digit2'],
+      skill3: ['Digit3'],
+      skill4: ['Digit4'],
     });
   });
 

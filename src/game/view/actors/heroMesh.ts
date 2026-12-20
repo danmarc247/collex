@@ -15,10 +15,12 @@ import {
   color,
   dot,
   float,
+  max,
   mix,
   normalView,
   positionViewDirection,
   pow,
+  uniform,
   userData,
   vec3,
 } from 'three/tsl';
@@ -41,6 +43,7 @@ import {
   wire,
 } from './hero-geo';
 import { COAT_SEGS, coatPoint, type HeroBoneName, HeroSkeleton } from './hero-rig';
+import { PLAYER_GLOW_COLORS, type PlayerGlowState } from './playerGlow';
 import { HERO_BODY, HERO_COAT } from './tuning';
 import { WEAPON_GRIP } from './weapons';
 
@@ -446,26 +449,117 @@ function buildGeometry(h: HeroSkeleton): THREE.BufferGeometry {
   return b.build();
 }
 
-function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
+/** Bloom threshold is 0.94; clamp reactive ailment emissive safely below blowout. */
+export const HERO_MAX_AILMENT_EMISSIVE = 0.92;
+
+export interface HeroUniformNode<T> {
+  value: T;
+  readonly isUniformNode?: boolean;
+}
+
+export interface HeroMaterialUserData {
+  ailmentColor: HeroUniformNode<THREE.Color>;
+  ailmentStrength: HeroUniformNode<number>;
+}
+
+export type HeroGlowTarget = THREE.Object3D | null | undefined;
+export type HeroGlowStateInput = Pick<PlayerGlowState, 'emissiveHex' | 'emissiveStrength'> | null | undefined;
+
+function clampAilmentEmissive(strength: number): number {
+  if (!Number.isFinite(strength)) return 0;
+  return strength <= 0 ? 0 : Math.min(strength, HERO_MAX_AILMENT_EMISSIVE);
+}
+
+/**
+ * Builds K-04's single PBR physical node material preserving the 3-material vertex-attribute split
+ * (ceramic shell, matte charcoal suit/carapace, crimson lacquer/lining) plus reactive TSL
+ * `ailmentColor` / `ailmentStrength` uniforms stored on `material.userData`.
+ */
+export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   const m = new THREE.MeshPhysicalNodeMaterial();
   m.name = 'hero-k04';
   type N = Node<'float'>;
-  const c = attribute('color', 'vec3') as unknown as Node<'vec3'>;
+  type V3 = Node<'vec3'>;
+  const c = attribute('color', 'vec3') as unknown as V3;
   const pbr = attribute('pbr', 'vec4') as unknown as Node<'vec4'>;
   const glow = pbr.w as unknown as N;
   const flash = userData('flash', 'float') as unknown as N;
+
+  const ailmentColor = uniform(new THREE.Color(PLAYER_GLOW_COLORS.baselineCyan));
+  const ailmentStrength = uniform(0);
+  m.userData.ailmentColor = ailmentColor;
+  m.userData.ailmentStrength = ailmentStrength;
+
   const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
+  const clampedStrength = clamp(ailmentStrength, 0, HERO_MAX_AILMENT_EMISSIVE) as N;
+  const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as N;
+  const accentMask = clamp(glow, 0, 1) as N;
+  const glowMask = clamp(max(accentMask, fres), 0, 1) as N;
+  const ailmentVec = ailmentColor as unknown as V3;
+
   m.colorNode = mix(c.mul(float(1).sub(glow.min(1).mul(0.6))), vec3(1, 1, 1), flash.mul(0.5));
   m.roughnessNode = pbr.x;
   m.metalnessNode = pbr.y;
   m.clearcoatNode = pbr.z;
   m.clearcoatRoughnessNode = float(0.06);
-  // Cool rim so the dark suit separates from wet dark floors; hit flash on top.
-  m.emissiveNode = c
-    .mul(glow)
-    .add(color(0x6f8fb0).mul(fres.mul(0.22)))
-    .add(vec3(1, 0.95, 0.86).mul(flash.mul(2.4)));
+
+  // Cool rim so the dark suit separates from wet dark floors; ailment glow clamped <= 0.92; hit flash on top.
+  const baselineEmissive = c.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
+  const ailmentEmissive = ailmentVec.mul(clampedStrength).mul(glowMask);
+  m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
+    vec3(1, 0.95, 0.86).mul(flash.mul(2.4)),
+  );
   return m;
+}
+
+function syncMaterialAilmentGlow(
+  material: THREE.Material | null | undefined,
+  emissiveHex: number,
+  clampedStrength: number,
+): void {
+  if (!material?.userData) return;
+  const ud = material.userData as Partial<HeroMaterialUserData>;
+  const colorUniform = ud.ailmentColor;
+  if (colorUniform?.value && typeof colorUniform.value.setHex === 'function') {
+    colorUniform.value.setHex(emissiveHex);
+  }
+  const strengthUniform = ud.ailmentStrength;
+  if (strengthUniform && typeof strengthUniform.value === 'number') {
+    strengthUniform.value = clampedStrength;
+  }
+}
+
+function syncObjectAilmentGlow(obj: THREE.Object3D, emissiveHex: number, clampedStrength: number): void {
+  const meshLike = obj as THREE.Object3D & {
+    material?: THREE.Material | THREE.Material[] | null;
+  };
+  const mat = meshLike.material;
+  if (Array.isArray(mat)) {
+    for (let i = 0; i < mat.length; i++) {
+      syncMaterialAilmentGlow(mat[i], emissiveHex, clampedStrength);
+    }
+  } else if (mat) {
+    syncMaterialAilmentGlow(mat, emissiveHex, clampedStrength);
+  }
+  const children = obj.children;
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    if (child) syncObjectAilmentGlow(child, emissiveHex, clampedStrength);
+  }
+}
+
+/**
+ * Updates `material.userData` ailment TSL uniforms in-place with zero per-frame allocations
+ * across a hero mesh or hierarchy, clamping emissive strength cleanly to `<= 0.92`.
+ */
+export function syncHeroAilmentGlow(meshOrGroup: HeroGlowTarget, glowState: HeroGlowStateInput): void {
+  if (!meshOrGroup) return;
+  const emissiveHex =
+    glowState && Number.isFinite(glowState.emissiveHex)
+      ? glowState.emissiveHex
+      : PLAYER_GLOW_COLORS.baselineCyan;
+  const clampedStrength = glowState ? clampAilmentEmissive(glowState.emissiveStrength) : 0;
+  syncObjectAilmentGlow(meshOrGroup, emissiveHex, clampedStrength);
 }
 
 /**

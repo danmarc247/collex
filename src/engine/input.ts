@@ -1,3 +1,6 @@
+import type { Actions } from '../sim/actions';
+import { createViewportCache } from './viewportCache';
+
 /**
  * Devices to raw intents. One action map: the game turns these intents into simulation
  * actions; no other module reads keys. Bindings are data so they can be remapped and saved.
@@ -11,6 +14,10 @@ export type ActionName =
   | 'dodge'
   | 'interact'
   | 'stim'
+  | 'skill1'
+  | 'skill2'
+  | 'skill3'
+  | 'skill4'
   | 'inventory'
   | 'camLeft'
   | 'camRight'
@@ -28,11 +35,22 @@ export const DEFAULT_BINDINGS: Bindings = {
   dodge: ['Space', 'ShiftLeft'],
   interact: ['KeyF', 'KeyE'],
   stim: ['KeyQ'],
+  skill1: ['Digit1'],
+  skill2: ['Digit2'],
+  skill3: ['Digit3'],
+  skill4: ['Digit4'],
   inventory: ['KeyI', 'Tab'],
   camLeft: ['KeyZ'],
   camRight: ['KeyC'],
   pause: ['Escape'],
 };
+
+export type SkillActionFlags = Pick<Actions, 'skill1' | 'skill2' | 'skill3' | 'skill4'>;
+
+export interface InputOptions {
+  /** Optional predicate returning true when an overlay or modal captures gameplay input. */
+  capture?: () => boolean;
+}
 
 export interface InputState {
   /** Held right now. */
@@ -62,12 +80,15 @@ export interface InputState {
     dodgePressed: boolean;
     interactPressed: boolean;
     stimPressed: boolean;
+    skillPressed: [boolean, boolean, boolean, boolean];
     inventoryPressed: boolean;
     pausePressed: boolean;
     camTurn: number;
   };
   /** Polls the standard browser Gamepad API once per frame. */
   pollGamepad(): void;
+  /** Maps keyboard skill1..4 and gamepad shoulder-face chords into Actions, respecting capture. */
+  readSkillActions(actions: SkillActionFlags, captured?: boolean): void;
   /** Wheel steps since the last endFrame() (positive zooms out). */
   wheel: number;
   /** Horizontal drag with the middle button since the last endFrame(), in pixels. */
@@ -78,16 +99,44 @@ export interface InputState {
   dispose(): void;
 }
 
-export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BINDINGS): InputState {
+/**
+ * Maps `skill1`..`skill4` keyboard presses (`Digit1`–`Digit4` by default) and gamepad
+ * shoulder-face chords (`pad.skillPressed[0..3]`) into `actions.skill1`..`actions.skill4`.
+ * When `captured` is true (overlay input blocking), all four skill flags are cleared to `false`.
+ */
+export function mapSkillActions(
+  input: Pick<InputState, 'pressed' | 'pad'>,
+  actions: SkillActionFlags,
+  captured = false,
+): void {
+  if (captured) {
+    actions.skill1 = false;
+    actions.skill2 = false;
+    actions.skill3 = false;
+    actions.skill4 = false;
+    return;
+  }
+  actions.skill1 = input.pressed('skill1') || input.pad.skillPressed[0];
+  actions.skill2 = input.pressed('skill2') || input.pad.skillPressed[1];
+  actions.skill3 = input.pressed('skill3') || input.pad.skillPressed[2];
+  actions.skill4 = input.pressed('skill4') || input.pad.skillPressed[3];
+}
+
+export function createInput(
+  target: HTMLElement,
+  bindings: Bindings = DEFAULT_BINDINGS,
+  options?: InputOptions,
+): InputState {
   const down = new Set<string>();
   const fresh = new Set<string>();
   const byCode = new Map<string, ActionName[]>();
   for (const [action, codes] of Object.entries(bindings) as [ActionName, string[]][]) {
     for (const code of codes) byCode.set(code, [...(byCode.get(code) ?? []), action]);
   }
+  const viewportCache = createViewportCache(target);
   const state: InputState = {
-    held: (a) => bindings[a].some((c) => down.has(c)),
-    pressed: (a) => bindings[a].some((c) => fresh.has(c)),
+    held: (a) => bindings[a]?.some((c) => down.has(c)) ?? false,
+    pressed: (a) => bindings[a]?.some((c) => fresh.has(c)) ?? false,
     pointer: { x: 0, y: 0, inside: false },
     moveClick: false,
     leftHeld: false,
@@ -104,6 +153,7 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
       dodgePressed: false,
       interactPressed: false,
       stimPressed: false,
+      skillPressed: [false, false, false, false],
       inventoryPressed: false,
       pausePressed: false,
       camTurn: 0,
@@ -113,6 +163,10 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
       p.dodgePressed = false;
       p.interactPressed = false;
       p.stimPressed = false;
+      p.skillPressed[0] = false;
+      p.skillPressed[1] = false;
+      p.skillPressed[2] = false;
+      p.skillPressed[3] = false;
       p.inventoryPressed = false;
       p.pausePressed = false;
       p.moveX = 0;
@@ -148,14 +202,41 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
         prevPad[i] = now;
         return now && !was;
       };
-      p.attack = btn(0) || btn(7); // A or RT
-      p.dodgePressed = edge(1) || edge(4); // B or LB
-      p.interactPressed = edge(2); // X
-      p.stimPressed = edge(3) || edge(5); // Y or RB
+      const e0 = edge(0); // A (South)
+      const e1 = edge(1); // B (East)
+      const e2 = edge(2); // X (West)
+      const e3 = edge(3); // Y (North)
+      const e4 = edge(4); // LB
+      const e5 = edge(5); // RB
+      const chordHeld = btn(4) || btn(6); // LB or LT held
+      p.skillPressed[0] = chordHeld && e2; // LB/LT + X -> skill1
+      p.skillPressed[1] = chordHeld && e3; // LB/LT + Y -> skill2
+      p.skillPressed[2] = chordHeld && e1; // LB/LT + B -> skill3
+      p.skillPressed[3] = chordHeld && e0; // LB/LT + A -> skill4
+      const anyFaceHeld = btn(0) || btn(1) || btn(2) || btn(3);
+      p.attack = (!chordHeld && btn(0)) || btn(7); // A (without chord) or RT
+      p.dodgePressed = (!chordHeld && e1) || (e4 && !anyFaceHeld); // B (without chord) or LB
+      p.interactPressed = !chordHeld && e2; // X (without chord)
+      p.stimPressed = (!chordHeld && e3) || e5; // Y (without chord) or RB
       p.inventoryPressed = edge(8); // Back / Select
       p.pausePressed = edge(9); // Start
       p.camTurn = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); // D-pad Right / Left
-      if (Math.abs(lx) > 0.05 || Math.abs(ly) > 0.05 || p.attack || p.dodgePressed) state.gesture = true;
+      if (
+        Math.abs(lx) > 0.05 ||
+        Math.abs(ly) > 0.05 ||
+        p.attack ||
+        p.dodgePressed ||
+        p.skillPressed[0] ||
+        p.skillPressed[1] ||
+        p.skillPressed[2] ||
+        p.skillPressed[3]
+      ) {
+        state.gesture = true;
+      }
+    },
+    readSkillActions(actions, captured) {
+      const blocked = captured ?? options?.capture?.() ?? false;
+      mapSkillActions(state, actions, blocked);
     },
     wheel: 0,
     orbitDrag: 0,
@@ -169,6 +250,7 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
     },
     dispose() {
       ac.abort();
+      viewportCache.dispose();
     },
   };
   const ac = new AbortController();
@@ -183,7 +265,13 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
   };
   const editable = (e: Event) => {
     const t = e.target as HTMLElement | null;
-    return !!t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    return (
+      !!t &&
+      (t.tagName === 'INPUT' ||
+        t.tagName === 'SELECT' ||
+        t.tagName === 'TEXTAREA' ||
+        Boolean(t.isContentEditable))
+    );
   };
 
   window.addEventListener(
@@ -223,7 +311,7 @@ export function createInput(target: HTMLElement, bindings: Bindings = DEFAULT_BI
   // Spec "Outside the canvas": when the pointer leaves the canvas the aim point stays where it was
   // and the pointer is flagged outside. Moves outside the canvas rectangle keep the last position.
   const setPointer = (e: PointerEvent) => {
-    const r = target.getBoundingClientRect();
+    const r = viewportCache.read();
     const u = (e.clientX - r.left) / Math.max(1, r.width);
     const v = (e.clientY - r.top) / Math.max(1, r.height);
     if (u < 0 || u > 1 || v < 0 || v > 1) {

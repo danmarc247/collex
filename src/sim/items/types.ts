@@ -93,6 +93,10 @@ export interface Item {
   flavor: string;
   /** Scrip value when sold. */
   value: number;
+  /** Optional player lock preventing accidental scrap, sell, or drop. */
+  locked?: boolean;
+  /** Optional active skill IDs granted while this item is equipped or socketed. */
+  grantedSkills?: string[];
 }
 
 export interface Currencies {

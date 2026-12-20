@@ -21,10 +21,25 @@ import {
 } from 'three.quarks/webgpu';
 import { markUsed } from '../../../engine/libraryRegistry';
 
+export const MAX_QUARKS_POOL = 16;
+
+const BURST_DURATION = 0.45;
+const BURST_TTL = 0.55;
+const DEFAULT_BURST_COUNT = 18;
+
 export interface QuarksFx {
   burst(x: number, y: number, z: number, colorHex: number, count?: number): void;
   update(dt: number): void;
   dispose(): void;
+}
+
+interface PooledBurst {
+  sys: ParticleSystem;
+  colorRange: ColorRange;
+  burstCount: ConstantValue;
+  ttl: number;
+  active: boolean;
+  seq: number;
 }
 
 export function createQuarksFx(scene: THREE.Scene): QuarksFx {
@@ -32,77 +47,108 @@ export function createQuarksFx(scene: THREE.Scene): QuarksFx {
   batchRenderer.name = 'quarks-particles';
   scene.add(batchRenderer as unknown as THREE.Object3D);
 
-  const active: { sys: ParticleSystem; ttl: number }[] = [];
-  const matCache = new Map<number, THREE.MeshBasicNodeMaterial>();
+  const sharedMaterial = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const scratchColor = new THREE.Color();
 
-  function getBurstMaterial(colorHex: number): THREE.MeshBasicNodeMaterial {
-    let mat = matCache.get(colorHex);
-    if (!mat) {
-      mat = new THREE.MeshBasicNodeMaterial({
-        color: new THREE.Color(colorHex),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      matCache.set(colorHex, mat);
-    }
-    return mat;
-  }
-
-  function burst(x: number, y: number, z: number, colorHex: number, count = 18): void {
-    markUsed('three.quarks');
-    if (active.length >= 16) return;
-    const c = new THREE.Color(colorHex);
-    const mat = getBurstMaterial(colorHex);
+  const pool: PooledBurst[] = [];
+  for (let i = 0; i < MAX_QUARKS_POOL; i++) {
+    const colorRange = new ColorRange(new QVector4(1, 1, 1, 1), new QVector4(1, 1, 1, 0.9));
+    const burstCount = new ConstantValue(DEFAULT_BURST_COUNT);
     const sys = new ParticleSystem({
-      duration: 0.45,
+      duration: BURST_DURATION,
       looping: false,
       startLife: new IntervalValue(0.18, 0.42),
       startSpeed: new IntervalValue(2.2, 6.8),
       startSize: new IntervalValue(0.06, 0.16),
-      startColor: new ColorRange(new QVector4(c.r, c.g, c.b, 1), new QVector4(1, 1, 1, 0.9)),
+      startColor: colorRange,
       worldSpace: true,
       emissionOverTime: new ConstantValue(0),
-      emissionBursts: [
-        { time: 0, count: new ConstantValue(count), cycle: 1, interval: 0.01, probability: 1 },
-      ],
+      emissionBursts: [{ time: 0, count: burstCount, cycle: 1, interval: 0.01, probability: 1 }],
       shape: new PointEmitter(),
-      material: mat as unknown as THREE.Material,
+      material: sharedMaterial as unknown as THREE.Material,
       renderMode: RenderMode.BillBoard,
       behaviors: [new SizeOverLife(new PiecewiseBezier([[new Bezier(1, 0.65, 0.25, 0), 0]]))],
     });
-    sys.emitter.position.set(x, y, z);
+    sys.emitter.visible = false;
     batchRenderer.addSystem(sys);
     scene.add(sys.emitter as unknown as THREE.Object3D);
-    active.push({ sys, ttl: 0.55 });
+    pool.push({ sys, colorRange, burstCount, ttl: 0, active: false, seq: 0 });
+  }
+  // Prime each system's one-time render registration during startup so hot bursts never call updateSystem/addSystem.
+  batchRenderer.update(0);
+  for (let i = 0; i < pool.length; i++) {
+    pool[i]?.sys.stop();
+  }
+
+  let seqCounter = 0;
+  let disposed = false;
+
+  function acquireSlot(): PooledBurst {
+    let oldest = pool[0] as PooledBurst;
+    for (let i = 0; i < pool.length; i++) {
+      const slot = pool[i];
+      if (!slot) continue;
+      if (!slot.active) return slot;
+      if (slot.ttl < oldest.ttl || (slot.ttl === oldest.ttl && slot.seq < oldest.seq)) {
+        oldest = slot;
+      }
+    }
+    return oldest;
+  }
+
+  function burst(x: number, y: number, z: number, colorHex: number, count = DEFAULT_BURST_COUNT): void {
+    markUsed('three.quarks');
+    if (disposed || pool.length === 0) return;
+
+    const slot = acquireSlot();
+    scratchColor.setHex(colorHex);
+    slot.colorRange.a.set(scratchColor.r, scratchColor.g, scratchColor.b, 1);
+    slot.burstCount.value = count;
+
+    slot.sys.emitter.position.set(x, y, z);
+    slot.sys.emitter.updateMatrixWorld(true);
+    slot.sys.emitter.visible = true;
+    slot.sys.restart();
+
+    slot.ttl = BURST_TTL;
+    slot.active = true;
+    slot.seq = ++seqCounter;
   }
 
   return {
     burst,
     update(dt) {
+      if (disposed) return;
       const safeDt = Math.min(dt, 0.05);
       batchRenderer.update(safeDt);
-      for (let i = active.length - 1; i >= 0; i--) {
-        const entry = active[i];
-        if (!entry) continue;
-        entry.ttl -= safeDt;
-        if (entry.ttl <= 0) {
-          batchRenderer.deleteSystem(entry.sys);
-          entry.sys.emitter.removeFromParent();
-          entry.sys.dispose();
-          active.splice(i, 1);
+      for (let i = 0; i < pool.length; i++) {
+        const slot = pool[i];
+        if (!slot?.active) continue;
+        slot.ttl -= safeDt;
+        if (slot.ttl <= 0) {
+          slot.sys.stop();
+          slot.sys.emitter.visible = false;
+          slot.active = false;
+          slot.ttl = 0;
         }
       }
     },
     dispose() {
-      for (const entry of active) {
-        batchRenderer.deleteSystem(entry.sys);
-        entry.sys.emitter.removeFromParent();
-        entry.sys.dispose();
+      if (disposed) return;
+      disposed = true;
+      for (let i = 0; i < pool.length; i++) {
+        const slot = pool[i];
+        if (!slot) continue;
+        batchRenderer.deleteSystem(slot.sys);
+        slot.sys.emitter.removeFromParent();
+        slot.sys.dispose();
       }
-      active.length = 0;
-      for (const mat of matCache.values()) mat.dispose();
-      matCache.clear();
+      pool.length = 0;
+      sharedMaterial.dispose();
       batchRenderer.removeFromParent();
       batchRenderer.dispose();
     },

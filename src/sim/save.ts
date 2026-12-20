@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { LoadoutPreset } from './economy/loadouts';
+import type { StashState } from './economy/stash';
+import { createRarityPacingState, RarityPacingSchema, type RarityPacingState } from './items/rarityPacing';
 import {
   type EffectId,
   INVENTORY_CAPACITY,
@@ -9,9 +12,58 @@ import {
   STAT_KEYS,
   WEAPON_CLASSES,
 } from './items/types';
+import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
+import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
+import { createHubBountiesState, HubBountiesSchema, type HubBountiesState } from './systems/hubBounties';
 import { xpForLevel } from './systems/rating';
 import { Clock, Inventory, Run } from './traits';
+
+export const DEFAULT_ITEM_LOCKED = false;
+export const DEFAULT_ITEM_GRANTED_SKILLS: readonly string[] = [];
+
+const STASH_TABS = 3;
+const STASH_SLOTS_PER_TAB = 40;
+const LOADOUT_PRESET_COUNT = 3;
+
+export interface SavedItem extends Item {
+  locked?: boolean;
+  grantedSkills?: string[];
+}
+
+export interface ResolvedSavedItem extends Item {
+  locked: boolean;
+  grantedSkills: string[];
+}
+
+export interface ResolvedInventoryState extends Omit<InventoryState, 'items' | 'equipped'> {
+  items: ResolvedSavedItem[];
+  equipped: Record<(typeof ITEM_SLOTS)[number], ResolvedSavedItem | null>;
+}
+
+export interface ExtendedSaveData extends SaveData {
+  stash?: StashState;
+  loadouts?: (LoadoutPreset | null)[];
+  weaponRack?: WeaponRackState;
+  hubBounties?: HubBountiesState;
+  telemetryWall?: HubTelemetryWall;
+  rarityPacing?: RarityPacingState;
+}
+
+export interface ResolvedSaveData extends SaveData {
+  inventory: ResolvedInventoryState;
+  stash: StashState;
+  loadouts: (LoadoutPreset | null)[];
+  weaponRack: WeaponRackState;
+  hubBounties: HubBountiesState;
+  telemetryWall: HubTelemetryWall;
+  rarityPacing: RarityPacingState;
+}
+
+export type SaveExtras = Pick<
+  ExtendedSaveData,
+  'stash' | 'loadouts' | 'weaponRack' | 'hubBounties' | 'telemetryWall' | 'rarityPacing'
+>;
 
 const TierSchema = z.literal([1, 2, 3, 4, 5, 6]);
 const StatsSchema = z.partialRecord(z.enum(STAT_KEYS), z.number().finite());
@@ -25,7 +77,7 @@ const AffixSchema = z.object({
   paradox: z.boolean(),
 });
 
-export const ItemSchema: z.ZodType<Item> = z.lazy(() =>
+export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
   z.object({
     id: z.number().int().positive(),
     kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
@@ -41,6 +93,34 @@ export const ItemSchema: z.ZodType<Item> = z.lazy(() =>
     calibration: z.number().int().min(0).max(15),
     flavor: z.string(),
     value: z.number().finite().min(0),
+    locked: z.boolean().optional(),
+    grantedSkills: z.array(z.string().min(1)).optional(),
+  }),
+);
+
+export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> = z.lazy(() =>
+  z.object({
+    id: z.number().int().positive(),
+    kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
+    base: z.string(),
+    name: z.string(),
+    tier: TierSchema,
+    level: z.number().int().min(0),
+    weaponClass: z.enum(WEAPON_CLASSES).nullable(),
+    stats: StatsSchema,
+    affixes: z.array(AffixSchema),
+    effects: z.array(EffectSchema),
+    sockets: z
+      .object({
+        lens: SavedItemWithDefaultsSchema.nullable(),
+        cue: SavedItemWithDefaultsSchema.nullable(),
+      })
+      .nullable(),
+    calibration: z.number().int().min(0).max(15),
+    flavor: z.string(),
+    value: z.number().finite().min(0),
+    locked: z.boolean().default(DEFAULT_ITEM_LOCKED),
+    grantedSkills: z.array(z.string().min(1)).default(() => []),
   }),
 );
 
@@ -85,13 +165,102 @@ export const InventorySchema: z.ZodType<InventoryState> = z
     message: 'equipped items must sit in their own slot',
   });
 
+function createEmptyStashTabs(): (SavedItem | null)[][] {
+  return Array.from({ length: STASH_TABS }, () => Array.from({ length: STASH_SLOTS_PER_TAB }, () => null));
+}
+
+export function createDefaultStash(): StashState {
+  return { activeTab: 0, tabs: createEmptyStashTabs() };
+}
+
+export function createDefaultLoadouts(): (LoadoutPreset | null)[] {
+  return Array.from({ length: LOADOUT_PRESET_COUNT }, () => null);
+}
+
+function collectStashIds(tabs: readonly (readonly (SavedItem | null)[])[]): number[] {
+  const ids: number[] = [];
+  for (const tab of tabs) {
+    for (const slot of tab) {
+      if (slot) ids.push(slot.id);
+    }
+  }
+  return ids;
+}
+
+const StashTabSaveSchema = z.array(ItemSchema.nullable()).length(STASH_SLOTS_PER_TAB);
+
+// Mirrors StashDataSchema without a runtime import cycle back through economy/stash.ts.
+const StashSaveSchema: z.ZodType<StashState> = z
+  .object({
+    activeTab: z
+      .number()
+      .int()
+      .min(0)
+      .max(STASH_TABS - 1)
+      .default(0),
+    tabs: z.array(StashTabSaveSchema).length(STASH_TABS).default(createEmptyStashTabs),
+  })
+  .refine(
+    (s) => {
+      const ids = collectStashIds(s.tabs);
+      return new Set(ids).size === ids.length;
+    },
+    { message: 'stashed item ids must be unique across all tabs' },
+  );
+
+const SkillSlotBindingsSaveSchema = z.tuple([
+  z.string().min(1).nullable(),
+  z.string().min(1).nullable(),
+  z.string().min(1).nullable(),
+  z.string().min(1).nullable(),
+]);
+
+const EquippedItemIdsSaveSchema = z.object({
+  weapon: z.number().int().positive().nullable(),
+  head: z.number().int().positive().nullable(),
+  chest: z.number().int().positive().nullable(),
+  gloves: z.number().int().positive().nullable(),
+  boots: z.number().int().positive().nullable(),
+  lanyard: z.number().int().positive().nullable(),
+});
+
+const LoadoutPresetSaveSchema: z.ZodType<LoadoutPreset> = z.object({
+  slot: z
+    .number()
+    .int()
+    .min(0)
+    .max(LOADOUT_PRESET_COUNT - 1),
+  name: z.string().trim().min(1).max(32),
+  equipped: EquippedItemIdsSaveSchema,
+  skills: SkillSlotBindingsSaveSchema,
+});
+
+// Mirrors LoadoutPresetsSchema without importing economy/loadouts.ts -> economy/stash.ts -> save.ts.
+const LoadoutsSaveSchema: z.ZodType<(LoadoutPreset | null)[]> = z
+  .array(LoadoutPresetSaveSchema.nullable())
+  .length(LOADOUT_PRESET_COUNT);
+
+// Wraps WeaponRackSchema so an omitted `weaponRack` key stays absent while provided objects still prefault.
+const WeaponRackSaveSchema: z.ZodType<WeaponRackState> = z.unknown().transform((v, ctx) => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
+    ctx.addIssue({ code: 'custom', message: 'Expected weaponRack object' });
+    return z.NEVER;
+  }
+  const parsed = WeaponRackSchema.safeParse(v);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+    return z.NEVER;
+  }
+  return parsed.data;
+});
+
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
 const MAX_LEVEL = 99;
 
 const Rating = z.number().finite().min(0).max(100);
 
-export const SaveSchema: z.ZodType<SaveData> = z
+export const SaveSchema: z.ZodType<ExtendedSaveData> = z
   .object({
     v: z.literal(SAVE_VERSION),
     seed: z.number().int(),
@@ -107,18 +276,87 @@ export const SaveSchema: z.ZodType<SaveData> = z
       level: z.number().int().min(1).max(MAX_LEVEL),
       xp: Count,
     }),
+    stash: StashSaveSchema.optional(),
+    loadouts: LoadoutsSaveSchema.optional(),
+    weaponRack: WeaponRackSaveSchema.optional(),
+    hubBounties: HubBountiesSchema.optional(),
+    telemetryWall: HubTelemetryWallSchema.optional(),
+    rarityPacing: RarityPacingSchema.optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
   });
 
+/** Hydrates optional `locked` and `grantedSkills` fields on a saved item and any socketed gems. */
+export function resolveItemDefaults(item: SavedItem): ResolvedSavedItem {
+  return {
+    ...structuredClone(item),
+    sockets: item.sockets
+      ? {
+          lens: item.sockets.lens ? resolveItemDefaults(item.sockets.lens) : null,
+          cue: item.sockets.cue ? resolveItemDefaults(item.sockets.cue) : null,
+        }
+      : null,
+    locked: item.locked ?? DEFAULT_ITEM_LOCKED,
+    grantedSkills: [...(item.grantedSkills ?? DEFAULT_ITEM_GRANTED_SKILLS)],
+  };
+}
+
+/** Hydrates all optional Section/Hub extension fields with deterministic safe defaults. */
+export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
+  const inventory: ResolvedInventoryState = {
+    items: save.inventory.items.map((it) => resolveItemDefaults(it)),
+    equipped: {
+      weapon: save.inventory.equipped.weapon ? resolveItemDefaults(save.inventory.equipped.weapon) : null,
+      head: save.inventory.equipped.head ? resolveItemDefaults(save.inventory.equipped.head) : null,
+      chest: save.inventory.equipped.chest ? resolveItemDefaults(save.inventory.equipped.chest) : null,
+      gloves: save.inventory.equipped.gloves ? resolveItemDefaults(save.inventory.equipped.gloves) : null,
+      boots: save.inventory.equipped.boots ? resolveItemDefaults(save.inventory.equipped.boots) : null,
+      lanyard: save.inventory.equipped.lanyard ? resolveItemDefaults(save.inventory.equipped.lanyard) : null,
+    },
+    stims: save.inventory.stims,
+    currencies: { ...save.inventory.currencies },
+    nextId: save.inventory.nextId,
+  };
+
+  const stash: StashState = save.stash
+    ? {
+        activeTab: save.stash.activeTab,
+        tabs: save.stash.tabs.map((tab) => tab.map((slot) => (slot ? resolveItemDefaults(slot) : null))),
+      }
+    : createDefaultStash();
+
+  const loadouts = save.loadouts ? structuredClone(save.loadouts) : createDefaultLoadouts();
+  const weaponRack = save.weaponRack ? structuredClone(save.weaponRack) : createWeaponRackState();
+  const hubBounties = save.hubBounties
+    ? structuredClone(save.hubBounties)
+    : createHubBountiesState(save.seed, 0);
+  const telemetryWall = save.telemetryWall ? structuredClone(save.telemetryWall) : aggregateTelemetryWall({});
+  const rarityPacing = save.rarityPacing ? structuredClone(save.rarityPacing) : createRarityPacingState();
+
+  return {
+    v: save.v,
+    seed: save.seed,
+    inventory,
+    run: { ...save.run },
+    stash,
+    loadouts,
+    weaponRack,
+    hubBounties,
+    telemetryWall,
+    rarityPacing,
+  };
+}
+
 /** Owned things and run counters, as plain JSON. */
-export function toSave(sim: Sim): SaveData {
+export function toSave(sim: Sim): SaveData;
+export function toSave(sim: Sim, extras: SaveExtras): ExtendedSaveData;
+export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const clock = sim.world.get(Clock);
   const inv = sim.world.get(Inventory);
   const run = sim.world.get(Run);
   if (!clock || !inv || !run) throw new Error('simulation has no world traits');
-  return {
+  const base: ExtendedSaveData = {
     v: SAVE_VERSION,
     seed: clock.seed,
     inventory: structuredClone(inv),
@@ -134,6 +372,14 @@ export function toSave(sim: Sim): SaveData {
       xp: run.xp,
     },
   };
+  if (!extras) return base;
+  if (extras.stash !== undefined) base.stash = structuredClone(extras.stash);
+  if (extras.loadouts !== undefined) base.loadouts = structuredClone(extras.loadouts);
+  if (extras.weaponRack !== undefined) base.weaponRack = structuredClone(extras.weaponRack);
+  if (extras.hubBounties !== undefined) base.hubBounties = structuredClone(extras.hubBounties);
+  if (extras.telemetryWall !== undefined) base.telemetryWall = structuredClone(extras.telemetryWall);
+  if (extras.rarityPacing !== undefined) base.rarityPacing = structuredClone(extras.rarityPacing);
+  return base;
 }
 
 /** Upgrades an older save to the current format; anything else is passed on to be rejected. */
@@ -147,7 +393,13 @@ function migrate(raw: unknown): unknown {
 }
 
 /** Validates a save. Null when invalid: the caller starts a fresh run. */
-export function parseSave(raw: unknown): SaveData | null {
+export function parseSave(raw: unknown): ExtendedSaveData | null {
   const r = SaveSchema.safeParse(migrate(raw));
   return r.success ? r.data : null;
+}
+
+/** Validates a save and hydrates all optional fields with backward-compatible defaults. */
+export function parseSaveWithDefaults(raw: unknown): ResolvedSaveData | null {
+  const parsed = parseSave(raw);
+  return parsed ? resolveSaveDefaults(parsed) : null;
 }
