@@ -62,7 +62,10 @@ export interface LibraryProfileSnapshot {
 export const LIBRARY_EST_CODE_KB: Readonly<Record<string, number>> = Object.freeze({
   three: 1180,
   'three.quarks': 165,
+  'tsl-textures': 24,
+  'camera-controls': 44,
   'three-mesh-bvh': 68,
+  flatbush: 7,
   d3: 280,
   tone: 245,
   gsap: 72,
