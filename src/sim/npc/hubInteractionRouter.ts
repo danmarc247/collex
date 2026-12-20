@@ -15,15 +15,67 @@ export const HUB_OPERATOR_IDS = ['merchant', 'gaffer', 'supervisor'] as const;
 
 export type HubOperatorId = (typeof HUB_OPERATOR_IDS)[number];
 
+export const OUTPOST2_NPC_IDS = [
+  'hub2_pell',
+  'hub2_marguerite',
+  'hub2_philippa',
+  'hub2_sunil',
+  'hub2_odalys',
+  'hub2_teddy',
+  'hub2_ludo',
+  'vending',
+  'proptable',
+  'dubbing',
+  'gate',
+  'supply_quartermaster',
+  'furnace_calibrator',
+  'armor_smith',
+] as const;
+
+export type Outpost2NpcId = (typeof OUTPOST2_NPC_IDS)[number];
+
 export const HUB_STATION_ACTIVITIES = ['shop_merchant', 'bench_calibration', 'board_bounties'] as const;
 
 export type HubStationActivity = (typeof HUB_STATION_ACTIVITIES)[number];
+
+export type ExtendedHubStationActivity =
+  | HubStationActivity
+  | 'stash_locker'
+  | 'proving_target_console'
+  | 'warp_gate'
+  | 'armor_repair'
+  | 'station_service';
 
 export const OPERATOR_TO_ACTIVITY: Readonly<Record<HubOperatorId, HubStationActivity>> = Object.freeze({
   merchant: 'shop_merchant',
   gaffer: 'bench_calibration',
   supervisor: 'board_bounties',
 });
+
+export const HUB_NPC_TO_ACTIVITY: Readonly<Record<string, ExtendedHubStationActivity>> = Object.freeze({
+  merchant: 'shop_merchant',
+  gaffer: 'bench_calibration',
+  supervisor: 'board_bounties',
+  quartermaster: 'shop_merchant',
+  optics_tech: 'bench_calibration',
+  telemetry_archivist: 'board_bounties',
+  hub2_pell: 'shop_merchant',
+  hub2_marguerite: 'bench_calibration',
+  hub2_philippa: 'board_bounties',
+  hub2_sunil: 'stash_locker',
+  hub2_odalys: 'stash_locker',
+  hub2_teddy: 'proving_target_console',
+  hub2_ludo: 'warp_gate',
+  vending: 'stash_locker',
+  proptable: 'stash_locker',
+  dubbing: 'proving_target_console',
+  gate: 'warp_gate',
+  supply_quartermaster: 'shop_merchant',
+  furnace_calibrator: 'bench_calibration',
+  armor_smith: 'armor_repair',
+});
+
+export const POST_STORY_BEAT_PRIORITY = 1000;
 
 export interface OperatorDialogueBeat {
   readonly id: string;
@@ -32,12 +84,35 @@ export interface OperatorDialogueBeat {
   readonly requiredClearedZones?: readonly string[];
   readonly minDeaths?: number;
   readonly priority: number;
+  readonly isPostStory?: boolean;
+}
+
+export interface HubNpcDialogueBeat {
+  readonly id: string;
+  readonly npcId?: string;
+  readonly operatorId: string;
+  readonly inkKnot: string;
+  readonly requiredClearedZones?: readonly string[];
+  readonly minDeaths?: number;
+  readonly priority: number;
+  readonly isPostStory?: boolean;
+}
+
+export interface PostStoryDialogueBeat extends HubNpcDialogueBeat {
+  readonly npcId: string;
+  readonly isPostStory: true;
 }
 
 export interface HubDialogueProgress {
   readonly seenBeatIds: ReadonlySet<string> | readonly string[];
   readonly clearedZones: ReadonlySet<string> | readonly string[];
   readonly deaths: number;
+  readonly finaleBossDefeated?: boolean;
+}
+
+export interface PostFinaleNpcContext {
+  readonly seenBeatIds: ReadonlySet<string> | readonly string[];
+  readonly finaleBossDefeated?: boolean;
 }
 
 export interface OperatorDialogueInteraction {
@@ -45,16 +120,44 @@ export interface OperatorDialogueInteraction {
   readonly operatorId: HubOperatorId;
   readonly beat: OperatorDialogueBeat;
   readonly fallbackActivity: HubStationActivity;
+  readonly isPostStory?: true;
+  readonly beatId?: string;
+  readonly knot?: string;
 }
 
 export interface OperatorActivityInteraction {
   readonly mode: 'activity';
   readonly operatorId: HubOperatorId;
   readonly activity: HubStationActivity;
-  readonly allowRevisitDialogue: true;
+  readonly allowRevisitDialogue: boolean;
+  readonly purelyFunctional?: boolean;
+  readonly beatId?: null;
+  readonly knot?: null;
 }
 
 export type OperatorInteractionResolution = OperatorDialogueInteraction | OperatorActivityInteraction;
+
+export interface HubNpcDialogueInteraction {
+  readonly mode: 'dialogue';
+  readonly operatorId: string;
+  readonly beat: HubNpcDialogueBeat;
+  readonly fallbackActivity: ExtendedHubStationActivity;
+  readonly isPostStory?: true;
+  readonly beatId?: string;
+  readonly knot?: string;
+}
+
+export interface HubNpcActivityInteraction {
+  readonly mode: 'activity';
+  readonly operatorId: string;
+  readonly activity: ExtendedHubStationActivity;
+  readonly allowRevisitDialogue: boolean;
+  readonly purelyFunctional?: boolean;
+  readonly beatId?: null;
+  readonly knot?: null;
+}
+
+export type HubNpcInteractionResolution = HubNpcDialogueInteraction | HubNpcActivityInteraction;
 
 export interface OperatorBeaconState {
   readonly hasUnread: boolean;
@@ -180,12 +283,80 @@ export const ACT1_OPERATOR_BEATS: readonly OperatorDialogueBeat[] = Object.freez
   }),
 ]);
 
+const KNOWN_POST_STORY_NPC_IDS: readonly string[] = Object.freeze([
+  ...HUB_OPERATOR_IDS,
+  'quartermaster',
+  'optics_tech',
+  'telemetry_archivist',
+  ...OUTPOST2_NPC_IDS,
+]);
+
+function normalizeNpcId(npcId: string): string {
+  const cleaned = npcId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned.length > 0 ? cleaned : 'npc';
+}
+
+function makePostStoryBeat(npcId: string): PostStoryDialogueBeat {
+  const normalized = normalizeNpcId(npcId);
+  const beatId = `post_story_${normalized}`;
+  return Object.freeze({
+    id: beatId,
+    npcId: normalized,
+    operatorId: normalized,
+    inkKnot: beatId,
+    priority: POST_STORY_BEAT_PRIORITY,
+    isPostStory: true,
+  });
+}
+
+/**
+ * Deterministic post-story conversation beats for all known Outpost-04 triad,
+ * Outpost-04 sim roles, and Outpost II Foundry cast NPCs.
+ */
+export const POST_STORY_BEATS: Readonly<Record<string, PostStoryDialogueBeat>> = Object.freeze(
+  Object.fromEntries(KNOWN_POST_STORY_NPC_IDS.map((id) => [id, makePostStoryBeat(id)])),
+);
+
+/**
+ * Returns the deterministic post-story beat for any hub NPC ID (Outpost-04 triad,
+ * Outpost II cast, or a deterministic `post_story_<npcId>` fallback for any hub NPC).
+ */
+export function getPostStoryBeatForNpc(npcId: string): PostStoryDialogueBeat {
+  const normalized = normalizeNpcId(npcId);
+  return POST_STORY_BEATS[normalized] ?? makePostStoryBeat(normalized);
+}
+
+function isHubOperatorId(npcId: string): npcId is HubOperatorId {
+  return npcId === 'merchant' || npcId === 'gaffer' || npcId === 'supervisor';
+}
+
+function getActivityForHubNpc(npcId: string): ExtendedHubStationActivity {
+  const normalized = normalizeNpcId(npcId);
+  return HUB_NPC_TO_ACTIVITY[normalized] ?? 'station_service';
+}
+
 function toReadonlySet(values: ReadonlySet<string> | readonly string[]): ReadonlySet<string> {
   return Array.isArray(values) ? new Set<string>(values) : (values as ReadonlySet<string>);
 }
 
 function normalizeDeaths(deaths: number): number {
   return Number.isFinite(deaths) ? Math.max(0, Math.floor(deaths)) : 0;
+}
+
+/**
+ * Returns `true` when the Sector V Finale Boss has been defeated AND `npcId`'s
+ * post-story conversation beat has already been exhausted in `ctx.seenBeatIds`,
+ * placing that NPC into purely functional (zero-lore) station mode.
+ */
+export function isNpcPurelyFunctional(npcId: string, ctx: PostFinaleNpcContext): boolean {
+  if (ctx.finaleBossDefeated !== true) return false;
+  const seenSet = toReadonlySet(ctx.seenBeatIds);
+  const postStoryBeat = getPostStoryBeatForNpc(npcId);
+  return seenSet.has(postStoryBeat.id);
 }
 
 function isBeatEligible(
@@ -221,44 +392,107 @@ function getEligibleUnreadBeatsForOperator(
 }
 
 /**
- * Returns the highest-priority eligible `OperatorDialogueBeat` for `operatorId` that has not
+ * Returns the highest-priority eligible dialogue beat for `operatorId` that has not
  * yet been recorded in `progress.seenBeatIds`, or `null` when all currently available dialogue
  * is exhausted.
+ *
+ * When `progress.finaleBossDefeated === true`, returns the NPC's deterministic post-story beat
+ * if unseen, or `null` (zero lore) once exhausted.
  */
 export function getNextUnreadBeat(
   operatorId: HubOperatorId,
   progress: HubDialogueProgress,
-): OperatorDialogueBeat | null {
+): OperatorDialogueBeat | null;
+export function getNextUnreadBeat(npcId: string, progress: HubDialogueProgress): HubNpcDialogueBeat | null;
+export function getNextUnreadBeat(npcId: string, progress: HubDialogueProgress): HubNpcDialogueBeat | null {
   const seenSet = toReadonlySet(progress.seenBeatIds);
+  if (progress.finaleBossDefeated === true) {
+    const postStoryBeat = getPostStoryBeatForNpc(npcId);
+    return seenSet.has(postStoryBeat.id) ? null : postStoryBeat;
+  }
+
+  if (!isHubOperatorId(npcId)) return null;
   const clearedSet = toReadonlySet(progress.clearedZones);
   const deaths = normalizeDeaths(progress.deaths);
-  const eligible = getEligibleUnreadBeatsForOperator(operatorId, seenSet, clearedSet, deaths);
-  return eligible[0] ?? null;
+  const eligible = getEligibleUnreadBeatsForOperator(npcId, seenSet, clearedSet, deaths);
+  const next = eligible[0];
+  return next ? { ...next, npcId: next.operatorId } : null;
 }
 
 /**
- * Routes an interaction with an Outpost-04 operator:
- *  - When an unread eligible beat exists, opens the Ink dialogue for that beat with `fallbackActivity`.
- *  - When dialogue is exhausted, hands off directly to the operator's station activity while
- *    allowing the player to revisit prior dialogue (`allowRevisitDialogue: true`).
+ * Routes an interaction with a Hub NPC (Outpost-04 triad, Outpost II cast, or any hub NPC):
+ *  - Pre-finale (`finaleBossDefeated !== true`):
+ *    - When an unread eligible beat exists, opens the Ink dialogue for that beat with `fallbackActivity`.
+ *    - When dialogue is exhausted, hands off directly to the station activity while
+ *      allowing the player to revisit prior dialogue (`allowRevisitDialogue: true`).
+ *  - Post-finale (`finaleBossDefeated === true`):
+ *    - If the NPC's post-story beat is unseen, opens that post-story beat (`isPostStory: true`).
+ *    - Once the NPC's post-story beat is in `seenBeatIds`, switches to purely functional mode
+ *      (`mode: 'activity'`, `allowRevisitDialogue: false`, `purelyFunctional: true`, `beatId: null`, `knot: null`).
  */
 export function resolveOperatorInteraction(
   operatorId: HubOperatorId,
   progress: HubDialogueProgress,
-): OperatorInteractionResolution {
-  const activity = OPERATOR_TO_ACTIVITY[operatorId];
-  const nextBeat = getNextUnreadBeat(operatorId, progress);
-  if (nextBeat !== null) {
+): OperatorInteractionResolution;
+export function resolveOperatorInteraction(
+  npcId: string,
+  progress: HubDialogueProgress,
+): HubNpcInteractionResolution;
+export function resolveOperatorInteraction(
+  npcId: string,
+  progress: HubDialogueProgress,
+): HubNpcInteractionResolution {
+  const activity = getActivityForHubNpc(npcId);
+
+  if (progress.finaleBossDefeated === true) {
+    const seenSet = toReadonlySet(progress.seenBeatIds);
+    const postStoryBeat = getPostStoryBeatForNpc(npcId);
+    if (!seenSet.has(postStoryBeat.id)) {
+      return {
+        mode: 'dialogue',
+        operatorId: npcId,
+        beat: postStoryBeat,
+        beatId: postStoryBeat.id,
+        knot: postStoryBeat.inkKnot,
+        fallbackActivity: activity,
+        isPostStory: true,
+      };
+    }
     return {
-      mode: 'dialogue',
-      operatorId,
-      beat: nextBeat,
-      fallbackActivity: activity,
+      mode: 'activity',
+      operatorId: npcId,
+      activity,
+      allowRevisitDialogue: false,
+      purelyFunctional: true,
+      beatId: null,
+      knot: null,
     };
   }
+
+  if (isHubOperatorId(npcId)) {
+    const seenSet = toReadonlySet(progress.seenBeatIds);
+    const clearedSet = toReadonlySet(progress.clearedZones);
+    const deaths = normalizeDeaths(progress.deaths);
+    const nextBeat = getEligibleUnreadBeatsForOperator(npcId, seenSet, clearedSet, deaths)[0] ?? null;
+    if (nextBeat !== null) {
+      return {
+        mode: 'dialogue',
+        operatorId: npcId,
+        beat: { ...nextBeat, npcId: nextBeat.operatorId },
+        fallbackActivity: OPERATOR_TO_ACTIVITY[npcId],
+      };
+    }
+    return {
+      mode: 'activity',
+      operatorId: npcId,
+      activity: OPERATOR_TO_ACTIVITY[npcId],
+      allowRevisitDialogue: true,
+    };
+  }
+
   return {
     mode: 'activity',
-    operatorId,
+    operatorId: npcId,
     activity,
     allowRevisitDialogue: true,
   };
@@ -269,6 +503,21 @@ export function resolveOperatorInteraction(
  */
 export function getOperatorBeaconStates(progress: HubDialogueProgress): OperatorBeaconStates {
   const seenSet = toReadonlySet(progress.seenBeatIds);
+
+  if (progress.finaleBossDefeated === true) {
+    const result = {} as OperatorBeaconStates;
+    for (const operatorId of HUB_OPERATOR_IDS) {
+      const postStoryBeat = getPostStoryBeatForNpc(operatorId);
+      const unread = !seenSet.has(postStoryBeat.id);
+      result[operatorId] = {
+        hasUnread: unread,
+        unreadCount: unread ? 1 : 0,
+        nextBeatId: unread ? postStoryBeat.id : null,
+      };
+    }
+    return result;
+  }
+
   const clearedSet = toReadonlySet(progress.clearedZones);
   const deaths = normalizeDeaths(progress.deaths);
 

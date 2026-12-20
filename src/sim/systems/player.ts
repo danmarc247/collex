@@ -31,6 +31,7 @@ import {
   WEAPONS,
 } from '../tuning';
 import { shedBurnOnDodge } from './ailments';
+import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import {
@@ -301,14 +302,31 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   }
   if (P.staticDebt >= STATIC_DEBT.max) {
     P.staticDebt = 0;
-    emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: STATIC_DEBT.radius });
-    const dmg = weaponDamage(sim) * STATIC_DEBT.damageMult;
-    for (const e of sim.world.query(Enemy, Position)) {
-      const ep = must(e.get(Position));
+    const chassisMechanics = getActiveChassisProfileModifiers(sim).mechanics;
+    const harmonicOverload = chassisMechanics.harmonicDetonationOnFullStacks === true;
+    const overloadPotencyPct =
+      typeof chassisMechanics.overloadAilmentPotencyPct === 'number'
+        ? chassisMechanics.overloadAilmentPotencyPct
+        : 0;
+    const energyRefund =
+      typeof chassisMechanics.energyRefundOnAilment === 'number' ? chassisMechanics.energyRefundOnAilment : 0;
+    if (energyRefund > 0) {
+      P.energy = Math.min(P.energyMax, P.energy + energyRefund);
+    }
+    const staticRadius = harmonicOverload ? STATIC_DEBT.radius * 1.35 : STATIC_DEBT.radius;
+    const staticMult = harmonicOverload
+      ? STATIC_DEBT.damageMult * (1 + overloadPotencyPct / 100)
+      : STATIC_DEBT.damageMult;
+    emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: staticRadius });
+    const dmg = weaponDamage(sim) * staticMult;
+    for (const e of [...sim.world.query(Enemy, Position)]) {
+      if (!sim.world.has(e)) continue;
+      const ep = e.get(Position);
+      if (!ep) continue;
       const dx = ep.x - pos.x;
       const dz = ep.z - pos.z;
       const d = Math.hypot(dx, dz);
-      if (d > STATIC_DEBT.radius) continue;
+      if (d > staticRadius) continue;
       const len = d || 1;
       damageEnemy(sim, e, dmg, {
         crit: true,
@@ -321,7 +339,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     if (sim.provingBay) {
       for (const target of sim.provingBay.targets) {
         const d = Math.hypot(target.x - pos.x, target.z - pos.z);
-        if (d > STATIC_DEBT.radius + target.radius) continue;
+        if (d > staticRadius + target.radius) continue;
         hitProvingTarget(sim, target, dmg, {
           crit: true,
           stagger: STATIC_DEBT.stagger,

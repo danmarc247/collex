@@ -15,6 +15,7 @@ import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
 import { createRng, deriveSeed } from '../rng';
 import { markUsed } from '../usage';
+import { isNpcPurelyFunctional, type PostFinaleNpcContext } from './hubInteractionRouter';
 
 export const HUB_NPC_ROLES = ['quartermaster', 'optics_tech', 'telemetry_archivist'] as const;
 
@@ -46,6 +47,7 @@ export interface HubNpcSnapshot {
   readonly barkCount: number;
   readonly lastBark: string;
   readonly lastBarkTick: number;
+  readonly purelyFunctional: boolean;
 }
 
 export interface HubNpcSimSnapshot {
@@ -197,6 +199,7 @@ interface HubNpcOperator {
   barkCount: number;
   lastBark: string;
   lastBarkTick: number;
+  purelyFunctional: boolean;
 }
 
 export interface HubNpcSim {
@@ -320,6 +323,7 @@ function createOperator(
     barkCount: 0,
     lastBark: '',
     lastBarkTick: -1,
+    purelyFunctional: false,
   };
 }
 
@@ -338,6 +342,32 @@ export function createHubNpcSim(seed: number, anchors?: HubNpcAnchorsInput): Hub
     entityManager,
     operators,
   };
+}
+
+/**
+ * Sets whether a hub operator is in post-finale purely functional (zero-lore) mode,
+ * suppressing ambient radio/console barks while keeping console orientation active.
+ */
+export function setHubNpcPurelyFunctional(sim: HubNpcSim, role: HubNpcRole, purelyFunctional: boolean): void {
+  const op = sim.operators.find((entry) => entry.id === role);
+  if (!op) return;
+  op.purelyFunctional = purelyFunctional;
+  if (purelyFunctional) {
+    op.barkTimer = 0;
+    op.ambientCharge = 0;
+    if (op.state === 'barking') {
+      op.state = 'idle_console';
+    }
+  }
+}
+
+/**
+ * Synchronizes every hub operator's purely functional (zero-lore) flag from post-finale progress.
+ */
+export function syncHubNpcPostFinaleMode(sim: HubNpcSim, ctx: PostFinaleNpcContext): void {
+  for (const op of sim.operators) {
+    setHubNpcPurelyFunctional(sim, op.id, isNpcPurelyFunctional(op.id, ctx));
+  }
 }
 
 function updateOperatorSeekTarget(op: HubNpcOperator, playerX: number, playerZ: number): void {
@@ -440,12 +470,18 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
     }
 
     const isNearNotice = op.distanceToPlayer <= HUB_NPC_CONSTANTS.noticeRadius;
-    if (op.barkCooldown <= 0 && op.barkTimer <= 0) {
-      const rateScale = isNearNotice ? 1.4 : 1.0;
-      op.ambientCharge = Math.min(1, op.ambientCharge + (dt * rateScale) / op.ambientIntervalS);
-    }
+    if (op.purelyFunctional) {
+      op.barkTimer = 0;
+      op.ambientCharge = 0;
+      op.utilityScore = 0;
+    } else {
+      if (op.barkCooldown <= 0 && op.barkTimer <= 0) {
+        const rateScale = isNearNotice ? 1.4 : 1.0;
+        op.ambientCharge = Math.min(1, op.ambientCharge + (dt * rateScale) / op.ambientIntervalS);
+      }
 
-    op.utilityScore = computeAttentionUtility(op, playerX, playerZ, isNearNotice);
+      op.utilityScore = computeAttentionUtility(op, playerX, playerZ, isNearNotice);
+    }
 
     markUsed('@yantra-core/sutra');
     sutraResult.nextState = 'idle_console';
@@ -453,15 +489,15 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
     hubNpcSutraTree.tick(
       {
         dist: op.distanceToPlayer,
-        barkTimer: op.barkTimer,
-        barkCooldown: op.barkCooldown,
-        utilityScore: op.utilityScore,
+        barkTimer: op.purelyFunctional ? 0 : op.barkTimer,
+        barkCooldown: op.purelyFunctional ? HUB_NPC_CONSTANTS.barkCooldownS : op.barkCooldown,
+        utilityScore: op.purelyFunctional ? 0 : op.utilityScore,
       },
       sutraResult,
     );
 
     op.state = sutraResult.nextState;
-    if (sutraResult.triggerNewBark) {
+    if (sutraResult.triggerNewBark && !op.purelyFunctional) {
       op.lastBark = generateHubNpcBark(sim.seed, op.id, op.barkCount);
       op.barkCount += 1;
       op.lastBarkTick = sim.tick;
@@ -510,6 +546,7 @@ export function snapshotHubNpcs(sim: HubNpcSim): HubNpcSimSnapshot {
         barkCount: op.barkCount,
         lastBark: op.lastBark,
         lastBarkTick: op.lastBarkTick,
+        purelyFunctional: op.purelyFunctional,
       }),
     ),
   );

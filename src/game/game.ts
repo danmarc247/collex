@@ -26,7 +26,19 @@ import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
+import {
+  advancePrologueEvent,
+  completePrologueHubBriefing,
+  deploySector1Zone,
+  deploySector2Zone,
+  getPrologueHudState,
+  getSector2HudSnapshot,
+  type PrologueHudState,
+  type Sector2HudSnapshot,
+} from '../sim/systems/flow';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
+import { SECTOR2_ZONE_IDS, SECTOR2_ZONE_LABELS, type Sector2ZoneId } from '../sim/systems/sector2Progress';
+import type { Sector1ZoneId } from '../sim/systems/sectorProgress';
 import {
   type BossPhase,
   createZoneTensionInput,
@@ -126,6 +138,12 @@ export interface Game {
   probe(): Probe;
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
+  /** Deploys into a Sector 1 or Sector 2 zone (routing Sector II tilesets through `deploySector2Zone`). */
+  deployZone(zoneId: Sector1ZoneId | Sector2ZoneId): boolean;
+  /** Read-only live Prologue onboarding state and HUD prompt. */
+  prologueState(): PrologueHudState;
+  /** Read-only live Sector 2 zone progression and floor descent snapshot. */
+  sector2State(): Sector2HudSnapshot;
   /** Attaches or swaps an owner-supplied adaptive music loop driver without touching sim state. */
   setMusicDriver(driver?: MusicLoopDriver | null): void;
   /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
@@ -152,6 +170,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sim: Sim = createSim({
     seed: transitionSeed,
     scene: opts.scene ?? 'hub',
+    skipPrologue: testMode || Boolean(save),
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
@@ -219,11 +238,27 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
         if (action === 'deploy' && run()?.scene === 'hub') {
-          deployToSector(sim, 'tenement');
-          fadeGoal = 1;
-          pipeline.controls.fade = 1;
-          void buildViews();
-          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('tenement') });
+          if (run()?.depth === 1) {
+            const deployedS2 = deploySector2Zone(sim, 'sodium_lightbox');
+            if (!deployedS2.ok) {
+              deployToSector(sim, 'foundry');
+            }
+            fadeGoal = 1;
+            pipeline.controls.fade = 1;
+            void buildViews();
+            orbitalTransition?.play({
+              seed: transitionSeed,
+              label: deployedS2.ok
+                ? `SECTOR II // ${SECTOR2_ZONE_LABELS[deployedS2.zoneId]}`
+                : transitionLabel('foundry'),
+            });
+          } else {
+            deployToSector(sim, 'tenement');
+            fadeGoal = 1;
+            pipeline.controls.fade = 1;
+            void buildViews();
+            orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('tenement') });
+          }
         } else if (wasTitle && run()?.scene === 'hub') {
           orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub') });
         }
@@ -343,6 +378,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let activeProvingMode: ProvingMode = sim.provingBay?.mode ?? 'single_standin';
   const seenBeatIds = new Set<string>(save?.seenBeatIds ?? []);
   const clearedZones = new Set<string>(save?.sectorProgress?.clearedZones ?? []);
+  if (save?.sector2Progress) {
+    for (const zId of SECTOR2_ZONE_IDS) {
+      if (save.sector2Progress.zones[zId].status === 'cleared') {
+        clearedZones.add(zId);
+      }
+    }
+  }
+  let prologueDistanceMoved = sim.prologue?.distanceMovedMeters ?? 0;
   const tensionInput: MutableZoneTensionInput = createZoneTensionInput();
   const tensionState: MutableZoneTensionState = createZoneTensionState();
   const musicHook: MusicHookController = createMusicHookController(opts.musicDriver ?? null);
@@ -421,13 +464,56 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
   function simStep(a: Actions): void {
+    const prologueActive = !testMode && Boolean(sim.prologue && !sim.prologue.prologueCompleted);
+    let prevPlayerX = 0;
+    let prevPlayerZ = 0;
+    let hadEquipCmd = false;
+    if (prologueActive) {
+      const pBefore = sim.world.queryFirst(Player, Position)?.get(Position);
+      if (pBefore) {
+        prevPlayerX = pBefore.x;
+        prevPlayerZ = pBefore.z;
+      }
+      for (const cmd of pending) {
+        if (cmd.type === 'equip') hadEquipCmd = true;
+      }
+      for (const cmd of a.commands) {
+        if (cmd.type === 'equip') hadEquipCmd = true;
+      }
+    }
     if (pending.length > 0) {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
     }
     step(sim, a);
+    if (prologueActive && sim.prologue && !sim.prologue.prologueCompleted) {
+      if (sim.prologue.step === 'move') {
+        const pAfter = sim.world.queryFirst(Player, Position)?.get(Position);
+        if (pAfter) {
+          const moved = Math.hypot(pAfter.x - prevPlayerX, pAfter.z - prevPlayerZ);
+          if (moved > 0) {
+            prologueDistanceMoved += moved;
+            advancePrologueEvent(sim, { type: 'move', distanceMeters: prologueDistanceMoved });
+          }
+        }
+      }
+      if (hadEquipCmd) {
+        advancePrologueEvent(sim, { type: 'equip_item' });
+      }
+    }
     for (const e of sim.events) {
       frameEvents.push(e);
+      if (prologueActive && sim.prologue && !sim.prologue.prologueCompleted) {
+        if (e.type === 'dodge') {
+          advancePrologueEvent(sim, { type: 'dash', count: 1 });
+        } else if (e.type === 'hit' && !e.player && e.killed) {
+          advancePrologueEvent(sim, { type: 'defeat_hostile', count: 1 });
+        } else if (e.type === 'pickup') {
+          advancePrologueEvent(sim, { type: 'pickup_item' });
+        } else if (e.type === 'level' && e.scene === 'hub') {
+          advancePrologueEvent(sim, { type: 'enter_hub' });
+        }
+      }
       if (e.type === 'level') {
         if (e.scene === 'hub') {
           activeProvingMode = sim.provingBay?.mode ?? 'single_standin';
@@ -460,6 +546,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     seenBeatIds,
     clearedZones,
     greetOperator: (station) => {
+      if (!testMode && sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
+        completePrologueHubBriefing(sim);
+      }
       for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
@@ -1151,6 +1240,36 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         audioHints: { ...tensionState.audioHints },
         musicTransitions: [...musicHook.getTransitionHistory()],
       };
+    },
+    deployZone(zoneId) {
+      if ((SECTOR2_ZONE_IDS as readonly string[]).includes(zoneId)) {
+        const res = deploySector2Zone(sim, zoneId as Sector2ZoneId);
+        if (!res.ok) return false;
+        fadeGoal = 1;
+        pipeline.controls.fade = 1;
+        void buildViews();
+        orbitalTransition?.play({
+          seed: transitionSeed,
+          label: `SECTOR II // ${SECTOR2_ZONE_LABELS[res.zoneId]}`,
+        });
+        return true;
+      }
+      const res = deploySector1Zone(sim, zoneId as Sector1ZoneId);
+      if (!res.ok) return false;
+      fadeGoal = 1;
+      pipeline.controls.fade = 1;
+      void buildViews();
+      orbitalTransition?.play({
+        seed: transitionSeed,
+        label: `SECTOR I // ${res.zoneId.toUpperCase()}`,
+      });
+      return true;
+    },
+    prologueState() {
+      return getPrologueHudState(sim);
+    },
+    sector2State() {
+      return getSector2HudSnapshot(sim);
     },
     setMusicDriver(driver) {
       musicHook.setDriver(driver);

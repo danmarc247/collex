@@ -7,6 +7,7 @@ import type { EnemyKind } from '../level/schema';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
   Body,
+  Clock,
   Corpse,
   Enemy,
   Facing,
@@ -30,6 +31,7 @@ import {
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
 } from './bossChoreography';
+import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
@@ -61,6 +63,41 @@ export interface EnemyLiveState {
 
 const enemyLiveByWorld = new WeakMap<World, Map<Entity, EnemyLiveState>>();
 const enemyBaseHpMultByWorld = new WeakMap<World, Map<Entity, number>>();
+
+interface ChassisCombatRuntimeState {
+  momentumStacks: number;
+  lastMomentumTick: number;
+  capacitorStacks: number;
+  lockedTarget: Entity | null;
+}
+
+const chassisCombatByWorld = new WeakMap<World, ChassisCombatRuntimeState>();
+
+const VANGUARD_CLOSE_RANGE_METERS = 3.5;
+const VANGUARD_MOMENTUM_DECAY_STEPS = 240;
+const ARC_CHAIN_RADIUS_METERS = 6.5;
+const ARC_HARMONIC_STACK_THRESHOLD = 4;
+const ARC_HARMONIC_RADIUS_METERS = 4.5;
+const OPTIC_TELEMETRY_RANGE_METERS = 4.0;
+
+function getChassisCombatState(world: World): ChassisCombatRuntimeState {
+  let state = chassisCombatByWorld.get(world);
+  if (!state) {
+    state = {
+      momentumStacks: 0,
+      lastMomentumTick: -VANGUARD_MOMENTUM_DECAY_STEPS - 1,
+      capacitorStacks: 0,
+      lockedTarget: null,
+    };
+    chassisCombatByWorld.set(world, state);
+  }
+  return state;
+}
+
+function numericMechanic(mechanics: Readonly<Record<string, number | boolean>>, key: string): number {
+  const val = mechanics[key];
+  return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+}
 
 function getWorldLiveMap(world: World): Map<Entity, EnemyLiveState> {
   let map = enemyLiveByWorld.get(world);
@@ -281,12 +318,14 @@ export interface HitOpts {
   leech?: boolean;
   /** A delayed Chromatic Shearing hit: never crits and never causes a kill shockwave. */
   delayed?: boolean;
+  /** Secondary perk/splash hit (seismic shockwave, arc chain, harmonic burst): never recurses. */
+  secondary?: boolean;
 }
 
 /** Crit chance (0..1) of a player hit on this target; conditional affixes count at the moment of the hit. */
-function critChance(sim: SimInternal, E: { elite: boolean; state: string }): number {
+function critChance(sim: SimInternal, E: { elite: boolean; state: string }, bonusCritPct = 0): number {
   const c = sim.p.cond;
-  let pct = 0;
+  let pct = bonusCritPct;
   if (E.elite) pct += c.elite.critPct ?? 0;
   if (E.state === 'stagger') pct += c.staggered.critPct ?? 0;
   return sheetCritChance(sim.p.stats, pct);
@@ -327,6 +366,20 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     return 0;
   }
   const S = ENEMY_STATS[E.kind];
+  const pos = must(e.get(Position));
+  const chassisMods = getActiveChassisProfileModifiers(sim);
+  const mechanics = chassisMods.mechanics;
+  const chassisRuntime = getChassisCombatState(sim.world);
+  const isPrimaryHit = !o.secondary && !o.delayed && !o.forceCrit;
+
+  let playerDist = Number.POSITIVE_INFINITY;
+  if (sim.player) {
+    const pp = sim.player.get(Position);
+    if (pp) {
+      playerDist = Math.hypot(pos.x - pp.x, pos.z - pp.z);
+    }
+  }
+
   let crit = o.forceCrit ?? false;
   let amount = raw;
   // Weapon hits (those that roll a crit, and delayed Shearing parts) take conditional damage affixes.
@@ -335,10 +388,53 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     const sheetMult = 1 + (sim.p.stats.damagePct ?? 0) / 100;
     if (extra !== 0 && sheetMult > 0) amount *= (sheetMult + extra / 100) / sheetMult;
   }
+
+  // Vanguard Breacher mid-tier: close-range impact bonus.
+  if (isPrimaryHit) {
+    const closeRangeBonusPct = numericMechanic(mechanics, 'closeRangeImpactBonusPct');
+    if (closeRangeBonusPct > 0 && playerDist <= VANGUARD_CLOSE_RANGE_METERS) {
+      amount *= 1 + closeRangeBonusPct / 100;
+    }
+  }
+
+  // Vanguard Breacher endgame: staggered targets take bonus follow-up impact damage.
+  if (!o.secondary && E.state === 'stagger') {
+    const staggerVulnPct = numericMechanic(mechanics, 'staggerVulnerabilityPct');
+    if (staggerVulnPct > 0) {
+      amount *= 1 + staggerVulnPct / 100;
+    }
+  }
+
+  // Optic Marksman mid-tier: Telemetry Lock bonus crit chance on locked or long-range targets.
+  let telemetryCritPct = 0;
+  if (isPrimaryHit) {
+    const lockBonus = numericMechanic(mechanics, 'targetLockBonusCritPct');
+    if (lockBonus > 0 && (chassisRuntime.lockedTarget === e || playerDist >= OPTIC_TELEMETRY_RANGE_METERS)) {
+      telemetryCritPct = lockBonus;
+    }
+  }
+
   if (o.crit) {
-    crit = sim.rng.combat.chance(critChance(sim, E));
+    crit = sim.rng.combat.chance(critChance(sim, E, telemetryCritPct));
     if (crit) amount *= critMult(sim, E);
   }
+
+  const h = must(e.get(Health));
+  const executeThresholdPct = !o.secondary ? numericMechanic(mechanics, 'executeThresholdPct') : 0;
+
+  // Optic Marksman endgame: Zero-Latency weakpoint multiplier on crits against staggered or low-HP bosses.
+  if (crit && !o.secondary) {
+    const weakpointMult = numericMechanic(mechanics, 'zeroLatencyWeakpointMult');
+    const isLowHpBoss =
+      E.kind === 'understudy' &&
+      executeThresholdPct > 0 &&
+      h.max > 0 &&
+      (h.hp / h.max) * 100 <= executeThresholdPct;
+    if (weakpointMult > 1 && (E.state === 'stagger' || isLowHpBoss)) {
+      amount *= weakpointMult;
+    }
+  }
+
   const live = getEnemyLiveState(sim.world, e);
   if (E.fragile) amount *= RATING.fragileMult;
   else amount -= S.armor + (live?.affixArmorBonus ?? 0);
@@ -348,11 +444,23 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     amount *= levelMods.damageTakenMult;
   }
   amount = Math.max(1, Math.round(amount * 10) / 10);
-  const h = must(e.get(Health));
+
+  // Optic Marksman endgame: execute non-boss targets at or below executeThresholdPct HP.
+  if (executeThresholdPct > 0 && E.kind !== 'understudy' && h.max > 0 && h.hp > 0) {
+    const postHitHp = h.hp - amount;
+    if (postHitHp > 0 && (postHitHp / h.max) * 100 <= executeThresholdPct) {
+      amount = Math.max(amount, Math.round(h.hp * 10) / 10);
+    }
+  }
+
   h.hp -= amount;
   e.set(Health, h);
-  const pos = must(e.get(Position));
   const killed = h.hp <= 0;
+  if (isPrimaryHit) {
+    chassisRuntime.lockedTarget = killed ? null : e;
+  } else if (killed && chassisRuntime.lockedTarget === e) {
+    chassisRuntime.lockedTarget = null;
+  }
   emit(sim, { type: 'hit', target: e as number, x: pos.x, z: pos.z, amount, crit, player: false, killed });
   if (o.leech && sim.player) {
     const leech = sim.p.stats.leechPct ?? 0;
@@ -362,7 +470,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
         sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (amount * leech) / 100), max: ph.max });
     }
   }
-  if (crit && !o.forceCrit && !o.delayed && sim.player) {
+  if (crit && !o.forceCrit && !o.delayed && !o.secondary && sim.player) {
     const ph = must(sim.player.get(Health));
     if (ph.hp > 0) {
       const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
@@ -379,10 +487,91 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
   }
   if (!E.awake) wakePack(sim, E.pack);
+
+  // Arc Technician mid/endgame: Conductive Relay arc chain + Harmonic Overload stack detonation.
+  const overloadAilmentPct = numericMechanic(mechanics, 'overloadAilmentPotencyPct');
+  const ailmentPotencyMult = 1 + overloadAilmentPct / 100;
+  if (isPrimaryHit) {
+    const totalChainTargets =
+      numericMechanic(mechanics, 'arcChainTargets') + numericMechanic(mechanics, 'extraArcChainTargets');
+    const arcChainDamagePct = numericMechanic(mechanics, 'arcChainDamagePct');
+    if (totalChainTargets > 0 && arcChainDamagePct > 0) {
+      const chainR2 = ARC_CHAIN_RADIUS_METERS * ARC_CHAIN_RADIUS_METERS;
+      const candidates: Array<{ entity: Entity; d2: number; dx: number; dz: number }> = [];
+      for (const other of [...sim.world.query(Enemy, Position)]) {
+        if (other === e || !sim.world.has(other)) continue;
+        const op = other.get(Position);
+        if (!op) continue;
+        const dx = op.x - pos.x;
+        const dz = op.z - pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= chainR2) {
+          candidates.push({ entity: other, d2, dx, dz });
+        }
+      }
+      candidates.sort((a, b) => a.d2 - b.d2 || (a.entity as number) - (b.entity as number));
+      const chainDmg = Math.max(1, Math.round(amount * (arcChainDamagePct / 100) * 10) / 10);
+      const chainStagger = Math.round(o.stagger * 0.35 * ailmentPotencyMult);
+      for (let i = 0; i < Math.min(totalChainTargets, candidates.length); i++) {
+        const target = candidates[i];
+        if (!target || !sim.world.has(target.entity)) continue;
+        const d = Math.sqrt(target.d2) || 1;
+        damageEnemy(sim, target.entity, chainDmg, {
+          crit: false,
+          secondary: true,
+          dirX: target.dx / d,
+          dirZ: target.dz / d,
+          knockback: 0.15,
+          stagger: chainStagger,
+          leech: false,
+        });
+      }
+    }
+
+    if (mechanics.harmonicDetonationOnFullStacks === true) {
+      chassisRuntime.capacitorStacks++;
+      if (chassisRuntime.capacitorStacks >= ARC_HARMONIC_STACK_THRESHOLD) {
+        chassisRuntime.capacitorStacks = 0;
+        const burstR = ARC_HARMONIC_RADIUS_METERS;
+        const burstR2 = burstR * burstR;
+        const burstDmg = Math.max(4, Math.round(amount * 0.75 * ailmentPotencyMult));
+        emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: burstR });
+        for (const other of [...sim.world.query(Enemy, Position)]) {
+          if (other === e || !sim.world.has(other)) continue;
+          const op = other.get(Position);
+          if (!op) continue;
+          const dx = op.x - pos.x;
+          const dz = op.z - pos.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 <= burstR2) {
+            const d = Math.sqrt(d2) || 1;
+            damageEnemy(sim, other, burstDmg, {
+              crit: false,
+              secondary: true,
+              dirX: dx / d,
+              dirZ: dz / d,
+              knockback: 0.5,
+              stagger: Math.round(45 * ailmentPotencyMult),
+              leech: false,
+            });
+          }
+        }
+      }
+    }
+  }
+
   if (killed) {
+    // Optic Marksman endgame: critical eliminations reset dodge cooldown.
+    if (crit && !o.secondary && !o.delayed && mechanics.critKillCooldownReset === true && sim.player) {
+      const P = must(sim.player.get(Player));
+      if (P.dodgeCooldown > 0) {
+        P.dodgeCooldown = 0;
+        sim.player.set(Player, P);
+      }
+    }
     killEnemy(sim, e, crit);
     // Kinetic shockwave splash on Crit Kills or Elite Kills for explosive pack-clearing fun!
-    if ((crit || E.elite) && !o.forceCrit && !o.delayed) {
+    if ((crit || E.elite) && !o.forceCrit && !o.delayed && !o.secondary) {
       const blastR = E.elite ? 3.2 : 2.5;
       const blastR2 = blastR * blastR;
       const splashDmg = Math.max(4, Math.round(amount * (E.elite ? 0.45 : 0.32)));
@@ -399,6 +588,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
           damageEnemy(sim, other, splashDmg, {
             crit: false,
             forceCrit: true, // marks splash so it never infinite-recurses
+            secondary: true,
             dirX: dx / d,
             dirZ: dz / d,
             knockback: 0.65,
@@ -418,13 +608,69 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   }
   const E2 = must(e.get(Enemy));
   if (E2.state !== 'frozen') {
-    E2.stagger += (o.stagger * (1 + (sim.p.stats.staggerPct ?? 0) / 100)) / S.staggerResist;
+    let momentumStaggerPct = 0;
+    if (isPrimaryHit) {
+      const stackPct = numericMechanic(mechanics, 'staggerMomentumStackPct');
+      const maxStacks = numericMechanic(mechanics, 'maxMomentumStacks');
+      if (stackPct > 0 && maxStacks > 0) {
+        const tick = sim.world.get(Clock)?.tick ?? 0;
+        if (tick - chassisRuntime.lastMomentumTick > VANGUARD_MOMENTUM_DECAY_STEPS) {
+          chassisRuntime.momentumStacks = 0;
+        }
+        momentumStaggerPct = chassisRuntime.momentumStacks * stackPct;
+        chassisRuntime.momentumStacks = Math.min(maxStacks, chassisRuntime.momentumStacks + 1);
+        chassisRuntime.lastMomentumTick = tick;
+      }
+    }
+    const totalStaggerPct = (sim.p.stats.staggerPct ?? 0) + momentumStaggerPct + overloadAilmentPct;
+    E2.stagger += (o.stagger * (1 + totalStaggerPct / 100)) / S.staggerResist;
+    let triggeredStagger = false;
     if (E2.stagger >= 100) {
       E2.stagger = 0;
       E2.state = 'stagger';
       E2.stateSteps = 0;
+      triggeredStagger = true;
     }
     e.set(Enemy, E2);
+
+    if (triggeredStagger) {
+      // Arc Technician mid-tier: energy refund on ailment/stagger trigger.
+      const energyRefund = numericMechanic(mechanics, 'energyRefundOnAilment');
+      if (energyRefund > 0 && sim.player) {
+        const P = must(sim.player.get(Player));
+        P.energy = Math.min(P.energyMax, P.energy + energyRefund);
+        sim.player.set(Player, P);
+      }
+
+      // Vanguard Breacher endgame: Seismic Overdrive shockwave on stagger.
+      if (!o.secondary && !o.delayed && mechanics.seismicShockwaveOnStagger === true) {
+        const shockR = numericMechanic(mechanics, 'shockwaveRadiusMeters') || 4.5;
+        const shockR2 = shockR * shockR;
+        const shockMult = numericMechanic(mechanics, 'shockwaveDamageMult') || 1.45;
+        const shockDmg = Math.max(4, Math.round(amount * shockMult));
+        emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: shockR });
+        for (const other of [...sim.world.query(Enemy, Position)]) {
+          if (other === e || !sim.world.has(other)) continue;
+          const op = other.get(Position);
+          if (!op) continue;
+          const dx = op.x - pos.x;
+          const dz = op.z - pos.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 <= shockR2) {
+            const d = Math.sqrt(d2) || 1;
+            damageEnemy(sim, other, shockDmg, {
+              crit: false,
+              secondary: true,
+              dirX: dx / d,
+              dirZ: dz / d,
+              knockback: 0.9,
+              stagger: 25,
+              leech: false,
+            });
+          }
+        }
+      }
+    }
   }
   if (E.kind === 'understudy') {
     onBossDamaged(sim, e, h.hp, h.max);
@@ -478,9 +724,20 @@ export function hitProvingTarget(
   }
   const mult = crit ? critMult(sim, targetProfile) : 1;
 
+  const chassisMods = getActiveChassisProfileModifiers(sim);
+  const overloadAilmentPct = numericMechanic(chassisMods.mechanics, 'overloadAilmentPotencyPct');
+  const ailmentMult = 1 + overloadAilmentPct / 100;
   const ailments: Partial<Record<ProvingAilment, number>> = o.ailments ? { ...o.ailments } : {};
+  if (ailmentMult > 1) {
+    for (const key of Object.keys(ailments) as ProvingAilment[]) {
+      const val = ailments[key];
+      if (val !== undefined && val > 0) {
+        ailments[key] = val * ailmentMult;
+      }
+    }
+  }
   if (o.stagger && o.stagger > 0) {
-    const staggerAmt = o.stagger * (1 + (sim.p.stats.staggerPct ?? 0) / 100);
+    const staggerAmt = o.stagger * (1 + ((sim.p.stats.staggerPct ?? 0) + overloadAilmentPct) / 100);
     ailments.stagger = (ailments.stagger ?? 0) + staggerAmt;
   }
 

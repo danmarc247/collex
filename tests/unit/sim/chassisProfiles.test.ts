@@ -179,25 +179,23 @@ describe('chassisProfiles', () => {
     }
   });
 
-  it('makes reconfiguration free at Lv 1-5 and modestly scaled at Lv 6+', () => {
-    for (let lv = 1; lv <= 5; lv++) {
+  it('makes reconfiguration free at Lv 1-10 and scales Scrip only (0 tape) at Lv 11+', () => {
+    for (let lv = 1; lv <= 10; lv++) {
       expect(computeReconfigureCost(lv)).toEqual({ scrip: 0, tape: 0, free: true });
     }
 
     let prevScrip = 0;
-    let prevTape = 0;
-    for (let lv = 6; lv <= 20; lv++) {
+    for (let lv = 11; lv <= 20; lv++) {
       const cost = computeReconfigureCost(lv);
       expect(cost.free).toBe(false);
+      expect(cost.scrip).toBe(40 + (lv - 10) * 15);
       expect(cost.scrip).toBeGreaterThan(prevScrip);
-      expect(cost.tape).toBeGreaterThanOrEqual(1);
-      expect(cost.tape).toBeGreaterThanOrEqual(prevTape);
+      expect(cost.tape).toBe(0);
       prevScrip = cost.scrip;
-      prevTape = cost.tape;
     }
   });
 
-  it('reconfigures free in Hub at Lv 1-5 and blocks switching outside Hub', () => {
+  it('reconfigures free in Hub at Lv 1-10 and blocks switching outside Hub', () => {
     const initial = createChassisProfileState('vanguard_breacher');
     const currencies = { scrip: 0, tape: 0, redactions: 2 };
 
@@ -213,7 +211,7 @@ describe('chassisProfiles', () => {
 
     const switched = reconfigureChassisProfile(initial, 'arc_technician', {
       inHub: true,
-      characterLevel: 5,
+      characterLevel: 10,
       currencies,
     });
     expect(switched.ok).toBe(true);
@@ -224,14 +222,15 @@ describe('chassisProfiles', () => {
     expect(switched.cost).toEqual({ scrip: 0, tape: 0, free: true });
   });
 
-  it('requires Hub and sufficient scrip + tape at Lv 6+ and rejects already-active switches', () => {
+  it('requires Hub and sufficient scrip (0 tape) at Lv 11+ and rejects already-active switches', () => {
     const initial = createChassisProfileState('arc_technician');
     const costLv12 = computeReconfigureCost(12);
+    expect(costLv12).toEqual({ scrip: 70, tape: 0, free: false });
 
     const sameProfile = reconfigureChassisProfile(initial, 'arc_technician', {
       inHub: true,
       characterLevel: 12,
-      currencies: { scrip: 999, tape: 20, redactions: 3 },
+      currencies: { scrip: 999, tape: 0, redactions: 3 },
     });
     expect(sameProfile.ok).toBe(false);
     expect(sameProfile.reason).toBe('already_active');
@@ -240,22 +239,14 @@ describe('chassisProfiles', () => {
     const tooPoorScrip = reconfigureChassisProfile(initial, 'optic_marksman', {
       inHub: true,
       characterLevel: 12,
-      currencies: { scrip: costLv12.scrip - 1, tape: costLv12.tape, redactions: 3 },
+      currencies: { scrip: costLv12.scrip - 1, tape: 5, redactions: 3 },
     });
     expect(tooPoorScrip.ok).toBe(false);
     expect(tooPoorScrip.reason).toBe('insufficient_funds');
     expect(tooPoorScrip.state).toEqual(initial);
     expect(tooPoorScrip.currencies.scrip).toBe(costLv12.scrip - 1);
 
-    const tooPoorTape = reconfigureChassisProfile(initial, 'optic_marksman', {
-      inHub: true,
-      characterLevel: 12,
-      currencies: { scrip: costLv12.scrip, tape: costLv12.tape - 1, redactions: 3 },
-    });
-    expect(tooPoorTape.ok).toBe(false);
-    expect(tooPoorTape.reason).toBe('insufficient_funds');
-
-    const wallet = { scrip: costLv12.scrip + 40, tape: costLv12.tape + 2, redactions: 5 };
+    const wallet = { scrip: costLv12.scrip + 40, tape: 0, redactions: 5 };
     const equippedGearSnapshot = {
       weapon: 'sonic_pole_cannon',
       chest: 'lead_apron',
@@ -270,9 +261,9 @@ describe('chassisProfiles', () => {
     expect(switched.ok).toBe(true);
     expect(switched.reason).toBeNull();
     expect(switched.state).toEqual({ activeProfileId: 'optic_marksman', reconfigureCount: 1 });
-    expect(switched.currencies).toEqual({ scrip: 40, tape: 2, redactions: 5 });
+    expect(switched.currencies).toEqual({ scrip: 40, tape: 0, redactions: 5 });
     // Input wallet and equipped gear remain untouched
-    expect(wallet).toEqual({ scrip: costLv12.scrip + 40, tape: costLv12.tape + 2, redactions: 5 });
+    expect(wallet).toEqual({ scrip: costLv12.scrip + 40, tape: 0, redactions: 5 });
     expect(equippedGearSnapshot).toEqual({
       weapon: 'sonic_pole_cannon',
       chest: 'lead_apron',

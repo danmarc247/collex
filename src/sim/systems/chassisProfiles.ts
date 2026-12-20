@@ -5,8 +5,8 @@
  * K-04 switches between three reconfigurable chassis profiles at any Outpost Hub without
  * item restrictions or forced unequipping:
  *  - Early game (Lv 1-5): minimal <= 5% stat nudges, free reconfiguration in any Hub.
- *  - Mid game (Lv 6-15): unlocks signature mid-tier perk + modest reconfiguration fee.
- *  - Endgame (Lv 16+): unlocks build-defining keystone + scaled reconfiguration fee.
+ *  - Mid game (Lv 6-15): unlocks signature mid-tier perk; free respec through Lv 10, modest Scrip fee at Lv 11+.
+ *  - Endgame (Lv 16+): unlocks build-defining keystone + scaled Scrip reconfiguration fee.
  */
 
 import { z } from 'zod';
@@ -318,14 +318,8 @@ export function getChassisRespecCost(unitLevel: number): number {
 }
 
 export function computeReconfigureCost(characterLevel: number): ReconfigureCost {
-  const level = normalizeCharacterLevel(characterLevel);
-  if (resolveProfileStage(level) === 'early') {
-    return { scrip: 0, tape: 0, free: true };
-  }
-  const levelsAboveEarly = level - (CHASSIS_MID_STAGE_LEVEL - 1);
-  const scrip = 50 + levelsAboveEarly * 20;
-  const tape = 1 + Math.floor((level - CHASSIS_MID_STAGE_LEVEL) / 4);
-  return { scrip, tape, free: false };
+  const scrip = getChassisRespecCost(characterLevel);
+  return { scrip, tape: 0, free: scrip === 0 };
 }
 
 function normalizeCurrencies(
