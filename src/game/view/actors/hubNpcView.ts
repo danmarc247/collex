@@ -4,8 +4,14 @@
  *
  * Pre-allocates distinct hard sci-fi operator silhouettes for the Named Hub Triad
  * (`pell`, `solis`, `kroll`) and the 3 Ambient Outpost Crew (`sump_sweeper`,
- * `offshift_runner`, `crate_courier`), backed by shared cached `BufferGeometry` and
- * `MeshStandardNodeMaterial` instances (`three/webgpu` only, `?forceWebGL=1` safe).
+ * `offshift_runner`, `crate_courier`), backed by shared cached merged `BufferGeometry`
+ * and `MeshStandardNodeMaterial` instances (`three/webgpu` + `three/tsl` +
+ * `three/addons/utils/BufferGeometryUtils.js`, `?forceWebGL=1` safe).
+ *
+ * Draw-call budget:
+ *  - Each ambient NPC renders in 2 meshes (1 merged opaque silhouette with `castShadow = true`,
+ *    1 merged emissive accent with `castShadow = false`) -> 3 total draw calls incl. shadow pass.
+ *  - Each triad NPC adds 1 merged `!` debrief beacon (`castShadow = false`) -> <= 4 total draw calls.
  *
  * Projects read-only `HubRoutinesSnapshot` and `DebriefBeaconsSnapshot` state into:
  *  - Smooth position and shortest-arc facing orientation per NPC
@@ -15,6 +21,9 @@
  *
  * Zero per-frame mesh, geometry, material, or scene-graph allocations during `sync()`.
  */
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { attribute } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { DebriefBeaconsSnapshot } from '../../../sim/npc/hubProgression';
 import {
@@ -99,64 +108,20 @@ export const HUB_NPC_PROFILES: Readonly<Record<HubRoutineNpcId, HubNpcVisualProf
 });
 
 export type HubNpcSharedMaterialKey =
-  | 'darkJoint'
-  | 'bootSole'
-  | 'pellSuit'
-  | 'pellTrim'
+  | 'silhouette'
   | 'pellAccent'
-  | 'solisSuit'
-  | 'solisCoat'
   | 'solisOptic'
-  | 'krollSuit'
-  | 'krollTrim'
   | 'krollOptic'
-  | 'sweeperSuit'
-  | 'sweeperTank'
   | 'sweeperAccent'
-  | 'runnerSuit'
-  | 'runnerTrim'
   | 'runnerOptic'
-  | 'courierSuit'
-  | 'courierBrace'
-  | 'courierCrate'
   | 'courierHazard';
 
 export interface SharedHubNpcCache {
   readonly materials: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>;
   readonly geometries: {
-    readonly boot: THREE.BufferGeometry;
-    readonly leg: THREE.BufferGeometry;
-    readonly pelvis: THREE.BufferGeometry;
-    readonly torso: THREE.BufferGeometry;
-    readonly arm: THREE.BufferGeometry;
-    readonly head: THREE.BufferGeometry;
-    readonly visorWide: THREE.BufferGeometry;
-    readonly visorSlit: THREE.BufferGeometry;
-    readonly pellChestRig: THREE.BufferGeometry;
-    readonly pellPauldron: THREE.BufferGeometry;
-    readonly pellCargoPack: THREE.BufferGeometry;
-    readonly hipCanister: THREE.BufferGeometry;
-    readonly solisCoatFlap: THREE.BufferGeometry;
-    readonly solisCollar: THREE.BufferGeometry;
-    readonly solisMonocle: THREE.BufferGeometry;
-    readonly solisPrismMast: THREE.BufferGeometry;
-    readonly krollHood: THREE.BufferGeometry;
-    readonly krollChestSlate: THREE.BufferGeometry;
-    readonly krollAntenna: THREE.BufferGeometry;
-    readonly sweeperTank: THREE.BufferGeometry;
-    readonly sweeperShoulder: THREE.BufferGeometry;
-    readonly sweeperPole: THREE.BufferGeometry;
-    readonly sweeperHead: THREE.BufferGeometry;
-    readonly runnerCollar: THREE.BufferGeometry;
-    readonly runnerFin: THREE.BufferGeometry;
-    readonly runnerKnee: THREE.BufferGeometry;
-    readonly runnerSatchel: THREE.BufferGeometry;
-    readonly courierSpine: THREE.BufferGeometry;
-    readonly courierYoke: THREE.BufferGeometry;
-    readonly courierCrate: THREE.BufferGeometry;
-    readonly beaconStem: THREE.BufferGeometry;
-    readonly beaconDot: THREE.BufferGeometry;
-    readonly beaconHalo: THREE.BufferGeometry;
+    readonly silhouettes: Readonly<Record<HubRoutineNpcId, THREE.BufferGeometry>>;
+    readonly accents: Readonly<Record<HubRoutineNpcId, THREE.BufferGeometry>>;
+    readonly beacon: THREE.BufferGeometry;
   };
   readonly uniqueGeometries: ReadonlySet<THREE.BufferGeometry>;
 }
@@ -197,6 +162,45 @@ export interface HubNpcView {
   dispose(): void;
 }
 
+interface PbrPartStyle {
+  readonly color: number;
+  readonly roughness: number;
+  readonly metalness: number;
+}
+
+interface PartPlacement {
+  readonly geo: THREE.BufferGeometry;
+  readonly position: readonly [number, number, number];
+  readonly rotation?: readonly [number, number, number];
+  readonly scale?: readonly [number, number, number];
+  readonly style?: PbrPartStyle;
+}
+
+const PBR_STYLES = {
+  darkJoint: { color: 0x0e1116, roughness: 0.78, metalness: 0.22 },
+  bootSole: { color: 0x15181f, roughness: 0.72, metalness: 0.34 },
+  pellSuit: { color: 0x262a32, roughness: 0.56, metalness: 0.28 },
+  pellTrim: { color: 0x4b5362, roughness: 0.36, metalness: 0.66 },
+  solisSuit: { color: 0x2e343e, roughness: 0.48, metalness: 0.3 },
+  solisCoat: { color: 0x8f98a6, roughness: 0.42, metalness: 0.22 },
+  krollSuit: { color: 0x191b22, roughness: 0.54, metalness: 0.26 },
+  krollTrim: { color: 0x343846, roughness: 0.34, metalness: 0.62 },
+  sweeperSuit: { color: 0x242930, roughness: 0.64, metalness: 0.18 },
+  sweeperTank: { color: 0x3b424d, roughness: 0.42, metalness: 0.58 },
+  runnerSuit: { color: 0x1d2026, roughness: 0.58, metalness: 0.16 },
+  runnerTrim: { color: 0x404652, roughness: 0.4, metalness: 0.45 },
+  courierSuit: { color: 0x282b31, roughness: 0.6, metalness: 0.24 },
+  courierBrace: { color: 0x525761, roughness: 0.34, metalness: 0.72 },
+  courierCrate: { color: 0x363b42, roughness: 0.48, metalness: 0.54 },
+} as const satisfies Record<string, PbrPartStyle>;
+
+const tmpPos = new THREE.Vector3();
+const tmpEuler = new THREE.Euler();
+const tmpQuat = new THREE.Quaternion();
+const tmpScale = new THREE.Vector3();
+const tmpMatrix = new THREE.Matrix4();
+const tmpColor = new THREE.Color();
+
 let sharedCache: SharedHubNpcCache | null = null;
 
 function trackGeo<T extends THREE.BufferGeometry>(set: Set<THREE.BufferGeometry>, name: string, geo: T): T {
@@ -205,9 +209,20 @@ function trackGeo<T extends THREE.BufferGeometry>(set: Set<THREE.BufferGeometry>
   return geo;
 }
 
+function createSilhouetteMaterial(): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial();
+  mat.name = 'hub_npc_mat_silhouette';
+  const vc = attribute('color', 'vec3') as unknown as Node<'vec3'>;
+  const pbr = attribute('pbr', 'vec2') as unknown as Node<'vec2'>;
+  mat.colorNode = vc;
+  mat.roughnessNode = pbr.x as unknown as Node<'float'>;
+  mat.metalnessNode = pbr.y as unknown as Node<'float'>;
+  return mat;
+}
+
 function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>> {
   const mat = (
-    key: HubNpcSharedMaterialKey,
+    key: Exclude<HubNpcSharedMaterialKey, 'silhouette'>,
     params: ConstructorParameters<typeof THREE.MeshStandardNodeMaterial>[0],
   ): THREE.MeshStandardNodeMaterial => {
     const m = new THREE.MeshStandardNodeMaterial(params);
@@ -216,10 +231,7 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
   };
 
   return {
-    darkJoint: mat('darkJoint', { color: 0x0e1116, roughness: 0.78, metalness: 0.22 }),
-    bootSole: mat('bootSole', { color: 0x15181f, roughness: 0.72, metalness: 0.34 }),
-    pellSuit: mat('pellSuit', { color: 0x262a32, roughness: 0.56, metalness: 0.28 }),
-    pellTrim: mat('pellTrim', { color: 0x4b5362, roughness: 0.36, metalness: 0.66 }),
+    silhouette: createSilhouetteMaterial(),
     pellAccent: mat('pellAccent', {
       color: 0x2b1d0d,
       emissive: 0xffb347,
@@ -227,8 +239,6 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       roughness: 0.24,
       metalness: 0.2,
     }),
-    solisSuit: mat('solisSuit', { color: 0x2e343e, roughness: 0.48, metalness: 0.3 }),
-    solisCoat: mat('solisCoat', { color: 0x8f98a6, roughness: 0.42, metalness: 0.22 }),
     solisOptic: mat('solisOptic', {
       color: 0x081a1c,
       emissive: 0x18e0d0,
@@ -236,8 +246,6 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       roughness: 0.14,
       metalness: 0.2,
     }),
-    krollSuit: mat('krollSuit', { color: 0x191b22, roughness: 0.54, metalness: 0.26 }),
-    krollTrim: mat('krollTrim', { color: 0x343846, roughness: 0.34, metalness: 0.62 }),
     krollOptic: mat('krollOptic', {
       color: 0x130b24,
       emissive: 0x7a3cff,
@@ -245,8 +253,6 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       roughness: 0.16,
       metalness: 0.18,
     }),
-    sweeperSuit: mat('sweeperSuit', { color: 0x242930, roughness: 0.64, metalness: 0.18 }),
-    sweeperTank: mat('sweeperTank', { color: 0x3b424d, roughness: 0.42, metalness: 0.58 }),
     sweeperAccent: mat('sweeperAccent', {
       color: 0x11252a,
       emissive: 0x3a94a3,
@@ -254,8 +260,6 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       roughness: 0.28,
       metalness: 0.2,
     }),
-    runnerSuit: mat('runnerSuit', { color: 0x1d2026, roughness: 0.58, metalness: 0.16 }),
-    runnerTrim: mat('runnerTrim', { color: 0x404652, roughness: 0.4, metalness: 0.45 }),
     runnerOptic: mat('runnerOptic', {
       color: 0x24180c,
       emissive: 0xc88f46,
@@ -263,9 +267,6 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       roughness: 0.22,
       metalness: 0.15,
     }),
-    courierSuit: mat('courierSuit', { color: 0x282b31, roughness: 0.6, metalness: 0.24 }),
-    courierBrace: mat('courierBrace', { color: 0x525761, roughness: 0.34, metalness: 0.72 }),
-    courierCrate: mat('courierCrate', { color: 0x363b42, roughness: 0.48, metalness: 0.54 }),
     courierHazard: mat('courierHazard', {
       color: 0xd0861c,
       emissive: 0xd0861c,
@@ -274,6 +275,324 @@ function createSharedMaterials(): Readonly<Record<HubNpcSharedMaterialKey, THREE
       metalness: 0.32,
     }),
   };
+}
+
+function bakePartGeometry(part: PartPlacement): THREE.BufferGeometry {
+  const geo = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
+  const rot = part.rotation ?? [0, 0, 0];
+  const scale = part.scale ?? [1, 1, 1];
+  tmpPos.set(part.position[0], part.position[1], part.position[2]);
+  tmpEuler.set(rot[0], rot[1], rot[2]);
+  tmpQuat.setFromEuler(tmpEuler);
+  tmpScale.set(scale[0], scale[1], scale[2]);
+  tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+  geo.applyMatrix4(tmpMatrix);
+
+  if (part.style) {
+    const count = geo.attributes.position?.count ?? 0;
+    const colors = new Float32Array(count * 3);
+    const pbr = new Float32Array(count * 2);
+    tmpColor.setHex(part.style.color);
+    for (let i = 0; i < count; i++) {
+      const cIdx = i * 3;
+      colors[cIdx] = tmpColor.r;
+      colors[cIdx + 1] = tmpColor.g;
+      colors[cIdx + 2] = tmpColor.b;
+      const pIdx = i * 2;
+      pbr[pIdx] = part.style.roughness;
+      pbr[pIdx + 1] = part.style.metalness;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('pbr', new THREE.BufferAttribute(pbr, 2));
+  }
+
+  return geo;
+}
+
+function mergeBakedParts(parts: readonly PartPlacement[], label: string): THREE.BufferGeometry {
+  const baked = parts.map(bakePartGeometry);
+  try {
+    const merged = mergeGeometries(baked, false);
+    if (!merged) {
+      throw new Error(`hubNpcView: mergeGeometries failed for ${label}`);
+    }
+    merged.computeBoundingBox();
+    merged.computeBoundingSphere();
+    return merged;
+  } finally {
+    for (const g of baked) {
+      g.dispose();
+    }
+  }
+}
+
+interface PrimitiveTemplates {
+  readonly boot: THREE.BufferGeometry;
+  readonly leg: THREE.BufferGeometry;
+  readonly pelvis: THREE.BufferGeometry;
+  readonly torso: THREE.BufferGeometry;
+  readonly arm: THREE.BufferGeometry;
+  readonly head: THREE.BufferGeometry;
+  readonly visorWide: THREE.BufferGeometry;
+  readonly visorSlit: THREE.BufferGeometry;
+  readonly pellChestRig: THREE.BufferGeometry;
+  readonly pellPauldron: THREE.BufferGeometry;
+  readonly pellCargoPack: THREE.BufferGeometry;
+  readonly hipCanister: THREE.BufferGeometry;
+  readonly solisCoatFlap: THREE.BufferGeometry;
+  readonly solisCollar: THREE.BufferGeometry;
+  readonly solisMonocle: THREE.BufferGeometry;
+  readonly solisPrismMast: THREE.BufferGeometry;
+  readonly krollHood: THREE.BufferGeometry;
+  readonly krollChestSlate: THREE.BufferGeometry;
+  readonly krollAntenna: THREE.BufferGeometry;
+  readonly sweeperTank: THREE.BufferGeometry;
+  readonly sweeperShoulder: THREE.BufferGeometry;
+  readonly sweeperPole: THREE.BufferGeometry;
+  readonly sweeperHead: THREE.BufferGeometry;
+  readonly runnerCollar: THREE.BufferGeometry;
+  readonly runnerFin: THREE.BufferGeometry;
+  readonly runnerKnee: THREE.BufferGeometry;
+  readonly runnerSatchel: THREE.BufferGeometry;
+  readonly courierSpine: THREE.BufferGeometry;
+  readonly courierYoke: THREE.BufferGeometry;
+  readonly courierCrate: THREE.BufferGeometry;
+  readonly beaconStem: THREE.BufferGeometry;
+  readonly beaconDot: THREE.BufferGeometry;
+  readonly beaconHalo: THREE.BufferGeometry;
+}
+
+function createPrimitiveTemplates(): PrimitiveTemplates {
+  return {
+    boot: new THREE.BoxGeometry(0.12, 0.11, 0.22),
+    leg: new THREE.CylinderGeometry(0.068, 0.056, 0.64, 8),
+    pelvis: new THREE.BoxGeometry(0.3, 0.14, 0.2),
+    torso: new THREE.CylinderGeometry(0.175, 0.145, 0.52, 8),
+    arm: new THREE.CylinderGeometry(0.054, 0.044, 0.5, 6),
+    head: new THREE.OctahedronGeometry(0.15, 1),
+    visorWide: new THREE.BoxGeometry(0.22, 0.055, 0.09),
+    visorSlit: new THREE.BoxGeometry(0.18, 0.036, 0.085),
+    pellChestRig: new THREE.BoxGeometry(0.4, 0.32, 0.26),
+    pellPauldron: new THREE.BoxGeometry(0.19, 0.16, 0.24),
+    pellCargoPack: new THREE.BoxGeometry(0.32, 0.38, 0.18),
+    hipCanister: new THREE.CylinderGeometry(0.05, 0.05, 0.18, 8),
+    solisCoatFlap: new THREE.BoxGeometry(0.32, 0.36, 0.06),
+    solisCollar: new THREE.CylinderGeometry(0.18, 0.22, 0.1, 8),
+    solisMonocle: new THREE.CylinderGeometry(0.042, 0.042, 0.08, 8),
+    solisPrismMast: new THREE.CylinderGeometry(0.025, 0.032, 0.34, 6),
+    krollHood: new THREE.ConeGeometry(0.21, 0.3, 6),
+    krollChestSlate: new THREE.BoxGeometry(0.26, 0.22, 0.08),
+    krollAntenna: new THREE.CylinderGeometry(0.012, 0.018, 0.44, 6),
+    sweeperTank: new THREE.CylinderGeometry(0.11, 0.11, 0.42, 10),
+    sweeperShoulder: new THREE.BoxGeometry(0.14, 0.1, 0.18),
+    sweeperPole: new THREE.CylinderGeometry(0.018, 0.018, 1.32, 6),
+    sweeperHead: new THREE.BoxGeometry(0.36, 0.06, 0.11),
+    runnerCollar: new THREE.CylinderGeometry(0.14, 0.17, 0.08, 8),
+    runnerFin: new THREE.BoxGeometry(0.08, 0.16, 0.18),
+    runnerKnee: new THREE.BoxGeometry(0.09, 0.11, 0.11),
+    runnerSatchel: new THREE.BoxGeometry(0.2, 0.24, 0.1),
+    courierSpine: new THREE.BoxGeometry(0.16, 0.48, 0.14),
+    courierYoke: new THREE.BoxGeometry(0.48, 0.09, 0.18),
+    courierCrate: new THREE.BoxGeometry(0.34, 0.24, 0.26),
+    beaconStem: new THREE.OctahedronGeometry(0.11, 0),
+    beaconDot: new THREE.OctahedronGeometry(0.06, 0),
+    beaconHalo: new THREE.RingGeometry(0.17, 0.21, 4),
+  };
+}
+
+function buildRolePartLists(
+  id: HubRoutineNpcId,
+  t: PrimitiveTemplates,
+): { opaque: PartPlacement[]; accent: PartPlacement[] } {
+  const suitStyle =
+    id === 'pell'
+      ? PBR_STYLES.pellSuit
+      : id === 'solis'
+        ? PBR_STYLES.solisSuit
+        : id === 'kroll'
+          ? PBR_STYLES.krollSuit
+          : id === 'sump_sweeper'
+            ? PBR_STYLES.sweeperSuit
+            : id === 'offshift_runner'
+              ? PBR_STYLES.runnerSuit
+              : PBR_STYLES.courierSuit;
+
+  const trimStyle =
+    id === 'pell'
+      ? PBR_STYLES.pellTrim
+      : id === 'solis'
+        ? PBR_STYLES.solisCoat
+        : id === 'kroll'
+          ? PBR_STYLES.krollTrim
+          : id === 'sump_sweeper'
+            ? PBR_STYLES.sweeperTank
+            : id === 'offshift_runner'
+              ? PBR_STYLES.runnerTrim
+              : PBR_STYLES.courierBrace;
+
+  const opaque: PartPlacement[] = [
+    { geo: t.boot, position: [-0.11, 0.055, 0.02], style: PBR_STYLES.bootSole },
+    { geo: t.boot, position: [0.11, 0.055, 0.02], style: PBR_STYLES.bootSole },
+    { geo: t.leg, position: [-0.11, 0.42, 0], style: PBR_STYLES.darkJoint },
+    { geo: t.leg, position: [0.11, 0.42, 0], style: PBR_STYLES.darkJoint },
+    { geo: t.pelvis, position: [0, 0.79, 0], style: trimStyle },
+    { geo: t.torso, position: [0, 1.11, 0], style: suitStyle },
+    { geo: t.head, position: [0, 1.56, 0], style: trimStyle },
+  ];
+
+  if (id === 'crate_courier') {
+    opaque.push(
+      { geo: t.arm, position: [-0.26, 1.1, 0.14], rotation: [-0.95, 0, 0.08], style: PBR_STYLES.darkJoint },
+      { geo: t.arm, position: [0.26, 1.1, 0.14], rotation: [-0.95, 0, -0.08], style: PBR_STYLES.darkJoint },
+    );
+  } else if (id === 'sump_sweeper') {
+    opaque.push(
+      { geo: t.arm, position: [-0.26, 1.09, 0.03], rotation: [-0.2, 0, 0.08], style: PBR_STYLES.darkJoint },
+      { geo: t.arm, position: [0.26, 1.08, 0.12], rotation: [-0.75, 0, -0.1], style: PBR_STYLES.darkJoint },
+    );
+  } else {
+    opaque.push(
+      { geo: t.arm, position: [-0.26, 1.09, 0], rotation: [0, 0, 0.09], style: PBR_STYLES.darkJoint },
+      { geo: t.arm, position: [0.26, 1.09, 0], rotation: [0, 0, -0.09], style: PBR_STYLES.darkJoint },
+    );
+  }
+
+  const accent: PartPlacement[] = [];
+
+  switch (id) {
+    case 'pell': {
+      opaque.push(
+        { geo: t.pellChestRig, position: [0, 1.16, 0.04], style: PBR_STYLES.pellTrim },
+        {
+          geo: t.pellPauldron,
+          position: [-0.28, 1.35, 0],
+          rotation: [0, 0, 0.14],
+          style: PBR_STYLES.pellTrim,
+        },
+        {
+          geo: t.pellPauldron,
+          position: [0.28, 1.35, 0],
+          rotation: [0, 0, -0.14],
+          style: PBR_STYLES.pellTrim,
+        },
+        { geo: t.pellCargoPack, position: [0, 1.15, -0.18], style: PBR_STYLES.pellSuit },
+        { geo: t.hipCanister, position: [0.2, 0.78, 0.04], style: PBR_STYLES.pellTrim },
+      );
+      accent.push(
+        { geo: t.visorWide, position: [0, 1.56, 0.12] },
+        { geo: t.visorSlit, position: [0, 1.21, 0.18], scale: [1.2, 0.9, 0.4] },
+        { geo: t.hipCanister, position: [-0.2, 0.78, 0.04] },
+      );
+      break;
+    }
+    case 'solis': {
+      opaque.push(
+        { geo: t.solisCollar, position: [0, 1.39, 0], style: PBR_STYLES.solisCoat },
+        {
+          geo: t.solisCoatFlap,
+          position: [0, 0.68, -0.13],
+          rotation: [0.08, 0, 0],
+          style: PBR_STYLES.solisCoat,
+        },
+        {
+          geo: t.solisPrismMast,
+          position: [-0.14, 1.54, -0.14],
+          rotation: [0, 0, 0.08],
+          style: PBR_STYLES.solisCoat,
+        },
+      );
+      accent.push(
+        { geo: t.visorSlit, position: [0, 1.56, 0.12] },
+        { geo: t.solisMonocle, position: [0.075, 1.59, 0.14], rotation: [Math.PI / 2, 0, 0] },
+        { geo: t.beaconDot, position: [-0.15, 1.74, -0.14], scale: [0.85, 0.85, 0.85] },
+      );
+      break;
+    }
+    case 'kroll': {
+      opaque.push(
+        {
+          geo: t.krollHood,
+          position: [0, 1.66, -0.02],
+          rotation: [-0.14, 0, 0],
+          style: PBR_STYLES.krollSuit,
+        },
+        { geo: t.krollChestSlate, position: [0, 1.15, 0.13], style: PBR_STYLES.krollTrim },
+        {
+          geo: t.krollAntenna,
+          position: [-0.12, 1.56, -0.16],
+          rotation: [-0.1, 0, 0.08],
+          style: PBR_STYLES.krollTrim,
+        },
+        {
+          geo: t.krollAntenna,
+          position: [0.12, 1.56, -0.16],
+          rotation: [-0.1, 0, -0.08],
+          style: PBR_STYLES.krollTrim,
+        },
+      );
+      accent.push(
+        { geo: t.visorSlit, position: [0, 1.55, 0.12], scale: [0.9, 1, 1] },
+        { geo: t.visorSlit, position: [0, 1.15, 0.175], scale: [0.9, 1.5, 0.25] },
+      );
+      break;
+    }
+    case 'sump_sweeper': {
+      opaque.push(
+        { geo: t.sweeperTank, position: [0, 1.16, -0.18], style: PBR_STYLES.sweeperTank },
+        { geo: t.sweeperShoulder, position: [0.25, 1.32, 0], style: PBR_STYLES.sweeperTank },
+        {
+          geo: t.sweeperPole,
+          position: [0.26, 0.68, 0.34],
+          rotation: [0.42, 0, -0.1],
+          style: PBR_STYLES.sweeperTank,
+        },
+      );
+      accent.push(
+        { geo: t.visorSlit, position: [0, 1.55, 0.12], scale: [0.85, 0.9, 1] },
+        { geo: t.sweeperShoulder, position: [-0.25, 1.32, 0] },
+        { geo: t.sweeperHead, position: [0.29, 0.06, 0.62], rotation: [0, 0.15, 0] },
+      );
+      break;
+    }
+    case 'offshift_runner': {
+      opaque.push(
+        { geo: t.runnerCollar, position: [0, 1.39, 0.01], style: PBR_STYLES.runnerTrim },
+        {
+          geo: t.runnerFin,
+          position: [-0.22, 1.32, -0.04],
+          rotation: [0, 0, 0.24],
+          style: PBR_STYLES.runnerTrim,
+        },
+        {
+          geo: t.runnerFin,
+          position: [0.22, 1.32, -0.04],
+          rotation: [0, 0, -0.24],
+          style: PBR_STYLES.runnerTrim,
+        },
+        { geo: t.runnerKnee, position: [-0.11, 0.44, 0.06], style: PBR_STYLES.runnerTrim },
+        { geo: t.runnerKnee, position: [0.11, 0.44, 0.06], style: PBR_STYLES.runnerTrim },
+      );
+      accent.push(
+        { geo: t.visorSlit, position: [0, 1.56, 0.12], scale: [0.85, 0.85, 1] },
+        { geo: t.runnerSatchel, position: [-0.17, 0.86, -0.1], rotation: [0, 0, 0.1] },
+      );
+      break;
+    }
+    case 'crate_courier': {
+      opaque.push(
+        { geo: t.courierSpine, position: [0, 1.15, -0.17], style: PBR_STYLES.courierBrace },
+        { geo: t.courierCrate, position: [0, 0.98, 0.31], style: PBR_STYLES.courierCrate },
+      );
+      accent.push(
+        { geo: t.visorWide, position: [0, 1.56, 0.12], scale: [0.95, 0.9, 1] },
+        { geo: t.courierYoke, position: [0, 1.38, -0.06] },
+        { geo: t.visorSlit, position: [0, 0.98, 0.445], scale: [1.6, 1.1, 0.2] },
+      );
+      break;
+    }
+  }
+
+  return { opaque, accent };
 }
 
 /**
@@ -285,100 +604,52 @@ export function getSharedHubNpcCache(): SharedHubNpcCache {
 
   const uniqueGeometries = new Set<THREE.BufferGeometry>();
   const materials = createSharedMaterials();
+  const templates = createPrimitiveTemplates();
 
-  const geometries: SharedHubNpcCache['geometries'] = {
-    boot: trackGeo(uniqueGeometries, 'hub_npc_boot', new THREE.BoxGeometry(0.12, 0.11, 0.22)),
-    leg: trackGeo(uniqueGeometries, 'hub_npc_leg', new THREE.CylinderGeometry(0.068, 0.056, 0.64, 8)),
-    pelvis: trackGeo(uniqueGeometries, 'hub_npc_pelvis', new THREE.BoxGeometry(0.3, 0.14, 0.2)),
-    torso: trackGeo(uniqueGeometries, 'hub_npc_torso', new THREE.CylinderGeometry(0.175, 0.145, 0.52, 8)),
-    arm: trackGeo(uniqueGeometries, 'hub_npc_arm', new THREE.CylinderGeometry(0.054, 0.044, 0.5, 6)),
-    head: trackGeo(uniqueGeometries, 'hub_npc_head', new THREE.OctahedronGeometry(0.15, 1)),
-    visorWide: trackGeo(uniqueGeometries, 'hub_npc_visor_wide', new THREE.BoxGeometry(0.22, 0.055, 0.09)),
-    visorSlit: trackGeo(uniqueGeometries, 'hub_npc_visor_slit', new THREE.BoxGeometry(0.18, 0.036, 0.085)),
+  const silhouettes = {} as Record<HubRoutineNpcId, THREE.BufferGeometry>;
+  const accents = {} as Record<HubRoutineNpcId, THREE.BufferGeometry>;
 
-    // Pell (Quartermaster)
-    pellChestRig: trackGeo(uniqueGeometries, 'hub_pell_chest_rig', new THREE.BoxGeometry(0.4, 0.32, 0.26)),
-    pellPauldron: trackGeo(uniqueGeometries, 'hub_pell_pauldron', new THREE.BoxGeometry(0.19, 0.16, 0.24)),
-    pellCargoPack: trackGeo(uniqueGeometries, 'hub_pell_cargo_pack', new THREE.BoxGeometry(0.32, 0.38, 0.18)),
-    hipCanister: trackGeo(
-      uniqueGeometries,
-      'hub_pell_hip_canister',
-      new THREE.CylinderGeometry(0.05, 0.05, 0.18, 8),
-    ),
+  let beacon: THREE.BufferGeometry;
+  try {
+    for (const id of HUB_ROUTINE_NPC_IDS) {
+      const { opaque, accent } = buildRolePartLists(id, templates);
+      silhouettes[id] = trackGeo(
+        uniqueGeometries,
+        `hub_npc_silhouette_geo_${id}`,
+        mergeBakedParts(opaque, `${id}_silhouette`),
+      );
+      accents[id] = trackGeo(
+        uniqueGeometries,
+        `hub_npc_accent_geo_${id}`,
+        mergeBakedParts(accent, `${id}_accent`),
+      );
+    }
 
-    // Solis (Optics & Calibration)
-    solisCoatFlap: trackGeo(uniqueGeometries, 'hub_solis_coat_flap', new THREE.BoxGeometry(0.32, 0.36, 0.06)),
-    solisCollar: trackGeo(
+    beacon = trackGeo(
       uniqueGeometries,
-      'hub_solis_collar',
-      new THREE.CylinderGeometry(0.18, 0.22, 0.1, 8),
-    ),
-    solisMonocle: trackGeo(
-      uniqueGeometries,
-      'hub_solis_monocle',
-      new THREE.CylinderGeometry(0.042, 0.042, 0.08, 8),
-    ),
-    solisPrismMast: trackGeo(
-      uniqueGeometries,
-      'hub_solis_prism_mast',
-      new THREE.CylinderGeometry(0.025, 0.032, 0.34, 6),
-    ),
-
-    // Kroll (Telemetry Archivist)
-    krollHood: trackGeo(uniqueGeometries, 'hub_kroll_hood', new THREE.ConeGeometry(0.21, 0.3, 6)),
-    krollChestSlate: trackGeo(
-      uniqueGeometries,
-      'hub_kroll_chest_slate',
-      new THREE.BoxGeometry(0.26, 0.22, 0.08),
-    ),
-    krollAntenna: trackGeo(
-      uniqueGeometries,
-      'hub_kroll_antenna',
-      new THREE.CylinderGeometry(0.012, 0.018, 0.44, 6),
-    ),
-
-    // Ambient: Sump-Deck Sweeper
-    sweeperTank: trackGeo(
-      uniqueGeometries,
-      'hub_sweeper_tank',
-      new THREE.CylinderGeometry(0.11, 0.11, 0.42, 10),
-    ),
-    sweeperShoulder: trackGeo(
-      uniqueGeometries,
-      'hub_sweeper_shoulder',
-      new THREE.BoxGeometry(0.14, 0.1, 0.18),
-    ),
-    sweeperPole: trackGeo(
-      uniqueGeometries,
-      'hub_sweeper_pole',
-      new THREE.CylinderGeometry(0.018, 0.018, 1.32, 6),
-    ),
-    sweeperHead: trackGeo(uniqueGeometries, 'hub_sweeper_head', new THREE.BoxGeometry(0.36, 0.06, 0.11)),
-
-    // Ambient: Off-Shift Runner
-    runnerCollar: trackGeo(
-      uniqueGeometries,
-      'hub_runner_collar',
-      new THREE.CylinderGeometry(0.14, 0.17, 0.08, 8),
-    ),
-    runnerFin: trackGeo(uniqueGeometries, 'hub_runner_fin', new THREE.BoxGeometry(0.08, 0.16, 0.18)),
-    runnerKnee: trackGeo(uniqueGeometries, 'hub_runner_knee', new THREE.BoxGeometry(0.09, 0.11, 0.11)),
-    runnerSatchel: trackGeo(uniqueGeometries, 'hub_runner_satchel', new THREE.BoxGeometry(0.2, 0.24, 0.1)),
-
-    // Ambient: Crate Courier
-    courierSpine: trackGeo(uniqueGeometries, 'hub_courier_spine', new THREE.BoxGeometry(0.16, 0.48, 0.14)),
-    courierYoke: trackGeo(uniqueGeometries, 'hub_courier_yoke', new THREE.BoxGeometry(0.48, 0.09, 0.18)),
-    courierCrate: trackGeo(uniqueGeometries, 'hub_courier_crate', new THREE.BoxGeometry(0.34, 0.24, 0.26)),
-
-    // Diegetic overhead `!` beacon diamond
-    beaconStem: trackGeo(uniqueGeometries, 'hub_beacon_stem', new THREE.OctahedronGeometry(0.11, 0)),
-    beaconDot: trackGeo(uniqueGeometries, 'hub_beacon_dot', new THREE.OctahedronGeometry(0.06, 0)),
-    beaconHalo: trackGeo(uniqueGeometries, 'hub_beacon_halo', new THREE.RingGeometry(0.17, 0.21, 4)),
-  };
+      'hub_npc_beacon_geo',
+      mergeBakedParts(
+        [
+          { geo: templates.beaconStem, position: [0, 0.1, 0], scale: [0.72, 1.85, 0.72] },
+          { geo: templates.beaconDot, position: [0, -0.2, 0] },
+          { geo: templates.beaconHalo, position: [0, -0.02, 0], rotation: [Math.PI / 2, Math.PI / 4, 0] },
+        ],
+        'hub_beacon',
+      ),
+    );
+  } finally {
+    for (const templateGeo of Object.values(templates)) {
+      (templateGeo as THREE.BufferGeometry).dispose();
+    }
+  }
 
   sharedCache = {
     materials,
-    geometries,
+    geometries: {
+      silhouettes,
+      accents,
+      beacon,
+    },
     uniqueGeometries,
   };
   return sharedCache;
@@ -400,234 +671,32 @@ function makeMesh(
   name: string,
   geometry: THREE.BufferGeometry,
   material: THREE.Material,
-  position: readonly [number, number, number],
-  rotation: readonly [number, number, number] = [0, 0, 0],
-  scale: readonly [number, number, number] = [1, 1, 1],
-  castShadow = true,
+  castShadow: boolean,
 ): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
-  mesh.position.set(position[0], position[1], position[2]);
-  mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
-  mesh.scale.set(scale[0], scale[1], scale[2]);
   mesh.castShadow = castShadow;
   mesh.receiveShadow = false;
   return mesh;
 }
 
-function attachRoleSilhouette(
+function accentMaterialFor(
   id: HubRoutineNpcId,
-  bodyGroup: THREE.Group,
-  equipmentGroup: THREE.Group,
-  cache: SharedHubNpcCache,
-): void {
-  const geos = cache.geometries;
-  const mats = cache.materials;
-
-  const suitMat =
-    id === 'pell'
-      ? mats.pellSuit
-      : id === 'solis'
-        ? mats.solisSuit
-        : id === 'kroll'
-          ? mats.krollSuit
-          : id === 'sump_sweeper'
-            ? mats.sweeperSuit
-            : id === 'offshift_runner'
-              ? mats.runnerSuit
-              : mats.courierSuit;
-
-  const trimMat =
-    id === 'pell'
-      ? mats.pellTrim
-      : id === 'solis'
-        ? mats.solisCoat
-        : id === 'kroll'
-          ? mats.krollTrim
-          : id === 'sump_sweeper'
-            ? mats.sweeperTank
-            : id === 'offshift_runner'
-              ? mats.runnerTrim
-              : mats.courierBrace;
-
-  // Base humanoid chassis (grounded at y = 0)
-  bodyGroup.add(
-    makeMesh(`${id}_boot_l`, geos.boot, mats.bootSole, [-0.11, 0.055, 0.02]),
-    makeMesh(`${id}_boot_r`, geos.boot, mats.bootSole, [0.11, 0.055, 0.02]),
-    makeMesh(`${id}_leg_l`, geos.leg, mats.darkJoint, [-0.11, 0.42, 0]),
-    makeMesh(`${id}_leg_r`, geos.leg, mats.darkJoint, [0.11, 0.42, 0]),
-    makeMesh(`${id}_pelvis`, geos.pelvis, trimMat, [0, 0.79, 0]),
-    makeMesh(`${id}_torso`, geos.torso, suitMat, [0, 1.11, 0]),
-    makeMesh(`${id}_head`, geos.head, trimMat, [0, 1.56, 0]),
-  );
-
-  if (id === 'crate_courier') {
-    // Forward-braced arms cradling the supply crate
-    bodyGroup.add(
-      makeMesh(`${id}_arm_l`, geos.arm, mats.darkJoint, [-0.26, 1.1, 0.14], [-0.95, 0, 0.08]),
-      makeMesh(`${id}_arm_r`, geos.arm, mats.darkJoint, [0.26, 1.1, 0.14], [-0.95, 0, -0.08]),
-    );
-  } else if (id === 'sump_sweeper') {
-    bodyGroup.add(
-      makeMesh(`${id}_arm_l`, geos.arm, mats.darkJoint, [-0.26, 1.09, 0.03], [-0.2, 0, 0.08]),
-      makeMesh(`${id}_arm_r`, geos.arm, mats.darkJoint, [0.26, 1.08, 0.12], [-0.75, 0, -0.1]),
-    );
-  } else {
-    bodyGroup.add(
-      makeMesh(`${id}_arm_l`, geos.arm, mats.darkJoint, [-0.26, 1.09, 0], [0, 0, 0.09]),
-      makeMesh(`${id}_arm_r`, geos.arm, mats.darkJoint, [0.26, 1.09, 0], [0, 0, -0.09]),
-    );
-  }
-
+  mats: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>,
+): THREE.MeshStandardNodeMaterial {
   switch (id) {
-    case 'pell': {
-      equipmentGroup.add(
-        makeMesh('pell_visor', geos.visorWide, mats.pellAccent, [0, 1.56, 0.12], [0, 0, 0], [1, 1, 1], false),
-        makeMesh('pell_chest_rig', geos.pellChestRig, mats.pellTrim, [0, 1.16, 0.04]),
-        makeMesh(
-          'pell_chest_strip',
-          geos.visorSlit,
-          mats.pellAccent,
-          [0, 1.21, 0.18],
-          [0, 0, 0],
-          [1.2, 0.9, 0.4],
-          false,
-        ),
-        makeMesh('pell_pauldron_l', geos.pellPauldron, mats.pellTrim, [-0.28, 1.35, 0], [0, 0, 0.14]),
-        makeMesh('pell_pauldron_r', geos.pellPauldron, mats.pellTrim, [0.28, 1.35, 0], [0, 0, -0.14]),
-        makeMesh('pell_cargo_pack', geos.pellCargoPack, mats.pellSuit, [0, 1.15, -0.18]),
-        makeMesh('pell_hip_canister_l', geos.hipCanister, mats.pellAccent, [-0.2, 0.78, 0.04]),
-        makeMesh('pell_hip_canister_r', geos.hipCanister, mats.pellTrim, [0.2, 0.78, 0.04]),
-      );
-      break;
-    }
-    case 'solis': {
-      equipmentGroup.add(
-        makeMesh(
-          'solis_visor',
-          geos.visorSlit,
-          mats.solisOptic,
-          [0, 1.56, 0.12],
-          [0, 0, 0],
-          [1, 1, 1],
-          false,
-        ),
-        makeMesh(
-          'solis_monocle',
-          geos.solisMonocle,
-          mats.solisOptic,
-          [0.075, 1.59, 0.14],
-          [Math.PI / 2, 0, 0],
-          [1, 1, 1],
-          false,
-        ),
-        makeMesh('solis_collar', geos.solisCollar, mats.solisCoat, [0, 1.39, 0]),
-        makeMesh('solis_coat_back', geos.solisCoatFlap, mats.solisCoat, [0, 0.68, -0.13], [0.08, 0, 0]),
-        makeMesh('solis_prism_mast', geos.solisPrismMast, mats.solisCoat, [-0.14, 1.54, -0.14], [0, 0, 0.08]),
-        makeMesh(
-          'solis_prism_beacon',
-          geos.beaconDot,
-          mats.solisOptic,
-          [-0.15, 1.74, -0.14],
-          [0, 0, 0],
-          [0.85, 0.85, 0.85],
-          false,
-        ),
-      );
-      break;
-    }
-    case 'kroll': {
-      equipmentGroup.add(
-        makeMesh(
-          'kroll_visor',
-          geos.visorSlit,
-          mats.krollOptic,
-          [0, 1.55, 0.12],
-          [0, 0, 0],
-          [0.9, 1, 1],
-          false,
-        ),
-        makeMesh('kroll_hood', geos.krollHood, mats.krollSuit, [0, 1.66, -0.02], [-0.14, 0, 0]),
-        makeMesh('kroll_chest_slate', geos.krollChestSlate, mats.krollTrim, [0, 1.15, 0.13]),
-        makeMesh(
-          'kroll_slate_screen',
-          geos.visorSlit,
-          mats.krollOptic,
-          [0, 1.15, 0.175],
-          [0, 0, 0],
-          [0.9, 1.5, 0.25],
-          false,
-        ),
-        makeMesh('kroll_antenna_l', geos.krollAntenna, mats.krollTrim, [-0.12, 1.56, -0.16], [-0.1, 0, 0.08]),
-        makeMesh('kroll_antenna_r', geos.krollAntenna, mats.krollTrim, [0.12, 1.56, -0.16], [-0.1, 0, -0.08]),
-      );
-      break;
-    }
-    case 'sump_sweeper': {
-      equipmentGroup.add(
-        makeMesh(
-          'sweeper_visor',
-          geos.visorSlit,
-          mats.sweeperAccent,
-          [0, 1.55, 0.12],
-          [0, 0, 0],
-          [0.85, 0.9, 1],
-          false,
-        ),
-        makeMesh('sweeper_tank', geos.sweeperTank, mats.sweeperTank, [0, 1.16, -0.18]),
-        makeMesh('sweeper_shoulder_l', geos.sweeperShoulder, mats.sweeperAccent, [-0.25, 1.32, 0]),
-        makeMesh('sweeper_shoulder_r', geos.sweeperShoulder, mats.sweeperTank, [0.25, 1.32, 0]),
-        makeMesh('sweeper_pole', geos.sweeperPole, mats.sweeperTank, [0.26, 0.68, 0.34], [0.42, 0, -0.1]),
-        makeMesh('sweeper_head', geos.sweeperHead, mats.sweeperAccent, [0.29, 0.06, 0.62], [0, 0.15, 0]),
-      );
-      break;
-    }
-    case 'offshift_runner': {
-      equipmentGroup.add(
-        makeMesh(
-          'runner_visor',
-          geos.visorSlit,
-          mats.runnerOptic,
-          [0, 1.56, 0.12],
-          [0, 0, 0],
-          [0.85, 0.85, 1],
-          false,
-        ),
-        makeMesh('runner_collar', geos.runnerCollar, mats.runnerTrim, [0, 1.39, 0.01]),
-        makeMesh('runner_fin_l', geos.runnerFin, mats.runnerTrim, [-0.22, 1.32, -0.04], [0, 0, 0.24]),
-        makeMesh('runner_fin_r', geos.runnerFin, mats.runnerTrim, [0.22, 1.32, -0.04], [0, 0, -0.24]),
-        makeMesh('runner_knee_l', geos.runnerKnee, mats.runnerTrim, [-0.11, 0.44, 0.06]),
-        makeMesh('runner_knee_r', geos.runnerKnee, mats.runnerTrim, [0.11, 0.44, 0.06]),
-        makeMesh('runner_satchel', geos.runnerSatchel, mats.runnerOptic, [-0.17, 0.86, -0.1], [0, 0, 0.1]),
-      );
-      break;
-    }
-    case 'crate_courier': {
-      equipmentGroup.add(
-        makeMesh(
-          'courier_visor',
-          geos.visorWide,
-          mats.courierHazard,
-          [0, 1.56, 0.12],
-          [0, 0, 0],
-          [0.95, 0.9, 1],
-          false,
-        ),
-        makeMesh('courier_spine', geos.courierSpine, mats.courierBrace, [0, 1.15, -0.17]),
-        makeMesh('courier_yoke', geos.courierYoke, mats.courierHazard, [0, 1.38, -0.06]),
-        makeMesh('courier_crate', geos.courierCrate, mats.courierCrate, [0, 0.98, 0.31]),
-        makeMesh(
-          'courier_crate_band',
-          geos.visorSlit,
-          mats.courierHazard,
-          [0, 0.98, 0.445],
-          [0, 0, 0],
-          [1.6, 1.1, 0.2],
-          false,
-        ),
-      );
-      break;
-    }
+    case 'pell':
+      return mats.pellAccent;
+    case 'solis':
+      return mats.solisOptic;
+    case 'kroll':
+      return mats.krollOptic;
+    case 'sump_sweeper':
+      return mats.sweeperAccent;
+    case 'offshift_runner':
+      return mats.runnerOptic;
+    case 'crate_courier':
+      return mats.courierHazard;
   }
 }
 
@@ -641,10 +710,24 @@ function createNpcSlot(id: HubRoutineNpcId, cache: SharedHubNpcCache): HubNpcRun
   bodyGroup.name = `hub_npc_body_${id}`;
   bodyGroup.scale.set(profile.bodyScale[0], profile.bodyScale[1], profile.bodyScale[2]);
 
+  const silhouetteMesh = makeMesh(
+    `${id}_silhouette`,
+    cache.geometries.silhouettes[id],
+    cache.materials.silhouette,
+    true,
+  );
+  bodyGroup.add(silhouetteMesh);
+
   const equipmentGroup = new THREE.Group();
   equipmentGroup.name = `hub_npc_equipment_${id}`;
+  const accentMesh = makeMesh(
+    `${id}_accent`,
+    cache.geometries.accents[id],
+    accentMaterialFor(id, cache.materials),
+    false,
+  );
+  equipmentGroup.add(accentMesh);
 
-  attachRoleSilhouette(id, bodyGroup, equipmentGroup, cache);
   bodyGroup.add(equipmentGroup);
   root.add(bodyGroup);
 
@@ -669,35 +752,11 @@ function createNpcSlot(id: HubRoutineNpcId, cache: SharedHubNpcCache): HubNpcRun
     beaconGroup.position.set(0, BEACON_BASE_Y, 0);
     beaconGroup.visible = false;
 
-    beaconDiamond = makeMesh(
-      `hub_npc_beacon_stem_${id}`,
-      cache.geometries.beaconStem,
-      beaconMat,
-      [0, 0.1, 0],
-      [0, 0, 0],
-      [0.72, 1.85, 0.72],
-      false,
-    );
-    beaconDot = makeMesh(
-      `hub_npc_beacon_dot_${id}`,
-      cache.geometries.beaconDot,
-      beaconMat,
-      [0, -0.2, 0],
-      [0, 0, 0],
-      [1, 1, 1],
-      false,
-    );
-    const beaconHalo = makeMesh(
-      `hub_npc_beacon_halo_${id}`,
-      cache.geometries.beaconHalo,
-      beaconMat,
-      [0, -0.02, 0],
-      [Math.PI / 2, Math.PI / 4, 0],
-      [1, 1, 1],
-      false,
-    );
+    const beaconMesh = makeMesh(`hub_npc_beacon_mesh_${id}`, cache.geometries.beacon, beaconMat, false);
+    beaconDiamond = beaconMesh;
+    beaconDot = beaconMesh;
 
-    beaconGroup.add(beaconDiamond, beaconDot, beaconHalo);
+    beaconGroup.add(beaconMesh);
     root.add(beaconGroup);
   }
 

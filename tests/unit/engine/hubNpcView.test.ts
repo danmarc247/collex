@@ -21,7 +21,6 @@ import {
   AMBIENT_CREW_IDS,
   createHubRoutinesSim,
   HUB_TRIAD_IDS,
-  type HubRoutineNpcId,
   type HubRoutinesSnapshot,
   snapshotHubRoutines,
   stepHubRoutines,
@@ -47,8 +46,10 @@ describe('hubNpcView — three/webgpu-only import & architecture hygiene', () =>
       .filter((l) => l.startsWith('import ') || (l.startsWith('export ') && l.includes(' from ')));
 
     const threeImports = importLines.filter((l) => /['"]three/.test(l));
-    expect(threeImports).toHaveLength(1);
-    expect(threeImports[0]).toMatch(/from ['"]three\/webgpu['"]/);
+    expect(threeImports.length).toBeGreaterThanOrEqual(1);
+    for (const imp of threeImports) {
+      expect(imp).toMatch(/from ['"]three\/(webgpu|tsl|addons\/[^'"]+)['"]/);
+    }
 
     expect(codeWithoutComments).not.toMatch(/from ['"]three['"]/);
     expect(codeWithoutComments).not.toMatch(/WebGLRenderer/);
@@ -72,7 +73,7 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     expect(view.slots.map((s) => s.id)).toEqual([...HUB_NPC_IDS]);
 
     const cache = getSharedHubNpcCache();
-    const equipmentMeshNames = new Map<HubRoutineNpcId, string[]>();
+    const silhouetteVertexCounts = new Set<number>();
 
     for (const id of HUB_TRIAD_IDS) {
       const slot = view.getSlot(id);
@@ -97,14 +98,15 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     }
 
     for (const slot of view.slots) {
-      const eqNames: string[] = [];
+      const eqMeshes: THREE.Mesh[] = [];
       slot.equipmentGroup.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
-          eqNames.push(obj.name);
+          eqMeshes.push(obj as THREE.Mesh);
         }
       });
-      expect(eqNames.length).toBeGreaterThanOrEqual(4);
-      equipmentMeshNames.set(slot.id, eqNames);
+      expect(eqMeshes).toHaveLength(1);
+      expect(eqMeshes[0]?.name).toBe(`${slot.id}_accent`);
+      expect(eqMeshes[0]?.castShadow).toBe(false);
 
       const allMeshes: THREE.Mesh[] = [];
       slot.root.traverse((obj) => {
@@ -112,7 +114,16 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
           allMeshes.push(obj as THREE.Mesh);
         }
       });
-      expect(allMeshes.length).toBeGreaterThanOrEqual(13);
+      const expectedMeshes = slot.category === 'triad' ? 3 : 2;
+      expect(allMeshes).toHaveLength(expectedMeshes);
+
+      const shadowCasters = allMeshes.filter((m) => m.castShadow);
+      expect(shadowCasters).toHaveLength(1);
+      expect(shadowCasters[0]?.name).toBe(`${slot.id}_silhouette`);
+
+      // Total draw calls per NPC (main pass meshes + 1 shadow pass) <= 4
+      const maxDrawCalls = allMeshes.length + shadowCasters.length;
+      expect(maxDrawCalls).toBeLessThanOrEqual(4);
 
       for (const mesh of allMeshes) {
         expect(mesh.geometry).toBeInstanceOf(THREE.BufferGeometry);
@@ -120,19 +131,22 @@ describe('hubNpcView — 6 pre-allocated NPC rigs & distinct hard sci-fi silhoue
         expect(mesh.material).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
       }
 
+      const silhouetteGeo = cache.geometries.silhouettes[slot.id];
+      const accentGeo = cache.geometries.accents[slot.id];
+      expect(silhouetteGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
+      expect(accentGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
+      silhouetteVertexCounts.add(silhouetteGeo.attributes.position?.count ?? 0);
+
       const profile = HUB_NPC_PROFILES[slot.id];
       expect(slot.bodyGroup.scale.x).toBeCloseTo(profile.bodyScale[0]);
       expect(slot.bodyGroup.scale.y).toBeCloseTo(profile.bodyScale[1]);
       expect(slot.bodyGroup.scale.z).toBeCloseTo(profile.bodyScale[2]);
     }
 
-    // Verify distinct signature equipment pieces across all 6 NPC silhouettes
-    expect(equipmentMeshNames.get('pell')).toContain('pell_cargo_pack');
-    expect(equipmentMeshNames.get('solis')).toContain('solis_prism_mast');
-    expect(equipmentMeshNames.get('kroll')).toContain('kroll_hood');
-    expect(equipmentMeshNames.get('sump_sweeper')).toContain('sweeper_pole');
-    expect(equipmentMeshNames.get('offshift_runner')).toContain('runner_satchel');
-    expect(equipmentMeshNames.get('crate_courier')).toContain('courier_crate');
+    // Verify distinct merged silhouette geometries across the 6 NPC roles
+    expect(new Set(Object.values(cache.geometries.silhouettes)).size).toBe(6);
+    expect(new Set(Object.values(cache.geometries.accents)).size).toBe(6);
+    expect(silhouetteVertexCounts.size).toBeGreaterThanOrEqual(4);
 
     // Second view shares cached geometries & body materials without duplicating cache
     const view2 = createHubNpcView();
