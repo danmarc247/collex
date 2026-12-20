@@ -14,7 +14,7 @@ import {
   scrapValue,
 } from '../../../src/sim/economy';
 import type { SimEvent } from '../../../src/sim/events';
-import { addItem, generateItem, sheet, starterInventory } from '../../../src/sim/items';
+import { addItem, generateItem, sheet, starterInventory, tierWeights } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import type { StationKind } from '../../../src/sim/level/schema';
 import { createRng } from '../../../src/sim/rng';
@@ -229,6 +229,7 @@ describe('vending machine', () => {
     expect(bricks / N).toBeGreaterThan(0.03);
     expect(bricks / N).toBeLessThan(0.07);
     expect(t6).toBe(0);
+    // Strict Lv < 25 gating: even at Friction 100, Lv 1..24 never rolls Tier 6
     ctx.friction = 100;
     for (let i = 0; i < N; i++) {
       ctx.inv.currencies.scrip = 1000;
@@ -236,7 +237,21 @@ describe('vending machine', () => {
       applyEconomyCommand({ type: 'gamble' }, ctx);
       if ((ctx.inv.items[0] as Item).tier === 6) t6++;
     }
-    expect(t6).toBeGreaterThan(0);
+    expect(t6).toBe(0);
+
+    // At Lv 25+, Tier 6 unlocks and Friction boosts Tier 6 weight 2.5x
+    const w0 = tierWeights({ level: 35, elite: false, friction: 0 })[6];
+    const w100 = tierWeights({ level: 35, elite: false, friction: 100 })[6];
+    expect(w100).toBeCloseTo(w0 * 2.5, 9);
+    ctx.level = 35;
+    let t6HighLevel = 0;
+    for (let i = 0; i < 40000; i++) {
+      ctx.inv.currencies.scrip = 1000;
+      ctx.inv.items.length = 0;
+      applyEconomyCommand({ type: 'gamble' }, ctx);
+      if ((ctx.inv.items[0] as Item).tier === 6) t6HighLevel++;
+    }
+    expect(t6HighLevel).toBeGreaterThan(0);
   });
 });
 

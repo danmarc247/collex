@@ -21,6 +21,7 @@ import {
   rollDrops,
   sheet,
   starterInventory,
+  tierWeights,
 } from '../../../src/sim/items/index';
 import { DROP_TABLE } from '../../../src/sim/items/tuning';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
@@ -98,14 +99,14 @@ function bagIds(sim: Sim): number[] {
 }
 
 /** Context for pulling the vending machine directly through the economy command. */
-function pullCtx(sim: Sim, friction: number): EconomyCtx {
+function pullCtx(sim: Sim, friction: number, level = 1): EconomyCtx {
   return {
     inv: inv(sim),
     stock: vendorStock(sim),
     rng: sim.rng.loot,
     near: 'vending',
     events: [],
-    level: 1,
+    level,
     friction,
   };
 }
@@ -126,7 +127,7 @@ describe('Stations, range and refusals', () => {
     expect(inv(sim).currencies.tape).toBeGreaterThan(tapeBefore);
   });
 
-  test('Out of range: 2.5 m from every station gives an empty near-station and a buy is denied', () => {
+  test('Out of range: 4.0 m from every station gives an empty near-station and a buy is denied', () => {
     const sim = makeSim();
     const xs = sim.level.stations.map((s) => s.x);
     const zs = sim.level.stations.map((s) => s.z);
@@ -134,7 +135,7 @@ describe('Stations, range and refusals', () => {
     for (let x = Math.min(...xs) - 8; x <= Math.max(...xs) + 8 && !spot; x += 0.25) {
       for (let z = Math.min(...zs) - 8; z <= Math.max(...zs) + 8 && !spot; z += 0.25) {
         const dmin = Math.min(...sim.level.stations.map((s) => Math.hypot(s.x - x, s.z - z)));
-        if (dmin >= 2.5 && dmin <= 2.8) spot = { x, z };
+        if (dmin >= 3.8 && dmin <= 4.2) spot = { x, z };
       }
     }
     expect(spot).not.toBeNull();
@@ -146,7 +147,7 @@ describe('Stations, range and refusals', () => {
     expect(ev.map((e) => e.action)).toEqual(['denied']);
   });
 
-  test('Nearest wins: with two stations inside 2.2 m, the nearer one is the active station', () => {
+  test('Nearest wins: with two stations inside 3.5 m, the nearer one is the active station', () => {
     // Built hubs keep every pair of stations more than 11 m apart, so this drives the rule on a
     // synthetic two-station layout around the player. The farther station is listed first.
     const sim = makeSim();
@@ -533,12 +534,12 @@ describe('Vending Machine pull', () => {
     }
   });
 
-  test('Tier 6 follows Friction: none at Friction 0, about 145 in 10000 at Friction 100', () => {
-    const count6 = (friction: number): number => {
+  test('Tier 6 follows Friction at Lv 25+ and is strictly gated at Lv 1', () => {
+    const count6 = (friction: number, level: number, pulls: number): number => {
       const sim = makeSim();
-      const ctx = pullCtx(sim, friction);
+      const ctx = pullCtx(sim, friction, level);
       let n = 0;
-      for (let i = 0; i < 10000; i++) {
+      for (let i = 0; i < pulls; i++) {
         ctx.inv.items.length = 0;
         ctx.inv.currencies.scrip = 1e9;
         applyEconomyCommand({ type: 'gamble' }, ctx);
@@ -547,10 +548,15 @@ describe('Vending Machine pull', () => {
       }
       return n;
     };
-    expect(count6(0)).toBe(0);
-    const at100 = count6(100);
-    const sigma = Math.sqrt(10000 * 0.0145 * 0.9855);
-    expect(Math.abs(at100 - 145)).toBeLessThanOrEqual(5 * sigma);
+    // Lv 1 cannot roll Tier 6 even at Friction 100
+    expect(count6(0, 1, 2000)).toBe(0);
+    expect(count6(100, 1, 2000)).toBe(0);
+
+    // At Lv 25+, Friction 100 boosts Tier 6 weight by 2.5x over Friction 0 and yields Tier 6 pulls
+    const w0 = tierWeights({ level: 35, elite: false, friction: 0 })[6];
+    const w100 = tierWeights({ level: 35, elite: false, friction: 100 })[6];
+    expect(w100).toBeCloseTo(w0 * 2.5, 9);
+    expect(count6(100, 35, 40000)).toBeGreaterThan(0);
   });
 
   test('Cannot afford: 59 Scrip against a price of 60 is denied and Scrip stays 59', () => {
@@ -898,7 +904,7 @@ describe('Inventory commands', () => {
     send(sim, { type: 'useStim' });
     run(sim, actions(), 59);
     expect(inv(sim).stims).toBe(1);
-    expect(hpOf(player(sim))).toBe(95);
+    expect(hpOf(player(sim))).toBeCloseTo(95, 6);
   });
 
   test('Stim at full health is refused: a stim at 100 of 100 leaves the stims unchanged', () => {
@@ -916,10 +922,12 @@ describe('Inventory commands', () => {
     inv(sim).stims = 2;
     send(sim, { type: 'useStim' });
     run(sim, actions(), 19);
-    expect(hpOf(player(sim))).toBe(35);
+    // 20 + 15.75 (35% instant of 45) + 20 * 0.4875 = 45.5
+    expect(hpOf(player(sim))).toBeCloseTo(45.5, 6);
     send(sim, { type: 'useStim' });
     run(sim, actions(), 59);
     expect(inv(sim).stims).toBe(0);
-    expect(hpOf(player(sim))).toBe(80);
+    // 45.5 + 45 (full 60-step stim heal) = 90.5
+    expect(hpOf(player(sim))).toBeCloseTo(90.5, 6);
   });
 });

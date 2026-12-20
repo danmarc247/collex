@@ -6,7 +6,13 @@
  */
 export function isReducedMotion(el?: Element): boolean {
   if (typeof window === 'undefined') return true;
-  if (new URLSearchParams(window.location.search).get('test') === '1') return true;
-  if (el ? el.closest('.hud.reduced-motion') : document.querySelector('.hud.reduced-motion')) return true;
+  if (new URLSearchParams(window.location?.search ?? '').get('test') === '1') return true;
+  if (
+    el
+      ? el.closest?.('.hud.reduced-motion')
+      : typeof document !== 'undefined' && document.querySelector?.('.hud.reduced-motion')
+  ) {
+    return true;
+  }
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }

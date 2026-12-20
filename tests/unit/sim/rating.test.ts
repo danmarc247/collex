@@ -96,23 +96,38 @@ describe('Friction', () => {
 });
 
 describe('Consequences', () => {
-  test('Friction unlocks tier 6', () => {
+  test('Friction boosts tier 6 at Lv 25+ while Lv 1 remains strictly Common-gated', () => {
     const sim = refSim();
     const rng = createRng(99);
-    let six = 0;
+    let sixAtLv1 = 0;
     for (let i = 0; i < 400; i++) {
       for (const d of rollDrops(rng, inv(sim), {
         enemyKind: 'enforcer',
         elite: true,
-        level: 10,
+        level: 1,
         friction: 100,
         compliance: 0,
         scripPct: 0,
       })) {
-        if (d.tier === 6) six++;
+        if (d.tier === 6) sixAtLv1++;
       }
     }
-    expect(six).toBeGreaterThan(0);
+    expect(sixAtLv1).toBe(0);
+
+    let sixAtLv35 = 0;
+    for (let i = 0; i < 400; i++) {
+      for (const d of rollDrops(rng, inv(sim), {
+        enemyKind: 'enforcer',
+        elite: true,
+        level: 35,
+        friction: 100,
+        compliance: 0,
+        scripPct: 0,
+      })) {
+        if (d.tier === 6) sixAtLv35++;
+      }
+    }
+    expect(sixAtLv35).toBeGreaterThan(0);
   });
 
   test('Friction promotes pack members to elites on wake', () => {

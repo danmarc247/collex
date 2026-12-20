@@ -434,13 +434,30 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
     expect(redactionsAtZero).toBe(0);
     expect(tier6AtZero).toBe(0);
 
+    // Under A3, Lv 1-24 cannot drop Tier 6 even at Friction 100
+    let tier6AtLowLevel = 0;
+    for (let i = 0; i < 300; i++) {
+      for (const d of rollDrops(rng, invZero, {
+        enemyKind: 'enforcer',
+        elite: true,
+        level: 10,
+        friction: 100,
+        compliance: 50,
+        scripPct: 0,
+      })) {
+        if (d.tier === 6) tier6AtLowLevel++;
+      }
+    }
+    expect(tier6AtLowLevel).toBe(0);
+
+    // Tier 6 unlocks at Lv 25+, and Friction 100 drops Redactions + Tier 6
     let redactionsAt100 = 0;
     let tier6At100 = 0;
     for (let i = 0; i < 300; i++) {
       for (const d of rollDrops(rng, invZero, {
         enemyKind: 'enforcer',
         elite: true,
-        level: 10,
+        level: 35,
         friction: 100,
         compliance: 50,
         scripPct: 0,
@@ -463,13 +480,13 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
 /* ========================================================================== */
 
 describe('economy stations — range checks & dead-flow guards', () => {
-  test('station range checks: <= 2.2 m activates station, > 2.2 m clears and denies commands, nearest wins', () => {
+  test('station range checks: <= 3.5 m activates station, > 3.5 m clears and denies commands, nearest wins', () => {
     const sim = makeSim({ scene: 'hub', seed: 7 });
-    expect(PLAYER.stationRange).toBe(2.2);
+    expect(PLAYER.stationRange).toBe(3.5);
 
-    // Out of range (2.5 m east of merchant)
+    // Out of range (4.0 m east of merchant)
     const merchant = must(sim.level.stations.find((s) => s.kind === 'merchant'));
-    placePlayer(sim, merchant.x + 2.5, merchant.z);
+    placePlayer(sim, merchant.x + 4.0, merchant.z);
     step(sim, actions({ commands: [{ type: 'buy', station: 'merchant', index: 0 }] }));
     expect(runState(sim).nearStation).toBe('');
     expect(
@@ -482,7 +499,7 @@ describe('economy stations — range checks & dead-flow guards', () => {
     step(sim, actions());
     expect(runState(sim).nearStation).toBe('merchant');
 
-    // Nearest wins when two stations are within 2.2 m
+    // Nearest wins when two stations are within 3.5 m
     const gaffer = must(sim.level.stations.find((s) => s.kind === 'gaffer'));
     const origX = gaffer.x;
     const origZ = gaffer.z;

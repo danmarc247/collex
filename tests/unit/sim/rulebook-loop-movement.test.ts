@@ -429,11 +429,11 @@ describe('rulebook 1: game-loop — level change & command queue', () => {
     expect(i.items.some((x) => x.id === junk.id)).toBe(false);
     expect(i.items.some((x) => x.id === entry.item.id)).toBe(true);
 
-    // Out-of-range scrap refused (> 2.2 m from scrap station).
+    // Out-of-range scrap refused (> 3.5 m from scrap station).
     const keepItem = customItem({ id: 8802, kind: 'prop', base: 'brick', name: 'Brick 2', value: 10 });
     i.items.push(keepItem);
     const scrapStation = must(sim.level.stations.find((s) => s.kind === 'proptable'));
-    placePlayer(sim, scrapStation.x + 3.0, scrapStation.z);
+    placePlayer(sim, scrapStation.x + 4.0, scrapStation.z);
     const cmds = actions({ commands: [{ type: 'scrap', itemId: keepItem.id }] });
     step(sim, cmds);
     expect(cmds.commands).toHaveLength(0);
