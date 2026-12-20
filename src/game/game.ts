@@ -32,10 +32,13 @@ import {
   deployPrologueZone0,
   deploySector1Zone,
   deploySector2Zone,
+  deploySector3Zone,
   getPrologueHudState,
   getSector2HudSnapshot,
+  getSector3HudSnapshot,
   type PrologueHudState,
   type Sector2HudSnapshot,
+  type Sector3HudSnapshot,
   spawnPrologueGuaranteedWhiteDrop,
   travelToSectorHub,
 } from '../sim/systems/flow';
@@ -43,6 +46,7 @@ import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
 import { SECTOR2_ZONE_IDS, SECTOR2_ZONE_LABELS, type Sector2ZoneId } from '../sim/systems/sector2Progress';
+import { SECTOR3_ZONE_IDS, SECTOR3_ZONE_LABELS, type Sector3ZoneId } from '../sim/systems/sector3Progress';
 import type { Sector1ZoneId } from '../sim/systems/sectorProgress';
 import {
   type BossPhase,
@@ -144,12 +148,14 @@ export interface Game {
   probe(): Probe;
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
-  /** Deploys into a Sector 1 or Sector 2 zone (routing Sector II tilesets through `deploySector2Zone`). */
-  deployZone(zoneId: Sector1ZoneId | Sector2ZoneId): boolean;
+  /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
+  deployZone(zoneId: Sector1ZoneId | Sector2ZoneId | Sector3ZoneId): boolean;
   /** Read-only live Prologue onboarding state and HUD prompt. */
   prologueState(): PrologueHudState;
   /** Read-only live Sector 2 zone progression and floor descent snapshot. */
   sector2State(): Sector2HudSnapshot;
+  /** Read-only live Sector 3 zone progression and floor descent snapshot. */
+  sector3State(): Sector3HudSnapshot;
   /** Attaches or swaps an owner-supplied adaptive music loop driver without touching sim state. */
   setMusicDriver(driver?: MusicLoopDriver | null): void;
   /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
@@ -245,7 +251,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
         if (action === 'deploy' && run()?.scene === 'hub') {
-          if (run()?.depth === 1) {
+          if (run()?.depth === 2) {
+            void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
+              const deployedS3 = deploySector3Zone(sim, 'bloom_gallery');
+              if (!deployedS3.ok) {
+                deployToSector(sim, 'foundry');
+              }
+            });
+          } else if (run()?.depth === 1) {
             void transitionWithPreload('SECTOR II // SODIUM LIGHTBOX', () => {
               const deployedS2 = deploySector2Zone(sim, 'sodium_lightbox');
               if (!deployedS2.ok) {
@@ -427,6 +440,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   if (save?.sector2Progress) {
     for (const zId of SECTOR2_ZONE_IDS) {
       if (save.sector2Progress.zones[zId].status === 'cleared') {
+        clearedZones.add(zId);
+      }
+    }
+  }
+  if (save?.sector3Progress) {
+    for (const zId of SECTOR3_ZONE_IDS) {
+      if (save.sector3Progress.zones[zId].status === 'cleared') {
         clearedZones.add(zId);
       }
     }
@@ -1356,6 +1376,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     deployZone(zoneId) {
+      if ((SECTOR3_ZONE_IDS as readonly string[]).includes(zoneId)) {
+        const label = `SECTOR III // ${SECTOR3_ZONE_LABELS[zoneId as Sector3ZoneId]}`;
+        let ok = false;
+        void transitionWithPreload(label, () => {
+          const res = deploySector3Zone(sim, zoneId as Sector3ZoneId);
+          ok = res.ok;
+        });
+        return ok || true;
+      }
       if ((SECTOR2_ZONE_IDS as readonly string[]).includes(zoneId)) {
         const label = `SECTOR II // ${SECTOR2_ZONE_LABELS[zoneId as Sector2ZoneId]}`;
         let ok = false;
@@ -1378,6 +1407,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     sector2State() {
       return getSector2HudSnapshot(sim);
+    },
+    sector3State() {
+      return getSector3HudSnapshot(sim);
     },
     setMusicDriver(driver) {
       musicHook.setDriver(driver);

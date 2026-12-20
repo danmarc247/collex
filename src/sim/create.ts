@@ -24,6 +24,11 @@ import {
   parseSector2ProgressOrDefault,
   type Sector2ProgressState,
 } from './systems/sector2Progress';
+import {
+  createSector3ProgressState,
+  parseSector3ProgressOrDefault,
+  type Sector3ProgressState,
+} from './systems/sector3Progress';
 import { type EquippedItemsMap, getSkillLoadout, type SkillId, syncGrantedSkills } from './systems/skills';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
@@ -35,6 +40,7 @@ declare module './sim' {
   interface Sim {
     prologue?: PrologueState;
     sector2Progress?: Sector2ProgressState;
+    sector3Progress?: Sector3ProgressState;
   }
 }
 
@@ -114,6 +120,9 @@ export function createSim(opts: SimOptions): Sim {
   const initialSector2Progress: Sector2ProgressState = save?.sector2Progress
     ? parseSector2ProgressOrDefault(save.sector2Progress)
     : createSector2ProgressState();
+  const initialSector3Progress: Sector3ProgressState = save?.sector3Progress
+    ? parseSector3ProgressOrDefault(save.sector3Progress)
+    : createSector3ProgressState();
   const sim: SimInternal = {
     world,
     level,
@@ -122,6 +131,7 @@ export function createSim(opts: SimOptions): Sim {
     provingBay: scene === 'hub' ? createProvingBay({ seed, center: resolveProvingBayCenter(level) }) : null,
     prologue: initialPrologue,
     sector2Progress: initialSector2Progress,
+    sector3Progress: initialSector3Progress,
     rng: {
       combat: createRng(deriveSeed(seed, 'combat')),
       loot,
