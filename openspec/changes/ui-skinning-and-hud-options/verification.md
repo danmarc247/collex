@@ -1,0 +1,10 @@
+# Verification: UI Skinning Foundation, Tactical HUD Polish, and Unified In-Game Options
+
+- S-01: Planned browser integration test (`tests/browser/hud-tactical-layout.test.ts`) verifying `skinTokens.css` exposes all `--ui-*` tokens for `industrial-noir` and `high-contrast-telemetry` and collapses `--ui-motion-*` to `0ms` under `.reduced-motion`.
+- S-02: Planned unit test (`tests/unit/ui-skin-registry.test.ts`) verifying `registerSkin`, `listSkins`, `applySkin` (`dataset.uiSkin` + custom token injection), and safe fallback to `industrial-noir` on unknown skin ids.
+- S-03: Planned browser integration test (`tests/browser/hud-tactical-layout.test.ts`) verifying external HUD widget registration in `slotRegistry` and custom Options tab registration mount, update on store changes, and dispose cleanly.
+- S-04: Planned browser integration test (`tests/browser/hud-tactical-layout.test.ts`) verifying zero pairwise bounding-box intersection across `tl`, `tc`, `tr`, `bl`, and `bc` zones at scales `0.85`, `1.0`, and `1.25` with `compactHud` on/off across `1280x720` and `960x540` viewports.
+- S-05: Planned browser integration test (`tests/browser/options-menu-tabs.test.ts`) verifying `[ESC]` → Options tab switching (click + arrow keys), ARIA tablist/tabpanel state, and live application of Display & Skin controls.
+- S-06: Planned browser integration test (`tests/browser/options-menu-tabs.test.ts`) verifying live Gameplay toggles (nameplates, combat text, auto-pickup scrip), Minimap Opacity CSS variable update, and Audio sliders + Mute preserving slider levels.
+- S-07: Planned browser integration test (`tests/browser/options-menu-tabs.test.ts`) verifying Controls tab interactive key capture, `Escape` cancel without closing Options, conflict handling, live `input.setBindings` update, and Reset Defaults.
+- S-08: Planned unit test (`tests/unit/ui-options-persistence.test.ts`) verifying `collex.uiOptions.v1` round-trip persistence in `localStorage`, pre-first-frame restore, and graceful fallback to `DEFAULT_SETTINGS` on corrupt or missing storage.
