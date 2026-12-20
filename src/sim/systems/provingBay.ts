@@ -13,7 +13,8 @@
  *    upon stepping out of the bay.
  */
 import type { SimEvent } from '../events';
-import { STEP } from '../sim';
+
+const FIXED_STEP_S = 1 / 60;
 
 export const PROVING_MODES = ['single_standin', 'three_pack_cluster', 'armored_elite'] as const;
 
@@ -24,7 +25,7 @@ export const PROVING_AILMENTS = ['stagger', 'shock', 'burn', 'corrosive', 'cryo'
 export type ProvingAilment = (typeof PROVING_AILMENTS)[number];
 
 export const PROVING_BAY_CONSTANTS = {
-  fixedStepS: STEP,
+  fixedStepS: FIXED_STEP_S,
   idleResetSteps: 180,
   dpsWindowSteps: 300,
   dpsWindowSeconds: 5,
@@ -32,7 +33,7 @@ export const PROVING_BAY_CONSTANTS = {
   ailmentProcThreshold: 100,
   ailmentProcDurationSteps: 180,
   rapidEnergyRestorePerSecond: 120,
-  rapidEnergyRestorePerStep: 120 * STEP,
+  rapidEnergyRestorePerStep: 120 * FIXED_STEP_S,
   defaultCenter: Object.freeze({ x: 32.5, z: 10.5 }),
   defaultHalfExtents: Object.freeze({ x: 4.0, z: 4.0 }),
   defaultEntrance: Object.freeze({ x: 28.5, z: 10.5 }),

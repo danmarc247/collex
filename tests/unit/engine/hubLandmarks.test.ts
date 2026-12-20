@@ -6,6 +6,7 @@ import {
   cellToWorld,
   createHubLandmarksRig,
   HUB_CONDUIT_COLORS,
+  HUB_DIORAMA_WORLD_OFFSET,
   HUB_ROTUNDA_CELL,
   HUB_WING_SPECS,
   MAX_HUB_LANDMARKS_DRAW_CALLS,
@@ -193,8 +194,13 @@ describe('hubLandmarks — Sector 01 Tactical Hologram Diorama sync & zero-alloc
     const rig = createHubLandmarksRig();
     const rotundaWorld = cellToWorld(HUB_ROTUNDA_CELL.x, HUB_ROTUNDA_CELL.z);
 
-    expect(rig.dioramaGroup.position.x).toBeCloseTo(rotundaWorld.x, 5);
-    expect(rig.dioramaGroup.position.z).toBeCloseTo(rotundaWorld.z, 5);
+    expect(rig.dioramaGroup.position.x).toBeCloseTo(rotundaWorld.x + HUB_DIORAMA_WORLD_OFFSET.x, 5);
+    expect(rig.dioramaGroup.position.z).toBeCloseTo(rotundaWorld.z + HUB_DIORAMA_WORLD_OFFSET.z, 5);
+    const dioramaDist = Math.hypot(
+      rig.dioramaGroup.position.x - rotundaWorld.x,
+      rig.dioramaGroup.position.z - rotundaWorld.z,
+    );
+    expect(dioramaDist).toBeCloseTo(2.6, 5);
     expect(rig.dioramaWingNodesMesh.count).toBe(SECTOR_01_WING_COUNT);
     expect(rig.dioramaHologramMesh.material).toBeInstanceOf(THREE.MeshBasicNodeMaterial);
     expect(rig.dioramaBossCoreMesh.material).toBeInstanceOf(THREE.MeshBasicNodeMaterial);

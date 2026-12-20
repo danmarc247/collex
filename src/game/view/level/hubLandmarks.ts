@@ -41,6 +41,15 @@ export const HUB_ROTUNDA_CELL = Object.freeze({
   z: 17.5,
 });
 
+/**
+ * World-space offset (metres) from `HUB_ROTUNDA_CELL` (`@` spawn & central sign stanchion)
+ * for the Sector 01 Tactical Hologram Diorama (exact 2.6 m clearance, unobstructed hero sightline).
+ */
+export const HUB_DIORAMA_WORLD_OFFSET = Object.freeze({
+  x: 1.0,
+  z: -2.4,
+});
+
 export interface HubWingSpec {
   readonly id: HubConduitWingId;
   readonly label: string;
@@ -442,7 +451,11 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   // ---------------------------------------------------------------------------
   const dioramaGroup = new THREE.Group();
   dioramaGroup.name = 'hub_tactical_diorama';
-  dioramaGroup.position.set(rotundaWorld.x, 0, rotundaWorld.z);
+  dioramaGroup.position.set(
+    rotundaWorld.x + HUB_DIORAMA_WORLD_OFFSET.x,
+    0,
+    rotundaWorld.z + HUB_DIORAMA_WORLD_OFFSET.z,
+  );
 
   const pedestalGeo = trackGeo(new THREE.CylinderGeometry(0.92, 1.08, 0.62, 16));
   const pedestalMat = trackMat(

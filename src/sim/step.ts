@@ -23,6 +23,7 @@ import { pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
+import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
 import {
   assignSkill,
@@ -236,5 +237,21 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ratingStep(s);
   updateNear(s);
   interactStep(s, actions);
+  if (s.provingBay && run(s.world).scene === 'hub') {
+    let playerInput: ProvingPlayerInput | undefined;
+    if (s.player) {
+      const pos = must(s.player.get(Position));
+      const P = must(s.player.get(Player));
+      playerInput = { x: pos.x, z: pos.z, energy: P.energy, energyMax: P.energyMax };
+    }
+    const res = stepProvingBay(s.provingBay, playerInput ? { player: playerInput } : undefined, s.events);
+    if (s.player && res.playerEnergy !== null) {
+      const P = must(s.player.get(Player));
+      if (res.playerEnergy !== P.energy) {
+        P.energy = res.playerEnergy;
+        s.player.set(Player, P);
+      }
+    }
+  }
   godStep(s);
 }

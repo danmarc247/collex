@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import type { SimEvent } from '../../../src/sim/events';
+import { deployToSector, step } from '../../../src/sim/step';
+import { must } from '../../../src/sim/systems/internal';
 import {
   applyPlayerDamageInBay,
   createProvingBay,
@@ -18,6 +22,7 @@ import {
   stepProvingBay,
   tryUseStimInBay,
 } from '../../../src/sim/systems/provingBay';
+import { Position } from '../../../src/sim/traits';
 
 function makePlayer(overrides?: Partial<ProvingPlayerState>): ProvingPlayerState {
   return {
@@ -330,6 +335,56 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
       expect(Object.isFrozen(t.ailmentBuildup)).toBe(true);
       expect(Object.isFrozen(t.ailmentActiveSteps)).toBe(true);
       expect(Object.isFrozen(t.ailmentProcs)).toBe(true);
+    }
+  });
+
+  it('attaches live provingBay on Sim in hub, steps deterministically, and clears to null on deployToSector', () => {
+    const runHubSequence = () => {
+      const sim = createSim({ seed: 7, scene: 'hub' });
+      try {
+        expect(sim.provingBay).toBeTruthy();
+        expect(sim.provingBay?.seed).toBe(7);
+        expect(sim.provingBay?.tick).toBe(0);
+        expect(sim.provingBay?.targets.length).toBeGreaterThanOrEqual(1);
+
+        const pe = must((sim as SimInternal).player);
+        pe.set(Position, {
+          x: PROVING_BAY_CONSTANTS.defaultCenter.x,
+          z: PROVING_BAY_CONSTANTS.defaultCenter.z,
+        });
+
+        const bay = must(sim.provingBay);
+        const targetId = bay.targets[0]?.id ?? 'proving-single_standin-0';
+        damageProvingTarget(bay, targetId, { amount: 250, crit: true }, sim.events);
+
+        const actions = noActions();
+        for (let i = 0; i < 10; i++) {
+          step(sim, actions);
+        }
+
+        expect(bay.tick).toBe(10);
+        expect(bay.safety.inBay).toBe(true);
+        expect(getProvingTelemetry(bay).rollingDps).toBe(50);
+
+        const snap = snapshotProvingBay(bay);
+
+        deployToSector(sim, 'tenement');
+        expect(sim.provingBay).toBeNull();
+        return snap;
+      } finally {
+        destroySim(sim);
+      }
+    };
+
+    const a = runHubSequence();
+    const b = runHubSequence();
+    expect(a).toEqual(b);
+
+    const sectorSim = createSim({ seed: 7, scene: 'tenement' });
+    try {
+      expect(sectorSim.provingBay).toBeNull();
+    } finally {
+      destroySim(sectorSim);
     }
   });
 });

@@ -3,6 +3,7 @@ import type { Actions, SceneId } from './actions';
 import type { SimEvent } from './events';
 import type { InventoryState } from './items/types';
 import type { Level } from './level/schema';
+import type { ProvingBayState } from './systems/provingBay';
 
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
@@ -56,6 +57,7 @@ export interface Sim {
   level: Level;
   nav: NavGrid;
   events: SimEvent[];
+  provingBay?: ProvingBayState | null;
 }
 
 export interface SimSummary {

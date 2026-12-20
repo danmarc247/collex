@@ -8,6 +8,7 @@ import { createRng, deriveSeed } from './rng';
 import type { Sim, SimOptions } from './sim';
 import { enterLevel, hubInstallment, levelSeed, refreshStats, restockLevel } from './systems/flow';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
+import { createProvingBay } from './systems/provingBay';
 import { xpForLevel } from './systems/rating';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
@@ -56,6 +57,7 @@ export function createSim(opts: SimOptions): Sim {
     level,
     nav: buildNav(level),
     events: [],
+    provingBay: scene === 'hub' ? createProvingBay({ seed }) : null,
     rng: {
       combat: createRng(deriveSeed(seed, 'combat')),
       loot,
