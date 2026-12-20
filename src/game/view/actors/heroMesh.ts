@@ -55,7 +55,7 @@ const PAINT = {
   carapace: { color: 0x262931, rough: 0.34, metal: 0.45, coat: 0.3 },
   bronze: { color: 0x9a7a52, rough: 0.3, metal: 0.9 },
   alloy: { color: 0xa3aab4, rough: 0.28, metal: 0.88 },
-  crimson: { color: 0xa50f27, rough: 0.2, metal: 0.25, coat: 1 },
+  crimson: { color: 0xa50f27, rough: 0.2, metal: 0.25, coat: 1, glow: 0.35 },
   lining: { color: 0x7d0c1f, rough: 0.58, metal: 0.05 },
   coat: { color: 0x1b1d23, rough: 0.5, metal: 0.1, coat: 0.15 },
   greave: { color: 0xe4e6ea, rough: 0.22, metal: 0.1, coat: 0.8 },

@@ -88,7 +88,7 @@ export function createWallMaterial(
   // 4. Recessed horizontal concrete formwork seam & coping reveal just below the #000000 ceiling.
   const formworkJoint = revSmooth(0.008, 0.028, y.sub(1.68).abs()).mul(isWhite ? 0.18 : 0.48);
   const copingShadow = smoothstep(0.9, 0.99, vNorm).mul(isWhite ? 0.12 : 0.45);
-  const copingRim = revSmooth(0.006, 0.025, vNorm.sub(0.945).abs()).mul(isWhite ? 0.12 : 0.22);
+  const copingRim = revSmooth(0.006, 0.025, vNorm.sub(0.945).abs()).mul(isWhite ? 0.78 : 0.22);
 
   const edgeCol = v3(lin(tileset?.wallEdgeTint ?? WALLS.edgeColor));
   const priCol = v3(lin(tileset?.primaryAccent ?? 0x18e0d0));

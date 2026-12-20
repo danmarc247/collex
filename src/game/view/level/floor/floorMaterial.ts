@@ -150,11 +150,14 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const surfaceShade = isAsphalt && !white ? float(0.86) : float(1);
 
   const wetDark = white ? 0.92 : look.wetDarken;
+  // Drive albedo darkening ahead of specular/normal flattening so puddle rims never form a bright tan ring.
+  const wetAlbedo = wet.max(1e-5).pow(0.55);
+  const wetSpec = wet.max(1e-5).pow(1.3);
   let albedo: Vec3Node = g.albedo
     .mul(surfaceShade)
     .mul(hexVar)
     .mul(grime)
-    .mul(mix(float(1), float(wetDark), max(wet.mul(0.75), hexGroove.mul(0.7))));
+    .mul(mix(float(1), float(wetDark), max(wetAlbedo.mul(0.82), hexGroove.mul(0.7))));
   let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(0.08, 1) : g.rough;
   let metal: FloatNode = g.metal;
 
@@ -179,14 +182,14 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
 
   const color = mix(albedo, pc.rgb, coverage);
   const wetRough = t?.wetRoughness ?? look.wetRoughness;
-  const roughWet = mix(rough, float(wetRough), max(wet.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)));
+  const roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)));
 
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
   mat.colorNode = vec4(color, 1);
   mat.roughnessNode = mix(roughWet, float(PAINT.roughness), coverage);
-  mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wet.mul(0.75), coverage.mul(0.65)))));
-  mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wet.mul(0.4)));
+  mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wetSpec.mul(0.75), coverage.mul(0.65)))));
+  mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wetSpec.mul(0.4)));
   // Guard against ORM sets packed with AO=0 when an AO source map was absent.
   mat.aoNode = orm.r.max(float(0.18));
   mat.emissiveNode = paintGlow(pc.rgb, coverage);
