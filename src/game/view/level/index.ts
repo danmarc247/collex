@@ -14,11 +14,20 @@
  * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
-import { loadPropModel, loadSurface, type SurfaceMaps } from '../../../engine/assets/loader';
+import {
+  enforceAssetMemoryBudget,
+  evictInactiveInstallmentAssets,
+  loadPropModel,
+  loadSurface,
+  type SurfaceMaps,
+  setActiveAssetScope,
+} from '../../../engine/assets/loader';
 import type { SurfaceId } from '../../../engine/assets/manifest';
+import type { AssetScope } from '../../../engine/assets/memoryBudget';
 import { gameBus } from '../../../engine/bus';
 import { createNavPathfinder, type NavPathfinder } from '../../../engine/navigation/pathfinder';
 import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
+import { findInstallmentForTileset } from '../../../engine/sectors/manifests';
 import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { Level, PropKind } from '../../../sim/level/schema';
@@ -104,9 +113,20 @@ function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
   return [...sets].sort();
 }
 
+let activeInstallmentScope: AssetScope | null = null;
+
 export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const level = sim.level;
   const tileset = resolveTileset(level);
+  const inst = findInstallmentForTileset(tileset.id);
+  const scope: AssetScope = inst ? (`installment-${inst.id}` as AssetScope) : 'core';
+  const switchedScope = activeInstallmentScope !== null && activeInstallmentScope !== scope;
+  activeInstallmentScope = scope;
+  setActiveAssetScope(scope);
+  if (switchedScope) {
+    evictInactiveInstallmentAssets(scope);
+    enforceAssetMemoryBudget(scope);
+  }
   const tier = TIER[ctx.quality.tier];
   const group = new THREE.Group();
   group.name = 'level';

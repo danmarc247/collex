@@ -8,6 +8,7 @@
  *  - 14 Character & Rig GLBs (/assets/characters/*.glb)
  *  - 29 Enemy Archetypes, 6 Installment Bosses, 9 Weapons, 30 Landmarks, and 103 Environment Props
  */
+import { getAssetMemoryStats } from '../../../engine/assets/loader';
 import { ANIMS, CHARACTERS, SURFACES, type SurfaceId } from '../../../engine/assets/manifest';
 import { bossSpecForInstallment, bossSpecForTileset } from '../../view/actors/bossModels';
 import { ENEMY_ARCHETYPE_GLBS, type EnemyRole } from '../../view/actors/enemyModels';
@@ -408,6 +409,18 @@ function ensureGalleryStyles(): void {
 .hud [data-testid='dbg-asset-gallery'] .dbgx-search,
 .hud [data-testid='dbg-asset-gallery'] .dbgx-empty {
   font-size: 12px;
+}
+.hud .dbgx-ag-telemetry {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-left: 3px solid #18e0d0;
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: #f5f5f7;
 }
 .hud .dbgx-ag-grid {
   display: grid;
@@ -1004,12 +1017,26 @@ export const mountAssetGalleryTab: DebugTabMount = (ctx) => {
     counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
   }
 
+  const telemetryBar = h('div', {
+    class: 'dbgx-ag-telemetry mono',
+    'data-testid': 'dbg-memory-telemetry',
+  });
   const pillBar = h('div', { class: 'dbgx-ag-pills', role: 'group', 'aria-label': 'Asset category filter' });
   const pillBtns = new Map<GalleryCategory, HTMLButtonElement>();
   const summary = h('span', { class: 'muted mono dbgx-ag-summary' });
   const grid = h('div', { class: 'dbgx-ag-grid' });
 
+  const refreshTelemetry = () => {
+    const stats = getAssetMemoryStats();
+    const pct = Math.round(stats.utilizationRatio * 100);
+    setText(
+      telemetryBar,
+      `VRAM EST: ${stats.estimatedVramMB.toFixed(1)} / ${stats.budgetMB} MB (${pct}%) · SURFACES: ${stats.countsByKind.surface} · PROPS: ${stats.countsByKind.prop} · EVICTIONS: ${stats.totalEvictions}`,
+    );
+  };
+
   const render = () => {
+    refreshTelemetry();
     for (const [cat, btn] of pillBtns) {
       const on = cat === activeCategory;
       btn.classList.toggle('active', on);
@@ -1055,11 +1082,17 @@ export const mountAssetGalleryTab: DebugTabMount = (ctx) => {
 
   const el = section(
     h('h4', { class: 'dbg-group-title', text: 'SECTOR ZERO // VISUAL ASSET GALLERY' }),
+    telemetryBar,
     pillBar,
     toolbar(search, summary),
     grid,
   );
   el.dataset.testid = 'dbg-asset-gallery';
   render();
-  return { el };
+  return {
+    el,
+    update: () => {
+      refreshTelemetry();
+    },
+  };
 };

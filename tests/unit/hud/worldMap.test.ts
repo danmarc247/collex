@@ -358,5 +358,8 @@ describe('World Sector Atlas — deterministic Tracery telemetry dispatches', ()
     );
     expect(secondRenderLore).toEqual(firstRenderLore);
     expect(secondRenderTooltips).toEqual(firstRenderTooltips);
+
+    const headerTitle = map.dialog.titleEl.textContent ?? '';
+    expect(headerTitle).toContain('THE LEGEND TO COME // SECTOR OVERVIEW');
   });
 });

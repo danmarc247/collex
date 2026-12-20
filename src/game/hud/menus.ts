@@ -105,7 +105,22 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     textShadow: 'none',
   });
 
-  dialog.header.replaceChildren(waveGlyph, outpostBadge, logo, tagline);
+  const campaignSubtitle = h('p', {
+    class: 'title-campaign-subtitle',
+    'data-testid': 'title-campaign-subtitle',
+    text: 'CAMPAIGN // THE LEGEND TO COME',
+  });
+  applyStyles(campaignSubtitle, {
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '12px',
+    fontWeight: '500',
+    letterSpacing: '0.18em',
+    textTransform: 'uppercase',
+    color: '#18E0D0',
+    margin: '6px 0 0',
+  });
+
+  dialog.header.replaceChildren(waveGlyph, outpostBadge, logo, tagline, campaignSubtitle);
   dialog.el.setAttribute('aria-labelledby', 'dlg-title');
 
   const bootLines = getOutpostBootLines('projection_sanctuary', BUILD_LABEL);

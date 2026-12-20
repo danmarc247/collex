@@ -469,6 +469,13 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     const badge = (title.el as unknown as StubElement).querySelector('[data-testid=title-outpost-badge]');
     expect(badge?.textContent).toContain('OUTPOST-04');
 
+    const campaign = (title.el as unknown as StubElement).querySelector(
+      '[data-testid=title-campaign-subtitle]',
+    );
+    expect(campaign?.textContent).toBe('CAMPAIGN // THE LEGEND TO COME');
+    expect(campaign?.style.fontFamily).toContain('IBM Plex Mono');
+    expect(Number.parseFloat(campaign?.style.fontSize ?? '0')).toBeGreaterThanOrEqual(12);
+
     const telemetry = (title.el as unknown as StubElement).querySelector(
       '[data-testid=title-boot-telemetry]',
     );
@@ -477,6 +484,7 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
 
     const visibleText = (title.el as unknown as StubElement).textContent;
     expect(visibleText).not.toMatch(BANNED_TERMS);
+    expect(visibleText).not.toMatch(/endless/i);
 
     title.setOpen(true);
     const deployBtn = (title.el as unknown as StubElement).querySelector('[data-testid=title-deploy]');

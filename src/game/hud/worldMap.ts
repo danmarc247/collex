@@ -41,7 +41,7 @@ function deployZone(scene: string, tileset: TilesetId): void {
 
 export function createWorldMap(intents?: HudIntents) {
   const dialog = createDialog({
-    title: 'COLLEX // WORLD SECTOR ATLAS [N]',
+    title: 'THE LEGEND TO COME // SECTOR OVERVIEW [N]',
     testid: 'world-map',
     cls: 'dlg-world-map',
     labelId: 'dlg-world-map-title',
