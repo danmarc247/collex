@@ -419,3 +419,93 @@ test_prose_file_with_semantic_consumer_is_not_verified_no_impact if {
 	checks := {c | some c in plan.required_checks}
 	"browser_tests" in checks
 }
+
+# Semantic impact policy: persists/restores edge requires unit_tests + save-compatibility reason
+test_semantic_impact_persistence_requires_save_compatibility_verification if {
+	raw := base_input(["src/sim/save/state.ts"])
+	inp := object.union(raw, {
+		"semantic_impact": {
+			"changedConcepts": ["rating.friction"],
+			"affectedConcepts": ["rating.friction"],
+			"directImpact": [],
+			"indirectImpact": [],
+			"causalPaths": [],
+			"expectedUnaffected": [],
+			"unresolvedRelationships": [],
+			"touchedVerbs": ["persists"],
+			"graphComplete": true,
+		},
+	})
+	plan := verification.plan with input as inp
+	checks := {c | some c in plan.required_checks}
+	"unit_tests" in checks
+	some r in plan.reasons
+	contains(r, "save-compatibility")
+	plan.semantic_impact.touchedVerbs == ["persists"]
+}
+
+# Semantic impact policy: restores edge also triggers save-compatibility verification
+test_semantic_impact_restores_requires_save_compatibility_verification if {
+	raw := base_input([])
+	inp := object.union(raw, {
+		"semantic_impact": {
+			"changedConcepts": ["rating.friction"],
+			"affectedConcepts": [],
+			"touchedVerbs": ["restores"],
+			"graphComplete": true,
+		},
+	})
+	plan := verification.plan with input as inp
+	checks := {c | some c in plan.required_checks}
+	"unit_tests" in checks
+	some r in plan.reasons
+	contains(r, "save-compatibility")
+}
+
+# Semantic impact policy: influences probability/formula change requires unit_tests + quantitative reason
+test_semantic_impact_influences_requires_quantitative_verification if {
+	raw := base_input(["src/sim/tuning.ts"])
+	inp := object.union(raw, {
+		"execution_context": object.union(raw.execution_context, {
+			"changed_symbols": {"src/sim/tuning.ts": ["RATING.stillSteps"]},
+		}),
+		"semantic_impact": {
+			"changedConcepts": ["rating.stillness-threshold"],
+			"affectedConcepts": ["player.stillness", "rating.friction", "combat.elite-promotion", "economy.tier6-weight"],
+			"directImpact": ["player.stillness", "rating.friction"],
+			"indirectImpact": ["combat.elite-promotion", "economy.tier6-weight"],
+			"causalPaths": [
+				"rating.stillness-threshold -> player.stillness -> rating.friction -> economy.tier6-weight",
+			],
+			"expectedUnaffected": ["economy.tier6-minimum-level", "rating.friction.maximum"],
+			"unresolvedRelationships": [],
+			"touchedVerbs": ["influences", "writes"],
+			"graphComplete": true,
+		},
+	})
+	plan := verification.plan with input as inp
+	checks := {c | some c in plan.required_checks}
+	"unit_tests" in checks
+	some r in plan.reasons
+	contains(r, "quantitative verification")
+	decision_ids := {d.id | some d in plan.required_human_decisions}
+	"rating-still-steps-balance" in decision_ids
+}
+
+# Semantic impact policy: incomplete semantic graph broadens verification conservatively
+test_semantic_impact_incomplete_graph_broadens_conservatively if {
+	raw := base_input(["README.md"])
+	inp := object.union(raw, {
+		"semantic_impact": {
+			"changedConcepts": ["rating.stillness-threshold"],
+			"affectedConcepts": [],
+			"touchedVerbs": [],
+			"graphComplete": false,
+		},
+	})
+	plan := verification.plan with input as inp
+	checks := {c | some c in plan.required_checks}
+	{"typecheck", "architecture_check", "unit_tests"} <= checks
+	some r in plan.reasons
+	contains(r, "graphComplete == false")
+}

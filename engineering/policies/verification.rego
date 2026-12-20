@@ -4,6 +4,7 @@ import rego.v1
 
 import data.collex.architecture
 import data.collex.dependencies
+import data.collex.semantic_impact
 
 policy_version := "1.1.0"
 
@@ -313,6 +314,11 @@ required_checks contains check if {
 	}
 }
 
+# 22. Dedicated semantic impact policy rules (persistence, formula influence, incomplete graph)
+required_checks contains check if {
+	some check in semantic_impact.required_checks
+}
+
 force_full_requested if {
 	object.get(input, ["owner_instructions", "require_full_verify"], false) == true
 }
@@ -418,6 +424,10 @@ reasons contains msg if {
 	msg := "Execution blocked: one or more error-severity architectural boundary violations were detected."
 }
 
+reasons contains msg if {
+	some msg in semantic_impact.reasons
+}
+
 supporting_evidence contains ev if {
 	some scenario in input.openspec_scenarios
 	ev := {"kind": "openspec_scenario", "summary": scenario.scenario, "paths": scenario.verification_targets}
@@ -484,6 +494,10 @@ supporting_evidence contains ev if {
 	}
 }
 
+supporting_evidence contains ev if {
+	some ev in semantic_impact.supporting_evidence
+}
+
 # Unresolved dependencies (propagated from collex.dependencies)
 unresolved_dependencies := dependencies.unresolved_dependencies
 
@@ -536,7 +550,7 @@ evidence_freshness := {
 }
 
 # Unified schema-aligned verification plan object
-plan := {
+base_plan := {
 	"policy_version": policy_version,
 	"permitted": permitted,
 	"impact_classification": impact_classification,
@@ -548,6 +562,23 @@ plan := {
 	"required_human_decisions": sort_required_human_decisions,
 	"evidence_freshness": evidence_freshness,
 }
+
+optional_semantic_impact := {"semantic_impact": input.semantic_impact} if {
+	input.semantic_impact
+} else := {}
+
+optional_evidence_impact := {"evidence_impact": input.evidence_impact} if {
+	input.evidence_impact
+} else := {}
+
+optional_work_impact := {"work_impact": input.work_impact} if {
+	input.work_impact
+} else := {}
+
+plan := object.union(
+	object.union(base_plan, optional_semantic_impact),
+	object.union(optional_evidence_impact, optional_work_impact),
+)
 
 sort_excluded_checks := [item | some item in excluded_checks]
 

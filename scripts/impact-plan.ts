@@ -14,6 +14,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { extractSemanticDependencies, querySemanticImpact, type SemanticEdge } from './semantic-deps.ts';
+import {
+  buildSemanticGraph,
+  type SemanticConcept,
+  type SemanticGraph,
+  type SemanticRelationship,
+  traverseDownstream,
+} from './semantic-registry.ts';
 
 function contract(name: string) {
   const url = new URL(`../engineering/schemas/${name}.schema.json`, import.meta.url);
@@ -109,6 +116,30 @@ export const CHECK_REGISTRY: Readonly<Record<string, CheckCommand>> = {
   },
 };
 
+export interface SemanticImpactSummary {
+  changedConcepts: string[];
+  affectedConcepts: string[];
+  directImpact: string[];
+  indirectImpact: string[];
+  causalPaths: string[];
+  expectedUnaffected: string[];
+  unresolvedRelationships: string[];
+  touchedVerbs: string[];
+  graphComplete: boolean;
+}
+
+export interface EvidenceImpactSummary {
+  invalidatedEvidence: string[];
+  missingEvidence: string[];
+  reusableEvidence: string[];
+}
+
+export interface WorkImpactSummary {
+  affectedBeads: string[];
+  conflictingClaims: string[];
+  blockedDeliverables: string[];
+}
+
 export interface ImpactInput {
   changed_files: string[];
   added_files: string[];
@@ -131,8 +162,16 @@ export interface ImpactInput {
   };
   evidence_fresh: boolean;
   evidence_complete: boolean;
-  execution_context: { mode: 'local' | 'ci'; stale_sources: string[]; missing_tools: string[] };
+  execution_context: {
+    mode: 'local' | 'ci';
+    stale_sources: string[];
+    missing_tools: string[];
+    changed_symbols?: Record<string, string[]>;
+  };
   owner_instructions: { block_execution?: boolean; require_full_verify?: boolean };
+  semantic_impact?: SemanticImpactSummary;
+  evidence_impact?: EvidenceImpactSummary;
+  work_impact?: WorkImpactSummary;
 }
 
 export interface VerificationPlan {
@@ -146,6 +185,31 @@ export interface VerificationPlan {
   unresolved_dependencies: Array<{ target: string; reason: string; source?: string }>;
   required_human_decisions: Array<{ id: string; reason: string; files?: string[]; symbols?: string[] }>;
   evidence_freshness: Record<string, unknown>;
+  semantic_impact?: SemanticImpactSummary;
+  evidence_impact?: EvidenceImpactSummary;
+  work_impact?: WorkImpactSummary;
+}
+
+export interface SymbolImpactExplanation {
+  symbol: string;
+  conceptId: string;
+  domain: string;
+  file: string;
+  proposedValue?: string;
+  directImpact: string[];
+  indirectImpact: string[];
+  causalPaths: string[];
+  expectedUnaffected: string[];
+  touchedVerbs: string[];
+  requiredVerification: string[];
+  evidenceTargets: string[];
+  humanReview: {
+    required: boolean;
+    reasons: string[];
+    decisions: VerificationPlan['required_human_decisions'];
+  };
+  semanticImpact: SemanticImpactSummary;
+  plan: VerificationPlan;
 }
 
 function resolveOpaBin(cwd: string): string {
@@ -588,14 +652,216 @@ export function resolveApprovedCommands(checkIds: readonly string[]): Array<{
   return resolved;
 }
 
+function loadSemanticGraph(cwd: string): SemanticGraph {
+  const generatedPath = path.join(cwd, 'engineering', 'semantics', 'generated', 'graph.json');
+  if (fs.existsSync(generatedPath)) {
+    return JSON.parse(fs.readFileSync(generatedPath, 'utf8')) as SemanticGraph;
+  }
+  return buildSemanticGraph(cwd);
+}
+
+export function explainSymbolImpact(
+  symbol: string,
+  opts: { proposedValue?: string; cwd?: string } = {},
+): SymbolImpactExplanation {
+  const cwd = opts.cwd ?? process.cwd();
+  const graph = loadSemanticGraph(cwd);
+  const traversal = traverseDownstream(graph, symbol);
+
+  const conceptById = new Map<string, SemanticConcept>(graph.concepts.map((c) => [c.id, c]));
+  const startConcept = conceptById.get(traversal.start_concept_id);
+  if (!startConcept) {
+    throw new Error(`Resolved concept '${traversal.start_concept_id}' not found in semantic graph`);
+  }
+
+  const adjacency = new Map<string, SemanticRelationship[]>();
+  const relById = new Map<string, SemanticRelationship>();
+  for (const rel of graph.relationships) {
+    relById.set(rel.id, rel);
+    const list = adjacency.get(rel.from) ?? [];
+    list.push(rel);
+    adjacency.set(rel.from, list);
+  }
+  for (const list of adjacency.values()) {
+    list.sort((a, b) => `${a.to}:${a.verb}:${a.id}`.localeCompare(`${b.to}:${b.verb}:${b.id}`));
+  }
+
+  const minDepth = new Map<string, number>([[startConcept.id, 0]]);
+  const shortestPath = new Map<string, string[]>([[startConcept.id, [startConcept.id]]]);
+  const queue: string[] = [startConcept.id];
+
+  while (queue.length > 0) {
+    const curr = queue.shift();
+    if (!curr) continue;
+    const currDepth = minDepth.get(curr) ?? 0;
+    const currPath = shortestPath.get(curr) ?? [curr];
+    for (const rel of adjacency.get(curr) ?? []) {
+      if (!minDepth.has(rel.to)) {
+        minDepth.set(rel.to, currDepth + 1);
+        shortestPath.set(rel.to, [...currPath, rel.to]);
+        queue.push(rel.to);
+      }
+    }
+  }
+
+  const directImpact: string[] = [];
+  const indirectImpact: string[] = [];
+  for (const id of traversal.reachable_concept_ids) {
+    const depth = minDepth.get(id) ?? Infinity;
+    const concept = conceptById.get(id);
+    if (depth === 1 || (depth === 2 && concept?.domain === startConcept.domain)) {
+      directImpact.push(id);
+    } else {
+      indirectImpact.push(id);
+    }
+  }
+  directImpact.sort((a, b) => a.localeCompare(b));
+  indirectImpact.sort((a, b) => a.localeCompare(b));
+
+  const causalPaths = traversal.reachable_concept_ids
+    .map((id) => (shortestPath.get(id) ?? [startConcept.id, id]).join(' -> '))
+    .sort((a, b) => a.localeCompare(b));
+
+  const affectedSet = new Set<string>([startConcept.id, ...traversal.reachable_concept_ids]);
+  const touchedDomains = new Set<string>();
+  for (const id of affectedSet) {
+    const domain = conceptById.get(id)?.domain;
+    if (domain) touchedDomains.add(domain);
+  }
+
+  const expectedUnaffected = graph.concepts
+    .filter((c) => touchedDomains.has(c.domain) && !affectedSet.has(c.id))
+    .map((c) => c.id)
+    .sort((a, b) => a.localeCompare(b));
+
+  const touchedVerbs = [...new Set(traversal.hops.map((h) => h.verb))].sort((a, b) => a.localeCompare(b));
+
+  const evidenceTargetSet = new Set<string>([startConcept.implementation.file]);
+  for (const id of traversal.reachable_concept_ids) {
+    const file = conceptById.get(id)?.implementation.file;
+    if (file) evidenceTargetSet.add(file);
+  }
+  for (const hop of traversal.hops) {
+    const rel = relById.get(hop.relationship_id);
+    for (const ev of rel?.evidence ?? []) {
+      evidenceTargetSet.add(ev);
+    }
+  }
+  const evidenceTargets = [...evidenceTargetSet].sort((a, b) => a.localeCompare(b));
+
+  const semanticImpact: SemanticImpactSummary = {
+    changedConcepts: [startConcept.id],
+    affectedConcepts: [...traversal.reachable_concept_ids].sort((a, b) => a.localeCompare(b)),
+    directImpact,
+    indirectImpact,
+    causalPaths,
+    expectedUnaffected,
+    unresolvedRelationships: [],
+    touchedVerbs,
+    graphComplete: true,
+  };
+
+  const baseInput = buildImpactInput({ cwd, files: [startConcept.implementation.file] });
+  const impactInput: ImpactInput = {
+    ...baseInput,
+    execution_context: {
+      ...baseInput.execution_context,
+      changed_symbols: {
+        [startConcept.implementation.file]: [startConcept.implementation.symbol],
+      },
+    },
+    semantic_impact: semanticImpact,
+  };
+  const plan = evaluateVerificationPlan(impactInput, cwd);
+
+  const isBalanceConcept =
+    startConcept.kind === 'tuning_constant' ||
+    (startConcept.tags ?? []).some((t) => ['tuning', 'balance', 'pacing'].includes(t));
+  const reviewReasons = plan.required_human_decisions.map((d) => d.reason);
+  if (isBalanceConcept && reviewReasons.length === 0) {
+    reviewReasons.push(
+      `${startConcept.implementation.symbol} (${startConcept.id}) is a gameplay tuning/balance parameter and requires owner review.`,
+    );
+  }
+
+  return {
+    symbol: startConcept.implementation.symbol,
+    conceptId: startConcept.id,
+    domain: startConcept.domain,
+    file: startConcept.implementation.file,
+    ...(opts.proposedValue !== undefined ? { proposedValue: opts.proposedValue } : {}),
+    directImpact,
+    indirectImpact,
+    causalPaths,
+    expectedUnaffected,
+    touchedVerbs,
+    requiredVerification: [...plan.required_checks],
+    evidenceTargets,
+    humanReview: {
+      required: isBalanceConcept || plan.required_human_decisions.length > 0,
+      reasons: reviewReasons,
+      decisions: plan.required_human_decisions,
+    },
+    semanticImpact,
+    plan,
+  };
+}
+
+function formatSymbolExplanation(exp: SymbolImpactExplanation, cwd = process.cwd()): string {
+  const graph = loadSemanticGraph(cwd);
+  const conceptById = new Map<string, SemanticConcept>(graph.concepts.map((c) => [c.id, c]));
+  const lines: string[] = [];
+  const valSuffix = exp.proposedValue !== undefined ? ` -> proposed value: ${exp.proposedValue}` : '';
+  lines.push(`Semantic Impact Explanation: ${exp.symbol} (${exp.conceptId})${valSuffix}`);
+  lines.push(`Source: ${exp.file} | Domain: ${exp.domain} | Touched verbs: ${exp.touchedVerbs.join(', ')}`);
+  lines.push('');
+  lines.push('Direct impact:');
+  for (const id of exp.directImpact) {
+    const c = conceptById.get(id);
+    lines.push(`  - ${id}${c ? ` (${c.implementation.symbol} in ${c.implementation.file})` : ''}`);
+  }
+  lines.push('');
+  lines.push('Indirect impact:');
+  for (const id of exp.indirectImpact) {
+    const c = conceptById.get(id);
+    lines.push(`  - ${id}${c ? ` (${c.implementation.symbol} in ${c.implementation.file})` : ''}`);
+  }
+  lines.push('');
+  lines.push('Causal paths:');
+  for (const chain of exp.causalPaths) {
+    lines.push(`  - ${chain}`);
+  }
+  lines.push('');
+  lines.push('Expected unaffected:');
+  for (const id of exp.expectedUnaffected) {
+    const c = conceptById.get(id);
+    const detail = c?.invariant ? ` [invariant: ${c.invariant}]` : c ? ` (${c.title})` : '';
+    lines.push(`  - ${id}${detail}`);
+  }
+  lines.push('');
+  lines.push(`Required verification: ${exp.requiredVerification.join(', ') || 'none'}`);
+  lines.push(`Evidence targets: ${exp.evidenceTargets.join(', ')}`);
+  lines.push(`Human review required: ${exp.humanReview.required ? 'yes' : 'no'}`);
+  for (const reason of exp.humanReview.reasons) {
+    lines.push(`  - ${reason}`);
+  }
+  return lines.join('\n');
+}
+
 function parseCliArgs(argv: string[]): {
   base?: string;
   files?: string[];
+  symbol?: string;
+  proposedValue?: string;
+  explain: boolean;
   json: boolean;
   execute: boolean;
 } {
   let base: string | undefined;
   let files: string[] | undefined;
+  let symbol: string | undefined;
+  let proposedValue: string | undefined;
+  let explain = false;
   let json = false;
   let execute = false;
 
@@ -603,10 +869,19 @@ function parseCliArgs(argv: string[]): {
     const arg = argv[i];
     if (arg === '--json') json = true;
     else if (arg === '--execute') execute = true;
+    else if (arg === '--explain') explain = true;
     else if (arg === '--base' && argv[i + 1]) {
       base = argv[++i];
     } else if (arg?.startsWith('--base=')) {
       base = arg.slice('--base='.length);
+    } else if (arg === '--symbol' && argv[i + 1]) {
+      symbol = argv[++i];
+    } else if (arg?.startsWith('--symbol=')) {
+      symbol = arg.slice('--symbol='.length);
+    } else if (arg === '--proposed-value' && argv[i + 1]) {
+      proposedValue = argv[++i];
+    } else if (arg?.startsWith('--proposed-value=')) {
+      proposedValue = arg.slice('--proposed-value='.length);
     } else if (arg === '--files' && argv[i + 1]) {
       files = argv[++i]
         ?.split(',')
@@ -620,11 +895,21 @@ function parseCliArgs(argv: string[]): {
         .filter(Boolean);
     }
   }
-  return { base, files, json, execute };
+  return { base, files, symbol, proposedValue, explain, json, execute };
 }
 
 function main(): void {
   const parsed = parseCliArgs(process.argv.slice(2));
+  if (parsed.symbol) {
+    const explanation = explainSymbolImpact(parsed.symbol, { proposedValue: parsed.proposedValue });
+    if (parsed.json) {
+      console.log(JSON.stringify(explanation, null, 2));
+    } else {
+      console.log(formatSymbolExplanation(explanation));
+    }
+    return;
+  }
+
   const input = buildImpactInput({ base: parsed.base, files: parsed.files });
   const plan = evaluateVerificationPlan(input);
 

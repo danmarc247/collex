@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collex.local/schemas/claim-evidence.schema.json",
+  "title": "Collex Immutable Claim Evidence Record",
+  "description": "Immutable claim-level verification evidence bound to 5-part SHA-256 dependency digests, provenance, optional test-only simulation observations, and explicit human approvals.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "claim",
+    "scenario",
+    "revision",
+    "recorded_at",
+    "verification",
+    "dependencies",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bead": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "recorded_at": {
+      "type": "string",
+      "minLength": 10
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "file", "test", "result"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["vitest", "opa", "playwright", "manual"]
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "enum": ["passed", "failed", "skipped", "inconclusive"]
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "type": "number"
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["test", "seed", "step", "event"],
+            "properties": {
+              "test": {
+                "type": "string",
+                "minLength": 1
+              },
+              "seed": {
+                "type": "number"
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "event": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string"
+              },
+              "before": {},
+              "after": {}
+            }
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "implementation",
+        "test",
+        "specification",
+        "semanticGraph",
+        "toolchain"
+      ],
+      "properties": {
+        "implementation": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "test": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "specification": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "semanticGraph": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "toolchain": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runner", "run"],
+      "properties": {
+        "runner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "manual_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approver", "approved_at", "note"],
+      "properties": {
+        "approver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_at": {
+          "type": "string",
+          "minLength": 10
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "superseded_by": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "validity_state": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "missing",
+        "stale",
+        "failed",
+        "inconclusive",
+        "manual_required",
+        "superseded"
+      ]
+    }
+  }
+}

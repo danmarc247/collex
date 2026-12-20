@@ -442,6 +442,128 @@
           }
         }
       }
+    },
+    "semantic_impact": {
+      "type": "object",
+      "description": "Domain-level semantic impact derived from the Collex semantic dependency registry.",
+      "additionalProperties": false,
+      "properties": {
+        "changedConcepts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "affectedConcepts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "directImpact": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "indirectImpact": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "causalPaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expectedUnaffected": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unresolvedRelationships": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "touchedVerbs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "graphComplete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "evidence_impact": {
+      "type": "object",
+      "description": "Evidence invalidation and reuse summary for the evaluated change.",
+      "additionalProperties": false,
+      "properties": {
+        "invalidatedEvidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "missingEvidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reusableEvidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "work_impact": {
+      "type": "object",
+      "description": "Beads tasks, claims, and deliverables affected by the change.",
+      "additionalProperties": false,
+      "properties": {
+        "affectedBeads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "conflictingClaims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "blockedDeliverables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }
