@@ -1,19 +1,20 @@
 # Verification Traceability: ui-skill-loadout-configurator
 
-Planned test targets (created when implementation begins — see `tasks.md` 4.1–4.11 and 5.1):
-- Unit suite: `skillLoadoutConfig` (`src/sim/systems/skills.ts`, `src/sim/step.ts`, `src/sim/save.ts` — unlock/ownership eligibility, assign/clear/swap/auto-swap, save/reload round-trip)
-- Browser suite: `skillLoadoutPanel` (`src/game/hud/skillLoadoutPanel.ts`, `src/game/hud/overlayMachine.ts`, `src/game/hud/hotbar.ts`, `src/game/hud/skillBar.ts`, `src/game/hud/skillProviderRegistry.ts` — `[K]` / button toggle, Escape/mutual exclusion, Primary/Dash + `1`–`4` mirror, locked messaging, inspector telemetry & augmentation nodes, live hotbar sync, `skinTokens.css` variables, custom provider extensibility, `?forceWebGL=1`)
+Verified test suites:
+- Unit suite: `tests/unit/hud/skillLoadoutConfigurator.test.ts` (`src/sim/systems/skills.ts`, `src/sim/step.ts`, `src/sim/save.ts`, `src/game/hud/skillLoadoutPanel.ts`, `src/game/hud/skillProviderRegistry.ts`)
+- Wiring suite: `tests/unit/hud/skillLoadoutWiring.test.ts` (`src/game/hud/overlayMachine.ts`, `src/game/hud/hotbar.ts`, `src/game/hudSync.ts`, `src/game/hud/index.ts`, `[K]` / `[K] SKILLS` / `[C]` hotkeys, live `getSkillLoadout(sim)` projection, `assign_skill` / `swap_skill_slots` command dispatch)
+- Existing regression suites: `tests/unit/hud/overlayMachine.test.ts`, `tests/unit/hud/hudWiring.test.ts`
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Toggle configurator via hotkey and HUD button | Planned browser test (`skillLoadoutPanel`) | TBD | Pending implementation |
-| Dismiss configurator via Escape or mutually exclusive overlay | Planned browser test (`skillLoadoutPanel`) | TBD | Pending implementation |
-| Render active slots 1 to 4 alongside Primary and Dash slots | Planned browser test (`skillLoadoutPanel`) | TBD | Pending implementation |
-| Assign unlocked skill and clear slot | Planned unit test (`skillLoadoutConfig`) | TBD | Pending implementation |
-| Auto-swap prevents duplicate assignment across slots 1 to 4 | Planned unit test (`skillLoadoutConfig`) | TBD | Pending implementation |
-| Swap two occupied slots directly | Planned unit test (`skillLoadoutConfig`) | TBD | Pending implementation |
-| Block assigning locked chassis skill with unlock level message | Planned unit + browser test (`skillLoadoutConfig`, `skillLoadoutPanel`) | TBD | Pending implementation |
-| Block assigning unowned item-granted skill with source message | Planned unit + browser test (`skillLoadoutConfig`, `skillLoadoutPanel`) | TBD | Pending implementation |
-| Inspect skill telemetry, tags, and active augmentation modifiers | Planned browser test (`skillLoadoutPanel`) | TBD | Pending implementation |
-| Live hotbar updates immediately and persists across save and reload | Planned unit + browser test (`skillLoadoutConfig`, `skillLoadoutPanel`) | TBD | Pending implementation |
-| Configurator respects skinTokens CSS variables and custom skill category provider | Planned browser test (`skillLoadoutPanel`) | TBD | Pending implementation |
+| Toggle configurator via hotkey and HUD button | `tests/unit/hud/skillLoadoutWiring.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Dismiss configurator via Escape or mutually exclusive overlay | `tests/unit/hud/skillLoadoutWiring.test.ts`, `tests/unit/hud/overlayMachine.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Render active slots 1 to 4 alongside Primary and Dash slots | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Assign unlocked skill and clear slot | `tests/unit/hud/skillLoadoutConfigurator.test.ts`, `tests/unit/hud/skillLoadoutWiring.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Auto-swap prevents duplicate assignment across slots 1 to 4 | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Swap two occupied slots directly | `tests/unit/hud/skillLoadoutConfigurator.test.ts`, `tests/unit/hud/skillLoadoutWiring.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Block assigning locked chassis skill with unlock level message | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Block assigning unowned item-granted skill with source message | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Inspect skill telemetry, tags, and active augmentation modifiers | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Live hotbar updates immediately and persists across save and reload | `tests/unit/hud/skillLoadoutConfigurator.test.ts`, `tests/unit/hud/skillLoadoutWiring.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |
+| Configurator respects skinTokens CSS variables and custom skill category provider | `tests/unit/hud/skillLoadoutConfigurator.test.ts` | `Collex-n8ag.*` | passed 2026-12-20 |

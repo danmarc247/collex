@@ -26,12 +26,18 @@ function makeSlot(key: string, label: string, onClick?: () => void) {
   return { el: btn, nameEl, badgeEl };
 }
 
-export function createHotbar(intents: HudIntents): Part {
+export interface HotbarOptions {
+  readonly onToggleSkillLoadout?: () => void;
+}
+
+export function createHotbar(intents: HudIntents, options?: HotbarOptions): Part {
   const lmb = makeSlot('LMB', 'STRIKE');
   const rmb = makeSlot('RMB', 'ATTACK');
   const dodge = makeSlot('SPC', 'DODGE');
   const stim = makeSlot('Q', 'STIM', () => intents.command({ type: 'useStim' }));
   const bag = makeSlot('I', 'GEAR', () => intents.toggleInventory());
+  const skills = makeSlot('K', 'SKILLS', () => options?.onToggleSkillLoadout?.());
+  skills.el.setAttribute('data-testid', 'hotbar-skills-btn');
 
   const el = h(
     'div',
@@ -41,6 +47,7 @@ export function createHotbar(intents: HudIntents): Part {
     dodge.el,
     stim.el,
     bag.el,
+    skills.el,
   );
 
   let gearPulsing = false;

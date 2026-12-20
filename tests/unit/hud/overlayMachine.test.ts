@@ -15,6 +15,7 @@ const TOGGLE_EVENT_BY_KIND: Record<
   Extract<
     OverlayEvent['type'],
     | 'TOGGLE_INVENTORY'
+    | 'TOGGLE_SKILL_LOADOUT'
     | 'TOGGLE_STATION'
     | 'TOGGLE_LOCAL_MAP'
     | 'TOGGLE_WORLD_MAP'
@@ -24,6 +25,7 @@ const TOGGLE_EVENT_BY_KIND: Record<
   >
 > = {
   inventory: 'TOGGLE_INVENTORY',
+  skillLoadout: 'TOGGLE_SKILL_LOADOUT',
   station: 'TOGGLE_STATION',
   localMap: 'TOGGLE_LOCAL_MAP',
   worldMap: 'TOGGLE_WORLD_MAP',
@@ -34,6 +36,7 @@ const TOGGLE_EVENT_BY_KIND: Record<
 
 const GAMEPLAY_BOUND: readonly OverlayKind[] = [
   'inventory',
+  'skillLoadout',
   'station',
   'localMap',
   'worldMap',

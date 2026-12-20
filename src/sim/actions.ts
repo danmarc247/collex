@@ -47,12 +47,18 @@ export type Command =
   | { type: 'reroll'; itemId: number; affixIndex: number }
   /** Put a lens gem or cue core (an inventory item) into a Rig Frame socket. */
   | { type: 'socket'; frameId: number; gemId: number }
+  /** Remove a socketed lens gem or cue core from a Rig Frame back into the bag. */
+  | { type: 'unsocket'; frameId: number; socketSlot: 'lens' | 'cue' }
   /** Assign a granted skill to one of hotbar slots 0..3, or clear it with null. */
   | { type: 'assign_skill'; slot: number; skillId: string | null }
   /** Swap two hotbar skill slots (0..3). */
   | { type: 'swap_skill_slots'; a: number; b: number }
   /** Toggle protection lock on an inventory item so it cannot be scrapped, sold, or dropped. */
   | { type: 'toggle_lock'; itemId: number }
+  /** Toggle junk flag on an unequipped bag item (rejected if item is locked). */
+  | { type: 'toggle_junk'; itemId: number }
+  /** Atomically salvage all unlocked junk items in the bag into Scrip and Tape & Bolts. */
+  | { type: 'salvage_junk' }
   /** Apply deterministic ailment buildup or stacks to the player. */
   | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
   /** Switch the hub Proving Bay target configuration. */

@@ -1,7 +1,9 @@
 import type { Actions } from './actions';
 import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
-import { applyEconomyCommand } from './economy';
+import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
+import { addItem, findOwned, removeItem } from './items/inventory';
+import { INVENTORY_CAPACITY } from './items/types';
 import { updateFlow } from './nav';
 import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
@@ -36,12 +38,8 @@ import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
 import {
-  assignSkill,
-  type EquippedItemsMap,
-  findGrantedSkillSource,
+  assignSkillToSlot,
   getSkillLoadout,
-  SKILL_DEFS,
-  type SkillId,
   type SkillSlotIndex,
   skillsStep,
   swapSkillSlots,
@@ -115,17 +113,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       if (sim.statsDirty || hasEquipmentChanged(sim)) refreshStats(sim);
       else syncPassivesForLevel(sim);
       if (isSkillSlot(cmd.slot)) {
-        const loadout = getSkillLoadout(sim);
-        if (cmd.skillId === null) {
-          assignSkill(loadout, cmd.slot, null);
-        } else if (Object.hasOwn(SKILL_DEFS, cmd.skillId)) {
-          const id = cmd.skillId as SkillId;
-          const src = findGrantedSkillSource(
-            inventory(sim.world).equipped as unknown as EquippedItemsMap,
-            id,
-          );
-          assignSkill(loadout, cmd.slot, id, src ?? undefined);
-        }
+        assignSkillToSlot(sim, cmd.slot, cmd.skillId);
       }
       continue;
     }
@@ -134,6 +122,84 @@ function commands(sim: SimInternal, actions: Actions): void {
       else syncPassivesForLevel(sim);
       if (isSkillSlot(cmd.a) && isSkillSlot(cmd.b)) {
         swapSkillSlots(getSkillLoadout(sim), cmd.a, cmd.b);
+      }
+      continue;
+    }
+    if (cmd.type === 'socket') {
+      const inv = inventory(sim.world);
+      const frame = findOwned(inv, cmd.frameId);
+      const gem = inv.items.find((it) => it.id === cmd.gemId);
+      if (!frame?.sockets || !gem || (gem.kind !== 'lens' && gem.kind !== 'cue')) {
+        emit(sim, { type: 'vendor', station: 'proptable', action: 'denied', item: null });
+        continue;
+      }
+      const old = frame.sockets[gem.kind];
+      removeItem(inv, cmd.gemId);
+      gem.junk = false;
+      frame.sockets[gem.kind] = gem;
+      if (old) addItem(inv, old);
+      emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
+      sim.statsDirty = true;
+      continue;
+    }
+    if (cmd.type === 'unsocket') {
+      const inv = inventory(sim.world);
+      const frame = findOwned(inv, cmd.frameId);
+      if (!frame?.sockets || (cmd.socketSlot !== 'lens' && cmd.socketSlot !== 'cue')) {
+        continue;
+      }
+      const gem = frame.sockets[cmd.socketSlot];
+      if (!gem || inv.items.length >= INVENTORY_CAPACITY) {
+        continue;
+      }
+      frame.sockets[cmd.socketSlot] = null;
+      addItem(inv, gem);
+      emit(sim, { type: 'vendor', station: 'proptable', action: 'socket', item: frame });
+      sim.statsDirty = true;
+      continue;
+    }
+    if (cmd.type === 'toggle_lock') {
+      const inv = inventory(sim.world);
+      const item = findOwned(inv, cmd.itemId);
+      if (item) {
+        item.locked = !item.locked;
+        if (item.locked) item.junk = false;
+      }
+      continue;
+    }
+    if (cmd.type === 'toggle_junk') {
+      const inv = inventory(sim.world);
+      const item = inv.items.find((it) => it.id === cmd.itemId);
+      if (!item) continue;
+      if (item.locked === true) {
+        item.junk = false;
+        emit(sim, { type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before marking as junk.' });
+        continue;
+      }
+      item.junk = !item.junk;
+      continue;
+    }
+    if (cmd.type === 'salvage_junk') {
+      const inv = inventory(sim.world);
+      const kept: typeof inv.items = [];
+      let salvagedCount = 0;
+      let scripGain = 0;
+      let tapeGain = 0;
+      for (const item of inv.items) {
+        if (item.junk === true && item.locked !== true) {
+          salvagedCount += 1;
+          scripGain += Math.max(0, Math.floor(item.value));
+          tapeGain += item.kind === 'prop' ? 1 : scrapValue(item);
+          emit(sim, { type: 'vendor', station: 'proptable', action: 'scrap', item });
+        } else {
+          kept.push(item);
+        }
+      }
+      if (salvagedCount > 0) {
+        inv.items = kept;
+        inv.currencies.scrip += scripGain;
+        inv.currencies.tape += tapeGain;
+        sim.statsDirty = true;
       }
       continue;
     }

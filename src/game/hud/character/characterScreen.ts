@@ -4,10 +4,11 @@
  * model and slot focus. It reads the model only and never sends a command.
  */
 import './character.css';
+import './characterScreen.css';
 import type { ItemSlot } from '../../../sim/items/types';
 import { h } from '../dom';
 import { createAvatar } from './avatar';
-import { fmt1, levelLabel } from './characterMath';
+import { fmt1, formatChassisProfileLabel, levelLabel } from './characterMath';
 import { createItemCards } from './itemCards';
 import type { CharacterModel } from './model';
 import { createRadar } from './radar';
@@ -57,6 +58,11 @@ export function createCharacterScreen(ticker: Ticker): CharacterScreen {
   const mit = figure('MITIGATION', 'mit');
   const crit = figure('CRIT', 'crit');
   const figs = h('div', { class: 'cs-figs' }, hit.el, hp.el, mit.el, crit.el);
+  const chassisBadge = h('p', {
+    class: 'cs-chassis-badge',
+    'data-testid': 'cs-chassis-profile',
+    text: `CHASSIS PROFILE: ${formatChassisProfileLabel()}`,
+  });
   const nextEl = h('p', { class: 'cs-next', 'data-testid': 'cs-next' });
 
   const legend = h(
@@ -73,7 +79,7 @@ export function createCharacterScreen(ticker: Ticker): CharacterScreen {
   const el = h(
     'div',
     { class: 'cs', 'data-testid': 'character-screen' },
-    panel('cs-p-status', 'PROGRESSION', 'XP.01', xp.el, nextEl, figs),
+    panel('cs-p-status', 'PROGRESSION', 'XP.01', xp.el, chassisBadge, nextEl, figs),
     panel('cs-p-avatar', 'UNIT K-04', 'FK.02', avatar.el),
     panel('cs-p-radar', 'BUILD PROFILE', 'RAD.03', radar.el, legend),
     panel('cs-p-wf', 'DAMAGE PER HIT', 'DMG.04', wf.el),
@@ -97,6 +103,7 @@ export function createCharacterScreen(ticker: Ticker): CharacterScreen {
       mit.unit.textContent = `% · armor ${Math.round(m.stats.armor ?? 0)}`;
       crit.value.textContent = `${Math.round(m.current.critChance * 100)}`;
       crit.unit.textContent = `% · ×${m.current.critMult.toFixed(2)}`;
+      chassisBadge.textContent = `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`;
       nextEl.textContent = m.next
         ? `NEXT ${levelLabel(m.info.level + 1)} · +${Math.round(m.next.hp)} INTEGRITY · +${fmt1(m.next.hit)} HIT`
         : 'LEVEL CAP REACHED';

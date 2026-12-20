@@ -88,6 +88,8 @@ export interface Item {
   value: number;
   /** Optional player lock preventing accidental scrap, sell, or drop. */
   locked?: boolean;
+  /** Optional player junk flag for atomic quick-salvage; mutually exclusive with locked. */
+  junk?: boolean;
   /** Optional active skill IDs granted while this item is equipped or socketed. */
   grantedSkills?: string[];
 }

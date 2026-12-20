@@ -60,6 +60,17 @@ export function itemActionButtons(
       ),
     );
   }
+  if (!equippedSlot && isGem(item)) {
+    for (const f of ownedFrames(s)) {
+      out.push(
+        ui.button(
+          STR.actions.socket(f.name),
+          () => intents.command({ type: 'socket', frameId: f.id, gemId: item.id }),
+          { key: `${keyPrefix}:sock${f.id}`, cls: 'btn-small' },
+        ),
+      );
+    }
+  }
   if (!equippedSlot && station === 'proptable') {
     out.push(
       ui.button(STR.actions.scrap, () => intents.command({ type: 'scrap', itemId: item.id }), {
@@ -78,17 +89,6 @@ export function itemActionButtons(
         },
       ),
     );
-    if (isGem(item)) {
-      for (const f of ownedFrames(s)) {
-        out.push(
-          ui.button(
-            STR.actions.socket(f.name),
-            () => intents.command({ type: 'socket', frameId: f.id, gemId: item.id }),
-            { key: `${keyPrefix}:sock${f.id}`, cls: 'btn-small' },
-          ),
-        );
-      }
-    }
   }
   if (station === 'dubbing') {
     item.affixes.forEach((_, i) => {

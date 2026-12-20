@@ -1,11 +1,19 @@
 /**
- * Inventory and character panel: paper-doll equipped slots, 40-cell bag, stat sheet and an
- * inspector (tooltip) that follows hover and focus and carries the context action buttons.
- * Activating a bag cell sends equip; activating an equipped slot sends unequip.
+ * Unified 3-column Character, Gear, Augmentations & Inventory sheet:
+ * - Left column: K-04 live rig preview (WebGPU/WebGL 2 with 2D SVG fallback), Unit Level & XP bar,
+ *   Chassis Profile badge (never "class"), core stats, and collapsible Detailed Stats Drawer.
+ * - Center column: 6 Paperdoll equipment slots with --ui-rarity-* borders, item level, socket pips,
+ *   and inline Augmentation Socket Drawer for one-click socket/unsocket.
+ * - Right column: Grid/List 40-cell bag with ALL/GEAR/AUGMENTATIONS/JUNK filters, deterministic
+ *   RARITY/POWER/SLOT sorting, Side-by-Side Comparison Tooltip with green/red deltas, mark-as-junk &
+ *   Quick Salvage Junk, and persistent Scrip/Tape/Redactions currency footer.
+ * - Pluggable tabs and side drawers via `sheetRegistry.ts`.
  */
-
-import type { Item, ItemSlot, StatKey } from '../../sim/items/types';
-import { INVENTORY_CAPACITY, ITEM_SLOTS, STAT_KEYS, WEAPON_CLASS_NAMES } from '../../sim/items/types';
+import './character/characterScreen.css';
+import { describeItem } from '../../sim/items/index';
+import type { Item, ItemSlot, Tier } from '../../sim/items/types';
+import { INVENTORY_CAPACITY, ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../sim/items/types';
+import { WEAPONS } from '../../sim/tuning';
 import {
   BAG_FILTERS,
   type BagFilter,
@@ -13,31 +21,56 @@ import {
   buildBagGridCells,
   cycleBagSort,
 } from './character/bagLogic';
-import { createCharacterScreen } from './character/characterScreen';
+import { fmt1, formatChassisProfileLabel } from './character/characterMath';
 import { deriveModel } from './character/model';
 import { createRigViewport, type RigViewport } from './character/rigViewport';
+import {
+  listSheetDrawers,
+  listSheetTabs,
+  onSheetRegistryChange,
+  type SheetExtensionDescriptor,
+  type SheetExtensionHandle,
+} from './character/sheetRegistry';
 import { createTicker } from './character/ticker';
 import { createDialog, type Dialog, keepFocus } from './dialog';
 import { clear, h, setAttr, setHidden, setText, svg, toggleClass } from './dom';
 import { tierPips } from './icons';
 import { createInventoryViz } from './inventoryViz';
-import { actionBar, itemActionButtons } from './itemActions';
+import { actionBar, isGem, itemActionButtons, ownedFrames } from './itemActions';
 import { itemIcon, slotIcon } from './itemIcons';
-import { itemSig, tierBadge, tierCss, tooltipBody } from './itemview';
+import { compareStats, itemSig, tierBadge, tierCss } from './itemview';
 import type { HudIntents, HudState } from './state';
-import { fmtNum, STAT_LABELS, STR } from './strings';
+import { fmtDelta, STAT_LABELS, STR } from './strings';
 import type { Ui } from './ui';
 
-/** Tab labels of the inventory panel (character-screen). */
-const TAB_LABELS = { gear: 'GEAR', character: 'CHARACTER' } as const;
+const PRIMARY_TAB_ID = 'character-gear';
 
 const BAG_FILTER_LABELS: Record<BagFilter, string> = {
   ALL: 'ALL',
-  WEAPONS: 'WEAPONS',
-  ARMOR: 'ARMOR',
-  MODULES: 'MODULES',
-  'SKILL-GRANTING': 'SKILLS',
+  GEAR: 'GEAR',
+  AUGMENTATIONS: 'AUGMENTATIONS',
+  JUNK: 'JUNK',
 };
+
+const RARITY_TOKEN_BY_TIER: Record<Tier, string> = {
+  1: 'var(--ui-rarity-common, #d4d7de)',
+  2: 'var(--ui-rarity-uncommon, #4ade80)',
+  3: 'var(--ui-rarity-rare, #38bdf8)',
+  4: 'var(--ui-rarity-epic, #c084fc)',
+  5: 'var(--ui-rarity-legendary, #ffb347)',
+  6: 'var(--ui-rarity-paradox, #ff2442)',
+};
+
+function rarityVar(tier: Tier): string {
+  return RARITY_TOKEN_BY_TIER[tier] ?? RARITY_TOKEN_BY_TIER[1];
+}
+
+function socketPipsText(item: Item): string {
+  if (!item.sockets) return '';
+  const lensPip = item.sockets.lens ? '●' : '○';
+  const cuePip = item.sockets.cue ? '●' : '○';
+  return `${lensPip}${cuePip}`;
+}
 
 function canMountRigCanvas(): boolean {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
@@ -88,6 +121,45 @@ function shortName(name: string): string {
     .toUpperCase();
 }
 
+function createStatTile(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
+  const val = h('span', { class: 'ucs-stat-value', 'data-testid': testid, text: '0' });
+  const el = h('div', { class: 'ucs-stat-tile' }, h('span', { class: 'ucs-stat-label', text: label }), val);
+  return { el, val };
+}
+
+function createDetailRow(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
+  const val = h('span', { class: 'ucs-detail-val', 'data-testid': testid, text: '—' });
+  const el = h('div', { class: 'ucs-detail-row' }, h('span', { class: 'ucs-detail-key', text: label }), val);
+  return { el, val };
+}
+
+function renderItemPane(tag: string, item: Item): HTMLElement {
+  const d = describeItem(item);
+  const pane = h(
+    'div',
+    { class: 'ucs-compare-pane', 'data-item-id': item.id },
+    h('span', { class: 'ucs-compare-pane-tag', text: tag }),
+    h(
+      'div',
+      { class: 'tt-head' },
+      itemIcon(item, 32),
+      h('div', { class: 'tt-title', text: `${d.title} · ILV ${item.level}` }),
+    ),
+    tierBadge(item),
+  );
+  const ul = h('ul', { class: 'tt-lines' });
+  for (const line of d.lines) ul.append(h('li', { text: line }));
+  pane.append(ul);
+  return pane;
+}
+
+interface MountedExtension {
+  readonly descriptor: SheetExtensionDescriptor;
+  readonly button?: HTMLButtonElement;
+  readonly panel: HTMLElement;
+  readonly handle: SheetExtensionHandle | null;
+}
+
 export interface InventoryPanel {
   dialog: Dialog;
   update(s: HudState): void;
@@ -110,15 +182,10 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   });
   dialog.header.append(closeBtn);
 
-  const doll = h('div', { class: 'doll', role: 'group', 'aria-label': STR.inventory.equipped });
-  // One animation loop for both tabs; it runs only while the panel is open (character-screen).
   const ticker = createTicker(dialog.el);
   const viz = createInventoryViz(ticker);
-  const character = createCharacterScreen(ticker);
-  const bag = h('div', { class: 'bag', role: 'group', 'aria-label': STR.inventory.bag });
-  const sheetEl = h('dl', { class: 'sheet' });
-  const inspector = h('div', { class: 'inspector', 'aria-live': 'polite' });
 
+  // ---------- Left Column: K-04 Rig, Level/XP, Chassis Profile, Core Stats & Detailed Stats Drawer ----------
   const rigMetaEl = h('span', {
     class: 'cs-code inv-rig-meta',
     'data-testid': 'inv-rig-meta',
@@ -146,46 +213,158 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     rigFallback,
   );
 
+  const levelEl = h('span', { class: 'ucs-level', 'data-testid': 'ucs-level', text: 'UNIT LV 1' });
+  const xpTextEl = h('span', { class: 'ucs-xp-text', 'data-testid': 'ucs-xp-text', text: '0 / 100 XP' });
+  const xpFillEl = h('div', { class: 'ucs-xp-fill' });
+  const xpBarEl = h(
+    'div',
+    {
+      class: 'ucs-xp-track',
+      'data-testid': 'ucs-xp-bar',
+      role: 'progressbar',
+      'aria-valuemin': '0',
+      'aria-valuemax': '100',
+      'aria-valuenow': '0',
+    },
+    xpFillEl,
+  );
+  const chassisBadgeEl = h('p', {
+    class: 'ucs-chassis-badge',
+    'data-testid': 'ucs-chassis-profile',
+    text: `CHASSIS PROFILE: ${formatChassisProfileLabel()}`,
+  });
+  const progressionBox = h(
+    'div',
+    { class: 'ucs-progression' },
+    h('div', { class: 'ucs-level-row' }, levelEl, xpTextEl),
+    xpBarEl,
+    chassisBadgeEl,
+  );
+
+  const coreIntegrity = createStatTile('INTEGRITY', 'ucs-stat-integrity');
+  const coreStamina = createStatTile('STAMINA', 'ucs-stat-stamina');
+  const coreExpectedHit = createStatTile('EXPECTED HIT', 'ucs-stat-hit');
+  const coreArmor = createStatTile('ARMOR', 'ucs-stat-armor');
+  const coreStatsGrid = h(
+    'div',
+    { class: 'ucs-core-stats' },
+    coreIntegrity.el,
+    coreStamina.el,
+    coreExpectedHit.el,
+    coreArmor.el,
+  );
+
+  let detailedOpen = false;
+  const detailedDps = createDetailRow('DPS', 'ucs-detail-dps');
+  const detailedCrit = createDetailRow('CRIT', 'ucs-detail-crit');
+  const detailedArmor = createDetailRow('ARMOR / MIT', 'ucs-detail-armor');
+  const detailedResist = createDetailRow('RESISTANCES', 'ucs-detail-resist');
+  const detailedMove = createDetailRow('MOVE SPEED', 'ucs-detail-move');
+  const detailedEntropy = createDetailRow('ENTROPY', 'ucs-detail-entropy');
+  const detailedDrawer = h(
+    'div',
+    {
+      id: 'ucs-detailed-stats',
+      class: 'ucs-detailed-drawer',
+      'data-testid': 'detailed-stats-drawer',
+      role: 'region',
+      'aria-label': 'Detailed combat telemetry',
+      hidden: true,
+    },
+    detailedDps.el,
+    detailedCrit.el,
+    detailedArmor.el,
+    detailedResist.el,
+    detailedMove.el,
+    detailedEntropy.el,
+  );
+  const detailedToggleBtn = ui.button(
+    'DETAILED STATS ▸',
+    () => {
+      detailedOpen = !detailedOpen;
+      setAttr(detailedToggleBtn, 'aria-expanded', String(detailedOpen));
+      setText(detailedToggleBtn, detailedOpen ? 'DETAILED STATS ▾' : 'DETAILED STATS ▸');
+      setHidden(detailedDrawer, !detailedOpen);
+    },
+    {
+      key: 'ucs:detailed-stats',
+      testid: 'detailed-stats-toggle',
+      cls: 'ucs-drawer-toggle',
+      sound: 'tab',
+    },
+  );
+  setAttr(detailedToggleBtn, 'aria-expanded', 'false');
+  setAttr(detailedToggleBtn, 'aria-controls', 'ucs-detailed-stats');
+
+  const extDrawerHost = h('div', { class: 'ucs-ext-drawers', 'data-testid': 'sheet-ext-drawers' });
+
+  const leftCol = h(
+    'section',
+    { class: 'inv-col-character', 'data-testid': 'inv-col-character', 'aria-label': 'Character & Stats' },
+    h(
+      'header',
+      { class: 'ucs-col-head' },
+      h('h3', { class: 'ucs-col-title', text: 'CHARACTER' }),
+      h('span', { class: 'ucs-col-code', text: 'K-04' }),
+    ),
+    rigBox,
+    progressionBox,
+    coreStatsGrid,
+    detailedToggleBtn,
+    detailedDrawer,
+    extDrawerHost,
+  );
+
+  // ---------- Center Column: 6 Paperdoll Slots & Inline Augmentation Socket Drawer ----------
+  const doll = h('div', { class: 'doll ucs-doll', role: 'group', 'aria-label': STR.inventory.equipped });
+  const socketDrawer = h('div', {
+    class: 'ucs-socket-drawer',
+    'data-testid': 'augmentation-socket-drawer',
+    role: 'region',
+    'aria-label': 'Augmentation Socket Drawer',
+    hidden: true,
+  });
+
+  const centerCol = h(
+    'section',
+    {
+      class: 'inv-col-paperdoll',
+      'data-testid': 'inv-col-paperdoll',
+      'aria-label': 'Equipped Gear & Augmentations',
+    },
+    h(
+      'header',
+      { class: 'ucs-col-head' },
+      h('h3', { class: 'ucs-col-title', text: 'EQUIPPED GEAR' }),
+      h('span', { class: 'ucs-col-code', text: '6 SLOTS' }),
+    ),
+    doll,
+    socketDrawer,
+    viz.el,
+  );
+
+  // ---------- Right Column: Bag Controls, Grid/List, Side-by-Side Comparison & Currency Footer ----------
   let activeFilter: BagFilter = 'ALL';
-  let activeSort: BagSort = 'TIER';
+  let activeSort: BagSort = 'RARITY';
+  let bagViewMode: 'grid' | 'list' = 'grid';
 
   const filterButtons = new Map<BagFilter, HTMLButtonElement>();
-  const syncFilterControls = (): void => {
-    for (const filter of BAG_FILTERS) {
-      const btn = filterButtons.get(filter);
-      if (!btn) continue;
-      const isSelected = filter === activeFilter;
-      setAttr(btn, 'aria-pressed', String(isSelected));
-      toggleClass(btn, 'is-active', isSelected);
-    }
-    setText(sortBtn, `SORT: ${activeSort}`);
-    setAttr(sortBtn, 'data-sort', activeSort);
-  };
-
-  const applyBagFilterOrSort = (): void => {
-    syncFilterControls();
-    if (!state) return;
-    sig = '';
-    build(state);
-  };
-
   const filterRow = h('div', {
     class: 'inv-bag-filters',
     role: 'group',
     'aria-label': 'Filter cargo bay',
   });
   for (const filter of BAG_FILTERS) {
-    const testid = `bag-filter-${filter === 'SKILL-GRANTING' ? 'skills' : filter.toLowerCase()}`;
     const btn = ui.button(
       BAG_FILTER_LABELS[filter],
       () => {
         if (activeFilter === filter) return;
         activeFilter = filter;
-        applyBagFilterOrSort();
+        applyBagControlChange();
       },
       {
         key: `bag:filter:${filter}`,
-        testid,
+        testid: `bag-filter-${filter.toLowerCase()}`,
         cls: 'btn-small inv-filter-pill',
         sound: 'tab',
       },
@@ -199,7 +378,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     `SORT: ${activeSort}`,
     () => {
       activeSort = cycleBagSort(activeSort);
-      applyBagFilterOrSort();
+      applyBagControlChange();
     },
     {
       key: 'bag:sort',
@@ -208,103 +387,301 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       sound: 'tab',
     },
   );
-  syncFilterControls();
+
+  const viewToggleBtn = ui.button(
+    'VIEW: GRID',
+    () => {
+      bagViewMode = bagViewMode === 'grid' ? 'list' : 'grid';
+      applyBagControlChange();
+    },
+    {
+      key: 'bag:view',
+      testid: 'bag-view-toggle',
+      cls: 'btn-small inv-sort-btn',
+      sound: 'tab',
+    },
+  );
+
+  const salvageJunkBtn = ui.button(
+    'SALVAGE JUNK (0)',
+    () => {
+      intents.command({ type: 'salvage_junk' });
+    },
+    {
+      key: 'bag:salvage-junk',
+      testid: 'bag-salvage-junk',
+      cls: 'btn-small ucs-salvage-btn',
+      sound: 'click',
+    },
+  );
 
   const bagControls = h(
     'div',
-    { class: 'inv-bag-controls', role: 'toolbar', 'aria-label': 'Cargo controls' },
+    { class: 'ucs-bag-toolbar', role: 'toolbar', 'aria-label': 'Cargo controls' },
     filterRow,
-    sortBtn,
+    h('div', { class: 'ucs-bag-actions' }, sortBtn, viewToggleBtn, salvageJunkBtn),
   );
 
-  const left = h(
-    'div',
-    { class: 'inv-col' },
-    h('h3', { text: STR.inventory.equipped }),
-    rigBox,
-    viz.el,
-    doll,
-    h('h3', { text: STR.inventory.sheet }),
-    sheetEl,
+  const bag = h('div', { class: 'bag ucs-bag', role: 'group', 'aria-label': STR.inventory.bag });
+  const inspector = h('div', {
+    class: 'inspector ucs-compare-tooltip',
+    'data-testid': 'comparison-tooltip',
+    'aria-live': 'polite',
+  });
+
+  const scripValEl = h('span', { class: 'ucs-currency-val', 'data-testid': 'currency-scrip', text: '0' });
+  const tapeValEl = h('span', { class: 'ucs-currency-val', 'data-testid': 'currency-tape', text: '0' });
+  const redactionsValEl = h('span', {
+    class: 'ucs-currency-val',
+    'data-testid': 'currency-redactions',
+    text: '0',
+  });
+  const currencyFooter = h(
+    'footer',
+    { class: 'ucs-currency-footer', 'data-testid': 'inv-currency-footer' },
+    h(
+      'div',
+      { class: 'ucs-currency-item' },
+      h('span', { class: 'ucs-currency-label', text: 'SCRIP' }),
+      scripValEl,
+    ),
+    h(
+      'div',
+      { class: 'ucs-currency-item' },
+      h('span', { class: 'ucs-currency-label', text: 'TAPE & BOLTS' }),
+      tapeValEl,
+    ),
+    h(
+      'div',
+      { class: 'ucs-currency-item' },
+      h('span', { class: 'ucs-currency-label', text: 'REDACTIONS' }),
+      redactionsValEl,
+    ),
   );
-  const mid = h(
-    'div',
-    { class: 'inv-col inv-bag-col' },
-    h('h3', { text: STR.inventory.bag }),
+
+  const bagCountEl = h('span', {
+    class: 'ucs-col-code',
+    'data-testid': 'bag-count',
+    text: `0/${INVENTORY_CAPACITY}`,
+  });
+  const rightCol = h(
+    'section',
+    { class: 'inv-col-bag', 'data-testid': 'inv-col-bag', 'aria-label': 'Expandable Bag Inventory' },
+    h(
+      'header',
+      { class: 'ucs-col-head' },
+      h('h3', { class: 'ucs-col-title', text: 'CARGO BAG' }),
+      bagCountEl,
+    ),
     bagControls,
     bag,
+    inspector,
+    currencyFooter,
   );
-  const right = h('div', { class: 'inv-col inv-inspect' }, inspector);
-  const gearPanel = h(
-    'div',
-    { class: 'inv-gear', id: 'inv-tab-gear', role: 'tabpanel', 'aria-labelledby': 'inv-tabbtn-gear' },
-    left,
-    mid,
-    right,
-  );
-  const charPanel = h(
+
+  // ---------- Unified 3-Column Primary Panel & Pluggable Tab Bar ----------
+  const primaryPanel = h(
     'div',
     {
-      class: 'inv-char',
-      id: 'inv-tab-character',
+      class: 'ucs-sheet',
+      id: `inv-tab-${PRIMARY_TAB_ID}`,
       role: 'tabpanel',
-      'aria-labelledby': 'inv-tabbtn-character',
-      hidden: true,
+      'aria-labelledby': `inv-tabbtn-${PRIMARY_TAB_ID}`,
+      'data-testid': 'unified-character-sheet',
     },
-    character.el,
+    leftCol,
+    centerCol,
+    rightCol,
   );
-  type Tab = 'gear' | 'character';
-  let tab: Tab = 'gear';
-  const tabBtn = (t: Tab, label: string) => {
-    const b = ui.button(label, () => selectTab(t, false), {
-      key: `inv:tab:${t}`,
-      cls: 'btn-small inv-tab',
-      sound: 'tab',
-    });
-    b.id = `inv-tabbtn-${t}`;
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-controls', `inv-tab-${t}`);
-    b.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      selectTab(t === 'gear' ? 'character' : 'gear', true);
-    });
-    return b;
-  };
-  const tabs = {
-    gear: tabBtn('gear', TAB_LABELS.gear),
-    character: tabBtn('character', TAB_LABELS.character),
-  };
-  const tablist = h(
-    'div',
-    { class: 'inv-tabs', role: 'tablist', 'aria-label': STR.inventory.heading },
-    tabs.gear,
-    tabs.character,
-  );
-  function selectTab(t: Tab, focus: boolean): void {
-    tab = t;
-    for (const k of ['gear', 'character'] as const) {
-      tabs[k].setAttribute('aria-selected', String(k === t));
-      tabs[k].tabIndex = k === t ? 0 : -1;
-      tabs[k].classList.toggle('is-active', k === t);
+
+  let activeTabId = PRIMARY_TAB_ID;
+  const tablist = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': STR.inventory.heading });
+  const extTabPanelsHost = h('div', { class: 'ucs-ext-panels-host' });
+
+  const mountedTabs: MountedExtension[] = [];
+  const mountedDrawers: MountedExtension[] = [];
+
+  const primaryTabBtn = ui.button('CHARACTER & GEAR', () => selectTab(PRIMARY_TAB_ID, false), {
+    key: `inv:tab:${PRIMARY_TAB_ID}`,
+    testid: `sheet-tab-${PRIMARY_TAB_ID}`,
+    cls: 'btn-small inv-tab',
+    sound: 'tab',
+  });
+  primaryTabBtn.id = `inv-tabbtn-${PRIMARY_TAB_ID}`;
+  setAttr(primaryTabBtn, 'role', 'tab');
+  setAttr(primaryTabBtn, 'aria-controls', `inv-tab-${PRIMARY_TAB_ID}`);
+
+  function allTabEntries(): { id: string; button: HTMLButtonElement; panel: HTMLElement }[] {
+    const list: { id: string; button: HTMLButtonElement; panel: HTMLElement }[] = [
+      { id: PRIMARY_TAB_ID, button: primaryTabBtn, panel: primaryPanel },
+    ];
+    for (const ext of mountedTabs) {
+      if (ext.button) {
+        list.push({ id: ext.descriptor.id, button: ext.button, panel: ext.panel });
+      }
     }
-    gearPanel.hidden = t !== 'gear';
-    charPanel.hidden = t !== 'character';
-    if (focus) tabs[t].focus({ preventScroll: true });
+    return list;
+  }
+
+  function handleTabKeydown(tabId: string, e: KeyboardEvent): void {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const entries = allTabEntries();
+    if (entries.length <= 1) return;
+    e.preventDefault();
+    const idx = entries.findIndex((entry) => entry.id === tabId);
+    const delta = e.key === 'ArrowRight' ? 1 : -1;
+    const next = entries[(idx + delta + entries.length) % entries.length];
+    if (next) selectTab(next.id, true);
+  }
+
+  primaryTabBtn.addEventListener('keydown', (e) => handleTabKeydown(PRIMARY_TAB_ID, e));
+
+  function selectTab(id: string, focus: boolean): void {
+    const entries = allTabEntries();
+    const target = entries.find((entry) => entry.id === id) ?? entries[0];
+    if (!target) return;
+    activeTabId = target.id;
+    for (const entry of entries) {
+      const isSelected = entry.id === activeTabId;
+      setAttr(entry.button, 'aria-selected', String(isSelected));
+      entry.button.tabIndex = isSelected ? 0 : -1;
+      toggleClass(entry.button, 'is-active', isSelected);
+      entry.panel.hidden = !isSelected;
+    }
+    if (focus) target.button.focus({ preventScroll: true });
     syncRigActivity();
     refreshModel();
   }
-  dialog.body.append(tablist, gearPanel, charPanel);
+
+  function disposeExtensions(list: MountedExtension[]): void {
+    for (const ext of list) {
+      ext.handle?.dispose?.();
+      ext.descriptor.dispose?.();
+      ext.panel.remove();
+      ext.button?.remove();
+    }
+    list.length = 0;
+  }
+
+  function mountExtensions(): void {
+    disposeExtensions(mountedTabs);
+    disposeExtensions(mountedDrawers);
+    clear(tablist);
+    clear(extTabPanelsHost);
+    clear(extDrawerHost);
+
+    tablist.append(primaryTabBtn);
+
+    for (const desc of listSheetTabs()) {
+      const panel = h('div', {
+        class: 'ucs-ext-panel',
+        id: `inv-tab-${desc.id}`,
+        role: 'tabpanel',
+        'aria-labelledby': `inv-tabbtn-${desc.id}`,
+        'data-testid': `sheet-ext-tab-panel-${desc.id}`,
+        hidden: true,
+      });
+      const btn = ui.button(desc.label, () => selectTab(desc.id, false), {
+        key: `inv:tab:${desc.id}`,
+        testid: `sheet-tab-${desc.id}`,
+        cls: 'btn-small inv-tab',
+        sound: 'tab',
+      });
+      btn.id = `inv-tabbtn-${desc.id}`;
+      setAttr(btn, 'role', 'tab');
+      setAttr(btn, 'aria-controls', `inv-tab-${desc.id}`);
+      btn.addEventListener('keydown', (e) => handleTabKeydown(desc.id, e));
+
+      const raw = desc.mount({ root: panel, intents, ui });
+      let handle: SheetExtensionHandle | null = null;
+      if (raw && typeof raw === 'object' && 'nodeType' in raw) {
+        panel.append(raw as HTMLElement);
+      } else if (raw && typeof raw === 'object') {
+        handle = raw as SheetExtensionHandle;
+      }
+
+      tablist.append(btn);
+      extTabPanelsHost.append(panel);
+      mountedTabs.push({ descriptor: desc, button: btn, panel, handle });
+    }
+
+    for (const desc of listSheetDrawers()) {
+      const panel = h('div', {
+        class: 'ucs-ext-drawer',
+        'data-testid': `sheet-ext-drawer-${desc.id}`,
+      });
+      const raw = desc.mount({ root: panel, intents, ui });
+      let handle: SheetExtensionHandle | null = null;
+      if (raw && typeof raw === 'object' && 'nodeType' in raw) {
+        panel.append(raw as HTMLElement);
+      } else if (raw && typeof raw === 'object') {
+        handle = raw as SheetExtensionHandle;
+      }
+      extDrawerHost.append(panel);
+      mountedDrawers.push({ descriptor: desc, panel, handle });
+    }
+
+    selectTab(activeTabId, false);
+    if (state) {
+      updateMountedExtensions(state);
+    }
+  }
+
+  function updateMountedExtensions(s: HudState): void {
+    for (const ext of mountedTabs) {
+      ext.handle?.update?.(s);
+      ext.descriptor.update?.(s);
+    }
+    for (const ext of mountedDrawers) {
+      ext.handle?.update?.(s);
+      ext.descriptor.update?.(s);
+    }
+  }
+
+  dialog.body.append(tablist, primaryPanel, extTabPanelsHost);
 
   let state: HudState | null = null;
   let sig = '';
   let inspected: { kind: 'bag' | 'slot'; id: number; slot?: ItemSlot } | null = null;
   let inspectedSig = '';
+  let selectedSocketFrameId: number | null = null;
+  let socketDrawerSig = '';
   let preview: Item | null = null;
   let modelSig = '';
   let rigViewport: RigViewport | null = null;
   let rigMountAttempted = false;
   let disposed = false;
+
+  const syncBagToolbar = (): void => {
+    for (const filter of BAG_FILTERS) {
+      const btn = filterButtons.get(filter);
+      if (!btn) continue;
+      const isSelected = filter === activeFilter;
+      setAttr(btn, 'aria-pressed', String(isSelected));
+      toggleClass(btn, 'is-active', isSelected);
+    }
+    setText(sortBtn, `SORT: ${activeSort}`);
+    setAttr(sortBtn, 'data-sort', activeSort);
+    setText(viewToggleBtn, `VIEW: ${bagViewMode.toUpperCase()}`);
+    toggleClass(bag, 'is-list', bagViewMode === 'list');
+    const junkCount = state ? state.items.filter((it) => it.junk === true && it.locked !== true).length : 0;
+    setText(salvageJunkBtn, `SALVAGE JUNK (${junkCount})`);
+    salvageJunkBtn.disabled = junkCount === 0;
+    setAttr(salvageJunkBtn, 'aria-disabled', junkCount === 0 ? 'true' : 'false');
+  };
+
+  function applyBagControlChange(): void {
+    syncBagToolbar();
+    if (!state) return;
+    sig = '';
+    build(state);
+  }
+
+  syncBagToolbar();
+  mountExtensions();
+  const unsubscribeRegistry = onSheetRegistryChange(() => {
+    if (!disposed) mountExtensions();
+  });
 
   function syncRigPreview(s: HudState): void {
     let eqCount = 0;
@@ -348,7 +725,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   }
 
   function syncRigActivity(): void {
-    const shouldRun = !disposed && dialog.isOpen() && tab === 'gear';
+    const shouldRun = !disposed && dialog.isOpen() && activeTabId === PRIMARY_TAB_ID;
     if (shouldRun) {
       ensureRigViewport();
       rigViewport?.setActive(true);
@@ -358,17 +735,61 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     }
   }
 
-  /** Recompute the character model when the build, the character or the previewed item changed. */
   function refreshModel(force = false): void {
     const s = state;
     if (!s || !dialog.isOpen()) return;
     const c = s.character;
-    const key = `${sig}|${c ? `${c.level}.${c.xp}.${c.xpNext}.${c.weaponClass}` : '-'}|${preview ? itemSig(preview) : '-'}|${tab}`;
+    const key = [
+      sig,
+      c ? `${c.level}.${c.xp}.${c.xpNext}.${c.weaponClass}.${c.chassisProfileId ?? ''}` : '-',
+      `${Math.round(s.hp)}.${Math.round(s.hpMax)}.${Math.round(s.energyMax)}.${Math.round(s.friction)}`,
+      preview ? itemSig(preview) : '-',
+      activeTabId,
+    ].join('|');
     if (!force && key === modelSig) return;
     modelSig = key;
+
     const m = deriveModel(s, preview);
     viz.update(m);
-    if (tab === 'character') character.update(m);
+
+    // Left Column: Progression, Chassis Profile, Core Stats & Detailed Stats Drawer
+    const xpNext = Math.max(1, m.info.xpNext);
+    const xpPct = Math.max(0, Math.min(100, Math.round((m.info.xp / xpNext) * 100)));
+    setText(levelEl, `UNIT LV ${m.info.level}`);
+    setText(xpTextEl, `${Math.round(m.info.xp)} / ${Math.round(xpNext)} XP`);
+    xpFillEl.style.width = `${xpPct}%`;
+    setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
+    setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);
+
+    setText(coreIntegrity.val, `${Math.round(s.hp)} / ${Math.round(s.hpMax)}`);
+    setText(coreStamina.val, `${Math.round(s.energyMax)}`);
+    setText(coreExpectedHit.val, fmt1(m.current.expected));
+    setText(coreArmor.val, `${Math.round(m.stats.armor ?? 0)}`);
+
+    const wc = s.equipped.weapon?.weaponClass ?? m.info.weaponClass;
+    const weaponStats = WEAPONS[wc];
+    const swingSteps = weaponStats
+      ? weaponStats.windup[0] + weaponStats.active[0] + weaponStats.recover[0]
+      : 30;
+    const baseSwingSec = Math.max(0.1, swingSteps / 60);
+    const atkSpeedMult = 1 + (m.stats.attackSpeedPct ?? 0) / 100;
+    const attacksPerSec = atkSpeedMult / baseSwingSec;
+    const dps = m.current.expected * attacksPerSec;
+    const mitPct = m.radar.build[3] ?? 0;
+    const movePct = 100 + Math.round(m.stats.moveSpeedPct ?? 0);
+    const burnStacks = s.ailments?.burn?.stacks ?? 0;
+    const poisonStacks = s.ailments?.poison?.stacks ?? 0;
+    const shockStacks = s.ailments?.shock?.stacks ?? 0;
+
+    setText(detailedDps.val, `${fmt1(dps)} /s`);
+    setText(
+      detailedCrit.val,
+      `${Math.round(m.current.critChance * 100)}% · ×${m.current.critMult.toFixed(2)}`,
+    );
+    setText(detailedArmor.val, `${Math.round(m.stats.armor ?? 0)} (${fmt1(mitPct)}%)`);
+    setText(detailedResist.val, `MIT ${fmt1(mitPct)}% · B${burnStacks} P${poisonStacks} S${shockStacks}`);
+    setText(detailedMove.val, `${movePct}%`);
+    setText(detailedEntropy.val, `${Math.round(s.friction)}%`);
   }
 
   function setPreview(item: Item | null): void {
@@ -391,6 +812,111 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     }
   }
 
+  function findSocketedFrame(s: HudState, frameId: number | null): Item | null {
+    if (frameId === null) return null;
+    for (const slot of ITEM_SLOTS) {
+      const eq = s.equipped[slot];
+      if (eq && eq.id === frameId && eq.sockets) return eq;
+    }
+    const bagFrame = s.items.find((it) => it.id === frameId && it.sockets);
+    return bagFrame ?? null;
+  }
+
+  function renderSocketDrawer(): void {
+    const s = state;
+    if (!s) return;
+    const frame = findSocketedFrame(s, selectedSocketFrameId);
+    const bagGems = s.items.filter((it) => isGem(it));
+    const key = frame ? `${itemSig(frame)}|${bagGems.map((g) => itemSig(g)).join(',')}` : 'closed';
+    if (key === socketDrawerSig) return;
+    socketDrawerSig = key;
+
+    clear(socketDrawer);
+    if (!frame?.sockets) {
+      setHidden(socketDrawer, true);
+      return;
+    }
+
+    setHidden(socketDrawer, false);
+    const closeDrawerBtn = ui.button(
+      'CLOSE',
+      () => {
+        selectedSocketFrameId = null;
+        renderSocketDrawer();
+      },
+      { key: 'socket-drawer:close', testid: 'socket-drawer-close', cls: 'btn-small', sound: 'close' },
+    );
+
+    socketDrawer.append(
+      h(
+        'div',
+        { class: 'ucs-socket-head' },
+        h('span', { class: 'ucs-socket-title', text: `AUGMENTATIONS · ${frame.name.toUpperCase()}` }),
+        closeDrawerBtn,
+      ),
+    );
+
+    for (const socketSlot of ['lens', 'cue'] as const) {
+      const mounted = frame.sockets[socketSlot];
+      const slotLabel = socketSlot === 'lens' ? 'OPTIC LENS' : 'CUE CORE';
+      const row = h(
+        'div',
+        { class: 'ucs-socket-row', 'data-socket-slot': socketSlot },
+        h(
+          'div',
+          { class: 'ucs-socket-slot-info' },
+          h('span', { class: 'ucs-socket-slot-label', text: slotLabel }),
+          h('span', {
+            class: 'ucs-socket-slot-name',
+            text: mounted ? mounted.name : 'EMPTY SOCKET',
+          }),
+        ),
+      );
+      if (mounted) {
+        row.append(
+          ui.button('UNSOCKET', () => intents.command({ type: 'unsocket', frameId: frame.id, socketSlot }), {
+            key: `socket-drawer:unsocket:${socketSlot}`,
+            testid: `unsocket-${socketSlot}`,
+            cls: 'btn-small',
+            sound: 'equip',
+          }),
+        );
+      }
+      socketDrawer.append(row);
+    }
+
+    if (bagGems.length > 0) {
+      const candidates = h('div', { class: 'ucs-socket-candidates' });
+      for (const gem of bagGems) {
+        const tag = gem.kind === 'lens' ? 'LENS' : 'CUE';
+        candidates.append(
+          ui.button(
+            `SOCKET ${tag}: ${gem.name}`,
+            () => intents.command({ type: 'socket', frameId: frame.id, gemId: gem.id }),
+            {
+              key: `socket-drawer:gem:${gem.id}`,
+              testid: `socket-gem-${gem.id}`,
+              cls: 'btn-small',
+              sound: 'equip',
+            },
+          ),
+        );
+      }
+      socketDrawer.append(candidates);
+    }
+
+    if (frame.affixes.length > 0 || frame.effects.length > 0) {
+      const affixesBox = h('div', { class: 'ucs-socket-affixes' });
+      for (const a of frame.affixes) {
+        affixesBox.append(h('span', { text: `${STAT_LABELS[a.stat]} ${fmtDelta(a.value)}` }));
+      }
+      for (const fx of frame.effects) {
+        affixesBox.append(h('span', { text: `EFFECT: ${fx.replace(/_/g, ' ').toUpperCase()}` }));
+      }
+      socketDrawer.append(affixesBox);
+    }
+  }
+
   function renderInspector(): void {
     const s = state;
     if (!s) return;
@@ -401,42 +927,121 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       item = s.equipped[inspected.slot];
       equippedSlot = true;
     }
-    const keyOf = `${item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}` : 'none'}|${equippedSlot}|${s.openStation}|${s.currencies.scrip}`;
+    const slot = item ? (item.kind as string) : '';
+    const against =
+      item && !equippedSlot && (ITEM_SLOTS as readonly string[]).includes(slot)
+        ? s.equipped[slot as ItemSlot]
+        : null;
+
+    const keyOf = [
+      item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}.${item.junk ? 'J' : 'N'}` : 'none',
+      against ? itemSig(against) : 'no-cmp',
+      equippedSlot ? 'eq' : 'bag',
+      s.openStation ?? 'none',
+      s.currencies.scrip,
+    ].join('|');
     if (keyOf === inspectedSig) return;
     inspectedSig = keyOf;
+
     const restore = keepFocus(inspector);
     clear(inspector);
     if (!item) {
       inspector.append(h('p', { class: 'muted', text: STR.inventory.inspectHint }));
       return;
     }
-    const slot = item.kind as string;
-    const against =
-      !equippedSlot && (ITEM_SLOTS as readonly string[]).includes(slot) ? s.equipped[slot as ItemSlot] : null;
-    inspector.append(tooltipBody(item, against));
-    const buttons = [
-      ...(equippedSlot
-        ? [
-            ui.button(
-              STR.actions.unequip,
-              () => intents.command({ type: 'unequip', slot: inspected?.slot as ItemSlot }),
-              { key: 'insp:unequip', cls: 'btn-small', sound: 'equip' },
+
+    const compareGrid = h(
+      'div',
+      { class: `ucs-compare-grid${against && against.id !== item.id ? '' : ' is-single'}` },
+      renderItemPane(equippedSlot ? 'EQUIPPED' : 'SELECTED', item),
+    );
+    if (against && against.id !== item.id) {
+      compareGrid.append(renderItemPane('CURRENTLY EQUIPPED', against));
+    }
+    inspector.append(compareGrid);
+
+    if (against && against.id !== item.id) {
+      const deltas = compareStats(item, against);
+      const deltasBox = h('div', { class: 'ucs-deltas', 'data-testid': 'comparison-deltas' });
+      if (deltas.length === 0) {
+        deltasBox.append(h('div', { class: 'tt-nochange', text: STR.inventory.noChange }));
+      } else {
+        for (const { stat, delta } of deltas) {
+          const isUp = delta > 0;
+          deltasBox.append(
+            h(
+              'div',
+              {
+                class: `ucs-delta-row ${isUp ? 'is-up' : 'is-down'}`,
+                'data-delta-stat': stat,
+                'data-delta-dir': isUp ? 'up' : 'down',
+              },
+              h('span', { 'aria-hidden': 'true', text: isUp ? '▲' : '▼' }),
+              h('span', { text: fmtDelta(delta) }),
+              h('span', { text: STAT_LABELS[stat] }),
             ),
-          ]
-        : [
-            ui.button(
-              STR.actions.equip,
-              () => intents.command({ type: 'equip', itemId: (item as Item).id }),
-              { key: 'insp:equip', cls: 'btn-small', sound: 'equip' },
-            ),
-            ui.button(
-              item.locked ? 'UNLOCK' : 'LOCK',
-              () => intents.command({ type: 'toggle_lock', itemId: (item as Item).id }),
-              { key: 'insp:lock', testid: 'insp-lock', cls: 'btn-small', sound: 'click' },
-            ),
-          ]),
-      ...itemActionButtons({ ui, intents, s }, item, 'insp', equippedSlot),
-    ];
+          );
+        }
+      }
+      inspector.append(deltasBox);
+    }
+
+    const buttons: HTMLElement[] = [];
+    if (equippedSlot && inspected?.slot) {
+      const activeSlot = inspected.slot;
+      buttons.push(
+        ui.button(STR.actions.unequip, () => intents.command({ type: 'unequip', slot: activeSlot }), {
+          key: 'insp:unequip',
+          cls: 'btn-small',
+          sound: 'equip',
+        }),
+      );
+      if (item.sockets) {
+        const frameId = item.id;
+        buttons.push(
+          ui.button(
+            'AUGMENTATIONS',
+            () => {
+              selectedSocketFrameId = frameId;
+              renderSocketDrawer();
+            },
+            { key: 'insp:sockets', testid: 'insp-sockets', cls: 'btn-small', sound: 'tab' },
+          ),
+        );
+      }
+    } else {
+      const bagItem = item;
+      if ((ITEM_SLOTS as readonly string[]).includes(bagItem.kind)) {
+        buttons.push(
+          ui.button(STR.actions.equip, () => intents.command({ type: 'equip', itemId: bagItem.id }), {
+            key: 'insp:equip',
+            cls: 'btn-small',
+            sound: 'equip',
+          }),
+        );
+      }
+      buttons.push(
+        ui.button(
+          bagItem.locked ? 'UNLOCK' : 'LOCK',
+          () => intents.command({ type: 'toggle_lock', itemId: bagItem.id }),
+          { key: 'insp:lock', testid: 'insp-lock', cls: 'btn-small', sound: 'click' },
+        ),
+      );
+      buttons.push(
+        ui.button(
+          bagItem.junk ? 'UNJUNK' : 'MARK JUNK',
+          () => intents.command({ type: 'toggle_junk', itemId: bagItem.id }),
+          {
+            key: 'insp:junk',
+            testid: 'insp-junk',
+            cls: 'btn-small',
+            sound: 'click',
+            disabled: bagItem.locked === true,
+          },
+        ),
+      );
+    }
+    buttons.push(...itemActionButtons({ ui, intents, s }, item, 'insp', equippedSlot));
     inspector.append(actionBar(buttons));
     restore();
   }
@@ -448,69 +1053,132 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       const it = s.equipped[slot];
       const cell = h('button', {
         type: 'button',
-        class: `cell slot slot-${slot}${it ? '' : ' cell-empty'}`,
+        class: `cell slot slot-${slot}${it ? '' : ' cell-empty'}${it && selectedSocketFrameId === it.id ? ' is-selected' : ''}`,
         'data-key': `slot:${slot}`,
         'data-slot': slot,
+        'data-tier': it ? it.tier : null,
         'aria-label': it
-          ? `${STR.slots[slot]}: ${it.name}, ${tierBadge(it).textContent ?? ''}. ${STR.inventory.unequipHint}`
+          ? `${STR.slots[slot]}: ${it.name}, ILV ${it.level}, ${tierBadge(it).textContent ?? ''}`
           : `${STR.slots[slot]}: ${STR.inventory.emptySlot}`,
       });
-      cell.append(h('span', { class: 'slot-name', text: STR.slots[slot] }));
+      const topRow = h(
+        'div',
+        { class: 'ucs-slot-top' },
+        h('span', { class: 'slot-name', text: STR.slots[slot] }),
+      );
+      if (it) {
+        topRow.append(h('span', { class: 'ucs-slot-ilv', text: `ILV ${it.level}` }));
+      }
+      cell.append(topRow);
+
       if (it) {
         cell.style.setProperty('--tier', tierCss(it));
-        cell.append(itemIcon(it, 24));
-        cell.append(h('span', { class: 'cell-name', text: shortName(it.name) }));
+        cell.style.setProperty('--rarity-color', rarityVar(it.tier));
+        const mainRow = h(
+          'div',
+          { class: 'ucs-slot-main' },
+          itemIcon(it, 24),
+          h('span', { class: 'cell-name', text: shortName(it.name) }),
+        );
+        if (it.sockets) {
+          mainRow.append(
+            h('span', {
+              class: 'ucs-slot-pips',
+              'data-testid': `slot-socket-pips-${slot}`,
+              text: socketPipsText(it),
+            }),
+          );
+        }
+        cell.append(mainRow);
         cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
-      } else
+        if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
+      } else {
         cell.append(
           slotIcon(slot, 24),
           h('span', { class: 'cell-name muted', text: STR.inventory.emptySlot }),
         );
+      }
+
       cell.addEventListener('click', () => {
         if (!it) {
           ui.sound('deny');
           return;
         }
+        inspect({ kind: 'slot', id: it.id, slot });
+        if (it.sockets) {
+          selectedSocketFrameId = it.id;
+          ui.sound('tab');
+          renderSocketDrawer();
+        } else {
+          ui.sound('equip');
+          intents.command({ type: 'unequip', slot });
+        }
+      });
+      cell.addEventListener('dblclick', () => {
+        if (!it) return;
         ui.sound('equip');
         intents.command({ type: 'unequip', slot });
       });
-      const look = () => {
+      cell.addEventListener('mouseenter', () => {
         ui.sound('hover');
         inspect(it ? { kind: 'slot', id: it.id, slot } : null);
-      };
-      cell.addEventListener('mouseenter', look);
+      });
       cell.addEventListener('focus', () => inspect(it ? { kind: 'slot', id: it.id, slot } : null));
       doll.append(cell);
     }
+
     clear(bag);
     const cells = buildBagGridCells(s.items, activeFilter, activeSort, INVENTORY_CAPACITY);
     let visibleCount = 0;
     for (const cellData of cells) {
       const it = cellData.item;
       if (!it) {
-        bag.append(h('div', { class: 'cell cell-empty', 'aria-hidden': 'true' }));
+        if (bagViewMode === 'grid') {
+          bag.append(h('div', { class: 'cell cell-empty', 'aria-hidden': 'true' }));
+        }
         continue;
       }
       visibleCount += 1;
       const cell = h('button', {
         type: 'button',
-        class: `cell bag-item${it.locked ? ' is-locked' : ''}`,
+        class: `cell bag-item${it.locked ? ' is-locked' : ''}${it.junk ? ' is-junk' : ''}`,
         'data-key': `bag:${it.id}`,
         'data-item-id': it.id,
         'data-tier': it.tier,
         'data-locked': it.locked ? 'true' : null,
-        'aria-label': `${it.name}, ${tierBadge(it).textContent ?? ''}${it.locked ? ', locked' : ''}. ${STR.inventory.equipHint}`,
+        'data-junk': it.junk ? 'true' : null,
+        'aria-label': `${it.name}, ILV ${it.level}, ${tierBadge(it).textContent ?? ''}${it.locked ? ', locked' : ''}${it.junk ? ', junk' : ''}. ${STR.inventory.equipHint}`,
       });
       cell.style.setProperty('--tier', tierCss(it));
+      cell.style.setProperty('--rarity-color', rarityVar(it.tier));
       cell.append(itemIcon(it, 24));
-      cell.append(h('span', { class: 'cell-name', text: shortName(it.name) }));
+      cell.append(
+        h('span', { class: 'cell-name', text: bagViewMode === 'list' ? it.name : shortName(it.name) }),
+      );
+      cell.append(h('span', { class: 'cell-ilv', text: `ILV ${it.level}` }));
       cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
       if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
       if (it.locked) cell.append(h('span', { class: 'cell-lock', 'aria-hidden': 'true', text: 'LOCK' }));
-      cell.addEventListener('click', () => {
+      if (it.junk && !it.locked)
+        cell.append(h('span', { class: 'cell-junk', 'aria-hidden': 'true', text: 'JUNK' }));
+
+      const activateBagItem = () => {
+        if (isGem(it)) {
+          const frames = ownedFrames(s);
+          if (frames[0]) {
+            selectedSocketFrameId = frames[0].id;
+            renderSocketDrawer();
+          }
+          inspect({ kind: 'bag', id: it.id });
+          ui.sound('tab');
+          return;
+        }
         ui.sound('equip');
         intents.command({ type: 'equip', itemId: it.id });
-      });
+      };
+
+      cell.addEventListener('click', activateBagItem);
+      cell.addEventListener('dblclick', activateBagItem);
       cell.addEventListener('mouseenter', () => {
         ui.sound('hover');
         inspect({ kind: 'bag', id: it.id });
@@ -522,6 +1190,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       cell.addEventListener('blur', () => setPreview(null));
       bag.append(cell);
     }
+
     if (s.items.length === 0) {
       bag.append(h('p', { class: 'bag-empty muted', text: STR.inventory.empty }));
     } else if (visibleCount === 0) {
@@ -532,12 +1201,12 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
         }),
       );
     }
-    clear(sheetEl);
-    for (const k of STAT_KEYS as readonly StatKey[]) {
-      const v = s.sheet[k];
-      if (!v) continue;
-      sheetEl.append(h('dt', { text: STAT_LABELS[k] }), h('dd', { text: fmtNum(v) }));
-    }
+
+    setText(bagCountEl, `${s.items.length}/${INVENTORY_CAPACITY}`);
+    setText(scripValEl, String(Math.floor(s.currencies.scrip)));
+    setText(tapeValEl, String(Math.floor(s.currencies.tape)));
+    setText(redactionsValEl, String(Math.floor(s.currencies.redactions)));
+    syncBagToolbar();
     restore();
   }
 
@@ -546,7 +1215,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     isOpen: () => dialog.isOpen(),
     setOpen: (o) => {
       if (disposed) return;
-      if (o && !dialog.isOpen()) selectTab(tab, false);
+      if (o && !dialog.isOpen()) selectTab(activeTabId, false);
       dialog.setOpen(o);
       ticker.setOpen(o);
       syncRigActivity();
@@ -561,12 +1230,11 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (!dialog.isOpen()) return;
       const next = [
         ITEM_SLOTS.map((k) => (s.equipped[k] ? itemSig(s.equipped[k] as Item) : '-')).join(','),
-        s.items.map((it) => `${itemSig(it)}.${it.locked ? 'L' : 'U'}`).join(','),
-        Object.entries(s.sheet)
-          .map(([k, v]) => `${k}${v}`)
-          .join(','),
+        s.items.map((it) => `${itemSig(it)}.${it.locked ? 'L' : 'U'}.${it.junk ? 'J' : 'N'}`).join(','),
+        `${Math.floor(s.currencies.scrip)}.${Math.floor(s.currencies.tape)}.${Math.floor(s.currencies.redactions)}`,
         activeFilter,
         activeSort,
+        bagViewMode,
       ].join('|');
       if (next !== sig) {
         sig = next;
@@ -575,11 +1243,16 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       }
       syncRigPreview(s);
       refreshModel();
+      renderSocketDrawer();
       renderInspector();
+      updateMountedExtensions(s);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      unsubscribeRegistry();
+      disposeExtensions(mountedTabs);
+      disposeExtensions(mountedDrawers);
       rigViewport?.dispose();
       rigViewport = null;
       ticker.setOpen(false);

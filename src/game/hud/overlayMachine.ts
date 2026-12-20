@@ -1,8 +1,8 @@
 /**
  * Stately XState v5 (`xstate@5.33.5`) HUD Overlay State Machine.
  *
- * Single source of truth for all seven mutually exclusive HUD modal overlays
- * (`inventory`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`),
+ * Single source of truth for all eight mutually exclusive HUD modal overlays
+ * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`),
  * preventing overlapping modal states and guaranteeing deterministic Escape, backdrop-click,
  * and flow-change dismissal.
  */
@@ -11,12 +11,13 @@ import { markUsed } from '../../engine/libraryRegistry';
 import type { FlowName } from './state';
 
 export type OverlayKind =
-  'inventory' | 'station' | 'localMap' | 'worldMap' | 'settings' | 'conversation' | 'debug';
+  'inventory' | 'skillLoadout' | 'station' | 'localMap' | 'worldMap' | 'settings' | 'conversation' | 'debug';
 
 export type OverlayState = 'none' | OverlayKind;
 
 export const OVERLAY_KINDS: readonly OverlayKind[] = [
   'inventory',
+  'skillLoadout',
   'station',
   'localMap',
   'worldMap',
@@ -27,6 +28,7 @@ export const OVERLAY_KINDS: readonly OverlayKind[] = [
 
 const GAMEPLAY_BOUND_OVERLAYS = new Set<OverlayKind>([
   'inventory',
+  'skillLoadout',
   'station',
   'localMap',
   'worldMap',
@@ -40,6 +42,7 @@ export interface OverlayContext {
 
 type ToggleEventType =
   | 'TOGGLE_INVENTORY'
+  | 'TOGGLE_SKILL_LOADOUT'
   | 'TOGGLE_STATION'
   | 'TOGGLE_LOCAL_MAP'
   | 'TOGGLE_WORLD_MAP'
@@ -49,6 +52,7 @@ type ToggleEventType =
 
 const TOGGLE_EVENT_ENTRIES: readonly (readonly [OverlayKind, ToggleEventType])[] = [
   ['inventory', 'TOGGLE_INVENTORY'],
+  ['skillLoadout', 'TOGGLE_SKILL_LOADOUT'],
   ['station', 'TOGGLE_STATION'],
   ['localMap', 'TOGGLE_LOCAL_MAP'],
   ['worldMap', 'TOGGLE_WORLD_MAP'],
@@ -72,6 +76,7 @@ export type OverlayEvent =
       openedFrom?: OverlayState | null;
     }
   | { type: 'TOGGLE_INVENTORY'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_SKILL_LOADOUT'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_STATION'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_LOCAL_MAP'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_WORLD_MAP'; open?: boolean; returnFocusEl?: HTMLElement | null }
@@ -191,6 +196,7 @@ const overlayMachine = overlaySetup.createMachine({
   states: {
     none: buildStateNode('none'),
     inventory: buildStateNode('inventory'),
+    skillLoadout: buildStateNode('skillLoadout'),
     station: buildStateNode('station'),
     localMap: buildStateNode('localMap'),
     worldMap: buildStateNode('worldMap'),

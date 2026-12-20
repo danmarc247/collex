@@ -1,6 +1,6 @@
 /**
- * HUD entry point: wires the store to the parts and coordinates all seven modal overlays
- * (`inventory`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`)
+ * HUD entry point: wires the store to the parts and coordinates all eight modal overlays
+ * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`)
  * through the unified XState v5 `overlayMachine` with mutual exclusion, single `Escape`
  * dismissal, shared backdrop dismissal, and `data-overlay` / `capturesInput()` parity.
  */
@@ -9,6 +9,7 @@ import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
 import './skinTokens.css';
 import './hud.css';
+import './skillLoadoutPanel.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';
 import '@fontsource/noto-sans/latin-ext-400.css';
@@ -17,11 +18,13 @@ import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
+import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import type {
   HubBountiesState,
   Sector1DeploymentOption,
   Sector1ThreatDossier,
 } from '../../sim/systems/hubBounties';
+import type { EquippedItemsMap, SkillEligibilityResult } from '../../sim/systems/skills';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
@@ -46,7 +49,8 @@ import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings, type OptionsTabDefinition } from './settings';
-import { createSkillBar } from './skillBar';
+import { createSkillBar, type SkillBarViewModel } from './skillBar';
+import { createSkillLoadoutPanel, type SkillLoadoutPanelState } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
 import { createHudSlotRegistry, type HudSlotWidget, type HudSlotWidgetDescriptor } from './slotRegistry';
 import { createStashPanel, type StashPanelCallbacks, type StashPanelViewModel } from './stashPanel';
@@ -84,6 +88,31 @@ function isFormFieldTarget(target: EventTarget | null): boolean {
   if (!target || typeof target !== 'object') return false;
   const tag = (target as { tagName?: string }).tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+function buildSkillLoadoutPanelState(s: HudState, open: boolean): SkillLoadoutPanelState {
+  const skills = s.skills as
+    | (SkillBarViewModel & {
+        readonly chassisProfileId?: ChassisProfileId;
+        readonly eligibilityBySkillId?: Readonly<Record<string, SkillEligibilityResult>>;
+      })
+    | null
+    | undefined;
+  const slots = skills && 'slots' in skills && Array.isArray(skills.slots) ? skills.slots : [];
+  const weaponClass = s.character?.weaponClass ?? s.equipped?.weapon?.weaponClass ?? 'Primary';
+  return {
+    open,
+    slots,
+    activeSlot: skills && 'activeSlot' in skills ? skills.activeSlot : -1,
+    energy: s.energy,
+    characterLevel: s.character?.level ?? 1,
+    chassisProfileId: skills?.chassisProfileId,
+    equipped: s.equipped as unknown as EquippedItemsMap,
+    weaponClassName: weaponClass.toUpperCase(),
+    secondaryLabel: 'HEAVY / ALT',
+    dashLabel: 'DODGE',
+    eligibilityBySkillId: skills?.eligibilityBySkillId,
+  };
 }
 
 export function initialHudState(): HudState {
@@ -158,6 +187,7 @@ export interface Hud {
   listWidgets(): readonly HudSlotWidgetDescriptor[];
   registerOptionsTab(tab: OptionsTabDefinition): () => void;
   toggleInventory(open?: boolean): void;
+  toggleSkillLoadout(open?: boolean): void;
   toggleStash(open?: boolean): void;
   toggleBounties(open?: boolean): void;
   toggleTelemetryWall(open?: boolean): void;
@@ -224,7 +254,13 @@ export function createHud(
   const skillBar = createSkillBar({
     onActivate: (slotIndex) => intents.activateSkill?.(slotIndex),
   });
-  const hotbar = createHotbar(intents);
+  const hotbar = createHotbar(intents, {
+    onToggleSkillLoadout: () => {
+      if (store.getState().flow !== 'playing') return;
+      setSkillLoadout(!overlay.isOpen('skillLoadout'));
+      rerender();
+    },
+  });
   const floats = createFloats();
   const enemyBars = createEnemyBars();
   const loot = createLoot((id, wx, wz) => {
@@ -357,6 +393,16 @@ export function createHud(
     setInventory(false);
     rerender();
   });
+  const skillLoadoutPanel = createSkillLoadoutPanel({
+    onAssignSkill: (slot, skillId) => intents.command({ type: 'assign_skill', slot, skillId }),
+    onSwapSlots: (slotA, slotB) => intents.command({ type: 'swap_skill_slots', a: slotA, b: slotB }),
+    onClose: () => {
+      ui.sound('close');
+      setSkillLoadout(false);
+      rerender();
+    },
+    onUiSound: (name) => ui.sound(name),
+  });
   let currentOutpostCallbacks: OutpostPanelCallbacks = outpostCallbacks ?? {};
   let activeOutpostPanel: OutpostPanelKind | null = null;
   let outpostReturnFocus: HTMLElement | null = null;
@@ -419,6 +465,7 @@ export function createHud(
     debugAtlas.triggerBtn,
     backdrop.el,
     inventory.dialog.el,
+    skillLoadoutPanel.el,
     stationPanel.dialog.el,
     stashPanel.el,
     hubBountyPanel.el,
@@ -441,6 +488,12 @@ export function createHud(
     typeof hotbar.el.querySelectorAll === 'function'
       ? (Array.from(hotbar.el.querySelectorAll<HTMLElement>('button')).find((b) =>
           b.textContent?.includes('GEAR'),
+        ) ?? null)
+      : null;
+  const hotbarSkillsBtn =
+    typeof hotbar.el.querySelectorAll === 'function'
+      ? (Array.from(hotbar.el.querySelectorAll<HTMLElement>('button')).find((b) =>
+          b.textContent?.includes('SKILLS'),
         ) ?? null)
       : null;
 
@@ -493,6 +546,8 @@ export function createHud(
     switch (state) {
       case 'inventory':
         return inventory.dialog.el;
+      case 'skillLoadout':
+        return skillLoadoutPanel.dialogEl;
       case 'station':
         return stationPanel.dialog.el;
       case 'localMap':
@@ -523,7 +578,9 @@ export function createHud(
     syncOverlayAttributes(next);
 
     if (prev === 'inventory') inventory.setOpen(false);
-    else if (prev === 'settings') settings.setOpen(false);
+    else if (prev === 'skillLoadout') {
+      skillLoadoutPanel.update(buildSkillLoadoutPanelState(store.getState(), false));
+    } else if (prev === 'settings') settings.setOpen(false);
     else if (prev === 'station') stationPanel.dialog.setOpen(false);
     else if (prev === 'localMap') minimap.setExpanded(false);
     else if (prev === 'worldMap') worldMap.setOpen(false);
@@ -537,6 +594,8 @@ export function createHud(
     if (next === 'inventory') {
       inventory.setOpen(true);
       inventory.update(s);
+    } else if (next === 'skillLoadout') {
+      skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, true));
     } else if (next === 'settings') {
       settings.setOpen(true);
       settings.update(s);
@@ -567,6 +626,13 @@ export function createHud(
   function setInventory(open: boolean): void {
     overlay.send({
       type: 'TOGGLE_INVENTORY',
+      open,
+      returnFocusEl: open ? activeTriggerEl() : undefined,
+    });
+  }
+  function setSkillLoadout(open: boolean): void {
+    overlay.send({
+      type: 'TOGGLE_SKILL_LOADOUT',
       open,
       returnFocusEl: open ? activeTriggerEl() : undefined,
     });
@@ -762,6 +828,7 @@ export function createHud(
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
     inventory.update(s);
+    skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, overlay.isOpen('skillLoadout')));
     if (overlay.isOpen('station')) stationPanel.update(s);
     else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);
     settings.update(s);
@@ -787,7 +854,8 @@ export function createHud(
     if (
       isInsideNode(debugAtlas.triggerBtn, e.target) ||
       isInsideNode(minimapRadarCanvas, e.target) ||
-      isInsideNode(hotbarGearBtn, e.target)
+      isInsideNode(hotbarGearBtn, e.target) ||
+      isInsideNode(hotbarSkillsBtn, e.target)
     ) {
       return;
     }
@@ -809,7 +877,12 @@ export function createHud(
     }
     const inField = isFormFieldTarget(e.target);
     if (
-      (e.code === 'KeyI' || e.key === 'i' || e.key === 'I') &&
+      (e.code === 'KeyI' ||
+        e.key === 'i' ||
+        e.key === 'I' ||
+        e.code === 'KeyC' ||
+        e.key === 'c' ||
+        e.key === 'C') &&
       !e.repeat &&
       !e.ctrlKey &&
       !e.metaKey &&
@@ -819,6 +892,22 @@ export function createHud(
       store.getState().flow === 'playing'
     ) {
       setInventory(!overlay.isOpen('inventory'));
+      rerender();
+      e.preventDefault();
+      e.stopImmediatePropagation?.();
+      return;
+    }
+    if (
+      (e.code === 'KeyK' || e.key === 'k' || e.key === 'K') &&
+      !e.repeat &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.defaultPrevented &&
+      !inField &&
+      store.getState().flow === 'playing'
+    ) {
+      setSkillLoadout(!overlay.isOpen('skillLoadout'));
       rerender();
       e.preventDefault();
       e.stopImmediatePropagation?.();
@@ -886,6 +975,7 @@ export function createHud(
       conversation.dispose?.();
       statusChips.dispose();
       skillBar.dispose();
+      skillLoadoutPanel.dispose();
       sectorClearance.dispose();
       bossHud.dispose();
       provingReadout.dispose();
@@ -926,6 +1016,12 @@ export function createHud(
       if (store.getState().flow !== 'playing') return;
       const next = open ?? !overlay.isOpen('inventory');
       setInventory(next);
+      rerender();
+    },
+    toggleSkillLoadout(open) {
+      if (store.getState().flow !== 'playing') return;
+      const next = open ?? !overlay.isOpen('skillLoadout');
+      setSkillLoadout(next);
       rerender();
     },
     toggleStash(open) {

@@ -30,6 +30,7 @@ import {
   getAilmentState,
   summarizeAilments,
 } from '../sim/systems/ailments';
+import { type ChassisProfileId, getActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import { getEnemyLiveState } from '../sim/systems/combat';
 import { getSector1Progress } from '../sim/systems/flow';
 import type {
@@ -52,7 +53,9 @@ import {
   shouldRevealStragglerPings,
 } from '../sim/systems/sectorClearance';
 import {
-  createSkillLoadout,
+  getSkillLoadout,
+  listSkillPool,
+  type SkillEligibilityResult,
   type SkillGrantingItem,
   type SkillLoadoutState,
   syncGrantedSkills,
@@ -398,10 +401,17 @@ export function createHudSync(
   let cachedTelemetry: HudState['telemetry'] | null = null;
   let cachedMap: HudState['map'] | null = null;
   let cachedAilments: AilmentsSnapshot | null = null;
-  const skillLoadout: SkillLoadoutState = createSkillLoadout();
   const prevEquippedSkillIds = new Int32Array(ITEM_SLOTS.length * 3).fill(-1);
   let lastSkillEnergy = Number.NaN;
-  let cachedSkills: SkillBarViewModel | null = null;
+  let lastSkillLoadoutSig = '';
+  let lastSkillLevel = -1;
+  let lastSkillChassisProfile: ChassisProfileId | null = null;
+  let cachedSkills:
+    | (SkillBarViewModel & {
+        readonly chassisProfileId: ChassisProfileId;
+        readonly eligibilityBySkillId: Readonly<Record<string, SkillEligibilityResult>>;
+      })
+    | null = null;
   let cachedBoss: BossHudState | null = null;
   let lastBossEntityId = -1;
   let lastBossHp = -1;
@@ -622,6 +632,9 @@ export function createHudSync(
       cachedAilments = null;
       prevEquippedSkillIds.fill(-1);
       lastSkillEnergy = Number.NaN;
+      lastSkillLoadoutSig = '';
+      lastSkillLevel = -1;
+      lastSkillChassisProfile = null;
       cachedSkills = null;
       cachedBoss = null;
       lastBossEntityId = -1;
@@ -982,6 +995,7 @@ export function createHudSync(
         cachedAilments = summarizeAilments(ailmentState);
       }
 
+      const simLoadout = getSkillLoadout(sim);
       let skillGearChanged = !cachedSkills;
       for (let i = 0; i < ITEM_SLOTS.length; i++) {
         const slotName = ITEM_SLOTS[i];
@@ -1002,19 +1016,52 @@ export function createHudSync(
           skillGearChanged = true;
         }
       }
-      if (skillGearChanged) {
-        syncGrantedSkills(
-          skillLoadout,
-          inv.equipped as unknown as Record<ItemSlot, SkillGrantingItem | null>,
-        );
-      }
-      if (skillGearChanged || lastSkillEnergy !== energy) {
+      const loadoutSig = `${simLoadout.activeSlot}|${simLoadout.slots
+        .map(
+          (s) =>
+            `${s.skillId ?? ''}:${s.sourceItemId ?? ''}:${s.sourceSlot ?? ''}:${s.charges}/${s.maxCharges}:${s.cooldownSteps}:${s.rechargeSteps}:${s.phase}:${s.channeling ? 1 : 0}`,
+        )
+        .join(',')}`;
+      const chassisProfileId = getActiveChassisProfile(sim);
+      if (
+        skillGearChanged ||
+        lastSkillEnergy !== energy ||
+        lastSkillLoadoutSig !== loadoutSig ||
+        lastSkillLevel !== run.level ||
+        lastSkillChassisProfile !== chassisProfileId
+      ) {
         lastSkillEnergy = energy;
+        lastSkillLoadoutSig = loadoutSig;
+        lastSkillLevel = run.level;
+        lastSkillChassisProfile = chassisProfileId;
+        const viewLoadout: SkillLoadoutState = {
+          slots: [
+            { ...simLoadout.slots[0] },
+            { ...simLoadout.slots[1] },
+            { ...simLoadout.slots[2] },
+            { ...simLoadout.slots[3] },
+          ],
+          activeSlot: simLoadout.activeSlot,
+          castAngle: simLoadout.castAngle,
+          hitEntities: [],
+        };
+        if (skillGearChanged) {
+          syncGrantedSkills(
+            viewLoadout,
+            inv.equipped as unknown as Record<ItemSlot, SkillGrantingItem | null>,
+          );
+        }
+        const eligibilityBySkillId: Record<string, SkillEligibilityResult> = {};
+        for (const entry of listSkillPool(sim)) {
+          eligibilityBySkillId[entry.skillId] = entry.eligibility;
+        }
         cachedSkills = {
-          slots: skillLoadout.slots,
+          slots: viewLoadout.slots,
           energy,
-          activeSlot: skillLoadout.activeSlot,
+          activeSlot: viewLoadout.activeSlot,
           equipped: inv.equipped,
+          chassisProfileId,
+          eligibilityBySkillId,
         };
       }
 
