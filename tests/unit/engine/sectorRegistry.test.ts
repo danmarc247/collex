@@ -5,7 +5,7 @@ import {
   getSectorManifest,
   SECTOR_MANIFESTS,
   type SectorId,
-} from '../../../src/engine/sectors/registry';
+} from '../../../src/game/sectors/registry';
 
 describe('5-Sector manifest metadata', () => {
   test('all 5 Sectors have valid manifests, distinct hubs, 3 zones each, and wet_room_finale on Sector 5', () => {

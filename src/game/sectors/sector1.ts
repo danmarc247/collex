@@ -1,5 +1,5 @@
-import { getSectorManifest } from './manifests';
-import type { LoadedSectorBundle } from './types';
+import { getSectorManifest } from '../../engine/sectors/manifests';
+import type { LoadedSectorBundle } from '../../engine/sectors/types';
 
 /**
  * Dynamically loads Sector I simulation roster module into its own Vite async chunk.

@@ -16,10 +16,11 @@ import {
   type RosterStorageLike,
   saveRoster,
 } from '../../../src/game/rosterStorage';
-import type { SceneId } from '../../../src/sim/actions';
+import { noActions, type SceneId } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
+import { step } from '../../../src/sim/step';
 import {
   computeChassisProfileModifiers,
   getActiveChassisProfile,
@@ -964,5 +965,52 @@ describe('Live Calibration Bench routing via Hub [C] shortcut & Dr. Maren Solis 
     } finally {
       m.hud.dispose();
     }
+  });
+
+  test('step() executes respec_chassis command deterministically with hub, scrip, and stat enforcement', () => {
+    const sim = createTrackedSim({ seed: 7, scene: 'hub' });
+    const internal = sim as unknown as SimInternal;
+    const inv = getInv(sim);
+
+    // 1. Free respec at level 10 via direct step() command
+    setRunState(sim, { level: 10 });
+    inv.currencies.scrip = 50;
+    const vanguardStagger = internal.p.stats.staggerPct ?? 0;
+    const baseCooldown = internal.p.stats.cooldownPct ?? 0;
+    const vanguardMods = computeChassisProfileModifiers('vanguard_breacher', 10);
+    const arcMods = computeChassisProfileModifiers('arc_technician', 10);
+
+    const actions = noActions();
+    actions.commands.push({ type: 'respec_chassis', profileId: 'arc_technician' });
+    step(sim, actions);
+
+    expect(actions.commands).toHaveLength(0);
+    expect(getActiveChassisProfile(sim)).toBe('arc_technician');
+    expect(inv.currencies.scrip).toBe(50);
+    expect(internal.p.stats.staggerPct ?? 0).toBe(vanguardStagger - (vanguardMods.stats.staggerPct ?? 0));
+    expect(internal.p.stats.cooldownPct ?? 0).toBe(baseCooldown + (arcMods.stats.cooldownPct ?? 0));
+
+    // 2. Insufficient scrip at level 14 is ignored cleanly
+    setRunState(sim, { level: 14 });
+    inv.currencies.scrip = 99; // cost is 100
+    actions.commands.push({ type: 'respec_chassis', profileId: 'optic_marksman' });
+    step(sim, actions);
+    expect(getActiveChassisProfile(sim)).toBe('arc_technician');
+    expect(inv.currencies.scrip).toBe(99);
+
+    // 3. Sufficient scrip at level 14 deducts cost and switches profile
+    inv.currencies.scrip = 150;
+    actions.commands.push({ type: 'respec_chassis', profileId: 'optic_marksman' });
+    step(sim, actions);
+    expect(getActiveChassisProfile(sim)).toBe('optic_marksman');
+    expect(inv.currencies.scrip).toBe(50);
+    expect(internal.p.stats.critPct ?? 0).toBeGreaterThanOrEqual(10);
+
+    // 4. Outside hub is ignored cleanly
+    setRunState(sim, { scene: 'tenement' });
+    actions.commands.push({ type: 'respec_chassis', profileId: 'vanguard_breacher' });
+    step(sim, actions);
+    expect(getActiveChassisProfile(sim)).toBe('optic_marksman');
+    expect(inv.currencies.scrip).toBe(50);
   });
 });

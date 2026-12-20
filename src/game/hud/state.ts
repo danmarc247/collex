@@ -6,6 +6,7 @@ import type { AilmentsSnapshot } from '../../sim/systems/ailments';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
+import type { FloatTextEntry, LootLabelEntry } from '../contracts';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
@@ -47,14 +48,7 @@ export interface Bark {
   line: string;
 }
 
-export interface FloatText {
-  id: number;
-  /** Screen position in CSS pixels. */
-  x: number;
-  y: number;
-  text: string;
-  style: 'hit' | 'crit' | 'hurt' | 'pickup' | 'compliance' | 'friction';
-}
+export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
   lines: readonly { speaker: string; line: string }[];
@@ -73,14 +67,7 @@ export interface EnemyBar {
   name: string;
 }
 
-export interface LootLabel {
-  /** Entity id of the drop. */
-  id: number;
-  x: number;
-  y: number;
-  name: string;
-  tier: number;
-}
+export type LootLabel = LootLabelEntry;
 
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {

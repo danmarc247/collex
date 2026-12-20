@@ -13,7 +13,7 @@ import { BUILD_LABEL } from '../../build';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
-import type { DebugTabInstance, DebugTabMount } from './debug/types';
+import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
 import type { DebugAction, HudIntents, HudState } from './state';
@@ -54,7 +54,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
 const NAV_ITEMS =
   'button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), summary, [data-node]';
 
-export function createDebugAtlas(intents?: HudIntents) {
+export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreCreator) {
   const dialog = createDialog({
     title: `COLLEX // DEBUG SANDBOX & ATLAS (${BUILD_LABEL})`,
     testid: 'debug-atlas',
@@ -340,7 +340,7 @@ export function createDebugAtlas(intents?: HudIntents) {
     void loader()
       .then((mount) => {
         if (token !== mountToken || !open) return;
-        instance = mount({ intents, log });
+        instance = mount({ intents, log, createStore });
         content.replaceChildren(instance.el);
         if (lastState) instance.update?.(lastState);
       })

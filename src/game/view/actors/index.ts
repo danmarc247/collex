@@ -47,8 +47,8 @@ import {
   Velocity,
 } from '../../../sim/traits';
 import { ENEMY } from '../../../sim/tuning';
+import type { FloatTextEntry, LootLabelEntry } from '../../contracts';
 import type { FeedbackOptions } from '../../feedback';
-import type { FloatText, LootLabel } from '../../hud/state';
 import { type ActorLookup, Fx } from '../fx';
 import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChoreography';
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
@@ -107,8 +107,8 @@ export interface ActorsView extends View {
   readonly group: THREE.Group;
   ready: Promise<void>;
   /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
-  floats(): FloatText[];
-  loot(): LootLabel[];
+  floats(): FloatTextEntry[];
+  loot(): LootLabelEntry[];
   /** Options for feedbackFor() (elite lookup). */
   readonly feedbackOptions: FeedbackOptions;
   /** Counters for tests and the debug overlay. */

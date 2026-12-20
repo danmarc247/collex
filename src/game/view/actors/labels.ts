@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { SimEvent } from '../../../sim/events';
-import type { FloatText, LootLabel } from '../../hud/state';
+import type { FloatTextEntry, LootLabelEntry } from '../../contracts';
 import type { DropVisual } from '../fx/drops';
 import { floatText } from './strings';
 import { FLOATS, LOOT_LABEL_HEIGHT, LOOT_LABEL_RANGE } from './tuning';
@@ -20,7 +20,7 @@ interface Live {
   /** Small sideways drift in pixels so stacked numbers do not overlap. */
   drift: number;
   text: string;
-  style: FloatText['style'];
+  style: FloatTextEntry['style'];
 }
 
 const v = new THREE.Vector3();
@@ -29,12 +29,12 @@ export class Labels {
   private live: Live[] = [];
   private free: Live[] = [];
   private nextId = 1;
-  private out: FloatText[] = [];
-  private outPool: FloatText[] = [];
-  private floatsScratch: FloatText[] = [];
-  private lootOut: LootLabel[] = [];
-  private lootPool: LootLabel[] = [];
-  private lootScratch: LootLabel[] = [];
+  private out: FloatTextEntry[] = [];
+  private outPool: FloatTextEntry[] = [];
+  private floatsScratch: FloatTextEntry[] = [];
+  private lootOut: LootLabelEntry[] = [];
+  private lootPool: LootLabelEntry[] = [];
+  private lootScratch: LootLabelEntry[] = [];
 
   /** Adds labels for this frame's events. `where` gives the position for compliance deltas. */
   onEvents(events: readonly SimEvent[], time: number, player: { x: number; z: number; ok: boolean }): void {
@@ -84,7 +84,14 @@ export class Labels {
     }
   }
 
-  private add(x: number, y: number, z: number, t0: number, text: string, style: FloatText['style']): void {
+  private add(
+    x: number,
+    y: number,
+    z: number,
+    t0: number,
+    text: string,
+    style: FloatTextEntry['style'],
+  ): void {
     let l = this.free.pop();
     if (!l) {
       if (this.live.length >= FLOATS.max) l = this.live.shift();
@@ -126,7 +133,13 @@ export class Labels {
       i++;
       v.set(l.x, l.y, l.z).project(camera);
       if (v.z > 1 || v.z < -1) continue;
-      const f = this.outPool.pop() ?? { id: 0, x: 0, y: 0, text: '', style: 'hit' as FloatText['style'] };
+      const f = this.outPool.pop() ?? {
+        id: 0,
+        x: 0,
+        y: 0,
+        text: '',
+        style: 'hit' as FloatTextEntry['style'],
+      };
       const k = Math.max(0, age) / FLOATS.life;
       f.id = l.id;
       f.x = (v.x * 0.5 + 0.5) * width + l.drift * k;
@@ -156,20 +169,20 @@ export class Labels {
     return this.live.length;
   }
 
-  floats(): FloatText[] {
+  floats(): FloatTextEntry[] {
     const out = this.floatsScratch;
     const src = this.out;
     const len = src.length;
-    for (let i = 0; i < len; i++) out[i] = src[i] as FloatText;
+    for (let i = 0; i < len; i++) out[i] = src[i] as FloatTextEntry;
     out.length = len;
     return out;
   }
 
-  loot(): LootLabel[] {
+  loot(): LootLabelEntry[] {
     const out = this.lootScratch;
     const src = this.lootOut;
     const len = src.length;
-    for (let i = 0; i < len; i++) out[i] = src[i] as LootLabel;
+    for (let i = 0; i < len; i++) out[i] = src[i] as LootLabelEntry;
     out.length = len;
     return out;
   }

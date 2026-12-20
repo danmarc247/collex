@@ -35,7 +35,7 @@ import { listStorageKeys } from '../../storage';
 import { createDebugStory } from '../../story/index';
 import { curveLinearClosed, lineRadial, scaleLinear } from '../character/d3Adapter';
 import { h } from '../dom';
-import { createDebugStore } from '../index';
+import type { DebugStoreCreator } from './types';
 
 export interface SampleResult {
   ok: boolean;
@@ -46,6 +46,7 @@ export interface SampleInput {
   seed: number;
   /** A scratch element the motion samples animate. */
   demo: HTMLElement;
+  createStore?: DebugStoreCreator;
 }
 export type Sample = (input: SampleInput) => Promise<SampleResult>;
 
@@ -386,8 +387,9 @@ export const SAMPLES: Record<string, Sample> = {
     return { ok: true, text: `own emitter: 1000 events, sum ${total} (expected 500500)` };
   },
 
-  zustand: async () => {
-    const store = createDebugStore<{ n: number }>(() => ({ n: 0 }));
+  zustand: async ({ createStore }) => {
+    if (!createStore) return fail('createStore was not supplied to Library Lab sample input.');
+    const store = createStore<{ n: number }>(() => ({ n: 0 }));
     let notified = 0;
     const off = store.subscribe(() => {
       notified++;

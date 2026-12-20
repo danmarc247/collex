@@ -3,7 +3,7 @@ module.exports = {
 	forbidden: [
 		{
 			name: 'no-circular',
-			severity: 'warn',
+			severity: 'error',
 			comment: 'Avoid circular dependencies across source modules.',
 			from: { path: '^src/' },
 			to: { circular: true },
@@ -38,7 +38,7 @@ module.exports = {
 		},
 		{
 			name: 'view-no-hud',
-			severity: 'warn',
+			severity: 'error',
 			comment: 'src/game/view renders ECS/world state and should not depend on src/game/hud.',
 			from: { path: '^src/game/view/' },
 			to: { path: '^src/game/hud/' },

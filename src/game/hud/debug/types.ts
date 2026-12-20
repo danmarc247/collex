@@ -6,10 +6,19 @@
  */
 import type { HudIntents, HudState } from '../state';
 
+export interface DebugStoreApi<T> {
+  getState(): T;
+  setState(partial: T | Partial<T>): void;
+  subscribe(listener: () => void): () => void;
+}
+
+export type DebugStoreCreator = <T>(init: () => T) => DebugStoreApi<T>;
+
 export interface DebugTabContext {
   intents?: HudIntents;
   /** Writes one line to the debug view's log bar. */
   log(msg: string): void;
+  createStore?: DebugStoreCreator;
 }
 
 export interface DebugTabInstance {

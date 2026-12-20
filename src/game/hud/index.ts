@@ -384,7 +384,7 @@ export function createHud(
     rerender();
   });
   const dead = createDead(ui, intents);
-  const debugAtlas = createDebugAtlas(intents);
+  const debugAtlas = createDebugAtlas(intents, createDebugStore);
   const worldMap = createWorldMap(intents);
   el.append(
     decayFx.el,

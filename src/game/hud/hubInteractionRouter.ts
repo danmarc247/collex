@@ -5,6 +5,7 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
+import { noActions } from '../../sim/actions';
 import type { Currencies } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 import {
@@ -13,15 +14,15 @@ import {
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
 import type { Sim } from '../../sim/sim';
+import { step } from '../../sim/step';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   type ChassisProfileModifiers,
   getActiveChassisProfile,
+  getActiveChassisProfileModifiers,
   getChassisRespecCost,
   normalizeCharacterLevel,
-  setActiveChassisProfile,
-  syncChassisProfileStats,
 } from '../../sim/systems/chassisProfiles';
 import { Inventory, Run } from '../../sim/traits';
 import { buildHubBountiesSnapshot, buildStashPanelViewModel, buildTelemetryWallSnapshot } from '../hudSync';
@@ -139,9 +140,9 @@ export function buildCalibrationBenchViewModel(
 /**
  * Executes a live Calibration Bench Chassis Profile respec against `sim` and `rosterStorage`:
  *  - Verifies the player is inside the Hub (`run.scene === 'hub'`) and switching profiles.
- *  - Deducts `getChassisRespecCost(unitLevel)` Scrip when `unitLevel > 10` (`0` when `<= 10`).
- *  - Calls `setActiveChassisProfile(sim, profileId)` + `syncChassisProfileStats(sim)` +
- *    `updateActiveSlotChassisProfile(profileId, storage)`.
+ *  - Dispatches `{ type: 'respec_chassis', profileId }` into `step(sim, actions)` so Scrip
+ *    deduction and `setActiveChassisProfile` + `syncChassisProfileStats` happen inside `src/sim`.
+ *  - Syncs `updateActiveSlotChassisProfile(profileId, storage)` after the sim confirms the switch.
  */
 export function applyCalibrationBenchRespec(options: {
   readonly sim: Sim;
@@ -212,20 +213,34 @@ export function applyCalibrationBenchRespec(options: {
     };
   }
 
-  if (inv && scripCost > 0) {
-    inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
-  }
-  const remainingScrip = Math.max(0, Math.floor(inv?.currencies.scrip ?? 0));
+  const actions = noActions();
+  actions.commands.push({ type: 'respec_chassis', profileId });
+  step(sim, actions);
 
-  const modifiers = setActiveChassisProfile(sim, profileId);
-  syncChassisProfileStats(sim);
+  const nextProfileId = getActiveChassisProfile(sim);
+  const remainingScrip = Math.max(0, Math.floor(sim.world.get(Inventory)?.currencies.scrip ?? 0));
+  if (nextProfileId !== profileId) {
+    return {
+      ok: false,
+      reason: scripCost > 0 && remainingScrip < scripCost ? 'insufficient_funds' : 'outside_hub',
+      previousProfileId,
+      nextProfileId,
+      unitLevel,
+      scripCost,
+      free: scripCost === 0,
+      remainingScrip,
+      modifiers: null,
+    };
+  }
+
+  const modifiers = getActiveChassisProfileModifiers(sim);
   updateActiveSlotChassisProfile(profileId, storage);
 
   return {
     ok: true,
     reason: null,
     previousProfileId,
-    nextProfileId: profileId,
+    nextProfileId,
     unitLevel,
     scripCost,
     free: scripCost === 0,

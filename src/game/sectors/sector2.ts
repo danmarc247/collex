@@ -1,5 +1,5 @@
-import { getSectorManifest } from './manifests';
-import type { LoadedSectorBundle } from './types';
+import { getSectorManifest } from '../../engine/sectors/manifests';
+import type { LoadedSectorBundle } from '../../engine/sectors/types';
 
 /**
  * Dynamically loads Sector II simulation roster and foundry hazards modules into its own Vite async chunk.

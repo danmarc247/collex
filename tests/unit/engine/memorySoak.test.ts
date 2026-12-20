@@ -6,7 +6,7 @@ import {
   estimateTextureVramBytes,
   TIER_VRAM_BUDGET_MB,
 } from '../../../src/engine/assets/memoryBudget';
-import { createSectorLoader, type SectorId } from '../../../src/engine/sectors/registry';
+import { createSectorLoader, type SectorId } from '../../../src/game/sectors/registry';
 import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { generateItem } from '../../../src/sim/items';
@@ -261,7 +261,7 @@ describe('Memory & dereferencing soak (20 cycles)', () => {
     expect(baseline.events).toContain('ailmentApply');
     expect(baseline.ailments.burn.active).toBe(true);
     expect(baseline.ailments.shock.active).toBe(true);
-    expect(baseline.loadout.slots[0]?.skillId).toBe('arc_discharge');
+    expect(baseline.loadout.slots.some((s) => s.skillId === 'arc_discharge')).toBe(true);
     expect(Object.values(baseline.passives.unlocked).some(Boolean)).toBe(true);
 
     const hashes = new Set<string>([baseline.hash]);

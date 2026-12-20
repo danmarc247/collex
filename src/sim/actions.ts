@@ -1,5 +1,6 @@
 import type { ItemSlot, Tier, WeaponClass } from './items/types';
 import type { EnemyKind, StationKind } from './level/schema';
+type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 
 /**
  * Debug & Sandbox Console requests. Ordinary commands: queued by the game layer and applied
@@ -51,6 +52,8 @@ export type Command =
   | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
   /** Switch the hub Proving Bay target configuration. */
   | { type: 'proving_mode'; mode: 'single_standin' | 'three_pack_cluster' | 'armored_elite' }
+  /** Calibration Bench: reconfigure the active Chassis Profile in the Hub. */
+  | { type: 'respec_chassis'; profileId: ChassisProfileId }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };

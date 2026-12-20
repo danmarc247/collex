@@ -1,10 +1,10 @@
-import { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS } from './manifests';
+import { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS } from '../../engine/sectors/manifests';
 import type {
   LoadedSectorBundle,
   SectorId,
   SectorLoader,
   SectorLoaderOptions,
-} from './types';
+} from '../../engine/sectors/types';
 
 export type {
   LoadedSectorBundle,
@@ -12,7 +12,7 @@ export type {
   SectorLoader,
   SectorLoaderOptions,
   SectorManifest,
-} from './types';
+} from '../../engine/sectors/types';
 export { findSectorForTileset, getSectorManifest, SECTOR_MANIFESTS };
 
 interface SectorChunkModule {

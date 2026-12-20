@@ -5,6 +5,14 @@ import type { SimEvent } from './events';
 import { updateFlow } from './nav';
 import { type Sim, STEP } from './sim';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
+import {
+  CHASSIS_PROFILES,
+  getActiveChassisProfile,
+  getChassisRespecCost,
+  normalizeCharacterLevel,
+  setActiveChassisProfile,
+  syncChassisProfileStats,
+} from './systems/chassisProfiles';
 import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
@@ -126,6 +134,23 @@ function commands(sim: SimInternal, actions: Actions): void {
       }
       continue;
     }
+    if (cmd.type === 'respec_chassis') {
+      const r = run(sim.world);
+      if (r.scene !== 'hub') continue;
+      if (!Object.hasOwn(CHASSIS_PROFILES, cmd.profileId)) continue;
+      if (getActiveChassisProfile(sim) === cmd.profileId) continue;
+      const unitLevel = normalizeCharacterLevel(r.level);
+      const scripCost = getChassisRespecCost(unitLevel);
+      const inv = inventory(sim.world);
+      const availableScrip = Math.max(0, Math.floor(inv.currencies.scrip));
+      if (scripCost > 0) {
+        if (availableScrip < scripCost) continue;
+        inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
+      }
+      setActiveChassisProfile(sim, cmd.profileId);
+      syncChassisProfileStats(sim);
+      continue;
+    }
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
     const r = run(sim.world);
@@ -161,8 +186,10 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
   copyPrev(s);
   commands(s, actions);
-  if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);
-  else syncPassivesForLevel(s);
+  if (s.statsDirty || hasEquipmentChanged(s)) {
+    refreshStats(s);
+    syncChassisProfileStats(s);
+  } else syncPassivesForLevel(s);
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
   decoyStep(s);
   playerStep(s, actions);
