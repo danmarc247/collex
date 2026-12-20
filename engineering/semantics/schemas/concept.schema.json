@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collex.local/schemas/semantic-concept.schema.json",
+  "title": "Collex Semantic Domain Concept Registry File",
+  "description": "Schema for versioned domain concept files under engineering/semantics/concepts/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "domain", "concepts"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "domain",
+          "kind",
+          "title",
+          "description",
+          "implementation",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$"
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mechanic",
+              "state",
+              "tuning_constant",
+              "invariant",
+              "event",
+              "system"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "implementation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "symbol"],
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "symbol": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line_hint": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "declared",
+              "observed",
+              "suggested",
+              "accepted"
+            ]
+          },
+          "invariant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

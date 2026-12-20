@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0.0",
+  "domain": "friction",
+  "relationships": [
+    {
+      "id": "friction.stillness-threshold-influences-stillness",
+      "from": "rating.stillness-threshold",
+      "to": "player.stillness",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "RATING.stillSteps sets the step count threshold before playerStep triggers stillness Friction.",
+      "evidence": ["src/sim/tuning.ts", "src/sim/systems/player.ts"]
+    },
+    {
+      "id": "friction.stillness-writes-friction",
+      "from": "player.stillness",
+      "to": "rating.friction",
+      "verb": "writes",
+      "provenance": "declared",
+      "description": "playerStep calls addFriction(sim, RATING.stillFriction, 'stillness') once stillFriction reaches RATING.stillSteps near an awake pack.",
+      "evidence": ["src/sim/systems/player.ts", "src/sim/systems/rating.ts"]
+    },
+    {
+      "id": "friction.camera-destruction-writes-friction",
+      "from": "environment.camera-destruction",
+      "to": "rating.friction",
+      "verb": "writes",
+      "provenance": "declared",
+      "description": "breakProp calls addFriction(sim, PROPS.cameraFriction, 'camera') when a camera_post prop is destroyed.",
+      "evidence": ["src/sim/systems/props.ts", "src/sim/systems/rating.ts"]
+    },
+    {
+      "id": "friction.empty-sector-exit-writes-friction",
+      "from": "progression.empty-sector-exit",
+      "to": "rating.friction",
+      "verb": "writes",
+      "provenance": "declared",
+      "description": "leaveSector calls addFriction(sim, RATING.emptySectorFriction, 'unscripted_exit') when exiting a sector with zero kills.",
+      "evidence": ["src/sim/systems/flow.ts", "src/sim/systems/rating.ts"]
+    },
+    {
+      "id": "friction.maximum-constrains-friction",
+      "from": "rating.friction.maximum",
+      "to": "rating.friction",
+      "verb": "constrains",
+      "provenance": "declared",
+      "description": "addFriction clamps Run.friction to [0, 100].",
+      "evidence": ["src/sim/systems/rating.ts"]
+    },
+    {
+      "id": "friction.friction-influences-elite-promotion",
+      "from": "rating.friction",
+      "to": "combat.elite-promotion",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "elitePromotionChance scales linearly with Run.friction / RATING.eliteDiv.",
+      "evidence": ["src/sim/systems/combat.ts"]
+    },
+    {
+      "id": "friction.elite-promotion-writes-enemy-composition",
+      "from": "combat.elite-promotion",
+      "to": "combat.enemy-composition",
+      "verb": "writes",
+      "provenance": "declared",
+      "description": "wakePack promotes waking enemies to elite and scales their max HP and collision radius.",
+      "evidence": ["src/sim/systems/combat.ts"]
+    },
+    {
+      "id": "friction.enemy-composition-influences-loot-context",
+      "from": "combat.enemy-composition",
+      "to": "combat.loot-context",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "Enemy elite status from wakePack is passed into killEnemy dropCtx for loot rarity rolling.",
+      "evidence": ["src/sim/systems/combat.ts"]
+    },
+    {
+      "id": "friction.friction-influences-loot-context",
+      "from": "rating.friction",
+      "to": "combat.loot-context",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "killEnemy forwards Run.friction directly into dropCtx and boss rollTier calls.",
+      "evidence": ["src/sim/systems/combat.ts"]
+    },
+    {
+      "id": "friction.friction-influences-tier6-weight",
+      "from": "rating.friction",
+      "to": "economy.tier6-weight",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "computeDynamicRarityDistribution multiplies Tier 6 base share by 1 + friction * TIER6_FRICTION_BONUS_PER_POINT.",
+      "evidence": ["src/sim/items/dynamicRarityScaling.ts"]
+    },
+    {
+      "id": "friction.loot-context-influences-tier6-weight",
+      "from": "combat.loot-context",
+      "to": "economy.tier6-weight",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "Combat loot rolls pass dropCtx friction and elite source into tierWeights -> computeDynamicRarityDistribution.",
+      "evidence": ["src/sim/systems/combat.ts", "src/sim/items/tier.ts", "src/sim/items/dynamicRarityScaling.ts"]
+    },
+    {
+      "id": "friction.tier6-min-level-constrains-tier6-weight",
+      "from": "economy.tier6-minimum-level",
+      "to": "economy.tier6-weight",
+      "verb": "constrains",
+      "provenance": "declared",
+      "description": "Tier 6 weight remains 0 whenever characterLevel < 25 regardless of Friction.",
+      "evidence": ["src/sim/items/dynamicRarityScaling.ts"]
+    },
+    {
+      "id": "friction.tier6-weight-influences-reward-distribution",
+      "from": "economy.tier6-weight",
+      "to": "economy.reward-distribution",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "Vending gamble and drop tables weight Tier 6 reward outcomes using tierWeights(ctx)[6].",
+      "evidence": ["src/sim/economy/index.ts", "src/sim/items/tier.ts"]
+    }
+  ]
+}

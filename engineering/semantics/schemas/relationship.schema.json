@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://collex.local/schemas/semantic-relationship.schema.json",
+  "title": "Collex Semantic Domain Relationship Registry File",
+  "description": "Schema for typed 10-verb domain relationship files under engineering/semantics/relationships/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "domain", "relationships"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "relationships": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from",
+          "to",
+          "verb",
+          "provenance",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$"
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "reads",
+              "writes",
+              "emits",
+              "handles",
+              "influences",
+              "constrains",
+              "enables",
+              "persists",
+              "restores",
+              "verifies"
+            ]
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "extracted",
+              "declared",
+              "observed",
+              "suggested",
+              "accepted"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

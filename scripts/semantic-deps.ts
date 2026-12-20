@@ -9,6 +9,8 @@
  *   3. `ink_symbol`    — Ink knot/VAR definitions (story/*.ink) -> TS string references
  *   4. `asset_key`     — public/assets/* files -> TS string path references
  *   5. `hud_contract`  — src/game/ writes to HUD contracts/store -> src/game/hud/ reads
+ *   6. `tuning_constant` (domain candidate) — src/sim/tuning.ts constants -> consumers
+ *   7. `persistence`     (domain candidate) — save/load `persists` and `restores` edges
  */
 
 import fs from 'node:fs';
@@ -17,12 +19,26 @@ import { fileURLToPath } from 'node:url';
 
 export type SemanticChannelKind = 'ecs_trait' | 'event_channel' | 'ink_symbol' | 'asset_key' | 'hud_contract';
 
+export type DomainCandidateChannelKind = SemanticChannelKind | 'tuning_constant' | 'persistence';
+
+export type ExtractedCandidateVerb = 'reads' | 'writes' | 'emits' | 'handles' | 'persists' | 'restores';
+
 export interface SemanticEdge {
   channel_kind: SemanticChannelKind;
   symbol: string;
   producer: string;
   consumer: string;
   confidence: 'high' | 'medium';
+}
+
+export interface DomainCandidateEdge {
+  channel_kind: DomainCandidateChannelKind;
+  symbol: string;
+  producer: string;
+  consumer: string;
+  verb: ExtractedCandidateVerb;
+  confidence: 'high' | 'medium';
+  provenance: 'extracted';
 }
 
 export interface SemanticImpactReport {
@@ -75,6 +91,10 @@ const INK_KNOT_RE = /^\s*={2,}\s*([a-zA-Z_][a-zA-Z0-9_]{2,})\s*(?:\([^)]*\))?\s*
 const INK_VAR_RE = /^\s*VAR\s+([a-zA-Z_][a-zA-Z0-9_]{2,})\s*=/gm;
 const HUD_STORE_WRITE_RE = /\bhudStore\.setState\(\s*\{([^}]+)\}/g;
 const HUD_STORE_KEY_RE = /\b([a-zA-Z_][a-zA-Z0-9_]{2,})\s*:/g;
+const TUNING_EXPORT_RE = /export\s+const\s+([A-Z][A-Z0-9_]{2,})(?:\s*:\s*[^=]+)?\s*=\s*(\{)?/g;
+const SAVE_PERSIST_FN_RE = /export\s+function\s+(toSave|serialize[A-Za-z0-9_]*)\b/g;
+const SAVE_RESTORE_FN_RE =
+  /export\s+function\s+(apply[A-Za-z0-9_]*Save|parseSave[A-Za-z0-9_]*|restore[A-Za-z0-9_]*)\b/g;
 
 function extractEcsTraits(tsFiles: string[], contents: Map<string, string>): SemanticEdge[] {
   const knownTraits = new Set<string>();
@@ -216,6 +236,154 @@ function extractHudContracts(tsFiles: string[], contents: Map<string, string>): 
   return buildEdges('hud_contract', producers, consumers, 'medium');
 }
 
+function extractTuningConstantConsumers(
+  tsFiles: string[],
+  contents: Map<string, string>,
+): DomainCandidateEdge[] {
+  const tuningFiles = tsFiles.filter(
+    (f) => f === 'src/sim/tuning.ts' || (f.startsWith('src/sim/') && f.endsWith('/tuning.ts')),
+  );
+  if (tuningFiles.length === 0) return [];
+
+  const objectExports = new Map<string, string>();
+  const scalarExports = new Map<string, string>();
+
+  for (const file of tuningFiles) {
+    const text = contents.get(file) ?? '';
+    for (const m of text.matchAll(TUNING_EXPORT_RE)) {
+      const name = m[1];
+      if (!name) continue;
+      if (m[2] === '{') {
+        objectExports.set(name, file);
+      } else {
+        scalarExports.set(name, file);
+      }
+    }
+  }
+
+  const out: DomainCandidateEdge[] = [];
+  for (const file of tsFiles) {
+    const text = contents.get(file) ?? '';
+    for (const [objName, producer] of objectExports) {
+      if (file === producer || !text.includes(`${objName}.`)) continue;
+      const memberRe = new RegExp(`\\b${objName}\\.([a-zA-Z_][a-zA-Z0-9_]*)\\b`, 'g');
+      const seenMembers = new Set<string>();
+      for (const m of text.matchAll(memberRe)) {
+        const member = m[1];
+        if (!member || seenMembers.has(member)) continue;
+        seenMembers.add(member);
+        out.push({
+          channel_kind: 'tuning_constant',
+          symbol: `${objName}.${member}`,
+          producer,
+          consumer: file,
+          verb: 'reads',
+          confidence: 'high',
+          provenance: 'extracted',
+        });
+      }
+    }
+    for (const [scalarName, producer] of scalarExports) {
+      if (file === producer || !text.includes(scalarName)) continue;
+      if (new RegExp(`\\b${scalarName}\\b`).test(text)) {
+        out.push({
+          channel_kind: 'tuning_constant',
+          symbol: scalarName,
+          producer,
+          consumer: file,
+          verb: 'reads',
+          confidence: 'high',
+          provenance: 'extracted',
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function extractPersistenceEdges(tsFiles: string[], contents: Map<string, string>): DomainCandidateEdge[] {
+  const traitDeclFiles = new Map<string, string>();
+  for (const file of tsFiles) {
+    if (!file.startsWith('src/sim/')) continue;
+    const text = contents.get(file) ?? '';
+    for (const m of text.matchAll(TRAIT_DECL_RE)) {
+      if (m[1]) traitDeclFiles.set(m[1], file);
+    }
+  }
+
+  const out: DomainCandidateEdge[] = [];
+  const restoreExports = new Map<string, string>();
+
+  for (const file of tsFiles) {
+    const text = contents.get(file) ?? '';
+    const hasPersistFn = [...text.matchAll(SAVE_PERSIST_FN_RE)].length > 0;
+    if (hasPersistFn) {
+      for (const [traitName, traitFile] of traitDeclFiles) {
+        if (file === traitFile || !text.includes(traitName)) continue;
+        if (new RegExp(`\\b(?:world|sim\\.world)\\.get\\(\\s*${traitName}\\b`).test(text)) {
+          out.push({
+            channel_kind: 'persistence',
+            symbol: traitName,
+            producer: file,
+            consumer: traitFile,
+            verb: 'persists',
+            confidence: 'high',
+            provenance: 'extracted',
+          });
+        }
+      }
+      // Capture explicitly persisted run fields (e.g. run.friction, run.compliance)
+      const runTraitFile = traitDeclFiles.get('Run') ?? 'src/sim/traits.ts';
+      if (file !== runTraitFile && /\brun\.friction\b/.test(text)) {
+        out.push({
+          channel_kind: 'persistence',
+          symbol: 'Run.friction',
+          producer: file,
+          consumer: runTraitFile,
+          verb: 'persists',
+          confidence: 'high',
+          provenance: 'extracted',
+        });
+      }
+    }
+
+    for (const m of text.matchAll(SAVE_RESTORE_FN_RE)) {
+      const fnName = m[1];
+      if (fnName) restoreExports.set(fnName, file);
+    }
+  }
+
+  for (const [fnName, producer] of restoreExports) {
+    const callRe = new RegExp(`\\b${fnName}\\s*\\(`);
+    for (const file of tsFiles) {
+      if (file === producer) continue;
+      const text = contents.get(file) ?? '';
+      if (text.includes(fnName) && callRe.test(text)) {
+        out.push({
+          channel_kind: 'persistence',
+          symbol: fnName,
+          producer,
+          consumer: file,
+          verb: 'restores',
+          confidence: 'high',
+          provenance: 'extracted',
+        });
+      }
+    }
+  }
+
+  return out;
+}
+
+function defaultVerbForChannel(channelKind: SemanticChannelKind): ExtractedCandidateVerb {
+  switch (channelKind) {
+    case 'event_channel':
+      return 'handles';
+    default:
+      return 'reads';
+  }
+}
+
 function buildEdges(
   channelKind: SemanticChannelKind,
   producers: Map<string, Set<string>>,
@@ -236,7 +404,15 @@ function buildEdges(
   return out;
 }
 
-export function extractSemanticDependencies(cwd = process.cwd()): SemanticEdge[] {
+export function extractSemanticDependencies(cwd?: string): SemanticEdge[];
+export function extractSemanticDependencies(
+  cwd: string,
+  options: { includeDomainCandidates: true },
+): DomainCandidateEdge[];
+export function extractSemanticDependencies(
+  cwd = process.cwd(),
+  options?: { includeDomainCandidates?: boolean },
+): SemanticEdge[] | DomainCandidateEdge[] {
   const tsFiles = walkFiles(path.join(cwd, 'src'), new Set(['.ts', '.tsx']), cwd);
   const inkFiles = walkFiles(path.join(cwd, 'story'), new Set(['.ink']), cwd);
   const assetFiles = walkFiles(
@@ -250,7 +426,7 @@ export function extractSemanticDependencies(cwd = process.cwd()): SemanticEdge[]
     contents.set(rel, fs.readFileSync(path.join(cwd, rel), 'utf8'));
   }
 
-  const all = [
+  const baseEdges: SemanticEdge[] = [
     ...extractEcsTraits(tsFiles, contents),
     ...extractEventChannels(tsFiles, contents),
     ...extractInkSymbols(inkFiles, tsFiles, contents),
@@ -258,8 +434,31 @@ export function extractSemanticDependencies(cwd = process.cwd()): SemanticEdge[]
     ...extractHudContracts(tsFiles, contents),
   ];
 
+  if (options?.includeDomainCandidates) {
+    const candidates: DomainCandidateEdge[] = [
+      ...baseEdges.map((edge) => ({
+        ...edge,
+        verb: defaultVerbForChannel(edge.channel_kind),
+        provenance: 'extracted' as const,
+      })),
+      ...extractTuningConstantConsumers(tsFiles, contents),
+      ...extractPersistenceEdges(tsFiles, contents),
+    ];
+
+    const dedup = new Map<string, DomainCandidateEdge>();
+    for (const edge of candidates) {
+      const key = `${edge.channel_kind}\0${edge.verb}\0${edge.symbol}\0${edge.producer}\0${edge.consumer}`;
+      if (!dedup.has(key)) dedup.set(key, edge);
+    }
+    return [...dedup.values()].sort((a, b) =>
+      `${a.channel_kind}:${a.verb}:${a.symbol}:${a.producer}:${a.consumer}`.localeCompare(
+        `${b.channel_kind}:${b.verb}:${b.symbol}:${b.producer}:${b.consumer}`,
+      ),
+    );
+  }
+
   const dedup = new Map<string, SemanticEdge>();
-  for (const edge of all) {
+  for (const edge of baseEdges) {
     const key = `${edge.channel_kind}\0${edge.symbol}\0${edge.producer}\0${edge.consumer}`;
     if (!dedup.has(key)) dedup.set(key, edge);
   }
@@ -268,6 +467,10 @@ export function extractSemanticDependencies(cwd = process.cwd()): SemanticEdge[]
       `${b.channel_kind}:${b.symbol}:${b.producer}:${b.consumer}`,
     ),
   );
+}
+
+export function extractDomainCandidates(cwd = process.cwd()): DomainCandidateEdge[] {
+  return extractSemanticDependencies(cwd, { includeDomainCandidates: true });
 }
 
 export function querySemanticImpact(

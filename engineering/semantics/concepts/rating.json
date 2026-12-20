@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "domain": "rating",
+  "concepts": [
+    {
+      "id": "rating.stillness-threshold",
+      "domain": "rating",
+      "kind": "tuning_constant",
+      "title": "Stillness Friction Threshold",
+      "description": "Number of fixed simulation steps (480 = 8s at 60Hz) a player can remain still near an awake enemy pack before Friction accrues.",
+      "implementation": {
+        "file": "src/sim/tuning.ts",
+        "symbol": "RATING.stillSteps",
+        "line_hint": 451
+      },
+      "provenance": "declared",
+      "tags": ["friction", "tuning", "pacing"]
+    },
+    {
+      "id": "player.stillness",
+      "domain": "rating",
+      "kind": "state",
+      "title": "Player Stillness Accumulation",
+      "description": "Tracks consecutive immobile steps in playerStep and triggers addFriction when an awake pack watches within RATING.stillRange for RATING.stillSteps.",
+      "implementation": {
+        "file": "src/sim/systems/player.ts",
+        "symbol": "playerStep",
+        "line_hint": 389
+      },
+      "provenance": "declared",
+      "tags": ["friction", "player"]
+    },
+    {
+      "id": "rating.friction",
+      "domain": "rating",
+      "kind": "state",
+      "title": "Run Friction Rating",
+      "description": "Escalating run-level Friction score mutated via addFriction and stored on the Run ECS trait (Run.friction).",
+      "implementation": {
+        "file": "src/sim/systems/rating.ts",
+        "symbol": "addFriction",
+        "line_hint": 68
+      },
+      "provenance": "declared",
+      "tags": ["friction", "rating"]
+    },
+    {
+      "id": "rating.friction.maximum",
+      "domain": "rating",
+      "kind": "invariant",
+      "title": "Friction Upper and Lower Bounds",
+      "description": "addFriction strictly clamps Run.friction to the closed interval [0, 100].",
+      "implementation": {
+        "file": "src/sim/systems/rating.ts",
+        "symbol": "addFriction",
+        "line_hint": 71
+      },
+      "provenance": "declared",
+      "invariant": "0 <= Run.friction <= 100",
+      "tags": ["friction", "invariant"]
+    },
+    {
+      "id": "environment.camera-destruction",
+      "domain": "rating",
+      "kind": "mechanic",
+      "title": "Surveillance Camera Prop Destruction",
+      "description": "Breaking a camera_post prop in breakProp adds PROPS.cameraFriction to Run.friction and drops a Redaction.",
+      "implementation": {
+        "file": "src/sim/systems/props.ts",
+        "symbol": "breakProp",
+        "line_hint": 57
+      },
+      "provenance": "declared",
+      "tags": ["friction", "props"]
+    },
+    {
+      "id": "progression.empty-sector-exit",
+      "domain": "rating",
+      "kind": "mechanic",
+      "title": "Unscripted Empty Sector Exit",
+      "description": "Leaving a combat sector in leaveSector with zero kills (sim.levelKills === 0) adds RATING.emptySectorFriction.",
+      "implementation": {
+        "file": "src/sim/systems/flow.ts",
+        "symbol": "leaveSector",
+        "line_hint": 973
+      },
+      "provenance": "declared",
+      "tags": ["friction", "progression"]
+    }
+  ]
+}

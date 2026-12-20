@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0.0",
+  "domain": "economy",
+  "concepts": [
+    {
+      "id": "economy.tier6-weight",
+      "domain": "economy",
+      "kind": "mechanic",
+      "title": "Tier 6 Artifact Friction Weight",
+      "description": "computeDynamicRarityDistribution scales Tier 6 Artifact drop share by 1 + friction * TIER6_FRICTION_BONUS_PER_POINT.",
+      "implementation": {
+        "file": "src/sim/items/dynamicRarityScaling.ts",
+        "symbol": "TIER6_FRICTION_BONUS_PER_POINT",
+        "line_hint": 99
+      },
+      "provenance": "declared",
+      "tags": ["friction", "economy", "tier6"]
+    },
+    {
+      "id": "economy.tier6-minimum-level",
+      "domain": "economy",
+      "kind": "invariant",
+      "title": "Tier 6 Minimum Character Level Gate",
+      "description": "maxEligibleTierForLevel and DYNAMIC_RARITY_TIERS[6].unlockLevel enforce that Tier 6 Artifact items never drop below character level 25.",
+      "implementation": {
+        "file": "src/sim/items/dynamicRarityScaling.ts",
+        "symbol": "maxEligibleTierForLevel",
+        "line_hint": 157
+      },
+      "provenance": "declared",
+      "invariant": "Tier 6 weight == 0 when characterLevel < 25",
+      "tags": ["economy", "tier6", "invariant"]
+    },
+    {
+      "id": "economy.reward-distribution",
+      "domain": "economy",
+      "kind": "system",
+      "title": "Economy Reward and Gamble Distribution",
+      "description": "Vending gamble and loot tables sample item rarity tiers from tierWeights using current character level and Run.friction.",
+      "implementation": {
+        "file": "src/sim/economy/index.ts",
+        "symbol": "gamble",
+        "line_hint": 273
+      },
+      "provenance": "declared",
+      "tags": ["friction", "economy", "rewards"]
+    }
+  ]
+}

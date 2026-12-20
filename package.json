@@ -26,6 +26,7 @@
     "tools:setup": "node scripts/install-opa.mjs && node scripts/install-nx.mjs",
     "impact": "node scripts/impact-plan.ts",
     "semantic:deps": "node scripts/semantic-deps.ts",
+    "semantic:registry": "node scripts/semantic-registry.ts",
     "evidence:reconcile": "node scripts/evidence-reconcile.ts",
     "verify:plan": "node scripts/impact-plan.ts --json",
     "verify:affected": "node scripts/impact-plan.ts --execute",
