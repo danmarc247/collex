@@ -1,12 +1,13 @@
 /**
- * Diegetic floor guide chevrons & beat threshold bands for the dedicated Zone 0
- * Prologue Corridor (`45×16` west-to-east `corroded_noir` corridor).
+ * Diegetic floor guide chevrons, beat threshold bands, and East Exit Gate beacon
+ * for the dedicated Zone 0 Prologue Corridor (`45×16` west-to-east `corroded_noir` corridor).
  *
- * Uses two static `InstancedMesh`es (<= 2 draw calls total, zero textures):
+ * Uses two static `InstancedMesh`es plus one vertical cyan exit beacon ring (<= 3 draw calls total, zero textures):
  *  - East-pointing `#18E0D0` cyan floor chevrons along the central lane (`row = 7`)
  *    guiding MOVE -> DASH -> COMBAT -> OUTPOST-04 EXIT.
  *  - Subtle transverse floor threshold bands marking the Dash bay (~13m east),
  *    Combat bay (~22m east), and East Exit Gate (~38m east).
+ *  - Sleek vertical cyan glowing portal ring accent at the East Exit Gate (`level.exit`).
  *
  * Purely visual; never mutates simulation state.
  */
@@ -17,9 +18,13 @@ import type { Level } from '../../../sim/level/schema';
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';
 export const PROLOGUE_THRESHOLDS_MESH_NAME = 'prologue_beat_thresholds';
+export const PROLOGUE_EXIT_BEACON_MESH_NAME = 'prologue_exit_beacon';
 
 const CYAN_HEX = 0x18e0d0;
 const FLOOR_Y = 0.018;
+const EXIT_BEACON_RADIUS = 1.18;
+const EXIT_BEACON_TUBE = 0.065;
+const EXIT_BEACON_Y = 1.38;
 const CORRIDOR_CENTER_ROW = 7;
 
 /** Grid columns along `row = 7` where east-pointing floor chevrons sit. */
@@ -50,6 +55,7 @@ export interface PrologueMarkersPart {
   readonly group: THREE.Group;
   readonly chevrons: THREE.InstancedMesh;
   readonly thresholds: THREE.InstancedMesh;
+  readonly exitBeacon: THREE.Mesh;
   readonly drawCallCount: number;
   update(time: number, reducedMotion: boolean): void;
   dispose(): void;
@@ -92,6 +98,14 @@ function buildThresholdGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
+/** Builds a vertical YZ-plane portal ring facing west-to-east along the corridor. */
+function buildExitBeaconGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.TorusGeometry(EXIT_BEACON_RADIUS, EXIT_BEACON_TUBE, 12, 40);
+  geo.rotateY(Math.PI / 2);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 function fractionalColToWorld(col: number, row: number): { x: number; z: number } {
   const baseCol = Math.floor(col);
   const frac = col - baseCol;
@@ -101,7 +115,7 @@ function fractionalColToWorld(col: number, row: number): { x: number; z: number 
   return { x: a.x + (b.x - a.x) * frac, z: a.z };
 }
 
-export function createPrologueMarkers(parent: THREE.Group, _level: Level): PrologueMarkersPart {
+export function createPrologueMarkers(parent: THREE.Group, level: Level): PrologueMarkersPart {
   const group = new THREE.Group();
   group.name = PROLOGUE_MARKERS_GROUP_NAME;
 
@@ -176,6 +190,29 @@ export function createPrologueMarkers(parent: THREE.Group, _level: Level): Prolo
   }
   thresholds.instanceMatrix.needsUpdate = true;
   thresholds.computeBoundingSphere();
+  const exitBeaconGeo = buildExitBeaconGeometry();
+  const exitBeaconMat = new THREE.MeshStandardNodeMaterial({
+    color: CYAN_HEX,
+    emissive: CYAN_HEX,
+    emissiveIntensity: 1.45,
+    roughness: 0.25,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+  });
+  exitBeaconMat.name = 'prologue-exit-beacon-mat';
+
+  const exitBeacon = new THREE.Mesh(exitBeaconGeo, exitBeaconMat);
+  exitBeacon.name = PROLOGUE_EXIT_BEACON_MESH_NAME;
+  exitBeacon.position.set(level.exit.x, EXIT_BEACON_Y, level.exit.z);
+  exitBeacon.castShadow = false;
+  exitBeacon.receiveShadow = false;
+  exitBeacon.updateMatrix();
+  exitBeacon.matrixAutoUpdate = false;
+
+  // Parent under `thresholds` (identity transform) to keep top-level group children compact while staying inside `group`.
+  thresholds.add(exitBeacon);
   thresholds.updateMatrix();
   thresholds.matrixAutoUpdate = false;
 
@@ -190,28 +227,37 @@ export function createPrologueMarkers(parent: THREE.Group, _level: Level): Prolo
     group,
     chevrons,
     thresholds,
-    drawCallCount: 2,
+    exitBeacon,
+    drawCallCount: 3,
     update(time: number, reducedMotion: boolean) {
       if (disposed) return;
       if (reducedMotion) {
         chevronMat.emissiveIntensity = 0.9;
         thresholdMat.emissiveIntensity = 0.72;
+        exitBeaconMat.emissiveIntensity = 1.45;
+        exitBeaconMat.opacity = 0.86;
         return;
       }
       const pulse = 0.5 + 0.5 * Math.sin(time * 2.1);
       chevronMat.emissiveIntensity = 0.78 + pulse * 0.28;
       thresholdMat.emissiveIntensity = 0.62 + pulse * 0.2;
+      const beaconPulse = 0.5 + 0.5 * Math.sin(time * 2.8);
+      exitBeaconMat.emissiveIntensity = 1.15 + beaconPulse * 0.75;
+      exitBeaconMat.opacity = 0.76 + beaconPulse * 0.18;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      exitBeacon.removeFromParent();
       group.removeFromParent();
       chevrons.dispose();
       thresholds.dispose();
       chevronGeo.dispose();
       thresholdGeo.dispose();
+      exitBeaconGeo.dispose();
       chevronMat.dispose();
       thresholdMat.dispose();
+      exitBeaconMat.dispose();
     },
   };
 }

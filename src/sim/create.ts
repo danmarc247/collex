@@ -76,6 +76,8 @@ const STARTER_SKILL_BY_CLASS: Record<WeaponClass, SkillId> = {
   proptool: 'sodium_flare',
 };
 
+const STARTER_BOOTS_SKILL: SkillId = 'hydraulic_surge';
+
 function ensureStarterWeaponSkills(inv: InventoryState): void {
   const candidates = [inv.equipped.weapon, ...inv.items];
   for (const item of candidates) {
@@ -83,6 +85,32 @@ function ensureStarterWeaponSkills(inv: InventoryState): void {
     if (!item.grantedSkills || item.grantedSkills.length === 0) {
       item.grantedSkills = [STARTER_SKILL_BY_CLASS[item.weaponClass ?? 'baton']];
     }
+  }
+}
+
+function ensureStarterBootsSkill(inv: InventoryState): void {
+  if (!inv.equipped.boots) {
+    inv.equipped.boots = {
+      id: inv.nextId++,
+      kind: 'boots',
+      base: 'rubber_treads',
+      name: 'Standard-Issue Hydraulic Treads',
+      tier: 1,
+      level: 1,
+      weaponClass: null,
+      stats: {},
+      affixes: [],
+      effects: [],
+      sockets: null,
+      calibration: 0,
+      flavor: 'Worn actuator boots stamped for Sector 1 floor-clearing.',
+      value: 8,
+      grantedSkills: [STARTER_BOOTS_SKILL],
+    };
+    return;
+  }
+  if (!inv.equipped.boots.grantedSkills || inv.equipped.boots.grantedSkills.length === 0) {
+    inv.equipped.boots.grantedSkills = [STARTER_BOOTS_SKILL];
   }
 }
 
@@ -101,6 +129,7 @@ export function createSim(opts: SimOptions): Sim {
   const invState = save ? structuredClone(save.inventory) : starterInventory(loot);
   if (!save) {
     ensureStarterWeaponSkills(invState);
+    ensureStarterBootsSkill(invState);
   }
   world.set(Inventory, invState);
   const started = must(world.get(Run));

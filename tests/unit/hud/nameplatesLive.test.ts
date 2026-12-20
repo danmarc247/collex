@@ -467,4 +467,25 @@ describe('live enemy nameplates, player level badge, de-overlap, and toggle', ()
     expect(totalCreated).toBeGreaterThan(0);
     expect(root.querySelectorAll('[data-testid=enemy-nameplate]').length).toBe(12);
   });
+
+  test('excludes overhead enemy nameplates projected inside the top-right minimap safe zone', () => {
+    installDom();
+    vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720 });
+    const enemyBars = createEnemyBars();
+    const root = enemyBars.el as unknown as StubElement;
+
+    const enemies: EnemyBarView[] = [
+      { id: 101, x: 1180, y: 120, pct: 80, elite: false, boss: false, name: 'MINIMAP_OVERLAP', level: 10 },
+      { id: 102, x: 1060, y: 235, pct: 70, elite: true, boss: false, name: 'MINIMAP_CORNER', level: 11 },
+      { id: 103, x: 640, y: 360, pct: 65, elite: false, boss: false, name: 'CENTER_ENEMY', level: 10 },
+      { id: 104, x: 1180, y: 300, pct: 55, elite: false, boss: false, name: 'BELOW_MINIMAP', level: 10 },
+    ];
+
+    enemyBars.update(makeHudState({ enemyBars: enemies }));
+
+    const visible = root.querySelectorAll('[data-testid=enemy-nameplate]').filter((c) => !c.hidden);
+    expect(visible.map((c) => c.getAttribute('data-enemy-id')).sort()).toEqual(['103', '104']);
+    expect(root.querySelector('[data-enemy-id=101]')).toBeNull();
+    expect(root.querySelector('[data-enemy-id=102]')).toBeNull();
+  });
 });

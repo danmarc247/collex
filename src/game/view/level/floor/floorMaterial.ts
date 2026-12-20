@@ -38,6 +38,25 @@ import { type FloorLook, PAINT, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import type { TilesetFloorLook } from './floorSurfaces';
 
+/**
+ * Minimum roughness inside wet puddles and flooded floor patches.
+ * Kept in the 0.24-0.28 wet-noir sheen band so local point lights produce rich
+ * coloured reflections without clipping to blinding white mirror hotspots.
+ */
+export const PUDDLE_MIN_ROUGHNESS = 0.26;
+
+/**
+ * Minimum roughness on dry concrete and paving outside wet puddles.
+ * Prevents low ORM texels from turning dry slabs glossy and competing with K-04's silhouette.
+ */
+export const DRY_FLOOR_MIN_ROUGHNESS = 0.58;
+
+/**
+ * Restrained environment-map intensity for floor slabs so wet puddles keep moody
+ * chiaroscuro reflections without washing out or blowing out specular highlights.
+ */
+export const FLOOR_ENV_MAP_INTENSITY = 0.72;
+
 export interface FloorMaterialOptions {
   maps: SurfaceMaps;
   look: FloorLook;
@@ -90,7 +109,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
     }
     return {
       albedo,
-      rough: orm.g.mul(t.roughness).clamp(0.04, 1),
+      rough: orm.g.mul(t.roughness).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1),
       metal: orm.b.max(float(0.35)).mul(t.metalness),
     };
   }
@@ -99,7 +118,7 @@ function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
   if (ts) baseTint.lerp(new THREE.Color(ts.floorTint), ts.whiteMode ? 0.85 : 0.45);
   return {
     albedo: tintedAlbedo(maps.color, uvT, baseTint, ts?.whiteMode ? 0.28 : look.contrast),
-    rough: orm.g.mul(look.roughness).clamp(0.04, 1),
+    rough: orm.g.mul(look.roughness).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1),
     metal: orm.b.mul(look.metalness),
   };
 }
@@ -159,7 +178,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     .mul(hexVar)
     .mul(grime)
     .mul(mix(float(1), float(wetDark), max(wetAlbedo.mul(0.82), hexGroove.mul(0.7))));
-  let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(0.08, 1) : g.rough;
+  let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1) : g.rough;
   let metal: FloatNode = g.metal;
 
   if (o.detail && !white) {
@@ -172,10 +191,10 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
       wearColor: 0x07090c,
       grimeDensity: 0.55,
       dryRoughness: 0.86,
-      wetRoughness: 0.22,
+      wetRoughness: PUDDLE_MIN_ROUGHNESS,
     });
     albedo = mix(albedo, wear.colorNode, o.flooded ? 0.08 : 0.11);
-    rough = mix(rough, wear.roughnessNode, 0.12);
+    rough = mix(rough, wear.roughnessNode, 0.12).clamp(DRY_FLOOR_MIN_ROUGHNESS, 1);
   }
 
   if (t) {
@@ -190,7 +209,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
       const steelWear = orm.r.mul(0.45).add(0.55);
       const grateCol = t.motif === 'honeycomb' ? t.motifColor : 0x5c626a;
       albedo = mix(albedo.mul(0.32), v3(lin(grateCol)).mul(0.52).mul(steelWear), hc);
-      rough = mix(rough, orm.g.mul(0.5).add(0.26), hc);
+      rough = mix(rough, orm.g.mul(0.5).add(PUDDLE_MIN_ROUGHNESS), hc);
       metal = mix(metal, float(0.78), hc);
     }
   } else {
@@ -198,13 +217,19 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   }
 
   const color = mix(albedo, pc.rgb, coverage);
-  const wetRough = t?.wetRoughness ?? look.wetRoughness;
-  const roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)));
+  const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
+  const roughWet = mix(
+    rough,
+    float(wetRough),
+    max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)),
+  ).clamp(PUDDLE_MIN_ROUGHNESS, 1);
+  const paintRough = Math.max(PAINT.roughness, PUDDLE_MIN_ROUGHNESS);
 
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
+  mat.envMapIntensity = white ? 0.65 : FLOOR_ENV_MAP_INTENSITY;
   mat.colorNode = vec4(color, 1);
-  mat.roughnessNode = mix(roughWet, float(PAINT.roughness), coverage);
+  mat.roughnessNode = mix(roughWet, float(paintRough), coverage).clamp(PUDDLE_MIN_ROUGHNESS, 1);
   mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wetSpec.mul(0.75), coverage.mul(0.65)))));
   mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wetSpec.mul(0.4)));
   // Guard against ORM sets packed with AO=0 when an AO source map was absent.

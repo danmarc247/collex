@@ -4,9 +4,12 @@
  */
 import { WEAPON_CLASS_NAMES } from '../../sim/items/types';
 import { DODGE } from '../../sim/tuning';
-import { h, setText, toggleClass } from './dom';
+import { h, setAttr, setText, toggleClass } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState } from './state';
+
+const TUTORIAL_PULSE_BORDER = '#18e0d0';
+const TUTORIAL_PULSE_SHADOW = '0 0 12px rgba(24, 224, 208, 0.75), inset 0 0 8px rgba(24, 224, 208, 0.3)';
 
 function makeSlot(key: string, label: string, onClick?: () => void) {
   const keyEl = h('span', { class: 'hb-key', text: key });
@@ -40,6 +43,8 @@ export function createHotbar(intents: HudIntents): Part {
     bag.el,
   );
 
+  let gearPulsing = false;
+
   return {
     el,
     update(s: HudState) {
@@ -52,6 +57,26 @@ export function createHotbar(intents: HudIntents): Part {
       setText(stim.badgeEl, String(s.stims));
       bag.badgeEl.hidden = s.items.length === 0;
       if (s.items.length > 0) setText(bag.badgeEl, String(s.items.length));
+
+      const p = s.prologue;
+      const shouldPulseGear = Boolean(
+        p?.active &&
+          !p.prologueCompleted &&
+          p.step === 'pickup_and_equip' &&
+          p.sampleItemPickedUp &&
+          !p.sampleItemEquipped,
+      );
+      if (shouldPulseGear !== gearPulsing) {
+        gearPulsing = shouldPulseGear;
+        setAttr(bag.el, 'data-tutorial-pulse', shouldPulseGear ? 'true' : null);
+        if (shouldPulseGear) {
+          bag.el.style.setProperty('border-color', TUTORIAL_PULSE_BORDER);
+          bag.el.style.setProperty('box-shadow', TUTORIAL_PULSE_SHADOW);
+        } else {
+          bag.el.style.removeProperty('border-color');
+          bag.el.style.removeProperty('box-shadow');
+        }
+      }
     },
   };
 }

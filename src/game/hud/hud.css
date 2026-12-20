@@ -1539,9 +1539,9 @@
  * ============================================================================ */
 .hud .dbg-trigger {
   position: fixed;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 184px;
+  left: 24px;
+  transform: none;
   z-index: 40;
   background: rgba(0, 0, 0, 0.86);
   color: rgba(255, 255, 255, 0.78);

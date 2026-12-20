@@ -21,6 +21,9 @@ import { labelsFor } from './strings';
 
 export const MAX_VISIBLE_NAMEPLATES = 12;
 export const MAX_NAMEPLATE_RANGE_M = 14;
+export const MINIMAP_SAFE_WIDTH = 220;
+export const MINIMAP_SAFE_HEIGHT = 235;
+export const MINIMAP_SAFE_MIN_VIEWPORT_W = 900;
 
 const BASE_NAMEPLATE_WIDTH = 68;
 const ELITE_NAMEPLATE_WIDTH = 88;
@@ -511,6 +514,10 @@ export function createEnemyBars(): Part {
       visibleBars.length = 0;
       byIdMap.clear();
 
+      const vpW = typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1280;
+      const excludeMinimapZone = vpW >= MINIMAP_SAFE_MIN_VIEWPORT_W;
+      const minimapSafeLeft = vpW - MINIMAP_SAFE_WIDTH;
+
       let count = 0;
       for (let i = 0; i < list.length; i++) {
         const raw = list[i];
@@ -522,6 +529,9 @@ export function createEnemyBars(): Part {
           !raw.hovered &&
           !raw.targeted
         ) {
+          continue;
+        }
+        if (excludeMinimapZone && raw.x >= minimapSafeLeft && raw.y <= MINIMAP_SAFE_HEIGHT) {
           continue;
         }
 
@@ -597,8 +607,13 @@ export function createEnemyBars(): Part {
         if (!box) continue;
         const resolved = byIdMap.get(box.id);
         if (!resolved) continue;
-        resolved.x = box.x + box.w * 0.5;
-        resolved.y = box.y;
+        const rx = box.x + box.w * 0.5;
+        const ry = box.y;
+        if (excludeMinimapZone && rx >= minimapSafeLeft && ry <= MINIMAP_SAFE_HEIGHT) {
+          continue;
+        }
+        resolved.x = rx;
+        resolved.y = ry;
         visibleBars.push(resolved);
       }
 

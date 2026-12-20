@@ -20,14 +20,17 @@ import { hexToWorld } from '../../../sim/hex';
 const { abs, attribute, float, fract, mix, positionLocal, sin, smoothstep, step, uniform, uv, vec3, vec4 } =
   THREE.TSL;
 
-/** GAME.md chromatic signatures for the 5 Outpost-04 service wings. */
+/** Restrained hard-sci-fi brutalist floor cableway palette for the 5 Outpost-04 service wings. */
 export const HUB_CONDUIT_COLORS = {
-  merchant: 0xffb347, // sodium amber
-  gaffer: 0xff2e88, // neon magenta
-  supervisor: 0x7a3cff, // ultraviolet
-  provingBay: 0xd1123f, // arterial crimson
-  warpGate: 0x18e0d0, // industrial cyan
+  merchant: 0xb88948, // muted industrial amber / tungsten
+  gaffer: 0xb88948, // muted industrial amber / tungsten
+  supervisor: 0x5c6875, // weathered slate
+  provingBay: 0xb83244, // muted crimson
+  warpGate: 0x2c9aa0, // desaturated cyan
 } as const;
+
+/** Maximum emissive intensity for Outpost-04 floor conduit inlays (<= 0.75 grounded bunker look). */
+export const HUB_CONDUIT_EMISSIVE_INTENSITY = 0.55;
 
 export type HubConduitWingId = keyof typeof HUB_CONDUIT_COLORS;
 
@@ -80,7 +83,7 @@ export const HUB_ROTUNDA_CELL = Object.freeze({
 });
 
 /**
- * World-space offset (metres) from `HUB_ROTUNDA_CELL` (`@` spawn & central sign stanchion)
+ * World-space offset (metres) from `HUB_ROTUNDA_CELL` (`@` spawn)
  * for the Sector 01 Tactical Hologram Diorama (exact 2.6 m clearance, unobstructed hero sightline).
  */
 export const HUB_DIORAMA_WORLD_OFFSET = Object.freeze({
@@ -287,17 +290,17 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const aStripColor = attribute('aStripColor', 'vec3');
   const aStripPhase = attribute('aStripPhase', 'float');
   const conduitPulse = sin(uv().x.mul(6.28318).sub(uTime.mul(3.2)).add(aStripPhase))
-    .mul(0.3)
+    .mul(0.15)
     .add(0.85);
   const conduitMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
-      roughness: 0.58,
+      roughness: 0.66,
       metalness: 0.35,
     }),
   );
   conduitMat.name = 'hub_conduit_strips_mat';
-  conduitMat.colorNode = vec4(aStripColor.mul(0.28), 1);
-  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(1.05);
+  conduitMat.colorNode = vec4(aStripColor.mul(0.32), 1);
+  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(HUB_CONDUIT_EMISSIVE_INTENSITY);
 
   const conduitsMesh = new THREE.InstancedMesh(conduitGeo, conduitMat, conduitTotal);
   conduitsMesh.name = 'hub_conduit_strips';
@@ -319,7 +322,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   const borderY = step(float(0.16), abs(markerUv.y.sub(0.5)).mul(2).oneMinus());
   const borderFrame = float(1).sub(borderX.mul(borderY));
   const chevron = step(0.45, fract(markerUv.x.mul(5.0).add(abs(markerUv.y.sub(0.5)).mul(2.0))));
-  const stencilAlpha = borderFrame.max(chevron.mul(0.65)).mul(0.82);
+  const stencilAlpha = borderFrame.max(chevron.mul(0.65)).mul(0.68);
 
   const markerMat = trackMat(
     new THREE.MeshBasicNodeMaterial({
@@ -329,7 +332,7 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     }),
   );
   markerMat.name = 'hub_zone_markers_mat';
-  markerMat.colorNode = vec4(aMarkerColor.mul(1.0), stencilAlpha);
+  markerMat.colorNode = vec4(aMarkerColor.mul(0.72), stencilAlpha);
 
   const zoneMarkersMesh = new THREE.InstancedMesh(markerGeo, markerMat, HUB_WING_SPECS.length);
   zoneMarkersMesh.name = 'hub_zone_markers';

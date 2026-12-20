@@ -163,7 +163,8 @@ export const PROJECTION_SANCTUARY: HubDef = {
   palette: ['cyan', 'magenta', 'ultraviolet', 'coldWhite'],
   lights: [
     // Central rotunda projection ring (cyan & magenta light-river glow)
-    ['sign', 23, 17, 'cyan', 'pulse', 0],
+    // Offset >= 3.5 m off the SE spawn sightline so K-04 stands unobstructed at (23, 17).
+    ['sign', 18, 18, 'cyan', 'pulse', 1],
     ['crt', 18, 13, 'cyan', 'steady', 0],
     ['crt', 28, 13, 'magenta', 'steady', 0],
     ['crt', 18, 21, 'magenta', 'steady', 0],

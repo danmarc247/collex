@@ -6,6 +6,7 @@ import {
   cellToWorld,
   createHubLandmarksRig,
   HUB_CONDUIT_COLORS,
+  HUB_CONDUIT_EMISSIVE_INTENSITY,
   HUB_DIORAMA_WORLD_OFFSET,
   HUB_MIN_SURFACE_ROUGHNESS,
   HUB_ROTUNDA_CELL,
@@ -17,6 +18,7 @@ import {
   SECTOR_01_ZONE_COUNT,
 } from '../../../src/game/view/level/hubLandmarks';
 import { buildHub } from '../../../src/sim/level/hub';
+import { PROJECTION_SANCTUARY } from '../../../src/sim/level/hubs/projection_sanctuary';
 import { PROVING_BAY_CONSTANTS } from '../../../src/sim/systems/provingBay';
 
 afterEach(() => {
@@ -51,14 +53,16 @@ describe('hubLandmarks — three/webgpu-only import & architecture hygiene', () 
 });
 
 describe('hubLandmarks — GAME.md conduit colors & Outpost-04 spatial routing', () => {
-  test('defines exact GAME.md palette colors for all 5 service wings', () => {
+  test('defines restrained brutalist palette colors and <= 0.75 emissive intensity for all 5 service wings', () => {
     expect(HUB_CONDUIT_COLORS).toEqual({
-      merchant: 0xffb347,
-      gaffer: 0xff2e88,
-      supervisor: 0x7a3cff,
-      provingBay: 0xd1123f,
-      warpGate: 0x18e0d0,
+      merchant: 0xb88948,
+      gaffer: 0xb88948,
+      supervisor: 0x5c6875,
+      provingBay: 0xb83244,
+      warpGate: 0x2c9aa0,
     });
+    expect(HUB_CONDUIT_EMISSIVE_INTENSITY).toBeGreaterThan(0);
+    expect(HUB_CONDUIT_EMISSIVE_INTENSITY).toBeLessThanOrEqual(0.75);
     expect(HUB_ROTUNDA_CELL).toEqual({ col: 23, row: 17, x: 23.5, z: 17.5 });
     expect(HUB_WING_SPECS).toHaveLength(5);
   });
@@ -401,6 +405,22 @@ describe('hubLandmarks — spawn sightline clearance & roughness floor', () => {
     }
 
     rig.dispose();
+  });
+
+  test('keeps all PROJECTION_SANCTUARY sign arches at least 3.5 m clear of K-04 spawn and SE sightline', () => {
+    const rotundaWorld = cellToWorld(HUB_ROTUNDA_CELL.x, HUB_ROTUNDA_CELL.z);
+    const signLights = PROJECTION_SANCTUARY.lights.filter(([kind]) => kind === 'sign');
+    expect(signLights.length).toBeGreaterThan(0);
+
+    for (const [, col, row] of signLights) {
+      const world = cellToWorld(col + 0.5, row + 0.5);
+      const dx = world.x - rotundaWorld.x;
+      const dz = world.z - rotundaWorld.z;
+      const dist = Math.hypot(dx, dz);
+      const perpSE = Math.abs(dx - dz) / Math.SQRT2;
+      expect(dist).toBeGreaterThanOrEqual(3.5);
+      expect(perpSE).toBeGreaterThanOrEqual(3.5);
+    }
   });
 
   test('enforces >= 0.55 roughness floor across all Outpost-04 MeshStandardNodeMaterial surfaces', () => {
