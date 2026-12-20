@@ -17,6 +17,7 @@ import { installBvh } from '../engine/physics/bvh';
 import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
+import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
@@ -67,6 +68,12 @@ import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
+import {
+  AUTOPLAY_QUERY_EVENT,
+  AUTOPLAY_STATE_EVENT,
+  AUTOPLAY_TOGGLE_EVENT,
+  type AutoplayTelemetry,
+} from './hud/debug/autoplayTab';
 import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
@@ -459,6 +466,64 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let disposed = false;
   /** Mirror of the sim's god mode for the console toggle; the sim applies it in step(). */
   let godMode = false;
+  let autoplayEnabled = false;
+  let autoplayBot: AutoplayBotState = createAutoplayBotState();
+  let lastAutoplaySig = '';
+
+  const emitAutoplayState = (force = false): void => {
+    const detail: AutoplayTelemetry = {
+      enabled: autoplayEnabled,
+      mode: autoplayBot.mode,
+      targetLabel: autoplayBot.target?.label ?? 'NONE',
+      targetX: autoplayBot.target?.x ?? null,
+      targetZ: autoplayBot.target?.z ?? null,
+      kills: autoplayBot.kills,
+      pickups: autoplayBot.pickups,
+      stallTicks: autoplayBot.stallTicks,
+    };
+    const sig = `${detail.enabled}|${detail.mode}|${detail.targetLabel}|${detail.kills}|${detail.pickups}|${Math.floor(detail.stallTicks / 10)}`;
+    if (!force && sig === lastAutoplaySig) return;
+    lastAutoplaySig = sig;
+    window.dispatchEvent(new CustomEvent<AutoplayTelemetry>(AUTOPLAY_STATE_EVENT, { detail }));
+  };
+
+  const setAutoplayEnabled = (next: boolean): void => {
+    if (autoplayEnabled === next) {
+      emitAutoplayState(true);
+      return;
+    }
+    autoplayEnabled = next;
+    if (autoplayEnabled) {
+      autoplayBot = createAutoplayBotState();
+      if (flow.state === 'title') flow.send({ type: 'START' });
+    } else {
+      // Immediately clear bot-driven actions so manual control resumes cleanly.
+      actions.moveX = 0;
+      actions.moveZ = 0;
+      actions.attack = false;
+      actions.dodge = false;
+      actions.interact = false;
+      actions.skill1 = false;
+      actions.skill2 = false;
+      actions.skill3 = false;
+      actions.skill4 = false;
+      actions.moveTo = null;
+      latch.dodge = false;
+      latch.interact = false;
+    }
+    emitAutoplayState(true);
+  };
+
+  const onAutoplayToggle = (ev: Event): void => {
+    const detail = (ev as CustomEvent<{ enabled?: boolean } | undefined>).detail;
+    const next = typeof detail?.enabled === 'boolean' ? detail.enabled : !autoplayEnabled;
+    setAutoplayEnabled(next);
+  };
+  const onAutoplayQuery = (): void => {
+    emitAutoplayState(true);
+  };
+  window.addEventListener(AUTOPLAY_TOGGLE_EVENT, onAutoplayToggle);
+  window.addEventListener(AUTOPLAY_QUERY_EVENT, onAutoplayQuery);
   let decayOverride: number | null = null;
   let lastTime = performance.now();
   let shortcutOpenedStation: StationKind | null = null;
@@ -1228,7 +1293,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
     const playing = flow.state === 'playing' && !rebuilding;
     if (playing) {
-      if (!hud.capturesInput()) {
+      if (autoplayEnabled) {
+        if (input.pressed('inventory')) hud.toggleInventory();
+      } else if (!hud.capturesInput()) {
         readInput(dt);
         if (input.pressed('inventory')) hud.toggleInventory();
       } else {
@@ -1240,10 +1307,18 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       else accumulator += dt;
       let n = 0;
       while (accumulator >= STEP && n < GAME.maxStepsPerFrame) {
-        actions.dodge = latch.dodge;
-        actions.interact = latch.interact;
-        latch.dodge = latch.interact = false;
-        simStep(actions);
+        if (autoplayEnabled) {
+          const botActions = stepAutoplayBot(sim, autoplayBot);
+          aim.x = botActions.aimX;
+          aim.z = botActions.aimZ;
+          simStep(botActions);
+          emitAutoplayState(false);
+        } else {
+          actions.dodge = latch.dodge;
+          actions.interact = latch.interact;
+          latch.dodge = latch.interact = false;
+          simStep(actions);
+        }
         accumulator -= STEP;
         n++;
       }
@@ -1284,6 +1359,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- test hooks ---------- */
   const heldActions = (): Actions => {
+    if (autoplayEnabled) {
+      const botActions = stepAutoplayBot(sim, autoplayBot);
+      if (testActions.commands?.length) {
+        botActions.commands.push(...testActions.commands);
+        testActions.commands = [];
+      }
+      emitAutoplayState(false);
+      return botActions;
+    }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
     if (a.interact && openNearStation()) a.interact = false;
@@ -1473,6 +1557,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       persist();
       window.removeEventListener('resize', resize);
       window.removeEventListener('collex:vfx-preview', onVfxPreview);
+      window.removeEventListener(AUTOPLAY_TOGGLE_EVENT, onAutoplayToggle);
+      window.removeEventListener(AUTOPLAY_QUERY_EVENT, onAutoplayQuery);
       document.removeEventListener('visibilitychange', onHide);
       for (const v of views) v.dispose();
       input.dispose();

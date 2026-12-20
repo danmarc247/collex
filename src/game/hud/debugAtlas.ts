@@ -13,6 +13,13 @@ import { BUILD_LABEL } from '../../build';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
+import {
+  AUTOPLAY_QUERY_EVENT,
+  AUTOPLAY_STATE_EVENT,
+  AUTOPLAY_TOGGLE_EVENT,
+  type AutoplayTelemetry,
+  formatAutoplayTarget,
+} from './debug/autoplayTab';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
@@ -32,7 +39,8 @@ export type DebugTab =
   | 'beads'
   | 'openspec'
   | 'ink'
-  | 'inspector';
+  | 'inspector'
+  | 'autoplay';
 
 /** Tabs that live in src/game/hud/debug/, loaded on first open (own chunks, not in the boot path). */
 const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
@@ -48,6 +56,7 @@ const MODULE_TABS: Partial<Record<DebugTab, () => Promise<DebugTabMount>>> = {
   openspec: () => import('./debug/openspecTab').then((m) => m.mountOpenSpecTab),
   ink: () => import('./debug/inkTab').then((m) => m.mountInkTab),
   inspector: () => import('./debug/inspectorTab').then((m) => m.mountInspectorTab),
+  autoplay: () => import('./debug/autoplayTab').then((m) => m.mountAutoplayTab),
 };
 
 /** Focusable items for Arrow Up / Down inside the debug view. */
@@ -70,6 +79,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
 
   const tabs: readonly [DebugTab, string][] = [
     ['sandbox', 'SANDBOX / SUMMON'],
+    ['autoplay', 'AUTO-PLAY'],
     ['state', 'LIVE STATE'],
     ['libraries', 'LIBRARY LAB'],
     ['beads', 'BEADS'],
@@ -146,6 +156,44 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   const liveScene = h('span', { class: 'mono' });
   const liveStats = h('span', { class: 'mono' });
   const liveTrack = h('span', { class: 'mono', text: music.currentTrack() });
+  let autoplayState: AutoplayTelemetry = {
+    enabled: false,
+    mode: 'EXPLORE',
+    targetLabel: 'NONE',
+    targetX: null,
+    targetZ: null,
+    kills: 0,
+    pickups: 0,
+    stallTicks: 0,
+  };
+  let sandboxAutoplayBtn: HTMLButtonElement | null = null;
+  let sandboxAutoplayReadout: HTMLElement | null = null;
+
+  function syncSandboxAutoplayUi(): void {
+    if (sandboxAutoplayBtn) {
+      setText(sandboxAutoplayBtn, autoplayState.enabled ? 'AUTO-PLAY: ON' : 'AUTO-PLAY: OFF');
+      sandboxAutoplayBtn.className = `dbg-btn ${autoplayState.enabled ? 'danger' : 'accent'}`;
+      sandboxAutoplayBtn.setAttribute('aria-pressed', String(autoplayState.enabled));
+    }
+    if (sandboxAutoplayReadout) {
+      setText(
+        sandboxAutoplayReadout,
+        autoplayState.enabled
+          ? `BOT ${autoplayState.mode} -> ${formatAutoplayTarget(autoplayState)} | kills:${autoplayState.kills} pickups:${autoplayState.pickups}`
+          : 'AUTO-PLAY: OFF (manual control)',
+      );
+    }
+  }
+
+  const onAutoplayState = (ev: Event): void => {
+    const detail = (ev as CustomEvent<AutoplayTelemetry>).detail;
+    if (!detail) return;
+    autoplayState = detail;
+    syncSandboxAutoplayUi();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState);
+  }
 
   function renderSandboxTab(): HTMLElement {
     const wrap = h('div', { class: 'dbg-section' });
@@ -224,7 +272,32 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       actionBtn('TOGGLE GOD MODE', { type: 'toggle_god' }, 'danger'),
       actionBtn('TOGGLE STATS-GL', { type: 'toggle_stats' }, 'accent'),
     );
-    wrap.append(vitalGrid);
+    const autoplayBtn = h('button', {
+      type: 'button',
+      class: `dbg-btn ${autoplayState.enabled ? 'danger' : 'accent'}`,
+      text: autoplayState.enabled ? 'AUTO-PLAY: ON' : 'AUTO-PLAY: OFF',
+      'data-testid': 'sandbox-autoplay-toggle',
+    });
+    autoplayBtn.setAttribute('aria-pressed', String(autoplayState.enabled));
+    autoplayBtn.addEventListener('click', () => {
+      const next = !autoplayState.enabled;
+      window.dispatchEvent(new CustomEvent(AUTOPLAY_TOGGLE_EVENT, { detail: { enabled: next } }));
+      log(`AUTO-PLAY ${next ? 'ENABLED' : 'DISABLED'}`);
+      intents?.uiSound('click');
+    });
+    vitalGrid.append(autoplayBtn);
+    sandboxAutoplayBtn = autoplayBtn;
+    const autoplayReadout = h('div', {
+      class: 'mono small muted',
+      'data-testid': 'sandbox-autoplay-readout',
+      text: 'AUTO-PLAY: OFF (manual control)',
+    });
+    sandboxAutoplayReadout = autoplayReadout;
+    syncSandboxAutoplayUi();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(AUTOPLAY_QUERY_EVENT));
+    }
+    wrap.append(vitalGrid, autoplayReadout);
 
     // 4. Special Events, Sequences & Live Zone Deploy
     wrap.append(h('h4', { class: 'dbg-group-title', text: 'SPECIAL EVENTS, METERS & ZONE TRANSITIONS' }));
@@ -406,6 +479,9 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       else setOpen(true);
     },
     dispose() {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState);
+      }
       unmount();
       music.dispose();
     },

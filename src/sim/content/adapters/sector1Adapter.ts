@@ -1,0 +1,159 @@
+import { PROJECTION_SANCTUARY } from '../../level/hubs/projection_sanctuary';
+import { PROLOGUE_ZONE_ID } from '../../level/prologueCorridor';
+import type { Sim } from '../../sim';
+import {
+  createSectorProgressState,
+  OUTPOST_2_HUB_ID,
+  type Outpost2GateState,
+  parseSectorProgressOrDefault,
+  SECTOR1_ZONE_IDS,
+  type Sector1ZoneId,
+  SectorProgressSchema,
+  type SectorProgressState,
+} from '../../systems/sectorProgress';
+import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+
+interface SimWithSector1Progress extends Sim {
+  sector1Progress?: SectorProgressState;
+}
+
+interface CompactSector1SaveLike {
+  clearedZones?: unknown;
+  floorCheckpoints?: unknown;
+  outpost2GateState?: unknown;
+  krollTransitAuthorized?: unknown;
+  telemetrySealSigned?: unknown;
+}
+
+const SECTOR1_TARGET_LEVELS: Readonly<Record<Sector1ZoneId, number>> = {
+  corroded_noir: 1,
+  subdeck_media: 3,
+  cyanotype_vault: 5,
+};
+
+function parseCompactOrFullSector1Progress(raw: unknown): SectorProgressState {
+  if (raw === undefined || raw === null) {
+    return createSectorProgressState();
+  }
+  if (typeof raw === 'object' && !Array.isArray(raw) && !('zones' in raw) && 'clearedZones' in raw) {
+    const compact = raw as CompactSector1SaveLike;
+    const clearedList = Array.isArray(compact.clearedZones)
+      ? compact.clearedZones.filter((z): z is string => typeof z === 'string')
+      : [];
+    const clearedSet = new Set(clearedList);
+    const zones: Record<
+      string,
+      { status: 'cleared' | 'uncleared'; bossDefeated: boolean; mapEmptied: boolean }
+    > = {};
+    for (const zoneId of SECTOR1_ZONE_IDS) {
+      const cleared = clearedSet.has(zoneId);
+      zones[zoneId] = {
+        status: cleared ? 'cleared' : 'uncleared',
+        bossDefeated: cleared,
+        mapEmptied: cleared,
+      };
+    }
+    const allCleared = SECTOR1_ZONE_IDS.every((id) => clearedSet.has(id));
+    const legacyAuthorized =
+      allCleared &&
+      compact.outpost2GateState === 'authorized_open' &&
+      compact.krollTransitAuthorized === undefined &&
+      compact.telemetrySealSigned === undefined;
+    const parsed = SectorProgressSchema.safeParse({
+      zones,
+      outpost2GateState: compact.outpost2GateState as Outpost2GateState | undefined,
+      krollTransitAuthorized: legacyAuthorized ? true : compact.krollTransitAuthorized,
+      telemetrySealSigned: legacyAuthorized ? true : compact.telemetrySealSigned,
+      floorCheckpoints: compact.floorCheckpoints ?? {},
+    });
+    return parsed.success ? parsed.data : createSectorProgressState();
+  }
+  return parseSectorProgressOrDefault(raw);
+}
+
+function readSector1ProgressFromSim(sim: Sim): SectorProgressState | undefined {
+  return (sim as SimWithSector1Progress).sector1Progress;
+}
+
+function writeSector1ProgressToSim(sim: Sim, progress: SectorProgressState): void {
+  (sim as SimWithSector1Progress).sector1Progress = progress;
+}
+
+function buildSector1HudSummary(sim: Sim): SectorHudSummary {
+  const state = readSector1ProgressFromSim(sim) ?? createSectorProgressState();
+  const clearedZones: string[] = [];
+  let bossDefeatedCount = 0;
+  const zoneParts: string[] = [];
+
+  for (const zoneId of SECTOR1_ZONE_IDS) {
+    const entry = state.zones[zoneId];
+    if (entry.status === 'cleared') clearedZones.push(zoneId);
+    if (entry.bossDefeated) bossDefeatedCount += 1;
+    zoneParts.push(`${entry.status}:${entry.bossDefeated ? 1 : 0}`);
+  }
+
+  return {
+    sectorId: 'sector1',
+    displayName: 'SECTOR I — PROJECTION SANCTUARY',
+    clearanceKey: `${zoneParts.join(',')}|${state.outpost2GateState}|${state.canAccessOutpost2 ? 1 : 0}`,
+    clearedZones,
+    bossDefeatedCount,
+    totalZones: SECTOR1_ZONE_IDS.length,
+    nextGateUnlocked: state.canAccessOutpost2,
+  };
+}
+
+const SECTOR1_ZONES: readonly ZoneModule[] = [
+  {
+    id: PROLOGUE_ZONE_ID,
+    sectorId: 'sector1',
+    tilesetId: 'corroded_noir',
+    targetLevel: 1,
+    isPrologue: true,
+  },
+  ...SECTOR1_ZONE_IDS.map<ZoneModule>((zoneId) => ({
+    id: zoneId,
+    sectorId: 'sector1',
+    tilesetId: zoneId,
+    targetLevel: SECTOR1_TARGET_LEVELS[zoneId],
+  })),
+];
+
+export const sector1Adapter: SectorModule<SectorProgressState> = {
+  id: 'sector1',
+  order: 1,
+  displayName: 'SECTOR I — PROJECTION SANCTUARY',
+  hub: {
+    id: PROJECTION_SANCTUARY.id,
+    sectorId: 'sector1',
+    displayName: PROJECTION_SANCTUARY.label,
+    hubIndex: PROJECTION_SANCTUARY.sector,
+    nextSectorGate: {
+      targetHubId: OUTPOST_2_HUB_ID,
+      isUnlocked(sim: Sim): boolean {
+        return (readSector1ProgressFromSim(sim) ?? createSectorProgressState()).canAccessOutpost2;
+      },
+    },
+  },
+  zones: SECTOR1_ZONES,
+  bossArchetypeId: 'ochre_sovereign',
+  legacySaveKey: 'sectorProgress',
+  createInitialProgress(): SectorProgressState {
+    return createSectorProgressState();
+  },
+  parseProgress(raw: unknown): SectorProgressState {
+    return parseCompactOrFullSector1Progress(raw);
+  },
+  readFromSim(sim: Sim): SectorProgressState | undefined {
+    return readSector1ProgressFromSim(sim);
+  },
+  writeToSim(sim: Sim, progress: SectorProgressState): void {
+    writeSector1ProgressToSim(sim, progress);
+  },
+  onStep(_sim: Sim): void {
+    // Live Sector 1 step hook is wired into flow/step during Wave 2.
+  },
+  getHudSummary(sim: Sim): SectorHudSummary {
+    return buildSector1HudSummary(sim);
+  },
+};
