@@ -1,10 +1,23 @@
 import type * as THREE from 'three/webgpu';
 import type { SimEvent } from '../sim/events';
 import { sheet } from '../sim/items';
-import type { Currencies, WeaponClass } from '../sim/items/types';
+import { type Currencies, ITEM_SLOTS, type ItemSlot, type WeaponClass } from '../sim/items/types';
 import { placeName } from '../sim/level';
 import type { StationKind } from '../sim/level/schema';
 import type { Sim } from '../sim/sim';
+import {
+  AILMENT_IDS,
+  type AilmentState,
+  type AilmentsSnapshot,
+  getAilmentState,
+  summarizeAilments,
+} from '../sim/systems/ailments';
+import {
+  createSkillLoadout,
+  type SkillGrantingItem,
+  type SkillLoadoutState,
+  syncGrantedSkills,
+} from '../sim/systems/skills';
 import {
   Drop,
   Enemy,
@@ -26,6 +39,7 @@ import {
   type MinimapThreat,
   packCentres,
 } from './hud/minimap/data';
+import type { SkillBarViewModel } from './hud/skillBar';
 import type { Bark, EnemyBar, FloatText, HudState, LootLabel, MinimapDot } from './hud/state';
 import { stationName } from './hud/strings';
 
@@ -120,9 +134,33 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
   let cachedStock: HudState['stock'] | null = null;
   let cachedTelemetry: HudState['telemetry'] | null = null;
   let cachedMap: HudState['map'] | null = null;
+  let cachedAilments: AilmentsSnapshot | null = null;
+  const skillLoadout: SkillLoadoutState = createSkillLoadout();
+  const prevEquippedSkillIds = new Int32Array(ITEM_SLOTS.length * 3).fill(-1);
+  let lastSkillEnergy = Number.NaN;
+  let cachedSkills: SkillBarViewModel | null = null;
   const meObj = { x: 0, z: 0, angle: 0 };
   const minimapObj: MinimapFeed = { rooms: minimapRooms, crates, threats: cachedThreats, packs: cachedPacks };
   const patchObj: Partial<HudState> = {};
+
+  const ailmentsChanged = (cached: AilmentsSnapshot, state: AilmentState): boolean => {
+    for (let i = 0; i < AILMENT_IDS.length; i++) {
+      const id = AILMENT_IDS[i];
+      if (!id) continue;
+      const a = cached[id];
+      const b = state[id];
+      if (
+        a.active !== b.active ||
+        a.stacks !== b.stacks ||
+        a.remainingSteps !== b.remainingSteps ||
+        a.immunitySteps !== b.immunitySteps ||
+        a.buildup !== Math.round(b.buildup * 1e4) / 1e4
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   const pushDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind) => {
     const idx = dots.length;
@@ -233,6 +271,10 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       floatOut.length = 0;
       cratesDirty = true;
       minimapTimer = HUD_SYNC.minimapScanInterval;
+      cachedAilments = null;
+      prevEquippedSkillIds.fill(-1);
+      lastSkillEnergy = Number.NaN;
+      cachedSkills = null;
     },
     build(sim, events, rig, focus, vp, dt) {
       const world = sim.world;
@@ -504,6 +546,47 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
         };
       }
 
+      const ailmentState = getAilmentState(sim);
+      if (!cachedAilments || ailmentsChanged(cachedAilments, ailmentState)) {
+        cachedAilments = summarizeAilments(ailmentState);
+      }
+
+      let skillGearChanged = !cachedSkills;
+      for (let i = 0; i < ITEM_SLOTS.length; i++) {
+        const slotName = ITEM_SLOTS[i];
+        if (!slotName) continue;
+        const item = inv.equipped[slotName];
+        const id0 = item?.id ?? 0;
+        const id1 = item?.sockets?.lens?.id ?? 0;
+        const id2 = item?.sockets?.cue?.id ?? 0;
+        const base = i * 3;
+        if (
+          prevEquippedSkillIds[base] !== id0 ||
+          prevEquippedSkillIds[base + 1] !== id1 ||
+          prevEquippedSkillIds[base + 2] !== id2
+        ) {
+          prevEquippedSkillIds[base] = id0;
+          prevEquippedSkillIds[base + 1] = id1;
+          prevEquippedSkillIds[base + 2] = id2;
+          skillGearChanged = true;
+        }
+      }
+      if (skillGearChanged) {
+        syncGrantedSkills(
+          skillLoadout,
+          inv.equipped as unknown as Record<ItemSlot, SkillGrantingItem | null>,
+        );
+      }
+      if (skillGearChanged || lastSkillEnergy !== energy) {
+        lastSkillEnergy = energy;
+        cachedSkills = {
+          slots: skillLoadout.slots,
+          energy,
+          activeSlot: skillLoadout.activeSlot,
+          equipped: inv.equipped,
+        };
+      }
+
       meObj.x = focus.x;
       meObj.z = focus.z;
       meObj.angle = angle;
@@ -542,6 +625,8 @@ export function createHudSync(v3: THREE.Vector3): HudSync {
       patchObj.floats = floatOut;
       patchObj.enemyBars = enemyBars;
       patchObj.loot = loot;
+      patchObj.ailments = cachedAilments;
+      patchObj.skills = cachedSkills;
       return patchObj;
     },
   };

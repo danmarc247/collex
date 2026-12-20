@@ -1,0 +1,494 @@
+import * as THREE from 'three/webgpu';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { createCameraRig } from '../../../src/game/camera';
+import { createHud, createHudStore, initialHudState } from '../../../src/game/hud';
+import type { HudIntents } from '../../../src/game/hud/state';
+import { createHudSync } from '../../../src/game/hudSync';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { step } from '../../../src/sim/step';
+import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
+import { Inventory } from '../../../src/sim/traits';
+
+class StubClassList {
+  private readonly set = new Set<string>();
+  contains(cls: string): boolean {
+    return this.set.has(cls);
+  }
+  add(...classes: string[]): void {
+    for (const c of classes) this.set.add(c);
+  }
+  remove(...classes: string[]): void {
+    for (const c of classes) this.set.delete(c);
+  }
+  toggle(cls: string, force?: boolean): boolean {
+    const on = force ?? !this.set.has(cls);
+    if (on) this.set.add(cls);
+    else this.set.delete(cls);
+    return on;
+  }
+  toString(): string {
+    return [...this.set].join(' ');
+  }
+}
+
+class StubElement {
+  tagName: string;
+  nodeName: string;
+  nodeType = 1;
+  namespaceURI: string | null = 'http://www.w3.org/1999/xhtml';
+  ownerDocument: unknown = null;
+  id = '';
+  type = '';
+  tabIndex = -1;
+  classList = new StubClassList();
+  private _text = '';
+  hidden = false;
+  disabled = false;
+  isConnected = true;
+  children: StubElement[] = [];
+  parentElement: StubElement | null = null;
+  parentNode: StubElement | null = null;
+  private attrs = new Map<string, string>();
+  private styles = new Map<string, string>();
+  private listeners = new Map<string, Set<(e: unknown) => void>>();
+
+  dataset: Record<string, string> = new Proxy(
+    {},
+    {
+      get: (_target, prop: string) => {
+        const attrName = `data-${prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
+        return this.attrs.get(attrName);
+      },
+      set: (_target, prop: string, val: string) => {
+        const attrName = `data-${prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
+        this.attrs.set(attrName, String(val));
+        return true;
+      },
+    },
+  );
+
+  style = {
+    getPropertyValue: (k: string) => this.styles.get(k) ?? '',
+    setProperty: (k: string, v: string) => {
+      this.styles.set(k, v);
+    },
+    removeProperty: (k: string) => {
+      this.styles.delete(k);
+    },
+  };
+
+  constructor(
+    tag: string,
+    ownerDocument: unknown = null,
+    ns: string | null = 'http://www.w3.org/1999/xhtml',
+  ) {
+    this.tagName = ns === 'http://www.w3.org/2000/svg' ? tag : tag.toUpperCase();
+    this.nodeName = this.tagName;
+    this.namespaceURI = ns;
+    this.ownerDocument = ownerDocument;
+  }
+
+  get textContent(): string {
+    if (this.children.length === 0) return this._text;
+    return this._text + this.children.map((c) => c.textContent).join('');
+  }
+
+  set textContent(val: string) {
+    this.children = [];
+    this._text = String(val ?? '');
+  }
+
+  compareDocumentPosition(other: StubElement): number {
+    if (this === other) return 0;
+    if (this.parentElement && this.parentElement === other.parentElement) {
+      const a = this.parentElement.children.indexOf(this);
+      const b = this.parentElement.children.indexOf(other);
+      return a < b ? 4 : 2;
+    }
+    return 4;
+  }
+
+  getClientRects() {
+    return this.hidden ? [] : [{ width: 10, height: 10 }];
+  }
+
+  getBoundingClientRect() {
+    return { left: 0, top: 0, right: 480, bottom: 480, width: 480, height: 480 };
+  }
+
+  get childNodes(): StubElement[] {
+    return this.children;
+  }
+
+  get firstChild(): StubElement | null {
+    return this.children[0] ?? null;
+  }
+
+  get nextSibling(): StubElement | null {
+    if (!this.parentElement) return null;
+    const idx = this.parentElement.children.indexOf(this);
+    return idx >= 0 ? (this.parentElement.children[idx + 1] ?? null) : null;
+  }
+
+  set className(value: string) {
+    this.attrs.set('class', value);
+    this.classList = new StubClassList();
+    for (const cls of value.split(/\s+/).filter(Boolean)) this.classList.toggle(cls, true);
+  }
+
+  get className(): string {
+    return this.classList.toString();
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, String(value));
+    if (name === 'id') this.id = String(value);
+    if (name === 'hidden') this.hidden = true;
+    if (name === 'disabled') this.disabled = true;
+    if (name === 'class') this.className = String(value);
+  }
+
+  setAttributeNS(_ns: string | null, name: string, value: string): void {
+    this.setAttribute(name, value);
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attrs.get(name) ?? null;
+  }
+
+  hasAttribute(name: string): boolean {
+    return this.attrs.has(name);
+  }
+
+  removeAttribute(name: string): void {
+    this.attrs.delete(name);
+    if (name === 'hidden') this.hidden = false;
+    if (name === 'disabled') this.disabled = false;
+  }
+
+  removeAttributeNS(_ns: string | null, name: string): void {
+    this.removeAttribute(name);
+  }
+
+  appendChild<T extends StubElement>(child: T): T {
+    if (child.parentElement) child.remove();
+    child.parentElement = this;
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  insertBefore<T extends StubElement>(child: T, ref: StubElement | null): T {
+    if (!ref) return this.appendChild(child);
+    if (child.parentElement) child.remove();
+    const idx = this.children.indexOf(ref);
+    if (idx < 0) return this.appendChild(child);
+    child.parentElement = this;
+    child.parentNode = this;
+    this.children.splice(idx, 0, child);
+    return child;
+  }
+
+  append(...nodes: (StubElement | string)[]): void {
+    for (const n of nodes) {
+      if (typeof n === 'string') {
+        this._text += n;
+      } else {
+        this.appendChild(n);
+      }
+    }
+  }
+
+  replaceChildren(...nodes: (StubElement | string)[]): void {
+    for (const child of [...this.children]) {
+      child.parentElement = null;
+      child.parentNode = null;
+    }
+    this.children = [];
+    this._text = '';
+    this.append(...nodes);
+  }
+
+  removeChild(child: StubElement): StubElement {
+    const idx = this.children.indexOf(child);
+    if (idx >= 0) {
+      this.children.splice(idx, 1);
+      child.parentElement = null;
+      child.parentNode = null;
+    }
+    return child;
+  }
+
+  remove(): void {
+    this.parentElement?.removeChild(this);
+  }
+
+  contains(target: unknown): boolean {
+    if (target === this) return true;
+    return this.children.some((c) => c.contains(target));
+  }
+
+  addEventListener(type: string, cb: (e: unknown) => void): void {
+    let set = this.listeners.get(type);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
+    set.add(cb);
+  }
+
+  removeEventListener(type: string, cb: (e: unknown) => void): void {
+    this.listeners.get(type)?.delete(cb);
+  }
+
+  click(): void {
+    for (const cb of [...(this.listeners.get('click') ?? [])]) cb({});
+  }
+
+  getContext(kind: string): Record<string, unknown> | null {
+    if (kind !== '2d') return null;
+    const noop = () => {};
+    return new Proxy(
+      {
+        createRadialGradient: () => ({ addColorStop: noop }),
+        createLinearGradient: () => ({ addColorStop: noop }),
+        measureText: () => ({ width: 0 }),
+      } as Record<string, unknown>,
+      {
+        get: (target, prop: string) => (prop in target ? target[prop] : noop),
+      },
+    );
+  }
+
+  querySelector(selector: string): StubElement | null {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  querySelectorAll(selector: string): StubElement[] {
+    const out: StubElement[] = [];
+    const visit = (el: StubElement): void => {
+      for (const child of el.children) {
+        if (selector.startsWith('.')) {
+          const cls = selector.slice(1).split(/[\s>]+/)[0] ?? '';
+          if (child.classList.contains(cls)) out.push(child);
+        } else if (selector.startsWith('[data-testid=')) {
+          const id = selector.slice('[data-testid='.length, -1).replaceAll('"', '').replaceAll("'", '');
+          if (child.getAttribute('data-testid') === id) out.push(child);
+        } else if (child.tagName === selector.toUpperCase()) {
+          out.push(child);
+        }
+        visit(child);
+      }
+    };
+    visit(this);
+    return out;
+  }
+}
+
+function installDom() {
+  const win = Object.assign(new EventTarget(), {
+    location: { search: '?test=1' },
+    innerWidth: 1280,
+    innerHeight: 720,
+    HTMLElement: StubElement,
+  });
+  const doc = Object.assign(new EventTarget(), {
+    head: null as unknown as StubElement,
+    body: null as unknown as StubElement,
+    activeElement: null as unknown as StubElement,
+    createElement: (tag: string) => new StubElement(tag, doc),
+    createElementNS: (ns: string, tag: string) => new StubElement(tag, doc, ns),
+    querySelector: (selector: string) => doc.body.querySelector(selector),
+    querySelectorAll: (selector: string) => doc.body.querySelectorAll(selector),
+  });
+  const head = new StubElement('head', doc);
+  const body = new StubElement('body', doc);
+  doc.head = head;
+  doc.body = body;
+  doc.activeElement = body;
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('HTMLElement', StubElement);
+  vi.stubGlobal('Element', StubElement);
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  return { head, body, doc };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('HUD wiring for StatusChips & SkillBar', () => {
+  test('initialHudState provides null defaults for ailments, passives, and skills', () => {
+    const init = initialHudState();
+    expect(init.ailments).toBeNull();
+    expect(init.passives).toBeNull();
+    expect(init.skills).toBeNull();
+  });
+
+  test('hudSync syncs ailments and granted skills and reuses cached references when unchanged', () => {
+    const sim = createSim({ seed: 7, scene: 'tenement' });
+    try {
+      const rig = createCameraRig(1);
+      const sync = createHudSync(new THREE.Vector3());
+      const focus = { x: sim.level.start.x, z: sim.level.start.z };
+      const vp = { w: 1280, h: 720 };
+
+      const p1 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const a1 = p1.ailments;
+      const s1 = p1.skills;
+      const p2 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+
+      // Zero per-frame thrashing when unchanged (note: sync.build reuses patchObj, so compare captured refs)
+      expect(a1).toBeDefined();
+      expect(p2.ailments).toBe(a1);
+      expect(s1).toBeDefined();
+      expect(p2.skills).toBe(s1);
+
+      // Applying an ailment produces an updated snapshot reference with live burn state
+      applyAilmentBuildup(sim, 'burn', 120, 'test');
+      const p3 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const a3 = p3.ailments;
+      expect(a3).not.toBe(a1);
+      expect(a3?.burn.active).toBe(true);
+      expect(a3?.burn.stacks).toBe(1);
+      expect(a3?.burn.remainingSteps).toBeGreaterThan(0);
+
+      // Stepping ticks the burn timer down -> updates again
+      step(sim, noActions());
+      const p4 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const a4 = p4.ailments;
+      const s4 = p4.skills;
+      expect(a4).not.toBe(a3);
+      expect(a4?.burn.remainingSteps).toBe((a3?.burn.remainingSteps ?? 0) - 1);
+
+      // Equipping a skill-granting item updates skills without affecting unchanged checks afterwards
+      const inv = sim.world.get(Inventory);
+      expect(inv).toBeDefined();
+      if (inv?.equipped.weapon) {
+        inv.equipped.weapon = {
+          ...inv.equipped.weapon,
+          id: 9999,
+          name: 'Arc Test Baton',
+          grantedSkills: ['arc_discharge'],
+        };
+      }
+      const p5 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      const s5 = p5.skills;
+      expect(s5).not.toBe(s4);
+      expect(s5 && 'slots' in s5 ? s5.slots[0]?.skillId : null).toBe('arc_discharge');
+
+      const p6 = sync.build(sim, [], rig, focus, vp, 1 / 60);
+      expect(p6.skills).toBe(s5);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('createHud mounts status-chips in zone-bl above bars and skill-bar in zone-bc above hotbar, updates live, and disposes cleanly', () => {
+    const { head, body, doc } = installDom();
+    const host = new StubElement('div', doc);
+    body.append(host);
+
+    const activateSkill = vi.fn();
+    const intents: HudIntents = {
+      command: vi.fn(),
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound: vi.fn(),
+      activateSkill,
+    };
+
+    const store = createHudStore();
+    const hud = createHud(host as unknown as HTMLElement, store, intents);
+
+    try {
+      const zoneBl = host.querySelector('.zone-bl');
+      expect(zoneBl).not.toBeNull();
+      expect(zoneBl?.children[0]?.getAttribute('data-testid')).toBe('status-chips');
+      expect(zoneBl?.children[1]?.classList.contains('bars')).toBe(true);
+
+      const zoneBc = host.querySelector('.zone-bc');
+      expect(zoneBc).not.toBeNull();
+      const skillBarIdx =
+        zoneBc?.children.findIndex((c) => c.getAttribute('data-testid') === 'skill-bar') ?? -1;
+      const hotbarIdx =
+        zoneBc?.children.findIndex(
+          (c) => c.classList.contains('hotbar') && c.getAttribute('data-testid') !== 'skill-bar',
+        ) ?? -1;
+      expect(skillBarIdx).toBeGreaterThanOrEqual(0);
+      expect(hotbarIdx).toBeGreaterThan(skillBarIdx);
+
+      // Activate play with burn ailment + equipped skill
+      store.setState({
+        flow: 'playing',
+        energy: 50,
+        ailments: {
+          burn: {
+            active: true,
+            buildup: 0,
+            threshold: 100,
+            stacks: 2,
+            remainingSteps: 120,
+            immunitySteps: 0,
+          },
+          poison: {
+            active: false,
+            buildup: 0,
+            threshold: 100,
+            stacks: 0,
+            remainingSteps: 0,
+            immunitySteps: 0,
+          },
+          shock: {
+            active: false,
+            buildup: 0,
+            threshold: 100,
+            stacks: 0,
+            remainingSteps: 0,
+            immunitySteps: 0,
+          },
+        },
+        skills: {
+          energy: 50,
+          slots: [
+            {
+              skillId: 'arc_discharge',
+              sourceItemId: 501,
+              sourceItemName: 'Arc-Baton',
+              charges: 1,
+              maxCharges: 1,
+              cooldownSteps: 0,
+            },
+            null,
+            null,
+            null,
+          ],
+        },
+      });
+
+      const burnChip = host.querySelector('[data-testid=ailment-chip-burn]');
+      expect(burnChip?.getAttribute('data-active')).toBe('true');
+      expect(burnChip?.getAttribute('data-stacks')).toBe('2');
+      expect(host.querySelector('[data-testid=ailment-chip-burn-stacks]')?.textContent).toBe('×2');
+      expect(host.querySelector('[data-testid=ailment-chip-burn-timer]')?.textContent).toBe('2.0s');
+
+      const skillSlot0 = host.querySelector('[data-testid=skill-slot-0]');
+      expect(skillSlot0?.getAttribute('data-skill-id')).toBe('arc_discharge');
+      expect(host.querySelector('[data-testid=skill-name-0]')?.textContent).toBe('Arc Discharge');
+      skillSlot0?.click();
+      expect(activateSkill).toHaveBeenCalledWith(0);
+    } finally {
+      hud.dispose();
+    }
+
+    expect(host.querySelector('[data-testid=status-chips]')).toBeNull();
+    expect(host.querySelector('[data-testid=skill-bar]')).toBeNull();
+    expect(head.querySelectorAll('[data-testid=skill-bar-style]')).toHaveLength(0);
+  });
+});

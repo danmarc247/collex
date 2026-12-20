@@ -1,0 +1,25 @@
+# Tasks: Long-Term Architectural Modularity, Replaceability & Resource Dereferencing Governance
+
+## 1. Zero Module-Level Mutable State in Simulation
+- [ ] 1.1 Refactor `src/sim/systems/tactics.ts` to replace `rallyByPack` module-level `Map` with ECS component traits or `WeakMap<World, T>`
+- [ ] 1.2 Refactor `src/sim/usage.ts` to replace module-level `usage` cache with `WeakMap<World, T>` instance storage
+- [ ] 1.3 Add unit tests verifying zero cross-world state leakage and 100% garbage collection after simulation world destruction
+
+## 2. Uniform AbortController and Disposable Resource Lifecycle
+- [ ] 2.1 Standardize `src/engine/input.ts`, `viewportCache.ts`, and `ticker.ts` to use `AbortController` signals for all DOM and global listeners
+- [ ] 2.2 Standardize `src/game/hud/index.ts` and `rigViewport.ts` to implement `Disposable` with signal abortion
+- [ ] 2.3 Expand `AssetResidencyTracker` in `src/engine/assets/memoryBudget.ts` and `loader.ts` to track character and animation caches
+- [ ] 2.4 Implement and run a 20-cycle create/dispose soak test verifying memory stability and asset eviction
+
+## 3. Third-Party Library Isolation via Adapters
+- [ ] 3.1 Audit dependency-cruiser rules in `.dependency-cruiser.cjs` to enforce adapter-only imports for `gsap`, `d3`, `animejs`, `inkjs`, `tone`, `zzfx`, `xstate`, and `three/webgpu`
+- [ ] 3.2 Refactor `src/game/hud/debug/librarySamples.ts` to route all audio and story library calls through `audio/` and `story/` adapters
+
+## 4. Data-vs-Logic Decomposition for Large Modules
+- [ ] 4.1 Decompose monolithic roster and outpost service modules into declarative `*.data.ts` tables and focused behavioral files under 500 lines
+- [ ] 4.2 Decompose skill catalogs, destructibles, and character math files into pure data tables and concise logic modules
+
+## 5. Composable Simulation Phases and HUD Slot Registry
+- [ ] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support
+- [ ] 5.2 Implement a typed widget slot registry for HUD components to eliminate direct hub wiring
+- [ ] 5.3 Run full verification suite including typecheck, linter, tests, and OpenSpec strict validation

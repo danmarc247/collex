@@ -34,7 +34,9 @@ import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
 import { createPrompt } from './prompt';
 import { createSettings } from './settings';
+import { createSkillBar } from './skillBar';
 import { createStationPanel } from './stations/index';
+import { createStatusChips } from './statusChips';
 import { createUi } from './ui';
 import { createWorldMap } from './worldMap';
 
@@ -97,6 +99,9 @@ export function initialHudState(): HudState {
     loot: [],
     decay: 0,
     settings: { ...DEFAULT_SETTINGS },
+    ailments: null,
+    passives: null,
+    skills: null,
     fps: 0,
   };
 }
@@ -137,6 +142,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
 
   // Playing layer (always mounted, hidden outside play and pause).
   const decayFx = createDecayFx();
+  const statusChips = createStatusChips();
   const bars = createBars();
   const meters = createMeters();
   const currencies = createCurrencies();
@@ -149,6 +155,9 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
   const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints();
+  const skillBar = createSkillBar({
+    onActivate: (slotIndex) => intents.activateSkill?.(slotIndex),
+  });
   const hotbar = createHotbar(intents);
   const floats = createFloats();
   const enemyBars = createEnemyBars();
@@ -156,14 +165,34 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
   const fps = h('div', { class: 'fps', hidden: true });
 
   const playing = h('div', { class: 'layer-play' });
-  const bl = h('div', { class: 'zone zone-bl' }, bars.el, meters.el, stims.el);
+  const bl = h('div', { class: 'zone zone-bl' }, statusChips.el, bars.el, meters.el, stims.el);
   const tl = h('div', { class: 'zone zone-tl' }, currencies.el, streak.el);
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const tr = h('div', { class: 'zone zone-tr' }, minimap.el, fps);
-  const bc = h('div', { class: 'zone zone-bc' }, prompt.el, conversation.el, barks.el, hotbar.el, hints.el);
+  const bc = h(
+    'div',
+    { class: 'zone zone-bc' },
+    prompt.el,
+    conversation.el,
+    barks.el,
+    skillBar.el,
+    hotbar.el,
+    hints.el,
+  );
   playing.append(loot.el, enemyBars.el, floats.el, bl, tl, tc, tr, bc);
+  const statusChipsPart: Part = {
+    el: statusChips.el,
+    update: (s) => statusChips.update(s.ailments, s.passives),
+    dispose: () => statusChips.dispose(),
+  };
+  const skillBarPart: Part = {
+    el: skillBar.el,
+    update: (s) => skillBar.update(s.skills ?? null),
+    dispose: () => skillBar.dispose(),
+  };
   const parts: Part[] = [
     decayFx,
+    statusChipsPart,
     bars,
     meters,
     currencies,
@@ -174,6 +203,7 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
     prompt,
     conversation,
     barks,
+    skillBarPart,
     hotbar,
     hints,
     enemyBars,
@@ -555,6 +585,8 @@ export function createHud(root: HTMLElement, store: StoreApi<HudState>, intents:
       barks.dispose?.();
       minimap.dispose?.();
       conversation.dispose?.();
+      statusChips.dispose();
+      skillBar.dispose();
       debugAtlas.dispose();
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();

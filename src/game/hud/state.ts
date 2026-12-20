@@ -2,9 +2,13 @@ import type { Command, SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
+import type { AilmentsSnapshot } from '../../sim/systems/ailments';
+import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';
+import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
+import type { SkillBarViewModel } from './skillBar';
 
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
@@ -129,6 +133,12 @@ export interface HudState {
    */
   decay: number;
   settings: Settings;
+  /** Live player status ailments (burn, poison, shock buildup/stacks/timers/immunity). */
+  ailments?: AilmentsSnapshot | null;
+  /** Live survival passives state (unlocked passives, shields, cooldowns). */
+  passives?: PassiveSkillsState | null;
+  /** Live item-granted 1-2-3-4 active skill bar state or view model. */
+  skills?: SkillLoadoutState | SkillBarViewModel | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }
@@ -151,6 +161,7 @@ export interface HudIntents {
   uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
   chooseStory?(index: number): void;
   newTake?(): void;
+  activateSkill?(slotIndex: SkillSlotIndex): void;
   debugAction?(action: DebugAction): string;
 }
 
