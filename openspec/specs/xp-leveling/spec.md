@@ -49,7 +49,7 @@ The character SHALL have a level from 1 to 99, starting at 1 with 0 XP. Advancin
 - **THEN** the character becomes level 2 on the fourth kill (4 times 26 is 104)
 
 ### Requirement: What a level changes
-Each level gained SHALL raise the player's maximum health by 12, fill health and energy, and raise weapon damage by 8 percent of the level 1 value: weapon damage SHALL be multiplied by 1 plus 0.08 times (level minus 1). Maximum health SHALL always be 100 plus 12 times (level minus 1) plus the retention stat, at least 1, whenever it is computed: on a level-up, when equipment changes, when the hub is entered and when a save is loaded. Changing equipment SHALL NOT heal the player; health SHALL only be lowered to the new maximum when it would exceed it. A level SHALL NOT change item stats, drop levels or enemy levels.
+Each level gained SHALL raise the player's maximum health by 12, fill health and energy, and raise weapon damage by 8 percent of the level 1 value: weapon damage SHALL be multiplied by 1 plus 0.08 times (level minus 1). A level SHALL NOT change item stats, drop levels or enemy levels.
 
 #### Scenario: Level up refills
 - **WHEN** the player levels up at 40 of 100 health and 10 energy
@@ -62,6 +62,9 @@ Each level gained SHALL raise the player's maximum health by 12, fill health and
 #### Scenario: Items do not change
 - **WHEN** the character levels up while holding a level 3 halberd
 - **THEN** the halberd's level and stats are unchanged
+
+### Requirement: Maximum health
+Maximum health SHALL always be 100 plus 12 times (level minus 1) plus the retention stat, at least 1, whenever it is computed: on a level-up, when equipment changes, when the hub is entered and when a save is loaded. Changing equipment SHALL NOT heal the player; health SHALL only be lowered to the new maximum when it would exceed it.
 
 #### Scenario: Level bonus survives equipment and the hub
 - **WHEN** the character reaches level 3, equips a chest piece with 30 retention and then enters the hub

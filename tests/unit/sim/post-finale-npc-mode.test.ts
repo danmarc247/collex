@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { compileStory } from '../../../scripts/story-build.mjs';
 import {
   getNextUnreadBeat,
   getOperatorBeaconStates,
@@ -28,9 +29,31 @@ function makeProgress(overrides: Partial<HubDialogueProgress> = {}): HubDialogue
   };
 }
 
+const PEOPLE = ['pell', 'sunil', 'odalys', 'teddy', 'ludo', 'philippa'];
+const STATIONS = ['merchant', 'vending', 'proptable', 'dubbing', 'gate', 'supervisor'];
+
+describe('closing scenes in every outpost', () => {
+  test.each([
+    [1, 'marguerite'],
+    [2, 'solis'],
+    [3, 'marguerite'],
+    [4, 'solis'],
+  ])('hub depth %i: each station plays the scene of the person who works there', (hubDepth, bench) => {
+    const knotAt = (station: string) => {
+      const res = resolveOperatorInteraction(station, makeProgress({ hubDepth, ending: 'audit' }));
+      return res.mode === 'dialogue' ? res.beat.inkKnot : null;
+    };
+    const known = compileStory().json;
+    const expected = PEOPLE.map((person) => `post_story_hub${hubDepth + 1}_${person}`);
+    expect(STATIONS.map(knotAt)).toEqual(expected);
+    expect(knotAt('gaffer')).toBe(`post_story_hub${hubDepth + 1}_${bench}`);
+    for (const knot of [...expected, knotAt('gaffer')]) expect(known).toContain(`"${knot}"`);
+  });
+});
+
 describe('Post-Finale NPC Mode: post-story conversation -> purely functional (zero-lore)', () => {
-  test('pre-finale (finaleBossDefeated false or omitted) preserves existing Outpost-04 triad behavior and allowRevisitDialogue: true', () => {
-    const initial = makeProgress({ finaleBossDefeated: false });
+  test('pre-finale (no ending yet) preserves existing Outpost-04 triad behavior and allowRevisitDialogue: true', () => {
+    const initial = makeProgress({ ending: '' });
     const merchantFirst = resolveOperatorInteraction('merchant', initial);
     expect(merchantFirst).toEqual({
       mode: 'dialogue',
@@ -40,7 +63,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
     });
 
     const exhaustedPreFinale = makeProgress({
-      finaleBossDefeated: false,
+      ending: '',
       seenBeatIds: [
         'merchant_arrival',
         'gaffer_rig_calibration',
@@ -63,7 +86,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
 
   test('post-finale with unseen post-story beat routes Outpost-04 triad to deterministic post-story dialogue beats', () => {
     const postFinale = makeProgress({
-      finaleBossDefeated: true,
+      ending: 'quiet',
       seenBeatIds: [],
       clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
       deaths: 2,
@@ -106,7 +129,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
   });
 
   test('post-finale with unseen post-story beat routes Outpost II cast and generic hub NPCs to deterministic post-story dialogue beats', () => {
-    const postFinale = makeProgress({ finaleBossDefeated: true, seenBeatIds: [] });
+    const postFinale = makeProgress({ ending: 'quiet', seenBeatIds: [] });
 
     for (const npcId of OUTPOST2_NPC_IDS) {
       const expectedBeatId = `post_story_${npcId}`;
@@ -143,7 +166,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
   test('post-finale after post-story beat is seen switches NPC to purely functional mode (zero lore, allowRevisitDialogue: false)', () => {
     // Exhaust merchant and hub2_marguerite only, leaving gaffer & supervisor unseen to verify per-NPC granularity.
     const partialExhausted = makeProgress({
-      finaleBossDefeated: true,
+      ending: 'quiet',
       seenBeatIds: new Set(['post_story_merchant', 'post_story_hub2_marguerite', 'post_story_armor_smith']),
       clearedZones: [],
       deaths: 0,
@@ -199,7 +222,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
 
     // Exhaust all remaining triad NPCs -> all beacons extinguished and all purely functional
     const allTriadExhausted = makeProgress({
-      finaleBossDefeated: true,
+      ending: 'quiet',
       seenBeatIds: ['post_story_merchant', 'post_story_gaffer', 'post_story_supervisor'],
     });
 
@@ -232,7 +255,7 @@ describe('Post-Finale NPC Mode: post-story conversation -> purely functional (ze
     });
 
     syncHubNpcPostFinaleMode(sim, {
-      finaleBossDefeated: true,
+      ending: 'quiet',
       seenBeatIds: ['post_story_quartermaster'],
     });
 

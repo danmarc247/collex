@@ -14,12 +14,6 @@ The sim SHALL derive a shift step as the level's simulation tick modulo 21,600 (
 ### Requirement: Operator schedules
 Each hub operator SHALL follow a schedule of blocks in shift steps. Blocks: `console` (at the anchor, existing states), `walk` (a route and back), `break` (stands at a break point). Routes SHALL be waypoint lists authored per hub, each at most 6 m from the anchor.
 
-| Operator | 0 to 8,999 | 9,000 to 10,799 | 10,800 to 17,999 | 18,000 to 19,799 | 19,800 to 21,599 |
-|---|---|---|---|---|---|
-| quartermaster | console | walk: crates | console | break: bench | console |
-| optics_tech | console | console | walk: bench to window | break: window | console |
-| telemetry_archivist | console | console | console | walk: rack | break: rack, then console |
-
 #### Scenario: At tick 0
 - **WHEN** the hub starts
 - **THEN** all three operators stand at their anchors in `idle_console`
@@ -31,6 +25,14 @@ Each hub operator SHALL follow a schedule of blocks in shift steps. Blocks: `con
 #### Scenario: Break
 - **WHEN** the shift step is 18,500 and the player is 20 m away
 - **THEN** the quartermaster stands at the bench point and its state is not `barking`
+
+#### Reference: Operator schedules
+
+| Operator | 0 to 8,999 | 9,000 to 10,799 | 10,800 to 17,999 | 18,000 to 19,799 | 19,800 to 21,599 |
+|---|---|---|---|---|---|
+| quartermaster | console | walk: crates | console | break: bench | console |
+| optics_tech | console | console | walk: bench to window | break: window | console |
+| telemetry_archivist | console | console | console | walk: rack | break: rack, then console |
 
 ### Requirement: Walking speed and arrival
 A walking NPC SHALL move at 1.4 m/s (about 0.0233 m per step), follow its route waypoints in order, stop within 0.3 m of each waypoint, and turn at most 6 radians per second. Every pair of consecutive waypoints of every route SHALL be joined by a walkable line on the hub grid.

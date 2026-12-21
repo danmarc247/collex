@@ -30,7 +30,9 @@ import {
   enterLevel,
   getCachedWalkableTiles,
   isPrologueZone1Unlocked,
+  liveSector1States,
   liveSector2States,
+  liveSector3States,
   loadLevel,
   requireSector2Ops,
   requireSector3Ops,
@@ -75,6 +77,15 @@ export function getSector1Progress(sim: Sim): SectorProgressState {
 /** Returns the active Sector 1 floor descent state, or `null` when not inside a Sector 1 zone. */
 export function getSector1FloorDescent(sim: Sim): SectorFloorDescentState | null {
   return ensureSector1State(sim).descent;
+}
+
+/** The floor descent of the zone the player is in, whichever sector it belongs to, or `null` outside one. */
+export function getActiveFloorDescent(sim: Sim): SectorFloorDescentState | null {
+  for (const live of [liveSector1States, liveSector2States, liveSector3States]) {
+    const s = live.get(sim.world);
+    if (s?.activeZoneId && s.descent) return s.descent;
+  }
+  return null;
 }
 
 /** Returns the read-only Sector 1 HUD snapshot for `sim`. */

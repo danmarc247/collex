@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
 import { createAutoplayBotState, runAutoplayZone, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { generateItem, INVENTORY_CAPACITY } from '../../../src/sim/items';
+import { createRng } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { deployPrologueZone0, deploySector2Zone } from '../../../src/sim/systems/flow';
-import { Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
+import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
 
 describe('autoplay-bot-playthrough-suite', () => {
   it('Autoplay bot clears Zone 0 Prologue from spawn to exit deterministically', () => {
@@ -247,6 +249,30 @@ describe('autoplay-bot-playthrough-suite', () => {
         expect(bossActions.dodge).toBe(true);
         expect(bossBot.target?.label).toContain('BOSS_DODGE#');
       }
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  it('walks past gear on the floor when the bag has no room left', () => {
+    const sim = createSim({ seed: 7, scene: 'hub' });
+    try {
+      const start = sim.world.queryFirst(Player, Position)?.get(Position);
+      const inv = sim.world.get(Inventory);
+      if (!start || !inv) throw new Error('no player');
+      const item = generateItem(createRng(7), inv, { level: 1, tier: 1 });
+      sim.world.spawn(
+        Drop({ what: 'item', amount: 1, tier: 1, item, age: 0 }),
+        Position({ x: start.x + 1, z: start.z }),
+      );
+      expect(stepAutoplayBot(sim, createAutoplayBotState()).commands).toContainEqual(
+        expect.objectContaining({ type: 'pickup_item' }),
+      );
+
+      while (inv.items.length < INVENTORY_CAPACITY) inv.items.push({ ...item, id: 9000 + inv.items.length });
+      const bot = createAutoplayBotState();
+      expect(stepAutoplayBot(sim, bot).commands).toEqual([]);
+      expect(bot.mode).not.toBe('LOOT');
     } finally {
       destroySim(sim);
     }

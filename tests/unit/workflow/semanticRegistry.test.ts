@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -99,11 +100,13 @@ describe('semantic dependency registry (scripts/semantic-registry.ts)', () => {
         provenance: 'extracted',
       }),
     );
+  });
 
-    const generatedPath = path.join(REPO_ROOT, 'engineering', 'semantics', 'generated', 'graph.json');
-    expect(fs.existsSync(generatedPath)).toBe(true);
-    const generated = JSON.parse(fs.readFileSync(generatedPath, 'utf8'));
-    expect(generated).toEqual(first);
+  it('keeps the generated graph out of git, so that no two sessions edit the same generated file', () => {
+    const graph = 'engineering/semantics/generated/graph.json';
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
+    expect(git('ls-files', '--', graph).stdout.trim()).toBe('');
+    expect(git('check-ignore', '--no-index', graph).status).toBe(0);
   });
 
   it('rejects missing files, missing symbols, duplicate IDs, and dangling concept references', () => {

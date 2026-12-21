@@ -1,0 +1,44 @@
+/** Every number of the finale in `wet_room_finale` (OpenSpec change act4-finale). No logic here. */
+
+export const FINALE = {
+  addressDistance: 10,
+  addressLatestStep: 300,
+  operatives: 12,
+  /** Steps without an attack until Silence starts. */
+  silenceAfterSteps: 480,
+  /** Steps without an attack until the refusal notice shows. */
+  noticeAfterSteps: 180,
+  /** Steps of Silence until the last words. Until then an attack ends it. */
+  lastWordsStep: 480,
+  /** How long the core stays open: attack or stand still. */
+  coreSteps: 300,
+  /** A swing already under way when the core opens is not an answer. */
+  coreIgnoreAttackSteps: 60,
+  ringsBelow: 0.75,
+  foldAt: 0.4,
+  playerHurtBelow: 0.3,
+  stillLineSteps: [180, 330] as readonly number[],
+  gateLevel: 30,
+  gateKnowledge: 90,
+} as const;
+
+export const FINALE_GATE_ZONES = ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'] as const;
+
+export const FINALE_ARENA = {
+  zoneId: 'wet_room_finale',
+  zoneLevel: 30,
+  operativePack: 9001,
+  bossPack: 9999,
+  /** Metres between the chair and the place where the Pale Sovereign rises. */
+  bossDistance: 4,
+  /** Longer than any visit: the fallen keep lying in the water. */
+  lieFlatSteps: 0x3fffffff,
+  /** Friction from which the story lets the player refuse. */
+  refusalFriction: 15,
+  /** Radius factor of the paint while the operatives fight. */
+  ensembleSplatScale: 1.5,
+  /** Steps of calm between two special attacks. */
+  specialRestSteps: 90,
+  /** Radius of the shown warning before a shockwave leaves the Pale Sovereign. */
+  ringWarningRadius: 2.4,
+} as const;

@@ -20,6 +20,7 @@ import {
   createEmptyStash,
   type QuickPrepSummary,
   quickPrepSummary,
+  type StashItem,
   type StashState,
 } from '../../sim/economy/stash';
 import {
@@ -49,6 +50,7 @@ import { isFoundryGround } from '../../sim/zones/foundryGround';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
+  readonly bag: readonly StashItem[];
   readonly presets: readonly (LoadoutPreset | null)[];
   readonly quickPrep: QuickPrepSummary;
   readonly bulkScrap?: BulkScrapResult | null;
@@ -137,6 +139,7 @@ export function buildStashPanelViewModel(
   const bulkScrap = bulkScrapUnlockedTier1(safeInv, { dryRun: true });
   return {
     stash,
+    bag: safeInv.items,
     presets,
     quickPrep,
     bulkScrap,

@@ -224,7 +224,11 @@ export function checkVerificationTrace(change: string, cwd = process.cwd()): Tra
   if (!fs.existsSync(verificationFile)) {
     const msg = `${change}: missing verification.md (${expected.length} scenarios)`;
     gaps.push(msg);
-    issues.push(makeIssue(change, 'missing_verification_file', 'gap', msg));
+    issues.push(
+      makeIssue(change, 'missing_verification_file', 'gap', msg, {
+        keyDetail: `${change}: missing verification.md`,
+      }),
+    );
     return {
       change,
       verificationFile,
@@ -379,13 +383,22 @@ export function buildTraceBaseline(
   };
 }
 
+/**
+ * Drops the number of scenarios from a recorded key. With it, every added scenario meant an edit of the
+ * one shared baseline file, and sessions working on different changes collided there.
+ */
+function stableKey(entry: string): string {
+  return entry.replace(/(\|missing_verification_file\|.*missing verification\.md) \(\d+ scenarios\)$/, '$1');
+}
+
 export function compareWithBaseline(
   issues: readonly TraceIssue[],
   baseline: TraceBaseline,
   baselineFile: string,
   scopedChanges?: readonly string[],
 ): BaselineComparison {
-  const baselineSet = new Set(baseline.entries);
+  const baselineEntries = [...new Set(baseline.entries.map(stableKey))];
+  const baselineSet = new Set(baselineEntries);
   const currentEntries = [...new Set(issues.map((i) => i.key))].sort();
   const currentSet = new Set(currentEntries);
 
@@ -400,7 +413,7 @@ export function compareWithBaseline(
   }
 
   const scopeSet = scopedChanges ? new Set(scopedChanges) : undefined;
-  const resolvedSinceBaseline = baseline.entries
+  const resolvedSinceBaseline = baselineEntries
     .filter((entry) => {
       if (scopeSet) {
         const entryChange = entry.split('|')[0] ?? '';

@@ -4,6 +4,7 @@ import type { PropKind } from '../../../src/sim/level/schema';
 import { PROP_RULES } from '../../../src/sim/level/tuning';
 import { cellAt } from '../../../src/sim/nav';
 import { step } from '../../../src/sim/step';
+import { setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { assignSkill, getSkillLoadout } from '../../../src/sim/systems/skills';
 import { Facing, Position, PrevPosition, Projectile, PropEntity, Velocity } from '../../../src/sim/traits';
 import { DODGE, PROPS } from '../../../src/sim/tuning';
@@ -142,6 +143,7 @@ describe('dash skill prop shatter', () => {
     expect(dumpster.entity).toBeNull();
     expect(sim.nav.walk[dumpsterCell]).toBe(0);
 
+    setActiveChassisProfile(sim, 'arc_technician');
     const loadout = getSkillLoadout(sim);
     assignSkill(loadout, 0, 'hydraulic_surge');
     const hpBefore = hpOf(player(sim));

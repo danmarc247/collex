@@ -5,7 +5,8 @@
  * Loads versioned domain concepts and typed 10-verb relationships from `engineering/semantics/`,
  * validates schemas, uniqueness, source files/symbols, and concept references, merges authored
  * domain edges with automated static candidates from `scripts/semantic-deps.ts`, and emits a
- * deterministic `engineering/semantics/generated/graph.json`.
+ * deterministic `engineering/semantics/generated/graph.json` (`--write`). That file is ignored by git: every
+ * reader builds the graph itself, so sessions do not collide on it and it cannot go stale.
  */
 
 import fs from 'node:fs';

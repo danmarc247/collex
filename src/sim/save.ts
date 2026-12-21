@@ -823,6 +823,9 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   };
   const paidEnemies = paidEnemiesToSave(sim);
   if (paidEnemies) base.paidEnemies = paidEnemies;
+  if (sim.stash) base.stash = structuredClone(sim.stash);
+  if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
+  if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
   const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
   if (extras?.finaleBossDefeated !== undefined) {
     base.finaleBossDefeated = Boolean(extras.finaleBossDefeated);

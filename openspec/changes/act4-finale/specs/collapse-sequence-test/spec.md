@@ -12,17 +12,7 @@ The Collapse controller SHALL be driven only by the `dt` passed to `update`, so 
 - **THEN** the phase is `idle` and the controls are unchanged
 
 ### Requirement: Checkpoints
-At each frame below the test SHALL assert the phase and the controls, using the numbers of `as-built-baseline/collapse-ending`. Because `elapsed` is a sum of 1/60 s steps, a phase change MAY appear one frame later than the table says; the test SHALL accept a change on the listed frame or the next, and never earlier:
-
-| Frame (1/60 s) | Time | Phase | Assert |
-|---|---|---|---|
-| 1 | 0.017 s | running | `controls.collapse` about 0.0003 (1/2880), fade 0 |
-| 720 | 12 s | running | pull term 1, `camera.fov` 62 or more |
-| 1500 | 25 s | running | inversion done, `camera.fov` about 46 + 16 + 74 = 136 |
-| 2880 | 48 s | running to snap | `camera.fov` 168 (46 + 16 + 74 + 32), `controls.collapse` 1 |
-| 2913 | 48.55 s | hold | `collapseSnap` 1, `fade` 1 |
-| 3572 | 59.53 s | hold | prompt not yet shown |
-| 3573 | 59.55 s | prompt | the prompt is shown |
+At each frame below the test SHALL assert the phase and the controls, using the numbers of `as-built-baseline/collapse-ending`. Because `elapsed` is a sum of 1/60 s steps, a phase change MAY appear one frame later than the table says; the test SHALL accept a change on the frame listed in the reference below or the next, and never earlier.
 
 #### Scenario: Pullback end
 - **WHEN** 720 frames have run
@@ -39,6 +29,18 @@ At each frame below the test SHALL assert the phase and the controls, using the 
 #### Scenario: Prompt at 59.55 s
 - **WHEN** 3572 frames have run, and then one more
 - **THEN** the phase is `hold` after 3572 and `prompt` after 3573
+
+#### Reference: Checkpoints
+
+| Frame (1/60 s) | Time | Phase | Assert |
+|---|---|---|---|
+| 1 | 0.017 s | running | `controls.collapse` about 0.0003 (1/2880), fade 0 |
+| 720 | 12 s | running | pull term 1, `camera.fov` 62 or more |
+| 1500 | 25 s | running | inversion done, `camera.fov` about 46 + 16 + 74 = 136 |
+| 2880 | 48 s | running to snap | `camera.fov` 168 (46 + 16 + 74 + 32), `controls.collapse` 1 |
+| 2913 | 48.55 s | hold | `collapseSnap` 1, `fade` 1 |
+| 3572 | 59.53 s | hold | prompt not yet shown |
+| 3573 | 59.55 s | prompt | the prompt is shown |
 
 ### Requirement: Audio checkpoints with a fake context
 The test SHALL replace `AudioContext` with a recording fake and assert: at start two oscillators exist (28 Hz sawtooth and 180 Hz sine); the master gain target at progress p is 0.08 + 0.32 p; at 85 percent of the snap (frame 2880 + 28) both oscillators have stopped and the context is closed; and no audio node is created after the snap.

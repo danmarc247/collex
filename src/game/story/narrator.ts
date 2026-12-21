@@ -7,8 +7,9 @@ import type { Sim } from '../../sim/sim';
 import { getSector1FloorDescent } from '../../sim/systems/flowZone';
 import { Clock, Run } from '../../sim/traits';
 import { isGalleryZoneId } from '../../sim/zones/galleryArena';
-import type { Narrator } from '../contracts/narrator';
+import type { FinaleFacts, Narrator } from '../contracts/narrator';
 import { createFinalePlayer } from './finaleCues';
+import { finaleFacts, knowledgeOf } from './finaleFacts';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 import { setStoryProbe } from './probe';
 import {
@@ -162,6 +163,7 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
 
 /** Narrator specialization preserving optional title cards on lines and conversations. */
 export interface StoryNarrator extends Narrator {
+  finaleFacts(): FinaleFacts;
   update(sim: Sim, events: readonly SimEvent[]): readonly NarratorLine[];
   greet(sim: Sim, station: StationKind, knotOverride?: string): readonly NarratorLine[];
   speakKnot(sim: Sim, knotName: string): readonly NarratorLine[];
@@ -239,8 +241,7 @@ export function createNarrator(
     } catch {
       return false;
     }
-    const passive = Math.min(25, ctx.deaths * 2 + Math.floor(ctx.friction / 4) + ctx.bestDepth);
-    const know = Math.min(100, safeNumVar('knowledge') + passive);
+    const know = knowledgeOf(safeNumVar('knowledge'), ctx);
     for (const def of CHAPTERS) {
       if (def.kind !== 'talk' || def.station !== station || seen.has(def.n)) continue;
       if (def.outposts && !def.outposts.includes(Math.min(ctx.depth, LAST_OUTPOST_DEPTH))) continue;
@@ -432,6 +433,7 @@ export function createNarrator(
       };
     },
     ending: () => director.ending(),
+    finaleFacts: () => finaleFacts(director, safeNumVar),
     collapse: () => out(director.collapse()),
     decay: () => Math.min(1, Math.max(0, director.progress())) * STORY_DECAY,
     save() {
