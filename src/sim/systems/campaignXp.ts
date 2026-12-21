@@ -1,6 +1,6 @@
 /**
- * Campaign level pacing: every Zone pays a fixed amount of XP, whatever the number of enemies is,
- * and its enemies keep the Zone's level until the whole campaign is cleared.
+ * Campaign level pacing: every Zone pays a fixed amount of XP and loot, whatever the number of enemies
+ * is, and its enemies keep the Zone's level until the whole campaign is cleared.
  * Table: docs/engineering/campaign-zone-level-table.md.
  */
 
@@ -79,6 +79,7 @@ interface FloorPlan {
   readonly bossFloor: boolean;
   /** Place in the spawn list of every enemy placed when the floor was built. */
   readonly places: ReadonlyMap<Entity, number>;
+  readonly lootMult: { readonly normal: number; readonly elite: number };
   readonly paid: Set<number>;
   runEnded: boolean;
 }
@@ -102,6 +103,7 @@ export interface CampaignFloorInput {
   readonly zoneId: string;
   readonly floor: number;
   readonly totalFloors: number;
+  readonly layout: 'tenement' | 'foundry';
   /** Enemies placed with the floor, in the order of the level's spawn list. */
   readonly placed: readonly { readonly entity: Entity; readonly elite: boolean }[];
 }
@@ -115,6 +117,7 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     return;
   }
   const campaignCleared = isCampaignCleared(sim);
+  const elites = input.placed.filter((enemy) => enemy.elite).length;
   const bossFloor = input.floor >= input.totalFloors;
   let weights = bossFloor ? XP.bossMult : 0;
   for (const enemy of input.placed) weights += rankWeight(enemy.elite);
@@ -127,6 +130,10 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     enemyLevel: campaignCleared ? run(sim.world).level : row.level,
     xpPerWeight: zoneXpBudget(input.zoneId, campaignCleared) / input.totalFloors / Math.max(1, weights),
     places: new Map(input.placed.map((enemy, i) => [enemy.entity, i])),
+    lootMult: {
+      normal: CAMPAIGN_XP.lootNormals[input.layout] / Math.max(1, input.placed.length - elites),
+      elite: CAMPAIGN_XP.lootElites / Math.max(1, elites),
+    },
     paid: new Set(s.paidEnemies?.[input.zoneId]?.[input.floor]),
     runEnded: false,
   };
@@ -165,6 +172,16 @@ export function payCampaignKill(
     s.paidEnemies = { ...s.paidEnemies, [plan.zoneId]: zone };
   }
   return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
+}
+
+/**
+ * How many times the drop table's items, Scrip and material one enemy is worth, so that a floor pays the
+ * same with few enemies as with many. 1 for bosses, summons and everything outside campaign Zones.
+ */
+export function campaignLootMult(sim: SimInternal, entity: Entity, elite: boolean): number {
+  const plan = activePlan(sim);
+  if (!plan?.places.has(entity)) return 1;
+  return elite ? plan.lootMult.elite : plan.lootMult.normal;
 }
 
 /** Paid enemies for the save; undefined when there are none. */

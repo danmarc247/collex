@@ -53,7 +53,7 @@ import {
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
 } from './bossChoreography';
-import { payCampaignKill } from './campaignXp';
+import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
@@ -1094,6 +1094,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
+  const lootMult = isBoss ? 1 : campaignLootMult(sim, e, E.elite);
   const rolls = s2Meta
     ? rollSector2Drops(sim, {
         meta: s2Meta,
@@ -1101,6 +1102,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         level: effectiveEnemyLevel,
         friction: r.friction,
         scripPct: sim.p.stats.scripPct ?? 0,
+        lootMult,
       })
     : (() => {
         const dropCtx = {
@@ -1110,6 +1112,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
           friction: r.friction,
           compliance: r.compliance,
           scripPct: sim.p.stats.scripPct ?? 0,
+          lootMult,
           ...(isBoss ? { isBoss: true, boss: true } : {}),
         };
         const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
