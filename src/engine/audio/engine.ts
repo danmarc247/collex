@@ -17,6 +17,7 @@ import {
   THEME_ZONE,
   zoneWeights,
 } from './layers';
+import { HUB_PLACES } from './placeAmbience';
 import type { SoundDef, TensionCue } from './sounds';
 import {
   EVENT_SOUNDS,
@@ -124,6 +125,8 @@ export class AudioEngineCore implements AudioEngine {
   private readonly prewarm: string[];
   private volumes: AudioVolumes = { master: 1, effects: 1, ambience: 1 };
   private theme: Theme = 'reference';
+  /** Tileset id of the level, for the layers of single places. */
+  private place: string | undefined;
   private depth = 0;
   private lights: readonly LevelLight[] = [];
   private lightTimer = 0;
@@ -303,8 +306,9 @@ export class AudioEngineCore implements AudioEngine {
     return this.master.gain.value;
   }
 
-  setScene(theme: Theme, depth: number, lights: readonly LevelLight[]): void {
+  setScene(theme: Theme, depth: number, lights: readonly LevelLight[], place?: string): void {
     this.theme = theme;
+    this.place = theme === 'hub' ? HUB_PLACES[Math.min(depth, 4)] : place;
     this.depth = depth;
     this.lights = lights;
     this.lightTimer = Number.POSITIVE_INFINITY;
@@ -331,7 +335,7 @@ export class AudioEngineCore implements AudioEngine {
     try {
       const now = this.context.currentTime;
       const fallback: Zone = THEME_ZONE[this.theme] ?? 'street';
-      const targets = layerGains(mix, this.depth, fallback);
+      const targets = layerGains(mix, this.depth, fallback, this.place);
       const chosen = new Set(chooseRunning(targets));
       const k = 1 - Math.exp(-dt / T.layerTau);
 

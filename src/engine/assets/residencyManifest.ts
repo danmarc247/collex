@@ -14,7 +14,8 @@ export const BOOT_CRITICAL_BUDGET_BYTES = 5 * 1024 * 1024;
  */
 export const LEVEL_DOWNLOAD_BUDGET_BYTES = 25 * 1024 * 1024;
 
-export type ResidencyAssetKind = 'texture' | 'model' | 'audio' | 'story';
+/** Downloaded files only: sound is synthesised at run time and the whole story is one file. */
+export type ResidencyAssetKind = 'texture' | 'model' | 'story';
 
 export interface ResidencyManifestEntry {
   readonly id: string;
@@ -48,10 +49,6 @@ interface SectorResidencyConfig {
   readonly bossModels: readonly MeasuredAssetSpec[];
   readonly farSurfaces: readonly SurfaceId[];
   readonly distantLandmarks: readonly MeasuredAssetSpec[];
-  readonly storyChapter: MeasuredAssetSpec;
-  readonly hubAudio: MeasuredAssetSpec;
-  readonly zoneAudio: MeasuredAssetSpec;
-  readonly bossAudio: MeasuredAssetSpec;
 }
 
 /** Conservative measured compressed byte sizes for shared core assets outside `manifest.ts`. */
@@ -65,15 +62,8 @@ const CORE_HERO_MODEL: MeasuredAssetSpec = {
 const CORE_STORY_INK: MeasuredAssetSpec = {
   key: 'collex_story',
   path: 'story/collex.json',
-  byteSize: 321_921,
+  byteSize: 730_169,
   kind: 'story',
-};
-
-const CORE_BOOT_AUDIO: MeasuredAssetSpec = {
-  key: 'boot_ambience',
-  path: 'audio/core_rain_ambience.ogg',
-  byteSize: 196_608,
-  kind: 'audio',
 };
 
 const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
@@ -110,7 +100,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
       {
         key: 'boss_01_ochre_sovereign',
         path: 'assets/bosses/boss_01_ochre_sovereign.glb',
-        byteSize: 268_412,
+        byteSize: 347_688,
         kind: 'model',
       },
     ],
@@ -129,30 +119,6 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    storyChapter: {
-      key: 'act1_chapter',
-      path: 'story/act1_sector.json',
-      byteSize: 81_920,
-      kind: 'story',
-    },
-    hubAudio: {
-      key: 'sector_1_hub_bed',
-      path: 'audio/sector_1_hub_bed.ogg',
-      byteSize: 229_376,
-      kind: 'audio',
-    },
-    zoneAudio: {
-      key: 'sector_1_zone_layers',
-      path: 'audio/sector_1_zone_layers.ogg',
-      byteSize: 393_216,
-      kind: 'audio',
-    },
-    bossAudio: {
-      key: 'sector_1_boss_ambience',
-      path: 'audio/sector_1_boss_ambience.ogg',
-      byteSize: 327_680,
-      kind: 'audio',
-    },
   },
   2: {
     primaryEnemy: 'enforcer',
@@ -187,7 +153,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
       {
         key: 'boss_02_cobalt_leviathan',
         path: 'assets/bosses/boss_02_cobalt_leviathan.glb',
-        byteSize: 247_992,
+        byteSize: 335_380,
         kind: 'model',
       },
     ],
@@ -206,30 +172,6 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    storyChapter: {
-      key: 'act2_chapter',
-      path: 'story/act2_sector.json',
-      byteSize: 90_112,
-      kind: 'story',
-    },
-    hubAudio: {
-      key: 'sector_2_hub_bed',
-      path: 'audio/sector_2_hub_bed.ogg',
-      byteSize: 229_376,
-      kind: 'audio',
-    },
-    zoneAudio: {
-      key: 'sector_2_zone_layers',
-      path: 'audio/sector_2_zone_layers.ogg',
-      byteSize: 409_600,
-      kind: 'audio',
-    },
-    bossAudio: {
-      key: 'sector_2_boss_ambience',
-      path: 'audio/sector_2_boss_ambience.ogg',
-      byteSize: 344_064,
-      kind: 'audio',
-    },
   },
   3: {
     primaryEnemy: 'actor',
@@ -264,7 +206,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
       {
         key: 'boss_03_chrome_dreadnought',
         path: 'assets/bosses/boss_03_chrome_dreadnought.glb',
-        byteSize: 233_256,
+        byteSize: 304_408,
         kind: 'model',
       },
     ],
@@ -283,30 +225,6 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    storyChapter: {
-      key: 'act3_chapter',
-      path: 'story/act3_sector.json',
-      byteSize: 98_304,
-      kind: 'story',
-    },
-    hubAudio: {
-      key: 'sector_3_hub_bed',
-      path: 'audio/sector_3_hub_bed.ogg',
-      byteSize: 229_376,
-      kind: 'audio',
-    },
-    zoneAudio: {
-      key: 'sector_3_zone_layers',
-      path: 'audio/sector_3_zone_layers.ogg',
-      byteSize: 425_984,
-      kind: 'audio',
-    },
-    bossAudio: {
-      key: 'sector_3_boss_ambience',
-      path: 'audio/sector_3_boss_ambience.ogg',
-      byteSize: 344_064,
-      kind: 'audio',
-    },
   },
   4: {
     primaryEnemy: 'heretic',
@@ -341,7 +259,7 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
       {
         key: 'boss_04_ink_colossus',
         path: 'assets/bosses/boss_04_ink_colossus.glb',
-        byteSize: 232_340,
+        byteSize: 283_560,
         kind: 'model',
       },
     ],
@@ -360,30 +278,6 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    storyChapter: {
-      key: 'act4_chapter',
-      path: 'story/act4_sector.json',
-      byteSize: 106_496,
-      kind: 'story',
-    },
-    hubAudio: {
-      key: 'sector_4_hub_bed',
-      path: 'audio/sector_4_hub_bed.ogg',
-      byteSize: 229_376,
-      kind: 'audio',
-    },
-    zoneAudio: {
-      key: 'sector_4_zone_layers',
-      path: 'audio/sector_4_zone_layers.ogg',
-      byteSize: 425_984,
-      kind: 'audio',
-    },
-    bossAudio: {
-      key: 'sector_4_boss_ambience',
-      path: 'audio/sector_4_boss_ambience.ogg',
-      byteSize: 360_448,
-      kind: 'audio',
-    },
   },
   5: {
     primaryEnemy: 'runner',
@@ -418,13 +312,13 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
       {
         key: 'boss_05_masked_wraith',
         path: 'assets/bosses/boss_05_masked_wraith.glb',
-        byteSize: 216_804,
+        byteSize: 267_264,
         kind: 'model',
       },
       {
         key: 'boss_06_pale_sovereign',
         path: 'assets/bosses/boss_06_pale_sovereign.glb',
-        byteSize: 223_812,
+        byteSize: 282_792,
         kind: 'model',
       },
     ],
@@ -443,30 +337,6 @@ const SECTOR_CONFIGS: Record<SectorId, SectorResidencyConfig> = {
         kind: 'model',
       },
     ],
-    storyChapter: {
-      key: 'act5_finale_chapter',
-      path: 'story/act5_finale.json',
-      byteSize: 114_688,
-      kind: 'story',
-    },
-    hubAudio: {
-      key: 'sector_5_hub_bed',
-      path: 'audio/sector_5_hub_bed.ogg',
-      byteSize: 229_376,
-      kind: 'audio',
-    },
-    zoneAudio: {
-      key: 'sector_5_zone_layers',
-      path: 'audio/sector_5_zone_layers.ogg',
-      byteSize: 458_752,
-      kind: 'audio',
-    },
-    bossAudio: {
-      key: 'sector_5_boss_ambience',
-      path: 'audio/sector_5_boss_ambience.ogg',
-      byteSize: 393_216,
-      kind: 'audio',
-    },
   },
 };
 
@@ -570,7 +440,6 @@ export function buildSectorResidencyManifest(sectorId: SectorId): readonly Resid
     makeSurfaceEntry('concrete_wall', 'boot', 'core'),
     makeSurfaceEntry('rust', 'boot', 'core'),
     makeSpecEntry(CORE_STORY_INK, 'boot', 'core'),
-    makeSpecEntry(CORE_BOOT_AUDIO, 'boot', 'core'),
   );
 
   // 2. critical — first playable view (hub + immediate spawn corridor)
@@ -581,10 +450,9 @@ export function buildSectorResidencyManifest(sectorId: SectorId): readonly Resid
   entries.push(
     makeCharacterEntry(config.primaryEnemy, 'critical', scope),
     makeSpecEntry(config.primaryWeapon, 'critical', scope),
-    makeSpecEntry(config.hubAudio, 'critical', scope),
   );
 
-  // 3. near — active sector zone surfaces, NPCs/enemies, props, story & foley
+  // 3. near — active sector zone surfaces, NPCs/enemies, props
   for (const surfaceId of nearSurfaces) {
     entries.push(makeSurfaceEntry(surfaceId, 'near', scope));
   }
@@ -594,12 +462,8 @@ export function buildSectorResidencyManifest(sectorId: SectorId): readonly Resid
   for (const propSpec of config.zoneProps) {
     entries.push(makeSpecEntry(propSpec, 'near', scope));
   }
-  entries.push(
-    makeSpecEntry(config.storyChapter, 'near', scope),
-    makeSpecEntry(config.zoneAudio, 'near', scope),
-  );
 
-  // 4. far — boss arenas, distant zone textures/landmarks, and climax audio
+  // 4. far — boss arenas, distant zone textures/landmarks
   for (const surfaceId of config.farSurfaces) {
     entries.push(makeSurfaceEntry(surfaceId, 'far', scope));
   }
@@ -609,7 +473,6 @@ export function buildSectorResidencyManifest(sectorId: SectorId): readonly Resid
   for (const landmarkSpec of config.distantLandmarks) {
     entries.push(makeSpecEntry(landmarkSpec, 'far', scope));
   }
-  entries.push(makeSpecEntry(config.bossAudio, 'far', scope));
 
   return entries;
 }
