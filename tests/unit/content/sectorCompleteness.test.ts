@@ -130,7 +130,7 @@ describe('Sectors I to V: nothing is missing', () => {
       ).toBe(true);
   });
 
-  test('every outpost has a greeting at every station, and every later zone an intercom', () => {
+  test('every outpost has a greeting at every station, and every zone an intercom', () => {
     const missing: string[] = [];
     const has = (knot: string | null): boolean => {
       if (!knot) return false;
@@ -144,7 +144,7 @@ describe('Sectors I to V: nothing is missing', () => {
     for (const depth of OUTPOST_GREETING_PREFIXES.keys())
       for (const station of GREETING_STATIONS)
         if (!has(resolveGreetingKnot(station, depth))) missing.push(`greeting ${station} at depth ${depth}`);
-    for (const zone of [...ZONES.slice(3), 'wet_room_finale'])
+    for (const zone of [...ZONES, 'wet_room_finale'])
       if (!has(resolveIntercomKnot(zone))) missing.push(`intercom ${zone}`);
     expect(missing).toEqual([]);
   });

@@ -520,3 +520,42 @@ The bounty board and transit gate now run purely functional—pull contracts and
     Understood. Keep the gate armed. #speaker:k04 #line:post_story_supervisor_011
     Gate stays armed and purely functional, K-04. Pull contracts from the board whenever you deploy. #speaker:kroll #line:post_story_supervisor_012
 - -> DONE
+
+// ---------------------------------------------------------------------------
+// SECTOR I WALL INTERCOMS. One line on first entry of a zone, one when its boss wakes.
+// Grounded only: Sector I gives no hint that the city is not what it seems.
+// ---------------------------------------------------------------------------
+=== intercom_sector1_noir
+{shuffle:
+- Relay CN-01, Corroded Noir. Acid mist at knee height. Boots are issued once. #speaker:intercom #line:intercom_sector1_noir_001
+- Two wall boxes still ring on the lower catwalk. Nobody has called them since the relay tripped. Please do not answer. #speaker:intercom #line:intercom_sector1_noir_002
+- Stamping presses in this alley run without power sheets. If the floor counts to three, be elsewhere on two. #speaker:intercom #line:intercom_sector1_noir_003
+- Corroded Noir to Unit K-04. The last patrol reported the walls clear. The last patrol was reporting from inside one. #speaker:intercom #line:intercom_sector1_noir_004
+}
+-> DONE
+
+=== intercom_sector1_subdeck
+{shuffle:
+- Relay SD-02, Sub-Deck Media. Water on the cable floor is live in two places. Maintenance has marked one. #speaker:intercom #line:intercom_sector1_subdeck_001
+- Speaker stacks on this deck repeat the last loud thing they heard. You may recognise yourself. #speaker:intercom #line:intercom_sector1_subdeck_002
+- Sub-Deck Media to Unit K-04. Forty screens are on. The viewing roster for this shift is empty. #speaker:intercom #line:intercom_sector1_subdeck_003
+- Enforcer frames below are deaf on the left side. They were told this. They did not hear it. #speaker:intercom #line:intercom_sector1_subdeck_004
+}
+-> DONE
+
+=== intercom_sector1_cyanotype
+{shuffle:
+- Relay CV-03, Cyanotype Vault. The plates are light sensitive. So are the units guarding them. #speaker:intercom #line:intercom_sector1_cyanotype_001
+- Keep off the wet blue floor. It fixes whatever stands on it, in about nine seconds. #speaker:intercom #line:intercom_sector1_cyanotype_002
+- Archive rule one. Nothing leaves the vault. Rule two was removed from the vault. #speaker:intercom #line:intercom_sector1_cyanotype_003
+- Building plans on the north wall are thirty years old. Your outline on the south wall is from this morning. #speaker:intercom #line:intercom_sector1_cyanotype_004
+}
+-> DONE
+
+=== intercom_sector1_boss
+{shuffle:
+- Heavy frame waking on your floor. It was decommissioned last spring. The paperwork is in order. #speaker:intercom #line:intercom_sector1_boss_001
+- Unregistered chassis ahead, rated above your weight. It raises one arm before it strikes. That is manners, not a warning. #speaker:intercom #line:intercom_sector1_boss_002
+- Pressure on this floor just dropped by a third. Something large has breathed in. #speaker:intercom #line:intercom_sector1_boss_003
+}
+-> DONE

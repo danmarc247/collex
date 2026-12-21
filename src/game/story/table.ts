@@ -195,6 +195,17 @@ export const SECTOR2_INTERCOM_KNOTS: Readonly<Record<Sector2IntercomTrigger, str
   cobalt_leviathan: 'intercom_sector2_leviathan',
 });
 
+/** Sector I wall intercoms. All three zone bosses share one knot, so it is heard once. */
+export const SECTOR1_INTERCOM_KNOTS: Readonly<Record<string, string>> = Object.freeze({
+  corroded_noir: 'intercom_sector1_noir',
+  subdeck_media: 'intercom_sector1_subdeck',
+  cyanotype_vault: 'intercom_sector1_cyanotype',
+  ochre_sovereign: 'intercom_sector1_boss',
+  rorschach_auditor: 'intercom_sector1_boss',
+  deck05_sovereign: 'intercom_sector1_boss',
+  prussian_architect: 'intercom_sector1_boss',
+});
+
 /** Field intercom knots of Sectors III to V, by zone id or capstone boss id. */
 export const DEEP_SECTOR_INTERCOM_KNOTS: Readonly<Record<string, string>> = Object.freeze({
   bloom_gallery: 'intercom_sector3_bloom',
@@ -212,12 +223,13 @@ export const DEEP_SECTOR_INTERCOM_KNOTS: Readonly<Record<string, string>> = Obje
   wet_room_finale: 'intercom_sector5_wet_room',
 });
 
-/** The field intercom knot for a zone id or capstone boss id of Sectors II to V, or null. */
+/** The field intercom knot for a zone id or boss sound id of Sectors I to V, or null. */
 export function resolveIntercomKnot(trigger: string | null | undefined): string | null {
   if (!trigger) return null;
   if (Object.hasOwn(SECTOR2_INTERCOM_KNOTS, trigger)) {
     return SECTOR2_INTERCOM_KNOTS[trigger as Sector2IntercomTrigger];
   }
+  if (Object.hasOwn(SECTOR1_INTERCOM_KNOTS, trigger)) return SECTOR1_INTERCOM_KNOTS[trigger] ?? null;
   return Object.hasOwn(DEEP_SECTOR_INTERCOM_KNOTS, trigger)
     ? (DEEP_SECTOR_INTERCOM_KNOTS[trigger] ?? null)
     : null;
@@ -248,6 +260,7 @@ export const BARK_KNOTS = [
   'bark_k04',
   'bark_scrap',
   'bark_collapse',
+  ...new Set(Object.values(SECTOR1_INTERCOM_KNOTS)),
   ...Object.values(SECTOR2_INTERCOM_KNOTS),
   ...Object.values(DEEP_SECTOR_INTERCOM_KNOTS),
 ] as const;

@@ -4,6 +4,7 @@
 - [x] 1.2 Ambience layers and beds for 17 places, with unit tests
 - [x] 1.3 Sector I zone boss sounds and the missing boss body cues, with unit tests
 - [x] 1.4 Completeness test for Sectors I to V
+- [x] 1.5 Intercoms for the zones and bosses of Sector I
 
 ## 2. Wiring
 

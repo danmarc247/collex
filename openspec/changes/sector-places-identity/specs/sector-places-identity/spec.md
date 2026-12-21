@@ -29,6 +29,13 @@ The Rorschach Auditor, the DECK-05 Sovereign and the Prussian Architect SHALL ea
 - **WHEN** the four actions of the three bosses are looked up
 - **THEN** twelve different registered sounds are found
 
+### Requirement: Intercoms in Sector I
+Every zone of Sector I SHALL have a wall intercom knot, as the later zones do, and its zone bosses SHALL share one. The lines SHALL NOT hint that the city is not real.
+
+#### Scenario: First entry of a Sector I zone
+- **WHEN** Unit K-04 enters `corroded_noir` for the first time
+- **THEN** one line of `intercom_sector1_noir` is spoken, and none on later visits
+
 ### Requirement: Nothing named is missing
 A test SHALL fail when an asset file named in the source is not on disk, or when a place, enemy or boss of Sectors I to V lacks its landmark, model, sound, ambience, greeting or intercom. Known gaps SHALL be listed by name in the test.
 
