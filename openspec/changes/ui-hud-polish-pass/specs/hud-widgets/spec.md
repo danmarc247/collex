@@ -2,17 +2,6 @@
 
 ## ADDED Requirements
 
-### Requirement: Action dock contents stay inside the frame
-The action dock SHALL contain every slot inside its own frame without cutting any label, SHALL keep the one-word weapon and skill labels with the full name available as title, and SHALL stay at most 68 px high at UI scale 1.
-
-#### Scenario: Long skill names
-- **WHEN** the slots hold skills with multi-word names, costs, cooldowns and charges at 1280x720
-- **THEN** no label is cut, no two readouts in a slot overlap, every slot lies inside the dock frame and the dock is at most 68 px high
-
-#### Scenario: Smallest viewport
-- **WHEN** the viewport is 640x360
-- **THEN** the dock lies inside the viewport and every slot lies inside the dock frame
-
 ### Requirement: Status chips show only relevant states
 The HUD SHALL draw an ailment, passive or zone chip only while its state is relevant, and SHALL draw an unlocked passive that is neither active nor cooling down without a box.
 

@@ -128,7 +128,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  background: var(--map-panel-bg);
+  background: rgba(0, 0, 0, 0.94);
   border: 1px solid var(--map-panel-border);
   pointer-events: auto;
   cursor: default;

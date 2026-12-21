@@ -799,17 +799,6 @@
   border-color: var(--ui-accent-warn, var(--amber));
   color: var(--ui-accent-warn, var(--amber));
 }
-.hud .dlg-settings .menu-buttons {
-  width: 160px;
-  margin: 0 0 0 auto;
-  min-width: 0;
-}
-.hud .dlg-settings .menu-buttons .btn {
-  padding: 8px 14px;
-}
-.hud .opt-bind-row .btn {
-  padding: 5px 10px;
-}
 .opt-controls-foot {
   display: flex;
   justify-content: flex-end;
@@ -964,20 +953,9 @@
   bottom: 88px;
   width: min(540px, calc(100vw - 32px));
   height: fit-content;
-  max-height: none;
+  max-height: calc(100dvh - 132px);
   margin-block: auto;
   z-index: 50;
-}
-/* The panel stands where the minimap column is; subtitles move to the free side. */
-.hud[data-overlay="station"] .zone-tr {
-  visibility: hidden;
-}
-.hud[data-overlay="station"] .barks {
-  left: calc(50% - 50vw + 12px);
-  transform: none;
-  align-items: flex-start;
-  width: max-content;
-  max-width: min(480px, calc(100vw - 588px));
 }
 .hud .greeting {
   padding: 8px 14px;
@@ -1045,23 +1023,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-/* Destinations are a list, not a row of primary buttons. */
-.hud .gate .btn:not(:hover) {
-  background: var(--concrete-2);
-  color: var(--ink);
-  border: 1px solid var(--border-neon);
-  border-left: 3px solid var(--cyan);
-}
-.hud .gate .btn {
-  text-align: left;
-  letter-spacing: 0.1em;
-  padding: 11px 14px;
-}
-.hud .gate .btn[aria-disabled="true"] {
-  background: var(--night);
-  color: var(--muted);
-  border-color: var(--border-neon);
 }
 .best-depth {
   font-size: max(var(--font-min), 0.86em);
@@ -1595,14 +1556,6 @@
   overflow-x: hidden;
   overflow-y: auto;
 }
-.hud .dlg-title-screen .menu-buttons {
-  max-width: none;
-  margin: 0;
-}
-.hud .dlg-title-screen .menu-buttons .btn {
-  text-align: center;
-  white-space: nowrap;
-}
 .hud .title-roster-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1654,7 +1607,8 @@
     border-color 110ms ease;
 }
 
-.hud .btn-small {
+.hud .btn-small,
+.hud .row-actions .btn {
   font-size: max(var(--font-min), 0.86em);
   letter-spacing: 0.1em;
   padding: 5px 10px;
@@ -1998,6 +1952,59 @@
     1px 0 rgba(24, 224, 208, 0.55);
 }
 
+.hud .opt-bind-row .btn {
+  padding: 5px 10px;
+}
+/* Destinations are a list, not a row of primary buttons. */
+.hud .gate .btn:not(:hover) {
+  background: var(--concrete-2);
+  color: var(--ink);
+  border: 1px solid var(--border-neon);
+  border-left: 3px solid var(--cyan);
+}
+.hud .gate .btn {
+  text-align: left;
+  letter-spacing: 0.1em;
+  padding: 11px 14px;
+}
+.hud .gate .btn[aria-disabled="true"] {
+  background: var(--night);
+  color: var(--muted);
+  border-color: var(--border-neon);
+}
+/* The panel stands where the minimap column is; subtitles move to the free side. */
+.hud[data-overlay="station"] .zone-tr {
+  visibility: hidden;
+}
+.hud[data-overlay="station"] .barks {
+  left: calc(50% - 50vw + 12px);
+  transform: none;
+  align-items: flex-start;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 588px));
+}
+
+.hud .dlg-settings .menu-buttons {
+  width: 160px;
+  margin: 0 0 0 auto;
+  min-width: 0;
+}
+.hud .dlg-settings .menu-buttons .btn {
+  padding: 8px 14px;
+  text-align: center;
+}
+.hud .dlg-title-screen .menu-buttons {
+  max-width: none;
+  margin: 0;
+}
+.hud .dlg-title-screen .btn:focus-visible {
+  outline-offset: -2px; /* the scrolling body would cut an outer ring */
+}
+.hud .dlg-title-screen .menu-buttons .btn {
+  text-align: center;
+  white-space: nowrap;
+}
+
 /* ============================================================================
  * ABSTRACT SWISS-TELEMETRY INTRO LOADER (organic logarithmic fade + rotate)
  * ============================================================================ */
@@ -2306,10 +2313,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   gap: 3px 6px;
   font-size: 12px;
 }
-.hud .wm-node-top .wm-tag {
-  grid-column: 2;
-  justify-self: start;
-}
 .hud .wm-node-sub {
   font-size: 12px;
   letter-spacing: 0.06em;
@@ -2325,6 +2328,10 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
+.hud .wm-node-top .wm-tag {
+  grid-column: 2;
+  justify-self: start;
+}
 
 /* Compact HUD mode: tightens padding/gaps and caps zone widths to avoid overlap */
 .hud[data-hud-compact="true"] .zone {
@@ -2333,7 +2340,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud[data-hud-compact="true"] .zone-bl {
   left: 12px;
   bottom: 12px;
-  width: min(280px, calc(50vw - 360px));
+  width: min(280px, calc(50vw - 350px * var(--hud-scale)));
 }
 /* Vitals & compliance/friction are integrated into the unified Action Dock in compact mode */
 .hud[data-hud-compact="true"] .zone-bl .bars,
@@ -2350,6 +2357,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   gap: 12px;
 }
 .hud[data-hud-compact="true"] .streak {
+  transform-origin: left center; /* the kill pulse must not grow over the currencies */
   align-items: center;
   padding: 2px 10px;
 }
@@ -2358,6 +2366,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 .hud[data-hud-compact="true"] .zone-tc {
   top: 10px;
+  width: min(480px, calc(100vw - 312px));
 }
 .hud[data-hud-compact="true"] .zone-tr {
   right: 12px;
@@ -2616,24 +2625,37 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   }
 }
 
-/* 640x360 and other small windows: the top centre column drops below the corner readouts, and
-   chips and subtitles stack above the dock instead of beside it. */
+/* At 720p the logo and two flavour lines give way so that the whole title screen fits without scrolling. */
+@media (max-height: 800px) {
+  .hud .dlg-title-screen .logo {
+    font-size: 3rem;
+  }
+  .hud .title-boot-telemetry li:nth-child(n + 3) {
+    display: none;
+  }
+}
+/* No room beside the dock: status chips stack above it. */
+@media (max-width: 1000px), (max-height: 440px) {
+  .hud[data-hud-compact="true"] .zone-bl {
+    bottom: calc(82px * var(--hud-scale));
+    width: 142px;
+  }
+}
+/* 640x360 and other small windows: the top centre column drops below the corner readouts. */
 @media (max-width: 780px), (max-height: 440px) {
   .hud[data-hud-compact="true"] .zone-tc {
     top: 46px;
-    max-width: calc(100vw - 296px);
   }
   .hud .place-name {
     padding: 2px 8px;
     letter-spacing: 0.06em;
   }
-  .hud[data-hud-compact="true"] .zone-bl {
-    bottom: 82px;
-    width: 142px;
-  }
   .hud .barks {
-    bottom: 80px;
+    bottom: 114px;
     max-width: calc(100vw - 328px);
+  }
+  .hud .bark:not(:last-child) {
+    display: none;
   }
   .hud[data-overlay="station"] .barks {
     visibility: hidden;
@@ -2641,8 +2663,9 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   .hud .dlg-station {
     top: 8px;
     bottom: 8px;
+    max-height: calc(100dvh - 16px);
   }
-  .hud .logo.logo.logo {
+  .hud .dlg-title-screen .logo {
     font-size: 2rem;
   }
   .hud .dlg-title-screen .tagline,

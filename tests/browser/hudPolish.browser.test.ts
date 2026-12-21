@@ -122,6 +122,7 @@ const barks = [
 const playing = (over: Partial<HudState> = {}): void =>
   store.setState({
     ...initialHudState(),
+    settings: { ...initialHudState().settings, reducedMotion: true },
     flow: 'playing',
     scene: 'tenement',
     place: 'TENEMENT ROW',
@@ -134,6 +135,8 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   store = createHudStore();
+  // Entry animations move and scale regions; these rules are about the resting layout.
+  store.setState({ settings: { ...initialHudState().settings, reducedMotion: true } });
   const intents: HudIntents = {
     command: () => {},
     flow: () => {},

@@ -139,8 +139,10 @@ const SECTOR_CLEARANCE_HUD_CSS = `
 }
 .sc-floor-descent {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid #2b2e36;
 }
@@ -164,7 +166,7 @@ const SECTOR_CLEARANCE_HUD_CSS = `
 .sc-floor-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 1px 7px;
   background: #0a0a0c;
   color: #f5f5f7;
   border: 1px solid #3a3d45;

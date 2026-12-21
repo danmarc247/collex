@@ -47,6 +47,7 @@
 @media (max-width: 1120px) {
   .hud .ucs-sheet {
     grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.1fr);
+    grid-auto-rows: max-content;
     overflow-y: auto;
   }
   .hud .inv-col-bag {
@@ -538,6 +539,66 @@
 
 .hud .ucs-delta-row.is-down {
   color: var(--ucs-delta-down);
+}
+
+/* Wide layout: bag and comparison share the column, and the item actions never scroll away. */
+@media (min-width: 1121px) {
+  .hud .inv-col-bag {
+    overflow: hidden;
+  }
+  .hud .ucs-bag {
+    flex: 1 1 0;
+    min-height: 118px;
+    max-height: none;
+  }
+  .hud .ucs-compare-tooltip {
+    flex: 0 1 auto;
+    overflow-y: auto;
+  }
+}
+.hud .ucs-compare-tooltip .item-actions {
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -10px -10px;
+  padding: 8px 10px 10px;
+  background: var(--ucs-surface-base);
+}
+.hud .inv-rig-head .cs-h {
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+}
+/* Radar first and at full size: its axis labels are text and must stay readable. */
+.hud .inv-viz {
+  grid-template-columns: 1fr;
+}
+.hud .inv-viz-box svg {
+  max-width: 220px;
+  margin: 0 auto;
+}
+.hud .inv-viz-box:nth-child(2) {
+  order: -1;
+  padding: 10px 0;
+}
+/* The verdict comes before the details. */
+.hud .ucs-compare-tooltip .ucs-deltas {
+  order: -1;
+  flex-flow: row wrap;
+  gap: 3px 12px;
+  padding: 0 0 6px;
+  border-top: 0;
+  border-bottom: 1px solid var(--ucs-border-subtle);
+}
+
+/* Calibration sits next to the tier pips: the top corner belongs to the item level. */
+.hud .ucs-doll .cell-cal {
+  top: auto;
+  right: 8px;
+  bottom: 7px;
+}
+
+/* A lone tab is not a choice, so it takes no row. */
+.hud .inv-tabs:not(:has(> :nth-child(2))) {
+  display: none;
 }
 
 /* Persistent Currency Footer */

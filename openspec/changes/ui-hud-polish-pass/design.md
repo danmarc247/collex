@@ -8,7 +8,7 @@ Baseline: 27 fixture states in 5 variants (three viewports, 125 % scale, high-co
 
 | # | Surface | Problem | Root cause |
 |---|---|---|---|
-| 1 | Dock | Names cut, charges on top of cost, SKILLS outside the frame | Zone capped at 640 px, full names in 78 px slots, two readouts in one corner |
+| 1 | Dock | Names cut, SKILLS outside the frame | Fixed separately in Collex-v6r6; not part of this change |
 | 2 | Status chips | All 14 chips always drawn | Inline `display` beats the `[hidden]` rule |
 | 3 | Top centre | Empty lower half in the clearance panel; boss panel over place name | Empty badge row still takes a gap; `position: fixed` inside a transformed zone |
 | 4 | Buttons | BUY, SCRAP, filters and CLOSE oversized; focus looks like hover | `.hud .btn` outranks `.btn-small`; focus shares the hover fill |
@@ -21,13 +21,13 @@ Baseline: 27 fixture states in 5 variants (three viewports, 125 % scale, high-co
 ## Decisions
 
 1. **Fix shared rules first.** Buttons, focus, greeting and native controls are corrected once in `hud.css`; panels inherit it.
-2. **Dock text comes from Collex-v6r6.** That separate fix brings one-word labels, tooltips and a dock that fits its slots. This change keeps its labels and its e2e check and only restyles on top, within the 68 px cap.
-3. **Corners have one job.** Key top left, cost top right, charges bottom right. A cooldown replaces the label.
+2. **The dock stays as it is on main.** Owner decision, 2026-12-21: keep the toolbar for now. An earlier restyle (sizes following the UI scale, countdown in place of the label, separate focus outline) was removed from this change. The dock's rules and markup are identical to main.
+3. **Shared changes must not reach the dock.** The rendered dock is compared with main pixel by pixel in several states and sizes.
 4. **`hidden` must win.** Chip layout moves from inline styles to `hud.css`, so the global `[hidden]` rule works and fewer style writes happen per update.
 5. **Top centre is a column.** Place, clearance, boss and prologue are static children of `.zone-tc`; the column order prevents overlap by construction.
 6. **Hover fills, focus outlines.** Keyboard users see which one they have. The outline colour stays the skin token.
 7. **Title scrolls inside its frame** and drops the decorative telemetry lines on short windows. The backdrop blur is removed: it re-samples the live canvas each frame and is barely visible at 92 % opacity.
-8. **Fonts:** `index.html` asks for weight 600 of the two families already used, because the CSS uses 600 and 700 and the browser was faking bold.
+8. **No new font weight.** The CSS asks for 600 and 700, but `index.html` loads at most 500, so the browser fakes bold. Loading 600 would also change the dock labels, so it is left to the owner.
 
 ## Not in this change
 

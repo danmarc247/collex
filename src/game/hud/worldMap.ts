@@ -93,7 +93,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     labelId: 'dlg-world-map-title',
   });
 
-  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'CLOSE [N / ESC]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn btn-small', text: 'CLOSE [N / ESC]' });
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
 
