@@ -88,6 +88,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`.
 
+**Commit and push regularly (owner, 21 Dec):** every session commits each finished step by explicit path. takeover-lead pushes at least hourly while work is landing: small batches, one frozen commit, its verify goes first in the lock. Other sessions run no full suites.
+
 **Order after the next push:** `impl/sector1-gate` before the uncommitted levelling work (`create.ts`, `save.ts`, `flowState.ts`, `hudSync.ts`). `game.ts` holds lines of takeover (warm-up) and world-ui (ending watch): commit only your own hunks.
 
 Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
