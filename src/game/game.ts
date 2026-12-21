@@ -214,6 +214,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   // Dev and test builds can jump straight into a gallery zone, through the normal deployment.
   if ((testMode || import.meta.env.DEV) && isGalleryZoneId(opts.zone)) {
+    // A player this far in is past the tutorial, so a fresh save must not start it here.
+    sim.prologue = createPrologueState({ skipPrologue: true });
     authorizeSector3Outpost3(sim);
     deploySector3Zone(sim, opts.zone, { ignoreZoneLocks: true });
   }
