@@ -19,15 +19,15 @@
 | **4** | **II — Foundry & Ferrofluid** | Outpost II (`hub_foundry`) | `sodium_lightbox` | 3–5 | **Lv 7** | Lv 7 → Lv 8–9 | MONOLITH ARBITER (Lv 10) |
 | **5** | **II — Foundry & Ferrofluid** | Outpost II | `ferrofluid_forge` | 3–5 | **Lv 9** | Lv 9 → Lv 10–11 | COPPER-OXIDE PRIME (Lv 12) |
 | **6** | **II — Foundry & Ferrofluid** | Outpost II | `amber_dew` | 3–5 | **Lv 11** | Lv 11 → Lv 12–13 | AMBER MANIFOLD (Lv 14) |
-| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3–5 | **Lv 13** | Lv 13 → Lv 14–15 | LILAC AUTEUR (Lv 16) |
-| **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 3–5 | **Lv 15** | Lv 15 → Lv 16–17 | TRIPTYCH WARDEN (Lv 18) |
-| **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 3–5 | **Lv 17** | Lv 17 → Lv 18 | CHROME DREADNOUGHT (Lv 20) |
-| **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3–5 | **Lv 19** | Lv 19 → Lv 20 | ALABASTER POINT-CLOUD (Lv 22) |
-| **11** | **IV — Blueprint & Bleached** | Outpost IV | `schematic_vellum` | 3–5 | **Lv 21** | Lv 21 → Lv 22 | VELLUM DRAFTER (Lv 24) |
-| **12** | **IV — Blueprint & Bleached** | Outpost IV | `frost_monolith` | 3–5 | **Lv 23** | Lv 23 → Lv 24 | INK COLOSSUS (Lv 26) |
-| **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3–5 | **Lv 24** | Lv 24 → Lv 25 | TENSILE WEAVER (Lv 27) |
-| **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 3–5 | **Lv 25** | Lv 25 → Lv 26 | ASTROLABE SOVEREIGN (Lv 28) |
-| **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 3–5 | **Lv 26** | Lv 26 → **~Lv 27** | MASKED WRAITH (Lv 29) |
+| **7** | **III — Gallery & Optic** | Outpost III (`hub_gallery`) | `bloom_gallery` | 3–5 | **Lv 13** | Lv 13 → Lv 14–15 | ULTRAVIOLET CHOREOGRAPHER (Lv 16) |
+| **8** | **III — Gallery & Optic** | Outpost III | `triptych_monolith` | 3–5 | **Lv 15** | Lv 15 → Lv 16–17 | THE THREE-PANEL WARDEN (Lv 18) |
+| **9** | **III — Gallery & Optic** | Outpost III | `polarized_prism` | 3–5 | **Lv 17** | Lv 17 → Lv 18 | RUBY CHEVRON PRIME (Lv 20) |
+| **10** | **IV — Blueprint & Bleached** | Outpost IV (`hub_bleach`) | `white_void` | 3–5 | **Lv 19** | Lv 19 → Lv 20 | ALABASTER CORAL (Lv 22) |
+| **11** | **IV — Blueprint & Bleached** | Outpost IV | `schematic_vellum` | 3–5 | **Lv 21** | Lv 21 → Lv 22 | THE COMPASS VECTOR (Lv 24) |
+| **12** | **IV — Blueprint & Bleached** | Outpost IV | `frost_monolith` | 3–5 | **Lv 23** | Lv 23 → Lv 24 | GOLD-VEINED MONOLITH (Lv 26) |
+| **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3–5 | **Lv 24** | Lv 24 → Lv 25 | SPLINTERED WEAVER (Lv 27) |
+| **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 3–5 | **Lv 25** | Lv 25 → Lv 26 | CELESTIAL PARALLAX (Lv 28) |
+| **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 3–5 | **Lv 26** | Lv 26 → **~Lv 27** | CORTEX NODE ZERO (Lv 29) |
 | **—** | **Post-15 Repeatable Push** | Any Outpost I–V | Any of Zones 1–15 | 3–5 | **Dynamic (`= Player Level`)** | **Lv 27 → Lv 30** *(~5–6 Zones)* | Zone Boss (`Player + 3`) |
 | **16** | **Finale Boss Stage** | Outpost V *(Lv 30 Gate)* | `wet_room_finale` | Finale | **Lv 30** *(strict Lv 30 gate)* | **Lv 30** | **THE PALE SOVEREIGN (Lv 33)** |
 
