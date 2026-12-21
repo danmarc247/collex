@@ -7,7 +7,7 @@ This file holds only what applies to every task. Exact APIs, flags and recipes l
 
 - Read `GAME.md` and `ARCHITECTURE.md` (if incomplete, ask the owner first).
 - Run `npx bd prime` at session start / after compaction, then `npx bd ready`.
-- Load `superpowers` first, then the area skill below.
+- For every task, load `superpowers`, then `intelligence-routing`, then the area skill. Route model preferences independently of operational verbs.
 - Check `node_modules` types/source before undocumented APIs; never write Three.js from WebGL memory.
 - If an installed package disagrees with a skill, the package wins — fix the skill in the same commit.
 
@@ -29,7 +29,7 @@ Where `bd prime` output or a generated `openspec-*` skill disagrees with this fi
 
 ## Superpowers
 
-Official Superpowers (`obra/superpowers`) provides engineering discipline. Policies, routing, bridge skills (`openspec-to-beads`, `execute-beads`, `reconcile-progress`) and setup live in `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`. Run `npm run agent -- inventory`.
+See `.agents/skills/superpowers/SKILL.md` and `docs/agentic-engineering.md`. Run `npm run agent -- inventory`.
 
 - **Ownership**: Linear (product, if connected) · OpenSpec (specs/design/tasks) · Beads (tasks/deps/memory) · Superpowers (TDD, debugging, verification, review).
 - **Direct**: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `using-git-worktrees`, `writing-skills`.
@@ -176,96 +176,9 @@ Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic
 
 `scripts/setup.sh` also generates the `openspec-*` skills (propose, apply, update, explore, sync, archive).
 
-## Intelligence-level routing
-
-Maintain intelligence-level routing independently from
-operational verb routing.
-
-Operational verbs determine the requested operation,
-workflow, tools and skills.
-
-Intelligence qualifiers determine the preferred model tier
-responsible for that operation.
-
-### Model tiers
-
-| Level | Role | Anthropic | OpenAI | Google |
-|-------|------|-----------|--------|--------|
-| L4 | Frontier | Fable | Astra | Carbon |
-| L3 | Advanced | Opus | Sol | Neon |
-| L2 | Balanced | Sonnet | Terra | Hydrogen |
-| L1 | Lightweight | Haiku | Luna | Helium |
-
-### Intelligence qualifiers
-
-L4 — Frontier
-- Deep, excellence, exhaustive, critical, rigorous
-- Ruminate, scrutinize
-- Strategic reasoning, exceptional quality, architecture,
-  difficult decisions and complex orchestration.
-
-L3 — Advanced
-- Thorough, quality, professional, robust, comprehensive
-- Deliver
-- Autonomous engineering, substantial implementation,
-  integration and production-quality results.
-
-L2 — Balanced
-- Efficient, brief, balanced, practical, standard
-- Routine engineering, bounded implementation,
-  documentation and ordinary analysis.
-
-L1 — Lightweight
-- Quick, cheap, trivial, minimal, lightweight
-- Mechanical operations, discovery, extraction,
-  information gathering and inexpensive execution.
-
-### Interpretation
-
-- Recognize grammatical variants and German equivalents.
-- Interpret qualifiers in their semantic context.
-- Preserve all existing operational verb mappings.
-- Never assign a fixed intelligence level to an existing
-  operational verb.
-- Qualifiers modify the requested operation without
-  replacing its workflow or tool selection.
-- Distinguish intelligence requirements from output length,
-  execution speed and presentation preferences.
-- Ignore qualifiers appearing inside quoted material,
-  source code, filenames and referenced content.
-- Explicit L1, L2, L3 and L4 instructions take precedence
-  over inferred intelligence preferences.
-- Explicit model selection takes precedence over inferred
-  model selection.
-- Without qualifiers, select the appropriate level
-  according to complexity, uncertainty and consequences.
-- Default to L2 for ordinary bounded requests and L3 for
-  substantial autonomous engineering.
-- Escalate when necessary to maintain correctness.
-- Respect explicit model, cost and execution restrictions.
-
-### Orchestration
-
-The selected intelligence level determines the responsible
-lead agent.
-
-Higher-level agents may delegate suitable subtasks to
-lower-level agents when supported and authorized.
-
-Delegation does not transfer responsibility for final quality.
-
-Use existing operational routing for parallelization,
-coordination, isolation, handoff, verification and review.
-
-Do not introduce a separate orchestration vocabulary for
-operations already covered by the toolchain.
-
-Only claim model selection and delegation capabilities
-actually supported by the active harness.
-
 ## Agent platform notes
 
-- Codex, Antigravity, Gemini CLI, Cursor and Grok Build read `AGENTS.md` and `.agents/skills/`. Claude Code reads `CLAUDE.md` (`@AGENTS.md`) and `.claude/skills` (linked by `scripts/link-skills.sh`).
+- Agents share `AGENTS.md` and `.agents/skills/`. Claude imports via `CLAUDE.md` and `.claude/skills` (`scripts/link-skills.sh`).
 - Keep this file < 12,000 chars. Put detail in skills, not here. Never add `GEMINI.md` or auto-append here.
 - Project skills use only `name` and `description` in frontmatter.
 - Cloud sessions test WebGL 2; local runs with a real browser also check WebGPU by eye.
