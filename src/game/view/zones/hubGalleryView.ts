@@ -9,6 +9,7 @@
  * Uses `three/webgpu` and `three/tsl` exclusively (WebGPU + WebGL 2 fallback safe).
  * Pre-allocates all geometries and materials once and disposes cleanly with zero GPU leaks.
  */
+
 import {
   abs,
   clamp,
@@ -28,6 +29,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { hexToWorld } from '../../../sim/hex';
 import {
   HUB_GALLERY_PORTAL_ANCHORS,
   HUB_GALLERY_TERMINALS,
@@ -224,13 +226,16 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   const archLintelGeo = trackGeo(new THREE.BoxGeometry(6.8, 0.55, 0.72));
   const archTrimGeo = trackGeo(new THREE.BoxGeometry(6.2, 0.14, 0.78));
 
+  // The hub's definitions count map cells; the level places cell (col, row) on the hex grid.
   const spawnX = HUB_GALLERY_ZONE_PARAMS.spawnCell[0];
+  const world = (col: number, row: number) => hexToWorld(col, row);
   const archZOffsets = [9, 15, 21];
   for (let i = 0; i < archZOffsets.length; i++) {
     const z = archZOffsets[i] ?? 15;
     const archRoot = new THREE.Group();
     archRoot.name = `hub_gallery_optic_arch_${i + 1}`;
-    archRoot.position.set(spawnX, 0, z);
+    const at = world(spawnX, z);
+    archRoot.position.set(at.x, 0, at.z);
 
     const leftPillar = new THREE.Mesh(archPillarGeo, sanctuaryStoneMat);
     leftPillar.position.set(-3.1, 2.2, 0);
@@ -261,7 +266,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     if (!coords) continue;
     const plinthRoot = new THREE.Group();
     plinthRoot.name = `hub_gallery_plinth_${i + 1}`;
-    plinthRoot.position.set(coords[0], 0, coords[1]);
+    const at = world(coords[0], coords[1]);
+    plinthRoot.position.set(at.x, 0, at.z);
 
     const base = new THREE.Mesh(plinthBaseGeo, plinthMetalMat);
     base.position.y = 0.275;
@@ -282,7 +288,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   for (const def of HUB_GALLERY_TERMINALS) {
     const root = new THREE.Group();
     root.name = `hub_terminal_${def.id}`;
-    root.position.set(def.cell[0], 0, def.cell[1]);
+    const at = world(def.cell[0], def.cell[1]);
+    root.position.set(at.x, 0, at.z);
 
     const uPulse = uniform(1.0);
     const uReady = uniform(1.0);
@@ -323,7 +330,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {
     const root = new THREE.Group();
     root.name = `hub_portal_${anchor.id}`;
-    root.position.set(anchor.hubCell[0], 0, anchor.hubCell[1]);
+    const at = world(anchor.hubCell[0], anchor.hubCell[1]);
+    root.position.set(at.x, 0, at.z);
 
     const uUnlocked = uniform(0.0);
     const accent = PORTAL_ACCENTS[anchor.id];

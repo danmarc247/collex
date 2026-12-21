@@ -15,3 +15,22 @@
 
 ### 3. Verification
 - Unit and browser tests covering zone loading, laser hazards, mirror reflections, and pacing.
+
+## Live integration (2026-12-21)
+
+The zone modules existed but the game never ran them. These choices connect them:
+
+- A gallery zone runs in the `foundry` scene and is identified by `level.tilesetId` and
+  `level.zoneId`. Sector II hazards, HUD, intercom and the Foundry entry bark are off there.
+- Zone mechanics are anchored to the largest room the player does not start in
+  (`src/sim/zones/galleryArena.ts`). Monoliths, emitters and prisms snap to reachable cells.
+- Bloom flora that blocks movement is recorded in `level.obstacles`, which navigation reads.
+- The closed light wall blocks the descent. Interact next to a monolith aligns it, in the order
+  left, centre, right; a wrong order resets all three.
+- Laser damage goes through `hurtPlayer`, so dodge frames, armour and shields apply.
+- The mirror floor keeps `roughness: 0.05`, `metalness: 0.95` and is drawn at opacity 0.35 over
+  the floor. This is a look choice that needs the owner's sign-off.
+- `?zone=<gallery zone>` enters a zone directly, in test and dev builds only.
+
+Not connected by this change: hub portals do not choose a zone (deploy always starts
+`bloom_gallery`), and the Sector III enemy behaviours of `sector3-enemies-and-bosses`.

@@ -21,10 +21,11 @@ export { validateLevel } from './validate';
  * Sectors are generated; an attempt that fails validation is replaced by one with a derived
  * seed (stored in `level.seed`), and after 20 failed attempts this throws.
  */
-export function buildLevel(scene: SceneId, seed: number, depth: number): Level {
+export function buildLevel(scene: SceneId, seed: number, depth: number, ecologyId?: string): Level {
   if (scene === 'hub') return buildHub(seed, depth);
   if (scene === 'reference') return buildReference(seed);
-  return buildSector(scene, seed, depth);
+  if (!ecologyId) return buildSector(scene, seed, depth);
+  return buildSector(scene, seed, depth, (t, s, d) => generateSector(t, s, d, undefined, ecologyId));
 }
 
 /** Sector with retries; `attempt` is exposed for tests (a generator that always fails). */

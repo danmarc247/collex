@@ -55,6 +55,8 @@ export interface NavGrid {
  * scene; `events` holds what happened in the last step (cleared at the start of every step).
  */
 export interface Sim {
+  /** True only in the step where interact went down. */
+  interactPressed?: boolean;
   world: World;
   level: Level;
   nav: NavGrid;

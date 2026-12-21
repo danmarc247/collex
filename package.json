@@ -22,7 +22,7 @@
     "architecture:check": "depcruise src --config .dependency-cruiser.cjs",
     "architecture:graph": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type json",
     "architecture:affected": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type err",
-    "spec:trace": "node scripts/spec-trace-check.ts --all",
+    "spec:trace": "node scripts/spec-trace-check.ts --all --baseline",
     "tools:setup": "node scripts/install-opa.mjs && node scripts/install-nx.mjs",
     "impact": "node scripts/impact-plan.ts",
     "semantic:deps": "node scripts/semantic-deps.ts",

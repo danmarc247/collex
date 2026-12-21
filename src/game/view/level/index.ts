@@ -47,8 +47,10 @@ import {
 } from '../../../sim/npc/hubRoutines';
 import { type Sim, STEP } from '../../../sim/sim';
 import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
+import { isGalleryZoneId } from '../../../sim/zones/galleryArena';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, View, ViewContext } from '../types';
+import { createGalleryLevelView } from '../zones/galleryLevelView';
 import { createLitter } from './air/litter';
 import { createMotes } from './air/motes';
 import type { AirPart } from './air/shafts';
@@ -426,11 +428,15 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (zero overhead outside Foundry zones).
   const isFoundryZone =
-    level.theme === 'foundry' ||
-    tileset.id === 'sodium_lightbox' ||
-    tileset.id === 'ferrofluid_forge' ||
-    tileset.id === 'amber_dew';
+    !isGalleryZoneId(level.tilesetId) &&
+    (level.theme === 'foundry' ||
+      tileset.id === 'sodium_lightbox' ||
+      tileset.id === 'ferrofluid_forge' ||
+      tileset.id === 'amber_dew');
   const foundryHazards: FoundryHazardViewPart | null = isFoundryZone ? createFoundryHazardView(group) : null;
+
+  // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
+  const gallery = createGalleryLevelView(group, level);
 
   // Dedicated Zone 0 Prologue Corridor diegetic floor chevrons & beat threshold bands.
   const prologueMarkers = isPrologueCorridorLevel(level) ? createPrologueMarkers(group, level) : null;
@@ -615,12 +621,14 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
       }
       foundryHazards?.update(s, events, frame);
+      gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {
       disposed = true;
       prologueMarkers?.dispose();
       foundryHazards?.dispose();
+      gallery?.dispose();
       foundryHub?.dispose();
       outpostHub?.dispose();
       group.removeFromParent();

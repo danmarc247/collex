@@ -31,6 +31,7 @@ import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import {
   advancePrologueEvent,
+  authorizeSector3Outpost3,
   completePrologueHubBriefing,
   deployPrologueZone0,
   deploySector1Zone,
@@ -63,6 +64,7 @@ import {
 } from '../sim/systems/zoneTension';
 import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
+import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { createFlow } from './flow';
@@ -208,6 +210,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (sim.act2Hazards) {
       sim.act2Hazards.zoneId = opts.zone;
     }
+  }
+
+  // Dev and test builds can jump straight into a gallery zone, through the normal deployment.
+  if ((testMode || import.meta.env.DEV) && isGalleryZoneId(opts.zone)) {
+    authorizeSector3Outpost3(sim);
+    deploySector3Zone(sim, opts.zone, { ignoreZoneLocks: true });
   }
 
   /* ---------- rendering ---------- */

@@ -5,6 +5,7 @@
  * Layer invariant: imports only from `src/sim/`. Zero imports from `src/game/*`, `src/game/hud/*`,
  * `src/game/story/*`, `src/game/view/*`, or `three`.
  */
+
 import type {
   Outpost2ServiceHudStateContract,
   Sector2HazardHudStateContract,
@@ -44,6 +45,7 @@ import {
   type Sector1WingIndex,
 } from '../../sim/systems/hubBounties';
 import { Clock, Inventory, Run, VendorStock } from '../../sim/traits';
+import { isGalleryZoneId } from '../../sim/zones/galleryArena';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
@@ -243,7 +245,8 @@ export const OUTPOST_02_OPERATOR_DIRECTORY: readonly Outpost2OperatorDescriptor[
  */
 export function buildSector2HazardSnapshot(sim: Sim): Sector2HazardHudStateContract | null {
   const run = sim.world.get(Run);
-  const inSector2 = run?.scene === 'foundry' || (run?.scene === 'hub' && run?.depth === 1);
+  const onFoundryGround = run?.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId);
+  const inSector2 = onFoundryGround || (run?.scene === 'hub' && run?.depth === 1);
   if (!inSector2) return null;
   const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
   return ops2?.getAct2HazardHudState(sim) ?? null;

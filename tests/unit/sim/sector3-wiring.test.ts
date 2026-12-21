@@ -28,7 +28,8 @@ import {
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { OUTPOST_3_HUB_ID, OUTPOST_4_HUB_ID } from '../../../src/sim/systems/sector3Progress';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
-import { Enemy, Health, Run } from '../../../src/sim/traits';
+import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
 
 const liveSims: SimInternal[] = [];
 
@@ -48,6 +49,18 @@ function killAllLiveEnemies(sim: SimInternal): number {
   return killed;
 }
 
+/** Opens the triptych light wall the way a player does: stand by each monolith and interact. */
+function alignTriptychMonoliths(sim: SimInternal): void {
+  const triptych = readGalleryRuntime(sim)?.triptych;
+  for (const id of triptych?.requiredSequence ?? []) {
+    const m = triptych?.monoliths.find((item) => item.id === id);
+    if (!m || !sim.player) throw new Error(`cannot reach monolith ${id}`);
+    sim.player.set(Position, { x: m.x, z: m.z });
+    step(sim, { ...noActions(), interact: true });
+    step(sim, noActions());
+  }
+}
+
 function clearSector3ZoneFloorsAndBoss(sim: SimInternal): void {
   let guard = 0;
   while (guard < 20) {
@@ -59,6 +72,7 @@ function clearSector3ZoneFloorsAndBoss(sim: SimInternal): void {
     step(sim, noActions());
 
     if (descent.currentFloor < descent.totalFloors) {
+      alignTriptychMonoliths(sim);
       const res = descendSector3Floor(sim);
       expect(res.ok).toBe(true);
       continue;

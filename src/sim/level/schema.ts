@@ -151,6 +151,8 @@ export const LevelSchema = z.object({
   tilesetId: z.string().optional(),
   /** Optional campaign zone id stamped on zone deployments. */
   zoneId: z.string().optional(),
+  /** Zone scenery that blocks movement (world metres). Unlike props it has no model of its own here. */
+  obstacles: z.array(z.object({ x: z.number(), z: z.number(), radius: z.number().positive() })).optional(),
 });
 export type Level = z.infer<typeof LevelSchema>;
 

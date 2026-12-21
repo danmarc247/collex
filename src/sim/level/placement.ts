@@ -347,6 +347,8 @@ export interface PlacementInput {
   seed: number;
   depth: number;
   rng: Rng;
+  /** Zone roster to spawn instead of the one the seed picks for the theme. */
+  ecology?: TilesetEcology;
   /** Optional shared precomputed buffers (populated if empty so callers like `topUpAreaSpawns` can reuse them). */
   precomputed?: PlacementPrecomputed;
 }
@@ -441,7 +443,7 @@ export function placeEnemies(input: PlacementInput): void {
   const laneArr = b.lane;
   const roomOf = b.roomOf;
 
-  const eco = sectorEcology(theme, input.seed, depth);
+  const eco = input.ecology ?? sectorEcology(theme, input.seed, depth);
   const step = densityStep(theme, depth);
   const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
   const startRoom = rooms[roles.start] as PlaceRoom;

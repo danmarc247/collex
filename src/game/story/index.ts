@@ -30,6 +30,8 @@ export interface StoryContext {
   sectorsCleared: number;
   bestDepth: number;
   kills: number;
+  /** A Sector III gallery zone, which runs in the foundry scene without being the Foundry. */
+  gallery?: boolean;
 }
 export interface StoryLine {
   speaker: string;
@@ -315,7 +317,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
         case 'level': {
           lastActive = ctx.tick;
           stillFired = false;
-          const knot = SCENE_KNOTS[e.scene];
+          const knot = ctx.gallery && e.scene === 'foundry' ? undefined : SCENE_KNOTS[e.scene];
           if (knot) out.push({ priority: PRIORITY.scene, knot });
           if (SECTORS.includes(e.scene) && chance(T.scrapChance))
             out.push({ priority: PRIORITY.scrap + 21, knot: 'bark_scrap' });

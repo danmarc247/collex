@@ -48,6 +48,7 @@ import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './s
 import { stepFloorHazards } from './systems/trapsAndDestructibles';
 import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './traits';
 import { PLAYER } from './tuning';
+import { isGalleryZoneId } from './zones/galleryArena';
 
 export type { SimSummary } from './sim';
 export { STEP } from './sim';
@@ -266,7 +267,13 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
   decoyStep(s);
   const rPreHazard = run(s.world);
-  if (rPreHazard.flow === 'playing' && rPreHazard.scene === 'foundry' && s.player && s.act2Hazards) {
+  if (
+    rPreHazard.flow === 'playing' &&
+    rPreHazard.scene === 'foundry' &&
+    !isGalleryZoneId(s.level.tilesetId) &&
+    s.player &&
+    s.act2Hazards
+  ) {
     const pe = s.player;
     const pos = must(pe.get(Position));
     const vel = must(pe.get(Velocity));
@@ -434,13 +441,14 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ratingStep(s);
   updateNear(s);
   ensureDefaultSectorsRegistered();
+  const prevInteract = worldPrevInteract.get(s.world) ?? false;
+  const interactPressed = actions.interact && !prevInteract;
+  worldPrevInteract.set(s.world, actions.interact);
+  s.interactPressed = interactPressed;
   for (const mod of listSectorModules()) {
     mod.onStep?.(s);
   }
   interactStep(s, actions);
-  const prevInteract = worldPrevInteract.get(s.world) ?? false;
-  const interactPressed = actions.interact && !prevInteract;
-  worldPrevInteract.set(s.world, actions.interact);
   if (interactPressed && !s.traveled) {
     const r = run(s.world);
     const stationHasPriority = r.nearStation !== '' && (r.nearStation !== 'exit' || r.exitOpen);

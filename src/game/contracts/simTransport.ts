@@ -88,7 +88,9 @@ function projectHudSnapshot(sim: Sim, options?: LocalSimTransportOptions): HudRe
 
   const scene = r?.scene ?? 'hub';
   const depth = r?.depth ?? 0;
-  const zoneName = options?.resolveZoneName ? options.resolveZoneName(sim) : placeName(scene, depth);
+  const zoneName = options?.resolveZoneName
+    ? options.resolveZoneName(sim)
+    : placeName(scene, depth, sim.level.tilesetId);
   const resolvedFloors = options?.resolveFloors
     ? options.resolveFloors(sim)
     : (() => {

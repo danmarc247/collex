@@ -16,3 +16,8 @@
 - [x] 3.1 Write unit tests in `tests/unit/sim/sector3.test.ts` covering hub initialization, triptych light walls, and laser hazard calculations.
 - [x] 3.2 Write browser tests in `tests/browser/sector3.browser.test.ts` verifying mirror reflections, laser beam hazards, and `?forceWebGL=1` boot.
 - [ ] 3.3 Run `npm run verify`, capture verification screenshots of Sector III zones, and reconcile `verification.md`.
+
+## 4. Live Integration
+- [x] 4.1 Deploy, descend and hub paths build the requested Sector III level and step its mechanics (`tests/unit/sim/sector3Live.test.ts`).
+- [x] 4.2 Mount the hub and zone views on the level and keep Sector II content out of gallery zones (`tests/browser/sector3Live.browser.test.ts`).
+- [ ] 4.3 Owner sign-off on the look of the hub and the three zones.

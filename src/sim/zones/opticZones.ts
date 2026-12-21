@@ -380,6 +380,8 @@ export interface CreateTriptychOptions {
   readonly syncDurationTicks?: number;
   readonly autoCloseTicks?: number | null;
   readonly shuffleSequence?: boolean;
+  /** World positions of the monoliths, replacing the zone's own arena coordinates. */
+  readonly positions?: Readonly<Record<MonolithPanelId, readonly [number, number]>>;
 }
 
 export interface TriptychMonolithZoneState {
@@ -428,7 +430,7 @@ export function createTriptychMonolithState(
   }
 
   const monoliths: TriptychMonolithState[] = TRIPTYCH_MONOLITH_IDS.map((id) => {
-    const coords = DEFAULT_MONOLITH_COORDS[id];
+    const coords = options.positions?.[id] ?? DEFAULT_MONOLITH_COORDS[id];
     const seqIdx = sequence.indexOf(id) as 0 | 1 | 2;
     return {
       id,

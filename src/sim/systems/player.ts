@@ -30,6 +30,7 @@ import {
   STATIC_DEBT,
   WEAPONS,
 } from '../tuning';
+import { isGalleryZoneId } from '../zones/galleryArena';
 import { shedBurnOnDodge } from './ailments';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
@@ -525,7 +526,8 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
         P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
     } else if (P.state === 'hit') factor = 0.3;
     const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
-    const haz = r.flow === 'playing' && r.scene === 'foundry' ? sim.act2Hazards : undefined;
+    const foundryGround = r.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId);
+    const haz = r.flow === 'playing' && foundryGround ? sim.act2Hazards : undefined;
     const baseTraction = playerTraction(sim, pos.x, pos.z);
     const traction =
       haz && haz.lastSpeedMultiplier !== 1

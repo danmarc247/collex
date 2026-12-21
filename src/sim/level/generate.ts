@@ -1,6 +1,7 @@
 import { createNoise2D } from 'simplex-noise';
 import { linear, stepped } from '../curves';
 import type { SpeciesSpec } from '../enemies/ecology';
+import { TILESET_ECOLOGIES, type TilesetEcology } from '../enemies/ecology';
 import { sectorEcology } from '../enemies/tilesets';
 import { hexToWorld, worldToHex } from '../hex';
 import type { Rng } from '../rng';
@@ -431,6 +432,7 @@ export function generateSector(
   seed: number,
   depth: number,
   sizeOverride?: number,
+  ecologyId?: string,
 ): Level {
   const levelSeed = sectorSeed(theme, seed, depth);
   const rLayout = createRng(deriveSeed(levelSeed, 'layout'));
@@ -543,8 +545,9 @@ export function generateSector(
   light(b, rooms, segments, p, rLight);
   try {
     const precomputed: PlacementPrecomputed = {};
-    placeEnemies({ b, rooms, links, roles, theme, seed, depth, rng: rSpawn, precomputed });
-    topUpAreaSpawns(b, rooms, roles, theme, seed, depth, rSpawn, precomputed);
+    const ecology = ecologyId ? TILESET_ECOLOGIES[ecologyId] : undefined;
+    placeEnemies({ b, rooms, links, roles, theme, seed, depth, rng: rSpawn, precomputed, ecology });
+    topUpAreaSpawns(b, rooms, roles, theme, seed, depth, rSpawn, precomputed, ecology);
   } catch (e) {
     if (e instanceof PlacementError) throw new LevelGenError(e.message);
     throw e;
@@ -1206,6 +1209,7 @@ function topUpAreaSpawns(
   depth: number,
   rng: Rng,
   precomputed?: PlacementPrecomputed,
+  ecology?: TilesetEcology,
 ): void {
   const tiles = b.tiles;
   let floorCells = 0;
@@ -1219,7 +1223,7 @@ function topUpAreaSpawns(
   const occupied = b.occupied;
   const solid = b.solid;
   const laneArr = b.lane;
-  const eco = sectorEcology(theme, seed, depth);
+  const eco = ecology ?? sectorEcology(theme, seed, depth);
   const step = densityStep(theme, depth);
   const depthExtra = Math.min(DEPTH_EXTRA_MAX, Math.floor(step / DEPTH_EXTRA_EVERY));
   const startRoom = rooms[roles.start] as GenRoom;

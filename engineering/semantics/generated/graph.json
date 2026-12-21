@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 1961,
+    "extracted_candidate_count": 1941,
     "domains": [
       "combat",
       "economy",
@@ -4755,204 +4755,6 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/game/contracts/simTransport.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/game/hudSync.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/create.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/debugSandbox.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/step.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/summary.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/ailmentCombos.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/ailments.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/bossChoreography.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/combat.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/enemies.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/flowBoss.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/flowHub.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/flowState.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/hubCalibrationBay.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/loot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/player.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/tactics.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/trapsAndDestructibles.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/content/adapters/sector3Adapter.ts",
-      "consumer": "src/sim/systems/zoneTension.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
       "producer": "src/sim/create.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -4982,15 +4784,6 @@
       "symbol": "Health",
       "producer": "src/sim/create.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/create.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5151,6 +4944,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/create.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/debugSandbox.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -5180,15 +4982,6 @@
       "symbol": "Health",
       "producer": "src/sim/debugSandbox.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/debugSandbox.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5349,6 +5142,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/debugSandbox.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/step.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -5378,15 +5180,6 @@
       "symbol": "Health",
       "producer": "src/sim/step.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/step.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5547,6 +5340,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/step.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -5576,15 +5378,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/ailmentCombos.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5745,6 +5538,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -5774,15 +5576,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/ailments.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5943,6 +5736,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/ailments.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -5972,15 +5774,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/combat.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6141,6 +5934,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -6170,15 +5972,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/enemies.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6339,6 +6132,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -6368,15 +6170,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/flowHub.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6537,6 +6330,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/flowHub.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -6566,15 +6368,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/flowState.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6735,6 +6528,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -6764,15 +6566,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/hubCalibrationBay.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6933,6 +6726,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -6962,15 +6764,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/player.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -7124,6 +6917,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/systems/zoneTension.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -7160,15 +6962,6 @@
       "symbol": "Health",
       "producer": "src/sim/systems/rating.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Health",
-      "producer": "src/sim/systems/rating.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -7331,6 +7124,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/rating.ts",
       "consumer": "src/sim/systems/zoneTension.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/rating.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9067,15 +8869,6 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/ailmentCombos.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/debugSandbox.ts",
       "confidence": "high",
       "verb": "reads",
@@ -9246,6 +9039,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/bossChoreography.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -9320,15 +9122,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/bossChoreography.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/bossChoreography.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9507,6 +9300,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/bossChoreography.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -9581,15 +9383,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/combat.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9768,6 +9561,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -9842,15 +9644,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/enemies.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10029,6 +9822,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -10103,15 +9905,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/flowState.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10290,6 +10083,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/loot.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -10364,15 +10166,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/loot.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/loot.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10551,6 +10344,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/loot.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -10625,15 +10427,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/player.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10812,6 +10605,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/projectiles.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -10886,15 +10688,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/projectiles.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/projectiles.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11073,6 +10866,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/projectiles.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/props.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11147,15 +10949,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/props.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/props.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11334,6 +11127,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/props.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/skills.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11408,15 +11210,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/skills.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11595,6 +11388,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/trapsAndDestructibles.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11669,15 +11471,6 @@
       "symbol": "Position",
       "producer": "src/sim/systems/trapsAndDestructibles.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ecs_trait",
-      "symbol": "Position",
-      "producer": "src/sim/systems/trapsAndDestructibles.ts",
-      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11849,6 +11642,15 @@
       "symbol": "Position",
       "producer": "src/sim/systems/trapsAndDestructibles.ts",
       "consumer": "src/sim/systems/tactics.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/trapsAndDestructibles.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -16232,6 +16034,24 @@
       "symbol": "GAFFER_TIER",
       "producer": "src/sim/economy/tuning.ts",
       "consumer": "src/sim/economy/index.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "GALLERY_ZONE_NAMES",
+      "producer": "src/sim/level/tuning.ts",
+      "consumer": "src/sim/level/place.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "GALLERY_ZONE_NAMES",
+      "producer": "src/sim/level/tuning.ts",
+      "consumer": "src/sim/systems/sector3Progress.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"

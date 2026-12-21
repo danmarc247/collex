@@ -64,6 +64,7 @@ import {
   VendorStock,
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
+import { isGalleryZoneId } from '../zones/galleryArena';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
@@ -283,6 +284,8 @@ export interface LiveSector3State {
 }
 
 export interface DeploySector3ZoneOptions {
+  /** Debug and test entry: deploy without the earlier zones being cleared. */
+  readonly ignoreZoneLocks?: boolean;
   readonly floorIndex?: number;
   readonly telegraphSteps?: number;
   readonly dynamicScaling?: boolean;
@@ -881,6 +884,7 @@ export function enterLevel(
   if (sim.shiftIntro && !sim.shiftIntro.complete) {
     sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
   }
+  if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
   sim.level = built;
   sim.nav = buildNav(sim.level);
   invalidateFlow(sim.nav);
@@ -930,7 +934,8 @@ export function enterLevel(
     'amber_dew',
   ];
   let resolvedFoundryZone: Sector2ZoneIdContract | null = null;
-  if (scene === 'foundry') {
+  // Gallery zones are built on the foundry layout but are not Sector II ground.
+  if (scene === 'foundry' && !isGalleryZoneId(built.tilesetId)) {
     const rawZone = s2.pendingZoneId ?? built.zoneId ?? built.tilesetId;
     resolvedFoundryZone =
       rawZone === 'sodium_lightbox' || rawZone === 'ferrofluid_forge' || rawZone === 'amber_dew'

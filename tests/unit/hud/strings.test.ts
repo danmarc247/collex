@@ -97,4 +97,12 @@ describe('placeName', () => {
     expect(placeName('hub', 3)).toBe('OUTPOST IV // BLEACHED SANCTUARY');
     expect(placeName('hub', 4)).toBe('OUTPOST V // COLLAPSE SANCTUARY');
   });
+
+  test('names a Sector III gallery zone instead of the foundry scene it runs in', () => {
+    expect(placeName('foundry', 1, 'bloom_gallery')).toBe('BLOOM GALLERY');
+    expect(placeName('foundry', 1, 'triptych_monolith')).toBe('TRIPTYCH MONOLITH');
+    expect(placeName('foundry', 1, 'polarized_prism')).toBe('POLARIZED PRISM');
+    expect(placeName('foundry', 1, 'foundry')).toBe('FOUNDRY VAULTS');
+    expect(placeName('foundry', 1)).toBe('FOUNDRY VAULTS');
+  });
 });

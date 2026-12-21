@@ -77,6 +77,7 @@ import {
   VendorStock,
 } from '../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../sim/tuning';
+import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import type { CameraRig } from './camera';
 import {
   buildHubBountiesSnapshot,
@@ -985,7 +986,9 @@ export function createHudSync(
             : promptTable[near];
 
       const inPrologueZone0 = Boolean(sim.prologue && !sim.prologue.prologueCompleted && run.scene !== 'hub');
-      const place = inPrologueZone0 ? 'ZONE 0 // PROLOGUE CORRIDOR' : placeName(run.scene, run.depth);
+      const place = inPrologueZone0
+        ? 'ZONE 0 // PROLOGUE CORRIDOR'
+        : placeName(run.scene, run.depth, sim.level.tilesetId);
 
       if (inv.equipped !== lastEquipped) {
         lastEquipped = inv.equipped;
@@ -1403,7 +1406,8 @@ export function createHudSync(
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;
       const rawSector2 =
-        run.scene === 'foundry' || (run.scene === 'hub' && run.depth === 1)
+        (run.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId)) ||
+        (run.scene === 'hub' && run.depth === 1)
           ? (getSectorOps<Sector2ProgressionOps>('sector2')?.getAct2HazardHudState(sim) ?? null)
           : null;
       if (rawSector2 === null) {

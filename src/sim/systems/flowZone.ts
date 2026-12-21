@@ -8,6 +8,8 @@ import { buildLevel } from '../level';
 import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Position, Run } from '../traits';
+import { galleryObstacles } from '../zones/galleryArena';
+import { readGalleryRuntime } from '../zones/galleryRuntime';
 import {
   collectLiveHostiles,
   type DeploySector1ZoneOptions,
@@ -40,7 +42,7 @@ import {
   setSector2Progress,
   setSector3Progress,
 } from './flowState';
-import { must, run, type SimInternal } from './internal';
+import { emit, must, run, type SimInternal } from './internal';
 import { BOSS_SUMMON_TELEGRAPH_STEPS } from './sectorClearance';
 import {
   attemptBacktrackToFloor,
@@ -673,6 +675,15 @@ export function getSector3HudSnapshot(sim: Sim): Sector3HudSnapshot {
   };
 }
 
+/** A generated floor that looks, spawns and blocks movement as the given gallery zone. */
+function buildGalleryFloor(zoneId: Sector3ZoneIdContract, seed: number, floor: number) {
+  const built = buildLevel('foundry', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  built.zoneId = zoneId;
+  built.obstacles = galleryObstacles(built, zoneId);
+  return built;
+}
+
 /**
  * Deploys into a Sector 3 zone (`bloom_gallery` 3F/Lv13 -> `triptych_monolith` 4F/Lv15 -> `polarized_prism` 5F/Lv17),
  * enforcing Outpost III authorization, sequential zone unlock, and resuming from any saved extraction floor checkpoint.
@@ -717,7 +728,7 @@ export function deploySector3Zone(
     };
   }
 
-  if (!ops3.isZoneUnlocked(s3.progress, zoneId)) {
+  if (!options.ignoreZoneLocks && !ops3.isZoneUnlocked(s3.progress, zoneId)) {
     return {
       ok: false,
       reason: s3.progress.outpost3Authorized ? 'zone_locked' : 'outpost3_locked',
@@ -747,7 +758,7 @@ export function deploySector3Zone(
   s3.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, spec.floors, zoneId);
   s3.pendingZoneLevel = zoneLevel;
   try {
-    enterLevel(s, buildLevel('foundry', floorSeed, resumeFloor), 'foundry', resumeFloor);
+    enterLevel(s, buildGalleryFloor(zoneId, floorSeed, resumeFloor), 'foundry', resumeFloor);
   } finally {
     s3.transitioningSector3 = false;
     s3.pendingDifficultyProfile = null;
@@ -847,6 +858,24 @@ export function descendSector3Floor(sim: Sim): DescendSector3FloorResult {
     };
   }
 
+  if (readGalleryRuntime(s)?.triptych?.gate.blocksPath) {
+    if (s.interactPressed) {
+      const line = 'The light wall is up. Align the monoliths: left, centre, right.';
+      emit(s, { type: 'bark', speaker: 'K-04', line });
+    }
+    return {
+      ok: false,
+      reason: 'light_wall_closed',
+      zoneId,
+      fromFloor: descent.currentFloor,
+      toFloor: descent.currentFloor,
+      totalFloors: descent.totalFloors,
+      floorSeed: descent.currentFloorSeed,
+      events: [],
+      descent,
+    };
+  }
+
   const fromFloor = descent.currentFloor;
   const toFloor = fromFloor + 1;
   const floorSeed = deriveFloorSeed(descent.zoneSeed, toFloor);
@@ -855,7 +884,7 @@ export function descendSector3Floor(sim: Sim): DescendSector3FloorResult {
   s3.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors, zoneId);
   s3.pendingZoneLevel = s3.zoneLevel;
   try {
-    enterLevel(s, buildLevel('foundry', floorSeed, toFloor), 'foundry', toFloor);
+    enterLevel(s, buildGalleryFloor(zoneId, floorSeed, toFloor), 'foundry', toFloor);
   } finally {
     s3.transitioningSector3 = false;
     s3.pendingDifficultyProfile = null;

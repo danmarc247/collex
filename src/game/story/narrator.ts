@@ -4,6 +4,7 @@ import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore
 import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { Clock, Run } from '../../sim/traits';
+import { isGalleryZoneId } from '../../sim/zones/galleryArena';
 import type { Narrator } from '../contracts/narrator';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 import { setStoryProbe } from './probe';
@@ -127,6 +128,7 @@ export function selectSector2IntercomKnot(sim: Sim, events: readonly SimEvent[])
 
   const run = sim.world.get(Run);
   if (run?.scene !== 'foundry') return null;
+  if (isGalleryZoneId(sim.level.tilesetId)) return null;
 
   const levelMeta = sim.level as unknown as { zoneId?: string; tilesetId?: string };
   const simExt = sim as unknown as { readonly act2Hazards?: { readonly zoneId?: string } | null };
@@ -279,6 +281,7 @@ export function createNarrator(
       sectorsCleared: run.sectorsCleared,
       bestDepth: run.bestDepth,
       kills: run.kills,
+      gallery: isGalleryZoneId(sim.level.tilesetId),
     };
   };
   const out = (lines: StoryLine[]): NarratorLine[] => {

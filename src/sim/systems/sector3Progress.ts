@@ -11,6 +11,7 @@
 
 import { z } from 'zod';
 import type { HubId } from '../level/hubs/types';
+import { GALLERY_ZONE_NAMES } from '../level/tuning';
 import { BOSS_LEVEL_DELTA } from './enemyLevelScaling';
 import {
   BOSS_SUMMON_TELEGRAPH_STEPS,
@@ -78,11 +79,7 @@ export const SECTOR3_FIXED_ZONE_LEVELS: Readonly<Record<Sector3ZoneId, number>> 
   polarized_prism: 17,
 });
 
-export const SECTOR3_ZONE_LABELS: Readonly<Record<Sector3ZoneId, string>> = Object.freeze({
-  bloom_gallery: 'BLOOM GALLERY',
-  triptych_monolith: 'TRIPTYCH MONOLITH',
-  polarized_prism: 'POLARIZED PRISM',
-});
+export const SECTOR3_ZONE_LABELS: Readonly<Record<Sector3ZoneId, string>> = GALLERY_ZONE_NAMES;
 
 export type Sector3ZoneBossId = 'ultraviolet_choreographer' | 'three_panel_warden' | 'ruby_chevron_prime';
 

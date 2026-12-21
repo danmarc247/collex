@@ -26,6 +26,15 @@ export function buildNav(level: Level, brokenProps?: ReadonlySet<number>): NavGr
     const c = cellAt(level, p.x, p.z);
     if (c >= 0) walk[c] = 0;
   }
+  for (const o of level.obstacles ?? []) {
+    for (let i = 0; i < n; i++) {
+      if (walk[i] !== 1) continue;
+      const c = hexToWorld(i % level.w, Math.floor(i / level.w), tmpWorld);
+      if (Math.hypot(c.x - o.x, c.z - o.z) <= o.radius) walk[i] = 0;
+    }
+    const centre = cellAt(level, o.x, o.z);
+    if (centre >= 0) walk[centre] = 0;
+  }
   const dist = new Uint16Array(n);
   dist.fill(UNREACHABLE);
   return { w: level.w, h: level.h, walk, dist, target: -1 };

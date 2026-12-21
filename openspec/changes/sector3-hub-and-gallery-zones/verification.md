@@ -6,9 +6,9 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Hub gallery initializes with safe zones and portal anchors | Planned unit test (sector3) | TBD | Pending implementation |
-| Bloom gallery zone loads with refractive flora traits | Planned unit test (sector3) | TBD | Pending implementation |
-| Triptych monolith light wall blocks path until synchronized | Planned unit test (sector3) | TBD | Pending implementation |
-| Polarized prism laser deals deterministic damage on intersection | Planned unit test (sector3) | TBD | Pending implementation |
+| Hub gallery initializes with safe zones and portal anchors | `tests/unit/sim/sector3Live.test.ts` | Collex-or6m | vitest pass, `npm run verify` 2026-12-21 |
+| Bloom gallery zone loads with refractive flora traits | `tests/unit/sim/sector3Live.test.ts` | Collex-or6m | Partial: flora obstacles verified, bloom color grading is not applied to scene lighting |
+| Triptych monolith light wall blocks path until synchronized | `tests/unit/sim/sector3Live.test.ts` | Collex-or6m | vitest pass, `npm run verify` 2026-12-21 |
+| Polarized prism laser deals deterministic damage on intersection | `tests/unit/sim/sector3Live.test.ts` | Collex-or6m | vitest pass, `npm run verify` 2026-12-21 |
 | Mirror-floor reflection renders correctly on WebGPU and WebGL 2 | Planned browser test (sector3) | TBD | Pending implementation |
 | Laser beam hazards emit accurate light and hazard particles | Planned browser test (sector3) | TBD | Pending implementation |

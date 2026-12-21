@@ -17,6 +17,13 @@ export const PLACE_NAMES: Record<SceneId, string> = {
   reference: 'REFERENCE',
 };
 
+/** Sector III gallery zones run in the foundry scene but carry their own names. */
+export const GALLERY_ZONE_NAMES = Object.freeze({
+  bloom_gallery: 'BLOOM GALLERY',
+  triptych_monolith: 'TRIPTYCH MONOLITH',
+  polarized_prism: 'POLARIZED PRISM',
+});
+
 /** GAME.md palette, as light colours. */
 export const PALETTE = {
   sodium: 0xffb347,

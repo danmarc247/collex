@@ -14,11 +14,6 @@ import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import {
-  createPolarizedPrismState,
-  type LaserPrismSystemState,
-  stepLaserPrismSystem,
-} from '../../systems/laserPrism';
-import {
   authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
   authorizeOutpost4Exit,
@@ -44,20 +39,7 @@ import {
   signGalleryTelemetrySeal,
   syncSector3ZoneFromSectorClearance,
 } from '../../systems/sector3Progress';
-import { Health, IsPlayer, Position } from '../../traits';
-import {
-  createHubGalleryState,
-  type HubGalleryState,
-  stepHubGalleryState,
-  syncHubGalleryPortalsWithProgress,
-} from '../../zones/hubGallery';
-import {
-  type BloomGalleryLayout,
-  createTriptychMonolithState,
-  generateBloomGalleryLayout,
-  stepTriptychMonolithState,
-  type TriptychMonolithZoneState,
-} from '../../zones/opticZones';
+import { stepGalleryRuntime } from '../../zones/galleryRuntime';
 import type {
   Sector3ProgressionOps,
   SectorHudSummary,
@@ -67,93 +49,14 @@ import type {
 } from '../contracts';
 import { getSectorStepHandler } from '../registry';
 
-export interface Sector3ZoneRuntimeState {
-  readonly levelKey: string;
-  readonly activeZoneId: 'hub_gallery' | Sector3ZoneId;
-  hubGallery: HubGalleryState | null;
-  bloomLayout: BloomGalleryLayout | null;
-  triptych: TriptychMonolithZoneState | null;
-  laserPrism: LaserPrismSystemState | null;
-}
-
 interface SimWithSector3Progress extends Sim {
   sector3Progress?: Sector3ProgressState;
-  sector3ZoneRuntime?: Sector3ZoneRuntimeState;
 }
 
-export function readSector3ZoneRuntime(sim: Sim): Sector3ZoneRuntimeState | undefined {
-  return (sim as SimWithSector3Progress).sector3ZoneRuntime;
-}
-
-function resolveActiveSector3ZoneId(sim: Sim): 'hub_gallery' | Sector3ZoneId | null {
-  const tilesetId = sim.level?.tilesetId;
-  if (tilesetId === 'bloom_gallery' || tilesetId === 'triptych_monolith' || tilesetId === 'polarized_prism') {
-    return tilesetId;
-  }
-  if (tilesetId === 'hub_gallery') {
-    return 'hub_gallery';
-  }
-  return null;
-}
-
-function stepSector3ZoneRuntime(sim: Sim): void {
-  const zoneId = resolveActiveSector3ZoneId(sim);
-  const simS3 = sim as SimWithSector3Progress;
-  if (!zoneId) {
-    simS3.sector3ZoneRuntime = undefined;
-    return;
-  }
-
-  const seed = sim.level.seed | 0;
-  const levelKey = `${zoneId}:${seed}`;
-  let runtime = simS3.sector3ZoneRuntime;
-
-  if (!runtime || runtime.levelKey !== levelKey) {
-    const progress = readSector3ProgressFromSim(sim) ?? createSector3ProgressState();
-    runtime = {
-      levelKey,
-      activeZoneId: zoneId,
-      hubGallery: zoneId === 'hub_gallery' ? createHubGalleryState(seed, progress) : null,
-      bloomLayout: zoneId === 'bloom_gallery' ? generateBloomGalleryLayout(seed) : null,
-      triptych: zoneId === 'triptych_monolith' ? createTriptychMonolithState(seed) : null,
-      laserPrism: zoneId === 'polarized_prism' ? createPolarizedPrismState(seed) : null,
-    };
-    simS3.sector3ZoneRuntime = runtime;
-  }
-
-  if (runtime.activeZoneId === 'hub_gallery' && runtime.hubGallery) {
-    const progress = readSector3ProgressFromSim(sim) ?? createSector3ProgressState();
-    const synced = syncHubGalleryPortalsWithProgress(runtime.hubGallery, progress);
-    runtime.hubGallery = stepHubGalleryState(synced, 1);
-    return;
-  }
-
-  if (runtime.activeZoneId === 'triptych_monolith' && runtime.triptych) {
-    runtime.triptych = stepTriptychMonolithState(runtime.triptych, 1).state;
-    return;
-  }
-
-  if (runtime.activeZoneId === 'polarized_prism' && runtime.laserPrism) {
-    const playerEntity = sim.world.queryFirst(IsPlayer, Position, Health);
-    const targets = [];
-    if (playerEntity) {
-      const pos = playerEntity.get(Position);
-      const hp = playerEntity.get(Health);
-      if (pos && hp) {
-        targets.push({ id: 'player', position: { x: pos.x, z: pos.z }, radius: 0.45, hp: hp.hp });
-      }
-    }
-    const res = stepLaserPrismSystem(runtime.laserPrism, targets, 1);
-    runtime.laserPrism = res.state;
-    const dmg = res.targetResults.player?.damageTaken ?? 0;
-    if (playerEntity && dmg > 0) {
-      const hp = playerEntity.get(Health);
-      if (hp) {
-        playerEntity.set(Health, { ...hp, hp: Math.max(0, hp.hp - dmg) });
-      }
-    }
-  }
-}
+export {
+  readGalleryRuntime as readSector3ZoneRuntime,
+  type Sector3ZoneRuntimeState,
+} from '../../zones/galleryRuntime';
 
 function readSector3ProgressFromSim(sim: Sim): Sector3ProgressState | undefined {
   return (sim as SimWithSector3Progress).sector3Progress;
@@ -386,7 +289,7 @@ export const sector3Adapter: SectorModule<Sector3ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector3')?.(sim);
-    stepSector3ZoneRuntime(sim);
+    stepGalleryRuntime(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector3HudSummary(sim);

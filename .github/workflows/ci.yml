@@ -79,12 +79,10 @@ jobs:
 
       - name: browser_tests
         if: ${{ !cancelled() }}
-        continue-on-error: true
         run: node scripts/observe-ci.ts run browser_tests npm run test:browser
 
       - name: e2e_tests
         if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
-        continue-on-error: true
         run: node scripts/observe-ci.ts run e2e_tests npm run e2e
 
       - name: Compare predictions with observed gates
