@@ -16,7 +16,7 @@ import {
   normalizeCharacterLevel,
   setActiveChassisProfile,
 } from './systems/chassisProfiles';
-import { corpseStep, hurtPlayer } from './systems/combat';
+import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
   hasEquipmentChanged,
@@ -30,6 +30,7 @@ import {
   updateNear,
   vendorStock,
 } from './systems/flow';
+import { hazardDamageStep } from './systems/hazardTicks';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
@@ -356,9 +357,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       if (hazardRes.burnBuildup > 0) {
         applyAilmentBuildup(s, 'burn', hazardRes.burnBuildup, `act2_hazard:${hazardRes.zoneId}`);
       }
-      if (hazardRes.damageTaken > 0) {
-        hurtPlayer(s, hazardRes.damageTaken, pos.x, pos.z, 0, null);
-      }
+      hazardDamageStep(s, hazardRes.damageTaken, pos.x, pos.z);
     }
   }
   playerStep(s, actions);

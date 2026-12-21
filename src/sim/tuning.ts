@@ -482,6 +482,9 @@ export const CAMPAIGN_XP = {
   lootElites: 14,
 } as const;
 
+/** Damage from the ground lands in ticks: at most two flashes per second, which is safe for photosensitive players. */
+export const HAZARD = { tickSteps: 30 } as const;
+
 /** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
 export const LEVEL_DAMAGE_GROWTH = 0.08;
 

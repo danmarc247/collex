@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2063,
+    "extracted_candidate_count": 2074,
     "domains": [
       "combat",
       "economy",
@@ -7438,6 +7438,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/debugSandbox.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/debugSandbox.ts",
       "consumer": "src/sim/systems/hubCalibrationBay.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7600,6 +7609,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/step.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/step.ts",
       "consumer": "src/sim/systems/hubCalibrationBay.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7762,6 +7780,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/ailments.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/sim/systems/hubCalibrationBay.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7916,6 +7943,15 @@
       "symbol": "Player",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/systems/flowState.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -8086,6 +8122,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/flowHub.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/sim/systems/hubCalibrationBay.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8240,6 +8285,15 @@
       "symbol": "Player",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/systems/flowHub.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -8419,6 +8473,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/sim/systems/loot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8573,6 +8636,15 @@
       "symbol": "Player",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/systems/flowState.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -8743,6 +8815,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/rating.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/rating.ts",
       "consumer": "src/sim/systems/hubCalibrationBay.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8897,6 +8978,15 @@
       "symbol": "Player",
       "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/systems/flowState.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -17231,6 +17321,15 @@
       "symbol": "GEM_VALUE_FACTOR",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/stats.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "HAZARD.tickSteps",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/hazardTicks.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
