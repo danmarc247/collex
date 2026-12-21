@@ -39,6 +39,7 @@ import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
 import {
   assignSkillToSlot,
+  dropForeignChassisSkills,
   getSkillLoadout,
   type SkillSlotIndex,
   skillsStep,
@@ -215,6 +216,7 @@ function commands(sim: SimInternal, actions: Actions): void {
         inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
       }
       setActiveChassisProfile(sim, cmd.profileId);
+      dropForeignChassisSkills(sim);
       continue;
     }
     if (cmd.type === 'pickup_item') {
