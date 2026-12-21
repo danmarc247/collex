@@ -363,7 +363,7 @@
   gap: 4px;
   align-items: center;
   width: 100%;
-  max-width: min(520px, calc(100vw - 796px));
+  max-width: min(520px, calc(100vw - 540px));
   margin: 0;
 }
 .bark {
@@ -623,8 +623,9 @@
   letter-spacing: 0.1em;
 }
 .dead-line {
-  font-size: 1.3em;
+  font-size: 1.15em;
   text-align: center;
+  text-wrap: balance;
   color: var(--crimson);
   padding: 8px 0;
 }
@@ -665,15 +666,58 @@
 .set-row label {
   flex: 1;
 }
+.set-row {
+  min-height: 28px;
+}
+.set-row-check {
+  flex-direction: row-reverse;
+}
 .set-row input[type="range"] {
   flex: 1.4;
-  accent-color: var(--amber);
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(90deg, var(--cyan) var(--fill, 50%), var(--border-neon) 0) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.set-row input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 18px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.set-row input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 18px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.set-row input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background: var(--night);
+  border: 1px solid var(--ui-border-strong, #6b707d);
+  cursor: pointer;
+}
+.set-row input[type="checkbox"]:checked {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 3px var(--night);
 }
 .set-row select {
+  min-width: 190px;
   background: var(--night);
   color: var(--ink);
-  border: 1px solid #3a3d45;
-  padding: 3px 6px;
+  border: 1px solid var(--ui-border-strong, #6b707d);
+  border-radius: 0;
+  padding: 4px 8px;
 }
 .set-val {
   min-width: 4ch;
@@ -754,6 +798,17 @@
 .opt-bind-btn[data-capturing="true"] {
   border-color: var(--ui-accent-warn, var(--amber));
   color: var(--ui-accent-warn, var(--amber));
+}
+.hud .dlg-settings .menu-buttons {
+  width: 160px;
+  margin: 0 0 0 auto;
+  min-width: 0;
+}
+.hud .dlg-settings .menu-buttons .btn {
+  padding: 8px 14px;
+}
+.hud .opt-bind-row .btn {
+  padding: 5px 10px;
 }
 .opt-controls-foot {
   display: flex;
@@ -903,14 +958,28 @@
 }
 
 /* stations */
-.dlg-station {
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(560px, calc(100vw - 32px));
+.hud .dlg-station {
+  right: 12px;
+  top: 44px;
+  bottom: 88px;
+  width: min(540px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: none;
+  margin-block: auto;
   z-index: 50;
 }
-.greeting {
+/* The panel stands where the minimap column is; subtitles move to the free side. */
+.hud[data-overlay="station"] .zone-tr {
+  visibility: hidden;
+}
+.hud[data-overlay="station"] .barks {
+  left: calc(50% - 50vw + 12px);
+  transform: none;
+  align-items: flex-start;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 588px));
+}
+.hud .greeting {
   padding: 8px 14px;
   font-style: italic;
   color: var(--amber);
@@ -975,11 +1044,28 @@
 .gate {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+}
+/* Destinations are a list, not a row of primary buttons. */
+.hud .gate .btn:not(:hover) {
+  background: var(--concrete-2);
+  color: var(--ink);
+  border: 1px solid var(--border-neon);
+  border-left: 3px solid var(--cyan);
+}
+.hud .gate .btn {
+  text-align: left;
+  letter-spacing: 0.1em;
+  padding: 11px 14px;
+}
+.hud .gate .btn[aria-disabled="true"] {
+  background: var(--night);
+  color: var(--muted);
+  border-color: var(--border-neon);
 }
 .best-depth {
-  text-align: center;
-  letter-spacing: 0.15em;
+  font-size: max(var(--font-min), 0.86em);
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -1142,6 +1228,10 @@
   top: 24px;
   gap: 12px;
 }
+.hud .zone-tc > .prologue-banner {
+  text-align: left;
+}
+.hud .zone-tc > .boss-hud,
 .hud .zone-tc > .sector-clearance-hud {
   position: static;
   top: auto;
@@ -1188,8 +1278,7 @@
   background: var(--night);
   box-shadow: none;
 }
-.btn-big:hover,
-.btn-big:focus-visible {
+.btn-big:hover {
   background: var(--ink);
   color: var(--night);
   box-shadow: none;
@@ -1485,36 +1574,45 @@
 }
 
 .hud .dlg-title-screen {
-  background: rgba(0, 0, 0, 0.88);
   border: 1px solid #3a3d45;
   box-shadow: none;
-  padding: 36px 44px;
-  text-align: center;
-  width: min(92vw, 620px);
-  max-width: 92vw;
-  overflow: visible;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
 }
-.hud .dlg-title-screen .dlg-header,
-.hud .dlg-title-screen .dlg-head {
-  display: flex;
+.hud .dlg-title-screen .dlg-header {
+  flex: none;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 0 12px;
   background: transparent;
-  border-bottom: none;
-  padding: 0 0 18px;
-  overflow: visible;
+  border-bottom: 1px solid #262930;
 }
 .hud .dlg-title-screen .dlg-body {
-  padding: 0;
-  overflow: visible;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.hud .dlg-title-screen .menu-buttons {
+  max-width: none;
+  margin: 0;
+}
+.hud .dlg-title-screen .menu-buttons .btn {
+  text-align: center;
+  white-space: nowrap;
+}
+.hud .title-roster-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hud .title-roster-slot {
+  align-items: center;
+  min-height: 38px;
 }
 
 .hud .wave-glyph {
   color: rgba(255, 255, 255, 0.85);
-  margin: 0 auto 12px;
-  display: flex;
-  justify-content: center;
 }
 
 .hud .dlg-title-screen .logo {
@@ -1538,7 +1636,6 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.68);
-  margin-top: 10px;
 }
 
 .hud .btn {
@@ -1557,11 +1654,22 @@
     border-color 110ms ease;
 }
 
-.hud .btn:hover,
-.hud .btn:focus-visible {
+.hud .btn-small {
+  font-size: max(var(--font-min), 0.86em);
+  letter-spacing: 0.1em;
+  padding: 5px 10px;
+}
+
+/* Hover fills, keyboard focus only outlines, so the two never look alike. */
+.hud .btn:hover {
   background: #ffffff;
   color: #000000;
   border-color: #ffffff;
+}
+.hud .btn[aria-disabled="true"]:hover {
+  background: rgba(0, 0, 0, 0.85);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .hud .btn-big {
@@ -1571,8 +1679,7 @@
   font-weight: 500;
 }
 
-.hud .btn-big:hover,
-.hud .btn-big:focus-visible {
+.hud .btn-big:hover {
   background: #ff2442;
   color: #000000;
   border-color: #ff2442;
@@ -1864,8 +1971,7 @@
     border-color 110ms ease,
     color 110ms ease;
 }
-.hud .menu-buttons .btn:hover,
-.hud .menu-buttons .btn:focus-visible {
+.hud .menu-buttons .btn:hover {
   transform: translateX(4px);
   background: #f5f5f7;
   color: #000000;
@@ -1879,18 +1985,14 @@
   background: #000000;
   color: #f5f5f7;
 }
-.hud .menu-buttons .btn-big:hover,
-.hud .menu-buttons .btn-big:focus-visible {
+.hud .menu-buttons .btn-big:hover {
   background: #ff2442;
   color: #000000;
   border-color: #ff2442;
   border-left-color: #000000;
   box-shadow: none;
 }
-.hud:not(.reduced-motion) .btn:hover,
-.hud:not(.reduced-motion) .btn:focus-visible,
-.hud:not(.reduced-motion) .menu-buttons .btn:hover,
-.hud:not(.reduced-motion) .menu-buttons .btn:focus-visible {
+.hud:not(.reduced-motion) .btn:hover {
   text-shadow:
     -1px 0 rgba(255, 36, 66, 0.55),
     1px 0 rgba(24, 224, 208, 0.55);
@@ -2037,12 +2139,70 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   text-transform: uppercase;
 }
 
+.hud .place {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
 .hud .place-name {
   background: #000000;
   border-left: 2px solid #ff2442;
   border-right: 2px solid #18e0d0;
-  padding: 4px 14px;
-  letter-spacing: 0.22em;
+  padding: 3px 12px;
+  letter-spacing: 0.18em;
+}
+.hud .place-depth {
+  display: flex;
+  align-items: center;
+  padding: 3px 10px;
+  background: #000000;
+  color: #c8ccd4;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Scrim behind modal panels. It never takes clicks: panels keep their own dismissal rules. */
+.hud .dlg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.hud[data-overlay="station"] .dlg-backdrop,
+.hud[data-overlay="conversation"] .dlg-backdrop {
+  display: none;
+}
+
+/* Status chips: relevant states only. Colours per state are set by statusChips.ts. */
+.hud .status-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-family: var(--font-mono);
+}
+.hud .status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.hud .status-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  color: #f5f5f7;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.hud .status-chip-passive:not(.is-active, .is-cooldown) {
+  padding: 3px 5px;
 }
 
 /* Brief mechanical settle on modal open (disabled under reduced-motion) */
@@ -2140,10 +2300,15 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   border-right: 2px solid #ff2442;
 }
 .hud .wm-node-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 3px 6px;
   font-size: 12px;
+}
+.hud .wm-node-top .wm-tag {
+  grid-column: 2;
+  justify-self: start;
 }
 .hud .wm-node-sub {
   font-size: 12px;
@@ -2156,7 +2321,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   flex-shrink: 0;
 }
 .hud .wm-tag {
-  margin-left: auto;
   font-size: 12px;
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -2169,7 +2333,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud[data-hud-compact="true"] .zone-bl {
   left: 12px;
   bottom: 12px;
-  width: min(240px, 26vw);
+  width: min(280px, calc(50vw - 360px));
 }
 /* Vitals & compliance/friction are integrated into the unified Action Dock in compact mode */
 .hud[data-hud-compact="true"] .zone-bl .bars,
@@ -2180,7 +2344,17 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   left: 12px;
   top: 12px;
   flex-direction: row;
+  align-items: stretch;
+}
+.hud[data-hud-compact="true"] .zone-tl {
+  gap: 12px;
+}
+.hud[data-hud-compact="true"] .streak {
   align-items: center;
+  padding: 2px 10px;
+}
+.hud[data-hud-compact="true"] .streak-num {
+  font-size: 1.15em;
 }
 .hud[data-hud-compact="true"] .zone-tc {
   top: 10px;
@@ -2430,6 +2604,58 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   }
   .hud .ad-cost {
     display: none;
+  }
+}
+
+/* 640x360 and other small windows: the top centre column drops below the corner readouts, and
+   chips and subtitles stack above the dock instead of beside it. */
+@media (max-width: 780px), (max-height: 440px) {
+  .hud[data-hud-compact="true"] .zone-tc {
+    top: 46px;
+    max-width: calc(100vw - 296px);
+  }
+  .hud .place-name {
+    padding: 2px 8px;
+    letter-spacing: 0.06em;
+  }
+  .hud[data-hud-compact="true"] .zone-bl {
+    bottom: 82px;
+    width: 142px;
+  }
+  .hud .barks {
+    bottom: 80px;
+    max-width: calc(100vw - 328px);
+  }
+  .hud[data-overlay="station"] .barks {
+    visibility: hidden;
+  }
+  .hud .dlg-station {
+    top: 8px;
+    bottom: 8px;
+  }
+  .hud .logo.logo.logo {
+    font-size: 2rem;
+  }
+  .hud .dlg-title-screen .tagline,
+  .hud .dlg-title-screen .title-boot-telemetry {
+    display: none;
+  }
+}
+/* Short but wide enough: roster and launch buttons side by side, so the launch button needs no scroll. */
+@media (max-height: 600px) and (min-width: 600px) {
+  .hud .dlg-title-screen .dlg-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .hud .dlg-title-screen .title-footer {
+    grid-column: 1 / -1;
+  }
+  .hud .dlg-title-screen .title-roster-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud .dlg-title-screen .menu-buttons .btn {
+    white-space: normal;
   }
 }
 

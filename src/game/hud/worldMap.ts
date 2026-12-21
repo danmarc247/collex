@@ -233,9 +233,8 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         title: sectorLore,
         text: sectorLore,
       });
-      loreEl.style.fontSize = '9.5px';
+      loreEl.style.fontSize = '12px';
       loreEl.style.lineHeight = '1.25';
-      loreEl.style.opacity = '0.74';
       loreEl.style.whiteSpace = 'nowrap';
       loreEl.style.overflow = 'hidden';
       loreEl.style.textOverflow = 'ellipsis';

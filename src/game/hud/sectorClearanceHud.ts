@@ -92,11 +92,11 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   left: 50%;
   transform: translateX(-50%);
   z-index: 24;
-  width: min(460px, calc(100vw - 32px));
+  width: min(340px, 100%, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px 12px;
+  gap: 6px;
+  padding: 6px 10px 8px;
   background: #000000;
   color: #f5f5f7;
   border: 1px solid #3a3d45;
@@ -135,7 +135,7 @@ const SECTOR_CLEARANCE_HUD_CSS = `
 .sc-bar-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 .sc-floor-descent {
   display: flex;
@@ -171,8 +171,8 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .sc-floor-descent.is-final-floor .sc-floor-badge {
@@ -190,7 +190,7 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -204,7 +204,7 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -226,24 +226,24 @@ const SECTOR_CLEARANCE_HUD_CSS = `
 }
 .sc-clearance-label {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #f5f5f7;
 }
 .sc-remaining-value {
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #c4c7d0;
 }
 .sc-track {
   width: 100%;
-  height: 12px;
-  padding: 2px;
+  height: 8px;
+  padding: 1px;
   background: #000000;
   border: 1px solid #3a3d45;
 }
@@ -256,24 +256,23 @@ const SECTOR_CLEARANCE_HUD_CSS = `
 .sector-clearance-hud.is-cleanup .sc-fill {
   background: repeating-linear-gradient(90deg, #ffb347 0 8px, #c47d1a 8px 10px);
 }
+/* No box of its own: hidden badges must not leave an empty row. */
 .sc-badges {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: contents;
 }
 .sc-straggler-badge {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 10px;
+  padding: 3px 8px;
   background: #ffb347;
   color: #000000;
   border: 1px solid #ffb347;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .sc-telegraph-banner {
@@ -281,14 +280,15 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 10px;
+  padding: 5px 8px;
+  text-align: left;
   background: #8c0d20;
   color: #ffffff;
-  border: 2px solid #ff4d67;
+  border: 1px solid #ff4d67;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .sc-telegraph-countdown {
@@ -297,21 +297,21 @@ const SECTOR_CLEARANCE_HUD_CSS = `
   color: #ffffff;
   border: 1px solid #ff4d67;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .sc-exit-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 10px;
+  padding: 4px 8px;
   background: #18e0d0;
   color: #000000;
   border: 1px solid #18e0d0;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 

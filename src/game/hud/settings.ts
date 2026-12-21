@@ -14,7 +14,7 @@ import {
   mergeBindings,
 } from '../../engine/input';
 import { createDialog, type Dialog } from './dialog';
-import { h, setAttr, setHidden, setText } from './dom';
+import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import { listUiSkins } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
@@ -142,6 +142,11 @@ export function computeReboundKeybinds(
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
+}
+
+/** Tells the slider track how far to fill (`--fill`, read by hud.css). */
+function syncRangeFill(input: HTMLInputElement, value: number, min: number, max: number): void {
+  setStyle(input, '--fill', `${Math.round(((value - min) / (max - min)) * 100)}%`);
 }
 
 function detachEl(el: HTMLElement): void {
@@ -604,6 +609,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
         const i = inputs[k] as HTMLInputElement;
         const val = Number.isFinite(v[k]) ? v[k] : 0;
         if (document.activeElement !== i || i.value === '') i.value = String(val);
+        syncRangeFill(i, val, 0, 1);
         setText(outputs[k] as HTMLElement, `${Math.round(val * 100)}%`);
       }
 
@@ -612,6 +618,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       if (document.activeElement !== scaleInput || scaleInput.value === '') {
         scaleInput.value = String(scaleVal);
       }
+      syncRangeFill(scaleInput, scaleVal, 0.85, 1.25);
       setText(outputs.hudScale as HTMLElement, `${Math.round(scaleVal * 100)}%`);
 
       const mmInput = inputs.minimapOpacity as HTMLInputElement;
@@ -619,6 +626,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       if (document.activeElement !== mmInput || mmInput.value === '') {
         mmInput.value = String(mmVal);
       }
+      syncRangeFill(mmInput, mmVal, 0.2, 1);
       setText(outputs.minimapOpacity as HTMLElement, `${Math.round(mmVal * 100)}%`);
 
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;

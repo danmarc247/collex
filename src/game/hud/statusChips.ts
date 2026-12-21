@@ -127,43 +127,12 @@ function readAilmentThreshold(entry: AilmentSnapshotEntry | AilmentState[Ailment
   return AILMENT_DEFS[id].threshold;
 }
 
+/* Layout lives in hud.css: an inline `display` would beat the `[hidden]` rule and draw every chip. */
 function applyRootChrome(el: HTMLElement): void {
-  setStyle(el, 'display', 'flex');
-  setStyle(el, 'flex-direction', 'column');
-  setStyle(el, 'gap', '6px');
-  setStyle(el, 'pointer-events', 'none');
-  setStyle(el, 'user-select', 'none');
   setStyle(el, 'border-radius', '0');
-  setStyle(el, 'font-family', 'var(--font-mono, "IBM Plex Mono", ui-monospace, monospace)');
   setStyle(el, 'font-size', '12px');
   setStyle(el, 'line-height', '1.25');
   setStyle(el, 'font-variant-numeric', 'tabular-nums');
-}
-
-function applyStripChrome(el: HTMLElement): void {
-  setStyle(el, 'display', 'flex');
-  setStyle(el, 'flex-wrap', 'wrap');
-  setStyle(el, 'align-items', 'center');
-  setStyle(el, 'gap', '6px');
-  setStyle(el, 'border-radius', '0');
-}
-
-function applyChipChrome(el: HTMLElement): void {
-  setStyle(el, 'position', 'relative');
-  setStyle(el, 'display', 'inline-flex');
-  setStyle(el, 'align-items', 'center');
-  setStyle(el, 'gap', '5px');
-  setStyle(el, 'padding', '4px 8px');
-  setStyle(el, 'background', '#0a0a0c');
-  setStyle(el, 'border', '1px solid #4a4e58');
-  setStyle(el, 'border-radius', '0');
-  setStyle(el, 'color', '#f5f5f7');
-  setStyle(el, 'font-family', 'var(--font-mono, "IBM Plex Mono", ui-monospace, monospace)');
-  setStyle(el, 'font-size', '12px');
-  setStyle(el, 'font-weight', '700');
-  setStyle(el, 'line-height', '1.2');
-  setStyle(el, 'font-variant-numeric', 'tabular-nums');
-  setStyle(el, 'letter-spacing', '0.06em');
 }
 
 function applyInlineTextStyle(el: HTMLElement, color = '#f5f5f7'): void {
@@ -185,7 +154,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     'data-testid': 'status-ailments',
     'data-empty': 'true',
   });
-  applyStripChrome(ailmentsRow);
   setHidden(ailmentsRow, true);
 
   const ailmentRefs = {} as Record<AilmentId, AilmentChipRef>;
@@ -275,7 +243,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       immune,
       barTrack,
     );
-    applyChipChrome(chipEl);
     setHidden(chipEl, true);
 
     ailmentRefs[id] = { root: chipEl, glyph, code, stacks, buildup, timer, immune, barFill };
@@ -289,7 +256,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     'data-testid': 'status-passives',
     'data-empty': 'true',
   });
-  applyStripChrome(passivesRow);
   setHidden(passivesRow, true);
 
   const passiveRefs = {} as Record<SurvivalPassiveId, PassiveChipRef>;
@@ -341,7 +307,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       detail,
       cooldown,
     );
-    applyChipChrome(chipEl);
     setHidden(chipEl, true);
 
     passiveRefs[id] = { root: chipEl, glyph, code, detail, cooldown };
@@ -355,7 +320,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     'data-testid': 'status-sector2',
     'data-empty': 'true',
   });
-  applyStripChrome(sector2Row);
   setHidden(sector2Row, true);
 
   const makeSector2Chip = (testid: string, defaultCode: string) => {
@@ -385,7 +349,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       code,
       detail,
     );
-    applyChipChrome(root);
+    setStyle(root, 'background', '#0a0a0c');
     setHidden(root, true);
     sector2Row.append(root);
     return { root, glyph, code, detail };
@@ -620,10 +584,10 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         setStyle(ref.root, 'background', '#0a0a0c');
       } else {
         setText(ref.glyph, '○');
-        setStyle(ref.glyph, 'color', '#d6d8df');
-        setStyle(ref.code, 'color', '#f5f5f7');
-        setStyle(ref.root, 'border-color', '#5a5e6b');
-        setStyle(ref.root, 'background', '#0a0a0c');
+        setStyle(ref.glyph, 'color', '#a8abb5');
+        setStyle(ref.code, 'color', '#c8ccd4');
+        setStyle(ref.root, 'border-color', 'transparent');
+        setStyle(ref.root, 'background', 'rgba(0, 0, 0, 0.6)');
       }
 
       if (detailText.length > 0) {
