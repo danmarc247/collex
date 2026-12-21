@@ -1,4 +1,13 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+
+const idbStore = new Map<string, unknown>();
+vi.mock('idb-keyval', () => ({
+  get: vi.fn(async (key: string) => idbStore.get(key)),
+  setMany: vi.fn(async (entries: [string, unknown][]) => {
+    for (const [key, value] of entries) idbStore.set(key, structuredClone(value));
+  }),
+}));
+
 import { createTitle } from '../../../src/game/hud/menus';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
@@ -6,11 +15,8 @@ import {
   ACCOUNT_LEDGER_STORAGE_KEY,
   createCharacterInSlot,
   createEmptyAccountLedger,
-  exportRosterBackupJson,
-  importRosterBackupJson,
   loadAccountLedger,
   loadRoster,
-  ROSTER_BACKUP_VERSION,
   ROSTER_STORAGE_KEY,
   type RosterStorageLike,
   resetAccountLedger,
@@ -18,6 +24,7 @@ import {
   saveAccountLedger,
   saveRoster,
 } from '../../../src/game/rosterStorage';
+import { exportSaveBackup } from '../../../src/game/saveBackup';
 
 function createMemoryStorage(): RosterStorageLike & { store: Map<string, string> } {
   const store = new Map<string, string>();
@@ -360,114 +367,8 @@ describe('SharedAccountLedger persistence', () => {
   });
 });
 
-describe('exportRosterBackupJson & importRosterBackupJson', () => {
-  test('round-trips all 6 independent slots and shared account ledger cleanly', () => {
-    const sourceStorage = createMemoryStorage();
-    let roster = loadRoster(sourceStorage);
-    roster = createCharacterInSlot(roster, 0, {
-      callsign: 'ALPHA-01',
-      chassisProfile: 'vanguard_breacher',
-      unitLevel: 4,
-      sectorClearedCount: 2,
-    });
-    roster = createCharacterInSlot(roster, 3, {
-      callsign: 'VOLT-04',
-      chassisProfile: 'arc_technician',
-      unitLevel: 7,
-      sectorClearedCount: 5,
-    });
-    roster = createCharacterInSlot(roster, 5, {
-      callsign: 'OPTIC-06',
-      chassisProfile: 'optic_marksman',
-      unitLevel: 2,
-      sectorClearedCount: 1,
-    });
-    saveRoster(roster, sourceStorage);
-    saveAccountLedger(
-      {
-        sharedScrip: 1250,
-        sharedTape: 44,
-        sharedRedactions: 9,
-        unlockedCodexIds: ['codex_zone_0', 'codex_sector_1'],
-      },
-      sourceStorage,
-    );
-
-    const backupJson = exportRosterBackupJson(sourceStorage);
-    const parsedRaw = JSON.parse(backupJson) as { version: number; roster: unknown; ledger: unknown };
-    expect(parsedRaw.version).toBe(ROSTER_BACKUP_VERSION);
-
-    const targetStorage = createMemoryStorage();
-    const restored = importRosterBackupJson(backupJson, targetStorage);
-
-    expect(restored.version).toBe(ROSTER_BACKUP_VERSION);
-    expect(restored.roster.activeSlotIndex).toBe(5);
-    expect(restored.roster.slots[0]?.callsign).toBe('ALPHA-01');
-    expect(restored.roster.slots[3]?.callsign).toBe('VOLT-04');
-    expect(restored.roster.slots[5]?.callsign).toBe('OPTIC-06');
-    expect(restored.ledger).toEqual({
-      sharedScrip: 1250,
-      sharedTape: 44,
-      sharedRedactions: 9,
-      unlockedCodexIds: ['codex_zone_0', 'codex_sector_1'],
-    });
-
-    // Persisted into target storage
-    expect(loadRoster(targetStorage).slots[3]?.chassisProfile).toBe('arc_technician');
-    expect(loadAccountLedger(targetStorage).sharedScrip).toBe(1250);
-  });
-
-  test('rejects malformed JSON and invalid schemas without mutating existing roster or ledger', () => {
-    const storage = createMemoryStorage();
-    const initialRoster = saveRoster(
-      createCharacterInSlot(loadRoster(storage), 1, {
-        callsign: 'SAFE-02',
-        chassisProfile: 'vanguard_breacher',
-        unitLevel: 5,
-        sectorClearedCount: 3,
-      }),
-      storage,
-    );
-    const initialLedger = saveAccountLedger(
-      {
-        sharedScrip: 777,
-        sharedTape: 12,
-        sharedRedactions: 2,
-        unlockedCodexIds: ['codex_keep'],
-      },
-      storage,
-    );
-    const rosterBefore = storage.getItem(ROSTER_STORAGE_KEY);
-    const ledgerBefore = storage.getItem(ACCOUNT_LEDGER_STORAGE_KEY);
-
-    expect(() => importRosterBackupJson('{broken json!!!', storage)).toThrow(/invalid/i);
-    expect(() =>
-      importRosterBackupJson(
-        JSON.stringify({ version: 99, roster: initialRoster, ledger: initialLedger }),
-        storage,
-      ),
-    ).toThrow(/incompatible/i);
-    expect(() =>
-      importRosterBackupJson(
-        JSON.stringify({
-          version: 1,
-          roster: initialRoster,
-          ledger: { sharedScrip: -1, sharedTape: 0, sharedRedactions: 0, unlockedCodexIds: [] },
-        }),
-        storage,
-      ),
-    ).toThrow(/incompatible/i);
-
-    // Existing persisted state must be completely untouched
-    expect(storage.getItem(ROSTER_STORAGE_KEY)).toBe(rosterBefore);
-    expect(storage.getItem(ACCOUNT_LEDGER_STORAGE_KEY)).toBe(ledgerBefore);
-    expect(loadRoster(storage).slots[1]?.callsign).toBe('SAFE-02');
-    expect(loadAccountLedger(storage).sharedScrip).toBe(777);
-  });
-});
-
 describe('createTitle roster backup/restore controls', () => {
-  test('renders EXPORT BACKUP and IMPORT BACKUP buttons and restores valid backup without cluttering hero CTA', () => {
+  test('renders EXPORT BACKUP and IMPORT BACKUP buttons and restores valid backup without cluttering hero CTA', async () => {
     const storage = createMemoryStorage();
     // Prepare a backup payload with a progressed operative and shared ledger
     const prepRoster = createCharacterInSlot(loadRoster(storage), 0, {
@@ -486,7 +387,7 @@ describe('createTitle roster backup/restore controls', () => {
       },
       storage,
     );
-    const backupJson = exportRosterBackupJson(storage);
+    const backupJson = await exportSaveBackup(storage);
 
     // Wipe storage back to empty before opening Title screen
     resetRoster(storage);
@@ -509,9 +410,9 @@ describe('createTitle roster backup/restore controls', () => {
 
     // Click EXPORT BACKUP -> reveals backup panel with serialized JSON
     exportBtn?.click();
-    expect(el.querySelector('[data-testid=roster-backup-panel]')).not.toBeNull();
+    await vi.waitFor(() => expect(el.querySelector('[data-testid=roster-backup-panel]')).not.toBeNull());
     const exportTextarea = el.querySelector('[data-testid=roster-backup-textarea]');
-    expect(exportTextarea?.value).toContain('"version": 1');
+    expect(exportTextarea?.value).toContain('"version": 2');
 
     // Switch to IMPORT BACKUP -> reject invalid JSON first, then restore valid backup
     importBtn?.click();
@@ -522,7 +423,8 @@ describe('createTitle roster backup/restore controls', () => {
       importTextarea.dispatchEvent({ type: 'input' });
     }
     el.querySelector('[data-testid=roster-import-confirm]')?.click();
-    expect(el.querySelector('[data-testid=roster-backup-status]')?.textContent).toBe('INVALID BACKUP JSON');
+    const status = () => el.querySelector('[data-testid=roster-backup-status]')?.textContent;
+    await vi.waitFor(() => expect(status()).toBe('INVALID BACKUP JSON'));
 
     const retryTextarea = el.querySelector('[data-testid=roster-backup-textarea]');
     if (retryTextarea) {
@@ -531,7 +433,7 @@ describe('createTitle roster backup/restore controls', () => {
     }
     el.querySelector('[data-testid=roster-import-confirm]')?.click();
 
-    expect(el.querySelector('[data-testid=roster-backup-status]')?.textContent).toBe('BACKUP RESTORED');
+    await vi.waitFor(() => expect(status()).toBe('BACKUP RESTORED'));
     expect(el.querySelector('[data-testid=roster-slot-0]')?.getAttribute('data-occupied')).toBe('true');
     expect(el.querySelector('[data-testid=roster-active-summary]')?.textContent).toContain('RESTORE-01');
     expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
