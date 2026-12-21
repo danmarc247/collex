@@ -1,3 +1,4 @@
+import { InkList, Story } from 'inkjs';
 import { describe, expect, test } from 'vitest';
 import { createStoryDirector, type StoryContext, type StoryDirector } from '../../../src/game/story';
 import { createNarrator, type StoryNarrator, selectIntercomKnot } from '../../../src/game/story/narrator';
@@ -12,7 +13,7 @@ import type { StationKind } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
 import { deploySector1Zone, getSector1FloorDescent } from '../../../src/sim/systems/flowZone';
 import { Clock, Run } from '../../../src/sim/traits';
-import { json, walk } from './helpers';
+import { fresh, json, walk } from './helpers';
 
 const FORBIDDEN =
   /\b(greenroom|director|directorate|soundstage|movie|sword|magic|spell|wizard|sorcery|arcane|halberd|dungeon|installment|class|classes|music|song)\b/i;
@@ -313,6 +314,106 @@ describe('chapter 15 waits for the open last gate', () => {
   test('it starts at the gate of Outpost V only', () => {
     for (const depth of [1, 2, 3]) expect(gateCard(depth, true)).toBeUndefined();
     expect(gateCard(4, true)).toBe('CHAPTER FIFTEEN: TWELVE CLIPBOARDS');
+  });
+});
+
+describe('decisions of 21 Dec 2026', () => {
+  const chapter14 = (depth: number): string | undefined => {
+    const d = createStoryDirector(json, 21);
+    let tick = 0;
+    tellThroughFourteen(d, (o) => {
+      tick = o.tick ?? tick;
+      return { ...BASE, ...o };
+    });
+    // Forget chapter 14 again, to see where it would start.
+    const save = JSON.parse(d.save()) as { ink: string };
+    const story = new Story(json);
+    story.state.LoadJson(save.ink);
+    const told = story.variablesState.$('seen') as unknown as InkList;
+    const without = new InkList(told);
+    for (const key of [...without.keys()]) if (key.includes('ch14')) without.delete(key);
+    story.variablesState.$('seen', without);
+    save.ink = story.state.ToJson();
+    let card: string | undefined;
+    withSim('hub', depth, (sim) => {
+      const run = sim.world.get(Run);
+      if (!run) throw new Error('missing Run trait');
+      sim.world.set(Clock, { tick: tick + 4000 });
+      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5, bestDepth: 9 });
+      const narrator = createNarrator(json, 7, JSON.stringify(save));
+      card = narrator.greet(sim, 'supervisor', resolveGreetingKnot('supervisor', depth) ?? undefined)[0]
+        ?.card;
+    });
+    return card;
+  };
+
+  test('chapter 14 plays from Outpost IV on, not earlier', () => {
+    for (const depth of [0, 1, 2]) expect(chapter14(depth), `depth ${depth}`).toBeUndefined();
+    for (const depth of [3, 4])
+      expect(chapter14(depth)).toBe('CHAPTER FOURTEEN: THE PAGES REWRITE THEMSELVES');
+  });
+
+  test('after the renewal every closing talk is the rainy one, after a refusal none is', () => {
+    const knots = [
+      ...POST_STORY.map((p) => p.knot),
+      ...['merchant', 'gaffer', 'supervisor', 'hub2_pell', 'hub2_marguerite', 'hub2_philippa'].map(
+        (k) => `post_story_${k}`,
+      ),
+      'post_story_hub3_odalys',
+      'post_story_hub3_teddy',
+    ];
+    for (const knot of new Set(knots)) {
+      const story = fresh({ ending: 'renewal' });
+      story.ChoosePathString(knot);
+      story.Continue();
+      expect(
+        story.currentTags?.find((t) => t.startsWith('line:')),
+        knot,
+      ).toMatch(/^line:renewed_/);
+      const renewed = walk(knot, { ending: 'renewal' });
+      expect(renewed.badLines, knot).toEqual([]);
+      expect(renewed.terminals, knot).toHaveLength(3);
+      for (const t of renewed.terminals) {
+        expect(t.texts.join(' ')).toMatch(/functional/);
+        expect(t.texts.join(' ')).not.toMatch(FORBIDDEN);
+      }
+      for (const ending of ['quiet', 'courtesy', 'audit']) {
+        const s = fresh({ ending });
+        s.ChoosePathString(knot);
+        s.Continue();
+        expect(
+          s.currentTags?.find((t) => t.startsWith('line:')),
+          knot,
+        ).not.toMatch(/^line:renewed_/);
+      }
+    }
+  });
+
+  test('three early choices are remembered at the end', () => {
+    const at = (knot: string, vars: Parameters<typeof walk>[1]): string =>
+      walk(knot, vars)
+        .terminals.flatMap((t) => t.texts)
+        .join(' ');
+    const open = { friction: 40, trust_merchant: 9 };
+    expect(at('chapter_16', { ...open, kept_receipt: true })).toMatch(/You kept it, he says/);
+    expect(at('chapter_16', { ...open, refused_to_fall: true })).toMatch(/Stay up/);
+    expect(at('chapter_16_sovereign_down', { k03_hash_matched: true })).toMatch(/Same forge lot/);
+    expect(at('chapter_16', open)).not.toMatch(/You kept it, he says|Stay up/);
+    expect(at('chapter_16_sovereign_down', {})).not.toMatch(/Same forge lot/);
+  });
+
+  test('a save that still holds a removed choice loads', () => {
+    const d = createStoryDirector(json, 21);
+    d.greet('merchant', { ...BASE, sectorsCleared: 1 });
+    const save = JSON.parse(d.save()) as { ink: string };
+    const ink = JSON.parse(save.ink) as { variablesState: Record<string, unknown> };
+    ink.variablesState.told_coffee_truth = true;
+    ink.variablesState.vend_pulls = 4;
+    save.ink = JSON.stringify(ink);
+    const back = createStoryDirector(json, 21);
+    back.load(JSON.stringify(save));
+    expect(back.seenChapters()).toEqual([2]);
+    expect(back.conversation()?.choices.length).toBeGreaterThan(0);
   });
 });
 

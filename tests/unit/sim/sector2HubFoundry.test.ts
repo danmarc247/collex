@@ -207,7 +207,7 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
     }
   });
 
-  test('Sector II telemetry anomalies set noticed_serials and challenged_telemetry flags', () => {
+  test('Sector II scenes name the telemetry anomalies', () => {
     const sim = createSim({ seed: 13, scene: 'hub', depth: 1 });
     try {
       sim.world.set(Clock, { tick: 1400 });

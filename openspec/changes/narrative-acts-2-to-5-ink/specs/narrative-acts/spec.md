@@ -77,3 +77,28 @@ Lines about the umbrella in Outposts IV and V SHALL speak of it as given once th
 #### Scenario: Bedroom plan already seen
 - **WHEN** `hub3_teddy_triptych_clear` plays after chapter 8
 - **THEN** Teddy names it as another copy of the same plan
+
+### Requirement: Closing talks follow the reached ending
+The closing talks in which the rain has stopped SHALL belong to the endings `quiet`, `courtesy` and `audit`. After `renewal` every closing talk SHALL be a rainy one, in which it still rains and the person barely remembers Unit K-04.
+
+#### Scenario: Closing talk after the renewal
+- **WHEN** any `post_story_*` scene opens with the ending `renewal`
+- **THEN** the `renewed_*` scene of that person plays, with three answers; after a refusal it never does
+
+### Requirement: Chapter 14 waits for Outpost IV
+Chapter 14 SHALL start only at Philippa's desk in Outposts IV and V.
+
+#### Scenario: Night writer revealed late
+- **WHEN** the supervisor station opens with chapter 14 ready
+- **THEN** it starts in Outposts IV and V and not in Outposts I to III
+
+### Requirement: No stored choice without a use
+Every story choice that is stored SHALL be read somewhere. Removing one SHALL NOT break older saves.
+
+#### Scenario: Early choices remembered
+- **WHEN** the player kept Pell's receipt, refused Marguerite's drill or matched K-03's serial
+- **THEN** a line near the end of the story refers to it
+
+#### Scenario: Old save
+- **WHEN** a save holds a choice that no longer exists
+- **THEN** it loads with its chapters and conversation intact

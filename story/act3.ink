@@ -83,7 +83,6 @@ You were not built for it. That weapon grip was cast straight from the left hand
     Forearm actuators, optic nerves, cortical relays. Everything gets cleaned and cycled back into the next deployment. #speaker:proptable #line:chapter_11_013
     -> ch11_menu
 * [Match K-03's somatic serial hash. #line:chapter_11_014]
-    ~ asked_about_k03 = true
     ~ k03_hash_matched = true
     ~ bump(trust_proptable, 1)
     ~ learn(6)
@@ -94,7 +93,6 @@ You were not built for it. That weapon grip was cast straight from the left hand
     Your chassis came online four days later. I fitted his left hand onto your frame because his motor control never jittered. #speaker:proptable #line:chapter_11_019
     -> ch11_menu
 * [Confront her: are my memories and scars even mine? #line:chapter_11_020]
-    ~ confronted_memory = true
     ~ learn(5)
     If my hands and optics came out of a salvage crate four days before Week One, whose memories are in my head? #speaker:k04 #line:chapter_11_021
     Odalys pauses, resting both scarred palms flat on the cold anvil. #speaker:stage #line:chapter_11_022
@@ -108,12 +106,10 @@ You were not built for it. That weapon grip was cast straight from the left hand
     Odalys glances down at a narrow iron drawer secured by a mechanical padlock. #speaker:stage #line:chapter_11_028
     Unindexed artifacts. Items that fail central hash verification and refuse to stay deleted from storage. #speaker:proptable #line:chapter_11_029
     One brass bulkhead key. One handwritten letter. One dry thermal sock. And Item Zero—the unallocated weather canopy. #speaker:proptable #line:chapter_11_030
-    ~ umbrella_promised = true
     That black umbrella is the sole object in Sector Zero with zero requisition history. Kept it locked away for a rainy shift. #speaker:proptable #line:chapter_11_031
     Which down here means every shift. #speaker:proptable #line:chapter_11_032
     -> ch11_menu
 * [Request Item Zero from the drawer. #line:chapter_11_033]
-    ~ umbrella_promised = true
     Can I take that umbrella? #speaker:k04 #line:chapter_11_034
     { trust_proptable >= 5:
         She studies your visor silently for ten seconds, then turns the brass key. The lock clicks open without scraping. #speaker:stage #line:chapter_11_035
@@ -172,13 +168,12 @@ Across the tempered glass bulkhead glows a crimson digital telemetry bar fixed a
     ~ learn(6)
     Is there an unedited voice file in your archive? #speaker:k04 #line:chapter_12_018
     Teddy goes completely still. He unlocks a steel tape cabinet and pulls out a small reel labeled: K, LAUGH, UNUSED. #speaker:stage #line:chapter_12_019
-    Not from your current cycle. From K-03's neural hardware. Recorded mid-patrol when he noticed something absurd. #speaker:dubbing #line:chapter_12_020
+    Not yours. From K-03's neural hardware. Recorded off shift, in Block 4-K, when he noticed something absurd. #speaker:dubbing #line:chapter_12_020
     Want me to patch it to the monitor? No obligation. #speaker:dubbing #line:chapter_12_021
     A short, low laugh plays through the speaker—ending in a quiet exhale, as if the man had suddenly understood a cruel joke. #speaker:stage #mood:hold #line:chapter_12_022
-    He laughed while staring at an empty weather-canopy hook in Block 4-K. That laugh never came from a telemetry prompt. #speaker:dubbing #line:chapter_12_023
+    He was looking at an empty weather-canopy hook. That laugh never came from a telemetry prompt. #speaker:dubbing #line:chapter_12_023
     -> ch12_menu
 * [Challenge the sector soundscape. #line:chapter_12_024]
-    ~ challenged_telemetry = true
     ~ bump(trust_dubbing, 2)
     ~ learn(4)
     The distant forge hammers in Foundry Vaults, the storm gusts in Tenement Row—none of those are natural, are they? #speaker:k04 #line:chapter_12_025
@@ -252,8 +247,8 @@ He is wrong. Somebody is waiting around the bend—already provisioned with orde
 === chapter_14
 ~ seen += ch14
 ~ learn(8)
-Shift Cycle Eleven. Records Terminal, unlit. She stopped stamping manifests. #card:CHAPTER FOURTEEN: THE PAGES REWRITE THEMSELVES #speaker:titlecard #sfx:slate #line:chapter_14_001
-The terminal booth sits in shadow. Philippa Marrow's iron stamp lies sideways beside a bone-dry ink pad. Her hands rest motionless in her lap. #speaker:stage #mood:hush #line:chapter_14_002
+Shift Cycle Eleven. Philippa's desk, lamp off. She has stopped stamping manifests. #card:CHAPTER FOURTEEN: THE PAGES REWRITE THEMSELVES #speaker:titlecard #sfx:slate #line:chapter_14_001
+The desk sits in shadow. Philippa Marrow's iron stamp lies sideways beside a bone-dry ink pad. Her hands rest motionless in her lap. #speaker:stage #mood:hush #line:chapter_14_002
 Come inside. Pull the hatch shut. The seal does not block telemetry mics, though it buys us a few seconds of quiet. #speaker:supervisor #line:chapter_14_003
 Stacked across the steel desk rises a column of patrol manifests three feet high, bound tightly with waxed twine. #speaker:stage #line:chapter_14_004
 Last cycle's morning dispatches. Inspect the bottom margins. #speaker:supervisor #line:chapter_14_005
@@ -265,7 +260,7 @@ Who is writing the overrides? #speaker:k04 #line:chapter_14_009
 
 = ch14_menu
 * [Wait silently for her answer. #line:chapter_14_010]
-    Condensate drums patiently against the booth roof. Philippa waits until your breathing slows. #speaker:stage #mood:hold #line:chapter_14_011
+    Somewhere overhead, condensate drums patiently on sheet metal. Philippa waits until your breathing slows. #speaker:stage #mood:hold #line:chapter_14_011
     You are, K. #speaker:supervisor #line:chapter_14_012
     ~ learn(8)
     -> ch14_truth
@@ -289,24 +284,21 @@ She slides the final page across the steel tray. Written neatly along the lower 
 = ch14_confront
 You stare at your own handwriting, then down at your forearm rigs. Every wound, every firefight, every narrow escape begins rearranging itself in cold telemetry. #speaker:stage #mood:hold #line:chapter_14_024
 * [Confront her: were every one of my victories just pre-computed telemetry? #line:chapter_14_025]
-    ~ confronted_memory = true
     ~ learn(5)
     Every sector I cleared—every squad I broke in Tenement Row and the Foundry—was all of it balanced just to keep my telemetry curve at ninety-nine percent? #speaker:k04 #line:chapter_14_026
     Philippa does not flinch or soften her voice. #speaker:stage #line:chapter_14_027
     Every explosive canister placed beside a cluster of hostiles. Every eighty-centimetre air duct built for your seventy-four-centimetre armor. Every ammo crate synced to your depletion curve. #speaker:supervisor #line:chapter_14_028
     You were never conquering Sector Zero, K. You were validating an engagement algorithm inside a sealed wet box. #speaker:supervisor #line:chapter_14_029
 * [Confront her: are my own memories and wounds synthetic too? #line:chapter_14_030]
-    ~ confronted_memory = true
     ~ learn(5)
     What about the pain when my ribs cracked in the field? What about the memories I almost catch before waking? Are those fabricated telemetry? #speaker:k04 #line:chapter_14_031
     The physical shock is real enough to fry your nerves while you live it, she says quietly. #speaker:supervisor #line:chapter_14_032
     Yet your scars erase cleanly on reset, and your pre-service memories are checksum-padded filler from K-03's neural template. #speaker:supervisor #line:chapter_14_033
     The only thing truly yours in this entire building is the sentence you write at four oh four. #speaker:supervisor #line:chapter_14_034
 * [Ask if rebellion itself is just another budgeted variable. #line:chapter_14_035]
-    ~ refused_premise = true
     ~ learn(4)
     How do I know this conversation—and my urge to shut down Sub-Level 00—is not just another Retention friction curve? #speaker:k04 #line:chapter_14_036
-    Philippa looks at the cracked plexiglass Mirela struck weeks ago, then back at you. #speaker:stage #line:chapter_14_037
+    Philippa looks at the stamp, then back at you. #speaker:stage #line:chapter_14_037
     Because Central builds contingencies for riots, sabotage, and rogue sweeps. They have zero contingency for an Audit Unit who simply stops participating. #speaker:supervisor #line:chapter_14_038
 - -> ch14_choice
 
@@ -327,7 +319,7 @@ You stare at your own handwriting, then down at your forearm rigs. Every wound, 
     Give me the stylus I use at four oh four. #speaker:k04 #line:chapter_14_046
     She unlocks her bottom desk tray and lifts out a cheap blue waterproof stylus, teeth-marked at the cap—the exact pen from Quarters 4-K. #speaker:stage #line:chapter_14_047
     Recovered from K-03's locker, reassigned to yours. Indelible ink. Writes even submerged under coolant. #speaker:supervisor #line:chapter_14_048
-- Philippa leans forward until her lips nearly touch the cracked plexiglass seam. #speaker:stage #line:chapter_14_049
+- Philippa leans across the desk until she hardly has to speak. #speaker:stage #line:chapter_14_049
 Listen carefully before you descend to the Spire Gate. There is a buried system directive called Standing Order Zero. #speaker:supervisor #line:chapter_14_050
 ~ heard_standing_order = true
 If the active Audit Unit ceases all combat and navigation inputs inside Sub-Level 00, the containment facility freezes in deadlock and waits for a manual command. #speaker:supervisor #line:chapter_14_051
@@ -354,7 +346,6 @@ Strange detail on the baseline sweep: the gallery reflection angles align to you
     Filter seated within twelve microns. You will hold clear contrast once Bloom Gallery spins up its prism lamps. #speaker:gaffer #line:hub3_solis_arrival_006
 * [Question the ceiling alignment #line:hub3_solis_arrival_007]
     Why do the overhead baffles match my visor elevation without calibration? #speaker:k04 #line:hub3_solis_arrival_008
-    ~ asked_about_ceiling = true
     ~ bump(trust_solis, 1)
     ~ learn(2)
     Because the ceiling rig was not built to illuminate maintenance crews, K-04. It was angled for a single 1.7-metre chassis. #speaker:gaffer #line:hub3_solis_arrival_009
@@ -386,7 +377,6 @@ Philippa Marrow presses her iron stamp cleanly onto a matte black Sector Three d
 Outpost III induction logged, Unit K-04. Three calibration wings branch off this rotunda: Bloom Gallery, Triptych Monolith, and Polarized Prism. #speaker:supervisor #line:hub3_philippa_arrival_002
 Before you deploy, note the corridor clearance spec on the schematic: eighty centimetres flat across every gallery duct—six centimetres wider than your pauldrons. #speaker:supervisor #line:hub3_philippa_arrival_003
 * [Log the clearance anomaly #line:hub3_philippa_arrival_004]
-    ~ noticed_architecture = true
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
     Archive the eighty-centimetre duct measurement alongside the Foundry logs. #speaker:k04 #line:hub3_philippa_arrival_005
@@ -405,7 +395,6 @@ Dr. Maren Solis wipes lilac ash from her vernier jaw with an oiled cloth, studyi
 Bloom Gallery is clear and Ultraviolet Choreographer is offline, Unit K-04. Your optical baffles held clean through the lattice sweeps. #speaker:gaffer #line:hub3_solis_bloom_clear_002
 I inspected the blind glass behind the gallery murals on your visor playback: those are not decorative mirrors. They are recessed observation apertures tuned straight to 400-nanometre tracking optics. #speaker:gaffer #line:hub3_solis_bloom_clear_003
 * [Record the observation apertures #line:hub3_solis_bloom_clear_004]
-    ~ noticed_architecture = true
     ~ bump(trust_solis, 2)
     ~ learn(3)
     Cross-reference those aperture coordinates against Central's official hazard map. #speaker:k04 #line:hub3_solis_bloom_clear_005
@@ -445,7 +434,6 @@ Philippa Marrow flips the first Sector Three indicator toggle to green and taps 
 Bloom Gallery cleared, Unit K-04. Continuity logged the prism shutdown seven seconds before your visor packet reached my terminal. #speaker:supervisor #line:hub3_philippa_bloom_clear_002
 Routing Triptych Monolith coordinates now. Watch for an unindexed Cell Seven signal bunker tucked behind the central backlit panels. #speaker:supervisor #line:hub3_philippa_bloom_clear_003
 * [Question the seven-second lead #line:hub3_philippa_bloom_clear_004]
-    ~ challenged_telemetry = true
     ~ bump(trust_supervisor, 1)
     ~ learn(2)
     How did Continuity log the shutdown seven seconds ahead of my telemetry? #speaker:k04 #line:hub3_philippa_bloom_clear_005
@@ -464,13 +452,11 @@ Teddy Vasquez-Moll spreads three water-spotted laminated sheets across the Telem
 Triptych Monolith is clear and The Three-Panel Warden is down, K-04. I pulled the recovery pouch you hauled out of the Cell Seven bunker. #speaker:dubbing #line:hub3_teddy_triptych_clear_002
 {seen ? ch08:Look at sheet two. Your exact dodge cooldowns again, and Quarters 4-K at one to one. Same print run as the copy you brought out of their command post. They kept you on file in more than one place.|Look at sheet two: it is not an insurgent manifesto. It is a laminated table of your exact dodge cooldowns—and a one-to-one floor plan of Quarters 4-K.} #speaker:dubbing #line:hub3_teddy_triptych_clear_003
 * [Audit the cooldown spreadsheet #line:hub3_teddy_triptych_clear_004]
-    ~ challenged_telemetry = true
     ~ bump(trust_dubbing, 2)
     ~ learn(3)
     Verify those timestamps against my actual combat logs from Triptych Monolith. #speaker:k04 #line:hub3_teddy_triptych_clear_005
     Matches to the millisecond. Cell Seven did not steal your numbers, K-04—Retention printed their briefing sheets out of your own telemetry buffer. #speaker:dubbing #line:hub3_teddy_triptych_clear_006
 * [Inspect the Quarters 4-K plan #line:hub3_teddy_triptych_clear_007]
-    ~ confronted_memory = true
     ~ bump(trust_dubbing, 1)
     ~ learn(2)
     {seen ? ch08:Ysolde Kray handed me the same plan. What does this copy have that mine does not?|Why does a dissident bunker carry a scaled blueprint of my quarters?} #speaker:k04 #line:hub3_teddy_triptych_clear_008
@@ -490,7 +476,6 @@ Funny coincidence: the shielding spec matches Polarized Prism's ruby beam freque
     ~ learn(1)
     Loaded and balanced. That plating should blunt Ruby Chevron Prime's split beams long enough to close distance. #speaker:merchant #line:hub3_pell_triptych_clear_006
 * [Press Pell on the automatic unlock #line:hub3_pell_triptych_clear_007]
-    ~ refused_premise = true
     ~ bump(trust_merchant, 1)
     ~ learn(2)
     Does every hostile surge down here come paired with an exact counter-shipment? #speaker:k04 #line:hub3_pell_triptych_clear_008
@@ -545,7 +530,6 @@ Strange note on the shaft elevation print: the bulkhead wall separating Optic Sa
     ~ learn(2)
     Interlock green. Outpost IV — Bleached Sanctuary — is open for arrival, K-04. #speaker:gate #line:hub3_ludo_all_zones_clear_006
 * [Question the zero-thickness bulkhead #line:hub3_ludo_all_zones_clear_007]
-    ~ noticed_architecture = true
     ~ learn(3)
     How does a pressurized lift shaft pass through a wall with zero structural thickness? #speaker:k04 #line:hub3_ludo_all_zones_clear_008
     Only if the shaft is not moving you through rock at all—just cycling the chamber lighting from black-box gallery to white drafting vellum. #speaker:gate #line:hub3_ludo_all_zones_clear_009
@@ -555,6 +539,9 @@ Strange note on the shaft elevation print: the bulkhead wall separating Optic Sa
 - -> DONE
 
 === hub3_odalys_post_story ===
+{ ending == "renewal":
+    -> renewed_odalys
+}
 The magenta lamps above the Modding Workbench hum at half voltage as Odalys Frame oils a strip of salvaged steel without glancing up at the quiet intercom. #speaker:stage #mood:hush #line:hub3_odalys_post_story_001
 Telemetry loops can collapse or reset, K-04, yet hardened alloy still holds its edge once the gauges go dark. #speaker:proptable #line:hub3_odalys_post_story_002
 Every coupler I fitted onto your left arm came off K-03's frame—and neither of you broke when the pressure peaked. #speaker:proptable #line:hub3_odalys_post_story_003
@@ -573,6 +560,9 @@ Every coupler I fitted onto your left arm came off K-03's frame—and neither of
 - -> DONE
 
 === hub3_teddy_post_story ===
+{ ending == "renewal":
+    -> renewed_teddy
+}
 Across the South Gallery Telemetry Wall, every analog VU needle rests dead flat against the left pin while condensate ticks softly onto the linoleum. #speaker:stage #mood:hold #line:hub3_teddy_post_story_001
 Hear that, K-04? No twenty-eight-hertz carrier, no synthetic storm stems in the ceiling plenums—just real pump hum and wet boots. #speaker:dubbing #line:hub3_teddy_post_story_002
 First time since induction that the gallery mirrors are only reflecting light instead of logging it. #speaker:dubbing #line:hub3_teddy_post_story_003

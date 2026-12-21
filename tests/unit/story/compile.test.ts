@@ -97,13 +97,14 @@ describe('story walks', () => {
     }
   });
 
-  test('the finale reaches all four endings, and an obedient player only reaches the renewal', () => {
+  test('the finale reaches the three refusals, and the renewal only after the Pale Sovereign', () => {
     const rich = walk('chapter_16', { ...configs.trusting, friction: 40, compliance: 30, trust_merchant: 9 });
-    expect([...rich.endings].sort()).toEqual(['audit', 'courtesy', 'quiet', 'renewal']);
+    expect([...rich.endings].sort()).toEqual(['', 'audit', 'courtesy', 'quiet']);
     const obedient = walk('chapter_16', { friction: 0, compliance: 90 });
-    expect([...obedient.endings]).toEqual(['renewal']);
+    expect([...obedient.endings]).toEqual(['']); // the Pale Sovereign is still to come
+    expect([...walk('chapter_16_sovereign_down', {}).endings]).toEqual(['renewal']);
     const lowTrust = walk('chapter_16', { friction: 40 });
-    expect([...lowTrust.endings].sort()).toEqual(['quiet', 'renewal']);
+    expect([...lowTrust.endings].sort()).toEqual(['', 'quiet']);
   });
 
   test('chapter 17 is reached from the finale and marks itself seen', () => {
@@ -115,6 +116,10 @@ describe('story walks', () => {
       if (story.currentChoices.length === 0) break;
       story.ChooseChoiceIndex(0);
     }
+    expect(story.EvaluateFunction('chapter_seen', [17])).toBe(false);
+    expect(story.variablesState.$('ending')).toBe('');
+    story.ChoosePathString('chapter_16_sovereign_down');
+    while (story.canContinue) story.Continue();
     expect(story.EvaluateFunction('chapter_seen', [17])).toBe(true);
     expect(story.variablesState.$('ending')).toBe('renewal');
   });

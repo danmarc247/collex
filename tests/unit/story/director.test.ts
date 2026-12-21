@@ -261,6 +261,8 @@ describe('story director: chapters', () => {
     finish(quiet);
     const obey = playthrough(21).d;
     obey.choose(0);
+    expect(obey.ending()).toBe(''); // the Pale Sovereign is still standing
+    obey.speakKnot('chapter_16_sovereign_down', ctx({ tick: 9_000_000 }));
     expect(obey.ending()).toBe('renewal');
     expect(obey.seenChapters()).toContain(17);
     expect(obey.collapse()).toEqual([]);

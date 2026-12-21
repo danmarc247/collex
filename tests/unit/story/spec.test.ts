@@ -219,8 +219,8 @@ describe('spec: endings', () => {
   test('Obedient player is renewed', () => {
     for (const friction of [0, 14]) {
       const r = walk('chapter_16', { friction, compliance: 90 });
-      expect([...r.endings]).toEqual(['renewal']);
-      for (const t of r.terminals)
+      expect([...r.endings]).toEqual(['']);
+      for (const t of walk('chapter_16_sovereign_down', { friction, compliance: 90 }).terminals)
         expect(t.texts.some((x) => x.startsWith('CHAPTER SEVENTEEN') || x.startsWith('Season Two'))).toBe(
           true,
         );
@@ -232,10 +232,10 @@ describe('spec: endings', () => {
   test('Refusal endings gate on trust and the pen', () => {
     const at15 = (extra: Record<string, number | boolean>) =>
       [...walk('chapter_16', { friction: 15, ...extra }).endings].sort();
-    expect(at15({})).toEqual(['quiet', 'renewal']);
-    expect(at15({ trust_merchant: 5 })).toEqual(['quiet', 'renewal']); // total 13
-    expect(at15({ trust_merchant: 6 })).toEqual(['courtesy', 'quiet', 'renewal']); // total 14
-    expect(at15({ trust_merchant: 6, has_pen: true })).toEqual(['audit', 'courtesy', 'quiet', 'renewal']);
+    expect(at15({})).toEqual(['', 'quiet']);
+    expect(at15({ trust_merchant: 5 })).toEqual(['', 'quiet']); // total 13
+    expect(at15({ trust_merchant: 6 })).toEqual(['', 'courtesy', 'quiet']); // total 14
+    expect(at15({ trust_merchant: 6, has_pen: true })).toEqual(['', 'audit', 'courtesy', 'quiet']);
   });
 
   test('All refusals converge on the Collapse', () => {
@@ -248,7 +248,7 @@ describe('spec: endings', () => {
       has_umbrella: true,
       knowledge: 95,
     });
-    const refusals = r.terminals.filter((t) => t.ending !== 'renewal');
+    const refusals = r.terminals.filter((t) => t.ending !== '');
     expect(new Set(refusals.map((t) => t.ending))).toEqual(new Set(['quiet', 'courtesy', 'audit']));
     for (const t of refusals) {
       expect(t.texts.at(-1)).toBe('>');
@@ -259,7 +259,7 @@ describe('spec: endings', () => {
   });
 
   test('Renewal has no Collapse', () => {
-    const r = walk('chapter_16', rich);
+    const r = walk('chapter_16_sovereign_down', rich);
     const renewals = r.terminals.filter((t) => t.ending === 'renewal');
     expect(renewals.length).toBeGreaterThan(0);
     for (const t of renewals) {

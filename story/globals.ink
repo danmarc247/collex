@@ -49,31 +49,17 @@ VAR trades_gaffer = 0
 VAR trades_supervisor = 0
 VAR trades_dubbing = 0
 VAR trades_proptable = 0
-VAR vend_pulls = 0
 VAR vend_bricks = 0
 
 // Choice and realization flags across the 5 Sectors.
-VAR told_coffee_truth = false
-VAR took_the_can = false
 VAR kept_receipt = false
-VAR asked_about_k03 = false
-VAR fell_on_cue = false
 VAR refused_to_fall = false
 VAR heard_laugh = false
 VAR has_pen = false
 VAR burned_pages = false
 VAR signed_renewal = false
-VAR opened_umbrella = false
 VAR has_umbrella = false
-VAR umbrella_promised = false
 VAR heard_standing_order = false
-VAR took_licorice = false
-VAR noticed_serials = false
-VAR noticed_architecture = false
-VAR confronted_memory = false
-VAR challenged_telemetry = false
-VAR refused_premise = false
-VAR asked_about_ceiling = false
 VAR k03_hash_matched = false
 VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 
@@ -204,9 +190,6 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
     { trades_proptable % 4 == 0 && trust_proptable < 6:
         ~ trust_proptable += 1
     }
-}
-{ who == "vending":
-    ~ vend_pulls += 1
 }
 ~ return 0
 

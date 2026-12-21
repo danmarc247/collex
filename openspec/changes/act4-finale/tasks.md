@@ -10,6 +10,7 @@
 - [ ] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/tuning.ts`
 - [ ] 2.3 Silence trigger: 480 steps without an attack while allowed; `story/act4.ink` one knot jump to `ch16_silence`; test with friction 14 and 15
 - [ ] 2.4 Hand over from the Ensemble to the final boss of `sector5-enemies-and-finale-boss` and from its core countdown to the ending; test both endings (depends on tasks 2.1 and 2.3 of that change)
+- [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`); the wording awaits the owner
 - [ ] 2.5 The notice that refusing skips the Pale Sovereign and its rewards: at the pivot, after 180 steps without an attack with a countdown, during Silence and at the last words; test each scenario
 - [ ] 2.6 Free roam fight against the Pale Sovereign: gate, start in the Sovereign phase, no refusal or ending, first-defeat rewards once per character, exit after the defeat; test each scenario
 
