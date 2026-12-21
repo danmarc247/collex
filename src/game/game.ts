@@ -883,6 +883,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const l of lines ?? []) sync.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
+    storyEnding: () => modules.narrator?.ending?.() ?? '',
     onPlayAudio: (sound) => audio?.ui(sound),
     onCycleProvingMode: () => {
       const idx = PROVING_MODES.indexOf(activeProvingMode);

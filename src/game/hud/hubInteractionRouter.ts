@@ -17,6 +17,7 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import {
@@ -98,6 +99,8 @@ export interface PendingOperatorFallback {
   readonly station: StationKind;
   readonly activity: ExtendedStationActivityInput;
   readonly fromShortcut: boolean;
+  /** Opens the station's own panel instead of `activity`. */
+  readonly ownPanel?: boolean;
 }
 
 export interface HubInteractionRouterDeps {
@@ -126,6 +129,8 @@ export interface HubInteractionRouterDeps {
   readonly narrator?: Narrator | null;
   readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
+  /** Reached story ending, empty while the story runs; opens the closing talks in every outpost. */
+  readonly storyEnding?: () => string;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
   readonly onCycleProvingMode?: () => void;
   readonly onScripChanged?: (currencies: Currencies) => void;
@@ -487,16 +492,24 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
-    const handlesRouter =
+    const ending = deps.storyEnding?.() ?? '';
+    const isRouted =
       isHubActive() &&
       (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));
-    if (handlesRouter) {
+    if (isRouted || (isHubActive() && isStoryOver(ending))) {
       syncClearedZonesFromRun();
+      // Stations that talk only because the story is over keep the panel they always had.
+      const ownPanel = !isRouted;
+      const openNext = (activity: ExtendedStationActivityInput): void => {
+        if (ownPanel) openStationPanel(station, openedByShortcut);
+        else openActivity(activity, openedByShortcut, station);
+      };
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
         deaths: sim.world.get(Run)?.deaths ?? 0,
         hubDepth,
+        ending,
       });
       if (resolution.mode === 'dialogue') {
         const beatId = resolution.beat?.id ?? resolution.beatId;
@@ -514,11 +527,12 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
                 : fallbackStation,
             activity: resolution.fallbackActivity,
             fromShortcut: openedByShortcut,
+            ...(ownPanel && { station, ownPanel }),
           };
           deps.onPlayAudio?.('open');
         } else {
           pendingFallback = null;
-          openActivity(resolution.fallbackActivity, openedByShortcut, station);
+          openNext(resolution.fallbackActivity);
         }
         return;
       }
@@ -536,7 +550,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         }
       }
       pendingFallback = null;
-      openActivity(resolution.activity, openedByShortcut, station);
+      openNext(resolution.activity);
       return;
     }
 
@@ -584,7 +598,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const next = pendingFallback;
     pendingFallback = null;
     if (isHubActive()) {
-      openActivity(next.activity, next.fromShortcut, next.station);
+      if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
+      else openActivity(next.activity, next.fromShortcut, next.station);
     }
   };
 
