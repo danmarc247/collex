@@ -1,7 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: The finale is the final map of Sector 5
-The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser Plenum), the extra map after the three zones of Sector 5. Its entry SHALL be the gate of Outpost V (`hub_collapse`), open when `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` are cleared, the character level is 30, chapter 15 is told and knowledge is 90 or more. In free roam it SHALL always be open. While it is closed, the gate SHALL name what is missing. No Sector 4 zone and no Stacks floor SHALL lead to it or start chapter 16. The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it.
+The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser Plenum), the extra map after the three zones of Sector 5. No Sector 4 zone and no Stacks floor SHALL lead to it or start chapter 16.
+
+#### Scenario: No finale elsewhere
+- **WHEN** all these conditions hold and the player takes the exit of a Stacks floor at depth 10 or clears the last zone of Sector 4
+- **THEN** the zone `wet_room_finale` does not load and chapter 16 does not start
+
+### Requirement: The gate of the finale
+The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), open when `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` are cleared, the character level is 30, chapter 15 is told and knowledge is 90 or more. In free roam it SHALL always be open. While it is closed, the gate SHALL name what is missing.
 
 #### Scenario: Due
 - **WHEN** a level 30 character with the three Sector 5 zones cleared, chapter 15 told and knowledge 90 uses the gate of Outpost V
@@ -11,12 +18,8 @@ The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser
 - **WHEN** the same gate is used at level 29, or with `synaptic_cortex` uncleared, or with chapter 15 untold, or with knowledge 89
 - **THEN** no travel starts and the gate names the missing condition
 
-#### Scenario: No finale elsewhere
-- **WHEN** all these conditions hold and the player takes the exit of a Stacks floor at depth 10 or clears the last zone of Sector 4
-- **THEN** the zone `wet_room_finale` does not load and chapter 16 does not start
-
 ### Requirement: Stage layout
-The final map SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it. It SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
@@ -82,7 +85,12 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 ### Requirement: The final boss
 The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
 
-The open core asks "Was it enough?" and the player SHALL be able to answer both ways. An attack SHALL finish the Pale Sovereign, except in the first 60 steps, when a swing may already be under way. No attack for the whole 300 steps SHALL start Silence when refusal is allowed, and SHALL finish the Pale Sovereign when it is not. An attack before step 480 of that Silence SHALL also finish it. A finish in the story SHALL give the ending `renewal`. Damage of any kind that would kill the Pale Sovereign SHALL open the core instead, burning and poison included. While the core is open the Pale Sovereign SHALL NOT attack, move or call others, so standing still is a fair answer.
+#### Scenario: The arbitrator does not fight
+- **WHEN** the Sovereign phase runs
+- **THEN** Anselm Tern makes no attack and cannot be damaged
+
+### Requirement: The open core
+Damage of any kind that would kill the Pale Sovereign SHALL open its core instead. The open core asks "Was it enough?" and the player SHALL be able to answer both ways: an attack SHALL finish it, no attack for the whole 300 steps SHALL start Silence when refusal is allowed. While the core is open the Pale Sovereign SHALL NOT attack, move or call others. A finish in the story SHALL give the ending `renewal`.
 
 #### Scenario: Boss defeated
 - **WHEN** the core is open for more than 60 steps and the player attacks
@@ -112,17 +120,14 @@ The open core asks "Was it enough?" and the player SHALL be able to answer both 
 - **WHEN** friction is 14 and the core countdown ends without an attack
 - **THEN** the Pale Sovereign is defeated and the ending is `renewal`
 
-#### Scenario: The arbitrator does not fight
-- **WHEN** the Sovereign phase runs
-- **THEN** Anselm Tern makes no attack and cannot be damaged
+#### Reference: Answers at the open core
+- An attack in the first 60 steps does not count: a swing may already be under way.
+- When refusal is not allowed, the end of the 300 steps finishes the Pale Sovereign.
+- An attack before step 480 of the Silence that followed also finishes it.
+- Burning and poison open the core like a blow does.
 
 ### Requirement: The cost of refusing is unmistakable
-Refusing SHALL skip the final boss and its rewards, and the player SHALL be told so in plain words before it can happen. The notice SHALL read "REFUSE TO FIGHT: this ending skips the Pale Sovereign and you will not get its rewards. Your character and save are kept. You can come back and fight it in free roam." It SHALL be plain interface text, not spoken by a character, not hidden in a tooltip, not carried by colour alone, and exempt from interface decay. It SHALL be shown:
-
-- at the pivot, directly under "Do not swing", before the player chooses;
-- during the Ensemble and Sovereign phases, while refusal is allowed, from 180 steps without an attack, with the seconds left until Silence and the words "Attack to keep fighting";
-- during the whole core countdown, while refusal is allowed, with the seconds left and the words "Attack to finish it";
-- during the whole of Silence and beside the last-words choice. Until step 480 of Silence it SHALL also say "Attack to keep fighting", or "Attack to finish it" when the core is open.
+Refusing SHALL skip the final boss and its rewards, and the player SHALL be told so in plain words before it can happen. The notice SHALL be plain interface text, not spoken by a character, not hidden in a tooltip, not carried by colour alone, and exempt from interface decay. Its text and moments SHALL be those of the reference below.
 
 #### Scenario: Told at the pivot
 - **WHEN** the pivot offers "Do not swing"
@@ -144,8 +149,18 @@ Refusing SHALL skip the final boss and its rewards, and the player SHALL be told
 - **WHEN** the last-words choice is shown
 - **THEN** the notice is still visible, without "Attack to keep fighting"
 
+#### Reference: The notice
+Text: "REFUSE TO FIGHT: this ending skips the Pale Sovereign and you will not get its rewards. Your character and save are kept. You can come back and fight it in free roam."
+
+It is shown:
+
+- at the pivot, directly under "Do not swing", before the player chooses;
+- during the Ensemble and Sovereign phases, while refusal is allowed, from 180 steps without an attack, with the seconds left until Silence and the words "Attack to keep fighting";
+- during the whole core countdown, while refusal is allowed, with the seconds left and the words "Attack to finish it";
+- during the whole of Silence and beside the last-words choice. Until step 480 of Silence it SHALL also say "Attack to keep fighting", or "Attack to finish it" when the core is open.
+
 ### Requirement: The silence trigger
-When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. It SHALL carry on from the Ensemble into the Sovereign phase. The open core has its own 300-step window instead (requirement "The final boss"). With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
+When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase, or when the player chooses "Do not swing" at the pivot. Any attack action SHALL reset the counter. It SHALL carry on from the Ensemble into the Sovereign phase. With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
 
 #### Scenario: Eight seconds
 - **WHEN** friction is 15, the Ensemble is running and no attack is made for 480 steps
@@ -159,16 +174,31 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **WHEN** friction is 14 and the player stands still for 2000 steps during the Ensemble
 - **THEN** Silence never starts
 
-### Requirement: Silence beats and last words
-During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL hold, and the beats SHALL run at these steps from the start of Silence: 0 warning chimes stutter, 240 a thin radio ping, 360 the last emitter whine ends, 480 the water is still and the paint decals hover. At step 480 the last-words choice SHALL appear with the gates of the story spec. An attack action before step 480 SHALL end Silence and return to the phase it came from (or finish the Pale Sovereign if its core is open). The last-words knot SHALL be visited only at step 480, when nothing cancels the refusal any more, because the story plays it once. A Silence chosen at the pivot is told by the conversation itself and cannot be broken.
+#### Reference: What the counter leaves out
+- Steps spent in Address or Pivot.
+- The open core, which has its own window of 300 steps (requirement "The open core").
 
-#### Scenario: Choice appears at 480
-- **WHEN** Silence has run 479 steps
-- **THEN** no choice is shown; at 480 the choice is shown
+### Requirement: Silence beats
+During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL hold, and the beats SHALL run at the steps of the reference below. An attack action before step 480 SHALL end Silence and return to the phase it came from, or finish the Pale Sovereign if its core is open. A Silence chosen at the pivot is told by the conversation itself and SHALL NOT be broken by an attack.
 
 #### Scenario: Attack breaks it
 - **WHEN** Silence started in the Ensemble and the player attacks at step 200 of it
 - **THEN** the phase is Ensemble, the enemies act again and the silence counter restarts at 0
+
+#### Reference: Beats, in steps from the start of Silence
+| Step | What happens |
+|---|---|
+| 0 | the warning chimes stutter |
+| 240 | a thin radio ping |
+| 360 | the last emitter whine ends |
+| 480 | the water is still and the paint decals hover |
+
+### Requirement: Last words
+At step 480 of a Silence the last-words choice SHALL appear with the gates of the story spec. The last-words knot SHALL be visited only then, when nothing cancels the refusal any more, because the story plays it once.
+
+#### Scenario: Choice appears at 480
+- **WHEN** Silence has run 479 steps
+- **THEN** no choice is shown; at 480 the choice is shown
 
 #### Scenario: A second Silence
 - **WHEN** an attack broke one Silence and the player then stands still again
@@ -194,15 +224,11 @@ After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to
 - **THEN** the Collapse phase is `running` on the first frame
 
 ### Requirement: Fighting the Pale Sovereign in free roam
-In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after a refusal as well as after `renewal`, as often as the player likes. Such a visit SHALL start directly with the Sovereign phase: no conversation, no operatives, no refusal by standing still, no ending, no Collapse and no chapter 16 or 17. The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. Later defeats SHALL use normal boss loot. After a defeat the exit to Outpost V SHALL open.
+In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after a refusal as well as after `renewal`, as often as the player likes. Such a visit SHALL start directly with the Sovereign phase: no conversation, no operatives, no refusal by standing still, no ending, no Collapse and no chapter 16 or 17. After a defeat the exit to Outpost V SHALL open.
 
 #### Scenario: Return after a refusal
 - **WHEN** a character that refused enters `wet_room_finale` in free roam and defeats the Pale Sovereign
 - **THEN** it gets the full first-defeat rewards, the boss is recorded as defeated, the exit opens, and no ending or Collapse starts
-
-#### Scenario: Repeat fight
-- **WHEN** a character that has already defeated the Pale Sovereign defeats it again
-- **THEN** the drops follow normal boss loot and no first-defeat reward is given
 
 #### Scenario: Standing still in free roam
 - **WHEN** the player stands still for 2000 steps in a free roam fight at friction 100
@@ -212,8 +238,15 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 - **WHEN** a character with the ending `quiet` defeats the Pale Sovereign in free roam
 - **THEN** `endings` is unchanged
 
+### Requirement: First-defeat rewards
+The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. Later defeats SHALL use normal boss loot.
+
+#### Scenario: Repeat fight
+- **WHEN** a character that has already defeated the Pale Sovereign defeats it again
+- **THEN** the drops follow normal boss loot and no first-defeat reward is given
+
 ### Requirement: Save state after the ending
-No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE. Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
 
 #### Scenario: Refusal keeps the character
 - **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
@@ -223,18 +256,21 @@ No ending SHALL delete or reset a save. When a refusal ending starts the Collaps
 - **WHEN** the page is reloaded 30 s into the Collapse
 - **THEN** the title offers CONTINUE, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
 
-#### Scenario: Refusal is not a boss kill
-- **WHEN** a character continues after a refusal
-- **THEN** the Pale Sovereign is not recorded as defeated and none of its rewards are in the bag
-
 #### Scenario: Second ending
 - **WHEN** a later run ends with `audit` after an earlier `quiet`
 - **THEN** `endings` holds both, in order of first reach, without duplicates
 
-#### Scenario: Renewal keeps the save
-- **WHEN** the ending is `renewal` and the player reloads after chapter 17
-- **THEN** the run save loads and free roam is unlocked
-
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`
 - **THEN** no save or `endings` entry is written
+
+### Requirement: What an ending unlocks
+Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+
+#### Scenario: Refusal is not a boss kill
+- **WHEN** a character continues after a refusal
+- **THEN** the Pale Sovereign is not recorded as defeated and none of its rewards are in the bag
+
+#### Scenario: Renewal keeps the save
+- **WHEN** the ending is `renewal` and the player reloads after chapter 17
+- **THEN** the run save loads and free roam is unlocked
