@@ -49,6 +49,8 @@ export interface Settings {
   /** Master mute toggle: silences output while preserving slider levels. */
   muted: boolean;
   reducedMotion: boolean;
+  /** Photosensitive safety: lights dim slowly, no screen flash, no glitch transition. */
+  reduceFlashing: boolean;
   subtitles: boolean;
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
@@ -227,6 +229,7 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.7,
   muted: false,
   reducedMotion: false,
+  reduceFlashing: false,
   subtitles: true,
   combatText: true,
   enemyNameplates: true,

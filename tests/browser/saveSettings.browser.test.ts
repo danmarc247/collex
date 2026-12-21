@@ -45,25 +45,47 @@ describe('settings', () => {
 
   test('invalid stored settings fall back to the defaults: master 3, or an unknown quality', async () => {
     await set(SETTINGS_KEY, { ...DEFAULT_SETTINGS, master: 3 });
-    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+    expect(await loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      reducedMotion: osReduced(),
+      reduceFlashing: osReduced(),
+    });
     await set(SETTINGS_KEY, { ...DEFAULT_SETTINGS, quality: 'extreme' });
-    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+    expect(await loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      reducedMotion: osReduced(),
+      reduceFlashing: osReduced(),
+    });
   });
 
-  test('nothing stored and the OS prefers reduced motion: reducedMotion is true, the rest are defaults', async () => {
+  test('nothing stored and the OS prefers reduced motion: reducedMotion and reduceFlashing are true, the rest are defaults', async () => {
     const spy = vi
       .spyOn(window, 'matchMedia')
       .mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList);
     try {
-      expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: true });
+      expect(await loadSettings()).toEqual({
+        ...DEFAULT_SETTINGS,
+        reducedMotion: true,
+        reduceFlashing: true,
+      });
     } finally {
       spy.mockRestore();
     }
   });
 
+  test('settings stored before Reduce flashing existed take the OS preference and keep the rest', async () => {
+    const { reduceFlashing: _, ...old } = { ...DEFAULT_SETTINGS, master: 0.5 };
+    await set(SETTINGS_KEY, old);
+    expect(await loadSettings()).toEqual({ ...old, reduceFlashing: osReduced() });
+  });
+
   test('blocked storage: reads return the defaults and writes are ignored without throwing', async () => {
     vi.mocked(idb.get).mockRejectedValueOnce(new Error('blocked'));
-    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: osReduced() });
+    expect(await loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      reducedMotion: osReduced(),
+      reduceFlashing: osReduced(),
+    });
     await expect(storeSettings(DEFAULT_SETTINGS)).resolves.toBeUndefined();
   });
 });

@@ -1334,7 +1334,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
           frame.time,
         );
       }
-      fx.setReducedMotion(ctx.reducedMotion);
+      fx.setReducedMotion(ctx.reducedMotion, ctx.reduceFlashing);
       fx.setBossArchetype(BOSS_DEATH_ARCHETYPE_BY_MODEL[activeBossSpec.id] ?? 'ochre_sovereign');
       fx.onEvents(events, frame.time, lookup);
       fx.syncLiveBossState(s, frame.time);

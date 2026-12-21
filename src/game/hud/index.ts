@@ -51,7 +51,7 @@ import type { Part } from './part';
 import { createPrologueBanner } from './prologueBanner';
 import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
-import { screenMotionStyle } from './screenMotion';
+import { CALM_SCREEN_MOTION, screenMotionStyle } from './screenMotion';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings, type OptionsTabDefinition } from './settings';
 import type { SkillBarViewModel } from './skillBar';
@@ -807,7 +807,7 @@ export function createHud(
     setAttr(el, 'data-reduced-motion', s.settings.reducedMotion ? 'true' : 'false');
     applyReducedMotionAttr(s.settings.reducedMotion);
     setAttr(el, 'data-screen-motion', isReducedMotion(el) ? 'off' : 'on');
-    setAttr(el, 'data-screen-style', motionStyle);
+    setAttr(el, 'data-screen-style', s.settings.reduceFlashing ? CALM_SCREEN_MOTION : motionStyle);
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
     syncOverlayAttributes(overlay.state);
 

@@ -119,6 +119,7 @@ export const STR = {
     ambience: 'Ambience volume',
     muted: 'Mute all audio',
     reducedMotion: 'Reduced motion',
+    reduceFlashing: 'Reduce flashing',
     subtitles: 'Subtitles',
     combatText: 'Damage numbers & 3D event text',
     enemyNameplates: 'ENEMY NAMEPLATES (LEVEL & BARS)',

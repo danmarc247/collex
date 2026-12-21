@@ -44,6 +44,8 @@ export interface OrbitalTransitionPlayOptions {
 export interface OrbitalTransitionOverlay {
   readonly el: HTMLElement;
   play(opts?: OrbitalTransitionPlayOptions): void;
+  /** Off with *Reduce flashing*: only the plain fade of the picture remains. Stops a running one. */
+  setEnabled(enabled: boolean): void;
   isPlaying(): boolean;
   lastVariantId(): OrbitalGlitchVariantId | undefined;
   stop(): void;
@@ -406,6 +408,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     return {
       el: null as unknown as HTMLElement,
       play() {},
+      setEnabled() {},
       isPlaying: () => false,
       lastVariantId: () => undefined,
       stop() {},
@@ -544,9 +547,15 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     }
   };
 
+  let enabled = true;
+  const setEnabled = (on: boolean) => {
+    enabled = on;
+    if (!on) stop();
+  };
+
   const play = (opts?: OrbitalTransitionPlayOptions) => {
     if (disposed) return;
-    if (shouldSkipTransition(mountTarget) || shouldSkipTransition(el)) {
+    if (!enabled || shouldSkipTransition(mountTarget) || shouldSkipTransition(el)) {
       stop();
       return;
     }
@@ -619,6 +628,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     play,
     isPlaying: () => playing,
     lastVariantId: () => lastId,
+    setEnabled,
     stop,
     dispose,
   };

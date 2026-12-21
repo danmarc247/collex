@@ -5,7 +5,7 @@
  */
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
-import { flickerLevel, flickerStruck } from '../flicker';
+import { calmFlickerLevel, flickerLevel, flickerStruck } from '../flicker';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';
 import {
@@ -948,13 +948,13 @@ export class AudioEngineCore implements AudioEngine {
       const dz = light.z - listener.z;
       const d = Math.hypot(dx, dz);
       const att = attenuation(d, 2, T.lightRadius);
-      const level = flickerLevel(light.flicker, v.light, tick);
+      const level = (listener.reduceFlashing ? calmFlickerLevel : flickerLevel)(light.flicker, v.light, tick);
       const transient = Math.min(1, Math.abs(level - v.prev) * 2);
       v.prev = level;
       v.buzz.gain.setTargetAtTime(hum.level * att * level, now, 0.006);
       v.crackle.gain.setTargetAtTime(att * (hum.crackle * transient + hum.bed), now, 0.004);
       v.pan.pan.setTargetAtTime(panFor(dx, dz, listener.azimuth), now, 0.05);
-      if (d < 14 && tick !== this.lastLightTick) {
+      if (d < 14 && tick !== this.lastLightTick && !listener.reduceFlashing) {
         for (let t = from; t <= tick && tinks < 2; t++) {
           if (
             flickerStruck(light.flicker, v.light, t) &&

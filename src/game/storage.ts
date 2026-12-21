@@ -35,6 +35,8 @@ export const SettingsSchema = z.object({
   music: z.number().min(0).max(1).default(DEFAULT_SETTINGS.music),
   muted: z.boolean().default(DEFAULT_SETTINGS.muted),
   reducedMotion: z.boolean().default(DEFAULT_SETTINGS.reducedMotion),
+  /** Missing in settings from before this option: then the OS preference decides, as on a first start. */
+  reduceFlashing: z.boolean().optional(),
   subtitles: z.boolean().default(DEFAULT_SETTINGS.subtitles),
   combatText: z.boolean().default(DEFAULT_SETTINGS.combatText),
   enemyNameplates: z.boolean().default(DEFAULT_SETTINGS.enemyNameplates),
@@ -53,12 +55,15 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function osPrefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+}
+
 function defaultSettingsForEnv(): Settings {
-  const reduced =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false;
-  return { ...DEFAULT_SETTINGS, reducedMotion: reduced };
+  const reduced = osPrefersReducedMotion();
+  return { ...DEFAULT_SETTINGS, reducedMotion: reduced, reduceFlashing: reduced };
 }
 
 function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
@@ -70,6 +75,7 @@ function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings
     music: data.music,
     muted: data.muted,
     reducedMotion: data.reducedMotion,
+    reduceFlashing: data.reduceFlashing ?? osPrefersReducedMotion(),
     subtitles: data.subtitles,
     combatText: data.combatText,
     enemyNameplates: data.enemyNameplates,

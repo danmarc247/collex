@@ -257,6 +257,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const makeCheck = (
     key:
       | 'reducedMotion'
+      | 'reduceFlashing'
       | 'subtitles'
       | 'combatText'
       | 'enemyNameplates'
@@ -444,6 +445,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     makeCheck('compactHud', STR.settings.compactHud),
     makeCheck('hudAutoFade', STR.settings.hudAutoFade),
     makeCheck('reducedMotion', STR.settings.reducedMotion),
+    makeCheck('reduceFlashing', STR.settings.reduceFlashing),
   );
   mountTabInternal('display', STR.settings.tabs.display, 10, displayGroup);
 
@@ -622,6 +624,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       setText(outputs.minimapOpacity as HTMLElement, `${Math.round(mmVal * 100)}%`);
 
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
+      (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
       (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
       (inputs.combatText as HTMLInputElement).checked = v.combatText;
       (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;

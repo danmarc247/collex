@@ -14,7 +14,7 @@
  *    per-frame allocations in `syncDiorama()`.
  */
 import * as THREE from 'three/webgpu';
-import { type Flicker, flickerLevel } from '../../../engine/flicker';
+import { calmFlickerLevel, type Flicker, flickerLevel } from '../../../engine/flicker';
 import {
   createTerminalHologramMaterial,
   type TerminalHologramMaterial,
@@ -219,7 +219,7 @@ export interface HubLandmarksRig {
   readonly dioramaBossCoreMesh: THREE.Mesh;
   readonly skylightRainMesh: THREE.InstancedMesh;
   readonly steamVentsMesh: THREE.InstancedMesh;
-  syncDiorama(wingsCleared: number, bossDefeated: boolean, dtS: number): void;
+  syncDiorama(wingsCleared: number, bossDefeated: boolean, dtS: number, reduceFlashing?: boolean): void;
   dispose(): void;
   drawCallEstimate(): number;
 }
@@ -730,7 +730,12 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
   let lastBossDefeated: boolean | null = null;
   let disposed = false;
 
-  const syncDiorama = (wingsCleared: number, bossDefeated: boolean, dtS: number): void => {
+  const syncDiorama = (
+    wingsCleared: number,
+    bossDefeated: boolean,
+    dtS: number,
+    reduceFlashing = false,
+  ): void => {
     if (disposed) return;
 
     const dt = sanitizeDt(dtS);
@@ -771,9 +776,10 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
 
     // Update overhead industrial fluorescent tube flicker in-place via `flickerLevel`
     const tick = Math.floor(elapsedS * 60);
+    const levelOf = reduceFlashing ? calmFlickerLevel : flickerLevel;
     for (let i = 0; i < lightboxCount; i++) {
       const kind = lightboxFlickers[i] ?? 'steady';
-      tubeFlickerAttr.setX(i, flickerLevel(kind, i, tick));
+      tubeFlickerAttr.setX(i, levelOf(kind, i, tick));
     }
     tubeFlickerAttr.needsUpdate = true;
 
