@@ -43,6 +43,15 @@ export const CAMERA = {
 
 export type CameraName = 'hero' | 'top' | 'low' | 'play';
 
+export interface CameraFocusOverride {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly azimuth: number;
+  readonly pitch: number;
+  readonly distance: number;
+}
+
 export interface CameraRigOptions {
   /** Optional canvas/DOM element bound to camera-controls pointer/wheel listeners. */
   domElement?: HTMLElement;
@@ -74,6 +83,8 @@ export interface CameraRig {
   ): void;
   /** Fixed views for the reference gallery; 'play' returns to the follow camera. */
   setNamed(name: CameraName, focus: { x: number; z: number }): void;
+  /** Smoothly focuses/tilts onto a world-space target (e.g. Compliance Terminal), or restores gameplay framing when null. */
+  setFocusOverride(override: CameraFocusOverride | null): void;
   /** Ground point (y = 0) under a pointer position in normalized device coordinates. */
   groundPoint(ndcX: number, ndcY: number, out: { x: number; z: number }): boolean;
   /** Unit vectors on the ground for "screen up" and "screen right". */
@@ -107,6 +118,9 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
   let fixed = false;
   let flybyT = 0;
   let flybyBaseAz = CAMERA.azimuth;
+  let lookAtY: number = CAMERA.lookAtY;
+  let focusOverride: CameraFocusOverride | null = null;
+  let savedGameplayCam: { azimuth: number; pitch: number; goalDistance: number } | null = null;
   const center = new THREE.Vector3();
   const posScratch = new THREE.Vector3();
   const targetScratch = new THREE.Vector3();
@@ -127,7 +141,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     if (shakeX !== 0 || shakeZ !== 0) {
       camera.position.set(px + shakeX, py, pz + shakeZ);
     }
-    camera.lookAt(center.x + shakeX, CAMERA.lookAtY, center.z + shakeZ);
+    camera.lookAt(center.x + shakeX, lookAtY, center.z + shakeZ);
     camera.updateMatrixWorld();
   };
   place(0, 0, 0);
@@ -192,27 +206,65 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
         return;
       }
       let tx = focus.x;
+      let ty: number = CAMERA.lookAtY;
       let tz = focus.z;
-      if (aim && !fixed) {
+      let targetAz = azimuth;
+      let targetPitch = pitch;
+      let targetDist = goalDistance;
+      if (focusOverride && !fixed) {
+        tx = focusOverride.x;
+        ty = focusOverride.y;
+        tz = focusOverride.z;
+        targetAz = focusOverride.azimuth;
+        targetPitch = focusOverride.pitch;
+        targetDist = focusOverride.distance;
+      } else if (aim && !fixed) {
         tx += THREE.MathUtils.clamp(aim.x - focus.x, -12, 12) * CAMERA.aimLead;
         tz += THREE.MathUtils.clamp(aim.z - focus.z, -12, 12) * CAMERA.aimLead;
       }
       if (engineRig.testMode) {
         flybyT = 0;
         center.set(tx, 0, tz);
-        distance = goalDistance;
+        lookAtY = ty;
+        azimuth = targetAz;
+        pitch = targetPitch;
+        distance = targetDist;
       } else {
-        const k = 1 - Math.exp(-dt / CAMERA.smoothTime);
+        const k = 1 - Math.exp(-safeDt / CAMERA.smoothTime);
         center.x += (tx - center.x) * k;
         center.z += (tz - center.z) * k;
-        distance += (goalDistance - distance) * (1 - Math.exp(-dt / CAMERA.zoomSmoothTime));
+        lookAtY += (ty - lookAtY) * k;
+        // Shortest-arc azimuth interpolation
+        const dAz = Math.atan2(Math.sin(targetAz - azimuth), Math.cos(targetAz - azimuth));
+        azimuth += dAz * k;
+        pitch += (targetPitch - pitch) * k;
+        distance += (targetDist - distance) * (1 - Math.exp(-safeDt / CAMERA.zoomSmoothTime));
       }
       shake = Math.max(0, shake - CAMERA.shakeDecay * dt * shake - dt * 0.4);
       const s = shake * shake * CAMERA.shakeMetres;
       place(Math.sin(time * 61.3) * s, Math.cos(time * 47.9) * s, engineRig.testMode ? 0 : safeDt);
     },
+    setFocusOverride(override) {
+      if (override) {
+        if (!focusOverride) {
+          savedGameplayCam = { azimuth, pitch, goalDistance };
+        }
+        focusOverride = override;
+      } else if (focusOverride) {
+        focusOverride = null;
+        if (savedGameplayCam) {
+          azimuth = savedGameplayCam.azimuth;
+          pitch = savedGameplayCam.pitch;
+          goalDistance = savedGameplayCam.goalDistance;
+          savedGameplayCam = null;
+        }
+      }
+    },
     setNamed(name, focus) {
       flybyT = 0;
+      focusOverride = null;
+      savedGameplayCam = null;
+      lookAtY = CAMERA.lookAtY;
       if (name === 'play') {
         fixed = false;
         azimuth = CAMERA.azimuth;

@@ -98,7 +98,7 @@ export class TerminalPresentationController {
 
   constructor(initialModel: TerminalReadModel, options?: TerminalPresentationOptions) {
     this.readModel = initialModel;
-    this.narrativeExperimentEnabled = options?.narrativeExperimentEnabled ?? true;
+    this.narrativeExperimentEnabled = options?.narrativeExperimentEnabled ?? false;
     this.reducedMotion = options?.reducedMotion ?? false;
     this.interactPrompt = options?.interactPrompt ?? '[E / F] ACCESS COMPLIANCE TERMINAL';
     this.lastSig = signatureOf(

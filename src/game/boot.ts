@@ -41,6 +41,7 @@ const quality =
     ? qualityParam
     : null;
 const collapsePreview = params.get('collapse') === '1';
+const worldUiNarrative = params.get('worldUiNarrative') === '1';
 const exposeHooks = testMode || import.meta.env.DEV;
 
 const hooks: GameHooks = {
@@ -122,6 +123,7 @@ async function boot(): Promise<void> {
     modules,
     quality,
     collapsePreview,
+    worldUiNarrative,
     showFps: import.meta.env.DEV && !testMode,
   });
   activeGame = game;

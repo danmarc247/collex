@@ -70,7 +70,13 @@ describe('world-space UI: TerminalPresentationController', () => {
     expect(extremeSnap.readModel.entropy).toBe(90);
     expect(extremeSnap.readModel.compliance).toBe(41);
 
-    // Feature flag off hides narrative fragments without altering authoritative data
+    // Feature flag defaults to OFF and hides narrative fragments without altering authoritative data
+    const defaultCtrl = new TerminalPresentationController(makeModel({ entropy: 90 }));
+    expect(defaultCtrl.getSnapshot().narrativeExperimentEnabled).toBe(false);
+    expect(defaultCtrl.getSnapshot().narrativeFragment).toBeNull();
+    expect(defaultCtrl.getSnapshot().readModel.entropy).toBe(90);
+
+    // Turning flag off on an enabled controller hides fragments cleanly
     ctrl.setNarrativeExperimentEnabled(false);
     const disabledSnap = ctrl.getSnapshot();
     expect(disabledSnap.narrativeFragment).toBeNull();

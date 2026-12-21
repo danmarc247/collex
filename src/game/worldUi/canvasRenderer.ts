@@ -257,12 +257,12 @@ export function renderTerminalCanvas(
         ctx.fillText(`[${entry.tierLabel}]`, left + 125, y);
 
         ctx.fillStyle = theme.textPrimary;
-        ctx.fillText(`${entry.name} (LV ${entry.itemLevel})`, left + 295, y);
+        ctx.fillText(`${entry.name} (LV ${entry.itemLevel})`, left + 295, y, right - (left + 295) - 185);
 
         ctx.font = `500 18px ${theme.fontMono}`;
         ctx.fillStyle = theme.textMuted;
         ctx.textAlign = 'right';
-        ctx.fillText(entry.summary, right, y);
+        ctx.fillText(entry.summary, right, y, 175);
         ctx.textAlign = 'left';
         y += 42;
       }

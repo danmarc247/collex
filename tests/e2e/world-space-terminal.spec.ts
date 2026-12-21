@@ -57,5 +57,34 @@ test('Outpost-04 Compliance Terminal mounts on WebGL2 fallback, transitions to p
   expect(afterWalk.snap.backend).toBe('webgl2');
   expect(afterWalk.snap.drawCalls).toBeLessThanOrEqual(300);
   expect(afterWalk.snap.triangles).toBeLessThanOrEqual(500_000);
+
+  // Activate terminal via interact action (triggers camera zoom/tilt framing & input capture)
+  await page.evaluate(async () => {
+    window.__game?.setActions({ interact: true });
+    await window.__game?.frame();
+    window.__game?.setActions({ interact: false });
+    await window.__game?.frame();
+  });
+  const activeProbe = await page.evaluate(() => window.__game?.probe().worldTerminal);
+  expect(activeProbe?.state).toBe('active');
+  expect(activeProbe?.captured).toBe(true);
+  expect(activeProbe?.menu).toBe('root');
+
+  // Navigate keyboard-only to Equipment Register and disconnect with Escape
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.evaluate(async () => {
+    await window.__game?.frame();
+  });
+  const eqProbe = await page.evaluate(() => window.__game?.probe().worldTerminal);
+  expect(eqProbe?.menu).toBe('equipment_register');
+
+  await page.keyboard.press('Escape');
+  await page.evaluate(async () => {
+    await window.__game?.frame();
+  });
+  const disconnectedProbe = await page.evaluate(() => window.__game?.probe().worldTerminal);
+  expect(disconnectedProbe?.captured).toBe(false);
+  expect(disconnectedProbe?.state).toBe('proximity');
   expect(errors).toEqual([]);
 });

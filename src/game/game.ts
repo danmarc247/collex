@@ -127,6 +127,8 @@ export interface GameOptions {
   quality: TierName | null;
   /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
   collapsePreview?: boolean;
+  /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */
+  worldUiNarrative?: boolean;
   /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
   musicDriver?: MusicLoopDriver | null;
 }
@@ -643,6 +645,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (worldTerminal) {
       worldTerminal.dispose();
       worldTerminal = null;
+      rig.setFocusOverride(null);
     }
     sync.reset();
     views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
@@ -659,6 +662,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
             rotationY: -Math.PI * 0.25,
           },
         },
+        narrativeExperimentEnabled: opts.worldUiNarrative ?? false,
         reducedMotion: settings.reducedMotion,
         mirrorHost: opts.hudRoot,
         onUiSound: (cue) => {
@@ -748,6 +752,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (pending.length > 0) {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
+    }
+    if (a.interact && !openNearStation() && worldTerminal?.tryActivate()) {
+      a.interact = false;
     }
     step(sim, a);
     if (prologueActive && sim.prologue && !sim.prologue.prologueCompleted) {
@@ -1265,7 +1272,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     feedback(events);
 
     const playing = flow.state === 'playing';
-    rig.update(p, playing && !hud.capturesInput() ? aim : null, dt, time);
+    if (worldTerminal?.isCaptured()) {
+      const tp = worldTerminal.view.placement;
+      rig.setFocusOverride({
+        x: tp.x,
+        y: 1.65,
+        z: tp.z,
+        azimuth: tp.rotationY,
+        pitch: THREE.MathUtils.degToRad(20),
+        distance: 2.95,
+      });
+    } else {
+      rig.setFocusOverride(null);
+    }
+    rig.update(p, playing && !isUiCaptured() ? aim : null, dt, time);
     frameInfo.tick = t;
     frameInfo.alpha = alpha;
     frameInfo.time = time;

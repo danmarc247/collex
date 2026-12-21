@@ -53,7 +53,7 @@ export class TerminalInteractionController {
   constructor(sim: Sim | null | undefined, options?: TerminalInteractionOptions) {
     this.view = new ComplianceTerminalView(options?.viewOptions);
     this.presentation = new TerminalPresentationController(buildTerminalReadModel(sim), {
-      narrativeExperimentEnabled: options?.narrativeExperimentEnabled ?? true,
+      narrativeExperimentEnabled: options?.narrativeExperimentEnabled ?? false,
       reducedMotion: options?.reducedMotion ?? false,
     });
     this.onUiSound = options?.onUiSound;

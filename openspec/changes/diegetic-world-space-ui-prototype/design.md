@@ -70,7 +70,8 @@ src/game/worldUi/
    - Respects existing station interaction priority (`Run.nearStation === ''` takes precedence so existing NPC/station prompts are never hijacked).
    - Activation: `interact` action (`KeyF`/`KeyE`) while in proximity, or pointer click on the terminal screen mesh while within proximity.
    - While `active`: `isCaptured()` returns `true`. `src/game/game.ts` suppresses combat (`attack`, `dodge`, `skill1..4`, `stim`), movement (`moveX`, `moveZ`, `moveTo`), and `inventory` shortcuts, routing navigation keys (`ArrowUp`/`ArrowDown`/`KeyW`/`KeyS`, `Enter`/`Space`, `Escape`/`Backspace`) and screen-mesh UV pointer hover/click directly to the terminal controller.
-   - Least-disruptive camera policy: camera remains in the established top-down framing without jarring takeover (prototype baseline); optional close framing can be evaluated later after owner visual review.
+   - Owner-approved camera framing: activating the terminal engages `CameraRig.setFocusOverride(...)`, smoothly zooming and tilting toward the terminal screen (`distance = 2.95 m`, `pitch = 20°`, aligned to terminal facing) and restoring the exact prior gameplay `azimuth`, `pitch`, and `distance` on disconnect.
+   - Entropy narrative interference is gated behind a feature flag (`narrativeExperimentEnabled: false` by default, enabled via `?worldUiNarrative=1`).
    - Disconnection triggers: selecting `DISCONNECT`, pressing `Escape`, walking beyond disconnect radius, scene/level change, player death (`Run.flow === 'dead'`), or opening a mutually exclusive HUD overlay.
 
 ### Risks & Mitigations

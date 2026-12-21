@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
+import { createCameraRig } from '../../../src/game/camera';
 import { ComplianceTerminalView, TerminalInteractionController } from '../../../src/game/worldUi';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -68,6 +69,36 @@ describe('world-space UI: lifecycle, determinism, and scaling', () => {
         v.dispose();
         expect(v.isDisposed()).toBe(true);
       }
+    }
+  });
+
+  test('camera focus override zooms/tilts onto terminal and restores gameplay framing cleanly', () => {
+    const rig = createCameraRig(16 / 9, { testMode: true });
+    try {
+      rig.update({ x: 23, z: 17 }, null, 1 / 60, 0);
+      const basePos = rig.camera.position.clone();
+      const baseAz = rig.azimuth;
+
+      rig.setFocusOverride({
+        x: 27.8,
+        y: 1.65,
+        z: 14.4,
+        azimuth: -Math.PI * 0.25,
+        pitch: THREE.MathUtils.degToRad(20),
+        distance: 2.95,
+      });
+      rig.update({ x: 23, z: 17 }, null, 1 / 60, 0.1);
+      const focusedPos = rig.camera.position.clone();
+      expect(focusedPos.distanceTo(new THREE.Vector3(27.8, 1.65, 14.4))).toBeLessThan(3.5);
+      expect(focusedPos.distanceTo(basePos)).toBeGreaterThan(2);
+
+      // Clear override restores exact previous gameplay framing
+      rig.setFocusOverride(null);
+      rig.update({ x: 23, z: 17 }, null, 1 / 60, 0.2);
+      expect(rig.azimuth).toBeCloseTo(baseAz, 4);
+      expect(rig.camera.position.distanceTo(basePos)).toBeLessThan(0.01);
+    } finally {
+      rig.dispose();
     }
   });
 });
