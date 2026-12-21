@@ -27,7 +27,7 @@ import {
   isAct2PhaseWindowActive,
 } from '../enemies/act2FoundryRoster';
 import { Paint } from '../events';
-import { type EnemyKind, type Room, Surface } from '../level';
+import { type EnemyKind, type Room, roomAt, roomInMetres, Surface } from '../level';
 import { cellAt, lineOfSight } from '../nav';
 import {
   Body,
@@ -588,15 +588,6 @@ function inertiaProfileFor(kind: EnemyKind, radius: number): EnemyInertiaProfile
   return { ...base, radius };
 }
 
-function findEnclosingRoom(rooms: readonly Room[], x: number, z: number): Room | null {
-  for (const room of rooms) {
-    if (x >= room.x && x < room.x + room.w && z >= room.y && z < room.y + room.h) {
-      return room;
-    }
-  }
-  return null;
-}
-
 function roamingHeadingToFacing(heading: number): number {
   return Math.atan2(Math.cos(heading), Math.sin(heading));
 }
@@ -611,10 +602,9 @@ function isWalkableCell(sim: SimInternal, x: number, z: number): boolean {
 }
 
 function buildCorridorWaypoints(sim: SimInternal, room: Room, pos: Vec2XZ): Vec2XZ[] | null {
-  const cx = room.x + room.w * 0.5;
-  const cz = room.y + room.h * 0.5;
-  const horizontal = room.w >= room.h;
-  const halfSpan = Math.max(2.5, Math.min(6.0, (horizontal ? room.w : room.h) * 0.4));
+  const { x: cx, z: cz, w, h } = roomInMetres(room);
+  const horizontal = w >= h;
+  const halfSpan = Math.max(2.5, Math.min(6.0, (horizontal ? w : h) * 0.4));
   const a: Vec2XZ = horizontal ? { x: cx - halfSpan, z: cz } : { x: cx, z: cz - halfSpan };
   const b: Vec2XZ = horizontal ? { x: cx + halfSpan, z: cz } : { x: cx, z: cz + halfSpan };
   const start = sim.level.start;
@@ -648,7 +638,7 @@ function ensureRoamingEntry(
 
   const start = sim.level.start;
   const entrySafe = Math.hypot(pos.x - start.x, pos.z - start.z) >= ROAMING_TUNING.entrySafeBufferM;
-  const room = findEnclosingRoom(sim.level.rooms, pos.x, pos.z);
+  const room = roomAt(sim.level.rooms, pos.x, pos.z);
 
   let created: RoamingEntry;
   if (
@@ -698,14 +688,15 @@ function ensureRoamingEntry(
       };
     }
   } else {
-    const roomRadiusM = Math.max(2, Math.min(room.w, room.h) * 0.42);
+    const area = roomInMetres(room);
+    const roomRadiusM = Math.max(2, Math.min(area.w, area.h) * 0.42);
     created = {
       kind: 'room_pack',
       entrySafe,
       state: createRoomPackMemberState({
         id: String((e as number) & ID_MASK),
         packId: E.pack,
-        roomCenter: { x: room.x + room.w * 0.5, z: room.y + room.h * 0.5 },
+        roomCenter: { x: area.x, z: area.z },
         roomRadiusM,
         position: { x: pos.x, z: pos.z },
         territorialSpacingM: Math.min(
