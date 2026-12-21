@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { type DropContext, rollDrops, starterInventory } from '../../../src/sim/items';
+import { type DropContext, NO_LOOT_MULT, rollDrops, starterInventory } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
 import { campaignLootMult } from '../../../src/sim/systems/campaignXp';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
@@ -40,7 +40,7 @@ describe('zone loot', () => {
     ['corroded_noir', 474],
     ['sodium_lightbox', 512],
     ['bloom_gallery', 512],
-  ])('Same loot with fewer enemies: %s', (zone, normals) => {
+  ])('Same material with fewer enemies: %s', (zone, normals) => {
     const s = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
     sim = s;
     authorizeSector3Outpost3(s);
@@ -49,35 +49,39 @@ describe('zone loot', () => {
     let elite = 0;
     for (const e of enemiesOf(s)) {
       const isElite = e.get(Enemy)?.elite === true;
-      if (isElite) elite += campaignLootMult(s, e, true);
-      else normal += campaignLootMult(s, e, false);
+      const { items, material } = campaignLootMult(s, e, isElite);
+      expect(items).toBe(1);
+      if (isElite) elite += material;
+      else normal += material;
     }
     expect(normal).toBeCloseTo(normals, 6);
     expect(elite).toBeCloseTo(14, 6);
   });
 
-  test.each([false, true])(
-    'Items, Scrip and material follow the factor, stims do not (elite: %s)',
-    (elite) => {
-      const one = average({ elite });
-      const more = average({ elite, lootMult: 2.8 });
-      for (const what of ['item', 'scrip', 'tape', 'redaction'] as const) {
-        expect(more[what] / one[what], what).toBeGreaterThan(2.55);
-        expect(more[what] / one[what], what).toBeLessThan(3.1);
-      }
-      expect(more.stim).toBeCloseTo(one.stim, 1);
-    },
-  );
+  test.each([false, true])('Items and material follow their own factor, stims none (elite: %s)', (elite) => {
+    const one = average({ elite });
+    const more = average({ elite, lootMult: { items: 1, material: 2.8 } });
+    for (const what of ['scrip', 'tape', 'redaction'] as const) {
+      expect(more[what] / one[what], what).toBeGreaterThan(2.55);
+      expect(more[what] / one[what], what).toBeLessThan(3.1);
+    }
+    expect(more.item / one.item).toBeGreaterThan(0.93);
+    expect(more.item / one.item).toBeLessThan(1.07);
+    expect(more.stim).toBeCloseTo(one.stim, 1);
+    const items = average({ elite, lootMult: { items: 2, material: 1 } });
+    expect(items.item / one.item).toBeGreaterThan(1.88);
+    expect(items.item / one.item).toBeLessThan(2.12);
+  });
 
   test('Bosses, summons and other scenes keep their loot', () => {
     const s = createSim({ seed: 7, scene: 'tenement' }) as SimInternal;
     sim = s;
-    for (const e of enemiesOf(s).slice(0, 5)) expect(campaignLootMult(s, e, false)).toBe(1);
+    for (const e of enemiesOf(s).slice(0, 5)) expect(campaignLootMult(s, e, false)).toEqual(NO_LOOT_MULT);
     deployZone(s, 'corroded_noir');
     const { x, z } = s.level.start;
     for (const kind of ['standin', 'understudy'] as const) {
       const late = spawnEnemy(s, kind, x, z, { pack: 9999, elite: false, level: 1, awake: true });
-      expect(campaignLootMult(s, late, false)).toBe(1);
+      expect(campaignLootMult(s, late, false)).toEqual(NO_LOOT_MULT);
     }
   });
 });

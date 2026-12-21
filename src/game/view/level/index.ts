@@ -176,7 +176,7 @@ function setShadowCasters(casters: readonly THREE.Mesh[], enabled: boolean): voi
   }
 }
 
-function createOutpostHubMount(group: THREE.Group, seed: number): OutpostHubMount {
+function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: number): OutpostHubMount {
   const landmarks: HubLandmarksRig = createHubLandmarksRig(group);
   const weaponRack: HubWeaponRackRig = createHubWeaponRackRig(group);
   const npcView: HubNpcView = createHubNpcView(group);
@@ -233,7 +233,7 @@ function createOutpostHubMount(group: THREE.Group, seed: number): OutpostHubMoun
       const wingsCleared =
         bridge.telemetryWall?.wingsCleared ?? Math.min(SECTOR_01_WING_COUNT, sectorsCleared);
       const bossDefeated = bridge.telemetryWall?.bossDefeated ?? sectorsCleared >= SECTOR_01_WING_COUNT;
-      landmarks.syncDiorama(wingsCleared, bossDefeated, frame.dt);
+      landmarks.syncDiorama(wingsCleared, bossDefeated, frame.dt, ctx.reduceFlashing);
 
       const playerEntity = s.world.queryFirst(IsPlayer, Position);
       const playerPosComp = playerEntity?.get(Position);
@@ -419,7 +419,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   // Outpost-04 Hub Landmarks, Physical Weapon Rack, and Living NPC View (zero overhead in combat sectors).
   const outpostHub =
     level.theme === 'hub' && tileset.id === 'projection_sanctuary'
-      ? createOutpostHubMount(group, level.seed)
+      ? createOutpostHubMount(ctx, group, level.seed)
       : null;
 
   // Outpost II (`hub_foundry`) 3-zone Foundry holographic diorama & conduits.
@@ -550,7 +550,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
     group.visible = true;
-    await ctx.renderer.compileAsync(ctx.scene, ctx.camera);
   };
   const ready = build();
 
@@ -591,7 +590,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       paint.flush();
       const run = s.world.get(Run);
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false);
-      computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels);
+      computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
       fixtures.setLevels(levels);
       glow.update(levels, pool.weights);

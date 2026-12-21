@@ -30,7 +30,15 @@ import {
   DEFAULT_CHASSIS_PROFILE_ID,
   setActiveChassisProfile,
 } from './systems/chassisProfiles';
-import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel, resumePrologue } from './systems/flow';
+import {
+  enterLevel,
+  hubSector,
+  legacyOutpost,
+  levelSeed,
+  refreshStats,
+  restockLevel,
+  resumePrologue,
+} from './systems/flow';
 import { initHubStorage } from './systems/hubStorage';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
@@ -61,11 +69,7 @@ export type { SimInternal } from './systems/internal';
  * Depth of the level a game starts in. Stacks start on floor 1 or deeper. The hub's depth is its
  * sector: the one asked for, else the one the (restored) run has reached. Others have none.
  */
-function startDepth(
-  scene: SceneId,
-  depth: number | undefined,
-  run: { sectorsCleared: number; bestDepth: number },
-): number {
+function startDepth(scene: SceneId, depth: number | undefined, run: { outpost: number }): number {
   if (scene === 'stacks') return Math.max(1, depth ?? 1);
   if (scene === 'hub') return depth === undefined ? hubSector(run) : Math.abs(depth | 0);
   return 0;
@@ -96,6 +100,8 @@ export function createSim(opts: SimOptions): Sim {
   const started = must(world.get(Run));
   if (save) {
     Object.assign(started, save.run);
+    // older saves counted every exit; they keep the outposts that count had opened
+    started.outpost = save.run.outpost ?? legacyOutpost(save.run);
     started.xpNext = xpForLevel(started.level);
   }
   // After the save is applied: the hub's sector follows the restored progress.
@@ -178,13 +184,15 @@ export function createSim(opts: SimOptions): Sim {
     !hasSavedOutpostServices &&
     (scene === 'foundry' ||
       (scene === 'hub' && depth >= 1) ||
-      started.sectorsCleared >= 1 ||
+      started.outpost >= 1 ||
       s1GateState === 'authorized_open')
   ) {
-    const unlockedSector = Math.min(
-      5,
-      Math.max(2, scene === 'hub' ? depth + 1 : 2, started.sectorsCleared + 1),
-    ) as 1 | 2 | 3 | 4 | 5;
+    const unlockedSector = Math.min(5, Math.max(2, scene === 'hub' ? depth + 1 : 2, started.outpost + 1)) as
+      | 1
+      | 2
+      | 3
+      | 4
+      | 5;
     unlockOutpostsForSector(initialOutpostServices, unlockedSector);
   }
   enterLevel(sim, level, scene, depth, { skipOutpostUnlock: hasSavedOutpostServices });

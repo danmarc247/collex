@@ -467,6 +467,22 @@ describe('Orbital Glitch Transition Overlay', () => {
     }
   });
 
+  test('Reduce flashing: no glitch pattern is drawn, a running one stops, and it can be switched back', () => {
+    const { raf } = installDom({ search: '', reducedMotion: false });
+    const overlay = createOrbitalTransitionOverlay();
+    overlay.setEnabled(false);
+    overlay.play({ seed: 7, durationMs: 400, label: 'OUTPOST-04 // HUB' });
+    expect(overlay.isPlaying()).toBe(false);
+    expect(overlay.el.hidden).toBe(true);
+    expect(raf).not.toHaveBeenCalled();
+    overlay.setEnabled(true);
+    overlay.play({ seed: 7, durationMs: 400 });
+    expect(overlay.isPlaying()).toBe(true);
+    overlay.setEnabled(false);
+    expect(overlay.isPlaying()).toBe(false);
+    overlay.dispose();
+  });
+
   test('dispose cancels active rAF, removes resize listener, detaches DOM, and is idempotent', () => {
     const { body, caf, rafQueue, windowListeners } = installDom();
     const overlay = createOrbitalTransitionOverlay();

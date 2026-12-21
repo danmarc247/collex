@@ -9,6 +9,8 @@
 | New game | `tests/unit/level/hubs.test.ts` | Collex-hubs.5 | vitest 27/27 pass |
 | Later sector | `tests/unit/level/hubs.test.ts` | Collex-hubs.6 | vitest 27/27 pass |
 | Loading a save | `tests/unit/level/hubs.test.ts` | Collex-hubs.7 | vitest 27/27 pass |
+| Replaying a zone opens nothing | `tests/unit/sim/sector1Gate.test.ts` | Collex-r6ml | vitest 6/6 pass, 2026-12-21 |
+| Old save keeps its outposts | `tests/unit/sim/sector1Gate.test.ts` | Collex-r6ml | vitest 6/6 pass, 2026-12-21 |
 | Forced sector for review | `tests/unit/level/hubs.test.ts` | Collex-hubs.8 | vitest 27/27 pass |
 | Hub named on arrival | `tests/unit/level/hubs.test.ts` | Collex-hubs.9 | vitest 27/27 pass |
 | All floor reachable | `tests/unit/level/hubs.test.ts` | Collex-hubs.10 | vitest 27/27 pass |

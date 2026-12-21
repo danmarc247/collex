@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
@@ -188,9 +189,47 @@ describe('HUD', () => {
       flow: 'playing',
       openStation: 'gate',
       telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 9 },
+      sector1Gate: {
+        zones: [
+          {
+            id: 'corroded_noir',
+            label: 'CORRODED NOIR',
+            status: 'cleared',
+            unlocked: true,
+            floors: 3,
+            nextFloor: 1,
+          },
+          {
+            id: 'subdeck_media',
+            label: 'SUB-DECK MEDIA',
+            status: 'in_progress',
+            unlocked: true,
+            floors: 4,
+            nextFloor: 2,
+          },
+          {
+            id: 'cyanotype_vault',
+            label: 'CYANOTYPE VAULT',
+            status: 'uncleared',
+            unlocked: false,
+            floors: 5,
+            nextFloor: 1,
+          },
+        ],
+        outpost2Open: false,
+        outpost2Reason: 'zones',
+        suggestedZoneId: 'subdeck_media',
+      },
     });
-    q<HTMLButtonElement>('[data-testid=gate-foundry]').click();
-    expect(calls.commands).toContainEqual({ type: 'travel', to: 'foundry' });
+    expect(q('[data-testid=gate-zone-subdeck_media]').textContent).toContain('RESUME FLOOR 2');
+    for (const locked of ['gate-zone-cyanotype_vault', 'gate-hub-hub_foundry']) {
+      const button = q<HTMLButtonElement>(`[data-testid=${locked}]`);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.click();
+    }
+    expect(calls.commands).toEqual([]);
+    q<HTMLButtonElement>('[data-testid=gate-zone-subdeck_media]').click();
+    expect(calls.commands).toContainEqual({ type: 'deploy_sector1_zone', zoneId: 'subdeck_media' });
     setup({ openStation: 'vending', currencies: { scrip: 500, tape: 0, redactions: 0 } });
     q<HTMLButtonElement>('[data-testid=vending-pull]').click();
     expect(calls.commands).toContainEqual({ type: 'gamble' });
@@ -230,6 +269,29 @@ describe('HUD', () => {
     q<HTMLButtonElement>('[data-testid=pause-greenroom]').click();
     expect(calls.commands).toContainEqual({ type: 'travel', to: 'hub' });
     expect(calls.flows.at(-1)).toBe('resume');
+  });
+
+  test('the Collapse hides the HUD and an open conversation, but not its subtitles', () => {
+    const shown = (sel: string) => q(sel).checkVisibility({ checkVisibilityCSS: true });
+    setup({ flow: 'playing', conversation: { lines: [{ speaker: 'k04', line: 'Drop it.' }], choices: [] } });
+    expect(shown('.story-dlg')).toBe(true);
+    setup({ collapsePhase: 'running' });
+    for (const sel of ['.story-dlg', '[data-testid="action-dock"]']) expect(shown(sel), sel).toBe(false);
+    expect(getComputedStyle(q('.barks')).visibility).toBe('visible');
+    setup({ collapsePhase: 'prompt' });
+    expect(shown('[data-testid="collapse-new-take"]')).toBe(true);
+  });
+
+  test('the title menu can be scrolled to every button in a 640 x 360 window', async () => {
+    await page.viewport(640, 360);
+    setup({ flow: 'title' });
+    for (const id of ['title-deploy', 'title-start', 'title-settings']) {
+      const button = q(`[data-testid="${id}"]`);
+      button.scrollIntoView({ block: 'nearest' });
+      const box = button.getBoundingClientRect();
+      expect(box.top, id).toBeGreaterThanOrEqual(0);
+      expect(box.bottom, id).toBeLessThanOrEqual(360);
+    }
   });
 
   test('Esc pauses while playing and resumes while paused', () => {

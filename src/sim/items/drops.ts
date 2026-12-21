@@ -36,9 +36,17 @@ export interface DropContext {
   friction: number;
   compliance: number;
   scripPct: number;
-  /** Multiplies the expected items, Scrip, tape and redactions; stims stay as they are. Default 1. */
-  lootMult?: number;
+  /** Default: what the table says. Stims never change. */
+  lootMult?: LootMult;
 }
+
+/** Factors on the expected items, and on the expected Scrip, tape and redactions. */
+export interface LootMult {
+  readonly items: number;
+  readonly material: number;
+}
+
+export const NO_LOOT_MULT: LootMult = { items: 1, material: 1 };
 
 /** A whole number whose average is `expected`: 2.3 gives 2, and 3 in three of ten cases. */
 export function wholeTimes(rng: Rng, expected: number): number {
@@ -51,16 +59,16 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
   const table = DROP_TABLE[ctx.enemyKind];
   const level = clampLevel(ctx.level);
   const friction = Math.max(0, Math.min(100, ctx.friction));
-  const lootMult = ctx.lootMult ?? 1;
+  const lootMult = ctx.lootMult ?? NO_LOOT_MULT;
   const out: DropRoll[] = [];
 
   let scrip = rng.range(table.scrip[0], table.scrip[1] + 1) * levelScale(level, VALUE_GROWTH);
   if (ctx.elite) scrip *= ELITE_SCRIP_MULT;
-  scrip *= (1 + Math.max(0, ctx.scripPct) / 100) * lootMult;
+  scrip *= (1 + Math.max(0, ctx.scripPct) / 100) * lootMult.material;
   out.push({ what: 'scrip', amount: Math.max(1, Math.floor(scrip)), tier: 0, item: null });
 
   const itemChance = Math.min(1, table.item * (1 + Math.max(0, ctx.compliance) / COMPLIANCE_LOOT_DIVISOR));
-  const items = wholeTimes(rng, (ctx.elite ? 1 : itemChance) * lootMult);
+  const items = wholeTimes(rng, (ctx.elite ? 1 : itemChance) * lootMult.items);
   for (let n = 0; n < items; n++) {
     let tier = rollTier(rng, { level, elite: ctx.elite, friction });
     for (let i = 1; i < table.tierRolls; i++) {
@@ -74,7 +82,7 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
     out.push({ what: 'stim', amount: 1, tier: 0, item: null });
   }
 
-  const tapeDrops = wholeTimes(rng, (table.tape + (ctx.elite ? ELITE_TAPE_BONUS : 0)) * lootMult);
+  const tapeDrops = wholeTimes(rng, (table.tape + (ctx.elite ? ELITE_TAPE_BONUS : 0)) * lootMult.material);
   if (tapeDrops > 0) {
     const each = Math.max(
       1,
@@ -86,7 +94,7 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
 
   if (friction > 0) {
     const chance = (friction / 100) * REDACTION_CHANCE * (ctx.elite ? REDACTION_ELITE_MULT : 1);
-    const redactionDrops = wholeTimes(rng, chance * lootMult);
+    const redactionDrops = wholeTimes(rng, chance * lootMult.material);
     if (redactionDrops > 0) {
       out.push({
         what: 'redaction',

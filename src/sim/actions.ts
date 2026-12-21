@@ -32,6 +32,8 @@ export type Command =
   /** Manually pick up a floor gear/item drop by entity id, or the nearest item drop within pickup radius. */
   | { type: 'pickup_item'; dropEntityId?: number }
   | { type: 'useStim' }
+  /** What the player said in the finale's conversation. */
+  | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
   | { type: 'sell'; itemId: number }
@@ -86,6 +88,11 @@ export type Command =
       itemIds?: number[];
     }
   | { type: 'outpost_restock'; hubId: 'hub_foundry' }
+  /** Deploy into a Sector 1 zone from the gate of Outpost-04; locked zones are refused. */
+  | {
+      type: 'deploy_sector1_zone';
+      zoneId: 'corroded_noir' | 'subdeck_media' | 'cyanotype_vault';
+    }
   /** Deploy straight into a Sector 2 zone from Outpost II. */
   | {
       type: 'deploy_sector2_zone';

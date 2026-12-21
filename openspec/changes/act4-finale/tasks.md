@@ -7,9 +7,9 @@
 ## 2. Phases
 
 - [x] 2.1 `src/sim/systems/finale.ts`: phase machine (Address, Pivot, Ensemble, Sovereign, Silence, Ending) driven by tick, player actions and story flags passed in as plain values; no ink import in the sim
-- [ ] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/tuning.ts`
-- [ ] 2.3 Silence trigger: 480 steps without an attack while allowed (rule and tests done in `src/sim/systems/finale.ts`); still open: feed it from the running game and hold the enemies
-- [ ] 2.4 Hand over from the Ensemble to the final boss of `sector5-enemies-and-finale-boss` and from its core countdown to the ending; test both endings (depends on tasks 2.1 and 2.3 of that change)
+- [x] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/systems/finaleRuntime.ts`
+- [x] 2.3 Silence trigger: 480 steps without an attack while allowed (`src/sim/systems/finale.ts`), fed from the running game, which holds the enemies (`src/sim/systems/finaleRuntime.ts`)
+- [x] 2.4 Hand over from the Ensemble to the final boss of `sector5-enemies-and-finale-boss` and from its core countdown to the ending; test both endings (depends on tasks 2.1 and 2.3 of that change)
 - [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`)
 - [x] 2.4b Play the Pale Sovereign's lines (`story/act4.ink`) through the narrator, one test per trigger: `sovereign_floor_rings` at the first shockwave below 75 percent health, `sovereign_folds_room` at 40 percent, `bark_sovereign_player_hurt` once per attempt below 30 percent player health, `bark_sovereign_after_death` in place of the entrance after a death in this fight, `bark_sovereign_player_still` at 180 and 330 steps without an attack where refusal is allowed, `sovereign_core` at the start of the core countdown, `chapter_16_sovereign_rises` when the twelfth operative is down, `chapter_16_ensemble_silence` or `chapter_16_sovereign_silence` at step 480 of a Silence in the Ensemble or Sovereign phase (the moments come from `stepFinale`, the knots from `src/game/story/finaleCues.ts`), `chapter_16_sovereign_down` when it is defeated in the story, `bark_sovereign_again` for each free roam fight
 - [ ] 2.4c Display name (done in the talk panel) and subtitle colour (owner decides) for the speaker `sovereign`; subtitles still print the raw speaker id

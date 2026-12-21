@@ -2,6 +2,7 @@ import type { Entity } from 'koota';
 import { registerSectorStepHandler } from '../content/registry';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { Clock, Enemy, Health, Position, Run } from '../traits';
+import { registerLiveBoss } from './bossChoreography';
 import { spawnEnemy } from './combat';
 import {
   getCachedWalkableTiles,
@@ -101,9 +102,11 @@ export function sector1Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
+    registerLiveBoss(sim, s1.bossEntity, { zoneId });
   }
 
   if (descent.floorStatus === 'boss_active' && s1.bossEntity !== null) {
@@ -234,7 +237,8 @@ export function sector2Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
     sim.sector2EntityMeta ??= {};
@@ -365,9 +369,11 @@ export function sector3Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
+    registerLiveBoss(sim, s3.bossEntity, { zoneId });
   }
 
   if (descent.floorStatus === 'boss_active' && s3.bossEntity !== null) {

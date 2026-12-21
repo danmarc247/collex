@@ -1,6 +1,7 @@
 import { type Entity, trait } from 'koota';
 import type { Sim } from '../sim';
 import { Corpse, Enemy, Health, Position } from '../traits';
+import { opensCore } from './finaleHold';
 import { clamp, emit, must, type SimInternal } from './internal';
 
 /** Enemy elemental ailment identifiers. */
@@ -517,6 +518,7 @@ function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number
   const pos = must(enemy.get(Position));
 
   h.hp -= dmg;
+  if (h.hp <= 0 && opensCore(sim.world, enemy)) h.hp = 1;
   enemy.set(Health, h);
   const killed = h.hp <= 0;
 

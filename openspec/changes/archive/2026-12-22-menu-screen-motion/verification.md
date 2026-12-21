@@ -1,6 +1,6 @@
 # Verification: menu-screen-motion
 
-Run on 2026-12-21 on a clean export of commit f4bf794 (feature commit e0e2ca1). The look itself (does it feel right) still waits for the owner's approval, task 1.3.
+Run on 2026-12-21 on a clean export of commit f4bf794 (feature commit e0e2ca1). The owner approved the look on 2026-12-22 and asked for a swappable style.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
@@ -13,3 +13,5 @@ Run on 2026-12-21 on a clean export of commit f4bf794 (feature commit e0e2ca1). 
 | Test mode | tests/unit/engine/motionRollCounter.test.ts | Collex-nlh5 | Vitest pass, 2026-12-21, f4bf794 |
 | Setting on | tests/browser/hudMotion.browser.test.ts | Collex-nlh5 | Vitest Chromium pass, 2026-12-21, f4bf794 |
 | Screen motion off | tests/browser/screenMotion.browser.test.ts | Collex-nlh5 | Vitest Chromium pass, 2026-12-21, f4bf794 |
+| Other style | tests/browser/screenMotion.browser.test.ts | Collex-nlh5 | Vitest Chromium pass, 2026-12-22, 7ec6702 |
+| Style from the address | tests/browser/screenMotion.browser.test.ts | Collex-nlh5 | Vitest Chromium pass, 2026-12-22, 7ec6702 |

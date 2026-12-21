@@ -60,7 +60,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   skill4: ['Digit4'],
   inventory: ['KeyI', 'Tab'],
   camLeft: ['KeyZ'],
-  camRight: ['KeyC'],
+  camRight: ['KeyX'],
   pause: ['Escape'],
 };
 
@@ -314,6 +314,23 @@ export function createInput(
     down.add(code);
     state.gesture = true;
   };
+  // Firefox shows its context menu on Shift+right click whatever the page says, and the menu takes
+  // the pointerup. The next pointer move tells which buttons are still down.
+  const releaseLost = (buttons: number | undefined) => {
+    if (buttons === undefined) return;
+    if (state.leftHeld && !(buttons & 1)) {
+      state.leftHeld = false;
+      down.delete('Mouse0');
+    }
+    if (state.rightHeld && !(buttons & 2)) {
+      state.rightHeld = false;
+      down.delete('Mouse2');
+    }
+    if (orbiting && !(buttons & 4)) {
+      orbiting = false;
+      down.delete('Mouse1');
+    }
+  };
   const editable = (e: Event) => {
     const t = e.target as HTMLElement | null;
     return (
@@ -329,6 +346,8 @@ export function createInput(
     'keydown',
     (e) => {
       if (editable(e)) return;
+      // Firefox opens quick find on / and ', which then takes every key until it is closed.
+      if ((e.key === '/' || e.key === "'") && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       if (byCode.has(e.code) && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow'))) {
         // Keep the page from scrolling or moving focus while playing.
         if (document.activeElement === document.body || document.activeElement === target) e.preventDefault();
@@ -410,6 +429,7 @@ export function createInput(
     'pointermove',
     (e) => {
       setPointer(e);
+      releaseLost(e.buttons);
       if (orbiting) state.orbitDrag += e.movementX;
     },
     opts,

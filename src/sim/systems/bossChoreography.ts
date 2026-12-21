@@ -45,10 +45,11 @@ import {
   SECTOR2_ZONE_BOSS_PROFILES,
   type Sector2ZoneId,
 } from '../enemies/sector2Roster';
+import { isSector3ZoneId, SECTOR3_ZONE_BOSS_PROFILES, type Sector3ZoneId } from '../enemies/sector3Roster';
 import { hexToWorld } from '../hex';
 import { lineOfSight, walkable } from '../nav';
 import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
-import { ENEMY_STATS } from '../tuning';
+import { ENEMY, ENEMY_STATS } from '../tuning';
 import { circleFree, moveCircle } from './collide';
 import { emit, must, type SimInternal } from './internal';
 
@@ -67,6 +68,8 @@ export {
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
+/** The entity's own id; the bits above it hold the world and would break determinism. */
+const ENTITY_ID_MASK = 0xfffff;
 
 /** `0.8 s` at 60 Hz fixed simulation rate. */
 export const BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
@@ -82,7 +85,10 @@ export type Sector1ZoneBossId = (typeof SECTOR1_ZONE_BOSS_IDS)[number];
 export interface Sector1ZoneBossSpec {
   readonly zoneId: Sector1ZoneBossId;
   readonly bossName: string;
+  /** Model and death effect id, shared by the three bosses. */
   readonly archetype: 'ochre_sovereign';
+  /** Id its audio events carry (sound sets in `src/engine/audio/sector1BossSounds.ts`). */
+  readonly soundId: 'rorschach_auditor' | 'deck05_sovereign' | 'prussian_architect';
   readonly shockwaveRadiusMeters: number;
   readonly shockwaveKnockbackMeters: number;
   readonly ringAccentHex: number;
@@ -94,6 +100,7 @@ export const SECTOR1_ZONE_BOSS_SPECS: Readonly<Record<Sector1ZoneBossId, Sector1
     zoneId: 'corroded_noir',
     bossName: TILESET_ECOLOGIES.corroded_noir?.boss.name ?? 'THE RORSCHACH AUDITOR',
     archetype: 'ochre_sovereign',
+    soundId: 'rorschach_auditor',
     shockwaveRadiusMeters: 6.5,
     shockwaveKnockbackMeters: 3.8,
     ringAccentHex: 0xff2442,
@@ -107,6 +114,7 @@ export const SECTOR1_ZONE_BOSS_SPECS: Readonly<Record<Sector1ZoneBossId, Sector1
     zoneId: 'subdeck_media',
     bossName: TILESET_ECOLOGIES.subdeck_media?.boss.name ?? 'DECK-05 SOVEREIGN',
     archetype: 'ochre_sovereign',
+    soundId: 'deck05_sovereign',
     shockwaveRadiusMeters: 6.8,
     shockwaveKnockbackMeters: 4.0,
     ringAccentHex: 0xffb347,
@@ -120,6 +128,7 @@ export const SECTOR1_ZONE_BOSS_SPECS: Readonly<Record<Sector1ZoneBossId, Sector1
     zoneId: 'cyanotype_vault',
     bossName: TILESET_ECOLOGIES.cyanotype_vault?.boss.name ?? 'PRUSSIAN ARCHITECT',
     archetype: 'ochre_sovereign',
+    soundId: 'prussian_architect',
     shockwaveRadiusMeters: 7.2,
     shockwaveKnockbackMeters: 4.2,
     ringAccentHex: 0x18e0d0,
@@ -169,10 +178,11 @@ export interface Sector2BossAddSpawnRequest {
   readonly level: number;
 }
 
-export interface Sector2BossAttackEffect {
+/** A live boss attack that hits this step; `enemies.ts` drains and applies them for every sector. */
+export interface BossAttackEffect {
   readonly bossEntity: number;
   readonly bossArchetype: string;
-  readonly capstonePattern: Sector2CapstonePatternId;
+  readonly capstonePattern: Sector2CapstonePatternId | BossPatternId;
   readonly attack: BossAttackInstance;
   readonly damage: number;
   readonly knockbackMeters: number;
@@ -184,7 +194,7 @@ export interface Sector2BossAttackEffect {
 export interface PhaseShiftKnockbackImpulse {
   readonly tick: number;
   readonly entity: number;
-  readonly zoneId: Sector1ZoneBossId | Sector2ZoneId;
+  readonly zoneId: Sector1ZoneBossId | Sector2ZoneId | Sector3ZoneId;
   readonly bossArchetype?: string;
   readonly bossName: string;
   readonly fromPhase: BossPhase;
@@ -230,10 +240,15 @@ export interface LiveBossAttackTelegraph {
 }
 
 export interface LiveBossChoreographyState {
+  /** See `RegisterLiveBossOptions.external`. */
+  external?: boolean;
   readonly entity: Entity;
-  sector: 1 | 2;
+  sector: 1 | 2 | 3;
+  /** False when nothing named the zone and `zoneId` is only the fallback. */
+  zoneKnown: boolean;
   zoneId: Sector1ZoneBossId;
   sector2ZoneId: Sector2ZoneId | null;
+  sector3ZoneId: Sector3ZoneId | null;
   bossArchetype: string;
   bossName: string;
   isCapstone: boolean;
@@ -257,7 +272,7 @@ interface WorldBossStore {
   readonly bosses: Map<Entity, LiveBossChoreographyState>;
   readonly pendingKnockbacks: PhaseShiftKnockbackImpulse[];
   readonly pendingAddSpawns: Sector2BossAddSpawnRequest[];
-  readonly pendingAttackEffects: Sector2BossAttackEffect[];
+  readonly pendingAttackEffects: BossAttackEffect[];
 }
 
 const worldBossStores = new WeakMap<World, WorldBossStore>();
@@ -284,12 +299,25 @@ export function getSector1ZoneBossSpec(zoneId: Sector1ZoneBossId): Sector1ZoneBo
   return SECTOR1_ZONE_BOSS_SPECS[zoneId];
 }
 
+/**
+ * Id of the sound set of a registered Sector I or III zone boss; `undefined` for other bosses, and for
+ * a boss whose zone is not known (it keeps the shared cues).
+ */
+export function zoneBossSoundId(world: World, entity: Entity): string | undefined {
+  const state = worldBossStores.get(world)?.bosses.get(entity);
+  if (!state?.zoneKnown) return undefined;
+  if (state.sector === 3) return state.bossArchetype;
+  return state.sector === 1 ? SECTOR1_ZONE_BOSS_SPECS[state.zoneId].soundId : undefined;
+}
+
 export interface RegisterLiveBossOptions {
   readonly zoneId?: string;
   readonly bossArchetype?: string;
   readonly isCapstone?: boolean;
   readonly seed?: number;
   readonly initialCooldownTicks?: number;
+  /** Phases and attacks are run by another system (the finale); this module only stores and shows them. */
+  readonly external?: boolean;
 }
 
 const COBALT_LEVIATHAN_SHOCKWAVE_RADIUS_M = 9.0;
@@ -297,9 +325,11 @@ const COBALT_LEVIATHAN_SHOCKWAVE_KNOCKBACK_M = 5.4;
 const COBALT_LEVIATHAN_ACCENT_HEX = 0x18e0d0;
 
 interface ResolvedBossConfig {
-  sector: 1 | 2;
+  sector: 1 | 2 | 3;
+  zoneKnown: boolean;
   sector1ZoneId: Sector1ZoneBossId;
   sector2ZoneId: Sector2ZoneId | null;
+  sector3ZoneId: Sector3ZoneId | null;
   bossArchetype: string;
   bossName: string;
   isCapstone: boolean;
@@ -320,14 +350,33 @@ function resolveBossConfig(
     const spec = getSector1ZoneBossSpec(candidate);
     return {
       sector: 1,
+      zoneKnown: true,
       sector1ZoneId: candidate,
       sector2ZoneId: null,
+      sector3ZoneId: null,
       bossArchetype: 'ochre_sovereign',
       bossName: spec.bossName,
       isCapstone: false,
       shockwaveRadiusMeters: spec.shockwaveRadiusMeters,
       shockwaveKnockbackMeters: spec.shockwaveKnockbackMeters,
       ringAccentHex: spec.ringAccentHex,
+    };
+  }
+
+  if (candidate && isSector3ZoneId(candidate)) {
+    const profile = SECTOR3_ZONE_BOSS_PROFILES[candidate];
+    return {
+      sector: 3,
+      zoneKnown: true,
+      sector1ZoneId: 'corroded_noir',
+      sector2ZoneId: null,
+      sector3ZoneId: candidate,
+      bossArchetype: profile.archetype,
+      bossName: profile.bossName,
+      isCapstone: false,
+      shockwaveRadiusMeters: profile.shockwaveRadiusMeters,
+      shockwaveKnockbackMeters: profile.shockwaveKnockbackMeters,
+      ringAccentHex: profile.ringAccentHex,
     };
   }
 
@@ -356,8 +405,10 @@ function resolveBossConfig(
     const bossName = isCapstone ? ACT2_CAPSTONE_BOSS_SPEC.name : (info?.displayName ?? zoneProfile.bossName);
     return {
       sector: 2,
+      zoneKnown: true,
       sector1ZoneId: 'cyanotype_vault',
       sector2ZoneId: s2ZoneId,
+      sector3ZoneId: null,
       bossArchetype,
       bossName,
       isCapstone,
@@ -374,8 +425,10 @@ function resolveBossConfig(
   const fallback = getSector1ZoneBossSpec('corroded_noir');
   return {
     sector: 1,
+    zoneKnown: false,
     sector1ZoneId: 'corroded_noir',
     sector2ZoneId: null,
+    sector3ZoneId: null,
     bossArchetype: 'ochre_sovereign',
     bossName: fallback.bossName,
     isCapstone: false,
@@ -401,8 +454,10 @@ export function registerLiveBoss(
     if (hasOverride) {
       const cfg = resolveBossConfig(sim, entity, opts);
       existing.sector = cfg.sector;
+      existing.zoneKnown = cfg.zoneKnown;
       existing.zoneId = cfg.sector1ZoneId;
       existing.sector2ZoneId = cfg.sector2ZoneId;
+      existing.sector3ZoneId = cfg.sector3ZoneId;
       existing.bossArchetype = cfg.bossArchetype;
       existing.bossName = cfg.bossName;
       existing.isCapstone = cfg.isCapstone;
@@ -418,14 +473,16 @@ export function registerLiveBoss(
   const hpRatio = h && h.max > 0 ? Math.max(0, Math.min(1, h.hp / h.max)) : 1;
   const phase = resolveBossPhaseFromRatio(hpRatio);
   const clockSeed = sim.world.get(Clock)?.seed ?? sim.level.seed ?? 1;
-  const bossSeed = opts.seed ?? (clockSeed ^ ((entity as number) * 0x9e3779b1)) | 0;
+  const bossSeed = opts.seed ?? (clockSeed ^ (((entity as number) & ENTITY_ID_MASK) * 0x9e3779b1)) | 0;
   const sequencer = createBossChoreography(bossSeed, hpRatio, opts.initialCooldownTicks ?? 12);
 
   const created: LiveBossChoreographyState = {
     entity,
     sector: cfg.sector,
+    zoneKnown: cfg.zoneKnown,
     zoneId: cfg.sector1ZoneId,
     sector2ZoneId: cfg.sector2ZoneId,
+    sector3ZoneId: cfg.sector3ZoneId,
     bossArchetype: cfg.bossArchetype,
     bossName: cfg.bossName,
     isCapstone: cfg.isCapstone,
@@ -444,6 +501,7 @@ export function registerLiveBoss(
     activePhaseShiftRing: null,
     activeAttackTelegraph: null,
   };
+  if (opts.external) created.external = true;
   store.bosses.set(entity, created);
   return created;
 }
@@ -488,8 +546,8 @@ export function drainPendingBossAddSpawns(world: World): Sector2BossAddSpawnRequ
   return store.pendingAddSpawns.splice(0, store.pendingAddSpawns.length);
 }
 
-/** Drains queued Sector 2 boss active attack hit/vortex effects for `enemies.ts`. */
-export function drainPendingBossAttackEffects(world: World): Sector2BossAttackEffect[] {
+/** Drains queued boss attack hit/vortex effects for `enemies.ts`. */
+export function drainPendingBossAttackEffects(world: World): BossAttackEffect[] {
   const store = worldBossStores.get(world);
   if (!store || store.pendingAttackEffects.length === 0) return [];
   return store.pendingAttackEffects.splice(0, store.pendingAttackEffects.length);
@@ -533,6 +591,7 @@ export function onBossDamaged(
   if (newHp <= 0 || maxHp <= 0) return null;
 
   const state = registerLiveBoss(sim, entity);
+  if (state.external) return null;
   const hpRatio = Math.max(0, Math.min(1, newHp / maxHp));
   const targetPhase = resolveBossPhaseFromRatio(hpRatio);
 
@@ -587,12 +646,12 @@ export function onBossDamaged(
   }
 
   const tick = sim.world.get(Clock)?.tick ?? 0;
-  const impulseZoneId = state.sector === 2 && state.sector2ZoneId ? state.sector2ZoneId : state.zoneId;
+  const impulseZoneId = state.sector3ZoneId ?? state.sector2ZoneId ?? state.zoneId;
   const impulse: PhaseShiftKnockbackImpulse = {
     tick,
     entity: entity as number,
     zoneId: impulseZoneId,
-    ...(state.sector === 2 ? { bossArchetype: state.bossArchetype } : {}),
+    ...(state.sector !== 1 ? { bossArchetype: state.bossArchetype } : {}),
     bossName: state.bossName,
     fromPhase,
     toPhase: targetPhase,
@@ -621,7 +680,9 @@ export function onBossDamaged(
           bossArchetype: state.bossArchetype,
           ringAccentHex: state.ringAccentHex,
         }
-      : {}),
+      : state.sector === 3
+        ? { bossArchetype: state.bossArchetype, ringAccentHex: state.ringAccentHex }
+        : {}),
     phase: targetPhase,
     originX: bx,
     originZ: bz,
@@ -691,7 +752,9 @@ function alignAttackToZonePhasePool(
   state: LiveBossChoreographyState,
   attack: BossAttackInstance,
 ): BossAttackInstance {
-  const allowed = getSector1ZoneBossSpec(state.zoneId).phasePatterns[state.phase];
+  const allowed = state.sector3ZoneId
+    ? SECTOR3_ZONE_BOSS_PROFILES[state.sector3ZoneId].phases[state.phase].patterns
+    : getSector1ZoneBossSpec(state.zoneId).phasePatterns[state.phase];
   if (allowed.includes(attack.pattern)) {
     return attack;
   }
@@ -793,6 +856,26 @@ function buildSector2BossAttackInstance(
   };
 }
 
+/** Audio and view cue of a zone boss outside Sector II. */
+function emitZoneBossEvent(
+  sim: SimInternal,
+  entity: Entity,
+  state: LiveBossChoreographyState,
+  action: 'telegraph' | 'attack',
+  pos: { x: number; z: number },
+): void {
+  const soundId = zoneBossSoundId(sim.world, entity);
+  emit(sim, {
+    type: 'boss',
+    action,
+    kind: state.bossArchetype,
+    ...(soundId ? { archetype: soundId } : {}),
+    phase: state.phase,
+    x: pos.x,
+    z: pos.z,
+  });
+}
+
 /**
  * Advances live boss invulnerability timers (`invulnTicks`), phase-shift ring telegraphs,
  * and 3-phase attack choreography once per `1/60 s` fixed step.
@@ -817,6 +900,8 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
     if (h.hp <= 0) continue;
 
     const state = registerLiveBoss(sim, e);
+    if (state.external) continue;
+    const floorDamageMult = sim.enemyExtra.get(e)?.floorDamage ?? 1;
     const pos = must(e.get(Position));
 
     if (state.invulnTicks > 0) {
@@ -928,7 +1013,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
           ? ACT2_CAPSTONE_BOSS_SPEC.baseDamage
           : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].baseDamage;
         const levelScale = 1 + 0.14 * Math.max(0, E.level - 1);
-        const damage = Math.round(baseDamage * levelScale * activeAttack.damageMultiplier);
+        const damage = Math.round(baseDamage * floorDamageMult * levelScale * activeAttack.damageMultiplier);
 
         state.activeAttackTelegraph = {
           kind: 'boss_attack',
@@ -972,17 +1057,42 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
         progress,
         active: true,
       };
+      if (stepRes.events.some((ev) => ev.type === 'telegraph_start'))
+        emitZoneBossEvent(sim, e, state, 'telegraph', pos);
     } else if (stepRes.activeAttack) {
-      const aligned = alignAttackToZonePhasePool(state, stepRes.activeAttack);
+      // the attack that was telegraphed, never re-drawn: what was shown is what hits
+      const attack = stepRes.activeAttack;
       state.activeAttackTelegraph = {
         kind: 'boss_attack',
         entity: e as number,
         zoneId: state.zoneId,
         phase: state.phase,
-        attack: aligned,
+        attack,
         progress: 1,
         active: true,
       };
+      const firstActiveStep = stepRes.events.some((ev) => ev.type === 'attack_active');
+      if (firstActiveStep) {
+        emitZoneBossEvent(sim, e, state, 'attack', pos);
+        store.pendingAttackEffects.push({
+          bossEntity: e as number,
+          bossArchetype: state.bossArchetype,
+          capstonePattern: attack.pattern,
+          attack,
+          damage: Math.round(
+            (state.sector3ZoneId
+              ? SECTOR3_ZONE_BOSS_PROFILES[state.sector3ZoneId].baseDamage
+              : ENEMY_STATS.understudy.damage) *
+              floorDamageMult *
+              (1 + ENEMY.levelScale * Math.max(0, E.level - 1)) *
+              attack.damageMultiplier,
+          ),
+          knockbackMeters: attack.knockbackMeters,
+          ailment: null,
+          isVortexPull: false,
+          firstActiveStep,
+        });
+      }
     } else {
       state.activeAttackTelegraph = null;
     }

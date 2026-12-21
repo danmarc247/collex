@@ -1,0 +1,21 @@
+/* "fade": a plain cross-fade without any light. */
+.hud[data-screen-style="fade"] {
+  --screen-in: 120ms;
+  --screen-out: 90ms;
+  --screen-open: collex-screen-fade-in;
+  --screen-close: collex-screen-fade-out;
+  --screen-light: transparent;
+  --screen-light-open: none;
+  --screen-light-close: none;
+}
+
+@keyframes collex-screen-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes collex-screen-fade-out {
+  to {
+    opacity: 0;
+  }
+}

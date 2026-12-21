@@ -128,6 +128,7 @@ export function createStationPanel(
         ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
         : '',
       s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
+      s.sector1Gate ? JSON.stringify(s.sector1Gate) : '',
     ].join('|');
   }
 

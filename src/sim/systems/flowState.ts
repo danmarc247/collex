@@ -101,7 +101,9 @@ import type {
   SectorFloorDescentState,
 } from './sectorFloorDescent';
 import {
+  canTravelToHub,
   createSectorProgressState,
+  OUTPOST_2_HUB_ID,
   type Sector1Overview,
   type Sector1ZoneId,
   type SectorProgressState,
@@ -899,6 +901,10 @@ export function enterLevel(
   }
 
   const r = run(world);
+  if (scene === 'hub' && depth > r.outpost) {
+    r.outpost = Math.min(4, depth);
+    world.set(Run, r);
+  }
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
@@ -979,11 +985,9 @@ export function enterLevel(
   if (
     !options?.skipOutpostUnlock &&
     sim.outpostServices &&
-    ((scene === 'hub' && depth >= 1) ||
-      r.sectorsCleared >= 1 ||
-      s1.progress.outpost2GateState === 'authorized_open')
+    ((scene === 'hub' && depth >= 1) || r.outpost >= 1 || s1.progress.outpost2GateState === 'authorized_open')
   ) {
-    const unlockedSector = Math.min(5, Math.max(2, scene === 'hub' ? depth + 1 : 2, r.sectorsCleared + 1)) as
+    const unlockedSector = Math.min(5, Math.max(2, scene === 'hub' ? depth + 1 : 2, r.outpost + 1)) as
       | 1
       | 2
       | 3
@@ -1011,6 +1015,7 @@ export function enterLevel(
     const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
     const e = spawnEnemy(sim, s.kind, s.x, s.z, {
       hpMult,
+      damageMult: profile?.enemyDamageMult,
       pack: s.pack,
       elite: s.elite,
       level,
@@ -1092,8 +1097,19 @@ export function leaveSector(sim: SimInternal, viaExit: boolean): void {
 }
 
 /** Hub sector index (0..4) reached by the player, passed as hub `depth`. */
-export function hubSector(r: { sectorsCleared: number; bestDepth: number }): number {
+export function hubSector(r: { outpost: number }): number {
+  return Math.min(4, Math.max(0, r.outpost));
+}
+
+/** Outpost an old save had opened, when every exit still counted as progress. */
+export function legacyOutpost(r: { sectorsCleared: number; bestDepth: number }): number {
   return Math.min(4, Math.max(r.sectorsCleared, r.bestDepth));
+}
+
+/** Outpost II opens when Sector I is complete and signed off, and stays open once reached. */
+export function isOutpost2Open(sim: Sim): boolean {
+  const s1 = ensureSector1State(sim);
+  return run(sim.world).outpost >= 1 || canTravelToHub(s1.progress, OUTPOST_2_HUB_ID).allowed;
 }
 
 /** Where a sector's open exit leads. */

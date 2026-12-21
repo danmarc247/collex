@@ -2,7 +2,7 @@ export { AFFIX_BY_ID, AFFIXES, affixPool, isConditional } from './affixes';
 export { BASE_BY_ID, BASES, baseIdsByKind, GEMS, PROP_BRICK_BASE } from './bases';
 export { describeItem } from './describe';
 export type { DropContext, DropRoll } from './drops';
-export { rollDrops, starterInventory, wholeTimes } from './drops';
+export { type LootMult, NO_LOOT_MULT, rollDrops, starterInventory, wholeTimes } from './drops';
 export type {
   DynamicDropSource,
   DynamicEncounterScalingOptions,

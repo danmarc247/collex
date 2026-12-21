@@ -38,6 +38,15 @@ export function flickerLevel(kind: Flicker, index: number, tick: number): number
   }
 }
 
+/**
+ * The same light with *Reduce flashing* on: a slow dimming between 65 % and full brightness that changes by
+ * less than 10 % of full brightness per second and never strikes.
+ */
+export function calmFlickerLevel(kind: Flicker, index: number, tick: number): number {
+  if (kind === 'steady') return 1;
+  return 0.825 + 0.175 * Math.sin((tick + index * 97) * 0.009);
+}
+
 /** True on the tick a light snaps from dark to lit: the moment a ballast "tink" is heard. */
 export function flickerStruck(kind: Flicker, index: number, tick: number): boolean {
   if (kind === 'steady' || kind === 'pulse') return false;

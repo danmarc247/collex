@@ -34,6 +34,8 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   let ducked = false;
   const hubPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
   const hubLights: HubFlickerLight[] = [];
+  /** With *Reduce flashing* no tube strikes, so none clicks. */
+  const NO_LIGHTS: readonly HubFlickerLight[] = [];
 
   const ensureHubSoundscape = (): HubSoundscapeController | null => {
     if (disposed) return null;
@@ -99,7 +101,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
     hubPose.azimuth = listener.azimuth;
     hubPose.tick = listener.tick;
     const dtMs = Math.min(Math.max(dt, 0), 0.25) * 1000;
-    ctrl.update(hubPose, dtMs, hubLights);
+    ctrl.update(hubPose, dtMs, listener.reduceFlashing ? NO_LIGHTS : hubLights);
   };
 
   core.updateHubSoundscape = (listenerX, listenerZ, nextDucked) => {

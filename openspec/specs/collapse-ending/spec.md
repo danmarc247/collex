@@ -7,10 +7,10 @@ TBD - created by archiving change as-built-baseline. Update Purpose after archiv
 ## Requirements
 
 ### Requirement: Collapse trigger
-The Collapse SHALL start once, when the story's ending variable becomes quiet, courtesy or audit, or on request from the debug view, or from `?collapse=1`; the ending renewal SHALL NOT start it, and a Collapse already running SHALL NOT restart.
+The Collapse SHALL start once, when the story's ending variable has become quiet, courtesy or audit and the conversation that ended there is closed, or on request from the debug view, or from `?collapse=1`; the ending renewal SHALL NOT start it, and a Collapse already running SHALL NOT restart.
 
 #### Scenario: Audit ending
-- **WHEN** the narrator reports ending "audit" and the Collapse is idle
+- **WHEN** the narrator reports ending "audit", its conversation is closed and the Collapse is idle
 - **THEN** the Collapse starts running
 
 #### Scenario: Renewal
@@ -48,7 +48,7 @@ During the snap the post collapse value SHALL be 1 and the snap value rise from 
 
 #### Scenario: Running
 - **WHEN** the phase is running
-- **THEN** the overlay is hidden
+- **THEN** the overlay is hidden, and of the HUD only the subtitles are visible
 
 ### Requirement: Start new take prompt
 In the phase prompt a button "[START NEW TAKE]" SHALL appear; clicking it SHALL reload the page, and in test mode it SHALL do nothing.

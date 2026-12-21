@@ -6,6 +6,7 @@
 
 import type { Entity } from 'koota';
 import { ensureDefaultSectorsRegistered, listSectorModules } from '../content/registry';
+import { type LootMult, NO_LOOT_MULT } from '../items';
 import type { Level } from '../level';
 import type { Sim } from '../sim';
 import { CAMPAIGN_XP, XP } from '../tuning';
@@ -79,7 +80,7 @@ interface FloorPlan {
   readonly bossFloor: boolean;
   /** Place in the spawn list of every enemy placed when the floor was built. */
   readonly places: ReadonlyMap<Entity, number>;
-  readonly lootMult: { readonly normal: number; readonly elite: number };
+  readonly lootMult: { readonly normal: LootMult; readonly elite: LootMult };
   readonly paid: Set<number>;
   runEnded: boolean;
 }
@@ -131,8 +132,8 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     xpPerWeight: zoneXpBudget(input.zoneId, campaignCleared) / input.totalFloors / Math.max(1, weights),
     places: new Map(input.placed.map((enemy, i) => [enemy.entity, i])),
     lootMult: {
-      normal: CAMPAIGN_XP.lootNormals[input.layout] / Math.max(1, input.placed.length - elites),
-      elite: CAMPAIGN_XP.lootElites / Math.max(1, elites),
+      normal: lootMultFor(CAMPAIGN_XP.lootNormals[input.layout], input.placed.length - elites),
+      elite: lootMultFor(CAMPAIGN_XP.lootElites, elites),
     },
     paid: new Set(s.paidEnemies?.[input.zoneId]?.[input.floor]),
     runEnded: false,
@@ -174,13 +175,22 @@ export function payCampaignKill(
   return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
 }
 
+function lootMultFor(reference: number, placed: number): LootMult {
+  const sameFloor = reference / Math.max(1, placed);
+  return {
+    items: 1 + (sameFloor - 1) * CAMPAIGN_XP.itemsPerFloor,
+    material: 1 + (sameFloor - 1) * CAMPAIGN_XP.materialPerFloor,
+  };
+}
+
 /**
- * How many times the drop table's items, Scrip and material one enemy is worth, so that a floor pays the
- * same with few enemies as with many. 1 for bosses, summons and everything outside campaign Zones.
+ * How many times the drop table one enemy is worth. Scrip, tape and redactions of a floor stay the same
+ * with few enemies as with many; items follow the kills, because they fill the bag. 1 for bosses, summons
+ * and everything outside campaign Zones.
  */
-export function campaignLootMult(sim: SimInternal, entity: Entity, elite: boolean): number {
+export function campaignLootMult(sim: SimInternal, entity: Entity, elite: boolean): LootMult {
   const plan = activePlan(sim);
-  if (!plan?.places.has(entity)) return 1;
+  if (!plan?.places.has(entity)) return NO_LOOT_MULT;
   return elite ? plan.lootMult.elite : plan.lootMult.normal;
 }
 

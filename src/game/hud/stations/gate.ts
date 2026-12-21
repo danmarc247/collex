@@ -1,4 +1,4 @@
-/** Gate: campaign Sector deployment buttons, Outpost II Foundry zone deployment, and hub transit. */
+/** Gate: Sector I zones with their locks, Outpost II Foundry zone deployment, and hub transit. */
 import { h } from '../dom';
 import { STR } from '../strings';
 import { type StationCtx, section } from './common';
@@ -60,18 +60,40 @@ export function buildGate(c: StationCtx): HTMLElement[] {
     ];
   }
 
-  const wrap = h('div', { class: 'gate' });
-  for (const [to, label] of STR.gate.destinations) {
-    wrap.append(
-      ui.button(label, () => intents.command({ type: 'travel', to }), {
-        key: `gate:${to}`,
-        testid: `gate-${to}`,
-        cls: 'btn-big',
-      }),
+  const gate = s.sector1Gate;
+  const zones = h('div', { class: 'gate', 'data-testid': 'gate-sector1-zones' });
+  gate?.zones.forEach((z, i) => {
+    const badge =
+      z.status === 'cleared'
+        ? 'CLEARED'
+        : !z.unlocked
+          ? 'LOCKED'
+          : z.nextFloor > 1
+            ? `RESUME FLOOR ${z.nextFloor}`
+            : z.status === 'in_progress'
+              ? 'IN PROGRESS'
+              : 'READY';
+    zones.append(
+      ui.button(
+        `Z-0${i + 1} // ${z.label} (${z.floors} FLOORS) [${badge}]`,
+        () => intents.command({ type: 'deploy_sector1_zone', zoneId: z.id }),
+        { key: `gate:sector1:${z.id}`, testid: `gate-zone-${z.id}`, cls: 'btn-big', disabled: !z.unlocked },
+      ),
     );
-  }
+  });
+  const transit = h('div', { class: 'gate', 'data-testid': 'gate-hub-transit' });
+  transit.append(
+    ui.button(STR.gate.outpost2, () => intents.command({ type: 'travel_hub', hubId: 'hub_foundry' }), {
+      key: 'gate:hub:hub_foundry',
+      testid: 'gate-hub-hub_foundry',
+      disabled: !gate?.outpost2Open,
+    }),
+  );
+  if (gate?.outpost2Reason)
+    transit.append(h('p', { class: 'best-depth', text: STR.gate.outpost2Locked[gate.outpost2Reason] }));
   return [
-    wrap,
+    section(STR.gate.sector1Title, zones),
+    section(STR.gate.transitTitle, transit),
     h('p', { class: 'best-depth', text: `${STR.gate.cleared}: ${s.telemetry.sectorsCleared}` }),
     h('p', { class: 'best-depth', text: STR.gate.atlasHint }),
   ];

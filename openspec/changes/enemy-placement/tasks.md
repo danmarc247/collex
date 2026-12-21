@@ -18,6 +18,11 @@
 ## 5. Measure
 - [x] 5.1 Step time with every enemy awake on the densest sectors, before and after (budget 4 ms)
 
+## 7. Campaign floor total (owner decision, 21 Dec 2026, bead Collex-nbvk)
+- [x] 7.1 Campaign ranges in `placementTuning.ts`, area top-up for the Stacks only
+- [x] 7.2 Tests for "Campaign floor total"; old count tests and `tests/golden/levels.json` updated
+- [ ] 7.3 Owner plays a campaign floor and signs off how full it feels
+
 ## 6. Review
 - [ ] 6.1 Owner plays a tenement and a deep Stacks floor and signs off the density
 - [ ] 6.2 Follow-ups: species speed and scale in the sim, species visuals in the view

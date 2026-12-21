@@ -398,6 +398,10 @@
     opacity: 0;
   }
 }
+/* Small windows: never narrower than a readable line. */
+.hud:not([data-overlay="station"]) .barks {
+  min-width: min(260px, calc(100vw - 24px));
+}
 .hints {
   display: flex;
   flex-wrap: wrap;
@@ -1096,6 +1100,13 @@
 }
 
 /* ---------- Act IV Collapse blackout ---------- */
+/* Only the picture and its subtitles are left while the Collapse runs. */
+.hud[data-collapse="on"] {
+  visibility: hidden;
+}
+.hud[data-collapse="on"] :is(.barks, .collapse-blackout) {
+  visibility: visible;
+}
 .collapse-blackout {
   position: fixed;
   inset: 0;

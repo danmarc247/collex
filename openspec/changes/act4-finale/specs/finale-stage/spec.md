@@ -82,7 +82,7 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 ### Requirement: The final boss
 The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
 
-The open core asks "Was it enough?" and the player SHALL be able to answer both ways. An attack SHALL finish the Pale Sovereign, except in the first 60 steps, when a swing may already be under way. No attack for the whole 300 steps SHALL start Silence when refusal is allowed, and SHALL finish the Pale Sovereign when it is not. An attack before step 480 of that Silence SHALL also finish it. A finish in the story SHALL give the ending `renewal`.
+The open core asks "Was it enough?" and the player SHALL be able to answer both ways. An attack SHALL finish the Pale Sovereign, except in the first 60 steps, when a swing may already be under way. No attack for the whole 300 steps SHALL start Silence when refusal is allowed, and SHALL finish the Pale Sovereign when it is not. An attack before step 480 of that Silence SHALL also finish it. A finish in the story SHALL give the ending `renewal`. Damage of any kind that would kill the Pale Sovereign SHALL open the core instead, burning and poison included. While the core is open the Pale Sovereign SHALL NOT attack, move or call others, so standing still is a fair answer.
 
 #### Scenario: Boss defeated
 - **WHEN** the core is open for more than 60 steps and the player attacks
@@ -91,6 +91,14 @@ The open core asks "Was it enough?" and the player SHALL be able to answer both 
 #### Scenario: A swing already under way
 - **WHEN** an attack lands in the first 60 steps after the core opens
 - **THEN** the core stays open and the countdown goes on
+
+#### Scenario: Burned down to nothing
+- **WHEN** burning would take the last health of the Pale Sovereign
+- **THEN** it stays alive and its core opens
+
+#### Scenario: Nobody attacks while the core asks
+- **WHEN** the core is open and the player stands beside the Pale Sovereign without attacking
+- **THEN** the player takes no hit until the countdown ends
 
 #### Scenario: Standing still is an answer
 - **WHEN** refusal is allowed and the player makes no attack for the 300 steps of the core countdown
