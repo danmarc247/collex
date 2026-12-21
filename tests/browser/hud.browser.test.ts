@@ -188,9 +188,43 @@ describe('HUD', () => {
       flow: 'playing',
       openStation: 'gate',
       telemetry: { deaths: 0, fellFor: 0, sectorsCleared: 0, bestDepth: 9 },
+      sector1Gate: {
+        zones: [
+          {
+            id: 'corroded_noir',
+            label: 'CORRODED NOIR',
+            status: 'cleared',
+            unlocked: true,
+            floors: 3,
+            nextFloor: 1,
+          },
+          {
+            id: 'subdeck_media',
+            label: 'SUB-DECK MEDIA',
+            status: 'in_progress',
+            unlocked: true,
+            floors: 4,
+            nextFloor: 2,
+          },
+          {
+            id: 'cyanotype_vault',
+            label: 'CYANOTYPE VAULT',
+            status: 'uncleared',
+            unlocked: false,
+            floors: 5,
+            nextFloor: 1,
+          },
+        ],
+        outpost2Open: false,
+        outpost2Reason: 'zones',
+        suggestedZoneId: 'subdeck_media',
+      },
     });
-    q<HTMLButtonElement>('[data-testid=gate-foundry]').click();
-    expect(calls.commands).toContainEqual({ type: 'travel', to: 'foundry' });
+    expect(q('[data-testid=gate-zone-subdeck_media]').textContent).toContain('RESUME FLOOR 2');
+    expect(q<HTMLButtonElement>('[data-testid=gate-zone-cyanotype_vault]').disabled).toBe(true);
+    expect(q<HTMLButtonElement>('[data-testid=gate-hub-hub_foundry]').disabled).toBe(true);
+    q<HTMLButtonElement>('[data-testid=gate-zone-subdeck_media]').click();
+    expect(calls.commands).toContainEqual({ type: 'deploy_sector1_zone', zoneId: 'subdeck_media' });
     setup({ openStation: 'vending', currencies: { scrip: 500, tape: 0, redactions: 0 } });
     q<HTMLButtonElement>('[data-testid=vending-pull]').click();
     expect(calls.commands).toContainEqual({ type: 'gamble' });

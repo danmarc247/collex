@@ -77,6 +77,11 @@ export type Command =
       itemIds?: number[];
     }
   | { type: 'outpost_restock'; hubId: 'hub_foundry' }
+  /** Deploy into a Sector 1 zone from the gate of Outpost-04; locked zones are refused. */
+  | {
+      type: 'deploy_sector1_zone';
+      zoneId: 'corroded_noir' | 'subdeck_media' | 'cyanotype_vault';
+    }
   /** Deploy straight into a Sector 2 zone from Outpost II. */
   | {
       type: 'deploy_sector2_zone';

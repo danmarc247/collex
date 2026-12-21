@@ -21,6 +21,7 @@ import { step } from '../../../src/sim/step';
 import { damageEnemy, elitePromotionChance, hurtPlayer, wakePack } from '../../../src/sim/systems/combat';
 import {
   hubSector,
+  legacyOutpost,
   levelSeed,
   refreshStats,
   restockLevelFor,
@@ -192,9 +193,9 @@ describe('progression — scene levels, restock levels, counters, death & respaw
     expect(restockLevelFor(3, 8)).toBe(13);
     expect(restockLevelFor(5, 20)).toBe(29);
 
-    expect(hubSector({ sectorsCleared: 0, bestDepth: 0 })).toBe(0);
-    expect(hubSector({ sectorsCleared: 2, bestDepth: 3 })).toBe(3);
-    expect(hubSector({ sectorsCleared: 5, bestDepth: 20 })).toBe(4);
+    expect([0, 3, 4, 9].map((outpost) => hubSector({ outpost }))).toEqual([0, 3, 4, 4]);
+    expect(legacyOutpost({ sectorsCleared: 2, bestDepth: 3 })).toBe(3);
+    expect(legacyOutpost({ sectorsCleared: 5, bestDepth: 20 })).toBe(4);
 
     // Level seed depends deterministically on master seed, scene, depth, and sectorsCleared
     expect(levelSeed(7, 'tenement', 0, 0)).toBe(levelSeed(7, 'tenement', 0, 0));
@@ -905,6 +906,7 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     r.deaths = 2;
     r.sectorsCleared = 3;
     r.bestDepth = 6;
+    r.outpost = 4;
     r.compliance = 64.5;
     r.friction = 28;
     r.fellFor = 1;
@@ -922,7 +924,7 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
     // Loading a save made in the foundry starts in the hub with freshly stocked vendors
     const restored = makeSim({ seed: parsed.seed, scene: 'hub', save: parsed });
     expect(runState(restored).scene).toBe('hub');
-    // The hub's depth is its sector: min(4, max(sectorsCleared 3, bestDepth 6)) (spec hub-maps).
+    // The hub's depth is the furthest outpost reached (spec hub-maps).
     expect(runState(restored).depth).toBe(4);
     expect(runState(restored).kills).toBe(42);
     expect(runState(restored).deaths).toBe(2);
