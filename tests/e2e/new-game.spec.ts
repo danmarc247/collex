@@ -54,6 +54,7 @@ test('a new unit next to an old character starts with one weapon and an empty ba
   test.setTimeout(240_000);
   const old = oldSave();
   await page.goto('/?forceWebGL=1');
+  await page.getByTestId('flash-notice-confirm').click();
   await idb(page, 'collex.save.v1', old);
   await page.reload();
 

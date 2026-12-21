@@ -6,9 +6,17 @@ import type { SceneId } from '../sim/actions';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
 import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
+import { showFlashNotice } from './hud/flashNotice';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
-import { adoptLegacySave, loadRawSave, loadSettings, loadStory } from './storage';
+import {
+  adoptLegacySave,
+  hasStoredSettings,
+  loadRawSave,
+  loadSettings,
+  loadStory,
+  storeSettings,
+} from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -83,8 +91,16 @@ function fail(reason: unknown): void {
 window.addEventListener('error', (e) => fail(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 
+/** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
+async function confirmFlashNotice(): Promise<void> {
+  if (testMode || (await hasStoredSettings())) return;
+  const settings = await loadSettings();
+  await storeSettings({ ...settings, reduceFlashing: await showFlashNotice(settings.reduceFlashing) });
+}
+
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
+  await confirmFlashNotice();
   const loader = startIntroLoader(!testMode && !collapsePreview);
   activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
