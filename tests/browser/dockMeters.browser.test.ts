@@ -30,7 +30,7 @@ function filled(name: 'comp' | 'fric'): number {
   const track = fill?.parentElement;
   if (!fill || !track) throw new Error(`no ${name} meter`);
   fill.style.transition = 'none';
-  return (fill.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100;
+  return (fill.getBoundingClientRect().width / track.clientWidth) * 100;
 }
 
 test.each([0, 1, 50, 100])('at %i of 100 both meters are filled that far', (value) => {
