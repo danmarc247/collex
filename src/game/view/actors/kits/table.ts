@@ -35,6 +35,7 @@ export const SECTOR_KITS: Readonly<Record<KitSector, ZoneKits>> = {
     runner: 'void_fracture_hound',
     drone: 'synaptic_weaver',
     heretic: 'astrolabe_arbiter',
+    enforcer: 'astrolabe_arbiter',
   },
 };
 
