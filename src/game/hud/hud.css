@@ -2675,8 +2675,8 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     min-height: 0;
     overflow-y: auto;
   }
-  .hud[data-overlay="conversation"] .barks,
-  .hud[data-overlay="station"] .barks {
+  .hud[data-overlay="conversation"]:not([data-collapse="on"]) .barks,
+  .hud[data-overlay="station"]:not([data-collapse="on"]) .barks {
     visibility: hidden;
   }
   .hud .dlg-station {
