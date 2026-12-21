@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Density curve by depth step
-A sector SHALL first place packs toward a spawn total drawn from its density step's range: Tenement Row is step 0 with 230 to 275, Foundry Vaults step 1 with 280 to 335, and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. Packs are then added until the sector reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
+A sector SHALL first place packs toward a spawn total drawn from the range of its density step (reference below), then add packs until it reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
 
 #### Scenario: Stacks steps
 - **WHEN** Stacks floors 1, 4, 8 and 14 are generated
@@ -14,6 +14,14 @@ A sector SHALL first place packs toward a spawn total drawn from its density ste
 #### Scenario: Deeper floors are denser
 - **WHEN** Stacks floors 1 and 9 are generated for seeds 1 to 20
 - **THEN** the median spawn total of floor 9 is at least that of floor 1
+
+#### Reference: Density curve by depth step
+
+| Sector | Density step | Spawn total range |
+|---|---|---|
+| Tenement Row | 0 | 230 to 275 |
+| Foundry Vaults | 1 | 280 to 335 |
+| Stacks floor d | floor(d / 2) | 240 + 50 x step to 300 + 50 x step, capped at 590 and 600 |
 
 ### Requirement: Pressure rises along the route
 Rooms SHALL be weighted by their progress, the walk distance of their centre from the start divided by that of the exit: below 0.25 weight 0.6 and no extra members, 0.25 to 0.5 weight 1.0, 0.5 to 0.75 weight 1.3 and one extra member per pack, from 0.75 weight 1.6 and two extra members.

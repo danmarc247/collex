@@ -1,19 +1,26 @@
 ## ADDED Requirements
 
 ### Requirement: Bindings are a setting
-The settings SHALL contain `bindings`, a record from each of the 12 actions (`up`, `down`, `left`, `right`, `attack`, `dodge`, `interact`, `stim`, `inventory`, `camLeft`, `camRight`, `pause`) to 1 to 3 input codes, and `padBindings`, a record from each action except the four movement actions and `pause` to 1 or 2 standard gamepad button indices (0 to 15). Their defaults SHALL equal `DEFAULT_BINDINGS` and today's pad table. `createInput` SHALL offer `setBindings(bindings, padBindings)`, which SHALL take effect on the next key or button event without recreating the input.
+The settings SHALL contain `bindings`, a record from each of the 12 actions (reference below) to 1 to 3 input codes, and `padBindings`, a record from each action except the four movement actions and `pause` to 1 or 2 standard gamepad button indices (0 to 15). Their defaults SHALL equal `DEFAULT_BINDINGS` and today's pad table.
 
 #### Scenario: Defaults
 - **WHEN** a new save loads
 - **THEN** `bindings.dodge` is `['Space', 'ShiftLeft']` and `padBindings.dodge` is `[1, 4]`
 
-#### Scenario: Live change
-- **WHEN** `setBindings` gives `attack: ['KeyK']` and then `KeyK` is pressed
-- **THEN** `input.pressed('attack')` is true and a press of `KeyJ` no longer triggers `attack`
-
 #### Scenario: Pad table is data
 - **WHEN** `padBindings.interact` is set to `[0]` and a pad's button 0 goes down
 - **THEN** `pad.interactPressed` is true on that poll, and `pad.attack` is no longer true from button 0
+
+#### Reference: Bindings are a setting
+
+The 12 actions: `up`, `down`, `left`, `right`, `attack`, `dodge`, `interact`, `stim`, `inventory`, `camLeft`, `camRight`, `pause`.
+
+### Requirement: Bindings change live
+`createInput` SHALL offer `setBindings(bindings, padBindings)`, which SHALL take effect on the next key or button event without recreating the input.
+
+#### Scenario: Live change
+- **WHEN** `setBindings` gives `attack: ['KeyK']` and then `KeyK` is pressed
+- **THEN** `input.pressed('attack')` is true and a press of `KeyJ` no longer triggers `attack`
 
 ### Requirement: Capture
 Selecting a binding slot in the Controls tab SHALL start capture. The next key press, mouse button 3 or 4, or gamepad button press SHALL become that slot's input, and capture SHALL end. Escape SHALL cancel capture and leave the slot unchanged. Capture SHALL end by itself after 8 seconds. While capture is on, the press SHALL NOT trigger any game action.
@@ -103,11 +110,18 @@ Bindings SHALL be saved with the settings and validated with zod. Entries that a
 - **THEN** the defaults are used and volumes are unchanged
 
 ### Requirement: Controls tab
-Settings SHALL have a Controls tab that lists the 12 actions with their keyboard and mouse slots and, for the 7 actions that have them, their gamepad slots. Key names SHALL be shown in words (`Space`, `Shift (left)`, `Mouse 4`, `Pad A`) and, for letter keys, as the layout's character where `navigator.keyboard.getLayoutMap()` is available. Every slot, Reset and Remove SHALL be a button reachable by keyboard and gamepad, with an accessible name such as "Dodge, input 1: Space, change". The screen SHALL announce the result of a change in an `aria-live` region.
+Settings SHALL have a Controls tab that lists the 12 actions with their keyboard and mouse slots and, for the 7 actions that have them, their gamepad slots. Key names SHALL be shown in words (`Space`, `Shift (left)`, `Mouse 4`, `Pad A`) and, for letter keys, as the layout's character where `navigator.keyboard.getLayoutMap()` is available.
 
 #### Scenario: Rows
 - **WHEN** the Controls tab opens
 - **THEN** it shows 12 action rows and 7 rows with gamepad slots
+
+#### Scenario: Pad layout unknown
+- **WHEN** a connected pad reports `mapping` other than `standard`
+- **THEN** the tab shows "Controller layout not recognised: defaults in use" and pad slots are disabled
+
+### Requirement: Controls tab without a mouse
+Every slot, Reset and Remove of the Controls tab SHALL be a button reachable by keyboard and gamepad, with an accessible name such as "Dodge, input 1: Space, change". The screen SHALL announce the result of a change in an `aria-live` region.
 
 #### Scenario: Accessible name
 - **WHEN** the first dodge slot is read by the accessibility tree
@@ -116,10 +130,6 @@ Settings SHALL have a Controls tab that lists the 12 actions with their keyboard
 #### Scenario: Announcement
 - **WHEN** a binding changes
 - **THEN** the live region reads "Stim is now V"
-
-#### Scenario: Pad layout unknown
-- **WHEN** a connected pad reports `mapping` other than `standard`
-- **THEN** the tab shows "Controller layout not recognised: defaults in use" and pad slots are disabled
 
 ### Requirement: Automated accessibility check
 The end-to-end suite SHALL run `@axe-core/playwright` on the title, pause, settings, controls, inventory, character tab and one station panel at 1280x720 and 640x360 with `?test=1&forceWebGL=1`, and SHALL fail on any violation of impact `serious` or `critical`. The result of every other impact SHALL be written to the test report. The check SHALL include the rules for name, role, value, focus order, colour contrast and `aria-hidden` focus.
