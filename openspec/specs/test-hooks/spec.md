@@ -65,16 +65,6 @@ With `test=1` the loop SHALL not run on wall-clock time: no real-time loop start
 ### Requirement: Boot URL parameters
 The boot URL SHALL accept test (1), forceWebGL (1), seed (integer, 1 when missing or 0), scene (reference, hub, tenement, foundry or stacks; any other value means the default hub), quality (minimal, low, mid, high, ultra), collapse (1) and tileset (a tileset id).
 
-| Parameter | Effect |
-|---|---|
-| `test=1` | hooks, fixed time, low tier, no saves |
-| `forceWebGL=1` | WebGL 2 fallback backend |
-| `seed=7` | master seed 7 |
-| `scene=tenement` | start in that scene |
-| `quality=ultra` | force a tier, also in test mode |
-| `collapse=1` | collapse preview |
-| `tileset=<id>` | force a regional tileset (see regional-tilesets) |
-
 #### Scenario: Default seed
 - **WHEN** the URL has no seed
 - **THEN** the master seed is 1
@@ -86,6 +76,18 @@ The boot URL SHALL accept test (1), forceWebGL (1), seed (integer, 1 when missin
 #### Scenario: Sector boots on the fallback
 - **WHEN** `/?test=1&seed=7&scene=tenement&forceWebGL=1` is opened
 - **THEN** `ready` becomes true, `error` is null and the backend is webgl2
+
+#### Reference: Boot URL parameters
+
+| Parameter | Effect |
+|---|---|
+| `test=1` | hooks, fixed time, low tier, no saves |
+| `forceWebGL=1` | WebGL 2 fallback backend |
+| `seed=7` | master seed 7 |
+| `scene=tenement` | start in that scene |
+| `quality=ultra` | force a tier, also in test mode |
+| `collapse=1` | collapse preview |
+| `tileset=<id>` | force a regional tileset (see regional-tilesets) |
 
 ### Requirement: Camera names through the hook
 setCamera SHALL accept hero, top, low and play, SHALL wait for a level rebuild to finish, then place the camera at once and draw one frame. Any other name SHALL reject with an error that names it and leave the camera unchanged.
