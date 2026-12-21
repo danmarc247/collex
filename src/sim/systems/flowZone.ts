@@ -375,6 +375,14 @@ export function getSector2HudSnapshot(sim: Sim): Sector2HudSnapshot {
   };
 }
 
+/** A Sector II floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */
+function buildFoundryFloor(zoneId: Sector2ZoneIdContract, seed: number, floor: number): Level {
+  const built = buildLevel('foundry', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  built.zoneId = zoneId;
+  return built;
+}
+
 /**
  * Deploys into a Sector 2 zone (`sodium_lightbox` 3F/Lv7 -> `ferrofluid_forge` 4F/Lv9 -> `amber_dew` 5F/Lv11),
  * enforcing sequential zone unlock and resuming from any saved extraction floor checkpoint.
@@ -445,10 +453,7 @@ export function deploySector2Zone(
   s2.pendingZoneLevel = zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, resumeFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', resumeFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, resumeFloor), 'foundry', resumeFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
@@ -558,10 +563,7 @@ export function descendSector2Floor(sim: Sim): DescendSector2FloorResult {
   s2.pendingZoneLevel = s2.zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, toFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', toFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, toFloor), 'foundry', toFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;

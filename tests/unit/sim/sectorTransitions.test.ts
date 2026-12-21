@@ -34,8 +34,6 @@ import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState }
 /** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
 const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [
   ['Collex-1s5i.7', 'a game closed on floor 2 starts that floor again', [0, 1, 2]],
-  ['Collex-z7e0', 'plays from the gate through every floor', [1]],
-  ['Collex-ioes', 'a Zone starts only from the gate of its own outpost', [1]],
   ['Collex-h1q3', 'opens with the sign-off', [1]],
   ['Collex-h1q3', 'the sign-off survives a restart', [1]],
   ['Collex-2thy', 'the gate starts the Zone that the player chose', [2]],
