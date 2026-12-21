@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2035,
+    "extracted_candidate_count": 2037,
     "domains": [
       "combat",
       "economy",
@@ -15410,6 +15410,15 @@
     },
     {
       "channel_kind": "ink_symbol",
+      "symbol": "hub5_ludo_all_zones_clear",
+      "producer": "story/outpost5.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
       "symbol": "intercom_sector1_boss",
       "producer": "story/act1.ink",
       "consumer": "src/game/story/table.ts",
@@ -15647,6 +15656,15 @@
       "symbol": "scene",
       "producer": "story/globals.ink",
       "consumer": "src/game/boot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "scene",
+      "producer": "story/globals.ink",
+      "consumer": "src/game/hud/conversation.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
