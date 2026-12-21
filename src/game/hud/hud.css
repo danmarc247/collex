@@ -1984,6 +1984,14 @@
   max-width: min(480px, calc(100vw - 588px));
 }
 
+/* The dialogue panel fills the lower half: the newest two subtitles move above it. */
+.hud[data-overlay="conversation"] .barks {
+  bottom: calc(100dvh - 200px);
+}
+.hud[data-overlay="conversation"] .bark:nth-last-child(n + 3) {
+  display: none;
+}
+
 .hud .dlg-settings .menu-buttons {
   width: 160px;
   margin: 0 0 0 auto;
@@ -2662,6 +2670,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   .hud .bark:not(:last-child) {
     display: none;
   }
+  .hud[data-overlay="conversation"] .barks,
   .hud[data-overlay="station"] .barks {
     visibility: hidden;
   }

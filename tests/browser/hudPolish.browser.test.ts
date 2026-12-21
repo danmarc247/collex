@@ -203,6 +203,35 @@ describe('HUD regions', () => {
   });
 });
 
+describe('Conversation', () => {
+  test.each(VIEWPORTS)('subtitles never cover the dialogue at %ix%i', async (w, h) => {
+    await page.viewport(w, h);
+    const line = 'Caustic condensate down there eats untreated rubber seals inside twenty minutes.';
+    playing({
+      scene: 'hub',
+      barks: [1, 2, 3, 4].map((id) => ({ id, speaker: 'MERCHANT', line })),
+      prompt: { station: 'merchant', text: 'Talk to QUARTERMASTER-09' } as unknown as HudState['prompt'],
+      conversation: {
+        lines: [1, 2, 3, 4].map(() => ({ speaker: 'Pell Hargreave', line })),
+        choices: ['Ask', 'Trade', 'Acknowledge'].map((text, index) => ({ index, text })),
+      } as unknown as HudState['conversation'],
+    });
+    expect(shown(one('[data-testid="story-dialog"]'))).toBe(true);
+    if (!shown(one('.barks'))) return; // small windows: the dialogue itself carries the lines
+    expect(overlaps(box('.barks'), box('[data-testid="story-dialog"]'))).toBe(false);
+    expect(regionProblems()).toEqual([]);
+  });
+
+  test('subtitles stay visible at 1280x720', () => {
+    playing({
+      scene: 'hub',
+      barks,
+      conversation: { lines: barks, choices: [] } as unknown as HudState['conversation'],
+    });
+    expect(shown(one('.barks'))).toBe(true);
+  });
+});
+
 describe('Menu backdrop', () => {
   test('dims the world but never the action dock', () => {
     playing();

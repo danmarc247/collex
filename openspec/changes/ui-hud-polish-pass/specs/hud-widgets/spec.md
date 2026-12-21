@@ -60,6 +60,13 @@ While a station panel is open the HUD SHALL hide the minimap column behind it an
 - **WHEN** a station panel is open and a subtitle is shown at 1280x720
 - **THEN** the subtitle does not overlap the panel
 
+### Requirement: Subtitles do not cover dialogue
+While a conversation is open the HUD SHALL place subtitles above the dialogue panel, or hide them where the window has no room for both.
+
+#### Scenario: Conversation with subtitles
+- **WHEN** a conversation with several lines is open while subtitles are shown at 1280x720, 1920x1080 or 640x360
+- **THEN** no subtitle overlaps the dialogue panel
+
 ### Requirement: Menu backdrop leaves the dock alone
 While a menu is open the HUD SHALL dim the world behind it and SHALL NOT dim the action dock.
 
