@@ -61,6 +61,9 @@ test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) =>
   const snap = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
+    // A new character owns no stims; the hub tops them up to two, and this test starts past the hub.
+    g.setActions({ commands: [{ type: 'grant_currencies', stims: 2 }] });
+    g.step(1);
     for (let n = 0; n < 320 && g.snapshot().kills < 3; n++) {
       const s = g.snapshot();
       const t = g.probe().enemy;
@@ -95,6 +98,9 @@ test('walking up to Merchant-09 and interacting opens the shop, and a stim can b
     if (!g) throw new Error('no hooks');
     const merchant = g.probe().stations.find((s) => s.kind === 'merchant');
     if (!merchant) throw new Error('no merchant');
+    // A new character owns no money.
+    g.setActions({ commands: [{ type: 'grant_currencies', scrip: 100 }] });
+    g.step(1);
     for (let n = 0; n < 200; n++) {
       const m = g.probe().stations.find((s) => s.kind === 'merchant');
       if (!m || m.dist < 1.6) break;
