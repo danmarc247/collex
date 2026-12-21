@@ -64,10 +64,10 @@ The game SHALL use three currencies with ids scrip, tape and redactions, shown a
 
 #### Scenario: Starting purse
 - **WHEN** a new run starts
-- **THEN** Scrip is 40, Tape & Bolts 0 and Redactions 0
+- **THEN** Scrip, Tape & Bolts and Redactions are 0
 
 ### Requirement: Merchant-09 stock and purchases
-Merchant-09 SHALL stock 6 to 8 items at level restockLevel, with the first always a weapon and tiers drawn with weights 50, 35 and 15 for tiers 1 to 3. The price SHALL be the item's value times 2.5 rounded up. A purchase SHALL need range, enough Scrip and room in the bag, and SHALL remove the entry from the stock.
+Merchant-09 SHALL stock 6 to 8 items at level restockLevel, with the first always a weapon and tiers drawn with weights 50, 35 and 15 for tiers 1 to 3. Tiers above the ceiling of `progressive-rarity-pacing` SHALL be left out. The price SHALL be the item's value times 2.5 rounded up. A purchase SHALL need range, enough Scrip and room in the bag, and SHALL remove the entry from the stock.
 
 Level of a restock: round(1 plus 0.75 per sector cleared plus 1.2 per best Stacks floor), at least 1.
 
@@ -92,7 +92,7 @@ Price examples (value times 2.5, rounded up):
 | Tier 3, level 5, three affixes | 147 | 368 |
 | Tier 3, level 5, four affixes | 160 | 400 |
 
-Worked purchase, starting purse of 40 Scrip: the Tier 1 level 1 item with one affix costs 23. After the purchase Scrip is 17, the bag holds the item, the stock has one entry fewer, and a vendor event with action buy is emitted. The two-affix item at 25 would also have been affordable; two such items would not (50 against 40).
+Worked purchase with 40 Scrip: the Tier 1 level 1 item with one affix costs 23. After the purchase Scrip is 17, the bag holds the item, the stock has one entry fewer, and a vendor event with action buy is emitted. The two-affix item at 25 would also have been affordable; two such items would not (50 against 40).
 
 #### Scenario: Buy with enough Scrip
 - **WHEN** the player with 40 Scrip buys a stock entry priced 23 near the merchant
@@ -111,7 +111,7 @@ Worked purchase, starting purse of 40 Scrip: the Tier 1 level 1 item with one af
 - **THEN** every stock has 6 to 8 entries and entry 0 is always a weapon
 
 #### Scenario: Tier mix
-- **WHEN** 10000 merchant entries are drawn
+- **WHEN** 10000 merchant entries are drawn at a ceiling of tier 3 or higher
 - **THEN** about 50, 35 and 15 percent are tiers 1, 2 and 3
 
 ### Requirement: Selling and stims
@@ -148,7 +148,7 @@ Spread: an item bought for 368 sells for 147, which is 40 percent.
 - **THEN** Scrip rises by 0
 
 ### Requirement: The Gaffer sells lens gems
-The Gaffer SHALL stock 3 to 4 distinct tier 3 lens gems at the restock level, one of each lens effect at most, and sell them for Scrip at their value times 2.5 rounded up. Gem value SHALL be 0.7 times the tier 3 value times (1 plus 0.2 times (level minus 1)).
+From a tier 3 ceiling on (`progressive-rarity-pacing`; below it the stock is empty), the Gaffer SHALL stock 3 to 4 distinct tier 3 lens gems at the restock level, one of each lens effect at most, and sell them for Scrip at their value times 2.5 rounded up. Gem value SHALL be 0.7 times the tier 3 value times (1 plus 0.2 times (level minus 1)).
 
 | Restock level | Gem value | Gem price |
 |---|---|---|
@@ -175,7 +175,7 @@ The Gaffer SHALL stock 3 to 4 distinct tier 3 lens gems at the restock level, on
 - **THEN** nothing changes (gems go into frames)
 
 ### Requirement: The Script Supervisor sells cue cores for Redactions
-The Script Supervisor SHALL stock 3 to 4 distinct tier 3 cue cores at the restock level, each priced in Redactions at 2 plus one per 3 whole levels. The Supervisor panel SHALL show the telemetry log: takes ruined (deaths), fell for it, sectors cleared and best depth.
+From a tier 3 ceiling on (`progressive-rarity-pacing`; below it the stock is empty), the Script Supervisor SHALL stock 3 to 4 distinct tier 3 cue cores at the restock level, each priced in Redactions at 2 plus one per 3 whole levels. The Supervisor panel SHALL show the telemetry log: takes ruined (deaths), fell for it, sectors cleared and best depth.
 
 | Restock level | Redaction price |
 |---|---|
@@ -203,7 +203,7 @@ The Script Supervisor SHALL stock 3 to 4 distinct tier 3 cue cores at the restoc
 - **THEN** the panel reads takes ruined 2, sectors cleared 3 and best depth 6
 
 ### Requirement: Vending Machine pull
-A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Scrip. With 5 percent chance it SHALL give a prop brick (value 0, tiny sad trombone). Otherwise it SHALL give an item of tier 2 to 6 with weights 52, 30, 12 and 4 for tiers 2 to 5 and the Friction weight for tier 6, any kind, exotics allowed, at the restock level.
+A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Scrip. With 5 percent chance it SHALL give a prop brick (value 0, tiny sad trombone). Otherwise it SHALL give an item of tier 2 to 6 with weights 52, 30, 12 and 4 for tiers 2 to 5 and the Friction weight for tier 6, any kind, exotics allowed, at the restock level. Tiers above the ceiling of `progressive-rarity-pacing` SHALL be left out; at a ceiling of tier 1 the item SHALL be tier 1.
 
 | Restock level | Pull price |
 |---|---|
@@ -214,7 +214,7 @@ A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Sc
 | 10 | 141 |
 | 20 | 231 |
 
-Outcome shares per pull (percent), Friction 0 / 50 / 100:
+Outcome shares per pull (percent) with every tier unlocked, Friction 0 / 50 / 100:
 
 | Outcome | Friction 0 | Friction 50 | Friction 100 |
 |---|---|---|---|
@@ -233,9 +233,9 @@ Outcome shares per pull (percent), Friction 0 / 50 / 100:
 - **WHEN** 10000 pulls are made
 - **THEN** about 500 are prop bricks, within 5 sigma
 
-#### Scenario: Never tier 1
-- **WHEN** 10000 pulls are made
-- **THEN** no item is tier 1
+#### Scenario: Tier 1 only at the lowest ceiling
+- **WHEN** 10000 pulls are made at ceiling 1 and at ceiling 2
+- **THEN** every item is tier 1 in the first run and none is in the second
 
 #### Scenario: Tier 6 follows Friction
 - **WHEN** 10000 pulls are made at Friction 0 and at Friction 100

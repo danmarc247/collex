@@ -2,47 +2,76 @@
 
 ## ADDED Requirements
 
-### Requirement: Sector I Rarity Gate
-In Sector I (Levels 1–6), standard enemy and crate drops SHALL roll only Tier 1 (Issue) and Tier 2 (Field-Modified) items. Tier 3 (Contraband) drops SHALL unlock exclusively on Sector 01 Rare/Elite packs and the Sector 01 Capstone Boss, while Tiers 4–6 SHALL have zero drop weight.
+### Requirement: One rarity ceiling for every item source
+One function in `src/sim/items` SHALL give the highest tier the player may meet, from campaign progress alone. Enemy drops, boss drops, chests, vendor stock, the Vending Machine, bounty and boss reward previews, reforging and sector-specific loot tables SHALL all obey it. Character level, enemy level, elite rank, Friction and best depth SHALL NOT raise it, except for tier 6 as stated in its own requirement.
 
-#### Scenario: Sector I normal mobs drop only Tiers 1 and 2
-- **GIVEN** an Sector I simulation context at `level = 3`, `elite = false`, `boss = false`, and `friction = 0`
-- **WHEN** `tierWeights` is evaluated and 500 item drops are rolled via `rollDrops`
-- **THEN** weights for Tiers 3, 4, 5, and 6 are `0`
-- **AND** every rolled item has `tier` in `[1, 2]`
+| Campaign progress | Highest tier |
+|---|---|
+| Sector 1 Zone 1 (`corroded_noir`) not cleared | 1 Common |
+| Sector 1 Zone 1 cleared | 2 Uncommon |
+| Sector 1 capstone boss defeated | 3 Rare |
+| Sector 2 capstone boss defeated | 4 Epic |
+| Sector 3 capstone boss defeated | 5 Legendary |
 
-#### Scenario: Sector I elites and Sector 01 boss can drop Tier 3 Contraband
-- **GIVEN** an Sector I simulation context at `level = 4` with `elite = true` or `boss = true`
-- **WHEN** `tierWeights` is inspected
-- **THEN** Tier 3 weight is `> 0` while Tiers 4, 5, and 6 weights remain `0`
+#### Scenario: Ceiling follows progress
+- **WHEN** the ceiling is read for each progress row, at levels 1, 13 and 30, elite and not elite
+- **THEN** it equals the row's tier every time
 
-### Requirement: Sector II Rarity Gate
-In Sector II (Levels 7–12), Tier 3 (Contraband) SHALL become a standard drop on elites, bosses, and mid-tier rolls. Tier 4 (Auteur Relic) SHALL unlock exclusively from the Foundry Capstone Boss and rare chests, while Tiers 5 and 6 SHALL have zero drop weight.
+#### Scenario: Entering a later sector early gives no better loot
+- **GIVEN** a new character that has cleared no zone
+- **WHEN** it plays in the Foundry
+- **THEN** every dropped item is tier 1
 
-#### Scenario: Sector II promotes Tier 3 to standard elite and boss drops
-- **GIVEN** an Sector II simulation context (`sector = 2`, `level = 9`, `source = 'mob'` or `'elite'`)
-- **WHEN** `tierWeights` is evaluated
-- **THEN** Tier 3 has positive weight across standard and elite rolls
-- **AND** Tiers 4, 5, and 6 have weight `0` for non-capstone, non-rare-chest rolls
+#### Scenario: Reforge stops at the ceiling
+- **WHEN** a reforge would raise an item above the ceiling
+- **THEN** it is refused, nothing is spent and the item is unchanged
 
-#### Scenario: Foundry Capstone Boss and rare chests unlock Tier 4 Auteur Relic
-- **GIVEN** an Sector II simulation context (`sector = 2`, `level = 10`) with `source = 'capstone'` or `source = 'rare_chest'`
-- **WHEN** `tierWeights` is evaluated
-- **THEN** Tier 4 weight is `> 0` while Tiers 5 and 6 weights remain `0`
+### Requirement: Common-only opening
+Until Sector 1 Zone 1 is cleared, the game SHALL neither give nor show any item above tier 1. This covers the prologue, Outpost-04 and all floors of Zone 1. Items already owned in an older save SHALL stay as they are.
 
-### Requirement: Sector III and IV Rarity Gate
-Across Sectors III and IV (Levels 13–22), Tier 4 (Auteur Relic) SHALL become a common elite and boss drop. Tier 5 (Socketed Rig Frame) SHALL unlock on the Sector III Capstone Boss and throughout Sector IV (Levels 17–22), while Tier 6 SHALL remain at zero drop weight.
+#### Scenario: Zone 1 drops are Common
+- **GIVEN** no cleared zone and character levels 1 to 13
+- **WHEN** 2000 drops each are rolled for normal enemies, elites and bosses
+- **THEN** every item is tier 1
 
-#### Scenario: Sector III makes Tier 4 common on elites and bosses while blocking Tier 5 on mobs
-- **GIVEN** an Sector III simulation context (`sector = 3`, `level = 14`) with `elite = true` and `source = 'elite'`
-- **WHEN** `tierWeights` is evaluated
-- **THEN** Tier 4 weight is `> 0` and Tiers 5 and 6 weights are `0`
+#### Scenario: First shop visit is Common
+- **GIVEN** no cleared zone
+- **WHEN** Merchant-09 is restocked on 200 seeds and the Vending Machine is pulled 200 times
+- **THEN** every item is tier 1
 
-#### Scenario: Sector III boss and Sector IV unlock Tier 5 Socketed Rig Frame
-- **GIVEN** either an Sector III Capstone Boss (`sector = 3`, `boss = true`, `level = 16`) OR an Sector IV context (`sector = 4`, `level = 19`)
-- **WHEN** `tierWeights` is evaluated and a Tier 5 item is rolled
-- **THEN** Tier 5 weight is `> 0` and generated Tier 5 gear includes `{ lens: null, cue: null }` sockets
-- **AND** Tier 6 weight remains `0`
+#### Scenario: First bounty board is Common
+- **GIVEN** no cleared zone
+- **WHEN** the bounty board and the boss dossier are built on 200 seeds
+- **THEN** no reward or text names a tier above 1
+
+#### Scenario: Old saves keep their items
+- **GIVEN** a save without a cleared zone and with a tier 3 item in the bag
+- **WHEN** it is loaded
+- **THEN** the item is still tier 3
+
+### Requirement: Slow rise after an unlock
+Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the pacing level: the lower of the character level and the target level of the furthest unlocked zone. A newly unlocked tier SHALL therefore start rare, even for an over-levelled character.
+
+#### Scenario: First Uncommon items are rare
+- **GIVEN** Zone 1 cleared, Zone 2 (target level 3) unlocked and character level 13
+- **WHEN** the shares for a normal enemy are computed
+- **THEN** tier 2 is 4 percent and tier 1 is 96 percent
+
+#### Scenario: Elites and bosses stay modest
+- **GIVEN** the same progress
+- **WHEN** the shares for an elite and a boss are computed
+- **THEN** tier 2 is 6.4 and 11.2 percent, and tiers 3 to 6 are 0
+
+#### Scenario: Shares never fall with progress
+- **WHEN** shares are computed for each zone in campaign order at character level 30
+- **THEN** the share of tier 1 never rises
+
+### Requirement: Uncommon green marks only Uncommon items
+On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) the tier 2 colour SHALL be used only for the rarity of a tier 2 item. Stat gains in comparisons and completed bounties SHALL use another colour together with a sign or a word.
+
+#### Scenario: Better Common item shows no green
+- **WHEN** a tier 1 item with better stats is compared with an equipped tier 1 item
+- **THEN** no element uses the `--ui-rarity-uncommon` colour value, and each gain has a plus sign
 
 ### Requirement: Sector V and Endless Stacks Tier 6 Gate
 In Sector V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, cap-breaking affixes) SHALL unlock exclusively after clearing the Act V finale OR in Endless Stacks sectors at high depth or high Entropy with Friction > 0. Before those gates, Tier 6 drop weight SHALL remain zero.
@@ -58,10 +87,10 @@ In Sector V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, cap-bre
 - **THEN** Tier 6 weight is `> 0` and generated Tier 6 items contain at least one `paradox: true` affix exceeding normal stat caps
 
 ### Requirement: Deterministic Bad-Luck Pity Protection
-The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. Reaching the tier's pity threshold SHALL guarantee the chase tier without Math.random() or wall-clock timers.
+The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold SHALL guarantee the chase tier without Math.random() or wall-clock timers.
 
 #### Scenario: Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop
-- **GIVEN** a deterministic simulation initialized with `seed = 7` in Sector II (`chaseTier = 3`) with `pity.misses = PITY_THRESHOLD[3] - 1`
+- **GIVEN** a deterministic simulation initialized with `seed = 7` in Sector II (`chaseTier = 3`, the current ceiling) with `pity.misses = PITY_THRESHOLD[3] - 1`
 - **WHEN** an eligible elite/item drop fails to roll Tier 3 naturally
 - **THEN** the pity protection forces the drop to `tier = 3`
 - **AND** `snapshot().pity.misses` resets to `0`
@@ -86,18 +115,15 @@ The simulation SHALL persist per-boss first-kill milestone flags in ECS state an
 - **THEN** loot drops roll through standard boss tier weights plus deterministic pity without forcing the first-kill guarantee
 
 ### Requirement: Vendor Restock and Gamble Tier Gating
-Hub vendor restocks (merchant, gaffer, supervisor) and vending gambles SHALL cap rolled gear and gem tiers to the player's highest unlocked campaign rarity tier so Outpost shops never expose late-game tiers prematurely.
+Vendor restocks and Vending Machine pulls SHALL give no gear or gem above the current ceiling. The Vending Machine SHALL give tier 1 items while the ceiling is tier 1. The Gaffer and the Script Supervisor, whose gems are tier 3, SHALL have no stock below a tier 3 ceiling.
 
-#### Scenario: Outpost shops cap stocked item and gem tiers to current campaign unlock
-- **GIVEN** an Sector I simulation (`sectorsCleared = 0`, `bestDepth = 0`, `maxUnlockedTier = 2`) arriving at `hub`
-- **WHEN** `restock` populates `VendorStock` for `merchant`, `gaffer`, and `supervisor`
-- **THEN** every stocked entry has `item.tier <= 2`
-- **AND** after unlocking Tier 3 (`sectorsCleared >= 1`), `restock` permits up to Tier 3 entries
+#### Scenario: Shops follow the ceiling
+- **WHEN** all vendors are restocked at ceilings 1, 2 and 3
+- **THEN** no entry is above the ceiling, and gems appear only at ceiling 3
 
-#### Scenario: Vending gamble cannot roll locked late-game tiers early
-- **GIVEN** a simulation at Sector I (`maxUnlockedTier = 2`) with sufficient Scrip at the `vending` station
-- **WHEN** 100 `gamble` commands execute sequentially
-- **THEN** zero gambled items exceed `tier = 2`
+#### Scenario: Vending gamble cannot roll locked tiers
+- **WHEN** 1000 pulls are made at each ceiling from 1 to 5
+- **THEN** no item is above the ceiling
 
 ### Requirement: Escalating Drop Beams, Audio, and Callouts
 Drop beams SHALL scale height, core width, and intensity monotonically across Tiers 1–6 with distinct polygon ground rings and WebGPU/WebGL 2 parity. Tier-indexed audio stingers, Tier 3+ world-space callouts, and HUD first-unlock toasts SHALL fire without mutating ECS state.
