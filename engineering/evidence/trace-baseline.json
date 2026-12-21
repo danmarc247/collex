@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-21T23:07:34.514Z",
+  "recorded_at": "2026-12-21T23:19:15.498Z",
   "categories": {
     "missing_verification_file": 41,
     "missing_scenario_row": 108,
@@ -279,7 +279,7 @@
     "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Zone Warp Execution]: missing run, revision or dated approval",
     "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Zone Warp Execution]: no concrete verification target",
     "enemy-mesh-quality|missing_verification_file|enemy-mesh-quality: missing verification.md (23 scenarios)",
-    "enemy-placement|missing_verification_file|enemy-placement: missing verification.md (36 scenarios)",
+    "enemy-placement|missing_verification_file|enemy-placement: missing verification.md (40 scenarios)",
     "enemy-support-roles|missing_verification_file|enemy-support-roles: missing verification.md (10 scenarios)",
     "enemy-tactics-live|missing_verification_file|enemy-tactics-live: missing verification.md (21 scenarios)",
     "environmental-traps-and-destructibles|malformed_evidence|environmental-traps-and-destructibles [Bullet penetration passes through partially damaged cover]: missing run, revision or dated approval",

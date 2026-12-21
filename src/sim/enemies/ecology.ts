@@ -127,6 +127,14 @@ const sp = (
   speedMult: number,
 ): SpeciesSpec => ({ id, name, tier, baseKind, archetype, packMin, packMax, scale, hpMult, speedMult });
 
+/**
+ * Health factor of a zone boss on top of the boss body's own health, times the factor of its floor
+ * (`bossHpMultiplier`). Target: a player with gear of the zone's level needs 60 to 180 s for a boss.
+ * Early zones need less, because early gear deals far less damage; times are measured in
+ * `tests/unit/sim/bossFightLength.test.ts`.
+ */
+const BOSS_HP_MULT = 12;
+
 function buildEcology(
   tilesetId: string,
   prefix: string,
@@ -134,6 +142,7 @@ function buildEcology(
   coreArch: VisualArchetype,
   heavyArch: VisualArchetype,
   bossName: string,
+  bossHpMult: number = BOSS_HP_MULT,
 ): TilesetEcology {
   return {
     tilesetId,
@@ -224,7 +233,7 @@ function buildEcology(
       1,
       1,
       2.55,
-      12.0,
+      bossHpMult,
       0.95,
     ),
   };
@@ -240,6 +249,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'sheared_humanoid',
     'THE RORSCHACH AUDITOR',
+    2.5,
   ),
   subdeck_media: buildEcology(
     'subdeck_media',
@@ -248,6 +258,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'DECK-05 SOVEREIGN',
+    4,
   ),
   cyanotype_vault: buildEcology(
     'cyanotype_vault',
@@ -256,6 +267,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'medusa_tracked',
     'PRUSSIAN ARCHITECT',
+    6.25,
   ),
   // Sector II — Foundry & Ferrofluid
   sodium_lightbox: buildEcology(
@@ -265,6 +277,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'filigree_elite',
     'MONOLITH ARBITER',
+    10,
   ),
   ferrofluid_forge: buildEcology(
     'ferrofluid_forge',
@@ -273,6 +286,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'COPPER-OXIDE PRIME',
+    10,
   ),
   amber_dew: buildEcology(
     'amber_dew',
@@ -281,6 +295,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'voronoi_construct',
     'AMBER MANIFOLD',
+    10,
   ),
   // Sector III — Gallery & Optic
   bloom_gallery: buildEcology(

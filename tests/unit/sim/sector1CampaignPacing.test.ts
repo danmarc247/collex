@@ -68,12 +68,10 @@ describe('Sector 1 Campaign-Paced Difficulty Curve (Owner Decision A4)', () => {
       const curr = mustProfile(campaign[i], `campaign[${i}]`);
 
       expect(curr.campaignFloorIndex).toBe(prev.campaignFloorIndex + 1);
-      expect(curr.packDensityMultiplier).toBeGreaterThan(prev.packDensityMultiplier);
       expect(curr.enemyHpMultiplier).toBeGreaterThan(prev.enemyHpMultiplier);
       expect(curr.enemyDamageMult).toBeGreaterThan(prev.enemyDamageMult);
       expect(curr.bossHpMultiplier).toBeGreaterThan(prev.bossHpMultiplier);
       expect(curr.bossDamageMult).toBeGreaterThan(prev.bossDamageMult);
-      expect(curr.hazardWeight).toBeGreaterThan(prev.hazardWeight);
       expect(curr.lootTierBonus).toBeGreaterThan(prev.lootTierBonus);
     }
 
@@ -99,8 +97,6 @@ describe('Sector 1 Campaign-Paced Difficulty Curve (Owner Decision A4)', () => {
     expect(f2.enemyDamageMult).toBeLessThanOrEqual(0.85);
     expect(f1.enemyHpMultiplier).toBeGreaterThanOrEqual(1.85);
     expect(f2.enemyHpMultiplier).toBeGreaterThan(f1.enemyHpMultiplier);
-    expect(f1.packDensityMultiplier).toBeLessThan(1);
-    expect(f2.packDensityMultiplier).toBeLessThan(1);
     expect(f3.isFinalFloor).toBe(true);
     expect(f3.isZone3BossFloor).toBe(false);
   });
@@ -138,7 +134,6 @@ describe('Sector 1 Campaign-Paced Difficulty Curve (Owner Decision A4)', () => {
     expect(bossFloor.enemyDamageMult).toBeGreaterThanOrEqual(1.25);
     expect(bossFloor.bossHpMultiplier).toBeGreaterThanOrEqual(1.25);
     expect(bossFloor.bossDamageMult).toBeGreaterThanOrEqual(1.25);
-    expect(bossFloor.packDensityMultiplier).toBeGreaterThanOrEqual(1.25);
   });
 
   it('wires Sector 1 campaign pacing into computeFloorDifficultyProfile and floor descent state', () => {

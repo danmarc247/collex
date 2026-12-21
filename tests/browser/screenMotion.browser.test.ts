@@ -184,6 +184,29 @@ describe('screen motion', () => {
     expect(['?motion=fade', '?motion=nope', ''].map(screenMotionStyle)).toEqual(['fade', 'line', 'line']);
   });
 
+  test('Reduce flashing replaces the line of light by a plain fade at once, and back', () => {
+    const root = host.querySelector('.hud') as HTMLElement;
+    const set = (reduceFlashing: boolean) =>
+      store.setState({ settings: { ...store.getState().settings, reduceFlashing } });
+    expect(root.dataset.screenStyle).toBe('line');
+    set(true);
+    expect(root.dataset.screenStyle).toBe('fade');
+    hud.toggleInventory(true);
+    expect(cssAnimations(inventory())).toEqual(['collex-screen-fade-in']);
+    set(false);
+    expect(root.dataset.screenStyle).toBe('line');
+  });
+
+  test('the options menu has the Reduce flashing switch and stores it', () => {
+    const box = host.querySelector<HTMLInputElement>('[data-testid=set-reduceFlashing]') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    const sent: unknown[] = [];
+    intents.settings = (patch) => void sent.push(patch);
+    box.click();
+    intents.settings = () => {};
+    expect(sent).toEqual([{ reduceFlashing: true }]);
+  });
+
   test('the reduced-motion setting turns it off for opening and closing', () => {
     store.setState({ settings: { ...store.getState().settings, reducedMotion: true } });
     hud.toggleInventory(true);

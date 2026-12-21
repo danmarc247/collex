@@ -16,6 +16,7 @@ import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
+import { revealForWarmup } from '../engine/warmup';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
 import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
@@ -75,6 +76,7 @@ import {
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
 import { createCollapseTrigger } from './endingWatch';
+import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -297,10 +299,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     quality,
     testMode,
     reducedMotion: settings.reducedMotion,
+    reduceFlashing: settings.reduceFlashing,
     combatText: settings.combatText,
   };
   let views: View[] = [];
   let rebuilding = false;
+  /** The scene is being compiled with everything revealed: draw nothing. */
+  let warming = false;
   let inManagedTransition = false;
   let fadeGoal = 0;
 
@@ -381,6 +386,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
       settings = { ...settings, ...normalizedPatch };
       ctx.reducedMotion = settings.reducedMotion;
+      ctx.reduceFlashing = settings.reduceFlashing;
       ctx.combatText = settings.combatText;
       applyUiSkin(settings.uiSkin);
       applyReducedMotionAttr(settings.reducedMotion);
@@ -388,6 +394,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         input.setBindings(mergeBindings(settings.keybinds));
       }
       store.setState({ settings });
+      orbitalTransition?.setEnabled(!settings.reduceFlashing);
       if (settings.reducedMotion) orbitalTransition?.stop();
       applyVolumes();
       if (!testMode) void storeSettings(settings);
@@ -518,6 +525,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const orbitalTransition = testMode ? null : createOrbitalTransitionOverlay();
+  orbitalTransition?.setEnabled(!settings.reduceFlashing);
   const zonePreload = createZonePreloadOverlay(!testMode);
   const quarksFx = createQuarksFx(scene);
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
@@ -548,7 +556,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let pendingStationClick: { x: number; z: number } | null = null;
   let pendingDropClick: { entityId: number; x: number; z: number } | null = null;
   const frameInfo: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus, azimuth: 0 };
-  const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0 };
+  const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
   const viewportSize = { w: 0, h: 0 };
   const titleBg = new THREE.Color(0x000000);
   const mixZones: Partial<Record<Zone, number>> = {};
@@ -556,8 +564,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let cachedLevelGroup: THREE.Object3D | null = null;
   let accumulator = 0;
   let hitStop = 0;
-  let pulse = 0;
-  let flash = 0;
+  const screenFlash = createFlashLimiter();
   let sinceSave = 0;
   let fps = 0;
   let disposed = false;
@@ -743,6 +750,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       rig.startFlyby(p.x, p.z);
     } else {
       rig.snap(p.x, p.z);
+    }
+    // One update builds the figures around the start, then everything the level can show compiles
+    // while the screen is still covered.
+    frameInfo.focus = p;
+    frameInfo.dt = 0;
+    for (const v of views) v.update(sim, [], frameInfo);
+    warming = true;
+    const restore = revealForWarmup(scene);
+    try {
+      await pipeline.warm();
+    } finally {
+      restore();
+      warming = false;
     }
     rebuilding = false;
     fadeGoal = 0;
@@ -1115,25 +1135,22 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (e.type === 'hit') {
         if (e.player) {
           if (!calm) rig.addShake(GAME.shake.hurt);
-          flash = Math.max(flash, 0.22);
-          pipeline.controls.flashColor.setHex(0xd1123f);
-          pulse = Math.max(pulse, 0.6);
+          screenFlash.flash(0.22, 0xd1123f);
+          screenFlash.addPulse(0.6);
           if (!calm) hitStop = Math.max(hitStop, GAME.hitStop.hurt);
         } else {
           if (!calm) rig.addShake(e.crit ? GAME.shake.crit : GAME.shake.hit);
-          if (e.crit) pulse = Math.max(pulse, 0.35);
+          if (e.crit) screenFlash.addPulse(0.35);
           if (!calm && (e.killed || e.crit)) {
             hitStop = Math.max(hitStop, e.crit ? GAME.hitStop.crit : GAME.hitStop.kill);
           }
         }
       } else if (e.type === 'explosion') {
         if (!calm) rig.addShake(GAME.shake.explosion);
-        flash = Math.max(flash, 0.18);
-        pipeline.controls.flashColor.setHex(0xffb347);
+        screenFlash.flash(0.18, 0xffb347);
       } else if (e.type === 'stim') {
-        flash = Math.max(flash, 0.2);
-        pipeline.controls.flashColor.setHex(0x22e89a);
-        pulse = Math.max(pulse, 0.35);
+        screenFlash.flash(0.2, 0x22e89a);
+        screenFlash.addPulse(0.35);
       } else if (e.type === 'death' && !calm) rig.addShake(GAME.shake.death);
     }
   }
@@ -1170,9 +1187,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     climaxVfxTimer = CLIMAX_VFX_DURATION;
     climaxVfxTriggerCount++;
     const calm = settings.reducedMotion;
-    flash = Math.max(flash, calm ? 0.14 : 0.24);
-    pipeline.controls.flashColor.setHex(0x9e112b);
-    pulse = Math.max(pulse, calm ? 0.15 : 0.45);
+    screenFlash.flash(calm ? 0.14 : 0.24, 0x9e112b);
+    screenFlash.addPulse(calm ? 0.15 : 0.45);
     if (!calm) rig.addShake(0.16);
     quarksFx.burst(burstX, 1.25, burstZ, 0xff2442, calm ? 10 : 18);
   }
@@ -1318,12 +1334,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       decayOverride !== null
         ? decayOverride
         : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
-    pulse = Math.max(0, pulse - dt * 2.5);
-    flash = Math.max(0, flash - dt * 1.8);
+    screenFlash.update(dt, settings.reduceFlashing);
     const c = pipeline.controls;
     const tensionShift = settings.reducedMotion ? 0 : tensionState.visualHints.vignetteIntensity * 0.4;
-    c.shift = Math.min(1, pulse + friction * 0.25 + tensionShift);
-    c.flash = flash;
+    c.shift = Math.min(1, screenFlash.pulse + friction * 0.25 + tensionShift);
+    c.flash = screenFlash.level;
+    c.flashColor.setHex(screenFlash.color);
     c.fade += (fadeGoal - c.fade) * Math.min(1, dt / GAME.fade);
     if (Math.abs(fadeGoal - c.fade) < 0.002) c.fade = fadeGoal;
     focusVec.set(p.x, 0.9, p.z);
@@ -1341,6 +1357,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       listenerState.z = p.z;
       listenerState.azimuth = rig.azimuth;
       listenerState.tick = t;
+      listenerState.reduceFlashing = settings.reduceFlashing;
       audio.handle(events, listenerState);
       audio.update(listenerState, mixFor(p), dt);
     }
@@ -1404,7 +1421,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
-    pipeline.render();
+    if (!warming) pipeline.render();
     statsOverlay.update();
   }
 

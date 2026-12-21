@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 00:16 CET)
+### In flight: sessions and file areas (22 Dec 2026, 00:20 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -100,13 +100,13 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
 
-**Merge order:** first `takeover/batch-crowd` (contains `impl/sector1-gate`). Then one common **batch-2**, tested once under the lock: `takeover/enemy-limbs`, `impl/boss-fairness`, `t3/complete-sector-transition-tests` (with `Collex-tcmc`), `t3/polish-game-ui`, `impl/hub-actions`, `impl/enemy-kits`, `impl/sector45-behaviours`, `t3/wire-skill-input-hud-crash-guard`. Authors run affected test files only and queue no full suites. Right after batch-2 the `modularize` session alone splits the shared files for a short time. `game.ts` holds lines of takeover (warm-up) and world-ui (ending watch): commit only your own hunks.
+**Merge order (00:20):** batch-crowd is on `main` (5b14cd3; e2e only in part: 24 of 41 passed, 17 not run). `takeover-lead` is merging **batch-2**: `t3/complete-sector-transition-tests` up to 48a85e3, `t3/wire-skill-input-hud-crash-guard` up to 675c6fa, `t3/fix-firefox-skip`, `impl/spec-length`, the rest of `impl/boss-fairness`, `impl/hub-actions`, `t3/polish-game-ui`. No more commits on these branches unless the takeover lead asks; follow-up work goes on a new branch from `origin/main`. Later: `impl/enemy-kits` (its shader check needs e2e), `impl/sector45-behaviours` (effects not drawn yet, owner's look), deferred loading, `takeover/floor-hazards` (owner's look). Authors run affected test files only and queue no full suites. Right after batch-2 the `modularize` session alone splits the shared files for a short time. `game.ts` holds lines of takeover (warm-up) and world-ui (ending watch): commit only your own hunks.
 
 Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
 
 | Session (`BEADS_ACTOR`) | Beads | Writes |
 |---|---|---|
-| Project state takeover (`takeover-lead`), merges branches and runs the full verify | `Collex-gbjj`, integration batches, `Collex-dr1y`, `l6lx`, `g8eb`, `ll9n`, `trhz`, view part of `dj57`, `82j3`, `52z7` | `src/engine/look.ts`, `src/game/view/**`, `src/game/game.ts`, `src/game/sectors/**`, `src/sim/**` (all except files in the tutorial and implement-all rows), `sector3-*` and `performance-and-d3-best-practices` changes, `package.json`, `.github/**` |
+| Project state takeover (`takeover-lead`), merges branches and runs the full verify | integration batches, the frame time check of `Collex-gbjj` on a quiet machine, `Collex-dr1y`, `g8eb`, `ll9n`, `trhz`, view part of `dj57`, `82j3`, `52z7` | `src/engine/look.ts`, `src/game/view/**`, `src/game/game.ts`, `src/game/sectors/**`, `src/sim/**` (all except files in the tutorial and implement-all rows), `sector3-*` and `performance-and-d3-best-practices` changes, `package.json`, `.github/**` |
 | Seven takeover subagents, each in its own worktree; only the takeover lead integrates | none named yet | New tests in `tests/unit/{sim,level,engine,game,story}`; speed of existing `tests/unit` (not `hud`); `src/game/hudSync.ts`, `src/game/view/{fx,level}`, `src/engine/**`; `vite.config.ts`, `index.html`, `src/game/{boot,registry}.ts`, loaders; unused files from `public/assets/` to `assets-src/unused/`. Files named in other rows are excluded |
 | World-space UI (`world-ui`), open bugs nobody else owns | `Collex-nlh5` menu animations (committed, awaiting the owner's look), `Collex-ce9s`, `x146`, `w4sb`, `sdlw`, `db83`, `kdqs` (rename to Proxy Frame, name lines only); `cg9m`, `df2o` after agreement with the tutorial session; `0uid` after `gbjj` | `src/game/hud/dialog.ts`, shared HUD motion code, `screenMotion.css`; the files named in those bugs, in small commits; no file on the UI polish branch |
 | UI polish (`ui-polish`), worktree branch `t3/polish-game-ui` | `Collex-p29h`, then `Collex-xkx1`, `g4g8`, `d25s`, `r6hf`, `ja8z` | `src/game/hud/**` (except files named in other rows), `ui-hud-polish-pass` change; reaches `main` only after owner sign-off |

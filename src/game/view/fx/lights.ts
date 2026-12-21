@@ -18,6 +18,8 @@ interface Slot {
 
 export class FlashLights {
   readonly group = new THREE.Group();
+  /** False with *Reduce flashing*: no light of the pool is ever lit. */
+  enabled = true;
   private slots: Slot[] = [];
 
   constructor(count: number) {
@@ -53,7 +55,7 @@ export class FlashLights {
   update(time: number): void {
     for (const s of this.slots) {
       const k = (time - s.t0) / s.life;
-      s.light.intensity = k >= 0 && k < 1 ? s.peak * (1 - k) * (1 - k) : 0;
+      s.light.intensity = this.enabled && k >= 0 && k < 1 ? s.peak * (1 - k) * (1 - k) : 0;
     }
   }
 

@@ -13,7 +13,9 @@ import {
   type DropRoll,
   generateItem,
   type ItemSlot,
+  type LootMult,
   MAX_STIMS,
+  NO_LOOT_MULT,
   wholeTimes,
 } from '../items';
 import { walkable } from '../nav';
@@ -156,7 +158,7 @@ export interface Sector2DropRollOptions {
   readonly friction: number;
   readonly scripPct?: number;
   /** See `DropContext.lootMult`. */
-  readonly lootMult?: number;
+  readonly lootMult?: LootMult;
 }
 
 const ACT2_RELIC_BASE_BY_ID: Readonly<Record<string, string>> = {
@@ -182,15 +184,19 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
         : 'act2_common';
 
   const resolvedBossId = isCapstone ? 'cobalt_leviathan' : resolveAct2BossId(meta.bossId ?? meta.archetypeId);
-  const rewards = Array.from({ length: wholeTimes(sim.rng.loot, opts.lootMult ?? 1) }, () =>
+  const { items, material } = opts.lootMult ?? NO_LOOT_MULT;
+  const itemRolls = wholeTimes(sim.rng.loot, items);
+  const materialRolls = wholeTimes(sim.rng.loot, material);
+  const rewards = Array.from({ length: Math.max(itemRolls, materialRolls) }, () =>
     rollAct2RewardDrop(profileId, sim.rng.loot.int(1, 0x7ffffffe), { bossId: resolvedBossId }),
   );
-  const sum = (part: 'scrip' | 'tape' | 'redactions') => rewards.reduce((n, reward) => n + reward[part], 0);
+  const sum = (part: 'scrip' | 'tape' | 'redactions') =>
+    rewards.slice(0, materialRolls).reduce((n, reward) => n + reward[part], 0);
   const reward = {
     scrip: sum('scrip'),
     tape: sum('tape'),
     redactions: sum('redactions'),
-    items: rewards.flatMap((r) => r.items),
+    items: rewards.slice(0, itemRolls).flatMap((r) => r.items),
   };
 
   const inv = inventory(sim.world);

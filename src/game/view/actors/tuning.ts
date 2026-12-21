@@ -142,6 +142,8 @@ export const CROWD = {
    */
   buildDistance: 30,
   releaseDistance: 36,
+  /** Figures of each kind built while loading: a crowd of 50 appears without cloning any. */
+  prewarm: 16,
 } as const;
 
 /** Hub vendors stand this far behind their station, facing out of it. */

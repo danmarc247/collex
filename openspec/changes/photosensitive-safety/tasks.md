@@ -3,17 +3,17 @@
 ## 1. Limits
 
 - [ ] 1.1 Rework `strobe`, `dying` and `buzz` in `src/engine/flicker.ts` to stay inside the limit, with the tube sound in step
-- [ ] 1.2 Limit full-screen flashes in one place in the game loop
+- [x] 1.2 Limit full-screen flashes in one place in the game loop
 
 ## 2. Setting and notice
 
-- [ ] 2.1 Add *Reduce flashing* to settings, storage and all light, flash and transition code, including the outpost tubes (depends: 1.1, 1.2)
+- [x] 2.1 Add *Reduce flashing* to settings, storage and all light, flash and transition code, including the outpost tubes (depends: 1.1, 1.2)
 - [ ] 2.2 Add the first-start notice (depends: 2.1)
 
 ## 3. Tests
 
 - [ ] 3.1 Unit tests for the scenarios Every flicker kind and Still deterministic (depends: 1.1)
-- [ ] 3.2 Tests for the scenarios Hit every step, Hit and explosion, Setting on, Reduce flashing on and Test mode (depends: 1.2, 2.1)
+- [x] 3.2 Tests for the scenarios Hit every step, Hit and explosion, Setting on, Reduce flashing on and Test mode (depends: 1.2, 2.1)
 - [ ] 3.3 Browser tests for the scenarios Setting on in the outpost, Zone transition, Applies at once, First start and Second start (depends: 2.2)
 - [ ] 3.4 Count flashes in recorded frames of the reference scenes and attach the result (depends: 1.1, 1.2)
 

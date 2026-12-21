@@ -11,6 +11,7 @@ export interface GameSnapshot extends Omit<SimSummary, 'flow'> {
 
 export interface BenchStats {
   mean: number;
+  median: number;
   p95: number;
   worst: number;
 }
@@ -83,9 +84,10 @@ declare global {
 }
 
 export function stats(values: number[]): BenchStats {
-  if (values.length === 0) return { mean: 0, p95: 0, worst: 0 };
+  if (values.length === 0) return { mean: 0, median: 0, p95: 0, worst: 0 };
   const sorted = [...values].sort((a, b) => a - b);
   const mean = sorted.reduce((s, v) => s + v, 0) / sorted.length;
   const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
-  return { mean, p95, worst: sorted[sorted.length - 1] ?? 0 };
+  const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  return { mean, median, p95, worst: sorted[sorted.length - 1] ?? 0 };
 }

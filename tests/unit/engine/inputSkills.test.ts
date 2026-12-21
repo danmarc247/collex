@@ -377,3 +377,26 @@ describe('createViewportCache integration in createInput (zero layout thrashing)
     expect(target.getBoundingClientRect).toHaveBeenCalledTimes(0);
   });
 });
+
+describe('Firefox browser differences', () => {
+  test("/ and ' do not open quick find", () => {
+    make();
+    for (const k of ['/', "'"]) {
+      const e = evt('keydown', { code: 'Slash', key: k, repeat: false }, true);
+      window.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(true);
+    }
+    const shortcut = evt('keydown', { code: 'Slash', key: '/', ctrlKey: true, repeat: false }, true);
+    window.dispatchEvent(shortcut);
+    expect(shortcut.defaultPrevented).toBe(false);
+  });
+
+  test('a button whose pointerup was lost to a context menu is released on the next move', () => {
+    const i = make();
+    target.dispatchEvent(evt('pointerdown', { button: 2, clientX: 110, clientY: 70 }));
+    window.dispatchEvent(evt('pointermove', { clientX: 110, clientY: 70, buttons: 2 }));
+    expect(i.rightHeld).toBe(true);
+    window.dispatchEvent(evt('pointermove', { clientX: 111, clientY: 70, buttons: 0 }));
+    expect(i.rightHeld).toBe(false);
+  });
+});
