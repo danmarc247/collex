@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "domain": "world-space-ui",
+  "relationships": [
+    {
+      "id": "world-ui.friction-reads-into-terminal-read-model",
+      "from": "rating.friction",
+      "to": "world-ui.read-model",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "buildTerminalReadModel reads Run.friction into immutable TerminalReadModel.entropy without mutating simulation state.",
+      "evidence": ["src/game/worldUi/readModel.ts"]
+    },
+    {
+      "id": "world-ui.read-model-drives-entropy-variant",
+      "from": "world-ui.read-model",
+      "to": "world-ui.entropy-variant",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "TerminalPresentationController maps TerminalReadModel.entropy into low/moderate/high/extreme presentation bands when narrativeExperimentEnabled is true.",
+      "evidence": ["src/game/worldUi/presentation.ts"]
+    },
+    {
+      "id": "world-ui.input-capture-guards-interaction",
+      "from": "world-ui.input-capture",
+      "to": "world-ui.read-model",
+      "verb": "constrains",
+      "provenance": "declared",
+      "description": "TerminalInteractionController captures input while active so terminal navigation never triggers combat or movement commands.",
+      "evidence": ["src/game/worldUi/interactionController.ts", "src/game/game.ts"]
+    }
+  ]
+}

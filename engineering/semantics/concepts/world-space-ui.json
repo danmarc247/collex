@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "domain": "world-space-ui",
+  "concepts": [
+    {
+      "id": "world-ui.read-model",
+      "domain": "world-space-ui",
+      "kind": "state",
+      "title": "Terminal Read Model Projection",
+      "description": "Immutable read-only projection of authoritative ECS Run, Health, and Inventory traits for world-space terminals.",
+      "implementation": {
+        "file": "src/game/worldUi/readModel.ts",
+        "symbol": "buildTerminalReadModel",
+        "line_hint": 57
+      },
+      "provenance": "declared",
+      "tags": ["world-ui", "read-only", "projection"]
+    },
+    {
+      "id": "world-ui.entropy-variant",
+      "domain": "world-space-ui",
+      "kind": "system",
+      "title": "Terminal Entropy Narrative Variant",
+      "description": "Feature-flagged diegetic presentation band derived from TerminalReadModel.entropy without altering simulation state or gameplay readouts.",
+      "implementation": {
+        "file": "src/game/worldUi/presentation.ts",
+        "symbol": "classifyEntropyBand",
+        "line_hint": 34
+      },
+      "provenance": "declared",
+      "tags": ["world-ui", "friction", "narrative"]
+    },
+    {
+      "id": "world-ui.input-capture",
+      "domain": "world-space-ui",
+      "kind": "mechanic",
+      "title": "Terminal Input Ownership Capture",
+      "description": "Suppresses combat, movement, skill, and inventory inputs while the Outpost-04 Compliance Terminal is active.",
+      "implementation": {
+        "file": "src/game/worldUi/interactionController.ts",
+        "symbol": "TerminalInteractionController.isCaptured",
+        "line_hint": 76
+      },
+      "provenance": "declared",
+      "tags": ["world-ui", "input", "interaction"]
+    },
+    {
+      "id": "world-ui.lifecycle-disposal",
+      "domain": "world-space-ui",
+      "kind": "invariant",
+      "title": "Terminal GPU Resource Disposal",
+      "description": "Explicitly releases CanvasTexture, TSL NodeMaterial, BufferGeometry, and DOM mirror elements on scene exit or teardown.",
+      "implementation": {
+        "file": "src/game/worldUi/terminalView.ts",
+        "symbol": "ComplianceTerminalView.dispose",
+        "line_hint": 182
+      },
+      "provenance": "declared",
+      "invariant": "All owned GPU and DOM resources are disposed when leaving Outpost-04",
+      "tags": ["world-ui", "disposal", "memory"]
+    }
+  ]
+}

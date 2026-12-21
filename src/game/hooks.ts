@@ -62,6 +62,16 @@ export interface Probe {
   stations: { kind: string; x: number; z: number; dist: number }[];
   exitOpen: boolean;
   openStation: string | null;
+  /** Optional Outpost-04 world-space Compliance Terminal state when present. */
+  worldTerminal?: {
+    state: string;
+    menu: string;
+    x: number;
+    z: number;
+    dist: number;
+    captured: boolean;
+    drawCallsBudget: number;
+  } | null;
 }
 
 declare global {

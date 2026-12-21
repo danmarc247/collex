@@ -1,13 +1,14 @@
 {
   "schema_version": "1.0.0",
   "summary": {
-    "concept_count": 12,
-    "relationship_count": 13,
-    "extracted_candidate_count": 1895,
+    "concept_count": 16,
+    "relationship_count": 16,
+    "extracted_candidate_count": 1961,
     "domains": [
       "combat",
       "economy",
-      "rating"
+      "rating",
+      "world-space-ui"
     ]
   },
   "concepts": [
@@ -223,6 +224,79 @@
         "tuning",
         "pacing"
       ]
+    },
+    {
+      "id": "world-ui.entropy-variant",
+      "domain": "world-space-ui",
+      "kind": "system",
+      "title": "Terminal Entropy Narrative Variant",
+      "description": "Feature-flagged diegetic presentation band derived from TerminalReadModel.entropy without altering simulation state or gameplay readouts.",
+      "implementation": {
+        "file": "src/game/worldUi/presentation.ts",
+        "symbol": "classifyEntropyBand",
+        "line_hint": 34
+      },
+      "provenance": "declared",
+      "tags": [
+        "world-ui",
+        "friction",
+        "narrative"
+      ]
+    },
+    {
+      "id": "world-ui.input-capture",
+      "domain": "world-space-ui",
+      "kind": "mechanic",
+      "title": "Terminal Input Ownership Capture",
+      "description": "Suppresses combat, movement, skill, and inventory inputs while the Outpost-04 Compliance Terminal is active.",
+      "implementation": {
+        "file": "src/game/worldUi/interactionController.ts",
+        "symbol": "TerminalInteractionController.isCaptured",
+        "line_hint": 76
+      },
+      "provenance": "declared",
+      "tags": [
+        "world-ui",
+        "input",
+        "interaction"
+      ]
+    },
+    {
+      "id": "world-ui.lifecycle-disposal",
+      "domain": "world-space-ui",
+      "kind": "invariant",
+      "title": "Terminal GPU Resource Disposal",
+      "description": "Explicitly releases CanvasTexture, TSL NodeMaterial, BufferGeometry, and DOM mirror elements on scene exit or teardown.",
+      "implementation": {
+        "file": "src/game/worldUi/terminalView.ts",
+        "symbol": "ComplianceTerminalView.dispose",
+        "line_hint": 182
+      },
+      "provenance": "declared",
+      "invariant": "All owned GPU and DOM resources are disposed when leaving Outpost-04",
+      "tags": [
+        "world-ui",
+        "disposal",
+        "memory"
+      ]
+    },
+    {
+      "id": "world-ui.read-model",
+      "domain": "world-space-ui",
+      "kind": "state",
+      "title": "Terminal Read Model Projection",
+      "description": "Immutable read-only projection of authoritative ECS Run, Health, and Inventory traits for world-space terminals.",
+      "implementation": {
+        "file": "src/game/worldUi/readModel.ts",
+        "symbol": "buildTerminalReadModel",
+        "line_hint": 57
+      },
+      "provenance": "declared",
+      "tags": [
+        "world-ui",
+        "read-only",
+        "projection"
+      ]
     }
   ],
   "relationships": [
@@ -374,6 +448,40 @@
       "evidence": [
         "src/sim/economy/index.ts",
         "src/sim/items/tier.ts"
+      ]
+    },
+    {
+      "id": "world-ui.friction-reads-into-terminal-read-model",
+      "from": "rating.friction",
+      "to": "world-ui.read-model",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "buildTerminalReadModel reads Run.friction into immutable TerminalReadModel.entropy without mutating simulation state.",
+      "evidence": [
+        "src/game/worldUi/readModel.ts"
+      ]
+    },
+    {
+      "id": "world-ui.input-capture-guards-interaction",
+      "from": "world-ui.input-capture",
+      "to": "world-ui.read-model",
+      "verb": "constrains",
+      "provenance": "declared",
+      "description": "TerminalInteractionController captures input while active so terminal navigation never triggers combat or movement commands.",
+      "evidence": [
+        "src/game/worldUi/interactionController.ts",
+        "src/game/game.ts"
+      ]
+    },
+    {
+      "id": "world-ui.read-model-drives-entropy-variant",
+      "from": "world-ui.read-model",
+      "to": "world-ui.entropy-variant",
+      "verb": "influences",
+      "provenance": "declared",
+      "description": "TerminalPresentationController maps TerminalReadModel.entropy into low/moderate/high/extreme presentation bands when narrativeExperimentEnabled is true.",
+      "evidence": [
+        "src/game/worldUi/presentation.ts"
       ]
     }
   ],
@@ -4647,6 +4755,204 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/game/contracts/simTransport.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/game/hudSync.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/create.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/debugSandbox.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/step.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/summary.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/ailmentCombos.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/ailments.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/bossChoreography.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/combat.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/enemies.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/flowBoss.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/flowHub.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/flowState.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/hubCalibrationBay.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/loot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/player.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/tactics.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/trapsAndDestructibles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/content/adapters/sector3Adapter.ts",
+      "consumer": "src/sim/systems/zoneTension.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
       "producer": "src/sim/create.ts",
       "consumer": "src/game/contracts/simTransport.ts",
       "confidence": "high",
@@ -4676,6 +4982,15 @@
       "symbol": "Health",
       "producer": "src/sim/create.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/create.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -4873,6 +5188,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Health",
       "producer": "src/sim/debugSandbox.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/debugSandbox.ts",
       "consumer": "src/sim/create.ts",
       "confidence": "high",
       "verb": "reads",
@@ -5054,6 +5378,15 @@
       "symbol": "Health",
       "producer": "src/sim/step.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/step.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5251,6 +5584,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Health",
       "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/create.ts",
       "confidence": "high",
       "verb": "reads",
@@ -5440,6 +5782,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Health",
       "producer": "src/sim/systems/ailments.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/sim/create.ts",
       "confidence": "high",
       "verb": "reads",
@@ -5621,6 +5972,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5810,6 +6170,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5999,6 +6368,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/flowHub.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6188,6 +6566,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6377,6 +6764,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6566,6 +6962,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -6755,6 +7160,15 @@
       "symbol": "Health",
       "producer": "src/sim/systems/rating.ts",
       "consumer": "src/sim/content/adapters/sector2Adapter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Health",
+      "producer": "src/sim/systems/rating.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -8635,7 +9049,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -8878,7 +9310,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/bossChoreography.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/bossChoreography.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/bossChoreography.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9121,7 +9571,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9364,7 +9832,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9607,7 +10093,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9850,7 +10354,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/loot.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/loot.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/loot.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10093,7 +10615,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/player.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10336,7 +10876,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/projectiles.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/projectiles.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/projectiles.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10579,7 +11137,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/props.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/props.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/props.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10822,7 +11398,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11065,7 +11659,25 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/trapsAndDestructibles.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/trapsAndDestructibles.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/trapsAndDestructibles.ts",
+      "consumer": "src/sim/content/adapters/sector3Adapter.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11524,6 +12136,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/create.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/create.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -11660,6 +12281,15 @@
       "symbol": "Run",
       "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/game/view/level/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/ailments.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11821,6 +12451,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -11974,6 +12613,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/flowBoss.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/flowBoss.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -12127,6 +12775,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/flowHub.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -12280,6 +12937,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -12433,6 +13099,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/flowZone.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/flowZone.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -12586,6 +13261,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/sim/ai/autoplayBot.ts",
       "confidence": "high",
       "verb": "reads",
@@ -12722,6 +13406,15 @@
       "symbol": "Run",
       "producer": "src/sim/systems/rating.ts",
       "consumer": "src/game/view/level/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/rating.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -14918,6 +15611,15 @@
       "symbol": "DODGE.cooldown",
       "producer": "src/sim/tuning.ts",
       "consumer": "src/sim/systems/player.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "DODGE.cost",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/game/hud/actionDock.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
