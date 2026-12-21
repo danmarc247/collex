@@ -98,8 +98,10 @@ export function projectileStep(sim: SimInternal): void {
         }
         for (const t of sim.world.query(Enemy, Position, Body)) {
           if (ex?.hits.includes(t)) continue;
-          const tp = must(t.get(Position));
-          const tr = must(t.get(Body)).radius;
+          // An earlier kill of this round can splash a later entry to death.
+          const tp = t.get(Position);
+          const tr = t.get(Body)?.radius;
+          if (!tp || tr === undefined) continue;
           if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
           const len = Math.hypot(vel.x, vel.z) || 1;
           damageEnemy(sim, t, pr.damage, {
