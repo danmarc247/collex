@@ -1,4 +1,4 @@
-- [ ] 1.1 Implement Sector 4 ZzFX procedural sound synthesis definitions and polyphony caps for `drafting_drone`, `cryo_lock_warden`, `vellum_phantom`, and `monochrome_auditor` in engine audio system.
-- [ ] 1.2 Implement Sector 4 Zone Boss `ink_colossus` high-voltage electrical arcing and stomp sound sets with designated gain ceilings.
-- [ ] 1.3 Implement Sector 5 ZzFX procedural sound synthesis definitions and polyphony caps for `synaptic_weaver`, `astrolabe_arbiter`, and `void_fracture_hound`.
-- [ ] 1.4 Implement Sector 5 Boss multi-phase sound choreography for `masked_wraith` and `pale_sovereign` including tectonic sub-bass singularity collapse effects.
+- [x] 1.1 Implement Sector 4 ZzFX procedural sound synthesis definitions and polyphony caps for `drafting_drone`, `cryo_lock_warden`, `vellum_phantom`, and `monochrome_auditor` in engine audio system.
+- [x] 1.2 Implement Sector 4 Zone Boss `ink_colossus` high-voltage electrical arcing and stomp sound sets with designated gain ceilings.
+- [x] 1.3 Implement Sector 5 ZzFX procedural sound synthesis definitions and polyphony caps for `synaptic_weaver`, `astrolabe_arbiter`, and `void_fracture_hound`.
+- [x] 1.4 Implement Sector 5 Boss multi-phase sound choreography for `masked_wraith` and `pale_sovereign` including tectonic sub-bass singularity collapse effects.
