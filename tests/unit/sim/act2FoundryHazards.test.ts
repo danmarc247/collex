@@ -32,7 +32,7 @@ describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration',
     const hub = createOutpost2HubState();
     expect(hub.hubId).toBe('hub_foundry');
     expect(hub.restockTier).toBe(1);
-    expect(hub.unlockedConsumableIds).toEqual(['sodium_coolant_vial', 'slag_guard_stim']);
+    expect(hub.unlockedConsumableIds).toEqual(['slag_guard_stim']);
 
     const denied = upgradeOutpost2RestockTier(hub, 50);
     expect(denied.ok).toBe(false);
@@ -45,25 +45,34 @@ describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration',
     expect(upgraded2.creditsSpent).toBe(tier2Cost);
     expect(upgraded2.remainingCredits).toBe(200 - tier2Cost);
     expect(hub.restockTier).toBe(2);
-    expect(hub.unlockedConsumableIds).toContain('ferro_traction_cleats');
-    expect(hub.unlockedConsumableIds).toContain('cryo_sodium_canister');
-
-    const buyCleats = purchaseOutpost2Consumable(hub, 'ferro_traction_cleats', 100);
-    expect(buyCleats.ok).toBe(true);
-    expect(buyCleats.data.quantity).toBe(1);
-
-    const lockedAmber = purchaseOutpost2Consumable(hub, 'amber_condenser_cell', 500);
-    expect(lockedAmber.ok).toBe(false);
-    expect(lockedAmber.reason).toBe('consumable_locked_or_unknown');
 
     const upgraded3 = upgradeOutpost2RestockTier(hub, 300);
     expect(upgraded3.ok).toBe(true);
     expect(hub.restockTier).toBe(3);
-    expect(hub.unlockedConsumableIds).toContain('amber_condenser_cell');
 
     const maxReached = upgradeOutpost2RestockTier(hub, 1000);
     expect(maxReached.ok).toBe(false);
     expect(maxReached.reason).toBe('max_restock_tier_reached');
+  });
+
+  it('sells only consumables that do something, on every tier', () => {
+    const withoutEffect = [
+      'sodium_coolant_vial',
+      'ferro_traction_cleats',
+      'cryo_sodium_canister',
+      'amber_condenser_cell',
+      'crucible_overplate_charge',
+    ];
+    const hub = createOutpost2HubState();
+    for (const tier of [1, 2, 3] as const) {
+      hub.restockTier = tier;
+      for (const id of withoutEffect) {
+        const res = purchaseOutpost2Consumable(hub, id, 500);
+        expect(res.ok, `${id} on tier ${tier}`).toBe(false);
+        expect(res.remainingCredits).toBe(500);
+      }
+      expect(purchaseOutpost2Consumable(hub, 'slag_guard_stim', 500).creditsSpent).toBe(30);
+    }
   });
 
   it('applies Outpost II repair discounts across restock tiers and manages heat-shield calibration buff state', () => {

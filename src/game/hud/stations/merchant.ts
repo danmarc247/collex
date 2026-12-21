@@ -1,25 +1,12 @@
 /** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers, consumables & repair. */
+import { MAX_STIMS } from '../../../sim/items/types';
 import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
 import { STR } from '../strings';
 import { canAfford, itemRow, priceTag, type StationCtx, section, stockList } from './common';
 
-interface FoundryConsumableSpec {
-  readonly id: string;
-  readonly name: string;
-  readonly tier: 1 | 2 | 3;
-  readonly cost: number;
-  readonly maxStack: number;
-}
-
-const FOUNDRY_CONSUMABLES: readonly FoundryConsumableSpec[] = [
-  { id: 'sodium_coolant_vial', name: 'Sodium Coolant Vial', tier: 1, cost: 25, maxStack: 4 },
-  { id: 'slag_guard_stim', name: 'Slag-Guard Stim', tier: 1, cost: 30, maxStack: 3 },
-  { id: 'ferro_traction_cleats', name: 'Ferro-Traction Cleats', tier: 2, cost: 55, maxStack: 3 },
-  { id: 'cryo_sodium_canister', name: 'Cryo-Sodium Canister', tier: 2, cost: 60, maxStack: 3 },
-  { id: 'amber_condenser_cell', name: 'Amber Condenser Cell', tier: 3, cost: 95, maxStack: 2 },
-  { id: 'crucible_overplate_charge', name: 'Crucible Overplate Charge', tier: 3, cost: 110, maxStack: 2 },
-];
+/** The one consumable of the Outpost II counter; the simulation holds its price and rules. */
+const SLAG_GUARD_STIM = { id: 'slag_guard_stim', name: 'Slag-Guard Stim', cost: 30 } as const;
 
 function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
@@ -29,7 +16,6 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   const standingTier = o2?.standingTier ?? 1;
   const standingPts = o2?.standingPoints ?? 0;
   const repairCost = o2?.repairCostScrip ?? 0;
-  const invMap = o2?.consumableInventory ?? {};
 
   const upgradeBtn =
     restockTier < 3
@@ -57,42 +43,39 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
       h('span', { class: 'row-name', text: `RESTOCK TIER ${restockTier} / 3` }),
       h('span', {
         class: 'row-extra',
-        text: `Standing Tier ${standingTier} (${standingPts} pts) · Higher tiers unlock consumables & heat-shield ratings`,
+        text: `Standing Tier ${standingTier} (${standingPts} pts) · Higher tiers cut repair prices & unlock heat-shield ratings`,
       }),
     ),
     h('div', { class: 'row-actions' }, restockTier < 3 ? priceTag(restockCost, 'scrip') : null, upgradeBtn),
   );
 
-  const consRows = h('ul', { class: 'rows', 'data-testid': 'outpost2-consumables-list' });
-  for (const item of FOUNDRY_CONSUMABLES) {
-    const unlocked = restockTier >= item.tier || Boolean(o2?.unlockedConsumableIds.includes(item.id));
-    const qty = invMap[item.id] ?? 0;
-    const atCap = qty >= item.maxStack;
-    const canBuy = unlocked && !atCap && canAfford(s, { price: item.cost, currency: 'scrip' });
-    const btn = ui.button(
-      unlocked ? (atCap ? 'FULL' : STR.actions.buy) : `TIER ${item.tier}`,
-      () => intents.command({ type: 'outpost2_buy_consumable', itemId: item.id }),
-      {
-        key: `outpost2:buy:${item.id}`,
-        testid: `outpost2-buy-${item.id}`,
-        disabled: !canBuy,
-        label: `Buy ${item.name}`,
-      },
-    );
-    consRows.append(
+  const item = SLAG_GUARD_STIM;
+  const full = s.stims >= MAX_STIMS;
+  const buyBtn = ui.button(
+    full ? 'FULL' : STR.actions.buy,
+    () => intents.command({ type: 'outpost2_buy_consumable', itemId: item.id }),
+    {
+      key: `outpost2:buy:${item.id}`,
+      testid: `outpost2-buy-${item.id}`,
+      disabled: full || !canAfford(s, { price: item.cost, currency: 'scrip' }),
+      label: `Buy ${item.name}`,
+    },
+  );
+  const consRows = h(
+    'ul',
+    { class: 'rows', 'data-testid': 'outpost2-consumables-list' },
+    h(
+      'li',
+      { class: 'row' },
       h(
-        'li',
-        { class: 'row' },
-        h(
-          'div',
-          { class: 'row-main' },
-          h('span', { class: 'row-name', text: item.name }),
-          h('span', { class: 'row-extra', text: `Tier ${item.tier} · You hold ${qty}/${item.maxStack}` }),
-        ),
-        h('div', { class: 'row-actions' }, priceTag(item.cost, 'scrip'), btn),
+        'div',
+        { class: 'row-main' },
+        h('span', { class: 'row-name', text: item.name }),
+        h('span', { class: 'row-extra', text: `Works like a stim · You hold ${s.stims}/${MAX_STIMS}` }),
       ),
-    );
-  }
+      h('div', { class: 'row-actions' }, priceTag(item.cost, 'scrip'), buyBtn),
+    ),
+  );
 
   const repairBtn = ui.button(
     repairCost > 0 ? 'REPAIR' : 'NOMINAL',

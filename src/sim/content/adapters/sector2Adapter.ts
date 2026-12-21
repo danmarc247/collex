@@ -5,6 +5,7 @@ import {
 } from '../../economy/outpostServices';
 import { assignSector2PackAffixes, resolveFoundryArchetypeForSpecies } from '../../enemies/sector2Roster';
 import { speciesById } from '../../enemies/tilesets';
+import { MAX_STIMS } from '../../items/types';
 import { HUB_FOUNDRY } from '../../level/hubs/hub_foundry';
 import type { Sim } from '../../sim';
 import {
@@ -49,7 +50,7 @@ import {
   signFoundryTelemetrySeal,
   syncSector2ZoneFromSectorClearance,
 } from '../../systems/sector2Progress';
-import { Clock, Health } from '../../traits';
+import { Clock, Health, Inventory } from '../../traits';
 import type {
   Act2AffixIdContract,
   Act2EnemyKindContract,
@@ -364,15 +365,13 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
     if (!haz) {
       return { ok: false, remainingCredits: credits, isStim: false };
     }
+    const item = OUTPOST2_RESTOCK_TIERS[haz.hub.restockTier].unlockedConsumables.find((c) => c.id === itemId);
+    const isStim = item?.category === 'stim';
+    if (isStim && (sim.world.get(Inventory)?.stims ?? 0) >= MAX_STIMS) {
+      return { ok: false, remainingCredits: credits, isStim };
+    }
     const res = purchaseOutpost2Consumable(haz.hub, itemId, credits);
-    const itemDef = res.ok
-      ? OUTPOST2_RESTOCK_TIERS[haz.hub.restockTier].unlockedConsumables.find((c) => c.id === itemId)
-      : undefined;
-    return {
-      ok: res.ok,
-      remainingCredits: res.remainingCredits,
-      isStim: itemDef?.category === 'stim',
-    };
+    return { ok: res.ok, remainingCredits: res.remainingCredits, isStim: res.ok && isStim };
   },
   repairAtOutpost2Station(sim, repairDeficit, credits) {
     const haz = (sim as SimWithSector2Progress).act2Hazards;
