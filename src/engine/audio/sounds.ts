@@ -9,6 +9,7 @@ import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
 import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
 import { SECTOR2_EVENT_SOUNDS, SECTOR2_SOUNDS } from './sector2SoundSets';
+import { SECTOR3_EVENT_SOUNDS, SECTOR3_SOUNDS } from './sector3SoundSets';
 
 /** Named zzfx parameters; `zzfxArray` turns them into the positional array zzfx expects. */
 export interface ZzfxSpec {
@@ -1306,6 +1307,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   ...SECTOR1_ENEMY_SOUNDS,
   // --- Sector 2 Foundry enemy & boss sound sets -----------------------------------------------
   ...SECTOR2_SOUNDS,
+  // --- Sector 3 Gallery & Optic enemy & boss sound sets ---------------------------------------
+  ...SECTOR3_SOUNDS,
 };
 
 /**
@@ -1416,6 +1419,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   exitOpen: 'exitOpen',
   ...SECTOR1_ENEMY_EVENT_SOUNDS,
   ...SECTOR2_EVENT_SOUNDS,
+  ...SECTOR3_EVENT_SOUNDS,
   // Live ECS boss (`understudy`) aliases for Sector 1 Ochre Sovereign cues
   'attack:understudy': 'attack_ochre_sovereign',
   'phase:understudy': 'phase_ochre_sovereign',
