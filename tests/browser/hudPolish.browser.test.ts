@@ -217,6 +217,8 @@ describe('Conversation', () => {
       } as unknown as HudState['conversation'],
     });
     expect(shown(one('[data-testid="story-dialog"]'))).toBe(true);
+    // The close button and speaker stay on screen in the smallest window too.
+    expect(box('[data-testid="story-dialog"]').top).toBeGreaterThanOrEqual(0);
     if (!shown(one('.barks'))) return; // small windows: the dialogue itself carries the lines
     expect(overlaps(box('.barks'), box('[data-testid="story-dialog"]'))).toBe(false);
     expect(regionProblems()).toEqual([]);

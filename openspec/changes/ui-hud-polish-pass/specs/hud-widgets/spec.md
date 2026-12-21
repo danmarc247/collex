@@ -65,7 +65,7 @@ While a conversation is open the HUD SHALL place subtitles above the dialogue pa
 
 #### Scenario: Conversation with subtitles
 - **WHEN** a conversation with several lines is open while subtitles are shown at 1280x720, 1920x1080 or 640x360
-- **THEN** no subtitle overlaps the dialogue panel
+- **THEN** no subtitle overlaps the dialogue panel and the top of the panel, with its close button, stays on screen
 
 ### Requirement: Menu backdrop leaves the dock alone
 While a menu is open the HUD SHALL dim the world behind it and SHALL NOT dim the action dock.

@@ -2225,21 +2225,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   padding: 3px 5px;
 }
 
-/* Brief mechanical settle on modal open (disabled under reduced-motion) */
-@keyframes collex-menu-glitch-in {
-  0% {
-    opacity: 0;
-    translate: -2px 0;
-  }
-  100% {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-.hud:not(.reduced-motion) .dlg:not(.dlg-title-screen):not([hidden]) {
-  animation: collex-menu-glitch-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 /* World Sector Atlas ([N]) */
 .hud .dlg-world-map {
   left: 50%;
@@ -2669,6 +2654,15 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   }
   .hud .bark:not(:last-child) {
     display: none;
+  }
+  .hud .story-dlg {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 84px);
+    padding: 10px 14px;
+  }
+  .hud .story-lines {
+    min-height: 0;
+    overflow-y: auto;
   }
   .hud[data-overlay="conversation"] .barks,
   .hud[data-overlay="station"] .barks {
