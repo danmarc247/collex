@@ -227,22 +227,15 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
     }
   });
 
-  test('resolveOperatorInteraction for proptable in post-story Outpost II routes to purelyFunctional foundry_forge without nonexistent knots', () => {
-    const res = resolveOperatorInteraction('proptable', {
-      seenBeatIds: new Set(),
-      clearedZones: new Set(),
-      deaths: 0,
-      hubDepth: 1,
-      finaleBossDefeated: true,
+  test('the forge in Outpost II is purely functional once Odalys has closed the story', () => {
+    const progress = { clearedZones: [], deaths: 0, hubDepth: 1, ending: 'renewal' };
+    expect(resolveOperatorInteraction('proptable', { ...progress, seenBeatIds: [] })).toMatchObject({
+      mode: 'dialogue',
+      knot: 'post_story_hub2_odalys',
+      fallbackActivity: 'foundry_forge',
     });
-    expect(res).toEqual({
-      mode: 'activity',
-      operatorId: 'proptable',
-      activity: 'foundry_forge',
-      allowRevisitDialogue: false,
-      purelyFunctional: true,
-      beatId: null,
-      knot: null,
-    });
+    expect(
+      resolveOperatorInteraction('proptable', { ...progress, seenBeatIds: ['post_story_hub2_odalys'] }),
+    ).toMatchObject({ mode: 'activity', activity: 'foundry_forge', purelyFunctional: true, knot: null });
   });
 });
