@@ -15,6 +15,8 @@ Owner's decisions of 21 Dec 2026, which win over the text below:
 
 - Item rarity unlocks by **character level**, not by campaign progress: Uncommon 3, Rare 6, Epic 12, Legendary 18, Artifact 25. Friction raises the chance of Tier 6 but does not unlock it.
 - The game's final map is the extra map after Sector 5, `wet_room_finale`. "Act IV" below is the last act of the story; it ends on that map. Sector 4 and the Stacks hold no finale.
+- The final boss is the Pale Sovereign. The Interlocutor (Anselm Tern) never fights.
+- Refusing to fight skips the Pale Sovereign and its rewards, and the game says so plainly. No ending deletes the save, so the title screen keeps its continue button.
 
 ## 1. Concept overview and aesthetic identity
 
@@ -286,5 +288,5 @@ Triggered live inside the game engine. **No cut to pre-rendered video.**
 ### Final frame and exit behavior
 
 - **Blackness hold:** Absolute `#000000` black for **11 full seconds**. No credits scroll. No logo. No post-credits teaser.
-- **Resolution:** On frame 11.01, the game returns directly to the desktop, or to an empty title screen with **no continue button**, only a single blinking prompt:
+- **Resolution:** On frame 11.01, the game returns directly to the desktop, or to an empty title screen with a continue button for the kept character and a single blinking prompt:
   `[START NEW TAKE]`

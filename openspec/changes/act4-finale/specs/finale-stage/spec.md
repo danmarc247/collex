@@ -69,7 +69,7 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 - **THEN** the phase is Sovereign and the final boss is awake
 
 ### Requirement: The final boss
-The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. When the core countdown ends without a refusal, the ending SHALL be `renewal`.
+The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. When the core countdown ends without a refusal, the ending SHALL be `renewal`. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
 
 #### Scenario: Boss defeated
 - **WHEN** the core countdown of the final boss ends and no Silence has started
@@ -78,6 +78,33 @@ The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale 
 #### Scenario: The arbitrator does not fight
 - **WHEN** the Sovereign phase runs
 - **THEN** Anselm Tern makes no attack and cannot be damaged
+
+### Requirement: The cost of refusing is unmistakable
+Refusing SHALL skip the final boss and its rewards, and the player SHALL be told so in plain words before it can happen. The notice SHALL read "REFUSE TO FIGHT: you will not fight the Pale Sovereign and you will not get its rewards. Your character and save are kept." It SHALL be plain interface text, not spoken by a character, not hidden in a tooltip, not carried by colour alone, and exempt from interface decay. It SHALL be shown:
+
+- at the pivot, directly under "Do not swing", before the player chooses;
+- during the Ensemble and Sovereign phases, while refusal is allowed, from 180 steps without an attack, with the seconds left until Silence and the words "Attack to keep fighting";
+- during the whole of Silence and beside the last-words choice. Until step 480 of Silence it SHALL also say "Attack to keep fighting".
+
+#### Scenario: Told at the pivot
+- **WHEN** the pivot offers "Do not swing"
+- **THEN** the full notice is visible under it before any choice is made
+
+#### Scenario: Standing still by accident
+- **WHEN** refusal is allowed, energy is full and the player has not attacked for 180 steps in the Sovereign phase
+- **THEN** the notice appears with 5 seconds left, counts down, and disappears on the next attack
+
+#### Scenario: Energy not full
+- **WHEN** 180 steps pass without an attack and energy is not full
+- **THEN** the notice is shown and says that Silence starts when energy is full, instead of a number of seconds
+
+#### Scenario: No notice when refusal is not possible
+- **WHEN** friction is 14 and the player stands still for 2000 steps
+- **THEN** the notice never appears
+
+#### Scenario: Last words
+- **WHEN** the last-words choice is shown
+- **THEN** the notice is still visible, without "Attack to keep fighting"
 
 ### Requirement: The silence trigger
 When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase with energy full, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. It SHALL carry on from the Ensemble into the Sovereign phase and into the core countdown. With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
@@ -129,11 +156,19 @@ After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to
 - **THEN** the Collapse phase is `running` on the first frame
 
 ### Requirement: Save state after the ending
-When the Collapse starts, the game SHALL delete the run save and the story state and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). The title screen SHALL offer only START NEW TAKE while the Collapse has run and no new run has started. Reloading during the Collapse SHALL NOT resume the final map. A `renewal` ending SHALL keep the run save.
+No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE. Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
+
+#### Scenario: Refusal keeps the character
+- **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
+- **THEN** the character stands in Outpost V with the level, items and progress it had, and free roam is unlocked
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse
-- **THEN** no run save is found, the title shows no CONTINUE, and `endings` lists the ending
+- **THEN** the title offers CONTINUE, the save loads in Outpost V, the Collapse does not start again, and `endings` lists the ending
+
+#### Scenario: Refusal is not a boss kill
+- **WHEN** a character continues after a refusal
+- **THEN** the Pale Sovereign is not recorded as defeated and none of its rewards are in the bag
 
 #### Scenario: Second ending
 - **WHEN** a later run ends with `audit` after an earlier `quiet`
@@ -141,7 +176,7 @@ When the Collapse starts, the game SHALL delete the run save and the story state
 
 #### Scenario: Renewal keeps the save
 - **WHEN** the ending is `renewal` and the player reloads after chapter 17
-- **THEN** the run save loads
+- **THEN** the run save loads and free roam is unlocked
 
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`

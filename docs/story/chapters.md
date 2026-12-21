@@ -49,5 +49,6 @@ Five vendors have trust 0..10: merchant (starts 3), gaffer, supervisor, dubbing,
 
 ## Endings
 
+- Refusing skips the final boss, the Pale Sovereign, and its rewards; the interface says so before it can happen. No ending deletes the save, and every ending unlocks free roam (owner, 21 Dec 2026).
 - Friction below 15 when the finale begins: no refusal is offered; the Interlocutor says so, and the only choice is to swing. Ending `renewal`.
 - Friction 15 or more: swing (`renewal`) or do not swing. If K-04 does not swing, the last words are one of three, all converging on the Collapse: `quiet` ("It is only a roof." always available), `courtesy` (thank everyone; needs total trust >= 14), `audit` (open the book and count them; needs the pen from chapter 14).

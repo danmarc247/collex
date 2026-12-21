@@ -28,7 +28,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 - **Campaign mode only — hard Level 30 cap (`owner-campaign-lv30-cap-and-post-story-freeroam`):**
   - 5 **Sectors** (globally renamed from "installments"; never "Acts") × 3 **Zones** (never "missions") + Finale (`wet_room_finale`). **Zone 0** (`prologue_corridor`) belongs to Sector 1.
   - **NO endless mode** (never add dead Endless menus).
-  - Unit Level **30** is the hard campaign cap; reaching Lv 30 stops leveling completely. Clearing the 15 campaign Zones once brings K-04 to ~Lv 27; ~5–6 dynamically scaled runs reach Lv 30 for `wet_room_finale`. Defeating the Finale Boss unlocks **post-story freeroam** across all 5 Sectors at Lv 30, where NPCs play their post-story conversations and then switch to purely functional mode once exhausted.
+  - Unit Level **30** is the hard campaign cap; reaching Lv 30 stops leveling completely. Clearing the 15 campaign Zones once brings K-04 to ~Lv 27; ~5–6 dynamically scaled runs reach Lv 30 for `wet_room_finale`. Any ending of the finale, defeating the Pale Sovereign or refusing to fight, keeps the save and unlocks **post-story freeroam** across all 5 Sectors at Lv 30, where NPCs play their post-story conversations and then switch to purely functional mode once exhausted.
 - **Terminology & Fiction (`docs/engineering/arpg-terminology-map.md`, `owner-rule-science-fiction-only-and-never-name`):**
   - Never call them "classes" — use **Chassis Profiles** (`Vanguard Breacher`, `Arc Technician`, `Optic Marksman`; zero profile-specific items; free respec at Dr. Maren Solis ≤ Lv 10).
   - Hard sci-fi only. Never name or reference external games/franchises in player-facing copy, code, specs, or public docs.
