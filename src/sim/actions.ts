@@ -32,6 +32,8 @@ export type Command =
   /** Manually pick up a floor gear/item drop by entity id, or the nearest item drop within pickup radius. */
   | { type: 'pickup_item'; dropEntityId?: number }
   | { type: 'useStim' }
+  /** What the player said in the finale's conversation. */
+  | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
   | { type: 'sell'; itemId: number }

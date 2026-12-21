@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
@@ -264,6 +265,29 @@ describe('HUD', () => {
     q<HTMLButtonElement>('[data-testid=pause-greenroom]').click();
     expect(calls.commands).toContainEqual({ type: 'travel', to: 'hub' });
     expect(calls.flows.at(-1)).toBe('resume');
+  });
+
+  test('the Collapse hides the HUD and an open conversation, but not its subtitles', () => {
+    const shown = (sel: string) => q(sel).checkVisibility({ checkVisibilityCSS: true });
+    setup({ flow: 'playing', conversation: { lines: [{ speaker: 'k04', line: 'Drop it.' }], choices: [] } });
+    expect(shown('.story-dlg')).toBe(true);
+    setup({ collapsePhase: 'running' });
+    for (const sel of ['.story-dlg', '[data-testid="action-dock"]']) expect(shown(sel), sel).toBe(false);
+    expect(getComputedStyle(q('.barks')).visibility).toBe('visible');
+    setup({ collapsePhase: 'prompt' });
+    expect(shown('[data-testid="collapse-new-take"]')).toBe(true);
+  });
+
+  test('the title menu can be scrolled to every button in a 640 x 360 window', async () => {
+    await page.viewport(640, 360);
+    setup({ flow: 'title' });
+    for (const id of ['title-deploy', 'title-start', 'title-settings']) {
+      const button = q(`[data-testid="${id}"]`);
+      button.scrollIntoView({ block: 'nearest' });
+      const box = button.getBoundingClientRect();
+      expect(box.top, id).toBeGreaterThanOrEqual(0);
+      expect(box.bottom, id).toBeLessThanOrEqual(360);
+    }
   });
 
   test('Esc pauses while playing and resumes while paused', () => {

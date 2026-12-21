@@ -7,7 +7,15 @@ import {
   resolveAct2Tier4Relic,
   rollAct2RewardDrop,
 } from '../enemies/act2FoundryRoster';
-import { addItem, DETECTION_METRES, type DropRoll, generateItem, type ItemSlot, MAX_STIMS } from '../items';
+import {
+  addItem,
+  DETECTION_METRES,
+  type DropRoll,
+  generateItem,
+  type ItemSlot,
+  MAX_STIMS,
+  wholeTimes,
+} from '../items';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
@@ -147,6 +155,8 @@ export interface Sector2DropRollOptions {
   readonly level: number;
   readonly friction: number;
   readonly scripPct?: number;
+  /** See `DropContext.lootMult`. */
+  readonly lootMult?: number;
 }
 
 const ACT2_RELIC_BASE_BY_ID: Readonly<Record<string, string>> = {
@@ -172,10 +182,16 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
         : 'act2_common';
 
   const resolvedBossId = isCapstone ? 'cobalt_leviathan' : resolveAct2BossId(meta.bossId ?? meta.archetypeId);
-  const dropSeed = sim.rng.loot.int(1, 0x7ffffffe);
-  const reward = rollAct2RewardDrop(profileId, dropSeed, {
-    bossId: resolvedBossId,
-  });
+  const rewards = Array.from({ length: wholeTimes(sim.rng.loot, opts.lootMult ?? 1) }, () =>
+    rollAct2RewardDrop(profileId, sim.rng.loot.int(1, 0x7ffffffe), { bossId: resolvedBossId }),
+  );
+  const sum = (part: 'scrip' | 'tape' | 'redactions') => rewards.reduce((n, reward) => n + reward[part], 0);
+  const reward = {
+    scrip: sum('scrip'),
+    tape: sum('tape'),
+    redactions: sum('redactions'),
+    items: rewards.flatMap((r) => r.items),
+  };
 
   const inv = inventory(sim.world);
   const rolls: DropRoll[] = [];

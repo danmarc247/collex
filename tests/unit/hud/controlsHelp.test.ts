@@ -24,7 +24,8 @@ describe('Pause help', () => {
   });
 
   it('leaves out keys that the HUD takes, because they do not reach the action', () => {
-    expect(keysOf('camRight')).toBe('Z / Middle drag');
+    expect(keysOf('camRight')).toBe('Z / X / Middle drag');
+    expect(keysOf('camRight', { camRight: ['KeyC'] })).toBe('Z / Middle drag');
     expect(keysOf('inventory')).toBe('I / C');
   });
 

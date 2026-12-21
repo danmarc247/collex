@@ -64,9 +64,10 @@ export function createCharacterSession(opts: {
     plan() {
       const slot = chosenSlot(storage);
       if (!slot) return 'run';
-      if (!loaded && !opts.hasSave) {
+      // Only a new character may take over the empty game; a restored one has a save to load.
+      if (!loaded && !opts.hasSave && slot.fresh === true) {
         loaded = bind(slot);
-        firstSave = slot.fresh === true;
+        firstSave = true;
       }
       return loaded?.index === slot.slotIndex && loaded.identity === identity(slot) ? 'run' : 'reload';
     },

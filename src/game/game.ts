@@ -74,7 +74,7 @@ import {
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
-import { createEndingWatch } from './endingWatch';
+import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -529,7 +529,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio?.setPaused(true);
     },
   });
-  const refusalReached = createEndingWatch();
+  const collapseTrigger = createCollapseTrigger();
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -1346,11 +1346,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
-    if (refusalReached(modules.narrator) && collapse.phase === 'idle') {
-      // Saved first: a reload during the Collapse continues after the ending.
-      persist();
-      collapse.start();
-    }
+    const refusal = collapseTrigger(modules.narrator);
+    // Saved first: a reload during the Collapse continues after the ending.
+    if (refusal === 'reached') persist();
+    else if (refusal === 'start' && collapse.phase === 'idle') collapse.start();
     if (collapse.phase !== 'idle') {
       collapse.update(dt, rig.camera, c, p);
       for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);

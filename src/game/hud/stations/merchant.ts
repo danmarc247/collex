@@ -87,7 +87,7 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
           'div',
           { class: 'row-main' },
           h('span', { class: 'row-name', text: item.name }),
-          h('span', { class: 'row-extra', text: `Tier ${item.tier} · Stock ${qty}/${item.maxStack}` }),
+          h('span', { class: 'row-extra', text: `Tier ${item.tier} · You hold ${qty}/${item.maxStack}` }),
         ),
         h('div', { class: 'row-actions' }, priceTag(item.cost, 'scrip'), btn),
       ),

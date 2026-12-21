@@ -1054,6 +1054,7 @@ export function enterLevel(
       zoneId: zoneId ?? '',
       floor: profile.floorIndex,
       totalFloors: profile.totalFloors,
+      layout: scene === 'tenement' ? 'tenement' : 'foundry',
       placed,
     });
   }

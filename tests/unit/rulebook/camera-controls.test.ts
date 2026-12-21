@@ -156,7 +156,7 @@ describe('Requirement: Fly-by on entering a sector', () => {
 describe('Requirement: Rotation about the map', () => {
   test('Key rotation speed: camera-right held for 60 steps changes the azimuth by 1.9 rad plus or minus 0.05', () => {
     const i = make();
-    window.dispatchEvent(key('KeyC'));
+    window.dispatchEvent(key('KeyX'));
     expect(i.held('camRight')).toBe(true);
     const rig = createCameraRig(1);
     const start = rig.azimuth;

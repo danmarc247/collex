@@ -12,9 +12,7 @@ import {
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
   deleteCharacterSlot,
-  exportRosterBackupJson,
   getActiveSlot,
-  importRosterBackupJson,
   loadRoster,
   MAX_CALLSIGN_LENGTH,
   MAX_CHARACTER_SLOTS,
@@ -22,6 +20,7 @@ import {
   saveRoster,
   selectActiveSlot,
 } from '../contracts/rosterStorage';
+import { BackupError, exportSaveBackup, importSaveBackup } from '../saveBackup';
 import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
 import { getOutpostBootLines } from './introLoader';
@@ -98,6 +97,9 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     backdropFilter: 'blur(12px)',
     width: 'min(720px, calc(100vw - 32px))',
     maxWidth: '720px',
+    // The menu is taller than a small window: scroll instead of running off the page.
+    overflowX: 'hidden',
+    overflowY: 'auto',
     padding: '24px 28px',
     borderColor: '#3A3D45',
     borderTop: '2px solid #FF2442',
@@ -384,6 +386,10 @@ function createTitleRosterSection(
   let backupMode: 'export' | 'import' | null = null;
   let backupText = '';
   let backupStatus: { text: string; tone: 'ok' | 'error' } | null = null;
+  const backupFailure = (e: unknown) => ({
+    text: e instanceof BackupError ? e.message : 'BACKUP FAILED',
+    tone: 'error' as const,
+  });
 
   const section = h('section', {
     class: 'title-roster',
@@ -792,24 +798,26 @@ function createTitleRosterSection(
     const exportBackupBtn = ui.button(
       'EXPORT BACKUP',
       () => {
-        const serialized = exportRosterBackupJson();
         pendingCreateSlot = null;
         pendingDeleteSlot = null;
-        backupMode = 'export';
-        backupText = serialized;
-        backupStatus = { text: 'BACKUP READY', tone: 'ok' };
-        if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-          void navigator.clipboard
-            .writeText(serialized)
-            .then(() => {
-              backupStatus = { text: 'BACKUP COPIED', tone: 'ok' };
-              render();
-            })
-            .catch(() => {
-              // Clipboard unavailable or denied: textarea remains ready to copy/download.
-            });
-        }
-        render();
+        void (async () => {
+          try {
+            backupText = await exportSaveBackup();
+            backupMode = 'export';
+            backupStatus = { text: 'BACKUP READY', tone: 'ok' };
+          } catch (e) {
+            backupStatus = backupFailure(e);
+          }
+          render();
+          if (backupMode !== 'export' || typeof navigator?.clipboard?.writeText !== 'function') return;
+          try {
+            await navigator.clipboard.writeText(backupText);
+            backupStatus = { text: 'BACKUP COPIED', tone: 'ok' };
+            render();
+          } catch {
+            // Clipboard unavailable or denied: textarea remains ready to copy/download.
+          }
+        })();
       },
       {
         key: 'roster:backup:export',
@@ -983,17 +991,18 @@ function createTitleRosterSection(
         const restoreBtn = ui.button(
           'RESTORE',
           () => {
-            try {
-              const restored = importRosterBackupJson(backupText);
-              roster = restored.roster;
-              backupMode = null;
-              backupText = '';
-              backupStatus = { text: 'BACKUP RESTORED', tone: 'ok' };
+            void (async () => {
+              try {
+                await importSaveBackup(backupText);
+                roster = loadRoster();
+                backupMode = null;
+                backupText = '';
+                backupStatus = { text: 'BACKUP RESTORED', tone: 'ok' };
+              } catch (e) {
+                backupStatus = backupFailure(e);
+              }
               render();
-            } catch {
-              backupStatus = { text: 'INVALID BACKUP JSON', tone: 'error' };
-              render();
-            }
+            })();
           },
           {
             key: 'roster:backup:restore',

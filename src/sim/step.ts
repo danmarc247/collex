@@ -16,8 +16,9 @@ import {
   normalizeCharacterLevel,
   setActiveChassisProfile,
 } from './systems/chassisProfiles';
-import { corpseStep, hurtPlayer } from './systems/combat';
+import { corpseStep } from './systems/combat';
 import { enemyStep } from './systems/enemies';
+import { finaleActions, finaleHoldsEnemies, finaleSay } from './systems/finaleRuntime';
 import {
   hasEquipmentChanged,
   interactStep,
@@ -30,6 +31,7 @@ import {
   updateNear,
   vendorStock,
 } from './systems/flow';
+import { hazardDamageStep } from './systems/hazardTicks';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
@@ -106,6 +108,10 @@ function commands(sim: SimInternal, actions: Actions): void {
     }
     const flow = run(sim.world).flow;
     if (flow === 'dead' && cmd.type !== 'respawn') continue;
+    if (cmd.type === 'finale') {
+      finaleSay(sim, cmd.say);
+      continue;
+    }
     if (cmd.type === 'apply_ailment') {
       applyAilmentBuildup(sim, cmd.ailment, cmd.amount);
       continue;
@@ -356,12 +362,12 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       if (hazardRes.burnBuildup > 0) {
         applyAilmentBuildup(s, 'burn', hazardRes.burnBuildup, `act2_hazard:${hazardRes.zoneId}`);
       }
-      if (hazardRes.damageTaken > 0) {
-        hurtPlayer(s, hazardRes.damageTaken, pos.x, pos.z, 0, null);
-      }
+      hazardDamageStep(s, hazardRes.damageTaken, pos.x, pos.z);
     }
   }
-  playerStep(s, actions);
+  const allowed = finaleActions(s, actions);
+  playerStep(s, allowed);
+  if (allowed !== actions) actions.moveTo = allowed.moveTo;
   const passiveState = getPassiveSkillsState(s);
   for (const ev of s.events) {
     if (ev.type === 'dodge') {
@@ -371,16 +377,18 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       break;
     }
   }
-  for (const ev of skillsStep(s, getSkillLoadout(s), actions)) {
+  for (const ev of skillsStep(s, getSkillLoadout(s), allowed)) {
     emit(s, ev as unknown as SimEvent);
   }
   if (s.player) {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
   }
-  enemyStep(s);
-  projectileStep(s);
-  pendingHitStep(s);
+  if (!finaleHoldsEnemies(s)) {
+    enemyStep(s);
+    projectileStep(s);
+    pendingHitStep(s);
+  }
   explosionStep(s);
   stepFloorHazards(s, STEP);
   corpseStep(s);

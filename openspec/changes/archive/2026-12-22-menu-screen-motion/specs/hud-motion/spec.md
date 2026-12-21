@@ -11,6 +11,17 @@ Every menu, dialog, service panel, conversation and full-screen map SHALL open o
 - **WHEN** the title screen appears and later closes
 - **THEN** it appears with its own choreography and closes with the shared collapse
 
+### Requirement: Swappable screen motion
+The look of the screen motion SHALL be one named style that can be replaced in one place, without a change to any menu. Every style SHALL open within 200 ms and close within 150 ms and SHALL follow the reduced-motion rules. The default style SHALL be the line of light; the address parameter `motion` SHALL try another known style, and an unknown name SHALL keep the default.
+
+#### Scenario: Other style
+- **WHEN** the active style is changed to the fade
+- **THEN** every panel opens and closes with the fade, still closes at once for the game, and shows no line of light
+
+#### Scenario: Style from the address
+- **WHEN** the address contains `motion=fade`, an unknown style or no style
+- **THEN** the fade, the line and the line are used
+
 ### Requirement: Closing is motion only
 A closing panel SHALL count as closed from the first frame: it gives the focus back and takes neither pointer input nor key presses while it collapses.
 

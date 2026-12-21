@@ -22,6 +22,24 @@ The level-difference factor pays less than 1 on average, because the player outg
 
 From 27.2 it takes about 6 clears to reach 30.
 
+## Decision: loot per floor stays
+
+Decided by the coordination session for the owner on 22 Dec 2026; the owner can still change it. Lower enemy counts would have cut loot to about 37 percent. The factor per kill is the reference count divided by the enemies really placed, so it also holds when counts change again.
+
+Expected loot of one full clear without boss and chests: before the lower counts → after, without this change → after, with it. Average of 3 seeds, Friction and Compliance 0, Sector II without affixed enemies.
+
+| Zone | Enemies | Items | Scrip | Tape |
+|---|---|---|---|---|
+| `corroded_noir` | 1433 → 532 | 237 → 92 → 244 | 7,631 → 2,887 → 7,802 | 277 → 108 → 287 |
+| `subdeck_media` | 1949 → 706 | 322 → 122 → 324 | 14,883 → 5,472 → 14,868 | 579 → 221 → 588 |
+| `cyanotype_vault` | 2444 → 877 | 405 → 153 → 408 | 24,269 → 8,880 → 24,254 | 979 → 372 → 987 |
+| `sodium_lightbox` | 1579 → 570 | 493 → 182 → 491 | 33,436 → 12,217 → 33,366 | 3,352 → 1,226 → 3,345 |
+| `ferrofluid_forge` | 2099 → 756 | 655 → 242 → 655 | 44,467 → 16,245 → 44,488 | 4,458 → 1,630 → 4,460 |
+| `amber_dew` | 2649 → 942 | 827 → 302 → 818 | 56,112 → 20,266 → 55,610 | 5,626 → 2,033 → 5,575 |
+| `bloom_gallery` | 1579 → 570 | 257 → 97 → 259 | 30,100 → 11,032 → 30,027 | 1,205 → 451 → 1,194 |
+| `triptych_monolith` | 2099 → 756 | 340 → 130 → 347 | 44,746 → 16,586 → 45,278 | 1,841 → 700 → 1,851 |
+| `polarized_prism` | 2649 → 942 | 428 → 161 → 431 | 62,656 → 22,956 → 62,776 | 2,584 → 979 → 2,583 |
+
 ## Notes
 
 - Budgets before the factor: Zone 1 (level 1 to 3) 222 XP, Zone 2 331, Zone 3 492, Zone 6 1,621, Zone 8 3,592. Level 27 to 30 needs 65,244 XP; divided by 5.5 clears this gives 11,860.

@@ -1,0 +1,61 @@
+/*
+ * "line": the panel appears out of a thin line of light that widens from the centre and then opens
+ * vertically, and it collapses back the same way.
+ */
+.hud[data-screen-style="line"] {
+  --screen-in: 160ms;
+  --screen-out: 110ms;
+  --screen-open: collex-screen-in;
+  --screen-close: collex-screen-out;
+  --screen-light: #b9fff8;
+  --screen-light-open: collex-screen-light-in;
+  --screen-light-close: collex-screen-light-out;
+}
+
+@keyframes collex-screen-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50%);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0%);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  100% {
+    clip-path: inset(0% 0%);
+  }
+}
+@keyframes collex-screen-out {
+  0% {
+    clip-path: inset(0% 0%);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  60% {
+    clip-path: inset(calc(50% - 1px) 0%);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    clip-path: inset(calc(50% - 1px) 50%);
+  }
+}
+/* Lit only while the panel is a thin line: gone before the opening is tall enough to flash. */
+@keyframes collex-screen-light-in {
+  0%,
+  34% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes collex-screen-light-out {
+  0%,
+  54% {
+    opacity: 0;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}

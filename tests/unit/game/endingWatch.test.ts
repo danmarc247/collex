@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createEndingWatch } from '../../../src/game/endingWatch';
+import { createCollapseTrigger, createEndingWatch } from '../../../src/game/endingWatch';
 
 const story = (ending: string) => ({ ending: () => ending });
 
@@ -31,5 +31,27 @@ describe('the Collapse starts once per reached refusal', () => {
     const reached = createEndingWatch();
     reached(story(''));
     expect(reached(story('renewal'))).toBe(false);
+  });
+});
+
+describe('the Collapse waits for the closing conversation', () => {
+  const at = (ending: string, open: boolean) => ({
+    ending: () => ending,
+    conversation: () => (open ? {} : null),
+  });
+
+  test('reached when the ending is chosen, start when the conversation is closed, each once', () => {
+    const trigger = createCollapseTrigger();
+    expect(trigger(at('', true))).toBeNull();
+    expect(trigger(at('quiet', true))).toBe('reached');
+    expect(trigger(at('quiet', true))).toBeNull();
+    expect(trigger(at('quiet', false))).toBe('start');
+    expect(trigger(at('quiet', false))).toBeNull();
+  });
+
+  test('a loaded refusal never starts it, not even when an old conversation is closed', () => {
+    const trigger = createCollapseTrigger();
+    expect(trigger(at('quiet', true))).toBeNull();
+    expect(trigger(at('quiet', false))).toBeNull();
   });
 });

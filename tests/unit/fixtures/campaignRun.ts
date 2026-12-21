@@ -86,7 +86,7 @@ function clearStandIn(sim: SimInternal, zoneId: string): void {
   for (let floor = 1; floor <= STAND_IN_FLOORS; floor++) {
     loadLevel(sim, 'tenement', 0);
     const placed = enemiesOf(sim).map((entity) => ({ entity, elite: entity.get(Enemy)?.elite === true }));
-    beginCampaignFloor(sim, { zoneId, floor, totalFloors: STAND_IN_FLOORS, placed });
+    beginCampaignFloor(sim, { zoneId, floor, totalFloors: STAND_IN_FLOORS, layout: 'tenement', placed });
     step(sim, noActions());
     killAll(sim);
   }

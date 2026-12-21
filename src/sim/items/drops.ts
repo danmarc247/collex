@@ -36,6 +36,14 @@ export interface DropContext {
   friction: number;
   compliance: number;
   scripPct: number;
+  /** Multiplies the expected items, Scrip, tape and redactions; stims stay as they are. Default 1. */
+  lootMult?: number;
+}
+
+/** A whole number whose average is `expected`: 2.3 gives 2, and 3 in three of ten cases. */
+export function wholeTimes(rng: Rng, expected: number): number {
+  const whole = Math.floor(expected);
+  return expected > whole && rng.chance(expected - whole) ? whole + 1 : whole;
 }
 
 /** What one slain enemy drops. Elites always drop scrip and at least one item. */
@@ -43,15 +51,17 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
   const table = DROP_TABLE[ctx.enemyKind];
   const level = clampLevel(ctx.level);
   const friction = Math.max(0, Math.min(100, ctx.friction));
+  const lootMult = ctx.lootMult ?? 1;
   const out: DropRoll[] = [];
 
   let scrip = rng.range(table.scrip[0], table.scrip[1] + 1) * levelScale(level, VALUE_GROWTH);
   if (ctx.elite) scrip *= ELITE_SCRIP_MULT;
-  scrip *= 1 + Math.max(0, ctx.scripPct) / 100;
+  scrip *= (1 + Math.max(0, ctx.scripPct) / 100) * lootMult;
   out.push({ what: 'scrip', amount: Math.max(1, Math.floor(scrip)), tier: 0, item: null });
 
   const itemChance = Math.min(1, table.item * (1 + Math.max(0, ctx.compliance) / COMPLIANCE_LOOT_DIVISOR));
-  if (ctx.elite || rng.chance(itemChance)) {
+  const items = wholeTimes(rng, (ctx.elite ? 1 : itemChance) * lootMult);
+  for (let n = 0; n < items; n++) {
     let tier = rollTier(rng, { level, elite: ctx.elite, friction });
     for (let i = 1; i < table.tierRolls; i++) {
       tier = Math.max(tier, rollTier(rng, { level, elite: ctx.elite, friction })) as Tier;
@@ -64,20 +74,23 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
     out.push({ what: 'stim', amount: 1, tier: 0, item: null });
   }
 
-  if (rng.chance(table.tape + (ctx.elite ? ELITE_TAPE_BONUS : 0))) {
-    const amount = Math.max(
+  const tapeDrops = wholeTimes(rng, (table.tape + (ctx.elite ? ELITE_TAPE_BONUS : 0)) * lootMult);
+  if (tapeDrops > 0) {
+    const each = Math.max(
       1,
       Math.round(linear(TAPE_BASE, TAPE_PER_LEVEL, level) * (ctx.elite ? ELITE_TAPE_MULT : 1)),
     );
+    const amount = each * tapeDrops;
     out.push({ what: 'tape', amount, tier: 0, item: null });
   }
 
   if (friction > 0) {
     const chance = (friction / 100) * REDACTION_CHANCE * (ctx.elite ? REDACTION_ELITE_MULT : 1);
-    if (rng.chance(chance)) {
+    const redactionDrops = wholeTimes(rng, chance * lootMult);
+    if (redactionDrops > 0) {
       out.push({
         what: 'redaction',
-        amount: stepped(1, REDACTION_PER_STEP, friction, REDACTION_FRICTION_STEP),
+        amount: stepped(1, REDACTION_PER_STEP, friction, REDACTION_FRICTION_STEP) * redactionDrops,
         tier: 0,
         item: null,
       });
