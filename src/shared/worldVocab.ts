@@ -111,3 +111,20 @@ export interface LevelBuiltPayload {
   readonly w: number;
   readonly h: number;
 }
+
+/** Moments of the finale. The simulation decides when, the story decides what is said. */
+export const FINALE_CUES = [
+  'address',
+  'sovereign_rises',
+  'sovereign_after_death',
+  'sovereign_again',
+  'sovereign_floor_rings',
+  'sovereign_folds_room',
+  'sovereign_player_hurt',
+  'sovereign_player_still',
+  'sovereign_core',
+  'sovereign_down',
+  'last_words',
+  'last_words_sovereign',
+] as const;
+export type FinaleCue = (typeof FINALE_CUES)[number];

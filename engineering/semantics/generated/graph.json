@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2037,
+    "extracted_candidate_count": 2055,
     "domains": [
       "combat",
       "economy",
@@ -14429,6 +14429,42 @@
     },
     {
       "channel_kind": "ink_symbol",
+      "symbol": "bark_sovereign_after_death",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "bark_sovereign_again",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "bark_sovereign_player_hurt",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "bark_sovereign_player_still",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
       "symbol": "bark_still",
       "producer": "story/telescreens.ink",
       "consumer": "src/game/story/index.ts",
@@ -14627,6 +14663,42 @@
     },
     {
       "channel_kind": "ink_symbol",
+      "symbol": "chapter_16_ensemble_silence",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "chapter_16_sovereign_down",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "chapter_16_sovereign_rises",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "chapter_16_sovereign_silence",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
       "symbol": "compliance",
       "producer": "story/globals.ink",
       "consumer": "src/engine/audio/layers.ts",
@@ -14801,6 +14873,15 @@
       "symbol": "ending",
       "producer": "story/globals.ink",
       "consumer": "src/game/story/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "ending",
+      "producer": "story/globals.ink",
+      "consumer": "src/sim/systems/finale.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -15737,6 +15818,87 @@
       "symbol": "sectors",
       "producer": "story/globals.ink",
       "consumer": "src/game/story/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_core",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_core",
+      "producer": "story/act4.ink",
+      "consumer": "src/shared/worldVocab.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_core",
+      "producer": "story/act4.ink",
+      "consumer": "src/sim/systems/finale.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_floor_rings",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_floor_rings",
+      "producer": "story/act4.ink",
+      "consumer": "src/shared/worldVocab.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_floor_rings",
+      "producer": "story/act4.ink",
+      "consumer": "src/sim/systems/finale.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_folds_room",
+      "producer": "story/act4.ink",
+      "consumer": "src/game/story/finaleCues.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_folds_room",
+      "producer": "story/act4.ink",
+      "consumer": "src/shared/worldVocab.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "sovereign_folds_room",
+      "producer": "story/act4.ink",
+      "consumer": "src/sim/systems/finale.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"

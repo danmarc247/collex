@@ -3,7 +3,16 @@
  *
  * Zero external or layer dependencies beyond `./worldVocab`.
  */
-import type { EnemyKind, ItemKind, PaintId, SceneId, StationKind, Tier, WeaponClass } from './worldVocab';
+import type {
+  EnemyKind,
+  FinaleCue,
+  ItemKind,
+  PaintId,
+  SceneId,
+  StationKind,
+  Tier,
+  WeaponClass,
+} from './worldVocab';
 
 /** Hotbar skill trigger flags populated by input devices and consumed by simulation actions. */
 export interface SkillActionFlags {
@@ -157,6 +166,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       x?: number;
       z?: number;
     }
+  | { type: 'finale'; cue: FinaleCue }
   | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 
 export type SimEventType = SimEvent['type'];
