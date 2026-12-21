@@ -5,7 +5,7 @@ This file holds only what applies to every task. Exact APIs, flags and recipes l
 
 ## Start here
 
-- Read `GAME.md` and `ARCHITECTURE.md` (if incomplete, ask the owner first).
+- Read `GAME.md` and `ARCHITECTURE.md` (if incomplete, ask the owner first), then `AGENT_HANDOFF.md` "In flight": other sessions' files.
 - Run `npx bd prime` at session start / after compaction, then `npx bd ready`.
 - For every task, load `superpowers`, then `intelligence-routing`, then the area skill. Route model preferences independently of operational verbs.
 - Check `node_modules` types/source before undocumented APIs; never write Three.js from WebGL memory.

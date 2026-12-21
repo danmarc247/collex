@@ -80,16 +80,18 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (21 Dec 2026, 23:00 CET)
+### In flight: sessions and file areas (21 Dec 2026, 22:58 CET)
 
 Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
 
 | Session (`BEADS_ACTOR`) | Beads | Writes |
 |---|---|---|
 | Project state takeover (`takeover-lead`), the only one that pushes | `Collex-gbjj`, then `Collex-qca0`, `Collex-2thy`, `Collex-trhz` | `src/game/view/**`, `src/game/game.ts`, `src/game/sectors/**`, `src/sim/**`, `sector3-*` changes, `package.json`, `.github/**` |
-| World-space UI (`world-ui`) | `Collex-v6r6`, then the Beads/`tasks.md` audit | `src/game/hud/**` until `v6r6` is committed; `tasks.md` of changes no other row owns |
-| UI polish (`ui-polish`), worktree branch `t3/polish-game-ui` | `Collex-p29h` | `src/game/hud/**` on top of `v6r6`; reaches `main` only after owner sign-off |
-| Sector 2-5 assets (`sector-assets`) | epics `ta5j`, `cdp0`, `ljme`, `pqlt`, `swlg` | `story/**`, `public/assets/**`, `assets-src/**`, new `scripts/forge-*`, Sector 4/5 files in `src/engine/audio/**`, `sector4-*`, `sector5-*`, `sectors4-5-*`, `narrative-acts-2-to-5-ink` changes |
+| World-space UI (`world-ui`) | `Collex-2d5` (Beads/`tasks.md` audit) | `tasks.md` of changes no other row owns |
+| UI polish (`ui-polish`), worktree branch `t3/polish-game-ui` | `Collex-p29h` | `src/game/hud/**`, `ui-hud-polish-pass` change; reaches `main` only after owner sign-off |
+| Sector 2-5 assets (`sector-assets`) | epics `ta5j`, `cdp0`, `ljme`, `pqlt`, `swlg` | `story/**`, `src/game/story/**`, `public/assets/**`, `assets-src/**`, new `scripts/forge-*`, Sector 4/5 files in `src/engine/audio/**`, `sector4-*`, `sector5-*`, `sectors4-5-*`, `narrative-acts-2-to-5-ink` changes |
+| Tutorial pacing and item drops (`tutorial-spec`), spec only | none yet | `prologue-onboarding-zone`, `progressive-rarity-unlock-pacing` changes |
+| ARPG feature gaps (`arpg-gaps`), spec only | none yet | new changes for gaps no existing change covers |
 
 ---
 
