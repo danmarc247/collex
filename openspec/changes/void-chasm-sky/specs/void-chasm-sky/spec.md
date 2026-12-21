@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Where black must remain
-Within 16.0 m (horizontal, on the XZ plane) of any floor or wall cell of the level, no chasm element SHALL be drawn: no cloud, no light shaft, no pier (light walls and their floor spill belong to `landmark-light-walls` and are not chasm elements). Every pixel there that shows neither terrain, wall, prop, actor, effect nor the floor spill of a light wall SHALL be exactly the void colour: `#000000` on the 17 dark tilesets and the tileset's `bgColor` on the 4 `whiteMode` tilesets. The wall tops, the rim and the unwalkable cells between rooms SHALL stay as `tileset-dark-floors` defines them (pure matte void). The playable floor SHALL stay solid and opaque, and no chasm element SHALL be drawn above y = -1.8 m.
+Within 16.0 m (horizontal, on the XZ plane) of any floor or wall cell of the level, no chasm element SHALL be drawn: no cloud, no light shaft, no pier. Every pixel there that shows neither terrain, wall, prop, actor, effect nor the floor spill of a light wall SHALL be exactly the void colour: `#000000` on the 17 dark tilesets and the tileset's `bgColor` on the 4 `whiteMode` tilesets.
 
 #### Scenario: Distance rule in numbers
 - **WHEN** the mask function is asked for distances 0, 10, 16 and 16.01 m
@@ -14,6 +14,13 @@ Within 16.0 m (horizontal, on the XZ plane) of any floor or wall cell of the lev
 #### Scenario: High-key tilesets
 - **WHEN** the same test runs on white_void
 - **THEN** the pixels inside the ring equal that tileset's `bgColor` within 2 of 255, and no pixel there has the colour of a cloud
+
+#### Reference: Where black must remain
+
+Light walls and their floor spill belong to `landmark-light-walls` and are not chasm elements.
+
+### Requirement: The level itself stays as it is
+The wall tops, the rim and the unwalkable cells between rooms SHALL stay as `tileset-dark-floors` defines them (pure matte void). The playable floor SHALL stay solid and opaque, and no chasm element SHALL be drawn above y = -1.8 m.
 
 #### Scenario: Floor stays solid
 - **WHEN** the chasm is on and the floor material is read
@@ -35,22 +42,41 @@ The black ring `D_BLACK` SHALL be at least `CHASM_DEPTH / tan(CAMERA.pitchMin) +
 - **THEN** it is 1.0 at both
 
 ### Requirement: Distance mask from the level
-For each level the view SHALL build an 8-bit single-channel texture with one texel per 2.0 m covering the world bounds of the level plus 40 m on every side, each texel holding `min(distance, 40 m) / 40 x 255` where distance is the smallest horizontal distance from any point of the texel to a floor or wall cell centre ring (conservative: rounded down). The cloud shader and the placement of piers and shafts SHALL read it, and a pure function `voidDistance(level, x, z)` SHALL give the same distance on the CPU. The texture SHALL be at most 64 KB for a sector of 148 by 148 cells and SHALL be disposed with the level. Building it SHALL be deterministic and use no random draw.
+For each level the view SHALL build an 8-bit single-channel texture with one texel per 2.0 m covering the world bounds of the level plus 40 m on every side, each texel holding `min(distance, 40 m) / 40 x 255` where distance is the smallest horizontal distance from any point of the texel to a floor or wall cell centre ring (conservative: rounded down). Building it SHALL be deterministic and use no random draw.
 
 #### Scenario: Conservative texels
 - **WHEN** every texel is compared with `voidDistance` at its 4 corners and centre
 - **THEN** the stored distance is never larger than the smallest of the five (to within one 8-bit step of 0.157 m)
 
-#### Scenario: Size
-- **WHEN** the mask of a 148 by 148 cell sector (about 160 m by 138 m) is built
-- **THEN** it is 110 by 109 texels, about 12 KB, and `renderer.info.memory.textures` returns to its earlier value after the level is disposed
-
 #### Scenario: Repeat
 - **WHEN** the mask is built twice for the same level
 - **THEN** the two byte arrays are equal
 
+### Requirement: Use and size of the mask
+The cloud shader and the placement of piers and shafts SHALL read the distance mask, and a pure function `voidDistance(level, x, z)` SHALL give the same distance on the CPU. The texture SHALL be at most 64 KB for a sector of 148 by 148 cells and SHALL be disposed with the level.
+
+#### Scenario: Size
+- **WHEN** the mask of a 148 by 148 cell sector (about 160 m by 138 m) is built
+- **THEN** it is 110 by 109 texels, about 12 KB, and `renderer.info.memory.textures` returns to its earlier value after the level is disposed
+
 ### Requirement: Chasm per tileset
 Each of the 21 tilesets SHALL use its existing `chasmMode` with the colours, strength and number of light shafts below. Colours are shown as hex.
+
+The cloud colour SHALL be `mix(A, B, smoothstep(0.32, 0.72, n2)) x glow x strength x mask`, with `sodium_mullion` also multiplying a black mullion grid of period 13.3 m (`fract(x x 0.075)`).
+
+#### Scenario: Table matches the registry
+- **WHEN** the 21 tileset ids are read from `TILESETS`
+- **THEN** each id appears once in the second table with the same mode as its `chasmMode`, the shaft counts over the 21 tilesets add up to 14 (3 x 2 + 5 x 1 + 2 x 1 + 1 x 1), and every colour in the first table equals the constants in `undercity.ts` rounded to 8 bit
+
+#### Scenario: Strength at the fade
+- **WHEN** a cobalt_beam cloud pixel with glow 1.0 is evaluated at distance 21 m
+- **THEN** its brightness is 0.42 x 0.5 = 0.21 of colour B (colour A at the dark end), and at 16 m it is exactly 0
+
+#### Scenario: Mullion
+- **WHEN** a sodium_mullion pixel is evaluated on a mullion line
+- **THEN** it is black
+
+#### Reference: Chasm per tileset
 
 | Mode | Colour A | Colour B | Strength |
 |---|---|---|---|
@@ -74,22 +100,8 @@ Each of the 21 tilesets SHALL use its existing `chasmMode` with the colours, str
 | hub_bleach, white_void, schematic_vellum, frost_monolith | white_cloud | 0 |
 | hub_collapse, splintered_web, wet_room_finale | splintered_filaments | 0 |
 
-The cloud colour SHALL be `mix(A, B, smoothstep(0.32, 0.72, n2)) x glow x strength x mask`, with `sodium_mullion` also multiplying a black mullion grid of period 13.3 m (`fract(x x 0.075)`).
-
-#### Scenario: Table matches the registry
-- **WHEN** the 21 tileset ids are read from `TILESETS`
-- **THEN** each id appears once in the second table with the same mode as its `chasmMode`, the shaft counts over the 21 tilesets add up to 14 (3 x 2 + 5 x 1 + 2 x 1 + 1 x 1), and every colour in the first table equals the constants in `undercity.ts` rounded to 8 bit
-
-#### Scenario: Strength at the fade
-- **WHEN** a cobalt_beam cloud pixel with glow 1.0 is evaluated at distance 21 m
-- **THEN** its brightness is 0.42 x 0.5 = 0.21 of colour B (colour A at the dark end), and at 16 m it is exactly 0
-
-#### Scenario: Mullion
-- **WHEN** a sodium_mullion pixel is evaluated on a mullion line
-- **THEN** it is black
-
 ### Requirement: Light shafts
-A sector or hub SHALL show the number of light shafts of its row: vertical additive beams made of 2 crossed quads each, 1.2 to 2.4 m wide (from the view stream seeded by the level seed), rising from y = -9.5 m to y = +22 m, coloured colour B of the tileset, peak intensity 0.5 at y = 0 and fading to 0 at both ends, swaying plus or minus 1.5 degrees at 0.05 Hz on the frozen-when-reduced-motion clock. The base of every shaft SHALL stand where the mask is 1.0 (26 m or more from any floor or wall cell). All shafts SHALL be one instanced mesh and at most 3 instances.
+A sector or hub SHALL show the number of light shafts of its row, with the look of the reference below. The base of every shaft SHALL stand where the mask is 1.0 (26 m or more from any floor or wall cell). All shafts SHALL be one instanced mesh and at most 3 instances. Their sway SHALL run on the frozen-when-reduced-motion clock.
 
 #### Scenario: Count and place
 - **WHEN** corroded_noir seeds 1 to 30 are built at the high tier
@@ -103,6 +115,10 @@ A sector or hub SHALL show the number of light shafts of its row: vertical addit
 - **WHEN** reduced motion is on and 10 s pass
 - **THEN** the sway of every shaft is unchanged
 
+#### Reference: Light shafts
+
+A shaft is a vertical additive beam made of 2 crossed quads, 1.2 to 2.4 m wide (from the view stream seeded by the level seed), rising from y = -9.5 m to y = +22 m, coloured colour B of the tileset, peak intensity 0.5 at y = 0 and fading to 0 at both ends, swaying plus or minus 1.5 degrees at 0.05 Hz.
+
 ### Requirement: Far piers
 The far field SHALL show at most 48 hex prisms (the existing 6-sided monoliths with lit window strips, 24 triangles each), placed only where `voidDistance` at the centre is at least `22 m + half the pier width`, with their tops at y = -1.8 m or lower and a height of 16 to 26 m, deterministic from the level seed. On the 4 high-key tilesets the piers SHALL keep the existing frosted alabaster look (emissive gain 0.45, as in the existing code).
 
@@ -115,7 +131,7 @@ The far field SHALL show at most 48 hex prisms (the existing 6-sided monoliths w
 - **THEN** the pier mesh has at most 48 instances and 1152 triangles or fewer
 
 ### Requirement: Cost and tiers
-The cloud shader SHALL read at most 2 noise values per pixel (the domain warp is a sine pair, not noise) and SHALL branch on the mask so that pixels inside the ring run no noise. A new tier switch `chasm` SHALL be: minimal `off` (nothing, pure void), low `haze` (clouds only, 1 draw call), mid `shafts` (clouds and shafts, 2 draw calls), high and ultra `full` (clouds, shafts and piers, 3 draw calls). The chasm SHALL add at most 3 draw calls and 1200 triangles, the levelView draw-call limit of 110 SHALL still hold, and the chasm SHALL cast and receive no shadow and use no real light.
+A new tier switch `chasm` SHALL be `off`, `haze`, `shafts`, `full` and `full` from minimal to ultra (reference below). The chasm SHALL add at most 3 draw calls and 1200 triangles, the levelView draw-call limit of 110 SHALL still hold, and the chasm SHALL cast and receive no shadow and use no real light.
 
 #### Scenario: Tier table
 - **WHEN** the quality table is read
@@ -125,10 +141,22 @@ The cloud shader SHALL read at most 2 noise values per pixel (the domain warp is
 - **WHEN** the fixed-camera level view test runs at the low tier (the test tier) and again with `?quality=ultra`
 - **THEN** the chasm adds 1 draw call at low and at most 3 at ultra, and at most 1200 triangles
 
-#### Scenario: Noise count
-- **WHEN** the TSL graph of the cloud material is walked by a test
-- **THEN** it holds at most 2 noise nodes
-
 #### Scenario: Both renderers
 - **WHEN** the level view test runs with `?forceWebGL=1` and on WebGPU
 - **THEN** the pixel test of "Where black must remain" passes on both
+
+#### Reference: Cost and tiers
+
+| `chasm` | Tiers | Shows | Draw calls |
+|---|---|---|---|
+| `off` | minimal | nothing, pure void | 0 |
+| `haze` | low | clouds only | 1 |
+| `shafts` | mid | clouds and shafts | 2 |
+| `full` | high, ultra | clouds, shafts and piers | 3 |
+
+### Requirement: Cost of the cloud shader
+The cloud shader SHALL read at most 2 noise values per pixel (the domain warp is a sine pair, not noise) and SHALL branch on the mask so that pixels inside the ring run no noise.
+
+#### Scenario: Noise count
+- **WHEN** the TSL graph of the cloud material is walked by a test
+- **THEN** it holds at most 2 noise nodes
