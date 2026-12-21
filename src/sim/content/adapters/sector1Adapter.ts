@@ -4,6 +4,7 @@ import {
   createPrologueGuaranteedWhiteDrop,
   PROLOGUE_DEFAULT_SEED,
   PROLOGUE_ZONE_ID,
+  prologueDropPoint,
 } from '../../level/prologueCorridor';
 import type { Sim } from '../../sim';
 import {
@@ -119,6 +120,7 @@ const SECTOR1_ZONES: readonly ZoneModule[] = [
     defaultSeed: PROLOGUE_DEFAULT_SEED,
     buildLevel: buildPrologueCorridorLevel,
     createGuaranteedDrop: createPrologueGuaranteedWhiteDrop,
+    guaranteedDropPoint: prologueDropPoint,
   },
   ...SECTOR1_ZONE_IDS.map<ZoneModule>((zoneId) => ({
     id: zoneId,

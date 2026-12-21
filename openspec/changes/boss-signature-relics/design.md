@@ -2,16 +2,19 @@
 
 Skills: `game-systems`, `test-strategy`, `content-standards`.
 
-## Proposed relics for Sector I (owner approves or replaces)
+## Decision: tier 4, from character level 12
 
-| Boss | Relic | Change |
-|---|---|---|
-| Rorschach Auditor | Mirror Clause (weapon) | the third combo hit repeats from the opposite side |
-| Rorschach Auditor | Blot Treads (boots) | a dodge through paint leaves a decoy |
-| Deck-05 Sovereign | Feedback Loop (gloves) | a skill that hits 4 or more enemies returns half its cooldown |
-| Deck-05 Sovereign | Dead Channel (head) | standing still for 1 s makes the next skill pull enemies in |
-| Prussian Architect | Load-Bearing Line (weapon) | crits draw a line on the floor that staggers enemies crossing it |
-| Prussian Architect | Blueprint Harness (chest) | losing 30 % health in one second raises a short wall |
+An effect that rewrites a rule belongs to tier 4 in this game, and tier 4 unlocks at character level 12. Sector I is played at levels 1 to 7, so its relics are a reason to come back, not a first reward. They keep the boss's level like any boss drop: the effect works at any level, and farming a weak boss gives no strong base values. Once all 15 Zones follow the player's level, the relics do too.
+
+Rejected: letting the effect appear on lower tiers. It would break the rule that rarity follows the character level.
+
+## Decision: six effects that reuse existing parts
+
+Each effect uses stagger, paint, cooldown, pull or projectile blocking, which the simulation has or needs elsewhere. A decoy after a dodge was dropped because the relic effect `cardboard_decoy` already does that, a raised wall because it would change navigation.
+
+## Note on `static_debt`
+
+`gameplay-rulebook` (*Relic effects*) describes Static Debt on relics as a label only. That is the state of the code. Task 2.3 changes it, so correct that sentence in the same commit.
 
 ## Decision: rising chance instead of a fixed one
 

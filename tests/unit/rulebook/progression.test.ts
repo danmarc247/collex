@@ -839,6 +839,7 @@ describe('Save data', () => {
 
   test('Save round trip: written, parsed by the schema and loaded into a new simulation, inventory and counters are equal', () => {
     const sim = makeSim({ scene: 'tenement' });
+    inv(sim).stims = 2; // loading arrives in the hub, which fills up to 2
     const r = must(sim.world.get(Run));
     Object.assign(r, {
       kills: 12,

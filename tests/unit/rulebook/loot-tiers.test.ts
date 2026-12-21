@@ -36,6 +36,7 @@ import { refreshStats, travel } from '../../../src/sim/systems/flow';
 import { spawnDrops } from '../../../src/sim/systems/loot';
 import { breakProp, spawnProps } from '../../../src/sim/systems/props';
 import { Drop, Position, PropEntity } from '../../../src/sim/traits';
+import { addBagKit } from '../fixtures/bagKit';
 import { actions, inv, must, placePlayer, playerPos, refSim, run, runState } from '../sim/helpers';
 
 /* ---------- shared helpers ---------- */
@@ -899,6 +900,7 @@ describe('Pickup, scatter and bag limits', () => {
 
   test('Dropped item is not re-taken automatically: it requires manual pickup when returning', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     const i = inv(sim);
     const it = must(i.items[0]);
     const onFloor = () => sim.world.query(Drop).find((e) => must(e.get(Drop)).item?.id === it.id);
@@ -921,13 +923,14 @@ describe('Pickup, scatter and bag limits', () => {
 /* ---------- Requirement: Starter kit ---------- */
 
 describe('Starter kit', () => {
-  test('New run inventory: equipped weapon is the Rebar Halberd base, the bag holds three weapons and Scrip is 40', () => {
+  test('New run inventory: equipped weapon is the Rebar Halberd base, everything else is empty', () => {
     const sim = refSim();
     const i = inv(sim);
     expect(i.equipped.weapon?.base).toBe('rebar_halberd');
-    expect(i.items).toHaveLength(3);
-    expect(i.items.every((x) => x.kind === 'weapon')).toBe(true);
-    expect(i.currencies.scrip).toBe(40);
+    expect(Object.values(i.equipped).filter(Boolean)).toHaveLength(1);
+    expect(i.items).toHaveLength(0);
+    expect(i.stims).toBe(0);
+    expect(i.currencies.scrip).toBe(0);
   });
 
   test('New run inventory: the equipped weapon is displayed as Rebar Pole-Cannon', () => {

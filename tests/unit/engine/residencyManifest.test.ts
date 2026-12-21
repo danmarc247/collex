@@ -58,7 +58,7 @@ describe('buildSectorResidencyManifest', () => {
       for (const tier of ALL_TIERS) {
         expect(tiersSeen.has(tier)).toBe(true);
       }
-      expect(kindsSeen).toEqual(new Set(['texture', 'model', 'audio', 'story']));
+      expect(kindsSeen).toEqual(new Set(['texture', 'model', 'story']));
     }
   });
 
@@ -198,7 +198,7 @@ describe('summarizeResidencyManifest', () => {
         tier: 'far',
         scope: 'sector-1',
         byteSize: 1024,
-        kind: 'audio',
+        kind: 'story',
       },
     ]);
     expect(dirtySummary.totalBytes).toBe(1024);

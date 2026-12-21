@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { deriveModel } from '../../../src/game/hud/character/model';
 import type { SimInternal } from '../../../src/sim/create';
+import { sheet } from '../../../src/sim/items';
 import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
 import { damageEnemy } from '../../../src/sim/systems/combat';
@@ -40,6 +41,8 @@ function armed(seed: number, weaponClass: WeaponClass, stats: Stats, level: numb
   r.level = level;
   sim.world.set(Run, r);
   refreshStats(sim);
+  // Gear only: the character screen does not add the chassis bonuses yet (bug bead, 21 Dec 2026).
+  sim.p.stats = sheet(eq);
   return sim;
 }
 

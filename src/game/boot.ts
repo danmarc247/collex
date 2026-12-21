@@ -8,7 +8,7 @@ import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
-import { loadRawSave, loadSettings, loadStory } from './storage';
+import { adoptLegacySave, loadRawSave, loadSettings, loadStory } from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -95,6 +95,7 @@ async function boot(): Promise<void> {
   renderer.onDeviceLost = (info) => fail(new Error(`device lost: ${info.message}`));
 
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
+  if (!testMode) await adoptLegacySave();
   const [settings, rawSave, story] = await Promise.all([
     loadSettings(),
     testMode ? Promise.resolve(undefined) : loadRawSave(),

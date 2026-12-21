@@ -313,3 +313,16 @@ function tellThroughFourteen(d: StoryDirector, at: (o: Partial<StoryContext>) =>
   finish(d);
   expect(d.seenChapters()).toContain(14);
 }
+
+describe('Sector I intercoms', () => {
+  test('every zone and zone boss of Sector I has clean intercom lines', () => {
+    for (const id of ['corroded_noir', 'subdeck_media', 'cyanotype_vault', 'ochre_sovereign']) {
+      const knot = resolveIntercomKnot(id);
+      expect(knot, id).not.toBeNull();
+      const { terminals, badLines } = walk(String(knot), {});
+      expect(badLines).toEqual([]);
+      expect(terminals.length).toBeGreaterThan(0);
+      for (const t of terminals) for (const line of t.texts) expect(line).not.toMatch(FORBIDDEN);
+    }
+  });
+});

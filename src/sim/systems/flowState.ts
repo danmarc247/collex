@@ -65,9 +65,9 @@ import {
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { isGalleryZoneId } from '../zones/galleryArena';
+import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
-import { spawnDrops } from './loot';
 import {
   advancePrologue,
   createPrologueState,
@@ -77,6 +77,13 @@ import {
   type PrologueHudPrompt,
   type PrologueState,
 } from './prologueOnboarding';
+import {
+  inActivePrologue,
+  prologueDropHeld,
+  prologueStep,
+  resumedPrologueState,
+  spawnPrologueDrop,
+} from './prologueStep';
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter } from './provingBay';
 import { addFriction, maxHpFor, xpForLevel } from './rating';
@@ -574,25 +581,41 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
     if (h) pe.set(Health, { hp: h.max, max: h.max });
   }
 
+  enterPrologueCorridor(internal, seed);
+}
+
+function enterPrologueCorridor(sim: SimInternal, seed?: number): void {
   const prologueZone = requirePrologueZone();
-  const resolvedSeed = seed ?? prologueZone.defaultSeed ?? 104;
   if (!prologueZone.buildLevel) {
     throw new Error("Prologue zone module 'zone0_prologue' does not implement buildLevel().");
   }
-  const corridor = prologueZone.buildLevel(resolvedSeed) as Level;
-  enterLevel(internal, corridor, 'tenement', 0);
+  const corridor = prologueZone.buildLevel(seed ?? prologueZone.defaultSeed ?? 104) as Level;
+  enterLevel(sim, corridor, 'tenement', 0);
 }
 
-/** Spawns the hard-coded White (T1 Common, 0-affix) gear drop at `(x, z)` when the 3rd Zone 0 hostile falls. */
-export function spawnPrologueGuaranteedWhiteDrop(sim: Sim, x: number, z: number): void {
-  const internal = sim as SimInternal;
-  const inv = inventory(internal.world);
-  const prologueZone = requirePrologueZone();
-  if (!prologueZone.createGuaranteedDrop) {
-    throw new Error("Prologue zone module 'zone0_prologue' does not implement createGuaranteedDrop().");
-  }
-  const whiteGear = prologueZone.createGuaranteedDrop(inv.nextId++) as Item;
-  spawnDrops(internal, x, z, [{ what: 'item', amount: 1, tier: 1, item: whiteGear }]);
+/** Puts the player back at the corridor start after death or a reload; hostiles return only while the drop is not held. */
+export function resumePrologue(sim: SimInternal): void {
+  const state = resumedPrologueState(sim, getPrologueState(sim));
+  sim.prologue = state;
+  enterPrologueCorridor(sim);
+  if (prologueDropHeld(sim, state) === 'none') return;
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  sim.enemyExtra.clear();
+  sim.guards = 0;
+}
+
+/** Runs the live prologue rules for this step (guaranteed drop, equip check, exit). */
+export function stepPrologue(sim: SimInternal): void {
+  prologueStep(sim, () => {
+    const zone = requirePrologueZone();
+    if (!zone.createGuaranteedDrop || !zone.guaranteedDropPoint) {
+      throw new Error("Prologue zone module 'zone0_prologue' does not define its guaranteed drop.");
+    }
+    const item = zone.createGuaranteedDrop(inventory(sim.world).nextId++) as Item;
+    const at = zone.guaranteedDropPoint();
+    spawnPrologueDrop(sim, item, at.x, at.z);
+    return item.id;
+  });
 }
 
 interface EquipmentSnapshot {
@@ -775,6 +798,7 @@ export function refreshStats(sim: SimInternal): void {
   sim.statsDirty = false;
   const inv = inventory(sim.world);
   sim.p.stats = sheet(inv.equipped);
+  syncChassisProfileStats(sim);
   const eq = inv.equipped;
   sim.p.cond = {
     elite: conditionalStats(eq, { targetElite: true }),
@@ -1022,7 +1046,7 @@ export function enterLevel(
   r.depth = depth;
   r.nearStation = '';
   r.nearStationIndex = -1;
-  r.exitOpen = transitioningZone ? false : scene !== 'hub' && sim.guards === 0;
+  r.exitOpen = transitioningZone || inActivePrologue(sim) ? false : scene !== 'hub' && sim.guards === 0;
   if (scene === 'stacks') r.bestDepth = Math.max(r.bestDepth, depth);
   world.set(Run, r);
 

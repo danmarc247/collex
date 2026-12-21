@@ -47,6 +47,7 @@ import {
   UNARMED_DAMAGE_SHARE,
   WEAPONS,
 } from '../../../src/sim/tuning';
+import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,
   hpOf,
@@ -729,6 +730,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
 
     // Swap halberd -> shotgun from bag.
     const simSwap = refSim();
+    addBagKit(simSwap.rng.loot, inv(simSwap));
     const halberd = must(inv(simSwap).equipped.weapon);
     const shotgun = must(inv(simSwap).items.find((i) => i.weaponClass === 'shotgun'));
     expect(playerRec(simSwap).weaponClass).toBe('halberd');

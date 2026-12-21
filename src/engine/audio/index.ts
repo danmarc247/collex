@@ -62,9 +62,10 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
     }
   };
 
-  core.setScene = (theme, depth, lights) => {
-    baseSetScene(theme, depth, lights);
-    inHub = theme === 'hub';
+  core.setScene = (theme, depth, lights, place) => {
+    baseSetScene(theme, depth, lights, place);
+    // The spatial soundscape is laid out on the floor plan of Outpost-04 only.
+    inHub = theme === 'hub' && depth <= 0;
     hubLights.length = 0;
     if (inHub) {
       for (let i = 0; i < lights.length; i++) {

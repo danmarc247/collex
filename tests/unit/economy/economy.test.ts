@@ -18,10 +18,12 @@ import { addItem, generateItem, sheet, starterInventory, tierWeights } from '../
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import type { StationKind } from '../../../src/sim/level/schema';
 import { createRng } from '../../../src/sim/rng';
+import { addBagKit } from '../fixtures/bagKit';
 
 function makeCtx(seed = 1, near: StationKind | '' = ''): EconomyCtx {
   const rng = createRng(seed);
   const inv = starterInventory(rng);
+  addBagKit(rng, inv);
   const stock: StockShape = { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 };
   restock(rng, stock, inv, { level: 3, deaths: 0 });
   return { inv, stock, rng, near, events: [], level: 3, friction: 0 };

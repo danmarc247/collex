@@ -41,11 +41,15 @@ A turret SHALL not move, SHALL fire bursts along a line marked for at least 45 s
 - **THEN** it does not fire
 
 ### Requirement: Limits and introduction
-A pack SHALL hold at most one support enemy, and at most 1 in 3 packs SHALL hold one. The shield carrier SHALL appear from Zone 2 of Sector I, the turret from Sector II, the repairer from Sector III and the caller from Sector IV.
+A pack SHALL hold at most one support enemy, and at most 1 in 3 packs SHALL hold one. Each role SHALL appear from its Zone on: shield carrier `subdeck_media` (Zone 2), turret `cyanotype_vault` (Zone 3), repairer `sodium_lightbox` (Zone 4), caller `ferrofluid_forge` (Zone 5).
 
 #### Scenario: Zone 1 stays simple
 - **WHEN** `corroded_noir` is generated on 100 seeds
 - **THEN** no support enemy is placed
+
+#### Scenario: One new role per Zone
+- **WHEN** Zones 2, 3, 4 and 5 are generated on 100 seeds
+- **THEN** they hold at most 1, 2, 3 and 4 different roles, in the order above
 
 #### Scenario: Pack limit
 - **WHEN** every Zone is generated on 100 seeds

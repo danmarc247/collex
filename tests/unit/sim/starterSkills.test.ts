@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { generateItem } from '../../../src/sim/items';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { getSkillLoadout, SKILL_DEFS, type SkillEvent } from '../../../src/sim/systems/skills';
 import { Player, Position } from '../../../src/sim/traits';
+import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,
   hpOf,
@@ -19,8 +21,17 @@ import {
   spawn,
 } from './helpers';
 
-describe('Starter 2nd active skill on Slot 2 (Collex-u0rm.5)', () => {
-  test('fresh Lv 1 createSim grants rebar_sweep on Slot 1 and hydraulic_surge on Slot 2 across scenes', () => {
+/** Boots with a skill, as a player finds them: a new character has none. */
+function wearSkillBoots(sim: SimInternal): void {
+  const i = inv(sim);
+  const boots = generateItem(sim.rng.loot, i, { tier: 1, level: 1, kind: 'boots' });
+  boots.grantedSkills = ['hydraulic_surge'];
+  i.items.push(boots);
+  step(sim, actions({ commands: [{ type: 'equip', itemId: boots.id }] }));
+}
+
+describe('Starter skills', () => {
+  test('a new character has rebar_sweep on Slot 1 and an empty Slot 2 across scenes', () => {
     for (const scene of ['hub', 'stacks', 'reference'] as const) {
       const sim = makeSim({ seed: 7, scene });
       const i = inv(sim);
@@ -28,9 +39,7 @@ describe('Starter 2nd active skill on Slot 2 (Collex-u0rm.5)', () => {
 
       expect(i.equipped.weapon?.base).toBe('rebar_halberd');
       expect(i.equipped.weapon?.grantedSkills).toEqual(['rebar_sweep']);
-      expect(i.equipped.boots).not.toBeNull();
-      expect(i.equipped.boots?.kind).toBe('boots');
-      expect(i.equipped.boots?.grantedSkills).toEqual(['hydraulic_surge']);
+      expect(i.equipped.boots).toBeNull();
 
       expect(loadout.slots[0]).toMatchObject({
         skillId: 'rebar_sweep',
@@ -39,13 +48,7 @@ describe('Starter 2nd active skill on Slot 2 (Collex-u0rm.5)', () => {
         charges: SKILL_DEFS.rebar_sweep.maxCharges,
         cooldownSteps: 0,
       });
-      expect(loadout.slots[1]).toMatchObject({
-        skillId: 'hydraulic_surge',
-        sourceSlot: 'boots',
-        sourceItemId: i.equipped.boots?.id ?? null,
-        charges: SKILL_DEFS.hydraulic_surge.maxCharges,
-        cooldownSteps: 0,
-      });
+      expect(loadout.slots[1].skillId).toBeNull();
       expect(loadout.slots[2].skillId).toBeNull();
       expect(loadout.slots[3].skillId).toBeNull();
     }
@@ -53,6 +56,7 @@ describe('Starter 2nd active skill on Slot 2 (Collex-u0rm.5)', () => {
 
   test('Lv 1 K-04 can cast both Slot 1 (rebar_sweep) and Slot 2 (hydraulic_surge) in combat', () => {
     const sim = refSim(13);
+    wearSkillBoots(sim);
     invulnerable(sim);
     placePlayer(sim, 12, 12);
 
@@ -122,6 +126,8 @@ describe('Starter 2nd active skill on Slot 2 (Collex-u0rm.5)', () => {
 
   test('swapping starter weapon updates Slot 1 while preserving hydraulic_surge in Slot 2', () => {
     const sim = refSim(7);
+    wearSkillBoots(sim);
+    addBagKit(sim.rng.loot, inv(sim));
     const i = inv(sim);
     const baton = i.items.find((it) => it.weaponClass === 'baton');
     expect(baton).toBeDefined();

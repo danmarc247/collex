@@ -40,6 +40,7 @@ import {
 } from '../../../src/sim/systems/rating';
 import { Drop, Enemy, Health, Player, PropEntity, Run, VendorStock } from '../../../src/sim/traits';
 import { PLAYER, PROPS, RATING, XP } from '../../../src/sim/tuning';
+import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,
   hpOf,
@@ -486,6 +487,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
 describe('economy stations — range checks & dead-flow guards', () => {
   test('station range checks: <= 3.5 m activates station, > 3.5 m clears and denies commands, nearest wins', () => {
     const sim = makeSim({ scene: 'hub', seed: 7 });
+    addBagKit(sim.rng.loot, inv(sim));
     expect(PLAYER.stationRange).toBe(3.5);
 
     // Out of range (4.0 m east of merchant)
@@ -517,10 +519,10 @@ describe('economy stations — range checks & dead-flow guards', () => {
     gaffer.z = origZ;
   });
 
-  test('starting purse is 40 Scrip, 0 Tape & Bolts, 0 Redactions, 2 stims; crates drop 2..6 Scrip', () => {
+  test('starting purse is 0 Scrip, 0 Tape & Bolts, 0 Redactions, 0 stims; crates drop 2..6 Scrip', () => {
     const sim = makeSim({ scene: 'hub', seed: 7 });
-    expect(inv(sim).currencies).toEqual({ scrip: 40, tape: 0, redactions: 0 });
-    expect(inv(sim).stims).toBe(2);
+    expect(inv(sim).currencies).toEqual({ scrip: 0, tape: 0, redactions: 0 });
+    expect(inv(sim).stims).toBe(0);
 
     const ref = refSim();
     const crate = must(ref.world.query(PropEntity).find((e) => must(e.get(PropEntity)).kind === 'crate'));
@@ -591,6 +593,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
 
   test('Merchant-09: buy item, buy stim (cap 5), sell bag item, refuse equipped, prop brick sells for 0', () => {
     const sim = makeSim({ scene: 'hub', seed: 7 });
+    addBagKit(sim.rng.loot, inv(sim));
     standAt(sim, 'merchant');
     const stock = must(sim.world.get(VendorStock));
     expect(stock.merchant.length).toBeGreaterThanOrEqual(6);
@@ -855,6 +858,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
 
   test('Inventory commands (equip/unequip/useStim) work anywhere and second stim restarts the 60-step timer', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     // Equip swaps into same index; unequip fails when bag full
     const secondItem = must(inv(sim).items[1]);
     const prevWeapon = must(inv(sim).equipped.weapon);
@@ -957,6 +961,7 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
 
   test('parseSave() rejects malformed, out-of-bounds, duplicate-id, and wrong-slot saves', () => {
     const sim = refSim(7);
+    addBagKit(sim.rng.loot, inv(sim));
     const base = toSave(sim);
 
     expect(parseSave(null)).toBeNull();

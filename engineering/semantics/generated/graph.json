@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 1941,
+    "extracted_candidate_count": 2042,
     "domains": [
       "combat",
       "economy",
@@ -3962,6 +3962,60 @@
     },
     {
       "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/hudSync.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/fx/drops.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/summary.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Drop",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/loot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
       "symbol": "Enemy",
       "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/game/contracts/simTransport.ts",
@@ -4091,6 +4145,15 @@
       "symbol": "Enemy",
       "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Enemy",
+      "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -4270,6 +4333,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Enemy",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Enemy",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -4433,6 +4505,15 @@
       "symbol": "Enemy",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Enemy",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -7384,6 +7465,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/debugSandbox.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/debugSandbox.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7537,6 +7627,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/step.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/step.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7690,6 +7789,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/ailments.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/ailments.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7843,6 +7951,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -7996,6 +8113,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/flowHub.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/flowHub.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8149,6 +8275,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8302,6 +8437,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/hubCalibrationBay.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8455,6 +8599,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/systems/rating.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8617,6 +8770,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Player",
       "producer": "src/sim/systems/rating.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/rating.ts",
       "consumer": "src/sim/systems/skills.ts",
       "confidence": "high",
       "verb": "reads",
@@ -8762,6 +8924,15 @@
       "symbol": "Player",
       "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/systems/player.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Player",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -9004,6 +9175,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/ailmentCombos.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/ailmentCombos.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -9265,6 +9445,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/bossChoreography.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/bossChoreography.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -9526,6 +9715,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -9787,6 +9985,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -10048,6 +10255,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/flowState.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -10309,6 +10525,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/loot.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/loot.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -10562,6 +10787,15 @@
       "symbol": "Position",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -10831,6 +11065,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/projectiles.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/projectiles.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -10875,6 +11118,276 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/hudSync.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/actors/drones.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/actors/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/fx/drops.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/fx/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/level/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/debugSandbox.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/step.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/summary.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/ailmentCombos.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/ailments.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/bossChoreography.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/combat.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/enemies.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/flowBoss.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/flowHub.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/flowState.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/flowZone.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/hubCalibrationBay.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/loot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/player.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/props.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/skills.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/tactics.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/trapsAndDestructibles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/zones/galleryRuntime.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
       "producer": "src/sim/systems/props.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11093,6 +11606,15 @@
       "symbol": "Position",
       "producer": "src/sim/systems/props.ts",
       "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/props.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11362,6 +11884,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Position",
       "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/systems/props.ts",
       "confidence": "high",
       "verb": "reads",
@@ -11615,6 +12146,15 @@
       "symbol": "Position",
       "producer": "src/sim/systems/trapsAndDestructibles.ts",
       "consumer": "src/sim/systems/projectiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Position",
+      "producer": "src/sim/systems/trapsAndDestructibles.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11676,6 +12216,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "PrevPosition",
+      "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11687,6 +12236,15 @@
       "symbol": "PrevPosition",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/step.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
+      "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -11712,6 +12270,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "PrevPosition",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
       "producer": "src/sim/systems/loot.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11730,6 +12297,15 @@
     {
       "channel_kind": "ecs_trait",
       "symbol": "PrevPosition",
+      "producer": "src/sim/systems/loot.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/game/game.ts",
       "confidence": "high",
@@ -11740,6 +12316,33 @@
       "channel_kind": "ecs_trait",
       "symbol": "PrevPosition",
       "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/step.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
+      "producer": "src/sim/systems/player.ts",
+      "consumer": "src/sim/systems/prologueStep.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "PrevPosition",
+      "producer": "src/sim/systems/prologueStep.ts",
       "consumer": "src/sim/step.ts",
       "confidence": "high",
       "verb": "reads",
@@ -13135,6 +13738,168 @@
       "channel_kind": "ecs_trait",
       "symbol": "Run",
       "producer": "src/sim/systems/hubCalibrationBay.ts",
+      "consumer": "src/sim/systems/zoneTension.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/contracts/outpostSnapshots.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/contracts/simTransport.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/hud/hubInteractionRouter.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/hudSync.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/story/narrator.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/fx/drops.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/view/level/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/game/worldUi/interactionController.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/ai/autoplayBot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/create.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/save.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/summary.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/chassisProfiles.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/hubCalibrationBay.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/internal.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
+      "consumer": "src/sim/systems/skills.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Run",
+      "producer": "src/sim/systems/prologueStep.ts",
       "consumer": "src/sim/systems/zoneTension.ts",
       "confidence": "high",
       "verb": "reads",
@@ -13873,6 +14638,15 @@
       "channel_kind": "ink_symbol",
       "symbol": "compliance",
       "producer": "story/globals.ink",
+      "consumer": "src/engine/audio/layerTypes.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "compliance",
+      "producer": "story/globals.ink",
       "consumer": "src/engine/audio/sounds.ts",
       "confidence": "high",
       "verb": "reads",
@@ -13972,6 +14746,15 @@
       "channel_kind": "ink_symbol",
       "symbol": "depth",
       "producer": "story/globals.ink",
+      "consumer": "src/engine/audio/layerTypes.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "depth",
+      "producer": "story/globals.ink",
       "consumer": "src/engine/look.ts",
       "confidence": "high",
       "verb": "reads",
@@ -14036,6 +14819,15 @@
       "symbol": "friction",
       "producer": "story/globals.ink",
       "consumer": "src/engine/audio/layers.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "friction",
+      "producer": "story/globals.ink",
+      "consumer": "src/engine/audio/layerTypes.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -14144,69 +14936,6 @@
       "symbol": "friction",
       "producer": "story/globals.ink",
       "consumer": "src/sim/systems/rating.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_dubbing",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_gaffer",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_gate",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_merchant",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_proptable",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_supervisor",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "greet_foundry_vending",
-      "producer": "story/vendors.ink",
-      "consumer": "src/game/story/table.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -14690,6 +15419,42 @@
     },
     {
       "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector1_boss",
+      "producer": "story/act1.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector1_cyanotype",
+      "producer": "story/act1.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector1_noir",
+      "producer": "story/act1.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector1_subdeck",
+      "producer": "story/act1.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
       "symbol": "intercom_sector2_amber",
       "producer": "story/telescreens.ink",
       "consumer": "src/game/story/table.ts",
@@ -14719,6 +15484,123 @@
       "channel_kind": "ink_symbol",
       "symbol": "intercom_sector2_sodium",
       "producer": "story/telescreens.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector3_bloom",
+      "producer": "story/outpost3.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector3_dreadnought",
+      "producer": "story/outpost3.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector3_prism",
+      "producer": "story/outpost3.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector3_triptych",
+      "producer": "story/outpost3.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector4_colossus",
+      "producer": "story/outpost4.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector4_frost",
+      "producer": "story/outpost4.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector4_vellum",
+      "producer": "story/outpost4.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector4_void",
+      "producer": "story/outpost4.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector5_abyss",
+      "producer": "story/outpost5.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector5_cortex",
+      "producer": "story/outpost5.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector5_web",
+      "producer": "story/outpost5.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector5_wet_room",
+      "producer": "story/outpost5.ink",
+      "consumer": "src/game/story/table.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "intercom_sector5_wraith",
+      "producer": "story/outpost5.ink",
       "consumer": "src/game/story/table.ts",
       "confidence": "high",
       "verb": "reads",
@@ -15067,6 +15949,42 @@
       "provenance": "extracted"
     },
     {
+      "channel_kind": "ink_symbol",
+      "symbol": "zone",
+      "producer": "story/globals.ink",
+      "consumer": "src/engine/audio/musicManifest.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "zone",
+      "producer": "story/globals.ink",
+      "consumer": "src/engine/vfxRegistry.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "zone",
+      "producer": "story/globals.ink",
+      "consumer": "src/game/boot.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
+      "symbol": "zone",
+      "producer": "story/globals.ink",
+      "consumer": "src/game/story/index.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
       "channel_kind": "persistence",
       "symbol": "Clock",
       "producer": "src/sim/save.ts",
@@ -15143,6 +16061,15 @@
       "symbol": "parseSave",
       "producer": "src/sim/save.ts",
       "consumer": "src/game/game.ts",
+      "verb": "restores",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "persistence",
+      "symbol": "parseSave",
+      "producer": "src/sim/save.ts",
+      "consumer": "src/game/storage.ts",
       "verb": "restores",
       "confidence": "high",
       "provenance": "extracted"
@@ -17447,24 +18374,6 @@
       "symbol": "STACKS_SCALING.stagingDepth",
       "producer": "src/sim/level/tuning.ts",
       "consumer": "src/sim/level/generate.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "STARTER_SCRIP",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/items/drops.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "STARTER_STIMS",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/items/drops.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"

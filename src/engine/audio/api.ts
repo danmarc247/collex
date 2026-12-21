@@ -39,8 +39,11 @@ export interface AudioEngine {
   unlock(): Promise<void>;
   readonly unlocked: boolean;
   setVolumes(v: AudioVolumes): void;
-  /** New level: theme, depth and the lights that may emit positional hum, buzz and ballast ticks. */
-  setScene(theme: Theme, depth: number, lights: readonly LevelLight[]): void;
+  /**
+   * New level: theme, depth and the lights that may emit positional hum, buzz and ballast ticks.
+   * `place` is the tileset id of the level (`white_void`); a hub without one is found by its depth.
+   */
+  setScene(theme: Theme, depth: number, lights: readonly LevelLight[], place?: string): void;
   /** Once per rendered frame. */
   update(listener: ListenerState, mix: AudioMix, dt: number): void;
   /** Optional hook to drive the Outpost-04 spatial hub soundscape directly. */

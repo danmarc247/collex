@@ -159,7 +159,11 @@ describe('Prologue & Sector 2 live wiring (createSim + save + flow)', () => {
 
     const loaded = createSim({ seed: 202, scene: 'hub', save: saved ?? undefined }) as SimInternal;
     liveSims.push(loaded);
-    expect(getPrologueState(loaded).step).toBe('combat');
+    // Sector progress with an open prologue is a save stuck by the old exit bug: it counts as finished
+    expect(getPrologueState(loaded)).toMatchObject({
+      prologueCompleted: true,
+      firstHubBriefingComplete: false,
+    });
     expect(getSector2Progress(loaded).floorCheckpoints.sodium_lightbox).toBe(2);
 
     // applySave also restores cleanly into a fresh sim

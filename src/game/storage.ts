@@ -1,16 +1,21 @@
 import { del, get, keys, set } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
+import { parseSave } from '../sim/save';
 import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 import {
+  createCharacterInSlot,
+  createEmptyRoster,
   getActiveRosterSlotIndex,
   isSlotFreshlyCreated,
   MAX_CHARACTER_SLOTS,
   markSlotFreshlyCreated,
   markSlotHasSave,
   type RosterStorageLike,
+  rosterExists,
+  saveRoster,
 } from './rosterStorage';
 
 /** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
@@ -236,6 +241,25 @@ export async function clearSaveForSlot(
   markSlotFreshlyCreated(slotIndex, rosterStorage);
 }
 
+/**
+ * A save from before the roster existed becomes the character in slot 1. Without this it had no slot,
+ * so the title screen offered NEW GAME and started the tutorial with that save's items.
+ */
+export async function adoptLegacySave(rosterStorage?: RosterStorageLike | null): Promise<void> {
+  if (rosterExists(rosterStorage)) return;
+  const save = parseSave(await quiet<unknown>(() => get(SAVE_KEY), undefined));
+  if (!save) return;
+  saveRoster(
+    createCharacterInSlot(createEmptyRoster(), 0, {
+      unitLevel: save.run.level,
+      sectorClearedCount: save.run.sectorsCleared,
+      ...(save.chassisProfile ? { chassisProfile: save.chassisProfile } : {}),
+      fresh: false,
+    }),
+    rosterStorage,
+  );
+}
+
 /** Raw save; routes to the active roster slot when one exists, with legacy fallback only for non-fresh slot 0. */
 export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Promise<unknown> {
   const activeSlot = getActiveRosterSlotIndex(rosterStorage);
@@ -265,11 +289,22 @@ export async function storeSave(save: unknown, rosterStorage?: RosterStorageLike
   await quiet(() => set(SAVE_KEY, save), undefined);
 }
 
-export const loadStory = async (): Promise<string | null> => {
-  const raw = await quiet<unknown>(() => get(STORY_KEY), undefined);
-  return typeof raw === 'string' ? raw : null;
+const storyKeyForSlot = (slotIndex: number | null) =>
+  slotIndex === null ? STORY_KEY : `collex:story:slot:${slotIndex}`;
+
+/** Story progress of the active character. A new character has none; older slots shared one story. */
+export const loadStory = async (rosterStorage?: RosterStorageLike | null): Promise<string | null> => {
+  const slot = getActiveRosterSlotIndex(rosterStorage);
+  if (slot !== null && isSlotFreshlyCreated(slot, rosterStorage)) return null;
+  const own = await quiet<unknown>(() => get(storyKeyForSlot(slot)), undefined);
+  const raw =
+    own === undefined && slot !== null ? await quiet<unknown>(() => get(STORY_KEY), undefined) : own;
+  return typeof raw === 'string' && raw !== '' ? raw : null;
 };
-export const storeStory = (state: string) => quiet(() => set(STORY_KEY, state), undefined);
+
+/** Stores the story of one slot. An empty state is stored too: it marks a character without progress. */
+export const storeStory = (state: string, slotIndex: number | null = null) =>
+  quiet(() => set(storyKeyForSlot(slotIndex), state), undefined);
 
 /** Lists all keys in the default IndexedDB store (used by the Library Lab). */
 export function listStorageKeys(): Promise<IDBValidKey[]> {

@@ -29,8 +29,8 @@ import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';
 import { summarize } from '../sim/summary';
+import { setActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import {
-  advancePrologueEvent,
   authorizeSector3Outpost3,
   completePrologueHubBriefing,
   deployPrologueZone0,
@@ -43,7 +43,6 @@ import {
   type PrologueHudState,
   type Sector2HudSnapshot,
   type Sector3HudSnapshot,
-  spawnPrologueGuaranteedWhiteDrop,
   travelToSectorHub,
 } from '../sim/systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
@@ -66,6 +65,12 @@ import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits'
 import { WEAPONS } from '../sim/tuning';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
+import {
+  createCharacterSession,
+  reloadAndStart,
+  type StartRequest,
+  takeStartRequest,
+} from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
@@ -85,7 +90,8 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
-import { storeSave, storeSettings, storeStory } from './storage';
+import { getActiveSlot, loadRoster } from './rosterStorage';
+import { storeSave, storeSaveForSlot, storeSettings, storeStory } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -201,6 +207,26 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
+  const session = createCharacterSession({ hasSave: save !== null });
+  if (!testMode) {
+    const slot = getActiveSlot(loadRoster());
+    if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
+    if (slot && save) {
+      const { level, sectorsCleared } = save.run;
+      session.recordProgress({ unitLevel: level, sectorClearedCount: sectorsCleared });
+    }
+  }
+  /** False when the page reloads instead, because the title screen's character is not the loaded one. */
+  const beginSession = (request: StartRequest): boolean => {
+    if (testMode) return true;
+    if (flow.state === 'title' && session.plan() === 'reload') {
+      persist();
+      reloadAndStart(request);
+      return false;
+    }
+    session.begin();
+    return true;
+  };
   if (
     sim.level.theme === 'foundry' &&
     (opts.zone === 'sodium_lightbox' || opts.zone === 'ferrofluid_forge' || opts.zone === 'amber_dew')
@@ -294,6 +320,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     flow(action) {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
+        if (!beginSession(action)) return;
         if (action === 'deploy' && run()?.scene === 'hub') {
           if (run()?.depth === 2) {
             void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
@@ -324,7 +351,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       else if (action === 'respawn') {
         pending.push({ type: 'respawn' });
         flow.send({ type: 'RESPAWN' });
-      } else flow.send({ type: 'TITLE' });
+      } else {
+        persist();
+        flow.send({ type: 'TITLE' });
+      }
     },
     openStation: (station) => {
       if (station === null) shortcutOpenedStation = null;
@@ -399,7 +429,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       }
     },
     startPrologue: () => {
-      prologueDistanceMoved = 0;
+      const hadProgress = session.hasProgress();
+      if (!beginSession('prologue')) return;
+      // Only a character without any progress gets the tutorial; everyone else continues.
+      if (hadProgress && !testMode) {
+        intents.flow('start');
+        return;
+      }
       orbitalTransition?.stop();
       flow.send({ type: 'START' });
       void audio?.unlock();
@@ -584,7 +620,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       clearedZones.add(zId);
     }
   }
-  let prologueDistanceMoved = sim.prologue?.distanceMovedMeters ?? 0;
   const tensionInput: MutableZoneTensionInput = createZoneTensionInput();
   const tensionState: MutableZoneTensionState = createZoneTensionState();
   const musicHook: MusicHookController = createMusicHookController(opts.musicDriver ?? null);
@@ -742,23 +777,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
   function simStep(a: Actions): void {
-    const prologueActive = !testMode && Boolean(sim.prologue && !sim.prologue.prologueCompleted);
-    let prevPlayerX = 0;
-    let prevPlayerZ = 0;
-    let hadEquipCmd = false;
-    if (prologueActive) {
-      const pBefore = sim.world.queryFirst(Player, Position)?.get(Position);
-      if (pBefore) {
-        prevPlayerX = pBefore.x;
-        prevPlayerZ = pBefore.z;
-      }
-      for (const cmd of pending) {
-        if (cmd.type === 'equip') hadEquipCmd = true;
-      }
-      for (const cmd of a.commands) {
-        if (cmd.type === 'equip') hadEquipCmd = true;
-      }
-    }
     if (pending.length > 0) {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
@@ -767,38 +785,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       a.interact = false;
     }
     step(sim, a);
-    if (prologueActive && sim.prologue && !sim.prologue.prologueCompleted) {
-      if (sim.prologue.step === 'move') {
-        const pAfter = sim.world.queryFirst(Player, Position)?.get(Position);
-        if (pAfter) {
-          const moved = Math.hypot(pAfter.x - prevPlayerX, pAfter.z - prevPlayerZ);
-          if (moved > 0) {
-            prologueDistanceMoved += moved;
-            advancePrologueEvent(sim, { type: 'move', distanceMeters: prologueDistanceMoved });
-          }
-        }
-      }
-      if (hadEquipCmd) {
-        advancePrologueEvent(sim, { type: 'equip_item' });
-      }
-    }
     for (const e of sim.events) {
       frameEvents.push(e);
-      if (prologueActive && sim.prologue && !sim.prologue.prologueCompleted) {
-        if (e.type === 'dodge') {
-          advancePrologueEvent(sim, { type: 'dash', count: 1 });
-        } else if (e.type === 'hit' && !e.player && e.killed) {
-          const prevStep = sim.prologue?.step;
-          const nextPr = advancePrologueEvent(sim, { type: 'defeat_hostile', count: 1 });
-          if (prevStep !== 'pickup_and_equip' && nextPr.step === 'pickup_and_equip') {
-            spawnPrologueGuaranteedWhiteDrop(sim, e.x, e.z);
-          }
-        } else if (e.type === 'pickup' && e.what === 'item') {
-          advancePrologueEvent(sim, { type: 'pickup_item' });
-        } else if (e.type === 'level' && e.scene === 'hub') {
-          advancePrologueEvent(sim, { type: 'enter_hub' });
-        }
-      }
       if (e.type === 'level') {
         shortcutOpenedStation = null;
         hubRouter.clearPendingFallback();
@@ -1479,9 +1467,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function persist(): void {
     sinceSave = 0;
     if (testMode) return;
-    void storeSave(seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
-    const story = modules.narrator?.save();
-    if (story) void storeStory(story);
+    const target = session.saveTarget();
+    if (target === 'none') return;
+    const data = seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim);
+    if (target === null) void storeSave(data);
+    else void storeSaveForSlot(target, data);
+    session.recordProgress({ unitLevel: data.run.level, sectorClearedCount: data.run.sectorsCleared });
+    void storeStory(modules.narrator?.save() ?? '', target);
   }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
@@ -1498,7 +1490,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- start ---------- */
   await buildViews();
   present(1, STEP);
-  if (!testMode) requestAnimationFrame(loop);
+  if (!testMode) {
+    requestAnimationFrame(loop);
+    const request = takeStartRequest();
+    if (request === 'prologue') intents.startPrologue?.();
+    else if (request) intents.flow(request);
+  }
 
   /* ---------- test hooks ---------- */
   const heldActions = (): Actions => {

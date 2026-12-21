@@ -16,7 +16,7 @@ Closing the tab in a Zone also loses the floor: the player restarts in the outpo
 ## Capabilities
 
 ### New Capabilities
-- `save-recovery`: backups, recovery, save warnings, resume.
+- `save-recovery`: backups, recovery, save warnings, resume, no double rewards.
 
 ### Modified Capabilities
 - `saves-settings`: *What a run save holds*. An invalid save no longer means a silent fresh run.
@@ -27,9 +27,9 @@ Closing the tab in a Zone also loses the floor: the player restarts in the outpo
 - Cloud saves and accounts.
 - Restoring enemies, drops or position inside a floor.
 
-## Open for the owner
+## Owner decision, 21 Dec 2026
 
-- Resuming at the start of a floor refills that floor with enemies. Is that fine, or should a closed tab count as leaving the Zone?
+A game closed in a Zone restarts the floor with all enemies back. Earned loot and XP stay. The rule *A floor pays once per Zone run* keeps this from being used to farm.
 
 ## Impact
 

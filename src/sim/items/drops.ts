@@ -16,8 +16,6 @@ import {
   REDACTION_ELITE_MULT,
   REDACTION_FRICTION_STEP,
   REDACTION_PER_STEP,
-  STARTER_SCRIP,
-  STARTER_STIMS,
   TAPE_BASE,
   TAPE_PER_LEVEL,
   VALUE_GROWTH,
@@ -88,22 +86,23 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
   return out;
 }
 
-/** A fresh run's inventory: a Tier 1 halberd equipped, the other classes in the bag. */
+/** What a new character owns: one equipped Tier 1 halberd with its skill. Bag, stims and money are empty. */
 export function starterInventory(rng: Rng): InventoryState {
   const inv: InventoryState = {
     items: [],
     equipped: { weapon: null, head: null, chest: null, gloves: null, boots: null, lanyard: null },
-    stims: STARTER_STIMS,
-    currencies: { scrip: STARTER_SCRIP, tape: 0, redactions: 0 },
+    stims: 0,
+    currencies: { scrip: 0, tape: 0, redactions: 0 },
     nextId: 1,
   };
-  const make = (weaponClass: 'halberd' | 'baton' | 'shotgun' | 'rifle', base: string) =>
-    generateItem(rng, inv, { tier: 1, level: 1, kind: 'weapon', weaponClass, base });
-  inv.equipped.weapon = make('halberd', 'rebar_halberd');
-  inv.items.push(
-    make('baton', 'shock_baton'),
-    make('shotgun', 'pneumatic_shotgun'),
-    make('rifle', 'telephoto_rifle'),
-  );
+  const weapon = generateItem(rng, inv, {
+    tier: 1,
+    level: 1,
+    kind: 'weapon',
+    weaponClass: 'halberd',
+    base: 'rebar_halberd',
+  });
+  if (!weapon.grantedSkills?.length) weapon.grantedSkills = ['rebar_sweep'];
+  inv.equipped.weapon = weapon;
   return inv;
 }

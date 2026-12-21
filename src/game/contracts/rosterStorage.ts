@@ -248,6 +248,16 @@ export function createDefaultSlotSaveData(seed = 7): ExtendedSaveData {
   };
 }
 
+/** Whether a roster was ever stored, also an empty or unreadable one. */
+export function rosterExists(storage?: RosterStorageLike | null): boolean {
+  const target = storage === undefined ? getDefaultLocalStorage() : storage;
+  try {
+    return target ? target.getItem(ROSTER_STORAGE_KEY) !== null : true;
+  } catch {
+    return true;
+  }
+}
+
 /** Loads the 6-slot roster from localStorage (Node/SSR safe and resilient to corrupt payloads). */
 export function loadRoster(storage?: RosterStorageLike | null): CharacterRosterState {
   const target = storage === undefined ? getDefaultLocalStorage() : storage;
@@ -323,7 +333,12 @@ export function saveRoster(
       slot.id === prev.id &&
       slot.lastPlayedAt === prev.lastPlayedAt
     ) {
-      return { ...slot, fresh: false };
+      return {
+        ...slot,
+        fresh: false,
+        unitLevel: Math.max(slot.unitLevel, prev.unitLevel),
+        sectorClearedCount: Math.max(slot.sectorClearedCount, prev.sectorClearedCount),
+      };
     }
     return slot;
   });
@@ -505,6 +520,25 @@ export function markSlotHasSave(slotIndex: number, storage?: RosterStorageLike |
     },
     storage,
   );
+}
+
+/** Copies a character's level and cleared sectors into its slot, which the title screen shows. */
+export function recordSlotProgress(
+  slotIndex: number,
+  progress: { readonly unitLevel: number; readonly sectorClearedCount: number },
+  storage?: RosterStorageLike | null,
+): CharacterRosterState {
+  assertValidSlotIndex(slotIndex);
+  const roster = loadRoster(storage);
+  const existing = roster.slots[slotIndex];
+  const { unitLevel, sectorClearedCount } = progress;
+  if (!existing || (existing.unitLevel === unitLevel && existing.sectorClearedCount === sectorClearedCount)) {
+    return roster;
+  }
+  const slots = roster.slots.map((s, i) =>
+    i === slotIndex && s ? { ...s, unitLevel, sectorClearedCount } : s,
+  );
+  return persistRoster({ ...roster, slots }, storage);
 }
 
 /**

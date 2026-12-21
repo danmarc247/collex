@@ -479,6 +479,7 @@ export const PrologueSaveSchema: z.ZodType<PrologueState> = z.object({
   outpostGateOpen: z.boolean(),
   prologueCompleted: z.boolean(),
   firstHubBriefingComplete: z.boolean(),
+  guaranteedItemId: z.number().int().nullable().default(null),
 });
 
 function parseRegisteredSectorOrDefault<T>(sectorId: string, raw: unknown): T {

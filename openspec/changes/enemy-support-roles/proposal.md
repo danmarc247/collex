@@ -8,7 +8,7 @@ All 16 regional rosters come from one template (`src/sim/enemies/ecology.ts`): t
 
 - Four new roles: shield carrier, repairer, caller and turret.
 - A pack has at most one support enemy, and it is recognisable by shape and by a line to those it helps.
-- Roles appear one per Sector, starting in Sector I.
+- One new role per Zone from Zone 2 to Zone 5. Zone 1 has none.
 
 ## Capabilities
 
@@ -24,9 +24,9 @@ All 16 regional rosters come from one template (`src/sim/enemies/ecology.ts`): t
 - The special enemies of Sectors III to V (`Collex-qca0`, `sector4-*`, `sector5-*`).
 - New models: existing actor models and materials are reused.
 
-## Open for the owner
+## Owner decision, 21 Dec 2026
 
-- New enemy types change the look and the fights: approve the four roles, then sign off a clip of each.
+All four roles are wanted, none in Zone 1. The look of each is signed off from a clip.
 
 ## Impact
 

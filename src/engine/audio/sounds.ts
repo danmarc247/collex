@@ -7,6 +7,7 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand } from '../../shared/worldVocab';
 import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
+import { SECTOR1_BOSS_EVENT_SOUNDS, SECTOR1_BOSS_SOUNDS } from './sector1BossSounds';
 import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
 import { SECTOR2_EVENT_SOUNDS, SECTOR2_SOUNDS } from './sector2SoundSets';
 import { SECTOR3_EVENT_SOUNDS, SECTOR3_SOUNDS } from './sector3SoundSets';
@@ -1307,6 +1308,7 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   // --- Sector 1 enemy, boss & rare affix sound sets --------------------------------------------
   ...SECTOR1_ENEMY_SOUNDS,
+  ...SECTOR1_BOSS_SOUNDS,
   // --- Sector 2 Foundry enemy & boss sound sets -----------------------------------------------
   ...SECTOR2_SOUNDS,
   // --- Sector 3 Gallery & Optic enemy & boss sound sets ---------------------------------------
@@ -1424,6 +1426,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   bark: 'bark',
   exitOpen: 'exitOpen',
   ...SECTOR1_ENEMY_EVENT_SOUNDS,
+  ...SECTOR1_BOSS_EVENT_SOUNDS,
   ...SECTOR2_EVENT_SOUNDS,
   ...SECTOR3_EVENT_SOUNDS,
   ...SECTOR4_EVENT_SOUNDS,

@@ -54,6 +54,8 @@ export interface ZoneModule {
   readonly defaultSeed?: number;
   buildLevel?(seed: number): unknown;
   createGuaranteedDrop?(itemId: number): unknown;
+  /** Fixed world position of the guaranteed drop. */
+  guaranteedDropPoint?(): { x: number; z: number };
   onEnter?(sim: Sim): void;
   onStep?(sim: Sim, dt: number): void;
   onBossDefeated?(sim: Sim): void;

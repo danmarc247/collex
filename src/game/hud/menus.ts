@@ -76,6 +76,8 @@ function bindMenuKeyboard(dialogEl: HTMLElement): void {
 /** True when the active operative slot has not yet progressed past a fresh Lv 1 start. */
 export function isFreshOperativeSlot(slot: CharacterSlot | null): boolean {
   if (!slot) return true;
+  // The slot has a save of its own, also when that character is still at level 1.
+  if (slot.fresh === false) return false;
   return slot.unitLevel <= 1 && slot.sectorClearedCount === 0;
 }
 

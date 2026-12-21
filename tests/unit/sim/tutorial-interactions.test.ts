@@ -12,7 +12,6 @@ import {
   deploySector1Zone,
   getPrologueState,
   getSector1Progress,
-  spawnPrologueGuaranteedWhiteDrop,
 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { CURRENCY_VACUUM_RADIUS, spawnDrops } from '../../../src/sim/systems/loot';
@@ -182,10 +181,14 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
         expect(hostile.affixCount).toBe(0);
       }
 
-      // Out-of-order kills before Beat 3 are ignored
-      expect(advancePrologue(createPrologueState(), { type: 'defeat_hostile' })).toBe(createPrologueState());
+      // Early kills count without skipping the current beat; the last one goes straight to the drop
       const atDash = advanceToStep('dash');
-      expect(advancePrologue(atDash, { type: 'defeat_hostile' })).toBe(atDash);
+      const oneEarly = advancePrologue(atDash, { type: 'defeat_hostile' });
+      expect(oneEarly).toMatchObject({ step: 'dash', hostilesDefeated: 1, sampleItemSpawned: false });
+      expect(advancePrologue(oneEarly, { type: 'defeat_hostile', count: 2 })).toMatchObject({
+        step: 'pickup_and_equip',
+        sampleItemSpawned: true,
+      });
 
       let state = advanceToStep('combat');
       expect(state.step).toBe('combat');
@@ -542,7 +545,6 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
       const initial = createPrologueState();
       const outOfOrder: readonly PrologueEvent[] = [
         { type: 'dash' },
-        { type: 'defeat_hostile' },
         { type: 'pickup_item' },
         { type: 'equip_item' },
         { type: 'enter_hub' },
@@ -620,62 +622,6 @@ describe('Tutorial Interactions — Unit & Sim Integration', () => {
           expect(enemy?.level).toBe(1);
           expect(enemy?.elite).toBe(false);
         }
-      } finally {
-        destroySim(sim);
-      }
-    });
-
-    it('spawnPrologueGuaranteedWhiteDrop spawns a T1 0-affix Lv 1 drop, increments inv.nextId, resists auto-vacuum, and collects via pickup_item command', () => {
-      const sim = createSim({ seed: 7, scene: 'hub' });
-      try {
-        deployPrologueZone0(sim);
-        const simInternal = sim as SimInternal;
-        const inv = sim.world.get(Inventory);
-        const playerPos = simInternal.player?.get(Position);
-        expect(inv).toBeDefined();
-        expect(playerPos).toBeDefined();
-        if (!inv || !playerPos) return;
-
-        const nextIdBefore = inv.nextId;
-        const bagCountBefore = inv.items.length;
-        const dropX = playerPos.x;
-        const dropZ = playerPos.z;
-
-        spawnPrologueGuaranteedWhiteDrop(sim, dropX, dropZ);
-
-        expect(inv.nextId).toBe(nextIdBefore + 1);
-
-        const drops = [...sim.world.query(Drop, Position)];
-        expect(drops).toHaveLength(1);
-        const dropEntity = drops[0];
-        expect(dropEntity).toBeDefined();
-        if (!dropEntity) return;
-
-        const dropPos = dropEntity.get(Position);
-        const dropData = dropEntity.get(Drop);
-        expect(dropPos).toBeDefined();
-        if (!dropPos) return;
-        expect(Math.hypot(dropPos.x - dropX, dropPos.z - dropZ)).toBeLessThanOrEqual(PICKUP.scatter);
-        expect(dropData?.what).toBe('item');
-        expect(dropData?.tier).toBe(1);
-        expect(dropData?.item?.tier).toBe(1);
-        expect(dropData?.item?.affixes).toHaveLength(0);
-        expect(dropData?.item?.level).toBe(1);
-        const expectedItemId = dropData?.item?.id;
-        expect(expectedItemId).toBe(nextIdBefore);
-
-        // Walking nearby (stepping past PICKUP.minAge) must NOT auto-vacuum gear drops
-        for (let i = 0; i < PICKUP.minAge + 5; i++) {
-          step(sim, noActions());
-        }
-        expect(sim.world.has(dropEntity)).toBe(true);
-        expect(inv.items).toHaveLength(bagCountBefore);
-
-        // Explicit pickup_item command collects the drop into inventory cleanly
-        step(sim, { ...noActions(), commands: [{ type: 'pickup_item' }] });
-        expect(sim.world.has(dropEntity)).toBe(false);
-        expect(inv.items).toHaveLength(bagCountBefore + 1);
-        expect(inv.items.some((item) => item.id === expectedItemId)).toBe(true);
       } finally {
         destroySim(sim);
       }

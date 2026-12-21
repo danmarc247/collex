@@ -15,7 +15,6 @@ import {
   restock,
   unlockOutpostsForSector,
 } from './economy';
-import type { InventoryState, WeaponClass } from './items';
 import { starterInventory } from './items';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
@@ -30,12 +29,12 @@ import {
   DEFAULT_CHASSIS_PROFILE_ID,
   setActiveChassisProfile,
 } from './systems/chassisProfiles';
-import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel } from './systems/flow';
+import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel, resumePrologue } from './systems/flow';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
 import { xpForLevel } from './systems/rating';
-import { type EquippedItemsMap, getSkillLoadout, type SkillId, syncGrantedSkills } from './systems/skills';
+import { type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './systems/skills';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
 
 declare module './sim' {
@@ -78,52 +77,6 @@ function resolveInitialChassisProfile(save: ExtendedSaveData | undefined): Chass
   return DEFAULT_CHASSIS_PROFILE_ID;
 }
 
-const STARTER_SKILL_BY_CLASS: Record<WeaponClass, SkillId> = {
-  halberd: 'rebar_sweep',
-  baton: 'arc_discharge',
-  shotgun: 'pneumatic_breach',
-  rifle: 'rail_overwatch',
-  proptool: 'sodium_flare',
-};
-
-const STARTER_BOOTS_SKILL: SkillId = 'hydraulic_surge';
-
-function ensureStarterWeaponSkills(inv: InventoryState): void {
-  const candidates = [inv.equipped.weapon, ...inv.items];
-  for (const item of candidates) {
-    if (item?.kind !== 'weapon') continue;
-    if (!item.grantedSkills || item.grantedSkills.length === 0) {
-      item.grantedSkills = [STARTER_SKILL_BY_CLASS[item.weaponClass ?? 'baton']];
-    }
-  }
-}
-
-function ensureStarterBootsSkill(inv: InventoryState): void {
-  if (!inv.equipped.boots) {
-    inv.equipped.boots = {
-      id: inv.nextId++,
-      kind: 'boots',
-      base: 'rubber_treads',
-      name: 'Standard-Issue Hydraulic Treads',
-      tier: 1,
-      level: 1,
-      weaponClass: null,
-      stats: {},
-      affixes: [],
-      effects: [],
-      sockets: null,
-      calibration: 0,
-      flavor: 'Worn actuator boots stamped for Sector 1 floor-clearing.',
-      value: 8,
-      grantedSkills: [STARTER_BOOTS_SKILL],
-    };
-    return;
-  }
-  if (!inv.equipped.boots.grantedSkills || inv.equipped.boots.grantedSkills.length === 0) {
-    inv.equipped.boots.grantedSkills = [STARTER_BOOTS_SKILL];
-  }
-}
-
 /**
  * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
  * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
@@ -137,10 +90,6 @@ export function createSim(opts: SimOptions): Sim {
   const loot = createRng(deriveSeed(seed, 'loot'));
   const save = opts.save as ExtendedSaveData | undefined;
   const invState = save ? structuredClone(save.inventory) : starterInventory(loot);
-  if (!save) {
-    ensureStarterWeaponSkills(invState);
-    ensureStarterBootsSkill(invState);
-  }
   world.set(Inventory, invState);
   const started = must(world.get(Run));
   if (save) {
@@ -154,9 +103,14 @@ export function createSim(opts: SimOptions): Sim {
   const sectorsCleared = must(world.get(Run)).sectorsCleared;
   const level = buildLevel(scene, levelSeed(seed, scene, depth, sectorsCleared), depth);
   ensureDefaultSectorsRegistered();
-  const initialPrologue: PrologueState = save?.prologue
-    ? { ...save.prologue }
-    : createPrologueState({ skipPrologue: save ? true : (opts.skipPrologue ?? true) });
+  // A save past level 1 with an open prologue left the corridor through a bug fixed on 21 Dec 2026.
+  const prologueLeftBehind =
+    save?.prologue?.prologueCompleted === false && (started.level > 1 || started.sectorsCleared > 0);
+  const initialPrologue: PrologueState = prologueLeftBehind
+    ? createPrologueState({ skipPrologue: true, firstHubBriefingComplete: false })
+    : save?.prologue
+      ? { ...save.prologue }
+      : createPrologueState({ skipPrologue: save ? true : (opts.skipPrologue ?? true) });
   const initialOutpostServices: OutpostServicesState = save?.outpostServices
     ? parseOutpostServicesState(save.outpostServices, seed)
     : createOutpostServicesState(seed, 1);
@@ -230,6 +184,10 @@ export function createSim(opts: SimOptions): Sim {
     unlockOutpostsForSector(initialOutpostServices, unlockedSector);
   }
   enterLevel(sim, level, scene, depth, { skipOutpostUnlock: hasSavedOutpostServices });
+  // Arriving at a hub hands out stims; whoever is still in the prologue has not arrived yet.
+  if (!save || (save.prologue && !initialPrologue.prologueCompleted)) {
+    must(world.get(Inventory)).stims = save?.inventory.stims ?? 0;
+  }
   refreshStats(sim);
   syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);
   setActiveChassisProfile(sim, resolveInitialChassisProfile(save));
@@ -244,6 +202,7 @@ export function createSim(opts: SimOptions): Sim {
       deaths: r.deaths,
     });
   }
+  if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
   sim.traveled = false;
   return sim;
 }

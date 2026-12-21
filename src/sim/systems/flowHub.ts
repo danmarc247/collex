@@ -37,6 +37,7 @@ import {
   resolveHubDepth,
   resolveHubIdForDepth,
   restockLevel,
+  resumePrologue,
   SECTORS,
   setSector1Progress,
   setSector2Progress,
@@ -54,6 +55,7 @@ import {
 } from './flowZone';
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
+import { inActivePrologue } from './prologueStep';
 import { setProvingMode } from './provingBay';
 import {
   type AuthorizeOutpost2Result,
@@ -119,7 +121,8 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   const r = run(sim.world);
   if (r.flow !== 'playing') return false;
   if (to === 'hub') {
-    if (r.scene === 'hub') return false;
+    // The only ways out of the prologue are its exit and Skip Tutorial.
+    if (r.scene === 'hub' || inActivePrologue(sim)) return false;
     const s1 = liveSector1States.get(sim.world);
     const s2 = liveSector2States.get(sim.world);
     const s3 = liveSector3States.get(sim.world);
@@ -286,6 +289,10 @@ export function respawn(sim: SimInternal): boolean {
   cancelActiveSkill(getSkillLoadout(sim));
   if (sim.act2Hazards) {
     requireSector2Ops().resetAct2HazardExposure(sim);
+  }
+  if (inActivePrologue(sim)) {
+    resumePrologue(sim);
+    return true;
   }
   loadLevel(
     sim,

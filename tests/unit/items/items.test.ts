@@ -384,13 +384,11 @@ describe('equipment and stats', () => {
   test('starter inventory', () => {
     const inv = starterInventory(createRng(0));
     expect(inv.equipped.weapon?.base).toBe('rebar_halberd');
-    expect(inv.items.map((i) => i.weaponClass).sort()).toEqual(['baton', 'rifle', 'shotgun']);
-    expect(inv.stims).toBe(2);
-    expect(inv.currencies.scrip).toBe(40);
-    assert(
-      [inv.equipped.weapon, ...inv.items].every((i) => i?.tier === 1),
-      'the starter kit must be all tier 1',
-    );
+    expect(inv.equipped.weapon?.tier).toBe(1);
+    expect(Object.values(inv.equipped).filter(Boolean)).toHaveLength(1);
+    expect(inv.items).toEqual([]);
+    expect(inv.stims).toBe(0);
+    expect(inv.currencies).toEqual({ scrip: 0, tape: 0, redactions: 0 });
   });
 });
 

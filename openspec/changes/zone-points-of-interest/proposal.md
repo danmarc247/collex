@@ -6,8 +6,8 @@ Killing is the only thing to do in a Zone. The code places no rewarded side room
 
 ## What Changes
 
-- One or two optional places per floor, off the main path and marked only when near.
-- Three kinds: a locked store with loot, a power relay with a timed bonus, and a rigged offer with a known price.
+- A trial in Zones 2 and 3 of Sector I: one optional place per floor, off the main path and marked only when near.
+- Two kinds: a locked store with loot, and a rigged offer with a known price.
 - None is needed to finish a floor.
 
 ## Capabilities
@@ -21,11 +21,12 @@ Killing is the only thing to do in a Zone. The code places no rewarded side room
 ## Out of scope
 
 - Field events (`Collex-xlxh.4`), bounties (`Collex-u4ps`) and quests.
+- Other Zones and a third kind (a power relay with a timed bonus). They need a new change after the owner has judged the trial.
 - Collectables and achievements.
 
-## Open for the owner
+## Owner decision, 21 Dec 2026
 
-- `GAME.md` does not mention optional places. Approve them, or drop this change.
+"Let's try it." The owner plays the trial and decides whether it spreads, changes or goes.
 
 ## Impact
 
