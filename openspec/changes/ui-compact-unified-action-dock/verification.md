@@ -1,0 +1,14 @@
+# Verification Plan: Compact Unified Action and 4-Skill Dock
+
+## Scenario-to-Test Traceability
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Core actions and 4 configurable skills share one horizontal row | `tests/e2e/ui-menus-and-hud.spec.ts` | `Collex-04z7` | PASS (2026-12-21, rev 043f94e) — `playwright test tests/e2e/ui-menus-and-hud.spec.ts` |
+| Skill slot displays cooldown, energy insufficiency, and empty-slot configurator trigger | `tests/unit/hud/actionDock.test.ts` | `Collex-04z7` | PASS (2026-12-21, rev 043f94e) — `vitest run tests/unit/hud/actionDock.test.ts` |
+| Single stim counter updates in place | `tests/unit/hud/actionDock.test.ts` | `Collex-04z7` | PASS (2026-12-21, rev 043f94e) — `vitest run tests/unit/hud/actionDock.test.ts` |
+| High-contrast skin disables idle auto-fade | `tests/unit/hud/actionDock.test.ts` | `Collex-04z7` | PASS (2026-12-21, rev 043f94e) — `vitest run tests/unit/hud/actionDock.test.ts` |
+
+## Owner Visual Sign-Off (Manual Gate)
+
+Per `AGENTS.md` Rule 13, the dock's look remains pending owner review.
