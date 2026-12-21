@@ -411,8 +411,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Bottom hairline meters
-      const compPct = Math.max(0, Math.min(100, s.compliance * 100));
-      const fricPct = Math.max(0, Math.min(100, s.friction * 100));
+      const compPct = Math.max(0, Math.min(100, s.compliance));
+      const fricPct = Math.max(0, Math.min(100, s.friction));
       setStyle(compFill, 'width', `${compPct.toFixed(1)}%`);
       setStyle(fricFill, 'width', `${fricPct.toFixed(1)}%`);
     },

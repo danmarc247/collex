@@ -5,7 +5,7 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
-import { noActions } from '../../sim/actions';
+import { type Command, noActions } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
@@ -44,8 +44,10 @@ import {
 } from '../contracts/outpostSnapshots';
 import { type RosterStorageLike, updateActiveSlotChassisProfile } from '../contracts/rosterStorage';
 import { resolveGreetingKnot } from '../story/table';
+import type { HubBountyPanelCallbacks } from './hubBountyPanel';
 import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
+import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
@@ -112,6 +114,7 @@ export interface HubInteractionRouterDeps {
         | 'toggleTelemetryWall'
         | 'updateStash'
         | 'updateBounties'
+        | 'setBountyNotice'
         | 'updateTelemetryWall'
       >
     >;
@@ -370,6 +373,30 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     return true;
   };
 
+  const refreshBounties = (): void => {
+    if (!hud.updateBounties) return;
+    const snap = buildHubBountiesSnapshot(sim);
+    hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
+  };
+
+  /** Runs one panel command in its own step, then shows and saves the outcome at once. */
+  const runHubCommand = (command: Command): boolean => {
+    if (!isHubActive()) return false;
+    const actions = noActions();
+    actions.commands.push(command);
+    step(sim, actions);
+    const inv = sim.world.get(Inventory);
+    if (inv) deps.onScripChanged?.({ ...inv.currencies });
+    deps.onPersist?.();
+    return sim.hubCommandOk !== false;
+  };
+
+  const runStashCommand = (command: Command): void => {
+    const ok = runHubCommand(command);
+    hud.updateStash?.(buildStashPanelViewModel(sim));
+    deps.onPlayAudio?.(ok ? 'equip' : 'deny');
+  };
+
   const openStash = (): boolean => {
     if (!isHubActive()) return false;
     pendingFallback = null;
@@ -381,10 +408,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const openBounties = (): boolean => {
     if (!isHubActive()) return false;
     pendingFallback = null;
-    if (hud.updateBounties) {
-      const snap = buildHubBountiesSnapshot(sim);
-      hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
-    }
+    refreshBounties();
+    hud.setBountyNotice?.(null);
     hud.toggleBounties?.(true);
     return true;
   };
@@ -612,8 +637,34 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     },
   };
 
+  const stashCallbacks: StashPanelCallbacks = {
+    onSelectTab: (tab) => {
+      runHubCommand({ type: 'stash_tab', tab });
+      deps.onPlayAudio?.('tab');
+    },
+    onDeposit: (itemId) => runStashCommand({ type: 'stash_deposit', itemId }),
+    onWithdraw: (tab, slot) => runStashCommand({ type: 'stash_withdraw', tab, slot }),
+    onSaveLoadout: (slot) => runStashCommand({ type: 'loadout_save', slot }),
+    onApplyLoadout: (slot) => runStashCommand({ type: 'loadout_apply', slot }),
+    onQuickPrep: () => runStashCommand({ type: 'quick_prep' }),
+    onBulkScrap: () => runStashCommand({ type: 'bulk_scrap' }),
+  };
+
+  const bountyCallbacks: HubBountyPanelCallbacks = {
+    onClaim: (bountyId) => {
+      const ok = runHubCommand({ type: 'bounty_claim', bountyId });
+      refreshBounties();
+      hud.setBountyNotice?.(sim.bountyStatusMessage ?? null);
+      deps.onPlayAudio?.(ok ? 'equip' : 'deny');
+    },
+  };
+
   if (deps.registerHudCallbacks !== false) {
-    hud.setOutpostPanelCallbacks({ calibration: calibrationCallbacks });
+    hud.setOutpostPanelCallbacks({
+      calibration: calibrationCallbacks,
+      stash: stashCallbacks,
+      bounty: bountyCallbacks,
+    });
   }
 
   return {
