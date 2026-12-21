@@ -64,11 +64,13 @@ test('Test 1 — In-Game Tactical HUD & Minimap Zoom', async ({ page }, testInfo
   const errors = await bootSector1(page);
 
   // Verify tactical HUD clusters: HP, Energy, Level, Hotbar, [K] SKILLS button, Corner Minimap.
-  await expect(page.getByTestId('hud-player-level')).toBeVisible();
-  await expect(page.getByTestId('hud-hp')).toBeVisible();
-  await expect(page.getByTestId('hud-energy')).toBeVisible();
-  await expect(page.getByTestId('skill-bar')).toBeVisible();
-  await expect(page.getByLabel('Action bar')).toBeVisible();
+  await expect(page.getByTestId('dock-level')).toBeVisible();
+  await expect(page.getByTestId('dock-hp')).toBeVisible();
+  await expect(page.getByTestId('dock-energy')).toBeVisible();
+  await expect(page.getByTestId('action-dock')).toBeVisible();
+  await expect(page.getByTestId('skill-slot-0')).toBeVisible();
+  const dockBox = await page.getByTestId('action-dock').boundingBox();
+  expect(dockBox?.height).toBeLessThanOrEqual(68);
   await expect(page.getByTestId('hotbar-skills-btn')).toBeVisible();
   await expect(page.getByTestId('hotbar-skills-btn')).toContainText('SKILLS');
   await expect(page.getByTestId('hud-minimap')).toBeVisible();

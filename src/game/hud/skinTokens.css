@@ -62,7 +62,7 @@
   --ui-dock-slot-w: 48px;
   --ui-dock-skill-w: 78px;
   --ui-dock-gap: 4px;
-  --ui-dock-pad: 4px 6px;
+  --ui-dock-pad: 2px 6px;
   --ui-hud-idle-opacity: 0.58;
 }
 

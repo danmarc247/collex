@@ -46,9 +46,9 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   const errors = await bootMainMenuAndLaunchZone0(page);
 
   // 1. Unit Level 1 badge
-  const levelBadge = page.getByTestId('hud-player-level');
+  const levelBadge = page.getByTestId('dock-level');
   await expect(levelBadge).toBeVisible();
-  await expect(levelBadge).toHaveText('LV 01');
+  await expect(levelBadge).toHaveText('LV01');
 
   // 2. Place header shows Zone 0 Prologue Corridor
   const placeName = page.locator('.place-name');

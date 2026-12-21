@@ -126,8 +126,8 @@ test('opens and closes overlays (I inventory, Escape dismissal) with clean state
   await expect(pause).toBeHidden();
   await expect(settings).toBeHidden();
 
-  // Open Inventory via the [I] GEAR hotbar button and dismiss with Escape.
-  const gearSlot = page.locator('.hotbar .hb-slot', { hasText: 'GEAR' });
+  // Open Inventory via the [I] GEAR dock button and dismiss with Escape.
+  const gearSlot = page.getByTestId('action-dock').locator('button', { hasText: 'GEAR' });
   await gearSlot.click();
   await expect(inventory).toBeVisible();
   expect(await page.evaluate(() => window.__game?.snapshot().flow)).toBe('playing');
@@ -221,7 +221,7 @@ test('visible Act I HUD text contains zero banned film-set terms', async ({ page
   samples.push(await visibleHudText(page));
 
   // Unified Character & Gear sheet ([I]/[C])
-  await page.locator('.hotbar .hb-slot', { hasText: 'GEAR' }).click();
+  await page.getByTestId('action-dock').locator('button', { hasText: 'GEAR' }).click();
   await expect(page.getByTestId('inventory-panel')).toBeVisible();
   await expect(page.getByTestId('unified-character-sheet')).toBeVisible();
   samples.push(await visibleHudText(page));

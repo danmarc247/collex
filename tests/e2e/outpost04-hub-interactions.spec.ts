@@ -76,9 +76,9 @@ test('Outpost-04 Hub boots cleanly with place header, LV 01 badge, hub stations,
   await expect(placeName).toBeVisible();
   await expect(placeName).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i);
 
-  const levelBadge = page.getByTestId('hud-player-level');
+  const levelBadge = page.getByTestId('dock-level');
   await expect(levelBadge).toBeVisible();
-  await expect(levelBadge).toHaveText('LV 01');
+  await expect(levelBadge).toHaveText('LV01');
 
   // Verify window.__game.probe().stations exposes Outpost-04 hub stations
   const probe = await page.evaluate(() => window.__game?.probe());
@@ -169,7 +169,7 @@ test('Outpost-04 Inventory / Gear overlay opens and closes cleanly with Escape',
   await page.keyboard.press('KeyI');
   const openedByKey = (await hudRoot.getAttribute('data-overlay')) === 'inventory';
   if (!openedByKey) {
-    const gearButton = page.locator('.hotbar button', { hasText: 'GEAR' });
+    const gearButton = page.getByTestId('action-dock').locator('button', { hasText: 'GEAR' });
     await expect(gearButton).toBeVisible();
     await gearButton.click();
   }

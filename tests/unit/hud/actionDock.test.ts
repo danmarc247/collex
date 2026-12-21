@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createActionDock } from '../../../src/game/hud/actionDock';
 import { createHud, createHudStore, initialHudState } from '../../../src/game/hud/index';
@@ -258,6 +259,9 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     for (let i = 0; i < 4; i++) {
       expect(el.querySelector(`[data-testid="skill-slot-${i}"]`)).not.toBeNull();
     }
+    for (const id of ['dock-level', 'dock-hp', 'dock-energy']) {
+      expect(el.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+    }
     expect(el.querySelector('[data-testid="hud-stims"]')).not.toBeNull();
     const skillsBtn = el.querySelector('[data-testid="hotbar-skills-btn"]');
     expect(skillsBtn).not.toBeNull();
@@ -358,5 +362,11 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     expect(hudEl?.getAttribute('data-hud-context')).toBe('combat');
 
     hud.dispose();
+  });
+
+  test('high-contrast-telemetry skin resolves the idle auto-fade opacity to 1', () => {
+    const css = readFileSync('src/game/hud/skinTokens.css', 'utf8');
+    const block = css.match(/\[data-ui-skin="high-contrast-telemetry"\][^{]*\{([^}]*)\}/)?.[1];
+    expect(block).toMatch(/--ui-hud-idle-opacity:\s*1;/);
   });
 });

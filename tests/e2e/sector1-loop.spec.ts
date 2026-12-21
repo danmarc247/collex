@@ -99,9 +99,9 @@ test('Outpost-04 Hub boots with zero page errors, renders K-04 LV 01 badge, and 
   expect(snap).toMatchObject({ seed: 7, tick: 11, scene: 'hub', backend: 'webgl2', flow: 'playing' });
   expect(snap?.player).not.toBeNull();
 
-  const levelBadge = page.getByTestId('hud-player-level');
+  const levelBadge = page.getByTestId('dock-level');
   await expect(levelBadge).toBeVisible();
-  await expect(levelBadge).toHaveText('LV 01');
+  await expect(levelBadge).toHaveText('LV01');
   await expect(levelBadge).toHaveAttribute('data-level', '1');
 
   expect(errors).toEqual([]);

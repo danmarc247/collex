@@ -140,16 +140,31 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
 
 export function createActionDock(intents: HudIntents, options?: ActionDockOptions): ActionDockPart {
   // --- Top 16px Integrated Vitals Rail -------------------------------------------------------
-  const lvEl = h('span', { class: 'ad-lv', text: 'LV01' });
+  const lvEl = h('span', {
+    class: 'ad-lv',
+    'data-testid': 'dock-level',
+    'data-level': '1',
+    text: 'LV01',
+  });
   const hpFill = h('div', { class: 'ad-rail-fill ad-rail-hp' });
   const hpText = h('span', { class: 'ad-rail-num', text: '100/100' });
   const hpTrack = h('div', { class: 'ad-rail-track' }, hpFill);
-  const hpWrap = h('div', { class: 'ad-rail-group ad-rail-group-hp' }, hpTrack, hpText);
+  const hpWrap = h(
+    'div',
+    { class: 'ad-rail-group ad-rail-group-hp', 'data-testid': 'dock-hp' },
+    hpTrack,
+    hpText,
+  );
 
   const enFill = h('div', { class: 'ad-rail-fill ad-rail-en' });
   const enText = h('span', { class: 'ad-rail-num', text: '100/100' });
   const enTrack = h('div', { class: 'ad-rail-track' }, enFill);
-  const enWrap = h('div', { class: 'ad-rail-group ad-rail-group-en' }, enTrack, enText);
+  const enWrap = h(
+    'div',
+    { class: 'ad-rail-group ad-rail-group-en', 'data-testid': 'dock-energy' },
+    enTrack,
+    enText,
+  );
 
   const thrmFill = h('div', { class: 'ad-rail-fill ad-rail-thrm' });
   const thrmText = h('span', { class: 'ad-rail-num', text: '0%' });
@@ -272,6 +287,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       // Vitals rail
       const lv = Math.max(1, Math.floor(s.character?.level ?? 1));
       setText(lvEl, `LV${String(lv).padStart(2, '0')}`);
+      setAttr(lvEl, 'data-level', String(lv));
 
       const hpMax = Math.max(1, s.hpMax);
       const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));

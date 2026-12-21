@@ -1,13 +1,7 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
 const OUTPOST_III_URL = '/?test=1&seed=7&forceWebGL=1&scene=hub&tileset=hub_gallery&depth=2';
 const BLOOM_GALLERY_URL = '/?test=1&seed=7&forceWebGL=1&scene=foundry&tileset=bloom_gallery';
-
-const ARTIFACT_DIR = '/Users/daniel/.gemini/antigravity/brain/e6abfe87-1db0-44c0-9485-a1240b3d42a4';
-const OUTPOST_III_SHOT = `${ARTIFACT_DIR}/live_s3_outpost03_gallery_hub.png`;
-const BLOOM_GALLERY_SHOT = `${ARTIFACT_DIR}/live_s3_bloom_gallery_zone.png`;
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];
@@ -30,7 +24,6 @@ async function bootTestMode(page: Page, url: string): Promise<string[]> {
 }
 
 async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<void> {
-  mkdirSync(dirname(outPath), { recursive: true });
   const pngBuffer = await page.screenshot({ path: outPath });
   expect(pngBuffer.byteLength).toBeGreaterThan(8_000);
 
@@ -59,7 +52,7 @@ async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<vo
 
 test('Outpost III Hub (hub_gallery) boots with zero errors, renders non-black canvas, and captures screenshot', async ({
   page,
-}) => {
+}, testInfo) => {
   const errors = await bootTestMode(page, OUTPOST_III_URL);
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
 
@@ -81,14 +74,14 @@ test('Outpost III Hub (hub_gallery) boots with zero errors, renders non-black ca
   });
   expect(snap?.player).not.toBeNull();
 
-  await captureAndVerifyNonBlack(page, OUTPOST_III_SHOT);
+  await captureAndVerifyNonBlack(page, testInfo.outputPath('live_s3_outpost03_gallery_hub.png'));
   expect(errors).toEqual([]);
 });
 
 test('Sector 3 Gallery Zone 1 (bloom_gallery) boots with zero errors, renders non-black canvas, is deterministic, and captures screenshot', async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   const other = await context.newPage();
   const errorsA = await bootTestMode(page, BLOOM_GALLERY_URL);
   const errorsB = await bootTestMode(other, BLOOM_GALLERY_URL);
@@ -120,7 +113,7 @@ test('Sector 3 Gallery Zone 1 (bloom_gallery) boots with zero errors, renders no
   const stripRenderCounters = (s: unknown) => ({ ...(s as object), drawCalls: 0, triangles: 0 });
   expect(stripRenderCounters(snaps[0])).toEqual(stripRenderCounters(snaps[1]));
 
-  await captureAndVerifyNonBlack(page, BLOOM_GALLERY_SHOT);
+  await captureAndVerifyNonBlack(page, testInfo.outputPath('live_s3_bloom_gallery_zone.png'));
   expect(errorsA).toEqual([]);
   expect(errorsB).toEqual([]);
 });
