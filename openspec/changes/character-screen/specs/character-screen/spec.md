@@ -16,17 +16,21 @@ The inventory panel SHALL have two tabs, GEAR and CHARACTER, as buttons with the
 - **THEN** CHARACTER is selected and focused, and Enter or Space on a tab selects it too
 
 ### Requirement: Numbers come from the simulation
-Every number on the character screen SHALL be computed by the simulation's own exported functions and constants (`sheet`, `weaponDamage`, `xpForLevel`, `maxHpFor`, `affixCap`, `levelScale`, `PLAYER`, `WEAPONS`). The HUD SHALL read only the store and SHALL NOT write game state.
+Every number on the character screen SHALL be computed by the simulation's own exported functions and constants (`buildSheet`, `weaponDamage`, `xpForLevel`, `maxHpFor`, `affixCap`, `levelScale`, `PLAYER`, `WEAPONS`). The stats SHALL be the ones combat uses: equipment, chassis profile and unlocked passives together. The HUD SHALL read only the store and SHALL NOT write game state.
+
+#### Scenario: Chassis bonuses
+- **WHEN** any chassis profile is active at any level
+- **THEN** every stat on the screen equals the stat combat uses, and changing the profile changes the screen
 
 #### Scenario: Read-only store block
 - **WHEN** the game copies the HUD state
-- **THEN** it includes `character` with level, XP, XP needed, weapon class and whether a weapon is equipped, and nothing the HUD sends changes them
+- **THEN** it includes `character` with level, XP, XP needed, weapon class, whether a weapon is equipped and the active chassis profile, and nothing the HUD sends changes them
 
 ### Requirement: Damage waterfall
 The waterfall SHALL show, per hit before combo multipliers, the weapon base damage, flat damage affixes, level scaling, percentage damage affixes and crit expectation as consecutive segments with exact numbers to one decimal, and the expected hit as total. Crit expectation SHALL be the hit times crit chance times (crit multiplier minus 1), with the chance capped at 100 %.
 
 #### Scenario: Worked example
-- **WHEN** a weapon of base damage 20 with a +4 damage affix, +25 % damage, +8 % crit chance and +25 % crit damage is equipped at level 11
+- **WHEN** a weapon of base damage 20 with a +4 damage affix, +25 % damage, +8 % crit chance and +25 % crit damage is equipped at level 11 and no other bonus applies
 - **THEN** the segments read 20.0, +4.0, +19.2, +10.8 and +10.8, and the expected hit reads 64.8
 
 #### Scenario: Level 1

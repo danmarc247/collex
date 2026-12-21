@@ -1,6 +1,6 @@
 import { AFFIX_BY_ID } from './affixes';
 import { EFFECT_TEXT, STAT_LABEL, STRINGS } from './flavor';
-import { calibratedStats } from './stats';
+import { calibratedStats, DETECTION_METRES } from './stats';
 import { TIER_NAMES } from './tuning';
 import { type Item, STAT_KEYS, type StatKey } from './types';
 
@@ -10,9 +10,16 @@ function round(v: number): number {
   return Math.round(v * 10) / 10;
 }
 
+/** Metres of pickup reach that `v` points of UI Clarity give, signed. */
+function reach(v: number): string {
+  const metres = Math.round(v * DETECTION_METRES * 100) / 100;
+  return `${metres > 0 ? '+' : ''}${metres}`;
+}
+
 function statLine(key: StatKey, v: number): string {
   const shown = round(v);
   const sign = shown > 0 ? '+' : '';
+  if (key === 'detection') return `${sign}${shown} ${STAT_LABEL[key]} (${reach(v)} m pickup reach)`;
   return FLAT.includes(key) ? `${sign}${shown} ${STAT_LABEL[key]}` : `${sign}${shown}% ${STAT_LABEL[key]}`;
 }
 
@@ -35,7 +42,9 @@ export function describeItem(item: Item): {
   }
   for (const af of item.affixes) {
     const def = AFFIX_BY_ID.get(af.id);
-    const text = def ? def.text.replace('{v}', String(af.value)) : statLine(af.stat, af.value);
+    const text = def
+      ? def.text.replace('{v}', String(af.value)).replace('{m}', reach(af.value))
+      : statLine(af.stat, af.value);
     lines.push(af.paradox ? `${text} ${STRINGS.paradox}` : text);
   }
   for (const e of item.effects) lines.push(EFFECT_TEXT[e] ?? e);

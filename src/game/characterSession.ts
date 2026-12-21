@@ -1,3 +1,4 @@
+import type { ExtendedSaveData } from '../sim/save';
 import {
   type CharacterSlot,
   createCharacterInSlot,
@@ -7,6 +8,7 @@ import {
   recordSlotProgress,
   saveRoster,
 } from './rosterStorage';
+import { NEW_STORY, storeSave, storeSaveForSlot, storeStory } from './storage';
 
 /** Which character the running game holds, and what the title screen's buttons may do with it. */
 
@@ -24,6 +26,8 @@ export interface CharacterSession {
   hasProgress(): boolean;
   /** Slot that a save goes to, or `'none'` when the loaded character may not be saved. */
   saveTarget(): number | null | 'none';
+  /** True once: at the first save of a character that was created on the title screen. */
+  takeFirstSave(): boolean;
   /** Keeps the level shown on the title screen current. Call only for the slot of `saveTarget()`. */
   recordProgress(progress: { unitLevel: number; sectorClearedCount: number }): void;
 }
@@ -53,13 +57,17 @@ export function createCharacterSession(opts: {
   const bind = (slot: CharacterSlot) => ({ index: slot.slotIndex, identity: identity(slot) });
   const atLoad = getActiveSlot(loadRoster(storage));
   let loaded = atLoad ? bind(atLoad) : null;
+  let firstSave = atLoad?.fresh === true;
   let playing = false;
 
   return {
     plan() {
       const slot = chosenSlot(storage);
       if (!slot) return 'run';
-      if (!loaded && !opts.hasSave) loaded = bind(slot);
+      if (!loaded && !opts.hasSave) {
+        loaded = bind(slot);
+        firstSave = slot.fresh === true;
+      }
       return loaded?.index === slot.slotIndex && loaded.identity === identity(slot) ? 'run' : 'reload';
     },
     begin() {
@@ -73,10 +81,36 @@ export function createCharacterSession(opts: {
       const slot = roster.slots[loaded.index];
       return slot && identity(slot) === loaded.identity ? loaded.index : 'none';
     },
+    takeFirstSave() {
+      const first = firstSave;
+      firstSave = false;
+      return first;
+    },
     recordProgress(progress) {
       if (loaded) recordSlotProgress(loaded.index, progress, storage);
     },
   };
+}
+
+/**
+ * Saves the running character: game state, title screen level and story. The narrator returns null when
+ * nothing was told since its last save; the stored story then stays as it is.
+ */
+export async function persistCharacter(
+  session: CharacterSession,
+  data: () => ExtendedSaveData,
+  narrator: { save(): string | null } | null | undefined,
+): Promise<void> {
+  const target = session.saveTarget();
+  if (target === 'none') return;
+  const save = data();
+  const writes: Promise<unknown>[] = [target === null ? storeSave(save) : storeSaveForSlot(target, save)];
+  session.recordProgress({ unitLevel: save.run.level, sectorClearedCount: save.run.sectorsCleared });
+  // A slot can still hold the story of its last owner, so a new character's first save replaces it.
+  const first = session.takeFirstSave();
+  const story = narrator?.save() ?? (first ? NEW_STORY : null);
+  if (story) writes.push(storeStory(story, target));
+  await Promise.all(writes);
 }
 
 const START_KEY = 'collex:start-after-reload';

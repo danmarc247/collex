@@ -18,7 +18,7 @@ Seventeen chapters, four acts. "Told" is the number in the file and the order th
 | 12 | 11 | III | RETENTION | talk | Dubbing Booth | station dubbing and (know() >= 45 or trust >= 5) |
 | 13 | 13 | III | STAGE MARKS | scene | Stacks | zone of Sector V, or Stacks with best depth >= 7, know() >= 55 |
 | 14 | 14 | III | THE PAGES REWRITE THEMSELVES | talk | Script Supervisor | station supervisor, chapter 6 told, know() >= 65 |
-| 15 | 15 | IV | TWELVE CLIPBOARDS | talk | Gate | station gate, chapter 14 told, know() >= 80 |
+| 15 | 15 | IV | TWELVE CLIPBOARDS | talk | Gate | station gate of Outpost V after `hub5_ludo_all_zones_clear` (all three zones of Sector V clear), chapter 14 told, know() >= 80 |
 | 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told, know() >= 90 |
 | 17 | 17 | IV | RENEWED FOR ANOTHER SEASON | epilogue | (finale) | never due alone: reached from chapter 16 when K-04 swings |
 

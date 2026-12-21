@@ -10,6 +10,7 @@ import {
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { StationKind } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
+import { deploySector1Zone, getSector1FloorDescent } from '../../../src/sim/systems/flowZone';
 import { Clock, Run } from '../../../src/sim/traits';
 import { json, walk } from './helpers';
 
@@ -229,7 +230,12 @@ describe('the campaign tells every chapter without a Stacks floor', () => {
     tell(d.due(at({ scene: 'foundry', zone: 'astrolabe_abyss', sectorsCleared: 4 })));
     expect(cards.at(-1)).toBe('CHAPTER THIRTEEN: STAGE MARKS');
     tell(d.greet('supervisor', at({ sectorsCleared: 5 })));
-    tell(d.greet('gate', at({ sectorsCleared: 5 })));
+    // The last gate is still shut: no chapter 15 yet.
+    tell(d.greet('gate', at({ depth: 4, sectorsCleared: 5 })));
+    expect(d.seenChapters()).not.toContain(15);
+    d.speakKnot('hub5_ludo_all_zones_clear', at({ depth: 4, sectorsCleared: 5 }));
+    finish(d);
+    tell(d.greet('gate', at({ depth: 4, sectorsCleared: 5 })));
     // A Stacks floor no longer ends the story, however deep.
     expect(d.due(at({ scene: 'stacks', depth: 12, bestDepth: 12 }))).toEqual([]);
     tell(d.due(at({ scene: 'foundry', zone: 'wet_room_finale', sectorsCleared: 5 })));
@@ -273,6 +279,91 @@ describe('talk chapters start from the station panel', () => {
   test("Philippa's chapter does not play at Kroll's terminal", () => {
     expect(open(0, 'supervisor', 20)).toBeUndefined();
     expect(open(1, 'supervisor', 20)).toBe('CHAPTER SIX: CASTING CALL');
+  });
+});
+
+describe('chapter 15 waits for the open last gate', () => {
+  const gateCard = (depth: number, gateOpen: boolean): string | undefined => {
+    const d = createStoryDirector(json, 21);
+    let tick = 0;
+    tellThroughFourteen(d, (o) => {
+      tick = o.tick ?? tick;
+      return { ...BASE, ...o };
+    });
+    if (gateOpen) {
+      d.speakKnot('hub5_ludo_all_zones_clear', { ...BASE, depth: 4, tick: tick + 2000 });
+      finish(d);
+    }
+    let card: string | undefined;
+    withSim('hub', depth, (sim) => {
+      const run = sim.world.get(Run);
+      if (!run) throw new Error('missing Run trait');
+      sim.world.set(Clock, { tick: tick + 4000 });
+      sim.world.set(Run, { ...run, deaths: 12, friction: 100, sectorsCleared: 5, bestDepth: 9 });
+      const narrator = createNarrator(json, 7, d.save());
+      card = narrator.greet(sim, 'gate', resolveGreetingKnot('gate', depth) ?? undefined)[0]?.card;
+    });
+    return card;
+  };
+
+  test('it does not start before Ludo has opened the last gate', () => {
+    for (const depth of [1, 2, 3, 4]) expect(gateCard(depth, false)).toBeUndefined();
+  });
+
+  test('it starts at the gate of Outpost V only', () => {
+    for (const depth of [1, 2, 3]) expect(gateCard(depth, true)).toBeUndefined();
+    expect(gateCard(4, true)).toBe('CHAPTER FIFTEEN: TWELVE CLIPBOARDS');
+  });
+});
+
+describe('lines follow what the player already holds', () => {
+  const texts = (knot: string, vars: Parameters<typeof walk>[1]): string =>
+    walk(knot, vars)
+      .terminals.flatMap((t) => t.texts)
+      .join(' ');
+
+  test('the umbrella is not promised again once it is given', () => {
+    expect(texts('hub5_odalys_web_clear', { has_umbrella: false })).toMatch(/it will be there/);
+    expect(texts('hub5_odalys_web_clear', { has_umbrella: true })).not.toMatch(/will be there/);
+    for (const [knot, promise] of [
+      ['greet_collapse_proptable', /It will be by the gate/],
+      ['greet_bleach_proptable', /I will give it to you|One umbrella/],
+    ] as const) {
+      let without = '';
+      for (let pick = 0; pick < 100; pick += 9) {
+        for (const trust_proptable of [2, 9]) {
+          without += texts(knot, { has_umbrella: false, pick, trust_proptable });
+          expect(texts(knot, { has_umbrella: true, pick, trust_proptable })).not.toMatch(promise);
+        }
+      }
+      expect(without, knot).toMatch(promise);
+    }
+  });
+
+  test('Teddy knows the bedroom plan is a second copy after chapter 8', () => {
+    const d = createStoryDirector(json, 21);
+    const teddy = (dir: StoryDirector, tick: number): string =>
+      dir
+        .speakKnot('hub3_teddy_triptych_clear', { ...BASE, depth: 2, tick })
+        .map((l) => l.line)
+        .join(' ');
+    expect(teddy(d, 1000)).not.toMatch(/command post/);
+    const later = createStoryDirector(json, 21);
+    tellThroughFourteen(later, (o) => ({ ...BASE, ...o }));
+    expect(later.seenChapters()).toContain(8);
+    expect(teddy(later, 90000)).toMatch(/Same print run/);
+  });
+
+  test('nobody stirs at the end when trust never grew', () => {
+    const low = {
+      friction: 20,
+      trust_merchant: 1,
+      trust_gaffer: 2,
+      trust_supervisor: 2,
+      trust_dubbing: 2,
+      trust_proptable: 2,
+    };
+    expect(texts('chapter_16', low)).toMatch(/Nobody stirs/);
   });
 });
 
@@ -323,6 +414,29 @@ describe('Sector I intercoms', () => {
       expect(badLines).toEqual([]);
       expect(terminals.length).toBeGreaterThan(0);
       for (const t of terminals) for (const line of t.texts) expect(line).not.toMatch(FORBIDDEN);
+    }
+  });
+
+  test('entering a zone of Sector I plays its dispatch once', () => {
+    for (const [zone, knot] of [
+      ['corroded_noir', 'intercom_sector1_noir'],
+      ['subdeck_media', 'intercom_sector1_subdeck'],
+      ['cyanotype_vault', 'intercom_sector1_cyanotype'],
+    ] as const) {
+      const dispatch = JSON.stringify(knotOf(knot));
+      withSim('hub', 0, (sim) => {
+        expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
+        // The later two zones are locked in a new game; the narrator reads the deployment's zone id.
+        Object.assign(getSector1FloorDescent(sim) ?? {}, { zoneId: zone });
+        const narrator = createNarrator(json, 7, null);
+        const heard: string[] = [];
+        for (let i = 1; i <= 40; i++) {
+          sim.world.set(Clock, { tick: 900 + i * 700 });
+          for (const l of narrator.update(sim, [])) if (dispatch.includes(l.line)) heard.push(l.line);
+          finish(narrator);
+        }
+        expect(heard, zone).toHaveLength(1);
+      });
     }
   });
 });

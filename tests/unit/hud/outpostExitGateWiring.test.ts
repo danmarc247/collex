@@ -321,8 +321,8 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
       barks: [],
       conversation: {
         lines: [
-          { speaker: 'gaffer', line: 'Optical collimator locked.' },
-          { speaker: 'supervisor', line: 'Transit manifest signed.' },
+          { speaker: 'solis', line: 'Optical collimator locked.' },
+          { speaker: 'kroll', line: 'Transit manifest signed.' },
           { speaker: 'merchant', line: 'Requisition rail clear.' },
           { speaker: 'stage', line: 'A relay clicks inside the bulkhead.' },
         ],
@@ -347,12 +347,11 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
       expect(lines[2]?.textContent).toBe('PELL HARGREAVE: Requisition rail clear.');
       expect(lines[3]?.textContent).toBe('A relay clicks inside the bulkhead.');
       expect(lines[3]?.className).toContain('story-line--narrator');
-      expect(root.textContent).not.toContain('GAFFER');
       expect(root.textContent).not.toContain('STAGE:');
 
-      expect(formatSpeakerDisplayName('gaffer')).toBe('DR. MAREN SOLIS');
+      expect(formatSpeakerDisplayName('gaffer')).toBe('MARGUERITE OKONKWO-BELL');
       expect(formatSpeakerDisplayName('solis')).toBe('DR. MAREN SOLIS');
-      expect(formatSpeakerDisplayName('supervisor')).toBe('VESPER KROLL');
+      expect(formatSpeakerDisplayName('supervisor')).toBe('PHILIPPA MARROW');
       expect(formatSpeakerDisplayName('kroll')).toBe('VESPER KROLL');
       expect(formatSpeakerDisplayName('merchant')).toBe('PELL HARGREAVE');
       expect(formatSpeakerDisplayName('pell')).toBe('PELL HARGREAVE');

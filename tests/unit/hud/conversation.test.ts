@@ -285,6 +285,24 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('names the outpost of the hub and no outpost in the field', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const conversation = { lines: [{ speaker: 'supervisor', line: 'Sign here.' }], choices: [] };
+    const labels = ['OUTPOST-04', 'OUTPOST II', 'OUTPOST III', 'OUTPOST IV', 'OUTPOST V'];
+    labels.forEach((label, depth) => {
+      part.update(makeState({ scene: 'hub', depth, conversation }));
+      expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe(
+        `${label} // PHILIPPA MARROW`,
+      );
+      expect(root.getAttribute('aria-label')?.toUpperCase()).toBe(`${label} TRANSMISSION`);
+    });
+    part.update(makeState({ scene: 'tenement', depth: 2, conversation }));
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toBe('PHILIPPA MARROW');
+    part.dispose?.();
+  });
+
   test('falls back to OUTPOST-04 // TRANSMISSION when lines are empty and handles click + 1-4 keys', () => {
     const { win } = installDom();
     const chosen: number[] = [];

@@ -28,6 +28,7 @@ export {
   calibratedStats,
   computeValue,
   conditionalStats,
+  DETECTION_METRES,
   DODGE_BUFF_STEPS,
   itemEffects,
   recomputeValue,

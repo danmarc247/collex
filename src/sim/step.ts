@@ -184,12 +184,10 @@ function commands(sim: SimInternal, actions: Actions): void {
       const inv = inventory(sim.world);
       const kept: typeof inv.items = [];
       let salvagedCount = 0;
-      let scripGain = 0;
       let tapeGain = 0;
       for (const item of inv.items) {
         if (item.junk === true && item.locked !== true) {
           salvagedCount += 1;
-          scripGain += Math.max(0, Math.floor(item.value));
           tapeGain += item.kind === 'prop' ? 1 : scrapValue(item);
           emit(sim, { type: 'vendor', station: 'proptable', action: 'scrap', item });
         } else {
@@ -198,7 +196,6 @@ function commands(sim: SimInternal, actions: Actions): void {
       }
       if (salvagedCount > 0) {
         inv.items = kept;
-        inv.currencies.scrip += scripGain;
         inv.currencies.tape += tapeGain;
         sim.statsDirty = true;
       }

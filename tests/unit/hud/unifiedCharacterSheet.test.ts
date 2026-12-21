@@ -567,7 +567,7 @@ describe('sim deterministic commands: unsocket, toggle_junk, salvage_junk, assig
     expect(unlocked.junk).toBe(false);
   });
 
-  test('salvage_junk atomically converts all unlocked junk items into Scrip and Tape & Bolts', () => {
+  test('salvage_junk pays for each unlocked junk item exactly what scrapping it alone pays', () => {
     const sim = createSim({ seed: 7, scene: 'hub' });
     const inv = sim.world.get(Inventory);
     expect(inv).toBeDefined();
@@ -586,7 +586,7 @@ describe('sim deterministic commands: unsocket, toggle_junk, salvage_junk, assig
     step(sim, a);
 
     expect(inv.items.map((it) => it.id)).toEqual([703, 704]);
-    expect(inv.currencies.scrip).toBe(startScrip + 40 + 75);
+    expect(inv.currencies.scrip).toBe(startScrip);
     expect(inv.currencies.tape).toBe(startTape + scrapValue(junk1) + scrapValue(junk2));
   });
 

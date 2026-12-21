@@ -8,7 +8,11 @@ vi.mock('idb-keyval', () => ({
   keys: async () => [...idb.keys()],
 }));
 
-import { type CharacterSession, createCharacterSession } from '../../../src/game/characterSession';
+import {
+  type CharacterSession,
+  createCharacterSession,
+  persistCharacter,
+} from '../../../src/game/characterSession';
 import {
   createCharacterInSlot,
   createDefaultSlotSaveData,
@@ -23,6 +27,7 @@ import {
   adoptLegacySave,
   loadRawSave,
   loadStory,
+  NEW_STORY,
   storeSave,
   storeSaveForSlot,
   storeStory,
@@ -67,12 +72,20 @@ async function start(page: Page): Promise<Page> {
   return current;
 }
 
-async function save({ sim, session }: Page): Promise<void> {
-  const target = session.saveTarget();
-  if (target === 'none') return;
-  const data = toSave(sim);
-  await (target === null ? storeSave(data) : storeSaveForSlot(target, data));
-  session.recordProgress({ unitLevel: data.run.level, sectorClearedCount: data.run.sectorsCleared });
+/** The game's own save path: autosave, hidden tab, quit to title. */
+const save = ({ sim, session }: Page, narrator: { save(): string | null } | null = null) =>
+  persistCharacter(session, () => toSave(sim), narrator);
+
+/** Like the real narrator: a state once after something was told, then null. */
+function narratorWith(state: string) {
+  let dirty = true;
+  return {
+    save() {
+      if (!dirty) return null;
+      dirty = false;
+      return state;
+    },
+  };
 }
 
 function inventoryOf(sim: Sim) {
@@ -217,6 +230,86 @@ describe('saves stay with their character', () => {
     expect(loadRoster().slots[0]).toMatchObject({ unitLevel: 9, fresh: false });
   });
 
+  test('a told line survives later saves with nothing new, and a reload', async () => {
+    const page = await start(await loadPage());
+    const narrator = narratorWith('chapter 4');
+    await save(page, narrator);
+    await save(page, narrator);
+    await save(page, narrator);
+    await loadPage();
+    expect(await loadStory()).toBe('chapter 4');
+  });
+
+  test('a save before the narrator is loaded, and a told line right after it', async () => {
+    const page = await start(await loadPage());
+    await Promise.all([save(page, null), save(page, narratorWith('prologue')), save(page, null)]);
+    expect(await loadStory()).toBe('prologue');
+    await save(await start(await loadPage()), null);
+    expect(await loadStory()).toBe('prologue');
+  });
+
+  test('a new character in a slot with an old story starts without one', async () => {
+    const old = await start(await loadPage());
+    await save(old, narratorWith('old story'));
+    saveRoster(deleteCharacterSlot(loadRoster(), 0));
+    newUnit(0);
+    const fresh = await start(old);
+    expect(await loadStory()).toBeNull();
+    await save(fresh, null);
+    expect(await loadStory()).toBeNull();
+  });
+
+  test('a save from before the roster and an old slot keep the shared story through autosaves', async () => {
+    await storeStory('shared');
+    const old = createSim({ seed: 7, scene: 'hub' });
+    sims.push(old);
+    await storeSave(toSave(old));
+    const page = await start(await loadPage());
+    await save(page, null);
+    expect(await loadStory()).toBe('shared');
+
+    saveRoster(createCharacterInSlot(createEmptyRoster(), 2, { fresh: false }));
+    expect(await loadStory()).toBe('shared');
+    newUnit(1);
+    expect(await loadStory()).toBeNull();
+  });
+
+  describe("a story that the bug of 21 Dec 2026 replaced with ''", () => {
+    const BEFORE = '2026-12-20T12:00:00.000Z';
+    const AFTER = '2026-12-21T22:30:00.000Z';
+    const slotWithEmptyStory = async (slot: number, lastPlayedAt: string) => {
+      await storeStory('shared');
+      saveRoster(createCharacterInSlot(createEmptyRoster(), slot, { fresh: false, lastPlayedAt }));
+      await storeStory('', slot);
+    };
+    const saveWithKills = (kills: number) => {
+      const data = createDefaultSlotSaveData();
+      return { ...data, run: { ...data.run, kills } };
+    };
+
+    test('comes back for a slot that existed before', async () => {
+      await slotWithEmptyStory(1, BEFORE);
+      expect(await loadStory()).toBe('shared');
+    });
+
+    test('does not go to a character created afterwards', async () => {
+      await slotWithEmptyStory(1, AFTER);
+      expect(await loadStory()).toBeNull();
+      await slotWithEmptyStory(0, AFTER);
+      await storeSaveForSlot(0, saveWithKills(3));
+      expect(await loadStory()).toBeNull();
+    });
+
+    test('comes back for the character moved from before the roster, not for a new one in its slot', async () => {
+      await slotWithEmptyStory(0, AFTER);
+      idb.set('collex.save.v1', saveWithKills(50));
+      await storeSaveForSlot(0, saveWithKills(60));
+      expect(await loadStory()).toBe('shared');
+      await storeSaveForSlot(0, saveWithKills(4));
+      expect(await loadStory()).toBeNull();
+    });
+  });
+
   test('story progress belongs to one character; older slots keep the shared story', async () => {
     await storeStory('shared');
     saveRoster(createCharacterInSlot(createEmptyRoster(), 0, { fresh: false }));
@@ -224,7 +317,7 @@ describe('saves stay with their character', () => {
     newUnit(1);
     expect(await loadStory()).toBeNull();
     await storeSaveForSlot(1, createDefaultSlotSaveData());
-    await storeStory('', 1);
+    await storeStory(NEW_STORY, 1);
     expect(await loadStory()).toBeNull();
     await storeStory('second', 1);
     expect(await loadStory()).toBe('second');

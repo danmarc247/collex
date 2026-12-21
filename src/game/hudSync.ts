@@ -1006,13 +1006,15 @@ export function createHudSync(
       }
 
       const hasWeapon = inv.equipped.weapon !== null;
+      const chassisProfileId = getActiveChassisProfile(sim);
       if (
         !cachedCharacter ||
         cachedCharacter.level !== run.level ||
         cachedCharacter.xp !== run.xp ||
         cachedCharacter.xpNext !== run.xpNext ||
         cachedCharacter.weaponClass !== weaponClass ||
-        cachedCharacter.hasWeapon !== hasWeapon
+        cachedCharacter.hasWeapon !== hasWeapon ||
+        cachedCharacter.chassisProfileId !== chassisProfileId
       ) {
         cachedCharacter = {
           level: run.level,
@@ -1020,6 +1022,7 @@ export function createHudSync(
           xpNext: run.xpNext,
           weaponClass,
           hasWeapon,
+          chassisProfileId,
         };
       }
 
@@ -1087,7 +1090,6 @@ export function createHudSync(
             `${s.skillId ?? ''}:${s.sourceItemId ?? ''}:${s.sourceSlot ?? ''}:${s.charges}/${s.maxCharges}:${s.cooldownSteps}:${s.rechargeSteps}:${s.phase}:${s.channeling ? 1 : 0}`,
         )
         .join(',')}`;
-      const chassisProfileId = getActiveChassisProfile(sim);
       if (
         skillGearChanged ||
         lastSkillEnergy !== energy ||

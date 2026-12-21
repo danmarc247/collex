@@ -270,7 +270,10 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 }, 'dubbing'); // ch 12
   advance({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 }); // ch 13
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
-  advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 }, 'gate'); // ch 15
+  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 });
+  narrator.speakKnot(sim, 'hub5_ludo_all_zones_clear'); // the last gate is open
+  finishConversation(narrator);
+  advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 }, 'gate'); // ch 15
   sim.level.tilesetId = 'wet_room_finale';
   const finale = advance({
     scene: 'stacks',

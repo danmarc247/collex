@@ -223,7 +223,7 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
     });
 
     test('createHubInteractionRouter at hubDepth 1 routes gaffer, proptable, and vending cleanly, and OUTPOST2 speaker vending is SUNIL ABERNATHY-KOWAL', () => {
-      expect(formatSpeakerDisplayName('vending', 1)).toBe('SUNIL ABERNATHY-KOWAL');
+      expect(formatSpeakerDisplayName('vending')).toBe('SUNIL ABERNATHY-KOWAL');
 
       const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
       try {

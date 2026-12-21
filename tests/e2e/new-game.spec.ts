@@ -81,4 +81,15 @@ test('a new unit next to an old character starts with one weapon and an empty ba
 
   expect(await idb(page, 'collex.save.v1')).toEqual(old);
   expect(await idb(page, 'collex:save:slot:0')).toBeUndefined();
+
+  // Saves with nothing new to tell (here: the tab is hidden twice) keep the stored story (Collex-dl16).
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(500);
+  const story = await idb(page, 'collex:story:slot:1');
+  expect(typeof story).toBe('string');
+  expect(story).not.toBe('');
 });

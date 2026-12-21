@@ -67,6 +67,7 @@ import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
   createCharacterSession,
+  persistCharacter,
   reloadAndStart,
   type StartRequest,
   takeStartRequest,
@@ -91,7 +92,7 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { getActiveSlot, loadRoster } from './rosterStorage';
-import { storeSave, storeSaveForSlot, storeSettings, storeStory } from './storage';
+import { storeSettings } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -1467,13 +1468,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function persist(): void {
     sinceSave = 0;
     if (testMode) return;
-    const target = session.saveTarget();
-    if (target === 'none') return;
-    const data = seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim);
-    if (target === null) void storeSave(data);
-    else void storeSaveForSlot(target, data);
-    session.recordProgress({ unitLevel: data.run.level, sectorClearedCount: data.run.sectorsCleared });
-    void storeStory(modules.narrator?.save() ?? '', target);
+    const data = () => (seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
+    void persistCharacter(session, data, modules.narrator);
   }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {

@@ -100,7 +100,7 @@ Two Ward maintenance technicians unlock the hatch with an override key. Each car
 Do not break his fugue state. Medical warned us not to wake him mid-write. #speaker:petrus #line:take_0404_006
 I am not waking him. I am checking what he altered on the morning dispatch. #speaker:bram #line:take_0404_007
 Same checksum error? #speaker:petrus #line:take_0404_008
-The top sheet matches yesterday's baseline: patrol sweep through Foundry Vaults, neutralize Sector Four hostiles. #speaker:bram #line:take_0404_009
+The top sheet matches yesterday's baseline: patrol sweep through Foundry Vaults, neutralize all hostiles. #speaker:bram #line:take_0404_009
 And the bottom margins? #speaker:petrus #line:take_0404_010
 It reads: nobody owns a roof, and the weather is a containment protocol. #speaker:bram #line:take_0404_011
 That is an uncomfortably sharp deduction for a sleepwalking chassis. #speaker:petrus #line:take_0404_012
@@ -129,7 +129,7 @@ At 05:00 sharp, the sump pumps engage and pull the deck bone-dry in a single rus
 // Depth and story progress determine how deep the anomaly runs.
 // ---------------------------------------------------------------------------
 === bark_scrap
-{ best_depth >= 6:
+{ best_depth >= 6 || zone_sector() >= 4:
     -> scrap_deep
 }
 { seen ? ch01:

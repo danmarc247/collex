@@ -4,7 +4,7 @@
  */
 
 import type { Item, Stats } from '../../../sim/items';
-import { sheet } from '../../../sim/items';
+import { buildSheet } from '../../../sim/systems/buildSheet';
 import { maxHpFor } from '../../../sim/systems/rating';
 import { WEAPONS } from '../../../sim/tuning';
 import type { HudState } from '../state';
@@ -35,11 +35,15 @@ export interface CharacterModel {
   next: { hp: number; hit: number } | null;
 }
 
+/** The profile a new unit starts with. */
+const DEFAULT_CHASSIS = 'vanguard_breacher';
+
 function build(
   eq: Equipped,
   info: CharacterInfo,
 ): { stats: Stats; wf: Waterfall; radar: RadarValues; next: number } {
-  const stats = sheet(eq);
+  const profile = info.chassisProfileId ?? DEFAULT_CHASSIS;
+  const stats = buildSheet(eq, info.level, profile);
   const wc = eq.weapon?.weaponClass ?? info.weaponClass;
   const armed = !!eq.weapon;
   const wb = weaponBaseDamage(eq.weapon);
@@ -47,7 +51,7 @@ function build(
     stats,
     wf: waterfall(stats, wb, info.level, wc, armed),
     radar: radarValues(stats, wb, info.level, wc, armed),
-    next: waterfall(stats, wb, info.level + 1, wc, armed).expected,
+    next: waterfall(buildSheet(eq, info.level + 1, profile), wb, info.level + 1, wc, armed).expected,
   };
 }
 

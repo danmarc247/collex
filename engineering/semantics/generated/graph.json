@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2042,
+    "extracted_candidate_count": 2035,
     "domains": [
       "combat",
       "economy",
@@ -14791,15 +14791,6 @@
       "channel_kind": "ink_symbol",
       "symbol": "depth",
       "producer": "story/globals.ink",
-      "consumer": "src/sim/systems/endlessStacks.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "depth",
-      "producer": "story/globals.ink",
       "consumer": "src/sim/systems/flowState.ts",
       "confidence": "high",
       "verb": "reads",
@@ -16789,25 +16780,7 @@
       "channel_kind": "tuning_constant",
       "symbol": "ENEMY.levelStacksBase",
       "producer": "src/sim/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "ENEMY.levelStacksBase",
-      "producer": "src/sim/tuning.ts",
       "consumer": "src/sim/systems/flowState.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "ENEMY.levelStacksPerDepth",
-      "producer": "src/sim/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
@@ -18596,15 +18569,6 @@
     },
     {
       "channel_kind": "tuning_constant",
-      "symbol": "TIER1_LEVEL_DECAY",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
       "symbol": "TIER1_LEVEL_FLOOR",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/index.ts",
@@ -18617,15 +18581,6 @@
       "symbol": "TIER1_LEVEL_FLOOR",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/rarityPacing.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "TIER1_LEVEL_FLOOR",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
@@ -18653,15 +18608,6 @@
       "symbol": "TIER6_PER_FRICTION",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/rarityPacing.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "TIER6_PER_FRICTION",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
@@ -18707,15 +18653,6 @@
       "symbol": "TIERS",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/tier.ts",
-      "verb": "reads",
-      "confidence": "high",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "tuning_constant",
-      "symbol": "TIERS",
-      "producer": "src/sim/items/tuning.ts",
-      "consumer": "src/sim/systems/endlessStacks.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"

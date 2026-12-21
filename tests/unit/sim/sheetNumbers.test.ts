@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { deriveModel } from '../../../src/game/hud/character/model';
 import type { SimInternal } from '../../../src/sim/create';
-import { sheet } from '../../../src/sim/items';
 import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
+import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { weaponDamage } from '../../../src/sim/systems/player';
@@ -41,8 +41,6 @@ function armed(seed: number, weaponClass: WeaponClass, stats: Stats, level: numb
   r.level = level;
   sim.world.set(Run, r);
   refreshStats(sim);
-  // Gear only: the character screen does not add the chassis bonuses yet (bug bead, 21 Dec 2026).
-  sim.p.stats = sheet(eq);
   return sim;
 }
 
@@ -122,5 +120,31 @@ describe('The character screen shows the exported numbers', () => {
       expect(m.current.hit).toBe(weaponDamage(sim));
       expect(m.current.critMult).toBe(sheetCritMult(sim.p.stats));
     });
+  }
+
+  for (const profile of CHASSIS_PROFILE_IDS) {
+    for (const level of [1, 14, 40]) {
+      test(`${profile} at level ${level}: every stat equals the one combat uses`, () => {
+        const sim = armed(7, 'rifle', { damage: 20, critPct: 8, armor: 3 }, level);
+        setActiveChassisProfile(sim, profile);
+        refreshStats(sim);
+        const m = deriveModel(
+          {
+            equipped: inv(sim).equipped,
+            character: {
+              level,
+              xp: 0,
+              xpNext: 100,
+              weaponClass: 'rifle',
+              hasWeapon: true,
+              chassisProfileId: profile,
+            },
+          },
+          null,
+        );
+        expect(m.stats).toEqual(sim.p.stats);
+        expect(m.current.hit).toBe(weaponDamage(sim));
+      });
+    }
   }
 });

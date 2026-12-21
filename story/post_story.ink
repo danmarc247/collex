@@ -57,7 +57,7 @@ The bench is functional. Sockets, salvage, repairs. I will not be asking how you
 * [Ask about the drawer #line:post_story_proptable_007]
     It is not locked. #speaker:k04 #line:post_story_proptable_008
     ~ learn(1)
-    No. It turns out I only had the one thing to lock up. #speaker:odalys #line:post_story_proptable_009
+    No. It turns out I only had the one thing worth locking up. #speaker:odalys #line:post_story_proptable_009
 * [Leave the bench #line:post_story_proptable_010]
     Thank you for the arm. #speaker:k04 #line:post_story_proptable_011
     It was his. Then it was yours. That is how tools work. #speaker:odalys #line:post_story_proptable_012

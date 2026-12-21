@@ -61,6 +61,9 @@ const LATER_OUTPOSTS: readonly number[] = [1, 2, 3, 4];
 /** Marguerite runs the optics station in Outposts II and IV; Solis runs it in III and V. */
 const MARGUERITE_OUTPOSTS: readonly number[] = [1, 3];
 
+/** Chapter 15 is the queue at the last gate, which only Outpost V has. */
+const LAST_OUTPOST: readonly number[] = [4];
+
 export const CHAPTERS: readonly ChapterDef[] = [
   c(1, 'take', 1, 5, 'Cycle Forty-One'),
   c(2, 'talk', 1, 7, 'The Fourth Coffee', 'merchant'),
@@ -76,10 +79,13 @@ export const CHAPTERS: readonly ChapterDef[] = [
   c(12, 'talk', 3, 11, 'Retention', 'dubbing', LATER_OUTPOSTS),
   c(13, 'scene', 3, 13, 'Stage Marks'),
   c(14, 'talk', 3, 14, 'The Pages Rewrite Themselves', 'supervisor', LATER_OUTPOSTS),
-  c(15, 'talk', 4, 15, 'Twelve Clipboards', 'gate', LATER_OUTPOSTS),
+  c(15, 'talk', 4, 15, 'Twelve Clipboards', 'gate', LAST_OUTPOST),
   c(16, 'finale', 4, 16, 'Turn Off the Rain'),
   c(17, 'epilogue', 4, 17, 'Renewed for Another Season'),
 ];
+
+/** Ludo opens the last gate here, once the three zones of Sector V are clear. Chapter 15 waits for it. */
+export const LAST_GATE_OPEN_KNOT = 'hub5_ludo_all_zones_clear';
 
 /** Stations that have a `greet_<station>` knot. */
 export const GREETING_STATIONS: readonly StationKind[] = [

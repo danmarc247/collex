@@ -1,8 +1,10 @@
+import { sectorTileset } from '../../sim/enemies/tilesets';
 import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore';
 import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
+import { getSector1FloorDescent } from '../../sim/systems/flowZone';
 import { Clock, Run } from '../../sim/traits';
 import { isGalleryZoneId } from '../../sim/zones/galleryArena';
 import type { Narrator } from '../contracts/narrator';
@@ -11,6 +13,7 @@ import { setStoryProbe } from './probe';
 import {
   CHAPTERS,
   isOutpostGreetingKnot,
+  LAST_GATE_OPEN_KNOT,
   LAST_OUTPOST_DEPTH,
   resolveGreetingKnot,
   resolveIntercomKnot,
@@ -130,8 +133,16 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
   const levelMeta = sim.level as unknown as { zoneId?: string; tilesetId?: string };
   const simExt = sim as unknown as { readonly act2Hazards?: { readonly zoneId?: string } | null };
   const inFoundry = run.scene === 'foundry';
+  // Sector I floors carry no zone id: ask the running deployment, else the rule the view draws by.
+  const tenementZone =
+    run.scene === 'tenement'
+      ? (getSector1FloorDescent(sim)?.zoneId ?? sectorTileset('tenement', sim.level.seed, sim.level.depth))
+      : null;
   const zoneKnot = resolveIntercomKnot(
-    levelMeta.zoneId ?? levelMeta.tilesetId ?? (inFoundry ? simExt.act2Hazards?.zoneId : null),
+    levelMeta.zoneId ??
+      levelMeta.tilesetId ??
+      tenementZone ??
+      (inFoundry ? simExt.act2Hazards?.zoneId : null),
   );
   if (zoneKnot || !inFoundry || isGalleryZoneId(levelMeta.tilesetId)) return zoneKnot;
 
@@ -252,7 +263,7 @@ export function createNarrator(
           if (seen.has(6) && know >= 65) return true;
           break;
         case 15:
-          if (seen.has(14) && know >= 80) return true;
+          if (seen.has(14) && know >= 80 && director.visitCount(LAST_GATE_OPEN_KNOT) > 0) return true;
           break;
         default:
           break;

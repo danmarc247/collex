@@ -17,6 +17,9 @@ import { ITEM_SLOTS, STAT_KEYS } from './types';
 /** Number of steps after a dodge starts during which post-dodge conditional affixes stay active (2 s at 60 Hz). */
 export const DODGE_BUFF_STEPS = 120;
 
+/** Metres of pickup reach per point of `detection` (UI Clarity). */
+export const DETECTION_METRES = 0.1;
+
 /** Runtime state used to evaluate conditional affixes on equipped items. */
 export interface StatConditions {
   /** True when the target of the current hit is in the staggered state. */

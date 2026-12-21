@@ -870,6 +870,35 @@ describe('Pickup, scatter and bag limits', () => {
     expect(i.currencies.scrip).toBe(scrip0 + 4);
   });
 
+  test('UI Clarity text states the pickup reach it really adds', () => {
+    const sim = refSim();
+    const i = inv(sim);
+    const lanyard = generateItem(createRng(SEED), i, {
+      tier: 1,
+      level: 1,
+      kind: 'lanyard',
+      base: 'press_credentials',
+    });
+    lanyard.stats = { detection: 4 };
+    i.equipped.lanyard = lanyard;
+    refreshStats(sim);
+    const line = describeItem(lanyard).lines.find((l) => l.includes('UI Clarity'));
+    const metres = Number(line?.match(/\(\+([\d.]+) m pickup reach\)/)?.[1]);
+    expect(metres).toBe(0.4);
+    const collectedAt = (distance: number) => {
+      const before = i.currencies.scrip;
+      const [d] = spawnDrops(sim, playerPos(sim).x, playerPos(sim).z, [
+        { what: 'scrip', amount: 4, tier: 0, item: null },
+      ]);
+      const dp = must(must(d).get(Position));
+      placePlayer(sim, dp.x + distance, dp.z);
+      run(sim, actions(), 25);
+      return i.currencies.scrip > before;
+    };
+    expect(collectedAt(2.5 + metres + 0.05)).toBe(false);
+    expect(collectedAt(2.5 + metres - 0.05)).toBe(true);
+  });
+
   test('Full bag leaves items: an item drop stays on the floor while a scrip drop beside it is collected', () => {
     const sim = refSim();
     const i = inv(sim);
