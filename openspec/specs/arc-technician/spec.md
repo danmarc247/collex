@@ -1,5 +1,9 @@
 # Spec: arc-technician
 
+## Purpose
+
+Defines the deterministic simulation rules for the Arc Technician chassis profile, including Static Debt capacitor overdrive, chain-lightning arc propagation, shock amplification, and blink-dodge mobility.
+
 ## Requirements
 
 ### Requirement: Static Debt Capacitor Overdrive

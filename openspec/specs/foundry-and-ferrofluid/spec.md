@@ -1,5 +1,9 @@
 # Capability: Foundry and Ferrofluid
 
+## Purpose
+
+Defines Sector 2 Outpost Hub operations (`hub_foundry`) and deterministic environmental hazard rules across `sodium_lightbox`, `ferrofluid_forge`, and `amber_dew`.
+
 ## Requirements
 
 ### Requirement: Outpost Hub Foundry Operations

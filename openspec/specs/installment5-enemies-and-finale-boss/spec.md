@@ -1,9 +1,13 @@
-# Requirements
+# Spec: installment5-enemies-and-finale-boss
+
+## Purpose
+
+Defines Sector 5 endgame enemy roster behaviors, the multi-phase Wet Room Finale Capstone Boss encounter, Tier 5/6 Paradox boss rewards, and the campaign ending transition.
 
 ## Requirements
 
 ### Requirement: Endgame Enemy Roster Mechanics
-The simulation shall define deterministic behaviors, combat stats, and attack patterns for synaptic weavers, astrolabe arbiters, and void fracture hounds.
+The simulation SHALL define deterministic behaviors, combat stats, and attack patterns for synaptic weavers, astrolabe arbiters, and void fracture hounds.
 
 #### Scenario: Synaptic weaver teleport strike and tether
 - **Given** a synaptic weaver targeting the player in fixed-step simulation,
@@ -21,7 +25,7 @@ The simulation shall define deterministic behaviors, combat stats, and attack pa
 - **Then** it creates a local temporal distortion field slowing player movement speed for 60 simulation steps.
 
 ### Requirement: Wet Room Finale Capstone Boss Multi-Phase Encounters
-The simulation and engine shall implement the multi-phase Wet Room Finale Capstone Boss with distinct phase transitions, arena hazards, and terminal attack sequences.
+The simulation and engine SHALL implement the multi-phase Wet Room Finale Capstone Boss with distinct phase transitions, arena hazards, and terminal attack sequences.
 
 #### Scenario: Phase 1 wet room containment breach and resonance shockwaves
 - **Given** the Wet Room Capstone Boss entering Phase 1,
@@ -39,7 +43,7 @@ The simulation and engine shall implement the multi-phase Wet Room Finale Capsto
 - **Then** the core exposes its vulnerable singularity for a final 300-step countdown window before triggering final victory sequence.
 
 ### Requirement: Tier 5/6 Paradox Rewards and Ending Transition
-The game shall grant Tier 5/6 Paradox reward payouts upon defeating the Wet Room boss and execute the final ending sequence transition.
+The game SHALL grant Tier 5/6 Paradox reward payouts upon defeating the Wet Room boss and execute the final ending sequence transition.
 
 #### Scenario: Granting Tier 5/6 Paradox rewards on boss defeat
 - **Given** the Wet Room Capstone Boss defeat event,

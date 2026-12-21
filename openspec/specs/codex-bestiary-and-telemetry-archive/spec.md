@@ -1,6 +1,10 @@
 # Spec: codex-bestiary-and-telemetry-archive
 
-## ADDED Requirements
+## Purpose
+
+Defines deterministic bestiary kill tracking, weapon and relic discovery codex state, sector telemetry log archives, and persistent storage of codex unlocks.
+
+## Requirements
 
 ### Requirement: Bestiary Tracking
 The simulation must track enemy kill counts, observed rare affixes, and recorded weaknesses per enemy type deterministically.

@@ -1,5 +1,9 @@
 # Specs: endless-stacks
 
+## Purpose
+
+Defines historical deterministic depth scaling, sector mutators, best-depth telemetry, and Tier 6 Paradox drop-curve contracts for stacked deep-sector runs.
+
 ## Requirements
 
 ### Requirement: Endless Depth Progression and Scaling

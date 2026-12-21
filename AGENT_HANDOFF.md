@@ -10,11 +10,11 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 | | |
 |---|---|
-| **Sender** | Antigravity Lead, wrapping up a multi-day marathon across Sector 1 polish, Sector 2 completion, UI Overhaul, Semantic Change Model (P0–P5), and full Architecture/Bug/Debt/Test Audit |
-| **Receiver** | Any agent opening `/Users/daniel/Documents/Collex` next (including T3 Code) |
-| **Written** | 21 Dec 2026, 15:15 CET |
-| **Baseline Commit** | `3c8c9b6` on `main` (`src/build.ts`: `BUILD = 149`; note: local commits since last push have **not** been pushed — push only when the owner asks) |
-| **Working Tree** | Clean (`git status --short` empty). **0 open `[bug]` beads.** **0 running subagents.** |
+| **Sender** | T3 Code / Antigravity Lead (unblock & triage pass after multi-day marathon) |
+| **Receiver** | Any agent opening the Collex workspace next (T3 Code, Claude Code, Codex, Antigravity, Gemini CLI, Cursor) |
+| **Written** | 21 Dec 2026, 20:55 CET |
+| **Baseline Commit** | `544a2a2` + unblock/triage commit on `main` (`src/build.ts`: `BUILD = 149`; push only when the owner asks) |
+| **Working Tree** | Clean (`git status --short` empty). **0 open `[bug]` beads.** **1 active `in_progress` bead (`Collex-ayxs`, AGENTS.md size budget).** |
 
 ---
 
@@ -46,8 +46,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 | Area | Location / Command | State on 21 Dec 2026 |
 |---|---|---|
-| **Work queue & memory** | `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | **0 open `[bug]` beads.** 57 curated memories (stale memories cleaned up 21 Dec). |
-| **Specifications** | `openspec/specs/` (33 capabilities), `openspec/changes/` (116 active, 38 archived) | `spec:trace` baseline refreshed (`newRegressions: []`). |
+| **Work queue & memory** | `npx bd ready`, `npx bd list --status=open`, `npx bd memories` | **0 open `[bug]` beads** (closed 4 verified stale `in_progress` toolchain beads: `Collex-2tv`, `Collex-cp2f`, `Collex-r660`, `Collex-6qns`). 57 curated memories. |
+| **Specifications** | `openspec/specs/` (37 capabilities), `openspec/changes/` (112 active, 42 archived) | `openspec validate --all`: **149/149 PASS**. `spec-trace-check.ts --all --baseline`: **PASS** (`newRegressions: []`). 4 completed audit changes archived 21 Dec. |
 | **Exported Antigravity Docs** | `docs/session-artifacts/` (see `README.md` inside) | 8 planning/strategy/walkthrough docs exported into the repo with explicit **`ACTIVE` / `IMPLEMENTED` / `SUPERSEDED`** banners on line 1 of every file. |
 | **Engineering & Design Docs** | `GAME.md`, `ARCHITECTURE.md`, `DESIGN.md`, `MOOD.md`, `docs/engineering/` | Includes `arpg-terminology-map.md`, `arpg-inspiration-idea-bank.md` (8-game idea bank, brainstorm-only), `campaign-zone-level-table.md`. |
 | **Architecture Guardrails** | `npm run architecture:check` (`.dependency-cruiser.cjs`) | **0 errors, 0 warnings** across `492` modules / `2,213` dependencies. `flow.ts` split (`3,281 → 101 L` facade + `flowState/Zone/Boss/Hub.ts`). |

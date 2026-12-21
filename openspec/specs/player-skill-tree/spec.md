@@ -1,6 +1,10 @@
 # Spec: Player Skill Tree and Passive Matrix
 
-## ADDED Requirements
+## Purpose
+
+Defines the deterministic Ballistics, Arc, and Optics specialization trees and Outpost Scrip respec rules for Unit K-04.
+
+## Requirements
 
 ### Requirement: Ballistics Specialization Tree
 The simulation SHALL provide a Ballistics/Impact specialization tree with minor nodes and keystones increasing projectile velocity, impact stagger, and critical multiplier.
