@@ -124,8 +124,33 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | {
       type: 'enemy_ability';
-      archetype: 'foundry_smelter' | 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute';
-      action: 'crucible' | 'lunge' | 'chain_arc' | 'armor_slam';
+      archetype:
+        | 'foundry_smelter'
+        | 'ferrofluid_hound'
+        | 'sodium_arc_drone'
+        | 'slag_brute'
+        | 'drafting_drone'
+        | 'cryo_lock_warden'
+        | 'vellum_phantom'
+        | 'monochrome_auditor'
+        | 'synaptic_weaver'
+        | 'astrolabe_arbiter'
+        | 'void_fracture_hound';
+      action:
+        | 'crucible'
+        | 'lunge'
+        | 'chain_arc'
+        | 'armor_slam'
+        | 'suppression_volley'
+        | 'cryo_pulse'
+        | 'ambush'
+        | 'drain'
+        | 'blink'
+        | 'tether'
+        | 'barrage'
+        | 'shield'
+        | 'pounce'
+        | 'distortion';
       x: number;
       z: number;
       tx?: number;

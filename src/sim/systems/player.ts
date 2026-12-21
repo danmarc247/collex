@@ -35,6 +35,7 @@ import { shedBurnOnDodge } from './ailments';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
+import { playerMoveMult } from './combatHooks';
 import {
   LOCOMOTION_TUNING,
   SURFACE_TRACTION,
@@ -525,7 +526,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       factor =
         P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
     } else if (P.state === 'hit') factor = 0.3;
-    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
+    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor * playerMoveMult(sim);
     const foundryGround = r.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId);
     const haz = r.flow === 'playing' && foundryGround ? sim.act2Hazards : undefined;
     const baseTraction = playerTraction(sim, pos.x, pos.z);

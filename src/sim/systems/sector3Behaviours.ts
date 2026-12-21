@@ -29,17 +29,18 @@ import {
   rollAct3EliteAffix,
   stepAct3BeamSplitState,
 } from '../enemies/act3GalleryRoster';
-import { HEX_R, hexToWorld } from '../hex';
+import { HEX_R } from '../hex';
 import type { EnemyKind } from '../level';
 import { cellAt, invalidateFlow } from '../nav';
 import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Position, PrevPosition, Projectile, Velocity } from '../traits';
+import { Body, Clock, Enemy, Facing, Health, Position, Projectile, Velocity } from '../traits';
 import { ENEMY } from '../tuning';
 import { type GalleryZoneId, isGalleryZoneId } from '../zones/galleryArena';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
-import { enemyDamage, hurtPlayer, spawnEnemy } from './combat';
+import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { emit, must, run, type SimInternal } from './internal';
+import { spawnHostileBolt, summonAround, toMath, toWorld } from './sectorBehaviourKit';
 
 const mechanic = <K extends Act3EnemyKind, M extends string>(kind: K, id: M) => {
   const m = ACT3_ENEMY_ROSTER[kind].mechanic;
@@ -131,8 +132,6 @@ export function forceSector3Affix(sim: Sim, e: Entity, affix: string): void {
   if (s) s.affix = resolveAct3Affix(affix) ?? null;
 }
 
-const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
-const toWorld = (mathAngle: number) => Math.PI / 2 - mathAngle;
 const tickOf = (sim: SimInternal) => must(sim.world.get(Clock)).tick;
 
 export function stepSector3Behaviours(simIn: Sim): void {
@@ -317,7 +316,7 @@ function stepBoss(
     st.immuneSteps = t.invulnerabilitySteps;
     st.beam = null;
     st.beamCooldown = BEAM.cooldownSteps;
-    summonSentinels(sim, e, st, t.summonCount);
+    summonAround(sim, e, st, 'heretic', t.summonCount, SECTOR3_BEHAVIOUR.summonLevelDelta);
     emit(sim, {
       type: 'boss',
       action: 'phase',
@@ -328,34 +327,6 @@ function stepBoss(
     });
   }
   if (ACT3_ZONE_BOSS_SPECS[bossId].patterns.includes('chrome_beam_split')) stepBeam(sim, e, st, h);
-}
-
-function summonSentinels(sim: SimInternal, boss: Entity, st: Sector3EnemyState, count: number): void {
-  const pack = must(boss.get(Enemy)).pack;
-  const at = { x: 0, z: 0 };
-  let left = count;
-  const home = cellAt(sim.nav, st.x, st.z);
-  const col = home % sim.nav.w;
-  const row = Math.floor(home / sim.nav.w);
-  // Rings around the boss, so a wall on one side cannot swallow a sentinel.
-  for (let ring = 3; ring <= 8 && left > 0; ring++) {
-    for (let i = 0; i < 6 && left > 0; i++) {
-      const a = (i * Math.PI) / 3 + ring;
-      const c = col + Math.round(Math.cos(a) * ring);
-      const r = row + Math.round(Math.sin(a) * ring);
-      if (c < 0 || r < 0 || c >= sim.nav.w || r >= sim.nav.h) continue;
-      if (sim.nav.walk[r * sim.nav.w + c] !== 1) continue;
-      hexToWorld(c, r, at);
-      spawnEnemy(sim, 'heretic', at.x, at.z, {
-        pack,
-        elite: false,
-        level: Math.max(1, st.level - SECTOR3_BEHAVIOUR.summonLevelDelta),
-        awake: true,
-        angle: Math.atan2(st.x - at.x, st.z - at.z) + Math.PI,
-      });
-      left--;
-    }
-  }
 }
 
 function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: number; max: number }): void {
@@ -452,34 +423,6 @@ function stepFlares(sim: SimInternal, s: Sector3Behaviours): void {
   });
 }
 
-function spawnHostileBolt(
-  sim: SimInternal,
-  s: Sector3Behaviours,
-  source: Entity,
-  b: { x: number; z: number; angle: number; speed: number; damage: number; radius: number; ttl: number },
-): void {
-  const p = sim.world.spawn(
-    Projectile({ kind: 'zap', fromPlayer: false, damage: b.damage, ttl: b.ttl, radius: b.radius }),
-    Position({ x: b.x, z: b.z }),
-    PrevPosition({ x: b.x, z: b.z }),
-    Velocity({ x: Math.sin(b.angle) * b.speed, z: Math.cos(b.angle) * b.speed }),
-    Facing({ angle: b.angle, prev: b.angle }),
-  );
-  sim.projExtra.set(p, {
-    pierce: 0,
-    hits: [],
-    knockback: 0.3,
-    stagger: 0,
-    sx: b.x,
-    sz: b.z,
-    tx: b.x,
-    tz: b.z,
-    total: b.ttl,
-    source: source as number,
-  });
-  s.bolts.add(p);
-}
-
 /** Chromatic Split: a fresh bolt of such an elite gets a sibling on either side. */
 function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
   for (const p of s.bolts) if (!sim.world.has(p)) s.bolts.delete(p);
@@ -494,15 +437,17 @@ function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
       const vel = must(p.get(Velocity));
       const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
       for (const side of [-1, 1]) {
-        spawnHostileBolt(sim, s, e, {
-          x: pos.x,
-          z: pos.z,
-          angle: Math.atan2(vel.x, vel.z) + side * spread,
-          speed: Math.hypot(vel.x, vel.z),
-          damage: pr.damage,
-          radius: pr.radius,
-          ttl: pr.ttl,
-        });
+        s.bolts.add(
+          spawnHostileBolt(sim, e, {
+            x: pos.x,
+            z: pos.z,
+            angle: Math.atan2(vel.x, vel.z) + side * spread,
+            speed: Math.hypot(vel.x, vel.z),
+            damage: pr.damage,
+            radius: pr.radius,
+            ttl: pr.ttl,
+          }),
+        );
       }
     }
   }
@@ -584,15 +529,17 @@ registerCombatHooks({
       });
       const cap = enemyDamage(st.kind, st.level, false);
       for (const f of scatterProjectiles) {
-        spawnHostileBolt(sim, s, target, {
-          x: c.x,
-          z: c.z,
-          angle: toWorld(f.angleRad),
-          speed: f.speed,
-          damage: Math.min(f.damage, cap),
-          radius: 0.25,
-          ttl: 60,
-        });
+        s.bolts.add(
+          spawnHostileBolt(sim, target, {
+            x: c.x,
+            z: c.z,
+            angle: toWorld(f.angleRad),
+            speed: f.speed,
+            damage: Math.min(f.damage, cap),
+            radius: 0.25,
+            ttl: 60,
+          }),
+        );
       }
     }
     return false;

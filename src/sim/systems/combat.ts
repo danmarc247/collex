@@ -57,7 +57,7 @@ import {
 } from './bossChoreography';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
-import { isEnemyImmune, playerDamageMult } from './combatHooks';
+import { absorbEnemyDamage, isEnemyImmune, playerDamageMult } from './combatHooks';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
@@ -613,6 +613,13 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     live.shieldPool = shieldRes.nextShield;
     shieldAbsorbed = shieldRes.shieldAbsorbed;
     hpDamage = shieldRes.hpDamage;
+    amount = hpDamage;
+  }
+
+  const hookAbsorbed = absorbEnemyDamage(sim, e, amount, { x: o.dirX, z: o.dirZ });
+  if (hookAbsorbed > 0) {
+    shieldAbsorbed += hookAbsorbed;
+    hpDamage = amount - hookAbsorbed;
     amount = hpDamage;
   }
 
