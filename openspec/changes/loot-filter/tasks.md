@@ -1,8 +1,8 @@
 ## 1. Rules
 
-- [ ] 1.1 Failing unit tests `tests/unit/lootFilter.test.ts`: matching, empty conditions, first match, disabled, order, 32-rule limit, safety rules (tier 6, paradox, first of a base), the four presets, compact label text
-- [ ] 1.2 `src/game/lootFilter.ts`: types, zod schema with defaults, `evaluate(item, rules, seenBases)`, presets, `NEVER_HIDE`
-- [ ] 1.3 Failing test: same seed and inputs give identical snapshots with the filter off and strict; keep the filter out of `src/sim`
+- [x] 1.1 Failing unit tests `tests/unit/lootFilter.test.ts`: matching, empty conditions, first match, disabled, order, 32-rule limit, safety rules (tier 6, paradox, first of a base), the four presets, compact label text
+- [x] 1.2 `src/game/lootFilter.ts`: types, zod schema with defaults, `evaluate(item, rules, seenBases)`, presets, `NEVER_HIDE`
+- [x] 1.3 Failing test: same seed and inputs give identical snapshots with the filter off and strict; keep the filter out of `src/sim`
 
 ## 2. Effects
 
