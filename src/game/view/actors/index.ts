@@ -117,6 +117,8 @@ const PREWARM_KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 export interface ActorsView extends View {
   readonly group: THREE.Group;
   ready: Promise<void>;
+  /** Loads and parks the boss of the level's Zone, so it neither pops in nor compiles in the fight. */
+  prepareBoss(s: Sim): Promise<void>;
   /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
   floats(): FloatTextEntry[];
   loot(): LootLabelEntry[];
@@ -425,6 +427,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const sorted: Actor[] = [];
   const resolvedBossTemplates = new Map<BossArchetypeId, BossModelTemplate | null>();
   const pendingBossLoads = new Set<BossArchetypeId>();
+  let bossWarmup: THREE.Group | null = null;
   let loaded = false;
   let disposed = false;
   let frameNo = 0;
@@ -498,6 +501,22 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       });
     }
     return null;
+  }
+
+  /** Loads the boss of a Zone while the level is still covered; a hidden copy joins the shader warm-up. */
+  async function prepareBoss(s: Sim): Promise<void> {
+    bossWarmup?.removeFromParent();
+    bossWarmup = null;
+    if (s.level.theme === 'hub') return;
+    const spec = bossSpecForTileset(resolveTileset(s.level).id);
+    const tpl = await loadBossModel(spec);
+    if (disposed) return;
+    resolvedBossTemplates.set(spec.id, tpl);
+    if (!tpl) return;
+    bossWarmup = cloneBossModel(tpl);
+    bossWarmup.name = 'boss-warmup';
+    bossWarmup.visible = false;
+    group.add(bossWarmup);
   }
 
   function syncBossVisual(a: Actor, spec: BossModelSpec): void {
@@ -1368,6 +1387,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   return {
     group,
     ready,
+    prepareBoss,
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;

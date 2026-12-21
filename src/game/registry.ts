@@ -28,7 +28,7 @@ async function optional<T>(name: string, opts: RegistryOptions, load: () => Prom
 
 /** Every module download starts at once; the order of `views` stays level first, actors second. */
 export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
-  const [audio, level, actors, narrator] = await Promise.all([
+  const [audio, level, actors, narrator, places] = await Promise.all([
     optional<AudioEngine>('audio', opts, async () => (await import('../engine/audio')).createAudioEngine()),
     optional('level view', opts, () => import('./view/level')),
     optional('actors view', opts, () => import('./view/actors')),
@@ -40,6 +40,7 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
       if (!response.ok) throw new Error(`story file: ${response.status}`);
       return createNarrator(await response.text(), opts.seed, await opts.story);
     }),
+    optional('place files', opts, () => import('./view/level/placeFiles')),
   ]);
   const views: ViewFactory[] = [];
   if (level) {
@@ -53,13 +54,11 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
     // Created once and kept: it rebuilds itself when the level changes.
     let kept: ReturnType<typeof actors.createActorsView> | null = null;
     views.push(async (ctx, sim) => {
-      if (!kept) {
-        kept = actors.createActorsView(ctx, sim);
-        await kept.ready;
-      }
+      kept ??= actors.createActorsView(ctx, sim);
       const view = kept;
+      await Promise.all([view.ready, view.prepareBoss(sim)]);
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
     });
   }
-  return { views, audio, narrator };
+  return { views, audio, narrator, placeFiles: places?.placeFiles };
 }

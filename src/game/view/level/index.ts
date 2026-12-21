@@ -33,7 +33,7 @@ import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
-import type { Level, PropKind } from '../../../sim/level';
+import type { PropKind } from '../../../sim/level';
 import {
   createDebriefTracker,
   type DebriefBeaconsSnapshot,
@@ -131,7 +131,7 @@ export function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
 }
 
 /** Surface sets a level needs: its matched floor & wall scans and the kit detail sets. */
-function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
+export function neededSets(tileset: TilesetSpec): SurfaceId[] {
   const sets = new Set<SurfaceId>([wallSurfaceFor(tileset), floorSurfaceFor(tileset), ...COMMON_SURFACES]);
   return [...sets].sort();
 }
@@ -449,7 +449,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const pendingBreaks: string[] = [];
 
   const build = async () => {
-    const ids = neededSets(level, tileset);
+    const ids = neededSets(tileset);
     const landmarkPromise = tier.detail ? createLandmarkAnchor(level, tileset) : Promise.resolve(null);
     // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
     // Prop and station models download beside the surfaces, not after them.
@@ -540,6 +540,9 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       freezeStatic(landmarkAnchor.mesh);
       group.add(landmarkAnchor.mesh);
     }
+    // The station models replace their stand-ins before anything is shown.
+    await stations.ready;
+    if (disposed) return;
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;

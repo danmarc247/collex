@@ -4,6 +4,7 @@ import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import type { SceneId } from '../sim/actions';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
+import { hasStartRequest } from './characterSession';
 import { crashText } from './crashText';
 import { createGame, type Game } from './game';
 import { type GameHooks, stats } from './hooks';
@@ -104,9 +105,12 @@ async function boot(): Promise<void> {
   const hudRoot = document.getElementById('hud') as HTMLElement;
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
   // Downloads run beside renderer start-up and are awaited where they are needed.
-  import('../engine/assets/loader')
-    .then((assets) => assets.preloadCoreAssets())
-    .catch((reason) => console.warn('asset preload unavailable', reason));
+  // The title screen needs no level: the game fetches those files after it is shown.
+  if (testMode || collapsePreview || hasStartRequest()) {
+    import('../engine/assets/loader')
+      .then((assets) => assets.preloadCoreAssets())
+      .catch((reason) => console.warn('asset preload unavailable', reason));
+  }
   // An older save is adopted before anything is read.
   const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
     Promise.all([

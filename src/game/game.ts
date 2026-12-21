@@ -96,6 +96,7 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
+import { createPlaceDownloads } from './placeDownloads';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
@@ -307,7 +308,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     combatText: settings.combatText,
   };
   let views: View[] = [];
+  const placeDownloads = testMode
+    ? null
+    : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   let rebuilding = false;
+  let levelBuilt = false;
   /** The scene is being compiled with everything revealed: draw nothing. */
   let warming = false;
   let inManagedTransition = false;
@@ -363,7 +368,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
               if (!deploySector1Zone(sim, suggestedZoneId).ok) deployToSector(sim, 'tenement');
             });
           }
-        } else if (wasTitle && run()?.scene === 'hub') {
+        } else if (wasTitle && levelBuilt && run()?.scene === 'hub') {
           orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
         }
         flow.send({ type: 'START' });
@@ -718,6 +723,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
+    levelBuilt = true;
+    placeDownloads?.pause();
     cachedLevelGroup = null;
     lastFogRef = null;
     climaxVfxTimer = 0;
@@ -783,6 +790,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     rebuilding = false;
     fadeGoal = 0;
+    placeDownloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
 
   async function transitionWithPreload(label: string, work?: () => void): Promise<void> {
@@ -1459,6 +1467,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   function loop(now: number): void {
     if (disposed) return;
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    if (!levelBuilt && !rebuilding && flow.state !== 'title') {
+      void transitionWithPreload(transitionLabel(sim.level.theme, sim.level.depth));
+    }
     if (document.visibilityState === 'visible' && !rebuilding) {
       if (adaptive.update(now - lastTime)) {
         resize();
@@ -1543,11 +1554,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   document.addEventListener('visibilitychange', onHide);
 
   /* ---------- start ---------- */
-  await buildViews();
+  const request = testMode ? null : takeStartRequest();
+  // The title screen needs no level; the loop builds one when the player leaves the title.
+  if (testMode || request || flow.state !== 'title') await buildViews();
+  else placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
     requestAnimationFrame(guardedLoop);
-    const request = takeStartRequest();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
   }
@@ -1757,6 +1770,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
+      placeDownloads?.dispose();
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);
