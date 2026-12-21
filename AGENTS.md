@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal browser 3D game on Three.js r187, built with coding agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Grok Build).
+Personal browser 3D game on Three.js r188, built with coding agents (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, Grok Build).
 This file holds only what applies to every task. Exact APIs, flags and recipes live in `.agents/skills/`.
 
 ## Start here
@@ -96,7 +96,7 @@ Always installed:
 
 | Concern | Package |
 |---|---|
-| Renderer | `three@0.187.0`, `@types/three@0.187.0` |
+| Renderer | `three@0.188.0`, `@types/three@0.188.0` |
 | Build, types | `vite@8.4.4`, `typescript@7.1.2` |
 | Tests | `vitest@5.1.2`, `@vitest/browser-playwright@5.1.2`, `fast-check@5.0.1`, `@playwright/test@1.66.1` |
 | Lint, format | `@biomejs/biome@2.6.11` |

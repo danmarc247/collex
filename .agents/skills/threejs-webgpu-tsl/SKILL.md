@@ -3,9 +3,9 @@ name: threejs-webgpu-tsl
 description: Use when writing or changing Three.js renderer setup, materials, shaders (TSL), post-processing, particles, camera control, sky, lighting or quality tiers in this project.
 ---
 
-# Three.js r187 with WebGPURenderer and TSL
+# Three.js r188 with WebGPURenderer and TSL
 
-Tested with `three@0.187.0`. Before using anything not shown here, read `node_modules/three/src` and `node_modules/three/examples/jsm`. Public tutorials mostly show the old WebGL renderer and do not apply.
+Tested with `three@0.188.0`. Before using anything not shown here, read `node_modules/three/src` and `node_modules/three/examples/jsm`. Public tutorials mostly show the old WebGL renderer and do not apply.
 
 ## Setup
 
