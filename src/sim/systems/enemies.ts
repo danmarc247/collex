@@ -774,19 +774,28 @@ function beginWindup(
   const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
-  const tele = (x: number, z: number, arc: number, range: number, n: number) =>
+  const tele = (x: number, z: number, arc: number, range: number, n: number, facing = angle) =>
     emit(sim, {
       type: 'telegraph',
       entity: id,
       kind: E.kind,
       x,
       z,
-      angle,
+      angle: facing,
       arc,
       range,
       steps: n,
       ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
     });
+  if (archetype === 'foundry_smelter') {
+    // One line per bolt, ending when the bolts leave.
+    const { attackRange, projectileRadius } = ACT2_ENEMY_ROSTER.foundry_smelter;
+    ex.tx = t.x;
+    ex.tz = t.z;
+    const length = S.radius + attackRange + projectileRadius;
+    for (const lane of smelterLanes(angle)) tele(pos.x, pos.z, 0, length, steps, lane);
+    return;
+  }
   switch (S.shape) {
     case 'arc':
     case 'lunge':
@@ -813,6 +822,14 @@ function beginWindup(
       } else tele(pos.x, pos.z, TAU, ENEMY.bossSummonRadius, steps);
       break;
   }
+}
+
+/** Directions of the bolts a Foundry Smelter fires while facing `angle`. */
+function smelterLanes(angle: number): number[] {
+  const mech = ACT2_ENEMY_ROSTER.foundry_smelter.mechanic;
+  if (mech.kind !== 'thermal_crucible' || mech.projectileCount < 2) return [angle];
+  const { projectileCount: count, projectileSpreadRad: spread } = mech;
+  return Array.from({ length: count }, (_, k) => angle + (k / (count - 1) - 0.5) * spread);
 }
 
 function inArc(
@@ -919,19 +936,16 @@ function strikeStep(
     if (first) {
       const def = ACT2_ENEMY_ROSTER.foundry_smelter;
       const mech = def.mechanic;
-      const count = mech.kind === 'thermal_crucible' ? mech.projectileCount : 3;
-      const spread = mech.kind === 'thermal_crucible' ? mech.projectileSpreadRad : 0.45;
       const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
       const boltDmg = Math.max(1, Math.round(dmg * 0.55));
-      for (let k = 0; k < count; k++) {
-        const offset = count === 1 ? 0 : (k / (count - 1) - 0.5) * spread;
+      for (const lane of smelterLanes(fac.angle)) {
         spawnEnemyProjectile(
           sim,
           'zap',
           e,
-          pos.x + Math.sin(fac.angle + offset) * radius,
-          pos.z + Math.cos(fac.angle + offset) * radius,
-          fac.angle + offset,
+          pos.x + Math.sin(lane) * radius,
+          pos.z + Math.cos(lane) * radius,
+          lane,
           boltDmg,
           ex.tx,
           ex.tz,
