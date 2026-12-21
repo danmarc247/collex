@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
+import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
 import {
   ZONE_CLEARANCE_STATUSES,
@@ -172,7 +173,7 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector5',
   tilesetId: zoneId,
   targetLevel: SECTOR5_FIXED_ZONE_LEVELS[zoneId],
-  ...(zoneId === 'wet_room_finale' ? { isBossArena: true } : {}),
+  ...(zoneId === 'wet_room_finale' ? { isBossArena: true, buildLevel: buildWetRoomFinale } : {}),
 }));
 
 export const sector5Adapter: SectorModule<Sector5ProgressState> = {

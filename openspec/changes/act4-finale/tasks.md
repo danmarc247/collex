@@ -1,8 +1,8 @@
 ## 1. Scene and entry (tests first)
 
 - [ ] 1.1 Failing unit tests in `tests/unit/sim/finale.test.ts` for the entry, scene layout and phase table of `specs/finale-stage/spec.md`
-- [ ] 1.2 Hand-built level for the Sector 5 zone `wet_room_finale` in `src/sim/level/wetRoomFinale.ts` (48 by 48 cells, chair at the centre); no new scene id; level hash golden
-- [ ] 1.3 The gate of Outpost V leads to `wet_room_finale` at level 30 with the three Sector 5 zones cleared, chapter 15 told and knowledge 90; move `chapter_ready(16)` in `story/globals.ink` from the Stacks to this zone; test that no Stacks floor and no Sector 4 zone starts it
+- [x] 1.2 Hand-built level for the Sector 5 zone `wet_room_finale` in `src/sim/level/wetRoomFinale.ts` (48 by 48 cells, chair at the centre); no new scene id; level hash golden
+- [ ] 1.3 (conditions done: `finaleGateMissing` in `src/sim/systems/finale.ts`; the travel is built with the Sector 5 route, `Collex-dfz0`) The gate of Outpost V leads to `wet_room_finale` at level 30 with the three Sector 5 zones cleared, chapter 15 told and knowledge 90; move `chapter_ready(16)` in `story/globals.ink` from the Stacks to this zone; test that no Stacks floor and no Sector 4 zone starts it
 
 ## 2. Phases
 

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The finale is the final map of Sector 5
-The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser Plenum), the extra map after the three zones of Sector 5. Its entry SHALL be the gate of Outpost V (`hub_collapse`), open when `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` are cleared, the character level is 30, chapter 15 is told and knowledge is 90 or more. While it is closed, the gate SHALL name what is missing. No Sector 4 zone and no Stacks floor SHALL lead to it or start chapter 16. The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it.
+The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser Plenum), the extra map after the three zones of Sector 5. Its entry SHALL be the gate of Outpost V (`hub_collapse`), open when `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` are cleared, the character level is 30, chapter 15 is told and knowledge is 90 or more. In free roam it SHALL always be open. While it is closed, the gate SHALL name what is missing. No Sector 4 zone and no Stacks floor SHALL lead to it or start chapter 16. The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it.
 
 #### Scenario: Due
 - **WHEN** a level 30 character with the three Sector 5 zones cleared, chapter 15 told and knowledge 90 uses the gate of Outpost V

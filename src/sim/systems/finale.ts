@@ -24,9 +24,35 @@ export const FINALE = {
   foldAt: 0.4,
   playerHurtBelow: 0.3,
   stillLineSteps: [180, 330] as readonly number[],
+  gateLevel: 30,
+  gateKnowledge: 90,
 } as const;
 
 const STEPS_PER_SECOND = 60;
+
+const GATE_ZONES = ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'] as const;
+export type FinaleGateCondition = (typeof GATE_ZONES)[number] | 'level' | 'chapter15' | 'knowledge';
+
+export interface FinaleGateInput {
+  /** An ending was reached, so the campaign is over. */
+  readonly freeRoam: boolean;
+  readonly level: number;
+  /** Ids of the cleared zones of Sector 5. */
+  readonly zonesCleared: readonly string[];
+  readonly chapter15Told: boolean;
+  /** The story's `know()`, 0 to 100. */
+  readonly knowledge: number;
+}
+
+/** What the gate from Outpost V to `wet_room_finale` still asks for, in display order. Empty means open. */
+export function finaleGateMissing(v: FinaleGateInput): FinaleGateCondition[] {
+  if (v.freeRoam) return [];
+  const missing: FinaleGateCondition[] = GATE_ZONES.filter((id) => !v.zonesCleared.includes(id));
+  if (v.level < FINALE.gateLevel) missing.push('level');
+  if (!v.chapter15Told) missing.push('chapter15');
+  if (v.knowledge < FINALE.gateKnowledge) missing.push('knowledge');
+  return missing;
+}
 
 export type FinalePhase = 'approach' | 'address' | 'pivot' | 'ensemble' | 'sovereign' | 'silence' | 'ending';
 export type FinaleStart = 'approach' | 'ensemble' | 'sovereign';
