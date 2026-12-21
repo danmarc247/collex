@@ -1,0 +1,52 @@
+## ADDED Requirements
+
+### Requirement: Shield carrier
+A shield carrier SHALL block projectiles that reach it or allies within 2 m behind it from the front 120 degrees. Hits from the sides, from behind and explosions SHALL pass. A stagger SHALL drop the shield for 180 steps.
+
+#### Scenario: Shot from the front
+- **WHEN** a projectile meets the shield from the front
+- **THEN** the carrier and the ally behind it lose no health
+
+#### Scenario: Shot from behind
+- **WHEN** a projectile hits the carrier from behind
+- **THEN** it loses health
+
+### Requirement: Repairer
+A repairer SHALL keep away from the player and restore 4 % of maximum health per second to one hurt ally within 8 m, shown by a visible line. It SHALL not repair elites, bosses or other repairers, and any hit SHALL interrupt it for 90 steps.
+
+#### Scenario: Repair
+- **WHEN** a stand-in at half health stands 5 m from a repairer for 300 steps
+- **THEN** the stand-in has gained 20 % of its maximum health
+
+#### Scenario: Interrupted
+- **WHEN** the repairer is hit
+- **THEN** no health is restored for 90 steps
+
+### Requirement: Caller
+A caller SHALL call 2 normal enemies after a marked wind-up of 90 steps, at most 3 times. Killing or staggering it in the wind-up SHALL stop the call. Called enemies SHALL give no loot and SHALL not count towards clearance.
+
+#### Scenario: Stopped in time
+- **WHEN** the caller dies in its wind-up
+- **THEN** no enemy appears
+
+#### Scenario: Limit
+- **WHEN** a caller is left alone for 3,600 steps
+- **THEN** it has called 6 enemies in total
+
+### Requirement: Turret
+A turret SHALL not move, SHALL fire bursts along a line marked for at least 45 steps, and SHALL need line of sight.
+
+#### Scenario: Behind a wall
+- **WHEN** a wall stands between turret and player
+- **THEN** it does not fire
+
+### Requirement: Limits and introduction
+A pack SHALL hold at most one support enemy, and at most 1 in 3 packs SHALL hold one. The shield carrier SHALL appear from Zone 2 of Sector I, the turret from Sector II, the repairer from Sector III and the caller from Sector IV.
+
+#### Scenario: Zone 1 stays simple
+- **WHEN** `corroded_noir` is generated on 100 seeds
+- **THEN** no support enemy is placed
+
+#### Scenario: Pack limit
+- **WHEN** every Zone is generated on 100 seeds
+- **THEN** no pack holds two support enemies

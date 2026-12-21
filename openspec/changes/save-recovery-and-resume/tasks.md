@@ -1,0 +1,25 @@
+# Tasks: Save recovery and resume
+
+## 1. Storage
+
+- [ ] 1.1 Write the rolling copies per slot in `src/game/storage.ts`
+- [ ] 1.2 Load the newest valid copy, or keep the raw data and report it to the title screen (depends: 1.1)
+- [ ] 1.3 Report failed writes to the HUD store
+- [ ] 1.4 Save on `pagehide` and on every floor change
+- [ ] 1.5 Remove the copies and the resume point when a character is created or deleted (depends: 1.1)
+
+## 2. Title screen
+
+- [ ] 2.1 Show the restored-copy message and the export or start-over choice (depends: 1.2)
+- [ ] 2.2 Offer resume or outpost from the saved Zone and floor (depends: 1.4)
+
+## 3. Tests
+
+- [ ] 3.1 Tests for the scenarios Copy after five minutes, Slots stay apart, New character in a used slot, Restore a copy and Nothing readable (depends: 1.2, 1.5)
+- [ ] 3.2 Tests for the scenarios Storage full, Storage works again, Tab closed and Next floor (depends: 1.3, 1.4)
+- [ ] 3.3 End-to-end test for the scenarios Resume, No resume after death, No resume into the finale and Unfinished prologue (depends: 2.2)
+- [ ] 3.4 Update the `saves-settings` tests for the scenarios Round trip, Duplicate item ids, Level and XP survive and Invalid level or XP (depends: 1.2)
+
+## 4. Finish
+
+- [ ] 4.1 Run `npm run verify` and attach a screenshot or the test output (depends: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 3.1, 3.2, 3.3, 3.4)

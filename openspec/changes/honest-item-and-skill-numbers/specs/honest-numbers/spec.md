@@ -1,0 +1,48 @@
+## ADDED Requirements
+
+### Requirement: One source for displayed values
+Every damage, armour, health and speed value in the interface SHALL come from the calculation the simulation uses in combat, including calibration, sockets, chassis, passives and level.
+
+#### Scenario: Sheet equals fight
+- **WHEN** a character with chassis perks, passives and a calibrated weapon hits a target without defence 200 times without crits
+- **THEN** the sheet value lies within 2 % of the mean hit
+
+#### Scenario: Chassis change
+- **WHEN** the chassis is changed at the bench
+- **THEN** the sheet shows the new values in the next HUD update
+
+### Requirement: Item comparison
+Comparing an item SHALL show the change in average hit damage, damage per second, maximum health and armour that equipping it would cause now. Conditional bonuses SHALL not count towards these values and SHALL be listed with their condition.
+
+#### Scenario: Calibrated weapon
+- **WHEN** a bag weapon is weaker than the equipped weapon at calibration 10
+- **THEN** the comparison shows a loss
+
+#### Scenario: Conditional affix
+- **WHEN** the bag item differs only in a bonus that needs the player to stand still
+- **THEN** the four values show no change and the bonus is listed with its condition
+
+#### Scenario: Comparison is true
+- **WHEN** an item is compared and then equipped
+- **THEN** the new sheet values equal the promised ones
+
+### Requirement: Skill damage
+A skill tooltip SHALL show average damage per hit, damage per second at its cooldown, energy cost and cooldown with the current equipment, and SHALL name effects that the figure leaves out.
+
+#### Scenario: Weapon swap
+- **WHEN** a stronger weapon is equipped
+- **THEN** the shown skill damage rises to the value the simulation would deal
+
+### Requirement: Prices before the click
+Each bench and vendor action SHALL show its price in every currency involved before it is used. An action the player cannot pay SHALL be disabled and SHALL say what is missing.
+
+#### Scenario: Not enough Tape
+- **WHEN** calibration costs 12 Tape and the player has 9
+- **THEN** the button shows 12, is disabled and says that 3 are missing
+
+### Requirement: Affix ranges
+The item details SHALL show for each affix the lowest and highest possible value at the item's level and tier.
+
+#### Scenario: Range contains the value
+- **WHEN** 1,000 seeded items are shown
+- **THEN** every affix value lies inside its shown range
