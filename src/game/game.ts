@@ -24,7 +24,7 @@ import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { worldToHex } from '../sim/hex';
-import type { StationKind, Zone } from '../sim/level/schema';
+import type { StationKind, Zone } from '../sim/level';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { deployToSector, step } from '../sim/step';

@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { hexToWorld } from '../../../sim/hex';
-import type { Level } from '../../../sim/level/schema';
+import type { Level } from '../../../sim/level';
 
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';

@@ -3,9 +3,9 @@
  * and one row per affix with a range bar from its lowest to highest roll and a mark at the rolled value.
  * Cards are buttons so keyboard and gamepad focus reach them; focus and hover report the slot.
  */
-import { TIER_NAMES } from '../../../sim/items/tuning';
-import type { Item, ItemSlot } from '../../../sim/items/types';
-import { ITEM_SLOTS } from '../../../sim/items/types';
+
+import type { Item, ItemSlot } from '../../../sim/items';
+import { ITEM_SLOTS, TIER_NAMES } from '../../../sim/items';
 import { clear, h } from '../dom';
 import { tierPips, tierShape } from '../icons';
 import { itemSig, tierCss } from '../itemview';

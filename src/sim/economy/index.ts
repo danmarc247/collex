@@ -1,32 +1,30 @@
 import type { Command } from '../actions';
 import { linear, rounded, stepped } from '../curves';
 import type { SimEvent } from '../events';
+import type { IdSource } from '../items';
 import {
   addItem,
   equip,
   findOwned,
   generateItem,
+  INVENTORY_CAPACITY,
+  type InventoryState,
+  ITEM_SLOTS,
+  type Item,
+  type ItemSlot,
   MAX_CALIBRATION,
+  MAX_STIMS,
   makePropBrick,
   recomputeValue,
   removeItem,
   rerollAffix,
   SCRAP_PER_LEVEL,
   TIER_SCRAP,
+  type Tier,
   tierWeights,
   unequip,
 } from '../items';
-import type { IdSource } from '../items/generate';
-import {
-  INVENTORY_CAPACITY,
-  type InventoryState,
-  ITEM_SLOTS,
-  type Item,
-  type ItemSlot,
-  MAX_STIMS,
-  type Tier,
-} from '../items/types';
-import type { StationKind } from '../level/schema';
+import type { StationKind } from '../level';
 import type { Rng } from '../rng';
 import type { StockEntry } from '../traits';
 import {

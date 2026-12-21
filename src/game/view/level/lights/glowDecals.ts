@@ -25,7 +25,7 @@ import * as THREE from 'three/webgpu';
 import { softDisc } from '../../../../engine/fx/glow';
 import { puddleMask } from '../../../../engine/fx/wetness';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { GLOW, WATER } from '../tuning';

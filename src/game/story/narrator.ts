@@ -1,5 +1,5 @@
 import type { SimEvent } from '../../sim/events';
-import type { StationKind } from '../../sim/level/schema';
+import type { StationKind } from '../../sim/level';
 import { generateItemLore, generateSectorLore } from '../../sim/lore/traceryLore';
 import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';

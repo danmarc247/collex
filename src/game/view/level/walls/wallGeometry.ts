@@ -19,7 +19,7 @@ import {
   HEX_R,
   hexToWorld,
 } from '../../../../sim/hex';
-import { cellIndex, type Level, Tile } from '../../../../sim/level/schema';
+import { cellIndex, type Level, Tile } from '../../../../sim/level';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 

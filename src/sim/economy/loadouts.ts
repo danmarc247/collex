@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { equip, unequip } from '../items/inventory';
-import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type ItemSlot } from '../items/types';
+import { equip, INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type ItemSlot, unequip } from '../items';
 import { findInStash, type StashState } from './stash';
 
 /** Number of quick-swap loadout preset slots at the Calibration Bench. */

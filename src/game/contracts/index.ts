@@ -10,8 +10,8 @@
 import type { Command, SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { SimEvent } from '../../sim/events';
-import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/items/types';
-import type { StationKind } from '../../sim/level/schema';
+import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/items';
+import type { StationKind } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import type { StockEntry } from '../../sim/traits';
 

@@ -6,7 +6,7 @@
  */
 import type { TierName } from '../../../engine/quality';
 import { Paint, type PaintId } from '../../../sim/events';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind } from '../../../sim/level';
 import { SHAPE } from './sprites';
 
 export const PAL = {

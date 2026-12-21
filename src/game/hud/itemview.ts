@@ -1,7 +1,8 @@
 /** Item presentation: tier badge, totals, comparison and the tooltip body. Pure sim helpers only. */
+
+import type { Item, StatKey, Stats } from '../../sim/items';
+import { STAT_KEYS } from '../../sim/items';
 import { describeItem, TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
-import type { Item, StatKey, Stats } from '../../sim/items/types';
-import { STAT_KEYS } from '../../sim/items/types';
 import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
 import { itemIcon } from './itemIcons';

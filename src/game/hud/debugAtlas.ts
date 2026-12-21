@@ -12,7 +12,7 @@
 import { BUILD_LABEL } from '../../build';
 import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { worldToHex } from '../../sim/hex';
-import type { Tier, WeaponClass } from '../../sim/items/types';
+import type { Tier, WeaponClass } from '../../sim/items';
 import {
   AUTOPLAY_STATE_EVENT,
   type AutoplayTelemetrySnapshot,

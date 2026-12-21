@@ -2,8 +2,9 @@
  * View model of the character screen, derived from the HUD state and an optional previewed bag item.
  * Pure: the same state and item always give the same model.
  */
-import { sheet } from '../../../sim/items/stats';
-import type { Item, Stats } from '../../../sim/items/types';
+
+import type { Item, Stats } from '../../../sim/items';
+import { sheet } from '../../../sim/items';
 import { maxHpFor } from '../../../sim/systems/rating';
 import { WEAPONS } from '../../../sim/tuning';
 import type { HudState } from '../state';

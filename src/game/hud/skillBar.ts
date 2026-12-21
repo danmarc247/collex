@@ -5,7 +5,7 @@
  * or `SkillLoadoutState` snapshot without mutating ECS or simulation state.
  * Emits slot activations solely via `onActivate(slotIndex)`.
  */
-import type { ItemSlot } from '../../sim/items/types';
+import type { ItemSlot } from '../../sim/items';
 import {
   SKILL_DEFS,
   type SkillId,

@@ -3,7 +3,7 @@
  * Angles are degrees, 0 points right (+x), 90 points down (+y, screen coordinates). Each bone's angle is
  * relative to its parent's absolute angle; root bones are relative to `rootAngle`.
  */
-import type { ItemSlot } from '../../../sim/items/types';
+import type { ItemSlot } from '../../../sim/items';
 
 export interface Bone {
   id: string;

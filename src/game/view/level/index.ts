@@ -30,9 +30,9 @@ import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import { findSectorForTileset } from '../../../engine/sectors/manifests';
 import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
-import type { WeaponClass } from '../../../sim/items/types';
+import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
-import type { Level, PropKind } from '../../../sim/level/schema';
+import type { Level, PropKind } from '../../../sim/level';
 import {
   createDebriefTracker,
   type DebriefBeaconsSnapshot,

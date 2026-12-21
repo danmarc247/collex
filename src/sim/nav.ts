@@ -1,5 +1,5 @@
 import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
-import { type Level, Tile } from './level/schema';
+import { type Level, Tile } from './level';
 import type { NavGrid } from './sim';
 import { NAV } from './tuning';
 

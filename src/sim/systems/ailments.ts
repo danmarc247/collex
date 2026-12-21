@@ -1,5 +1,5 @@
 import { Paint, type PaintId } from '../events';
-import type { StatKey } from '../items/types';
+import type { StatKey } from '../items';
 import type { Sim } from '../sim';
 import { Health, Player, Position, Run, Velocity } from '../traits';
 import { clamp, emit, must, run, type SimInternal } from './internal';

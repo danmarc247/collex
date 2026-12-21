@@ -18,8 +18,8 @@ import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import { pulseHitSquash } from '../../../engine/gsapThree';
 import { ACT2_AFFIX_DEFS, isAct2PhaseWindowActive } from '../../../sim/enemies/act2FoundryRoster';
 import type { SimEvent } from '../../../sim/events';
-import type { WeaponClass } from '../../../sim/items/types';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { WeaponClass } from '../../../sim/items';
+import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import {
   AILMENT_DEFS,

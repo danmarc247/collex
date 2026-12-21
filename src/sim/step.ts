@@ -4,8 +4,7 @@ import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from 
 import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
-import { addItem, findOwned, removeItem } from './items/inventory';
-import { INVENTORY_CAPACITY } from './items/types';
+import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
 import { updateFlow } from './nav';
 import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';

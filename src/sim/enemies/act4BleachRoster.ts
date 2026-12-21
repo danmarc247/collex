@@ -5,7 +5,7 @@
  * Zero Three.js, zero DOM, zero wall-clock time or unseeded randomness.
  */
 
-import type { Tier } from '../items/types';
+import type { Tier } from '../items';
 import { createRng, deriveSeed } from '../rng';
 import type { AilmentKind, EnemyCombatRole, EnemyTacticalRole } from './roster';
 

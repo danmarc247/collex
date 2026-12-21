@@ -12,7 +12,7 @@
  */
 
 import { z } from 'zod';
-import { STAT_KEYS, type Stats } from '../items/types';
+import { STAT_KEYS, type Stats } from '../items';
 
 export const PASSIVE_MATRIX_ROOT_ID = 'core_telemetry' as const;
 

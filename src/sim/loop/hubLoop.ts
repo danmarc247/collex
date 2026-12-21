@@ -23,8 +23,7 @@ import {
   type StashItem,
   type StashState,
 } from '../economy/stash';
-import { generateItem } from '../items';
-import { INVENTORY_CAPACITY, type InventoryState, type Item, type Tier } from '../items/types';
+import { generateItem, INVENTORY_CAPACITY, type InventoryState, type Item, type Tier } from '../items';
 import {
   aggregateTelemetryWall,
   computeStagingEvolution,

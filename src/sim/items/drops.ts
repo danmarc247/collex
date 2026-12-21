@@ -1,5 +1,5 @@
+import type { EnemyKind } from '../../shared';
 import { linear, stepped } from '../curves';
-import type { EnemyKind } from '../level/schema';
 import type { Rng } from '../rng';
 import { generateItem } from './generate';
 import { rollTier } from './tier';

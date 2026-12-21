@@ -4,7 +4,7 @@
  * Changing a value here is a feel change (skill game-feel): it needs a clip and the owner's eye.
  */
 import type { CharacterId } from '../../../engine/assets/manifest';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind } from '../../../sim/level';
 
 /** Height the player stands at, in metres (GAME.md, Look, Scale). */
 export const PLAYER_HEIGHT = 1.7;

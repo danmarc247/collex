@@ -5,8 +5,8 @@ import type {
   Sector2HazardHudStateContract,
 } from '../../sim/content/contracts';
 import type { SimDebugAction } from '../../sim/debugSandbox';
-import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
-import type { StationKind } from '../../sim/level/schema';
+import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items';
+import type { StationKind } from '../../sim/level';
 import type { AilmentsSnapshot } from '../../sim/systems/ailments';
 import type { PrologueStep } from '../../sim/systems/prologueOnboarding';
 import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills';

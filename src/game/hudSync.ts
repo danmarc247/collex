@@ -18,10 +18,9 @@ import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '.
 import { createEmptyLoadouts, type LoadoutPreset } from '../sim/economy/loadouts';
 import { createEmptyStash, type StashState } from '../sim/economy/stash';
 import type { SimEvent } from '../sim/events';
-import { sheet } from '../sim/items';
-import { type Currencies, ITEM_SLOTS, type ItemSlot, type WeaponClass } from '../sim/items/types';
+import { type Currencies, ITEM_SLOTS, type ItemSlot, sheet, type WeaponClass } from '../sim/items';
+import type { StationKind } from '../sim/level';
 import { placeName } from '../sim/level';
-import type { StationKind } from '../sim/level/schema';
 import {
   type DebriefBeaconsSnapshot,
   HUB_OPERATOR_IDS,

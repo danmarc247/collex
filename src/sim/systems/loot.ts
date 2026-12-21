@@ -7,8 +7,7 @@ import {
   resolveAct2Tier4Relic,
   rollAct2RewardDrop,
 } from '../enemies/act2FoundryRoster';
-import { addItem, type DropRoll, generateItem } from '../items';
-import { type ItemSlot, MAX_STIMS } from '../items/types';
+import { addItem, type DropRoll, generateItem, type ItemSlot, MAX_STIMS } from '../items';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';

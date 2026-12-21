@@ -14,8 +14,8 @@
 
 import { z } from 'zod';
 import type { AffixId, Sector1EnemyKind } from '../enemies/roster';
-import type { WeaponClass } from '../items/types';
-import type { EnemyKind } from '../level/schema';
+import type { WeaponClass } from '../items';
+import type { EnemyKind } from '../level';
 
 export const CODEX_ARCHIVE_VERSION = 1 as const;
 

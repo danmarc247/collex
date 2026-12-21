@@ -2,9 +2,9 @@
  * Context actions for one item as small buttons (DROP, SELL, SCRAP, CALIBRATE, REROLL n,
  * SOCKET into frame). Shared by the inventory inspector and the station panels.
  */
-import type { Item } from '../../sim/items/types';
-import { ITEM_SLOTS } from '../../sim/items/types';
-import type { StationKind } from '../../sim/level/schema';
+import type { Item } from '../../sim/items';
+import { ITEM_SLOTS } from '../../sim/items';
+import type { StationKind } from '../../sim/level';
 import { h } from './dom';
 import type { HudIntents, HudState } from './state';
 import { STR } from './strings';

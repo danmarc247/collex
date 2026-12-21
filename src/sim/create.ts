@@ -15,8 +15,8 @@ import {
   restock,
   unlockOutpostsForSector,
 } from './economy';
+import type { InventoryState, WeaponClass } from './items';
 import { starterInventory } from './items';
-import type { InventoryState, WeaponClass } from './items/types';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
 import { createFieldEncountersSim } from './npc/fieldEncounters';

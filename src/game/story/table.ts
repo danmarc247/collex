@@ -4,7 +4,7 @@
  * story (or a rewritten one) can be swapped in by editing this file and the ink sources only.
  * Unlock RULES are not here: they live in story/globals.ink (`chapter_ready`) and are queried.
  */
-import type { StationKind } from '../../sim/level/schema';
+import type { StationKind } from '../../sim/level';
 
 /** How a chapter reaches the player. */
 export type ChapterKind =

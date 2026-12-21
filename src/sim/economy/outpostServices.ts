@@ -7,8 +7,32 @@
 
 import { z } from 'zod';
 import { rounded } from '../curves';
-import { affixPool } from '../items/affixes';
-import { BASE_BY_ID, GEMS } from '../items/bases';
+import {
+  AFFIX_COUNT,
+  type Affix,
+  addItem,
+  affixPool,
+  BASE_BY_ID,
+  type Currencies,
+  clampLevel,
+  findOwned,
+  GEMS,
+  generateItem,
+  INVENTORY_CAPACITY,
+  type InventoryState,
+  ITEM_SLOTS,
+  type Item,
+  type ItemSlot,
+  levelScale,
+  MAX_CALIBRATION,
+  makeGem,
+  recomputeValue,
+  removeItem,
+  rerollAffix,
+  scaledBaseStats,
+  type Tier,
+  type WeaponClass,
+} from '../items';
 import {
   extractSocketGem,
   generateParadoxAffixes,
@@ -17,21 +41,6 @@ import {
   isItemLockedForCrafting,
   type SocketSlotKind,
 } from '../items/craftingParadox';
-import { generateItem, makeGem, rerollAffix, scaledBaseStats } from '../items/generate';
-import { addItem, findOwned, removeItem } from '../items/inventory';
-import { recomputeValue } from '../items/stats';
-import { AFFIX_COUNT, clampLevel, levelScale, MAX_CALIBRATION } from '../items/tuning';
-import {
-  type Affix,
-  type Currencies,
-  INVENTORY_CAPACITY,
-  type InventoryState,
-  ITEM_SLOTS,
-  type Item,
-  type ItemSlot,
-  type Tier,
-  type WeaponClass,
-} from '../items/types';
 import { HUB_BLEACH, HUB_COLLAPSE, HUB_FOUNDRY, HUB_GALLERY } from '../level/hubs';
 import { createRng, deriveSeed, type Rng } from '../rng';
 import type { StockEntry } from '../traits';

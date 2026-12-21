@@ -10,7 +10,7 @@
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { SurfaceId } from '../../../../engine/assets/manifest';
-import { type Level, Surface } from '../../../../sim/level/schema';
+import { type Level, Surface } from '../../../../sim/level';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { FLOOR } from '../tuning';

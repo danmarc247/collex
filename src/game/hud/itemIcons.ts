@@ -12,10 +12,8 @@
  * The table is plain data; `itemIcon` and `slotIcon` build SVG elements with createElementNS.
  */
 import './itemIcons.css';
-import { BASES, GEMS, PROP_BRICK_BASE } from '../../sim/items/bases';
-import { TIER_COLORS } from '../../sim/items/tuning';
-import type { Item, ItemKind, ItemSlot, WeaponClass } from '../../sim/items/types';
-import { ITEM_SLOTS } from '../../sim/items/types';
+import type { Item, ItemKind, ItemSlot, WeaponClass } from '../../sim/items';
+import { BASES, GEMS, ITEM_SLOTS, PROP_BRICK_BASE, TIER_COLORS } from '../../sim/items';
 import { svg } from './dom';
 import { cssColor } from './icons';
 import { STR } from './strings';

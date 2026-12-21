@@ -117,7 +117,7 @@ export interface DropTableEntry {
   tierRolls: number;
 }
 
-import type { EnemyKind } from '../level/schema';
+import type { EnemyKind } from '../../shared';
 
 export const DROP_TABLE: Record<EnemyKind, DropTableEntry> = {
   standin: { scrip: [2, 5], item: 0.08, stim: 0.03, tape: 0.05, tierRolls: 1 },

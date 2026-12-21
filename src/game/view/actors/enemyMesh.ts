@@ -7,7 +7,7 @@
  *  - Clean disposal removes only child mesh nodes without leaking GPU buffers or shaders.
  */
 import * as THREE from 'three/webgpu';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
 
 export interface SciFiChassis {

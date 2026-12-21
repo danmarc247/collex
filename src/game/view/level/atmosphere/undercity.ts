@@ -23,7 +23,7 @@ import {
 import * as THREE from 'three/webgpu';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
 import { hexWorldBounds, worldToHex } from '../../../../sim/hex';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { seedOf, viewRng } from '../rng';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';

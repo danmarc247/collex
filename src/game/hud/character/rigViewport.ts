@@ -14,8 +14,8 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../engine/quality';
 import { isReducedMotion } from '../../../engine/reducedMotion';
-import { MAX_CALIBRATION, TIER_COLORS } from '../../../sim/items/tuning';
-import type { Item, ItemSlot, WeaponClass } from '../../../sim/items/types';
+import type { Item, ItemSlot, WeaponClass } from '../../../sim/items';
+import { MAX_CALIBRATION, TIER_COLORS } from '../../../sim/items';
 import type { AilmentId, AilmentsSnapshot } from '../../../sim/systems/ailments';
 import type { PlayerAnim } from '../../../sim/traits';
 import {

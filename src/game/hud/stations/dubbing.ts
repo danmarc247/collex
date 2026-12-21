@@ -1,6 +1,6 @@
 /** Dubbing Booth: pick an item, then REROLL any of its affixes. */
-import type { Item } from '../../../sim/items/types';
-import { ITEM_SLOTS } from '../../../sim/items/types';
+import type { Item } from '../../../sim/items';
+import { ITEM_SLOTS } from '../../../sim/items';
 import { h } from '../dom';
 import { fmtNum, STAT_LABELS, STR } from '../strings';
 import { type StationCtx, section } from './common';

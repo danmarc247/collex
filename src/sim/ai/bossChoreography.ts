@@ -9,7 +9,7 @@
  *
  * Zero Three.js, zero DOM, zero wall-clock or unseeded randomness.
  */
-import type { Item, Tier } from '../items/types';
+import type { Item, Tier } from '../items';
 import { createRng, deriveSeed } from '../rng';
 
 const DEG = Math.PI / 180;

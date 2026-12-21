@@ -3,10 +3,7 @@
  * progress. Every game number comes from the simulation's own exported functions and constants; this
  * file only arranges them for drawing. No DOM, no D3, no state.
  */
-import { AFFIXES } from '../../../sim/items/affixes';
-import { affixCap } from '../../../sim/items/generate';
-import { itemEffects, sheet } from '../../../sim/items/stats';
-import { levelScale, MAX_LEVEL, PARADOX_FACTOR } from '../../../sim/items/tuning';
+
 import type {
   Affix,
   EffectId,
@@ -16,8 +13,19 @@ import type {
   StatKey,
   Stats,
   WeaponClass,
-} from '../../../sim/items/types';
-import { ITEM_SLOTS, STAT_KEYS, WEAPON_CLASS_NAMES } from '../../../sim/items/types';
+} from '../../../sim/items';
+import {
+  AFFIXES,
+  affixCap,
+  ITEM_SLOTS,
+  itemEffects,
+  levelScale,
+  MAX_LEVEL,
+  PARADOX_FACTOR,
+  STAT_KEYS,
+  sheet,
+  WEAPON_CLASS_NAMES,
+} from '../../../sim/items';
 import {
   sheetCritChance,
   sheetCritMult,

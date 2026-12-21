@@ -2,7 +2,7 @@
  * Biome-Matched Enemy GLB Registry for Collex.
  * Catalogs all 17 enemy GLBs and provides pure biome-matched selectors.
  */
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind } from '../../../sim/level';
 import type { TilesetId } from '../level/tilesets';
 
 export type EnemyRole = 'standin' | 'runner' | 'enforcer' | 'heretic' | 'drone';

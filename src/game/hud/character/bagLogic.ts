@@ -3,8 +3,8 @@
  * unified character/inventory bag. Operates on read-only snapshots without mutating ECS inventory
  * order or touching the DOM.
  */
-import type { Item, ItemKind, StatKey } from '../../../sim/items/types';
-import { INVENTORY_CAPACITY, STAT_KEYS } from '../../../sim/items/types';
+import type { Item, ItemKind, StatKey } from '../../../sim/items';
+import { INVENTORY_CAPACITY, STAT_KEYS } from '../../../sim/items';
 
 export const BAG_FILTERS = ['ALL', 'GEAR', 'AUGMENTATIONS', 'JUNK'] as const;
 export type BagFilter = (typeof BAG_FILTERS)[number];

@@ -8,8 +8,8 @@
 import { noActions } from '../../sim/actions';
 import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorModule, getSectorOps } from '../../sim/content/registry';
-import type { Currencies } from '../../sim/items/types';
-import type { StationKind } from '../../sim/level/schema';
+import type { Currencies } from '../../sim/items';
+import type { StationKind } from '../../sim/level';
 import {
   ACT2_OPERATOR_IDS,
   type ExtendedHubStationActivity,

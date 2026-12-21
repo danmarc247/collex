@@ -11,7 +11,7 @@
  *
  * Zero Three.js, zero DOM, zero wall-clock time, zero ambient RNG.
  */
-import type { EnemyKind } from '../level/schema';
+import type { EnemyKind } from '../level';
 import type { Rng } from '../rng';
 
 /** Fixed simulation step duration in seconds (60 Hz). */

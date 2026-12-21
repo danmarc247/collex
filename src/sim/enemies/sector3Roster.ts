@@ -8,9 +8,9 @@
  */
 
 import { BOSS_PHASE_THRESHOLDS, type BossPatternId, type BossPhase } from '../ai/bossChoreography';
-import { maxEligibleTierForLevel, rollDynamicRarity } from '../items/dynamicRarityScaling';
-import type { Tier } from '../items/types';
-import type { EnemyKind } from '../level/schema';
+import type { Tier } from '../items';
+import { maxEligibleTierForLevel, rollDynamicRarity } from '../items';
+import type { EnemyKind } from '../level';
 import { createRng, deriveSeed } from '../rng';
 import {
   CAMPAIGN_AFFIX_CLUSTER_RADIUS_M,

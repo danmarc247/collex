@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
 import { Paint } from '../events';
-import { Tile } from '../level/schema';
+import { Tile } from '../level';
 import { cellAt } from '../nav';
 import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
 import { ENEMY, PROPS } from '../tuning';

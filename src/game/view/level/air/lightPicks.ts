@@ -2,7 +2,7 @@
  * Which level lights get which air effect. Pure selection by light kind, in level order, so the
  * indices stay stable and map back to level.lights for flicker.
  */
-import type { Level, LevelLight } from '../../../../sim/level/schema';
+import type { Level, LevelLight } from '../../../../sim/level';
 
 type LightKind = LevelLight['kind'];
 

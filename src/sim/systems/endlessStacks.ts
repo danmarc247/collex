@@ -8,6 +8,7 @@
 
 import { z } from 'zod';
 import { geometric, linear, rounded, softCapped } from '../curves';
+import type { Tier } from '../items';
 import {
   TIER_BASE_WEIGHT,
   TIER_BOSS_MULT,
@@ -16,8 +17,7 @@ import {
   TIER1_LEVEL_FLOOR,
   TIER6_PER_FRICTION,
   TIERS,
-} from '../items/tuning';
-import type { Tier } from '../items/types';
+} from '../items';
 import { createRng, deriveSeed, type Rng } from '../rng';
 import { ENEMY } from '../tuning';
 

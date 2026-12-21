@@ -6,25 +6,23 @@
  */
 
 import { linear, polynomial, rounded } from '../curves';
-import { findOwned } from '../items/inventory';
-import { recomputeValue } from '../items/stats';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
-  clampLevel,
-  MAX_CALIBRATION,
-  TIER_SCRAP,
-} from '../items/tuning';
-import {
   type Currencies,
+  clampLevel,
+  findOwned,
   type InventoryState,
   ITEM_SLOTS,
   type Item,
+  MAX_CALIBRATION,
+  recomputeValue,
   STAT_KEYS,
   type StatKey,
   type Stats,
+  TIER_SCRAP,
   type Tier,
-} from '../items/types';
+} from '../items';
 import { BUY_MARKUP } from './tuning';
 
 export const OUTPOST04_MIN_CALIBRATION = 0;

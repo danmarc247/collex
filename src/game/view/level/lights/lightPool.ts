@@ -9,7 +9,7 @@
  * `i` currently gets (the glow pools dim where a real light already shines).
  */
 import * as THREE from 'three/webgpu';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { LIGHT_POOL } from '../tuning';
 
 export class LightPool {

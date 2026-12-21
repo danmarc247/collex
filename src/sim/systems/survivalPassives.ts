@@ -5,8 +5,8 @@
  * All timers, windows, and cooldowns advance in fixed `1/60 s` steps (`60` steps = `1 s`).
  */
 
-import { type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
-import { type Level, Tile } from '../level/schema';
+import { type ItemSlot, STAT_KEYS, type Stats } from '../items';
+import { type Level, Tile } from '../level';
 import type { Sim } from '../sim';
 import { PLAYER, STIM } from '../tuning';
 

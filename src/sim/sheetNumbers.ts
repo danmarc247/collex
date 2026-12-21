@@ -4,7 +4,7 @@
  * formulas exist once. Plain data in, numbers out: no world, no `three`, no DOM.
  */
 import { linear } from './curves';
-import type { Stats, WeaponClass } from './items/types';
+import type { Stats, WeaponClass } from './items';
 import { LEVEL_DAMAGE_GROWTH, PLAYER, UNARMED_DAMAGE_SHARE, WEAPONS } from './tuning';
 
 /** Character-level multiplier for weapon damage. */

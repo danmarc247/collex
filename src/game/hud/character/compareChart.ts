@@ -4,7 +4,7 @@
  * per row against the larger of the before and after values, so mixed units stay comparable as "share
  * of change"; the exact number is always printed.
  */
-import type { Item, Stats } from '../../../sim/items/types';
+import type { Item, Stats } from '../../../sim/items';
 import { h } from '../dom';
 import { fmtDelta, STAT_LABELS, STR } from '../strings';
 import type { StatDelta } from './characterMath';

@@ -3,8 +3,7 @@
  * metres, angles in radians unless the name says otherwise.
  */
 
-import type { WeaponClass } from './items/types';
-import type { EnemyKind } from './level/schema';
+import type { EnemyKind, WeaponClass } from '../shared';
 
 const DEG = Math.PI / 180;
 

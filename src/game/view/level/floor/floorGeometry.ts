@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld } from '../../../../sim/hex';
-import { cellIndex, type Level, Tile } from '../../../../sim/level/schema';
+import { cellIndex, type Level, Tile } from '../../../../sim/level';
 
 /** Surface kinds present on floor cells, in ascending order. */
 export function floorKinds(level: Level): number[] {

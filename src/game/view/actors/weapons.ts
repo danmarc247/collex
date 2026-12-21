@@ -15,8 +15,8 @@
  * vertex attributes of the shared prop material (prop-geo.ts). Enemies get cheap props by kind.
  */
 import * as THREE from 'three/webgpu';
-import type { WeaponClass } from '../../../sim/items/types';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { WeaponClass } from '../../../sim/items';
+import type { EnemyKind } from '../../../sim/level';
 import { roundBox } from './hero-geo';
 import { GeoBuilder } from './prop-geo';
 

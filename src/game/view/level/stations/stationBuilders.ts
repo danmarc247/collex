@@ -12,7 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import type { StationKind } from '../../../../sim/level/schema';
+import type { StationKind } from '../../../../sim/level';
 import { DETAIL, FX, type PartKit } from '../kit/partKit';
 import { C, PROP_BUILDERS } from '../props/propBuilders';
 

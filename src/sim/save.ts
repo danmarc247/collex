@@ -20,6 +20,7 @@ import {
   parseOutpostServicesState,
 } from './economy/outpostServices';
 import type { StashState } from './economy/stash';
+import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STIMS } from './items';
 import {
   DEFAULT_ITEM_GRANTED_SKILLS,
   DEFAULT_ITEM_LOCKED,
@@ -29,7 +30,6 @@ import {
   SavedItemWithDefaultsSchema,
 } from './items/itemSchema';
 import { createRarityPacingState, RarityPacingSchema, type RarityPacingState } from './items/rarityPacing';
-import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STIMS } from './items/types';
 import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';

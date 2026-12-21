@@ -14,7 +14,7 @@
  */
 import type { SimEvent } from '../events';
 import { HEX_DIRS, hexToWorld, worldToHex } from '../hex';
-import { type Level, Tile } from '../level/schema';
+import { type Level, Tile } from '../level';
 
 const FIXED_STEP_S = 1 / 60;
 

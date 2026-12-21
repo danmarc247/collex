@@ -6,7 +6,7 @@
  * `rally_pack`, `boss_surge`, `advance`) with zero DOM or Three.js coupling.
  */
 import { createSutra } from '@yantra-core/sutra';
-import type { EnemyKind } from '../level/schema';
+import type { EnemyKind } from '../level';
 import { markUsed } from '../usage';
 
 export type TacticalIntent =

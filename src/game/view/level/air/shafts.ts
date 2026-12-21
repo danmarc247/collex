@@ -19,7 +19,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { SHAFTS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { pickLights, SHAFT_KINDS } from './lightPicks';

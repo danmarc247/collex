@@ -27,7 +27,7 @@ import {
   isAct2PhaseWindowActive,
 } from '../enemies/act2FoundryRoster';
 import { Paint } from '../events';
-import { type EnemyKind, type Room, Surface } from '../level/schema';
+import { type EnemyKind, type Room, Surface } from '../level';
 import { cellAt, lineOfSight } from '../nav';
 import {
   Body,

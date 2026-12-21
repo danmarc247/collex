@@ -1,8 +1,8 @@
 import { trait } from 'koota';
 import type { SceneId } from './actions';
 import type { TacticalIntent } from './ai/sutraRules';
-import type { InventoryState, Item, Tier, WeaponClass } from './items/types';
-import type { EnemyKind, StationKind } from './level/schema';
+import type { InventoryState, Item, Tier, WeaponClass } from './items';
+import type { EnemyKind, StationKind } from './level';
 
 /* ---------- world traits (one per world) ---------- */
 

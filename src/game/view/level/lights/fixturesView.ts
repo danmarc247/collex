@@ -6,7 +6,7 @@
  * per-instance aLevel attributes. No allocation per frame.
  */
 import * as THREE from 'three/webgpu';
-import type { Level, LevelLight } from '../../../../sim/level/schema';
+import type { Level, LevelLight } from '../../../../sim/level';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
 
 type LightKind = LevelLight['kind'];

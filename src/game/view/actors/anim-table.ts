@@ -3,8 +3,8 @@
  * All nine characters share the 41-joint rig and the 51 clip names of ANIMS.medium.
  * Simulation state selects the clip; clips never drive gameplay.
  */
-import type { WeaponClass } from '../../../sim/items/types';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { WeaponClass } from '../../../sim/items';
+import type { EnemyKind } from '../../../sim/level';
 
 export type ClipName = string;
 

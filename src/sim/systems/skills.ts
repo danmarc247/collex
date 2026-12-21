@@ -1,7 +1,7 @@
 import type { Entity } from 'koota';
 import { Paint, type PaintId } from '../events';
-import { ITEM_SLOTS, type ItemSlot } from '../items/types';
-import { type PropKind, Tile } from '../level/schema';
+import { ITEM_SLOTS, type ItemSlot } from '../items';
+import { type PropKind, Tile } from '../level';
 import { cellAt } from '../nav';
 import { sheetWeaponDamage } from '../sheetNumbers';
 import type { Sim } from '../sim';

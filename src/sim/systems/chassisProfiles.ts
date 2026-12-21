@@ -10,7 +10,7 @@
  */
 
 import { z } from 'zod';
-import { type Currencies, STAT_KEYS, type Stats } from '../items/types';
+import { type Currencies, STAT_KEYS, type Stats } from '../items';
 import type { Sim } from '../sim';
 import { Run } from '../traits';
 import type { SimInternal } from './internal';

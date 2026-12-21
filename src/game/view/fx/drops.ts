@@ -25,8 +25,8 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import type { Tier } from '../../../sim/items';
 import { TIER_COLORS } from '../../../sim/items/index';
-import type { Tier } from '../../../sim/items/types';
 import type { Sim } from '../../../sim/sim';
 import { Drop, type DropKind, Position, Run } from '../../../sim/traits';
 import { GeoBuilder } from '../actors/prop-geo';

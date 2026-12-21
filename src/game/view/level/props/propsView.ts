@@ -12,7 +12,7 @@
  * drew every prop of the level in the colour pass and again in the shadow pass.
  */
 import * as THREE from 'three/webgpu';
-import type { Level, PropKind } from '../../../../sim/level/schema';
+import type { Level, PropKind } from '../../../../sim/level';
 import { DETAIL, PartKit } from '../kit/partKit';
 import { buildPropGeometry } from './propBuilders';
 

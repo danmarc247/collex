@@ -14,7 +14,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../sim/hex';
-import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level/schema';
+import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
 import { TILESET_LANDMARKS } from '../murals';
 import type { TilesetId, TilesetSpec } from '../tilesets';
 

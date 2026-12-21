@@ -1,7 +1,5 @@
 import type { SkillActionFlags } from '../shared/protocol';
-import type { SceneId } from '../shared/worldVocab';
-import type { ItemSlot, Tier, WeaponClass } from './items/types';
-import type { EnemyKind, StationKind } from './level/schema';
+import type { EnemyKind, ItemSlot, SceneId, StationKind, Tier, WeaponClass } from '../shared/worldVocab';
 
 type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman';
 

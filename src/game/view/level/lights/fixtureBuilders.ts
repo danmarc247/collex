@@ -7,7 +7,7 @@
  * Kinds with a pole get one from the shared pole mesh, scaled to the light height.
  */
 import * as THREE from 'three/webgpu';
-import type { LevelLight } from '../../../../sim/level/schema';
+import type { LevelLight } from '../../../../sim/level';
 import { DETAIL, FX, PartKit } from '../kit/partKit';
 import { C } from '../props/propBuilders';
 

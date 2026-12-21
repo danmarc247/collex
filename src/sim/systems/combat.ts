@@ -13,7 +13,7 @@ import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
 import { generateItem, rollDrops, rollTier } from '../items';
-import type { EnemyKind } from '../level/schema';
+import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
   Body,

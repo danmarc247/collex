@@ -16,7 +16,7 @@
 import type { World } from 'koota';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { type Level, Tile } from '../level/schema';
+import { type Level, Tile } from '../level';
 import { createRng, deriveSeed } from '../rng';
 import { type Sim, STEP } from '../sim';
 import { Body, Health, Player, Position } from '../traits';

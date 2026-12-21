@@ -10,7 +10,7 @@ import * as THREE from 'three/webgpu';
 import { sphericalBillboard } from '../../../../engine/fx/billboard';
 import { softDisc } from '../../../../engine/fx/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import { WEATHER } from '../tuning';

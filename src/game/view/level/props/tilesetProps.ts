@@ -5,7 +5,7 @@
  * `terminal`, `floodlight_stand`, `rubble`) so simulation rules, collision, and breakable drops stay
  * invariant while visual silhouettes and materials track each regional ecosystem.
  */
-import type { PropKind } from '../../../../sim/level/schema';
+import type { PropKind } from '../../../../sim/level';
 import type { TilesetId, TilesetSpec } from '../tilesets';
 
 export type PropSpec = [PropKind, string, number, number];

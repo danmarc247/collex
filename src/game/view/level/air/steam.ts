@@ -8,7 +8,7 @@ import { sphericalBillboard } from '../../../../engine/fx/billboard';
 import { softDisc } from '../../../../engine/fx/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
 import { hexToWorld } from '../../../../sim/hex';
-import { type Level, Surface, Tile } from '../../../../sim/level/schema';
+import { type Level, Surface, Tile } from '../../../../sim/level';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import { WEATHER } from '../tuning';

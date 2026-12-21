@@ -7,7 +7,7 @@
  * catalogue (propCatalogue.ts) only maps kind -> builder.
  */
 import * as THREE from 'three/webgpu';
-import type { PropKind } from '../../../../sim/level/schema';
+import type { PropKind } from '../../../../sim/level';
 import { DETAIL, FX, PartKit } from '../kit/partKit';
 
 /** Prop colours (sRGB). */

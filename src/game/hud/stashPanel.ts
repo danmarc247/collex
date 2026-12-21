@@ -15,7 +15,7 @@ import {
   type StashItem,
   type StashState,
 } from '../../sim/economy/stash';
-import { TIER_COLORS, TIER_NAMES } from '../../sim/items/tuning';
+import { TIER_COLORS, TIER_NAMES } from '../../sim/items';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from './dom';
 import { cssColor } from './icons';
 

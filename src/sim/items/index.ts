@@ -1,4 +1,4 @@
-export { AFFIX_BY_ID, AFFIXES, isConditional } from './affixes';
+export { AFFIX_BY_ID, AFFIXES, affixPool, isConditional } from './affixes';
 export { BASE_BY_ID, BASES, baseIdsByKind, GEMS, PROP_BRICK_BASE } from './bases';
 export { describeItem } from './describe';
 export type { DropContext, DropRoll } from './drops';
@@ -21,25 +21,38 @@ export {
   maxEligibleTierForLevel,
   rollDynamicRarity,
 } from './dynamicRarityScaling';
-export type { GenOptions } from './generate';
+export type { GenOptions, IdSource } from './generate';
 export { affixCap, generateItem, makeGem, makePropBrick, rerollAffix, scaledBaseStats } from './generate';
 export { addItem, equip, findOwned, removeItem, unequip } from './inventory';
 export {
   calibratedStats,
   computeValue,
   conditionalStats,
+  DODGE_BUFF_STEPS,
   itemEffects,
   recomputeValue,
   sheet,
 } from './stats';
 export { rollTier, tierWeights } from './tier';
 export {
+  AFFIX_COUNT,
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
+  clampLevel,
   levelScale,
   MAX_CALIBRATION,
+  MAX_LEVEL,
+  PARADOX_FACTOR,
   SCRAP_PER_LEVEL,
+  TIER_BASE_WEIGHT,
+  TIER_BOSS_MULT,
   TIER_COLORS,
+  TIER_ELITE_MULT,
   TIER_NAMES,
   TIER_SCRAP,
+  TIER1_LEVEL_DECAY,
+  TIER1_LEVEL_FLOOR,
+  TIER6_PER_FRICTION,
+  TIERS,
 } from './tuning';
+export * from './types';

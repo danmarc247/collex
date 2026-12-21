@@ -28,7 +28,7 @@ import {
   vec4,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { WEAPON_CLASS_NAMES, WEAPON_CLASSES, type WeaponClass } from '../../../sim/items/types';
+import { WEAPON_CLASS_NAMES, WEAPON_CLASSES, type WeaponClass } from '../../../sim/items';
 import { MAX_RACK_CALIBRATION, type WeaponRackState } from '../../../sim/items/weaponRack';
 
 export interface HubRackPosition {

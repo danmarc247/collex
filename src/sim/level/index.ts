@@ -9,10 +9,10 @@ import type { SectorTheme } from './tuning';
 import { MAX_ATTEMPTS } from './tuning';
 import { validateLevel } from './validate';
 
-export { generateSector, LevelGenError } from './generate';
+export { createSimplexNoise2D, generateSector, LevelGenError } from './generate';
 export { HUB_DEFS, hubDefForDepth } from './hubs';
 export { placeName } from './place';
-export { type Level, LevelSchema } from './schema';
+export * from './schema';
 export { PLACE_NAMES } from './tuning';
 export { validateLevel } from './validate';
 

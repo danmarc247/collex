@@ -4,7 +4,7 @@
  * the blending. Attack, dodge, hit and death clips are driven by simulation steps (time-warped so
  * the clip's impact frame lands on the first active step); locomotion is scaled by actual speed.
  */
-import type { WeaponClass } from '../../../sim/items/types';
+import type { WeaponClass } from '../../../sim/items';
 import type { EnemyAnim, PlayerAnim } from '../../../sim/traits';
 import { DODGE, ENEMY, ENEMY_STATS, PLAYER, WEAPONS } from '../../../sim/tuning';
 import {

@@ -3,7 +3,7 @@
  * sitting or lying near tables, chairs and lockers at seeded spots. They are scenery: no entity,
  * no state; placement is a pure function of the level, so a seed always stages the same scene.
  */
-import type { Level } from '../../../sim/level/schema';
+import type { Level } from '../../../sim/level';
 import { CosmeticRng } from '../fx/shared';
 import { EXTRA_ANIM, VENDOR_ANIM } from './anim-table';
 import type { Role } from './roles';

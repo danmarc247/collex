@@ -11,8 +11,8 @@
  */
 import { animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
+import type { Tier } from '../../sim/items';
 import { TIER_NAMES } from '../../sim/items';
-import type { Tier } from '../../sim/items/types';
 import {
   type BountyStatus,
   buildSector1ThreatDossier,

@@ -9,7 +9,7 @@ import { Story } from 'inkjs';
 import { markUsed } from '../../engine/libraryRegistry';
 import type { SceneId } from '../../sim/actions';
 import type { SimEvent } from '../../sim/events';
-import type { StationKind } from '../../sim/level/schema';
+import type { StationKind } from '../../sim/level';
 import { createRng, deriveSeed, type Rng } from '../../sim/rng';
 import {
   CHAPTERS,

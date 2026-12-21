@@ -31,7 +31,7 @@ import { puddleMask } from '../../../../engine/fx/wetness';
 import { tintedAlbedo } from '../../../../engine/materials/surfaceTint';
 import { createWetConcreteWearNode } from '../../../../engine/materials/tslTextures';
 import { HEX_ROW, HEX_W } from '../../../../sim/hex';
-import { Surface } from '../../../../sim/level/schema';
+import { Surface } from '../../../../sim/level';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, PAINT, WATER } from '../tuning';

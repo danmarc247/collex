@@ -1,5 +1,5 @@
 import type { SimEvent } from '../../sim/events';
-import type { StationKind } from '../../sim/level/schema';
+import type { StationKind } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 
 export interface StoryDialogState {

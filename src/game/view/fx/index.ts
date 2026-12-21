@@ -11,7 +11,7 @@ import { gameBus } from '../../../engine/bus';
 import type { Quality } from '../../../engine/quality';
 import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChoreography';
 import type { SimEvent } from '../../../sim/events';
-import type { EnemyKind } from '../../../sim/level/schema';
+import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import { getActiveLiveBossTelegraphs, getActivePhaseShiftRings } from '../../../sim/systems/bossChoreography';
 import {

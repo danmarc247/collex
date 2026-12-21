@@ -1,4 +1,4 @@
-import type { Item } from '../items/types';
+import type { Item } from '../items';
 import { LevelBuilder } from './builder';
 import type { Level, LevelLight, PropKind } from './schema';
 import { Surface } from './schema';

@@ -3,10 +3,10 @@
  * `labelsFor(decay)` is the single place that decides how the interface reads at a given
  * level of interface decay.
  */
-import type { StatKey } from '../../sim/items/types';
-import type { StationKind } from '../../sim/level/schema';
+import type { StatKey } from '../../sim/items';
+import type { StationKind } from '../../sim/level';
 
-export { placeName } from '../../sim/level/place';
+export { placeName } from '../../sim/level';
 
 export interface Labels {
   health: string;

@@ -7,7 +7,7 @@
  *
  * Supports `?tileset=<id>` URL override for instant inspection of any of the 21 tilesets.
  */
-import type { Level } from '../../../sim/level/schema';
+import type { Level } from '../../../sim/level';
 
 export type TilesetId =
   | 'projection_sanctuary'

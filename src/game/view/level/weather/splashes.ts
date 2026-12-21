@@ -9,7 +9,7 @@ import { attribute, floor, fract, length, smoothstep, vec2, vec3 } from 'three/t
 import * as THREE from 'three/webgpu';
 import { hash22 } from '../../../../engine/fx/hash';
 import { createAdditiveMaterial } from '../../../../engine/materials/additive';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';

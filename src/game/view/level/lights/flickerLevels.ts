@@ -6,7 +6,7 @@
  * compressed toward a steady glow so strobes and dying tubes no longer flash.
  */
 import { type Flicker, flickerLevel } from '../../../../engine/flicker';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 
 export function computeFlickerLevels(
   level: Level,

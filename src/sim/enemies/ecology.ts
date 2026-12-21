@@ -8,7 +8,7 @@
  *  - elite:  1–3 very large rare champions (1)
  *  - boss:   1 super-large climax sovereign (1)
  */
-import type { EnemyKind } from '../level/schema';
+import type { EnemyKind } from '../../shared';
 
 export type ScaleTier = 'swarm' | 'core' | 'heavy' | 'elite' | 'boss';
 

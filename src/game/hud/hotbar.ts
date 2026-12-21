@@ -2,7 +2,7 @@
  * Tactile ARPG action hotbar along the bottom-center edge: shows primary weapon, hold-attack,
  * dodge readiness, stim count (clickable), and inventory toggle (clickable).
  */
-import { WEAPON_CLASS_NAMES } from '../../sim/items/types';
+import { WEAPON_CLASS_NAMES } from '../../sim/items';
 import { DODGE } from '../../sim/tuning';
 import { h, setAttr, setText, toggleClass } from './dom';
 import type { Part } from './part';

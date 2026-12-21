@@ -5,8 +5,8 @@
  * then reused in place without per-frame DOM or innerHTML churn.
  */
 
+import type { Tier } from '../../sim/items';
 import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
-import type { Tier } from '../../sim/items/types';
 import {
   classifyRelativeThreat,
   deoverlapNameplates,

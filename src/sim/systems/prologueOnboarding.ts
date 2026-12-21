@@ -6,7 +6,7 @@
  *   `'move' -> 'dash' -> 'combat' -> 'pickup_and_equip' -> 'enter_hub' -> 'complete'`
  */
 
-import type { ItemSlot } from '../items/types';
+import type { ItemSlot } from '../items';
 
 export const PROLOGUE_STEPS = [
   'move',

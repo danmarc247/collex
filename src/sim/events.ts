@@ -1,7 +1,7 @@
 import type { SimEvent as SharedSimEvent, SimEventType } from '../shared/protocol';
 import type { PaintId } from '../shared/worldVocab';
 import { Paint } from '../shared/worldVocab';
-import type { Item } from './items/types';
+import type { Item } from './items';
 
 export type { PaintId, SimEventType };
 export { Paint };

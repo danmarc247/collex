@@ -7,7 +7,7 @@
  */
 import type { SurfaceId } from '../../../engine/assets/manifest';
 import type { TierName } from '../../../engine/quality';
-import { Surface } from '../../../sim/level/schema';
+import { Surface } from '../../../sim/level';
 
 export const PALETTE = {
   night: 0x07090c,

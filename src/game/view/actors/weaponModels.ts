@@ -2,7 +2,7 @@
  * Industrial Sci-Fi Weapon GLB Registry for Collex.
  * Maps all WeaponClass entries to forged GLB assets in public/assets/weapons/ with labels and grip offsets.
  */
-import type { WeaponClass } from '../../../sim/items/types';
+import type { WeaponClass } from '../../../sim/items';
 
 export interface WeaponModelArch {
   readonly glb: string;

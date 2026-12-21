@@ -6,7 +6,7 @@
  * Zero rendering imports, zero DOM access, zero wall-clock time or unseeded randomness.
  */
 
-import type { StatKey, Tier } from '../items/types';
+import type { StatKey, Tier } from '../items';
 import { createRng, deriveSeed } from '../rng';
 import type { AilmentKind, EnemyCombatRole, EnemyTacticalRole } from './roster';
 

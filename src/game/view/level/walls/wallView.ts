@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
 import { buildWallChunks } from './wallGeometry';

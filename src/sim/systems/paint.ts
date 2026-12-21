@@ -1,6 +1,6 @@
 import { Paint, type PaintId } from '../events';
 import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
-import { Tile } from '../level/schema';
+import { Tile } from '../level';
 import { PaintGrid } from '../traits';
 import { emit, must, type SimInternal } from './internal';
 

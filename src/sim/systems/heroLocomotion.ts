@@ -1,5 +1,5 @@
 import { Paint } from '../events';
-import { Surface } from '../level/schema';
+import { Surface } from '../level';
 
 /** Fixed simulation step duration in seconds (60 Hz). */
 export const LOCOMOTION_STEP_S = 1 / 60;

@@ -12,8 +12,8 @@
  *  - Standard 6-tier ARPG rarity colors for high-tier drops
  */
 import * as THREE from 'three/webgpu';
-import { TIER_COLORS, TIER_NAMES } from '../../../sim/items/tuning';
-import type { Tier } from '../../../sim/items/types';
+import type { Tier } from '../../../sim/items';
+import { TIER_COLORS, TIER_NAMES } from '../../../sim/items';
 
 export type WorldTextStyle = 'hit' | 'crit' | 'hurt' | 'event' | 'boss' | 'loot';
 

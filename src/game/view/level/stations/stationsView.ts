@@ -12,7 +12,7 @@ import {
   createTerminalHologramMaterial,
   type TerminalHologramMaterial,
 } from '../../../../engine/materials/terminalHologram';
-import type { Level, Station, StationKind } from '../../../../sim/level/schema';
+import type { Level, Station, StationKind } from '../../../../sim/level';
 import { PartKit } from '../kit/partKit';
 import { resolveTileset } from '../tilesets';
 import {

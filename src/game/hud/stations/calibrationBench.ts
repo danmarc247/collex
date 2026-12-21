@@ -9,7 +9,7 @@
  * when Scrip is insufficient or the selected profile is already active, and an
  * `APPLY RECONFIGURATION` button that syncs `rosterStorage.ts` and invokes callbacks.
  */
-import { STAT_KEYS, type StatKey, type Stats } from '../../../sim/items/types';
+import { STAT_KEYS, type StatKey, type Stats } from '../../../sim/items';
 import {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,

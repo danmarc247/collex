@@ -1,4 +1,4 @@
-import type { Tier } from '../items/types';
+import type { Tier } from '../items';
 
 /** All economy tuning in one place. */
 

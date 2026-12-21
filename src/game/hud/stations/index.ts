@@ -1,5 +1,5 @@
 /** Station panel manager: one dialog that hosts the builder of the open station. */
-import type { StationKind } from '../../../sim/level/schema';
+import type { StationKind } from '../../../sim/level';
 import { createDialog, keepFocus } from '../dialog';
 import { clear, h, setHidden, setStyle, setText } from '../dom';
 import { itemSig } from '../itemview';

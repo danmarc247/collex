@@ -1,5 +1,5 @@
 /** Inline SVG icons: currencies and tier shapes. Tier is conveyed by shape AND pip count, not colour. */
-import type { Tier } from '../../sim/items/types';
+import type { Tier } from '../../sim/items';
 import { svg } from './dom';
 
 export type CurrencyKey = 'scrip' | 'tape' | 'redactions';

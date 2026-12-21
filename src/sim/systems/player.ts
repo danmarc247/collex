@@ -2,8 +2,8 @@ import type { Entity } from 'koota';
 import type { Actions } from '../actions';
 import { linear } from '../curves';
 import { Paint } from '../events';
-import { DODGE_BUFF_STEPS } from '../items/stats';
-import { type PropKind, Surface, Tile } from '../level/schema';
+import { DODGE_BUFF_STEPS } from '../items';
+import { type PropKind, Surface, Tile } from '../level';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
 import { sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
 import {

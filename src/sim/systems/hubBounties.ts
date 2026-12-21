@@ -12,8 +12,16 @@
  */
 
 import { z } from 'zod';
-import { addItem, generateItem, TIER_NAMES } from '../items';
-import { type InventoryState, ITEM_SLOTS, type Item, type ItemSlot, type Tier } from '../items/types';
+import {
+  addItem,
+  generateItem,
+  type InventoryState,
+  ITEM_SLOTS,
+  type Item,
+  type ItemSlot,
+  TIER_NAMES,
+  type Tier,
+} from '../items';
 import { createRng, deriveSeed } from '../rng';
 
 export const SHIFT_BOUNTY_COUNT = 3;

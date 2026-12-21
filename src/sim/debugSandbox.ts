@@ -10,8 +10,7 @@
  */
 import type { Command, DebugCommand } from './actions';
 import { Paint, type PaintId } from './events';
-import { addItem, equip, generateItem } from './items';
-import { MAX_STIMS } from './items/types';
+import { addItem, equip, generateItem, MAX_STIMS } from './items';
 import { walkable } from './nav';
 import type { Sim } from './sim';
 import { spawnEnemy } from './systems/combat';

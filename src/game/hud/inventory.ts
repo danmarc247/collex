@@ -10,9 +10,9 @@
  * - Pluggable tabs and side drawers via `sheetRegistry.ts`.
  */
 import './character/characterScreen.css';
+import type { Item, ItemSlot, Tier } from '../../sim/items';
+import { INVENTORY_CAPACITY, ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../sim/items';
 import { describeItem } from '../../sim/items/index';
-import type { Item, ItemSlot, Tier } from '../../sim/items/types';
-import { INVENTORY_CAPACITY, ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../sim/items/types';
 import { WEAPONS } from '../../sim/tuning';
 import {
   BAG_FILTERS,

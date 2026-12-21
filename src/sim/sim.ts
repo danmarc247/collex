@@ -1,8 +1,8 @@
 import type { World } from 'koota';
 import type { Actions, SceneId } from './actions';
 import type { SimEvent } from './events';
-import type { InventoryState } from './items/types';
-import type { Level } from './level/schema';
+import type { InventoryState } from './items';
+import type { Level } from './level';
 import type { FieldEncountersSim } from './npc/fieldEncounters';
 import type { ShiftIntroState } from './npc/shiftIntro';
 import type { ProvingBayState } from './systems/provingBay';

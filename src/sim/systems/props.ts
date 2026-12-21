@@ -1,5 +1,5 @@
 import type { Entity } from 'koota';
-import type { PropKind } from '../level/schema';
+import type { PropKind } from '../level';
 import { cellAt, invalidateFlow } from '../nav';
 import { Enemy, Position, PropEntity } from '../traits';
 import { PROPS } from '../tuning';

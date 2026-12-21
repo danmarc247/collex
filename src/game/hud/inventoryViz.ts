@@ -5,7 +5,7 @@
  * `d3-selection`, `d3-interpolate`, `d3-ease`).
  */
 import { markUsed } from '../../engine/libraryRegistry';
-import type { ItemSlot } from '../../sim/items/types';
+import type { ItemSlot } from '../../sim/items';
 import { createAvatar } from './character/avatar';
 import { createCompareChart } from './character/compareChart';
 import type { CharacterModel } from './character/model';

@@ -1,6 +1,6 @@
 import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
-import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../items/types';
+import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../items';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
 import { Inventory, Run } from '../traits';

@@ -6,7 +6,7 @@
  */
 import { atan, fract, length, mix, mx_noise_float, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { Level } from '../../../../sim/level/schema';
+import type { Level } from '../../../../sim/level';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
 
