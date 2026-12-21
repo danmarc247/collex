@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2159,
+    "extracted_candidate_count": 2163,
     "domains": [
       "combat",
       "economy",
@@ -3595,6 +3595,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Clock",
       "producer": "src/sim/create.ts",
+      "consumer": "src/game/contracts/sector1Gate.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Clock",
+      "producer": "src/sim/create.ts",
       "consumer": "src/game/hudSync.ts",
       "confidence": "high",
       "verb": "reads",
@@ -3749,6 +3758,15 @@
       "symbol": "Clock",
       "producer": "src/sim/step.ts",
       "consumer": "src/game/contracts/outpostSnapshots.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Clock",
+      "producer": "src/sim/step.ts",
+      "consumer": "src/game/contracts/sector1Gate.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -17381,6 +17399,15 @@
     },
     {
       "channel_kind": "tuning_constant",
+      "symbol": "CROWD.prewarm",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/game/view/actors/index.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
       "symbol": "CROWD.releaseDistance",
       "producer": "src/sim/tuning.ts",
       "consumer": "src/game/view/actors/index.ts",
@@ -17861,6 +17888,15 @@
       "symbol": "ENEMY.levelFoundry",
       "producer": "src/sim/tuning.ts",
       "consumer": "src/sim/systems/flowState.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "ENEMY.levelScale",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/bossChoreography.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
