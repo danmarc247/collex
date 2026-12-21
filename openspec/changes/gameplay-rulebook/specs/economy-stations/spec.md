@@ -1,7 +1,25 @@
 ## ADDED Requirements
 
 ### Requirement: Stations, range and refusals
-The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supervisor, vending, proptable, dubbing, gate), and every sector an exit station. The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES; the film-set names in this file are the kind ids' original names. A station command SHALL work only while the nearest station within 3.5 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
+The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supervisor, vending, proptable, dubbing, gate), and every sector an exit station. A station command SHALL work only while the nearest station within 3.5 m of the player is of the matching kind. A refused command SHALL change nothing, spend nothing and emit a vendor event with action denied.
+
+#### Scenario: Station in range
+- **WHEN** the player stands 2.0 m from the Prop Table
+- **THEN** the near-station value is proptable and scrap commands work
+
+#### Scenario: Out of range
+- **WHEN** the player stands 4.0 m from every station
+- **THEN** the near-station value is empty and a buy command is denied
+
+#### Scenario: Nearest wins
+- **WHEN** two stations are within 3.5 m of the player
+- **THEN** the nearer one is the active station
+
+#### Scenario: Denied changes nothing
+- **WHEN** a buy command is denied for lack of Scrip
+- **THEN** Scrip, bag and stock are unchanged and exactly one vendor event with action denied is emitted
+
+#### Reference: Stations, range and refusals
 
 | Station (kind id) | Commands it serves | Currency used |
 |---|---|---|
@@ -25,30 +43,10 @@ Reasons for refusal, shared by all stations:
 | Rule limit reached | calibrate at 15, stim at 5, reroll with no alternative affix |
 | Flow is dead | any command but respawn |
 
-#### Scenario: Station in range
-- **WHEN** the player stands 2.0 m from the Prop Table
-- **THEN** the near-station value is proptable and scrap commands work
-
-#### Scenario: Out of range
-- **WHEN** the player stands 4.0 m from every station
-- **THEN** the near-station value is empty and a buy command is denied
-
-#### Scenario: Nearest wins
-- **WHEN** two stations are within 3.5 m of the player
-- **THEN** the nearer one is the active station
-
-#### Scenario: Denied changes nothing
-- **WHEN** a buy command is denied for lack of Scrip
-- **THEN** Scrip, bag and stock are unchanged and exactly one vendor event with action denied is emitted
+The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES; the film-set names in this file are the kind ids' original names.
 
 ### Requirement: Currencies, sources and sinks
 The game SHALL use three currencies with ids scrip, tape and redactions, shown as Scrip, Tape & Bolts (cost lines: Alloy & Bolts) and Redactions (cost lines: Cipher Keys). Each SHALL have named sources and named sinks.
-
-| Currency | Sources | Sinks |
-|---|---|---|
-| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Vending Machine, Dubbing Booth rerolls, the death penalty of 20 percent |
-| Tape & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items |
-| Redactions | Friction-driven enemy drops, camera posts | cue cores at the Script Supervisor |
 
 #### Scenario: Crate Scrip
 - **WHEN** a crate breaks
@@ -66,8 +64,38 @@ The game SHALL use three currencies with ids scrip, tape and redactions, shown a
 - **WHEN** a new run starts
 - **THEN** Scrip, Tape & Bolts and Redactions are 0
 
+#### Reference: Currencies, sources and sinks
+
+| Currency | Sources | Sinks |
+|---|---|---|
+| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Vending Machine, Dubbing Booth rerolls, the death penalty of 20 percent |
+| Tape & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items |
+| Redactions | Friction-driven enemy drops, camera posts | cue cores at the Script Supervisor |
+
 ### Requirement: Merchant-09 stock and purchases
 Merchant-09 SHALL stock 6 to 8 items at level restockLevel, with the first always a weapon and tiers drawn with weights 50, 35 and 15 for tiers 1 to 3. Tiers above the ceiling of `progressive-rarity-pacing` SHALL be left out. The price SHALL be the item's value times 2.5 rounded up. A purchase SHALL need range, enough Scrip and room in the bag, and SHALL remove the entry from the stock.
+
+#### Scenario: Buy with enough Scrip
+- **WHEN** the player with 40 Scrip buys a stock entry priced 23 near the merchant
+- **THEN** Scrip is 17, the item is in the bag, the entry has left the stock and a buy event is emitted
+
+#### Scenario: Cannot afford
+- **WHEN** the player with 40 Scrip buys an entry priced 88
+- **THEN** nothing changes and a denied event is emitted
+
+#### Scenario: Bag full
+- **WHEN** the bag holds 40 items and the player buys an affordable entry
+- **THEN** the purchase is denied and Scrip is unchanged
+
+#### Scenario: Stock size and first slot
+- **WHEN** the merchant is restocked 200 times
+- **THEN** every stock has 6 to 8 entries and entry 0 is always a weapon
+
+#### Scenario: Tier mix
+- **WHEN** 10000 merchant entries are drawn at a ceiling of tier 3 or higher
+- **THEN** about 50, 35 and 15 percent are tiers 1, 2 and 3
+
+#### Reference: Merchant-09 stock and purchases
 
 Level of a restock: round(1 plus 0.75 per sector cleared plus 1.2 per best Stacks floor), at least 1.
 
@@ -94,38 +122,8 @@ Price examples (value times 2.5, rounded up):
 
 Worked purchase with 40 Scrip: the Tier 1 level 1 item with one affix costs 23. After the purchase Scrip is 17, the bag holds the item, the stock has one entry fewer, and a vendor event with action buy is emitted. The two-affix item at 25 would also have been affordable; two such items would not (50 against 40).
 
-#### Scenario: Buy with enough Scrip
-- **WHEN** the player with 40 Scrip buys a stock entry priced 23 near the merchant
-- **THEN** Scrip is 17, the item is in the bag, the entry has left the stock and a buy event is emitted
-
-#### Scenario: Cannot afford
-- **WHEN** the player with 40 Scrip buys an entry priced 88
-- **THEN** nothing changes and a denied event is emitted
-
-#### Scenario: Bag full
-- **WHEN** the bag holds 40 items and the player buys an affordable entry
-- **THEN** the purchase is denied and Scrip is unchanged
-
-#### Scenario: Stock size and first slot
-- **WHEN** the merchant is restocked 200 times
-- **THEN** every stock has 6 to 8 entries and entry 0 is always a weapon
-
-#### Scenario: Tier mix
-- **WHEN** 10000 merchant entries are drawn at a ceiling of tier 3 or higher
-- **THEN** about 50, 35 and 15 percent are tiers 1, 2 and 3
-
 ### Requirement: Selling and stims
 Merchant-09 SHALL buy items from the bag for their value (no markup) and sell stims. A stim SHALL cost round(25 times (1 plus 0.1 times (restock level minus 1))) Scrip. The player SHALL hold at most 5 stims. Equipped items SHALL not be sold directly.
-
-| Restock level | Stim price | Sale value of a 147 item (Tier 3 level 5, three affixes) |
-|---|---|---|
-| 1 | 25 | 147 |
-| 3 | 30 | 147 |
-| 5 | 35 | 147 |
-| 10 | 48 | 147 |
-| 20 | 73 | 147 |
-
-Spread: an item bought for 368 sells for 147, which is 40 percent.
 
 #### Scenario: Sell a bag item
 - **WHEN** a sell command names a bag item of value 147 near the merchant
@@ -146,6 +144,18 @@ Spread: an item bought for 368 sells for 147, which is 40 percent.
 #### Scenario: Prop brick sells for nothing
 - **WHEN** a prop brick is sold
 - **THEN** Scrip rises by 0
+
+#### Reference: Selling and stims
+
+| Restock level | Stim price | Sale value of a 147 item (Tier 3 level 5, three affixes) |
+|---|---|---|
+| 1 | 25 | 147 |
+| 3 | 30 | 147 |
+| 5 | 35 | 147 |
+| 10 | 48 | 147 |
+| 20 | 73 | 147 |
+
+Spread: an item bought for 368 sells for 147, which is 40 percent.
 
 ### Requirement: The Gaffer sells lens gems
 From a tier 3 ceiling on (`progressive-rarity-pacing`; below it the stock is empty), the Gaffer SHALL stock 3 to 4 distinct tier 3 lens gems at the restock level, one of each lens effect at most, and sell them for Scrip at their value times 2.5 rounded up. Gem value SHALL be 0.7 times the tier 3 value times (1 plus 0.2 times (level minus 1)).
@@ -205,26 +215,6 @@ From a tier 3 ceiling on (`progressive-rarity-pacing`; below it the stock is emp
 ### Requirement: Vending Machine pull
 A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Scrip. With 5 percent chance it SHALL give a prop brick (value 0, tiny sad trombone). Otherwise it SHALL give an item of tier 2 to 6 with weights 52, 30, 12 and 4 for tiers 2 to 5 and the Friction weight for tier 6, any kind, exotics allowed, at the restock level. Tiers above the ceiling of `progressive-rarity-pacing` SHALL be left out; at a ceiling of tier 1 the item SHALL be tier 1.
 
-| Restock level | Pull price |
-|---|---|
-| 1 | 60 |
-| 2 | 69 |
-| 3 | 78 |
-| 5 | 96 |
-| 10 | 141 |
-| 20 | 231 |
-
-Outcome shares per pull (percent) with every tier unlocked, Friction 0 / 50 / 100:
-
-| Outcome | Friction 0 | Friction 50 | Friction 100 |
-|---|---|---|---|
-| Prop brick | 5.0 | 5.0 | 5.0 |
-| Tier 2 | 50.3 | 50.0 | 49.6 |
-| Tier 3 | 29.2 | 29.1 | 29.0 |
-| Tier 4 | 11.7 | 11.5 | 11.4 |
-| Tier 5 | 3.8 | 3.9 | 3.7 |
-| Tier 6 | 0.0 | 0.7 | 1.4 |
-
 #### Scenario: Gamble pays the price
 - **WHEN** a gamble is commanded near the machine with 100 Scrip at restock level 1
 - **THEN** Scrip is 40 and one item or one prop brick is in the bag
@@ -244,6 +234,28 @@ Outcome shares per pull (percent) with every tier unlocked, Friction 0 / 50 / 10
 #### Scenario: Cannot afford
 - **WHEN** a pull is commanded with 59 Scrip at level 1
 - **THEN** it is denied and Scrip stays 59
+
+#### Reference: Vending Machine pull
+
+| Restock level | Pull price |
+|---|---|
+| 1 | 60 |
+| 2 | 69 |
+| 3 | 78 |
+| 5 | 96 |
+| 10 | 141 |
+| 20 | 231 |
+
+Outcome shares per pull (percent) with every tier unlocked, Friction 0 / 50 / 100:
+
+| Outcome | Friction 0 | Friction 50 | Friction 100 |
+|---|---|---|---|
+| Prop brick | 5.0 | 5.0 | 5.0 |
+| Tier 2 | 50.3 | 50.0 | 49.6 |
+| Tier 3 | 29.2 | 29.1 | 29.0 |
+| Tier 4 | 11.7 | 11.5 | 11.4 |
+| Tier 5 | 3.8 | 3.9 | 3.7 |
+| Tier 6 | 0.0 | 0.7 | 1.4 |
 
 ### Requirement: Prop Table scrapping
 Scrapping SHALL destroy a bag item and give round((1 plus 0.75 times item level) times tier yield) plus its calibration in Tape & Bolts. Tier yields SHALL be 2, 4, 8, 15, 28 and 50 for tiers 1 to 6. A prop brick SHALL give 1.
@@ -277,16 +289,6 @@ Scrapping SHALL destroy a bag item and give round((1 plus 0.75 times item level)
 ### Requirement: Prop Table calibration
 Calibration SHALL raise an owned gear item (bag or equipped) by one level up to 15. Level n to n plus 1 SHALL cost round((2 plus item level) times (1 plus 0.35 times n)) Tape & Bolts. Each level SHALL add 6 percent of the base damage, armour and retention and 10 percent of the item's value. Gems and prop bricks SHALL not be calibratable.
 
-Cost per step for item level 5 (cost of going from n to n+1):
-
-| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Cost | 7 | 9 | 12 | 14 | 17 | 19 | 22 | 24 | 27 | 29 | 32 | 34 | 36 | 39 | 41 |
-
-Totals from 0 to 15: 155 at item level 1, 362 at item level 5, 621 at item level 10. Level 3 steps: 5, 7, 9, 10, 12 for the first five.
-
-Worked example: a level 5 halberd of base damage 45 at calibration 0 has 7 Tape & Bolts spent to reach 1 (damage 47.7), then 9 (50.4), then 12 (53.1). After 28 Tape & Bolts in total it deals 53.1 base, 8.1 more.
-
 #### Scenario: Calibrate once
 - **WHEN** calibrate is commanded for a level 5 item at 0 with 10 Tape & Bolts
 - **THEN** calibration is 1, Tape & Bolts are 3 and its damage or armour is 6 percent higher
@@ -306,6 +308,18 @@ Worked example: a level 5 halberd of base damage 45 at calibration 0 has 7 Tape 
 #### Scenario: Gems are refused
 - **WHEN** calibrate names a lens gem
 - **THEN** it is denied
+
+#### Reference: Prop Table calibration
+
+Cost per step for item level 5 (cost of going from n to n+1):
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Cost | 7 | 9 | 12 | 14 | 17 | 19 | 22 | 24 | 27 | 29 | 32 | 34 | 36 | 39 | 41 |
+
+Totals from 0 to 15: 155 at item level 1, 362 at item level 5, 621 at item level 10. Level 3 steps: 5, 7, 9, 10, 12 for the first five.
+
+Worked example: a level 5 halberd of base damage 45 at calibration 0 has 7 Tape & Bolts spent to reach 1 (damage 47.7), then 9 (50.4), then 12 (53.1). After 28 Tape & Bolts in total it deals 53.1 base, 8.1 more.
 
 ### Requirement: Prop Table sockets
 A lens gem SHALL fit the lens socket and a cue core the cue socket of a Rig Frame (tier 5 or 6) that the player owns, from the bag. The gem SHALL leave the bag. A gem already in the socket SHALL return to the bag.
@@ -329,15 +343,6 @@ A lens gem SHALL fit the lens socket and a cue core the cue socket of a Rig Fram
 ### Requirement: Dubbing Booth reroll
 A reroll SHALL replace the affix at a chosen index of an owned gear item with a different valid affix, rolled at the item's level, and SHALL cost round((12 plus 4 times item level) times the tier factor) Scrip. Tier factors: 1.0, 1.3, 1.8, 2.5, 3.5, 5.0. A paradox affix SHALL be replaced by another paradox affix. The Scrip SHALL be spent only when a new affix was found. The affix count SHALL not change.
 
-| Item | Cost |
-|---|---|
-| Tier 1, level 1 | 16 |
-| Tier 2, level 3 | 31 |
-| Tier 3, level 5 | 58 |
-| Tier 4, level 8 | 110 |
-| Tier 5, level 10 | 182 |
-| Tier 6, level 15 | 360 |
-
 #### Scenario: Reroll keeps count
 - **WHEN** reroll is commanded for affix 0 with enough Scrip
 - **THEN** Scrip drops by the cost and the item still has the same number of affixes
@@ -354,16 +359,19 @@ A reroll SHALL replace the affix at a chosen index of an owned gear item with a 
 - **WHEN** a tier 3 level 5 reroll (58) is commanded with 57 Scrip
 - **THEN** it is denied
 
+#### Reference: Dubbing Booth reroll
+
+| Item | Cost |
+|---|---|
+| Tier 1, level 1 | 16 |
+| Tier 2, level 3 | 31 |
+| Tier 3, level 5 | 58 |
+| Tier 4, level 8 | 110 |
+| Tier 5, level 10 | 182 |
+| Tier 6, level 15 | 360 |
+
 ### Requirement: Restock rules
 All three vendors SHALL be restocked on every hub arrival, which includes the first start, every return from a sector and every respawn. After a death the merchant SHALL lean toward armour: for stock entries after the first, armour kinds weigh 4 each against 1.5 for weapons (93 percent armour), and each armour piece SHALL be pre-calibrated to the lesser of the death count and 5, with its value recomputed.
-
-| Deaths | Armour share of entries after the first | Calibration on armour pieces | Value bonus |
-|---|---|---|---|
-| 0 | 5 of 6.5 kinds, about 77 percent by plain weights (weapon 1.5, five armour kinds 1 each) | 0 | none |
-| 1 | 93 percent | 1 | plus 10 percent |
-| 2 | 93 percent | 2 | plus 20 percent |
-| 5 | 93 percent | 5 | plus 50 percent |
-| 9 | 93 percent | 5 | plus 50 percent |
 
 #### Scenario: Restock changes the stock
 - **WHEN** the player dies and respawns in the hub
@@ -385,14 +393,18 @@ All three vendors SHALL be restocked on every hub arrival, which includes the fi
 - **WHEN** the player returns to the hub through a sector exit without dying
 - **THEN** the merchant stock is regenerated at the new restock level
 
+#### Reference: Restock rules
+
+| Deaths | Armour share of entries after the first | Calibration on armour pieces | Value bonus |
+|---|---|---|---|
+| 0 | 5 of 6.5 kinds, about 77 percent by plain weights (weapon 1.5, five armour kinds 1 each) | 0 | none |
+| 1 | 93 percent | 1 | plus 10 percent |
+| 2 | 93 percent | 2 | plus 20 percent |
+| 5 | 93 percent | 5 | plus 50 percent |
+| 9 | 93 percent | 5 | plus 50 percent |
+
 ### Requirement: Inventory commands
 The commands equip, unequip, drop and useStim SHALL work anywhere, not only at stations. Equip SHALL move a bag item of a gear kind into its slot and return the previous occupant to the bag at the same index. Unequip SHALL need a free bag slot. Drop SHALL place a bag item on the floor beside the player. A stim SHALL heal 45 percent of maximum health (35 percent instantly and the remaining 65 percent over 60 steps) and cost one stim.
-
-| Maximum health | Healed by one stim | Instant (35%) | Per step (60 steps) |
-|---|---|---|---|
-| 100 | 45 | 15.75 | 0.4875 |
-| 120 | 54 | 18.9 | 0.585 |
-| 200 | 90 | 31.5 | 0.975 |
 
 #### Scenario: Equip swaps
 - **WHEN** an equip command names a bag halberd while another weapon is equipped
@@ -413,3 +425,11 @@ The commands equip, unequip, drop and useStim SHALL work anywhere, not only at s
 #### Scenario: Second stim restarts the timer
 - **WHEN** a stim is used 20 steps after another
 - **THEN** the heal timer is 60 steps again from that moment
+
+#### Reference: Inventory commands
+
+| Maximum health | Healed by one stim | Instant (35%) | Per step (60 steps) |
+|---|---|---|---|
+| 100 | 45 | 15.75 | 0.4875 |
+| 120 | 54 | 18.9 | 0.585 |
+| 200 | 90 | 31.5 | 0.975 |
