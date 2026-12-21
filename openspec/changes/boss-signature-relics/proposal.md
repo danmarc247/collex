@@ -32,9 +32,9 @@ Items that change how a skill or weapon behaves are what gives a loot game its b
 - General tier chances and pity (`progressive-rarity-unlock-pacing`).
 - The boss fights themselves (`six-boss-archetypes`, `sector3-*` to `sector5-*`).
 
-## Open for the owner
+## Owner decision, 21 Dec 2026
 
-- The list of relics and their effects needs approval before code. Start with the three Sector I bosses.
+Wanted, starting with the three Sector I bosses. The agent picks relics and effects within the rarity gates; the look of the effects is signed off from a clip.
 
 ## Impact
 

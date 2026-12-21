@@ -52,11 +52,11 @@ The game SHALL start a save on `pagehide` and after every floor change, in addit
 - **THEN** the stored save names that Zone and floor 2
 
 ### Requirement: Resume the last floor
-When a save names an unfinished campaign Zone, the title screen SHALL offer to resume at the start of the saved floor and SHALL also offer the outpost. A death and every ending of the finale SHALL clear the resume point. An unfinished prologue SHALL follow `prologue-onboarding` instead, which returns the player to the corridor start after death and reload.
+When a save names an unfinished campaign Zone, the title screen SHALL offer to resume at the start of the saved floor, with all its enemies back, and SHALL also offer the outpost. XP, items and currency already earned SHALL stay. A death and every ending of the finale SHALL clear the resume point. An unfinished prologue SHALL follow `prologue-onboarding` instead, which returns the player to the corridor start after death and reload.
 
 #### Scenario: Resume
 - **WHEN** a character left on floor 3 and the player chooses to resume
-- **THEN** the character starts at the entrance of floor 3 with the same level, bag and equipment
+- **THEN** the character starts at the entrance of floor 3 with the same level, XP, bag and equipment, and every planned enemy of the floor is alive
 
 #### Scenario: No resume after death
 - **WHEN** the character died in the Zone
@@ -69,3 +69,22 @@ When a save names an unfinished campaign Zone, the title screen SHALL offer to r
 #### Scenario: Unfinished prologue
 - **WHEN** the game is reloaded during the prologue
 - **THEN** the character starts at the corridor start and no resume choice is shown
+
+### Requirement: A floor pays once per Zone run
+A Zone run SHALL last from entering a campaign Zone until the Zone is cleared; closing the game, dying and leaving for the outpost SHALL NOT end it. During a run each floor SHALL keep its seed. The save SHALL list, per floor, the enemies already killed and the containers already opened. When a floor restarts, these SHALL be there again but SHALL give no XP, items, currency or bounty progress. A new run SHALL start with a new seed and an empty list.
+
+#### Scenario: Reload does not farm
+- **WHEN** 40 enemies of a floor are killed, the game is closed, the floor is resumed and the same 40 are killed again
+- **THEN** XP, currency and drops are the same as before the second fight
+
+#### Scenario: The rest still pays
+- **WHEN** an enemy not killed before the reload is killed after it
+- **THEN** it gives its normal XP and drops
+
+#### Scenario: Out and in again
+- **WHEN** the player leaves an unfinished Zone for the outpost and enters it again
+- **THEN** the floor has the same layout and the enemies already killed give nothing
+
+#### Scenario: Next run
+- **WHEN** a cleared Zone is entered again
+- **THEN** the seed is new and every enemy pays

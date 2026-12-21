@@ -1,32 +1,29 @@
 ## ADDED Requirements
 
 ### Requirement: Placement
-Each campaign floor from Zone 2 of Sector I on SHALL hold one or two points of interest in rooms that are not on the shortest path from entrance to exit, at most 25 m of walking away from it. They SHALL be placed deterministically per seed and SHALL never block the way.
+Each floor of `subdeck_media` and `cyanotype_vault` SHALL hold one point of interest, a locked store or a rigged offer, in a room that is not on the shortest path from entrance to exit, at most 25 m of walking away from it. It SHALL be placed deterministically per seed and SHALL never block the way. No other Zone SHALL hold one. Its enemies SHALL come from the floor's planned number, not on top of it.
 
 #### Scenario: Off the path
-- **WHEN** floors are generated on 100 seeds
-- **THEN** each holds 1 or 2 points, none on the shortest path and none more than 25 m away from it
+- **WHEN** the floors of both Zones are generated on 100 seeds
+- **THEN** each holds exactly 1 point, not on the shortest path and at most 25 m away from it, and the enemy count is the same as without it
+
+#### Scenario: Trial Zones only
+- **WHEN** all other Zones are generated on 100 seeds
+- **THEN** none holds a point of interest
 
 #### Scenario: Optional
 - **WHEN** a floor is finished without touching its points of interest
 - **THEN** the exit opens as usual
 
 ### Requirement: Locked store
-A locked store SHALL open when its marked guard group is dead, and SHALL then drop two items of the Zone's level and one stim. It SHALL open once per floor visit.
+A locked store SHALL open when its marked guard group is dead, and SHALL then drop one item of the Zone's level and one stim. The item SHALL be of the highest tier the character level allows, at most tier 3. A store SHALL pay once per Zone run.
 
 #### Scenario: Guards dead
 - **WHEN** the last guard dies
-- **THEN** the store opens and drops two items and one stim
-
-### Requirement: Power relay
-A power relay SHALL grant one shown bonus for 1,800 steps when used: 25 % move speed, 25 % damage or full energy regeneration. The kind SHALL be readable before use, and the HUD SHALL show the time left.
-
-#### Scenario: Use a relay
-- **WHEN** the player uses a damage relay
-- **THEN** damage is 25 % higher for 1,800 steps and the HUD counts down
+- **THEN** the store opens and drops one item and one stim
 
 ### Requirement: Rigged offer
-A rigged offer SHALL show one item in full and the ambush it triggers. Taking it SHALL raise Friction by 10 and wake one elite pack within 12 m. Leaving it SHALL have no effect.
+A rigged offer SHALL show one item in full and the ambush it triggers. Taking it SHALL raise Friction by 10 and wake one elite pack within 12 m. Leaving it SHALL have no effect. The item SHALL respect the rarity limit of the character level.
 
 #### Scenario: Take it
 - **WHEN** the player takes the item

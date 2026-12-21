@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Recovery shelf
-When a floor is left by any way other than death, every item of tier 3 or higher on its ground SHALL move to a recovery shelf in the outpost. The shelf SHALL hold 12 items, drop the lowest tier first and then the oldest when full, and be saved. Taking an item SHALL be free. A new character SHALL start with an empty shelf.
+When a floor is left by any way other than death, every item of tier 3 or higher on its ground SHALL move to a recovery shelf in the outpost. The shelf SHALL hold 12 items, drop the lowest tier first and then the oldest when full, and be saved. Taking an item SHALL be free. A new character SHALL start with an empty shelf. A save written during a floor SHALL list these items as well, and loading it SHALL move them to the shelf.
 
 #### Scenario: Item left behind
 - **WHEN** a tier 4 item lies on the ground and the player goes to the next floor
@@ -14,6 +14,10 @@ When a floor is left by any way other than death, every item of tier 3 or higher
 #### Scenario: Common items
 - **WHEN** tier 1 items are left behind
 - **THEN** they are not kept
+
+#### Scenario: Game closed
+- **WHEN** a tier 4 item lies on the ground, the game is closed and the save is loaded
+- **THEN** the item is on the shelf exactly once and not on the floor
 
 #### Scenario: New character
 - **WHEN** a character with items on its shelf is loaded and a new character is created
@@ -39,14 +43,3 @@ A single click or focus on a bag item SHALL select it and keep its details in pl
 #### Scenario: Move to the lock button
 - **WHEN** an item is selected and the pointer crosses other items on the way to the lock button
 - **THEN** the lock applies to the selected item
-
-### Requirement: Shared stash tab
-One stash tab SHALL be the same for all operative slots. It SHALL be separate from the character's own stash, which a new character starts empty. It SHALL be reachable only after the prologue is finished. Moving an item SHALL be written for both sides before it is shown as done, so that no failure can duplicate or lose it.
-
-#### Scenario: Hand over
-- **WHEN** operative A puts an item in the shared tab and operative B opens the stash
-- **THEN** B sees the item with the same rolls and can take it
-
-#### Scenario: Write fails
-- **WHEN** storing the shared tab fails during a move
-- **THEN** the item is still in the bag and not in the tab

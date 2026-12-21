@@ -101,3 +101,9 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-18: Brief filled in from the owner's design bible (`docs/design-bible.md`) and session request. Fields marked "assumed" were not stated and wait for the owner.
 - 2026-12-18: Scaffold uses the always-installed packages only, plus `@types/node` for the config and test files. Reason: add feature packages when a feature needs them (AGENTS.md rule 6).
 - 2026-12-18: Scenes move one camera between named views instead of holding one camera per view. Reason: the post pipeline binds a single camera.
+- 2026-12-21 (owner): Every character keeps a separate stash; no shared tab for now.
+- 2026-12-21 (owner): Bosses get signature relics, starting with the three of Sector I. Agents pick relics and effects within the rarity gates (`boss-signature-relics`).
+- 2026-12-21 (owner): Four enemy support roles, none in Zone 1, one new role per Zone from Zone 2 to 5 (`enemy-support-roles`).
+- 2026-12-21 (owner): Optional places in Zones are a trial in Zones 2 and 3 (`zone-points-of-interest`). The owner judges it before it spreads.
+- 2026-12-21 (owner): No detailed plans for play after the finale. Once all 15 Zones are cleared, every Zone follows the player's level, and still does after the finale (`campaign-level-pacing`).
+- 2026-12-21 (owner): A game closed in a Zone restarts that floor with all enemies back; earned XP and loot stay. Enemies already killed in that Zone run pay nothing again, so it cannot be farmed (`save-recovery-and-resume`).
