@@ -53,12 +53,10 @@ export interface FloorDifficultyProfile {
   readonly floorIndex: number;
   readonly totalFloors: number;
   readonly isFinalFloor: boolean;
-  readonly packDensityMultiplier: number;
   readonly enemyHpMultiplier: number;
   readonly enemyDamageMult: number;
   readonly bossHpMultiplier: number;
   readonly bossDamageMult: number;
-  readonly hazardWeight: number;
   readonly lootTierBonus: number;
 }
 
@@ -278,12 +276,10 @@ export function computeSector1PacingProfile(
     pacingBand: curve.pacingBand,
     isFinalFloor,
     isZone3BossFloor: zoneId === 'cyanotype_vault' && isFinalFloor,
-    packDensityMultiplier: lerpRange(curve.packDensityRange, progress),
     enemyHpMultiplier: lerpRange(curve.enemyHpRange, progress),
     enemyDamageMult: lerpRange(curve.enemyDamageRange, progress),
     bossHpMultiplier: lerpRange(curve.bossHpRange, progress),
     bossDamageMult: lerpRange(curve.bossDamageRange, progress),
-    hazardWeight: lerpRange(curve.hazardWeightRange, progress),
     lootTierBonus: curve.lootTierOffset + (safeFloor - 1),
   };
 }
@@ -302,12 +298,10 @@ function computeGenericFloorDifficultyProfile(
     floorIndex: safeFloor,
     totalFloors: safeTotal,
     isFinalFloor: safeFloor === safeTotal,
-    packDensityMultiplier: round3(1 + progress * 0.6),
     enemyHpMultiplier: round3(1 + progress * 0.8),
     enemyDamageMult: round3(0.9 + progress * 0.4),
     bossHpMultiplier: round3(1 + progress * 0.5),
     bossDamageMult: round3(1 + progress * 0.35),
-    hazardWeight: round3(0.2 + progress * 0.8),
     lootTierBonus: safeFloor - 1,
   };
 }

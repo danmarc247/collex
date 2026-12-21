@@ -102,7 +102,8 @@ export function sector1Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
     registerLiveBoss(sim, s1.bossEntity, { zoneId });
@@ -236,7 +237,8 @@ export function sector2Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
     sim.sector2EntityMeta ??= {};
@@ -367,7 +369,8 @@ export function sector3Step(sim: SimInternal): void {
       level: bossLevel,
       awake: true,
       guard: false,
-      hpMult: bossSpec?.hpMult,
+      hpMult: (bossSpec?.hpMult ?? 1) * descent.difficultyProfile.bossHpMultiplier,
+      damageMult: descent.difficultyProfile.bossDamageMult,
       angle,
     });
     registerLiveBoss(sim, s3.bossEntity, { zoneId });

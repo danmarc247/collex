@@ -70,11 +70,11 @@ The simulation data SHALL hold a registry of 16 zone tilesets, each with a roste
 - **THEN** they are corroded_noir, subdeck_media, cyanotype_vault, sodium_lightbox, ferrofluid_forge, amber_dew, bloom_gallery, triptych_monolith, polarized_prism, white_void, schematic_vellum, frost_monolith, splintered_web, astrolabe_abyss, synaptic_cortex and wet_room_finale
 
 ### Requirement: Scale tiers of the registry
-Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come in packs of 10 to 30, core species in packs of 3 to 5, and heavy, elite and boss species alone. Larger tiers SHALL have larger scale and health multipliers.
+Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come in packs of 10 to 30, core species in packs of 3 to 5, and heavy, elite and boss species alone. Larger tiers SHALL have larger scale, and larger health multipliers from swarm to elite. The boss multiplier works on the boss body's own health and SHALL be set per zone, so that a player with gear of the zone's level needs 60 to 180 seconds for a Sector I boss with a melee weapon.
 
 #### Scenario: Ranges per tier
 - **WHEN** the registry's multipliers are read
-- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 12.0 and speed 0.95
+- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 2.5 to 12.0 and speed 0.95
 
 #### Scenario: Swarm species
 - **WHEN** a tileset's swarm species are read
