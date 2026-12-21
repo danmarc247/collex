@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-21T22:47:54.078Z",
+  "recorded_at": "2026-12-21T22:59:13.649Z",
   "categories": {
     "missing_verification_file": 41,
     "missing_scenario_row": 108,
@@ -118,7 +118,7 @@
     "bigger-sectors|missing_scenario_row|bigger-sectors: missing scenario Stacks grow to the capped side",
     "bigger-sectors|unmatched_scenario|bigger-sectors: unmatched or duplicate scenario Stacks still grow with depth",
     "boss-signature-relics|missing_verification_file|boss-signature-relics: missing verification.md (10 scenarios)",
-    "campaign-level-pacing|missing_verification_file|campaign-level-pacing: missing verification.md (8 scenarios)",
+    "campaign-level-pacing|missing_verification_file|campaign-level-pacing: missing verification.md (13 scenarios)",
     "character-screen|missing_verification_file|character-screen: missing verification.md (21 scenarios)",
     "class-arc-technician|malformed_evidence|class-arc-technician [Baton strike spawns chain-lightning arc]: missing run, revision or dated approval",
     "class-arc-technician|malformed_evidence|class-arc-technician [Baton strike spawns chain-lightning arc]: no concrete verification target",

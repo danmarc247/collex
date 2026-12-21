@@ -50,6 +50,7 @@ import {
   isBossInvulnerable,
   registerLiveBoss,
 } from './bossChoreography';
+import { campaignEnemyLevel } from './campaignXp';
 import { moveCircle } from './collide';
 import {
   applyPlayerArmorShred,
@@ -407,6 +408,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
       | undefined;
   }[] = [];
   const affixInputs: CampaignAffixSpawnInput[] = [];
+  const campaign = campaignEnemyLevel(sim);
 
   for (const e of uninitialized) {
     const E = must(e.get(Enemy));
@@ -416,9 +418,11 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     const enemyKey = (e as number) & ID_MASK;
     const shouldUseS2Level =
       s2Meta !== undefined &&
-      (E.kind === 'understudy'
-        ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
-        : playerLevel <= s2Meta.spawnLevel + 2);
+      (campaign
+        ? !campaign.followsPlayer
+        : E.kind === 'understudy'
+          ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
+          : playerLevel <= s2Meta.spawnLevel + 2);
     const spawnLevel = shouldUseS2Level
       ? s2Meta.spawnLevel
       : rollEnemySpawnLevel({
@@ -426,7 +430,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
           zoneId,
           floorIndex,
           enemyId: enemyKey,
-          characterLevel: playerLevel,
+          characterLevel: campaign?.level ?? playerLevel,
           role,
         }).level;
     pendingMeta.push({

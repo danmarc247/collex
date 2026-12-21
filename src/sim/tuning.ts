@@ -469,6 +469,16 @@ export const XP = {
   bossMult: 8,
 } as const;
 
+/** XP of campaign Zones (openspec change campaign-level-pacing); the Zone levels are in systems/campaignXp.ts. */
+export const CAMPAIGN_XP = {
+  /** Makes up for the level-difference factor, which pays less than 1 on average while a Zone is cleared. */
+  budgetFactor: 1.15,
+  /** Player level after the last of the 15 Zones. */
+  finalExitLevel: 27,
+  /** Per Zone once the campaign is cleared: about six clears from level 27 to 30. */
+  repeatBudget: 11_860,
+} as const;
+
 /** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */
 export const LEVEL_DAMAGE_GROWTH = 0.08;
 

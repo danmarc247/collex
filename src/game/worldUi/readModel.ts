@@ -64,7 +64,7 @@ export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalRea
   const health = playerEntity?.get?.(Health);
 
   const clearanceLevel = clampInt(run?.level, 1, 30, 1);
-  const xp = clampInt(run?.xp, 0, 1_000_000, 0);
+  const xp = clampInt(Math.floor(run?.xp ?? 0), 0, 1_000_000, 0);
   const xpNext = clampInt(run?.xpNext, 1, 1_000_000, 100);
   const integrityMax = clampInt(health?.max, 1, 999_999, 100);
   const integrity = clampInt(health?.hp, 0, integrityMax, integrityMax);

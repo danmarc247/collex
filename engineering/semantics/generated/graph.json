@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2055,
+    "extracted_candidate_count": 2058,
     "domains": [
       "combat",
       "economy",
@@ -16376,6 +16376,33 @@
       "symbol": "CALIBRATION_BONUS",
       "producer": "src/sim/items/tuning.ts",
       "consumer": "src/sim/items/stats.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "CAMPAIGN_XP.budgetFactor",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/campaignXp.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "CAMPAIGN_XP.finalExitLevel",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/campaignXp.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "CAMPAIGN_XP.repeatBudget",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/campaignXp.ts",
       "verb": "reads",
       "confidence": "high",
       "provenance": "extracted"
