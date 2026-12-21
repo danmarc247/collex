@@ -57,6 +57,7 @@ import {
 } from './bossChoreography';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
+import { isEnemyImmune, playerDamageMult } from './combatHooks';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
@@ -493,6 +494,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (E.kind === 'understudy' && isBossInvulnerable(sim.world, e)) {
     return 0;
   }
+  if (isEnemyImmune(sim, e, o.ailments)) return 0;
   const S = ENEMY_STATS[E.kind];
   const pos = must(e.get(Position));
   const chassisMods = getActiveChassisProfileModifiers(sim);
@@ -1270,7 +1272,7 @@ export function hurtPlayer(
   const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
   const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
-    rawDamage: raw,
+    rawDamage: raw * playerDamageMult(sim, source),
     hp: h.hp,
     maxHp: h.max,
     baseArmor: armor,
