@@ -80,9 +80,9 @@
       "title": "Unscripted Empty Sector Exit",
       "description": "Leaving a combat sector in leaveSector with zero kills (sim.levelKills === 0) adds RATING.emptySectorFriction.",
       "implementation": {
-        "file": "src/sim/systems/flow.ts",
+        "file": "src/sim/systems/flowState.ts",
         "symbol": "leaveSector",
-        "line_hint": 973
+        "line_hint": 1041
       },
       "provenance": "declared",
       "tags": ["friction", "progression"]

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const BATCH8_IDS = [
   'plastic_crate_02',
@@ -8,7 +8,7 @@ const BATCH8_IDS = [
   'modular_electricity_poles',
   'old_military_compressor',
   'steel_frame_shelves_03',
-  'plastic_crate_03'
+  'plastic_crate_03',
 ];
 
 const props = readdirSync('public/assets/props/');

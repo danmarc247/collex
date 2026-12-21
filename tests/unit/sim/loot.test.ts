@@ -88,10 +88,7 @@ describe('Drops and pickup', () => {
     run(sim, actions({ moveX: 1 }), 30);
     run(sim, actions({ moveX: -1 }), 30);
     run(sim, actions(), 30);
-    assert(
-      !i.items.some((x) => x.id === it.id),
-      'walking back over a dropped item must not auto-vacuum it',
-    );
+    assert(!i.items.some((x) => x.id === it.id), 'walking back over a dropped item must not auto-vacuum it');
     run(sim, actions({ commands: [{ type: 'pickup_item' }] }), 1);
     assert(
       i.items.some((x) => x.id === it.id),

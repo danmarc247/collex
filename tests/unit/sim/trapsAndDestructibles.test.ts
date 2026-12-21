@@ -18,11 +18,11 @@ import {
   damageSlagCanister,
   HAZARD_TUNING,
   hasLineOfSight,
-  SECTOR_HAZARD_SCALES,
-  SECTOR_NUMBERS,
   isPointObscuredBySteam,
   moveTrapUnit,
   resolveProjectileShot,
+  SECTOR_HAZARD_SCALES,
+  SECTOR_NUMBERS,
   stepManyTraps,
   stepTrapsAndDestructibles,
 } from '../../../src/sim/systems/trapsAndDestructibles';

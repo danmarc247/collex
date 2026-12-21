@@ -7,7 +7,7 @@ const CANDIDATES = [
   'fire_alarm_02',
   'concrete_road_barrier_03',
   'barrel_04',
-  'crate_03'
+  'crate_03',
 ];
 
 async function main() {
@@ -16,7 +16,7 @@ async function main() {
     if (valid.length >= 2) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -32,7 +32,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('VALID 2:', valid);
 }

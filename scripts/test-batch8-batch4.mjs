@@ -3,7 +3,7 @@ const CANDIDATES = [
   'metal_jerrycan_blue',
   'street_lamp_04',
   'modular_electricity_poles_02',
-  'old_military_compressor_02'
+  'old_military_compressor_02',
 ];
 
 async function main() {
@@ -12,7 +12,7 @@ async function main() {
     if (valid.length >= 1) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -28,7 +28,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('VALID 1:', valid);
 }

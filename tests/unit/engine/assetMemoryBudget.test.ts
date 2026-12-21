@@ -563,9 +563,7 @@ describe('loader integration with Sector residency tracking', () => {
       const loaded = getAssetMemoryStats();
 
       expect(loaded.countsByKind.anim - before.countsByKind.anim).toBe(1);
-      expect(loaded.bytesByScope['sector-1'] - before.bytesByScope['sector-1']).toBe(
-        expectedTrackBytes,
-      );
+      expect(loaded.bytesByScope['sector-1'] - before.bytesByScope['sector-1']).toBe(expectedTrackBytes);
       expect(await loadAnim(testFamily)).toBe(firstClips);
       expect(loadSpy).toHaveBeenCalledTimes(1);
 

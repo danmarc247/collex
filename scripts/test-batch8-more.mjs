@@ -13,7 +13,7 @@ const CANDIDATES = [
   'metal_shelf',
   'industrial_lamp',
   'warning_light',
-  'security_light_02'
+  'security_light_02',
 ];
 
 async function main() {
@@ -22,7 +22,7 @@ async function main() {
     if (valid.length >= 2) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -38,7 +38,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('MORE VALID IDS:', valid);
 }

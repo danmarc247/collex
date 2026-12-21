@@ -5,7 +5,7 @@ const CANDIDATES = [
   'metal_tool_chest_02',
   'portable_generator_02',
   'power_box_02',
-  'hand_truck_02'
+  'hand_truck_02',
 ];
 
 async function main() {
@@ -14,7 +14,7 @@ async function main() {
     if (valid.length >= 1) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -30,7 +30,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('VALID 1:', valid);
 }

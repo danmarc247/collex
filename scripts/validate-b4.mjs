@@ -16,14 +16,14 @@ for (const f of files) {
   const lintOut = spawnSync('node', ['scripts/asset-lint.mjs', f, 'prop'], { encoding: 'utf8' });
   const json = /\{.*\}/.exec(`${lintOut.stdout}${lintOut.stderr}`);
   const facts = json ? JSON.parse(json[0]) : {};
-  
+
   const valOut = spawnSync('npx', ['gltf-transform', 'validate', f], { encoding: 'utf8' });
   const valCombined = `${valOut.stdout}${valOut.stderr}`;
   const valStatus = /No errors found/i.test(valCombined) ? '0 errors' : 'FAILED';
   const size = statSync(f).size;
 
   console.log(`FILE: ${f}`);
-  console.log(`  Size: ${size} bytes (${(size/1024).toFixed(1)} KB)`);
+  console.log(`  Size: ${size} bytes (${(size / 1024).toFixed(1)} KB)`);
   console.log(`  Facts:`, facts);
   console.log(`  Validation: ${valStatus}`);
 }

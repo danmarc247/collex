@@ -16,7 +16,7 @@ const CANDIDATES = [
   'welding_mask',
   'toolbox',
   'ladder_metal',
-  'oil_barrel'
+  'oil_barrel',
 ];
 
 async function main() {
@@ -25,7 +25,7 @@ async function main() {
     if (valid.length >= 8) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -41,7 +41,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('BATCH 8 IDS:', valid);
 }

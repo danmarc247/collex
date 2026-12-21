@@ -1,11 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import {
-  BOSS_MODELS,
-  bossSpecForSector,
-  bossSpecForTileset,
-} from '../../../src/game/view/actors/bossModels';
+import { BOSS_MODELS, bossSpecForSector, bossSpecForTileset } from '../../../src/game/view/actors/bossModels';
 import { SECTORS, type SectorIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
 
 const ROOT = resolve(import.meta.dirname, '../../..');

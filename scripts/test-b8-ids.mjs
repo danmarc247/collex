@@ -18,7 +18,7 @@ const CANDIDATES = [
   'padlock_01',
   'cart_01',
   'shelf_01',
-  'locker_01'
+  'locker_01',
 ];
 
 async function main() {
@@ -26,7 +26,7 @@ async function main() {
   for (const id of CANDIDATES) {
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -42,7 +42,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 600));
   }
   console.log('Valid B8 IDs:', valid);
 }

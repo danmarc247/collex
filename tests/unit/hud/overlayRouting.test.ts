@@ -418,8 +418,7 @@ function installDom(search = '?test=1') {
   const computedStyleStub = (el: StubElement) =>
     new Proxy(
       {
-        getPropertyValue: (k: string) =>
-          (el.style.getPropertyValue as (name: string) => string)(k) ?? '',
+        getPropertyValue: (k: string) => (el.style.getPropertyValue as (name: string) => string)(k) ?? '',
         transform: 'none',
         opacity: '1',
       } as Record<string, unknown>,

@@ -1,6 +1,8 @@
 import { readdirSync } from 'node:fs';
 
-const existingProps = new Set(readdirSync('public/assets/props/').map(f => f.replace(/^ph_b\d+_/, 'ph_').replace(/\.glb$/, '')));
+const existingProps = new Set(
+  readdirSync('public/assets/props/').map((f) => f.replace(/^ph_b\d+_/, 'ph_').replace(/\.glb$/, '')),
+);
 console.log('Existing props pattern base:', [...existingProps].slice(0, 20));
 
 const CANDIDATES = [
@@ -74,7 +76,7 @@ const CANDIDATES = [
   'light_01',
   'light_02',
   'lamp_01',
-  'lamp_02'
+  'lamp_02',
 ];
 
 async function main() {
@@ -83,7 +85,7 @@ async function main() {
     if (valid.length >= 8) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -103,7 +105,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('SELECTED 8 B8 IDs:', valid);
 }

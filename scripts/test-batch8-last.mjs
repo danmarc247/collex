@@ -10,7 +10,7 @@ const CANDIDATES = [
   'welding_tank',
   'metal_cabinet',
   'metal_shelf_01',
-  'metal_rack_01'
+  'metal_rack_01',
 ];
 
 async function main() {
@@ -19,7 +19,7 @@ async function main() {
     if (valid.length >= 1) break;
     try {
       const res = await fetch(`https://api.polyhaven.com/files/${id}`, {
-        headers: { 'User-Agent': 'collex-asset-fetch/1.0' }
+        headers: { 'User-Agent': 'collex-asset-fetch/1.0' },
       });
       if (res.ok) {
         const meta = await res.json();
@@ -35,7 +35,7 @@ async function main() {
     } catch (e) {
       console.log(`ERROR ${id}: ${e.message}`);
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 500));
   }
   console.log('LAST VALID ID:', valid);
 }

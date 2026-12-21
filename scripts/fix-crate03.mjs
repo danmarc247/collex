@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { inspect } from '@gltf-transform/functions';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { flatten, join as joinMeshes, prune, weld } from '@gltf-transform/functions';
+import { flatten, inspect, join as joinMeshes, prune, weld } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 const PROP_TRIANGLES = 3000;
@@ -49,21 +48,27 @@ async function main() {
   const simpTris = await simplifyPermissive(source, simplifiedPath, PROP_TRIANGLES * TARGET_SHARE);
   console.log('Simplified tris:', simpTris);
 
-  execFileSync('npx', ['gltf-transform', 'center', simplifiedPath, simplifiedPath, '--pivot', 'below'], { stdio: 'inherit' });
-  execFileSync('npx', [
-    'gltf-transform',
-    'optimize',
-    simplifiedPath,
-    outGlb,
-    '--compress',
-    'meshopt',
-    '--texture-compress',
-    'webp',
-    '--texture-size',
-    '1024',
-    '--simplify',
-    'false',
-  ], { stdio: 'inherit' });
+  execFileSync('npx', ['gltf-transform', 'center', simplifiedPath, simplifiedPath, '--pivot', 'below'], {
+    stdio: 'inherit',
+  });
+  execFileSync(
+    'npx',
+    [
+      'gltf-transform',
+      'optimize',
+      simplifiedPath,
+      outGlb,
+      '--compress',
+      'meshopt',
+      '--texture-compress',
+      'webp',
+      '--texture-size',
+      '1024',
+      '--simplify',
+      'false',
+    ],
+    { stdio: 'inherit' },
+  );
   console.log('Done optimizing plastic_crate_03');
 }
 
