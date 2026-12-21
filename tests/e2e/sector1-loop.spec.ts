@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 const TITLE_URL = '/?forceWebGL=1';
 const HUB_URL = '/?test=1&seed=7&scene=hub&forceWebGL=1';
 const TENEMENT_URL = '/?test=1&seed=7&scene=tenement&forceWebGL=1';
-const DEV_URL = '/?dev=1&forceWebGL=1';
+const DEV_URL = '/?debug=1&forceWebGL=1';
 
 function attachErrorCollectors(page: Page): string[] {
   const errors: string[] = [];

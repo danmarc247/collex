@@ -280,6 +280,7 @@ export interface HudReadonlySnapshot extends HudVitalsView, HudCurrenciesView, H
     readonly supervisor: readonly StockEntry[];
     readonly gamblePrice: number;
     readonly stimPrice: number;
+    readonly restockPrice?: number;
   };
   readonly telemetry: {
     readonly deaths: number;

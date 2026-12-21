@@ -8,6 +8,7 @@ import { getSector1FloorDescent } from '../../sim/systems/flowZone';
 import { Clock, Run } from '../../sim/traits';
 import { isGalleryZoneId } from '../../sim/zones/galleryArena';
 import type { Narrator } from '../contracts/narrator';
+import { createFinalePlayer } from './finaleCues';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 import { setStoryProbe } from './probe';
 import {
@@ -207,6 +208,7 @@ export function createNarrator(
   saved: string | null,
 ): StoryNarrator {
   const director = createStoryDirector(storyJson, seed);
+  const finale = createFinalePlayer(director);
   const knownKnots = extractKnotNames(storyJson);
   if (saved) {
     try {
@@ -303,6 +305,8 @@ export function createNarrator(
       if (!ctx) return [];
       lastCompliance = ctx.compliance;
       lastFriction = ctx.friction;
+      const finaleLines = finale.update(events, ctx);
+      if (finaleLines) return out(finaleLines);
       const lines = [...director.onEvents(events, ctx), ...director.due(ctx)];
       if (director.conversation() === null && lines.every((l) => l.card === undefined)) {
         const intercomKnot = selectIntercomKnot(sim, events);

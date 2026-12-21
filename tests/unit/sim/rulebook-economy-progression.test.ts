@@ -8,6 +8,7 @@ import {
   redactionPriceFor,
   rerollCost,
   restock,
+  restockPrice,
   type StockShape,
   scrapValue,
   stimPrice,
@@ -548,6 +549,8 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     expect(gamblePrice(5)).toBe(96);
     expect(gamblePrice(10)).toBe(141);
     expect(gamblePrice(20)).toBe(231);
+
+    expect([1, 2, 5, 10].map(restockPrice)).toEqual([120, 138, 192, 282]);
 
     expect(redactionPriceFor(1)).toBe(2);
     expect(redactionPriceFor(2)).toBe(2);

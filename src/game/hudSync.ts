@@ -1034,7 +1034,8 @@ export function createHudSync(
         cachedStock.gaffer !== stock.gaffer ||
         cachedStock.supervisor !== stock.supervisor ||
         cachedStock.gamblePrice !== stock.gamblePrice ||
-        cachedStock.stimPrice !== stock.stimPrice
+        cachedStock.stimPrice !== stock.stimPrice ||
+        cachedStock.restockPrice !== stock.restockPrice
       ) {
         cachedStock = {
           merchant: stock.merchant,
@@ -1042,6 +1043,7 @@ export function createHudSync(
           supervisor: stock.supervisor,
           gamblePrice: stock.gamblePrice,
           stimPrice: stock.stimPrice,
+          restockPrice: stock.restockPrice,
         };
       }
 

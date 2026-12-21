@@ -148,6 +148,8 @@ export interface HudState {
     supervisor: StockEntry[];
     gamblePrice: number;
     stimPrice: number;
+    /** Price of ordering another restock at Outpost II. */
+    restockPrice?: number;
   };
   /** Telemetry for the Script Supervisor's log. */
   telemetry: { deaths: number; fellFor: number; sectorsCleared: number; bestDepth: number };

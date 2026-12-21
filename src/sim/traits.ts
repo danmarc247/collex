@@ -69,6 +69,8 @@ export const VendorStock = trait(() => ({
   gamblePrice: 60,
   /** Price of one stim at the merchant. */
   stimPrice: 25,
+  /** Price of ordering another restock at Outpost II. */
+  restockPrice: 120,
 }));
 
 /** Paint on the floor, one byte per level cell (PaintId). Affects movement. */
