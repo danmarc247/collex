@@ -12,7 +12,11 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-three',
-              test: /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|tsl-textures|camera-controls)[\\/]/,
+              // The debug Inspector is imported only on demand and stays out of this boot chunk.
+              test: (id: string) =>
+                /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|tsl-textures|camera-controls)[\\/]/.test(
+                  id,
+                ) && !/[\\/]examples[\\/]jsm[\\/]inspector[\\/]/.test(id),
               priority: 40,
             },
             {
