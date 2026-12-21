@@ -183,7 +183,7 @@ export const STR = {
       'F interact',
       'Q stim',
       'I inventory',
-      'Z/C or MMB rotate',
+      'Z/X or MMB rotate',
       'Wheel zoom',
       'Esc pause',
     ],

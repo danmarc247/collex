@@ -49,7 +49,7 @@ describe('default bindings', () => {
       stim: ['KeyQ'],
       inventory: ['KeyI', 'Tab'],
       camLeft: ['KeyZ'],
-      camRight: ['KeyC'],
+      camRight: ['KeyX'],
       pause: ['Escape'],
       skill1: ['Digit1'],
       skill2: ['Digit2'],

@@ -29,7 +29,7 @@ The DODGE slot SHALL dim while energy is below 25 and the STIM slot while no sti
 - **THEN** the GEAR badge is hidden
 
 ### Requirement: Controls hint strip
-A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/C or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
+A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
 
 #### Scenario: Normal window
 - **WHEN** the window is 900 px high during play

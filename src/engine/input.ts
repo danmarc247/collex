@@ -60,7 +60,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   skill4: ['Digit4'],
   inventory: ['KeyI', 'Tab'],
   camLeft: ['KeyZ'],
-  camRight: ['KeyC'],
+  camRight: ['KeyX'],
   pause: ['Escape'],
 };
 
