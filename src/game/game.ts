@@ -141,6 +141,8 @@ export interface GameOptions {
   worldUiNarrative?: boolean;
   /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
   musicDriver?: MusicLoopDriver | null;
+  /** The frame loop or a level change failed and the game cannot go on. */
+  onFatal(reason: unknown): void;
 }
 
 export interface ZoneTensionTelemetry {
@@ -770,6 +772,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       zonePreload.finish();
+    } catch (reason) {
+      // Half a level cannot be played.
+      opts.onFatal(reason);
     } finally {
       inManagedTransition = false;
       rebuilding = false;
@@ -1411,6 +1416,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   /* ---------- real-time loop ---------- */
+  function guardedLoop(now: number): void {
+    try {
+      loop(now);
+    } catch (reason) {
+      opts.onFatal(reason);
+    }
+  }
+
   function loop(now: number): void {
     if (disposed) return;
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
@@ -1476,7 +1489,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     input.endFrame();
     present(playing ? accumulator / STEP : 1, dt);
-    requestAnimationFrame(loop);
+    requestAnimationFrame(guardedLoop);
   }
 
   function persist(): void {
@@ -1501,7 +1514,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   await buildViews();
   present(1, STEP);
   if (!testMode) {
-    requestAnimationFrame(loop);
+    requestAnimationFrame(guardedLoop);
     const request = takeStartRequest();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);

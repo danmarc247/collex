@@ -41,6 +41,8 @@ export interface BenchCounts {
 export interface GameHooks {
   ready: boolean;
   error: string | null;
+  /** Uncaught errors and rejected promises since the game was ready. Logged, not fatal. */
+  faults: number;
   snapshot(): GameSnapshot;
   /** Advances the simulation only. Synchronous. */
   step(n: number): void;
