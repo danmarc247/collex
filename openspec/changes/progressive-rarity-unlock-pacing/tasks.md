@@ -2,10 +2,10 @@
 
 ## 1. Campaign Rarity Gates, Pity & Boss Milestones (`src/sim/`)
 
-- [ ] 1.1 Replace the ceiling functions in `src/sim/items/rarityPacing.ts` with one `rarityCeiling(progress)` and add `pacingLevel()`; test the progress table at several levels.
-- [ ] 1.2 Pass ceiling and pacing level through `tierWeights()`, `rollTier()` and `rollDrops()`; test Common-only Zone 1, the 4 / 6.4 / 11.2 percent shares and that shares never fall with progress. (depends: 1.1)
-- [ ] 1.3 Wire the saved pity counters, `bossMilestones` and `actVFinaleCleared` into the live simulation; derive the ceiling on load and ignore a stored `maxUnlockedTier`; add the `rarityUnlock` event and `snapshot()` fields; test save, reload and replay. (depends: 1.1)
-- [ ] 1.4 Wire boss first-kill rewards and pity into `src/sim/systems/{combat,loot}.ts`, never above the ceiling after the kill; test first and repeat kills. (depends: 1.2, 1.3)
+- [ ] 1.1 Make `maxEligibleTierForLevel()` the only ceiling: remove the campaign gates from `src/sim/items/rarityPacing.ts` and keep its pity, milestone and save parts; test the level table.
+- [ ] 1.2 Pass the character level (not the enemy level) for the tier through `rollDrops()` and `combat.ts`; test Common-only levels 1 and 2, elites above the player, the 4 / 6.4 / 11.2 percent shares and that shares never fall with level. (depends: 1.1)
+- [ ] 1.3 Wire the saved pity counters and `bossMilestones` into the live simulation; ignore a stored `maxUnlockedTier`; emit `rarityUnlock` when a level-up raises the ceiling; add `snapshot()` fields; test save, reload and replay. (depends: 1.1)
+- [ ] 1.4 Wire boss first-kill rewards and pity into `src/sim/systems/{combat,loot}.ts`, never above the level ceiling; test first, repeat and under-levelled kills. (depends: 1.2, 1.3)
 
 ## 2. Vendor Gating & Escalating Drop Presentation (`src/sim/economy/`, `src/engine/`, `src/game/`)
 
@@ -23,6 +23,6 @@
 
 ## 4. Remaining early sources
 
-- [ ] 4.1 Make bounty rewards, the bounty preview and the boss dossier use `rarityCeiling()` and delete `resolveProgressiveRarityStatus()`; test 200 first boards. (depends: 1.1)
+- [ ] 4.1 Make bounty rewards, the bounty preview and the boss dossier use the level ceiling and delete `resolveProgressiveRarityStatus()`; test 200 first boards. (depends: 1.1)
 - [ ] 4.2 Roll Foundry loot (`loot.ts`, `act2FoundryRoster.ts`) and Outpost II reforging under the ceiling; test a new character in the Foundry and a refused reforge. (depends: 1.2)
 - [ ] 4.3 After the UI polish work lands: give comparison gains and claimed bounties a colour other than Uncommon green; test the scenario and get the owner's sign-off.

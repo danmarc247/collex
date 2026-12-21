@@ -17,9 +17,9 @@ See [proposal.md](./proposal.md) for motivation. `tier.ts` gates by the level it
 ## Goals / Non-Goals
 
 **Goals:**
-- Gate every item source by one ceiling that depends only on campaign progress (tier 6 keeps its own rule).
-- Persist pity counters, `bossMilestones` and `actVFinaleCleared` in `SaveData` (the field exists).
-- Enforce campaign rarity caps inside `restock()` and `gamble()` so Outpost shops never spoil future tiers.
+- Gate every item source by one ceiling that depends only on the character's level.
+- Persist pity counters and `bossMilestones` in `SaveData` (the field exists).
+- Enforce the level ceiling inside `restock()` and `gamble()` so Outpost shops never spoil future tiers.
 - Scale drop beam height/radius/gain, audio stingers, `WorldTextLayer` callouts, and HUD unlock toasts monotonically across Tiers 1–6.
 
 **Non-Goals:**
@@ -29,26 +29,22 @@ See [proposal.md](./proposal.md) for motivation. `tier.ts` gates by the level it
 ## Architecture & Decisions
 
 ### 1. One ceiling and one curve
-- `rarityCeiling(progress)` in `rarityPacing.ts` reads cleared zones and `bossMilestones`: 1, then 2 after `corroded_noir`, 3 after `inst1_capstone`, 4 after `inst2_foundry`, 5 after `inst3_gallery`. Tier 6 keeps its Act V and Stacks rule. It replaces `resolveCampaignCeiling()` and `resolveProgressiveRarityStatus()`.
-- `pacingLevel(progress, characterLevel)` is the lower of the character level and the target level of the furthest unlocked zone (1, 3, 5, then 7, 9, 11, then 13 and so on).
-- `computeDynamicRarityDistribution()` stays the only curve. Callers pass the pacing level and the ceiling; shares above the ceiling go to tier 1.
+- `maxEligibleTierForLevel(characterLevel)` in `dynamicRarityScaling.ts` is the only ceiling. It replaces `resolveCampaignCeiling()`, `tierUnlockMask()` and `resolveProgressiveRarityStatus()`.
+- `computeDynamicRarityDistribution()` stays the only curve. Every caller passes the character's level for the tier. Today `rollDrops()` passes the enemy's level.
 - Item level, and so item power, still follows the enemy. Only the tier changes.
-- **Why progress and not a higher level gate:** level 13 is reached on the first floor, so any level gate low enough to matter later passes there within minutes.
-- **Why cap the level too:** at level 13 the curve gives about 23 % Uncommon. Without the cap, green items would arrive as a flood and not slowly.
-- Foundry loot tables keep their item themes and roll the tier through the same function.
+- Foundry loot tables keep their item themes; a tier above the ceiling is lowered to the ceiling.
 
 ### 2. Deterministic Pity & First-Kill Milestones (`src/sim/traits.ts`, `src/sim/save.ts`, `src/sim/systems/combat.ts`)
 - Add `LootProgress` (or extend `Run` + `SaveSchema` v2→v3 migration) holding:
-  - no stored ceiling: `maxUnlockedTier` is derived from progress on load and starts at `1`
+  - no stored ceiling: a saved `maxUnlockedTier` is ignored, because the level gives it
   - `pityMisses: number` (counts eligible item drops missing the current chase tier)
   - `bossMilestones: Record<BossMilestoneId, boolean>` (`inst1_capstone`, `inst2_foundry`, `inst3_gallery`, `inst4_bleach`, `inst5_finale`)
-  - `actVFinaleCleared: boolean`
-- On boss kill (`combat.ts`), check `bossMilestones[id]`: if false, mark cleared, force minimum tier (`3`, `4`, `5`, `5`, `6`/`5` based on milestone), and emit `{ type: 'rarityUnlock', tier, source }` if `tier > maxUnlockedTier` (the defeated boss raises the derived ceiling).
+- On boss kill (`combat.ts`), check `bossMilestones[id]`: if false, mark cleared and force the lower of the milestone tier (`3`, `4`, `5`, `5`, `6`) and the level ceiling. Emit `{ type: 'rarityUnlock', tier }` when a level-up raises the ceiling.
 - On any eligible item drop (`drops.ts` / `combat.ts`), if rolled tier `< chaseTier` (for the current gate), increment `pityMisses`; once `pityMisses >= PITY_THRESHOLD[chaseTier]`, escalate the drop to `chaseTier` and reset `pityMisses = 0` (also resets on natural hit).
 
 ### 3. Vendor & Gamble Tier Gating (`src/sim/economy/index.ts`, `src/sim/economy/tuning.ts`)
-- Pass `maxUnlockedTier` (and `actVFinaleCleared`, `friction`, `depth`) into `restock()` and `EconomyCtx`.
-- Filter `merchant`, `gaffer`, `supervisor`, and `gamble()` tier candidate lists by `t <= maxUnlockedTier` (and enforce T6 unlock gate in `gamble()`). When `maxUnlockedTier < 3`, `gaffer` and `supervisor` have no stock. `gamble()` gains a Tier 1 weight that is used only while the ceiling is 1.
+- Pass the character's level into `restock()` and `EconomyCtx`.
+- Filter `merchant`, `gaffer`, `supervisor`, and `gamble()` tier candidate lists by the level ceiling. While that ceiling is below 3, `gaffer` and `supervisor` have no stock. `gamble()` gains a Tier 1 weight that is used only while the ceiling is 1.
 - **Alternative**: Hard-locking vendors offline early was rejected because players still benefit from buying/gambling within their earned tier band.
 
 ### 4. Escalating Drop Presentation (`src/game/view/fx/`, `src/engine/audio/`, `src/game/hudSync.ts`, `src/game/hud/`)
@@ -59,6 +55,6 @@ See [proposal.md](./proposal.md) for motivation. `tier.ts` gates by the level it
 ## Risks / Trade-offs
 
 - **Existing rulebook tests assert ungated Level 1 Tier 3–5 drops and Level 1 Tier 3–5 vendor/gamble rolls** (`tests/unit/rulebook/loot-tiers.test.ts`, economy tests) → Mitigation: update those rulebook test expectations in the same implementation commit per `AGENTS.md` and `openspec/` precedence.
-- **Save format extension (`v: 2 -> 3`)** → Mitigation: the field exists already; ignore a stored `maxUnlockedTier` and derive it; keep the defaults (`pityMisses: 0`, empty `bossMilestones`, `actVFinaleCleared: false`) in `src/sim/save.ts`.
+- **Save format extension (`v: 2 -> 3`)** → Mitigation: the field exists already; ignore a stored `maxUnlockedTier`; keep the defaults (`pityMisses: 0`, empty `bossMilestones`, `actVFinaleCleared: false`) in `src/sim/save.ts`.
 - **Fewer upgrades early** may make Zone 1 harder. Common items still grow with level. Check with the autoplay bot and the time-to-kill tests.
 - **Green in the comparison view** belongs to the UI polish session (`src/game/hud/**`); the new colour is a look change and needs the owner's sign-off.

@@ -59,14 +59,14 @@ Affixes SHALL belong to the groups flat (tier 1 and up), plain and conditional (
 - **THEN** the gem is worth round(60 times 0.7) which is 42 and the brick is worth 0
 
 ### Requirement: Tier weights by level, source and Friction
-The tier of a drop SHALL be rolled by weight from the curve in `src/sim/items/dynamicRarityScaling.ts`, under the ceiling and pacing level of the capability `progressive-rarity-pacing`. That capability holds the numbers; this file SHALL NOT repeat them.
+The tier of a drop SHALL be rolled by weight from the curve in `src/sim/items/dynamicRarityScaling.ts`, read at the character's level, under the ceiling of the capability `progressive-rarity-pacing`. That capability holds the numbers; this file SHALL NOT repeat them.
 
 #### Scenario: No tier above the ceiling
 - **WHEN** 10000 drops are rolled at each ceiling from 1 to 5
 - **THEN** none is above the ceiling
 
-#### Scenario: Tier 6 needs Friction
-- **WHEN** 10000 drops are rolled at Friction 0
+#### Scenario: Tier 6 needs level 25
+- **WHEN** 10000 drops are rolled for a level 24 character at Friction 100
 - **THEN** none is tier 6
 
 ### Requirement: Drop tables per enemy kind

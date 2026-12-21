@@ -3,23 +3,20 @@
 ## ADDED Requirements
 
 ### Requirement: One rarity ceiling for every item source
-One function in `src/sim/items` SHALL give the highest tier the player may meet, from campaign progress alone. Enemy drops, boss drops, chests, vendor stock, the Vending Machine, bounty and boss reward previews, reforging and sector-specific loot tables SHALL all obey it. Character level, enemy level, elite rank, Friction and best depth SHALL NOT raise it, except for tier 6 as stated in its own requirement.
+The highest tier the player may meet SHALL depend only on the character's level: Common from 1, Uncommon from 3, Rare from 6, Epic from 12, Legendary from 18, Artifact from 25. Every item source SHALL obey it. Enemy level, elite rank, boss rank, zone, Friction and depth SHALL NOT raise it.
 
-| Campaign progress | Highest tier |
-|---|---|
-| Sector 1 Zone 1 (`corroded_noir`) not cleared | 1 Common |
-| Sector 1 Zone 1 cleared | 2 Uncommon |
-| Sector 1 capstone boss defeated | 3 Rare |
-| Sector 2 capstone boss defeated | 4 Epic |
-| Sector 3 capstone boss defeated | 5 Legendary |
+#### Scenario: Ceiling by character level
+- **WHEN** the ceiling is read at levels 1, 2, 3, 5, 6, 11, 12, 17, 18, 24, 25 and 30
+- **THEN** it is 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6 and 6
 
-#### Scenario: Ceiling follows progress
-- **WHEN** the ceiling is read for each progress row, at levels 1, 13 and 30, elite and not elite
-- **THEN** it equals the row's tier every time
+#### Scenario: Enemy level does not raise the ceiling
+- **GIVEN** a level 1 character
+- **WHEN** 2000 drops are rolled for level 3 elites
+- **THEN** every item is tier 1
 
 #### Scenario: Entering a later sector early gives no better loot
-- **GIVEN** a new character that has cleared no zone
-- **WHEN** it plays in the Foundry
+- **GIVEN** a level 1 character
+- **WHEN** enemies, elites and bosses of the Foundry drop items
 - **THEN** every dropped item is tier 1
 
 #### Scenario: Reforge stops at the ceiling
@@ -27,43 +24,37 @@ One function in `src/sim/items` SHALL give the highest tier the player may meet,
 - **THEN** it is refused, nothing is spent and the item is unchanged
 
 ### Requirement: Common-only opening
-Until Sector 1 Zone 1 is cleared, the game SHALL neither give nor show any item above tier 1. This covers the prologue, Outpost-04 and all floors of Zone 1. Items already owned in an older save SHALL stay as they are.
+At character levels 1 and 2 the game SHALL neither give nor show any item above tier 1. Items already owned in an older save SHALL stay as they are.
 
-#### Scenario: Zone 1 drops are Common
-- **GIVEN** no cleared zone and character levels 1 to 13
+#### Scenario: Early drops are Common
+- **GIVEN** a character of level 1 or 2
 - **WHEN** 2000 drops each are rolled for normal enemies, elites and bosses
 - **THEN** every item is tier 1
 
 #### Scenario: First shop visit is Common
-- **GIVEN** no cleared zone
+- **GIVEN** a level 1 character
 - **WHEN** Merchant-09 is restocked on 200 seeds and the Vending Machine is pulled 200 times
 - **THEN** every item is tier 1
 
 #### Scenario: First bounty board is Common
-- **GIVEN** no cleared zone
+- **GIVEN** a level 1 character
 - **WHEN** the bounty board and the boss dossier are built on 200 seeds
 - **THEN** no reward or text names a tier above 1
 
 #### Scenario: Old saves keep their items
-- **GIVEN** a save without a cleared zone and with a tier 3 item in the bag
+- **GIVEN** a level 1 save with a tier 3 item in the bag
 - **WHEN** it is loaded
 - **THEN** the item is still tier 3
 
 ### Requirement: Slow rise after an unlock
-Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the pacing level: the lower of the character level and the target level of the furthest unlocked zone. A newly unlocked tier SHALL therefore start rare, even for an over-levelled character.
+Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the character's level. Item level and item power SHALL still follow the enemy.
 
 #### Scenario: First Uncommon items are rare
-- **GIVEN** Zone 1 cleared, Zone 2 (target level 3) unlocked and character level 13
-- **WHEN** the shares for a normal enemy are computed
-- **THEN** tier 2 is 4 percent and tier 1 is 96 percent
+- **WHEN** the shares at character level 3 are computed for a normal enemy, an elite and a boss
+- **THEN** tier 2 is 4, 6.4 and 11.2 percent, and tiers 3 to 6 are 0
 
-#### Scenario: Elites and bosses stay modest
-- **GIVEN** the same progress
-- **WHEN** the shares for an elite and a boss are computed
-- **THEN** tier 2 is 6.4 and 11.2 percent, and tiers 3 to 6 are 0
-
-#### Scenario: Shares never fall with progress
-- **WHEN** shares are computed for each zone in campaign order at character level 30
+#### Scenario: Shares never fall with level
+- **WHEN** shares are computed for levels 1 to 30
 - **THEN** the share of tier 1 never rises
 
 ### Requirement: Uncommon green marks only Uncommon items
@@ -73,24 +64,11 @@ On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) th
 - **WHEN** a tier 1 item with better stats is compared with an equipped tier 1 item
 - **THEN** no element uses the `--ui-rarity-uncommon` colour value, and each gain has a plus sign
 
-### Requirement: Sector V and Endless Stacks Tier 6 Gate
-In Sector V and Endless Stacks (Levels 23+), Tier 6 (Unredacted Paradox, cap-breaking affixes) SHALL unlock exclusively after clearing the Act V finale OR in Endless Stacks sectors at high depth or high Entropy with Friction > 0. Before those gates, Tier 6 drop weight SHALL remain zero.
-
-#### Scenario: Tier 6 Unredacted Paradox stays locked before Act V finale or deep Stacks
-- **GIVEN** an Sector V run (`level = 24`, `friction = 60`) with `actVFinaleCleared = false` and `scene !== 'stacks'` (or `stacks` at `depth = 2`, `friction = 20`)
-- **WHEN** `tierWeights` is evaluated
-- **THEN** Tier 6 weight is `0`
-
-#### Scenario: Act V finale clear or high-Entropy deep Stacks unlock Tier 6 cap-breaking items
-- **GIVEN** a run with `level >= 23`, `friction > 0`, and either `actVFinaleCleared = true` OR (`scene = 'stacks'` with `depth >= 5` or `friction >= 50`)
-- **WHEN** `tierWeights` is evaluated and a Tier 6 item is rolled
-- **THEN** Tier 6 weight is `> 0` and generated Tier 6 items contain at least one `paradox: true` affix exceeding normal stat caps
-
 ### Requirement: Deterministic Bad-Luck Pity Protection
 The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold SHALL guarantee the chase tier without Math.random() or wall-clock timers.
 
 #### Scenario: Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop
-- **GIVEN** a deterministic simulation initialized with `seed = 7` in Sector II (`chaseTier = 3`, the current ceiling) with `pity.misses = PITY_THRESHOLD[3] - 1`
+- **GIVEN** a deterministic simulation initialized with `seed = 7` at character level 9 (`chaseTier = 3`, the current ceiling) with `pity.misses = PITY_THRESHOLD[3] - 1`
 - **WHEN** an eligible elite/item drop fails to roll Tier 3 naturally
 - **THEN** the pity protection forces the drop to `tier = 3`
 - **AND** `snapshot().pity.misses` resets to `0`
@@ -101,13 +79,17 @@ The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in
 - **THEN** both simulations produce identical `pity` counters and identical drop tiers
 
 ### Requirement: Boss First-Kill Guaranteed Tier Milestone
-The simulation SHALL persist per-boss first-kill milestone flags in ECS state and SaveData. Defeating each Sector Capstone or Boss for the first time SHALL guarantee at least its signature unlocked tier drop and emit a rarity discovery event; repeat kills SHALL use normal boss weights and pity.
+The simulation SHALL persist per-boss first-kill flags. The first kill of each capstone boss SHALL guarantee one item of its milestone tier (3, 4, 5, 5 and 6 for Sectors 1 to 5) or of the current ceiling, whichever is lower. Repeat kills SHALL use normal boss weights and pity.
 
-#### Scenario: First kill of an sector boss guarantees its milestone rarity tier
-- **GIVEN** a fresh run where `foundry_capstone` has not yet been defeated
-- **WHEN** the Foundry Capstone Boss is killed for the first time
-- **THEN** its dropped loot includes at least one item of `tier >= 4` (Auteur Relic)
-- **AND** `sim.events` emits a `rarityUnlock` event for Tier 4 and `bossMilestones` marks `foundry_capstone` cleared
+#### Scenario: First kill of a sector boss guarantees its milestone tier
+- **GIVEN** a level 12 character that has not defeated the Foundry capstone boss
+- **WHEN** that boss dies
+- **THEN** its loot has at least one tier 4 item, and its first-kill flag is set
+
+#### Scenario: First kill below the level gate
+- **GIVEN** a level 5 character
+- **WHEN** the Sector 1 capstone boss dies for the first time
+- **THEN** its loot has at least one tier 2 item and none above tier 2
 
 #### Scenario: Subsequent kills of the same boss use normal boss drop weights and pity
 - **GIVEN** a run where `foundry_capstone` is already marked cleared in `bossMilestones`
