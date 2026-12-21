@@ -10,6 +10,7 @@ import {
   createEmptyRoster,
   getActiveRosterSlotIndex,
   isSlotFreshlyCreated,
+  loadRoster,
   MAX_CHARACTER_SLOTS,
   markSlotFreshlyCreated,
   markSlotHasSave,
@@ -203,6 +204,9 @@ export function saveKeyForSlot(slotIndex: number | null): string {
   return `collex:save:slot:${slotIndex}`;
 }
 
+const storyKeyForSlot = (slotIndex: number | null) =>
+  slotIndex === null ? STORY_KEY : `collex:story:slot:${slotIndex}`;
+
 /** Loads the raw save stored for a specific operative slot (0..5). Freshly created slots always return undefined. */
 export async function loadRawSaveForSlot(
   slotIndex: number,
@@ -289,20 +293,40 @@ export async function storeSave(save: unknown, rosterStorage?: RosterStorageLike
   await quiet(() => set(SAVE_KEY, save), undefined);
 }
 
-const storyKeyForSlot = (slotIndex: number | null) =>
-  slotIndex === null ? STORY_KEY : `collex:story:slot:${slotIndex}`;
+/** Stored for a character that has not reached any story yet, so it gets nobody else's. */
+export const NEW_STORY = 'new';
+
+/** Slots created from this moment on never used the story that all slots once shared. */
+const OWN_STORY_SINCE = Date.parse('2026-12-21T22:00:00Z');
+
+/**
+ * For a few hours on 21 Dec 2026 an autosave could replace a slot's story with ''. The story from before
+ * is still under the shared key: give it back, unless the character was created after the shared key.
+ */
+async function ownsSharedStory(
+  slotIndex: number,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<boolean> {
+  const createdAt = Date.parse(loadRoster(rosterStorage).slots[slotIndex]?.lastPlayedAt ?? '');
+  if (createdAt < OWN_STORY_SINCE) return true;
+  if (slotIndex !== 0) return false;
+  // The save from before the roster was moved to slot 1 that day; its character carries on its counters.
+  const before = parseSave(await quiet<unknown>(() => get(SAVE_KEY), undefined))?.run;
+  const now = parseSave(await quiet<unknown>(() => get(saveKeyForSlot(0)), undefined))?.run;
+  return before !== undefined && now !== undefined && before.kills > 0 && now.kills >= before.kills;
+}
 
 /** Story progress of the active character. A new character has none; older slots shared one story. */
 export const loadStory = async (rosterStorage?: RosterStorageLike | null): Promise<string | null> => {
   const slot = getActiveRosterSlotIndex(rosterStorage);
   if (slot !== null && isSlotFreshlyCreated(slot, rosterStorage)) return null;
-  const own = await quiet<unknown>(() => get(storyKeyForSlot(slot)), undefined);
-  const raw =
-    own === undefined && slot !== null ? await quiet<unknown>(() => get(STORY_KEY), undefined) : own;
-  return typeof raw === 'string' && raw !== '' ? raw : null;
+  let raw = await quiet<unknown>(() => get(storyKeyForSlot(slot)), undefined);
+  if (slot !== null && (raw === undefined || (raw === '' && (await ownsSharedStory(slot, rosterStorage))))) {
+    raw = await quiet<unknown>(() => get(STORY_KEY), undefined);
+  }
+  return typeof raw === 'string' && raw !== '' && raw !== NEW_STORY ? raw : null;
 };
 
-/** Stores the story of one slot. An empty state is stored too: it marks a character without progress. */
 export const storeStory = (state: string, slotIndex: number | null = null) =>
   quiet(() => set(storyKeyForSlot(slotIndex), state), undefined);
 
