@@ -142,7 +142,8 @@ function readSector5ProgressFromSim(sim: Sim): Sector5ProgressState | undefined 
 function writeSector5ProgressToSim(sim: Sim, progress: Sector5ProgressState): void {
   const s = sim as SimWithSector5Progress;
   s.sector5Progress = progress;
-  s.finaleBossDefeated = progress.finaleBossDefeated;
+  // Progress of a Zone never takes back a finale that was won.
+  s.finaleBossDefeated = s.finaleBossDefeated === true || progress.finaleBossDefeated;
 }
 
 function buildSector5HudSummary(sim: Sim): SectorHudSummary {
@@ -204,6 +205,7 @@ export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector5')?.(sim);
+    getSectorStepHandler('sector5:zones')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector5HudSummary(sim);

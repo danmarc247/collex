@@ -8,6 +8,7 @@ import {
   type ZoneProgress,
 } from '../../systems/sectorProgress';
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 export const SECTOR4_ZONE_IDS = ['white_void', 'schematic_vellum', 'frost_monolith'] as const;
 export type Sector4ZoneId = (typeof SECTOR4_ZONE_IDS)[number];
@@ -181,8 +182,8 @@ export const sector4Adapter: SectorModule<Sector4ProgressState> = {
   writeToSim(sim: Sim, progress: Sector4ProgressState): void {
     writeSector4ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 4 step hook is wired during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector4')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector4HudSummary(sim);

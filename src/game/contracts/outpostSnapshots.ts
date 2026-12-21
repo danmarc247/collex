@@ -45,7 +45,7 @@ import {
   type Sector1WingIndex,
 } from '../../sim/systems/hubBounties';
 import { Clock, Inventory, Run, VendorStock } from '../../sim/traits';
-import { isGalleryZoneId } from '../../sim/zones/galleryArena';
+import { isFoundryGround } from '../../sim/zones/foundryGround';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
@@ -245,7 +245,7 @@ export const OUTPOST_02_OPERATOR_DIRECTORY: readonly Outpost2OperatorDescriptor[
  */
 export function buildSector2HazardSnapshot(sim: Sim): Sector2HazardHudStateContract | null {
   const run = sim.world.get(Run);
-  const onFoundryGround = run?.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId);
+  const onFoundryGround = run !== undefined && isFoundryGround(run.scene, sim.level.tilesetId);
   const inSector2 = onFoundryGround || (run?.scene === 'hub' && run?.depth === 1);
   if (!inSector2) return null;
   const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');

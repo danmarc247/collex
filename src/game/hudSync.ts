@@ -77,7 +77,7 @@ import {
   VendorStock,
 } from '../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../sim/tuning';
-import { isGalleryZoneId } from '../sim/zones/galleryArena';
+import { isFoundryGround } from '../sim/zones/foundryGround';
 import type { CameraRig } from './camera';
 import {
   buildHubBountiesSnapshot,
@@ -1412,7 +1412,7 @@ export function createHudSync(
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;
       const rawSector2 =
-        (run.scene === 'foundry' && !isGalleryZoneId(sim.level.tilesetId)) ||
+        isFoundryGround(run.scene, sim.level.tilesetId) ||
         (run.scene === 'hub' && run.depth === 1)
           ? (getSectorOps<Sector2ProgressionOps>('sector2')?.getAct2HazardHudState(sim) ?? null)
           : null;

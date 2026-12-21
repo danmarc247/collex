@@ -17,6 +17,7 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import {
@@ -32,7 +33,9 @@ import {
   authorizeSector1KrollTransit,
   completeSector1PreExitBriefing,
   completeSector2PreExitBriefing,
+  completeSector3PreExitBriefing,
   getSector1Progress,
+  signOutpost5,
   signSector1TelemetrySeal,
 } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
@@ -349,6 +352,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       changed = signSector1TelemetrySeal(sim).changed || changed;
     } else if (beatId === 'hub2_gate_all_zones_clear') {
       changed = completeSector2PreExitBriefing(sim).changed || changed;
+    } else if (beatId === 'hub3_gate_all_zones_clear') {
+      changed = completeSector3PreExitBriefing(sim).changed || changed;
+    } else if (beatId === 'hub4_gate_all_zones_clear') {
+      changed = signOutpost5(sim) || changed;
     }
     const progress = getSector1Progress(sim);
     if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
@@ -462,6 +469,19 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const gateBeat =
+      station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
+    if (gateBeat) {
+      seenBeatIds.add(gateBeat.id);
+      applyBeatSimSideEffects(gateBeat.id);
+      greetWithKnot(station, gateBeat.inkKnot);
+      pendingFallback = hasConversation()
+        ? { station, activity: 'warp_gate', fromShortcut: openedByShortcut }
+        : null;
+      if (pendingFallback) deps.onPlayAudio?.('open');
+      else openStationPanel(station, openedByShortcut);
+      return;
+    }
     const handlesRouter =
       isHubActive() &&
       (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));

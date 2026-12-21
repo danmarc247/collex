@@ -64,11 +64,12 @@ import {
   VendorStock,
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
-import { isGalleryZoneId } from '../zones/galleryArena';
+import { isFoundryGround } from '../zones/foundryGround';
 import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
+import { lateFloorPlan, setLateSectorRun } from './lateSectorRun';
 import {
   advancePrologue,
   createPrologueState,
@@ -899,6 +900,8 @@ export function enterLevel(
     s3.bossEntity = null;
     s3.lastDescentEvents = [];
   }
+  const late = lateFloorPlan(sim);
+  if (!late) setLateSectorRun(sim, null);
 
   const r = run(world);
   if (scene === 'hub' && depth > r.outpost) {
@@ -941,20 +944,21 @@ export function enterLevel(
   sim.p.dodgeBufferSteps = 0;
 
   spawnProps(sim);
-  const transitioningZone = s1.transitioningSector1 || s2.transitioningSector2 || s3.transitioningSector3;
+  const transitioningZone =
+    s1.transitioningSector1 || s2.transitioningSector2 || s3.transitioningSector3 || late !== null;
   const profile = s1.transitioningSector1
     ? s1.pendingDifficultyProfile
     : s2.transitioningSector2
       ? s2.pendingDifficultyProfile
       : s3.transitioningSector3
         ? s3.pendingDifficultyProfile
-        : null;
+        : (late?.profile ?? null);
   const rawLevel =
     s2.transitioningSector2 && s2.pendingZoneLevel !== null
       ? s2.pendingZoneLevel
       : s3.transitioningSector3 && s3.pendingZoneLevel !== null
         ? s3.pendingZoneLevel
-        : sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0);
+        : (late?.level ?? sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0));
   const level = getCampaignZoneEffectiveLevel(sim, rawLevel);
   const FOUNDRY_ZONES: readonly Sector2ZoneIdContract[] = [
     'sodium_lightbox',
@@ -962,8 +966,7 @@ export function enterLevel(
     'amber_dew',
   ];
   let resolvedFoundryZone: Sector2ZoneIdContract | null = null;
-  // Gallery zones are built on the foundry layout but are not Sector II ground.
-  if (scene === 'foundry' && !isGalleryZoneId(built.tilesetId)) {
+  if (isFoundryGround(scene, built.tilesetId)) {
     const rawZone = s2.pendingZoneId ?? built.zoneId ?? built.tilesetId;
     resolvedFoundryZone =
       rawZone === 'sodium_lightbox' || rawZone === 'ferrofluid_forge' || rawZone === 'amber_dew'

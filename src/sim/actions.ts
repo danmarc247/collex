@@ -90,8 +90,23 @@ export type Command =
       zoneId: 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
       floorIndex?: number;
     }
+  /** Deploy into a Zone of Sectors III to V from the gate of its own outpost; locked Zones are refused. */
+  | { type: 'deploy_zone'; zoneId: string }
+  /** Enter the finale from the gate of Outpost V. Carries what only the story knows; the gate checks it. */
+  | {
+      type: 'deploy_finale';
+      chapter15Told: boolean;
+      knowledge: number;
+      chapterTold?: boolean;
+      sovereignRisen?: boolean;
+      /** An ending was reached, a refusal included. */
+      freeRoam?: boolean;
+    }
   /** Travel directly between unlocked Outpost hubs. */
-  | { type: 'travel_hub'; hubId: 'projection_sanctuary' | 'hub_foundry' | 'hub_gallery' }
+  | {
+      type: 'travel_hub';
+      hubId: 'projection_sanctuary' | 'hub_foundry' | 'hub_gallery' | 'hub_bleach' | 'hub_collapse';
+    }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };

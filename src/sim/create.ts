@@ -35,6 +35,7 @@ import {
   hubSector,
   legacyOutpost,
   levelSeed,
+  recordFinaleBossDefeated,
   refreshStats,
   restockLevel,
   resumePrologue,
@@ -178,6 +179,7 @@ export function createSim(opts: SimOptions): Sim {
     }
   }
   if (save) {
+    if (save.finaleBossDefeated) recordFinaleBossDefeated(sim);
     const s1 = ensureSector1State(sim);
     s1.unlockedLoreIds = [...(save.unlockedLoreIds ?? [])];
     s1.seenBeatIds = [...(save.seenBeatIds ?? [])];
