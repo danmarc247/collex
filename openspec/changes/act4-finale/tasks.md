@@ -7,7 +7,7 @@
 ## 2. Phases
 
 - [x] 2.1 `src/sim/systems/finale.ts`: phase machine (Address, Pivot, Ensemble, Sovereign, Silence, Ending) driven by tick, player actions and story flags passed in as plain values; no ink import in the sim
-- [x] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/systems/finaleRuntime.ts`
+- [x] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/systems/finaleTuning.ts`
 - [x] 2.3 Silence trigger: 480 steps without an attack while allowed (`src/sim/systems/finale.ts`), fed from the running game, which holds the enemies (`src/sim/systems/finaleRuntime.ts`)
 - [x] 2.4 Hand over from the Ensemble to the final boss of `sector5-enemies-and-finale-boss` and from its core countdown to the ending; test both endings (depends on tasks 2.1 and 2.3 of that change)
 - [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`)

@@ -5,33 +5,11 @@
  * plays the returned cues. A cue names a moment, not a text; `src/game/story/finaleCues.ts` maps it to ink.
  */
 import { FINALE_CUES, type FinaleCue } from '../../shared/worldVocab';
-
-export const FINALE = {
-  addressDistance: 10,
-  addressLatestStep: 300,
-  operatives: 12,
-  /** Steps without an attack until Silence starts. */
-  silenceAfterSteps: 480,
-  /** Steps without an attack until the refusal notice shows. */
-  noticeAfterSteps: 180,
-  /** Steps of Silence until the last words. Until then an attack ends it. */
-  lastWordsStep: 480,
-  /** How long the core stays open: attack or stand still. */
-  coreSteps: 300,
-  /** A swing already under way when the core opens is not an answer. */
-  coreIgnoreAttackSteps: 60,
-  ringsBelow: 0.75,
-  foldAt: 0.4,
-  playerHurtBelow: 0.3,
-  stillLineSteps: [180, 330] as readonly number[],
-  gateLevel: 30,
-  gateKnowledge: 90,
-} as const;
+import { FINALE, FINALE_GATE_ZONES } from './finaleTuning';
 
 const STEPS_PER_SECOND = 60;
 
-const GATE_ZONES = ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'] as const;
-export type FinaleGateCondition = (typeof GATE_ZONES)[number] | 'level' | 'chapter15' | 'knowledge';
+export type FinaleGateCondition = (typeof FINALE_GATE_ZONES)[number] | 'level' | 'chapter15' | 'knowledge';
 
 export interface FinaleGateInput {
   /** An ending was reached, so the campaign is over. */
@@ -47,7 +25,7 @@ export interface FinaleGateInput {
 /** What the gate from Outpost V to `wet_room_finale` still asks for, in display order. Empty means open. */
 export function finaleGateMissing(v: FinaleGateInput): FinaleGateCondition[] {
   if (v.freeRoam) return [];
-  const missing: FinaleGateCondition[] = GATE_ZONES.filter((id) => !v.zonesCleared.includes(id));
+  const missing: FinaleGateCondition[] = FINALE_GATE_ZONES.filter((id) => !v.zonesCleared.includes(id));
   if (v.level < FINALE.gateLevel) missing.push('level');
   if (!v.chapter15Told) missing.push('chapter15');
   if (v.knowledge < FINALE.gateKnowledge) missing.push('knowledge');

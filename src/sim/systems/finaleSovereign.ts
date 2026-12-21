@@ -1,0 +1,224 @@
+/**
+ * The Pale Sovereign's own attacks in the finale: a shockwave below 75 percent health and a sweeping laser
+ * below 40 percent. Its body and melee are those of the `understudy`. The attacks are shown through the
+ * boss telegraphs the view already draws.
+ */
+import type { Entity } from 'koota';
+import type { BossAttackInstance } from '../ai/bossChoreography';
+import {
+  ACT5_FINALE_ATTACK_SPECS,
+  ACT5_FINALE_BOSS_SPEC,
+  type Act5FinaleBossPhase,
+  type Act5ResonanceShockwaveRing,
+  type Act5SweepingLaserState,
+  createAct5ResonanceShockwave,
+  createAct5SweepingLaser,
+  resolveAct5FinaleBossPhase,
+  stepAct5ResonanceShockwave,
+  stepAct5SweepingLaser,
+} from '../enemies/act5CollapseRoster';
+import { Body, Enemy, Health, Player, Position } from '../traits';
+import { type LiveBossChoreographyState, registerLiveBoss } from './bossChoreography';
+import { enemyDamage, hurtPlayer } from './combat';
+import { FINALE_ARENA } from './finaleTuning';
+import { emit, must, type SimInternal } from './internal';
+
+interface SpecialAttack {
+  readonly kind: 'ring' | 'laser';
+  /** Steps of warning left; 0 while it runs. */
+  windup: number;
+  ring: Act5ResonanceShockwaveRing | null;
+  laser: Act5SweepingLaserState | null;
+  /** One attack hits once. */
+  struck: boolean;
+}
+
+export interface SovereignAttacks {
+  special: SpecialAttack | null;
+  rest: number;
+  /** Special attacks so far: every second one in the folded room is a laser. */
+  specials: number;
+  phase: Act5FinaleBossPhase;
+  telegraphIndex: number;
+}
+
+export function createSovereignAttacks(): SovereignAttacks {
+  return { special: null, rest: FINALE_ARENA.specialRestSteps, specials: 0, phase: 0, telegraphIndex: 0 };
+}
+
+/** Drops the running attack and its warning, for example when the core opens. */
+export function stopSovereignAttacks(sim: SimInternal, st: SovereignAttacks, boss: Entity): void {
+  st.special = null;
+  registerLiveBoss(sim, boss).activeAttackTelegraph = null;
+}
+
+function publish(
+  st: SovereignAttacks,
+  live: LiveBossChoreographyState,
+  attack: Pick<BossAttackInstance, 'pattern' | 'shape' | 'originX' | 'originZ' | 'angle' | 'rangeMeters'> &
+    Partial<BossAttackInstance>,
+  progress: number,
+): void {
+  live.activeAttackTelegraph = {
+    kind: 'boss_attack',
+    entity: live.entity as number,
+    zoneId: live.zoneId,
+    phase: live.phase,
+    progress,
+    active: true,
+    attack: {
+      attackIndex: ++st.telegraphIndex,
+      phase: live.phase,
+      callout: '',
+      targetX: attack.originX,
+      targetZ: attack.originZ,
+      windupTicks: 0,
+      activeTicks: 0,
+      recoveryTicks: 0,
+      arcRad: Math.PI * 2,
+      innerRadiusMeters: 0,
+      widthMeters: 1,
+      subCount: 1,
+      damageMultiplier: 1,
+      knockbackMeters: 0,
+      segments: [],
+      ...attack,
+    },
+  };
+}
+
+const RING = ACT5_FINALE_ATTACK_SPECS.resonance_shockwave_ring;
+const LASER = ACT5_FINALE_ATTACK_SPECS.dimensional_fold_laser_sweep;
+
+/** Shockwave and laser of the Pale Sovereign. Returns true in the step a shockwave leaves it. */
+export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, boss: Entity): boolean {
+  const live = registerLiveBoss(sim, boss);
+  const h = must(boss.get(Health));
+  const at = must(boss.get(Position));
+  const phase = resolveAct5FinaleBossPhase(h.hp, h.max);
+  const spec = ACT5_FINALE_BOSS_SPEC.phases[phase];
+  if (phase > st.phase) {
+    st.phase = phase;
+    st.special = null;
+    st.rest = spec.invulnerabilityStepsOnEntry;
+    live.invulnTicks = spec.invulnerabilityStepsOnEntry;
+  } else if (live.invulnTicks > 0) live.invulnTicks--;
+  live.activeAttackTelegraph = null;
+  if (phase === 0) return false;
+
+  if (!st.special) {
+    if (st.rest-- > 0) return false;
+    const kind = phase === 2 && st.specials % 2 === 0 ? 'laser' : 'ring';
+    st.specials++;
+    const windup = Math.round((kind === 'laser' ? LASER : RING).windupSteps * spec.cadenceMultiplier);
+    st.special = { kind, windup, ring: null, laser: null, struck: false };
+  }
+
+  const special = st.special;
+  const pe = sim.player;
+  if (!pe) return false;
+  const pos = must(pe.get(Position));
+  const P = must(pe.get(Player));
+  const player = { x: pos.x, y: pos.z, radius: must(pe.get(Body)).radius, jumping: P.state === 'dodge' };
+  const damage =
+    enemyDamage('understudy', must(boss.get(Enemy)).level, false) *
+    spec.damageMultiplier *
+    (special.kind === 'laser' ? LASER : RING).damageMult;
+  let released = false;
+  let hit = false;
+
+  if (special.kind === 'ring') {
+    if (!special.ring) {
+      const total = Math.round(RING.windupSteps * spec.cadenceMultiplier);
+      publish(
+        st,
+        live,
+        {
+          pattern: 'halo_charge',
+          shape: 'halo_ring',
+          originX: at.x,
+          originZ: at.z,
+          angle: 0,
+          rangeMeters: FINALE_ARENA.ringWarningRadius,
+        },
+        1 - special.windup / total,
+      );
+      if (special.windup-- > 0) return false;
+      special.ring = createAct5ResonanceShockwave(at.x, at.z, phase);
+      released = true;
+      emit(sim, {
+        type: 'boss',
+        action: 'attack',
+        kind: 'pale_sovereign',
+        phase: live.phase,
+        x: at.x,
+        z: at.z,
+      });
+    }
+    const res = stepAct5ResonanceShockwave(special.ring, player);
+    special.ring = res.ring;
+    hit = res.hitPlayer;
+    if (!res.ring.active) st.special = null;
+    else {
+      const half = res.ring.thicknessMeters / 2;
+      publish(
+        st,
+        live,
+        {
+          pattern: 'halo_charge',
+          shape: 'halo_ring',
+          originX: res.ring.originX,
+          originZ: res.ring.originY,
+          angle: 0,
+          rangeMeters: res.ring.currentRadiusMeters + half,
+          innerRadiusMeters: Math.max(0, res.ring.currentRadiusMeters - half),
+          subCount: 2,
+        },
+        1,
+      );
+    }
+  } else {
+    if (!special.laser) {
+      // It starts beside the player and sweeps toward them, so there is time to see it come.
+      const toPlayer = Math.atan2(pos.z - at.z, pos.x - at.x);
+      special.laser = createAct5SweepingLaser(at.x, at.z, toPlayer - LASER.arcRad / 2, phase);
+    }
+    const beam = (laser: Act5SweepingLaserState, progress: number) => {
+      const dx = Math.cos(laser.angleRad);
+      const dz = Math.sin(laser.angleRad);
+      // Two opposite beams are one line through the Sovereign.
+      publish(
+        st,
+        live,
+        {
+          pattern: 'piercing_lance',
+          shape: 'beam',
+          originX: laser.originX - dx * laser.rangeMeters,
+          originZ: laser.originY - dz * laser.rangeMeters,
+          angle: Math.atan2(dx, dz),
+          rangeMeters: laser.rangeMeters * 2,
+          widthMeters: laser.beamWidthMeters,
+        },
+        progress,
+      );
+    };
+    if (special.windup > 0) {
+      const total = Math.round(LASER.windupSteps * spec.cadenceMultiplier);
+      special.windup--;
+      beam(special.laser, 1 - special.windup / total);
+      return false;
+    }
+    const res = stepAct5SweepingLaser(special.laser, player);
+    special.laser = res.laser;
+    hit = res.hitPlayer;
+    if (res.laser.remainingSteps <= 0) st.special = null;
+    else beam(res.laser, 1);
+  }
+
+  if (hit && !special.struck) {
+    const knockback = (special.kind === 'laser' ? LASER : RING).knockbackMeters;
+    if (hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss)) special.struck = true;
+  }
+  if (!st.special) st.rest = Math.round(FINALE_ARENA.specialRestSteps * spec.cadenceMultiplier);
+  return released;
+}
