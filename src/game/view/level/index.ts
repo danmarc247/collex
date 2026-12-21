@@ -86,7 +86,7 @@ import { createProps, type PropOverride, type PropsPart } from './props/propsVie
 import { propSpecsFor } from './props/tilesetProps';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { createPortalVortex } from './stations/portalVortex';
-import { createStations, type StationsPart } from './stations/stationsView';
+import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
 import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
@@ -451,6 +451,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const build = async () => {
     const ids = neededSets(level, tileset);
     const landmarkPromise = tier.detail ? createLandmarkAnchor(level, tileset) : Promise.resolve(null);
+    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
+    // Prop and station models download beside the surfaces, not after them.
+    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
+    const pendingProps = Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
+    prefetchStationAssets(level);
     const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
     if (disposed) {
       void landmarkPromise.then((part) => part?.dispose());
@@ -473,12 +478,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
       uniforms,
     );
-    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
-    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
-    const [loadedProps, resolvedLandmark] = await Promise.all([
-      Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h))),
-      landmarkPromise,
-    ]);
+    const [loadedProps, resolvedLandmark] = await Promise.all([pendingProps, landmarkPromise]);
     if (disposed) {
       resolvedLandmark?.dispose();
       return;
