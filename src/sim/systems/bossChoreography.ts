@@ -230,6 +230,8 @@ export interface LiveBossAttackTelegraph {
 }
 
 export interface LiveBossChoreographyState {
+  /** See `RegisterLiveBossOptions.external`. */
+  external?: boolean;
   readonly entity: Entity;
   sector: 1 | 2;
   zoneId: Sector1ZoneBossId;
@@ -290,6 +292,8 @@ export interface RegisterLiveBossOptions {
   readonly isCapstone?: boolean;
   readonly seed?: number;
   readonly initialCooldownTicks?: number;
+  /** Phases and attacks are run by another system (the finale); this module only stores and shows them. */
+  readonly external?: boolean;
 }
 
 const COBALT_LEVIATHAN_SHOCKWAVE_RADIUS_M = 9.0;
@@ -444,6 +448,7 @@ export function registerLiveBoss(
     activePhaseShiftRing: null,
     activeAttackTelegraph: null,
   };
+  if (opts.external) created.external = true;
   store.bosses.set(entity, created);
   return created;
 }
@@ -533,6 +538,7 @@ export function onBossDamaged(
   if (newHp <= 0 || maxHp <= 0) return null;
 
   const state = registerLiveBoss(sim, entity);
+  if (state.external) return null;
   const hpRatio = Math.max(0, Math.min(1, newHp / maxHp));
   const targetPhase = resolveBossPhaseFromRatio(hpRatio);
 
@@ -817,6 +823,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
     if (h.hp <= 0) continue;
 
     const state = registerLiveBoss(sim, e);
+    if (state.external) continue;
     const pos = must(e.get(Position));
 
     if (state.invulnTicks > 0) {

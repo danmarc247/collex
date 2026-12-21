@@ -8,6 +8,7 @@ import {
   type ZoneProgress,
 } from '../../systems/sectorProgress';
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 export const SECTOR5_ZONE_IDS = [
   'splintered_web',
@@ -201,8 +202,8 @@ export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   writeToSim(sim: Sim, progress: Sector5ProgressState): void {
     writeSector5ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 5 step hook is wired during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector5')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector5HudSummary(sim);

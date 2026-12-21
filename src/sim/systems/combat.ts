@@ -58,6 +58,7 @@ import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
+import { opensCore, splatScale } from './finaleHold';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
@@ -611,6 +612,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   }
 
   h.hp -= hpDamage;
+  if (h.hp <= 0 && opensCore(sim.world, e)) h.hp = 1;
   e.set(Health, h);
   const killed = h.hp <= 0;
   if (isPrimaryHit) {
@@ -1084,7 +1086,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const rng = sim.rng.combat;
   const radius =
     (PAINT_RULES.killRadiusMin + rng.next() * (PAINT_RULES.killRadiusMax - PAINT_RULES.killRadiusMin)) *
-    (1 + (sim.p.stats.splatterPct ?? 0) / 100);
+    (1 + (sim.p.stats.splatterPct ?? 0) / 100) *
+    splatScale(sim.level);
   splatBlob(sim, pos.x, pos.z, radius, killPaint(sim, crit), rng.range(0, Math.PI * 2));
   if (crit && sim.p.effects.has('cut_to_black') && paintCell(sim, pos.x, pos.z, Paint.VOID)) {
     emit(sim, { type: 'splat', x: pos.x, z: pos.z, radius: 0.5, paint: Paint.VOID, angle: 0, streak: 0 });
