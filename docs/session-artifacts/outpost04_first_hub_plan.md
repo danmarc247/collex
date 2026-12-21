@@ -108,7 +108,7 @@ Wire grounded progression panels + progression reactivity (**Decision #4**):
 1. **Automated Unit & Browser Verification:**
    - `tests/unit/npc/hubInteractionRouter.test.ts` — verifies unread Ink dialogue → exhausted auto-handoff to station activity → fresh `!` beacon re-activation after clearing a Zone.
    - `tests/unit/hud/hubShortcuts.test.ts` — verifies pluggable shortcut dispatch, overlay mutual exclusion, and combat-sector lock.
-   - `tests/browser/outpost04Hub.browser.test.ts` — Chromium WebGL 2 test verifying `drawCalls <= 120`, zero console errors, Proving Bay dummy hits + live DPS readout, Hologram node lighting on Zone clear, and seamless NPC dialogue → shop handoff.
+   - `tests/browser/outpost04Hub.browser.test.ts` — Chromium WebGL 2 test verifying `drawCalls <= 300`, zero console errors, Proving Bay dummy hits + live DPS readout, Hologram node lighting on Zone clear, and seamless NPC dialogue → shop handoff.
 2. **Visual Evidence Gallery (Playwright Screenshots in Chat):**
    - Capture and present live screenshots of:
      1. Central Rotunda with 3D Sector 01 Hologram + color-coded conduits + `!` operator beacons

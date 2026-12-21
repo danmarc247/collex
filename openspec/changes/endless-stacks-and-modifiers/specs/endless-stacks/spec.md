@@ -27,9 +27,9 @@ The game session and meta store SHALL track, update, and persist `bestDepth` tel
 - **Then** the meta store updates `bestDepth` to `8` and persists it correctly
 
 ### Requirement: Tier 6 Unredacted Paradox Drop Curves
-Endless depth clears at depth thresholds SHALL use Tier 6 Unredacted Paradox drop curves to determine loot and reward rarity distributions.
+Endless depth clears at depth thresholds SHALL use Tier 6 Unredacted Paradox drop curves to determine loot and reward rarity distributions. Depth SHALL NOT unlock a tier: Tier 6 needs character level 25 at any depth.
 
 #### Scenario: Reaching high depth triggers Tier 6 Paradox drop generation
-- **Given** an endless run reaching depth `10`
+- **Given** a character of level 25 or higher in an endless run reaching depth `10`
 - **When** the sector rewards are rolled
 - **Then** drop curves use Tier 6 Unredacted Paradox probabilities to generate high-tier rewards deterministically

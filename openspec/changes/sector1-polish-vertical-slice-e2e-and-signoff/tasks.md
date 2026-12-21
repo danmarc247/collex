@@ -5,7 +5,7 @@
 - [ ] 1.2 Implement performance benchmark suite in test hooks (`window.__game.bench(60)`)
   - Test: Unit test verifying `frameMs.p95 <= 16.6 ms` and `simStepMs < 4 ms` under heavy combat load.
 - [ ] 1.3 Add draw call monitoring and point light stability assertions in renderer loop
-  - Test: Integration test confirming draw calls stay `<= 120` and light count remains stable during resolution scaling.
+  - Test: Integration test confirming draw calls stay `<= 300` and light count remains stable during resolution scaling.
 - [ ] 1.4 Implement luminance and exposure measurement utility for reference screenshots
   - Test: Automated image analysis test confirming mean luminance within `90–160 / 255` with minimal clipping/crushing.
 - [ ] 1.5 Implement computed font size floor verification across all seven HUD overlays

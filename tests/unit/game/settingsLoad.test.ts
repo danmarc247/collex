@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { loadSettings, loadStory, storeStory, UI_OPTIONS_STORAGE_KEY } from '../../../src/game/storage';
+
+const db = vi.hoisted(() => ({ data: new Map<string, unknown>(), broken: false }));
+
+vi.mock('idb-keyval', () => ({
+  get: async (k: string) => {
+    if (db.broken) throw new Error('blocked');
+    return db.data.get(k);
+  },
+  set: async (k: string, v: unknown) => {
+    if (db.broken) throw new Error('blocked');
+    db.data.set(k, v);
+  },
+  del: async () => {},
+  keys: async () => [...db.data.keys()],
+}));
+
+const local = (text: string | null) =>
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => (k === UI_OPTIONS_STORAGE_KEY ? text : null),
+    setItem: () => {},
+  });
+
+afterEach(() => {
+  db.data.clear();
+  db.broken = false;
+  vi.unstubAllGlobals();
+});
+
+describe('loadSettings source order', () => {
+  test('localStorage wins over the legacy IndexedDB record', async () => {
+    db.data.set('collex.settings.v1', { master: 0.2 });
+    local(JSON.stringify({ master: 0.7 }));
+    expect((await loadSettings()).master).toBe(0.7);
+  });
+
+  test('corrupt localStorage falls back to the legacy record', async () => {
+    db.data.set('collex.settings.v1', { master: 0.2 });
+    local('{not json');
+    expect((await loadSettings()).master).toBe(0.2);
+  });
+
+  test('blocked storage gives defaults that respect the OS reduced-motion preference', async () => {
+    db.broken = true;
+    local(null);
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+    expect((await loadSettings()).reducedMotion).toBe(true);
+  });
+});
+
+describe('story save', () => {
+  test('round trips a string and rejects any other stored value', async () => {
+    await storeStory('state-1');
+    expect(await loadStory()).toBe('state-1');
+    db.data.set('collex.story.v1', { not: 'a string' });
+    expect(await loadStory()).toBeNull();
+  });
+
+  test('blocked storage never throws', async () => {
+    db.broken = true;
+    await expect(storeStory('x')).resolves.toBeUndefined();
+    expect(await loadStory()).toBeNull();
+  });
+});

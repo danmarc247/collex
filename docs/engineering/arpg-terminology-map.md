@@ -26,6 +26,8 @@
 
 ## 2. Item Rarity Tiers (6-Tier Character-Level Scaling)
 
+Tiers unlock by character level, not by campaign progress (owner, 21 Dec 2026): Common 1, Uncommon 3, Rare 6, Epic 12, Legendary 18, Artifact 25.
+
 | Tier | Standard Label | Collex In-World Designation | Diablo / PoE Equivalent | Where Display Label Lives |
 |---|---|---|---|---|
 | **1** | **Common** | `Issue` | Common / Normal (White) | `src/sim/items/dynamicRarityScaling.ts`, `rarityPacing.ts` |

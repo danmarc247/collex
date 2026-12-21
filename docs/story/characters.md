@@ -58,7 +58,7 @@ All three are departments of the same production, and all three report to the In
 
 - **Greenroom-04**: the hub. A fluorescent breakroom with wet linoleum, vending machines and actors waiting between scenes.
 - **Residential Unit 4-K**: K-04's apartment, built at 1:1 scale on the lot (Stage 11). The door opens inward. Ten hooks, nine coats. A bed with a dent that fits somebody taller. A kettle that is always warm. A window looping fourteen frames of rain. A tide mark at 1.1 m. A clock stopped at 4:04. A fridge with twenty-four lukewarm cans and a half-eaten tub of synthetic licorice. An umbrella tagged PROPERTY OF NOBODY by the door. A table where the night pages are written.
-- **Hangar-00, the Wet Room**: an indoor soundstage with a continuous drizzle and no ceiling; one small leather chair.
+- **Hangar-00, the Wet Room** (`wet_room_finale`, the final map after Sector 5): an indoor soundstage with a continuous drizzle and no ceiling; one small leather chair.
 - **The Ministry Spire**: the building that K-04 expects to hold a mastermind.
 - **The Congregation of Low Tide, Cell Seven, the Ward Authority**: the in-fiction factions that Retention, Continuity and Loss Prevention play.
 

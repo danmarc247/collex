@@ -15,7 +15,7 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Pointer move and frame ticks invoke zero getBoundingClientRect calls | Planned browser test (perfHygiene) | TBD | Pending implementation |
 | Canvas resize updates cached pointer and viewport bounds | Planned browser test (perfHygiene) | TBD | Pending implementation |
 | High-frequency sparkline redraws allocate zero new SVG elements | Planned unit test (d3Hygiene) | TBD | Pending implementation |
-| Hub and combat scenes stay at or below 120 draw calls | Planned browser test (perfE2e) | TBD | Pending implementation |
+| Hub and combat scenes stay at or below 300 draw calls | Planned browser test (perfE2e) | TBD | Pending implementation |
 | Spawning 30 enemies scales draw calls sub-linearly via instancing | Planned browser test (perfHygiene) | TBD | Pending implementation |
 | Steady-state render sync allocates zero Three math objects or output arrays | Planned browser test (perfHygiene) | TBD | Pending implementation |
 | Combat hit bursts reuse pooled particle systems without allocation | Planned browser test (perfHygiene) | TBD | Pending implementation |
@@ -23,4 +23,4 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Sustained over-budget frames step resolution scale down smoothly | Planned unit test (d3Hygiene) | TBD | Pending implementation |
 | Adaptive scale changes keep RenderPipeline node graph compiled | Planned browser test (perfHygiene) | TBD | Pending implementation |
 | Vitest bench enforces HUD sync and D3 memoization budgets | Planned unit test (perfBench) | TBD | Pending implementation |
-| Playwright bench gate passes 16.6 ms p95 and 120 draw calls on WebGL 2 | Planned browser test (perfE2e) | TBD | Pending implementation |
+| Playwright bench gate passes 16.6 ms p95 and 300 draw calls on WebGL 2 | Planned browser test (perfE2e) | TBD | Pending implementation |

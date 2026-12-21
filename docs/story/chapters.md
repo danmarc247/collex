@@ -19,8 +19,10 @@ Seventeen chapters, four acts. "Told" is the number in the file and the order th
 | 13 | 13 | III | STAGE MARKS | scene | Stacks | scene Stacks, best depth >= 7, know() >= 55 |
 | 14 | 14 | III | THE PAGES REWRITE THEMSELVES | talk | Script Supervisor | station supervisor, chapter 6 told, know() >= 65 |
 | 15 | 15 | IV | TWELVE CLIPBOARDS | talk | Gate | station gate, chapter 14 told, know() >= 80 |
-| 16 | 16 | IV | TURN OFF THE RAIN | finale | Stacks | scene Stacks, best depth >= 10, chapter 15 told, know() >= 90 |
+| 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told, know() >= 90 (see the note) |
 | 17 | 17 | IV | RENEWED FOR ANOTHER SEASON | epilogue | (finale) | never due alone: reached from chapter 16 when K-04 swings |
+
+Chapter 16 plays on the game's last map, `wet_room_finale`, the extra map after the three zones of Sector 5 (owner, 21 Dec 2026). `chapter_ready(16)` in the ink still says "scene Stacks, best depth >= 10" until the change `act4-finale` is built. The acts I to IV number the story, not the five sectors: Act IV ends in Sector 5.
 
 Chapter 3 follows `scene == foundry` or `kills >= 40` inside a sector; chapters 3, 5, 8, 9, 10, 13 are mostly told in the sectors where the player already is, so they reach the player as telescreens, scenes and found takes rather than conversations.
 

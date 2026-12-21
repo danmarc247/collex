@@ -12,7 +12,7 @@ Inspection of Collex's HUD D3 visualizations and Three.js rendering hot paths sh
    - Route all D3 usage through `src/game/hud/character/d3Adapter.ts`, replace `clear()`/`replaceChildren()` rebuilds with keyed `.join()` updates and cached enter selections, and memoize stat-viz redraws by state signature.
    - Pause `Ticker` RAF loops and debug polling timers when panels/tabs close or the page hides, cache layout bounds via `ResizeObserver` (zero per-frame/per-move `getBoundingClientRect` or `clientWidth` reads), and mandate Canvas2D ring buffers or pre-baked `<path>` updates for high-frequency sparklines.
 2. **Three.js WebGPU/WebGL2 60 FPS Optimization (`perf-and-d3-hygiene`)**:
-   - Instance enemy chassis parts and weapons (`<= 120` draw calls in core scenes), eliminate per-frame allocations in `sync()`/`update()`, pool `quarks.ts` particle systems alongside `FlashLights`/`Particles`, refine adaptive resolution scaling without `RenderPipeline` rebuilds, and add `vitest bench` + Playwright `<= 16.6 ms` p95 gates.
+   - Instance enemy chassis parts and weapons (`<= 300` draw calls in core scenes), eliminate per-frame allocations in `sync()`/`update()`, pool `quarks.ts` particle systems alongside `FlashLights`/`Particles`, refine adaptive resolution scaling without `RenderPipeline` rebuilds, and add `vitest bench` + Playwright `<= 16.6 ms` p95 gates.
 
 ## Out of Scope
 

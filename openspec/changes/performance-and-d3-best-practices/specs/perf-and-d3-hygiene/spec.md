@@ -63,18 +63,18 @@ High-frequency telemetry sparklines updated at `>= 10 Hz` SHALL render into a po
 - **WHEN** 60 frames of new samples are pushed and drawn
 - **THEN** DOM SVG child element count stays constant (`0` new SVG nodes created per tick)
 
-### Requirement: Instanced Rendering Within 120 Draw Calls
-Core hub and combat scenes SHALL stay at `<= 120` draw calls (`renderer.info.render.drawCalls <= 120`) by batching enemy chassis parts (`enemyMesh.ts`), attached enemy weapons, drones, drops, decals, and sprites into shared `InstancedMesh` batches rather than per-entity `Mesh` hierarchies.
+### Requirement: Instanced Rendering Within 300 Draw Calls
+Core hub and combat scenes SHALL stay within the mid-tier limit of `GAME.md`, `<= 300` draw calls (`renderer.info.render.drawCalls <= 300`) by batching enemy chassis parts (`enemyMesh.ts`), attached enemy weapons, drones, drops, decals, and sprites into shared `InstancedMesh` batches rather than per-entity `Mesh` hierarchies.
 
-#### Scenario: Hub and combat scenes stay at or below 120 draw calls
+#### Scenario: Hub and combat scenes stay at or below 300 draw calls
 - **GIVEN** the game boots into `hub`, `tenement`, `foundry`, or `stacks` with `?test=1&seed=7&forceWebGL=1`
 - **WHEN** 30 simulation steps and `await frame()` execute
-- **THEN** `snapshot().drawCalls <= 120` and `snapshot().triangles <= 500_000`
+- **THEN** `snapshot().drawCalls <= 300` and `snapshot().triangles <= 500_000`
 
 #### Scenario: Spawning 30 enemies scales draw calls sub-linearly via instancing
 - **GIVEN** a combat scene is active at baseline draw-call count
 - **WHEN** 30 mixed enemies (`standin`, `runner`, `enforcer`, `heretic`, `drone`) are spawned in view and rendered
-- **THEN** total `snapshot().drawCalls` remains `<= 120`
+- **THEN** total `snapshot().drawCalls` remains `<= 300`
 
 ### Requirement: Zero Per-Frame Allocations in View Sync
 Steady-state `sync()` and `update()` paths in `game.ts`, `actors/index.ts`, `labels.ts`, `weapons.ts`, `hudSync.ts`, and `hud/index.ts` SHALL reuse scratch `Vector3`, `Matrix4`, `Quaternion`, `Color`, action objects, and output arrays in place without per-frame heap allocations.
@@ -111,14 +111,14 @@ Dynamic point lights (`FlashLights`, `LightPool`) and particle emitters (`Partic
 - **THEN** `pipeline.needsUpdate` is not forced to recompile the TSL post-processing graph
 
 ### Requirement: Automated Frame-Time and Benchmark Gates
-`vitest bench` (`tests/bench/`) SHALL enforce steady-state CPU budgets for HUD sync and D3 memoization, and Playwright (`tests/e2e/`) SHALL assert `frameMs.p95 <= 16.6` and `drawCalls <= 120` via `window.__game.bench(frames)` on `?forceWebGL=1` across core scenes.
+`vitest bench` (`tests/bench/`) SHALL enforce steady-state CPU budgets for HUD sync and D3 memoization, and Playwright (`tests/e2e/`) SHALL assert `frameMs.p95 <= 16.6` and `drawCalls <= 300` via `window.__game.bench(frames)` on `?forceWebGL=1` across core scenes.
 
 #### Scenario: Vitest bench enforces HUD sync and D3 memoization budgets
 - **GIVEN** `tests/bench/perf.bench.ts` benchmarks `HudSync.build` and memoized D3 HUD updates
 - **WHEN** `npm run bench` runs
 - **THEN** mean `HudSync.build` cost with 60 active actors stays `< 0.5 ms` and 1,000 unchanged memoized D3 ticks complete in `< 2 ms`
 
-#### Scenario: Playwright bench gate passes 16.6 ms p95 and 120 draw calls on WebGL 2
+#### Scenario: Playwright bench gate passes 16.6 ms p95 and 300 draw calls on WebGL 2
 - **GIVEN** Chromium loads `/?test=1&seed=7&scene=tenement&forceWebGL=1`
 - **WHEN** `await window.__game.bench(60)` executes during active combat
-- **THEN** `result.frameMs.p95 <= 16.6` (or `cpuMs.p95 <= 12` under software SwiftShader when GPU vsync/compositor stalls occur, reported distinctly) and `result.drawCalls <= 120`
+- **THEN** `result.frameMs.p95 <= 16.6` (or `cpuMs.p95 <= 12` under software SwiftShader when GPU vsync/compositor stalls occur, reported distinctly) and `result.drawCalls <= 300`

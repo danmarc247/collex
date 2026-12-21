@@ -23,7 +23,7 @@ Sector Zero is a lot: a sodium-lit, rain-soaked, concrete-looking complex of set
 13. **Stage Marks (chapter 13).** Week ten. In the Stacks the map becomes stage marks, and cue cards float in the puddles. Ludo Fennimore marks the floor so K-04 can stand where he is expected.
 14. **The Pages Rewrite Themselves (chapter 14).** Week eleven. Philippa tells K-04 that he is the night writer, shows him his own handwriting, and tells him Standing Order Zero: if the Auditor stops acting, the production holds and waits for a cue, and nobody has the cue.
 15. **Twelve Clipboards (chapter 15).** The last night. A queue of actors at the foot of the Ministry Spire: Hollis offers a renewal contract; Father Benedikt asks to be allowed to stay dead; Winnie Achterberg offers Season Two; Petrus Lindqvist-Obi, Weather, tells K-04 how the rain goes off.
-16. **Turn Off the Rain (chapter 16).** Hangar-00. The Interlocutor, Anselm Tern, reveals everything and asks for a spectacle. K-04 either swings (17) or does not (one of three endings). When he refuses, the Collapse begins.
+16. **Turn Off the Rain (chapter 16).** Hangar-00, the final map of Sector 5 (`wet_room_finale`). The Interlocutor, Anselm Tern, reveals everything and asks for a spectacle. K-04 either swings (17) or does not (one of three endings). When he refuses, the Collapse begins.
 17. **Renewed for Another Season (chapter 17).** Only if K-04 obeys. The production renews him; the apartment, the dent, the umbrella by the door. There is no Collapse. This chapter and chapter 16's refusal are alternatives; both close the story.
 
 ## What the player is never told outright

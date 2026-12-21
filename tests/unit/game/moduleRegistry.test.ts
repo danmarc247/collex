@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { loadModules } from '../../../src/game/registry';
+
+const fail = vi.hoisted(() => ({ audio: false }));
+
+vi.mock('../../../src/engine/audio', () => ({
+  createAudioEngine: () => {
+    if (fail.audio) throw new Error('no audio');
+    return { kind: 'audio' };
+  },
+}));
+vi.mock('../../../src/game/view/level', () => ({
+  createLevelView: () => ({ ready: Promise.resolve() }),
+}));
+const actors = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('../../../src/game/view/actors', () => ({ createActorsView: actors.create }));
+vi.mock('../../../src/game/story/narrator', () => ({
+  createNarrator: (json: string, seed: number, saved: string | null) => ({ json, seed, saved }),
+}));
+
+const options = (warn = vi.fn()) => ({ testMode: true, seed: 7, story: 'saved', base: '/x/', warn });
+const respond = (ok: boolean) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok, status: ok ? 200 : 404, text: async () => '{}' })),
+  );
+
+afterEach(() => {
+  fail.audio = false;
+  vi.unstubAllGlobals();
+});
+
+describe('loadModules', () => {
+  test('wires story with seed and save, fetched relative to the base URL', async () => {
+    respond(true);
+    const m = await loadModules(options());
+    expect(fetch).toHaveBeenCalledWith('/x/story/collex.json');
+    expect(m.narrator).toEqual({ json: '{}', seed: 7, saved: 'saved' });
+    expect(m.views).toHaveLength(2);
+  });
+
+  test('a module that fails is reported and left out, the rest still load', async () => {
+    respond(false);
+    fail.audio = true;
+    const warn = vi.fn();
+    const m = await loadModules(options(warn));
+    expect(m.audio).toBeNull();
+    expect(m.narrator).toBeNull();
+    expect(m.views).toHaveLength(2);
+    expect(warn.mock.calls.map((c) => c[0]).sort()).toEqual(['audio', 'story']);
+  });
+
+  test('the actors view is created once and survives level changes', async () => {
+    respond(true);
+    const dispose = vi.fn();
+    actors.create.mockReturnValue({ ready: Promise.resolve(), update: vi.fn(), dispose });
+    const m = await loadModules(options());
+    const factory = m.views[1];
+    if (!factory) throw new Error('no actors factory');
+    const first = await factory({} as never, {} as never);
+    first.dispose();
+    await factory({} as never, {} as never);
+    expect(actors.create).toHaveBeenCalledTimes(1);
+    expect(dispose).not.toHaveBeenCalled();
+  });
+});

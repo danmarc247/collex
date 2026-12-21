@@ -1,6 +1,18 @@
-## Open decision: is the End Boss colossus in this scene
+## Place: the final map of Sector 5 (decided)
 
-`six-boss-archetypes` specs an End Boss "THE INTERLOCUTOR" (dark-chrome colossus, cleave, halo, lance, fissure). `story/act4.ink` and the design bible have the arbitrator as a man in a chair who never fights; the fight is the Ensemble. Proposed: the Ensemble is the combat, Anselm Tern is a seated non-combatant, and the colossus is not spawned in the plenum. If the owner wants the colossus, it appears after the last operative falls and before the ending choices, and `finale-stage` gains one more phase.
+Owner, 21 Dec 2026: "Sector 5 has the FINAL extra map". The stage is the zone `wet_room_finale`, which `sector5Adapter.ts` already lists at level 30. No scene id `plenum` is added. "Condenser Plenum" and "Sub-Level 00" are the story's names for this map.
+
+The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Chapter 15 and knowledge 90 were already conditions of chapter 16 and stay.
+
+## Final boss (follows from the place)
+
+The map has a final boss, so the earlier question whether a boss appears is answered: it does. The order follows `docs/lore/the-legend-to-come-campaign-lore.md` 3.5, where the last boss phase meets Standing Order Zero. Anselm Tern stays a seated man who never fights.
+
+## Still open for the owner
+
+- Is the order Ensemble, then boss, right? A player who chooses "do not swing" skips the boss and its rewards.
+- `AGENT_HANDOFF.md` promises free roam in all sectors after the finale. A refusal ending deletes the run save, so only `renewal` leads to free roam.
+- The boss is called THE INTERLOCUTOR in `ecology.ts` and `six-boss-archetypes`, but Pale Sovereign in the level table and the lore, where the Interlocutor is Anselm Tern.
 
 ## Phase timeline (steps of 1/60 s, counted from the start of each phase)
 
@@ -9,8 +21,9 @@
 | Address | scene loaded, player within 10 m of the chair, or step 300 at the latest | the pivot choice is shown (about line 38 of chapter 16) | move, dodge; attack is ignored |
 | Pivot | Address ends | a choice is made | choose raise or (if allowed) do not swing |
 | Ensemble | raise chosen | all 12 operatives are down | everything |
-| Silence | do not swing chosen, or 480 steps without an attack during the Ensemble (if allowed) | last words chosen | move; an attack ends it and returns to the Ensemble |
-| Ending | last words chosen (refusal) or the last operative falls (renewal) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
+| Sovereign | the last operative falls | the boss's 300-step core countdown ends | everything |
+| Silence | do not swing chosen, or 480 steps without an attack during the Ensemble or Sovereign phase (if allowed) | last words chosen | move; an attack ends it and returns to the phase before it |
+| Ending | last words chosen (refusal) or the core countdown ends (renewal) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
 
 ## Silence beats
 

@@ -59,35 +59,15 @@ Affixes SHALL belong to the groups flat (tier 1 and up), plain and conditional (
 - **THEN** the gem is worth round(60 times 0.7) which is 42 and the brick is worth 0
 
 ### Requirement: Tier weights by level, source and Friction
-The tier of a drop SHALL be rolled by weight. Base weights SHALL be 58, 28, 10.5, 2.8, 0.65 and 0 for tiers 1 to 6. The tier 1 weight SHALL be multiplied by the larger of 0.3 and 1 minus 0.02 times (level minus 1). The tier 6 weight SHALL be 0.015 per point of Friction. Elite drops SHALL multiply the weights by 0.4, 1, 2, 3, 4 and 2.
+The tier of a drop SHALL be rolled by weight from the curve in `src/sim/items/dynamicRarityScaling.ts`, read at the character's level, under the ceiling of the capability `progressive-rarity-pacing`. That capability holds the numbers; this file SHALL NOT repeat them.
 
-#### Scenario: Boss multipliers are not used
-- **WHEN** boss multipliers 0, 0.5, 3, 8, 10 and 3 exist in the tuning table
-- **THEN** no drop roll passes the boss flag and they do not act
+#### Scenario: No tier above the ceiling
+- **WHEN** 10000 drops are rolled at each ceiling from 1 to 5
+- **THEN** none is above the ceiling
 
-#### Scenario: Tier 6 needs Friction
-- **WHEN** 10000 drops are rolled at Friction 0
+#### Scenario: Tier 6 needs level 25
+- **WHEN** 10000 drops are rolled for a level 24 character at Friction 100
 - **THEN** none is tier 6
-
-#### Scenario: Weights by level
-- **WHEN** the weights at Friction 0 are computed for levels 1, 10, 20 and 50
-- **THEN** the tier 1 weights are 58, 47.56, 35.96 and 17.4 (the floor) and tiers 2 to 5 stay 28, 10.5, 2.8 and 0.65
-
-#### Scenario: Tier 6 weight is linear
-- **WHEN** the weights at Friction 25, 50 and 100 are computed
-- **THEN** the tier 6 weights are 0.375, 0.75 and 1.5
-
-#### Scenario: Tier 6 share at Friction 100
-- **WHEN** 10000 non-elite tiers are rolled at level 1 and Friction 100
-- **THEN** about 148 are tier 6 (1.5 percent of a total weight of 101.45), within 5 sigma
-
-#### Scenario: Elite mix
-- **WHEN** the weights for an elite at level 1 and Friction 0 are computed
-- **THEN** they are 23.2, 28, 21, 8.4, 2.6 and 0
-
-#### Scenario: Boss kill uses elite weights
-- **WHEN** the Understudy dies
-- **THEN** its tier weights are those of an elite, not of an elite times the boss multipliers
 
 ### Requirement: Drop tables per enemy kind
 A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Tape & Bolts by its kind's table. Elites SHALL always drop an item. Scrip SHALL be a uniform roll from the kind's low to its high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Tape SHALL be round(1 plus 0.5 times level), times 2 for elites. Only the heretic SHALL roll the item tier twice and keep the better.
@@ -263,11 +243,11 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **THEN** it stays on the floor until the player has moved farther than 3.2 m away and returned
 
 ### Requirement: Starter kit
-A new run SHALL start with 40 Scrip, 2 stims, a level 1 tier 1 Rebar Pole-Cannon equipped, and a level 1 tier 1 Shock Baton, Pneumatic Shotgun and Telephoto Rifle in the bag. The hub SHALL top stims up to at least 2 on every arrival.
+A new character SHALL start with a level 1 tier 1 Rebar Pole-Cannon equipped and nothing else: an empty bag, no stims and no currency (capability `new-character-start`). The hub SHALL top stims up to at least 2 on every arrival.
 
 #### Scenario: New run inventory
 - **WHEN** a new run is created
-- **THEN** equipped weapon is the Rebar Pole-Cannon, the bag holds three weapons and Scrip is 40
+- **THEN** the equipped weapon is the Rebar Pole-Cannon, the bag is empty, and stims and Scrip are 0
 
 #### Scenario: Stim floor in the hub
 - **WHEN** the player arrives in the hub with 0 stims

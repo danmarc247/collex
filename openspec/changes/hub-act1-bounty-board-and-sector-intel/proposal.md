@@ -5,7 +5,7 @@ Add a Sector 01 Dispatch & Bounty Terminal inside Outpost-04 (`projection_sanctu
 
 ## Scope
 1. Pure-sim `src/sim/systems/hubBounties.ts`: deterministic shift bounties seeded by run count with scrip + gear payouts.
-2. **Sector 01 Threat Dossier**: displays active Rare enemy affixes, Capstone Boss tactical silhouette & phase warnings, and progressive rarity tier unlock ceiling.
+2. **Sector 01 Threat Dossier**: displays active Rare enemy affixes, Capstone Boss tactical silhouette & phase warnings, and the highest rarity tier unlocked at the current character level.
 3. **Direct Wing Deployment Selector**: allows deploying from Outpost-04 Gate directly to Wing 1 or the latest unlocked checkpoint.
 4. Accessible HTML/CSS overlay panel managed by `overlayMachine` (`>= 12px` typography floor, Escape/backdrop close, GSAP reveal).
 
