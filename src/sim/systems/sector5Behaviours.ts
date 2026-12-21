@@ -31,6 +31,7 @@ import { circleFree, moveCircle } from './collide';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { emit, must, run, type SimInternal } from './internal';
+import { stepLateZoneHazards } from './lateZoneHazards';
 import {
   type AbilityBudget,
   type Blast,
@@ -210,6 +211,7 @@ export function stepSector5Behaviours(simIn: Sim): void {
   const tick = must(sim.world.get(Clock)).tick;
   for (const e of [...sim.world.query(Enemy, Position, Health)]) stepEnemy(sim, s, e, tick);
   s.blasts = stepBlasts(sim, s.blasts);
+  stepLateZoneHazards(sim);
 }
 
 function track(

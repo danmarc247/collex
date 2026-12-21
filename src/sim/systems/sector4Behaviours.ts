@@ -39,6 +39,7 @@ import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { emit, must, run, type SimInternal } from './internal';
+import { stepLateZoneHazards } from './lateZoneHazards';
 import {
   type AbilityBudget,
   type Blast,
@@ -234,6 +235,8 @@ export function stepSector4Behaviours(simIn: Sim): void {
   );
   s.blasts = stepBlasts(sim, s.blasts);
   s.hazards = stepBlasts(sim, s.hazards);
+  const zone = s;
+  stepLateZoneHazards(sim, (amount) => addChill(zone, amount));
 }
 
 function track(
