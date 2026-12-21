@@ -90,6 +90,7 @@ export {
   extractSector1Zone,
   extractSector2Zone,
   extractSector3Zone,
+  getActiveFloorDescent,
   getSector1FloorDescent,
   getSector1HudSnapshot,
   getSector1Progress,
