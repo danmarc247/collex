@@ -107,3 +107,4 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-21 (owner): Optional places in Zones are a trial in Zones 2 and 3 (`zone-points-of-interest`). The owner judges it before it spreads.
 - 2026-12-21 (owner): No detailed plans for play after the finale. Once all 15 Zones are cleared, every Zone follows the player's level, and still does after the finale (`campaign-level-pacing`).
 - 2026-12-21 (owner): A game closed in a Zone restarts that floor with all enemies back; earned XP and loot stay. Enemies already killed in that Zone run pay nothing again, so it cannot be farmed (`save-recovery-and-resume`).
+- 2026-12-21 (owner): `endless-stacks-and-modifiers` is withdrawn. Reason: no endless mode.
