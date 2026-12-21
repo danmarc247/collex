@@ -75,6 +75,7 @@ import {
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
+import { deployPastPrologue } from './deployPastPrologue';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
@@ -338,7 +339,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
         if (!beginSession(action)) return;
-        if (action === 'deploy' && run()?.scene === 'hub') {
+        if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
+          void transitionWithPreload(transitionLabel('tenement'), () => deployPastPrologue(sim));
+        } else if (action === 'deploy' && run()?.scene === 'hub') {
           if (run()?.depth === 2) {
             void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
               const deployedS3 = deploySector3Zone(sim, 'bloom_gallery');

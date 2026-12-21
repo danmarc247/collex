@@ -93,3 +93,27 @@ test('a new unit next to an old character starts with one weapon and an empty ba
   expect(typeof story).toBe('string');
   expect(story).not.toBe('');
 });
+
+/* Owner report, 21 Dec 2026 (Collex-dr1y): "Skip to Sector I" does not work. */
+test.describe('Skip to Sector I', () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test('skips the tutorial on a new profile', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto('/?forceWebGL=1');
+    await page.getByTestId('title-deploy').click({ timeout: 90_000 });
+
+    // Sector I has a clearance readout; the tutorial corridor has its banner instead.
+    await expect(page.getByTestId('sector-clearance-remaining')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('prologue-banner')).toBeHidden();
+  });
+
+  test('can be clicked in a short window', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto('/?forceWebGL=1');
+    // A real click: it fails when the title card clips the button and nothing scrolls to it.
+    await page.getByTestId('title-deploy').click({ timeout: 90_000 });
+    await expect(page.getByTestId('title-deploy')).toBeHidden({ timeout: 30_000 });
+  });
+});
