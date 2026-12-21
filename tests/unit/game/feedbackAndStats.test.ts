@@ -56,14 +56,14 @@ describe('feedbackFor priorities', () => {
 
 describe('bench stats', () => {
   test('empty input is all zero', () => {
-    expect(stats([])).toEqual({ mean: 0, p95: 0, worst: 0 });
+    expect(stats([])).toEqual({ mean: 0, median: 0, p95: 0, worst: 0 });
   });
 
   test('sorts numerically without mutating the input; p95 ignores the single worst of 100', () => {
     const values = [1000, ...Array.from({ length: 99 }, () => 9)];
     const copy = [...values];
-    expect(stats(values)).toEqual({ mean: (1000 + 99 * 9) / 100, p95: 9, worst: 1000 });
+    expect(stats(values)).toEqual({ mean: (1000 + 99 * 9) / 100, median: 9, p95: 9, worst: 1000 });
     expect(values).toEqual(copy);
-    expect(stats([7])).toEqual({ mean: 7, p95: 7, worst: 7 });
+    expect(stats([7])).toEqual({ mean: 7, median: 7, p95: 7, worst: 7 });
   });
 });

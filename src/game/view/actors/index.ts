@@ -59,7 +59,7 @@ import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/sh
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { Afterimages } from './afterimage';
-import type { SkinnedEnemy } from './anim-table';
+import { enemyClips, type SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
 import {
   type BossArchetypeId,
@@ -73,12 +73,13 @@ import {
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
-import { attachSciFiChassis, disposeSharedChassis, type SciFiChassis } from './enemyMesh';
+import { addChassisBatches, attachSciFiChassis, type SciFiChassis } from './enemyMesh';
 import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
+import { FigureBatches, type FigurePart } from './figureBatches';
 import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { Labels } from './labels';
-import { createOrnamentLibrary } from './ornaments';
+import { BOSS_CROWN, createOrnamentLibrary, ELITE_FILIGREE } from './ornaments';
 import {
   computePlayerGlowState,
   createPlayerGlowRig,
@@ -109,6 +110,9 @@ import {
 } from './tuning';
 import { disposeSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
+
+/** The boss kind shares the enforcer's figure and comes alone. */
+const PREWARM_KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 
 export interface ActorsView extends View {
   readonly group: THREE.Group;
@@ -165,7 +169,7 @@ interface Actor {
   height: number;
   seed: number;
   weaponKey: string;
-  weapon: THREE.Mesh | null;
+  weapon: THREE.Object3D | null;
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   sciFiChassis?: SciFiChassis | null;
@@ -188,9 +192,12 @@ interface Actor {
   cast: CastMember | null;
   frameSkip: number;
   castingShadow: boolean;
+  onScreen: boolean;
 }
 
 const SHADOW_RANGE2 = 18 * 18;
+/** Figures drawn at once; those past it (the farthest) are left out. */
+const FIGURE_CAP = 256;
 
 const BOSS_DEATH_ARCHETYPE_BY_MODEL: Readonly<Record<BossArchetypeId, BossDeathArchetype>> = {
   boss_01_ochre_sovereign: 'ochre_sovereign',
@@ -382,6 +389,33 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const pool = new RigPool();
   const weapons = new WeaponLibrary(propMaterial);
   const ornaments = createOrnamentLibrary();
+  const batches = new FigureBatches();
+  group.add(batches.group);
+  const disposeChassis = addChassisBatches(batches, FIGURE_CAP);
+  for (const key of Object.values(ENEMY_WEAPON_KEY)) {
+    const geometry = weapons.geometry(key);
+    if (!geometry) continue;
+    batches.add({
+      key: `weapon_${key}`,
+      geometry,
+      material: propMaterial,
+      capacity: FIGURE_CAP,
+      castShadow: true,
+    });
+  }
+  batches.add({
+    key: BOSS_CROWN,
+    geometry: ornaments.crownGeometry,
+    material: ornaments.material,
+    capacity: 8,
+  });
+  batches.add({
+    key: ELITE_FILIGREE,
+    geometry: ornaments.filigreeGeometry,
+    material: ornaments.material,
+    capacity: FIGURE_CAP,
+  });
+  const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();
   const materials = new Map<Role, THREE.MeshStandardNodeMaterial>();
@@ -471,8 +505,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (a.bossVisual.spec.id === spec.id) return;
       detachBossVisual(a);
       if (!a.sciFiChassis) {
-        a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy', false);
-        a.sciFiChassis.setShadow(a.castingShadow);
+        a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy');
       }
       if (!a.ornament && !a.corpse) {
         a.ornament = ornaments.bossCrown();
@@ -514,6 +547,17 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     };
     for (const role of Object.keys(roleMesh) as Role[])
       materials.set(role, createActorMaterial(role, mapOf(roleMesh[role])));
+    for (const kind of PREWARM_KINDS) {
+      const meshId = ENEMY_MESH[kind];
+      pool.prewarm(meshId, CROWD.prewarm, () => {
+        const rig = new CharacterRig(
+          merged.get(meshId) as MergedCharacter,
+          materials.get(kind) as THREE.Material,
+        );
+        rig.bindClips(enemyClips(kind));
+        return rig;
+      });
+    }
     if (ctx.quality.tier !== 'low') {
       afterimages = new Afterimages(merged.get('auditor') as MergedCharacter, ghostMaterial);
       group.add(afterimages.group);
@@ -572,7 +616,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
-    const sciFiChassis = type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', false) : null;
+    const sciFiChassis = type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null;
     return {
       ent,
       type,
@@ -608,6 +652,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       cast: null,
       frameSkip: Math.floor(seed * CROWD.offscreenEvery),
       castingShadow: false,
+      onScreen: false,
     };
   }
 
@@ -617,7 +662,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     a.weapon = null;
     a.weaponKey = key;
     if (!key || !a.rig.handR) return;
-    a.weapon = weapons.attach(key, a.rig.handR, sizeMul);
+    a.weapon =
+      a.type === 'player'
+        ? weapons.attach(key, a.rig.handR, sizeMul)
+        : weapons.attachNode(key, a.rig.handR, sizeMul);
     if (a.weapon) a.weapon.castShadow = a.castingShadow;
   }
 
@@ -989,7 +1037,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (castShadow !== a.castingShadow) {
         a.castingShadow = castShadow;
         a.rig.mesh.castShadow = castShadow;
-        a.sciFiChassis?.setShadow(castShadow);
         if (a.bossVisual) {
           for (const m of a.bossVisual.meshes) m.castShadow = castShadow;
         }
@@ -997,6 +1044,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       }
       viewSphere.center.set(a.x, 1, a.z);
       const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
+      a.onScreen = onScreen;
       const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (detailed) full++;
       const every = onScreen ? CROWD.farEvery : CROWD.offscreenEvery;
@@ -1014,6 +1062,24 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
       a.rig.lean.rotation.z = a.deathTilt;
     }
+  }
+
+  /** Writes the instanced parts of every figure in view, nearest first. */
+  function drawFigures(): void {
+    batches.begin();
+    for (const a of sorted) {
+      if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
+      a.rig.root.updateMatrixWorld(true);
+      if (a.sciFiChassis) for (const part of a.sciFiChassis.parts) batches.push(part);
+      if (a.weapon) pushNode(a.weapon);
+      if (a.ornament?.visible) pushNode(a.ornament);
+    }
+    batches.end();
+  }
+  function pushNode(node: THREE.Object3D): void {
+    nodePart.key = node.name;
+    nodePart.node = node;
+    batches.push(nodePart satisfies FigurePart);
   }
 
   const applyDeathToActor = (entity: number, df: Readonly<DeathChoreographyFrame>): void => {
@@ -1342,6 +1408,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
+        drawFigures();
       }
       drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       syncProvingDummies(s);
@@ -1425,7 +1492,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();
-      disposeSharedChassis();
+      batches.dispose();
+      disposeChassis();
       for (const mc of merged.values()) {
         mc.geometry.dispose();
         mc.map?.dispose();

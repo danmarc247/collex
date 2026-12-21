@@ -13,15 +13,31 @@ import type { SectorTheme } from './tuning';
 /** Density step of a sector: tenement 0, foundry 1, Stacks floor d -> floor(d / STACKS_FLOORS_PER_STEP). */
 export const STACKS_FLOORS_PER_STEP = 2;
 
-/** Spawn target range (lo, hi) on step 0 per theme. Tenement and foundry never leave their own step. */
+/**
+ * Owner decision, 21 Dec 2026: a campaign floor holds this many enemies in total, bosses and elites
+ * included. Campaign only: the Stacks (endless play) keep their own, much higher numbers below.
+ */
+export const CAMPAIGN_FLOOR_ENEMIES: readonly [number, number] = [150, 200];
+
+/**
+ * Spawn target range (lo, hi) on step 0 per theme. Tenement and foundry are the campaign scenes and
+ * never leave their own step; packs stop at the last one that fits, so a floor can end a few below
+ * its target and the lower bounds stay clear of CAMPAIGN_FLOOR_ENEMIES[0].
+ */
 export const DENSITY_BASE: Record<SectorTheme, readonly [number, number]> = {
-  /** Tenement Row, the first zone: was 190-260 before Build 135. */
-  tenement: [230, 275],
-  /** Foundry Vaults, the second zone: was 240-320. */
-  foundry: [280, 335],
+  /** Campaign Sector I. */
+  tenement: [165, 185],
+  /** Campaign Sectors II to V; 2 below the limit for a zone boss that enters later. */
+  foundry: [180, 198],
   /** The Stacks floor 0 and 1; grows by DENSITY_PER_STEP every 2 floors. */
   stacks: [240, 300],
 };
+
+/**
+ * Whether packs are added after the first pass until the floor reaches its area target
+ * (`areaSpawnTarget`). Off for the campaign scenes: their total is the range above, whatever the map size.
+ */
+export const AREA_TOP_UP: Record<SectorTheme, boolean> = { tenement: false, foundry: false, stacks: true };
 
 /** Spawns added to both bounds per Stacks density step (every 2 floors). */
 export const DENSITY_PER_STEP = 50;
@@ -81,6 +97,8 @@ export const ROOM_SLOTS: readonly { minArea: number; slots: number }[] = [
 
 // ---------------------------------------------------------------- sites
 
+/** Enemies set aside per route room when a campaign floor checks whether its total covers the whole route. */
+export const ROUTE_PACK_BUDGET = 10;
 /** Corridor blockers: base count plus one per this many density steps, at most CORRIDOR_MAX. */
 export const CORRIDOR_BASE = 2;
 export const CORRIDOR_PER_STEPS = 2;

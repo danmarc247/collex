@@ -69,3 +69,46 @@ test('the scene pass takes its MSAA samples from the tier, not from the renderer
   }
   renderer.dispose();
 });
+
+test('hit effects switch on and off without building a material again (Collex-gbjj)', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 90;
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 50);
+  // three.js never shares the built code of instanced meshes, so each new use of one is a stall.
+  const props = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicNodeMaterial(), 2);
+  props.frustumCulled = false;
+  scene.add(props);
+  const pipeline = createPipeline(renderer, scene, camera, { bloom: true, grain: true, fxaa: true });
+  await pipeline.warm();
+
+  // Building a material's code costs time even when the linked program is reused.
+  const backend = renderer.backend as unknown as {
+    createNodeBuilder(object: THREE.Object3D, renderer: unknown): unknown;
+  };
+  const built: string[] = [];
+  const create = backend.createNodeBuilder.bind(backend);
+  backend.createNodeBuilder = (object, r) => {
+    built.push(object.name || object.type);
+    return create(object, r);
+  };
+  const gl = (renderer.backend as unknown as { gl: WebGL2RenderingContext }).gl;
+  let compiled = 0;
+  const link = gl.linkProgram.bind(gl);
+  gl.linkProgram = (program) => {
+    compiled++;
+    link(program);
+  };
+  for (const shift of [0, 0.6, 0, 0.35, 0]) {
+    pipeline.controls.shift = shift;
+    await new Promise(requestAnimationFrame);
+    pipeline.render();
+  }
+  expect(built).toEqual([]);
+  expect(compiled).toBe(0);
+  renderer.dispose();
+});

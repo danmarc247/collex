@@ -1,25 +1,26 @@
 /**
- * Shared-Geometry, Shared-Material Hard-Surface Sci-Fi Chassis Builder for Enemies & Outpost Units.
- *
- * Follows Codrops 2025 Three.js performance discipline:
- *  - ZERO per-enemy material allocations (all enemies share 1 cached material set per archetype)
- *  - ZERO per-enemy geometry allocations (all enemies share 1 cached geometry library)
- *  - Clean disposal removes only child mesh nodes without leaking GPU buffers or shaders.
+ * Hard-surface sci-fi chassis of enemies and outpost units: rigid plates that follow the bones of
+ * the figure's hidden skinned mesh. Drawn instanced (figureBatches.ts), so 11 geometries and 3
+ * materials serve every figure on screen.
  */
 import * as THREE from 'three/webgpu';
+import { NEVER_DRAWN } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
+import type { FigureBatches, FigurePart } from './figureBatches';
 
 export interface SciFiChassis {
-  setShadow(cast: boolean): void;
+  /** What to draw for this figure, see FigureBatches. */
+  readonly parts: readonly FigurePart[];
   dispose(): void;
 }
 
+/** Names without dots: the glTF loader turns 'upperleg.l' into 'upperlegl'. */
 function findBone(root: THREE.Object3D, names: readonly string[]): THREE.Object3D | null {
   let hit: THREE.Object3D | null = null;
   root.traverse((o) => {
     if (hit) return;
-    const n = o.name.toLowerCase();
+    const n = o.name.toLowerCase().replaceAll('.', '');
     for (const target of names) {
       if (n === target || n.endsWith(target)) {
         hit = o;
@@ -30,7 +31,8 @@ function findBone(root: THREE.Object3D, names: readonly string[]): THREE.Object3
   return hit;
 }
 
-const ARCHETYPE_PALETTE: Record<string, { body: number; plate: number; optic: number; bulk: number }> = {
+const DEFAULT_PALETTE = { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 };
+const ARCHETYPE_PALETTE: Record<string, typeof DEFAULT_PALETTE> = {
   standin: { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 },
   runner: { body: 0x111318, plate: 0x202630, optic: 0x18e0d0, bulk: 0.84 },
   enforcer: { body: 0x181c24, plate: 0x3a4250, optic: 0xff8a1f, bulk: 1.24 },
@@ -39,35 +41,18 @@ const ARCHETYPE_PALETTE: Record<string, { body: number; plate: number; optic: nu
   cast: { body: 0x1c2028, plate: 0x454e5c, optic: 0x18e0d0, bulk: 1.02 },
 };
 
-interface SharedMatSet {
-  dark: THREE.MeshStandardNodeMaterial;
-  plate: THREE.MeshStandardNodeMaterial;
-  optic: THREE.MeshStandardNodeMaterial;
-}
+type Finish = 'dark' | 'plate' | 'optic';
 
-const matCache = new Map<string, SharedMatSet>();
-
-function getMaterials(kind: string, elite: boolean): SharedMatSet {
-  const key = `${kind}:${elite ? 1 : 0}`;
-  const hit = matCache.get(key);
-  if (hit) return hit;
-  const pal = ARCHETYPE_PALETTE[kind] ?? { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 };
-  const dark = new THREE.MeshStandardNodeMaterial({ color: pal.body, roughness: 0.48, metalness: 0.62 });
-  const plate = new THREE.MeshStandardNodeMaterial({
-    color: elite ? 0xd8dce4 : pal.plate,
-    roughness: 0.28,
-    metalness: 0.78,
-  });
-  const optic = new THREE.MeshStandardNodeMaterial({
-    color: 0x050507,
-    roughness: 0.1,
-    metalness: 0.1,
-    emissive: new THREE.Color(pal.optic),
-    emissiveIntensity: elite ? 2.2 : 1.6,
-  });
-  const set: SharedMatSet = { dark, plate, optic };
-  matCache.set(key, set);
-  return set;
+/** Three finishes for all archetypes; the archetype colour comes per instance. */
+function createFinishes(): Record<Finish, THREE.MeshStandardNodeMaterial> {
+  const dark = new THREE.MeshStandardNodeMaterial({ roughness: 0.48, metalness: 0.62 });
+  const plate = new THREE.MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.78 });
+  const optic = new THREE.MeshStandardNodeMaterial({ color: 0x050507, roughness: 0.1, metalness: 0.1 });
+  optic.emissiveNode = THREE.TSL.instanceColor.mul(1.6);
+  dark.name = 'chassis_dark';
+  plate.name = 'chassis_plate';
+  optic.name = 'chassis_optic';
+  return { dark, plate, optic };
 }
 
 interface SharedGeos {
@@ -85,10 +70,8 @@ interface SharedGeos {
   bossCrown: THREE.BufferGeometry;
 }
 
-let sharedGeos: SharedGeos | null = null;
-function getGeos(): SharedGeos {
-  if (sharedGeos) return sharedGeos;
-  sharedGeos = {
+function createGeos(): SharedGeos {
+  return {
     helm: new THREE.OctahedronGeometry(0.19, 1),
     visor: new THREE.BoxGeometry(0.26, 0.045, 0.1),
     torso: new THREE.CylinderGeometry(0.24, 0.18, 0.44, 6),
@@ -101,132 +84,116 @@ function getGeos(): SharedGeos {
     runnerCowl: new THREE.ConeGeometry(0.16, 0.38, 5),
     bossCrown: new THREE.TorusGeometry(0.32, 0.036, 6, 16),
   };
-  return sharedGeos;
 }
 
-/** Disposes the shared chassis geometries and materials; they are rebuilt lazily on next use. */
-export function disposeSharedChassis(): void {
-  if (sharedGeos) for (const g of Object.values(sharedGeos)) g.dispose();
-  sharedGeos = null;
-  for (const set of matCache.values()) {
-    set.dark.dispose();
-    set.plate.dispose();
-    set.optic.dispose();
+/** Which finish each part wears, whether it casts a shadow, and how many of it a figure has. */
+const PARTS: Record<keyof SharedGeos, { finish: Finish; shadow?: boolean; perFigure?: number }> = {
+  helm: { finish: 'plate', shadow: true },
+  visor: { finish: 'optic' },
+  torso: { finish: 'dark', shadow: true },
+  breast: { finish: 'plate' },
+  pelvis: { finish: 'dark' },
+  arm: { finish: 'plate', perFigure: 2 },
+  leg: { finish: 'plate', perFigure: 2 },
+  enforcerPauldron: { finish: 'plate', shadow: true },
+  hereticCrest: { finish: 'optic' },
+  runnerCowl: { finish: 'dark' },
+  bossCrown: { finish: 'optic' },
+};
+
+/** Adds the chassis batches for up to `figures` figures. Returns their disposer. */
+export function addChassisBatches(batches: FigureBatches, figures: number): () => void {
+  const geos = createGeos();
+  const finishes = createFinishes();
+  for (const name of Object.keys(PARTS) as (keyof SharedGeos)[]) {
+    const { finish, shadow, perFigure } = PARTS[name];
+    batches.add({
+      key: name,
+      geometry: geos[name],
+      material: finishes[finish],
+      capacity: figures * (perFigure ?? 1),
+      tinted: true,
+      castShadow: shadow ?? false,
+    });
   }
-  matCache.clear();
+  return () => {
+    for (const g of Object.values(geos)) g.dispose();
+    for (const m of Object.values(finishes)) m.dispose();
+  };
 }
 
-export function attachSciFiChassis(
-  rig: CharacterRig,
-  kind: EnemyKind | 'cast',
-  elite: boolean,
-): SciFiChassis {
+const paletteColors = new Map<string, Record<Finish, THREE.Color>>();
+function colorsOf(kind: string, pal: { body: number; plate: number; optic: number }) {
+  let c = paletteColors.get(kind);
+  if (!c) {
+    c = {
+      dark: new THREE.Color(pal.body),
+      plate: new THREE.Color(pal.plate),
+      optic: new THREE.Color(pal.optic),
+    };
+    paletteColors.set(kind, c);
+  }
+  return c;
+}
+
+/** Hides the rig's own skinned mesh and describes the chassis that is drawn on its bones instead. */
+export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'): SciFiChassis {
   rig.mesh.visible = false;
+  rig.mesh.userData[NEVER_DRAWN] = true;
 
-  const pal = ARCHETYPE_PALETTE[kind] ?? { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 };
+  const pal = ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
+  const colors = colorsOf(kind, pal);
   const b = pal.bulk;
-  const mats = getMaterials(kind, elite);
-  const geos = getGeos();
-  const attached: THREE.Object3D[] = [];
-  const shadowMeshes: THREE.Mesh[] = [];
-
-  const mount = (bone: THREE.Object3D | null, obj: THREE.Object3D) => {
+  const parts: FigurePart[] = [];
+  const mount = (
+    bone: THREE.Object3D | null,
+    name: keyof SharedGeos,
+    at: [number, number, number],
+    scale: [number, number, number],
+    rotX = 0,
+  ) => {
     if (!bone) return;
-    bone.add(obj);
-    attached.push(obj);
-  };
-  const mkMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = false) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.castShadow = cast;
-    if (cast) shadowMeshes.push(m);
-    return m;
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(...at),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, 0, 0)),
+      new THREE.Vector3(...scale),
+    );
+    parts.push({ key: name, node: bone, local, color: colors[PARTS[name].finish] });
   };
 
   const head = findBone(rig.root, ['head']);
   const chest = findBone(rig.root, ['chest', 'spine']);
   const hips = findBone(rig.root, ['hips', 'pelvis']);
-  const armL = findBone(rig.root, ['upperarm.l', 'arm.l']);
-  const armR = findBone(rig.root, ['upperarm.r', 'arm.r']);
-  const thighL = findBone(rig.root, ['upperleg.l', 'thigh.l']);
-  const thighR = findBone(rig.root, ['upperleg.r', 'thigh.r']);
 
-  // Minimal draw-call budget: 1 helm + 1 visor + 2 torso + 1 pelvis + 2 arms + 2 legs = 9 shared-material meshes.
-  if (head) {
-    const g = new THREE.Group();
-    const helm = mkMesh(geos.helm, mats.plate, true);
-    helm.scale.set(0.92 * b, 1.08 * b, 1.05 * b);
-    helm.position.set(0, 0.17, 0);
-    const visor = mkMesh(geos.visor, mats.optic, false);
-    visor.scale.setScalar(b);
-    visor.position.set(0, 0.17, 0.14 * b);
-    g.add(helm, visor);
-    // Role-distinct top-down silhouette markers (1 extra shared mesh per specialist role).
-    if (kind === 'runner') {
-      const cowl = mkMesh(geos.runnerCowl, mats.dark, false);
-      cowl.rotation.x = -Math.PI * 0.38;
-      cowl.position.set(0, 0.24, -0.14 * b);
-      g.add(cowl);
-    } else if (kind === 'heretic') {
-      const crest = mkMesh(geos.hereticCrest, mats.optic, false);
-      crest.position.set(0, 0.44 * b, -0.02);
-      g.add(crest);
-    } else if (kind === 'understudy') {
-      const crown = mkMesh(geos.bossCrown, mats.optic, false);
-      crown.rotation.x = Math.PI * 0.5;
-      crown.position.set(0, 0.36 * b, 0);
-      g.add(crown);
-    }
-    mount(head, g);
-  }
+  mount(head, 'helm', [0, 0.17, 0], [0.92 * b, 1.08 * b, 1.05 * b]);
+  mount(head, 'visor', [0, 0.17, 0.14 * b], [b, b, b]);
+  // Role-distinct top-down silhouette markers.
+  if (kind === 'runner') mount(head, 'runnerCowl', [0, 0.24, -0.14 * b], [1, 1, 1], -Math.PI * 0.38);
+  else if (kind === 'heretic') mount(head, 'hereticCrest', [0, 0.44 * b, -0.02], [1, 1, 1]);
+  else if (kind === 'understudy') mount(head, 'bossCrown', [0, 0.36 * b, 0], [1, 1, 1], Math.PI * 0.5);
 
-  if (chest) {
-    const g = new THREE.Group();
-    const torso = mkMesh(geos.torso, mats.dark, true);
-    torso.scale.set(1.12 * b, 1, 0.78 * b);
-    torso.position.set(0, 0.16, 0);
-    const breast = mkMesh(geos.breast, mats.plate, false);
-    breast.scale.set(b, 1, b);
-    breast.position.set(0, 0.22, 0.05);
-    g.add(torso, breast);
-    if (kind === 'enforcer' || kind === 'understudy') {
-      const pauldrons = mkMesh(geos.enforcerPauldron, mats.plate, true);
-      pauldrons.scale.set(b, b, b);
-      pauldrons.position.set(0, 0.34, 0);
-      g.add(pauldrons);
-    }
-    mount(chest, g);
-  }
+  mount(chest, 'torso', [0, 0.16, 0], [1.12 * b, 1, 0.78 * b]);
+  mount(chest, 'breast', [0, 0.22, 0.05], [b, 1, b]);
+  if (kind === 'enforcer' || kind === 'understudy') mount(chest, 'enforcerPauldron', [0, 0.34, 0], [b, b, b]);
 
-  if (hips) {
-    const pelvis = mkMesh(geos.pelvis, mats.dark, false);
-    pelvis.scale.set(b, 1, b);
-    mount(hips, pelvis);
-  }
-
-  const placeLimb = (
-    bone: THREE.Object3D | null,
-    geo: THREE.BufferGeometry,
-    mat: THREE.Material,
-    yOff: number,
-  ) => {
-    if (!bone) return;
-    const m = mkMesh(geo, mat, false);
-    m.scale.set(b, 1, b);
-    m.position.set(0, yOff, 0);
-    mount(bone, m);
-  };
-  placeLimb(armL, geos.arm, mats.plate, -0.24);
-  placeLimb(armR, geos.arm, mats.plate, -0.24);
-  placeLimb(thighL, geos.leg, mats.plate, -0.36);
-  placeLimb(thighR, geos.leg, mats.plate, -0.36);
+  mount(hips, 'pelvis', [0, 0, 0], [b, 1, b]);
+  // The +y axis of a limb bone points to the hand or foot; the hip is 0.52 m above the floor.
+  for (const names of [
+    ['upperarml', 'arml'],
+    ['upperarmr', 'armr'],
+  ])
+    mount(findBone(rig.root, names), 'arm', [0, 0.24, 0], [b, 1, b]);
+  for (const names of [
+    ['upperlegl', 'thighl'],
+    ['upperlegr', 'thighr'],
+  ])
+    mount(findBone(rig.root, names), 'leg', [0, 0.26, 0], [b, 0.66, b]);
 
   return {
-    setShadow(cast) {
-      for (const m of shadowMeshes) m.castShadow = cast;
-    },
+    parts,
     dispose() {
-      for (const o of attached) o.removeFromParent();
       rig.mesh.visible = true;
+      rig.mesh.userData[NEVER_DRAWN] = false;
     },
   };
 }

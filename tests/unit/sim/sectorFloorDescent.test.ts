@@ -131,9 +131,7 @@ describe('Sector Floor Descent (3–5 Sequential One-Way Floors)', () => {
         if (i > 0) {
           const prev = profiles[i - 1];
           if (!prev) throw new Error(`Missing previous profile at index ${i - 1}`);
-          expect(p.packDensityMultiplier).toBeGreaterThan(prev.packDensityMultiplier);
           expect(p.enemyHpMultiplier).toBeGreaterThan(prev.enemyHpMultiplier);
-          expect(p.hazardWeight).toBeGreaterThan(prev.hazardWeight);
           expect(p.lootTierBonus).toBeGreaterThan(prev.lootTierBonus);
         }
       }

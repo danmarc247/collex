@@ -110,6 +110,22 @@ export const ENEMY_ANIM: Record<SkinnedEnemy, EnemyAnimSet> = {
   },
 };
 
+/** Every clip an enemy kind can play. */
+export function enemyClips(kind: SkinnedEnemy): Set<ClipName> {
+  const a = ENEMY_ANIM[kind];
+  return new Set([
+    ...a.asleep,
+    a.idle,
+    a.walk,
+    a.run,
+    ...a.attack,
+    a.stagger,
+    a.wake,
+    ...HIT_CLIPS,
+    ...DEATH_CLIPS,
+  ]);
+}
+
 /** Asleep clips that need getting up (played as the wake clip when the pack wakes). */
 export const LOW_POSES: ReadonlySet<ClipName> = new Set(['Lie_Idle', 'Sit_Chair_Idle']);
 

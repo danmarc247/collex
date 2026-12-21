@@ -161,8 +161,11 @@ describe('level view', () => {
   test('builds, renders within budget, paints, breaks props and disposes cleanly', async () => {
     const level = tinyLevel();
     aim(level.start.x, level.start.z);
-    // First cycle warms the shared surface texture cache (owned by the loader, never disposed).
-    await cycle(level);
+    // First cycle draws once: that uploads the shared surface textures (owned by the loader, never
+    // disposed), so any count above this baseline later is a leak.
+    await cycle(level, async () => {
+      await renderOnce();
+    });
     await renderOnce();
     const base = { ...renderer.info.memory };
 
