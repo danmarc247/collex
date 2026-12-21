@@ -25,6 +25,7 @@ import {
   ensureSector2State,
   ensureSector3State,
   hubSector,
+  isOutpost2Open,
   leaveSector,
   liveSector1States,
   liveSector2States,
@@ -189,12 +190,7 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   if (r.scene === 'hub') {
     if (r.nearStation !== 'gate' || !SECTORS.includes(to)) return false;
     // Sector II starts at Outpost II; from Outpost-04 it stays shut until the transit is open.
-    if (
-      to === 'foundry' &&
-      r.depth === 0 &&
-      !canTravelToHub(ensureSector1State(sim).progress, OUTPOST_2_HUB_ID).allowed
-    )
-      return false;
+    if (to === 'foundry' && r.depth === 0 && !isOutpost2Open(sim)) return false;
     loadLevel(sim, to, to === 'stacks' ? Math.max(1, depth ?? 1) : 0);
     return true;
   }
@@ -423,16 +419,14 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         allowed = true;
       } else if (cmd.hubId === 'hub_foundry') {
         allowed =
-          canTravelToHub(s1.progress, 'hub_foundry').allowed ||
-          r.sectorsCleared >= 1 ||
-          r.bestDepth >= 1 ||
+          isOutpost2Open(sim) ||
           r.scene === 'foundry' ||
           (r.scene === 'hub' && r.depth >= 1) ||
           Boolean(s2.activeZoneId);
       } else if (cmd.hubId === 'hub_gallery') {
         allowed =
           ops2.canTravelToHub(s2.progress, 'hub_gallery').allowed ||
-          r.sectorsCleared >= 2 ||
+          r.outpost >= 2 ||
           (r.scene === 'hub' && r.depth >= 2) ||
           Boolean(s3.activeZoneId);
       }

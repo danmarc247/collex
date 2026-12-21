@@ -4,10 +4,11 @@ import { buildSector1GateState, sameSector1Gate } from '../../../src/game/contra
 import type { Command } from '../../../src/sim/actions';
 import type { SimInternal } from '../../../src/sim/create';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
+import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { getSector1FloorDescent } from '../../../src/sim/systems/flow';
 import { SECTOR1_ZONE_IDS, type Sector1ZoneId } from '../../../src/sim/systems/sectorProgress';
-import { Enemy, Health } from '../../../src/sim/traits';
+import { Enemy, Health, Run } from '../../../src/sim/traits';
 import { actions, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 
 const send = (sim: SimInternal, ...commands: Command[]) => step(sim, actions({ commands }));
@@ -93,6 +94,36 @@ describe('Sector I from the hub gate', () => {
     const level = sim.level;
     send(sim, { type: 'deploy_sector1_zone', zoneId: 'corroded_noir' });
     expect(sim.level).toBe(level);
+  });
+
+  test('Clearing one zone five times leaves the hub and the locks unchanged', () => {
+    const sim = makeSim({ scene: 'hub', skipPrologue: true });
+    for (let i = 0; i < 5; i++) {
+      playZone(sim, 'corroded_noir');
+      const r = runState(sim);
+      r.sectorsCleared++; // what a generic sector exit counts
+      sim.world.set(Run, r);
+      expect([runState(sim).scene, runState(sim).depth, runState(sim).outpost]).toEqual(['hub', 0, 0]);
+    }
+    expect(buildSector1GateState(sim).outpost2Open).toBe(false);
+    atGate(sim);
+    send(sim, { type: 'travel_hub', hubId: 'hub_foundry' });
+    expect(runState(sim).depth).toBe(0);
+    const again = makeSim({ scene: 'hub', save: must(parseSave(JSON.parse(JSON.stringify(toSave(sim))))) });
+    expect(runState(again).depth).toBe(0);
+  }, 60_000);
+
+  test('An old save keeps the outposts it had opened, and saves them from then on', () => {
+    const old = JSON.parse(JSON.stringify(toSave(makeSim({ scene: 'hub', skipPrologue: true }))));
+    delete old.run.outpost;
+    old.run.sectorsCleared = 2;
+    const sim = makeSim({ scene: 'hub', save: must(parseSave(old)) });
+    expect([runState(sim).depth, runState(sim).outpost]).toEqual([2, 2]);
+    send(sim, { type: 'travel_hub', hubId: 'projection_sanctuary' });
+    expect(buildSector1GateState(sim).outpost2Open).toBe(true);
+    send(sim, { type: 'travel_hub', hubId: 'hub_foundry' });
+    expect(runState(sim).depth).toBe(1);
+    expect(toSave(sim).run.outpost).toBe(2);
   });
 
   test('An unchanged gate keeps its HUD object', () => {
