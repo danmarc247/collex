@@ -16,11 +16,14 @@ Every glyph SHALL follow the language of `item-icons`: a 24 by 24 grid with the 
 - **THEN** it has `aria-hidden="true"` and `focusable="false"`
 
 ### Requirement: Title mark
-The title screen SHALL show an original vector mark: a symbol on the 24 grid, and a wordmark "COLLEX" of straight segments on a 6-unit letter grid (letters 4 units wide, 2 units apart, 6 letters, 144 units wide) with one horizontal glitch cut 1 unit tall through the letters at y = 14 and an offset of 2 units for the upper part. The title heading SHALL keep its text "COLLEX" for assistive technology. The symbol SHALL replace the `.wave-glyph` decoration; the wordmark SHALL be available in the review sheet and SHALL NOT replace the `.logo` text until the owner decides.
+The title screen SHALL show an original vector symbol on the 24 grid in place of the `.wave-glyph` decoration. The title heading SHALL keep its text "COLLEX" for assistive technology.
 
 #### Scenario: Symbol on the title
 - **WHEN** the title screen is shown
 - **THEN** it contains the symbol as an `aria-hidden` SVG, the `.wave-glyph` element is absent, and the heading's text content is "COLLEX"
+
+### Requirement: Wordmark
+There SHALL be a wordmark "COLLEX" of straight segments on a 6-unit letter grid (letters 4 units wide, 2 units apart, 6 letters, 144 units wide) with one horizontal glitch cut 1 unit tall through the letters at y = 14 and an offset of 2 units for the upper part. It SHALL be available in the review sheet and SHALL NOT replace the `.logo` text until the owner decides.
 
 #### Scenario: Wordmark geometry
 - **WHEN** the wordmark data is read
@@ -76,7 +79,7 @@ The hotbar SHALL show a glyph in each slot beside its key: `attack`, `dodge`, `s
 - **THEN** the slot shows key and glyph without the text label
 
 ### Requirement: Legible redraws at 24 px
-The icons `pneumatic_shotgun`, `slurry_shotgun`, `telephoto_rifle`, `longlens_rifle`, `cable_truncheon`, `steel_toe_treads` and `prop_brick` SHALL be redrawn so that, rasterised at 24 px in one colour on transparent, ink covers between 8 and 30 percent of the 24 by 24 cell and the drawing's longer bounding-box side is at least 16 units. Icons of the same weapon class SHALL differ in at least 12 percent of their ink pixels. Every redraw SHALL still pass the `item-icons` rules (live area, one stroke, at most one accent).
+The seven icons listed in the reference SHALL be redrawn so that, rasterised at 24 px in one colour on transparent, ink covers between 8 and 30 percent of the 24 by 24 cell and the longer bounding-box side is at least 16 units. Icons of the same weapon class SHALL differ in at least 12 percent of their ink pixels. Every redraw SHALL still pass the `item-icons` rules (live area, one stroke, at most one accent).
 
 #### Scenario: Ink coverage
 - **WHEN** each of the 7 redrawn icons is rasterised at 24 px
@@ -89,6 +92,10 @@ The icons `pneumatic_shotgun`, `slurry_shotgun`, `telephoto_rifle`, `longlens_ri
 #### Scenario: Old rules hold
 - **WHEN** the `item-icons` unit tests run
 - **THEN** they pass without being changed
+
+#### Reference: Legible redraws at 24 px
+
+Redrawn icons: `pneumatic_shotgun`, `slurry_shotgun`, `telephoto_rifle`, `longlens_rifle`, `cable_truncheon`, `steel_toe_treads` and `prop_brick`.
 
 ### Requirement: Review sheet
 The debug view SHALL offer a "GLYPHS" sheet listing every glyph of this change (1 symbol, 1 wordmark, 8 station, 6 map, 7 hotbar, 7 redrawn item icons: 30 rows) with its name at 24, 48 and 96 px on pure black.

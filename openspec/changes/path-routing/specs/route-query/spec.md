@@ -12,7 +12,7 @@ The game SHALL route click-to-move, enemy movement and the route line from the h
 - **THEN** the player walks the field's path exactly as before this change (same `snapshot()` hash after 300 steps of the same input list)
 
 ### Requirement: Route query
-The sim SHALL offer a pure `routeBetween(nav, field, x, z)` that returns the route from a world point to the goal of a filled field as a list of world points: the centres of the cells met by descending the field, from the cell of the start to the goal cell, reduced as the smoothing requirement says. It SHALL return an empty list when the start is outside the grid, unreachable or already in the goal cell, SHALL NOT change the field, the nav grid or any trait, and SHALL import neither `three` nor the DOM.
+The sim SHALL offer `routeBetween(nav, field, x, z)` that returns the route from a world point to the goal of a filled field as a list of world points: the centres of the cells met by descending the field, from the cell of the start to the goal cell, reduced as the smoothing requirement says. It SHALL return an empty list when the start is outside the grid, unreachable or already in the goal cell.
 
 #### Scenario: Open floor, straight line
 - **WHEN** start and goal are 6 cells apart in a row on open floor
@@ -25,6 +25,9 @@ The sim SHALL offer a pure `routeBetween(nav, field, x, z)` that returns the rou
 #### Scenario: Unreachable
 - **WHEN** the goal is in a closed room with no door
 - **THEN** the route is empty
+
+### Requirement: Route query is pure
+`routeBetween` SHALL be pure: it SHALL NOT change the field, the nav grid or any trait, and SHALL import neither `three` nor the DOM.
 
 #### Scenario: Pure
 - **WHEN** the query runs 1000 times on one field

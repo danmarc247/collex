@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 00:25 CET)
+### In flight: sessions and file areas (22 Dec 2026, 00:28 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -100,7 +100,11 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
 
-**Merge order (00:20):** batch-crowd is on `main` (5b14cd3; e2e only in part: 24 of 41 passed, 17 not run). `takeover-lead` is merging **batch-2**: `t3/complete-sector-transition-tests` up to 48a85e3, `t3/wire-skill-input-hud-crash-guard` up to 675c6fa, `t3/fix-firefox-skip`, `impl/spec-length`, the rest of `impl/boss-fairness`, `impl/hub-actions`, `t3/polish-game-ui`. No more commits on these branches unless the takeover lead asks; follow-up work goes on a new branch from `origin/main`. Later: `impl/enemy-kits` (its shader check needs e2e), `impl/sector45-behaviours` (effects not drawn yet, owner's look), deferred loading, `takeover/floor-hazards` (owner's look). Authors run affected test files only and queue no full suites. Right after batch-2 the `modularize` session alone splits the shared files for a short time. `game.ts` holds lines of takeover (warm-up) and world-ui (ending watch): commit only your own hunks.
+**State of `main` (00:28):** batch-crowd (5b14cd3) and batch-2 (d378ce2) are in. e2e has not run on batch-2; `takeover-lead` runs it from 02:15 on the newest `main`. New work goes on a new branch from `origin/main`.
+
+**Waits for the owner, not on `main`:** traps (`takeover/floor-hazards`), low health warning (`impl/low-health`), settings pages (`impl/settings-atlas`), auto-pickup (`impl/auto-pickup`), enemy kits in play (`impl/enemy-kits`, also needs e2e), attack lock (`impl/attack-lock`), calmer flicker (`v3ni/calmer-flicker`), abilities and hazards of Sectors III to V (`impl/sector45-behaviours`, drawn on `impl/sector-effects`).
+
+**Splitting shared files:** always the files nobody has open, done by `modularize` alone. Free now: `src/sim/tuning.ts`, `hubBountyPanel.ts`. Next groups when their branches are in: `game.ts`, `boot.ts`, `create.ts`, `save.ts`, `step.ts`, `flow*.ts` after `impl/sector45-route` and `impl/deferred-loading`; `hud.css` and `strings.ts` after the owner's decisions above; `combat.ts` and `enemies.ts` after `Collex-ljlz`.
 
 Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
 

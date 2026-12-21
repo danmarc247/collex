@@ -404,7 +404,10 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     }
     case 'deploy_sector2_zone': {
-      deploySector2Zone(sim, cmd.zoneId, { floorIndex: cmd.floorIndex });
+      const r = run(sim.world);
+      if (r.scene === 'hub' && r.depth === 1) {
+        deploySector2Zone(sim, cmd.zoneId, { floorIndex: cmd.floorIndex });
+      }
       return true;
     }
     case 'travel_hub': {

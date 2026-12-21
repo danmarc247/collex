@@ -116,8 +116,8 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(el, {
     display: 'none',
     flexDirection: 'column',
-    gap: '10px',
-    width: 'min(440px, calc(100vw - 32px))',
+    gap: '8px',
+    width: 'min(440px, 100%, calc(100vw - 32px))',
     marginTop: '14px',
     padding: '12px 18px',
     background: 'rgba(5, 6, 8, 0.92)',
@@ -137,7 +137,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(stepEl, {
     fontSize: '0.75rem',
     fontWeight: '600',
-    letterSpacing: '0.14em',
+    letterSpacing: '0.08em',
     textTransform: 'uppercase',
     color: '#18E0D0',
   });
@@ -152,10 +152,11 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
   applyStyles(skipBtn, {
     background: 'transparent',
     border: '1px solid #3A3D45',
-    color: '#8C8C94',
+    color: '#C8CCD4',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.6875rem',
-    letterSpacing: '0.1em',
+    fontSize: '0.75rem',
+    letterSpacing: '0.04em',
+    whiteSpace: 'nowrap',
     padding: '2px 7px',
     cursor: 'pointer',
   });

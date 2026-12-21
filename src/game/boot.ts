@@ -23,6 +23,8 @@ const CRASH = {
 
 const params = new URLSearchParams(location.search);
 const testMode = params.get('test') === '1';
+// Test mode ignores the stored character unless ?save=1 asks for it.
+const useSaves = !testMode || params.get('save') === '1';
 const forceWebGL = params.get('forceWebGL') === '1';
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
 const sceneParam = params.get('scene');
@@ -47,6 +49,7 @@ const exposeHooks = testMode || import.meta.env.DEV;
 const hooks: GameHooks = {
   ready: false,
   error: null,
+  faults: 0,
   snapshot: () => {
     throw new Error('not ready');
   },
@@ -56,6 +59,7 @@ const hooks: GameHooks = {
   setCamera: async () => {},
   bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
   probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
+  save: async () => {},
 };
 if (exposeHooks) window.__game = hooks;
 
@@ -80,8 +84,20 @@ function fail(reason: unknown): void {
   overlay.replaceChildren(title, hint, button);
   overlay.hidden = false;
 }
-window.addEventListener('error', (e) => fail(e.error ?? e.message));
-window.addEventListener('unhandledrejection', (e) => fail(e.reason));
+/**
+ * Before the game is ready every uncaught error is fatal. Afterwards a failed sound or a blocked
+ * storage call must not end the session: the game loop and the renderer report their own failures.
+ */
+function onUncaught(reason: unknown): void {
+  if (!hooks.ready) {
+    fail(reason);
+    return;
+  }
+  hooks.faults++;
+  console.warn(`fault ${hooks.faults} during play, the game goes on`, reason);
+}
+window.addEventListener('error', (e) => onUncaught(e.error ?? e.message));
+window.addEventListener('unhandledrejection', (e) => onUncaught(e.reason));
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
@@ -98,8 +114,8 @@ async function boot(): Promise<void> {
   if (!testMode) await adoptLegacySave();
   const [settings, rawSave, story] = await Promise.all([
     loadSettings(),
-    testMode ? Promise.resolve(undefined) : loadRawSave(),
-    testMode ? Promise.resolve(null) : loadStory(),
+    useSaves ? loadRawSave() : Promise.resolve(undefined),
+    useSaves ? loadStory() : Promise.resolve(null),
   ]);
   const modules = await loadModules({
     testMode,
@@ -115,6 +131,7 @@ async function boot(): Promise<void> {
     renderer,
     backend,
     testMode,
+    useSaves,
     seed,
     scene,
     depth,
@@ -125,6 +142,7 @@ async function boot(): Promise<void> {
     quality,
     collapsePreview,
     worldUiNarrative,
+    onFatal: fail,
     showFps: import.meta.env.DEV && !testMode,
   });
   activeGame = game;
@@ -137,6 +155,7 @@ async function boot(): Promise<void> {
     setCamera: game.setCamera,
     bench: game.bench,
     probe: game.probe,
+    save: game.save,
   });
   hooks.ready = true;
 }

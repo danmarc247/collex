@@ -18,6 +18,20 @@ The game SHALL take hit-stop, camera shake, screen flash and colour pulse for ev
 ### Requirement: Rows of the table
 The table SHALL hold the rows below. Values are the owner's choice recorded in `design.md`; the numbers here are the proposal.
 
+#### Scenario: Crit on a trash enemy
+- **WHEN** one hit event with crit true and killed false on a non-elite arrives
+- **THEN** the result is hit-stop 2, shake 0.22, no flash, pulse 0.35
+
+#### Scenario: Killing a trash enemy counts once
+- **WHEN** a hit event with killed true and a death event with elite false arrive in the same frame
+- **THEN** the shake is 0.16 (one row), not 0.16 plus a second death shake
+
+#### Scenario: Unknown events
+- **WHEN** an event of type `step`, `splat` or `bark` arrives
+- **THEN** it contributes nothing
+
+#### Reference: Rows of the table
+
 | Row | Event | Hit-stop (steps) | Shake | Flash | Pulse |
 |---|---|---|---|---|---|
 | hitTrash | hit on a non-elite enemy | 0 | 0.08 | none | 0 |
@@ -33,18 +47,6 @@ The table SHALL hold the rows below. Values are the owner's choice recorded in `
 | shot | player shot | 0 | 0.1 | none | 0 |
 | propBreak | prop break | 0 | 0.12 | none | 0 |
 | exitOpen | exit opens | 0 | 0.2 | cyan `0x18e0d0` 0.12 | 0 |
-
-#### Scenario: Crit on a trash enemy
-- **WHEN** one hit event with crit true and killed false on a non-elite arrives
-- **THEN** the result is hit-stop 2, shake 0.22, no flash, pulse 0.35
-
-#### Scenario: Killing a trash enemy counts once
-- **WHEN** a hit event with killed true and a death event with elite false arrive in the same frame
-- **THEN** the shake is 0.16 (one row), not 0.16 plus a second death shake
-
-#### Scenario: Unknown events
-- **WHEN** an event of type `step`, `splat` or `bark` arrives
-- **THEN** it contributes nothing
 
 ### Requirement: Combine inside one frame by maximum
 Rows of events that arrive in the same rendered frame SHALL combine channel by channel by maximum, not by sum. The flash colour SHALL be the colour of the row with the largest flash amount. The combined hit-stop SHALL be clamped to 4 steps and the combined shake to 1.

@@ -17,6 +17,7 @@ import {
   THEME_ZONE,
   zoneWeights,
 } from './layers';
+import { createLfo } from './lfo';
 import { HUB_PLACES } from './placeAmbience';
 import type { SoundDef, TensionCue } from './sounds';
 import {
@@ -771,17 +772,10 @@ export class AudioEngineCore implements AudioEngine {
   private lfo(v: LayerVoice, l: Lfo, depth: number, target: AudioParam | undefined): void {
     if (!target) return;
     const ctx = this.context;
-    const osc = new OscillatorNode(ctx, { type: l.shape ?? 'sine', frequency: l.rate });
+    const { osc, out, nodes } = createLfo(ctx, l);
     const g = new GainNode(ctx, { gain: depth });
-    let src: AudioNode = osc;
-    if (l.smooth) {
-      const sm = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: l.smooth, Q: 0.5 });
-      osc.connect(sm);
-      src = sm;
-      v.nodes.push(sm);
-    }
-    src.connect(g).connect(target);
-    v.nodes.push(osc, g);
+    out.connect(g).connect(target);
+    v.nodes.push(...nodes, g);
     v.sources.push(osc);
     // Slightly different rate per voice so layers never pulse together.
     osc.frequency.value = l.rate * (0.9 + this.rnd() * 0.2);

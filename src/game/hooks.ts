@@ -42,6 +42,8 @@ export interface BenchCounts {
 export interface GameHooks {
   ready: boolean;
   error: string | null;
+  /** Uncaught errors and rejected promises since the game was ready. Logged, not fatal. */
+  faults: number;
   snapshot(): GameSnapshot;
   /** Advances the simulation only. Synchronous. */
   step(n: number): void;
@@ -54,6 +56,8 @@ export interface GameHooks {
   bench(frames: number): Promise<BenchResult>;
   /** Where things are, for scripted play in tests and screenshots. Not part of the snapshot. */
   probe(): Probe;
+  /** Stores the character now. With ?test=1 only together with &save=1. */
+  save(): Promise<void>;
 }
 
 export interface Probe {

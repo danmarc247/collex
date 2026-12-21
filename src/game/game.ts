@@ -62,7 +62,7 @@ import {
   type ZoneTensionAudioHints,
   type ZoneTensionVisualHints,
 } from '../sim/systems/zoneTension';
-import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
@@ -75,6 +75,7 @@ import {
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
+import { deployPastPrologue } from './deployPastPrologue';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
@@ -96,6 +97,7 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { getActiveSlot, loadRoster } from './rosterStorage';
+import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -126,6 +128,8 @@ export interface GameOptions {
   renderer: THREE.WebGPURenderer;
   backend: Backend;
   testMode: boolean;
+  /** Loads and stores the character. Off in test mode unless ?save=1. Default: the opposite of testMode. */
+  useSaves?: boolean;
   seed: number;
   scene: SceneId | null;
   /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
@@ -144,6 +148,8 @@ export interface GameOptions {
   worldUiNarrative?: boolean;
   /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
   musicDriver?: MusicLoopDriver | null;
+  /** The frame loop or a level change failed and the game cannot go on. */
+  onFatal(reason: unknown): void;
 }
 
 export interface ZoneTensionTelemetry {
@@ -172,6 +178,8 @@ export interface Game {
   setCamera(name: string): Promise<void>;
   bench(frames: number): Promise<BenchResult>;
   probe(): Probe;
+  /** Stores the character now, like an autosave. */
+  save(): Promise<void>;
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
   /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
@@ -203,7 +211,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   );
 
   /* ---------- simulation ---------- */
-  const save = testMode ? null : parseSave(opts.rawSave);
+  const useSaves = opts.useSaves ?? !testMode;
+  const save = useSaves ? parseSave(opts.rawSave) : null;
   const transitionSeed = save?.seed ?? opts.seed;
   const sim: Sim = createSim({
     seed: transitionSeed,
@@ -213,6 +222,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ...(save ? { save } : {}),
   });
   const session = createCharacterSession({ hasSave: save !== null });
+  if (testMode && useSaves) session.begin();
   if (!testMode) {
     const slot = getActiveSlot(loadRoster());
     if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
@@ -329,7 +339,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
         if (!beginSession(action)) return;
-        if (action === 'deploy' && run()?.scene === 'hub') {
+        if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
+          void transitionWithPreload(transitionLabel('tenement'), () => deployPastPrologue(sim));
+        } else if (action === 'deploy' && run()?.scene === 'hub') {
           if (run()?.depth === 2) {
             void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
               const deployedS3 = deploySector3Zone(sim, 'bloom_gallery');
@@ -411,6 +423,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     newTake: () => {
       if (!testMode) location.reload();
+    },
+    activateSkill: (slot) => {
+      if (flow.state === 'playing' && !rebuilding && !isUiCaptured()) skills.click(slot);
     },
     pickupDrop: (dropEntityId, worldX, worldZ) => {
       let tx = worldX;
@@ -545,6 +560,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const focus = { x: sim.level.start.x, z: sim.level.start.z };
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
+  const skills = createSkillLatch();
+  const heroPose = () => {
+    const e = sim.world.queryFirst(Player, Position, Facing);
+    const p = e?.get(Position);
+    const f = e?.get(Facing);
+    return p && f ? { x: p.x, z: p.z, angle: f.angle } : null;
+  };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: { x: number; z: number } | null = null;
@@ -608,6 +630,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       actions.moveTo = null;
       latch.dodge = false;
       latch.interact = false;
+      skills.clear();
     }
     emitAutoplayState(true);
   };
@@ -783,6 +806,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       zonePreload.finish();
+    } catch (reason) {
+      // Half a level cannot be played.
+      opts.onFatal(reason);
     } finally {
       inManagedTransition = false;
       rebuilding = false;
@@ -1108,6 +1134,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     actions.attack = wantAttack;
     if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
+    skills.read(input);
     if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
     if (
       (input.pressed('interact') || pad.interactPressed) &&
@@ -1421,6 +1448,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   /* ---------- real-time loop ---------- */
+  function guardedLoop(now: number): void {
+    try {
+      loop(now);
+    } catch (reason) {
+      opts.onFatal(reason);
+    }
+  }
+
   function loop(now: number): void {
     if (disposed) return;
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
@@ -1472,6 +1507,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.dodge = latch.dodge;
           actions.interact = latch.interact;
           latch.dodge = latch.interact = false;
+          skills.take(actions, heroPose);
           simStep(actions);
         }
         accumulator -= STEP;
@@ -1485,14 +1521,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     input.endFrame();
     present(playing ? accumulator / STEP : 1, dt);
-    requestAnimationFrame(loop);
+    requestAnimationFrame(guardedLoop);
   }
 
-  function persist(): void {
+  async function persist(): Promise<void> {
     sinceSave = 0;
-    if (testMode) return;
+    if (!useSaves) return;
     const data = () => (seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
-    void persistCharacter(session, data, modules.narrator);
+    await persistCharacter(session, data, modules.narrator);
   }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
@@ -1510,7 +1546,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   await buildViews();
   present(1, STEP);
   if (!testMode) {
-    requestAnimationFrame(loop);
+    requestAnimationFrame(guardedLoop);
     const request = takeStartRequest();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
@@ -1529,6 +1565,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
+    if (skills.pending) skills.take(a, heroPose);
     if (a.interact && openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
@@ -1648,6 +1685,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           : null,
       };
     },
+    save: persist,
     zoneTension() {
       return {
         tension: tensionState.tension,
