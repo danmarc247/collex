@@ -1,25 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Five device tiers
-The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters, the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing, the scene pass MSAA samples, a pixel ratio cap, a device-pixel budget and a frame budget.
-
-| Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
-|---|---|---|---|---|---|---|
-| minimal | 0.75 | 512 | 2 | 0 | 4 | off |
-| low | 0.80 | 512 | 4 | 450 | 6 | off |
-| mid | 0.85 | 512 | 4 | 300 | 4 | on |
-| high | 0.95 | 1024 | 5 | 450 | 6 | on |
-| ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
-
-| Tier | MSAA samples | FXAA | Pixel ratio cap | Device pixels | Frame budget |
-|---|---|---|---|---|---|
-| minimal | 0 | off | 1.00 | 1,000,000 | 16.6 ms |
-| low | 0 | on | 1.25 | 1,400,000 | 16.6 ms |
-| mid | 0 | on | 1.50 | 2,100,000 | 16.6 ms |
-| high | 4 | off | 1.75 | 3,700,000 | 8.3 ms |
-| ultra | 4 | off | 1.75 | 4,100,000 | 8.3 ms |
-
-Ambient occlusion, depth of field, flares and grain are off in every tier. No tier SHALL run both MSAA and FXAA. The renderer SHALL have no MSAA of its own; the scene pass SHALL take its samples from the tier.
+The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing the values of the reference tables. Ambient occlusion, depth of field, flares and grain SHALL be off in every tier. No tier SHALL run both MSAA and FXAA. The renderer SHALL have no MSAA of its own; the scene pass SHALL take its samples from the tier.
 
 #### Scenario: Table values
 - **WHEN** the quality table is read
@@ -37,8 +19,28 @@ Ambient occlusion, depth of field, flares and grain are off in every tier. No ti
 - **WHEN** a pipeline is built with 0 and then with 4 MSAA samples on a renderer created with antialias
 - **THEN** the scene pass render target has 0 and then 4 samples
 
+#### Reference: Five device tiers
+
+| Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
+|---|---|---|---|---|---|---|
+| minimal | 0.75 | 512 | 2 | 0 | 4 | off |
+| low | 0.80 | 512 | 4 | 450 | 6 | off |
+| mid | 0.85 | 512 | 4 | 300 | 4 | on |
+| high | 0.95 | 1024 | 5 | 450 | 6 | on |
+| ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
+
+| Tier | MSAA samples | FXAA | Pixel ratio cap | Device pixels | Frame budget |
+|---|---|---|---|---|---|
+| minimal | 0 | off | 1.00 | 1,000,000 | 16.6 ms |
+| low | 0 | on | 1.25 | 1,400,000 | 16.6 ms |
+| mid | 0 | on | 1.50 | 2,100,000 | 16.6 ms |
+| high | 4 | off | 1.75 | 3,700,000 | 8.3 ms |
+| ultra | 4 | off | 1.75 | 4,100,000 | 8.3 ms |
+
+Each tier fixes resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters, the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing, the scene pass MSAA samples, a pixel ratio cap, a device-pixel budget and a frame budget.
+
 ### Requirement: Tier choice
-A tier named in the URL SHALL be used, also in a test run. Otherwise a test run SHALL use the test frame: the low tier's content with 4 MSAA samples, no FXAA and a pixel ratio cap of 1.75 with no pixel budget. Otherwise a tier named in the options SHALL be used. With the setting auto the game SHALL start from ultra and lower it to mid on the WebGL 2 fallback, to low at 2 GB of device memory or 2 cores or fewer, to mid at 4 GB or 4 cores or fewer, and to high below 8 GB or 8 cores; an unknown value lowers nothing. The base pixel ratio SHALL be the device pixel ratio capped by the tier's pixel ratio cap and by the square root of its device-pixel budget over the canvas's CSS pixel count, times the tier's resolution scale.
+A tier named in the URL SHALL be used, also in a test run. Otherwise a test run SHALL use the test frame, and a normal run the tier named in the options. With the setting auto the game SHALL start from ultra and lower it by the reference below; an unknown value lowers nothing. The base pixel ratio SHALL be the device pixel ratio, capped by the tier's pixel ratio cap and by the square root of its device-pixel budget over the canvas's CSS pixel count, times the tier's resolution scale.
 
 #### Scenario: Test mode
 - **WHEN** the game boots with `?test=1`
@@ -63,6 +65,17 @@ A tier named in the URL SHALL be used, also in a test run. Otherwise a test run 
 #### Scenario: Big screen
 - **WHEN** the ultra tier renders a 2560 x 1440 CSS pixel canvas on a 2x display
 - **THEN** the base pixel ratio is below 1.1 and the frame has at most 4,100,000 device pixels
+
+#### Reference: Tier choice
+
+Test frame: the low tier's content with 4 MSAA samples, no FXAA and a pixel ratio cap of 1.75 with no pixel budget.
+
+| Auto lowers to | When |
+|---|---|
+| mid | the WebGL 2 fallback |
+| low | 2 GB of device memory or 2 cores or fewer |
+| mid | 4 GB or 4 cores or fewer |
+| high | below 8 GB or 8 cores |
 
 ## ADDED Requirements
 

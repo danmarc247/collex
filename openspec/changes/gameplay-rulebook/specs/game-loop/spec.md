@@ -3,17 +3,6 @@
 ### Requirement: Fixed step with an accumulator
 The game loop SHALL advance the simulation only in fixed steps of 1/60 s. Frame time SHALL be added to an accumulator, clamped to 0.1 s per frame, and one `step()` SHALL run for every whole 1/60 s in the accumulator, at most 3 per rendered frame. The remainder SHALL be kept for the next frame, except that more than 3 steps' worth left over SHALL be dropped.
 
-Reference values:
-
-| Frame time (s) | Steps run | Remainder after the frame (s) | Render alpha |
-|---|---|---|---|
-| 0.008 | 0 | 0.008 | 0.48 |
-| 0.0167 (60 Hz display) | 1 | about 0 | about 0 |
-| 0.0333 (30 Hz display) | 2 | about 0 | about 0 |
-| 0.040 | 2 | 0.0067 | 0.40 |
-| 0.0069 (144 Hz display), three frames in a row | 0, 0, 1 | 0.0040 after the third frame | 0.24 |
-| 0.5 (tab was hidden, clamped to 0.1) | at most 3 | anything above 3 steps' worth is dropped | between 0 and 1 |
-
 #### Scenario: Sixty hertz display runs one step per frame
 - **WHEN** ten frames of 1/60 s each are fed to the loop
 - **THEN** the simulation tick rose by 10 plus or minus 1 and the render alpha of the last frame is between 0 and 1
@@ -38,18 +27,21 @@ Reference values:
 - **WHEN** the same action list is run with frame times of 1/30 s and with frame times of 1/144 s until tick 600
 - **THEN** both simulation summaries are equal
 
+#### Reference: Fixed step with an accumulator
+
+Reference values:
+
+| Frame time (s) | Steps run | Remainder after the frame (s) | Render alpha |
+|---|---|---|---|
+| 0.008 | 0 | 0.008 | 0.48 |
+| 0.0167 (60 Hz display) | 1 | about 0 | about 0 |
+| 0.0333 (30 Hz display) | 2 | about 0 | about 0 |
+| 0.040 | 2 | 0.0067 | 0.40 |
+| 0.0069 (144 Hz display), three frames in a row | 0, 0, 1 | 0.0040 after the third frame | 0.24 |
+| 0.5 (tab was hidden, clamped to 0.1) | at most 3 | anything above 3 steps' worth is dropped | between 0 and 1 |
+
 ### Requirement: Order of work inside one step
 Every `step()` SHALL run its systems in this order and no other: clear events, advance the tick, copy current transforms to previous transforms, consume commands, refresh derived stats when dirty, player, nav flow field, enemies, projectiles, delayed hits, explosions, corpses, pickups, stims, decoys, rating timers, nearest station, interact.
-
-The order matters for these rules:
-
-| Rule | Why the order gives it |
-|---|---|
-| A dodge started this step protects against a strike that lands this step | the player system runs before the enemy system, so iframes are already set |
-| A kill this step already shows in the Compliance meter this step | enemy and projectile systems call the kill hook before rating timers run |
-| A drop spawned this step cannot be picked up this step | pickups run after kills but a drop needs 20 steps of age |
-| A command that changes equipment takes effect in this step's player system | commands run first and mark stats dirty, then stats refresh before the player system |
-| The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs last and can use it one step later at the earliest |
 
 #### Scenario: Events are cleared first
 - **WHEN** two steps run in a row and the first emitted a swing event
@@ -71,8 +63,38 @@ The order matters for these rules:
 - **WHEN** a swing kills a stand-in in step N
 - **THEN** the event list of step N holds a death event and a compliance event and the run's kill counter is already one higher
 
+#### Reference: Order of work inside one step
+
+The order matters for these rules:
+
+| Rule | Why the order gives it |
+|---|---|
+| A dodge started this step protects against a strike that lands this step | the player system runs before the enemy system, so iframes are already set |
+| A kill this step already shows in the Compliance meter this step | enemy and projectile systems call the kill hook before rating timers run |
+| A drop spawned this step cannot be picked up this step | pickups run after kills but a drop needs 20 steps of age |
+| A command that changes equipment takes effect in this step's player system | commands run first and mark stats dirty, then stats refresh before the player system |
+| The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs last and can use it one step later at the earliest |
+
 ### Requirement: Render sync and interpolation
 Rendering SHALL read the simulation after the steps of a frame and interpolate transforms between the previous and current position with alpha equal to the accumulator divided by 1/60 s. The frame order SHALL be: input to actions, accumulate and step, render sync (ECS to objects, animation, particles, camera), render, copy HUD values into the HUD store.
+
+#### Scenario: Interpolated position
+- **WHEN** a body moved from x 10.0 to x 10.1 in the last step and alpha is 0.5
+- **THEN** the drawn x is 10.05
+
+#### Scenario: Teleport does not smear
+- **WHEN** a level change sets previous position equal to current position
+- **THEN** the drawn position equals the start point at every alpha
+
+#### Scenario: Rendering does not write
+- **WHEN** a frame is rendered without any step
+- **THEN** the simulation part of the snapshot is unchanged
+
+#### Scenario: HUD gets copies
+- **WHEN** the HUD store is written after a frame
+- **THEN** it holds plain values (numbers, arrays of plain objects) and no entity handles
+
+#### Reference: Render sync and interpolation
 
 ```mermaid
 sequenceDiagram
@@ -93,24 +115,30 @@ sequenceDiagram
   L->>H: hp, meters, prompts
 ```
 
-#### Scenario: Interpolated position
-- **WHEN** a body moved from x 10.0 to x 10.1 in the last step and alpha is 0.5
-- **THEN** the drawn x is 10.05
-
-#### Scenario: Teleport does not smear
-- **WHEN** a level change sets previous position equal to current position
-- **THEN** the drawn position equals the start point at every alpha
-
-#### Scenario: Rendering does not write
-- **WHEN** a frame is rendered without any step
-- **THEN** the simulation part of the snapshot is unchanged
-
-#### Scenario: HUD gets copies
-- **WHEN** the HUD store is written after a frame
-- **THEN** it holds plain values (numbers, arrays of plain objects) and no entity handles
-
 ### Requirement: Pause and screen flow
 The app flow SHALL be a state machine with the states title, playing, paused and dead. The loop SHALL call `step()` only in the state playing (a dead flow additionally runs one step to process a queued respawn). Audio SHALL pause with the game.
+
+#### Scenario: Pause stops the simulation
+- **WHEN** the flow is paused for 600 frames
+- **THEN** the simulation tick does not change and no enemy moves
+
+#### Scenario: Resume continues exactly
+- **WHEN** the game is paused at tick 300 and resumed
+- **THEN** the next step makes the tick 301 and the accumulator holds less than one step, so no burst of catch-up steps runs
+
+#### Scenario: Death changes the screen
+- **WHEN** the player's health reaches zero
+- **THEN** the simulation flow is dead, the screen flow becomes dead and only a respawn command is processed
+
+#### Scenario: Escape in a station panel closes the panel first
+- **WHEN** a station panel is open and Escape is pressed
+- **THEN** the panel closes and the flow stays playing
+
+#### Scenario: Audio follows the flow
+- **WHEN** the page becomes hidden
+- **THEN** the game pauses, ambience and effect output are suspended and resume when the page is visible again (the pause menu itself keeps its sounds, see `audio-ambience`)
+
+#### Reference: Pause and screen flow
 
 | From | Event | To |
 |---|---|---|
@@ -138,38 +166,8 @@ stateDiagram-v2
   dead --> title: TITLE
 ```
 
-#### Scenario: Pause stops the simulation
-- **WHEN** the flow is paused for 600 frames
-- **THEN** the simulation tick does not change and no enemy moves
-
-#### Scenario: Resume continues exactly
-- **WHEN** the game is paused at tick 300 and resumed
-- **THEN** the next step makes the tick 301 and the accumulator holds less than one step, so no burst of catch-up steps runs
-
-#### Scenario: Death changes the screen
-- **WHEN** the player's health reaches zero
-- **THEN** the simulation flow is dead, the screen flow becomes dead and only a respawn command is processed
-
-#### Scenario: Escape in a station panel closes the panel first
-- **WHEN** a station panel is open and Escape is pressed
-- **THEN** the panel closes and the flow stays playing
-
-#### Scenario: Audio follows the flow
-- **WHEN** the page becomes hidden
-- **THEN** the game pauses, ambience and effect output are suspended and resume when the page is visible again (the pause menu itself keeps its sounds, see `audio-ambience`)
-
 ### Requirement: Hit-stop is presentation only
 Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit, never a change inside `step()`: while it lasts no frame time is added to the accumulator. It SHALL NOT change the result of any action list: the same seed and actions SHALL give equal summaries with and without hit-stop. Its durations SHALL live in one tuning table (`GAME.hitStop`) and SHALL be off when reduced motion is on.
-
-| Trigger (event) | Hit-stop (s) |
-|---|---|
-| `hit` on the player (any damage) | 0.025 |
-| `hit` on an enemy with `crit` true | 0.02 |
-| `hit` on an enemy that kills without a crit | 0 |
-| `hit` on an enemy without kill or crit | no |
-| `explosion`, `step`, `swing`, `shot`, `drop`, `pickup` | no |
-
-When several triggers fire in one frame the longest wins.
 
 #### Scenario: Hit-stop leaves results equal
 - **WHEN** the same seed and action list run once with hit-stop enabled and once with it disabled
@@ -195,23 +193,20 @@ When several triggers fire in one frame the longest wins.
 - **WHEN** the game runs with `?test=1`
 - **THEN** `step(n)` always advances exactly n steps
 
+#### Reference: Hit-stop is presentation only
+
+| Trigger (event) | Hit-stop (s) |
+|---|---|
+| `hit` on the player (any damage) | 0.025 |
+| `hit` on an enemy with `crit` true | 0.02 |
+| `hit` on an enemy that kills without a crit | 0 |
+| `hit` on an enemy without kill or crit | no |
+| `explosion`, `step`, `swing`, `shot`, `drop`, `pickup` | no |
+
+When several triggers fire in one frame the longest wins.
+
 ### Requirement: Level change inside a step
 A travel, exit or respawn command SHALL build the next level inside the step that processes it. The `level` event SHALL be the first event of that step's list. Everything except the player and the world traits SHALL be removed, paint SHALL be cleared, and enemies and breakable props SHALL be spawned.
-
-Reset list when a level is entered:
-
-| Item | After the change |
-|---|---|
-| Enemies, corpses, drops, projectiles, decoys | removed |
-| Pending delayed hits and explosions | cleared |
-| Paint grid | new, all zero, w by h cells |
-| Player position | level start point, previous position equal |
-| Player velocity, iframes, still counter, attack | zero |
-| Player health | kept in sectors; full on hub arrival |
-| Player energy | kept (a respawn also refills it) |
-| Compliance, Friction, kills, inventory | kept |
-| Exit | open at once only when the level has no guard enemies |
-| Enemy spawn state | asleep, scattered facing from the spawn RNG |
 
 #### Scenario: Level event first
 - **WHEN** a travel command to the tenement is processed at the gate
@@ -232,6 +227,23 @@ Reset list when a level is entered:
 #### Scenario: Seed of a level
 - **WHEN** the tenement is entered with master seed 7 and 0 sectors cleared
 - **THEN** the level seed is derived from the string `tenement:0:0` and the master seed, so entering again in the same state builds an equal level
+
+#### Reference: Level change inside a step
+
+Reset list when a level is entered:
+
+| Item | After the change |
+|---|---|
+| Enemies, corpses, drops, projectiles, decoys | removed |
+| Pending delayed hits and explosions | cleared |
+| Paint grid | new, all zero, w by h cells |
+| Player position | level start point, previous position equal |
+| Player velocity, iframes, still counter, attack | zero |
+| Player health | kept in sectors; full on hub arrival |
+| Player energy | kept (a respawn also refills it) |
+| Compliance, Friction, kills, inventory | kept |
+| Exit | open at once only when the level has no guard enemies |
+| Enemy spawn state | asleep, scattered facing from the spawn RNG |
 
 ### Requirement: Deterministic time in test mode
 With `?test=1` the loop SHALL ignore wall-clock time. Only the hooks SHALL advance the simulation: `step(n)` runs n steps synchronously and `frame()` runs one step and renders on the next animation frame. A snapshot SHALL hold no timings.
