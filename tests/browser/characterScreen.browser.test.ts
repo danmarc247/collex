@@ -90,7 +90,7 @@ describe('Unified Character & Gear screen', () => {
     expect(shown('.bag')).toBe(true);
   });
 
-  test('Worked example: expected hit updates with equipped weapon + affixes', () => {
+  test('Chassis bonuses: expected hit adds the chassis to weapon and affixes', () => {
     const w = makeItem(1, {
       affixes: [
         { id: 'flat_damage', stat: 'damage', value: 4, paradox: false },
@@ -101,7 +101,7 @@ describe('Unified Character & Gear screen', () => {
     });
     setup({ equipped: { ...noGear(), weapon: w } });
     hud.toggleInventory(true);
-    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('64.8');
+    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('70.0');
   });
 
   test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {
