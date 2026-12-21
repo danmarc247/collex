@@ -28,6 +28,7 @@ const base: StoryContext = {
   kills: 0,
 };
 const ctx = (o: Partial<StoryContext> = {}): StoryContext => ({ ...base, ...o });
+const FINAL_MAP = 'wet_room_finale';
 const make = (seed = 7): StoryDirector => createStoryDirector(json, seed);
 
 const wake = (): SimEvent => ({ type: 'wake', pack: 1, x: 0, z: 0, count: 4 });
@@ -243,7 +244,7 @@ describe('story director: chapters', () => {
     expect(d.conversation()?.choices.length).toBeGreaterThan(0);
     expect(d.seenChapters()).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     // All told chapters are shown once only.
-    expect(d.due(step({ scene: 'stacks', bestDepth: 10, depth: 10 }))).toEqual([]);
+    expect(d.due(step({ zone: FINAL_MAP, bestDepth: 10 }))).toEqual([]);
   });
 
   test('The finale: refusing ends in a Collapse ending and swinging in the renewal', () => {
@@ -267,7 +268,7 @@ describe('story director: chapters', () => {
 
   test('Finale needs chapter 15 and knowledge ninety', () => {
     const d = make();
-    expect(d.due(ctx({ scene: 'stacks', depth: 12, bestDepth: 12, tick: 100 }))[0]?.card).not.toBe(
+    expect(d.due(ctx({ zone: FINAL_MAP, deaths: 100, friction: 100, tick: 100 }))[0]?.card).not.toBe(
       'CHAPTER SIXTEEN: TURN OFF THE RAIN',
     );
   });
@@ -359,7 +360,9 @@ function playthrough(seed: number): {
   note(d.greet('gate', step({ sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 })));
   finish(d);
   note(
-    d.due(step({ scene: 'stacks', sectorsCleared: 4, bestDepth: 10, depth: 10, deaths: 3, friction: 25 })),
+    d.due(
+      step({ scene: 'stacks', zone: FINAL_MAP, sectorsCleared: 4, bestDepth: 10, deaths: 3, friction: 25 }),
+    ),
   );
   return { d, shown, counts, progresses, step };
 }

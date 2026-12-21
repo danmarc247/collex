@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { OUT_FILE } from '../../../scripts/story-build.mjs';
 import { formatSpeakerDisplayName } from '../../../src/game/hud/conversation';
-import { createNarrator, selectSector2IntercomKnot } from '../../../src/game/story/narrator';
+import { createNarrator, selectIntercomKnot } from '../../../src/game/story/narrator';
 import {
   resolveGreetingKnot,
-  resolveSector2IntercomKnot,
+  resolveIntercomKnot,
   SECTOR2_INTERCOM_KNOTS,
 } from '../../../src/game/story/table';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -31,14 +31,14 @@ const OUTPOST04_FORBIDDEN_NAMES = /\b(Maren Solis|Vesper Kroll|Dr\. Solis|Superv
 const FORBIDDEN_CLASS_TERM = /\b(class|classes)\b/i;
 
 describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction sync & save/load)', () => {
-  test('resolveGreetingKnot routes hubDepth === 1 to greet_foundry_* without disturbing Outpost-04 or Outpost III+', () => {
+  test('resolveGreetingKnot routes hubDepth === 1 to greet_foundry_* without disturbing the other outposts', () => {
     for (const station of OUTPOST2_STATIONS) {
       expect(resolveGreetingKnot(station, 1)).toBe(`greet_foundry_${station}`);
     }
     expect(resolveGreetingKnot('gaffer', 0)).toBe('greet_solis');
     expect(resolveGreetingKnot('supervisor', 0)).toBe('greet_kroll');
-    expect(resolveGreetingKnot('gaffer', 2)).toBe('greet_gaffer');
-    expect(resolveGreetingKnot('supervisor', 2)).toBe('greet_supervisor');
+    expect(resolveGreetingKnot('gaffer', 2)).toBe('greet_gallery_gaffer');
+    expect(resolveGreetingKnot('supervisor', 2)).toBe('greet_gallery_supervisor');
   });
 
   test('every greet_foundry_* knot compiles, speaks in Outpost II (hubDepth 1), omits Outpost-04 names & "class"', () => {
@@ -69,11 +69,11 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
   });
 
   test('intercom_sector2_* dispatches resolve by zone/boss trigger and fire once in Sector 2 update()', () => {
-    expect(resolveSector2IntercomKnot('sodium_lightbox')).toBe('intercom_sector2_sodium');
-    expect(resolveSector2IntercomKnot('ferrofluid_forge')).toBe('intercom_sector2_ferrofluid');
-    expect(resolveSector2IntercomKnot('amber_dew')).toBe('intercom_sector2_amber');
-    expect(resolveSector2IntercomKnot('cobalt_leviathan')).toBe('intercom_sector2_leviathan');
-    expect(resolveSector2IntercomKnot('unknown_zone')).toBeNull();
+    expect(resolveIntercomKnot('sodium_lightbox')).toBe('intercom_sector2_sodium');
+    expect(resolveIntercomKnot('ferrofluid_forge')).toBe('intercom_sector2_ferrofluid');
+    expect(resolveIntercomKnot('amber_dew')).toBe('intercom_sector2_amber');
+    expect(resolveIntercomKnot('cobalt_leviathan')).toBe('intercom_sector2_leviathan');
+    expect(resolveIntercomKnot('unknown_zone')).toBeNull();
 
     for (const knot of Object.values(SECTOR2_INTERCOM_KNOTS)) {
       const walked = walk(knot, {});
@@ -90,9 +90,7 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
       const narrator = createNarrator(compiledStoryJson, 11, null);
 
       expect(
-        selectSector2IntercomKnot(sim, [
-          { type: 'boss', action: 'phase', kind: 'cobalt_leviathan', x: 0, z: 0 },
-        ]),
+        selectIntercomKnot(sim, [{ type: 'boss', action: 'phase', kind: 'cobalt_leviathan', x: 0, z: 0 }]),
       ).toBe('intercom_sector2_leviathan');
 
       // Flush any due entry broadcast chapter card on initial tick, then dispatch zone hazard intercom

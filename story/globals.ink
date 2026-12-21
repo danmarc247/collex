@@ -17,6 +17,7 @@ VAR seen = ()
 // ---------------------------------------------------------------------------
 VAR scene = "hub"        // hub | tenement | foundry | stacks | reference
 VAR station = ""         // merchant | gaffer | supervisor | vending | proptable | dubbing | gate | exit | ""
+VAR zone = ""            // zone id, e.g. wet_room_finale; "" where the level has none
 VAR depth = 0            // current Stacks floor, 0 elsewhere
 VAR best_depth = 0       // deepest Stacks floor ever reached
 VAR sectors = 0          // sectors cleared
@@ -145,7 +146,23 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 ~ return 1
 
 === function in_sector()
-~ return scene == "tenement" || scene == "foundry" || scene == "stacks"
+~ return scene == "tenement" || scene == "foundry" || scene == "stacks" || zone_sector() >= 3
+
+// Sector of the current zone: 3, 4 or 5 in the zones of Sectors III to V, 0 anywhere else.
+// The last map (wet_room_finale) is not one of them, so nothing delays the finale there.
+=== function zone_sector()
+{ zone:
+- "bloom_gallery": ~ return 3
+- "triptych_monolith": ~ return 3
+- "polarized_prism": ~ return 3
+- "white_void": ~ return 4
+- "schematic_vellum": ~ return 4
+- "frost_monolith": ~ return 4
+- "splintered_web": ~ return 5
+- "astrolabe_abyss": ~ return 5
+- "synaptic_cortex": ~ return 5
+}
+~ return 0
 
 === function chapter_seen(n)
 ~ return seen ? chapters(n)
@@ -245,18 +262,18 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 - 2: ~ return at("merchant") && (sectors >= 1 || deaths >= 1)
 - 3: ~ return scene == "foundry" || (in_sector() && kills >= 40)
 - 4: ~ return in_sector() && sectors >= 2 && (seen ? ch01)
-- 5: ~ return scene == "stacks" && best_depth >= 2 && know() >= 20
+- 5: ~ return (zone_sector() >= 3 || (scene == "stacks" && best_depth >= 2)) && know() >= 20
 - 6: ~ return at("supervisor") && (trust_supervisor >= 4 || know() >= 25)
 - 7: ~ return at("gaffer") && (deaths >= 2 || friction >= 20)
-- 8: ~ return (scene == "foundry" || scene == "stacks") && sectors >= 3 && know() >= 30
-- 9: ~ return scene == "stacks" && best_depth >= 5 && know() >= 35
+- 8: ~ return (zone_sector() >= 3 || scene == "foundry" || scene == "stacks") && sectors >= 3 && know() >= 30
+- 9: ~ return (zone_sector() >= 4 || (scene == "stacks" && best_depth >= 5)) && know() >= 35
 - 10: ~ return in_sector() && compliance >= 55 && kills >= 150
 - 11: ~ return at("proptable") && know() >= 40
 - 12: ~ return at("dubbing") && (know() >= 45 || trust_dubbing >= 5)
-- 13: ~ return scene == "stacks" && best_depth >= 7 && know() >= 55
+- 13: ~ return (zone_sector() >= 5 || (scene == "stacks" && best_depth >= 7)) && know() >= 55
 - 14: ~ return at("supervisor") && (seen ? ch06) && know() >= 65
 - 15: ~ return at("gate") && (seen ? ch14) && know() >= 80
-- 16: ~ return scene == "stacks" && best_depth >= 10 && (seen ? ch15) && know() >= 90
+- 16: ~ return zone == "wet_room_finale" && (seen ? ch15) && know() >= 90
 }
 ~ return false
 

@@ -271,11 +271,12 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
   advance({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 }); // ch 13
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 }, 'gate'); // ch 15
+  sim.level.tilesetId = 'wet_room_finale';
   const finale = advance({
     scene: 'stacks',
     sectorsCleared: 4,
     bestDepth: 10,
-    depth: 10,
+    depth: 0,
     deaths: 3,
     friction: 25,
   }); // ch 16

@@ -1,14 +1,26 @@
 # Tasks: Narrative Acts II to V Ink Branches
 
-1.1 Write unit test for Outpost 02-05 operator triad dialog branches
-1.2 Write unit test for Compliance vs Friction faction branching logic
-1.3 Write unit test for field intercom dispatch trigger mechanics
-1.4 Write unit test for Act V three-ending resolution (`quiet`, `courtesy`, `audit`)
-1.5 Implement Ink narrative files for Acts II through V under `story/`
-1.6 Connect Ink state machine to ECS narrative component and HUD store
-1.7 Wire hub operator triad dialogue choices in Outposts 02–05
-1.8 Implement faction meter updates for Compliance vs Friction paths
-1.9 Integrate field intercom dispatch triggers into exploration loops
-1.10 Implement Act V ending state handlers and narrative conclusion flows
-1.11 Run `npm run verify` and attach verification evidence
-1.12 Close bead and archive change
+## 1. Text
+
+- [x] 1.1 Outpost II scenes, greetings and Sector II intercoms (`story/act2.ink`, `story/telescreens.ink`)
+- [x] 1.2 Outpost III scenes (`story/act3.ink`), greetings and Sector III intercoms (`story/outpost3.ink`)
+- [x] 1.3 Outpost IV scenes, greetings and Sector IV intercoms (`story/outpost4.ink`)
+- [x] 1.4 Outpost V scenes, greetings, Sector V and last-map intercoms (`story/outpost5.ink`)
+- [x] 1.5 Post-story scenes for all operators of all outposts (`story/post_story.ink`)
+
+## 2. Story director
+
+- [x] 2.1 Greetings by hub depth and intercoms by zone or capstone id (`src/game/story/table.ts`, `narrator.ts`), tested in `deepSectorNarrative.test.ts`
+- [x] 2.2 Chapter 16 due in `wet_room_finale`; chapters 5, 8, 9 and 13 also due in the zones of Sectors III to V
+- [x] 2.3 Talk chapters start from the station panel, only where their character works
+- [x] 2.4 Unit tests: Compliance and Friction answers, intercom triggers and the three refusal endings
+
+## 3. Wiring outside the story
+
+- [ ] 3.1 Scene tables for hub depths 2 to 4 and post-story scenes for all outposts in `src/sim/npc/hubInteractionRouter.ts`
+- [ ] 3.2 Operator names and transmission labels for Outposts III to V in `src/game/hud/conversation.ts`
+
+## 4. Close
+
+- [ ] 4.1 Owner reads the text of Outposts III to V and signs off the tone
+- [ ] 4.2 Run `npm run verify`, attach the evidence, archive the change
