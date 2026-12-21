@@ -86,6 +86,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
+**No e2e before 02:15 on 22 Dec 2026 (owner: "pause e2e tests", told to four sessions with different times):** sector-assets 02:15, arpg-gaps 03:15, world-ui 04:15, implement-all 05:15; everyone else not before 02:15, and only `takeover-lead` runs it, once, on the newest `main`. This covers Playwright e2e and long browser play-throughs. Run the parts of `npm run verify` one by one without `e2e`, and write "e2e not run" in reports. CI on GitHub is unchanged.
+
 **Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`. Start everything outside the lock with `nice -n 15` and at most 4 workers, single browser probes too: at 00:14 the load was 106 on 32 threads, and then tests in the lock run into their time limits.
 
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
