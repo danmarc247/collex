@@ -69,7 +69,6 @@
   "src/sim/enemies/act2FoundryRoster.ts": 1347,
   "src/sim/enemies/enemySystem.ts": 883,
   "src/sim/enemies/sector2Roster.ts": 1533,
-  "src/sim/enemies/sector3Roster.ts": 1617,
   "src/sim/items/craftingParadox.ts": 1665,
   "src/sim/items/gear.ts": 680,
   "src/sim/items/rarityPacing.ts": 680,
