@@ -24,6 +24,8 @@ export const STIM_PRICE_BASE = 25;
 export const STIM_PRICE_GROWTH = 0.1;
 export const GAMBLE_PRICE_BASE = 60;
 export const GAMBLE_PRICE_GROWTH = 0.15;
+/** A restock ordered at Outpost II costs this at restock level 1 and rises like the gamble price. */
+export const RESTOCK_PRICE_BASE = 120;
 /** Gamble tier weights for tiers 2 to 5; tier 6 is friction * TIER6_PER_FRICTION. */
 export const GAMBLE_TIER_WEIGHT: Record<2 | 3 | 4 | 5, number> = { 2: 52, 3: 30, 4: 12, 5: 4 };
 export const GAMBLE_BRICK_CHANCE = 0.05;

@@ -48,6 +48,7 @@ import {
   REROLL_BASE,
   REROLL_PER_LEVEL,
   REROLL_TIER_MULT,
+  RESTOCK_PRICE_BASE,
   STIM_PRICE_BASE,
   STIM_PRICE_GROWTH,
   SUPERVISOR_COUNT,
@@ -61,6 +62,8 @@ export interface StockShape {
   supervisor: StockEntry[];
   gamblePrice: number;
   stimPrice: number;
+  /** Price of ordering another restock; set by every restock. */
+  restockPrice?: number;
   /** First id of the latest restock (stock ids are negative and only go down). */
   lowestId?: number;
 }
@@ -114,6 +117,9 @@ export function stimPrice(level: number): number {
 }
 export function gamblePrice(level: number): number {
   return rounded(GAMBLE_PRICE_BASE * linear(1, GAMBLE_PRICE_GROWTH, Math.max(1, level) - 1));
+}
+export function restockPrice(level: number): number {
+  return rounded(RESTOCK_PRICE_BASE * linear(1, GAMBLE_PRICE_GROWTH, Math.max(1, level) - 1));
 }
 
 function pickTier(rng: Rng): Tier {
@@ -182,6 +188,7 @@ export function restock(
   stock.supervisor = supervisor;
   stock.stimPrice = stimPrice(level);
   stock.gamblePrice = gamblePrice(level);
+  stock.restockPrice = restockPrice(level);
 }
 
 /** Distinct gems of one kind (each effect at most once). */

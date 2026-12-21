@@ -13,12 +13,16 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const maxCal = o2?.maxCalibrationPip ?? 5;
   const restockCycle = o2?.restockCycle ?? 0;
 
+  const restockPrice = s.stock.restockPrice ?? 0;
+  const canRestock = restockPrice > 0 && canAfford(s, { price: restockPrice, currency: 'scrip' });
   const restockBtn = ui.button(
-    'RESTOCK KIOSK',
+    `RESTOCK KIOSK // ${restockPrice}`,
     () => intents.command({ type: 'outpost_restock', hubId: 'hub_foundry' }),
     {
       key: 'outpost2:restock',
       testid: 'outpost2-restock-btn',
+      disabled: !canRestock,
+      label: `Restock kiosk, ${restockPrice} ${STR.costs.scrip}`,
     },
   );
 
@@ -31,7 +35,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       h('span', { class: 'row-name', text: `STANDING TIER ${standingTier} (${standingPoints} PTS)` }),
       h('span', {
         class: 'row-extra',
-        text: `Calibration Cap +${maxCal} · Cycle #${restockCycle}`,
+        text: `Calibration Cap +${maxCal} · Cycle #${restockCycle}${canRestock ? '' : ` · Restock needs ${restockPrice} ${STR.costs.scrip}`}`,
       }),
     ),
     h('div', { class: 'row-actions' }, restockBtn),
