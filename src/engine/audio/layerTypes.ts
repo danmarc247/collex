@@ -17,7 +17,7 @@ export interface Lfo {
   rate: number;
   depth: number;
   shape?: 'sine' | 'triangle' | 'square';
-  /** Optional low-pass (Hz) on the modulator, rounds a square gate into a slow on/off cycle. */
+  /** Rounds the gate: its edges are as soft as after a low-pass at this frequency (Hz). Needs shape `square`. */
   smooth?: number;
 }
 
