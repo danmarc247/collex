@@ -5,7 +5,7 @@ Establish comprehensive end-to-end acceptance testing, performance benchmarking 
 
 ## Scope
 - Full-loop deterministic E2E test suite (`tests/e2e/sector1VerticalSlice.spec.ts`) validating Title → Outpost-04 → Sector 01 → Combat → Capstone Boss → Extraction loop with zero errors.
-- Performance & memory gating via `window.__game.bench(60)` enforcing `p95 <= 16.6ms`, `simStepMs < 4ms`, and `drawCalls <= 120`.
+- Performance & memory gating via `window.__game.bench(60)` enforcing `p95 <= 16.6ms`, `simStepMs < 4ms`, and `drawCalls <= 300`.
 - Exposure, luminance, font floor (`>= 12px`), and banned terminology quality guards across Act I UI overlays.
 - Automated owner review screenshot gallery, `dist-stable/` build verification, and spec traceability sign-off (`npm run spec:trace`).
 

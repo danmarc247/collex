@@ -42,12 +42,12 @@ The performance benchmark runner via `window.__game.bench(60)` SHALL maintain `f
 - **THEN** `frameMs.p95` is `<= 16.6 ms` and `simStepMs` is `< 4 ms`
 
 ### Requirement: Draw Call and Light Count Stability Gate
-The rendering engine SHALL maintain `drawCalls <= 120` across hub and 30-enemy combat, and maintain a stable `PointLight` count across adaptive resolution steps.
+The rendering engine SHALL maintain `drawCalls <= 300` (the mid-tier limit of `GAME.md`) across hub and 30-enemy combat, and maintain a stable `PointLight` count across adaptive resolution steps.
 
 #### Scenario: Draw calls remain within budget during intense combat
 - **GIVEN** active 30-enemy combat scene rendering via WebGPU
 - **WHEN** renderer performance statistics are queried
-- **THEN** total draw calls count is `<= 120`
+- **THEN** total draw calls count is `<= 300`
 
 #### Scenario: Point light count remains stable across resolution scaling
 - **GIVEN** dynamic adaptive resolution scaling is triggered during gameplay

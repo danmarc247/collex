@@ -14,7 +14,7 @@ The simulation MUST compute deterministic shift bounties seeded by run count via
 - **THEN** the status updates to completed and payout is credited to save state
 
 ### Requirement: Sector 01 Threat Dossier
-The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, the Capstone Boss tactical silhouette and phase warnings, and the current progressive rarity tier unlock ceiling.
+The HUD overlay MUST display active Rare enemy affixes detected in Sector 01, the Capstone Boss tactical silhouette and phase warnings, and the highest rarity tier unlocked at the current character level.
 
 #### Scenario: Dossier displays active rare affixes
 - **WHEN** the Threat Dossier panel is opened in Outpost-04

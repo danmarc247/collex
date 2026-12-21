@@ -806,7 +806,7 @@ flowchart LR
   end
 
   subgraph GPU["4. 60 FPS Render & HUD (src/engine/look.ts, src/game/hud/)"]
-    INST["InstancedMesh Batches (<= 120 draw calls)"]
+    INST["InstancedMesh Batches (<= 300 draw calls, mid tier)"]
     POOL["Pooled Particles, FlashLights & WorldText"]
     HUD["Signature-Memoized D3 / GSAP HUD (0 layout thrash)"]
     CAM --> INST --> POOL --> HUD

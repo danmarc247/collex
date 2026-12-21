@@ -92,7 +92,7 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 | 13 | scene stacks, best depth >= 7, know() >= 55 |
 | 14 | station supervisor, chapter 6 told, know() >= 65 |
 | 15 | station gate, chapter 14 told, know() >= 80 |
-| 16 | scene stacks, best depth >= 10, chapter 15 told, know() >= 90 |
+| 16 | scene stacks, best depth >= 10, chapter 15 told, know() >= 90 (moves to the zone `wet_room_finale` with the change `act4-finale`) |
 | 17 | never due alone; reached from the end of chapter 16 |
 
 #### Scenario: Sector entry unlocks chapter 1

@@ -19,8 +19,8 @@ Unscripted acts SHALL raise Friction: breaking a camera post, standing still in 
 - **THEN** Friction rises
 
 ### Requirement: Consequences
-Higher Friction SHALL raise the chance of tier 6 drops and elite spawns; Friction SHALL drive the interface decay value.
+Higher Friction SHALL raise the chance of elite spawns and, from character level 25, of tier 6 drops; Friction SHALL drive the interface decay value.
 
 #### Scenario: Friction unlocks tier 6
-- **WHEN** many drops are rolled at Friction 100
+- **WHEN** many drops are rolled at character level 25 and Friction 100
 - **THEN** at least one is tier 6

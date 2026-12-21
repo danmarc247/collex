@@ -20,7 +20,7 @@ This document permanently captures the core design ideas, systems architecture, 
 6. **Persistent Stash, Loadout Presets & Quick-Prep (`hub-act1-stash-loadouts-and-bench-services`)**
    - 3-tab × 40-slot persistent Stash Locker, 3 quick-swap Loadout Presets (gear + `1-2-3-4` skill slots), and 1-click Quick-Prep (refill stims, cleanse ailments, bulk-scrap unlocked Tier 1 junk with scrip tally).
 7. **Sector 01 Dispatch & Bounty Board (`hub-act1-bounty-board-and-sector-intel`)**
-   - Seeded shift bounties with scrip/gear payouts, Sector 01 Threat Dossier (active Rare affixes, Capstone Boss warnings, current Progressive Rarity Tier unlock ceiling & next milestone), and direct Wing checkpoint deployment.
+   - Seeded shift bounties with scrip/gear payouts, Sector 01 Threat Dossier (active Rare affixes, Capstone Boss warnings, highest rarity tier unlocked at the current character level & the level that unlocks the next one), and direct Wing checkpoint deployment.
 8. **Physical Weapon Rack & Rig Inspection Pad (`hub-act1-gear-foundry-and-rig-inspection`)**
    - Physical rack beside Dr. Maren Solis mounting unlocked Sector 01 weapon classes (Halberd, Baton, Shotgun, Rifle, Proptool), glowing floor Rig Inspection Pad opening the 3-column Character Sheet directly in 3D Rig mode, and diegetic calibration spark/servo pulses (`0..15`).
 9. **Reactive Hub Progression & Staging Evolution (`hub-act1-reactive-progression-and-world-state`)**
@@ -35,7 +35,7 @@ This document permanently captures the core design ideas, systems architecture, 
 - **Zero-Thrash Input:** `ResizeObserver`-cached viewport bounds (zero `getBoundingClientRect()` on pointer moves), 8-step input buffer for dodge/attack/skills, instant 0-frame WASD override of click-to-move.
 - **Tactile Fixed-Step Locomotion (`src/sim/systems/player.ts`, `collide.ts`):** Snappy step-1 acceleration, dry-floor zero-overshoot stop, speed-preserving micro-turns vs. crisp 180° pivot, tangential wall sliding & hex-vertex corner gliding (zero doorframe snagging), surface/paint/ferrofluid traction, and attack-recovery dodge cancels with i-frames.
 - **Sub-Pixel Render Polish:** `alpha = accumulator / STEP` lerping `PrevPosition -> Position` and shortest-arc `Facing`, critically damped spring camera (`0.08–0.2 s`), damped turn-bank/accel lean (`reducedMotion`-safe), and deterministic TSL dodge afterimages on `mid+` tiers.
-- **60–120 FPS Budget Discipline:** Zero per-frame heap allocations, `InstancedMesh` enemy/prop batching (`<= 120` draw calls), pooled `quarks.ts` bursts and `FlashLights`, signature-memoized D3/GSAP HUD, and stable `RenderPipeline` across adaptive resolution scaling.
+- **60–120 FPS Budget Discipline:** Zero per-frame heap allocations, `InstancedMesh` enemy/prop batching (`<= 300` draw calls on the mid tier), pooled `quarks.ts` bursts and `FlashLights`, signature-memoized D3/GSAP HUD, and stable `RenderPipeline` across adaptive resolution scaling.
 
 ---
 

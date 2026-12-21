@@ -11,6 +11,11 @@ Owner's direction next to the bible:
 - A very large amount of sound: dozens of blended atmospheres with reverb and delay, subtly tied to lighting and shadows. No music at all; the owner supplies it later.
 - Best free models and textures (deep normal maps, shadows) that agents can source without the owner's help.
 
+Owner's decisions of 21 Dec 2026, which win over the text below:
+
+- Item rarity unlocks by **character level**, not by campaign progress: Uncommon 3, Rare 6, Epic 12, Legendary 18, Artifact 25. Friction raises the chance of Tier 6 but does not unlock it.
+- The game's final map is the extra map after Sector 5, `wet_room_finale`. "Act IV" below is the last act of the story; it ends on that map. Sector 4 and the Stacks hold no finale.
+
 ## 1. Concept overview and aesthetic identity
 
 **COLLEX** is an isometric, rain-soaked, dark-cyberpunk action RPG (ARPG) built around high-velocity loot loops, brutalist industrial paranoia, and a slow, deadpan existential breakdown.
@@ -41,6 +46,8 @@ Owner's direction next to the bible:
 
 ### Act IV: The Fourth Wall Collapse _(devastation)_
 
+_Plays in Sector 5 and ends on its final map, `wet_room_finale`._
+
 - **Beat:** K-04 storms the Ministry Spire expecting an all-powerful mastermind. Instead, he walks onto a flooded indoor soundstage where every NPC he has ever met stands in deadpan silence, holding waterproof clipboards.
 - **Climax:** Refusing to attack breaks the simulation's fallback authority, triggering the real-time **Collapse Sequence** into prism-refracted light and total, permanent blackness.
 
@@ -49,7 +56,7 @@ Owner's direction next to the bible:
 - **Combat:** Fast, weighty isometric ARPG combat featuring dodge-cancels, heavy telegraphing, persistent floor decals (thick ribbons of cyan, crimson, and ochre oil/slurry), and escalating mob density.
 - **Secondary resource, _Compliance_ vs. _Friction_:**
   - Executing stylish, fast kills raises **Rating / Compliance** (unlocks louder audio, brighter neon loot beams, more aggressive praise from telescreens).
-  - Doing _unscripted_ things (sparing targets, shooting overhead cameras, standing completely still during a boss speech, breaking quest props) raises **Friction**, which spawns weirder enemies and unlocks corrupted Tier 6 drops.
+  - Doing _unscripted_ things (sparing targets, shooting overhead cameras, standing completely still during a boss speech, breaking quest props) raises **Friction**, which spawns weirder enemies and raises the chance of corrupted Tier 6 drops (from character level 25).
 - **The loot filter as horror:** Late-game loot filters let you toggle between highlighting _Weapons_, _Armor_, _Stage Props_, _Wire Taps_, and _Stand-Ins_.
 
 ## 4. Weapon and armor system
@@ -161,9 +168,9 @@ The safe zone isn't a cozy tavern. It's a fluorescent-lit breakroom/warehouse wi
   - Sits behind a plexiglass booth stamping clipboards.
   - Trades **Redactions** for **Cue Cores**, **Contract Modifiers** (optional difficulty mutators like _Double Rain_, _No Hud_, or _Cardboard Armor Only_), and lets you inspect your own **Telemetry Log** (tracking how many times you "fell for" staged traps).
 - **The Vending Machine (gambling):**
-  - Costs **Scrip** to pull a lever. Clanks loudly and drops an unlabelled black cardboard box containing random Tier 2 to 6 gear, plus a 5% chance to drop a **prop brick** worth nothing that makes a tiny sad trombone sound when picked up.
+  - Costs **Scrip** to pull a lever. Clanks loudly and drops an unlabelled black cardboard box containing random gear, up to the tier the character level has unlocked, plus a 5% chance to drop a **prop brick** worth nothing that makes a tiny sad trombone sound when picked up.
 
-## 8. Act IV boss-stage script: _Hangar-00 ("The Wet Room")_
+## 8. Final boss-stage script: _Hangar-00 ("The Wet Room")_, Sector 5 final map `wet_room_finale`
 
 **SCENE: HANGAR-00. CONTINUOUS DRIZZLE, NO CEILING**
 

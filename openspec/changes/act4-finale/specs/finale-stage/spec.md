@@ -1,22 +1,22 @@
 ## ADDED Requirements
 
-### Requirement: Entering the Condenser Plenum
-The exit of a stacks floor SHALL lead to the scene `plenum` instead of the next floor when chapter 16 is due: scene stacks, best depth 10 or more, chapter 15 told, knowledge 90 or more, and chapter 16 not told. Otherwise the exit SHALL work as before. The scene SHALL use the tileset `wet_room_finale`, a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it.
+### Requirement: The finale is the final map of Sector 5
+The game's finale SHALL take place only in the zone `wet_room_finale` (Condenser Plenum), the extra map after the three zones of Sector 5. Its entry SHALL be the gate of Outpost V (`hub_collapse`), open when `splintered_web`, `astrolabe_abyss` and `synaptic_cortex` are cleared, the character level is 30, chapter 15 is told and knowledge is 90 or more. While it is closed, the gate SHALL name what is missing. No Sector 4 zone and no Stacks floor SHALL lead to it or start chapter 16. The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it.
 
 #### Scenario: Due
-- **WHEN** the player takes the exit of a stacks floor at depth 10 with chapter 15 told, knowledge 90 and chapter 16 not told
-- **THEN** the next scene is `plenum` and the level hash equals the golden hash for seed 7
+- **WHEN** a level 30 character with the three Sector 5 zones cleared, chapter 15 told and knowledge 90 uses the gate of Outpost V
+- **THEN** the zone `wet_room_finale` loads and the level hash equals the golden hash for seed 7
 
 #### Scenario: Not due
-- **WHEN** the same exit is taken with knowledge 89
-- **THEN** the next scene is the stacks floor at depth 11
+- **WHEN** the same gate is used at level 29, or with `synaptic_cortex` uncleared, or with chapter 15 untold, or with knowledge 89
+- **THEN** no travel starts and the gate names the missing condition
 
-#### Scenario: Only once
-- **WHEN** chapter 16 has been told and the exit is taken at depth 10
-- **THEN** the next scene is a stacks floor, not `plenum`
+#### Scenario: No finale elsewhere
+- **WHEN** all these conditions hold and the player takes the exit of a Stacks floor at depth 10 or clears the last zone of Sector 4
+- **THEN** the zone `wet_room_finale` does not load and chapter 16 does not start
 
 ### Requirement: Stage layout
-The plenum SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The final map SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
@@ -31,7 +31,7 @@ The plenum SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0
 - **THEN** no travel starts (the level has no exit station)
 
 ### Requirement: Phase machine
-The finale SHALL run the phases Address, Pivot, Ensemble, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
+The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
 
 #### Scenario: Address by distance
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
@@ -50,7 +50,7 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Silence and Ending in 
 - **THEN** the two snapshots are equal
 
 ### Requirement: Ensemble
-When the player raises the halberd at the pivot, the 12 operatives SHALL wake at once: 3 stand-ins, 3 heretics and 6 enforcers (none elite), each with the weapon prop of its kind. During the Ensemble every operative's recover time SHALL be 50 percent of its normal value and paint splats SHALL have 1.5 times their radius. A slain operative SHALL lie flat in a state `down`, and when all 12 are down the Ensemble SHALL end.
+When the player raises the halberd at the pivot, the 12 operatives SHALL wake at once: 3 stand-ins, 3 heretics and 6 enforcers (none elite), each with the weapon prop of its kind. During the Ensemble every operative's recover time SHALL be 50 percent of its normal value and paint splats SHALL have 1.5 times their radius. A slain operative SHALL lie flat in a state `down`, and when all 12 are down the Sovereign phase SHALL start.
 
 #### Scenario: All wake
 - **WHEN** the player chooses to raise the halberd at tick T
@@ -66,10 +66,21 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 
 #### Scenario: Ensemble ends
 - **WHEN** the 12th operative is down
+- **THEN** the phase is Sovereign and the final boss is awake
+
+### Requirement: The final boss
+The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. When the core countdown ends without a refusal, the ending SHALL be `renewal`.
+
+#### Scenario: Boss defeated
+- **WHEN** the core countdown of the final boss ends and no Silence has started
 - **THEN** the phase is Ending with ending `renewal`, and the epilogue chapter 17 starts
 
+#### Scenario: The arbitrator does not fight
+- **WHEN** the Sovereign phase runs
+- **THEN** Anselm Tern makes no attack and cannot be damaged
+
 ### Requirement: The silence trigger
-When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble with energy full, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
+When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase with energy full, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. It SHALL carry on from the Ensemble into the Sovereign phase and into the core countdown. With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
 
 #### Scenario: Eight seconds
 - **WHEN** friction is 15, the Ensemble is running, energy is full and no attack is made for 480 steps
@@ -88,14 +99,14 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **THEN** Silence has not started; it starts when energy reaches full if the counter is already past 480
 
 ### Requirement: Silence beats and last words
-During Silence, enemy attacks SHALL stop and operatives SHALL hold, and the beats SHALL run at these steps from the start of Silence: 0 warning chimes stutter, 240 a thin radio ping, 360 the last emitter whine ends, 480 the water is still and the paint decals hover. At step 480 the last-words choice SHALL appear with the gates of the story spec. An attack action before step 480 SHALL end Silence and return to the Ensemble.
+During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL hold, a running core countdown SHALL pause, and the beats SHALL run at these steps from the start of Silence: 0 warning chimes stutter, 240 a thin radio ping, 360 the last emitter whine ends, 480 the water is still and the paint decals hover. At step 480 the last-words choice SHALL appear with the gates of the story spec. An attack action before step 480 SHALL end Silence and return to the phase it came from.
 
 #### Scenario: Choice appears at 480
 - **WHEN** Silence has run 479 steps
 - **THEN** no choice is shown; at 480 the choice is shown
 
 #### Scenario: Attack breaks it
-- **WHEN** the player attacks at step 200 of Silence
+- **WHEN** Silence started in the Ensemble and the player attacks at step 200 of it
 - **THEN** the phase is Ensemble, the enemies act again and the silence counter restarts at 0
 
 #### Scenario: Gates
@@ -103,7 +114,7 @@ During Silence, enemy attacks SHALL stop and operatives SHALL hold, and the beat
 - **THEN** all three of quiet, courtesy and audit are offered
 
 ### Requirement: Ending sequence
-After a refusal ending is chosen in `plenum` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the choice). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `plenum` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
+After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to hexadecimal strings for 120 steps, then show the single cursor `>` for 60 steps, and then the Collapse SHALL start (180 steps after the choice). The ending `renewal` SHALL start no Collapse and SHALL play chapter 17. Outside `wet_room_finale` (debug view, `?collapse=1`) the Collapse SHALL start at once as before.
 
 #### Scenario: Timeline of a refusal
 - **WHEN** ending `quiet` is chosen at tick T
@@ -118,7 +129,7 @@ After a refusal ending is chosen in `plenum` the HUD text SHALL melt to hexadeci
 - **THEN** the Collapse phase is `running` on the first frame
 
 ### Requirement: Save state after the ending
-When the Collapse starts, the game SHALL delete the run save and the story state and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). The title screen SHALL offer only START NEW TAKE while the Collapse has run and no new run has started. Reloading during the Collapse SHALL NOT resume the plenum. A `renewal` ending SHALL keep the run save.
+When the Collapse starts, the game SHALL delete the run save and the story state and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). The title screen SHALL offer only START NEW TAKE while the Collapse has run and no new run has started. Reloading during the Collapse SHALL NOT resume the final map. A `renewal` ending SHALL keep the run save.
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse

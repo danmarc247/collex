@@ -4,7 +4,7 @@
 
 - Binding rules: [AGENTS.md](../../../AGENTS.md) (fixed-step `1/60 s`, `src/sim` imports neither `three` nor the DOM, `three/webgpu` + `three/tsl` only, `?forceWebGL=1` WebGL 2 parity).
 - Applicable skills in `.agents/skills/`:
-  - `performance-budgets` (16.6 ms frame target, 120 draw-call ceiling, adaptive scaling, `vitest bench`)
+  - `performance-budgets` (16.6 ms frame target, 300 draw-call ceiling on the mid tier (`GAME.md`: 150 low, 300 mid, 600 high), adaptive scaling, `vitest bench`)
   - `threejs-webgpu-tsl` (`InstancedMesh` batching, zero per-frame allocations, `RenderPipeline` stability)
   - `ui-input-accessibility` (DOM node reuse preserving focus/ARIA state, layout-thrash prevention)
   - `game-systems` (read-only view sync from ECS stores, HUD store dirty checking)
@@ -30,7 +30,7 @@
   - Provide a lightweight Canvas2D ring-buffer sparkline helper (or single pre-baked SVG `<path>` buffer) for telemetry/perf graphs so `>= 10 Hz` updates touch zero SVG child nodes.
 
 ### 2. Three.js WebGPU / WebGL2 60 FPS Optimizations (`src/engine/`, `src/game/`)
-- **Instanced actor chassis & weapons (`<= 120` draw calls)**:
+- **Instanced actor chassis & weapons (`<= 300` draw calls)**:
   - Refactor `src/game/view/actors/enemyMesh.ts` (`attachSciFiChassis`) and `src/game/view/actors/weapons.ts`: instead of adding 10+ individual `THREE.Mesh` children per enemy rig, render enemy armor/chassis sub-parts and attached enemy weapons via pooled `InstancedMesh` batches (matching `drones.ts`), updating instance matrices from bone world matrices once per visible actor.
   - Keep `drones.ts` (1 draw call), `sprites.ts` (2), `decals.ts` (2), `drops.ts` (up to 6), and `propsView.ts` (frustum/shadow-culled `InstancedMesh`) batched.
 - **Zero per-frame allocations in `sync()`/`update()`**:
@@ -46,4 +46,4 @@
   - Expose `adaptiveScale` in `window.__game.bench()` counts/telemetry for verification.
 - **Automated `vitest bench` + Playwright frame-time gates**:
   - Add `tests/bench/perf.bench.ts` covering `HudSync.build` (60 actors), `inventory.update` / D3 memoized no-op ticks, and `ActorsView`/`Labels` steady-state overhead.
-  - Upgrade `tests/e2e/boot.spec.ts` (or add a dedicated e2e perf spec) to run `window.__game.bench(60)` on `?forceWebGL=1`, enforcing `drawCalls <= 120` and `cpuMs.p95 <= 16.6` (and `frameMs.p95 <= 16.6` on hardware-accelerated runs).
+  - Upgrade `tests/e2e/boot.spec.ts` (or add a dedicated e2e perf spec) to run `window.__game.bench(60)` on `?forceWebGL=1`, enforcing `drawCalls <= 300` and `cpuMs.p95 <= 16.6` (and `frameMs.p95 <= 16.6` on hardware-accelerated runs).
