@@ -11,7 +11,7 @@
 - [x] 2.3 Grant kill XP from the plan in `combat.ts`, keep the level-difference factor, give summons and repeated enemies none, save the paid enemies (depends: 2.2)
 - [x] 2.4 Keep fractional XP in state and save; round down in the HUD
 - [x] 2.5 Spawn enemies at the fixed Zone level, and at the player's level once all 15 Zones or the finale are done (depends: 2.1)
-- [x] 2.6 Keep the expected loot of a floor whatever the enemy count is (`campaignLootMult`), with tests on the sum per floor and on the rolls (depends: 2.2)
+- [x] 2.6 Keep the expected Scrip, tape and redactions of a floor whatever the enemy count is; items follow the kills (`campaignLootMult`), with tests on the sum per floor and on the rolls (depends: 2.2)
 
 ## 3. Tests
 

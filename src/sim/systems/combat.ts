@@ -12,7 +12,7 @@ import {
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { generateItem, rollDrops, rollTier } from '../items';
+import { generateItem, NO_LOOT_MULT, rollDrops, rollTier } from '../items';
 import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -1112,7 +1112,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
-  const lootMult = isBoss ? 1 : campaignLootMult(sim, e, E.elite);
+  const lootMult = isBoss ? NO_LOOT_MULT : campaignLootMult(sim, e, E.elite);
   const rolls = s2Meta
     ? rollSector2Drops(sim, {
         meta: s2Meta,

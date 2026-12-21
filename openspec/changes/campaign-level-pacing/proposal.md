@@ -17,7 +17,7 @@ Levels then mean nothing, rarity and chassis milestones pass unnoticed, and 14 o
 - An enemy that was paid for once pays nothing when the same floor is started again.
 - Sector V Zones use the levels 24, 25 and 26 of the table; the code had 25, 27 and 29.
 - The owner's level-difference factor (0.35 to 1.55) stays and applies on top.
-- Each floor keeps the loot it paid before the enemy counts were lowered; one kill pays more instead.
+- Each floor keeps the Scrip, tape and redactions it paid before the enemy counts were lowered; one kill pays more instead. Items keep their chance per kill.
 - XP keeps fractions, so no kill is worth zero.
 - After all 15 Zones are cleared, a Zone pays 11,860 XP, so 5 to 6 clears lead from level 27 to 30.
 - A headless pacing test clears all 15 Zones and compares the level with the table.
