@@ -16,6 +16,7 @@ interface PartExtras {
   bone: string;
   finish: string;
   local: number[];
+  motion?: { type: string; axis: number[]; speed: number; amplitude: number };
 }
 
 beforeAll(async () => {
@@ -42,24 +43,27 @@ describe.each(ids)('enemy kit %s', (id) => {
     expect(vertices / 3).toBeLessThanOrEqual(2000);
   });
 
-  test('every part sits on a bone of its skeleton, is not mirrored, and the figure stands on the ground', async () => {
+  test('every part sits on a bone of its skeleton, is not mirrored, and the figure stands or hovers', async () => {
     const doc = await io.read(path.join(KITS, `${id}.glb`));
     const info = doc.getRoot().listScenes()[0]?.getExtras() as {
-      skeleton: string;
+      skeleton: string | null;
+      clips: string | null;
       colors: Record<string, string>;
     };
-    const rig = await io.read(path.join(ASSETS, `characters/${info.skeleton}.glb`));
-    const bones = new Map(
-      rig
-        .getRoot()
-        .listNodes()
-        .map((n) => [n.getName(), n]),
-    );
+    const rig = info.skeleton ? await io.read(path.join(ASSETS, `characters/${info.skeleton}.glb`)) : null;
+    const bones = new Map((rig?.getRoot().listNodes() ?? []).map((n) => [n.getName(), n]));
+    if (info.clips) expect(fs.existsSync(path.join(ASSETS, `characters/${info.clips}.glb`))).toBe(true);
     let lowest = Number.POSITIVE_INFINITY;
     for (const node of partsOf(doc)) {
-      const { bone, finish, local } = node.getExtras() as unknown as PartExtras;
+      const { bone, finish, local, motion } = node.getExtras() as unknown as PartExtras;
       const joint = bones.get(bone);
-      expect(joint, `${node.getName()} on ${bone}`).toBeDefined();
+      if (rig) expect(joint, `${node.getName()} on ${bone}`).toBeDefined();
+      else expect(bone).toBe('body');
+      if (motion) {
+        expect(rig, 'only flying enemies move by numbers').toBeNull();
+        expect(['spin', 'swing', 'slide']).toContain(motion.type);
+        expect(Math.hypot(...motion.axis)).toBeCloseTo(1);
+      }
       expect(info.colors[finish], finish).toMatch(/^#[0-9A-F]{6}$/i);
       const m = new THREE.Matrix4().fromArray(local);
       // A mirrored matrix would show the inside of the faces in an instanced draw.
@@ -71,6 +75,30 @@ describe.each(ids)('enemy kit %s', (id) => {
         lowest = Math.min(lowest, v.y);
       }
     }
-    expect(Math.abs(lowest)).toBeLessThan(0.03);
+    if (rig) expect(Math.abs(lowest)).toBeLessThan(0.03);
+    else expect(lowest).toBeGreaterThan(0.25);
+  });
+});
+
+describe('hound clips', () => {
+  test('four-legged clips use only bones of the runner, stay in place and keep the hips above the floor', async () => {
+    const root = (await io.read(path.join(ASSETS, 'characters/anim_hound.glb'))).getRoot();
+    const runner = (await io.read(path.join(ASSETS, 'characters/runner.glb'))).getRoot();
+    const bones = new Set(runner.listNodes().map((n) => n.getName()));
+    const names = root.listAnimations().map((a) => a.getName());
+    for (const clip of ['Asleep', 'Idle', 'Walk', 'Run', 'Pounce', 'Hit', 'Death', 'Wake'])
+      expect(names).toContain(`Hound_${clip}`);
+    expect(root.listMeshes()).toHaveLength(0);
+    for (const anim of root.listAnimations()) {
+      for (const channel of anim.listChannels()) {
+        expect(bones.has(channel.getTargetNode()?.getName() ?? '')).toBe(true);
+        const values = channel.getSampler()?.getOutput()?.getArray() ?? [];
+        expect([...values].every(Number.isFinite), anim.getName()).toBe(true);
+        if (channel.getTargetPath() !== 'translation') continue;
+        const travel = Math.abs((values[values.length - 1] ?? 0) - (values[2] ?? 0));
+        expect(travel, `${anim.getName()} travels`).toBeLessThan(0.01);
+        for (let i = 1; i < values.length; i += 3) expect(values[i]).toBeGreaterThan(0.1);
+      }
+    }
   });
 });

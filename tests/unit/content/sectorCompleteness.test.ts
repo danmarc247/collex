@@ -149,14 +149,7 @@ describe('Sectors I to V: nothing is missing', () => {
     expect(missing).toEqual([]);
   });
 
-  /**
-   * Open on purpose: these enemies borrow a shared model until the per-enemy budget is set
-   * (Collex-gbjj). A new model must be taken off this list.
-   */
-  test('named enemies without a model of their own are exactly the known ones', () => {
-    const own = new Set(
-      fs.readdirSync(path.join(ROOT, 'public/assets/enemies')).map((f) => f.replace(/\.glb$/, '')),
-    );
-    expect(NAMED_ENEMIES.filter((id) => !own.has(id)).sort()).toEqual([...NAMED_ENEMIES].sort());
+  test('every named enemy of Sectors II to V has a part kit of its own', () => {
+    expect(NAMED_ENEMIES.filter((id) => !onDisk(`assets/enemies/parts/${id}.glb`))).toEqual([]);
   });
 });

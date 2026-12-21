@@ -1,0 +1,293 @@
+#!/usr/bin/env node
+/**
+ * Writes `public/assets/characters/anim_hound.glb`: clips that make the shared runner skeleton run on
+ * all fours, for the Ferrofluid Hound and the Void Fracture Hound. The spine lies level, the arms are
+ * the forelegs. No new skeleton: the clips turn bones the skeleton already has.
+ *
+ * Feet are placed first and the legs follow (two bones, solved in the side plane), so a paw that
+ * stands on the floor stays there. Clips are in place: the root never travels.
+ *
+ * Usage: node scripts/forge-hound-clips.mjs
+ */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { prune } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import * as THREE from 'three';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CHARACTERS = path.join(ROOT, 'public', 'assets', 'characters');
+const FPS = 30;
+const DEG = Math.PI / 180;
+const X = new THREE.Vector3(1, 0, 0);
+const { sin, cos, max, min, PI } = Math;
+const mix = THREE.MathUtils.lerp;
+const ease = (t) => THREE.MathUtils.smoothstep(t, 0, 1);
+/** Value at `t` along [time, value] keys, eased. */
+const keys = (t, ...k) => {
+  for (let i = 1; i < k.length; i++)
+    if (t <= k[i][0]) return mix(k[i - 1][1], k[i][1], ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])));
+  return k[k.length - 1][1];
+};
+
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(path.join(CHARACTERS, 'runner.glb'));
+const root = doc.getRoot();
+const nodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
+const parentOf = new Map();
+for (const n of root.listNodes()) for (const c of n.listChildren()) parentOf.set(c.getName(), n.getName());
+const bind = (name) => {
+  const p = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  new THREE.Matrix4().fromArray(nodes.get(name).getWorldMatrix()).decompose(p, q, new THREE.Vector3());
+  return { p, q };
+};
+const BONES = ['hips', 'spine', 'chest', 'head'];
+for (const s of ['l', 'r'])
+  for (const b of ['upperarm', 'lowerarm', 'wrist', 'hand', 'upperleg', 'lowerleg', 'foot', 'toes'])
+    BONES.push(`${b}.${s}`);
+const BIND = Object.fromEntries(BONES.map((b) => [b, bind(b)]));
+
+/**
+ * One pose. `hip` height, `z` shift, `pitch` of the spine (90 is level), `arch` between hips and
+ * chest, `look` of the head (0 is level), `yaw` of the head, `roll` of the body; `feet` holds the
+ * ankle or wrist of each leg as [forward, up] in metres from where it stands at rest.
+ */
+function solve({ hip = 0.47, z = 0, pitch = 84, arch = 0, look = 8, yaw = 0, roll = 0, feet = {} }) {
+  const world = {};
+  const at = { hips: new THREE.Vector3(0, hip, -0.34 + z) };
+  const turn = (deg) => new THREE.Quaternion().setFromEuler(new THREE.Euler(deg * DEG, 0, roll * DEG, 'ZYX'));
+  const body = { hips: turn(pitch - arch), spine: turn(pitch - arch / 2), chest: turn(pitch + arch) };
+  const place = (child, parent) =>
+    at[parent].clone().add(BIND[child].p.clone().sub(BIND[parent].p).applyQuaternion(body[parent]));
+  at.spine = place('spine', 'hips');
+  at.chest = place('chest', 'spine');
+  for (const b of ['hips', 'spine', 'chest']) world[b] = body[b].clone().multiply(BIND[b].q);
+  world.head = new THREE.Quaternion()
+    .setFromEuler(new THREE.Euler(look * DEG, yaw * DEG, roll * DEG, 'YXZ'))
+    .multiply(BIND.head.q);
+  /** Turns a bone from where it points in the T-pose to `dir`. */
+  const aim = (bone, from, dir) =>
+    new THREE.Quaternion().setFromUnitVectors(from, dir.clone().normalize()).multiply(BIND[bone].q);
+  for (const s of ['l', 'r']) {
+    for (const [leg, chain, owner, rest, bend, lift] of [
+      ['fore', ['upperarm', 'lowerarm', 'wrist', 'hand'], 'chest', 0.4, -1, 0.17],
+      ['hind', ['upperleg', 'lowerleg', 'foot', 'toes'], 'hips', -0.36, 1, 0.14],
+    ]) {
+      const [a, b, c, d] = chain.map((n) => `${n}.${s}`);
+      const [fz, fy] = feet[`${leg}.${s}`] ?? [0, 0];
+      const start = place(a, owner);
+      const goal = new THREE.Vector3(BIND[a].p.x * (leg === 'fore' ? 0.85 : 1), lift + fy, rest + fz);
+      const la = BIND[a].p.distanceTo(BIND[b].p);
+      const lb = BIND[b].p.distanceTo(BIND[c].p);
+      const to = goal.sub(start);
+      const reach = THREE.MathUtils.clamp(to.length(), 0.06, (la + lb) * 0.995);
+      to.normalize();
+      const angle = Math.acos(
+        THREE.MathUtils.clamp((la * la + reach * reach - lb * lb) / (2 * la * reach), -1, 1),
+      );
+      // Knees bend forward, elbows back.
+      const upper = to.clone().applyAxisAngle(X, -bend * angle);
+      const lower = to.clone().multiplyScalar(reach).sub(upper.clone().multiplyScalar(la)).normalize();
+      const dirOf = (n, m) => BIND[m].p.clone().sub(BIND[n].p).normalize();
+      world[a] = aim(a, dirOf(a, b), upper);
+      world[b] = aim(b, dirOf(b, c), lower);
+      // Paw: hangs a little back while lifted.
+      const paw = new THREE.Vector3(0, -1, leg === 'hind' ? 0.75 : 0.1 - max(0, fy) * 3);
+      world[c] = leg === 'hind' ? aim(c, dirOf(c, d), paw) : aim(c, dirOf(c, d), paw);
+      const flat = new THREE.Quaternion().setFromAxisAngle(X, max(0, fy) * 2.4);
+      world[d] = leg === 'hind' ? flat.multiply(BIND[d].q) : world[c].clone();
+    }
+  }
+  return { hips: at.hips, world };
+}
+
+const TAU = PI * 2;
+/** Foot path of a cycle: on the floor for `duty` of it, moving back, then lifted forward. */
+const stride = (phase, length, height, duty) => {
+  const p = ((phase % 1) + 1) % 1;
+  if (p < duty) return [length * (0.5 - p / duty), 0];
+  const k = (p - duty) / (1 - duty);
+  return [length * (ease(k) - 0.5), height * sin(k * PI)];
+};
+const gait = (t, length, height, duty, phases) =>
+  Object.fromEntries(
+    ['fore.l', 'fore.r', 'hind.l', 'hind.r'].map((f, i) => [f, stride(t + phases[i], length, height, duty)]),
+  );
+
+/** Clip name to [seconds, pose at t in 0..1]. */
+const CLIPS = {
+  Hound_Asleep: [
+    3,
+    (t) => ({
+      hip: 0.24 + 0.008 * sin(t * TAU),
+      pitch: 90,
+      look: 38,
+      yaw: 22,
+      feet: {
+        'fore.l': [0.12, -0.1],
+        'fore.r': [0.14, -0.1],
+        'hind.l': [0.12, -0.05],
+        'hind.r': [0.12, -0.05],
+      },
+    }),
+  ],
+  Hound_Idle: [
+    2.4,
+    (t) => ({
+      hip: 0.46 + 0.008 * sin(t * TAU),
+      pitch: 82,
+      look: 6 + 5 * sin(t * TAU),
+      yaw: 16 * sin(t * TAU),
+      arch: 3 * sin(t * TAU),
+    }),
+  ],
+  Hound_Walk: [
+    0.9,
+    (t) => ({
+      hip: 0.455 + 0.01 * sin(t * TAU * 2),
+      pitch: 84,
+      look: 14,
+      roll: 2.5 * sin(t * TAU),
+      feet: gait(t, 0.3, 0.09, 0.62, [0, 0.5, 0.75, 0.25]),
+    }),
+  ],
+  Hound_Run: [
+    0.44,
+    (t) => ({
+      hip: 0.43 + 0.045 * sin(t * TAU),
+      pitch: 84 + 7 * cos(t * TAU),
+      arch: 13 * sin(t * TAU + 0.6),
+      look: 4,
+      feet: gait(t, 0.52, 0.15, 0.4, [0, 0.12, 0.5, 0.6]),
+    }),
+  ],
+  /** Crouch, spring with both forelegs out, land. */
+  Hound_Pounce: [
+    0.8,
+    (t) => {
+      const air = keys(t, [0, 0], [0.34, 0], [0.52, 1], [0.74, 0], [1, 0]);
+      const crouch = keys(t, [0, 0], [0.3, 1], [0.46, 0], [0.74, 0.55], [1, 0]);
+      const paws = keys(t, [0, 0], [0.34, -0.06], [0.52, 0.36], [0.74, 0.14], [1, 0]);
+      return {
+        hip: 0.46 - 0.15 * crouch + 0.2 * air,
+        z: -0.08 * crouch + 0.12 * air,
+        pitch: 84 - 26 * air + 6 * crouch,
+        look: 8 - 14 * air,
+        arch: 8 * crouch - 8 * air,
+        feet: {
+          'fore.l': [paws, 0.34 * air],
+          'fore.r': [paws * 0.9, 0.28 * air],
+          'hind.l': [-0.14 * air, 0.12 * air],
+          'hind.r': [-0.18 * air, 0.1 * air],
+        },
+      };
+    },
+  ],
+  Hound_Hit: [
+    0.36,
+    (t) => {
+      const k = keys(t, [0, 0], [0.25, 1], [1, 0]);
+      return {
+        hip: 0.46 - 0.07 * k,
+        z: -0.09 * k,
+        pitch: 84 - 10 * k,
+        look: 6 - 30 * k,
+        yaw: 24 * k,
+        roll: 9 * k,
+      };
+    },
+  ],
+  /** Legs give way one after the other; ends on its side and stays there. */
+  Hound_Death: [
+    1.1,
+    (t) => {
+      const f = keys(t, [0, 0], [0.45, 0.6], [0.8, 1], [1, 1]);
+      const r = keys(t, [0, 0], [0.3, 0.1], [0.8, 1], [1, 1]);
+      return {
+        hip: mix(0.46, 0.17, f),
+        pitch: mix(84, 92, min(1, f * 1.2)),
+        look: mix(6, 40, r),
+        yaw: 30 * r,
+        roll: 74 * r,
+        feet: {
+          'fore.l': [0.12 * r, 0.12 * r],
+          'fore.r': [0.05 * r, -0.08 * r],
+          'hind.l': [0.05 * r, 0.12 * r],
+          'hind.r': [-0.05 * r, -0.06 * r],
+        },
+      };
+    },
+  ],
+  Hound_Wake: [
+    0.9,
+    (t) => {
+      const k = keys(t, [0, 0], [0.7, 1.06], [1, 1]);
+      const lay = 1 - k;
+      return {
+        hip: mix(0.24, 0.46, k),
+        pitch: mix(90, 82, k),
+        look: mix(38, 6, k),
+        yaw: 22 * lay,
+        feet: {
+          'fore.l': [0.12 * lay, -0.1 * lay],
+          'fore.r': [0.14 * lay, -0.1 * lay],
+          'hind.l': [0.12 * lay, -0.05 * lay],
+          'hind.r': [0.12 * lay, -0.05 * lay],
+        },
+      };
+    },
+  ],
+};
+
+for (const a of root.listAnimations()) a.dispose();
+const buffer = root.listBuffers()[0] ?? doc.createBuffer();
+for (const [name, [seconds, poseAt]] of Object.entries(CLIPS)) {
+  const frames = Math.round(seconds * FPS);
+  const times = Float32Array.from({ length: frames + 1 }, (_, i) => (i / frames) * seconds);
+  const rot = Object.fromEntries(BONES.map((b) => [b, []]));
+  const hips = [];
+  const toRig = new THREE.Matrix4().fromArray(nodes.get(parentOf.get('hips')).getWorldMatrix()).invert();
+  const rigTurn = bind(parentOf.get('hips')).q.invert();
+  for (let i = 0; i <= frames; i++) {
+    const p = solve(poseAt(i / frames));
+    hips.push(...p.hips.clone().applyMatrix4(toRig).toArray());
+    for (const b of BONES) {
+      const up = p.world[parentOf.get(b)];
+      const q = (up ? up.clone().invert() : rigTurn.clone()).multiply(p.world[b]).normalize();
+      const prev = rot[b].slice(-4);
+      if (prev.length && prev[0] * q.x + prev[1] * q.y + prev[2] * q.z + prev[3] * q.w < 0)
+        q.set(-q.x, -q.y, -q.z, -q.w);
+      rot[b].push(q.x, q.y, q.z, q.w);
+    }
+  }
+  const input = doc.createAccessor().setType('SCALAR').setArray(times).setBuffer(buffer);
+  const anim = doc.createAnimation(name);
+  const track = (bone, target, type, values) => {
+    const output = doc.createAccessor().setType(type).setArray(new Float32Array(values)).setBuffer(buffer);
+    const sampler = doc.createAnimationSampler().setInput(input).setOutput(output).setInterpolation('LINEAR');
+    anim
+      .addSampler(sampler)
+      .addChannel(
+        doc.createAnimationChannel().setTargetNode(nodes.get(bone)).setTargetPath(target).setSampler(sampler),
+      );
+  };
+  track('hips', 'translation', 'VEC3', hips);
+  for (const b of BONES) track(b, 'rotation', 'VEC4', rot[b]);
+}
+// Bones only: the figure's own body, materials and images stay in runner.glb.
+for (const n of root.listNodes()) n.setMesh(null).setSkin(null);
+for (const list of [root.listMeshes(), root.listSkins(), root.listMaterials(), root.listTextures()])
+  for (const x of list) x.dispose();
+await doc.transform(prune({ keepLeaves: true }));
+for (const e of root.listExtensionsUsed()) e.dispose();
+const file = path.join(CHARACTERS, 'anim_hound.glb');
+await io.write(file, doc);
+console.log(
+  `anim_hound.glb  ${Object.keys(CLIPS).length} clips  ${((await io.writeBinary(doc)).byteLength / 1024).toFixed(0)} KB`,
+);
