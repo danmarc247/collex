@@ -89,7 +89,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
 1. Typecheck, lint, `spec:trace` and the affected unit tests pass on a clean export of exactly the commit you push.
 2. The latest finished CI run is not red because of your own commit.
-3. Nothing on the way needs the owner's look first (enemy kits, landmarks, Sector III abilities). Those stay on branches. Approved on 22 Dec: enemy limbs, boss fight times, UI polish.
+3. Nothing on the way needs the owner's look first (landmarks, place sounds, Sector III abilities). Those stay on branches. Approved on 22 Dec: enemy limbs, boss fight times, UI polish, the 15 enemy kits, the Sovereign and renewal wording. sector-assets wires the kits on `impl/enemy-kits` (may edit `src/game/view/actors/**` there); takeover-lead merges.
 4. Collect: one push per finished piece of work, not per commit. Never force-push.
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
