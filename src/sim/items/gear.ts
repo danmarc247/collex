@@ -308,7 +308,7 @@ export const SECTOR1_LANYARD_AFFIXES: readonly Sector1LanyardAffixDef[] = [
     stat: 'detection',
     value: 2,
     minTier: 2,
-    text: 'Clarity Beacon: +{v} m UI Clarity',
+    text: 'Clarity Beacon: +{v} UI Clarity ({m} m pickup reach)',
   },
 ];
 

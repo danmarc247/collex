@@ -33,7 +33,7 @@ export const STAT_KEYS = [
   'leechPct', // damage returned as HP
   'splatterPct', // paint radius ("Splatter Spread")
   'scripPct', // extra scrip found
-  'detection', // metres added to loot and cue-mark reveal radius ("UI Clarity")
+  'detection', // UI Clarity: each point adds DETECTION_METRES to the pickup reach
   'stillCritPct', // crit damage while standing still (rifles)
   'staggerPct', // stagger build-up
 ] as const;

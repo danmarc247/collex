@@ -396,7 +396,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
   leechPct: 'Leech %',
   splatterPct: 'Splatter spread %',
   scripPct: 'Scrip found %',
-  detection: 'UI clarity (m)',
+  detection: 'UI clarity',
   stillCritPct: 'Standing crit %',
   staggerPct: 'Stagger %',
 };

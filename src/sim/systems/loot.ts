@@ -7,7 +7,7 @@ import {
   resolveAct2Tier4Relic,
   rollAct2RewardDrop,
 } from '../enemies/act2FoundryRoster';
-import { addItem, type DropRoll, generateItem, type ItemSlot, MAX_STIMS } from '../items';
+import { addItem, DETECTION_METRES, type DropRoll, generateItem, type ItemSlot, MAX_STIMS } from '../items';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
@@ -56,7 +56,7 @@ export function pickupStep(sim: SimInternal): void {
   const pe = sim.player;
   const pp = pe ? pe.get(Position) : undefined;
   const alive = pe ? must(pe.get(Health)).hp > 0 && must(pe.get(Player)).state !== 'dead' : false;
-  const detect = Math.max(0, sim.p.stats.detection ?? 0) * 0.1;
+  const detect = Math.max(0, sim.p.stats.detection ?? 0) * DETECTION_METRES;
   const inv = inventory(sim.world);
   for (const e of sim.world.query(Drop, Position)) {
     const d = must(e.get(Drop));

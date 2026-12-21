@@ -137,7 +137,7 @@ export const AFFIXES: readonly AffixDef[] = [
     min: 1,
     max: 3,
     perLevel: 0.03,
-    text: '+{v} m UI Clarity',
+    text: '+{v} UI Clarity ({m} m pickup reach)',
   },
   {
     id: 'splatter',
