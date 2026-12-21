@@ -74,6 +74,7 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
+import { buildSector1GateState } from './contracts/sector1Gate';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
@@ -342,8 +343,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
               }
             });
           } else {
-            void transitionWithPreload(transitionLabel('tenement'), () => {
-              deployToSector(sim, 'tenement');
+            const { zones, suggestedZoneId } = buildSector1GateState(sim);
+            const label = zones.find((z) => z.id === suggestedZoneId)?.label ?? 'TENEMENT';
+            void transitionWithPreload(`SECTOR I // ${label}`, () => {
+              if (!deploySector1Zone(sim, suggestedZoneId).ok) deployToSector(sim, 'tenement');
             });
           }
         } else if (wasTitle && run()?.scene === 'hub') {
