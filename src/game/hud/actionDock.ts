@@ -297,6 +297,9 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     metersRail,
   );
 
+  // A click must not leave the focus on a button: Space, the dodge key, would press it again.
+  el.addEventListener('mousedown', (e) => e.preventDefault());
+
   let gearPulsing = false;
 
   return {

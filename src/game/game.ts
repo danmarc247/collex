@@ -61,7 +61,7 @@ import {
   type ZoneTensionAudioHints,
   type ZoneTensionVisualHints,
 } from '../sim/systems/zoneTension';
-import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
@@ -92,6 +92,7 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
 import { getActiveSlot, loadRoster } from './rosterStorage';
+import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -401,6 +402,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     newTake: () => {
       if (!testMode) location.reload();
     },
+    activateSkill: (slot) => {
+      if (flow.state === 'playing' && !rebuilding && !isUiCaptured()) skills.click(slot);
+    },
     pickupDrop: (dropEntityId, worldX, worldZ) => {
       let tx = worldX;
       let tz = worldZ;
@@ -532,6 +536,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const focus = { x: sim.level.start.x, z: sim.level.start.z };
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
+  const skills = createSkillLatch();
+  const heroPose = () => {
+    const e = sim.world.queryFirst(Player, Position, Facing);
+    const p = e?.get(Position);
+    const f = e?.get(Facing);
+    return p && f ? { x: p.x, z: p.z, angle: f.angle } : null;
+  };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: { x: number; z: number } | null = null;
@@ -596,6 +607,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       actions.moveTo = null;
       latch.dodge = false;
       latch.interact = false;
+      skills.clear();
     }
     emitAutoplayState(true);
   };
@@ -1082,6 +1094,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     actions.attack = wantAttack;
     if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
+    skills.read(input);
     if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
     if (
       (input.pressed('interact') || pad.interactPressed) &&
@@ -1449,6 +1462,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.dodge = latch.dodge;
           actions.interact = latch.interact;
           latch.dodge = latch.interact = false;
+          skills.take(actions, heroPose);
           simStep(actions);
         }
         accumulator -= STEP;
@@ -1506,6 +1520,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
+    if (skills.pending) skills.take(a, heroPose);
     if (a.interact && openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
