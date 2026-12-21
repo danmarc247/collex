@@ -19,7 +19,7 @@ Today chapter 16 is a conversation that opens on a Stacks floor at depth 10. Thi
 - The 8-second silence trigger of the design bible, armed only when the story allows refusal (friction 15 or more).
 - The Collapse starts 180 steps after the ending is set, after the HUD melts to the cursor.
 - A plain notice that refusing skips the final boss and its rewards.
-- No ending deletes the save; every ending unlocks free roam.
+- No ending deletes the save; every ending unlocks free roam, where the Pale Sovereign can be fought again.
 - A deterministic test of the Collapse with an injected clock.
 
 ## Capabilities

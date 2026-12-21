@@ -13,6 +13,7 @@ The map has a final boss, so the earlier question whether a boss appears is answ
 Owner, 21 Dec 2026, on whether refusing skips the boss and its rewards: "Yes. But make it VERY clear". On deleting the save: "I think that is a bit much. Correct this."
 
 - Refusal skips the Pale Sovereign and its rewards. The interface says so in plain words at every point where the player can refuse. This matters because standing still for 8 seconds also counts as refusing, so it can happen by accident.
+- The refusal is not a permanent loss (owner, 21 Dec 2026: "Yes, allow refighting the Pale Sovereign in free roam"). A free roam visit is only the boss fight, because the story has already ended.
 - No ending deletes a save, and every ending unlocks free roam. Today the code ties free roam to `finaleBossDefeated`; it needs its own "campaign finished" flag, so that a refusal does not count as a boss kill.
 
 ## Names (decided)

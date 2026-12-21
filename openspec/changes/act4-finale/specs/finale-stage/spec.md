@@ -80,7 +80,7 @@ The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale 
 - **THEN** Anselm Tern makes no attack and cannot be damaged
 
 ### Requirement: The cost of refusing is unmistakable
-Refusing SHALL skip the final boss and its rewards, and the player SHALL be told so in plain words before it can happen. The notice SHALL read "REFUSE TO FIGHT: you will not fight the Pale Sovereign and you will not get its rewards. Your character and save are kept." It SHALL be plain interface text, not spoken by a character, not hidden in a tooltip, not carried by colour alone, and exempt from interface decay. It SHALL be shown:
+Refusing SHALL skip the final boss and its rewards, and the player SHALL be told so in plain words before it can happen. The notice SHALL read "REFUSE TO FIGHT: this ending skips the Pale Sovereign and you will not get its rewards. Your character and save are kept. You can come back and fight it in free roam." It SHALL be plain interface text, not spoken by a character, not hidden in a tooltip, not carried by colour alone, and exempt from interface decay. It SHALL be shown:
 
 - at the pivot, directly under "Do not swing", before the player chooses;
 - during the Ensemble and Sovereign phases, while refusal is allowed, from 180 steps without an attack, with the seconds left until Silence and the words "Attack to keep fighting";
@@ -154,6 +154,25 @@ After a refusal ending is chosen in `wet_room_finale` the HUD text SHALL melt to
 #### Scenario: Debug start
 - **WHEN** the page loads with `?collapse=1`
 - **THEN** the Collapse phase is `running` on the first frame
+
+### Requirement: Fighting the Pale Sovereign in free roam
+In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after a refusal as well as after `renewal`, as often as the player likes. Such a visit SHALL start directly with the Sovereign phase: no conversation, no operatives, no refusal by standing still, no ending, no Collapse and no chapter 16 or 17. The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. Later defeats SHALL use normal boss loot. After a defeat the exit to Outpost V SHALL open.
+
+#### Scenario: Return after a refusal
+- **WHEN** a character that refused enters `wet_room_finale` in free roam and defeats the Pale Sovereign
+- **THEN** it gets the full first-defeat rewards, the boss is recorded as defeated, the exit opens, and no ending or Collapse starts
+
+#### Scenario: Repeat fight
+- **WHEN** a character that has already defeated the Pale Sovereign defeats it again
+- **THEN** the drops follow normal boss loot and no first-defeat reward is given
+
+#### Scenario: Standing still in free roam
+- **WHEN** the player stands still for 2000 steps in a free roam fight at friction 100
+- **THEN** Silence never starts and the refusal notice never appears
+
+#### Scenario: Endings stay as they were
+- **WHEN** a character with the ending `quiet` defeats the Pale Sovereign in free roam
+- **THEN** `endings` is unchanged
 
 ### Requirement: Save state after the ending
 No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE. Every ending, refusal or `renewal`, SHALL unlock free roam in all five sectors. Only the defeat of the Pale Sovereign SHALL give its rewards and count as a boss kill.
