@@ -272,7 +272,7 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 - 12: ~ return at("dubbing") && (know() >= 45 || trust_dubbing >= 5)
 - 13: ~ return (zone_sector() >= 5 || (scene == "stacks" && best_depth >= 7)) && know() >= 55
 - 14: ~ return at("supervisor") && (seen ? ch06) && know() >= 65
-- 15: ~ return at("gate") && (seen ? ch14) && know() >= 80
+- 15: ~ return at("gate") && hub5_ludo_all_zones_clear && (seen ? ch14) && know() >= 80
 - 16: ~ return zone == "wet_room_finale" && (seen ? ch15) && know() >= 90
 }
 ~ return false

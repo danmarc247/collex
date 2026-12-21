@@ -15,11 +15,11 @@
 ~ seen += ch15
 ~ learn(6)
 Final Shift Cycle. Spire Gate threshold. Queue along the bulkhead rail. #card:CHAPTER FIFTEEN: TWELVE CLIPBOARDS #speaker:titlecard #sfx:slate #line:chapter_15_001
-A dozen Sector Zero personnel stand motionless in the condensate mist outside the main lock. Nobody holds a canopy; everybody clutches a yellow waterproof diagnostic board. #speaker:stage #mood:hush #line:chapter_15_002
-They stare straight ahead at the blast gate rather than at you, murmuring patrol codes under their breath like exhausted shift workers reciting checklists. #speaker:stage #line:chapter_15_003
+A dozen Sector Zero personnel stand motionless in the condensate mist outside the last gate. Nobody holds a canopy; everybody clutches a yellow waterproof diagnostic board. #speaker:stage #mood:hush #line:chapter_15_002
+They stare straight ahead through the open frame rather than at you, murmuring patrol codes under their breath like exhausted shift workers reciting checklists. #speaker:stage #line:chapter_15_003
 Each board carries an operator code stamped across the back. One unassigned board hangs from a hook beside the frame—stamped K-04. #speaker:stage #line:chapter_15_004
-Ludo Fennimore grips the heavy gate latch with one hand and his diagnostic counter with the other. #speaker:stage #line:chapter_15_005
-Lock clear. #speaker:ludo #sfx:slate #line:chapter_15_006
+The gate leaf leans against the wall where Ludo Fennimore stood it. He holds his diagnostic counter in both hands, with nothing left to unlatch. #speaker:stage #line:chapter_15_005
+Frame clear. #speaker:ludo #sfx:slate #line:chapter_15_006
 Commissioner Hollis Varga stands beside the jamb, hands clasped rigidly behind his spine, staring at a point just short of the ceiling louvers. He refuses to look upward. #speaker:stage #line:chapter_15_007
 -> ch15_menu
 
@@ -32,7 +32,7 @@ Commissioner Hollis Varga stands beside the jamb, hands clasped rigidly behind h
     -> ch15_winnie
 * [Speak to Petrus Lindqvist-Obi by the overhang. #line:chapter_15_011]
     -> ch15_petrus
-* [Ask Ludo to unseal the Spire Gate. #line:chapter_15_012]
+* [Tell Ludo you are going down. #line:chapter_15_012]
     -> ch15_end
 
 = ch15_hollis
@@ -106,7 +106,7 @@ Even tucked in a requisition slip for a dry umbrella. Ha. Only joking—Ordinanc
 
 = ch15_petrus
 Petrus Lindqvist-Obi leans near the drainage overhang, holding a clipboard under one elbow and a dry thermal boot-liner in his hand. #speaker:stage #line:chapter_15_063
-I run Atmospheric Control. My desk controls condenser pressure across all four tiers. #speaker:petrus #line:chapter_15_064
+I run Atmospheric Control. My desk controls condenser pressure across all five sectors. #speaker:petrus #line:chapter_15_064
 Sharing maintenance timing violates containment security, though frankly I stopped caring about penalties yesterday. #speaker:petrus #line:chapter_15_065
 Down in Sub-Level 00, once the main purge switch drops, the mist clears out in one falling sheet. Takes exactly eleven seconds to drain the air completely. #speaker:petrus #line:chapter_15_066
 * [Ask why he is handing you purge timings. #line:chapter_15_067]
@@ -125,7 +125,7 @@ Down in Sub-Level 00, once the main purge switch drops, the mist clears out in o
 -> ch15_menu
 
 = ch15_end
-Ludo slides back the heavy bolt. Despite its armored mass, the Spire Gate swings open with zero mechanical resistance. #speaker:stage #mood:hold #line:chapter_15_077
+Ludo steps out of the empty frame. There is no bolt to slide and no gate to swing. He holds one hand out toward the stair anyway, the way he always has. #speaker:stage #mood:hold #line:chapter_15_077
 Beyond yawns a long concrete descent stair lit by a single unpowered sodium fixture at the bottom landing. #speaker:stage #line:chapter_15_078
 { not has_umbrella:
     ~ has_umbrella = true
@@ -262,7 +262,7 @@ He peels the strip loose and lets it curl onto the armrest of his command chair.
     Behind you, twelve yellow diagnostic boards lower to the water in unison, clattering softly like gentle rain stopping. #speaker:stage #line:chapter_16_073
     You are not walking past the edge alone, K, Marguerite calls softly from the gantry above—lifting her unpowered sodium lamp so you can see the door beyond the wall. #speaker:gaffer #line:chapter_16_074
 - else:
-    { total_trust() >= 9:
+    { total_trust() >= 14:
         Several diagnostic boards drop into the coolant. Others stay raised. The chamber holds still, unsure who still owns authority here. #speaker:stage #line:chapter_16_075
     - else:
         Nobody stirs. You stand alone inside a ring of people provisioned to surround you—and even knowing that, the quiet feels clean. #speaker:stage #line:chapter_16_076
@@ -281,7 +281,7 @@ His thumb depresses the recessed purge switch. #speaker:stage #sfx:click #line:c
 ~ ending = "courtesy"
 Thank you. All of you. #speaker:k04 #line:chapter_16_081
 You speak each name deliberately into the stillness, and every figure around the Plenum lifts their head as though waking from deep sleep. #speaker:stage #line:chapter_16_082
-Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. Teddy. Ludo. Winnie. Petrus. #speaker:k04 #line:chapter_16_083
+Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. Teddy. Ludo. Winnie. Petrus. Maren. Vesper. #speaker:k04 #line:chapter_16_083
 { trust_merchant >= 6:
     Pell Hargreave pulls the worn gum from his mouth for the first time in years and pockets it, his jaw trembling quietly. #speaker:stage #line:chapter_16_084
 }

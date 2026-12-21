@@ -3,8 +3,10 @@
  * ambience, intercoms and greetings. Files that are deliberately absent are listed here by name,
  * so the list can only shrink on purpose.
  */
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
 import { PLACE_BEDS, PLACE_LAYERS } from '../../../src/engine/audio/placeAmbience';
 import { EVENT_SOUNDS, SOUNDS } from '../../../src/engine/audio/sounds';
@@ -50,6 +52,27 @@ const NAMED_ENEMIES = [ACT2_ENEMY_ROSTER, ACT3_ENEMY_ROSTER, ACT4_ENEMY_ROSTER, 
 /** The music is the owner's own work and is not in the repository. */
 const OWNER_SUPPLIED = /\.mp3$/;
 
+/** Built by scripts/forge-sector-landmarks.mjs, one for each place after Sector I. */
+const PLACE_LANDMARKS = [
+  'outpost_foundry_ladle',
+  'outpost_gallery_iris',
+  'outpost_bleach_fold',
+  'outpost_collapse_mast',
+  'sodium_lamp_rack',
+  'ferrofluid_poles',
+  'amber_comb_wall',
+  'bloom_petal_fan',
+  'triptych_hinge',
+  'prism_tower',
+  'void_door_frame',
+  'vellum_drafting_board',
+  'frost_fracture_cluster',
+  'web_tension_ring',
+  'astrolabe_dial_stand',
+  'synaptic_trunk',
+  'wet_room_chair',
+];
+
 const onDisk = (url: string): boolean =>
   fs.existsSync(path.join(ROOT, 'public', url.replace(/^\/?(public\/)?/, '')));
 
@@ -89,6 +112,19 @@ describe('Sectors I to V: nothing is missing', () => {
     }
     for (const [place, url] of Object.entries(SECONDARY_LANDMARKS)) expect(onDisk(url), place).toBe(true);
   });
+
+  test('every place after Sector I has a landmark of its own within the prop budget', async () => {
+    const run = promisify(execFile);
+    await Promise.all(
+      PLACE_LANDMARKS.map((name) =>
+        // asset-lint exits with 1, and the promise rejects with its report, when a budget is broken.
+        run(process.execPath, ['scripts/asset-lint.mjs', `public/assets/landmarks/${name}.glb`, 'prop'], {
+          cwd: ROOT,
+        }),
+      ),
+    );
+    expect(PLACE_LANDMARKS).toHaveLength(PLACES.length - 4);
+  }, 60_000);
 
   test('every place resolves to an enemy model on disk for every enemy kind', () => {
     for (const place of PLACES)

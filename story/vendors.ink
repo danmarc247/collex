@@ -222,8 +222,8 @@
 = g2
 {shuffle:
 - Hold this lens. No, the other end. That casing houses a tracking diode. #speaker:gaffer #line:greet_gaffer_011
-- I can trace every sodium beacon you stand under across all three sectors. #speaker:gaffer #line:greet_gaffer_012
-- If Central wanted you blind in the Stacks, all they would do is kill breaker four. #speaker:gaffer #line:greet_gaffer_013
+- I can trace every sodium beacon you stand under in every sector. #speaker:gaffer #line:greet_gaffer_012
+- If Central wanted you blind down there, all they would do is kill breaker four. #speaker:gaffer #line:greet_gaffer_013
 }
 -> DONE
 

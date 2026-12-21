@@ -82,7 +82,7 @@ The Weaver was mending the web. I looked at the splices. Small, neat, somebody's
     ~ umbrella_promised = true
     ~ bump(trust_proptable, 1)
     ~ learn(4)
-    Item Zero. Somebody made it by hand, before the rule. It opens and that is all it does. When you go to the gate it will be there, leaning on something. I will not make a speech. #speaker:odalys #line:hub5_odalys_web_clear_009
+    {has_umbrella:Nothing you still need. Item Zero was the reason for the lock. Somebody made it by hand, before the rule. It opens and that is all it does. You have it now. I will not make a speech.|Item Zero. Somebody made it by hand, before the rule. It opens and that is all it does. When you go to the gate it will be there, leaning on something. I will not make a speech.} #speaker:odalys #line:hub5_odalys_web_clear_009
 * [Have the shoulder reset #line:hub5_odalys_web_clear_010]
     Set the shoulder. #speaker:k04 #line:hub5_odalys_web_clear_011
     ~ bump(trust_proptable, 1)
@@ -406,7 +406,7 @@ I counted them up once. I have let you through four hundred and six doors, and I
 
 = collapse_philippa_slip
 {shuffle:
-- Four oh four came and went. You slept through it. The paper is blank. I have never been so pleased with a blank page. #speaker:philippa #line:greet_collapse_supervisor_001
+- One page came back from the night shift blank. Nobody had corrected it, because there was nothing on it. I have never been so pleased with a blank page. #speaker:philippa #line:greet_collapse_supervisor_001
 - Nobody corrected today. I read it back twice. It has mistakes in it. It is lovely. #speaker:philippa #line:greet_collapse_supervisor_002
 }
 -> DONE
@@ -562,7 +562,7 @@ I counted them up once. I have let you through four hundred and six doors, and I
 
 = g3
 {shuffle:
-- It will be by the gate. The handle is worn on the left side. You will see. #speaker:odalys #line:greet_collapse_proptable_014
+- {has_umbrella:You still have it with you. The handle is worn on the left side. That was before you.|It will be by the gate. The handle is worn on the left side. You will see.} #speaker:odalys #line:greet_collapse_proptable_014
 - You do not have to give it back. #speaker:odalys #line:greet_collapse_proptable_015
 - I have mended things all my life so that somebody could go on using them. Go on, then. Go and do something with yourself. #speaker:odalys #line:greet_collapse_proptable_016
 }

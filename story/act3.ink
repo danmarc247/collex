@@ -298,7 +298,7 @@ You stare at your own handwriting, then down at your forearm rigs. Every wound, 
 * [Confront her: are my own memories and wounds synthetic too? #line:chapter_14_030]
     ~ confronted_memory = true
     ~ learn(5)
-    What about the pain when my ribs cracked in the Stacks? What about the memories I almost catch before waking? Are those fabricated telemetry? #speaker:k04 #line:chapter_14_031
+    What about the pain when my ribs cracked in the field? What about the memories I almost catch before waking? Are those fabricated telemetry? #speaker:k04 #line:chapter_14_031
     The physical shock is real enough to fry your nerves while you live it, she says quietly. #speaker:supervisor #line:chapter_14_032
     Yet your scars erase cleanly on reset, and your pre-service memories are checksum-padded filler from K-03's neural template. #speaker:supervisor #line:chapter_14_033
     The only thing truly yours in this entire building is the sentence you write at four oh four. #speaker:supervisor #line:chapter_14_034
@@ -462,7 +462,7 @@ Routing Triptych Monolith coordinates now. Watch for an unindexed Cell Seven sig
 === hub3_teddy_triptych_clear ===
 Teddy Vasquez-Moll spreads three water-spotted laminated sheets across the Telemetry Wall desk, pinning the corners with empty tape spools. #speaker:stage #mood:hush #line:hub3_teddy_triptych_clear_001
 Triptych Monolith is clear and The Three-Panel Warden is down, K-04. I pulled the recovery pouch you hauled out of the Cell Seven bunker. #speaker:dubbing #line:hub3_teddy_triptych_clear_002
-Look at sheet two: it is not an insurgent manifesto. It is a laminated table of your exact dodge cooldowns—and a one-to-one floor plan of Quarters 4-K. #speaker:dubbing #line:hub3_teddy_triptych_clear_003
+{seen ? ch08:Look at sheet two. Your exact dodge cooldowns again, and Quarters 4-K at one to one. Same print run as the copy you brought out of their command post. They kept you on file in more than one place.|Look at sheet two: it is not an insurgent manifesto. It is a laminated table of your exact dodge cooldowns—and a one-to-one floor plan of Quarters 4-K.} #speaker:dubbing #line:hub3_teddy_triptych_clear_003
 * [Audit the cooldown spreadsheet #line:hub3_teddy_triptych_clear_004]
     ~ challenged_telemetry = true
     ~ bump(trust_dubbing, 2)
@@ -473,7 +473,7 @@ Look at sheet two: it is not an insurgent manifesto. It is a laminated table of 
     ~ confronted_memory = true
     ~ bump(trust_dubbing, 1)
     ~ learn(2)
-    Why does a dissident bunker carry a scaled blueprint of my quarters? #speaker:k04 #line:hub3_teddy_triptych_clear_008
+    {seen ? ch08:Ysolde Kray handed me the same plan. What does this copy have that mine does not?|Why does a dissident bunker carry a scaled blueprint of my quarters?} #speaker:k04 #line:hub3_teddy_triptych_clear_008
     Ten coat hooks, sixty-three point seven degree boiler, zero-four-oh-four chronometer lock—every measurement stamped with a Continuity revision number. #speaker:dubbing #line:hub3_teddy_triptych_clear_009
 * [Step off the Telemetry Wall #line:hub3_teddy_triptych_clear_010]
     Archive the sheets offline. Preparing for Polarized Prism. #speaker:k04 #line:hub3_teddy_triptych_clear_011

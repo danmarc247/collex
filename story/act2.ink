@@ -187,7 +187,7 @@ Every single impact works on one principle: anticipate the surface before your b
     ~ resist(3)
     ~ learn(5)
     Did the unit before me follow your impact drills? #speaker:k04 #line:chapter_07_017
-    Once he broke formation completely. Sector Thirty-One, heavy drop. He rolled backward straight into an unlit service alcove, out of sensor range. #speaker:gaffer #line:chapter_07_018
+    Once he broke formation completely. Foundry Vaults, heavy drop. He rolled backward straight into an unlit service alcove, out of sensor range. #speaker:gaffer #line:chapter_07_018
     Command went frantic for twelve seconds trying to reacquire his transponder. Cleanest piece of evasion I ever witnessed. #speaker:gaffer #line:chapter_07_019
     -> ch07_menu
 * [Ask her to demonstrate the drop. #line:chapter_07_020]
@@ -226,7 +226,7 @@ Every single impact works on one principle: anticipate the surface before your b
 
 = ch07_end
 Marguerite lifts an amber optical filter toward the bay light, bathing her face in warm sodium gold. #speaker:stage #line:chapter_07_038
-Protect your knee actuators down in the Stacks. Those corridors loop back on themselves harder the deeper you descend. #speaker:gaffer #line:chapter_07_039
+Protect your knee actuators on the way down. Those corridors loop back on themselves harder the deeper you descend. #speaker:gaffer #line:chapter_07_039
 The bay door slides open. Three Internal Security officers file in with quiet, practiced efficiency. #speaker:stage #mood:hold #line:chapter_07_040
 Kaz Dedrick taps his comm earpiece. Mirela Quint carries her shock-baton at low ready. Bram Tolliver checks his wrist chronometer. #speaker:stage #line:chapter_07_041
 Infraction logged. Unauthorized optical divergence. #speaker:kaz #line:chapter_07_042
@@ -247,7 +247,7 @@ Mirela helps her upright, brushing glass dust off her coat shoulders while murmu
 === chapter_08
 ~ seen += ch08
 ~ learn(6)
-Shift Cycle Six. Intercepted rebel safehouse beneath Foundry Vaults. #card:CHAPTER EIGHT: BLUEPRINTS OF A BEDROOM #speaker:titlecard #sfx:slate #line:chapter_08_001
+Shift Cycle Six. Cell Seven command post, one service shaft below the patrol route. #card:CHAPTER EIGHT: BLUEPRINTS OF A BEDROOM #speaker:titlecard #sfx:slate #line:chapter_08_001
 The heavy blast door stands unlatched. Stenciled across the steel lintel: CELL SEVEN COMMAND. AUTHORIZED ENTRY ONLY. #speaker:stage #mood:hush #line:chapter_08_002
 Inside stretches a long drafting chamber lined with tables and a hundred green-shaded desk lamps, every bulb switched off. #speaker:stage #line:chapter_08_003
 Pinned across the concrete walls hang laminated telemetry spreadsheets. Every column tracks a single subject identifier. #speaker:stage #line:chapter_08_004
@@ -262,7 +262,7 @@ Printed along the lower margin: COOLANT TIDE MARK AT 1.1 M. DO NOT CORRECT SEEPA
 It is a 1:1 schematic of Quarters 4-K—down to the compression hollow in your bunk mattress sketched in dotted line. #speaker:stage #mood:hold #line:chapter_08_013
 A floor grate shifts. A woman steps out from behind the server racks, wearing a rain-slicked trench coat and grey wool scarf. #speaker:stage #line:chapter_08_014
 Ysolde Kray. Field commander of the Cell Seven insurgency—eyes sharp, posture disciplined, voice gravelly from damp air. #speaker:stage #line:chapter_08_015
-At last you breached Sector Four. Cell Seven has been tracking your approach since the ninth of the cycle. #speaker:ysolde #line:chapter_08_016
+So you found the shaft. Cell Seven has been tracking your approach since the ninth of the cycle. #speaker:ysolde #line:chapter_08_016
 Stand down or open fire, Enforcer. Either way works for my morning report. #speaker:ysolde #line:chapter_08_017
 Where is the Chief Systems Architect. #speaker:k04 #line:chapter_08_018
 Ysolde freezes mid-stride. She glances down at a heavy mechanical chronometer strapped over her sleeve, listening to its loud tick. #speaker:stage #line:chapter_08_019
@@ -280,7 +280,7 @@ Because Continuity operates Cell Seven, K. We maintain structural consistency—
 Steady contract, hazard pay, dry boots in the back offices. Half the "rebels" you fought last week clock out on the same lift I do. #speaker:ysolde #line:chapter_08_031
 She folds the blue schematic of Quarters 4-K cleanly along the crease and presses it into your forearm rig. #speaker:stage #line:chapter_08_032
 Keep this copy. Central maintains redundant backups of every millimeter in Sector Zero anyway. #speaker:ysolde #line:chapter_08_033
-A clipped radio voice crackles from the hallway intercom: Anomaly Two is unconfirmed. Keep Sector Four containment sealed. #speaker:dagny #line:chapter_08_034
+A clipped radio voice crackles from the hallway intercom: Anomaly Two is unconfirmed. Keep the command post sealed. #speaker:dagny #line:chapter_08_034
 Ysolde reaches behind the desk and yanks the intercom power lead straight out of its wall socket. #speaker:stage #line:chapter_08_035
 Move out through the north shaft. Arrive thirty seconds late to the next junction—it will throw off their predictive buffer, and it helps me bury this audit. #speaker:ysolde #line:chapter_08_036
 -> DONE

@@ -566,8 +566,8 @@ I have worked doors for twenty-two years. I looked at it a while. Then I drew on
 
 = g3
 {shuffle:
-- One umbrella. Wooden handle. Never ordered, never signed for. I have dusted it every week for four years. There. Now you know what is in the drawer. #speaker:odalys #line:greet_bleach_proptable_015
-- I will not give it to you to fight with. I will give it to you to stand under. #speaker:odalys #line:greet_bleach_proptable_016
+- {has_umbrella:Wooden handle. Never ordered, never signed for. I dusted it every week for four years. Now you have it, and on Fridays I dust the drawer.|One umbrella. Wooden handle. Never ordered, never signed for. I have dusted it every week for four years. There. Now you know what is in the drawer.} #speaker:odalys #line:greet_bleach_proptable_015
+- {has_umbrella:I did not give it to you to fight with. I gave it to you to stand under.|I will not give it to you to fight with. I will give it to you to stand under.} #speaker:odalys #line:greet_bleach_proptable_016
 - I used to count so that I would not have to think. With you here I lose my place, and I do not mind. #speaker:odalys #line:greet_bleach_proptable_017
 }
 -> DONE

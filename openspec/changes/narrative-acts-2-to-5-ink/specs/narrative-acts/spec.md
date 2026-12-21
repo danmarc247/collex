@@ -55,3 +55,25 @@ After the last boss, each of the seven operators in each of the five outposts SH
 #### Scenario: Closing scene
 - **WHEN** a `post_story_*` scene opens
 - **THEN** the operator says the station is functional from now on and refers to Sector V, and all three answers end the scene
+
+### Requirement: Chapter 15 waits for the open last gate
+Chapter 15 SHALL be due only at the gate of Outpost V, after the scene `hub5_ludo_all_zones_clear` (all three zones of Sector V cleared) has played, with chapter 14 told and know() >= 80.
+
+#### Scenario: Gate before the last gate is open
+- **WHEN** the gate of any outpost is opened with chapter 14 told and know() >= 80, but `hub5_ludo_all_zones_clear` has not played
+- **THEN** chapter 15 does not start
+
+#### Scenario: Gate after the last gate is open
+- **WHEN** the gate of Outpost V is opened after `hub5_ludo_all_zones_clear`, with chapter 14 told and know() >= 80
+- **THEN** chapter 15 starts; at Outposts II to IV it does not
+
+### Requirement: Lines follow what the player already holds
+Lines about the umbrella in Outposts IV and V SHALL speak of it as given once the player has it, and Teddy's Triptych Monolith scene SHALL not present the bedroom plan as new once chapter 8 is told.
+
+#### Scenario: Umbrella already given
+- **WHEN** Odalys's drawer scene or umbrella greetings play with `has_umbrella` true
+- **THEN** no line promises the umbrella for later
+
+#### Scenario: Bedroom plan already seen
+- **WHEN** `hub3_teddy_triptych_clear` plays after chapter 8
+- **THEN** Teddy names it as another copy of the same plan
