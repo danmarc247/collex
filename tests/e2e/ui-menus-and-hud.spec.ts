@@ -71,6 +71,34 @@ test('Test 1 — In-Game Tactical HUD & Minimap Zoom', async ({ page }, testInfo
   await expect(page.getByTestId('skill-slot-0')).toBeVisible();
   const dockBox = await page.getByTestId('action-dock').boundingBox();
   expect(dockBox?.height).toBeLessThanOrEqual(68);
+  // Every button stays inside the dock, on one line, with no clipped or overlapping text.
+  const dockProblems = () =>
+    page.getByTestId('action-dock').evaluate((dock) => {
+      const problems: string[] = [];
+      const box = dock.getBoundingClientRect();
+      if (box.left < 0 || box.right > window.innerWidth) problems.push('dock leaves the screen');
+      for (const btn of dock.querySelectorAll<HTMLElement>('.ad-slot')) {
+        const b = btn.getBoundingClientRect();
+        const name = btn.textContent ?? '';
+        if (b.left < box.left || b.right > box.right) problems.push(`outside the dock: ${name}`);
+        if (btn.scrollWidth > btn.clientWidth) problems.push(`clipped text: ${name}`);
+        const texts = [...btn.querySelectorAll<HTMLElement>('span')]
+          .filter((el) => el.textContent && !el.matches('.ad-skill-cd') && el.getClientRects().length > 0)
+          .map((el) => el.getBoundingClientRect());
+        texts.forEach((p, i) => {
+          for (const q of texts.slice(i + 1)) {
+            const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+            const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+            if (w > 1 && h > 1) problems.push(`overlapping text: ${name}`);
+          }
+        });
+      }
+      return problems;
+    });
+  expect(await dockProblems()).toEqual([]);
+  await page.setViewportSize({ width: 640, height: 360 });
+  expect(await dockProblems()).toEqual([]);
+  await page.setViewportSize(VIEWPORT);
   await expect(page.getByTestId('hotbar-skills-btn')).toBeVisible();
   await expect(page.getByTestId('hotbar-skills-btn')).toContainText('SKILLS');
   await expect(page.getByTestId('hud-minimap')).toBeVisible();

@@ -482,7 +482,8 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
 
       const skillSlot0 = host.querySelector('[data-testid=skill-slot-0]');
       expect(skillSlot0?.getAttribute('data-skill-id')).toBe('arc_discharge');
-      expect(host.querySelector('[data-testid=skill-name-0]')?.textContent).toBe('Arc Discharge');
+      expect(host.querySelector('[data-testid=skill-name-0]')?.textContent).toBe('ARC');
+      expect(skillSlot0?.getAttribute('title')).toContain('Arc Discharge');
       skillSlot0?.click();
       expect(activateSkill).toHaveBeenCalledWith(0);
     } finally {
