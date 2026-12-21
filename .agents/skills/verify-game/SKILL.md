@@ -57,6 +57,15 @@ await page.waitForFunction(() => window.__game && (window.__game.ready || window
 - A missing favicon logs a 404 console error; add one or filter that message.
 - An agent on the owner's machine with a real browser also opens the game without `forceWebGL` and looks at the WebGPU result.
 
+## Playing the real app with saves
+
+`?test=1` has no saves, no title screen and no wall clock. To check saves, reloads or the title screen, use a dev server without `test=1`: `window.__game` is still there, and saves go to IndexedDB (`keyval-store`, `collex:save:slot:0`, `collex:story:slot:0`).
+
+- Run a copy of the tree with its own config that sets `cacheDir`. A copy whose `node_modules` is a symlink otherwise rewrites `node_modules/.vite` of the shared checkout, which the running dev servers use.
+- `scene=tenement` and `scene=foundry` load a bare map, not a campaign Zone: no Zone XP budget, floors or boss. For a real Sector II Zone open `/?seed=7&scene=hub&depth=1&forceWebGL=1` and press "Skip to Sector I".
+- `window.dispatchEvent(new CustomEvent('collex:autoplay-toggle', { detail: { enabled: true } }))` lets the bot fight while `step(n)` runs ahead.
+- Use a viewport of 1280 x 720. At 640 x 360 the title buttons lie outside the page.
+
 ## Golden files
 
 - Snapshot goldens are exact. Screenshot goldens allow a small pixel tolerance.
