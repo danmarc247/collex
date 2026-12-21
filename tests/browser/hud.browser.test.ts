@@ -222,8 +222,12 @@ describe('HUD', () => {
       },
     });
     expect(q('[data-testid=gate-zone-subdeck_media]').textContent).toContain('RESUME FLOOR 2');
-    expect(q<HTMLButtonElement>('[data-testid=gate-zone-cyanotype_vault]').disabled).toBe(true);
-    expect(q<HTMLButtonElement>('[data-testid=gate-hub-hub_foundry]').disabled).toBe(true);
+    for (const locked of ['gate-zone-cyanotype_vault', 'gate-hub-hub_foundry']) {
+      const button = q<HTMLButtonElement>(`[data-testid=${locked}]`);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.click();
+    }
+    expect(calls.commands).toEqual([]);
     q<HTMLButtonElement>('[data-testid=gate-zone-subdeck_media]').click();
     expect(calls.commands).toContainEqual({ type: 'deploy_sector1_zone', zoneId: 'subdeck_media' });
     setup({ openStation: 'vending', currencies: { scrip: 500, tape: 0, redactions: 0 } });
