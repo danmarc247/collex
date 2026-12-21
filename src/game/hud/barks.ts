@@ -1,5 +1,6 @@
 /** Barks and notifications: speaker + line, bottom-centre stack bounded via FIFO toast queue. */
 import { createBoundedToastQueue, SWISS_GRID_TOKENS, type ToastKind } from '../../engine/motionCounters';
+import { formatSpeakerDisplayName } from './conversation';
 import { h, setHidden } from './dom';
 import type { Part } from './part';
 import type { HudState } from './state';
@@ -50,6 +51,8 @@ export function createBarks(): BarksPart {
   };
 
   const makeRow = (id: number, entry: ToastMeta): HTMLElement => {
+    // Spoken lines carry the story's speaker tags; stage directions have no speaker to show.
+    const speaker = entry.kind === 'bark' ? formatSpeakerDisplayName(entry.speaker) : entry.speaker;
     return h(
       'div',
       {
@@ -57,7 +60,7 @@ export function createBarks(): BarksPart {
         'data-bark': entry.barkId ?? id,
         'data-toast-kind': entry.kind,
       },
-      h('span', { class: 'bark-speaker', text: entry.speaker }),
+      speaker ? h('span', { class: 'bark-speaker', text: speaker }) : null,
       h('span', { class: 'bark-line', text: entry.line }),
     );
   };

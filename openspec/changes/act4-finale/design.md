@@ -27,9 +27,9 @@ The final boss is the **Pale Sovereign** (owner, 21 Dec 2026). The Interlocutor 
 | Address | scene loaded, player within 10 m of the chair, or step 300 at the latest | the pivot choice is shown (about line 38 of chapter 16) | move, dodge; attack is ignored |
 | Pivot | Address ends | a choice is made | choose raise or (if allowed) do not swing |
 | Ensemble | raise chosen | all 12 operatives are down | everything |
-| Sovereign | the last operative falls | the boss's 300-step core countdown ends | everything |
-| Silence | do not swing chosen, or 480 steps without an attack during the Ensemble or Sovereign phase (if allowed) | last words chosen | move; an attack ends it and returns to the phase before it |
-| Ending | last words chosen (refusal) or the core countdown ends (renewal: visit `chapter_16_sovereign_down`) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
+| Sovereign | the last operative falls | its core is open (300 steps) and the player attacks, or stands still to the end | everything |
+| Silence | do not swing chosen, 480 steps without an attack during the Ensemble or Sovereign phase, or no attack while the core is open (if allowed) | last words chosen | move; before step 480 an attack ends it and returns to the phase before it, or finishes the open core. After "Do not swing" it is final |
+| Ending | last words chosen (refusal) or the Pale Sovereign is finished (renewal: visit `chapter_16_sovereign_down`) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
 
 ## Silence beats
 
@@ -38,3 +38,22 @@ Taken from the ink knot (4, 6 and 8 seconds), in steps from the start of Silence
 ## Names of the ensemble
 
 Bible and ink differ (Merchant-09, Rebel Leader, Dying Priest against Pell Hargreave, Ysolde Kray, Father Benedikt, Kaz, Mirela, Bram). The ink names win; the bible is history.
+
+## Logical errors removed (21 Dec 2026)
+
+Owner: "Optimize and throw out or logical errors", "The story is already quite complex." No story was added.
+
+- "Was it enough?" could not be answered by standing still: refusing took 480 steps, the core stayed open for 300. The open core now has its own rule.
+- Chapter 16 is told once, so a death in the finale would have left the next attempt waiting for it. A new attempt starts at the fight.
+- The last words also play once. Opening them at the start of Silence would have lost them if an attack broke it. They open at step 480.
+- The chapter told the whole fight at the choice, before it was fought. The entrance of the Pale Sovereign is its own knot.
+- "Energy full" is dropped as a condition for refusing. Energy refills in about 6 seconds, so it changed almost nothing and needed a second wording of the notice.
+- Texts: K-04 no longer raises the weapon before the choice to raise it, Anselm Tern stays seated, the promise of zero cooldowns is gone, and the quiet ending fits operatives who stand or lie.
+
+## The fight in the running game
+
+- `src/sim/systems/finaleRuntime.ts` joins the pure rules of `finale.ts` to the world: `enterFinale` builds the arena and starts the attempt, the Sector 5 step handler advances it, and its moments leave as `finale` events.
+- The conversation answers through the action command `finale` (`address_done`, `raise`, `refuse`, `quiet`, `courtesy`, `audit`), so a run stays deterministic for one seed and input list.
+- The Pale Sovereign uses the boss body and melee of the `understudy`. Its shockwave and laser are its own and use the telegraphs the view already draws. An owner-approved look is still open (task 4.2).
+- The calm core replaces the attacks and summons that the boss data of `sector5-enemies-and-finale-boss` gives its last phase. With enemies attacking, standing still for 300 steps would not be a choice.
+- Enemy ailments do not tick in the running game yet (`Collex-3ntw`). The rule that damage opens the core already covers them.

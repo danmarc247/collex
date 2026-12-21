@@ -27,7 +27,7 @@ import {
   isAct2PhaseWindowActive,
 } from '../enemies/act2FoundryRoster';
 import { Paint } from '../events';
-import { type EnemyKind, type Room, Surface } from '../level';
+import { type EnemyKind, type Room, roomAt, roomInMetres, Surface } from '../level';
 import { cellAt, lineOfSight } from '../nav';
 import {
   Body,
@@ -50,6 +50,7 @@ import {
   isBossInvulnerable,
   registerLiveBoss,
 } from './bossChoreography';
+import { campaignEnemyLevel } from './campaignXp';
 import { moveCircle } from './collide';
 import {
   applyPlayerArmorShred,
@@ -407,6 +408,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
       | undefined;
   }[] = [];
   const affixInputs: CampaignAffixSpawnInput[] = [];
+  const campaign = campaignEnemyLevel(sim);
 
   for (const e of uninitialized) {
     const E = must(e.get(Enemy));
@@ -416,9 +418,11 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     const enemyKey = (e as number) & ID_MASK;
     const shouldUseS2Level =
       s2Meta !== undefined &&
-      (E.kind === 'understudy'
-        ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
-        : playerLevel <= s2Meta.spawnLevel + 2);
+      (campaign
+        ? !campaign.followsPlayer
+        : E.kind === 'understudy'
+          ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
+          : playerLevel <= s2Meta.spawnLevel + 2);
     const spawnLevel = shouldUseS2Level
       ? s2Meta.spawnLevel
       : rollEnemySpawnLevel({
@@ -426,7 +430,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
           zoneId,
           floorIndex,
           enemyId: enemyKey,
-          characterLevel: playerLevel,
+          characterLevel: campaign?.level ?? playerLevel,
           role,
         }).level;
     pendingMeta.push({
@@ -588,15 +592,6 @@ function inertiaProfileFor(kind: EnemyKind, radius: number): EnemyInertiaProfile
   return { ...base, radius };
 }
 
-function findEnclosingRoom(rooms: readonly Room[], x: number, z: number): Room | null {
-  for (const room of rooms) {
-    if (x >= room.x && x < room.x + room.w && z >= room.y && z < room.y + room.h) {
-      return room;
-    }
-  }
-  return null;
-}
-
 function roamingHeadingToFacing(heading: number): number {
   return Math.atan2(Math.cos(heading), Math.sin(heading));
 }
@@ -611,10 +606,9 @@ function isWalkableCell(sim: SimInternal, x: number, z: number): boolean {
 }
 
 function buildCorridorWaypoints(sim: SimInternal, room: Room, pos: Vec2XZ): Vec2XZ[] | null {
-  const cx = room.x + room.w * 0.5;
-  const cz = room.y + room.h * 0.5;
-  const horizontal = room.w >= room.h;
-  const halfSpan = Math.max(2.5, Math.min(6.0, (horizontal ? room.w : room.h) * 0.4));
+  const { x: cx, z: cz, w, h } = roomInMetres(room);
+  const horizontal = w >= h;
+  const halfSpan = Math.max(2.5, Math.min(6.0, (horizontal ? w : h) * 0.4));
   const a: Vec2XZ = horizontal ? { x: cx - halfSpan, z: cz } : { x: cx, z: cz - halfSpan };
   const b: Vec2XZ = horizontal ? { x: cx + halfSpan, z: cz } : { x: cx, z: cz + halfSpan };
   const start = sim.level.start;
@@ -648,7 +642,7 @@ function ensureRoamingEntry(
 
   const start = sim.level.start;
   const entrySafe = Math.hypot(pos.x - start.x, pos.z - start.z) >= ROAMING_TUNING.entrySafeBufferM;
-  const room = findEnclosingRoom(sim.level.rooms, pos.x, pos.z);
+  const room = roomAt(sim.level.rooms, pos.x, pos.z);
 
   let created: RoamingEntry;
   if (
@@ -698,14 +692,15 @@ function ensureRoamingEntry(
       };
     }
   } else {
-    const roomRadiusM = Math.max(2, Math.min(room.w, room.h) * 0.42);
+    const area = roomInMetres(room);
+    const roomRadiusM = Math.max(2, Math.min(area.w, area.h) * 0.42);
     created = {
       kind: 'room_pack',
       entrySafe,
       state: createRoomPackMemberState({
         id: String((e as number) & ID_MASK),
         packId: E.pack,
-        roomCenter: { x: room.x + room.w * 0.5, z: room.y + room.h * 0.5 },
+        roomCenter: { x: area.x, z: area.z },
         roomRadiusM,
         position: { x: pos.x, z: pos.z },
         territorialSpacingM: Math.min(
@@ -783,19 +778,28 @@ function beginWindup(
   const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
-  const tele = (x: number, z: number, arc: number, range: number, n: number) =>
+  const tele = (x: number, z: number, arc: number, range: number, n: number, facing = angle) =>
     emit(sim, {
       type: 'telegraph',
       entity: id,
       kind: E.kind,
       x,
       z,
-      angle,
+      angle: facing,
       arc,
       range,
       steps: n,
       ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
     });
+  if (archetype === 'foundry_smelter') {
+    // One line per bolt, ending when the bolts leave.
+    const { attackRange, projectileRadius } = ACT2_ENEMY_ROSTER.foundry_smelter;
+    ex.tx = t.x;
+    ex.tz = t.z;
+    const length = S.radius + attackRange + projectileRadius;
+    for (const lane of smelterLanes(angle)) tele(pos.x, pos.z, 0, length, steps, lane);
+    return;
+  }
   switch (S.shape) {
     case 'arc':
     case 'lunge':
@@ -822,6 +826,14 @@ function beginWindup(
       } else tele(pos.x, pos.z, TAU, ENEMY.bossSummonRadius, steps);
       break;
   }
+}
+
+/** Directions of the bolts a Foundry Smelter fires while facing `angle`. */
+function smelterLanes(angle: number): number[] {
+  const mech = ACT2_ENEMY_ROSTER.foundry_smelter.mechanic;
+  if (mech.kind !== 'thermal_crucible' || mech.projectileCount < 2) return [angle];
+  const { projectileCount: count, projectileSpreadRad: spread } = mech;
+  return Array.from({ length: count }, (_, k) => angle + (k / (count - 1) - 0.5) * spread);
 }
 
 function inArc(
@@ -928,19 +940,16 @@ function strikeStep(
     if (first) {
       const def = ACT2_ENEMY_ROSTER.foundry_smelter;
       const mech = def.mechanic;
-      const count = mech.kind === 'thermal_crucible' ? mech.projectileCount : 3;
-      const spread = mech.kind === 'thermal_crucible' ? mech.projectileSpreadRad : 0.45;
       const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
       const boltDmg = Math.max(1, Math.round(dmg * 0.55));
-      for (let k = 0; k < count; k++) {
-        const offset = count === 1 ? 0 : (k / (count - 1) - 0.5) * spread;
+      for (const lane of smelterLanes(fac.angle)) {
         spawnEnemyProjectile(
           sim,
           'zap',
           e,
-          pos.x + Math.sin(fac.angle + offset) * radius,
-          pos.z + Math.cos(fac.angle + offset) * radius,
-          fac.angle + offset,
+          pos.x + Math.sin(lane) * radius,
+          pos.z + Math.cos(lane) * radius,
+          lane,
           boltDmg,
           ex.tx,
           ex.tz,

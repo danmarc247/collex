@@ -831,6 +831,41 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
     }
   });
 
+  test('Production build: the DBG button and its keys work only with ?debug=1', () => {
+    vi.stubEnv('DEV', false);
+    try {
+      for (const [search, allowed] of [
+        ['', false],
+        ['?debug=1', true],
+      ] as const) {
+        const m = mountHud(search);
+        try {
+          m.store.setState({ flow: 'playing' });
+          const trigger = m.host.querySelector('[data-testid="debug-trigger"]') as StubElement;
+          expect(trigger.hidden).toBe(!allowed);
+          for (const [key, shown] of [
+            ['Tab', 'debug'],
+            ['Tab', 'none'],
+            ['F9', 'debug'],
+          ] as const) {
+            dispatchKey(m.win, key);
+            expect(m.hudRoot.getAttribute('data-overlay')).toBe(allowed ? shown : 'none');
+          }
+          if (allowed) {
+            // Escape closes the view first and does not pause the game.
+            dispatchKey(m.win, 'Escape');
+            expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
+            expect(m.flows).toEqual([]);
+          }
+        } finally {
+          m.hud.dispose();
+        }
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test('external triggers (debug-trigger, hud-minimap, hotbar GEAR) toggle cleanly without backdrop conflict', () => {
     const m = mountHud();
     try {

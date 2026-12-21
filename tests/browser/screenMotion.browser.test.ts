@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { SCREEN_MOTION_STYLES, screenMotionStyle } from '../../src/game/hud/screenMotion';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 
 const intents: HudIntents = {
@@ -143,6 +144,44 @@ describe('screen motion', () => {
     expect(cssAnimations(title)).not.toContain('collex-screen-in');
     title.hidden = true;
     expect(cssAnimations(title)).toEqual(['collex-screen-out']);
+  });
+
+  test('another style replaces the motion of every panel, without the line of light', async () => {
+    host.querySelector('.hud')?.setAttribute('data-screen-style', 'fade');
+    for (const selector of PANELS) {
+      const panel = host.querySelector<HTMLElement>(selector) as HTMLElement;
+      const inline = panel.style.display !== '';
+      panel.hidden = false;
+      if (inline) panel.style.display = 'flex';
+      expect(cssAnimations(panel), selector).toEqual(['collex-screen-fade-in']);
+      expect(getComputedStyle(panel, '::after').animationName, selector).toBe('none');
+      panel.hidden = true;
+      if (inline) panel.style.display = 'none';
+      expect(cssAnimations(panel), selector).toEqual(['collex-screen-fade-out']);
+      expect(getComputedStyle(panel).pointerEvents, selector).toBe('none');
+    }
+  });
+
+  test('every style has its motion and is brief', () => {
+    const root = host.querySelector('.hud') as HTMLElement;
+    const layer = host.querySelector<HTMLElement>('.dlg-backdrop') as HTMLElement;
+    for (const id of SCREEN_MOTION_STYLES) {
+      root.setAttribute('data-screen-style', id);
+      for (const [hidden, limit] of [
+        [false, 200],
+        [true, 150],
+      ] as const) {
+        inventory().hidden = hidden;
+        layer.hidden = hidden;
+        const [name = ''] = cssAnimations(inventory());
+        expect(name, id).not.toBe('');
+        expect(duration(inventory(), name), id).toBeLessThanOrEqual(limit);
+      }
+    }
+  });
+
+  test('the address can try a style; unknown names keep the default', () => {
+    expect(['?motion=fade', '?motion=nope', ''].map(screenMotionStyle)).toEqual(['fade', 'line', 'line']);
   });
 
   test('the reduced-motion setting turns it off for opening and closing', () => {

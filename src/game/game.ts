@@ -73,6 +73,7 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
+import { createEndingWatch } from './endingWatch';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
@@ -525,6 +526,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio?.setPaused(true);
     },
   });
+  const refusalReached = createEndingWatch();
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -1353,8 +1355,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
     for (const l of lines) sync.bark(l.speaker, l.line);
-    const ending = modules.narrator?.ending?.() ?? '';
-    if (collapse.phase === 'idle' && (ending === 'quiet' || ending === 'courtesy' || ending === 'audit')) {
+    if (refusalReached(modules.narrator) && collapse.phase === 'idle') {
+      // Saved first: a reload during the Collapse continues after the ending.
+      persist();
       collapse.start();
     }
     if (collapse.phase !== 'idle') {

@@ -48,7 +48,13 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   abernathy: 'SUNIL ABERNATHY-KOWAL',
   ludo: 'LUDO FENNIMORE',
   fennimore: 'LUDO FENNIMORE',
+  interlocutor: 'ANSELM TERN',
+  sovereign: 'THE PALE SOVEREIGN',
+  k04: 'K-04',
+  k03: 'K-03',
+  'deck-log': 'DECK LOG',
   stage: null,
+  titlecard: null,
 });
 
 /** Outpost names by hub depth; deeper values use the last outpost. */

@@ -12,9 +12,7 @@ import {
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
   deleteCharacterSlot,
-  exportRosterBackupJson,
   getActiveSlot,
-  importRosterBackupJson,
   loadRoster,
   MAX_CALLSIGN_LENGTH,
   MAX_CHARACTER_SLOTS,
@@ -22,6 +20,7 @@ import {
   saveRoster,
   selectActiveSlot,
 } from '../contracts/rosterStorage';
+import { BackupError, exportSaveBackup, importSaveBackup } from '../saveBackup';
 import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
 import { getOutpostBootLines } from './introLoader';
@@ -384,6 +383,10 @@ function createTitleRosterSection(
   let backupMode: 'export' | 'import' | null = null;
   let backupText = '';
   let backupStatus: { text: string; tone: 'ok' | 'error' } | null = null;
+  const backupFailure = (e: unknown) => ({
+    text: e instanceof BackupError ? e.message : 'BACKUP FAILED',
+    tone: 'error' as const,
+  });
 
   const section = h('section', {
     class: 'title-roster',
@@ -792,24 +795,26 @@ function createTitleRosterSection(
     const exportBackupBtn = ui.button(
       'EXPORT BACKUP',
       () => {
-        const serialized = exportRosterBackupJson();
         pendingCreateSlot = null;
         pendingDeleteSlot = null;
-        backupMode = 'export';
-        backupText = serialized;
-        backupStatus = { text: 'BACKUP READY', tone: 'ok' };
-        if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-          void navigator.clipboard
-            .writeText(serialized)
-            .then(() => {
-              backupStatus = { text: 'BACKUP COPIED', tone: 'ok' };
-              render();
-            })
-            .catch(() => {
-              // Clipboard unavailable or denied: textarea remains ready to copy/download.
-            });
-        }
-        render();
+        void (async () => {
+          try {
+            backupText = await exportSaveBackup();
+            backupMode = 'export';
+            backupStatus = { text: 'BACKUP READY', tone: 'ok' };
+          } catch (e) {
+            backupStatus = backupFailure(e);
+          }
+          render();
+          if (backupMode !== 'export' || typeof navigator?.clipboard?.writeText !== 'function') return;
+          try {
+            await navigator.clipboard.writeText(backupText);
+            backupStatus = { text: 'BACKUP COPIED', tone: 'ok' };
+            render();
+          } catch {
+            // Clipboard unavailable or denied: textarea remains ready to copy/download.
+          }
+        })();
       },
       {
         key: 'roster:backup:export',
@@ -983,17 +988,18 @@ function createTitleRosterSection(
         const restoreBtn = ui.button(
           'RESTORE',
           () => {
-            try {
-              const restored = importRosterBackupJson(backupText);
-              roster = restored.roster;
-              backupMode = null;
-              backupText = '';
-              backupStatus = { text: 'BACKUP RESTORED', tone: 'ok' };
+            void (async () => {
+              try {
+                await importSaveBackup(backupText);
+                roster = loadRoster();
+                backupMode = null;
+                backupText = '';
+                backupStatus = { text: 'BACKUP RESTORED', tone: 'ok' };
+              } catch (e) {
+                backupStatus = backupFailure(e);
+              }
               render();
-            } catch {
-              backupStatus = { text: 'INVALID BACKUP JSON', tone: 'error' };
-              render();
-            }
+            })();
           },
           {
             key: 'roster:backup:restore',
@@ -1038,13 +1044,12 @@ function createTitleRosterSection(
   return section;
 }
 
-function controlsList(): HTMLElement {
-  const dl = h('dl', { class: 'controls-list' });
-  for (const [k, v] of STR.controls) dl.append(h('dt', {}, h('kbd', { text: k })), h('dd', { text: v }));
-  return dl;
-}
-
-export function createPause(ui: Ui, intents: HudIntents, openSettings: () => void) {
+export function createPause(
+  ui: Ui,
+  intents: HudIntents,
+  openSettings: () => void,
+  controlsHelp: HTMLElement,
+) {
   const dialog = createDialog({
     title: STR.pause.heading,
     testid: 'pause-screen',
@@ -1080,7 +1085,7 @@ export function createPause(ui: Ui, intents: HudIntents, openSettings: () => voi
       ),
     ),
     h('h3', { text: STR.pause.controls }),
-    controlsList(),
+    controlsHelp,
     h('p', { class: 'build-label', text: BUILD_LABEL }),
   );
   bindMenuKeyboard(dialog.el);

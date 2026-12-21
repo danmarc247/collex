@@ -1,0 +1,195 @@
+/**
+ * Campaign level pacing: every Zone pays a fixed amount of XP and loot, whatever the number of enemies
+ * is, and its enemies keep the Zone's level until the whole campaign is cleared.
+ * Table: docs/engineering/campaign-zone-level-table.md.
+ */
+
+import type { Entity } from 'koota';
+import { ensureDefaultSectorsRegistered, listSectorModules } from '../content/registry';
+import type { Level } from '../level';
+import type { Sim } from '../sim';
+import { CAMPAIGN_XP, XP } from '../tuning';
+import { run, type SimInternal } from './internal';
+import { xpForLevel } from './rating';
+
+export interface CampaignZoneRow {
+  readonly id: string;
+  /** Level of its enemies on the first pass; also the planned level of the player on arrival. */
+  readonly level: number;
+  /** Planned level of the player after a full clear. */
+  readonly exitLevel: number;
+}
+
+const ZONE_LEVELS: readonly (readonly [id: string, level: number])[] = [
+  ['corroded_noir', 1],
+  ['subdeck_media', 3],
+  ['cyanotype_vault', 5],
+  ['sodium_lightbox', 7],
+  ['ferrofluid_forge', 9],
+  ['amber_dew', 11],
+  ['bloom_gallery', 13],
+  ['triptych_monolith', 15],
+  ['polarized_prism', 17],
+  ['white_void', 19],
+  ['schematic_vellum', 21],
+  ['frost_monolith', 23],
+  ['splintered_web', 24],
+  ['astrolabe_abyss', 25],
+  ['synaptic_cortex', 26],
+];
+
+/** The 15 campaign Zones in table order. The finale arena is not one of them. */
+export const CAMPAIGN_ZONES: readonly CampaignZoneRow[] = ZONE_LEVELS.map(([id, level], i) => ({
+  id,
+  level,
+  exitLevel: ZONE_LEVELS[i + 1]?.[1] ?? CAMPAIGN_XP.finalExitLevel,
+}));
+
+const rowById = new Map(CAMPAIGN_ZONES.map((row) => [row.id, row]));
+
+/** XP one full clear of a Zone pays before the level-difference factor. */
+export function zoneXpBudget(zoneId: string, campaignCleared: boolean): number {
+  if (campaignCleared) return CAMPAIGN_XP.repeatBudget;
+  const row = rowById.get(zoneId);
+  if (!row) return 0;
+  let span = 0;
+  for (let level = row.level; level < row.exitLevel; level++) span += xpForLevel(level);
+  return span * CAMPAIGN_XP.budgetFactor;
+}
+
+/** True once all 15 Zones are cleared, or the finale boss is dead. */
+export function isCampaignCleared(sim: Sim): boolean {
+  if ((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated) return true;
+  ensureDefaultSectorsRegistered();
+  const cleared = new Set(listSectorModules().flatMap((mod) => mod.getHudSummary(sim).clearedZones));
+  return CAMPAIGN_ZONES.every((row) => cleared.has(row.id));
+}
+
+/** Paid enemies of unfinished Zone runs: Zone id, then floor, then places in the floor's spawn list. */
+export type PaidEnemies = Record<string, Record<string, number[]>>;
+
+interface FloorPlan {
+  /** The plan is valid while this level is loaded. */
+  readonly level: Level;
+  readonly zoneId: string;
+  readonly floor: number;
+  readonly enemyLevel: number;
+  readonly campaignCleared: boolean;
+  readonly xpPerWeight: number;
+  readonly bossFloor: boolean;
+  /** Place in the spawn list of every enemy placed when the floor was built. */
+  readonly places: ReadonlyMap<Entity, number>;
+  readonly lootMult: { readonly normal: number; readonly elite: number };
+  readonly paid: Set<number>;
+  runEnded: boolean;
+}
+
+interface SimWithCampaignXp extends SimInternal {
+  campaignFloor?: FloorPlan;
+  paidEnemies?: PaidEnemies;
+}
+
+/** The Zone boss spawns last, so it has a fixed place that no spawn list uses. */
+const BOSS_PLACE = -1;
+
+const rankWeight = (elite: boolean) => (elite ? XP.eliteMult : 1);
+
+function activePlan(sim: SimInternal): FloorPlan | null {
+  const plan = (sim as SimWithCampaignXp).campaignFloor;
+  return plan && plan.level === sim.level ? plan : null;
+}
+
+export interface CampaignFloorInput {
+  readonly zoneId: string;
+  readonly floor: number;
+  readonly totalFloors: number;
+  readonly layout: 'tenement' | 'foundry';
+  /** Enemies placed with the floor, in the order of the level's spawn list. */
+  readonly placed: readonly { readonly entity: Entity; readonly elite: boolean }[];
+}
+
+/** Plans the XP and enemy level of a campaign floor that was just built. */
+export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput): void {
+  const s = sim as SimWithCampaignXp;
+  const row = rowById.get(input.zoneId);
+  if (!row) {
+    s.campaignFloor = undefined;
+    return;
+  }
+  const campaignCleared = isCampaignCleared(sim);
+  const elites = input.placed.filter((enemy) => enemy.elite).length;
+  const bossFloor = input.floor >= input.totalFloors;
+  let weights = bossFloor ? XP.bossMult : 0;
+  for (const enemy of input.placed) weights += rankWeight(enemy.elite);
+  s.campaignFloor = {
+    level: sim.level,
+    zoneId: input.zoneId,
+    floor: input.floor,
+    campaignCleared,
+    bossFloor,
+    enemyLevel: campaignCleared ? run(sim.world).level : row.level,
+    xpPerWeight: zoneXpBudget(input.zoneId, campaignCleared) / input.totalFloors / Math.max(1, weights),
+    places: new Map(input.placed.map((enemy, i) => [enemy.entity, i])),
+    lootMult: {
+      normal: CAMPAIGN_XP.lootNormals[input.layout] / Math.max(1, input.placed.length - elites),
+      elite: CAMPAIGN_XP.lootElites / Math.max(1, elites),
+    },
+    paid: new Set(s.paidEnemies?.[input.zoneId]?.[input.floor]),
+    runEnded: false,
+  };
+}
+
+/** Level that enemies of the loaded campaign floor roll around; null outside campaign Zones. */
+export function campaignEnemyLevel(sim: SimInternal): { level: number; followsPlayer: boolean } | null {
+  const plan = activePlan(sim);
+  return plan && { level: plan.enemyLevel, followsPlayer: plan.campaignCleared };
+}
+
+/**
+ * Base XP of a kill on the loaded campaign floor, and marks the enemy as paid. Summons and enemies paid
+ * for earlier in the same run of the Zone get 0. Null outside campaign Zones.
+ */
+export function payCampaignKill(
+  sim: SimInternal,
+  entity: Entity,
+  kind: string,
+  elite: boolean,
+): number | null {
+  const plan = activePlan(sim);
+  if (!plan) return null;
+  // The only boss body that is not placed with the floor is the Zone boss; summons have other bodies.
+  const zoneBoss = kind === 'understudy' && plan.bossFloor && !plan.places.has(entity);
+  const place = zoneBoss ? BOSS_PLACE : plan.places.get(entity);
+  if (place === undefined || plan.paid.has(place)) return 0;
+  plan.paid.add(place);
+  const s = sim as SimWithCampaignXp;
+  if (zoneBoss) {
+    plan.runEnded = true;
+    delete s.paidEnemies?.[plan.zoneId];
+  } else if (!plan.runEnded) {
+    const zone = s.paidEnemies?.[plan.zoneId] ?? {};
+    zone[plan.floor] = [...plan.paid];
+    s.paidEnemies = { ...s.paidEnemies, [plan.zoneId]: zone };
+  }
+  return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
+}
+
+/**
+ * How many times the drop table's items, Scrip and material one enemy is worth, so that a floor pays the
+ * same with few enemies as with many. 1 for bosses, summons and everything outside campaign Zones.
+ */
+export function campaignLootMult(sim: SimInternal, entity: Entity, elite: boolean): number {
+  const plan = activePlan(sim);
+  if (!plan?.places.has(entity)) return 1;
+  return elite ? plan.lootMult.elite : plan.lootMult.normal;
+}
+
+/** Paid enemies for the save; undefined when there are none. */
+export function paidEnemiesToSave(sim: Sim): PaidEnemies | undefined {
+  const paid = (sim as SimWithCampaignXp).paidEnemies;
+  return paid && Object.keys(paid).length > 0 ? structuredClone(paid) : undefined;
+}
+
+export function applyPaidEnemies(sim: Sim, paid: PaidEnemies | undefined): void {
+  (sim as SimWithCampaignXp).paidEnemies = paid ? structuredClone(paid) : undefined;
+}

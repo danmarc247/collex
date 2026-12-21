@@ -259,7 +259,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
 
     const lines = root.querySelectorAll('.story-line');
     expect(lines).toHaveLength(2);
-    expect(lines[0]?.children[0]?.textContent).toBe('K04: ');
+    expect(lines[0]?.children[0]?.textContent).toBe('K-04: ');
     expect(lines[1]?.children[0]?.textContent).toBe('PELL HARGREAVE: ');
 
     const buttons = root.querySelectorAll('.story-choice');

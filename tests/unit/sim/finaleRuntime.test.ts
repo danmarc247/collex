@@ -1,0 +1,250 @@
+import type { Entity } from 'koota';
+import { describe, expect, test } from 'vitest';
+import type { Actions } from '../../../src/sim/actions';
+import type { SimInternal } from '../../../src/sim/create';
+import { FINALE_CHAIR } from '../../../src/sim/level/wetRoomFinale';
+import { enemyAilmentStep } from '../../../src/sim/systems/ailmentCombos';
+import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
+import { applyCombatAilmentToEnemy, damageEnemy } from '../../../src/sim/systems/combat';
+import { setSplatScale } from '../../../src/sim/systems/finaleHold';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { isPostFinaleFreeroam, refreshStats } from '../../../src/sim/systems/flowState';
+import { Corpse, Enemy, Health, Position, Run } from '../../../src/sim/traits';
+import { ENEMY_STATS } from '../../../src/sim/tuning';
+import {
+  actions,
+  hpOf,
+  type Logged,
+  makeSim,
+  must,
+  placePlayer,
+  player,
+  playerRec,
+  run,
+  runState,
+} from './helpers';
+
+const FRESH = { freeRoam: false, chapterTold: false, sovereignRisen: false };
+
+function finaleSim(v: Partial<typeof FRESH> = {}, friction = 40): SimInternal {
+  const sim = makeSim({ scene: 'reference' });
+  sim.god = true;
+  const r = runState(sim);
+  r.level = 30;
+  r.friction = friction;
+  sim.world.set(Run, r);
+  refreshStats(sim);
+  const h = must(player(sim).get(Health));
+  player(sim).set(Health, { hp: h.max, max: h.max });
+  enterFinale(sim, { ...FRESH, ...v });
+  return sim;
+}
+const rt = (sim: SimInternal) => must(finaleRuntime(sim));
+const phase = (sim: SimInternal) => rt(sim).finale.phase;
+const cues = (log: Logged[]) => log.flatMap(({ ev }) => (ev.type === 'finale' ? [ev.cue] : []));
+const say = (what: string): Actions =>
+  actions({ commands: [{ type: 'finale', say: what } as Actions['commands'][number]] });
+const enemies = (sim: SimInternal) => [...sim.world.query(Enemy)];
+const HIT = { crit: false, dirX: 0, dirZ: 1, knockback: 0, stagger: 0, leech: false };
+const slay = (sim: SimInternal, e: Entity) => damageEnemy(sim, e, 1e6, HIT);
+const hurtBossTo = (sim: SimInternal, share: number) => {
+  const boss = must(rt(sim).boss);
+  boss.set(Health, { hp: must(boss.get(Health)).max * share, max: must(boss.get(Health)).max });
+};
+const ATTACK = actions({ attack: true });
+
+function toEnsemble(sim: SimInternal): void {
+  run(sim, actions(), 300);
+  run(sim, say('address_done'), 1);
+  run(sim, say('raise'), 1);
+}
+/** Opens the core of a sim in the Sovereign phase, without an attack action. */
+function openCore(sim: SimInternal): Logged[] {
+  slay(sim, must(rt(sim).boss));
+  return run(sim, actions(), 1);
+}
+
+describe('finale in the running simulation', () => {
+  test('No attack in Address: no swing starts and no operative is awake', () => {
+    const sim = finaleSim();
+    expect(sim.level.zoneId).toBe('wet_room_finale');
+    expect(runState(sim).exitOpen).toBe(false);
+    expect(cues(run(sim, ATTACK, 300))).toEqual(['address']);
+    const log = run(sim, ATTACK, 200);
+    expect(log.some(({ ev }) => ev.type === 'swing' || ev.type === 'shot')).toBe(false);
+    expect(playerRec(sim).state).not.toBe('attack');
+    expect(enemies(sim)).toHaveLength(12);
+    expect(enemies(sim).every((e) => !must(e.get(Enemy)).awake)).toBe(true);
+  });
+
+  test('All wake', () => {
+    const sim = finaleSim({}, 100);
+    toEnsemble(sim);
+    expect(phase(sim)).toBe('ensemble');
+    run(sim, ATTACK, 1);
+    const all = enemies(sim).map((e) => must(e.get(Enemy)));
+    expect(all).toHaveLength(12);
+    expect(all.every((E) => E.awake && !E.elite)).toBe(true);
+  });
+
+  test('Faster recovery: a stand-in recovers in half the steps', () => {
+    const sim = finaleSim({ chapterTold: true });
+    const e = must(enemies(sim).find((x) => must(x.get(Enemy)).kind === 'standin'));
+    const E = must(e.get(Enemy));
+    E.awake = true;
+    E.state = 'recover';
+    E.stateSteps = 1; // the step that starts the phase already counts double
+    e.set(Enemy, E);
+    let steps = 0;
+    while (must(e.get(Enemy)).state === 'recover' && steps < 100) {
+      run(sim, ATTACK, 1);
+      steps++;
+    }
+    // It counts double, so the phase takes half its steps (rounded up).
+    expect(steps).toBe(Math.ceil(ENEMY_STATS.standin.recover / 2));
+  });
+
+  test('larger splats while the ensemble fights', () => {
+    const radius = (sim: SimInternal) => {
+      const e = must(enemies(sim)[0]);
+      sim.events.length = 0;
+      slay(sim, e);
+      return Math.max(...sim.events.flatMap((ev) => (ev.type === 'splat' ? [ev.radius] : [])));
+    };
+    const during = finaleSim({ chapterTold: true });
+    run(during, ATTACK, 1);
+    const plain = finaleSim({ chapterTold: true });
+    run(plain, ATTACK, 1);
+    setSplatScale(plain.level, 1);
+    expect(radius(during) / radius(plain)).toBeCloseTo(1.5, 5);
+  });
+
+  test('Lie flat, then the Sovereign rises', () => {
+    const sim = finaleSim();
+    toEnsemble(sim);
+    const [first, ...rest] = enemies(sim) as [Entity, ...Entity[]];
+    slay(sim, first);
+    const at = { ...must(first.get(Position)) };
+    run(sim, ATTACK, 900);
+    expect(sim.world.has(first) && first.has(Corpse)).toBe(true);
+    expect(must(first.get(Position))).toEqual(at);
+    expect(phase(sim)).toBe('ensemble');
+    for (const e of rest) if (e.has(Enemy)) slay(sim, e);
+    expect(cues(run(sim, ATTACK, 2))).toEqual(['sovereign_rises']);
+    expect(phase(sim)).toBe('sovereign');
+    const boss = must(rt(sim).boss);
+    expect(must(boss.get(Enemy)).awake).toBe(true);
+  });
+
+  test('the core stays open at 0 health, and nobody attacks while it asks', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    expect(cues(run(sim, ATTACK, 1))).toEqual(['sovereign_after_death']);
+    expect(cues(openCore(sim))).toEqual(['sovereign_core']);
+    const boss = must(rt(sim).boss);
+    placePlayer(sim, must(boss.get(Position)).x, must(boss.get(Position)).z + 2);
+    const log = run(sim, actions(), 298);
+    expect(log.filter(({ ev }) => ev.type === 'hit' && ev.player)).toEqual([]);
+    expect(boss.has(Enemy)).toBe(true);
+    expect(hpOf(boss)).toBeGreaterThan(0);
+  });
+
+  test('burning to 0 health opens the core too', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    run(sim, ATTACK, 1);
+    const boss = must(rt(sim).boss);
+    boss.set(Health, { hp: 0.5, max: must(boss.get(Health)).max });
+    applyCombatAilmentToEnemy(sim, boss, 'burn', 1000);
+    // Driven by hand: the running game does not step enemy ailments yet (Collex-3ntw).
+    for (let i = 0; i < 60; i++) enemyAilmentStep(sim);
+    expect(boss.has(Enemy)).toBe(true);
+    expect(cues(run(sim, actions(), 1))).toEqual(['sovereign_core']);
+  });
+
+  test('Boss defeated', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    run(sim, ATTACK, 1);
+    openCore(sim);
+    run(sim, actions(), 60);
+    const log = run(sim, ATTACK, 1);
+    expect(cues(log)).toEqual(['sovereign_down']);
+    expect(rt(sim).finale.ending).toBe('renewal');
+    expect(must(rt(sim).boss).has(Enemy)).toBe(false);
+    expect(log.some(({ ev }) => ev.type === 'drop' || ev.type === 'death')).toBe(true);
+    expect(isPostFinaleFreeroam(sim)).toBe(true);
+  });
+
+  test('Refusal is not a boss kill', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    run(sim, ATTACK, 1);
+    openCore(sim);
+    expect(cues(run(sim, actions(), 300 + 480))).toEqual(['last_words_sovereign']);
+    run(sim, say('quiet'), 1);
+    expect(rt(sim).finale.ending).toBe('quiet');
+    expect(must(rt(sim).boss).has(Enemy)).toBe(true);
+    expect(isPostFinaleFreeroam(sim)).toBe(false);
+  });
+
+  test('Silence holds the enemies, an attack lets them go on', () => {
+    const sim = finaleSim({ chapterTold: true });
+    run(sim, actions(), 481);
+    expect(phase(sim)).toBe('silence');
+    const before = enemies(sim).map((e) => ({ ...must(e.get(Position)) }));
+    const log = run(sim, actions(), 200);
+    expect(enemies(sim).map((e) => must(e.get(Position)))).toEqual(before);
+    expect(log.some(({ ev }) => ev.type === 'hit')).toBe(false);
+    run(sim, ATTACK, 60);
+    expect(phase(sim)).toBe('ensemble');
+    expect(enemies(sim).map((e) => must(e.get(Position)))).not.toEqual(before);
+  });
+
+  test('below 75 percent the shockwave runs out, can be dodged, and is shown', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    sim.god = false;
+    run(sim, ATTACK, 1);
+    hurtBossTo(sim, 0.7);
+    let shown = 0;
+    const log = run(sim, ATTACK, 260, () => {
+      const p = must(player(sim).get(Health));
+      player(sim).set(Health, { hp: p.max, max: p.max });
+      placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 15);
+      if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'halo_ring')) shown++;
+    });
+    expect(cues(log)).toContain('sovereign_floor_rings');
+    expect(shown).toBeGreaterThan(40);
+    expect(log.some(({ ev }) => ev.type === 'hit' && ev.player)).toBe(true);
+  });
+
+  test('at 40 percent the lasers sweep, and are shown', () => {
+    const sim = finaleSim({ sovereignRisen: true });
+    run(sim, ATTACK, 1);
+    hurtBossTo(sim, 0.39);
+    let beams = 0;
+    const log = run(sim, ATTACK, 400, () => {
+      if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'beam')) beams++;
+    });
+    expect(cues(log)).toContain('sovereign_folds_room');
+    expect(beams).toBeGreaterThan(60);
+  });
+
+  test('leaving the arena ends it', () => {
+    const sim = finaleSim({ chapterTold: true });
+    run(sim, ATTACK, 5);
+    enterFinale(sim, { ...FRESH, freeRoam: true });
+    expect(cues(run(sim, ATTACK, 1))).toEqual(['sovereign_again']);
+    sim.level = { ...sim.level, zoneId: 'hub' };
+    expect(finaleRuntime(sim)).toBeNull();
+    expect(cues(run(sim, actions(), 1000))).toEqual([]);
+  });
+
+  test('Same hash twice', () => {
+    const play = () => {
+      const sim = finaleSim();
+      toEnsemble(sim);
+      const log = run(sim, actions({ attack: true, moveZ: -1 }), 900);
+      // Entity numbers hold the id of their world, so they differ between two sims.
+      const ids = (key: string, value: unknown) => (key === 'entity' || key === 'target' ? 0 : value);
+      return JSON.stringify([log, rt(sim).finale, enemies(sim).map((e) => e.get(Position))], ids);
+    };
+    expect(play()).toBe(play());
+  });
+});

@@ -29,7 +29,7 @@ The DODGE slot SHALL dim while energy is below 25 and the STIM slot while no sti
 - **THEN** the GEAR badge is hidden
 
 ### Requirement: Controls hint strip
-A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/C or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
+A strip along the bottom edge SHALL list the ten hints "LMB move / attack", "RMB or Shift+LMB attack", "WASD move", "Space dodge", "F interact", "Q stim", "I inventory", "Z/X or MMB rotate", "Wheel zoom" and "Esc pause", is hidden from screen readers, and SHALL be hidden when the window is 600 px high or less.
 
 #### Scenario: Normal window
 - **WHEN** the window is 900 px high during play
@@ -126,3 +126,14 @@ Floating numbers and pickup texts SHALL use pooled elements that are reused, hid
 #### Scenario: Pop
 - **WHEN** a new text first appears
 - **THEN** it carries the class float-new for the pop animation
+
+### Requirement: Readable subtitles
+Subtitles SHALL show the speaker name that conversations show; stage directions SHALL show no speaker. While no station panel is open, the subtitle stack SHALL be at least 260 px wide, or as wide as the window less 24 px when that is smaller.
+
+#### Scenario: Small window
+- **WHEN** a line of ten words is spoken in windows 1024, 800, 600 and 360 px wide
+- **THEN** the box is at least 260 px wide, stays inside the window and takes at most 4 lines
+
+#### Scenario: Speaker names
+- **WHEN** the Pale Sovereign speaks and a stage direction follows
+- **THEN** the first line shows THE PALE SOVEREIGN and the second shows no speaker

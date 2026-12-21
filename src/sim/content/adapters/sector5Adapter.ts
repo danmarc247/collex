@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
+import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
 import {
   ZONE_CLEARANCE_STATUSES,
@@ -7,6 +8,7 @@ import {
   type ZoneProgress,
 } from '../../systems/sectorProgress';
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 export const SECTOR5_ZONE_IDS = [
   'splintered_web',
@@ -17,9 +19,9 @@ export const SECTOR5_ZONE_IDS = [
 export type Sector5ZoneId = (typeof SECTOR5_ZONE_IDS)[number];
 
 export const SECTOR5_FIXED_ZONE_LEVELS: Readonly<Record<Sector5ZoneId, number>> = Object.freeze({
-  splintered_web: 25,
-  astrolabe_abyss: 27,
-  synaptic_cortex: 29,
+  splintered_web: 24,
+  astrolabe_abyss: 25,
+  synaptic_cortex: 26,
   wet_room_finale: 30,
 });
 
@@ -172,7 +174,7 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector5',
   tilesetId: zoneId,
   targetLevel: SECTOR5_FIXED_ZONE_LEVELS[zoneId],
-  ...(zoneId === 'wet_room_finale' ? { isBossArena: true } : {}),
+  ...(zoneId === 'wet_room_finale' ? { isBossArena: true, buildLevel: buildWetRoomFinale } : {}),
 }));
 
 export const sector5Adapter: SectorModule<Sector5ProgressState> = {
@@ -200,8 +202,8 @@ export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   writeToSim(sim: Sim, progress: Sector5ProgressState): void {
     writeSector5ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 5 step hook is wired during Wave 2.
+  onStep(sim: Sim): void {
+    getSectorStepHandler('sector5')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector5HudSummary(sim);

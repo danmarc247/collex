@@ -10,7 +10,6 @@ import { DEFAULT_SETTINGS } from './state';
 import './skinTokens.css';
 import './hud.css';
 import './skillLoadoutPanel.css';
-import './screenMotion.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';
 import '@fontsource/noto-sans/latin-ext-400.css';
@@ -33,8 +32,10 @@ import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
 import { createCollapseOverlay } from './collapse';
+import { createControlsHelp } from './controlsHelp';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStreak } from './currencies';
+import { debugViewAvailable } from './debugAccess';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
@@ -50,6 +51,7 @@ import type { Part } from './part';
 import { createPrologueBanner } from './prologueBanner';
 import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
+import { screenMotionStyle } from './screenMotion';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings, type OptionsTabDefinition } from './settings';
 import type { SkillBarViewModel } from './skillBar';
@@ -456,10 +458,12 @@ export function createHud(
     setSettings(true);
     rerender();
   });
-  const pause = createPause(ui, intents, () => {
+  const controlsHelp = createControlsHelp();
+  const openSettingsFromPause = () => {
     setSettings(true);
     rerender();
-  });
+  };
+  const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el);
   const dead = createDead(ui, intents);
   const debugAtlas = createDebugAtlas(intents, createDebugStore);
   const worldMap = createWorldMap(intents);
@@ -803,6 +807,7 @@ export function createHud(
     setAttr(el, 'data-reduced-motion', s.settings.reducedMotion ? 'true' : 'false');
     applyReducedMotionAttr(s.settings.reducedMotion);
     setAttr(el, 'data-screen-motion', isReducedMotion(el) ? 'off' : 'on');
+    setAttr(el, 'data-screen-style', motionStyle);
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
     syncOverlayAttributes(overlay.state);
 
@@ -822,6 +827,7 @@ export function createHud(
 
     const settingsOpen = overlay.isOpen('settings');
     title.setOpen(s.flow === 'title' && !settingsOpen);
+    controlsHelp.update(s.settings.keybinds);
     pause.setOpen(s.flow === 'paused' && !settingsOpen);
     dead.dialog.setOpen(s.flow === 'dead');
     dead.update(s);
@@ -836,8 +842,8 @@ export function createHud(
     collapseOverlay.update(s);
   }
 
-  const isTestMode =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
+  const debugKeysOn = debugViewAvailable();
+  const motionStyle = screenMotionStyle();
 
   /** `[ATLAS N]` quick switch: transition cleanly from Local Map to World Sector Atlas. */
   function openAtlas(): void {
@@ -866,7 +872,7 @@ export function createHud(
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =
       e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
-    if (!isTestMode && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
+    if (debugKeysOn && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
       overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
       rerender();
       e.preventDefault();

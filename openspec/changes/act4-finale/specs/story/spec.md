@@ -82,11 +82,11 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 ## ADDED Requirements
 
 ### Requirement: The renewal is settled only after the Pale Sovereign
-Raising the weapon in chapter 16 SHALL end that chapter with the Pale Sovereign risen and no ending set. The knot `chapter_16_sovereign_down` SHALL set the ending `renewal` and lead to chapter 17. The game SHALL visit it once the boss is down in the story finale, and never in free roam.
+Raising the weapon in chapter 16 SHALL end that chapter with the twelve armed and no ending set. The fall of the twelve and the entrance of the Pale Sovereign SHALL be told by the knot `chapter_16_sovereign_rises`, which the game visits when the twelfth operative is down, never before the fight. The knot `chapter_16_sovereign_down` SHALL set the ending `renewal` and lead to chapter 17. The game SHALL visit it once the boss is down in the story finale, and never in free roam.
 
 #### Scenario: Weapon raised
 - **WHEN** the player raises the weapon in chapter 16
-- **THEN** the twelve fall, the Pale Sovereign rises and the ending is still empty
+- **THEN** nobody has fallen, the Pale Sovereign has not been mentioned and the ending is still empty
 
 #### Scenario: Sovereign down
 - **WHEN** `chapter_16_sovereign_down` is visited
@@ -98,6 +98,10 @@ The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite hos
 #### Scenario: Lines may repeat
 - **WHEN** the player dies in the fight, stands still or fights it again in free roam
 - **THEN** the `bark_sovereign_*` lines can play in every attempt, and the phase lines play once
+
+#### Scenario: Long scenes are heard in full
+- **WHEN** a finale scene has more lines than the HUD shows at once, such as the entrance
+- **THEN** the narrator releases it one line at a time, complete and in order, until the open core, the defeat, the last words or a death ends it
 
 #### Scenario: Silence during the fight
 - **WHEN** Silence starts while the Pale Sovereign stands

@@ -65,6 +65,7 @@ import {
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { isGalleryZoneId } from '../zones/galleryArena';
+import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
@@ -94,6 +95,7 @@ import {
 } from './sectorClearance';
 import type {
   FloorDifficultyProfile,
+  Sector1PacingProfile,
   SectorFloorDescentEvent,
   SectorFloorDescentHudSnapshot,
   SectorFloorDescentState,
@@ -732,14 +734,10 @@ export function isPostFinaleFreeroam(sim: Sim): boolean {
   return Boolean((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated);
 }
 
-/**
- * Returns the effective campaign zone level:
- * - Post-Finale Freeroam (`finaleBossDefeated === true`): all 5 Sectors / 15+1 Zones scale to Level 30 (`XP.maxLevel`).
- * - Active Campaign (`finaleBossDefeated === false`): fixed campaign `baseLevel` (clamped to `1..XP.maxLevel`).
- */
+/** Level of a scene's enemies: the player's level after the finale, before it the given `baseLevel` (1 to 30). */
 export function getCampaignZoneEffectiveLevel(sim: Sim, baseLevel: number): number {
   if (isPostFinaleFreeroam(sim)) {
-    return XP.maxLevel;
+    return run(sim.world).level;
   }
   const normalized = Number.isFinite(baseLevel) ? Math.floor(baseLevel) : 1;
   return Math.max(1, Math.min(XP.maxLevel, normalized));
@@ -995,6 +993,7 @@ export function enterLevel(
   }
 
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
+  const placed: { entity: Entity; elite: boolean }[] = [];
   const spawnedFoundryEntries: {
     entity: number;
     kind: string;
@@ -1018,6 +1017,7 @@ export function enterLevel(
       guard: transitioningZone ? false : kind === 'elite' || kind === 'boss',
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
+    placed.push({ entity: e, elite: s.elite });
     if (resolvedFoundryZone) {
       spawnedFoundryEntries.push({
         entity: e as number,
@@ -1040,6 +1040,19 @@ export function enterLevel(
     for (const meta of metas) {
       sim.sector2EntityMeta[meta.entity] = meta;
     }
+  }
+
+  if (profile) {
+    const zoneId = s1.transitioningSector1
+      ? (profile as Partial<Sector1PacingProfile>).zoneId
+      : (resolvedFoundryZone ?? built.tilesetId);
+    beginCampaignFloor(sim, {
+      zoneId: zoneId ?? '',
+      floor: profile.floorIndex,
+      totalFloors: profile.totalFloors,
+      layout: scene === 'tenement' ? 'tenement' : 'foundry',
+      placed,
+    });
   }
 
   r.scene = scene;

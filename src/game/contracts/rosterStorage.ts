@@ -16,8 +16,6 @@ export const ROSTER_STORAGE_KEY = 'collex.roster.v1';
 export const ACCOUNT_LEDGER_STORAGE_KEY = 'collex.account.ledger.v1';
 /** Envelope schema version for early-dev adaptive schema validation. */
 export const ROSTER_SCHEMA_VERSION = 1;
-/** Backup envelope version for full roster + shared account ledger JSON exports. */
-export const ROSTER_BACKUP_VERSION = 1;
 export const DEFAULT_CHARACTER_CALLSIGN = 'K-04';
 export const DEFAULT_CHASSIS_PROFILE: ChassisProfileId = 'vanguard_breacher';
 export const MAX_CALLSIGN_LENGTH = 24;
@@ -55,8 +53,8 @@ export interface SharedAccountLedger {
   unlockedCodexIds: string[];
 }
 
-export interface RosterBackupPayload {
-  version: number;
+/** The localStorage part of a backup; the saves themselves are added in `saveBackup.ts`. */
+export interface RosterBackupPart {
   roster: CharacterRosterState;
   ledger: SharedAccountLedger;
 }
@@ -125,7 +123,6 @@ export const SharedAccountLedgerSchema: z.ZodType<SharedAccountLedger> = z.objec
 });
 
 const RosterBackupSchema = z.object({
-  version: z.literal(ROSTER_BACKUP_VERSION),
   roster: RosterEnvelopeSchema,
   ledger: SharedAccountLedgerSchema,
 });
@@ -692,52 +689,25 @@ export function resetAccountLedger(storage?: RosterStorageLike | null): SharedAc
   return saveAccountLedger(createEmptyAccountLedger(), storage);
 }
 
-/** Serializes the full 6-slot roster and shared account ledger into a versioned JSON backup string. */
-export function exportRosterBackupJson(storage?: RosterStorageLike | null): string {
-  const payload: RosterBackupPayload = {
-    version: ROSTER_BACKUP_VERSION,
-    roster: normalizeRosterShape(loadRoster(storage)),
-    ledger: loadAccountLedger(storage),
-  };
-  return JSON.stringify(payload, null, 2);
+/** Reads the roster and the shared account ledger for a backup. */
+export function readRosterBackupPart(storage?: RosterStorageLike | null): RosterBackupPart {
+  return { roster: normalizeRosterShape(loadRoster(storage)), ledger: loadAccountLedger(storage) };
 }
 
-/**
- * Strictly validates and restores a versioned JSON backup containing both the 6-slot roster
- * and the shared account ledger. Rejects malformed or incompatible payloads without mutating
- * existing persisted state.
- */
-export function importRosterBackupJson(
-  rawJson: string,
-  storage?: RosterStorageLike | null,
-): RosterBackupPayload {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(rawJson);
-  } catch {
-    throw new Error('Invalid roster backup JSON');
-  }
-
+/** Validates the roster and ledger of a backup without storing anything; null when they do not fit. */
+export function parseRosterBackupPart(raw: unknown): RosterBackupPart | null {
   const parsed = RosterBackupSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new Error('Incompatible roster backup schema');
-  }
-
-  const slots = parsed.data.roster.slots.map((slot) => (slot ? cloneSlot(slot) : null));
-  const activeSlotIndex = normalizeActiveSlotIndex(slots, parsed.data.roster.activeSlotIndex);
-  const nextRoster: CharacterRosterState = {
-    schemaVersion: ROSTER_SCHEMA_VERSION,
-    activeSlotIndex,
-    slots,
-  };
-  const nextLedger = normalizeAccountLedger(parsed.data.ledger);
-
-  const persistedRoster = persistRoster(nextRoster, storage);
-  const persistedLedger = saveAccountLedger(nextLedger, storage);
-
+  if (!parsed.success) return null;
   return {
-    version: ROSTER_BACKUP_VERSION,
-    roster: persistedRoster,
-    ledger: persistedLedger,
+    roster: normalizeRosterShape({ ...parsed.data.roster }),
+    ledger: normalizeAccountLedger(parsed.data.ledger),
   };
+}
+
+/** Replaces the stored roster and ledger. False when the storage did not take them. */
+export function writeRosterBackupPart(part: RosterBackupPart, storage?: RosterStorageLike | null): boolean {
+  persistRoster(part.roster, storage);
+  saveAccountLedger(part.ledger, storage);
+  const names = (r: CharacterRosterState) => r.slots.map((s) => s && `${s.id}|${s.lastPlayedAt}`).join();
+  return names(loadRoster(storage)) === names(part.roster);
 }

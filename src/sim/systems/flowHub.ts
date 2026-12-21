@@ -13,6 +13,7 @@ import {
   isOutpostUnlocked,
   OUTPOST_TRADE_STANDING_GAIN,
   restock,
+  restockPrice,
   triggerOutpostRestock,
 } from '../economy';
 import { MAX_STIMS, removeItem } from '../items';
@@ -687,8 +688,16 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
         return true;
       }
+      const stock = vendorStock(sim);
+      const inv = inventory(sim.world);
+      const price = stock.restockPrice ?? restockPrice(restockLevel(sim));
+      if (inv.currencies.scrip < price) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      inv.currencies.scrip -= price;
       triggerOutpostRestock(sim.outpostServices, 'hub_foundry');
-      restock(sim.rng.loot, vendorStock(sim), inventory(sim.world), {
+      restock(sim.rng.loot, stock, inv, {
         level: restockLevel(sim),
         deaths: r.deaths,
       });

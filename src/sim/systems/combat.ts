@@ -53,10 +53,12 @@ import {
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
 } from './bossChoreography';
+import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
+import { opensCore, splatScale } from './finaleHold';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
@@ -610,6 +612,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   }
 
   h.hp -= hpDamage;
+  if (h.hp <= 0 && opensCore(sim.world, e)) h.hp = 1;
   e.set(Health, h);
   const killed = h.hp <= 0;
   if (isPrimaryHit) {
@@ -1083,7 +1086,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const rng = sim.rng.combat;
   const radius =
     (PAINT_RULES.killRadiusMin + rng.next() * (PAINT_RULES.killRadiusMax - PAINT_RULES.killRadiusMin)) *
-    (1 + (sim.p.stats.splatterPct ?? 0) / 100);
+    (1 + (sim.p.stats.splatterPct ?? 0) / 100) *
+    splatScale(sim.level);
   splatBlob(sim, pos.x, pos.z, radius, killPaint(sim, crit), rng.range(0, Math.PI * 2));
   if (crit && sim.p.effects.has('cut_to_black') && paintCell(sim, pos.x, pos.z, Paint.VOID)) {
     emit(sim, { type: 'splat', x: pos.x, z: pos.z, radius: 0.5, paint: Paint.VOID, angle: 0, streak: 0 });
@@ -1093,6 +1097,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
+  const lootMult = isBoss ? 1 : campaignLootMult(sim, e, E.elite);
   const rolls = s2Meta
     ? rollSector2Drops(sim, {
         meta: s2Meta,
@@ -1100,6 +1105,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         level: effectiveEnemyLevel,
         friction: r.friction,
         scripPct: sim.p.stats.scripPct ?? 0,
+        lootMult,
       })
     : (() => {
         const dropCtx = {
@@ -1109,6 +1115,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
           friction: r.friction,
           compliance: r.compliance,
           scripPct: sim.p.stats.scripPct ?? 0,
+          lootMult,
           ...(isBoss ? { isBoss: true, boss: true } : {}),
         };
         const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
@@ -1151,14 +1158,14 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       })();
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
+  const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
   if (live) {
     const playerLevel = Math.max(1, r.level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
-    const baseXp = killXp(live.spawnLevel, E.elite, isBoss);
-    const targetAdded = Math.max(0, Math.round(baseXp * levelMods.xpMult));
-    onKill(sim, live.spawnLevel, E.elite, isBoss, targetAdded);
+    const baseXp = campaignXp ?? killXp(live.spawnLevel, E.elite, isBoss);
+    onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult);
   } else {
-    onKill(sim, E.level, E.elite, isBoss);
+    onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
   }
   sim.p.energyGain += PLAYER.energyPerKill;
   if (sim.player) {

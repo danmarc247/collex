@@ -21,6 +21,7 @@ import {
   formatAutoplayTarget,
 } from './debug/autoplayBridge';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
+import { debugViewAvailable } from './debugAccess';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
 import type { DebugAction, HudIntents, HudState } from './state';
@@ -203,7 +204,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     const enemyGrid = h(
       'div',
       { class: 'dbg-grid' },
-      actionBtn('+1 STAND-IN', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
+      actionBtn('+1 PROXY FRAME', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
       actionBtn('+1 RUNNER', { type: 'spawn_enemy', kind: 'runner', count: 1 }),
       actionBtn('+1 ENFORCER', { type: 'spawn_enemy', kind: 'enforcer', count: 1 }),
       actionBtn('+1 SIGNAL DEFECTOR', { type: 'spawn_enemy', kind: 'heretic', count: 1 }),
@@ -445,9 +446,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     }
   }
 
-  // Unobtrusive top-left [DBG] trigger button (hidden in automated ?test=1 runs).
-  const isTest =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
+  // Unobtrusive top-left [DBG] trigger button, for development only.
   const triggerBtn = h('button', {
     type: 'button',
     class: 'dbg-trigger',
@@ -455,7 +454,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     title: 'Toggle Debug Sandbox & World Atlas [Tab] (Esc to close)',
     'data-testid': 'debug-trigger',
   });
-  if (isTest) triggerBtn.hidden = true;
+  if (!debugViewAvailable()) triggerBtn.hidden = true;
   triggerBtn.addEventListener('click', () => setOpen(!open));
 
   return {
