@@ -108,3 +108,8 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-21 (owner): No detailed plans for play after the finale. Once all 15 Zones are cleared, every Zone follows the player's level, and still does after the finale (`campaign-level-pacing`).
 - 2026-12-21 (owner): A game closed in a Zone restarts that floor with all enemies back; earned XP and loot stay. Enemies already killed in that Zone run pay nothing again, so it cannot be farmed (`save-recovery-and-resume`).
 - 2026-12-21 (owner): The plan `endless-stacks-and-modifiers` is withdrawn, with its code and spec. Endless play may come later with a new plan.
+- 2026-12-21 (owner): After the `renewal` ending it still rains and the staff barely remember. The closing talks in which the rain has stopped belong to the three refusal endings; `renewal` gets its own short set.
+- 2026-12-21 (owner): Teddy has two laughs on tape: K-03's first, then K-04's own at Outpost V.
+- 2026-12-21 (owner): In chapter 16 the Pale Sovereign rises after the twelve operatives fall. The `renewal` ending is set only after that fight. The owner approves the new lines.
+- 2026-12-21 (owner): Chapter 14 (K-04 is the night writer) plays from Outpost IV on, not earlier.
+- 2026-12-21 (owner): Of the 16 story choices that are stored but never read, two or three get a payoff and the rest are removed.
