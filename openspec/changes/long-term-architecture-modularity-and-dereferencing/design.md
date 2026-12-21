@@ -24,3 +24,21 @@
 
 ### 5. Composable Pipelines & Registries
 - Replace hardcoded function calls in `src/sim/step.ts` and `src/game/hud/index.ts` with extensible registration registries (`registerSimPhase`, `registerHudWidget`) supporting explicit execution priorities and `Disposable` teardown.
+
+### 6. Order of the splits (22 Dec 2026)
+The owner asked on 22 Dec 2026: "modularize a lot". 25 source files have more than 1,300 lines, and the same few files change on almost every open branch: `game.ts` in 41 commits within three days, `hud.css` 32, `hud/index.ts` 29, `level/index.ts` 28, `combat.ts` 22, `step.ts` 19.
+
+Options:
+- **All at once, now:** nine open branches would conflict in nearly every file.
+- **After all other work:** new code keeps growing the big files, and sessions keep colliding in them.
+- **In two rounds (chosen):** first the large files nobody edits, at once; then the shared files, right after the common batch-2 is on `main`, in a short window in which only one session writes them.
+
+Round 1, no open branch touches them: the rosters of Sectors II to V, `outpostServices.ts`, `skillCatalog.ts`, `craftingParadox.ts`, `characterMath.ts`, `bossTelegraphs.ts`, `sounds.ts`, `ai/bossChoreography.ts`.
+
+Round 2, one file per commit: `step.ts` (ordered phases), `game.ts` (boot, loop, commands, scene change, view sync, one module per outpost), `hud.css` (one style sheet per panel), `hudSync.ts` (one feed per panel), `create.ts`, `save.ts` and `flow*.ts` (one module per Sector), `combat.ts`, `actors/index.ts`, `level/index.ts`, `strings.ts`, `tuning.ts` (one file per area), then `act2FoundryHazards.ts`, `trapsAndDestructibles.ts`, `hubBountyPanel.ts`, `skills.ts`, `sector3Progress.ts`, `generate.ts`.
+
+Rules for every split:
+- No change in behaviour: the same exports through the old path, the same goldens, snapshots and random draws in the same order.
+- One commit per file, so a problem can be reverted alone.
+- Modules nothing imports (`Collex-dcke`) are not split; they get deleted or wired up first.
+- A size check holds the result: a new source file has at most 500 lines, and a file above that may shrink but not grow.
