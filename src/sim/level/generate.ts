@@ -31,6 +31,7 @@ import {
 } from './placement';
 import type { PackRole, TemplateId } from './placementTuning';
 import {
+  AREA_TOP_UP,
   DEPTH_EXTRA_EVERY,
   DEPTH_EXTRA_MAX,
   ESCORT_RADIUS,
@@ -1211,6 +1212,7 @@ function topUpAreaSpawns(
   precomputed?: PlacementPrecomputed,
   ecology?: TilesetEcology,
 ): void {
+  if (!AREA_TOP_UP[theme]) return;
   const tiles = b.tiles;
   let floorCells = 0;
   for (let i = 0; i < tiles.length; i++) if (tiles[i] === TILE_FLOOR) floorCells++;

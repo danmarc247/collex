@@ -20,6 +20,7 @@ import {
   routeRooms,
   swarmCap,
 } from '../../../src/sim/level/placement';
+import { AREA_TOP_UP, CAMPAIGN_FLOOR_ENEMIES } from '../../../src/sim/level/placementTuning';
 import type { Level, Spawn } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
 import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, type SectorTheme } from '../../../src/sim/level/tuning';
@@ -95,22 +96,23 @@ describe('Density curve by depth step', () => {
       [440, 500],
       [590, 600],
     ]);
-    expect(densityRange('tenement', 0)).toEqual([230, 275]);
-    expect(densityRange('foundry', 0)).toEqual([280, 335]);
+    expect(densityRange('tenement', 0)).toEqual([165, 185]);
+    expect(densityRange('foundry', 0)).toEqual([180, 198]);
     expect([densityStep('tenement', 0), densityStep('foundry', 0), densityStep('stacks', 9)]).toEqual([
       0, 1, 4,
     ]);
   });
 
-  // growing-sectors: the total follows floor area x theme density (at least Build 136), capped at 600
+  // growing-sectors: the Stacks total follows floor area x theme density, capped at 600
   test('Counts inside the curve', () => {
     fc.assert(
       fc.property(caseArb, (c) => {
         const l = levelOf(c);
+        expect(l.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
+        if (c.theme !== 'stacks') return;
         let floor = 0;
         for (const t of l.tiles) if (t === Tile.FLOOR) floor++;
         const target = Math.min(MAX_SPAWNS, Math.ceil((floor / 100) * BUILD_136_DENSITY_PER_100[c.theme]));
-        expect(l.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
         expect(l.spawns.length, `${c.theme} seed ${c.seed}: ${floor} floor cells`).toBeGreaterThanOrEqual(
           Math.floor(target * 0.97),
         );
@@ -130,6 +132,64 @@ describe('Density curve by depth step', () => {
     };
     expect(med(9)).toBeGreaterThanOrEqual(med(1));
   }, 60_000);
+});
+
+describe('Campaign floor total', () => {
+  const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const campaign = (['tenement', 'foundry'] as const).flatMap((theme) =>
+    SEEDS.map((seed) => ({ theme, seed, level: buildLevel(theme, seed, 0) })),
+  );
+
+  test('Every campaign zone stays in range', () => {
+    const [lo, hi] = CAMPAIGN_FLOOR_ENEMIES;
+    expect([lo, hi]).toEqual([150, 200]);
+    const inRange = (level: Level, name: string) => {
+      expect(level.spawns.length, name).toBeGreaterThanOrEqual(lo);
+      expect(level.spawns.length, name).toBeLessThanOrEqual(hi);
+    };
+    for (const c of campaign) inRange(c.level, `${c.theme} seed ${c.seed}`);
+    for (const zone of Object.keys(TILESET_ECOLOGIES))
+      for (const seed of [2, 77, 4101]) inRange(buildLevel('foundry', seed, 2, zone), `${zone} seed ${seed}`);
+    fc.assert(
+      fc.property(fc.constantFrom('tenement' as const, 'foundry' as const), fc.integer(), (theme, seed) =>
+        inRange(buildLevel(theme, seed, 0), `${theme} seed ${seed}`),
+      ),
+      { numRuns: 60, seed: 11 },
+    );
+  }, 60_000);
+
+  test('Packs keep their size: fewer packs, not smaller ones', () => {
+    const sizes = campaign.flatMap((c) => [...packsOf(c.level).values()].map((m) => m.length));
+    sizes.sort((a, b) => a - b);
+    expect(sizes[sizes.length >> 1]).toBeGreaterThanOrEqual(7);
+  });
+
+  test('Route stays guarded', () => {
+    let long = 0;
+    for (const { theme, seed, level: l } of campaign) {
+      const start = l.rooms.find((r) => r.kind === 'start');
+      const exit = l.rooms.find((r) => r.kind === 'exit');
+      if (!start || !exit) throw new Error('rooms');
+      const route = routeRooms(l.rooms.length, l.links, start.id, exit.id);
+      const maxGap = route.length > 16 ? 3 : 0;
+      if (maxGap > 0) long++;
+      let gap = 0;
+      for (const id of route) {
+        const r = l.rooms.find((o) => o.id === id);
+        if (!r || id === start.id || id === exit.id) continue;
+        const c = hexToWorld(r.x + Math.floor(r.w / 2), r.y + Math.floor(r.h / 2));
+        gap = dist(c, l.start) > 20 && !l.spawns.some((s) => s.room === id) ? gap + 1 : 0;
+        expect(gap, `${theme} seed ${seed} room ${id}, route of ${route.length}`).toBeLessThanOrEqual(maxGap);
+      }
+    }
+    expect(long, 'floors with a very long route').toBeGreaterThan(0);
+  });
+
+  test('Endless play is separate', () => {
+    expect(AREA_TOP_UP).toEqual({ tenement: false, foundry: false, stacks: true });
+    expect(densityRange('stacks', 0)).toEqual([240, 300]);
+    expect(buildLevel('stacks', 7, 6).spawns.length).toBeGreaterThan(CAMPAIGN_FLOOR_ENEMIES[1] * 2);
+  });
 });
 
 describe('Pressure rises along the route', () => {

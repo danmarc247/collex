@@ -327,9 +327,9 @@ describe('Sector parameters', () => {
 
   test('Parameter rows: grid sides and spawn totals match the table', () => {
     expect(sectorParams('tenement', 0).size).toBe(170);
-    expect(sectorParams('tenement', 0).spawnTotal).toEqual([230, 275]);
+    expect(sectorParams('tenement', 0).spawnTotal).toEqual([165, 185]);
     expect(sectorParams('foundry', 0).size).toBe(180);
-    expect(sectorParams('foundry', 0).spawnTotal).toEqual([280, 335]);
+    expect(sectorParams('foundry', 0).spawnTotal).toEqual([180, 198]);
     expect(sectorParams('stacks', 0).size).toBe(186);
     expect(sectorParams('stacks', 0).spawnTotal).toEqual([240, 300]);
   });

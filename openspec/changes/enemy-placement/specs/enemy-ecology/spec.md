@@ -5,7 +5,7 @@ A generated sector SHALL place a number of enemies aimed at its density step's r
 
 #### Scenario: Density in range
 - **WHEN** 50 tenement sectors are generated
-- **THEN** each holds at most 275 spawns and at least 85 % of 230 (fewer only when rooms run out of free cells)
+- **THEN** each holds 150 to 200 spawns
 
 #### Scenario: Same seed, same population
 - **WHEN** a sector is generated twice with the same seed, theme and depth

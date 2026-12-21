@@ -16,7 +16,7 @@ A sector SHALL be a square whose side depends on progress: Tenement Row 170 cell
 - **THEN** floor 0 is 186 cells a side and every floor from 1 on is 196 cells a side
 
 ### Requirement: Totals rise with progress
-The spawn target of a sector SHALL be min(600, ceil(floor cells / 100 x theme density)). Over seeds 1 to 40 the median spawn total SHALL be 420 to 520 in Tenement Row, 490 to 590 in Foundry Vaults and 520 to 599 on Stacks floor 0, and on the Stacks the median SHALL not fall from one floor to the next and SHALL be 600 from the capped floor on.
+The spawn target of a Stacks floor SHALL be min(600, ceil(floor cells / 100 x theme density)); that of a campaign floor is the range in `enemy-placement`, "Campaign floor total". Over seeds 1 to 40 the median spawn total SHALL be 165 to 185 in Tenement Row, 180 to 198 in Foundry Vaults and 520 to 599 on Stacks floor 0, and on the Stacks the median SHALL not fall from one floor to the next and SHALL be 600 from the capped floor on.
 
 #### Scenario: Three zones in order
 - **WHEN** seeds 1 to 40 are generated for Tenement Row, Foundry Vaults and Stacks floor 0
@@ -31,11 +31,11 @@ The spawn target of a sector SHALL be min(600, ceil(floor cells / 100 x theme de
 - **THEN** it holds at most 600 spawns
 
 ### Requirement: Density never falls with depth
-Enemies per 100 floor cells SHALL be at least the Build 136 value of the sector's theme, and on the Stacks the median over seeds 1 to 40 SHALL not be lower on a deeper floor than on a shallower one by more than 8 % (at the capped side the total is fixed at 600 while the floor share still varies a little with depth).
+On the Stacks, enemies per 100 floor cells SHALL be at least the Build 136 value, and the median over seeds 1 to 40 SHALL not be lower on a deeper floor than on a shallower one by more than 8 % (at the capped side the total is fixed at 600 while the floor share still varies a little with depth).
 
 #### Scenario: Not thinner than Build 136
-- **WHEN** seeds 1 to 40 are generated for each theme
-- **THEN** every sector has at least 97 % of its theme's Build 136 density or holds 600 spawns
+- **WHEN** seeds 1 to 40 are generated for Stacks floors 0, 1, 6 and 12
+- **THEN** every floor has at least 97 % of the Stacks' Build 136 density or holds 600 spawns
 
 #### Scenario: Deep floors are not thinner
 - **WHEN** Stacks floors 1, 6 and 12 are generated for seeds 1 to 40
