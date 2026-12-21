@@ -167,15 +167,15 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
     }
   });
 
-  test('formatSpeakerDisplayName resolves all Outpost II cast names at hubDepth 1 without Outpost-04 leakage', () => {
-    expect(formatSpeakerDisplayName('merchant', 1)).toBe('PELL HARGREAVE');
-    expect(formatSpeakerDisplayName('gaffer', 1)).toBe('MARGUERITE OKONKWO-BELL');
-    expect(formatSpeakerDisplayName('supervisor', 1)).toBe('PHILIPPA MARROW');
-    expect(formatSpeakerDisplayName('proptable', 1)).toBe('ODALYS FRAME');
-    expect(formatSpeakerDisplayName('dubbing', 1)).toBe('TEDDY VASQUEZ-MOLL');
-    expect(formatSpeakerDisplayName('stash', 1)).toBe('SUNIL ABERNATHY-KOWAL');
-    expect(formatSpeakerDisplayName('gate', 1)).toBe('LUDO FENNIMORE');
-    expect(formatSpeakerDisplayName('stage', 1)).toBeNull();
+  test('formatSpeakerDisplayName resolves the cast of the later outposts from their station tags', () => {
+    expect(formatSpeakerDisplayName('merchant')).toBe('PELL HARGREAVE');
+    expect(formatSpeakerDisplayName('gaffer')).toBe('MARGUERITE OKONKWO-BELL');
+    expect(formatSpeakerDisplayName('supervisor')).toBe('PHILIPPA MARROW');
+    expect(formatSpeakerDisplayName('proptable')).toBe('ODALYS FRAME');
+    expect(formatSpeakerDisplayName('dubbing')).toBe('TEDDY VASQUEZ-MOLL');
+    expect(formatSpeakerDisplayName('stash')).toBe('SUNIL ABERNATHY-KOWAL');
+    expect(formatSpeakerDisplayName('gate')).toBe('LUDO FENNIMORE');
+    expect(formatSpeakerDisplayName('stage')).toBeNull();
   });
 
   test('narrator.greet falls back to greet_foundry_gaffer when hub2_marguerite_arrival is already exhausted at hubDepth 1', () => {

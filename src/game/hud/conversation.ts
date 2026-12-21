@@ -19,11 +19,20 @@ export interface ConversationOptions {
   backdropEl?: HTMLElement | null;
 }
 
+/**
+ * Station tags (`gaffer`, `supervisor`, `proptable`, ...) belong to the operators of Outposts II to V.
+ * The Outpost-04 operators have tags of their own (`solis`, `kroll`), so one table fits every hub.
+ */
 const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.freeze({
-  gaffer: 'DR. MAREN SOLIS',
+  gaffer: 'MARGUERITE OKONKWO-BELL',
   solis: 'DR. MAREN SOLIS',
   maren: 'DR. MAREN SOLIS',
-  supervisor: 'VESPER KROLL',
+  supervisor: 'PHILIPPA MARROW',
+  proptable: 'ODALYS FRAME',
+  dubbing: 'TEDDY VASQUEZ-MOLL',
+  stash: 'SUNIL ABERNATHY-KOWAL',
+  vending: 'SUNIL ABERNATHY-KOWAL',
+  gate: 'LUDO FENNIMORE',
   kroll: 'VESPER KROLL',
   merchant: 'PELL HARGREAVE',
   pell: 'PELL HARGREAVE',
@@ -42,29 +51,24 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   stage: null,
 });
 
-const OUTPOST2_SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.freeze({
-  ...SPEAKER_DISPLAY_NAMES,
-  gaffer: 'MARGUERITE OKONKWO-BELL',
-  supervisor: 'PHILIPPA MARROW',
-  proptable: 'ODALYS FRAME',
-  dubbing: 'TEDDY VASQUEZ-MOLL',
-  stash: 'SUNIL ABERNATHY-KOWAL',
-  vending: 'SUNIL ABERNATHY-KOWAL',
-  gate: 'LUDO FENNIMORE',
-  merchant: 'PELL HARGREAVE',
-});
+/** Outpost names by hub depth; deeper values use the last outpost. */
+const OUTPOST_LABELS = ['Outpost-04', 'Outpost II', 'Outpost III', 'Outpost IV', 'Outpost V'] as const;
+
+/** Where a transmission comes from: the outpost in a hub, nothing in the field. */
+export function transmissionOrigin(scene: HudState['scene'], depth: number): string | null {
+  if (scene !== 'hub') return null;
+  return OUTPOST_LABELS[Math.max(0, Math.min(depth, OUTPOST_LABELS.length - 1))] ?? null;
+}
 
 /**
- * Maps internal Ink speaker tags (`gaffer`, `supervisor`, `merchant`, `stage`, etc.)
- * to diegetic operator display names for Outpost-04 (hubDepth 0) and Outpost II (hubDepth 1).
+ * Maps internal Ink speaker tags (`gaffer`, `solis`, `merchant`, `stage`, etc.) to operator names.
  * Returns `null` for stage/narrator lines so no raw `STAGE:` prefix leaks to the player.
  */
-export function formatSpeakerDisplayName(rawSpeaker: string | undefined | null, hubDepth = 0): string | null {
+export function formatSpeakerDisplayName(rawSpeaker: string | undefined | null): string | null {
   const normalized = (rawSpeaker ?? '').trim().toLowerCase();
   if (!normalized) return null;
-  const table = hubDepth === 1 ? OUTPOST2_SPEAKER_DISPLAY_NAMES : SPEAKER_DISPLAY_NAMES;
-  if (Object.hasOwn(table, normalized)) {
-    return table[normalized] ?? null;
+  if (Object.hasOwn(SPEAKER_DISPLAY_NAMES, normalized)) {
+    return SPEAKER_DISPLAY_NAMES[normalized] ?? null;
   }
   return normalized.toUpperCase();
 }
@@ -199,14 +203,14 @@ export function createConversation(
       const conv = s.conversation ?? null;
       const hasContent = conv !== null && (conv.lines.length > 0 || conv.choices.length > 0);
       const key = conv
-        ? `${s.depth ?? 0}::${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
+        ? `${s.scene}:${s.depth ?? 0}::${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
         : '';
       if (!conv || key !== dismissedKey) {
         dismissedKey = '';
       }
       const show = s.flow === 'playing' && hasContent && key !== dismissedKey;
-      const hubDepth = s.depth ?? 0;
-      setAttr(el, 'aria-label', hubDepth === 1 ? 'Outpost II transmission' : 'Outpost-04 transmission');
+      const origin = transmissionOrigin(s.scene, s.depth ?? 0);
+      setAttr(el, 'aria-label', origin ? `${origin} transmission` : 'Transmission');
       setHidden(el, !show);
       setAttr(el, 'data-open', show ? 'true' : 'false');
       if (!show || !conv) {
@@ -243,18 +247,17 @@ export function createConversation(
 
       let headerSpeaker = 'TRANSMISSION';
       for (let i = conv.lines.length - 1; i >= 0; i--) {
-        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker, hubDepth);
+        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker);
         if (formatted !== null) {
           headerSpeaker = formatted;
           break;
         }
       }
-      const hubPrefix = hubDepth === 1 ? 'OUTPOST II' : 'OUTPOST-04';
-      setText(speaker, `${hubPrefix} // ${headerSpeaker}`);
+      setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
 
       linesEl.replaceChildren(
         ...conv.lines.slice(-4).map((l) => {
-          const displayName = formatSpeakerDisplayName(l.speaker, hubDepth);
+          const displayName = formatSpeakerDisplayName(l.speaker);
           if (displayName === null) {
             return h('p', { class: 'story-line story-line--narrator' }, l.line);
           }
