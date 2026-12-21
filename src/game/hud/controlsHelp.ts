@@ -1,6 +1,7 @@
 /** The key list on the pause screen, built from the active bindings. */
 
 import { type ActionName, mergeBindings } from '../../engine/input';
+import { debugViewAvailable } from './debugAccess';
 import { h } from './dom';
 import { formatBindingCode } from './settings';
 import { STR } from './strings';
@@ -15,15 +16,16 @@ export interface ControlsHelpRow {
 type Keybinds = Parameters<typeof mergeBindings>[0];
 
 /** Keys that the HUD takes during play before the action map sees them (`hud/index.ts`). */
-const HUD_KEYS: ReadonlySet<string> = new Set(['KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyN', 'Tab']);
+const HUD_KEYS: readonly string[] = ['KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyN'];
 
 const keyLabel = (code: string) => (code === 'Escape' ? 'Esc' : formatBindingCode(code));
 
 export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const bindings = mergeBindings(keybinds);
   const text = STR.controlsHelp;
+  const taken = new Set(debugViewAvailable() ? [...HUD_KEYS, 'Tab'] : HUD_KEYS);
   const row = (label: string, actions: ActionName[], fixed: string[] = []): ControlsHelpRow => {
-    const keys = actions.flatMap((a) => bindings[a].filter((code) => !HUD_KEYS.has(code)).map(keyLabel));
+    const keys = actions.flatMap((a) => bindings[a].filter((code) => !taken.has(code)).map(keyLabel));
     return { keys: [...new Set([...keys, ...fixed])].join(' / '), label, actions };
   };
   const single = STR.settings.actionLabels;

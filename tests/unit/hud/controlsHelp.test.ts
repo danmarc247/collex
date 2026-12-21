@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACTION_NAMES } from '../../../src/engine/input';
 import { controlsHelpRows } from '../../../src/game/hud/controlsHelp';
 
@@ -26,5 +26,11 @@ describe('Pause help', () => {
   it('leaves out keys that the HUD takes, because they do not reach the action', () => {
     expect(keysOf('camRight')).toBe('Z / Middle drag');
     expect(keysOf('inventory')).toBe('I / C');
+  });
+
+  it('shows Tab for the inventory where the debug view does not take it', () => {
+    vi.stubEnv('DEV', false);
+    expect(keysOf('inventory')).toBe('Tab / I / C');
+    vi.unstubAllEnvs();
   });
 });
