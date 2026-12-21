@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
 import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
+import { stepSector5Behaviours } from '../../systems/sector5Behaviours';
 import {
   ZONE_CLEARANCE_STATUSES,
   type ZoneClearanceStatus,
@@ -204,6 +205,7 @@ export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector5')?.(sim);
+    stepSector5Behaviours(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector5HudSummary(sim);

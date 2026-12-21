@@ -3,17 +3,18 @@
 ## ADDED Requirements
 
 ### Requirement: Endgame enemy roster behavior SHALL be simulated
-The simulation SHALL define deterministic behaviors, combat stats, and attack patterns for synaptic weavers, astrolabe arbiters, and void fracture hounds.
+The simulation SHALL define deterministic behaviors, combat stats, and attack patterns for synaptic weavers, astrolabe arbiters, and void fracture hounds. These behaviors SHALL run in play, SHALL be shown on the floor before they hit, and SHALL share a budget per zone so a swarm stays readable.
 
 #### Scenario: Synaptic weaver teleport strike and tether
 - **Given** a synaptic weaver targeting the player in fixed-step simulation,
 - **When** distance exceeds threshold,
-- **Then** the weaver executes a deterministic teleport blink and fires a tether beam that applies stacking anomaly buildup.
+- **Then** the weaver executes a deterministic teleport blink and fires a tether beam that applies stacking anomaly buildup,
+- **And** the tether deals no damage, but each full meter adds a stack (at most 5) of 5 % more damage taken until 300 steps pass without a tether hit.
 
 #### Scenario: Astrolabe arbiter kinetic shielding and orbital barrage
 - **Given** an astrolabe arbiter with active kinetic shielding,
 - **When** player attacks strike the shield,
-- **Then** damage is deflected until shield depletion, triggering an orbital projectile barrage counter-attack.
+- **Then** damage is deflected until shield depletion, triggering an orbital projectile barrage counter-attack that is announced 24 steps ahead.
 
 #### Scenario: Void fracture hound pounce and temporal distortion
 - **Given** a void fracture hound closing in on the player,

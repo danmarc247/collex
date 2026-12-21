@@ -5,6 +5,7 @@ import { cellAt } from '../nav';
 import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../traits';
 import { ENEMY, PROPS } from '../tuning';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
+import { deflectsProjectile } from './combatHooks';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
@@ -103,6 +104,11 @@ export function projectileStep(sim: SimInternal): void {
           const tr = t.get(Body)?.radius;
           if (!tp || tr === undefined) continue;
           if ((tp.x - pos.x) ** 2 + (tp.z - pos.z) ** 2 > (tr + pr.radius) ** 2) continue;
+          if (deflectsProjectile(sim, t, { projectile: e, damage: pr.damage, x: pos.x, z: pos.z, vel })) {
+            ex?.hits.push(t);
+            e.set(Velocity, vel);
+            break;
+          }
           const len = Math.hypot(vel.x, vel.z) || 1;
           damageEnemy(sim, t, pr.damage, {
             crit: true,

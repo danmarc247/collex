@@ -13,6 +13,7 @@ import { speciesById } from '../../enemies/tilesets';
 import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
+import { stepSector3Behaviours } from '../../systems/sector3Behaviours';
 import {
   authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
@@ -290,6 +291,7 @@ export const sector3Adapter: SectorModule<Sector3ProgressState> = {
   onStep(sim: Sim): void {
     getSectorStepHandler('sector3')?.(sim);
     stepGalleryRuntime(sim);
+    stepSector3Behaviours(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector3HudSummary(sim);

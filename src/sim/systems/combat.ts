@@ -58,6 +58,7 @@ import {
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
+import { absorbEnemyDamage, isEnemyImmune, playerDamageMult } from './combatHooks';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
@@ -495,6 +496,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (E.kind === 'understudy' && isBossInvulnerable(sim.world, e)) {
     return 0;
   }
+  if (isEnemyImmune(sim, e, o.ailments)) return 0;
   const S = ENEMY_STATS[E.kind];
   const pos = must(e.get(Position));
   const chassisMods = getActiveChassisProfileModifiers(sim);
@@ -613,6 +615,13 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     live.shieldPool = shieldRes.nextShield;
     shieldAbsorbed = shieldRes.shieldAbsorbed;
     hpDamage = shieldRes.hpDamage;
+    amount = hpDamage;
+  }
+
+  const hookAbsorbed = absorbEnemyDamage(sim, e, amount, { x: o.dirX, z: o.dirZ });
+  if (hookAbsorbed > 0) {
+    shieldAbsorbed += hookAbsorbed;
+    hpDamage = amount - hookAbsorbed;
     amount = hpDamage;
   }
 
@@ -1277,7 +1286,7 @@ export function hurtPlayer(
   const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
   const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
-    rawDamage: raw,
+    rawDamage: raw * playerDamageMult(sim, source),
     hp: h.hp,
     maxHp: h.max,
     baseArmor: armor,

@@ -38,6 +38,8 @@ function zoneLevel(zoneId: string): number {
 /** Seconds until the boss is dead. The player walks up to it and attacks all the time, and cannot die. */
 function fightSeconds(zoneId: string, weaponClass: WeaponClass, seed: number): number {
   const sim = createSim({ seed, scene: 'reference' }) as SimInternal;
+  // so the abilities of the boss and its helpers run, as in play
+  sim.level.tilesetId = zoneId;
   const level = zoneLevel(zoneId);
   const playerLevel = level + LEVELS_GAINED_IN_ZONE;
   // no Epic or better: those come late and would make the shortest fights shorter still
@@ -91,6 +93,26 @@ describe('zone boss fight length', () => {
     'the boss of %s lasts 60 to 180 s against the starter weapon class',
     (zoneId) => {
       const seconds = fightSeconds(zoneId, 'halberd', 7);
+      expect(seconds).toBeGreaterThanOrEqual(60);
+      expect(seconds).toBeLessThanOrEqual(180);
+    },
+    60_000,
+  );
+
+  // the longest and the shortest of the three classes the target is for; rifles are Collex-5jiv
+  test.each(
+    [
+      'white_void',
+      'schematic_vellum',
+      'frost_monolith',
+      'splintered_web',
+      'astrolabe_abyss',
+      'synaptic_cortex',
+    ].flatMap((zoneId) => [[zoneId, 'halberd'] as const, [zoneId, 'shotgun'] as const]),
+  )(
+    'the boss of %s lasts 60 to 180 s against a %s',
+    (zoneId, weaponClass) => {
+      const seconds = fightSeconds(zoneId, weaponClass, 7);
       expect(seconds).toBeGreaterThanOrEqual(60);
       expect(seconds).toBeLessThanOrEqual(180);
     },
