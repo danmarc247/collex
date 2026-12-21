@@ -47,10 +47,22 @@ const cell = (x: number, z: number) => {
   return [col, row] as const;
 };
 
+const built = new Map<string, Level>();
+/** `buildLevel` for fixed arguments, built once per file. Tests only read the result. */
+function shared(...args: Parameters<typeof buildLevel>): Level {
+  const key = args.join('/');
+  let level = built.get(key);
+  if (!level) {
+    level = buildLevel(...args);
+    built.set(key, level);
+  }
+  return level;
+}
+
 describe('Levels are validated data', () => {
   test('Hub passes the schema', () => {
     for (let depth = 0; depth < 5; depth++) {
-      const hub = buildLevel('hub', 7, depth);
+      const hub = shared('hub', 7, depth);
       assert(LevelSchema.safeParse(hub).success, `depth ${depth}: LevelSchema.safeParse(hub).success`);
       expect(validateLevel(hub)).toEqual({ ok: true, errors: [] });
       const kinds = hub.stations.map((s) => s.kind).sort();
@@ -63,7 +75,7 @@ describe('Levels are validated data', () => {
 
   test('hub stations have 2 m of free floor in front and are spread out', () => {
     for (let depth = 0; depth < 5; depth++) {
-      const hub = buildLevel('hub', 7, depth);
+      const hub = shared('hub', 7, depth);
       const solid = new Set(
         hub.props
           .filter((p) => p.solid)
@@ -90,7 +102,7 @@ describe('Levels are validated data', () => {
   });
 
   test('reference arena is open, lit in the palette and has no spawns', () => {
-    const ref = buildLevel('reference', 7, 0);
+    const ref = shared('reference', 7, 0);
     assert(validateLevel(ref).ok, 'should hold: validateLevel(ref).ok');
     expect(ref.w).toBe(24);
     expect(ref.spawns).toHaveLength(0);
@@ -109,7 +121,7 @@ describe('Levels are validated data', () => {
   });
 
   test('Malformed level is rejected', () => {
-    const level = buildLevel('reference', 7, 0);
+    const level = shared('reference', 7, 0);
     assert(
       !validateLevel({ ...level, tiles: level.tiles.slice(1) }).ok,
       'should not hold: validateLevel({ ...level, tiles: level.tiles.slice(1) }).ok',
@@ -177,14 +189,14 @@ describe('Deterministic sector generation', () => {
 
   test('Golden hashes', () => {
     const actual: Record<string, string> = {};
-    for (const [name, args] of GOLDEN_CASES) actual[name] = hashLevel(buildLevel(...args));
+    for (const [name, args] of GOLDEN_CASES) actual[name] = hashLevel(shared(...args));
     if (process.env.UPDATE_GOLDEN === '1') writeFileSync(GOLDEN, `${JSON.stringify(actual, null, 2)}\n`);
     const stored = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, string>;
     expect(actual).toEqual(stored);
   });
 
   test('hashLevel is 8 hex digits and changes with content', () => {
-    const a = buildLevel('reference', 7, 0);
+    const a = shared('reference', 7, 0);
     expect(hashLevel(a)).toMatch(/^[0-9a-f]{8}$/);
     expect(hashLevel({ ...a, seed: 8 })).not.toBe(hashLevel(a));
   });
@@ -193,11 +205,17 @@ describe('Deterministic sector generation', () => {
 describe('Every seed yields a valid sector', () => {
   for (const theme of SECTORS) {
     test(`Property test over seeds: ${theme}`, () => {
+      // Only Stacks uses the depth, so some runs repeat a sector that has already passed.
+      const passed = new Set<string>();
       fc.assert(
         fc.property(fc.integer(), fc.integer({ min: 0, max: 14 }), (seed, depth) => {
-          const level = buildLevel(theme, seed, theme === 'stacks' ? depth : 0);
+          const used = theme === 'stacks' ? depth : 0;
+          const key = `${seed}/${used}`;
+          if (passed.has(key)) return;
+          const level = buildLevel(theme, seed, used);
           const v = validateLevel(level);
           if (!v.ok) throw new Error(`${theme} ${seed}: ${v.errors.slice(0, 3).join('; ')}`);
+          passed.add(key);
         }),
         { numRuns: 200, seed: 7 },
       );
@@ -236,8 +254,8 @@ describe('Endless floors grow harder', () => {
   // median); deeper floors grow harder through pack size and elites, and keep their area target
   test('Deeper is denser', () => {
     for (const seed of [7, 11, 99]) {
-      const f1 = buildLevel('stacks', seed, 1);
-      const f8 = buildLevel('stacks', seed, 8);
+      const f1 = shared('stacks', seed, 1);
+      const f8 = shared('stacks', seed, 8);
       expect(f8.depth).toBeGreaterThan(f1.depth);
       expect(f8.w).toBe(f1.w);
       let floor = 0;
@@ -249,14 +267,14 @@ describe('Endless floors grow harder', () => {
   });
 
   test('stacks stop at the capped side, cap spawns and show the staging deeper down', () => {
-    const deep = buildLevel('stacks', 7, 30);
+    const deep = shared('stacks', 7, 30);
     expect(deep.w).toBe(STACKS_SCALING.cappedSize);
     expect(deep.spawns.length).toBeLessThanOrEqual(MAX_SPAWNS);
     const ply = (l: Level) => l.surface.filter((s) => s === Surface.PLYWOOD).length;
     const staged = (l: Level) =>
       l.props.filter((p) => p.kind === 'scaffold' || p.kind === 'plywood_flat').length;
-    const shallow = buildLevel('stacks', 7, 1);
-    const d8 = buildLevel('stacks', 7, 8);
+    const shallow = shared('stacks', 7, 1);
+    const d8 = shared('stacks', 7, 8);
     expect(ply(d8) / d8.surface.length).toBeGreaterThan(ply(shallow) / shallow.surface.length);
     expect(staged(d8)).toBeGreaterThan(staged(shallow));
   });
@@ -264,7 +282,7 @@ describe('Endless floors grow harder', () => {
 
 describe('sector design rules', () => {
   const levels = SECTORS.flatMap((theme) =>
-    [1, 2, 3].map((seed) => buildLevel(theme, seed, theme === 'stacks' ? 2 : 0)),
+    [1, 2, 3].map((seed) => shared(theme, seed, theme === 'stacks' ? 2 : 0)),
   );
 
   test('spawn counts, packs and elites per theme', () => {
@@ -356,7 +374,7 @@ describe('sector design rules', () => {
   });
 
   test('isFloor answers false outside the grid', () => {
-    const l = buildLevel('reference', 7, 0);
+    const l = shared('reference', 7, 0);
     assert(!isFloor(l, -1, 3), 'should not hold: isFloor(l, -1, 3)');
     assert(!isFloor(l, 0, 0), 'should not hold: isFloor(l, 0, 0)');
     assert(isFloor(l, 5, 5), 'should hold: isFloor(l, 5, 5)');
@@ -378,7 +396,7 @@ test('level ASCII debug print', () => {
   // LEVEL_ASCII=tenement npx vitest run tests/unit/level/level.test.ts -t ASCII
   const which = process.env.LEVEL_ASCII;
   for (const [name, args] of GOLDEN_CASES) {
-    const level = buildLevel(...args);
+    const level = shared(...args);
     const art = levelToAscii(level);
     expect(art.split('\n')).toHaveLength(level.h);
     if (which && name.startsWith(which)) console.log(`${name} ${JSON.stringify(levelStats(level))}\n${art}`);

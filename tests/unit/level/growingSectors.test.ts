@@ -13,13 +13,30 @@ import { median, type SectorStats, sectorStats } from './sectorStats';
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const FLOORS = Array.from({ length: 15 }, (_, d) => d);
 
+const sides = new Map<string, [number, number]>();
+/** `[w, h]` of one built sector, remembered so seed 7 is generated once per file. */
+function sizeOf(theme: SectorTheme, depth = 0, seed = 7): [number, number] {
+  const key = `${theme}:${depth}:${seed}`;
+  let size = sides.get(key);
+  if (!size) {
+    const l = buildLevel(theme, seed, depth);
+    size = [l.w, l.h];
+    sides.set(key, size);
+  }
+  return size;
+}
+
 const cache = new Map<string, SectorStats[]>();
 /** Stats of seeds 1 to 40 for one sector (built once per file). */
 function statsOf(theme: SectorTheme, depth = 0): SectorStats[] {
   const key = `${theme}:${depth}`;
   let s = cache.get(key);
   if (!s) {
-    s = SEEDS.map((seed) => sectorStats(buildLevel(theme, seed, depth)));
+    s = SEEDS.map((seed) => {
+      const level = buildLevel(theme, seed, depth);
+      sides.set(`${theme}:${depth}:${seed}`, [level.w, level.h]);
+      return sectorStats(level);
+    });
     cache.set(key, s);
   }
   return s;
@@ -29,23 +46,21 @@ const medianDensity = (theme: SectorTheme, depth = 0) => median(statsOf(theme, d
 
 describe('Sector side follows progress', () => {
   test('First sector is the smallest: Tenement Row seed 7 is 170 cells a side', () => {
-    const l = buildLevel('tenement', 7, 0);
-    expect([l.w, l.h]).toEqual([170, 170]);
+    expect(sizeOf('tenement')).toEqual([170, 170]);
   });
 
   test('Foundry is larger: Foundry Vaults seed 7 is 180 cells a side', () => {
-    const l = buildLevel('foundry', 7, 0);
-    expect([l.w, l.h]).toEqual([180, 180]);
+    expect(sizeOf('foundry')).toEqual([180, 180]);
   });
 
   test('Stacks stop growing at the cap: floor 0 is 186, every floor from 1 on is 196', () => {
-    const sides = FLOORS.map((d) => {
-      const l = buildLevel('stacks', 7, d);
-      expect(l.h).toBe(l.w);
-      return l.w;
+    const widths = FLOORS.map((d) => {
+      const [w, h] = sizeOf('stacks', d);
+      expect(h).toBe(w);
+      return w;
     });
-    expect(sides).toEqual([186, ...FLOORS.slice(1).map(() => 196)]);
-    expect(Math.max(...sides)).toBeLessThanOrEqual(320);
+    expect(widths).toEqual([186, ...FLOORS.slice(1).map(() => 196)]);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(320);
   });
 });
 
