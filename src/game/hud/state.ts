@@ -13,6 +13,7 @@ import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
+import type { Sector1GateState } from '../contracts/sector1Gate';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
@@ -191,6 +192,8 @@ export interface HudState {
   prologue?: PrologueBannerState | null;
   /** Live Sector 2 Foundry hazard & heat-shield calibration telemetry, or null when inactive. */
   sector2?: Sector2HazardHudState | null;
+  /** Sector I zones and their locks at the gate of Outpost-04, or null elsewhere. */
+  sector1Gate?: Sector1GateState | null;
   /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
   outpost2?: Outpost2ServiceHudState | null;
   /** Frames per second, dev only (0 hides it). */

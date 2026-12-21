@@ -590,8 +590,9 @@ describe('Sector I intercoms', () => {
       const dispatch = JSON.stringify(knotOf(knot));
       withSim('hub', 0, (sim) => {
         expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
-        // The later two zones are locked in a new game; the narrator reads the deployment's zone id.
+        // The later two zones are locked in a new game; so name the zone by hand.
         Object.assign(getSector1FloorDescent(sim) ?? {}, { zoneId: zone });
+        sim.level.tilesetId = zone;
         const narrator = createNarrator(json, 7, null);
         const heard: string[] = [];
         for (let i = 1; i <= 40; i++) {

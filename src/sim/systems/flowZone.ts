@@ -4,7 +4,7 @@ import type {
   Sector3ProgressContract,
   Sector3ZoneIdContract,
 } from '../content/contracts';
-import { buildLevel } from '../level';
+import { buildLevel, type Level } from '../level';
 import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Position, Run } from '../traits';
@@ -89,6 +89,13 @@ export function getSector1HudSnapshot(sim: Sim): Sector1HudSnapshot {
   };
 }
 
+/** A Sector I floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */
+function buildSector1Floor(zoneId: Sector1ZoneId, seed: number, floor: number): Level {
+  const built = buildLevel('tenement', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  return built;
+}
+
 /**
  * Deploys into a Sector 1 zone (`corroded_noir` -> `subdeck_media` -> `cyanotype_vault`)
  * with fixed `3 / 4 / 5` floors, enforcing sequential zone unlock and resuming from any saved
@@ -155,7 +162,7 @@ export function deploySector1Zone(
   s1.transitioningSector1 = true;
   s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors, zoneId);
   try {
-    enterLevel(s, buildLevel('tenement', floorSeed, resumeFloor), 'tenement', resumeFloor);
+    enterLevel(s, buildSector1Floor(zoneId, floorSeed, resumeFloor), 'tenement', resumeFloor);
   } finally {
     s1.transitioningSector1 = false;
     s1.pendingDifficultyProfile = null;
@@ -255,7 +262,7 @@ export function descendSector1Floor(sim: Sim): DescendSector1FloorResult {
   s1.transitioningSector1 = true;
   s1.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors, zoneId);
   try {
-    enterLevel(s, buildLevel('tenement', floorSeed, toFloor), 'tenement', toFloor);
+    enterLevel(s, buildSector1Floor(zoneId, floorSeed, toFloor), 'tenement', toFloor);
   } finally {
     s1.transitioningSector1 = false;
     s1.pendingDifficultyProfile = null;

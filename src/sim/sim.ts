@@ -29,6 +29,8 @@ export interface SaveData {
     deaths: number;
     sectorsCleared: number;
     bestDepth: number;
+    /** Furthest outpost reached (0 to 4). Missing in saves from before 21 Dec 2026. */
+    outpost?: number;
     compliance: number;
     friction: number;
     fellFor: number;

@@ -334,10 +334,13 @@ export const STR = {
   gate: {
     cleared: 'ZONES CLEARED',
     atlasHint: 'Press [N] to open the World Sector Atlas for all 5 Sectors (16 Zones).',
-    destinations: [
-      ['tenement', 'SECTOR I // TENEMENT ROW'],
-      ['foundry', 'SECTOR II // FOUNDRY VAULTS'],
-    ] as const,
+    sector1Title: 'SECTOR I // SURFACE & SUB-DECK',
+    transitTitle: 'OUTPOST TRANSIT',
+    outpost2: 'TRANSIT // OUTPOST II SODIUM SANCTUARY',
+    outpost2Locked: {
+      zones: 'Clear all three zones of Sector I to open the transit.',
+      exit_lore: 'Sector I is clear. The supervisor still has to sign the transfer and seal the telemetry.',
+    },
     sector2Zones: [
       { id: 'sodium_lightbox', label: 'Z-04 // SODIUM LIGHTBOX (LV 7 · 3 FLOORS)' },
       { id: 'ferrofluid_forge', label: 'Z-05 // FERROFLUID FORGE (LV 9 · 4 FLOORS)' },

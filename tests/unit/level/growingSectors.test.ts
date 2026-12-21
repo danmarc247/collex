@@ -54,10 +54,10 @@ describe('Totals rise with progress', () => {
     const ten = medianTotal('tenement');
     const fou = medianTotal('foundry');
     const st0 = medianTotal('stacks', 0);
-    expect(ten).toBeGreaterThanOrEqual(420);
-    expect(ten).toBeLessThanOrEqual(520);
-    expect(fou).toBeGreaterThanOrEqual(490);
-    expect(fou).toBeLessThanOrEqual(590);
+    expect(ten).toBeGreaterThanOrEqual(165);
+    expect(ten).toBeLessThanOrEqual(185);
+    expect(fou).toBeGreaterThanOrEqual(180);
+    expect(fou).toBeLessThanOrEqual(200);
     expect(st0).toBeGreaterThanOrEqual(520);
     expect(st0).toBeLessThanOrEqual(599);
     expect(ten).toBeLessThan(fou);
@@ -83,8 +83,6 @@ describe('Totals rise with progress', () => {
 describe('Density never falls with depth', () => {
   test('Not thinner than Build 136 (97 % of the theme density, or 600 spawns)', () => {
     const sets: [SectorTheme, number][] = [
-      ['tenement', 0],
-      ['foundry', 0],
       ['stacks', 0],
       ['stacks', 1],
       ['stacks', 6],

@@ -16,7 +16,7 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 - **THEN** it is at least 40 by 30 cells and at most 64 by 48 cells
 
 ### Requirement: Hub chosen by sector
-`buildLevel('hub', seed, depth)` SHALL pick the hub map with index `|depth| mod 5` in the order projection_sanctuary, hub_foundry, hub_gallery, hub_bleach, hub_collapse. The view SHALL pick the hub tileset with the same index, so a hub map is always drawn with its own tileset. When the flow loads the hub it SHALL pass the sector the player has reached.
+`buildLevel('hub', seed, depth)` SHALL pick the hub map with index `|depth| mod 5` in the order projection_sanctuary, hub_foundry, hub_gallery, hub_bleach, hub_collapse. The view SHALL pick the hub tileset with the same index, so a hub map is always drawn with its own tileset. When the flow loads the hub it SHALL pass the furthest outpost the player has reached. An outpost opens only when the Sector before it is complete; using the same exit again SHALL NOT open one. A save from before this rule SHALL keep the outposts it had opened.
 
 #### Scenario: Map and tileset agree
 - **WHEN** the hub is built with depth 3
@@ -33,6 +33,14 @@ The game SHALL have five hub maps, one for each hub tileset: projection_sanctuar
 #### Scenario: Loading a save
 - **WHEN** a saved game whose run has reached sector III is loaded
 - **THEN** the game opens in the hub_gallery map, not in projection_sanctuary
+
+#### Scenario: Replaying a zone opens nothing
+- **WHEN** the first zone is cleared five times
+- **THEN** the player still returns to projection_sanctuary and the transit to Outpost II stays closed
+
+#### Scenario: Old save keeps its outposts
+- **WHEN** a save without the furthest outpost and with 2 used exits is loaded
+- **THEN** the game opens in the hub_gallery map and Outpost II stays open
 
 #### Scenario: Forced sector for review
 - **WHEN** the game is booted with `scene=hub&depth=3`

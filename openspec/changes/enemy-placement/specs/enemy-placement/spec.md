@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Density curve by depth step
-A sector SHALL first place packs toward a spawn total drawn from its density step's range: Tenement Row is step 0 with 230 to 275, Foundry Vaults step 1 with 280 to 335, and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. Packs are then added until the sector reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
+A sector SHALL first place packs toward a spawn total drawn from its density step's range: Tenement Row is step 0 with 165 to 185, Foundry Vaults step 1 with 180 to 198 (a zone boss that enters later still fits under 200), and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. Tenement Row and Foundry Vaults are the campaign scenes and stop there (see "Campaign floor total"). On the Stacks, packs are then added until the sector reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
 
 #### Scenario: Stacks steps
 - **WHEN** Stacks floors 1, 4, 8 and 14 are generated
@@ -9,11 +9,30 @@ A sector SHALL first place packs toward a spawn total drawn from its density ste
 
 #### Scenario: Counts inside the curve
 - **WHEN** 40 random seeds of tenement, foundry and Stacks floors 0 to 14 are generated
-- **THEN** every sector holds at most 600 spawns and at least 97 % of its area target
+- **THEN** every sector holds at most 600 spawns, and every Stacks floor at least 97 % of its area target
 
 #### Scenario: Deeper floors are denser
 - **WHEN** Stacks floors 1 and 9 are generated for seeds 1 to 20
 - **THEN** the median spawn total of floor 9 is at least that of floor 1
+
+### Requirement: Campaign floor total
+Every generated floor of the 15 campaign zones SHALL hold 150 to 200 enemies in total, bosses and elites included, whatever its map size (owner decision, 21 Dec 2026). The total SHALL be reached with fewer packs: pack sizes, the spacing inside and between packs, and the map size SHALL not depend on it. The numbers SHALL be a campaign setting of their own, so the Stacks and the 600 spawn cap do not change with them.
+
+#### Scenario: Every campaign zone stays in range
+- **WHEN** floors of Tenement Row and Foundry Vaults and of every campaign zone roster are generated for many seeds
+- **THEN** each holds at least 150 and at most 200 spawns
+
+#### Scenario: Packs keep their size
+- **WHEN** Tenement Row and Foundry Vaults floors are generated for seeds 1 to 40
+- **THEN** the median pack has at least 7 members
+
+#### Scenario: Route stays guarded
+- **WHEN** a campaign floor is generated for seeds 1 to 40
+- **THEN** every room on the shortest path from start to exit whose centre is more than 20 m from the start holds a pack; on a route too long for the floor's total the packs are spread along it, with at most 3 rooms in a row left empty
+
+#### Scenario: Endless play is separate
+- **WHEN** Stacks floors are generated
+- **THEN** their ranges, area target and cap are those of "Density curve by depth step"
 
 ### Requirement: Pressure rises along the route
 Rooms SHALL be weighted by their progress, the walk distance of their centre from the start divided by that of the exit: below 0.25 weight 0.6 and no extra members, 0.25 to 0.5 weight 1.0, 0.5 to 0.75 weight 1.3 and one extra member per pack, from 0.75 weight 1.6 and two extra members.

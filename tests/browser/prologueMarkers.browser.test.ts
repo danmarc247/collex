@@ -108,8 +108,11 @@ describe('prologue corridor floor markers', () => {
     const prologue = buildPrologueCorridorLevel();
     aim(prologue.start.x + 13, prologue.start.z);
 
-    // Warm shared loader caches so memory delta reflects only level-owned GPU resources.
-    await cycle(prologue);
+    // Draw once while mounted: that uploads the shared loader textures, so the memory delta reflects
+    // only level-owned GPU resources.
+    await cycle(prologue, async () => {
+      await renderOnce();
+    });
     await renderOnce();
     const baseMem = { ...renderer.info.memory };
 

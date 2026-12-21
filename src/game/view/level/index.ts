@@ -550,7 +550,6 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
     group.visible = true;
-    await ctx.renderer.compileAsync(ctx.scene, ctx.camera);
   };
   const ready = build();
 

@@ -104,10 +104,10 @@ describe('More places, not emptier ones', () => {
 });
 
 describe('Enemy density does not drop', () => {
-  test('Density kept (at least Build 136 enemies per 100 floor cells, or at MAX_SPAWNS)', () => {
-    for (const theme of THEMES) {
-      const depths = theme === 'stacks' ? [1, 6, 12] : [1];
-      for (const depth of depths) {
+  // campaign floors have a fixed total instead (enemy-placement, "Campaign floor total")
+  test('Density kept on the Stacks (at least Build 136 enemies per 100 floor cells, or at MAX_SPAWNS)', () => {
+    for (const theme of ['stacks'] as const) {
+      for (const depth of [1, 6, 12]) {
         const baseline = BUILD_136_DENSITY_PER_100[theme];
         for (const seed of [1, 3, 7, 11, 17]) {
           const level = buildLevel(theme, seed, depth);

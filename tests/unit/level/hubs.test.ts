@@ -115,7 +115,7 @@ describe('Hub chosen by sector', () => {
     try {
       const r = sim.world.get(Run);
       if (!r) throw new Error('missing Run');
-      sim.world.set(Run, { ...r, sectorsCleared: 2 });
+      sim.world.set(Run, { ...r, outpost: 2 });
       const a = noActions();
       a.commands.push({ type: 'travel', to: 'hub' });
       step(sim, a);
