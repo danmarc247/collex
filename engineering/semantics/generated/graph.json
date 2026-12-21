@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2059,
+    "extracted_candidate_count": 2060,
     "domains": [
       "combat",
       "economy",
@@ -18390,6 +18390,15 @@
     {
       "channel_kind": "tuning_constant",
       "symbol": "REROLL_PER_LEVEL",
+      "producer": "src/sim/economy/tuning.ts",
+      "consumer": "src/sim/economy/index.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "RESTOCK_PRICE_BASE",
       "producer": "src/sim/economy/tuning.ts",
       "consumer": "src/sim/economy/index.ts",
       "verb": "reads",
