@@ -15,11 +15,12 @@ export interface SciFiChassis {
   dispose(): void;
 }
 
+/** Names without dots: the glTF loader turns 'upperleg.l' into 'upperlegl'. */
 function findBone(root: THREE.Object3D, names: readonly string[]): THREE.Object3D | null {
   let hit: THREE.Object3D | null = null;
   root.traverse((o) => {
     if (hit) return;
-    const n = o.name.toLowerCase();
+    const n = o.name.toLowerCase().replaceAll('.', '');
     for (const target of names) {
       if (n === target || n.endsWith(target)) {
         hit = o;
@@ -176,16 +177,17 @@ export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'):
   if (kind === 'enforcer' || kind === 'understudy') mount(chest, 'enforcerPauldron', [0, 0.34, 0], [b, b, b]);
 
   mount(hips, 'pelvis', [0, 0, 0], [b, 1, b]);
+  // The +y axis of a limb bone points to the hand or foot; the hip is 0.52 m above the floor.
   for (const names of [
-    ['upperarm.l', 'arm.l'],
-    ['upperarm.r', 'arm.r'],
+    ['upperarml', 'arml'],
+    ['upperarmr', 'armr'],
   ])
-    mount(findBone(rig.root, names), 'arm', [0, -0.24, 0], [b, 1, b]);
+    mount(findBone(rig.root, names), 'arm', [0, 0.24, 0], [b, 1, b]);
   for (const names of [
-    ['upperleg.l', 'thigh.l'],
-    ['upperleg.r', 'thigh.r'],
+    ['upperlegl', 'thighl'],
+    ['upperlegr', 'thighr'],
   ])
-    mount(findBone(rig.root, names), 'leg', [0, -0.36, 0], [b, 1, b]);
+    mount(findBone(rig.root, names), 'leg', [0, 0.26, 0], [b, 0.66, b]);
 
   return {
     parts,
