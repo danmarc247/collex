@@ -901,6 +901,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
 
     const state = registerLiveBoss(sim, e);
     if (state.external) continue;
+    const floorDamageMult = sim.enemyExtra.get(e)?.floorDamage ?? 1;
     const pos = must(e.get(Position));
 
     if (state.invulnTicks > 0) {
@@ -1012,7 +1013,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
           ? ACT2_CAPSTONE_BOSS_SPEC.baseDamage
           : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].baseDamage;
         const levelScale = 1 + 0.14 * Math.max(0, E.level - 1);
-        const damage = Math.round(baseDamage * levelScale * activeAttack.damageMultiplier);
+        const damage = Math.round(baseDamage * floorDamageMult * levelScale * activeAttack.damageMultiplier);
 
         state.activeAttackTelegraph = {
           kind: 'boss_attack',
@@ -1082,6 +1083,7 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
             (state.sector3ZoneId
               ? SECTOR3_ZONE_BOSS_PROFILES[state.sector3ZoneId].baseDamage
               : ENEMY_STATS.understudy.damage) *
+              floorDamageMult *
               (1 + ENEMY.levelScale * Math.max(0, E.level - 1)) *
               attack.damageMultiplier,
           ),

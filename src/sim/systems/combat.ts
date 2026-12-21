@@ -217,6 +217,8 @@ export function spawnEnemy(
     angle?: number;
     /** Species health multiplier (ecology roster); 1 when absent. */
     hpMult?: number;
+    /** Damage factor of the floor; 1 when absent. */
+    damageMult?: number;
   },
 ): Entity {
   const S = ENEMY_STATS[kind];
@@ -249,6 +251,7 @@ export function spawnEnemy(
     leashArmed: true,
     pause: 0,
     guard: o.guard ?? false,
+    floorDamage: o.damageMult ?? 1,
   };
   const baseHpMult = o.hpMult ?? 1;
   if (baseHpMult !== 1) getWorldBaseHpMultMap(sim.world).set(e, baseHpMult);
@@ -1083,7 +1086,9 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       const pr = sim.player.get(Body)?.radius ?? 0.4;
       if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= volDef.deathExplosionRadius + pr) {
         const blastDmg = Math.round(
-          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * volDef.deathExplosionDamageMult,
+          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
+            (extra?.floorDamage ?? 1) *
+            volDef.deathExplosionDamageMult,
         );
         if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
           if (volDef.ailment) {

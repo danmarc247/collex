@@ -931,7 +931,7 @@ function strikeStep(
       levelMult(live?.spawnLevel ?? E.level) *
       (E.elite ? ENEMY.eliteDamage : 1)
     : enemyDamage(E.kind, E.level, E.elite);
-  const dmg = baseDamage * (live?.affixDamageMult ?? 1);
+  const dmg = baseDamage * (live?.affixDamageMult ?? 1) * ex.floorDamage;
   const first = E.stateSteps === 0;
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);

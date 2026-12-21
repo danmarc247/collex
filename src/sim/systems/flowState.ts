@@ -1015,6 +1015,7 @@ export function enterLevel(
     const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
     const e = spawnEnemy(sim, s.kind, s.x, s.z, {
       hpMult,
+      damageMult: profile?.enemyDamageMult,
       pack: s.pack,
       elite: s.elite,
       level,

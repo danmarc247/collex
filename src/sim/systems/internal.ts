@@ -69,6 +69,8 @@ export interface EnemyExtra {
   pause: number;
   /** True for enemies spawned in an elite or boss room (they gate the exit). */
   guard: boolean;
+  /** Damage factor of the floor the enemy was spawned on. */
+  floorDamage: number;
 }
 
 export interface ProjectileExtra {
