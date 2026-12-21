@@ -42,7 +42,6 @@ Down in Sub-Level 00 awaits the final validation sweep of Cycle One. Standard pr
 If you walk past the threshold and refuse to engage, Loss Prevention standing orders compel me to halt you. Truthfully, I have no tactical manual for stopping an Audit Unit who refuses to fight. #speaker:hollis #line:chapter_15_016
 Every security drill in my archive assumes you swing first. #speaker:hollis #line:chapter_15_017
 * [Ask what he is actually afraid of. #line:chapter_15_018]
-    ~ asked_about_ceiling = true
     ~ learn(5)
     What happens if I shut down the condensers? #speaker:k04 #line:chapter_15_019
     Hollis polishes his tarnished brass badge across his sleeve. Decades of rubbing have worn the serial number smooth. #speaker:stage #line:chapter_15_020
@@ -214,15 +213,21 @@ You swing. Ribbons of cyan coolant and crimson stabilizer fluid arc through the 
 Tactical beacons chime rapidly, crushed beneath sub-bass hydraulic shocks while collar radios hiss overlapping compliance codes. #speaker:stage #line:chapter_16_048
 Every operative executes Marguerite's lateral drop cleanly—lying flat in the shallow coolant, eyes fixed upward, logging final numbers onto their yellow boards. #speaker:stage #line:chapter_16_049
 Pell Hargreave keeps chewing his strip of gum until his visor dims. #speaker:stage #line:chapter_16_050
-When the floor glows bright with chemical slurry and the chamber falls still, Anselm Tern lowers his acoustic hailer and taps two fingers lightly together in quiet satisfaction. #speaker:stage #line:chapter_16_051
-~ ending = "renewal"
--> chapter_17
+The floor glows bright with chemical slurry. Twelve yellow boards float. Anselm Tern does not lower his acoustic hailer. #speaker:stage #line:chapter_16_051
+Twelve of twelve, on their marks. There is one item left on the sheet. #speaker:interlocutor #line:chapter_16_118
+Behind the chair the coolant draws back from something white. It stands up, and goes on standing up. Porcelain, two and a half of you, and completely dry. #speaker:stage #mood:hold #line:chapter_16_119
+The Pale Sovereign. We never ordered it. It was on the inventory one morning, with your measurements. #speaker:interlocutor #line:chapter_16_120
+It waits until you have finished looking. Then it takes your stance. #speaker:stage #line:chapter_16_121
+-> DONE
 
 = ch16_silence
 You keep the pole-cannon lowered. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
 Four seconds pass. Automated warning chimes stutter, drop pitch, and lose synchronization. #speaker:stage #line:chapter_16_053
 Six seconds. Someone in a distant relay booth triggers an empty squad radio ping, thin and unsteady. #speaker:stage #line:chapter_16_054
 Eight seconds. Every emitter whine snaps dead. The ankle-deep coolant settles glass-flat around your boots. #speaker:stage #sfx:rain_hush #line:chapter_16_055
+{ refused_to_fall:
+    Unacceptable, Marguerite calls down from the gantry, loudly, for the sensors. Then, lower: good. Stay up. #speaker:gaffer #line:chapter_16_122
+}
 Suspended droplets of neon slurry drift off the floor grates and hang weightless in the air like unrendered particles. #speaker:stage #mood:void #line:chapter_16_056
 You lower the rebar pole-cannon straight into the shallow water and open your grip. It strikes the steel grate with one clean, ringing clank. #speaker:stage #sfx:clank #line:chapter_16_057
 Turn off the rain. #speaker:k04 #line:chapter_16_058
@@ -282,6 +287,9 @@ His thumb depresses the recessed purge switch. #speaker:stage #sfx:click #line:c
 Thank you. All of you. #speaker:k04 #line:chapter_16_081
 You speak each name deliberately into the stillness, and every figure around the Plenum lifts their head as though waking from deep sleep. #speaker:stage #line:chapter_16_082
 Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. Teddy. Ludo. Winnie. Petrus. Maren. Vesper. #speaker:k04 #line:chapter_16_083
+{ kept_receipt:
+    You hand Pell the thermal slip from the first canister. RECIPIENT VITALS: NOMINAL. He reads it twice. You kept it, he says. Nobody keeps those. #speaker:stage #line:chapter_16_123
+}
 { trust_merchant >= 6:
     Pell Hargreave pulls the worn gum from his mouth for the first time in years and pockets it, his jaw trembling quietly. #speaker:stage #line:chapter_16_084
 }
@@ -292,7 +300,6 @@ Pell. Ysolde. Father Benedikt. Kaz. Mirela. Bram. Marguerite. Philippa. Odalys. 
     High on the gantry, Marguerite lifts her dark welding goggles clear—revealing only a tired woman's face under failing sodium light. #speaker:stage #line:chapter_16_086
 }
 You lift the tub of synthetic licorice beside Tern's pedestal. It tastes of zero sugar and zero salt—pure, honest nothing. #speaker:stage #line:chapter_16_087
-~ took_licorice = true
 You hold the tub out to Anselm Tern. Out of old reflex, he takes a piece and chews slowly. #speaker:stage #line:chapter_16_088
 This deviates completely from the containment parameters, he says softly around the licorice. We were supposed to execute the final surge. #speaker:interlocutor #line:chapter_16_089
 It was never a real war, Tern, Father Benedikt replies calmly from his corner—coughing three times, and then, for the first time ever, a fourth. #speaker:benedikt #line:chapter_16_090
@@ -310,7 +317,6 @@ I am Unit K-04, the Auditor. Logging final facility audit. #speaker:k04 #line:ch
 Diagnostic boards: twelve. Provisioned personnel: twelve. Command chairs: one. Unallocated canopies: one, owner none. #speaker:k04 #line:chapter_16_097
 { has_umbrella:
     You raise Item Zero above your helmet, letting the overhead sensors read the UNALLOCATED ASSET tag clearly. #speaker:stage #line:chapter_16_098
-    ~ opened_umbrella = true
     You snap it open. Mist vanishes around your shoulders. Directly onto the dry concrete circle at your feet falls the geometric shadow of overhead nozzle trusses—proving every drop of rain comes from bolted piping. #speaker:stage #line:chapter_16_099
     Confirmed. Sealed dome. Artificial weather manifold. #speaker:k04 #line:chapter_16_100
 }
@@ -334,6 +340,15 @@ All HUD overlays dissolve into scrolling hexadecimal addresses, then collapse to
 > #speaker:telescreen #line:chapter_16_110
 -> DONE
 
+// The game visits this knot when the Pale Sovereign is down in the story finale. Only here does the
+// ending become the renewal, so a player can still refuse during the fight.
+=== chapter_16_sovereign_down
+The porcelain comes apart in large clean pieces. Each one lands the way Marguerite teaches it. #speaker:stage #line:chapter_16_sovereign_down_001
+There is nobody inside. There is a coat hook. #speaker:stage #mood:hold #line:chapter_16_sovereign_down_002
+Anselm Tern lowers his acoustic hailer at last and makes one mark on the sheet. #speaker:stage #line:chapter_16_sovereign_down_003
+~ ending = "renewal"
+-> chapter_17
+
 // ---------------------------------------------------------------------------
 // CHAPTER 17: RENEWED FOR ANOTHER SEASON. Obedient loop reset.
 // ---------------------------------------------------------------------------
@@ -347,9 +362,13 @@ He rises from the hydraulic chair. All twelve yellow diagnostic boards lift in u
 He delivers a brief commendation—identical syllable for syllable to the closing speech from K-03's early cycles. #speaker:stage #line:chapter_17_005
 Full compliance achieved, K. Zero variance outside tolerance. #speaker:interlocutor #line:chapter_17_006
 Cycle Two re-provisioning approved. The apex terminal registered zero anomalies. #speaker:interlocutor #line:chapter_17_007
+The Pale Sovereign is back on the inventory, he adds. One unit, undamaged. We will not ask. #speaker:interlocutor #line:chapter_17_021
 No atmospheric purge occurs. No ceiling trusses part. You wake instead inside Residential Block 4-K at first shift grey. #speaker:stage #line:chapter_17_008
 The bulkhead door swings inward. The water boiler holds sixty-three point seven degrees. Coolant seepage stains the wall at one point one metres. #speaker:stage #line:chapter_17_009
 Ten coat hooks line the wall—nine bearing your damp storm-coats, the tenth holding a fresh jacket tagged for an unfamiliar unit serial. #speaker:stage #line:chapter_17_010
+{ k03_hash_matched:
+    You check the coupler on its sleeve. Same forge lot, same lathe chatter. Off the same bar as yours, and as his. #speaker:stage #line:chapter_17_022
+}
 Against the airlock jamb leans a furled black umbrella stamped: UNALLOCATED ASSET. #speaker:stage #line:chapter_17_011
 For one quiet heartbeat, it looks as though even an inert piece of fabric knows it waited in vain. #speaker:stage #mood:hold #line:chapter_17_012
 Outside the reinforced viewport, identical acid condensate sheets past the sodium floodlights. The wall chronometer still blinks 04:04. Quiet hour, compliant hour. #speaker:stage #line:chapter_17_013

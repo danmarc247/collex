@@ -61,6 +61,8 @@ const LATER_OUTPOSTS: readonly number[] = [1, 2, 3, 4];
 /** Marguerite runs the optics station in Outposts II and IV; Solis runs it in III and V. */
 const MARGUERITE_OUTPOSTS: readonly number[] = [1, 3];
 
+/** K-04 learns who the night writer is from Outpost IV on, not earlier (owner, 21 Dec 2026). */
+const LAST_TWO_OUTPOSTS: readonly number[] = [3, 4];
 /** Chapter 15 is the queue at the last gate, which only Outpost V has. */
 const LAST_OUTPOST: readonly number[] = [4];
 
@@ -78,7 +80,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   c(11, 'talk', 3, 6, 'Returned to Inventory', 'proptable', LATER_OUTPOSTS),
   c(12, 'talk', 3, 11, 'Retention', 'dubbing', LATER_OUTPOSTS),
   c(13, 'scene', 3, 13, 'Stage Marks'),
-  c(14, 'talk', 3, 14, 'The Pages Rewrite Themselves', 'supervisor', LATER_OUTPOSTS),
+  c(14, 'talk', 3, 14, 'The Pages Rewrite Themselves', 'supervisor', LAST_TWO_OUTPOSTS),
   c(15, 'talk', 4, 15, 'Twelve Clipboards', 'gate', LAST_OUTPOST),
   c(16, 'finale', 4, 16, 'Turn Off the Rain'),
   c(17, 'epilogue', 4, 17, 'Renewed for Another Season'),

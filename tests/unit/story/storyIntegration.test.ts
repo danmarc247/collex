@@ -269,7 +269,7 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 }, 'proptable'); // ch 11
   advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 }, 'dubbing'); // ch 12
   advance({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 }); // ch 13
-  advance({ scene: 'hub', sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
+  advance({ scene: 'hub', depth: 3, sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 }, 'supervisor'); // ch 14
   advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 });
   narrator.speakKnot(sim, 'hub5_ludo_all_zones_clear'); // the last gate is open
   finishConversation(narrator);
@@ -641,7 +641,10 @@ describe('5.4 Collapse sequence: read ending() and call collapse() for echo line
   test('renewal ending sets ending="renewal" without Collapse echoes', () => {
     const { sim, narrator } = reachFinale(21);
     try {
-      narrator.choose?.(0); // "Raise the pole-cannon." -> renewal + ch 17
+      narrator.choose?.(0); // "Raise the pole-cannon."
+      expect(narrator.ending?.()).toBe(''); // the Pale Sovereign has risen, nothing is settled
+      sim.world.set(Clock, { tick: 9_000_000 });
+      expect(narrator.speakKnot(sim, 'chapter_16_sovereign_down').some((l) => l.card)).toBe(true);
       expect(narrator.ending?.()).toBe('renewal');
       expect(narrator.collapse()).toEqual([]);
     } finally {

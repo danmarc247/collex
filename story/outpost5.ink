@@ -22,7 +22,6 @@ I have asked for your angles, your microns and your tolerances. I went through t
     That is my word. I would like it back, please. Sit down. #speaker:solis #line:hub5_solis_arrival_009
 * [Ask about the stairs #line:hub5_solis_arrival_010]
     There are no stairs between sectors. #speaker:k04 #line:hub5_solis_arrival_011
-    ~ noticed_architecture = true
     ~ learn(4)
     Two hundred and twelve steps. Outpost-04 is behind that wall. You could have walked home every evening. #speaker:solis #line:hub5_solis_arrival_012
 - -> DONE
@@ -39,7 +38,6 @@ No delivery today. No list. I had to think what you might want, and I realised I
     The towel is me. #speaker:merchant #line:hub5_pell_arrival_007
 * [Ask about the crack in the wall #line:hub5_pell_arrival_008]
     Orange, then dark. Which wall? #speaker:k04 #line:hub5_pell_arrival_009
-    ~ asked_about_ceiling = true
     ~ learn(4)
     Behind the boiler. I put a crate in front of it. I am not hiding it. I am saving it. #speaker:merchant #line:hub5_pell_arrival_010
 * [Buy supplies #line:hub5_pell_arrival_011]
@@ -79,7 +77,6 @@ The Weaver was mending the web. I looked at the splices. Small, neat, somebody's
     That is right. That is about what there is to say. #speaker:odalys #line:hub5_odalys_web_clear_006
 * [Ask what is in the drawer #line:hub5_odalys_web_clear_007]
     What do you keep in there? #speaker:k04 #line:hub5_odalys_web_clear_008
-    ~ umbrella_promised = true
     ~ bump(trust_proptable, 1)
     ~ learn(4)
     {has_umbrella:Nothing you still need. Item Zero was the reason for the lock. Somebody made it by hand, before the rule. It opens and that is all it does. You have it now. I will not make a speech.|Item Zero. Somebody made it by hand, before the rule. It opens and that is all it does. When you go to the gate it will be there, leaning on something. I will not make a speech.} #speaker:odalys #line:hub5_odalys_web_clear_009
@@ -100,12 +97,10 @@ She rang me. She said she had been watching you for so long, and could I ask whe
     I will tell her soup. She will want detail. #speaker:teddy #line:hub5_teddy_web_clear_006
 * [Ask where she is #line:hub5_teddy_web_clear_007]
     Where does she watch from? #speaker:k04 #line:hub5_teddy_web_clear_008
-    ~ asked_about_ceiling = true
     ~ learn(4)
     Up. She says that from there it is very small and quite well made, and that you always look as if you had just remembered something. #speaker:teddy #line:hub5_teddy_web_clear_009
 * [Ask him to switch off the other half #line:hub5_teddy_web_clear_010]
     Turn the rest off. #speaker:k04 #line:hub5_teddy_web_clear_011
-    ~ refused_premise = true
     ~ bump(trust_dubbing, 2)
     ~ learn(3)
     I tried. It is not connected to anything I can reach. It is waiting for you to stop, I think. Then it will not know what to print. #speaker:teddy #line:hub5_teddy_web_clear_012
@@ -117,7 +112,6 @@ Splintered Web. Next is Astrolabe Abyss. Rings inside rings, all turning. Celest
 I ought to brief you on hazards. I would sooner tell you that you can say no. I looked it up. There is no form for it, which means there is no rule against it. #speaker:philippa #line:hub5_philippa_web_clear_003
 * [Say no #line:hub5_philippa_web_clear_004]
     No. #speaker:k04 #line:hub5_philippa_web_clear_005
-    ~ refused_premise = true
     ~ bump(trust_supervisor, 2)
     ~ learn(5)
     Nothing happens. Water drips. She writes the word down, with the time. #speaker:stage #mood:hold #line:hub5_philippa_web_clear_006
@@ -139,7 +133,6 @@ I thought you would be longer. It lasts about four minutes. Come on. #speaker:me
 When you broke the big ring, the whole wall shifted a finger's width. Look. That is not one of Marguerite's. #speaker:merchant #line:hub5_pell_abyss_clear_003
 * [Look through the crack #line:hub5_pell_abyss_clear_004]
     You look. It is a colour, and it is changing, and no one is changing it. It is on your glove. #speaker:stage #mood:hold #line:hub5_pell_abyss_clear_005
-    ~ asked_about_ceiling = true
     ~ bump(trust_merchant, 2)
     ~ learn(5)
     I have not got a price for that. I checked. #speaker:merchant #line:hub5_pell_abyss_clear_006
@@ -202,7 +195,7 @@ I have thirty-one hours of you on tape. I played a bit of it to the pump. The pu
     ~ heard_laugh = true
     ~ bump(trust_dubbing, 2)
     ~ learn(4)
-    The laugh. Four seconds. It is you, K. Week two, on your own, in the corridor by the machines. Something fell off a shelf, and you laughed. Nobody had asked you to. #speaker:teddy #line:hub5_teddy_cortex_clear_006
+    The laugh. Not his, the other one. Four seconds. It is you, K. Week two, on your own, in the corridor by the machines. Something fell off a shelf, and you laughed. Nobody had asked you to. #speaker:teddy #line:hub5_teddy_cortex_clear_006
 * [Ask what the Wraith was #line:hub5_teddy_cortex_clear_007]
     The Masked Wraith. Four arms, four rhythms. #speaker:k04 #line:hub5_teddy_cortex_clear_008
     ~ learn(3)
@@ -225,7 +218,6 @@ There is a pale thing standing in the Wet Room. Two and a half of you, porcelain
     It jumps when the floor rings, so jump with it. It folds the room, so stay near something round. And at the very end it opens up. I do not know if that is a weakness. It might be a question. #speaker:solis #line:hub5_solis_cortex_clear_006
 * [Ask what if you do not fight it #line:hub5_solis_cortex_clear_007]
     And if I put this down? #speaker:k04 #line:hub5_solis_cortex_clear_008
-    ~ refused_premise = true
     ~ bump(trust_solis, 1)
     ~ learn(5)
     She takes a long time to answer, and does not reach for an instrument. #speaker:stage #mood:hold #line:hub5_solis_cortex_clear_009

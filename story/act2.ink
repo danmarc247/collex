@@ -89,7 +89,6 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
 
 = ch06_menu
 * [Ask who K-03 was before deployment. #line:chapter_06_010]
-    ~ asked_about_k03 = true
     ~ bump(trust_supervisor, 1)
     ~ resist(3)
     ~ learn(5)
@@ -100,7 +99,6 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     He looked at the ceiling vent and asked: "If the atmospheric condensers fail, who absorbs the containment liability?" #speaker:supervisor #line:chapter_06_015
     -> ch06_menu
 * [Ask about the duplicate serial hashes. #line:chapter_06_016]
-    ~ noticed_serials = true
     ~ resist(4)
     ~ learn(4)
     Three drones I downed in different districts carried identical chassis serial hashes. Explain that. #speaker:k04 #line:chapter_06_017
@@ -183,7 +181,6 @@ Every single impact works on one principle: anticipate the surface before your b
     And when telemetry flags a blind spot, Security comes down to my cart asking why my lamps drifted off angle. #speaker:gaffer #line:chapter_07_015
     -> ch07_menu
 * [Ask how K-03 handled falls. #line:chapter_07_016]
-    ~ asked_about_k03 = true
     ~ resist(3)
     ~ learn(5)
     Did the unit before me follow your impact drills? #speaker:k04 #line:chapter_07_017
@@ -197,7 +194,6 @@ Every single impact works on one principle: anticipate the surface before your b
     She holds low for three heartbeats, then rises cleanly and brushes grit from her coveralls. #speaker:stage #line:chapter_07_023
     Your turn, Unit. Let me check your joint clearance. #speaker:gaffer #line:chapter_07_024
     * * [Execute the forward tuck. #line:chapter_07_025]
-        ~ fell_on_cue = true
         ~ bump(trust_gaffer, 1)
         ~ comply(4)
         You drop and roll. The floor grate yields slightly beneath padded polymer plating, absorbing the impact cleanly inside the sodium pool. #speaker:stage #line:chapter_07_026
@@ -213,7 +209,6 @@ Every single impact works on one principle: anticipate the surface before your b
         Unacceptable, she whispers loudly for the hall sensors—then drops her voice: good. Stay upright as long as you can. #speaker:gaffer #line:chapter_07_031
         -> ch07_menu
 * [Ask about the hollow corridor walls. #line:chapter_07_032]
-    ~ noticed_architecture = true
     ~ resist(4)
     ~ learn(4)
     I struck a sealed Tenement bulkhead yesterday. No echo. Why are there hollow partitions where load-bearing walls should be? #speaker:k04 #line:chapter_07_033
@@ -359,7 +354,6 @@ Pell Hargreave lines up three scorched drone chassis plates under the sodium lam
 Monolith Arbiter is scrap and Sodium Lightbox is clear, K-04. Look closely at the salvage you hauled out of Bay Two. #speaker:merchant #line:hub2_pell_sodium_clear_002
 Three separate squads from three shifts—every single chassis plate carries the identical batch serial hash down to the final hyphen. #speaker:merchant #line:hub2_pell_sodium_clear_003
 * [Inspect the duplicate serials #line:hub2_pell_sodium_clear_004]
-    ~ noticed_serials = true
     ~ bump(trust_merchant, 1)
     ~ resist(4)
     ~ learn(2)
@@ -402,7 +396,6 @@ Philippa flips Zone One's indicator pin from amber to green and slides a de-allo
 Sodium Lightbox telemetry is clear, K-04. While auditing the power logs, I pulled Ordinance One Hundred Fourteen from the Continuity vault. #speaker:supervisor #line:hub2_philippa_sodium_clear_002
 Loss Prevention purged personal weather canopies from Sector Zero ledgers—not for condenser savings, but because fixed overhead roofs break top-down drone gait-lock. #speaker:supervisor #line:hub2_philippa_sodium_clear_003
 * [Archive the ordinance #line:hub2_philippa_sodium_clear_004]
-    ~ challenged_telemetry = true
     ~ bump(trust_supervisor, 2)
     ~ resist(5)
     ~ learn(3)
@@ -541,6 +534,9 @@ Funny detail on the shaft altimeter, though: after dropping two full sectors, my
 // POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost II Triad.
 // ---------------------------------------------------------------------------
 === post_story_hub2_pell ===
+{ ending == "renewal":
+    -> renewed_pell
+}
 Sodium heat hums steadily along the Foundry grating as Pell Hargreave latches a fresh crate of coolant vials behind the steel counter. #speaker:stage #mood:hush #line:post_story_hub2_pell_001
 Freight spur traffic from Sector V stopped dead once the Spire went offline, K-04. No more overnight Retention syncs rewriting my shelves. #speaker:merchant #line:post_story_hub2_pell_002
 This Foundry counter stays open in purely functional mode—coolant, cleats, and hardware stock whenever you pass through. #speaker:merchant #line:post_story_hub2_pell_003
@@ -557,6 +553,9 @@ This Foundry counter stays open in purely functional mode—coolant, cleats, and
 - -> DONE
 
 === post_story_hub2_marguerite ===
+{ ending == "renewal":
+    -> renewed_marguerite
+}
 Marguerite Okonkwo-Bell pushes her arc-shield goggles onto her brow and resets the amber aperture jig beside the furnace bench. #speaker:stage #mood:hush #line:post_story_hub2_marguerite_001
 Every overhead tracking array across the Foundry dropped power after Sector V cleared, Unit K-04. Only working sodium lamps remain online. #speaker:gaffer #line:post_story_hub2_marguerite_002
 My rigging bench now operates in purely functional mode—heat-shield alignment and chassis calibration, no further telemetry chatter. #speaker:gaffer #line:post_story_hub2_marguerite_003
@@ -573,6 +572,9 @@ My rigging bench now operates in purely functional mode—heat-shield alignment 
 - -> DONE
 
 === post_story_hub2_philippa ===
+{ ending == "renewal":
+    -> renewed_philippa
+}
 Philippa Marrow sets her wooden ink stamp neatly beside a closed archive binder behind the armored plexiglass partition. #speaker:stage #sfx:stamp #line:post_story_hub2_philippa_001
 Continuity network syncs ceased the minute Sector V went dark, Unit K-04. My physical ledger and the terminal finally match without interference. #speaker:supervisor #line:post_story_hub2_philippa_002
 This records booth now runs purely functional—pull Foundry contracts and transit clearances whenever you deploy, no further archive debriefs. #speaker:supervisor #line:post_story_hub2_philippa_003

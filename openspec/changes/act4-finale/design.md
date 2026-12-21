@@ -29,7 +29,7 @@ The final boss is the **Pale Sovereign** (owner, 21 Dec 2026). The Interlocutor 
 | Ensemble | raise chosen | all 12 operatives are down | everything |
 | Sovereign | the last operative falls | the boss's 300-step core countdown ends | everything |
 | Silence | do not swing chosen, or 480 steps without an attack during the Ensemble or Sovereign phase (if allowed) | last words chosen | move; an attack ends it and returns to the phase before it |
-| Ending | last words chosen (refusal) or the core countdown ends (renewal) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
+| Ending | last words chosen (refusal) or the core countdown ends (renewal: visit `chapter_16_sovereign_down`) | Collapse starts 180 steps later (refusal) or chapter 17 starts (renewal) | nothing (input captured) |
 
 ## Silence beats
 

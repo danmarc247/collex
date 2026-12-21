@@ -12,7 +12,6 @@ Outpost IV. Close the lift behind you, it lets the dark in. #speaker:marguerite 
 They gave me a hundred and forty lamp brackets for this hall. I have been here nine days, and I have not found a lamp. #speaker:marguerite #line:hub4_marguerite_arrival_003
 * [Ask where the light comes from #line:hub4_marguerite_arrival_004]
     Something is lighting the room. #speaker:k04 #line:hub4_marguerite_arrival_005
-    ~ asked_about_ceiling = true
     ~ bump(trust_gaffer, 1)
     ~ learn(2)
     The walls. Put your hand near one. It is not warm, it is just not finished being white. #speaker:marguerite #line:hub4_marguerite_arrival_006
@@ -37,7 +36,6 @@ Eleven crates came down with no manifest. I opened one to see what it was. It wa
     Crate four. I did not read your mind. I read crate four. #speaker:merchant #line:hub4_pell_arrival_006
 * [Ask who labelled the first crate #line:hub4_pell_arrival_007]
     One label is not in your writing. #speaker:k04 #line:hub4_pell_arrival_008
-    ~ noticed_serials = true
     ~ learn(3)
     No. Small letters, blue, leans a little to the left. I thought it was yours. I was going to say thank you. #speaker:merchant #line:hub4_pell_arrival_009
 * [Leave the crates closed #line:hub4_pell_arrival_010]
@@ -56,7 +54,6 @@ One thing before you read the walls. They are plans. You will find a line on the
     A department. Then, every night at four oh four, somebody corrects the department. The corrections are better. #speaker:philippa #line:hub4_philippa_arrival_006
 * [Ask what the line is for #line:hub4_philippa_arrival_007]
     Why is my path on a wall? #speaker:k04 #line:hub4_philippa_arrival_008
-    ~ noticed_architecture = true
     ~ learn(3)
     I wondered whether they drew it after you walked it. The paper is eleven years old. You are not. #speaker:philippa #line:hub4_philippa_arrival_009
 * [Sign and deploy #line:hub4_philippa_arrival_010]
@@ -74,7 +71,6 @@ I put your visor record on the bench. For six minutes there is nothing on it. No
     A place they had not got to yet. You walked across it, so now it has a floor. I would rather not have worked that out. #speaker:marguerite #line:hub4_marguerite_void_clear_006
 * [Tell her about the six minutes #line:hub4_marguerite_void_clear_007]
     I did not notice six minutes. #speaker:k04 #line:hub4_marguerite_void_clear_008
-    ~ confronted_memory = true
     ~ bump(trust_gaffer, 1)
     ~ learn(3)
     She waits to see whether you will say anything else. You do not. #speaker:stage #mood:hold #line:hub4_marguerite_void_clear_009
@@ -135,13 +131,11 @@ Sorry. There is no sound in this hall at all, I was checking that it was not me.
 I ran your Vellum recording against the wall plan. Footsteps, breath, every swing. The plan has them written down. It is forty milliseconds ahead of you. #speaker:teddy #line:hub4_teddy_vellum_clear_003
 * [Ask what happens if you stop #line:hub4_teddy_vellum_clear_004]
     And when I stood still? #speaker:k04 #line:hub4_teddy_vellum_clear_005
-    ~ refused_premise = true
     ~ bump(trust_dubbing, 1)
     ~ learn(4)
     You stood still for eleven seconds by the north door. The line on the plan goes on without you. Then it stops too. I think it was waiting for you. #speaker:teddy #line:hub4_teddy_vellum_clear_006
 * [Ask for the recording #line:hub4_teddy_vellum_clear_007]
     Take it off the uplink. #speaker:k04 #line:hub4_teddy_vellum_clear_008
-    ~ challenged_telemetry = true
     ~ bump(trust_dubbing, 2)
     ~ learn(2)
     Done. They have forty minutes of a tap dripping. It scores well, actually. They like the pauses. #speaker:teddy #line:hub4_teddy_vellum_clear_009
@@ -157,7 +151,6 @@ This came off a wall after you put Compass Vector through it. I thought it was a
 It is a graph. Left side, how bored you are. Bottom, minutes. Every time the line dips there is a little drawing of a crate. #speaker:merchant #line:hub4_pell_vellum_clear_003
 * [Read the crates #line:hub4_pell_vellum_clear_004]
     Those are drops. I found those. #speaker:k04 #line:hub4_pell_vellum_clear_005
-    ~ challenged_telemetry = true
     ~ learn(4)
     You did find them. You found them where the line was lowest. I packed the third one. I was told it was urgent. #speaker:merchant #line:hub4_pell_vellum_clear_006
 * [Ask how he feels about it #line:hub4_pell_vellum_clear_007]
@@ -221,7 +214,6 @@ Ink Colossus is down. When it fell, half the lines in this hall went with it. Lo
 I have rigged light for thirty years so that people would look at one thing and not another. In this room there was nothing to hide it with. So they just hoped that you would not ask. #speaker:marguerite #line:hub4_marguerite_frost_clear_003
 * [Ask what is below #line:hub4_marguerite_frost_clear_004]
     What is under us? #speaker:k04 #line:hub4_marguerite_frost_clear_005
-    ~ asked_about_ceiling = true
     ~ bump(trust_gaffer, 1)
     ~ learn(4)
     Outpost V. It is built on the same plan as Outpost-04, desk for desk. They told us it was a spare. It has been falling down since the day you woke up. #speaker:marguerite #line:hub4_marguerite_frost_clear_006
@@ -246,7 +238,6 @@ I have worked doors for twenty-two years. I looked at it a while. Then I drew on
     Outpost V. Watch the third step. There is not one. #speaker:ludo #line:hub4_ludo_all_zones_clear_007
 * [Ask who else could draw a door #line:hub4_ludo_all_zones_clear_008]
     Then anyone could have done that. #speaker:k04 #line:hub4_ludo_all_zones_clear_009
-    ~ refused_premise = true
     ~ learn(5)
     I thought about that all through lunch. Twenty-two years. I never had a pencil with me. #speaker:ludo #line:hub4_ludo_all_zones_clear_010
 * [Take the pencil #line:hub4_ludo_all_zones_clear_011]
@@ -631,7 +622,7 @@ I have worked doors for twenty-two years. I looked at it a while. Then I drew on
 
 = g3
 {shuffle:
-- The laugh on my tape, the one they never used. I think it is yours. I do not know from when. #speaker:teddy #line:greet_bleach_dubbing_015
+- There is a second laugh on my tapes. The first one was his. I think this one is yours. I do not know from when. #speaker:teddy #line:greet_bleach_dubbing_015
 - When you go down, leave your radio open, if you can stand it. Not for them. I would like to know when it stops raining. #speaker:teddy #line:greet_bleach_dubbing_016
 - Say something they would not have written. Go on. Take your time. That is already it. #speaker:teddy #line:greet_bleach_dubbing_017
 }

@@ -18,3 +18,7 @@ Verified Act II / Outpost II (`hub_foundry`) test targets (the first four rows; 
 | Gate after the last gate is open | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
 | Umbrella already given | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
 | Bedroom plan already seen | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
+| Closing talk after the renewal | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
+| Night writer revealed late | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
+| Early choices remembered | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
+| Old save | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |

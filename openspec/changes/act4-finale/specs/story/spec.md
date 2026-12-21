@@ -22,10 +22,10 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 | 11 | station proptable, know() >= 40 |
 | 12 | station dubbing, and (know() >= 45 or dubbing trust >= 5) |
 | 13 | a zone of Sector V, or scene stacks with best depth >= 7; know() >= 55 |
-| 14 | station supervisor, chapter 6 told, know() >= 65 |
-| 15 | station gate, chapter 14 told, know() >= 80 |
+| 14 | station supervisor of Outpost IV or V, chapter 6 told, know() >= 65 |
+| 15 | station gate of Outpost V after `hub5_ludo_all_zones_clear`, chapter 14 told, know() >= 80 |
 | 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told, know() >= 90 |
-| 17 | never due alone; reached from the end of chapter 16 |
+| 17 | never due alone; reached from `chapter_16_sovereign_down` |
 
 #### Scenario: Sector entry unlocks chapter 1
 - **WHEN** `due` is called on a fresh director with the scene `tenement` at tick 600
@@ -78,3 +78,16 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 #### Scenario: The station panel starts a talk chapter
 - **WHEN** a station panel in an outpost asks for that station's plain greeting while a talk chapter held there is ready and the character who holds it works in that outpost
 - **THEN** the chapter starts instead of the greeting; where another character works the station, the plain greeting plays
+
+## ADDED Requirements
+
+### Requirement: The renewal is settled only after the Pale Sovereign
+Raising the weapon in chapter 16 SHALL end that chapter with the Pale Sovereign risen and no ending set. The knot `chapter_16_sovereign_down` SHALL set the ending `renewal` and lead to chapter 17. The game SHALL visit it once the boss is down in the story finale, and never in free roam.
+
+#### Scenario: Weapon raised
+- **WHEN** the player raises the weapon in chapter 16
+- **THEN** the twelve fall, the Pale Sovereign rises and the ending is still empty
+
+#### Scenario: Sovereign down
+- **WHEN** `chapter_16_sovereign_down` is visited
+- **THEN** the ending is `renewal` and chapter 17 is told

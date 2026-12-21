@@ -73,7 +73,6 @@ Internal Security flagged your transfer dossier this morning. Not my business, t
 What do your cortical records show from before your assignment to Quarters 4-K? #speaker:merchant #line:chapter_02_039
 * [Nothing. Honestly. #line:chapter_02_040]
     Nothing. Honestly. #speaker:k04 #line:chapter_02_041
-    ~ told_coffee_truth = true
     ~ bump(trust_merchant, 1)
     ~ learn(4)
     Clean wipe during transfer induction, then. Expected, though I am glad you did not bluff. #speaker:merchant #line:chapter_02_042
@@ -84,7 +83,6 @@ What do your cortical records show from before your assignment to Quarters 4-K? 
     Loss Prevention runs Internal Security and containment sweeps. I fall under Retention Logistics. We handle upkeep. #speaker:merchant #line:chapter_02_046
     Not that upkeep makes me popular with Security. #speaker:merchant #line:chapter_02_047
 * [Take the canister and step back. #line:chapter_02_048]
-    ~ took_the_can = true
     ~ bump(trust_merchant, -1)
     ~ learn(1)
     You lift the canister from the tray. It registers warm and steady against your palm. #speaker:stage #line:chapter_02_049
@@ -474,6 +472,9 @@ Notice the bulkhead chronometer above the shaft door still holds steady at 04:04
 // POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost-04 Triad.
 // ---------------------------------------------------------------------------
 === post_story_merchant ===
+{ ending == "renewal":
+    -> renewed_pell
+}
 The thermal boiler ticks evenly beside a quiet requisition rack as Pell Hargreave wipes condensation off the steel counter. #speaker:stage #mood:hush #line:post_story_merchant_001
 Sector V went quiet on every logistics channel, K-04. No more central audits, no more shift briefings—just clean hardware and ration stock. #speaker:merchant #line:post_story_merchant_002
 From here on, this counter runs purely functional: scrip, canisters, and gaskets whenever you cycle through. #speaker:merchant #line:post_story_merchant_003
@@ -490,6 +491,9 @@ From here on, this counter runs purely functional: scrip, canisters, and gaskets
 - -> DONE
 
 === post_story_gaffer ===
+{ ending == "renewal":
+    -> renewed_solis
+}
 Dr. Maren Solis parks the 400-nanometre collimator arm beside a clean stainless mat as the bay's uplink diode stays dark. #speaker:stage #mood:hush #line:post_story_gaffer_001
 The central telemetry bus dropped offline after Sector V cleared, Unit K-04. No more external diagnostic pulls or compliance logs. #speaker:solis #line:post_story_gaffer_002
 My calibration bench remains open in purely functional mode—optical alignment, seal checks, and chassis tuning whenever you deploy. #speaker:solis #line:post_story_gaffer_003
@@ -506,6 +510,9 @@ My calibration bench remains open in purely functional mode—optical alignment,
 - -> DONE
 
 === post_story_supervisor ===
+{ ending == "renewal":
+    -> renewed_kroll
+}
 Vesper Kroll toggles the patch-bay bus to local standby, leaving every Sector One indicator lamp glowing steady green. #speaker:stage #sfx:click #line:post_story_supervisor_001
 Sector V is neutralized and Central's directive feed is silent, Unit K-04. There are no further operational briefings left to issue. #speaker:kroll #line:post_story_supervisor_002
 The bounty board and transit gate now run purely functional—pull contracts and deploy on your own schedule. #speaker:kroll #line:post_story_supervisor_003

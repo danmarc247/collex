@@ -759,9 +759,9 @@
 
 = g3
 {shuffle:
-- Coordinates locked. This is the final descent down to Sub-Level 00. #speaker:gate #line:greet_gate_010
+- Coordinates locked. Twelve people went out this morning with yellow boards. Not one of them asked me for a lift. #speaker:gate #line:greet_gate_010
 - Twelve personnel are waiting in the rain beyond the Spire gate. The rest of us stay dry inside the hub. #speaker:gate #line:greet_gate_011
-- The bulkhead latch was never bolted shut. Central just programmed you to wait for clearance. #speaker:gate #line:greet_gate_012
+- I have never once had to lock this gate. Nobody ever tried it before I said so. #speaker:gate #line:greet_gate_012
 }
 -> DONE
 

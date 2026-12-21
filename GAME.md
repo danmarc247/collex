@@ -113,3 +113,4 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-21 (owner): In chapter 16 the Pale Sovereign rises after the twelve operatives fall. The `renewal` ending is set only after that fight. The owner approves the new lines.
 - 2026-12-21 (owner): Chapter 14 (K-04 is the night writer) plays from Outpost IV on, not earlier.
 - 2026-12-21 (owner): Of the 16 story choices that are stored but never read, two or three get a payoff and the rest are removed.
+- 2026-12-21 (owner): The Pale Sovereign talks. It is an overly polite host built from the player's own satisfaction telemetry, slightly technical in tone, and plain-spoken once its core opens. This replaces the silent version.
