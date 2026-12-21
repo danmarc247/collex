@@ -124,6 +124,8 @@ export interface GameOptions {
   renderer: THREE.WebGPURenderer;
   backend: Backend;
   testMode: boolean;
+  /** Loads and stores the character. Off in test mode unless ?save=1. Default: the opposite of testMode. */
+  useSaves?: boolean;
   seed: number;
   scene: SceneId | null;
   /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
@@ -170,6 +172,8 @@ export interface Game {
   setCamera(name: string): Promise<void>;
   bench(frames: number): Promise<BenchResult>;
   probe(): Probe;
+  /** Stores the character now, like an autosave. */
+  save(): Promise<void>;
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
   /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
@@ -201,7 +205,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   );
 
   /* ---------- simulation ---------- */
-  const save = testMode ? null : parseSave(opts.rawSave);
+  const useSaves = opts.useSaves ?? !testMode;
+  const save = useSaves ? parseSave(opts.rawSave) : null;
   const transitionSeed = save?.seed ?? opts.seed;
   const sim: Sim = createSim({
     seed: transitionSeed,
@@ -211,6 +216,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ...(save ? { save } : {}),
   });
   const session = createCharacterSession({ hasSave: save !== null });
+  if (testMode && useSaves) session.begin();
   if (!testMode) {
     const slot = getActiveSlot(loadRoster());
     if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
@@ -1471,11 +1477,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     requestAnimationFrame(loop);
   }
 
-  function persist(): void {
+  async function persist(): Promise<void> {
     sinceSave = 0;
-    if (testMode) return;
+    if (!useSaves) return;
     const data = () => (seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
-    void persistCharacter(session, data, modules.narrator);
+    await persistCharacter(session, data, modules.narrator);
   }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
@@ -1631,6 +1637,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           : null,
       };
     },
+    save: persist,
     zoneTension() {
       return {
         tension: tensionState.tension,
