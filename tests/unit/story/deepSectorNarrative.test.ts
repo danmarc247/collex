@@ -389,6 +389,38 @@ describe('decisions of 21 Dec 2026', () => {
     }
   });
 
+  test('the Pale Sovereign talks, and its attempt lines can repeat', () => {
+    for (const knot of [
+      'sovereign_floor_rings',
+      'sovereign_folds_room',
+      'sovereign_core',
+      'bark_sovereign_player_hurt',
+      'bark_sovereign_after_death',
+      'bark_sovereign_player_still',
+      'bark_sovereign_again',
+    ]) {
+      const d = createStoryDirector(json, 21);
+      const first = d.speakKnot(knot, BASE);
+      expect(
+        first.some((l) => l.speaker === 'sovereign'),
+        knot,
+      ).toBe(true);
+      const again = d.speakKnot(knot, { ...BASE, tick: 5000 });
+      expect(again.length > 0, knot).toBe(knot.startsWith('bark_'));
+    }
+  });
+
+  test('a silence in the fight offers the same last words as at the pivot', () => {
+    const vars = { friction: 40, trust_merchant: 9, has_pen: true };
+    const r = walk('chapter_16_sovereign_silence', vars);
+    expect(r.badLines).toEqual([]);
+    expect([...r.endings].sort()).toEqual(['audit', 'courtesy', 'quiet']);
+    for (const t of r.terminals) {
+      expect(t.speakers).toContain('sovereign');
+      expect(t.texts.join(' ')).not.toMatch(/lead operative/);
+    }
+  });
+
   test('three early choices are remembered at the end', () => {
     const at = (knot: string, vars: Parameters<typeof walk>[1]): string =>
       walk(knot, vars)

@@ -10,7 +10,9 @@
 - [ ] 2.2 Ensemble: spawn the 12 operatives (3 stand-ins, 3 heretics, 6 enforcers), the lie-flat death state, Ensemble tuning in `src/sim/tuning.ts`
 - [ ] 2.3 Silence trigger: 480 steps without an attack while allowed; `story/act4.ink` one knot jump to `ch16_silence`; test with friction 14 and 15
 - [ ] 2.4 Hand over from the Ensemble to the final boss of `sector5-enemies-and-finale-boss` and from its core countdown to the ending; test both endings (depends on tasks 2.1 and 2.3 of that change)
-- [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`); the wording awaits the owner
+- [x] 2.4a Story side: chapter 16 ends with the Pale Sovereign risen, `chapter_16_sovereign_down` sets `renewal` (tests in `tests/unit/story/compile.test.ts` and `spec.test.ts`)
+- [ ] 2.4b Play the Pale Sovereign's lines (`story/act4.ink`) through the narrator, one test per trigger: `sovereign_floor_rings` at the first shockwave below 75 percent health, `sovereign_folds_room` at 40 percent, `bark_sovereign_player_hurt` once per attempt below 30 percent player health, `bark_sovereign_after_death` in place of the entrance after a death in this fight, `bark_sovereign_player_still` at 180 and 330 steps without an attack where refusal is allowed, `sovereign_core` at the start of the core countdown, `chapter_16_sovereign_silence` when Silence starts while it stands, `chapter_16_sovereign_down` when it is defeated in the story, `bark_sovereign_again` for each free roam fight
+- [ ] 2.4c Display name and subtitle colour for the speaker `sovereign`
 - [ ] 2.5 The notice that refusing skips the Pale Sovereign and its rewards: at the pivot, after 180 steps without an attack with a countdown, during Silence and at the last words; test each scenario
 - [ ] 2.6 Free roam fight against the Pale Sovereign: gate, start in the Sovereign phase, no refusal or ending, first-defeat rewards once per character, exit after the defeat; test each scenario
 

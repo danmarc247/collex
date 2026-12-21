@@ -91,3 +91,14 @@ Raising the weapon in chapter 16 SHALL end that chapter with the Pale Sovereign 
 #### Scenario: Sovereign down
 - **WHEN** `chapter_16_sovereign_down` is visited
 - **THEN** the ending is `renewal` and chapter 17 is told
+
+### Requirement: The Pale Sovereign talks
+The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite host with a slightly technical voice, and without technical words once its core opens. Its lines SHALL NOT replace or cover the plain refusal notice.
+
+#### Scenario: Lines may repeat
+- **WHEN** the player dies in the fight, stands still or fights it again in free roam
+- **THEN** the `bark_sovereign_*` lines can play in every attempt, and the phase lines play once
+
+#### Scenario: Silence during the fight
+- **WHEN** Silence starts while the Pale Sovereign stands
+- **THEN** `chapter_16_sovereign_silence` plays, it sits down, and the same last words are offered as at the pivot
