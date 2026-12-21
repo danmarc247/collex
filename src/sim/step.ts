@@ -8,6 +8,7 @@ import { INVENTORY_CAPACITY } from './items/types';
 import { updateFlow } from './nav';
 import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
+import { resetAct2HazardExposure, stepAct2FoundryHazards } from './systems/act2FoundryHazards';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import {
   CHASSIS_PROFILES,
@@ -17,7 +18,7 @@ import {
   setActiveChassisProfile,
   syncChassisProfileStats,
 } from './systems/chassisProfiles';
-import { corpseStep } from './systems/combat';
+import { corpseStep, hurtPlayer } from './systems/combat';
 import { enemyStep } from './systems/enemies';
 import {
   hasEquipmentChanged,
@@ -46,7 +47,7 @@ import {
 } from './systems/skills';
 import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
 import { stepFloorHazards } from './systems/trapsAndDestructibles';
-import { Clock, Facing, Health, Player, Position, PrevPosition } from './traits';
+import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './traits';
 import { PLAYER } from './tuning';
 
 export type { SimSummary } from './sim';
@@ -265,6 +266,98 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   } else syncPassivesForLevel(s);
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
   decoyStep(s);
+  const rPreHazard = run(s.world);
+  if (rPreHazard.flow === 'playing' && rPreHazard.scene === 'foundry' && s.player && s.act2Hazards) {
+    const pe = s.player;
+    const pos = must(pe.get(Position));
+    const vel = must(pe.get(Velocity));
+    const P = must(pe.get(Player));
+    const moveLen = Math.hypot(actions.moveX, actions.moveZ);
+    const speedCap = PLAYER.speed * (1 + (s.p.stats.moveSpeedPct ?? 0) / 100);
+    const inputVelX = moveLen > 1e-4 ? (actions.moveX / Math.max(1, moveLen)) * speedCap : 0;
+    const inputVelZ = moveLen > 1e-4 ? (actions.moveZ / Math.max(1, moveLen)) * speedCap : 0;
+    const levelZone = s.level.zoneId;
+    const hazardZoneId =
+      s.act2Hazards.zoneId !== 'hub_foundry'
+        ? s.act2Hazards.zoneId
+        : levelZone === 'sodium_lightbox' || levelZone === 'ferrofluid_forge' || levelZone === 'amber_dew'
+          ? levelZone
+          : 'sodium_lightbox';
+    const hazardRes = stepAct2FoundryHazards(s.act2Hazards, {
+      zoneId: hazardZoneId,
+      playerX: pos.x,
+      playerZ: pos.z,
+      inputVelX,
+      inputVelZ,
+      currentVelX: vel.x,
+      currentVelZ: vel.z,
+      gearThermalResistPct: (s.p.stats as Partial<Record<string, number>>).resistBurnPct ?? 0,
+      dodging: P.state === 'dodge',
+    });
+    for (const hev of hazardRes.events) {
+      switch (hev.type) {
+        case 'ferroSurgePhase':
+          emit(s, {
+            type: 'hazard',
+            kind: 'ferro_surge',
+            zoneId: hazardRes.zoneId,
+            value: hev.surgeLevel,
+          });
+          break;
+        case 'ventTelegraph':
+          emit(s, {
+            type: 'hazard',
+            kind: 'vent_telegraph',
+            zoneId: hazardRes.zoneId,
+            x: hev.x,
+            z: hev.z,
+            radius: hev.radius,
+            value: hev.telegraphSteps,
+          });
+          break;
+        case 'ventErupt':
+          emit(s, {
+            type: 'hazard',
+            kind: 'vent_erupt',
+            zoneId: hazardRes.zoneId,
+            x: hev.x,
+            z: hev.z,
+            radius: hev.radius,
+          });
+          break;
+        case 'thermalOverheat':
+          emit(s, {
+            type: 'hazard',
+            kind: 'thermal_overheat',
+            zoneId: hazardRes.zoneId,
+            value: hev.thermalMeter,
+          });
+          break;
+        case 'heatShieldAbsorb':
+          emit(s, {
+            type: 'hazard',
+            kind: 'heat_shield_absorb',
+            zoneId: hazardRes.zoneId,
+            value: hev.absorbed,
+          });
+          break;
+        case 'heatShieldExpired':
+          emit(s, {
+            type: 'hazard',
+            kind: 'heat_shield_expired',
+            zoneId: hazardRes.zoneId,
+            value: hev.previousTier,
+          });
+          break;
+      }
+    }
+    if (hazardRes.burnBuildup > 0) {
+      applyAilmentBuildup(s, 'burn', hazardRes.burnBuildup, `act2_hazard:${hazardRes.zoneId}`);
+    }
+    if (hazardRes.damageTaken > 0) {
+      hurtPlayer(s, hazardRes.damageTaken, pos.x, pos.z, 0, null);
+    }
+  }
   playerStep(s, actions);
   const passiveState = getPassiveSkillsState(s);
   for (const ev of s.events) {
@@ -380,4 +473,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     });
   }
   godStep(s);
+  if (s.act2Hazards && run(s.world).flow === 'dead') {
+    resetAct2HazardExposure(s.act2Hazards);
+  }
 }

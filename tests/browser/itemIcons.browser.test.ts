@@ -68,10 +68,10 @@ describe('item icons in the HUD', () => {
     const label = cell.getAttribute('aria-label') ?? '';
     expect(label).toContain('Rebar Pole-Cannon');
     expect(label).toMatch(new RegExp(TIER_NAMES[3], 'i'));
-    // Tooltip shows the 48 px icon and still the tier badge in words.
+    // Tooltip shows the 32 px icon and still the tier badge in words.
     cell.focus();
     const tip = q('.inspector');
-    expect(tip.querySelector('svg.item-icon')?.getAttribute('width')).toBe('48');
+    expect(tip.querySelector('svg.item-icon')?.getAttribute('width')).toBe('32');
     expect(tip.querySelector('.tier-badge')?.textContent).toMatch(new RegExp(TIER_NAMES[3], 'i'));
   });
 

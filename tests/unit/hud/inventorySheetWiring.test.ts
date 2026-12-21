@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { registerSheetTab, resetSheetRegistry } from '../../../src/game/hud/character/sheetRegistry';
 import { createInventory } from '../../../src/game/hud/inventory';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -459,13 +460,14 @@ function installStubDom(canvasHasWebGL: boolean): StubDocument {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  resetSheetRegistry();
   (globalThis as Record<string, unknown>).document = origDocument;
   (globalThis as Record<string, unknown>).window = origWindow;
   (globalThis as Record<string, unknown>).HTMLElement = origHTMLElement;
 });
 
 describe('inventory.ts bagLogic & rigViewport wiring', () => {
-  test('renders bag filter pills (ALL, WEAPONS, ARMOR, MODULES, SKILLS), deterministic sort, lock/scrap actions, and 2D rig fallback when canvas.getContext is unavailable', () => {
+  test('renders bag filter pills (ALL, GEAR, AUGMENTATIONS, JUNK), deterministic sort, lock/scrap actions, and 2D rig fallback when canvas.getContext is unavailable', () => {
     installStubDom(false);
     const commands: Command[] = [];
     const intents: HudIntents = {
@@ -487,8 +489,17 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
       level: 2,
       value: 300,
       locked: true,
+      junk: true,
     });
-    const lensMod = makeItem(3, { kind: 'lens', weaponClass: null, tier: 3, level: 10, value: 120 });
+    const lensMod = makeItem(3, {
+      kind: 'lens',
+      weaponClass: null,
+      tier: 3,
+      level: 10,
+      value: 120,
+      stats: { critPct: 60 },
+      junk: true,
+    });
     const skillCue = makeItem(4, {
       kind: 'cue',
       weaponClass: null,
@@ -508,39 +519,37 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     expect(el.querySelector('[data-testid="rig-viewport"]')).toBeNull();
 
     // Filter pills exist with expected labels and ALL is active initially
-    const filterIds = ['all', 'weapons', 'armor', 'modules', 'skills'] as const;
+    const filterIds = ['all', 'gear', 'augmentations', 'junk'] as const;
     expect(filterIds.map((id) => el.querySelector(`[data-testid="bag-filter-${id}"]`)?.textContent)).toEqual([
       'ALL',
-      'WEAPONS',
-      'ARMOR',
-      'MODULES',
-      'SKILLS',
+      'GEAR',
+      'AUGMENTATIONS',
+      'JUNK',
     ]);
     expect(el.querySelector('[data-testid="bag-filter-all"]')?.getAttribute('aria-pressed')).toBe('true');
 
-    // Initial TIER sort orders [2 (T5), 4 (T4), 3 (T3), 1 (T2)]
+    // Initial RARITY sort orders [2 (T5), 4 (T4), 3 (T3), 1 (T2)]
     const bagIds = () => el.querySelectorAll('.bag-item').map((n) => Number(n.getAttribute('data-item-id')));
+    expect(el.querySelector('[data-testid="bag-sort"]')?.textContent).toBe('SORT: RARITY');
     expect(bagIds()).toEqual([2, 4, 3, 1]);
 
-    // Cycle sort: TIER -> LEVEL -> [3 (L10), 4 (L6), 1 (L3), 2 (L2)]
+    // Cycle sort: RARITY -> POWER -> [3 (660), 2 (564), 4 (512), 1 (276)]
     el.querySelector('[data-testid="bag-sort"]')?.click();
-    expect(el.querySelector('[data-testid="bag-sort"]')?.textContent).toBe('SORT: LEVEL');
-    expect(bagIds()).toEqual([3, 4, 1, 2]);
+    expect(el.querySelector('[data-testid="bag-sort"]')?.textContent).toBe('SORT: POWER');
+    expect(bagIds()).toEqual([3, 2, 4, 1]);
 
-    // Cycle sort: LEVEL -> VALUE -> [2 (300), 4 (200), 3 (120), 1 (80)]
+    // Cycle sort: POWER -> SLOT -> [1 (weapon), 2 (chest), 3 (lens), 4 (cue)]
     el.querySelector('[data-testid="bag-sort"]')?.click();
-    expect(el.querySelector('[data-testid="bag-sort"]')?.textContent).toBe('SORT: VALUE');
-    expect(bagIds()).toEqual([2, 4, 3, 1]);
+    expect(el.querySelector('[data-testid="bag-sort"]')?.textContent).toBe('SORT: SLOT');
+    expect(bagIds()).toEqual([1, 2, 3, 4]);
 
     // Filter pills narrow visible items without mutating originalItems
-    el.querySelector('[data-testid="bag-filter-weapons"]')?.click();
-    expect(bagIds()).toEqual([1]);
-    el.querySelector('[data-testid="bag-filter-armor"]')?.click();
-    expect(bagIds()).toEqual([2]);
-    el.querySelector('[data-testid="bag-filter-modules"]')?.click();
-    expect(bagIds()).toEqual([4, 3]);
-    el.querySelector('[data-testid="bag-filter-skills"]')?.click();
-    expect(bagIds()).toEqual([4]);
+    el.querySelector('[data-testid="bag-filter-gear"]')?.click();
+    expect(bagIds()).toEqual([1, 2]);
+    el.querySelector('[data-testid="bag-filter-augmentations"]')?.click();
+    expect(bagIds()).toEqual([3, 4]);
+    el.querySelector('[data-testid="bag-filter-junk"]')?.click();
+    expect(bagIds()).toEqual([3]);
     expect(originalItems.map((i) => i.id)).toEqual([1, 2, 3, 4]);
 
     // All filter back -> inspect locked item #2 -> click equip, lock/unlock, scrap
@@ -566,6 +575,7 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
 
   test('lazily mounts rigViewport when WebGL canvas is available, pauses on close and tab switch, and disposes cleanly', () => {
     installStubDom(true);
+    registerSheetTab({ id: 'codex', label: 'CODEX', mount: () => undefined });
     const intents: HudIntents = {
       command: () => {},
       flow: () => {},
@@ -588,10 +598,10 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     expect(rigEl?.getAttribute('data-rig-active')).toBe('1');
     expect(el.querySelector('[data-testid="rig-viewport-fallback"]')?.hidden).toBe(true);
 
-    // Switching to CHARACTER tab pauses the 3D rig viewport; switching back resumes it
-    el.querySelector('[data-key="inv:tab:character"]')?.click();
+    // Switching to an extension tab pauses the 3D rig viewport; switching back resumes it
+    el.querySelector('[data-key="inv:tab:codex"]')?.click();
     expect(rigEl?.getAttribute('data-rig-active')).toBe('0');
-    el.querySelector('[data-key="inv:tab:gear"]')?.click();
+    el.querySelector('[data-key="inv:tab:character-gear"]')?.click();
     expect(rigEl?.getAttribute('data-rig-active')).toBe('1');
 
     // Closing inventory pauses rigViewport immediately

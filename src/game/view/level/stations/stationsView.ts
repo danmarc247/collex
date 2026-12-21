@@ -8,7 +8,11 @@
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import type { Level, Station } from '../../../../sim/level/schema';
+import {
+  createTerminalHologramMaterial,
+  type TerminalHologramMaterial,
+} from '../../../../engine/materials/terminalHologram';
+import type { Level, Station, StationKind } from '../../../../sim/level/schema';
 import { PartKit } from '../kit/partKit';
 import { resolveTileset } from '../tilesets';
 import {
@@ -86,7 +90,100 @@ export function createStations(level: Level, material: THREE.Material): Stations
   mesh.receiveShadow = true;
 
   let disposed = false;
-  const isHubI = resolveTileset(level).id === 'projection_sanctuary';
+  const tilesetId = resolveTileset(level).id;
+  const isHubI = tilesetId === 'projection_sanctuary';
+  const isHubII = tilesetId === 'hub_foundry';
+
+  if (isHubII) {
+    const FOUNDRY_HOLO_COLORS: Readonly<Record<StationKind, { accent: number; secondary: number }>> = {
+      merchant: { accent: 0xffb347, secondary: 0x18e0d0 },
+      gaffer: { accent: 0xff6a1f, secondary: 0xffb347 },
+      supervisor: { accent: 0x18e0d0, secondary: 0x7a3cff },
+      vending: { accent: 0x18e0d0, secondary: 0xffb347 },
+      proptable: { accent: 0xc8922a, secondary: 0x18e0d0 },
+      dubbing: { accent: 0xd1123f, secondary: 0x18e0d0 },
+      gate: { accent: 0x18e0d0, secondary: 0xffb347 },
+      exit: { accent: 0x18e0d0, secondary: 0xffb347 },
+    };
+
+    const signGeo = new THREE.PlaneGeometry(1.75, 0.72);
+    const projectorGeo = new THREE.CylinderGeometry(0.42, 0.54, 0.46, 12, 1, true);
+    const holoMaterials: TerminalHologramMaterial[] = [];
+    const holoGroups: THREE.Group[] = [];
+    const holoSignMeshes: THREE.Mesh[] = [];
+
+    const uniqueKinds = new Set<StationKind>();
+    for (const s of level.stations) uniqueKinds.add(s.kind);
+    const matByKind = new Map<StationKind, TerminalHologramMaterial>();
+    for (const kind of uniqueKinds) {
+      const pal = FOUNDRY_HOLO_COLORS[kind];
+      const holoMat = createTerminalHologramMaterial({
+        accentHex: pal.accent,
+        secondaryHex: pal.secondary,
+        baseOpacity: 0.84,
+        name: `hub2_terminal_holo_${kind}`,
+      });
+      matByKind.set(kind, holoMat);
+      holoMaterials.push(holoMat);
+    }
+
+    for (let i = 0; i < level.stations.length; i++) {
+      const s = level.stations[i];
+      if (!s) continue;
+      const holoMat = matByKind.get(s.kind);
+      if (!holoMat) continue;
+
+      const stationHoloGroup = new THREE.Group();
+      stationHoloGroup.name = `hub2-station-holo-${s.kind}-${i}`;
+      stationHoloGroup.position.set(s.x, 0, s.z);
+      stationHoloGroup.rotation.y = (s.rot * Math.PI) / 2;
+
+      const signMesh = new THREE.Mesh(signGeo, holoMat.material);
+      signMesh.name = `hub2-holo-sign-${s.kind}`;
+      signMesh.position.set(0, 2.38, s.kind === 'gate' ? 0.35 : -0.35);
+      signMesh.renderOrder = 4;
+
+      const projectorMesh = new THREE.Mesh(projectorGeo, holoMat.material);
+      projectorMesh.name = `hub2-holo-projector-${s.kind}`;
+      projectorMesh.position.set(0, 1.48, 0.15);
+      projectorMesh.renderOrder = 3;
+
+      stationHoloGroup.add(signMesh, projectorMesh);
+      mesh.add(stationHoloGroup);
+      holoGroups.push(stationHoloGroup);
+      holoSignMeshes.push(signMesh);
+    }
+
+    return {
+      mesh,
+      ready: Promise.resolve(),
+      update(time: number) {
+        if (disposed) return;
+        const safeTime = Number.isFinite(time) ? time : 0;
+        for (let i = 0; i < holoMaterials.length; i++) {
+          holoMaterials[i]?.update(safeTime, 1.0);
+        }
+        for (let i = 0; i < holoSignMeshes.length; i++) {
+          const signMesh = holoSignMeshes[i];
+          if (!signMesh) continue;
+          signMesh.position.y = 2.38 + Math.sin(safeTime * 2.1 + i * 0.9) * 0.035;
+        }
+      },
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        for (const g of holoGroups) g.removeFromParent();
+        holoGroups.length = 0;
+        holoSignMeshes.length = 0;
+        for (const hm of holoMaterials) hm.dispose();
+        holoMaterials.length = 0;
+        signGeo.dispose();
+        projectorGeo.dispose();
+        activeFallbackGeo?.dispose();
+      },
+    };
+  }
+
   if (!isHubI) {
     return {
       mesh,

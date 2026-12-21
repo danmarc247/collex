@@ -1,0 +1,236 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { OUT_FILE } from '../../../scripts/story-build.mjs';
+import { formatSpeakerDisplayName } from '../../../src/game/hud/conversation';
+import { createNarrator, selectSector2IntercomKnot } from '../../../src/game/story/narrator';
+import {
+  resolveGreetingKnot,
+  resolveSector2IntercomKnot,
+  SECTOR2_INTERCOM_KNOTS,
+} from '../../../src/game/story/table';
+import { createSim, destroySim } from '../../../src/sim/create';
+import type { StationKind } from '../../../src/sim/level/schema';
+import { ACT2_OPERATOR_BEATS, resolveOperatorInteraction } from '../../../src/sim/npc/hubInteractionRouter';
+import { Clock } from '../../../src/sim/traits';
+import { walk } from './helpers';
+
+const compiledStoryJson = readFileSync(resolve(OUT_FILE), 'utf8');
+
+const OUTPOST2_STATIONS: readonly StationKind[] = [
+  'merchant',
+  'gaffer',
+  'supervisor',
+  'vending',
+  'proptable',
+  'dubbing',
+  'gate',
+];
+
+const OUTPOST04_FORBIDDEN_NAMES = /\b(Maren Solis|Vesper Kroll|Dr\. Solis|Supervisor Kroll)\b/i;
+const FORBIDDEN_CLASS_TERM = /\b(class|classes)\b/i;
+
+describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction sync & save/load)', () => {
+  test('resolveGreetingKnot routes hubDepth === 1 to greet_foundry_* without disturbing Outpost-04 or Outpost III+', () => {
+    for (const station of OUTPOST2_STATIONS) {
+      expect(resolveGreetingKnot(station, 1)).toBe(`greet_foundry_${station}`);
+    }
+    expect(resolveGreetingKnot('gaffer', 0)).toBe('greet_solis');
+    expect(resolveGreetingKnot('supervisor', 0)).toBe('greet_kroll');
+    expect(resolveGreetingKnot('gaffer', 2)).toBe('greet_gaffer');
+    expect(resolveGreetingKnot('supervisor', 2)).toBe('greet_supervisor');
+  });
+
+  test('every greet_foundry_* knot compiles, speaks in Outpost II (hubDepth 1), omits Outpost-04 names & "class"', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
+    try {
+      sim.world.set(Clock, { tick: 900 });
+      const narrator = createNarrator(compiledStoryJson, 7, null);
+      for (const station of OUTPOST2_STATIONS) {
+        const knot = `greet_foundry_${station}`;
+        const walked = walk(knot, {});
+        expect(walked.badLines, `${knot} untagged lines`).toEqual([]);
+        expect(walked.terminals.length, `${knot} terminals`).toBeGreaterThan(0);
+        for (const terminal of walked.terminals) {
+          const joined = terminal.texts.join(' ');
+          expect(joined, `${knot} Outpost-04 leak`).not.toMatch(OUTPOST04_FORBIDDEN_NAMES);
+          expect(joined, `${knot} forbidden class term`).not.toMatch(FORBIDDEN_CLASS_TERM);
+        }
+
+        const lines = narrator.greet(sim, station);
+        expect(lines.length, `${station} Outpost II greeting lines`).toBeGreaterThan(0);
+        const lineText = lines.map((l) => l.line).join(' ');
+        expect(lineText).not.toMatch(OUTPOST04_FORBIDDEN_NAMES);
+        expect(lineText).not.toMatch(FORBIDDEN_CLASS_TERM);
+      }
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('intercom_sector2_* dispatches resolve by zone/boss trigger and fire once in Sector 2 update()', () => {
+    expect(resolveSector2IntercomKnot('sodium_lightbox')).toBe('intercom_sector2_sodium');
+    expect(resolveSector2IntercomKnot('ferrofluid_forge')).toBe('intercom_sector2_ferrofluid');
+    expect(resolveSector2IntercomKnot('amber_dew')).toBe('intercom_sector2_amber');
+    expect(resolveSector2IntercomKnot('cobalt_leviathan')).toBe('intercom_sector2_leviathan');
+    expect(resolveSector2IntercomKnot('unknown_zone')).toBeNull();
+
+    for (const knot of Object.values(SECTOR2_INTERCOM_KNOTS)) {
+      const walked = walk(knot, {});
+      expect(walked.badLines, `${knot} untagged lines`).toEqual([]);
+      expect(walked.terminals.length).toBeGreaterThan(0);
+      for (const t of walked.terminals) {
+        expect(t.texts.join(' ')).not.toMatch(FORBIDDEN_CLASS_TERM);
+      }
+    }
+
+    const sim = createSim({ seed: 11, scene: 'foundry', depth: 0 });
+    try {
+      sim.world.set(Clock, { tick: 120 });
+      const narrator = createNarrator(compiledStoryJson, 11, null);
+
+      expect(
+        selectSector2IntercomKnot(sim, [
+          { type: 'boss', action: 'phase', kind: 'cobalt_leviathan', x: 0, z: 0 },
+        ]),
+      ).toBe('intercom_sector2_leviathan');
+
+      // Flush any due entry broadcast chapter card on initial tick, then dispatch zone hazard intercom
+      narrator.update(sim, []);
+      sim.world.set(Clock, { tick: 130 });
+      const first = narrator.update(sim, [
+        { type: 'hazard', kind: 'ferro_surge', zoneId: 'ferrofluid_forge', x: 0, z: 0 },
+      ]);
+      expect(first.some((l) => l.speaker === 'intercom')).toBe(true);
+
+      // Direct dispatchIntercom works for each Sector 2 trigger
+      const amber = narrator.dispatchIntercom(sim, 'amber_dew');
+      expect(amber.length).toBeGreaterThan(0);
+      expect(amber[0]?.speaker).toBe('intercom');
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('Act II comply/resist choices emit deterministic faction deltas and round-trip across save/load', () => {
+    const simA = createSim({ seed: 23, scene: 'hub', depth: 1 });
+    const simB = createSim({ seed: 23, scene: 'hub', depth: 1 });
+    try {
+      simA.world.set(Clock, { tick: 1200 });
+      simB.world.set(Clock, { tick: 1200 });
+      const narratorA = createNarrator(compiledStoryJson, 23, null);
+      const narratorB = createNarrator(compiledStoryJson, 23, null);
+
+      // Trigger an interactive Act II beat with comply/resist choices (`hub2_supervisor_arrival`)
+      const arrivalBeat = ACT2_OPERATOR_BEATS.find((b) => b.id === 'hub2_supervisor_arrival');
+      expect(arrivalBeat).toBeDefined();
+      if (!arrivalBeat) return;
+
+      narratorA.greet(simA, 'supervisor', arrivalBeat.inkKnot);
+      narratorB.greet(simB, 'supervisor', arrivalBeat.inkKnot);
+
+      const convA = narratorA.conversation();
+      const convB = narratorB.conversation();
+      expect(convA?.choices.length).toBe(3);
+      expect(convB?.choices.length).toBe(3);
+
+      // Choice 0 (`comply` or `resist`) vs Choice 1 updates faction state deterministically
+      narratorA.choose(0);
+      narratorB.choose(0);
+      const deltasA = narratorA.consumeFactionDeltas();
+      const deltasB = narratorB.consumeFactionDeltas();
+      expect(deltasA).toEqual(deltasB);
+      expect(deltasA.complianceDelta + deltasA.frictionDelta).toBeGreaterThan(0);
+      expect(narratorA.factionState().pendingComplianceDelta).toBe(0);
+      expect(narratorA.factionState().pendingFrictionDelta).toBe(0);
+
+      // Finish closing the terminal response page before saving
+      while (narratorA.conversation()) {
+        narratorA.choose(0);
+      }
+      while (narratorB.conversation()) {
+        narratorB.choose(0);
+      }
+
+      // Save and restore narrator state cleanly
+      const saved = narratorA.save();
+      expect(typeof saved).toBe('string');
+      const restored = createNarrator(compiledStoryJson, 23, saved);
+      expect(restored.factionState().compliance).toBe(narratorA.factionState().compliance);
+      expect(restored.factionState().friction).toBe(narratorA.factionState().friction);
+
+      // Exhausted beat does not re-open interactive conversation on restored narrator
+      simA.world.set(Clock, { tick: 1320 });
+      restored.greet(simA, 'supervisor', arrivalBeat.inkKnot);
+      expect(restored.conversation()).toBeNull();
+    } finally {
+      destroySim(simA);
+      destroySim(simB);
+    }
+  });
+
+  test('formatSpeakerDisplayName resolves all Outpost II cast names at hubDepth 1 without Outpost-04 leakage', () => {
+    expect(formatSpeakerDisplayName('merchant', 1)).toBe('PELL HARGREAVE');
+    expect(formatSpeakerDisplayName('gaffer', 1)).toBe('MARGUERITE OKONKWO-BELL');
+    expect(formatSpeakerDisplayName('supervisor', 1)).toBe('PHILIPPA MARROW');
+    expect(formatSpeakerDisplayName('proptable', 1)).toBe('ODALYS FRAME');
+    expect(formatSpeakerDisplayName('dubbing', 1)).toBe('TEDDY VASQUEZ-MOLL');
+    expect(formatSpeakerDisplayName('stash', 1)).toBe('SUNIL ABERNATHY-KOWAL');
+    expect(formatSpeakerDisplayName('gate', 1)).toBe('LUDO FENNIMORE');
+    expect(formatSpeakerDisplayName('stage', 1)).toBeNull();
+  });
+
+  test('narrator.greet falls back to greet_foundry_gaffer when hub2_marguerite_arrival is already exhausted at hubDepth 1', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
+    try {
+      sim.world.set(Clock, { tick: 900 });
+      const narrator = createNarrator(compiledStoryJson, 7, null);
+
+      // Exhaust hub2_marguerite_arrival interactively first
+      narrator.greet(sim, 'gaffer', 'hub2_marguerite_arrival');
+      expect(narrator.conversation()).not.toBeNull();
+      while (narrator.conversation()) {
+        narrator.choose(0);
+      }
+
+      // Calling greet again with the exhausted beat at hubDepth === 1 must fall back to greet_foundry_gaffer (Marguerite)
+      sim.world.set(Clock, { tick: 960 });
+      const fallbackLines = narrator.greet(sim, 'gaffer', 'hub2_marguerite_arrival');
+
+      const parsedRoot = (JSON.parse(compiledStoryJson) as { root: unknown[] }).root;
+      const knotTable = parsedRoot[parsedRoot.length - 1] as Record<string, unknown>;
+      const foundryGafferJson = JSON.stringify(knotTable.greet_foundry_gaffer);
+
+      expect(narrator.conversation()).toBeNull();
+      expect(fallbackLines.length).toBeGreaterThan(0);
+      expect(fallbackLines.some((l) => l.speaker === 'gaffer')).toBe(true);
+      for (const line of fallbackLines) {
+        expect(foundryGafferJson).toContain(line.line);
+      }
+      const text = fallbackLines.map((l) => l.line).join(' ');
+      expect(text).not.toMatch(OUTPOST04_FORBIDDEN_NAMES);
+      expect(text).not.toMatch(FORBIDDEN_CLASS_TERM);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('resolveOperatorInteraction for proptable in post-story Outpost II routes to purelyFunctional foundry_forge without nonexistent knots', () => {
+    const res = resolveOperatorInteraction('proptable', {
+      seenBeatIds: new Set(),
+      clearedZones: new Set(),
+      deaths: 0,
+      hubDepth: 1,
+      finaleBossDefeated: true,
+    });
+    expect(res).toEqual({
+      mode: 'activity',
+      operatorId: 'proptable',
+      activity: 'foundry_forge',
+      allowRevisitDialogue: false,
+      purelyFunctional: true,
+      beatId: null,
+      knot: null,
+    });
+  });
+});

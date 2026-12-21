@@ -1,5 +1,14 @@
 import type { Entity, World } from 'koota';
+import type { Sector2BossArchetypeContract } from '../content/contracts';
 import { linear } from '../curves';
+import {
+  ACT2_AFFIX_DEFS,
+  ACT2_ENEMY_ROSTER,
+  type Act2AffixId,
+  type Act2EnemyKind,
+  applyAct2ShieldAbsorption,
+  isAct2PhaseWindowActive,
+} from '../enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
@@ -32,6 +41,7 @@ import {
   registerAilmentCombatHooks,
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
+import { applyAilmentBuildup } from './ailments';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -48,7 +58,7 @@ import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
-import { spawnDrops } from './loot';
+import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
 import {
   damageProvingTarget,
@@ -71,10 +81,34 @@ export interface EnemyLiveState {
   readonly affixSpeedMult: number;
   readonly affixArmorBonus: number;
   readonly baseHpMult: number;
+  readonly archetypeId?: Act2EnemyKind | Sector2BossArchetypeContract | 'understudy';
+  readonly act2Affixes?: readonly Act2AffixId[];
+  shieldPool?: number;
+  maxShieldPool?: number;
+  shieldRegenDelaySteps?: number;
+  ferroArmor?: number;
+  regenCooldownSteps?: number;
+  arcChainCooldownSteps?: number;
+  slamArmorShredSteps?: number;
 }
 
 const enemyLiveByWorld = new WeakMap<World, Map<Entity, EnemyLiveState>>();
 const enemyBaseHpMultByWorld = new WeakMap<World, Map<Entity, number>>();
+const playerArmorShredByWorld = new WeakMap<World, number>();
+
+export function applyPlayerArmorShred(sim: SimInternal, steps: number): void {
+  const prev = playerArmorShredByWorld.get(sim.world) ?? 0;
+  playerArmorShredByWorld.set(sim.world, Math.max(prev, Math.max(0, Math.floor(steps))));
+}
+
+export function getPlayerArmorShredSteps(world: World): number {
+  return playerArmorShredByWorld.get(world) ?? 0;
+}
+
+export function stepPlayerArmorShred(sim: SimInternal): void {
+  const cur = playerArmorShredByWorld.get(sim.world) ?? 0;
+  if (cur > 0) playerArmorShredByWorld.set(sim.world, cur - 1);
+}
 
 interface ChassisCombatRuntimeState {
   momentumStacks: number;
@@ -268,6 +302,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   let sz = 0;
   let hasScout = false;
   let leadKind: EnemyKind | null = null;
+  let leadEntity: Entity | null = null;
   const fragile = sim.fragileNext;
   for (const e of sim.world.query(Enemy)) {
     const E = must(e.get(Enemy));
@@ -277,6 +312,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     E.stateSteps = 0;
     if (leadKind === null || (leadKind === 'understudy' && E.kind !== 'understudy')) {
       leadKind = E.kind;
+      leadEntity = e;
     }
     if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
     if (fragile) E.fragile = true;
@@ -301,7 +337,16 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   const cz = sz / count;
   emit(sim, { type: 'wake', pack, x: cx, z: cz, count });
   if (leadKind && leadKind !== 'understudy') {
-    emitAudioEvent(sim, { type: 'aggro', kind: leadKind, x: cx, z: cz });
+    const leadMeta = leadEntity !== null ? sim.sector2EntityMeta?.[leadEntity as number] : undefined;
+    const leadLive = leadEntity !== null ? getEnemyLiveState(sim.world, leadEntity) : undefined;
+    const archetype = leadLive?.archetypeId ?? leadMeta?.archetypeId;
+    emitAudioEvent(sim, {
+      type: 'aggro',
+      kind: leadKind,
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: cx,
+      z: cz,
+    });
   }
 
   // Organic pack-to-pack communication: pull 0–2 nearby packs with seeded probability (never cascades past depth 1).
@@ -513,12 +558,20 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   }
 
   const live = getEnemyLiveState(sim.world, e);
+  const s2Meta = sim.sector2EntityMeta?.[e as number];
+  const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   if (E.fragile) amount *= RATING.fragileMult;
   else amount -= S.armor + (live?.affixArmorBonus ?? 0);
   if (live) {
     const playerLevel = Math.max(1, run(sim.world).level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
     amount *= levelMods.damageTakenMult;
+    const regenDelay =
+      ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
+        ? ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.ferroArmorRegenDelaySteps
+        : 90;
+    live.regenCooldownSteps = regenDelay;
+    live.shieldRegenDelaySteps = ACT2_AFFIX_DEFS.shielded.shieldRegenDelaySteps;
   }
   const ailmentVulnMult = enemyIncomingDamageMult(sim, e);
   if (ailmentVulnMult !== 1) amount *= ailmentVulnMult;
@@ -532,7 +585,30 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
   }
 
-  h.hp -= amount;
+  const tick = sim.world.get(Clock)?.tick ?? 0;
+  const hasPhased = Boolean(
+    live?.act2Affixes?.includes('phased') || (s2Meta && live?.affixes.includes('phase_flicker')),
+  );
+  const phasedActive = hasPhased && isAct2PhaseWindowActive(ACT2_AFFIX_DEFS.phased, tick);
+  let shieldAbsorbed = 0;
+  let hpDamage = amount;
+
+  if (live && ((live.shieldPool ?? 0) > 0 || phasedActive)) {
+    const shieldRes = applyAct2ShieldAbsorption({
+      hp: h.hp,
+      shield: live.shieldPool ?? 0,
+      rawDamage: amount,
+      armor: 0,
+      phasedActive,
+      phaseDamageReduction: ACT2_AFFIX_DEFS.phased.phaseDamageReduction,
+    });
+    live.shieldPool = shieldRes.nextShield;
+    shieldAbsorbed = shieldRes.shieldAbsorbed;
+    hpDamage = shieldRes.hpDamage;
+    amount = hpDamage;
+  }
+
+  h.hp -= hpDamage;
   e.set(Health, h);
   const killed = h.hp <= 0;
   if (isPrimaryHit) {
@@ -540,9 +616,42 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   } else if (killed && chassisRuntime.lockedTarget === e) {
     chassisRuntime.lockedTarget = null;
   }
-  emit(sim, { type: 'hit', target: e as number, x: pos.x, z: pos.z, amount, crit, player: false, killed });
+  emit(sim, {
+    type: 'hit',
+    target: e as number,
+    x: pos.x,
+    z: pos.z,
+    amount: hpDamage + shieldAbsorbed,
+    crit,
+    player: false,
+    killed,
+  });
+  if (shieldAbsorbed > 0) {
+    emitAudioEvent(sim, {
+      type: 'affix',
+      affix: 'shielded',
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: pos.x,
+      z: pos.z,
+    });
+  }
+  if (phasedActive) {
+    emitAudioEvent(sim, {
+      type: 'affix',
+      affix: 'phased',
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: pos.x,
+      z: pos.z,
+    });
+  }
   if (!killed && E.kind !== 'understudy') {
-    emitAudioEvent(sim, { type: 'hurt', kind: E.kind, x: pos.x, z: pos.z });
+    emitAudioEvent(sim, {
+      type: 'hurt',
+      kind: E.kind,
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: pos.x,
+      z: pos.z,
+    });
   }
   if (o.leech && sim.player) {
     const leech = sim.p.stats.leechPct ?? 0;
@@ -784,9 +893,15 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     if (curHealth) {
       const phaseShift = onBossDamaged(sim, e, curHealth.hp, curHealth.max);
       if (phaseShift) {
+        const s2BossArchetype = s2Meta?.archetypeId ?? live?.archetypeId;
+        const bossKind =
+          s2BossArchetype && s2BossArchetype !== 'understudy' ? s2BossArchetype : 'ochre_sovereign';
         emitAudioEvent(sim, {
           type: 'phase',
-          kind: 'ochre_sovereign',
+          kind: bossKind,
+          ...(s2BossArchetype && s2BossArchetype !== 'understudy' ? { archetype: bossKind } : {}),
+          phase: phaseShift.toPhase,
+          invulnTicks: phaseShift.invulnTicks,
           x: phaseShift.originX,
           z: phaseShift.originZ,
         });
@@ -913,13 +1028,56 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const E = must(e.get(Enemy));
   const pos = must(e.get(Position));
   const extra = sim.enemyExtra.get(e);
-  emit(sim, { type: 'death', entity: e as number, kind: E.kind, x: pos.x, z: pos.z, elite: E.elite });
   const liveAtDeath = getEnemyLiveState(sim.world, e);
+  const s2Meta = sim.sector2EntityMeta?.[e as number];
+  const archetype = liveAtDeath?.archetypeId ?? s2Meta?.archetypeId;
+  emit(sim, {
+    type: 'death',
+    entity: e as number,
+    kind: E.kind,
+    x: pos.x,
+    z: pos.z,
+    elite: E.elite,
+    ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+  });
   if (E.kind === 'understudy') {
-    emitAudioEvent(sim, { type: 'boss', action: 'death', kind: 'ochre_sovereign', x: pos.x, z: pos.z });
+    const bossKind = archetype && archetype !== 'understudy' ? archetype : 'ochre_sovereign';
+    emitAudioEvent(sim, {
+      type: 'boss',
+      action: 'death',
+      kind: bossKind,
+      ...(archetype && archetype !== 'understudy' ? { archetype: bossKind } : {}),
+      x: pos.x,
+      z: pos.z,
+    });
   }
   if (liveAtDeath?.affixes.includes('volatile_core')) {
     emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
+  }
+  if (liveAtDeath?.act2Affixes?.includes('volatile')) {
+    const volDef = ACT2_AFFIX_DEFS.volatile;
+    emitAudioEvent(sim, {
+      type: 'affix',
+      affix: 'volatile',
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      x: pos.x,
+      z: pos.z,
+    });
+    emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: volDef.deathExplosionRadius });
+    if (sim.player && sim.world.has(sim.player)) {
+      const pp = must(sim.player.get(Position));
+      const pr = sim.player.get(Body)?.radius ?? 0.4;
+      if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= volDef.deathExplosionRadius + pr) {
+        const blastDmg = Math.round(
+          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * volDef.deathExplosionDamageMult,
+        );
+        if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
+          if (volDef.ailment) {
+            applyAilmentBuildup(sim, 'burn', volDef.ailment.hitBuildup, 'volatile');
+          }
+        }
+      }
+    }
   }
   const rng = sim.rng.combat;
   const radius =
@@ -934,51 +1092,62 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
-  const dropCtx = {
-    enemyKind: E.kind,
-    elite: E.elite,
-    level: effectiveEnemyLevel,
-    friction: r.friction,
-    compliance: r.compliance,
-    scripPct: sim.p.stats.scripPct ?? 0,
-    ...(isBoss ? { isBoss: true, boss: true } : {}),
-  };
-  const rolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
-  if (isBoss) {
-    const tierLevel = Math.max(1, r.level);
-    let sawItem = false;
-    for (const roll of rolls) {
-      if (roll.what !== 'item') continue;
-      sawItem = true;
-      const bossTier = rollTier(sim.rng.loot, {
-        level: tierLevel,
+  const rolls = s2Meta
+    ? rollSector2Drops(sim, {
+        meta: s2Meta,
         elite: E.elite,
-        friction: r.friction,
-        boss: true,
-      });
-      const bossItem = generateItem(sim.rng.loot, inv, {
         level: effectiveEnemyLevel,
-        tier: bossTier,
         friction: r.friction,
-      });
-      roll.tier = bossItem.tier;
-      roll.item = bossItem;
-    }
-    if (!sawItem) {
-      const bossTier = rollTier(sim.rng.loot, {
-        level: tierLevel,
-        elite: E.elite,
-        friction: r.friction,
-        boss: true,
-      });
-      const bossItem = generateItem(sim.rng.loot, inv, {
-        level: effectiveEnemyLevel,
-        tier: bossTier,
-        friction: r.friction,
-      });
-      rolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
-    }
-  }
+        scripPct: sim.p.stats.scripPct ?? 0,
+      })
+    : (() => {
+        const dropCtx = {
+          enemyKind: E.kind,
+          elite: E.elite,
+          level: effectiveEnemyLevel,
+          friction: r.friction,
+          compliance: r.compliance,
+          scripPct: sim.p.stats.scripPct ?? 0,
+          ...(isBoss ? { isBoss: true, boss: true } : {}),
+        };
+        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
+        if (isBoss) {
+          const tierLevel = Math.max(1, r.level);
+          let sawItem = false;
+          for (const roll of baseRolls) {
+            if (roll.what !== 'item') continue;
+            sawItem = true;
+            const bossTier = rollTier(sim.rng.loot, {
+              level: tierLevel,
+              elite: E.elite,
+              friction: r.friction,
+              boss: true,
+            });
+            const bossItem = generateItem(sim.rng.loot, inv, {
+              level: effectiveEnemyLevel,
+              tier: bossTier,
+              friction: r.friction,
+            });
+            roll.tier = bossItem.tier;
+            roll.item = bossItem;
+          }
+          if (!sawItem) {
+            const bossTier = rollTier(sim.rng.loot, {
+              level: tierLevel,
+              elite: E.elite,
+              friction: r.friction,
+              boss: true,
+            });
+            const bossItem = generateItem(sim.rng.loot, inv, {
+              level: effectiveEnemyLevel,
+              tier: bossTier,
+              friction: r.friction,
+            });
+            baseRolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
+          }
+        }
+        return baseRolls;
+      })();
   spawnDrops(sim, pos.x, pos.z, rolls);
   if (live) {
     const playerLevel = Math.max(1, r.level);
@@ -1079,7 +1248,9 @@ export function hurtPlayer(
   const pos = must(pe.get(Position));
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
-  const armor = Math.max(0, (sim.p.stats.armor ?? 0) + (onPaint ? paintArmor : 0));
+  const rawArmor = Math.max(0, (sim.p.stats.armor ?? 0) + (onPaint ? paintArmor : 0));
+  const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
+  const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
     rawDamage: raw,
     hp: h.hp,
@@ -1111,16 +1282,54 @@ export function hurtPlayer(
   });
   if (source && sim.world.has(source) && source.has(Enemy)) {
     const SE = must(source.get(Enemy));
+    const sourceLive = getEnemyLiveState(sim.world, source);
+    const s2Meta = sim.sector2EntityMeta?.[source as number];
+    const archetype = sourceLive?.archetypeId ?? s2Meta?.archetypeId;
+    const isS2Boss = SE.kind === 'understudy' && archetype && archetype !== 'understudy';
     emitAudioEvent(sim, {
       type: 'attack',
-      kind: SE.kind === 'understudy' ? 'ochre_sovereign' : SE.kind,
+      kind: SE.kind === 'understudy' ? (isS2Boss ? archetype : 'ochre_sovereign') : SE.kind,
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
       x: fromX,
       z: fromZ,
     });
-    const sourceLive = getEnemyLiveState(sim.world, source);
-    const primaryAffix = sourceLive?.affixes[0];
-    if (primaryAffix) {
-      emitAudioEvent(sim, { type: 'affix', affix: primaryAffix, x: fromX, z: fromZ });
+    const act2Affixes = sourceLive?.act2Affixes ?? [];
+    if (act2Affixes.length > 0) {
+      const primaryAct2 = act2Affixes[0];
+      if (primaryAct2) {
+        emitAudioEvent(sim, {
+          type: 'affix',
+          affix: primaryAct2,
+          ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+          x: fromX,
+          z: fromZ,
+        });
+      }
+      if (act2Affixes.includes('vampiric') && amount > 0) {
+        const sh = source.get(Health);
+        if (sh && sh.hp > 0 && sh.hp < sh.max) {
+          const heal = Math.max(1, Math.round(amount * ACT2_AFFIX_DEFS.vampiric.leechRatio));
+          source.set(Health, { hp: Math.min(sh.max, sh.hp + heal), max: sh.max });
+          emitAudioEvent(sim, {
+            type: 'affix',
+            affix: 'vampiric',
+            ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+            x: fromX,
+            z: fromZ,
+          });
+        }
+      }
+      for (const id of act2Affixes) {
+        const ail = ACT2_AFFIX_DEFS[id].ailment;
+        if (!ail) continue;
+        const ailKind = ail.kind === 'thermal_burn' ? 'burn' : ail.kind === 'arc_shock' ? 'shock' : 'poison';
+        applyAilmentBuildup(sim, ailKind, ail.hitBuildup, id);
+      }
+    } else {
+      const primaryAffix = sourceLive?.affixes[0];
+      if (primaryAffix) {
+        emitAudioEvent(sim, { type: 'affix', affix: primaryAffix, x: fromX, z: fromZ });
+      }
     }
   }
   if (knockback > 0 && !killed && amount > 0) {

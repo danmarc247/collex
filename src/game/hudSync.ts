@@ -9,7 +9,12 @@ import {
   type Sector1BossPhase,
   type Sector1BossStatus,
 } from '../sim/ai/bossChoreography';
-import { ensureDefaultSectorsRegistered, getSectorModule } from '../sim/content/registry';
+import type {
+  Outpost2ServiceHudStateContract,
+  Sector2HazardHudStateContract,
+  Sector2ProgressionOps,
+} from '../sim/content/contracts';
+import { ensureDefaultSectorsRegistered, getSectorModule, getSectorOps } from '../sim/content/registry';
 import { createEmptyLoadouts, type LoadoutPreset } from '../sim/economy/loadouts';
 import { createEmptyStash, type StashState } from '../sim/economy/stash';
 import type { SimEvent } from '../sim/events';
@@ -137,10 +142,34 @@ const PROMPT_OBJS: Record<StationKind, { station: StationKind; text: string }> =
   gate: { station: 'gate', text: 'F  Open the gate schedule' },
   exit: { station: 'exit', text: 'F  Leave the sector' },
 };
+const PROMPT_OBJS_OUTPOST2: Record<StationKind, { station: StationKind; text: string }> = {
+  merchant: { station: 'merchant', text: `F  Talk to ${stationName('merchant', 1)}` },
+  gaffer: { station: 'gaffer', text: `F  Talk to ${stationName('gaffer', 1)}` },
+  supervisor: { station: 'supervisor', text: `F  Approach ${stationName('supervisor', 1)}` },
+  vending: { station: 'vending', text: `F  Use ${stationName('vending', 1)}` },
+  proptable: { station: 'proptable', text: `F  Use ${stationName('proptable', 1)}` },
+  dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing', 1)}` },
+  gate: { station: 'gate', text: `F  Talk to ${stationName('gate', 1)}` },
+  exit: { station: 'exit', text: 'F  Leave the sector' },
+};
 const EXIT_LOCKED_PROMPT: { station: StationKind; text: string } = {
   station: 'exit',
   text: 'Exit sealed. The scene is not finished.',
 };
+
+const SECTOR2_BOSS_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  cobalt_leviathan: 'COBALT LEVIATHAN',
+  monolith_arbiter: 'MONOLITH ARBITER',
+  copper_oxide_king: 'COPPER-OXIDE PRIME',
+  copper_oxide_prime: 'COPPER-OXIDE PRIME',
+  amber_hydra: 'AMBER MANIFOLD',
+  amber_manifold: 'AMBER MANIFOLD',
+});
+
+function resolveBossDisplayName(archetypeId: string | undefined, fallback: string): string {
+  if (!archetypeId || archetypeId === 'understudy') return fallback;
+  return SECTOR2_BOSS_NAMES[archetypeId] ?? fallback;
+}
 
 interface LiveFloat extends FloatText {
   wx: number;
@@ -155,10 +184,14 @@ export interface OutpostHudTarget {
     state: HubBountiesState | null | undefined,
     dossier?: Sector1ThreatDossier | null,
     wings?: readonly Sector1DeploymentOption[] | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth?: number,
   ): void;
   updateTelemetryWall(
     wall: HubTelemetryWall | null | undefined,
     debriefs?: DebriefBeaconsSnapshot | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth?: number,
   ): void;
 }
 
@@ -276,6 +309,12 @@ function computeBountiesDirtyKey(sim: Sim): string {
   const clock = sim.world.get(Clock);
   ensureDefaultSectorsRegistered();
   const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
+  const zone2Sig = getSectorModule('sector2')?.getHudSummary(sim).clearanceKey ?? '';
+  const out2 =
+    (run?.depth ?? 0) === 1
+      ? getSectorOps<Sector2ProgressionOps>('sector2')?.getOutpost2HubHudState(sim)
+      : null;
+  const out2Sig = out2 ? `${out2.restockTier}:${out2.standingPoints}:${out2.capstoneDefeated ? 1 : 0}` : '';
   const explicit = simOut.hubBounties ?? simOut.bounties;
   const explicitSig = explicit
     ? `${explicit.seed}:${explicit.runCount}:${explicit.highestUnlockedWing}:${explicit.selectedDeployWing}:${explicit.bounties.map((b) => `${b.id}:${b.progress}:${b.status}`).join(',')}`
@@ -283,12 +322,15 @@ function computeBountiesDirtyKey(sim: Sim): string {
 
   return [
     clock?.seed ?? 7,
+    run?.depth ?? 0,
     run?.level ?? 1,
     run?.sectorsCleared ?? 0,
     run?.bestDepth ?? 0,
     run?.deaths ?? 0,
     run?.friction ?? 0,
     zoneSig,
+    zone2Sig,
+    out2Sig,
     explicitSig,
   ].join('#');
 }
@@ -301,6 +343,12 @@ function computeTelemetryDirtyKey(
   const run = sim.world.get(Run);
   ensureDefaultSectorsRegistered();
   const zoneSig = getSectorModule('sector1')?.getHudSummary(sim).clearanceKey ?? '';
+  const zone2Sig = getSectorModule('sector2')?.getHudSummary(sim).clearanceKey ?? '';
+  const out2 =
+    (run?.depth ?? 0) === 1
+      ? getSectorOps<Sector2ProgressionOps>('sector2')?.getOutpost2HubHudState(sim)
+      : null;
+  const out2Sig = out2 ? `${out2.restockTier}:${out2.standingPoints}:${out2.capstoneDefeated ? 1 : 0}` : '';
   const explicitWall = simOut.telemetryWall ?? simOut.hubLoop?.telemetryWall;
   const wallSig = explicitWall
     ? `${explicitWall.wingsCleared}:${explicitWall.zonesCleared ?? ''}:${explicitWall.raresNeutralized}:${explicitWall.bossDefeated ? 1 : 0}:${explicitWall.fastestExtractionTicks ?? 'null'}:${(explicitWall.clearedZoneIds ?? []).join(',')}`
@@ -318,11 +366,14 @@ function computeTelemetryDirtyKey(
   const seenSig = toSeenBeatList(simOut.seenBeatIds, seenBeatIds).sort().join(',');
 
   return [
+    run?.depth ?? 0,
     run?.sectorsCleared ?? 0,
     run?.deaths ?? 0,
     simOut.raresNeutralized ?? 0,
     simOut.fastestExtractionTicks ?? 'null',
     zoneSig,
+    zone2Sig,
+    out2Sig,
     wallSig,
     debriefSig,
     seenSig,
@@ -416,6 +467,9 @@ export function createHudSync(
   let lastBossPhase: Sector1BossPhase = 0;
   let lastBossStatus: Sector1BossStatus = 'dormant';
   let lastBossEnraged = false;
+  let lastBossArchetypeId = '';
+  let cachedSector2: Sector2HazardHudStateContract | null = null;
+  let cachedOutpost2: Outpost2ServiceHudStateContract | null = null;
   let cachedClearance: SectorClearanceHudInput | null = null;
   let levelInitialHostiles = 0;
   let lastClearanceScene: SceneId | null = null;
@@ -640,6 +694,9 @@ export function createHudSync(
       lastBossPhase = 0;
       lastBossStatus = 'dormant';
       lastBossEnraged = false;
+      lastBossArchetypeId = '';
+      cachedSector2 = null;
+      cachedOutpost2 = null;
       cachedClearance = null;
       levelInitialHostiles = 0;
       lastClearanceScene = null;
@@ -782,6 +839,7 @@ export function createHudSync(
       let activeBossStaggered = false;
       let activeBossStateSteps = 0;
       let activeBossState = 'idle';
+      let activeBossArchetypeId: string | undefined;
 
       enemyBars.length = 0;
       const r2 = HUD_SYNC.minimapRange ** 2;
@@ -806,6 +864,7 @@ export function createHudSync(
           stragglerCount++;
         }
         const boss = E.kind === 'understudy' || Boolean((E as { boss?: boolean }).boss);
+        const live = getEnemyLiveState(world, e);
         if (boss && activeBossId === -1 && (E.awake || h.hp < h.max)) {
           activeBossId = e as number;
           activeBossHp = Math.max(0, h.hp);
@@ -816,6 +875,7 @@ export function createHudSync(
             : Math.max(0, Math.min(SECTOR1_BOSS_STAGGER_MAX, Math.round(E.stagger)));
           activeBossStateSteps = E.stateSteps;
           activeBossState = E.state;
+          activeBossArchetypeId = live?.archetypeId;
         }
         if (scanMinimap && (E.elite || boss)) {
           pushLiving(e as number, p.x, p.z, boss ? 'boss' : 'elite');
@@ -833,7 +893,6 @@ export function createHudSync(
         if (shouldProjectBoss || shouldProjectEnemy) {
           const s = project(rig, p.x, boss ? 3.5 : E.elite ? 2.4 : 2.05, p.z, vp);
           if (s.ok || shouldProjectBoss) {
-            const live = getEnemyLiveState(world, e);
             const rawLevel = live?.spawnLevel ?? (E.level > 0 ? E.level : run.level);
             const spawnLevel =
               typeof rawLevel === 'number' && Number.isFinite(rawLevel) && rawLevel > 0
@@ -854,6 +913,10 @@ export function createHudSync(
                 Math.min(100, Math.round((1 - Math.min(cd, maxCooldown) / maxCooldown) * 100)),
               );
             }
+            const baseLabel =
+              live?.archetypeId && live.archetypeId !== 'understudy'
+                ? live.archetypeId.replaceAll('_', ' ').toUpperCase()
+                : E.kind.toUpperCase();
             pushEnemyBar(
               e as number,
               s.x,
@@ -861,7 +924,11 @@ export function createHudSync(
               pct,
               E.elite,
               boss,
-              boss ? 'THE UNDERSTUDY' : E.elite ? `ELITE ${E.kind.toUpperCase()}` : E.kind.toUpperCase(),
+              boss
+                ? resolveBossDisplayName(live?.archetypeId, 'THE UNDERSTUDY')
+                : E.elite
+                  ? `ELITE ${baseLabel}`
+                  : baseLabel,
               spawnLevel,
               Math.sqrt(d2),
               hasEnergy,
@@ -908,14 +975,15 @@ export function createHudSync(
       }
 
       const near = run.nearStation;
+      const promptTable = run.scene === 'hub' && run.depth === 1 ? PROMPT_OBJS_OUTPOST2 : PROMPT_OBJS;
       const prompt =
         near === ''
           ? null
           : near === 'exit'
             ? run.exitOpen
-              ? PROMPT_OBJS.exit
+              ? promptTable.exit
               : EXIT_LOCKED_PROMPT
-            : PROMPT_OBJS[near];
+            : promptTable[near];
 
       const inPrologueZone0 = Boolean(sim.prologue && !sim.prologue.prologueCompleted && run.scene !== 'hub');
       const place = inPrologueZone0 ? 'ZONE 0 // PROLOGUE CORRIDOR' : placeName(run.scene, run.depth);
@@ -1071,11 +1139,13 @@ export function createHudSync(
           lastBossPhase = 0;
           lastBossStatus = 'dormant';
           lastBossEnraged = false;
+          lastBossArchetypeId = '';
         }
       } else {
         const phase = resolveSector1BossPhase(activeBossHp, activeBossMaxHp);
         const status = mapEnemyBossStatus(activeBossState, activeBossStaggered);
         const enraged = phase === 3;
+        const archetypeKey = activeBossArchetypeId ?? '';
         if (
           !cachedBoss ||
           lastBossEntityId !== activeBossId ||
@@ -1085,7 +1155,8 @@ export function createHudSync(
           lastBossStaggered !== activeBossStaggered ||
           lastBossPhase !== phase ||
           lastBossStatus !== status ||
-          lastBossEnraged !== enraged
+          lastBossEnraged !== enraged ||
+          lastBossArchetypeId !== archetypeKey
         ) {
           lastBossEntityId = activeBossId;
           lastBossHp = activeBossHp;
@@ -1095,9 +1166,15 @@ export function createHudSync(
           lastBossPhase = phase;
           lastBossStatus = status;
           lastBossEnraged = enraged;
+          lastBossArchetypeId = archetypeKey;
+          const bossId =
+            activeBossArchetypeId && activeBossArchetypeId !== 'understudy'
+              ? activeBossArchetypeId
+              : SECTOR1_BOSS_ID;
+          const bossName = resolveBossDisplayName(activeBossArchetypeId, SECTOR1_BOSS_NAME);
           cachedBoss = {
-            id: SECTOR1_BOSS_ID,
-            name: SECTOR1_BOSS_NAME,
+            id: bossId as typeof SECTOR1_BOSS_ID,
+            name: bossName as typeof SECTOR1_BOSS_NAME,
             active: true,
             defeated: false,
             gateLocked: true,
@@ -1202,7 +1279,13 @@ export function createHudSync(
             if (nextKey !== lastBountyKey) {
               lastBountyKey = nextKey;
               const snap = buildHubBountiesSnapshot(sim);
-              activeOutpostHud.updateBounties(snap.state, snap.dossier, snap.wings);
+              activeOutpostHud.updateBounties(
+                snap.state,
+                snap.dossier,
+                snap.wings,
+                snap.outpost2,
+                snap.hubDepth,
+              );
             }
           }
           if (openPanel === undefined || openPanel === 'telemetry') {
@@ -1210,7 +1293,7 @@ export function createHudSync(
             if (nextKey !== lastTelemetryKey) {
               lastTelemetryKey = nextKey;
               const snap = buildTelemetryWallSnapshot(sim, optionSeenBeatIds);
-              activeOutpostHud.updateTelemetryWall(snap.wall, snap.debriefs);
+              activeOutpostHud.updateTelemetryWall(snap.wall, snap.debriefs, snap.outpost2, snap.hubDepth);
             }
           }
         }
@@ -1320,6 +1403,63 @@ export function createHudSync(
       patchObj.skills = cachedSkills;
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;
+      const rawSector2 =
+        run.scene === 'foundry' || (run.scene === 'hub' && run.depth === 1)
+          ? (getSectorOps<Sector2ProgressionOps>('sector2')?.getAct2HazardHudState(sim) ?? null)
+          : null;
+      if (rawSector2 === null) {
+        cachedSector2 = null;
+      } else if (
+        !cachedSector2 ||
+        cachedSector2.zoneId !== rawSector2.zoneId ||
+        cachedSector2.thermalMeter !== rawSector2.thermalMeter ||
+        cachedSector2.overheated !== rawSector2.overheated ||
+        cachedSector2.heatShieldTier !== rawSector2.heatShieldTier ||
+        cachedSector2.heatShieldCharge !== rawSector2.heatShieldCharge ||
+        cachedSector2.heatShieldMaxCharge !== rawSector2.heatShieldMaxCharge ||
+        cachedSector2.heatShieldRemainingTicks !== rawSector2.heatShieldRemainingTicks ||
+        cachedSector2.ferrofluidSurgePhase !== rawSector2.ferrofluidSurgePhase ||
+        cachedSector2.ferrofluidSurgeLevel !== rawSector2.ferrofluidSurgeLevel ||
+        cachedSector2.speedMultiplier !== rawSector2.speedMultiplier ||
+        cachedSector2.inLandmarkShield !== rawSector2.inLandmarkShield ||
+        cachedSector2.landmarkShieldPct !== rawSector2.landmarkShieldPct ||
+        cachedSector2.resonanceIntensity !== rawSector2.resonanceIntensity
+      ) {
+        cachedSector2 = rawSector2;
+      }
+
+      const rawOutpost2 =
+        run.scene === 'hub' && run.depth === 1
+          ? (getSectorOps<Sector2ProgressionOps>('sector2')?.getOutpost2HubHudState(sim) ?? null)
+          : null;
+      if (rawOutpost2 === null) {
+        cachedOutpost2 = null;
+      } else if (
+        !cachedOutpost2 ||
+        cachedOutpost2.unlocked !== rawOutpost2.unlocked ||
+        cachedOutpost2.restockTier !== rawOutpost2.restockTier ||
+        cachedOutpost2.restockCostScrip !== rawOutpost2.restockCostScrip ||
+        cachedOutpost2.repairCostScrip !== rawOutpost2.repairCostScrip ||
+        cachedOutpost2.standingPoints !== rawOutpost2.standingPoints ||
+        cachedOutpost2.standingTier !== rawOutpost2.standingTier ||
+        cachedOutpost2.maxCalibrationPip !== rawOutpost2.maxCalibrationPip ||
+        cachedOutpost2.capstoneDefeated !== rawOutpost2.capstoneDefeated ||
+        cachedOutpost2.restockCycle !== rawOutpost2.restockCycle ||
+        cachedOutpost2.zoneClearances.sodium_lightbox !== rawOutpost2.zoneClearances.sodium_lightbox ||
+        cachedOutpost2.zoneClearances.ferrofluid_forge !== rawOutpost2.zoneClearances.ferrofluid_forge ||
+        cachedOutpost2.zoneClearances.amber_dew !== rawOutpost2.zoneClearances.amber_dew ||
+        cachedOutpost2.unlockedConsumableIds.length !== rawOutpost2.unlockedConsumableIds.length ||
+        Object.keys(cachedOutpost2.consumableInventory).length !==
+          Object.keys(rawOutpost2.consumableInventory).length ||
+        Object.entries(rawOutpost2.consumableInventory).some(
+          ([k, v]) => cachedOutpost2?.consumableInventory[k] !== v,
+        )
+      ) {
+        cachedOutpost2 = rawOutpost2;
+      }
+
+      patchObj.sector2 = cachedSector2;
+      patchObj.outpost2 = cachedOutpost2;
       patchObj.proving = cachedProving;
       const pr = sim.prologue;
       patchObj.prologue =

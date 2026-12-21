@@ -1,4 +1,5 @@
 import type { Entity, World } from 'koota';
+import { isPointInBossAttack } from '../ai/bossChoreography';
 import {
   ENEMY_INERTIA_PROFILES,
   type EnemyInertiaProfile,
@@ -18,6 +19,13 @@ import {
   stepSmallCorridor,
   type Vec2XZ,
 } from '../ai/enemyRoaming';
+import {
+  ACT2_AFFIX_DEFS,
+  ACT2_ENEMY_ROSTER,
+  type Act2AffixId,
+  type Act2EnemyKind,
+  isAct2PhaseWindowActive,
+} from '../enemies/act2FoundryRoster';
 import { Paint } from '../events';
 import { type EnemyKind, type Room, Surface } from '../level/schema';
 import { cellAt, lineOfSight } from '../nav';
@@ -36,16 +44,25 @@ import {
 } from '../traits';
 import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
+import {
+  drainPendingBossAddSpawns,
+  drainPendingBossAttackEffects,
+  isBossInvulnerable,
+  registerLiveBoss,
+} from './bossChoreography';
 import { moveCircle } from './collide';
 import {
+  applyPlayerArmorShred,
   type EnemyLiveState,
   enemyDamage,
   enemyMaxHp,
   getEnemyBaseHpMult,
   getEnemyLiveState,
   hurtPlayer,
+  levelMult,
   setEnemyLiveState,
   spawnEnemy,
+  stepPlayerArmorShred,
   wakePack,
 } from './combat';
 
@@ -60,6 +77,7 @@ import {
   ENEMY_AFFIX_POOL,
   type EnemyAffixCategory,
   type EnemyAffixId,
+  resolveAct2AffixesFromCampaign,
 } from './enemyAffixes';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
@@ -146,6 +164,184 @@ function computeAffixAggregate(affixes: readonly EnemyAffixId[]): {
   return { hpMult, damageMult, speedMult, armorBonus };
 }
 
+const smelterHeatByWorld = new WeakMap<World, Map<Entity, number>>();
+
+function getSmelterHeatMap(world: World): Map<Entity, number> {
+  let map = smelterHeatByWorld.get(world);
+  if (!map) {
+    map = new Map<Entity, number>();
+    smelterHeatByWorld.set(world, map);
+  }
+  return map;
+}
+
+function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKind {
+  return (
+    value === 'foundry_smelter' ||
+    value === 'ferrofluid_hound' ||
+    value === 'sodium_arc_drone' ||
+    value === 'slag_brute'
+  );
+}
+
+function resolveEffectiveEnemyStats(
+  E: { kind: EnemyKind },
+  live: EnemyLiveState | undefined,
+  s2MetaArchetype?: string,
+): EnemyStats {
+  const arch = live?.archetypeId ?? s2MetaArchetype;
+  if (!isAct2EnemyKind(arch)) {
+    return ENEMY_STATS[E.kind];
+  }
+  const base = ENEMY_STATS[E.kind];
+  const def = ACT2_ENEMY_ROSTER[arch];
+  switch (arch) {
+    case 'foundry_smelter':
+      return {
+        ...base,
+        hp: def.hp,
+        damage: def.damage,
+        armor: def.armor,
+        speed: def.speed,
+        radius: def.radius,
+        engage: def.attackRange,
+        shape: 'canister',
+        windup: def.telegraphSteps,
+        active: 1,
+        recover: 30,
+        cooldown: def.attackCooldown,
+        reach: def.attackRange,
+        knockback: def.knockback,
+        flying: def.flying,
+        keepMin: def.keepMin,
+        keepMax: def.keepMax,
+      };
+    case 'ferrofluid_hound':
+      return {
+        ...base,
+        hp: def.hp,
+        damage: def.damage,
+        armor: def.armor,
+        speed: def.speed,
+        radius: def.radius,
+        engage: def.attackRange,
+        shape: 'lunge',
+        windup: def.telegraphSteps,
+        active: def.mechanic.kind === 'ferrofluid_lunge' ? def.mechanic.lungeSteps : base.active,
+        recover: 24,
+        cooldown: def.attackCooldown,
+        reach: def.attackRange,
+        knockback: def.knockback,
+        flying: def.flying,
+        keepMin: 0,
+        keepMax: 0,
+      };
+    case 'sodium_arc_drone':
+      return {
+        ...base,
+        hp: def.hp,
+        damage: def.damage,
+        armor: def.armor,
+        speed: def.speed,
+        radius: def.radius,
+        engage: def.attackRange,
+        shape: 'zap',
+        windup: def.telegraphSteps,
+        active: 1,
+        recover: 20,
+        cooldown: def.attackCooldown,
+        reach: def.attackRange,
+        knockback: def.knockback,
+        flying: def.flying,
+        keepMin: def.keepMin,
+        keepMax: def.keepMax,
+      };
+    case 'slag_brute':
+      return {
+        ...base,
+        hp: def.hp,
+        damage: def.damage,
+        armor: def.armor,
+        speed: def.speed,
+        radius: def.radius,
+        engage: def.attackRange,
+        shape: 'slam',
+        windup: def.telegraphSteps,
+        active: 3,
+        recover: 30,
+        cooldown: def.attackCooldown,
+        reach: def.mechanic.kind === 'slag_slam' ? def.mechanic.slamRadius : base.reach,
+        knockback: def.knockback,
+        flying: def.flying,
+        keepMin: 0,
+        keepMax: 0,
+      };
+  }
+}
+
+function computeAct2AffixAggregate(affixes: readonly Act2AffixId[]): {
+  hpMult: number;
+  damageMult: number;
+  speedMult: number;
+  armorBonus: number;
+} {
+  let hpMult = 1;
+  let damageMult = 1;
+  let speedMult = 1;
+  let armorBonus = 0;
+  for (let i = 0; i < affixes.length; i++) {
+    const id = affixes[i];
+    if (!id) continue;
+    const def = ACT2_AFFIX_DEFS[id];
+    if (i === 0) hpMult *= def.hpMult;
+    damageMult *= i === 0 ? def.damageMult : 1.1;
+    speedMult *= def.speedMult;
+    armorBonus += def.armorBonus;
+  }
+  return { hpMult, damageMult, speedMult, armorBonus };
+}
+
+function syncSector2LiveMeta(sim: SimInternal, e: Entity, live: EnemyLiveState): EnemyLiveState {
+  const s2Meta = sim.sector2EntityMeta?.[e as number];
+  if (!s2Meta || live.archetypeId === s2Meta.archetypeId) {
+    return live;
+  }
+  const act2Affixes = s2Meta.isBoss
+    ? ([] as Act2AffixId[])
+    : s2Meta.act2Affixes.length > 0
+      ? ([...s2Meta.act2Affixes] as Act2AffixId[])
+      : resolveAct2AffixesFromCampaign(live.affixes);
+  const h = e.get(Health);
+  const maxHp = h?.max ?? 100;
+  const hasShielded = act2Affixes.includes('shielded');
+  const maxShieldPool = hasShielded ? Math.round(maxHp * ACT2_AFFIX_DEFS.shielded.shieldRatio) : 0;
+  const ferroArmor =
+    s2Meta.archetypeId === 'ferrofluid_hound' &&
+    ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
+      ? ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.ferroArmorMax
+      : 0;
+  const next: EnemyLiveState = {
+    ...live,
+    archetypeId: s2Meta.archetypeId,
+    act2Affixes,
+    shieldPool: live.shieldPool ?? maxShieldPool,
+    maxShieldPool: live.maxShieldPool ?? maxShieldPool,
+    shieldRegenDelaySteps: live.shieldRegenDelaySteps ?? 0,
+    ferroArmor: live.ferroArmor ?? ferroArmor,
+    regenCooldownSteps: live.regenCooldownSteps ?? 0,
+    arcChainCooldownSteps: live.arcChainCooldownSteps ?? 0,
+  };
+  setEnemyLiveState(sim.world, e, next);
+  if (s2Meta.isBoss) {
+    registerLiveBoss(sim, e, {
+      zoneId: s2Meta.zoneId,
+      bossArchetype: s2Meta.archetypeId,
+      isCapstone: s2Meta.isCapstone,
+    });
+  }
+  return next;
+}
+
 /**
  * Assigns frozen spawn levels (`-2..+2` non-boss, `playerLevel + 3` boss) and rolls campaign
  * 12-affix progression with spatial anti-clumping for all uninitialized enemies in `sim.world`.
@@ -167,9 +363,12 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
         if (E.kind !== 'understudy') continue;
       }
       uninitialized.push(e);
-    } else if (live.affixes.length > 0) {
-      const p = must(e.get(Position));
-      existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
+    } else {
+      syncSector2LiveMeta(sim, e, live);
+      if (live.affixes.length > 0) {
+        const p = must(e.get(Position));
+        existingAffixed.push({ x: p.x, z: p.z, category: live.category, clusterCount: 1 });
+      }
     }
   }
   if (uninitialized.length === 0) return;
@@ -203,108 +402,154 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     role: EnemyLevelRole;
     category: EnemyAffixCategory;
     spawnLevel: number;
+    s2Meta:
+      | ReturnType<NonNullable<SimInternal['sector2EntityMeta']>[number] extends infer T ? () => T : never>
+      | undefined;
   }[] = [];
   const affixInputs: CampaignAffixSpawnInput[] = [];
 
   for (const e of uninitialized) {
     const E = must(e.get(Enemy));
     const pos = must(e.get(Position));
+    const s2Meta = sim.sector2EntityMeta?.[e as number];
     const { role, category } = enemyRoleAndCategory(E.kind, E.elite);
     const enemyKey = (e as number) & ID_MASK;
-    const levelRoll = rollEnemySpawnLevel({
-      seed,
-      zoneId,
-      floorIndex,
-      enemyId: enemyKey,
-      characterLevel: playerLevel,
-      role,
-    });
+    const shouldUseS2Level =
+      s2Meta !== undefined &&
+      (E.kind === 'understudy'
+        ? s2Meta.isBoss && s2Meta.spawnLevel >= playerLevel + 3
+        : playerLevel <= s2Meta.spawnLevel + 2);
+    const spawnLevel = shouldUseS2Level
+      ? s2Meta.spawnLevel
+      : rollEnemySpawnLevel({
+          seed,
+          zoneId,
+          floorIndex,
+          enemyId: enemyKey,
+          characterLevel: playerLevel,
+          role,
+        }).level;
     pendingMeta.push({
       entity: e,
       E,
       pos,
       role,
       category,
-      spawnLevel: levelRoll.level,
+      spawnLevel,
+      s2Meta,
     });
-    affixInputs.push({
-      id: enemyKey,
-      x: pos.x,
-      z: pos.z,
-      category,
-      unitLevel: levelRoll.level,
-    });
+    if (!s2Meta) {
+      affixInputs.push({
+        id: enemyKey,
+        x: pos.x,
+        z: pos.z,
+        category,
+        unitLevel: spawnLevel,
+      });
+    }
   }
 
-  const affixAssignments = assignCampaignAffixesWithAntiClumping(affixInputs, seed);
+  const affixAssignments =
+    affixInputs.length > 0 ? assignCampaignAffixesWithAntiClumping(affixInputs, seed) : [];
+  let affixCursor = 0;
 
   for (let i = 0; i < pendingMeta.length; i++) {
     const meta = pendingMeta[i];
-    const assigned = affixAssignments[i];
-    if (!meta || !assigned) continue;
+    if (!meta) continue;
 
-    let affixes = assigned.affixes;
-    let strippedByAntiClump = assigned.strippedByAntiClump;
+    let affixes: readonly EnemyAffixId[] = [];
+    let act2Affixes: Act2AffixId[] = [];
+    let strippedByAntiClump = false;
+    let useAct2Multipliers = false;
 
-    // Enforce anti-clumping against any pre-existing affixed enemies (e.g. boss summons).
-    if (affixes.length > 0 && existingAffixed.length > 0) {
-      let blocked = false;
-      const nearby: typeof existingAffixed = [];
-      for (const existing of existingAffixed) {
-        const dx = meta.pos.x - existing.x;
-        const dz = meta.pos.z - existing.z;
-        const d2 = dx * dx + dz * dz;
-        if (meta.category === 'common' && existing.category === 'common' && d2 < minSepSq) {
-          blocked = true;
-          break;
-        }
-        if (d2 <= clusterRadiusSq) {
-          if (existing.clusterCount >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
+    if (meta.s2Meta) {
+      if (!meta.s2Meta.isBoss && meta.E.kind !== 'understudy') {
+        affixes = meta.s2Meta.affixes as readonly EnemyAffixId[];
+        act2Affixes =
+          meta.s2Meta.act2Affixes.length > 0
+            ? ([...meta.s2Meta.act2Affixes] as Act2AffixId[])
+            : resolveAct2AffixesFromCampaign(affixes);
+        useAct2Multipliers = affixes.length === 0 && act2Affixes.length > 0;
+      }
+    } else {
+      const assigned = affixAssignments[affixCursor++];
+      if (!assigned) continue;
+      affixes = assigned.affixes;
+      strippedByAntiClump = assigned.strippedByAntiClump;
+
+      // Enforce anti-clumping against any pre-existing affixed enemies (e.g. boss summons).
+      if (affixes.length > 0 && existingAffixed.length > 0) {
+        let blocked = false;
+        const nearby: typeof existingAffixed = [];
+        for (const existing of existingAffixed) {
+          const dx = meta.pos.x - existing.x;
+          const dz = meta.pos.z - existing.z;
+          const d2 = dx * dx + dz * dz;
+          if (meta.category === 'common' && existing.category === 'common' && d2 < minSepSq) {
             blocked = true;
             break;
           }
-          nearby.push(existing);
+          if (d2 <= clusterRadiusSq) {
+            if (existing.clusterCount >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
+              blocked = true;
+              break;
+            }
+            nearby.push(existing);
+          }
         }
-      }
-      if (!blocked && nearby.length >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
-        blocked = true;
-      }
-      if (blocked) {
-        affixes = [];
-        strippedByAntiClump = true;
-      } else {
-        for (const n of nearby) n.clusterCount++;
+        if (!blocked && nearby.length >= CAMPAIGN_AFFIX_MAX_PER_CLUSTER) {
+          blocked = true;
+        }
+        if (blocked) {
+          affixes = [];
+          strippedByAntiClump = true;
+        } else {
+          for (const n of nearby) n.clusterCount++;
+          existingAffixed.push({
+            x: meta.pos.x,
+            z: meta.pos.z,
+            category: meta.category,
+            clusterCount: 1 + nearby.length,
+          });
+        }
+      } else if (affixes.length > 0) {
         existingAffixed.push({
           x: meta.pos.x,
           z: meta.pos.z,
           category: meta.category,
-          clusterCount: 1 + nearby.length,
+          clusterCount: 1,
         });
       }
-    } else if (affixes.length > 0) {
-      existingAffixed.push({
-        x: meta.pos.x,
-        z: meta.pos.z,
-        category: meta.category,
-        clusterCount: 1,
-      });
     }
 
-    const agg = computeAffixAggregate(affixes);
+    const agg = useAct2Multipliers ? computeAct2AffixAggregate(act2Affixes) : computeAffixAggregate(affixes);
     const baseHpMult = getEnemyBaseHpMult(sim.world, meta.entity);
     const nextE = { ...meta.E, level: meta.spawnLevel };
     meta.entity.set(Enemy, nextE);
 
     const h = must(meta.entity.get(Health));
+    let nextMax = h.max;
     if (h.max < 100_000) {
-      const nextMax = Math.max(
-        1,
-        Math.round(enemyMaxHp(nextE.kind, meta.spawnLevel, nextE.elite) * baseHpMult * agg.hpMult),
-      );
+      const s2Arch = meta.s2Meta?.archetypeId;
+      const baseHp =
+        !meta.s2Meta?.isBoss && isAct2EnemyKind(s2Arch)
+          ? ACT2_ENEMY_ROSTER[s2Arch].hp *
+            levelMult(meta.spawnLevel) *
+            (!useAct2Multipliers && nextE.elite ? ENEMY.eliteHp : 1)
+          : enemyMaxHp(nextE.kind, meta.spawnLevel, nextE.elite);
+      nextMax = Math.max(1, Math.round(baseHp * baseHpMult * agg.hpMult));
       const hpRatio = h.max > 0 ? Math.min(1, Math.max(0, h.hp / h.max)) : 1;
       const nextHp = h.hp > 0 ? Math.max(1, Math.round(hpRatio * nextMax)) : 0;
       meta.entity.set(Health, { hp: nextHp, max: nextMax });
     }
+
+    const hasShielded = act2Affixes.includes('shielded');
+    const maxShieldPool = hasShielded ? Math.round(nextMax * ACT2_AFFIX_DEFS.shielded.shieldRatio) : 0;
+    const ferroArmor =
+      meta.s2Meta?.archetypeId === 'ferrofluid_hound' &&
+      ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
+        ? ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.ferroArmorMax
+        : 0;
 
     setEnemyLiveState(sim.world, meta.entity, {
       spawnLevel: meta.spawnLevel,
@@ -318,7 +563,22 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
       affixSpeedMult: agg.speedMult,
       affixArmorBonus: agg.armorBonus,
       baseHpMult,
+      ...(meta.s2Meta ? { archetypeId: meta.s2Meta.archetypeId, act2Affixes } : {}),
+      shieldPool: maxShieldPool,
+      maxShieldPool,
+      shieldRegenDelaySteps: 0,
+      ferroArmor,
+      regenCooldownSteps: 0,
+      arcChainCooldownSteps: 0,
     });
+
+    if (meta.s2Meta?.isBoss) {
+      registerLiveBoss(sim, meta.entity, {
+        zoneId: meta.s2Meta.zoneId,
+        bossArchetype: meta.s2Meta.archetypeId,
+        isCapstone: meta.s2Meta.isCapstone,
+      });
+    }
   }
 }
 
@@ -518,10 +778,24 @@ function beginWindup(
   ex.struck = false;
   const steps = phaseSteps(E, S).windup;
   const id = e as number;
+  const live = getEnemyLiveState(sim.world, e);
+  const s2Meta = sim.sector2EntityMeta?.[id];
+  const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const tele = (x: number, z: number, arc: number, range: number, n: number) =>
-    emit(sim, { type: 'telegraph', entity: id, kind: E.kind, x, z, angle, arc, range, steps: n });
+    emit(sim, {
+      type: 'telegraph',
+      entity: id,
+      kind: E.kind,
+      x,
+      z,
+      angle,
+      arc,
+      range,
+      steps: n,
+      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+    });
   switch (S.shape) {
     case 'arc':
     case 'lunge':
@@ -578,12 +852,16 @@ function spawnEnemyProjectile(
   damage: number,
   tx: number,
   tz: number,
+  speedOverride?: number,
+  radiusOverride?: number,
+  ttlOverride?: number,
 ): void {
-  const speed = kind === 'zap' ? ENEMY.zapSpeed : 0;
+  const speed = kind === 'zap' ? (speedOverride ?? ENEMY.zapSpeed) : 0;
   const ttl =
-    kind === 'zap' ? Math.ceil((ENEMY_STATS.drone.reach / ENEMY.zapSpeed) * 60) : ENEMY.canisterSteps;
+    ttlOverride ?? (kind === 'zap' ? Math.ceil((ENEMY_STATS.drone.reach / speed) * 60) : ENEMY.canisterSteps);
+  const projRadius = radiusOverride ?? (kind === 'zap' ? 0.25 : 0.3);
   const e = sim.world.spawn(
-    Projectile({ kind, fromPlayer: false, damage, ttl, radius: kind === 'zap' ? 0.25 : 0.3, crit: false }),
+    Projectile({ kind, fromPlayer: false, damage, ttl, radius: projRadius, crit: false }),
     Position({ x, z }),
     PrevPosition({ x, z }),
     Velocity({ x: Math.sin(angle) * speed, z: Math.cos(angle) * speed }),
@@ -633,10 +911,173 @@ function strikeStep(
   player: Target | null,
 ): void {
   const live = getEnemyLiveState(sim.world, e);
-  const dmg = enemyDamage(E.kind, E.level, E.elite) * (live?.affixDamageMult ?? 1);
+  const s2Meta = sim.sector2EntityMeta?.[e as number];
+  const arch = live?.archetypeId ?? s2Meta?.archetypeId;
+  const isAct2 = isAct2EnemyKind(arch);
+  const baseDamage = isAct2
+    ? ACT2_ENEMY_ROSTER[arch].damage *
+      levelMult(live?.spawnLevel ?? E.level) *
+      (E.elite ? ENEMY.eliteDamage : 1)
+    : enemyDamage(E.kind, E.level, E.elite);
+  const dmg = baseDamage * (live?.affixDamageMult ?? 1);
   const first = E.stateSteps === 0;
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
+
+  if (arch === 'foundry_smelter') {
+    if (first) {
+      const def = ACT2_ENEMY_ROSTER.foundry_smelter;
+      const mech = def.mechanic;
+      const count = mech.kind === 'thermal_crucible' ? mech.projectileCount : 3;
+      const spread = mech.kind === 'thermal_crucible' ? mech.projectileSpreadRad : 0.45;
+      const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
+      const boltDmg = Math.max(1, Math.round(dmg * 0.55));
+      for (let k = 0; k < count; k++) {
+        const offset = count === 1 ? 0 : (k / (count - 1) - 0.5) * spread;
+        spawnEnemyProjectile(
+          sim,
+          'zap',
+          e,
+          pos.x + Math.sin(fac.angle + offset) * radius,
+          pos.z + Math.cos(fac.angle + offset) * radius,
+          fac.angle + offset,
+          boltDmg,
+          ex.tx,
+          ex.tz,
+          def.projectileSpeed,
+          def.projectileRadius,
+          ttl,
+        );
+      }
+      const heatMap = getSmelterHeatMap(sim.world);
+      const heat = heatMap.get(e) ?? 0;
+      if (mech.kind === 'thermal_crucible' && heat >= mech.heatDischargeThreshold) {
+        heatMap.set(e, 0);
+        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= 4.5 + player.r) {
+          applyAilmentBuildup(sim, 'burn', mech.hitBurnBuildup, 'foundry_smelter');
+        }
+      }
+      emit(sim, {
+        type: 'enemy_ability',
+        archetype: 'foundry_smelter',
+        action: 'crucible',
+        x: pos.x,
+        z: pos.z,
+        tx: ex.tx,
+        tz: ex.tz,
+      });
+      emit(sim, {
+        type: 'attack',
+        kind: E.kind,
+        archetype: 'foundry_smelter',
+        x: pos.x,
+        z: pos.z,
+      });
+    }
+    return;
+  }
+
+  if (arch === 'ferrofluid_hound') {
+    const def = ACT2_ENEMY_ROSTER.ferrofluid_hound;
+    const mech = def.mechanic;
+    const speedMult = mech.kind === 'ferrofluid_lunge' ? mech.lungeSpeedMult : 2.35;
+    const lungeStep = def.speed * speedMult * STEP_S;
+    if (first) {
+      emit(sim, {
+        type: 'enemy_ability',
+        archetype: 'ferrofluid_hound',
+        action: 'lunge',
+        x: pos.x,
+        z: pos.z,
+        tx: player?.x,
+        tz: player?.z,
+      });
+    }
+    moveCircle(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
+    if (
+      !ex.struck &&
+      player &&
+      Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
+    ) {
+      ex.struck = true;
+      hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
+    }
+    return;
+  }
+
+  if (arch === 'sodium_arc_drone') {
+    if (first) {
+      const def = ACT2_ENEMY_ROSTER.sodium_arc_drone;
+      const mech = def.mechanic;
+      const ttl = Math.ceil((def.attackRange / Math.max(1, def.projectileSpeed)) * 60);
+      spawnEnemyProjectile(
+        sim,
+        'zap',
+        e,
+        pos.x + sin * radius,
+        pos.z + cos * radius,
+        fac.angle,
+        dmg,
+        0,
+        0,
+        def.projectileSpeed,
+        def.projectileRadius,
+        ttl,
+      );
+      if ((live?.arcChainCooldownSteps ?? 0) <= 0) {
+        const chainRadius = mech.kind === 'sodium_arc' ? mech.arcChainRadius : 3.4;
+        const shockAmt = mech.kind === 'sodium_arc' ? mech.shockBuildupPerHit : 20;
+        if (live) live.arcChainCooldownSteps = def.attackCooldown;
+        emit(sim, {
+          type: 'enemy_ability',
+          archetype: 'sodium_arc_drone',
+          action: 'chain_arc',
+          x: pos.x,
+          z: pos.z,
+          tx: player?.x,
+          tz: player?.z,
+        });
+        emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: chainRadius });
+        if (player && Math.hypot(player.x - pos.x, player.z - pos.z) <= chainRadius + player.r) {
+          applyAilmentBuildup(sim, 'shock', shockAmt, 'sodium_arc_drone');
+        }
+      }
+      emit(sim, {
+        type: 'attack',
+        kind: E.kind,
+        archetype: 'sodium_arc_drone',
+        x: pos.x,
+        z: pos.z,
+      });
+    }
+    return;
+  }
+
+  if (arch === 'slag_brute') {
+    if (first) {
+      const def = ACT2_ENEMY_ROSTER.slag_brute;
+      const mech = def.mechanic;
+      const slamRadius = mech.kind === 'slag_slam' ? mech.slamRadius : S.reach;
+      const slamDamageMult = mech.kind === 'slag_slam' ? mech.slamDamageMult : 1.35;
+      const shredDuration = mech.kind === 'slag_slam' ? mech.hazardDurationSteps : 180;
+      emit(sim, {
+        type: 'enemy_ability',
+        archetype: 'slag_brute',
+        action: 'armor_slam',
+        x: pos.x,
+        z: pos.z,
+        tx: ex.tx,
+        tz: ex.tz,
+      });
+      paintAt(sim, ex.tx, ex.tz);
+      if (player && Math.hypot(player.x - ex.tx, player.z - ex.tz) <= slamRadius + player.r) {
+        hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live);
+        applyPlayerArmorShred(sim, shredDuration);
+      }
+    }
+    return;
+  }
+
   switch (S.shape) {
     case 'arc':
       if (first && player && inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach)) {
@@ -728,8 +1169,17 @@ function adoptFreeze(e: Entity, E: EnemyRec): boolean {
 /** Wake checks, enemy state machines, movement and separation. */
 export function enemyStep(sim: SimInternal): void {
   initializeLiveEnemies(sim, false);
+  stepPlayerArmorShred(sim);
 
   const world = sim.world;
+  const heatMap = smelterHeatByWorld.get(world);
+  if (heatMap && heatMap.size > 0) {
+    for (const ent of heatMap.keys()) {
+      if (!world.has(ent) || !ent.has(Enemy)) {
+        heatMap.delete(ent);
+      }
+    }
+  }
   const pe = sim.player;
   const r = run(world);
   const pp = pe ? must(pe.get(Position)) : null;
@@ -737,6 +1187,77 @@ export function enemyStep(sim: SimInternal): void {
   const alive = !!pp && !!P && r.flow === 'playing' && P.state !== 'dead';
   const player: Target | null = alive && pe && pp ? { x: pp.x, z: pp.z, r: must(pe.get(Body)).radius } : null;
   const dodging = P?.state === 'dodge';
+
+  // Spawn any Sector 2 boss phase-transition adds queued by bossChoreography.
+  const addSpawns = drainPendingBossAddSpawns(world);
+  if (addSpawns.length > 0) {
+    const baseKindMap: Record<Act2EnemyKind, Exclude<EnemyKind, 'understudy'>> = {
+      foundry_smelter: 'heretic',
+      ferrofluid_hound: 'runner',
+      sodium_arc_drone: 'drone',
+      slag_brute: 'enforcer',
+    };
+    const currentEnemyCount = world.query(Enemy).length;
+    if (currentEnemyCount < 60) {
+      for (const req of addSpawns) {
+        const baseKind = baseKindMap[req.addKind];
+        for (let k = 0; k < req.count; k++) {
+          const angle = (k / Math.max(1, req.count)) * TAU;
+          const p = { x: req.originX, z: req.originZ };
+          moveCircle(sim.nav, p, Math.sin(angle) * 2.6, Math.cos(angle) * 2.6, 0.45);
+          const addEntity = spawnEnemy(sim, baseKind, p.x, p.z, {
+            pack: 9999,
+            elite: false,
+            level: req.level,
+            awake: true,
+            angle,
+          });
+          sim.sector2EntityMeta ??= {};
+          sim.sector2EntityMeta[addEntity as number] = {
+            entity: addEntity as number,
+            zoneId: req.zoneId,
+            archetypeId: req.addKind,
+            isBoss: false,
+            isCapstone: false,
+            affixes: [],
+            act2Affixes: [],
+            spawnLevel: req.level,
+          };
+        }
+      }
+      initializeLiveEnemies(sim, false);
+    }
+  }
+
+  // Apply active Sector 2 boss attack hits & magnetic vortex pulls from bossChoreography.
+  const bossEffects = drainPendingBossAttackEffects(world);
+  if (bossEffects.length > 0 && player && pe && pp) {
+    const bossEntities = new Map<number, Entity>();
+    for (const be of world.query(Enemy)) {
+      bossEntities.set(be as number, be);
+    }
+    for (const fx of bossEffects) {
+      const bossEnt = bossEntities.get(fx.bossEntity) ?? null;
+      if (fx.isVortexPull) {
+        const dx = fx.attack.originX - pp.x;
+        const dz = fx.attack.originZ - pp.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.8 && dist <= fx.attack.rangeMeters + player.r) {
+          moveCircle(sim.nav, pp, (dx / dist) * 0.09, (dz / dist) * 0.09, player.r);
+          pe.set(Position, pp);
+          player.x = pp.x;
+          player.z = pp.z;
+        }
+      }
+      if (fx.firstActiveStep && isPointInBossAttack(fx.attack, player.x, player.z, player.r)) {
+        if (hurtPlayer(sim, fx.damage, fx.attack.originX, fx.attack.originZ, fx.knockbackMeters, bossEnt)) {
+          if (fx.ailment) {
+            applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern);
+          }
+        }
+      }
+    }
+  }
 
   // Wake: player within range and in sight of any sleeping member.
   if (player) {
@@ -810,12 +1331,19 @@ export function enemyStep(sim: SimInternal): void {
     xs[i] = pos.x;
     zs[i] = pos.z;
     rs[i] = radius;
-    const S = ENEMY_STATS[E.kind];
+    const S = resolveEffectiveEnemyStats(
+      E,
+      getEnemyLiveState(world, e),
+      sim.sector2EntityMeta?.[e as number]?.archetypeId,
+    );
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const vel = must(e.get(Velocity));
     const fac = must(e.get(Facing));
-    const live = getEnemyLiveState(world, e);
+    const rawLive = getEnemyLiveState(world, e);
+    const live = rawLive ? syncSector2LiveMeta(sim, e, rawLive) : undefined;
+    const s2Meta = sim.sector2EntityMeta?.[e as number];
+    const archetypeId = live?.archetypeId ?? s2Meta?.archetypeId;
 
     let wantX = 0;
     let wantZ = 0;
@@ -878,6 +1406,114 @@ export function enemyStep(sim: SimInternal): void {
     } else {
       E.stateSteps++;
       if (E.attackCooldown > 0) E.attackCooldown--;
+      if (live) {
+        if ((live.arcChainCooldownSteps ?? 0) > 0)
+          live.arcChainCooldownSteps = (live.arcChainCooldownSteps ?? 1) - 1;
+        if ((live.regenCooldownSteps ?? 0) > 0) {
+          live.regenCooldownSteps = (live.regenCooldownSteps ?? 1) - 1;
+        } else if (
+          archetypeId === 'ferrofluid_hound' &&
+          ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
+        ) {
+          const mech = ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic;
+          live.ferroArmor = Math.min(
+            mech.ferroArmorMax,
+            (live.ferroArmor ?? 0) + mech.ferroArmorRegenPerStep,
+          );
+          const h = e.get(Health);
+          if (h && h.hp > 0 && h.hp < h.max) {
+            h.hp = Math.min(h.max, h.hp + mech.ferroArmorRegenPerStep);
+            e.set(Health, h);
+          }
+        }
+
+        if (
+          archetypeId === 'foundry_smelter' &&
+          ACT2_ENEMY_ROSTER.foundry_smelter.mechanic.kind === 'thermal_crucible'
+        ) {
+          const mech = ACT2_ENEMY_ROSTER.foundry_smelter.mechanic;
+          const worldHeatMap = getSmelterHeatMap(world);
+          const prevHeat = worldHeatMap.get(e) ?? 0;
+          const pDist = player ? Math.hypot(player.x - pos.x, player.z - pos.z) : Number.POSITIVE_INFINITY;
+          if (pDist <= ACT2_ENEMY_ROSTER.foundry_smelter.attackRange) {
+            worldHeatMap.set(e, Math.min(mech.heatCapacity, prevHeat + mech.heatPerStepInRange));
+            if (pDist <= 4.0) {
+              applyAilmentBuildup(sim, 'burn', 0.45, 'foundry_smelter_aura');
+            }
+          } else {
+            worldHeatMap.set(e, Math.max(0, prevHeat - mech.heatDecayPerStep));
+          }
+        }
+
+        if (live.act2Affixes && live.act2Affixes.length > 0) {
+          if (live.act2Affixes.includes('shielded') && (live.maxShieldPool ?? 0) > 0) {
+            if ((live.shieldRegenDelaySteps ?? 0) > 0) {
+              live.shieldRegenDelaySteps = (live.shieldRegenDelaySteps ?? 1) - 1;
+            } else if ((live.shieldPool ?? 0) < (live.maxShieldPool ?? 0)) {
+              live.shieldPool = Math.min(
+                live.maxShieldPool ?? 0,
+                (live.shieldPool ?? 0) + ACT2_AFFIX_DEFS.shielded.shieldRegenPerStep,
+              );
+            }
+          }
+          if (live.act2Affixes.includes('ferrofluid_surge') && player && pe && pp) {
+            const def = ACT2_AFFIX_DEFS.ferrofluid_surge;
+            const ddx = pos.x - pp.x;
+            const ddz = pos.z - pp.z;
+            const pDist = Math.hypot(ddx, ddz);
+            if (pDist > 0.7 && pDist <= def.magneticPullRadius + player.r) {
+              const pull = def.magneticPullStrength * STEP_S;
+              moveCircle(sim.nav, pp, (ddx / pDist) * pull, (ddz / pDist) * pull, player.r);
+              pe.set(Position, pp);
+              player.x = pp.x;
+              player.z = pp.z;
+              if ((tick + ((e as number) & 15)) % 30 === 0) {
+                emit(sim, {
+                  type: 'affix',
+                  affix: 'ferrofluid_surge',
+                  ...(archetypeId && archetypeId !== 'understudy' ? { archetype: archetypeId } : {}),
+                  x: pos.x,
+                  z: pos.z,
+                });
+              }
+            }
+          }
+          if (live.act2Affixes.includes('thermal_crucible') && player) {
+            const def = ACT2_AFFIX_DEFS.thermal_crucible;
+            if (def.ailment && Math.hypot(player.x - pos.x, player.z - pos.z) <= def.ailment.proximityRange) {
+              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'thermal_crucible');
+              if ((tick + ((e as number) & 15)) % 30 === 0) {
+                emit(sim, {
+                  type: 'affix',
+                  affix: 'thermal_crucible',
+                  ...(archetypeId && archetypeId !== 'understudy' ? { archetype: archetypeId } : {}),
+                  x: pos.x,
+                  z: pos.z,
+                });
+              }
+            }
+          }
+          if (live.act2Affixes.includes('volatile') && player) {
+            const def = ACT2_AFFIX_DEFS.volatile;
+            if (def.ailment && Math.hypot(player.x - pos.x, player.z - pos.z) <= def.ailment.proximityRange) {
+              applyAilmentBuildup(sim, 'burn', def.ailment.proximityBuildupPerStep, 'volatile');
+            }
+          }
+          if (
+            live.act2Affixes.includes('phased') &&
+            isAct2PhaseWindowActive(ACT2_AFFIX_DEFS.phased, tick) &&
+            tick % 60 === 0
+          ) {
+            emit(sim, {
+              type: 'affix',
+              affix: 'phased',
+              ...(archetypeId && archetypeId !== 'understudy' ? { archetype: archetypeId } : {}),
+              x: pos.x,
+              z: pos.z,
+            });
+          }
+        }
+      }
 
       // Who it is after: the nearest decoy in aggro range, else the player.
       target = player;
@@ -931,6 +1567,9 @@ export function enemyStep(sim: SimInternal): void {
           break;
         case 'chase': {
           if (!target) break;
+          const isS2Boss =
+            E.kind === 'understudy' &&
+            Boolean(s2Meta?.isBoss || (archetypeId && archetypeId !== 'understudy'));
           if (E.kind === 'understudy') {
             if (dist <= ENEMY.leash) ex.leashArmed = true;
             else if (ex.leashArmed) {
@@ -938,20 +1577,22 @@ export function enemyStep(sim: SimInternal): void {
               ex.pause = ENEMY.leashPause;
               E.state = 'idle';
               E.stateSteps = 0;
-              emit(sim, { type: 'bark', ...BARKS.leash });
+              if (!isS2Boss) emit(sim, { type: 'bark', ...BARKS.leash });
               break;
             }
-            const h = must(e.get(Health));
-            const at = ENEMY.bossSummonAt[ex.summons];
-            if (at !== undefined && h.hp / h.max <= at) {
-              ex.summons++;
-              ex.summonPending = true;
+            if (!isS2Boss) {
+              const h = must(e.get(Health));
+              const at = ENEMY.bossSummonAt[ex.summons];
+              if (at !== undefined && h.hp / h.max <= at) {
+                ex.summons++;
+                ex.summonPending = true;
+              }
             }
           }
           const ranged = S.keepMax > 0;
           const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
           const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
-          if (E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
+          if (!isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
             beginWindup(sim, e, E, S, ex, pos, fac, target);
             break;
           }
@@ -1009,7 +1650,13 @@ export function enemyStep(sim: SimInternal): void {
     const traction =
       paint === Paint.OCHRE ? { ...baseTraction, speedMult: PAINT_RULES.ochreSlow } : baseTraction;
 
-    if (E.state === 'windup' || E.state === 'frozen' || E.state === 'stagger' || E.state === 'strike') {
+    if (
+      E.state === 'windup' ||
+      E.state === 'frozen' ||
+      E.state === 'stagger' ||
+      E.state === 'strike' ||
+      (E.kind === 'understudy' && isBossInvulnerable(world, e))
+    ) {
       wantX = 0;
       wantZ = 0;
       vel.x *= 0.5;
@@ -1037,6 +1684,21 @@ export function enemyStep(sim: SimInternal): void {
     vel.z = moveRes.vz;
     const moved = Math.hypot(pos.x - ox, pos.z - oz);
     E.speed = moved / STEP_S;
+    if (
+      archetypeId &&
+      archetypeId !== 'understudy' &&
+      E.awake &&
+      E.speed > 0.4 &&
+      (tick + ((e as number) & 15)) % 24 === 0
+    ) {
+      emit(sim, {
+        type: 'move',
+        kind: E.kind,
+        archetype: archetypeId,
+        x: pos.x,
+        z: pos.z,
+      });
+    }
 
     const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1);
     if (!E.awake && roamingHeading !== null) {

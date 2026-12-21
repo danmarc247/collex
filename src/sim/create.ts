@@ -1,9 +1,19 @@
 import { createWorld } from 'koota';
 import type { SceneId } from './actions';
-import type { Sector2ProgressContract, Sector3ProgressContract } from './content/contracts';
+import type {
+  Sector2EntityMetadataContract,
+  Sector2ProgressContract,
+  Sector3ProgressContract,
+} from './content/contracts';
 import './content/registerBuiltInSectors';
 import { ensureDefaultSectorsRegistered, listSectorModules } from './content/registry';
-import { restock } from './economy';
+import {
+  createOutpostServicesState,
+  type OutpostServicesState,
+  parseOutpostServicesState,
+  restock,
+  unlockOutpostsForSector,
+} from './economy';
 import { starterInventory } from './items';
 import type { InventoryState, WeaponClass } from './items/types';
 import { buildLevel } from './level';
@@ -13,6 +23,11 @@ import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
 import type { Sim, SimOptions } from './sim';
+import {
+  type Act2FoundryHazardState,
+  createAct2FoundryHazardState,
+  parseOutpost2HubStateOrDefault,
+} from './systems/act2FoundryHazards';
 import {
   CHASSIS_PROFILE_IDS,
   type ChassisProfileId,
@@ -38,6 +53,9 @@ declare module './sim' {
     sector2Progress?: Sector2ProgressContract;
     sector3Progress?: Sector3ProgressContract;
     sectorProgressById?: Record<string, unknown>;
+    act2Hazards?: Act2FoundryHazardState;
+    outpostServices?: OutpostServicesState;
+    sector2EntityMeta?: Record<number, Sector2EntityMetadataContract>;
   }
 }
 
@@ -144,6 +162,14 @@ export function createSim(opts: SimOptions): Sim {
   const initialPrologue: PrologueState = save?.prologue
     ? { ...save.prologue }
     : createPrologueState({ skipPrologue: save ? true : (opts.skipPrologue ?? true) });
+  const initialOutpostServices: OutpostServicesState = save?.outpostServices
+    ? parseOutpostServicesState(save.outpostServices, seed)
+    : createOutpostServicesState(seed, 1);
+  const initialAct2Hazards: Act2FoundryHazardState = createAct2FoundryHazardState({
+    zoneId: scene === 'foundry' ? 'sodium_lightbox' : 'hub_foundry',
+    seed: level.seed,
+    hub: save?.outpost2Hub ? parseOutpost2HubStateOrDefault(save.outpost2Hub) : undefined,
+  });
   const sim: SimInternal = {
     world,
     level,
@@ -154,6 +180,9 @@ export function createSim(opts: SimOptions): Sim {
     shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
     prologue: initialPrologue,
     sectorProgressById: {},
+    act2Hazards: initialAct2Hazards,
+    outpostServices: initialOutpostServices,
+    sector2EntityMeta: {},
     rng: {
       combat: createRng(deriveSeed(seed, 'combat')),
       loot,
@@ -189,7 +218,22 @@ export function createSim(opts: SimOptions): Sim {
       sim.sectorProgressById[mod.id] = progress;
     }
   }
-  enterLevel(sim, level, scene, depth);
+  const s1GateState = (sim.sector1Progress as { outpost2GateState?: string } | undefined)?.outpost2GateState;
+  const hasSavedOutpostServices = Boolean(save?.outpostServices);
+  if (
+    !hasSavedOutpostServices &&
+    (scene === 'foundry' ||
+      (scene === 'hub' && depth >= 1) ||
+      started.sectorsCleared >= 1 ||
+      s1GateState === 'authorized_open')
+  ) {
+    const unlockedSector = Math.min(
+      5,
+      Math.max(2, scene === 'hub' ? depth + 1 : 2, started.sectorsCleared + 1),
+    ) as 1 | 2 | 3 | 4 | 5;
+    unlockOutpostsForSector(initialOutpostServices, unlockedSector);
+  }
+  enterLevel(sim, level, scene, depth, { skipOutpostUnlock: hasSavedOutpostServices });
   refreshStats(sim);
   syncGrantedSkills(getSkillLoadout(sim), must(world.get(Inventory)).equipped as unknown as EquippedItemsMap);
   setActiveChassisProfile(sim, resolveInitialChassisProfile(save));

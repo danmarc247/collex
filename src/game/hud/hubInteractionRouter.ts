@@ -6,9 +6,13 @@
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
 import { noActions } from '../../sim/actions';
+import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
+import { getSectorModule, getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
 import {
+  ACT2_OPERATOR_IDS,
+  type ExtendedHubStationActivity,
   type HubOperatorId,
   type HubStationActivity,
   resolveOperatorInteraction,
@@ -51,6 +55,25 @@ export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperato
   board_bounties: 'supervisor',
 });
 
+export type ExtendedStationActivityInput =
+  ExtendedHubStationActivity | 'shield_calibration' | 'foundry_forge';
+
+export const EXTENDED_ACTIVITY_TO_STATION: Readonly<Record<ExtendedStationActivityInput, StationKind>> =
+  Object.freeze({
+    shop_merchant: 'merchant',
+    bench_calibration: 'gaffer',
+    board_bounties: 'supervisor',
+    shield_calibration: 'gaffer',
+    foundry_forge: 'proptable',
+    telemetry_archive: 'dubbing',
+    sector_gate: 'gate',
+    armor_repair: 'proptable',
+    proving_target_console: 'dubbing',
+    stash_locker: 'vending',
+    station_service: 'merchant',
+    warp_gate: 'gate',
+  });
+
 const SECTOR1_ZONES_BY_CLEAR_COUNT = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
 
 export type CalibrationRespecFailureReason =
@@ -69,8 +92,8 @@ export interface CalibrationRespecResult {
 }
 
 export interface PendingOperatorFallback {
-  readonly station: HubOperatorId;
-  readonly activity: HubStationActivity;
+  readonly station: StationKind;
+  readonly activity: ExtendedStationActivityInput;
   readonly fromShortcut: boolean;
 }
 
@@ -115,7 +138,11 @@ export interface HubInteractionRouter {
   openStash(): boolean;
   openBounties(): boolean;
   openTelemetryWall(): boolean;
-  openActivity(activity: HubStationActivity, openedByShortcut?: boolean): void;
+  openActivity(
+    activity: ExtendedStationActivityInput,
+    openedByShortcut?: boolean,
+    sourceStation?: StationKind,
+  ): void;
   openHubStation(station: StationKind, openedByShortcut: boolean): void;
   handleShortcutTarget(target: HubRouterShortcutTarget): void;
   syncConversationHandoff(activeConversation: unknown): void;
@@ -126,6 +153,10 @@ export interface HubInteractionRouter {
 
 export function isHubOperator(station: StationKind): station is HubOperatorId {
   return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
+}
+
+export function isAct2Operator(station: StationKind): boolean {
+  return (ACT2_OPERATOR_IDS as readonly string[]).includes(station);
 }
 
 /**
@@ -295,6 +326,18 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         if (zoneId) clearedZones.add(zoneId);
       }
     }
+
+    try {
+      const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
+      const outpost2 = ops2?.getOutpost2HubHudState(sim);
+      if (outpost2?.zoneClearances) {
+        for (const [zoneId, status] of Object.entries(outpost2.zoneClearances)) {
+          if (status === 'cleared') clearedZones.add(zoneId);
+        }
+      }
+    } catch {
+      // Optional sector2 progression adapter.
+    }
   };
 
   const applyBeatSimSideEffects = (beatId: string): void => {
@@ -303,6 +346,24 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       changed = authorizeSector1KrollTransit(sim).changed || changed;
     } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
       changed = signSector1TelemetrySeal(sim).changed || changed;
+    } else if (beatId === 'hub2_ludo_all_zones_clear') {
+      try {
+        const mod2 = getSectorModule('sector2');
+        const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
+        const cur = mod2?.readFromSim?.(sim) as Sector2ProgressContract | undefined;
+        if (mod2 && ops2 && cur) {
+          const res = ops2.authorizeOutpost3Exit(cur, {
+            foundryTransitAuthorized: true,
+            foundryTelemetrySealSigned: true,
+          });
+          if (res.changed) {
+            mod2.writeToSim?.(sim, res.state);
+            changed = true;
+          }
+        }
+      } catch {
+        // Optional sector2 progression adapter.
+      }
     }
     const progress = getSector1Progress(sim);
     if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
@@ -334,7 +395,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     pendingFallback = null;
     if (hud.updateBounties) {
       const snap = buildHubBountiesSnapshot(sim);
-      hud.updateBounties(snap.state, snap.dossier, snap.wings);
+      hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
     }
     hud.toggleBounties?.(true);
     return true;
@@ -345,7 +406,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     pendingFallback = null;
     if (hud.updateTelemetryWall) {
       const snap = buildTelemetryWallSnapshot(sim, seenBeatIds);
-      hud.updateTelemetryWall(snap.wall, snap.debriefs);
+      hud.updateTelemetryWall(snap.wall, snap.debriefs, snap.outpost2, snap.hubDepth);
     }
     hud.toggleTelemetryWall?.(true);
     return true;
@@ -376,7 +437,26 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     return Boolean(deps.narrator?.conversation?.());
   };
 
-  const openActivity = (activity: HubStationActivity, openedByShortcut = false): void => {
+  const openActivity = (
+    activity: ExtendedStationActivityInput,
+    openedByShortcut = false,
+    sourceStation?: StationKind,
+  ): void => {
+    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    if (
+      activity === 'shield_calibration' ||
+      (hubDepth === 1 && sourceStation === 'gaffer' && activity === 'bench_calibration')
+    ) {
+      openStationPanel('gaffer', openedByShortcut);
+      return;
+    }
+    if (
+      activity === 'foundry_forge' ||
+      (hubDepth === 1 && sourceStation === 'proptable' && activity === 'stash_locker')
+    ) {
+      openStationPanel('proptable', openedByShortcut);
+      return;
+    }
     if (activity === 'bench_calibration') {
       openCalibrationBench();
       return;
@@ -385,37 +465,65 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       openBounties();
       return;
     }
-    openStationPanel(ACTIVITY_TO_STATION[activity], openedByShortcut);
+    if (activity === 'stash_locker') {
+      openStash();
+      return;
+    }
+    openStationPanel(EXTENDED_ACTIVITY_TO_STATION[activity] ?? 'merchant', openedByShortcut);
   };
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
-    if (isHubActive() && isHubOperator(station)) {
+    const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    const handlesRouter =
+      isHubActive() &&
+      (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));
+    if (handlesRouter) {
       syncClearedZonesFromRun();
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,
         deaths: sim.world.get(Run)?.deaths ?? 0,
+        hubDepth,
       });
       if (resolution.mode === 'dialogue') {
-        seenBeatIds.add(resolution.beat.id);
-        applyBeatSimSideEffects(resolution.beat.id);
-        const fallbackStation = ACTIVITY_TO_STATION[resolution.fallbackActivity];
-        greetWithKnot(station, resolution.beat?.inkKnot);
+        const beatId = resolution.beat?.id ?? resolution.beatId;
+        if (beatId) {
+          seenBeatIds.add(beatId);
+          applyBeatSimSideEffects(beatId);
+        }
+        const fallbackStation = EXTENDED_ACTIVITY_TO_STATION[resolution.fallbackActivity] ?? station;
+        greetWithKnot(station, resolution.beat?.inkKnot ?? resolution.knot ?? undefined);
         if (hasConversation()) {
           pendingFallback = {
-            station: fallbackStation,
+            station:
+              station === 'proptable' || station === 'gaffer' || station === 'vending'
+                ? station
+                : fallbackStation,
             activity: resolution.fallbackActivity,
             fromShortcut: openedByShortcut,
           };
           deps.onPlayAudio?.('open');
         } else {
           pendingFallback = null;
-          openActivity(resolution.fallbackActivity, openedByShortcut);
+          openActivity(resolution.fallbackActivity, openedByShortcut, station);
         }
         return;
       }
+      if (hubDepth === 1 && station === 'vending' && !seenBeatIds.has('hub2_vending_arrival')) {
+        seenBeatIds.add('hub2_vending_arrival');
+        greetWithKnot('vending');
+        if (hasConversation()) {
+          pendingFallback = {
+            station: 'vending',
+            activity: 'stash_locker',
+            fromShortcut: openedByShortcut,
+          };
+          deps.onPlayAudio?.('open');
+          return;
+        }
+      }
       pendingFallback = null;
-      openActivity(resolution.activity, openedByShortcut);
+      openActivity(resolution.activity, openedByShortcut, station);
       return;
     }
 
@@ -463,7 +571,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const next = pendingFallback;
     pendingFallback = null;
     if (isHubActive()) {
-      openActivity(next.activity, next.fromShortcut);
+      openActivity(next.activity, next.fromShortcut, next.station);
     }
   };
 

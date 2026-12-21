@@ -1,5 +1,18 @@
+import {
+  createOutpostServicesState,
+  getOutpost2HubHudState,
+  type OutpostServicesState,
+} from '../../economy/outpostServices';
+import { assignSector2PackAffixes, resolveFoundryArchetypeForSpecies } from '../../enemies/sector2Roster';
+import { speciesById } from '../../enemies/tilesets';
 import { HUB_FOUNDRY } from '../../level/hubs/hub_foundry';
 import type { Sim } from '../../sim';
+import {
+  type Act2FoundryHazardState,
+  getAct2HazardHudState,
+  OUTPOST2_RESTOCK_TIERS,
+} from '../../systems/act2FoundryHazards';
+import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import {
   authorizeFoundryTransit,
   authorizeOutpost3Exit,
@@ -24,8 +37,15 @@ import {
   signFoundryTelemetrySeal,
   syncSector2ZoneFromSectorClearance,
 } from '../../systems/sector2Progress';
+import { Clock, Health } from '../../traits';
 import type {
+  Act2AffixIdContract,
+  Act2EnemyKindContract,
+  Outpost2ServiceHudStateContract,
+  Sector2EntityMetadataContract,
+  Sector2HazardHudStateContract,
   Sector2ProgressionOps,
+  Sector2ZoneIdContract,
   SectorHudSummary,
   SectorModule,
   StrictProgressParseResult,
@@ -35,6 +55,9 @@ import { getSectorStepHandler } from '../registry';
 
 interface SimWithSector2Progress extends Sim {
   sector2Progress?: Sector2ProgressState;
+  act2Hazards?: Act2FoundryHazardState;
+  outpostServices?: OutpostServicesState;
+  player?: { get(trait: unknown): unknown } | null;
 }
 
 function readSector2ProgressFromSim(sim: Sim): Sector2ProgressState | undefined {
@@ -77,6 +100,44 @@ const SECTOR2_ZONES: readonly ZoneModule[] = SECTOR2_ZONE_IDS.map<ZoneModule>((z
   displayName: SECTOR2_ZONE_LABELS[zoneId],
 }));
 
+const CAMPAIGN_TO_ACT2_AFFIX: Readonly<Record<string, Act2AffixIdContract>> = {
+  volatile_core: 'volatile',
+  vampiric_siphon: 'vampiric',
+  shield_projector: 'shielded',
+  phase_flicker: 'phased',
+  reactive_plating: 'ferrofluid_surge',
+  kinetic_suppressor: 'ferrofluid_surge',
+  overclocked_servos: 'ferrofluid_surge',
+  thermal_slag: 'thermal_crucible',
+  coolant_leak: 'thermal_crucible',
+  arc_capacitor: 'thermal_crucible',
+  split_volley: 'thermal_crucible',
+  signal_jammer: 'thermal_crucible',
+};
+
+function resolveFoundryArchetypeHelper(
+  kind: string,
+  speciesId?: string,
+  elite = false,
+): Act2EnemyKindContract {
+  const species = speciesId ? speciesById(speciesId) : undefined;
+  if (species) {
+    return resolveFoundryArchetypeForSpecies(species);
+  }
+  switch (kind) {
+    case 'runner':
+      return 'ferrofluid_hound';
+    case 'drone':
+      return 'sodium_arc_drone';
+    case 'heretic':
+      return 'foundry_smelter';
+    case 'enforcer':
+      return 'slag_brute';
+    default:
+      return elite ? 'slag_brute' : 'foundry_smelter';
+  }
+}
+
 export const sector2ProgressionOps: Sector2ProgressionOps = {
   outpost3HubId: OUTPOST_3_HUB_ID,
   createProgressState: createSector2ProgressState,
@@ -95,6 +156,131 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
   signFoundryTelemetrySeal,
   authorizeOutpost3Exit,
   canTravelToHub: canTravelFromSector2ToHub,
+  resolveFoundryArchetype: resolveFoundryArchetypeHelper,
+  buildSpawnMetadata(
+    zoneId: Sector2ZoneIdContract,
+    spawns: readonly {
+      readonly entity: number;
+      readonly kind: string;
+      readonly species?: string;
+      readonly x: number;
+      readonly z: number;
+      readonly elite: boolean;
+      readonly level: number;
+    }[],
+    seed: number,
+  ): Sector2EntityMetadataContract[] {
+    const rolledLevels = spawns.map((sp) => {
+      const role = sp.elite
+        ? 'elite'
+        : sp.kind === 'runner' || sp.kind === 'drone'
+          ? 'swarm'
+          : sp.kind === 'enforcer'
+            ? 'heavy'
+            : 'core';
+      return rollEnemySpawnLevel({
+        seed,
+        zoneId,
+        floorIndex: 1,
+        enemyId: sp.entity,
+        characterLevel: Math.max(1, sp.level),
+        role,
+      }).level;
+    });
+    const affixAssignments = assignSector2PackAffixes(
+      zoneId,
+      spawns.map((sp, i) => ({
+        id: sp.entity,
+        x: sp.x,
+        z: sp.z,
+        unitLevel: rolledLevels[i] ?? sp.level,
+        category: sp.elite ? 'rare' : 'common',
+      })),
+      seed,
+    );
+    return spawns.map((sp, i) => {
+      const affixes = affixAssignments[i]?.affixes ?? [];
+      const act2Affixes: Act2AffixIdContract[] = [];
+      for (const a of affixes) {
+        const mapped = CAMPAIGN_TO_ACT2_AFFIX[a];
+        if (mapped && !act2Affixes.includes(mapped)) {
+          act2Affixes.push(mapped);
+        }
+      }
+      return {
+        entity: sp.entity,
+        zoneId,
+        archetypeId: resolveFoundryArchetypeHelper(sp.kind, sp.species, sp.elite),
+        isBoss: false,
+        isCapstone: false,
+        affixes,
+        act2Affixes,
+        spawnLevel: rolledLevels[i] ?? sp.level,
+      };
+    });
+  },
+  buildBossMetadata(
+    zoneId: Sector2ZoneIdContract,
+    entity: number,
+    spawnLevel: number,
+  ): Sector2EntityMetadataContract {
+    const spec = getSector2ZoneSpec(zoneId);
+    const isCapstone = zoneId === 'amber_dew';
+    const bossId = isCapstone ? 'cobalt_leviathan' : spec.bossId;
+    return {
+      entity,
+      zoneId,
+      archetypeId: bossId,
+      isBoss: true,
+      isCapstone,
+      bossId,
+      affixes: [],
+      act2Affixes: [],
+      spawnLevel,
+    };
+  },
+  getAct2HazardHudState(sim: Sim): Sector2HazardHudStateContract | null {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) return null;
+    return getAct2HazardHudState(haz);
+  },
+  getOutpost2HubHudState(sim: Sim): Outpost2ServiceHudStateContract {
+    const s = sim as SimWithSector2Progress;
+    const clockSeed = sim.world.get(Clock)?.seed ?? 1;
+    const services = s.outpostServices ?? createOutpostServicesState(clockSeed, 1);
+    const progress = s.sector2Progress ?? createSector2ProgressState();
+    const hub = s.act2Hazards?.hub;
+    const restockTier = hub?.restockTier ?? 1;
+    let repairDeficit = 0;
+    const pe = s.player;
+    if (pe && typeof pe.get === 'function') {
+      const h = pe.get(Health) as { hp: number; max: number } | undefined;
+      if (h) repairDeficit += Math.max(0, h.max - h.hp);
+    }
+    if (hub?.heatShield.active) {
+      repairDeficit += Math.max(0, hub.heatShield.maxShieldCharge - hub.heatShield.shieldCharge);
+    }
+    if (s.act2Hazards && s.act2Hazards.thermalMeter > 0) {
+      repairDeficit += Math.ceil(s.act2Hazards.thermalMeter / 10);
+    }
+    const clampedDeficit = Math.ceil(repairDeficit);
+    const discount = OUTPOST2_RESTOCK_TIERS[restockTier].repairDiscountPct / 100;
+    const repairCostScrip =
+      clampedDeficit > 0 ? Math.max(1, Math.round(clampedDeficit * 1.5 * (1 - discount))) : 0;
+
+    return getOutpost2HubHudState(services, {
+      restockTier,
+      repairCostScrip,
+      unlockedConsumableIds: hub?.unlockedConsumableIds,
+      consumableInventory: hub?.consumableInventory,
+      zoneClearances: {
+        sodium_lightbox: progress.zones.sodium_lightbox.status,
+        ferrofluid_forge: progress.zones.ferrofluid_forge.status,
+        amber_dew: progress.zones.amber_dew.status,
+      },
+      capstoneDefeated: progress.zones.amber_dew.bossDefeated,
+    });
+  },
 };
 
 export const sector2Adapter: SectorModule<Sector2ProgressState> = {

@@ -65,6 +65,28 @@ export type Command =
   | { type: 'proving_mode'; mode: 'single_standin' | 'three_pack_cluster' | 'armored_elite' }
   /** Calibration Bench: reconfigure the active Chassis Profile in the Hub. */
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
+  /** Outpost II (`hub_foundry`) services & heat-shield calibration. */
+  | { type: 'outpost2_upgrade_restock' }
+  | { type: 'outpost2_buy_consumable'; itemId: string }
+  | { type: 'outpost2_repair' }
+  | { type: 'outpost2_calibrate_shield'; tier: 1 | 2 | 3 }
+  /** Outpost II crafting bench & vendor restock commands. */
+  | {
+      type: 'outpost_craft';
+      hubId: 'hub_foundry';
+      recipeId: 'foundry_smelt_gear' | 'foundry_scrip_to_tape' | 'foundry_smelt_reforge';
+      itemId?: number;
+      itemIds?: number[];
+    }
+  | { type: 'outpost_restock'; hubId: 'hub_foundry' }
+  /** Deploy straight into a Sector 2 zone from Outpost II. */
+  | {
+      type: 'deploy_sector2_zone';
+      zoneId: 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
+      floorIndex?: number;
+    }
+  /** Travel directly between unlocked Outpost hubs. */
+  | { type: 'travel_hub'; hubId: 'projection_sanctuary' | 'hub_foundry' | 'hub_gallery' }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
   | { type: 'respawn' };

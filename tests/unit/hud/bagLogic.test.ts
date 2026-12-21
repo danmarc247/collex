@@ -38,11 +38,14 @@ function makeItem(id: number, over: Partial<SkillTestItem> = {}): SkillTestItem 
 
 describe('bagLogic constants and sort cycling', () => {
   test('exposes exact filter pills and sort modes in order', () => {
-    expect(BAG_FILTERS).toEqual(['ALL', 'WEAPONS', 'ARMOR', 'MODULES', 'SKILL-GRANTING']);
-    expect(BAG_SORTS).toEqual(['TIER', 'LEVEL', 'VALUE']);
+    expect(BAG_FILTERS).toEqual(['ALL', 'GEAR', 'AUGMENTATIONS', 'JUNK']);
+    expect(BAG_SORTS).toEqual(['RARITY', 'POWER', 'SLOT']);
   });
 
-  test('cycleBagSort cycles TIER -> LEVEL -> VALUE -> TIER', () => {
+  test('cycleBagSort cycles RARITY -> POWER -> SLOT -> RARITY and legacy TIER -> LEVEL -> VALUE -> TIER', () => {
+    expect(cycleBagSort('RARITY')).toBe('POWER');
+    expect(cycleBagSort('POWER')).toBe('SLOT');
+    expect(cycleBagSort('SLOT')).toBe('RARITY');
     expect(cycleBagSort('TIER')).toBe('LEVEL');
     expect(cycleBagSort('LEVEL')).toBe('VALUE');
     expect(cycleBagSort('VALUE')).toBe('TIER');
@@ -125,6 +128,15 @@ describe('filterBagItems', () => {
     const out = filterBagItems(bag, 'ALL');
     expect(out.map((i) => i.id)).toEqual(bag.map((i) => i.id));
     expect(out).not.toBe(bag);
+  });
+
+  test('GEAR matches weapon and all five armor slots, AUGMENTATIONS matches lens/cue, and JUNK matches unlocked junk only', () => {
+    const unlockedJunk = makeItem(13, { kind: 'boots', weaponClass: null, junk: true });
+    const lockedJunk = makeItem(14, { kind: 'gloves', weaponClass: null, junk: true, locked: true });
+    const withJunk = [...bag, unlockedJunk, lockedJunk];
+    expect(filterBagItems(withJunk, 'GEAR').map((i) => i.id)).toEqual([1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14]);
+    expect(filterBagItems(withJunk, 'AUGMENTATIONS').map((i) => i.id)).toEqual([7, 8]);
+    expect(filterBagItems(withJunk, 'JUNK').map((i) => i.id)).toEqual([13]);
   });
 
   test('WEAPONS matches only weapon items', () => {

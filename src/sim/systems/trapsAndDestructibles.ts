@@ -20,6 +20,7 @@ import { type Level, Tile } from '../level/schema';
 import { createRng, deriveSeed } from '../rng';
 import { type Sim, STEP } from '../sim';
 import { Body, Health, Player, Position } from '../traits';
+import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
 import { hurtPlayer } from './combat';
@@ -1967,6 +1968,7 @@ interface WorldFloorHazardsEntry {
 const worldFloorHazards = new WeakMap<World, WorldFloorHazardsEntry>();
 
 function resolveLevelTilesetId(sceneId: string, level: Level): string | null {
+  if (level.tilesetId) return level.tilesetId;
   if (sceneId === 'tenement' || sceneId === 'foundry' || sceneId === 'stacks') {
     return sectorTileset(sceneId, level.seed, level.depth);
   }
@@ -2195,12 +2197,39 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
   const events = stepTrapsAndDestructibles(state);
   if (!pe || !playerUnit || events.length === 0) return;
 
+  const isFoundryScene = r.scene === 'foundry' || s.level.theme === 'foundry';
+  const act2Hazards = isFoundryScene ? s.act2Hazards : undefined;
+  const act2DamagedThisStep = act2Hazards !== undefined && act2Hazards.lastDamageTaken > 0;
+  const act2BurnActive =
+    act2Hazards !== undefined &&
+    (act2Hazards.lastBurnBuildup > 0 ||
+      act2Hazards.overheated ||
+      act2Hazards.activePoolKinds.includes('molten_sodium'));
+  let inAct2EruptingVent = false;
+  if (act2Hazards && act2Hazards.vents.length > 0) {
+    const pos = must(pe.get(Position));
+    for (const vent of act2Hazards.vents) {
+      if (vent.phase === 'erupting' && evaluateSlagVentExposure(vent, pos.x, pos.z).inZone) {
+        inAct2EruptingVent = true;
+        break;
+      }
+    }
+  }
+
   for (const ev of events) {
     if (ev.type === 'unitDamaged' && ev.unitId === 'player' && ev.sourceId !== 'burn_dot') {
+      if (
+        act2DamagedThisStep ||
+        (ev.sourceType === 'vent' && inAct2EruptingVent) ||
+        (ev.sourceType === 'slag' && act2BurnActive)
+      ) {
+        continue;
+      }
       const pos = must(pe.get(Position));
       const src = findHazardSourceOrigin(state, ev.sourceType, ev.sourceId, pos.x, pos.z);
       hurtPlayer(s, ev.amount, src.x, src.z, 0, null);
     } else if (ev.type === 'pressureVentHit' && ev.unitId === 'player') {
+      if (act2DamagedThisStep || inAct2EruptingVent) continue;
       const P = must(pe.get(Player));
       const h = must(pe.get(Health));
       if (P.state !== 'dead' && h.hp > 0 && P.iframes === 0) {
@@ -2211,9 +2240,12 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
       }
     } else if (ev.type === 'ailmentBuildup' && ev.unitId === 'player') {
       if (ev.ailment === 'burn' || ev.ailment === 'shock') {
-        const delta = ev.triggered ? HAZARD_TUNING.ailments.threshold + ev.buildup : ev.buildup;
-        if (delta > 0) {
-          applyAilmentBuildup(s, ev.ailment, delta, ev.sourceId);
+        const skipFoundryBurn = ev.ailment === 'burn' && act2BurnActive;
+        if (!skipFoundryBurn) {
+          const delta = ev.triggered ? HAZARD_TUNING.ailments.threshold + ev.buildup : ev.buildup;
+          if (delta > 0) {
+            applyAilmentBuildup(s, ev.ailment, delta, ev.sourceId);
+          }
         }
         if (ev.ailment === 'burn') {
           playerUnit.burnBuildup = 0;

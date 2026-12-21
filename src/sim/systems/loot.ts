@@ -1,6 +1,14 @@
 import type { Entity } from 'koota';
-import { addItem, type DropRoll } from '../items';
-import { MAX_STIMS } from '../items/types';
+import type { Sector2EntityMetadataContract } from '../content/contracts';
+import {
+  ACT2_TIER4_RELIC_CATALOG,
+  type Act2RewardProfileId,
+  resolveAct2BossId,
+  resolveAct2Tier4Relic,
+  rollAct2RewardDrop,
+} from '../enemies/act2FoundryRoster';
+import { addItem, type DropRoll, generateItem } from '../items';
+import { type ItemSlot, MAX_STIMS } from '../items/types';
 import { walkable } from '../nav';
 import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
@@ -132,4 +140,83 @@ export function pickupNearestItemDrop(
   sim.noPickup.delete(bestEntity);
   bestEntity.destroy();
   return true;
+}
+
+export interface Sector2DropRollOptions {
+  readonly meta: Sector2EntityMetadataContract;
+  readonly elite: boolean;
+  readonly level: number;
+  readonly friction: number;
+  readonly scripPct?: number;
+}
+
+const ACT2_RELIC_BASE_BY_ID: Readonly<Record<string, string>> = {
+  sodium_arbiter_visor: 'ranging_optic',
+  copper_ferro_carapace: 'kevlar_rig',
+  amber_crucible_lanyard: 'press_credentials',
+  cobalt_leviathan_polearm: 'conduit_halberd',
+};
+
+/**
+ * Deterministically rolls Tier 2-4 Foundry & Boss loot drops using `rollAct2RewardDrop` and
+ * `ACT2_TIER4_RELIC_CATALOG` via the simulation's seeded `loot` PRNG.
+ */
+export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions): DropRoll[] {
+  const { meta, elite, level, friction } = opts;
+  const isCapstone = meta.isCapstone || meta.archetypeId === 'cobalt_leviathan';
+  const profileId: Act2RewardProfileId = isCapstone
+    ? 'act2_capstone_boss'
+    : meta.isBoss
+      ? 'act2_zone_boss'
+      : elite || meta.act2Affixes.length > 0
+        ? 'act2_elite'
+        : 'act2_common';
+
+  const resolvedBossId = isCapstone ? 'cobalt_leviathan' : resolveAct2BossId(meta.bossId ?? meta.archetypeId);
+  const dropSeed = sim.rng.loot.int(1, 0x7ffffffe);
+  const reward = rollAct2RewardDrop(profileId, dropSeed, {
+    bossId: resolvedBossId,
+  });
+
+  const inv = inventory(sim.world);
+  const rolls: DropRoll[] = [];
+  const scripMult = 1 + Math.max(0, opts.scripPct ?? 0) / 100;
+  const scripAmount = Math.max(1, Math.round(reward.scrip * scripMult));
+  rolls.push({ what: 'scrip', amount: scripAmount, tier: 0, item: null });
+
+  if (reward.tape > 0) {
+    rolls.push({ what: 'tape', amount: reward.tape, tier: 0, item: null });
+  }
+  if (reward.redactions > 0) {
+    rolls.push({ what: 'redaction', amount: reward.redactions, tier: 0, item: null });
+  }
+
+  const stimChance = isCapstone || meta.isBoss ? 1 : profileId === 'act2_elite' ? 0.35 : 0.1;
+  if (sim.rng.loot.chance(stimChance)) {
+    rolls.push({ what: 'stim', amount: 1, tier: 0, item: null });
+  }
+
+  for (const entry of reward.items) {
+    const relicMeta = entry.relicId
+      ? (resolveAct2Tier4Relic(entry.relicId) ?? ACT2_TIER4_RELIC_CATALOG.find((r) => r.id === entry.relicId))
+      : undefined;
+    const slot: ItemSlot | undefined = relicMeta ? relicMeta.slot : undefined;
+    const base = relicMeta ? ACT2_RELIC_BASE_BY_ID[relicMeta.id] : undefined;
+    const weaponClass = relicMeta?.id === 'cobalt_leviathan_polearm' ? 'halberd' : undefined;
+    const item = generateItem(sim.rng.loot, inv, {
+      tier: entry.tier,
+      level: Math.max(1, Math.round(level)),
+      kind: slot,
+      weaponClass,
+      base,
+      friction,
+    });
+    if (relicMeta) {
+      item.name = relicMeta.name;
+      item.flavor = `${relicMeta.summary} ${item.flavor}`.trim();
+    }
+    rolls.push({ what: 'item', amount: 1, tier: item.tier, item });
+  }
+
+  return rolls;
 }

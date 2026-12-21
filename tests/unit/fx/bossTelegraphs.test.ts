@@ -1,6 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
-import { BOSS_TELEGRAPH_STYLE, createBossTelegraphRenderer } from '../../../src/game/view/fx/bossTelegraphs';
+import {
+  BOSS_TELEGRAPH_STYLE,
+  createBossTelegraphRenderer,
+  createSector2BossTelegraphRenderer,
+  type Sector2CapstoneTelegraphPatternId,
+} from '../../../src/game/view/fx/bossTelegraphs';
 import {
   BOSS_PATTERN_IDS,
   type BossPatternId,
@@ -289,5 +294,51 @@ describe('createBossTelegraphRenderer', () => {
       expect(geoSpies[i]).toHaveBeenCalledTimes(1);
       expect(matSpies[i]).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe('createSector2BossTelegraphRenderer', () => {
+  const directionalPatterns: readonly Sector2CapstoneTelegraphPatternId[] = [
+    'sodium_crucible_beam',
+    'cobalt_arc_sweep',
+    'slag_fissure',
+    'rail_barrage',
+  ];
+
+  test('aligns directional capstone patterns with atan2(dx, dz): angle=0 aims +Z and angle=PI/2 aims +X', () => {
+    const renderer = createSector2BossTelegraphRenderer({ resolution: [1280, 720] });
+    const localForward = new THREE.Vector3(0, 0, 1);
+
+    for (const pattern of directionalPatterns) {
+      const group = renderer.patternGroups[pattern];
+
+      // dx = 0, dz = 1 -> atan2(0, 1) === 0 -> world +Z (0, 0, 1)
+      const anglePlusZ = Math.atan2(0, 1);
+      renderer.activate(pattern, { x: 0, z: 0, angle: anglePlusZ, range: 6 });
+      group.updateMatrixWorld(true);
+      const worldPlusZ = localForward.clone().applyQuaternion(group.quaternion);
+      expect(worldPlusZ.x).toBeCloseTo(0, 5);
+      expect(worldPlusZ.y).toBeCloseTo(0, 5);
+      expect(worldPlusZ.z).toBeCloseTo(1, 5);
+
+      const transformedZ = group.localToWorld(localForward.clone()).normalize();
+      expect(transformedZ.x).toBeCloseTo(0, 5);
+      expect(transformedZ.z).toBeCloseTo(1, 5);
+
+      // dx = 1, dz = 0 -> atan2(1, 0) === Math.PI / 2 -> world +X (1, 0, 0)
+      const anglePlusX = Math.atan2(1, 0);
+      renderer.activate(pattern, { x: 0, z: 0, angle: anglePlusX, range: 6 });
+      group.updateMatrixWorld(true);
+      const worldPlusX = localForward.clone().applyQuaternion(group.quaternion);
+      expect(worldPlusX.x).toBeCloseTo(1, 5);
+      expect(worldPlusX.y).toBeCloseTo(0, 5);
+      expect(worldPlusX.z).toBeCloseTo(0, 5);
+
+      const transformedX = group.localToWorld(localForward.clone()).normalize();
+      expect(transformedX.x).toBeCloseTo(1, 5);
+      expect(transformedX.z).toBeCloseTo(0, 5);
+    }
+
+    renderer.dispose();
   });
 });

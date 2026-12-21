@@ -27,11 +27,19 @@ import {
   registerSectorStepHandler,
 } from '../content/registry';
 import { linear, rounded } from '../curves';
-import { restock } from '../economy';
+import {
+  awardOutpostStanding,
+  executeOutpostRecipe,
+  isOutpostUnlocked,
+  OUTPOST_TRADE_STANDING_GAIN,
+  restock,
+  triggerOutpostRestock,
+  unlockOutpostsForSector,
+} from '../economy';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { speciesById } from '../enemies/tilesets';
 import { conditionalStats, itemEffects, removeItem, sheet } from '../items';
-import { ITEM_SLOTS, type Item, type ItemSlot, STAT_KEYS, type Stats } from '../items/types';
+import { ITEM_SLOTS, type Item, type ItemSlot, MAX_STIMS, STAT_KEYS, type Stats } from '../items/types';
 import { buildLevel } from '../level';
 import type { Level } from '../level/schema';
 import { buildNav, invalidateFlow } from '../nav';
@@ -63,6 +71,15 @@ import {
   VendorStock,
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
+import {
+  calibrateOutpost2HeatShield,
+  OUTPOST2_RESTOCK_TIERS,
+  purchaseOutpost2Consumable,
+  repairAtOutpost2Station,
+  resetAct2HazardExposure,
+  transitionAct2Zone,
+  upgradeOutpost2RestockTier,
+} from './act2FoundryHazards';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
@@ -238,6 +255,7 @@ interface LiveSector2State {
   transitioningSector2: boolean;
   pendingDifficultyProfile: FloorDifficultyProfile | null;
   pendingZoneLevel: number | null;
+  pendingZoneId: Sector2ZoneIdContract | null;
   dirty: boolean;
   lastDescentEvents: SectorFloorDescentEvent[];
 }
@@ -456,6 +474,7 @@ function ensureSector2State(sim: Sim): LiveSector2State {
       transitioningSector2: false,
       pendingDifficultyProfile: null,
       pendingZoneLevel: null,
+      pendingZoneId: null,
       dirty: false,
       lastDescentEvents: [],
     };
@@ -852,7 +871,13 @@ export function levelSeed(seed: number, scene: SceneId, depth: number, sectorsCl
 }
 
 /** Like loadLevel with an already built level. */
-export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth: number): void {
+export function enterLevel(
+  sim: SimInternal,
+  built: Level,
+  scene: SceneId,
+  depth: number,
+  options?: { readonly skipOutpostUnlock?: boolean },
+): void {
   const world = sim.world;
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
   sim.enemyExtra.clear();
@@ -863,6 +888,7 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
   sim.pendingExplosions = [];
   sim.guards = 0;
   sim.levelKills = 0;
+  sim.sector2EntityMeta = {};
 
   const s1 = ensureSector1State(sim);
   if (!s1.transitioningSector1) {
@@ -941,14 +967,63 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
         ? s3.pendingZoneLevel
         : sceneLevel(scene, depth) + (profile?.lootTierBonus ?? 0);
   const level = getCampaignZoneEffectiveLevel(sim, rawLevel);
+  const FOUNDRY_ZONES: readonly Sector2ZoneIdContract[] = [
+    'sodium_lightbox',
+    'ferrofluid_forge',
+    'amber_dew',
+  ];
+  let resolvedFoundryZone: Sector2ZoneIdContract | null = null;
+  if (scene === 'foundry') {
+    const rawZone = s2.pendingZoneId ?? built.zoneId ?? built.tilesetId;
+    resolvedFoundryZone =
+      rawZone === 'sodium_lightbox' || rawZone === 'ferrofluid_forge' || rawZone === 'amber_dew'
+        ? rawZone
+        : (FOUNDRY_ZONES[Math.abs(built.seed) % FOUNDRY_ZONES.length] ?? 'sodium_lightbox');
+    built.zoneId = built.zoneId ?? resolvedFoundryZone;
+    built.tilesetId = built.tilesetId ?? resolvedFoundryZone;
+    if (sim.act2Hazards) {
+      transitionAct2Zone(sim.act2Hazards, resolvedFoundryZone, built.seed);
+    }
+    if (sim.outpostServices && !options?.skipOutpostUnlock) {
+      unlockOutpostsForSector(sim.outpostServices, 2);
+    }
+  } else if (sim.act2Hazards) {
+    transitionAct2Zone(sim.act2Hazards, 'hub_foundry', built.seed);
+    resetAct2HazardExposure(sim.act2Hazards);
+  }
+  if (
+    !options?.skipOutpostUnlock &&
+    sim.outpostServices &&
+    ((scene === 'hub' && depth >= 1) ||
+      r.sectorsCleared >= 1 ||
+      s1.progress.outpost2GateState === 'authorized_open')
+  ) {
+    const unlockedSector = Math.min(5, Math.max(2, scene === 'hub' ? depth + 1 : 2, r.sectorsCleared + 1)) as
+      | 1
+      | 2
+      | 3
+      | 4
+      | 5;
+    unlockOutpostsForSector(sim.outpostServices, unlockedSector);
+  }
+
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
+  const spawnedFoundryEntries: {
+    entity: number;
+    kind: string;
+    species?: string;
+    x: number;
+    z: number;
+    elite: boolean;
+    level: number;
+  }[] = [];
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
     // ordinary enemies take their species' health; elites and the boss keep elite/boss health
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;
     const baseHpMult = species?.hpMult ?? 1;
     const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
-    spawnEnemy(sim, s.kind, s.x, s.z, {
+    const e = spawnEnemy(sim, s.kind, s.x, s.z, {
       hpMult,
       pack: s.pack,
       elite: s.elite,
@@ -956,6 +1031,28 @@ export function enterLevel(sim: SimInternal, built: Level, scene: SceneId, depth
       guard: transitioningZone ? false : kind === 'elite' || kind === 'boss',
       angle: sim.rng.spawn.range(-Math.PI, Math.PI),
     });
+    if (resolvedFoundryZone) {
+      spawnedFoundryEntries.push({
+        entity: e as number,
+        kind: s.kind,
+        species: s.species,
+        x: s.x,
+        z: s.z,
+        elite: s.elite,
+        level,
+      });
+    }
+  }
+  if (resolvedFoundryZone && spawnedFoundryEntries.length > 0) {
+    const metas = requireSector2Ops().buildSpawnMetadata(
+      resolvedFoundryZone,
+      spawnedFoundryEntries,
+      built.seed,
+    );
+    sim.sector2EntityMeta ??= {};
+    for (const meta of metas) {
+      sim.sector2EntityMeta[meta.entity] = meta;
+    }
   }
 
   r.scene = scene;
@@ -1221,6 +1318,9 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Health, { hp: h.max, max: h.max });
   resetPassiveTransientState(getPassiveSkillsState(sim));
   cancelActiveSkill(getSkillLoadout(sim));
+  if (sim.act2Hazards) {
+    resetAct2HazardExposure(sim.act2Hazards);
+  }
   loadLevel(
     sim,
     'hub',
@@ -1320,6 +1420,311 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         setProvingMode(sim.provingBay, cmd.mode, sim.events);
       }
       return true;
+    case 'deploy_sector2_zone': {
+      deploySector2Zone(sim, cmd.zoneId, { floorIndex: cmd.floorIndex });
+      return true;
+    }
+    case 'travel_hub': {
+      const r = run(sim.world);
+      if (r.flow !== 'playing') return true;
+      const s1 = ensureSector1State(sim);
+      const s2 = ensureSector2State(sim);
+      const s3 = ensureSector3State(sim);
+      const ops2 = requireSector2Ops();
+      const targetDepth = resolveHubDepth(cmd.hubId, 0);
+      let allowed = false;
+      if (cmd.hubId === 'projection_sanctuary') {
+        allowed = true;
+      } else if (cmd.hubId === 'hub_foundry') {
+        allowed =
+          canTravelToHub(s1.progress, 'hub_foundry').allowed ||
+          r.sectorsCleared >= 1 ||
+          r.bestDepth >= 1 ||
+          r.scene === 'foundry' ||
+          (r.scene === 'hub' && r.depth >= 1) ||
+          Boolean(s2.activeZoneId);
+      } else if (cmd.hubId === 'hub_gallery') {
+        allowed =
+          ops2.canTravelToHub(s2.progress, 'hub_gallery').allowed ||
+          r.sectorsCleared >= 2 ||
+          (r.scene === 'hub' && r.depth >= 2) ||
+          Boolean(s3.activeZoneId);
+      }
+      if (!allowed) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      if (s1.activeZoneId && s1.descent) {
+        setSector1Progress(
+          sim,
+          s1,
+          saveFloorCheckpoint(s1.progress, s1.activeZoneId, s1.descent.currentFloor),
+        );
+        s1.dirty = true;
+        s1.activeZoneId = null;
+        s1.descent = null;
+        s1.bossEntity = null;
+        s1.lastDescentEvents = [];
+      }
+      if (s2.activeZoneId && s2.descent) {
+        setSector2Progress(
+          sim,
+          s2,
+          ops2.saveFloorCheckpoint(s2.progress, s2.activeZoneId, s2.descent.currentFloor),
+        );
+        s2.dirty = true;
+        s2.activeZoneId = null;
+        s2.descent = null;
+        s2.zoneLevel = null;
+        s2.bossLevel = null;
+        s2.bossEntity = null;
+        s2.lastDescentEvents = [];
+      }
+      if (s3.activeZoneId && s3.descent) {
+        setSector3Progress(
+          sim,
+          s3,
+          requireSector3Ops().saveFloorCheckpoint(s3.progress, s3.activeZoneId, s3.descent.currentFloor),
+        );
+        s3.dirty = true;
+        s3.activeZoneId = null;
+        s3.descent = null;
+        s3.zoneLevel = null;
+        s3.bossLevel = null;
+        s3.bossEntity = null;
+        s3.lastDescentEvents = [];
+      }
+      if (r.scene !== 'hub') {
+        leaveSector(sim, false);
+      }
+      if (sim.act2Hazards) {
+        resetAct2HazardExposure(sim.act2Hazards);
+      }
+      loadLevel(sim, 'hub', targetDepth);
+      return true;
+    }
+    case 'outpost2_upgrade_restock': {
+      const r = run(sim.world);
+      if (
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.act2Hazards ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      const inv = inventory(sim.world);
+      const res = upgradeOutpost2RestockTier(sim.act2Hazards.hub, inv.currencies.scrip);
+      if (res.ok) {
+        inv.currencies.scrip = res.remainingCredits;
+        awardOutpostStanding(sim.outpostServices, 'hub_foundry', OUTPOST_TRADE_STANDING_GAIN, 'trade');
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'restock_tier',
+          tier: sim.act2Hazards.hub.restockTier,
+        });
+      } else {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+      }
+      return true;
+    }
+    case 'outpost2_buy_consumable': {
+      const r = run(sim.world);
+      if (
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.act2Hazards ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      const inv = inventory(sim.world);
+      const res = purchaseOutpost2Consumable(sim.act2Hazards.hub, cmd.itemId, inv.currencies.scrip);
+      if (res.ok) {
+        inv.currencies.scrip = res.remainingCredits;
+        const itemDef = OUTPOST2_RESTOCK_TIERS[sim.act2Hazards.hub.restockTier].unlockedConsumables.find(
+          (c) => c.id === cmd.itemId,
+        );
+        if (itemDef?.category === 'stim') {
+          inv.stims = Math.min(MAX_STIMS, inv.stims + 1);
+        }
+        awardOutpostStanding(sim.outpostServices, 'hub_foundry', 15, 'trade');
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'restock' });
+      } else {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+      }
+      return true;
+    }
+    case 'outpost2_repair': {
+      const r = run(sim.world);
+      if (
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.act2Hazards ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      const inv = inventory(sim.world);
+      const pe = sim.player;
+      const h = pe ? must(pe.get(Health)) : null;
+      const shield = sim.act2Hazards.hub.heatShield;
+      const hpDeficit = h ? Math.max(0, h.max - h.hp) : 0;
+      const shieldDeficit = shield.active ? Math.max(0, shield.maxShieldCharge - shield.shieldCharge) : 0;
+      const thermalDeficit =
+        sim.act2Hazards.thermalMeter > 0 ? Math.ceil(sim.act2Hazards.thermalMeter / 10) : 0;
+      const repairDeficit = Math.ceil(hpDeficit + shieldDeficit + thermalDeficit);
+      const res = repairAtOutpost2Station(sim.act2Hazards.hub, repairDeficit, inv.currencies.scrip);
+      if (res.ok) {
+        inv.currencies.scrip = res.remainingCredits;
+        if (pe && h) {
+          pe.set(Health, { hp: h.max, max: h.max });
+        }
+        if (shield.active) {
+          shield.shieldCharge = shield.maxShieldCharge;
+        }
+        sim.act2Hazards.thermalMeter = 0;
+        sim.act2Hazards.overheated = false;
+        awardOutpostStanding(sim.outpostServices, 'hub_foundry', 15, 'trade');
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'repair' });
+      } else {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+      }
+      return true;
+    }
+    case 'outpost2_calibrate_shield': {
+      const r = run(sim.world);
+      if (
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.act2Hazards ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied', tier: cmd.tier });
+        return true;
+      }
+      const inv = inventory(sim.world);
+      const res = calibrateOutpost2HeatShield(sim.act2Hazards.hub, cmd.tier, inv.currencies.scrip);
+      if (res.ok) {
+        inv.currencies.scrip = res.remainingCredits;
+        awardOutpostStanding(sim.outpostServices, 'hub_foundry', 20, 'supply');
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'heat_shield',
+          tier: cmd.tier,
+        });
+      } else {
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'denied',
+          tier: cmd.tier,
+        });
+      }
+      return true;
+    }
+    case 'outpost_craft': {
+      const r = run(sim.world);
+      if (
+        cmd.hubId !== 'hub_foundry' ||
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'denied',
+          recipeId: cmd.recipeId,
+        });
+        return true;
+      }
+      const inv = inventory(sim.world);
+      let anyOk = false;
+      if (cmd.recipeId === 'foundry_scrip_to_tape') {
+        anyOk = executeOutpostRecipe(
+          sim.outpostServices,
+          inv,
+          'hub_foundry',
+          { recipeId: 'foundry_scrip_to_tape' },
+          r.level,
+        ).ok;
+      } else if (cmd.recipeId === 'foundry_smelt_gear') {
+        const ids =
+          cmd.itemIds && cmd.itemIds.length > 0 ? cmd.itemIds : cmd.itemId !== undefined ? [cmd.itemId] : [];
+        for (const itemId of ids) {
+          const res = executeOutpostRecipe(
+            sim.outpostServices,
+            inv,
+            'hub_foundry',
+            { recipeId: 'foundry_smelt_gear', itemId },
+            r.level,
+          );
+          if (res.ok) anyOk = true;
+        }
+      } else if (cmd.recipeId === 'foundry_smelt_reforge' && cmd.itemId !== undefined) {
+        anyOk = executeOutpostRecipe(
+          sim.outpostServices,
+          inv,
+          'hub_foundry',
+          { recipeId: 'foundry_smelt_reforge', itemId: cmd.itemId },
+          r.level,
+        ).ok;
+      }
+      if (anyOk) {
+        sim.statsDirty = true;
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'craft',
+          recipeId: cmd.recipeId,
+        });
+      } else {
+        emit(sim, {
+          type: 'outpost_service',
+          hubId: 'hub_foundry',
+          action: 'denied',
+          recipeId: cmd.recipeId,
+        });
+      }
+      return true;
+    }
+    case 'outpost_restock': {
+      const r = run(sim.world);
+      if (
+        cmd.hubId !== 'hub_foundry' ||
+        r.flow !== 'playing' ||
+        r.scene !== 'hub' ||
+        r.depth !== 1 ||
+        !sim.outpostServices ||
+        !isOutpostUnlocked(sim.outpostServices, 'hub_foundry')
+      ) {
+        emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
+        return true;
+      }
+      triggerOutpostRestock(sim.outpostServices, 'hub_foundry');
+      restock(sim.rng.loot, vendorStock(sim), inventory(sim.world), {
+        level: restockLevel(sim),
+        deaths: r.deaths,
+      });
+      emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'restock' });
+      return true;
+    }
     default:
       return false;
   }
@@ -1918,12 +2323,17 @@ export function deploySector2Zone(
   s2.transitioningSector2 = true;
   s2.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, spec.floors, zoneId);
   s2.pendingZoneLevel = zoneLevel;
+  s2.pendingZoneId = zoneId;
   try {
-    enterLevel(s, buildLevel('foundry', floorSeed, resumeFloor), 'foundry', resumeFloor);
+    const built = buildLevel('foundry', floorSeed, resumeFloor);
+    built.tilesetId = zoneId;
+    built.zoneId = zoneId;
+    enterLevel(s, built, 'foundry', resumeFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
     s2.pendingZoneLevel = null;
+    s2.pendingZoneId = null;
   }
 
   const pe = s.player;
@@ -2026,12 +2436,17 @@ export function descendSector2Floor(sim: Sim): DescendSector2FloorResult {
   s2.transitioningSector2 = true;
   s2.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors, zoneId);
   s2.pendingZoneLevel = s2.zoneLevel;
+  s2.pendingZoneId = zoneId;
   try {
-    enterLevel(s, buildLevel('foundry', floorSeed, toFloor), 'foundry', toFloor);
+    const built = buildLevel('foundry', floorSeed, toFloor);
+    built.tilesetId = zoneId;
+    built.zoneId = zoneId;
+    enterLevel(s, built, 'foundry', toFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
     s2.pendingZoneLevel = null;
+    s2.pendingZoneId = null;
   }
 
   const pe = s.player;
@@ -2107,6 +2522,9 @@ export function extractSector2Zone(sim: Sim): ExtractSector2ZoneResult {
   s2.bossEntity = null;
   s2.lastDescentEvents = [];
 
+  if (s.act2Hazards) {
+    resetAct2HazardExposure(s.act2Hazards);
+  }
   loadLevel(s, 'hub', resolveHubDepth(OUTPOST_2_HUB_ID, 1));
 
   return {
@@ -2205,6 +2623,9 @@ export function travelToSector2Hub(
   s2.bossEntity = null;
   s2.lastDescentEvents = [];
 
+  if (s.act2Hazards) {
+    resetAct2HazardExposure(s.act2Hazards);
+  }
   const targetDepth = resolveHubDepth(hubId, 1);
   loadLevel(s, 'hub', targetDepth);
   return check;
@@ -2227,6 +2648,9 @@ export function sector2Step(sim: SimInternal): void {
     if (resetProgress !== s2.progress) {
       setSector2Progress(sim, s2, resetProgress);
       s2.dirty = true;
+    }
+    if (sim.act2Hazards) {
+      resetAct2HazardExposure(sim.act2Hazards);
     }
     return;
   }
@@ -2290,6 +2714,12 @@ export function sector2Step(sim: SimInternal): void {
       hpMult: bossSpec?.hpMult,
       angle,
     });
+    sim.sector2EntityMeta ??= {};
+    sim.sector2EntityMeta[s2.bossEntity as number] = ops2.buildBossMetadata(
+      zoneId,
+      s2.bossEntity as number,
+      bossLevel,
+    );
   }
 
   if (descent.floorStatus === 'boss_active' && s2.bossEntity !== null) {

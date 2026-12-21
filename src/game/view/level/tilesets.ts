@@ -623,10 +623,13 @@ function urlTilesetOverride(): TilesetId | null {
   return null;
 }
 
-/** Deterministic regional tileset for any level (with `?tileset=<id>` override). */
+/** Deterministic regional tileset for any level (with `?tileset=<id>` override and `level.tilesetId`). */
 export function resolveTileset(level: Level): TilesetSpec {
   const forced = urlTilesetOverride();
   if (forced) return TILESETS[forced];
+  if (level.tilesetId && level.tilesetId in TILESETS) {
+    return TILESETS[level.tilesetId as TilesetId];
+  }
   switch (level.theme) {
     case 'hub': {
       const hubCycle: readonly TilesetId[] = [

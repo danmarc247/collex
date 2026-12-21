@@ -13,11 +13,16 @@ import type { BossAttackInstance, BossPatternId } from '../../../sim/ai/bossChor
 import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level/schema';
 import type { Sim } from '../../../sim/sim';
+import { getActiveLiveBossTelegraphs, getActivePhaseShiftRings } from '../../../sim/systems/bossChoreography';
 import {
   type BossTelegraphActivateOptions,
   type BossTelegraphRenderer,
   type BossTelegraphRendererOptions,
   createBossTelegraphRenderer,
+  createPhaseShiftShockwaveRenderer,
+  createSector2BossTelegraphRenderer,
+  type PhaseShiftShockwaveRenderer,
+  type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
 import {
   type BossDeathArchetype,
@@ -160,6 +165,17 @@ export interface ActorLookup {
   player: { x: number; z: number; ok: boolean };
 }
 
+function isSector2BossDeathArchetype(archetype: string | undefined): boolean {
+  return (
+    archetype === 'cobalt_leviathan' ||
+    archetype === 'monolith_arbiter' ||
+    archetype === 'copper_oxide_king' ||
+    archetype === 'copper_oxide_prime' ||
+    archetype === 'amber_hydra' ||
+    archetype === 'amber_manifold'
+  );
+}
+
 export class Fx {
   readonly group = new THREE.Group();
   readonly spritesAdd: SpriteBatch;
@@ -169,6 +185,8 @@ export class Fx {
   readonly particles: Particles;
   readonly telegraphs = new Telegraphs();
   readonly bossTelegraphs: BossTelegraphRenderer;
+  readonly sector2Telegraphs: Sector2BossTelegraphRenderer;
+  readonly phaseShiftRings: PhaseShiftShockwaveRenderer;
   readonly trails = new Trails();
   readonly projectiles: Projectiles;
   readonly drops: Drops;
@@ -194,6 +212,8 @@ export class Fx {
   private readonly scuffDecal = decalSpec();
   private readonly deathBurstPayload = { x: 0, y: 0, z: 0, color: 0xffffff, count: 0 };
   private deathSeq = 0;
+  private hadLiveSector1Telegraph = false;
+  private hadLiveSector2Telegraph = false;
   private disposed = false;
   private readonly cancelCheck = (ent: number): void => {
     if (this.look && !this.look.canStrike(ent)) this.telegraphs.cancel(ent, this.time);
@@ -224,6 +244,12 @@ export class Fx {
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
+    this.sector2Telegraphs = createSector2BossTelegraphRenderer({
+      resolution: bossTelegraphOptions?.resolution,
+    });
+    this.phaseShiftRings = createPhaseShiftShockwaveRenderer({
+      resolution: bossTelegraphOptions?.resolution,
+    });
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
     this.lights = new FlashLights(cap.lights);
@@ -302,6 +328,8 @@ export class Fx {
       this.spritesAlpha.mesh,
       this.spritesAdd.mesh,
       this.bossTelegraphs.group,
+      this.sector2Telegraphs.group,
+      this.phaseShiftRings.group,
       this.deathGroup,
       this.projectiles.canisters,
       this.drops.group,
@@ -419,6 +447,50 @@ export class Fx {
   /** Updates viewport resolution for screen/world-sized line telegraphs with zero allocations. */
   resize(width: number, height: number): void {
     this.bossTelegraphs.resize(width, height);
+    this.sector2Telegraphs.resize(width, height);
+    this.phaseShiftRings.resize(width, height);
+  }
+
+  /** Syncs live Sector 1/2 boss telegraphs and phase-shift shockwave rings from ECS state. */
+  syncLiveBossState(sim: Sim, time: number): void {
+    if (this.disposed) return;
+    this.time = time;
+    const rings = getActivePhaseShiftRings(sim.world);
+    this.phaseShiftRings.sync(rings);
+
+    const liveTelegraphs = getActiveLiveBossTelegraphs(sim.world);
+    const active = liveTelegraphs[0] ?? null;
+    if (!active) {
+      if (this.hadLiveSector1Telegraph) {
+        this.bossTelegraphs.clear();
+        this.hadLiveSector1Telegraph = false;
+      }
+      if (this.hadLiveSector2Telegraph) {
+        this.sector2Telegraphs.clear();
+        this.hadLiveSector2Telegraph = false;
+      }
+      return;
+    }
+
+    const isSector2 =
+      Boolean(active.capstonePattern) ||
+      Boolean(active.sector2ZoneId) ||
+      isSector2BossDeathArchetype(active.bossArchetype);
+    if (isSector2) {
+      this.sector2Telegraphs.syncLiveTelegraph(active);
+      this.hadLiveSector2Telegraph = true;
+      if (this.hadLiveSector1Telegraph) {
+        this.bossTelegraphs.clear();
+        this.hadLiveSector1Telegraph = false;
+      }
+    } else {
+      this.bossTelegraphs.syncAttack(active.attack, active.progress);
+      this.hadLiveSector1Telegraph = true;
+      if (this.hadLiveSector2Telegraph) {
+        this.sector2Telegraphs.clear();
+        this.hadLiveSector2Telegraph = false;
+      }
+    }
   }
 
   /** Turns this frame's events into effects. `time` is FrameInfo.time. */
@@ -498,6 +570,9 @@ export class Fx {
             this.lights.flash('zap', e.x, e.z, time);
           }
           if (e.kind === 'understudy') {
+            const deathArchetype: BossDeathArchetype = isSector2BossDeathArchetype(e.archetype)
+              ? 'cobalt_leviathan'
+              : this.bossArchetype;
             this.trails.shock('elite', e.x, e.z, 2, time);
             this.worldText.spawn('SECTOR BOSS NEUTRALIZED', e.x, 2.2, e.z, 'boss', time, this.rng.next());
             this.startDeathChoreography({
@@ -506,7 +581,7 @@ export class Fx {
               z: e.z,
               rarity: 'boss',
               kind: e.kind,
-              bossArchetype: this.bossArchetype,
+              bossArchetype: deathArchetype,
             });
           } else if (e.elite) {
             this.trails.shock('elite', e.x, e.z, 2, time);
@@ -577,6 +652,59 @@ export class Fx {
           this.trails.shock('exit', e.x, e.z, 1, time);
           this.worldText.spawn('EXIT PORTAL OPEN', e.x, 2.3, e.z, 'event', time, this.rng.next(), '#18E0D0');
           break;
+        case 'phase':
+          if (typeof e.x === 'number' && typeof e.z === 'number') {
+            this.trails.shock('elite', e.x, e.z, 2.4, time);
+            this.lights.flash('static', e.x, e.z, time);
+            P.burst('staticSparks', e.x, 0.9, e.z, 0, PAL.cyan, m * 1.2);
+          }
+          break;
+        case 'boss':
+          if (e.action === 'phase' && typeof e.x === 'number' && typeof e.z === 'number') {
+            this.trails.shock('elite', e.x, e.z, 2.6, time);
+            this.lights.flash('static', e.x, e.z, time);
+            P.burst('staticSparks', e.x, 1.0, e.z, 0, PAL.cyan, m * 1.3);
+          }
+          break;
+        case 'hazard': {
+          const hx = typeof e.x === 'number' ? e.x : 0;
+          const hz = typeof e.z === 'number' ? e.z : 0;
+          if (e.kind === 'vent_erupt') {
+            P.burst('sparks', hx, 0.45, hz, 0, PAL.amber, m * 1.1);
+            this.trails.shock('explosion', hx, hz, e.radius ?? 1.4, time);
+          } else if (e.kind === 'ferro_surge') {
+            P.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, m * 0.75);
+          } else if (e.kind === 'thermal_overheat' || e.kind === 'vent_telegraph') {
+            P.burst('sparks', hx, 0.35, hz, 0, PAL.amber, m * 0.45);
+          }
+          break;
+        }
+        case 'enemy_ability': {
+          const color = e.action === 'chain_arc' || e.action === 'lunge' ? PAL.cyan : PAL.amber;
+          P.burst(e.action === 'chain_arc' ? 'staticSparks' : 'sparks', e.x, 0.75, e.z, 0, color, m * 0.85);
+          if (e.action === 'armor_slam' || e.action === 'crucible') {
+            this.trails.shock('slam', e.x, e.z, 2.0, time);
+          }
+          if (typeof e.tx === 'number' && typeof e.tz === 'number' && e.action === 'chain_arc') {
+            this.lights.flash('static', e.tx, e.tz, time);
+            P.burst('staticSparks', e.tx, 0.8, e.tz, 0, PAL.cyan, m * 0.7);
+          }
+          break;
+        }
+        case 'affix':
+          if (typeof e.x === 'number' && typeof e.z === 'number') {
+            const isStatic = e.affix === 'ferrofluid_surge' || e.affix === 'shielded';
+            P.burst(
+              isStatic ? 'staticSparks' : 'sparks',
+              e.x,
+              0.8,
+              e.z,
+              0,
+              isStatic ? PAL.cyan : PAL.amber,
+              m * 0.75,
+            );
+          }
+          break;
         case 'level':
           this.clear();
           break;
@@ -600,6 +728,8 @@ export class Fx {
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.updatePropScuffs(time);
     this.bossTelegraphs.update(time);
+    this.sector2Telegraphs.update(time);
+    this.phaseShiftRings.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
@@ -854,6 +984,10 @@ export class Fx {
     this.particles.clear();
     this.telegraphs.clear();
     this.bossTelegraphs.clear();
+    this.sector2Telegraphs.clear();
+    this.phaseShiftRings.sync(null);
+    this.hadLiveSector1Telegraph = false;
+    this.hadLiveSector2Telegraph = false;
     this.trails.clear();
     this.projectiles.clear();
     this.lights.clear();
@@ -882,6 +1016,8 @@ export class Fx {
     this.decalsAlpha.dispose();
     this.decalsAdd.dispose();
     this.bossTelegraphs.dispose();
+    this.sector2Telegraphs.dispose();
+    this.phaseShiftRings.dispose();
     this.projectiles.dispose();
     this.drops.dispose();
     this.lights.dispose();

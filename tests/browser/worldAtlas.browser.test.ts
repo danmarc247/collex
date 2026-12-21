@@ -89,7 +89,7 @@ describe('world sector atlas', () => {
   });
 
   test('Active zone via URL parameter: polarized_prism shows its swatch, tag, boss line and is the only is-active node', () => {
-    window.history.replaceState(null, '', `${window.location.pathname}?tileset=polarized_prism`);
+    window.history.replaceState(null, '', `${window.location.pathname}?tileset=polarized_prism&dev=1`);
     key('n');
     const active = [...host.querySelectorAll<HTMLElement>('[data-testid=world-map] .wm-node.is-active')];
     expect(active.length).toBe(1);

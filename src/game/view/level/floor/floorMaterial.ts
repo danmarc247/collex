@@ -218,22 +218,72 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
 
   const color = mix(albedo, pc.rgb, coverage);
   const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
-  const roughWet = mix(
-    rough,
-    float(wetRough),
-    max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25)),
-  ).clamp(PUDDLE_MIN_ROUGHNESS, 1);
+  let roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25))).clamp(
+    PUDDLE_MIN_ROUGHNESS,
+    1,
+  );
   const paintRough = Math.max(PAINT.roughness, PUDDLE_MIN_ROUGHNESS);
+
+  let foundryAlbedo: Vec3Node = color;
+  let foundryMetal: FloatNode = metal;
+  let foundryEmissive: Vec3Node = paintGlow(pc.rgb, coverage);
+
+  if (ts?.floorMode === 'ferrofluid_wave' || ts?.id === 'ferrofluid_forge') {
+    const tWave = o.uniforms.time;
+    const waveA = sin(
+      p.x
+        .mul(3.6)
+        .add(tWave.mul(1.35))
+        .add(cos(p.y.mul(3.1).sub(tWave.mul(1.05))).mul(1.25)),
+    )
+      .mul(0.5)
+      .add(0.5);
+    const waveSwirl = mx_noise_float(p.mul(0.85).add(vec2(tWave.mul(0.18), tWave.negate().mul(0.14))))
+      .mul(0.5)
+      .add(0.5);
+    const ferroCrest = smoothstep(0.52, 0.92, waveA.mul(0.6).add(waveSwirl.mul(0.4)));
+    const ferroMask = max(wetSpec.mul(0.85), ferroCrest.mul(0.42)).mul(float(1).sub(coverage));
+    foundryAlbedo = mix(foundryAlbedo, vec3(0.16, 0.09, 0.06), ferroMask.mul(0.55));
+    foundryMetal = mix(foundryMetal, float(0.88), ferroMask.mul(0.65));
+    roughWet = mix(roughWet, float(PUDDLE_MIN_ROUGHNESS), ferroMask.mul(0.7)).clamp(PUDDLE_MIN_ROUGHNESS, 1);
+    foundryEmissive = foundryEmissive.add(
+      mix(vec3(0.78, 0.3, 0.08), vec3(0.1, 0.72, 0.68), ferroCrest).mul(ferroMask.mul(0.32)),
+    );
+  } else if (ts?.id === 'sodium_lightbox') {
+    const tPulse = sin(o.uniforms.time.mul(2.2).add(p.x.mul(0.6)).add(p.y.mul(0.45)))
+      .mul(0.25)
+      .add(0.75);
+    const seamGlow = hex.edge.mul(0.55).mul(tPulse).mul(float(1).sub(coverage));
+    foundryEmissive = foundryEmissive.add(vec3(0.95, 0.56, 0.14).mul(seamGlow.mul(0.42)));
+  } else if (ts?.id === 'amber_dew') {
+    const dewNoise = mx_noise_float(p.mul(1.8).add(vec2(o.uniforms.time.mul(0.08), 0)))
+      .mul(0.5)
+      .add(0.5);
+    const dewGlint = smoothstep(0.45, 0.85, dewNoise)
+      .mul(max(wetSpec, float(0.18)))
+      .mul(float(1).sub(coverage));
+    foundryAlbedo = mix(foundryAlbedo, vec3(0.48, 0.28, 0.06), dewGlint.mul(0.35));
+    foundryEmissive = foundryEmissive.add(vec3(0.88, 0.56, 0.12).mul(dewGlint.mul(0.34)));
+  } else if (ts?.id === 'hub_foundry') {
+    const gratePulse = sin(o.uniforms.time.mul(1.6).add(p.x.mul(0.4)))
+      .mul(0.2)
+      .add(0.8);
+    const slotGlow = hex.edge
+      .mul(isGrate ? 0.55 : 0.2)
+      .mul(gratePulse)
+      .mul(float(1).sub(coverage));
+    foundryEmissive = foundryEmissive.add(vec3(0.9, 0.54, 0.16).mul(slotGlow.mul(0.25)));
+  }
 
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
   mat.envMapIntensity = white ? 0.65 : FLOOR_ENV_MAP_INTENSITY;
-  mat.colorNode = vec4(color, 1);
+  mat.colorNode = vec4(foundryAlbedo, 1);
   mat.roughnessNode = mix(roughWet, float(paintRough), coverage).clamp(PUDDLE_MIN_ROUGHNESS, 1);
   mat.normalNode = toView(normalize(mix(groundWorld, flatWorld, max(wetSpec.mul(0.75), coverage.mul(0.65)))));
-  mat.metalnessNode = metal.mul(float(1).sub(coverage)).mul(float(1).sub(wetSpec.mul(0.4)));
+  mat.metalnessNode = foundryMetal.mul(float(1).sub(coverage)).mul(float(1).sub(wetSpec.mul(0.4)));
   // Guard against ORM sets packed with AO=0 when an AO source map was absent.
   mat.aoNode = orm.r.max(float(0.18));
-  mat.emissiveNode = paintGlow(pc.rgb, coverage);
+  mat.emissiveNode = foundryEmissive;
   return mat;
 }

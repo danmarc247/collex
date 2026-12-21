@@ -140,7 +140,7 @@ describe('HUD', () => {
     setup({ flow: 'playing', items: [found], equipped });
     hud.toggleInventory(true);
     q('[data-item-id="2"]').focus();
-    expect(q('.tt-delta-val').textContent).toBe('+7');
+    expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
   test('Buy button: stock entry 0 sends a buy command for merchant index 0', () => {
@@ -252,11 +252,14 @@ describe('HUD', () => {
     const sub = q<HTMLInputElement>('[data-testid=set-subtitles]');
     sub.click();
     expect(calls.settings).toContainEqual({ subtitles: false });
-    const size = q<HTMLSelectElement>('[data-testid=set-textScale]');
-    size.value = '1.3';
-    size.dispatchEvent(new Event('change'));
-    expect(calls.settings).toContainEqual({ textScale: 1.3 });
-    expect(host.querySelector('[data-testid=set-music]')).toBeNull();
+    const size = q<HTMLInputElement>('[data-testid=set-hudScale]');
+    size.value = '1.2';
+    size.dispatchEvent(new Event('input'));
+    expect(calls.settings).toContainEqual({ hudScale: 1.2, textScale: 1.2 });
+    const music = q<HTMLInputElement>('[data-testid=set-music]');
+    music.value = '0.45';
+    music.dispatchEvent(new Event('input'));
+    expect(calls.settings).toContainEqual({ music: 0.45 });
   });
 
   test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {

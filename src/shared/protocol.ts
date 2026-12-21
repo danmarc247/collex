@@ -47,6 +47,9 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       arc: number;
       range: number;
       steps: number;
+      archetype?: string;
+      phase?: 1 | 2 | 3;
+      invulnTicks?: number;
     }
   | {
       type: 'hit';
@@ -58,7 +61,15 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       player: boolean;
       killed: boolean;
     }
-  | { type: 'death'; entity: number; kind: EnemyKind; x: number; z: number; elite: boolean }
+  | {
+      type: 'death';
+      entity: number;
+      kind: EnemyKind;
+      x: number;
+      z: number;
+      elite: boolean;
+      archetype?: string;
+    }
   | { type: 'playerDeath'; x: number; z: number }
   | { type: 'dodge'; x: number; z: number; angle: number }
   | { type: 'step'; x: number; z: number; surface: number; wet: boolean }
@@ -95,6 +106,57 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'compliance'; delta: number; reason: string }
   | { type: 'friction'; delta: number; reason: string }
   | { type: 'bark'; speaker: string; line: string }
-  | { type: 'exitOpen'; x: number; z: number };
+  | { type: 'exitOpen'; x: number; z: number }
+  | {
+      type: 'hazard';
+      kind:
+        | 'ferro_surge'
+        | 'vent_telegraph'
+        | 'vent_erupt'
+        | 'thermal_overheat'
+        | 'heat_shield_absorb'
+        | 'heat_shield_expired';
+      zoneId?: string;
+      x?: number;
+      z?: number;
+      radius?: number;
+      value?: number;
+    }
+  | {
+      type: 'enemy_ability';
+      archetype: 'foundry_smelter' | 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute';
+      action: 'crucible' | 'lunge' | 'chain_arc' | 'armor_slam';
+      x: number;
+      z: number;
+      tx?: number;
+      tz?: number;
+    }
+  | {
+      type: 'outpost_service';
+      hubId: 'hub_foundry';
+      action: 'restock_tier' | 'repair' | 'heat_shield' | 'craft' | 'restock' | 'denied';
+      tier?: number;
+      recipeId?: string;
+    }
+  | {
+      type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase';
+      kind: string;
+      archetype?: string;
+      phase?: 1 | 2 | 3;
+      invulnTicks?: number;
+      x?: number;
+      z?: number;
+    }
+  | {
+      type: 'boss';
+      action: 'spawn' | 'telegraph' | 'attack' | 'phase' | 'death';
+      kind: string;
+      archetype?: string;
+      phase?: 1 | 2 | 3;
+      invulnTicks?: number;
+      x?: number;
+      z?: number;
+    }
+  | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 
 export type SimEventType = SimEvent['type'];

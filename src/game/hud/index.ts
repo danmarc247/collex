@@ -17,6 +17,7 @@ import '@fontsource/noto-sans/latin-ext-700.css';
 import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
+import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
 import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
 import type {
@@ -157,6 +158,8 @@ export function initialHudState(): HudState {
     sectorClearance: null,
     proving: null,
     prologue: null,
+    sector2: null,
+    outpost2: null,
     fps: 0,
   };
 }
@@ -197,10 +200,14 @@ export interface Hud {
     state: HubBountiesState | null | undefined,
     dossier?: Sector1ThreatDossier | null,
     wings?: readonly Sector1DeploymentOption[] | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth?: number,
   ): void;
   updateTelemetryWall(
     wall: HubTelemetryWall | null | undefined,
     debriefs?: DebriefBeaconsSnapshot | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth?: number,
   ): void;
   updateCalibrationBench(viewModel: CalibrationBenchViewModel): void;
   setOutpostPanelCallbacks(callbacks: OutpostPanelCallbacks): void;
@@ -307,7 +314,7 @@ export function createHud(
   let prevHudState: HudState | null = null;
   const statusChipsPart: Part = {
     el: statusChips.el,
-    update: (s) => statusChips.update(s.ailments, s.passives),
+    update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null),
     dispose: () => statusChips.dispose(),
   };
   const skillBarPart: Part = {
@@ -424,6 +431,14 @@ export function createHud(
     {
       onClaim: (bountyId) => currentOutpostCallbacks.bounty?.onClaim?.(bountyId),
       onDeployWing: (wing) => currentOutpostCallbacks.bounty?.onDeployWing?.(wing),
+      onDeploySector2Zone: (zoneId: Sector2ZoneIdContract) => {
+        if (currentOutpostCallbacks.bounty?.onDeploySector2Zone) {
+          currentOutpostCallbacks.bounty.onDeploySector2Zone(zoneId);
+          return;
+        }
+        intents.command({ type: 'deploy_sector2_zone', zoneId });
+        closeOutpostFromWidget('bounty');
+      },
       onClose: () => closeOutpostFromWidget('bounty'),
     },
     el,
@@ -1039,11 +1054,11 @@ export function createHud(
     updateStash(viewModel) {
       stashPanel.update(viewModel);
     },
-    updateBounties(state, dossier, wings) {
-      hubBountyPanel.update(state, dossier, wings);
+    updateBounties(state, dossier, wings, outpost2, hubDepth) {
+      hubBountyPanel.update(state, dossier, wings, outpost2, hubDepth);
     },
-    updateTelemetryWall(wall, debriefs) {
-      telemetryWallPanel.update(wall, debriefs);
+    updateTelemetryWall(wall, debriefs, outpost2, hubDepth) {
+      telemetryWallPanel.update(wall, debriefs, outpost2, hubDepth);
     },
     updateCalibrationBench(viewModel) {
       calibrationBenchPanel.update(viewModel);

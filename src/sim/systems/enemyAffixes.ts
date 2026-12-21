@@ -5,6 +5,15 @@
  * and zero wall-clock timers.
  */
 
+import {
+  ACT2_AFFIX_DEFS,
+  ACT2_AFFIX_IDS,
+  type Act2AffixDef,
+  type Act2AffixId,
+  applyAct2ShieldAbsorption,
+  isAct2PhaseWindowActive,
+  resolveAct2Affix,
+} from '../enemies/act2FoundryRoster';
 import { createRng } from '../rng';
 
 export const ENEMY_AFFIX_IDS = [
@@ -430,4 +439,61 @@ export function assignCampaignAffixesWithAntiClumping(
   }
 
   return results;
+}
+
+// ============================================================================
+// Sector 2 (Act II Foundry) Pack Affix Bridge
+// ============================================================================
+
+export {
+  ACT2_AFFIX_DEFS,
+  ACT2_AFFIX_IDS,
+  type Act2AffixDef,
+  type Act2AffixId,
+  applyAct2ShieldAbsorption,
+  isAct2PhaseWindowActive,
+  resolveAct2Affix,
+};
+
+export const ACT2_RARE_AFFIX_MIN_LEVEL = 10;
+
+export const ACT2_AFFIX_TO_CAMPAIGN: Readonly<Record<Act2AffixId, EnemyAffixId>> = Object.freeze({
+  volatile: 'volatile_core',
+  vampiric: 'vampiric_siphon',
+  shielded: 'shield_projector',
+  phased: 'phase_flicker',
+  ferrofluid_surge: 'reactive_plating',
+  thermal_crucible: 'thermal_slag',
+});
+
+export const CAMPAIGN_TO_ACT2_AFFIX: Readonly<Record<EnemyAffixId, Act2AffixId>> = Object.freeze({
+  volatile_core: 'volatile',
+  vampiric_siphon: 'vampiric',
+  shield_projector: 'shielded',
+  phase_flicker: 'phased',
+  reactive_plating: 'ferrofluid_surge',
+  kinetic_suppressor: 'ferrofluid_surge',
+  overclocked_servos: 'ferrofluid_surge',
+  thermal_slag: 'thermal_crucible',
+  coolant_leak: 'thermal_crucible',
+  arc_capacitor: 'thermal_crucible',
+  split_volley: 'thermal_crucible',
+  signal_jammer: 'thermal_crucible',
+});
+
+/** Maps rolled 12-affix campaign IDs to unique Act II Foundry affix IDs. */
+export function resolveAct2AffixesFromCampaign(affixes: readonly EnemyAffixId[]): Act2AffixId[] {
+  const out: Act2AffixId[] = [];
+  for (const id of affixes) {
+    const mapped = CAMPAIGN_TO_ACT2_AFFIX[id];
+    if (mapped && !out.includes(mapped)) {
+      out.push(mapped);
+    }
+  }
+  return out;
+}
+
+/** True once unitLevel meets the Sector 2 Lv 10 Rare affix activation threshold. */
+export function isAct2RareAffixThresholdMet(unitLevel: number): boolean {
+  return normalizeLevel(unitLevel) >= ACT2_RARE_AFFIX_MIN_LEVEL;
 }

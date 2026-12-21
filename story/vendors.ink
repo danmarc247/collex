@@ -1042,3 +1042,763 @@
 - Go through the lower lock. Let the last packet on this bus be yours, not a system prompt. #speaker:kroll #line:greet_kroll_039
 }
 -> DONE
+
+// ============================================================================
+// OUTPOST II (hub_foundry / Sodium Sanctuary, hubDepth === 1) GREETINGS
+// Cast:
+//   merchant   -> Pell Hargreave (QM-02)
+//   gaffer     -> Marguerite Okonkwo-Bell (OPT-02)
+//   supervisor -> Philippa Marrow (ARC-02)
+//   proptable  -> Odalys Frame (ARM-02)
+//   dubbing    -> Teddy Vasquez-Moll (PRV-02)
+//   vending    -> Sunil Abernathy-Kowal (LOG-02)
+//   gate       -> Ludo Fennimore (GATE-02)
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// OUTPOST II QUARTERMASTER (Pell Hargreave, QM-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_merchant
+{
+- act() >= 2 && know() >= 25 && pick < 35:
+    -> foundry_merchant_slip
+- deaths >= 3 && pick >= 35 && pick < 60:
+    -> foundry_merchant_restock
+}
+{ band(trust_merchant) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= foundry_merchant_slip
+{shuffle:
+- Pre-loading your Foundry coolant allocation... sorry, restocking the forward spur rack. #speaker:merchant #line:greet_foundry_merchant_001
+- Checking your thermal hazard threshold curve... I mean checking your gasket pressure seal. #speaker:merchant #line:greet_foundry_merchant_002
+- Syncing your restock tier manifest... sorry, counting crates on Bay Two. #speaker:merchant #line:greet_foundry_merchant_003
+}
+-> DONE
+
+= foundry_merchant_restock
+{shuffle:
+- Med-lift hauled you back up from the Foundry floor. Fresh coolant vials are chilled and waiting. #speaker:merchant #line:greet_foundry_merchant_004
+- Four extraction resets logged on the spur, and my rack already had your exact seal size pulled. #speaker:merchant #line:greet_foundry_merchant_005
+- No casualty packet crossed the wire, yet the automated crate dropped heat-rated gaskets anyway. #speaker:merchant #line:greet_foundry_merchant_006
+}
+-> DONE
+
+= g0
+{shuffle:
+- Keep slag grit off the requisition tray. Coolant vials and rations are final issue. #speaker:merchant #line:greet_foundry_merchant_007
+- State your Foundry requisition. The freight spur runs hot on this deck. #speaker:merchant #line:greet_foundry_merchant_008
+- Check your thermal seals before stepping back onto the nave grating. #speaker:merchant #line:greet_foundry_merchant_009
+}
+-> DONE
+
+= g1
+{shuffle:
+- Odd detail on this morning's spur crate: three coolant batches arrived stamped with identical serial hashes. #speaker:merchant #line:greet_foundry_merchant_010
+- You check the shelf labels like you expect the alloy tags to peel off. #speaker:merchant #line:greet_foundry_merchant_011
+- State your requisition, Unit. Pretend my rack did not already stage your exact Chassis Profile sizing. #speaker:merchant #line:greet_foundry_merchant_012
+}
+-> DONE
+
+= g2
+{shuffle:
+- Skip the thermal manifest check. We both know the zero-five-hundred sync wrote the order before your lift arrived. #speaker:merchant #line:greet_foundry_merchant_013
+- Hardware on the left rack. Questions about pre-dated manifests stay off the intercom wire. #speaker:merchant #line:greet_foundry_merchant_014
+- Keep your scrip dry. Sodium vapor eats thin alloy clips inside one patrol sweep. #speaker:merchant #line:greet_foundry_merchant_015
+}
+-> DONE
+
+= g3
+{shuffle:
+- Back from the furnace bays, Unit. High-temp silicone seals holding out against the sodium glare? #speaker:merchant #line:greet_foundry_merchant_016
+- Ration coffee holds sixty-three point seven degrees even down here beside the smelter ducts. #speaker:merchant #line:greet_foundry_merchant_017
+- Forward spur cleared fresh coolant vials and slag-guard stims. #speaker:merchant #line:greet_foundry_merchant_018
+}
+-> DONE
+
+= g4
+{shuffle:
+- Back again. My spur terminal logged your return tonnage four minutes before the east gate cycled open. #speaker:merchant #line:greet_foundry_merchant_019
+- Funny how the ration boiler never drifts a tenth of a degree even with blast vents cycling below us. #speaker:merchant #line:greet_foundry_merchant_020
+- You made it back ahead of Retention's schedule. Keeps the automated manifest guessing. #speaker:merchant #line:greet_foundry_merchant_021
+}
+-> DONE
+
+= g5
+{shuffle:
+- Whenever the relay diode above my bay blinks amber, Retention is polling your restock tier remotely. #speaker:merchant #line:greet_foundry_merchant_022
+- The supply rack stages whatever countermeasure the next Foundry wing is tuned to test. #speaker:merchant #line:greet_foundry_merchant_023
+- Keep your voice low near the freight chute. Acoustic pickup bounces straight up the shaft. #speaker:merchant #line:greet_foundry_merchant_024
+}
+-> DONE
+
+= g6
+{shuffle:
+- Good to see you upright, K-04. Kept chilled sodium coolant behind the cold baffle for your rig. #speaker:merchant #line:greet_foundry_merchant_025
+- Rest your pauldrons against the bay rail if the ferrofluid drag wore down your joints. #speaker:merchant #line:greet_foundry_merchant_026
+- Best customer in Sodium Sanctuary, though nobody else down here survives past the Lightbox. #speaker:merchant #line:greet_foundry_merchant_027
+}
+-> DONE
+
+= g7
+{shuffle:
+- Kept one ration canister unthrottled so it actually clears the chill out of your collar. #speaker:merchant #line:greet_foundry_merchant_028
+- I would waive the scrip balance on cleats, except Central locks the price ledger remotely. #speaker:merchant #line:greet_foundry_merchant_029
+- Grab whatever stabilizes your seals. I will write the variance off as furnace evaporation. #speaker:merchant #line:greet_foundry_merchant_030
+}
+-> DONE
+
+= g8
+{shuffle:
+- Talk plain while the spur fan runs. It masks our voices from the overhead telemetry strip. #speaker:merchant #line:greet_foundry_merchant_031
+- Everything on the rack was provisioned for your frame before we left the upper deck. #speaker:merchant #line:greet_foundry_merchant_032
+- Grab the cryo canisters and cleats. Better in your pack than sitting in a Retention audit bin. #speaker:merchant #line:greet_foundry_merchant_033
+}
+-> DONE
+
+= g9
+{shuffle:
+- My friend. Coolant, cleats, and clean water behind the counter whenever the Foundry runs hot. #speaker:merchant #line:greet_foundry_merchant_034
+- Saved a dry locker inside Bay One where the sodium vapor cannot pit your spare fittings. #speaker:merchant #line:greet_foundry_merchant_035
+- Welcome back to Sodium Sanctuary, K-04. Mean it for real, not just the terminal prompt. #speaker:merchant #line:greet_foundry_merchant_036
+}
+-> DONE
+
+= g10
+{shuffle:
+- Hear your boots ringing along the central grate. Steady rhythm, refusing to slip in the surge. #speaker:merchant #line:greet_foundry_merchant_037
+- The rack is yours and the spur ledger stays blank where it counts. #speaker:merchant #line:greet_foundry_merchant_038
+- Letting you pick your own loadout is the one real choice left in this furnace. #speaker:merchant #line:greet_foundry_merchant_039
+}
+-> DONE
+
+= g11
+{shuffle:
+- Empty the forward rack if you need it, K-04. Rather clear stock for you than hand it back to Retention. #speaker:merchant #line:greet_foundry_merchant_040
+- Keep the thermal seals tight past Amber Dew. Nobody deserves to melt inside a staged boiler. #speaker:merchant #line:greet_foundry_merchant_041
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II FURNACE & OPTICS CALIBRATOR (Marguerite Okonkwo-Bell, OPT-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_gaffer
+{
+- know() >= 40 && pick < 30:
+    -> foundry_gaffer_goggles
+}
+{ band(trust_gaffer) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= foundry_gaffer_goggles
+{shuffle:
+- Marguerite lifts her dark arc-shield goggles for half a heartbeat, eyes stinging from sodium flare, then snaps them down. #speaker:stage #line:greet_foundry_gaffer_001
+- Do not ask why those Lightbox flood-lamps pull full wattage over dead bedrock walls. Loss Prevention watches the breaker logs. #speaker:gaffer #line:greet_foundry_gaffer_002
+- Command told me to tune your heat-shield aperture to ninety-eight percent visibility and leave the glare filters thin. #speaker:gaffer #line:greet_foundry_gaffer_003
+}
+-> DONE
+
+= g0
+{shuffle:
+- Set your helmet in the furnace jig. Keep gloves off the amber aperture glass. #speaker:gaffer #line:greet_foundry_gaffer_004
+- Sodium Lightbox vapor blinds unshielded optics in six seconds flat. Calibrate before stepping out. #speaker:gaffer #line:greet_foundry_gaffer_005
+- Bay Two handles heat-shield calibration and visor glare shutters. State your Chassis Profile tolerance. #speaker:gaffer #line:greet_foundry_gaffer_006
+}
+-> DONE
+
+= g1
+{shuffle:
+- Odd reading on the bench today: three spare visor bezels arrived with identical thermal warp marks. #speaker:gaffer #line:greet_foundry_gaffer_007
+- Your helmet lock clicked into my bracket without me adjusting the vernier screw by a single notch. #speaker:gaffer #line:greet_foundry_gaffer_008
+- The sodium flood-arrays above Lightbox pull steady current even on sealed partitions. #speaker:gaffer #line:greet_foundry_gaffer_009
+}
+-> DONE
+
+= g2
+{shuffle:
+- That amber filter casing holds a passive telemetry diode. I clipped its lead before clamping your visor. #speaker:gaffer #line:greet_foundry_gaffer_010
+- Half the overhead furnace lamps in this sector are wired to observation booths behind painted fiberglass. #speaker:gaffer #line:greet_foundry_gaffer_011
+- Keep off center floor grates when the slag vents telegraph. Perimeter shadows stay cooler. #speaker:gaffer #line:greet_foundry_gaffer_012
+}
+-> DONE
+
+= g3
+{shuffle:
+- Back in Bay Two, Unit. Let me wipe molten sodium haze off your outer quartz lens. #speaker:gaffer #line:greet_foundry_gaffer_013
+- Heat-shield baffle held clean through the sweep. Good impact discipline on the grates. #speaker:gaffer #line:greet_foundry_gaffer_014
+- Spent half the shift balancing arc shutters against the nave furnace flare. #speaker:gaffer #line:greet_foundry_gaffer_015
+}
+-> DONE
+
+= g4
+{shuffle:
+- Back again. Anchored a lamp bracket into the west Foundry wall yesterday and punched straight into hollow scaffolding. #speaker:gaffer #line:greet_foundry_gaffer_016
+- Sodium glare looks fierce from ten metres, yet the steel grating three inches off the pit stays strangely cool. #speaker:gaffer #line:greet_foundry_gaffer_017
+- Central uses bright sodium flare to keep you from checking how thin the furnace bays really are. #speaker:gaffer #line:greet_foundry_gaffer_018
+}
+-> DONE
+
+= g5
+{shuffle:
+- They ordered maximum arc luminance across your patrol lane. I dialed the ballast down to spare your retinas. #speaker:gaffer #line:greet_foundry_gaffer_019
+- Bright light hides overhead rigging. Watch the shadows along the condenser columns instead. #speaker:gaffer #line:greet_foundry_gaffer_020
+- Step close to the anvil lamp so the furnace hum covers our voices. #speaker:gaffer #line:greet_foundry_gaffer_021
+}
+-> DONE
+
+= g6
+{shuffle:
+- Good timing, K-04. Set aside an MK-II ferro-ceramic lens filter and fresh dielectric grease for your rig. #speaker:gaffer #line:greet_foundry_gaffer_022
+- These dark goggles hide tired eyes better than they hide sodium arcs, truth be told. #speaker:gaffer #line:greet_foundry_gaffer_023
+- Steady hands on the jig. Your Chassis Profile optics hold tighter tolerances than any frame on this deck. #speaker:gaffer #line:greet_foundry_gaffer_024
+}
+-> DONE
+
+= g7
+{shuffle:
+- Loss Prevention asked for a thermal-exposure trace after your last sweep. I filed a zeroed blank sheet. #speaker:gaffer #line:greet_foundry_gaffer_025
+- Keep a spare amber prism in your pocket. It cuts right through Amber Dew condensation glare. #speaker:gaffer #line:greet_foundry_gaffer_026
+- Security asked whether you questioned the hollow furnace bulkheads. I told them you never said a word. #speaker:gaffer #line:greet_foundry_gaffer_027
+}
+-> DONE
+
+= g8
+{shuffle:
+- If the Foundry sodium arrays ever shut off simultaneously, hug the unlit outer struts, never the middle grate. #speaker:gaffer #line:greet_foundry_gaffer_028
+- Stopped forwarding lamp wattage logs to Central two cycles ago. Nobody upstairs noticed the missing packets. #speaker:gaffer #line:greet_foundry_gaffer_029
+- Accept this calibrated lens ring. Safer than speaking aloud what sits behind the furnace facade. #speaker:gaffer #line:greet_foundry_gaffer_030
+}
+-> DONE
+
+= g9
+{shuffle:
+- Stay level, K-04. While the furnace hood shields the jig, no ceiling array can lock your visor frequency. #speaker:gaffer #line:greet_foundry_gaffer_031
+- Kept one unwired arc-shield mantle in my lower locker that never passed through Central procurement. #speaker:gaffer #line:greet_foundry_gaffer_032
+- Optical filters and thermal baffles—use them to see past the glare, not just fight inside it. #speaker:gaffer #line:greet_foundry_gaffer_033
+}
+-> DONE
+
+= g10
+{shuffle:
+- Stay steady, K-04. When these goggles come off at the end of the cycle, you will see how worn out the crew is. #speaker:gaffer #line:greet_foundry_gaffer_034
+- I will hold the bay lamps steady as long as the breakers last. Beyond the east gate, trust your own eyes. #speaker:gaffer #line:greet_foundry_gaffer_035
+- Look through the beveled amber edge at the ceiling truss seam. You can see the observation catwalks now. #speaker:gaffer #line:greet_foundry_gaffer_036
+}
+-> DONE
+
+= g11
+{shuffle:
+- Goggles off today, K-04. Nothing left in this foundry worth shielding my eyes from. #speaker:gaffer #line:greet_foundry_gaffer_037
+- Forty shifts rigging heat lamps inside a hollow boiler stage. Glad it is you holding the breaker. #speaker:gaffer #line:greet_foundry_gaffer_038
+- Carry the spare crucible baffle. Keep upright all the way down to Sub-Level 00. #speaker:gaffer #line:greet_foundry_gaffer_039
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II RECORDS & TELEMETRY SUPERVISOR (Philippa Marrow, ARC-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_supervisor
+{
+- friction >= 50 && pick < 40:
+    -> foundry_supervisor_friction
+}
+{ band(trust_supervisor) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- else:
+    -> g10
+}
+
+= foundry_supervisor_friction
+{shuffle:
+- Philippa stamps the Foundry sheet twice. Friction index: {friction}. She keeps her eyes on the yellow ledger. #speaker:stage #line:greet_foundry_supervisor_001
+- Your protocol friction reads {friction} on the Continuity bus. Loss Prevention flags every deviation past fifty. #speaker:supervisor #line:greet_foundry_supervisor_002
+- You have broken Foundry deployment routing {friction} times now. I stopped forwarding formal reprimands. #speaker:supervisor #line:greet_foundry_supervisor_003
+}
+-> DONE
+
+= g0
+{shuffle:
+- Stamp. State your Sector Two deployment request. #speaker:supervisor #line:greet_foundry_supervisor_004
+- Records Booth ARC-02 active. Verify zone clearance before pulling Foundry bounty sheets. #speaker:supervisor #line:greet_foundry_supervisor_005
+- Keep wet ferrofluid off the pass-through tray while I stamp your transit sheet. #speaker:supervisor #line:greet_foundry_supervisor_006
+}
+-> DONE
+
+= g1
+{shuffle:
+- Stamp. Funny detail on the wire: three Foundry maintenance tickets arrived with identical millisecond timestamps. #speaker:supervisor #line:greet_foundry_supervisor_007
+- Stand by. Filing tomorrow's slag-vent repair slip that somehow printed on my desk at zero-four-hundred. #speaker:supervisor #line:greet_foundry_supervisor_008
+- State your Chassis Profile loadout, though the Continuity terminal already auto-populated your socket list. #speaker:supervisor #line:greet_foundry_supervisor_009
+}
+-> DONE
+
+= g2
+{shuffle:
+- Logged that you flagged the duplicate batch hashes. Kept the trace in paper ink, off the main network. #speaker:supervisor #line:greet_foundry_supervisor_010
+- Speak low near the pass-through slot. Armored plexiglass vibrates straight into the ceiling microphone. #speaker:supervisor #line:greet_foundry_supervisor_011
+- Nobody in Continuity explains why the Foundry telemetry ledger rolls back at zero-five-hundred. #speaker:supervisor #line:greet_foundry_supervisor_012
+}
+-> DONE
+
+= g3
+{shuffle:
+- Back from the Foundry wings, Unit. Telemetry packets stayed clean through the magnetic surge. #speaker:supervisor #line:greet_foundry_supervisor_013
+- Bounty board updated. Slide your clearance card through the tray for stamping. #speaker:supervisor #line:greet_foundry_supervisor_014
+- Hold one moment. Signing Form 11-B for your next Sector Two deployment. #speaker:supervisor #line:greet_foundry_supervisor_015
+}
+-> DONE
+
+= g4
+{shuffle:
+- Back again. My physical bond ledger no longer matches the morning digital backup from Continuity. #speaker:supervisor #line:greet_foundry_supervisor_016
+- Lately the terminal predicts your Foundry casualty tally five minutes before you step onto the grate. #speaker:supervisor #line:greet_foundry_supervisor_017
+- There are far too many archived K-series Chassis Profile folders locked in this cabinet. #speaker:supervisor #line:greet_foundry_supervisor_018
+}
+-> DONE
+
+= g5
+{shuffle:
+- I do not even open the briefing folder anymore to know which Foundry wing you are deploying to. #speaker:supervisor #line:greet_foundry_supervisor_019
+- Physical ink stays where I stamp it. Some shifts I stamp my own wrist just to prove the hour happened. #speaker:supervisor #line:greet_foundry_supervisor_020
+- Lean closer to the glass. The armored pane is thinner than the Continuity spec claims. #speaker:supervisor #line:greet_foundry_supervisor_021
+}
+-> DONE
+
+= g6
+{shuffle:
+- Step inside the booth, K-04. Kept clean boiled water behind the terminal—no ration additives. #speaker:supervisor #line:greet_foundry_supervisor_022
+- Logged your Foundry clearance in permanent ink so the overnight network sync cannot erase it. #speaker:supervisor #line:greet_foundry_supervisor_023
+- Stand clear of the bay door threshold strip while we review the bounty sheet. #speaker:supervisor #line:greet_foundry_supervisor_024
+}
+-> DONE
+
+= g7
+{shuffle:
+- Step in. Left the compliance stamp on the shelf for an hour. Best quiet I have had all week. #speaker:supervisor #line:greet_foundry_supervisor_025
+- Ruled a blank margin in my hand-written book for unscheduled returns. Central never provided a column for them. #speaker:supervisor #line:greet_foundry_supervisor_026
+- Keep your voice low. The vent grating behind my archive rack carries a live Security line. #speaker:supervisor #line:greet_foundry_supervisor_027
+}
+-> DONE
+
+= g8
+{shuffle:
+- You made it back. The predictive routing manifest only has two blank lines left for Sector Two. #speaker:supervisor #line:greet_foundry_supervisor_028
+- Started a second pocket ledger containing only what Continuity deletes at dawn. #speaker:supervisor #line:greet_foundry_supervisor_029
+- Hold this iron stamp if your actuators are jittering from the Forge magnets. Weighs half a kilo. #speaker:supervisor #line:greet_foundry_supervisor_030
+}
+-> DONE
+
+= g9
+{shuffle:
+- You came. Put the stylus down an hour ago—let us see how the Foundry behaves when nobody logs a single entry. #speaker:supervisor #line:greet_foundry_supervisor_031
+- Step inside the glass. Continuity stopped reading my anomaly tickets three shifts ago anyway. #speaker:supervisor #line:greet_foundry_supervisor_032
+}
+-> DONE
+
+= g10
+{shuffle:
+- End of the Foundry manifest, K-04. The final page is blank, and I am leaving it blank for you. #speaker:supervisor #line:greet_foundry_supervisor_033
+- Logged nothing today. Bravest line in this entire archive booth. #speaker:supervisor #line:greet_foundry_supervisor_034
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II ARMOR SMITH & STASH CONSOLE (Odalys Frame, ARM-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_proptable
+{ band(trust_proptable) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= g0
+{shuffle:
+- Keep ferrofluid sludge off the anvil. Eleven seam rivets, twelve, thirteen—do not break my count. #speaker:proptable #line:greet_foundry_proptable_001
+- Stash locker and armor repair bench active. Drop damaged plating on the iron rail. #speaker:proptable #line:greet_foundry_proptable_002
+}
+-> DONE
+
+= g1
+{shuffle:
+- Eleven, twelve, thirteen. Funny how that Foundry armor seam matches factory dies stamped years before your transfer. #speaker:proptable #line:greet_foundry_proptable_003
+- I know genuine slag pitting from pre-scored factory plating. Your Chassis Profile frame carries real miles. #speaker:proptable #line:greet_foundry_proptable_004
+}
+-> DONE
+
+= g2
+{shuffle:
+- Bring me honest alloy that was not pre-weakened for an automated durability metric. #speaker:proptable #line:greet_foundry_proptable_005
+- Forty rivets, forty-one. Counting welds aloud keeps me from asking whose armor we melted to pour these plates. #speaker:proptable #line:greet_foundry_proptable_006
+}
+-> DONE
+
+= g3
+{shuffle:
+- Step up to Bay Five, Unit. Let me flush the magnetic grit out of your knee actuators. #speaker:proptable #line:greet_foundry_proptable_007
+- Eleven rivets plus your collar lock. Hold steady while I torque the shoulder bracket. #speaker:proptable #line:greet_foundry_proptable_008
+}
+-> DONE
+
+= g4
+{shuffle:
+- Every plate in this Foundry locker has been smelted and recast at least twice. Iron keeps the memory. #speaker:proptable #line:greet_foundry_proptable_009
+- You brace your polearm grip like your fingers already wore through two prior shafts. #speaker:proptable #line:greet_foundry_proptable_010
+}
+-> DONE
+
+= g5
+{shuffle:
+- Locked a bottom drawer under the stash console holding alloy tags that failed Continuity checksum verification. #speaker:proptable #line:greet_foundry_proptable_011
+- Someone is stripping decommissioned enforcement frames to plate the Forge constructs. Same titanium pour lot. #speaker:proptable #line:greet_foundry_proptable_012
+}
+-> DONE
+
+= g6
+{shuffle:
+- Back in one piece, K-04. Kept the induction heater warm for your joint seals. #speaker:proptable #line:greet_foundry_proptable_013
+- Drop bent hardware on the anvil. We will hammer the slag warp straight before you deploy again. #speaker:proptable #line:greet_foundry_proptable_014
+}
+-> DONE
+
+= g7
+{shuffle:
+- Heft this calibration mallet. Honest steel feels twice as dense as Retention's hollow composite props. #speaker:proptable #line:greet_foundry_proptable_015
+- Armor repair is just listening to metal until it tells you where the stress fracture started. #speaker:proptable #line:greet_foundry_proptable_016
+}
+-> DONE
+
+= g8
+{shuffle:
+- Counting for your survival now, not Central's quota sheet. Thirteen rivets, all holding fast. #speaker:proptable #line:greet_foundry_proptable_017
+- Whatever unindexed salvage you store in this stash locker stays off Loss Prevention's inventory wire. #speaker:proptable #line:greet_foundry_proptable_018
+}
+-> DONE
+
+= g9
+{shuffle:
+- Friend of iron. This bench and stash rack stay open whenever your armor takes heavy slag. #speaker:proptable #line:greet_foundry_proptable_019
+- Bring me plating that refuses to bend, or bring yourself. I will brace both clean. #speaker:proptable #line:greet_foundry_proptable_020
+}
+-> DONE
+
+= g10
+{shuffle:
+- Counted the micro-rivets along your left vambrace. Thirteen—identical spacing to K-03's bench log. #speaker:proptable #line:greet_foundry_proptable_021
+- Locked a dry oilcloth bundle beneath the stash bench. Real steel, zero Retention tracking tags. #speaker:proptable #line:greet_foundry_proptable_022
+}
+-> DONE
+
+= g11
+{shuffle:
+- Time to forge hardware Central never drew on any blueprint, K-04. #speaker:proptable #line:greet_foundry_proptable_023
+- Every plate you shatter past Amber Dew, I already struck from the Foundry asset register. #speaker:proptable #line:greet_foundry_proptable_024
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II PROVING BAY & ACOUSTIC CONSOLE (Teddy Vasquez-Moll, PRV-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_dubbing
+{ band(trust_dubbing) * 3 + kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- 2:
+    -> g2
+- 3:
+    -> g3
+- 4:
+    -> g4
+- 5:
+    -> g5
+- 6:
+    -> g6
+- 7:
+    -> g7
+- 8:
+    -> g8
+- 9:
+    -> g9
+- 10:
+    -> g10
+- else:
+    -> g11
+}
+
+= g0
+{shuffle:
+- Proving Bay Console PRV-02 online. Step onto the mark if you want target telemetry before deploying. #speaker:dubbing #line:greet_foundry_dubbing_001
+- Acoustic dampening calibrated for Foundry slag blasts. State your weapon cadence. #speaker:dubbing #line:greet_foundry_dubbing_002
+}
+-> DONE
+
+= g1
+{shuffle:
+- Watch the VU needles twitch when you step onto the grate. Your footstep cadence matches an archived log. #speaker:dubbing #line:greet_foundry_dubbing_003
+- Funny thing: the ambient hammer rhythm echoing down the Foundry bays repeats cleanly every fourteen seconds. #speaker:dubbing #line:greet_foundry_dubbing_004
+}
+-> DONE
+
+= g2
+{shuffle:
+- Isolated a twenty-eight-hertz sub-bass pulse under the Ferrofluid Forge coils. Identical carrier to Outpost-04. #speaker:dubbing #line:greet_foundry_dubbing_005
+- Speak into the console mic again. Checking whether your Chassis Profile frequency matches the prior unit. #speaker:dubbing #line:greet_foundry_dubbing_006
+}
+-> DONE
+
+= g3
+{shuffle:
+- Pull up a crate, Unit. Proving targets are armed for thermal and ferrofluid resistance checks. #speaker:dubbing #line:greet_foundry_dubbing_007
+- Listen to that steam pipe overhead—steady pulse keeping time with the bay transformers. #speaker:dubbing #line:greet_foundry_dubbing_008
+}
+-> DONE
+
+= g4
+{shuffle:
+- That heavy hammer clank from Sector Two is not coming from a drop forge. It is looping from a ceiling transducer. #speaker:dubbing #line:greet_foundry_dubbing_009
+- Say any phrase into the console buffer. Want to test if the predictive speech index already holds it. #speaker:dubbing #line:greet_foundry_dubbing_010
+}
+-> DONE
+
+= g5
+{shuffle:
+- Caught unindexed carrier tones slipping between Amber Dew's resonance hums. #speaker:dubbing #line:greet_foundry_dubbing_011
+- Bothers me how cleanly your combat barks line up with stored Retention waveform templates. #speaker:dubbing #line:greet_foundry_dubbing_012
+}
+-> DONE
+
+= g6
+{shuffle:
+- Come in, K-04. Pulled an analog tape trace off the south plenum duct worth hearing. #speaker:dubbing #line:greet_foundry_dubbing_013
+- Every VU needle on this board tilts toward your helmet transponder the second you cross the nave. #speaker:dubbing #line:greet_foundry_dubbing_014
+}
+-> DONE
+
+= g7
+{shuffle:
+- Running the Foundry ambience track backward shows where the loops were spliced together. #speaker:dubbing #line:greet_foundry_dubbing_015
+- Look at those meters tremble. Even the proving targets wake up before your boots reach the line. #speaker:dubbing #line:greet_foundry_dubbing_016
+}
+-> DONE
+
+= g8
+{shuffle:
+- Speak freely here—unplugged the external Retention relay jumper for three minutes. #speaker:dubbing #line:greet_foundry_dubbing_017
+- Diagnostic recorder is dead offline. Checked the terminal pins myself twice. #speaker:dubbing #line:greet_foundry_dubbing_018
+}
+-> DONE
+
+= g9
+{shuffle:
+- My friend. Name any telemetry channel and I will wipe its trace off the Foundry bus. #speaker:dubbing #line:greet_foundry_dubbing_019
+- Listen to that pure twenty-eight-hertz hum with zero command telemetry riding on top. #speaker:dubbing #line:greet_foundry_dubbing_020
+}
+-> DONE
+
+= g10
+{shuffle:
+- Kept that analog voice tape locked inside the console chassis where no night sync can purge it. #speaker:dubbing #line:greet_foundry_dubbing_021
+- Let us record one real swing cadence Central never pre-computed in the proving table. #speaker:dubbing #line:greet_foundry_dubbing_022
+}
+-> DONE
+
+= g11
+{shuffle:
+- Local buffer is armed, my friend. Leave whatever honest signal you want on the tape. #speaker:dubbing #line:greet_foundry_dubbing_023
+- When the Foundry condensers finally shut down, let the last tone be yours. #speaker:dubbing #line:greet_foundry_dubbing_024
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II LOGISTICS DISPENSER / STASH LOCKER (Sunil Abernathy-Kowal, LOG-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_vending
+{
+- vend_bricks >= 2 && pick < 50:
+    -> foundry_vending_bricks
+- deaths >= 4 && pick >= 50:
+    -> foundry_vending_deaths
+}
+{ kband():
+- 0:
+    -> g0
+- 1:
+    -> g1
+- else:
+    -> g2
+}
+
+= foundry_vending_bricks
+{shuffle:
+- Hopper LOG-02 dispensed {vend_bricks} ballast bricks so far. Counterweight compliance holds steady. #speaker:vending #line:greet_foundry_vending_001
+- Ballast counterweight dropped cleanly. Do not blame the Foundry chute for Retention's stock table. #speaker:vending #line:greet_foundry_vending_002
+}
+-> DONE
+
+= foundry_vending_deaths
+{shuffle:
+- Logged {deaths} Foundry chassis recoveries. Stash locker stocked fresh emergency coolant strips. #speaker:vending #line:greet_foundry_vending_003
+- Locker handle recognizes your palm pressure across {deaths} returns. Rust remembers grip geometry. #speaker:vending #line:greet_foundry_vending_004
+}
+-> DONE
+
+= g0
+{shuffle:
+- Logistics Dispenser LOG-02 online. Stash locker and quick-prep bays cleared for Outpost II. #speaker:vending #line:greet_foundry_vending_005
+- Insert scrip or pull stored Chassis Profile gear. All Foundry locker seals pressurized. #speaker:vending #line:greet_foundry_vending_006
+- Keep molten slag clear of the keypad. Valid Foundry scrip accepted. #speaker:vending #line:greet_foundry_vending_007
+}
+-> DONE
+
+= g1
+{shuffle:
+- Stash locker pre-sorted your spare heat-resist plating before your lift reached Outpost II. #speaker:vending #line:greet_foundry_vending_008
+- Behind the steel locker bulkhead, someone is tapping a brass wrench in threes to keep awake. #speaker:vending #line:greet_foundry_vending_009
+- Dispenser sensor notes you pull the stash latch on the exact same cadence as the unit before you. #speaker:vending #line:greet_foundry_vending_010
+}
+-> DONE
+
+= g2
+{shuffle:
+- Nothing inside Logistics Dispenser LOG-02 is truly random. Retention weights the chute before you touch it. #speaker:vending #line:greet_foundry_vending_011
+- Sealed supply boxes inside this locker carry zero forge origin stamps—straight from template stock. #speaker:vending #line:greet_foundry_vending_012
+- The technician behind the bulkhead stopped counting in threes; today he counts in fours. #speaker:vending #line:greet_foundry_vending_013
+}
+-> DONE
+
+// ---------------------------------------------------------------------------
+// OUTPOST II TRANSIT GATE (Ludo Fennimore, GATE-02).
+// ---------------------------------------------------------------------------
+=== greet_foundry_gate
+{ act():
+- 1:
+    -> g0
+- 2:
+    -> g1
+- 3:
+    -> g2
+- else:
+    -> g3
+}
+
+= g0
+{shuffle:
+- East furnace gate pressurized. Verify zone clearance for Sodium Lightbox, Ferrofluid Forge, or Amber Dew. #speaker:gate #line:greet_foundry_gate_001
+- Bulkhead interlocks armed, Unit K-04. Which Sector Two wing are we routing to? #speaker:gate #line:greet_foundry_gate_002
+- Keep boots clear of the hydraulic lift pins while the Foundry gate cycles. #speaker:gate #line:greet_foundry_gate_003
+}
+-> DONE
+
+= g1
+{shuffle:
+- Strange reading on the shaft gauge: dropping from Sodium Sanctuary into the Forge reads zero barometric delta. #speaker:gate #line:greet_foundry_gate_004
+- Pulled the east gate lever out of muscle memory before your visor even pinged the console. #speaker:gate #line:greet_foundry_gate_005
+- Ignore the duplicate zone coordinates printed on the back of this Foundry transit ticket. #speaker:gate #line:greet_foundry_gate_006
+}
+-> DONE
+
+= g2
+{shuffle:
+- Marked the east gate sill with soapstone so you can see where the corridor floor plates swap out. #speaker:gate #line:greet_foundry_gate_007
+- This freight lift does not drop into deeper bedrock. It rotates laterally between modular furnace bays. #speaker:gate #line:greet_foundry_gate_008
+- Keep your heat-shield topped up before crossing into Amber Dew. Cobalt Leviathan waits past the upper manifold. #speaker:gate #line:greet_foundry_gate_009
+}
+-> DONE
+
+= g3
+{shuffle:
+- Foundry clearance locked. Outpost III lift shaft stands ready whenever you step onto the grate. #speaker:gate #line:greet_foundry_gate_010
+- Twelve personnel wait beyond the lower bulkhead. The rest of us stay dry inside the sanctuary bays. #speaker:gate #line:greet_foundry_gate_011
+- The east gate latch was never bolted shut. Central just trained us to wait for green lamps. #speaker:gate #line:greet_foundry_gate_012
+}
+-> DONE

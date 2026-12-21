@@ -691,6 +691,31 @@ export type Act2ZoneBossId = (typeof ACT2_ZONE_BOSS_IDS)[number];
 export const ACT2_CAPSTONE_BOSS_ID = 'cobalt_leviathan' as const;
 export type Act2CapstoneBossId = typeof ACT2_CAPSTONE_BOSS_ID;
 
+export type Act2ZoneBossCanonicalAlias = 'copper_oxide_prime' | 'amber_manifold';
+export type Act2AnyBossId = Act2ZoneBossId | Act2ZoneBossCanonicalAlias | Act2CapstoneBossId;
+
+const ACT2_BOSS_ID_ALIASES: Readonly<Record<string, Act2ZoneBossId | Act2CapstoneBossId>> = {
+  monolith_arbiter: 'monolith_arbiter',
+  'monolith arbiter': 'monolith_arbiter',
+  sodium_lightbox: 'monolith_arbiter',
+  copper_oxide_king: 'copper_oxide_king',
+  copper_oxide_prime: 'copper_oxide_king',
+  'copper-oxide prime': 'copper_oxide_king',
+  'copper oxide prime': 'copper_oxide_king',
+  ferrofluid_forge: 'copper_oxide_king',
+  amber_hydra: 'amber_hydra',
+  amber_manifold: 'amber_hydra',
+  'amber manifold': 'amber_hydra',
+  amber_dew: 'amber_hydra',
+  cobalt_leviathan: 'cobalt_leviathan',
+  'cobalt leviathan': 'cobalt_leviathan',
+};
+
+/** Resolves any Act II zone or capstone boss ID, canonical alias, or zone ID to its Act II spec ID. */
+export function resolveAct2BossId(key: string): Act2ZoneBossId | Act2CapstoneBossId | undefined {
+  return ACT2_BOSS_ID_ALIASES[key.trim().toLowerCase()];
+}
+
 export type Act2BossPatternId =
   | 'slag_cleave'
   | 'ferrofluid_spike_ring'
@@ -1145,6 +1170,22 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
   },
 ] as const;
 
+export const ACT2_RELIC_ALIASES: Readonly<Record<string, string>> = {
+  sodium_arbiter_visor: 'sodium_arbiter_visor',
+  copper_ferro_carapace: 'copper_ferro_carapace',
+  ferro_core_capacitor: 'copper_ferro_carapace',
+  amber_crucible_lanyard: 'amber_crucible_lanyard',
+  amber_manifold_lens: 'amber_crucible_lanyard',
+  cobalt_leviathan_polearm: 'cobalt_leviathan_polearm',
+};
+
+/** Resolves a Tier 4 Foundry relic entry by catalog ID or canonical alias. */
+export function resolveAct2Tier4Relic(idOrAlias: string): Act2Tier4RelicMeta | undefined {
+  const canonical = ACT2_RELIC_ALIASES[idOrAlias.trim().toLowerCase()];
+  if (!canonical) return undefined;
+  return ACT2_TIER4_RELIC_CATALOG.find((relic) => relic.id === canonical);
+}
+
 export interface Act2RewardDropProfile {
   readonly id: Act2RewardProfileId;
   readonly minItemTier: Tier;
@@ -1255,10 +1296,11 @@ export interface Act2RolledRewardMetadata {
 export function rollAct2RewardDrop(
   profileId: Act2RewardProfileId,
   seed: number,
-  options: { bossId?: Act2ZoneBossId | Act2CapstoneBossId } = {},
+  options: { bossId?: Act2AnyBossId } = {},
 ): Act2RolledRewardMetadata {
   const profile = ACT2_REWARD_PROFILES[profileId];
-  const rng = createRng(deriveSeed(seed, `act2_reward:${profileId}:${options.bossId ?? 'default'}`));
+  const resolvedBossId = options.bossId ? (resolveAct2BossId(options.bossId) ?? options.bossId) : undefined;
+  const rng = createRng(deriveSeed(seed, `act2_reward:${profileId}:${resolvedBossId ?? 'default'}`));
 
   const weightedTiers = (Object.entries(profile.tierWeights) as [string, number | undefined][])
     .filter((entry): entry is [string, number] => (entry[1] ?? 0) > 0)
@@ -1266,8 +1308,8 @@ export function rollAct2RewardDrop(
 
   const pickTier = (): Tier => rng.weighted(weightedTiers, (entry) => entry.weight).tier;
   const pickRelicForTier4 = (): string | null => {
-    if (options.bossId) {
-      const bossRelic = ACT2_TIER4_RELIC_CATALOG.find((relic) => relic.sourceBossId === options.bossId);
+    if (resolvedBossId) {
+      const bossRelic = ACT2_TIER4_RELIC_CATALOG.find((relic) => relic.sourceBossId === resolvedBossId);
       if (bossRelic) return bossRelic.id;
     }
     if (profile.relicPoolIds.length === 0) return null;

@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { compileStory, lintSources, OUT_FILE, readSources } from '../../../scripts/story-build.mjs';
 import { createNarrator, type StoryNarrator } from '../../../src/game/story/narrator';
+import { noActions } from '../../../src/sim/actions';
+import type { Sector2ProgressionOps } from '../../../src/sim/content/contracts';
+import { getSectorOps } from '../../../src/sim/content/registry';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { worldToHex } from '../../../src/sim/hex';
 import { buildLevel, validateLevel } from '../../../src/sim/level';
@@ -16,7 +19,13 @@ import {
 } from '../../../src/sim/level/hubs/hub_foundry';
 import type { HubStationKind } from '../../../src/sim/level/hubs/types';
 import { LevelSchema } from '../../../src/sim/level/schema';
-import { Clock, Run } from '../../../src/sim/traits';
+import {
+  ACT2_OPERATOR_BEATS,
+  getOutpost2BeaconStates,
+  resolveOperatorInteraction,
+} from '../../../src/sim/npc/hubInteractionRouter';
+import { step } from '../../../src/sim/step';
+import { Clock, Inventory, Run } from '../../../src/sim/traits';
 import { walk } from '../story/helpers';
 
 const compiledStoryJson = readFileSync(resolve(OUT_FILE), 'utf8');
@@ -217,6 +226,87 @@ describe('Outpost II reactive hub2_* Ink knots in story/act2.ink', () => {
       const ludoLines = narrator.greet(sim, 'gate', 'hub2_ludo_all_zones_clear');
       expect(ludoLines.map((l) => l.line).join(' ')).toMatch(/Cobalt Leviathan/i);
       completeConversation(narrator, 0);
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('ACT2_OPERATOR_BEATS routes Outpost II beacons & zone-clear progressions at hubDepth 1', () => {
+    expect(ACT2_OPERATOR_BEATS.length).toBeGreaterThanOrEqual(HUB2_KNOTS.length);
+    const seen = new Set<string>();
+    const initialBeacons = getOutpost2BeaconStates({
+      seenBeatIds: seen,
+      clearedZones: [],
+      deaths: 0,
+      hubDepth: 1,
+    });
+    expect(initialBeacons.merchant.hasUnread).toBe(true);
+    expect(initialBeacons.gaffer.hasUnread).toBe(true);
+    expect(initialBeacons.supervisor.hasUnread).toBe(true);
+
+    const firstMerchant = resolveOperatorInteraction('merchant', {
+      seenBeatIds: seen,
+      clearedZones: [],
+      deaths: 0,
+      hubDepth: 1,
+    });
+    expect(firstMerchant.mode).toBe('dialogue');
+    if (firstMerchant.mode === 'dialogue') {
+      expect(firstMerchant.beat.inkKnot).toBe('hub2_pell_arrival');
+      seen.add(firstMerchant.beat.id);
+    }
+
+    const exhaustedMerchant = resolveOperatorInteraction('merchant', {
+      seenBeatIds: seen,
+      clearedZones: [],
+      deaths: 0,
+      hubDepth: 1,
+    });
+    expect(exhaustedMerchant.mode).toBe('activity');
+
+    const sodiumClearMerchant = resolveOperatorInteraction('merchant', {
+      seenBeatIds: seen,
+      clearedZones: ['sodium_lightbox'],
+      deaths: 0,
+      hubDepth: 1,
+    });
+    expect(sodiumClearMerchant.mode).toBe('dialogue');
+    if (sodiumClearMerchant.mode === 'dialogue') {
+      expect(sodiumClearMerchant.beat.inkKnot).toBe('hub2_pell_sodium_clear');
+    }
+  });
+
+  test('live Outpost II hub operator interaction advances restock tier 1 -> 2 and unlocks Tier 2 consumables', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
+    try {
+      const ops2 = getSectorOps('sector2') as Sector2ProgressionOps | undefined;
+      expect(ops2).toBeDefined();
+      if (!ops2) return;
+
+      const invBefore = sim.world.get(Inventory);
+      expect(invBefore).toBeDefined();
+      if (invBefore) {
+        sim.world.set(Inventory, {
+          ...invBefore,
+          currencies: { ...invBefore.currencies, scrip: 500 },
+        });
+      }
+
+      const initialHud = ops2.getOutpost2HubHudState(sim);
+      expect(initialHud.restockTier).toBe(1);
+      expect(initialHud.unlockedConsumableIds).not.toContain('ferro_traction_cleats');
+
+      const a = noActions();
+      a.commands.push({ type: 'outpost2_upgrade_restock' });
+      step(sim, a);
+
+      const updatedHud = ops2.getOutpost2HubHudState(sim);
+      expect(updatedHud.restockTier).toBe(2);
+      expect(updatedHud.unlockedConsumableIds).toContain('ferro_traction_cleats');
+      expect(updatedHud.unlockedConsumableIds).toContain('cryo_sodium_canister');
+      const invAfter = sim.world.get(Inventory);
+      expect(invAfter?.currencies.scrip).toBeLessThan(500);
+      expect(sim.events.some((e) => e.type === 'outpost_service' && e.action === 'restock_tier')).toBe(true);
     } finally {
       destroySim(sim);
     }

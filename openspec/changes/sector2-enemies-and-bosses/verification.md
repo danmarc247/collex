@@ -1,16 +1,13 @@
 # Verification Traceability: sector2-enemies-and-bosses
 
-Planned test targets (created when implementation begins — see `tasks.md`):
-- Unit suite: `enemies.test.ts`, `affixes.test.ts`, `bosses.test.ts`, `loot.test.ts`
-- Browser suite: `enemies.browser.test.ts`
+Verified test targets:
+- Unit suite: `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2Enemies.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`
+- Browser suite: `tests/browser/enemies.browser.test.ts` (`?forceWebGL=1`)
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Foundry smelters execute deterministic fire attacks and heat buildup | Planned unit test (enemies) | TBD | Pending implementation |
-| Ferrofluid hounds execute lunging attacks and fluid regeneration | Planned unit test (enemies) | TBD | Pending implementation |
-| Sodium-arc drones emit chain lightning arcs on deterministic cadence | Planned unit test (enemies) | TBD | Pending implementation |
-| Slag brutes execute armor-crushing ground slam attacks | Planned unit test (enemies) | TBD | Pending implementation |
-| Rare affix packs apply volatile, vampiric, shielded, and phased modifiers | Planned unit test (affixes) | TBD | Pending implementation |
-| Zone bosses and Foundry Capstone Boss execute multi-phase choreography | Planned unit test (bosses) | TBD | Pending implementation |
-| Defeating bosses drops Tier 3–4 items per deterministic loot table | Planned unit test (loot) | TBD | Pending implementation |
-| Enemy and boss models render correctly with TSL shaders and WebGL 2 fallback | Planned browser test (enemies) | TBD | Pending implementation |
+| Capstone Boss phase transition | `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`, `tests/browser/enemies.browser.test.ts` | Collex-nyuc.6, Collex-nyuc.7, Collex-nyuc.10, Collex-nyuc.11 | PASSED 2026-12-21 (c7d0e8d+local) |
+| Shielded affix absorption | `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2Enemies.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`, `tests/browser/enemies.browser.test.ts` | Collex-nyuc.4, Collex-nyuc.5 | PASSED 2026-12-21 (c7d0e8d+local) |
+| Smelter heat buildup and fire attacks | `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2Enemies.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts` | Collex-nyuc.1, Collex-nyuc.2, Collex-nyuc.3 | PASSED 2026-12-21 (c7d0e8d+local) |
+| Hound lunge and fluid regeneration | `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2Enemies.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts` | Collex-nyuc.1, Collex-nyuc.3 | PASSED 2026-12-21 (c7d0e8d+local) |
+| Capstone boss drop generation | `tests/unit/sim/act2FoundryRoster.test.ts`, `tests/unit/sim/sector2Enemies.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts` | Collex-nyuc.8, Collex-nyuc.9 | PASSED 2026-12-21 (c7d0e8d+local) |

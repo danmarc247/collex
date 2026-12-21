@@ -14,7 +14,12 @@ import type {
   Sector1BossTelegraph,
   Sector1HazardZone,
 } from '../../../sim/ai/bossChoreography';
-import type { PhaseShiftRingTelegraph, Sector1ZoneBossId } from '../../../sim/systems/bossChoreography';
+import type {
+  LiveBossAttackTelegraph,
+  PhaseShiftRingTelegraph,
+  Sector1ZoneBossId,
+  Sector2CapstonePatternId,
+} from '../../../sim/systems/bossChoreography';
 import { PAL, TELEGRAPH } from './fx-tuning';
 import { type AnimatedMeshLine, createAnimatedMeshLine } from './meshLines';
 
@@ -1570,7 +1575,10 @@ export const SECTOR1_PHASE_SHIFT_RING_STYLES: Readonly<
 };
 
 export interface PhaseShiftRingInput {
-  readonly zoneId?: Sector1ZoneBossId;
+  readonly zoneId?: Sector1ZoneBossId | string;
+  readonly sector2ZoneId?: string;
+  readonly bossArchetype?: string;
+  readonly ringAccentHex?: number;
   readonly originX?: number;
   readonly originZ?: number;
   readonly x?: number;
@@ -1581,6 +1589,90 @@ export interface PhaseShiftRingInput {
   readonly progress?: number;
   readonly active?: boolean;
 }
+
+export const SECTOR2_PHASE_SHIFT_RING_STYLES: Readonly<Record<string, Sector1PhaseShiftRingStyle>> = {
+  sodium_lightbox: {
+    zoneId: 'corroded_noir',
+    outerColor: 0xffb347,
+    pulseColor: PAL.white,
+    fillColor: 0xe67a1e,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.4,
+    pulseSpeed: 8.8,
+  },
+  monolith_arbiter: {
+    zoneId: 'corroded_noir',
+    outerColor: 0xffb347,
+    pulseColor: PAL.white,
+    fillColor: 0xe67a1e,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.4,
+    pulseSpeed: 8.8,
+  },
+  ferrofluid_forge: {
+    zoneId: 'subdeck_media',
+    outerColor: 0x18e0d0,
+    pulseColor: PAL.white,
+    fillColor: 0x107a8a,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.5,
+    pulseSpeed: 9.0,
+  },
+  copper_oxide_king: {
+    zoneId: 'subdeck_media',
+    outerColor: 0x18e0d0,
+    pulseColor: PAL.white,
+    fillColor: 0x107a8a,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.5,
+    pulseSpeed: 9.0,
+  },
+  copper_oxide_prime: {
+    zoneId: 'subdeck_media',
+    outerColor: 0x18e0d0,
+    pulseColor: PAL.white,
+    fillColor: 0x107a8a,
+    defaultRadiusMeters: 6.8,
+    dashSpeed: 3.5,
+    pulseSpeed: 9.0,
+  },
+  amber_dew: {
+    zoneId: 'cyanotype_vault',
+    outerColor: 0xff5a1f,
+    pulseColor: 0xffd27d,
+    fillColor: 0xc83e0e,
+    defaultRadiusMeters: 7.0,
+    dashSpeed: 3.6,
+    pulseSpeed: 9.4,
+  },
+  amber_hydra: {
+    zoneId: 'cyanotype_vault',
+    outerColor: 0xff5a1f,
+    pulseColor: 0xffd27d,
+    fillColor: 0xc83e0e,
+    defaultRadiusMeters: 7.0,
+    dashSpeed: 3.6,
+    pulseSpeed: 9.4,
+  },
+  amber_manifold: {
+    zoneId: 'cyanotype_vault',
+    outerColor: 0xff5a1f,
+    pulseColor: 0xffd27d,
+    fillColor: 0xc83e0e,
+    defaultRadiusMeters: 7.0,
+    dashSpeed: 3.6,
+    pulseSpeed: 9.4,
+  },
+  cobalt_leviathan: {
+    zoneId: 'subdeck_media',
+    outerColor: 0x18e0d0,
+    pulseColor: 0xffb347,
+    fillColor: 0x0e6e7a,
+    defaultRadiusMeters: 8.0,
+    dashSpeed: 4.0,
+    pulseSpeed: 10.0,
+  },
+};
 
 export interface PhaseShiftShockwaveRendererOptions {
   readonly parent?: THREE.Object3D;
@@ -1614,12 +1706,35 @@ interface PhaseShiftSlot {
   readonly fillMesh: THREE.Mesh;
   readonly rimMat: THREE.MeshBasicNodeMaterial;
   readonly fillMat: THREE.MeshBasicNodeMaterial;
-  lastZoneId: Sector1ZoneBossId | null;
+  lastZoneId: string | null;
+  lastAccentHex: number;
 }
 
-function resolvePhaseShiftZone(zoneId: Sector1ZoneBossId | undefined): Sector1ZoneBossId {
-  if (zoneId === 'subdeck_media' || zoneId === 'cyanotype_vault') return zoneId;
-  return 'corroded_noir';
+function resolvePhaseShiftStyle(entry: PhaseShiftRingInput): {
+  key: string;
+  style: Sector1PhaseShiftRingStyle;
+  outerColor: number;
+} {
+  const s2Key =
+    entry.sector2ZoneId ??
+    entry.bossArchetype ??
+    (typeof entry.zoneId === 'string' ? entry.zoneId : undefined);
+  const s2Style = s2Key ? SECTOR2_PHASE_SHIFT_RING_STYLES[s2Key] : undefined;
+  if (s2Key && s2Style) {
+    const outerColor =
+      typeof entry.ringAccentHex === 'number' && Number.isFinite(entry.ringAccentHex)
+        ? entry.ringAccentHex
+        : s2Style.outerColor;
+    return { key: s2Key, style: s2Style, outerColor };
+  }
+  const zoneId: Sector1ZoneBossId =
+    entry.zoneId === 'subdeck_media' || entry.zoneId === 'cyanotype_vault' ? entry.zoneId : 'corroded_noir';
+  const s1Style = SECTOR1_PHASE_SHIFT_RING_STYLES[zoneId];
+  const outerColor =
+    typeof entry.ringAccentHex === 'number' && Number.isFinite(entry.ringAccentHex)
+      ? entry.ringAccentHex
+      : s1Style.outerColor;
+  return { key: zoneId, style: s1Style, outerColor };
 }
 
 function resolvePhaseShiftProgress(entry: PhaseShiftRingInput): number {
@@ -1742,6 +1857,7 @@ export function createPhaseShiftShockwaveRenderer(
       rimMat,
       fillMat,
       lastZoneId: null,
+      lastAccentHex: -1,
     });
   }
 
@@ -1749,8 +1865,7 @@ export function createPhaseShiftShockwaveRenderer(
   let isDisposed = false;
 
   function assignSlot(slot: PhaseShiftSlot, entry: PhaseShiftRingInput): void {
-    const zoneId = resolvePhaseShiftZone(entry.zoneId);
-    const style = SECTOR1_PHASE_SHIFT_RING_STYLES[zoneId];
+    const { key, style, outerColor } = resolvePhaseShiftStyle(entry);
     const x = finiteOr(entry.originX ?? entry.x, 0);
     const z = finiteOr(entry.originZ ?? entry.z, 0);
     const radius = Math.max(0.5, finiteOr(entry.radiusMeters, style.defaultRadiusMeters));
@@ -1758,12 +1873,13 @@ export function createPhaseShiftShockwaveRenderer(
     const pulseScale = Math.max(0.15, 0.22 + progress * 0.78) * radius;
     const fillScale = Math.max(MIN_FILL_SCALE, progress) * radius;
 
-    if (slot.lastZoneId !== zoneId) {
-      slot.boundaryLine.setColor(style.outerColor);
+    if (slot.lastZoneId !== key || slot.lastAccentHex !== outerColor) {
+      slot.boundaryLine.setColor(outerColor);
       slot.shockwaveLine.setColor(style.pulseColor);
-      slot.rimMat.color.setHex(style.outerColor);
+      slot.rimMat.color.setHex(outerColor);
       slot.fillMat.color.setHex(style.fillColor);
-      slot.lastZoneId = zoneId;
+      slot.lastZoneId = key;
+      slot.lastAccentHex = outerColor;
     }
 
     slot.root.position.set(x, 0, z);
@@ -1852,6 +1968,547 @@ export function createPhaseShiftShockwaveRenderer(
       fillGeo.dispose();
       for (let i = 0; i < slotMaterials.length; i++) {
         slotMaterials[i]?.dispose();
+      }
+      group.removeFromParent();
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Sector 2 Boss & Cobalt Leviathan Capstone Telegraphs (`Line2NodeMaterial`) */
+/* -------------------------------------------------------------------------- */
+
+export const SECTOR2_CAPSTONE_TELEGRAPH_PATTERNS = [
+  'cobalt_arc_sweep',
+  'ferrofluid_eruption',
+  'sodium_crucible_beam',
+  'magnetic_vortex',
+  'slag_fissure',
+  'rail_barrage',
+] as const;
+
+export type Sector2CapstoneTelegraphPatternId = (typeof SECTOR2_CAPSTONE_TELEGRAPH_PATTERNS)[number];
+
+const ACT2_PATTERN_TO_CAPSTONE_TELEGRAPH: Readonly<Record<string, Sector2CapstoneTelegraphPatternId>> = {
+  cobalt_arc_sweep: 'cobalt_arc_sweep',
+  slag_cleave: 'cobalt_arc_sweep',
+  ferrofluid_eruption: 'ferrofluid_eruption',
+  ferrofluid_spike_ring: 'ferrofluid_eruption',
+  sodium_crucible_beam: 'sodium_crucible_beam',
+  sodium_beam_sweep: 'sodium_crucible_beam',
+  magnetic_vortex: 'magnetic_vortex',
+  magnetic_vortex_pull: 'magnetic_vortex',
+  slag_fissure: 'slag_fissure',
+  crucible_eruption: 'slag_fissure',
+  rail_barrage: 'rail_barrage',
+  cobalt_orbital_barrage: 'rail_barrage',
+};
+
+export function resolveSector2CapstonePattern(
+  patternHint: string | undefined,
+  fallbackBossPattern?: BossPatternId,
+): Sector2CapstoneTelegraphPatternId {
+  const mapped = patternHint ? ACT2_PATTERN_TO_CAPSTONE_TELEGRAPH[patternHint] : undefined;
+  if (mapped) return mapped;
+  switch (fallbackBossPattern) {
+    case 'cleave_sweep':
+      return 'cobalt_arc_sweep';
+    case 'halo_charge':
+      return 'ferrofluid_eruption';
+    case 'piercing_lance':
+      return 'sodium_crucible_beam';
+    case 'ground_fissure':
+      return 'slag_fissure';
+    default:
+      return 'cobalt_arc_sweep';
+  }
+}
+
+export interface Sector2CapstoneTelegraphActivateOptions {
+  readonly x?: number;
+  readonly z?: number;
+  readonly angle?: number;
+  readonly range?: number;
+  readonly arcRad?: number;
+  readonly progress?: number;
+}
+
+export interface Sector2BossTelegraphRendererOptions {
+  readonly parent?: THREE.Object3D;
+  readonly resolution?: readonly [number, number];
+  readonly groundY?: number;
+}
+
+export interface Sector2BossTelegraphRenderer {
+  readonly group: THREE.Group;
+  readonly patternGroups: Readonly<Record<Sector2CapstoneTelegraphPatternId, THREE.Group>>;
+  readonly lines: readonly AnimatedMeshLine[];
+  readonly disposed: boolean;
+  activate(pattern: Sector2CapstoneTelegraphPatternId, opts?: Sector2CapstoneTelegraphActivateOptions): void;
+  syncLiveTelegraph(telegraph: LiveBossAttackTelegraph | null): void;
+  syncAttack(
+    attack: BossAttackInstance | null,
+    patternHint?: Sector2CapstonePatternId | string,
+    progress?: number,
+  ): void;
+  activePattern(): Sector2CapstoneTelegraphPatternId | null;
+  clear(): void;
+  update(time: number): void;
+  resize(width: number, height: number): void;
+  dispose(): void;
+}
+
+const S2_COBALT_CYAN = 0x18e0d0;
+const S2_COBALT_BRIGHT = 0x8ef9f3;
+const S2_SODIUM_AMBER = 0xffb347;
+const S2_SLAG_ORANGE = 0xff5a1f;
+const S2_FERRO_VIOLET = 0x52c8ff;
+
+function buildSectorArcRingPositions(
+  radius: number,
+  y: number,
+  startAngle: number,
+  endAngle: number,
+  segments: number,
+): Float32Array {
+  const pts = new Float32Array((segments + 1) * 3);
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const theta = startAngle + (endAngle - startAngle) * t;
+    pts[i * 3] = Math.sin(theta) * radius;
+    pts[i * 3 + 1] = y;
+    pts[i * 3 + 2] = Math.cos(theta) * radius;
+  }
+  return pts;
+}
+
+export function createSector2BossTelegraphRenderer(
+  options: Sector2BossTelegraphRendererOptions = {},
+): Sector2BossTelegraphRenderer {
+  const group = new THREE.Group();
+  group.name = 'sector2-boss-telegraphs';
+  if (options.parent) options.parent.add(group);
+
+  const groundY = options.groundY ?? TELEGRAPH.lift;
+  const resolution = options.resolution;
+  const lines: AnimatedMeshLine[] = [];
+
+  const arcSweepGroup = new THREE.Group();
+  arcSweepGroup.name = 'sector2-telegraph-cobalt_arc_sweep';
+  arcSweepGroup.visible = false;
+
+  const ferroEruptionGroup = new THREE.Group();
+  ferroEruptionGroup.name = 'sector2-telegraph-ferrofluid_eruption';
+  ferroEruptionGroup.visible = false;
+
+  const sodiumBeamGroup = new THREE.Group();
+  sodiumBeamGroup.name = 'sector2-telegraph-sodium_crucible_beam';
+  sodiumBeamGroup.visible = false;
+
+  const vortexGroup = new THREE.Group();
+  vortexGroup.name = 'sector2-telegraph-magnetic_vortex';
+  vortexGroup.visible = false;
+
+  const slagFissureGroup = new THREE.Group();
+  slagFissureGroup.name = 'sector2-telegraph-slag_fissure';
+  slagFissureGroup.visible = false;
+
+  const railBarrageGroup = new THREE.Group();
+  railBarrageGroup.name = 'sector2-telegraph-rail_barrage';
+  railBarrageGroup.visible = false;
+
+  group.add(
+    arcSweepGroup,
+    ferroEruptionGroup,
+    sodiumBeamGroup,
+    vortexGroup,
+    slagFissureGroup,
+    railBarrageGroup,
+  );
+
+  // 1. cobalt_arc_sweep (wide multi-ribbon crescent sweep + radial edges)
+  const arcLines: AnimatedMeshLine[] = [];
+  for (let i = 0; i < 4; i++) {
+    const r = 0.52 + i * 0.16;
+    const pts = buildSectorArcRingPositions(r, groundY + i * 0.008, -Math.PI * 0.45, Math.PI * 0.45, 32);
+    const line = createAnimatedMeshLine(pts, {
+      color: i % 2 === 0 ? S2_COBALT_CYAN : S2_SODIUM_AMBER,
+      linewidth: i === 3 ? 0.16 : 0.11,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.42,
+      gapSize: 0.18,
+      dashSpeed: 2.8 + i * 0.35,
+      opacity: 0.92,
+      resolution,
+      name: `s2-arc-sweep-${i}`,
+    });
+    arcSweepGroup.add(line.line);
+    arcLines.push(line);
+    lines.push(line);
+  }
+  const arcEdges = createAnimatedMeshLine(
+    new Float32Array([
+      Math.sin(-Math.PI * 0.45) * 1.0,
+      groundY + 0.01,
+      Math.cos(-Math.PI * 0.45) * 1.0,
+      0,
+      groundY + 0.01,
+      0,
+      Math.sin(Math.PI * 0.45) * 1.0,
+      groundY + 0.01,
+      Math.cos(Math.PI * 0.45) * 1.0,
+    ]),
+    {
+      color: S2_COBALT_BRIGHT,
+      linewidth: 0.1,
+      worldUnits: true,
+      dashed: false,
+      opacity: 0.88,
+      resolution,
+      name: 's2-arc-sweep-edges',
+    },
+  );
+  arcSweepGroup.add(arcEdges.line);
+  arcLines.push(arcEdges);
+  lines.push(arcEdges);
+
+  // 2. ferrofluid_eruption (3 expanding rings + 8 radial ferrofluid spikes)
+  const ferroLines: AnimatedMeshLine[] = [];
+  for (let i = 0; i < 3; i++) {
+    const r = 0.42 + i * 0.29;
+    const pts = buildSectorArcRingPositions(r, groundY + i * 0.008, 0, TAU, 40);
+    const ring = createAnimatedMeshLine(pts, {
+      color: i === 1 ? S2_COBALT_BRIGHT : S2_COBALT_CYAN,
+      linewidth: i === 2 ? 0.15 : 0.1,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.36,
+      gapSize: 0.2,
+      dashSpeed: 2.6 + i * 0.4,
+      opacity: 0.9,
+      resolution,
+      name: `s2-ferro-ring-${i}`,
+    });
+    ferroEruptionGroup.add(ring.line);
+    ferroLines.push(ring);
+    lines.push(ring);
+  }
+  for (let i = 0; i < 8; i++) {
+    const theta = (i / 8) * TAU;
+    const line = createAnimatedMeshLine(
+      new Float32Array([
+        Math.sin(theta) * 0.25,
+        groundY + 0.012,
+        Math.cos(theta) * 0.25,
+        Math.sin(theta) * 1.05,
+        groundY + 0.012,
+        Math.cos(theta) * 1.05,
+      ]),
+      {
+        color: S2_FERRO_VIOLET,
+        linewidth: 0.09,
+        worldUnits: true,
+        dashed: true,
+        dashSize: 0.25,
+        gapSize: 0.14,
+        dashSpeed: 3.4,
+        opacity: 0.88,
+        resolution,
+        name: `s2-ferro-spike-${i}`,
+      },
+    );
+    ferroEruptionGroup.add(line.line);
+    ferroLines.push(line);
+    lines.push(line);
+  }
+
+  // 3. sodium_crucible_beam (high-intensity parallel sodium rails + centerline along +Z forward)
+  const beamLines: AnimatedMeshLine[] = [];
+  const beamOffsets = [-0.22, 0, 0.22] as const;
+  for (let i = 0; i < beamOffsets.length; i++) {
+    const lat = beamOffsets[i] ?? 0;
+    const line = createAnimatedMeshLine(
+      new Float32Array([lat, groundY + 0.015, 0.1, lat, groundY + 0.015, 1.0]),
+      {
+        color: i === 1 ? PAL.white : S2_SODIUM_AMBER,
+        linewidth: i === 1 ? 0.14 : 0.11,
+        worldUnits: true,
+        dashed: i !== 1,
+        dashSize: 0.45,
+        gapSize: 0.18,
+        dashSpeed: 4.5,
+        opacity: 0.94,
+        resolution,
+        name: `s2-sodium-beam-${i}`,
+      },
+    );
+    sodiumBeamGroup.add(line.line);
+    beamLines.push(line);
+    lines.push(line);
+  }
+
+  // 4. magnetic_vortex (concentric pull rings + inward spiral spokes)
+  const vortexLines: AnimatedMeshLine[] = [];
+  for (let i = 0; i < 3; i++) {
+    const r = 0.36 + i * 0.32;
+    const pts = buildSectorArcRingPositions(r, groundY + 0.01, 0, TAU, 44);
+    const ring = createAnimatedMeshLine(pts, {
+      color: i === 0 ? S2_COBALT_BRIGHT : S2_FERRO_VIOLET,
+      linewidth: 0.12,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.4,
+      gapSize: 0.22,
+      dashSpeed: -(3.2 + i * 0.4),
+      opacity: 0.9,
+      resolution,
+      name: `s2-vortex-ring-${i}`,
+    });
+    vortexGroup.add(ring.line);
+    vortexLines.push(ring);
+    lines.push(ring);
+  }
+  for (let i = 0; i < 4; i++) {
+    const baseAngle = (i / 4) * TAU;
+    const spiral = new Float32Array(18 * 3);
+    for (let s = 0; s < 18; s++) {
+      const t = s / 17;
+      const r = 1.0 - t * 0.78;
+      const a = baseAngle + t * 1.4;
+      spiral[s * 3] = Math.sin(a) * r;
+      spiral[s * 3 + 1] = groundY + 0.015;
+      spiral[s * 3 + 2] = Math.cos(a) * r;
+    }
+    const line = createAnimatedMeshLine(spiral, {
+      color: S2_COBALT_CYAN,
+      linewidth: 0.09,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.24,
+      gapSize: 0.14,
+      dashSpeed: 3.6,
+      opacity: 0.86,
+      resolution,
+      name: `s2-vortex-arm-${i}`,
+    });
+    vortexGroup.add(line.line);
+    vortexLines.push(line);
+    lines.push(line);
+  }
+
+  // 5. slag_fissure (branching jagged molten cracks forward in cone along +Z)
+  const fissureLines: AnimatedMeshLine[] = [];
+  for (let i = 0; i < 6; i++) {
+    const spread = ((i - 2.5) / 2.5) * 0.48;
+    const pts = new Float32Array(6 * 3);
+    for (let s = 0; s < 6; s++) {
+      const t = (s + 1) / 6;
+      const jitter = (s % 2 === 0 ? 1 : -1) * 0.055 * (1 - t * 0.35);
+      const a = spread + jitter;
+      pts[s * 3] = Math.sin(a) * t;
+      pts[s * 3 + 1] = groundY + 0.014;
+      pts[s * 3 + 2] = Math.cos(a) * t;
+    }
+    const line = createAnimatedMeshLine(pts, {
+      color: i % 2 === 0 ? S2_SLAG_ORANGE : S2_SODIUM_AMBER,
+      linewidth: 0.12,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.34,
+      gapSize: 0.16,
+      dashSpeed: 3.5,
+      opacity: 0.92,
+      resolution,
+      name: `s2-slag-fissure-${i}`,
+    });
+    slagFissureGroup.add(line.line);
+    fissureLines.push(line);
+    lines.push(line);
+  }
+
+  // 6. rail_barrage (5 orbital impact reticles + forward lane rays along +Z)
+  const barrageLines: AnimatedMeshLine[] = [];
+  const barrageNodes: ReadonlyArray<readonly [number, number]> = [
+    [-0.34, 0.52],
+    [0.34, 0.52],
+    [0, 0.74],
+    [-0.26, 0.92],
+    [0.26, 0.92],
+  ];
+  for (let i = 0; i < barrageNodes.length; i++) {
+    const node = barrageNodes[i];
+    if (!node) continue;
+    const [nx, nz] = node;
+    const ringPts = buildSectorArcRingPositions(0.16, groundY + 0.016, 0, TAU, 24);
+    for (let p = 0; p < ringPts.length; p += 3) {
+      ringPts[p] = (ringPts[p] ?? 0) + nx;
+      ringPts[p + 2] = (ringPts[p + 2] ?? 0) + nz;
+    }
+    const reticle = createAnimatedMeshLine(ringPts, {
+      color: i === 2 ? S2_SODIUM_AMBER : S2_COBALT_CYAN,
+      linewidth: 0.11,
+      worldUnits: true,
+      dashed: true,
+      dashSize: 0.22,
+      gapSize: 0.12,
+      dashSpeed: 3.8,
+      opacity: 0.94,
+      resolution,
+      name: `s2-rail-reticle-${i}`,
+    });
+    railBarrageGroup.add(reticle.line);
+    barrageLines.push(reticle);
+    lines.push(reticle);
+
+    const lane = createAnimatedMeshLine(
+      new Float32Array([0, groundY + 0.012, 0.1, nx, groundY + 0.012, nz]),
+      {
+        color: S2_COBALT_BRIGHT,
+        linewidth: 0.075,
+        worldUnits: true,
+        dashed: true,
+        dashSize: 0.28,
+        gapSize: 0.16,
+        dashSpeed: 4.2,
+        opacity: 0.78,
+        resolution,
+        name: `s2-rail-lane-${i}`,
+      },
+    );
+    railBarrageGroup.add(lane.line);
+    barrageLines.push(lane);
+    lines.push(lane);
+  }
+
+  const patternGroups: Record<Sector2CapstoneTelegraphPatternId, THREE.Group> = {
+    cobalt_arc_sweep: arcSweepGroup,
+    ferrofluid_eruption: ferroEruptionGroup,
+    sodium_crucible_beam: sodiumBeamGroup,
+    magnetic_vortex: vortexGroup,
+    slag_fissure: slagFissureGroup,
+    rail_barrage: railBarrageGroup,
+  };
+
+  const patternLines: Record<Sector2CapstoneTelegraphPatternId, readonly AnimatedMeshLine[]> = {
+    cobalt_arc_sweep: arcLines,
+    ferrofluid_eruption: ferroLines,
+    sodium_crucible_beam: beamLines,
+    magnetic_vortex: vortexLines,
+    slag_fissure: fissureLines,
+    rail_barrage: barrageLines,
+  };
+
+  let currentPattern: Sector2CapstoneTelegraphPatternId | null = null;
+  let isDisposed = false;
+
+  function applyVisibility(pattern: Sector2CapstoneTelegraphPatternId | null): void {
+    for (let i = 0; i < SECTOR2_CAPSTONE_TELEGRAPH_PATTERNS.length; i++) {
+      const id = SECTOR2_CAPSTONE_TELEGRAPH_PATTERNS[i];
+      if (!id) continue;
+      patternGroups[id].visible = id === pattern;
+    }
+    currentPattern = pattern;
+  }
+
+  function activate(
+    pattern: Sector2CapstoneTelegraphPatternId,
+    opts: Sector2CapstoneTelegraphActivateOptions = {},
+  ): void {
+    if (isDisposed) return;
+    applyVisibility(pattern);
+    const targetGroup = patternGroups[pattern];
+    const x = finiteOr(opts.x, 0);
+    const z = finiteOr(opts.z, 0);
+    const angle = finiteOr(opts.angle, 0);
+    const range = Math.max(2, finiteOr(opts.range, 6.5));
+    const progress = clamp01(finiteOr(opts.progress, 0.5));
+    const arcScale =
+      typeof opts.arcRad === 'number' && Number.isFinite(opts.arcRad)
+        ? Math.max(0.55, Math.min(1.65, opts.arcRad / (Math.PI * 0.85)))
+        : 1;
+
+    targetGroup.position.set(x, 0, z);
+    targetGroup.rotation.set(0, angle, 0);
+    if (pattern === 'cobalt_arc_sweep' || pattern === 'slag_fissure') {
+      targetGroup.scale.set(range * arcScale, 1, range);
+    } else {
+      targetGroup.scale.set(range, 1, range);
+    }
+
+    const activeLines = patternLines[pattern];
+    for (let i = 0; i < activeLines.length; i++) {
+      activeLines[i]?.setProgress(Math.max(0.15, progress));
+    }
+  }
+
+  return {
+    group,
+    patternGroups,
+    lines,
+    get disposed() {
+      return isDisposed;
+    },
+    activate,
+    syncLiveTelegraph(telegraph) {
+      if (isDisposed) return;
+      if (!telegraph?.active) {
+        applyVisibility(null);
+        return;
+      }
+      const pattern = resolveSector2CapstonePattern(telegraph.capstonePattern, telegraph.attack.pattern);
+      activate(pattern, {
+        x: telegraph.attack.originX,
+        z: telegraph.attack.originZ,
+        angle: telegraph.attack.angle,
+        range: telegraph.attack.rangeMeters,
+        arcRad: telegraph.attack.arcRad,
+        progress: telegraph.progress,
+      });
+    },
+    syncAttack(attack, patternHint, progress) {
+      if (isDisposed) return;
+      if (!attack) {
+        applyVisibility(null);
+        return;
+      }
+      const pattern = resolveSector2CapstonePattern(patternHint, attack.pattern);
+      activate(pattern, {
+        x: attack.originX,
+        z: attack.originZ,
+        angle: attack.angle,
+        range: attack.rangeMeters,
+        arcRad: attack.arcRad,
+        progress: progress ?? 0.5,
+      });
+    },
+    activePattern() {
+      return currentPattern;
+    },
+    clear() {
+      if (isDisposed) return;
+      applyVisibility(null);
+    },
+    update(time: number) {
+      if (isDisposed || !currentPattern) return;
+      const safeTime = Number.isFinite(time) ? time : 0;
+      const activeLines = patternLines[currentPattern];
+      for (let i = 0; i < activeLines.length; i++) {
+        activeLines[i]?.update(safeTime);
+      }
+    },
+    resize(width: number, height: number) {
+      if (isDisposed) return;
+      for (let i = 0; i < lines.length; i++) {
+        lines[i]?.resize(width, height);
+      }
+    },
+    dispose() {
+      if (isDisposed) return;
+      isDisposed = true;
+      applyVisibility(null);
+      for (let i = 0; i < lines.length; i++) {
+        lines[i]?.dispose();
       }
       group.removeFromParent();
     },

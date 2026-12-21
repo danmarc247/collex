@@ -8,6 +8,7 @@ import type { BossPhase, LevelLight, TensionBand } from '../../shared/worldVocab
 import { Surface, WEAPON_CLASSES } from '../../shared/worldVocab';
 import type { FilterDef } from './layers';
 import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
+import { SECTOR2_EVENT_SOUNDS, SECTOR2_SOUNDS } from './sector2SoundSets';
 
 /** Named zzfx parameters; `zzfxArray` turns them into the positional array zzfx expects. */
 export interface ZzfxSpec {
@@ -1303,6 +1304,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   // --- Sector 1 enemy, boss & rare affix sound sets --------------------------------------------
   ...SECTOR1_ENEMY_SOUNDS,
+  // --- Sector 2 Foundry enemy & boss sound sets -----------------------------------------------
+  ...SECTOR2_SOUNDS,
 };
 
 /**
@@ -1412,6 +1415,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   bark: 'bark',
   exitOpen: 'exitOpen',
   ...SECTOR1_ENEMY_EVENT_SOUNDS,
+  ...SECTOR2_EVENT_SOUNDS,
   // Live ECS boss (`understudy`) aliases for Sector 1 Ochre Sovereign cues
   'attack:understudy': 'attack_ochre_sovereign',
   'phase:understudy': 'phase_ochre_sovereign',
@@ -1561,10 +1565,23 @@ export type AudioRoutingEvent =
       z?: number;
     }
   | { type: 'propBroken'; material?: FurnitureMaterial; kind?: string; x?: number; z?: number }
-  | { type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase'; kind: string; x?: number; z?: number }
-  | { type: 'telegraph' | 'death'; kind: string; x?: number; z?: number }
-  | { type: 'boss'; action: 'telegraph' | 'attack' | 'phase' | 'death'; kind: string; x?: number; z?: number }
-  | { type: 'affix'; affix: string; x?: number; z?: number };
+  | {
+      type: 'aggro' | 'attack' | 'hurt' | 'move' | 'phase';
+      kind: string;
+      archetype?: string;
+      x?: number;
+      z?: number;
+    }
+  | { type: 'telegraph' | 'death'; kind: string; archetype?: string; x?: number; z?: number }
+  | {
+      type: 'boss';
+      action: 'spawn' | 'telegraph' | 'attack' | 'phase' | 'death';
+      kind: string;
+      archetype?: string;
+      x?: number;
+      z?: number;
+    }
+  | { type: 'affix'; affix: string; archetype?: string; x?: number; z?: number };
 
 /** EVENT_SOUNDS keys for an event, most specific first. Empty when the event is silent. */
 export function eventKeys(e: AudioRoutingEvent): string[] {
@@ -1575,22 +1592,48 @@ export function eventKeys(e: AudioRoutingEvent): string[] {
       return c ? [`${e.type}:${c}`, e.type] : [e.type];
     }
     case 'telegraph':
-      return [`telegraph:${e.kind}`, 'telegraph'];
+      return e.archetype
+        ? [`telegraph:${e.archetype}`, `telegraph:${e.kind}`, 'telegraph']
+        : [`telegraph:${e.kind}`, 'telegraph'];
     case 'hit':
       return e.player ? ['hit:player', 'hit'] : e.crit ? ['hit:crit', 'hit'] : ['hit'];
     case 'death':
-      return [`death:${e.kind}`, 'death'];
+      return e.archetype
+        ? [`death:${e.archetype}`, `death:${e.kind}`, 'death']
+        : [`death:${e.kind}`, 'death'];
     case 'aggro':
     case 'attack':
     case 'hurt':
     case 'move':
-      return [`${e.type}:${e.kind}`, e.type];
+      return e.archetype
+        ? [`${e.type}:${e.archetype}`, `${e.type}:${e.kind}`, e.type]
+        : [`${e.type}:${e.kind}`, e.type];
     case 'phase':
-      return [`phase:${e.kind}`, `boss:phase:${e.kind}`];
+      return e.archetype
+        ? [`phase:${e.archetype}`, `boss:phase:${e.archetype}`, `phase:${e.kind}`, `boss:phase:${e.kind}`]
+        : [`phase:${e.kind}`, `boss:phase:${e.kind}`];
     case 'boss':
-      return [`boss:${e.action}:${e.kind}`, `${e.action}:${e.kind}`, e.action];
+      return e.archetype
+        ? [
+            `boss:${e.action}:${e.archetype}`,
+            `${e.action}:${e.archetype}`,
+            `boss:${e.action}:${e.kind}`,
+            `${e.action}:${e.kind}`,
+            e.action,
+          ]
+        : [`boss:${e.action}:${e.kind}`, `${e.action}:${e.kind}`, e.action];
+    case 'enemy_ability':
+      return [
+        `enemy_ability:${e.archetype}:${e.action}`,
+        `enemy_ability:${e.action}`,
+        `enemy_ability:${e.archetype}`,
+        `attack:${e.archetype}`,
+        'attack',
+      ];
     case 'affix':
-      return [`affix:${e.affix}`, 'affix'];
+      return e.archetype
+        ? [`affix:${e.affix}:${e.archetype}`, `affix:${e.affix}`, 'affix']
+        : [`affix:${e.affix}`, 'affix'];
     case 'step': {
       const s = SURFACE_NAMES[e.surface] ?? 'concrete';
       return e.wet ? [`step:${s}:wet`, `step:${s}`, 'step'] : [`step:${s}`, 'step'];

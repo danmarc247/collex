@@ -116,6 +116,8 @@ export interface GameOptions {
   scene: SceneId | null;
   /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
   depth?: number | null;
+  /** Optional zone or tileset override from URL (?zone= or ?tileset=). */
+  zone?: string | null;
   settings: Settings;
   rawSave: unknown;
   modules: GameModules;
@@ -194,6 +196,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
+  if (
+    sim.level.theme === 'foundry' &&
+    (opts.zone === 'sodium_lightbox' || opts.zone === 'ferrofluid_forge' || opts.zone === 'amber_dew')
+  ) {
+    sim.level.zoneId = opts.zone;
+    sim.level.tilesetId = opts.zone;
+    if (sim.act2Hazards) {
+      sim.act2Hazards.zoneId = opts.zone;
+    }
+  }
 
   /* ---------- rendering ---------- */
   installBvh();
@@ -290,7 +302,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
             });
           }
         } else if (wasTitle && run()?.scene === 'hub') {
-          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub') });
+          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
         }
         flow.send({ type: 'START' });
         void audio?.unlock();
@@ -329,6 +341,18 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     uiSound: (name) => audio?.ui(name),
     chooseStory: (index) => {
       modules.narrator?.choose?.(index);
+      const deltas = (
+        modules.narrator as {
+          consumeFactionDeltas?: () => { complianceDelta: number; frictionDelta: number };
+        } | null
+      )?.consumeFactionDeltas?.();
+      if (deltas && (deltas.complianceDelta !== 0 || deltas.frictionDelta !== 0)) {
+        pending.push({
+          type: 'meters',
+          complianceDelta: deltas.complianceDelta,
+          frictionDelta: deltas.frictionDelta,
+        });
+      }
     },
     newTake: () => {
       if (!testMode) location.reload();
@@ -578,7 +602,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const run = () => sim.world.get(Run);
   const tick = () => summarize(sim).tick;
   const transitionLabel = (sceneId: SceneId, depth = 0): string => {
-    if (sceneId === 'hub') return 'OUTPOST-04 // HUB';
+    if (sceneId === 'hub') {
+      if (depth === 1) return 'OUTPOST II // SODIUM SANCTUARY';
+      if (depth === 2) return 'OUTPOST III // GALLERY';
+      if (depth === 3) return 'OUTPOST IV // ENGINE';
+      if (depth === 4) return 'OUTPOST V // ARCHIVE';
+      return 'OUTPOST-04 // HUB';
+    }
+    if (sceneId === 'foundry') {
+      const z = sim.level.zoneId ?? '';
+      if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
+      if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
+      if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
+      return 'SECTOR II // FOUNDRY';
+    }
     if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
     return `SECTOR // ${sceneId.toUpperCase()}`;
   };
@@ -701,12 +738,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         }
       }
       if (e.type === 'level') {
+        shortcutOpenedStation = null;
+        hubRouter.clearPendingFallback();
+        store.setState({ openStation: null });
+        hud.toggleCalibrationBench(false);
+        hud.toggleStash(false);
+        hud.toggleBounties(false);
+        hud.toggleTelemetryWall(false);
         if (e.scene === 'hub') {
           activeProvingMode = sim.provingBay?.mode ?? 'single_standin';
-        } else {
-          shortcutOpenedStation = null;
-          hubRouter.clearPendingFallback();
-          hud.toggleCalibrationBench(false);
         }
         if (!inManagedTransition) {
           void transitionWithPreload(transitionLabel(e.scene, e.depth));
@@ -730,11 +770,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     isHubActive: () => sim.level.theme === 'hub',
     seenBeatIds,
     clearedZones,
-    greetOperator: (station) => {
+    greetOperator: (station, inkKnot) => {
       if (!testMode && sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
         completePrologueHubBriefing(sim);
       }
-      for (const l of modules.narrator?.greet(sim, station) ?? []) sync.bark(l.speaker, l.line);
+      const greetFn = modules.narrator?.greet as
+        | ((s: Sim, st: StationKind, knot?: string) => readonly { speaker: string; line: string }[])
+        | undefined;
+      const lines = inkKnot !== undefined ? greetFn?.(sim, station, inkKnot) : greetFn?.(sim, station);
+      for (const l of lines ?? []) sync.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
     onPlayAudio: (sound) => audio?.ui(sound),

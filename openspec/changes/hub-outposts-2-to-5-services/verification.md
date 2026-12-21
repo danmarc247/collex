@@ -1,13 +1,11 @@
 # Verification Traceability: hub-outposts-2-to-5-services
 
-Planned test targets:
-- Unit suite: `hubServices.test.ts`, `hubCrafting.test.ts` (escalating stock tiers, unique hub restocks, crafting recipes, telemetry data)
-- Browser suite: `hubServices.browser.test.ts` (station interaction HUD, TSL terminal holograms, `?forceWebGL=1`)
+Verified Outpost II (`hub_foundry`) test targets (Outposts 03–05 remain out of scope in this change slice):
+- Unit suite: `tests/unit/sim/outpostServices.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`
+- Browser suite: `tests/browser/hubServices.browser.test.ts` (`?forceWebGL=1`)
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Specialized vendor inventory and escalating stock tiers | Planned unit test (hubServices) | TBD | Pending implementation |
-| Unique hub restock cycles across Outposts 02–05 | Planned unit test (hubServices) | TBD | Pending implementation |
-| Crafting bench material conversion and recipe validation | Planned unit test (hubCrafting) | TBD | Pending implementation |
-| Telemetry terminal diagnostics and sector status readout | Planned unit test (hubServices) | TBD | Pending implementation |
-| Smooth station interaction UI and holographic TSL rendering | Planned browser test (hubServices) | TBD | Pending implementation |
+| Vendor escalating stock tier progression | `tests/unit/sim/outpostServices.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`, `tests/browser/hubServices.browser.test.ts` | Collex-bicn.1, Collex-bicn.2, Collex-bicn.7, Collex-bicn.9 | Outpost II PASSED 2026-12-21 (c7d0e8d+local); Outposts 03-05 UI deferred |
+| Crafting bench recipe execution | `tests/unit/sim/outpostServices.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`, `tests/browser/hubServices.browser.test.ts` | Collex-bicn.3, Collex-bicn.8, Collex-bicn.9 | Outpost II PASSED 2026-12-21 (c7d0e8d+local); Outposts 03-05 UI deferred |
+| Telemetry terminal sector status readout | `tests/unit/sim/outpostServices.test.ts`, `tests/unit/sim/sector2LiveIntegration.test.ts`, `tests/browser/hubServices.browser.test.ts` | Collex-bicn.4, Collex-bicn.5, Collex-bicn.6, Collex-bicn.9 | Outpost II PASSED 2026-12-21 (c7d0e8d+local); Outposts 03-05 UI deferred |

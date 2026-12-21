@@ -1,9 +1,117 @@
-/** Prop Table: SCRAP and CALIBRATE bag items; socket a lens or cue into a Rig Frame. */
+/** Prop Table: SCRAP, CALIBRATE, sockets, plus Outpost II Smelt-Reforge crafting & manual restock. */
 import type { Item } from '../../../sim/items/types';
 import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';
 import { STR } from '../strings';
-import { itemRow, type StationCtx, section } from './common';
+import { canAfford, itemRow, priceTag, type StationCtx, section } from './common';
+
+function buildFoundryCraftSection(c: StationCtx): HTMLElement {
+  const { s, ui, intents } = c;
+  const o2 = s.outpost2;
+  const standingTier = o2?.standingTier ?? 1;
+  const standingPoints = o2?.standingPoints ?? 0;
+  const maxCal = o2?.maxCalibrationPip ?? 5;
+  const restockCycle = o2?.restockCycle ?? 0;
+
+  const restockBtn = ui.button(
+    'RESTOCK KIOSK',
+    () => intents.command({ type: 'outpost_restock', hubId: 'hub_foundry' }),
+    {
+      key: 'outpost2:restock',
+      testid: 'outpost2-restock-btn',
+    },
+  );
+
+  const summaryRow = h(
+    'div',
+    { class: 'row', 'data-testid': 'outpost2-craft-summary' },
+    h(
+      'div',
+      { class: 'row-main' },
+      h('span', { class: 'row-name', text: `STANDING TIER ${standingTier} (${standingPoints} PTS)` }),
+      h('span', {
+        class: 'row-extra',
+        text: `Calibration Cap +${maxCal} · Cycle #${restockCycle}`,
+      }),
+    ),
+    h('div', { class: 'row-actions' }, restockBtn),
+  );
+
+  const scripToTapeBtn = ui.button(
+    'PRESS ALLOY',
+    () =>
+      intents.command({
+        type: 'outpost_craft',
+        hubId: 'hub_foundry',
+        recipeId: 'foundry_scrip_to_tape',
+      }),
+    {
+      key: 'outpost2:craft:scrip-to-tape',
+      testid: 'outpost2-craft-scrip-to-tape',
+      disabled: !canAfford(s, { price: 60, currency: 'scrip' }),
+    },
+  );
+  const pressRow = h(
+    'div',
+    { class: 'row' },
+    h(
+      'div',
+      { class: 'row-main' },
+      h('span', { class: 'row-name', text: 'Press Scrip into Alloy & Bolts' }),
+      h('span', { class: 'row-extra', text: 'Converts 60 Scrip into +6 Alloy & Bolts.' }),
+    ),
+    h('div', { class: 'row-actions' }, priceTag(60, 'scrip'), scripToTapeBtn),
+  );
+
+  const craftRows = h('ul', { class: 'rows', 'data-testid': 'outpost2-craft-items' });
+  const canReforgeTier = standingTier >= 2;
+  const canAffordReforge =
+    canAfford(s, { price: 75, currency: 'scrip' }) && canAfford(s, { price: 6, currency: 'tape' });
+
+  for (const it of s.items) {
+    if (it.locked) continue;
+    const smeltBtn = ui.button(
+      'SMELT',
+      () =>
+        intents.command({
+          type: 'outpost_craft',
+          hubId: 'hub_foundry',
+          recipeId: 'foundry_smelt_gear',
+          itemId: it.id,
+        }),
+      {
+        key: `outpost2:smelt:${it.id}`,
+        testid: `outpost2-smelt-${it.id}`,
+        label: `Smelt ${it.name}`,
+      },
+    );
+    const buttons: HTMLElement[] = [smeltBtn];
+    if (it.kind !== 'lens' && it.kind !== 'cue' && it.kind !== 'prop') {
+      const reforgeBtn = ui.button(
+        canReforgeTier ? 'REFORGE' : 'REQ TIER 2',
+        () =>
+          intents.command({
+            type: 'outpost_craft',
+            hubId: 'hub_foundry',
+            recipeId: 'foundry_smelt_reforge',
+            itemId: it.id,
+          }),
+        {
+          key: `outpost2:reforge:${it.id}`,
+          testid: `outpost2-reforge-${it.id}`,
+          disabled: !canReforgeTier || !canAffordReforge,
+          label: `Smelt-Reforge ${it.name} (75 Scrip, 6 Alloy & Bolts)`,
+        },
+      );
+      buttons.push(reforgeBtn);
+    }
+    craftRows.append(itemRow(it, buttons));
+  }
+
+  const sec = section(STR.outpost2.sectionFoundryCraft, summaryRow, pressRow, craftRows);
+  sec.setAttribute('data-testid', 'outpost2-foundry-craft');
+  return sec;
+}
 
 export function buildPropTable(c: StationCtx): HTMLElement[] {
   const { s, ui, intents, local } = c;
@@ -72,7 +180,11 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
     },
     { key: 'socket:go', testid: 'socket-go', disabled: !ready },
   );
-  return [
+  const out: HTMLElement[] = [];
+  if (s.depth === 1 || s.outpost2) {
+    out.push(buildFoundryCraftSection(c));
+  }
+  out.push(
     section(STR.proptable.bag, bag),
     section(
       STR.proptable.sockets,
@@ -82,5 +194,6 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
       gemList,
       go,
     ),
-  ];
+  );
+  return out;
 }

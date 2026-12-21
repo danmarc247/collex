@@ -25,6 +25,7 @@ import {
   type SurvivalPassiveId,
 } from '../../sim/systems/survivalPassives';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import type { Sector2HazardHudState } from './state';
 
 const STEPS_PER_SECOND = 60;
 
@@ -47,7 +48,11 @@ export interface StatusChipsOptions {
 
 export interface StatusChips {
   readonly el: HTMLElement;
-  update(ailments: StatusAilmentsInput, passives: StatusPassivesInput): void;
+  update(
+    ailments: StatusAilmentsInput,
+    passives: StatusPassivesInput,
+    sector2?: Sector2HazardHudState | null,
+  ): void;
   setVisible(on: boolean): void;
   isVisible(): boolean;
   dispose(): void;
@@ -343,6 +348,53 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     passivesRow.append(chipEl);
   }
 
+  const sector2Row = h('div', {
+    class: 'status-strip status-strip-sector2',
+    role: 'list',
+    'aria-label': 'Foundry zone hazards',
+    'data-testid': 'status-sector2',
+    'data-empty': 'true',
+  });
+  applyStripChrome(sector2Row);
+  setHidden(sector2Row, true);
+
+  const makeSector2Chip = (testid: string, defaultCode: string) => {
+    const glyph = h('span', { class: 'status-chip-glyph', 'aria-hidden': 'true', text: '◆' });
+    applyInlineTextStyle(glyph);
+    const code = h('span', {
+      class: 'status-chip-code',
+      'data-testid': `${testid}-code`,
+      text: defaultCode,
+    });
+    applyInlineTextStyle(code);
+    const detail = h('span', {
+      class: 'status-chip-detail',
+      'data-testid': `${testid}-detail`,
+      text: '',
+    });
+    applyInlineTextStyle(detail, '#d6d8df');
+    const root = h(
+      'div',
+      {
+        class: `status-chip status-chip-sector2 ${testid}`,
+        role: 'listitem',
+        'data-testid': testid,
+        'data-visible': 'false',
+      },
+      glyph,
+      code,
+      detail,
+    );
+    applyChipChrome(root);
+    setHidden(root, true);
+    sector2Row.append(root);
+    return { root, glyph, code, detail };
+  };
+
+  const surgeChip = makeSector2Chip('sector2-chip-surge', 'SURGE');
+  const viscosityChip = makeSector2Chip('sector2-chip-viscosity', 'TRACTION');
+  const landmarkChip = makeSector2Chip('sector2-chip-landmark', 'BAFFLE');
+
   const el = h(
     'section',
     {
@@ -356,6 +408,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     },
     ailmentsRow,
     passivesRow,
+    sector2Row,
   );
   applyRootChrome(el);
   setHidden(el, !visible);
@@ -594,12 +647,100 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     setAttr(passivesRow, 'data-empty', anyUnlocked ? 'false' : 'true');
   };
 
+  const updateSector2 = (sector2: Sector2HazardHudState | null | undefined): void => {
+    const active = Boolean(sector2 && sector2.zoneId !== 'hub_foundry');
+    if (!active || !sector2) {
+      setHidden(sector2Row, true);
+      setAttr(sector2Row, 'data-empty', 'true');
+      setHidden(surgeChip.root, true);
+      setHidden(viscosityChip.root, true);
+      setHidden(landmarkChip.root, true);
+      return;
+    }
+
+    let anyShown = false;
+
+    const showSurge = sector2.zoneId === 'ferrofluid_forge' || sector2.ferrofluidSurgePhase !== 'ebb';
+    setHidden(surgeChip.root, !showSurge);
+    setAttr(surgeChip.root, 'data-visible', showSurge ? 'true' : 'false');
+    if (showSurge) {
+      anyShown = true;
+      const phaseLabel =
+        sector2.ferrofluidSurgePhase === 'high_surge'
+          ? 'HIGH SURGE'
+          : sector2.ferrofluidSurgePhase === 'rising'
+            ? 'SURGE RISING'
+            : sector2.ferrofluidSurgePhase === 'receding'
+              ? 'SURGE RECEDING'
+              : 'SURGE EBB';
+      const surgePct = clampPct(
+        (Number.isFinite(sector2.ferrofluidSurgeLevel) ? sector2.ferrofluidSurgeLevel : 0) * 100,
+      );
+      const accent = sector2.ferrofluidSurgePhase === 'high_surge' ? '#ffb347' : '#18e0d0';
+      setText(surgeChip.code, phaseLabel);
+      setText(surgeChip.detail, `${surgePct}%`);
+      setStyle(surgeChip.glyph, 'color', accent);
+      setStyle(surgeChip.code, 'color', accent);
+      setStyle(surgeChip.root, 'border-color', accent);
+      setAttr(surgeChip.root, 'data-phase', sector2.ferrofluidSurgePhase);
+      setAttr(surgeChip.root, 'data-surge-pct', String(surgePct));
+    }
+
+    const speedMult = Number.isFinite(sector2.speedMultiplier) ? Math.max(0, sector2.speedMultiplier) : 1;
+    const speedPct = clampPct(speedMult * 100);
+    const slowed = speedPct < 100;
+    anyShown = true;
+    setHidden(viscosityChip.root, false);
+    setAttr(viscosityChip.root, 'data-visible', 'true');
+    setAttr(viscosityChip.root, 'data-speed-pct', String(speedPct));
+    setText(viscosityChip.code, slowed ? 'VISCOSITY' : 'TRACTION');
+    setText(viscosityChip.detail, slowed ? `${speedPct}% SPD` : '100% SPD');
+    const viscAccent = slowed ? '#ffb347' : '#d6d8df';
+    setStyle(viscosityChip.glyph, 'color', viscAccent);
+    setStyle(viscosityChip.code, 'color', slowed ? '#ffb347' : '#f5f5f7');
+    setStyle(viscosityChip.root, 'border-color', slowed ? '#ffb347' : '#4a4e58');
+
+    const resonancePct = clampPct(
+      (Number.isFinite(sector2.resonanceIntensity) ? sector2.resonanceIntensity : 0) * 100,
+    );
+    const showLandmark = sector2.inLandmarkShield || resonancePct > 5;
+    setHidden(landmarkChip.root, !showLandmark);
+    setAttr(landmarkChip.root, 'data-visible', showLandmark ? 'true' : 'false');
+    if (showLandmark) {
+      anyShown = true;
+      if (sector2.inLandmarkShield) {
+        const shieldPct = clampPct(
+          (Number.isFinite(sector2.landmarkShieldPct) ? sector2.landmarkShieldPct : 0) * 100,
+        );
+        setText(landmarkChip.code, 'BAFFLE');
+        setText(landmarkChip.detail, `-${shieldPct}% HEAT`);
+        setStyle(landmarkChip.glyph, 'color', '#7dd3fc');
+        setStyle(landmarkChip.code, 'color', '#7dd3fc');
+        setStyle(landmarkChip.root, 'border-color', '#7dd3fc');
+      } else {
+        setText(landmarkChip.code, 'RESONANCE');
+        setText(landmarkChip.detail, `${resonancePct}%`);
+        setStyle(landmarkChip.glyph, 'color', '#ffb347');
+        setStyle(landmarkChip.code, 'color', '#ffb347');
+        setStyle(landmarkChip.root, 'border-color', '#ffb347');
+      }
+    }
+
+    setHidden(sector2Row, !anyShown);
+    setAttr(sector2Row, 'data-empty', anyShown ? 'false' : 'true');
+  };
+
   return {
     el,
-    update(ailments: StatusAilmentsInput, passives: StatusPassivesInput) {
+    update(
+      ailments: StatusAilmentsInput,
+      passives: StatusPassivesInput,
+      sector2?: Sector2HazardHudState | null,
+    ) {
       if (disposed) return;
       const anyPressure = updateAilments(ailments);
       updatePassives(passives, anyPressure);
+      updateSector2(sector2);
     },
     setVisible(on: boolean) {
       if (disposed) return;

@@ -1,5 +1,9 @@
 import type { ActionName } from '../../engine/input';
 import type { Command, SceneId } from '../../sim/actions';
+import type {
+  Outpost2ServiceHudStateContract,
+  Sector2HazardHudStateContract,
+} from '../../sim/content/contracts';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats } from '../../sim/items/types';
 import type { StationKind } from '../../sim/level/schema';
@@ -18,6 +22,8 @@ import type { SkillBarViewModel } from './skillBar';
 
 export type BossHudState = NonNullable<BossHudInput>;
 export type ProvingReadoutState = NonNullable<ProvingReadoutInput>;
+export type Sector2HazardHudState = Sector2HazardHudStateContract;
+export type Outpost2ServiceHudState = Outpost2ServiceHudStateContract;
 
 export interface PrologueBannerState {
   readonly active?: boolean;
@@ -177,6 +183,10 @@ export interface HudState {
   proving?: ProvingReadoutState | null;
   /** Live Prologue Onboarding Tutorial HUD banner state, or null when complete/inactive. */
   prologue?: PrologueBannerState | null;
+  /** Live Sector 2 Foundry hazard & heat-shield calibration telemetry, or null when inactive. */
+  sector2?: Sector2HazardHudState | null;
+  /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
+  outpost2?: Outpost2ServiceHudState | null;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }

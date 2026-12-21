@@ -11,6 +11,7 @@ import {
 } from '../../../src/engine/audio/sounds';
 import { type BuildSamples, levels, renderSound } from '../../../src/engine/audio/synth';
 import { createSim } from '../../../src/sim/create';
+import { registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import {
   damageEnemy,
   hurtPlayer,
@@ -29,7 +30,7 @@ import {
   createTrapSimState,
   damageCover,
 } from '../../../src/sim/systems/trapsAndDestructibles';
-import { Health, Position } from '../../../src/sim/traits';
+import { Health, Position, Run } from '../../../src/sim/traits';
 
 /** Deterministic Node-safe zzfx sample builder for verifying zzfx-only and hybrid sound definitions. */
 const nodeZzfxBuild: BuildSamples = (...params) => {
@@ -277,5 +278,143 @@ describe('live combat, boss, affix, drop & furniture audio-event bridge', () => 
     expect(resolveSound({ type: 'propBreak', kind: 'concrete_barrier#1', x: 0, z: 0 })).toBe(
       'furniture_break_concrete',
     );
+  });
+
+  test('Sector 2 Foundry archetypes & Cobalt Leviathan live combat events resolve with archetype priority', () => {
+    const cases: ReadonlyArray<{
+      archetype: 'foundry_smelter' | 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute';
+      kind: 'heretic' | 'runner' | 'drone' | 'enforcer';
+      ability: 'crucible' | 'lunge' | 'chain_arc' | 'armor_slam';
+    }> = [
+      { archetype: 'foundry_smelter', kind: 'heretic', ability: 'crucible' },
+      { archetype: 'ferrofluid_hound', kind: 'runner', ability: 'lunge' },
+      { archetype: 'sodium_arc_drone', kind: 'drone', ability: 'chain_arc' },
+      { archetype: 'slag_brute', kind: 'enforcer', ability: 'armor_slam' },
+    ];
+
+    for (const c of cases) {
+      const sim = createSim({ seed: 29, scene: 'foundry', depth: 0 }) as unknown as SimInternal;
+      const start = sim.level.start;
+      const enemy = spawnEnemy(sim, c.kind, start.x + 2, start.z, {
+        pack: 610,
+        elite: false,
+        level: 9,
+        awake: false,
+      });
+      setEnemyLiveState(sim.world, enemy, {
+        spawnLevel: 9,
+        frozenAtSpawn: true,
+        role: 'core',
+        category: 'common',
+        affixes: [],
+        strippedByAntiClump: false,
+        affixHpMult: 1,
+        affixDamageMult: 1,
+        affixSpeedMult: 1,
+        affixArmorBonus: 0,
+        baseHpMult: 1,
+        archetypeId: c.archetype,
+      });
+
+      sim.events.length = 0;
+      wakePack(sim, 610);
+      expect(resolvedSoundIds(sim.events)).toContain(`aggro_${c.archetype}`);
+
+      sim.events.length = 0;
+      damageEnemy(sim, enemy, 2, { dirX: 1, dirZ: 0, knockback: 0, stagger: 0, crit: false });
+      expect(resolvedSoundIds(sim.events)).toContain(`hurt_${c.archetype}`);
+
+      sim.events.length = 0;
+      hurtPlayer(sim, 5, start.x + 2, start.z, 0, enemy);
+      expect(resolvedSoundIds(sim.events)).toContain(`attack_${c.archetype}`);
+
+      expect(
+        resolveSound({
+          type: 'enemy_ability',
+          archetype: c.archetype,
+          action: c.ability,
+          x: start.x + 2,
+          z: start.z,
+        }),
+      ).toBe(`attack_${c.archetype}`);
+
+      sim.events.length = 0;
+      killEnemy(sim, enemy, false);
+      expect(resolvedSoundIds(sim.events)).toContain(`death_${c.archetype}`);
+    }
+
+    // Cobalt Leviathan live boss combat events (phase, attack, death) never fall back to ochre_sovereign
+    const bossSim = createSim({ seed: 37, scene: 'foundry', depth: 0 }) as unknown as SimInternal;
+    const bossRun = bossSim.world.get(Run);
+    if (bossRun) bossSim.world.set(Run, { ...bossRun, level: 15 });
+    const bossStart = bossSim.level.start;
+    const boss = spawnEnemy(bossSim, 'understudy', bossStart.x + 3, bossStart.z, {
+      pack: 9999,
+      elite: false,
+      level: 15,
+      awake: true,
+    });
+    bossSim.sector2EntityMeta ??= {};
+    bossSim.sector2EntityMeta[boss as number] = {
+      entity: boss as number,
+      zoneId: 'amber_dew',
+      archetypeId: 'cobalt_leviathan',
+      isBoss: true,
+      isCapstone: true,
+      bossId: 'amber_manifold',
+      affixes: [],
+      act2Affixes: [],
+      spawnLevel: 15,
+    };
+    setEnemyLiveState(bossSim.world, boss, {
+      spawnLevel: 15,
+      frozenAtSpawn: true,
+      role: 'boss',
+      category: 'boss',
+      affixes: [],
+      act2Affixes: [],
+      strippedByAntiClump: false,
+      affixHpMult: 1,
+      affixDamageMult: 1,
+      affixSpeedMult: 1,
+      affixArmorBonus: 0,
+      baseHpMult: 1,
+      archetypeId: 'cobalt_leviathan',
+    });
+    registerLiveBoss(bossSim, boss, {
+      zoneId: 'amber_dew',
+      bossArchetype: 'cobalt_leviathan',
+      isCapstone: true,
+      seed: 37,
+    });
+    const bh = boss.get(Health);
+    const bp = boss.get(Position);
+    expect(bh).toBeDefined();
+    expect(bp).toBeDefined();
+    if (!bh || !bp) return;
+
+    bossSim.events.length = 0;
+    hurtPlayer(bossSim, 10, bp.x, bp.z, 0, boss);
+    const bossAtk = resolvedSoundIds(bossSim.events);
+    expect(bossAtk).toContain('attack_cobalt_leviathan');
+    expect(bossAtk).not.toContain('attack_ochre_sovereign');
+
+    bossSim.events.length = 0;
+    damageEnemy(bossSim, boss, Math.ceil(bh.max * 0.42), {
+      dirX: 1,
+      dirZ: 0,
+      knockback: 0,
+      stagger: 0,
+      crit: false,
+    });
+    const bossPhase = resolvedSoundIds(bossSim.events);
+    expect(bossPhase).toContain('phase_cobalt_leviathan');
+    expect(bossPhase).not.toContain('phase_ochre_sovereign');
+
+    bossSim.events.length = 0;
+    killEnemy(bossSim, boss, false);
+    const bossDeath = resolvedSoundIds(bossSim.events);
+    expect(bossDeath).toContain('death_cobalt_leviathan');
+    expect(bossDeath).not.toContain('death_ochre_sovereign');
   });
 });

@@ -7,6 +7,7 @@ import { Clock, Run } from '../../sim/traits';
 import type { Narrator } from '../contracts/narrator';
 import { createStoryDirector, type StoryContext, type StoryLine } from './index';
 import { setStoryProbe } from './probe';
+import { CHAPTERS, resolveGreetingKnot, resolveSector2IntercomKnot } from './table';
 
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
@@ -87,16 +88,81 @@ export interface NarratorLine {
   card?: string;
 }
 
+/** Live Compliance / Friction snapshot synchronized between Ink choices and Simulation Run state. */
+export interface NarratorFactionSnapshot {
+  readonly compliance: number;
+  readonly friction: number;
+  readonly pendingComplianceDelta: number;
+  readonly pendingFrictionDelta: number;
+}
+
+interface DynamicSimEvent {
+  readonly type: string;
+  readonly scene?: string;
+  readonly zoneId?: string;
+  readonly kind?: string;
+  readonly archetype?: string;
+  readonly archetypeId?: string;
+}
+
+/**
+ * Selects the Act II field intercom dispatch knot (`intercom_sector2_*`) matching Foundry zone entry,
+ * hazard events, or Cobalt Leviathan boss events; returns `null` outside explicit Sector 2 triggers.
+ */
+export function selectSector2IntercomKnot(sim: Sim, events: readonly SimEvent[]): string | null {
+  for (const raw of events) {
+    const ev = raw as unknown as DynamicSimEvent;
+    if (
+      ev.kind === 'cobalt_leviathan' ||
+      ev.archetype === 'cobalt_leviathan' ||
+      ev.archetypeId === 'cobalt_leviathan'
+    ) {
+      return resolveSector2IntercomKnot('cobalt_leviathan');
+    }
+    if (ev.zoneId) {
+      const fromEventZone = resolveSector2IntercomKnot(ev.zoneId);
+      if (fromEventZone) return fromEventZone;
+    }
+  }
+
+  const run = sim.world.get(Run);
+  if (run?.scene !== 'foundry') return null;
+
+  const levelMeta = sim.level as unknown as { zoneId?: string; tilesetId?: string };
+  const simExt = sim as unknown as { readonly act2Hazards?: { readonly zoneId?: string } | null };
+  const activeZone = levelMeta.zoneId ?? levelMeta.tilesetId ?? simExt.act2Hazards?.zoneId ?? null;
+  const zoneKnot = resolveSector2IntercomKnot(activeZone);
+  if (zoneKnot) return zoneKnot;
+
+  const hasFoundryTrigger = events.some((raw) => {
+    const ev = raw as unknown as DynamicSimEvent;
+    return (
+      (ev.type === 'level' && ev.scene === 'foundry') ||
+      ev.type === 'hazard' ||
+      ev.type === 'boss' ||
+      ev.type === 'phase' ||
+      ev.type === 'enemy_ability'
+    );
+  });
+  if (hasFoundryTrigger) {
+    return resolveSector2IntercomKnot('sodium_lightbox');
+  }
+  return null;
+}
+
 /** Narrator specialization preserving optional title cards on lines and conversations. */
 export interface StoryNarrator extends Narrator {
   update(sim: Sim, events: readonly SimEvent[]): readonly NarratorLine[];
   greet(sim: Sim, station: StationKind, knotOverride?: string): readonly NarratorLine[];
   speakKnot(sim: Sim, knotName: string): readonly NarratorLine[];
+  dispatchIntercom(sim: Sim, trigger: string): readonly NarratorLine[];
   conversation(): {
     lines: readonly NarratorLine[];
     choices: readonly { index: number; text: string }[];
   } | null;
   choose(index: number): void;
+  consumeFactionDeltas(): { readonly complianceDelta: number; readonly frictionDelta: number };
+  factionState(): NarratorFactionSnapshot;
   collapse(): readonly NarratorLine[];
 }
 
@@ -104,6 +170,23 @@ const toLine = (l: StoryLine): NarratorLine =>
   l.card !== undefined
     ? { speaker: l.speaker, line: l.line, card: l.card }
     : { speaker: l.speaker, line: l.line };
+
+function extractKnotNames(storyJson: string | object): ReadonlySet<string> {
+  try {
+    const parsed = (typeof storyJson === 'string' ? JSON.parse(storyJson) : storyJson) as {
+      root?: unknown[];
+    };
+    const root = parsed?.root;
+    if (!Array.isArray(root) || root.length === 0) return new Set();
+    const last = root[root.length - 1];
+    if (last && typeof last === 'object' && !Array.isArray(last)) {
+      return new Set(Object.keys(last as Record<string, unknown>));
+    }
+  } catch {
+    // Ignore malformed JSON here; StoryDirector handles parse errors.
+  }
+  return new Set();
+}
 
 /**
  * Adapts the story director to the game loop: builds its context from the simulation,
@@ -115,6 +198,7 @@ export function createNarrator(
   saved: string | null,
 ): StoryNarrator {
   const director = createStoryDirector(storyJson, seed);
+  const knownKnots = extractKnotNames(storyJson);
   if (saved) {
     try {
       director.load(saved);
@@ -124,6 +208,63 @@ export function createNarrator(
   }
   setStoryProbe({ visitCount: (path) => director.visitCount(path) });
   let dirty = false;
+  let pendingComplianceDelta = 0;
+  let pendingFrictionDelta = 0;
+  const safeNumVar = (name: string): number => {
+    try {
+      const value = director.variable(name);
+      return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    } catch {
+      return 0;
+    }
+  };
+  let lastCompliance = safeNumVar('compliance');
+  let lastFriction = safeNumVar('friction');
+  const hasKnot = (knot: string): boolean => knownKnots.has(knot);
+  const isTalkChapterReady = (station: StationKind, ctx: StoryContext): boolean => {
+    let seen: Set<number>;
+    try {
+      seen = new Set(director.seenChapters());
+    } catch {
+      return false;
+    }
+    const passive = Math.min(25, ctx.deaths * 2 + Math.floor(ctx.friction / 4) + ctx.bestDepth);
+    const know = Math.min(100, safeNumVar('knowledge') + passive);
+    for (const def of CHAPTERS) {
+      if (def.kind !== 'talk' || def.station !== station || seen.has(def.n)) continue;
+      if (knownKnots.size > 0 && !hasKnot(def.knot)) continue;
+      switch (def.n) {
+        case 2:
+          if (ctx.sectorsCleared >= 1 || ctx.deaths >= 1) return true;
+          break;
+        case 6:
+          if (safeNumVar('trust_supervisor') >= 4 || know >= 25) return true;
+          break;
+        case 7:
+          if (ctx.deaths >= 2 || ctx.friction >= 20) return true;
+          break;
+        case 11:
+          if (know >= 40) return true;
+          break;
+        case 12:
+          if (know >= 45 || safeNumVar('trust_dubbing') >= 5) return true;
+          break;
+        case 14:
+          if (seen.has(6) && know >= 65) return true;
+          break;
+        case 15:
+          if (seen.has(14) && know >= 80) return true;
+          break;
+        default:
+          break;
+      }
+    }
+    return false;
+  };
+  const speakFoundryGreeting = (station: StationKind, ctx: StoryContext): StoryLine[] => {
+    const foundryKnot = resolveGreetingKnot(station, 1);
+    return foundryKnot ? director.speakKnot(foundryKnot, ctx) : [];
+  };
   const context = (sim: Sim): StoryContext | null => {
     const run = sim.world.get(Run);
     const clock = sim.world.get(Clock);
@@ -148,12 +289,67 @@ export function createNarrator(
     update(sim, events) {
       const ctx = context(sim);
       if (!ctx) return [];
-      return out([...director.onEvents(events, ctx), ...director.due(ctx)]);
+      lastCompliance = ctx.compliance;
+      lastFriction = ctx.friction;
+      const lines = [...director.onEvents(events, ctx), ...director.due(ctx)];
+      if (director.conversation() === null && lines.every((l) => l.card === undefined)) {
+        const intercomKnot = selectSector2IntercomKnot(sim, events);
+        if (intercomKnot && director.visitCount(intercomKnot) === 0) {
+          lines.push(...director.speakKnot(intercomKnot, ctx));
+        }
+      }
+      return out(lines);
     },
     greet(sim: Sim, station: StationKind, knotOverride?: string) {
       const ctx = context(sim);
       if (!ctx) return [];
-      const lines = out(director.greet(station, ctx, knotOverride));
+      lastCompliance = ctx.compliance;
+      lastFriction = ctx.friction;
+      const isFoundryHub = ctx.scene === 'hub' && ctx.depth === 1;
+      const trimmedOverride = knotOverride?.trim();
+      let rawLines: StoryLine[];
+      if (director.conversation() !== null) {
+        rawLines = director.greet(station, ctx);
+      } else if (trimmedOverride !== undefined) {
+        if (trimmedOverride.startsWith('greet_foundry_')) {
+          const foundryLines = director.speakKnot(trimmedOverride, ctx);
+          rawLines =
+            foundryLines.length > 0
+              ? foundryLines
+              : isFoundryHub
+                ? speakFoundryGreeting(station, ctx)
+                : director.greet(station, ctx);
+        } else if (isFoundryHub) {
+          const isRepeatable = trimmedOverride.startsWith('bark_') || trimmedOverride.startsWith('greet_');
+          const canVisitOverride =
+            trimmedOverride.length > 0 &&
+            hasKnot(trimmedOverride) &&
+            (isRepeatable || director.visitCount(trimmedOverride) === 0);
+          if (!canVisitOverride) {
+            rawLines = speakFoundryGreeting(station, ctx);
+          } else {
+            const candidate = director.greet(station, ctx, trimmedOverride);
+            if (
+              director.conversation() === null &&
+              candidate.length > 0 &&
+              candidate.every((l) => l.id.startsWith('greet_') && !l.id.startsWith('greet_foundry_'))
+            ) {
+              rawLines = speakFoundryGreeting(station, ctx);
+            } else {
+              rawLines = candidate;
+            }
+          }
+        } else {
+          rawLines = director.greet(station, ctx, trimmedOverride);
+        }
+      } else if (isFoundryHub) {
+        rawLines = isTalkChapterReady(station, ctx)
+          ? director.greet(station, ctx)
+          : speakFoundryGreeting(station, ctx);
+      } else {
+        rawLines = director.greet(station, ctx);
+      }
+      const lines = out(rawLines);
       if (lines.length === 0 && station !== 'exit' && director.conversation() === null) {
         return [hubAmbientBark(station, (seed ^ ctx.tick) >>> 0)];
       }
@@ -162,7 +358,16 @@ export function createNarrator(
     speakKnot(sim: Sim, knotName: string) {
       const ctx = context(sim);
       if (!ctx) return [];
+      lastCompliance = ctx.compliance;
+      lastFriction = ctx.friction;
       return out(director.speakKnot(knotName, ctx));
+    },
+    dispatchIntercom(sim: Sim, trigger: string) {
+      const ctx = context(sim);
+      if (!ctx) return [];
+      const knot = resolveSector2IntercomKnot(trigger);
+      if (!knot) return [];
+      return out(director.speakKnot(knot, ctx));
     },
     conversation() {
       const c = director.conversation();
@@ -173,8 +378,33 @@ export function createNarrator(
       };
     },
     choose(index: number) {
+      const prevComp = Number(director.variable('compliance') ?? lastCompliance);
+      const prevFric = Number(director.variable('friction') ?? lastFriction);
       director.choose(index);
+      const nextComp = Number(director.variable('compliance') ?? prevComp);
+      const nextFric = Number(director.variable('friction') ?? prevFric);
+      if (nextComp > prevComp) pendingComplianceDelta += nextComp - prevComp;
+      if (nextFric > prevFric) pendingFrictionDelta += nextFric - prevFric;
+      lastCompliance = nextComp;
+      lastFriction = nextFric;
       dirty = true;
+    },
+    consumeFactionDeltas() {
+      const res = {
+        complianceDelta: pendingComplianceDelta,
+        frictionDelta: pendingFrictionDelta,
+      };
+      pendingComplianceDelta = 0;
+      pendingFrictionDelta = 0;
+      return res;
+    },
+    factionState() {
+      return {
+        compliance: lastCompliance,
+        friction: lastFriction,
+        pendingComplianceDelta,
+        pendingFrictionDelta,
+      };
     },
     ending: () => director.ending(),
     collapse: () => out(director.collapse()),

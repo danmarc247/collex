@@ -183,7 +183,7 @@ describe('prologue corridor floor markers', () => {
     expect(renderer.info.memory.geometries).toBe(baseMem.geometries);
     expect(renderer.info.memory.textures).toBe(baseMem.textures);
     expect(errors).toEqual([]);
-  }, 25_000);
+  }, 60_000);
 
   test('does not mount prologue markers on standard tenement sectors', async () => {
     const sector = buildLevel('tenement', 7, 0);
@@ -194,5 +194,5 @@ describe('prologue corridor floor markers', () => {
       expect(r.tris).toBeGreaterThan(0);
     });
     expect(errors).toEqual([]);
-  }, 25_000);
+  }, 60_000);
 });

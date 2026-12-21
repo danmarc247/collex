@@ -12,6 +12,7 @@ import { validateLevel } from './validate';
 export { generateSector, LevelGenError } from './generate';
 export { HUB_DEFS, hubDefForDepth } from './hubs';
 export { placeName } from './place';
+export { type Level, LevelSchema } from './schema';
 export { PLACE_NAMES } from './tuning';
 export { validateLevel } from './validate';
 

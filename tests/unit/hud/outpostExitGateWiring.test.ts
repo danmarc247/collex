@@ -367,9 +367,12 @@ describe('Outpost II exit gate wiring & Sector 1 hub story fixes', () => {
     expect(resolveGreetingKnot('supervisor', 0)).toBe('greet_kroll');
     expect(resolveGreetingKnot('merchant', 0)).toBe('greet_merchant');
 
-    // Outpost II+ preserves greet_gaffer / greet_supervisor
-    expect(resolveGreetingKnot('gaffer', 1)).toBe('greet_gaffer');
-    expect(resolveGreetingKnot('supervisor', 1)).toBe('greet_supervisor');
+    // Outpost II (`hubDepth === 1`) maps to `greet_foundry_*`, while Outpost III+ (`hubDepth >= 2`) preserves `greet_*`
+    expect(resolveGreetingKnot('gaffer', 1)).toBe('greet_foundry_gaffer');
+    expect(resolveGreetingKnot('supervisor', 1)).toBe('greet_foundry_supervisor');
+    expect(resolveGreetingKnot('merchant', 1)).toBe('greet_foundry_merchant');
+    expect(resolveGreetingKnot('gaffer', 2)).toBe('greet_gaffer');
+    expect(resolveGreetingKnot('supervisor', 2)).toBe('greet_supervisor');
     expect(resolveGreetingKnot('exit', 0)).toBeNull();
 
     expect(CHAPTERS[0]?.title).toBe('Cycle Forty-One');

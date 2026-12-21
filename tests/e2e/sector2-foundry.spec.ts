@@ -84,3 +84,34 @@ test('Sector 2 Foundry Zone boots with zero page errors, steps combat ticks clea
   expect(errorsA).toEqual([]);
   expect(errorsB).toEqual([]);
 });
+
+test('Outpost II Hub displays Foundry place banner under forceWebGL=1', async ({ page }) => {
+  const hubErrors = await bootTestMode(page, OUTPOST_II_URL);
+  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+  const placeText = await page.locator('.place-name').textContent();
+  expect(placeText).toContain('OUTPOST II');
+  expect(hubErrors).toEqual([]);
+});
+
+for (const tileset of ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const) {
+  test(`Foundry zone ${tileset} boots cleanly and steps under forceWebGL=1`, async ({ page }) => {
+    const errors = await bootTestMode(page, `/?test=1&seed=13&scene=foundry&tileset=${tileset}&forceWebGL=1`);
+    expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+    await page.evaluate(async () => {
+      const g = window.__game;
+      if (!g) throw new Error('missing __game hooks');
+      g.setActions({ moveX: 0.6, moveZ: 0.2, attack: true });
+      g.step(30);
+      await g.frame();
+    });
+    const snap = await page.evaluate(() => window.__game?.snapshot());
+    expect(snap).toMatchObject({
+      seed: 13,
+      tick: 31,
+      scene: 'foundry',
+      backend: 'webgl2',
+      flow: 'playing',
+    });
+    expect(errors).toEqual([]);
+  });
+}

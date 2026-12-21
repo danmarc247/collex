@@ -99,6 +99,65 @@ export interface SectorModule<TProgress = unknown> {
 export type Sector2ZoneIdContract = 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
 export type Sector2ZoneBossIdContract = 'monolith_arbiter' | 'copper_oxide_king' | 'amber_hydra';
 
+export type Act2EnemyKindContract =
+  'foundry_smelter' | 'ferrofluid_hound' | 'sodium_arc_drone' | 'slag_brute';
+
+export type Act2AffixIdContract =
+  'volatile' | 'vampiric' | 'shielded' | 'phased' | 'ferrofluid_surge' | 'thermal_crucible';
+
+export type Sector2BossArchetypeContract =
+  | 'monolith_arbiter'
+  | 'copper_oxide_king'
+  | 'copper_oxide_prime'
+  | 'amber_hydra'
+  | 'amber_manifold'
+  | 'cobalt_leviathan';
+
+export interface Sector2EntityMetadataContract {
+  readonly entity: number;
+  readonly zoneId: Sector2ZoneIdContract;
+  readonly archetypeId: Act2EnemyKindContract | Sector2BossArchetypeContract;
+  readonly isBoss: boolean;
+  readonly isCapstone: boolean;
+  readonly bossId?: Sector2BossArchetypeContract;
+  readonly affixes: readonly string[];
+  readonly act2Affixes: readonly Act2AffixIdContract[];
+  readonly spawnLevel: number;
+}
+
+export interface Sector2HazardHudStateContract {
+  readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
+  readonly thermalMeter: number;
+  readonly overheated: boolean;
+  readonly heatShieldTier: 0 | 1 | 2 | 3;
+  readonly heatShieldCharge: number;
+  readonly heatShieldMaxCharge: number;
+  readonly heatShieldRemainingTicks: number;
+  readonly ferrofluidSurgePhase: 'ebb' | 'rising' | 'high_surge' | 'receding';
+  readonly ferrofluidSurgeLevel: number;
+  readonly speedMultiplier: number;
+  readonly inLandmarkShield: boolean;
+  readonly landmarkShieldPct: number;
+  readonly resonanceIntensity: number;
+}
+
+export interface Outpost2ServiceHudStateContract {
+  readonly hubId: 'hub_foundry';
+  readonly unlocked: boolean;
+  readonly restockTier: 1 | 2 | 3;
+  readonly restockCostScrip: number;
+  readonly repairCostScrip: number;
+  readonly standingPoints: number;
+  readonly standingTier: 1 | 2 | 3 | 4;
+  readonly maxCalibrationPip: number;
+  readonly unlockedRecipes: readonly string[];
+  readonly zoneClearances: Readonly<Record<Sector2ZoneIdContract, SectorZoneClearanceStatus>>;
+  readonly capstoneDefeated: boolean;
+  readonly unlockedConsumableIds: readonly string[];
+  readonly consumableInventory: Readonly<Record<string, number>>;
+  readonly restockCycle: number;
+}
+
 export interface Sector2ZoneSpecContract {
   readonly zoneId: Sector2ZoneIdContract;
   readonly label: string;
@@ -231,6 +290,27 @@ export interface Sector2ProgressionOps {
     state: Sector2ProgressContract,
     hubId: CampaignHubId | string,
   ): Sector2HubTravelCheckResultContract;
+  resolveFoundryArchetype(kind: string, speciesId?: string, elite?: boolean): Act2EnemyKindContract;
+  buildSpawnMetadata(
+    zoneId: Sector2ZoneIdContract,
+    spawns: readonly {
+      readonly entity: number;
+      readonly kind: string;
+      readonly species?: string;
+      readonly x: number;
+      readonly z: number;
+      readonly elite: boolean;
+      readonly level: number;
+    }[],
+    seed: number,
+  ): Sector2EntityMetadataContract[];
+  buildBossMetadata(
+    zoneId: Sector2ZoneIdContract,
+    entity: number,
+    spawnLevel: number,
+  ): Sector2EntityMetadataContract;
+  getAct2HazardHudState(sim: Sim): Sector2HazardHudStateContract | null;
+  getOutpost2HubHudState(sim: Sim): Outpost2ServiceHudStateContract;
 }
 
 export type Sector3ZoneIdContract = 'bloom_gallery' | 'triptych_monolith' | 'polarized_prism';

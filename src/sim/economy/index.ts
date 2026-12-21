@@ -362,6 +362,8 @@ function guardLockedDrop(itemId: number, ctx: EconomyCtx): boolean {
   return false;
 }
 
+export * from './outpostServices';
+
 /** Applies one economy command. Returns true when state changed; other commands return false untouched. */
 export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
   switch (cmd.type) {

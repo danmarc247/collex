@@ -247,6 +247,16 @@ export const STR = {
     gate: 'TRANSIT GATE // ZONES',
     exit: '',
   } as Record<StationKind, string>,
+  outpost2StationTitles: {
+    merchant: 'PELL HARGREAVE // QUARTERMASTER-02',
+    gaffer: 'MARGUERITE OKONKWO-BELL // FURNACE & OPTICS',
+    supervisor: 'PHILIPPA MARROW // RECORDS & TELEMETRY',
+    vending: 'SUNIL ABERNATHY-KOWAL // STASH LOCKER',
+    proptable: 'ODALYS FRAME // SMELT-REFORGE & ARMORY',
+    dubbing: 'TEDDY VASQUEZ-MOLL // PROVING CONSOLE',
+    gate: 'LUDO FENNIMORE // SECTOR 02 TRANSIT GATE',
+    exit: '',
+  } as Record<StationKind, string>,
   /** Default greeting per station when no bark from that vendor is present. */
   greetings: {
     merchant: 'All requisitions are final. Keep your receipt.',
@@ -256,6 +266,16 @@ export const STR = {
     proptable: 'Place hardware on the bench for structural calibration.',
     dubbing: 'Select a component to re-synthesize its secondary modules.',
     gate: 'Select a deployment zone. Transit lock engaged.',
+    exit: '',
+  } as Record<StationKind, string>,
+  outpost2Greetings: {
+    merchant: 'Sodium Sanctuary depot open. Upgrade restock tiers or draw coolant rations.',
+    gaffer: 'Furnace calibration bay online. Keep your heat-shield mantle rated for the Foundry.',
+    supervisor: 'Continuity telemetry synced. Review Foundry clearance and zone dossiers.',
+    vending: 'Foundry logistics dispenser ready. Access stash reserves or fabricate field gear.',
+    proptable: 'Smelt-Reforge furnace at temp. Convert scrap into alloy or reforge arms.',
+    dubbing: 'Target calibration console active. Verify weapon output before deployment.',
+    gate: 'Sector 02 bulkhead pressurized. Select a Foundry zone or transit hub.',
     exit: '',
   } as Record<StationKind, string>,
   /** Words in a bark speaker name that identify a vendor. */
@@ -269,6 +289,16 @@ export const STR = {
     gate: 'gate',
     exit: 'exit',
   } as Record<StationKind, string>,
+  outpost2SpeakerKeys: {
+    merchant: ['merchant', 'pell'],
+    gaffer: ['gaffer', 'marguerite'],
+    supervisor: ['supervisor', 'philippa'],
+    vending: ['vending', 'sunil'],
+    proptable: ['proptable', 'odalys'],
+    dubbing: ['dubbing', 'teddy'],
+    gate: ['gate', 'ludo'],
+    exit: ['exit'],
+  } as Record<StationKind, readonly string[]>,
   merchant: {
     stock: 'STOCK',
     stim: 'Stim',
@@ -304,6 +334,23 @@ export const STR = {
       ['tenement', 'SECTOR I // TENEMENT ROW'],
       ['foundry', 'SECTOR II // FOUNDRY VAULTS'],
     ] as const,
+    sector2Zones: [
+      { id: 'sodium_lightbox', label: 'Z-04 // SODIUM LIGHTBOX (LV 7 · 3 FLOORS)' },
+      { id: 'ferrofluid_forge', label: 'Z-05 // FERROFLUID FORGE (LV 9 · 4 FLOORS)' },
+      { id: 'amber_dew', label: 'Z-06 // AMBER DEW (LV 11 · 5 FLOORS)' },
+    ] as const,
+    hubTransit: [
+      { hubId: 'projection_sanctuary', label: 'RETURN // OUTPOST-04 PROJECTION SANCTUARY' },
+      { hubId: 'hub_gallery', label: 'TRANSIT // OUTPOST III OPTIC SANCTUARY' },
+    ] as const,
+  },
+  outpost2: {
+    sectionSupply: 'OUTPOST II // RESTOCK & CONSUMABLES',
+    sectionRepair: 'ARMOR & SHIELD REPAIR',
+    sectionShield: 'HEAT-SHIELD CALIBRATION (OPT-02)',
+    sectionFoundryCraft: 'OUTPOST II // SMELT-REFORGE FURNACE',
+    thermalLabel: 'THERMAL LOAD',
+    thermalOverheatLabel: 'THERMAL // OVERHEAT',
   },
   supervisor: {
     log: 'TELEMETRY LOG',
@@ -316,13 +363,21 @@ export const STR = {
 } as const;
 
 /** Readable names of the stat keys (stat sheet, comparison). */
+export function stationTitle(kind: StationKind, hubDepth = 0): string {
+  return hubDepth === 1 ? STR.outpost2StationTitles[kind] : STR.stationTitles[kind];
+}
+
+export function stationGreeting(kind: StationKind, hubDepth = 0): string {
+  return hubDepth === 1 ? STR.outpost2Greetings[kind] : STR.greetings[kind];
+}
+
 /**
  * The short station name shown in an interact prompt, taken from the panel title so the prompt and
- * the panel always name the station the same way. `STR.stationTitles` is the single source.
- * Example: 'merchant' -> 'QUARTERMASTER-09'. Empty when the station has no panel (exit).
+ * the panel always name the station the same way. `STR.stationTitles` / `STR.outpost2StationTitles`
+ * is the single source.
  */
-export function stationName(kind: StationKind): string {
-  return STR.stationTitles[kind].split(' // ')[0] ?? '';
+export function stationName(kind: StationKind, hubDepth = 0): string {
+  return stationTitle(kind, hubDepth).split(' // ')[0] ?? '';
 }
 
 export const STAT_LABELS: Record<StatKey, string> = {

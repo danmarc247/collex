@@ -52,6 +52,7 @@ const STREAK_SPEED_CAP = 36;
 const DECEL_SCALE = LOCOMOTION_TUNING.decelSteps / PLAYER.decelSteps;
 const DODGE_SHATTER_PAD = 0.35;
 const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
+const FOUNDRY_SLIP_BLEND = 0.75;
 const dir = { x: 0, z: 0 };
 
 /** Resolves floor paint into a player traction profile matching tuning and dry-stop rules. */
@@ -524,11 +525,28 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
         P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
     } else if (P.state === 'hit') factor = 0.3;
     const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
-    const nextVel = stepVelocityRamp(vel.x, vel.z, ix, iz, top, playerTraction(sim, pos.x, pos.z), STEP_S);
-    vel.x = nextVel.vx;
-    vel.z = nextVel.vz;
-    mx = vel.x * STEP_S;
-    mz = vel.z * STEP_S;
+    const haz = r.flow === 'playing' && r.scene === 'foundry' ? sim.act2Hazards : undefined;
+    const baseTraction = playerTraction(sim, pos.x, pos.z);
+    const traction =
+      haz && haz.lastSpeedMultiplier !== 1
+        ? {
+            speedMult: baseTraction.speedMult * haz.lastSpeedMultiplier,
+            accelMult: baseTraction.accelMult,
+            decelMult: baseTraction.decelMult,
+          }
+        : baseTraction;
+    const nextVel = stepVelocityRamp(vel.x, vel.z, ix, iz, top, traction, STEP_S);
+    if (haz) {
+      vel.x = nextVel.vx + haz.lastSlipVelX * FOUNDRY_SLIP_BLEND;
+      vel.z = nextVel.vz + haz.lastSlipVelZ * FOUNDRY_SLIP_BLEND;
+      mx = (vel.x + haz.lastImpulseX) * STEP_S;
+      mz = (vel.z + haz.lastImpulseZ) * STEP_S;
+    } else {
+      vel.x = nextVel.vx;
+      vel.z = nextVel.vz;
+      mx = vel.x * STEP_S;
+      mz = vel.z * STEP_S;
+    }
   }
 
   const bodyRadius = must(pe.get(Body)).radius;
@@ -571,7 +589,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       sim.p.comboWindow = PLAYER.comboWindow;
       if (actions.attack) startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
     }
-  } else if (P.state !== 'dodge' && P.speed > 0.2) {
+  } else if (P.state !== 'dodge' && P.speed > 0.2 && Math.hypot(vel.x, vel.z) > 0.2) {
     fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), PLAYER.turnRate * STEP_S);
   }
   if (P.state === 'hit' && P.stateSteps >= PLAYER.hitStateSteps) {

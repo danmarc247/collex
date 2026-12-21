@@ -1,10 +1,17 @@
 /**
- * Pure read-only Outpost-04 Hub snapshot builders shared by `src/game/hudSync.ts` and
+ * Pure read-only Outpost-04 & Outpost II Hub snapshot builders shared by `src/game/hudSync.ts` and
  * `src/game/hud/hubInteractionRouter.ts`.
  *
  * Layer invariant: imports only from `src/sim/`. Zero imports from `src/game/*`, `src/game/hud/*`,
  * `src/game/story/*`, `src/game/view/*`, or `three`.
  */
+import type {
+  Outpost2ServiceHudStateContract,
+  Sector2HazardHudStateContract,
+  Sector2ProgressionOps,
+  Sector2ZoneIdContract,
+} from '../../sim/content/contracts';
+import { getSectorOps } from '../../sim/content/registry';
 import { createEmptyLoadouts, type LoadoutPreset } from '../../sim/economy/loadouts';
 import {
   type BulkScrapResult,
@@ -136,17 +143,136 @@ export function buildStashPanelViewModel(
   };
 }
 
+export const SECTOR_02_ZONE_IDS: readonly Sector2ZoneIdContract[] = Object.freeze([
+  'sodium_lightbox',
+  'ferrofluid_forge',
+  'amber_dew',
+] as const);
+
+export interface Sector2ZoneTelemetryMeta {
+  readonly id: Sector2ZoneIdContract;
+  readonly code: string;
+  readonly label: string;
+  readonly bossName: string;
+  readonly fixedLevel: number;
+  readonly floors: number;
+}
+
+export const SECTOR_02_ZONE_DIRECTORY: Readonly<Record<Sector2ZoneIdContract, Sector2ZoneTelemetryMeta>> =
+  Object.freeze({
+    sodium_lightbox: Object.freeze({
+      id: 'sodium_lightbox',
+      code: 'Z-04',
+      label: 'SODIUM LIGHTBOX',
+      bossName: 'MONOLITH ARBITER',
+      fixedLevel: 7,
+      floors: 3,
+    }),
+    ferrofluid_forge: Object.freeze({
+      id: 'ferrofluid_forge',
+      code: 'Z-05',
+      label: 'FERROFLUID FORGE',
+      bossName: 'COPPER-OXIDE PRIME',
+      fixedLevel: 9,
+      floors: 4,
+    }),
+    amber_dew: Object.freeze({
+      id: 'amber_dew',
+      code: 'Z-06',
+      label: 'AMBER DEW',
+      bossName: 'AMBER MANIFOLD',
+      fixedLevel: 11,
+      floors: 5,
+    }),
+  });
+
+export interface Outpost2OperatorDescriptor {
+  readonly id: 'merchant' | 'gaffer' | 'supervisor' | 'proptable' | 'dubbing' | 'vending' | 'gate';
+  readonly callsign: string;
+  readonly displayName: string;
+  readonly roleLabel: string;
+}
+
+export const OUTPOST_02_OPERATOR_DIRECTORY: readonly Outpost2OperatorDescriptor[] = Object.freeze([
+  Object.freeze({
+    id: 'merchant',
+    callsign: 'QM-02',
+    displayName: 'PELL HARGREAVE',
+    roleLabel: 'SUPPLY QUARTERMASTER',
+  }),
+  Object.freeze({
+    id: 'gaffer',
+    callsign: 'OPT-02',
+    displayName: 'MARGUERITE OKONKWO-BELL',
+    roleLabel: 'FURNACE & OPTICS CALIBRATOR',
+  }),
+  Object.freeze({
+    id: 'supervisor',
+    callsign: 'ARC-02',
+    displayName: 'PHILIPPA MARROW',
+    roleLabel: 'RECORDS & TELEMETRY SUPERVISOR',
+  }),
+  Object.freeze({
+    id: 'proptable',
+    callsign: 'ARM-02',
+    displayName: 'ODALYS FRAME',
+    roleLabel: 'SMELT-REFORGE & ARMOR SMITH',
+  }),
+  Object.freeze({
+    id: 'dubbing',
+    callsign: 'PRV-02',
+    displayName: 'TEDDY VASQUEZ-MOLL',
+    roleLabel: 'PROVING BAY CALIBRATION',
+  }),
+  Object.freeze({
+    id: 'vending',
+    callsign: 'LOG-02',
+    displayName: 'SUNIL ABERNATHY-KOWAL',
+    roleLabel: 'LOGISTICS & STASH LOCKER',
+  }),
+  Object.freeze({
+    id: 'gate',
+    callsign: 'GATE-02',
+    displayName: 'LUDO FENNIMORE',
+    roleLabel: 'TRANSIT BULKHEAD OPERATOR',
+  }),
+]);
+
 /**
- * Builds a live Sector 01 Dispatch & Bounty Board snapshot from `sim`.
+ * Builds a live Sector 2 hazard telemetry snapshot from `sim` via the content registry.
+ */
+export function buildSector2HazardSnapshot(sim: Sim): Sector2HazardHudStateContract | null {
+  const run = sim.world.get(Run);
+  const inSector2 = run?.scene === 'foundry' || (run?.scene === 'hub' && run?.depth === 1);
+  if (!inSector2) return null;
+  const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
+  return ops2?.getAct2HazardHudState(sim) ?? null;
+}
+
+/**
+ * Builds a live Outpost II (`hub_foundry`) service snapshot from `sim` via the content registry.
+ */
+export function buildOutpost2ServiceSnapshot(sim: Sim): Outpost2ServiceHudStateContract | null {
+  const run = sim.world.get(Run);
+  if (run?.scene !== 'hub' || run.depth !== 1) return null;
+  const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
+  return ops2?.getOutpost2HubHudState(sim) ?? null;
+}
+
+/**
+ * Builds a live Sector 01 / Outpost II Dispatch & Bounty Board snapshot from `sim`.
  */
 export function buildHubBountiesSnapshot(sim: Sim): {
   state: HubBountiesState;
   dossier: Sector1ThreatDossier;
   wings: readonly Sector1DeploymentOption[];
+  outpost2: Outpost2ServiceHudStateContract | null;
+  hubDepth: number;
 } {
   const simOut = sim as unknown as SimWithOutpost;
   const run = sim.world.get(Run);
   const clock = sim.world.get(Clock);
+  const hubDepth = run?.depth ?? 0;
   const sector1 = getSector1Progress(sim);
   let clearedZonesCount = 0;
   for (const id of SECTOR_01_ZONE_IDS) {
@@ -176,11 +302,13 @@ export function buildHubBountiesSnapshot(sim: Sim): {
     state,
     dossier,
     wings: dossier.deployment.options,
+    outpost2: buildOutpost2ServiceSnapshot(sim),
+    hubDepth,
   };
 }
 
 /**
- * Builds a live Outpost-04 Telemetry & Trophy Wall snapshot from `sim`.
+ * Builds a live Outpost-04 / Outpost II Telemetry & Trophy Wall snapshot from `sim`.
  */
 export function buildTelemetryWallSnapshot(
   sim: Sim,
@@ -188,9 +316,12 @@ export function buildTelemetryWallSnapshot(
 ): {
   wall: HubTelemetryWall;
   debriefs: DebriefBeaconsSnapshot;
+  outpost2: Outpost2ServiceHudStateContract | null;
+  hubDepth: number;
 } {
   const simOut = sim as unknown as SimWithOutpost;
   const run = sim.world.get(Run);
+  const hubDepth = run?.depth ?? 0;
   const sector1 = getSector1Progress(sim);
   const clearedZoneIds = SECTOR_01_ZONE_IDS.filter((id) => sector1.zones[id].status === 'cleared');
   const zonesCleared = Math.max(
@@ -231,5 +362,10 @@ export function buildTelemetryWallSnapshot(
     debriefs = snapshotDebriefBeacons(tracker);
   }
 
-  return { wall, debriefs };
+  return {
+    wall,
+    debriefs,
+    outpost2: buildOutpost2ServiceSnapshot(sim),
+    hubDepth,
+  };
 }

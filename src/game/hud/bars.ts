@@ -1,10 +1,12 @@
-/** Health and energy bars (bottom-left) plus the two thin opposed meters (compliance, friction). */
+/** Health and energy bars (bottom-left), Sector 2 thermal/heat-shield gauges, plus opposed meters. */
 import type { HudVitalsView } from '../contracts';
-import { h, setAttr, setStyle, setText } from './dom';
+import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import type { Part } from './part';
-import { labelsFor, pct } from './strings';
+import type { Sector2HazardHudState } from './state';
+import { labelsFor, pct, STR } from './strings';
 
-export type VitalsPart = Omit<Part, 'update'> & { update(s: HudVitalsView): void };
+export type VitalsHudInput = HudVitalsView & { readonly sector2?: Sector2HazardHudState | null };
+export type VitalsPart = Omit<Part, 'update'> & { update(s: VitalsHudInput): void };
 
 const BARS_LEVEL_STYLE_TESTID = 'bars-level-style';
 
@@ -30,7 +32,25 @@ const BARS_LEVEL_CSS = `
   padding: 2px 6px;
   white-space: nowrap;
 }
+.bar-thermal .bar-fill {
+  background: repeating-linear-gradient(90deg, #ffb347 0 6px, #c97f1d 6px 8px);
+}
+.bar-thermal.is-overheated .bar-fill {
+  background: repeating-linear-gradient(90deg, #ff2442 0 6px, #a30e32 6px 8px);
+}
+.bar-thermal.is-overheated .bar-label,
+.bar-thermal.is-overheated .bar-num {
+  color: #ff8a9c;
+}
+.bar-heat-shield .bar-fill {
+  background: repeating-linear-gradient(90deg, #7dd3fc 0 6px, #2563eb 6px 8px);
+}
+.bar-heat-shield .bar-label {
+  color: #7dd3fc;
+}
 `;
+
+const ROMAN_TIERS = ['0', 'I', 'II', 'III'] as const;
 
 function formatLevelBadge(level: number): string {
   const safe = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
@@ -80,7 +100,11 @@ export function createBars(): VitalsPart {
   const head = h('div', { class: 'bars-head' }, level);
   const hp = bar('hud-hp', 'bar-hp');
   const en = bar('hud-energy', 'bar-energy');
-  const el = h('div', { class: 'bars' }, head, hp.el, en.el);
+  const thermal = bar('hud-sector2-thermal', 'bar-thermal');
+  const heatShield = bar('hud-sector2-heat-shield', 'bar-heat-shield');
+  setHidden(thermal.el, true);
+  setHidden(heatShield.el, true);
+  const el = h('div', { class: 'bars' }, head, hp.el, en.el, thermal.el, heatShield.el);
   mountBarsLevelStyle(el);
   const patch = (b: ReturnType<typeof bar>, label: string, v: number, max: number) => {
     const p = pct(v, max);
@@ -93,7 +117,7 @@ export function createBars(): VitalsPart {
   };
   return {
     el,
-    update(s: HudVitalsView) {
+    update(s: VitalsHudInput) {
       const playerLevel = Number.isFinite(s.character?.level)
         ? Math.max(1, Math.floor(s.character?.level ?? 1))
         : 1;
@@ -102,6 +126,53 @@ export function createBars(): VitalsPart {
       const l = labelsFor(s.decay);
       patch(hp, l.health, s.hp, s.hpMax);
       patch(en, l.energy, s.energy, s.energyMax);
+
+      const s2 = s.sector2 ?? null;
+      const showThermal = s2 !== null && s2.zoneId !== 'hub_foundry';
+      setHidden(thermal.el, !showThermal);
+      if (showThermal && s2) {
+        const thermalVal = Math.max(0, Math.min(100, Number.isFinite(s2.thermalMeter) ? s2.thermalMeter : 0));
+        const thermalPct = pct(thermalVal, 100);
+        const thermalLabel = s2.overheated ? STR.outpost2.thermalOverheatLabel : STR.outpost2.thermalLabel;
+        setText(thermal.label, thermalLabel);
+        setText(
+          thermal.num,
+          s2.overheated ? `${Math.round(thermalVal)} / 100 OVERHEAT` : `${Math.round(thermalVal)} / 100`,
+        );
+        setStyle(thermal.fill, 'width', `${thermalPct}%`);
+        setAttr(thermal.track, 'aria-valuenow', String(thermalPct));
+        setAttr(thermal.track, 'aria-label', thermalLabel);
+        setAttr(thermal.el, 'data-percent', String(thermalPct));
+        setAttr(thermal.el, 'data-overheated', s2.overheated ? 'true' : 'false');
+        setAttr(thermal.el, 'data-zone-id', s2.zoneId);
+        toggleClass(thermal.el, 'is-overheated', s2.overheated);
+      } else {
+        toggleClass(thermal.el, 'is-overheated', false);
+        setAttr(thermal.el, 'data-overheated', 'false');
+      }
+
+      const showShield = s2 !== null && s2.heatShieldTier > 0;
+      setHidden(heatShield.el, !showShield);
+      if (showShield && s2) {
+        const tierLabel = ROMAN_TIERS[s2.heatShieldTier] ?? String(s2.heatShieldTier);
+        const maxCharge = Math.max(1, Number.isFinite(s2.heatShieldMaxCharge) ? s2.heatShieldMaxCharge : 1);
+        const curCharge = Math.max(0, Number.isFinite(s2.heatShieldCharge) ? s2.heatShieldCharge : 0);
+        const remTicks = Math.max(
+          0,
+          Math.floor(Number.isFinite(s2.heatShieldRemainingTicks) ? s2.heatShieldRemainingTicks : 0),
+        );
+        const remSec = Math.ceil(remTicks / 60);
+        const shieldPct = pct(curCharge, maxCharge);
+        const shieldLabel = `HEAT SHIELD MK-${tierLabel}`;
+        setText(heatShield.label, shieldLabel);
+        setText(heatShield.num, `${Math.ceil(curCharge)} / ${Math.ceil(maxCharge)} · ${remSec}s`);
+        setStyle(heatShield.fill, 'width', `${shieldPct}%`);
+        setAttr(heatShield.track, 'aria-valuenow', String(shieldPct));
+        setAttr(heatShield.track, 'aria-label', shieldLabel);
+        setAttr(heatShield.el, 'data-percent', String(shieldPct));
+        setAttr(heatShield.el, 'data-tier', String(s2.heatShieldTier));
+        setAttr(heatShield.el, 'data-remaining-ticks', String(remTicks));
+      }
     },
   };
 }

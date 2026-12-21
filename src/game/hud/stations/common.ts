@@ -7,7 +7,7 @@ import { currencyIcon } from '../icons';
 import { itemIcon } from '../itemIcons';
 import { tierBadge } from '../itemview';
 import type { HudIntents, HudState } from '../state';
-import { STR } from '../strings';
+import { STR, stationGreeting } from '../strings';
 import type { Ui } from '../ui';
 
 /** Local selections of the panels (frame, gem, item to dub). */
@@ -76,15 +76,17 @@ export function stockList(c: StationCtx, station: StationKind, entries: readonly
   return ul;
 }
 
-/** Newest bark from this vendor, else the default greeting. */
+/** Newest bark from this vendor, else the default greeting for the active hub depth. */
 export function greetingFor(s: HudState, station: StationKind): string {
   const key = STR.speakerKeys[station];
+  const altKeys = s.depth === 1 ? STR.outpost2SpeakerKeys[station] : [key];
   let best: { id: number; line: string } | null = null;
   for (const b of s.barks) {
-    if (!b.speaker.toLowerCase().includes(key)) continue;
+    const lower = b.speaker.toLowerCase();
+    if (!altKeys.some((k) => lower.includes(k))) continue;
     if (!best || b.id > best.id) best = { id: b.id, line: b.line };
   }
-  return best ? best.line : STR.greetings[station];
+  return best ? best.line : stationGreeting(station, s.depth);
 }
 
 export function section(title: string, ...children: (Node | null)[]): HTMLElement {

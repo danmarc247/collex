@@ -10,6 +10,7 @@
  * Never mutates ECS or simulation state directly; user actions emit callbacks only.
  */
 import { animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
+import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
 import { TIER_NAMES } from '../../sim/items';
 import type { Tier } from '../../sim/items/types';
 import {
@@ -23,6 +24,7 @@ import {
   type Sector1WingIndex,
   type ShiftBounty,
 } from '../../sim/systems/hubBounties';
+import { SECTOR_02_ZONE_DIRECTORY, SECTOR_02_ZONE_IDS } from '../contracts/outpostSnapshots';
 import { clear, focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from './dom';
 
 export type WingDeploymentOption = Sector1DeploymentOption;
@@ -30,6 +32,7 @@ export type WingDeploymentOption = Sector1DeploymentOption;
 export interface HubBountyPanelCallbacks {
   readonly onClaim?: (bountyId: string) => void;
   readonly onDeployWing?: (wing: Sector1WingIndex) => void;
+  readonly onDeploySector2Zone?: (zoneId: Sector2ZoneIdContract) => void;
   readonly onClose?: () => void;
 }
 
@@ -39,6 +42,8 @@ export interface HubBountyPanel {
     state: HubBountiesState | null | undefined,
     dossier?: Sector1ThreatDossier | null,
     wings?: readonly Sector1DeploymentOption[] | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth?: number,
   ): void;
   setVisible(on: boolean): void;
   dispose(): void;
@@ -960,11 +965,65 @@ export function createHubBountyPanel(
     bossBoxEl,
   );
 
+  const s2ZonesSummaryEl = h('span', {
+    class: 'hub-bounty-section-sub',
+    'data-testid': 'hub-bounty-s2-summary',
+    text: '0 / 3 CLEARED',
+  });
+  const s2ZonesListEl = h('div', {
+    class: 'hub-bounty-wings-grid',
+    'data-testid': 'hub-bounty-s2-zones',
+  });
+  const s2DispatchSectionEl = h(
+    'section',
+    {
+      class: 'hub-bounty-section',
+      'data-testid': 'hub-bounty-s2-dispatch-section',
+      'aria-label': 'Sector 2 Foundry Zone Deployment',
+      hidden: true,
+    },
+    h(
+      'div',
+      { class: 'hub-bounty-section-head' },
+      h('h3', { class: 'hub-bounty-section-title', text: 'SECTOR 02 // FOUNDRY ZONE DISPATCH' }),
+      s2ZonesSummaryEl,
+    ),
+    s2ZonesListEl,
+  );
+  setHidden(s2DispatchSectionEl, true);
+
+  const s2DossierSummaryEl = h('span', {
+    class: 'hub-bounty-section-sub',
+    'data-testid': 'hub-bounty-s2-standing',
+    text: 'STANDING T0 · RESTOCK T1',
+  });
+  const s2BossListEl = h('div', {
+    class: 'hub-bounty-list',
+    'data-testid': 'hub-bounty-s2-dossier',
+  });
+  const s2DossierSectionEl = h(
+    'section',
+    {
+      class: 'hub-bounty-section',
+      'data-testid': 'hub-bounty-s2-dossier-section',
+      'aria-label': 'Sector 2 Foundry Threat Dossier',
+      hidden: true,
+    },
+    h(
+      'div',
+      { class: 'hub-bounty-section-head' },
+      h('h3', { class: 'hub-bounty-section-title', text: 'SECTOR 02 // THREAT & CLEARANCE DOSSIER' }),
+      s2DossierSummaryEl,
+    ),
+    s2BossListEl,
+  );
+  setHidden(s2DossierSectionEl, true);
+
   const bodyEl = h(
     'div',
     { class: 'hub-bounty-body' },
-    h('div', { class: 'hub-bounty-col' }, bountiesSectionEl, wingsSectionEl),
-    h('div', { class: 'hub-bounty-col' }, dossierSectionEl),
+    h('div', { class: 'hub-bounty-col' }, bountiesSectionEl, wingsSectionEl, s2DispatchSectionEl),
+    h('div', { class: 'hub-bounty-col' }, dossierSectionEl, s2DossierSectionEl),
   );
 
   const el = h(
@@ -1002,6 +1061,10 @@ export function createHubBountyPanel(
   const emitDeployWing = (wing: Sector1WingIndex) => {
     if (disposed) return;
     callbacks.onDeployWing?.(wing);
+  };
+  const emitDeploySector2Zone = (zoneId: Sector2ZoneIdContract) => {
+    if (disposed) return;
+    callbacks.onDeploySector2Zone?.(zoneId);
   };
 
   closeBtn.addEventListener('click', emitClose);
@@ -1055,16 +1118,116 @@ export function createHubBountyPanel(
     state: HubBountiesState | null | undefined,
     dossier?: Sector1ThreatDossier | null,
     wings?: readonly Sector1DeploymentOption[] | null,
+    outpost2?: Outpost2ServiceHudStateContract | null,
+    hubDepth = 0,
   ): void {
     if (disposed) return;
 
     const focusKey = captureFocusKey(el);
+    const isOutpost2 = hubDepth === 1;
+    setAttr(el, 'data-hub-depth', String(hubDepth));
+    setText(
+      titleEl,
+      isOutpost2 ? 'SECTOR 02 // FOUNDRY DISPATCH BOARD' : 'SECTOR 01 // DISPATCH & BOUNTY BOARD',
+    );
+    setHidden(bountiesSectionEl, isOutpost2);
+    setHidden(wingsSectionEl, isOutpost2);
+    setHidden(dossierSectionEl, isOutpost2);
+
+    const showS2 = isOutpost2 || Boolean(outpost2);
+    setHidden(s2DispatchSectionEl, !showS2);
+    setHidden(s2DossierSectionEl, !showS2);
+
+    if (showS2) {
+      const s2Cleared = new Set<string>(
+        SECTOR_02_ZONE_IDS.filter((id) => outpost2?.zoneClearances?.[id] === 'cleared'),
+      );
+      const exitsAuthorized =
+        s2Cleared.size >= SECTOR_02_ZONE_IDS.length || Boolean(outpost2?.capstoneDefeated);
+      setText(s2ZonesSummaryEl, `${s2Cleared.size} / ${SECTOR_02_ZONE_IDS.length} CLEARED`);
+      setText(
+        s2DossierSummaryEl,
+        outpost2
+          ? `STANDING T${outpost2.standingTier} (${outpost2.standingPoints} PTS) · RESTOCK T${outpost2.restockTier}`
+          : 'STANDING T1 · RESTOCK T1',
+      );
+      clear(s2ZonesListEl);
+      for (const zoneId of SECTOR_02_ZONE_IDS) {
+        const meta = SECTOR_02_ZONE_DIRECTORY[zoneId];
+        const cleared = s2Cleared.has(zoneId);
+        const btn = h(
+          'button',
+          {
+            type: 'button',
+            class: 'hub-bounty-wing-btn',
+            'data-testid': `hub-bounty-deploy-s2-${zoneId}`,
+            'data-zone-id': zoneId,
+            'data-cleared': cleared ? 'true' : 'false',
+            'data-focus-key': `deploy-s2-${zoneId}`,
+          },
+          h('span', { class: 'hub-bounty-wing-code', text: `${meta.code} · ${meta.label.toUpperCase()}` }),
+          h('span', {
+            class: 'hub-bounty-wing-status',
+            text: cleared ? 'CLEARED // RE-DEPLOY' : 'READY // DEPLOY',
+          }),
+        );
+        btn.addEventListener('click', () => emitDeploySector2Zone(zoneId));
+        s2ZonesListEl.append(btn);
+      }
+
+      clear(s2BossListEl);
+      for (const zoneId of SECTOR_02_ZONE_IDS) {
+        const meta = SECTOR_02_ZONE_DIRECTORY[zoneId];
+        const cleared = s2Cleared.has(zoneId);
+        s2BossListEl.append(
+          h(
+            'div',
+            {
+              class: 'hub-bounty-affix',
+              'data-testid': `hub-bounty-s2-threat-${zoneId}`,
+            },
+            h('div', {
+              class: 'hub-bounty-boss-phase-head',
+              text: `${meta.code} // ${meta.bossName} [${cleared ? 'NEUTRALIZED' : 'ACTIVE'}]`,
+            }),
+            h('div', {
+              class: 'hub-bounty-boss-phase-warn',
+              text: `ZONE: ${meta.label} · HEAT SHIELD CALIBRATION RECOMMENDED`,
+            }),
+          ),
+        );
+      }
+      s2BossListEl.append(
+        h(
+          'div',
+          {
+            class: 'hub-bounty-affix',
+            'data-testid': 'hub-bounty-s2-threat-capstone',
+          },
+          h('div', {
+            class: 'hub-bounty-boss-phase-head',
+            text: `CAPSTONE // COBALT LEVIATHAN [${outpost2?.capstoneDefeated ? 'NEUTRALIZED' : 'ACTIVE THREAT'}]`,
+          }),
+          h('div', {
+            class: 'hub-bounty-boss-phase-warn',
+            text: `EXIT CLEARANCE: ${exitsAuthorized ? 'AUTHORIZED BY LUDO FENNIMORE' : 'CLEAR ALL 3 FOUNDRY ZONES'}`,
+          }),
+        ),
+      );
+    }
 
     const resolvedDossier = dossier !== undefined ? dossier : state ? buildSector1ThreatDossier(state) : null;
     const resolvedWings =
       wings ?? resolvedDossier?.deployment.options ?? (state ? getWingDeploymentOptions(state) : []);
 
-    if (state) {
+    if (isOutpost2) {
+      setText(
+        shiftMetaEl,
+        outpost2
+          ? `OUTPOST II // RESTOCK T${outpost2.restockTier} // STANDING T${outpost2.standingTier}`
+          : 'OUTPOST II // SODIUM SANCTUARY',
+      );
+    } else if (state) {
       setText(shiftMetaEl, `OUTPOST-04 // SHIFT #${state.runCount} // SEED ${state.seed}`);
     } else if (resolvedDossier) {
       setText(

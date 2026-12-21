@@ -27,19 +27,44 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   kroll: 'VESPER KROLL',
   merchant: 'PELL HARGREAVE',
   pell: 'PELL HARGREAVE',
+  marguerite: 'MARGUERITE OKONKWO-BELL',
+  okonkwo: 'MARGUERITE OKONKWO-BELL',
+  philippa: 'PHILIPPA MARROW',
+  marrow: 'PHILIPPA MARROW',
+  odalys: 'ODALYS FRAME',
+  frame: 'ODALYS FRAME',
+  teddy: 'TEDDY VASQUEZ-MOLL',
+  vasquez: 'TEDDY VASQUEZ-MOLL',
+  sunil: 'SUNIL ABERNATHY-KOWAL',
+  abernathy: 'SUNIL ABERNATHY-KOWAL',
+  ludo: 'LUDO FENNIMORE',
+  fennimore: 'LUDO FENNIMORE',
   stage: null,
+});
+
+const OUTPOST2_SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.freeze({
+  ...SPEAKER_DISPLAY_NAMES,
+  gaffer: 'MARGUERITE OKONKWO-BELL',
+  supervisor: 'PHILIPPA MARROW',
+  proptable: 'ODALYS FRAME',
+  dubbing: 'TEDDY VASQUEZ-MOLL',
+  stash: 'SUNIL ABERNATHY-KOWAL',
+  vending: 'SUNIL ABERNATHY-KOWAL',
+  gate: 'LUDO FENNIMORE',
+  merchant: 'PELL HARGREAVE',
 });
 
 /**
  * Maps internal Ink speaker tags (`gaffer`, `supervisor`, `merchant`, `stage`, etc.)
- * to diegetic Outpost-04 display names (`DR. MAREN SOLIS`, `VESPER KROLL`, `PELL HARGREAVE`).
+ * to diegetic operator display names for Outpost-04 (hubDepth 0) and Outpost II (hubDepth 1).
  * Returns `null` for stage/narrator lines so no raw `STAGE:` prefix leaks to the player.
  */
-export function formatSpeakerDisplayName(rawSpeaker: string | undefined | null): string | null {
+export function formatSpeakerDisplayName(rawSpeaker: string | undefined | null, hubDepth = 0): string | null {
   const normalized = (rawSpeaker ?? '').trim().toLowerCase();
   if (!normalized) return null;
-  if (Object.hasOwn(SPEAKER_DISPLAY_NAMES, normalized)) {
-    return SPEAKER_DISPLAY_NAMES[normalized] ?? null;
+  const table = hubDepth === 1 ? OUTPOST2_SPEAKER_DISPLAY_NAMES : SPEAKER_DISPLAY_NAMES;
+  if (Object.hasOwn(table, normalized)) {
+    return table[normalized] ?? null;
   }
   return normalized.toUpperCase();
 }
@@ -66,7 +91,7 @@ export function createConversation(
   setStyle(header, 'padding-bottom', '6px');
 
   setStyle(closeBtn, 'font-family', 'var(--font-mono)');
-  setStyle(closeBtn, 'font-size', '10px');
+  setStyle(closeBtn, 'font-size', '12px');
   setStyle(closeBtn, 'letter-spacing', '0.14em');
   setStyle(closeBtn, 'padding', '2px 6px');
   setStyle(closeBtn, 'border', '1px solid #3a3d45');
@@ -174,12 +199,14 @@ export function createConversation(
       const conv = s.conversation ?? null;
       const hasContent = conv !== null && (conv.lines.length > 0 || conv.choices.length > 0);
       const key = conv
-        ? `${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
+        ? `${s.depth ?? 0}::${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
         : '';
       if (!conv || key !== dismissedKey) {
         dismissedKey = '';
       }
       const show = s.flow === 'playing' && hasContent && key !== dismissedKey;
+      const hubDepth = s.depth ?? 0;
+      setAttr(el, 'aria-label', hubDepth === 1 ? 'Outpost II transmission' : 'Outpost-04 transmission');
       setHidden(el, !show);
       setAttr(el, 'data-open', show ? 'true' : 'false');
       if (!show || !conv) {
@@ -216,17 +243,18 @@ export function createConversation(
 
       let headerSpeaker = 'TRANSMISSION';
       for (let i = conv.lines.length - 1; i >= 0; i--) {
-        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker);
+        const formatted = formatSpeakerDisplayName(conv.lines[i]?.speaker, hubDepth);
         if (formatted !== null) {
           headerSpeaker = formatted;
           break;
         }
       }
-      setText(speaker, `OUTPOST-04 // ${headerSpeaker}`);
+      const hubPrefix = hubDepth === 1 ? 'OUTPOST II' : 'OUTPOST-04';
+      setText(speaker, `${hubPrefix} // ${headerSpeaker}`);
 
       linesEl.replaceChildren(
         ...conv.lines.slice(-4).map((l) => {
-          const displayName = formatSpeakerDisplayName(l.speaker);
+          const displayName = formatSpeakerDisplayName(l.speaker, hubDepth);
           if (displayName === null) {
             return h('p', { class: 'story-line story-line--narrator' }, l.line);
           }

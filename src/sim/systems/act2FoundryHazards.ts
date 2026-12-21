@@ -7,6 +7,7 @@
  * All timers, tides, telegraphs, and buffs advance strictly in 1/60 s fixed steps.
  */
 
+import { z } from 'zod';
 import { createRng, deriveSeed } from '../rng';
 
 export const ACT2_FOUNDRY_STEP_SECONDS = 1 / 60;
@@ -1333,6 +1334,116 @@ export function computeThermalMagneticResonance(
   const phase = (tick % profile.resonanceCycleSteps) / profile.resonanceCycleSteps;
   const intensity = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
   return { phase: round4(phase), intensity: round4(intensity) };
+}
+
+export const HeatShieldCalibrationStateSchema: z.ZodType<HeatShieldCalibrationState> = z.object({
+  active: z.boolean(),
+  tier: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+  label: z.string(),
+  remainingSteps: z.number().int().min(0),
+  maxSteps: z.number().int().min(0),
+  thermalResistancePct: z.number().finite().min(0).max(100),
+  ventDamageMitigationPct: z.number().finite().min(0).max(100),
+  surgeSlipDampeningPct: z.number().finite().min(0).max(100),
+  shieldCharge: z.number().finite().min(0),
+  maxShieldCharge: z.number().finite().min(0),
+  calibrationCount: z.number().int().min(0),
+});
+
+export const Outpost2HubStateSchema: z.ZodType<Outpost2HubState> = z.object({
+  hubId: z.literal('hub_foundry'),
+  restockTier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  unlockedConsumableIds: z.array(z.string().min(1)),
+  consumableInventory: z.record(z.string().min(1), z.number().int().min(0)),
+  repairCount: z.number().int().min(0),
+  operatorInteractions: z.object({
+    supply_quartermaster: z.number().int().min(0),
+    furnace_calibrator: z.number().int().min(0),
+    armor_smith: z.number().int().min(0),
+  }),
+  heatShield: HeatShieldCalibrationStateSchema,
+});
+
+/** Safely parses persisted Outpost II hub state, falling back to Tier 1 defaults when absent or invalid. */
+export function parseOutpost2HubStateOrDefault(raw: unknown): Outpost2HubState {
+  const parsed = Outpost2HubStateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return createOutpost2HubState();
+  }
+  const data = parsed.data;
+  const tierDef = OUTPOST2_RESTOCK_TIERS[data.restockTier];
+  return {
+    hubId: 'hub_foundry',
+    restockTier: data.restockTier,
+    unlockedConsumableIds:
+      data.unlockedConsumableIds.length > 0
+        ? [...data.unlockedConsumableIds]
+        : tierDef.unlockedConsumables.map((c) => c.id),
+    consumableInventory: { ...data.consumableInventory },
+    repairCount: data.repairCount,
+    operatorInteractions: { ...data.operatorInteractions },
+    heatShield: { ...data.heatShield },
+  };
+}
+
+export interface Act2HazardHudState {
+  readonly zoneId: Act2FoundryZoneId;
+  readonly thermalMeter: number;
+  readonly overheated: boolean;
+  readonly heatShieldTier: HeatShieldTier;
+  readonly heatShieldCharge: number;
+  readonly heatShieldMaxCharge: number;
+  readonly heatShieldRemainingTicks: number;
+  readonly ferrofluidSurgePhase: FerrofluidSurgePhase;
+  readonly ferrofluidSurgeLevel: number;
+  readonly speedMultiplier: number;
+  readonly inLandmarkShield: boolean;
+  readonly landmarkShieldPct: number;
+  readonly resonanceIntensity: number;
+}
+
+/** Projects a read-only HUD snapshot of live Act II Foundry hazards and heat-shield calibration. */
+export function getAct2HazardHudState(state: Act2FoundryHazardState): Act2HazardHudState {
+  return {
+    zoneId: state.zoneId,
+    thermalMeter: state.thermalMeter,
+    overheated: state.overheated,
+    heatShieldTier: state.hub.heatShield.active ? state.hub.heatShield.tier : 0,
+    heatShieldCharge: state.hub.heatShield.active ? state.hub.heatShield.shieldCharge : 0,
+    heatShieldMaxCharge: state.hub.heatShield.active ? state.hub.heatShield.maxShieldCharge : 0,
+    heatShieldRemainingTicks: state.hub.heatShield.active ? state.hub.heatShield.remainingSteps : 0,
+    ferrofluidSurgePhase: state.surge.phase,
+    ferrofluidSurgeLevel: state.surge.surgeLevel,
+    speedMultiplier: state.lastSpeedMultiplier,
+    inLandmarkShield: state.inLandmarkShield,
+    landmarkShieldPct: state.landmarkShieldPct,
+    resonanceIntensity: state.resonanceIntensity,
+  };
+}
+
+/**
+ * Clears transient Sector 2 hazard exposure (thermal meter, overheat, active pools/vents,
+ * landmark shield, and movement drag/slip/impulse) while retaining persistent `Outpost2HubState`.
+ */
+export function resetAct2HazardExposure(state: Act2FoundryHazardState): void {
+  state.thermalMeter = 0;
+  state.overheated = false;
+  state.resonancePhase = 0;
+  state.resonanceIntensity = 0;
+  state.inLandmarkShield = false;
+  state.activeLandmarkId = null;
+  state.landmarkShieldPct = 0;
+  state.activePoolIds = [];
+  state.activePoolKinds = [];
+  state.activeVentIds = [];
+  state.telegraphedVentIds = [];
+  state.lastSpeedMultiplier = 1;
+  state.lastSlipVelX = 0;
+  state.lastSlipVelZ = 0;
+  state.lastImpulseX = 0;
+  state.lastImpulseZ = 0;
+  state.lastDamageTaken = 0;
+  state.lastBurnBuildup = 0;
 }
 
 /**

@@ -28,7 +28,8 @@ const STORY_KEY = 'collex.story.v1';
 const osReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 afterEach(async () => {
-  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  localStorage.removeItem('collex.uiOptions.v1');
   await del(SETTINGS_KEY);
   await del(SAVE_KEY);
   await del(STORY_KEY);
@@ -50,10 +51,14 @@ describe('settings', () => {
   });
 
   test('nothing stored and the OS prefers reduced motion: reducedMotion is true, the rest are defaults', async () => {
-    vi.spyOn(window, 'matchMedia').mockImplementation(
-      (q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList,
-    );
-    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: true });
+    const spy = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation((q: string) => ({ matches: q.includes('reduce'), media: q }) as MediaQueryList);
+    try {
+      expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: true });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test('blocked storage: reads return the defaults and writes are ignored without throwing', async () => {

@@ -61,7 +61,14 @@ import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
-import { createHubLandmarksRig, type HubLandmarksRig, SECTOR_01_WING_COUNT } from './hubLandmarks';
+import { createFoundryHazardView, type FoundryHazardViewPart } from './foundryHazardView';
+import {
+  createFoundryHubLandmarksRig,
+  createHubLandmarksRig,
+  type FoundryHubLandmarksRig,
+  type HubLandmarksRig,
+  SECTOR_01_WING_COUNT,
+} from './hubLandmarks';
 import { createHubWeaponRackRig, type HubWeaponRackRig } from './hubWeaponRack';
 import { createKitMaterial } from './kit/kitMaterial';
 import { createFixtureMaterial } from './lights/fixtureMaterial';
@@ -413,6 +420,18 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       ? createOutpostHubMount(group, level.seed)
       : null;
 
+  // Outpost II (`hub_foundry`) 3-zone Foundry holographic diorama & conduits.
+  const foundryHub: FoundryHubLandmarksRig | null =
+    level.theme === 'hub' && tileset.id === 'hub_foundry' ? createFoundryHubLandmarksRig(group) : null;
+
+  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (zero overhead outside Foundry zones).
+  const isFoundryZone =
+    level.theme === 'foundry' ||
+    tileset.id === 'sodium_lightbox' ||
+    tileset.id === 'ferrofluid_forge' ||
+    tileset.id === 'amber_dew';
+  const foundryHazards: FoundryHazardViewPart | null = isFoundryZone ? createFoundryHazardView(group) : null;
+
   // Dedicated Zone 0 Prologue Corridor diegetic floor chevrons & beat threshold bands.
   const prologueMarkers = isPrologueCorridorLevel(level) ? createPrologueMarkers(group, level) : null;
 
@@ -582,11 +601,27 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       }
       stations?.update(frame.time);
       outpostHub?.update(s, frame);
+      if (foundryHub) {
+        const s2Zones = s.sector2Progress?.zones;
+        let cleared = 0;
+        if (s2Zones) {
+          if (s2Zones.sodium_lightbox?.status === 'cleared' || s2Zones.sodium_lightbox?.bossDefeated)
+            cleared++;
+          if (s2Zones.ferrofluid_forge?.status === 'cleared' || s2Zones.ferrofluid_forge?.bossDefeated)
+            cleared++;
+          if (s2Zones.amber_dew?.status === 'cleared' || s2Zones.amber_dew?.bossDefeated) cleared++;
+        }
+        const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
+        foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
+      }
+      foundryHazards?.update(s, events, frame);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {
       disposed = true;
       prologueMarkers?.dispose();
+      foundryHazards?.dispose();
+      foundryHub?.dispose();
       outpostHub?.dispose();
       group.removeFromParent();
       restoreAtmosphere();

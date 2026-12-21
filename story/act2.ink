@@ -8,6 +8,14 @@
 //   ch08 BLUEPRINTS OF A BEDROOM             scene      story 10
 // ============================================================================
 
+=== function comply(n)
+~ compliance = clamp(compliance + n, 0, 100)
+~ return compliance
+
+=== function resist(n)
+~ friction = clamp(friction + n, 0, 100)
+~ return friction
+
 // ---------------------------------------------------------------------------
 // CHAPTER 5: UMBRELLA MARGINS. Archived Directorate Policy Reel.
 // ---------------------------------------------------------------------------
@@ -83,6 +91,7 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
 * [Ask who K-03 was before deployment. #line:chapter_06_010]
     ~ asked_about_k03 = true
     ~ bump(trust_supervisor, 1)
+    ~ resist(3)
     ~ learn(5)
     Who was he before the sector transfer? #speaker:k04 #line:chapter_06_011
     Unit K-03. Quiet, methodical. During cortical induction he asked eleven technical questions without raising his pulse once. #speaker:supervisor #line:chapter_06_012
@@ -92,6 +101,7 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     -> ch06_menu
 * [Ask about the duplicate serial hashes. #line:chapter_06_016]
     ~ noticed_serials = true
+    ~ resist(4)
     ~ learn(4)
     Three drones I downed in different districts carried identical chassis serial hashes. Explain that. #speaker:k04 #line:chapter_06_017
     Philippa pauses, her thumb resting on the ink pad. #speaker:stage #line:chapter_06_018
@@ -101,6 +111,7 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     -> ch06_menu
 * [Ask why she still uses an ink stamp. #line:chapter_06_022]
     ~ bump(trust_supervisor, 1)
+    ~ resist(2)
     ~ learn(2)
     Why stamp physical paper when everything routes through the main terminal? #speaker:k04 #line:chapter_06_023
     Because digital records silently roll back at zero-five-hundred hours when Continuity syncs the network. #speaker:supervisor #line:chapter_06_024
@@ -108,11 +119,26 @@ K-03. Yours. Same cranial socket, same optic-nerve routing. When Central finds a
     -> ch06_menu
 * [Ask why she is sharing restricted files. #line:chapter_06_026]
     ~ bump(trust_supervisor, 1)
+    ~ comply(2)
     ~ learn(5)
     Why hand me restricted induction records? #speaker:k04 #line:chapter_06_027
     Because sooner or later someone in Loss Prevention will feed you a fabricated version to force compliance. Better you see the raw file first. #speaker:supervisor #line:chapter_06_028
     -> ch06_menu
+* { friction >= 10 } [Flag the Continuity rollback discrepancy off-record. #line:chapter_06_041]
+    ~ bump(trust_supervisor, 1)
+    ~ resist(5)
+    ~ learn(3)
+    Keep my friction log off the main Continuity trunk, Philippa. Someone is editing the manifest overnight. #speaker:k04 #line:chapter_06_042
+    Already written in iron gall on the back leaf. Loss Prevention cannot scrub what never hits copper. #speaker:supervisor #line:chapter_06_043
+    -> ch06_menu
+* { compliance >= 10 } [Countersign the screening audit under Ward retention code. #line:chapter_06_044]
+    ~ comply(5)
+    ~ learn(1)
+    Log my biometric review under standard Ward retention clearance. #speaker:k04 #line:chapter_06_045
+    Countersigned and stamped cleanly. Security likes compliant assets who sign on the dotted line. #speaker:supervisor #line:chapter_06_046
+    -> ch06_menu
 * [Thank her and stand up. #line:chapter_06_029]
+    ~ comply(2)
     -> ch06_end
 
 = ch06_end
@@ -150,6 +176,7 @@ Every single impact works on one principle: anticipate the surface before your b
 
 = ch07_menu
 * [Ask about the overhead tracking arrays. #line:chapter_07_012]
+    ~ resist(2)
     ~ learn(4)
     Why do the overhead flood-arrays sit directly over every combat chokepoint? #speaker:k04 #line:chapter_07_013
     To keep thermal and optical sensors clear of mist interference. If you drop outside the flood cone, telemetry flags a blind spot. #speaker:gaffer #line:chapter_07_014
@@ -157,6 +184,7 @@ Every single impact works on one principle: anticipate the surface before your b
     -> ch07_menu
 * [Ask how K-03 handled falls. #line:chapter_07_016]
     ~ asked_about_k03 = true
+    ~ resist(3)
     ~ learn(5)
     Did the unit before me follow your impact drills? #speaker:k04 #line:chapter_07_017
     Once he broke formation completely. Sector Thirty-One, heavy drop. He rolled backward straight into an unlit service alcove, out of sensor range. #speaker:gaffer #line:chapter_07_018
@@ -171,12 +199,14 @@ Every single impact works on one principle: anticipate the surface before your b
     * * [Execute the forward tuck. #line:chapter_07_025]
         ~ fell_on_cue = true
         ~ bump(trust_gaffer, 1)
+        ~ comply(4)
         You drop and roll. The floor grate yields slightly beneath padded polymer plating, absorbing the impact cleanly inside the sodium pool. #speaker:stage #line:chapter_07_026
         Text-book form, she says quietly. Keep your eyes level when you stand. No need to advertise you practiced it. #speaker:gaffer #line:chapter_07_027
         -> ch07_menu
     * * [Refuse the drill. #line:chapter_07_028]
         ~ refused_to_fall = true
         ~ bump(trust_gaffer, 2)
+        ~ resist(6)
         ~ learn(3)
         I do not fall on command. #speaker:k04 #line:chapter_07_029
         She lifts her dark goggles. Her eyes are bloodshot from arc-glare and wet at the corners. #speaker:stage #line:chapter_07_030
@@ -184,6 +214,7 @@ Every single impact works on one principle: anticipate the surface before your b
         -> ch07_menu
 * [Ask about the hollow corridor walls. #line:chapter_07_032]
     ~ noticed_architecture = true
+    ~ resist(4)
     ~ learn(4)
     I struck a sealed Tenement bulkhead yesterday. No echo. Why are there hollow partitions where load-bearing walls should be? #speaker:k04 #line:chapter_07_033
     Marguerite's fingers tighten around a brass prism ring until her knuckles whiten. #speaker:stage #line:chapter_07_034
@@ -267,14 +298,17 @@ Funny thing on the intake sheet—my forward rack already logged your exact sili
 * [Draw sodium coolant vial #line:hub2_pell_arrival_004]
     Issue the coolant vial and check my thermal seals. #speaker:k04 #line:hub2_pell_arrival_005
     ~ bump(trust_merchant, 1)
+    ~ comply(3)
     ~ learn(1)
     Sealed and pressurized. Crack it the second Sodium Lightbox pushes your suit temp over spec. #speaker:merchant #line:hub2_pell_arrival_006
 * [Question the pre-logged sheet #line:hub2_pell_arrival_007]
     Why did the forward manifest list my gaskets before the lift arrived? #speaker:k04 #line:hub2_pell_arrival_008
+    ~ resist(4)
     ~ learn(2)
     Automated Logistics syncs every bay at zero-five-hundred. Either Retention guessed right, or they filed your arrival hours ago. #speaker:merchant #line:hub2_pell_arrival_009
 * [Clear the counter #line:hub2_pell_arrival_010]
     Gaskets hold. Moving to calibration. #speaker:k04 #line:hub2_pell_arrival_011
+    ~ comply(1)
     Keep your scrip clipped dry, Unit. Slag mist turns cheap clips brittle inside an hour. #speaker:merchant #line:hub2_pell_arrival_012
 - -> DONE
 
@@ -285,14 +319,17 @@ Set your helmet in the jig so I can lock your heat-shield aperture before you st
 * [Lock heat-shield aperture #line:hub2_marguerite_arrival_004]
     Run the furnace calibration sweep and clamp the aperture. #speaker:k04 #line:hub2_marguerite_arrival_005
     ~ bump(trust_gaffer, 1)
+    ~ comply(3)
     ~ learn(1)
     Aperture locked within two hundredths of a millimetre. Those sodium arcs will not bleach your reticle now. #speaker:gaffer #line:hub2_marguerite_arrival_006
 * [Ask about thermal pitting #line:hub2_marguerite_arrival_007]
     How does the dry slag mist affect helmet quartz compared to Sector One? #speaker:k04 #line:hub2_marguerite_arrival_008
+    ~ resist(3)
     ~ learn(2)
     Fewer acid pits, twice the thermal expansion warp. Keep the frame cooled between sweeps or the bezel binds shut. #speaker:gaffer #line:hub2_marguerite_arrival_009
 * [Step clear of the bench #line:hub2_marguerite_arrival_010]
     Aperture verified. Clearing the bay. #speaker:k04 #line:hub2_marguerite_arrival_011
+    ~ comply(1)
     Watch the floor vents in Sodium Lightbox, K-04. They cycle on pressure, not sight lines. #speaker:gaffer #line:hub2_marguerite_arrival_012
 - -> DONE
 
@@ -303,14 +340,17 @@ Three zones sit locked beneath the furnace spine: Sodium Lightbox, Ferrofluid Fo
 * [Accept stamped sheet #line:hub2_philippa_arrival_004]
     Logging physical clearance. Upload the Lightbox coordinates. #speaker:k04 #line:hub2_philippa_arrival_005
     ~ bump(trust_supervisor, 1)
+    ~ comply(3)
     ~ learn(1)
     Coordinates uploaded. Bring back intact drone batch tags if you find any along the slag troughs. #speaker:supervisor #line:hub2_philippa_arrival_006
 * [Ask why paper survives sync #line:hub2_philippa_arrival_007]
     Why distrust the automated Continuity network on Sector Two logs? #speaker:k04 #line:hub2_philippa_arrival_008
+    ~ resist(4)
     ~ learn(2)
     Because yesterday's maintenance ticket printed with tomorrow's pressure spike already solved. Ink does not revise itself. #speaker:supervisor #line:hub2_philippa_arrival_009
 * [Move to the transit grate #line:hub2_philippa_arrival_010]
     Clearance acknowledged. Heading to the grate. #speaker:k04 #line:hub2_philippa_arrival_011
+    ~ comply(1)
     Stamp logged, Unit. Keep your transponder hot once you cross the Lightbox threshold. #speaker:supervisor #line:hub2_philippa_arrival_012
 - -> DONE
 
@@ -321,15 +361,18 @@ Three separate squads from three shifts—every single chassis plate carries the
 * [Inspect the duplicate serials #line:hub2_pell_sodium_clear_004]
     ~ noticed_serials = true
     ~ bump(trust_merchant, 1)
+    ~ resist(4)
     ~ learn(2)
     Record those serial hashes. They were cloned out of a single template buffer. #speaker:k04 #line:hub2_pell_sodium_clear_005
     Quiet while the intercom diode is amber. Unlocking Ferro-Traction Cleats on the rack for your drop into Ferrofluid Forge. #speaker:merchant #line:hub2_pell_sodium_clear_006
 * [Check restock tier #line:hub2_pell_sodium_clear_007]
     What upgrades cleared on the Foundry requisition ledger? #speaker:k04 #line:hub2_pell_sodium_clear_008
+    ~ comply(3)
     ~ learn(1)
     High-traction cleats and reinforced heat-shield cells. You will need both when the ferrofluid surge tides rise in the Forge. #speaker:merchant #line:hub2_pell_sodium_clear_009
 * [Return to the spine #line:hub2_pell_sodium_clear_010]
     Bag the salvage. Moving to the next bay. #speaker:k04 #line:hub2_pell_sodium_clear_011
+    ~ comply(1)
     Keep your boots dry on the magnetic grates, Unit. Ferrofluid climbs seams fast. #speaker:merchant #line:hub2_pell_sodium_clear_012
 - -> DONE
 
@@ -340,14 +383,17 @@ Strange reading in the power bus, though: the overhead tracking flood-arrays ins
 * [Calibrate for Ferrofluid Forge #line:hub2_marguerite_sodium_clear_004]
     Tighten the glare shutter for magnetic coil flashes in the Forge. #speaker:k04 #line:hub2_marguerite_sodium_clear_005
     ~ bump(trust_gaffer, 1)
+    ~ comply(3)
     ~ learn(1)
     Shutter tuned. Magnetic arcs flare ultraviolet before discharge—keep your chin tucked if a coil hums. #speaker:gaffer #line:hub2_marguerite_sodium_clear_006
 * [Question the ceiling power draw #line:hub2_marguerite_sodium_clear_007]
     Why wire high-output optical arrays over solid rock partitions? #speaker:k04 #line:hub2_marguerite_sodium_clear_008
+    ~ resist(4)
     ~ learn(2)
     Only reason to rig flood cones above dead rock is if the rock is painted hollow framing hiding observation walkways. #speaker:gaffer #line:hub2_marguerite_sodium_clear_009
 * [Clear the rigging cart #line:hub2_marguerite_sodium_clear_010]
     Optics hold. Moving out. #speaker:k04 #line:hub2_marguerite_sodium_clear_011
+    ~ comply(1)
     Keep off the center flood lines, K-04. Perimeter shadows are cooler and harder to track. #speaker:gaffer #line:hub2_marguerite_sodium_clear_012
 - -> DONE
 
@@ -358,15 +404,18 @@ Loss Prevention purged personal weather canopies from Sector Zero ledgers—not 
 * [Archive the ordinance #line:hub2_philippa_sodium_clear_004]
     ~ challenged_telemetry = true
     ~ bump(trust_supervisor, 2)
+    ~ resist(5)
     ~ learn(3)
     Log Ordinance One Hundred Fourteen under active containment anomalies. #speaker:k04 #line:hub2_philippa_sodium_clear_005
     Stamped and sealed in my private ledger. Routing Ferrofluid Forge coordinates to your visor buffer now. #speaker:supervisor #line:hub2_philippa_sodium_clear_006
 * [Ask about gait-lock arrays #line:hub2_philippa_sodium_clear_007]
     How does overhead optical lock read my chassis beneath mist? #speaker:k04 #line:hub2_philippa_sodium_clear_008
+    ~ resist(2)
     ~ learn(2)
     Continuous drizzle keeps thermal contrast uniform against wet concrete. Every drop of rain is a calibration medium. #speaker:supervisor #line:hub2_philippa_sodium_clear_009
 * [Proceed to Ferrofluid Forge #line:hub2_philippa_sodium_clear_010]
     Ordinance noted. Deploying to the Forge. #speaker:k04 #line:hub2_philippa_sodium_clear_011
+    ~ comply(3)
     Watch the magnetic surge channels in Ferrofluid Forge, Unit. Copper-Oxide Prime pulls loose metal straight toward the sump. #speaker:supervisor #line:hub2_philippa_sodium_clear_012
 - -> DONE
 
@@ -377,15 +426,18 @@ Here is what should bother you, K-04: the heavy armor slabs sheared off Copper-O
 * [Inspect the armor alloy #line:hub2_odalys_ferrofluid_clear_004]
     Verify the metallurgy against my left forearm brace. #speaker:k04 #line:hub2_odalys_ferrofluid_clear_005
     ~ bump(trust_proptable, 1)
+    ~ resist(4)
     ~ learn(2)
     Identical pour lot and rivet spacing. Someone is melting down decommissioned enforcement frames to plate the Forge constructs. #speaker:proptable #line:hub2_odalys_ferrofluid_clear_006
 * [Check repair tolerances #line:hub2_odalys_ferrofluid_clear_007]
     Flush the magnetic grit from my ankle joints before Amber Dew. #speaker:k04 #line:hub2_odalys_ferrofluid_clear_008
     ~ bump(trust_proptable, 1)
+    ~ comply(3)
     ~ learn(1)
     Joints flushed and oiled. Your traction seals will hold through the viscous amber resin ahead. #speaker:proptable #line:hub2_odalys_ferrofluid_clear_009
 * [Clear the anvil #line:hub2_odalys_ferrofluid_clear_010]
     Plating holds. Returning to the nave. #speaker:k04 #line:hub2_odalys_ferrofluid_clear_011
+    ~ comply(1)
     Count your rivets after every surge, Unit. Iron remembers what ledgers erase. #speaker:proptable #line:hub2_odalys_ferrofluid_clear_012
 - -> DONE
 
@@ -396,15 +448,18 @@ Listen to the sub-bass floor: twenty-eight hertz, pulsed at eleven percent caden
 * [Isolate the 28 Hz carrier #line:hub2_teddy_ferrofluid_clear_004]
     Lock that twenty-eight-hertz waveform into the local diagnostic tape. #speaker:k04 #line:hub2_teddy_ferrofluid_clear_005
     ~ bump(trust_dubbing, 1)
+    ~ resist(4)
     ~ learn(2)
     Locked off-network. Whatever drives the Forge coils is wired to the same central plenum humming forty metres below us. #speaker:dubbing #line:hub2_teddy_ferrofluid_clear_006
 * [Test target calibration #line:hub2_teddy_ferrofluid_clear_007]
     Run a proving-bay pulse check on my acoustic polearm. #speaker:k04 #line:hub2_teddy_ferrofluid_clear_008
     ~ bump(trust_dubbing, 1)
+    ~ comply(3)
     ~ learn(1)
     Resonance crisp and tight. Amber Dew's thick mist dampens sound, so lean on your close-range shock cone. #speaker:dubbing #line:hub2_teddy_ferrofluid_clear_009
 * [Step off the console #line:hub2_teddy_ferrofluid_clear_010]
     Signal logged. Moving on. #speaker:k04 #line:hub2_teddy_ferrofluid_clear_011
+    ~ comply(1)
     Keep one boot quiet in Amber Dew, K-04. The wall mics down there listen for cadence, not volume. #speaker:dubbing #line:hub2_teddy_ferrofluid_clear_012
 - -> DONE
 
@@ -412,17 +467,26 @@ Listen to the sub-bass floor: twenty-eight hertz, pulsed at eleven percent caden
 Philippa Marrow taps her iron stamp twice against the desk corner before sliding a pre-printed Amber Dew work order under the glass. #speaker:stage #sfx:stamp #line:hub2_philippa_ferrofluid_clear_001
 Two of three Sector Two wings cleared, Unit K-04. Ferrofluid Forge telemetry is green on the central spine. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_002
 Before you drop into Amber Dew, look at the repair manifest Retention pushed down the wire this morning: it was pre-dated four hours ahead of your victory. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_003
+{
+- friction >= 15:
+    Your friction score already tripped Continuity's amber warning diode, K-04. Keep your visor clean of audit tags. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_013
+- compliance >= 15:
+    Your compliance index sits high enough that Loss Prevention expects an unquestioned sign-off on Amber Dew. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_014
+}
 * [Log the pre-dated manifest #line:hub2_philippa_ferrofluid_clear_004]
     Stamp the time discrepancy and archive it with the Ordinance file. #speaker:k04 #line:hub2_philippa_ferrofluid_clear_005
     ~ bump(trust_supervisor, 2)
+    ~ resist(5)
     ~ learn(3)
     Logged in permanent ink. Clearing Amber Dew opens the Foundry capstone—and proves whether those manifests predict or schedule you. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_006
 * [Request Amber Dew briefing #line:hub2_philippa_ferrofluid_clear_007]
     What hazards wait inside Amber Dew? #speaker:k04 #line:hub2_philippa_ferrofluid_clear_008
+    ~ comply(3)
     ~ learn(1)
     Dense amber condensation, Amber Manifold's slag fissures, and thermal resonance shields around the upper condenser nodes. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_009
 * [Deploy to Amber Dew #line:hub2_philippa_ferrofluid_clear_010]
     One zone left. Routing to Amber Dew. #speaker:k04 #line:hub2_philippa_ferrofluid_clear_011
+    ~ comply(2)
     Clear Amber Dew and report to Ludo Fennimore at the east gate for Outpost III lift clearance. #speaker:supervisor #line:hub2_philippa_ferrofluid_clear_012
 - -> DONE
 
@@ -433,14 +497,17 @@ If Ludo opens the lower shaft to Outpost III—Optic Sanctuary—expect raw ultr
 * [Apply polarized visor shield #line:hub2_marguerite_amber_clear_004]
     Coat the lens for high-contrast ultraviolet galleries in Sector Three. #speaker:k04 #line:hub2_marguerite_amber_clear_005
     ~ bump(trust_gaffer, 2)
+    ~ comply(3)
     ~ learn(2)
     Filter cured. Beyond Optic Sanctuary, nobody pretends the ceiling lamps are for maintenance anymore. #speaker:gaffer #line:hub2_marguerite_amber_clear_006
 * [Ask about Sector Three optics #line:hub2_marguerite_amber_clear_007]
     Why tune an entire sanctuary around polarized visor wavelengths? #speaker:k04 #line:hub2_marguerite_amber_clear_008
+    ~ resist(4)
     ~ learn(2)
     Because Optic Sanctuary is an observation gallery, K-04. Every reflection down there is aimed at measuring how fast you turn. #speaker:gaffer #line:hub2_marguerite_amber_clear_009
 * [Head to the east gate #line:hub2_marguerite_amber_clear_010]
     Seals verified. Moving to Fennimore's gate. #speaker:k04 #line:hub2_marguerite_amber_clear_011
+    ~ comply(1)
     Keep your eyes level when you step off the lift, Unit. And watch the corridor dimensions in Sector Three. #speaker:gaffer #line:hub2_marguerite_amber_clear_012
 - -> DONE
 
@@ -448,16 +515,25 @@ If Ludo opens the lower shaft to Outpost III—Optic Sanctuary—expect raw ultr
 Three emerald clearance lamps lock steady above the eastern furnace bulkhead as Ludo Fennimore checks a brass diagnostic counter against the lift frame. #speaker:stage #sfx:clank #line:hub2_ludo_all_zones_clear_001
 Sodium Lightbox, Ferrofluid Forge, Amber Dew—and Cobalt Leviathan neutralized across the foundry grid, Unit K-04. #speaker:gate #line:hub2_ludo_all_zones_clear_002
 Funny detail on the shaft altimeter, though: after dropping two full sectors, my barometric needle shows the exact same manifold pressure as Outpost-04. #speaker:gate #line:hub2_ludo_all_zones_clear_003
+{
+- friction >= 20:
+    With your friction trace running hot, Continuity will route extra optic sweeps in Sector Three. Keep to the unlit struts. #speaker:gate #line:hub2_ludo_all_zones_clear_013
+- compliance >= 20:
+    Your compliance ledger cleared automated review without a single flag. Optic Sanctuary has full floodlighting queued. #speaker:gate #line:hub2_ludo_all_zones_clear_014
+}
 * [Accept Outpost III transit manifest #line:hub2_ludo_all_zones_clear_004]
     Log the pressure reading and arm the shaft to Optic Sanctuary. #speaker:k04 #line:hub2_ludo_all_zones_clear_005
+    ~ comply(4)
     ~ learn(2)
     Lift pins retracted. Outpost III — Optic Sanctuary — is cleared for arrival, K-04. #speaker:gate #line:hub2_ludo_all_zones_clear_006
 * [Question the flat barometric reading #line:hub2_ludo_all_zones_clear_007]
     Why does barometric pressure stay flat across two vertical sectors? #speaker:k04 #line:hub2_ludo_all_zones_clear_008
+    ~ resist(5)
     ~ learn(3)
     Either the freight cage circulates laterally between modular bays, or the altimeter dial was never wired to depth. #speaker:gate #line:hub2_ludo_all_zones_clear_009
 * [Step onto the furnace lift #line:hub2_ludo_all_zones_clear_010]
     All Foundry bays green. Dropping to Sector Three. #speaker:k04 #line:hub2_ludo_all_zones_clear_011
+    ~ comply(2)
     Hydraulic interlock clear. Outpost III awaits—watch the sight lines in the gallery, Unit. #speaker:gate #line:hub2_ludo_all_zones_clear_012
 - -> DONE
 

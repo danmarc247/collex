@@ -636,3 +636,41 @@ Unclassified hardware recovered. Absent from central Ward registry. #speaker:tel
 - I am tired of fighting inside a sealed box. #speaker:k04 #line:bark_k04_019
 }
 -> DONE
+
+// ---------------------------------------------------------------------------
+// SECTOR II (FOUNDRY & FERROFLUID) FIELD INTERCOM DISPATCHES
+// ---------------------------------------------------------------------------
+=== intercom_sector2_sodium
+{shuffle:
+- Intercom relay SN-04: Sodium Lightbox pressure vents cycling on automated schedule. Keep off the molten grates. #speaker:intercom #line:intercom_sector2_sodium_001
+- Overhead flood-arrays at maximum sodium wattage—Monolith Arbiter holds the east crucible threshold. #speaker:intercom #line:intercom_sector2_sodium_002
+- Thermal warning on channel two. Use heat-sink pylons before suit temperature crosses critical threshold. #speaker:intercom #line:intercom_sector2_sodium_003
+- Open carrier leak from Lightbox rafters—why are the high-output emitters aimed straight at empty fiberglass walls. #speaker:intercom #line:intercom_sector2_sodium_004
+}
+-> DONE
+
+=== intercom_sector2_ferrofluid
+{shuffle:
+- Intercom relay FF-05: Ferrofluid Forge magnetic surge tides rising along the lower sumps. Watch boot traction. #speaker:intercom #line:intercom_sector2_ferrofluid_001
+- Twenty-eight-hertz coil resonance peaking across Bay Five. Copper-Oxide Prime draws loose alloy straight inward. #speaker:intercom #line:intercom_sector2_ferrofluid_002
+- Ferrofluid Hound packs staging along the flooded catwalks. Break magnetic lock before the tide crests. #speaker:intercom #line:intercom_sector2_ferrofluid_003
+- Carrier bleed on the Forge trunk—every armor plate sheared off Copper-Oxide Prime carries K-series pour stamps. #speaker:intercom #line:intercom_sector2_ferrofluid_004
+}
+-> DONE
+
+=== intercom_sector2_amber
+{shuffle:
+- Intercom relay AD-06: Amber Dew condensate viscosity rising across floor plates. Expect heavy drag on evasive rolls. #speaker:intercom #line:intercom_sector2_amber_001
+- Thermal-magnetic resonance spiking through the upper condenser manifolds. Hold near amber baffle pylons to bleed heat. #speaker:intercom #line:intercom_sector2_amber_002
+- Acoustic sensors inside Amber Dew track bootstep cadence through the fog. Watch Amber Manifold along the high grate. #speaker:intercom #line:intercom_sector2_amber_003
+- Unindexed relay whisper—all three Foundry wings pipe condensate back into the exact same central tank. #speaker:intercom #line:intercom_sector2_amber_004
+}
+-> DONE
+
+=== intercom_sector2_leviathan
+{shuffle:
+- Priority Foundry alert: Cobalt Leviathan unlatched on the upper crucible rail. Expect twin phase-shift barriers at sixty-six and thirty-three percent integrity. #speaker:intercom #line:intercom_sector2_leviathan_001
+- Magnetic vortex and sodium beam emitters spinning up across the capstone floor. Clear the arc sweep cones. #speaker:intercom #line:intercom_sector2_leviathan_002
+- Retention telemetry locked onto the Cobalt Leviathan arena—do not stall inside the rail barrage lanes. #speaker:intercom #line:intercom_sector2_leviathan_003
+}
+-> DONE

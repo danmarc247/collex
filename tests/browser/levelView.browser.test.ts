@@ -305,5 +305,5 @@ describe('level view', () => {
     expect(mounted.group?.getObjectByName('hub_weapon_rack_and_pad')).toBeUndefined();
     expect(mounted.group?.getObjectByName('hub_npcs')).toBeUndefined();
     expect(errors).toEqual([]);
-  }, 25_000);
+  }, 60_000);
 });

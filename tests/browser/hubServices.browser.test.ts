@@ -1,0 +1,291 @@
+import * as THREE from 'three/webgpu';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import type { StoreApi } from 'zustand/vanilla';
+import {
+  createTerminalHologramMaterial,
+  MAX_HOLOGRAM_EMISSIVE,
+} from '../../src/engine/materials/terminalHologram';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { formatSpeakerDisplayName } from '../../src/game/hud/conversation';
+import { createHubInteractionRouter } from '../../src/game/hud/hubInteractionRouter';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { createFoundryHubLandmarksRig } from '../../src/game/view/level/hubLandmarks';
+import { createStations } from '../../src/game/view/level/stations/stationsView';
+import type { Command } from '../../src/sim/actions';
+import { createSim, destroySim } from '../../src/sim/create';
+import { buildLevel } from '../../src/sim/level';
+import type { StationKind } from '../../src/sim/level/schema';
+
+const raf = () => new Promise<number>((r) => requestAnimationFrame(r));
+
+let canvas: HTMLCanvasElement;
+let renderer: THREE.WebGPURenderer;
+let scene: THREE.Scene;
+let camera: THREE.PerspectiveCamera;
+const errors: string[] = [];
+const onError = (e: ErrorEvent) => errors.push(String(e.message));
+
+beforeAll(async () => {
+  window.addEventListener('error', onError);
+  canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 180;
+  document.body.appendChild(canvas);
+  renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.2, 140);
+  camera.position.set(16, 18, 22);
+  camera.lookAt(16, 0, 15);
+  scene.add(new THREE.HemisphereLight(0xffcc88, 0x101318, 1.3));
+});
+
+afterAll(() => {
+  window.removeEventListener('error', onError);
+  renderer.dispose();
+  canvas.remove();
+});
+
+describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Station HUD (WebGL 2)', () => {
+  test('TSL terminalHologram, Outpost II stationsView holograms, and Foundry 3-zone diorama render cleanly', async () => {
+    expect(MAX_HOLOGRAM_EMISSIVE).toBe(3.2);
+    const holo = createTerminalHologramMaterial({ accentHex: 0xffb347, secondaryHex: 0x18e0d0 });
+    holo.update(1.5, 1.1);
+
+    const hubLevel = buildLevel('hub', 7, 1);
+    const baseMat = new THREE.MeshStandardNodeMaterial({ color: 0x22262e, roughness: 0.7, metalness: 0.4 });
+    const stationsPart = createStations(hubLevel, baseMat);
+    await stationsPart.ready;
+    expect(stationsPart.mesh).not.toBeNull();
+    if (stationsPart.mesh) {
+      scene.add(stationsPart.mesh);
+      const holoGroup = stationsPart.mesh.getObjectByName('hub2-station-holo-merchant-0');
+      expect(holoGroup).toBeDefined();
+    }
+
+    const diorama = createFoundryHubLandmarksRig(scene);
+    diorama.syncDiorama(2, false, 1 / 60);
+
+    stationsPart.update(1.5);
+    await raf();
+    renderer.render(scene, camera);
+    expect(renderer.info.render.triangles).toBeGreaterThan(0);
+
+    diorama.dispose();
+    stationsPart.dispose();
+    if (stationsPart.mesh) scene.remove(stationsPart.mesh);
+    baseMat.dispose();
+    holo.dispose();
+    expect(errors).toEqual([]);
+  }, 45_000);
+
+  describe('Outpost II HUD Station Modals', () => {
+    let host: HTMLElement;
+    let store: StoreApi<HudState>;
+    let commands: Command[];
+    let hud: Hud;
+
+    beforeEach(() => {
+      host = document.createElement('div');
+      document.body.append(host);
+      commands = [];
+      const intents: HudIntents = {
+        command: (c) => commands.push(c),
+        flow: () => {},
+        openStation: () => {},
+        toggleInventory: () => {},
+        settings: () => {},
+        uiSound: () => {},
+      };
+      store = createHudStore();
+      hud = createHud(host, store, intents);
+    });
+
+    afterEach(() => {
+      hud.dispose();
+      host.remove();
+    });
+
+    const baseOutpost2State = (): Partial<HudState> => ({
+      flow: 'playing',
+      scene: 'hub',
+      depth: 1,
+      currencies: { scrip: 1000, tape: 40, redactions: 10 },
+      items: [
+        {
+          id: 401,
+          kind: 'chest',
+          base: 'kevlar_rig',
+          name: 'Foundry Plate',
+          tier: 2,
+          level: 8,
+          weaponClass: 'halberd',
+          stats: { armor: 10 },
+          affixes: [{ id: 'flat_armor', stat: 'armor', value: 4, paradox: false }],
+          effects: [],
+          sockets: null,
+          calibration: 0,
+          flavor: 'Stained in slag.',
+          value: 40,
+        },
+      ],
+      sector2: {
+        zoneId: 'hub_foundry',
+        thermalMeter: 0,
+        overheated: false,
+        heatShieldTier: 1,
+        heatShieldCharge: 12,
+        heatShieldMaxCharge: 20,
+        heatShieldRemainingTicks: 1800,
+        ferrofluidSurgePhase: 'ebb',
+        ferrofluidSurgeLevel: 0.15,
+        resonanceIntensity: 0,
+        speedMultiplier: 1,
+        inLandmarkShield: false,
+        landmarkShieldPct: 0,
+      },
+      outpost2: {
+        hubId: 'hub_foundry',
+        unlocked: true,
+        restockTier: 2,
+        restockCostScrip: 260,
+        repairCostScrip: 18,
+        standingPoints: 180,
+        standingTier: 2,
+        maxCalibrationPip: 7,
+        restockCycle: 1,
+        unlockedRecipes: ['foundry_smelt_gear', 'foundry_scrip_to_tape', 'foundry_smelt_reforge'],
+        unlockedConsumableIds: ['sodium_coolant_vial', 'ferro_traction_cleats'],
+        consumableInventory: { sodium_coolant_vial: 1 },
+        zoneClearances: {
+          sodium_lightbox: 'cleared',
+          ferrofluid_forge: 'uncleared',
+          amber_dew: 'uncleared',
+        },
+        capstoneDefeated: false,
+      },
+    });
+
+    test('merchant modal triggers outpost2_upgrade_restock, outpost2_buy_consumable, and outpost2_repair', () => {
+      store.setState({ ...baseOutpost2State(), openStation: 'merchant' });
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-upgrade-restock]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-buy-ferro_traction_cleats]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-repair]')?.click();
+
+      expect(commands).toContainEqual({ type: 'outpost2_upgrade_restock' });
+      expect(commands).toContainEqual({ type: 'outpost2_buy_consumable', itemId: 'ferro_traction_cleats' });
+      expect(commands).toContainEqual({ type: 'outpost2_repair' });
+    });
+
+    test('gaffer modal triggers outpost2_calibrate_shield and supervisor telemetry displays Sector 2 clearances', () => {
+      store.setState({ ...baseOutpost2State(), openStation: 'gaffer' });
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-calibrate-shield-2]')?.click();
+      expect(commands).toContainEqual({ type: 'outpost2_calibrate_shield', tier: 2 });
+
+      store.setState({ openStation: 'supervisor' });
+      const logText = host.querySelector('[data-testid=telemetry-log]')?.textContent ?? '';
+      expect(logText).toContain('Sodium Lightbox');
+      expect(logText).toContain('CLEARED');
+      expect(logText).toContain('Cobalt Leviathan');
+    });
+
+    test('proptable modal triggers Foundry smelt-reforge crafting & restock; gate modal deploys Sector 2 zones', () => {
+      store.setState({ ...baseOutpost2State(), openStation: 'proptable' });
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-restock-btn]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-craft-scrip-to-tape]')?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-reforge-401]')?.click();
+
+      expect(commands).toContainEqual({ type: 'outpost_restock', hubId: 'hub_foundry' });
+      expect(commands).toContainEqual({
+        type: 'outpost_craft',
+        hubId: 'hub_foundry',
+        recipeId: 'foundry_scrip_to_tape',
+      });
+      expect(commands).toContainEqual({
+        type: 'outpost_craft',
+        hubId: 'hub_foundry',
+        recipeId: 'foundry_smelt_reforge',
+        itemId: 401,
+      });
+
+      store.setState({ openStation: 'gate' });
+      const ferroBtn = host.querySelector<HTMLButtonElement>('[data-testid=gate-zone-ferrofluid_forge]');
+      const amberBtn = host.querySelector<HTMLButtonElement>('[data-testid=gate-zone-amber_dew]');
+      expect(ferroBtn?.getAttribute('aria-disabled')).toBeNull();
+      expect(amberBtn?.getAttribute('aria-disabled')).toBe('true');
+      amberBtn?.click();
+      expect(commands).not.toContainEqual({ type: 'deploy_sector2_zone', zoneId: 'amber_dew' });
+      ferroBtn?.click();
+      host.querySelector<HTMLButtonElement>('[data-testid=gate-hub-projection_sanctuary]')?.click();
+
+      expect(commands).toContainEqual({ type: 'deploy_sector2_zone', zoneId: 'ferrofluid_forge' });
+      expect(commands).toContainEqual({ type: 'travel_hub', hubId: 'projection_sanctuary' });
+    });
+
+    test('createHubInteractionRouter at hubDepth 1 routes gaffer, proptable, and vending cleanly, and OUTPOST2 speaker vending is SUNIL ABERNATHY-KOWAL', () => {
+      expect(formatSpeakerDisplayName('vending', 1)).toBe('SUNIL ABERNATHY-KOWAL');
+
+      const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
+      try {
+        const openedStations: Array<{ station: StationKind; shortcut: boolean }> = [];
+        const greeted: Array<{ station: StationKind; knot?: string }> = [];
+        let stashOpened = 0;
+        let convActive = false;
+
+        const router = createHubInteractionRouter({
+          sim,
+          hud: {
+            toggleCalibrationBench: () => {},
+            updateCalibrationBench: () => {},
+            setOutpostPanelCallbacks: () => {},
+            capturesInput: () => false,
+            toggleStash: (open) => {
+              if (open) stashOpened++;
+            },
+            updateStash: () => {},
+          },
+          openStationPanel: (station, shortcut) => {
+            openedStations.push({ station, shortcut });
+          },
+          seenBeatIds: new Set(['hub2_gaffer_arrival']),
+          greetOperator: (station, inkKnot) => {
+            greeted.push({ station, knot: inkKnot });
+            if (station === 'vending') convActive = true;
+          },
+          hasActiveConversation: () => convActive,
+        });
+
+        // gaffer -> stationPanel('gaffer') (shield_calibration), NOT Outpost-04 calibrationBench
+        router.openHubStation('gaffer', false);
+        expect(openedStations).toContainEqual({ station: 'gaffer', shortcut: false });
+
+        // proptable -> stationPanel('proptable') (foundry_forge)
+        router.openHubStation('proptable', false);
+        expect(openedStations).toContainEqual({ station: 'proptable', shortcut: false });
+
+        // vending -> greets Sunil ('greet_foundry_vending') first, then opens stashPanel when conversation ends
+        router.openHubStation('vending', false);
+        expect(greeted).toContainEqual({ station: 'vending', knot: 'greet_foundry_vending' });
+        expect(stashOpened).toBe(0);
+        router.syncConversationHandoff({ lines: [] });
+        convActive = false;
+        router.syncConversationHandoff(null);
+        expect(stashOpened).toBe(1);
+      } finally {
+        destroySim(sim);
+      }
+    });
+
+    test('depth 2 (outpost2: null) does NOT render Outpost II Foundry sections in merchant, stockvendor, or proptable', () => {
+      store.setState({ ...baseOutpost2State(), depth: 2, outpost2: null, openStation: 'merchant' });
+      expect(host.querySelector('[data-testid=outpost2-merchant-services]')).toBeNull();
+      expect(host.querySelector('[data-testid=outpost2-repair-row]')).toBeNull();
+
+      store.setState({ openStation: 'gaffer' });
+      expect(host.querySelector('[data-testid=outpost2-heat-shield-section]')).toBeNull();
+
+      store.setState({ openStation: 'proptable' });
+      expect(host.querySelector('[data-testid=outpost2-foundry-craft]')).toBeNull();
+    });
+  });
+});

@@ -147,6 +147,10 @@ export const LevelSchema = z.object({
   start: Point,
   /** Where the sector ends (an 'exit' station stands here). Hub and reference: equal to start. */
   exit: Point,
+  /** Optional tileset override stamped on Sector 2+ zone deployments. */
+  tilesetId: z.string().optional(),
+  /** Optional campaign zone id stamped on zone deployments. */
+  zoneId: z.string().optional(),
 });
 export type Level = z.infer<typeof LevelSchema>;
 

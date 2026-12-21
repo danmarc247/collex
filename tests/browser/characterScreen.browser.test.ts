@@ -59,11 +59,6 @@ function setup(patch: Partial<HudState> = {}, reducedMotion = true): void {
   });
 }
 
-function openCharacter(): void {
-  hud.toggleInventory(true);
-  q<HTMLButtonElement>('[data-key="inv:tab:character"]').click();
-}
-
 beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
@@ -84,47 +79,18 @@ afterEach(() => {
   host.remove();
 });
 
-describe('Character screen', () => {
-  test('Open on GEAR: the first open selects GEAR and shows the bag', () => {
-    setup({ items: [makeItem(9)] });
-    hud.toggleInventory(true);
-    expect(q('[data-key="inv:tab:gear"]').getAttribute('aria-selected')).toBe('true');
-    expect(shown('.bag')).toBe(true);
-    expect(shown('[data-testid=character-screen]')).toBe(false);
-  });
-
-  test('Switch to CHARACTER: radar, waterfall, XP ring, avatar and six cards are visible, bag hidden', () => {
-    setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
-    openCharacter();
-    for (const id of ['cs-radar', 'cs-waterfall', 'cs-xp', 'cs-avatar']) {
-      expect(shown(`[data-testid=character-screen] [data-testid=${id}]`)).toBe(true);
-    }
-    expect(host.querySelectorAll('[data-testid=character-screen] .cs-card').length).toBe(6);
-    expect(shown('.bag')).toBe(false);
-  });
-
-  test('Keyboard: ArrowRight on GEAR selects and focuses CHARACTER', () => {
-    setup();
-    hud.toggleInventory(true);
-    const gear = q<HTMLButtonElement>('[data-key="inv:tab:gear"]');
-    gear.focus();
-    gear.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    const ch = q<HTMLButtonElement>('[data-key="inv:tab:character"]');
-    expect(ch.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(ch);
-  });
-
-  test('Switching tabs keeps the panel size', () => {
+describe('Unified Character & Gear screen', () => {
+  test('Opens on CHARACTER & GEAR unified 3-column sheet showing stats, paperdoll, and bag together', () => {
     setup({ items: [makeItem(9)], equipped: { ...noGear(), weapon: makeItem(1) } });
     hud.toggleInventory(true);
-    const panel = q('[data-testid=inventory-panel]');
-    const a = panel.getBoundingClientRect();
-    q<HTMLButtonElement>('[data-key="inv:tab:character"]').click();
-    const b = panel.getBoundingClientRect();
-    expect([b.width, b.height]).toEqual([a.width, a.height]);
+    expect(q('[data-key="inv:tab:character-gear"]').getAttribute('aria-selected')).toBe('true');
+    expect(shown('[data-testid=unified-character-sheet]')).toBe(true);
+    expect(shown('[data-testid=inv-col-character]')).toBe(true);
+    expect(shown('[data-testid=inv-col-paperdoll]')).toBe(true);
+    expect(shown('.bag')).toBe(true);
   });
 
-  test('Worked example: waterfall reads 20.0, +4.0, +19.2, +10.8, +10.8 and 64.8', () => {
+  test('Worked example: expected hit updates with equipped weapon + affixes', () => {
     const w = makeItem(1, {
       affixes: [
         { id: 'flat_damage', stat: 'damage', value: 4, paradox: false },
@@ -134,15 +100,11 @@ describe('Character screen', () => {
       ],
     });
     setup({ equipped: { ...noGear(), weapon: w } });
-    openCharacter();
-    const vals = Array.from(host.querySelectorAll('[data-testid=character-screen] .cs-wf-val')).map(
-      (n) => n.textContent,
-    );
-    expect(vals).toEqual(['20.0', '+4.0', '+19.2', '+10.8', '+10.8', '64.8']);
-    expect(q('[data-testid=character-screen] [data-fig=hit]').textContent).toBe('64.8');
+    hud.toggleInventory(true);
+    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('64.8');
   });
 
-  test('Slot cards: tier is shape, pips and name, and the range bar marks the roll', () => {
+  test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {
     const chest = makeItem(2, {
       kind: 'chest',
       weaponClass: null,
@@ -151,25 +113,20 @@ describe('Character screen', () => {
       affixes: [{ id: 'retention', stat: 'retention', value: 35, paradox: false }],
     });
     setup({ equipped: { ...noGear(), chest } });
-    openCharacter();
-    const card = q('[data-testid=cs-card-chest]');
-    expect(card.querySelector('svg.tier-shape')).toBeTruthy();
-    expect(card.querySelector('.cs-tier-pips')?.textContent).toBe('●●●●○○');
-    expect(card.querySelector('.cs-tier-name')?.textContent).toContain(TIER_NAMES[4].toUpperCase());
-    const bar = card.querySelector<HTMLElement>('.cs-range');
-    expect(bar?.dataset.t).toBe('0.500');
-    expect(bar?.querySelector('.cs-range-min')?.textContent).toBe('20');
-    expect(bar?.querySelector('.cs-range-max')?.textContent).toBe('50');
-    expect(q('[data-testid=cs-card-boots]').textContent).toContain('EMPTY');
+    hud.toggleInventory(true);
+    const chestSlot = q('.doll [data-slot=chest]');
+    expect(chestSlot.getAttribute('data-tier')).toBe('4');
+    expect(chestSlot.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
+    expect(chestSlot.getAttribute('aria-label')).toContain(TIER_NAMES[4]);
+    expect(q('.doll [data-slot=boots]').classList.contains('cell-empty')).toBe(true);
   });
 
-  test('XP ring: level 3 with 78 of 149 reads LV 03, 78 / 149 and 52 %', () => {
+  test('Level & XP progress: level 3 with 78 of 149 reads UNIT LV 3, 78 / 149 XP and 52%', () => {
     setup({ character: { level: 3, xp: 78, xpNext: 149, weaponClass: 'baton', hasWeapon: false } });
-    openCharacter();
-    const ring = q('[data-testid=character-screen] [data-testid=cs-xp]');
-    expect(ring.textContent).toContain('LV 03');
-    expect(ring.textContent).toContain('78 / 149');
-    expect(ring.textContent).toContain('52 %');
+    hud.toggleInventory(true);
+    expect(q('[data-testid=ucs-level]').textContent).toBe('UNIT LV 3');
+    expect(q('[data-testid=ucs-xp-text]').textContent).toBe('78 / 149 XP');
+    expect(q('[data-testid=ucs-xp-bar]').getAttribute('aria-valuenow')).toBe('52');
   });
 
   test('Weapon swap on hover: ▲ +6 Damage and ▲ +10 Crit chance %, nothing else; leaving clears it', () => {
@@ -202,46 +159,38 @@ describe('Character screen', () => {
     expect(commands).toEqual([]);
   });
 
-  test('Slot pose: focusing the weapon card moves to strike and marks the weapon bone', () => {
+  test('Slot pose: focusing an equipped slot updates avatar pose and marks weapon bone', () => {
     setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
-    openCharacter();
-    q<HTMLButtonElement>('[data-testid=cs-card-weapon]').focus();
-    const av = q('[data-testid=character-screen] [data-testid=cs-avatar]');
+    hud.toggleInventory(true);
+    q<HTMLButtonElement>('.doll [data-slot=weapon]').focus();
+    const av = q('.inv-viz [data-testid=cs-avatar]');
     expect(av.dataset.pose).toBe('strike');
     expect(av.querySelector('[data-bone=weapon]')?.classList.contains('marked')).toBe(true);
     expect(av.querySelector('[data-bone=weapon]')?.classList.contains('eq')).toBe(true);
   });
 
-  test('Loop stops when closed; reduced motion shows new values at once', async () => {
+  test('Reduced motion updates expected hit immediately without animation lag', () => {
     const w = makeItem(1, { stats: { damage: 20 }, affixes: [] });
-    setup({ equipped: { ...noGear(), weapon: w } }, false);
-    openCharacter();
-    const panel = q('[data-testid=inventory-panel]');
-    store.setState({
-      equipped: { ...noGear(), weapon: makeItem(5, { stats: { damage: 40 }, affixes: [] }) },
-    });
-    expect(panel.dataset.csAnim).toBe('1');
-    hud.toggleInventory(false);
-    expect(panel.dataset.csAnim).toBe('0');
-
-    setup({}, true);
-    openCharacter();
+    setup({ equipped: { ...noGear(), weapon: w } }, true);
+    hud.toggleInventory(true);
+    const before = Number.parseFloat(q('[data-testid=ucs-stat-hit]').textContent ?? '0');
+    expect(before).toBeGreaterThan(20);
     store.setState({
       equipped: { ...noGear(), weapon: makeItem(6, { stats: { damage: 60 }, affixes: [] }) },
     });
-    expect(panel.dataset.csAnim).toBe('0');
-    expect(q('[data-testid=character-screen] [data-fig=hit]').textContent).not.toBe('');
+    const after = Number.parseFloat(q('[data-testid=ucs-stat-hit]').textContent ?? '0');
+    expect(after).toBeGreaterThan(before + 30);
   });
 
-  test('Small viewport text sizes: no horizontal overflow at text size 0.85 and 1.3', () => {
+  test('Small viewport text sizes: core stat tiles stay within panel width at text size 0.85 and 1.3', () => {
     for (const textScale of [0.85, 1.3]) {
       setup({
         settings: { ...DEFAULT_SETTINGS, reducedMotion: true, textScale },
         equipped: { ...noGear(), weapon: makeItem(1) },
       });
-      openCharacter();
-      const pane = q('.inv-char');
-      expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+      hud.toggleInventory(true);
+      const panel = q('[data-testid=inventory-panel]');
+      expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
       hud.toggleInventory(false);
     }
   });

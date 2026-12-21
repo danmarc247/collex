@@ -8,6 +8,7 @@
  * Imports strictly from `three/webgpu` (zero bare `three` imports, zero WebGLRenderer).
  */
 import * as THREE from 'three/webgpu';
+import { ACT2_AFFIX_DEFS, type Act2AffixId, resolveAct2Affix } from '../../../sim/enemies/act2FoundryRoster';
 import {
   AFFIX_DEFS,
   type AffixId,
@@ -55,6 +56,29 @@ export const ELITE_AFFIX_RIM_COLORS: Readonly<Record<AffixId, number>> = {
   pack_commander: parseHex6(AFFIX_DEFS.pack_commander.rimColor),
   volatile_sump: parseHex6(AFFIX_DEFS.volatile_sump.rimColor),
 } as const;
+
+/**
+ * Distinct high-contrast emissive hex colors for every Sector 02 Act II affix,
+ * synchronized with `ACT2_AFFIX_DEFS[*].rimColor`.
+ */
+export const ACT2_AFFIX_RIM_COLORS: Readonly<Record<Act2AffixId, number>> = {
+  volatile: parseHex6(ACT2_AFFIX_DEFS.volatile.rimColor),
+  vampiric: parseHex6(ACT2_AFFIX_DEFS.vampiric.rimColor),
+  shielded: parseHex6(ACT2_AFFIX_DEFS.shielded.rimColor),
+  phased: parseHex6(ACT2_AFFIX_DEFS.phased.rimColor),
+  ferrofluid_surge: parseHex6(ACT2_AFFIX_DEFS.ferrofluid_surge.rimColor),
+  thermal_crucible: parseHex6(ACT2_AFFIX_DEFS.thermal_crucible.rimColor),
+} as const;
+
+/** Resolves an Act II affix id/name/alias to its rim color hex, or `null` when unknown. */
+export function resolveAct2AffixRimHex(affixKey: string | null | undefined): number | null {
+  if (!affixKey) return null;
+  if (affixKey in ACT2_AFFIX_RIM_COLORS) {
+    return ACT2_AFFIX_RIM_COLORS[affixKey as Act2AffixId];
+  }
+  const resolved = resolveAct2Affix(affixKey);
+  return resolved ? ACT2_AFFIX_RIM_COLORS[resolved.id] : null;
+}
 
 export interface EnemyViewEntry {
   readonly id?: number;

@@ -86,7 +86,7 @@ export const GREETING_STATIONS: readonly StationKind[] = [
 /**
  * Outpost-04 (Act I / hubDepth 0) default greeting knot overrides so Dr. Maren Solis
  * and Vesper Kroll route to their Act I greeting knots (`greet_solis`, `greet_kroll`)
- * while preserving `greet_gaffer` and `greet_supervisor` for Outpost II+ hubs.
+ * while preserving `greet_gaffer` and `greet_supervisor` for deeper hubs.
  */
 export const OUTPOST04_GREETING_KNOTS: Readonly<Partial<Record<StationKind, string>>> = Object.freeze({
   gaffer: 'greet_solis',
@@ -94,15 +94,36 @@ export const OUTPOST04_GREETING_KNOTS: Readonly<Partial<Record<StationKind, stri
 });
 
 /**
- * Resolves the default greeting knot for `station`.
- * At Outpost-04 (`hubDepth <= 0`), returns `greet_solis` / `greet_kroll` for `gaffer` / `supervisor`;
- * at deeper hubs (Outpost II+), preserves `greet_<station>`.
+ * Outpost II (`hub_foundry`, `hubDepth === 1`) station greeting knots for the Foundry cast:
+ * Pell Hargreave (`merchant`), Marguerite Okonkwo-Bell (`gaffer`), Philippa Marrow (`supervisor`),
+ * Sunil Abernathy-Kowal (`vending`), Odalys Frame (`proptable`), Teddy Vasquez-Moll (`dubbing`),
+ * and Ludo Fennimore (`gate`).
+ */
+export const OUTPOST02_GREETING_KNOTS: Readonly<Record<StationKind, string | null>> = Object.freeze({
+  merchant: 'greet_foundry_merchant',
+  gaffer: 'greet_foundry_gaffer',
+  supervisor: 'greet_foundry_supervisor',
+  vending: 'greet_foundry_vending',
+  proptable: 'greet_foundry_proptable',
+  dubbing: 'greet_foundry_dubbing',
+  gate: 'greet_foundry_gate',
+  exit: null,
+});
+
+/**
+ * Resolves the default greeting knot for `station` at `hubDepth`:
+ * - Outpost-04 (`hubDepth <= 0`): `greet_solis` / `greet_kroll` for `gaffer` / `supervisor`, else `greet_<station>`.
+ * - Outpost II (`hubDepth === 1`): `greet_foundry_<station>`.
+ * - Outpost III+ (`hubDepth >= 2`): `greet_<station>`.
  */
 export function resolveGreetingKnot(station: StationKind, hubDepth = 0): string | null {
   if (!GREETING_STATIONS.includes(station)) return null;
   if (hubDepth <= 0) {
     const outpost04Knot = OUTPOST04_GREETING_KNOTS[station];
     if (outpost04Knot) return outpost04Knot;
+  }
+  if (hubDepth === 1) {
+    return OUTPOST02_GREETING_KNOTS[station] ?? `greet_foundry_${station}`;
   }
   return `greet_${station}`;
 }
@@ -156,6 +177,25 @@ export const SCENE_KNOTS: Record<string, string> = {
   reference: 'bark_scene_reference',
 };
 
+/** Act II field intercom dispatch keys (`story/telescreens.ink`). */
+export type Sector2IntercomTrigger =
+  'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew' | 'cobalt_leviathan';
+
+export const SECTOR2_INTERCOM_KNOTS: Readonly<Record<Sector2IntercomTrigger, string>> = Object.freeze({
+  sodium_lightbox: 'intercom_sector2_sodium',
+  ferrofluid_forge: 'intercom_sector2_ferrofluid',
+  amber_dew: 'intercom_sector2_amber',
+  cobalt_leviathan: 'intercom_sector2_leviathan',
+});
+
+export function resolveSector2IntercomKnot(trigger: string | null | undefined): string | null {
+  if (!trigger) return null;
+  if (Object.hasOwn(SECTOR2_INTERCOM_KNOTS, trigger)) {
+    return SECTOR2_INTERCOM_KNOTS[trigger as Sector2IntercomTrigger];
+  }
+  return null;
+}
+
 /** Every bark knot the director may visit. The tests check that each exists. */
 export const BARK_KNOTS = [
   'bark_wake',
@@ -181,4 +221,8 @@ export const BARK_KNOTS = [
   'bark_k04',
   'bark_scrap',
   'bark_collapse',
+  'intercom_sector2_sodium',
+  'intercom_sector2_ferrofluid',
+  'intercom_sector2_amber',
+  'intercom_sector2_leviathan',
 ] as const;

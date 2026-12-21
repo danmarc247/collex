@@ -4,7 +4,7 @@ import { createDialog, keepFocus } from '../dialog';
 import { clear, h, setHidden, setStyle, setText } from '../dom';
 import { itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
-import { STR } from '../strings';
+import { STR, stationTitle } from '../strings';
 import type { Ui } from '../ui';
 import { greetingFor, type StationCtx, type StationLocal } from './common';
 import { buildDubbing } from './dubbing';
@@ -25,6 +25,14 @@ const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> =
 };
 
 const DEFAULT_TALK_STATIONS = new Set<StationKind>(['merchant', 'gaffer', 'supervisor']);
+const ACT2_TALK_STATIONS = new Set<StationKind>([
+  'merchant',
+  'gaffer',
+  'supervisor',
+  'proptable',
+  'dubbing',
+  'gate',
+]);
 
 export interface StationPanelOptions {
   /** Optional callback invoked when the player clicks `[TALK]` in the station panel header. */
@@ -82,12 +90,22 @@ export function createStationPanel(
   let sig = '';
   let lastState: HudState | null = null;
   let lastKind: StationKind | null = null;
+  let lastDepth = -1;
 
   function signature(s: HudState, kind: StationKind): string {
     const stock = (e: { item: { id: number }; price: number }[]) =>
       e.map((x) => `${x.item.id}:${x.price}`).join(',');
+    const o2 = s.outpost2;
+    const s2 = s.sector2;
+    const o2Consumables = o2
+      ? Object.entries(o2.consumableInventory)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, v]) => `${k}:${v}`)
+          .join(',')
+      : '';
     return [
       kind,
+      s.depth,
       greetingFor(s, kind),
       s.currencies.scrip,
       s.currencies.tape,
@@ -103,6 +121,13 @@ export function createStationPanel(
         .join(','),
       `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}.${s.telemetry.bestDepth}`,
       `${local.frameId}.${local.gemId}.${local.dubId}`,
+      o2
+        ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${o2Consumables}`
+        : '',
+      o2
+        ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
+        : '',
+      s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
     ].join('|');
   }
 
@@ -133,19 +158,25 @@ export function createStationPanel(
     if (!show || kind === null) {
       dialog.setOpen(false);
       lastKind = null;
+      lastDepth = -1;
       sig = '';
       return;
     }
-    if (kind !== lastKind) {
+    if (kind !== lastKind || s.depth !== lastDepth) {
+      if (kind !== lastKind) {
+        local.frameId = local.gemId = local.dubId = null;
+      }
       lastKind = kind;
-      local.frameId = local.gemId = local.dubId = null;
-      setText(dialog.titleEl, STR.stationTitles[kind]);
+      lastDepth = s.depth;
+      setText(dialog.titleEl, stationTitle(kind, s.depth));
       dialog.el.dataset.station = kind;
+      dialog.el.dataset.hubDepth = String(s.depth);
       sig = '';
     }
     setText(greeting, greetingFor(s, kind));
     if (talkBtn) {
-      const talkAllowed = options.canTalk ? options.canTalk(kind, s) : DEFAULT_TALK_STATIONS.has(kind);
+      const defaultSet = s.depth === 1 ? ACT2_TALK_STATIONS : DEFAULT_TALK_STATIONS;
+      const talkAllowed = options.canTalk ? options.canTalk(kind, s) : defaultSet.has(kind);
       setHidden(talkBtn, !talkAllowed);
     }
     const next = signature(s, kind);

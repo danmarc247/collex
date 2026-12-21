@@ -15,6 +15,10 @@
  */
 import * as THREE from 'three/webgpu';
 import { type Flicker, flickerLevel } from '../../../engine/flicker';
+import {
+  createTerminalHologramMaterial,
+  type TerminalHologramMaterial,
+} from '../../../engine/materials/terminalHologram';
 import { hexToWorld } from '../../../sim/hex';
 
 const { abs, attribute, float, fract, mix, positionLocal, sin, smoothstep, step, uniform, uv, vec3, vec4 } =
@@ -824,5 +828,343 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
     syncDiorama,
     dispose,
     drawCallEstimate,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Outpost II (`hub_foundry`) 3-Zone Foundry Holographic Diorama & Conduits
+// ---------------------------------------------------------------------------
+
+export type Sector02DioramaZoneId = 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
+
+export interface Sector02DioramaZoneSpec {
+  readonly id: Sector02DioramaZoneId;
+  readonly label: string;
+  readonly bossName: string;
+  readonly accentColor: number;
+}
+
+export const SECTOR_02_ZONE_COUNT = 3;
+
+export const SECTOR_02_DIORAMA_ZONES: readonly Sector02DioramaZoneSpec[] = Object.freeze([
+  Object.freeze({
+    id: 'sodium_lightbox',
+    label: 'Sodium Lightbox',
+    bossName: 'MONOLITH ARBITER',
+    accentColor: 0xffb347,
+  }),
+  Object.freeze({
+    id: 'ferrofluid_forge',
+    label: 'Ferrofluid Forge',
+    bossName: 'COPPER-OXIDE PRIME',
+    accentColor: 0x18e0d0,
+  }),
+  Object.freeze({
+    id: 'amber_dew',
+    label: 'Amber Dew',
+    bossName: 'AMBER MANIFOLD',
+    accentColor: 0xff5a1f,
+  }),
+]);
+
+export interface FoundryHubLandmarksRig {
+  readonly group: THREE.Group;
+  readonly dioramaGroup: THREE.Group;
+  readonly dioramaPedestalMesh: THREE.Mesh;
+  readonly dioramaHologramMesh: THREE.Mesh;
+  readonly dioramaZoneNodesMesh: THREE.InstancedMesh;
+  readonly dioramaCapstoneCoreMesh: THREE.Mesh;
+  syncDiorama(zonesCleared: number, capstoneDefeated: boolean, dtS: number): void;
+  dispose(): void;
+}
+
+const FOUNDRY_ZONE_NODE_UNLIT = new THREE.Color(0x4a2a14);
+const FOUNDRY_CAPSTONE_THREAT = new THREE.Color(0xff5a1f);
+const FOUNDRY_CAPSTONE_CLEARED = new THREE.Color(0x18e0d0);
+
+const FOUNDRY_CONDUIT_TARGETS: ReadonlyArray<{ cellX: number; cellZ: number; color: number }> = [
+  { cellX: 8.5, cellZ: 3.5, color: 0xffb347 }, // merchant
+  { cellX: 24.5, cellZ: 3.5, color: 0x18e0d0 }, // vending / stash
+  { cellX: 40.5, cellZ: 3.5, color: 0x18e0d0 }, // supervisor
+  { cellX: 8.5, cellZ: 28.5, color: 0xff6a1f }, // gaffer / furnace calibrator
+  { cellX: 24.5, cellZ: 28.5, color: 0xc8922a }, // proptable / armor smith
+  { cellX: 40.5, cellZ: 28.5, color: 0xd1123f }, // dubbing / proving console
+  { cellX: 50.5, cellZ: 15.5, color: 0x18e0d0 }, // gate
+];
+
+/**
+ * Creates the Outpost II (`hub_foundry`) spatial diorama & wayfinding conduit strips
+ * displaying the 3 Sector II Foundry zones (`sodium_lightbox`, `ferrofluid_forge`, `amber_dew`)
+ * and `cobalt_leviathan` capstone status without disturbing Outpost-04 (`projection_sanctuary`).
+ */
+export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHubLandmarksRig {
+  const group = new THREE.Group();
+  group.name = 'outpost02_hub_landmarks';
+  if (parent) parent.add(group);
+
+  const geometries: THREE.BufferGeometry[] = [];
+  const materials: THREE.Material[] = [];
+  const holoDisposables: TerminalHologramMaterial[] = [];
+
+  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => {
+    geometries.push(geo);
+    return geo;
+  };
+  const trackMat = <T extends THREE.Material>(mat: T): T => {
+    materials.push(mat);
+    return mat;
+  };
+
+  const uTime = uniform(0);
+  const uCapstoneDefeated = uniform(0);
+
+  // Place diorama on open floor north of central spine (~6.2m from spawn at (6,15))
+  const dioramaWorld = cellToWorld(12.5, 13.0);
+  const spineWorld = cellToWorld(24.5, 15.5);
+
+  const mat4 = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const scratchColor = new THREE.Color();
+
+  // Floor conduit strips linking central spine to the 7 Outpost II stations
+  const conduitGeo = trackGeo(new THREE.BoxGeometry(1, 0.024, 0.22));
+  const conduitTotal = FOUNDRY_CONDUIT_TARGETS.length * 4;
+  const conduitColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal * 3), 3);
+  conduitGeo.setAttribute('aStripColor', conduitColorAttr);
+  const aStripColor = attribute('aStripColor', 'vec3');
+  const conduitPulse = sin(uv().x.mul(6.28318).sub(uTime.mul(2.8)))
+    .mul(0.15)
+    .add(0.85);
+  const conduitMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({
+      roughness: 0.62,
+      metalness: 0.42,
+    }),
+  );
+  conduitMat.name = 'hub2_conduit_strips_mat';
+  conduitMat.colorNode = vec4(aStripColor.mul(0.32), 1);
+  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(0.55);
+
+  const conduitsMesh = new THREE.InstancedMesh(conduitGeo, conduitMat, conduitTotal);
+  conduitsMesh.name = 'hub2_conduit_strips';
+  conduitsMesh.receiveShadow = true;
+
+  FOUNDRY_CONDUIT_TARGETS.forEach((target, idx) => {
+    const w = cellToWorld(target.cellX, target.cellZ);
+    const dx = w.x - spineWorld.x;
+    const dz = w.z - spineWorld.z;
+    const dist = Math.hypot(dx, dz);
+    const dirX = dist > 1e-4 ? dx / dist : 1;
+    const dirZ = dist > 1e-4 ? dz / dist : 0;
+    const yaw = Math.atan2(-dirZ, dirX);
+    quat.setFromAxisAngle(up, yaw);
+    scratchColor.setHex(target.color);
+    const startDist = 2.0;
+    const endDist = Math.max(startDist + 1.0, dist - 1.5);
+    const stepLen = (endDist - startDist) / 4;
+    const stripLen = Math.max(0.5, stepLen * 0.72);
+    for (let s = 0; s < 4; s++) {
+      const slot = idx * 4 + s;
+      const d = startDist + (s + 0.5) * stepLen;
+      pos.set(spineWorld.x + dirX * d, 0.022, spineWorld.z + dirZ * d);
+      scl.set(stripLen, 1, 1);
+      mat4.compose(pos, quat, scl);
+      conduitsMesh.setMatrixAt(slot, mat4);
+      conduitColorAttr.setXYZ(slot, scratchColor.r, scratchColor.g, scratchColor.b);
+    }
+  });
+  conduitsMesh.instanceMatrix.needsUpdate = true;
+  conduitsMesh.computeBoundingSphere();
+
+  // Central Foundry 3-Zone Holographic Diorama
+  const dioramaGroup = new THREE.Group();
+  dioramaGroup.name = 'hub2_foundry_diorama';
+  dioramaGroup.position.set(dioramaWorld.x, 0, dioramaWorld.z);
+
+  const pedestalGeo = trackGeo(new THREE.CylinderGeometry(0.88, 1.06, 0.64, 8));
+  const pedestalMat = trackMat(
+    new THREE.MeshStandardNodeMaterial({
+      color: 0x1a1510,
+      roughness: 0.6,
+      metalness: 0.55,
+    }),
+  );
+  pedestalMat.name = 'hub2_diorama_pedestal_mat';
+  const dioramaPedestalMesh = new THREE.Mesh(pedestalGeo, pedestalMat);
+  dioramaPedestalMesh.name = 'hub2_diorama_pedestal';
+  dioramaPedestalMesh.position.set(0, 0.32, 0);
+  dioramaPedestalMesh.receiveShadow = true;
+
+  const holoMat = createTerminalHologramMaterial({
+    accentHex: 0xffb347,
+    secondaryHex: 0x18e0d0,
+    baseOpacity: 0.78,
+    name: 'hub2_diorama_hologram_mat',
+  });
+  holoDisposables.push(holoMat);
+
+  const holoGeo = trackGeo(new THREE.CylinderGeometry(0.84, 0.84, 0.74, 18, 4, true));
+  const dioramaHologramMesh = new THREE.Mesh(holoGeo, holoMat.material);
+  dioramaHologramMesh.name = 'hub2_diorama_hologram';
+  dioramaHologramMesh.position.set(0, 1.14, 0);
+  dioramaHologramMesh.renderOrder = 3;
+
+  // 3 Sector 2 Zone Nodes (Sodium Lightbox, Ferrofluid Forge, Amber Dew)
+  const zoneNodeGeo = trackGeo(new THREE.OctahedronGeometry(0.12, 0));
+  const zoneActiveAttr = new THREE.InstancedBufferAttribute(
+    new Float32Array(SECTOR_02_ZONE_COUNT).fill(0.24),
+    1,
+  );
+  zoneActiveAttr.setUsage(THREE.DynamicDrawUsage);
+  const zoneColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(SECTOR_02_ZONE_COUNT * 3), 3);
+  zoneColorAttr.setUsage(THREE.DynamicDrawUsage);
+  zoneNodeGeo.setAttribute('aZoneActive', zoneActiveAttr);
+  zoneNodeGeo.setAttribute('aZoneColor', zoneColorAttr);
+
+  const aZoneActive = attribute('aZoneActive', 'float');
+  const aZoneColor = attribute('aZoneColor', 'vec3');
+  const zonePulse = sin(uTime.mul(3.2).add(uv().y.mul(6.28318)))
+    .mul(0.18)
+    .add(0.82);
+  const zoneNodeMat = trackMat(
+    new THREE.MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  zoneNodeMat.name = 'hub2_diorama_zone_nodes_mat';
+  zoneNodeMat.colorNode = vec4(
+    aZoneColor.mul(aZoneActive).mul(zonePulse).mul(1.2),
+    aZoneActive.clamp(0.22, 1),
+  );
+
+  const dioramaZoneNodesMesh = new THREE.InstancedMesh(zoneNodeGeo, zoneNodeMat, SECTOR_02_ZONE_COUNT);
+  dioramaZoneNodesMesh.name = 'hub2_diorama_zone_nodes';
+  dioramaZoneNodesMesh.renderOrder = 4;
+  dioramaZoneNodesMesh.userData.zoneIds = SECTOR_02_DIORAMA_ZONES.map((z) => z.id);
+  dioramaZoneNodesMesh.userData.zoneLabels = SECTOR_02_DIORAMA_ZONES.map((z) => z.label);
+
+  quat.identity();
+  scl.set(1, 1, 1);
+  for (let i = 0; i < SECTOR_02_ZONE_COUNT; i++) {
+    const angle = (i / SECTOR_02_ZONE_COUNT) * Math.PI * 2;
+    pos.set(Math.cos(angle) * 0.58, 1.12, Math.sin(angle) * 0.58);
+    mat4.compose(pos, quat, scl);
+    dioramaZoneNodesMesh.setMatrixAt(i, mat4);
+    dioramaZoneNodesMesh.setColorAt(i, FOUNDRY_ZONE_NODE_UNLIT);
+    zoneColorAttr.setXYZ(i, FOUNDRY_ZONE_NODE_UNLIT.r, FOUNDRY_ZONE_NODE_UNLIT.g, FOUNDRY_ZONE_NODE_UNLIT.b);
+  }
+  dioramaZoneNodesMesh.instanceMatrix.needsUpdate = true;
+  if (dioramaZoneNodesMesh.instanceColor) dioramaZoneNodesMesh.instanceColor.needsUpdate = true;
+  dioramaZoneNodesMesh.computeBoundingSphere();
+
+  // Capstone Boss Core (Cobalt Leviathan)
+  const coreGeo = trackGeo(new THREE.OctahedronGeometry(0.22, 0));
+  const coreScan = sin(uv().y.mul(22.0).add(uTime.mul(5.0)))
+    .mul(0.25)
+    .add(0.85);
+  const coreColor = mix(
+    vec3(FOUNDRY_CAPSTONE_THREAT.r, FOUNDRY_CAPSTONE_THREAT.g, FOUNDRY_CAPSTONE_THREAT.b),
+    vec3(FOUNDRY_CAPSTONE_CLEARED.r, FOUNDRY_CAPSTONE_CLEARED.g, FOUNDRY_CAPSTONE_CLEARED.b),
+    uCapstoneDefeated,
+  );
+  const coreMat = trackMat(
+    new THREE.MeshBasicNodeMaterial({
+      color: FOUNDRY_CAPSTONE_THREAT.getHex(),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  coreMat.name = 'hub2_diorama_capstone_core_mat';
+  coreMat.colorNode = vec4(coreColor.mul(coreScan).mul(1.2), 0.9);
+
+  const dioramaCapstoneCoreMesh = new THREE.Mesh(coreGeo, coreMat);
+  dioramaCapstoneCoreMesh.name = 'hub2_diorama_capstone_core';
+  dioramaCapstoneCoreMesh.position.set(0, 1.2, 0);
+  dioramaCapstoneCoreMesh.renderOrder = 4;
+
+  dioramaGroup.add(dioramaPedestalMesh, dioramaHologramMesh, dioramaZoneNodesMesh, dioramaCapstoneCoreMesh);
+  group.add(conduitsMesh, dioramaGroup);
+
+  let elapsedS = 0;
+  let lastZonesCleared = -1;
+  let lastCapstoneDefeated: boolean | null = null;
+  let disposed = false;
+
+  const syncDiorama = (zonesCleared: number, capstoneDefeated: boolean, dtS: number): void => {
+    if (disposed) return;
+    const dt = sanitizeDt(dtS);
+    elapsedS += dt;
+    uTime.value = elapsedS;
+    holoMat.update(elapsedS, capstoneDefeated ? 1.15 : 0.95);
+
+    const clamped = Number.isFinite(zonesCleared)
+      ? Math.max(0, Math.min(SECTOR_02_ZONE_COUNT, Math.floor(zonesCleared)))
+      : 0;
+    const defeated = Boolean(capstoneDefeated);
+
+    if (clamped !== lastZonesCleared) {
+      for (let i = 0; i < SECTOR_02_ZONE_COUNT; i++) {
+        const spec = SECTOR_02_DIORAMA_ZONES[i];
+        const isLit = i < clamped;
+        if (isLit && spec) {
+          scratchColor.setHex(spec.accentColor);
+        } else {
+          scratchColor.copy(FOUNDRY_ZONE_NODE_UNLIT);
+        }
+        dioramaZoneNodesMesh.setColorAt(i, scratchColor);
+        zoneColorAttr.setXYZ(i, scratchColor.r, scratchColor.g, scratchColor.b);
+        zoneActiveAttr.setX(i, isLit ? 1.0 : 0.24);
+      }
+      if (dioramaZoneNodesMesh.instanceColor) {
+        dioramaZoneNodesMesh.instanceColor.needsUpdate = true;
+      }
+      zoneColorAttr.needsUpdate = true;
+      zoneActiveAttr.needsUpdate = true;
+      lastZonesCleared = clamped;
+    }
+
+    if (defeated !== lastCapstoneDefeated) {
+      uCapstoneDefeated.value = defeated ? 1 : 0;
+      coreMat.color.copy(defeated ? FOUNDRY_CAPSTONE_CLEARED : FOUNDRY_CAPSTONE_THREAT);
+      lastCapstoneDefeated = defeated;
+    }
+
+    dioramaGroup.userData.zonesCleared = clamped;
+    dioramaGroup.userData.capstoneDefeated = defeated;
+    dioramaZoneNodesMesh.userData.litCount = clamped;
+    dioramaCapstoneCoreMesh.userData.capstoneDefeated = defeated;
+
+    dioramaHologramMesh.rotation.y += dt * 0.32;
+    dioramaZoneNodesMesh.rotation.y -= dt * 0.25;
+    dioramaCapstoneCoreMesh.rotation.y += dt * (defeated ? 0.5 : 1.45);
+    dioramaCapstoneCoreMesh.position.y = 1.2 + Math.sin(elapsedS * (defeated ? 1.8 : 4.2)) * 0.04;
+  };
+
+  syncDiorama(0, false, 0);
+
+  return {
+    group,
+    dioramaGroup,
+    dioramaPedestalMesh,
+    dioramaHologramMesh,
+    dioramaZoneNodesMesh,
+    dioramaCapstoneCoreMesh,
+    syncDiorama,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.removeFromParent();
+      for (const geo of geometries) geo.dispose();
+      for (const mat of materials) mat.dispose();
+      for (const hm of holoDisposables) hm.dispose();
+      group.clear();
+      dioramaGroup.clear();
+    },
   };
 }

@@ -182,9 +182,13 @@ describe('overlay and waypoint', () => {
     mm.setExpanded(true);
     const c = mm.overlay.canvas;
     const r = c.getBoundingClientRect();
-    // 40 px east of the player: a revealed floor hex 2 to 3 m away (not already reached).
-    const cx = r.left + r.width / 2 + 40;
-    const cy = r.top + r.height / 2;
+    const vInit = mm.overlay.view();
+    // Place click on revealed hex (11, 6) (~5.37 m east, beyond the 3.5 m auto-clear radius).
+    const target = at(11, 6);
+    const origin = at(6, 6);
+    const scale = r.width / vInit.size;
+    const cx = r.left + r.width / 2 + (target.x - origin.x) * vInit.ppm * scale;
+    const cy = r.top + r.height / 2 + (target.z - origin.z) * vInit.ppm * scale;
     const ev = (type: string, x: number, y: number) =>
       c.dispatchEvent(
         new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true }),
@@ -234,9 +238,10 @@ describe('overlay and waypoint', () => {
 
   test('Snap, reached, and same hex clears', async () => {
     await drawn(state());
-    const p = at(9, 6);
+    // Hex (11, 6) is ~5.37 m east of player at (6, 6), outside the 3.5 m auto-clear radius.
+    const p = at(11, 6);
     expect(mm.overlay.placeAt(p.x + 0.1, p.z - 0.1)).toBe('set');
-    expect(mm.waypoint()).toMatchObject({ col: 9, row: 6 });
+    expect(mm.waypoint()).toMatchObject({ col: 11, row: 6 });
     expect(mm.overlay.placeAt(p.x, p.z)).toBe('cleared');
     mm.overlay.placeAt(p.x, p.z);
     mm.update(state({ me: { x: p.x - 1.0, z: p.z, angle: 0 } }));

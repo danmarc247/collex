@@ -59,7 +59,7 @@ describe('narrator and director (tasks 5.1, 5.3, 5.4)', () => {
   test('due at a sector entry at tick 600 starts chapter one with its title card', () => {
     const d = createStoryDirector(storyJson, 42);
     const lines = d.due(ctx({ scene: 'tenement', tick: 600 }));
-    expect(lines[0]?.card).toBe('CHAPTER ONE: TAKE FORTY-ONE');
+    expect(lines[0]?.card).toBe('CHAPTER ONE: CYCLE FORTY-ONE');
   });
 
   test('greeting the merchant with a cleared sector opens chapter two: a conversation with 3 choices', () => {

@@ -120,6 +120,7 @@ export class AudioEngineCore implements AudioEngine {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly lastTick = new Map<string, number>();
   private readonly frameCount = new Map<string, number>();
+  private lastFrameCountTick: number | null = null;
   private readonly prewarm: string[];
   private volumes: AudioVolumes = { master: 1, effects: 1, ambience: 1 };
   private theme: Theme = 'reference';
@@ -283,8 +284,13 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   setVolumes(v: AudioVolumes): void {
-    this.volumes = { master: clamp01(v.master), effects: clamp01(v.effects), ambience: clamp01(v.ambience) };
-    this.master.gain.value = this.volumes.master;
+    const clampGain = (val: number) => (Number.isFinite(val) ? clamp01(val) : 0);
+    this.volumes = {
+      master: clampGain(v.master),
+      effects: clampGain(v.effects),
+      ambience: clampGain(v.ambience),
+    };
+    this.master.gain.value = Math.min(1.0, this.volumes.master);
     const fx = T.effectsLevel * this.volumes.effects;
     this.fxBus.gain.value = fx;
     this.fxRevIn.gain.value = fx;
@@ -305,6 +311,9 @@ export class AudioEngineCore implements AudioEngine {
     this.lastLightTick = -1;
     this.lastTensionBand = null;
     this.lastBossPhase = 1;
+    this.frameCount.clear();
+    this.lastFrameCountTick = null;
+    this.lastTick.clear();
     for (const v of this.lightVoices) this.releaseLight(v);
   }
 
@@ -399,7 +408,10 @@ export class AudioEngineCore implements AudioEngine {
   handle(events: readonly SimEvent[], listener: ListenerState): void {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
-      this.frameCount.clear();
+      if (this.lastFrameCountTick !== listener.tick) {
+        this.frameCount.clear();
+        this.lastFrameCountTick = listener.tick;
+      }
       let plays = 0;
       for (const e of events) {
         if (plays >= T.maxPlaysPerHandle) break;
@@ -532,6 +544,10 @@ export class AudioEngineCore implements AudioEngine {
     const def = SOUNDS[name];
     if (!def) return false;
     const tick = listener?.tick ?? 0;
+    if (listener !== null && this.lastFrameCountTick !== tick) {
+      this.frameCount.clear();
+      this.lastFrameCountTick = tick;
+    }
     const count = this.frameCount.get(name) ?? 0;
     if (count >= (def.maxPerFrame ?? 4)) return false;
     const last = this.lastTick.get(name);
@@ -546,6 +562,9 @@ export class AudioEngineCore implements AudioEngine {
       pan = panFor(dx, dz, listener.azimuth);
     }
     if (att <= 0.002) return false;
+    if (this.master.gain.value > 1.0 || !Number.isFinite(this.master.gain.value)) {
+      this.master.gain.value = Math.min(1.0, this.volumes.master);
+    }
     const buffer = this.buffer(name, def);
     const now = this.context.currentTime;
     const voice = this.freeVoice(now);
@@ -555,7 +574,8 @@ export class AudioEngineCore implements AudioEngine {
     src.connect(voice.gain);
     // Distant sounds are a little wetter.
     const wet = 1 + (1 - att) * 0.6;
-    voice.gain.gain.value = def.gain * att;
+    const voiceGain = Math.min(1.0, Math.max(0, Number.isFinite(def.gain) ? def.gain : 0)) * clamp01(att);
+    voice.gain.gain.value = voiceGain;
     voice.pan.pan.value = pan;
     voice.rev.gain.value = Math.min(1, def.reverb * wet);
     voice.del.gain.value = Math.min(1, def.delay * delayThrow * wet);

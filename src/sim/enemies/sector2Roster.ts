@@ -605,6 +605,94 @@ export function assignSector2PackAffixes(
 // ============================================================================
 
 export type Sector2ZoneBossId = 'monolith_arbiter' | 'copper_oxide_prime' | 'amber_manifold';
+export type Sector2BossCanonicalId = Sector2ZoneBossId | 'cobalt_leviathan';
+export type Sector2BossProgressId =
+  'monolith_arbiter' | 'copper_oxide_king' | 'amber_hydra' | 'cobalt_leviathan';
+
+export interface Sector2BossAliasEntry {
+  readonly zoneId: Sector2ZoneId;
+  readonly progressBossId: Sector2BossProgressId;
+  readonly canonicalBossId: Sector2BossCanonicalId;
+  readonly displayName: string;
+  readonly aliases: readonly string[];
+  readonly isCapstone: boolean;
+  readonly glbPath: string;
+}
+
+export const SECTOR2_BOSS_ALIAS_TABLE: readonly Sector2BossAliasEntry[] = [
+  {
+    zoneId: 'sodium_lightbox',
+    progressBossId: 'monolith_arbiter',
+    canonicalBossId: 'monolith_arbiter',
+    displayName: 'MONOLITH ARBITER',
+    aliases: ['monolith_arbiter'],
+    isCapstone: false,
+    glbPath: '/assets/bosses/boss_02_cobalt_leviathan.glb',
+  },
+  {
+    zoneId: 'ferrofluid_forge',
+    progressBossId: 'copper_oxide_king',
+    canonicalBossId: 'copper_oxide_prime',
+    displayName: 'COPPER-OXIDE PRIME',
+    aliases: ['copper_oxide_king', 'copper_oxide_prime'],
+    isCapstone: false,
+    glbPath: '/assets/bosses/boss_02_cobalt_leviathan.glb',
+  },
+  {
+    zoneId: 'amber_dew',
+    progressBossId: 'amber_hydra',
+    canonicalBossId: 'amber_manifold',
+    displayName: 'AMBER MANIFOLD',
+    aliases: ['amber_hydra', 'amber_manifold'],
+    isCapstone: false,
+    glbPath: '/assets/bosses/boss_02_cobalt_leviathan.glb',
+  },
+  {
+    zoneId: 'amber_dew',
+    progressBossId: 'cobalt_leviathan',
+    canonicalBossId: 'cobalt_leviathan',
+    displayName: 'COBALT LEVIATHAN',
+    aliases: ['cobalt_leviathan'],
+    isCapstone: true,
+    glbPath: '/assets/bosses/boss_02_cobalt_leviathan.glb',
+  },
+] as const;
+
+const SECTOR2_BOSS_BY_KEY: Readonly<Record<string, Sector2BossAliasEntry>> = (() => {
+  const map: Record<string, Sector2BossAliasEntry> = {};
+  for (const entry of SECTOR2_BOSS_ALIAS_TABLE) {
+    if (!entry.isCapstone) {
+      map[entry.zoneId] = entry;
+    }
+    map[entry.progressBossId] = entry;
+    map[entry.canonicalBossId] = entry;
+    map[entry.displayName.toLowerCase()] = entry;
+    for (const alias of entry.aliases) {
+      map[alias.toLowerCase()] = entry;
+    }
+  }
+  return map;
+})();
+
+/** Resolves any Sector 2 boss identifier, alias, display name, or zone id to its alias metadata. */
+export function resolveSector2BossInfo(key: string): Sector2BossAliasEntry | undefined {
+  return SECTOR2_BOSS_BY_KEY[key.trim().toLowerCase()];
+}
+
+/** Resolves a Sector 2 boss identifier or alias to its canonical Foundry boss ID. */
+export function resolveSector2BossCanonicalId(key: string): Sector2BossCanonicalId | undefined {
+  return resolveSector2BossInfo(key)?.canonicalBossId;
+}
+
+/** Resolves a Sector 2 boss identifier or alias to its Sector 2 progress boss ID. */
+export function resolveSector2BossProgressId(key: string): Sector2BossProgressId | undefined {
+  return resolveSector2BossInfo(key)?.progressBossId;
+}
+
+/** Resolves a Sector 2 boss identifier or alias to its owning Sector 2 zone ID. */
+export function resolveSector2ZoneIdForBoss(key: string): Sector2ZoneId | undefined {
+  return resolveSector2BossInfo(key)?.zoneId;
+}
 
 export type Sector2BossArenaHazard =
   'none' | 'sodium_arc_lanes' | 'ferro_surge_channels' | 'crucible_meltdown';

@@ -83,7 +83,7 @@
   background: rgba(10, 10, 12, 0.9);
   border: 1px solid var(--map-waypoint-color);
   color: var(--map-waypoint-color);
-  font-size: calc(11px * var(--hud-scale, 1));
+  font-size: calc(12px * var(--hud-scale, 1));
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   line-height: 1.2;

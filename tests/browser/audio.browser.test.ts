@@ -5,7 +5,8 @@ import type { AudioMix, ListenerState } from '../../src/engine/audio/api';
 import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine';
 import { createAudioEngine } from '../../src/engine/audio/index';
 import { AUDIO_TUNING } from '../../src/engine/audio/layers';
-import { SOUNDS } from '../../src/engine/audio/sounds';
+import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
+import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
 import { levels, toDb } from '../../src/engine/audio/synth';
 import type { SimEvent } from '../../src/sim/events';
 import type { LevelLight, Zone } from '../../src/sim/level/schema';
@@ -156,6 +157,54 @@ describe('audio engine in the browser', () => {
     engine.dispose();
     expect(() => engine.update(listener(), mixOf('street'), 0.016)).not.toThrow();
     expect(() => engine.handle(mixedEvents(1), listener())).not.toThrow();
+  });
+
+  test('Sector 2 enemy sound sets, 30-swarm maxPerFrame cap, 48-tick Cobalt Leviathan phase gate, and gain ceiling <= 1.0', async () => {
+    const engine = (await createAudioEngine()) as AudioEngineCore;
+    await engine.unlock();
+    engine.setScene('foundry', 0, lights);
+
+    // Master gain clamps cleanly <= 1.0 even on out-of-range volume inputs
+    engine.setVolumes({ master: 2.5, effects: 1.5, ambience: 1.0 });
+    expect(engine.masterGain()).toBeLessThanOrEqual(1.0);
+    engine.setVolumes({ master: 0.9, effects: 1.0, ambience: 1.0 });
+    expect(engine.masterGain()).toBeLessThanOrEqual(1.0);
+
+    // 30-swarm simultaneous attacks on one tick respect maxPerFrame without throwing or overflowing voices
+    const swarmEvents: AudioRoutingEvent[] = [];
+    for (let i = 0; i < 30; i++) {
+      const arch = SECTOR2_BASE_ENEMY_KINDS[i % SECTOR2_BASE_ENEMY_KINDS.length] ?? 'foundry_smelter';
+      swarmEvents.push({ type: 'attack', kind: 'heretic', archetype: arch, x: 2, z: 2 });
+    }
+    engine.handle(swarmEvents as unknown as SimEvent[], listener(10, 0, 0));
+    expect(engine.stats().oneShotsBusy).toBeLessThanOrEqual(12);
+
+    // Direct play() calls on the same tick also obey maxPerFrame (e.g. attack_foundry_smelter maxPerFrame === 2)
+    expect(engine.play('attack_foundry_smelter', listener(20, 0, 0), 1, 1)).toBe(true);
+    expect(engine.play('attack_foundry_smelter', listener(20, 0, 0), 1, 1)).toBe(true);
+    expect(engine.play('attack_foundry_smelter', listener(20, 0, 0), 1, 1)).toBe(false);
+    // Next tick resets per-tick play budget
+    expect(engine.play('attack_foundry_smelter', listener(21, 0, 0), 1, 1)).toBe(true);
+
+    // Cobalt Leviathan phase shift cue enforces 48-tick minGapTicks
+    expect(engine.play('phase_cobalt_leviathan', listener(100, 0, 0), 0, 0)).toBe(true);
+    expect(engine.play('phase_cobalt_leviathan', listener(120, 0, 0), 0, 0)).toBe(false);
+    expect(engine.play('phase_cobalt_leviathan', listener(148, 0, 0), 0, 0)).toBe(true);
+
+    // Every Sector 2 boss id & enemy_ability resolves cleanly via handle()
+    const abilityAndBossEvents: AudioRoutingEvent[] = [
+      { type: 'enemy_ability', archetype: 'foundry_smelter', action: 'crucible', x: 1, z: 1 },
+      { type: 'enemy_ability', archetype: 'ferrofluid_hound', action: 'lunge', x: 1, z: 1 },
+      { type: 'enemy_ability', archetype: 'sodium_arc_drone', action: 'chain_arc', x: 1, z: 1 },
+      { type: 'enemy_ability', archetype: 'slag_brute', action: 'armor_slam', x: 1, z: 1 },
+      ...SECTOR2_ALL_BOSS_IDS.map(
+        (id) =>
+          ({ type: 'boss', action: 'attack', kind: id, archetype: id, x: 2, z: 2 }) as AudioRoutingEvent,
+      ),
+    ];
+    engine.handle(abilityAndBossEvents as unknown as SimEvent[], listener(200, 0, 0));
+    expect(engine.errors).toBe(0);
+    engine.dispose();
   });
 });
 

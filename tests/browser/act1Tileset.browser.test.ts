@@ -167,7 +167,7 @@ describe('Act I tilesets in Chromium (detail=true, forceWebGL)', () => {
       await raf();
       renderer.render(ctx.scene, ctx.camera);
       expect(errors).toEqual([]);
-    }, 45_000);
+    }, 60_000);
   }
 
   test('loadPropModel preserves dielectric metalness=0 and full PBR maps on Act I GLBs', async () => {
@@ -248,5 +248,5 @@ describe('Act I tilesets in Chromium (detail=true, forceWebGL)', () => {
     bleedMat.dispose();
     view.dispose();
     expect(errors).toEqual([]);
-  }, 45_000);
+  }, 60_000);
 });

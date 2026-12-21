@@ -37,9 +37,21 @@ beforeEach(() => {
 afterEach(() => {
   hud.dispose();
   host.remove();
+  vi.restoreAllMocks();
 });
 
 describe('Debug view tabs without dev data', () => {
+  beforeEach(() => {
+    // Stub /__dev/* and dev/devdata.json to simulate a production build without dev data endpoints.
+    const realFetch = globalThis.fetch.bind(globalThis);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/__dev/') || url.includes('dev/devdata.json')) {
+        return new Response(null, { status: 404, statusText: 'Not Found' });
+      }
+      return realFetch(input, init);
+    });
+  });
   // The browser test server has no /__dev endpoints and no dev/devdata.json snapshot.
   for (const [tab, testid] of [
     ['beads', 'dbg-beads-empty'],

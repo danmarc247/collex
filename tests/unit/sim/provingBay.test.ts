@@ -453,11 +453,14 @@ describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)',
     expect(getProvingTelemetry(bay).rollingDps).toBeGreaterThan(0);
     expect(target.shield).toBeLessThan(target.maxShield);
 
-    // Assign and cast an active skill (arc_discharge) inside range of the cluster.
+    // Switch to Arc Technician chassis so arc_discharge is eligible, then assign and cast it inside range of the cluster.
     step(
       sim,
       actions({
-        commands: [{ type: 'assign_skill', slot: 0, skillId: 'arc_discharge' }],
+        commands: [
+          { type: 'respec_chassis', profileId: 'arc_technician' },
+          { type: 'assign_skill', slot: 0, skillId: 'arc_discharge' },
+        ],
       }),
     );
     const preSkillHits = getProvingTelemetry(bay).totalHits;
