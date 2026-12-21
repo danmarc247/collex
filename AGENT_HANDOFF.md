@@ -80,7 +80,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (21 Dec 2026, 23:05 CET)
+### In flight: sessions and file areas (21 Dec 2026, 23:12 CET)
 
 Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
 
@@ -88,9 +88,11 @@ Remove a row when its work is committed. Beads holds the status; this table only
 |---|---|---|
 | Project state takeover (`takeover-lead`), the only one that pushes | `Collex-gbjj`, then `Collex-mnr8`, `Collex-g8eb`, `Collex-mum9`, `Collex-qca0`, `Collex-2thy`, `Collex-trhz` | `src/engine/look.ts`, `src/game/view/**`, `src/game/game.ts`, `src/game/sectors/**`, `src/sim/**` (all except the tutorial row's files), `sector3-*` and `performance-and-d3-best-practices` changes, `package.json`, `.github/**` |
 | Seven takeover subagents, each in its own worktree; only the takeover lead integrates | none named yet | New tests in `tests/unit/{sim,level,engine,game,story}`; speed of existing `tests/unit` (not `hud`); `src/game/hudSync.ts`, `src/game/view/{fx,level}`, `src/engine/**`; `vite.config.ts`, `index.html`, `src/game/{boot,registry}.ts`, loaders; unused files from `public/assets/` to `assets-src/unused/`. Files named in other rows are excluded |
+| World-space UI (`world-ui`) | owner decisions of 21 Dec in the documents | Docs and changes no other row owns |
 | UI polish (`ui-polish`), worktree branch `t3/polish-game-ui` | `Collex-p29h` | `src/game/hud/**`, `ui-hud-polish-pass` change; reaches `main` only after owner sign-off |
 | Sector 2-5 assets (`sector-assets`) | epics `ta5j`, `cdp0`, `ljme`, `pqlt`, `swlg` | `story/**`, `src/game/story/**`, `public/assets/**`, `assets-src/**`, new `scripts/forge-*`, Sector 4/5 files in `src/engine/audio/**`, `sector4-*`, `sector5-*`, `sectors4-5-*`, `narrative-acts-2-to-5-ink` changes |
-| Tutorial pacing and item drops (`tutorial-spec`) | its own findings, `Collex-5a53`, `Collex-1mp0`, `Collex-3met`, `Collex-3ntw` | `src/sim/level/prologueCorridor.ts`; `src/sim/systems/{prologueOnboarding,flowState,flowHub,combat,loot,hubBounties}.ts`; `src/sim/{create,save}.ts`; `src/sim/items/{drops,tier,tuning,dynamicRarityScaling,rarityPacing}.ts`; `src/sim/economy/{index,tuning}.ts`; `src/sim/content/{contracts.ts,adapters/sector1Adapter.ts}`; `src/game/view/level/prologueMarkers.ts`; `src/game/contracts/rosterStorage.ts`; `prologue-onboarding-zone`, `progressive-rarity-unlock-pacing`, `gameplay-rulebook` changes. Shared with takeover: `src/sim/step.ts`, prologue parts of `src/game/game.ts` |
+| Tutorial pacing and item drops (`tutorial-spec`) | its own findings, slower XP curve (Lv 27 after 15 zones), `Collex-5a53`, `Collex-1mp0`, `Collex-3met`, `Collex-3ntw` | `src/sim/level/prologueCorridor.ts`; `src/sim/systems/{prologueOnboarding,flowState,flowHub,combat,loot,hubBounties}.ts`; `src/sim/{create,save}.ts`; `src/sim/systems/{rating,enemies,enemyLevelScaling}.ts`; XP block in `src/sim/tuning.ts`; `src/sim/items/{drops,tier,tuning,dynamicRarityScaling,rarityPacing}.ts`; `src/sim/economy/{index,tuning}.ts`; `src/sim/content/{contracts.ts,adapters/sector1Adapter.ts}`; `src/game/view/level/prologueMarkers.ts`; `src/game/contracts/rosterStorage.ts`; `prologue-onboarding-zone`, `progressive-rarity-unlock-pacing`, `gameplay-rulebook` changes. Shared with takeover: `src/sim/step.ts`, prologue parts of `src/game/game.ts` |
+| All beads and changes (`implement-all`), works in unowned paths only, does not push | `Collex-7jn.1.*` (loot filter rules) | new files `src/game/lootFilter.ts`, `tests/unit/lootFilter.test.ts`; `loot-filter` change |
 | ARPG feature gaps (`arpg-gaps`), spec only | none yet | new changes for gaps no existing change covers |
 
 ---
