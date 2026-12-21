@@ -128,6 +128,7 @@ export const STR = {
     hudScale: 'UI scale',
     uiSkin: 'UI skin',
     compactHud: 'Compact HUD mode',
+    hudAutoFade: 'Context HUD auto-fade',
     quality: 'Graphics quality',
     pressAnyKey: 'Press any key…',
     resetDefaults: 'RESET DEFAULTS',

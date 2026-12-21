@@ -2169,11 +2169,18 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud[data-hud-compact="true"] .zone-bl {
   left: 12px;
   bottom: 12px;
-  width: min(260px, 28vw);
+  width: min(240px, 26vw);
+}
+/* Vitals & compliance/friction are integrated into the unified Action Dock in compact mode */
+.hud[data-hud-compact="true"] .zone-bl .bars,
+.hud[data-hud-compact="true"] .zone-bl .meters {
+  display: none;
 }
 .hud[data-hud-compact="true"] .zone-tl {
   left: 12px;
   top: 12px;
+  flex-direction: row;
+  align-items: center;
 }
 .hud[data-hud-compact="true"] .zone-tc {
   top: 10px;
@@ -2184,16 +2191,246 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 }
 .hud[data-hud-compact="true"] .zone-bc {
   bottom: 10px;
-  width: min(520px, 46vw);
-}
-.hud[data-hud-compact="true"] .bars {
-  padding: 8px 10px;
+  width: min(640px, 92vw);
 }
 .hud[data-hud-compact="true"] .currencies {
-  padding: 6px 10px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+}
+.hud[data-hud-compact="true"] .currencies .cur-name {
+  display: none;
 }
 .hud[data-hud-compact="true"] .hints {
   display: none;
+}
+
+/* Context-aware idle auto-fade (disabled under high-contrast-telemetry via --ui-hud-idle-opacity: 1) */
+.hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl {
+  opacity: var(--ui-hud-idle-opacity, 0.58);
+  transition: opacity var(--ui-motion-fast, 120ms) ease;
+}
+.hud[data-hud-autofade="true"][data-hud-context="combat"] .zone-tl:hover {
+  opacity: 1;
+}
+
+/* Variant A — Unified Integrated Telemetry Console Dock */
+.hud .action-dock {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  background: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
+  border: 1px solid var(--ui-border-subtle, #3a3d45);
+  border-top: 2px solid var(--ui-status-hp, #ff2442);
+  border-bottom: 1px solid var(--ui-accent-primary, #18e0d0);
+  pointer-events: auto;
+  user-select: none;
+}
+.hud .ad-vitals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 18px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--ui-border-subtle, #3a3d45);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hud .ad-lv {
+  color: var(--ui-accent-secondary, #ffb347);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+.hud .ad-rail-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hud .ad-rail-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.hud .ad-rail-fill {
+  height: 100%;
+  width: 100%;
+  transition: width var(--ui-motion-fast, 120ms) linear;
+}
+.hud .ad-rail-hp {
+  background: var(--ui-status-hp, #ff2442);
+}
+.hud .ad-rail-en {
+  background: var(--ui-status-energy, #18e0d0);
+}
+.hud .ad-rail-thrm {
+  background: var(--ui-status-burn, #ff7a33);
+}
+.hud .ad-rail-num {
+  color: var(--ui-ink, #f5f5f7);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.hud .ad-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ui-dock-gap, 4px);
+  padding: var(--ui-dock-pad, 4px 6px);
+}
+.hud .ad-sep {
+  width: 1px;
+  background: var(--ui-border-subtle, #3a3d45);
+  margin: 2px 2px;
+  flex-shrink: 0;
+}
+.hud .ad-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 40px;
+  min-width: var(--ui-dock-slot-w, 48px);
+  padding: 3px 5px;
+  background: var(--ui-surface-elevated, #0a0a0c);
+  border: 1px solid var(--ui-border-subtle, #3a3d45);
+  color: var(--ui-ink, #f5f5f7);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+  line-height: 1;
+  overflow: hidden;
+}
+.hud .ad-click {
+  cursor: pointer;
+}
+.hud .ad-click:hover,
+.hud .ad-click:focus-visible {
+  border-color: var(--ui-border-focus, #18e0d0);
+  outline: none;
+}
+.hud .ad-skill {
+  min-width: var(--ui-dock-skill-w, 78px);
+  border-bottom: 2px solid var(--ui-accent-primary, #18e0d0);
+}
+.hud .ad-skill[data-empty="true"] {
+  border-style: dashed;
+  border-bottom-width: 1px;
+  color: var(--ui-ink-muted, #8c8c94);
+}
+.hud .ad-skill[data-insufficient-energy="true"] {
+  border-bottom-color: var(--ui-accent-danger, #ff2442);
+  opacity: 0.72;
+}
+.hud .ad-skill[data-insufficient-energy="true"] .ad-cost {
+  color: var(--ui-accent-danger, #ff2442);
+}
+.hud .ad-dim {
+  opacity: 0.48;
+}
+.hud .ad-key {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-accent-secondary, #ffb347);
+  z-index: 2;
+}
+.hud .ad-cost {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 12px;
+  color: var(--ui-accent-primary, #18e0d0);
+  z-index: 2;
+}
+.hud .ad-label,
+.hud .ad-skill-code {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  z-index: 2;
+}
+.hud .ad-badge,
+.hud .ad-skill-charges {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-accent-primary, #18e0d0);
+  z-index: 2;
+}
+.hud .ad-skill-sweep {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(rgba(0, 0, 0, 0.72) var(--cd-deg, 0deg), transparent 0deg);
+  pointer-events: none;
+  z-index: 1;
+}
+.hud .ad-skill-cd {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-ink, #f5f5f7);
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+.hud .ad-meters {
+  display: flex;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.hud .ad-meter-half {
+  flex: 1 1 50%;
+  display: flex;
+  overflow: hidden;
+}
+.hud .ad-meter-half-l {
+  justify-content: flex-end;
+  border-right: 1px solid var(--ui-border-subtle, #3a3d45);
+}
+.hud .ad-meter-fill {
+  height: 100%;
+  width: 0%;
+  transition: width var(--ui-motion-fast, 120ms) linear;
+}
+.hud .ad-meter-comp {
+  background: var(--ui-accent-secondary, #ffb347);
+}
+.hud .ad-meter-fric {
+  background: var(--ui-accent-danger, #ff2442);
+}
+
+/* 640x360 and narrow viewport compaction: zero overlap with corner zones */
+@media (max-width: 780px), (max-height: 440px) {
+  .hud .ad-vitals {
+    height: 16px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+  .hud .ad-slot {
+    height: 34px;
+    min-width: 38px;
+    padding: 2px 4px;
+  }
+  .hud .ad-skill {
+    min-width: 46px;
+  }
+  .hud .ad-cost {
+    display: none;
+  }
 }
 
 /* Global HUD utility overrides placed last to avoid !important */

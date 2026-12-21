@@ -26,19 +26,19 @@ import type {
   Sector1ThreatDossier,
 } from '../../sim/systems/hubBounties';
 import type { EquippedItemsMap, SkillEligibilityResult } from '../../sim/systems/skills';
+import { createActionDock } from './actionDock';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
 import { createBossHud } from './bossHud';
 import { createCollapseOverlay } from './collapse';
 import { createConversation } from './conversation';
-import { createCurrencies, createPlace, createStims, createStreak } from './currencies';
+import { createCurrencies, createPlace, createStreak } from './currencies';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createDecayFx } from './effects';
 import { createEnemyBars, createFloats, createLoot } from './floats';
 import { createHints } from './hints';
-import { createHotbar } from './hotbar';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createInventory } from './inventory';
 import { createDead, createPause, createTitle } from './menus';
@@ -50,7 +50,7 @@ import { createPrompt } from './prompt';
 import { createProvingReadout } from './provingReadout';
 import { createSectorClearanceHud } from './sectorClearanceHud';
 import { createSettings, type OptionsTabDefinition } from './settings';
-import { createSkillBar, type SkillBarViewModel } from './skillBar';
+import type { SkillBarViewModel } from './skillBar';
 import { createSkillLoadoutPanel, type SkillLoadoutPanelState } from './skillLoadoutPanel';
 import { applyReducedMotionAttr, applyUiSkin } from './skinRegistry';
 import { createHudSlotRegistry, type HudSlotWidget, type HudSlotWidgetDescriptor } from './slotRegistry';
@@ -249,7 +249,6 @@ export function createHud(
   const bars = createBars();
   const meters = createMeters();
   const currencies = createCurrencies();
-  const stims = createStims();
   const place = createPlace();
   const streak = createStreak();
   const minimap = createMinimap({ onOpenAtlas: () => openAtlas() });
@@ -258,10 +257,7 @@ export function createHud(
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
   const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints();
-  const skillBar = createSkillBar({
-    onActivate: (slotIndex) => intents.activateSkill?.(slotIndex),
-  });
-  const hotbar = createHotbar(intents, {
+  const actionDock = createActionDock(intents, {
     onToggleSkillLoadout: () => {
       if (store.getState().flow !== 'playing') return;
       setSkillLoadout(!overlay.isOpen('skillLoadout'));
@@ -277,7 +273,7 @@ export function createHud(
   const fps = h('div', { class: 'fps', hidden: true });
 
   const playing = h('div', { class: 'layer-play' });
-  const bl = h('div', { class: 'zone zone-bl' }, statusChips.el, bars.el, meters.el, stims.el);
+  const bl = h('div', { class: 'zone zone-bl' }, statusChips.el, bars.el, meters.el);
   const tl = h('div', { class: 'zone zone-tl' }, currencies.el, streak.el);
   const tc = h('div', { class: 'zone zone-tc' }, place.el);
   const sectorClearance = createSectorClearanceHud(tc);
@@ -295,8 +291,7 @@ export function createHud(
     prompt.el,
     conversation.el,
     barks.el,
-    skillBar.el,
-    hotbar.el,
+    actionDock.el,
     hints.el,
   );
   const br = h('div', { class: 'zone zone-br' });
@@ -316,11 +311,6 @@ export function createHud(
     el: statusChips.el,
     update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null),
     dispose: () => statusChips.dispose(),
-  };
-  const skillBarPart: Part = {
-    el: skillBar.el,
-    update: (s) => skillBar.update(s.skills ?? null),
-    dispose: () => skillBar.dispose(),
   };
   let prevBoss: HudState['boss'];
   let prevSectorClearance: HudState['sectorClearance'];
@@ -366,7 +356,6 @@ export function createHud(
     bars,
     meters,
     currencies,
-    stims,
     place,
     sectorClearancePart,
     bossHudPart,
@@ -377,8 +366,7 @@ export function createHud(
     prompt,
     conversation,
     barks,
-    skillBarPart,
-    hotbar,
+    actionDock,
     hints,
     enemyBars,
     floats,
@@ -499,18 +487,8 @@ export function createHud(
     typeof minimap.el.querySelector === 'function'
       ? minimap.el.querySelector<HTMLElement>('[data-testid="hud-minimap"]')
       : null;
-  const hotbarGearBtn =
-    typeof hotbar.el.querySelectorAll === 'function'
-      ? (Array.from(hotbar.el.querySelectorAll<HTMLElement>('button')).find((b) =>
-          b.textContent?.includes('GEAR'),
-        ) ?? null)
-      : null;
-  const hotbarSkillsBtn =
-    typeof hotbar.el.querySelectorAll === 'function'
-      ? (Array.from(hotbar.el.querySelectorAll<HTMLElement>('button')).find((b) =>
-          b.textContent?.includes('SKILLS'),
-        ) ?? null)
-      : null;
+  const hotbarGearBtn = actionDock.gearBtn;
+  const hotbarSkillsBtn = actionDock.skillsBtn;
 
   const outpostPanelByKind = (kind: OutpostPanelKind) => {
     switch (kind) {
@@ -815,6 +793,8 @@ export function createHud(
     );
     setStyle(el, '--ui-minimap-opacity', String(mmOpacity));
     setAttr(el, 'data-hud-compact', s.settings.compactHud ? 'true' : 'false');
+    setAttr(el, 'data-hud-autofade', s.settings.hudAutoFade !== false ? 'true' : 'false');
+    setAttr(el, 'data-hud-context', s.scene === 'hub' ? 'hub' : 'combat');
     const appliedSkin = applyUiSkin(s.settings.uiSkin);
     setAttr(el, 'data-ui-skin', appliedSkin);
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
@@ -989,7 +969,7 @@ export function createHud(
       minimap.dispose?.();
       conversation.dispose?.();
       statusChips.dispose();
-      skillBar.dispose();
+      actionDock.dispose();
       skillLoadoutPanel.dispose();
       sectorClearance.dispose();
       bossHud.dispose();

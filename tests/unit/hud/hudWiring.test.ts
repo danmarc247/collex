@@ -422,14 +422,9 @@ describe('HUD wiring for StatusChips & SkillBar', () => {
 
       const zoneBc = host.querySelector('.zone-bc');
       expect(zoneBc).not.toBeNull();
-      const skillBarIdx =
-        zoneBc?.children.findIndex((c) => c.getAttribute('data-testid') === 'skill-bar') ?? -1;
-      const hotbarIdx =
-        zoneBc?.children.findIndex(
-          (c) => c.classList.contains('hotbar') && c.getAttribute('data-testid') !== 'skill-bar',
-        ) ?? -1;
-      expect(skillBarIdx).toBeGreaterThanOrEqual(0);
-      expect(hotbarIdx).toBeGreaterThan(skillBarIdx);
+      const actionDockIdx =
+        zoneBc?.children.findIndex((c) => c.getAttribute('data-testid') === 'action-dock') ?? -1;
+      expect(actionDockIdx).toBeGreaterThanOrEqual(0);
 
       // Activate play with burn ailment + equipped skill
       store.setState({

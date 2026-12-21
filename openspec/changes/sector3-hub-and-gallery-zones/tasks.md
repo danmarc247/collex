@@ -1,10 +1,10 @@
 # Tasks: Sector III Hub and Gallery Zones
 
 ## 1. Simulation & Zone Logic (`src/sim/`)
-- [ ] 1.1 Define `hub_gallery` zone parameters, re-arming terminals, and portal anchors in `src/sim/zones/hubGallery.ts`.
-- [ ] 1.2 Implement `bloom_gallery` zone layout, flora-optic foliage generators, and color grading in `src/sim/zones/opticZones.ts`.
-- [ ] 1.3 Implement `triptych_monolith` alignment monoliths and synchronized light-wall gate logic in `src/sim/zones/opticZones.ts`.
-- [ ] 1.4 Implement `polarized_prism` rotating crystal prisms and deterministic raycast laser beam hazards in `src/sim/systems/laserPrism.ts`.
+- [x] 1.1 Define `hub_gallery` zone parameters, re-arming terminals, and portal anchors in `src/sim/zones/hubGallery.ts`.
+- [x] 1.2 Implement `bloom_gallery` zone layout, flora-optic foliage generators, and color grading in `src/sim/zones/opticZones.ts`.
+- [x] 1.3 Implement `triptych_monolith` alignment monoliths and synchronized light-wall gate logic in `src/sim/zones/opticZones.ts`.
+- [x] 1.4 Implement `polarized_prism` rotating crystal prisms and deterministic raycast laser beam hazards in `src/sim/systems/laserPrism.ts`.
 - [ ] 1.5 Wire Sector III zone transitions and spawn directors into `src/sim/systems/flow.ts` and `src/sim/create.ts`.
 
 ## 2. Rendering & View Systems (`src/game/view/`)

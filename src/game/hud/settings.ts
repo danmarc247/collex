@@ -261,6 +261,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       | 'combatText'
       | 'enemyNameplates'
       | 'compactHud'
+      | 'hudAutoFade'
       | 'autoPickupScrip'
       | 'muted',
     label: string,
@@ -441,6 +442,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       listUiSkins().map((s) => [s.id, s.label] as const),
     ),
     makeCheck('compactHud', STR.settings.compactHud),
+    makeCheck('hudAutoFade', STR.settings.hudAutoFade),
     makeCheck('reducedMotion', STR.settings.reducedMotion),
   );
   mountTabInternal('display', STR.settings.tabs.display, 10, displayGroup);
@@ -624,6 +626,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       (inputs.combatText as HTMLInputElement).checked = v.combatText;
       (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;
       (inputs.compactHud as HTMLInputElement).checked = Boolean(v.compactHud);
+      (inputs.hudAutoFade as HTMLInputElement).checked = v.hudAutoFade !== false;
       (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
       (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
 

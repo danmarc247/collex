@@ -56,6 +56,14 @@
   --ui-motion-fast: 120ms;
   --ui-motion-normal: 200ms;
   --ui-motion-slow: 320ms;
+
+  /* Unified Action & 4-Skill Dock tokens */
+  --ui-dock-height: 62px;
+  --ui-dock-slot-w: 48px;
+  --ui-dock-skill-w: 78px;
+  --ui-dock-gap: 4px;
+  --ui-dock-pad: 4px 6px;
+  --ui-hud-idle-opacity: 0.58;
 }
 
 [data-ui-skin="high-contrast-telemetry"] {
@@ -94,6 +102,9 @@
   --ui-status-burn: #ff9f1c;
   --ui-status-poison: #80ff72;
   --ui-status-shock: #66e0ff;
+
+  /* WCAG AAA: never auto-fade peripheral HUD under high-contrast skin */
+  --ui-hud-idle-opacity: 1;
 }
 
 /* Reduced motion collapses all semantic motion durations to 0ms */

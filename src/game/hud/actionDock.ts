@@ -1,0 +1,379 @@
+/**
+ * Variant A — Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`).
+ *
+ * Fuses the compact vitals rail (Level, HP, Energy, Sector 2 thermal), core combat actions
+ * (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q` with
+ * `[data-testid="hud-stims"]`), compact utility buttons (`I GEAR`, `K SKILLS`), and a 4px
+ * split Compliance/Friction hairline into a single bottom-center console dock.
+ *
+ * Strictly read-only presentation: never mutates ECS or simulation state; all player clicks
+ * travel through `HudIntents` or `ActionDockOptions` callbacks.
+ */
+import { WEAPON_CLASS_NAMES } from '../../sim/items';
+import {
+  SKILL_DEFS,
+  type SkillId,
+  type SkillLoadoutState,
+  type SkillSlotIndex,
+} from '../../sim/systems/skills';
+import { DODGE } from '../../sim/tuning';
+import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import type { Part } from './part';
+import type { SkillBarSlotSource, SkillBarViewModel } from './skillBar';
+import type { HudIntents, HudState } from './state';
+
+const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
+const TUTORIAL_PULSE_BORDER = '#18e0d0';
+const TUTORIAL_PULSE_SHADOW = '0 0 12px rgba(24, 224, 208, 0.75), inset 0 0 8px rgba(24, 224, 208, 0.3)';
+
+export interface ActionDockOptions {
+  readonly onToggleSkillLoadout?: () => void;
+}
+
+export interface ActionDockPart extends Part {
+  readonly gearBtn: HTMLElement;
+  readonly skillsBtn: HTMLElement;
+  dispose(): void;
+}
+
+interface ActionBtnRefs {
+  readonly el: HTMLButtonElement;
+  readonly nameEl: HTMLElement;
+  readonly badgeEl: HTMLElement;
+}
+
+interface SkillBtnRefs {
+  readonly index: SkillSlotIndex;
+  readonly el: HTMLButtonElement;
+  readonly keyEl: HTMLElement;
+  readonly costEl: HTMLElement;
+  readonly nameEl: HTMLElement;
+  readonly sweepEl: HTMLElement;
+  readonly cdEl: HTMLElement;
+  readonly chargesEl: HTMLElement;
+  hasSkill: boolean;
+}
+
+function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: () => void): ActionBtnRefs {
+  const keyEl = h('span', { class: 'ad-key', text: key });
+  const nameEl = h('span', { class: 'ad-label', text: label });
+  const badgeEl = h('span', { class: 'ad-badge', hidden: true });
+  const el = h(
+    'button',
+    {
+      type: 'button',
+      class: onClick ? `ad-slot ad-click ${extraClass}` : `ad-slot ${extraClass}`,
+      tabindex: -1,
+    },
+    keyEl,
+    nameEl,
+    badgeEl,
+  );
+  if (onClick) el.addEventListener('click', onClick);
+  return { el, nameEl, badgeEl };
+}
+
+function readSlotArray(skills: HudState['skills']): readonly (SkillBarSlotSource | null | undefined)[] {
+  if (!skills) return [];
+  if ('slots' in skills && Array.isArray((skills as SkillBarViewModel).slots)) {
+    return (skills as SkillBarViewModel).slots;
+  }
+  return (skills as SkillLoadoutState).slots ?? [];
+}
+
+function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
+  skillId: SkillId | null;
+  name: string;
+  code: string;
+  title: string;
+  energyCost: number;
+  cooldownSteps: number;
+  cooldownPct: number;
+  charges: number;
+  maxCharges: number;
+} {
+  if (!raw?.skillId) {
+    return {
+      skillId: null,
+      name: '+',
+      code: '+',
+      title: 'Empty skill slot — click to configure [K]',
+      energyCost: 0,
+      cooldownSteps: 0,
+      cooldownPct: 0,
+      charges: 0,
+      maxCharges: 0,
+    };
+  }
+  const def = SKILL_DEFS[raw.skillId];
+  const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
+  const name = ('name' in raw && raw.name ? raw.name : undefined) ?? def?.name ?? raw.skillId;
+  const energyCost =
+    ('energyCost' in raw && typeof raw.energyCost === 'number' ? raw.energyCost : undefined) ??
+    def?.energyCost ??
+    0;
+  const cooldownSteps =
+    typeof raw.cooldownSteps === 'number' && Number.isFinite(raw.cooldownSteps)
+      ? Math.max(0, raw.cooldownSteps)
+      : 0;
+  const maxCd = def?.cooldownSteps ?? 60;
+  const cooldownPct =
+    'cooldownPct' in raw && typeof raw.cooldownPct === 'number' && Number.isFinite(raw.cooldownPct)
+      ? Math.max(0, Math.min(1, raw.cooldownPct))
+      : cooldownSteps > 0 && maxCd > 0
+        ? Math.max(0, Math.min(1, cooldownSteps / maxCd))
+        : 0;
+  const charges = typeof raw.charges === 'number' ? raw.charges : (def?.maxCharges ?? 0);
+  const maxCharges = typeof raw.maxCharges === 'number' ? raw.maxCharges : (def?.maxCharges ?? 0);
+  return {
+    skillId: raw.skillId,
+    name,
+    code: code.toUpperCase(),
+    title: `${name}${energyCost > 0 ? ` (${energyCost} EN)` : ''}`,
+    energyCost,
+    cooldownSteps,
+    cooldownPct,
+    charges,
+    maxCharges,
+  };
+}
+
+export function createActionDock(intents: HudIntents, options?: ActionDockOptions): ActionDockPart {
+  // --- Top 16px Integrated Vitals Rail -------------------------------------------------------
+  const lvEl = h('span', { class: 'ad-lv', text: 'LV01' });
+  const hpFill = h('div', { class: 'ad-rail-fill ad-rail-hp' });
+  const hpText = h('span', { class: 'ad-rail-num', text: '100/100' });
+  const hpTrack = h('div', { class: 'ad-rail-track' }, hpFill);
+  const hpWrap = h('div', { class: 'ad-rail-group ad-rail-group-hp' }, hpTrack, hpText);
+
+  const enFill = h('div', { class: 'ad-rail-fill ad-rail-en' });
+  const enText = h('span', { class: 'ad-rail-num', text: '100/100' });
+  const enTrack = h('div', { class: 'ad-rail-track' }, enFill);
+  const enWrap = h('div', { class: 'ad-rail-group ad-rail-group-en' }, enTrack, enText);
+
+  const thrmFill = h('div', { class: 'ad-rail-fill ad-rail-thrm' });
+  const thrmText = h('span', { class: 'ad-rail-num', text: '0%' });
+  const thrmTrack = h('div', { class: 'ad-rail-track' }, thrmFill);
+  const thrmWrap = h('div', { class: 'ad-rail-group ad-rail-group-thrm', hidden: true }, thrmTrack, thrmText);
+
+  const vitalsRail = h('div', { class: 'ad-vitals', 'aria-label': 'Vitals' }, lvEl, hpWrap, enWrap, thrmWrap);
+
+  // --- Main Unified Row: Core Actions | 4 Configurable Skills | Stim | Utility Stubs ---------
+  const lmb = makeCoreBtn('LMB', 'BATON', 'ad-core');
+  const rmb = makeCoreBtn('RMB', 'ALT', 'ad-core');
+  const dodge = makeCoreBtn('SPC', 'DASH', 'ad-core');
+
+  const sepLeft = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
+
+  const skillBtns: SkillBtnRefs[] = SLOT_INDICES.map((idx) => {
+    const keyEl = h('span', { class: 'ad-key', text: String(idx + 1) });
+    const costEl = h('span', { class: 'ad-cost', hidden: true });
+    const nameEl = h('span', {
+      class: 'ad-skill-code',
+      'data-testid': `skill-name-${idx}`,
+      text: '+',
+    });
+    const sweepEl = h('span', { class: 'ad-skill-sweep', 'aria-hidden': 'true' });
+    const cdEl = h('span', { class: 'ad-skill-cd', hidden: true });
+    const chargesEl = h('span', { class: 'ad-skill-charges', hidden: true });
+    const btn = h(
+      'button',
+      {
+        type: 'button',
+        class: 'ad-slot ad-skill ad-click',
+        tabindex: -1,
+        'data-testid': `skill-slot-${idx}`,
+        'data-slot': String(idx),
+        'data-empty': 'true',
+        'data-insufficient-energy': 'false',
+        'data-on-cooldown': 'false',
+        'aria-label': `Skill slot ${idx + 1}`,
+      },
+      sweepEl,
+      keyEl,
+      costEl,
+      nameEl,
+      cdEl,
+      chargesEl,
+    );
+    const ref: SkillBtnRefs = {
+      index: idx,
+      el: btn,
+      keyEl,
+      costEl,
+      nameEl,
+      sweepEl,
+      cdEl,
+      chargesEl,
+      hasSkill: false,
+    };
+    btn.addEventListener('click', () => {
+      if (ref.hasSkill) intents.activateSkill?.(idx);
+      else options?.onToggleSkillLoadout?.();
+    });
+    return ref;
+  });
+
+  const sepRight = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
+
+  const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => intents.command({ type: 'useStim' }));
+  stim.el.setAttribute('data-testid', 'hud-stims');
+  stim.badgeEl.hidden = false;
+  setText(stim.badgeEl, '0');
+
+  const bag = makeCoreBtn('I', 'GEAR', 'ad-util', () => intents.toggleInventory());
+  const skillsBtn = makeCoreBtn('K', 'SKILLS', 'ad-util', () => options?.onToggleSkillLoadout?.());
+  skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
+
+  const row = h(
+    'div',
+    { class: 'ad-row', 'aria-label': 'Unified action and skill bar' },
+    lmb.el,
+    rmb.el,
+    dodge.el,
+    sepLeft,
+    ...skillBtns.map((b) => b.el),
+    sepRight,
+    stim.el,
+    bag.el,
+    skillsBtn.el,
+  );
+
+  // --- Bottom 4px Split Hairline: Compliance (left amber) / Friction (right crimson) ---------
+  const compFill = h('div', { class: 'ad-meter-fill ad-meter-comp' });
+  const fricFill = h('div', { class: 'ad-meter-fill ad-meter-fric' });
+  const metersRail = h(
+    'div',
+    { class: 'ad-meters', 'aria-label': 'Compliance and Friction' },
+    h('div', { class: 'ad-meter-half ad-meter-half-l' }, compFill),
+    h('div', { class: 'ad-meter-half ad-meter-half-r' }, fricFill),
+  );
+
+  const el = h(
+    'div',
+    {
+      class: 'action-dock',
+      'data-testid': 'action-dock',
+      role: 'region',
+      'aria-label': 'Combat console dock',
+    },
+    vitalsRail,
+    row,
+    metersRail,
+  );
+
+  let gearPulsing = false;
+
+  return {
+    el,
+    gearBtn: bag.el,
+    skillsBtn: skillsBtn.el,
+    update(s: HudState) {
+      // Vitals rail
+      const lv = Math.max(1, Math.floor(s.character?.level ?? 1));
+      setText(lvEl, `LV${String(lv).padStart(2, '0')}`);
+
+      const hpMax = Math.max(1, s.hpMax);
+      const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
+      setStyle(hpFill, 'width', `${hpPct.toFixed(1)}%`);
+      setText(hpText, `${Math.ceil(s.hp)}/${Math.round(hpMax)}`);
+      toggleClass(hpWrap, 'is-low', s.hp / hpMax < 0.3);
+
+      const enMax = Math.max(1, s.energyMax);
+      const enPct = Math.max(0, Math.min(100, (s.energy / enMax) * 100));
+      setStyle(enFill, 'width', `${enPct.toFixed(1)}%`);
+      setText(enText, `${Math.floor(s.energy)}/${Math.round(enMax)}`);
+
+      const s2 = s.sector2;
+      const showThermal = Boolean(s2 && s2.thermalMeter > 0);
+      setHidden(thrmWrap, !showThermal);
+      if (showThermal && s2) {
+        const normalized = s2.thermalMeter > 1 ? s2.thermalMeter : s2.thermalMeter * 100;
+        const thPct = Math.max(0, Math.min(100, Math.round(normalized)));
+        setStyle(thrmFill, 'width', `${thPct}%`);
+        setText(thrmText, `${thPct}% THRM`);
+      }
+
+      // Core actions
+      const wc = s.equipped.weapon?.weaponClass;
+      const wName = (wc ? WEAPON_CLASS_NAMES[wc] : WEAPON_CLASS_NAMES.baton).toUpperCase();
+      setText(lmb.nameEl, wName);
+      toggleClass(dodge.el, 'ad-dim', s.energy < DODGE.cost);
+
+      // 4 configurable skill slots
+      const rawSlots = readSlotArray(s.skills);
+      const energyNow =
+        s.skills && 'energy' in s.skills && typeof s.skills.energy === 'number' ? s.skills.energy : s.energy;
+
+      for (const btn of skillBtns) {
+        const info = resolveSkillDisplay(rawSlots[btn.index]);
+        const isEmpty = info.skillId === null;
+        btn.hasSkill = !isEmpty;
+        setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
+        setAttr(btn.el, 'data-skill-id', info.skillId);
+        setAttr(btn.el, 'title', info.title);
+        setText(btn.nameEl, isEmpty ? '+' : info.name);
+
+        const insufficient = !isEmpty && info.energyCost > energyNow;
+        setAttr(btn.el, 'data-insufficient-energy', insufficient ? 'true' : 'false');
+        toggleClass(btn.el, 'ad-insufficient', insufficient);
+
+        const onCd = !isEmpty && info.cooldownSteps > 0;
+        setAttr(btn.el, 'data-on-cooldown', onCd ? 'true' : 'false');
+        toggleClass(btn.el, 'ad-cooldown', onCd);
+
+        setHidden(btn.costEl, isEmpty || info.energyCost <= 0);
+        if (!isEmpty && info.energyCost > 0) {
+          setText(btn.costEl, `${info.energyCost}E`);
+        }
+
+        setStyle(btn.sweepEl, '--cd-deg', `${Math.round(info.cooldownPct * 360)}deg`);
+        setHidden(btn.cdEl, !onCd);
+        if (onCd) {
+          setText(btn.cdEl, `${(info.cooldownSteps / 60).toFixed(1)}s`);
+        }
+
+        const showCharges = !isEmpty && info.maxCharges > 1;
+        setHidden(btn.chargesEl, !showCharges);
+        if (showCharges) {
+          setText(btn.chargesEl, String(info.charges));
+        }
+      }
+
+      // Stim & utility buttons
+      toggleClass(stim.el, 'ad-dim', s.stims <= 0);
+      setText(stim.badgeEl, String(s.stims));
+      bag.badgeEl.hidden = s.items.length === 0;
+      if (s.items.length > 0) setText(bag.badgeEl, String(s.items.length));
+
+      const p = s.prologue;
+      const shouldPulseGear = Boolean(
+        p?.active &&
+          !p.prologueCompleted &&
+          p.step === 'pickup_and_equip' &&
+          p.sampleItemPickedUp &&
+          !p.sampleItemEquipped,
+      );
+      if (shouldPulseGear !== gearPulsing) {
+        gearPulsing = shouldPulseGear;
+        setAttr(bag.el, 'data-tutorial-pulse', shouldPulseGear ? 'true' : null);
+        if (shouldPulseGear) {
+          bag.el.style.setProperty('border-color', TUTORIAL_PULSE_BORDER);
+          bag.el.style.setProperty('box-shadow', TUTORIAL_PULSE_SHADOW);
+        } else {
+          bag.el.style.removeProperty('border-color');
+          bag.el.style.removeProperty('box-shadow');
+        }
+      }
+
+      // Bottom hairline meters
+      const compPct = Math.max(0, Math.min(100, s.compliance * 100));
+      const fricPct = Math.max(0, Math.min(100, s.friction * 100));
+      setStyle(compFill, 'width', `${compPct.toFixed(1)}%`);
+      setStyle(fricFill, 'width', `${fricPct.toFixed(1)}%`);
+    },
+    dispose() {
+      el.remove();
+    },
+  };
+}

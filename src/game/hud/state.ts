@@ -62,6 +62,8 @@ export interface Settings {
   uiSkin: string;
   /** Compact HUD layout mode (`data-hud-compact="true"`). */
   compactHud: boolean;
+  /** Context-aware idle auto-fade for peripheral HUD chrome (`data-hud-autofade="true"`). */
+  hudAutoFade: boolean;
   /** Minimap overlay opacity in [0.2, 1.0]. */
   minimapOpacity: number;
   /** Automatically collect nearby scrip drops. */
@@ -229,7 +231,8 @@ export const DEFAULT_SETTINGS: Settings = {
   textScale: 1,
   hudScale: 1,
   uiSkin: 'industrial-noir',
-  compactHud: false,
+  compactHud: true,
+  hudAutoFade: true,
   minimapOpacity: 0.95,
   autoPickupScrip: true,
   quality: 'ultra',
