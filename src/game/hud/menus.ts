@@ -97,6 +97,9 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     backdropFilter: 'blur(12px)',
     width: 'min(720px, calc(100vw - 32px))',
     maxWidth: '720px',
+    // The menu is taller than a small window: scroll instead of running off the page.
+    overflowX: 'hidden',
+    overflowY: 'auto',
     padding: '24px 28px',
     borderColor: '#3A3D45',
     borderTop: '2px solid #FF2442',
