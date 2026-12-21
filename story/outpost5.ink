@@ -711,7 +711,7 @@ I counted them up once. I have let you through four hundred and six doors, and I
 {shuffle:
 - Kroll. You are off my board now. The board ends at the stairs. I am still here, though. I thought you should know. #speaker:kroll #line:intercom_sector5_wet_room_001
 - Sub-Level 00. Water is ankle-deep and carries sound. When the floor rings, leave the floor. #speaker:intercom #line:intercom_sector5_wet_room_002
-- Pale Sovereign is present in the Wet Room. It will stand when you come in. It has been taught manners. #speaker:intercom #line:intercom_sector5_wet_room_003
+- Pale Sovereign is present in the Wet Room. It will stand when it is its turn. It has been taught manners. #speaker:intercom #line:intercom_sector5_wet_room_003
 - When the core opens you will have five seconds. Nobody has written down what they are for. #speaker:intercom #line:intercom_sector5_wet_room_004
 }
 -> DONE
