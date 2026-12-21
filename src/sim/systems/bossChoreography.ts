@@ -67,6 +67,8 @@ export {
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
+/** The entity's own id; the bits above it hold the world and would break determinism. */
+const ENTITY_ID_MASK = 0xfffff;
 
 /** `0.8 s` at 60 Hz fixed simulation rate. */
 export const BOSS_PHASE_SHIFT_INVULN_TICKS = 48;
@@ -445,7 +447,7 @@ export function registerLiveBoss(
   const hpRatio = h && h.max > 0 ? Math.max(0, Math.min(1, h.hp / h.max)) : 1;
   const phase = resolveBossPhaseFromRatio(hpRatio);
   const clockSeed = sim.world.get(Clock)?.seed ?? sim.level.seed ?? 1;
-  const bossSeed = opts.seed ?? (clockSeed ^ ((entity as number) * 0x9e3779b1)) | 0;
+  const bossSeed = opts.seed ?? (clockSeed ^ (((entity as number) & ENTITY_ID_MASK) * 0x9e3779b1)) | 0;
   const sequencer = createBossChoreography(bossSeed, hpRatio, opts.initialCooldownTicks ?? 12);
 
   const created: LiveBossChoreographyState = {
