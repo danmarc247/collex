@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2060,
+    "extracted_candidate_count": 2061,
     "domains": [
       "combat",
       "economy",
@@ -16241,6 +16241,15 @@
       "symbol": "parseSave",
       "producer": "src/sim/save.ts",
       "consumer": "src/game/game.ts",
+      "verb": "restores",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "persistence",
+      "symbol": "parseSave",
+      "producer": "src/sim/save.ts",
+      "consumer": "src/game/saveBackup.ts",
       "verb": "restores",
       "confidence": "high",
       "provenance": "extracted"
