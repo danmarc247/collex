@@ -757,7 +757,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     const xpNext = Math.max(1, m.info.xpNext);
     const xpPct = Math.max(0, Math.min(100, Math.round((m.info.xp / xpNext) * 100)));
     setText(levelEl, `UNIT LV ${m.info.level}`);
-    setText(xpTextEl, `${Math.round(m.info.xp)} / ${Math.round(xpNext)} XP`);
+    setText(xpTextEl, `${Math.floor(m.info.xp)} / ${Math.round(xpNext)} XP`);
     xpFillEl.style.width = `${xpPct}%`;
     setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
     setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);

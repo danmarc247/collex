@@ -203,7 +203,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     const enemyGrid = h(
       'div',
       { class: 'dbg-grid' },
-      actionBtn('+1 STAND-IN', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
+      actionBtn('+1 PROXY FRAME', { type: 'spawn_enemy', kind: 'standin', count: 1 }),
       actionBtn('+1 RUNNER', { type: 'spawn_enemy', kind: 'runner', count: 1 }),
       actionBtn('+1 ENFORCER', { type: 'spawn_enemy', kind: 'enforcer', count: 1 }),
       actionBtn('+1 SIGNAL DEFECTOR', { type: 'spawn_enemy', kind: 'heretic', count: 1 }),

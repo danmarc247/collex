@@ -1018,13 +1018,12 @@ function createTitleRosterSection(
   return section;
 }
 
-function controlsList(): HTMLElement {
-  const dl = h('dl', { class: 'controls-list' });
-  for (const [k, v] of STR.controls) dl.append(h('dt', {}, h('kbd', { text: k })), h('dd', { text: v }));
-  return dl;
-}
-
-export function createPause(ui: Ui, intents: HudIntents, openSettings: () => void) {
+export function createPause(
+  ui: Ui,
+  intents: HudIntents,
+  openSettings: () => void,
+  controlsHelp: HTMLElement,
+) {
   const dialog = createDialog({
     title: STR.pause.heading,
     testid: 'pause-screen',
@@ -1060,7 +1059,7 @@ export function createPause(ui: Ui, intents: HudIntents, openSettings: () => voi
       ),
     ),
     h('h3', { text: STR.pause.controls }),
-    controlsList(),
+    controlsHelp,
     h('p', { class: 'build-label', text: BUILD_LABEL }),
   );
   bindMenuKeyboard(dialog.el);

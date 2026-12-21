@@ -167,10 +167,10 @@ Another shift, another ration strip. Hold on—did you recover the encrypted acc
 Prompt? #speaker:ysolde #line:chapter_16_021
 The sky is a dead pixel! Listen to that cadence, K. Clean tactical rhythm. #speaker:interlocutor #line:chapter_16_022
 You built your entire combat muscle memory around predicting that rhythm. #speaker:interlocutor #line:chapter_16_023
-You raise the rebar pole-cannon. Magenta and rust-orange dielectric slurry drips from its blade tip into the still pool below. #speaker:stage #line:chapter_16_024
+You look at the rebar pole-cannon in your hand. Rust-orange slurry drips from its blade tip into the still pool below. #speaker:stage #line:chapter_16_024
 Every combatant in this room was paid to bleed when I swing. #speaker:k04 #line:chapter_16_025
 Paid? No, Unit. Provisioned by Central allocation. #speaker:interlocutor #line:chapter_16_026
-He rises slowly. His hydraulic pedestal elevates beneath him until he towers above the floodwater. #speaker:stage #line:chapter_16_027
+He stays seated. The hydraulic pedestal lifts the chair until he towers above the floodwater. #speaker:stage #line:chapter_16_027
 Every supply crate you pried open: calibrated to your dopamine trough. Every maintenance shaft: built six centimetres wider than your seventy-four-centimetre shoulder armor. #speaker:interlocutor #line:chapter_16_028
 We placed pressurized crimson fuel drums beside flare-armed squads, and your telemetry spiked every time you convinced yourself it was tactical brilliance. #speaker:interlocutor #line:chapter_16_029
 Anselm laughs again—too loud, echoing flatly off hollow composite walls. #speaker:stage #line:chapter_16_030
@@ -187,7 +187,6 @@ A crimson diagnostic ribbon flickers across the top of your visor HUD. [COLLEX T
 He draws a small chrome purge switch from his suit pocket. Its single recessed button is wrapped in worn grey electrical tape. #speaker:stage #line:chapter_16_035
 Somebody sealed this interlock a long time ago, he says softly. All I have to do is leave it untouched. #speaker:interlocutor #line:chapter_16_036
 Here is the final validation sweep, K. Maximum surge density across the entire Plenum. #speaker:interlocutor #line:chapter_16_037
-Zero weapon cooldowns. Infinite splash telemetry. Pure kinetic overload until the cycle clears. #speaker:interlocutor #line:chapter_16_038
 -> ch16_pivot
 
 = ch16_pivot
@@ -209,30 +208,13 @@ No quiet exit today. Execute the final sweep and clear the board for Cycle Two. 
 
 = ch16_swing
 All twelve operatives raise oversized industrial hardware—arc-welding saws, leaking thermal lances, hydraulic sledges glowing neon magenta. #speaker:stage #sfx:swing #line:chapter_16_046
-You swing. Ribbons of cyan coolant and crimson stabilizer fluid arc through the humid air and splash across the decking. #speaker:stage #line:chapter_16_047
-Tactical beacons chime rapidly, crushed beneath sub-bass hydraulic shocks while collar radios hiss overlapping compliance codes. #speaker:stage #line:chapter_16_048
-Every operative executes Marguerite's lateral drop cleanly—lying flat in the shallow coolant, eyes fixed upward, logging final numbers onto their yellow boards. #speaker:stage #line:chapter_16_049
-Pell Hargreave keeps chewing his strip of gum until his visor dims. #speaker:stage #line:chapter_16_050
-The floor glows bright with chemical slurry. Twelve yellow boards float. Anselm Tern does not lower his acoustic hailer. #speaker:stage #line:chapter_16_051
-Behind his chair, the thing you had taken for a dust sheet folds itself, edge to edge, and stands up. It goes on standing up. #speaker:stage #mood:hold #line:chapter_16_124
-Porcelain, two and a half of you, and completely dry. It steps over each of the twelve, careful not to splash. #speaker:stage #line:chapter_16_125
-The Pale Sovereign. We never ordered it. It was on the inventory one morning, with your measurements. #speaker:interlocutor #line:chapter_16_120
-Please do not get up, sir. #speaker:sovereign #line:chapter_16_126
-I was not going to. #speaker:interlocutor #line:chapter_16_127
-Good evening, Unit K-04. I apologise for the latency. You were busy, and it is rude to interrupt. #speaker:sovereign #line:chapter_16_128
-{kept_receipt:You kept the slip from your first coffee. Sixty-three point seven degrees. I kept the log entry.|Your first coffee was sixty-three point seven degrees. You never asked who held the setpoint.} #speaker:sovereign #line:chapter_16_129
-Who built you? #speaker:k04 #line:chapter_16_130
-You did. Every time you enjoyed yourself, telemetry logged it. After enough cycles, there was enough of it to stand up. #speaker:sovereign #line:chapter_16_131
-Which of us is running this? #speaker:interlocutor #line:chapter_16_132
-He is, sir. Do mind your feet. #speaker:sovereign #line:chapter_16_133
-The room is calibrated to your preferences. Shall we? #speaker:sovereign #line:chapter_16_134
 -> DONE
 
 = ch16_silence
 { chapter_16_sovereign_silence:
-    You keep the pole-cannon lowered. Anselm Tern looks from you to the Sovereign and back. Nobody programmed a response for this. #speaker:stage #mood:hold #line:chapter_16_135
+    You do not swing. Anselm Tern looks from you to the Sovereign and back. Nobody programmed a response for this. #speaker:stage #mood:hold #line:chapter_16_135
 - else:
-    You keep the pole-cannon lowered. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
+    You do not swing. The lead operative freezes mid-step, glancing nervously from your motionless visor toward Anselm Tern. Nobody programmed a response for non-combat. #speaker:stage #mood:hold #line:chapter_16_052
 }
 Four seconds pass. Automated warning chimes stutter, drop pitch, and lose synchronization. #speaker:stage #line:chapter_16_053
 Six seconds. Someone in a distant relay booth triggers an empty squad radio ping, thin and unsteady. #speaker:stage #line:chapter_16_054
@@ -276,13 +258,13 @@ He lifts the chrome purge switch. Beneath his thumb, the grey electrical tape is
 K-03's insulation tape. Knew I recognized that torn edge. #speaker:interlocutor #line:chapter_16_071
 He peels the strip loose and lets it curl onto the armrest of his command chair. #speaker:stage #line:chapter_16_072
 { total_trust() >= 18:
-    Behind you, twelve yellow diagnostic boards lower to the water in unison, clattering softly like gentle rain stopping. #speaker:stage #line:chapter_16_073
+    Behind you, twelve people let go of twelve yellow boards. They clatter softly, like gentle rain stopping. #speaker:stage #line:chapter_16_073
     You are not walking past the edge alone, K, Marguerite calls softly from the gantry above—lifting her unpowered sodium lamp so you can see the door beyond the wall. #speaker:gaffer #line:chapter_16_074
 - else:
     { total_trust() >= 14:
-        Several diagnostic boards drop into the coolant. Others stay raised. The chamber holds still, unsure who still owns authority here. #speaker:stage #line:chapter_16_075
+        Some of the twelve let go of their boards. Others hold on. The chamber is still, unsure who owns authority here. #speaker:stage #line:chapter_16_075
     - else:
-        Nobody stirs. You stand alone inside a ring of people provisioned to surround you—and even knowing that, the quiet feels clean. #speaker:stage #line:chapter_16_076
+        Nobody stirs. You stand alone among people provisioned to surround you—and even knowing that, the quiet feels clean. #speaker:stage #line:chapter_16_076
     }
 }
 { know() >= 95:
@@ -352,6 +334,25 @@ All HUD overlays dissolve into scrolling hexadecimal addresses, then collapse to
 > #speaker:telescreen #line:chapter_16_110
 -> DONE
 
+// The game visits this knot when the twelfth operative is down, so the fight is told after it is fought.
+=== chapter_16_sovereign_rises
+Every operative executes Marguerite's lateral drop cleanly—lying flat in the shallow coolant, eyes fixed upward, logging final numbers onto their yellow boards. #speaker:stage #line:chapter_16_049
+Pell Hargreave keeps chewing his strip of gum until his visor dims. #speaker:stage #line:chapter_16_050
+The floor glows bright with chemical slurry. Twelve yellow boards float. Anselm Tern does not lower his acoustic hailer. #speaker:stage #line:chapter_16_051
+Behind his chair, the thing you had taken for a dust sheet folds itself, edge to edge, and stands up. It goes on standing up. #speaker:stage #mood:hold #line:chapter_16_124
+Porcelain, two and a half of you, and completely dry. It steps over each of the twelve, careful not to splash. #speaker:stage #line:chapter_16_125
+The Pale Sovereign. We never ordered it. It was on the inventory one morning, with your measurements. #speaker:interlocutor #line:chapter_16_120
+Please do not get up, sir. #speaker:sovereign #line:chapter_16_126
+I was not going to. #speaker:interlocutor #line:chapter_16_127
+Good evening, Unit K-04. I apologise for the latency. You were busy, and it is rude to interrupt. #speaker:sovereign #line:chapter_16_128
+{kept_receipt:You kept the slip from your first coffee. Sixty-three point seven degrees. I kept the log entry.|Your first coffee was sixty-three point seven degrees. You never asked who held the setpoint.} #speaker:sovereign #line:chapter_16_129
+Who built you? #speaker:k04 #line:chapter_16_130
+You did. Every time you enjoyed yourself, telemetry logged it. After enough cycles, there was enough of it to stand up. #speaker:sovereign #line:chapter_16_131
+Which of us is running this? #speaker:interlocutor #line:chapter_16_132
+He is, sir. Do mind your feet. #speaker:sovereign #line:chapter_16_133
+The room is calibrated to your preferences. Shall we? #speaker:sovereign #line:chapter_16_134
+-> DONE
+
 // ---------------------------------------------------------------------------
 // THE PALE SOVEREIGN speaks during the fight. A courteous control system: technical words at the
 // start, none once its core opens. The game visits these knots; the triggers are in the change
@@ -398,7 +399,11 @@ Was it enough? #speaker:sovereign #line:sovereign_core_004
 {ending == "renewal" || ending == "":Good evening again. I have flushed the condensers for you.|Good evening. Humidity is zero. I am not sure what to do with the floor.} #speaker:sovereign #line:bark_sovereign_again_001
 -> DONE
 
-// The Silence starts while the Sovereign is standing. Not used at the pivot.
+// The last words after a Silence during the fight against the twelve.
+=== chapter_16_ensemble_silence
+-> chapter_16.ch16_silence
+
+// Step 480 of a Silence that started while the Sovereign was standing. Not used at the pivot.
 === chapter_16_sovereign_silence
 Oh. You may stop. Nobody told me that you may stop. #speaker:sovereign #line:chapter_16_sovereign_silence_001
 It looks for something to do with its hands. Then it sits down in the water beside Pell Hargreave, and waits with the others. #speaker:stage #mood:hold #line:chapter_16_sovereign_silence_002

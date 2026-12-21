@@ -12,6 +12,7 @@
  */
 
 import { z } from 'zod';
+import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import {
   addItem,
   generateItem,
@@ -420,8 +421,7 @@ export function resolveProgressiveRarityStatus(input: ProgressiveRarityInput = {
 
   if (unlockCeiling < 3) {
     nextUnlockTier = 3;
-    nextMilestone =
-      'Defeat VULC-9 SLAG CONSTRUCT in Wing 5 (Boss Vault) to unlock Tier 3 Rare standard drops and Outpost-04 stock.';
+    nextMilestone = 'Reach Level 7 to unlock Tier 3 Rare standard drops and Outpost-04 stock.';
   } else if (unlockCeiling < 4) {
     nextUnlockTier = 4;
     nextMilestone =
@@ -456,6 +456,13 @@ interface BountyTemplate {
   readonly scripPerUnit: number;
   readonly highTierBias: boolean;
 }
+
+/** The bosses of the three Sector I Zones, by the names they carry in the game. */
+export const SECTOR1_ZONE_BOSS_NAMES: readonly string[] = [
+  'corroded_noir',
+  'subdeck_media',
+  'cyanotype_vault',
+].flatMap((id) => TILESET_ECOLOGIES[id]?.boss.name ?? []);
 
 const BOUNTY_TEMPLATES: readonly BountyTemplate[] = [
   {
@@ -496,8 +503,8 @@ const BOUNTY_TEMPLATES: readonly BountyTemplate[] = [
   },
   {
     kind: 'defeat_boss',
-    titles: ['Vault Termination // VULC-9', 'Capstone Order // Slag Construct'],
-    describe: () => 'Defeat VULC-9 SLAG CONSTRUCT inside the Boss Vault (Wing 5).',
+    titles: ['Termination Order // Zone Boss', 'Capstone Order // Zone Boss'],
+    describe: () => `Defeat a Zone boss of Sector 01: ${SECTOR1_ZONE_BOSS_NAMES.join(', ')}.`,
     targetRange: [1, 1],
     baseScrip: 110,
     scripPerUnit: 0,

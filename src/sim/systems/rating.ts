@@ -22,7 +22,7 @@ export function killCompliance(streak: number): number {
   return linear(1, 1 / RATING.streakDiv, streak);
 }
 
-/** Grants character XP and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
+/** Grants character XP, kept with its fraction, and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
 export function grantXp(sim: SimInternal, amount: number): boolean {
   if (amount <= 0) return false;
   const r = run(sim.world);
@@ -33,7 +33,7 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     sim.world.set(Run, r);
     return false;
   }
-  r.xp = Math.max(0, r.xp) + Math.round(amount);
+  r.xp = Math.max(0, r.xp) + amount;
   let leveled = false;
   while (r.level < XP.maxLevel && r.xp >= r.xpNext) {
     r.xp -= r.xpNext;

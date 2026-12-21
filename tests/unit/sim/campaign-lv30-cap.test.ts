@@ -150,7 +150,7 @@ describe('Campaign Unit Level 30 Hard Cap (CAP30-01)', () => {
 });
 
 describe('Post-Finale Lv 30 Freeroam Unlock (CAP30-01)', () => {
-  test('recordFinaleBossDefeated activates Lv 30 freeroam and scales all campaign zone effective levels to 30', () => {
+  test('recordFinaleBossDefeated scales all campaign zones to the level of the player', () => {
     const sim = makeSim(31, 'hub');
     expect(isPostFinaleFreeroam(sim)).toBe(false);
 
@@ -161,19 +161,21 @@ describe('Post-Finale Lv 30 Freeroam Unlock (CAP30-01)', () => {
     expect(getCampaignZoneEffectiveLevel(sim, 29)).toBe(29);
     expect(getCampaignZoneEffectiveLevel(sim, 40)).toBe(30);
 
-    // After finale defeat: every campaign zone scales to Lv 30
+    // After finale defeat: every campaign zone scales to the player's level
+    const r = sim.world.get(Run);
+    if (r) sim.world.set(Run, { ...r, level: 28 });
     expect(recordFinaleBossDefeated(sim)).toBe(true);
     expect(isPostFinaleFreeroam(sim)).toBe(true);
     for (const baseLevel of [1, 3, 7, 14, 21, 28, 30]) {
-      expect(getCampaignZoneEffectiveLevel(sim, baseLevel)).toBe(30);
+      expect(getCampaignZoneEffectiveLevel(sim, baseLevel)).toBe(28);
     }
 
-    // Entering a low-level scene (tenement) in post-finale freeroam spawns enemies at Lv 30
+    // Entering a low-level scene (tenement) in post-finale freeroam spawns enemies at the player's level
     loadLevel(sim, 'tenement', 0);
     const enemies = [...sim.world.query(Enemy)];
     expect(enemies.length).toBeGreaterThan(0);
     for (const e of enemies) {
-      expect(e.get(Enemy)?.level).toBe(30);
+      expect(e.get(Enemy)?.level).toBe(28);
     }
   });
 

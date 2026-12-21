@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-21T22:47:54.078Z",
+  "recorded_at": "2026-12-21T22:59:13.649Z",
   "categories": {
     "missing_verification_file": 41,
     "missing_scenario_row": 108,
@@ -21,7 +21,7 @@
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Gamepad Focus Traversal]: no concrete verification target",
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Rebinding Action]: missing run, revision or dated approval",
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Rebinding Action]: no concrete verification target",
-    "act4-finale|missing_verification_file|act4-finale: missing verification.md (71 scenarios)",
+    "act4-finale|missing_verification_file|act4-finale: missing verification.md (77 scenarios)",
     "ailment-combos-and-enemy-statuses|malformed_evidence|ailment-combos-and-enemy-statuses [Applying a heavy impact or physical hit to a frozen (cryo) enemy triggers a Shatter burst]: missing run, revision or dated approval",
     "ailment-combos-and-enemy-statuses|malformed_evidence|ailment-combos-and-enemy-statuses [Applying a heavy impact or physical hit to a frozen (cryo) enemy triggers a Shatter burst]: no concrete verification target",
     "ailment-combos-and-enemy-statuses|malformed_evidence|ailment-combos-and-enemy-statuses [Applying burn to a poisoned enemy spawns a Volatile Slag cloud dealing persistent area damage]: missing run, revision or dated approval",
@@ -118,7 +118,7 @@
     "bigger-sectors|missing_scenario_row|bigger-sectors: missing scenario Stacks grow to the capped side",
     "bigger-sectors|unmatched_scenario|bigger-sectors: unmatched or duplicate scenario Stacks still grow with depth",
     "boss-signature-relics|missing_verification_file|boss-signature-relics: missing verification.md (10 scenarios)",
-    "campaign-level-pacing|missing_verification_file|campaign-level-pacing: missing verification.md (8 scenarios)",
+    "campaign-level-pacing|missing_verification_file|campaign-level-pacing: missing verification.md (13 scenarios)",
     "character-screen|missing_verification_file|character-screen: missing verification.md (21 scenarios)",
     "class-arc-technician|malformed_evidence|class-arc-technician [Baton strike spawns chain-lightning arc]: missing run, revision or dated approval",
     "class-arc-technician|malformed_evidence|class-arc-technician [Baton strike spawns chain-lightning arc]: no concrete verification target",

@@ -119,8 +119,11 @@ describe('autoplay-bot-playthrough-suite', () => {
       expect(autoDist).toBeGreaterThan(1.0);
 
       // Disabled: immediately returns to manual input (zero actions -> player decelerates to rest).
+      // Enemies are removed first: a hit would push the player, which is not what this test checks.
+      // 60 steps let a swing that the bot has started, with its lunge, run out.
       autoplayEnabled = false;
-      for (let i = 0; i < 20; i++) {
+      for (const enemy of [...sim.world.query(Enemy)]) enemy.destroy();
+      for (let i = 0; i < 60; i++) {
         step(sim, noActions());
       }
       const settledPos = sim.world.queryFirst(Player, Position)?.get(Position);

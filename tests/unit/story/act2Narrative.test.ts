@@ -178,6 +178,11 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
     expect(formatSpeakerDisplayName('stage')).toBeNull();
   });
 
+  test('formatSpeakerDisplayName names the two speakers of the finale', () => {
+    expect(formatSpeakerDisplayName('interlocutor')).toBe('ANSELM TERN');
+    expect(formatSpeakerDisplayName('sovereign')).toBe('THE PALE SOVEREIGN');
+  });
+
   test('narrator.greet falls back to greet_foundry_gaffer when hub2_marguerite_arrival is already exhausted at hubDepth 1', () => {
     const sim = createSim({ seed: 7, scene: 'hub', depth: 1 });
     try {

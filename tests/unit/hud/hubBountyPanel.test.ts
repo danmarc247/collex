@@ -398,7 +398,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
       'TIER 2 (UNCOMMON)',
     );
     expect(root.querySelector('[data-testid=hub-bounty-rarity-milestone]')?.textContent).toContain(
-      'VULC-9 SLAG CONSTRUCT',
+      'Reach Level 7',
     );
 
     expect(root.querySelector('[data-testid=hub-bounty-affix-thermal_slag]')).not.toBeNull();

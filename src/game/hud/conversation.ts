@@ -48,6 +48,8 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   abernathy: 'SUNIL ABERNATHY-KOWAL',
   ludo: 'LUDO FENNIMORE',
   fennimore: 'LUDO FENNIMORE',
+  interlocutor: 'ANSELM TERN',
+  sovereign: 'THE PALE SOVEREIGN',
   stage: null,
 });
 

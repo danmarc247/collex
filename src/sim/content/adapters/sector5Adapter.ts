@@ -17,9 +17,9 @@ export const SECTOR5_ZONE_IDS = [
 export type Sector5ZoneId = (typeof SECTOR5_ZONE_IDS)[number];
 
 export const SECTOR5_FIXED_ZONE_LEVELS: Readonly<Record<Sector5ZoneId, number>> = Object.freeze({
-  splintered_web: 25,
-  astrolabe_abyss: 27,
-  synaptic_cortex: 29,
+  splintered_web: 24,
+  astrolabe_abyss: 25,
+  synaptic_cortex: 26,
   wet_room_finale: 30,
 });
 

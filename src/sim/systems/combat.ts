@@ -53,6 +53,7 @@ import {
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
 } from './bossChoreography';
+import { payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
@@ -1151,14 +1152,14 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       })();
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
+  const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
   if (live) {
     const playerLevel = Math.max(1, r.level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
-    const baseXp = killXp(live.spawnLevel, E.elite, isBoss);
-    const targetAdded = Math.max(0, Math.round(baseXp * levelMods.xpMult));
-    onKill(sim, live.spawnLevel, E.elite, isBoss, targetAdded);
+    const baseXp = campaignXp ?? killXp(live.spawnLevel, E.elite, isBoss);
+    onKill(sim, live.spawnLevel, E.elite, isBoss, baseXp * levelMods.xpMult);
   } else {
-    onKill(sim, E.level, E.elite, isBoss);
+    onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
   }
   sim.p.energyGain += PLAYER.energyPerKill;
   if (sim.player) {

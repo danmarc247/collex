@@ -330,7 +330,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
   ),
   makeSynergy(
     'hot_standin',
-    'Hot Stand-In',
+    'Hot Proxy Frame',
     'sodium_overdrive',
     'second_take',
     'harmonic',
@@ -378,7 +378,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'signature',
     { attackSpeedPct: 12, critPct: 8, critDamagePct: 25 },
     { overcritDamagePct: 20 },
-    'Signature pair: sheared attacks echo through Second Take stand-ins for cascading crits.',
+    'Signature pair: sheared attacks echo through Second Take decoys for cascading crits.',
   ),
   makeSynergy(
     'prism_void',
@@ -420,7 +420,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'harmonic',
     { moveSpeedPct: 8, splatterPct: 16, leechPct: 2 },
     {},
-    'Slain stand-ins burst into high-slip cyan puddles that sustain momentum.',
+    'Slain Proxy Frames burst into high-slip cyan puddles that sustain momentum.',
   ),
   makeSynergy(
     'neon_blackout',
@@ -462,7 +462,7 @@ export const SOCKET_PAIR_SYNERGIES: readonly SocketPairSynergy[] = [
     'harmonic',
     { splatterPct: 20, critDamagePct: 20, detection: 3 },
     { compliancePct: 15 },
-    'Bleached stand-ins burst in pale slurry that widens cue clarity and Compliance.',
+    'Bleached Proxy Frames burst in pale slurry that widens cue clarity and Compliance.',
   ),
   makeSynergy(
     'silver_halide',

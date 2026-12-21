@@ -33,6 +33,7 @@ import { createRarityPacingState, RarityPacingSchema, type RarityPacingState } f
 import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
+import { applyPaidEnemies, type PaidEnemies, paidEnemiesToSave } from './systems/campaignXp';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -106,6 +107,8 @@ export interface ExtendedSaveData extends SaveData {
   chassisProfile?: ChassisProfileId;
   skillLoadout?: SkillLoadoutSaveSlots;
   finaleBossDefeated?: boolean;
+  /** Enemies that already paid XP in unfinished Zone runs. */
+  paidEnemies?: PaidEnemies;
   outpostServices?: OutpostServicesState;
   outpost2Hub?: Outpost2HubStateContract;
 }
@@ -130,6 +133,7 @@ export interface ResolvedSaveData extends SaveData {
   chassisProfile: ChassisProfileId;
   skillLoadout: SkillLoadoutSaveSlots;
   finaleBossDefeated: boolean;
+  paidEnemies?: PaidEnemies;
   outpostServices: OutpostServicesState;
   outpost2Hub: Outpost2HubStateContract;
 }
@@ -583,7 +587,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
       friction: Rating,
       fellFor: Count,
       level: z.number().int().min(1).max(MAX_LEVEL),
-      xp: Count,
+      xp: z.number().finite().min(0),
     }),
     stash: StashSaveSchema.optional(),
     loadouts: LoadoutsSaveSchema.optional(),
@@ -603,6 +607,11 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     chassisProfile: ChassisProfileIdSchema.optional(),
     skillLoadout: SkillSlotBindingsSaveSchema.optional(),
     finaleBossDefeated: z.boolean().optional(),
+    // Damaged records are dropped: they only guard against paying twice.
+    paidEnemies: z
+      .record(z.string(), z.record(z.string(), z.array(z.number().int()).max(2000)))
+      .optional()
+      .catch(undefined),
     outpostServices: OutpostServicesStateSchema.optional(),
     outpost2Hub: Outpost2HubSaveSchema.optional(),
   })
@@ -786,7 +795,11 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   };
   const clampedLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(run.level)));
   const clampedXp =
-    clampedLevel >= MAX_LEVEL ? 0 : Math.max(0, Math.min(Math.floor(run.xp), xpForLevel(clampedLevel) - 1));
+    clampedLevel >= MAX_LEVEL
+      ? 0
+      : run.xp < xpForLevel(clampedLevel)
+        ? Math.max(0, run.xp)
+        : xpForLevel(clampedLevel) - 1;
   const base: ExtendedSaveData = {
     v: SAVE_VERSION,
     seed: clock.seed,
@@ -805,6 +818,8 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     chassisProfile: getActiveChassisProfile(sim),
     skillLoadout: serializeSkillLoadout(sim),
   };
+  const paidEnemies = paidEnemiesToSave(sim);
+  if (paidEnemies) base.paidEnemies = paidEnemies;
   const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
   if (extras?.finaleBossDefeated !== undefined) {
     base.finaleBossDefeated = Boolean(extras.finaleBossDefeated);
@@ -1004,6 +1019,7 @@ export function applySave(
   readonly finaleBossDefeated: boolean;
 } {
   ensureDefaultSectorsRegistered();
+  applyPaidEnemies(sim, save?.paidEnemies);
   if (save?.chassisProfile && Object.hasOwn(CHASSIS_PROFILES, save.chassisProfile)) {
     setActiveChassisProfile(sim, save.chassisProfile);
   }
