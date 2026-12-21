@@ -100,7 +100,6 @@
   "src/sim/systems/sectorFloorDescent.ts": 725,
   "src/sim/systems/sectorProgress.ts": 833,
   "src/sim/systems/sectorRunCoordinator.ts": 821,
-  "src/sim/systems/skillCatalog.ts": 1803,
   "src/sim/systems/skills.ts": 1379,
   "src/sim/systems/survivalPassives.ts": 985,
   "src/sim/systems/trapsAndDestructibles.ts": 2265,
