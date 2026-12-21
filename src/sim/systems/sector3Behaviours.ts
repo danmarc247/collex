@@ -76,6 +76,8 @@ const PLAYER_AILMENT = { thermal_burn: 'burn', arc_shock: 'shock', corrosive_aci
 export interface Sector3EnemyState {
   /** Null for the zone boss. */
   readonly archetype: Act3EnemyKind | null;
+  /** Damage factor of the floor it spawned on, as for its normal attacks. */
+  readonly floorDamage: number;
   affix: Act3AffixDef | null;
   cloaked: boolean;
   /** Steps until the cloak switches. */
@@ -163,9 +165,16 @@ export function stepSector3Behaviours(simIn: Sim): void {
   stepFlares(sim, s);
 }
 
-function track(s: Sector3Behaviours, e: Entity, kind: EnemyKind, level: number): Sector3EnemyState {
+function track(
+  sim: SimInternal,
+  s: Sector3Behaviours,
+  e: Entity,
+  kind: EnemyKind,
+  level: number,
+): Sector3EnemyState {
   const state: Sector3EnemyState = {
     archetype: kind === 'understudy' ? null : ARCHETYPE[kind],
+    floorDamage: sim.enemyExtra.get(e)?.floorDamage ?? 1,
     affix: null,
     cloaked: kind === 'runner',
     cloakSteps: STEALTH.cloakDurationSteps,
@@ -189,7 +198,7 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
   const E = must(e.get(Enemy));
   const h = must(e.get(Health));
   const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(s, e, E.kind, E.level);
+  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
   // Friction can promote an enemy to elite after it spawned.
   if (E.elite && !st.affix) st.affix = rollAct3EliteAffix(s.level.seed + s.seen, s.zoneId);
   st.x = pos.x;
@@ -372,7 +381,14 @@ function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: n
   if (res.firedThisStep && res.hits.length > 0) {
     // The roster's absolute numbers are for its own sandbox; here the boss's live damage counts.
     const mult = BEAM.damageMult * ACT3_CAPSTONE_BOSS_SPEC.phases[st.beam.phase].damageMultiplier;
-    hurtPlayer(sim, enemyDamage(st.kind, st.level, false) * mult, st.x, st.z, BEAM.knockbackMeters, e);
+    hurtPlayer(
+      sim,
+      enemyDamage(st.kind, st.level, false) * st.floorDamage * mult,
+      st.x,
+      st.z,
+      BEAM.knockbackMeters,
+      e,
+    );
   }
   st.beam = res.state;
   if (st.beam.stage === 'complete') {
@@ -393,7 +409,7 @@ function forgetDead(sim: SimInternal, s: Sector3Behaviours): void {
       x: st.x,
       z: st.z,
       radius,
-      damage: enemyDamage(st.kind, st.level, true) * st.affix.deathExplosionDamageMult,
+      damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
       steps: SECTOR3_BEHAVIOUR.flareFuseSteps,
     });
     emit(sim, {
@@ -503,7 +519,7 @@ registerCombatHooks({
         incomingDamage: c.damage,
         projectileSpeed: ENEMY.zapSpeed,
       });
-      const cap = enemyDamage(st.kind, st.level, false);
+      const cap = enemyDamage(st.kind, st.level, false) * st.floorDamage;
       for (const f of scatterProjectiles) {
         s.bolts.add(
           spawnHostileBolt(sim, target, {

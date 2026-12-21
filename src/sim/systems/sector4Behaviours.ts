@@ -118,6 +118,8 @@ export interface Sector4EnemyState {
   /** Null for the zone boss and for stand-ins. */
   readonly archetype: Act4EnemyKind | null;
   readonly kind: EnemyKind;
+  /** Damage factor of the floor it spawned on, as for its normal attacks. */
+  readonly floorDamage: number;
   affix: Act4AffixDef | null;
   cloaked: boolean;
   /** Steps until the cloak switches. */
@@ -234,7 +236,13 @@ export function stepSector4Behaviours(simIn: Sim): void {
   s.hazards = stepBlasts(sim, s.hazards);
 }
 
-function track(s: Sector4Behaviours, e: Entity, kind: EnemyKind, level: number): Sector4EnemyState {
+function track(
+  sim: SimInternal,
+  s: Sector4Behaviours,
+  e: Entity,
+  kind: EnemyKind,
+  level: number,
+): Sector4EnemyState {
   const max = e.get(Health)?.max ?? 0;
   const archetype = ARCHETYPE[kind] ?? null;
   // The roster gives shields in its own health scale; live health also has level and species factors.
@@ -248,6 +256,7 @@ function track(s: Sector4Behaviours, e: Entity, kind: EnemyKind, level: number):
   const st: Sector4EnemyState = {
     archetype,
     kind,
+    floorDamage: sim.enemyExtra.get(e)?.floorDamage ?? 1,
     affix: null,
     cloaked: archetype === 'vellum_phantom',
     cloakSteps: CLOAK.cloakDurationSteps,
@@ -280,7 +289,7 @@ function stepEnemy(sim: SimInternal, s: Sector4Behaviours, e: Entity, tick: numb
   const E = must(e.get(Enemy));
   const h = must(e.get(Health));
   const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(s, e, E.kind, E.level);
+  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
   // Friction can promote an enemy to elite after it spawned.
   if (E.elite && !st.affix) setAffix(st, rollAct4EliteAffix(s.level.seed + s.seen, s.zoneId), h.max);
   st.x = pos.x;
@@ -375,7 +384,7 @@ function fireVolley(
     playerVy: vel.z,
   });
   // The three bolts share the damage of one shot.
-  const damage = enemyDamage(st.kind, st.level, st.affix !== null) / projectiles.length;
+  const damage = (enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage) / projectiles.length;
   for (const b of projectiles) {
     const bolt = spawnHostileBolt(sim, e, {
       x: b.x,
@@ -505,7 +514,10 @@ function stepBoss(
   const phase = resolveAct4BossPhase(h.hp, h.max);
   const phaseSpec = ACT4_CAPSTONE_BOSS_SPEC.phases[phase];
   const damage =
-    enemyDamage(st.kind, st.level, false) * SECTOR4_BEHAVIOUR.hazardDamageMult * phaseSpec.damageMultiplier;
+    enemyDamage(st.kind, st.level, false) *
+    st.floorDamage *
+    SECTOR4_BEHAVIOUR.hazardDamageMult *
+    phaseSpec.damageMultiplier;
   if (st.hazard && --st.hazardIn <= 0) {
     st.hazardIn = SECTOR4_BEHAVIOUR.hazardEverySteps;
     layHazard(sim, s, e, st, pp, damage);
@@ -615,7 +627,7 @@ function forgetDead(sim: SimInternal, s: Sector4Behaviours): void {
         x: st.x,
         z: st.z,
         radius: st.affix.deathExplosionRadius,
-        damage: enemyDamage(st.kind, st.level, true) * st.affix.deathExplosionDamageMult,
+        damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
         steps: st.affix.deathExplosionDelaySteps,
       },
     );
