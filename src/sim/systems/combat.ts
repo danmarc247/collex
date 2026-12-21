@@ -47,11 +47,13 @@ import {
   type BossSpawnPlacementResult,
   clearLiveBossState,
   findBossSpawnAheadOfPlayer,
+  getLiveBossState,
   isBossInvulnerable,
   onBossDamaged,
   registerLiveBoss,
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
+  zoneBossSoundId,
 } from './bossChoreography';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
@@ -894,13 +896,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     if (curHealth) {
       const phaseShift = onBossDamaged(sim, e, curHealth.hp, curHealth.max);
       if (phaseShift) {
-        const s2BossArchetype = s2Meta?.archetypeId ?? live?.archetypeId;
-        const bossKind =
-          s2BossArchetype && s2BossArchetype !== 'understudy' ? s2BossArchetype : 'ochre_sovereign';
         emitAudioEvent(sim, {
           type: 'phase',
-          kind: bossKind,
-          ...(s2BossArchetype && s2BossArchetype !== 'understudy' ? { archetype: bossKind } : {}),
+          ...bossEventIds(sim, e, s2Meta?.archetypeId ?? live?.archetypeId),
           phase: phaseShift.toPhase,
           invulnTicks: phaseShift.invulnTicks,
           x: phaseShift.originX,
@@ -1024,6 +1022,20 @@ function killPaint(sim: SimInternal, crit: boolean): PaintId {
   return Paint.CRIMSON;
 }
 
+/** Ids of a boss sound event: its model id as `kind`, and the id of its own sound set where it has one. */
+function bossEventIds(
+  sim: SimInternal,
+  e: Entity,
+  archetype: string | undefined,
+): { kind: string; archetype?: string } {
+  if (archetype && archetype !== 'understudy') return { kind: archetype, archetype };
+  const soundId = zoneBossSoundId(sim.world, e);
+  return {
+    kind: getLiveBossState(sim.world, e)?.bossArchetype ?? 'ochre_sovereign',
+    ...(soundId ? { archetype: soundId } : {}),
+  };
+}
+
 /** Death: event, paint, drops, rating; the entity becomes a corpse. */
 export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const E = must(e.get(Enemy));
@@ -1042,12 +1054,10 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
   });
   if (E.kind === 'understudy') {
-    const bossKind = archetype && archetype !== 'understudy' ? archetype : 'ochre_sovereign';
     emitAudioEvent(sim, {
       type: 'boss',
       action: 'death',
-      kind: bossKind,
-      ...(archetype && archetype !== 'understudy' ? { archetype: bossKind } : {}),
+      ...bossEventIds(sim, e, archetype),
       x: pos.x,
       z: pos.z,
     });
@@ -1288,11 +1298,11 @@ export function hurtPlayer(
     const sourceLive = getEnemyLiveState(sim.world, source);
     const s2Meta = sim.sector2EntityMeta?.[source as number];
     const archetype = sourceLive?.archetypeId ?? s2Meta?.archetypeId;
-    const isS2Boss = SE.kind === 'understudy' && archetype && archetype !== 'understudy';
     emitAudioEvent(sim, {
       type: 'attack',
-      kind: SE.kind === 'understudy' ? (isS2Boss ? archetype : 'ochre_sovereign') : SE.kind,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...(SE.kind === 'understudy'
+        ? bossEventIds(sim, source, archetype)
+        : { kind: SE.kind, ...(archetype && archetype !== 'understudy' ? { archetype } : {}) }),
       x: fromX,
       z: fromZ,
     });
