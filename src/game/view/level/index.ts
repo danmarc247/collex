@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three/webgpu';
 import {
+  COMMON_SURFACES,
   enforceAssetMemoryBudget,
   evictInactiveSectorAssets,
   loadPropModel,
@@ -131,14 +132,7 @@ export function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
 
 /** Surface sets a level needs: its matched floor & wall scans and the kit detail sets. */
 function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
-  const sets = new Set<SurfaceId>([
-    wallSurfaceFor(tileset),
-    floorSurfaceFor(tileset),
-    'concrete_wall',
-    'rust',
-    'plywood',
-    'plastic_dark',
-  ]);
+  const sets = new Set<SurfaceId>([wallSurfaceFor(tileset), floorSurfaceFor(tileset), ...COMMON_SURFACES]);
   return [...sets].sort();
 }
 

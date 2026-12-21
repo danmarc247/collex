@@ -104,6 +104,9 @@ async function boot(): Promise<void> {
   const hudRoot = document.getElementById('hud') as HTMLElement;
   loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
   // Downloads run beside renderer start-up and are awaited where they are needed.
+  import('../engine/assets/loader')
+    .then((assets) => assets.preloadCoreAssets())
+    .catch((reason) => console.warn('asset preload unavailable', reason));
   // An older save is adopted before anything is read.
   const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
     Promise.all([
