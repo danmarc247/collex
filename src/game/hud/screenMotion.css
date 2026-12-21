@@ -153,10 +153,10 @@
 /* Lit only while the panel is a thin line: gone before the opening is tall enough to flash. */
 @keyframes collex-screen-light-in {
   0%,
-  40% {
+  34% {
     opacity: 1;
   }
-  48%,
+  40%,
   100% {
     opacity: 0;
   }

@@ -61,6 +61,22 @@ describe('screen motion', () => {
     expect(getComputedStyle(inventory(), '::after').opacity).toBe('0');
   });
 
+  test('the light is out before the line opens into a panel, so nothing large flashes', () => {
+    hud.toggleInventory(true);
+    const all = inventory()
+      .getAnimations({ subtree: true })
+      .filter((a) => a instanceof CSSAnimation);
+    const light = all.filter((a) => a.animationName === 'collex-screen-light-in');
+    expect(light).toHaveLength(1);
+    for (const a of all) a.pause();
+    const at = (ms: number) => {
+      for (const a of all) a.currentTime = ms;
+      return Number(getComputedStyle(inventory(), '::after').opacity);
+    };
+    expect(at(30)).toBe(1);
+    for (const ms of [64, 70, 80, 120, 159]) expect(at(ms)).toBe(0);
+  });
+
   test('a closing menu is closed at once, collapses without pointer input and is then gone', async () => {
     hud.toggleInventory(true);
     await settled(inventory());
