@@ -43,6 +43,14 @@ flowchart TD
 - **WHEN** a travel command to the tenement is processed while the player stands at the gate
 - **THEN** the scene is tenement, the player stands at its start and a level event is emitted
 
+#### Scenario: Gate to a Sector I zone
+- **WHEN** a zone of Sector I is chosen at the gate of Outpost-04
+- **THEN** its first or saved floor starts if the zone is unlocked, and nothing happens if it is locked
+
+#### Scenario: Sector II is closed to a new character
+- **WHEN** a character who has not completed Sector I sends a travel command to the foundry from Outpost-04
+- **THEN** the scene stays hub
+
 #### Scenario: Gate needs presence
 - **WHEN** a travel command to the foundry is processed 5 m from the gate
 - **THEN** nothing happens

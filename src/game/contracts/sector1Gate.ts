@@ -1,6 +1,6 @@
 /** What the gate of Outpost-04 shows: the Sector I zones with their locks and the way to Outpost II. */
 import type { Sim } from '../../sim/sim';
-import { getSector1Progress, isPrologueZone1Unlocked } from '../../sim/systems/flow';
+import { getSector1Progress, isOutpost2Open, isPrologueZone1Unlocked } from '../../sim/systems/flow';
 import { resolveZoneFloorCount } from '../../sim/systems/sectorFloorDescent';
 import {
   canTravelToHub,
@@ -47,13 +47,14 @@ export function buildSector1GateState(sim: Sim): Sector1GateState {
       nextFloor: getFloorCheckpoint(progress, id),
     }),
   );
+  const outpost2Open = isOutpost2Open(sim);
   const transit = canTravelToHub(progress, OUTPOST_2_HUB_ID);
   const next =
     zones.find((z) => z.unlocked && z.status !== 'cleared') ?? zones.filter((z) => z.unlocked).at(-1);
   return {
     zones,
-    outpost2Open: transit.allowed,
-    outpost2Reason: transit.allowed ? null : transit.remainingZoneIds.length > 0 ? 'zones' : 'exit_lore',
+    outpost2Open,
+    outpost2Reason: outpost2Open ? null : transit.remainingZoneIds.length > 0 ? 'zones' : 'exit_lore',
     suggestedZoneId: next?.id ?? 'corroded_noir',
   };
 }
