@@ -43,6 +43,20 @@ import {
   stepAct5SweepingLaser,
   stepAct5TemporalDistortionFields,
 } from '../../../src/sim/enemies/act5CollapseRoster';
+import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
+
+describe('final boss name', () => {
+  it('is Pale Sovereign wherever the player can read it', () => {
+    expect(ACT5_FINALE_BOSS_SPEC.name).toBe('The Pale Sovereign');
+    expect(JSON.stringify(TILESET_ECOLOGIES.wet_room_finale)).toContain('THE PALE SOVEREIGN');
+    const shown = [
+      ACT5_FINALE_BOSS_SPEC.name,
+      ACT5_FINALE_BOSS_SPEC.title,
+      ...Object.values(ACT5_RELIC_CATALOG).map((relic) => relic.name),
+    ];
+    for (const text of shown) expect(text).not.toMatch(/interlocutor/i);
+  });
+});
 
 describe('Act V Signal Collapse Enemy Roster', () => {
   it('uses an exact 1/60s fixed simulation step, 60-step distortion, and 300-step singularity countdown', () => {

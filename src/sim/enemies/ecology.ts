@@ -363,6 +363,6 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'ink_swarm',
     'sheared_humanoid',
     'filigree_elite',
-    'THE INTERLOCUTOR',
+    'THE PALE SOVEREIGN',
   ),
 };

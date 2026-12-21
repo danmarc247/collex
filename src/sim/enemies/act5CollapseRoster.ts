@@ -1138,8 +1138,8 @@ export const ACT5_ZONE_BOSS_SPECS: Readonly<Record<Act5ZoneBossId, Act5ZoneBossS
 
 export const ACT5_FINALE_BOSS_SPEC: Act5FinaleBossSpec = {
   id: ACT5_FINALE_BOSS_ID,
-  name: 'The Interlocutor',
-  title: 'THE INTERLOCUTOR // WET ROOM FINALE CAPSTONE',
+  name: 'The Pale Sovereign',
+  title: 'THE PALE SOVEREIGN // WET ROOM FINALE CAPSTONE',
   tilesetId: 'wet_room_finale',
   bossArchetype: 'pale_sovereign',
   maxHp: 6400,
@@ -1568,7 +1568,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'interlocutor_cut_polearm',
-    name: "Interlocutor's Pale Pole-Cannon",
+    name: "Sovereign's Pale Pole-Cannon",
     slot: 'weapon',
     tier: 5,
     minFriction: 0,
@@ -1588,7 +1588,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'paradox_interlocutor_shroud',
-    name: 'Paradox Interlocutor Shroud',
+    name: 'Paradox Sovereign Shroud',
     slot: 'chest',
     tier: 6,
     minFriction: 25,
