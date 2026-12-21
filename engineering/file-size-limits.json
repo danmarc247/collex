@@ -67,7 +67,6 @@
   "src/sim/content/contracts.ts": 546,
   "src/sim/economy/outpostServices.ts": 2383,
   "src/sim/enemies/act2FoundryRoster.ts": 1347,
-  "src/sim/enemies/act3GalleryRoster.ts": 2248,
   "src/sim/enemies/enemySystem.ts": 883,
   "src/sim/enemies/sector2Roster.ts": 1533,
   "src/sim/enemies/sector3Roster.ts": 1617,
