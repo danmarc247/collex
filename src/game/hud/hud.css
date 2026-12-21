@@ -398,6 +398,10 @@
     opacity: 0;
   }
 }
+/* Small windows: never narrower than a readable line. */
+.hud:not([data-overlay="station"]) .barks {
+  min-width: min(260px, calc(100vw - 24px));
+}
 .hints {
   display: flex;
   flex-wrap: wrap;

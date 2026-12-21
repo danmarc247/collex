@@ -178,6 +178,15 @@ describe('Act II Narrative (Outpost II greetings, intercom dispatches, faction s
     expect(formatSpeakerDisplayName('stage')).toBeNull();
   });
 
+  test('formatSpeakerDisplayName never shows a raw tag for the units, the log and the title cards', () => {
+    expect(['k04', 'k03', 'deck-log', 'titlecard'].map(formatSpeakerDisplayName)).toEqual([
+      'K-04',
+      'K-03',
+      'DECK LOG',
+      null,
+    ]);
+  });
+
   test('formatSpeakerDisplayName names the two speakers of the finale', () => {
     expect(formatSpeakerDisplayName('interlocutor')).toBe('ANSELM TERN');
     expect(formatSpeakerDisplayName('sovereign')).toBe('THE PALE SOVEREIGN');
