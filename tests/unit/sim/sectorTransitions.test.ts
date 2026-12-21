@@ -34,8 +34,6 @@ import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState }
 /** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
 const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [
   ['Collex-1s5i.7', 'a game closed on floor 2 starts that floor again', [0, 1, 2]],
-  ['Collex-h1q3', 'opens with the sign-off', [1]],
-  ['Collex-h1q3', 'the sign-off survives a restart', [1]],
   ['Collex-2thy', 'the gate starts the Zone that the player chose', [2]],
   ['Collex-x2f6', 'opens with the sign-off', [2]],
   ['Collex-x2f6', 'the sign-off survives a restart', [2]],
@@ -102,8 +100,7 @@ function deploy(sim: SimInternal, stop: RouteStop, zone: RouteZone): void {
 }
 
 /** Talks to the operator who signs the way onward until nothing new is said. */
-function signOff(sim: SimInternal, stop: RouteStop): void {
-  const seenBeatIds = new Set<string>();
+function signOff(sim: SimInternal, stop: RouteStop, seenBeatIds = new Set<string>()): void {
   const hud = new Proxy({}, { get: () => () => undefined });
   const router = createHubInteractionRouter({
     sim,
@@ -405,6 +402,15 @@ describe.each(ROUTE)('$name', (stop) => {
     travelNext(again, stop);
     expect(at(again)).toEqual(next);
   });
+});
+
+test('a save from before the fix, with the talk at the gate of Outpost II already heard, is signed', () => {
+  const stop = must(ROUTE[1]);
+  const sim = load(saveAt(1, { cleared: 3 }));
+  signOff(sim, stop, new Set(['hub2_gate_all_zones_clear']));
+  toGate(sim);
+  travelNext(sim, stop);
+  expect(at(sim)).toEqual({ scene: 'hub', depth: 2, outpost: 2 });
 });
 
 describe('Outpost V to the finale, and free roam', () => {
