@@ -7,6 +7,18 @@ export interface StoryDialogState {
   choices: readonly { index: number; text: string }[];
 }
 
+/** What the gate into the last map asks of the story. */
+export interface FinaleFacts {
+  readonly chapter15Told: boolean;
+  /** 0..100, with the part that comes from playing on: the value chapter 15 checks. */
+  readonly knowledge: number;
+  readonly chapter16Told: boolean;
+  /** The Pale Sovereign has stood up once, so its first speech is over. */
+  readonly sovereignRisen: boolean;
+  /** Any ending, refusals included. */
+  readonly endingReached: boolean;
+}
+
 /** Story side: reads events, returns lines to show. Never writes to the simulation. */
 export interface Narrator {
   /** Called once per rendered frame with the events since the last call. */
@@ -19,6 +31,7 @@ export interface Narrator {
   choose?(index: number): void;
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
   ending?(): string;
+  finaleFacts?(): FinaleFacts;
   /** Next echo lines during the Act IV Collapse. */
   collapse?(): readonly { speaker: string; line: string }[];
   /** 0..1 share of interface decay that comes from story progress. */
