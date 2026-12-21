@@ -6,7 +6,7 @@
 - [ ] 1.3 Update cross-subsystem imports across `src/` and `tests/` to import through subsystem `index.ts` barrels instead of deep internal files.
 
 ## 2. Layer Boundary Decoupling (`engine/`, `view/`, `hud/`, `game.ts`)
-- [ ] 2.1 Decouple `src/game/view/` (`actors/index.ts`, `actors/labels.ts`) from `src/game/hud/state.ts` and `src/game/feedback.ts` via `src/game/contracts/`, and verify zero `sim` mutations in `src/game/view/` and `src/engine/`.
+- [x] 2.1 Decouple `src/game/view/` (`actors/index.ts`, `actors/labels.ts`) from `src/game/hud/state.ts` and `src/game/feedback.ts` via `src/game/contracts/`, and verify zero `sim` mutations in `src/game/view/` and `src/engine/`.
 - [ ] 2.2 Decouple `src/game/hud/` from `src/sim/`, `src/game/view/`, and `src/game/story/` by projecting all HUD values into `HudState` in `src/game/hudSync.ts` and moving pure display helpers/tables out of `sim/` and `view/`.
 - [ ] 2.3 Isolate `three` usage in `src/game/hud/` (`statsOverlay.ts`, `debug/librarySamples.ts`) behind a single explicit 3D preview/stats adapter boundary and remove all remaining `three` imports from `src/game/hud/`.
 - [ ] 2.4 Verify `src/game/game.ts` as the thin composition root wiring `sim -> views -> hud -> audio -> story` with unidirectional flow (`HudIntents` -> `Command[]` / `Actions` -> `step()` -> `hudSync`).

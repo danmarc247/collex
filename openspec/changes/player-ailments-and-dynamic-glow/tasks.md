@@ -7,9 +7,9 @@
 - [ ] 1.4 Expose `ailments` in `src/sim/summary.ts` (`snapshot().player.ailments`) and add `apply_ailment` debug command in `src/sim/debugSandbox.ts`.
 
 ## 2. Dynamic Player Light & TSL Glow (`src/game/view/` & `src/game/hud/`)
-- [ ] 2.1 Extend `createHeroMaterial()` in `src/game/view/actors/heroMesh.ts` with TSL `userData` ailment glow nodes (clamped emissive, WebGPU + WebGL 2 compatible).
+- [x] 2.1 Extend `createHeroMaterial()` in `src/game/view/actors/heroMesh.ts` with TSL `userData` ailment glow nodes (clamped emissive, WebGPU + WebGL 2 compatible).
 - [ ] 2.2 Implement `src/game/view/actors/playerGlow.ts` owning the persistent non-shadow-casting `k04_player_light` and baseline/ailment waveform blending; wire into `src/game/view/actors/index.ts` and FX events in `src/game/view/fx/index.ts`.
-- [ ] 2.3 Add gritty industrial ailment buildup/active counter chips to the HUD store and `src/game/hud/hud.css` (WCAG AA, icon + label).
+- [x] 2.3 Add gritty industrial ailment buildup/active counter chips to the HUD store and `src/game/hud/hud.css` (WCAG AA, icon + label).
 
 ## 3. Scenario Tests & Verification
 - [ ] 3.1 Unit test `tests/unit/sim/ailments.test.ts`: registry bounds, buildup threshold activation, partial buildup decay, resistance scaling, burn DoT + expiry immunity, shock damage amplification, poison heal reduction, dodge-extinguishes-burn counter, stim-cleanses-poison counter, cyan-paint synergy, and seed determinism.

@@ -1,9 +1,9 @@
 # Tasks: Progressive Item Archetypes
 
-- [ ] Create `src/sim/items/tuning.ts` with canonical 6-tier rarity color ramp constants <!-- id: 1 -->
-- [ ] Add unit test for canonical rarity color ramp in `tests/unit/items/items.test.ts` <!-- id: 2 -->
-- [ ] Implement fixed-level item progression and salvage logic in `src/sim/progression.ts` <!-- id: 3 -->
-- [ ] Add unit test for fixed-level item salvage in `tests/unit/items/items.test.ts` <!-- id: 4 -->
-- [ ] Implement progressive affix generation and stat curves in `src/sim/items/generate.ts` and `src/sim/items/stats.ts` <!-- id: 5 -->
-- [ ] Add unit test for affix generation in `tests/unit/items/conditionalAffixes.test.ts` <!-- id: 6 -->
-- [ ] Run `npm run verify` and attach verification evidence <!-- id: 7 -->
+- [x] 1.1 Create `src/sim/items/tuning.ts` with canonical 6-tier rarity color ramp constants
+- [x] 1.2 Add unit test for canonical rarity color ramp in `tests/unit/items/items.test.ts`
+- [ ] 1.3 Implement fixed-level item progression and salvage logic in `src/sim/progression.ts`
+- [ ] 1.4 Add unit test for fixed-level item salvage in `tests/unit/items/items.test.ts`
+- [x] 1.5 Implement progressive affix generation and stat curves in `src/sim/items/generate.ts` and `src/sim/items/stats.ts`
+- [x] 1.6 Add unit test for affix generation in `tests/unit/items/conditionalAffixes.test.ts`
+- [ ] 1.7 Run `npm run verify` and attach verification evidence

@@ -13,8 +13,8 @@
 - [ ] 3.2 Enforce strict `<= 4.0 ms` per-frame time-sliced integration limit on the main thread.
 
 ## 4. TSL Bayer Dithered Reveal
-- [ ] 4.1 Implement TSL screen-space 4x4 Bayer dither reveal material node (`uReveal: 0 -> 1`, `200–300 ms`).
-- [ ] 4.2 Add `reducedMotion` accessibility bypass for instant dither resolution.
+- [x] 4.1 Implement TSL screen-space 4x4 Bayer dither reveal material node (`uReveal: 0 -> 1`, `200–300 ms`).
+- [x] 4.2 Add `reducedMotion` accessibility bypass for instant dither resolution.
 
 ## 5. Predictive Prefetch & Hysteresis LOD
 - [ ] 5.1 Implement predictive prefetch triggers at `>= 75%` Floor Clearance and room exit approach.

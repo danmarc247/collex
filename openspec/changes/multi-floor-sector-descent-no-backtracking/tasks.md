@@ -2,10 +2,10 @@
 
 ## 1. Pure Simulation & Floor State Machine
 
-- [ ] 1.1 Implement deterministic multi-floor Sector Zone initialization (3–5 floors, shared tileset, derived floor seeds) in `src/sim/systems/sectorFloorDescent.ts`
-- [ ] 1.2 Implement One-Way Forward Descent Gate opening and permanent floor sealing (no backtracking) in `src/sim/systems/sectorFloorDescent.ts`
+- [x] 1.1 Implement deterministic multi-floor Sector Zone initialization (3–5 floors, shared tileset, derived floor seeds) in `src/sim/systems/sectorFloorDescent.ts`
+- [x] 1.2 Implement One-Way Forward Descent Gate opening and permanent floor sealing (no backtracking) in `src/sim/systems/sectorFloorDescent.ts`
 - [ ] 1.3 Implement escalating floor pacing, `>= 10 m` entry safe buffer, and `<= 2` scout caps across floors `1..N`
-- [ ] 1.4 Implement final floor `N` 120-step boss summoning and extraction gate unlock integration with `sectorClearance.ts`
+- [x] 1.4 Implement final floor `N` 120-step boss summoning and extraction gate unlock integration with `sectorClearance.ts`
 
 ## 2. Presentation, VFX & Verification
 
