@@ -480,6 +480,9 @@ export const CAMPAIGN_XP = {
   /** Enemies per floor that the drop tables were made for: average of the floors before 22 Dec 2026. */
   lootNormals: { tenement: 474, foundry: 512 },
   lootElites: 14,
+  /** 0: the drop table's chance per kill. 1: a floor pays the same whatever its enemy count is. */
+  itemsPerFloor: 0,
+  materialPerFloor: 1,
 } as const;
 
 /** Damage from the ground lands in ticks: at most two flashes per second, which is safe for photosensitive players. */
