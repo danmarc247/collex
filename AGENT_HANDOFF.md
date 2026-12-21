@@ -86,7 +86,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
-**Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`.
+**Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`. Start everything outside the lock with `nice -n 15` and at most 4 workers, single browser probes too: at 00:14 the load was 106 on 32 threads, and then tests in the lock run into their time limits.
 
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
 1. Typecheck, lint, `spec:trace` and the affected unit tests pass on a clean export of exactly the commit you push.
