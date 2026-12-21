@@ -33,14 +33,14 @@ import { HEX_R } from '../hex';
 import type { EnemyKind } from '../level';
 import { cellAt, invalidateFlow } from '../nav';
 import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Position, Projectile, Velocity } from '../traits';
+import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY } from '../tuning';
 import { type GalleryZoneId, isGalleryZoneId } from '../zones/galleryArena';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { emit, must, run, type SimInternal } from './internal';
-import { spawnHostileBolt, summonAround, toMath, toWorld } from './sectorBehaviourKit';
+import { spawnHostileBolt, splitFreshBolts, summonAround, toMath, toWorld } from './sectorBehaviourKit';
 
 const mechanic = <K extends Act3EnemyKind, M extends string>(kind: K, id: M) => {
   const m = ACT3_ENEMY_ROSTER[kind].mechanic;
@@ -425,32 +425,8 @@ function stepFlares(sim: SimInternal, s: Sector3Behaviours): void {
 
 /** Chromatic Split: a fresh bolt of such an elite gets a sibling on either side. */
 function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
-  for (const p of s.bolts) if (!sim.world.has(p)) s.bolts.delete(p);
-  for (const p of [...sim.world.query(Projectile, Position, Velocity)]) {
-    const pr = must(p.get(Projectile));
-    if (pr.fromPlayer || pr.kind !== 'zap' || s.bolts.has(p)) continue;
-    s.bolts.add(p);
-    const id = sim.projExtra.get(p)?.source;
-    for (const [e, st] of s.enemies) {
-      if ((e as number) !== id || !st.affix || st.affix.scatterProjectiles < 3) continue;
-      const pos = must(p.get(Position));
-      const vel = must(p.get(Velocity));
-      const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
-      for (const side of [-1, 1]) {
-        s.bolts.add(
-          spawnHostileBolt(sim, e, {
-            x: pos.x,
-            z: pos.z,
-            angle: Math.atan2(vel.x, vel.z) + side * spread,
-            speed: Math.hypot(vel.x, vel.z),
-            damage: pr.damage,
-            radius: pr.radius,
-            ttl: pr.ttl,
-          }),
-        );
-      }
-    }
-  }
+  const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
+  splitFreshBolts(sim, s.bolts, spread, (e) => (s.enemies.get(e)?.affix?.scatterProjectiles ?? 0) >= 3);
 }
 
 // --- Hooks into the shared combat code ---------------------------------------------------------

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { HUB_BLEACH } from '../../level/hubs/hub_bleach';
 import type { HubId } from '../../level/hubs/types';
 import type { Sim } from '../../sim';
+import { stepSector4Behaviours } from '../../systems/sector4Behaviours';
 import {
   ZONE_CLEARANCE_STATUSES,
   type ZoneClearanceStatus,
@@ -181,8 +182,8 @@ export const sector4Adapter: SectorModule<Sector4ProgressState> = {
   writeToSim(sim: Sim, progress: Sector4ProgressState): void {
     writeSector4ProgressToSim(sim, progress);
   },
-  onStep(_sim: Sim): void {
-    // Live Sector 4 step hook is wired during Wave 2.
+  onStep(sim: Sim): void {
+    stepSector4Behaviours(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector4HudSummary(sim);

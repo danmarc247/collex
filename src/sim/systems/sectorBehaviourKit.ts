@@ -47,6 +47,41 @@ export function spawnHostileBolt(sim: SimInternal, source: Entity, b: HostileBol
   return p;
 }
 
+/**
+ * Gives every new hostile bolt of an enemy that `splits` a sibling on either side. `seen` holds the
+ * bolts already looked at.
+ */
+export function splitFreshBolts(
+  sim: SimInternal,
+  seen: Set<Entity>,
+  spreadRad: number,
+  splits: (source: Entity) => boolean,
+): void {
+  for (const p of seen) if (!sim.world.has(p)) seen.delete(p);
+  for (const p of [...sim.world.query(Projectile, Position, Velocity)]) {
+    const pr = must(p.get(Projectile));
+    if (pr.fromPlayer || pr.kind !== 'zap' || seen.has(p)) continue;
+    seen.add(p);
+    const source = sim.projExtra.get(p)?.source as Entity | undefined;
+    if (source === undefined || !splits(source)) continue;
+    const pos = must(p.get(Position));
+    const vel = must(p.get(Velocity));
+    for (const side of [-1, 1]) {
+      seen.add(
+        spawnHostileBolt(sim, source, {
+          x: pos.x,
+          z: pos.z,
+          angle: Math.atan2(vel.x, vel.z) + side * spreadRad,
+          speed: Math.hypot(vel.x, vel.z),
+          damage: pr.damage,
+          radius: pr.radius,
+          ttl: pr.ttl,
+        }),
+      );
+    }
+  }
+}
+
 /** Spawns helpers in rings around a boss, so a wall on one side cannot swallow one. */
 export function summonAround(
   sim: SimInternal,
