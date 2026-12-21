@@ -2182,6 +2182,11 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   display: none;
 }
 
+/* The action dock keeps its full brightness: above the scrim, below every panel. */
+.hud:not([data-overlay="none"]) .zone-bc {
+  z-index: 31;
+}
+
 /* Status chips: relevant states only. Colours per state are set by statusChips.ts. */
 .hud .status-chips {
   display: flex;

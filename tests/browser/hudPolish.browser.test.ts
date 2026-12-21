@@ -203,6 +203,22 @@ describe('HUD regions', () => {
   });
 });
 
+describe('Menu backdrop', () => {
+  test('dims the world but never the action dock', () => {
+    playing();
+    hud.toggleInventory(true);
+    const scrim = one('.dlg-backdrop');
+    expect(shown(scrim)).toBe(true);
+    // The scrim ignores clicks; let it take part in hit testing to learn what is painted above it.
+    scrim.style.pointerEvents = 'auto';
+    const r = box('.action-dock');
+    const stack = document.elementsFromPoint(r.left + r.width / 2, r.bottom - 3);
+    const dockAt = stack.findIndex((el) => el.closest('.action-dock') !== null);
+    expect(dockAt).toBeGreaterThanOrEqual(0);
+    expect(dockAt).toBeLessThan(stack.indexOf(scrim));
+  });
+});
+
 describe('Status chips', () => {
   test('take no space when there is nothing to report', () => {
     playing();

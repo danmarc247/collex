@@ -59,3 +59,10 @@ While a station panel is open the HUD SHALL hide the minimap column behind it an
 #### Scenario: Vendor speaks
 - **WHEN** a station panel is open and a subtitle is shown at 1280x720
 - **THEN** the subtitle does not overlap the panel
+
+### Requirement: Menu backdrop leaves the dock alone
+While a menu is open the HUD SHALL dim the world behind it and SHALL NOT dim the action dock.
+
+#### Scenario: Menu open
+- **WHEN** the inventory is open
+- **THEN** the backdrop is drawn and the action dock is painted above it
