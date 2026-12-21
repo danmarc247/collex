@@ -86,6 +86,7 @@ import {
   type SimWithOutpost,
   toSeenBeatList,
 } from './contracts/outpostSnapshots';
+import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
 import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from './hud/floats';
 import type { OutpostPanelKind } from './hud/index';
 import {
@@ -470,6 +471,7 @@ export function createHudSync(
   let lastBossArchetypeId = '';
   let cachedSector2: Sector2HazardHudStateContract | null = null;
   let cachedOutpost2: Outpost2ServiceHudStateContract | null = null;
+  let cachedSector1Gate: Sector1GateState | null = null;
   let cachedClearance: SectorClearanceHudInput | null = null;
   let levelInitialHostiles = 0;
   let lastClearanceScene: SceneId | null = null;
@@ -1461,6 +1463,9 @@ export function createHudSync(
         cachedOutpost2 = rawOutpost2;
       }
 
+      const rawGate = run.scene === 'hub' && run.depth === 0 ? buildSector1GateState(sim) : null;
+      if (!sameSector1Gate(cachedSector1Gate, rawGate)) cachedSector1Gate = rawGate;
+      patchObj.sector1Gate = cachedSector1Gate;
       patchObj.sector2 = cachedSector2;
       patchObj.outpost2 = cachedOutpost2;
       patchObj.proving = cachedProving;
