@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2165,
+    "extracted_candidate_count": 2172,
     "domains": [
       "combat",
       "economy",
@@ -3739,6 +3739,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Clock",
       "producer": "src/sim/create.ts",
+      "consumer": "src/sim/systems/hubStorage.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Clock",
+      "producer": "src/sim/create.ts",
       "consumer": "src/sim/systems/player.ts",
       "confidence": "high",
       "verb": "reads",
@@ -3893,6 +3902,15 @@
       "symbol": "Clock",
       "producer": "src/sim/step.ts",
       "consumer": "src/sim/systems/flowZone.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Clock",
+      "producer": "src/sim/step.ts",
+      "consumer": "src/sim/systems/hubStorage.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -4873,6 +4891,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Facing",
       "producer": "src/sim/systems/combat.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Facing",
+      "producer": "src/sim/systems/combat.ts",
       "consumer": "src/game/hudSync.ts",
       "confidence": "high",
       "verb": "reads",
@@ -4936,6 +4963,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Facing",
       "producer": "src/sim/systems/enemies.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Facing",
+      "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/game/hudSync.ts",
       "confidence": "high",
       "verb": "reads",
@@ -4982,6 +5018,15 @@
       "symbol": "Facing",
       "producer": "src/sim/systems/enemies.ts",
       "consumer": "src/sim/systems/skills.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Facing",
+      "producer": "src/sim/systems/flowState.ts",
+      "consumer": "src/game/game.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -5044,6 +5089,15 @@
       "channel_kind": "ecs_trait",
       "symbol": "Facing",
       "producer": "src/sim/systems/player.ts",
+      "consumer": "src/game/game.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Facing",
+      "producer": "src/sim/systems/player.ts",
       "consumer": "src/game/hudSync.ts",
       "confidence": "high",
       "verb": "reads",
@@ -5090,6 +5144,15 @@
       "symbol": "Facing",
       "producer": "src/sim/systems/player.ts",
       "consumer": "src/sim/systems/skills.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ecs_trait",
+      "symbol": "Facing",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/game/game.ts",
       "confidence": "high",
       "verb": "reads",
       "provenance": "extracted"
@@ -16042,15 +16105,6 @@
       "channel_kind": "ink_symbol",
       "symbol": "hub2_ludo_all_zones_clear",
       "producer": "story/act2.ink",
-      "consumer": "src/game/hud/hubInteractionRouter.ts",
-      "confidence": "high",
-      "verb": "reads",
-      "provenance": "extracted"
-    },
-    {
-      "channel_kind": "ink_symbol",
-      "symbol": "hub2_ludo_all_zones_clear",
-      "producer": "story/act2.ink",
       "consumer": "src/sim/level/hubs/hub_foundry.ts",
       "confidence": "high",
       "verb": "reads",
@@ -17096,6 +17150,15 @@
       "symbol": "applySkillLoadoutSave",
       "producer": "src/sim/systems/skills.ts",
       "consumer": "src/sim/save.ts",
+      "verb": "restores",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "persistence",
+      "symbol": "applySkillLoadoutSave",
+      "producer": "src/sim/systems/skills.ts",
+      "consumer": "src/sim/systems/hubStorage.ts",
       "verb": "restores",
       "confidence": "high",
       "provenance": "extracted"
