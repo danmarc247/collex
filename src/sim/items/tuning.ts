@@ -138,8 +138,3 @@ export const TAPE_PER_LEVEL = 0.5;
 export const REDACTION_CHANCE = 0.25;
 export const REDACTION_ELITE_MULT = 3;
 export const REDACTION_FRICTION_STEP = 40;
-
-/* ---------- starter ---------- */
-
-export const STARTER_SCRIP = 40;
-export const STARTER_STIMS = 2;

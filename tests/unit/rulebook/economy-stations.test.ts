@@ -32,6 +32,7 @@ import { step } from '../../../src/sim/step';
 import { refreshStats, vendorStock } from '../../../src/sim/systems/flow';
 import { breakProp } from '../../../src/sim/systems/props';
 import { Drop, Health, PropEntity, Run } from '../../../src/sim/traits';
+import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,
   hpOf,
@@ -206,6 +207,7 @@ describe('Currencies, sources and sinks', () => {
 
   test('Tape from scrap: scrapping raises Tape & Bolts and changes no Scrip', () => {
     const sim = makeSim();
+    addBagKit(sim.rng.loot, inv(sim));
     placeAt(sim, 'proptable', 1.2);
     const item = bagItem(sim, { tier: 2, level: 3, kind: 'chest' });
     const expected = scrapValue(item);
@@ -237,9 +239,9 @@ describe('Currencies, sources and sinks', () => {
     expect(inv(sim).currencies.redactions).toBe(0);
   });
 
-  test('Starting purse: a new run has 40 Scrip, 0 Tape & Bolts and 0 Redactions', () => {
+  test('Starting purse: a new run has 0 Scrip, 0 Tape & Bolts and 0 Redactions', () => {
     const sim = makeSim();
-    expect(inv(sim).currencies).toEqual({ scrip: 40, tape: 0, redactions: 0 });
+    expect(inv(sim).currencies).toEqual({ scrip: 0, tape: 0, redactions: 0 });
   });
 });
 
@@ -411,8 +413,9 @@ describe('The Gaffer sells lens gems', () => {
     }
   });
 
-  test('Price of a level 1 lens: a starting player with 40 Scrip sees price 105 and a buy is denied', () => {
+  test('Price of a level 1 lens: a player with 40 Scrip sees price 105 and a buy is denied', () => {
     const sim = makeSim();
+    addBagKit(sim.rng.loot, inv(sim));
     placeAt(sim, 'gaffer', 1.2);
     const gems = vendorStock(sim).gaffer;
     expect(gems.length).toBeGreaterThanOrEqual(3);
@@ -876,6 +879,7 @@ describe('Restock rules', () => {
 describe('Inventory commands', () => {
   test('Equip swaps: equipping a bag halberd puts the former weapon in the bag at the same index', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     const former = must(inv(sim).equipped.weapon);
     const halberd = generateItem(sim.rng.loot, inv(sim), {
       tier: 1,

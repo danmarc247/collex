@@ -68,11 +68,12 @@ export {
   refreshStats,
   restockLevel,
   restockLevelFor,
+  resumePrologue,
   type Sector1HudSnapshot,
   type Sector2HudSnapshot,
   type Sector3HudSnapshot,
   sceneLevel,
-  spawnPrologueGuaranteedWhiteDrop,
+  stepPrologue,
   syncPassivesForLevel,
   vendorStock,
 } from './flowState';

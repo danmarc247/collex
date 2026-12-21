@@ -60,6 +60,7 @@ import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLe
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
+import { inActivePrologue } from './prologueStep';
 import {
   damageProvingTarget,
   type ProvingAilment,
@@ -1148,7 +1149,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         }
         return baseRolls;
       })();
-  spawnDrops(sim, pos.x, pos.z, rolls);
+  // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
+  spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   if (live) {
     const playerLevel = Math.max(1, r.level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);
@@ -1184,7 +1186,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   if (extra?.guard) {
     sim.guards--;
     const rr = run(sim.world);
-    if (sim.guards <= 0 && !rr.exitOpen && rr.scene !== 'hub') {
+    // In the prologue the exit opens with the guaranteed drop, not with the last guard.
+    if (sim.guards <= 0 && !rr.exitOpen && rr.scene !== 'hub' && !inActivePrologue(sim)) {
       rr.exitOpen = true;
       sim.world.set(Run, rr);
       emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });

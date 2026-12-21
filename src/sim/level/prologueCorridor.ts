@@ -1,3 +1,4 @@
+import { hexToWorld } from '../hex';
 import type { Item } from '../items';
 import { LevelBuilder } from './builder';
 import type { Level, LevelLight, PropKind } from './schema';
@@ -10,6 +11,9 @@ export const PROLOGUE_ZONE_ID = 'zone0_prologue' as const;
 
 /** Odd default seed so `sectorTileset('tenement', seed, 0)` resolves to `corroded_noir`. */
 export const PROLOGUE_DEFAULT_SEED = 1;
+
+/** Fixed cell in the Encounter Bay where the guaranteed drop appears. */
+const DROP_CELL = { col: 31, row: 8 } as const;
 
 const GRID_W = 45;
 const GRID_H = 16;
@@ -189,13 +193,20 @@ export function buildPrologueCorridorLevel(seed = PROLOGUE_DEFAULT_SEED): Level 
   addLight(b, 'sodium', 37, 10, 'sodium', 'steady', 2);
   addLight(b, 'sign', 40, 7, 'cyan', 'pulse', 3);
 
-  return b.toLevel(
+  const level = b.toLevel(
     'tenement',
     seed | 0,
     0,
     { x: startCell.x + 0.5, z: startCell.y + 0.5 },
     { x: exitCell.x + 0.5, z: exitCell.y + 0.5 },
   );
+  level.zoneId = PROLOGUE_ZONE_ID;
+  return level;
+}
+
+/** World position of the guaranteed drop. */
+export function prologueDropPoint(): { x: number; z: number } {
+  return hexToWorld(DROP_CELL.col, DROP_CELL.row);
 }
 
 /**

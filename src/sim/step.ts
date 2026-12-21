@@ -15,7 +15,6 @@ import {
   getChassisRespecCost,
   normalizeCharacterLevel,
   setActiveChassisProfile,
-  syncChassisProfileStats,
 } from './systems/chassisProfiles';
 import { corpseStep, hurtPlayer } from './systems/combat';
 import { enemyStep } from './systems/enemies';
@@ -26,6 +25,7 @@ import {
   refreshStats,
   restockLevel,
   simCommand,
+  stepPrologue,
   syncPassivesForLevel,
   updateNear,
   vendorStock,
@@ -218,7 +218,6 @@ function commands(sim: SimInternal, actions: Actions): void {
         inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
       }
       setActiveChassisProfile(sim, cmd.profileId);
-      syncChassisProfileStats(sim);
       continue;
     }
     if (cmd.type === 'pickup_item') {
@@ -260,10 +259,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
   copyPrev(s);
   commands(s, actions);
-  if (s.statsDirty || hasEquipmentChanged(s)) {
-    refreshStats(s);
-    syncChassisProfileStats(s);
-  } else syncPassivesForLevel(s);
+  if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);
+  else syncPassivesForLevel(s);
   // Before playerStep, so a decoy dropped this step keeps its full lifetime (gone at T + 121).
   decoyStep(s);
   const rPreHazard = run(s.world);
@@ -482,6 +479,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       dt: STEP,
     });
   }
+  stepPrologue(s);
   godStep(s);
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);

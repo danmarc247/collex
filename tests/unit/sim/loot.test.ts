@@ -6,6 +6,7 @@ import { step } from '../../../src/sim/step';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { spawnDrops } from '../../../src/sim/systems/loot';
 import { Drop, Health, Position } from '../../../src/sim/traits';
+import { addBagKit } from '../fixtures/bagKit';
 import { actions, inv, must, ofType, placePlayer, player, playerPos, refSim, run, spawn } from './helpers';
 
 describe('Drops and pickup', () => {
@@ -80,6 +81,7 @@ describe('Drops and pickup', () => {
 
   test('a dropped item is not picked straight back up', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     const i = inv(sim);
     const it = must(i.items[0]);
     run(sim, actions({ commands: [{ type: 'drop', itemId: it.id }] }), 1);

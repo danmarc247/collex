@@ -147,8 +147,9 @@ describe('live Chassis Profile derivation, respec cost, and save round-trip', ()
     const baselineAfterRefresh = structuredClone(sim.p.stats);
     const resynced = syncChassisProfileStats(sim);
     for (const key of STAT_KEYS) {
-      expect(sim.p.stats[key] ?? 0).toBe((baselineAfterRefresh[key] ?? 0) + (resynced.stats[key] ?? 0));
+      expect(sim.p.stats[key] ?? 0).toBe(baselineAfterRefresh[key] ?? 0);
     }
+    expect(resynced.stats).toEqual(setActiveChassisProfile(sim, 'arc_technician').stats);
 
     // Verify display names remain accurate for all three profiles
     expect(CHASSIS_PROFILES.vanguard_breacher.name).toBe('Vanguard Breacher');

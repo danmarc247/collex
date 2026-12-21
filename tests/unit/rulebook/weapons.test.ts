@@ -25,6 +25,7 @@ import {
   Velocity,
 } from '../../../src/sim/traits';
 import { DODGE, ENEMY, PAINT_RULES, PLAYER, SHEARING, STATIC_DEBT, WEAPONS } from '../../../src/sim/tuning';
+import { addBagKit } from '../fixtures/bagKit';
 import {
   actions,
   inv,
@@ -858,6 +859,7 @@ describe('Unarmed fallback and weapon swap', () => {
 
   test('Class changes with the weapon', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     const halberd = must(inv(sim).equipped.weapon);
     const shotgun = must(inv(sim).items.find((i) => i.weaponClass === 'shotgun'));
     expect(playerRec(sim).weaponClass).toBe('halberd');
@@ -881,6 +883,7 @@ describe('Unarmed fallback and weapon swap', () => {
 
   test('Swap needs the item', () => {
     const sim = refSim();
+    addBagKit(sim.rng.loot, inv(sim));
     const shotgun = must(inv(sim).items.find((i) => i.weaponClass === 'shotgun'));
     const before = must(inv(sim).equipped.weapon).id;
     step(sim, actions({ commands: [{ type: 'equip', itemId: 999999 }] }));

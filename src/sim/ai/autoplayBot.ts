@@ -12,7 +12,6 @@ import { cellAt, lineOfSight } from '../nav';
 import type { NavGrid, Sim } from '../sim';
 import { step } from '../step';
 import { summarize } from '../summary';
-import { advancePrologueEvent, spawnPrologueGuaranteedWhiteDrop } from '../systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../systems/loot';
 import { Clock, Drop, Enemy, Health, Inventory, Player, Position, Projectile, Run } from '../traits';
 import { DODGE, PLAYER, WEAPONS } from '../tuning';
@@ -43,7 +42,6 @@ export interface AutoplayBotState {
   interactToggle: boolean;
   lastObservedTick: number;
   lastLevelKey: string;
-  prologueDistanceMoved: number;
 }
 
 export interface RunAutoplayZoneOptions {
@@ -124,7 +122,6 @@ export function createAutoplayBotState(): AutoplayBotState {
     interactToggle: false,
     lastObservedTick: -1,
     lastLevelKey: '',
-    prologueDistanceMoved: 0,
   };
 }
 
@@ -1099,45 +1096,6 @@ function fnv1aHex(input: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-function syncPrologueAfterStep(
-  sim: Sim,
-  bot: AutoplayBotState,
-  prevX: number,
-  prevZ: number,
-  hadEquipCmd: boolean,
-): void {
-  if (!sim.prologue || sim.prologue.prologueCompleted) return;
-  if (sim.prologue.step === 'move') {
-    const pAfter = sim.world.queryFirst(Player, Position)?.get(Position);
-    if (pAfter) {
-      const moved = Math.hypot(pAfter.x - prevX, pAfter.z - prevZ);
-      if (moved > 0) {
-        bot.prologueDistanceMoved += moved;
-        advancePrologueEvent(sim, { type: 'move', distanceMeters: bot.prologueDistanceMoved });
-      }
-    }
-  }
-  if (hadEquipCmd) {
-    advancePrologueEvent(sim, { type: 'equip_item' });
-  }
-  for (const e of sim.events) {
-    if (!sim.prologue || sim.prologue.prologueCompleted) break;
-    if (e.type === 'dodge') {
-      advancePrologueEvent(sim, { type: 'dash', count: 1 });
-    } else if (e.type === 'hit' && !e.player && e.killed) {
-      const prevStep = sim.prologue.step;
-      const nextPr = advancePrologueEvent(sim, { type: 'defeat_hostile', count: 1 });
-      if (prevStep !== 'pickup_and_equip' && nextPr.step === 'pickup_and_equip') {
-        spawnPrologueGuaranteedWhiteDrop(sim, e.x, e.z);
-      }
-    } else if (e.type === 'pickup' && e.what === 'item') {
-      advancePrologueEvent(sim, { type: 'pickup_item' });
-    } else if (e.type === 'level' && e.scene === 'hub') {
-      advancePrologueEvent(sim, { type: 'enter_hub' });
-    }
-  }
-}
-
 /**
  * Headless playthrough runner: steps `sim` with `stepAutoplayBot` until the zone exit is
  * reached (level transition) or `maxSteps` is hit. Deterministic per seed and initial state.
@@ -1155,28 +1113,9 @@ export function runAutoplayZone(sim: Sim, options?: RunAutoplayZoneOptions): Run
 
   for (let i = 0; i < maxSteps; i++) {
     const actions = stepAutoplayBot(sim, bot);
-    const prologueActive = Boolean(sim.prologue && !sim.prologue.prologueCompleted);
-    let prevX = 0;
-    let prevZ = 0;
-    let hadEquipCmd = false;
-    if (prologueActive) {
-      const pBefore = sim.world.queryFirst(Player, Position)?.get(Position);
-      if (pBefore) {
-        prevX = pBefore.x;
-        prevZ = pBefore.z;
-      }
-      for (const cmd of actions.commands) {
-        if (cmd.type === 'equip') hadEquipCmd = true;
-      }
-    }
-
     step(sim, actions);
     steps++;
     observeEvents(sim, bot);
-
-    if (prologueActive) {
-      syncPrologueAfterStep(sim, bot, prevX, prevZ, hadEquipCmd);
-    }
 
     const r = sim.world.get(Run);
     const levelChanged = sim.events.some((ev) => ev.type === 'level');

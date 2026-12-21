@@ -34,6 +34,7 @@ import {
 } from '../../../src/sim/save';
 import { createHubBountiesState, recordBountyProgress } from '../../../src/sim/systems/hubBounties';
 import { Inventory } from '../../../src/sim/traits';
+import { addBagKit } from '../fixtures/bagKit';
 
 const liveSims: SimInternal[] = [];
 
@@ -258,6 +259,9 @@ describe('save migration and backward-compatible Zod contracts', () => {
 
   test('accepts partial optional stash and weaponRack payloads and rejects invalid extensions', () => {
     const sim = makeTestSim(21);
+    const bag = sim.world.get(Inventory);
+    if (!bag) throw new Error('missing Inventory');
+    addBagKit(sim.rng.loot, bag);
     const base = JSON.parse(JSON.stringify(toSave(sim))) as Record<string, unknown>;
 
     // Partial stash, weaponRack, and sectorProgress fill inner defaults

@@ -134,6 +134,8 @@ export interface PrologueState {
   readonly outpostGateOpen: boolean;
   readonly prologueCompleted: boolean;
   readonly firstHubBriefingComplete: boolean;
+  /** Item id of the guaranteed drop once it has spawned; pickup and equip count only for this item. */
+  readonly guaranteedItemId: number | null;
 }
 
 export interface CreatePrologueOptions {
@@ -171,6 +173,7 @@ const DEFAULT_INITIAL_STATE: PrologueState = Object.freeze({
   outpostGateOpen: false,
   prologueCompleted: false,
   firstHubBriefingComplete: false,
+  guaranteedItemId: null,
 });
 
 const SKIPPED_INITIAL_STATE: PrologueState = Object.freeze({
@@ -184,6 +187,7 @@ const SKIPPED_INITIAL_STATE: PrologueState = Object.freeze({
   outpostGateOpen: true,
   prologueCompleted: true,
   firstHubBriefingComplete: true,
+  guaranteedItemId: null,
 });
 
 const SKIPPED_PENDING_BRIEFING_STATE: PrologueState = Object.freeze({
@@ -300,7 +304,8 @@ export function advancePrologue(state: PrologueState, event: PrologueEvent): Pro
     }
 
     case 'defeat_hostile': {
-      if (state.step !== 'combat') return state;
+      // Kills count in every step up to combat: a player who fights first must still get the drop.
+      if (state.step !== 'move' && state.step !== 'dash' && state.step !== 'combat') return state;
       const count = event.count ?? 1;
       if (!Number.isFinite(count) || count <= 0) return state;
       const nextDefeated = Math.min(PROLOGUE_TARGET_HOSTILES, state.hostilesDefeated + Math.floor(count));
@@ -310,7 +315,7 @@ export function advancePrologue(state: PrologueState, event: PrologueEvent): Pro
         ...state,
         hostilesDefeated: nextDefeated,
         sampleItemSpawned: cleared,
-        step: cleared ? 'pickup_and_equip' : 'combat',
+        step: cleared ? 'pickup_and_equip' : state.step,
       };
     }
 
