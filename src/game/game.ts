@@ -16,6 +16,7 @@ import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
 import type { Backend } from '../engine/renderer';
+import { revealForWarmup } from '../engine/warmup';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
 import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
@@ -294,6 +295,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   let views: View[] = [];
   let rebuilding = false;
+  /** The scene is being compiled with everything revealed: draw nothing. */
+  let warming = false;
   let inManagedTransition = false;
   let fadeGoal = 0;
 
@@ -734,6 +737,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       rig.startFlyby(p.x, p.z);
     } else {
       rig.snap(p.x, p.z);
+    }
+    // One update builds the figures around the start, then everything the level can show compiles
+    // while the screen is still covered.
+    frameInfo.focus = p;
+    frameInfo.dt = 0;
+    for (const v of views) v.update(sim, [], frameInfo);
+    warming = true;
+    const restore = revealForWarmup(scene);
+    try {
+      await pipeline.warm();
+    } finally {
+      restore();
+      warming = false;
     }
     rebuilding = false;
     fadeGoal = 0;
@@ -1395,7 +1411,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
     // One frame is several passes (shadows, scene, post); count them all.
     renderer.info.reset();
-    pipeline.render();
+    if (!warming) pipeline.render();
     statsOverlay.update();
   }
 

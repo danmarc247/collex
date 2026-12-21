@@ -8,9 +8,16 @@
 import * as THREE from 'three/webgpu';
 import { GeoBuilder } from './prop-geo';
 
+export const BOSS_CROWN = 'boss-rorschach-crown';
+export const ELITE_FILIGREE = 'elite-filigree-shards';
+
 export interface OrnamentLibrary {
-  bossCrown(): THREE.Mesh;
-  eliteFiligree(): THREE.Mesh;
+  readonly crownGeometry: THREE.BufferGeometry;
+  readonly filigreeGeometry: THREE.BufferGeometry;
+  readonly material: THREE.Material;
+  /** Empty nodes that place an ornament on a figure; it is drawn instanced under the node's name. */
+  bossCrown(): THREE.Object3D;
+  eliteFiligree(): THREE.Object3D;
   dispose(): void;
 }
 
@@ -79,20 +86,18 @@ export function createOrnamentLibrary(): OrnamentLibrary {
   });
   mat.name = 'enemy-ornaments';
 
+  const node = (name: string, y: number) => {
+    const o = new THREE.Object3D();
+    o.name = name;
+    o.position.y = y;
+    return o;
+  };
   return {
-    bossCrown() {
-      const m = new THREE.Mesh(crownGeo, mat);
-      m.name = 'boss-rorschach-crown';
-      m.position.set(0, 1.55, 0);
-      m.castShadow = false;
-      return m;
-    },
-    eliteFiligree() {
-      const m = new THREE.Mesh(filigreeGeo, mat);
-      m.name = 'elite-filigree-shards';
-      m.castShadow = false;
-      return m;
-    },
+    crownGeometry: crownGeo,
+    filigreeGeometry: filigreeGeo,
+    material: mat,
+    bossCrown: () => node(BOSS_CROWN, 1.55),
+    eliteFiligree: () => node(ELITE_FILIGREE, 0),
     dispose() {
       crownGeo.dispose();
       filigreeGeo.dispose();

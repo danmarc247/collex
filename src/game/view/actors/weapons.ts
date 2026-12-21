@@ -350,6 +350,17 @@ export const ENEMY_WEAPONS: Partial<Record<EnemyKind, () => THREE.BufferGeometry
   understudy: signalMast,
 };
 
+function mountInSlot<T extends THREE.Object3D>(obj: T, key: string, slot: THREE.Object3D, mul: number): T {
+  obj.name = `weapon_${key}`;
+  slot.updateWorldMatrix(true, false);
+  const s = new THREE.Vector3();
+  slot.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
+  // Metres in world space at the actor's current size (attach after the root is scaled).
+  obj.scale.setScalar(mul / Math.max(1e-4, s.x));
+  slot.add(obj);
+  return obj;
+}
+
 /** Cache of built weapon geometries by key; disposed with the view. */
 export class WeaponLibrary {
   private geos = new Map<string, THREE.BufferGeometry>();
@@ -371,15 +382,13 @@ export class WeaponLibrary {
   attach(key: string, slot: THREE.Object3D, mul = 1): THREE.Mesh | null {
     const g = this.geometry(key);
     if (!g) return null;
-    const mesh = new THREE.Mesh(g, this.material);
-    mesh.name = `weapon_${key}`;
-    slot.updateWorldMatrix(true, false);
-    const s = new THREE.Vector3();
-    slot.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
-    // Metres in world space at the actor's current size (attach after the root is scaled).
-    mesh.scale.setScalar(mul / Math.max(1e-4, s.x));
-    slot.add(mesh);
-    return mesh;
+    return mountInSlot(new THREE.Mesh(g, this.material), key, slot, mul);
+  }
+
+  /** Like `attach`, but an empty node: the weapon itself is drawn instanced (FigureBatches). */
+  attachNode(key: string, slot: THREE.Object3D, mul = 1): THREE.Object3D | null {
+    if (!this.geometry(key)) return null;
+    return mountInSlot(new THREE.Object3D(), key, slot, mul);
   }
 
   dispose(): void {
