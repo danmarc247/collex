@@ -1,6 +1,7 @@
 # Verification Traceability: ui-hud-polish-pass
 
-The look itself is not approved by these tests: task 3.3 waits for the owner.
+The look itself is not approved by these tests. The owner approved it on 2026-12-22 at 00:03 from the 11 before/after
+pairs (relayed by the coordinating session). Any later visible change needs a new look by the owner.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
