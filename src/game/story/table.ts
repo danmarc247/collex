@@ -29,6 +29,8 @@ export interface ChapterDef {
   act: 1 | 2 | 3 | 4;
   /** Station where a `talk` chapter is held. */
   station?: StationKind;
+  /** Hub depths where the character who holds the talk works that station. Absent: every outpost. */
+  outposts?: readonly number[];
   /** Position in true chronological order (must match ink story_index). */
   storyIndex: number;
   /** Short title, for logs, tests and the docs table. The player-facing card is in the ink file. */
@@ -42,6 +44,7 @@ const c = (
   storyIndex: number,
   title: string,
   station?: StationKind,
+  outposts?: readonly number[],
 ): ChapterDef => ({
   n,
   knot: `chapter_${String(n).padStart(2, '0')}`,
@@ -50,7 +53,13 @@ const c = (
   storyIndex,
   title,
   ...(station ? { station } : {}),
+  ...(outposts ? { outposts } : {}),
 });
+
+/** Outposts II to V. Outpost-04 is staffed by Solis and Kroll, not by the cast of these chapters. */
+const LATER_OUTPOSTS: readonly number[] = [1, 2, 3, 4];
+/** Marguerite runs the optics station in Outposts II and IV; Solis runs it in III and V. */
+const MARGUERITE_OUTPOSTS: readonly number[] = [1, 3];
 
 export const CHAPTERS: readonly ChapterDef[] = [
   c(1, 'take', 1, 5, 'Cycle Forty-One'),
@@ -58,16 +67,16 @@ export const CHAPTERS: readonly ChapterDef[] = [
   c(3, 'broadcast', 1, 8, 'Approved Uprising'),
   c(4, 'take', 1, 3, 'Residential Unit 4-K'),
   c(5, 'broadcast', 2, 1, 'Umbrella Margins'),
-  c(6, 'talk', 2, 2, 'Casting Call', 'supervisor'),
-  c(7, 'talk', 2, 9, 'The Correct Way to Fall Down', 'gaffer'),
+  c(6, 'talk', 2, 2, 'Casting Call', 'supervisor', LATER_OUTPOSTS),
+  c(7, 'talk', 2, 9, 'The Correct Way to Fall Down', 'gaffer', MARGUERITE_OUTPOSTS),
   c(8, 'scene', 2, 10, 'Blueprints of a Bedroom'),
   c(9, 'take', 3, 4, 'Four Oh Four'),
   c(10, 'scene', 3, 12, 'Good Take'),
-  c(11, 'talk', 3, 6, 'Returned to Inventory', 'proptable'),
-  c(12, 'talk', 3, 11, 'Retention', 'dubbing'),
+  c(11, 'talk', 3, 6, 'Returned to Inventory', 'proptable', LATER_OUTPOSTS),
+  c(12, 'talk', 3, 11, 'Retention', 'dubbing', LATER_OUTPOSTS),
   c(13, 'scene', 3, 13, 'Stage Marks'),
-  c(14, 'talk', 3, 14, 'The Pages Rewrite Themselves', 'supervisor'),
-  c(15, 'talk', 4, 15, 'Twelve Clipboards', 'gate'),
+  c(14, 'talk', 3, 14, 'The Pages Rewrite Themselves', 'supervisor', LATER_OUTPOSTS),
+  c(15, 'talk', 4, 15, 'Twelve Clipboards', 'gate', LATER_OUTPOSTS),
   c(16, 'finale', 4, 16, 'Turn Off the Rain'),
   c(17, 'epilogue', 4, 17, 'Renewed for Another Season'),
 ];
@@ -94,38 +103,36 @@ export const OUTPOST04_GREETING_KNOTS: Readonly<Partial<Record<StationKind, stri
 });
 
 /**
- * Outpost II (`hub_foundry`, `hubDepth === 1`) station greeting knots for the Foundry cast:
- * Pell Hargreave (`merchant`), Marguerite Okonkwo-Bell (`gaffer`), Philippa Marrow (`supervisor`),
- * Sunil Abernathy-Kowal (`vending`), Odalys Frame (`proptable`), Teddy Vasquez-Moll (`dubbing`),
- * and Ludo Fennimore (`gate`).
+ * Knot prefix of the station greetings, by hub depth. Outpost-04 (depth 0) uses the plain
+ * `greet_<station>` knots with the overrides above; every later outpost has its own seven.
  */
-export const OUTPOST02_GREETING_KNOTS: Readonly<Record<StationKind, string | null>> = Object.freeze({
-  merchant: 'greet_foundry_merchant',
-  gaffer: 'greet_foundry_gaffer',
-  supervisor: 'greet_foundry_supervisor',
-  vending: 'greet_foundry_vending',
-  proptable: 'greet_foundry_proptable',
-  dubbing: 'greet_foundry_dubbing',
-  gate: 'greet_foundry_gate',
-  exit: null,
-});
+export const OUTPOST_GREETING_PREFIXES: readonly string[] = Object.freeze([
+  'greet',
+  'greet_foundry',
+  'greet_gallery',
+  'greet_bleach',
+  'greet_collapse',
+]);
+
+/** Hub depth of the last outpost. */
+export const LAST_OUTPOST_DEPTH = OUTPOST_GREETING_PREFIXES.length - 1;
+
+/** True for a greeting that belongs to one outpost, false for the generic `greet_<station>` knots. */
+export function isOutpostGreetingKnot(knotOrLineId: string): boolean {
+  return OUTPOST_GREETING_PREFIXES.slice(1).some((prefix) => knotOrLineId.startsWith(`${prefix}_`));
+}
 
 /**
  * Resolves the default greeting knot for `station` at `hubDepth`:
  * - Outpost-04 (`hubDepth <= 0`): `greet_solis` / `greet_kroll` for `gaffer` / `supervisor`, else `greet_<station>`.
- * - Outpost II (`hubDepth === 1`): `greet_foundry_<station>`.
- * - Outpost III+ (`hubDepth >= 2`): `greet_<station>`.
+ * - Outposts II to V (`hubDepth` 1 to 4): `greet_{foundry,gallery,bleach,collapse}_<station>`.
+ * - Deeper values use the last outpost.
  */
 export function resolveGreetingKnot(station: StationKind, hubDepth = 0): string | null {
   if (!GREETING_STATIONS.includes(station)) return null;
-  if (hubDepth <= 0) {
-    const outpost04Knot = OUTPOST04_GREETING_KNOTS[station];
-    if (outpost04Knot) return outpost04Knot;
-  }
-  if (hubDepth === 1) {
-    return OUTPOST02_GREETING_KNOTS[station] ?? `greet_foundry_${station}`;
-  }
-  return `greet_${station}`;
+  if (hubDepth <= 0) return OUTPOST04_GREETING_KNOTS[station] ?? `greet_${station}`;
+  const prefix = OUTPOST_GREETING_PREFIXES[Math.min(hubDepth, LAST_OUTPOST_DEPTH)];
+  return `${prefix}_${station}`;
 }
 
 /** Tuning for the reactive barks. Steps are 1/60 s. */
@@ -188,12 +195,32 @@ export const SECTOR2_INTERCOM_KNOTS: Readonly<Record<Sector2IntercomTrigger, str
   cobalt_leviathan: 'intercom_sector2_leviathan',
 });
 
-export function resolveSector2IntercomKnot(trigger: string | null | undefined): string | null {
+/** Field intercom knots of Sectors III to V, by zone id or capstone boss id. */
+export const DEEP_SECTOR_INTERCOM_KNOTS: Readonly<Record<string, string>> = Object.freeze({
+  bloom_gallery: 'intercom_sector3_bloom',
+  triptych_monolith: 'intercom_sector3_triptych',
+  polarized_prism: 'intercom_sector3_prism',
+  chrome_dreadnought: 'intercom_sector3_dreadnought',
+  white_void: 'intercom_sector4_void',
+  schematic_vellum: 'intercom_sector4_vellum',
+  frost_monolith: 'intercom_sector4_frost',
+  ink_colossus: 'intercom_sector4_colossus',
+  splintered_web: 'intercom_sector5_web',
+  astrolabe_abyss: 'intercom_sector5_abyss',
+  synaptic_cortex: 'intercom_sector5_cortex',
+  masked_wraith: 'intercom_sector5_wraith',
+  wet_room_finale: 'intercom_sector5_wet_room',
+});
+
+/** The field intercom knot for a zone id or capstone boss id of Sectors II to V, or null. */
+export function resolveIntercomKnot(trigger: string | null | undefined): string | null {
   if (!trigger) return null;
   if (Object.hasOwn(SECTOR2_INTERCOM_KNOTS, trigger)) {
     return SECTOR2_INTERCOM_KNOTS[trigger as Sector2IntercomTrigger];
   }
-  return null;
+  return Object.hasOwn(DEEP_SECTOR_INTERCOM_KNOTS, trigger)
+    ? (DEEP_SECTOR_INTERCOM_KNOTS[trigger] ?? null)
+    : null;
 }
 
 /** Every bark knot the director may visit. The tests check that each exists. */
@@ -221,8 +248,6 @@ export const BARK_KNOTS = [
   'bark_k04',
   'bark_scrap',
   'bark_collapse',
-  'intercom_sector2_sodium',
-  'intercom_sector2_ferrofluid',
-  'intercom_sector2_amber',
-  'intercom_sector2_leviathan',
+  ...Object.values(SECTOR2_INTERCOM_KNOTS),
+  ...Object.values(DEEP_SECTOR_INTERCOM_KNOTS),
 ] as const;

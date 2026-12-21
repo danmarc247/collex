@@ -30,3 +30,28 @@ The system SHALL resolve Act V into one of three distinct endings: quiet, courte
 - **GIVEN** player reaches final Ink choice node in Act V
 - **WHEN** final choice is submitted
 - **THEN** story resolves to quiet, courtesy, or audit based on accumulated faction and choice flags
+
+### Requirement: Outposts III to V speak with their own cast
+Every station of Outposts III, IV and V SHALL greet the player with a knot written for that outpost (`greet_gallery_*`, `greet_bleach_*`, `greet_collapse_*`). Each outpost SHALL have an arrival scene and a scene after each cleared zone, with three answers each.
+
+#### Scenario: Greeting at a later outpost
+- **WHEN** any of the seven stations is opened at hub depth 2, 3 or 4, with no scene waiting or with a scene already heard
+- **THEN** the greeting of that outpost plays, and never the generic `greet_<station>` text
+
+#### Scenario: Outpost scene
+- **WHEN** a `hub4_*` or `hub5_*` scene opens
+- **THEN** the person named by the scene speaks, exactly three answers are offered, and every answer ends the scene
+
+### Requirement: Every zone and capstone of Sectors II to V has an intercom dispatch
+Each zone of Sectors II to V, the last map `wet_room_finale` and each Sector capstone SHALL have one field intercom dispatch, played once per run.
+
+#### Scenario: Zone entry
+- **WHEN** the player is in a zone of Sectors II to V and no conversation is open
+- **THEN** the dispatch of that zone plays once; a capstone boss event selects the dispatch of the boss; in a hub none plays
+
+### Requirement: Post-story scenes in every outpost
+After the last boss, each of the seven operators in each of the five outposts SHALL have one closing scene with three answers, after which the station is purely functional.
+
+#### Scenario: Closing scene
+- **WHEN** a `post_story_*` scene opens
+- **THEN** the operator says the station is functional from now on and refers to Sector V, and all three answers end the scene

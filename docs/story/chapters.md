@@ -8,21 +8,21 @@ Seventeen chapters, four acts. "Told" is the number in the file and the order th
 | 2 | 7 | I | THE FOURTH COFFEE | talk | Merchant-09 | station merchant and (sectors cleared >= 1 or deaths >= 1) |
 | 3 | 8 | I | APPROVED UPRISING | broadcast | any scene | scene is the Foundry, or in a sector with kills >= 40 |
 | 4 | 3 | I | RESIDENTIAL UNIT 4-K | take | any sector | in a sector, sectors cleared >= 2, chapter 1 told |
-| 5 | 1 | II | UMBRELLA MARGINS | broadcast | Stacks | scene Stacks, best depth >= 2, know() >= 20 |
+| 5 | 1 | II | UMBRELLA MARGINS | broadcast | Stacks | zone of Sector III to V, or Stacks with best depth >= 2, know() >= 20 |
 | 6 | 2 | II | CASTING CALL | talk | Script Supervisor | station supervisor and (trust >= 4 or know() >= 25) |
 | 7 | 9 | II | THE CORRECT WAY TO FALL DOWN | talk | The Gaffer | station gaffer and (deaths >= 2 or friction >= 20) |
 | 8 | 10 | II | BLUEPRINTS OF A BEDROOM | scene | Foundry or Stacks | in the Foundry or Stacks, sectors cleared >= 3, know() >= 30 |
-| 9 | 4 | III | FOUR OH FOUR | take | Stacks | scene Stacks, best depth >= 5, know() >= 35 |
+| 9 | 4 | III | FOUR OH FOUR | take | Stacks | zone of Sector IV or V, or Stacks with best depth >= 5, know() >= 35 |
 | 10 | 12 | III | GOOD TAKE | scene | any sector | in a sector, compliance >= 55, kills >= 150 |
 | 11 | 6 | III | RETURNED TO INVENTORY | talk | Prop Table | station proptable and know() >= 40 |
 | 12 | 11 | III | RETENTION | talk | Dubbing Booth | station dubbing and (know() >= 45 or trust >= 5) |
-| 13 | 13 | III | STAGE MARKS | scene | Stacks | scene Stacks, best depth >= 7, know() >= 55 |
+| 13 | 13 | III | STAGE MARKS | scene | Stacks | zone of Sector V, or Stacks with best depth >= 7, know() >= 55 |
 | 14 | 14 | III | THE PAGES REWRITE THEMSELVES | talk | Script Supervisor | station supervisor, chapter 6 told, know() >= 65 |
 | 15 | 15 | IV | TWELVE CLIPBOARDS | talk | Gate | station gate, chapter 14 told, know() >= 80 |
-| 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told, know() >= 90 (see the note) |
+| 16 | 16 | IV | TURN OFF THE RAIN | finale | Sector 5 final map | zone `wet_room_finale`, chapter 15 told, know() >= 90 |
 | 17 | 17 | IV | RENEWED FOR ANOTHER SEASON | epilogue | (finale) | never due alone: reached from chapter 16 when K-04 swings |
 
-Chapter 16 plays on the game's last map, `wet_room_finale`, the extra map after the three zones of Sector 5 (owner, 21 Dec 2026). `chapter_ready(16)` in the ink still says "scene Stacks, best depth >= 10" until the change `act4-finale` is built. The acts I to IV number the story, not the five sectors: Act IV ends in Sector 5.
+Chapter 16 plays on the game's last map, `wet_room_finale`, the extra map after the three zones of Sector 5 (owner, 21 Dec 2026). The acts I to IV number the story, not the five sectors: Act IV ends in Sector 5.
 
 Chapter 3 follows `scene == foundry` or `kills >= 40` inside a sector; chapters 3, 5, 8, 9, 10, 13 are mostly told in the sectors where the player already is, so they reach the player as telescreens, scenes and found takes rather than conversations.
 
@@ -49,5 +49,6 @@ Five vendors have trust 0..10: merchant (starts 3), gaffer, supervisor, dubbing,
 
 ## Endings
 
+- Refusing skips the final boss, the Pale Sovereign, and its rewards; the interface says so before it can happen. No ending deletes the save, and every ending unlocks free roam, where the Pale Sovereign can be fought (owner, 21 Dec 2026).
 - Friction below 15 when the finale begins: no refusal is offered; the Interlocutor says so, and the only choice is to swing. Ending `renewal`.
 - Friction 15 or more: swing (`renewal`) or do not swing. If K-04 does not swing, the last words are one of three, all converging on the Collapse: `quiet` ("It is only a roof." always available), `courtesy` (thank everyone; needs total trust >= 14), `audit` (open the book and count them; needs the pen from chapter 14).

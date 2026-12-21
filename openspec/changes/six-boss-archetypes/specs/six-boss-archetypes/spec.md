@@ -12,7 +12,7 @@
 - **THEN** its added mesh subtree uses at most 8,000 triangles and shares cached geometries and materials with zero per-spawn GPU buffer leaks on disposal
 
 ### Requirement: End Boss silhouette and deterministic multi-phase combat pattern
-The Sector V Finale boss (`THE INTERLOCUTOR`, `ref-65` & `ref-66`) SHALL render as a dark-chrome biomechanical colossus with crimson pinpoint optics and cyan flare crest, and SHALL execute a deterministic `1/60 s` fixed-step telegraph cycle combining multi-ribbon cleave sweeps, concentric halo charge rings, piercing lance beams, and branching ground lightning fissures.
+The Sector V Finale boss (`THE PALE SOVEREIGN`, `ref-65` & `ref-66`) SHALL render as a dark-chrome biomechanical colossus with crimson pinpoint optics and cyan flare crest, and SHALL execute a deterministic `1/60 s` fixed-step telegraph cycle combining multi-ribbon cleave sweeps, concentric halo charge rings, piercing lance beams, and branching ground lightning fissures.
 
 #### Scenario: Deterministic End Boss telegraph sequence
 - **WHEN** two identical simulations run the End Boss encounter with the same seed and player inputs for 600 fixed steps (`10 s`)

@@ -90,7 +90,7 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 
 #### Scenario: Boss per tileset
 - **WHEN** the bosses are read
-- **THEN** each tileset has one boss with the Understudy as base kind and its own name, for example THE RORSCHACH AUDITOR for corroded_noir and THE INTERLOCUTOR for wet_room_finale
+- **THEN** each tileset has one boss with the Understudy as base kind and its own name, for example THE RORSCHACH AUDITOR for corroded_noir and THE PALE SOVEREIGN for wet_room_finale
 
 ### Requirement: Visual archetypes of the registry
 Each species SHALL carry one of seven visual archetypes (sheared humanoid, tracked medusa, filigree elite, rorschach boss, UV performer, voronoi construct, ink swarm). A tileset SHALL pick its swarm, core and heavy archetype and its boss name; the species ids SHALL be the tileset's prefix plus a species suffix.

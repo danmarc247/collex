@@ -8,11 +8,17 @@ The level 30 gate comes from `docs/engineering/campaign-zone-level-table.md`. Ch
 
 The map has a final boss, so the earlier question whether a boss appears is answered: it does. The order follows `docs/lore/the-legend-to-come-campaign-lore.md` 3.5, where the last boss phase meets Standing Order Zero. Anselm Tern stays a seated man who never fights.
 
-## Still open for the owner
+## Refusing (decided)
 
-- Is the order Ensemble, then boss, right? A player who chooses "do not swing" skips the boss and its rewards.
-- `AGENT_HANDOFF.md` promises free roam in all sectors after the finale. A refusal ending deletes the run save, so only `renewal` leads to free roam.
-- The boss is called THE INTERLOCUTOR in `ecology.ts` and `six-boss-archetypes`, but Pale Sovereign in the level table and the lore, where the Interlocutor is Anselm Tern.
+Owner, 21 Dec 2026, on whether refusing skips the boss and its rewards: "Yes. But make it VERY clear". On deleting the save: "I think that is a bit much. Correct this."
+
+- Refusal skips the Pale Sovereign and its rewards. The interface says so in plain words at every point where the player can refuse. This matters because standing still for 8 seconds also counts as refusing, so it can happen by accident.
+- The refusal is not a permanent loss (owner, 21 Dec 2026: "Yes, allow refighting the Pale Sovereign in free roam"). A free roam visit is only the boss fight, because the story has already ended.
+- No ending deletes a save, and every ending unlocks free roam. Today the code ties free roam to `finaleBossDefeated`; it needs its own "campaign finished" flag, so that a refusal does not count as a boss kill.
+
+## Names (decided)
+
+The final boss is the **Pale Sovereign** (owner, 21 Dec 2026). The Interlocutor is only Anselm Tern.
 
 ## Phase timeline (steps of 1/60 s, counted from the start of each phase)
 
@@ -29,6 +35,6 @@ The map has a final boss, so the earlier question whether a boss appears is answ
 
 Taken from the ink knot (4, 6 and 8 seconds), in steps from the start of Silence: 0 chimes stutter and drop pitch, 240 a thin radio ping, 360 the last emitter whine snaps, 480 the water is glass-flat and droplets hang. At 480 the last-words choice appears.
 
-## Names
+## Names of the ensemble
 
 Bible and ink differ (Merchant-09, Rebel Leader, Dying Priest against Pell Hargreave, Ysolde Kray, Father Benedikt, Kaz, Mirela, Bram). The ink names win; the bible is history.

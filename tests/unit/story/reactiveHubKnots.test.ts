@@ -159,6 +159,7 @@ describe('reactive Act I hub knots', () => {
     const miniInk = `
 VAR scene = "hub"
 VAR station = ""
+VAR zone = ""
 VAR depth = 0
 VAR best_depth = 0
 VAR sectors = 0

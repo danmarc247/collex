@@ -18,7 +18,8 @@ Today chapter 16 is a conversation that opens on a Stacks floor at depth 10. Thi
 - Phases: Address (the conversation), Pivot (the choice), Ensemble (twelve operatives), Sovereign (the final boss), Silence (the refusal), Ending.
 - The 8-second silence trigger of the design bible, armed only when the story allows refusal (friction 15 or more).
 - The Collapse starts 180 steps after the ending is set, after the HUD melts to the cursor.
-- What the game saves at the end.
+- A plain notice that refusing skips the final boss and its rewards.
+- No ending deletes the save; every ending unlocks free roam, where the Pale Sovereign can be fought again.
 - A deterministic test of the Collapse with an injected clock.
 
 ## Capabilities
@@ -34,7 +35,7 @@ On archive, the requirement "Collapse trigger" of `collapse-ending` gains the 18
 
 ## Impact
 
-- Code: `src/sim/content/adapters/sector5Adapter.ts` (the zone exists there), a hand-built level, `src/sim/systems/finale.ts` (phase machine), the gate of Outpost V, `src/game/game.ts` and `src/game/collapse.ts` (delay, save removal), `src/game/story/`, `story/globals.ink` and `story/act4.ink`, `src/game/hud/` (relabel).
+- Code: `src/sim/content/adapters/sector5Adapter.ts` (the zone exists there), a hand-built level, `src/sim/systems/finale.ts` (phase machine), the gate of Outpost V, `src/game/game.ts` and `src/game/collapse.ts` (delay, save), `src/game/story/`, `story/globals.ink` and `story/act4.ink`, `src/game/hud/` (relabel).
 - Tests: `tests/unit/sim/finale.test.ts`, `tests/unit/game/collapseSequence.test.ts`, `tests/browser/finale.browser.test.ts`; `tests/unit/story/director.test.ts` and `storyIntegration.test.ts` expect the old Stacks rule and change with it.
 - No new package, no new asset.
 - Look and feel change: owner sign-off.

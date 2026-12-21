@@ -1,0 +1,315 @@
+import { describe, expect, test } from 'vitest';
+import { createStoryDirector, type StoryContext, type StoryDirector } from '../../../src/game/story';
+import { createNarrator, type StoryNarrator, selectIntercomKnot } from '../../../src/game/story/narrator';
+import {
+  DEEP_SECTOR_INTERCOM_KNOTS,
+  GREETING_STATIONS,
+  resolveGreetingKnot,
+  resolveIntercomKnot,
+} from '../../../src/game/story/table';
+import { createSim, destroySim } from '../../../src/sim/create';
+import type { StationKind } from '../../../src/sim/level/schema';
+import type { Sim } from '../../../src/sim/sim';
+import { Clock, Run } from '../../../src/sim/traits';
+import { json, walk } from './helpers';
+
+const FORBIDDEN =
+  /\b(greenroom|director|directorate|soundstage|movie|sword|magic|spell|wizard|sorcery|arcane|halberd|dungeon|installment|class|classes|music|song)\b/i;
+
+/** Outpost scenes by knot, with the person who must speak in them. */
+const SCENES: Readonly<Record<string, readonly string[]>> = {
+  hub4: [
+    'marguerite_arrival',
+    'pell_arrival',
+    'philippa_arrival',
+    'marguerite_void_clear',
+    'odalys_void_clear',
+    'philippa_void_clear',
+    'teddy_vellum_clear',
+    'pell_vellum_clear',
+    'philippa_vellum_clear',
+    'sunil_frost_clear',
+    'marguerite_frost_clear',
+    'ludo_all_zones_clear',
+  ],
+  hub5: [
+    'solis_arrival',
+    'pell_arrival',
+    'philippa_arrival',
+    'odalys_web_clear',
+    'teddy_web_clear',
+    'philippa_web_clear',
+    'pell_abyss_clear',
+    'solis_abyss_clear',
+    'sunil_abyss_clear',
+    'teddy_cortex_clear',
+    'solis_cortex_clear',
+    'ludo_all_zones_clear',
+  ],
+};
+const speakerOf = (person: string): string => (person === 'pell' ? 'merchant' : person);
+
+const POST_STORY: readonly { knot: string; person: string | null }[] = [
+  ...['vending', 'proptable', 'dubbing', 'gate'].map((s) => ({ knot: `post_story_${s}`, person: null })),
+  ...Object.entries({
+    hub2: ['sunil', 'odalys', 'teddy', 'ludo'],
+    hub3: ['pell', 'solis', 'philippa', 'sunil', 'ludo'],
+    hub4: ['pell', 'marguerite', 'philippa', 'sunil', 'odalys', 'teddy', 'ludo'],
+    hub5: ['pell', 'solis', 'philippa', 'sunil', 'odalys', 'teddy', 'ludo'],
+  }).flatMap(([hub, people]) => people.map((person) => ({ knot: `post_story_${hub}_${person}`, person }))),
+];
+
+function finish(d: StoryDirector | StoryNarrator): void {
+  let guard = 0;
+  while (d.conversation() && guard++ < 100) d.choose(d.conversation()?.choices[0]?.index ?? 0);
+}
+
+function withSim(scene: 'hub' | 'foundry', depth: number, run: (sim: Sim) => void): void {
+  const sim = createSim({ seed: 7, scene, depth });
+  try {
+    sim.world.set(Clock, { tick: 900 });
+    run(sim);
+  } finally {
+    destroySim(sim);
+  }
+}
+
+describe('Outposts IV and V: scenes', () => {
+  // Philippa's Outpost IV and V scenes know whether chapter 14 has been told.
+  for (const [hub, names] of Object.entries(SCENES)) {
+    test.each(names)(`${hub}_%s has three answers, the right speaker and clean text`, (name) => {
+      const knot = `${hub}_${name}`;
+      const speaker = speakerOf(name.split('_')[0] ?? '');
+      const story = walk(knot, {});
+      expect(story.badLines).toEqual([]);
+      expect(story.terminals).toHaveLength(3);
+      for (const t of story.terminals) {
+        expect(t.speakers).toContain(speaker);
+        for (const line of t.texts) {
+          expect(line).not.toMatch(FORBIDDEN);
+          expect(line).not.toMatch(/:$/);
+        }
+      }
+    });
+  }
+
+  test('the scenes also run clean after chapter 14 has been told', () => {
+    for (const [hub, names] of Object.entries(SCENES)) {
+      for (const name of names) {
+        const d = createStoryDirector(json, 7);
+        const at = (o: Partial<StoryContext>): StoryContext => ({ ...BASE, ...o });
+        tellThroughFourteen(d, at);
+        const lines = d.speakKnot(`${hub}_${name}`, at({ tick: 90_000 }));
+        expect(lines.length, name).toBeGreaterThan(0);
+        for (const l of lines) expect(l.id, name).toMatch(new RegExp(`^${hub}_${name}_`));
+        expect(d.conversation()?.choices.length, name).toBe(3);
+      }
+    }
+  });
+});
+
+describe('Outposts III to V: greetings', () => {
+  test.each([
+    [2, 'gallery'],
+    [3, 'bleach'],
+    [4, 'collapse'],
+    [9, 'collapse'],
+  ])('hub depth %i greets with greet_%s_*', (depth, name) => {
+    for (const st of GREETING_STATIONS) expect(resolveGreetingKnot(st, depth)).toBe(`greet_${name}_${st}`);
+    expect(resolveGreetingKnot('exit', depth)).toBeNull();
+  });
+
+  test.each([2, 3, 4])(
+    'every station of hub depth %i speaks its own greeting, with or without a panel',
+    (depth) => {
+      withSim('hub', depth, (sim) => {
+        const narrator = createNarrator(json, 7, null);
+        for (const st of GREETING_STATIONS) {
+          const knot = resolveGreetingKnot(st, depth) as string;
+          const walked = walk(knot, {});
+          expect(walked.badLines, knot).toEqual([]);
+          const known = JSON.stringify(knotOf(knot));
+          // An unknown or empty scene knot from the simulation falls back to the same outpost.
+          for (const override of [undefined, knot, 'no_such_knot', `greet_${st}`]) {
+            const lines = narrator.greet(sim, st, override);
+            expect(lines.length, `${knot} ${override}`).toBeGreaterThan(0);
+            for (const l of lines) {
+              expect(known, `${knot} ${override}`).toContain(l.line.split('"')[0] as string);
+              expect(l.line).not.toMatch(FORBIDDEN);
+            }
+          }
+        }
+      });
+    },
+  );
+});
+
+describe('Sectors III to V: field intercoms', () => {
+  test('every zone and capstone boss has a dispatch that speaks', () => {
+    for (const [trigger, knot] of Object.entries(DEEP_SECTOR_INTERCOM_KNOTS)) {
+      expect(resolveIntercomKnot(trigger)).toBe(knot);
+      const walked = walk(knot, {});
+      expect(walked.badLines, knot).toEqual([]);
+      expect(walked.terminals[0]?.texts.length, knot).toBeGreaterThan(0);
+    }
+    expect(resolveIntercomKnot('unknown_zone')).toBeNull();
+    expect(resolveIntercomKnot('constructor')).toBeNull();
+  });
+
+  test('the zone the player stands in picks the dispatch, a boss event wins, and a hub has none', () => {
+    withSim('foundry', 0, (sim) => {
+      for (const zone of ['bloom_gallery', 'white_void', 'synaptic_cortex', 'wet_room_finale']) {
+        sim.level.tilesetId = zone;
+        (sim.level as { zoneId?: string }).zoneId = zone;
+        expect(selectIntercomKnot(sim, [])).toBe(DEEP_SECTOR_INTERCOM_KNOTS[zone]);
+      }
+      const boss = { type: 'boss', action: 'phase', kind: 'ink_colossus', x: 0, z: 0 } as never;
+      expect(selectIntercomKnot(sim, [boss])).toBe('intercom_sector4_colossus');
+    });
+    withSim('hub', 3, (sim) => expect(selectIntercomKnot(sim, [])).toBeNull());
+  });
+
+  test('a dispatch plays once per zone', () => {
+    withSim('foundry', 0, (sim) => {
+      sim.level.tilesetId = 'white_void';
+      (sim.level as { zoneId?: string }).zoneId = 'white_void';
+      const narrator = createNarrator(json, 7, null);
+      const heard: string[] = [];
+      for (let i = 0; i < 12; i++) {
+        sim.world.set(Clock, { tick: 1000 + i * 10 });
+        heard.push(...narrator.update(sim, []).map((l) => l.line));
+      }
+      const own = heard.filter((line) => JSON.stringify(knotOf('intercom_sector4_void')).includes(line));
+      expect(own.length).toBeGreaterThan(0);
+      expect(new Set(own).size).toBe(own.length);
+    });
+  });
+});
+
+describe('post-story scenes in every outpost', () => {
+  test.each(POST_STORY)('$knot closes the lore in three answers', ({ knot, person }) => {
+    const walked = walk(knot, {});
+    expect(walked.badLines).toEqual([]);
+    expect(walked.terminals).toHaveLength(3);
+    for (const t of walked.terminals) {
+      if (person) expect(t.speakers).toContain(speakerOf(person));
+      const text = t.texts.join(' ');
+      expect(text).toMatch(/functional/i);
+      expect(text).toMatch(/Sector V/);
+      expect(text).not.toMatch(FORBIDDEN);
+    }
+  });
+});
+
+describe('the campaign tells every chapter without a Stacks floor', () => {
+  test('sixteen chapters in told order, ending on the last map', () => {
+    const d = createStoryDirector(json, 21);
+    const cards: string[] = [];
+    let tick = 1000;
+    const at = (o: Partial<StoryContext>): StoryContext => {
+      tick += 2000;
+      return { ...BASE, tick, deaths: 3, friction: 60, ...o };
+    };
+    const tell = (lines: readonly { card?: string }[]): void => {
+      for (const l of lines) if (l.card) cards.push(l.card);
+      finish(d);
+    };
+    tell(d.due(at({ scene: 'tenement', deaths: 0, friction: 0 })));
+    tell(d.greet('merchant', at({ sectorsCleared: 1 })));
+    tell(d.due(at({ scene: 'foundry', sectorsCleared: 1 })));
+    tell(d.due(at({ scene: 'foundry', sectorsCleared: 2 })));
+    tell(d.due(at({ scene: 'foundry', zone: 'bloom_gallery', sectorsCleared: 2 })));
+    tell(d.greet('supervisor', at({ sectorsCleared: 2 })));
+    tell(d.greet('gaffer', at({ sectorsCleared: 3 })));
+    tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3 })));
+    tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3 })));
+    tell(d.due(at({ scene: 'foundry', zone: 'white_void', sectorsCleared: 3, compliance: 60, kills: 200 })));
+    tell(d.greet('proptable', at({ sectorsCleared: 4 })));
+    tell(d.greet('dubbing', at({ sectorsCleared: 4 })));
+    tell(d.due(at({ scene: 'foundry', zone: 'astrolabe_abyss', sectorsCleared: 4 })));
+    expect(cards.at(-1)).toBe('CHAPTER THIRTEEN: STAGE MARKS');
+    tell(d.greet('supervisor', at({ sectorsCleared: 5 })));
+    tell(d.greet('gate', at({ sectorsCleared: 5 })));
+    // A Stacks floor no longer ends the story, however deep.
+    expect(d.due(at({ scene: 'stacks', depth: 12, bestDepth: 12 }))).toEqual([]);
+    tell(d.due(at({ scene: 'foundry', zone: 'wet_room_finale', sectorsCleared: 5 })));
+    expect(cards).toHaveLength(16);
+    expect(cards.at(-1)).toBe('CHAPTER SIXTEEN: TURN OFF THE RAIN');
+    expect(d.seenChapters().slice(0, 16)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+  });
+
+  test('chapter 13 names a Stacks floor only on a Stacks floor', () => {
+    expect(
+      walk('chapter_13', { best_depth: 0, zone: 'astrolabe_abyss' }).terminals[0]?.texts.join(' '),
+    ).not.toMatch(/Floor 0|Sub-level 0/);
+    expect(walk('chapter_13', { best_depth: 8 }).terminals[0]?.texts[0]).toContain('Floor 8');
+  });
+});
+
+describe('talk chapters start from the station panel', () => {
+  // The panel always names the station's plain greeting; before, that hid every talk chapter.
+  const open = (depth: number, station: StationKind, deaths: number): string | undefined => {
+    let card: string | undefined;
+    withSim('hub', depth, (sim) => {
+      const run = sim.world.get(Run);
+      if (!run) throw new Error('missing Run trait');
+      sim.world.set(Run, { ...run, deaths, friction: 100, sectorsCleared: 1 });
+      const narrator = createNarrator(json, 7, null);
+      card = narrator.greet(sim, station, resolveGreetingKnot(station, depth) ?? undefined)[0]?.card;
+    });
+    return card;
+  };
+
+  test('the merchant tells chapter 2 in Outpost-04', () => {
+    expect(open(0, 'merchant', 1)).toBe('CHAPTER TWO: THE FOURTH COFFEE');
+  });
+
+  test("Marguerite's chapter plays only where Marguerite works", () => {
+    expect(open(1, 'gaffer', 2)).toBe('CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN');
+    expect(open(3, 'gaffer', 2)).toBe('CHAPTER SEVEN: THE CORRECT WAY TO FALL DOWN');
+    for (const depth of [0, 2, 4]) expect(open(depth, 'gaffer', 2)).toBeUndefined();
+  });
+
+  test("Philippa's chapter does not play at Kroll's terminal", () => {
+    expect(open(0, 'supervisor', 20)).toBeUndefined();
+    expect(open(1, 'supervisor', 20)).toBe('CHAPTER SIX: CASTING CALL');
+  });
+});
+
+const BASE: StoryContext = {
+  scene: 'hub',
+  depth: 0,
+  tick: 1000,
+  compliance: 10,
+  friction: 0,
+  deaths: 0,
+  sectorsCleared: 0,
+  bestDepth: 0,
+  kills: 0,
+};
+
+function knotOf(name: string): unknown {
+  const root = (JSON.parse(json) as { root: unknown[] }).root;
+  return (root[root.length - 1] as Record<string, unknown>)[name];
+}
+
+/** Tells chapters 2, 6, 7, 11, 12 and 14, the quickest way to have 14 behind you. */
+function tellThroughFourteen(d: StoryDirector, at: (o: Partial<StoryContext>) => StoryContext): void {
+  const c = { deaths: 12, friction: 100, sectorsCleared: 4, bestDepth: 9 };
+  let tick = 1000;
+  const next = (): number => {
+    tick += 2000;
+    return tick;
+  };
+  for (const st of ['merchant', 'gaffer', 'supervisor', 'proptable', 'dubbing'] as const) {
+    d.greet(st, at({ ...c, tick: next() }));
+    finish(d);
+  }
+  for (const scene of ['tenement', 'foundry', 'stacks', 'stacks', 'stacks'] as const) {
+    d.due(at({ ...c, scene, tick: next() }));
+    finish(d);
+  }
+  d.greet('supervisor', at({ ...c, tick: next() }));
+  finish(d);
+  expect(d.seenChapters()).toContain(14);
+}

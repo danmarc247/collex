@@ -9,19 +9,19 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 
 | Chapter | Rule |
 |---|---|
-| 1 | the scene is a sector (tenement, foundry or stacks) |
+| 1 | in a sector: the scene is tenement, foundry or stacks, or the zone belongs to Sector III, IV or V |
 | 2 | station merchant, and sectors cleared >= 1 or deaths >= 1 |
 | 3 | scene foundry, or in a sector with kills >= 40 |
 | 4 | in a sector, sectors cleared >= 2, chapter 1 told |
-| 5 | scene stacks, best depth >= 2, know() >= 20 |
+| 5 | a zone of Sector III, IV or V, or scene stacks with best depth >= 2; know() >= 20 |
 | 6 | station supervisor, and (supervisor trust >= 4 or know() >= 25) |
 | 7 | station gaffer, and (deaths >= 2 or friction >= 20) |
-| 8 | scene foundry or stacks, sectors cleared >= 3, know() >= 30 |
-| 9 | scene stacks, best depth >= 5, know() >= 35 |
+| 8 | scene foundry or stacks, or a zone of Sector III, IV or V; sectors cleared >= 3, know() >= 30 |
+| 9 | a zone of Sector IV or V, or scene stacks with best depth >= 5; know() >= 35 |
 | 10 | in a sector, compliance >= 55, kills >= 150 |
 | 11 | station proptable, know() >= 40 |
 | 12 | station dubbing, and (know() >= 45 or dubbing trust >= 5) |
-| 13 | scene stacks, best depth >= 7, know() >= 55 |
+| 13 | a zone of Sector V, or scene stacks with best depth >= 7; know() >= 55 |
 | 14 | station supervisor, chapter 6 told, know() >= 65 |
 | 15 | station gate, chapter 14 told, know() >= 80 |
 | 16 | zone `wet_room_finale` (the final map after Sector 5), chapter 15 told, know() >= 90 |
@@ -70,3 +70,11 @@ A chapter SHALL be due when the ink function `chapter_ready(n)` returns true and
 #### Scenario: No finale on a Stacks floor
 - **WHEN** chapter 15 is told, know() is 90 and `due` is called on a Stacks floor at depth 10 or more
 - **THEN** chapter 16 is not returned; in the zone `wet_room_finale` it is
+
+#### Scenario: The campaign tells every chapter without a Stacks floor
+- **WHEN** a run goes through the zones of Sectors I to V in order, visits each station in turn and never enters the Stacks
+- **THEN** chapters 1 to 16 are shown in told order and chapter 16 is shown in `wet_room_finale`
+
+#### Scenario: The station panel starts a talk chapter
+- **WHEN** a station panel in an outpost asks for that station's plain greeting while a talk chapter held there is ready and the character who holds it works in that outpost
+- **THEN** the chapter starts instead of the greeting; where another character works the station, the plain greeting plays

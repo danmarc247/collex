@@ -1,0 +1,27 @@
+# Tasks: Combat fairness limits
+
+## 1. Simulation
+
+- [ ] 1.1 Turn the volatile death explosion into a marked, delayed one
+- [ ] 1.2 Raise short warnings and publish aura radii to the view
+- [ ] 1.3 Apply the limit for one hit and the grace period in `hurtPlayer`
+- [ ] 1.4 Add the attacker limit to the tactics pass
+
+## 2. View
+
+- [ ] 2.1 Draw the death explosion marker and the aura radius with the existing marker style (depends: 1.1, 1.2)
+
+## 3. Tests
+
+- [ ] 3.1 Unit tests for the scenarios Time to leave and Standing still (depends: 1.1)
+- [ ] 3.2 Roster test for the scenarios Roster check and Aura visible (depends: 1.2)
+- [ ] 3.3 Unit tests for the scenarios Boss phase 3, Under-levelled, Two slams together and Small hits (depends: 1.3)
+- [ ] 3.4 Unit tests for the scenarios Woken pack and Elite first, and a benchmark with 50 awake enemies (depends: 1.4)
+
+## 4. Owner
+
+- [ ] 4.1 Owner plays a foundry floor before and after and signs off the feel (depends: 2.1, 1.3, 1.4)
+
+## 5. Finish
+
+- [ ] 5.1 Run `npm run verify` and attach a screenshot or the test output (depends: 1.1, 1.2, 1.3, 1.4, 2.1, 3.1, 3.2, 3.3, 3.4, 4.1)

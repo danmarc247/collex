@@ -218,8 +218,8 @@ Safest vault in the bay. Loss Prevention scans lockers and pockets, never inside
 === chapter_13
 ~ seen += ch13
 ~ learn(5)
-Shift Cycle Ten. Deep Stacks, Floor {best_depth}. Mind the calibration tape. #card:CHAPTER THIRTEEN: STAGE MARKS #speaker:titlecard #sfx:slate #line:chapter_13_001
-Sub-level {best_depth}. The corridor walls here are raw composite panels—half painted to mimic weathered concrete, half stripped bare to aluminum ribbing. #speaker:stage #mood:hush #line:chapter_13_002
+Shift Cycle Ten. {zone_sector() >= 5:Spire foundations, unlisted deck|Deep Stacks, Floor {best_depth}}. Mind the calibration tape. #card:CHAPTER THIRTEEN: STAGE MARKS #speaker:titlecard #sfx:slate #line:chapter_13_001
+{zone_sector() >= 5:Below the Spire|Sub-level {best_depth}}. The corridor walls here are raw composite panels—half painted to mimic weathered concrete, half stripped bare to aluminum ribbing. #speaker:stage #mood:hush #line:chapter_13_002
 Stretched across the wet decking in crisp white tape are intersecting grid crosses leading directly from hatch to hatch, looping seamlessly back onto the same junction. #speaker:stage #line:chapter_13_003
 Where your boots splash, faint photoluminescent vector tags flicker beneath the coolant: [ORIGIN-X], [SPAWN-LOCK], [LUX-KEY]. #speaker:stage #line:chapter_13_004
 Your HUD tactical map stops rendering terrain walls and begins displaying raw spatial trigger zones—showing exactly where every hostile squad stands waiting. #speaker:stage #line:chapter_13_005
@@ -349,13 +349,13 @@ Outpost III online, Unit K-04. Optic Sanctuary runs colder than the Foundry, and
 Strange detail on the baseline sweep: the gallery reflection angles align to your exact optical axis before I even zero the rig. #speaker:gaffer #line:hub3_solis_arrival_003
 * [Zero the 400nm collimator #line:hub3_solis_arrival_004]
     Lock the ultraviolet filter and verify my visor seal. #speaker:k04 #line:hub3_solis_arrival_005
-    ~ bump(trust_gaffer, 1)
+    ~ bump(trust_solis, 1)
     ~ learn(1)
     Filter seated within twelve microns. You will hold clear contrast once Bloom Gallery spins up its prism lamps. #speaker:gaffer #line:hub3_solis_arrival_006
 * [Question the ceiling alignment #line:hub3_solis_arrival_007]
     Why do the overhead baffles match my visor elevation without calibration? #speaker:k04 #line:hub3_solis_arrival_008
     ~ asked_about_ceiling = true
-    ~ bump(trust_gaffer, 1)
+    ~ bump(trust_solis, 1)
     ~ learn(2)
     Because the ceiling rig was not built to illuminate maintenance crews, K-04. It was angled for a single 1.7-metre chassis. #speaker:gaffer #line:hub3_solis_arrival_009
 * [Clear the collimator bench #line:hub3_solis_arrival_010]
@@ -406,13 +406,13 @@ Bloom Gallery is clear and Ultraviolet Choreographer is offline, Unit K-04. Your
 I inspected the blind glass behind the gallery murals on your visor playback: those are not decorative mirrors. They are recessed observation apertures tuned straight to 400-nanometre tracking optics. #speaker:gaffer #line:hub3_solis_bloom_clear_003
 * [Record the observation apertures #line:hub3_solis_bloom_clear_004]
     ~ noticed_architecture = true
-    ~ bump(trust_gaffer, 2)
+    ~ bump(trust_solis, 2)
     ~ learn(3)
     Cross-reference those aperture coordinates against Central's official hazard map. #speaker:k04 #line:hub3_solis_bloom_clear_005
     Already did. On Central's blueprints, every single aperture is labeled solid concrete bulkhead. Somebody built a darkroom around your patrol route. #speaker:gaffer #line:hub3_solis_bloom_clear_006
 * [Tune shields for Triptych Monolith #line:hub3_solis_bloom_clear_007]
     Calibrate my visor aperture for tri-panel backlit glare in Triptych Monolith. #speaker:k04 #line:hub3_solis_bloom_clear_008
-    ~ bump(trust_gaffer, 1)
+    ~ bump(trust_solis, 1)
     ~ learn(1)
     Polarizer stepped down two notches. The backlit slabs in Triptych Monolith flash hard when a barrier rotates. #speaker:gaffer #line:hub3_solis_bloom_clear_009
 * [Clear the calibration bench #line:hub3_solis_bloom_clear_010]
@@ -524,7 +524,7 @@ Polarized Prism is silent and Chrome Dreadnought is neutralized, Unit K-04. Ever
 Before Ludo drops you into Outpost IV—Bleached Sanctuary—let me swap your dark-gallery visor tint for high-key alabaster baffles. #speaker:gaffer #line:hub3_solis_prism_clear_003
 * [Install high-key alabaster baffles #line:hub3_solis_prism_clear_004]
     Fit the white-space filters so the Bleached Sanctuary glare does not wash out my HUD. #speaker:k04 #line:hub3_solis_prism_clear_005
-    ~ bump(trust_gaffer, 2)
+    ~ bump(trust_solis, 2)
     ~ learn(2)
     Filters locked. Down in Sector Four, every floor tile is bright enough to read CAD contours etched straight into the slab. #speaker:gaffer #line:hub3_solis_prism_clear_006
 * [Ask about Chrome Dreadnought's optics #line:hub3_solis_prism_clear_007]
