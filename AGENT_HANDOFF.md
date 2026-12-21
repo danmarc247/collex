@@ -13,7 +13,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 | **Sender** | T3 Code / Antigravity Lead (unblock & triage pass after multi-day marathon) |
 | **Receiver** | Any agent opening the Collex workspace next (T3 Code, Claude Code, Codex, Antigravity, Gemini CLI, Cursor) |
 | **Written** | 21 Dec 2026, 20:55 CET |
-| **Baseline Commit** | `544a2a2` + unblock/triage commit on `main` (`src/build.ts`: `BUILD = 149`; push only when the owner asks) |
+| **Baseline Commit** | `544a2a2` + unblock/triage commit on `main` (`src/build.ts`: `BUILD = 149`) |
 | **Working Tree** | Clean (`git status --short` empty). **0 open `[bug]` beads.** **1 active `in_progress` bead (`Collex-ayxs`, AGENTS.md size budget).** |
 
 ---
@@ -22,7 +22,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 `AGENTS.md` is binding (including **Intelligence-level routing L1–L4** added in `fc6c7ae`). On top of `AGENTS.md`, these owner-locked rules are persisted in `npx bd memories`:
 
-- **Work directly on `main`:** No feature branches, no PRs. Commit early and often with descriptive commit messages. **Push to remote ONLY when the owner explicitly asks** (`AGENTS.md` rule 12; `owner-workflow-main-only-push-on-request`).
+- **Work directly on `main`:** No feature branches, no PRs. Commit early and often with descriptive commit messages. **The lead session pushes verified commits regularly** (owner, 21 Dec 2026: "Commit and push every now and then"; `AGENTS.md` rule 12).
 - **No general review prompts (`owner-no-general-review-prompts`):** Do not ask the owner for routine code/work review. Execute, verify with automated tests/checks, commit cleanly on `main`, and report concise factual status. (Visual look/feel sign-offs remain the owner's call per `AGENTS.md` rule 13.)
 - **Proactive decomposition (`owner-always-decompose-open-work-regularly`):** Always decompose new OpenSpec changes into Beads (`node scripts/spec-beads-bridge.ts import <change> --apply`) and break down open epics into parallel-ready child tasks without waiting to be asked.
 - **Campaign mode only — hard Level 30 cap (`owner-campaign-lv30-cap-and-post-story-freeroam`):**
@@ -77,6 +77,21 @@ This file holds what the tracking systems do not: the verified state of the chec
    - Pure deterministic `src/sim/ai/autoplayBot.ts` + lazy-loaded `src/game/debug/autoplayBridge.ts` (Debug Window `AUTO-PLAY` toggle, Zone 0, Sector 1, and hazard-aware Sector 2).
 5. **Audit & Cleanup Wave (`0d0b440`, `6374db6` — all 4 epics closed):**
    - `Collex-bprl` (OPA 15s timeouts, shared GPU weapon/NPC cache disposal, full-HP retention equip fix), `Collex-bmxk` (7 dead files removed, 0 asset duplicates, `sector3Roster.ts` wired into `sector3Adapter.ts`), `Collex-t55t` (4 new core unit test suites + 6 OpenSpecs archived + trace baseline refreshed), `Collex-2jpx` (`flow.ts` split into 4 acyclic submodules + `sim/items` & `sim/level` barrel bypasses eliminated).
+
+---
+
+### In flight: sessions and file areas (21 Dec 2026, 22:58 CET)
+
+Remove a row when its work is committed. Beads holds the status; this table only says who may write where.
+
+| Session (`BEADS_ACTOR`) | Beads | Writes |
+|---|---|---|
+| Project state takeover (`takeover-lead`), the only one that pushes | `Collex-gbjj`, then `Collex-qca0`, `Collex-2thy`, `Collex-trhz` | `src/game/view/**`, `src/game/game.ts`, `src/game/sectors/**`, `src/sim/**`, `sector3-*` changes, `package.json`, `.github/**` |
+| World-space UI (`world-ui`) | `Collex-2d5` (Beads/`tasks.md` audit) | `tasks.md` of changes no other row owns |
+| UI polish (`ui-polish`), worktree branch `t3/polish-game-ui` | `Collex-p29h` | `src/game/hud/**`, `ui-hud-polish-pass` change; reaches `main` only after owner sign-off |
+| Sector 2-5 assets (`sector-assets`) | epics `ta5j`, `cdp0`, `ljme`, `pqlt`, `swlg` | `story/**`, `src/game/story/**`, `public/assets/**`, `assets-src/**`, new `scripts/forge-*`, Sector 4/5 files in `src/engine/audio/**`, `sector4-*`, `sector5-*`, `sectors4-5-*`, `narrative-acts-2-to-5-ink` changes |
+| Tutorial pacing and item drops (`tutorial-spec`), spec only | none yet | `prologue-onboarding-zone`, `progressive-rarity-unlock-pacing` changes |
+| ARPG feature gaps (`arpg-gaps`), spec only | none yet | new changes for gaps no existing change covers |
 
 ---
 

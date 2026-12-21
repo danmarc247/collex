@@ -4,7 +4,7 @@
 - [ ] 1.2 Add unit test verifying wing sequence and navigable path for scenario "Wing sequence generates in strict ordered progression"
 - [ ] 1.3 Add unit test verifying pack difficulty scaling for scenario "Enemy pack difficulty scales with wing depth"
 - [ ] 2.1 Implement environmental hazards and destructible cover simulation in `src/sim/level/hazards.ts`
-- [ ] 2.2 Add unit test for coolant pool buildup in scenario "Coolant pools inflict deterministic hazard buildup"
+- [x] 2.2 Add unit test for coolant pool buildup in scenario "Coolant pools inflict deterministic hazard buildup"
 - [ ] 2.3 Add unit test for cover destruction in scenario "Destructible cover objects break under weapons fire"
 - [ ] 3.1 Implement field encounters, intercom call-boxes, and story triggers in `src/sim/npc/fieldEncounters.ts` and `story/act1.ink`
 - [ ] 3.2 Add unit test for intercom lore trigger in scenario "Intercom call-box triggers Act I narrative lore"

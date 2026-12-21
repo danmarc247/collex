@@ -76,7 +76,7 @@ Use it for facts a future session would otherwise rediscover: a package quirk, a
 1. Close finished beads, add a note to unfinished ones, create beads for leftovers.
 2. `npm run verify`.
 3. Commit on `main`.
-4. Push only when the owner asks: `git push origin main`, then `npx bd dolt push` (see below).
+4. The lead session pushes `main` regularly once verified (`multi-agent` rule 5). `npx bd dolt push` only when the owner asks (see below).
 
 ## Sync
 

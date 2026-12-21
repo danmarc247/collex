@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createActionDock } from '../../../src/game/hud/actionDock';
+import { createActionDock, SKILL_DOCK_LABELS, WEAPON_DOCK_LABELS } from '../../../src/game/hud/actionDock';
 import { createHud, createHudStore, initialHudState } from '../../../src/game/hud/index';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 
@@ -362,6 +362,23 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     expect(hudEl?.getAttribute('data-hud-context')).toBe('combat');
 
     hud.dispose();
+  });
+
+  test('every skill and weapon class has a unique one-word dock label of at most 7 characters', () => {
+    for (const labels of [SKILL_DOCK_LABELS, WEAPON_DOCK_LABELS]) {
+      const values = Object.values(labels);
+      expect(new Set(values).size).toBe(values.length);
+      for (const label of values) expect(label).toMatch(/^[A-Z]{3,7}$/);
+    }
+    const dock = createActionDock(makeIntents());
+    dock.update({
+      ...initialHudState(),
+      skills: { energy: 100, slots: [{ skillId: 'cryo_vent' }] } as unknown as HudState['skills'],
+    });
+    const slot = (dock.el as unknown as FakeEl).querySelector('[data-testid="skill-slot-0"]');
+    expect(slot?.getAttribute('title')).toContain('Cryo-Aerosol Vent');
+    expect(slot?.getAttribute('aria-label')).toBe('Skill slot 1: Cryo-Aerosol Vent');
+    dock.dispose();
   });
 
   test('high-contrast-telemetry skin resolves the idle auto-fade opacity to 1', () => {

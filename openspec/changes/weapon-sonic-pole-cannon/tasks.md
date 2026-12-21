@@ -1,8 +1,8 @@
 # Tasks: weapon-sonic-pole-cannon
 
 - [ ] 1.1 Implement halberd weapon schema and tier parameters for Tiers 1–6.
-- [ ] 1.2 Implement deterministic 3-hit cleave combo state machine in `src/sim`.
-- [ ] 1.3 Implement 360-degree rotational finisher logic and area hit detection.
+- [x] 1.2 Implement deterministic 3-hit cleave combo state machine in `src/sim`.
+- [x] 1.3 Implement 360-degree rotational finisher logic and area hit detection.
 - [ ] 1.4 Implement paint-arc splatter emission events and stagger curves.
 - [ ] 1.5 Implement Tier 4–6 unique variants and mechanical traits.
 - [ ] 1.6 Implement TSL sonic-wave shockwave FX shaders and renderer bindings.

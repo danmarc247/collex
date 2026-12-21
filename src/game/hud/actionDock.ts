@@ -9,7 +9,7 @@
  * Strictly read-only presentation: never mutates ECS or simulation state; all player clicks
  * travel through `HudIntents` or `ActionDockOptions` callbacks.
  */
-import { WEAPON_CLASS_NAMES } from '../../sim/items';
+import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
 import {
   SKILL_DEFS,
   type SkillId,
@@ -23,6 +23,26 @@ import type { SkillBarSlotSource, SkillBarViewModel } from './skillBar';
 import type { HudIntents, HudState } from './state';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
+/** One-word dock labels (max 7 characters) so no slot clips or wraps; full names go in the tooltip. */
+export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
+  arc_discharge: 'ARC',
+  pneumatic_breach: 'BREACH',
+  rail_overwatch: 'RAIL',
+  sodium_flare: 'FLARE',
+  hydraulic_surge: 'SURGE',
+  rig_overclock: 'CLOCK',
+  cryo_vent: 'CRYO',
+  telemetry_ping: 'PING',
+  void_shutter: 'SHUTTER',
+  rebar_sweep: 'SWEEP',
+};
+export const WEAPON_DOCK_LABELS: Record<WeaponClass, string> = {
+  halberd: 'SONIC',
+  baton: 'BATON',
+  shotgun: 'CANNON',
+  rifle: 'RIFLE',
+  proptool: 'LIGHT',
+};
 const TUTORIAL_PULSE_BORDER = '#18e0d0';
 const TUTORIAL_PULSE_SHADOW = '0 0 12px rgba(24, 224, 208, 0.75), inset 0 0 8px rgba(24, 224, 208, 0.3)';
 
@@ -312,8 +332,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
       // Core actions
       const wc = s.equipped.weapon?.weaponClass;
-      const wName = (wc ? WEAPON_CLASS_NAMES[wc] : WEAPON_CLASS_NAMES.baton).toUpperCase();
-      setText(lmb.nameEl, wName);
+      setText(lmb.nameEl, WEAPON_DOCK_LABELS[wc ?? 'baton']);
+      setAttr(lmb.el, 'title', WEAPON_CLASS_NAMES[wc ?? 'baton']);
       toggleClass(dodge.el, 'ad-dim', s.energy < DODGE.cost);
 
       // 4 configurable skill slots
@@ -328,7 +348,12 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
         setAttr(btn.el, 'data-skill-id', info.skillId);
         setAttr(btn.el, 'title', info.title);
-        setText(btn.nameEl, isEmpty ? '+' : info.name);
+        setAttr(
+          btn.el,
+          'aria-label',
+          isEmpty ? `Skill slot ${btn.index + 1}` : `Skill slot ${btn.index + 1}: ${info.name}`,
+        );
+        setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
 
         const insufficient = !isEmpty && info.energyCost > energyNow;
         setAttr(btn.el, 'data-insufficient-energy', insufficient ? 'true' : 'false');

@@ -2394,9 +2394,9 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
 .hud .action-dock {
   display: flex;
   flex-direction: column;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
+  /* May be wider than the text column of `.zone-bc`, which keeps it centred. */
+  width: max-content;
+  max-width: calc(100vw - 16px);
   background: var(--ui-surface-panel, rgba(0, 0, 0, 0.94));
   border: 1px solid var(--ui-border-subtle, #3a3d45);
   border-top: 2px solid var(--ui-status-hp, #ff2442);
@@ -2472,6 +2472,7 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
+  flex-shrink: 0;
   height: 40px;
   min-width: var(--ui-dock-slot-w, 48px);
   padding: 3px 5px;
@@ -2542,6 +2543,10 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   color: var(--ui-accent-primary, #18e0d0);
   z-index: 2;
 }
+.hud .ad-skill-charges {
+  top: auto;
+  bottom: 3px;
+}
 .hud .ad-skill-sweep {
   position: absolute;
   inset: 0;
@@ -2604,6 +2609,10 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   }
   .hud .ad-cost {
     display: none;
+  }
+  .hud .ad-skill-charges {
+    top: 2px;
+    bottom: auto;
   }
 }
 
