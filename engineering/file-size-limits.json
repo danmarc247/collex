@@ -68,7 +68,6 @@
   "src/sim/economy/outpostServices.ts": 2383,
   "src/sim/enemies/act2FoundryRoster.ts": 1347,
   "src/sim/enemies/act3GalleryRoster.ts": 2248,
-  "src/sim/enemies/act4BleachRoster.ts": 2620,
   "src/sim/enemies/act5CollapseRoster.ts": 2274,
   "src/sim/enemies/enemySystem.ts": 883,
   "src/sim/enemies/sector2Roster.ts": 1533,
