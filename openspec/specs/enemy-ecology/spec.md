@@ -70,11 +70,11 @@ The simulation data SHALL hold a registry of 16 zone tilesets, each with a roste
 - **THEN** they are corroded_noir, subdeck_media, cyanotype_vault, sodium_lightbox, ferrofluid_forge, amber_dew, bloom_gallery, triptych_monolith, polarized_prism, white_void, schematic_vellum, frost_monolith, splintered_web, astrolabe_abyss, synaptic_cortex and wet_room_finale
 
 ### Requirement: Scale tiers of the registry
-Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come in packs of 10 to 30, core species in packs of 3 to 5, and heavy, elite and boss species alone. Larger tiers SHALL have larger scale, and larger health multipliers from swarm to elite. The boss multiplier works on the boss body's own health and SHALL be set per zone, so that a player with gear of the zone's level needs 60 to 180 seconds for a Sector I boss with a melee weapon.
+Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come in packs of 10 to 30, core species in packs of 3 to 5, and heavy, elite and boss species alone. Larger tiers SHALL have larger scale, and larger health multipliers from swarm to elite. The boss multiplier works on the boss body's own health and SHALL be set per zone, so that a player with gear of the zone's level needs 60 to 180 seconds for a boss of Sectors I, IV and V with a halberd (reference below).
 
 #### Scenario: Ranges per tier
 - **WHEN** the registry's multipliers are read
-- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 2.5 to 12.0 and speed 0.95
+- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 2.5 to 29.0 and speed 0.95
 
 #### Scenario: Swarm species
 - **WHEN** a tileset's swarm species are read
@@ -91,6 +91,21 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 #### Scenario: Boss per tileset
 - **WHEN** the bosses are read
 - **THEN** each tileset has one boss with the Understudy as base kind and its own name, for example THE RORSCHACH AUDITOR for corroded_noir and THE PALE SOVEREIGN for wet_room_finale
+
+#### Reference: Length of a boss fight
+
+Method: `tests/unit/sim/bossFightLength.test.ts`. A scripted player who cannot die walks up to the boss and attacks all the time, two levels above the zone, with gear of that level and of tier 3 at most. The boss has the health factor of the zone's last floor, and the abilities of the zone run. Median seconds of seeds 7, 11 and 23:
+
+| Zone | Health factor | Halberd | Baton | Shotgun | Rifle |
+|---|---|---|---|---|---|
+| white_void | 22 | 139 | 100 | 77 | 34 |
+| schematic_vellum | 23 | 134 | 97 | 74 | 34 |
+| frost_monolith | 25 | 137 | 100 | 77 | 34 |
+| splintered_web | 26 | 130 | 95 | 69 | 33 |
+| astrolabe_abyss | 29 | 136 | 100 | 72 | 39 |
+| synaptic_cortex | 26 | 138 | 102 | 73 | 34 |
+
+Rifles are outside the target; that is an open question of the owner.
 
 ### Requirement: Visual archetypes of the registry
 Each species SHALL carry one of seven visual archetypes (sheared humanoid, tracked medusa, filigree elite, rorschach boss, UV performer, voronoi construct, ink swarm). A tileset SHALL pick its swarm, core and heavy archetype and its boss name; the species ids SHALL be the tileset's prefix plus a species suffix.
