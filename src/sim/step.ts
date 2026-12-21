@@ -30,6 +30,7 @@ import {
   updateNear,
   vendorStock,
 } from './systems/flow';
+import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStorage';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
@@ -217,6 +218,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       setActiveChassisProfile(sim, cmd.profileId);
       continue;
     }
+    if (applyHubStorageCommand(sim, cmd)) continue;
     if (cmd.type === 'pickup_item') {
       pickupNearestItemDrop(sim, MANUAL_GEAR_PICKUP_RADIUS, cmd.dropEntityId);
       continue;
@@ -477,6 +479,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     });
   }
   stepPrologue(s);
+  recordHubBountyEvents(s);
   godStep(s);
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);

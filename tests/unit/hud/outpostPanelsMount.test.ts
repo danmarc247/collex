@@ -712,13 +712,12 @@ describe('HUD Outpost-04 panels mount & routing (src/game/hud/index.ts)', () => 
   test('updates mounted panels, delegates callbacks, and dismisses via Escape, backdrop click, or close button with focus restore', () => {
     const onQuickPrep = vi.fn();
     const onClaim = vi.fn();
-    const onDeployWing = vi.fn();
     const onStashClose = vi.fn();
     const onTelemetryClose = vi.fn();
 
     const m = mountTestHud({
       stash: { onQuickPrep, onClose: onStashClose },
-      bounty: { onClaim, onDeployWing },
+      bounty: { onClaim },
       telemetry: { onClose: onTelemetryClose },
     });
 
@@ -761,8 +760,6 @@ describe('HUD Outpost-04 panels mount & routing (src/game/hud/index.ts)', () => 
         m.host.querySelector(`[data-testid="hub-bounty-claim-${firstBounty.id}"]`)?.click();
         expect(onClaim).toHaveBeenCalledWith(firstBounty.id);
       }
-      m.host.querySelector('[data-testid="hub-bounty-wing-1"]')?.click();
-      expect(onDeployWing).toHaveBeenCalledWith(1);
 
       m.sounds.length = 0;
       m.backdrop.click();

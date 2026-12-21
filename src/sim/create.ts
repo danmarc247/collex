@@ -31,6 +31,7 @@ import {
   setActiveChassisProfile,
 } from './systems/chassisProfiles';
 import { enterLevel, hubSector, levelSeed, refreshStats, restockLevel, resumePrologue } from './systems/flow';
+import { initHubStorage } from './systems/hubStorage';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
@@ -157,6 +158,7 @@ export function createSim(opts: SimOptions): Sim {
     traveled: false,
   };
   applyPaidEnemies(sim, save?.paidEnemies);
+  initHubStorage(sim, save);
   const saveRecord = save as Record<string, unknown> | undefined;
   const savedById = save?.sectorProgressById;
   for (const mod of listSectorModules()) {

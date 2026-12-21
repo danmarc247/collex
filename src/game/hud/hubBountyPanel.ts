@@ -4,8 +4,7 @@
  * Renders:
  *  1. Active Shift Bounties (progress bars, ACTIVE/COMPLETED/CLAIMED status tags, scrip + tier badges, CLAIM button)
  *  2. Sector 01 Threat Dossier (active Rare affixes, VULC-9 SLAG CONSTRUCT phase warnings, Progressive Rarity ceiling & next milestone)
- *  3. Direct Wing Deployment Selector (Wing 1..5, locked wings disabled with aria-disabled="true", unlocked wings emit onDeployWing)
- *  4. Accessible modal chrome (role="dialog", aria-modal="true", >= 12px typography floor, WCAG-AA contrast, scoped <style>)
+ *  3. Accessible modal chrome (role="dialog", aria-modal="true", >= 12px typography floor, WCAG-AA contrast, scoped <style>)
  *
  * Never mutates ECS or simulation state directly; user actions emit callbacks only.
  */
@@ -16,12 +15,10 @@ import { TIER_NAMES } from '../../sim/items';
 import {
   type BountyStatus,
   buildSector1ThreatDossier,
-  getWingDeploymentOptions,
   type HubBountiesState,
   type RareAffixIntel,
   type Sector1DeploymentOption,
   type Sector1ThreatDossier,
-  type Sector1WingIndex,
   type ShiftBounty,
 } from '../../sim/systems/hubBounties';
 import { SECTOR_02_ZONE_DIRECTORY, SECTOR_02_ZONE_IDS } from '../contracts/outpostSnapshots';
@@ -31,7 +28,6 @@ export type WingDeploymentOption = Sector1DeploymentOption;
 
 export interface HubBountyPanelCallbacks {
   readonly onClaim?: (bountyId: string) => void;
-  readonly onDeployWing?: (wing: Sector1WingIndex) => void;
   readonly onDeploySector2Zone?: (zoneId: Sector2ZoneIdContract) => void;
   readonly onClose?: () => void;
 }
@@ -45,6 +41,8 @@ export interface HubBountyPanel {
     outpost2?: Outpost2ServiceHudStateContract | null,
     hubDepth?: number,
   ): void;
+  /** Outcome of the last claim; null hides the line. */
+  setNotice(text: string | null): void;
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -349,6 +347,15 @@ export const HUB_BOUNTY_PANEL_CSS = `
   color: #a8aab3;
   cursor: not-allowed;
 }
+.hub-bounty-notice {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #3a3d45;
+  background: #0a0a0c;
+  color: #d6d8df;
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 12px;
+}
 .hub-bounty-wings-grid {
   display: flex;
   flex-direction: column;
@@ -370,63 +377,16 @@ export const HUB_BOUNTY_PANEL_CSS = `
   border-radius: 0;
   font-size: 13px;
 }
-.hub-bounty-wing-btn:hover:not(:disabled) {
+.hub-bounty-wing-btn:hover:not([aria-disabled="true"]) {
   border-color: #18e0d0;
   background: #091818;
 }
-.hub-bounty-wing-btn.is-selected {
-  border-color: #18e0d0;
-  border-left-color: #18e0d0;
-  background: #082020;
-}
-.hub-bounty-wing-btn:disabled,
 .hub-bounty-wing-btn[aria-disabled="true"] {
   border-color: #2b2d34;
   border-left-color: #3a3d45;
   background: #070709;
   color: #a8aab3;
   cursor: not-allowed;
-}
-.hub-bounty-wing-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.hub-bounty-wing-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: inherit;
-}
-.hub-bounty-wing-threat {
-  font-size: 12px;
-  color: #b4b6be;
-}
-.hub-bounty-wing-tags {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.hub-bounty-wing-tag {
-  padding: 2px 7px;
-  border: 1px solid #3a3d45;
-  background: #121318;
-  color: #f5f5f7;
-  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-.hub-bounty-wing-btn.is-selected .hub-bounty-wing-tag-state {
-  border-color: #18e0d0;
-  background: #18e0d0;
-  color: #000000;
-}
-.hub-bounty-wing-btn[aria-disabled="true"] .hub-bounty-wing-tag-state {
-  border-color: #3a3d45;
-  background: #121318;
-  color: #a8aab3;
 }
 .hub-bounty-rarity-box {
   display: flex;
@@ -758,58 +718,6 @@ function renderBountyCard(bounty: ShiftBounty, onClaim: (bountyId: string) => vo
   );
 }
 
-function renderWingButton(
-  opt: Sector1DeploymentOption,
-  onDeployWing: (wing: Sector1WingIndex) => void,
-): HTMLElement {
-  const locked = !opt.unlocked;
-  const stateLabel = locked
-    ? 'LOCKED'
-    : opt.selected
-      ? 'SELECTED'
-      : opt.isLatestCheckpoint
-        ? 'CHECKPOINT'
-        : 'UNLOCKED';
-
-  const btn = h(
-    'button',
-    {
-      type: 'button',
-      class: `hub-bounty-wing-btn ${opt.selected ? 'is-selected' : ''}`.trim(),
-      'data-testid': `hub-bounty-wing-${opt.wing}`,
-      'data-wing': String(opt.wing),
-      'data-unlocked': opt.unlocked ? 'true' : 'false',
-      'data-selected': opt.selected ? 'true' : 'false',
-      'data-focus-key': `wing:${opt.wing}`,
-      'aria-disabled': locked ? 'true' : 'false',
-      'aria-pressed': opt.unlocked ? (opt.selected ? 'true' : 'false') : null,
-      disabled: locked,
-    },
-    h(
-      'div',
-      { class: 'hub-bounty-wing-info' },
-      h('span', { class: 'hub-bounty-wing-name', text: `WING ${opt.wing} // ${opt.name.toUpperCase()}` }),
-      h('span', { class: 'hub-bounty-wing-threat', text: opt.threatLabel }),
-    ),
-    h(
-      'div',
-      { class: 'hub-bounty-wing-tags' },
-      h('span', { class: 'hub-bounty-wing-tag', text: `LV.${opt.recommendedLevel}` }),
-      h('span', {
-        class: 'hub-bounty-wing-tag hub-bounty-wing-tag-state',
-        'data-testid': `hub-bounty-wing-state-${opt.wing}`,
-        text: stateLabel,
-      }),
-    ),
-  );
-  btn.disabled = locked;
-  btn.addEventListener('click', () => {
-    if (locked) return;
-    onDeployWing(opt.wing);
-  });
-  return btn;
-}
-
 function renderAffixCard(affix: RareAffixIntel): HTMLElement {
   return h(
     'div',
@@ -858,6 +766,14 @@ export function createHubBountyPanel(
     text: 'CLOSE [ESC]',
   });
 
+  const noticeEl = h('p', {
+    class: 'hub-bounty-notice',
+    'data-testid': 'hub-bounty-notice',
+    role: 'status',
+    hidden: true,
+  });
+  setHidden(noticeEl, true);
+
   const headerEl = h(
     'header',
     { class: 'hub-bounty-header' },
@@ -888,31 +804,6 @@ export function createHubBountyPanel(
       bountyCountEl,
     ),
     bountyListEl,
-  );
-
-  const wingsSummaryEl = h('span', {
-    class: 'hub-bounty-section-sub',
-    'data-testid': 'hub-bounty-wings-summary',
-    text: 'CHECKPOINT WING 1',
-  });
-  const wingsListEl = h('div', {
-    class: 'hub-bounty-wings-grid',
-    'data-testid': 'hub-bounty-wings',
-  });
-  const wingsSectionEl = h(
-    'section',
-    {
-      class: 'hub-bounty-section',
-      'data-testid': 'hub-bounty-wings-section',
-      'aria-label': 'Direct Wing Deployment',
-    },
-    h(
-      'div',
-      { class: 'hub-bounty-section-head' },
-      h('h3', { class: 'hub-bounty-section-title', text: 'DIRECT WING DEPLOYMENT' }),
-      wingsSummaryEl,
-    ),
-    wingsListEl,
   );
 
   const dossierHeaderSubEl = h('span', {
@@ -1022,7 +913,7 @@ export function createHubBountyPanel(
   const bodyEl = h(
     'div',
     { class: 'hub-bounty-body' },
-    h('div', { class: 'hub-bounty-col' }, bountiesSectionEl, wingsSectionEl, s2DispatchSectionEl),
+    h('div', { class: 'hub-bounty-col' }, bountiesSectionEl, s2DispatchSectionEl),
     h('div', { class: 'hub-bounty-col' }, dossierSectionEl, s2DossierSectionEl),
   );
 
@@ -1040,6 +931,7 @@ export function createHubBountyPanel(
       hidden: true,
     },
     headerEl,
+    noticeEl,
     bodyEl,
   );
 
@@ -1057,10 +949,6 @@ export function createHubBountyPanel(
   const emitClaim = (bountyId: string) => {
     if (disposed) return;
     callbacks.onClaim?.(bountyId);
-  };
-  const emitDeployWing = (wing: Sector1WingIndex) => {
-    if (disposed) return;
-    callbacks.onDeployWing?.(wing);
   };
   const emitDeploySector2Zone = (zoneId: Sector2ZoneIdContract) => {
     if (disposed) return;
@@ -1114,10 +1002,16 @@ export function createHubBountyPanel(
     }
   }
 
+  function setNotice(text: string | null): void {
+    if (disposed) return;
+    setText(noticeEl, text ?? '');
+    setHidden(noticeEl, !text);
+  }
+
   function update(
     state: HubBountiesState | null | undefined,
     dossier?: Sector1ThreatDossier | null,
-    wings?: readonly Sector1DeploymentOption[] | null,
+    _wings?: readonly Sector1DeploymentOption[] | null,
     outpost2?: Outpost2ServiceHudStateContract | null,
     hubDepth = 0,
   ): void {
@@ -1131,7 +1025,6 @@ export function createHubBountyPanel(
       isOutpost2 ? 'SECTOR 02 // FOUNDRY DISPATCH BOARD' : 'SECTOR 01 // DISPATCH & BOUNTY BOARD',
     );
     setHidden(bountiesSectionEl, isOutpost2);
-    setHidden(wingsSectionEl, isOutpost2);
     setHidden(dossierSectionEl, isOutpost2);
 
     const showS2 = isOutpost2 || Boolean(outpost2);
@@ -1155,6 +1048,9 @@ export function createHubBountyPanel(
       for (const zoneId of SECTOR_02_ZONE_IDS) {
         const meta = SECTOR_02_ZONE_DIRECTORY[zoneId];
         const cleared = s2Cleared.has(zoneId);
+        // The same order as at the gate: each zone opens when the one before it is clear.
+        const previous = SECTOR_02_ZONE_IDS[SECTOR_02_ZONE_IDS.indexOf(zoneId) - 1];
+        const unlocked = previous === undefined || s2Cleared.has(previous);
         const btn = h(
           'button',
           {
@@ -1164,14 +1060,21 @@ export function createHubBountyPanel(
             'data-zone-id': zoneId,
             'data-cleared': cleared ? 'true' : 'false',
             'data-focus-key': `deploy-s2-${zoneId}`,
+            'aria-disabled': unlocked ? 'false' : 'true',
           },
           h('span', { class: 'hub-bounty-wing-code', text: `${meta.code} · ${meta.label.toUpperCase()}` }),
           h('span', {
             class: 'hub-bounty-wing-status',
-            text: cleared ? 'CLEARED // RE-DEPLOY' : 'READY // DEPLOY',
+            text: cleared
+              ? 'CLEARED // RE-DEPLOY'
+              : unlocked
+                ? 'READY // DEPLOY'
+                : `LOCKED // CLEAR ${previous ? SECTOR_02_ZONE_DIRECTORY[previous].label : ''} FIRST`,
           }),
         );
-        btn.addEventListener('click', () => emitDeploySector2Zone(zoneId));
+        btn.addEventListener('click', () => {
+          if (unlocked) emitDeploySector2Zone(zoneId);
+        });
         s2ZonesListEl.append(btn);
       }
 
@@ -1217,9 +1120,6 @@ export function createHubBountyPanel(
     }
 
     const resolvedDossier = dossier !== undefined ? dossier : state ? buildSector1ThreatDossier(state) : null;
-    const resolvedWings =
-      wings ?? resolvedDossier?.deployment.options ?? (state ? getWingDeploymentOptions(state) : []);
-
     if (isOutpost2) {
       setText(
         shiftMetaEl,
@@ -1251,21 +1151,7 @@ export function createHubBountyPanel(
       }
     }
 
-    // 2. Direct Wing Deployment Selector
-    clear(wingsListEl);
-    const highestWing = state?.highestUnlockedWing ?? resolvedDossier?.deployment.highestUnlockedWing ?? 1;
-    const selectedWing = state?.selectedDeployWing ?? resolvedDossier?.deployment.selectedDeployWing ?? 1;
-    setText(wingsSummaryEl, `UNLOCKED W${highestWing} · DEPLOY W${selectedWing}`);
-
-    if (resolvedWings.length === 0) {
-      wingsListEl.append(h('div', { class: 'hub-bounty-empty', text: 'No wing checkpoints available.' }));
-    } else {
-      for (const opt of resolvedWings) {
-        wingsListEl.append(renderWingButton(opt, emitDeployWing));
-      }
-    }
-
-    // 3. Sector 01 Threat Dossier
+    // 2. Sector 01 Threat Dossier
     clear(affixesListEl);
     clear(bossBoxEl);
     if (resolvedDossier) {
@@ -1378,5 +1264,5 @@ export function createHubBountyPanel(
     }
   }
 
-  return { el, update, setVisible, dispose };
+  return { el, update, setNotice, setVisible, dispose };
 }

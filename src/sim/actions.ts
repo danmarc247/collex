@@ -63,6 +63,15 @@ export type Command =
   | { type: 'proving_mode'; mode: 'single_standin' | 'three_pack_cluster' | 'armored_elite' }
   /** Calibration Bench: reconfigure the active Chassis Profile in the Hub. */
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
+  /** Outpost stash locker, loadout presets, quick services and bounty board (hub only, `hubStorage.ts`). */
+  | { type: 'stash_deposit'; itemId: number }
+  | { type: 'stash_withdraw'; tab: number; slot: number }
+  | { type: 'stash_tab'; tab: number }
+  | { type: 'loadout_save'; slot: number }
+  | { type: 'loadout_apply'; slot: number }
+  | { type: 'quick_prep' }
+  | { type: 'bulk_scrap' }
+  | { type: 'bounty_claim'; bountyId: string }
   /** Outpost II (`hub_foundry`) services & heat-shield calibration. */
   | { type: 'outpost2_upgrade_restock' }
   | { type: 'outpost2_buy_consumable'; itemId: string }

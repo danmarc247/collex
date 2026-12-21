@@ -206,6 +206,8 @@ export interface Hud {
     outpost2?: Outpost2ServiceHudStateContract | null,
     hubDepth?: number,
   ): void;
+  /** Shows the outcome of a claim on the bounty board; null hides it. */
+  setBountyNotice(text: string | null): void;
   updateTelemetryWall(
     wall: HubTelemetryWall | null | undefined,
     debriefs?: DebriefBeaconsSnapshot | null,
@@ -409,6 +411,7 @@ export function createHud(
   const stashPanel = createStashPanel(
     {
       onSelectTab: (tab) => currentOutpostCallbacks.stash?.onSelectTab?.(tab),
+      onDeposit: (itemId) => currentOutpostCallbacks.stash?.onDeposit?.(itemId),
       onWithdraw: (tab, slot) => currentOutpostCallbacks.stash?.onWithdraw?.(tab, slot),
       onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
       onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),
@@ -421,7 +424,6 @@ export function createHud(
   const hubBountyPanel = createHubBountyPanel(
     {
       onClaim: (bountyId) => currentOutpostCallbacks.bounty?.onClaim?.(bountyId),
-      onDeployWing: (wing) => currentOutpostCallbacks.bounty?.onDeployWing?.(wing),
       onDeploySector2Zone: (zoneId: Sector2ZoneIdContract) => {
         if (currentOutpostCallbacks.bounty?.onDeploySector2Zone) {
           currentOutpostCallbacks.bounty.onDeploySector2Zone(zoneId);
@@ -1049,6 +1051,9 @@ export function createHud(
     },
     updateCalibrationBench(viewModel) {
       calibrationBenchPanel.update(viewModel);
+    },
+    setBountyNotice(text) {
+      hubBountyPanel.setNotice(text);
     },
     setOutpostPanelCallbacks(callbacks) {
       currentOutpostCallbacks = callbacks;
