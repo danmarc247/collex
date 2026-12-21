@@ -1,25 +1,24 @@
 /*
- * Screen motion: every menu, panel and full-screen map materialises out of a thin line of light and
- * collapses back into it. Opening: a line widens from the centre, then opens vertically (160 ms).
- * Closing: the same path in reverse (110 ms).
+ * Screen motion, the part all styles share: every menu, panel and full-screen map plays the opening and
+ * closing motion of the active style (`screenMotionStyles/<id>.css`, chosen in `screenMotion.ts`).
+ *
+ * A style is a block `.hud[data-screen-style="<id>"]` that sets
+ *   --screen-in, --screen-out                    how long opening and closing take
+ *   --screen-open, --screen-close                keyframes of the panel
+ *   --screen-light, --screen-light-open,         colour and keyframes of a light layer over the panel,
+ *   --screen-light-close                         or `none`
  *
  * - `hidden` stays the only source of truth. Closing only delays the `display` change on screen
  *   (`allow-discrete`), so focus, clicks and `isOpen()` react at once, and a closing panel takes no
  *   pointer input.
  * - Runs only while the HUD root has `data-screen-motion="on"`, which the HUD sets from
  *   `isReducedMotion()` (in-game setting, OS preference, `?test=1`).
- * - Only `clip-path` moves on the panel itself: panels centre themselves with `transform`, and the
- *   text reveals use opacity. The line of light is `::after`, which no panel uses otherwise.
- * - The title screen keeps its own choreography when it appears and only collapses when it goes.
+ * - Panel keyframes must not move `transform`: panels centre themselves with it. The light layer is
+ *   `::after`, which no panel uses otherwise.
+ * - The title screen keeps its own choreography when it appears and only plays the closing motion.
  */
 
 @media (prefers-reduced-motion: no-preference) {
-  .hud.hud.hud[data-screen-motion="on"] {
-    --screen-in: 160ms;
-    --screen-out: 110ms;
-    --screen-light: #b9fff8;
-  }
-
   /* ---------- opening ---------- */
   .hud.hud.hud[data-screen-motion="on"]
     :is(
@@ -32,7 +31,7 @@
       .minimap-overlay
     ):not([hidden]),
   .hud.hud.hud[data-screen-motion="on"] .slc-backdrop:not([hidden]) > .slc-dialog {
-    animation: collex-screen-in var(--screen-in) linear;
+    animation: var(--screen-open) var(--screen-in) linear;
   }
   .hud.hud.hud[data-screen-motion="on"] :is(.dlg-backdrop, .slc-backdrop):not([hidden]) {
     animation: collex-screen-shade-in var(--screen-in) ease-out;
@@ -79,13 +78,13 @@
       .minimap-overlay
     )[hidden],
   .hud.hud.hud[data-screen-motion="on"] .slc-backdrop[hidden] > .slc-dialog {
-    animation: collex-screen-out var(--screen-out) linear forwards;
+    animation: var(--screen-close) var(--screen-out) linear forwards;
   }
   .hud.hud.hud[data-screen-motion="on"] :is(.dlg-backdrop, .slc-backdrop)[hidden] {
     animation: collex-screen-shade-out var(--screen-out) ease-in forwards;
   }
 
-  /* ---------- the line of light ---------- */
+  /* ---------- the light layer ---------- */
   .hud.hud.hud[data-screen-motion="on"] :is(.story-dlg, .slc-dialog) {
     position: relative;
   }
@@ -107,7 +106,7 @@
     background: var(--screen-light);
     opacity: 0;
     pointer-events: none;
-    animation: collex-screen-light-in var(--screen-in) linear;
+    animation: var(--screen-light-open) var(--screen-in) linear;
   }
   .hud.hud.hud[data-screen-motion="on"]
     :is(
@@ -120,57 +119,10 @@
       .minimap-overlay
     )[hidden]::after,
   .hud.hud.hud[data-screen-motion="on"] .slc-backdrop[hidden] > .slc-dialog::after {
-    animation: collex-screen-light-out var(--screen-out) linear forwards;
+    animation: var(--screen-light-close) var(--screen-out) linear forwards;
   }
 }
 
-@keyframes collex-screen-in {
-  0% {
-    clip-path: inset(calc(50% - 1px) 50%);
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  40% {
-    clip-path: inset(calc(50% - 1px) 0%);
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  100% {
-    clip-path: inset(0% 0%);
-  }
-}
-@keyframes collex-screen-out {
-  0% {
-    clip-path: inset(0% 0%);
-    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
-  }
-  60% {
-    clip-path: inset(calc(50% - 1px) 0%);
-    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
-  }
-  100% {
-    clip-path: inset(calc(50% - 1px) 50%);
-  }
-}
-/* Lit only while the panel is a thin line: gone before the opening is tall enough to flash. */
-@keyframes collex-screen-light-in {
-  0%,
-  34% {
-    opacity: 1;
-  }
-  40%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes collex-screen-light-out {
-  0%,
-  54% {
-    opacity: 0;
-  }
-  60%,
-  100% {
-    opacity: 1;
-  }
-}
 @keyframes collex-screen-shade-in {
   from {
     opacity: 0;
