@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { hasWebGl2, NoGraphicsError } from './graphicsSupport';
 
 export type Backend = 'webgpu' | 'webgl2';
 
@@ -20,7 +21,12 @@ export async function createEngine(canvas: HTMLCanvasElement, forceWebGL: boolea
     forceWebGL,
     powerPreference: 'high-performance',
   });
-  await renderer.init();
+  try {
+    await renderer.init();
+  } catch (reason) {
+    // The renderer falls back to WebGL 2 by itself, so without it there is nothing left to try.
+    throw hasWebGl2() ? reason : new NoGraphicsError(reason);
+  }
   const backend: Backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'webgpu'
     : 'webgl2';

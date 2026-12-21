@@ -51,7 +51,11 @@ The loader SHALL NOT be created (every method does nothing) in test mode, in col
 - **THEN** the old one is removed first
 
 ### Requirement: Crash path
-Any uncaught error, unhandled rejection, boot failure or device loss SHALL abort the loader, set the hook `error` to "Name: message" (the first one stays), and show the overlay "System fault detected." with a hint, the build label and a Reload button.
+Any uncaught error, unhandled rejection, boot failure or device loss SHALL abort the loader, set the hook `error` to "Name: message" (the first one stays), and show the overlay "System fault detected." with a hint, the build label and a Reload button. When neither WebGPU nor WebGL 2 is available, the overlay SHALL say so instead and name hardware acceleration as the thing to turn on.
+
+#### Scenario: No 3D graphics
+- **WHEN** the browser offers neither WebGPU nor WebGL 2
+- **THEN** the overlay shows "This browser cannot show 3D graphics." with what to change
 
 #### Scenario: Boot failure
 - **WHEN** engine creation throws
