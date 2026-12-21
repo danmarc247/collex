@@ -48,7 +48,23 @@ export function setStyle(el: HTMLElement, prop: string, value: string): void {
 }
 
 export function setHidden(el: HTMLElement, hidden: boolean): void {
-  if (el.hidden !== hidden) el.hidden = hidden;
+  if (el.hidden === hidden) return;
+  el.hidden = hidden;
+  if (hidden) releaseFocusNextFrame(el);
+}
+
+/**
+ * The browser takes the focus out of a hidden element at the next frame, but not while its closing
+ * motion (`screenMotion.css`) still displays it. This does the same at the same moment, so a closing
+ * panel gets no key presses.
+ */
+function releaseFocusNextFrame(el: HTMLElement): void {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+  if (typeof el.contains !== 'function' || !el.contains(document.activeElement)) return;
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (el.hidden && active instanceof HTMLElement && el.contains(active)) active.blur();
+  });
 }
 
 export function toggleClass(el: Element, cls: string, on: boolean): void {

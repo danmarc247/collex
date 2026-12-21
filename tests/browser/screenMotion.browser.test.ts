@@ -1,0 +1,142 @@
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import type { StoreApi } from 'zustand/vanilla';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import type { HudIntents, HudState } from '../../src/game/hud/state';
+
+const intents: HudIntents = {
+  command: () => {},
+  flow: () => {},
+  openStation: () => {},
+  toggleInventory: () => {},
+  settings: () => {},
+  uiSound: () => {},
+};
+
+/** Every panel root that has to move, by the class its module gives it. */
+const PANELS = [
+  '.dlg:not(.dlg-title-screen)',
+  '.story-dlg',
+  '.stash-panel',
+  '.hub-bounty-panel',
+  '.telemetry-wall-panel',
+  '.calibration-bench-panel',
+  '.minimap-overlay',
+] as const;
+
+let host: HTMLElement;
+let store: StoreApi<HudState>;
+let hud: Hud;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+  store = createHudStore();
+  hud = createHud(host, store, intents);
+  store.setState({ flow: 'playing' });
+});
+afterEach(() => {
+  hud.dispose();
+  host.remove();
+});
+
+const inventory = () => host.querySelector<HTMLElement>('[data-testid=inventory-panel]') as HTMLElement;
+const cssAnimations = (el: HTMLElement) =>
+  el.getAnimations().flatMap((a) => (a instanceof CSSAnimation ? [a.animationName] : []));
+const display = (el: HTMLElement) => getComputedStyle(el).display;
+const duration = (el: HTMLElement, name: string) => {
+  const found = el.getAnimations().find((a) => a instanceof CSSAnimation && a.animationName === name);
+  return found?.effect?.getComputedTiming().duration;
+};
+const settled = (el: HTMLElement) =>
+  Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
+
+describe('screen motion', () => {
+  test('a menu unfolds within 160 ms and is focusable from the first frame', async () => {
+    hud.toggleInventory(true);
+    expect(cssAnimations(inventory())).toEqual(['collex-screen-in']);
+    expect(duration(inventory(), 'collex-screen-in')).toBe(160);
+    expect(inventory().contains(document.activeElement)).toBe(true);
+    await settled(inventory());
+    expect(cssAnimations(inventory())).toEqual([]);
+    expect(getComputedStyle(inventory(), '::after').opacity).toBe('0');
+  });
+
+  test('a closing menu is closed at once, collapses without pointer input and is then gone', async () => {
+    hud.toggleInventory(true);
+    await settled(inventory());
+    hud.toggleInventory(false);
+    expect(inventory().hidden).toBe(true);
+    expect(display(inventory())).not.toBe('none');
+    expect(cssAnimations(inventory())).toEqual(['collex-screen-out']);
+    expect(duration(inventory(), 'collex-screen-out')).toBe(110);
+    expect(getComputedStyle(inventory()).pointerEvents).toBe('none');
+    const button = inventory().querySelector('button') as HTMLElement;
+    expect(getComputedStyle(button).pointerEvents).toBe('none');
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(inventory().contains(document.activeElement)).toBe(false);
+    await settled(inventory());
+    await expect.poll(() => display(inventory())).toBe('none');
+  });
+
+  test('reopening during the collapse shows the menu at once with only the opening motion', async () => {
+    hud.toggleInventory(true);
+    await settled(inventory());
+    hud.toggleInventory(false);
+    expect(cssAnimations(inventory())).toEqual(['collex-screen-out']);
+    hud.toggleInventory(true);
+    expect(display(inventory())).not.toBe('none');
+    expect(cssAnimations(inventory())).toEqual(['collex-screen-in']);
+    expect(getComputedStyle(inventory()).pointerEvents).toBe('auto');
+  });
+
+  test.each(PANELS)('%s opens and closes with the shared motion', async (selector) => {
+    const panels = Array.from(host.querySelectorAll<HTMLElement>(selector));
+    expect(panels.length).toBeGreaterThan(0);
+    // The service panels also switch an inline `display`, in the same call.
+    const show = (panel: HTMLElement, on: boolean) => {
+      panel.hidden = !on;
+      if (inline.has(panel)) panel.style.display = on ? 'flex' : 'none';
+    };
+    const inline = new Set(panels.filter((panel) => panel.style.display !== ''));
+    for (const panel of panels) {
+      show(panel, true);
+      expect(cssAnimations(panel), panel.className).toEqual(['collex-screen-in']);
+      show(panel, false);
+      expect(cssAnimations(panel), panel.className).toEqual(['collex-screen-out']);
+      expect(display(panel), panel.className).not.toBe('none');
+    }
+    await Promise.all(panels.map(settled));
+    for (const panel of panels)
+      await expect.poll(() => display(panel), { message: panel.className }).toBe('none');
+  });
+
+  test('the skill loadout moves its window and fades the layer behind it', () => {
+    const layer = host.querySelector<HTMLElement>('.slc-backdrop') as HTMLElement;
+    const dialog = layer.querySelector<HTMLElement>('.slc-dialog') as HTMLElement;
+    layer.hidden = false;
+    expect(cssAnimations(layer)).toEqual(['collex-screen-shade-in']);
+    expect(cssAnimations(dialog)).toEqual(['collex-screen-in']);
+    layer.hidden = true;
+    expect(cssAnimations(layer)).toEqual(['collex-screen-shade-out']);
+    expect(cssAnimations(dialog)).toEqual(['collex-screen-out']);
+  });
+
+  test('the title screen keeps its own entrance and only collapses', () => {
+    const title = host.querySelector<HTMLElement>('.dlg-title-screen') as HTMLElement;
+    title.hidden = false;
+    expect(cssAnimations(title)).not.toContain('collex-screen-in');
+    title.hidden = true;
+    expect(cssAnimations(title)).toEqual(['collex-screen-out']);
+  });
+
+  test('the reduced-motion setting turns it off for opening and closing', () => {
+    store.setState({ settings: { ...store.getState().settings, reducedMotion: true } });
+    hud.toggleInventory(true);
+    const layer = host.querySelector<HTMLElement>('.dlg-backdrop') as HTMLElement;
+    expect(cssAnimations(inventory())).toEqual([]);
+    expect(cssAnimations(layer)).toEqual([]);
+    hud.toggleInventory(false);
+    expect(display(inventory())).toBe('none');
+    expect(display(layer)).toBe('none');
+  });
+});

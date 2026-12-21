@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from './state';
 import './skinTokens.css';
 import './hud.css';
 import './skillLoadoutPanel.css';
+import './screenMotion.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';
 import '@fontsource/noto-sans/latin-ext-400.css';
@@ -17,6 +18,7 @@ import '@fontsource/noto-sans/latin-ext-700.css';
 import '@fontsource/noto-sans/greek-400.css';
 import '@fontsource/noto-sans/greek-700.css';
 import { cancelPanelMotion } from '../../engine/motion';
+import { isReducedMotion } from '../../engine/reducedMotion';
 import type { Outpost2ServiceHudStateContract, Sector2ZoneIdContract } from '../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../sim/npc/hubProgression';
 import type { ChassisProfileId } from '../../sim/systems/chassisProfiles';
@@ -800,6 +802,7 @@ export function createHud(
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
     setAttr(el, 'data-reduced-motion', s.settings.reducedMotion ? 'true' : 'false');
     applyReducedMotionAttr(s.settings.reducedMotion);
+    setAttr(el, 'data-screen-motion', isReducedMotion(el) ? 'off' : 'on');
     setAttr(el, 'data-decay', s.decay > 0.8 ? 'high' : s.decay >= 0.35 ? 'mid' : 'low');
     syncOverlayAttributes(overlay.state);
 

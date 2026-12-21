@@ -1,0 +1,183 @@
+/*
+ * Screen motion: every menu, panel and full-screen map materialises out of a thin line of light and
+ * collapses back into it. Opening: a line widens from the centre, then opens vertically (160 ms).
+ * Closing: the same path in reverse (110 ms).
+ *
+ * - `hidden` stays the only source of truth. Closing only delays the `display` change on screen
+ *   (`allow-discrete`), so focus, clicks and `isOpen()` react at once, and a closing panel takes no
+ *   pointer input.
+ * - Runs only while the HUD root has `data-screen-motion="on"`, which the HUD sets from
+ *   `isReducedMotion()` (in-game setting, OS preference, `?test=1`).
+ * - Only `clip-path` moves on the panel itself: panels centre themselves with `transform`, and the
+ *   text reveals use opacity. The line of light is `::after`, which no panel uses otherwise.
+ * - The title screen keeps its own choreography when it appears and only collapses when it goes.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud.hud.hud[data-screen-motion="on"] {
+    --screen-in: 160ms;
+    --screen-out: 110ms;
+    --screen-light: #b9fff8;
+  }
+
+  /* ---------- opening ---------- */
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg:not(.dlg-title-screen),
+      .story-dlg,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay
+    ):not([hidden]),
+  .hud.hud.hud[data-screen-motion="on"] .slc-backdrop:not([hidden]) > .slc-dialog {
+    animation: collex-screen-in var(--screen-in) linear;
+  }
+  .hud.hud.hud[data-screen-motion="on"] :is(.dlg-backdrop, .slc-backdrop):not([hidden]) {
+    animation: collex-screen-shade-in var(--screen-in) ease-out;
+  }
+
+  /* ---------- closing ---------- */
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg,
+      .story-dlg,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay,
+      .dlg-backdrop,
+      .slc-backdrop
+    )[hidden] {
+    transition: display var(--screen-out) allow-discrete;
+    pointer-events: none;
+  }
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg,
+      .story-dlg,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay,
+      .slc-backdrop
+    )[hidden]
+    * {
+    pointer-events: none;
+  }
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg,
+      .story-dlg,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay
+    )[hidden],
+  .hud.hud.hud[data-screen-motion="on"] .slc-backdrop[hidden] > .slc-dialog {
+    animation: collex-screen-out var(--screen-out) linear forwards;
+  }
+  .hud.hud.hud[data-screen-motion="on"] :is(.dlg-backdrop, .slc-backdrop)[hidden] {
+    animation: collex-screen-shade-out var(--screen-out) ease-in forwards;
+  }
+
+  /* ---------- the line of light ---------- */
+  .hud.hud.hud[data-screen-motion="on"] :is(.story-dlg, .slc-dialog) {
+    position: relative;
+  }
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg:not(.dlg-title-screen),
+      .story-dlg,
+      .slc-dialog,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay
+    )::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    background: var(--screen-light);
+    opacity: 0;
+    pointer-events: none;
+    animation: collex-screen-light-in var(--screen-in) linear;
+  }
+  .hud.hud.hud[data-screen-motion="on"]
+    :is(
+      .dlg:not(.dlg-title-screen),
+      .story-dlg,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay
+    )[hidden]::after,
+  .hud.hud.hud[data-screen-motion="on"] .slc-backdrop[hidden] > .slc-dialog::after {
+    animation: collex-screen-light-out var(--screen-out) linear forwards;
+  }
+}
+
+@keyframes collex-screen-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50%);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0%);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  100% {
+    clip-path: inset(0% 0%);
+  }
+}
+@keyframes collex-screen-out {
+  0% {
+    clip-path: inset(0% 0%);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  60% {
+    clip-path: inset(calc(50% - 1px) 0%);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    clip-path: inset(calc(50% - 1px) 50%);
+  }
+}
+/* Lit only while the panel is a thin line: gone before the opening is tall enough to flash. */
+@keyframes collex-screen-light-in {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  48%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes collex-screen-light-out {
+  0%,
+  54% {
+    opacity: 0;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes collex-screen-shade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes collex-screen-shade-out {
+  to {
+    opacity: 0;
+  }
+}
