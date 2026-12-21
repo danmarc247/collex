@@ -82,7 +82,7 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 
 #### Scenario: Core species
 - **WHEN** a tileset's core species are read
-- **THEN** they are a Stand-In (stand-in base, packs 3 to 5), Strider (runner base, 3 to 5), Drifter (drone base, 3 to 4), Flare-Tech (heretic base, 3 to 4), Warden (enforcer base, 3 to 4) and Echo (stand-in base, 3 to 5)
+- **THEN** they are a Proxy Frame (stand-in base, packs 3 to 5), Strider (runner base, 3 to 5), Drifter (drone base, 3 to 4), Flare-Tech (heretic base, 3 to 4), Warden (enforcer base, 3 to 4) and Echo (stand-in base, 3 to 5)
 
 #### Scenario: Heavy and elite species
 - **WHEN** a tileset's heavy and elite species are read
