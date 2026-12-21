@@ -19,4 +19,4 @@
 
 ## Owner Visual Sign-Off (Manual Gate)
 
-Per `AGENTS.md` Rule 13, agents do not self-approve look-and-feel changes. Visual appearance, oblique-angle readability, interaction feel, and Entropy narrative tone remain pending owner review.
+The owner approved the prototype in the review thread on 21 Dec 2026: the zoom and tilt of the terminal are great, the Entropy narrative variants stay behind their flag, and it works for now.

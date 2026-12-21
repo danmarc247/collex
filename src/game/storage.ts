@@ -1,4 +1,4 @@
-import { del, get, keys, set } from 'idb-keyval';
+import { del, get, keys, set, setMany } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
 import { parseSave } from '../sim/save';
@@ -316,19 +316,52 @@ async function ownsSharedStory(
   return before !== undefined && now !== undefined && before.kills > 0 && now.kills >= before.kills;
 }
 
-/** Story progress of the active character. A new character has none; older slots shared one story. */
-export const loadStory = async (rosterStorage?: RosterStorageLike | null): Promise<string | null> => {
-  const slot = getActiveRosterSlotIndex(rosterStorage);
+async function loadStoryOfSlot(
+  slot: number | null,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<string | null> {
   if (slot !== null && isSlotFreshlyCreated(slot, rosterStorage)) return null;
   let raw = await quiet<unknown>(() => get(storyKeyForSlot(slot)), undefined);
   if (slot !== null && (raw === undefined || (raw === '' && (await ownsSharedStory(slot, rosterStorage))))) {
     raw = await quiet<unknown>(() => get(STORY_KEY), undefined);
   }
   return typeof raw === 'string' && raw !== '' && raw !== NEW_STORY ? raw : null;
-};
+}
+
+/** Story progress of the active character. A new character has none; older slots shared one story. */
+export const loadStory = (rosterStorage?: RosterStorageLike | null): Promise<string | null> =>
+  loadStoryOfSlot(getActiveRosterSlotIndex(rosterStorage), rosterStorage);
 
 export const storeStory = (state: string, slotIndex: number | null = null) =>
   quiet(() => set(storyKeyForSlot(slotIndex), state), undefined);
+
+/** What IndexedDB holds for one character. */
+export interface StoredCharacter {
+  save: unknown;
+  story: string | null;
+}
+
+/** Reads one slot for a backup. Rejects when the storage cannot be read, so no backup lacks a save unnoticed. */
+export async function readStoredCharacter(
+  slotIndex: number,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<StoredCharacter> {
+  if (isSlotFreshlyCreated(slotIndex, rosterStorage)) return { save: null, story: null };
+  let save = await get<unknown>(saveKeyForSlot(slotIndex));
+  if (save === undefined && slotIndex === 0) save = await get<unknown>(SAVE_KEY);
+  return { save: save ?? null, story: await loadStoryOfSlot(slotIndex, rosterStorage) };
+}
+
+/** Replaces what all slots hold, in one transaction: either every slot is written or none. */
+export function writeStoredCharacters(characters: readonly (StoredCharacter | null)[]): Promise<void> {
+  markUsed('idb-keyval');
+  return setMany(
+    characters.flatMap((c, slot): [string, unknown][] => [
+      [saveKeyForSlot(slot), c?.save ?? undefined],
+      [storyKeyForSlot(slot), c ? (c.story ?? NEW_STORY) : undefined],
+    ]),
+  );
+}
 
 /** Lists all keys in the default IndexedDB store (used by the Library Lab). */
 export function listStorageKeys(): Promise<IDBValidKey[]> {

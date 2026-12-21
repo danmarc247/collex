@@ -6,6 +6,7 @@ import {
   type FinaleInput,
   type FinaleState,
   finaleAllowsAttack,
+  finaleGateMissing,
   finaleNotice,
   finaleStart,
   stepFinale,
@@ -328,6 +329,36 @@ describe('finale: free roam', () => {
     expect(run(s, 1, { bossHealth: 0 })).toEqual(['sovereign_core']);
     expect(run(s, 300, { bossHealth: 0 })).toEqual([]);
     expect([s.phase, s.ending, s.defeated]).toEqual(['ending', '', true]);
+  });
+});
+
+describe('finale: the gate of Outpost V', () => {
+  const READY = {
+    freeRoam: false,
+    level: 30,
+    zonesCleared: ['splintered_web', 'astrolabe_abyss', 'synaptic_cortex'],
+    chapter15Told: true,
+    knowledge: 90,
+  };
+
+  test('Due', () => {
+    expect(finaleGateMissing(READY)).toEqual([]);
+  });
+
+  test('Not due', () => {
+    expect(finaleGateMissing({ ...READY, level: 29 })).toEqual(['level']);
+    expect(finaleGateMissing({ ...READY, zonesCleared: ['splintered_web', 'astrolabe_abyss'] })).toEqual([
+      'synaptic_cortex',
+    ]);
+    expect(finaleGateMissing({ ...READY, chapter15Told: false })).toEqual(['chapter15']);
+    expect(finaleGateMissing({ ...READY, knowledge: 89 })).toEqual(['knowledge']);
+    expect(
+      finaleGateMissing({ freeRoam: false, level: 1, zonesCleared: [], chapter15Told: false, knowledge: 0 }),
+    ).toEqual(['splintered_web', 'astrolabe_abyss', 'synaptic_cortex', 'level', 'chapter15', 'knowledge']);
+  });
+
+  test('free roam opens it for good', () => {
+    expect(finaleGateMissing({ ...READY, freeRoam: true, zonesCleared: [], knowledge: 0 })).toEqual([]);
   });
 });
 

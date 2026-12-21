@@ -111,6 +111,14 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       scene: 'hub',
       depth: 1,
       currencies: { scrip: 1000, tape: 40, redactions: 10 },
+      stock: {
+        merchant: [],
+        gaffer: [],
+        supervisor: [],
+        gamblePrice: 60,
+        stimPrice: 25,
+        restockPrice: 120,
+      },
       items: [
         {
           id: 401,
@@ -187,6 +195,20 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(logText).toContain('Sodium Lightbox');
       expect(logText).toContain('CLEARED');
       expect(logText).toContain('Cobalt Leviathan');
+    });
+
+    test('Restock price shown and refused: the button shows the price and is disabled without the Scrip', () => {
+      const base = baseOutpost2State();
+      store.setState({ ...base, openStation: 'proptable' });
+      const btn = () => host.querySelector<HTMLButtonElement>('[data-testid=outpost2-restock-btn]');
+      expect(btn()?.textContent).toContain('120');
+      expect(btn()?.getAttribute('aria-disabled')).toBeNull();
+
+      store.setState({ currencies: { scrip: 119, tape: 40, redactions: 10 } });
+      expect(btn()?.getAttribute('aria-disabled')).toBe('true');
+      expect(host.querySelector('[data-testid=outpost2-craft-summary]')?.textContent).toContain(
+        'Restock needs 120 Scrip',
+      );
     });
 
     test('proptable modal triggers Foundry smelt-reforge crafting & restock; gate modal deploys Sector 2 zones', () => {

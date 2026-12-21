@@ -3,7 +3,7 @@
   "summary": {
     "concept_count": 16,
     "relationship_count": 16,
-    "extracted_candidate_count": 2058,
+    "extracted_candidate_count": 2063,
     "domains": [
       "combat",
       "economy",
@@ -15716,6 +15716,15 @@
     },
     {
       "channel_kind": "ink_symbol",
+      "symbol": "knowledge",
+      "producer": "story/globals.ink",
+      "consumer": "src/sim/systems/finale.ts",
+      "confidence": "high",
+      "verb": "reads",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "ink_symbol",
       "symbol": "pick",
       "producer": "story/globals.ink",
       "consumer": "src/game/story/index.ts",
@@ -16240,6 +16249,15 @@
       "channel_kind": "persistence",
       "symbol": "parseSave",
       "producer": "src/sim/save.ts",
+      "consumer": "src/game/saveBackup.ts",
+      "verb": "restores",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "persistence",
+      "symbol": "parseSave",
+      "producer": "src/sim/save.ts",
       "consumer": "src/game/storage.ts",
       "verb": "restores",
       "confidence": "high",
@@ -16392,6 +16410,24 @@
     {
       "channel_kind": "tuning_constant",
       "symbol": "CAMPAIGN_XP.finalExitLevel",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/campaignXp.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "CAMPAIGN_XP.lootElites",
+      "producer": "src/sim/tuning.ts",
+      "consumer": "src/sim/systems/campaignXp.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "CAMPAIGN_XP.lootNormals",
       "producer": "src/sim/tuning.ts",
       "consumer": "src/sim/systems/campaignXp.ts",
       "verb": "reads",
@@ -18381,6 +18417,15 @@
     {
       "channel_kind": "tuning_constant",
       "symbol": "REROLL_PER_LEVEL",
+      "producer": "src/sim/economy/tuning.ts",
+      "consumer": "src/sim/economy/index.ts",
+      "verb": "reads",
+      "confidence": "high",
+      "provenance": "extracted"
+    },
+    {
+      "channel_kind": "tuning_constant",
+      "symbol": "RESTOCK_PRICE_BASE",
       "producer": "src/sim/economy/tuning.ts",
       "consumer": "src/sim/economy/index.ts",
       "verb": "reads",

@@ -477,6 +477,9 @@ export const CAMPAIGN_XP = {
   finalExitLevel: 27,
   /** Per Zone once the campaign is cleared: about six clears from level 27 to 30. */
   repeatBudget: 11_860,
+  /** Enemies per floor that the drop tables were made for: average of the floors before 22 Dec 2026. */
+  lootNormals: { tenement: 474, foundry: 512 },
+  lootElites: 14,
 } as const;
 
 /** Weapon damage share gained per character level above 1 (not yet read by player.ts: follow-up). */

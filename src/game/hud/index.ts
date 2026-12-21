@@ -36,6 +36,7 @@ import { createCollapseOverlay } from './collapse';
 import { createControlsHelp } from './controlsHelp';
 import { createConversation } from './conversation';
 import { createCurrencies, createPlace, createStreak } from './currencies';
+import { debugViewAvailable } from './debugAccess';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
@@ -842,8 +843,7 @@ export function createHud(
     collapseOverlay.update(s);
   }
 
-  const isTestMode =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('test') === '1';
+  const debugKeysOn = debugViewAvailable();
 
   /** `[ATLAS N]` quick switch: transition cleanly from Local Map to World Sector Atlas. */
   function openAtlas(): void {
@@ -872,7 +872,7 @@ export function createHud(
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =
       e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
-    if (!isTestMode && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
+    if (debugKeysOn && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
       overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
       rerender();
       e.preventDefault();
