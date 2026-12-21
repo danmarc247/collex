@@ -57,7 +57,7 @@ export type EffectId =
   | 'monochrome_bleach' // lens: paint is white, kills raise more Compliance
   | 'missed_mark' // cue: enemies that hit your dodge shadow freeze
   | 'budget_cut' // cue: 5 kills in 3 s makes the next pack fragile
-  | 'second_take' // cue: slain trash returns as a harmless stand-in that bursts into paint
+  | 'second_take' // cue: slain trash returns as a harmless decoy that bursts into paint
   | 'cut_to_black' // cue: crit kills leave a black void tile
   | 'cardboard_decoy' // relic: dodge leaves a decoy that draws aggro
   | 'static_debt'; // batons: hits build charge that detonates

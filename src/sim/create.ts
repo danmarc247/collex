@@ -23,6 +23,7 @@ import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
 import type { Sim, SimOptions } from './sim';
+import { applyPaidEnemies } from './systems/campaignXp';
 import {
   CHASSIS_PROFILE_IDS,
   type ChassisProfileId,
@@ -161,6 +162,7 @@ export function createSim(opts: SimOptions): Sim {
     statsDirty: true,
     traveled: false,
   };
+  applyPaidEnemies(sim, save?.paidEnemies);
   const saveRecord = save as Record<string, unknown> | undefined;
   const savedById = save?.sectorProgressById;
   for (const mod of listSectorModules()) {

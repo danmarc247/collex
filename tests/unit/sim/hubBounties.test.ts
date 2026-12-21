@@ -252,7 +252,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
       expect(act1Start.unlockCeiling).toBe(2);
       expect(act1Start.eliteCeiling).toBe(3);
       expect(act1Start.nextUnlockTier).toBe(3);
-      expect(act1Start.nextMilestone).toContain('VULC-9 SLAG CONSTRUCT');
+      expect(act1Start.nextMilestone).toContain('Reach Level 7');
 
       const act2 = resolveProgressiveRarityStatus({
         level: 7,

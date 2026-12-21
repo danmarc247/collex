@@ -72,7 +72,7 @@ export const SECTOR1_RARE_AFFIX_IDS = [
 export type Sector1RareAffixId = (typeof SECTOR1_RARE_AFFIX_IDS)[number];
 
 export const SECTOR1_ENEMY_SOUNDS: Record<string, Sector1SoundDef> = {
-  // --- Stand-In -------------------------------------------------------------------------------
+  // --- Proxy Frame (standin) -------------------------------------------------------------------------------
   aggro_standin: {
     layers: [
       z({

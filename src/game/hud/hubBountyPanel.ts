@@ -928,7 +928,7 @@ export function createHubBountyPanel(
   const rarityMilestoneEl = h('p', {
     class: 'hub-bounty-rarity-milestone',
     'data-testid': 'hub-bounty-rarity-milestone',
-    text: 'NEXT MILESTONE: Defeat VULC-9 SLAG CONSTRUCT in Wing 5.',
+    text: 'NEXT MILESTONE: Reach Level 7.',
   });
   const rarityBoxEl = h(
     'div',

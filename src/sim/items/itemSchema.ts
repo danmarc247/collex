@@ -21,6 +21,12 @@ const StatsSchema = z.partialRecord(z.enum(STAT_KEYS), z.number().finite());
 /** Unknown effect ids are kept (the sim ignores them, the HUD shows them as text). */
 const EffectSchema = z.custom<EffectId>((v) => typeof v === 'string' && v.length > 0 && v.length < 64);
 
+/** Items keep their name in the save. An item saved under an earlier name shows its present one. */
+const RENAMED_ITEMS: ReadonlyMap<string, string> = new Map([
+  ['Stand-In\u2019s Sneakers', 'Proxy Frame\u2019s Sneakers'],
+]);
+const NameSchema = z.string().transform((name) => RENAMED_ITEMS.get(name) ?? name);
+
 const AffixSchema = z.object({
   id: z.string(),
   stat: z.enum(STAT_KEYS),
@@ -33,7 +39,7 @@ export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
     id: z.number().int().positive(),
     kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
     base: z.string(),
-    name: z.string(),
+    name: NameSchema,
     tier: TierSchema,
     level: z.number().int().min(0),
     weaponClass: z.enum(WEAPON_CLASSES).nullable(),
@@ -54,7 +60,7 @@ export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> = z.lazy(
     id: z.number().int().positive(),
     kind: z.enum([...ITEM_SLOTS, 'lens', 'cue', 'prop']),
     base: z.string(),
-    name: z.string(),
+    name: NameSchema,
     tier: TierSchema,
     level: z.number().int().min(0),
     weaponClass: z.enum(WEAPON_CLASSES).nullable(),

@@ -183,7 +183,7 @@ export const RELICS: readonly RelicDef[] = [
     flavor: 'Hold anything for long enough and it becomes a cue. Your grip is credited.',
   },
   {
-    name: 'Stand-In\u2019s Sneakers',
+    name: 'Proxy Frame\u2019s Sneakers',
     base: 'rubber_treads',
     effect: 'cardboard_decoy',
     flavor: 'Worn by someone who looks exactly like you, but gets paid. They leave decoys.',
@@ -205,7 +205,7 @@ export const EFFECT_TEXT: Record<EffectId, string> = {
   monochrome_bleach: 'Monochrome Bleach: your paint is white and kills raise more Compliance.',
   missed_mark: 'Missed Mark: enemies that hit your dodge shadow freeze and apologize.',
   budget_cut: 'Budget Cut: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
-  second_take: 'Second Take: slain trash returns as a stand-in that bursts into paint.',
+  second_take: 'Second Take: slain trash returns as a decoy that bursts into paint.',
   cut_to_black: 'Cut to Black: crit kills leave a black void tile.',
   cardboard_decoy: 'Dodge leaves a cardboard decoy that draws aggro for 2 seconds.',
   static_debt: 'Static Debt: hits build charge that detonates in blue sparks.',

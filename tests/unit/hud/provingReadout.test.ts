@@ -222,7 +222,7 @@ describe('Proving Bay Live DPS Telemetry HUD (src/game/hud/provingReadout.ts)', 
     const bay = createProvingBay({ seed: 7 });
     readout.update(snapshotProvingBay(bay));
     expect(presetEl?.textContent).toBe(PROVING_PRESET_LABELS.single_standin);
-    expect(presetEl?.textContent).toBe('SINGLE STAND-IN');
+    expect(presetEl?.textContent).toBe('SINGLE PROXY FRAME');
     expect(root.getAttribute('data-mode')).toBe('single_standin');
 
     selectProvingMode(bay, 'three_pack_cluster');
@@ -241,7 +241,7 @@ describe('Proving Bay Live DPS Telemetry HUD (src/game/hud/provingReadout.ts)', 
 
     // Supports passing ProvingTelemetry with inline mode property.
     readout.update({ ...makeTelemetry({ rollingDps: 90 }), mode: 'single_standin' });
-    expect(presetEl?.textContent).toBe('SINGLE STAND-IN');
+    expect(presetEl?.textContent).toBe('SINGLE PROXY FRAME');
 
     readout.dispose();
   });

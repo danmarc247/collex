@@ -71,7 +71,7 @@ export interface ProvingTargetSpec {
 export const PROVING_MODE_SPECS: Readonly<Record<ProvingMode, ProvingTargetSpec>> = Object.freeze({
   single_standin: Object.freeze({
     mode: 'single_standin',
-    label: 'Single Stand-In',
+    label: 'Single Proxy Frame',
     count: 1,
     elite: false,
     maxHp: 1000,

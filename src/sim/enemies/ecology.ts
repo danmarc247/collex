@@ -143,7 +143,7 @@ function buildEcology(
       sp(`${prefix}_shard`, `${prefix} Shard`, 'swarm', 'runner', 'ink_swarm', 14, 30, 0.38, 0.18, 1.45),
     ],
     core: [
-      sp(`${prefix}_standin`, `${prefix} Stand-In`, 'core', 'standin', coreArch, 3, 5, 0.92, 1.0, 1.0),
+      sp(`${prefix}_standin`, `${prefix} Proxy Frame`, 'core', 'standin', coreArch, 3, 5, 0.92, 1.0, 1.0),
       sp(`${prefix}_dancer`, `${prefix} Strider`, 'core', 'runner', 'uv_performer', 3, 5, 0.96, 0.9, 1.18),
       sp(`${prefix}_drifter`, `${prefix} Drifter`, 'core', 'drone', 'medusa_tracked', 3, 4, 0.95, 0.85, 1.05),
       sp(`${prefix}_flare`, `${prefix} Flare-Tech`, 'core', 'heretic', coreArch, 3, 4, 1.02, 1.1, 0.95),

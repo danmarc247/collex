@@ -1012,7 +1012,7 @@ export function createHudSync(
       if (
         !cachedCharacter ||
         cachedCharacter.level !== run.level ||
-        cachedCharacter.xp !== run.xp ||
+        cachedCharacter.xp !== Math.floor(run.xp) ||
         cachedCharacter.xpNext !== run.xpNext ||
         cachedCharacter.weaponClass !== weaponClass ||
         cachedCharacter.hasWeapon !== hasWeapon ||
@@ -1020,7 +1020,7 @@ export function createHudSync(
       ) {
         cachedCharacter = {
           level: run.level,
-          xp: run.xp,
+          xp: Math.floor(run.xp),
           xpNext: run.xpNext,
           weaponClass,
           hasWeapon,

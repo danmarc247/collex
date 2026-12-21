@@ -60,7 +60,7 @@ export const ENEMY_STAT_BOUNDS = {
 export const ENEMY_ROSTER: Readonly<Record<Sector1EnemyKind, EnemyArchetypeDef>> = {
   standin: {
     id: 'standin',
-    name: 'Stand-In',
+    name: 'Proxy Frame',
     role: 'melee',
     tacticalRole: 'brawler',
     hp: 25,

@@ -421,6 +421,37 @@ describe('decisions of 21 Dec 2026', () => {
     }
   });
 
+  test('the fight is told after it is fought, not at the choice', () => {
+    const raised = walk('chapter_16', { friction: 0 });
+    for (const t of raised.terminals) {
+      expect(t.texts.join(' ')).not.toMatch(/lateral drop|You swing|dust sheet/);
+      expect(t.speakers).not.toContain('sovereign');
+    }
+    const rises = walk('chapter_16_sovereign_rises', {});
+    expect(rises.badLines).toEqual([]);
+    expect([...rises.endings]).toEqual(['']);
+    for (const t of rises.terminals) {
+      expect(t.texts.join(' ')).toMatch(/lateral drop.*dust sheet/);
+      expect(t.speakers).toContain('sovereign');
+    }
+  });
+
+  test('chapter 16 does not contradict its own choice, seat or fight', () => {
+    const told = (knot: string, vars: Parameters<typeof walk>[1]): string =>
+      walk(knot, vars)
+        .terminals.flatMap((t) => t.texts)
+        .join(' ');
+    const talk = told('chapter_16', { friction: 40, trust_merchant: 9, trust_gaffer: 9 });
+    // The weapon goes up only by choice, the arbitrator never stands, and no rule is promised that the game lacks.
+    expect(talk).not.toMatch(/You raise the rebar pole-cannon|He rises slowly|Zero weapon cooldowns/);
+    // The twelve may stand (pivot) or lie in the water (after the fight): the endings fit both.
+    for (const trust_merchant of [0, 5, 9]) {
+      const late = told('chapter_16_sovereign_silence', { friction: 40, trust_merchant });
+      expect(late).not.toMatch(/boards lower to the water|Others stay raised|inside a ring of people/);
+      expect(late).not.toMatch(/keep the pole-cannon/);
+    }
+  });
+
   test('three early choices are remembered at the end', () => {
     const at = (knot: string, vars: Parameters<typeof walk>[1]): string =>
       walk(knot, vars)

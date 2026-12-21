@@ -14,7 +14,7 @@ import type {
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 
 export const PROVING_PRESET_LABELS: Readonly<Record<ProvingMode, string>> = Object.freeze({
-  single_standin: 'SINGLE STAND-IN',
+  single_standin: 'SINGLE PROXY FRAME',
   three_pack_cluster: '3-PACK CLUSTER',
   armored_elite: 'ARMORED ELITE',
 });

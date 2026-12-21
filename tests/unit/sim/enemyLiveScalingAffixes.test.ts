@@ -215,7 +215,7 @@ describe('Live enemy scaling, affixes, locomotion/roaming, and boss drops', () =
     const mobLvl = must(getEnemyLiveState(xpSimLow.world, mob)).spawnLevel;
     setPlayerLevel(xpSimLow, 20, 0); // mob is now -5..-3 below player
     const mobMods = computeLevelDeltaCombatModifiers(mobLvl, 20);
-    const expectedMobXp = Math.round(killXp(mobLvl, false, false) * mobMods.xpMult);
+    const expectedMobXp = killXp(mobLvl, false, false) * mobMods.xpMult;
     killEnemy(xpSimLow, mob, false);
     expect(runState(xpSimLow).xp).toBe(expectedMobXp);
 
@@ -225,7 +225,7 @@ describe('Live enemy scaling, affixes, locomotion/roaming, and boss drops', () =
     initializeLiveEnemies(xpSimBoss);
     const bossMods = computeLevelDeltaCombatModifiers(18, 15);
     expect(bossMods.xpMult).toBe(1.45);
-    const expectedBossXp = Math.round(killXp(18, true, true) * 1.45);
+    const expectedBossXp = killXp(18, true, true) * 1.45;
     // Give huge xpNext via high level so xp doesn't wrap into a level-up before assertion.
     const rBoss = runState(xpSimBoss);
     xpSimBoss.world.set(Run, { ...rBoss, xp: 0, xpNext: 100_000 });

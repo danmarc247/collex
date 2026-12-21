@@ -45,9 +45,20 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and
 - **WHEN** the player presses attack during Address
 - **THEN** no swing starts and no operative is awake
 
+#### Scenario: Refusing at the pivot is final
+- **WHEN** the player chooses "Do not swing" at the pivot
+- **THEN** the conversation goes on to the last words, an attack no longer changes anything, and the ending is the chosen refusal
+
 #### Scenario: Same hash twice
 - **WHEN** the same seed and input list run twice for 3600 steps
 - **THEN** the two snapshots are equal
+
+### Requirement: A new attempt after a death
+Chapter 16 is told once, so an attempt after a death or a reload SHALL NOT wait for it. It SHALL start in the Ensemble when chapter 16 has been told, and directly in the Sovereign phase when the Pale Sovereign has already risen. Refusal by standing still SHALL stay possible in every attempt.
+
+#### Scenario: Retry after a death
+- **WHEN** the player dies in the Ensemble, or in the Sovereign phase, and enters `wet_room_finale` again
+- **THEN** the attempt starts in the Ensemble, or in the Sovereign phase with `bark_sovereign_after_death` in place of the entrance, also after a reload
 
 ### Requirement: Ensemble
 When the player raises the halberd at the pivot, the 12 operatives SHALL wake at once: 3 stand-ins, 3 heretics and 6 enforcers (none elite), each with the weapon prop of its kind. During the Ensemble every operative's recover time SHALL be 50 percent of its normal value and paint splats SHALL have 1.5 times their radius. A slain operative SHALL lie flat in a state `down`, and when all 12 are down the Sovereign phase SHALL start.
@@ -66,14 +77,32 @@ When the player raises the halberd at the pivot, the 12 operatives SHALL wake at
 
 #### Scenario: Ensemble ends
 - **WHEN** the 12th operative is down
-- **THEN** the phase is Sovereign and the final boss is awake
+- **THEN** the phase is Sovereign, the final boss is awake and `chapter_16_sovereign_rises` plays
 
 ### Requirement: The final boss
-The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. When the core countdown ends without a refusal, the ending SHALL be `renewal`. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
+The Sovereign phase SHALL be the fight against the final boss of Sector 5 (Pale Sovereign), with the health phases, rewards and 300-step core countdown of the change `sector5-enemies-and-finale-boss`. Anselm Tern SHALL stay seated and never fight. A refusal at the pivot or in any later phase SHALL end the fight without defeat and without boss rewards.
+
+The open core asks "Was it enough?" and the player SHALL be able to answer both ways. An attack SHALL finish the Pale Sovereign, except in the first 60 steps, when a swing may already be under way. No attack for the whole 300 steps SHALL start Silence when refusal is allowed, and SHALL finish the Pale Sovereign when it is not. An attack before step 480 of that Silence SHALL also finish it. A finish in the story SHALL give the ending `renewal`.
 
 #### Scenario: Boss defeated
-- **WHEN** the core countdown of the final boss ends and no Silence has started
+- **WHEN** the core is open for more than 60 steps and the player attacks
 - **THEN** the phase is Ending with ending `renewal`, and the epilogue chapter 17 starts
+
+#### Scenario: A swing already under way
+- **WHEN** an attack lands in the first 60 steps after the core opens
+- **THEN** the core stays open and the countdown goes on
+
+#### Scenario: Standing still is an answer
+- **WHEN** refusal is allowed and the player makes no attack for the 300 steps of the core countdown
+- **THEN** Silence starts, and the last words follow 480 steps later
+
+#### Scenario: Changing the answer
+- **WHEN** Silence started from the open core and the player attacks before step 480 of it
+- **THEN** the Pale Sovereign is defeated and the ending is `renewal`
+
+#### Scenario: No refusal to give
+- **WHEN** friction is 14 and the core countdown ends without an attack
+- **THEN** the Pale Sovereign is defeated and the ending is `renewal`
 
 #### Scenario: The arbitrator does not fight
 - **WHEN** the Sovereign phase runs
@@ -84,19 +113,20 @@ Refusing SHALL skip the final boss and its rewards, and the player SHALL be told
 
 - at the pivot, directly under "Do not swing", before the player chooses;
 - during the Ensemble and Sovereign phases, while refusal is allowed, from 180 steps without an attack, with the seconds left until Silence and the words "Attack to keep fighting";
-- during the whole of Silence and beside the last-words choice. Until step 480 of Silence it SHALL also say "Attack to keep fighting".
+- during the whole core countdown, while refusal is allowed, with the seconds left and the words "Attack to finish it";
+- during the whole of Silence and beside the last-words choice. Until step 480 of Silence it SHALL also say "Attack to keep fighting", or "Attack to finish it" when the core is open.
 
 #### Scenario: Told at the pivot
 - **WHEN** the pivot offers "Do not swing"
 - **THEN** the full notice is visible under it before any choice is made
 
 #### Scenario: Standing still by accident
-- **WHEN** refusal is allowed, energy is full and the player has not attacked for 180 steps in the Sovereign phase
+- **WHEN** refusal is allowed and the player has not attacked for 180 steps in the Sovereign phase
 - **THEN** the notice appears with 5 seconds left, counts down, and disappears on the next attack
 
-#### Scenario: Energy not full
-- **WHEN** 180 steps pass without an attack and energy is not full
-- **THEN** the notice is shown and says that Silence starts when energy is full, instead of a number of seconds
+#### Scenario: Notice at the open core
+- **WHEN** the core opens and refusal is allowed
+- **THEN** the notice is shown at once with 5 seconds left and "Attack to finish it"
 
 #### Scenario: No notice when refusal is not possible
 - **WHEN** friction is 14 and the player stands still for 2000 steps
@@ -107,10 +137,10 @@ Refusing SHALL skip the final boss and its rewards, and the player SHALL be told
 - **THEN** the notice is still visible, without "Attack to keep fighting"
 
 ### Requirement: The silence trigger
-When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase with energy full, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. It SHALL carry on from the Ensemble into the Sovereign phase and into the core countdown. With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
+When the story allows refusal (friction 15 or more), the Silence phase SHALL start when the player has made no attack action for 480 consecutive steps (8 s) during the Ensemble or Sovereign phase, or when the player chooses "Do not swing" at the pivot. The counter SHALL reset on any attack action and SHALL NOT count steps spent in Address or Pivot. It SHALL carry on from the Ensemble into the Sovereign phase. The open core has its own 300-step window instead (requirement "The final boss"). With friction below 15 the counter SHALL NOT run and the pivot SHALL offer only "Raise the halberd".
 
 #### Scenario: Eight seconds
-- **WHEN** friction is 15, the Ensemble is running, energy is full and no attack is made for 480 steps
+- **WHEN** friction is 15, the Ensemble is running and no attack is made for 480 steps
 - **THEN** Silence starts on step 480 of that stretch, not on step 479
 
 #### Scenario: Attack resets
@@ -121,12 +151,8 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **WHEN** friction is 14 and the player stands still for 2000 steps during the Ensemble
 - **THEN** Silence never starts
 
-#### Scenario: Energy not full
-- **WHEN** energy is 90 percent and no attack is made for 600 steps
-- **THEN** Silence has not started; it starts when energy reaches full if the counter is already past 480
-
 ### Requirement: Silence beats and last words
-During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL hold, a running core countdown SHALL pause, and the beats SHALL run at these steps from the start of Silence: 0 warning chimes stutter, 240 a thin radio ping, 360 the last emitter whine ends, 480 the water is still and the paint decals hover. At step 480 the last-words choice SHALL appear with the gates of the story spec. An attack action before step 480 SHALL end Silence and return to the phase it came from.
+During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL hold, and the beats SHALL run at these steps from the start of Silence: 0 warning chimes stutter, 240 a thin radio ping, 360 the last emitter whine ends, 480 the water is still and the paint decals hover. At step 480 the last-words choice SHALL appear with the gates of the story spec. An attack action before step 480 SHALL end Silence and return to the phase it came from (or finish the Pale Sovereign if its core is open). The last-words knot SHALL be visited only at step 480, when nothing cancels the refusal any more, because the story plays it once. A Silence chosen at the pivot is told by the conversation itself and cannot be broken.
 
 #### Scenario: Choice appears at 480
 - **WHEN** Silence has run 479 steps
@@ -135,6 +161,10 @@ During Silence, enemy attacks SHALL stop, operatives and the final boss SHALL ho
 #### Scenario: Attack breaks it
 - **WHEN** Silence started in the Ensemble and the player attacks at step 200 of it
 - **THEN** the phase is Ensemble, the enemies act again and the silence counter restarts at 0
+
+#### Scenario: A second Silence
+- **WHEN** an attack broke one Silence and the player then stands still again
+- **THEN** the second Silence reaches the last-words choice
 
 #### Scenario: Gates
 - **WHEN** the choice appears with total trust 14 and the pen from chapter 14

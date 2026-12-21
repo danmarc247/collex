@@ -114,3 +114,6 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-21 (owner): Chapter 14 (K-04 is the night writer) plays from Outpost IV on, not earlier.
 - 2026-12-21 (owner): Of the 16 story choices that are stored but never read, two or three get a payoff and the rest are removed.
 - 2026-12-21 (owner): The Pale Sovereign talks. It is an overly polite host built from the player's own satisfaction telemetry, slightly technical in tone, and plain-spoken once its core opens. This replaces the silent version.
+- 2026-12-21 (coordinator, on the owner's instruction to decide open questions; the owner can change each): the fields marked "assumed" above count as confirmed for planning: stylized low-poly, desktop browser, no desktop build, no offline play, GitHub Pages as the hosting target. Nothing gets published by this.
+- 2026-12-21 (coordinator, same instruction): the hero stays 1.7 m tall, as built. The exposure guard applies only to the reference shot, not to dark Zones.
+- 2026-12-21 (coordinator, same instruction, provisional): bosses last 60 to 180 s with halberd, baton and shotgun in the scripted measurement. With fewer enemies per floor, the expected loot of a Zone stays as it was.
