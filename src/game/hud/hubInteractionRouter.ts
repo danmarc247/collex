@@ -6,8 +6,8 @@
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
 import { noActions } from '../../sim/actions';
-import type { Sector2ProgressContract, Sector2ProgressionOps } from '../../sim/content/contracts';
-import { getSectorModule, getSectorOps } from '../../sim/content/registry';
+import type { Sector2ProgressionOps } from '../../sim/content/contracts';
+import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import {
@@ -31,6 +31,7 @@ import {
 import {
   authorizeSector1KrollTransit,
   completeSector1PreExitBriefing,
+  completeSector2PreExitBriefing,
   getSector1Progress,
   signSector1TelemetrySeal,
 } from '../../sim/systems/flow';
@@ -346,24 +347,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       changed = authorizeSector1KrollTransit(sim).changed || changed;
     } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
       changed = signSector1TelemetrySeal(sim).changed || changed;
-    } else if (beatId === 'hub2_ludo_all_zones_clear') {
-      try {
-        const mod2 = getSectorModule('sector2');
-        const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
-        const cur = mod2?.readFromSim?.(sim) as Sector2ProgressContract | undefined;
-        if (mod2 && ops2 && cur) {
-          const res = ops2.authorizeOutpost3Exit(cur, {
-            foundryTransitAuthorized: true,
-            foundryTelemetrySealSigned: true,
-          });
-          if (res.changed) {
-            mod2.writeToSim?.(sim, res.state);
-            changed = true;
-          }
-        }
-      } catch {
-        // Optional sector2 progression adapter.
-      }
+    } else if (beatId === 'hub2_gate_all_zones_clear') {
+      changed = completeSector2PreExitBriefing(sim).changed || changed;
     }
     const progress = getSector1Progress(sim);
     if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
@@ -373,6 +358,9 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       deps.onPersist?.();
     }
   };
+
+  // Until 22 Dec 2026 this talk signed nothing (Collex-h1q3); whoever had it before gets the signature now.
+  if (seenBeatIds.has('hub2_gate_all_zones_clear')) completeSector2PreExitBriefing(sim);
 
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;

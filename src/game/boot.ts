@@ -23,6 +23,8 @@ const CRASH = {
 
 const params = new URLSearchParams(location.search);
 const testMode = params.get('test') === '1';
+// Test mode ignores the stored character unless ?save=1 asks for it.
+const useSaves = !testMode || params.get('save') === '1';
 const forceWebGL = params.get('forceWebGL') === '1';
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
 const sceneParam = params.get('scene');
@@ -56,6 +58,7 @@ const hooks: GameHooks = {
   setCamera: async () => {},
   bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
   probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
+  save: async () => {},
 };
 if (exposeHooks) window.__game = hooks;
 
@@ -98,8 +101,8 @@ async function boot(): Promise<void> {
   if (!testMode) await adoptLegacySave();
   const [settings, rawSave, story] = await Promise.all([
     loadSettings(),
-    testMode ? Promise.resolve(undefined) : loadRawSave(),
-    testMode ? Promise.resolve(null) : loadStory(),
+    useSaves ? loadRawSave() : Promise.resolve(undefined),
+    useSaves ? loadStory() : Promise.resolve(null),
   ]);
   const modules = await loadModules({
     testMode,
@@ -115,6 +118,7 @@ async function boot(): Promise<void> {
     renderer,
     backend,
     testMode,
+    useSaves,
     seed,
     scene,
     depth,
@@ -137,6 +141,7 @@ async function boot(): Promise<void> {
     setCamera: game.setCamera,
     bench: game.bench,
     probe: game.probe,
+    save: game.save,
   });
   hooks.ready = true;
 }

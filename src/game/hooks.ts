@@ -54,6 +54,8 @@ export interface GameHooks {
   bench(frames: number): Promise<BenchResult>;
   /** Where things are, for scripted play in tests and screenshots. Not part of the snapshot. */
   probe(): Probe;
+  /** Stores the character now. With ?test=1 only together with &save=1. */
+  save(): Promise<void>;
 }
 
 export interface Probe {
