@@ -840,6 +840,7 @@ export function createHud(
     worldMap.update(s);
     debugAtlas.update(s);
     collapseOverlay.update(s);
+    setAttr(el, 'data-collapse', (s.collapsePhase ?? 'idle') === 'idle' ? 'off' : 'on');
   }
 
   const debugKeysOn = debugViewAvailable();

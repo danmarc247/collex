@@ -16,3 +16,25 @@ export function createEndingWatch(): (narrator: { ending?(): string } | null | u
     return reached;
   };
 }
+
+type EndingStory = { ending?(): string; conversation?(): unknown };
+
+/**
+ * Says what a refusal calls for in this frame: `reached` once when the ending is chosen, then `start`
+ * once when its last conversation is closed, so that the closing lines can be read before the Collapse.
+ */
+export function createCollapseTrigger(): (
+  narrator: EndingStory | null | undefined,
+) => 'reached' | 'start' | null {
+  const reached = createEndingWatch();
+  let waiting = false;
+  return (narrator) => {
+    if (reached(narrator)) {
+      waiting = true;
+      return 'reached';
+    }
+    if (!waiting || narrator?.conversation?.()) return null;
+    waiting = false;
+    return 'start';
+  };
+}
