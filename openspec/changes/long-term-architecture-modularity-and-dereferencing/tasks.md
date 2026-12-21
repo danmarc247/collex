@@ -23,3 +23,9 @@
 - [ ] 5.1 Implement a typed registration registry for simulation phases with explicit execution order and `Disposable` lifecycle support
 - [ ] 5.2 Implement a typed widget slot registry for HUD components to eliminate direct hub wiring
 - [ ] 5.3 Run full verification suite including typecheck, linter, tests, and OpenSpec strict validation
+
+## 6. Shared files and size check (order in `design.md` section 6)
+- [ ] 6.1 Add a file size check to `npm run lint` or `architecture:check`: at most 500 lines for new files in `src/`, and a stored limit per larger file that may only go down
+- [ ] 6.2 After batch-2: split `game.ts`, `hud.css`, `hudSync.ts` and `strings.ts` by panel, scene and outpost
+- [ ] 6.3 After batch-2: split `create.ts`, `save.ts`, `flow*.ts` and `tuning.ts` by Sector and area
+- [ ] 6.4 After batch-2: split `combat.ts`, `actors/index.ts`, `level/index.ts` and the remaining files above 800 lines
