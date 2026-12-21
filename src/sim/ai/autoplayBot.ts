@@ -8,6 +8,7 @@
 
 import { type Actions, noActions } from '../actions';
 import { HEX_DIRS, hexToWorld } from '../hex';
+import { INVENTORY_CAPACITY } from '../items';
 import { cellAt, lineOfSight } from '../nav';
 import type { NavGrid, Sim } from '../sim';
 import { step } from '../step';
@@ -748,7 +749,9 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
   }
 
   const nearestEnemy = findNearestEnemy(sim, px, pz);
-  const nearestItemDrop = findNearestItemDrop(sim, px, pz);
+  // Gear that does not fit stays on the floor, else the bot asks for the same item on every step.
+  const bagHasRoom = (sim.world.get(Inventory)?.items.length ?? 0) < INVENTORY_CAPACITY;
+  const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz) : null;
   const weapon = WEAPONS[player.weaponClass ?? 'baton'];
   const isRanged = weapon.projectile !== null;
   const attackRange = isRanged ? 9.5 : weapon.range[0] + 0.35;
