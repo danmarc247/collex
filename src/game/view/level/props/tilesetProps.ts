@@ -15,7 +15,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
   projection_sanctuary: [
     ['crate', 'ph_b6_wooden_military_crate', 1.15, 0xb8c0c8],
     ['barrel', 'ph_b6_metal_jerrycan', 0.55, 0xb6c0c8],
-    ['barrel_red', 'ph_b7_metal_jerrycan', 0.55, 0xc83844],
+    ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xc83844],
     ['dumpster', 'grit_b2_oil_drum_cluster', 1.05, 0xb2bac2],
     ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xbcc4cc],
     ['terminal', 'grit_b2_breaker_cabinet', 1.25, 0xb8ccd6],
@@ -57,7 +57,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
   hub_foundry: [
     ['crate', 'ph_b7_bench_vice_01', 0.75, 0xc8beb0],
     ['barrel', 'grit_b2_oil_drum_cluster', 1.05, 0xc4b8a8],
-    ['barrel_red', 'ph_b7_metal_jerrycan', 0.55, 0xccbfb0],
+    ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xccbfb0],
     ['dumpster', 'grit_b2_breaker_cabinet', 1.25, 0xbab0a2],
     ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xc2b6a6],
     ['terminal', 'ph_b7_adjustable_wrench', 0.5, 0xc4b8a8],
@@ -183,7 +183,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
   hub_collapse: [
     ['crate', 'ph_b7_bench_vice_01', 0.75, 0xb6b8c0],
     ['barrel', 'ph_b6_industrial_pastic_container', 1.1, 0xb2b4bc],
-    ['barrel_red', 'ph_b7_metal_jerrycan', 0.55, 0xc2c4cc],
+    ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xc2c4cc],
     ['dumpster', 'grit_b2_rebar_barricade', 0.95, 0xa8aaae],
     ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xb4b6be],
     ['terminal', 'grit_b2_breaker_cabinet', 1.25, 0xc0c2ca],

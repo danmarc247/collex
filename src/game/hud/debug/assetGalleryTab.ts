@@ -127,12 +127,6 @@ const EXTRA_TEXTURES: readonly { id: string; tile: string; bytesLabel: string; n
     note: 'Supplemental Poly Haven stone brick scan (B4)',
   },
   {
-    id: 'ph_b8_anti_skid_tiles',
-    tile: 'custom',
-    bytesLabel: '226 KB',
-    note: 'Supplemental Poly Haven anti-skid tile scan (B8)',
-  },
-  {
     id: 'ph_b8_anti_slip_concrete',
     tile: 'custom',
     bytesLabel: '666 KB',
@@ -322,10 +316,7 @@ const EXTRA_PROPS: readonly string[] = [
   'grit_station_telemetry_rack.glb',
   'grit_station_workbench.glb',
   'ph_b4_crowbar_01.glb',
-  'ph_b7_pipe_wrench.glb',
   'ph_b8_metal_jerrycan_green.glb',
-  'ph_b8_modular_electricity_poles.glb',
-  'ph_b8_old_military_compressor.glb',
   'ph_b8_plastic_crate_03.glb',
   'ph_b8_plastic_jerrycan.glb',
   'ph_b8_steel_frame_shelves_03.glb',

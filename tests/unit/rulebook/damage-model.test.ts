@@ -318,9 +318,7 @@ describe('Requirement: The stat sheet', () => {
     expect(must(player(sim).get(Health)).max).toBe(120);
   });
 
-  // Two specs disagree: level-persistence "Equipping does not heal" (newer, and it closes an
-  // equip/unequip heal exploit) wins in the code. Owner to settle the rulebook wording (bead Collex-nob).
-  test.fails('Health rises with retention: current health also rises to 120', () => {
+  test('Health rises with retention: current health also rises to 120', () => {
     const sim = fresh();
     bareHands(sim);
     player(sim).set(Health, { hp: 100, max: 100 });

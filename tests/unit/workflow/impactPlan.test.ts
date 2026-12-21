@@ -9,6 +9,7 @@ import {
   CHECK_REGISTRY,
   collectVitestRecordedDeps,
   evaluateVerificationPlan,
+  OPA_EVAL_TIMEOUT_MS,
   resolveApprovedCommands,
   validatePlan,
 } from '../../../scripts/impact-plan';
@@ -88,6 +89,11 @@ describe('Dependency-aware impact & OPA verification plan', () => {
     const ok = resolveApprovedCommands(['typecheck', 'policy_test']);
     assert.equal(ok.length, 2);
     assert.ok(CHECK_REGISTRY.typecheck);
+  });
+
+  it('exports a bounded OPA evaluation timeout of 15 seconds', () => {
+    assert.equal(OPA_EVAL_TIMEOUT_MS, 15_000);
+    assert.ok(OPA_EVAL_TIMEOUT_MS > 0 && OPA_EVAL_TIMEOUT_MS <= 15_000);
   });
 });
 

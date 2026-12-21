@@ -838,10 +838,10 @@ export function refreshStats(sim: SimInternal): void {
   const h = must(pe.get(Health));
   const max = maxHpFor(run(sim.world).level, sim.p.stats.retention ?? 0);
   if (max !== h.max) {
-    // Changing equipment never heals: health only drops when it would exceed the new maximum
-    // (spec level-persistence "Equipping does not heal"; the older rulebook scenario
-    // "Health rises with retention" contradicts it and is marked as an expected failure).
-    const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp)) : 0;
+    // Changing equipment never heals an injured player (spec level-persistence
+    // "Equipping does not heal"), while a full-health player stays at full health when
+    // retention raises the maximum (spec rulebook "Health rises with retention").
+    const hp = h.hp > 0 ? (h.hp >= h.max && max > h.max ? max : Math.min(max, Math.max(1, h.hp))) : 0;
     pe.set(Health, { hp, max });
   }
 }

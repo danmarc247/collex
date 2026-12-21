@@ -76,6 +76,7 @@ import { Drones } from './drones';
 import { attachSciFiChassis, disposeSharedChassis, type SciFiChassis } from './enemyMesh';
 import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
 import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
+import { disposeSharedHubNpcCache } from './hubNpcView';
 import { Labels } from './labels';
 import { createOrnamentLibrary } from './ornaments';
 import {
@@ -106,6 +107,7 @@ import {
   PLAYER_HEIGHT,
   VENDOR_NOTICE,
 } from './tuning';
+import { disposeSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
 
 export interface ActorsView extends View {
@@ -1418,6 +1420,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       provingSnapshot = null;
       provingLevel = null;
       disposeSharedProvingDummyCache();
+      disposeSharedWeaponCache();
+      disposeSharedHubNpcCache();
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();

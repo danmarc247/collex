@@ -388,9 +388,12 @@ export function scorePredictionAccuracy(
   };
 }
 
+export const OPA_EVAL_TIMEOUT_MS = 15_000;
+
 export function evaluateClaimCoordination(
   claims: readonly DomainIntentClaim[],
   cwd = process.cwd(),
+  timeoutMs = OPA_EVAL_TIMEOUT_MS,
 ): CoordinationReport {
   const opaPath = path.join(cwd, '.tools', 'bin', 'opa');
   const policyPath = path.join(cwd, 'engineering', 'policies', 'coordination.rego');
@@ -402,9 +405,13 @@ export function evaluateClaimCoordination(
       input: JSON.stringify({ claims }),
       encoding: 'utf8',
       maxBuffer: 16 * 1024 * 1024,
+      timeout: timeoutMs,
     },
   );
   if (run.error) {
+    if ((run.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
+      throw new Error(`OPA coordination evaluation timed out after ${timeoutMs}ms (${opaPath})`);
+    }
     throw new Error(`Failed to execute OPA at ${opaPath}: ${run.error.message}`);
   }
   if (run.status !== 0) {

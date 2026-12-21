@@ -620,20 +620,36 @@ export function validatePlan(value: unknown): VerificationPlan {
   return plan;
 }
 
-export function evaluateVerificationPlan(input: ImpactInput, cwd = process.cwd()): VerificationPlan {
+export const OPA_EVAL_TIMEOUT_MS = 15_000;
+
+export function evaluateVerificationPlan(
+  input: ImpactInput,
+  cwd = process.cwd(),
+  timeoutMs = OPA_EVAL_TIMEOUT_MS,
+): VerificationPlan {
   const validated = inputSchema.parse(input);
   const opaBin = resolveOpaBin(cwd);
   const policyDir = path.join(cwd, 'engineering', 'policies');
-  const raw = execFileSync(
-    opaBin,
-    ['eval', '--data', policyDir, '--stdin-input', '--format', 'raw', 'data.collex.verification.plan'],
-    {
-      cwd,
-      input: JSON.stringify(validated),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    },
-  ).trim();
+  let raw: string;
+  try {
+    raw = execFileSync(
+      opaBin,
+      ['eval', '--data', policyDir, '--stdin-input', '--format', 'raw', 'data.collex.verification.plan'],
+      {
+        cwd,
+        input: JSON.stringify(validated),
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: timeoutMs,
+      },
+    ).trim();
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    if (code === 'ETIMEDOUT') {
+      throw new Error(`OPA verification plan evaluation timed out after ${timeoutMs}ms (${opaBin})`);
+    }
+    throw err;
+  }
   return validatePlan(JSON.parse(raw));
 }
 

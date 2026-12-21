@@ -225,22 +225,35 @@ function resolvePolicyDir(cwd: string): string {
   return path.join(REPO_ROOT, 'engineering', 'policies');
 }
 
+export const OPA_EVAL_TIMEOUT_MS = 15_000;
+
 export function evaluateAcceptanceViaOpa(
   input: AcceptancePolicyInput,
   cwd = process.cwd(),
+  timeoutMs = OPA_EVAL_TIMEOUT_MS,
 ): AcceptanceDecision {
   const opaBin = resolveOpaBin(cwd);
   const policyDir = resolvePolicyDir(cwd);
-  const raw = execFileSync(
-    opaBin,
-    ['eval', '--data', policyDir, '--stdin-input', '--format', 'raw', 'data.collex.acceptance.decision'],
-    {
-      cwd,
-      input: JSON.stringify(input),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    },
-  ).trim();
+  let raw: string;
+  try {
+    raw = execFileSync(
+      opaBin,
+      ['eval', '--data', policyDir, '--stdin-input', '--format', 'raw', 'data.collex.acceptance.decision'],
+      {
+        cwd,
+        input: JSON.stringify(input),
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: timeoutMs,
+      },
+    ).trim();
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | null)?.code;
+    if (code === 'ETIMEDOUT') {
+      throw new Error(`OPA acceptance evaluation timed out after ${timeoutMs}ms (${opaBin})`);
+    }
+    throw err;
+  }
   return JSON.parse(raw) as AcceptanceDecision;
 }
 

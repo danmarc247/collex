@@ -108,7 +108,7 @@ export const CHARACTERS: Record<CharacterId, CharacterAsset> = {
 export const ANIMS: Record<string, AnimAsset> = {
   medium: {
     file: 'assets/characters/anim_medium.glb',
-    bytes: 1305296,
+    bytes: 1085656,
     clips: [
       '1H_Melee_Attack_Chop',
       '1H_Melee_Attack_Slice_Diagonal',

@@ -1,5 +1,18 @@
+import type { Act3EnemyKind } from '../../enemies/act3GalleryRoster';
+import {
+  assignSector3PackAffixes,
+  resolveGalleryArchetypeForSpecies,
+  resolveSector3NameplateEnergy,
+  SECTOR3_ZONE_BOSS_PROFILES,
+  type Sector3ResolvedNameplateEnergy,
+  type Sector3ZoneBossId,
+  type Sector3ZoneBossProfile,
+  type Sector3ZoneId,
+} from '../../enemies/sector3Roster';
+import { speciesById } from '../../enemies/tilesets';
 import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
+import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import {
   authorizeGalleryTransit,
   authorizeOutpost3ForSector3,
@@ -79,7 +92,56 @@ const SECTOR3_ZONES: readonly ZoneModule[] = SECTOR3_ZONE_IDS.map<ZoneModule>((z
   displayName: SECTOR3_ZONE_LABELS[zoneId],
 }));
 
-export const sector3ProgressionOps: Sector3ProgressionOps = {
+export interface Sector3EntityMetadata {
+  readonly entity: number;
+  readonly zoneId: Sector3ZoneId;
+  readonly archetypeId: Act3EnemyKind | Sector3ZoneBossId;
+  readonly isBoss: boolean;
+  readonly bossId?: Sector3ZoneBossId;
+  readonly affixes: readonly string[];
+  readonly spawnLevel: number;
+  readonly nameplateEnergy?: Sector3ResolvedNameplateEnergy;
+}
+
+export interface Sector3AdapterOps extends Sector3ProgressionOps {
+  resolveGalleryArchetype(kind: string, speciesId?: string, elite?: boolean): Act3EnemyKind;
+  getZoneBossProfile(zoneId: Sector3ZoneId): Sector3ZoneBossProfile;
+  buildSpawnMetadata(
+    zoneId: Sector3ZoneId,
+    spawns: readonly {
+      readonly entity: number;
+      readonly kind: string;
+      readonly species?: string;
+      readonly x: number;
+      readonly z: number;
+      readonly elite: boolean;
+      readonly level: number;
+    }[],
+    seed: number,
+  ): Sector3EntityMetadata[];
+  buildBossMetadata(zoneId: Sector3ZoneId, entity: number, spawnLevel: number): Sector3EntityMetadata;
+}
+
+function resolveGalleryArchetypeHelper(kind: string, speciesId?: string, elite = false): Act3EnemyKind {
+  const species = speciesId ? speciesById(speciesId) : undefined;
+  if (species) {
+    return resolveGalleryArchetypeForSpecies(species);
+  }
+  switch (kind) {
+    case 'runner':
+      return 'optic_stalker';
+    case 'drone':
+      return 'prism_caster';
+    case 'heretic':
+      return 'refractive_sentinel';
+    case 'enforcer':
+      return 'monolith_warden';
+    default:
+      return elite ? 'monolith_warden' : 'refractive_sentinel';
+  }
+}
+
+export const sector3ProgressionOps: Sector3AdapterOps = {
   outpost4HubId: OUTPOST_4_HUB_ID,
   createProgressState: createSector3ProgressState,
   parseProgressOrDefault: parseSector3ProgressOrDefault,
@@ -98,6 +160,84 @@ export const sector3ProgressionOps: Sector3ProgressionOps = {
   signGalleryTelemetrySeal,
   authorizeOutpost4Exit,
   canTravelToHub: canTravelFromSector3ToHub,
+  resolveGalleryArchetype: resolveGalleryArchetypeHelper,
+  getZoneBossProfile(zoneId: Sector3ZoneId): Sector3ZoneBossProfile {
+    return SECTOR3_ZONE_BOSS_PROFILES[zoneId];
+  },
+  buildSpawnMetadata(
+    zoneId: Sector3ZoneId,
+    spawns: readonly {
+      readonly entity: number;
+      readonly kind: string;
+      readonly species?: string;
+      readonly x: number;
+      readonly z: number;
+      readonly elite: boolean;
+      readonly level: number;
+    }[],
+    seed: number,
+  ): Sector3EntityMetadata[] {
+    const rolledLevels = spawns.map((sp) => {
+      const role = sp.elite
+        ? 'elite'
+        : sp.kind === 'runner' || sp.kind === 'drone'
+          ? 'swarm'
+          : sp.kind === 'enforcer'
+            ? 'heavy'
+            : 'core';
+      return rollEnemySpawnLevel({
+        seed,
+        zoneId,
+        floorIndex: 1,
+        enemyId: sp.entity,
+        characterLevel: Math.max(1, sp.level),
+        role,
+      }).level;
+    });
+    const affixAssignments = assignSector3PackAffixes(
+      zoneId,
+      spawns.map((sp, i) => ({
+        id: sp.entity,
+        x: sp.x,
+        z: sp.z,
+        unitLevel: rolledLevels[i] ?? sp.level,
+        category: sp.elite ? 'rare' : 'common',
+      })),
+      seed,
+    );
+    return spawns.map((sp, i) => {
+      const archetypeId = resolveGalleryArchetypeHelper(sp.kind, sp.species, sp.elite);
+      const spawnLevel = rolledLevels[i] ?? sp.level;
+      const tier = sp.elite
+        ? 'elite'
+        : sp.kind === 'enforcer'
+          ? 'heavy'
+          : sp.kind === 'runner' || sp.kind === 'drone'
+            ? 'swarm'
+            : 'core';
+      return {
+        entity: sp.entity,
+        zoneId,
+        archetypeId,
+        isBoss: false,
+        affixes: affixAssignments[i]?.affixes ?? [],
+        spawnLevel,
+        nameplateEnergy: resolveSector3NameplateEnergy(archetypeId, tier, 100 + spawnLevel * 18),
+      };
+    });
+  },
+  buildBossMetadata(zoneId: Sector3ZoneId, entity: number, spawnLevel: number): Sector3EntityMetadata {
+    const profile = SECTOR3_ZONE_BOSS_PROFILES[zoneId];
+    return {
+      entity,
+      zoneId,
+      archetypeId: profile.bossId,
+      isBoss: true,
+      bossId: profile.bossId,
+      affixes: [],
+      spawnLevel,
+    };
+  },
 };
 
 export const sector3Adapter: SectorModule<Sector3ProgressState> = {
@@ -117,7 +257,7 @@ export const sector3Adapter: SectorModule<Sector3ProgressState> = {
     },
   },
   zones: SECTOR3_ZONES,
-  bossArchetypeId: 'chrome_dreadnought',
+  bossArchetypeId: SECTOR3_ZONE_BOSS_PROFILES.polarized_prism.archetype,
   legacySaveKey: 'sector3Progress',
   createInitialProgress(): Sector3ProgressState {
     return createSector3ProgressState();
