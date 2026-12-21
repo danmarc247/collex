@@ -3,10 +3,11 @@ import type { SceneId } from './actions';
 import type {
   Sector2EntityMetadataContract,
   Sector2ProgressContract,
+  Sector2ProgressionOps,
   Sector3ProgressContract,
 } from './content/contracts';
 import './content/registerBuiltInSectors';
-import { ensureDefaultSectorsRegistered, listSectorModules } from './content/registry';
+import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
 import {
   createOutpostServicesState,
   type OutpostServicesState,
@@ -23,11 +24,6 @@ import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
 import type { Sim, SimOptions } from './sim';
-import {
-  type Act2FoundryHazardState,
-  createAct2FoundryHazardState,
-  parseOutpost2HubStateOrDefault,
-} from './systems/act2FoundryHazards';
 import {
   CHASSIS_PROFILE_IDS,
   type ChassisProfileId,
@@ -53,7 +49,6 @@ declare module './sim' {
     sector2Progress?: Sector2ProgressContract;
     sector3Progress?: Sector3ProgressContract;
     sectorProgressById?: Record<string, unknown>;
-    act2Hazards?: Act2FoundryHazardState;
     outpostServices?: OutpostServicesState;
     sector2EntityMeta?: Record<number, Sector2EntityMetadataContract>;
   }
@@ -165,11 +160,12 @@ export function createSim(opts: SimOptions): Sim {
   const initialOutpostServices: OutpostServicesState = save?.outpostServices
     ? parseOutpostServicesState(save.outpostServices, seed)
     : createOutpostServicesState(seed, 1);
-  const initialAct2Hazards: Act2FoundryHazardState = createAct2FoundryHazardState({
+  const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
+  const initialAct2Hazards = s2Ops?.createAct2HazardState({
     zoneId: scene === 'foundry' ? 'sodium_lightbox' : 'hub_foundry',
     seed: level.seed,
-    hub: save?.outpost2Hub ? parseOutpost2HubStateOrDefault(save.outpost2Hub) : undefined,
-  });
+    hub: save?.outpost2Hub ? s2Ops.parseOutpost2HubStateOrDefault(save.outpost2Hub) : undefined,
+  }) as Sim['act2Hazards'];
   const sim: SimInternal = {
     world,
     level,

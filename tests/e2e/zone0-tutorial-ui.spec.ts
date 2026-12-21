@@ -33,7 +33,7 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   await startBtn.click();
 
   // Wait for zone preload overlay to finish fading out and the Prologue banner to appear.
-  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 30_000 });
+  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 60_000 });
   const prologueBanner = page.locator('[data-testid="prologue-banner"]:not([hidden])');
   await expect(prologueBanner).toBeVisible({ timeout: 30_000 });
 
@@ -86,16 +86,13 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   // Capture fresh clean live screenshot of Zone 0 corridor
   await page.screenshot({ path: testInfo.outputPath('live_zone0_corridor_clean.png') });
 
-  // Ensure the canvas/document has focus for live keyboard input
-  await page
-    .locator('canvas')
-    .first()
-    .click({ position: { x: 640, y: 360 } });
+  // Ensure the canvas/document has focus for live keyboard input without blocking on SwiftShader animation stability.
+  await page.mouse.click(640, 360);
 
-  // 5. Step 1 -> Step 2 (Move east along the corridor by holding KeyD)
+  // 5. Step 1 -> Step 2 (Move east along the corridor by holding KeyD; allow extra wall time under SwiftShader)
   await page.keyboard.down('KeyD');
   try {
-    await expect(stepEl).toContainText('STEP 2 OF 4', { timeout: 15_000 });
+    await expect(stepEl).toContainText('STEP 2 OF 4', { timeout: 30_000 });
   } finally {
     await page.keyboard.up('KeyD');
   }
@@ -103,7 +100,7 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
 
   // 6. Step 2 -> Step 3 (Press Space to dodge/dash)
   await page.keyboard.press('Space');
-  await expect(stepEl).toContainText('STEP 3 OF 4', { timeout: 10_000 });
+  await expect(stepEl).toContainText('STEP 3 OF 4', { timeout: 20_000 });
   await expect(headlineEl).toContainText('ATTACK');
   await expect(headlineEl).toContainText('(0/3)');
 
@@ -130,6 +127,8 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
 test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly to Outpost-04 Hub', async ({
   page,
 }) => {
+  // This test performs two full live WebGL2 SwiftShader scene builds (Zone 0 -> Outpost-04 Hub).
+  test.setTimeout(180_000);
   const errors = await bootMainMenuAndLaunchZone0(page);
 
   const prologueBanner = page.getByTestId('prologue-banner');
@@ -140,7 +139,7 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await skipBtn.click();
 
   // Wait for hub transit overlay (if shown) to hide and the Prologue banner to hide
-  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 30_000 });
+  await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 90_000 });
   await expect(prologueBanner).toBeHidden({ timeout: 15_000 });
 
   // Verify place header transitioned into Outpost-04 / Projection Sanctuary

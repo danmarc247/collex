@@ -19,7 +19,7 @@ import type { Backend } from '../engine/renderer';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
 import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
-import { getZoneModule, listSectorModules } from '../sim/content/registry';
+import { getSectorModule, getZoneModule, listSectorModules } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
@@ -70,10 +70,10 @@ import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks'
 import { createHud, createHudStore } from './hud';
 import {
   AUTOPLAY_QUERY_EVENT,
-  AUTOPLAY_STATE_EVENT,
   AUTOPLAY_TOGGLE_EVENT,
-  type AutoplayTelemetry,
-} from './hud/debug/autoplayTab';
+  type AutoplayTelemetrySnapshot,
+  dispatchAutoplayState,
+} from './hud/debug/autoplayBridge';
 import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
@@ -495,7 +495,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   let lastAutoplaySig = '';
 
   const emitAutoplayState = (force = false): void => {
-    const detail: AutoplayTelemetry = {
+    const detail: AutoplayTelemetrySnapshot = {
       enabled: autoplayEnabled,
       mode: autoplayBot.mode,
       targetLabel: autoplayBot.target?.label ?? 'NONE',
@@ -508,7 +508,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const sig = `${detail.enabled}|${detail.mode}|${detail.targetLabel}|${detail.kills}|${detail.pickups}|${Math.floor(detail.stallTicks / 10)}`;
     if (!force && sig === lastAutoplaySig) return;
     lastAutoplaySig = sig;
-    window.dispatchEvent(new CustomEvent<AutoplayTelemetry>(AUTOPLAY_STATE_EVENT, { detail }));
+    dispatchAutoplayState(detail);
   };
 
   const setAutoplayEnabled = (next: boolean): void => {
@@ -1534,29 +1534,24 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     deployZone(zoneId) {
       const zoneMod = getZoneModule(zoneId);
-      if (zoneMod?.sectorId === 'sector3') {
-        const label = `SECTOR III // ${zoneMod.displayName ?? zoneId.toUpperCase()}`;
-        let ok = false;
-        void transitionWithPreload(label, () => {
-          const res = deploySector3Zone(sim, zoneId as Sector3ZoneIdContract);
-          ok = res.ok;
-        });
-        return ok || true;
-      }
-      if (zoneMod?.sectorId === 'sector2') {
-        const label = `SECTOR II // ${zoneMod.displayName ?? zoneId.toUpperCase()}`;
-        let ok = false;
-        void transitionWithPreload(label, () => {
-          const res = deploySector2Zone(sim, zoneId as Sector2ZoneIdContract);
-          ok = res.ok;
-        });
-        return ok || true;
-      }
-      const label = `SECTOR I // ${zoneId.toUpperCase()}`;
+      const sectorId = zoneMod?.sectorId ?? 'sector1';
+      const sectorMod = getSectorModule(sectorId);
+      const sectorPrefix = sectorMod?.displayName.split('—')[0]?.trim() ?? 'SECTOR I';
+      const label = `${sectorPrefix} // ${zoneMod?.displayName ?? zoneId.toUpperCase()}`;
+      const sectorDeployers: Readonly<Record<string, (s: Sim, id: string) => { ok: boolean }>> = {
+        sector1: (s, id) => deploySector1Zone(s, id as Sector1ZoneId),
+        sector2: (s, id) => deploySector2Zone(s, id as Sector2ZoneIdContract),
+        sector3: (s, id) => deploySector3Zone(s, id as Sector3ZoneIdContract),
+      };
       let ok = false;
       void transitionWithPreload(label, () => {
-        const res = deploySector1Zone(sim, zoneId as Sector1ZoneId);
-        ok = res.ok;
+        if (zoneMod?.onEnter) {
+          zoneMod.onEnter(sim);
+          ok = true;
+          return;
+        }
+        const deployer = sectorDeployers[sectorId] ?? sectorDeployers.sector1;
+        ok = deployer ? deployer(sim, zoneId).ok : false;
       });
       return ok || true;
     },

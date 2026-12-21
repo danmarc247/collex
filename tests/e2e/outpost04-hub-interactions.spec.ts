@@ -96,7 +96,7 @@ test('Outpost-04 Hub boots cleanly with place header, LV 01 badge, hub stations,
   expect(errors).toEqual([]);
 });
 
-test('Outpost-04 Calibration Bench opens with KeyC, shows Chassis Profiles and FREE <= LV 10 respec, closes with Escape', async ({
+test('Outpost-04 Calibration Bench opens via Dr. Maren Solis station, shows Chassis Profiles and FREE <= LV 10 respec, closes with Escape', async ({
   page,
 }) => {
   const errors = await bootOutpost04Hub(page);
@@ -104,8 +104,37 @@ test('Outpost-04 Calibration Bench opens with KeyC, shows Chassis Profiles and F
   const calibrationPanel = page.getByTestId('calibration-bench-panel');
   await expect(calibrationPanel).toBeHidden();
 
-  // Open Dr. Maren Solis Calibration Bench via KeyC
-  await page.keyboard.press('KeyC');
+  // Walk up to Dr. Maren Solis (gaffer) station and interact (KeyC now toggles the unified Character & Gear sheet)
+  await page.evaluate(async () => {
+    const g = window.__game;
+    if (!g) throw new Error('missing __game hooks');
+    const gaffer = g.probe().stations.find((s) => s.kind === 'gaffer');
+    if (!gaffer) throw new Error('no gaffer station');
+    for (let n = 0; n < 240; n++) {
+      const s = g.probe().stations.find((st) => st.kind === 'gaffer');
+      if (!s || s.dist < 1.6) break;
+      g.setActions({ moveTo: { x: gaffer.x, z: gaffer.z } });
+      g.step(6);
+    }
+    g.setActions({ moveTo: null, interact: true });
+    await g.frame();
+  });
+
+  // If Dr. Maren Solis's first-time Outpost-04 transmission opens first, dismiss it and open the bench
+  if (await page.getByTestId('story-dialog').isVisible()) {
+    await page.keyboard.press('Escape');
+    await page.evaluate(async () => {
+      window.__game?.setActions({ moveTo: null, interact: false });
+      await window.__game?.frame();
+    });
+  }
+  if (!(await calibrationPanel.isVisible())) {
+    await page.evaluate(async () => {
+      window.__game?.setActions({ moveTo: null, interact: true });
+      await window.__game?.frame();
+    });
+  }
+
   await expect(calibrationPanel).toBeVisible();
   await expect(page.getByTestId('calibration-bench-title')).toContainText(/CALIBRATION BENCH/i);
   await expect(page.getByTestId('calibration-greeting')).toBeVisible();

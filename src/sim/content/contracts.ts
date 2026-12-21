@@ -93,6 +93,9 @@ export interface SectorModule<TProgress = unknown> {
   readFromSim?(sim: Sim): TProgress | undefined;
   writeToSim?(sim: Sim, progress: TProgress): void;
   onStep?(sim: Sim): void;
+  onZoneEnter?(sim: Sim, zoneId: string): void;
+  serializeTransientState?(sim: Sim): Record<string, unknown> | undefined;
+  restoreTransientState?(sim: Sim, raw: unknown): void;
   getHudSummary(sim: Sim): SectorHudSummary;
 }
 
@@ -139,6 +142,49 @@ export interface Sector2HazardHudStateContract {
   readonly inLandmarkShield: boolean;
   readonly landmarkShieldPct: number;
   readonly resonanceIntensity: number;
+}
+
+export interface Outpost2HeatShieldCalibrationContract {
+  active: boolean;
+  tier: 0 | 1 | 2 | 3;
+  label: string;
+  remainingSteps: number;
+  maxSteps: number;
+  thermalResistancePct: number;
+  ventDamageMitigationPct: number;
+  surgeSlipDampeningPct: number;
+  shieldCharge: number;
+  maxShieldCharge: number;
+  calibrationCount: number;
+}
+
+export interface Outpost2HubStateContract {
+  readonly hubId: 'hub_foundry';
+  restockTier: 1 | 2 | 3;
+  unlockedConsumableIds: string[];
+  consumableInventory: Record<string, number>;
+  repairCount: number;
+  operatorInteractions: Record<'supply_quartermaster' | 'furnace_calibrator' | 'armor_smith', number>;
+  heatShield: Outpost2HeatShieldCalibrationContract;
+}
+
+export interface Act2HazardStepEventContract {
+  readonly type: string;
+  readonly surgeLevel?: number;
+  readonly x?: number;
+  readonly z?: number;
+  readonly radius?: number;
+  readonly telegraphSteps?: number;
+  readonly thermalMeter?: number;
+  readonly absorbed?: number;
+  readonly previousTier?: number;
+}
+
+export interface Act2HazardStepSummaryContract {
+  readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
+  readonly burnBuildup: number;
+  readonly damageTaken: number;
+  readonly events: readonly Act2HazardStepEventContract[];
 }
 
 export interface Outpost2ServiceHudStateContract {
@@ -311,6 +357,49 @@ export interface Sector2ProgressionOps {
   ): Sector2EntityMetadataContract;
   getAct2HazardHudState(sim: Sim): Sector2HazardHudStateContract | null;
   getOutpost2HubHudState(sim: Sim): Outpost2ServiceHudStateContract;
+  createOutpost2HubState(): Outpost2HubStateContract;
+  parseOutpost2HubStateOrDefault(raw: unknown): Outpost2HubStateContract;
+  parseOutpost2HubStateStrict(raw: unknown): StrictProgressParseResult<Outpost2HubStateContract>;
+  createAct2HazardState(opts: {
+    readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
+    readonly seed: number;
+    readonly hub?: Outpost2HubStateContract;
+  }): unknown;
+  stepAct2Hazards(
+    sim: Sim,
+    input: {
+      readonly zoneId: 'hub_foundry' | Sector2ZoneIdContract;
+      readonly playerX: number;
+      readonly playerZ: number;
+      readonly inputVelX: number;
+      readonly inputVelZ: number;
+      readonly currentVelX: number;
+      readonly currentVelZ: number;
+      readonly gearThermalResistPct: number;
+      readonly dodging: boolean;
+    },
+  ): Act2HazardStepSummaryContract | null;
+  resetAct2HazardExposure(sim: Sim): void;
+  transitionAct2Zone(sim: Sim, zoneId: 'hub_foundry' | Sector2ZoneIdContract, seed: number): void;
+  upgradeOutpost2RestockTier(
+    sim: Sim,
+    credits: number,
+  ): { readonly ok: boolean; readonly remainingCredits: number; readonly restockTier: 1 | 2 | 3 };
+  purchaseOutpost2Consumable(
+    sim: Sim,
+    itemId: string,
+    credits: number,
+  ): { readonly ok: boolean; readonly remainingCredits: number; readonly isStim: boolean };
+  repairAtOutpost2Station(
+    sim: Sim,
+    repairDeficit: number,
+    credits: number,
+  ): { readonly ok: boolean; readonly remainingCredits: number };
+  calibrateOutpost2HeatShield(
+    sim: Sim,
+    tier: 1 | 2 | 3,
+    credits: number,
+  ): { readonly ok: boolean; readonly remainingCredits: number };
 }
 
 export type Sector3ZoneIdContract = 'bloom_gallery' | 'triptych_monolith' | 'polarized_prism';

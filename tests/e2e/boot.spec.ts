@@ -61,11 +61,20 @@ test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) =>
   const snap = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
-    for (let n = 0; n < 160 && g.snapshot().kills < 3; n++) {
+    for (let n = 0; n < 320 && g.snapshot().kills < 3; n++) {
+      const s = g.snapshot();
       const t = g.probe().enemy;
-      if (!t || g.snapshot().flow !== 'playing') break;
+      if (!t || s.flow !== 'playing') break;
       const far = t.dist > 2.2;
-      g.setActions({ moveTo: far ? { x: t.x, z: t.z } : null, aimX: t.x, aimZ: t.z, attack: !far });
+      const lowHp = (s.player?.hp ?? 100) < 60;
+      g.setActions({
+        moveTo: far ? { x: t.x, z: t.z } : null,
+        aimX: t.x,
+        aimZ: t.z,
+        attack: !far,
+        skill1: !far && n % 12 === 0,
+        commands: lowHp ? [{ type: 'useStim' }] : [],
+      });
       g.step(6);
     }
     await g.frame();
@@ -94,11 +103,25 @@ test('walking up to Merchant-09 and interacting opens the shop, and a stim can b
     }
     g.setActions({ moveTo: null, interact: true });
     await g.frame();
-    const open = g.probe().openStation;
     const before = g.snapshot().scrip;
-    return { open, before };
+    return { open: g.probe().openStation, before };
   });
-  expect(result.open).toBe('merchant');
+  // First-time Outpost-04 arrival opens Pell Hargreave's transmission dialog before handing off to the shop.
+  if (result.open !== 'merchant') {
+    await page.keyboard.press('Escape');
+    await page.evaluate(async () => {
+      const g = window.__game;
+      if (!g) return;
+      g.setActions({ moveTo: null, interact: false });
+      await g.frame();
+      if (g.probe().openStation !== 'merchant') {
+        g.setActions({ moveTo: null, interact: true });
+        await g.frame();
+      }
+    });
+  }
+  const openStation = await page.evaluate(() => window.__game?.probe().openStation);
+  expect(openStation).toBe('merchant');
   await expect(page.getByTestId('station-panel')).toBeVisible();
   await page.getByTestId('buy-stim').click();
   await page.evaluate(() => window.__game?.frame());

@@ -1,6 +1,6 @@
 import { createActor, setup } from 'xstate';
 import { markUsed } from '../engine/libraryRegistry';
-import type { Flow, FlowEvent } from './contracts/flow';
+import { type Flow, type FlowEvent, registerFlowFactory } from './contracts/flow';
 import type { HudFlowName } from './contracts/index';
 
 export type { Flow, FlowEvent } from './contracts/flow';
@@ -32,3 +32,5 @@ export function createFlow(startPlaying: boolean): Flow {
     },
   };
 }
+
+registerFlowFactory(createFlow);

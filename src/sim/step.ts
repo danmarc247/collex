@@ -1,5 +1,6 @@
 import type { Actions } from './actions';
-import { ensureDefaultSectorsRegistered, listSectorModules } from './content/registry';
+import type { Sector2ProgressionOps } from './content/contracts';
+import { ensureDefaultSectorsRegistered, getSectorOps, listSectorModules } from './content/registry';
 import { applyDebugCommand, godStep, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
@@ -8,7 +9,6 @@ import { INVENTORY_CAPACITY } from './items/types';
 import { updateFlow } from './nav';
 import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
-import { resetAct2HazardExposure, stepAct2FoundryHazards } from './systems/act2FoundryHazards';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import {
   CHASSIS_PROFILES,
@@ -283,7 +283,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
         : levelZone === 'sodium_lightbox' || levelZone === 'ferrofluid_forge' || levelZone === 'amber_dew'
           ? levelZone
           : 'sodium_lightbox';
-    const hazardRes = stepAct2FoundryHazards(s.act2Hazards, {
+    const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
+    const hazardRes = s2Ops?.stepAct2Hazards(s, {
       zoneId: hazardZoneId,
       playerX: pos.x,
       playerZ: pos.z,
@@ -294,68 +295,70 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       gearThermalResistPct: (s.p.stats as Partial<Record<string, number>>).resistBurnPct ?? 0,
       dodging: P.state === 'dodge',
     });
-    for (const hev of hazardRes.events) {
-      switch (hev.type) {
-        case 'ferroSurgePhase':
-          emit(s, {
-            type: 'hazard',
-            kind: 'ferro_surge',
-            zoneId: hazardRes.zoneId,
-            value: hev.surgeLevel,
-          });
-          break;
-        case 'ventTelegraph':
-          emit(s, {
-            type: 'hazard',
-            kind: 'vent_telegraph',
-            zoneId: hazardRes.zoneId,
-            x: hev.x,
-            z: hev.z,
-            radius: hev.radius,
-            value: hev.telegraphSteps,
-          });
-          break;
-        case 'ventErupt':
-          emit(s, {
-            type: 'hazard',
-            kind: 'vent_erupt',
-            zoneId: hazardRes.zoneId,
-            x: hev.x,
-            z: hev.z,
-            radius: hev.radius,
-          });
-          break;
-        case 'thermalOverheat':
-          emit(s, {
-            type: 'hazard',
-            kind: 'thermal_overheat',
-            zoneId: hazardRes.zoneId,
-            value: hev.thermalMeter,
-          });
-          break;
-        case 'heatShieldAbsorb':
-          emit(s, {
-            type: 'hazard',
-            kind: 'heat_shield_absorb',
-            zoneId: hazardRes.zoneId,
-            value: hev.absorbed,
-          });
-          break;
-        case 'heatShieldExpired':
-          emit(s, {
-            type: 'hazard',
-            kind: 'heat_shield_expired',
-            zoneId: hazardRes.zoneId,
-            value: hev.previousTier,
-          });
-          break;
+    if (hazardRes) {
+      for (const hev of hazardRes.events) {
+        switch (hev.type) {
+          case 'ferroSurgePhase':
+            emit(s, {
+              type: 'hazard',
+              kind: 'ferro_surge',
+              zoneId: hazardRes.zoneId,
+              value: hev.surgeLevel,
+            });
+            break;
+          case 'ventTelegraph':
+            emit(s, {
+              type: 'hazard',
+              kind: 'vent_telegraph',
+              zoneId: hazardRes.zoneId,
+              x: hev.x,
+              z: hev.z,
+              radius: hev.radius,
+              value: hev.telegraphSteps,
+            });
+            break;
+          case 'ventErupt':
+            emit(s, {
+              type: 'hazard',
+              kind: 'vent_erupt',
+              zoneId: hazardRes.zoneId,
+              x: hev.x,
+              z: hev.z,
+              radius: hev.radius,
+            });
+            break;
+          case 'thermalOverheat':
+            emit(s, {
+              type: 'hazard',
+              kind: 'thermal_overheat',
+              zoneId: hazardRes.zoneId,
+              value: hev.thermalMeter,
+            });
+            break;
+          case 'heatShieldAbsorb':
+            emit(s, {
+              type: 'hazard',
+              kind: 'heat_shield_absorb',
+              zoneId: hazardRes.zoneId,
+              value: hev.absorbed,
+            });
+            break;
+          case 'heatShieldExpired':
+            emit(s, {
+              type: 'hazard',
+              kind: 'heat_shield_expired',
+              zoneId: hazardRes.zoneId,
+              value: hev.previousTier,
+            });
+            break;
+        }
       }
-    }
-    if (hazardRes.burnBuildup > 0) {
-      applyAilmentBuildup(s, 'burn', hazardRes.burnBuildup, `act2_hazard:${hazardRes.zoneId}`);
-    }
-    if (hazardRes.damageTaken > 0) {
-      hurtPlayer(s, hazardRes.damageTaken, pos.x, pos.z, 0, null);
+      if (hazardRes.burnBuildup > 0) {
+        applyAilmentBuildup(s, 'burn', hazardRes.burnBuildup, `act2_hazard:${hazardRes.zoneId}`);
+      }
+      if (hazardRes.damageTaken > 0) {
+        hurtPlayer(s, hazardRes.damageTaken, pos.x, pos.z, 0, null);
+      }
     }
   }
   playerStep(s, actions);
@@ -474,6 +477,6 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   }
   godStep(s);
   if (s.act2Hazards && run(s.world).flow === 'dead') {
-    resetAct2HazardExposure(s.act2Hazards);
+    getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);
   }
 }

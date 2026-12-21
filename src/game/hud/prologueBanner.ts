@@ -114,7 +114,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
     hidden: true,
   });
   applyStyles(el, {
-    display: 'flex',
+    display: 'none',
     flexDirection: 'column',
     gap: '10px',
     width: 'min(440px, calc(100vw - 32px))',
@@ -234,6 +234,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
         prologue.step !== 'complete';
 
       setHidden(el, !visible);
+      setStyle(el, 'display', visible ? 'flex' : 'none');
       setAttr(el, 'data-active', visible ? 'true' : 'false');
       if (!visible || !prologue) {
         setAttr(el, 'data-step', null);
@@ -251,6 +252,7 @@ export function createPrologueBanner(onSkip?: () => void): PrologueBannerPart {
       if (disposed) return;
       disposed = true;
       setHidden(el, true);
+      setStyle(el, 'display', 'none');
       if (typeof skipBtn.removeEventListener === 'function') {
         skipBtn.removeEventListener('click', handleSkipClick);
       }

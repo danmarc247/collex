@@ -1,6 +1,7 @@
 import { del, get, keys, set } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
+import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
 import {
@@ -273,3 +274,5 @@ export function listStorageKeys(): Promise<IDBValidKey[]> {
   markUsed('idb-keyval');
   return keys();
 }
+
+registerStorageKeyLister(listStorageKeys);

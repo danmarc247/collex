@@ -3,8 +3,8 @@ import { noActions } from '../../../src/sim/actions';
 import { createAutoplayBotState, runAutoplayZone, stepAutoplayBot } from '../../../src/sim/ai/autoplayBot';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
-import { Enemy, Inventory, Player, Position, Run } from '../../../src/sim/traits';
+import { deployPrologueZone0, deploySector2Zone } from '../../../src/sim/systems/flow';
+import { Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
 
 describe('autoplay-bot-playthrough-suite', () => {
   it('Autoplay bot clears Zone 0 Prologue from spawn to exit deterministically', () => {
@@ -138,6 +138,112 @@ describe('autoplay-bot-playthrough-suite', () => {
       expect(Math.hypot((afterIdlePos?.x ?? 0) - settledX, (afterIdlePos?.z ?? 0) - settledZ)).toBeLessThan(
         0.05,
       );
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  it('Autoplay bot runs deterministically in Sector 2 Foundry without errors', () => {
+    const runSector2Foundry = () => {
+      const sim = createSim({ seed: 7, scene: 'hub' });
+      try {
+        const deployed = deploySector2Zone(sim, 'sodium_lightbox');
+        expect(deployed.ok).toBe(true);
+        const bot = createAutoplayBotState();
+        let sawCombatMode = false;
+        let steps = 0;
+        const maxSteps = 900;
+        const res = runAutoplayZone(sim, { maxSteps, botState: bot });
+        steps = res.steps;
+        if (bot.kills > 0 || bot.mode === 'COMBAT') {
+          sawCombatMode = true;
+        }
+        return {
+          res,
+          steps,
+          sawCombatMode,
+          visitedCount: bot.visitedCells.size,
+        };
+      } finally {
+        destroySim(sim);
+      }
+    };
+
+    const first = runSector2Foundry();
+    const second = runSector2Foundry();
+
+    expect(first.res.steps).toBeGreaterThan(0);
+    expect(first.visitedCount).toBeGreaterThan(10);
+    expect(first.sawCombatMode || first.res.kills > 0).toBe(true);
+
+    // Deterministic replay across identical seeds.
+    expect(second.res.summaryHash).toBe(first.res.summaryHash);
+    expect(second.res.steps).toBe(first.res.steps);
+    expect(second.res.kills).toBe(first.res.kills);
+    expect(second.res.pickups).toBe(first.res.pickups);
+    expect(second.res.finalMode).toBe(first.res.finalMode);
+
+    // Deterministic floor-hazard evasion & boss-telegraph reactive dodge check.
+    const sim = createSim({ seed: 7, scene: 'hub' });
+    try {
+      const deployed = deploySector2Zone(sim, 'sodium_lightbox');
+      expect(deployed.ok).toBe(true);
+      const pe = sim.world.queryFirst(Player, Position);
+      const pos = pe?.get(Position);
+      expect(pos).toBeDefined();
+      const px = pos?.x ?? 0;
+      const pz = pos?.z ?? 0;
+
+      // 1. Telegraphing slag vent overlapping player triggers reactive hazard evasion away from vent.
+      if (sim.act2Hazards) {
+        sim.act2Hazards.vents.push({
+          spec: {
+            id: 'test_slag_vent',
+            x: px - 0.8,
+            z: pz,
+            radius: 2.8,
+            shape: 'radial',
+            directionRad: 0,
+            coneHalfAngleRad: Math.PI / 4,
+            idleSteps: 120,
+            telegraphSteps: 60,
+            activeSteps: 24,
+            cooldownSteps: 36,
+            phaseOffsetSteps: 0,
+            pulseDamagePerStep: 1.4,
+            thermalHeatSpikePerStep: 2.2,
+            knockbackStrength: 2.6,
+          },
+          cycleStep: 125,
+          cycleTotalSteps: 240,
+          phase: 'telegraph',
+          phaseStep: 5,
+          phaseTotalSteps: 60,
+          telegraphProgress: 0.1,
+          eruptingProgress: 0,
+          stepsUntilEruption: 55,
+          eruptionCount: 0,
+          justTelegraphed: false,
+          justErupted: false,
+        });
+      }
+      const hazardBot = createAutoplayBotState();
+      const hazardActions = stepAutoplayBot(sim, hazardBot);
+      expect(hazardBot.target?.label).toBe('HAZARD_EVADE');
+      expect(hazardActions.moveX).toBeGreaterThan(0.5);
+      expect(hazardActions.dodge).toBe(true);
+
+      // 2. Boss windup within telegraph radius triggers reactive boss dodge.
+      const bossEntity = sim.world.query(Enemy, Position, Health)[0];
+      expect(bossEntity).toBeDefined();
+      if (bossEntity) {
+        bossEntity.set(Position, { x: px + 3.5, z: pz });
+        bossEntity.set(Enemy, { kind: 'understudy', awake: true, state: 'windup' });
+        const bossBot = createAutoplayBotState();
+        const bossActions = stepAutoplayBot(sim, bossBot);
+        expect(bossActions.dodge).toBe(true);
+        expect(bossBot.target?.label).toContain('BOSS_DODGE#');
+      }
     } finally {
       destroySim(sim);
     }

@@ -428,4 +428,100 @@ describe('content sector registry', () => {
       destroySim(restored);
     }
   });
+
+  it('round-trips generic SectorModule serializeTransientState and restoreTransientState hooks on save and load without core edits', () => {
+    ensureBuiltInSectorsRegistered();
+
+    interface MockTransientState {
+      readonly hazardCharge: number;
+      readonly activeZone: string | null;
+    }
+
+    const transientByWorld = new WeakMap<object, MockTransientState>();
+    const baseSector6 = createMockSector6Module();
+    const sector6WithTransient: SectorModule<MockSector6Progress> = {
+      ...baseSector6,
+      onZoneEnter(targetSim: Sim, zoneId: string): void {
+        const prev = transientByWorld.get(targetSim.world) ?? { hazardCharge: 0, activeZone: null };
+        transientByWorld.set(targetSim.world, { ...prev, activeZone: zoneId });
+      },
+      serializeTransientState(targetSim: Sim): Record<string, unknown> | undefined {
+        const state = transientByWorld.get(targetSim.world);
+        if (!state) return undefined;
+        return { hazardCharge: state.hazardCharge, activeZone: state.activeZone };
+      },
+      restoreTransientState(targetSim: Sim, raw: unknown): void {
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return;
+        const rec = raw as { hazardCharge?: unknown; activeZone?: unknown };
+        transientByWorld.set(targetSim.world, {
+          hazardCharge: typeof rec.hazardCharge === 'number' ? rec.hazardCharge : 0,
+          activeZone: typeof rec.activeZone === 'string' ? rec.activeZone : null,
+        });
+      },
+    };
+    registerSectorModule(sector6WithTransient);
+
+    sim = createSim({ seed: 23, scene: 'hub' });
+    sector6WithTransient.onZoneEnter?.(sim, 'annex_stacks');
+    transientByWorld.set(sim.world, { hazardCharge: 77, activeZone: 'annex_stacks' });
+
+    const wire = JSON.parse(JSON.stringify(toSave(sim))) as Record<string, unknown>;
+    const parsed = parseSave(wire);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.sectorTransientStateById?.sector6).toEqual({
+      hazardCharge: 77,
+      activeZone: 'annex_stacks',
+    });
+
+    const resolved = parsed ? resolveSaveDefaults(parsed) : null;
+    expect(resolved?.sectorTransientStateById.sector6).toEqual({
+      hazardCharge: 77,
+      activeZone: 'annex_stacks',
+    });
+
+    const target = createSim({ seed: 23, scene: 'hub' });
+    try {
+      applySave(target, parsed);
+      expect(transientByWorld.get(target.world)).toEqual({
+        hazardCharge: 77,
+        activeZone: 'annex_stacks',
+      });
+    } finally {
+      destroySim(target);
+    }
+
+    // Also verify Sector 2 adapter's onZoneEnter & transient hooks preserve legacy outpost2Hub saves.
+    const s2 = getSectorModule('sector2');
+    expect(s2?.onZoneEnter).toBeTypeOf('function');
+    expect(s2?.serializeTransientState).toBeTypeOf('function');
+    expect(s2?.restoreTransientState).toBeTypeOf('function');
+
+    s2?.onZoneEnter?.(sim, 'ferrofluid_forge');
+    expect(sim.act2Hazards?.zoneId).toBe('ferrofluid_forge');
+
+    if (sim.act2Hazards) {
+      sim.act2Hazards.hub.restockTier = 2;
+      sim.act2Hazards.thermalMeter = 65;
+    }
+    const s2Save = parseSave(JSON.parse(JSON.stringify(toSave(sim))));
+    expect(s2Save?.outpost2Hub?.restockTier).toBe(2);
+    expect(
+      (s2Save?.sectorTransientStateById?.sector2 as { outpost2Hub?: { restockTier?: number } })?.outpost2Hub
+        ?.restockTier,
+    ).toBe(2);
+
+    const s2Target = createSim({ seed: 23, scene: 'hub' });
+    try {
+      if (s2Target.act2Hazards) {
+        s2Target.act2Hazards.thermalMeter = 80;
+      }
+      // Strip sectorTransientStateById to verify backward compatibility with legacy outpost2Hub-only saves.
+      const legacyOnlySave = s2Save ? { ...s2Save, sectorTransientStateById: undefined } : null;
+      applySave(s2Target, legacyOnlySave);
+      expect(s2Target.act2Hazards?.hub.restockTier).toBe(2);
+      expect(s2Target.act2Hazards?.thermalMeter).toBe(0);
+    } finally {
+      destroySim(s2Target);
+    }
+  });
 });

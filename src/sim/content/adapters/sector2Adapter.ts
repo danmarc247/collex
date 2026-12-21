@@ -9,8 +9,20 @@ import { HUB_FOUNDRY } from '../../level/hubs/hub_foundry';
 import type { Sim } from '../../sim';
 import {
   type Act2FoundryHazardState,
+  calibrateOutpost2HeatShield,
+  createAct2FoundryHazardState,
+  createOutpost2HubState,
   getAct2HazardHudState,
   OUTPOST2_RESTOCK_TIERS,
+  type Outpost2HubState,
+  Outpost2HubStateSchema,
+  parseOutpost2HubStateOrDefault,
+  purchaseOutpost2Consumable,
+  repairAtOutpost2Station,
+  resetAct2HazardExposure,
+  stepAct2FoundryHazards,
+  transitionAct2Zone,
+  upgradeOutpost2RestockTier,
 } from '../../systems/act2FoundryHazards';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import {
@@ -41,6 +53,8 @@ import { Clock, Health } from '../../traits';
 import type {
   Act2AffixIdContract,
   Act2EnemyKindContract,
+  Act2HazardStepSummaryContract,
+  Outpost2HubStateContract,
   Outpost2ServiceHudStateContract,
   Sector2EntityMetadataContract,
   Sector2HazardHudStateContract,
@@ -52,6 +66,12 @@ import type {
   ZoneModule,
 } from '../contracts';
 import { getSectorStepHandler } from '../registry';
+
+declare module '../../sim' {
+  interface Sim {
+    act2Hazards?: Act2FoundryHazardState;
+  }
+}
 
 interface SimWithSector2Progress extends Sim {
   sector2Progress?: Sector2ProgressState;
@@ -281,6 +301,95 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
       capstoneDefeated: progress.zones.amber_dew.bossDefeated,
     });
   },
+  createOutpost2HubState(): Outpost2HubStateContract {
+    return createOutpost2HubState();
+  },
+  parseOutpost2HubStateOrDefault(raw: unknown): Outpost2HubStateContract {
+    return parseOutpost2HubStateOrDefault(raw);
+  },
+  parseOutpost2HubStateStrict(raw: unknown): StrictProgressParseResult<Outpost2HubStateContract> {
+    const parsed = Outpost2HubStateSchema.safeParse(raw);
+    if (!parsed.success) {
+      return {
+        success: false,
+        issues: parsed.error.issues.map((issue) => ({ message: issue.message, path: issue.path })),
+      };
+    }
+    return { success: true, data: parsed.data };
+  },
+  createAct2HazardState(opts): Act2FoundryHazardState {
+    return createAct2FoundryHazardState({
+      zoneId: opts.zoneId,
+      seed: opts.seed,
+      hub: opts.hub as Outpost2HubState | undefined,
+    });
+  },
+  stepAct2Hazards(sim, input): Act2HazardStepSummaryContract | null {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) return null;
+    const res = stepAct2FoundryHazards(haz, input);
+    return {
+      zoneId: res.zoneId,
+      burnBuildup: res.burnBuildup,
+      damageTaken: res.damageTaken,
+      events: res.events,
+    };
+  },
+  resetAct2HazardExposure(sim): void {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (haz) {
+      resetAct2HazardExposure(haz);
+    }
+  },
+  transitionAct2Zone(sim, zoneId, seed): void {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (haz) {
+      transitionAct2Zone(haz, zoneId, seed);
+    }
+  },
+  upgradeOutpost2RestockTier(sim, credits) {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) {
+      return { ok: false, remainingCredits: credits, restockTier: 1 };
+    }
+    const res = upgradeOutpost2RestockTier(haz.hub, credits);
+    return {
+      ok: res.ok,
+      remainingCredits: res.remainingCredits,
+      restockTier: haz.hub.restockTier,
+    };
+  },
+  purchaseOutpost2Consumable(sim, itemId, credits) {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) {
+      return { ok: false, remainingCredits: credits, isStim: false };
+    }
+    const res = purchaseOutpost2Consumable(haz.hub, itemId, credits);
+    const itemDef = res.ok
+      ? OUTPOST2_RESTOCK_TIERS[haz.hub.restockTier].unlockedConsumables.find((c) => c.id === itemId)
+      : undefined;
+    return {
+      ok: res.ok,
+      remainingCredits: res.remainingCredits,
+      isStim: itemDef?.category === 'stim',
+    };
+  },
+  repairAtOutpost2Station(sim, repairDeficit, credits) {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) {
+      return { ok: false, remainingCredits: credits };
+    }
+    const res = repairAtOutpost2Station(haz.hub, repairDeficit, credits);
+    return { ok: res.ok, remainingCredits: res.remainingCredits };
+  },
+  calibrateOutpost2HeatShield(sim, tier, credits) {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) {
+      return { ok: false, remainingCredits: credits };
+    }
+    const res = calibrateOutpost2HeatShield(haz.hub, tier, credits);
+    return { ok: res.ok, remainingCredits: res.remainingCredits };
+  },
 };
 
 export const sector2Adapter: SectorModule<Sector2ProgressState> = {
@@ -326,6 +435,32 @@ export const sector2Adapter: SectorModule<Sector2ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector2')?.(sim);
+  },
+  onZoneEnter(sim: Sim, zoneId: string): void {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz) return;
+    if (
+      zoneId === 'hub_foundry' ||
+      zoneId === 'sodium_lightbox' ||
+      zoneId === 'ferrofluid_forge' ||
+      zoneId === 'amber_dew'
+    ) {
+      haz.zoneId = zoneId;
+    }
+  },
+  serializeTransientState(sim: Sim): Record<string, unknown> | undefined {
+    const hub = (sim as SimWithSector2Progress).act2Hazards?.hub;
+    if (!hub) return undefined;
+    return { outpost2Hub: structuredClone(hub) };
+  },
+  restoreTransientState(sim: Sim, raw: unknown): void {
+    const haz = (sim as SimWithSector2Progress).act2Hazards;
+    if (!haz || typeof raw !== 'object' || raw === null || Array.isArray(raw)) return;
+    const rec = raw as Record<string, unknown>;
+    const rawHub = 'outpost2Hub' in rec ? rec.outpost2Hub : rec;
+    if (rawHub === undefined) return;
+    haz.hub = parseOutpost2HubStateOrDefault(rawHub);
+    resetAct2HazardExposure(haz);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector2HudSummary(sim);

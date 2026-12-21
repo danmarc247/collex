@@ -71,15 +71,6 @@ import {
   VendorStock,
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
-import {
-  calibrateOutpost2HeatShield,
-  OUTPOST2_RESTOCK_TIERS,
-  purchaseOutpost2Consumable,
-  repairAtOutpost2Station,
-  resetAct2HazardExposure,
-  transitionAct2Zone,
-  upgradeOutpost2RestockTier,
-} from './act2FoundryHazards';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
@@ -982,14 +973,15 @@ export function enterLevel(
     built.zoneId = built.zoneId ?? resolvedFoundryZone;
     built.tilesetId = built.tilesetId ?? resolvedFoundryZone;
     if (sim.act2Hazards) {
-      transitionAct2Zone(sim.act2Hazards, resolvedFoundryZone, built.seed);
+      requireSector2Ops().transitionAct2Zone(sim, resolvedFoundryZone, built.seed);
     }
     if (sim.outpostServices && !options?.skipOutpostUnlock) {
       unlockOutpostsForSector(sim.outpostServices, 2);
     }
   } else if (sim.act2Hazards) {
-    transitionAct2Zone(sim.act2Hazards, 'hub_foundry', built.seed);
-    resetAct2HazardExposure(sim.act2Hazards);
+    const ops2 = requireSector2Ops();
+    ops2.transitionAct2Zone(sim, 'hub_foundry', built.seed);
+    ops2.resetAct2HazardExposure(sim);
   }
   if (
     !options?.skipOutpostUnlock &&
@@ -1319,7 +1311,7 @@ export function respawn(sim: SimInternal): boolean {
   resetPassiveTransientState(getPassiveSkillsState(sim));
   cancelActiveSkill(getSkillLoadout(sim));
   if (sim.act2Hazards) {
-    resetAct2HazardExposure(sim.act2Hazards);
+    requireSector2Ops().resetAct2HazardExposure(sim);
   }
   loadLevel(
     sim,
@@ -1498,7 +1490,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         leaveSector(sim, false);
       }
       if (sim.act2Hazards) {
-        resetAct2HazardExposure(sim.act2Hazards);
+        requireSector2Ops().resetAct2HazardExposure(sim);
       }
       loadLevel(sim, 'hub', targetDepth);
       return true;
@@ -1517,7 +1509,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         return true;
       }
       const inv = inventory(sim.world);
-      const res = upgradeOutpost2RestockTier(sim.act2Hazards.hub, inv.currencies.scrip);
+      const res = requireSector2Ops().upgradeOutpost2RestockTier(sim, inv.currencies.scrip);
       if (res.ok) {
         inv.currencies.scrip = res.remainingCredits;
         awardOutpostStanding(sim.outpostServices, 'hub_foundry', OUTPOST_TRADE_STANDING_GAIN, 'trade');
@@ -1525,7 +1517,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
           type: 'outpost_service',
           hubId: 'hub_foundry',
           action: 'restock_tier',
-          tier: sim.act2Hazards.hub.restockTier,
+          tier: res.restockTier,
         });
       } else {
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
@@ -1546,13 +1538,10 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         return true;
       }
       const inv = inventory(sim.world);
-      const res = purchaseOutpost2Consumable(sim.act2Hazards.hub, cmd.itemId, inv.currencies.scrip);
+      const res = requireSector2Ops().purchaseOutpost2Consumable(sim, cmd.itemId, inv.currencies.scrip);
       if (res.ok) {
         inv.currencies.scrip = res.remainingCredits;
-        const itemDef = OUTPOST2_RESTOCK_TIERS[sim.act2Hazards.hub.restockTier].unlockedConsumables.find(
-          (c) => c.id === cmd.itemId,
-        );
-        if (itemDef?.category === 'stim') {
+        if (res.isStim) {
           inv.stims = Math.min(MAX_STIMS, inv.stims + 1);
         }
         awardOutpostStanding(sim.outpostServices, 'hub_foundry', 15, 'trade');
@@ -1584,7 +1573,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const thermalDeficit =
         sim.act2Hazards.thermalMeter > 0 ? Math.ceil(sim.act2Hazards.thermalMeter / 10) : 0;
       const repairDeficit = Math.ceil(hpDeficit + shieldDeficit + thermalDeficit);
-      const res = repairAtOutpost2Station(sim.act2Hazards.hub, repairDeficit, inv.currencies.scrip);
+      const res = requireSector2Ops().repairAtOutpost2Station(sim, repairDeficit, inv.currencies.scrip);
       if (res.ok) {
         inv.currencies.scrip = res.remainingCredits;
         if (pe && h) {
@@ -1616,7 +1605,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         return true;
       }
       const inv = inventory(sim.world);
-      const res = calibrateOutpost2HeatShield(sim.act2Hazards.hub, cmd.tier, inv.currencies.scrip);
+      const res = requireSector2Ops().calibrateOutpost2HeatShield(sim, cmd.tier, inv.currencies.scrip);
       if (res.ok) {
         inv.currencies.scrip = res.remainingCredits;
         awardOutpostStanding(sim.outpostServices, 'hub_foundry', 20, 'supply');
@@ -2523,7 +2512,7 @@ export function extractSector2Zone(sim: Sim): ExtractSector2ZoneResult {
   s2.lastDescentEvents = [];
 
   if (s.act2Hazards) {
-    resetAct2HazardExposure(s.act2Hazards);
+    requireSector2Ops().resetAct2HazardExposure(s);
   }
   loadLevel(s, 'hub', resolveHubDepth(OUTPOST_2_HUB_ID, 1));
 
@@ -2624,7 +2613,7 @@ export function travelToSector2Hub(
   s2.lastDescentEvents = [];
 
   if (s.act2Hazards) {
-    resetAct2HazardExposure(s.act2Hazards);
+    requireSector2Ops().resetAct2HazardExposure(s);
   }
   const targetDepth = resolveHubDepth(hubId, 1);
   loadLevel(s, 'hub', targetDepth);
@@ -2650,7 +2639,7 @@ export function sector2Step(sim: SimInternal): void {
       s2.dirty = true;
     }
     if (sim.act2Hazards) {
-      resetAct2HazardExposure(sim.act2Hazards);
+      ops2.resetAct2HazardExposure(sim);
     }
     return;
   }

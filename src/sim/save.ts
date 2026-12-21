@@ -1,7 +1,17 @@
 import { z } from 'zod';
-import type { Sector2ProgressContract, Sector3ProgressContract } from './content/contracts';
+import type {
+  Outpost2HubStateContract,
+  Sector2ProgressContract,
+  Sector2ProgressionOps,
+  Sector3ProgressContract,
+} from './content/contracts';
 import './content/registerBuiltInSectors';
-import { ensureDefaultSectorsRegistered, getSectorModule, listSectorModules } from './content/registry';
+import {
+  ensureDefaultSectorsRegistered,
+  getSectorModule,
+  getSectorOps,
+  listSectorModules,
+} from './content/registry';
 import type { LoadoutPreset } from './economy/loadouts';
 import {
   createOutpostServicesState,
@@ -23,14 +33,6 @@ import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STI
 import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
-import {
-  type Act2FoundryHazardState,
-  createOutpost2HubState,
-  type Outpost2HubState,
-  Outpost2HubStateSchema,
-  parseOutpost2HubStateOrDefault,
-  resetAct2HazardExposure,
-} from './systems/act2FoundryHazards';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -97,6 +99,7 @@ export interface ExtendedSaveData extends SaveData {
   sector2Progress?: Sector2ProgressContract;
   sector3Progress?: Sector3ProgressContract;
   sectorProgressById?: Record<string, Record<string, unknown>>;
+  sectorTransientStateById?: Record<string, Record<string, unknown>>;
   prologue?: PrologueState;
   seenBeatIds?: string[];
   unlockedLoreIds?: string[];
@@ -104,7 +107,7 @@ export interface ExtendedSaveData extends SaveData {
   skillLoadout?: SkillLoadoutSaveSlots;
   finaleBossDefeated?: boolean;
   outpostServices?: OutpostServicesState;
-  outpost2Hub?: Outpost2HubState;
+  outpost2Hub?: Outpost2HubStateContract;
 }
 
 export interface ResolvedSaveData extends SaveData {
@@ -120,6 +123,7 @@ export interface ResolvedSaveData extends SaveData {
   sector2Progress: Sector2ProgressContract;
   sector3Progress: Sector3ProgressContract;
   sectorProgressById: Record<string, Record<string, unknown>>;
+  sectorTransientStateById: Record<string, Record<string, unknown>>;
   prologue: PrologueState;
   seenBeatIds: string[];
   unlockedLoreIds: string[];
@@ -127,7 +131,7 @@ export interface ResolvedSaveData extends SaveData {
   skillLoadout: SkillLoadoutSaveSlots;
   finaleBossDefeated: boolean;
   outpostServices: OutpostServicesState;
-  outpost2Hub: Outpost2HubState;
+  outpost2Hub: Outpost2HubStateContract;
 }
 
 export type SaveExtras = Pick<
@@ -143,6 +147,7 @@ export type SaveExtras = Pick<
   | 'sector2Progress'
   | 'sector3Progress'
   | 'sectorProgressById'
+  | 'sectorTransientStateById'
   | 'prologue'
   | 'seenBeatIds'
   | 'unlockedLoreIds'
@@ -534,6 +539,28 @@ export const Sector3ProgressSaveSchema: z.ZodType<Sector3ProgressContract> = z
   });
 
 const SectorProgressByIdSchema = z.record(z.string().min(1), z.record(z.string(), z.unknown()));
+const SectorTransientStateByIdSchema = z.record(z.string().min(1), z.record(z.string(), z.unknown()));
+
+const Outpost2HubSaveSchema: z.ZodType<Outpost2HubStateContract> = z.unknown().transform((v, ctx) => {
+  if (!isPlainRecord(v)) {
+    ctx.addIssue({ code: 'custom', message: 'Expected outpost2Hub object' });
+    return z.NEVER;
+  }
+  ensureDefaultSectorsRegistered();
+  const ops = getSectorOps<Sector2ProgressionOps>('sector2');
+  if (ops) {
+    const parsed = ops.parseOutpost2HubStateStrict(v);
+    if (!parsed.success) {
+      for (const issue of parsed.issues) {
+        ctx.addIssue({ code: 'custom', message: issue.message, path: [...issue.path] });
+      }
+      return z.NEVER;
+    }
+    return parsed.data;
+  }
+  ctx.addIssue({ code: 'custom', message: 'Sector 2 ops are not registered' });
+  return z.NEVER;
+});
 
 /** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
 export const SAVE_VERSION = 2;
@@ -568,6 +595,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     sector2Progress: Sector2ProgressSaveSchema.optional(),
     sector3Progress: Sector3ProgressSaveSchema.optional(),
     sectorProgressById: SectorProgressByIdSchema.optional(),
+    sectorTransientStateById: SectorTransientStateByIdSchema.optional(),
     prologue: PrologueSaveSchema.optional(),
     seenBeatIds: SaveIdListSchema.optional(),
     unlockedLoreIds: SaveIdListSchema.optional(),
@@ -575,7 +603,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     skillLoadout: SkillSlotBindingsSaveSchema.optional(),
     finaleBossDefeated: z.boolean().optional(),
     outpostServices: OutpostServicesStateSchema.optional(),
-    outpost2Hub: Outpost2HubStateSchema.optional(),
+    outpost2Hub: Outpost2HubSaveSchema.optional(),
   })
   .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
     message: 'xp must be below the XP needed for the level',
@@ -689,9 +717,20 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
   const outpostServices = save.outpostServices
     ? parseOutpostServicesState(save.outpostServices, save.seed)
     : createOutpostServicesState(save.seed, 1);
-  const outpost2Hub = save.outpost2Hub
-    ? parseOutpost2HubStateOrDefault(save.outpost2Hub)
-    : createOutpost2HubState();
+  const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
+  if (!s2Ops) {
+    throw new Error("Sector ops 'sector2' are not registered.");
+  }
+  const rawOutpost2Hub = save.outpost2Hub ?? save.sectorTransientStateById?.sector2?.outpost2Hub;
+  const outpost2Hub = rawOutpost2Hub
+    ? s2Ops.parseOutpost2HubStateOrDefault(rawOutpost2Hub)
+    : s2Ops.createOutpost2HubState();
+  const sectorTransientStateById: Record<string, Record<string, unknown>> = {};
+  if (save.sectorTransientStateById) {
+    for (const [id, entry] of Object.entries(save.sectorTransientStateById)) {
+      sectorTransientStateById[id] = structuredClone(entry);
+    }
+  }
 
   return {
     v: save.v,
@@ -709,6 +748,7 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     sector2Progress,
     sector3Progress,
     sectorProgressById,
+    sectorTransientStateById,
     prologue,
     seenBeatIds,
     unlockedLoreIds,
@@ -742,7 +782,6 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     sector3Progress?: Sector3ProgressContract;
     finaleBossDefeated?: boolean;
     outpostServices?: OutpostServicesState;
-    act2Hazards?: Act2FoundryHazardState;
   };
   const clampedLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(run.level)));
   const clampedXp =
@@ -789,7 +828,27 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (resolvedOutpostServices !== undefined) {
     base.outpostServices = structuredClone(resolvedOutpostServices);
   }
-  const resolvedOutpost2Hub = extras?.outpost2Hub ?? simWithExtensions.act2Hazards?.hub;
+
+  const sectorTransientStateById: Record<string, Record<string, unknown>> = {};
+  if (extras?.sectorTransientStateById) {
+    for (const [id, entry] of Object.entries(extras.sectorTransientStateById)) {
+      sectorTransientStateById[id] = structuredClone(entry);
+    }
+  }
+  for (const mod of listSectorModules()) {
+    if (sectorTransientStateById[mod.id] !== undefined) continue;
+    const transient = mod.serializeTransientState?.(sim);
+    if (isPlainRecord(transient)) {
+      sectorTransientStateById[mod.id] = structuredClone(transient);
+    }
+  }
+  if (Object.keys(sectorTransientStateById).length > 0) {
+    base.sectorTransientStateById = sectorTransientStateById;
+  }
+
+  const resolvedOutpost2Hub =
+    extras?.outpost2Hub ??
+    (sectorTransientStateById.sector2?.outpost2Hub as Outpost2HubStateContract | undefined);
   if (resolvedOutpost2Hub !== undefined) {
     base.outpost2Hub = structuredClone(resolvedOutpost2Hub);
   }
@@ -961,15 +1020,19 @@ export function applySave(
   }
   const simExt = sim as Sim & {
     outpostServices?: OutpostServicesState;
-    act2Hazards?: Act2FoundryHazardState;
   };
   if (save?.outpostServices) {
     const clockSeed = sim.world.get(Clock)?.seed ?? save.seed;
     simExt.outpostServices = parseOutpostServicesState(save.outpostServices, clockSeed);
   }
-  if (save?.outpost2Hub && simExt.act2Hazards) {
-    simExt.act2Hazards.hub = parseOutpost2HubStateOrDefault(save.outpost2Hub);
-    resetAct2HazardExposure(simExt.act2Hazards);
+  for (const mod of listSectorModules()) {
+    if (!mod.restoreTransientState) continue;
+    const rawTransient =
+      save?.sectorTransientStateById?.[mod.id] ??
+      (mod.id === 'sector2' && save?.outpost2Hub ? { outpost2Hub: save.outpost2Hub } : undefined);
+    if (rawTransient !== undefined) {
+      mod.restoreTransientState(sim, rawTransient);
+    }
   }
   return {
     sector1Progress,

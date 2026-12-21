@@ -14,12 +14,12 @@ import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items/types';
 import {
-  AUTOPLAY_QUERY_EVENT,
   AUTOPLAY_STATE_EVENT,
-  AUTOPLAY_TOGGLE_EVENT,
-  type AutoplayTelemetry,
+  type AutoplayTelemetrySnapshot,
+  dispatchAutoplayQuery,
+  dispatchAutoplayToggle,
   formatAutoplayTarget,
-} from './debug/autoplayTab';
+} from './debug/autoplayBridge';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
 import { createDialog } from './dialog';
 import { h, setText } from './dom';
@@ -156,7 +156,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   const liveScene = h('span', { class: 'mono' });
   const liveStats = h('span', { class: 'mono' });
   const liveTrack = h('span', { class: 'mono', text: music.currentTrack() });
-  let autoplayState: AutoplayTelemetry = {
+  let autoplayState: AutoplayTelemetrySnapshot = {
     enabled: false,
     mode: 'EXPLORE',
     targetLabel: 'NONE',
@@ -186,7 +186,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   }
 
   const onAutoplayState = (ev: Event): void => {
-    const detail = (ev as CustomEvent<AutoplayTelemetry>).detail;
+    const detail = (ev as CustomEvent<AutoplayTelemetrySnapshot>).detail;
     if (!detail) return;
     autoplayState = detail;
     syncSandboxAutoplayUi();
@@ -281,7 +281,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     autoplayBtn.setAttribute('aria-pressed', String(autoplayState.enabled));
     autoplayBtn.addEventListener('click', () => {
       const next = !autoplayState.enabled;
-      window.dispatchEvent(new CustomEvent(AUTOPLAY_TOGGLE_EVENT, { detail: { enabled: next } }));
+      dispatchAutoplayToggle(next);
       log(`AUTO-PLAY ${next ? 'ENABLED' : 'DISABLED'}`);
       intents?.uiSound('click');
     });
@@ -294,9 +294,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     });
     sandboxAutoplayReadout = autoplayReadout;
     syncSandboxAutoplayUi();
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(AUTOPLAY_QUERY_EVENT));
-    }
+    dispatchAutoplayQuery();
     wrap.append(vitalGrid, autoplayReadout);
 
     // 4. Special Events, Sequences & Live Zone Deploy

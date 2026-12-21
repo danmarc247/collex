@@ -220,11 +220,10 @@ test('visible Act I HUD text contains zero banned film-set terms', async ({ page
   // Outpost-04 playing HUD
   samples.push(await visibleHudText(page));
 
-  // Inventory GEAR and CHARACTER tabs
+  // Unified Character & Gear sheet ([I]/[C])
   await page.locator('.hotbar .hb-slot', { hasText: 'GEAR' }).click();
   await expect(page.getByTestId('inventory-panel')).toBeVisible();
-  samples.push(await visibleHudText(page));
-  await page.locator('#inv-tabbtn-character').click();
+  await expect(page.getByTestId('unified-character-sheet')).toBeVisible();
   samples.push(await visibleHudText(page));
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('inventory-panel')).toBeHidden();

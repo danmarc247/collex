@@ -65,10 +65,20 @@ const STALL_TICK_LIMIT = 60;
 const BACKTRACK_DURATION_TICKS = 28;
 const COMBAT_ENGAGE_RADIUS = 16;
 const DODGE_THREAT_RADIUS = 2.9;
+const BOSS_TELEGRAPH_DODGE_RADIUS = 5.5;
 const PROJECTILE_DODGE_RADIUS = 2.6;
 const PICKUP_APPROACH_RADIUS = MANUAL_GEAR_PICKUP_RADIUS - 0.35;
 const EXIT_APPROACH_RADIUS = PLAYER.stationRange - 0.75;
 const STIM_HP_RATIO = 0.48;
+const VENT_HAZARD_MARGIN = 0.65;
+const POOL_HAZARD_MARGIN = 0.45;
+
+interface FloorHazardZone {
+  x: number;
+  z: number;
+  radius: number;
+  urgent: boolean;
+}
 
 const tmpWorld = { x: 0, z: 0 };
 
@@ -205,11 +215,125 @@ function reconstructPath(parent: Int32Array, startCell: number, goalCell: number
   return rev;
 }
 
+function collectActiveFloorHazards(sim: Sim): FloorHazardZone[] {
+  const act2 = sim.act2Hazards;
+  if (!act2) return [];
+  const hazards: FloorHazardZone[] = [];
+  for (const vent of act2.vents) {
+    if (vent.phase === 'telegraph' || vent.phase === 'erupting') {
+      hazards.push({
+        x: vent.spec.x,
+        z: vent.spec.z,
+        radius: vent.spec.radius + VENT_HAZARD_MARGIN,
+        urgent: true,
+      });
+    }
+  }
+  const surgeScale = Math.max(1, act2.surge.activeRadiusScale);
+  const highSurge = act2.surge.phase === 'high_surge';
+  for (const pool of act2.pools) {
+    if (
+      pool.damagePerStep > 0 ||
+      pool.thermalPerStep > 0 ||
+      pool.kind === 'molten_sodium' ||
+      pool.kind === 'ferrofluid'
+    ) {
+      const scale = pool.kind === 'ferrofluid' ? surgeScale : 1;
+      hazards.push({
+        x: pool.x,
+        z: pool.z,
+        radius: pool.baseRadius * scale + POOL_HAZARD_MARGIN,
+        urgent: pool.damagePerStep > 0 || (pool.kind === 'ferrofluid' && highSurge),
+      });
+    }
+  }
+  return hazards;
+}
+
+function buildHazardCellSet(nav: NavGrid, hazards: readonly FloorHazardZone[]): Set<number> | null {
+  if (hazards.length === 0) return null;
+  const set = new Set<number>();
+  const { w, h, walk } = nav;
+  for (const hz of hazards) {
+    const center = cellAt(nav, hz.x, hz.z);
+    if (center < 0) continue;
+    const cc = center % w;
+    const cr = (center - cc) / w;
+    const span = Math.ceil(hz.radius * 2) + 2;
+    const r2 = hz.radius * hz.radius;
+    const minC = Math.max(0, cc - span);
+    const maxC = Math.min(w - 1, cc + span);
+    const minR = Math.max(0, cr - span);
+    const maxR = Math.min(h - 1, cr + span);
+    for (let row = minR; row <= maxR; row++) {
+      for (let col = minC; col <= maxC; col++) {
+        const idx = row * w + col;
+        if (walk[idx] !== 1) continue;
+        const pt = hexToWorld(col, row, tmpWorld);
+        const dx = pt.x - hz.x;
+        const dz = pt.z - hz.z;
+        if (dx * dx + dz * dz <= r2) {
+          set.add(idx);
+        }
+      }
+    }
+  }
+  return set.size > 0 ? set : null;
+}
+
+function segmentHitsHazard(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  hazards: readonly FloorHazardZone[],
+): boolean {
+  if (hazards.length === 0) return false;
+  const vx = x1 - x0;
+  const vz = z1 - z0;
+  const lenSq = vx * vx + vz * vz;
+  for (const hz of hazards) {
+    let t = 0;
+    if (lenSq > 1e-6) {
+      t = ((hz.x - x0) * vx + (hz.z - z0) * vz) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+    }
+    const cx = x0 + vx * t;
+    const cz = z0 + vz * t;
+    const dx = hz.x - cx;
+    const dz = hz.z - cz;
+    if (dx * dx + dz * dz <= hz.radius * hz.radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findOverlappingHazard(
+  px: number,
+  pz: number,
+  hazards: readonly FloorHazardZone[],
+): FloorHazardZone | null {
+  let best: FloorHazardZone | null = null;
+  let bestDist = Infinity;
+  for (const hz of hazards) {
+    if (!hz.urgent) continue;
+    const dist = Math.hypot(px - hz.x, pz - hz.z);
+    if (dist <= hz.radius && dist < bestDist - 1e-5) {
+      bestDist = dist;
+      best = hz;
+    }
+  }
+  return best;
+}
+
 function bfsPathInternal(
   nav: NavGrid,
   startCell: number,
   goalCell: number,
-  blacklisted: ReadonlySet<number> | null,
+  avoidA: ReadonlySet<number> | null,
+  avoidB: ReadonlySet<number> | null,
 ): number[] {
   const n = nav.w * nav.h;
   if (startCell < 0 || goalCell < 0 || startCell >= n || goalCell >= n) return [];
@@ -236,7 +360,8 @@ function bfsPathInternal(
       const ni = nz * w + nx;
       if (bfsSeen[ni] === stamp) continue;
       if (walk[ni] !== 1 && ni !== goalCell) continue;
-      if (blacklisted && ni !== goalCell && blacklisted.has(ni)) continue;
+      if (avoidA && ni !== goalCell && avoidA.has(ni)) continue;
+      if (avoidB && ni !== goalCell && avoidB.has(ni)) continue;
       bfsSeen[ni] = stamp;
       bfsParent[ni] = cur;
       bfsQueue[tail++] = ni;
@@ -250,19 +375,26 @@ function findHexPath(
   startCell: number,
   rawGoalCell: number,
   blacklisted: ReadonlySet<number>,
+  hazardCells: ReadonlySet<number> | null,
 ): number[] {
   const goalCell = nearestWalkableCell(nav, rawGoalCell);
   if (goalCell < 0) return [];
-  const path = bfsPathInternal(nav, startCell, goalCell, blacklisted.size > 0 ? blacklisted : null);
-  if (path.length > 0 || blacklisted.size === 0) return path;
-  return bfsPathInternal(nav, startCell, goalCell, null);
+  const bl = blacklisted.size > 0 ? blacklisted : null;
+  if (hazardCells && hazardCells.size > 0) {
+    const safePath = bfsPathInternal(nav, startCell, goalCell, bl, hazardCells);
+    if (safePath.length > 0) return safePath;
+  }
+  const path = bfsPathInternal(nav, startCell, goalCell, bl, null);
+  if (path.length > 0 || !bl) return path;
+  return bfsPathInternal(nav, startCell, goalCell, null, null);
 }
 
-function findNearestFrontier(
+function findNearestFrontierInternal(
   nav: NavGrid,
   startCell: number,
   visitedSet: ReadonlySet<number>,
   blacklisted: ReadonlySet<number>,
+  hazardCells: ReadonlySet<number> | null,
 ): { goalCell: number; path: number[] } | null {
   const n = nav.w * nav.h;
   if (startCell < 0 || startCell >= n) return null;
@@ -276,7 +408,7 @@ function findNearestFrontier(
 
   while (head < tail) {
     const cur = bfsQueue[head++] as number;
-    if (cur !== startCell && !visitedSet.has(cur) && !blacklisted.has(cur)) {
+    if (cur !== startCell && !visitedSet.has(cur) && !blacklisted.has(cur) && !hazardCells?.has(cur)) {
       return { goalCell: cur, path: reconstructPath(bfsParent, startCell, cur) };
     }
     const cx = cur % w;
@@ -289,12 +421,27 @@ function findNearestFrontier(
       if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
       const ni = nz * w + nx;
       if (bfsSeen[ni] === stamp || walk[ni] !== 1 || blacklisted.has(ni)) continue;
+      if (hazardCells?.has(ni)) continue;
       bfsSeen[ni] = stamp;
       bfsParent[ni] = cur;
       bfsQueue[tail++] = ni;
     }
   }
   return null;
+}
+
+function findNearestFrontier(
+  nav: NavGrid,
+  startCell: number,
+  visitedSet: ReadonlySet<number>,
+  blacklisted: ReadonlySet<number>,
+  hazardCells: ReadonlySet<number> | null,
+): { goalCell: number; path: number[] } | null {
+  if (hazardCells && hazardCells.size > 0) {
+    const safe = findNearestFrontierInternal(nav, startCell, visitedSet, blacklisted, hazardCells);
+    if (safe) return safe;
+  }
+  return findNearestFrontierInternal(nav, startCell, visitedSet, blacklisted, null);
 }
 
 function countWalkableNeighbors(nav: NavGrid, cell: number): number {
@@ -313,14 +460,19 @@ function countWalkableNeighbors(nav: NavGrid, cell: number): number {
   return count;
 }
 
-function pickOpenNeighborCell(nav: NavGrid, cell: number, blacklisted: ReadonlySet<number>): number {
+function pickOpenNeighborCell(
+  nav: NavGrid,
+  cell: number,
+  blacklisted: ReadonlySet<number>,
+  hazardCells: ReadonlySet<number> | null,
+): number {
   if (cell < 0) return -1;
   const { w, h, walk } = nav;
   const cx = cell % w;
   const cz = (cell - cx) / w;
   const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
   let bestCell = -1;
-  let bestScore = -1;
+  let bestScore = -1000;
   for (let d = 0; d < 6; d++) {
     const pair = dirs[d] as readonly [number, number];
     const nx = cx + pair[0];
@@ -328,7 +480,8 @@ function pickOpenNeighborCell(nav: NavGrid, cell: number, blacklisted: ReadonlyS
     if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
     const ni = nz * w + nx;
     if (walk[ni] !== 1 || blacklisted.has(ni)) continue;
-    const score = countWalkableNeighbors(nav, ni);
+    const hazardPenalty = hazardCells?.has(ni) ? -100 : 0;
+    const score = countWalkableNeighbors(nav, ni) + hazardPenalty;
     if (score > bestScore) {
       bestScore = score;
       bestCell = ni;
@@ -345,6 +498,8 @@ function steerAlongPath(
   goalZ: number,
   bot: AutoplayBotState,
   goalCell: number,
+  hazards: readonly FloorHazardZone[],
+  hazardCells: ReadonlySet<number> | null,
 ): { moveX: number; moveZ: number } {
   const nav = sim.nav;
   const directDx = goalX - px;
@@ -352,10 +507,11 @@ function steerAlongPath(
   const directDist = Math.hypot(directDx, directDz);
   if (directDist < 1e-4) return { moveX: 0, moveZ: 0 };
 
-  // Fast path: clear line of sight at short-to-medium range with no blacklisted detours.
+  // Fast path: clear line of sight at short-to-medium range with no blacklisted detours or active hazards.
   if (
     directDist <= 10 &&
     bot.blacklistedCells.size === 0 &&
+    !segmentHitsHazard(px, pz, goalX, goalZ, hazards) &&
     lineOfSight(nav, sim.level, px, pz, goalX, goalZ)
   ) {
     return { moveX: directDx / directDist, moveZ: directDz / directDist };
@@ -366,8 +522,14 @@ function steerAlongPath(
     return { moveX: directDx / directDist, moveZ: directDz / directDist };
   }
 
+  // Invalidate cached path if the next waypoint became hazardous.
+  if (hazardCells && bot.cachedPath.length > 0 && hazardCells.has(bot.cachedPath[0] as number)) {
+    bot.cachedPath = [];
+    bot.repathCooldown = 0;
+  }
+
   if (bot.cachedPath.length === 0 || bot.repathCooldown <= 0) {
-    bot.cachedPath = findHexPath(nav, startCell, goalCell, bot.blacklistedCells);
+    bot.cachedPath = findHexPath(nav, startCell, goalCell, bot.blacklistedCells, hazardCells);
     bot.cachedGoalCell = goalCell;
     bot.repathCooldown = 24;
   } else {
@@ -412,6 +574,11 @@ interface EnemyCandidate {
   dist: number;
   awake: boolean;
   windupOrStrike: boolean;
+  isBoss: boolean;
+}
+
+function isBossEntity(sim: Sim, entityId: number, kind: string): boolean {
+  return kind === 'understudy' || Boolean(sim.sector2EntityMeta?.[entityId]?.isBoss);
 }
 
 function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandidate | null {
@@ -435,6 +602,38 @@ function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandidate | nu
         dist,
         awake: E.awake,
         windupOrStrike: E.state === 'windup' || E.state === 'strike',
+        isBoss: isBossEntity(sim, entityId, E.kind),
+      };
+    }
+  }
+  return best;
+}
+
+function findBossTelegraphThreat(sim: Sim, px: number, pz: number): EnemyCandidate | null {
+  let best: EnemyCandidate | null = null;
+  for (const e of sim.world.query(Enemy, Position, Health)) {
+    const E = e.get(Enemy);
+    const p = e.get(Position);
+    const h = e.get(Health);
+    if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') continue;
+    const entityId = e as number;
+    if (!isBossEntity(sim, entityId, E.kind)) continue;
+    if (E.state !== 'windup' && E.state !== 'strike') continue;
+    const dist = Math.hypot(p.x - px, p.z - pz);
+    if (dist > BOSS_TELEGRAPH_DODGE_RADIUS) continue;
+    if (
+      !best ||
+      dist < best.dist - 1e-5 ||
+      (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId)
+    ) {
+      best = {
+        entityId,
+        x: p.x,
+        z: p.z,
+        dist,
+        awake: E.awake,
+        windupOrStrike: true,
+        isBoss: true,
       };
     }
   }
@@ -583,12 +782,73 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
   }
 
   const canDodge = player.dodgeCooldown === 0 && player.energy >= DODGE.cost && player.state !== 'dodge';
+  const floorHazards = collectActiveFloorHazards(sim);
+  const hazardCells = buildHazardCellSet(sim.nav, floorHazards);
+
+  // 0. Reactive evasion for boss telegraphs or active slag/ferrofluid floor hazards overlapping player.
+  const bossTelegraph = findBossTelegraphThreat(sim, px, pz);
+  if (bossTelegraph && canDodge) {
+    botState.mode = 'COMBAT';
+    const dx = px - bossTelegraph.x;
+    const dz = pz - bossTelegraph.z;
+    const len = Math.hypot(dx, dz) || 1;
+    actions.moveX = (-dz / len) * 0.72 + (dx / len) * 0.69;
+    actions.moveZ = (dx / len) * 0.72 + (dz / len) * 0.69;
+    actions.aimX = bossTelegraph.x;
+    actions.aimZ = bossTelegraph.z;
+    actions.dodge = true;
+    botState.target = {
+      x: bossTelegraph.x,
+      z: bossTelegraph.z,
+      label: `BOSS_DODGE#${bossTelegraph.entityId}`,
+      cell: cellAt(sim.nav, bossTelegraph.x, bossTelegraph.z),
+    };
+    return actions;
+  }
+
+  const overlappingHazard = findOverlappingHazard(px, pz, floorHazards);
+  if (overlappingHazard) {
+    const dx = px - overlappingHazard.x;
+    const dz = pz - overlappingHazard.z;
+    const len = Math.hypot(dx, dz);
+    if (len > 1e-4) {
+      actions.moveX = dx / len;
+      actions.moveZ = dz / len;
+    } else {
+      const safeNeighbor = pickOpenNeighborCell(sim.nav, playerCell, botState.blacklistedCells, hazardCells);
+      if (safeNeighbor >= 0) {
+        const sc = safeNeighbor % sim.nav.w;
+        const sr = (safeNeighbor - sc) / sim.nav.w;
+        const pt = hexToWorld(sc, sr, tmpWorld);
+        const sdx = pt.x - px;
+        const sdz = pt.z - pz;
+        const slen = Math.hypot(sdx, sdz) || 1;
+        actions.moveX = sdx / slen;
+        actions.moveZ = sdz / slen;
+      } else {
+        actions.moveX = 1;
+        actions.moveZ = 0;
+      }
+    }
+    actions.aimX = px + actions.moveX * 3;
+    actions.aimZ = pz + actions.moveZ * 3;
+    if (canDodge) {
+      actions.dodge = true;
+    }
+    botState.target = {
+      x: px + actions.moveX * 2,
+      z: pz + actions.moveZ * 2,
+      label: 'HAZARD_EVADE',
+      cell: playerCell,
+    };
+    return actions;
+  }
 
   // 1. BACKTRACK mode: route around walls/obstacles cleanly.
   if (botState.backtrackTicks > 0) {
     botState.mode = 'BACKTRACK';
     botState.backtrackTicks--;
-    const escapeCell = pickOpenNeighborCell(sim.nav, playerCell, botState.blacklistedCells);
+    const escapeCell = pickOpenNeighborCell(sim.nav, playerCell, botState.blacklistedCells, hazardCells);
     if (escapeCell >= 0) {
       const ec = escapeCell % sim.nav.w;
       const er = (escapeCell - ec) / sim.nav.w;
@@ -663,7 +923,17 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
       return actions;
     }
 
-    const steer = steerAlongPath(sim, px, pz, nearestEnemy.x, nearestEnemy.z, botState, enemyCell);
+    const steer = steerAlongPath(
+      sim,
+      px,
+      pz,
+      nearestEnemy.x,
+      nearestEnemy.z,
+      botState,
+      enemyCell,
+      floorHazards,
+      hazardCells,
+    );
     actions.moveX = steer.moveX;
     actions.moveZ = steer.moveZ;
     // Prologue dash beat while advancing toward hostiles.
@@ -688,7 +958,17 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
     if (nearestItemDrop.dist <= PICKUP_APPROACH_RADIUS) {
       actions.commands.push({ type: 'pickup_item', dropEntityId: nearestItemDrop.entityId });
     } else {
-      const steer = steerAlongPath(sim, px, pz, nearestItemDrop.x, nearestItemDrop.z, botState, dropCell);
+      const steer = steerAlongPath(
+        sim,
+        px,
+        pz,
+        nearestItemDrop.x,
+        nearestItemDrop.z,
+        botState,
+        dropCell,
+        floorHazards,
+        hazardCells,
+      );
       actions.moveX = steer.moveX;
       actions.moveZ = steer.moveZ;
     }
@@ -714,7 +994,7 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
         actions.moveZ = (ez - pz) / distToExit;
       }
     } else {
-      const steer = steerAlongPath(sim, px, pz, ex, ez, botState, exitCell);
+      const steer = steerAlongPath(sim, px, pz, ex, ez, botState, exitCell, floorHazards, hazardCells);
       actions.moveX = steer.moveX;
       actions.moveZ = steer.moveZ;
     }
@@ -731,7 +1011,17 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
       label: `SEEK_HOSTILE#${nearestEnemy.entityId}`,
       cell: enemyCell,
     };
-    const steer = steerAlongPath(sim, px, pz, nearestEnemy.x, nearestEnemy.z, botState, enemyCell);
+    const steer = steerAlongPath(
+      sim,
+      px,
+      pz,
+      nearestEnemy.x,
+      nearestEnemy.z,
+      botState,
+      enemyCell,
+      floorHazards,
+      hazardCells,
+    );
     actions.moveX = steer.moveX;
     actions.moveZ = steer.moveZ;
     actions.aimX = nearestEnemy.x;
@@ -744,10 +1034,22 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
 
   // 6. EXPLORE mode: BFS to nearest unvisited walkable frontier cell.
   botState.mode = 'EXPLORE';
-  let frontier = findNearestFrontier(sim.nav, playerCell, botState.visitedCells, botState.blacklistedCells);
+  let frontier = findNearestFrontier(
+    sim.nav,
+    playerCell,
+    botState.visitedCells,
+    botState.blacklistedCells,
+    hazardCells,
+  );
   if (!frontier && botState.blacklistedCells.size > 0) {
     botState.blacklistedCells.clear();
-    frontier = findNearestFrontier(sim.nav, playerCell, botState.visitedCells, botState.blacklistedCells);
+    frontier = findNearestFrontier(
+      sim.nav,
+      playerCell,
+      botState.visitedCells,
+      botState.blacklistedCells,
+      hazardCells,
+    );
   }
   if (frontier) {
     const fc = frontier.goalCell % sim.nav.w;
@@ -757,7 +1059,17 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
     botState.cachedPath = frontier.path;
     botState.cachedGoalCell = frontier.goalCell;
     botState.repathCooldown = 12;
-    const steer = steerAlongPath(sim, px, pz, pt.x, pt.z, botState, frontier.goalCell);
+    const steer = steerAlongPath(
+      sim,
+      px,
+      pz,
+      pt.x,
+      pt.z,
+      botState,
+      frontier.goalCell,
+      floorHazards,
+      hazardCells,
+    );
     actions.moveX = steer.moveX;
     actions.moveZ = steer.moveZ;
     actions.aimX = pt.x;
@@ -770,7 +1082,7 @@ export function stepAutoplayBot(sim: Sim, botState: AutoplayBotState): Actions {
   const ez = sim.level.exit.z;
   const exitCell = cellAt(sim.nav, ex, ez);
   botState.target = { x: ex, z: ez, label: 'EXIT_FALLBACK', cell: exitCell };
-  const steer = steerAlongPath(sim, px, pz, ex, ez, botState, exitCell);
+  const steer = steerAlongPath(sim, px, pz, ex, ez, botState, exitCell, floorHazards, hazardCells);
   actions.moveX = steer.moveX;
   actions.moveZ = steer.moveZ;
   actions.aimX = ex;

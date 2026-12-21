@@ -5,30 +5,16 @@
  * never mutates simulation state directly and turning AUTO-PLAY off returns manual
  * control immediately.
  */
-import type { AutoplayMode } from '../../../sim/ai/autoplayBot';
 import { h, setText } from '../dom';
+import {
+  AUTOPLAY_STATE_EVENT,
+  type AutoplayTelemetrySnapshot,
+  dispatchAutoplayQuery,
+  dispatchAutoplayToggle,
+  formatAutoplayTarget,
+} from './autoplayBridge';
 import type { DebugTabMount } from './types';
 import { chip, section } from './ui';
-
-export const AUTOPLAY_TOGGLE_EVENT = 'collex:autoplay-toggle';
-export const AUTOPLAY_QUERY_EVENT = 'collex:autoplay-query';
-export const AUTOPLAY_STATE_EVENT = 'collex:autoplay-state';
-
-export interface AutoplayTelemetry {
-  enabled: boolean;
-  mode: AutoplayMode;
-  targetLabel: string;
-  targetX: number | null;
-  targetZ: number | null;
-  kills: number;
-  pickups: number;
-  stallTicks: number;
-}
-
-export function formatAutoplayTarget(t: AutoplayTelemetry): string {
-  if (t.targetX === null || t.targetZ === null) return t.targetLabel || 'NONE';
-  return `${t.targetLabel} (${t.targetX.toFixed(1)}, ${t.targetZ.toFixed(1)})`;
-}
 
 export const mountAutoplayTab: DebugTabMount = (ctx) => {
   const badge = chip('MANUAL', 'muted-chip');
@@ -53,7 +39,7 @@ export const mountAutoplayTab: DebugTabMount = (ctx) => {
 
   let enabled = false;
 
-  const apply = (state: AutoplayTelemetry): void => {
+  const apply = (state: AutoplayTelemetrySnapshot): void => {
     enabled = state.enabled;
     setText(badge, enabled ? `AUTO-PLAY // ${state.mode}` : 'MANUAL');
     badge.className = `dbgx-chip ${enabled ? 'live' : 'muted-chip'}`;
@@ -74,20 +60,20 @@ export const mountAutoplayTab: DebugTabMount = (ctx) => {
   };
 
   const onState = (ev: Event): void => {
-    const detail = (ev as CustomEvent<AutoplayTelemetry>).detail;
+    const detail = (ev as CustomEvent<AutoplayTelemetrySnapshot>).detail;
     if (!detail) return;
     apply(detail);
   };
 
   toggleBtn.addEventListener('click', () => {
     const next = !enabled;
-    window.dispatchEvent(new CustomEvent(AUTOPLAY_TOGGLE_EVENT, { detail: { enabled: next } }));
+    dispatchAutoplayToggle(next);
     ctx.log(`AUTO-PLAY ${next ? 'ENABLED' : 'DISABLED'}`);
     ctx.intents?.uiSound('click');
   });
 
   window.addEventListener(AUTOPLAY_STATE_EVENT, onState);
-  window.dispatchEvent(new CustomEvent(AUTOPLAY_QUERY_EVENT));
+  dispatchAutoplayQuery();
 
   const kv = h(
     'div',
