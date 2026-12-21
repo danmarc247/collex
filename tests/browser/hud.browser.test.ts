@@ -306,9 +306,9 @@ describe('HUD', () => {
   test('Hotbar: DODGE is available at exactly the dodge cost and dimmed one below it', () => {
     setup({ flow: 'playing', energy: DODGE.cost });
     const slot = () =>
-      [...host.querySelectorAll<HTMLElement>('.hb-slot')].find((e) => e.textContent?.includes('DODGE'));
-    expect(slot()?.classList.contains('hb-dim')).toBe(false);
+      [...host.querySelectorAll<HTMLElement>('.ad-slot')].find((e) => e.textContent?.includes('DASH'));
+    expect(slot()?.classList.contains('ad-dim')).toBe(false);
     setup({ energy: DODGE.cost - 1 });
-    expect(slot()?.classList.contains('hb-dim')).toBe(true);
+    expect(slot()?.classList.contains('ad-dim')).toBe(true);
   });
 });

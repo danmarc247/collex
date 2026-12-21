@@ -17,10 +17,10 @@ import {
 
 describe('Sector III live adapter integration (hub_gallery, triptych_monolith, polarized_prism)', () => {
   test('hub_gallery initializes safe-zone terminals and portals and steps via sector3Adapter', () => {
-    const sim = createSim(77, 'hub');
-    sim.level = { ...sim.level, theme: 'hub_gallery', seed: 77 };
+    const sim = createSim({ seed: 77, scene: 'hub' });
+    sim.level = { ...sim.level, tilesetId: 'hub_gallery', seed: 77 };
 
-    sector3Adapter.onStep(sim);
+    sector3Adapter.onStep?.(sim);
     const rt = readSector3ZoneRuntime(sim);
     expect(rt?.activeZoneId).toBe('hub_gallery');
     expect(rt?.hubGallery).not.toBeNull();
@@ -37,10 +37,10 @@ describe('Sector III live adapter integration (hub_gallery, triptych_monolith, p
   });
 
   test('triptych_monolith light-wall opens deterministically after ordered 3-monolith alignment', () => {
-    const sim = createSim(91, 'tenement');
-    sim.level = { ...sim.level, theme: 'triptych_monolith', seed: 91 };
+    const sim = createSim({ seed: 91, scene: 'tenement' });
+    sim.level = { ...sim.level, tilesetId: 'triptych_monolith', seed: 91 };
 
-    sector3Adapter.onStep(sim);
+    sector3Adapter.onStep?.(sim);
     const rt = readSector3ZoneRuntime(sim);
     expect(rt?.activeZoneId).toBe('triptych_monolith');
     expect(rt?.triptych).not.toBeNull();
@@ -56,10 +56,10 @@ describe('Sector III live adapter integration (hub_gallery, triptych_monolith, p
   });
 
   test('polarized_prism advances rotating prisms and raycast beams deterministically through sim step', () => {
-    const simA = createSim(108, 'tenement');
-    const simB = createSim(108, 'tenement');
-    simA.level = { ...simA.level, theme: 'polarized_prism', seed: 108 };
-    simB.level = { ...simB.level, theme: 'polarized_prism', seed: 108 };
+    const simA = createSim({ seed: 108, scene: 'tenement' });
+    const simB = createSim({ seed: 108, scene: 'tenement' });
+    simA.level = { ...simA.level, tilesetId: 'polarized_prism', seed: 108 };
+    simB.level = { ...simB.level, tilesetId: 'polarized_prism', seed: 108 };
 
     for (let i = 0; i < 10; i++) {
       step(simA, noActions());

@@ -86,11 +86,11 @@ export function readSector3ZoneRuntime(sim: Sim): Sector3ZoneRuntimeState | unde
 }
 
 function resolveActiveSector3ZoneId(sim: Sim): 'hub_gallery' | Sector3ZoneId | null {
-  const theme = sim.level?.theme;
-  if (theme === 'bloom_gallery' || theme === 'triptych_monolith' || theme === 'polarized_prism') {
-    return theme;
+  const tilesetId = sim.level?.tilesetId;
+  if (tilesetId === 'bloom_gallery' || tilesetId === 'triptych_monolith' || tilesetId === 'polarized_prism') {
+    return tilesetId;
   }
-  if (theme === 'hub_gallery') {
+  if (tilesetId === 'hub_gallery') {
     return 'hub_gallery';
   }
   return null;
