@@ -47,6 +47,14 @@ export const BLEND = {
   wake: 0.25,
 } as const;
 
+/** Locomotion speeds of a figure: clip ground speeds and the time-scale range. */
+export interface LocoTable {
+  readonly walkRunSplit: number;
+  readonly clipSpeed: Readonly<Record<string, number>>;
+  readonly minScale: number;
+  readonly maxScale: number;
+}
+
 export const LOCO = {
   /** Below this speed (m/s) the walk cycle plays, above it the run cycle. */
   walkRunSplit: 2.5,

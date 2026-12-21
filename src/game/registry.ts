@@ -49,6 +49,7 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
         await kept.ready;
       }
       const view = kept;
+      await view.prepare(sim);
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
     });
   }

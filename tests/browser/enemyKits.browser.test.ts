@@ -1,0 +1,272 @@
+/** The named enemies of Sectors II to V wear their own kit in the running view (Collex-i2w9). */
+import { createWorld, type Entity } from 'koota';
+import * as THREE from 'three/webgpu';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { QUALITY } from '../../src/engine/quality';
+import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
+import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
+import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import type { EnemyKind } from '../../src/shared/worldVocab';
+import type { Sim } from '../../src/sim/sim';
+import {
+  Corpse,
+  Enemy,
+  Facing,
+  Health,
+  IsPlayer,
+  Player,
+  Position,
+  PrevPosition,
+  Run,
+  Velocity,
+} from '../../src/sim/traits';
+import { ENEMY } from '../../src/sim/tuning';
+
+let renderer: THREE.WebGPURenderer;
+let ctx: ViewContext;
+let tick = 0;
+const frame = (steps = 1): FrameInfo => {
+  tick += steps;
+  return { tick, alpha: 1, time: tick / 60, dt: steps / 60, focus: { x: 0, z: 0 }, azimuth: 0 };
+};
+
+beforeAll(async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 180;
+  document.body.appendChild(canvas);
+  renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 100);
+  camera.position.set(0, 14, 10);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  ctx = { renderer, scene, camera, quality: QUALITY.low, testMode: true, reducedMotion: false };
+});
+afterAll(() => renderer.dispose());
+
+interface Stage {
+  view: ActorsView;
+  sim: Sim;
+  spawn(kind: EnemyKind, x: number, z: number, elite?: boolean): Entity;
+  /** Moves the same view to another zone, as the game does. */
+  enter(zone: TilesetId): Promise<void>;
+  /** Ids of the kits drawn in the last frame. */
+  drawn(): string[];
+  mesh(part: string): THREE.InstancedMesh;
+}
+
+async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise<void> {
+  const world = createWorld();
+  world.add(Run);
+  const levelOf = (tilesetId: TilesetId) =>
+    ({
+      v: 1,
+      theme: 'foundry',
+      seed: 7,
+      depth: 0,
+      w: 32,
+      h: 32,
+      tilesetId,
+      tiles: [],
+      surface: [],
+      rooms: [],
+      links: [],
+      props: [],
+      lights: [],
+      spawns: [],
+      stations: [],
+      start: { x: 0, z: 0 },
+      exit: { x: 0, z: 0 },
+    }) as unknown as Sim['level'];
+  const sim = {
+    world,
+    level: levelOf(zone),
+    nav: { w: 0, h: 0, walk: new Uint8Array(0), dist: new Uint16Array(0), target: -1 },
+    events: [],
+  } as unknown as Sim;
+  world.spawn(
+    IsPlayer,
+    Position({ x: 0, z: 0 }),
+    PrevPosition({ x: 0, z: 0 }),
+    Facing,
+    Velocity,
+    Player({ state: 'idle', weaponClass: 'halberd' }),
+    Health,
+  );
+  const view = createActorsView(ctx, sim);
+  await view.prepare(sim);
+  const batches = () => {
+    const found: THREE.InstancedMesh[] = [];
+    view.group.traverse((o) => {
+      if (o.name.startsWith('figures_kit:')) found.push(o as THREE.InstancedMesh);
+    });
+    return found;
+  };
+  try {
+    await run({
+      view,
+      sim,
+      spawn: (kind, x, z, elite = false) =>
+        world.spawn(
+          Enemy({ kind, state: 'chase', awake: true, speed: 2, elite }),
+          Position({ x, z }),
+          PrevPosition({ x, z }),
+          Facing({ angle: Math.PI, prev: Math.PI }),
+          Velocity,
+          Health,
+        ),
+      async enter(next) {
+        (sim as { level: Sim['level'] }).level = levelOf(next);
+        await view.prepare(sim);
+      },
+      drawn: () => [
+        ...new Set(
+          batches()
+            .filter((m) => m.count > 0)
+            .map((m) => m.name.split(':')[1] as string),
+        ),
+      ],
+      mesh: (part) => batches().find((m) => m.name.startsWith(`figures_kit:${part}`)) as THREE.InstancedMesh,
+    });
+  } finally {
+    view.dispose();
+    world.destroy();
+  }
+}
+
+const zonesOf = (sector: number) => SECTORS.find((s) => s.sector === sector)?.zones ?? [];
+
+describe.each([2, 3, 4, 5] as const)('Sector %i', (sector) => {
+  test.each(Object.entries(SECTOR_KITS[sector]))('a %s is a %s, in every zone', async (kind, id) => {
+    const [first, ...others] = zonesOf(sector) as TilesetId[];
+    await stage(first as TilesetId, async (s) => {
+      s.spawn(kind as EnemyKind, 0, 2);
+      s.view.update(s.sim, [], frame());
+      expect(s.drawn()).toEqual([id]);
+      for (const zone of others) {
+        await s.enter(zone);
+        s.view.update(s.sim, [], frame());
+        expect(s.drawn(), zone).toEqual([id]);
+      }
+    });
+  });
+});
+
+test('all 15 kits have an enemy that wears them', () => {
+  const files = Object.keys(import.meta.glob('../../public/assets/enemies/parts/*.glb', { query: '?url' }));
+  const ids = files.map((f) => f.replace(/^.*\/|\.glb$/g, '')).sort();
+  expect(ids).toHaveLength(15);
+  expect([...new Set(Object.values(SECTOR_KITS).flatMap((k) => Object.values(k)))].sort()).toEqual(ids);
+});
+
+test('in Sector II the simulation names the enemy: a large Proxy Frame is a brute', async () => {
+  await stage('sodium_lightbox', async (s) => {
+    const e = s.spawn('standin', 0, 2, true) as unknown as number;
+    s.sim.sector2EntityMeta = { [e]: { archetypeId: 'slag_brute' } } as never;
+    s.view.update(s.sim, [], frame());
+    expect(s.drawn()).toEqual(['slag_brute']);
+  });
+});
+
+test('a kit loads with its zone only, and leaves with it', async () => {
+  const seen: string[] = [];
+  const real = window.fetch;
+  const spy = vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+    seen.push(String(input instanceof Request ? input.url : input));
+    return real(input, init);
+  });
+  try {
+    await stage('projection_sanctuary', async (s) => {
+      const kits = () => seen.filter((u) => u.includes('/enemies/parts/'));
+      await s.enter('corroded_noir');
+      await s.enter('hub_foundry');
+      expect(kits()).toEqual([]);
+      await s.enter('white_void');
+      expect(kits()).toHaveLength(4);
+      expect(s.mesh('vellum_phantom')).toBeTruthy();
+      await s.enter('hub_bleach');
+      expect(s.mesh('')).toBeUndefined();
+    });
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('a kit that does not load is reported and its enemies keep the plain chassis', async () => {
+  const real = window.fetch;
+  const spy = vi
+    .spyOn(window, 'fetch')
+    .mockImplementation((input, init) =>
+      String(input instanceof Request ? input.url : input).includes('/enemies/parts/')
+        ? Promise.resolve(new Response(null, { status: 404 }))
+        : real(input, init),
+    );
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await stage('white_void', async (s) => {
+      s.spawn('runner', 1, 2);
+      s.spawn('drone', -1, 2);
+      s.view.update(s.sim, [], frame());
+      expect(s.drawn()).toEqual([]);
+      const count = (name: string) => (s.view.group.getObjectByName(name) as THREE.InstancedMesh).count;
+      expect(count('figures_torso')).toBe(1);
+      expect(count('figures_weapon_enemy:runner')).toBe(1);
+      expect(count('drones')).toBe(1);
+      expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(4);
+    });
+  } finally {
+    spy.mockRestore();
+    error.mockRestore();
+  }
+});
+
+describe.each([
+  ['drone', 'synaptic_cortex', 'synaptic_weaver:2'],
+  ['heretic', 'astrolabe_abyss', 'astrolabe_arbiter:0'],
+] as const)('a flying %s', (kind, zone, part) => {
+  test('moves its parts with the time, holds still while frozen and falls when dead', async () => {
+    await stage(zone, async (s) => {
+      const e = s.spawn(kind, 0, 2);
+      const pose = () => {
+        s.view.update(s.sim, [], frame(6));
+        return [...(s.mesh(part).instanceMatrix.array.slice(0, 16) as Float32Array)];
+      };
+      const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] as number))));
+      const start = pose();
+      expect(far(pose(), start)).toBeGreaterThan(1e-3);
+      e.set(Enemy, { state: 'frozen', speed: 0 });
+      for (let i = 0; i < 6; i++) pose(); // the last blend of the figure ends
+      expect(far(pose(), pose())).toBeLessThan(1e-5);
+      const flying = pose()[13] as number;
+      e.remove(Enemy);
+      e.add(Corpse({ kind, steps: ENEMY.corpseSteps }));
+      for (let i = 0; i < 6; i++) pose();
+      expect(pose()[13] as number).toBeLessThan(flying - 0.2);
+      expect(s.drawn()).toHaveLength(1);
+    });
+  });
+});
+
+test('50 enemies of a zone with kits: every one is drawn and no figure is built during play', async () => {
+  await stage('sodium_lightbox', async (s) => {
+    s.view.update(s.sim, [], frame());
+    const built = s.view.debug().rigsCreated;
+    const kinds = ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const;
+    for (let i = 0; i < 50; i++)
+      s.spawn(kinds[i % 5] as EnemyKind, (i % 10) - 5, 1 + Math.floor(i / 10), i % 9 === 0);
+    s.view.update(s.sim, [], frame());
+    expect(s.view.debug().rigsCreated).toBe(built);
+    expect(s.drawn().sort()).toEqual([
+      'ferrofluid_hound',
+      'foundry_smelter',
+      'slag_brute',
+      'sodium_arc_drone',
+    ]);
+    expect(s.mesh('ferrofluid_hound:0').count).toBe(10);
+    expect(s.mesh('foundry_smelter:0').count).toBe(20);
+    expect(s.mesh('sodium_arc_drone:0').count).toBe(10);
+  });
+});

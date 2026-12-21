@@ -1,0 +1,76 @@
+/** Reads kit files: scripts/forge-enemy-kits.mjs describes the format. */
+
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three/webgpu';
+import { type EnemyAnimStyle, HOUND_STYLE } from '../anim-table';
+import type { Finish } from '../enemyMesh';
+import type { KitPart, Motion } from './motion';
+
+export interface Kit {
+  readonly id: string;
+  readonly flies: boolean;
+  readonly parts: readonly KitPart[];
+  readonly geometries: readonly THREE.BufferGeometry[];
+  /** Height of the middle and of the lowest point of an enemy that flies. */
+  readonly middle: number;
+  readonly lowest: number;
+  /** Clip file of an enemy that does not walk on two legs. */
+  readonly clips: string | null;
+  readonly style: EnemyAnimStyle | null;
+}
+
+/** Bone names without dots, as the loader delivers them. */
+export const plain = (bone: string) => bone.toLowerCase().replaceAll('.', '');
+let loader: GLTFLoader | null = null;
+const urlOf = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
+/** Loads a file below `public/assets/`. */
+export const load = (file: string) => {
+  loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return loader.loadAsync(urlOf(file));
+};
+
+/** Reads one kit. Throws when the file is missing or empty. */
+export async function readKit(id: string): Promise<Kit> {
+  const { scene } = await load(`enemies/parts/${id}.glb`);
+  const info = scene.userData as {
+    skeleton: string | null;
+    clips: string | null;
+    colors: Record<Finish, string>;
+  };
+  const geometries: THREE.BufferGeometry[] = [];
+  const parts: KitPart[] = [];
+  const box = new THREE.Box3();
+  const one = new THREE.Box3();
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const extra = mesh.userData as { bone: string; finish: Finish; local: number[]; motion?: Motion };
+    let index = geometries.indexOf(mesh.geometry);
+    if (index < 0) index = geometries.push(mesh.geometry) - 1;
+    for (const m of [mesh.material].flat()) m.dispose();
+    const local = new THREE.Matrix4().fromArray(extra.local);
+    parts.push({
+      key: `kit:${id}:${index}:${extra.finish}`,
+      bone: plain(extra.bone),
+      local,
+      color: new THREE.Color(info.colors[extra.finish]),
+      motion: extra.motion
+        ? { ...extra.motion, axis: new THREE.Vector3(...extra.motion.axis).normalize() }
+        : null,
+    });
+    mesh.geometry.computeBoundingBox();
+    box.union(one.copy(mesh.geometry.boundingBox as THREE.Box3).applyMatrix4(local));
+  });
+  if (parts.length === 0) throw new Error('no parts in the file');
+  return {
+    id,
+    flies: info.skeleton === null,
+    parts,
+    geometries,
+    middle: (box.min.y + box.max.y) / 2,
+    lowest: box.min.y,
+    clips: info.clips,
+    style: info.clips ? HOUND_STYLE : null,
+  };
+}
