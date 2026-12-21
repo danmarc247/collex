@@ -33,9 +33,6 @@ import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState }
 
 /** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
 const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [
-  ['Collex-tcmc', 'restarts without playing keep the progress of every Sector', [0, 1, 2, 3, 4]],
-  ['Collex-tcmc', 'level, XP, gear, Scrip and outpost survive a Zone, and a restart after it', [1, 2]],
-  ['Collex-tcmc', 'state survives the way to the next outpost, a restart there, and the way back', [0, 1]],
   ['Collex-1s5i.7', 'a game closed on floor 2 starts that floor again', [0, 1, 2]],
   ['Collex-z7e0', 'plays from the gate through every floor', [1]],
   ['Collex-ioes', 'a Zone starts only from the gate of its own outpost', [1]],
@@ -261,10 +258,12 @@ describe.each(ROUTE)('$name', (stop) => {
   });
 
   check('restarts without playing keep the progress of every Sector', stop, () => {
-    const sim = load(saveAt(stop.depth, { cleared: 2, signed: false }));
+    const story = { unlockedLoreIds: ['lore_a'], seenBeatIds: ['beat_a'] };
+    const sim = load({ ...saveAt(stop.depth, { cleared: 2, signed: false }), ...story });
     const before = clearedZones(sim);
     expect(before).toHaveLength(stop.depth * 3 + 2);
     const again = reload(reload(sim));
+    expect(toSave(again)).toMatchObject(story);
     expect(clearedZones(again)).toEqual(before);
     expect(owned(again)).toEqual(owned(sim));
     expect(at(again)).toEqual(here);
