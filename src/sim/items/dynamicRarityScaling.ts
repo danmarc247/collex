@@ -34,10 +34,10 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     designation: 'Field-Modified',
     unlockLevel: 3,
     peakLevel: 22,
-    startShare: 0.04,
-    capShare: 0.3,
+    startShare: 0.012,
+    capShare: 0.34,
     statMultiplier: 1.18,
-    logCurvature: 0.35,
+    logCurvature: 0.01,
   },
   3: {
     tier: 3,

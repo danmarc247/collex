@@ -166,9 +166,9 @@ describe('Common-only opening', () => {
 describe('Slow rise after an unlock', () => {
   test('First Uncommon items are rare', () => {
     for (const [source, share] of [
-      ['mob', 0.04],
-      ['elite', 0.064],
-      ['boss', 0.112],
+      ['mob', 0.012],
+      ['elite', 0.0192],
+      ['boss', 0.0336],
     ] as const) {
       const shares = computeDynamicRarityDistribution({ characterLevel: 3, source });
       expect(shares[2]).toBeCloseTo(share, 9);

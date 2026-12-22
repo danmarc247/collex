@@ -41,7 +41,7 @@ import {
   registerAilmentCombatHooks,
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
-import { applyAilmentBuildup } from './ailments';
+import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -65,6 +65,7 @@ import { opensCore, splatScale } from './finaleHold';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
+import { leechLife, siphonLife } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import {
   damageProvingTarget,
@@ -73,7 +74,7 @@ import {
   type ProvingTarget,
 } from './provingBay';
 import { killXp, onKill } from './rating';
-import { applySurvivalIncomingDamage, getPassiveSkillsState, onSurvivalCritOrKill } from './survivalPassives';
+import { applySurvivalIncomingDamage, getPassiveSkillsState } from './survivalPassives';
 
 export interface EnemyLiveState {
   readonly spawnLevel: number;
@@ -663,30 +664,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       z: pos.z,
     });
   }
-  if (o.leech && sim.player) {
-    const leech = sim.p.stats.leechPct ?? 0;
-    if (leech > 0) {
-      const ph = must(sim.player.get(Health));
-      if (ph.hp > 0)
-        sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (amount * leech) / 100), max: ph.max });
-    }
-  }
-  if (crit && !o.forceCrit && !o.delayed && !o.secondary && sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'crit',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  if (o.leech) leechLife(sim, amount);
+  if (crit && !o.forceCrit && !o.delayed && !o.secondary) siphonLife(sim, 'crit');
   if (!E.awake) wakePack(sim, E.pack);
 
   // Arc Technician mid/endgame: Conductive Relay arc chain + Harmonic Overload stack detonation.
@@ -993,31 +972,8 @@ export function hitProvingTarget(
   );
 
   const dealt = res.effectiveDamage;
-  if (o.leech && sim.player && dealt > 0) {
-    const leech = sim.p.stats.leechPct ?? 0;
-    if (leech > 0) {
-      const ph = must(sim.player.get(Health));
-      if (ph.hp > 0) {
-        sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (dealt * leech) / 100), max: ph.max });
-      }
-    }
-  }
-  if (crit && !o.forceCrit && !o.delayed && sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'crit',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  if (o.leech) leechLife(sim, dealt);
+  if (crit && !o.forceCrit && !o.delayed) siphonLife(sim, 'crit');
   return res;
 }
 
@@ -1150,22 +1106,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
   }
   sim.p.energyGain += PLAYER.energyPerKill;
-  if (sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'kill',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  siphonLife(sim, 'kill');
   // Becomes a corpse: same entity id, so the view can play the death on the same mesh.
   e.remove(Enemy, Health, Body, Velocity);
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
@@ -1244,7 +1185,7 @@ export function hurtPlayer(
   const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
   const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
-    rawDamage: raw,
+    rawDamage: raw * ailmentIncomingDamageMult(sim),
     hp: h.hp,
     maxHp: h.max,
     baseArmor: armor,
