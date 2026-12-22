@@ -84,7 +84,8 @@ export function createPresent(deps: {
 
   const updateCursor = (playing: boolean, time: number): void => {
     const shown = playing && !hud.capturesInput() && !testMode;
-    const { mode, x, z } = playerInput.cursor;
+    const { mode, x, z, talk } = playerInput.cursor;
+    renderer.domElement.classList.toggle('talk-cursor', shown && !terminal.captured && talk);
     deps.cursor.update(shown ? mode : 'hidden', x, z, time, shown ? playerInput.actions.moveTo : null);
   };
 

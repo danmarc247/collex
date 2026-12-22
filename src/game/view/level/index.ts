@@ -1,7 +1,5 @@
 /**
- * Level view: draws the static world of a level and everything that hangs in its air.
- *
- * Built from `sim.level` once per level (the game rebuilds it on the `level` event):
+ * Level view built from `sim.level` on each `level` event:
  *  - floor (one mesh per surface kind, wet layer, paint layer)       floor/
  *  - walls (merged, line-of-sight dither fade)                        walls/
  *  - props (one InstancedMesh per kind) and station landmarks         props/, stations/, kit/
@@ -598,6 +596,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
           propRevealControllers[i]?.setReveal(propReveal, instant);
         }
       }
+      ctx.hubOperators = stations?.operatorAnchors;
+      if (!outpostHub) ctx.hubCrew = undefined;
       stations?.update(frame.time);
       outpostHub?.update(s, frame);
       if (foundryHub) {
