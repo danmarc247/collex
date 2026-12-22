@@ -17,6 +17,7 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | First Uncommon items are rare | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | Shares never fall with level | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | Slow rise from zone to zone | `tests/unit/sim/rarityByZone.test.ts` | Collex-sejq | Passes |
+| Slow rise through Sectors 4 and 5 | `tests/unit/sim/rarityByLateZone.test.ts` | Collex-sejq | Passes |
 | Better Common item shows no green | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
 | Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Passes |
 | Pity counter resets on chase tier drop and replays identically per seed | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Passes |

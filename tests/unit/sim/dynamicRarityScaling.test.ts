@@ -128,11 +128,12 @@ describe('computeDynamicRarityDistribution', () => {
     expect(lv30[3]).toBeCloseTo(0.11, 9);
   });
 
-  test('each non-Common tier grows monotonically from unlockLevel to peakLevel and plateaus at capShare', () => {
+  test('each non-Common tier grows from unlockLevel to its last level and stays there', () => {
     for (const tier of [2, 3, 4, 5, 6] as const) {
       const meta = DYNAMIC_RARITY_TIERS[tier];
       let prev = -1;
-      for (let level = meta.unlockLevel; level <= meta.peakLevel; level++) {
+      const last = meta.late ?? { level: meta.peakLevel, share: meta.capShare };
+      for (let level = meta.unlockLevel; level <= last.level; level++) {
         const dist = computeDynamicRarityDistribution({ characterLevel: level, source: 'mob' });
         expect(dist[tier]).toBeGreaterThan(prev);
         prev = dist[tier];
@@ -141,10 +142,10 @@ describe('computeDynamicRarityDistribution', () => {
       expect(atPeak[tier]).toBeCloseTo(meta.capShare, 9);
 
       const pastPeak = computeDynamicRarityDistribution({
-        characterLevel: meta.peakLevel + 5,
+        characterLevel: last.level + 5,
         source: 'mob',
       });
-      expect(pastPeak[tier]).toBeCloseTo(meta.capShare, 9);
+      expect(pastPeak[tier]).toBeCloseTo(last.share, 9);
     }
   });
 
