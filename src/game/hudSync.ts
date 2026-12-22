@@ -88,6 +88,7 @@ import {
   toSeenBeatList,
 } from './contracts/outpostSnapshots';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
+import { bossDisplayName } from './hud/bossName';
 import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from './hud/floats';
 import type { OutpostPanelKind } from './hud/index';
 import {
@@ -158,20 +159,6 @@ const EXIT_LOCKED_PROMPT: { station: StationKind; text: string } = {
   station: 'exit',
   text: 'Exit sealed. The scene is not finished.',
 };
-
-const SECTOR2_BOSS_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  cobalt_leviathan: 'COBALT LEVIATHAN',
-  monolith_arbiter: 'MONOLITH ARBITER',
-  copper_oxide_king: 'COPPER-OXIDE PRIME',
-  copper_oxide_prime: 'COPPER-OXIDE PRIME',
-  amber_hydra: 'AMBER MANIFOLD',
-  amber_manifold: 'AMBER MANIFOLD',
-});
-
-function resolveBossDisplayName(archetypeId: string | undefined, fallback: string): string {
-  if (!archetypeId || archetypeId === 'understudy') return fallback;
-  return SECTOR2_BOSS_NAMES[archetypeId] ?? fallback;
-}
 
 interface LiveFloat extends FloatText {
   wx: number;
@@ -931,7 +918,7 @@ export function createHudSync(
               E.elite,
               boss,
               boss
-                ? resolveBossDisplayName(live?.archetypeId, 'THE UNDERSTUDY')
+                ? bossDisplayName(live?.archetypeId, sim.level.tilesetId, 'THE UNDERSTUDY')
                 : E.elite
                   ? `ELITE ${baseLabel}`
                   : baseLabel,
@@ -1183,7 +1170,7 @@ export function createHudSync(
             activeBossArchetypeId && activeBossArchetypeId !== 'understudy'
               ? activeBossArchetypeId
               : SECTOR1_BOSS_ID;
-          const bossName = resolveBossDisplayName(activeBossArchetypeId, SECTOR1_BOSS_NAME);
+          const bossName = bossDisplayName(activeBossArchetypeId, sim.level.tilesetId, SECTOR1_BOSS_NAME);
           cachedBoss = {
             id: bossId as typeof SECTOR1_BOSS_ID,
             name: bossName as typeof SECTOR1_BOSS_NAME,

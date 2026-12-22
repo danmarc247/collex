@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -25,6 +23,7 @@ import {
   type WeaponClass,
 } from '../../../src/sim/items/types';
 import type { AilmentsSnapshot } from '../../../src/sim/systems/ailments';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 function makeItem(id: number, over: Partial<Item> = {}): Item {
   return {
@@ -397,8 +396,7 @@ describe('createRigViewport', () => {
   });
 
   test('enforces three/webgpu-only import hygiene', () => {
-    const filePath = resolve(import.meta.dirname, '../../../src/game/hud/character/rigViewport.ts');
-    const raw = readFileSync(filePath, 'utf8');
+    const raw = readModuleSource('src/game/hud/character/rigViewport.ts');
     const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
     expect(source).toMatch(/from\s+['"]three\/webgpu['"]/);

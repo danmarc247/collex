@@ -6,8 +6,8 @@
  *
  *   npm run size:check                  fail on new large files, on growth and on outdated limits
  *   npm run size:check -- --write       lower limits to the current size; never raises or adds one
- *   npm run size:check -- --rebaseline  store all limits anew; only for the lead, right after merging
- *                                       branches that are older than the check
+ *   npm run size:check -- --rebaseline  store all limits anew; only right after merging a branch that
+ *                                       started before the check came to main (c4dfddc)
  *
  * Reasons for this design: `design.md` section 6 of the change
  * `long-term-architecture-modularity-and-dereferencing`.
@@ -20,6 +20,8 @@ export const MAX_LINES = 500;
 /** A stored limit has to be lowered once the file is this many lines below it. */
 export const LIMIT_SLACK = 50;
 export const LIMITS_FILE = 'engineering/file-size-limits.json';
+/** The commit on main that brought the check; only branches from before it may store new limits. */
+const CHECK_SINCE = 'c4dfddc';
 const SOURCE_FILE = /\.(ts|tsx|css)$/;
 
 /** Path relative to the repository root, with its number of lines. */
@@ -102,6 +104,11 @@ function printReport(report: SizeReport, checked: number, stored: number): void 
   }
   for (const { file, lines, limit } of report.grown) {
     console.error(`${file}: ${lines} lines, its limit is ${limit}. Put the new code into its own module.`);
+  }
+  if (report.tooLarge.length + report.grown.length > 0) {
+    console.error(
+      `Do not raise the limit. Only after merging a branch that started before ${CHECK_SINCE}: npm run size:check -- --rebaseline`,
+    );
   }
   for (const { file, lines, limit } of report.outdated) {
     console.error(
