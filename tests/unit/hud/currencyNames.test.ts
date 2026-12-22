@@ -5,7 +5,6 @@ import { STR } from '../../../src/game/hud/strings';
 import { floatText } from '../../../src/game/view/actors/strings';
 import { OUTPOST_RECIPE_CATALOG } from '../../../src/sim/economy/outpostServices';
 import { CURRENCY_NAMES } from '../../../src/sim/items/currencyNames';
-import { ACTIVE_SKILL_CATALOG } from '../../../src/sim/systems/skillCatalog';
 
 /* Collex-j3md: a currency has one name, and every panel, pickup line and text takes it from one table. */
 
@@ -35,11 +34,8 @@ describe('currency names', () => {
     expect(floatText.pickup('stim', 1, null)).toBe('+1 stim');
   });
 
-  test('skill and recipe texts hold no old name', () => {
-    const texts = [
-      ...Object.values(ACTIVE_SKILL_CATALOG).flatMap((s) => [s.description, JSON.stringify(s)]),
-      ...Object.values(OUTPOST_RECIPE_CATALOG).flatMap((r) => [r.label, r.description]),
-    ];
+  test('recipe texts hold no old name', () => {
+    const texts = [...Object.values(OUTPOST_RECIPE_CATALOG).flatMap((r) => [r.label, r.description])];
     // Quoted keys such as "redactions": are field names, not text.
     const shown = texts.map((t) => t.replace(/"\w+":/g, ''));
     expect(shown.filter((t) => OLD_NAMES.test(t))).toEqual([]);

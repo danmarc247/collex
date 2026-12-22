@@ -5,12 +5,12 @@ This document outlines the verification plan for the **hub-act1-skill-and-passiv
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Player steps onto thermal coil pad | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — accumulates Burn on thermal_coil pad with TSL glow and enforces non-lethal HP >= 1 floor |
-| Player steps onto coolant leak pad | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — accumulates Poison on coolant_leak pad with active visual indicators and HP >= 1 floor |
-| Player steps onto arc plate pad | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — accumulates Shock on arc_plate pad with electric arc indicators and safe energy pulse drain |
-| Dodge extinguishes burn status | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — immediately extinguishes Burn on dodge and cleanses Poison on stim usage |
-| Stim cleanses poison status | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — immediately extinguishes Burn on dodge and cleanses Poison on stim usage |
-| Trigger simulate critical hit switch | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 781e7313 — triggers Simulate Critical Hit switch for all survival passives without permanent HP loss |
-| Player steps on energy and cooldown reset pad | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — resets all active skill 1-2-3-4 cooldowns, charges, and full energy on the reset pad |
+| Player steps onto thermal coil pad | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Player steps onto coolant leak pad | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Player steps onto arc plate pad | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Dodge extinguishes burn status | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Stim cleanses poison status | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Trigger simulate critical hit switch | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Player steps on energy and cooldown reset pad | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
 | Rendering calibration rig in WebGL fallback mode | Planned check in `tests/unit/sim/provingBay.test.ts` | N/A | Playwright boot snapshot passed |
-| Stepping simulation with hub calibration bay active | `tests/unit/sim/hubCalibrationBay.test.ts` | N/A | Vitest passed 2026-12-22 at 80c6db36 — is 100% deterministic across 60+ fixed steps with identical inputs and emits frozen snapshots |
+| Stepping simulation with hub calibration bay active | No live check yet. Former check `hubCalibrationBay.test.ts` is in `trash/` | N/A | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |

@@ -1,10 +1,12 @@
 # Trash
 
-Files nothing in the game, tests, build or docs uses. Each keeps its original path below this folder, so it can be put
+Files the game and its build do not use. Each keeps its original path below this folder, so it can be put
 back. Nothing here ships: the build only copies `public/`.
 
 - `public/assets/textures/`: 17 texture sets (51 files) that only the debug asset gallery listed.
 - `public/assets/props/`: 5 props no tileset has placed since `47e85f1d`.
+- `src/` and `tests/`: code only tests loaded, never the game, with those tests. Where a test also covered live code,
+  the live part stays in `tests/` and the full original is here. Specs that relied on them are marked pending.
 - `scripts/`: one-off searches and checks from the asset batches B4, B6 and B8. They expect to run from `scripts/`.
 
 Licence and source lines are in `trash/SOURCES.md`.

@@ -1,7 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { initialHudState } from '../../../src/game/hud';
-import { createHotbar } from '../../../src/game/hud/hotbar';
 import type { HudIntents, HudState, PrologueBannerState } from '../../../src/game/hud/state';
 import {
   createPrologueMarkers,
@@ -105,13 +104,13 @@ class StubElement {
   }
 }
 
-function installStubDom(): void {
+function _installStubDom(): void {
   vi.stubGlobal('document', {
     createElement: (tag: string) => new StubElement(tag),
   });
 }
 
-function makeIntents(): HudIntents {
+function _makeIntents(): HudIntents {
   return {
     command: vi.fn(),
     flow: vi.fn(),
@@ -122,7 +121,7 @@ function makeIntents(): HudIntents {
   };
 }
 
-function makeState(prologue: PrologueBannerState | null | undefined): HudState {
+function _makeState(prologue: PrologueBannerState | null | undefined): HudState {
   return {
     ...initialHudState(),
     flow: 'playing',
@@ -130,7 +129,7 @@ function makeState(prologue: PrologueBannerState | null | undefined): HudState {
   };
 }
 
-function getGearSlot(hotbarEl: HTMLElement): StubElement {
+function _getGearSlot(hotbarEl: HTMLElement): StubElement {
   const el = hotbarEl as unknown as StubElement;
   const slot = el.children.find((child) => child.textContent.includes('GEAR'));
   if (!slot) throw new Error('GEAR hotbar slot not found');
@@ -140,126 +139,6 @@ function getGearSlot(hotbarEl: HTMLElement): StubElement {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-describe('hotbar GEAR [I] prologue tutorial pulse', () => {
-  test('sets data-tutorial-pulse and cyan highlight ONLY when pickup_and_equip && sampleItemPickedUp && !sampleItemEquipped', () => {
-    installStubDom();
-    const hotbar = createHotbar(makeIntents());
-    const gear = getGearSlot(hotbar.el);
-    const allSlots = (hotbar.el as unknown as StubElement).children;
-
-    // 1. No prologue -> no pulse
-    hotbar.update(makeState(null));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-    expect(gear.style.getPropertyValue('border-color')).toBe('');
-    expect(gear.style.getPropertyValue('box-shadow')).toBe('');
-
-    // 2. Earlier steps (move / dash / combat) -> no pulse
-    hotbar.update(
-      makeState({
-        active: true,
-        step: 'combat',
-        hostilesDefeated: 2,
-        sampleItemSpawned: false,
-        sampleItemPickedUp: false,
-        sampleItemEquipped: false,
-        prologueCompleted: false,
-      }),
-    );
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-
-    // 3. pickup_and_equip BEFORE pickup -> no pulse
-    hotbar.update(
-      makeState({
-        active: true,
-        step: 'pickup_and_equip',
-        hostilesDefeated: 3,
-        sampleItemSpawned: true,
-        sampleItemPickedUp: false,
-        sampleItemEquipped: false,
-        prologueCompleted: false,
-      }),
-    );
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-    expect(gear.style.getPropertyValue('border-color')).toBe('');
-
-    // 4. pickup_and_equip AFTER pickup and BEFORE equip -> pulse ON (only on GEAR slot)
-    hotbar.update(
-      makeState({
-        active: true,
-        step: 'pickup_and_equip',
-        hostilesDefeated: 3,
-        sampleItemSpawned: true,
-        sampleItemPickedUp: true,
-        sampleItemEquipped: false,
-        prologueCompleted: false,
-      }),
-    );
-    expect(gear.getAttribute('data-tutorial-pulse')).toBe('true');
-    expect(gear.style.getPropertyValue('border-color')).toBe('#18e0d0');
-    expect(gear.style.getPropertyValue('box-shadow')).toContain('rgba(24, 224, 208');
-    for (const slot of allSlots) {
-      if (slot !== gear) {
-        expect(slot.getAttribute('data-tutorial-pulse')).toBeNull();
-      }
-    }
-
-    // 5. Immediately clears once sampleItemEquipped becomes true
-    hotbar.update(
-      makeState({
-        active: true,
-        step: 'pickup_and_equip',
-        hostilesDefeated: 3,
-        sampleItemSpawned: true,
-        sampleItemPickedUp: true,
-        sampleItemEquipped: true,
-        prologueCompleted: false,
-      }),
-    );
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-    expect(gear.style.getPropertyValue('border-color')).toBe('');
-    expect(gear.style.getPropertyValue('box-shadow')).toBe('');
-  });
-
-  test('clears data-tutorial-pulse when prologue becomes inactive, completed, or null', () => {
-    installStubDom();
-    const hotbar = createHotbar(makeIntents());
-    const gear = getGearSlot(hotbar.el);
-
-    const pulsingState: PrologueBannerState = {
-      active: true,
-      step: 'pickup_and_equip',
-      hostilesDefeated: 3,
-      sampleItemSpawned: true,
-      sampleItemPickedUp: true,
-      sampleItemEquipped: false,
-      prologueCompleted: false,
-    };
-
-    // Turn pulse ON then deactivate prologue
-    hotbar.update(makeState(pulsingState));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBe('true');
-
-    hotbar.update(makeState({ ...pulsingState, active: false }));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-    expect(gear.style.getPropertyValue('border-color')).toBe('');
-    expect(gear.style.getPropertyValue('box-shadow')).toBe('');
-
-    // Turn pulse ON then mark prologueCompleted
-    hotbar.update(makeState(pulsingState));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBe('true');
-
-    hotbar.update(makeState({ ...pulsingState, prologueCompleted: true }));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-
-    // Turn pulse ON then clear prologue to null
-    hotbar.update(makeState(pulsingState));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBe('true');
-
-    hotbar.update(makeState(null));
-    expect(gear.getAttribute('data-tutorial-pulse')).toBeNull();
-  });
 });
 
 describe('Zone 0 East Exit Gate beacon in prologueMarkers', () => {

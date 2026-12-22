@@ -10,34 +10,15 @@ import {
   MAX_SECTOR1_ENEMY_DRAW_CALLS,
 } from '../../../src/game/view/actors/enemyView';
 import {
-  createSector1EnemySim,
-  destroySector1EnemySim,
-  type Sector1EnemySim,
-  snapshot,
-  spawnEnemy,
-} from '../../../src/sim/enemies/enemySystem';
-import {
   AFFIX_DEFS,
   AFFIX_IDS,
-  type AffixId,
   ENEMY_ROSTER,
   SECTOR1_ENEMY_KINDS,
   type Sector1EnemyKind,
 } from '../../../src/sim/enemies/roster';
 
-const liveSims: Sector1EnemySim[] = [];
-
-function makeSim(seed = 7): Sector1EnemySim {
-  const sim = createSector1EnemySim({ seed });
-  liveSims.push(sim);
-  return sim;
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const sim of liveSims.splice(0)) {
-    destroySector1EnemySim(sim);
-  }
 });
 
 describe('enemyView — three/webgpu-only import hygiene', () => {
@@ -191,18 +172,17 @@ describe('createSector1EnemyViewPool — 5 archetype InstancedMesh batches', () 
     pool.dispose();
   });
 
-  test('verifies all 6 affix rim colors from real ECS simulation snapshots and skips dead enemies', () => {
-    const sim = makeSim(19);
-    for (let i = 0; i < AFFIX_IDS.length; i++) {
-      const affixId = AFFIX_IDS[i] as AffixId;
-      const kind = SECTOR1_ENEMY_KINDS[i % SECTOR1_ENEMY_KINDS.length] as Sector1EnemyKind;
-      spawnEnemy(sim, { kind, x: i * 2, z: 1, elite: true, affix: affixId });
-    }
-    spawnEnemy(sim, { kind: 'runner', x: 99, z: 99 });
-    const snapBefore = snapshot(sim);
-    const withDead: EnemyViewEntry[] = snapBefore.enemies.map((e) =>
-      e.kind === 'runner' && e.x === 99 ? { ...e, state: 'dead' } : e,
-    );
+  test('verifies all 6 affix rim colors and skips dead enemies', () => {
+    const withDead: EnemyViewEntry[] = AFFIX_IDS.map((affixId, i) => ({
+      id: i,
+      kind: SECTOR1_ENEMY_KINDS[i % SECTOR1_ENEMY_KINDS.length] as Sector1EnemyKind,
+      state: 'pursuing',
+      x: i * 2,
+      z: 1,
+      elite: true,
+      affixId,
+    }));
+    withDead.push({ id: 99, kind: 'runner', state: 'dead', x: 99, z: 99, elite: false });
 
     const pool = createSector1EnemyViewPool(32);
     pool.sync(withDead);

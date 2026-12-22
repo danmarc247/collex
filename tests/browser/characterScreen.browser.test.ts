@@ -3,7 +3,6 @@ import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
-import { createItemCards } from '../../src/game/hud/character/itemCards';
 import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
 import { createTicker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
@@ -307,35 +306,6 @@ test('Combo steps keep their nodes when values change and trailing steps disappe
   } finally {
     ticker.dispose();
   }
-});
-
-test('Item cards retain nodes and keyboard focus while roll values and calibration change', () => {
-  const equipped = noGear();
-  const weapon = makeItem(1);
-  equipped.weapon = weapon;
-  const focused: (ItemSlot | null)[] = [];
-  const cards = createItemCards((slot) => focused.push(slot));
-  host.append(cards.el);
-  cards.update(equipped);
-  const before = [...cards.el.querySelectorAll('.cs-card')];
-  expect(before).toHaveLength(6);
-  const button = q<HTMLButtonElement>('[data-testid="cs-card-weapon"]');
-  button.focus();
-  for (const affix of weapon.affixes) affix.value = 8;
-  cards.update(equipped);
-  expect(button.querySelector('.cs-affix-val')?.textContent).toBe('+8');
-  expect(button.getAttribute('aria-label')).toContain('+8');
-  weapon.calibration = 2;
-  cards.update(equipped);
-  expect(button.querySelector('.cs-card-meta')?.textContent).toContain('CAL +2');
-  equipped.weapon = null;
-  cards.update(equipped);
-  expect(button.classList.contains('empty')).toBe(true);
-  expect(button.style.getPropertyValue('--tier')).toBe('');
-  expect(button.querySelector('.cs-affix-val')).toBeNull();
-  expect(document.activeElement).toBe(button);
-  expect(focused).toEqual(['weapon']);
-  for (const [i, card] of before.entries()) expect(cards.el.children[i]).toBe(card);
 });
 
 test('Open character sheet pauses on hidden, resumes on visible and settles on close', async () => {

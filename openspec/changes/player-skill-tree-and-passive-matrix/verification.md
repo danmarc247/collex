@@ -6,7 +6,7 @@ Planned test targets (created when implementation begins — see `tasks.md` 1.9�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Allocating ballistics nodes increases projectile impact | `tests/unit/sim/passiveMatrix.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — matches Ballistics specialization spec: 3 allocated points grant +15% projectile impact and +10% stagger threshold |
-| Allocating capacitor keystones improves energy recharge | `tests/unit/sim/passiveMatrix.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — matches Arc specialization spec: unlocking Capacitor Keystone grants +25% reload speed and -20% recharge delay |
-| Allocating mobility nodes enhances dodge recovery | `tests/unit/sim/passiveMatrix.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — matches Optics specialization spec: dodge cooldown decreases deterministically by 15% per allocated node tier |
-| Respecing skill tree deducts Scrip and refunds points | `tests/unit/sim/passiveMatrix.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — matches Outpost respec spec: 12 allocated points and 500 Scrip resets for 100 Scrip leaving 400 Scrip and baseline stats |
+| Allocating ballistics nodes increases projectile impact | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Allocating capacitor keystones improves energy recharge | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Allocating mobility nodes enhances dodge recovery | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Respecing skill tree deducts Scrip and refunds points | No live check yet. Former check `passiveMatrix.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |

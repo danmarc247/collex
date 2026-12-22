@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createTicker, type Ticker } from '../../../src/game/hud/character/ticker';
-import { createXpRing } from '../../../src/game/hud/character/xpRing';
+import { createTicker } from '../../../src/game/hud/character/ticker';
 
 interface StubDomEnv {
   root: HTMLElement;
@@ -352,59 +351,5 @@ describe('createTicker pause and visibilitychange lifecycle', () => {
     ticker.setOpen(false);
     expect(applied).toEqual([0, 10]);
     expect(ticker.pending()).toBe(false);
-  });
-});
-
-describe('createXpRing signature memoization', () => {
-  test('skips all DOM/SVG writes and ticker runs when (level, xp, xpNext) is unchanged', () => {
-    const writes: string[] = [];
-    const doc = {
-      hidden: false,
-      visibilityState: 'visible',
-      createElementNS: (ns: string, tag: string) =>
-        new StubSvgElement(tag, ns, doc, (op) => writes.push(`${tag}:${op}`)),
-    };
-    vi.stubGlobal('document', doc);
-
-    const runSpy = vi.fn();
-    const ticker: Ticker = {
-      run: runSpy,
-      setOpen: vi.fn(),
-      setPaused: vi.fn(),
-      pending: () => false,
-    };
-
-    const ring = createXpRing(ticker);
-
-    // Initial render writes text + initial arc/ticks.
-    writes.length = 0;
-    ring.update(3, 40, 100);
-    expect(writes.length).toBeGreaterThan(0);
-    expect(runSpy).not.toHaveBeenCalled();
-
-    // Redundant identical calls perform zero DOM/SVG writes and zero ticker runs.
-    writes.length = 0;
-    for (let i = 0; i < 60; i++) {
-      ring.update(3, 40, 100);
-    }
-    expect(writes).toEqual([]);
-    expect(runSpy).not.toHaveBeenCalled();
-
-    // Changed XP triggers text updates and a ticker tween.
-    ring.update(3, 65, 100);
-    expect(writes.length).toBeGreaterThan(0);
-    expect(runSpy).toHaveBeenCalledTimes(1);
-
-    // Subsequent identical calls for the new signature perform zero writes.
-    writes.length = 0;
-    ring.update(3, 65, 100);
-    ring.update(3, 65, 100);
-    expect(writes).toEqual([]);
-    expect(runSpy).toHaveBeenCalledTimes(1);
-
-    // Reverting to an earlier signature still updates because the last signature changed.
-    ring.update(3, 40, 100);
-    expect(writes.length).toBeGreaterThan(0);
-    expect(runSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -108,10 +108,10 @@ Update both tool files together and rerun bootstrap after any version change.
 
 ### 6.1 Inspect a decision
 
-Run `npm run --silent impact -- --files src/game/view/actors/heroModels.ts --json`.
+Run `npm run --silent impact -- --files src/game/view/actors/enemyView.ts --json`.
 The JSON contains `input_summary`, the full `input` validated against the impact schema and the validated `plan`.
 Follow `static_dependency_paths` from the importing test to its input. Look for
-`tests/unit/actors/heroModels.test.ts` in the reverse graph. The matching Vitest record
+`tests/unit/engine/enemyView.test.ts` in the reverse graph. The matching Vitest record
 is separate evidence and depends on prior local execution. Either source can select
 `unit_tests`. The executor runs that whole suite. Nx projects provide additional context.
 

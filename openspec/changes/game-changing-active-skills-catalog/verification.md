@@ -8,23 +8,23 @@ Planned test targets (created when implementation begins — see `tasks.md` 4.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Registry defines all 16 active skills with valid positive bounds | `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — ACTIVE_SKILL_CATALOG defines exactly 16 unique hard sci-fi skills (4 per archetype) · validateSkillCatalogBounds passes on ACTIVE_SKILL_CATALOG and enforces strict bounds |
-| Equipping hardware binds active skill slot and fires on action | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Gravity Well Sink pulls enemies inward faster over cyan paint | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Cryo-Bulkhead Stasis Dome halts projectiles and freezes enemies | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Magnetic Scrap Vortex shreds armor and absorbs Tier 1 drops into tape | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Kinetic Repulsor Slam reflects projectiles and triggers wall-slam stagger | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Arc-Chain Singularity chains targets, applies shock, and adds static debt | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Slag Meltdown Nova converts floor paint to amber and ignites enemies | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Corrosive Slurry Trench writes ochre corridor and strips armor | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Thermal Lance Sweep pierces cover and restricts dodge during channel | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Phase-Shift Decoy Detonation translocates K-04 and detonates decoy | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Optic Mirror Clone mimics 3 player attacks and expires | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Voltage Tether pulls light enemies and dashes K-04 to bosses | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Blink-Strike Execution resets cooldown and spreads ailments on kill | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Telemetry Time-Dilation slows enemies to 40 percent step rate | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| EMP Blackout Pulse strips shields and cancels boss windup | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Capacitor Overdrive Surge eliminates energy costs and backfires on high static debt | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Orbital Rail-Lock deals delayed kinetic strike and stamps void paint | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Active skill VFX pool renders cleanly on WebGPU and forceWebGL without mutating sim | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
-| Identical seeds and active skill inputs yield byte-identical snapshots | Planned check in `tests/unit/sim/skillCatalog.test.ts` | Collex-lmux | Pending implementation |
+| Registry defines all 16 active skills with valid positive bounds | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Equipping hardware binds active skill slot and fires on action | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Gravity Well Sink pulls enemies inward faster over cyan paint | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Cryo-Bulkhead Stasis Dome halts projectiles and freezes enemies | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Magnetic Scrap Vortex shreds armor and absorbs Tier 1 drops into tape | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Kinetic Repulsor Slam reflects projectiles and triggers wall-slam stagger | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Arc-Chain Singularity chains targets, applies shock, and adds static debt | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Slag Meltdown Nova converts floor paint to amber and ignites enemies | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Corrosive Slurry Trench writes ochre corridor and strips armor | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Thermal Lance Sweep pierces cover and restricts dodge during channel | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Phase-Shift Decoy Detonation translocates K-04 and detonates decoy | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Optic Mirror Clone mimics 3 player attacks and expires | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Voltage Tether pulls light enemies and dashes K-04 to bosses | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Blink-Strike Execution resets cooldown and spreads ailments on kill | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Telemetry Time-Dilation slows enemies to 40 percent step rate | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| EMP Blackout Pulse strips shields and cancels boss windup | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Capacitor Overdrive Surge eliminates energy costs and backfires on high static debt | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Orbital Rail-Lock deals delayed kinetic strike and stamps void paint | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Active skill VFX pool renders cleanly on WebGPU and forceWebGL without mutating sim | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |
+| Identical seeds and active skill inputs yield byte-identical snapshots | No live check yet. Former check `skillCatalog.test.ts` is in `trash/` | Collex-lmux | Pending: the game never ran the code this covered; it moved to `trash/` on 2026-12-23 |

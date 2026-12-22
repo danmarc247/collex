@@ -9,7 +9,7 @@
 | Comparison is true | Planned check in `tests/unit/sim/sheetNumbers.test.ts` | Collex-lmux | Pending |
 | Weapon swap | Planned check in `tests/unit/sim/sheetNumbers.test.ts` | Collex-lmux | Pending |
 | Not enough Tape | Planned check in `tests/unit/sim/sheetNumbers.test.ts` | Collex-lmux | Pending |
-| Range contains the value | `tests/browser/affixRanges.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at b0eae204 — Chromium rendered 1,000 seeded equipment cards spanning six tiers and all six slots. Every affix matched the displayed value and lay inside the visible minimum and maximum. |
+| Range contains the value | No live check yet. Former check `affixRanges.browser.test.ts` is in `trash/` | Collex-7tlk | Pending: only an item card the game never loads showed roll ranges; it moved to `trash/` on 2026-12-23 |
 | Several hits per attack | `tests/unit/sim/loadoutPreview.test.ts` + `tests/unit/hud/itemComparison.test.ts` | Collex-9j8h.6 | PASS (2026-12-22, rev 52efbb0) — `vitest run tests/unit/sim/loadoutPreview.test.ts`; `vitest run tests/unit/hud/itemComparison.test.ts` |
 | Vendor below its level | `tests/unit/hud/prices.test.ts` | Collex-9j8h.4 | PASS (2026-12-22, rev 52efbb0) — `vitest run tests/unit/hud/prices.test.ts` |
 | Reforge above the rarity limit | `tests/unit/hud/prices.test.ts` | Collex-9j8h.4 | PASS (2026-12-22, rev 52efbb0) — `vitest run tests/unit/hud/prices.test.ts` |
