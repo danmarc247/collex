@@ -1,18 +1,16 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:11:12.243Z",
+  "recorded_at": "2026-12-22T21:20:11.368Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 491,
+    "malformed_evidence": 488,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
   },
   "entries": [
-    "act4-finale|malformed_evidence|act4-finale [Repeat fight]: missing run, revision or dated approval",
-    "act4-finale|malformed_evidence|act4-finale [Return after a refusal]: missing run, revision or dated approval",
     "arpg-campaign-and-build-depth|malformed_evidence|arpg-campaign-and-build-depth [Activating a Transit Relay permanently unlocks cross-sector travel]: missing run, revision or dated approval",
     "arpg-campaign-and-build-depth|malformed_evidence|arpg-campaign-and-build-depth [Activating a Utility Canister consumes charges and applies its timed effect]: missing run, revision or dated approval",
     "arpg-campaign-and-build-depth|malformed_evidence|arpg-campaign-and-build-depth [Ballistic Armor mitigates small kinetic hits more strongly than heavy hits]: missing run, revision or dated approval",
@@ -422,7 +420,6 @@
     "sector1-vertical-slice-finish|malformed_evidence|sector1-vertical-slice-finish [Watertight ceilings and dynamic glow under WebGPU and WebGL 2]: missing run, revision or dated approval",
     "sector3-hub-and-gallery-zones|malformed_evidence|sector3-hub-and-gallery-zones [Bloom gallery zone loads with refractive flora traits]: missing run, revision or dated approval",
     "sector4-hub-and-bleached-space|malformed_evidence|sector4-hub-and-bleached-space [Cryo-lock hazard accumulation and freeze]: missing run, revision or dated approval",
-    "sector5-enemies-and-finale-boss|malformed_evidence|sector5-enemies-and-finale-boss [Granting Tier 5/6 Paradox rewards on boss defeat]: missing run, revision or dated approval",
     "sector5-enemies-and-finale-boss|malformed_evidence|sector5-enemies-and-finale-boss [Triggering final ending transition sequence]: missing run, revision or dated approval",
     "sector5-hub-and-collapse-zones|malformed_evidence|sector5-hub-and-collapse-zones [Astrolabe rings rotate and align platforms]: missing run, revision or dated approval",
     "sector5-hub-and-collapse-zones|malformed_evidence|sector5-hub-and-collapse-zones [Hub integrity degrades on Act V trigger]: missing run, revision or dated approval",

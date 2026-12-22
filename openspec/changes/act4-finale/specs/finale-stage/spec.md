@@ -239,7 +239,7 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 - **THEN** `endings` is unchanged
 
 ### Requirement: First-defeat rewards
-The first defeat of the Pale Sovereign by a character SHALL give the full first-defeat rewards and count as the boss kill, whether it happens in the story finale or in free roam. The first payout SHALL grant five tier 5 or 6 items, currency, 35 permanent maximum HP and 10% damage. Positive Friction at victory SHALL also grant 25% critical damage and guarantee at least one tier 6 item. At zero Friction all five items SHALL be tier 5. The bonuses SHALL survive reloading and changes in Friction. Later defeats SHALL use normal boss loot.
+The first Pale Sovereign defeat per character, in story or free roam, SHALL count as a boss kill and grant five tier 5 or 6 items, currency, 35 permanent maximum HP and 10% damage. Positive Friction at victory SHALL also grant 25% critical damage and guarantee at least one tier 6 item. At zero Friction all five items SHALL be tier 5. The bonuses SHALL survive reloading and changes in Friction. Later defeats SHALL use normal boss loot.
 
 #### Scenario: Repeat fight
 - **WHEN** a character that has already defeated the Pale Sovereign defeats it again

@@ -53,10 +53,10 @@
 | Timeline of a refusal | `tests/unit/game/endingPersistence.test.ts` | Collex-7tlk | PASS 2026-12-22 at 152013bc — Saved at refusal, waited for conversation close and ran hexadecimal text for 120 steps, cursor for 60 and Collapse at step 180. Chromium verified the text, cursor and input capture in tests/browser/finaleHud.browser.test.ts. |
 | Renewal | `tests/unit/game/endingWatch.test.ts` and `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 781e7313 — renewal never starts it · chapter 17 is reached from the finale and marks itself seen |
 | Debug start | `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — The first presented frame with collapse=1 reported running |
-| Return after a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Return after a refusal | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7tlk | PASS 2026-12-22 at 69d48966 — After quiet and reload, a free-roam victory paid five items, recorded the boss, opened the exit and left the ending empty. |
 | Standing still in free roam | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Endings stay as they were | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
-| Repeat fight | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Repeat fight | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7tlk | PASS 2026-12-22 at 69d48966 — After a save round-trip the second Sovereign defeat dropped ordinary loot without another direct payout or catalyst increase. |
 | Refusal keeps the character | `tests/unit/game/newGame.test.ts` | Collex-7tlk | PASS 2026-12-22 at f193cb87 — After the final prompt the saved character kept gear, progress and free roam in Outpost V. Owner retained roster labels on 2026-12-22. |
 | Reload mid-collapse | `tests/e2e/refusal-reload.spec.ts` | Collex-7tlk | PASS 2026-12-22 at f193cb87 — Chromium resumed the saved character from the roster at 30 s in Outpost V with ending history and no restarted Collapse. |
 | Second ending | `tests/unit/game/endingPersistence.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Separate story sessions reached quiet, audit and quiet again. History retained only quiet then audit |
