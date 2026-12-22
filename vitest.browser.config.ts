@@ -3,6 +3,9 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Worktrees link the shared node_modules; a cache in there is re-bundled by every other worktree's
+  // run, and a test file half way through then loads two copies of three. Keep one per checkout.
+  cacheDir: '.vite-browser',
   optimizeDeps: {
     include: [
       '@homie-rocks/scatter/corridor.js',

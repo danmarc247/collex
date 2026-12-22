@@ -18,3 +18,4 @@ dist-stable/
 .tools/
 engineering/semantics/generated/
 .nx/
+.vite-browser/
