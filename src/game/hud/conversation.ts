@@ -320,7 +320,7 @@ export function createConversation(
       const conv = s.conversation ?? null;
       const hasContent = conv !== null && (conv.lines.length > 0 || conv.choices.length > 0);
       const key = conv
-        ? `${s.scene}:${s.depth ?? 0}::${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
+        ? `${s.scene}:${s.depth ?? 0}:${conv.asked ?? 0}:${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
         : '';
       if (!conv || key !== dismissedKey) {
         dismissedKey = '';

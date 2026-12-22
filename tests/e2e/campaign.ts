@@ -48,8 +48,8 @@ export const where = (page: Page) =>
     return [s?.scene, s?.depth];
   });
 
-/** Walks to a station and interacts, answers whatever its operator says, and closes the finished talk. */
-export async function use(page: Page, kind: string): Promise<void> {
+/** Walks to a station and interacts. */
+export async function walkTo(page: Page, kind: string): Promise<void> {
   await page.evaluate(async (wanted) => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
@@ -65,8 +65,13 @@ export async function use(page: Page, kind: string): Promise<void> {
     g.setActions({ interact: false });
     await g.frame();
   }, kind);
+}
+
+/** Uses a station: answers whatever its operator says, and closes the finished talk. */
+export async function use(page: Page, kind: string): Promise<void> {
+  await walkTo(page, kind);
   const choice = page.getByTestId(/^story-(continue|choice-0)$/);
-  for (let i = 0; i < 20 && (await choice.isVisible()); i++) {
+  for (let i = 0; i < 80 && (await choice.isVisible()); i++) {
     await choice.click();
     await frame(page);
     await frame(page);

@@ -46,7 +46,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
-import { nextStationTalk } from './stationTalk';
+import { afterTalk, nextStationTalk } from './stationTalk';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -126,6 +126,8 @@ export interface HubInteractionRouterDeps {
   readonly narrator?: Narrator | null;
   readonly onBark?: (speaker: string, line: string) => void;
   readonly hasActiveConversation?: () => boolean;
+  /** Shows a talk again that was closed here before its last answer. */
+  readonly resumeTalk?: (station: StationKind) => boolean;
   /** Reached story ending, empty while the story runs; opens the closing talks in every outpost. */
   readonly storyEnding?: () => string;
   readonly onPlayAudio?: (sound: 'open' | 'close' | 'tab' | 'equip' | 'deny') => void;
@@ -479,6 +481,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    if (isHubActive() && deps.resumeTalk?.(station)) {
+      pendingFallback ??= afterTalk(station, openedByShortcut);
+      return;
+    }
     const ending = deps.storyEnding?.() ?? '';
     const talk = isHubActive()
       ? nextStationTalk(sim, hubDepth, station, seenBeatIds, isStoryOver(ending))
@@ -487,9 +493,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       seenBeatIds.add(talk.id);
       applyBeatSimSideEffects(talk.id);
       greetWithKnot(station, talk.inkKnot);
-      const activity = talk.activity ?? 'station_service';
-      const ownPanel = talk.activity === null;
-      const next: PendingOperatorFallback = { station, activity, fromShortcut: openedByShortcut, ownPanel };
+      const next = afterTalk(station, openedByShortcut);
       pendingFallback = hasConversation() ? next : null;
       if (pendingFallback) deps.onPlayAudio?.('open');
       else openFallback(next);
@@ -502,10 +506,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       syncClearedZonesFromRun();
       // Stations that talk only because the story is over keep the panel they always had.
       const ownPanel = !isRouted;
-      const openNext = (activity: ExtendedStationActivityInput): void => {
-        if (ownPanel) openStationPanel(station, openedByShortcut);
-        else openActivity(activity, openedByShortcut, station);
-      };
+      const openNext = (activity: ExtendedStationActivityInput): void =>
+        openFallback({ station, activity, fromShortcut: openedByShortcut, ownPanel });
       const resolution = resolveOperatorInteraction(station, {
         seenBeatIds,
         clearedZones,

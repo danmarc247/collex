@@ -343,6 +343,19 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('a talk closed before its last answer stays away until it is asked for again', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const talk = { lines: [{ speaker: 'ludo', line: 'Frame clear.' }], choices: [{ index: 0, text: 'Go.' }] };
+    part.update(makeState({ conversation: talk }));
+    part.close();
+    part.update(makeState({ conversation: talk }));
+    expect(root.hidden).toBe(true);
+    part.update(makeState({ conversation: { ...talk, asked: 1 } }));
+    expect(root.hidden).toBe(false);
+  });
+
   test('an open question that must be answered cannot be closed, only answered', () => {
     const { win, doc, body } = installDom();
     const part = createConversation(createUi(makeIntents()), makeIntents());
