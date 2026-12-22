@@ -1,5 +1,6 @@
 /** Every service an outpost offers has a button that sends it, and at Outpost IV the button works. */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createOutpost4Feed } from '../../src/game/contracts/outpost4';
 import { buildOutpost2ServiceSnapshot } from '../../src/game/contracts/outpostSnapshots';
@@ -128,17 +129,19 @@ describe('Outpost IV', () => {
     expect(press('outpost4-restock')).toMatchObject({ action: 'restock' });
 
     show(3, 'proptable');
-    expect(byId(`outpost4-ascend-${item.id}`)?.textContent).toContain('STANDING 2');
+    byId(`outpost4-pick-${item.id}`)?.click();
+    expect(byId(`outpost4-pick-${item.id}`)?.getAttribute('aria-pressed')).toBe('true');
+    expect(byId('outpost4-ascend')?.textContent).toContain('STANDING 2');
     for (let i = 0; i < 4; i++) {
       expect(press('outpost4-craft-bleach_mint_redaction')).toMatchObject({ action: 'craft' });
       show(3, 'proptable');
     }
     expect(press('outpost4-craft-bleach_declassify_redaction')).toMatchObject({ action: 'craft' });
-    expect(press(`outpost4-scrub-${item.id}-0`)).toMatchObject({ recipeId: 'bleach_affix_scrub' });
-    expect(press(`outpost4-calibrate-${item.id}`)).toMatchObject({ action: 'calibrate' });
+    expect(press('outpost4-scrub-0')).toMatchObject({ recipeId: 'bleach_affix_scrub' });
+    expect(press('outpost4-calibrate')).toMatchObject({ action: 'calibrate' });
     expect(item.calibration).toBe(1);
     show(3, 'proptable');
-    expect(press(`outpost4-ascend-${item.id}`)).toMatchObject({ recipeId: 'bleach_frame_ascend' });
+    expect(press('outpost4-ascend')).toMatchObject({ recipeId: 'bleach_frame_ascend' });
     expect(item.tier).toBe(5);
   });
 
@@ -154,9 +157,27 @@ describe('Outpost IV', () => {
     for (const b of offers) expect(b.getAttribute('aria-disabled')).toBe('true');
     expect(offers.some((b) => b.textContent?.includes('LEVEL TOO LOW'))).toBe(true);
     show(3, 'proptable');
-    expect(byId(`outpost4-calibrate-${item.id}`)?.textContent).toContain('MAX +12');
-    for (const b of buttons().filter((x) => x.dataset.testid?.startsWith('outpost4-')))
-      expect(b.getAttribute('aria-disabled')).toBe('true');
+    byId(`outpost4-pick-${item.id}`)?.click();
+    expect(byId('outpost4-calibrate')?.textContent).toContain('MAX +12');
+    const services = buttons().filter((b) => /^outpost4-(?!pick)/.test(b.dataset.testid ?? ''));
+    expect(services.length).toBeGreaterThan(3);
+    for (const b of services) expect(b.getAttribute('aria-disabled'), b.dataset.testid).toBe('true');
+  });
+
+  test('at the bench no button covers the name of its row, in any window', async () => {
+    arrive(3);
+    show(3, 'proptable');
+    byId(`outpost4-pick-${bag().items.at(-1)?.id}`)?.click();
+    for (const width of [1280, 1024, 800]) {
+      await page.viewport(width, 720);
+      const rows = [...host.querySelectorAll('[data-testid=station-panel] .st-section .row')];
+      expect(rows.length).toBeGreaterThan(5);
+      for (const r of rows) {
+        const name = r.querySelector('.row-name')?.getBoundingClientRect();
+        const actions = r.querySelector('.row-actions')?.getBoundingClientRect();
+        if (name && actions?.width) expect(name.right, r.textContent ?? '').toBeLessThanOrEqual(actions.left);
+      }
+    }
   });
 
   test('the panels of the other outposts do not show it', () => {

@@ -19,11 +19,6 @@ const FREE: CurrencyCost = { scrip: 0, tape: 0, redactions: 0 };
 
 const tags = (cost: CurrencyCost) => CURRENCIES.filter((c) => cost[c] > 0).map((c) => priceTag(cost[c], c));
 
-const costText = (cost: CurrencyCost) =>
-  CURRENCIES.filter((c) => cost[c] > 0)
-    .map((c) => `${cost[c]} ${STR.costs[c]}`)
-    .join(', ');
-
 function row(name: string, note: string, actions: HTMLElement[], tag: 'div' | 'li' = 'li'): HTMLElement {
   return h(
     tag,
@@ -101,70 +96,82 @@ export function buildOutpost4Bench(c: StationCtx): HTMLElement[] {
     presses.append(row(r.label, r.description, [...tags(r.baseCost), go]));
   }
 
-  const scrub = recipe('bleach_affix_scrub');
-  const scrubs = h('ul', { class: 'rows' });
-  const ascend = recipe('bleach_frame_ascend');
-  const ascends = h('ul', { class: 'rows' });
-  const pips = h('ul', { class: 'rows' });
-  for (const item of gear) {
-    if (scrub && item.affixes.length > 0) {
-      const buttons = item.affixes.map((a, affixIndex) =>
-        ui.button(
-          `${STAT_LABELS[a.stat]} ${fmtNum(a.value)}`,
-          () =>
-            intents.command({
-              type: 'outpost4_craft',
-              request: { recipeId: scrub.id as 'bleach_affix_scrub', itemId: item.id, affixIndex },
-            }),
-          {
-            key: `outpost4:scrub:${item.id}:${affixIndex}`,
-            testid: `outpost4-scrub-${item.id}-${affixIndex}`,
-            cls: 'btn-small',
-            disabled: !scrub.unlocked || !pay(scrub.baseCost),
-            label: `${scrub.label}: ${item.name}, ${STAT_LABELS[a.stat]} (${costText(scrub.baseCost)})`,
-          },
-        ),
-      );
-      scrubs.append(itemRow(item, buttons));
-    }
-    if (ascend && (item.tier === 3 || item.tier === 4)) {
-      const go = ui.button(
-        ascend.unlocked ? T.ascend : closedBy(o4, ascend.minStandingTier),
-        () =>
-          intents.command({
-            type: 'outpost4_craft',
-            request: { recipeId: ascend.id as 'bleach_frame_ascend', itemId: item.id },
-          }),
-        {
-          key: `outpost4:ascend:${item.id}`,
-          testid: `outpost4-ascend-${item.id}`,
-          disabled: !ascend.unlocked || !pay(ascend.baseCost),
-          label: `${ascend.label}: ${item.name} (${costText(ascend.baseCost)})`,
-        },
-      );
-      ascends.append(itemRow(item, [go]));
-    }
-    const full = item.calibration >= o4.maxCalibration;
-    const cost = full
-      ? FREE
-      : calculateOutpostServiceCalibrationCost('hub_bleach', item.calibration, 1, item.level, item.tier);
-    const text = full
-      ? T.calibrationFull(o4.maxCalibration)
-      : `${STR.actions.calibrate} +${item.calibration + 1}`;
-    const go = ui.button(text, () => intents.command({ type: 'outpost4_calibrate', itemId: item.id }), {
-      key: `outpost4:calibrate:${item.id}`,
-      testid: `outpost4-calibrate-${item.id}`,
-      disabled: full || !pay(cost),
-      label: `${text}: ${item.name}`,
-    });
-    pips.append(itemRow(item, [...tags(cost), go]));
+  const out = [section(T.vault, presses)];
+  const item = gear.find((i) => i.id === c.local.dubId) ?? gear[0];
+  if (!item) return out;
+  const picks = h('ul', { class: 'rows' });
+  for (const g of gear) {
+    const on = g === item;
+    const b = ui.button(
+      on ? `✓ ${g.name}` : g.name,
+      () => {
+        c.local.dubId = g.id;
+        c.refresh();
+      },
+      {
+        key: `outpost4:pick:${g.id}`,
+        testid: `outpost4-pick-${g.id}`,
+        cls: `btn-pick${on ? ' btn-on' : ''}`,
+        sound: 'tab',
+      },
+    );
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    picks.append(h('li', { class: 'row' }, b));
   }
 
-  const priced = (r: Recipe) => row(r.label, r.description, tags(r.baseCost), 'div');
-  const out = [section(T.vault, presses)];
-  if (scrub && scrubs.childElementCount > 0) out.push(section(T.scrub, priced(scrub), scrubs));
-  if (ascend && ascends.childElementCount > 0) out.push(section(T.ascension, priced(ascend), ascends));
-  if (gear.length > 0) out.push(section(T.calibration(o4.maxCalibration), pips));
+  const services = h('ul', { class: 'rows' });
+  const full = item.calibration >= o4.maxCalibration;
+  const cost = full
+    ? FREE
+    : calculateOutpostServiceCalibrationCost('hub_bleach', item.calibration, 1, item.level, item.tier);
+  const calibrate = ui.button(
+    full ? T.calibrationFull(o4.maxCalibration) : `${STR.actions.calibrate} +${item.calibration + 1}`,
+    () => intents.command({ type: 'outpost4_calibrate', itemId: item.id }),
+    { key: 'outpost4:calibrate', testid: 'outpost4-calibrate', disabled: full || !pay(cost) },
+  );
+  services.append(
+    row(T.calibration(item.calibration), T.calibrationNote(o4.maxCalibration), [...tags(cost), calibrate]),
+  );
+
+  const ascend = recipe('bleach_frame_ascend');
+  if (ascend && (item.tier === 3 || item.tier === 4)) {
+    const go = ui.button(
+      ascend.unlocked ? T.ascend : closedBy(o4, ascend.minStandingTier),
+      () =>
+        intents.command({
+          type: 'outpost4_craft',
+          request: { recipeId: 'bleach_frame_ascend', itemId: item.id },
+        }),
+      {
+        key: 'outpost4:ascend',
+        testid: 'outpost4-ascend',
+        disabled: !ascend.unlocked || !pay(ascend.baseCost),
+      },
+    );
+    services.append(row(T.ascension, T.ascensionNote, [...tags(ascend.baseCost), go]));
+  }
+
+  const scrub = recipe('bleach_affix_scrub');
+  item.affixes.forEach((a, affixIndex) => {
+    if (!scrub) return;
+    const name = `${STAT_LABELS[a.stat]} ${a.value >= 0 ? '+' : '-'}${fmtNum(Math.abs(a.value))}`;
+    const go = ui.button(
+      scrub.unlocked ? T.scrub : closedBy(o4, scrub.minStandingTier),
+      () =>
+        intents.command({
+          type: 'outpost4_craft',
+          request: { recipeId: 'bleach_affix_scrub', itemId: item.id, affixIndex },
+        }),
+      {
+        key: `outpost4:scrub:${affixIndex}`,
+        testid: `outpost4-scrub-${affixIndex}`,
+        disabled: !scrub.unlocked || !pay(scrub.baseCost),
+        label: `${T.scrub} ${name}`,
+      },
+    );
+    services.append(row(name, T.scrubNote, [...tags(scrub.baseCost), go]));
+  });
+  out.push(section(T.pick, picks), section(T.services(item.name), services));
   return out;
 }
 

@@ -354,9 +354,12 @@ export const STR = {
   outpost4: {
     shop: 'OUTPOST IV // ARCHIVE DESK',
     vault: 'OUTPOST IV // CIPHER VAULT',
-    scrub: 'MODULE SCRUB',
-    ascension: 'FRAME ASCENSION',
-    calibration: (max: number) => `ARCHIVE CALIBRATION // UP TO +${max}`,
+    pick: 'PICK AN ITEM',
+    services: (item: string) => `VAULT SERVICES // ${item}`,
+    calibration: (pips: number) => `Archive calibration +${pips}`,
+    calibrationNote: (max: number) => `Raises the item by one step, up to +${max}.`,
+    scrub: 'SCRUB',
+    scrubNote: 'Replaces this module with another one.',
     standing: (tier: number) => `STANDING ${tier}`,
     points: (points: number, next: number | null) =>
       next === null
@@ -366,6 +369,8 @@ export const STR = {
     sold: 'SOLD',
     convert: 'CONVERT',
     ascend: 'ASCEND',
+    ascension: 'To Tier 5',
+    ascensionNote: 'Adds sockets.',
     needsStanding: (tier: number) => `STANDING ${tier}`,
     needsLevel: 'LEVEL TOO LOW',
     calibrationFull: (max: number) => `MAX +${max}`,
