@@ -11,9 +11,9 @@
 | Halfway gain | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — halfway through the collapse the master gain and sine sweep have independent targets |
 | Sweep value | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — halfway through the collapse the master gain and sine sweep have independent targets |
 | Hard mute | `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — audio hard-mutes once, late in the snap, and dispose does not mute twice |
-| Overlay in hold | `tests/browser/hud.browser.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — the Collapse hides the HUD and an open conversation, but not its subtitles |
-| Prompt click in test mode | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
-| Input captured | Planned check in `tests/unit/game/collapseTimeline.test.ts` | Collex-7si | Pending |
+| Overlay in hold | `tests/browser/hud.browser.test.ts`, `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Chromium saw the overlay with no prompt at step 3000. The HUD and conversation hide while subtitles remain |
+| Prompt click in test mode | `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Playwright clicked the prompt at 60 seconds and observed no navigation and a null game error after another frame |
+| Input captured | `tests/e2e/collapse.spec.ts`, `tests/unit/game/loop.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — A click, Escape, inventory and scripted attack and movement left the player stationary, playing and outside attack with no menu |
 | No finale elsewhere | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Not due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
@@ -52,15 +52,15 @@
 | Gates | `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — fourteen trust and the pen offer all three refusals at the pivot |
 | Timeline of a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Renewal | `tests/unit/game/endingWatch.test.ts` and `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 781e7313 — renewal never starts it · chapter 17 is reached from the finale and marks itself seen |
-| Debug start | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Debug start | `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — The first presented frame with collapse=1 reported running |
 | Return after a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Standing still in free roam | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Endings stay as they were | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Repeat fight | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Refusal keeps the character | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Reload mid-collapse | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Second ending | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
-| Test mode | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Second ending | `tests/unit/game/endingPersistence.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Separate story sessions reached quiet, audit and quiet again. History retained only quiet then audit |
+| Test mode | `tests/unit/game/endingPersistence.test.ts`, `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Test mode started Collapse without calling persist on refusal. Chromium found no character or ending record after the prompt |
 | Refusal is not a boss kill | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Refusal is not a boss kill |
 | Renewal keeps the save | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
 | Unlock table | Planned check in `tests/unit/story/director.test.ts` | Collex-7si | Pending |
