@@ -9,6 +9,7 @@
  * them here, so the world never changes outside a step and a recorded command list replays.
  */
 import type { Command, DebugCommand } from './actions';
+import { makeVolatile } from './debugTraits';
 import { Paint, type PaintId } from './events';
 import { addItem, equip, generateItem, MAX_STIMS } from './items';
 import { walkable } from './nav';
@@ -52,7 +53,7 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
   switch (cmd.type) {
     case 'spawn_enemy': {
       const count = Math.max(1, Math.min(30, cmd.count ?? 1));
-      return `Summoned ${count}x ${cmd.elite ? 'ELITE ' : ''}${cmd.kind.toUpperCase()}`;
+      return `Summoned ${count}x ${cmd.trait ? `${cmd.trait.toUpperCase()} ` : ''}${cmd.elite ? 'ELITE ' : ''}${cmd.kind.toUpperCase()}`;
     }
     case 'clear_enemies':
       return `Cleared ${s.world.query(Enemy).length} enemies`;
@@ -120,10 +121,11 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
       const minR = action.radius ?? (count > 5 ? 3.5 : 3.2);
       const maxR = minR + (count > 5 ? 6.5 : 3.5);
       const pack = 9000 + (s.rng.spawn.int(0, 99999) | 0);
-      const level = Math.max(1, r.depth || 1);
+      // a trait is there to be judged in a fight, so its enemy has the character's level
+      const level = Math.max(1, action.trait ? r.level : r.depth || 1);
       for (let i = 0; i < count; i++) {
         const pt = findWalkableAround(s, pp.x, pp.z, minR, maxR);
-        spawnEnemy(s, action.kind, pt.x, pt.z, {
+        const e = spawnEnemy(s, action.kind, pt.x, pt.z, {
           pack,
           elite,
           level,
@@ -131,6 +133,7 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
           guard: false,
           angle: Math.atan2(pp.x - pt.x, pp.z - pt.z),
         });
+        if (action.trait === 'volatile') makeVolatile(s, e, level);
       }
       return `Summoned ${count}x ${elite ? 'ELITE ' : ''}${action.kind.toUpperCase()}`;
     }

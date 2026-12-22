@@ -154,7 +154,8 @@ function hurtAmount(sim: SimInternal, raw: number, armor: number): number {
   player(sim).set(Health, { hp: 100, max: 100 });
   setPlayer(sim, { iframes: 0 });
   sim.events.length = 0;
-  hurtPlayer(sim, raw, 0, 0, 0, null);
+  // As a tick, so the grace period after a heavy hit does not hide the next one.
+  hurtPlayer(sim, raw, 0, 0, 0, null, { tick: true });
   const hits = sim.events.filter(
     (e): e is Extract<SimEvent, { type: 'hit' }> => e.type === 'hit' && e.player,
   );

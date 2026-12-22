@@ -130,5 +130,5 @@ function stepPrism(sim: SimInternal, runtime: Sector3ZoneRuntimeState): void {
   runtime.laserPrism = res.state;
   const damage = res.targetResults.player?.damageTaken ?? 0;
   // Through hurtPlayer, so dodge frames, armour, shields and death all apply.
-  if (pos && damage > 0) hurtPlayer(sim, damage, pos.x, pos.z, 0, null);
+  if (pos && damage > 0) hurtPlayer(sim, damage, pos.x, pos.z, 0, null, { tick: true });
 }

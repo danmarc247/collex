@@ -36,11 +36,22 @@ import type { Sim } from '../sim';
 import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY } from '../tuning';
 import { type GalleryZoneId, isGalleryZoneId } from '../zones/galleryArena';
+import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
+import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, must, run, type SimInternal } from './internal';
-import { spawnHostileBolt, splitFreshBolts, summonAround, toMath, toWorld } from './sectorBehaviourKit';
+import {
+  type Blast,
+  spawnHostileBolt,
+  splitFreshBolts,
+  stepBlasts,
+  summonAround,
+  toMath,
+  toWorld,
+  warnBlast,
+} from './sectorBehaviourKit';
 
 const mechanic = <K extends Act3EnemyKind, M extends string>(kind: K, id: M) => {
   const m = ACT3_ENEMY_ROSTER[kind].mechanic;
@@ -54,7 +65,7 @@ const BEAM = ACT3_CAPSTONE_ATTACK_SPECS.chrome_beam_split;
 export const SECTOR3_BEHAVIOUR = {
   beamTelegraphSteps: ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
   /** Warning before an Ultraviolet Flare elite's body detonates. */
-  flareFuseSteps: 45,
+  flareFuseSteps: DEATH_BLAST_WARN_STEPS,
   /** A summoned sentinel is this many levels below its boss. */
   summonLevelDelta: 3,
 } as const;
@@ -111,7 +122,7 @@ export interface Sector3Behaviours {
   readonly zoneId: GalleryZoneId;
   readonly enemies: Map<Entity, Sector3EnemyState>;
   barriers: Sector3Barrier[];
-  flares: { x: number; z: number; radius: number; damage: number; steps: number }[];
+  flares: Blast[];
   /** Steps left in which the player takes more damage after an ambush. */
   vulnerabilitySteps: number;
   /** Enemies seen so far; seeds each elite's affix. */
@@ -162,7 +173,7 @@ export function stepSector3Behaviours(simIn: Sim): void {
   forgetDead(sim, s);
   for (const e of [...sim.world.query(Enemy, Position, Health)]) stepEnemy(sim, s, e);
   splitBolts(sim, s);
-  stepFlares(sim, s);
+  s.flares = stepBlasts(sim, s.flares);
 }
 
 function track(
@@ -324,6 +335,7 @@ function stepBoss(
   if (t.transitioned) {
     st.immuneSteps = t.invulnerabilitySteps;
     st.beam = null;
+    stopMarkedAbilities(sim, e);
     st.beamCooldown = BEAM.cooldownSteps;
     summonAround(sim, e, st, 'heretic', t.summonCount, SECTOR3_BEHAVIOUR.summonLevelDelta);
     emit(sim, {
@@ -356,6 +368,7 @@ function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: n
       focusX: pp.x,
       focusY: pp.z,
     });
+    startMarkedAbility(sim, e, st.beam.telegraphSteps + st.beam.activeSteps);
     const angle = Math.atan2(pp.x - st.x, pp.z - st.z);
     const reach = Math.hypot(pp.x - st.x, pp.z - st.z);
     // One warning strip per beam, from its emitter through the point where the three meet.
@@ -388,6 +401,7 @@ function stepBeam(sim: SimInternal, e: Entity, st: Sector3EnemyState, h: { hp: n
       st.z,
       BEAM.knockbackMeters,
       e,
+      { warnSteps: ACT3_BEAM_SPLIT_TELEGRAPH_STEPS },
     );
   }
   st.beam = res.state;
@@ -404,39 +418,20 @@ function forgetDead(sim: SimInternal, s: Sector3Behaviours): void {
     if (sim.world.has(e) && e.has(Enemy)) continue;
     s.enemies.delete(e);
     if (!st.affix || st.affix.deathExplosionRadius <= 0) continue;
-    const radius = st.affix.deathExplosionRadius;
-    s.flares.push({
-      x: st.x,
-      z: st.z,
-      radius,
-      damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
-      steps: SECTOR3_BEHAVIOUR.flareFuseSteps,
-    });
-    emit(sim, {
-      type: 'telegraph',
-      entity: e as number,
-      kind: st.kind,
-      x: st.x,
-      z: st.z,
-      angle: 0,
-      arc: Math.PI * 2,
-      range: radius,
-      steps: SECTOR3_BEHAVIOUR.flareFuseSteps,
-    });
+    warnBlast(
+      sim,
+      s.flares,
+      { entity: e, kind: st.kind },
+      {
+        x: st.x,
+        z: st.z,
+        radius: st.affix.deathExplosionRadius,
+        damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
+        level: st.level,
+        warnSteps: SECTOR3_BEHAVIOUR.flareFuseSteps,
+      },
+    );
   }
-}
-
-function stepFlares(sim: SimInternal, s: Sector3Behaviours): void {
-  if (s.flares.length === 0) return;
-  s.flares = s.flares.filter((f) => {
-    if (--f.steps > 0) return true;
-    emit(sim, { type: 'explosion', x: f.x, z: f.z, radius: f.radius });
-    const pp = sim.player?.get(Position);
-    if (pp && Math.hypot(pp.x - f.x, pp.z - f.z) <= f.radius) {
-      hurtPlayer(sim, f.damage, f.x, f.z, 0.5, null);
-    }
-    return false;
-  });
 }
 
 /** Chromatic Split: a fresh bolt of such an elite gets a sibling on either side. */

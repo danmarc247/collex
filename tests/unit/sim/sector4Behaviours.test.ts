@@ -11,6 +11,7 @@ import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
+import { DEATH_BLAST_WARN_STEPS } from '../../../src/sim/systems/deathBlasts';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
   forceSector4Affix,
@@ -94,7 +95,8 @@ describe('Drafting drone', () => {
     }
     const at: number[] = [];
     let tick = 0;
-    run(sim, 300, () => {
+    // every drone gets a normal shot first, one after the other
+    run(sim, 900, () => {
       tick++;
       for (let i = abilities(sim, 'suppression_volley'); i > 0; i--) at.push(tick);
     });
@@ -234,8 +236,8 @@ describe('Elite affixes', () => {
       run(sim, 1);
       if (hpOf(must(sim.player)) < 90_000) hurtAt = i;
     }
-    expect(hurtAt).toBeGreaterThanOrEqual(45);
-    expect(hurtAt).toBeLessThanOrEqual(47);
+    expect(hurtAt).toBeGreaterThanOrEqual(DEATH_BLAST_WARN_STEPS);
+    expect(hurtAt).toBeLessThanOrEqual(DEATH_BLAST_WARN_STEPS + 2);
   });
 
   test('Reinforced: its shield takes the damage first', () => {

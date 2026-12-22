@@ -21,7 +21,6 @@ import {
   evaluateAct4BossPhaseTransition,
   evaluateAct4CryoLockPulse,
   evaluateAct4CryoShieldBlock,
-  evaluateAct4DraftingDroneVolley,
   evaluateAct4MonochromeAuditStep,
   evaluateAct4ZoneBossTransition,
   isAct4BleachPulseActive,
@@ -32,19 +31,21 @@ import {
   stepAct4OverexposureSweepState,
 } from '../enemies/act4BleachRoster';
 import type { EnemyKind } from '../level';
-import { lineOfSight } from '../nav';
 import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Player, Position, Velocity } from '../traits';
+import { Body, Clock, Enemy, Facing, Health, Player, Position } from '../traits';
+import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
+import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
+import { stepVolley, type Volley } from './draftingVolley';
 import { emit, must, run, type SimInternal } from './internal';
 import { stepLateZoneHazards } from './lateZoneHazards';
 import {
   type AbilityBudget,
   type Blast,
+  canSpend,
   createBudget,
-  spawnHostileBolt,
   spend,
   splitFreshBolts,
   stepBlasts,
@@ -129,6 +130,8 @@ export interface Sector4EnemyState {
   cooldown: number;
   /** Steps left until a warned pulse goes off; 0 when none is running. */
   pulseIn: number;
+  /** Drone: the warned volley; it flies where it was aimed when the warning started. */
+  volley: Volley | null;
   /** Warden: frontal shield. Auditor: barrier. */
   shield: number;
   shieldMax: number;
@@ -266,6 +269,7 @@ function track(
     // spreads the first abilities of a pack over time
     cooldown: 30 + ((s.seen * 17) % 60),
     pulseIn: 0,
+    volley: null,
     shield:
       archetype === 'monochrome_auditor' ? shieldMax * SECTOR4_BEHAVIOUR.auditorStartBarrier : shieldMax,
     shieldMax,
@@ -311,7 +315,7 @@ function stepEnemy(sim: SimInternal, s: Sector4Behaviours, e: Entity, tick: numb
     st.cloaked = !st.cloaked;
     st.cloakSteps = st.cloaked ? CLOAK.cloakDurationSteps : CLOAK.cloakCooldownSteps;
   }
-  if (canAct && st.archetype === 'drafting_drone') fireVolley(sim, s, e, st, pp, dist, tick);
+  if (st.archetype === 'drafting_drone') stepVolley(sim, s, e, st, pp, dist, canAct, tick);
   if (st.archetype === 'cryo_lock_warden') stepPulse(sim, s, e, st, pp, dist, canAct, tick);
   if (E.kind === 'understudy') stepBoss(sim, s, e, st, h, pp, dist);
   st.lastHp = h.hp;
@@ -362,55 +366,6 @@ function drainPlayer(sim: SimInternal, s: Sector4Behaviours, amount: number): vo
   pe.set(Player, P);
 }
 
-// --- Drafting drone ----------------------------------------------------------------------------
-
-function fireVolley(
-  sim: SimInternal,
-  s: Sector4Behaviours,
-  e: Entity,
-  st: Sector4EnemyState,
-  pp: { x: number; z: number },
-  dist: number,
-  tick: number,
-): void {
-  const def = ACT4_ENEMY_ROSTER.drafting_drone;
-  if (st.cooldown > 0 || dist > def.attackRange) return;
-  if (!lineOfSight(sim.nav, sim.level, st.x, st.z, pp.x, pp.z) || !spend(s.volleys, tick)) return;
-  st.cooldown = def.attackCooldown;
-  const vel = sim.player?.get(Velocity) ?? { x: 0, z: 0 };
-  const { projectiles } = evaluateAct4DraftingDroneVolley({
-    droneX: st.x,
-    droneY: st.z,
-    playerX: pp.x,
-    playerY: pp.z,
-    playerVx: vel.x,
-    playerVy: vel.z,
-  });
-  // The three bolts share the damage of one shot.
-  const damage = (enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage) / projectiles.length;
-  for (const b of projectiles) {
-    const bolt = spawnHostileBolt(sim, e, {
-      x: b.x,
-      z: b.y,
-      angle: toWorld(b.angleRad),
-      speed: b.speed,
-      damage,
-      radius: b.radius,
-      ttl: b.remainingSteps,
-    });
-    if ((st.affix?.scatterProjectiles ?? 0) < 3) s.bolts.add(bolt);
-  }
-  emit(sim, {
-    type: 'enemy_ability',
-    archetype: 'drafting_drone',
-    action: 'suppression_volley',
-    x: st.x,
-    z: st.z,
-    tx: pp.x,
-    tz: pp.z,
-  });
-}
-
 // --- Cryo-Lock Warden --------------------------------------------------------------------------
 
 function addChill(s: Sector4Behaviours, amount: number): void {
@@ -433,11 +388,14 @@ function stepPulse(
   tick: number,
 ): void {
   if (st.shield <= 0 || !canAct) {
+    if (st.pulseIn > 0) stopMarkedAbilities(sim, e);
     st.pulseIn = 0;
     return;
   }
   if (st.pulseIn === 0) {
-    if (st.cooldown > 0 || dist > CRYO.pulseRadiusMeters || !spend(s.pulses, tick)) return;
+    if (st.cooldown > 0 || dist > CRYO.pulseRadiusMeters || !canSpend(s.pulses, tick)) return;
+    if (!startMarkedAbility(sim, e, SECTOR4_BEHAVIOUR.pulseTelegraphSteps)) return;
+    spend(s.pulses, tick);
     st.cooldown = CRYO.pulseIntervalSteps;
     st.pulseIn = SECTOR4_BEHAVIOUR.pulseTelegraphSteps;
     emit(sim, {
@@ -500,6 +458,7 @@ function stepBoss(
     st.immuneSteps = t.immune;
     st.sweep = null;
     st.sweepIn = SWEEP.cooldownSteps;
+    stopMarkedAbilities(sim, e);
     s.hazards = [];
     st.hazard = t.hazard;
     st.hazardIn = t.immune;
@@ -557,6 +516,7 @@ function layHazard(
       spots.push({ x: pp.x + Math.sin(a) * gap, z: pp.z + Math.cos(a) * gap });
     }
   }
+  startMarkedAbility(sim, e, SECTOR4_BEHAVIOUR.hazardTelegraphSteps);
   for (const p of spots)
     warnBlast(
       sim,
@@ -566,7 +526,8 @@ function layHazard(
         ...p,
         radius,
         damage,
-        steps: SECTOR4_BEHAVIOUR.hazardTelegraphSteps,
+        level: st.level,
+        warnSteps: SECTOR4_BEHAVIOUR.hazardTelegraphSteps,
       },
     );
 }
@@ -587,6 +548,7 @@ function stepSweep(
     const base = Math.atan2(pp.z - st.z, pp.x - st.x) + Math.PI / 4;
     st.sweep = createAct4OverexposureSweepState({ phase, originX: st.x, originY: st.z, baseAngleRad: base });
     st.sweepHit = false;
+    startMarkedAbility(sim, e, st.sweep.telegraphSteps + st.sweep.activeSteps);
     for (let i = 0; i < 4; i++) {
       emit(sim, {
         type: 'telegraph',
@@ -607,7 +569,9 @@ function stepSweep(
   st.sweep = res.state;
   // A sweep hits once; a dodge through a beam does not use the hit up.
   if (res.hits.length > 0 && !st.sweepHit)
-    st.sweepHit = hurtPlayer(sim, damage, st.x, st.z, SWEEP.knockbackMeters, e);
+    st.sweepHit = hurtPlayer(sim, damage, st.x, st.z, SWEEP.knockbackMeters, e, {
+      warnSteps: ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
+    });
   if (st.sweep.stage === 'complete') {
     st.sweep = null;
     st.sweepIn = SWEEP.cooldownSteps;
@@ -631,7 +595,8 @@ function forgetDead(sim: SimInternal, s: Sector4Behaviours): void {
         z: st.z,
         radius: st.affix.deathExplosionRadius,
         damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
-        steps: st.affix.deathExplosionDelaySteps,
+        level: st.level,
+        warnSteps: Math.max(st.affix.deathExplosionDelaySteps, DEATH_BLAST_WARN_STEPS),
       },
     );
   }

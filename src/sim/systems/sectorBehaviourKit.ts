@@ -7,7 +7,7 @@ import { hexToWorld } from '../hex';
 import type { EnemyKind } from '../level';
 import { cellAt } from '../nav';
 import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../traits';
-import { hurtPlayer, spawnEnemy } from './combat';
+import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
 import { emit, must, type SimInternal } from './internal';
 
 export const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
@@ -22,6 +22,8 @@ export interface HostileBolt {
   readonly damage: number;
   readonly radius: number;
   readonly ttl: number;
+  /** Level of a source that may be gone already. */
+  readonly level?: number;
 }
 
 export function spawnHostileBolt(sim: SimInternal, source: Entity, b: HostileBolt): Entity {
@@ -43,6 +45,7 @@ export function spawnHostileBolt(sim: SimInternal, source: Entity, b: HostileBol
     tz: b.z,
     total: b.ttl,
     source: source as number,
+    level: b.level ?? enemyFightLevel(sim, source),
   });
   return p;
 }
@@ -76,6 +79,7 @@ export function splitFreshBolts(
           damage: pr.damage,
           radius: pr.radius,
           ttl: pr.ttl,
+          level: sim.projExtra.get(p)?.level,
         }),
       );
     }
@@ -105,13 +109,14 @@ export function summonAround(
       if (c < 0 || r < 0 || c >= sim.nav.w || r >= sim.nav.h) continue;
       if (sim.nav.walk[r * sim.nav.w + c] !== 1) continue;
       hexToWorld(c, r, spot);
-      spawnEnemy(sim, kind, spot.x, spot.z, {
+      const helper = spawnEnemy(sim, kind, spot.x, spot.z, {
         pack,
         elite: false,
         level: Math.max(1, at.level - levelDelta),
         awake: true,
         angle: Math.atan2(at.x - spot.x, at.z - spot.z) + Math.PI,
       });
+      must(sim.enemyExtra.get(helper)).bossAdd = true;
       left--;
     }
   }
@@ -123,6 +128,9 @@ export interface Blast {
   readonly z: number;
   readonly radius: number;
   readonly damage: number;
+  /** Level of the enemy that caused it. */
+  readonly level: number;
+  readonly warnSteps: number;
   steps: number;
 }
 
@@ -130,9 +138,9 @@ export function warnBlast(
   sim: SimInternal,
   blasts: Blast[],
   source: { readonly entity: Entity; readonly kind: EnemyKind },
-  b: Blast,
+  b: Omit<Blast, 'steps'>,
 ): void {
-  blasts.push(b);
+  blasts.push({ ...b, steps: b.warnSteps });
   emit(sim, {
     type: 'telegraph',
     entity: source.entity as number,
@@ -142,7 +150,7 @@ export function warnBlast(
     angle: 0,
     arc: Math.PI * 2,
     range: b.radius,
-    steps: b.steps,
+    steps: b.warnSteps,
   });
 }
 
@@ -155,7 +163,7 @@ export function stepBlasts(sim: SimInternal, blasts: Blast[]): Blast[] {
     const pp = sim.player?.get(Position);
     const r = sim.player?.get(Body)?.radius ?? 0.4;
     if (pp && Math.hypot(pp.x - b.x, pp.z - b.z) <= b.radius + r)
-      hurtPlayer(sim, b.damage, b.x, b.z, 0.5, null);
+      hurtPlayer(sim, b.damage, b.x, b.z, 0.5, null, { attackerLevel: b.level, warnSteps: b.warnSteps });
     return false;
   });
 }
@@ -175,6 +183,10 @@ export const createBudget = (max: number, windowSteps: number): AbilityBudget =>
   windowSteps,
   used: [],
 });
+
+/** Whether `spend` would succeed. */
+export const canSpend = (budget: AbilityBudget, tick: number): boolean =>
+  budget.used.filter((at) => tick - at < budget.windowSteps).length < budget.max;
 
 export function spend(budget: AbilityBudget, tick: number): boolean {
   while (budget.used.length > 0 && tick - (budget.used[0] ?? 0) >= budget.windowSteps) budget.used.shift();

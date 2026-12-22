@@ -10,6 +10,7 @@ import type { EnemyKind } from '../../../src/sim/level';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
+import { BARRAGE_WARN_STEPS } from '../../../src/sim/systems/arbiterBarrage';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
@@ -148,15 +149,19 @@ describe('Astrolabe Arbiter', () => {
     expect(hpOf(e)).toBe(hp);
     expect(state(sim, e).shield).toBe(0);
     let at = -1;
-    for (let i = 1; i <= 60 && at < 0; i++) {
+    let warned = 0;
+    for (let i = 1; i <= 120 && at < 0; i++) {
       const before = [...sim.world.query(Projectile)].length;
       run(sim, 1);
+      warned = Math.max(warned, state(sim, e).barrageIn);
       if (abilities(sim, 'barrage') > 0) {
         at = i;
         expect([...sim.world.query(Projectile)].length - before).toBeGreaterThanOrEqual(8);
       }
     }
-    expect(at).toBe(SECTOR5_BEHAVIOUR.barrageTelegraphSteps);
+    // it takes its turn first, and a hard hit warns longer
+    expect(at).toBeGreaterThanOrEqual(BARRAGE_WARN_STEPS);
+    expect(warned).toBeGreaterThanOrEqual(BARRAGE_WARN_STEPS);
     damageEnemy(sim, e, 10, hit);
     expect(hpOf(e)).toBeLessThan(hp);
   });
@@ -226,9 +231,16 @@ describe('Void Fracture Hound', () => {
     const at: number[] = [];
     const was = new Set<Entity>();
     let tick = 0;
-    run(sim, 300, () => {
+    // hounds that wait for their turn walk up to the player, too near for a pounce: keep them away
+    run(sim, 900, () => {
       tick++;
       hold(sim, p);
+      for (const [e, st] of zone(sim).enemies) {
+        const at = must(e.get(Position));
+        const d = Math.hypot(at.x - p.x, at.z - p.z);
+        if (st.pounce || d > 4 || d < 1e-6) continue;
+        e.set(Position, { x: p.x + ((at.x - p.x) / d) * 5, z: p.z + ((at.z - p.z) / d) * 5 });
+      }
       for (const [e, st] of zone(sim).enemies) {
         if (st.pounce && !was.has(e)) at.push(tick);
         if (st.pounce) was.add(e);
@@ -251,7 +263,7 @@ describe('Elite affixes', () => {
     expect(state(sim, e).affix).toBeTruthy();
   });
 
-  test('Collapse Catalyst explodes 45 steps after its death', () => {
+  test('Collapse Catalyst explodes a fixed time after its death', () => {
     const sim = arena();
     const e = foe(sim, 'standin', 2, true);
     run(sim, 1);
@@ -262,8 +274,8 @@ describe('Elite affixes', () => {
       run(sim, 1);
       if (hpOf(must(sim.player)) < 90_000) hurtAt = i;
     }
-    expect(hurtAt).toBeGreaterThanOrEqual(45);
-    expect(hurtAt).toBeLessThanOrEqual(47);
+    expect(hurtAt).toBeGreaterThanOrEqual(SECTOR5_BEHAVIOUR.deathBlastSteps);
+    expect(hurtAt).toBeLessThanOrEqual(SECTOR5_BEHAVIOUR.deathBlastSteps + 2);
   });
 
   test('Paradox-Tethered sends part of an ailment back to the player', () => {

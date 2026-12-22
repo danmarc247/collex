@@ -164,7 +164,8 @@ function playZone(sim: SimInternal, stop: RouteStop, zone: RouteZone): void {
 }
 
 function die(sim: SimInternal): void {
-  for (let i = 0; i < 5 && runState(sim).flow !== 'dead'; i++) {
+  // a passive may survive the first hit, and the grace period after it lasts 18 steps
+  for (let i = 0; i < 40 && runState(sim).flow !== 'dead'; i++) {
     invulnerable(sim, 0);
     hurtPlayer(sim, 1e9, 0, 0, 0, null);
     step(sim, actions());

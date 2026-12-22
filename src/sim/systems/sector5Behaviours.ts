@@ -25,22 +25,25 @@ import type { EnemyKind } from '../level';
 import { lineOfSight } from '../nav';
 import type { Sim } from '../sim';
 import { Body, Clock, Enemy, Health, Player, Position } from '../traits';
+import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
+import { BARRAGE_WARN_STEPS, stepBarrage } from './arbiterBarrage';
 import { type BossPhase, resolveBossPhaseFromRatio } from './bossChoreography';
 import { circleFree, moveCircle } from './collide';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
+import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
+import { minWarnSteps } from './hitLimits';
 import { emit, must, run, type SimInternal } from './internal';
 import { stepLateZoneHazards } from './lateZoneHazards';
 import {
   type AbilityBudget,
   type Blast,
+  canSpend,
   createBudget,
-  spawnHostileBolt,
   spend,
   stepBlasts,
   summonAround,
-  toWorld,
   warnBlast,
 } from './sectorBehaviourKit';
 
@@ -72,12 +75,10 @@ export const SECTOR5_BEHAVIOUR = {
   leapSteps: 8,
   /** Reach of the landing. */
   pounceRadius: 1.1,
-  /** Warning between a broken shield and its barrage. */
-  barrageTelegraphSteps: 24,
   /** A shield has to be at least this full once before breaking it causes another barrage. */
   barrageRearmRatio: 0.5,
   /** Warning before a dead elite explodes. */
-  deathBlastSteps: 45,
+  deathBlastSteps: DEATH_BLAST_WARN_STEPS,
   /** A summoned helper is this many levels below its boss. */
   summonLevelDelta: 3,
 } as const;
@@ -102,6 +103,7 @@ const PLAYER_AILMENT = { thermal_burn: 'burn', arc_shock: 'shock', corrosive_aci
 /** A warned ability: it hits the spot it was aimed at, not where the player is later. */
 interface Aim {
   steps: number;
+  readonly warnSteps: number;
   readonly x: number;
   readonly z: number;
 }
@@ -124,8 +126,12 @@ export interface Sector5EnemyState {
   sinceHit: number;
   /** The next break of the shield causes a barrage. */
   barrageArmed: boolean;
+  /** The shield broke; its barrage waits for its turn. */
+  barrageAsked: boolean;
   /** Steps until the barrage; 0 when none is coming. */
   barrageIn: number;
+  /** Full length of that warning. */
+  barrageWarnSteps: number;
   bossPhase: BossPhase;
   x: number;
   z: number;
@@ -237,7 +243,9 @@ function track(
     shieldMax: 0,
     sinceHit: 0,
     barrageArmed: true,
+    barrageAsked: false,
     barrageIn: 0,
+    barrageWarnSteps: BARRAGE_WARN_STEPS,
     bossPhase: resolveBossPhaseFromRatio(h.hp / Math.max(1, h.max)),
     x: 0,
     z: 0,
@@ -270,6 +278,7 @@ function stepEnemy(sim: SimInternal, s: Sector5Behaviours, e: Entity, tick: numb
   if (!pp || run(sim.world).flow === 'dead') return;
   if (E.state === 'stagger' || E.state === 'frozen') {
     // a stagger breaks a warned tether or pounce
+    if (st.tether || st.pounce) stopMarkedAbilities(sim, e);
     st.tether = null;
     st.pounce = null;
   } else if (st.archetype === 'synaptic_weaver') stepWeaver(sim, s, e, st, pp, tick);
@@ -312,7 +321,7 @@ function stepWeaver(
   }
   const def = ACT5_ENEMY_ROSTER.synaptic_weaver;
   const dist = Math.hypot(pp.x - st.x, pp.z - st.z);
-  if (st.cooldown > 0 || dist > def.aggroRadius) return;
+  if (st.cooldown > 0 || dist > def.aggroRadius || !canSpend(s.tethers, tick)) return;
   const far = dist > TETHER.blinkTriggerDistanceMeters;
   if (far) {
     if (st.blinkCooldown > 0) return;
@@ -324,7 +333,7 @@ function stepWeaver(
           circleFree(sim.nav, r.nextX, r.nextY, radius) &&
           lineOfSight(sim.nav, sim.level, r.nextX, r.nextY, pp.x, pp.z),
       );
-    if (!landing || !spend(s.tethers, tick)) return;
+    if (!landing || !startMarkedAbility(sim, e, def.telegraphSteps)) return;
     emit(sim, {
       type: 'enemy_ability',
       archetype: 'synaptic_weaver',
@@ -338,9 +347,13 @@ function stepWeaver(
     st.z = landing.nextY;
     e.set(Position, { x: st.x, z: st.z });
     st.blinkCooldown = Math.round(TETHER.blinkCooldownSteps * (st.affix?.blinkCooldownMult ?? 1));
-  } else if (!lineOfSight(sim.nav, sim.level, st.x, st.z, pp.x, pp.z) || !spend(s.tethers, tick)) return;
+  } else {
+    if (!lineOfSight(sim.nav, sim.level, st.x, st.z, pp.x, pp.z)) return;
+    if (!startMarkedAbility(sim, e, def.telegraphSteps)) return;
+  }
+  spend(s.tethers, tick);
   st.cooldown = def.attackCooldown + def.telegraphSteps;
-  st.tether = { steps: def.telegraphSteps, x: pp.x, z: pp.z };
+  st.tether = { steps: def.telegraphSteps, warnSteps: def.telegraphSteps, x: pp.x, z: pp.z };
   emit(sim, {
     type: 'telegraph',
     entity: e as number,
@@ -392,22 +405,7 @@ function stepShield(sim: SimInternal, e: Entity, st: Sector5EnemyState): void {
     st.shield = Math.min(st.shieldMax, st.shield + perStep);
   }
   if (st.shield >= st.shieldMax * SECTOR5_BEHAVIOUR.barrageRearmRatio) st.barrageArmed = true;
-  if (st.barrageIn === 0 || --st.barrageIn > 0) return;
-  const damage = enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage * AEGIS.barrageDamageMult;
-  const pp = sim.player?.get(Position) ?? { x: st.x, z: st.z + 1 };
-  const base = Math.atan2(pp.z - st.z, pp.x - st.x);
-  for (let i = 0; i < AEGIS.barrageProjectileCount; i++) {
-    spawnHostileBolt(sim, e, {
-      x: st.x,
-      z: st.z,
-      angle: toWorld(base + (i * Math.PI * 2) / AEGIS.barrageProjectileCount),
-      speed: AEGIS.barrageProjectileSpeed,
-      damage,
-      radius: ACT5_ENEMY_ROSTER.astrolabe_arbiter.projectileRadius,
-      ttl: Math.round((ACT5_ENEMY_ROSTER.astrolabe_arbiter.attackRange / AEGIS.barrageProjectileSpeed) * 60),
-    });
-  }
-  emit(sim, { type: 'enemy_ability', archetype: 'astrolabe_arbiter', action: 'barrage', x: st.x, z: st.z });
+  stepBarrage(sim, e, st);
 }
 
 // --- Void Fracture Hound -----------------------------------------------------------------------
@@ -445,10 +443,13 @@ function stepHound(
     targetY: pp.z,
     pounceCooldownRemainingSteps: st.cooldown,
   });
-  if (!res.pounced || !spend(s.pounces, tick)) return;
-  const steps = ACT5_ENEMY_ROSTER.void_fracture_hound.telegraphSteps + leapSteps;
+  if (!res.pounced || !canSpend(s.pounces, tick)) return;
+  const own = ACT5_ENEMY_ROSTER.void_fracture_hound.telegraphSteps + leapSteps;
+  const steps = Math.max(own, minWarnSteps(pounceDamage(st), st.level));
+  if (!startMarkedAbility(sim, e, steps)) return;
+  spend(s.pounces, tick);
   st.cooldown = res.nextPounceCooldownSteps + steps;
-  st.pounce = { steps, x: res.nextX, z: res.nextY };
+  st.pounce = { steps, warnSteps: steps, x: res.nextX, z: res.nextY };
   emit(sim, {
     type: 'telegraph',
     entity: e as number,
@@ -463,11 +464,13 @@ function stepHound(
   });
 }
 
+const pounceDamage = (st: Sector5EnemyState) =>
+  enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage * POUNCE.pounceDamageMult;
+
 function land(sim: SimInternal, s: Sector5Behaviours, e: Entity, st: Sector5EnemyState, pp: Spot): void {
-  const damage = enemyDamage(st.kind, st.level, st.affix !== null) * st.floorDamage * POUNCE.pounceDamageMult;
   const reach = SECTOR5_BEHAVIOUR.pounceRadius + (sim.player?.get(Body)?.radius ?? 0.4);
   if (Math.hypot(pp.x - st.x, pp.z - st.z) <= reach)
-    hurtPlayer(sim, damage, st.x, st.z, ACT5_ENEMY_ROSTER.void_fracture_hound.knockback, e);
+    hurtPlayer(sim, pounceDamage(st), st.x, st.z, ACT5_ENEMY_ROSTER.void_fracture_hound.knockback, e);
   // A hound renews its own field instead of stacking them.
   const id = `${e as number}_distortion`;
   s.fields = [
@@ -517,7 +520,8 @@ function forgetDead(sim: SimInternal, s: Sector5Behaviours): void {
         z: st.z,
         radius: st.affix.deathExplosionRadius,
         damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
-        steps: SECTOR5_BEHAVIOUR.deathBlastSteps,
+        level: st.level,
+        warnSteps: SECTOR5_BEHAVIOUR.deathBlastSteps,
       },
     );
   }
@@ -571,19 +575,7 @@ registerCombatHooks({
       });
       if (st.barrageArmed) {
         st.barrageArmed = false;
-        st.barrageIn = SECTOR5_BEHAVIOUR.barrageTelegraphSteps;
-        emit(sim, {
-          type: 'telegraph',
-          entity: e as number,
-          kind: st.kind,
-          archetype: 'astrolabe_arbiter',
-          x: st.x,
-          z: st.z,
-          angle: 0,
-          arc: Math.PI * 2,
-          range: 2,
-          steps: st.barrageIn,
-        });
+        st.barrageAsked = true;
       }
     }
     return amount;

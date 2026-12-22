@@ -6,7 +6,7 @@
  */
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
-import { ACT4_AFFIX_DEFS, ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
+import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
 import {
   readSector4Behaviours,
   SECTOR4_BEHAVIOUR,
@@ -49,11 +49,8 @@ const PULSE_RADIUS = CRYO.pulseRadiusMeters;
 const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;
 /** Cooldown left when a pulse goes off; a pulse that was broken off has more. */
 const PULSE_DONE = CRYO.pulseIntervalSteps - SECTOR4_BEHAVIOUR.pulseTelegraphSteps;
-const DRONE = ACT4_ENEMY_ROSTER.drafting_drone;
 
 export const SECTOR4_LOOK = {
-  /** Steps before a volley in which the drone's muzzles light up. */
-  volleyWarnSteps: 30,
   /** Seconds a freezing pulse takes to run out to its edge. */
   pulseSeconds: 0.18,
   /** Chill below this is not shown. */
@@ -94,11 +91,10 @@ export class Sector4Effects implements SectorEffects {
     const s = readSector4Behaviours(f.sim);
     if (s) {
       for (const b of s.blasts) {
-        const total = ACT4_AFFIX_DEFS.volatile.deathExplosionDelaySteps;
-        deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, total), HOT);
+        deathBlast(f, this.hardware, b, progressOf(b.steps - f.alpha, b.warnSteps), HOT);
       }
       for (const h of s.hazards) {
-        const p = progressOf(h.steps - f.alpha, SECTOR4_BEHAVIOUR.hazardTelegraphSteps);
+        const p = progressOf(h.steps - f.alpha, h.warnSteps);
         f.marks.attackCircle(h.x, h.z, h.radius, p);
         this.hardware.put('hatch', { x: h.x, y: 0, z: h.z, color: HOT, glow: 0.6 + 2.4 * p });
       }
@@ -136,9 +132,9 @@ export class Sector4Effects implements SectorEffects {
       f.marks.areaRim(pose.x, pose.z, DRAIN_RADIUS, f.player);
       if (s.draining && near <= DRAIN_RADIUS) this.drain(f, pose);
     }
-    if (st.archetype === 'drafting_drone' && near <= DRONE.attackRange) {
-      const left = st.cooldown / SECTOR4_LOOK.volleyWarnSteps;
-      if (left < 1) tripleMuzzle(this.hardware, pose, HOT, 0.4 + 2.2 * (1 - left));
+    if (st.volley) {
+      const p = progressOf(st.volley.steps - f.alpha, st.volley.warnSteps);
+      tripleMuzzle(this.hardware, pose, HOT, 0.4 + 2.2 * p);
     }
     if (st.affix) this.affix(f, s, st, pose, pulse, near);
   }
