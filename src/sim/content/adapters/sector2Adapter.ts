@@ -5,6 +5,7 @@ import {
 } from '../../economy/outpostServices';
 import { assignSector2PackAffixes, resolveFoundryArchetypeForSpecies } from '../../enemies/sector2Roster';
 import { speciesById } from '../../enemies/tilesets';
+import { entityIndex } from '../../entityIndex';
 import { HUB_FOUNDRY } from '../../level/hubs/hub_foundry';
 import type { Sim } from '../../sim';
 import {
@@ -202,7 +203,7 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
         seed,
         zoneId,
         floorIndex: 1,
-        enemyId: sp.entity,
+        enemyId: entityIndex(sp.entity),
         characterLevel: Math.max(1, sp.level),
         role,
       }).level;
@@ -210,7 +211,7 @@ export const sector2ProgressionOps: Sector2ProgressionOps = {
     const affixAssignments = assignSector2PackAffixes(
       zoneId,
       spawns.map((sp, i) => ({
-        id: sp.entity,
+        id: entityIndex(sp.entity),
         x: sp.x,
         z: sp.z,
         unitLevel: rolledLevels[i] ?? sp.level,

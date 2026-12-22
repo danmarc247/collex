@@ -65,12 +65,10 @@ export function createSector1DossierSection() {
   const rarityCeilingEl = h('div', {
     class: 'hub-bounty-rarity-ceiling',
     'data-testid': 'hub-bounty-rarity-ceiling',
-    text: 'UNLOCK CEILING: TIER 2 (UNCOMMON)',
   });
   const rarityMilestoneEl = h('p', {
     class: 'hub-bounty-rarity-milestone',
     'data-testid': 'hub-bounty-rarity-milestone',
-    text: 'NEXT MILESTONE: Reach Level 7.',
   });
   const rarityBoxEl = h(
     'div',

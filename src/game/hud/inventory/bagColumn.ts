@@ -3,6 +3,7 @@
 import { INVENTORY_CAPACITY } from '../../../sim/items';
 import { h, setText } from '../dom';
 import type { HudState } from '../state';
+import { STR } from '../strings';
 
 export function createBagColumn(bagControls: HTMLElement, bag: HTMLElement) {
   const inspector = h('div', {
@@ -24,19 +25,19 @@ export function createBagColumn(bagControls: HTMLElement, bag: HTMLElement) {
     h(
       'div',
       { class: 'ucs-currency-item' },
-      h('span', { class: 'ucs-currency-label', text: 'SCRIP' }),
+      h('span', { class: 'ucs-currency-label', text: STR.hud.scrip }),
       scripValEl,
     ),
     h(
       'div',
       { class: 'ucs-currency-item' },
-      h('span', { class: 'ucs-currency-label', text: 'TAPE & BOLTS' }),
+      h('span', { class: 'ucs-currency-label', text: STR.hud.tape }),
       tapeValEl,
     ),
     h(
       'div',
       { class: 'ucs-currency-item' },
-      h('span', { class: 'ucs-currency-label', text: 'REDACTIONS' }),
+      h('span', { class: 'ucs-currency-label', text: STR.hud.redactions }),
       redactionsValEl,
     ),
   );

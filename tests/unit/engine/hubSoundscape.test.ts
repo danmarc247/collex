@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
@@ -26,6 +24,7 @@ import {
   type ListenerState,
 } from '../../../src/engine/audio/index';
 import { flickerLevel } from '../../../src/engine/flicker';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('hubSoundscape', () => {
   const originalLocation = (globalThis as { location?: { search: string } }).location;
@@ -39,10 +38,7 @@ describe('hubSoundscape', () => {
   });
 
   test('zero music: pure procedural/foley emitters only, no tone or zzfx', () => {
-    const src = readFileSync(
-      resolve(import.meta.dirname, '../../../src/engine/audio/hubSoundscape.ts'),
-      'utf8',
-    );
+    const src = readModuleSource('src/engine/audio/hubSoundscape.ts');
     expect(src).not.toMatch(/from\s+['"](tone|zzfx)['"]/);
     expect(JSON.stringify(HUB_ACOUSTIC_ZONES)).not.toMatch(/melody|chord|tempo|bpm|notes|sequence/i);
     expect(JSON.stringify(HUB_FOLEY_SPECS)).not.toMatch(/melody|chord|tempo|bpm|notes|sequence/i);

@@ -139,7 +139,10 @@ function writeSector(save: ExtendedSaveData, stop: RouteStop, cleared: number, s
     save.sector3Progress = p;
     return;
   }
-  const progress = { zones: Object.fromEntries(done.map((id) => [id, SEALED])) };
+  const progress = {
+    zones: Object.fromEntries(done.map((id) => [id, SEALED])),
+    ...(stop.sector === 'sector4' ? { canAccessOutpost5: signed } : {}),
+  };
   save.sectorProgressById = { ...save.sectorProgressById, [stop.sector]: progress };
 }
 
@@ -156,7 +159,8 @@ export function saveAt(depth: number, o: SaveOptions = {}): ExtendedSaveData {
   save.run.outpost = depth;
   save.run.sectorsCleared = depth * 3 + (o.cleared ?? 0);
   save.run.level = o.level ?? ROUTE[depth]?.zones[0].level ?? 1;
-  save.run.xp = 5;
+  // There is no XP past level 30.
+  save.run.xp = save.run.level < 30 ? 5 : 0;
   save.inventory.currencies.scrip = 500;
   save.inventory.stims = 3;
   if (o.finaleBossDefeated) save.finaleBossDefeated = true;
