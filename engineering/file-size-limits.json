@@ -15,7 +15,6 @@
   "src/engine/vfxRegistry.ts": 574,
   "src/game/contracts/index.ts": 601,
   "src/game/contracts/rosterStorage.ts": 713,
-  "src/game/hud/character/character.css": 977,
   "src/game/hud/character/characterScreen.css": 652,
   "src/game/hud/debug/assetGalleryTab.ts": 1089,
   "src/game/hud/floats.ts": 623,
