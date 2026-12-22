@@ -68,7 +68,7 @@ import type { HitOpts } from './hitOpts';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { settleKillRolls } from './killRolls';
 import { rollSector2Drops, spawnDrops } from './loot';
-import { killPaint, paintAt, paintCell, splatBlob } from './paint';
+import { killPaint, paintAt, paintCell, splatKill } from './paint';
 import { playerDies } from './playerDeath';
 import { leechLife, siphonLife } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
@@ -1044,7 +1044,7 @@ export function killEnemy(
     (PAINT_RULES.killRadiusMin + rng.next() * (PAINT_RULES.killRadiusMax - PAINT_RULES.killRadiusMin)) *
     (1 + (sim.p.stats.splatterPct ?? 0) / 100) *
     splatScale(sim.level);
-  splatBlob(sim, pos.x, pos.z, radius, killPaint(sim, crit), rng.range(0, Math.PI * 2));
+  splatKill(sim, pos, radius, killPaint(sim, crit));
   if (crit && sim.p.effects.has('cut_to_black') && paintCell(sim, pos.x, pos.z, Paint.VOID)) {
     emit(sim, { type: 'splat', x: pos.x, z: pos.z, radius: 0.5, paint: Paint.VOID, angle: 0, streak: 0 });
   }

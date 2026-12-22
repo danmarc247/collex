@@ -82,7 +82,16 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'playerDeath'; x: number; z: number }
   | { type: 'dodge'; x: number; z: number; angle: number }
   | { type: 'step'; x: number; z: number; surface: number; wet: boolean }
-  | { type: 'splat'; x: number; z: number; radius: number; paint: PaintId; angle: number; streak: number }
+  | {
+      type: 'splat';
+      x: number;
+      z: number;
+      radius: number;
+      paint: PaintId;
+      angle: number;
+      streak: number;
+      kill?: true;
+    }
   | { type: 'paintExpire'; col: number; row: number; paint: PaintId }
   | { type: 'foam'; x: number; z: number }
   | { type: 'wake'; pack: number; x: number; z: number; count: number }

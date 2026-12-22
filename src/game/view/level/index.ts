@@ -532,7 +532,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         paint.erase(e.col, e.row);
         break;
       case 'splat':
-        paint.splat({ x: e.x, z: e.z, radius: e.radius, angle: e.angle, streak: e.streak }, e.paint);
+        paint.splat(e, e.paint);
         break;
       case 'foam':
         paint.foam(e.x, e.z);

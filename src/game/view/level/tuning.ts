@@ -169,8 +169,10 @@ export const PAINT = {
   glow: [0, 1.85, 1.45, 0.95, 1.5, 0.65, 0.05, 0],
   roughness: 0.14,
   /** Drips and speckles per splat. */
-  speckles: 14,
-  drips: 5,
+  speckles: 3,
+  drips: 2,
+  poolSpeckles: 14,
+  poolDrips: 5,
 } as const;
 
 /** Walls. */

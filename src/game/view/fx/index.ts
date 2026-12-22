@@ -518,7 +518,7 @@ export class Fx {
         }
         case 'splat': {
           this.splatPaint = PAINT_COLOR[e.paint] ?? PAL.crimson;
-          if (e.streak > 0) P.burst('paint', e.x, 0.9, e.z, e.angle, this.splatPaint, m * 0.8);
+          if (!e.kill && e.streak > 0) P.burst('paint', e.x, 0.9, e.z, e.angle, this.splatPaint, m * 0.8);
           break;
         }
         case 'hit': {

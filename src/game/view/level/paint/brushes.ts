@@ -15,6 +15,7 @@ export interface SplatShape {
   radius: number;
   angle: number;
   streak: number;
+  kill?: true;
 }
 
 function cssColor(hex: number, alpha: number): string {
@@ -72,12 +73,83 @@ function smear(
   }
 }
 
+function tint(hex: number, scale: number) {
+  const channel = (shift: number) => Math.min(255, Math.round(((hex >> shift) & 255) * scale));
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
+// Local +x follows the blow. Shorter hairs end before the tip.
+function bristles(g: CanvasRenderingContext2D, len: number, width: number, hex: number, rng: ViewRng) {
+  const count = 5 + Math.floor(rng() * 4);
+  g.lineWidth = 1;
+  g.strokeStyle = cssColor(tint(hex, 0.55), 0.4);
+  for (let i = 0; i < count; i++) {
+    const y = width * ((i + rng()) / count - 0.5);
+    const fraction = 0.6 + rng() * 0.4;
+    g.beginPath();
+    g.moveTo(0, y);
+    const reach = (len * fraction) / Math.hypot(len, y * 0.85);
+    g.lineTo(len * reach, y * (1 - 0.85 * reach));
+    g.stroke();
+  }
+}
+
+function killBrush(
+  g: CanvasRenderingContext2D,
+  r: number,
+  len: number,
+  angle: number,
+  hex: number,
+  rng: ViewRng,
+) {
+  const pigment = tint(hex, 0.94 + 0.12 * rng());
+  g.rotate(angle);
+  blob(g, 0, 0, r, 0.8 * r, 0, pigment, 0.92);
+  for (const side of [-1, 1]) {
+    const size = r * (0.45 + rng() * 0.15);
+    blob(g, 0.6 * r, side * 0.35 * r * rng(), size, size, 0, pigment, 0.92);
+  }
+  const w = 0.55 * r;
+  g.fillStyle = cssColor(pigment, 0.92);
+  g.beginPath();
+  g.moveTo(0, -w / 2);
+  g.lineTo(len, -w * 0.075);
+  g.lineTo(len, w * 0.075);
+  g.lineTo(0, w / 2);
+  g.closePath();
+  g.fill();
+  bristles(g, len, w, hex, rng);
+  blob(g, 0.2 * r, 0, r * 0.6, r * 0.125, 0, tint(hex, 0.5), 0.35);
+  for (let i = 0; i < PAINT.drips; i++) {
+    const a = (rng() - 0.5) * 1.1;
+    const d = r * (1.2 + 1.6 * rng());
+    const dr = r * (0.08 + 0.14 * rng());
+    const x = Math.cos(a) * d,
+      y = Math.sin(a) * d;
+    blob(g, x, y, dr * 1.6, dr, a, pigment, 0.95);
+    blob(g, x - 1.6 * dr * Math.cos(a), y - 1.6 * dr * Math.sin(a), dr * 2, dr * 0.7, a, pigment, 0.7);
+  }
+  for (let i = 0; i < PAINT.speckles; i++) {
+    const a = (rng() - 0.5) * 2.2;
+    const d = r * (0.65 + 2.4 * rng());
+    const size = 0.5 + rng();
+    blob(g, d * Math.cos(a), d * Math.sin(a), size, size, 0, pigment, 0.85);
+  }
+}
+
 /** Thrown paint. */
 export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: SplatShape, hex: number): void {
   const rng = viewRng(seedOf(shape.x, shape.z, shape.angle, shape.radius));
   const cx = shape.x * ppm;
   const cy = shape.z * ppm;
   const r = Math.max(shape.radius * ppm, 1.5);
+  if (shape.kill) {
+    g.save();
+    g.translate(cx, cy);
+    killBrush(g, r, shape.streak * ppm, shape.angle, hex, rng);
+    g.restore();
+    return;
+  }
   const c = Math.cos(shape.angle);
   const s = Math.sin(shape.angle);
 
@@ -106,11 +178,17 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
   }
 
   if (shape.streak > 0) {
-    smear(g, cx, cy, shape.angle + (rng() - 0.5) * 0.15, shape.streak * ppm, r * 0.55, hex, 0.9, rng);
+    const heading = shape.angle + (rng() - 0.5) * 0.15;
+    smear(g, cx, cy, heading, shape.streak * ppm, r * 0.55, hex, 0.9, rng);
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(heading);
+    bristles(g, shape.streak * ppm, r * 0.55, hex, viewRng(seedOf(cx, cy, heading)));
+    g.restore();
   }
 
   // Drips flung beyond the core, each with a short tail pointing back.
-  for (let i = 0; i < PAINT.drips; i++) {
+  for (let i = 0; i < PAINT.poolDrips; i++) {
     const a = shape.angle + (rng() - 0.5) * 1.1;
     const d = r * (1.2 + rng() * 1.6) + shape.streak * ppm * rng() * 0.5;
     const dr = r * (0.08 + rng() * 0.14);
@@ -121,7 +199,7 @@ export function drawSplat(g: CanvasRenderingContext2D, ppm: number, shape: Splat
   }
 
   // Speckle spray, mostly forward.
-  for (let i = 0; i < PAINT.speckles; i++) {
+  for (let i = 0; i < PAINT.poolSpeckles; i++) {
     const a = shape.angle + (rng() - 0.5) * 2.2;
     const d = r * (0.9 + rng() * 2.4);
     const sr = Math.max(0.6, r * (0.02 + rng() * 0.06));

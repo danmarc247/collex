@@ -1,10 +1,10 @@
 ## 1. Smeared brush (tests first)
 
-- [ ] 1.1 Failing sim tests `tests/unit/sim/killSplatEvent.test.ts`: angle and streak worked example (0.9273 rad, 2.6 m), cap 3.5 m, `cut_to_black` event unchanged, existing sim goldens and `combat` stream unchanged
-- [ ] 1.2 `src/sim/systems/combat.ts` `killEnemy`: angle from the player-to-enemy direction plus the jitter of the existing draw, streak `min(3.5, 1.3 x radius)`; `src/sim/systems/paint.ts` `splatBlob` takes the streak
-- [ ] 1.3 Failing browser tests `tests/browser/paintBrush.browser.test.ts`: island rule over 12 colour and radius cases (and a copy of the old brush that must fail at least 3), hue test, operation count at most 48, equal pixels for equal events, no upload without a splat
-- [ ] 1.4 `src/game/view/level/paint/brushes.ts` and `PAINT` in `tuning.ts`: new kill brush (pool, satellites, smear, bristles, scrape, 2 drips, 3 speckles, hue jitter); the halberd streak gains the bristles
-- [ ] 1.5 Fixed-camera before and after captures of a floor after the same scripted fight (`?test=1&seed=7`), at 2 densities of kills, for corroded_noir and white_void
+- [x] 1.1 Failing sim tests `tests/unit/sim/killSplatEvent.test.ts`: angle and streak worked example (0.9273 rad, 2.6 m), cap 3.5 m, `cut_to_black` event unchanged, existing sim goldens and `combat` stream unchanged
+- [x] 1.2 `src/sim/systems/combat.ts` `killEnemy`: angle from the player-to-enemy direction plus the jitter of the existing draw, streak `min(3.5, 1.3 x radius)`; `src/sim/systems/paint.ts` `splatBlob` takes the streak
+- [x] 1.3 Failing browser tests `tests/browser/paintBrush.browser.test.ts`: island rule over 12 colour and radius cases (and a copy of the old brush that must fail at least 3), hue test, operation count at most 48, equal pixels for equal events, no upload without a splat
+- [x] 1.4 `src/game/view/level/paint/brushes.ts` and `PAINT` in `tuning.ts`: new kill brush (pool, satellites, smear, bristles, scrape, 2 drips, 3 speckles, hue jitter); the halberd streak gains the bristles
+- [x] 1.5 Fixed-camera before and after captures of a floor after the same scripted fight (`?test=1&seed=7`), at 2 densities of kills, for corroded_noir and white_void
 
 ## 2. Decay setting
 
@@ -17,4 +17,4 @@
 ## 3. Review
 
 - [x] 3.1 Owner approved optional expiry at 300 s or 60 s with permanent paint by default on 2026-12-22
-- [ ] 3.2 Owner signs off the new look of kill paint
+- [x] 3.2 Owner approved directional kill paint on 2026-12-22 after comparing both floors at 3 and 18 kills

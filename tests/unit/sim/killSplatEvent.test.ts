@@ -3,7 +3,7 @@ import { Paint } from '../../../src/sim/events';
 import { hashString } from '../../../src/sim/rng';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import { paintGrid } from '../../../src/sim/systems/paint';
-import { placePlayer, refSim, spawn } from './helpers';
+import { must, placePlayer, refSim, spawn } from './helpers';
 
 function kill(radius: number, crit = false) {
   const sim = refSim();
@@ -15,6 +15,14 @@ function kill(radius: number, crit = false) {
   killEnemy(sim, enemy, crit);
   return sim.events.filter((e) => e.type === 'splat');
 }
+test('a two metre kill drags paint along the 3,4 blow', () => {
+  const s = must(kill(2)[0]);
+  expect(s).toMatchObject({ x: 13, z: 14, radius: 2, kill: true, streak: 2.6, paint: Paint.CRIMSON });
+  expect(Math.abs(s.angle - Math.atan2(4, 3))).toBeLessThanOrEqual(0.4);
+});
+test('a splatter bonus cannot stretch a kill beyond 3.5 metres', () => {
+  expect(kill(3)[0]).toMatchObject({ radius: 3, streak: 3.5 });
+});
 test('cut to black keeps the second splat round and void', () => {
   expect(kill(2, true)[1]).toEqual({
     type: 'splat',

@@ -1,7 +1,7 @@
 import { Paint, type PaintId } from '../events';
 import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
 import { Tile } from '../level';
-import { Clock, PaintGrid, type PaintState } from '../traits';
+import { Clock, PaintGrid, type PaintState, Position } from '../traits';
 import { emit, must, type SimInternal } from './internal';
 
 const tmpHex = { col: 0, row: 0 };
@@ -38,6 +38,7 @@ export function splatBlob(
   radius: number,
   paint: PaintId,
   angle = 0,
+  streak = 0,
 ): number {
   let n = 0;
   const r = Math.max(radius, 0.55);
@@ -54,7 +55,16 @@ export function splatBlob(
     }
   }
   if (n === 0 && writeCell(sim, c0.col, c0.row, paint)) n = 1;
-  emit(sim, { type: 'splat', x, z, radius, paint, angle, streak: 0 });
+  emit(sim, {
+    type: 'splat',
+    x,
+    z,
+    radius,
+    paint,
+    angle,
+    streak,
+    ...(streak > 0 ? { kill: true as const } : {}),
+  });
   return n;
 }
 
@@ -95,6 +105,21 @@ export function splatArc(
 export function paintCell(sim: SimInternal, x: number, z: number, paint: PaintId): boolean {
   const { col, row } = worldToHex(x, z, tmpHex);
   return writeCell(sim, col, row, paint);
+}
+
+/** Only the visual direction and length differ from a round blob. Keep the one combat draw. */
+export function splatKill(sim: SimInternal, pos: { x: number; z: number }, radius: number, paint: PaintId) {
+  const player = sim.player?.get(Position);
+  const angle = player ? Math.atan2(pos.z - player.z, pos.x - player.x) : 0;
+  return splatBlob(
+    sim,
+    pos.x,
+    pos.z,
+    radius,
+    paint,
+    angle + sim.rng.combat.range(-0.4, 0.4),
+    Math.min(3.5, 1.3 * radius),
+  );
 }
 
 export function createPaintGrid(w: number, h: number, lifetime: number): PaintState {
