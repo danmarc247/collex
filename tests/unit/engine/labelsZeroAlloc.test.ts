@@ -180,3 +180,37 @@ describe('Labels zero-allocation scratch buffers', () => {
     expect(labels.loot()[0]).toMatchObject({ id: 7, name: 'Prop 7', tier: 1 });
   });
 });
+
+test('the 25th damage number retires the oldest and a burst keeps only the newest 24', () => {
+  const labels = new Labels();
+  const cam = makeTestCamera();
+  const player = { x: 0, z: 0, ok: true };
+  for (let amount = 1; amount <= 60; amount++) {
+    labels.onEvents(
+      [{ type: 'hit', amount, target: 1, x: 0, z: 0, crit: false, player: false, killed: false }],
+      1,
+      player,
+    );
+    labels.update(1, cam, 1280, 720, [], 0, 0, String);
+    expect(labels.floats().map((f) => Number(f.text))).toEqual(
+      Array.from({ length: Math.min(amount, 24) }, (_, i) => Math.max(1, amount - 23) + i),
+    );
+  }
+});
+
+test('compliance +2 and friction +8 project signed labels with distinct styles', () => {
+  const labels = new Labels();
+  labels.onEvents(
+    [
+      { type: 'compliance', delta: 2, reason: 'kill' },
+      { type: 'friction', delta: 8, reason: 'kill' },
+    ],
+    1,
+    { x: 0, z: 0, ok: true },
+  );
+  labels.update(1, makeTestCamera(), 1280, 720, [], 0, 0, String);
+  expect(labels.floats()).toMatchObject([
+    { style: 'compliance', text: expect.stringMatching(/^\+2 /) },
+    { style: 'friction', text: expect.stringMatching(/^\+8 /) },
+  ]);
+});

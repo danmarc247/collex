@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
-import { TILESETS } from '../../src/game/view/level/tilesets';
+import { SECTORS, TILESETS } from '../../src/game/view/level/tilesets';
 import { TILESET_ECOLOGIES } from '../../src/sim/enemies/ecology';
 
 let host: HTMLElement;
@@ -126,4 +126,42 @@ describe('world sector atlas', () => {
     key('Escape');
     expect(hud.capturesInput()).toBe(false);
   });
+});
+
+test('the atlas has five sector columns, five outposts and sixteen distinct zone buttons', () => {
+  key('n');
+  const grid = q('[data-testid=world-map]');
+  expect(grid.querySelectorAll('section.wm-sector')).toHaveLength(5);
+  expect(grid.querySelectorAll('button.wm-node-hub')).toHaveLength(5);
+  const zones = grid.querySelectorAll<HTMLButtonElement>('button.wm-node:not(.wm-node-hub)');
+  expect(zones).toHaveLength(16);
+  expect(new Set([...zones].map((button) => button.dataset.tileset)).size).toBe(16);
+});
+
+test.each([true, false])('all atlas cards retain their registry details with dev unlock %s', (dev) => {
+  window.history.replaceState(null, '', window.location.pathname + (dev ? '?dev=1' : ''));
+  key('n');
+  const sections = q('[data-testid=world-map]').querySelectorAll('section.wm-sector');
+  for (const [index, group] of SECTORS.entries()) {
+    const section = sections[index];
+    if (!section) throw new Error(group.name);
+    const hub = section.querySelector('button.wm-node-hub');
+    expect(hub?.textContent).toContain('◇ HUB');
+    expect(hub?.textContent).toContain(TILESETS[group.hub].label);
+    expect(hub?.textContent).toContain(group.hub);
+    for (const id of [...group.zones, ...(group.finale ? [group.finale] : [])]) {
+      const button = section.querySelector<HTMLButtonElement>(`button[data-tileset="${id}"]`);
+      const swatch = button?.querySelector<HTMLElement>('.wm-swatch');
+      if (!button || !swatch) throw new Error(id);
+      const ts = TILESETS[id];
+      const rgb = [16, 8, 0].map((shift) => (ts.primaryAccent >> shift) & 255);
+      expect(getComputedStyle(swatch).backgroundColor, id).toBe(`rgb(${rgb.join(', ')})`);
+      expect(button.querySelector('strong')?.textContent).toBe(ts.label);
+      expect(button.querySelector('.wm-tag')?.textContent).toBe(
+        id === group.finale ? 'FINALE' : ts.whiteMode ? 'HIGH-KEY' : 'NOIR',
+      );
+      expect(button.textContent).toContain(`◆ ${TILESET_ECOLOGIES[id]?.boss.name} · ${ts.floorMode}`);
+      if (button.disabled) expect(button.textContent).toContain('[LOCKED]');
+    }
+  }
 });

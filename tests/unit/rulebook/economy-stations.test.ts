@@ -332,6 +332,7 @@ describe('Merchant-09 stock and purchases', () => {
       restock(rng, shape, inv0, { level: 1, characterLevel: 6, deaths: 0 });
       for (const e of shape.merchant) {
         if (n >= 10000) break;
+        if (e.item.tier > 3) throw new Error('merchant exceeded tier 3');
         counts[e.item.tier as 1 | 2 | 3]++;
         n++;
       }

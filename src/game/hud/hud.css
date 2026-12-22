@@ -2337,6 +2337,13 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   padding: 1px 5px;
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
+.hud .wm-zone-tags {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
 .hud .wm-node-top .wm-tag {
   grid-column: 2;
   justify-self: start;

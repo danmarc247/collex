@@ -160,7 +160,7 @@ export const FLOATS = {
   /** Height above the ground where a number starts (m). */
   height: 2.0,
   /** At most this many alive; the oldest give way. */
-  max: 48,
+  max: 24,
 } as const;
 /** Loot labels for item drops within this distance of the focus. */
 export const LOOT_LABEL_RANGE = 12;

@@ -4,6 +4,7 @@ import {
   TELEMETRY_WALL_BOSS_NAME,
   TELEMETRY_WALL_BOSS_NAMES,
 } from '../../../src/game/hud/telemetryWallPanel';
+import { createSim, destroySim } from '../../../src/sim/create';
 import {
   aggregateTelemetryWall,
   clearOperatorDebrief,
@@ -17,6 +18,7 @@ import {
   snapshotDebriefBeacons,
   syncDebriefsFromProgress,
 } from '../../../src/sim/npc/hubProgression';
+import { parseSave, toSave } from '../../../src/sim/save';
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -534,4 +536,31 @@ describe('Outpost-04 Telemetry & Trophy Wall HUD Panel (src/game/hud/telemetryWa
     expect(() => panel.setVisible(true)).not.toThrow();
     expect(() => panel.dispose()).not.toThrow();
   });
+});
+
+test('saved zone clearance, boss plaque and best extraction survive a slower run', () => {
+  const sim = createSim({ scene: 'hub', seed: 7 });
+  const { body } = installDom();
+  const panel = createTelemetryWallPanel({ onClose: () => {}, root: body as unknown as HTMLElement });
+  try {
+    const first = recordExtractionRun(aggregateTelemetryWall({}), {
+      clearedZoneId: 'corroded_noir',
+      bossDefeated: true,
+      extractionTicks: 7200,
+    });
+    const wall = recordExtractionRun(first, { clearedZoneId: 'subdeck_media', extractionTicks: 8000 });
+    const restored = parseSave(
+      JSON.parse(JSON.stringify(toSave(sim, { telemetryWall: wall }))),
+    )?.telemetryWall;
+    if (!restored) throw new Error('lost telemetry');
+    panel.update(restored);
+    const el = panel.el as unknown as StubElement;
+    const read = (key: string) => el.querySelector(`[data-testid=telemetry-wall-${key}]`)?.textContent;
+    expect(read('wings-summary')).toBe('2/3 CLEARED');
+    expect(read('boss-status')).toBe('NEUTRALIZED');
+    expect(read('extraction-ticks')).toBe('7200 TICKS');
+  } finally {
+    panel.dispose();
+    destroySim(sim);
+  }
 });

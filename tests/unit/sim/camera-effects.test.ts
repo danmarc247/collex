@@ -93,3 +93,18 @@ describe('camera rig: follow, fly-by, shake and named views', () => {
     expect(rig.camera.position.y).toBeCloseTo(sinP(50) * 15.5, 4);
   });
 });
+
+test('shake accumulates from 0.4 to 0.75 and saturates at one', () => {
+  const rig = createCameraRig(1);
+  rig.snap(0, 0);
+  for (const [impulse, total] of [
+    [0.4, 0.4],
+    [0.35, 0.75],
+    [0.35, 1],
+  ] as const) {
+    rig.addShake(impulse);
+    // Sample at the cosine peak without advancing decay.
+    rig.update({ x: 0, z: 0 }, null, 0, 0);
+    expect(rig.camera.position.z - HOME).toBeCloseTo(0.38 * total ** 2, 6);
+  }
+});

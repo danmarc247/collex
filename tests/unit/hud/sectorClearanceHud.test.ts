@@ -557,6 +557,19 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
     expect(setAttrSpy).not.toHaveBeenCalled();
     setAttrSpy.mockRestore();
 
+    hud.update({
+      ...makeClearanceSnap({}),
+      floorDescent: {
+        currentFloor: 2,
+        totalFloors: 4,
+        isFinalFloor: false,
+        descentGateOpen: false,
+        extractionGateOpen: false,
+        sealedFloorsCount: 1,
+      },
+    });
+    expect(floorBadge()?.textContent).toBe('FLOOR 2/4');
+    expect(descentPill()?.hidden).toBe(true);
     // 4. Final Floor 4/4 -> BOSS DECK, descent pill suppressed, then extraction gate unlocked.
     hud.update({
       ...makeClearanceSnap({ clearancePct: 100, remainingHostiles: 0, exitGateUnlocked: true }),

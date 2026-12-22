@@ -202,10 +202,12 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             { class: 'wm-node-top' },
             swatch,
             h('strong', { text: ts.label }),
-            h('span', {
-              class: `wm-tag mono ${zoneLocked ? 'wm-tag-locked' : ''}`.trim(),
-              text: zoneLocked ? '[LOCKED]' : formatZoneTag(isFinale, ts.whiteMode),
-            }),
+            h(
+              'span',
+              { class: 'wm-zone-tags mono' },
+              h('span', { class: 'wm-tag', text: formatZoneTag(isFinale, ts.whiteMode) }),
+              zoneLocked ? h('span', { class: 'wm-tag-locked', text: '[LOCKED]' }) : null,
+            ),
           ),
           h('div', {
             class: 'wm-node-sub mono muted',
