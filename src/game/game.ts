@@ -8,14 +8,13 @@ import { installBvh } from '../engine/physics/bvh';
 import { pickTier, type Quality } from '../engine/quality';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
-import { createSim, destroySim } from '../sim/create';
+import { destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
-import { parseSave, toSave } from '../sim/save';
-import { type Sim, STEP } from '../sim/sim';
+import { toSave } from '../sim/save';
+import { STEP } from '../sim/sim';
 import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
-import { setActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import {
   deployPrologueZone0,
   getPrologueHudState,
@@ -26,16 +25,10 @@ import {
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { Enemy, Position, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
-import {
-  createCharacterSession,
-  persistCharacter,
-  reloadAndStart,
-  type StartRequest,
-  takeStartRequest,
-} from './characterSession';
+import { persistCharacter, reloadAndStart, type StartRequest, takeStartRequest } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { deployPastPrologue } from './deployPastPrologue';
-import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
+import { deployZoneById, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix } from './game/audioMix';
@@ -45,6 +38,7 @@ import { createHubAccess } from './game/hubAccess';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
 import { createScreenFeedback } from './game/screenFeedback';
+import { createStartState } from './game/startState';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
 import { createViewport } from './game/viewport';
@@ -60,7 +54,6 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import { createPlaceDownloads } from './placeDownloads';
 import { placeLabel } from './placeLabel';
-import { getActiveSlot, loadRoster } from './rosterStorage';
 import { storeSettings } from './storage';
 import { saveOnLeave } from './storage/leaveSave';
 import { createGroundCursor } from './view/cursor';
@@ -85,26 +78,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   );
 
   /* ---------- simulation ---------- */
-  const useSaves = opts.useSaves ?? !testMode;
-  const save = useSaves ? parseSave(opts.rawSave) : null;
-  const transitionSeed = save?.seed ?? opts.seed;
-  const sim: Sim = createSim({
-    seed: transitionSeed,
-    scene: opts.scene ?? 'hub',
-    skipPrologue: testMode || Boolean(save),
-    ...(opts.depth != null ? { depth: opts.depth } : {}),
-    ...(save ? { save } : {}),
-  });
-  const session = createCharacterSession({ hasSave: save !== null });
-  if (testMode && useSaves) session.begin();
-  if (!testMode) {
-    const slot = getActiveSlot(loadRoster());
-    if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
-    if (slot && save) {
-      const { level, sectorsCleared } = save.run;
-      session.recordProgress({ unitLevel: level, sectorClearedCount: sectorsCleared });
-    }
-  }
+  const { sim, session, save, seed, useSaves } = createStartState(opts);
   /** False when the page reloads instead, because the title screen's character is not the loaded one. */
   const beginSession = (request: StartRequest): boolean => {
     if (testMode) return true;
@@ -116,20 +90,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     session.begin();
     return true;
   };
-  if (
-    sim.level.theme === 'foundry' &&
-    (opts.zone === 'sodium_lightbox' || opts.zone === 'ferrofluid_forge' || opts.zone === 'amber_dew')
-  ) {
-    sim.level.zoneId = opts.zone;
-    sim.level.tilesetId = opts.zone;
-    if (sim.act2Hazards) {
-      sim.act2Hazards.zoneId = opts.zone;
-    }
-  }
-
-  // Dev and test builds can jump straight into a Zone of Sectors III to V, through the normal deployment.
-  if (testMode || import.meta.env.DEV) jumpToZone(sim, opts.zone);
-
   /* ---------- rendering ---------- */
   installBvh();
   const scene = new THREE.Scene();
@@ -183,7 +143,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           void levels.travel(next.label, next.deploy);
         } else if (wasTitle && run()?.scene === 'hub') {
           const label = transitionLabel('hub', run()?.depth ?? 0);
-          const arrive = () => orbitalTransition?.play({ seed: transitionSeed, label });
+          const arrive = () => orbitalTransition?.play({ seed, label });
           if (levels.built) arrive();
           else void levels.travel(label).then(() => disposed || arrive());
         }
