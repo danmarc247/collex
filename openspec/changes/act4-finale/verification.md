@@ -62,7 +62,7 @@
 | Second ending | `tests/unit/game/endingPersistence.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Separate story sessions reached quiet, audit and quiet again. History retained only quiet then audit |
 | Test mode | `tests/unit/game/endingPersistence.test.ts`, `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Test mode started Collapse without calling persist on refusal. Chromium found no character or ending record after the prompt |
 | Refusal is not a boss kill | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Refusal is not a boss kill |
-| Renewal keeps the save | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Renewal keeps the save | `tests/unit/game/newGame.test.ts` | Collex-7tlk | PASS 2026-12-22 at 589bc945 — Chapter 17 renewal round-tripped through the roster slot and Ink save, restoring level 30 in Outpost V with the same inventory, 15 zones cleared, boss defeat and free roam. |
 | Unlock table | `tests/unit/story/chapterUnlocks.test.ts` | Collex-7tlk | PASS 2026-12-22 at 775b2c05 — 30 compiled Ink cases covered chapters 1 through 17, including knowledge thresholds, prior chapters, one-time triggers and the Outpost IV and V gates. |
 | Sector entry unlocks chapter 1 | `tests/unit/story/director.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Sector entry unlocks chapter 1; Takes arrive card first and drain as barks |
 | Chapter 2 needs a cleared sector or a death | `tests/unit/story/director.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Chapter 2 needs a cleared sector or a death; Talks open at their station |

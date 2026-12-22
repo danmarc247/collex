@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T20:53:55.930Z",
+  "recorded_at": "2026-12-22T20:56:43.930Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 502,
+    "malformed_evidence": 501,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -15,7 +15,6 @@
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Contrast and Font Verification]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Refusal keeps the character]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Reload mid-collapse]: missing run, revision or dated approval",
-    "act4-finale|malformed_evidence|act4-finale [Renewal keeps the save]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Repeat fight]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Return after a refusal]: missing run, revision or dated approval",
     "animated-mesh-lines-telegraphs|malformed_evidence|animated-mesh-lines-telegraphs [Concentric halo charge rings resize and dispose cleanly]: missing run, revision or dated approval",
