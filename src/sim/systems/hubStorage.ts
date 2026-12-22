@@ -29,6 +29,7 @@ import { cleanseAilment, getAilmentState } from './ailments';
 import { liveSector1States, vendorStock } from './flowState';
 import {
   type BountyObjectiveKind,
+  capBountyRewards,
   claimBountyReward,
   createHubBountiesState,
   type HubBountiesState,
@@ -74,10 +75,9 @@ export function initHubStorage(sim: SimInternal, save?: ExtendedSaveData): void 
   sim.loadouts = save?.loadouts ? structuredClone(save.loadouts) : createEmptyLoadouts();
   const r = run(sim.world);
   sim.hubBounties = save?.hubBounties
-    ? structuredClone(save.hubBounties)
+    ? capBountyRewards(structuredClone(save.hubBounties), r.level)
     : createHubBountiesState(must(sim.world.get(Clock)).seed, r.sectorsCleared + r.deaths, {
         level: r.level,
-        sectorsCleared: r.sectorsCleared,
       });
 }
 
@@ -236,7 +236,6 @@ export function recordHubBountyEvents(sim: SimInternal): void {
     if (r.scene === 'hub' && state.bounties.every((b) => b.status === 'claimed')) {
       sim.hubBounties = refreshShiftBounties(state, state.runCount + 1, {
         level: r.level,
-        sectorsCleared: r.sectorsCleared,
       });
     }
     return;

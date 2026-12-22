@@ -56,6 +56,7 @@ The simulation SHALL lock the sector exit/extraction gate during clearance and b
 #### Scenario: Exit unlocked upon boss defeat
 - **WHEN** the local sector boss is defeated
 - **THEN** the sector exit gate unlocks and guaranteed boss loot payout is triggered
+- **AND** the payout adds its currency and drops one piece of gear where the boss fell, of tier 3 or of the highest tier the character's level has unlocked, whichever is lower
 
 ### Requirement: HUD Progress Bar
 The HUD SHALL display a crisp Swiss-brutalist `>= 12px` clearance gauge (`CLEARANCE 0%..100%` + remaining hostiles count) transitioning into the Boss HP/Stagger Banner once summoned.

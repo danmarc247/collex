@@ -13,6 +13,7 @@ import {
   type OutpostServicesState,
   parseOutpostServicesState,
   restock,
+  restockContext,
   unlockOutpostsForSector,
 } from './economy';
 import { starterInventory } from './items';
@@ -44,6 +45,7 @@ import { initHubStorage } from './systems/hubStorage';
 import { must, newPlayerScratch, type SimInternal } from './systems/internal';
 import { createPrologueState, type PrologueState } from './systems/prologueOnboarding';
 import { createProvingBay, resolveProvingBayCenter } from './systems/provingBay';
+import { initRarityPacing } from './systems/rarityProgress';
 import { xpForLevel } from './systems/rating';
 import { type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from './systems/skills';
 import { Clock, Health, Inventory, PaintGrid, Run, VendorStock } from './traits';
@@ -166,6 +168,7 @@ export function createSim(opts: SimOptions): Sim {
   };
   applyPaidEnemies(sim, save?.paidEnemies);
   initHubStorage(sim, save);
+  initRarityPacing(sim, save);
   const saveRecord = save as Record<string, unknown> | undefined;
   const savedById = save?.sectorProgressById;
   for (const mod of listSectorModules()) {
@@ -214,11 +217,12 @@ export function createSim(opts: SimOptions): Sim {
   pe.set(Health, { hp: h.max, max: h.max });
   // The hub arrival in enterLevel restocks; other start scenes stock the vendors here.
   if (scene !== 'hub') {
-    const r = must(world.get(Run));
-    restock(loot, must(world.get(VendorStock)), must(world.get(Inventory)), {
-      level: restockLevel(sim),
-      deaths: r.deaths,
-    });
+    restock(
+      loot,
+      must(world.get(VendorStock)),
+      must(world.get(Inventory)),
+      restockContext(must(world.get(Run)), restockLevel(sim)),
+    );
   }
   if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
   sim.traveled = false;

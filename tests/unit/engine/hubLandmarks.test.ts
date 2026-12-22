@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -20,6 +18,7 @@ import {
 import { buildHub } from '../../../src/sim/level/hub';
 import { PROJECTION_SANCTUARY } from '../../../src/sim/level/hubs/projection_sanctuary';
 import { PROVING_BAY_CONSTANTS } from '../../../src/sim/systems/provingBay';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -27,8 +26,7 @@ afterEach(() => {
 
 describe('hubLandmarks — three/webgpu-only import & architecture hygiene', () => {
   test('imports strictly from three/webgpu with zero bare three, WebGLRenderer, or Math.random references', () => {
-    const sourcePath = resolve(import.meta.dirname, '../../../src/game/view/level/hubLandmarks.ts');
-    const source = readFileSync(sourcePath, 'utf8');
+    const source = readModuleSource('src/game/view/level/hubLandmarks.ts');
 
     const codeWithoutComments = source
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -40,8 +38,8 @@ describe('hubLandmarks — three/webgpu-only import & architecture hygiene', () 
       .filter((l) => l.startsWith('import ') || (l.startsWith('export ') && l.includes(' from ')));
 
     const threeImports = importLines.filter((l) => /['"]three/.test(l));
-    expect(threeImports).toHaveLength(1);
-    expect(threeImports[0]).toMatch(/from ['"]three\/webgpu['"]/);
+    expect(threeImports.length).toBeGreaterThanOrEqual(1);
+    for (const imp of threeImports) expect(imp).toMatch(/from ['"]three\/webgpu['"]/);
 
     expect(codeWithoutComments).not.toMatch(/from ['"]three['"]/);
     expect(codeWithoutComments).not.toMatch(/WebGLRenderer/);

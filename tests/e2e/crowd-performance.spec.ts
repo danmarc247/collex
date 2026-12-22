@@ -6,6 +6,9 @@
  * appears, draw calls stay in the budget of GAME.md (300), and the main thread needs only a few
  * times the work of the empty scene, measured in the same run. The 16.6 ms frame itself is checked
  * on a quiet machine with COLLEX_PERF=1.
+ *
+ * The picture is small because the software renderer needs up to 0.4 s per frame for the pixels of a
+ * 640 x 360 one on 4 CPUs, too long for 270 frames on GitHub. Draw calls and triangles stay the same.
  */
 import { expect, test } from '@playwright/test';
 
@@ -27,6 +30,7 @@ const PLACES = [
   ['Sector IV kits', '&tileset=white_void'],
   ['Sector V kits', '&tileset=synaptic_cortex'],
 ] as const;
+test.use({ viewport: process.env.COLLEX_PERF ? { width: 640, height: 360 } : { width: 160, height: 90 } });
 
 for (const [place, query] of PLACES)
   test(`50 enemies on screen, ${place}: no shader compiles, draw calls and CPU work within budget`, async ({

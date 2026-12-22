@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ACT2_ENEMY_KINDS, ACT2_ENEMY_ROSTER } from '../../../src/sim/enemies/act2FoundryRoster';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
@@ -42,6 +40,7 @@ import {
   CAMPAIGN_AFFIX_MIN_SEPARATION_M,
   ENEMY_AFFIX_IDS,
 } from '../../../src/sim/systems/enemyAffixes';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('Sector 2 Foundry Progression Table & Ecology', () => {
   it('matches canonical Sector 2 zone progression, fixed levels, and Boss +3 spawn rules', () => {
@@ -506,7 +505,7 @@ describe('Sector 2 Foundry Loot & Death Choreography Mappings', () => {
   });
 
   it('maintains pure headless boundaries and zero fantasy/medieval vocabulary', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/sim/enemies/sector2Roster.ts'), 'utf8');
+    const src = readModuleSource('src/sim/enemies/sector2Roster.ts');
     const codeOnly = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     expect(codeOnly).not.toMatch(/from\s+['"]three/);
     expect(codeOnly).not.toMatch(/from\s+['"]\.\.\/\.\.\/(engine|game)\//);

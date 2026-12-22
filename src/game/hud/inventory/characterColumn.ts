@@ -1,0 +1,202 @@
+/** Left column: rig preview, level and XP, chassis profile, core stats and the detailed stats drawer. */
+
+import { WEAPONS } from '../../../sim/tuning';
+import { fmt1, formatChassisProfileLabel } from '../character/characterMath';
+import type { deriveModel } from '../character/model';
+import { h, setAttr, setHidden, setText } from '../dom';
+import type { HudState } from '../state';
+import type { Ui } from '../ui';
+import { createRigFallbackSilhouette } from './rigFallback';
+
+function createStatTile(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
+  const val = h('span', { class: 'ucs-stat-value', 'data-testid': testid, text: '0' });
+  const el = h('div', { class: 'ucs-stat-tile' }, h('span', { class: 'ucs-stat-label', text: label }), val);
+  return { el, val };
+}
+
+function createDetailRow(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
+  const val = h('span', { class: 'ucs-detail-val', 'data-testid': testid, text: '—' });
+  const el = h('div', { class: 'ucs-detail-row' }, h('span', { class: 'ucs-detail-key', text: label }), val);
+  return { el, val };
+}
+
+export type CharacterColumn = ReturnType<typeof createCharacterColumn>;
+
+export function createCharacterColumn(ui: Ui) {
+  const rigMetaEl = h('span', {
+    class: 'cs-code inv-rig-meta',
+    'data-testid': 'inv-rig-meta',
+    text: 'UNARMED · 0/6',
+  });
+  const rigFallbackStatus = h('span', {
+    class: 'inv-rig-fallback-status',
+    text: '2D SILHOUETTE · READY',
+  });
+  const rigFallback = h(
+    'div',
+    { class: 'inv-rig-fallback', 'data-testid': 'rig-viewport-fallback' },
+    createRigFallbackSilhouette(),
+    h(
+      'div',
+      { class: 'inv-rig-fallback-badge' },
+      h('span', { class: 'inv-rig-fallback-title', text: 'K-04 CHASSIS' }),
+      rigFallbackStatus,
+    ),
+  );
+  const rigBox = h(
+    'div',
+    { class: 'inv-rig-preview', 'data-testid': 'inv-rig-preview' },
+    h('div', { class: 'inv-rig-head' }, h('span', { class: 'cs-h', text: 'UNIT K-04' }), rigMetaEl),
+    rigFallback,
+  );
+
+  const levelEl = h('span', { class: 'ucs-level', 'data-testid': 'ucs-level', text: 'UNIT LV 1' });
+  const xpTextEl = h('span', { class: 'ucs-xp-text', 'data-testid': 'ucs-xp-text', text: '0 / 100 XP' });
+  const xpFillEl = h('div', { class: 'ucs-xp-fill' });
+  const xpBarEl = h(
+    'div',
+    {
+      class: 'ucs-xp-track',
+      'data-testid': 'ucs-xp-bar',
+      role: 'progressbar',
+      'aria-valuemin': '0',
+      'aria-valuemax': '100',
+      'aria-valuenow': '0',
+    },
+    xpFillEl,
+  );
+  const chassisBadgeEl = h('p', {
+    class: 'ucs-chassis-badge',
+    'data-testid': 'ucs-chassis-profile',
+    text: `CHASSIS PROFILE: ${formatChassisProfileLabel()}`,
+  });
+  const progressionBox = h(
+    'div',
+    { class: 'ucs-progression' },
+    h('div', { class: 'ucs-level-row' }, levelEl, xpTextEl),
+    xpBarEl,
+    chassisBadgeEl,
+  );
+
+  const coreIntegrity = createStatTile('INTEGRITY', 'ucs-stat-integrity');
+  const coreStamina = createStatTile('STAMINA', 'ucs-stat-stamina');
+  const coreExpectedHit = createStatTile('EXPECTED HIT', 'ucs-stat-hit');
+  const coreArmor = createStatTile('ARMOR', 'ucs-stat-armor');
+  const coreStatsGrid = h(
+    'div',
+    { class: 'ucs-core-stats' },
+    coreIntegrity.el,
+    coreStamina.el,
+    coreExpectedHit.el,
+    coreArmor.el,
+  );
+
+  let detailedOpen = false;
+  const detailedDps = createDetailRow('DPS', 'ucs-detail-dps');
+  const detailedCrit = createDetailRow('CRIT', 'ucs-detail-crit');
+  const detailedArmor = createDetailRow('ARMOR / MIT', 'ucs-detail-armor');
+  const detailedResist = createDetailRow('RESISTANCES', 'ucs-detail-resist');
+  const detailedMove = createDetailRow('MOVE SPEED', 'ucs-detail-move');
+  const detailedEntropy = createDetailRow('ENTROPY', 'ucs-detail-entropy');
+  const detailedDrawer = h(
+    'div',
+    {
+      id: 'ucs-detailed-stats',
+      class: 'ucs-detailed-drawer',
+      'data-testid': 'detailed-stats-drawer',
+      role: 'region',
+      'aria-label': 'Detailed combat telemetry',
+      hidden: true,
+    },
+    detailedDps.el,
+    detailedCrit.el,
+    detailedArmor.el,
+    detailedResist.el,
+    detailedMove.el,
+    detailedEntropy.el,
+  );
+  const detailedToggleBtn = ui.button(
+    'DETAILED STATS ▸',
+    () => {
+      detailedOpen = !detailedOpen;
+      setAttr(detailedToggleBtn, 'aria-expanded', String(detailedOpen));
+      setText(detailedToggleBtn, detailedOpen ? 'DETAILED STATS ▾' : 'DETAILED STATS ▸');
+      setHidden(detailedDrawer, !detailedOpen);
+    },
+    {
+      key: 'ucs:detailed-stats',
+      testid: 'detailed-stats-toggle',
+      cls: 'ucs-drawer-toggle',
+      sound: 'tab',
+    },
+  );
+  setAttr(detailedToggleBtn, 'aria-expanded', 'false');
+  setAttr(detailedToggleBtn, 'aria-controls', 'ucs-detailed-stats');
+
+  const extDrawerHost = h('div', { class: 'ucs-ext-drawers', 'data-testid': 'sheet-ext-drawers' });
+
+  const leftCol = h(
+    'section',
+    { class: 'inv-col-character', 'data-testid': 'inv-col-character', 'aria-label': 'Character & Stats' },
+    h(
+      'header',
+      { class: 'ucs-col-head' },
+      h('h3', { class: 'ucs-col-title', text: 'CHARACTER' }),
+      h('span', { class: 'ucs-col-code', text: 'K-04' }),
+    ),
+    rigBox,
+    progressionBox,
+    coreStatsGrid,
+    detailedToggleBtn,
+    detailedDrawer,
+    extDrawerHost,
+  );
+
+  return {
+    el: leftCol,
+    rigBox,
+    rigMetaEl,
+    rigFallback,
+    rigFallbackStatus,
+    extDrawerHost,
+    update(s: HudState, m: ReturnType<typeof deriveModel>): void {
+      const xpNext = Math.max(1, m.info.xpNext);
+      const xpPct = Math.max(0, Math.min(100, Math.round((m.info.xp / xpNext) * 100)));
+      setText(levelEl, `UNIT LV ${m.info.level}`);
+      setText(xpTextEl, `${Math.floor(m.info.xp)} / ${Math.round(xpNext)} XP`);
+      xpFillEl.style.width = `${xpPct}%`;
+      setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
+      setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);
+
+      setText(coreIntegrity.val, `${Math.round(s.hp)} / ${Math.round(s.hpMax)}`);
+      setText(coreStamina.val, `${Math.round(s.energyMax)}`);
+      setText(coreExpectedHit.val, fmt1(m.current.expected));
+      setText(coreArmor.val, `${Math.round(m.stats.armor ?? 0)}`);
+
+      const wc = s.equipped.weapon?.weaponClass ?? m.info.weaponClass;
+      const weaponStats = WEAPONS[wc];
+      const swingSteps = weaponStats
+        ? weaponStats.windup[0] + weaponStats.active[0] + weaponStats.recover[0]
+        : 30;
+      const baseSwingSec = Math.max(0.1, swingSteps / 60);
+      const atkSpeedMult = 1 + (m.stats.attackSpeedPct ?? 0) / 100;
+      const attacksPerSec = atkSpeedMult / baseSwingSec;
+      const dps = m.current.expected * attacksPerSec;
+      const mitPct = m.radar.build[3] ?? 0;
+      const movePct = 100 + Math.round(m.stats.moveSpeedPct ?? 0);
+      const burnStacks = s.ailments?.burn?.stacks ?? 0;
+      const poisonStacks = s.ailments?.poison?.stacks ?? 0;
+      const shockStacks = s.ailments?.shock?.stacks ?? 0;
+
+      setText(detailedDps.val, `${fmt1(dps)} /s`);
+      setText(
+        detailedCrit.val,
+        `${Math.round(m.current.critChance * 100)}% · ×${m.current.critMult.toFixed(2)}`,
+      );
+      setText(detailedArmor.val, `${Math.round(m.stats.armor ?? 0)} (${fmt1(mitPct)}%)`);
+      setText(detailedResist.val, `MIT ${fmt1(mitPct)}% · B${burnStacks} P${poisonStacks} S${shockStacks}`);
+      setText(detailedMove.val, `${movePct}%`);
+      setText(detailedEntropy.val, `${Math.round(s.friction)}%`);
+    },
+  };
+}

@@ -226,7 +226,7 @@ Input SHALL be a data table from action names to key codes and mouse buttons. Th
 | Use stim | Q | pressed |
 | Inventory | I, Tab | pressed |
 | Rotate camera left | Z | held |
-| Rotate camera right | C | held |
+| Rotate camera right | X | held |
 | Pause | Escape | pressed; closes a panel first |
 | Click-to-move | right mouse button | pressed, sets a goal at the pointer's ground point |
 | Orbit drag | middle mouse button plus horizontal movement | pixels per frame |

@@ -1,4 +1,5 @@
 import { geometric, linear, rounded } from '../curves';
+import { maxEligibleTierForLevel } from '../items/dynamicRarityScaling';
 import { Clock, Health, Player, Run } from '../traits';
 import { PLAYER, RATING, XP } from '../tuning';
 import { clamp, emit, must, run, type SimInternal } from './internal';
@@ -38,6 +39,8 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
   while (r.level < XP.maxLevel && r.xp >= r.xpNext) {
     r.xp -= r.xpNext;
     r.level++;
+    const tier = maxEligibleTierForLevel(r.level);
+    if (tier > maxEligibleTierForLevel(r.level - 1)) emit(sim, { type: 'rarityUnlock', tier });
     r.xpNext = xpForLevel(r.level);
     leveled = true;
     if (sim.player) {

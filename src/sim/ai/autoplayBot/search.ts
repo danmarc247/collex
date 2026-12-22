@@ -1,0 +1,125 @@
+/** Nearest enemy, boss telegraph, item on the floor and incoming projectile. */
+
+import type { Sim } from '../../sim';
+import { Drop, Enemy, Health, Position, Projectile } from '../../traits';
+import { BOSS_TELEGRAPH_DODGE_RADIUS, PROJECTILE_DODGE_RADIUS } from './limits.data';
+
+export interface EnemyCandidate {
+  entityId: number;
+  x: number;
+  z: number;
+  dist: number;
+  awake: boolean;
+  windupOrStrike: boolean;
+  isBoss: boolean;
+}
+
+function isBossEntity(sim: Sim, entityId: number, kind: string): boolean {
+  return kind === 'understudy' || Boolean(sim.sector2EntityMeta?.[entityId]?.isBoss);
+}
+
+export function findNearestEnemy(sim: Sim, px: number, pz: number): EnemyCandidate | null {
+  let best: EnemyCandidate | null = null;
+  for (const e of sim.world.query(Enemy, Position, Health)) {
+    const E = e.get(Enemy);
+    const p = e.get(Position);
+    const h = e.get(Health);
+    if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') continue;
+    const dist = Math.hypot(p.x - px, p.z - pz);
+    const entityId = e as number;
+    if (
+      !best ||
+      dist < best.dist - 1e-5 ||
+      (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId)
+    ) {
+      best = {
+        entityId,
+        x: p.x,
+        z: p.z,
+        dist,
+        awake: E.awake,
+        windupOrStrike: E.state === 'windup' || E.state === 'strike',
+        isBoss: isBossEntity(sim, entityId, E.kind),
+      };
+    }
+  }
+  return best;
+}
+
+export function findBossTelegraphThreat(sim: Sim, px: number, pz: number): EnemyCandidate | null {
+  let best: EnemyCandidate | null = null;
+  for (const e of sim.world.query(Enemy, Position, Health)) {
+    const E = e.get(Enemy);
+    const p = e.get(Position);
+    const h = e.get(Health);
+    if (!E || !p || !h || h.hp <= 0 || E.state === 'dead') continue;
+    const entityId = e as number;
+    if (!isBossEntity(sim, entityId, E.kind)) continue;
+    if (E.state !== 'windup' && E.state !== 'strike') continue;
+    const dist = Math.hypot(p.x - px, p.z - pz);
+    if (dist > BOSS_TELEGRAPH_DODGE_RADIUS) continue;
+    if (
+      !best ||
+      dist < best.dist - 1e-5 ||
+      (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId)
+    ) {
+      best = {
+        entityId,
+        x: p.x,
+        z: p.z,
+        dist,
+        awake: E.awake,
+        windupOrStrike: true,
+        isBoss: true,
+      };
+    }
+  }
+  return best;
+}
+
+export interface DropCandidate {
+  entityId: number;
+  x: number;
+  z: number;
+  dist: number;
+  isItem: boolean;
+}
+
+export function findNearestItemDrop(sim: Sim, px: number, pz: number): DropCandidate | null {
+  let best: DropCandidate | null = null;
+  for (const e of sim.world.query(Drop, Position)) {
+    const d = e.get(Drop);
+    const p = e.get(Position);
+    if (!d || !p || d.what !== 'item' || !d.item) continue;
+    const dist = Math.hypot(p.x - px, p.z - pz);
+    const entityId = e as number;
+    if (
+      !best ||
+      dist < best.dist - 1e-5 ||
+      (Math.abs(dist - best.dist) <= 1e-5 && entityId < best.entityId)
+    ) {
+      best = { entityId, x: p.x, z: p.z, dist, isItem: true };
+    }
+  }
+  return best;
+}
+
+export function findIncomingProjectileThreat(
+  sim: Sim,
+  px: number,
+  pz: number,
+): { x: number; z: number } | null {
+  let bestDist = PROJECTILE_DODGE_RADIUS;
+  let threat: { x: number; z: number } | null = null;
+  for (const e of sim.world.query(Projectile, Position)) {
+    const pr = e.get(Projectile);
+    const p = e.get(Position);
+    if (!pr || !p || pr.fromPlayer) continue;
+    const dist = Math.hypot(p.x - px, p.z - pz);
+    if (dist < bestDist) {
+      bestDist = dist;
+      threat = { x: p.x, z: p.z };
+    }
+  }
+  return threat;
+}

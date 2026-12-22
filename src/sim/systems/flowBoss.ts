@@ -3,6 +3,7 @@ import { registerSectorStepHandler } from '../content/registry';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { Clock, Enemy, Health, Position, Run } from '../traits';
 import { registerLiveBoss } from './bossChoreography';
+import { payBossClearance } from './bossPayout';
 import { spawnEnemy } from './combat';
 import {
   getCachedWalkableTiles,
@@ -17,7 +18,7 @@ import {
   setSector2Progress,
   setSector3Progress,
 } from './flowState';
-import { emit, inventory, must, run, type SimInternal } from './internal';
+import { emit, must, run, type SimInternal } from './internal';
 import {
   onFinalFloorBossDefeated,
   onFloorHostileDefeated,
@@ -117,10 +118,7 @@ export function sector1Step(sim: SimInternal): void {
       for (const ev of bossDefeatEvents) stepEvents.push(ev);
       const payout = descent.activeClearance.bossLootPayout;
       if (bossDefeatEvents.length > 0 && payout) {
-        const inv = inventory(sim.world);
-        inv.currencies.scrip += payout.scrip;
-        inv.currencies.tape += payout.tape;
-        inv.currencies.redactions += payout.redactions;
+        payBossClearance(sim, payout, s1.bossEntity, descent.activeClearance.bossSpawnTile ?? sim.level.exit);
       }
       const syncRes = syncZoneFromSectorClearance(s1.progress, {
         zoneId,
@@ -257,10 +255,7 @@ export function sector2Step(sim: SimInternal): void {
       for (const ev of bossDefeatEvents) stepEvents.push(ev);
       const payout = descent.activeClearance.bossLootPayout;
       if (bossDefeatEvents.length > 0 && payout) {
-        const inv = inventory(sim.world);
-        inv.currencies.scrip += payout.scrip;
-        inv.currencies.tape += payout.tape;
-        inv.currencies.redactions += payout.redactions;
+        payBossClearance(sim, payout, s2.bossEntity, descent.activeClearance.bossSpawnTile ?? sim.level.exit);
       }
       const syncRes = ops2.syncZoneFromSectorClearance(s2.progress, {
         zoneId,
@@ -384,10 +379,7 @@ export function sector3Step(sim: SimInternal): void {
       for (const ev of bossDefeatEvents) stepEvents.push(ev);
       const payout = descent.activeClearance.bossLootPayout;
       if (bossDefeatEvents.length > 0 && payout) {
-        const inv = inventory(sim.world);
-        inv.currencies.scrip += payout.scrip;
-        inv.currencies.tape += payout.tape;
-        inv.currencies.redactions += payout.redactions;
+        payBossClearance(sim, payout, s3.bossEntity, descent.activeClearance.bossSpawnTile ?? sim.level.exit);
       }
       const syncRes = ops3.syncZoneFromSectorClearance(s3.progress, {
         zoneId,

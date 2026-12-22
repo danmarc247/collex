@@ -88,6 +88,10 @@ export interface SimSummary {
   items: number;
   weapon: string | null;
   paintCells: number;
+  /** Items since the last one of the best rarity the player's level allows. */
+  pity: { misses: number; chaseTier: number };
+  /** Sector bosses whose one-time reward is paid. */
+  bossMilestones: string[];
 }
 
 export type StepFn = (sim: Sim, actions: Actions, dt?: number) => void;
