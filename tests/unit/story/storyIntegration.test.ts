@@ -237,6 +237,7 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
   const advance = (
     patch: Parameters<typeof patchRun>[2],
     station?: 'merchant' | 'supervisor' | 'gaffer' | 'proptable' | 'dubbing' | 'gate',
+    events: SimEvent[] = [],
   ) => {
     tick += 2000;
     patchRun(sim, tick, patch);
@@ -245,7 +246,7 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
       finishConversation(narrator);
       return lines;
     }
-    return narrator.update(sim, []);
+    return narrator.update(sim, events);
   };
 
   advance({ scene: 'tenement' }); // ch 1
@@ -275,14 +276,19 @@ function reachFinale(seed: number): { sim: Sim; narrator: StoryNarrator; tick: n
   finishConversation(narrator);
   advance({ scene: 'hub', depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 }, 'gate'); // ch 15
   sim.level.tilesetId = 'wet_room_finale';
-  const finale = advance({
-    scene: 'stacks',
-    sectorsCleared: 4,
-    bestDepth: 10,
-    depth: 0,
-    deaths: 3,
-    friction: 25,
-  }); // ch 16
+  // Tern speaks first when the finale says so.
+  const finale = advance(
+    {
+      scene: 'stacks',
+      sectorsCleared: 4,
+      bestDepth: 10,
+      depth: 0,
+      deaths: 3,
+      friction: 25,
+    },
+    undefined,
+    [{ type: 'finale', cue: 'address' }],
+  ); // ch 16
   expect(finale.find((l) => l.card)?.card).toBe('CHAPTER SIXTEEN: TURN OFF THE RAIN');
 
   return { sim, narrator, tick };

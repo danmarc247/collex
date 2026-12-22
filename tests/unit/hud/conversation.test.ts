@@ -285,6 +285,142 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('a long talk is shown whole, four lines per page, with the choices on the last page', () => {
+    const { win } = installDom();
+    const chosen: number[] = [];
+    const intents = makeIntents({ chooseStory: (idx) => chosen.push(idx) });
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 10 }, (_, i) => ({
+      speaker: i < 4 ? 'merchant' : 'k04',
+      line: `Line ${i + 1}.`,
+    }));
+    const state = makeState({ conversation: { lines, choices: [{ index: 0, text: 'Yes.' }] } });
+    const shown = () => root.querySelectorAll('.story-line').map((l) => l.textContent);
+    const next = () => root.querySelector('[data-testid=story-continue]');
+
+    part.update(state);
+    expect(shown()).toEqual(['Line 1.', 'Line 2.', 'Line 3.', 'Line 4.']);
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toContain('PELL HARGREAVE');
+    expect(root.querySelector('[data-testid=story-choice-0]')).toBeNull();
+    next()?.click();
+    // The same conversation arrives with every frame and must not turn the page back.
+    part.update(state);
+    expect(shown()).toEqual(['Line 5.', 'Line 6.', 'Line 7.', 'Line 8.']);
+    expect(root.querySelector('[data-testid=story-speaker]')?.textContent).toContain('K-04');
+    dispatchKey(win, '1');
+    expect(shown()).toEqual(['Line 9.', 'Line 10.']);
+    expect(next()).toBeNull();
+    expect(chosen).toEqual([]);
+    root.querySelector('[data-testid=story-choice-0]')?.click();
+    expect(chosen).toEqual([0]);
+
+    part.update(makeState({ conversation: { lines: lines.slice(0, 5), choices: [] } }));
+    expect(shown()).toEqual(['Line 1.', 'Line 2.', 'Line 3.', 'Line 4.']);
+    part.dispose?.();
+  });
+
+  test('the last page of a talk without choices has the same button, and it closes the talk', () => {
+    const { win } = installDom();
+    const chosen: number[] = [];
+    const intents = makeIntents({ chooseStory: (idx) => chosen.push(idx) });
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 5 }, (_, i) => ({ speaker: 'k04', line: `Line ${i + 1}.` }));
+    for (const press of [
+      () => root.querySelector('[data-testid=story-continue]')?.click(),
+      () => dispatchKey(win, '1'),
+    ]) {
+      chosen.length = 0;
+      part.update(makeState({ conversation: { lines, choices: [] } }));
+      press();
+      expect(root.hidden).toBe(false);
+      press();
+      expect(root.hidden).toBe(true);
+      expect(chosen).toEqual([0]);
+      part.update(makeState());
+    }
+    part.dispose?.();
+  });
+
+  test('a talk closed before its last answer stays away until it is asked for again', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const talk = { lines: [{ speaker: 'ludo', line: 'Frame clear.' }], choices: [{ index: 0, text: 'Go.' }] };
+    part.update(makeState({ conversation: talk }));
+    part.close();
+    part.update(makeState({ conversation: talk }));
+    expect(root.hidden).toBe(true);
+    part.update(makeState({ conversation: { ...talk, asked: 1 } }));
+    expect(root.hidden).toBe(false);
+  });
+
+  test('an open question that must be answered cannot be closed, only answered', () => {
+    const { win, doc, body } = installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const lines = [{ speaker: 'interlocutor', line: 'Well?' }];
+    part.update(
+      makeState({ conversation: { lines, choices: [{ index: 0, text: 'Raise it.' }], mustAnswer: true } }),
+    );
+    expect(root.querySelector('[data-testid=story-close]')?.hidden).toBe(true);
+    dispatchKey(win, 'Escape');
+    dispatchClick(doc, body);
+    part.close();
+    expect(root.hidden).toBe(false);
+
+    part.update(makeState({ conversation: { lines, choices: [], mustAnswer: true } }));
+    expect(root.querySelector('[data-testid=story-close]')?.hidden).toBe(false);
+    dispatchKey(win, 'Escape');
+    expect(root.hidden).toBe(true);
+    part.dispose?.();
+  });
+
+  test('a note stands directly under its choice, and one for the whole question below them', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    part.update(
+      makeState({
+        conversation: {
+          lines: [],
+          choices: [
+            { index: 0, text: 'Raise it.' },
+            { index: 1, text: 'Do not swing.', note: 'This skips the fight.' },
+          ],
+          note: 'Your save is kept.',
+        },
+      }),
+    );
+    const box = root.querySelector('.story-choices');
+    const text = (e: StubElement): string => e.textContent || e.children.map(text).join('');
+    expect(box?.children.map(text)).toEqual([
+      '[1]Raise it.',
+      '[2]Do not swing.',
+      'This skips the fight.',
+      'Your save is kept.',
+    ]);
+    expect(box?.children[1]?.getAttribute('aria-describedby')).toBe(box?.children[2]?.getAttribute('id'));
+    part.dispose?.();
+  });
+
+  test('a note that arrives while the talk is open appears, and the page stays', () => {
+    installDom();
+    const part = createConversation(createUi(makeIntents()), makeIntents());
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 6 }, (_, i) => ({ speaker: 'k04', line: `Line ${i + 1}.` }));
+    const talk = (note?: string) =>
+      makeState({ conversation: { lines, choices: [{ index: 0, text: 'No.', ...(note ? { note } : {}) }] } });
+    part.update(talk());
+    root.querySelector('[data-testid=story-continue]')?.click();
+    expect(root.querySelector('.story-note')).toBeNull();
+    part.update(talk('This skips the fight.'));
+    expect(root.querySelector('.story-note')?.textContent).toBe('This skips the fight.');
+    expect(root.querySelectorAll('.story-line').map((l) => l.textContent)).toEqual(['Line 5.', 'Line 6.']);
+    part.dispose?.();
+  });
+
   test('names the outpost of the hub and no outpost in the field', () => {
     installDom();
     const part = createConversation(createUi(makeIntents()), makeIntents());

@@ -240,6 +240,10 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 { seen ? chapters(n):
     ~ return false
 }
+// The final map belongs to chapter 16. The gate of Outpost V has already asked for knowledge 90.
+{ zone == "wet_room_finale" && n != 16:
+    ~ return false
+}
 { n:
 - 1: ~ return in_sector()
 - 2: ~ return at("merchant") && (sectors >= 1 || deaths >= 1)
@@ -256,7 +260,7 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 - 13: ~ return (zone_sector() >= 5 || (scene == "stacks" && best_depth >= 7)) && know() >= 55
 - 14: ~ return at("supervisor") && (seen ? ch06) && know() >= 65
 - 15: ~ return at("gate") && hub5_ludo_all_zones_clear && (seen ? ch14) && know() >= 80
-- 16: ~ return zone == "wet_room_finale" && (seen ? ch15) && know() >= 90
+- 16: ~ return zone == "wet_room_finale" && (seen ? ch15)
 }
 ~ return false
 

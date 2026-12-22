@@ -22,6 +22,12 @@ export function finaleFacts(director: StoryDirector, variable: (name: string) =>
       bestDepth: variable('best_depth'),
     }),
     chapter16Told: seen.has(16),
+    pivot:
+      director.visitCount('chapter_16.ch16_silence') > 0
+        ? 'refuse'
+        : director.visitCount('chapter_16.ch16_swing') > 0
+          ? 'raise'
+          : null,
     sovereignRisen: director.visitCount(FINALE_CUE_KNOTS.sovereign_rises ?? '') > 0,
     endingReached: director.ending() !== '',
   };

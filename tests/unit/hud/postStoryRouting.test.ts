@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 /** The router in an outpost, with a story that talks as long as `talk.open` is true. */
-function setup(depth: number, ending: string) {
+function setup(depth: number, ending: string, talks = true) {
   const sim = createSim({ seed: 7, scene: 'hub' });
   sims.push(sim);
   loadLevel(sim as SimInternal, 'hub', depth);
@@ -34,7 +34,7 @@ function setup(depth: number, ending: string) {
     storyEnding: () => ending,
     greetOperator: (_station, knot) => {
       greeted.push(knot);
-      talk.open = true;
+      talk.open = talks;
     },
     hasActiveConversation: () => talk.open,
   });
@@ -74,10 +74,22 @@ describe('closing talks at the stations', () => {
     expect(hud.toggleCalibrationBench).toHaveBeenCalledWith(true);
   });
 
-  test('without an ending the station greets as before', () => {
-    const { router, greeted, panel } = setup(4, '');
+  test('without an ending a plain greeting opens the panel at once', () => {
+    const { router, greeted, panel } = setup(4, '', false);
     router.openHubStation('gate', false);
-    expect(panel).toHaveBeenCalledWith('gate', false);
+    expect(panel.mock.calls).toEqual([['gate', false]]);
     expect(greeted).toEqual(['greet_collapse_gate']);
+  });
+
+  test.each<[number, StationKind]>([
+    [4, 'gate'],
+    [2, 'proptable'],
+    [2, 'dubbing'],
+  ])('hub depth %i, %s: a chapter that starts with the greeting comes before the panel', (depth, station) => {
+    const { router, panel, close } = setup(depth, '');
+    router.openHubStation(station, false);
+    expect(panel).not.toHaveBeenCalled();
+    close();
+    expect(panel.mock.calls).toEqual([[station, false]]);
   });
 });

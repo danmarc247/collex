@@ -38,7 +38,7 @@ import {
   type Act2BossPatternId,
   type Act2EnemyKind,
 } from '../enemies/act2FoundryRoster';
-import { TILESET_ECOLOGIES } from '../enemies/ecology';
+import { ownBossIdentity, TILESET_ECOLOGIES } from '../enemies/ecology';
 import { isLateBossZoneId, LATE_ZONE_BOSS_PROFILES, type LateBossZoneId } from '../enemies/lateZoneBosses';
 import {
   isSector2ZoneId,
@@ -430,8 +430,8 @@ function resolveBossConfig(
     sector1ZoneId: 'corroded_noir',
     sector2ZoneId: null,
     lateZoneId: null,
-    bossArchetype: 'ochre_sovereign',
-    bossName: fallback.bossName,
+    // the wet room of the finale has its own module, but its boss keeps its name
+    ...ownBossIdentity(opts.zoneId, 'ochre_sovereign', fallback.bossName),
     isCapstone: false,
     shockwaveRadiusMeters: fallback.shockwaveRadiusMeters,
     shockwaveKnockbackMeters: fallback.shockwaveKnockbackMeters,

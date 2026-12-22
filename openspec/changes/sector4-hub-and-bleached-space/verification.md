@@ -21,6 +21,6 @@ Planned test targets:
 | Game closed on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
 | Death on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
 | Replay | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
-| Zones missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
-| Signature missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
+| Zones missing | Unit tests (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/hud/outpostGate.test.ts`) | Collex-9wpb | Test passed (2026-12-22); the look waits for the owner |
+| Signature missing | Unit tests (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/hud/outpostGate.test.ts`) | Collex-9wpb | Test passed (2026-12-22); the look waits for the owner |
 | Open | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-x2f6 | Test passed (2026-12-22) |

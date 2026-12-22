@@ -67,6 +67,17 @@ export async function walkTo(page: Page, kind: string): Promise<void> {
   }, kind);
 }
 
+/** Turns the pages of the open talk until it asks something. */
+export async function toQuestion(page: Page): Promise<void> {
+  const question = page.getByTestId('story-choice-0');
+  const next = page.getByTestId('story-continue');
+  for (let i = 0; i < 20 && !(await question.isVisible()) && (await next.isVisible()); i++) {
+    await next.click();
+    await frame(page);
+  }
+  await expect(question).toBeVisible();
+}
+
 /** Uses a station: answers whatever its operator says, and closes the finished talk. */
 export async function use(page: Page, kind: string): Promise<void> {
   await walkTo(page, kind);
@@ -118,3 +129,17 @@ export const stored = (page: Page) =>
       };
     });
   });
+
+type SectorSave = { zones: Record<string, { status: string }>; floorCheckpoints: Record<string, number> };
+
+/** The stored save once its character has entered this Zone: started, on the first floor, all else as it was. */
+export function withStarted(save: Record<string, unknown>, zoneId: string): Record<string, unknown> {
+  const next = structuredClone(save);
+  for (const sector of [next.sector2Progress, next.sector3Progress] as (SectorSave | undefined)[]) {
+    const zone = sector?.zones[zoneId];
+    if (!sector || !zone) continue;
+    zone.status = 'in_progress';
+    sector.floorCheckpoints[zoneId] = 1;
+  }
+  return next;
+}

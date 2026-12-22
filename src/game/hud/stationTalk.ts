@@ -1,10 +1,43 @@
-import type { StationKind } from '../../sim/level';
-import { OPERATOR_TO_ACTIVITY } from '../../sim/npc/hubInteractionRouter';
+/** The talk that waits at a station of Outposts II to V, and what the station opens once it is over. */
 
-/** What a station opens after a talk: an operator its service, everyone else the own panel. */
+import type { StationKind } from '../../sim/level';
+import { type HubOperatorId, OPERATOR_TO_ACTIVITY } from '../../sim/npc/hubInteractionRouter';
+import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
+import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
+import { isStoryOver } from '../../sim/npc/postStoryCast';
+import type { Sim } from '../../sim/sim';
+
+export function isHubOperator(station: StationKind): station is HubOperatorId {
+  return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
+}
+
+/** The panel a station has of its own. */
+export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
+  ({ station, activity: 'station_service', fromShortcut, ownPanel: true }) as const;
+
+/** What a station opens on every other visit: an operator its service, everyone else the own panel. */
 export function afterTalk(station: StationKind, fromShortcut: boolean) {
-  const operator = station === 'merchant' || station === 'gaffer' || station === 'supervisor';
-  return operator
+  return isHubOperator(station)
     ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut }
-    : { station, activity: 'station_service' as const, fromShortcut, ownPanel: true };
+    : ownPanelOf(station, fromShortcut);
+}
+
+export interface StationTalk {
+  /** Remembered in the save. */
+  readonly id: string;
+  readonly inkKnot: string;
+}
+
+/** The gate's talk signs the way on, so it also plays after an ending; the others then stay silent. */
+export function nextStationTalk(
+  sim: Sim,
+  hubDepth: number,
+  station: StationKind,
+  seen: ReadonlySet<string>,
+  ending: string,
+): StationTalk | null {
+  return (
+    (station === 'gate' ? nextOutpostGateBeat(sim, hubDepth, seen) : null) ??
+    (isStoryOver(ending) ? null : nextOutpostTalk(sim, hubDepth, station, seen))
+  );
 }

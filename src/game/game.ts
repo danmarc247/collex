@@ -69,9 +69,13 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
+import { createOutpostGateFeed } from './contracts/outpostGate';
 import { deployPastPrologue } from './deployPastPrologue';
 import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
+import { finaleCommands, finaleConversation, refusalNoticeView } from './finale/finaleLink';
+import { createHudMelt } from './finale/hudMelt';
+import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
@@ -97,6 +101,7 @@ import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { saveOnLeave } from './storage/leaveSave';
+import { subtitlesOf } from './story/subtitles';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -494,6 +499,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
+  hud.registerWidget(createRefusalNotice());
   let worldTerminal: TerminalInteractionController | null = null;
   const isUiCaptured = () => hud.capturesInput() || (worldTerminal?.isCaptured() ?? false);
   const onWorldTerminalKeyDown = (ev: KeyboardEvent): void => {
@@ -510,6 +516,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sync = createHudSync(new THREE.Vector3(), {
     getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
   });
+  const outpostGate = createOutpostGateFeed(() => modules.narrator);
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
@@ -527,6 +534,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
   });
   const collapseTrigger = createCollapseTrigger();
+  const hudMelt = createHudMelt(opts.hudRoot);
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -793,6 +801,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
   function simStep(a: Actions): void {
+    a.commands.push(...finaleCommands(sim, modules.narrator));
     if (pending.length > 0) {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
@@ -1350,11 +1359,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio.update(listenerState, mixFor(p), dt);
     }
     const lines = modules.narrator?.update(sim, events) ?? [];
-    for (const l of lines) sync.bark(l.speaker, l.line);
+    for (const l of subtitlesOf(lines, modules.narrator?.conversation?.())) sync.bark(l.speaker, l.line);
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
     if (refusal === 'reached') persist();
-    else if (refusal === 'start' && collapse.phase === 'idle') collapse.start();
+    else if (refusal === 'start') hudMelt.start(settings.reducedMotion);
+    if (hudMelt.update(dt)) collapse.start();
     if (collapse.phase !== 'idle') {
       collapse.update(dt, rig.camera, c, p);
       for (const l of modules.narrator?.collapse?.() ?? []) sync.bark(l.speaker, l.line);
@@ -1377,7 +1387,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     patch.flow = flow.state;
     patch.decay = decay;
     const activeConversation = modules.narrator?.conversation?.() ?? null;
-    patch.conversation = activeConversation;
+    patch.conversation = finaleConversation(sim, activeConversation);
+    patch.refusalNotice = refusalNoticeView(sim, activeConversation);
+    patch.outpostGate = outpostGate(sim);
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);
@@ -1735,6 +1747,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       hud.dispose();
       cursor.dispose();
       collapse.dispose();
+      hudMelt.dispose();
       audio?.dispose();
       destroySim(sim);
     },

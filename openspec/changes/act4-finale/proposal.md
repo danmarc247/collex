@@ -17,7 +17,7 @@ Today chapter 16 is a conversation that opens on a Stacks floor at depth 10. Thi
 - The finale is only in the Sector 5 zone `wet_room_finale`, entered from Outpost V at level 30. No finale in Sector 4 or the Stacks.
 - Phases: Address (the conversation), Pivot (the choice), Ensemble (twelve operatives), Sovereign (the final boss), Silence (the refusal), Ending.
 - The 8-second silence trigger of the design bible, armed only when the story allows refusal (friction 15 or more).
-- The Collapse starts 180 steps after the ending is set, after the HUD melts to the cursor.
+- The Collapse starts 180 steps after the player has closed the last lines, after the HUD melts to the cursor.
 - A plain notice that refusing skips the final boss and its rewards.
 - No ending deletes the save; every ending unlocks free roam, where the Pale Sovereign can be fought again.
 - A deterministic test of the Collapse with an injected clock.

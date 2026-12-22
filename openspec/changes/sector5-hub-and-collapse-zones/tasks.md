@@ -11,5 +11,5 @@
 - [ ] 1.9 Run verification and capture acceptance screenshot
 - [ ] 1.10 Run `npm run verify` and validate OpenSpec strictly
 - [x] 1.11 (`Collex-dfz0`) Route: Zones of Sector V on the shared module of `sector4-hub-and-bleached-space` 1.11
-- [ ] 1.12 (`Collex-nlrc`) The gate of Outpost V plays `hub5_ludo_all_zones_clear` once its Zones are cleared
-- [ ] 1.13 (`Collex-dfz0`) The gate to `wet_room_finale` with its missing conditions, and free roam over the whole route
+- [x] 1.12 (`Collex-nlrc`) The gate of Outpost V plays `hub5_ludo_all_zones_clear` once its Zones are cleared
+- [x] 1.13 (`Collex-dfz0`) The gate to `wet_room_finale` with its missing conditions, and free roam over the whole route

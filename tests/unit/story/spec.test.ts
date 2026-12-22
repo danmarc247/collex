@@ -52,6 +52,26 @@ describe('spec: chapters and unlock rules', () => {
     expect(cardOf(d.due(ctx({ ...strong, tick: 5000 })))).toBe('CHAPTER FIVE: UMBRELLA MARGINS');
   });
 
+  test('The finale is told whatever happened on the way in', () => {
+    const low = fresh({ zone: 'wet_room_finale', scene: 'stacks', knowledge: 60 });
+    expect(low.EvaluateFunction('chapter_ready', [16])).toBe(false);
+    low.ChoosePathString('chapter_15');
+    low.Continue();
+    // The gate has checked the knowledge. Part of it comes from friction, which may have sunk since.
+    expect(low.EvaluateFunction('chapter_ready', [16])).toBe(true);
+  });
+
+  test('Nothing else is told in the final map', () => {
+    // Chapters 10 and 13 can still be untold. In the arena they would take the last conversation's place.
+    const rich = { scene: 'stacks', compliance: 100, kills: 500, knowledge: 95, best_depth: 12, sectors: 5 };
+    const before = fresh({ ...rich, zone: 'synaptic_cortex' });
+    const arena = fresh({ ...rich, zone: 'wet_room_finale' });
+    for (const n of [10, 13]) {
+      expect(before.EvaluateFunction('chapter_ready', [n])).toBe(true);
+      expect(arena.EvaluateFunction('chapter_ready', [n])).toBe(false);
+    }
+  });
+
   test('Chapter 7 needs deaths or friction at the Gaffer', () => {
     expect(cardOf(make().greet('gaffer', ctx({ deaths: 1, friction: 19 })))).toBeUndefined();
     expect(cardOf(make().greet('gaffer', ctx({ deaths: 2 })))).toBe(

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content/registerBuiltInSectors';
 import { getZoneModule } from '../../../src/sim/content/registry';
 import { hexToWorld, worldToHex } from '../../../src/sim/hex';
-import { hashLevel, isFloor, type Level, validateLevel } from '../../../src/sim/level';
+import { hashLevel, isFloor, type Level, placeName, validateLevel } from '../../../src/sim/level';
 import {
   buildWetRoomFinale,
   FINALE_CHAIR,
@@ -39,11 +39,16 @@ describe('the finale arena', () => {
     expect([count('standin'), count('heretic'), count('enforcer')]).toEqual([3, 3, 6]);
   });
 
-  test('No exit', () => {
-    expect(level.stations).toEqual([]);
+  test('it carries its own name, not that of a Stacks floor', () => {
+    expect(placeName('stacks', 0, level.tilesetId)).toBe('SUB-LEVEL 00 // CONDENSER PLENUM');
+    expect(placeName('stacks', 3)).toBe('THE STACKS // FLOOR 3');
+  });
+
+  test('the only gate is the one the player came through', () => {
+    expect(level.stations).toEqual([{ kind: 'exit', ...level.start, rot: 0 }]);
     expect(level.spawns).toEqual([]);
-    // Everything else the validator asks of a sector holds; only the exit is missing, on purpose.
-    expect(validateLevel(level).errors).toEqual(['no exit room', 'no exit station at the exit']);
+    // Everything else the validator asks of a sector holds.
+    expect(validateLevel(level).errors).toEqual(['no exit room']);
   });
 
   test('the fight has room: open, flooded floor around the chair, which blocks the way', () => {
@@ -72,6 +77,6 @@ describe('the finale arena', () => {
     ensureBuiltInSectorsRegistered();
     const zone = getZoneModule('wet_room_finale');
     expect(hashLevel(zone?.buildLevel?.(7) as Level)).toBe(hashLevel(level));
-    expect(hashLevel(level)).toBe('48c3e2c0');
+    expect(hashLevel(level)).toBe('f23b81e5');
   });
 });

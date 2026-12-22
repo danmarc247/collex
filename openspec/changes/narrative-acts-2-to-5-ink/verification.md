@@ -22,3 +22,5 @@ Verified Act II / Outpost II (`hub_foundry`) test targets (the first four rows; 
 | Night writer revealed late | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
 | Early choices remembered | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
 | Old save | `tests/unit/story/deepSectorNarrative.test.ts` | Collex-swlg.2 | PASSED 2026-12-21 (unit run) |
+| Every scene is told | `tests/unit/npc/outpostTalks.test.ts` | Collex-orim | PASSED 2026-12-22 (unit run) |
+| Foundry line stays in the Foundry | `tests/unit/npc/outpostTalks.test.ts` | Collex-orim | PASSED 2026-12-22 (unit run) |

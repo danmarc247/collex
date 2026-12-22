@@ -228,14 +228,14 @@ export function stepFinale(s: FinaleState, input: FinaleInput): FinaleCue[] {
 }
 
 /** Whether the last words can be chosen: nothing cancels the refusal any more. */
-function lastWordsOpen(s: FinaleState): boolean {
+export function finaleLastWordsOpen(s: FinaleState): boolean {
   return s.phase === 'silence' && (s.silenceFrom === 'pivot' || s.step >= FINALE.lastWordsStep);
 }
 
 /** False while the player's attack does nothing. */
 export function finaleAllowsAttack(s: FinaleState): boolean {
   if (s.phase === 'address' || s.phase === 'pivot' || s.phase === 'ending') return false;
-  return !lastWordsOpen(s);
+  return !finaleLastWordsOpen(s);
 }
 
 export interface FinaleNotice {
@@ -252,7 +252,7 @@ export function finaleNotice(s: FinaleState): FinaleNotice | null {
   if (!s.refusal) return null;
   if (s.phase === 'pivot') return { secondsLeft: null, attack: null };
   if (s.phase === 'silence') {
-    if (lastWordsOpen(s)) return { secondsLeft: null, attack: null };
+    if (finaleLastWordsOpen(s)) return { secondsLeft: null, attack: null };
     return { secondsLeft: null, attack: s.core !== null ? 'finish' : 'continue' };
   }
   if (s.phase !== 'ensemble' && s.phase !== 'sovereign') return null;

@@ -11,7 +11,8 @@ export function createPrompt(): PromptPart {
   return {
     el,
     update(s: HudPromptView) {
-      setHidden(el, !s.prompt);
+      // A question that must be answered takes the interact key.
+      setHidden(el, !s.prompt || s.conversation?.mustAnswer === true);
       setText(text, s.prompt?.text ?? '');
     },
   };

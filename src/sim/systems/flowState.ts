@@ -65,6 +65,7 @@ import {
 } from '../traits';
 import { ENEMY, PLAYER, RATING, RIFLE_STILL, STIM, TRAVEL, XP } from '../tuning';
 import { foundryZoneFor, isFoundryGround } from '../zones/foundryGround';
+import { isPostFinaleFreeroam } from './campaignOver';
 import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
@@ -725,16 +726,7 @@ export function syncPassivesForLevel(sim: SimInternal): void {
   }
 }
 
-/** Marks the Sector V Finale End Boss as defeated, unlocking Post-Finale Lv 30 Campaign Freeroam. */
-export function recordFinaleBossDefeated(sim: Sim): boolean {
-  (sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated = true;
-  return true;
-}
-
-/** Returns true once the Sector V Finale End Boss has been defeated and Lv 30 freeroam is active. */
-export function isPostFinaleFreeroam(sim: Sim): boolean {
-  return Boolean((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated);
-}
+export * from './campaignOver';
 
 /** Level of a scene's enemies: the player's level after the finale, before it the given `baseLevel` (1 to 30). */
 export function getCampaignZoneEffectiveLevel(sim: Sim, baseLevel: number): number {

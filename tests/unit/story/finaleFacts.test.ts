@@ -15,6 +15,7 @@ const NOTHING: FinaleFacts = {
   chapter15Told: false,
   knowledge: 0,
   chapter16Told: false,
+  pivot: null,
   sovereignRisen: false,
   endingReached: false,
 };

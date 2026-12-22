@@ -18,6 +18,8 @@ export type DebugCommand =
       trait?: 'volatile';
     }
   | { type: 'clear_enemies' }
+  /** Leaves every living enemy at 1 health, so a test can end a fight by its own rules in seconds. */
+  | { type: 'weaken_enemies' }
   | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
   | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
   | { type: 'level_up'; levels?: number }
@@ -40,8 +42,8 @@ export type Command =
   /** Manually pick up a floor gear/item drop by entity id, or the nearest item drop within pickup radius. */
   | { type: 'pickup_item'; dropEntityId?: number }
   | { type: 'useStim' }
-  /** What the player said in the finale's conversation. */
-  | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' }
+  /** What the player said in the finale's conversation; `over` once the story has reached any ending. */
+  | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' | 'over' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
   | { type: 'sell'; itemId: number }
