@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { Paint } from '../../../src/sim/events';
 import {
@@ -14,6 +12,7 @@ import {
   SKILL_CATEGORIES,
   validateSkillCatalogBounds,
 } from '../../../src/sim/systems/skillCatalog';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 const FORBIDDEN_FANTASY_PATTERN =
   /\b(mana|spell|spells|magic|magical|arcane|sorcery|wizard|mage|witch|warlock|necromancy|necromancer|hex|curse|blessing|holy|divine|sacred|rune|runes|sigil|enchant|enchanted|conjure|summon|ether|aether|spirit|soul|paladin|rogue|cleric|druid|potion|scroll|wand|staff|dragon|demon|goblin|elf|dwarf|orc|vampire|fireball|frostbolt|mythic)\b/i;
@@ -23,7 +22,7 @@ const FORBIDDEN_FILM_SET_PATTERN =
 
 describe('skillCatalog module purity and structural integrity', () => {
   test('src/sim/systems/skillCatalog.ts has zero three, DOM, Math.random, or Date.now references', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/sim/systems/skillCatalog.ts'), 'utf8');
+    const src = readModuleSource('src/sim/systems/skillCatalog.ts');
     expect(src).not.toMatch(/from\s+['"]three/);
     expect(src).not.toMatch(/\b(window|document|HTMLElement|localStorage)\b/);
     expect(src).not.toMatch(/\bMath\.random\b/);

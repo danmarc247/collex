@@ -9,12 +9,6 @@ TBD - created by archiving change as-built-baseline. Update Purpose after archiv
 ### Requirement: Prop kinds and rules
 A level SHALL place props of 21 kinds (crate, barrel, barrel_red, dumpster, vending, telescreen, pipe, cable_spool, plywood_flat, scaffold, locker, table, chair, office_chair, floodlight_stand, camera_post, rubble, ac_unit, terminal, cart, booth). Each kind SHALL be solid or not and breakable or not by a fixed table.
 
-| Rule | Kinds |
-|---|---|
-| Breakable | crate, barrel_red, camera_post, terminal |
-| Solid and not breakable | barrel, dumpster, vending, telescreen, pipe, plywood_flat, scaffold, locker, table, floodlight_stand, ac_unit, cart, booth |
-| Not solid | cable_spool, chair, office_chair, rubble |
-
 #### Scenario: Table is complete
 - **WHEN** the prop rules are read for every prop kind
 - **THEN** each kind has exactly one entry
@@ -22,6 +16,14 @@ A level SHALL place props of 21 kinds (crate, barrel, barrel_red, dumpster, vend
 #### Scenario: Generated props follow the table
 - **WHEN** a sector is generated for seed 7
 - **THEN** every prop's solid and breakable flags equal the entry of its kind
+
+#### Reference: Prop kinds and rules
+
+| Rule | Kinds |
+|---|---|
+| Breakable | crate, barrel_red, camera_post, terminal |
+| Solid and not breakable | barrel, dumpster, vending, telescreen, pipe, plywood_flat, scaffold, locker, table, floodlight_stand, ac_unit, cart, booth |
+| Not solid | cable_spool, chair, office_chair, rubble |
 
 ### Requirement: Breakable props have hit points
 Every breakable prop of a level SHALL become one entity with hit points by kind: 8 for crate, 8 for barrel_red, 5 for camera_post and 16 for any other. Strikes SHALL remove hit points equal to the strike damage and a prop at zero or less SHALL break.

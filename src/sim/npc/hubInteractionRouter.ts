@@ -11,6 +11,8 @@
  *    seamlessly into the operator's station activity with optional dialogue revisit.
  */
 
+import { isStoryOver, postStoryNpcId } from './postStoryCast';
+
 export const HUB_OPERATOR_IDS = ['merchant', 'gaffer', 'supervisor'] as const;
 
 export type HubOperatorId = (typeof HUB_OPERATOR_IDS)[number];
@@ -120,13 +122,15 @@ export interface HubDialogueProgress {
   readonly seenBeatIds: ReadonlySet<string> | readonly string[];
   readonly clearedZones: ReadonlySet<string> | readonly string[];
   readonly deaths: number;
-  readonly finaleBossDefeated?: boolean;
+  /** Reached story ending; empty or missing while the story still runs. */
+  readonly ending?: string;
   readonly hubDepth?: number;
 }
 
 export interface PostFinaleNpcContext {
   readonly seenBeatIds: ReadonlySet<string> | readonly string[];
-  readonly finaleBossDefeated?: boolean;
+  /** Reached story ending; empty or missing while the story still runs. */
+  readonly ending?: string;
 }
 
 export interface OperatorDialogueInteraction {
@@ -455,20 +459,8 @@ export function getPostStoryBeatForNpc(npcId: string): PostStoryDialogueBeat {
   return POST_STORY_BEATS[normalized] ?? makePostStoryBeat(normalized);
 }
 
-const OUTPOST2_POST_STORY_ALIAS: Readonly<Record<string, string>> = Object.freeze({
-  merchant: 'hub2_pell',
-  gaffer: 'hub2_marguerite',
-  supervisor: 'hub2_philippa',
-});
-
-function resolvePostStoryBeat(npcId: string, hubDepth = 0): PostStoryDialogueBeat | null {
-  const normalized = normalizeNpcId(npcId);
-  if (hubDepth === 1) {
-    const alias = OUTPOST2_POST_STORY_ALIAS[normalized];
-    if (alias) return getPostStoryBeatForNpc(alias);
-    if (isAct2OperatorId(normalized)) return null;
-  }
-  return getPostStoryBeatForNpc(normalized);
+function resolvePostStoryBeat(npcId: string, hubDepth = 0): PostStoryDialogueBeat {
+  return getPostStoryBeatForNpc(postStoryNpcId(normalizeNpcId(npcId), hubDepth));
 }
 
 /** Returns the ordered operator dialogue beats for a hub depth (`0` = Outpost-04, `1` = Outpost II). */
@@ -507,12 +499,12 @@ function normalizeDeaths(deaths: number): number {
 }
 
 /**
- * Returns `true` when the Sector V Finale Boss has been defeated AND `npcId`'s
+ * Returns `true` when an ending has been reached AND `npcId`'s
  * post-story conversation beat has already been exhausted in `ctx.seenBeatIds`,
  * placing that NPC into purely functional (zero-lore) station mode.
  */
 export function isNpcPurelyFunctional(npcId: string, ctx: PostFinaleNpcContext): boolean {
-  if (ctx.finaleBossDefeated !== true) return false;
+  if (!isStoryOver(ctx.ending)) return false;
   const seenSet = toReadonlySet(ctx.seenBeatIds);
   const postStoryBeat = getPostStoryBeatForNpc(npcId);
   return seenSet.has(postStoryBeat.id);
@@ -571,7 +563,7 @@ function getEligibleUnreadAct2BeatsForNpc(
  * yet been recorded in `progress.seenBeatIds`, or `null` when all currently available dialogue
  * is exhausted.
  *
- * When `progress.finaleBossDefeated === true`, returns the NPC's deterministic post-story beat
+ * When `progress.ending` is set, returns the NPC's deterministic post-story beat
  * if unseen, or `null` (zero lore) once exhausted.
  */
 export function getNextUnreadBeat(
@@ -582,9 +574,8 @@ export function getNextUnreadBeat(npcId: string, progress: HubDialogueProgress):
 export function getNextUnreadBeat(npcId: string, progress: HubDialogueProgress): HubNpcDialogueBeat | null {
   const hubDepth = progress.hubDepth ?? 0;
   const seenSet = toReadonlySet(progress.seenBeatIds);
-  if (progress.finaleBossDefeated === true) {
+  if (isStoryOver(progress.ending)) {
     const postStoryBeat = resolvePostStoryBeat(npcId, hubDepth);
-    if (!postStoryBeat) return null;
     return seenSet.has(postStoryBeat.id) ? null : postStoryBeat;
   }
 
@@ -601,11 +592,11 @@ export function getNextUnreadBeat(npcId: string, progress: HubDialogueProgress):
 
 /**
  * Routes an interaction with a Hub NPC (Outpost-04 triad, Outpost II cast, or any hub NPC):
- *  - Pre-finale (`finaleBossDefeated !== true`):
+ *  - Pre-finale (no `ending`):
  *    - When an unread eligible beat exists, opens the Ink dialogue for that beat with `fallbackActivity`.
  *    - When dialogue is exhausted, hands off directly to the station activity while
  *      allowing the player to revisit prior dialogue (`allowRevisitDialogue: true`).
- *  - Post-finale (`finaleBossDefeated === true`):
+ *  - Post-finale (`ending` is set):
  *    - If the NPC's post-story beat is unseen, opens that post-story beat (`isPostStory: true`).
  *    - Once the NPC's post-story beat is in `seenBeatIds`, switches to purely functional mode
  *      (`mode: 'activity'`, `allowRevisitDialogue: false`, `purelyFunctional: true`, `beatId: null`, `knot: null`).
@@ -627,10 +618,10 @@ export function resolveOperatorInteraction(
   const resolvedActivity =
     hubDepth === 1 && isAct2OperatorId(npcId) ? ACT2_OPERATOR_TO_ACTIVITY[npcId] : activity;
 
-  if (progress.finaleBossDefeated === true) {
+  if (isStoryOver(progress.ending)) {
     const seenSet = toReadonlySet(progress.seenBeatIds);
     const postStoryBeat = resolvePostStoryBeat(npcId, hubDepth);
-    if (postStoryBeat && !seenSet.has(postStoryBeat.id)) {
+    if (!seenSet.has(postStoryBeat.id)) {
       return {
         mode: 'dialogue',
         operatorId: npcId,
@@ -709,15 +700,10 @@ export function resolveOperatorInteraction(
  */
 export function getOutpost2BeaconStates(progress: HubDialogueProgress): Outpost2BeaconStates {
   const seenSet = toReadonlySet(progress.seenBeatIds);
-  if (progress.finaleBossDefeated === true) {
+  if (isStoryOver(progress.ending)) {
     const result = {} as Outpost2BeaconStates;
     for (const operatorId of ACT2_OPERATOR_IDS) {
-      const alias = OUTPOST2_POST_STORY_ALIAS[operatorId];
-      if (!alias) {
-        result[operatorId] = { hasUnread: false, unreadCount: 0, nextBeatId: null };
-        continue;
-      }
-      const postStoryBeat = getPostStoryBeatForNpc(alias);
+      const postStoryBeat = resolvePostStoryBeat(operatorId, 1);
       const unread = !seenSet.has(postStoryBeat.id);
       result[operatorId] = {
         hasUnread: unread,
@@ -770,7 +756,7 @@ export function getOperatorBeaconStates(
 
   const seenSet = toReadonlySet(progress.seenBeatIds);
 
-  if (progress.finaleBossDefeated === true) {
+  if (isStoryOver(progress.ending)) {
     const result = {} as OperatorBeaconStates;
     for (const operatorId of HUB_OPERATOR_IDS) {
       const postStoryBeat = getPostStoryBeatForNpc(operatorId);

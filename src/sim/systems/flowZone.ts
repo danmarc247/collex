@@ -5,7 +5,6 @@ import type {
   Sector3ZoneIdContract,
 } from '../content/contracts';
 import { buildLevel, type Level } from '../level';
-import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Position, Run } from '../traits';
 import { galleryObstacles } from '../zones/galleryArena';
@@ -30,7 +29,9 @@ import {
   enterLevel,
   getCachedWalkableTiles,
   isPrologueZone1Unlocked,
+  liveSector1States,
   liveSector2States,
+  liveSector3States,
   loadLevel,
   requireSector2Ops,
   requireSector3Ops,
@@ -76,6 +77,15 @@ export function getSector1Progress(sim: Sim): SectorProgressState {
 /** Returns the active Sector 1 floor descent state, or `null` when not inside a Sector 1 zone. */
 export function getSector1FloorDescent(sim: Sim): SectorFloorDescentState | null {
   return ensureSector1State(sim).descent;
+}
+
+/** The floor descent of the zone the player is in, whichever sector it belongs to, or `null` outside one. */
+export function getActiveFloorDescent(sim: Sim): SectorFloorDescentState | null {
+  for (const live of [liveSector1States, liveSector2States, liveSector3States]) {
+    const s = live.get(sim.world);
+    if (s?.activeZoneId && s.descent) return s.descent;
+  }
+  return null;
 }
 
 /** Returns the read-only Sector 1 HUD snapshot for `sim`. */
@@ -155,7 +165,7 @@ export function deploySector1Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(totalFloors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = zoneRunSeed(s, zoneId, deriveSeed(clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`));
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector1Progress(s, s1, markZoneInProgress(s1.progress, zoneId).state);
@@ -376,6 +386,14 @@ export function getSector2HudSnapshot(sim: Sim): Sector2HudSnapshot {
   };
 }
 
+/** A Sector II floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */
+function buildFoundryFloor(zoneId: Sector2ZoneIdContract, seed: number, floor: number): Level {
+  const built = buildLevel('foundry', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  built.zoneId = zoneId;
+  return built;
+}
+
 /**
  * Deploys into a Sector 2 zone (`sodium_lightbox` 3F/Lv7 -> `ferrofluid_forge` 4F/Lv9 -> `amber_dew` 5F/Lv11),
  * enforcing sequential zone unlock and resuming from any saved extraction floor checkpoint.
@@ -436,7 +454,7 @@ export function deploySector2Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = zoneRunSeed(s, zoneId, deriveSeed(clock.seed, `sector2:${zoneId}:${r.sectorsCleared}`));
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector2:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector2Progress(s, s2, ops2.markZoneInProgress(s2.progress, zoneId).state);
@@ -446,10 +464,7 @@ export function deploySector2Zone(
   s2.pendingZoneLevel = zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, resumeFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', resumeFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, resumeFloor), 'foundry', resumeFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
@@ -559,10 +574,7 @@ export function descendSector2Floor(sim: Sim): DescendSector2FloorResult {
   s2.pendingZoneLevel = s2.zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, toFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', toFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, toFloor), 'foundry', toFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
@@ -757,7 +769,7 @@ export function deploySector3Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = zoneRunSeed(s, zoneId, deriveSeed(clock.seed, `sector3:${zoneId}:${r.sectorsCleared}`));
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector3:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector3Progress(s, s3, ops3.markZoneInProgress(s3.progress, zoneId).state);

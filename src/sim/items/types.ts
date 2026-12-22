@@ -96,7 +96,7 @@ export interface Item {
 
 export interface Currencies {
   scrip: number;
-  /** Tape & Bolts. */
+  /** Shown as in currencyNames.ts. */
   tape: number;
   redactions: number;
 }

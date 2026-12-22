@@ -32,15 +32,18 @@ import {
   vendorStock,
 } from './systems/flow';
 import { hazardDamageStep } from './systems/hazardTicks';
+import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStorage';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
+import { stimInjected } from './systems/playerRecovery';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
 import {
   assignSkillToSlot,
+  dropForeignChassisSkills,
   getSkillLoadout,
   type SkillSlotIndex,
   skillsStep,
@@ -221,8 +224,10 @@ function commands(sim: SimInternal, actions: Actions): void {
         inv.currencies.scrip = Math.max(0, availableScrip - scripCost);
       }
       setActiveChassisProfile(sim, cmd.profileId);
+      dropForeignChassisSkills(sim);
       continue;
     }
+    if (applyHubStorageCommand(sim, cmd)) continue;
     if (cmd.type === 'pickup_item') {
       pickupNearestItemDrop(sim, MANUAL_GEAR_PICKUP_RADIUS, cmd.dropEntityId);
       continue;
@@ -237,6 +242,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       near: r.nearStation,
       events: sim.events,
       level: restockLevel(sim),
+      characterLevel: Math.max(1, r.level),
       friction: r.friction,
     });
     sim.statsDirty = true;
@@ -420,7 +426,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       pe.set(Health, { hp: passiveRes.hp, max: h.max });
       s.p.stimSteps = passiveRes.stimSteps;
       s.p.stimPerStep = passiveRes.stimPerStep;
-      emit(s, { type: 'stim' });
+      stimInjected(s);
     }
     let playerDirty = false;
     if (passiveRes.dodgeCooldownBonusDecrement > 0 && P.dodgeCooldown > 0) {
@@ -485,6 +491,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     });
   }
   stepPrologue(s);
+  recordHubBountyEvents(s);
   godStep(s);
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);

@@ -9,6 +9,16 @@ TBD - created by archiving change as-built-baseline. Update Purpose after archiv
 ### Requirement: Five device tiers
 The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters and the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing.
 
+#### Scenario: Table values
+- **WHEN** the quality table is read
+- **THEN** it holds the values above
+
+#### Scenario: Tiers are ordered
+- **WHEN** the tiers are compared from minimal to ultra
+- **THEN** resolution scale and shadow map size never decrease
+
+#### Reference: Five device tiers
+
 | Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
 |---|---|---|---|---|---|---|
 | minimal | 0.75 | 512 | 2 | 0 | 4 | off |
@@ -18,14 +28,6 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 | ultra | 1.00 | 1024 | 6 | 650 | 8 | on |
 
 Ambient occlusion, depth of field, flares, grain and anti-aliasing are off in every tier.
-
-#### Scenario: Table values
-- **WHEN** the quality table is read
-- **THEN** it holds the values above
-
-#### Scenario: Tiers are ordered
-- **WHEN** the tiers are compared from minimal to ultra
-- **THEN** resolution scale and shadow map size never decrease
 
 ### Requirement: Tier choice
 A test run SHALL use the low tier. Otherwise a tier named in the options or the URL SHALL be used, and with the setting auto the game SHALL use ultra. The render pixel ratio SHALL be the device pixel ratio capped at 1.75 times the tier's resolution scale.
@@ -49,14 +51,6 @@ A test run SHALL use the low tier. Otherwise a tier named in the options or the 
 ### Requirement: Per-tier scene look
 Each tier SHALL also set how much weather and detail a level shows: splashes, dust motes, steam vents, litter, and the switches mist, light shafts, reflection streaks, ground haze, light cookies and wall detail.
 
-| Tier | Splashes | Motes | Steam vents | Litter | Mist | Haze, cookies, detail |
-|---|---|---|---|---|---|---|
-| minimal | 0 | 0 | 0 | 0 | off | off |
-| low | 160 | 120 | 4 | 0 | off | off |
-| mid | 280 | 220 | 6 | 32 | on | on |
-| high | 440 | 380 | 10 | 60 | on | on |
-| ultra | 580 | 520 | 12 | 84 | on | on |
-
 Light shafts and reflection streaks SHALL be on in every tier except minimal.
 
 #### Scenario: Minimal is bare
@@ -66,6 +60,16 @@ Light shafts and reflection streaks SHALL be on in every tier except minimal.
 #### Scenario: Ultra is full
 - **WHEN** a level is built on the ultra tier
 - **THEN** it has 580 splashes, 520 motes, 12 steam vents, 84 litter pieces and 650 rain streaks
+
+#### Reference: Per-tier scene look
+
+| Tier | Splashes | Motes | Steam vents | Litter | Mist | Haze, cookies, detail |
+|---|---|---|---|---|---|---|
+| minimal | 0 | 0 | 0 | 0 | off | off |
+| low | 160 | 120 | 4 | 0 | off | off |
+| mid | 280 | 220 | 6 | 32 | on | on |
+| high | 440 | 380 | 10 | 60 | on | on |
+| ultra | 580 | 520 | 12 | 84 | on | on |
 
 ### Requirement: Props are culled by view and shadow reach
 Each frame the props view SHALL draw only the props of a kind that are within the shadow reach of the focus (about 23.4 m, the key light's shadow box stretched by its elevation) or whose bounding sphere, widened by 1 m, is inside the camera frustum. Broken props SHALL never be drawn. Instance buffers SHALL be written only when the drawn set changes.

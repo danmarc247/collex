@@ -3,18 +3,6 @@
 ### Requirement: Camera frame and defaults
 The play camera SHALL be a perspective camera looking down at the follow point from a high angle. Its defaults SHALL be: vertical field of view 46 degrees, pitch 50 degrees above the horizon, azimuth 45 degrees, distance 15.5 m, near plane 0.5 m and far plane 220 m, looking at a point 0.9 m above the ground at the follow point.
 
-Camera placement: horizontal offset is distance times cos(pitch), height is distance times sin(pitch), and the offset direction is (sin azimuth, cos azimuth) from the follow point.
-
-| Distance (m) | Camera height (m) at pitch 50 degrees | Horizontal offset (m) |
-|---|---|---|
-| 9 (closest) | 6.89 | 5.79 |
-| 15.5 (default) | 11.87 | 9.96 |
-| 25 (farthest) | 19.15 | 16.07 |
-
-At the default azimuth 45 degrees the camera stands at the follow point plus (7.05, 11.87, 7.05) for distance 15.5 in world x, y and z.
-
-The field of view of 46 degrees is outside the 50 to 60 degree range of `GAME.md`; `design.md` lists the difference.
-
 #### Scenario: Default placement
 - **WHEN** the camera is created and snapped to the point (10, 10)
 - **THEN** its position is (17.05, 11.87, 17.05) plus or minus 0.02 and it looks at (10, 0.9, 10)
@@ -31,6 +19,20 @@ The field of view of 46 degrees is outside the 50 to 60 degree range of `GAME.md
 - **WHEN** the camera looks at a follow point at any pitch
 - **THEN** the look-at point's y is 0.9
 
+#### Reference: Camera frame and defaults
+
+Camera placement: horizontal offset is distance times cos(pitch), height is distance times sin(pitch), and the offset direction is (sin azimuth, cos azimuth) from the follow point.
+
+| Distance (m) | Camera height (m) at pitch 50 degrees | Horizontal offset (m) |
+|---|---|---|
+| 9 (closest) | 6.89 | 5.79 |
+| 15.5 (default) | 11.87 | 9.96 |
+| 25 (farthest) | 19.15 | 16.07 |
+
+At the default azimuth 45 degrees the camera stands at the follow point plus (7.05, 11.87, 7.05) for distance 15.5 in world x, y and z.
+
+The field of view of 46 degrees is outside the 50 to 60 degree range of `GAME.md`; `design.md` lists the difference.
+
 ### Requirement: Fly-by on entering a sector
 When a sector is entered outside test mode the camera SHALL play a 2.0 s fly-by instead of snapping: it starts 15.5 m further out, with the focus 4.5 m east and 3.5 m north of the follow point, with its azimuth lowered by 0.52 rad (30 degrees), and settles onto the normal play view with a logarithmic ease-out. Fixed views SHALL not fly by, and the fly-by SHALL never change the simulation.
 
@@ -44,13 +46,6 @@ When a sector is entered outside test mode the camera SHALL play a 2.0 s fly-by 
 
 ### Requirement: Rotation about the map
 The player SHALL be able to circle the camera around the follow point with the camera-left and camera-right keys at 1.9 rad/s (0.0317 rad per step, 109 degrees per second, a full circle in 3.3 s) and by dragging with the middle mouse button. Azimuth SHALL wrap modulo a full turn. The pitch SHALL stay between 36 and 78 degrees whenever the pitch input is used. Rotation SHALL never change the simulation; only the screen-relative mapping of the move keys changes.
-
-| Held for | Key rotation (rotation speed 1.9 rad/s) |
-|---|---|
-| 0.25 s | 0.475 rad (27 degrees) |
-| 0.5 s | 0.95 rad (54 degrees) |
-| 1.0 s | 1.9 rad (109 degrees) |
-| 3.31 s | 6.28 rad (a full circle) |
 
 #### Scenario: Key rotation speed
 - **WHEN** the camera-right key is held for 60 steps
@@ -71,6 +66,15 @@ The player SHALL be able to circle the camera around the follow point with the c
 #### Scenario: Move keys follow the screen
 - **WHEN** the camera azimuth is 90 degrees and W is held
 - **THEN** the player moves toward the top of the screen
+
+#### Reference: Rotation about the map
+
+| Held for | Key rotation (rotation speed 1.9 rad/s) |
+|---|---|
+| 0.25 s | 0.475 rad (27 degrees) |
+| 0.5 s | 0.95 rad (54 degrees) |
+| 1.0 s | 1.9 rad (109 degrees) |
+| 3.31 s | 6.28 rad (a full circle) |
 
 ### Requirement: Zoom
 The mouse wheel SHALL zoom in steps of 1.4 m of camera distance between 9 m and 25 m. A positive wheel step SHALL zoom out. The shown distance SHALL ease toward the goal with a time constant of 0.1 s.
@@ -123,14 +127,6 @@ The camera SHALL follow the interpolated player position with exponential smooth
 ### Requirement: Screen shake
 Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). It SHALL decay by 8 times its value per second plus a constant 0.4 per second, and shift the camera and its look-at point sideways by value squared times 0.38 m, using fixed-frequency sine and cosine noise of the deterministic time. Shake SHALL be applied after smoothing, SHALL never change simulation state, and SHALL not be added when reduced motion is on.
 
-| Shake value | Offset (m) | Time to decay to 0 from this value (s) |
-|---|---|---|
-| 1.00 | 0.380 | about 0.38 |
-| 0.50 | 0.095 | about 0.30 |
-| 0.25 | 0.024 | about 0.22 |
-
-Events add shake as follows: enemy hit 0.08, enemy critical hit 0.18, hit on the player 0.28, explosion 0.45, any death 0.14.
-
 #### Scenario: Offset size
 - **WHEN** shake is 0.5
 - **THEN** the camera offset is at most 0.095 m
@@ -155,15 +151,18 @@ Events add shake as follows: enemy hit 0.08, enemy critical hit 0.18, hit on the
 - **WHEN** the same action list runs with shake events being ignored by the camera
 - **THEN** the simulation summaries are equal
 
+#### Reference: Screen shake
+
+| Shake value | Offset (m) | Time to decay to 0 from this value (s) |
+|---|---|---|
+| 1.00 | 0.380 | about 0.38 |
+| 0.50 | 0.095 | about 0.30 |
+| 0.25 | 0.024 | about 0.22 |
+
+Events add shake as follows: enemy hit 0.08, enemy critical hit 0.18, hit on the player 0.28, explosion 0.45, any death 0.14.
+
 ### Requirement: Named fixed cameras
 The camera SHALL offer the named views hero, top, low and play. A fixed view SHALL ignore rotation, zoom, pitch input and aim lead until play is selected. Selecting play SHALL restore azimuth 45 degrees, pitch 50 degrees and distance 15.5 m and clear shake. Selecting a view SHALL place the camera at once without smoothing.
-
-| View | Azimuth | Pitch | Distance (m) | Use |
-|---|---|---|---|---|
-| hero | 45 degrees | 56 degrees | 15 | character gallery shot |
-| top | 0 degrees | 89 degrees | 24 | map overview and minimap checks |
-| low | -36 degrees | 16 degrees | 9 | dramatic ground-level shot |
-| play | 45 degrees | 50 degrees | 15.5 | follow camera |
 
 #### Scenario: Hero view
 - **WHEN** the hero view is selected at the point (5, 5)
@@ -181,27 +180,17 @@ The camera SHALL offer the named views hero, top, low and play. A fixed view SHA
 - **WHEN** a camera name outside the list is requested through the test hook
 - **THEN** the hook rejects with `unknown camera: <name>` and the camera is unchanged
 
+#### Reference: Named fixed cameras
+
+| View | Azimuth | Pitch | Distance (m) | Use |
+|---|---|---|---|---|
+| hero | 45 degrees | 56 degrees | 15 | character gallery shot |
+| top | 0 degrees | 89 degrees | 24 | map overview and minimap checks |
+| low | -36 degrees | 16 degrees | 9 | dramatic ground-level shot |
+| play | 45 degrees | 50 degrees | 15.5 | follow camera |
+
 ### Requirement: Default input bindings
 Input SHALL be a data table from action names to key codes and mouse buttons. The defaults SHALL be as listed. One action MAY have several codes; held means any code is down, pressed means any went down since the last frame ended.
-
-| Action | Default codes | Notes |
-|---|---|---|
-| Move up | W, ArrowUp | screen up on the ground |
-| Move down | S, ArrowDown | |
-| Move left | A, ArrowLeft | |
-| Move right | D, ArrowRight | |
-| Attack | left mouse button, J | held to chain |
-| Dodge | Space, Left Shift | pressed |
-| Interact | F, E | pressed |
-| Use stim | Q | pressed |
-| Inventory | I, Tab | pressed |
-| Rotate camera left | Z | held |
-| Rotate camera right | C | held |
-| Pause | Escape | pressed; closes a panel first |
-| Click-to-move | right mouse button | pressed, sets a goal at the pointer's ground point |
-| Orbit drag | middle mouse button plus horizontal movement | pixels per frame |
-| Zoom | wheel | sign of the delta |
-| Aim | pointer position | ground point under the pointer |
 
 #### Scenario: Letters and arrows are equal
 - **WHEN** ArrowLeft is held
@@ -222,6 +211,27 @@ Input SHALL be a data table from action names to key codes and mouse buttons. Th
 #### Scenario: Mouse buttons are codes
 - **WHEN** the left mouse button goes down
 - **THEN** the attack action is held until it goes up, even when the pointer leaves the canvas
+
+#### Reference: Default input bindings
+
+| Action | Default codes | Notes |
+|---|---|---|
+| Move up | W, ArrowUp | screen up on the ground |
+| Move down | S, ArrowDown | |
+| Move left | A, ArrowLeft | |
+| Move right | D, ArrowRight | |
+| Attack | left mouse button, J | held to chain |
+| Dodge | Space, Left Shift | pressed |
+| Interact | F, E | pressed |
+| Use stim | Q | pressed |
+| Inventory | I, Tab | pressed |
+| Rotate camera left | Z | held |
+| Rotate camera right | X | held |
+| Pause | Escape | pressed; closes a panel first |
+| Click-to-move | right mouse button | pressed, sets a goal at the pointer's ground point |
+| Orbit drag | middle mouse button plus horizontal movement | pixels per frame |
+| Zoom | wheel | sign of the delta |
+| Aim | pointer position | ground point under the pointer |
 
 ### Requirement: Input hygiene
 The input layer SHALL ignore key events from text fields, selects and text areas; SHALL release every held key when the window loses focus; SHALL stop the page from scrolling or moving focus on Space, Tab and the arrow keys while the canvas or the page body has focus; SHALL hide the browser context menu on the canvas; and SHALL prevent the page from scrolling on the wheel over the canvas.

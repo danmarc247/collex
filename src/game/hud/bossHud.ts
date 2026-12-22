@@ -36,11 +36,12 @@ const BOSS_HUD_CSS = `
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
-  width: min(560px, calc(100vw - 32px));
+  width: min(480px, 100%, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px 12px;
+  gap: 6px;
+  padding: 7px 12px 9px;
+  text-align: left;
   background: #000000;
   color: #f5f5f7;
   border: 1px solid #3a3d45;
@@ -73,12 +74,12 @@ const BOSS_HUD_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   flex-wrap: wrap;
 }
 .boss-hud-name {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #f5f5f7;
@@ -97,15 +98,15 @@ const BOSS_HUD_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   border: 1px solid #3a3d45;
   background: #0a0a0c;
   color: #a8aab3;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 .boss-hud-pip.is-passed {
@@ -131,14 +132,14 @@ const BOSS_HUD_CSS = `
 .boss-hud-status {
   display: inline-flex;
   align-items: center;
-  min-height: 22px;
-  padding: 2px 8px;
+  min-height: 18px;
+  padding: 1px 7px;
   border: 1px solid #3a3d45;
   background: #0a0a0c;
   color: #f5f5f7;
   font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1.2;
@@ -157,7 +158,7 @@ const BOSS_HUD_CSS = `
 .boss-hud-stagger-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .boss-hud-bar-head {
   display: flex;
@@ -167,7 +168,7 @@ const BOSS_HUD_CSS = `
 }
 .boss-hud-bar-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #b4b6be;
@@ -180,8 +181,8 @@ const BOSS_HUD_CSS = `
 }
 .boss-hud-hp-track {
   width: 100%;
-  height: 16px;
-  padding: 2px;
+  height: 12px;
+  padding: 1px;
   background: #000000;
   border: 1px solid #3a3d45;
 }
@@ -196,7 +197,7 @@ const BOSS_HUD_CSS = `
 }
 .boss-hud-stagger-track {
   width: 100%;
-  height: 8px;
+  height: 6px;
   padding: 1px;
   background: #000000;
   border: 1px solid #3a3d45;

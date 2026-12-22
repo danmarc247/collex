@@ -108,6 +108,7 @@ function pullCtx(sim: Sim, friction: number, level = 1): EconomyCtx {
     near: 'vending',
     events: [],
     level,
+    characterLevel: level,
     friction,
   };
 }
@@ -226,6 +227,7 @@ describe('Currencies, sources and sinks', () => {
           enemyKind: kind,
           elite: i % 2 === 0,
           level: 5,
+          characterLevel: 5,
           friction: 0,
           compliance: 0,
           scripPct: 0,
@@ -306,21 +308,21 @@ describe('Merchant-09 stock and purchases', () => {
     const inv0 = starterInventory(rng);
     const shape = emptyStock();
     for (let i = 0; i < 200; i++) {
-      restock(rng, shape, inv0, { level: 1 + (i % 12), deaths: 0 });
+      restock(rng, shape, inv0, { level: 1 + (i % 12), characterLevel: 1 + (i % 12), deaths: 0 });
       expect(shape.merchant.length).toBeGreaterThanOrEqual(6);
       expect(shape.merchant.length).toBeLessThanOrEqual(8);
       expect(shape.merchant[0]?.item.kind).toBe('weapon');
     }
   });
 
-  test('Tier mix: 10000 merchant entries are about 50, 35 and 15 percent tiers 1, 2 and 3', () => {
+  test('Tier mix once Rare is unlocked: 10000 merchant entries are about 50, 35 and 15 percent tiers 1, 2 and 3', () => {
     const rng = createRng(7);
     const inv0 = starterInventory(rng);
     const shape = emptyStock();
     const counts: Record<1 | 2 | 3, number> = { 1: 0, 2: 0, 3: 0 };
     let n = 0;
     while (n < 10000) {
-      restock(rng, shape, inv0, { level: 1, deaths: 0 });
+      restock(rng, shape, inv0, { level: 1, characterLevel: 6, deaths: 0 });
       for (const e of shape.merchant) {
         if (n >= 10000) break;
         counts[e.item.tier as 1 | 2 | 3]++;
@@ -404,7 +406,7 @@ describe('The Gaffer sells lens gems', () => {
     const inv0 = starterInventory(rng);
     const shape = emptyStock();
     for (let i = 0; i < 200; i++) {
-      restock(rng, shape, inv0, { level: 1 + (i % 10), deaths: 0 });
+      restock(rng, shape, inv0, { level: 1 + (i % 10), characterLevel: 6 + (i % 10), deaths: 0 });
       expect(shape.gaffer.length).toBeGreaterThanOrEqual(3);
       expect(shape.gaffer.length).toBeLessThanOrEqual(4);
       const effects = shape.gaffer.map((e) => e.item.effects[0]);
@@ -417,6 +419,7 @@ describe('The Gaffer sells lens gems', () => {
     const sim = makeSim();
     addBagKit(sim.rng.loot, inv(sim));
     placeAt(sim, 'gaffer', 1.2);
+    restock(sim.rng.loot, vendorStock(sim), inv(sim), { level: 1, characterLevel: 6, deaths: 0 });
     const gems = vendorStock(sim).gaffer;
     expect(gems.length).toBeGreaterThanOrEqual(3);
     for (const g of gems) {
@@ -459,7 +462,7 @@ describe('The Script Supervisor sells cue cores for Redactions', () => {
   test('Price in Redactions: a restock at level 4 prices every supervisor entry at 3 Redactions', () => {
     const rng = createRng(7);
     const shape = emptyStock();
-    restock(rng, shape, starterInventory(rng), { level: 4, deaths: 0 });
+    restock(rng, shape, starterInventory(rng), { level: 4, characterLevel: 6, deaths: 0 });
     expect(shape.supervisor.length).toBeGreaterThanOrEqual(3);
     expect(redactionPriceFor(4)).toBe(3);
     for (const e of shape.supervisor) {
@@ -525,9 +528,9 @@ describe('Vending Machine pull', () => {
     expect(Math.abs(bricks - 500)).toBeLessThanOrEqual(5 * sigma);
   });
 
-  test('Never tier 1: 10000 pulls never give a gear item of tier 1', () => {
+  test('Never tier 1 once Uncommon is unlocked: 10000 pulls never give a gear item of tier 1', () => {
     const sim = makeSim();
-    const ctx = pullCtx(sim, 0);
+    const ctx = pullCtx(sim, 0, 3);
     for (let i = 0; i < 10000; i++) {
       ctx.inv.items.length = 0;
       ctx.inv.currencies.scrip = 1e9;
@@ -816,7 +819,7 @@ describe('Restock rules', () => {
     let armour = 0;
     let total = 0;
     for (let i = 0; i < 200; i++) {
-      restock(rng, shape, inv0, { level: 3, deaths: 1 });
+      restock(rng, shape, inv0, { level: 3, characterLevel: 3, deaths: 1 });
       for (const e of shape.merchant.slice(1)) {
         total++;
         if (e.item.kind !== 'weapon') armour++;
@@ -833,7 +836,7 @@ describe('Restock rules', () => {
     const shape = emptyStock();
     let checked = 0;
     for (let i = 0; i < 50; i++) {
-      restock(rng, shape, inv0, { level: 3, deaths: 3 });
+      restock(rng, shape, inv0, { level: 3, characterLevel: 3, deaths: 3 });
       for (const e of shape.merchant.slice(1)) {
         if (e.item.kind === 'weapon') continue;
         checked++;
@@ -849,7 +852,7 @@ describe('Restock rules', () => {
     const shape = emptyStock();
     let checked = 0;
     for (let i = 0; i < 50; i++) {
-      restock(rng, shape, inv0, { level: 3, deaths: 9 });
+      restock(rng, shape, inv0, { level: 3, characterLevel: 3, deaths: 9 });
       for (const e of shape.merchant.slice(1)) {
         if (e.item.kind === 'weapon') continue;
         checked++;

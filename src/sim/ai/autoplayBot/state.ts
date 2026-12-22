@@ -1,0 +1,57 @@
+/** Creates the state of the bot, resets it on a new level and counts kills and pickups. */
+
+import type { Sim } from '../../sim';
+import { Clock } from '../../traits';
+import type { AutoplayBotState } from './types';
+
+/** Creates a fresh, deterministic state container for `stepAutoplayBot`. */
+export function createAutoplayBotState(): AutoplayBotState {
+  return {
+    mode: 'EXPLORE',
+    visitedCells: new Set<number>(),
+    blacklistedCells: new Set<number>(),
+    stallTicks: 0,
+    lastPos: null,
+    target: null,
+    kills: 0,
+    pickups: 0,
+    backtrackTicks: 0,
+    cachedPath: [],
+    cachedGoalCell: -1,
+    repathCooldown: 0,
+    interactToggle: false,
+    lastObservedTick: -1,
+    lastLevelKey: '',
+  };
+}
+
+export function levelKey(sim: Sim): string {
+  return `${sim.level.theme}:${sim.level.depth}:${sim.level.seed}:${sim.level.w}x${sim.level.h}`;
+}
+
+export function resetNavigationForLevel(bot: AutoplayBotState, key: string): void {
+  bot.lastLevelKey = key;
+  bot.visitedCells.clear();
+  bot.blacklistedCells.clear();
+  bot.stallTicks = 0;
+  bot.backtrackTicks = 0;
+  bot.lastPos = null;
+  bot.target = null;
+  bot.cachedPath = [];
+  bot.cachedGoalCell = -1;
+  bot.repathCooldown = 0;
+  bot.interactToggle = false;
+}
+
+export function observeEvents(sim: Sim, bot: AutoplayBotState): void {
+  const tick = sim.world.get(Clock)?.tick ?? 0;
+  if (tick === bot.lastObservedTick) return;
+  bot.lastObservedTick = tick;
+  for (const ev of sim.events) {
+    if (ev.type === 'hit' && !ev.player && ev.killed) {
+      bot.kills++;
+    } else if (ev.type === 'pickup') {
+      bot.pickups++;
+    }
+  }
+}

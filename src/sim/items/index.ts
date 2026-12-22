@@ -13,6 +13,7 @@ export type {
   RarityProbabilityTableRow,
 } from './dynamicRarityScaling';
 export {
+  capTierForLevel,
   computeDynamicEncounterScaling,
   computeDynamicRarityDistribution,
   DYNAMIC_RARITY_TIERS,
@@ -24,6 +25,7 @@ export {
 export type { GenOptions, IdSource } from './generate';
 export { affixCap, generateItem, makeGem, makePropBrick, rerollAffix, scaledBaseStats } from './generate';
 export { addItem, equip, findOwned, removeItem, unequip } from './inventory';
+export { type RarityStatus, rarityStatusFor } from './rarityStatus';
 export {
   calibratedStats,
   computeValue,
@@ -45,14 +47,9 @@ export {
   MAX_LEVEL,
   PARADOX_FACTOR,
   SCRAP_PER_LEVEL,
-  TIER_BASE_WEIGHT,
-  TIER_BOSS_MULT,
   TIER_COLORS,
-  TIER_ELITE_MULT,
   TIER_NAMES,
   TIER_SCRAP,
-  TIER1_LEVEL_DECAY,
-  TIER1_LEVEL_FLOOR,
   TIER6_PER_FRICTION,
   TIERS,
 } from './tuning';

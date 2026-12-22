@@ -14,15 +14,6 @@ Every enemy, boss, NPC and drone model in the game SHALL be skinned to a skeleto
 ### Requirement: Budgets by class
 Each model SHALL pass the budget of its class. Triangles, materials, largest texture, file size and joint count SHALL NOT exceed the values below, which are at or under the `GAME.md` limit of its content class.
 
-| Class | Triangles | Materials | Texture | File | Joints |
-|---|---|---|---|---|---|
-| grunt (standin, runner, heretic) | 6,000 | 2 | 1024 | 1.5 MB | 41 |
-| heavy (enforcer, elites) | 8,000 | 2 | 1024 | 2.5 MB | 41 |
-| drone | 3,000 | 1 | 512 | 1 MB | 12 |
-| swarm | 800 | 1 | 256 | 0.4 MB | 8 |
-| boss | 8,000 | 2 | 1024 | 3 MB | 80 |
-| npc | 8,000 | 2 | 1024 | 3 MB | 41 |
-
 #### Scenario: Over budget
 - **WHEN** a grunt model has 6,400 triangles
 - **THEN** the lint fails with "tris 6400 > 6000"
@@ -34,6 +25,17 @@ Each model SHALL pass the budget of its class. Triangles, materials, largest tex
 #### Scenario: Boss budget is one number
 - **WHEN** the owner changes the boss triangle limit
 - **THEN** it is changed in `scripts/asset-lint.mjs` only, and the tests read it from there
+
+#### Reference: Budgets by class
+
+| Class | Triangles | Materials | Texture | File | Joints |
+|---|---|---|---|---|---|
+| grunt (standin, runner, heretic) | 6,000 | 2 | 1024 | 1.5 MB | 41 |
+| heavy (enforcer, elites) | 8,000 | 2 | 1024 | 2.5 MB | 41 |
+| drone | 3,000 | 1 | 512 | 1 MB | 12 |
+| swarm | 800 | 1 | 256 | 0.4 MB | 8 |
+| boss | 8,000 | 2 | 1024 | 3 MB | 80 |
+| npc | 8,000 | 2 | 1024 | 3 MB | 41 |
 
 ### Requirement: GPU texture memory per level
 The character textures of all distinct enemy models alive in one level SHALL occupy at most 48 MB of GPU memory (a 1024 map with mips counts 5.6 MB, a 512 map 1.4 MB, a 256 map 0.35 MB), and a level SHALL use at most 10 distinct skinned enemy models at once.
@@ -71,13 +73,6 @@ Transitions between clips SHALL blend over a time inside the `GAME.md` window of
 ### Requirement: Locomotion fit and foot sliding
 The locomotion clip chosen for a kind SHALL need a time scale between 0.6 and 1.5 at the kind's sim speed, using scale = speed / clip speed x 1.7 / figure height. A planted foot SHALL slide at most 0.05 m horizontally during one stance phase of a locomotion cycle at that speed. Clips SHALL be authored in place: root translation per cycle SHALL be 0 m (within 0.01 m).
 
-| Kind | Speed (m/s) | Height (m) | Clip (speed) | Scale | Passes |
-|---|---|---|---|---|---|
-| runner | 5.4 | 1.75 | `Running_B` (5.0) | 1.05 | yes |
-| enforcer | 2.2 | 1.9 | `Walking_A` (1.75) | 1.12 | yes |
-| standin | 3.2 | 1.8 | `Running_A` (5.2) | 0.58 | no |
-| heretic | 3.0 | 1.8 | `Running_B` (5.0) | 0.57 | no |
-
 #### Scenario: Runner passes
 - **WHEN** the fit is computed for the runner
 - **THEN** the scale is 5.4 / 5.0 x 1.7 / 1.75 = 1.05 and passes
@@ -89,6 +84,15 @@ The locomotion clip chosen for a kind SHALL need a time scale between 0.6 and 1.
 #### Scenario: Measured sliding
 - **WHEN** a browser test plays a model's run clip at its sim speed for 2 s and samples the planted foot's world position every frame
 - **THEN** the foot moves at most 0.05 m on the ground plane between touchdown and lift-off
+
+#### Reference: Locomotion fit and foot sliding
+
+| Kind | Speed (m/s) | Height (m) | Clip (speed) | Scale | Passes |
+|---|---|---|---|---|---|
+| runner | 5.4 | 1.75 | `Running_B` (5.0) | 1.05 | yes |
+| enforcer | 2.2 | 1.9 | `Walking_A` (1.75) | 1.12 | yes |
+| standin | 3.2 | 1.8 | `Running_A` (5.2) | 0.58 | no |
+| heretic | 3.0 | 1.8 | `Running_B` (5.0) | 0.57 | no |
 
 ### Requirement: Level of detail
 A model SHALL have a lower detail form for distance: past 22 m from the camera its triangle count SHALL be at most 50 percent of the full model and its animation SHALL update every second frame; past 40 m the triangle count SHALL be at most 20 percent (at most 1,200) with one material, and its animation SHALL update every fourth frame. A swap SHALL NOT change the clip or the clip time.

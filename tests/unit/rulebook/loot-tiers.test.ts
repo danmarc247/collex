@@ -22,13 +22,7 @@ import {
   TIER_NAMES,
   tierWeights,
 } from '../../../src/sim/items/index';
-import {
-  AFFIX_COUNT,
-  DROP_TABLE,
-  TIER_BOSS_MULT,
-  TIER_STAT_MULT,
-  TIER_VALUE,
-} from '../../../src/sim/items/tuning';
+import { AFFIX_COUNT, DROP_TABLE, TIER_STAT_MULT, TIER_VALUE } from '../../../src/sim/items/tuning';
 import type { InventoryState, Item, Tier } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
 import { createRng } from '../../../src/sim/rng';
@@ -106,7 +100,14 @@ function rollMany(
 ): DropRoll[][] {
   const rng = createRng(seed);
   const inv = freshInv();
-  const base = { elite: false, level: 1, friction: 0, compliance: 0, scripPct: 0 };
+  const base = {
+    elite: false,
+    level: 1,
+    characterLevel: ctx.level ?? 1,
+    friction: 0,
+    compliance: 0,
+    scripPct: 0,
+  };
   const out: DropRoll[][] = [];
   for (let i = 0; i < n; i++) out.push(rollDrops(rng, inv, { ...base, ...ctx }));
   return out;
@@ -132,6 +133,7 @@ const econ = (inv: InventoryState): EconomyCtx => ({
   near: 'proptable',
   events: [],
   level: 1,
+  characterLevel: 1,
   friction: 0,
 });
 
@@ -349,8 +351,7 @@ describe('Tier weights by level, source and Friction', () => {
     }
   });
 
-  test('Boss multipliers are not used: elite drops at Lv 25 follow elite weights, not boss multipliers', () => {
-    expect(TIER_BOSS_MULT).toEqual({ 1: 0, 2: 0.5, 3: 3, 4: 8, 5: 10, 6: 3 });
+  test('Elite drops at Lv 25 follow the elite shares, not the better boss shares', () => {
     const eliteW = tierWeights({ level: 25, elite: true, friction: 0 });
     const bossW = tierWeights({ level: 25, elite: false, friction: 0, boss: true });
     expect(eliteW[1]).toBeGreaterThan(bossW[1]);

@@ -44,7 +44,8 @@ const owned = (sim: SimInternal) => {
   const r = sim.world.get(Run);
   let xp = r?.xp ?? 0;
   for (let l = 1; l < (r?.level ?? 1); l++) xp += xpForLevel(l);
-  return { xp, inventory: structuredClone(sim.world.get(Inventory)) };
+  // The next item id is a counter, nothing the player owns: a discarded roll moves it too.
+  return { xp, inventory: { ...structuredClone(sim.world.get(Inventory)), nextId: 0 } };
 };
 const floorOf = (sim: SimInternal) =>
   (getSector1FloorDescent(sim) ?? getSector2FloorDescent(sim))?.currentFloor;

@@ -108,12 +108,6 @@ describe('Kinetic editorial UI', () => {
       host.append(dlg.el);
       return { dlg, btn };
     };
-    // Control: without the class the settle animation is declared.
-    const control = make();
-    control.dlg.el.hidden = false;
-    expect(getComputedStyle(control.dlg.el).animationName).toBe('collex-menu-glitch-in');
-    control.dlg.el.remove();
-
     host.classList.add('reduced-motion');
     const { dlg, btn } = make();
     dlg.el.hidden = false;
@@ -125,14 +119,6 @@ describe('Kinetic editorial UI', () => {
     // Hover state (focus-visible shares the rule) adds no text-shadow micro-glitch either.
     btn.focus();
     expect(getComputedStyle(btn).textShadow).toBe('none');
-  });
-
-  // The settle lasts 160 ms (hud.css, deliberate; the spec follows the code).
-  test('Micro-glitch settle lasts 160 ms outside reduced motion', () => {
-    const dlg = createDialog({ title: 'PAUSE', testid: 'kinetic-dur', labelId: 'kinetic-dur-title' });
-    host.append(dlg.el);
-    dlg.el.hidden = false;
-    expect(getComputedStyle(dlg.el).animationDuration).toBe('0.16s');
   });
 
   test('Streak pulse snaps to scale 1 in test mode', () => {

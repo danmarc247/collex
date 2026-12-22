@@ -36,9 +36,10 @@ function recordOf(sim: Sim, zoneId: string): ZoneRunRecord {
   return s.zoneRuns[zoneId];
 }
 
-/** Seed of the Zone's open run. Without one, a run starts from `firstSeed`. */
-export function zoneRunSeed(sim: Sim, zoneId: string, firstSeed: number): number {
+/** Seed of the Zone's open run. Without one, a run starts and gets its seed from `label`. */
+export function zoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: string): number {
   const record = recordOf(sim, zoneId);
+  const firstSeed = deriveSeed(worldSeed, label);
   record.seed ??= record.finished === 0 ? firstSeed : deriveSeed(firstSeed, `run:${record.finished}`);
   return record.seed;
 }

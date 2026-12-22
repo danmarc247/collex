@@ -58,6 +58,7 @@ import type { BossDeathArchetype, DeathChoreographyFrame } from '../fx/deathChor
 import { CameraBasis, eid, hash01, lerpAngle, storeOf, viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
+import type { ActorsDebug } from './actorsDebug';
 import { Afterimages } from './afterimage';
 import { enemyClips, type SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
@@ -70,6 +71,7 @@ import {
   disposeBossModelCache,
   loadBossModel,
 } from './bossModels';
+import { createBossWarmup } from './bossWarmup';
 import { type CastMember, castFor } from './cast';
 import { CharacterRig, RigPool } from './character';
 import { Drones } from './drones';
@@ -114,9 +116,13 @@ import { WeaponLibrary } from './weapons';
 /** The boss kind shares the enforcer's figure and comes alone. */
 const PREWARM_KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 
+export type { ActorsDebug };
+
 export interface ActorsView extends View {
   readonly group: THREE.Group;
   ready: Promise<void>;
+  /** Loads and parks the boss of the level's Zone, so it neither pops in nor compiles in the fight. */
+  prepareBoss(s: Sim): Promise<void>;
   /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
   floats(): FloatTextEntry[];
   loot(): LootLabelEntry[];
@@ -124,29 +130,6 @@ export interface ActorsView extends View {
   readonly feedbackOptions: FeedbackOptions;
   /** Counters for tests and the debug overlay. */
   debug(): ActorsDebug;
-}
-
-export interface ActorsDebug {
-  actors: number;
-  enemies: number;
-  corpses: number;
-  vendors: number;
-  drones: number;
-  drops: number;
-  beams: number;
-  telegraphs: number;
-  trails: number;
-  particles: number;
-  projectiles: number;
-  rigsCreated: number;
-  afterimages: number;
-  provingDummies: number;
-  activeDeaths: number;
-  /** Clip in front for the player, '' when none. */
-  playerClip: string;
-  playerWeapon: string;
-  /** Source sub-meshes per character and merged triangles, from load. */
-  merged: Record<string, { sourceMeshes: number; triangles: number }>;
 }
 
 type ActorType = 'player' | 'enemy' | 'cast';
@@ -499,6 +482,11 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     }
     return null;
   }
+
+  const prepareBoss = createBossWarmup(group, (spec, tpl) => {
+    if (!disposed) resolvedBossTemplates.set(spec.id, tpl);
+    return !disposed;
+  });
 
   function syncBossVisual(a: Actor, spec: BossModelSpec): void {
     if (a.bossVisual) {
@@ -1368,6 +1356,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   return {
     group,
     ready,
+    prepareBoss,
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;

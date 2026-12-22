@@ -62,7 +62,7 @@ import {
   type ZoneTensionAudioHints,
   type ZoneTensionVisualHints,
 } from '../sim/systems/zoneTension';
-import { Drop, Enemy, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
@@ -75,6 +75,7 @@ import {
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
+import { deployPastPrologue } from './deployPastPrologue';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
@@ -95,7 +96,10 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import type { GameModules, ViewFactory } from './modules';
+import { createPlaceDownloads } from './placeDownloads';
+import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
+import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -126,6 +130,8 @@ export interface GameOptions {
   renderer: THREE.WebGPURenderer;
   backend: Backend;
   testMode: boolean;
+  /** Loads and stores the character. Off in test mode unless ?save=1. Default: the opposite of testMode. */
+  useSaves?: boolean;
   seed: number;
   scene: SceneId | null;
   /** Start depth from the URL (?depth=): stacks floor or hub sector. Null: stacks floor 1, hub by progress. */
@@ -144,6 +150,8 @@ export interface GameOptions {
   worldUiNarrative?: boolean;
   /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
   musicDriver?: MusicLoopDriver | null;
+  /** The frame loop or a level change failed and the game cannot go on. */
+  onFatal(reason: unknown): void;
 }
 
 export interface ZoneTensionTelemetry {
@@ -172,6 +180,8 @@ export interface Game {
   setCamera(name: string): Promise<void>;
   bench(frames: number): Promise<BenchResult>;
   probe(): Probe;
+  /** Stores the character now, like an autosave. */
+  save(): Promise<void>;
   /** Read-only debug/telemetry snapshot of live Zone Tension, Boss Climax VFX, and music state. */
   zoneTension(): ZoneTensionTelemetry;
   /** Deploys into a Sector 1, Sector 2, or Sector 3 zone (routing Sector II/III tilesets through `deploySector2Zone` / `deploySector3Zone`). */
@@ -203,7 +213,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   );
 
   /* ---------- simulation ---------- */
-  const save = testMode ? null : parseSave(opts.rawSave);
+  const useSaves = opts.useSaves ?? !testMode;
+  const save = useSaves ? parseSave(opts.rawSave) : null;
   const transitionSeed = save?.seed ?? opts.seed;
   const sim: Sim = createSim({
     seed: transitionSeed,
@@ -213,6 +224,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ...(save ? { save } : {}),
   });
   const session = createCharacterSession({ hasSave: save !== null });
+  if (testMode && useSaves) session.begin();
   if (!testMode) {
     const slot = getActiveSlot(loadRoster());
     if (slot && !save) setActiveChassisProfile(sim, slot.chassisProfile);
@@ -297,9 +309,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     combatText: settings.combatText,
   };
   let views: View[] = [];
+  const placeDownloads = testMode
+    ? null
+    : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   let rebuilding = false;
-  /** The scene is being compiled with everything revealed: draw nothing. */
-  let warming = false;
+  let levelBuilt = false;
+  let warming = false; // the scene is compiled with everything revealed: draw nothing
   let inManagedTransition = false;
   let fadeGoal = 0;
 
@@ -329,7 +344,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (action === 'start' || action === 'deploy') {
         const wasTitle = flow.state === 'title';
         if (!beginSession(action)) return;
-        if (action === 'deploy' && run()?.scene === 'hub') {
+        if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
+          void transitionWithPreload('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
+        } else if (action === 'deploy' && run()?.scene === 'hub') {
           if (run()?.depth === 2) {
             void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
               const deployedS3 = deploySector3Zone(sim, 'bloom_gallery');
@@ -352,7 +369,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
             });
           }
         } else if (wasTitle && run()?.scene === 'hub') {
-          orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
+          const label = transitionLabel('hub', run()?.depth ?? 0);
+          const arrive = () => orbitalTransition?.play({ seed: transitionSeed, label });
+          if (levelBuilt) arrive();
+          else void transitionWithPreload(label).then(() => disposed || arrive());
         }
         flow.send({ type: 'START' });
         void audio?.unlock();
@@ -412,6 +432,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     newTake: () => {
       if (!testMode) location.reload();
     },
+    activateSkill: (slot) => {
+      if (flow.state === 'playing' && !rebuilding && !isUiCaptured()) skills.click(slot);
+    },
     pickupDrop: (dropEntityId, worldX, worldZ) => {
       let tx = worldX;
       let tz = worldZ;
@@ -461,7 +484,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         void transitionWithPreload('OUTPOST-04 // HUB', () => {
           travelToSectorHub(sim, 'projection_sanctuary');
         });
-      }
+      } else persist();
     },
     debugAction: (action) => {
       if (action.type === 'toggle_god') {
@@ -545,6 +568,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const focus = { x: sim.level.start.x, z: sim.level.start.z };
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
+  const skills = createSkillLatch();
+  const heroPose = () => {
+    const e = sim.world.queryFirst(Player, Position, Facing);
+    const p = e?.get(Position);
+    const f = e?.get(Facing);
+    return p && f ? { x: p.x, z: p.z, angle: f.angle } : null;
+  };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: { x: number; z: number } | null = null;
@@ -608,6 +638,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       actions.moveTo = null;
       latch.dodge = false;
       latch.interact = false;
+      skills.clear();
     }
     emitAutoplayState(true);
   };
@@ -674,27 +705,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const run = () => sim.world.get(Run);
   const tick = () => summarize(sim).tick;
-  const transitionLabel = (sceneId: SceneId, depth = 0): string => {
-    if (sceneId === 'hub') {
-      if (depth === 1) return 'OUTPOST II // SODIUM SANCTUARY';
-      if (depth === 2) return 'OUTPOST III // GALLERY';
-      if (depth === 3) return 'OUTPOST IV // ENGINE';
-      if (depth === 4) return 'OUTPOST V // ARCHIVE';
-      return 'OUTPOST-04 // HUB';
-    }
-    if (sceneId === 'foundry') {
-      const z = sim.level.zoneId ?? '';
-      if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
-      if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
-      if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
-      return 'SECTOR II // FOUNDRY';
-    }
-    if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
-    return `SECTOR // ${sceneId.toUpperCase()}`;
-  };
+  const transitionLabel = (scene: SceneId, depth = 0): string => placeLabel(scene, depth, sim.level.zoneId);
 
   async function buildViews(): Promise<void> {
     rebuilding = true;
+    levelBuilt = true;
+    placeDownloads?.pause();
     cachedLevelGroup = null;
     lastFogRef = null;
     climaxVfxTimer = 0;
@@ -760,6 +776,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     rebuilding = false;
     fadeGoal = 0;
+    placeDownloads?.shown(sim, { onTitle: false, hasProgress: true });
   }
 
   async function transitionWithPreload(label: string, work?: () => void): Promise<void> {
@@ -771,18 +788,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     try {
       await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
-      if (work) {
-        work();
-      }
+      work?.();
+      if (work) persist(); // a reload must not undo the travel or bring the tutorial back
       await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await buildViews();
       await zonePreload.setProgress(92, 'SYNCHRONIZING ENTITIES');
-      // The opaque preload overlay handles the visual fade-out; clear shader fade immediately
-      // so the post-process transition warp/scan-slice stripes never bleed onto the live scene.
+      // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       zonePreload.finish();
+    } catch (reason) {
+      // Half a level cannot be played.
+      opts.onFatal(reason);
     } finally {
       inManagedTransition = false;
       rebuilding = false;
@@ -857,6 +875,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const l of lines ?? []) sync.bark(l.speaker, l.line);
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
+    storyEnding: () => modules.narrator?.ending?.() ?? '',
     onPlayAudio: (sound) => audio?.ui(sound),
     onCycleProvingMode: () => {
       const idx = PROVING_MODES.indexOf(activeProvingMode);
@@ -1107,6 +1126,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     actions.attack = wantAttack;
     if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
+    skills.read(input);
     if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
     if (
       (input.pressed('interact') || pad.interactPressed) &&
@@ -1420,9 +1440,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   /* ---------- real-time loop ---------- */
+  function guardedLoop(now: number): void {
+    try {
+      loop(now);
+    } catch (reason) {
+      opts.onFatal(reason);
+    }
+  }
+
   function loop(now: number): void {
     if (disposed) return;
-    const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    const elapsed = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, elapsed);
+    if (!levelBuilt && !rebuilding && flow.state !== 'title') {
+      void transitionWithPreload(transitionLabel(sim.level.theme, sim.level.depth));
+    }
     if (document.visibilityState === 'visible' && !rebuilding) {
       if (adaptive.update(now - lastTime)) {
         resize();
@@ -1471,27 +1503,29 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.dodge = latch.dodge;
           actions.interact = latch.interact;
           latch.dodge = latch.interact = false;
+          skills.take(actions, heroPose);
           simStep(actions);
         }
         accumulator -= STEP;
         n++;
       }
       if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
-      sinceSave += dt;
+      // Real time, not the capped step: a slow machine saves as often as a fast one.
+      sinceSave += elapsed;
       if (sinceSave > GAME.autosave) persist();
     } else if (flow.state === 'dead' && pending.length > 0) {
       simStep(noActions());
     }
     input.endFrame();
     present(playing ? accumulator / STEP : 1, dt);
-    requestAnimationFrame(loop);
+    requestAnimationFrame(guardedLoop);
   }
 
-  function persist(): void {
+  async function persist(): Promise<void> {
     sinceSave = 0;
-    if (testMode) return;
+    if (!useSaves) return;
     const data = () => (seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
-    void persistCharacter(session, data, modules.narrator);
+    await persistCharacter(session, data, modules.narrator);
   }
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
@@ -1506,11 +1540,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   document.addEventListener('visibilitychange', onHide);
 
   /* ---------- start ---------- */
-  await buildViews();
+  const request = testMode ? null : takeStartRequest();
+  // The title screen needs no level; one is built when the player leaves the title, or right below.
+  if (testMode || flow.state !== 'title') await buildViews();
+  else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
-    requestAnimationFrame(loop);
-    const request = takeStartRequest();
+    requestAnimationFrame(guardedLoop);
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
   }
@@ -1528,6 +1564,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
+    if (skills.pending) skills.take(a, heroPose);
     if (a.interact && openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
@@ -1647,6 +1684,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           : null,
       };
     },
+    save: persist,
     zoneTension() {
       return {
         tension: tensionState.tension,
@@ -1718,6 +1756,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
+      placeDownloads?.dispose();
       quarksFx.dispose();
       persist();
       window.removeEventListener('resize', resize);

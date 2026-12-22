@@ -47,15 +47,21 @@ At character levels 1 and 2 the game SHALL neither give nor show any item above 
 - **THEN** the item is still tier 3
 
 ### Requirement: Slow rise after an unlock
-Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the character's level. Item level and item power SHALL still follow the enemy.
+Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the character's level, and SHALL NOT depend on the zone. Item level and item power SHALL still follow the enemy.
 
 #### Scenario: First Uncommon items are rare
 - **WHEN** the shares at character level 3 are computed for a normal enemy, an elite and a boss
-- **THEN** tier 2 is 4, 6.4 and 11.2 percent, and tiers 3 to 6 are 0
+- **THEN** tier 2 is 1.2, 1.92 and 3.36 percent, and tiers 3 to 6 are 0
 
 #### Scenario: Shares never fall with level
 - **WHEN** shares are computed for levels 1 to 30
 - **THEN** the share of tier 1 never rises
+
+#### Scenario: Slow rise from zone to zone
+- **GIVEN** one character that clears the nine zones of Sectors 1 to 3 in order, on seeds 7, 11 and 23
+- **WHEN** the items of each zone are counted without the boss
+- **THEN** 0, 4, 9, 15, 21, 28, 38, 42 and 49 percent of them are above tier 1, each within 3 points and the first exactly 0
+- **AND** no zone has a lower share than the zone before
 
 ### Requirement: Uncommon green marks only Uncommon items
 On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) the tier 2 colour SHALL be used only for the rarity of a tier 2 item. Stat gains in comparisons and completed bounties SHALL use another colour together with a sign or a word.
@@ -65,7 +71,7 @@ On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) th
 - **THEN** no element uses the `--ui-rarity-uncommon` colour value, and each gain has a plus sign
 
 ### Requirement: Deterministic Bad-Luck Pity Protection
-The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold SHALL guarantee the chase tier without Math.random() or wall-clock timers.
+The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold (60, 100, 200, 400 and 600 items for tiers 2 to 6) SHALL guarantee the chase tier without Math.random() or wall-clock timers.
 
 #### Scenario: Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop
 - **GIVEN** a deterministic simulation initialized with `seed = 7` at character level 9 (`chaseTier = 3`, the current ceiling) with `pity.misses = PITY_THRESHOLD[3] - 1`
@@ -92,7 +98,7 @@ The simulation SHALL persist per-boss first-kill flags. The first kill of each c
 - **THEN** its loot has at least one tier 2 item and none above tier 2
 
 #### Scenario: Subsequent kills of the same boss use normal boss drop weights and pity
-- **GIVEN** a run where `foundry_capstone` is already marked cleared in `bossMilestones`
+- **GIVEN** a run where `inst2_foundry` is already marked cleared in `bossMilestones`
 - **WHEN** the Foundry Capstone Boss is killed again
 - **THEN** loot drops roll through standard boss tier weights plus deterministic pity without forcing the first-kill guarantee
 

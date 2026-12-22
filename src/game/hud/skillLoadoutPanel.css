@@ -42,6 +42,11 @@
   overflow: hidden;
 }
 
+.slc-header,
+.slc-active-bar {
+  flex: none;
+}
+
 .slc-header {
   display: flex;
   align-items: center;

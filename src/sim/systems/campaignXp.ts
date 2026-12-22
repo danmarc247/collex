@@ -147,6 +147,13 @@ export function campaignEnemyLevel(sim: SimInternal): { level: number; followsPl
   return plan && { level: plan.enemyLevel, followsPlayer: plan.campaignCleared };
 }
 
+/** The Zone whose boss `entity` is; null for summons, other enemies and outside campaign Zones. */
+export function campaignBossZone(sim: SimInternal, entity: Entity, kind: string): string | null {
+  const plan = activePlan(sim);
+  // The only boss body that is not placed with the floor is the Zone boss; summons have other bodies.
+  return plan?.bossFloor && kind === 'understudy' && !plan.places.has(entity) ? plan.zoneId : null;
+}
+
 /**
  * Base XP of a kill on the loaded campaign floor, and marks the enemy as paid. Summons and enemies paid
  * for earlier in the same run of the Zone get 0. Null outside campaign Zones.
@@ -159,8 +166,7 @@ export function payCampaignKill(
 ): number | null {
   const plan = activePlan(sim);
   if (!plan) return null;
-  // The only boss body that is not placed with the floor is the Zone boss; summons have other bodies.
-  const zoneBoss = kind === 'understudy' && plan.bossFloor && !plan.places.has(entity);
+  const zoneBoss = campaignBossZone(sim, entity, kind) !== null;
   const place = zoneBoss ? BOSS_PLACE : plan.places.get(entity);
   if (place === undefined || plan.paid.has(place)) return 0;
   plan.paid.add(place);
