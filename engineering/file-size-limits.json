@@ -57,7 +57,6 @@
   "src/sim/npc/fieldEncounters.ts": 685,
   "src/sim/npc/hubInteractionRouter.ts": 787,
   "src/sim/npc/hubNpcs.ts": 560,
-  "src/sim/npc/hubRoutines.ts": 895,
   "src/sim/systems/act2FoundryHazards.ts": 1793,
   "src/sim/systems/ailmentCombos.ts": 1046,
   "src/sim/systems/bossChoreography.ts": 1291,
