@@ -199,17 +199,19 @@ export const RELICS: readonly RelicDef[] = [
 /* ---------- effect and stat text ---------- */
 
 export const EFFECT_TEXT: Record<EffectId, string> = {
-  sodium_overdrive: 'Sodium Overdrive: crits leave a permanent amber smear that blinds enemies.',
+  sodium_overdrive:
+    'Sodium Overdrive: crits leave a permanent amber smear. Its glare keeps normal enemies from attacking for a moment.',
   chromatic_shearing: 'Chromatic Shearing: attacks hit three times at reduced damage.',
   industrial_cyan: 'Industrial Cyan: your paint is cyan and speeds you up.',
   monochrome_bleach: 'Monochrome Bleach: your paint is white and kills raise more Compliance.',
   missed_mark: 'Missed Mark: enemies that hit your dodge shadow freeze and apologize.',
   budget_cut: 'Budget Cut: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
-  second_take: 'Second Take: slain trash returns as a decoy that bursts into paint.',
+  second_take: 'Second Take: every 4 s, a slain normal enemy returns as a decoy that bursts into paint.',
   cut_to_black: 'Cut to Black: crit kills leave a black void tile.',
   cardboard_decoy: 'Dodge leaves a cardboard decoy that draws aggro for 2 seconds.',
-  static_debt: 'Static Debt: hits build charge that detonates in blue sparks.',
-  mirror_clause: 'Mirror Clause: the third hit of a combo strikes again behind you for half damage.',
+  static_debt: 'Static Debt: hits with any weapon build extra charge that detonates in blue sparks.',
+  mirror_clause:
+    'Mirror Clause: the third hit of a combo strikes again from the opposite side for half damage.',
   blot_treads: 'Blot Treads: a dodge that crosses paint staggers normal enemies within 1 m of its path.',
   feedback_loop: 'Feedback Loop: a skill that hits 4 or more enemies gets back half its remaining cooldown.',
   dead_channel:

@@ -133,7 +133,7 @@ These have no value in code. The specs describe the rule in words.
 | Respawn cost | alpha: silent | 20 percent of Scrip lost, floored | code |
 | Restock | alpha: after death | every hub arrival restocks all three vendors | code |
 | Calibration order | brief: base, affixes, calibration | calibration applies to base, armour and retention before affixes | code |
-| Static Debt relic | relic effect | label only (batons always build Static Debt) | code |
+| Static Debt relic | relic effect | 8 extra debt per enemy hit, with any weapon (boss-signature-relics) | code |
 | Prop-Tool | unique | uses baton stats | code |
 | Friction decay | brief: story decay | Friction never decays | code |
 | Compliance thresholds | brief: audio, beams, praise | only loot chance in code | code |

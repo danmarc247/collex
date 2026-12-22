@@ -1,0 +1,50 @@
+/**
+ * Relic and gem effects that act by behaviour. step() calls the two functions below; everything else hangs
+ * on the events of the running step. Spec: boss-signature-relics.
+ */
+import type { Entity } from 'koota';
+import type { SimInternal } from '../internal';
+import type { SkillLoadoutState } from '../skills';
+import { blotTreadsStep } from './blotTreads';
+import { harnessStep } from './blueprintHarness';
+import { drawLine, lineStep } from './loadBearingLine';
+import { mirrorStep, noteThirdHit } from './mirrorClause';
+import { secondTakeStep } from './secondTake';
+import { skillRelicStep } from './skillRelics';
+import { sodiumStep } from './sodiumOverdrive';
+import { chargeFromShot } from './staticDebt';
+
+export { harnessBlocks } from './blueprintHarness';
+
+/** After the player moved, attacked and cast, before the enemies act. */
+export function relicsAfterPlayer(sim: SimInternal, loadout: SkillLoadoutState): void {
+  if (!sim.player) return;
+  mirrorStep(sim);
+  noteThirdHit(sim);
+  blotTreadsStep(sim);
+  skillRelicStep(sim, loadout);
+}
+
+/** After all movement and damage of the step. */
+export function relicsAtStepEnd(sim: SimInternal): void {
+  if (!sim.player) return;
+  lineStep(sim);
+  secondTakeStep(sim);
+  sodiumStep(sim);
+  harnessStep(sim);
+}
+
+/** A projectile of the player hit an enemy at `at`. */
+export function relicShotHit(
+  sim: SimInternal,
+  target: Entity,
+  kind: string,
+  at: { x: number; z: number },
+): void {
+  if (kind === 'round' && sim.p.effects.has('load_bearing_line')) {
+    // The newest hit event of this enemy belongs to this shot, until the charge below goes off.
+    const hit = sim.events.findLast((ev) => ev.type === 'hit' && ev.target === (target as number));
+    if (hit?.type === 'hit' && hit.crit) drawLine(sim, at.x, at.z);
+  }
+  chargeFromShot(sim, target);
+}

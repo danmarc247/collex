@@ -104,6 +104,15 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'propBreak'; kind: string; x: number; z: number }
   | { type: 'explosion'; x: number; z: number; radius: number }
   | { type: 'static'; x: number; z: number; radius: number }
+  /** A relic or gem effect acted at x, z; `line` runs from there to its end point. */
+  | {
+      type: 'relic';
+      effect: string;
+      x: number;
+      z: number;
+      radius: number;
+      line?: { x: number; z: number };
+    }
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */
   | { type: 'rarityUnlock'; tier: Tier }

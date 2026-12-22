@@ -5,7 +5,7 @@ import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Surface, Tile } from '../level';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
-import { sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
+import { weaponLevelMult } from '../sheetNumbers';
 import {
   Body,
   Clock,
@@ -19,20 +19,9 @@ import {
   Projectile,
   Velocity,
 } from '../traits';
-import {
-  DODGE,
-  NAV,
-  PAINT_RULES,
-  PLAYER,
-  RATING,
-  RIFLE_STILL,
-  SHEARING,
-  STATIC_DEBT,
-  WEAPONS,
-} from '../tuning';
+import { DODGE, NAV, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } from '../tuning';
 import { isFoundryGround } from '../zones/foundryGround';
 import { shedBurnOnDodge } from './ailments';
-import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import {
@@ -47,6 +36,11 @@ import { paintAt, splatArc } from './paint';
 import { healPlayer } from './playerRecovery';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
+import { burstSecondTake } from './relics/secondTake';
+import { dischargeStaticDebt, staticPerHit } from './relics/staticDebt';
+import { weaponDamage } from './weaponDamage';
+
+export { weaponDamage };
 
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
@@ -86,12 +80,6 @@ export { weaponLevelMult };
 /** Attack-speed percentage bonus from the current kill streak, capped at 36%. */
 export function streakAttackSpeedPct(streak: number): number {
   return Math.min(STREAK_SPEED_CAP, linear(0, STREAK_SPEED_PER_KILL, streak));
-}
-
-/** Flat weapon damage for the current equipment, scaled by K-04's character level. */
-export function weaponDamage(sim: SimInternal): number {
-  const P = sim.player ? sim.player.get(Player) : undefined;
-  return sheetWeaponDamage(sim.p.stats, run(sim.world).level, P?.weaponClass ?? 'baton', sim.p.hasWeapon);
 }
 
 function attackScale(sim: SimInternal, steps: number): number {
@@ -227,6 +215,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     range,
   });
   const shearing = sim.p.effects.has('chromatic_shearing');
+  const charge = staticPerHit(sim, P.weaponClass);
   let hits = 0;
   for (const e of sim.world.query(Enemy, Position, Body)) {
     // A kill earlier in this loop (splash, on-kill effects) can strip Body from a later entry.
@@ -258,9 +247,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
       }
     }
-    if (W.staticPerHit > 0) {
-      P.staticDebt += W.staticPerHit;
-    }
+    P.staticDebt += charge;
   }
   for (const e of propsInArc(sim, pos.x, pos.z, angle, arc, range)) damageProp(sim, e, base);
   if (sim.provingBay) {
@@ -293,9 +280,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
           });
         }
       }
-      if (W.staticPerHit > 0) {
-        P.staticDebt += W.staticPerHit;
-      }
+      P.staticDebt += charge;
     }
   }
   if (hits > 0 && P.weaponClass === 'halberd') {
@@ -303,54 +288,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     const width = Math.min(arc, Math.PI * 2 - 0.01);
     splatArc(sim, pos.x, pos.z, range * PAINT_RULES.streakAt, angle - width / 2, width, paint);
   }
-  if (P.staticDebt >= STATIC_DEBT.max) {
-    P.staticDebt = 0;
-    const chassisMechanics = getActiveChassisProfileModifiers(sim).mechanics;
-    const harmonicOverload = chassisMechanics.harmonicDetonationOnFullStacks === true;
-    const overloadPotencyPct =
-      typeof chassisMechanics.overloadAilmentPotencyPct === 'number'
-        ? chassisMechanics.overloadAilmentPotencyPct
-        : 0;
-    const energyRefund =
-      typeof chassisMechanics.energyRefundOnAilment === 'number' ? chassisMechanics.energyRefundOnAilment : 0;
-    if (energyRefund > 0) {
-      P.energy = Math.min(P.energyMax, P.energy + energyRefund);
-    }
-    const staticRadius = harmonicOverload ? STATIC_DEBT.radius * 1.35 : STATIC_DEBT.radius;
-    const staticMult = harmonicOverload
-      ? STATIC_DEBT.damageMult * (1 + overloadPotencyPct / 100)
-      : STATIC_DEBT.damageMult;
-    emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: staticRadius });
-    const dmg = weaponDamage(sim) * staticMult;
-    for (const e of [...sim.world.query(Enemy, Position)]) {
-      if (!sim.world.has(e)) continue;
-      const ep = e.get(Position);
-      if (!ep) continue;
-      const dx = ep.x - pos.x;
-      const dz = ep.z - pos.z;
-      const d = Math.hypot(dx, dz);
-      if (d > staticRadius) continue;
-      const len = d || 1;
-      damageEnemy(sim, e, dmg, {
-        crit: true,
-        dirX: dx / len,
-        dirZ: dz / len,
-        knockback: 0.8,
-        stagger: STATIC_DEBT.stagger,
-      });
-    }
-    if (sim.provingBay) {
-      for (const target of sim.provingBay.targets) {
-        const d = Math.hypot(target.x - pos.x, target.z - pos.z);
-        if (d > staticRadius + target.radius) continue;
-        hitProvingTarget(sim, target, dmg, {
-          crit: true,
-          stagger: STATIC_DEBT.stagger,
-          ailments: { shock: 40 },
-        });
-      }
-    }
-  }
+  dischargeStaticDebt(sim, P, pos);
 }
 
 /** Delayed Chromatic Shearing hits. */
@@ -661,7 +599,9 @@ export function decoyStep(sim: SimInternal): void {
   for (const e of sim.world.query(Decoy)) {
     const d = must(e.get(Decoy));
     d.steps--;
-    if (d.steps < 0) e.destroy();
-    else e.set(Decoy, d);
+    if (d.steps < 0) {
+      if (d.bursts) burstSecondTake(sim, must(e.get(Position)));
+      e.destroy();
+    } else e.set(Decoy, d);
   }
 }

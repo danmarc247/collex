@@ -183,4 +183,5 @@ export const Drop = trait({
 export const PropEntity = trait({ index: 0, kind: 'crate', hp: 1 });
 
 /** Cardboard decoy left by a dodge (relic effect). */
-export const Decoy = trait({ steps: 0 });
+/** `bursts`: a Second Take, which ends in a splash of paint. */
+export const Decoy = trait({ steps: 0, bursts: false });

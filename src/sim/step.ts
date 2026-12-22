@@ -41,6 +41,7 @@ import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
 import { ratingStep } from './systems/rating';
+import { relicsAfterPlayer, relicsAtStepEnd } from './systems/relics';
 import {
   assignSkillToSlot,
   dropForeignChassisSkills,
@@ -382,9 +383,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       break;
     }
   }
-  for (const ev of skillsStep(s, getSkillLoadout(s), allowed)) {
-    emit(s, ev as unknown as SimEvent);
-  }
+  for (const ev of skillsStep(s, getSkillLoadout(s), allowed)) emit(s, ev as unknown as SimEvent);
+  relicsAfterPlayer(s, getSkillLoadout(s));
   if (s.player) {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
@@ -445,6 +445,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   }
   stimStep(s);
   ailmentStep(s);
+  relicsAtStepEnd(s);
   ratingStep(s);
   updateNear(s);
   ensureDefaultSectorsRegistered();
