@@ -25,8 +25,8 @@
 | Reorder by keyboard | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
 | Back closes | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
 | Live counts | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Round trip | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Round trip keeps rules and order |
-| Old settings | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Malformed filter | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
+| Round trip | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — a three-rule filter retains its order after reload from local storage or IndexedDB |
+| Old settings | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — legacy settings keep volumes and quality while defaulting the filter |
+| Malformed filter | `tests/browser/saveSettings.browser.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at b21d3e5b — an invalid tier resets only the filter in either storage backend |
 | Evaluation count | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Once per drop, and once more each when the rules change |
 | Rules change | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Once per drop, and once more each when the rules change |
