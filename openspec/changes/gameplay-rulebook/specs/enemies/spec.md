@@ -76,12 +76,12 @@ stateDiagram-v2
   dead --> [*]: corpse, then foam
 ```
 
-Attack timing per kind (steps; 60 steps are one second). The shortest gap is wind-up plus the longer of 1 and active minus 1, plus recover, plus cooldown.
+Attack timing per kind (steps; 60 steps are one second). The shortest gap is wind-up plus the longer of 1 and active minus 1, plus recover, plus cooldown. An attack that takes more than 8 % of the health of a character at the enemy's level (elites, affixes, deeper floors) warns for at least 30 steps, see `combat-fairness`.
 
 | Kind | Wind-up (telegraph) | Active | Recover | Cooldown | Shortest gap between telegraph events | Wind-up in seconds |
 |---|---|---|---|---|---|---|
 | Stand-in | 20 | 3 | 18 | 40 | 80 | 0.33 |
-| Runner | 18 | 8 | 24 | 50 | 99 | 0.30 |
+| Runner | 30 | 8 | 24 | 50 | 111 | 0.50 |
 | Enforcer | 36 | 3 | 30 | 60 | 128 | 0.60 |
 | Heretic | 24 (plus 40 flight) | 1 | 30 | 90 | 145 | 0.40 (1.07 to impact) |
 | Drone | 18 | 1 | 20 | 70 | 109 | 0.30 |
@@ -139,7 +139,7 @@ The Stand-in SHALL be the basic melee body. It SHALL start a swing when the dist
 - **THEN** after 300 steps no two of them overlap by more than 20 percent of the smaller radius
 
 ### Requirement: Runner
-The Runner SHALL be a fast body that lunges. It SHALL approach along a curve, offset by 0.5 rad to one fixed side while farther than 4 m, begin the wind-up when within about 3.8 m, telegraph a 30 degree line of 3.6 m for 18 steps, and then cover 3.4 m in the 8 active steps (0.425 m per step). It SHALL damage the player once per lunge when the player's circle is within 0.9 m plus the player's radius of it. During recovery it SHALL back away at 0.6 times its speed.
+The Runner SHALL be a fast body that lunges. It SHALL approach along a curve, offset by 0.5 rad to one fixed side while farther than 4 m, begin the wind-up when within about 3.8 m, telegraph a 30 degree line of 3.6 m for 30 steps, and then cover 3.4 m in the 8 active steps (0.425 m per step). It SHALL damage the player once per lunge when the player's circle is inside that line and within 0.9 m plus the player's radius of it. During recovery it SHALL back away at 0.6 times its speed.
 
 #### Scenario: Reference values <!-- scenario-id: enemies-runner-reference-values -->
 - **WHEN** the values of this requirement are read

@@ -1,0 +1,25 @@
+/* What the damage figure of a skill leaves out: a full row under the numbers. */
+.slc-left-out {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border-left: 2px solid var(--skin-border, var(--ui-border, #3a3d45));
+}
+.slc-left-out ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 12px;
+  color: var(--skin-text, var(--ui-text, #f5f5f7));
+}
+/* The numbers can fill the pane: the slot buttons stay at its lower edge, over the 12px padding and 1px more (the dialog can sit on half a pixel). */
+.slc-actions {
+  position: sticky;
+  bottom: -13px;
+  z-index: 1;
+  padding: 8px 0 13px;
+  background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
+  border-top: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
+}

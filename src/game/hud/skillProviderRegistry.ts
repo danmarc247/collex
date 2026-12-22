@@ -4,6 +4,7 @@
  * Allows future passive trees, rune-style skill augmentations, and expansion skill packs
  * to plug cleanly into the Skill Loadout Configurator without editing core panel code.
  */
+
 import { Paint, type PaintId } from '../../shared/worldVocab';
 import { ailmentText } from '../../sim/systems/ailmentTexts';
 import {
@@ -11,6 +12,7 @@ import {
   type ChassisProfileId,
   computeChassisProfileModifiers,
 } from '../../sim/systems/chassisProfiles';
+import type { LoadoutCatalysts } from '../../sim/systems/loadoutPreview';
 import { skillAilments } from '../../sim/systems/playerAilments';
 import {
   CHASSIS_SKILL_UNLOCKS,
@@ -59,6 +61,7 @@ export interface SkillProviderContext {
   readonly characterLevel: number;
   readonly chassisProfileId: ChassisProfileId;
   readonly equipped: EquippedItemsMap;
+  readonly sovereignCatalysts?: LoadoutCatalysts;
   readonly boundSlots: readonly (string | null)[];
   readonly eligibilityBySkillId?: Readonly<Record<string, SkillEligibilityResult>>;
 }

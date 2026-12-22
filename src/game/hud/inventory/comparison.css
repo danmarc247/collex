@@ -1,0 +1,55 @@
+/* Comparison box: four combat values as one row, conditional bonuses as quiet full rows. */
+.hud .ucs-cmp-values {
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 4px;
+}
+.hud .ucs-cmp-value {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--ucs-surface-elevated);
+  border: 1px solid var(--ucs-border-subtle);
+  font-family: var(--ucs-font-mono);
+  font-size: max(var(--ucs-font-min), 0.86em);
+}
+.hud .ucs-cmp-label {
+  color: var(--ucs-ink-muted);
+}
+.hud .ucs-cmp-after {
+  font-weight: 700;
+}
+.hud .ucs-cmp-value.is-up .ucs-cmp-delta {
+  color: var(--ucs-delta-up);
+}
+.hud .ucs-cmp-value.is-down .ucs-cmp-delta {
+  color: var(--ucs-delta-down);
+}
+.hud .ucs-cmp-value.is-same .ucs-cmp-delta {
+  color: var(--ucs-ink-muted);
+}
+.hud .ucs-cmp-conditional {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: max(var(--ucs-font-min), 0.86em);
+}
+.hud .ucs-cmp-tag,
+.hud .tt-range {
+  font-family: var(--ucs-font-mono);
+  color: var(--ucs-ink-muted);
+}
+.hud .tt-range {
+  white-space: nowrap;
+}
+/* Under the damage per second of the sheet: what the figure leaves out. */
+.hud .ucs-damage-note {
+  margin: 0;
+  padding: 3px 0;
+  font-size: max(var(--ucs-font-min), 0.86em);
+  color: var(--ucs-ink-muted);
+}

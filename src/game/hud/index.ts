@@ -100,6 +100,7 @@ function buildSkillLoadoutPanelState(s: HudState, open: boolean): SkillLoadoutPa
     characterLevel: s.character?.level ?? 1,
     chassisProfileId: skills?.chassisProfileId,
     equipped: s.equipped as unknown as EquippedItemsMap,
+    sovereignCatalysts: s.character?.sovereignCatalysts,
     weaponClassName: weaponClass.toUpperCase(),
     secondaryLabel: 'HEAVY / ALT',
     dashLabel: 'DODGE',

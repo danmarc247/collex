@@ -45,3 +45,34 @@ The simulation SHALL detect interacting status pairs on enemy entities and trigg
 - **GIVEN** an enemy entity with active `cryo` status
 - **WHEN** a heavy physical impact hit lands on the enemy
 - **THEN** a Shatter burst event is emitted, dealing bonus damage scaled to enemy health
+
+### Requirement: Weapons and Skills Build Up Ailments
+Weapon hits, skills and the static burst SHALL build up ailments on real enemies by the same table the training range uses. Active ailments SHALL run in every simulation step and end by themselves.
+
+#### Scenario: A baton hit builds up shock
+- **GIVEN** an enemy without ailments
+- **WHEN** the player hits it with the baton
+- **THEN** its shock gauge grows by the value of the weapon
+
+### Requirement: Ailment Limits on Bosses
+Bosses SHALL take at most 15 % more damage from ailments, SHALL lose at most 30 % of their speed, and SHALL stand still for at most 1 s at a time, then not again for 8 s. Normal enemies and elites SHALL get the full effect. Texts that describe an ailment SHALL name the limit for bosses.
+
+#### Scenario: Shock on a boss
+- **GIVEN** a boss and an elite with three stacks of shock each
+- **WHEN** both take the same hit
+- **THEN** the elite takes 60 % more damage and the boss 15 %
+
+#### Scenario: Cold on a boss
+- **GIVEN** a boss and an elite with active cold
+- **WHEN** both walk and attack
+- **THEN** the elite has half its speed and the boss 70 %
+
+#### Scenario: A boss can not be held in place
+- **GIVEN** a boss that has just been staggered
+- **WHEN** heavy hits keep landing
+- **THEN** it stands still for at most 1 s and is not staggered again for 8 s
+
+#### Scenario: Skill text names the boss limit
+- **GIVEN** a skill that builds up shock
+- **WHEN** its description is shown
+- **THEN** it names the effect on enemies and the smaller one on bosses

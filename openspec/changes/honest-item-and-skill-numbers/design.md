@@ -6,7 +6,7 @@ Skills: `game-systems`, `ui-input-accessibility`, `test-strategy`.
 
 `previewLoadout(state, equipped)` returns the final values for any set of equipped items without changing state. The sheet calls it with the real set, the comparison with one item exchanged, the tooltip per skill. A second formula in the HUD would drift again; that is the present fault.
 
-`buildCombatProfileViewModel` exists without a caller. Check whether it can sit on top of the preview; otherwise delete it.
+`buildCombatProfileViewModel` exists without a caller. It had its own formulas for damage, survival and cooldowns beside the simulation, the fault this change removes, and none of its numbers was missing in the sheet. It is deleted together with its parts and its test.
 
 ## Decision: prices and refusals in one module
 

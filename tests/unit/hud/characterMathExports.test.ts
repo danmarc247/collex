@@ -7,6 +7,7 @@ import * as math from '../../../src/game/hud/character/characterMath';
 import type { Item } from '../../../src/sim/items';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
 import { xpForLevel } from '../../../src/sim/systems/rating';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('character screen values', () => {
   test('profile names and the character of a new game', () => {
@@ -23,6 +24,12 @@ describe('character screen values', () => {
       hasWeapon: false,
       chassisProfileId: 'vanguard_breacher',
     });
+  });
+
+  test('characterMath.ts contains zero three or DOM references', () => {
+    const src = readModuleSource('src/game/hud/character/characterMath.ts');
+    expect(src).not.toMatch(/from\s+['"]three/);
+    expect(src).not.toMatch(/\b(window|document|HTMLElement|localStorage)\b/);
   });
 
   test('radar axes', () => {

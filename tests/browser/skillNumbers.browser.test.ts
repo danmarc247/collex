@@ -1,0 +1,46 @@
+/** The skill numbers need room; the buttons that put a skill into a slot must stay in reach. */
+import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
+import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import '../../src/game/hud/hud.css';
+
+let host: HTMLElement;
+let hud: Hud;
+
+afterEach(() => {
+  hud.dispose();
+  host.remove();
+});
+
+test('at 1280x720 the slot buttons of a skill are in view without scrolling, with the longest numbers', async () => {
+  await page.viewport(1280, 720);
+  host = document.createElement('div');
+  document.body.append(host);
+  const store = createHudStore();
+  const none = () => {};
+  hud = createHud(host, store, {
+    command: none,
+    flow: none,
+    openStation: none,
+    toggleInventory: none,
+    settings: none,
+    uiSound: none,
+  });
+  store.setState({ flow: 'playing' });
+  hud.toggleSkillLoadout(true);
+  const click = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.click();
+  click('skill-category-tab-item_granted');
+  click('skill-card-cryo_vent');
+  const pane = host.querySelector<HTMLElement>('[data-testid=skill-loadout-inspector]') as HTMLElement;
+  expect(pane.textContent).toContain('Not in the damage');
+  expect(pane.scrollHeight, 'the case needs a pane that scrolls').toBeGreaterThan(pane.clientHeight);
+  const box = pane.getBoundingClientRect();
+  const buttons = [...pane.querySelectorAll('.slc-actions button')];
+  expect(buttons).toHaveLength(3);
+  for (const b of buttons) expect(b.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+  const row = (pane.querySelector('.slc-actions') as HTMLElement).getBoundingClientRect();
+  const innerBottom = box.top + pane.clientTop + pane.clientHeight;
+  expect(row.bottom, 'the row overlaps the edge, so rounding leaves no line of text').toBeGreaterThan(
+    innerBottom + 0.5,
+  );
+});

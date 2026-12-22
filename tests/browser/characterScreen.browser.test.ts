@@ -104,7 +104,7 @@ describe('Unified Character & Gear screen', () => {
     expect(shown('.bag')).toBe(true);
   });
 
-  test('Chassis bonuses: expected hit adds the chassis to weapon and affixes', () => {
+  test('Chassis bonuses: average hit adds the chassis to weapon and affixes', () => {
     const w = makeItem(1, {
       affixes: [
         { id: 'flat_damage', stat: 'damage', value: 4, paradox: false },
@@ -115,7 +115,19 @@ describe('Unified Character & Gear screen', () => {
     });
     setup({ equipped: { ...noGear(), weapon: w } });
     hud.toggleInventory(true);
-    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('70.0');
+    // 70.0 per plain hit; the halberd's combo (1, 1.1, 1.5) averages 1.2 of that.
+    expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('84.0');
+  });
+
+  test('Ailments left out: the sheet says so under the DPS, and names what the weapon builds up', () => {
+    setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
+    hud.toggleInventory(true);
+    q('[data-testid=detailed-stats-toggle]').click();
+    const note = () => q('[data-testid=ucs-damage-note]').textContent;
+    expect(shown('[data-testid=ucs-damage-note]')).toBe(true);
+    expect(note()).toBe('Counted without ailments on the target.');
+    store.setState({ equipped: { ...noGear(), weapon: makeItem(2, { weaponClass: 'baton' }) } });
+    expect(note()).toMatch(/^Counted without ailments on the target\. Builds up Shock: up to 60 %/);
   });
 
   test('Equipped slot badge displays tier pips and accessible name, empty slot stays distinct', async () => {

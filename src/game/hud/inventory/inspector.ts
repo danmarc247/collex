@@ -6,11 +6,14 @@ import { keepFocus } from '../dialog';
 import { clear, h } from '../dom';
 import { actionBar, itemActionButtons } from '../itemActions';
 import { itemIcon } from '../itemIcons';
-import { compareStats, itemSig, tierBadge } from '../itemview';
+import { itemSig, tierBadge } from '../itemview';
 import type { HudIntents, HudState } from '../state';
-import { fmtDelta, STAT_LABELS, STR } from '../strings';
+import { STR } from '../strings';
 import type { Ui } from '../ui';
 import type { Inspected } from './cellActions';
+import { compareItem } from './comparison';
+import { renderComparison } from './comparisonView';
+import { itemLines } from './itemLines';
 
 function renderItemPane(tag: string, item: Item): HTMLElement {
   const d = describeItem(item);
@@ -26,36 +29,8 @@ function renderItemPane(tag: string, item: Item): HTMLElement {
     ),
     tierBadge(item),
   );
-  const ul = h('ul', { class: 'tt-lines' });
-  for (const line of d.lines) ul.append(h('li', { text: line }));
-  pane.append(ul);
+  pane.append(itemLines(item));
   return pane;
-}
-
-function renderDeltas(item: Item, against: Item): HTMLElement {
-  const deltas = compareStats(item, against);
-  const deltasBox = h('div', { class: 'ucs-deltas', 'data-testid': 'comparison-deltas' });
-  if (deltas.length === 0) {
-    deltasBox.append(h('div', { class: 'tt-nochange', text: STR.inventory.noChange }));
-  } else {
-    for (const { stat, delta } of deltas) {
-      const isUp = delta > 0;
-      deltasBox.append(
-        h(
-          'div',
-          {
-            class: `ucs-delta-row ${isUp ? 'is-up' : 'is-down'}`,
-            'data-delta-stat': stat,
-            'data-delta-dir': isUp ? 'up' : 'down',
-          },
-          h('span', { 'aria-hidden': 'true', text: isUp ? '▲' : '▼' }),
-          h('span', { text: fmtDelta(delta) }),
-          h('span', { text: STAT_LABELS[stat] }),
-        ),
-      );
-    }
-  }
-  return deltasBox;
 }
 
 interface InspectorOptions {
@@ -146,7 +121,9 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
 
     const keyOf = [
       item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}.${item.junk ? 'J' : 'N'}` : 'none',
-      against ? itemSig(against) : 'no-cmp',
+      // The comparison weighs the whole build, not only the slot.
+      ITEM_SLOTS.map((k) => (s.equipped[k] ? itemSig(s.equipped[k] as Item) : '-')).join(','),
+      `${s.character?.level ?? 1}.${s.character?.chassisProfileId ?? ''}`,
       equippedSlot ? 'eq' : 'bag',
       s.openStation ?? 'none',
       s.currencies.scrip,
@@ -171,7 +148,8 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     }
     inspector.append(compareGrid);
 
-    if (against && against.id !== item.id) inspector.append(renderDeltas(item, against));
+    const comparison = equippedSlot ? null : compareItem(s, item);
+    if (comparison) inspector.append(renderComparison(comparison));
     inspector.append(actionBar(actionButtons(item, s, equippedSlot ? (inspected?.slot ?? null) : null)));
     restore();
   }

@@ -4,6 +4,7 @@
  * Pure HUD view component: never mutates ECS or simulation state directly.
  * Emits all loadout changes via `onAssignSkill` / `onSwapSlots` callbacks.
  */
+import type { LoadoutCatalysts } from '../../sim/systems/loadoutPreview';
 import './skillLoadoutPanel.css';
 import {
   CHASSIS_PROFILES,
@@ -19,6 +20,7 @@ import {
 } from '../../sim/systems/skills';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
 import type { SkillBarSlotSource } from './skillBar';
+import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';
 import {
   getSkillGlyph,
   type ResolvedSkillCategory,
@@ -49,6 +51,7 @@ export interface SkillLoadoutPanelState {
   readonly characterLevel?: number;
   readonly chassisProfileId?: ChassisProfileId;
   readonly equipped?: EquippedItemsMap;
+  readonly sovereignCatalysts?: LoadoutCatalysts;
   readonly weaponClassName?: string;
   readonly secondaryLabel?: string;
   readonly dashLabel?: string;
@@ -87,15 +90,11 @@ function normalizePanelState(
     characterLevel: input.character?.level ?? 1,
     chassisProfileId: DEFAULT_CHASSIS_PROFILE_ID,
     equipped: input.equipped as unknown as EquippedItemsMap,
+    sovereignCatalysts: input.character?.sovereignCatalysts,
     weaponClassName: weaponClass.toUpperCase(),
     secondaryLabel: 'HEAVY / ALT',
     dashLabel: 'DODGE',
   };
-}
-
-function formatCooldownSec(steps: number): string {
-  const sec = steps / 60;
-  return Number.isInteger(sec) ? `${sec}s` : `${sec.toFixed(1)}s`;
 }
 
 function resolveSlotDisplayName(skillId: string | null): string {
@@ -430,24 +429,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
 
     // Core telemetry metrics
     clear(metricsEl);
-    const metricEntries: readonly [string, string][] = [
-      ['Energy', `${item.energyCost} EN`],
-      ['Cooldown', formatCooldownSec(item.cooldownSteps)],
-      ['Charges', String(item.maxCharges)],
-      ['Range / AoE', item.aoeRadius ? `${item.aoeRadius.toFixed(1)}m AoE` : `${item.range.toFixed(1)}m`],
-      ['Damage', `${item.damageMult.toFixed(2)}x`],
-      ['Cancel', item.dodgeCancelable ? 'Dodge-Cancel' : 'Committed'],
-    ];
-    for (const [label, val] of metricEntries) {
-      metricsEl.append(
-        h(
-          'div',
-          { class: 'slc-metric' },
-          h('span', { class: 'slc-metric-label', text: label }),
-          h('span', { class: 'slc-metric-val', text: val }),
-        ),
-      );
-    }
+    if (lastCtx) renderSkillNumbers(metricsEl, skillNumbers(item, lastCtx));
 
     // Tags (damage/ailment + paint synergy)
     clear(tagsEl);
@@ -569,7 +551,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
           'div',
           { class: 'slc-card-meta' },
           h('span', { text: `${skill.energyCost} EN` }),
-          h('span', { text: formatCooldownSec(skill.cooldownSteps) }),
+          h('span', { text: lastCtx ? skillCooldownText(skill, lastCtx) : '' }),
         ),
       );
 
@@ -768,6 +750,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       characterLevel,
       chassisProfileId: profileId,
       equipped: state.equipped ?? {},
+      sovereignCatalysts: state.sovereignCatalysts,
       boundSlots: lastBoundSlots,
       eligibilityBySkillId: state.eligibilityBySkillId,
     };
