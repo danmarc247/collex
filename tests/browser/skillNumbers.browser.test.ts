@@ -38,4 +38,9 @@ test('at 1280x720 the slot buttons of a skill are in view without scrolling, wit
   const buttons = [...pane.querySelectorAll('.slc-actions button')];
   expect(buttons).toHaveLength(3);
   for (const b of buttons) expect(b.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+  const row = (pane.querySelector('.slc-actions') as HTMLElement).getBoundingClientRect();
+  const innerBottom = box.top + pane.clientTop + pane.clientHeight;
+  expect(row.bottom, 'the row overlaps the edge, so rounding leaves no line of text').toBeGreaterThan(
+    innerBottom + 0.5,
+  );
 });

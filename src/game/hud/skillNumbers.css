@@ -14,12 +14,12 @@
   font-size: 12px;
   color: var(--skin-text, var(--ui-text, #f5f5f7));
 }
-/* The numbers can fill the pane: the slot buttons stay at its lower edge, over the 12px padding. */
+/* The numbers can fill the pane: the slot buttons stay at its lower edge, over the 12px padding and 1px more (the dialog can sit on half a pixel). */
 .slc-actions {
   position: sticky;
-  bottom: -12px;
+  bottom: -13px;
   z-index: 1;
-  padding: 8px 0 12px;
+  padding: 8px 0 13px;
   background: var(--skin-surface-elevated, var(--ui-surface-elevated, #0c0d11));
   border-top: 1px solid var(--skin-border, var(--ui-border, #3a3d45));
 }
