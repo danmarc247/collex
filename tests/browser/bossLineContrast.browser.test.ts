@@ -118,3 +118,44 @@ describe.each(BOSS_TELEGRAPH_PATTERNS)('%s', (pattern) => {
     telegraphs.dispose();
   });
 });
+
+test('active halo rings survive a viewport change and release the uploaded geometry exactly once', async () => {
+  const scene = new THREE.Scene();
+  const telegraphs = createBossTelegraphRenderer({ resolution: [W, H] });
+  const memory = renderer.info.memory;
+  const before = memory.geometries;
+  const attributesBefore = memory.attributesSize;
+  scene.add(telegraphs.group);
+  telegraphs.activate('halo_charge', { subCount: 3, rangeMeters: 6 });
+  const rings = telegraphs.getPatternLines('halo_charge').filter((ml) => ml.line.visible);
+  const disposed = { geometries: 0, materials: 0 };
+  for (const ring of rings) {
+    ring.geometry.addEventListener('dispose', () => disposed.geometries++);
+    ring.material.addEventListener('dispose', () => disposed.materials++);
+  }
+  try {
+    expect(rings).toHaveLength(3);
+    await shoot(scene);
+    expect(memory.geometries).toBe(before + 3);
+    const attributes = rings.map((ml) => ml.geometry.getAttribute('instanceStart'));
+    renderer.setSize(480, 270, false);
+    telegraphs.resize(480, 270);
+    telegraphs.update(1 / 60);
+    await new Promise(requestAnimationFrame);
+    renderer.render(scene, camera);
+    for (const [i, ml] of rings.entries()) {
+      expect(ml.resolution.toArray()).toEqual([480, 270]);
+      expect(ml.geometry.getAttribute('instanceStart')).toBe(attributes[i]);
+    }
+    expect(memory.geometries).toBe(before + 3);
+    telegraphs.dispose();
+    telegraphs.dispose();
+    expect(disposed).toEqual({ geometries: 3, materials: 3 });
+    expect(memory.geometries).toBe(before);
+    expect(memory.attributesSize).toBe(attributesBefore);
+    expect(scene.children).toHaveLength(0);
+  } finally {
+    renderer.setSize(W, H, false);
+    telegraphs.dispose();
+  }
+});

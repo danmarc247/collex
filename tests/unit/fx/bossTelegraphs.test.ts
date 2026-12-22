@@ -342,3 +342,41 @@ describe('createSector2BossTelegraphRenderer', () => {
     renderer.dispose();
   });
 });
+
+test('one active cleave step updates the TSL nodes in place without rebuilding the ribbons', () => {
+  const renderer = createBossTelegraphRenderer();
+  const attack = createBossAttackInstance('cleave_sweep', 3, 99, 4, 2, -5, 10, 7);
+  try {
+    renderer.syncAttack(attack, 0.25);
+    const ribbons = renderer.getPatternLines('cleave_sweep').filter((ml) => ml.line.visible);
+    expect(ribbons.length).toBeGreaterThan(0);
+    const resources = ribbons.map((ml) => ({
+      material: ml.material,
+      version: ml.material.version,
+      uniforms: ml.uniforms,
+      offset: ml.material.offsetNode,
+      mask: ml.material.maskNode,
+      start: ml.geometry.getAttribute('instanceStart'),
+      distance: ml.geometry.getAttribute('instanceDistanceStart'),
+      rewrite: vi.spyOn(ml, 'setPoints'),
+    }));
+    renderer.syncAttack(attack, 0.5);
+    renderer.update(1 / 60);
+    for (const [i, resource] of resources.entries()) {
+      const ml = ribbons[i];
+      expect(resource.rewrite).not.toHaveBeenCalled();
+      expect(ml?.material).toBeInstanceOf(THREE.Line2NodeMaterial);
+      expect(ml?.material).toBe(resource.material);
+      expect(ml?.material.version).toBe(resource.version);
+      expect(ml?.material.offsetNode).toBe(resource.offset);
+      expect(ml?.material.maskNode).toBe(resource.mask);
+      expect(ml?.uniforms).toBe(resource.uniforms);
+      expect(resource.uniforms.time.value).toBeCloseTo(1 / 60);
+      expect(resource.uniforms.progress.value).toBeCloseTo(0.5);
+      expect(ml?.geometry.getAttribute('instanceStart')).toBe(resource.start);
+      expect(ml?.geometry.getAttribute('instanceDistanceStart')).toBe(resource.distance);
+    }
+  } finally {
+    renderer.dispose();
+  }
+});
