@@ -83,7 +83,7 @@ describe('computeDynamicRarityDistribution', () => {
     expect(lv2[2]).toBe(0);
 
     const lv3 = computeDynamicRarityDistribution({ characterLevel: 3 });
-    expect(lv3[2]).toBeCloseTo(0.04, 9);
+    expect(lv3[2]).toBeCloseTo(0.012, 9);
     expect(lv3[3]).toBe(0);
 
     const lv5 = computeDynamicRarityDistribution({ characterLevel: 5 });
