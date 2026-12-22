@@ -77,6 +77,6 @@ describe('the finale arena', () => {
     ensureBuiltInSectorsRegistered();
     const zone = getZoneModule('wet_room_finale');
     expect(hashLevel(zone?.buildLevel?.(7) as Level)).toBe(hashLevel(level));
-    expect(hashLevel(level)).toBe('d6782a7f');
+    expect(hashLevel(level)).toBe('f23b81e5');
   });
 });

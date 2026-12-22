@@ -24,6 +24,7 @@ import {
 } from './finale';
 import { holdFinaleGate, leaveFinale } from './finaleGate';
 import { holdBossAtCore, isBossAtCore, releaseBossFromCore, setSplatScale } from './finaleHold';
+import { payFirstDefeat } from './finaleRewards';
 import {
   createSovereignAttacks,
   type SovereignAttacks,
@@ -183,6 +184,7 @@ function stepOperatives(sim: SimInternal, rt: FinaleRuntime): number {
 /** The Pale Sovereign falls: rewards, the record of the kill and the last step of the fight. */
 function defeatSovereign(sim: SimInternal, boss: Entity): void {
   releaseBossFromCore(sim.world, boss);
+  payFirstDefeat(sim, boss.get(Position) ?? FINALE_CHAIR);
   clearLiveBossState(sim.world, boss);
   if (alive(sim, boss)) killEnemy(sim, boss, false);
   // What it called falls with it: the fight is over, and nothing may stay behind frozen.
