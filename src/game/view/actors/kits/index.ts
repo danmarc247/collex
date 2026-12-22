@@ -18,6 +18,7 @@ import type { CharacterRig } from '../character';
 import { createFinishes, type Finish, type SciFiChassis } from '../enemyMesh';
 import type { FigureBatches, FigurePart } from '../figureBatches';
 import { type Kit, load, plain, readKit } from './load';
+import { applyLook, liftColors, lookOf } from './look';
 import { Clock, type KitPart, type KitState, moved } from './motion';
 import { kitsOfZone, type ZoneKits } from './table';
 
@@ -53,8 +54,10 @@ export class EnemyKits {
     const turn = ++this.wanted;
     const table = kitsOfZone(tileset);
     const ids = new Set(Object.values(table ?? {}));
+    const look = lookOf(tileset);
     this.table = table;
     this.drones.clear();
+    applyLook(this.finishes, look);
     for (const [id, kit] of this.kits) {
       if (ids.has(id)) continue;
       this.kits.delete(id);
@@ -65,6 +68,7 @@ export class EnemyKits {
         if (this.kits.has(id)) return;
         try {
           const kit = await readKit(id);
+          liftColors(kit.parts, look);
           await this.readClips(kit);
           if (turn !== this.wanted || this.kits.has(id)) {
             for (const g of kit.geometries) g.dispose();

@@ -9,4 +9,4 @@
 - [x] 2.1 Browser tests for every named enemy, loading, fallback and motion
 - [x] 2.2 Crowd test with 50 enemies in one zone of each of Sectors II to V
 - [x] 2.3 One picture per kit in the running game, compared with the approved sheets
-- [ ] 2.4 The owner decides on the kits in play: darker in dark zones than on the approved sheets
+- [ ] 2.4 The owner decides on the look of the kits in play: `KIT_LOOK` in `kits/look.ts`, `metal`, `painted` or `clear`; the trial version shows `clear`, Sector IV always `metal`
