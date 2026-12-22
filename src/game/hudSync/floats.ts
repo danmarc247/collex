@@ -2,6 +2,7 @@
 import type { SimEvent } from '../../sim/events';
 import type { CameraRig } from '../camera';
 import type { Bark, FloatText } from '../hud/state';
+import { noticeLine } from '../noticeLine';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';
 import type { Viewport } from './types';
@@ -47,8 +48,8 @@ export function createFloats(project: Project) {
           add(hero.x, hero.z, `${signed(e.delta)} ${e.reason}`, 'compliance');
         } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
           add(hero.x, hero.z, `${signed(e.delta)} ${e.reason}`, 'friction');
-        } else if (e.type === 'bark') {
-          bark(e.speaker, e.line);
+        } else if (e.type === 'bark' || e.type === 'rarityUnlock') {
+          bark(...noticeLine(e));
         } else if (e.type === 'level') {
           floats.length = 0;
         }
