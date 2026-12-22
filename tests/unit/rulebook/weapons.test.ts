@@ -631,8 +631,8 @@ describe('Pneumatic Shotgun burst and knockback', () => {
 
     const enforcer = hitsOn('enforcer');
     expect(enforcer).toHaveLength(9);
-    for (const h of enforcer) expect(h.ev.amount).toBe(1.0);
-    expect(enforcer.reduce((a, b) => a + b.ev.amount, 0)).toBe(9.0);
+    for (const h of enforcer) expect(h.ev.amount).toBe(3.5);
+    expect(enforcer.reduce((a, b) => a + b.ev.amount, 0)).toBeCloseTo(31.5, 5);
   });
 
   test('Nine pellets per shot', () => {
@@ -678,13 +678,13 @@ describe('Pneumatic Shotgun burst and knockback', () => {
     expect(circleFree(sim.nav, end.x, end.z, r)).toBe(true);
   });
 
-  test('Armour defeats pellets', () => {
+  test('Armour counts once per shot', () => {
     const sim = refSim();
     const enforcer = spawn(sim, 'enforcer', 12, 14, { level: 1 });
     const dealt = Array.from({ length: 9 }, () =>
-      damageEnemy(sim, enforcer, 4.9, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 }),
+      damageEnemy(sim, enforcer, 4.9, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0, armorShare: 0.35 }),
     );
-    expect(dealt).toEqual(new Array(9).fill(1.0));
+    expect(dealt).toEqual(new Array(9).fill(3.5));
   });
 
   test('Pellets crit alone', () => {

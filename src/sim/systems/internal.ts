@@ -81,6 +81,8 @@ export interface ProjectileExtra {
   provingHits?: string[];
   knockback: number;
   stagger: number;
+  /** Pellets: their damage share, see HitOpts. */
+  armorShare?: number;
   /** Canisters: start, target and flight time. */
   sx: number;
   sz: number;

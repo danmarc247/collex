@@ -98,7 +98,7 @@ Every lemma is a focused, single-topic reference article (`PascalCase_With_Under
 | **Combat** | `Active_Skills.md` | 16 item-granted active skills across 4 archetypes (`space_cc`, `elemental_overdrive`, `mobility_deception`, `telemetry_breaker`), hotbar slots `1–4` assignment/swapping, paint synergies & ailment triggers. | `Ailments_and_Combos.md`, `Weapons_and_Classes.md` |
 | **Combat** | `Ailments_and_Combos.md` | Player ailments (`Burn` — dodge sheds; `Poison` — stim cleanses; `Shock` / `Static Debt`), Enemy ailments (`Burn`, `Poison`, `Shock`, `Cryo` buildup/decay/immunity), and 5 Combo Detonations (`Thermal Shock`, `Overload`, `Volatile Slag`, `Corrosive Melt`, `Shatter`). | `Combat_and_Stagger.md`, `Active_Skills.md`, `Destructible_Props.md` |
 | **Combat** | `Compliance_and_Friction.md` | **Rating / Compliance** (`0–100`, kill streaks in 3 s window, decay on inactivity, loot/feedback intensity) vs **Entropy / Friction** (`0–100`, unscripted acts like breaking camera posts or stillness, raises the Tier 6 / Artifact chance from character Lv 25). | `Item_Tiers.md`, `Endless_Stacks.md`, `Destructible_Props.md` |
-| **Combat** | `Death_Penalty.md` | Level-gated penalty (`LV 1–19`: 0% loss; `LV 20–29`: 10% Scrip; `LV 30+`: 10% Scrip + 5% current-level XP, never de-levels), floor checkpoint reset, Hub respawn & post-death merchant armor restock (`min(deaths, 3)` pre-calibrated). | `Unit_Level.md`, `Outpost_Stations.md`, `Floor_Descent_and_Extraction.md` |
+| **Combat** | `Death_Penalty.md` | Level-gated penalty (`LV 1–19`: 0% loss; `LV 20–29`: 10% Scrip; `LV 30`: the same, XP is never lost), floor checkpoint reset, Hub respawn & post-death merchant armor restock (`min(deaths, 3)` pre-calibrated). | `Unit_Level.md`, `Outpost_Stations.md`, `Floor_Descent_and_Extraction.md` |
 | **Items & Economy** | `Weapons_and_Classes.md` | All 5 weapon classes (**Sonic Pole-Cannon**, **Arc-Baton** + Static Debt, **Pneumatic Cannon**, **Rail-Rifle** + stillness crit, **Rigged Floodlight**), combo timings, arcs, ranges, and projectiles. | `Combat_and_Stagger.md`, `Armor_and_Sockets.md`, `Active_Skills.md` |
 | **Items & Economy** | `Armor_and_Sockets.md` | Gear slots (`weapon`, `head`, `chest`, `gloves` Forearm Rig, `boots`, `lanyard`), **Optic Lens** (`sodium_overdrive`, `chromatic_shearing`, `industrial_cyan`, `monochrome_bleach`) & **Cue Core** (`missed_mark`, `budget_cut`, `second_take`, `cut_to_black`) rules. | `Item_Tiers.md`, `Outpost_Stations.md` |
 | **Items & Economy** | `Item_Tiers.md` | 6-tier rarity progression (**Common** `Issue` → **Uncommon** `Field-Modified` → **Rare** `Contraband` → **Epic** `Auteur Prototype` → **Legendary** `Socketed Rig Frame` → **Artifact** `Unredacted Paradox`), unlock by character level (Lv 1 / 3 / 6 / 12 / 18 / 25), Paradox Affixes, and item locking. | `Currency_and_Loot.md`, `Compliance_and_Friction.md`, `Armor_and_Sockets.md` |
@@ -169,8 +169,8 @@ updatedBuild: 138
 |---|---|
 | **Applies To** | Combat Zones (Sectors I–V, Endless Stacks) |
 | **Safe Zones** | Outpost Hubs (no combat defeat possible) |
-| **Level Gates** | Lv 1–19 (Free) / Lv 20–29 (Scrip) / Lv 30+ (Scrip + XP) |
-| **De-Leveling** | Never (`current XP` clamped at `0`) |
+| **Level Gates** | Lv 1–19 (Free) / Lv 20–30 (Scrip) |
+| **De-Leveling** | Never (a death costs no XP) |
 | **Hub Side Effect** | Resets active Zone floor checkpoint; refreshes Vendor stock |
 
 ## Penalty Curve by Unit Level
@@ -179,8 +179,7 @@ updatedBuild: 138
 | Unit Level Band | Scrip Loss | Current-Level XP Loss | De-Level Possible? |
 |---|---|---|---|
 | **LV 01–19** | `0%` | `0%` | No |
-| **LV 20–29** | `10%` (floored) | `0%` | No |
-| **LV 30** | `10%` (floored) | `5%` of current XP | No |
+| **LV 20–30** | `10%` (floored) | `0%` | No |
 <!-- GENERATED:END death-penalty-table -->
 
 ## What Happens on Respawn

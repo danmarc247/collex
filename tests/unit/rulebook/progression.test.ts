@@ -667,7 +667,7 @@ describe('Death', () => {
 });
 
 describe('Respawn', () => {
-  test('Reference values: level-gated death penalty: Lv 1-19 loses 0% Scrip, Lv 20-29 loses 10% Scrip rounded down, Lv 30 loses 10% Scrip and 5% XP', () => {
+  test('Reference values: level-gated death penalty: Lv 1-19 loses 0% Scrip, from Lv 20 on 10% Scrip rounded down, never XP', () => {
     // Lv 1–19: 0% Scrip loss, 0% XP loss
     for (const [before, after] of [
       [0, 0],
@@ -711,7 +711,7 @@ describe('Respawn', () => {
       expect(runState(sim).xp).toBe(200);
     }
 
-    // Lv 30: 10% Scrip loss + 5% XP loss
+    // Lv 30: 10% Scrip loss, no XP loss
     const sim30 = makeSim({ scene: 'tenement' });
     const r30 = runState(sim30);
     r30.level = 30;
@@ -721,7 +721,7 @@ describe('Respawn', () => {
     die(sim30);
     expect(respawn(sim30)).toBe(true);
     expect(inv(sim30).currencies.scrip).toBe(90);
-    expect(runState(sim30).xp).toBe(190);
+    expect(runState(sim30).xp).toBe(200);
   });
 
   test('Die and respawn: the scene is hub, health is full and the death count rose by one', () => {
@@ -733,7 +733,7 @@ describe('Respawn', () => {
     expect(h.hp).toBe(h.max);
   });
 
-  test('Scrip penalty: Lv 1 keeps 100 Scrip, Lv 20 keeps 90, Lv 30 keeps 90 Scrip and 95 XP', () => {
+  test('Scrip penalty: Lv 1 keeps 100 Scrip, Lv 20 keeps 90, Lv 30 keeps 90 Scrip, and the XP is unchanged', () => {
     const sim1 = makeSim({ scene: 'tenement' });
     inv(sim1).currencies.scrip = 100;
     die(sim1);
@@ -758,7 +758,7 @@ describe('Respawn', () => {
     die(sim30);
     respawn(sim30);
     expect(inv(sim30).currencies.scrip).toBe(90);
-    expect(runState(sim30).xp).toBe(95);
+    expect(runState(sim30).xp).toBe(100);
   });
 
   test('Items are kept: the player respawns with 12 bag items and 6 equipped items and all 18 are still owned', () => {

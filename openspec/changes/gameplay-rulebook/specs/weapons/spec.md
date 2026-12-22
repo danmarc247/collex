@@ -125,7 +125,7 @@ The Pneumatic Shotgun class SHALL fire 9 pellets in a 34 degree cone, each carry
 
 #### Scenario: Point blank damage
 - **WHEN** all 9 pellets of a sheet damage 14 shot hit a stand-in and an enforcer (armour 4)
-- **THEN** a pellet deals 4.9 on the stand-in (44.1 in all) and 1.0 on the enforcer (9.0 in all)
+- **THEN** a pellet deals 4.9 on the stand-in (44.1 in all) and 3.5 on the enforcer (31.5 in all)
 
 #### Scenario: Nine pellets per shot
 - **WHEN** a shotgun fires
@@ -139,9 +139,9 @@ The Pneumatic Shotgun class SHALL fire 9 pellets in a 34 degree cone, each carry
 - **WHEN** a stand-in stands 1 m in front of a wall behind it and the blast hits
 - **THEN** the stand-in ends against the wall without overlap
 
-#### Scenario: Armour defeats pellets
+#### Scenario: Armour counts once per shot
 - **WHEN** nine pellets of 4.9 hit an enforcer
-- **THEN** each deals the minimum of 1.0
+- **THEN** each deals 3.5, because each loses only its share of the armour
 
 #### Scenario: Pellets crit alone
 - **WHEN** a shot with 9 hits is repeated 1000 times with 5 percent crit chance

@@ -74,6 +74,7 @@
 | Flat subtraction | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Fragile ignores armour | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Floor of one | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Armour counts once per attack | `tests/unit/sim/splitHitArmour.test.ts` | Collex-nb02 | Vitest passed 2026-12-22 |
 | Fragile stays on the pack | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Conditions by affix | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Elite bonus only on elites | `tests/unit/rulebook/damage-model.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -506,7 +507,7 @@
 | Nine pellets per shot | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Short range | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Knockback into a wall | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Armour defeats pellets | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
+| Armour counts once per shot | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Pellets crit alone | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Ramp values | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Stillness raises damage | `tests/unit/rulebook/weapons.test.ts` | Collex-gad | Vitest passed 2026-12-22 |

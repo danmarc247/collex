@@ -14,8 +14,10 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body>
-    <canvas id="game" aria-label="Game view"></canvas>
-    <div id="hud" aria-live="polite"></div>
+    <main>
+      <canvas id="game" aria-label="Game view"></canvas>
+      <div id="hud" aria-live="polite"></div>
+    </main>
     <div id="overlay" role="alert" hidden></div>
     <script type="module" src="./src/game/boot.ts"></script>
   </body>
