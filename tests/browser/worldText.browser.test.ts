@@ -8,7 +8,9 @@ import { loadSettings, storeSettings } from '../../src/game/storage';
 import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { WorldTextLayer } from '../../src/game/view/fx/worldText';
+import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
+import { enterFinale, finaleRuntime } from '../../src/sim/systems/finaleRuntime';
 
 const SETTINGS_KEY = 'collex.settings.v1';
 const ACCENT = [0xff, 0x24, 0x42];
@@ -339,4 +341,28 @@ test('two shared hits render the same pixels as independently rasterized labels'
   expect(expected.some((v, i) => i % 4 === 0 && v > 150)).toBe(true);
   const actual = await capture(true);
   expect(actual.every((v, i) => v === expected[i])).toBe(true);
+});
+
+test('leaving during the closing lines cancels pending victory and loot banners', async () => {
+  await withFx(async (fx) => {
+    const sim = createSim({ seed: 7, scene: 'reference' });
+    try {
+      enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });
+      const rt = finaleRuntime(sim);
+      if (!rt) throw new Error('missing finale');
+      rt.finale.ending = 'renewal';
+      fx.worldText.spawn('VICTORY', 0, 1, 0, 'boss', 0, 0.5);
+      fx.worldText.spawnLootDrop(5, 0, 0, 0, 0.5);
+      fx.worldText.update(10, sim);
+      expect(visibleCount(fx)).toBe(2);
+      expect(fx.worldText.group.children[0]?.visible).toBe(false);
+      fx.onEvents([levelChange], 10, look);
+      rt.scene = 'told';
+      await render(fx, 10.1);
+      expect(visibleCount(fx)).toBe(0);
+      expect(fx.worldText.group.children[0]?.visible).toBe(false);
+    } finally {
+      destroySim(sim);
+    }
+  });
 });

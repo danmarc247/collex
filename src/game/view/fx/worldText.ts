@@ -159,7 +159,9 @@ export class WorldTextLayer {
     const info = attribute('labelInfo', 'vec4');
     material.positionNode = attribute('labelCenter', 'vec3');
     material.scaleNode = info.xy;
-    const rgba = texture(this.pixels, uv().flipY()).depth(info.z);
+    // Perspective interpolation can leave a layer just below its integer.
+    // TextureNode converts depth to int, which would sample the preceding label.
+    const rgba = texture(this.pixels, uv().flipY()).depth(info.z.round());
     material.colorNode = rgba.rgb;
     material.opacityNode = rgba.a.mul(info.w);
     const batch = new THREE.Sprite(material);

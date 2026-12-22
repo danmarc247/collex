@@ -26,8 +26,27 @@
   }
 }
 
+/* The finale rewards share a drop point. Keep individual targets below the banners. */
+.hud[data-overlay="none"] .loot-labels.finale-rewards:not([hidden]) {
+  display: grid;
+  gap: 3px;
+  inset: auto auto max(106px, 20dvh) 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  max-height: 30dvh;
+  overflow: auto;
+  pointer-events: auto;
+
+  .loot {
+    position: static;
+    --loot-placement: none;
+    will-change: auto;
+  }
+}
+
 /* Keep the same selectable buttons and pickup targets when a pile covers the fight. */
-.hud[data-overlay="none"]:has(.barks[data-fight="true"]) .loot-labels:has(.loot:not([hidden])) {
+.hud[data-overlay="none"]:has(.barks[data-fight="true"])
+  .loot-labels:not(.finale-rewards, [hidden]):has(.loot:not([hidden])) {
   inset: 62px auto auto 8px;
   width: clamp(120px, calc(50vw - 182px), 250px);
   max-height: calc(50dvh - 42px);

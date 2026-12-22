@@ -3,7 +3,7 @@ skillsScope: project
 
 # Constraints OpenSpec artifacts must respect. Keep in step with AGENTS.md.
 context: |
-  Personal browser 3D game on Three.js r187 (WebGPURenderer with WebGL 2 fallback, TSL materials).
+  Personal browser 3D game on Three.js r188 (WebGPURenderer with WebGL 2 fallback, TSL materials).
   Read GAME.md for the game brief and AGENTS.md for the binding rules before writing any artifact.
   Game state lives in an ECS world; simulation is fixed-step (1/60 s) and deterministic per seed.
   src/sim imports neither three nor the DOM.

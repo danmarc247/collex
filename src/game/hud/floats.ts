@@ -12,7 +12,7 @@ import {
   type ThreatBandColor,
 } from '../../sim/systems/enemyLevelScaling';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
-import { type LootNodeRefs, paintLootLabel } from './lootLabel';
+import { createLootButtons } from './lootLabel';
 import type { Part } from './part';
 import type { EnemyBar, FloatText, HudState, LootLabel } from './state';
 import { labelsFor } from './strings';
@@ -321,40 +321,17 @@ export function createLoot(
   onPickup?: (dropEntityId: number, worldX?: number, worldZ?: number) => void,
 ): Part {
   const el = h('div', { class: 'loot-labels' });
-  const refs = new WeakMap<HTMLElement, LootNodeRefs>();
-  const pool = new Pool<LootLabel>(
+  const buttons = createLootButtons(onPickup);
+  const pool = new Pool<LootLabel>(el, buttons.create, buttons.paint);
+  return {
     el,
-    () => {
-      const pips = h('span', { class: 'loot-pips' });
-      const name = h('span', { class: 'loot-name' });
-      const hint = h('span', { class: 'loot-hint', text: '[E]' });
-      const node = h(
-        'button',
-        { type: 'button', class: 'loot', 'data-testid': 'loot-label' },
-        pips,
-        name,
-        hint,
-      );
-      const ref: LootNodeRefs = { pips, name, id: -1 };
-      refs.set(node, ref);
-      node.addEventListener('pointerdown', (e) => {
-        e.stopPropagation?.();
-      });
-      node.addEventListener('click', (e) => {
-        e.stopPropagation?.();
-        const cur = refs.get(node);
-        if (cur && cur.id >= 0) {
-          onPickup?.(cur.id, cur.worldX, cur.worldZ);
-        }
-      });
-      return node;
+    update(s) {
+      const finale = !!s.map.finale;
+      setHidden(el, finale && !!s.conversation);
+      toggleClass(el, 'finale-rewards', finale && s.loot.length > 0);
+      pool.sync(s.loot);
     },
-    (node, l) => {
-      const ref = refs.get(node);
-      if (ref) paintLootLabel(node, ref, l);
-    },
-  );
-  return { el, update: (s) => pool.sync(s.loot) };
+  };
 }
 
 /**
