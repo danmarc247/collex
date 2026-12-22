@@ -2,7 +2,7 @@
 
 - **Status:** Architecture & Operations Reference (`dependency-aware-engineering`)
 - **Related Docs:** [`INTENTION.md`](../../INTENTION.md), [`AGENTS.md`](../../AGENTS.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`docs/engineering/architecture.md`](./architecture.md), [`docs/engineering/quality-gates.md`](./quality-gates.md), [`docs/engineering/domain-dependency-experiment.md`](./domain-dependency-experiment.md)
-- **OpenSpec Change:** [`openspec/changes/dependency-aware-engineering/`](../../openspec/changes/dependency-aware-engineering/proposal.md)
+- **OpenSpec Change:** [`openspec/changes/dependency-aware-engineering/`](../../openspec/changes/archive/2026-12-21-dependency-aware-engineering/proposal.md)
 
 ## 1. Purpose
 

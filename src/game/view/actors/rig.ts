@@ -14,6 +14,7 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import type { CharacterTemplate } from '../../../engine/assets/loader';
+import { rigClips } from './rigClips';
 
 export const PART = {
   body: 0,
@@ -218,8 +219,7 @@ export function mergeCharacter(template: CharacterTemplate): MergedCharacter {
   scene.add(merged);
   scene.updateMatrixWorld(true);
 
-  const clips = new Map<string, THREE.AnimationClip>();
-  for (const c of template.clips) clips.set(c.name, c);
+  const clips = rigClips(template.clips, bones);
 
   return { scene, geometry, map, clips, height, sourceMeshes: meshes.length, triangles: iCount / 3 };
 }

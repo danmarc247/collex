@@ -1,7 +1,7 @@
 # Design: Dependency-Aware Engineering Infrastructure
 
 - **Skills:** `superpowers`, `analyze-impact`, `verify-change`, `verify-game`, `test-strategy`, `review-change`, `audit-engineering`, `maintain-knowledge`.
-- **Rules:** Follow [`AGENTS.md`](../../../AGENTS.md), [`INTENTION.md`](../../../INTENTION.md), and [`ARCHITECTURE.md`](../../../ARCHITECTURE.md).
+- **Rules:** Follow [`AGENTS.md`](../../../../AGENTS.md), [`INTENTION.md`](../../../../INTENTION.md), and [`ARCHITECTURE.md`](../../../../ARCHITECTURE.md).
 
 ## Ownership Boundaries
 
