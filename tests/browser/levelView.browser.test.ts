@@ -243,6 +243,22 @@ describe('level view', () => {
       expect(r.tris).toBeGreaterThan(0);
       // Props out of view and out of shadow reach are not drawn: a sector holds hundreds.
       const { props, propsDrawn } = view.stats();
+      const batches: THREE.InstancedMesh[] = [];
+      view.group.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh && o.name.startsWith('prop-') && o.visible && o.count)
+          batches.push(o);
+      });
+      const kinds = new Set(level.props.map((p) => p.kind));
+      expect(kinds.size).toBeLessThanOrEqual(8);
+      expect(batches.length).toBeGreaterThan(0);
+      expect(new Set(batches.map((mesh) => mesh.name)).size).toBe(batches.length);
+      for (const mesh of batches) mesh.visible = false;
+      const without = await renderOnce();
+      expect(r.calls - without.calls).toBeGreaterThan(0);
+      expect(r.calls - without.calls).toBeLessThanOrEqual(kinds.size);
+      expect(r.tris - without.tris).toBeGreaterThan(0);
+      expect(r.tris - without.tris).toBeLessThanOrEqual(120000);
+      for (const mesh of batches) mesh.visible = true;
       expect(props).toBeGreaterThan(200);
       expect(propsDrawn).toBeGreaterThan(0);
       expect(propsDrawn).toBeLessThan(props / 4);
