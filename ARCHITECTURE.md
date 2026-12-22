@@ -646,7 +646,7 @@ named at the end of its item.
 5. **Deep imports and folders without an entry.** 146 imports in `npm run arch:report` bypass an
    `index.ts`: primarily `sim/level/schema.ts` and `sim/items/types.ts` (both acceptable as declared
    contract files once rule 1 says so), plus `hud/state.ts`, `sim/items/*` into `hud/character/*`,
-   `engine/audio/api.ts`, `hud/introLoader.ts`, `hud/statsOverlay.ts`, `hud/strings.ts`,
+   `engine/audio/api.ts`, `hud/introLoader.ts`, `engine/statsOverlay.ts`, `hud/strings.ts`,
    `hud/minimap/data.ts`, `story/probe.ts`, `story/narrator.ts`, `engine/audio/musicPlayer.ts`,
    `sim/level/rotAdapter.ts`, and `sim/level/tuning.ts`.
    Folders with no `index.ts` at all: `sim/ai`, `sim/enemies`, `sim/lore`, `sim/systems`,

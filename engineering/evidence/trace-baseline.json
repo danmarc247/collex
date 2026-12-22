@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:03:39.316Z",
+  "recorded_at": "2026-12-22T21:07:57.222Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 497,
+    "malformed_evidence": 493,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -105,13 +105,9 @@
     "class-vanguard-breacher|malformed_evidence|class-vanguard-breacher [Vanguard Breacher initializes with heavy plating stats]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Composition root wires all five layers unidirectionally]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Cross-subsystem deep internal imports fail architecture check]: missing run, revision or dated approval",
-    "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Dependency-cruiser and OPA policies agree with zero violations]: missing run, revision or dated approval",
-    "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Engine never imports game modules or sim mutators]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Every subsystem exposes an index barrel facade]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Full verification gate passes after layer boundary enforcement]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [HUD has zero direct sim, view, or story imports]: missing run, revision or dated approval",
-    "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Simulation rejects three, engine, game, and browser globals]: missing run, revision or dated approval",
-    "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [Three imports in HUD are restricted to isolated preview adapter]: missing run, revision or dated approval",
     "clean-layer-boundaries-architecture|malformed_evidence|clean-layer-boundaries-architecture [View layer has zero HUD imports and zero sim mutations]: missing run, revision or dated approval",
     "combat-fairness-limits|malformed_evidence|combat-fairness-limits [Aura visible]: missing run, revision or dated approval",
     "combat-fairness-limits|malformed_evidence|combat-fairness-limits [Boss phase 3]: missing run, revision or dated approval",
