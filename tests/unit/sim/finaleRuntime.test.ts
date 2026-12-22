@@ -3,11 +3,13 @@ import { describe, expect, test } from 'vitest';
 import type { Actions } from '../../../src/sim/actions';
 import type { SimInternal } from '../../../src/sim/create';
 import { FINALE_CHAIR } from '../../../src/sim/level/wetRoomFinale';
+import { parseSave, toSave } from '../../../src/sim/save';
 import { enemyAilmentStep } from '../../../src/sim/systems/ailmentCombos';
 import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
 import { applyCombatAilmentToEnemy, damageEnemy } from '../../../src/sim/systems/combat';
 import { setSplatScale } from '../../../src/sim/systems/finaleHold';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { offeredResume, resumeFloor } from '../../../src/sim/systems/flow';
 import { isPostFinaleFreeroam, refreshStats } from '../../../src/sim/systems/flowState';
 import { Corpse, Enemy, Health, Position, Run } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
@@ -247,4 +249,24 @@ describe('finale in the running simulation', () => {
     };
     expect(play()).toBe(play());
   });
+});
+test.each(['renewal', 'quiet', 'courtesy', 'audit'])('No resume into the finale after %s', (ending) => {
+  const sim = finaleSim({ sovereignRisen: true });
+  run(sim, ATTACK, 1);
+  openCore(sim);
+  if (ending === 'renewal') {
+    run(sim, actions(), 60);
+    run(sim, ATTACK, 1);
+  } else {
+    run(sim, actions(), 780);
+    run(sim, say(ending), 1);
+  }
+  expect(rt(sim).finale.ending).toBe(ending);
+  const save = must(parseSave(JSON.parse(JSON.stringify(toSave(sim)))));
+  expect(save.resume).toBeUndefined();
+  const loaded = makeSim({ scene: 'hub', save });
+  expect(runState(loaded).scene).toBe('hub');
+  expect(runState(loaded).level).toBe(30);
+  expect(offeredResume(loaded)).toBeUndefined();
+  expect(resumeFloor(loaded)).toBe(false);
 });

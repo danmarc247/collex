@@ -327,6 +327,8 @@ describe('createBarks bounded FIFO toast stack', () => {
       barks.push('LOOT', '+1 Alloy Bolt', 'pickup');
       barks.push('LEVEL', 'Level 2 Reached', 'levelup');
       barks.push('ALERT', 'Reinforcements inbound', 'warn');
+      expect(el.getAttribute('role')).toBe('log');
+      expect(el.getAttribute('aria-live')).toBe('polite');
 
       expect(barks.visibleCount()).toBe(4);
       expect(el.children).toHaveLength(4);

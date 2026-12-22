@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { createScreenFeedback } from '../../src/game/game/screenFeedback';
 import { createSimSteps } from '../../src/game/game/simSteps';
 import { createTestHooks } from '../../src/game/game/testHooks';
 import { type Command, noActions } from '../../src/sim/actions';
@@ -24,6 +25,7 @@ function session() {
     levels: { travelling: false, travel: vi.fn() },
   });
   const hooks = createTestHooks({
+    store: { getState: () => ({ collapsePhase: 'idle' }) },
     sim,
     steps,
     present,
@@ -82,4 +84,26 @@ test('the three queued commands are consumed once', () => {
   steps.run(a);
   expect(queue).toEqual([]);
   expect(a.commands).toEqual([]);
+});
+test('test mode ignores boss death feedback and preserves the next 30 simulation steps', async () => {
+  const replay = async (withDeath: boolean) => {
+    const { hooks, present } = session();
+    const addShake = vi.fn();
+    const feedback = createScreenFeedback({ rig: { addShake }, reducedMotion: () => false, testMode: true });
+    present.mockImplementationOnce(() =>
+      feedback.handle(
+        withDeath ? [{ type: 'death', entity: 17, kind: 'understudy', x: 1, z: 2, elite: true }] : [],
+      ),
+    );
+    await hooks.frame();
+    expect(present).toHaveBeenCalledOnce();
+    expect(addShake).not.toHaveBeenCalled();
+    expect(feedback.holds(1 / 60)).toBe(false);
+    const before = hooks.snapshot().tick;
+    hooks.setActions({ moveX: 1 });
+    hooks.step(30);
+    expect(hooks.snapshot().tick - before).toBe(30);
+    return hooks.snapshot();
+  };
+  expect(await replay(true)).toEqual(await replay(false));
 });

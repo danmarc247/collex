@@ -24,6 +24,8 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { type GradeParams, NEUTRAL_GRADE } from './grade';
+import { createGradeNode } from './gradeNode';
 import type { Quality } from './quality';
 
 /**
@@ -46,7 +48,7 @@ export const LOOK = {
   flares: { threshold: 0.97, samples: 3, spacing: 0.24, strength: 0.05 },
   grain: 0.16,
   /** Darkening toward the screen corners, 0..1. */
-  vignette: 0.28,
+  vignette: NEUTRAL_GRADE.vignette,
   /** Zero resting chromatic blur — only triggers on heavy hits/friction. */
   rgbShiftBase: 0,
 } as const;
@@ -61,6 +63,8 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
 
 /** Live controls of the post stack. Written by the game from feedback, never by materials. */
 export interface PostControls {
+  gradeTarget?: GradeParams;
+  gradeBlend?: number;
   /** Extra colour-channel split, 0..1 (hits, Friction, interface decay). */
   shift: number;
   /** Additive screen flash 0..1 and its colour. */
@@ -94,8 +98,9 @@ export interface Pipeline {
   readonly samples: number;
 }
 
-export type PostQuality = Pick<Quality, 'bloom'> &
-  Partial<Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa' | 'msaaSamples'>>;
+export type PostQuality = Pick<Quality, 'bloom'> & { grade?: boolean } & Partial<
+    Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa' | 'msaaSamples'>
+  >;
 
 type V4 = Node<'vec4'>;
 const v4 = (n: unknown) => n as V4;
@@ -124,6 +129,8 @@ export function createPipeline(
   const uCollapseSnap = uniform(0);
   const uCollapseTime = uniform(0);
 
+  const grade = quality.grade === false ? null : createGradeNode(quality.bloom);
+  let current = NEUTRAL_GRADE;
   let out: V4 = v4(color);
 
   if (quality.ao) {
@@ -139,7 +146,7 @@ export function createPipeline(
 
   if (quality.bloom) {
     const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
-    let lit = out.add(glow);
+    let lit = out.add(grade ? vec4(grade.tint(v4(glow).rgb), v4(glow).a) : glow);
     steps.push('bloom');
     if (quality.flares) {
       const ghosts = lensflare(
@@ -161,6 +168,11 @@ export function createPipeline(
     steps.push('dof');
   }
 
+  if (grade) {
+    out = v4(vec4(grade.apply(out.rgb), out.a));
+    steps.push('grade');
+  }
+
   // Two output graphs share the scene/AO/bloom/DoF prefix:
   // - `restOutput` skips `rgbShift` (and its RTT pass + 3 texture samples) as well as warp,
   //   collapse and snap math when all effect uniforms are 0 (identical pixels at rest).
@@ -172,7 +184,8 @@ export function createPipeline(
 
   const centered = screenUV.sub(0.5);
   const d = centered.length();
-  const vig = float(1).sub(smoothstep(0.38, 0.88, d).mul(LOOK.vignette));
+  const edge = grade ? uniform(0.88) : null;
+  const vig = float(1).sub(smoothstep(0.38, edge ?? 0.88, d).mul(grade?.vignette ?? LOOK.vignette));
 
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
   const restFaded = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
@@ -283,6 +296,8 @@ export function createPipeline(
   };
 
   const controls: PostControls = {
+    gradeTarget: NEUTRAL_GRADE,
+    gradeBlend: 1,
     shift: 0,
     flash: 0,
     flashColor: new THREE.Color(0xffffff),
@@ -313,6 +328,12 @@ export function createPipeline(
       }
     },
     render: () => {
+      const target = controls.gradeTarget ?? NEUTRAL_GRADE;
+      if (grade && target !== current) {
+        grade.update(target);
+        if (edge) edge.value = target === NEUTRAL_GRADE ? 0.88 : 0.69;
+        current = target;
+      }
       uShift.value =
         LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;
       uFlash.value = controls.flash;

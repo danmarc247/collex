@@ -170,7 +170,7 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         letterSpacing: '0.14em',
-        duration: 0.24,
+        duration: 0.18,
         ease: 'expo.out',
         clearProps: 'letterSpacing,opacity',
       },
@@ -183,8 +183,8 @@ export function animateDialogReveal(dialogEl: HTMLElement): void {
       {
         opacity: 1,
         y: 0,
-        duration: 0.18,
-        stagger: 0.025,
+        duration: 0.16,
+        stagger: { amount: 0.03 },
         ease: 'expo.out',
         clearProps: 'transform,opacity',
       },

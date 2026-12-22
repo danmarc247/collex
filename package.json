@@ -76,6 +76,7 @@
   },
   "dependencies": {
     "@fontsource/noto-sans": "5.3.1",
+    "@homie-rocks/scatter": "0.1.0",
     "@yantra-core/sutra": "1.8.0",
     "camera-controls": "3.1.2",
     "d3": "7.9.2",

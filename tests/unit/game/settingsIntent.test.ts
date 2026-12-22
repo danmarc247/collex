@@ -25,3 +25,16 @@ describe('changing settings', () => {
     expect(mergeSettings(DEFAULT_SETTINGS, { muted: true })).toEqual({ ...DEFAULT_SETTINGS, muted: true });
   });
 });
+
+test('keyboard and pad edits take effect independently and reset without stale overrides', () => {
+  const first = mergeSettings(DEFAULT_SETTINGS, { keybinds: { stim: ['KeyV'] } });
+  expect(first.bindings.stim).toEqual(['KeyV']);
+  const next = mergeSettings(first, { padBindings: { ...first.padBindings, interact: [0] } });
+  expect(next.padBindings.attack).toEqual([7]);
+  expect(next.padBindings.interact).toEqual([0]);
+  expect(next.bindings.stim).toEqual(['KeyV']);
+  const reset = mergeSettings(next, { keybinds: undefined });
+  expect(reset.bindings.stim).toEqual(['KeyQ']);
+  expect(reset.padBindings.interact).toEqual([0]);
+  expect(DEFAULT_SETTINGS.padBindings.attack).toEqual([0, 7]);
+});

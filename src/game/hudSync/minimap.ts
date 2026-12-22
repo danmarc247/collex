@@ -4,7 +4,7 @@ import type { SimEvent } from '../../sim/events';
 import type { StationKind } from '../../sim/level';
 import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
 import type { Sim } from '../../sim/sim';
-import { Position, PropEntity, Run } from '../../sim/traits';
+import { Clock, Position, PropEntity, Run } from '../../sim/traits';
 import {
   createThreatMemory,
   type MinimapFeed,
@@ -32,6 +32,8 @@ export function createMinimapFeed() {
   // Seen elites and bosses are remembered per level.
   const threatMemory = createThreatMemory(HUD_SYNC.minimapRange);
   let lastLevel: unknown = null;
+  let lastNav: Sim['nav'] | undefined;
+  let revision: number | undefined;
   let mapRev = 0;
   let map: HudState['map'] | null = null;
   let rooms: MinimapRoom[] = [];
@@ -115,6 +117,12 @@ export function createMinimapFeed() {
       const changed = readEvents(events);
       const { level } = sim;
       const levelChanged = level !== lastLevel;
+      feed.tick = sim.world.get(Clock)?.tick ?? 0;
+      if (lastNav !== sim.nav || revision !== sim.nav.walkRevision) {
+        lastNav = sim.nav;
+        revision = sim.nav.walkRevision;
+        feed.grid = { w: sim.nav.w, h: sim.nav.h, walk: sim.nav.walk.slice() };
+      }
       if (levelChanged) {
         lastLevel = level;
         mapRev++;

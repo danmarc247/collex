@@ -60,6 +60,7 @@ export { restockContext } from './restockContext';
 
 /** The value type of the VendorStock trait. */
 export interface StockShape {
+  buyback?: StockEntry[];
   merchant: StockEntry[];
   gaffer: StockEntry[];
   supervisor: StockEntry[];
@@ -267,6 +268,18 @@ function buy(cmd: Extract<Command, { type: 'buy' }>, ctx: EconomyCtx): boolean {
   return true;
 }
 
+function buyback(itemId: number, ctx: EconomyCtx): boolean {
+  const { stock, inv } = ctx;
+  const entry = stock.buyback?.find((e) => e.item.id === itemId);
+  if (ctx.near !== 'merchant' || !entry || inv.currencies.scrip < entry.price || bagFull(inv))
+    return deny(ctx, 'merchant');
+  inv.currencies.scrip -= entry.price;
+  stock.buyback = stock.buyback?.filter((e) => e !== entry) ?? [];
+  addItem(inv, entry.item);
+  emit(ctx, 'merchant', 'buy', entry.item);
+  return true;
+}
+
 function sell(itemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'merchant') return deny(ctx, 'merchant');
   const item = ctx.inv.items.find((it) => it.id === itemId);
@@ -278,6 +291,8 @@ function sell(itemId: number, ctx: EconomyCtx): boolean {
   }
   removeItem(ctx.inv, itemId);
   ctx.inv.currencies.scrip += item.value;
+  const sale: StockEntry = { item, price: item.value, currency: 'scrip' };
+  ctx.stock.buyback = [sale, ...(ctx.stock.buyback ?? [])].slice(0, 10);
   emit(ctx, 'merchant', 'sell', item);
   return true;
 }
@@ -398,6 +413,20 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
       return unequip(ctx.inv, cmd.slot);
     case 'buy':
       return buy(cmd, ctx);
+    case 'buyback':
+      return buyback(cmd.itemId, ctx);
+    case 'mark_junk':
+    case 'clear_junk': {
+      let changed = false;
+      for (const item of ctx.inv.items) {
+        if (cmd.type === 'mark_junk' && item.tier > cmd.through) continue;
+        const mark = cmd.type === 'mark_junk' && !item.locked;
+        if (Boolean(item.junk) === mark) continue;
+        item.junk = mark;
+        changed = true;
+      }
+      return changed;
+    }
     case 'sell':
       return sell(cmd.itemId, ctx);
     case 'gamble':

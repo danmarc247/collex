@@ -603,3 +603,22 @@ describe('createStashPanel', () => {
     expect(shiftTab.defaultPrevented).toBe(true);
   });
 });
+
+test('recovery shelf requests the current item by id and hides after collection', () => {
+  const { body } = installDom();
+  const onRecover = vi.fn();
+  const panel = createStashPanel({ onRecover }, body as unknown as HTMLElement);
+  const root = asStub(panel.el);
+  const vm = makeBaseViewModel();
+  panel.update({ ...vm, recovery: [makeStashItem(321, { tier: 4 })] });
+  const shelf = asStub(root.querySelector('[data-testid="recovery-shelf"]'));
+  expect(shelf.hidden).toBe(false);
+  const slot = asStub(root.querySelector('[data-testid="recovery-slot-0"]'));
+  slot.click();
+  expect(onRecover).toHaveBeenCalledWith(321);
+  panel.update(vm);
+  expect(shelf.hidden).toBe(true);
+  slot.click();
+  expect(onRecover).toHaveBeenCalledTimes(1);
+  panel.dispose();
+});

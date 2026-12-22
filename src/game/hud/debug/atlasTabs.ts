@@ -2,8 +2,11 @@
  * Debug tabs moved out of debugAtlas.ts unchanged: 16 TILESETS, 5 OUTPOSTS, ENEMY ECOLOGY and
  * TEXTURES & SHADERS. Static catalogues built from game data; no per-frame work.
  */
+
 import { SURFACES } from '../../../engine/assets/manifest';
+import { applyGradeCpu } from '../../../engine/grade';
 import { TILESET_ECOLOGIES } from '../../../sim/enemies/ecology';
+import { GRADES } from '../../view/level/grades';
 import { SECTORS, TILESETS, type TilesetId, type TilesetSpec } from '../../view/level/tilesets';
 import { h } from '../dom';
 import type { DebugTabMount } from './types';
@@ -21,6 +24,18 @@ function swatchRow(ts: TilesetSpec): HTMLElement {
       return s;
     }),
   );
+}
+
+function gradeSwatches(ts: TilesetSpec) {
+  const grade = GRADES[ts.id];
+  const group = h('span', { class: 'dbg-swatches', title: 'Grade on linear grey at 0.02, 0.18 and 0.9' });
+  for (const level of [0.02, 0.18, 0.9]) {
+    const patch = h('span', { class: 'dbg-swatch' });
+    const rgb = applyGradeCpu([level, level, level], grade);
+    patch.style.backgroundColor = `color(srgb-linear ${rgb.join(' ')})`;
+    group.append(patch);
+  }
+  return group;
 }
 
 function jumpTo(scene: string, tileset: TilesetId): void {
@@ -48,6 +63,7 @@ function renderTilesetsTab(): HTMLElement {
           { class: 'dbg-card-head' },
           h('strong', { text: `${ts.label} (${id})` }),
           swatchRow(ts),
+          gradeSwatches(ts),
           h('span', { class: 'dbg-badge live', text: 'SHADERS LIVE' }),
           h('span', { class: 'dbg-badge wip', text: 'PROPS: COMING SOON' }),
           btn,
@@ -79,6 +95,7 @@ function renderHubsTab(): HTMLElement {
           { class: 'dbg-card-head' },
           h('strong', { text: `${ts.label} (${group.hub})` }),
           swatchRow(ts),
+          gradeSwatches(ts),
           h('span', { class: 'dbg-badge live', text: 'LIVE' }),
           btn,
         ),

@@ -1,8 +1,8 @@
 # Tasks: Combat Feel, Hitstop, and Telegraphs
 
-## 1. Simulation Hitstop and Input Buffering (`src/sim/`)
-- [ ] 1.1 Add hitstop window definition and `hitstopRemainingSteps` trait in `src/sim/traits.ts`.
-- [ ] 1.2 Implement hitstop freeze logic and combat impact triggers in `src/sim/systems/combat.ts`.
+## 1. Event hit-stop and input buffering
+- [x] 1.1 Use the shared event table for critical and elite hit-stop.
+- [x] 1.2 Hold the real-time accumulator in the game loop.
 - [ ] 1.3 Implement input buffering queue and dodge-cancel frame windows in player input handling.
 - [ ] 1.4 Expose combat feel telemetry in `src/sim/summary.ts` (`snapshot().combat`).
 

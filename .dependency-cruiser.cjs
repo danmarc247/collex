@@ -1,6 +1,15 @@
+// Dialog factories and the local map communicate through HUD callbacks.
+const screenModule = '^src/game/hud/(menus/(title|pause|dead)|settings|inventory/panel|stations/index|worldMap|debugAtlas|minimap/overlay|conversation|skillLoadoutPanel|stashPanel/panel|hubBountyPanel/panel|telemetryWallPanel/panel|stations/calibrationBench/panel)\\.ts$';
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
 	forbidden: [
+		{
+			name: 'hud-screens-no-cross-imports',
+			severity: 'error',
+			from: { path: screenModule },
+			to: { path: screenModule },
+		},
 		{
 			name: 'no-circular',
 			severity: 'error',

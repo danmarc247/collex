@@ -26,6 +26,8 @@ export interface GameLoop {
 
 export function createLoop(deps: {
   sim: Sim;
+  collapsing?(): boolean;
+  menuInput?(now: number): void;
   flow: Flow;
   input: InputState;
   hud: Pick<Hud, 'capturesInput' | 'toggleInventory'>;
@@ -51,6 +53,10 @@ export function createLoop(deps: {
   let lastTime = performance.now();
 
   const readDevices = (dt: number): void => {
+    if (deps.collapsing?.()) {
+      playerInput.release();
+      return;
+    }
     if (autoplay.enabled) {
       if (input.pressed('inventory')) hud.toggleInventory();
     } else if (terminal.captured) {
@@ -66,6 +72,10 @@ export function createLoop(deps: {
   };
 
   const runStep = (): void => {
+    if (deps.collapsing?.()) {
+      steps.run(noActions());
+      return;
+    }
     if (!autoplay.enabled) {
       playerInput.takeLatched();
       steps.run(playerInput.actions);
@@ -107,6 +117,7 @@ export function createLoop(deps: {
     fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
 
+    if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
     const playing = flow.state === 'playing' && !levels.rebuilding;
     if (playing) {
       readDevices(dt);

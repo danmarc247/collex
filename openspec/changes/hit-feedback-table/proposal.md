@@ -1,8 +1,8 @@
 ## Why
 
-Bead Collex-xrj, item 1: `src/game/feedback.ts` holds a table of hit-stop, shake and flash per event, tests check it, but nothing in the game calls `feedbackFor`. `src/game/game.ts` applies its own `GAME` constants instead, so the table's rows for elite deaths, boss deaths, static detonations, player death, dodge, shots, prop breaks and the exit opening have no effect, and the rows that overlap use other numbers (hit-stop in seconds, shake 0.18 against 0.22 on a crit, 0.28 against 0.45 on a hurt). The baseline spec `as-built-baseline/feedback-effects` records this split ("Summary table not used by the loop") as a known fault, not as a goal. Three pieces of documentation also disagree about reduced motion: the table's header says hit-stop stays, the code removes shake and flash, and the baseline says shake and hit-stop go and flash stays.
+Collex-xrj identified conflicting tuning in the loop and the event table. The owner approved the shared table and the five-cue preview on 2026-12-22.
 
-Serves pillar 1 (kinetic soup: fast, weighty combat) and the feel rules of `GAME.md`: every action answers on at least two channels. Changing feel needs the owner's sign-off (AGENTS.md rule 13), so this change specs one source of truth and lists both sets of numbers for the owner to choose.
+Combat feedback should be consistent across hits, deaths, and explosions.
 
 ## What Changes
 
@@ -19,11 +19,11 @@ Serves pillar 1 (kinetic soup: fast, weighty combat) and the feel rules of `GAME
 
 ### Modified Capabilities
 
-None in `openspec/specs/`. When archived, the requirement "Summary table not used by the loop" of `as-built-baseline/feedback-effects` and the per-event numbers of its "Camera shake per event", "Hit-stop" and "Flash and pulse" requirements are superseded by this change.
+The current `feedback-effects` spec uses the shared event table, including reduced motion and the display safety limit.
 
 ## Impact
 
 - Code: `src/game/feedback.ts` (steps, pulse, `applyFeedback`), `src/game/game.ts` (`feedback()` and the hit-stop line of the loop), `src/game/storage.ts` and `src/game/hud/state.ts` (two settings), the settings panel in `src/game/hud/`.
 - Tests: `tests/unit/feedback/feedbackTable.test.ts` (new), `tests/unit/sim/combat.test.ts` (rows change), `tests/browser/actors.browser.test.ts` (reduced-motion test).
 - No simulation change: hit-stop freezes the real-time accumulator, never a step. No new package, no asset.
-- Feel change: owner sign-off required (see `tasks.md` group 4).
+- The owner approved the preview on 2026-12-22.

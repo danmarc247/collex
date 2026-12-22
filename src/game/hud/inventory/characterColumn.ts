@@ -57,6 +57,7 @@ export function createCharacterColumn(ui: Ui) {
     'div',
     {
       class: 'ucs-xp-track',
+      'aria-label': 'Experience points',
       'data-testid': 'ucs-xp-bar',
       role: 'progressbar',
       'aria-valuemin': '0',

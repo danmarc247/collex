@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../engine/bus';
-import { createInput, mergeBindings } from '../engine/input';
+import { createInput } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
@@ -24,9 +24,11 @@ import { createDebugIntent } from './game/intents/debug';
 import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
 import { createStoryIntent } from './game/intents/story';
+import { gradePreview } from './game/levelGrade';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
 import { watchPage } from './game/pageEvents';
+import { paintDuration } from './game/paintDecay';
 import { createPlayerInput } from './game/playerInput';
 import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
@@ -48,6 +50,7 @@ import type { HudIntents } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
+import { createLootPresentation } from './lootPresentation';
 import { createPlaceDownloads } from './placeDownloads';
 import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -71,11 +74,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- simulation ---------- */
   const { sim, session, save, useSaves } = createStartState(opts);
   /* ---------- rendering ---------- */
+  const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   installBvh();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
-  const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, quality);
+  const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, {
+    ...quality,
+    grade: gradePreview(testMode, globalThis.location?.search ?? ''),
+  });
   const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
   const onVfxPreview = (ev: Event) => {
     const detail = (ev as CustomEvent<{ id?: string; category?: string }>).detail;
@@ -89,6 +96,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
+    loot,
     renderer,
     scene,
     camera: rig.camera,
@@ -102,15 +110,18 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ? null
     : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   /* ---------- flow, HUD, input ---------- */
-  const flow = createFlow(testMode);
+  const flow = createFlow(testMode && !opts.testTitle);
   const store = createHudStore();
+  const notice = opts.recovery ? (await import('./hud/saveNotice')).createSaveNotice(opts.recovery) : null;
   const saving = createSaving({
+    canBegin: notice?.canBegin,
     sim,
     session,
     flow,
     modules,
     useSaves,
     testMode,
+    saveWarning: (saveWarning) => store.setState({ saveWarning }),
     seenBeatIds: () => hubAccess.seenBeatIds,
   });
   const { persist } = saving;
@@ -145,7 +156,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
+    captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
+      onPaintDecay(mode) {
+        sim.nextPaintDecaySteps = paintDuration(mode);
+      },
       settings,
       testMode,
       ctx,
@@ -176,10 +191,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     overlayOpen: () => hud.capturesInput(),
   });
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
-  const input = createInput(canvas, mergeBindings(settings.current.keybinds), {
-    capture: () => terminal.captured,
+  const input = createInput(canvas, settings.current.bindings, {
+    padBindings: settings.current.padBindings,
+    capture: isUiCaptured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
+    loot,
     getHubCrew: () => ctx.hubCrew,
     pointer: input.pointer,
     alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
@@ -220,7 +237,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     openNearStation: () => hubAccess.openNearStation(),
   });
-  const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.current.reducedMotion });
+  const feedback = createScreenFeedback({
+    world: sim.world,
+    rig,
+    testMode,
+    scales: () => settings.current,
+    reducedMotion: () => settings.current.reducedMotion,
+  });
   const screenFlash = feedback.flash;
   let disposed = false;
   const autoplay = createAutoplay({
@@ -282,6 +305,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const steps = createSimSteps({
     sim,
+    openStation: () => store.getState().openStation,
     queue,
     terminal,
     hubAccess,
@@ -291,6 +315,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const present = createPresent({
+    loot,
     hudRoot: opts.hudRoot,
     sim,
     renderer,
@@ -317,7 +342,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
     }),
-    story: createStoryFrame({ sim, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+    story: createStoryFrame({ sim, testMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
       sim,
       canvas,
@@ -340,6 +365,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const loop = createLoop({
+    menuInput(now) {
+      const action = input.pollMenu(now);
+      if (action) hud.menuAction(action);
+    },
+    collapsing: () => collapse.phase !== 'idle',
     sim,
     flow,
     input,
@@ -362,13 +392,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   /* ---------- start ---------- */
-  const request = testMode ? null : takeStartRequest();
+  const autoStart = testMode ? null : takeStartRequest();
+  const request = notice ? null : autoStart;
   // The title screen needs no level; one is built when the player leaves the title, or right below.
   if (testMode || flow.state !== 'title') await levels.build();
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
     loop.start();
+    notice?.show();
     if (request) intents.flow('start');
   }
 
@@ -436,6 +468,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       terminal.dispose();
       levels.dispose();
       input.dispose();
+      notice?.dispose();
       hud.dispose();
       canvas.classList.remove('talk-cursor');
       cursor.dispose();

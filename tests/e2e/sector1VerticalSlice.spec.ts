@@ -141,11 +141,15 @@ test('opens and closes overlays (I inventory, Escape dismissal) with clean state
 
   await page.getByTestId('pause-settings').click();
   await expect(settings).toBeVisible();
-  await expect(pause).toBeHidden();
+  await expect(pause).toBeVisible();
+  await expect(pause).toHaveJSProperty('inert', true);
+  await expect(pause).toHaveCSS('filter', 'brightness(0.4)');
+  await expect(settings.locator(':focus')).toHaveCount(1);
 
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
   await expect(pause).toBeVisible();
+  await expect(pause).toHaveJSProperty('inert', false);
 
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.__game?.frame());

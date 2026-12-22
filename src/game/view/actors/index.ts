@@ -257,6 +257,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       },
     },
   );
+  fx.drops.loot = ctx.loot;
   group.add(fx.group);
   const drones = new Drones(96);
   group.add(drones.mesh);
@@ -1342,7 +1343,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (act2PhaseBatch.instanceColor) act2PhaseBatch.instanceColor.needsUpdate = true;
     }
   }
-
   function itemName(ent: number): string {
     const dr = storeOf(sim.world, Drop);
     const it = dr.item[eid(ent)] as { name?: string } | null | undefined;

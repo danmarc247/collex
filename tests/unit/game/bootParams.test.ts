@@ -11,6 +11,7 @@ const DEFAULTS = {
   zone: null,
   quality: null,
   collapsePreview: false,
+  testTitle: false,
   worldUiNarrative: false,
 };
 
@@ -82,4 +83,17 @@ describe('start settings from the page address', () => {
     });
     expect(readBootParams('?collapse=true&worldUiNarrative=yes&test=true&forceWebGL=on')).toEqual(DEFAULTS);
   });
+});
+it('allows a title screen fixture only in test mode', () => {
+  expect(readBootParams('?title=1').testTitle).toBe(false);
+  expect(readBootParams('?test=1&title=1').testTitle).toBe(true);
+});
+
+it('resolves sector gallery links without redirecting regular play', () => {
+  expect(readBootParams('?test=1&scene=sector&tileset=corroded_noir')).toMatchObject({
+    scene: 'tenement',
+    zone: 'corroded_noir',
+  });
+  expect(readBootParams('?test=1&scene=sector&tileset=amber_dew').scene).toBe('foundry');
+  expect(readBootParams('?scene=sector').scene).toBeNull();
 });

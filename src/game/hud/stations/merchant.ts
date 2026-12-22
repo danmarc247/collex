@@ -163,5 +163,23 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
     section(STR.merchant.stock, stimRow, stockList(c, 'merchant', s.stock.merchant)),
     section(STR.merchant.sellBag, bag),
   );
+  if (s.stock.buyback?.length) {
+    const sales = h('ul', { class: 'rows' });
+    for (const entry of s.stock.buyback) {
+      const id = entry.item.id;
+      const button = ui.button(
+        `BUY BACK ${entry.price}`,
+        () => intents.command({ type: 'buyback', itemId: id }),
+        {
+          key: `buyback:${id}`,
+          testid: `buyback-${id}`,
+          cls: 'btn-small',
+          disabled: !canAfford(s, entry),
+        },
+      );
+      sales.append(itemRow(entry.item, [button]));
+    }
+    sections.push(section('BUYBACK · SCRIP', sales));
+  }
   return sections;
 }

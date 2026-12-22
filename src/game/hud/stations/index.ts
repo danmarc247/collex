@@ -111,6 +111,7 @@ export function createStationPanel(
       s.currencies.tape,
       s.currencies.redactions,
       stock(s.stock.merchant),
+      stock(s.stock.buyback ?? []),
       stock(s.stock.gaffer),
       stock(s.stock.supervisor),
       s.stock.gamblePrice,

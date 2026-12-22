@@ -42,7 +42,7 @@ The Center Column SHALL render all 6 paperdoll equipment slots (`weapon`, `head`
 - **THEN** the augmentation moves between `inv.items` and `frame.sockets` within one simulation step, recalculates `sheet` stats deterministically, and preserves bag capacity bounds
 
 ### Requirement: Right Column — Expandable Bag with Filter, Sort, Side-by-Side Comparison, Junk & Currency Footer
-The Right Column SHALL render a grid/list-toggleable 40-cell bag with Filter (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`) and Sort (`RARITY`, `POWER`, `SLOT`) controls, a Side-by-Side Comparison Tooltip with green/red stat deltas, click/double-click equip, mark-as-junk with quick-salvage, and a persistent currency footer.
+The Right Column SHALL render a grid/list-toggleable 40-cell bag with Filter (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`) and Sort (`RARITY`, `POWER`, `SLOT`) controls, a Side-by-Side Comparison Tooltip with green/red stat deltas, single-click selection and double-click, Enter or Equip to equip, mark-as-junk with quick-salvage, and a persistent currency footer. Clicking or focusing a bag item SHALL keep its details visible while the pointer crosses other items. A single click SHALL NOT equip.
 
 #### Scenario: Filter pills narrow bag view without mutating ECS inventory
 - **WHEN** the player selects each bag filter (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`)
@@ -53,11 +53,11 @@ The Right Column SHALL render a grid/list-toggleable 40-cell bag with Filter (`A
 - **THEN** displayed bag items reorder deterministically with ascending `item.id` tie-breaking without mutating ECS inventory order
 
 #### Scenario: Hovering or focusing a bag item renders a Side-by-Side Comparison Tooltip with green and red deltas
-- **WHEN** the player hovers or keyboard-focuses an equippable bag item while another item is equipped in the same slot
+- **WHEN** the player hovers before selecting anything or keyboard-focuses an equippable bag item while another item is equipped in the same slot
 - **THEN** the Side-by-Side Comparison Tooltip displays both items and lists exact positive (green, `▲`) and negative (red, `▼`) stat deltas
 
-#### Scenario: Click or double-click equips a bag item and updates paperdoll and stats in one step
-- **WHEN** the player clicks or double-clicks an equippable bag item and `step(1)` runs
+#### Scenario: Double-click, Enter or Equip equips a bag item and updates paperdoll and stats in one step
+- **WHEN** the player double-clicks an equippable bag item, presses Enter on it or chooses Equip and `step(1)` runs
 - **THEN** the `equip` command swaps the bag item into its paperdoll slot, returns any previous occupant to the bag, and updates displayed stats within one simulation step
 
 #### Scenario: Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Tape and Bolts

@@ -905,7 +905,7 @@ describe('Save data', () => {
 
   test('Blocked storage: with storage unavailable the game plays without saves and shows no error', async () => {
     await expect(loadRawSave()).resolves.toBeUndefined();
-    await expect(storeSave({ v: 2 })).resolves.toBeUndefined();
+    await expect(storeSave({ v: 2 })).resolves.toBe(false);
     expect(runState(makeSim({ scene: 'hub' })).scene).toBe('hub');
   });
 });

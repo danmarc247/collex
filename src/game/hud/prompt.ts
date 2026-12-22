@@ -19,7 +19,10 @@ export function createPrompt(): PromptPart {
       const manual = s.settings?.autoPickupScrip === false && s.nearbyScrip;
       const message = s.prompt?.text ?? (manual ? `F  Collect ${manual} Scrip` : '');
       setHidden(el, !message);
-      const binding = s.settings?.keybinds?.interact?.[0] ?? DEFAULT_BINDINGS.interact[0];
+      const binding =
+        s.settings?.bindings?.interact?.[0] ??
+        s.settings?.keybinds?.interact?.[0] ??
+        DEFAULT_BINDINGS.interact[0];
       setText(
         text,
         message.startsWith('F  ') ? formatBindingCode(binding ?? 'KeyF') + message.slice(1) : message,

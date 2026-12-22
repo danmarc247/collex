@@ -1,4 +1,5 @@
 /** Writes a character file: owned things, the counters of the run and the progress in every Sector. */
+
 import type { TraitRecord } from 'koota';
 import type {
   Outpost2HubStateContract,
@@ -11,6 +12,7 @@ import type { SaveData, Sim } from '../sim';
 import { getActiveChassisProfile } from '../systems/chassisProfiles';
 import type { PrologueState } from '../systems/prologueOnboarding';
 import { xpForLevel } from '../systems/rating';
+import { inventoryWithRecovery } from '../systems/recovery';
 import type { SectorProgressState } from '../systems/sectorProgress';
 import { serializeSkillLoadout } from '../systems/skills';
 import { zoneFieldsToSave } from '../systems/zoneSave';
@@ -130,7 +132,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const base: ExtendedSaveData = {
     v: SAVE_VERSION,
     seed: clock.seed,
-    inventory: structuredClone(inv),
+    inventory: structuredClone(inventoryWithRecovery(sim, inv)),
     run: runToSave(run),
     chassisProfile: getActiveChassisProfile(sim),
     skillLoadout: serializeSkillLoadout(sim),

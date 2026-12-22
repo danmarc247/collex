@@ -13,6 +13,7 @@ import type { StatsOverlay } from '../hud/statsOverlay';
 import type { GroundCursor } from '../view/cursor';
 import type { QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';
+import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
 import type { PlayerInput } from './playerInput';
 import type { ScreenFeedback } from './screenFeedback';
@@ -26,6 +27,7 @@ import type { ZoneTension } from './zoneTension';
 export type Present = (alpha: number, dt: number) => void;
 
 export function createPresent(deps: {
+  loot?: { begin(events: readonly SimEvent[]): readonly SimEvent[] };
   sim: Sim;
   renderer: THREE.WebGPURenderer;
   pipeline: Pipeline;
@@ -36,8 +38,8 @@ export function createPresent(deps: {
   steps: Pick<SimSteps, 'takeEvents'>;
   hero: HeroPosition;
   feedback: ScreenFeedback;
+  hud: Pick<Hud, 'capturesInput' | 'worldMapOpen'>;
   hudRoot: HTMLElement;
-  hud: Pick<Hud, 'capturesInput'>;
   terminal: WorldTerminal;
   playerInput: Pick<PlayerInput, 'aim' | 'cursor' | 'actions'>;
   levels: LevelViews;
@@ -55,6 +57,7 @@ export function createPresent(deps: {
   const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, playerInput, levels } = deps;
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
+  const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
   const focusPoint = new THREE.Vector3();
   const showArrivalHud = createArrivalHud(deps.hudRoot);
 
@@ -113,6 +116,7 @@ export function createPresent(deps: {
     const at = hero.at(alpha);
     const time = Math.max(0, (tick - 1 + alpha) / 60);
     const events = deps.steps.takeEvents();
+    const audible = deps.loot?.begin(events) ?? events;
     deps.feedback.handle(events);
 
     const playing = flow.state === 'playing';
@@ -124,8 +128,9 @@ export function createPresent(deps: {
     tension.update(at, dt);
     const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
     const decay = deps.decay(friction);
+    grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
     updateScreen(at, friction, dt);
-    if (flow.state !== 'title') deps.sound(events, at, tick, dt);
+    if (flow.state !== 'title') deps.sound(audible, at, tick, dt);
     deps.story(events, at, dt);
     deps.showHud(events, at, decay, dt);
     const bypass =

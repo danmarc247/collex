@@ -1,6 +1,19 @@
 import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level';
-import type { NavGrid } from './sim';
+/** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
+export interface NavGrid {
+  /** Changes when a solid prop opens a cell in this grid. */
+  walkRevision?: number;
+  w: number;
+  h: number;
+  /** 1 where a body can stand (floor without a solid prop). */
+  walk: Uint8Array;
+  /** Steps-to-player distance per cell, 0xffff when unreachable or out of range. */
+  dist: Uint16Array;
+  /** Cell index the field was last built for, -1 when never. */
+  target: number;
+}
+
 import { NAV } from './tuning';
 
 export const UNREACHABLE = 0xffff;
@@ -103,6 +116,7 @@ export function updateFlow(nav: NavGrid, px: number, pz: number): void {
 
 /** Forces the next updateFlow to rebuild (after walkability changed). */
 export function invalidateFlow(nav: NavGrid): void {
+  nav.walkRevision = (nav.walkRevision ?? 0) + 1;
   nav.target = -1;
 }
 

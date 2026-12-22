@@ -37,7 +37,7 @@ Table A (core grade), values as written:
 | synaptic_cortex | 0.004 0.002 0.000 | 1.04 1.00 0.94 | 1.06 | 0.85 |
 | schematic_vellum | 0.020 0.020 0.016 | 1.00 1.00 0.98 | 0.96 | 0.70 |
 | amber_dew | 0.010 0.004 0.000 | 1.08 1.00 0.82 | 1.00 | 1.05 |
-| cyanotype_vault | 0.000 0.004 0.014 | 0.88 0.98 1.12 | 1.00 | 0.95 |
+| cyanotype_vault | 0.000 0.004 0.013 | 0.88 0.98 1.12 | 1.00 | 0.95 |
 | triptych_monolith | 0.000 0.000 0.000 | 1.00 1.00 1.00 | 1.12 | 0.30 |
 | polarized_prism | 0.008 0.000 0.003 | 1.04 0.96 1.00 | 1.04 | 1.10 |
 | frost_monolith | 0.022 0.026 0.032 | 0.98 1.00 1.04 | 0.96 | 0.80 |
@@ -133,7 +133,7 @@ The post stack SHALL apply the grade as one step named `grade` in `Pipeline.step
 
 #### Scenario: Level change does not recompile
 - **WHEN** the level changes from corroded_noir to white_void
-- **THEN** no node graph is rebuilt and `renderer.info.programs.length` is unchanged
+- **THEN** no node graph is rebuilt and `renderer.info.memory.programs` is unchanged
 
 #### Scenario: Both renderers
 - **WHEN** the test hooks boot with `?test=1&tileset=corroded_noir&forceWebGL=1` and again on the WebGPU path

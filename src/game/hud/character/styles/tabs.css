@@ -41,7 +41,7 @@
   color: var(--ink);
   border-color: var(--cs-line-2);
   background: #000;
-  box-shadow: inset 0 1px 0 var(--cs-crimson);
+  border-top-color: var(--cs-crimson);
 }
 .hud .inv-tab:focus-visible {
   outline: 1px solid var(--cs-cyan);

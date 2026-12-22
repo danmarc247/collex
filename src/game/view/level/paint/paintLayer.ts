@@ -9,6 +9,7 @@ import { texture, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Vec2Node } from '../../../../engine/fx/tsl';
 import { Paint } from '../../../../sim/events';
+import { HEX_R, hexToWorld } from '../../../../sim/hex';
 import { PAINT } from '../tuning';
 import { drawFoam, drawSplat, type SplatShape } from './brushes';
 
@@ -54,6 +55,31 @@ export class PaintLayer {
     drawSplat(this.g, this.ppm, shape, hex);
     this.dirty = true;
     this.marks++;
+  }
+
+  /** Concentric hexes soften the outer three pixels without a canvas-wide filter. */
+  erase(col: number, row: number): void {
+    const p = hexToWorld(col, row);
+    const g = this.g;
+    const radius = HEX_R * 1.1 * this.ppm;
+    const feather = Math.min(3, radius * 0.8);
+    g.save();
+    g.translate(p.x * this.ppm, p.z * this.ppm);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000';
+    for (let i = 0; i < 4; i++) {
+      const r = radius - (feather * i) / 3;
+      g.globalAlpha = 1 / (4 - i);
+      g.beginPath();
+      for (let j = 0; j < 6; j++) {
+        const a = ((j + 0.5) * Math.PI) / 3;
+        g.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+    this.dirty = true;
   }
 
   foam(x: number, z: number): void {

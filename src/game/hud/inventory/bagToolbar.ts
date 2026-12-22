@@ -1,5 +1,6 @@
 /** Filter, sort and view buttons of the bag, and salvaging all junk. */
 
+import type { Tier } from '../../../sim/items/types';
 import { BAG_FILTERS, type BagFilter, type BagSort, cycleBagSort } from '../character/bagLogic';
 import { h, setAttr, setText, toggleClass } from '../dom';
 import type { HudIntents, HudState } from '../state';
@@ -87,10 +88,30 @@ export function createBagToolbar(
     },
   );
 
+  const threshold = h(
+    'select',
+    {
+      'aria-label': 'Highest tier to mark as junk',
+      'data-testid': 'junk-tier',
+      class: 'btn-small inv-sort-btn',
+    },
+    ...[1, 2, 3, 4, 5, 6].map((t) => h('option', { value: String(t), text: `TIER ${t}` })),
+  );
+  const mark = ui.button(
+    'JUNK THROUGH',
+    () => intents.command({ type: 'mark_junk', through: Number(threshold.value) as Tier }),
+    { key: 'bag:mark', testid: 'mark-junk', cls: 'btn-small inv-sort-btn' },
+  );
+  const clear = ui.button('CLEAR MARKS', () => intents.command({ type: 'clear_junk' }), {
+    key: 'bag:clear',
+    testid: 'clear-junk',
+    cls: 'btn-small inv-sort-btn',
+  });
   const bagControls = h(
     'div',
     { class: 'ucs-bag-toolbar', role: 'toolbar', 'aria-label': 'Cargo controls' },
     filterRow,
+    h('div', { class: 'ucs-bag-actions' }, mark, threshold, clear),
     h('div', { class: 'ucs-bag-actions' }, sortBtn, viewToggleBtn, salvageJunkBtn),
   );
 

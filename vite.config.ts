@@ -15,11 +15,11 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-three',
-              // The debug Inspector is imported only on demand and stays out of this boot chunk.
+              // Keep level-only textures, asset loaders and the debug Inspector in their lazy chunks.
               test: (id: string) =>
-                /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|tsl-textures|camera-controls)[\\/]/.test(
+                /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|camera-controls)[\\/]/.test(
                   id,
-                ) && !/[\\/]examples[\\/]jsm[\\/]inspector[\\/]/.test(id),
+                ) && !/[\\/]examples[\\/]jsm[\\/](?:inspector|loaders|libs)[\\/]/.test(id),
               priority: 40,
             },
             {

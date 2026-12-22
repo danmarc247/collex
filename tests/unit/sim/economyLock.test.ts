@@ -199,13 +199,16 @@ describe('toggle_lock and locked item economy guards', () => {
     expect(state.items.some((x) => x.id === lockedBoots.id)).toBe(true);
   });
 
-  test('step() integration: toggle_lock protects bag items from sell and scrap', () => {
+  test('step() integration: toggle_lock protects bag items from drop, sell and scrap', () => {
     const sim = makeSim({ scene: 'hub', seed: 7 });
     const item = generateItem(sim.rng.loot, inv(sim), { kind: 'boots', level: 3, tier: 3 });
     inv(sim).items.push(item);
 
     step(sim, actions({ commands: [{ type: 'toggle_lock', itemId: item.id }] }));
     expect(must(inv(sim).items.find((x) => x.id === item.id)).locked).toBe(true);
+    step(sim, actions({ commands: [{ type: 'drop', itemId: item.id }] }));
+    expect(inv(sim).items).toContainEqual(expect.objectContaining({ id: item.id, locked: true }));
+    expect(sim.events.some((event) => event.type === 'bark')).toBe(true);
 
     standAt(sim, 'merchant');
     const scripBefore = inv(sim).currencies.scrip;

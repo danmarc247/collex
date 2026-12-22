@@ -346,7 +346,7 @@ test('dispose() restores renderer.info.memory to the baseline', async () => {
   expect(renderer.info.memory.textures).toBe(base.textures);
 });
 
-test('feedbackFor maps events to hit-stop, shake and flash, and reduced motion zeroes shake and flash', () => {
+test('feedbackFor maps events to hit-stop, shake and flash, and reduced motion removes shake and hit-stop and caps flash', () => {
   const ev: SimEvent[] = [
     { type: 'hit', target: 1, x: 0, z: 0, amount: 5, crit: false, player: false, killed: false },
     { type: 'explosion', x: 0, z: 0, radius: 3 },
@@ -356,9 +356,9 @@ test('feedbackFor maps events to hit-stop, shake and flash, and reduced motion z
   expect(f.shake).toBeGreaterThan(0.5);
   expect(f.flash.amount).toBeGreaterThan(0);
   const r = feedbackFor(ev, true);
-  expect(r.hitStop).toBe(3);
+  expect(r.hitStop).toBe(0);
   expect(r.shake).toBe(0);
-  expect(r.flash.amount).toBe(0);
+  expect(r.flash.amount).toBe(0.15);
   expect(feedbackFor([ev[0] as SimEvent], false).hitStop).toBe(0);
   expect(feedbackFor([{ ...(ev[0] as Extract<SimEvent, { type: 'hit' }>), crit: true }], false).hitStop).toBe(
     2,

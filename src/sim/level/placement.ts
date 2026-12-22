@@ -709,19 +709,19 @@ export function placeEnemies(input: PlacementInput): void {
         members.push({ role, species: bySpecies.get(role) as SpeciesSpec, elite: false });
       }
     }
-    // every elite keeps at least 3 escorts close by; too little floor means another attempt.
     // Seed: the cell nearest the room centre with the elites and 3 escorts within ESCORT_RADIUS.
-    const need = members.filter((m) => m.elite).length + 3;
+    const leaders = members.filter((m) => m.elite).length;
+    const need = leaders + (theme === 'foundry' ? BOSS_ESCORTS[0] : ELITE_ROOM_ESCORTS[0]);
     const near = [...cells].sort(
       (u, v) =>
         fastHexDist(u[0], u[1], c.x, c.y) - fastHexDist(v[0], v[1], c.x, c.y) || u[1] - v[1] || u[0] - v[0],
     );
     const sid = ++stampId;
     stampCells(cellStamp, w, cells, sid);
-    let seedCell = near.find(([x, y]) => roomyStamped(cells, x, y, members.length, need - 3, sid));
+    let seedCell = near.find(([x, y]) => roomyStamped(cells, x, y, members.length, leaders, sid));
     if (!seedCell) {
-      // a cramped room: shrink the escort to what fits, never below 3 per elite
-      seedCell = near.find(([x, y]) => roomyStamped(cells, x, y, need, need - 3, sid));
+      // a cramped room: shrink the escort to what fits, never below the room minimum
+      seedCell = near.find(([x, y]) => roomyStamped(cells, x, y, need, leaders, sid));
       if (seedCell)
         members = members.slice(
           0,

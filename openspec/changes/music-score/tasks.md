@@ -1,12 +1,12 @@
 ## 1. Director (tests first)
 
-- [ ] 1.1 Failing unit tests in `tests/unit/audio/musicDirector.test.ts` for the state table, hysteresis (0.5 s in, 3 s out), boss priority and the slot choice per tileset and scene
-- [ ] 1.2 `src/game/musicDirector.ts`: pure `nextMusicState(prev, facts, dt)` and `slotFor(scene, tilesetId)`, reading the slot names of `public/music/manifest.json`; no Web Audio, no three
+- [x] 1.1 Failing unit tests in `tests/unit/audio/musicDirector.test.ts` for the state table, hysteresis (0.5 s in, 3 s out), boss priority and the slot choice per tileset and scene
+- [x] 1.2 `src/game/musicDirector.ts`: pure `nextMusicState(prev, facts, dt)` and `slotFor(scene, tilesetId)`, reading the slot names of `public/music/manifest.json`; no Web Audio, no three
 
 ## 2. Player with stems
 
-- [ ] 2.1 Failing tests in `tests/unit/audio/musicPlayerStems.test.ts` with a fake `AudioContext`: stems start on one `currentTime`, gains follow the state table, duck levels, volume clamp, LRU eviction at 80 MB, missing stem
-- [ ] 2.2 `src/engine/audio/musicPlayer.ts`: `playSlot`, `setState`, `setDuck`, per-stem gains, music bus, memory cap; keep `playFor` and `loadLocalFile` working for the debug view
+- [x] 2.1 Failing tests in `tests/unit/audio/musicPlayerStems.test.ts` with a fake `AudioContext`: stems start on one `currentTime`, gains follow the state table, duck levels, volume clamp, LRU eviction at 80 MB, missing stem
+- [x] 2.2 `src/engine/audio/musicPlayer.ts`: `playSlot`, `setState`, `setDuck`, per-stem gains, music bus, memory cap; keep `playFor` and `loadLocalFile` working for the debug view
 - [ ] 2.3 `src/engine/audio/api.ts` and `src/game/storage.ts`: `music` volume (0 to 1, default 0.7) saved with the settings; slider in the settings panel (`src/game/hud/`)
 
 ## 3. Wiring and loading

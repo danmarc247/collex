@@ -8,11 +8,15 @@ import { createTicker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
+import { noActions } from '../../src/sim/actions';
+import { createSim, destroySim } from '../../src/sim/create';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot } from '../../src/sim/items/types';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../src/sim/sheetNumbers';
+import { step } from '../../src/sim/step';
 import { buildSheet } from '../../src/sim/systems/buildSheet';
 import { CHASSIS_PROFILE_IDS } from '../../src/sim/systems/chassisProfiles';
+import { Inventory } from '../../src/sim/traits';
 import { PLAYER, WEAPONS, XP } from '../../src/sim/tuning';
 
 function makeItem(id: number, over: Partial<Item> = {}): Item {
@@ -113,7 +117,7 @@ describe('Unified Character & Gear screen', () => {
     expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('70.0');
   });
 
-  test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {
+  test('Equipped slot badge displays tier pips and accessible name, empty slot stays distinct', async () => {
     const chest = makeItem(2, {
       kind: 'chest',
       weaponClass: null,
@@ -126,7 +130,9 @@ describe('Unified Character & Gear screen', () => {
     const chestSlot = q('.doll [data-slot=chest]');
     expect(chestSlot.getAttribute('data-tier')).toBe('4');
     expect(chestSlot.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
-    expect(chestSlot.getAttribute('aria-label')).toContain(TIER_NAMES[4]);
+    await expect
+      .element(chestSlot)
+      .toHaveAccessibleName(new RegExp(`ILV 11.*Rebar Halberd 2.*${TIER_NAMES[4]}`));
     expect(q('.doll [data-slot=boots]').classList.contains('cell-empty')).toBe(true);
   });
 
@@ -378,4 +384,75 @@ test('60 unchanged sheet updates leave charts untouched and preview skips XP', (
     waterfall.disconnect();
     xp.disconnect();
   }
+});
+
+test('bag controls choose a tier and send separate mark and clear commands', () => {
+  setup({ items: [makeItem(7, { tier: 2 })] });
+  hud.toggleInventory(true);
+  const threshold = q<HTMLSelectElement>('[data-testid=junk-tier]');
+  threshold.value = '2';
+  q('[data-testid=mark-junk]').click();
+  q('[data-testid=clear-junk]').click();
+  expect(commands).toEqual([{ type: 'mark_junk', through: 2 }, { type: 'clear_junk' }]);
+});
+test('merchant displays the sale price and asks for that specific item back', () => {
+  setup({
+    scene: 'hub',
+    openStation: 'merchant',
+    currencies: { scrip: 40, tape: 0, redactions: 0 },
+    stock: { ...store.getState().stock, buyback: [{ item: makeItem(7), price: 40, currency: 'scrip' }] },
+  });
+  const button = q('[data-testid=buyback-7]');
+  expect(button.textContent).toContain('40');
+  button.click();
+  expect(commands).toEqual([{ type: 'buyback', itemId: 7 }]);
+});
+
+test('Equip swaps the selected item, paperdoll and damage after one simulation step', async () => {
+  const sim = createSim({ scene: 'hub', seed: 7 });
+  try {
+    const bag = sim.world.get(Inventory);
+    if (!bag) throw new Error('missing inventory');
+    const original = bag.equipped.weapon;
+    const found = makeItem(bag.nextId++, { stats: { damage: 100 }, affixes: [] });
+    bag.items.push(found);
+    const sync = () => setup({ items: [...bag.items], equipped: { ...bag.equipped } });
+    sync();
+    hud.toggleInventory(true);
+    const damage = () => q('[data-testid=ucs-stat-hit]').textContent;
+    const before = damage();
+    q(`[data-item-id="${found.id}"]`).click();
+    expect(commands).toHaveLength(0);
+    q('[data-key="insp:equip"]').click();
+    step(sim, { ...noActions(), commands });
+    sync();
+    expect(bag.items).toContainEqual(original);
+    expect(bag.equipped.weapon).toEqual(found);
+    await expect.element(q('.doll [data-slot=weapon]')).toHaveAccessibleName(new RegExp(found.name));
+    expect(damage()).not.toBe(before);
+  } finally {
+    destroySim(sim);
+  }
+});
+
+test('Leaving the item clears swap deltas and the third radar shape but preserves the selected inspector', () => {
+  setup({ items: [makeItem(17, { stats: { damage: 55 } })] });
+  hud.toggleInventory(true);
+  const cell = q('[data-item-id="17"]');
+  cell.dispatchEvent(new MouseEvent('mouseenter'));
+  cell.focus();
+  cell.dispatchEvent(new MouseEvent('mouseleave'));
+  expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('1');
+  const lock = q('[data-testid=insp-lock]');
+  lock.focus();
+  expect(document.activeElement).toBe(lock);
+  expect(host.querySelectorAll('.inv-viz .cs-cmp-row')).toHaveLength(0);
+  expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('0');
+  for (const shape of ['base', 'build']) {
+    const path = q(`.inv-viz .cs-shape-${shape}`);
+    expect(path.getAttribute('d')).toMatch(/^M/);
+    expect(getComputedStyle(path).opacity).not.toBe('0');
+  }
+  lock.click();
+  expect(commands).toEqual([{ type: 'toggle_lock', itemId: 17 }]);
 });

@@ -19,7 +19,14 @@ export default defineConfig({
             existsSync('/usr/bin/google-chrome')
               ? 'chrome'
               : undefined),
-          args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+          args: [
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader',
+            '--ignore-gpu-blocklist',
+            ...(process.env.VITE_GRADE_WEBGPU === '1'
+              ? ['--enable-unsafe-webgpu', '--use-vulkan=swiftshader']
+              : []),
+          ],
         },
       }),
       instances: [{ browser: 'chromium' }],

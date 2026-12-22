@@ -1,9 +1,10 @@
 /** Synchronizes the HUD and its mutually exclusive overlays through overlayMachine. */
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { HudIntents, HudState } from './state';
-import { DEFAULT_SETTINGS } from './state';
+import { createSaveWarning } from './saveWarning';
+import { DEFAULT_SETTINGS, type HudIntents, type HudState } from './state';
 import './skinTokens.css';
 import './hud.css';
+import './menu/stack.css';
 import './skillLoadoutPanel.css';
 import '@fontsource/noto-sans/latin-400.css';
 import '@fontsource/noto-sans/latin-700.css';
@@ -40,6 +41,8 @@ import { createHints } from './hints';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createHubNameplates } from './hubLabels';
 import { createInventory } from './inventory';
+import { menuInput } from './menu/menuInput';
+import { createStackView } from './menu/stackView';
 import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
@@ -72,7 +75,6 @@ import { createWorldMap } from './worldMap';
 function isStationPanelKind(kind: HudState['openStation']): boolean {
   return kind !== null && kind !== 'exit';
 }
-
 function isInsideNode(root: HTMLElement | null | undefined, target: EventTarget | null): boolean {
   if (!root || !target || typeof target !== 'object') return false;
   if (target === root) return true;
@@ -188,6 +190,8 @@ export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
+  worldMapOpen(): boolean;
+  menuAction(action: Parameters<typeof menuInput>[1]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;
   listWidgets(): readonly HudSlotWidgetDescriptor[];
   registerOptionsTab(tab: OptionsTabDefinition): () => void;
@@ -227,8 +231,8 @@ export function createHud(
   const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
   const ui = createUi(intents, el);
   root.append(el);
+  const showSaveWarning = createSaveWarning(el);
 
-  // Overlay state kept by the HUD via XState v5 overlay machine.
   const overlay = createOverlayController();
   const ac = new AbortController();
   let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
@@ -413,6 +417,7 @@ export function createHud(
     {
       onSelectTab: (tab) => currentOutpostCallbacks.stash?.onSelectTab?.(tab),
       onDeposit: (itemId) => currentOutpostCallbacks.stash?.onDeposit?.(itemId),
+      onRecover: (id) => currentOutpostCallbacks.stash?.onRecover?.(id),
       onWithdraw: (tab, slot) => currentOutpostCallbacks.stash?.onWithdraw?.(tab, slot),
       onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
       onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),
@@ -460,10 +465,7 @@ export function createHud(
     rerender();
   });
   const controlsHelp = createControlsHelp();
-  const openSettingsFromPause = () => {
-    setSettings(true);
-    rerender();
-  };
+  const openSettingsFromPause = () => setSettings(true);
   const pause = createPause(ui, intents, openSettingsFromPause, controlsHelp.el);
   const dead = createDead(ui, intents);
   const debugAtlas = createDebugAtlas(intents, createDebugStore);
@@ -510,10 +512,12 @@ export function createHud(
     }
   };
 
+  const menus = createStackView(el, { title, pause, dead: dead.dialog }, backdrop);
+  setAttr(el, 'data-menu-stack', '');
   const syncOverlayAttributes = (state: OverlayState): void => {
     const effective = state !== 'none' ? state : (activeOutpostPanel ?? 'none');
     setAttr(el, 'data-overlay', effective);
-    backdrop.setOpen(effective !== 'none');
+    menus.sync(store.getState().flow, effective);
   };
 
   const closeActiveOutpostPanel = (restoreFocus: boolean, emitUserClose: boolean): void => {
@@ -610,6 +614,7 @@ export function createHud(
     }
 
     if (next === 'none') {
+      menus.restore();
       const restoreTarget = lastReturnFocus;
       lastReturnFocus = null;
       if (prev === 'localMap' && restoreTarget?.isConnected && typeof restoreTarget.focus === 'function') {
@@ -624,11 +629,7 @@ export function createHud(
   });
 
   function setInventory(open: boolean): void {
-    overlay.send({
-      type: 'TOGGLE_INVENTORY',
-      open,
-      returnFocusEl: open ? activeTriggerEl() : undefined,
-    });
+    overlay.send({ type: 'TOGGLE_INVENTORY', open, returnFocusEl: open ? activeTriggerEl() : undefined });
   }
   function setSkillLoadout(open: boolean): void {
     overlay.send({
@@ -755,6 +756,7 @@ export function createHud(
   });
 
   function render(s: HudState): void {
+    showSaveWarning(s.saveWarning);
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
       if (s.flow !== 'playing') {
@@ -826,18 +828,15 @@ export function createHud(
     setHidden(fps, !(s.fps > 0));
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
-    const settingsOpen = overlay.isOpen('settings');
-    title.setOpen(s.flow === 'title' && !settingsOpen);
-    controlsHelp.update(s.settings.keybinds);
-    pause.update(s, s.flow === 'paused' && !settingsOpen);
-    dead.dialog.setOpen(s.flow === 'dead');
+    pause.update(s, s.flow === 'paused');
+    controlsHelp.update(s.settings.bindings);
     dead.update(s);
     inventory.update(s);
     skillLoadoutPanel.update(buildSkillLoadoutPanelState(s, overlay.isOpen('skillLoadout')));
     if (overlay.isOpen('station')) stationPanel.update(s);
     else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);
     settings.update(s);
-    settings.setOpen(settingsOpen);
+    settings.setOpen(overlay.isOpen('settings'));
     worldMap.update(s);
     debugAtlas.update(s);
     collapseOverlay.update(s);
@@ -847,7 +846,6 @@ export function createHud(
   const debugKeysOn = debugViewAvailable();
   const motionStyle = screenMotionStyle();
 
-  /** `[ATLAS N]` quick switch: transition cleanly from Local Map to World Sector Atlas. */
   function openAtlas(): void {
     overlay.send({ type: 'OPEN', overlay: 'worldMap', returnFocusEl: activeTriggerEl() });
     rerender();
@@ -869,12 +867,12 @@ export function createHud(
   };
 
   handleKeyDown = (e: KeyboardEvent) => {
-    // While the Controls tab is capturing a keybind, let settings.ts own the keystroke (including Escape).
+    if ((store.getState().collapsePhase ?? 'idle') !== 'idle') return;
     if (settings.isCapturingKeybind()) return;
-    // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
-    const inDebugField =
-      e.key === 'Tab' && isFormFieldTarget(e.target) && isInsideNode(debugAtlas.dialog.el, e.target);
-    if (debugKeysOn && !inDebugField && (e.key === 'Tab' || e.key === 'F9')) {
+    // Keep Tab inside menus. F9 remains available for debug.
+    const tabInMenu =
+      e.key === 'Tab' && !menus.empty && (!overlay.isOpen('debug') || isFormFieldTarget(e.target));
+    if (debugKeysOn && !tabInMenu && (e.key === 'Tab' || e.key === 'F9')) {
       overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
       rerender();
       e.preventDefault();
@@ -942,19 +940,18 @@ export function createHud(
       return;
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    const s = store.getState();
-    if (overlay.isOpen() || activeOutpostPanel !== null) {
-      dismissActiveOverlay('escape');
-    } else if (s.flow === 'playing') {
-      intents.flow('pause');
-    } else if (s.flow === 'paused') {
-      intents.flow('resume');
-    } else {
-      return;
-    }
+    if (!goBack(e.repeat)) return;
     e.preventDefault();
     e.stopPropagation();
   };
+
+  function goBack(repeat = false) {
+    const action = menus.escape(repeat);
+    if (action === 'pop') dismissActiveOverlay('escape');
+    else if (action !== 'ignore') intents.flow(action);
+    else return repeat;
+    return true;
+  }
 
   const unsubscribe = store.subscribe(render);
   render(store.getState());
@@ -994,6 +991,11 @@ export function createHud(
       for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
       el.remove();
     },
+    menuAction(action) {
+      if (!settings.isCapturingKeybind())
+        menuInput(activeOverlayElement(overlay.state) ?? menus.rootElement, action, goBack);
+    },
+    worldMapOpen: () => overlay.isOpen('worldMap'),
     capturesInput() {
       const s = store.getState();
       const field = typeof document !== 'undefined' ? document.activeElement : null;
@@ -1021,14 +1023,12 @@ export function createHud(
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
-      const next = open ?? !overlay.isOpen('inventory');
-      setInventory(next);
+      setInventory(open ?? !overlay.isOpen('inventory'));
       rerender();
     },
     toggleSkillLoadout(open) {
       if (store.getState().flow !== 'playing') return;
-      const next = open ?? !overlay.isOpen('skillLoadout');
-      setSkillLoadout(next);
+      setSkillLoadout(open ?? !overlay.isOpen('skillLoadout'));
       rerender();
     },
     toggleStash(open) {

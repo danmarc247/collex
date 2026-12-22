@@ -36,7 +36,6 @@ import {
 import type { Level } from '../level';
 import { buildLevel } from '../level';
 import { buildNav, invalidateFlow } from '../nav';
-import { fieldEncountersFor } from '../npc/fieldEncountersFor';
 import { advanceShiftIntro } from '../npc/shiftIntro';
 import { deriveSeed } from '../rng';
 import {
@@ -55,7 +54,6 @@ import {
   Facing,
   Health,
   IsPlayer,
-  PaintGrid,
   Player,
   Position,
   PrevPosition,
@@ -71,6 +69,8 @@ import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { lateFloorPlan, setLateSectorRun } from './lateSectorRun';
+import { resetNpcs } from './npcs';
+import { resetPaint } from './paint';
 import { clearPassingEffects } from './playerRecovery';
 import {
   advancePrologue,
@@ -91,6 +91,7 @@ import {
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter } from './provingBay';
 import { addFriction, maxHpFor, xpForLevel } from './rating';
+import { recoverFloor } from './recovery';
 import {
   type HostileTrackingInput,
   type WalkableTileCandidate,
@@ -119,15 +120,12 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from './survivalPassives';
-
 export const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
-
 export function resolveHubDepth(hubId: string, fallback = 0): number {
   ensureDefaultSectorsRegistered();
   const hub = getHubModule(hubId);
   return hub ? Math.max(0, hub.hubIndex - 1) : fallback;
 }
-
 export function resolveHubIdForDepth(depth: number, fallback: string): string {
   ensureDefaultSectorsRegistered();
   const match = listHubModules().find((h) => h.hubIndex === depth + 1);
@@ -864,6 +862,7 @@ export function enterLevel(
   options?: { readonly skipOutpostUnlock?: boolean },
 ): void {
   const world = sim.world;
+  recoverFloor(sim, inventory(world));
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
   sim.enemyExtra.clear();
   sim.projExtra.clear();
@@ -911,17 +910,17 @@ export function enterLevel(
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
-  sim.fieldEncounters = fieldEncountersFor(scene, built);
   if (sim.shiftIntro && !sim.shiftIntro.complete) {
     sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
   }
   if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
   sim.level = built;
+  resetNpcs(sim, scene);
   sim.nav = buildNav(sim.level);
   invalidateFlow(sim.nav);
   sim.p.moveGoal = -1;
   sim.p.moveField = new Uint16Array(sim.level.w * sim.level.h);
-  world.set(PaintGrid, { w: sim.level.w, h: sim.level.h, cells: new Uint8Array(sim.level.w * sim.level.h) });
+  resetPaint(sim);
 
   ensurePlayer(sim);
   const pe = must(sim.player);

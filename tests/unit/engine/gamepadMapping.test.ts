@@ -5,17 +5,20 @@ let input: InputState;
 let held: number[] = [];
 let axes = [0, 0, 0, 0];
 let connected = true;
+let mapping = 'standard';
 
 beforeEach(() => {
   held = [];
   axes = [0, 0, 0, 0];
   connected = true;
+  mapping = 'standard';
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', { body: {}, activeElement: null });
   vi.stubGlobal('navigator', {
     getGamepads: () => [
       {
         connected,
+        mapping,
         axes,
         buttons: Array.from({ length: 16 }, (_, i) => ({
           pressed: held.includes(i),
@@ -76,5 +79,81 @@ describe('gamepad mapping', () => {
   test('idle pad does not count as a user gesture', () => {
     poll();
     expect(input.gesture).toBe(false);
+  });
+});
+
+test('reassigning button zero to interact stops attack and triggers only on the edge', () => {
+  input.setBindings(input.getBindings(), { interact: [0] });
+  expect(poll([0])).toMatchObject({ interactPressed: true, attack: false });
+  expect(poll([0]).interactPressed).toBe(false);
+  expect(poll([7]).attack).toBe(true);
+  expect(poll([2]).interactPressed).toBe(false);
+});
+test('nonstandard controllers keep the built-in layout', () => {
+  mapping = 'unknown';
+  input.setBindings(input.getBindings(), { interact: [0] });
+  expect(poll([0])).toMatchObject({ interactPressed: false, attack: true });
+  expect(poll([2]).interactPressed).toBe(true);
+});
+test('remapped buttons keep skill chords and pause independent', () => {
+  input.setBindings(input.getBindings(), { interact: [10], camRight: [11], dodge: [12], stim: [13] });
+  expect(poll([10, 11, 12, 13, 9])).toMatchObject({
+    interactPressed: true,
+    camTurn: 1,
+    dodgePressed: true,
+    stimPressed: true,
+    pausePressed: true,
+  });
+  expect(poll([4, 2])).toMatchObject({
+    skillPressed: [true, false, false, false],
+    dodgePressed: false,
+    interactPressed: false,
+  });
+});
+
+describe('menu pad', () => {
+  test('D-pad down repeats at 350 ms then every 110 ms and releases immediately', () => {
+    held = [13];
+    const moves = [];
+    for (let ms = 0; ms <= 700; ms++) if (input.pollMenu(ms) === 'next') moves.push(ms);
+    expect(moves).toEqual([0, 350, 460, 570, 680]);
+    held = [];
+    expect(input.pollMenu(790)).toBeNull();
+    held = [12];
+    expect(input.pollMenu(791)).toBe('previous');
+  });
+  test('raw stick crosses 0.5 in either direction and disconnect resets repeats', () => {
+    for (const y of [0.4, 0.5, -0.5]) {
+      axes[1] = y;
+      expect(input.pollMenu(0)).toBeNull();
+    }
+    axes[1] = 0.51;
+    expect(input.pollMenu(1)).toBe('next');
+    axes[1] = -0.51;
+    expect(input.pollMenu(2)).toBe('previous');
+    connected = false;
+    expect(input.pollMenu(3)).toBeNull();
+    connected = true;
+    expect(input.pollMenu(4)).toBe('previous');
+  });
+  test('activation and back are edges, and their held buttons cannot reach gameplay', () => {
+    for (const [button, action] of [
+      [0, 'activate'],
+      [1, 'back'],
+    ] as const) {
+      held = [button];
+      expect(input.pollMenu(1)).toBe(action);
+      expect(input.pollMenu(2)).toBeNull();
+      input.pollGamepad();
+      expect(input.pad.attack).toBe(false);
+      expect(input.pad.interactPressed).toBe(false);
+      expect(input.pad.dodgePressed).toBe(false);
+      held = [];
+      input.pollGamepad();
+    }
+    held = [0];
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(true);
+    expect(input.pollMenu(10)).toBeNull();
   });
 });

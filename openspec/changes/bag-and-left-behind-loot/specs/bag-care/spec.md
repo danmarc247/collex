@@ -38,7 +38,7 @@ The merchant SHALL offer the last 10 items sold for the price paid. The list SHA
 - **THEN** it returns with the same rolls and Scrip is as before the sale
 
 ### Requirement: Selecting is not equipping
-A single click or focus on a bag item SHALL select it and keep its details in place until another item is selected. Equipping SHALL need a double-click, the equip button or its key.
+A single click or focus on a bag item SHALL select it and keep its details in place until another item is selected. Equipping SHALL need a double-click, the Equip button or Enter on the item.
 
 #### Scenario: Move to the lock button
 - **WHEN** an item is selected and the pointer crosses other items on the way to the lock button

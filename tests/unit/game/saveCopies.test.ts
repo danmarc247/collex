@@ -272,3 +272,22 @@ describe('invalid saves restore the last valid character', () => {
     }
   });
 });
+test('a stale start-over prompt cannot reset a different character or export its backups', async () => {
+  await storeSaveForSlot(0, saveAt(5));
+  await storeSaveForSlot(1, saveAt(7));
+  idb.set(key(0), damaged(5));
+  idb.set(`${key(0)}.bak1`, copy(1, 1));
+  const before = structuredClone(idb);
+  const notify = vi.fn();
+  await loadRawSave(undefined, notify);
+  expect(notify).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'unreadable', raw: { current: damaged(5), copies: [null, undefined] } }),
+  );
+  const notice = notify.mock.calls[0]?.[0];
+  saveRoster(selectActiveSlot(loadRoster(), 1));
+  expect(await notice.restart()).toBe(false);
+  saveRoster(createCharacterInSlot(deleteCharacterSlot(loadRoster(), 0), 0, { id: 'replacement' }));
+  expect(await notice.restart()).toBe(false);
+  expect(loadRoster().slots[0]?.id).toBe('replacement');
+  expect(idb).toEqual(before);
+});

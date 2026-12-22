@@ -1,0 +1,7 @@
+import type { PaintDecaySteps } from '../../sim/sim';
+
+const durations = { off: 0, slow: 18000, fast: 3600 } as const;
+export function paintDuration(mode: keyof typeof durations, testMode = false, query = ''): PaintDecaySteps {
+  const override = testMode ? new URLSearchParams(query).get('paintDecay') : null;
+  return durations[override === 'off' || override === 'fast' || override === 'slow' ? override : mode] ?? 0;
+}

@@ -528,6 +528,9 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
 
   const handle = (e: SimEvent) => {
     switch (e.type) {
+      case 'paintExpire':
+        paint.erase(e.col, e.row);
+        break;
       case 'splat':
         paint.splat({ x: e.x, z: e.z, radius: e.radius, angle: e.angle, streak: e.streak }, e.paint);
         break;

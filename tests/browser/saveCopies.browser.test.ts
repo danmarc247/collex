@@ -1,10 +1,16 @@
 import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createCharacterSession } from '../../src/game/characterSession';
+import { createFlow } from '../../src/game/flow';
+import { createSaving } from '../../src/game/game/saving';
+import { createHud, createHudStore } from '../../src/game/hud';
 import { createCharacterInSlot, createEmptyRoster, saveRoster } from '../../src/game/rosterStorage';
 import { loadRawSave, saveKeyForSlot, storeSaveForSlot } from '../../src/game/storage';
 import type { SaveCopy } from '../../src/game/storage/copies';
+import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { parseSave, toSave } from '../../src/sim/save';
+import { step } from '../../src/sim/step';
 
 // Real IndexedDB: the copy needs the save from before the write, asked for without waiting.
 async function wipe() {
@@ -37,4 +43,66 @@ test('Restore a copy: after five minutes of play the save before the last one co
 
   await set(key, { ...at(26), run: { ...base.run, level: 0 } });
   expect(parseSave(await loadRawSave())?.run.level).toBe(25);
+});
+
+test('Storage full and recovery: only consecutive failures warn and the next saved character clears the HUD', async () => {
+  saveRoster(createCharacterInSlot(createEmptyRoster(), 0));
+  const session = createCharacterSession({ hasSave: false });
+  session.begin();
+  const host = document.createElement('div');
+  document.body.append(host);
+  const store = createHudStore();
+  store.setState({ flow: 'playing' });
+  const hud = createHud(host, store, {
+    command() {},
+    flow() {},
+    openStation() {},
+    toggleInventory() {},
+    settings() {},
+    uiSound() {},
+  });
+  const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
+  const flow = createFlow(true);
+  const saving = createSaving({
+    sim,
+    session,
+    flow,
+    modules: { narrator: null },
+    useSaves: true,
+    testMode: false,
+    seenBeatIds: () => new Set(),
+    saveWarning: (saveWarning) => store.setState({ saveWarning }),
+  });
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+  const fail = async () => {
+    put.mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await saving.persist();
+  };
+  const visible = () =>
+    host.querySelector<HTMLElement>('[data-testid=save-warning]')?.getClientRects().length;
+  try {
+    await fail();
+    expect(visible()).toBeFalsy();
+    await saving.persist();
+    await fail();
+    expect(visible()).toBeFalsy();
+    await fail();
+    expect(visible()).toBeTruthy();
+    expect(host.querySelector('[data-testid=save-warning]')?.textContent).toMatch(
+      /progress is not being saved/i,
+    );
+    expect(flow.state).toBe('playing');
+    expect(hud.capturesInput()).toBe(false);
+    step(sim, noActions());
+    await saving.persist();
+    expect(visible()).toBeFalsy();
+    expect(parseSave(await get(saveKeyForSlot(0)))?.seed).toBe(7);
+  } finally {
+    put.mockRestore();
+    hud.dispose();
+    host.remove();
+    destroySim(sim);
+  }
 });

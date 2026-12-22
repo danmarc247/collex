@@ -60,6 +60,7 @@ export function createTestHooks(deps: {
   const held: Partial<Actions> = {};
 
   const nextActions = (): Actions => {
+    if ((deps.store.getState().collapsePhase ?? 'idle') !== 'idle') return noActions();
     if (autoplay.enabled) {
       const bot = autoplay.nextActions();
       if (held.commands?.length) {
@@ -129,6 +130,15 @@ export function createTestHooks(deps: {
     probe() {
       const at = hero.at(1);
       return {
+        ...(pipeline.steps.includes('grade') && pipeline.controls.gradeTarget
+          ? {
+              grade: {
+                saturation: pipeline.controls.gradeTarget.saturation,
+                lift: [...pipeline.controls.gradeTarget.lift],
+                blend: pipeline.controls.gradeBlend ?? 1,
+              },
+            }
+          : {}),
         enemy: nearestEnemy(sim, at),
         stations: sim.level.stations.map(({ kind, x, z }) => ({
           kind,

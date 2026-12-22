@@ -50,22 +50,22 @@ describe('smashable interior prop foley mapping', () => {
 });
 
 describe('propBreak combat feel tuning', () => {
-  test('FEEDBACK.propBreak uses 1-step micro-hitstop and 0.14 camera shake', () => {
-    expect(FEEDBACK.propBreak.hitStop).toBe(1);
-    expect(FEEDBACK.propBreak.shake).toBe(0.14);
+  test('FEEDBACK.propBreak uses no hit-stop and 0.12 camera shake', () => {
+    expect(FEEDBACK.propBreak.hitStop).toBe(0);
+    expect(FEEDBACK.propBreak.shake).toBe(0.12);
     expect(FEEDBACK.propBreak.flash).toBe(0);
   });
 
-  test('feedbackFor applies 1-step hitstop and 0.14 shake, zeroing shake under reducedMotion', () => {
+  test('feedbackFor applies no hit-stop and 0.12 shake, zeroing shake under reducedMotion', () => {
     const event = { type: 'propBreak' as const, kind: 'crate#0', x: 1, z: 1 };
 
     const normal = feedbackFor([event], false);
-    expect(normal.hitStop).toBe(1);
-    expect(normal.shake).toBe(0.14);
+    expect(normal.hitStop).toBe(0);
+    expect(normal.shake).toBe(0.12);
     expect(normal.flash.amount).toBe(0);
 
     const reduced = feedbackFor([event], true);
-    expect(reduced.hitStop).toBe(1);
+    expect(reduced.hitStop).toBe(0);
     expect(reduced.shake).toBe(0);
     expect(reduced.flash.amount).toBe(0);
   });

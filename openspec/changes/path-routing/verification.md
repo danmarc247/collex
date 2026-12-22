@@ -11,8 +11,8 @@
 | Corner kept | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Corner kept |
 | Prop in the way | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Prop in the way and broken prop opens the line |
 | Broken prop opens the line | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Prop in the way and broken prop opens the line |
-| Waypoint set once | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Two goals in a step | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
+| Waypoint set once | `tests/unit/hud/waypointRoute.test.ts`, `tests/browser/minimapRoute.browser.test.ts` | Collex-nnr | PASS 2026-12-22 at c77dfbbd — Vitest observed one fill and three descents over 40 walking ticks. A changed walkability snapshot reopened a sealed route immediately. |
+| Two goals in a step | `tests/unit/hud/waypointRoute.test.ts`, `tests/browser/minimapRoute.browser.test.ts` | Collex-nnr | PASS 2026-12-22 at c77dfbbd — Two pins before one HUD update filled only the second cell. Chromium followed the last pin around a wall 40 cells away. |
 | Largest grid | `tests/bench/route.bench.ts` | Collex-nnr | Pending reference-machine medians |
 | Line to a waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Unreachable waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |

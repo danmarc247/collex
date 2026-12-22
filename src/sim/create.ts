@@ -19,7 +19,6 @@ import {
 import { starterInventory } from './items';
 import { buildLevel } from './level';
 import { buildNav } from './nav';
-import { fieldEncountersFor } from './npc/fieldEncountersFor';
 import { createShiftIntro } from './npc/shiftIntro';
 import { createRng, deriveSeed } from './rng';
 import type { ExtendedSaveData } from './save';
@@ -138,9 +137,9 @@ export function createSim(opts: SimOptions): Sim {
     world,
     level,
     nav: buildNav(level),
+    nextPaintDecaySteps: opts.paintDecaySteps ?? 0,
     events: [],
     provingBay: scene === 'hub' ? createProvingBay({ seed, center: resolveProvingBayCenter(level) }) : null,
-    fieldEncounters: fieldEncountersFor(scene, level),
     shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
     prologue: initialPrologue,
     sectorProgressById: {},

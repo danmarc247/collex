@@ -5,16 +5,16 @@
 | Copy after five minutes | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Slots stay apart | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | New character in a used slot | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
-| Restore a copy | `tests/browser/saveCopies.browser.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Restore a copy: after five minutes of play the save before the last one comes back |
-| Nothing readable | `tests/unit/game/saveCopies.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Nothing readable: the stored data is kept before a new run writes to the slot |
-| Storage full | Planned check in `tests/browser/saveCopies.browser.test.ts` | Collex-lmux | Pending |
-| Storage works again | Planned check in `tests/browser/saveCopies.browser.test.ts` | Collex-lmux | Pending |
+| Restore a copy | `tests/browser/saveCopies.browser.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at 5bccbb35 — A level-zero save restores the latest valid copy. The title names its level and age. |
+| Nothing readable | `tests/unit/game/saveCopies.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at 5bccbb35 — Export includes the raw save and both copies. Escape and Continue keep the original safe until Start over. A stale dialog cannot reset a different character. |
+| Storage full | `tests/browser/saveCopies.browser.test.ts`, `tests/unit/game/leaveSave.test.ts` | Collex-lmux | PASS 2026-12-22 at b277b4da — Chromium injected IndexedDB quota errors. Two consecutive saves displayed the warning without capturing input or interrupting play |
+| Storage works again | `tests/browser/saveCopies.browser.test.ts`, `tests/unit/game/leaveSave.test.ts` | Collex-lmux | PASS 2026-12-22 at b277b4da — A successful write cleared the warning and a new character record was readable. Overlapping saves reported in request order |
 | Tab closed | `tests/unit/game/leaveSave.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Tab closed: the write has started before the pagehide handler returns |
 | Next floor | `tests/unit/game/leaveSave.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Next floor: the save names the Zone and floor 2 |
-| Resume | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Resume: corroded_noir goes on at the entrance of floor 3 · Resume: sodium_lightbox goes on at the entrance of floor 3 · Resume: bloom_gallery goes on at the entrance of floor 3 · Resume: white_void goes on at the entrance of floor 3 · Resume: splintered_web goes on at the entrance of floor 3 |
-| No resume after death | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — No resume after death, neither before nor after the respawn |
-| No resume into the finale | Planned check in `tests/browser/saveCopies.browser.test.ts` | Collex-lmux | Pending |
-| Unfinished prologue | Planned check in `tests/browser/saveCopies.browser.test.ts` | Collex-lmux | Pending |
+| Resume | `tests/unit/sim/zoneRuns.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at 5bccbb35 — Floor 3 and outpost choices follow the loaded character. The resumed floor retains equipment, XP and bag contents and restores enemies. |
+| No resume after death | `tests/unit/sim/zoneRuns.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at 5bccbb35 — A save captured after death continues at the outpost without a floor offer. |
+| No resume into the finale | `tests/unit/sim/finaleRuntime.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at b277b4da — All four endings reloaded in the hub without a floor offer. Playwright continued the completed campaign at level 30 in the outpost |
+| Unfinished prologue | `tests/unit/sim/zoneRuns.test.ts`, `tests/e2e/save-reload.spec.ts` | Collex-lmux | PASS 2026-12-22 at b277b4da — The corridor entrance was restored without a floor offer and Playwright continued the saved dash step |
 | Reload does not farm | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | The rest still pays | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Out and in again | `tests/unit/sim/zoneRuns.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |

@@ -66,6 +66,7 @@ export interface GameHooks {
 }
 
 export interface Probe {
+  grade?: { saturation: number; blend: number; lift: readonly number[] };
   /** Nearest living enemy to the player, or null. */
   enemy: { x: number; z: number; dist: number; awake: boolean } | null;
   /** Stations of the level with their distance to the player. */

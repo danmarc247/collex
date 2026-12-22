@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Setting on | `tests/unit/game/screenFeedback.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 781e7313 — reduced motion: no shake and no freeze, the flash stays · reduced motion keeps the explosion flash at 0.18 without shake or hit-stop |
+| Setting on | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-lmux | PASS 2026-12-22 at 1952c81a — The screen handler kept explosion flash at 0.15 with zero freeze and shake. |
 | Reduce flashing on | `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Test mode | Planned check in `tests/unit/game/flashLimiter.test.ts` | Collex-lmux | Pending |
 | Every flicker kind | `tests/unit/engine/flicker.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at ed87d726 — steady never completes four flashes in a rolling second · buzz never completes four flashes in a rolling second · dying never completes four flashes in a rolling second · strobe never completes four flashes in a rolling second · pulse never completes four flashes in a rolling second |

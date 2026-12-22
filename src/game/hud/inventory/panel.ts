@@ -73,7 +73,12 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     viz.el,
   );
 
-  const bag = h('div', { class: 'bag ucs-bag', role: 'group', 'aria-label': STR.inventory.bag });
+  const bag = h('div', {
+    class: 'bag ucs-bag',
+    tabindex: '0',
+    role: 'group',
+    'aria-label': STR.inventory.bag,
+  });
   const toolbar = createBagToolbar(ui, intents, bag, getState, () => {
     if (!state) return;
     sig = '';
@@ -86,7 +91,22 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     getState,
     openSockets: sockets.open,
   });
-  const cellActions: CellActions = { ui, intents, sockets, inspect, setPreview };
+  let selectedBagId: number | null = null;
+  const cellActions: CellActions = {
+    ui,
+    intents,
+    sockets,
+    inspect,
+    hover(target) {
+      if (selectedBagId === null || (target?.kind === 'bag' && target.id === selectedBagId))
+        showInspection(target);
+    },
+    leaveBagItem(id) {
+      if (preview?.id !== id) return;
+      if (selectedBagId === null) showInspection(null);
+      else setPreview(null);
+    },
+  };
 
   const primaryPanel = h(
     'div',
@@ -152,6 +172,11 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   }
 
   function inspect(target: Inspected): void {
+    selectedBagId = target?.kind === 'bag' ? target.id : null;
+    showInspection(target);
+  }
+
+  function showInspection(target: Inspected): void {
     inspector.show(target);
     const s = state;
     if (target?.kind === 'bag' && s) {
@@ -183,6 +208,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       ticker.setOpen(o);
       syncRigActivity();
       if (!o) {
+        selectedBagId = null;
         preview = null;
         modelSig = '';
       }
@@ -202,7 +228,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (next !== sig) {
         sig = next;
         build(s);
-        if (preview && !s.items.some((i) => i.id === preview?.id)) preview = null;
+        const inspectedId = selectedBagId ?? preview?.id;
+        if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
       }
       rig.sync(s);
       refreshModel();

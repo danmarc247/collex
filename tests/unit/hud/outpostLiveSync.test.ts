@@ -870,6 +870,15 @@ describe('hudSync live Outpost-04 panel feeds (updateStash, updateBounties, upda
     expect(updateBounties).toHaveBeenCalledTimes(1);
     expect(updateTelemetryWall).toHaveBeenCalledTimes(1);
 
+    if (!inv) throw new Error('missing inventory');
+    const recovered = generateItem(createRng(7), inv, { level: 1, tier: 4, kind: 'boots' });
+    inv.recovery = [recovered];
+    sync.build(sim, [], rig, focus, vp, 1 / 60);
+    expect(updateStash).toHaveBeenLastCalledWith(expect.objectContaining({ recovery: [recovered] }));
+    delete inv.recovery;
+    sync.build(sim, [], rig, focus, vp, 1 / 60);
+    expect(updateStash).toHaveBeenLastCalledWith(expect.objectContaining({ recovery: [] }));
+
     // Custom OutpostHudTarget without getActiveOutpostPanel works with setOutpostHud + reset
     const altStash = vi.fn();
     sync.setOutpostHud?.({

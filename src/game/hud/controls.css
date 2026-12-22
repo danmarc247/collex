@@ -1,0 +1,47 @@
+.opt-controls .opt-bind-row,
+.opt-bind-slots,
+.opt-bind-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.opt-controls .opt-bind-label {
+  flex: 1 1 8rem;
+}
+.opt-bind-pair {
+  display: inline-flex;
+}
+.opt-controls button:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+.opt-controls .opt-bind-confirm[hidden],
+.opt-controls .opt-controls-list[hidden] {
+  display: none;
+}
+.opt-bind-message,
+.opt-bind-warning {
+  color: var(--amber);
+  font-size: max(var(--font-min), 0.9em);
+}
+.opt-bind-confirm strong {
+  flex-basis: 100%;
+}
+.opt-controls summary {
+  cursor: pointer;
+  padding: 8px;
+}
+.opt-bind-warning:empty {
+  display: none;
+}
+@media (max-height: 480px) {
+  .dlg-settings .opt-panels {
+    min-height: 0;
+    max-height: calc(100dvh - 200px);
+  }
+}
+/* Switching black and white together avoids grey-on-grey mid-transition. */
+.hud .opt-controls .btn {
+  transition-property: border-color;
+}

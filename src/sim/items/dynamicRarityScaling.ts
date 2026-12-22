@@ -39,7 +39,7 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     startShare: 0.012,
     capShare: 0.34,
     statMultiplier: 1.18,
-    logCurvature: 0.01,
+    logCurvature: 0.015,
     // Without it the items above Common stop rising in Sector V, where the rarer tiers are still small.
     late: { level: 27, share: 0.385 },
   },

@@ -48,7 +48,7 @@ export interface SaveCopies {
   remove(slotKey: string): Promise<void>;
 }
 
-const copyKeys = (slotKey: string) => [`${slotKey}.bak1`, `${slotKey}.bak2`] as const;
+export const copyKeys = (slotKey: string) => [`${slotKey}.bak1`, `${slotKey}.bak2`] as const;
 const playKey = (slotKey: string) => `${slotKey}.play`;
 
 /** Entries that remove the copies of a slot, for a write that replaces the slot as well. */

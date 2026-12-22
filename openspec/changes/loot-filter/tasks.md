@@ -6,8 +6,8 @@
 
 ## 2. Effects
 
-- [ ] 2.1 Failing browser tests: hidden label absent from `HudState.loot`, compact label, beam off keeps the box, sound none starts no voice, evaluation count 10 over 300 frames
-- [ ] 2.2 Apply the result in `hudSync.ts` (labels), `fx/drops.ts` (beam and ring per drop) and the drop and pickup sound call sites; cache the result per drop id
+- [x] 2.1 Failing browser tests: hidden label absent from `HudState.loot`, compact label, beam off keeps the box, sound none starts no voice, evaluation count 10 over 300 frames
+- [x] 2.2 Apply the result in `hudSync.ts` (labels), `fx/drops.ts` (beam and ring per drop) and the drop and pickup sound call sites; cache the result per drop id
 
 ## 3. Settings and editor
 

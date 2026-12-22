@@ -4,6 +4,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import {
+  deployPrologueZone0,
   dropResume,
   extractSector1Zone,
   getLateFloorDescent,
@@ -18,7 +19,7 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Drop, Inventory, PropEntity, Run } from '../../../src/sim/traits';
+import { Drop, Inventory, Position, PropEntity, Run } from '../../../src/sim/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { clearZone, deployZone, descend, enemiesOf, killAll } from '../fixtures/campaignRun';
 
@@ -234,4 +235,17 @@ describe('resume the last floor', () => {
     const unknown = parseSave({ ...toSave(sim), resume: { zoneId: 'nowhere', floor: 2 } });
     expect(offeredResume(start(unknown ?? undefined))).toBeUndefined();
   });
+});
+test('Unfinished prologue reloads at the corridor entrance without a resume offer', () => {
+  const sim = start();
+  deployPrologueZone0(sim);
+  const startPoint = sim.level.start;
+  sim.player?.set(Position, { ...startPoint, x: startPoint.x + 3 });
+  expect(sim.player?.get(Position)?.x).toBe(startPoint.x + 3);
+  const again = reopen(sim);
+  expect(again.prologue?.prologueCompleted).toBe(false);
+  expect(again.level.zoneId).toBe(sim.level.zoneId);
+  expect(again.player?.get(Position)).toMatchObject({ x: startPoint.x, z: startPoint.z });
+  expect(offeredResume(again)).toBeUndefined();
+  expect(resumeFloor(again)).toBe(false);
 });

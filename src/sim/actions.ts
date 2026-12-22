@@ -37,6 +37,9 @@ export type Command =
   | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
+  | { type: 'buyback'; itemId: number }
+  | { type: 'mark_junk'; through: Tier }
+  | { type: 'clear_junk' }
   | { type: 'sell'; itemId: number }
   /** Vending machine pull. */
   | { type: 'gamble' }
@@ -68,6 +71,7 @@ export type Command =
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
   /** Outpost stash locker, loadout presets, quick services and bounty board (hub only, `hubStorage.ts`). */
   | { type: 'stash_deposit'; itemId: number }
+  | { type: 'recovery_take'; itemId: number }
   | { type: 'stash_withdraw'; tab: number; slot: number }
   | { type: 'stash_tab'; tab: number }
   | { type: 'loadout_save'; slot: number }
@@ -144,6 +148,7 @@ export interface Actions extends SkillActionFlags {
   /** Pressed this step: interact with the nearest station, drop or exit. */
   interact: boolean;
   autoPickupScrip?: boolean;
+  openStation?: StationKind | null;
   /** Pressed this step: activate hotbar skill slots 1..4. */
   skill1: boolean;
   skill2: boolean;
@@ -164,6 +169,7 @@ export function noActions(): Actions {
     attack: false,
     dodge: false,
     interact: false,
+    openStation: null,
     skill1: false,
     skill2: false,
     skill3: false,
@@ -183,6 +189,7 @@ export function resetActions(actions: Actions): Actions {
   actions.attack = false;
   actions.dodge = false;
   actions.interact = false;
+  actions.openStation = null;
   actions.skill1 = false;
   actions.skill2 = false;
   actions.skill3 = false;

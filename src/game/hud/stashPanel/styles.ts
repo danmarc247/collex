@@ -207,7 +207,7 @@ export const STASH_PANEL_CSS = `
   font-size: 12px;
   color: #c2c4cc;
 }
-.stash-slot[hidden] {
+.stash-panel [hidden] {
   display: none;
 }
 .stash-slot {

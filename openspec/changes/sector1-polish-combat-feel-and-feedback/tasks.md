@@ -1,7 +1,7 @@
 # Tasks
 
 - [x] 1.1 Implement Two-Channel Action Response dispatcher enforcing <= 2 frame feedback across animation, foley, pooled particles, camera impulse, and HUD chips.
-- [x] 1.2 Implement deterministic melee/crit hitstop (2-4 render frames) preserving fixed-step simulation determinism.
+- [x] 1.2 Implement deterministic event hit-stop (two 60 Hz steps on a critical hit) preserving fixed-step simulation determinism.
 - [x] 1.3 Implement critically damped camera trauma smoothing (0.08–0.2 s) with full `reducedMotion` bypass compliance.
 - [x] 1.4 Build World-Space Combat Telemetry (`WorldTextLayer`) with zero per-frame allocation object pooling.
 - [x] 1.5 Implement crisp floating damage numbers, critical callouts, and ailment procs (`BURN`, `SHOCK`, `POISON`) in `WorldTextLayer`.

@@ -62,6 +62,7 @@ export interface StockEntry {
 }
 /** Vendor stock in the hub. Refreshed on arrival and on death. */
 export const VendorStock = trait(() => ({
+  buyback: [] as StockEntry[],
   merchant: [] as StockEntry[],
   gaffer: [] as StockEntry[],
   supervisor: [] as StockEntry[],
@@ -74,10 +75,29 @@ export const VendorStock = trait(() => ({
 }));
 
 /** Paint on the floor, one byte per level cell (PaintId). Affects movement. */
-export const PaintGrid = trait(() => ({ w: 0, h: 0, cells: new Uint8Array(0) }));
+export interface PaintState {
+  w: number;
+  h: number;
+  cells: Uint8Array;
+  born?: Uint32Array;
+}
+export const PaintGrid = trait((): PaintState => ({ w: 0, h: 0, cells: new Uint8Array(0) }));
 
 /* ---------- entity traits ---------- */
 
+/** Non-colliding actor pose and attention for the view. */
+export const Npc = trait({
+  id: '',
+  x: 0,
+  z: 0,
+  yaw: 0,
+  state: '',
+  callsign: '',
+  awareness: 0,
+  cursor: 0,
+  order: 0,
+  braced: false,
+});
 /** Position on the ground plane in metres. */
 export const Position = trait({ x: 0, z: 0 });
 /** Position at the previous step, for render interpolation. Set prev = cur on teleport. */

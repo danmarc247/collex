@@ -52,7 +52,7 @@ The game SHALL start a save on `pagehide` and after every floor change, in addit
 - **THEN** the stored save names that Zone and floor 2
 
 ### Requirement: Resume the last floor
-When a save names an unfinished campaign Zone, the title screen SHALL offer to resume at the start of the saved floor, with all its enemies back, and SHALL also offer the outpost. XP, items and currency already earned SHALL stay. A death and every ending of the finale SHALL clear the resume point. An unfinished prologue SHALL follow `prologue-onboarding` instead, which returns the player to the corridor start after death and reload.
+When a save names an unfinished campaign Zone, selecting that character SHALL resume the saved floor directly with all its enemies back. The pause menu SHALL offer a return to the outpost. XP, items and currency already earned SHALL stay. A death and every ending of the finale SHALL clear the resume point. An unfinished prologue SHALL follow `prologue-onboarding` instead, which returns the player to the corridor start after death and reload.
 
 #### Scenario: Resume
 - **WHEN** a character left on floor 3 and the player chooses to resume
@@ -60,7 +60,7 @@ When a save names an unfinished campaign Zone, the title screen SHALL offer to r
 
 #### Scenario: No resume after death
 - **WHEN** the character died in the Zone
-- **THEN** only the outpost is offered
+- **THEN** the character loads in the outpost
 
 #### Scenario: No resume into the finale
 - **WHEN** an ending was reached and the page is reloaded

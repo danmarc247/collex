@@ -1,6 +1,7 @@
 import type { Entity, World } from 'koota';
 import type { SimEvent } from '../events';
 import { type EffectId, type InventoryState, STAT_KEYS, type Stats } from '../items';
+import type { HubNpcSim } from '../npc/hubNpcs';
 import type { Rng } from '../rng';
 import type { Sim } from '../sim';
 import { Inventory, Run } from '../traits';
@@ -107,6 +108,7 @@ export interface PendingHit {
 
 /** The simulation with its private parts. Only src/sim code sees this shape. */
 export interface SimInternal extends Sim {
+  npcs?: NpcRuntime;
   rng: { combat: Rng; loot: Rng; spawn: Rng };
   player: Entity | null;
   p: PlayerScratch;
@@ -198,4 +200,11 @@ export function addStats(into: Stats, from: Stats, sign: 1 | -1): void {
     const v = from[k];
     if (v !== undefined) into[k] = (into[k] ?? 0) + sign * v;
   }
+}
+
+export interface NpcRuntime {
+  hub?: HubNpcSim;
+  crew: import('../npc/routines').Crew[];
+  actors: Map<string, Entity>;
+  sounds: SimEvent[];
 }

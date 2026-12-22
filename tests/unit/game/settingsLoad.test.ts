@@ -51,7 +51,7 @@ describe('loadSettings source order', () => {
 
 describe('story save', () => {
   test('round trips a string and rejects any other stored value', async () => {
-    await storeStory('state-1');
+    await expect(storeStory('state-1')).resolves.toBe(true);
     expect(db.data.get('collex.story.v1')).toBe('state-1');
     expect(await loadStory()).toBe('state-1');
     db.data.set('collex.story.v1', { not: 'a string' });
@@ -60,7 +60,7 @@ describe('story save', () => {
 
   test('blocked storage never throws', async () => {
     db.broken = true;
-    await expect(storeStory('x')).resolves.toBeUndefined();
+    await expect(storeStory('x')).resolves.toBe(false);
     expect(await loadStory()).toBeNull();
   });
 });

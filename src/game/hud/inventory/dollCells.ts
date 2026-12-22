@@ -1,5 +1,6 @@
 /** The six equipment slots of the paperdoll. */
 
+import './slotDetails.css';
 import { ITEM_SLOTS } from '../../../sim/items';
 import { clear, h } from '../dom';
 import { tierPips } from '../icons';
@@ -21,9 +22,6 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
       'data-key': `slot:${slot}`,
       'data-slot': slot,
       'data-tier': it ? it.tier : null,
-      'aria-label': it
-        ? `${STR.slots[slot]}: ${it.name}, ILV ${it.level}, ${tierBadge(it).textContent ?? ''}`
-        : `${STR.slots[slot]}: ${STR.inventory.emptySlot}`,
     });
     const topRow = h(
       'div',
@@ -54,6 +52,10 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
         );
       }
       cell.append(mainRow);
+      // Keep the visible slot, level and abbreviation in the native button name.
+      cell.append(
+        h('span', { class: 'slot-details', text: `${it.name}, ${tierBadge(it).textContent ?? ''}` }),
+      );
       cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
       if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
     } else {
@@ -81,7 +83,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
     });
     cell.addEventListener('mouseenter', () => {
       ui.sound('hover');
-      inspect(it ? { kind: 'slot', id: it.id, slot } : null);
+      actions.hover(it ? { kind: 'slot', id: it.id, slot } : null);
     });
     cell.addEventListener('focus', () => inspect(it ? { kind: 'slot', id: it.id, slot } : null));
     doll.append(cell);

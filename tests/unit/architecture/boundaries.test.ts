@@ -26,6 +26,7 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   '@yantra-core/sutra': ['src/sim/ai/sutraRules.ts', 'src/sim/npc/'],
   yuka: ['src/sim/ai/yukaAgent.ts', 'src/sim/npc/'],
   'rot-js': ['src/sim/level/rotAdapter.ts'],
+  '@homie-rocks/scatter': ['src/sim/level/scatterAdapter.ts'],
   'pure-rand': ['src/sim/rng.ts'],
   'simplex-noise': ['src/sim/level/generate.ts'],
   'three.quarks': ['src/game/view/fx/quarks.ts'],
@@ -244,4 +245,36 @@ describe('architecture boundaries', () => {
       .map(([pkg, f]) => `${pkg}: ${f}`);
     expect(missing, `Adapter files that do not exist:\n${missing.join('\n')}`).toEqual([]);
   });
+});
+
+test('HUD screens do not import other screens', () => {
+  const modules = walk(join(SRC, 'game/hud')).map((file) => ({
+    file,
+    code: stripComments(readFileSync(file, 'utf8')),
+  }));
+  // The shared shell is a factory, not a screen.
+  const screens = modules.filter(
+    ({ file, code }) =>
+      file !== join(SRC, 'game/hud/dialog.ts') &&
+      /\bcreateDialog\(\s*\{|\brole:\s*['"]dialog['"]|class:\s*['"]minimap-overlay['"]/.test(code),
+  );
+  const ids = new Set(screens.map(({ file }) => relative(ROOT, file)));
+  expect([...ids]).toEqual(
+    expect.arrayContaining([
+      'src/game/hud/menus/pause.ts',
+      'src/game/hud/settings.ts',
+      'src/game/hud/stations/index.ts',
+      'src/game/hud/inventory/panel.ts',
+      'src/game/hud/minimap/overlay.ts',
+    ]),
+  );
+  const violations = [];
+  for (const { file, code } of screens) {
+    for (const { spec, line } of imports(code)) {
+      if (!spec.startsWith('.')) continue;
+      const target = resolveLocal(file, spec);
+      if (target && ids.has(target)) violations.push([relative(ROOT, file), line, target]);
+    }
+  }
+  expect(violations).toEqual([]);
 });

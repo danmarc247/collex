@@ -1,4 +1,10 @@
-import type { ActionName } from '../../engine/input';
+import {
+  type ActionName,
+  type Bindings,
+  mergeBindings,
+  type PadBindings,
+  parsePadBindings,
+} from '../../engine/bindings';
 import type { Command, SceneId } from '../../sim/actions';
 import type {
   Outpost2ServiceHudStateContract,
@@ -55,12 +61,15 @@ export interface Settings {
   /** Master mute toggle: silences output while preserving slider levels. */
   muted: boolean;
   reducedMotion: boolean;
+  shakeScale: number;
+  flashScale: number;
   /** Photosensitive safety: lights dim slowly, no screen flash, no glitch transition. */
   reduceFlashing: boolean;
   subtitles: boolean;
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
   /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
+  paintDecay: 'off' | 'slow' | 'fast';
   hubNameplates: 'always' | 'contextual';
   enemyNameplates: boolean;
   /** Legacy text scale alias (synced with `hudScale`). */
@@ -79,7 +88,9 @@ export interface Settings {
   autoPickupScrip: boolean;
   /** Graphics tier override (5 detail levels, always defaulting to ultra). */
   quality: 'auto' | 'minimal' | 'low' | 'mid' | 'high' | 'ultra';
-  /** Optional custom keybind overrides merged over `DEFAULT_BINDINGS`. */
+  bindings: Bindings;
+  padBindings: PadBindings;
+  /** Legacy partial overrides accepted by the settings intent. */
   keybinds?: Partial<Record<ActionName, string[]>>;
 }
 
@@ -125,6 +136,7 @@ export interface EnemyBar {
 }
 
 export interface LootLabel extends LootLabelEntry {
+  compact?: boolean;
   worldX?: number;
   worldZ?: number;
 }
@@ -139,6 +151,7 @@ export interface HubLabel {
 
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
+  saveWarning?: boolean;
   flow: FlowName;
   scene: SceneId;
   /** Display name of the place, for example "TENEMENT ROW" or "THE STACKS // FLOOR 3". */
@@ -168,6 +181,7 @@ export interface HudState {
   /** Vendor or station panel that is open, or null. */
   openStation: StationKind | null;
   stock: {
+    buyback?: StockEntry[];
     merchant: StockEntry[];
     gaffer: StockEntry[];
     supervisor: StockEntry[];
@@ -236,6 +250,7 @@ export type DebugAction =
 
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
+  captureBinding?: import('../../engine/input').InputState['capture'];
   command(cmd: Command): void;
   flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
   openStation(station: StationKind | null): void;
@@ -253,6 +268,8 @@ export interface HudIntents {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  bindings: mergeBindings(),
+  padBindings: parsePadBindings(undefined),
   lootFilter: DEFAULT_LOOT_FILTER,
   master: 0.8,
   effects: 0.9,
@@ -260,9 +277,12 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.7,
   muted: false,
   reducedMotion: false,
+  shakeScale: 1,
+  flashScale: 1,
   reduceFlashing: false,
   subtitles: true,
   combatText: true,
+  paintDecay: 'off',
   hubNameplates: 'always',
   enemyNameplates: true,
   textScale: 1,

@@ -14,7 +14,7 @@ import type { CellActions } from './cellActions';
 import { BAG_FILTER_LABELS, rarityVar, shortName } from './itemText';
 
 export function renderBag(bag: HTMLElement, s: HudState, toolbar: BagToolbar, actions: CellActions): void {
-  const { ui, intents, sockets, inspect, setPreview } = actions;
+  const { ui, intents, sockets, inspect, hover } = actions;
   const activeFilter = toolbar.filter();
   const bagViewMode = toolbar.viewMode();
   clear(bag);
@@ -64,17 +64,27 @@ export function renderBag(bag: HTMLElement, s: HudState, toolbar: BagToolbar, ac
       intents.command({ type: 'equip', itemId: it.id });
     };
 
-    cell.addEventListener('click', activateBagItem);
+    cell.addEventListener('click', () => inspect({ kind: 'bag', id: it.id }));
+    cell.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!event.repeat) activateBagItem();
+    });
     cell.addEventListener('dblclick', activateBagItem);
+    let hovered = false;
     cell.addEventListener('mouseenter', () => {
+      hovered = true;
       ui.sound('hover');
-      inspect({ kind: 'bag', id: it.id });
+      hover({ kind: 'bag', id: it.id });
     });
     cell.addEventListener('focus', () => inspect({ kind: 'bag', id: it.id }));
     cell.addEventListener('mouseleave', () => {
-      if (document.activeElement !== cell) setPreview(null);
+      hovered = false;
+      if (document.activeElement !== cell) actions.leaveBagItem(it.id);
     });
-    cell.addEventListener('blur', () => setPreview(null));
+    cell.addEventListener('blur', () => {
+      if (!hovered) actions.leaveBagItem(it.id);
+    });
     bag.append(cell);
   }
 

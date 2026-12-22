@@ -12,7 +12,7 @@ On the first map the 40 bag slots were full after about 2.5 minutes in two measu
 
 - Valuable items left on a floor are sent to a recovery shelf in the outpost.
 - Junk can be marked by tier in one action, and the last sales can be bought back.
-- Equipping needs a double-click or a button; a single click selects.
+- A single click or focus selects an item. Double-clicking, pressing Enter or choosing Equip equips it.
 
 ## Capabilities
 

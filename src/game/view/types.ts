@@ -20,6 +20,7 @@ export interface HubCrewAnchor {
 
 /** Shared by all view modules. Views read the simulation and never write to it. */
 export interface ViewContext {
+  loot?: import('../lootPresentation').LootDecisions;
   hubOperators?: readonly HubOperatorAnchor[];
   hubCrew?: readonly HubCrewAnchor[];
   renderer: THREE.WebGPURenderer;

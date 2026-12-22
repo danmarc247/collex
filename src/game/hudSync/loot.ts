@@ -6,6 +6,8 @@ import { Drop, Position } from '../../sim/traits';
 import { PICKUP } from '../../sim/tuning';
 import type { CameraRig } from '../camera';
 import type { LootLabel } from '../hud/state';
+import { compactLabel } from '../lootFilter';
+import type { LootDecisions } from '../lootPresentation';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';
@@ -13,7 +15,11 @@ import type { Viewport } from './types';
 
 const LABEL_RANGE2 = HUD_SYNC.lootLabelRange ** 2;
 
-export function createLootLabels(project: Project, minimap: Pick<MinimapSource, 'drop'>) {
+export function createLootLabels(
+  project: Project,
+  minimap: Pick<MinimapSource, 'drop'>,
+  loot?: LootDecisions,
+) {
   const pool: LootLabel[] = [];
   const labels: LootLabel[] = [];
 
@@ -23,6 +29,7 @@ export function createLootLabels(project: Project, minimap: Pick<MinimapSource, 
     y: number,
     name: string,
     tier: number,
+    compact: boolean,
     at: { x: number; z: number },
   ) => {
     let l = pool[labels.length];
@@ -38,6 +45,7 @@ export function createLootLabels(project: Project, minimap: Pick<MinimapSource, 
       l.worldX = at.x;
       l.worldZ = at.z;
     }
+    l.compact = compact;
     labels.push(l);
   };
 
@@ -57,8 +65,20 @@ export function createLootLabels(project: Project, minimap: Pick<MinimapSource, 
         if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= CURRENCY_VACUUM_RADIUS ** 2)
           this.nearbyScrip += d.amount;
         if (d.item && d2 <= LABEL_RANGE2 && labels.length < HUD_SYNC.maxLootLabels) {
+          const label = loot?.get(e)?.label;
+          if (label === 'hidden') return;
+          const compact = label === 'compact';
           const s = project(rig, p.x, 0.9, p.z, vp);
-          if (s.ok) add(e as number, s.x, s.y, d.item.name, d.item.tier, p);
+          if (s.ok)
+            add(
+              e as number,
+              s.x,
+              s.y,
+              compact ? compactLabel(d.item.name) : d.item.name,
+              d.item.tier,
+              compact,
+              p,
+            );
         }
       });
     },

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
+import { createInput, DEFAULT_BINDINGS } from '../../src/engine/input';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
@@ -95,13 +96,17 @@ describe('HUD', () => {
     expect(q('[data-testid=hud-energy]')).toBeTruthy();
   });
 
-  test('Equip from the inventory: activating a bag item sends an equip command', () => {
+  test('Equip from the inventory: single click selects, double click sends one equip command', () => {
     const it = makeItem(7);
     setup({ flow: 'playing', items: [it] });
     hud.toggleInventory(true);
     expect(visible('[data-testid=inventory-panel]')).toBe(true);
-    q<HTMLButtonElement>('[data-item-id="7"]').click();
-    expect(calls.commands).toContainEqual({ type: 'equip', itemId: 7 });
+    const cell = q<HTMLButtonElement>('[data-item-id="7"]');
+    cell.click();
+    expect(calls.commands).toEqual([]);
+    cell.click();
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(calls.commands).toEqual([{ type: 'equip', itemId: 7 }]);
   });
 
   test('Equip from the inventory: keyboard focus and Enter on the cell activates it', () => {
@@ -110,7 +115,24 @@ describe('HUD', () => {
     const cell = q<HTMLButtonElement>('[data-item-id="8"]');
     cell.focus();
     expect(cell.tagName).toBe('BUTTON');
-    cell.click(); // a focused button turns Enter and Space into click
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(calls.commands.at(-1)).toEqual({ type: 'equip', itemId: 8 });
+  });
+
+  test('Move to the lock button across another item keeps the selection until focus changes', () => {
+    setup({ flow: 'playing', items: [makeItem(7), makeItem(8)] });
+    hud.toggleInventory(true);
+    const first = q('[data-item-id="7"]');
+    const second = q('[data-item-id="8"]');
+    first.click();
+    second.dispatchEvent(new MouseEvent('mouseenter'));
+    const lock = q('[data-testid=insp-lock]');
+    lock.focus();
+    lock.click();
+    expect(calls.commands).toEqual([{ type: 'toggle_lock', itemId: 7 }]);
+    second.focus();
+    first.dispatchEvent(new MouseEvent('mouseenter'));
+    q('[data-key="insp:equip"]').click();
     expect(calls.commands.at(-1)).toEqual({ type: 'equip', itemId: 8 });
   });
 
@@ -146,6 +168,7 @@ describe('HUD', () => {
 
   test('the title only offers character slots for play', async () => {
     setup({ flow: 'title' });
+    await vi.dynamicImportSettled();
     await expect.poll(() => host.querySelector('[data-testid=title-roster]')).toBeTruthy();
     expect(host.querySelector('[data-testid=title-deploy], [data-testid=title-start]')).toBeNull();
     expect(calls.flows).toEqual([]);
@@ -352,6 +375,25 @@ describe('HUD', () => {
     expect(calls.flows).toEqual(['pause', 'resume']);
   });
 
+  test('floor paint shows all three lifetimes and sends the selected mode', async () => {
+    setup({ flow: 'title' });
+    await vi.dynamicImportSettled();
+    q<HTMLButtonElement>('[data-testid=title-settings]').click();
+    q<HTMLButtonElement>('[data-testid=options-tab-gameplay]').click();
+    const select = q<HTMLSelectElement>('[data-testid=set-paintDecay]');
+    expect(select.labels?.[0]?.textContent).toBe('FLOOR PAINT');
+    expect(select.value).toBe('off');
+    expect(Array.from(select.options, (o) => o.text)).toEqual([
+      'PERMANENT',
+      'WEARS OFF 300 S',
+      'WEARS OFF 60 S',
+    ]);
+    for (const value of ['slow', 'fast', 'off']) {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      expect(calls.settings.at(-1)).toEqual({ paintDecay: value });
+    }
+  });
   test('settings send patches and capturesInput follows menus', async () => {
     expect(hud.capturesInput()).toBe(true);
     setup({ flow: 'playing' });
@@ -369,6 +411,13 @@ describe('HUD', () => {
     size.value = '1.2';
     size.dispatchEvent(new Event('input'));
     expect(calls.settings).toContainEqual({ hudScale: 1.2, textScale: 1.2 });
+    for (const key of ['shakeScale', 'flashScale']) {
+      const slider = q<HTMLInputElement>(`[data-testid=set-${key}]`);
+      expect(slider.value).toBe('1');
+      slider.value = '0.35';
+      slider.dispatchEvent(new Event('input'));
+      expect(calls.settings).toContainEqual({ [key]: 0.35 });
+    }
     const music = q<HTMLInputElement>('[data-testid=set-music]');
     music.value = '0.45';
     music.dispatchEvent(new Event('input'));
@@ -436,11 +485,219 @@ describe('HUD', () => {
 });
 
 test('manual Scrip uses the current interact binding and yields to a station', () => {
-  const settings = { ...store.getState().settings, autoPickupScrip: false, keybinds: { interact: ['KeyJ'] } };
+  const settings = {
+    ...store.getState().settings,
+    autoPickupScrip: false,
+    bindings: { ...store.getState().settings.bindings, interact: ['KeyJ'] },
+  };
   setup({ flow: 'playing', nearbyScrip: 17, settings });
   expect(q('.prompt-text').textContent).toBe('J  Collect 17 Scrip');
   setup({ prompt: { station: 'gate', text: 'F  Open gate' } });
   expect(q('.prompt-text').textContent).toBe('J  Open gate');
   setup({ prompt: null, settings: { ...settings, autoPickupScrip: true } });
   expect(visible('.prompt')).toBe(false);
+});
+
+describe('menu stack', () => {
+  const key = (key: string, shiftKey = false, repeat = false) =>
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key, shiftKey, repeat, bubbles: true, cancelable: true }),
+    );
+  function open() {
+    setup({ flow: 'paused' });
+    const opener = q('[data-testid=pause-settings]');
+    opener.focus();
+    opener.click();
+    return opener;
+  }
+  test('pause stays inert under settings, with focus and both Tab directions inside', () => {
+    const opener = open();
+    const pause = q('[data-testid=pause-screen]');
+    expect(pause.hidden).toBe(false);
+    expect(pause.inert).toBe(true);
+    expect(getComputedStyle(pause).filter).toBe('brightness(0.4)');
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('pause settings');
+    const first = q('[data-testid=options-tab-display]');
+    const last = q('[data-testid=settings-close]');
+    expect(document.activeElement === first).toBe(true);
+    key('Tab', true);
+    expect(document.activeElement === last).toBe(true);
+    key('Tab');
+    expect(document.activeElement === first).toBe(true);
+    key('Escape');
+    expect(pause.inert).toBe(false);
+    expect(document.activeElement === opener).toBe(true);
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('pause');
+    for (let i = 0; i < 60; i++) key('Escape', false, true);
+    expect(calls.flows).toEqual([]);
+  });
+  test('reduced motion presents a focused, opaque settings panel synchronously', () => {
+    setup({ settings: { ...store.getState().settings, reducedMotion: true } });
+    open();
+    const settings = q('[data-testid=settings-panel]');
+    expect(settings.hidden).toBe(false);
+    expect(settings.contains(document.activeElement)).toBe(true);
+    expect(getComputedStyle(settings).opacity).toBe('1');
+    expect(settings.getAnimations()).toEqual([]);
+  });
+  test('missing or disabled opener falls back to Resume', () => {
+    for (const gone of [false, true]) {
+      const button = open() as HTMLButtonElement;
+      if (gone) button.remove();
+      else button.disabled = true;
+      key('Escape');
+      expect(document.activeElement === q('[data-testid=pause-resume]')).toBe(true);
+      button.disabled = false;
+    }
+  });
+  test('changing flow clears the entire pause stack and scrim', () => {
+    open();
+    expect(visible('[data-testid=dlg-backdrop]')).toBe(true);
+    setup({ flow: 'playing' });
+    expect(q('[data-testid=hud-root]').dataset.menuStack).toBe('');
+    expect(visible('[data-testid=dlg-backdrop]')).toBe(false);
+    expect(hud.capturesInput()).toBe(false);
+  });
+  test('title and death ignore Escape', () => {
+    for (const flow of ['title', 'dead'] as const) {
+      setup({ flow });
+      key('Escape');
+      expect(q('[data-testid=hud-root]').dataset.menuStack).toBe(flow);
+      expect(calls.flows).toEqual([]);
+    }
+  });
+});
+
+test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
+  let held = -1,
+    y = 0;
+  const source = vi.spyOn(navigator, 'getGamepads').mockImplementation(() => [
+    {
+      mapping: 'standard',
+      connected: true,
+      axes: [0, y],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === held, value: i === held ? 1 : 0 })),
+    } as unknown as Gamepad,
+  ]);
+  const input = createInput(
+    document.createElement('canvas'),
+    { ...DEFAULT_BINDINGS, interact: ['Enter'] },
+    { capture: () => hud.capturesInput() },
+  );
+  const poll = (button: number, time: number) => {
+    held = button;
+    const action = input.pollMenu(time);
+    if (action) hud.menuAction(action);
+  };
+  const focused = () => document.activeElement?.getAttribute('data-testid');
+  try {
+    setup({ flow: 'paused' });
+    expect(focused()).toBe('pause-resume');
+    y = 0.4;
+    poll(-1, 0);
+    expect(focused()).toBe('pause-resume');
+    y = 0;
+    const moves = [];
+    for (let ms = 0; ms <= 700; ms++) {
+      const before = focused();
+      poll(13, ms);
+      if (focused() !== before) moves.push([ms, focused()]);
+    }
+    expect(moves).toEqual([
+      [0, 'pause-settings'],
+      [350, 'pause-greenroom'],
+      [460, 'pause-resume'],
+      [570, 'pause-settings'],
+      [680, 'pause-greenroom'],
+    ]);
+    y = -0.6;
+    poll(-1, 701);
+    expect(focused()).toBe('pause-settings');
+    y = 0;
+    poll(0, 702);
+    expect(focused()).toBe('options-tab-display');
+    poll(1, 703);
+    expect(focused()).toBe('pause-settings');
+    poll(1, 704);
+    expect(calls.flows).toEqual([]);
+    poll(12, 705);
+    expect(focused()).toBe('pause-resume');
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }),
+    );
+    expect(input.pressed('interact')).toBe(false);
+    poll(0, 706);
+    expect(calls.flows).toEqual(['resume']);
+    setup({ flow: 'playing' });
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(false);
+    expect(input.pad.interactPressed).toBe(false);
+    expect(input.held('interact')).toBe(false);
+    held = -1;
+    input.pollGamepad();
+    held = 0;
+    input.pollGamepad();
+    expect(input.pad.attack).toBe(true);
+  } finally {
+    source.mockRestore();
+    input.dispose();
+  }
+});
+
+test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move focus in %s', (menu) => {
+  let button = -1,
+    y = 0;
+  const source = vi.spyOn(navigator, 'getGamepads').mockImplementation(() => [
+    {
+      mapping: 'standard',
+      connected: true,
+      axes: [0, y],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === button, value: i === button ? 1 : 0 })),
+    } as unknown as Gamepad,
+  ]);
+  const input = createInput(document.createElement('canvas'), DEFAULT_BINDINGS, {
+    capture: () => hud.capturesInput(),
+  });
+  try {
+    setup({
+      flow: menu === 'pause' ? 'paused' : 'playing',
+      openStation: menu === 'merchant' ? 'merchant' : null,
+      items: [makeItem(7), makeItem(8)],
+      currencies: { scrip: 200, tape: 0, redactions: 0 },
+      stock: {
+        merchant: [{ item: makeItem(9), price: 50, currency: 'scrip' }],
+        gaffer: [],
+        supervisor: [],
+        gamblePrice: 60,
+        stimPrice: 25,
+      },
+    });
+    if (menu === 'bag') hud.toggleInventory(true);
+    const [first, second] =
+      menu === 'pause'
+        ? [q('[data-testid=pause-resume]'), q('[data-testid=pause-settings]')]
+        : menu === 'merchant'
+          ? [q('[data-testid=buy-stim]'), q('[data-testid=buy-merchant-0]')]
+          : Array.from(host.querySelectorAll<HTMLButtonElement>('.bag-item'));
+    if (!first || !second) throw new Error('need adjacent controls');
+    first.focus();
+    function move(time: number, target: HTMLElement) {
+      const action = input.pollMenu(time);
+      if (!action) throw new Error('controller action missing');
+      hud.menuAction(action);
+      expect(document.activeElement).toBe(target);
+      expect(target.checkVisibility()).toBe(true);
+      expect(parseFloat(getComputedStyle(target).outlineWidth)).toBeGreaterThanOrEqual(2);
+      expect(getComputedStyle(target).outlineStyle).not.toBe('none');
+    }
+    button = 13;
+    move(1, second);
+    button = -1;
+    y = -0.9;
+    move(2, first);
+    expect(calls.commands).toHaveLength(0);
+  } finally {
+    input.dispose();
+    source.mockRestore();
+  }
 });

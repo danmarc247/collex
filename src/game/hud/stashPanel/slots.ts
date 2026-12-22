@@ -14,7 +14,11 @@ interface SlotRefs {
 }
 
 /** One item button. `prefix` starts its test ids: `stash-slot-0`, `bag-slot-0`. */
-export function createSlot(prefix: 'stash' | 'bag', index: number, onClick: () => void): SlotRefs {
+export function createSlot(
+  prefix: 'stash' | 'bag' | 'recovery',
+  index: number,
+  onClick: () => void,
+): SlotRefs {
   const tierBar = h('span', {
     class: 'stash-slot-tier-bar',
     'data-testid': `${prefix}-slot-tier-bar-${index}`,

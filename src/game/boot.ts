@@ -19,6 +19,7 @@ import {
   loadStory,
   resetOldCharacters,
 } from './storage';
+import type { Recovery } from './storage/recovery';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -34,6 +35,7 @@ const {
   zone,
   quality,
   collapsePreview,
+  testTitle,
   worldUiNarrative,
 } = readBootParams(location.search);
 
@@ -62,13 +64,18 @@ async function boot(): Promise<void> {
       .catch((reason) => console.warn('asset preload unavailable', reason));
   }
   if (testMode) disableSaveCopies();
+  let recovery: Recovery | undefined;
   // Retire incompatible characters before considering any legacy save.
   const prepare =
     testMode || collapsePreview ? Promise.resolve() : resetOldCharacters().then(() => adoptLegacySave());
   const saved = prepare.then(() =>
     Promise.all([
       options,
-      useSaves ? loadRawSave() : Promise.resolve(undefined),
+      useSaves
+        ? loadRawSave(undefined, (notice) => {
+            recovery = notice;
+          })
+        : Promise.resolve(undefined),
       useSaves ? loadStory() : Promise.resolve(null),
       getActiveSlot(loadRoster()),
     ]),
@@ -104,9 +111,11 @@ async function boot(): Promise<void> {
     settings,
     rawSave,
     loadedSlot,
+    recovery,
     modules,
     quality,
     collapsePreview,
+    testTitle,
     worldUiNarrative,
     onFatal: fail,
     showFps: import.meta.env.DEV && !testMode,

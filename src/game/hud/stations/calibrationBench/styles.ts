@@ -195,7 +195,7 @@ export const CALIBRATION_BENCH_CSS = `
   background: #0d1619;
 }
 .cbp-card.is-active {
-  box-shadow: inset 0 0 0 1px rgba(24, 224, 208, 0.35);
+  border-left-color: #18e0d0;
 }
 .cbp-card-head {
   display: flex;

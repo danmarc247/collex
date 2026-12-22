@@ -67,6 +67,22 @@ export const STAGE_MARKS = {
 } as const;
 
 export const STR = {
+  recovery: {
+    unreadable: 'Save unreadable',
+    restored: 'Backup restored',
+    details: (level: number, minutes: number | null) =>
+      `Level ${level} · ${minutes === null ? 'Age unknown' : minutes < 1 ? 'Less than a minute ago' : `${minutes} min ago`}`,
+    instructions: (slot: number) =>
+      `No valid save was found for slot ${slot}. Export the data before starting over. Starting over resets this character and removes its backups.`,
+    export: 'Export data',
+    restart: 'Start over',
+    back: 'Back to roster',
+    exportError: 'Could not export this save. The stored data is unchanged.',
+    restartError: 'Could not reset this character. Reload to check the current slot.',
+  },
+  resumeZone: (zone: string, floor: number) => `RESUME ${zone} // FLOOR ${floor}`,
+  returnOutpost: 'RETURN TO OUTPOST',
+  saveWarning: 'Progress is not being saved. Check available storage.',
   title: {
     name: 'COLLEX',
     campaignSubtitle: 'CAMPAIGN // THE LEGEND TO COME',
@@ -121,6 +137,12 @@ export const STR = {
     reduceFlashing: 'Reduce flashing',
     subtitles: 'Subtitles',
     combatText: 'Damage numbers & 3D event text',
+    paintDecay: 'FLOOR PAINT',
+    paintModes: [
+      ['off', 'PERMANENT'],
+      ['slow', 'WEARS OFF 300 S'],
+      ['fast', 'WEARS OFF 60 S'],
+    ],
     hubNameplates: 'HUB NAMEPLATES',
     hubModes: [
       ['always', 'Always'],
@@ -135,6 +157,27 @@ export const STR = {
     compactHud: 'Compact HUD mode',
     hudAutoFade: 'Context HUD auto-fade',
     quality: 'Graphics quality',
+    controls: {
+      dodge: 'Dodge',
+      stim: 'Stim',
+      locked: 'Locked',
+      remove: 'Remove',
+      change: 'change',
+      input: 'input',
+      reset: 'Reset',
+      resetAll: 'Reset all controls?',
+      cancel: 'Cancel',
+      swap: 'Swap',
+      replace: 'Replace',
+      confirm: 'Confirm',
+      needsInput: 'Every action needs one input',
+      padUnknown: 'Controller layout not recognised: defaults in use',
+      padPrompt: 'Press a pad button…',
+      skills: 'Active skills',
+      now: 'is now',
+      usedBy: 'is assigned to',
+      add: 'Add input',
+    },
     pressAnyKey: 'Press any key…',
     resetDefaults: 'RESET DEFAULTS',
     close: 'BACK',
@@ -216,7 +259,7 @@ export const STR = {
     empty: 'Cargo bay empty.',
     inspectHint: 'Hover or focus an item to inspect specifications.',
     emptySlot: 'EMPTY',
-    equipHint: 'Enter or click: equip',
+    equipHint: 'Click to select. Double-click or press Enter to equip.',
     unequipHint: 'Enter or click: unequip',
     comparison: 'AGAINST EQUIPPED',
     noChange: 'No change',

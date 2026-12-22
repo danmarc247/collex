@@ -707,7 +707,8 @@ describe('HUD Outpost-04 panels mount & routing (src/game/hud/index.ts)', () => 
       m.store.setState({ flow: 'paused' });
       expect(m.hud.getActiveOutpostPanel()).toBeNull();
       expect(stashEl.hidden).toBe(true);
-      expect(m.backdrop.hidden).toBe(true);
+      expect(m.backdrop.hidden).toBe(false);
+      expect(m.hudRoot.getAttribute('data-menu-stack')).toBe('pause');
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
     } finally {
       m.hud.dispose();

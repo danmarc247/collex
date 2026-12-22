@@ -267,7 +267,7 @@ describe('UI Options localStorage Persistence & Boot Application (S-08)', () => 
       music: 0.4,
       muted: true,
       reducedMotion: true,
-      keybinds: { dodge: ['KeyV', 'ShiftLeft'] },
+      bindings: mergeBindings({ dodge: ['KeyV', 'ShiftLeft'] }),
     };
 
     expect(storeUiOptionsSync(custom, storage)).toBe(true);
@@ -371,17 +371,23 @@ describe('Tabbed Options Dialog & Live Keybind Rebinding (S-05, S-06, S-07)', ()
       // Rebind dodge to KeyQ (conflicts with stim) -> deterministic swap
       dodgeBtn.click();
       win.dispatch('keydown', { key: 'q', code: 'KeyQ' });
-      expect(settingsDlg.isCapturingKeybind()).toBe(false);
+      expect(settingsDlg.isCapturingKeybind()).toBe(true);
+      expect(patches).toHaveLength(0);
+      settingsDlg.dialog.el.querySelector<HTMLButtonElement>('[data-testid=bind-swap]')?.click();
       const lastPatch = patches.at(-1);
-      expect(lastPatch?.keybinds?.dodge?.[0]).toBe('KeyQ');
-      expect(lastPatch?.keybinds?.stim?.[0]).toBe('Space');
+      expect(lastPatch?.bindings?.dodge?.[0]).toBe('KeyQ');
+      expect(lastPatch?.bindings?.stim?.[0]).toBe('Space');
 
       // Reset Defaults clears custom keybinds
       const resetBtn = settingsDlg.dialog.el.querySelector(
         '[data-testid=controls-reset-defaults]',
       ) as unknown as StubElement;
       resetBtn.click();
-      expect(patches.at(-1)).toEqual({ keybinds: undefined });
+      settingsDlg.dialog.el.querySelector<HTMLButtonElement>('[data-testid=bind-confirm]')?.click();
+      expect(patches.at(-1)).toEqual({
+        bindings: DEFAULT_BINDINGS,
+        padBindings: DEFAULT_SETTINGS.padBindings,
+      });
     } finally {
       settingsDlg.dispose();
     }

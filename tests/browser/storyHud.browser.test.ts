@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { createFloats } from '../../src/game/hudSync/floats';
 import { createStoryDirector, type StoryContext } from '../../src/game/story';
 import { createNarrator } from '../../src/game/story/narrator';
 import { createSim, destroySim } from '../../src/sim/create';
@@ -165,6 +166,27 @@ describe('HUD story overlay (task 5.2)', () => {
       conversation: { lines: [{ speaker: 'k04', line: 'Hi' }], choices: [] },
     });
     expect(q('[data-testid=story-dialog]').hidden).toBe(true);
+  });
+
+  test('a recovery notice updates the existing polite live log once without moving focus', () => {
+    store.setState({ flow: 'playing' });
+    const region = q('.barks');
+    expect(region.getAttribute('role')).toBe('log');
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    const before = document.activeElement;
+    const notices = createFloats(() => {
+      throw new Error('barks do not project world coordinates');
+    });
+    const line = '1 item sent to the recovery shelf in the outpost locker.';
+    notices.read([{ type: 'bark', speaker: 'K-04', line }], { x: 0, z: 0 });
+    store.setState({ barks: notices.barks() });
+    store.setState({ barks: [...notices.barks()] });
+    expect(q('.barks')).toBe(region);
+    expect(region.closest('[hidden],[aria-hidden=true]')).toBeNull();
+    expect(region.checkVisibility()).toBe(true);
+    expect(region.querySelectorAll('.bark-line')).toHaveLength(1);
+    expect(region.querySelector('.bark-line')?.textContent).toBe(line);
+    expect(document.activeElement).toBe(before);
   });
 
   test('barks render as speaker and line rows, once per id', () => {

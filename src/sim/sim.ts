@@ -1,3 +1,7 @@
+import type { NavGrid } from './nav';
+
+export type { NavGrid } from './nav';
+
 import type { World } from 'koota';
 import type { Actions, SceneId } from './actions';
 import type { SimEvent } from './events';
@@ -10,7 +14,9 @@ import type { ProvingBayState } from './systems/provingBay';
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 
+export type PaintDecaySteps = 0 | 3600 | 18000;
 export interface SimOptions {
+  paintDecaySteps?: PaintDecaySteps;
   seed: number;
   /** Scene to start in. Default 'hub'. */
   scene?: SceneId;
@@ -40,23 +46,14 @@ export interface SaveData {
   };
 }
 
-/** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
-export interface NavGrid {
-  w: number;
-  h: number;
-  /** 1 where a body can stand (floor without a solid prop). */
-  walk: Uint8Array;
-  /** Steps-to-player distance per cell, 0xffff when unreachable or out of range. */
-  dist: Uint16Array;
-  /** Cell index the field was last built for, -1 when never. */
-  target: number;
-}
-
 /**
  * The whole simulation. `world` holds all game state; `level` is the static map of the current
  * scene; `events` holds what happened in the last step (cleared at the start of every step).
  */
 export interface Sim {
+  /** Active duration is fixed until enterLevel applies the next selection. */
+  paintDecaySteps?: PaintDecaySteps;
+  nextPaintDecaySteps?: PaintDecaySteps;
   /** Live story progress shared by operator beacons and the map. */
   seenBeatIds?: ReadonlySet<string>;
   /** True only in the step where interact went down. */
@@ -71,6 +68,18 @@ export interface Sim {
 }
 
 export interface SimSummary {
+  npcs?: {
+    id: string;
+    x: number;
+    z: number;
+    yaw: number;
+    state: string;
+    callsign: string;
+    awareness: number;
+    cursor: number;
+    order: number;
+    braced: boolean;
+  }[];
   seed: number;
   tick: number;
   scene: SceneId;

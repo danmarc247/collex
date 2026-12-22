@@ -625,8 +625,8 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
     const m = mountHud('');
     try {
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
-      expect(m.backdrop.hidden).toBe(true);
-      expect(m.backdrop.getAttribute('data-open')).toBe('false');
+      expect(m.backdrop.hidden).toBe(false);
+      expect(m.backdrop.getAttribute('data-open')).toBe('true');
       expect(m.hud.capturesInput()).toBe(true); // flow === 'title'
 
       m.store.setState({ flow: 'playing' });
@@ -698,7 +698,7 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
       m.store.setState({ flow: 'paused' });
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
       expect(visibleOverlays(m.host)).toEqual([]);
-      expect(m.backdrop.hidden).toBe(true);
+      expect(m.backdrop.hidden).toBe(false);
       m.host.querySelector('[data-testid="pause-settings"]')?.click();
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('settings');
       expect(visibleOverlays(m.host)).toEqual(['settings']);
@@ -766,7 +766,9 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
       m.store.setState({ flow: 'paused' });
       m.host.querySelector('[data-testid="pause-settings"]')?.click();
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('settings');
-      expect(m.host.querySelector('[data-testid="pause-screen"]')?.hidden).toBe(true);
+      const paused = m.host.querySelector('[data-testid="pause-screen"]');
+      expect(paused?.hidden).toBe(false);
+      expect(paused?.getAttribute('inert')).toBe('');
 
       m.sounds.length = 0;
       m.flows.length = 0;
