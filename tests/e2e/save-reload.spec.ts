@@ -1,7 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createSim, destroySim } from '../../src/sim/create';
+import { createCharacterInSlot, createEmptyRoster, ROSTER_STORAGE_KEY } from '../../src/game/rosterStorage';
+import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { toSave } from '../../src/sim/save';
-import { advancePrologueEvent, deployPrologueZone0 } from '../../src/sim/systems/flow';
+import { advancePrologueEvent, deployPrologueZone0, deploySector1Zone } from '../../src/sim/systems/flow';
+import { playerDies } from '../../src/sim/systems/playerDeath';
 import { PROLOGUE_MOVE_THRESHOLD_METERS } from '../../src/sim/systems/prologueOnboarding';
 import { saveAt } from '../unit/fixtures/campaignRoute';
 import { idb } from './savedCharacter';
@@ -36,3 +39,126 @@ for (const state of ['unfinished prologue', 'completed finale']) {
     else await expect(page.locator('.place-name')).toContainText(/OUTPOST/i);
   });
 }
+test('a saved third floor offers both the outpost and a return to the same floor', async ({ page }) => {
+  test.setTimeout(180000);
+  const save = saveAt(0, { level: 8 });
+  save.resume = { zoneId: 'corroded_noir', floor: 3 };
+  await page.goto('/?forceWebGL=1');
+  await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(save)));
+  await page.reload();
+  const resume = page.getByRole('button', { name: /resume.*corroded noir.*floor 3/i });
+  await expect(resume).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: /return to outpost/i })).toBeVisible();
+  await resume.click();
+  await expect(page.getByTestId('dock-level')).toHaveText('LV08', { timeout: 90000 });
+  await expect
+    .poll(async () => ((await idb(page, 'collex:save:slot:0')) as { resume?: unknown } | undefined)?.resume, {
+      timeout: 60000,
+    })
+    .toEqual(save.resume);
+});
+
+for (const valid of [true, false]) {
+  test(
+    valid
+      ? 'restore notice names the recovered level and age'
+      : 'unreadable saves stay intact while exporting and require an explicit restart',
+    async ({ page }) => {
+      const roster = createCharacterInSlot(createEmptyRoster(), 0, { fresh: false, unitLevel: 7 });
+      const slot = roster.slots[0];
+      if (!slot) throw new Error('missing slot');
+      const saved = saveAt(0, { level: 6 });
+      const broken = { ...saved, run: { ...saved.run, level: 0 } };
+      const copy = {
+        owner: `${slot.id}|${slot.lastPlayedAt}`,
+        savedAt: Date.now() - 5 * 60000,
+        save: valid ? saved : broken,
+      };
+      const key = 'collex:save:slot:0';
+      await page.route('**/seed.html', (route) => route.fulfill({ contentType: 'text/html', body: 'seed' }));
+      await page.goto('/seed.html');
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [
+        ROSTER_STORAGE_KEY,
+        JSON.stringify(roster),
+      ] as const);
+      await idb(page, key, broken);
+      await idb(page, `${key}.bak1`, copy);
+      await idb(page, `${key}.bak2`, { ...copy, save: broken });
+      await page.goto('/?forceWebGL=1');
+      const notice = page.getByTestId('save-notice');
+      await expect(notice).toBeVisible({ timeout: 20000 });
+      if (valid) {
+        await expect(notice).toContainText(/level 6/i);
+        await expect(notice).toContainText(/5 min/i);
+        await notice.getByRole('button', { name: 'OK' }).click();
+        await expect(page.getByTestId('title-start')).toBeVisible();
+      } else {
+        const download = page.waitForEvent('download');
+        await notice.getByRole('button', { name: /export/i }).click();
+        const file = await download;
+        expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toMatchObject({
+          current: broken,
+          copies: [copy, { ...copy, save: broken }],
+        });
+        expect(await idb(page, key)).toEqual(broken);
+        await page.keyboard.press('Escape');
+        await page.getByTestId('title-start').click();
+        await expect(notice).toBeVisible();
+        expect(await idb(page, key)).toEqual(broken);
+        await notice.getByRole('button', { name: /start over/i }).click();
+        await expect(page.getByTestId('title-start')).toHaveAttribute('data-launch-mode', 'prologue', {
+          timeout: 60000,
+        });
+      }
+    },
+  );
+}
+test('the outpost choice belongs to the loaded character and does not deploy', async ({ page }) => {
+  test.setTimeout(150000);
+  const roster = createCharacterInSlot(
+    createCharacterInSlot(createEmptyRoster(), 1, { fresh: false, unitLevel: 4 }),
+    0,
+    { fresh: false, unitLevel: 8 },
+  );
+  await page.route('**/seed.html', (route) => route.fulfill({ contentType: 'text/html', body: 'seed' }));
+  await page.goto('/seed.html');
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [
+    ROSTER_STORAGE_KEY,
+    JSON.stringify(roster),
+  ] as const);
+  await idb(page, 'collex:save:slot:0', {
+    ...saveAt(0, { level: 8 }),
+    resume: { zoneId: 'corroded_noir', floor: 3 },
+  });
+  await idb(page, 'collex:save:slot:1', saveAt(0, { level: 4 }));
+  await page.goto('/?forceWebGL=1');
+  const resume = page.getByRole('button', { name: /resume.*floor 3/i });
+  await expect(resume).toBeVisible({ timeout: 30000 });
+  await page.getByTestId('roster-select-1').click();
+  await expect(resume).toHaveCount(0);
+  await page.getByTestId('roster-select-0').click();
+  await expect(resume).toBeVisible();
+  await page.getByRole('button', { name: /return to outpost/i }).click();
+  await expect(page.getByTestId('dock-level')).toHaveText('LV08', { timeout: 90000 });
+  await expect(page.locator('.place-name')).toContainText(/OUTPOST/i);
+});
+test('a death in a campaign zone returns to the outpost without a floor offer', async ({ page }) => {
+  test.setTimeout(150000);
+  const sim = createSim({ scene: 'hub', seed: 7, save: saveAt(0, { level: 8 }) }) as SimInternal;
+  try {
+    expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
+    expect(toSave(sim)).toHaveProperty('resume.zoneId', 'corroded_noir');
+    playerDies(sim);
+    await page.goto('/?forceWebGL=1');
+    await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(toSave(sim))));
+  } finally {
+    destroySim(sim);
+  }
+  await page.reload();
+  const start = page.getByTestId('title-start');
+  await expect(start).toHaveAttribute('data-launch-mode', 'continue', { timeout: 60000 });
+  await expect(page.getByRole('button', { name: /resume.*floor/i })).toHaveCount(0);
+  await start.click();
+  await expect(page.getByTestId('dock-level')).toHaveText('LV08', { timeout: 90000 });
+  await expect(page.locator('.place-name')).toContainText(/OUTPOST/i);
+});

@@ -20,7 +20,8 @@ import {
   rosterExists,
   saveRoster,
 } from './rosterStorage';
-import { copyRemovals, createSaveCopies } from './storage/copies';
+import { copyKeys, copyRemovals, createSaveCopies } from './storage/copies';
+import { type Recovery, unreadableSlot } from './storage/recovery';
 
 /** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
 const SAVE_KEY = 'collex.save.v1';
@@ -310,6 +311,7 @@ export async function adoptLegacySave(rosterStorage?: RosterStorageLike | null):
 async function recoverSave(
   slotIndex: number,
   stored: unknown,
+  notify: ((notice: Recovery) => void) | undefined,
   rosterStorage?: RosterStorageLike | null,
 ): Promise<unknown> {
   const owner = copyOwner(slotIndex, rosterStorage);
@@ -317,17 +319,25 @@ async function recoverSave(
   const key = saveKeyForSlot(slotIndex);
   const copy = await quiet(() => copies.newest(key, owner), null);
   if (copy) {
-    console.warn(
-      `save of slot ${slotIndex + 1} unreadable, copy of ${new Date(copy.savedAt).toISOString()} loaded`,
-    );
+    const restored = parseSave(copy.save);
+    if (restored) notify?.({ kind: 'restored', level: restored.run.level, savedAt: copy.savedAt });
     return copy.save;
   }
-  if (stored !== undefined) await quiet(() => set(`${key}.unreadable`, stored), undefined);
+  if (stored !== undefined) {
+    if (notify) {
+      const backups = await Promise.all(copyKeys(key).map((k) => quiet(() => get(k), undefined)));
+      const raw = { current: stored, copies: backups.map((c) => (c?.owner && c.owner !== owner ? null : c)) };
+      notify(unreadableSlot(slotIndex, owner, raw, () => removeSaveCopies(slotIndex), rosterStorage));
+    } else await quiet(() => set(`${key}.unreadable`, stored), undefined);
+  }
   return stored;
 }
 
 /** Raw save; routes to the active roster slot when one exists, with legacy fallback only for non-fresh slot 0. */
-export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Promise<unknown> {
+export async function loadRawSave(
+  rosterStorage?: RosterStorageLike | null,
+  notify?: (notice: Recovery) => void,
+): Promise<unknown> {
   const activeSlot = getActiveRosterSlotIndex(rosterStorage);
   if (activeSlot === null) {
     return quiet<unknown>(() => get(SAVE_KEY), undefined);
@@ -336,7 +346,7 @@ export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Pro
     return undefined;
   }
   let slotSave = await quiet<unknown>(() => get(saveKeyForSlot(activeSlot)), undefined);
-  if (!parseSave(slotSave)) slotSave = await recoverSave(activeSlot, slotSave, rosterStorage);
+  if (!parseSave(slotSave)) slotSave = await recoverSave(activeSlot, slotSave, notify, rosterStorage);
   if (slotSave !== undefined) {
     return slotSave;
   }

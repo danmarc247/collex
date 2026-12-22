@@ -27,6 +27,7 @@ export function createSaving(deps: {
   modules: Pick<GameModules, 'narrator'>;
   useSaves: boolean;
   testMode: boolean;
+  canBegin?(): boolean;
   saveWarning(visible: boolean): void;
   seenBeatIds(): ReadonlySet<string>;
 }): Saving {
@@ -60,6 +61,7 @@ export function createSaving(deps: {
         reloadAndStart(request);
         return false;
       }
+      if (deps.canBegin && !deps.canBegin()) return false;
       session.begin();
       return true;
     },

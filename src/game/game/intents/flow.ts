@@ -2,12 +2,18 @@
 import type { AudioEngine } from '../../../engine/audio/api';
 import type { Command } from '../../../sim/actions';
 import type { Sim } from '../../../sim/sim';
-import { deployPrologueZone0, travelToSectorHub } from '../../../sim/systems/flow';
+import {
+  deployPrologueZone0,
+  dropResume,
+  offeredResume,
+  resumeFloor,
+  travelToSectorHub,
+} from '../../../sim/systems/flow';
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
 import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
 import { deployPastPrologue } from '../../deployPastPrologue';
-import { nextDeployment } from '../../deployZone';
+import { nextDeployment, zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
 import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import type { HudIntents } from '../../hud/state';
@@ -47,12 +53,18 @@ export function createFlowIntents(deps: {
   const start = (action: 'start' | 'deploy'): void => {
     const wasTitle = flow.state === 'title';
     if (!saving.begin(action)) return;
-    if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
+    const point = wasTitle ? offeredResume(sim) : undefined;
+    if (point && action === 'deploy') {
+      void travel(zoneLabel(point.zoneId), () => void resumeFloor(sim));
+    } else if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
       void travel('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
     } else if (action === 'deploy' && run()?.scene === 'hub') {
       const next = nextDeployment(sim, run()?.depth ?? 0);
       void travel(next.label, next.deploy);
-    } else if (wasTitle && run()?.scene === 'hub') enterOutpost();
+    } else if (wasTitle && run()?.scene === 'hub') {
+      dropResume(sim);
+      enterOutpost();
+    }
     flow.send({ type: 'START' });
     void audio?.unlock();
   };

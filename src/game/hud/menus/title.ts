@@ -191,7 +191,12 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const syncPrimaryCta = (slot: CharacterSlot | null) => {
     activeSlot = slot;
     const fresh = isFreshOperativeSlot(slot);
-    setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
+    const point = fresh ? null : intents.floorOffer?.();
+    setText(deployBtn, point ? STR.resumeZone(point.zone, point.floor) : STR.title.deploy);
+    setText(
+      startBtn,
+      point ? STR.returnOutpost : fresh ? STR.title.startPrologue : STR.title.continueCampaign,
+    );
     startBtn.setAttribute('data-launch-mode', fresh ? 'prologue' : 'continue');
   };
   syncPrimaryCta(activeSlot);
@@ -291,5 +296,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
 
   dialog.body.append(menuButtons, rosterSection, footer);
   bindMenuKeyboard(dialog.el);
-  return dialog;
+  return {
+    ...dialog,
+    setOpen(open: boolean) {
+      if (open && !dialog.isOpen()) syncPrimaryCta(getActiveSlot(loadRoster()));
+      dialog.setOpen(open);
+    },
+  };
 }

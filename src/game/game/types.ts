@@ -37,6 +37,7 @@ export interface GameOptions {
   zone?: string | null;
   settings: Settings;
   rawSave: unknown;
+  recovery?: import('../storage/recovery').Recovery;
   modules: GameModules;
   showFps: boolean;
   /** Forces a quality tier (URL ?quality=), also in test mode. Used for gallery captures. */

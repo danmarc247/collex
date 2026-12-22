@@ -67,6 +67,21 @@ export const STAGE_MARKS = {
 } as const;
 
 export const STR = {
+  recovery: {
+    unreadable: 'Save unreadable',
+    restored: 'Backup restored',
+    details: (level: number, minutes: number | null) =>
+      `Level ${level} · ${minutes === null ? 'Age unknown' : minutes < 1 ? 'Less than a minute ago' : `${minutes} min ago`}`,
+    instructions: (slot: number) =>
+      `No valid save was found for slot ${slot}. Export the data before starting over. Starting over resets this character and removes its backups.`,
+    export: 'Export data',
+    restart: 'Start over',
+    back: 'Back to roster',
+    exportError: 'Could not export this save. The stored data is unchanged.',
+    restartError: 'Could not reset this character. Reload to check the current slot.',
+  },
+  resumeZone: (zone: string, floor: number) => `RESUME ${zone} // FLOOR ${floor}`,
+  returnOutpost: 'RETURN TO OUTPOST',
   saveWarning: 'Progress is not being saved. Check available storage.',
   title: {
     name: 'COLLEX',

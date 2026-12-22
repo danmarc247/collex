@@ -9,7 +9,12 @@ import type { Command } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
-import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
+import {
+  getPrologueHudState,
+  getSector2HudSnapshot,
+  getSector3HudSnapshot,
+  offeredResume,
+} from '../sim/systems/flow';
 import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController } from './collapse';
@@ -42,6 +47,7 @@ import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
 import { createHud, createHudStore } from './hud';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
+import { createSaveNotice } from './hud/saveNotice';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
 import type { HudIntents } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
@@ -103,7 +109,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- flow, HUD, input ---------- */
   const flow = createFlow(testMode && !opts.testTitle);
   const store = createHudStore();
+  const notice = opts.recovery ? createSaveNotice(opts.recovery) : null;
   const saving = createSaving({
+    canBegin: notice?.canBegin,
     sim,
     session,
     flow,
@@ -147,6 +155,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
+    floorOffer: () => {
+      const point = offeredResume(sim);
+      if (!point || session.plan() !== 'run') return null;
+      return { zone: zoneLabel(point.zoneId), floor: point.floor };
+    },
     captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
       settings,
@@ -356,13 +369,16 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   /* ---------- start ---------- */
-  const request = testMode ? null : takeStartRequest();
+  const autoStart = testMode ? null : takeStartRequest();
+  // Switching characters reloads the page. Let the player choose where to go with this save.
+  const request = notice || offeredResume(sim) ? null : autoStart;
   // The title screen needs no level; one is built when the player leaves the title, or right below.
   if (testMode || flow.state !== 'title') await levels.build();
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
     loop.start();
+    notice?.show();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
   }
@@ -430,6 +446,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       terminal.dispose();
       levels.dispose();
       input.dispose();
+      notice?.dispose();
       hud.dispose();
       canvas.classList.remove('talk-cursor');
       cursor.dispose();

@@ -249,6 +249,7 @@ export interface HudIntents {
   newTake?(): void;
   activateSkill?(slotIndex: SkillSlotIndex): void;
   pickupDrop?(dropEntityId: number, worldX?: number, worldZ?: number): void;
+  floorOffer?(): { zone: string; floor: number } | null;
   startPrologue?(): void;
   skipPrologue?(): void;
   debugAction?(action: DebugAction): string;

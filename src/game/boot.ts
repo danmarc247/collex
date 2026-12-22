@@ -10,6 +10,7 @@ import { createGame, type Game } from './game';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
 import { adoptLegacySave, disableSaveCopies, loadRawSave, loadSettings, loadStory } from './storage';
+import type { Recovery } from './storage/recovery';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -52,10 +53,15 @@ async function boot(): Promise<void> {
   }
   if (testMode) disableSaveCopies();
   // An older save is adopted before anything is read.
+  let recovery: Recovery | undefined;
   const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
     Promise.all([
       loadSettings(),
-      useSaves ? loadRawSave() : Promise.resolve(undefined),
+      useSaves
+        ? loadRawSave(undefined, (notice) => {
+            recovery = notice;
+          })
+        : Promise.resolve(undefined),
       useSaves ? loadStory() : Promise.resolve(null),
     ]),
   );
@@ -89,6 +95,7 @@ async function boot(): Promise<void> {
     zone,
     settings,
     rawSave,
+    recovery,
     modules,
     quality,
     collapsePreview,
