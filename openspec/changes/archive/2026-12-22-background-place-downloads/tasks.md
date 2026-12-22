@@ -7,5 +7,5 @@
 
 ## 2. Check
 
-- [ ] 2.1 Browser check: title without level requests, start shows the loading screen, no late requests in a Zone (depends: 1.3, 1.4)
-- [ ] 2.2 Measure time to title, first level and hub to Zone before and after; numbers in the bead (depends: 2.1)
+- [x] 2.1 Browser check: title without level requests, start shows the loading screen, no late requests in a Zone (depends: 1.3, 1.4)
+- [x] 2.2 Measure time to title, first level and hub to Zone before and after; numbers in the bead (depends: 2.1)
