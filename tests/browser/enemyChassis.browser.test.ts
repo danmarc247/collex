@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { loadCharacter } from '../../src/engine/assets/loader';
 import { CharacterRig } from '../../src/game/view/actors/character';
 import { addChassisBatches, attachSciFiChassis } from '../../src/game/view/actors/enemyMesh';
-import type { FigureBatches } from '../../src/game/view/actors/figureBatches';
+import type { FigureBatches, FigureSpec } from '../../src/game/view/actors/figureBatches';
 import { mergeCharacter } from '../../src/game/view/actors/rig';
 import { ENEMY_MESH } from '../../src/game/view/actors/tuning';
 
@@ -12,7 +12,9 @@ const KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
 test.each(KINDS)('%s: arms reach to the hands and legs from the hips to the floor', async (kind) => {
   const geometries = new Map<string, THREE.BufferGeometry>();
   const batches = {
-    add: (b: { key: string; geometry: THREE.BufferGeometry }) => geometries.set(b.key, b.geometry),
+    addFigure: (f: FigureSpec) => {
+      for (const j of f.joints) geometries.set(j.key, j.geometry);
+    },
   };
   const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
   const material = new THREE.MeshBasicMaterial();

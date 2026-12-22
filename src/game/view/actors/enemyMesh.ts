@@ -1,7 +1,7 @@
 /**
  * Hard-surface sci-fi chassis of enemies and outpost units: rigid plates that follow the bones of
- * the figure's hidden skinned mesh. Drawn instanced (figureBatches.ts), so 11 geometries and 3
- * materials serve every figure on screen.
+ * the figure's hidden skinned mesh. All 11 geometries are one drawing (figureBatches.ts), which serves
+ * every figure on screen.
  */
 import * as THREE from 'three/webgpu';
 import { NEVER_DRAWN } from '../../../engine/warmup';
@@ -43,12 +43,11 @@ const ARCHETYPE_PALETTE: Record<string, typeof DEFAULT_PALETTE> = {
 
 export type Finish = 'dark' | 'plate' | 'optic';
 
-/** Three finishes for all archetypes; the archetype colour comes per instance. */
+/** Three finishes for all archetypes: numbers for jointedBatch.ts, the archetype colour comes per part. */
 export function createFinishes(): Record<Finish, THREE.MeshStandardNodeMaterial> {
   const dark = new THREE.MeshStandardNodeMaterial({ roughness: 0.48, metalness: 0.62 });
   const plate = new THREE.MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.78 });
   const optic = new THREE.MeshStandardNodeMaterial({ color: 0x050507, roughness: 0.1, metalness: 0.1 });
-  optic.emissiveNode = THREE.TSL.instanceColor.mul(1.6);
   dark.name = 'chassis_dark';
   plate.name = 'chassis_plate';
   optic.name = 'chassis_optic';
@@ -101,22 +100,15 @@ const PARTS: Record<keyof SharedGeos, { finish: Finish; shadow?: boolean; perFig
   bossCrown: { finish: 'optic' },
 };
 
-/** Adds the chassis batches for up to `figures` figures. Returns their disposer. */
+/** Adds the chassis for up to `figures` figures. Returns its disposer. */
 export function addChassisBatches(batches: FigureBatches, figures: number): () => void {
   const geos = createGeos();
   const finishes = createFinishes();
-  for (const name of Object.keys(PARTS) as (keyof SharedGeos)[]) {
-    const { finish, shadow, perFigure } = PARTS[name];
-    batches.add({
-      key: name,
-      geometry: geos[name],
-      material: finishes[finish],
-      capacity: figures * (perFigure ?? 1),
-      tinted: true,
-      castShadow: shadow ?? false,
-      lamp: finish === 'optic',
-    });
-  }
+  const joints = (Object.keys(PARTS) as (keyof SharedGeos)[]).map((key) => {
+    const { finish, shadow, perFigure } = PARTS[key];
+    return { key, geometry: geos[key], finish, copies: perFigure ?? 1, castShadow: shadow ?? false };
+  });
+  batches.addFigure({ key: 'chassis', joints, finishes, figures });
   return () => {
     for (const g of Object.values(geos)) g.dispose();
     for (const m of Object.values(finishes)) m.dispose();

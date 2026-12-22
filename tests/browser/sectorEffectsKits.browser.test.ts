@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { revealDistance } from '../../src/game/view/actors/cloak';
+import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import type { ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/sim/level';
@@ -39,10 +40,8 @@ afterAll(() => ctx.renderer.dispose());
 /** Instances of the kit drawn in the last frame: its plates and its lamps. */
 function drawn(view: ActorsView, id: string): { plates: number; lamps: number } {
   const n = { plates: 0, lamps: 0 };
-  view.group.traverse((o) => {
-    if (!o.name.startsWith(`figures_kit:${id}:`)) return;
-    n[o.name.endsWith(':optic') ? 'lamps' : 'plates'] += (o as THREE.InstancedMesh).count;
-  });
+  const body = view.group.getObjectByName(`figures_kit:${id}`)?.userData.batch as JointedBatch;
+  for (const key of body.keys) n[key.endsWith(':optic') ? 'lamps' : 'plates'] += body.drawn(key);
   return n;
 }
 

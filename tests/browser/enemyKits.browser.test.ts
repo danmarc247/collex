@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
@@ -55,7 +56,8 @@ interface Stage {
   enter(zone: TilesetId): Promise<void>;
   /** Ids of the kits drawn in the last frame. */
   drawn(): string[];
-  mesh(part: string): THREE.InstancedMesh;
+  /** The body of a kit, which holds all its parts. */
+  body(id: string): JointedBatch | undefined;
 }
 
 async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise<void> {
@@ -98,10 +100,11 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
   );
   const view = createActorsView(ctx, sim);
   await view.prepare(sim);
-  const batches = () => {
-    const found: THREE.InstancedMesh[] = [];
+  const bodies = () => {
+    const found: { id: string; body: JointedBatch }[] = [];
     view.group.traverse((o) => {
-      if (o.name.startsWith('figures_kit:')) found.push(o as THREE.InstancedMesh);
+      if (o.name.startsWith('figures_kit:'))
+        found.push({ id: o.name.slice('figures_kit:'.length), body: o.userData.batch });
     });
     return found;
   };
@@ -123,13 +126,11 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
         await view.prepare(sim);
       },
       drawn: () => [
-        ...new Set(
-          batches()
-            .filter((m) => m.count > 0)
-            .map((m) => m.name.split(':')[1] as string),
-        ),
+        ...bodies()
+          .filter((b) => b.body.count > 0)
+          .map((b) => b.id),
       ],
-      mesh: (part) => batches().find((m) => m.name.startsWith(`figures_kit:${part}`)) as THREE.InstancedMesh,
+      body: (id) => bodies().find((b) => b.id === id)?.body,
     });
   } finally {
     view.dispose();
@@ -186,9 +187,9 @@ test('a kit loads with its zone only, and leaves with it', async () => {
       expect(kits()).toEqual([]);
       await s.enter('white_void');
       expect(kits()).toHaveLength(4);
-      expect(s.mesh('vellum_phantom')).toBeTruthy();
+      expect(s.body('vellum_phantom')).toBeTruthy();
       await s.enter('hub_bleach');
-      expect(s.mesh('')).toBeUndefined();
+      expect(s.body('vellum_phantom')).toBeUndefined();
     });
   } finally {
     spy.mockRestore();
@@ -212,7 +213,8 @@ test('a kit that does not load is reported and its enemies keep the plain chassi
       s.view.update(s.sim, [], frame());
       expect(s.drawn()).toEqual([]);
       const count = (name: string) => (s.view.group.getObjectByName(name) as THREE.InstancedMesh).count;
-      expect(count('figures_torso')).toBe(1);
+      const chassis = s.view.group.getObjectByName('figures_chassis')?.userData.batch as JointedBatch;
+      expect(chassis.drawn('torso')).toBe(1);
       expect(count('figures_weapon_enemy:runner')).toBe(1);
       expect(count('drones')).toBe(1);
       expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(4);
@@ -224,15 +226,17 @@ test('a kit that does not load is reported and its enemies keep the plain chassi
 });
 
 describe.each([
-  ['drone', 'synaptic_cortex', 'synaptic_weaver:2'],
-  ['heretic', 'astrolabe_abyss', 'astrolabe_arbiter:0'],
-] as const)('a flying %s', (kind, zone, part) => {
+  ['drone', 'synaptic_cortex', 'synaptic_weaver', 2],
+  ['heretic', 'astrolabe_abyss', 'astrolabe_arbiter', 0],
+] as const)('a flying %s', (kind, zone, id, part) => {
   test('moves its parts with the time, holds still while frozen and falls when dead', async () => {
     await stage(zone, async (s) => {
       const e = s.spawn(kind, 0, 2);
       const pose = () => {
         s.view.update(s.sim, [], frame(6));
-        return [...(s.mesh(part).instanceMatrix.array.slice(0, 16) as Float32Array)];
+        const body = s.body(id) as JointedBatch;
+        const key = body.keys.find((k) => k.startsWith(`kit:${id}:${part}:`)) as string;
+        return [...(body.matrices(key)[0] as THREE.Matrix4).elements];
       };
       const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] as number))));
       const start = pose();
@@ -265,8 +269,8 @@ test('50 enemies of a zone with kits: every one is drawn and no figure is built 
       'slag_brute',
       'sodium_arc_drone',
     ]);
-    expect(s.mesh('ferrofluid_hound:0').count).toBe(10);
-    expect(s.mesh('foundry_smelter:0').count).toBe(20);
-    expect(s.mesh('sodium_arc_drone:0').count).toBe(10);
+    expect(s.body('ferrofluid_hound')?.count).toBe(10);
+    expect(s.body('foundry_smelter')?.count).toBe(20);
+    expect(s.body('sodium_arc_drone')?.count).toBe(10);
   });
 });
