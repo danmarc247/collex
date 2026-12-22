@@ -10,6 +10,14 @@ export const DEATH_BLAST_WARN_STEPS = 48;
 /** `entity` of a marker that no living attacker owns, so nothing can cancel it. */
 export const UNOWNED_MARK = -1;
 
+/** Bursts on death: one rule for the trait's name in Sector II and in all other sectors. */
+export function isVolatile(e: {
+  readonly affixes: readonly string[];
+  readonly act2Affixes?: readonly string[];
+}): boolean {
+  return e.affixes.includes('volatile_core') || (e.act2Affixes?.includes('volatile') ?? false);
+}
+
 export interface DeathBlast {
   readonly kind: EnemyKind;
   readonly archetype?: string;

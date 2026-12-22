@@ -58,7 +58,7 @@ import {
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
-import { queueDeathBlast } from './deathBlasts';
+import { isVolatile, queueDeathBlast } from './deathBlasts';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
@@ -1070,10 +1070,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       z: pos.z,
     });
   }
-  if (liveAtDeath?.affixes.includes('volatile_core')) {
+  if (liveAtDeath && isVolatile(liveAtDeath)) {
     emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
-  }
-  if (liveAtDeath?.act2Affixes?.includes('volatile')) {
     const volDef = ACT2_AFFIX_DEFS.volatile;
     queueDeathBlast(sim, {
       kind: E.kind,

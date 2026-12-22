@@ -193,7 +193,12 @@ export const CAMPAIGN_AFFIX_MIN_SEPARATION_M = 8.0;
 export const CAMPAIGN_AFFIX_CLUSTER_RADIUS_M = 10.0;
 export const CAMPAIGN_AFFIX_MAX_PER_CLUSTER = 2;
 
+/** Traits that enemies of Sector I never get: the start of the game stays gentle. Spec: combat-fairness. */
+export const SECTOR1_BARRED_AFFIXES: readonly EnemyAffixId[] = ['volatile_core'];
+
 export interface RollEnemyAffixesInput {
+  /** Traits this place does not have; the next one of the same draw takes their place. */
+  readonly barred?: readonly EnemyAffixId[];
   readonly seed: number;
   readonly enemyId: number | string;
   readonly unitLevel: number;
@@ -316,7 +321,7 @@ export function rollEnemyAffixes(input: RollEnemyAffixesInput): readonly EnemyAf
   const clampedCount = Math.min(count, ENEMY_AFFIX_IDS.length);
   const pool: EnemyAffixId[] = [...ENEMY_AFFIX_IDS];
   rng.shuffle(pool);
-  return pool.slice(0, clampedCount);
+  return pool.filter((id) => !input.barred?.includes(id)).slice(0, clampedCount);
 }
 
 interface AcceptedAffixedSpawn {
@@ -342,12 +347,14 @@ function sanitizeCoord(value: number): number {
 export function assignCampaignAffixesWithAntiClumping(
   spawns: readonly CampaignAffixSpawnInput[],
   seed: number,
+  barred: readonly EnemyAffixId[] = [],
 ): CampaignAffixAssignment[] {
   const minSepSq = CAMPAIGN_AFFIX_MIN_SEPARATION_M * CAMPAIGN_AFFIX_MIN_SEPARATION_M;
   const clusterRadiusSq = CAMPAIGN_AFFIX_CLUSTER_RADIUS_M * CAMPAIGN_AFFIX_CLUSTER_RADIUS_M;
 
   const baseAffixes = spawns.map((spawn) =>
     rollEnemyAffixes({
+      barred,
       seed,
       enemyId: spawn.id,
       unitLevel: spawn.unitLevel,

@@ -6,6 +6,8 @@
 - [x] 1.2 Raise short warnings and publish aura radii to the view
 - [x] 1.3 Apply the limit for one hit and the grace period in `hurtPlayer`
 - [x] 1.4 Add the attacker limit to the tactics pass
+- [x] 1.5 Replace it by the limit of 3 marked attacks with a gap between starts (depends: 1.4)
+- [x] 1.6 Let every volatile enemy explode from Sector II on and bar the trait in Sector I (depends: 1.1)
 
 ## 2. View
 
@@ -16,7 +18,8 @@
 - [x] 3.1 Unit tests for the scenarios Time to leave and Standing still (depends: 1.1)
 - [x] 3.2 Roster test for the scenarios Roster check and Aura visible (depends: 1.2)
 - [x] 3.3 Unit tests for the scenarios Boss phase 3, Under-levelled, Two slams together and Small hits (depends: 1.3)
-- [x] 3.4 Unit tests for the scenarios Woken pack and Elite first, and a benchmark with 50 awake enemies (depends: 1.4)
+- [x] 3.4 Unit tests for the scenarios Crowd, Elite first and Boss in a crowd, and a benchmark with 50 awake enemies (depends: 1.5)
+- [x] 3.5 Unit tests for the scenarios Sector III and Sector I (depends: 1.6)
 
 ## 4. Owner
 

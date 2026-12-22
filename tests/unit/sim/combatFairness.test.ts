@@ -10,7 +10,6 @@ import type { SimInternal } from '../../../src/sim/create';
 import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../src/sim/enemies/act2FoundryRoster';
 import type { SimEvent } from '../../../src/sim/events';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import { AttackerSlots, MAX_MELEE_ATTACKERS } from '../../../src/sim/systems/attackerSlots';
 import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
 import {
   type EnemyLiveState,
@@ -22,6 +21,7 @@ import {
 import { DEATH_BLAST_WARN_STEPS, UNOWNED_MARK } from '../../../src/sim/systems/deathBlasts';
 import { readEnemyAuras } from '../../../src/sim/systems/enemyAuras';
 import { HIT_LIMITS, limitHit, minWarnSteps } from '../../../src/sim/systems/hitLimits';
+import { MARK_GAP_STEPS, MAX_MARKED_ATTACKS, MarkedAttacks } from '../../../src/sim/systems/markedAttacks';
 import { Enemy, Health, Player, Position, Run } from '../../../src/sim/traits';
 import {
   actions,
@@ -315,32 +315,61 @@ describe('grace after a heavy hit', () => {
 });
 
 describe('attacker limit', () => {
-  test('Woken pack: 20 stand-ins, never more than 6 attack at once', () => {
+  const attacking = (e: Entity) => ['windup', 'strike'].includes(must(e.get(Enemy)).state);
+
+  /** 12 awake enemies around a player who stands still, for 20 s. */
+  function ring(kind: 'standin' | 'heretic', distance: number) {
     const sim = refSim();
     placePlayer(sim, 12, 12);
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
-      const d = i % 2 ? 1.3 : 2.2;
-      spawn(sim, 'standin', 12 + Math.sin(a) * d, 12 + Math.cos(a) * d, { awake: true });
-    }
+    const foes = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return spawn(sim, kind, 12 + Math.sin(a) * distance, 12 + Math.cos(a) * distance, { awake: true });
+    });
+    const attacks = new Map(foes.map((e) => [e as number, 0]));
+    const starts: number[] = [];
     let most = 0;
-    run(sim, actions(), 400, () => {
+    let longestStill = 0;
+    const still = foes.map(() => 0);
+    const last = foes.map((e) => ({ ...must(e.get(Position)) }));
+    run(sim, actions(), 1200, (step) => {
       heal(sim);
       let now = 0;
-      for (const e of sim.world.query(Enemy)) {
-        const s = must(e.get(Enemy)).state;
-        if (s === 'windup' || s === 'strike') now++;
-      }
+      foes.forEach((e, i) => {
+        const E = must(e.get(Enemy));
+        if (attacking(e)) now++;
+        if (E.state === 'windup' && E.stateSteps === 0) {
+          attacks.set(e as number, must(attacks.get(e as number)) + 1);
+          starts.push(step);
+        }
+        const p = must(e.get(Position));
+        const moved = Math.hypot(p.x - must(last[i]).x, p.z - must(last[i]).z) > 1e-3;
+        last[i] = { ...p };
+        still[i] = E.state === 'chase' && E.attackCooldown === 0 && !moved ? must(still[i]) + 1 : 0;
+        longestStill = Math.max(longestStill, must(still[i]));
+      });
       most = Math.max(most, now);
     });
-    expect(most).toBe(MAX_MELEE_ATTACKERS);
+    return { attacks: [...attacks.values()], starts, most, longestStill };
+  }
+
+  test.each([
+    ['standin', 2],
+    ['heretic', 6],
+  ] as const)('Crowd: 12 x %s, at most 3 marked attacks, and everyone gets a turn', (kind, distance) => {
+    const { attacks, starts, most, longestStill } = ring(kind, distance);
+    expect(most).toBeGreaterThanOrEqual(2);
+    expect(most).toBeLessThanOrEqual(MAX_MARKED_ATTACKS);
+    expect(Math.min(...attacks)).toBeGreaterThanOrEqual(1);
+    const gaps = starts.slice(1).map((at, i) => at - must(starts[i]));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
+    expect(longestStill).toBeLessThan(30);
   });
 
   test('Elite first: the elite takes the last place although it is asked last', () => {
     const sim = refSim();
     placePlayer(sim, 12, 12);
-    for (let i = 0; i < 5; i++) {
-      const e = spawn(sim, 'standin', 11.2 + i * 0.4, 11, { awake: true });
+    for (let i = 0; i < 2; i++) {
+      const e = spawn(sim, 'standin', 11.2 + i * 1.6, 11, { awake: true });
       e.set(Enemy, { ...must(e.get(Enemy)), state: 'windup', stateSteps: 0 });
     }
     const normal = Array.from({ length: 10 }, (_, i) =>
@@ -351,16 +380,28 @@ describe('attacker limit', () => {
       e.set(Enemy, { ...must(e.get(Enemy)), state: 'chase', attackCooldown: 0 });
     run(sim, actions(), 1);
     expect(must(elite.get(Enemy)).state).toBe('windup');
-    expect(normal.filter((e) => must(e.get(Enemy)).state === 'windup')).toEqual([]);
+    expect(normal.filter(attacking)).toEqual([]);
   });
 
-  test('places without a waiting elite go to normal enemies', () => {
-    const s = new AttackerSlots();
-    s.addRunning();
-    s.reserve();
-    const taken = Array.from({ length: 8 }, () => s.take(false)).filter(Boolean).length;
-    expect(taken).toBe(MAX_MELEE_ATTACKERS - 2);
-    expect(s.take(true)).toBe(true);
-    expect(s.take(true)).toBe(false);
+  test('a boss and its adds attack although all places are taken, and count', () => {
+    const { world } = refSim();
+    const m = new MarkedAttacks();
+    m.begin(world, 100, 0);
+    for (let i = 0; i < MAX_MARKED_ATTACKS; i++) m.addRunning();
+    m.offer(5, false, 0);
+    expect(m.take(5, false)).toBe(false);
+    expect(m.take(9, true)).toBe(true);
+
+    // the start of the boss also opens the gap for the others
+    m.begin(world, 101, 0);
+    m.offer(5, false, 0);
+    expect(m.take(5, false)).toBe(false);
+    m.begin(world, 100 + MARK_GAP_STEPS, 0);
+    m.offer(5, false, 3);
+    m.offer(6, false, 8);
+    m.offer(7, false, 8);
+    expect(m.take(5, false)).toBe(false);
+    expect(m.take(7, false)).toBe(false);
+    expect(m.take(6, false)).toBe(true);
   });
 });

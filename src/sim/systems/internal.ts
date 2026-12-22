@@ -73,6 +73,10 @@ export interface EnemyExtra {
   floorDamage: number;
   /** Wind-up steps of the running attack, set when its marker starts. */
   warn?: number;
+  /** Steps it has waited for its turn to attack. */
+  held?: number;
+  /** Called in by a boss: never waits for its turn. */
+  bossAdd?: boolean;
 }
 
 export interface ProjectileExtra {

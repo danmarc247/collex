@@ -44,13 +44,28 @@ After a hit of at least 15 % of maximum health the player SHALL take no direct d
 - **WHEN** ten hits of 3 % land within 18 steps
 - **THEN** all ten take health
 
-### Requirement: Attacker limit
-At most 6 enemies SHALL be in the wind-up or strike of a melee attack against the player at once. Waiting enemies SHALL circle or close in, and bosses and elites SHALL be served first.
+### Requirement: Marked attack limit
+At most 3 marked attacks SHALL run at once within 8 m of the player, and two of them SHALL start at least 15 steps apart. Attacks of bosses and of the enemies they call in SHALL count but never wait. Elites SHALL be served first, then the enemy that has waited longest, then entity order. A waiting enemy SHALL keep moving. A death explosion SHALL not count, because it can not wait.
 
-#### Scenario: Woken pack
-- **WHEN** 20 stand-ins reach the player at once
-- **THEN** at most 6 are in wind-up or strike in every step
+#### Scenario: Crowd
+- **WHEN** 12 awake enemies fight a player who stands still for 20 s
+- **THEN** never more than 3 marked attacks run at once, every enemy attacks at least once, and no waiting enemy stands still for 30 steps
 
 #### Scenario: Elite first
 - **WHEN** an elite and 10 normal enemies want to attack and one place is free
 - **THEN** the elite takes it
+
+#### Scenario: Boss in a crowd
+- **WHEN** all places are taken and a boss or one of its adds wants to attack
+- **THEN** it attacks at once, and the next normal enemy waits at least 15 steps
+
+### Requirement: Volatile trait by sector
+From Sector II on, every enemy with the volatile trait SHALL explode on death with the marked explosion. Enemies of Sector I SHALL never have this trait, and elites up to level 9 SHALL have no trait at all, so that the start stays gentle.
+
+#### Scenario: Sector III
+- **WHEN** an enemy with the volatile trait dies in a Sector III zone
+- **THEN** its explosion is marked and follows at least 48 steps later
+
+#### Scenario: Sector I
+- **WHEN** the traits of Sector I floors are rolled for many seeds
+- **THEN** no enemy has the volatile trait

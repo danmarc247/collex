@@ -44,10 +44,10 @@ import {
 } from '../traits';
 import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
-import { AttackerSlots } from './attackerSlots';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
+  getActiveLiveBossTelegraphs,
   isBossInvulnerable,
   registerLiveBoss,
 } from './bossChoreography';
@@ -82,11 +82,13 @@ import {
   type EnemyAffixCategory,
   type EnemyAffixId,
   resolveAct2AffixesFromCampaign,
+  SECTOR1_BARRED_AFFIXES,
 } from './enemyAffixes';
 import { SMELTER_AURA_RADIUS } from './enemyAuras';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
 import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
+import { MARKED_ATTACK_RANGE, MarkedAttacks } from './markedAttacks';
 import { paintAt } from './paint';
 import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
 
@@ -459,7 +461,13 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
   }
 
   const affixAssignments =
-    affixInputs.length > 0 ? assignCampaignAffixesWithAntiClumping(affixInputs, seed) : [];
+    affixInputs.length > 0
+      ? assignCampaignAffixesWithAntiClumping(
+          affixInputs,
+          seed,
+          r.scene === 'tenement' ? SECTOR1_BARRED_AFFIXES : [],
+        )
+      : [];
   let affixCursor = 0;
 
   for (let i = 0; i < pendingMeta.length; i++) {
@@ -1177,13 +1185,14 @@ function strikeStep(
             Math.cos(a) * ENEMY.bossSummonRadius,
             0.4,
           );
-          spawnEnemy(sim, 'standin', p.x, p.z, {
+          const add = spawnEnemy(sim, 'standin', p.x, p.z, {
             pack: E.pack,
             elite: false,
             level: E.level,
             awake: true,
             angle: a,
           });
+          must(sim.enemyExtra.get(add)).bossAdd = true;
         }
         initializeLiveEnemies(sim, false);
       }
@@ -1206,37 +1215,61 @@ function adoptFreeze(e: Entity, E: EnemyRec): boolean {
 }
 
 /** Wake checks, enemy state machines, movement and separation. */
-const slots = new AttackerSlots();
-const attacksFirst = (E: EnemyRec) => E.elite || E.kind === 'understudy';
+/** Share of its speed at which an enemy circles while it waits for its turn to attack. */
+const HELD_STRAFE = 0.5;
+const marked = new MarkedAttacks();
 
-/** Counts the running melee attacks and keeps places for bosses and elites that can attack now. */
-function prepareAttackerSlots(
+/** Who an enemy at `pos` is after: the nearest decoy in aggro range, else the player. */
+function targetFrom(pos: { x: number; z: number }, player: Target | null, decoys: readonly Target[]) {
+  let target = player;
+  if (!player) return target;
+  let best: number = DODGE.decoyAggroRange;
+  for (const d of decoys) {
+    const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
+    if (dd >= best) continue;
+    best = dd;
+    target = d;
+  }
+  return target;
+}
+
+/** Distance at which an enemy starts its attack. */
+const attackReach = (S: EnemyStats, target: Target, radius: number) =>
+  S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
+
+/** Counts the marked attacks that run and picks the enemy that may start the next one. */
+function prepareMarkedAttacks(
   sim: SimInternal,
   list: readonly Entity[],
   n: number,
   player: Target | null,
+  decoys: readonly Target[],
+  tick: number,
 ): void {
-  slots.reset();
+  marked.begin(sim.world, tick, getActiveLiveBossTelegraphs(sim.world).length);
+  if (!player) return;
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const E = must(e.get(Enemy));
     if (!E.awake) continue;
     const running = E.state === 'windup' || E.state === 'strike';
-    const waiting = E.state === 'chase' && E.attackCooldown <= 1 && attacksFirst(E);
-    if (!running && !waiting) continue;
-    const archetype =
-      getEnemyLiveState(sim.world, e)?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
-    const S = resolveEffectiveEnemyStats(E, getEnemyLiveState(sim.world, e), archetype);
-    if (S.keepMax > 0) continue;
+    if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
+    const pos = must(e.get(Position));
+    const live = getEnemyLiveState(sim.world, e);
+    const S = resolveEffectiveEnemyStats(E, live, sim.sector2EntityMeta?.[e as number]?.archetypeId);
     if (running) {
-      slots.addRunning();
+      const near = Math.max(MARKED_ATTACK_RANGE, S.reach);
+      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();
       continue;
     }
-    if (!player || (E.kind === 'understudy' && archetype && archetype !== 'understudy')) continue;
-    const pos = must(e.get(Position));
-    const dist = Math.hypot(player.x - pos.x, player.z - pos.z);
-    if (dist > S.engage + player.r + must(e.get(Body)).radius * 0.5) continue;
-    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, player.x, player.z)) slots.reserve();
+    // bosses and their adds start without asking
+    if (E.kind === 'understudy' || sim.enemyExtra.get(e)?.bossAdd) continue;
+    const target = targetFrom(pos, player, decoys);
+    if (!target) continue;
+    const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
+    if (dist > attackReach(S, target, must(e.get(Body)).radius)) continue;
+    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
+      marked.offer(e as number, E.elite, sim.enemyExtra.get(e)?.held ?? 0);
   }
 }
 
@@ -1301,6 +1334,7 @@ export function enemyStep(sim: SimInternal): void {
             awake: true,
             angle,
           });
+          must(sim.enemyExtra.get(addEntity)).bossAdd = true;
           sim.sector2EntityMeta ??= {};
           sim.sector2EntityMeta[addEntity as number] = {
             entity: addEntity as number,
@@ -1375,7 +1409,7 @@ export function enemyStep(sim: SimInternal): void {
   ensure(n);
   const tick = must(world.get(Clock)).tick;
   tacticsBegin(sim, list, n);
-  prepareAttackerSlots(sim, list, n, player);
+  prepareMarkedAttacks(sim, list, n, player, decoys, tick);
 
   // Prepare and step sleeping room_pack groups cleanly via enemyRoaming.ts.
   const roomPackGroups = new Map<
@@ -1609,18 +1643,7 @@ export function enemyStep(sim: SimInternal): void {
         }
       }
 
-      // Who it is after: the nearest decoy in aggro range, else the player.
-      target = player;
-      if (player && decoys.length > 0) {
-        let best: number = DODGE.decoyAggroRange;
-        for (const d of decoys) {
-          const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
-          if (dd < best) {
-            best = dd;
-            target = d;
-          }
-        }
-      }
+      target = targetFrom(pos, player, decoys);
       dx = target ? target.x - pos.x : 0;
       dz = target ? target.z - pos.z : 0;
       const dist = Math.hypot(dx, dz);
@@ -1683,19 +1706,15 @@ export function enemyStep(sim: SimInternal): void {
               }
             }
           }
-          const ranged = S.keepMax > 0;
           const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
-          const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
-          if (
-            !isS2Boss &&
-            E.attackCooldown === 0 &&
-            dist <= reach &&
-            (los || dist < 1.5) &&
-            (ranged || slots.take(attacksFirst(E)))
-          ) {
+          const reach = attackReach(S, target, radius);
+          const ready = !isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5);
+          if (ready && marked.take(e as number, E.kind === 'understudy' || ex.bossAdd === true)) {
+            ex.held = 0;
             beginWindup(sim, e, E, S, ex, pos, fac, target);
             break;
           }
+          if (ready) ex.held = (ex.held ?? 0) + 1;
           // Where it goes: Yuka steering for the cached intent (seek / arrive / flee / separation).
           if (tactic) {
             // Stand-ins close to body-contact distance (target.r + radius) rather than holding at 0.8 * reach.
@@ -1705,6 +1724,13 @@ export function enemyStep(sim: SimInternal): void {
             wantZ = steerOut.z;
             speedMul *= steerOut.speed;
             faceTarget = steerOut.face;
+          }
+          // Waiting for its turn, it circles the target instead of standing still.
+          if (ready && wantX === 0 && wantZ === 0 && dist > 1e-6) {
+            const turn = E.pack & 1 ? HELD_STRAFE : -HELD_STRAFE;
+            wantX = (-dz / dist) * turn;
+            wantZ = (dx / dist) * turn;
+            faceTarget = true;
           }
           break;
         }
