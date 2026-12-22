@@ -11,14 +11,22 @@ type Deps = Parameters<typeof createLevelViews>[0];
 describe('level change', () => {
   let sim: Sim;
   let log: string[];
+  const reported = vi.fn();
   beforeEach(() => {
+    vi.stubGlobal('reportError', reported.mockReset()); // every browser has it, Node does not
     sim = createSim({ seed: 7, scene: 'hub' });
     log = [];
   });
-  afterEach(() => destroySim(sim));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    destroySim(sim);
+  });
   const say = (name: string) => () => void log.push(name);
 
-  const setup = (warm = async () => void log.push('warm')) => {
+  const setup = (
+    warm = async () => void log.push('warm'),
+    persist: () => Promise<void> = async () => void log.push('save'),
+  ) => {
     const scene = new THREE.Scene();
     const controls = { fade: 0 };
     const onFatal = vi.fn();
@@ -50,7 +58,7 @@ describe('level change', () => {
         dispose() {},
       },
       downloads: null,
-      persist: say('save'),
+      persist,
       onFatal,
     } as unknown as Deps);
     return { levels, controls, onFatal };
@@ -76,6 +84,24 @@ describe('level change', () => {
     ]);
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false, built: true });
     expect(controls.fade).toBe(0);
+  });
+
+  test('the save is finished before the level is built, because building blocks the page', async () => {
+    const { levels } = setup(undefined, async () => {
+      for (let i = 0; i < 5; i++) await null;
+      log.push('saved');
+    });
+    await levels.travel('SECTOR I', say('work'));
+    expect(log.indexOf('saved')).toBeGreaterThan(log.indexOf('work'));
+    expect(log.indexOf('saved')).toBeLessThan(log.indexOf('make view'));
+  });
+
+  test('a failed save is reported and the player still travels', async () => {
+    const { levels, onFatal } = setup(undefined, () => Promise.reject(new Error('disk full')));
+    await levels.travel('SECTOR I', say('work'));
+    expect(reported).toHaveBeenCalledWith(new Error('disk full'));
+    expect(onFatal).not.toHaveBeenCalled();
+    expect(levels.built).toBe(true);
   });
 
   test('without work nothing is saved, and the old views go before new ones are made', async () => {

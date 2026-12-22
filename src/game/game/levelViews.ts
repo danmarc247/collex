@@ -53,7 +53,7 @@ export function createLevelViews(deps: {
   hudSync: Pick<HudSync, 'reset'>;
   loadingScreen: ZonePreloadOverlay;
   downloads: PlaceDownloads | null;
-  persist(): void;
+  persist(): Promise<void>;
   onFatal(reason: unknown): void;
 }): LevelViews {
   const { sim, scene, rig, pipeline, ctx, modules, flow, hero, terminal, loadingScreen, downloads } = deps;
@@ -131,7 +131,8 @@ export function createLevelViews(deps: {
       await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
       work?.();
-      if (work) deps.persist(); // a reload must not undo the travel or bring the tutorial back
+      // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
+      if (work) await deps.persist().catch(reportError);
       await loadingScreen.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await build();

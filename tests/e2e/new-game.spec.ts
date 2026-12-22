@@ -63,9 +63,30 @@ test.describe('Skip to Sector I', () => {
 
   test('a reload right after it does not bring the tutorial back', async ({ page }) => {
     test.setTimeout(240_000);
+    // Storage that ends no save while `holdSaves` is set: the level must wait for the save, because
+    // building it blocks the page and a reload in between would lose the save.
+    await page.addInitScript(() => {
+      const own = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete');
+      Object.defineProperty(IDBTransaction.prototype, 'oncomplete', {
+        ...own,
+        set(done: () => void) {
+          const end = () => ('holdSaves' in window ? setTimeout(end, 50) : done());
+          own?.set?.call(this, end);
+        },
+      });
+    });
     await page.goto('/?forceWebGL=1');
-    await page.getByTestId('title-deploy').click({ timeout: 90_000 });
+    const deploy = page.getByTestId('title-deploy');
+    await expect(deploy).toBeVisible({ timeout: 90_000 });
+    await page.evaluate(() => Object.assign(window, { holdSaves: true }));
+    await deploy.click();
+    const status = page.getByTestId('zone-preload-status');
+    await expect(status).toHaveText('GENERATING SECTOR GEOMETRY', { timeout: 60_000 });
+    await page.waitForTimeout(3000);
+    await expect(status).toHaveText('GENERATING SECTOR GEOMETRY', { timeout: 1 });
+    await page.evaluate(() => Reflect.deleteProperty(window, 'holdSaves'));
     await expect(page.getByTestId('sector-clearance-remaining')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('zone-preload-overlay')).toBeHidden({ timeout: 90_000 });
     await page.reload();
     // "New game" starts in the outpost now; for a character still in the tutorial it starts the tutorial.
     await page.getByTestId('title-start').click({ timeout: 90_000 });
