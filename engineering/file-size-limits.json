@@ -50,7 +50,6 @@
   "src/game/view/actors/index.ts": 1516,
   "src/game/view/actors/provingDummies.ts": 552,
   "src/game/view/actors/weaponMounts.ts": 630,
-  "src/game/view/fx/bossTelegraphs.ts": 2516,
   "src/game/view/fx/deathChoreography.ts": 594,
   "src/game/view/fx/fx-tuning.ts": 532,
   "src/game/view/fx/index.ts": 1030,
