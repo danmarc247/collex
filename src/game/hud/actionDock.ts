@@ -22,6 +22,8 @@ import type { Part } from './part';
 import type { SkillBarSlotSource, SkillBarViewModel } from './skillBar';
 import type { HudIntents, HudState } from './state';
 
+import { FINALE_VITALS } from './strings';
+
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 /** One-word dock labels (max 7 characters) so no slot clips or wraps; full names go in the tooltip. */
 export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
@@ -166,22 +168,26 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     'data-level': '1',
     text: 'LV01',
   });
+  const hpLabel = h('span', { class: 'ad-finale-label', text: FINALE_VITALS.health, hidden: true });
   const hpFill = h('div', { class: 'ad-rail-fill ad-rail-hp' });
   const hpText = h('span', { class: 'ad-rail-num', text: '100/100' });
   const hpTrack = h('div', { class: 'ad-rail-track' }, hpFill);
   const hpWrap = h(
     'div',
     { class: 'ad-rail-group ad-rail-group-hp', 'data-testid': 'dock-hp' },
+    hpLabel,
     hpTrack,
     hpText,
   );
 
+  const enLabel = h('span', { class: 'ad-finale-label', text: FINALE_VITALS.energy, hidden: true });
   const enFill = h('div', { class: 'ad-rail-fill ad-rail-en' });
   const enText = h('span', { class: 'ad-rail-num', text: '100/100' });
   const enTrack = h('div', { class: 'ad-rail-track' }, enFill);
   const enWrap = h(
     'div',
     { class: 'ad-rail-group ad-rail-group-en', 'data-testid': 'dock-energy' },
+    enLabel,
     enTrack,
     enText,
   );
@@ -307,6 +313,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     gearBtn: bag.el,
     skillsBtn: skillsBtn.el,
     update(s: HudState) {
+      const finale = !!s.map?.finale;
+      toggleClass(vitalsRail, 'is-finale', finale);
+      setHidden(hpLabel, !finale);
+      setHidden(enLabel, !finale);
       // Vitals rail
       const lv = Math.max(1, Math.floor(s.character?.level ?? 1));
       setText(lvEl, `LV${String(lv).padStart(2, '0')}`);

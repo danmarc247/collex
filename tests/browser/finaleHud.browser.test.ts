@@ -30,6 +30,9 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
       ['hp', hp],
       ['energy', energy],
     ]) {
+      const dock = host.querySelector<HTMLElement>(`[data-testid=dock-${id}] .ad-finale-label`);
+      expect(dock?.checkVisibility()).toBe(store.getState().map.finale);
+      if (store.getState().map.finale) expect(dock?.textContent).toBe(label);
       const bar = host.querySelector(`[data-testid=hud-${id}]`);
       expect(bar?.querySelector('.bar-label')?.textContent).toBe(label);
       expect(bar?.querySelector('[role=progressbar]')?.getAttribute('aria-label')).toBe(label);
@@ -38,6 +41,7 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
   try {
     enter('wet_room_finale');
     labels('RETENTION INDEX', 'STIM / ADRENALINE BUFFER');
+    expect(host.querySelector('.ad-rail-group-thrm')?.checkVisibility()).toBe(false);
     for (const id of ['hud-minimap', 'minimap-readout'])
       expect(host.querySelector(`[data-testid=${id}]`)?.closest('[hidden]')).toBeTruthy();
     enter('synaptic_cortex');

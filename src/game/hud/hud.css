@@ -2606,3 +2606,18 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
     transition: none;
   }
 }
+
+/* The finale names need a separate line above the two gauges. */
+.hud .ad-vitals.is-finale {
+  height: auto;
+  padding-block: 4px;
+}
+.hud .ad-vitals.is-finale .ad-rail-group:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+.hud .ad-finale-label {
+  grid-column: 1 / -1;
+  color: var(--ui-ink, #f5f5f7);
+}
