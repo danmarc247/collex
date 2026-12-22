@@ -49,7 +49,7 @@ Problem: nine open branches started before the check and still grow large files.
 
 - **Add the check after batch-2:** no false alarm, but until then nothing stops new large files.
 - **Warn only:** never blocks a merge, and is ignored like most warnings.
-- **Exact limits now, one command for old branches (chosen):** the check fails from the start. After the merge of branches that are older than the check, the lead runs `npm run size:check -- --rebaseline` once. The higher limits are then visible in the diff of `engineering/file-size-limits.json`. In everyday work only `--write` is used, which lowers limits and never raises them.
+- **Exact limits now, one command for old branches (chosen):** the check fails from the start. After merging a branch that started before the check came to main (`c4dfddc`), run `npm run size:check -- --rebaseline` once; nobody else uses it, and the error message says so. The higher limits are then visible in the diff of `engineering/file-size-limits.json`. In everyday work only `--write` is used, which lowers limits and never raises them.
 
 Second question, how strictly limits follow a shrinking file:
 

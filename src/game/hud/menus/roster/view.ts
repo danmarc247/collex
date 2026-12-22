@@ -1,0 +1,18 @@
+/** What the parts of the roster share while the title screen is open. */
+
+import type { ChassisProfileId } from '../../../../sim/systems/chassisProfiles';
+import type { CharacterRosterState } from '../../../contracts/rosterStorage';
+import type { Ui } from '../../ui';
+
+export interface RosterView {
+  readonly ui: Ui;
+  roster: CharacterRosterState;
+  /** Slot whose new unit is being set up. */
+  pendingCreateSlot: number | null;
+  /** Slot whose deletion waits for a confirmation. */
+  pendingDeleteSlot: number | null;
+  draftCallsign: string;
+  draftProfile: ChassisProfileId;
+  /** Builds the section again from this state. */
+  render(): void;
+}

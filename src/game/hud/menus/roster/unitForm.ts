@@ -1,0 +1,148 @@
+/** Form for a new unit: callsign, chassis profile, confirm or cancel. */
+
+import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import { createCharacterInSlot, MAX_CALLSIGN_LENGTH, saveRoster } from '../../../contracts/rosterStorage';
+import { h } from '../../dom';
+import { applyStyles } from '../applyStyles';
+import type { RosterView } from './view';
+
+function callsignField(view: RosterView): HTMLElement {
+  const callsignInput = h('input', {
+    type: 'text',
+    value: view.draftCallsign,
+    maxlength: String(MAX_CALLSIGN_LENGTH),
+    'data-testid': 'roster-callsign-input',
+    'aria-label': 'Operative callsign',
+  });
+  (callsignInput as HTMLInputElement).value = view.draftCallsign;
+  applyStyles(callsignInput, {
+    background: '#0A0A0C',
+    border: '1px solid #3A3D45',
+    color: '#F5F5F7',
+    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+    fontSize: '0.75rem',
+    padding: '5px 8px',
+  });
+  callsignInput.addEventListener('input', () => {
+    view.draftCallsign = (callsignInput as HTMLInputElement).value;
+  });
+
+  const callsignRow = h('label', {}, h('span', { text: 'CALLSIGN' }), callsignInput);
+  applyStyles(callsignRow, {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+    fontSize: '0.75rem',
+    color: '#8C8C94',
+  });
+  return callsignRow;
+}
+
+function profileChoice(view: RosterView): HTMLElement {
+  const { ui, render } = view;
+  const profileRow = h('div', { role: 'group', 'aria-label': 'Chassis profile' });
+  applyStyles(profileRow, {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gap: '6px',
+  });
+  for (const profileId of CHASSIS_PROFILE_IDS) {
+    const selected = view.draftProfile === profileId;
+    const profBtn = ui.button(
+      CHASSIS_PROFILES[profileId].name,
+      () => {
+        view.draftProfile = profileId;
+        render();
+      },
+      {
+        key: `roster:profile:${profileId}`,
+        testid: `roster-profile-${profileId}`,
+        cls: selected ? 'btn-small btn-on' : 'btn-small',
+      },
+    );
+    profBtn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    applyStyles(profBtn, {
+      padding: '6px',
+      fontSize: '0.75rem',
+      borderColor: selected ? '#18E0D0' : '#3A3D45',
+    });
+    profileRow.append(profBtn);
+  }
+  return profileRow;
+}
+
+function formButtons(view: RosterView, slotIdx: number): HTMLElement {
+  const { ui, render } = view;
+  const confirmRow = h('div');
+  applyStyles(confirmRow, {
+    display: 'flex',
+    gap: '6px',
+    justifyContent: 'flex-end',
+  });
+  const initBtn = ui.button(
+    'INITIALIZE UNIT',
+    () => {
+      view.roster = saveRoster(
+        createCharacterInSlot(view.roster, slotIdx, {
+          callsign: view.draftCallsign,
+          chassisProfile: view.draftProfile,
+        }),
+      );
+      view.pendingCreateSlot = null;
+      render();
+    },
+    {
+      key: 'roster:create:confirm',
+      testid: 'roster-create-confirm',
+      cls: 'btn-small btn-on',
+    },
+  );
+  applyStyles(initBtn, {
+    padding: '6px 10px',
+    fontSize: '0.75rem',
+    borderColor: '#18E0D0',
+  });
+  const cancelBtn = ui.button(
+    'CANCEL',
+    () => {
+      view.pendingCreateSlot = null;
+      render();
+    },
+    {
+      key: 'roster:create:cancel',
+      testid: 'roster-create-cancel',
+      cls: 'btn-small',
+    },
+  );
+  applyStyles(cancelBtn, {
+    padding: '6px 10px',
+    fontSize: '0.75rem',
+  });
+  confirmRow.append(initBtn, cancelBtn);
+  return confirmRow;
+}
+
+export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
+  const creator = h('div', {
+    class: 'title-roster-creator',
+    'data-testid': 'roster-creator',
+  });
+  applyStyles(creator, {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    padding: '8px',
+    background: '#000000',
+    border: '1px solid #18E0D0',
+  });
+
+  const creatorTitle = h('div', { text: `INITIALIZE SLOT 0${slotIdx + 1}` });
+  applyStyles(creatorTitle, {
+    color: '#18E0D0',
+    fontSize: '0.75rem',
+    letterSpacing: '0.1em',
+  });
+  creator.append(creatorTitle, callsignField(view), profileChoice(view), formButtons(view, slotIdx));
+  return creator;
+}

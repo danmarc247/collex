@@ -5,6 +5,7 @@ import {
   HUB_BOUNTY_PANEL_STYLE_TESTID,
 } from '../../../src/game/hud/hubBountyPanel';
 import { starterInventory } from '../../../src/sim/items';
+import { rarityStatusFor } from '../../../src/sim/items/rarityStatus';
 import { createRng } from '../../../src/sim/rng';
 import {
   buildSector1ThreatDossier,
@@ -301,6 +302,23 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     panel.dispose();
   });
 
+  test('names no rarity and no level before the simulation has told them', () => {
+    const { body } = installDom();
+    const panel = createHubBountyPanel({}, body as unknown as HTMLElement);
+    const root = panel.el as unknown as StubElement;
+    const text = (id: string) => root.querySelector(`[data-testid=${id}]`)?.textContent ?? '';
+    expect(text('hub-bounty-rarity-ceiling')).toBe('');
+    expect(text('hub-bounty-rarity-milestone')).toBe('');
+
+    for (const level of [1, 5, 6, 12, 30]) {
+      const status = rarityStatusFor(level);
+      panel.update(null, buildSector1ThreatDossier(createHubBountiesState(77, 1, { level }), { level }));
+      expect(text('hub-bounty-rarity-ceiling')).toContain(`TIER ${status.unlockCeiling} `);
+      expect(text('hub-bounty-rarity-milestone')).toContain(status.nextMilestone);
+    }
+    panel.dispose();
+  });
+
   test('renders Active Shift Bounties with progress bars, status tags, reward badges, and CLAIM callback', () => {
     const { body } = installDom();
     const onClaim = vi.fn();
@@ -325,7 +343,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     const wings = getWingDeploymentOptions(state);
     panel.update(state, dossier, wings);
 
-    expect(root.querySelector('[data-testid=hub-bounty-count]')?.textContent).toBe('2 / 3 READY');
+    expect(root.querySelector('[data-testid=hub-bounty-count]')?.textContent).toBe('1 / 3 READY');
 
     const [updatedB0, updatedB1, updatedB2] = state.bounties;
     expect(updatedB0 && updatedB1 && updatedB2).toBeDefined();

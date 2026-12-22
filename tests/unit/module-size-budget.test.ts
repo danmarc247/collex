@@ -108,6 +108,30 @@ describe('command line', () => {
     expect(result.stderr).not.toContain('tests/c.ts');
   });
 
+  test('growth is answered with a new module, and --rebaseline only for branches older than the check', () => {
+    const root = project({ 'src/big.ts': 700 });
+    writeLimitsFolder(root);
+    run(root, '--rebaseline');
+    writeFileSync(join(root, 'src/big.ts'), 'x\n'.repeat(701));
+    const { stderr } = run(root);
+    expect(stderr).toContain(
+      'src/big.ts: 701 lines, its limit is 700. Put the new code into its own module.',
+    );
+    expect(stderr).toContain(
+      'Do not raise the limit. Only after merging a branch that started before c4dfddc: npm run size:check -- --rebaseline',
+    );
+  });
+
+  test('an outdated limit alone does not mention --rebaseline', () => {
+    const root = project({ 'src/big.ts': 900 });
+    writeLimitsFolder(root);
+    run(root, '--rebaseline');
+    writeFileSync(join(root, 'src/big.ts'), 'x\n'.repeat(600));
+    const { stderr } = run(root);
+    expect(stderr).toContain('Run: npm run size:check -- --write');
+    expect(stderr).not.toContain('--rebaseline');
+  });
+
   test('--rebaseline stores limits, --write lowers them, and growth fails afterwards', () => {
     const root = project({ 'src/big.ts': 700 });
     writeLimitsFolder(root);
