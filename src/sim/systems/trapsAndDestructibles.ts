@@ -24,7 +24,7 @@ import { isFoundryGround } from '../zones/foundryGround';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
-import { hurtPlayer } from './combat';
+import { hazardHit } from './hazardTicks';
 import { must, run, type SimInternal } from './internal';
 
 export const TRAP_STEP_S = STEP;
@@ -2229,7 +2229,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
       }
       const pos = must(pe.get(Position));
       const src = findHazardSourceOrigin(state, ev.sourceType, ev.sourceId, pos.x, pos.z);
-      hurtPlayer(s, ev.amount, src.x, src.z, 0, null);
+      hazardHit(s, ev.amount, src.x, src.z, ev.sourceType);
     } else if (ev.type === 'pressureVentHit' && ev.unitId === 'player') {
       if (act2DamagedThisStep || inAct2EruptingVent) continue;
       const P = must(pe.get(Player));

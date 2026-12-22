@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
-import { arrive, closePanel, frame, ready, stored, use, where } from './campaign';
+import { arrive, closePanel, frame, ready, stored, use, where, withStarted } from './campaign';
 
 for (const stop of ROUTE.slice(0, 4)) {
   const next = ROUTE[stop.depth + 1] as RouteStop;
@@ -57,11 +57,12 @@ for (const stop of ROUTE.slice(0, 4)) {
       .not.toBe('hub');
     expect((await where(page))[1]).toBe(1);
 
-    // Closing the game brings the character back to this outpost with everything it had.
+    // The game saves on entering a Zone. Closing it brings the character back to this outpost with
+    // everything it had, and the Zone counts as started.
     await page.reload();
     await ready(page);
     expect(await where(page)).toEqual(['hub', next.depth]);
-    expect(await stored(page)).toEqual(before);
+    expect(await stored(page)).toEqual(withStarted(before, next.zones[0].id));
     expect(errors).toEqual([]);
   });
 }

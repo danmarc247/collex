@@ -155,7 +155,7 @@ export interface TilesetSpec {
 export const TILESETS: Record<TilesetId, TilesetSpec> = {
   projection_sanctuary: {
     id: 'projection_sanctuary',
-    label: 'HUB I // PROJECTION SANCTUARY',
+    label: 'OUTPOST-04 // PROJECTION SANCTUARY',
     whiteMode: false,
     bgColor: 0x000000,
     fogColor: 0x020305,

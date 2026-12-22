@@ -18,6 +18,7 @@ import {
   rosterExists,
   saveRoster,
 } from './rosterStorage';
+import { copyRemovals, createSaveCopies } from './storage/copies';
 
 /** Persistence in localStorage (synchronous UI options) + IndexedDB (saves, story, legacy settings). */
 const SAVE_KEY = 'collex.save.v1';
@@ -210,6 +211,24 @@ export function saveKeyForSlot(slotIndex: number | null): string {
   return `collex:save:slot:${slotIndex}`;
 }
 
+const copies = createSaveCopies({ get: (key) => get<unknown>(key), setMany: (entries) => setMany(entries) });
+let copiesOn = true;
+
+/** Test mode keeps no copies. */
+export function disableSaveCopies(): void {
+  copiesOn = false;
+}
+
+/** Names the character in a slot, so that its copies never reach another one. */
+function copyOwner(slotIndex: number, rosterStorage?: RosterStorageLike | null): string | null {
+  const slot = copiesOn ? loadRoster(rosterStorage).slots[slotIndex] : null;
+  return slot ? `${slot.id}|${slot.lastPlayedAt}` : null;
+}
+
+/** Forgets the copies of a slot. Call when its character is created or deleted. */
+export const removeSaveCopies = (slotIndex: number): Promise<void> =>
+  quiet(() => copies.remove(saveKeyForSlot(slotIndex)), undefined);
+
 const storyKeyForSlot = (slotIndex: number | null) =>
   slotIndex === null ? STORY_KEY : `collex:story:slot:${slotIndex}`;
 
@@ -232,13 +251,20 @@ export async function storeSaveForSlot(
   rosterStorage?: RosterStorageLike | null,
 ): Promise<void> {
   const key = saveKeyForSlot(slotIndex);
+  const owner = copyOwner(slotIndex, rosterStorage);
+  const fresh = isSlotFreshlyCreated(slotIndex, rosterStorage);
+  // Asked for before the write below, so it still gets the old save. Nothing waits for it: a write
+  // that starts while the page closes must not come second.
+  const before = owner && !fresh ? quiet<unknown>(() => get(key), undefined) : undefined;
   const stored = await quiet(async () => {
     await set(key, data);
     return true;
   }, false);
-  if (stored) {
-    markSlotHasSave(slotIndex, rosterStorage);
-  }
+  if (!stored) return;
+  markSlotHasSave(slotIndex, rosterStorage);
+  if (!owner) return;
+  const written = { slotKey: key, owner, previous: await before, current: data, savedAt: Date.now() };
+  await quiet(() => copies.afterSave(written), undefined);
 }
 
 /** Deletes the raw save stored for a specific operative slot (0..5) and marks any occupied slot fresh. */
@@ -248,6 +274,7 @@ export async function clearSaveForSlot(
 ): Promise<void> {
   const key = saveKeyForSlot(slotIndex);
   await quiet(() => del(key), undefined);
+  await removeSaveCopies(slotIndex);
   markSlotFreshlyCreated(slotIndex, rosterStorage);
 }
 
@@ -270,6 +297,29 @@ export async function adoptLegacySave(rosterStorage?: RosterStorageLike | null):
   );
 }
 
+/**
+ * The save to load in place of one that is missing or cannot be read: the newest good copy. Without one
+ * the unreadable data is put aside, because the new run that starts now will write to the slot.
+ */
+async function recoverSave(
+  slotIndex: number,
+  stored: unknown,
+  rosterStorage?: RosterStorageLike | null,
+): Promise<unknown> {
+  const owner = copyOwner(slotIndex, rosterStorage);
+  if (!owner) return stored;
+  const key = saveKeyForSlot(slotIndex);
+  const copy = await quiet(() => copies.newest(key, owner), null);
+  if (copy) {
+    console.warn(
+      `save of slot ${slotIndex + 1} unreadable, copy of ${new Date(copy.savedAt).toISOString()} loaded`,
+    );
+    return copy.save;
+  }
+  if (stored !== undefined) await quiet(() => set(`${key}.unreadable`, stored), undefined);
+  return stored;
+}
+
 /** Raw save; routes to the active roster slot when one exists, with legacy fallback only for non-fresh slot 0. */
 export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Promise<unknown> {
   const activeSlot = getActiveRosterSlotIndex(rosterStorage);
@@ -279,7 +329,8 @@ export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Pro
   if (isSlotFreshlyCreated(activeSlot, rosterStorage)) {
     return undefined;
   }
-  const slotSave = await quiet<unknown>(() => get(saveKeyForSlot(activeSlot)), undefined);
+  let slotSave = await quiet<unknown>(() => get(saveKeyForSlot(activeSlot)), undefined);
+  if (!parseSave(slotSave)) slotSave = await recoverSave(activeSlot, slotSave, rosterStorage);
   if (slotSave !== undefined) {
     return slotSave;
   }
@@ -365,6 +416,7 @@ export function writeStoredCharacters(characters: readonly (StoredCharacter | nu
     characters.flatMap((c, slot): [string, unknown][] => [
       [saveKeyForSlot(slot), c?.save ?? undefined],
       [storyKeyForSlot(slot), c ? (c.story ?? NEW_STORY) : undefined],
+      ...copyRemovals(saveKeyForSlot(slot)),
     ]),
   );
 }

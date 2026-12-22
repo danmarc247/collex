@@ -46,7 +46,9 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
-import { afterTalk, nextStationTalk } from './stationTalk';
+import { afterTalk, isHubOperator, nextStationTalk, ownPanelOf } from './stationTalk';
+
+export { isHubOperator };
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -159,10 +161,6 @@ export interface HubInteractionRouter {
   applyChassisRespec(profileId: ChassisProfileId): CalibrationRespecResult;
 }
 
-export function isHubOperator(station: StationKind): station is HubOperatorId {
-  return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
-}
-
 export function isAct2Operator(station: StationKind): boolean {
   return (ACT2_OPERATOR_IDS as readonly string[]).includes(station);
 }
@@ -184,6 +182,7 @@ export function buildCalibrationBenchViewModel(
     unitLevel: normalizeCharacterLevel(run?.level ?? 1),
     scrip: Math.max(0, Math.floor(inv?.currencies.scrip ?? 0)),
     statusMessage,
+    hubDepth: run?.depth ?? 0,
   };
 }
 
@@ -479,6 +478,13 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     else openActivity(next.activity, next.fromShortcut, next.station);
   };
 
+  /** Opens this now, or after the talk that has just started: under it, a panel would be lost. */
+  const openAfterTalk = (next: PendingOperatorFallback): void => {
+    pendingFallback = isHubActive() && hasConversation() ? next : null;
+    if (pendingFallback) deps.onPlayAudio?.('open');
+    else openFallback(next);
+  };
+
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
@@ -494,10 +500,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       seenBeatIds.add(talk.id);
       applyBeatSimSideEffects(talk.id);
       greetWithKnot(station, talk.inkKnot);
-      const next = afterTalk(station, openedByShortcut);
-      pendingFallback = hasConversation() ? next : null;
-      if (pendingFallback) deps.onPlayAudio?.('open');
-      else openFallback(next);
+      openAfterTalk(afterTalk(station, openedByShortcut));
       return;
     }
     const isRouted =
@@ -555,9 +558,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
 
-    pendingFallback = null;
-    openStationPanel(station, openedByShortcut);
     greetWithKnot(station);
+    openAfterTalk(ownPanelOf(station, openedByShortcut)); // the greeting can start a chapter
   };
 
   const handleShortcutTarget = (target: HubRouterShortcutTarget): void => {

@@ -5,6 +5,7 @@
  */
 import './storyNote.css';
 import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
+import { outpostAt } from '../outpostNames';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
@@ -60,13 +61,10 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   titlecard: null,
 });
 
-/** Outpost names by hub depth; deeper values use the last outpost. */
-const OUTPOST_LABELS = ['Outpost-04', 'Outpost II', 'Outpost III', 'Outpost IV', 'Outpost V'] as const;
-
 /** Where a transmission comes from: the outpost in a hub, nothing in the field. */
 export function transmissionOrigin(scene: HudState['scene'], depth: number): string | null {
   if (scene !== 'hub') return null;
-  return OUTPOST_LABELS[Math.max(0, Math.min(depth, OUTPOST_LABELS.length - 1))] ?? null;
+  return outpostAt(depth).name;
 }
 
 /**

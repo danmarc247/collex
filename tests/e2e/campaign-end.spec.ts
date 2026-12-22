@@ -112,3 +112,21 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('chapter 15 heard without a break: the panel with the open button follows at once', async ({ page }) => {
+  await arrive(page, ROUTE[4] as RouteStop, { cleared: 3, level: 30 }, storyBeforeLastGate());
+  for (let talk = 0; talk < 2; talk++) {
+    await use(page, 'gate');
+    await expect(page.getByTestId('station-panel')).toBeVisible();
+    if (talk === 0) await closePanel(page);
+  }
+  const enter = page.getByTestId('gate-finale');
+  await expect(enter).toBeEnabled();
+
+  // The button names the arena as its place title does, and as people call it, in one line on a small screen.
+  await expect(enter).toHaveText('ENTER // SUB-LEVEL 00, THE WET ROOM (LV 30)');
+  await page.setViewportSize({ width: 640, height: 360 });
+  await frame(page);
+  const height = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height('gate-finale')).toBe(await height(`gate-zone-${(ROUTE[4] as RouteStop).zones[0].id}`));
+});

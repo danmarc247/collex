@@ -59,6 +59,8 @@ import { rollKillDrops } from './bossItems';
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
+import type { DamageCause } from './damageCause';
+import { describeEnemy, recordDamage, registerEnemyDescription } from './damageHistory';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
@@ -66,6 +68,7 @@ import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from '.
 import { settleKillRolls } from './killRolls';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
+import { playerDies } from './playerDeath';
 import { leechLife, siphonLife } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import {
@@ -1048,9 +1051,10 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
             (extra?.floorDamage ?? 1) *
             volDef.deathExplosionDamageMult,
         );
-        if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
+        const cause: DamageCause = { kind: 'explosion', source: describeEnemy(sim, e) };
+        if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null, { cause })) {
           if (volDef.ailment) {
-            applyAilmentBuildup(sim, 'burn', volDef.ailment.hitBuildup, 'volatile');
+            applyAilmentBuildup(sim, 'burn', volDef.ailment.hitBuildup, 'volatile', cause.source);
           }
         }
       }
@@ -1146,6 +1150,8 @@ export function corpseStep(sim: SimInternal): void {
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;
+  /** For the death recap; default: a melee hit of `source`. */
+  cause?: DamageCause;
 }
 
 /**
@@ -1203,6 +1209,8 @@ export function hurtPlayer(
   pe.set(Health, h);
   const amount = dmgRes.damageToHp;
   const killed = dmgRes.killed;
+  const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
+  recordDamage(sim, opts?.cause ?? { kind: 'melee', source: by }, amount, killed);
   emit(sim, {
     type: 'hit',
     target: pe as number,
@@ -1256,7 +1264,7 @@ export function hurtPlayer(
         const ail = ACT2_AFFIX_DEFS[id].ailment;
         if (!ail) continue;
         const ailKind = ail.kind === 'thermal_burn' ? 'burn' : ail.kind === 'arc_shock' ? 'shock' : 'poison';
-        applyAilmentBuildup(sim, ailKind, ail.hitBuildup, id);
+        applyAilmentBuildup(sim, ailKind, ail.hitBuildup, id, by);
       }
     } else {
       const primaryAffix = sourceLive?.affixes[0];
@@ -1288,23 +1296,15 @@ export function hurtPlayer(
   return true;
 }
 
-export function playerDies(sim: SimInternal): void {
-  const pe = sim.player;
-  if (!pe) return;
-  const P = must(pe.get(Player));
-  P.state = 'dead';
-  P.stateSteps = 0;
-  P.attackSteps = 0;
-  pe.set(Player, P);
-  pe.set(Velocity, { x: 0, z: 0 });
-  sim.p.stimSteps = 0;
-  const r = run(sim.world);
-  r.flow = 'dead';
-  r.streak = 0;
-  r.streakSteps = 0;
-  sim.world.set(Run, r);
-  const pos = must(pe.get(Position));
-  emit(sim, { type: 'playerDeath', x: pos.x, z: pos.z });
-}
-
 registerAilmentCombatHooks({ wakePack, killEnemy });
+registerEnemyDescription((sim, e) => {
+  const E = must(e.get(Enemy));
+  const live = getEnemyLiveState(sim.world, e);
+  const archetype = live?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
+  const boss = E.kind === 'understudy' ? bossEventIds(sim, e, archetype) : null;
+  return {
+    id: boss ? (boss.archetype ?? boss.kind) : (archetype ?? E.kind),
+    rank: boss ? 'boss' : E.elite ? 'elite' : 'normal',
+    affixes: [...(live?.affixes ?? []), ...(live?.act2Affixes ?? [])],
+  };
+});

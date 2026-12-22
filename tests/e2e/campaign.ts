@@ -129,3 +129,17 @@ export const stored = (page: Page) =>
       };
     });
   });
+
+type SectorSave = { zones: Record<string, { status: string }>; floorCheckpoints: Record<string, number> };
+
+/** The stored save once its character has entered this Zone: started, on the first floor, all else as it was. */
+export function withStarted(save: Record<string, unknown>, zoneId: string): Record<string, unknown> {
+  const next = structuredClone(save);
+  for (const sector of [next.sector2Progress, next.sector3Progress] as (SectorSave | undefined)[]) {
+    const zone = sector?.zones[zoneId];
+    if (!sector || !zone) continue;
+    zone.status = 'in_progress';
+    sector.floorCheckpoints[zoneId] = 1;
+  }
+  return next;
+}
