@@ -11,7 +11,7 @@
 
 - [x] 2.1 Apply the ceiling to `restock()` and `gamble()` in `src/sim/economy/{index,tuning}.ts`, with tier 1 pulls and no gems at a low ceiling; test each ceiling. (depends: 1.1)
 - [ ] 2.2 Scale drop beam height, core/glow radius, pulse rate, and gain (`BEAM_PER_TIER[1..6]`) in `src/game/view/fx/fx-tuning.ts` and `src/game/view/fx/drops.ts`, keeping polygon `TIER_RING_SIDES` decals and Tier 6 chromatic split; verify WebGL 2 beam scaling in browser tests.
-- [ ] 2.3 Wire `rarityUnlock` and per-tier drop stingers (`drop:t1`..`drop:t6` plus tier-discovery fanfare) in `src/engine/audio/sounds.ts`; verify event-to-sound resolution in unit tests.
+- [x] 2.3 Wire `rarityUnlock` and per-tier drop stingers (`drop:t1`..`drop:t6` plus tier-discovery fanfare) in `src/engine/audio/sounds.ts`; verify event-to-sound resolution in unit tests.
 - [ ] 2.4 Extend `WorldTextLayer.spawnLootDrop()` and `src/game/hudSync.ts` / `src/game/hud/` to display escalating Tier 3+ callout banners and non-blocking WCAG-AA rarity discovery toasts without mutating ECS state; verify HUD sync and callouts in unit and browser tests.
 
 ## 3. Scenario Tests & Verification

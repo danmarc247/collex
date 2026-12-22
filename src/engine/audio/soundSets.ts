@@ -1,0 +1,28 @@
+/** All sound sets that live in modules of their own, in the order in which they are merged. */
+import { RARITY_EVENT_SOUNDS, RARITY_SOUNDS } from './raritySounds';
+import { SECTOR1_BOSS_EVENT_SOUNDS, SECTOR1_BOSS_SOUNDS } from './sector1BossSounds';
+import { SECTOR1_ENEMY_EVENT_SOUNDS, SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
+import { SECTOR2_EVENT_SOUNDS, SECTOR2_SOUNDS } from './sector2SoundSets';
+import { SECTOR3_EVENT_SOUNDS, SECTOR3_SOUNDS } from './sector3SoundSets';
+import { SECTOR4_EVENT_SOUNDS, SECTOR4_SOUNDS } from './sector4SoundSets';
+import { SECTOR5_EVENT_SOUNDS, SECTOR5_SOUNDS } from './sector5SoundSets';
+
+export const SET_SOUNDS = {
+  ...RARITY_SOUNDS,
+  ...SECTOR1_ENEMY_SOUNDS,
+  ...SECTOR1_BOSS_SOUNDS,
+  ...SECTOR2_SOUNDS,
+  ...SECTOR3_SOUNDS,
+  ...SECTOR4_SOUNDS,
+  ...SECTOR5_SOUNDS,
+};
+
+export const SET_EVENT_SOUNDS = {
+  ...RARITY_EVENT_SOUNDS,
+  ...SECTOR1_ENEMY_EVENT_SOUNDS,
+  ...SECTOR1_BOSS_EVENT_SOUNDS,
+  ...SECTOR2_EVENT_SOUNDS,
+  ...SECTOR3_EVENT_SOUNDS,
+  ...SECTOR4_EVENT_SOUNDS,
+  ...SECTOR5_EVENT_SOUNDS,
+};

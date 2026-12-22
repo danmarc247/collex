@@ -112,6 +112,7 @@ import type {
   ProvingReadoutState,
 } from './hud/state';
 import { stationName } from './hud/strings';
+import { noticeLine } from './noticeLine';
 
 /**
  * Copies the few values the HUD needs out of the simulation, once per rendered frame.
@@ -725,22 +726,10 @@ export function createHudSync(
           const text = e.item ? e.item.name : `+${e.amount} ${e.what}`;
           addFloat(e.x, e.z, text, 'pickup');
           minimapEvent = true;
-        } else if (e.type === 'compliance' && Math.abs(e.delta) >= 1) {
-          addFloat(
-            focus.x,
-            focus.z,
-            `${e.delta > 0 ? '+' : ''}${Math.round(e.delta)} ${e.reason}`,
-            'compliance',
-          );
-        } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
-          addFloat(
-            focus.x,
-            focus.z,
-            `${e.delta > 0 ? '+' : ''}${Math.round(e.delta)} ${e.reason}`,
-            'friction',
-          );
-        } else if (e.type === 'bark') {
-          addBark(e.speaker, e.line);
+        } else if ((e.type === 'compliance' || e.type === 'friction') && Math.abs(e.delta) >= 1) {
+          addFloat(focus.x, focus.z, `${e.delta > 0 ? '+' : ''}${Math.round(e.delta)} ${e.reason}`, e.type);
+        } else if (e.type === 'bark' || e.type === 'rarityUnlock') {
+          addBark(...noticeLine(e));
         } else if (e.type === 'level') {
           floats.length = 0;
           cratesDirty = true;

@@ -26,5 +26,5 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Shops follow the ceiling | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Passes |
 | Vending gamble cannot roll locked tiers | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Passes |
 | Drop beams and polygon ground rings escalate monotonically across Tiers 1 to 6 | Planned browser test (progressiveRarityDrops) | TBD | Pending implementation |
-| Tier 3 plus drops and first tier unlocks trigger world callouts, HUD toast, and tier audio | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
+| Tier 3 plus drops and first tier unlocks trigger world callouts, HUD toast, and tier audio | `tests/unit/hud/rarityUnlockNotice.test.ts` | Collex-sejq.7 | Passes |
 | WebGL 2 fallback renders escalating drop beams cleanly without mutating ECS state | Planned browser test (progressiveRarityDrops) | TBD | Pending implementation |
