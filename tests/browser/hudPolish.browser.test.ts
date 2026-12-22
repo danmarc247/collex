@@ -1,8 +1,10 @@
 /** Layout rules of the `ui-hud-polish-pass` change, measured on the real HUD and its real CSS. */
+
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, initialHudState } from '../../src/game/hud';
+import { tierPips, tierShape } from '../../src/game/hud/icons';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { SECTOR1_BOSS_ID, SECTOR1_BOSS_NAME } from '../../src/sim/ai/bossChoreography';
 import { AILMENT_DEFS } from '../../src/sim/systems/ailments';
@@ -410,4 +412,23 @@ test.each([
     for (const other of ['.ad-meters', '[data-testid=hud-stims]'])
       expect(overlaps(slot.getBoundingClientRect(), box(other))).toBe(false);
   }
+});
+
+test('active ailments and all six item tiers retain distinct shapes without colour', () => {
+  host.style.filter = 'grayscale(1)';
+  playing({ ailments: burning });
+  const chips = [...host.querySelectorAll('[data-testid=status-ailments] .status-chip-glyph')].filter(shown);
+  expect(chips).toHaveLength(3);
+  expect(new Set(chips.map((chip) => chip.textContent)).size).toBe(3);
+  const paths = new Set<string>();
+  for (const tier of [1, 2, 3, 4, 5, 6] as const) {
+    const icon = tierShape(tier, '#ffffff');
+    host.append(icon);
+    expect(shown(icon)).toBe(true);
+    const path = icon.querySelector('path');
+    expect(path?.getTotalLength()).toBeGreaterThan(0);
+    paths.add(path?.getAttribute('d') ?? '');
+    expect(tierPips(tier).split('●').length - 1).toBe(tier);
+  }
+  expect(paths.size).toBe(6);
 });
