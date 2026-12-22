@@ -161,3 +161,24 @@ test('noncritical hit looks up elite status in the world before any actor is bui
     world.destroy();
   }
 });
+
+test('one frame takes maxima before adding the impulse to existing camera shake', () => {
+  let shake = 0.3;
+  const feedback = createScreenFeedback({
+    rig: {
+      addShake(value) {
+        shake = Math.min(1, shake + value);
+      },
+    },
+    reducedMotion: () => false,
+  });
+  feedback.handle([
+    hit({ killed: true }),
+    hit({ player: true }),
+    { type: 'explosion', x: 0, z: 0 } as SimEvent,
+  ]);
+  expect(shake).toBeCloseTo(0.9);
+  expect(feedback.flash.level).toBe(0.25);
+  expect(feedback.flash.color).toBe(0xd1123f);
+  expect(Array.from({ length: 4 }, () => feedback.holds(1 / 60))).toEqual([true, true, true, false]);
+});

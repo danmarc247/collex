@@ -92,12 +92,13 @@ describe('the real-time loop', () => {
     expect(played).toHaveBeenLastCalledWith(5);
   });
 
-  test('a player hit skips two frames without banking missed steps', () => {
+  test.each([
+    { event: 'a player hit', player: true, crit: false },
+    { event: 'a critical strike', player: false, crit: true },
+  ])('$event skips two frames without banking missed steps', ({ player, crit }) => {
     const feedback = createScreenFeedback({ rig: { addShake: vi.fn() }, reducedMotion: () => false });
     const { run, present, frame, onFatal } = setup({ feedback });
-    feedback.handle([
-      { type: 'hit', target: 1, x: 0, z: 0, amount: 5, player: true, crit: false, killed: false },
-    ]);
+    feedback.handle([{ type: 'hit', target: 1, x: 0, z: 0, amount: 5, player, crit, killed: false }]);
     frame(16.7);
     frame(16.7);
     expect(run).not.toHaveBeenCalled();
