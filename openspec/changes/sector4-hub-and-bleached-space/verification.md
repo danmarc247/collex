@@ -19,8 +19,8 @@ Planned test targets:
 | Game closed on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
 | Death on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
 | Replay | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
-| Zones missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
-| Signature missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
+| Zones missing | `tests/unit/hud/outpostGate.test.ts`, `tests/unit/sim/sectorTransitions.test.ts`, `tests/browser/hubServices.browser.test.ts`, `tests/e2e/sector-transitions.spec.ts` | Collex-9wpb | Tests passed 2026-12-22. Owner approved the gate panels for Outposts II to V on 2026-12-22. |
+| Signature missing | `tests/unit/hud/outpostGate.test.ts`, `tests/unit/sim/sectorTransitions.test.ts`, `tests/browser/hubServices.browser.test.ts`, `tests/e2e/sector-transitions.spec.ts` | Collex-9wpb | Tests passed 2026-12-22. Owner approved the gate panels for Outposts II to V on 2026-12-22. |
 | Open | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-x2f6 | Test passed (2026-12-22) |
 
 ## Additional checks outside the current scenarios

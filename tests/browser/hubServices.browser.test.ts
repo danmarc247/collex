@@ -15,6 +15,7 @@ import type { Command } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import { buildLevel } from '../../src/sim/level';
 import type { StationKind } from '../../src/sim/level/schema';
+import type { ZoneClearanceStatus } from '../../src/sim/systems/sectorProgress';
 
 const raf = () => new Promise<number>((r) => requestAnimationFrame(r));
 
@@ -106,6 +107,16 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       host.remove();
     });
 
+    const gateZone = (id: string, label: string, status: ZoneClearanceStatus, unlocked: boolean) => ({
+      id,
+      label,
+      status,
+      unlocked,
+      level: 9,
+      floors: 4,
+      nextFloor: 1,
+    });
+
     const baseOutpost2State = (): Partial<HudState> => ({
       flow: 'playing',
       scene: 'hub',
@@ -172,6 +183,18 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
         },
         capstoneDefeated: false,
       },
+      outpostGate: {
+        depth: 1,
+        sector: 'SECTOR II — SODIUM FOUNDRY',
+        zones: [
+          gateZone('sodium_lightbox', 'SODIUM LIGHTBOX', 'cleared', true),
+          gateZone('ferrofluid_forge', 'FERROFLUID FORGE', 'uncleared', true),
+          gateZone('amber_dew', 'AMBER DEW', 'uncleared', false),
+        ],
+        back: [{ hubId: 'projection_sanctuary', label: 'OUTPOST I // PROJECTION SANCTUARY', closed: null }],
+        onward: { hubId: 'hub_gallery', label: 'OUTPOST III // OPTIC SANCTUARY', closed: 'zones' },
+        finale: null,
+      },
     });
 
     test('merchant modal triggers outpost2_upgrade_restock, outpost2_buy_consumable, and outpost2_repair', () => {
@@ -235,6 +258,9 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       const amberBtn = host.querySelector<HTMLButtonElement>('[data-testid=gate-zone-amber_dew]');
       expect(ferroBtn?.getAttribute('aria-disabled')).toBeNull();
       expect(amberBtn?.getAttribute('aria-disabled')).toBe('true');
+      expect(host.querySelector('[data-testid=gate-hub-transit]')?.textContent).toContain(
+        'Clear all three zones of SECTOR II',
+      );
       amberBtn?.click();
       expect(commands).not.toContainEqual({ type: 'deploy_sector2_zone', zoneId: 'amber_dew' });
       ferroBtn?.click();
@@ -242,6 +268,31 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
 
       expect(commands).toContainEqual({ type: 'deploy_sector2_zone', zoneId: 'ferrofluid_forge' });
       expect(commands).toContainEqual({ type: 'travel_hub', hubId: 'projection_sanctuary' });
+    });
+
+    test('the last gate names what is missing, and leads into the finale once nothing is', () => {
+      const gate = baseOutpost2State().outpostGate;
+      if (!gate) throw new Error('no gate');
+      const story = { chapter15Told: true, knowledge: 72 };
+      const last = { ...gate, depth: 4, onward: null };
+      store.setState({
+        ...baseOutpost2State(),
+        depth: 4,
+        outpost2: null,
+        openStation: 'gate',
+        outpostGate: { ...last, finale: { missing: ['level', 'knowledge'], story } },
+      });
+      const button = () => host.querySelector<HTMLButtonElement>('[data-testid=gate-finale]');
+      expect(button()?.getAttribute('aria-disabled')).toBe('true');
+      const text = host.querySelector('[data-testid=gate-last]')?.textContent;
+      expect(text).toContain('Reach level 30.');
+      expect(text).toContain('72 of 90');
+      button()?.click();
+      expect(commands).toEqual([]);
+
+      store.setState({ outpostGate: { ...last, finale: { missing: [], story } } });
+      button()?.click();
+      expect(commands).toEqual([{ type: 'deploy_finale', ...story }]);
     });
 
     test('createHubInteractionRouter at hubDepth 1 routes gaffer, proptable, and vending cleanly, and OUTPOST2 speaker vending is SUNIL ABERNATHY-KOWAL', () => {

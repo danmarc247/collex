@@ -34,7 +34,7 @@ export const GALLERY_ZONE_NAMES = Object.freeze({
   polarized_prism: 'POLARIZED PRISM',
 });
 
-/** The Zones of Sector IV, Sector V and the finale run in the foundry scene too. */
+/** Sectors IV and V use the Foundry scene. The finale uses the Stacks scene. */
 export const LATE_ZONE_NAMES = Object.freeze({
   white_void: 'WHITE VOID',
   schematic_vellum: 'SCHEMATIC VELLUM',

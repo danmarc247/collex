@@ -4,6 +4,7 @@ import type { Sim } from '../../sim/sim';
 import { Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
+import { createOutpostGateFeed } from '../contracts/outpostGate';
 import type { Flow } from '../flow';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
@@ -31,6 +32,7 @@ export function createHudFrame(deps: {
   fps(): number;
 }): (events: readonly SimEvent[], hero: Point, decay: number, dt: number) => void {
   const { sim, canvas, store, hudSync, rig, flow, hubAccess, modules, collapse } = deps;
+  const outpostGate = createOutpostGateFeed(() => modules.narrator);
   const viewport = { w: 0, h: 0 };
 
   return (events, hero, decay, dt) => {
@@ -38,6 +40,7 @@ export function createHudFrame(deps: {
     viewport.w = canvas.clientWidth || window.innerWidth;
     viewport.h = canvas.clientHeight || window.innerHeight;
     const patch = hudSync.build(sim, events, rig, hero, viewport, dt);
+    patch.outpostGate = outpostGate(sim);
     if (run?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
     if (hubAccess.leftOpenPanel(run)) patch.openStation = null;
     else delete patch.openStation;
