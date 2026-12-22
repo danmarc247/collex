@@ -83,23 +83,24 @@ Problem: `createGame` is one function of almost 1,600 lines in which 42 `let` va
 
 Some controllers need each other before both exist (the HUD needs the intents, the intents need the HUD). The one created later is passed as a function, `hud: () => Hud`. No module in `game/` imports `game.ts`.
 
-| Step | Module in `src/game/game/` | Owns | Interface |
-|---|---|---|---|
-| 1 | `types.ts`, `tuning.data.ts` | – | `GameOptions`, `Game`, `ZoneTensionTelemetry`, `GAME` |
-| 2 | `targets.ts` | – | `enemyNear`, `stationNear`, `dropNear`, `attackRange`: pure queries on the world |
-| 3 | `autoplay.ts` | bot, on/off, last signal, two window listeners | `enabled()`, `nextActions()`, `emit()`, `dispose()` |
-| 4 | `audioMix.ts` | reused mix object | `mixFor(position)` |
-| 5 | `zoneTension.ts` | tension, music cache, climax timer, fog base | `update(x, z, dt)`, `triggerClimax(x, z)`, `hints()`, `levelChanged()`, `telemetry()`, `setMusicDriver()`, `dispose()` |
-| 6 | `screenFeedback.ts` | hit stop, screen flash | `handle(events)`, `hitStop(dt)` |
-| 7 | `hubAccess.ts` | router, shortcuts, panel opened by shortcut, proving mode, seen beats, cleared zones | `openNearStation()`, `levelChanged(scene)`, `panelStillAllowed(run)`, `seenBeatIds`, `dispose()` |
-| 8 | `worldTerminal.ts` | the terminal in Outpost-04, its key listener | `rebuild()`, `captured()`, `update()`, `probe()`, `dispose()` |
-| 9 | `playerInput.ts` | aim, cursor, clicked station and clicked item, latches | `read(dt)`, `clickDrop(id, x, z)`, `takeLatches(actions)`, `release()`, `cursor` |
-| 10 | `levelViews.ts` | views, `rebuilding`, `levelBuilt`, `warming`, fade goal, level group | `build()`, `travel(label, work)`, `update(events, frame)`, `state`, `dispose()` |
-| 11 | `intents/{flow,settings,debug}.ts` | god mode mirror, decay override | the `HudIntents` of the area, joined in `intents/index.ts` |
-| 12 | `present.ts`, `titleView.ts` | event buffers, frame info | `present(alpha, dt)` in today's order |
-| 13 | `session.ts` | loaded save, autosave clock | `createStartSim(opts)`, `begin(request)`, `persist()` |
-| 14 | `testHooks.ts` | held test actions, presented tick | the test half of `Game` |
-| 15 | `loop.ts` | accumulator, frame rate, adaptive resolution | `start()`, `stop()` |
+Done on 22 Dec 2026: `game.ts` has 432 lines (1,742 before) and holds creation, connections, start and `dispose()`. The modules, in the order they were moved:
+
+| Step | Module in `src/game/game/` | Owns |
+|---|---|---|
+| 1, 2 | `types.ts`, `tuning.data.ts`, `targets.ts` | – |
+| 3 | `autoplay.ts` | bot, on/off, last signal, two window listeners |
+| 4 | `audioMix.ts` | reused mix and listener objects |
+| 5 | `zoneTension.ts`, `tensionMusic.ts` | tension, climax timer, fog base; what the music heard last |
+| 6 | `screenFeedback.ts` | hit stop, screen flash |
+| 7 | `hubAccess.ts`, `hubShortcuts.data.ts` | router, shortcuts, panel opened by shortcut, proving mode, seen talks, cleared Zones |
+| 8 | `worldTerminal.ts` | the terminal in Outpost-04, its key listener |
+| 9 | `heroPosition.ts`, `playerInput.ts`, `clickOrders.ts` | position on screen; aim, cursor, latches; the order that waits for the hero to arrive |
+| 10 | `levelViews.ts`, `viewport.ts` | views, rebuilding, fade goal, level group; adaptive resolution |
+| 11 | `startState.ts`, `saving.ts` | loaded save; autosave clock |
+| 12 | `intents/{settings,flow,debug,story}.ts` | god mode mirror, decay override |
+| 13 | `simSteps.ts` | events since the last rendered frame |
+| 14 | `present.ts`, `hudFrame.ts`, `storyFrame.ts`, `titleView.ts` | – |
+| 15 | `testHooks.ts`, `bench.ts`, `loop.ts`, `pageEvents.ts` | held test actions; accumulator, frame rate; page listeners |
 
 What must not change, because the order is behaviour:
 - Listeners on `window`: `resize`, `collex:vfx-preview`, the terminal's `keydown` in the capture phase **before** the input's, the hub shortcuts after it.
@@ -107,7 +108,7 @@ What must not change, because the order is behaviour:
 - Within a frame: feedback, camera, views, terminal, tension, fade, cursor, sound, story, Collapse, HUD, title, particles, draw.
 - Within a step: queued commands, terminal, `step()`, then the events. `dispose()` in today's order.
 
-Proof for every step: the same 6 scenes and seeds with a fixed list of actions in test mode, before and after, compared by `snapshot()`, `probe()`, draw calls, triangles and picture. Then the browser tests of the area. The title, the real-time loop and real input do not run in test mode, so before the push the e2e files `boot`, `new-game`, `title-before-level` and `sector1-gate` run in the short lane.
+Proof for every step: old and new `game.ts` ran in Node with the real simulation, the same scripted input (12 places, real time and test mode) and stand-ins for GPU and page. Every call to camera, sound, HUD, views, listeners and simulation was logged and had to match in content and order. At the end: 96 runs of 150 frames, 365,844 calls, no difference; eight lines were never reached and were compared by eye.
 
 Where the lines of the open branches go (the final list goes into a bead after the push):
 
@@ -115,7 +116,7 @@ Where the lines of the open branches go (the final list goes into a bead after t
 |---|---|---|
 | attack-lock | held attack in `readInput`; `enemyNear` moved to `heldAttack.ts`; hub shortcut table | `playerInput.ts`; replaces `enemyNear` in `targets.ts`; `hubAccess.ts` |
 | auto-pickup | first command at the start; setting; `reload` | `game.ts`; `intents/settings.ts`; `intents/flow.ts` |
-| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles; conversation and gate in the HUD data; widget | `game.ts` (`simStep`); `present.ts`; `present.ts`; `present.ts`; `game.ts` |
+| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles, conversation and gate in the HUD data; widget | `simSteps.ts`; `present.ts`; `hudFrame.ts`; `game.ts` |
 | landmarks | one more argument for `audio.setScene` | `levelViews.ts` |
 
 #### 7.2 `hudSync.ts`
