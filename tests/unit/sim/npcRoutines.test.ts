@@ -184,3 +184,19 @@ test('median NPC time over 3600 steps with four crew stays under 0.3 ms', () => 
   samples.sort();
   expect(samples[1800]).toBeLessThan(0.3);
 });
+test('a returning vendor turns to a shot while continuing home', () => {
+  const { hub, sim, advance, stall, distance, runtime, op } = setup();
+  placePlayer(sim, stall.x + 20, stall.z);
+  hub.tick = 8999;
+  advance(500);
+  placePlayer(sim, stall.x, stall.z);
+  advance(60);
+  expect(op.facingYaw).toBeCloseTo(-Math.PI / 2);
+  const before = distance();
+  const shotX = op.x;
+  runtime.sounds.push({ type: 'shot', entity: 1, weapon: 'rifle', angle: 0, x: op.x, z: op.z + 3 });
+  advance(18);
+  expect(distance()).toBeLessThan(before);
+  expect(op.sense?.startle).toBeGreaterThan(0);
+  expect(op.facingYaw).toBeCloseTo(Math.atan2(shotX - op.x, 3), 5);
+});

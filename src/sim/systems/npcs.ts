@@ -3,7 +3,7 @@ import { operatorRoutes } from '../level/hubs/npcRoutes';
 import { createFieldEncountersSim, stepFieldEncounters } from '../npc/fieldEncounters';
 import { createHubNpcSim, stepHubNpcs } from '../npc/hubNpcs';
 import { createSense, hearEvent, seeStep } from '../npc/perception';
-import { advanceCrew, advanceOperator, createCrew, createRoute } from '../npc/routines';
+import { advanceCrew, advanceOperator, createCrew, createRoute, face } from '../npc/routines';
 import { Clock, Npc, Player, Position } from '../traits';
 
 import { must, type NpcRuntime, type SimInternal } from './internal';
@@ -76,10 +76,14 @@ export function npcStep(sim: SimInternal, panel?: string | null) {
   for (const event of sim.events) r.sounds.push(event);
   if (r.hub) {
     for (const op of r.hub.operators) {
+      const previousYaw = op.facingYaw;
       advanceOperator(op, must(op.route), r.hub.tick + 1, x, z, panel);
       const sense = must(op.sense);
       seeStep(sense, { x: op.x, z: op.z, yaw: op.facingYaw }, x, z, sim);
       for (const event of r.sounds) hearEvent(sense, op, event, false, sim);
+      // Apply one turn limit even when route steering and a sound compete.
+      if (op.route?.away && sense.listening)
+        face(op, Math.atan2(sense.heardX - op.x, sense.heardZ - op.z), previousYaw);
     }
     stepHubNpcs(r.hub, x, z);
     for (const c of r.crew) {

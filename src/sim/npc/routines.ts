@@ -12,9 +12,9 @@ export function blockAt(role: string, tick: number) {
   if (t < 19800) return role === 'telemetry_archivist' ? 'walk' : 'break';
   return role === 'telemetry_archivist' && t < 20700 ? 'break' : 'console';
 }
-function face(actor: Walker, yaw: number) {
-  const d = yaw - actor.facingYaw;
-  actor.facingYaw += Math.max(-0.1, Math.min(0.1, Math.atan2(Math.sin(d), Math.cos(d))));
+export function face(actor: Walker, yaw: number, from = actor.facingYaw) {
+  const d = yaw - from;
+  actor.facingYaw = from + Math.max(-0.1, Math.min(0.1, Math.atan2(Math.sin(d), Math.cos(d))));
 }
 export function move(actor: Walker, p: Point) {
   const dx = p.x - actor.x,
