@@ -44,6 +44,8 @@ const TETHER_RANGE = WEAVER.mechanic.tetherRangeMeters;
 const BOLTS = ARBITER.mechanic.barrageProjectileCount;
 
 export const SECTOR5_LOOK = {
+  /** Width of the edge of a slowing field, in metres. */
+  fieldLine: 0.1,
   /** Seconds a tether stays visible after it has struck. */
   tetherSeconds: 0.16,
   /** Length of the lanes that show where the bolts of a barrage leave. */
@@ -189,7 +191,7 @@ export class Sector5Effects implements SectorEffects {
   private fields(f: SectorFrame, s: Sector5Behaviours): void {
     for (const field of s.fields) {
       const left = Math.max(0, field.remainingSteps - f.alpha) / ACT5_TEMPORAL_DISTORTION_DURATION_STEPS;
-      f.marks.ring(field.x, field.y, field.radiusMeters, VIOLET, 0.9);
+      f.marks.ring(field.x, field.y, field.radiusMeters, VIOLET, 0.9, SECTOR5_LOOK.fieldLine);
       const flow = f.calm ? 0.5 : (f.time * 0.9) % 1;
       for (const k of [0, 1])
         f.marks.ring(field.x, field.y, field.radiusMeters * (1 - (k + flow) / 2), VIOLET, 0.45);
