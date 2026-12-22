@@ -28,7 +28,6 @@ import {
   stampedAroundAtLeast,
   stampHalo,
   swarmCap,
-  unsafeSpawn,
 } from './placement';
 import type { PackRole, TemplateId } from './placementTuning';
 import {
@@ -43,6 +42,7 @@ import {
 import { decorate, roomCellsMode, scatter } from './scatter';
 import type { Level, LevelLight, Room } from './schema';
 import { Surface, Tile } from './schema';
+import { correctSpawnOffsets } from './spawnSafety';
 import type { AnchorTemplate } from './templates';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from './templates';
 import type { RoomStyle, SectorParams, SectorTheme } from './tuning';
@@ -558,14 +558,7 @@ export function generateSector(
   }
 
   const level = b.toLevel(theme, seed, depth, start, exit);
-  // Jitter can cross the safe radius or expose a sight line around a wall.
-  for (const spawn of level.spawns) {
-    if (!unsafeSpawn(level, spawn, level.start)) continue;
-    const { col, row } = worldToHex(spawn.x, spawn.z);
-    const center = hexToWorld(col, row);
-    spawn.x = r2(center.x);
-    spawn.z = r2(center.z);
-  }
+  correctSpawnOffsets(level);
   return level;
 }
 

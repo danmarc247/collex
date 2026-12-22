@@ -1,3 +1,7 @@
+import { lineOfSight, unsafeSpawn } from './spawnSafety';
+
+export { lineOfSight } from './spawnSafety';
+
 /**
  * Enemy placement by rule (spec: `openspec/changes/enemy-placement`).
  *
@@ -271,15 +275,6 @@ export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
     }
   }
   return dist;
-}
-
-export function unsafeSpawn(
-  grid: { w: number; h: number; tiles: ArrayLike<number> },
-  point: { x: number; z: number },
-  start: { x: number; z: number },
-): boolean {
-  const d = Math.hypot(point.x - start.x, point.z - start.z);
-  return d < C_SAFE_RADIUS || (d < C_VIEW_RANGE && lineOfSight(grid, point, start));
 }
 
 /** Computes the banned-spawn cell mask (start room, `SAFE_RADIUS`, and `VIEW_RANGE` line of sight). */
@@ -903,44 +898,6 @@ export function placeEnemies(input: PlacementInput): void {
 }
 
 // ---------------------------------------------------------------- geometry helpers
-
-/** True when the straight line between two world points crosses only floor cells. */
-export function lineOfSight(
-  b: { w: number; h: number; tiles: ArrayLike<number> },
-  a: { x: number; z: number },
-  c: { x: number; z: number },
-): boolean {
-  const dx = c.x - a.x;
-  const dz = c.z - a.z;
-  const d = Math.hypot(dx, dz);
-  const steps = Math.max(1, Math.ceil(d / 0.3));
-  const bw = b.w;
-  const bh = b.h;
-  const tiles = b.tiles;
-  const halfW = 0.5 * C_HEX_W;
-  const halfRow = 0.5 * C_HEX_ROW;
-  for (let k = 1; k < steps; k++) {
-    const t = k / steps;
-    const px = a.x + dx * t - halfW;
-    const pz = a.z + dz * t - halfRow;
-    const rf = pz / C_HEX_ROW;
-    const qf = px / C_HEX_W - rf * 0.5;
-    const sf = -qf - rf;
-    let rq = Math.round(qf);
-    let rr = Math.round(rf);
-    const rs = Math.round(sf);
-    const dq = Math.abs(rq - qf);
-    const dr = Math.abs(rr - rf);
-    const ds = Math.abs(rs - sf);
-    if (dq > dr && dq > ds) rq = -rr - rs;
-    else if (dr > ds) rr = -rq - rs;
-    const col = (rq + ((rr - (rr & 1)) >> 1)) | 0;
-    const row = rr | 0;
-    if (col < 0 || row < 0 || col >= bw || row >= bh) return false;
-    if (tiles[row * bw + col] !== TILE_FLOOR) return false;
-  }
-  return true;
-}
 
 /** Room ids on the shortest room-graph path from `from` to `to` (both included). */
 export function routeRooms(
