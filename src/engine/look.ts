@@ -24,9 +24,9 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { glowAbove } from './glow';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
-import { glowAbove } from './glow';
 import type { Quality } from './quality';
 
 /**
