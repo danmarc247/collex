@@ -9,9 +9,7 @@ import { pickTier, type Quality } from '../engine/quality';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
-import type { SimEvent } from '../sim/events';
 import { STEP } from '../sim/sim';
-import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
 import { Enemy, Position, Run } from '../sim/traits';
@@ -33,6 +31,7 @@ import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
+import { createSimSteps } from './game/simSteps';
 import { createStartState } from './game/startState';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions, LiveSettings } from './game/types';
@@ -117,7 +116,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     seenBeatIds: () => hubAccess.seenBeatIds,
   });
   const { persist } = saving;
-  const pending: Command[] = [];
+  const queue: Command[] = [];
+  const command = (cmd: Command): void => void queue.push(cmd);
   const audio = modules.audio;
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
@@ -127,13 +127,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     sim,
     flow,
     rig,
-    command: (cmd) => pending.push(cmd),
+    command,
     collapse: () => collapse,
     statsOverlay: () => statsOverlay,
     hero: () => hero,
   });
   const intents: HudIntents = {
-    command: (cmd) => pending.push(cmd),
+    command,
     ...createFlowIntents({
       sim,
       seed,
@@ -142,7 +142,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       session,
       saving,
       audio,
-      command: (cmd) => pending.push(cmd),
+      command,
       levels: () => levels,
       overlay: () => orbitalTransition,
       disposed: () => disposed,
@@ -159,7 +159,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       setVolumes: () => setVolumes(),
     }),
     uiSound: (name) => audio?.ui(name),
-    chooseStory: createStoryIntent({ modules, command: (cmd) => pending.push(cmd) }),
+    chooseStory: createStoryIntent({ modules, command }),
     activateSkill: (slot) => {
       if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
     },
@@ -209,8 +209,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- per-frame state ---------- */
   const testActions: Partial<Actions> = {};
-  let frameEvents: SimEvent[] = [];
-  let eventsBuf: SimEvent[] = [];
   const hero = createHeroPosition(sim);
   const { focus } = hero;
   const playerInput = createPlayerInput({
@@ -221,7 +219,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     flow,
     hud,
     terminal,
-    command: (cmd) => pending.push(cmd),
+    command,
     openNearStation: () => hubAccess.openNearStation(),
   });
   const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
@@ -280,30 +278,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     onFatal: (reason) => opts.onFatal(reason),
   });
 
-  /** Runs one simulation step and keeps its events for the next rendered frame. */
-  function simStep(a: Actions): void {
-    if (pending.length > 0) {
-      for (const cmd of pending) a.commands.push(cmd);
-      pending.length = 0;
-    }
-    if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) {
-      a.interact = false;
-    }
-    step(sim, a);
-    for (const e of sim.events) {
-      frameEvents.push(e);
-      if (e.type === 'level') {
-        persist(); // the save names the floor to go on from
-        hubAccess.levelChanged(e.scene);
-        if (!levels.travelling) {
-          void levels.travel(transitionLabel(e.scene, e.depth));
-        }
-      }
-    }
-    a.dodge = false;
-    a.interact = false;
-  }
-
   const hubAccess = createHubAccess({
     sim,
     hud,
@@ -311,22 +285,20 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     modules,
     known: { seenBeatIds: save?.seenBeatIds ?? [], clearedZones: save?.sectorProgress?.clearedZones ?? [] },
     testMode,
-    command: (cmd) => pending.push(cmd),
+    command,
     bark: (speaker, line) => sync.bark(speaker, line),
     inputCaptured: () => isUiCaptured() || flow.state !== 'playing',
     persist,
   });
+
+  const steps = createSimSteps({ sim, queue, terminal, hubAccess, levels, persist });
 
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
   function present(alpha: number, dt: number): void {
     const t = tick();
     const p = hero.at(alpha);
     const time = Math.max(0, (t - 1 + alpha) / 60);
-    // Swap event buffers to avoid allocating a fresh array via splice(0) every frame.
-    const events = frameEvents;
-    frameEvents = eventsBuf;
-    frameEvents.length = 0;
-    eventsBuf = events;
+    const events = steps.takeEvents();
     feedback.handle(events);
 
     const playing = flow.state === 'playing';
@@ -486,11 +458,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           const botActions = autoplay.nextActions();
           playerInput.aim.x = botActions.aimX;
           playerInput.aim.z = botActions.aimZ;
-          simStep(botActions);
+          steps.run(botActions);
           autoplay.report();
         } else {
           playerInput.takeLatched();
-          simStep(playerInput.actions);
+          steps.run(playerInput.actions);
         }
         accumulator -= STEP;
         n++;
@@ -498,8 +470,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
       // Real time, not the capped step: a slow machine saves as often as a fast one.
       saving.played(elapsed);
-    } else if (flow.state === 'dead' && pending.length > 0) {
-      simStep(noActions());
+    } else if (flow.state === 'dead' && queue.length > 0) {
+      steps.run(noActions());
     }
     input.endFrame();
     present(playing ? accumulator / STEP : 1, dt);
@@ -575,10 +547,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     step(n) {
-      for (let i = 0; i < n; i++) simStep(heldActions());
+      for (let i = 0; i < n; i++) steps.run(heldActions());
     },
     async frame() {
-      simStep(heldActions());
+      steps.run(heldActions());
       await settle();
       await raf();
       present(1, steppedSeconds());
@@ -600,7 +572,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (let i = 0; i < frames; i++) {
         await raf();
         const t0 = performance.now();
-        simStep(heldActions());
+        steps.run(heldActions());
         present(1, STEP);
         const t1 = performance.now();
         cpu.push(t1 - t0);
