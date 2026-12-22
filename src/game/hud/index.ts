@@ -27,6 +27,7 @@ import type {
   Sector1ThreatDossier,
 } from '../../sim/systems/hubBounties';
 import type { EquippedItemsMap, SkillEligibilityResult } from '../../sim/systems/skills';
+import { markFinaleStage } from '../finale/stageHud';
 import { createActionDock } from './actionDock';
 import { createBarks } from './barks';
 import { createBars, createMeters } from './bars';
@@ -803,6 +804,7 @@ export function createHud(
     setAttr(el, 'data-hud-compact', s.settings.compactHud ? 'true' : 'false');
     setAttr(el, 'data-hud-autofade', s.settings.hudAutoFade !== false ? 'true' : 'false');
     setAttr(el, 'data-hud-context', s.scene === 'hub' ? 'hub' : 'combat');
+    markFinaleStage(el, s);
     const appliedSkin = applyUiSkin(s.settings.uiSkin);
     setAttr(el, 'data-ui-skin', appliedSkin);
     toggleClass(el, 'reduced-motion', s.settings.reducedMotion);
