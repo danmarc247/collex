@@ -8,6 +8,8 @@ import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
 import { updateFlow } from './nav';
 import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
+import { syncAdrenalineMoveSpeed } from './systems/adrenalineSpeed';
+import { enemyAilmentStep } from './systems/ailmentCombos';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import {
   CHASSIS_PROFILES,
@@ -58,21 +60,7 @@ import { isGalleryZoneId } from './zones/galleryArena';
 export type { SimSummary } from './sim';
 export { STEP } from './sim';
 
-const worldDynamicMoveSpeed = new WeakMap<object, { statsRef: object; moveSpeedPct: number }>();
 const worldPrevInteract = new WeakMap<object, boolean>();
-
-function syncAdrenalineMoveSpeed(sim: SimInternal, bonusPct: number): void {
-  let entry = worldDynamicMoveSpeed.get(sim.world);
-  if (!entry || entry.statsRef !== sim.p.stats) {
-    entry = { statsRef: sim.p.stats, moveSpeedPct: 0 };
-    worldDynamicMoveSpeed.set(sim.world, entry);
-  }
-  const delta = bonusPct - entry.moveSpeedPct;
-  if (delta !== 0) {
-    sim.p.stats.moveSpeedPct = (sim.p.stats.moveSpeedPct ?? 0) + delta;
-    entry.moveSpeedPct = bonusPct;
-  }
-}
 
 function isSkillSlot(slot: number): slot is SkillSlotIndex {
   return Number.isInteger(slot) && slot >= 0 && slot < 4;
@@ -394,6 +382,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     enemyStep(s);
     projectileStep(s);
     pendingHitStep(s);
+    enemyAilmentStep(s);
   }
   explosionStep(s);
   stepFloorHazards(s, STEP);

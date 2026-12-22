@@ -77,6 +77,8 @@ export interface EnemyExtra {
   held?: number;
   /** Called in by a boss: never waits for its turn. */
   bossAdd?: boolean;
+  /** Boss: hits can not stagger it before this tick. */
+  steadyUntil?: number;
 }
 
 export interface ProjectileExtra {

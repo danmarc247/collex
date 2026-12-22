@@ -42,6 +42,7 @@ import {
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
+import { addStagger } from './bossAilmentLimits';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -831,14 +832,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       }
     }
     const totalStaggerPct = (sim.p.stats.staggerPct ?? 0) + momentumStaggerPct + overloadAilmentPct;
-    E2.stagger += (o.stagger * (1 + totalStaggerPct / 100)) / S.staggerResist;
-    let triggeredStagger = false;
-    if (E2.stagger >= 100) {
-      E2.stagger = 0;
-      E2.state = 'stagger';
-      E2.stateSteps = 0;
-      triggeredStagger = true;
-    }
+    const push = (o.stagger * (1 + totalStaggerPct / 100)) / S.staggerResist;
+    const triggeredStagger = addStagger(sim, e, E2, push);
     e.set(Enemy, E2);
 
     if (triggeredStagger) {

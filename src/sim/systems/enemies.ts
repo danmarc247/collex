@@ -92,6 +92,7 @@ import {
 } from './enemyAffixes';
 import { SMELTER_AURA_RADIUS } from './enemyAuras';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
+import { advanceSlowed, slowedWindup } from './enemyPace';
 import { attackDamage, isAct2EnemyKind, resolveEffectiveEnemyStats } from './enemyStats';
 import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
@@ -688,7 +689,7 @@ function beginWindup(
   // A canister's marker also runs while it flies, so its throw needs no longer wind-up.
   const flight = S.shape === 'canister' && archetype !== 'foundry_smelter' ? ENEMY.canisterSteps : 0;
   const minimum = minWarnSteps(damage, live?.spawnLevel ?? E.level) - flight;
-  const steps = Math.max(phaseSteps(E, S).windup, minimum);
+  const steps = slowedWindup(sim, e, Math.max(phaseSteps(E, S).windup, minimum));
   ex.warn = steps;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
@@ -1339,8 +1340,7 @@ export function enemyStep(sim: SimInternal): void {
         continue;
       }
     } else {
-      E.stateSteps++;
-      if (E.attackCooldown > 0) E.attackCooldown--;
+      speedMul *= advanceSlowed(sim, e, E, tick);
       if (live) {
         if ((live.arcChainCooldownSteps ?? 0) > 0)
           live.arcChainCooldownSteps = (live.arcChainCooldownSteps ?? 1) - 1;
