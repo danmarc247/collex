@@ -35,15 +35,17 @@ export function createHubNameplates() {
         const operator = s.depth === 0 && label.kind ? operatorNames[label.kind] : undefined;
         const place = label.kind ? stationName(label.kind, s.depth) : label.name;
         const guided = label === guide;
-        const speaker = label.speaker || (operator && !labels.some((person) => person.name === operator));
-        const firstGate = s.depth === 0 && s.telemetry.sectorsCleared === 0 && label.kind === 'gate';
+        const speaker =
+          (s.depth === 1 && label.kind !== 'gate') ||
+          label.speaker ||
+          (operator && !labels.some((person) => person.name === operator));
+        const firstGate =
+          label.kind === 'gate' && (guided || (s.depth === 0 && s.telemetry.sectorsCleared === 0));
+        const gateText = s.depth === 1 ? '\nSector II transit gate' : '\nStart Sector I';
         const title = speaker ? operator || place : place;
         const prefix = label.direction ? `${label.direction} ` : '';
         const text = speaker ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}` : place;
-        setText(
-          plate,
-          prefix + text + (firstGate ? '\nStart Sector I' : speaker && operator ? `\n${place}` : ''),
-        );
+        setText(plate, prefix + text + (firstGate ? gateText : speaker && operator ? `\n${place}` : ''));
         setAttr(plate, 'data-role', speaker ? 'speaker' : label.kind ? 'station' : 'crew');
         setAttr(plate, 'data-guided', guided ? 'true' : null);
       }

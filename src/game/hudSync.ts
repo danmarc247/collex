@@ -159,7 +159,7 @@ export function createHudSync(
         inOutpost && run.depth === 0 ? options.getHubCrew?.() : undefined,
         focus,
         run.depth === 0 && run.sectorsCleared === 0,
-        run.depth === 0 ? sim.shiftIntro?.beat : undefined,
+        run.depth <= 1 ? sim.shiftIntro?.beat : undefined,
       );
       patch.loot = loot.labels;
       patch.nearbyScrip = loot.nearbyScrip;

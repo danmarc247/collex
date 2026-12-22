@@ -210,7 +210,20 @@ export function shiftTravel(state: ShiftIntroState, firstHub: boolean, fromCorri
 
 export function shiftGreeting(state: ShiftIntroState, station: string) {
   if (station === 'supervisor') return advanceShiftIntro(state, 'talked_kroll');
-  // The guidance ends at the quartermaster. Buying or equipping gear is optional.
+  // Pell points to the gate. Buying or equipping gear is optional.
   if (station === 'merchant') return advanceShiftIntro(state, 'equipped_or_drawn');
   return state;
+}
+
+/** A new character carries the first briefing history for this session only. */
+export function shiftOnEntry(
+  state: ShiftIntroState,
+  hubDepth: number | null,
+  highestOutpost: number,
+  previousZone?: string,
+) {
+  if (hubDepth === 1 && highestOutpost === 0 && state.history.includes('kroll_briefing')) {
+    return advanceShiftIntro(createShiftIntro(), 'arrived');
+  }
+  return shiftTravel(state, hubDepth === 0, previousZone === 'zone0_prologue');
 }

@@ -21,6 +21,7 @@ import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures'
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
+import { shiftGreeting } from '../../sim/npc/shiftIntro';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
 import {
@@ -465,6 +466,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
+    // A postponed question can route another contact straight to their service. The visit still counts.
+    if (sim.shiftIntro && isHubActive()) sim.shiftIntro = shiftGreeting(sim.shiftIntro, station);
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.

@@ -161,6 +161,9 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await expect(closeBoard).toBeHidden();
   await expect(page.locator('.contact-beam')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pell.png') });
+  await page.keyboard.press('KeyV');
+  await expect(page.locator('.hub-nameplate[data-guided]')).toContainText('Start Sector I');
+  await expect(page.locator('.contact-beam')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

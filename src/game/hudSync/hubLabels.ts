@@ -8,6 +8,12 @@ import type { HubLabel } from '../hud/state';
 import type { Project } from './project';
 import type { HudSyncOptions, Viewport } from './types';
 
+const contacts: Partial<Record<ShiftIntroStateId, StationKind>> = {
+  kroll_briefing: 'supervisor',
+  gear_draw: 'merchant',
+  gate_deploy: 'gate',
+};
+
 export function createHubLabels(project: Project, pointer: HudSyncOptions['pointer']) {
   const pool: HubLabel[] = [];
   const labels: HubLabel[] = [];
@@ -25,7 +31,7 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
-    const target = beat === 'kroll_briefing' ? 'supervisor' : beat === 'gear_draw' ? 'merchant' : null;
+    const target = beat ? (contacts[beat] ?? null) : null;
     const moving = target && crew?.some((person) => crewServices[person.id] === target);
     for (let i = 0; i < stations.length + (crew?.length ?? 0); i++) {
       const anchor = stations[i] ?? crew?.[i - stations.length];

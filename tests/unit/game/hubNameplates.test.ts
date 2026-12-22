@@ -98,3 +98,24 @@ test('guidance follows a moving talkable NPC even in contextual mode and clears 
   expect(labels(true)[1]?.speaker).toBe(false);
   expect(labels(true)[0]?.beamY).toBeUndefined();
 });
+
+test('after Pell, contextual mode keeps the gate beam on screen and points to distant gates', () => {
+  const read = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), undefined);
+  const gate = { kind: 'gate' as const, x: 500, z: 0 };
+  const labels = () =>
+    read(
+      [gate, { kind: 'merchant', x: 200, z: 0 }],
+      true,
+      '',
+      false,
+      {} as CameraRig,
+      { w: 400, h: 400 },
+      undefined,
+      undefined,
+      false,
+      'gate_deploy',
+    );
+  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '→' }]);
+  gate.x = 200;
+  expect(labels()).toMatchObject([{ kind: 'gate', beamY: 200, direction: '' }]);
+});

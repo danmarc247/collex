@@ -8,7 +8,7 @@ The hub SHALL distinguish speakers from ambient crew and guide only new characte
 
 #### Scenario: Introduction
 - **WHEN** a new character reaches Outpost-04 from Zone 0
-- **THEN** a beam guides them to Kroll and then Pell and clears after both greetings
+- **THEN** a beam guides them to Kroll, then Pell, then the Sector I gate
 
 #### Scenario: Bypass
 - **WHEN** a player loads a save, enters directly or leaves without following the beams
