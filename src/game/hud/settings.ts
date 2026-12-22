@@ -529,29 +529,18 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       const v = s.settings;
       syncSkinOptions();
 
+      const syncSlider = (key: string, value: number, min = 0, max = 1) => {
+        const input = inputs[key] as HTMLInputElement;
+        const val = clamp(value, min, max);
+        if (document.activeElement !== input || input.value === '') input.value = String(val);
+        syncRangeFill(input, val, min, max);
+        setText(outputs[key] as HTMLElement, `${String(Math.round(val * 100))}%`);
+      };
       for (const k of ['master', 'effects', 'ambience', 'music', 'shakeScale', 'flashScale'] as const) {
-        const i = inputs[k] as HTMLInputElement;
-        const val = Number.isFinite(v[k]) ? v[k] : 0;
-        if (document.activeElement !== i || i.value === '') i.value = String(val);
-        syncRangeFill(i, val, 0, 1);
-        setText(outputs[k] as HTMLElement, `${Math.round(val * 100)}%`);
+        syncSlider(k, Number.isFinite(v[k]) ? v[k] : 0);
       }
-
-      const scaleInput = inputs.hudScale as HTMLInputElement;
-      const scaleVal = clamp(Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.25);
-      if (document.activeElement !== scaleInput || scaleInput.value === '') {
-        scaleInput.value = String(scaleVal);
-      }
-      syncRangeFill(scaleInput, scaleVal, 0.85, 1.25);
-      setText(outputs.hudScale as HTMLElement, `${Math.round(scaleVal * 100)}%`);
-
-      const mmInput = inputs.minimapOpacity as HTMLInputElement;
-      const mmVal = clamp(Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
-      if (document.activeElement !== mmInput || mmInput.value === '') {
-        mmInput.value = String(mmVal);
-      }
-      syncRangeFill(mmInput, mmVal, 0.2, 1);
-      setText(outputs.minimapOpacity as HTMLElement, `${Math.round(mmVal * 100)}%`);
+      syncSlider('hudScale', Number.isFinite(v.hudScale) ? v.hudScale : v.textScale, 0.85, 1.25);
+      syncSlider('minimapOpacity', Number.isFinite(v.minimapOpacity) ? v.minimapOpacity : 0.95, 0.2, 1);
 
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
       (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
