@@ -1,0 +1,6 @@
+/* Narration, as a line of its own or inside a spoken one. */
+.story-line--narrator,
+.story-remark {
+  color: var(--muted);
+  font-style: italic;
+}

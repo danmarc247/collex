@@ -9,6 +9,7 @@ import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './d
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState, StoryConversation } from './state';
+import { pageTags, storyLineElement } from './storyLines';
 import { createStoryPager } from './storyPages';
 import type { Ui } from './ui';
 
@@ -233,19 +234,10 @@ export function createConversation(
     }
     setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
 
+    const names = lines.map((l) => formatSpeakerDisplayName(l.speaker));
+    const tags = pageTags(names);
     linesEl.replaceChildren(
-      ...lines.map((l) => {
-        const displayName = formatSpeakerDisplayName(l.speaker);
-        if (displayName === null) {
-          return h('p', { class: 'story-line story-line--narrator' }, l.line);
-        }
-        return h(
-          'p',
-          { class: 'story-line' },
-          h('span', { class: 'story-tag', text: `${displayName}: ` }),
-          l.line,
-        );
-      }),
+      ...lines.map((l, i) => storyLineElement(l.line, names[i] ?? null, tags[i] ?? null)),
     );
 
     if (talksOn) choicesEl.replaceChildren(continueButton());
