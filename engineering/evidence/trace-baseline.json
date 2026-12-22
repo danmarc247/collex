@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T16:33:55.404Z",
+  "recorded_at": "2026-12-22T16:37:35.526Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 772,
+    "malformed_evidence": 767,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -560,13 +560,8 @@
     "path-routing|malformed_evidence|path-routing [Two goals in a step]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Unreachable waypoint]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Waypoint set once]: missing run, revision or dated approval",
-    "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Closing inventory or switching to GEAR tab cancels character RAF ticker]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Combat hit bursts reuse pooled particle systems without allocation]: missing run, revision or dated approval",
-    "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Combo steps and item cards preserve DOM node identity across updates]: missing run, revision or dated approval",
-    "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Hidden document visibility suspends HUD animation tickers]: missing run, revision or dated approval",
-    "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Previewing or equipping an item updates only affected visualizations]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Steady-state render sync allocates zero Three math objects or output arrays]: missing run, revision or dated approval",
-    "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Unchanged HUD store ticks trigger zero stat-viz redraws]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Vitest bench enforces HUD sync and D3 memoization budgets]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [First start]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [Second start]: missing run, revision or dated approval",
