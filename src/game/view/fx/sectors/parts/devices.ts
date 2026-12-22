@@ -18,19 +18,21 @@ export const EMITTER_REACH = 0.42;
 function column(): THREE.BufferGeometry {
   const k = new PartKit();
   const r = HEX_R - 0.03;
-  k.cyl(r, r, COLUMN_HEIGHT - 0.42, 0, 0, 0, GUNMETAL, cast, 6);
-  k.cyl(r - 0.05, r - 0.05, 0.07, 0, COLUMN_HEIGHT - 0.42, 0, 0xffffff, lamp, 6);
-  k.cyl(r, r, 0.24, 0, COLUMN_HEIGHT - 0.35, 0, STEEL, brushed, 6);
+  // A little light of its own: dark rooms must not swallow the sides of a wall.
+  const body = { ...cast, emissive: 0.12 };
+  k.cyl(r, r, COLUMN_HEIGHT - 0.35, 0, 0, 0, GUNMETAL, body, 6);
+  k.cyl(r, r, 0.24, 0, COLUMN_HEIGHT - 0.35, 0, STEEL, { ...brushed, emissive: 0.06 }, 6);
   k.cyl(r - 0.1, r, 0.11, 0, COLUMN_HEIGHT - 0.11, 0, STEEL, brushed, 6);
   k.cyl(r - 0.24, r - 0.24, 0.02, 0, COLUMN_HEIGHT, 0, BLACK, dark, 6);
-  // Hazard paint on the six faces of the head.
+  // Every face: hazard paint on the head and a lit slot below it.
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3;
     const d = r * Math.cos(Math.PI / 6) + 0.006;
-    k.box(0.3, 0.09, 0.012, Math.cos(a) * d, COLUMN_HEIGHT - 0.29, Math.sin(a) * d, AMBER, {
-      roughness: 0.7,
-      rot: [0, Math.PI / 2 - a, 0],
-    });
+    const at = (w: number, h: number, t: number, y: number, hex: number, o: object) =>
+      k.box(w, h, t, Math.cos(a) * d, y, Math.sin(a) * d, hex, { ...o, rot: [0, Math.PI / 2 - a, 0] });
+    at(0.34, 0.1, 0.012, COLUMN_HEIGHT - 0.29, AMBER, { roughness: 0.7, emissive: 0.45 });
+    at(0.2, 0.62, 0.03, 0.34, BLACK, dark);
+    at(0.1, 0.52, 0.045, 0.39, 0xffffff, lamp);
   }
   return k.build();
 }

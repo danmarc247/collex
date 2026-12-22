@@ -93,8 +93,9 @@ export class Sector5Effects implements SectorEffects {
           pitch: Math.atan2(t.y - 0.9, TETHER_RANGE),
           scale: [0.3 * (1 - age), 0.3 * (1 - age), TETHER_RANGE],
           color: VIOLET,
-          glow: 1.6,
-          core: 1,
+          glow: f.calm ? 1 : 1.6,
+          alpha: f.calm ? 0.5 : 1,
+          core: f.calm ? 0 : 1,
         });
       });
       this.anomaly(f, s);

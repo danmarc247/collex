@@ -58,12 +58,12 @@ export function createEnergyMaterial(): THREE.MeshBasicNodeMaterial {
   const inst = partNodes();
   const shape = attribute('aShape', 'vec4');
   const facing = abs(dot(normalView, positionViewDirection)) as F;
-  // Shell: thin glass with bright seams between its facets.
+  // Shell: thin glass with fine seams between its facets; whoever is inside stays visible.
   const seam = float(1).sub(
-    smoothstep(0.015, 0.06, min(min(shape.x, shape.y), shape.z) as unknown as F),
+    smoothstep(0.008, 0.032, min(min(shape.x, shape.y), shape.z) as unknown as F),
   ) as F;
   const rim = float(1).sub(facing).pow(2) as F;
-  const shell = max(seam, rim.mul(0.55).add(0.1)) as F;
+  const shell = max(seam.mul(0.75), rim.mul(0.45).add(0.05)) as F;
   // Tube: a dense core inside a softer mantle.
   const core = smoothstep(0.55, 0.9, facing) as F;
   const tube = core.mul(0.7).add(smoothstep(0, 0.5, facing).mul(0.3)) as F;

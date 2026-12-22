@@ -105,6 +105,8 @@ export interface Mark {
   fill: number;
   /** Opening of a sector, in radians. */
   arc: number;
+  /** Strength of the strike's flash, 0 to 1. */
+  flash: number;
 }
 
 export interface DrawnFrame {
@@ -133,6 +135,7 @@ export function drawer(): DrawnFrame {
           shape: a[i * 4] ?? 0,
           fill: a[i * 4 + 1] ?? 0,
           arc: a[i * 4 + 2] ?? 0,
+          flash: a[i * 4 + 3] ?? 0,
           x: at(12),
           z: at(14),
           angle: Math.atan2(at(8), at(10)),

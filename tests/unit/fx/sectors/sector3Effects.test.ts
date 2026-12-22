@@ -113,6 +113,20 @@ describe('Triple beam', () => {
     expect(view.fx.sector3.energy.countOf('beam')).toBe(0);
     expect(view.fx.sector3.hardware.countOf('emitter')).toBe(0);
   });
+
+  test('with reduced flashing the shot stays visible, but its lanes do not flash and the beam is dim', () => {
+    const { sim, view } = scene('polarized_prism');
+    const boss = foe(sim, 'understudy', 9);
+    while (readSector3Behaviours(sim)?.enemies.get(boss)?.beam?.stage !== 'firing') run(sim, 1);
+    const alpha = () => view.fx.sector3.energy.mesh.geometry.getAttribute('iColor').getW(0);
+    const flashes = () => view.draw(sim).map((m) => m.flash);
+    expect(Math.max(...flashes())).toBeGreaterThan(0.2);
+    const loud = alpha();
+    view.fx.calm = true;
+    expect(Math.max(...flashes())).toBe(0);
+    expect(view.fx.sector3.energy.countOf('beam')).toBe(3);
+    expect(alpha()).toBeLessThan(loud * 0.6);
+  });
 });
 
 describe('Why a hit does nothing', () => {

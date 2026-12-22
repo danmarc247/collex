@@ -265,7 +265,7 @@ export class Sector4Effects implements SectorEffects {
           scale: [0.6, 0.6, w.rangeMeters - 1.5],
           color: HOT,
           glow: 1,
-          alpha: 0.95,
+          alpha: f.calm ? 0.7 : 0.95,
           core: -1,
         });
       else
