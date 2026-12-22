@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createSector1OverviewChecklist,
@@ -16,6 +14,7 @@ import {
   type SectorClearanceHudSnapshot,
   stepSectorClearance,
 } from '../../../src/sim/systems/sectorClearance';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 class StubClassList {
   private readonly set = new Set<string>();
@@ -189,8 +188,7 @@ afterEach(() => {
 
 describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
   test('scoped CSS obeys >= 12px typography floor and contains no external references or film-set terms', () => {
-    const sourcePath = resolve(import.meta.dirname, '../../../src/game/hud/sectorClearanceHud.ts');
-    const source = readFileSync(sourcePath, 'utf8');
+    const source = readModuleSource('src/game/hud/sectorClearanceHud.ts');
     const cssMatch = source.match(/const SECTOR_CLEARANCE_HUD_CSS = `([\s\S]*?)`;/);
     expect(cssMatch).not.toBeNull();
     const css = cssMatch?.[1] ?? '';
