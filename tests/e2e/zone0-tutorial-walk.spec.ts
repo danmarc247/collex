@@ -88,12 +88,14 @@ test('Zone 0 tutorial from the start to Outpost-04, with pictures of the way', a
     await window.__game?.frame();
   });
   await page.getByTestId('action-dock').locator('button', { hasText: 'GEAR' }).click();
-  await page.getByTestId('inventory-panel').locator('.bag-item').first().click();
+  // A single click only inspects; equipping is a deliberate double-click (owner, 22 Dec).
+  await page.getByTestId('inventory-panel').locator('.bag-item').first().dblclick();
   await page.keyboard.press('Escape');
   await page.evaluate(async () => {
     await window.__game?.frame();
     window.__game?.step(2);
   });
+  expect((await state()).exitOpen, 'the exit opens once the vest is worn').toBe(true);
   await walkTo(prologuePlaces().exit);
   await picture('6-exit');
   const route = prologueRoute();
