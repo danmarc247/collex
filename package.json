@@ -23,6 +23,7 @@
     "size:check": "node scripts/file-size-check.ts",
     "architecture:graph": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type json",
     "architecture:affected": "depcruise src tests scripts --config .dependency-cruiser.cjs --output-type err",
+    "wiki:check": "node scripts/wiki-check.ts",
     "spec:trace": "node scripts/spec-trace-check.ts --all --baseline",
     "tools:setup": "node scripts/install-opa.mjs && node scripts/install-nx.mjs",
     "impact": "node scripts/impact-plan.ts",
@@ -72,7 +73,8 @@
     "sharp": "0.35.6",
     "typescript": "7.1.2",
     "vite": "8.4.5",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "dependencies": {
     "@fontsource/noto-sans": "5.3.1",

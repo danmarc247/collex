@@ -155,7 +155,7 @@ Remove a row when its work is committed. Beads holds the status; this table only
 
 - **Sector 3 (*Bloom / Gallery*, Outpost III, Lv 13–17):** Roster wired into `sector3Adapter.ts`; remaining audio (`Collex-7ek8.2`), hub services (`Collex-bicn`), Act III Ink narrative (`Collex-swlg`), zones, and E2E suite are ready to execute.
 - **Sectors 4 & 5 + Finale (`wet_room_finale`):** Content adapters exist in `src/sim/content/`; enemy/boss audio specced (`Collex-pqlt`), hub services (`Collex-bicn`), narrative (`Collex-swlg`).
-- **Mechanics Game Wiki (`Collex-kmbd`):** Active unimplemented design in `docs/session-artifacts/game_wiki_strategy.md` (mechanics-only, zero lore spoilers, classical wiki lemmas + screenshots, future in-game viewer).
+- **Mechanics Game Wiki (`Collex-kmbd`)** — The player guide lives in `docs/wiki/index.md`. Run `npm run wiki:check` to validate it. The in-game viewer remains a future idea.
 - **Owner Visual Sign-Offs (`Collex-34x`):** Only the owner approves look/feel changes; never close sign-off beads autonomously.
 
 ---

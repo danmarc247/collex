@@ -1,4 +1,4 @@
-> **Artifact State:** `ACTIVE / UNIMPLEMENTED` (as of 2026-12-21, HEAD `6374db6`). Tracked in Beads under `Collex-kmbd`. Check `npx bd show Collex-kmbd` and `openspec/` before starting work.
+> **Implementation update, 2026-12-22.** The nine-page mechanics guide and checker are in [the wiki](../wiki/index.md). The broader taxonomy, generated tables and in-game viewer below remain proposals.
 
 # Collex Mechanics Wiki — Information Architecture & Strategy
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { externalTitle } from '../../../scripts/player-terminology.ts';
 import {
   createSector1OverviewChecklist,
   createSectorClearanceHud,
@@ -208,9 +209,9 @@ describe('Sector Clearance HUD & Sector 1 Zone Overview Checklist', () => {
       }
     }
 
-    const forbidden =
-      /\b(camera|film\s*set|soundstage|director|clapper|slate|take\s+\d|diablo|poe|hades|destiny|warframe|dark\s*souls|elden\s*ring|cyberpunk)\b/i;
+    const forbidden = /\b(camera|film\s*set|soundstage|director|clapper|slate|take\s+\d)\b/i;
     expect(source).not.toMatch(forbidden);
+    expect(source).not.toMatch(externalTitle);
   });
 
   test('mounts scoped <style> once across both widgets and removes it only after last widget disposes', () => {
