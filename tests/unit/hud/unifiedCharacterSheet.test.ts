@@ -24,6 +24,7 @@ import { createUi } from '../../../src/game/hud/ui';
 import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim } from '../../../src/sim/create';
 import { scrapValue } from '../../../src/sim/economy';
+import { CURRENCY_NAMES } from '../../../src/sim/items/currencyNames';
 import { INVENTORY_CAPACITY, type Item, type ItemSlot, type Tier } from '../../../src/sim/items/types';
 import { step } from '../../../src/sim/step';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
@@ -821,6 +822,9 @@ describe('Unified 3-column sheet DOM integration & Chassis Profile terminology g
     expect(el.querySelector('[data-testid="currency-scrip"]')?.textContent).toBe('350');
     expect(el.querySelector('[data-testid="currency-tape"]')?.textContent).toBe('18');
     expect(el.querySelector('[data-testid="currency-redactions"]')?.textContent).toBe('4');
+    expect(el.querySelectorAll('.ucs-currency-label').map((label) => label.textContent)).toEqual(
+      [CURRENCY_NAMES.scrip, CURRENCY_NAMES.tape, CURRENCY_NAMES.redactions].map((n) => n.toUpperCase()),
+    );
 
     expect(commands).toEqual([
       { type: 'unsocket', frameId: 101, socketSlot: 'lens' },

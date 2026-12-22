@@ -285,7 +285,7 @@ export const HUB_BOUNTY_PANEL_CSS = `
   color: #a8aab3;
   cursor: not-allowed;
 }
-.hub-bounty-notice {
+.hub-bounty-panel .hub-bounty-notice {
   margin: 0;
   padding: 6px 10px;
   border: 1px solid #3a3d45;

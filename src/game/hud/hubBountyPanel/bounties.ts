@@ -1,4 +1,4 @@
-/** Shift bounties of Outpost-04: one card each, and how many are done. */
+/** Shift bounties of Outpost-04: one card each, and how many can be claimed now. */
 
 import type { HubBountiesState } from '../../../sim/systems/hubBounties';
 import { clear, h, setText } from '../dom';
@@ -8,7 +8,6 @@ export function createBountiesSection(emitClaim: (bountyId: string) => void) {
   const bountyCountEl = h('span', {
     class: 'hub-bounty-section-sub',
     'data-testid': 'hub-bounty-count',
-    text: '0 / 0 COMPLETED',
   });
   const bountyListEl = h('div', {
     class: 'hub-bounty-list',
@@ -34,8 +33,8 @@ export function createBountiesSection(emitClaim: (bountyId: string) => void) {
     update(state: HubBountiesState | null | undefined): void {
       clear(bountyListEl);
       const bounties = state?.bounties ?? [];
-      const doneCount = bounties.filter((b) => b.status === 'completed' || b.status === 'claimed').length;
-      setText(bountyCountEl, `${doneCount} / ${bounties.length} READY`);
+      const readyCount = bounties.filter((b) => b.status === 'completed').length;
+      setText(bountyCountEl, `${readyCount} / ${bounties.length} READY`);
       if (bounties.length === 0) {
         bountyListEl.append(
           h('div', { class: 'hub-bounty-empty', text: 'No active shift bounties issued.' }),
