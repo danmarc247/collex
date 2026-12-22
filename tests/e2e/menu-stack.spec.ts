@@ -83,5 +83,10 @@ test('the real-time loop polls a standard controller while gameplay is paused', 
   await press(1);
   await expect(settings).toBeFocused();
   await press(1);
-  await expect(page.getByTestId('pause-screen')).toBeHidden();
+  const pause = page.getByTestId('pause-screen');
+  // Controller Back closes the dialog immediately. The discrete display transition
+  // can finish several software-rendered frames later on a busy CI runner.
+  await expect(pause).toHaveJSProperty('hidden', true);
+  await expect(pause).toHaveCSS('pointer-events', 'none');
+  await expect(pause).toBeHidden({ timeout: 15000 });
 });
