@@ -13,7 +13,7 @@
 
 - [x] 3.1 Unit tests for the scenarios Mixed damage, Old damage drops out and Same result (depends: 1.1)
 - [x] 3.2 Unit tests for the scenarios Killed by an elite, Killed by an ailment and Cleared on respawn (depends: 1.2)
-- [ ] 3.3 Browser tests for the scenarios Recap visible and Single source, with an axe check (depends: 2.1)
+- [x] 3.3 Browser tests for the scenarios Recap visible and Single source, with an axe check (depends: 2.1)
 
 ## 4. Finish
 
