@@ -11,14 +11,14 @@ The look and the words of the messages are not approved by these tests; that is 
 | Copy after five minutes | `tests/unit/game/saveCopies.test.ts` | Collex-1s5i.1 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/game/saveCopies.test.ts` |
 | Slots stay apart | `tests/unit/game/saveCopies.test.ts` | Collex-1s5i.1 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/game/saveCopies.test.ts` |
 | New character in a used slot | `tests/unit/game/saveCopies.test.ts` | Collex-1s5i.5 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/game/saveCopies.test.ts` |
-| Restore a copy | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.6 | PASS (2026-12-22, rev 837434b) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
-| Nothing readable | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.6 | PASS (2026-12-22, rev 837434b) — `playwright test tests/e2e/save-recovery.spec.ts` |
-| Storage full | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.3 | PASS (2026-12-22, rev 837434b) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
-| Storage works again | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.3 | PASS (2026-12-22, rev 837434b) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
+| Restore a copy | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.6 | PASS (2026-12-22, rev d6d939f) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
+| Nothing readable | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.6 | PASS (2026-12-22, rev d6d939f) — `playwright test tests/e2e/save-recovery.spec.ts` |
+| Storage full | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.3 | PASS (2026-12-22, rev d6d939f) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
+| Storage works again | `tests/browser/saveNotice.browser.test.ts` | Collex-1s5i.3 | PASS (2026-12-22, rev d6d939f) — `vitest run -c vitest.browser.config.ts tests/browser/saveNotice.browser.test.ts` |
 | Tab closed | `tests/unit/game/leaveSave.test.ts` | Collex-1s5i.4 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/game/leaveSave.test.ts` |
 | Next floor | `tests/unit/game/leaveSave.test.ts` | Collex-1s5i.4 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/game/leaveSave.test.ts` |
-| Resume | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.7 | PASS (2026-12-22, rev 837434b) — `playwright test tests/e2e/save-recovery.spec.ts` |
-| No resume after death | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.7 | PASS (2026-12-22, rev 837434b) — `playwright test tests/e2e/save-recovery.spec.ts` |
+| Resume | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.7 | PASS (2026-12-22, rev d6d939f) — `playwright test tests/e2e/save-recovery.spec.ts` |
+| No resume after death | `tests/e2e/save-recovery.spec.ts` | Collex-1s5i.7 | PASS (2026-12-22, rev d6d939f) — `playwright test tests/e2e/save-recovery.spec.ts` |
 | No resume into the finale | `tests/unit/sim/saveRecovery.test.ts` | Collex-1s5i.10 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/sim/saveRecovery.test.ts` |
 | Unfinished prologue | `tests/unit/sim/saveRecovery.test.ts` | Collex-1s5i.10 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/sim/saveRecovery.test.ts` |
 | Reload does not farm | `tests/unit/sim/zoneRuns.test.ts` | Collex-1s5i.13 | PASS (2026-12-22, rev 837434b) — `vitest run tests/unit/sim/zoneRuns.test.ts` |
