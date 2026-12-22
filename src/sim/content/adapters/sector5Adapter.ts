@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
+import { LATE_ZONE_NAMES } from '../../level/tuning';
 import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
 import {
@@ -175,6 +176,7 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector5',
   tilesetId: zoneId,
   targetLevel: SECTOR5_FIXED_ZONE_LEVELS[zoneId],
+  displayName: LATE_ZONE_NAMES[zoneId],
   ...(zoneId === 'wet_room_finale' ? { isBossArena: true, buildLevel: buildWetRoomFinale } : {}),
 }));
 

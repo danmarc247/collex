@@ -20,7 +20,7 @@ import { revealForWarmup } from '../engine/warmup';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
 import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
-import { getSectorModule, getZoneModule, listSectorModules } from '../sim/content/registry';
+import { getZoneModule, listSectorModules } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
@@ -28,16 +28,12 @@ import { worldToHex } from '../sim/hex';
 import type { StationKind, Zone } from '../sim/level';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
-import { deployToSector, step } from '../sim/step';
+import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import { setActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import {
-  authorizeSector3Outpost3,
   completePrologueHubBriefing,
   deployPrologueZone0,
-  deploySector1Zone,
-  deploySector2Zone,
-  deploySector3Zone,
   getPrologueHudState,
   getSector2HudSnapshot,
   getSector3HudSnapshot,
@@ -64,7 +60,6 @@ import {
 } from '../sim/systems/zoneTension';
 import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { WEAPONS } from '../sim/tuning';
-import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
   createCharacterSession,
@@ -74,8 +69,8 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
-import { buildSector1GateState } from './contracts/sector1Gate';
 import { deployPastPrologue } from './deployPastPrologue';
+import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
@@ -253,13 +248,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
   }
 
-  // Dev and test builds can jump straight into a gallery zone, through the normal deployment.
-  if ((testMode || import.meta.env.DEV) && isGalleryZoneId(opts.zone)) {
-    // A player this far in is past the tutorial, so a fresh save must not start it here.
-    sim.prologue = createPrologueState({ skipPrologue: true });
-    authorizeSector3Outpost3(sim);
-    deploySector3Zone(sim, opts.zone, { ignoreZoneLocks: true });
-  }
+  // Dev and test builds can jump straight into a Zone of Sectors III to V, through the normal deployment.
+  if (testMode || import.meta.env.DEV) jumpToZone(sim, opts.zone);
 
   /* ---------- rendering ---------- */
   installBvh();
@@ -342,27 +332,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
           void transitionWithPreload(transitionLabel('tenement'), () => deployPastPrologue(sim));
         } else if (action === 'deploy' && run()?.scene === 'hub') {
-          if (run()?.depth === 2) {
-            void transitionWithPreload('SECTOR III // BLOOM GALLERY', () => {
-              const deployedS3 = deploySector3Zone(sim, 'bloom_gallery');
-              if (!deployedS3.ok) {
-                deployToSector(sim, 'foundry');
-              }
-            });
-          } else if (run()?.depth === 1) {
-            void transitionWithPreload('SECTOR II // SODIUM LIGHTBOX', () => {
-              const deployedS2 = deploySector2Zone(sim, 'sodium_lightbox');
-              if (!deployedS2.ok) {
-                deployToSector(sim, 'foundry');
-              }
-            });
-          } else {
-            const { zones, suggestedZoneId } = buildSector1GateState(sim);
-            const label = zones.find((z) => z.id === suggestedZoneId)?.label ?? 'TENEMENT';
-            void transitionWithPreload(`SECTOR I // ${label}`, () => {
-              if (!deploySector1Zone(sim, suggestedZoneId).ok) deployToSector(sim, 'tenement');
-            });
-          }
+          const next = nextDeployment(sim, run()?.depth ?? 0);
+          void transitionWithPreload(next.label, next.deploy);
         } else if (wasTitle && run()?.scene === 'hub') {
           orbitalTransition?.play({ seed: transitionSeed, label: transitionLabel('hub', run()?.depth ?? 0) });
         }
@@ -707,10 +678,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     if (sceneId === 'foundry') {
       const z = sim.level.zoneId ?? '';
-      if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
-      if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
-      if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
-      return 'SECTOR II // FOUNDRY';
+      return getZoneModule(z) ? zoneLabel(z) : 'SECTOR II // FOUNDRY';
     }
     if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
     return `SECTOR // ${sceneId.toUpperCase()}`;
@@ -1706,27 +1674,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     deployZone(zoneId) {
-      const zoneMod = getZoneModule(zoneId);
-      const sectorId = zoneMod?.sectorId ?? 'sector1';
-      const sectorMod = getSectorModule(sectorId);
-      const sectorPrefix = sectorMod?.displayName.split('—')[0]?.trim() ?? 'SECTOR I';
-      const label = `${sectorPrefix} // ${zoneMod?.displayName ?? zoneId.toUpperCase()}`;
-      const sectorDeployers: Readonly<Record<string, (s: Sim, id: string) => { ok: boolean }>> = {
-        sector1: (s, id) => deploySector1Zone(s, id as Sector1ZoneId),
-        sector2: (s, id) => deploySector2Zone(s, id as Sector2ZoneIdContract),
-        sector3: (s, id) => deploySector3Zone(s, id as Sector3ZoneIdContract),
-      };
-      let ok = false;
-      void transitionWithPreload(label, () => {
-        if (zoneMod?.onEnter) {
-          zoneMod.onEnter(sim);
-          ok = true;
-          return;
-        }
-        const deployer = sectorDeployers[sectorId] ?? sectorDeployers.sector1;
-        ok = deployer ? deployer(sim, zoneId).ok : false;
+      void transitionWithPreload(zoneLabel(zoneId), () => {
+        const zone = getZoneModule(zoneId);
+        if (zone?.onEnter) zone.onEnter(sim);
+        else deployZoneById(sim, zoneId);
       });
-      return ok || true;
+      return true;
     },
     prologueState() {
       return getPrologueHudState(sim);

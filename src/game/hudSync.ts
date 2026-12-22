@@ -1430,8 +1430,7 @@ export function createHudSync(
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;
       const rawSector2 =
-        isFoundryGround(run.scene, sim.level.tilesetId) ||
-        (run.scene === 'hub' && run.depth === 1)
+        isFoundryGround(run.scene, sim.level.tilesetId) || (run.scene === 'hub' && run.depth === 1)
           ? (getSectorOps<Sector2ProgressionOps>('sector2')?.getAct2HazardHudState(sim) ?? null)
           : null;
       if (rawSector2 === null) {
