@@ -34,13 +34,14 @@ import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
+import { createSettingsIntent } from './game/intents/settings';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createStartState } from './game/startState';
 import { GAME } from './game/tuning.data';
-import type { Game, GameOptions } from './game/types';
+import type { Game, GameOptions, LiveSettings } from './game/types';
 import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
@@ -54,7 +55,6 @@ import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import { createPlaceDownloads } from './placeDownloads';
 import { placeLabel } from './placeLabel';
-import { storeSettings } from './storage';
 import { saveOnLeave } from './storage/leaveSave';
 import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -68,11 +68,11 @@ const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve
 
 export async function createGame(opts: GameOptions): Promise<Game> {
   const { canvas, renderer, testMode, modules } = opts;
-  let settings = opts.settings;
+  const settings: LiveSettings = { current: opts.settings };
   const nav = navigator as Navigator & { deviceMemory?: number };
   const quality: Quality = pickTier(
     testMode,
-    settings.quality,
+    settings.current.quality,
     { backend: opts.backend, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency },
     opts.quality,
   );
@@ -103,9 +103,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     camera: rig.camera,
     quality,
     testMode,
-    reducedMotion: settings.reducedMotion,
-    reduceFlashing: settings.reduceFlashing,
-    combatText: settings.combatText,
+    reducedMotion: settings.current.reducedMotion,
+    reduceFlashing: settings.current.reduceFlashing,
+    combatText: settings.current.combatText,
   };
   const placeDownloads = testMode
     ? null
@@ -125,9 +125,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const { persist } = saving;
   const pending: Command[] = [];
   const audio = modules.audio;
-  applyUiSkin(settings.uiSkin);
-  applyReducedMotionAttr(settings.reducedMotion);
-  applyVolumes(audio, () => undefined, settings);
+  applyUiSkin(settings.current.uiSkin);
+  applyReducedMotionAttr(settings.current.reducedMotion);
+  applyVolumes(audio, () => undefined, settings.current);
 
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
@@ -160,28 +160,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
-    settings(patch) {
-      const normalizedPatch = { ...patch };
-      if (normalizedPatch.hudScale !== undefined && normalizedPatch.textScale === undefined) {
-        normalizedPatch.textScale = normalizedPatch.hudScale;
-      } else if (normalizedPatch.textScale !== undefined && normalizedPatch.hudScale === undefined) {
-        normalizedPatch.hudScale = Math.max(0.85, Math.min(1.25, normalizedPatch.textScale));
-      }
-      settings = { ...settings, ...normalizedPatch };
-      ctx.reducedMotion = settings.reducedMotion;
-      ctx.reduceFlashing = settings.reduceFlashing;
-      ctx.combatText = settings.combatText;
-      applyUiSkin(settings.uiSkin);
-      applyReducedMotionAttr(settings.reducedMotion);
-      if ('keybinds' in normalizedPatch) {
-        input.setBindings(mergeBindings(settings.keybinds));
-      }
-      store.setState({ settings });
-      orbitalTransition?.setEnabled(!settings.reduceFlashing);
-      if (settings.reducedMotion) orbitalTransition?.stop();
-      setVolumes();
-      if (!testMode) void storeSettings(settings);
-    },
+    settings: createSettingsIntent({
+      settings,
+      testMode,
+      ctx,
+      store,
+      input: () => input,
+      overlay: () => orbitalTransition,
+      setVolumes: () => setVolumes(),
+    }),
     uiSound: (name) => audio?.ui(name),
     chooseStory: (index) => {
       modules.narrator?.choose?.(index);
@@ -262,7 +249,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       return msg;
     },
   };
-  store.setState({ settings, flow: flow.state });
+  store.setState({ settings: settings.current, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
   const terminal = createWorldTerminal({
     sim,
@@ -271,21 +258,21 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     audio,
     mirrorHost: opts.hudRoot,
     narrativeExperiment: opts.worldUiNarrative ?? false,
-    reducedMotion: () => settings.reducedMotion,
+    reducedMotion: () => settings.current.reducedMotion,
     overlayOpen: () => hud.capturesInput(),
   });
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
-  const input = createInput(canvas, mergeBindings(settings.keybinds), {
+  const input = createInput(canvas, mergeBindings(settings.current.keybinds), {
     capture: () => terminal.captured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
-    getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
+    getEnemyNameplatesEnabled: () => settings.current.enemyNameplates !== false,
   });
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
   const orbitalTransition = testMode ? null : createOrbitalTransitionOverlay();
-  orbitalTransition?.setEnabled(!settings.reduceFlashing);
+  orbitalTransition?.setEnabled(!settings.current.reduceFlashing);
   const zonePreload = createZonePreloadOverlay(!testMode);
   const quarksFx = createQuarksFx(scene);
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
@@ -324,7 +311,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const viewportSize = { w: 0, h: 0 };
   const titleBg = new THREE.Color(0x000000);
   let accumulator = 0;
-  const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.reducedMotion });
+  const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.current.reducedMotion });
   const screenFlash = feedback.flash;
   let fps = 0;
   let disposed = false;
@@ -345,10 +332,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     screenFlash,
     particles: quarksFx,
     musicDriver: opts.musicDriver ?? null,
-    reducedMotion: () => settings.reducedMotion,
+    reducedMotion: () => settings.current.reducedMotion,
     collapsing: () => collapse.phase !== 'idle',
   });
-  const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings);
+  const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
   const mixFor = createAudioMix({
     sim,
@@ -450,9 +437,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       decayOverride !== null
         ? decayOverride
         : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
-    screenFlash.update(dt, settings.reduceFlashing);
+    screenFlash.update(dt, settings.current.reduceFlashing);
     const c = pipeline.controls;
-    const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
+    const tensionShift = settings.current.reducedMotion
+      ? 0
+      : tension.state.visualHints.vignetteIntensity * 0.4;
     c.shift = Math.min(1, screenFlash.pulse + friction * 0.25 + tensionShift);
     c.flash = screenFlash.level;
     c.flashColor.setHex(screenFlash.color);
@@ -472,7 +461,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       listenerState.z = p.z;
       listenerState.azimuth = rig.azimuth;
       listenerState.tick = t;
-      listenerState.reduceFlashing = settings.reduceFlashing;
+      listenerState.reduceFlashing = settings.current.reduceFlashing;
       audio.handle(events, listenerState);
       audio.update(listenerState, mixFor(p), dt);
     }

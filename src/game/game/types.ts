@@ -91,3 +91,8 @@ export interface Game {
   hotSwapViews(next: ViewFactory[]): Promise<void>;
   dispose(): void;
 }
+
+/** The settings now. They are replaced as a whole when the player changes one, so read them anew each time. */
+export interface LiveSettings {
+  current: Settings;
+}
