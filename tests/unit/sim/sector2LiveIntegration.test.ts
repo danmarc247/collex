@@ -152,11 +152,10 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
       pe.set(Health, { hp: Math.max(1, ph.max - 25), max: ph.max });
     }
 
-    // 1. Upgrade restock tier 1 -> 2, buy tier-2 consumable, calibrate tier 2 shield, repair
+    // 1. Upgrade restock tier 1 -> 2, calibrate tier 2 shield, repair
     const scripStart = sim.world.get(Inventory)?.currencies.scrip ?? 0;
     runCommands(sim, [
       { type: 'outpost2_upgrade_restock' },
-      { type: 'outpost2_buy_consumable', itemId: 'ferro_traction_cleats' },
       { type: 'outpost2_calibrate_shield', tier: 2 },
       { type: 'outpost2_repair' },
     ]);
@@ -164,7 +163,6 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     const hudAfterService = ops2.getOutpost2HubHudState(sim as unknown as Sim);
     const hazAfterService = ops2.getAct2HazardHudState(sim as unknown as Sim);
     expect(hudAfterService.restockTier).toBe(2);
-    expect(hudAfterService.consumableInventory.ferro_traction_cleats).toBe(1);
     expect(hudAfterService.standingPoints).toBeGreaterThan(0);
     expect(hazAfterService?.heatShieldTier).toBe(2);
     expect(hazAfterService?.heatShieldMaxCharge).toBe(HEAT_SHIELD_CALIBRATION_TIERS[2].maxShieldCharge);
@@ -194,6 +192,16 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     expect(sim.level.theme).toBe('hub');
     expect(sim.level.depth).toBe(1);
     expect(ops2.getOutpost2HubHudState(sim as unknown as Sim).restockTier).toBe(2);
+  });
+
+  test('the counter refuses consumables that are not on sale and keeps the Scrip', () => {
+    const sim = makeSim({ seed: 7, scene: 'hub', depth: 1 });
+    authorizeOutpost2(sim, { level: 9, scrip: 1500 });
+    runCommands(sim, [{ type: 'travel_hub', hubId: 'hub_foundry' }]);
+    const before = structuredClone(sim.world.get(Inventory));
+    runCommands(sim, [{ type: 'outpost2_buy_consumable', itemId: 'slag_guard_stim' }]);
+    expect(sim.world.get(Inventory)?.currencies.scrip).toBe(before?.currencies.scrip);
+    expect(sim.world.get(Inventory)?.stims).toBe(before?.stims);
   });
 
   test('sodium_lightbox thermal accumulation, ferrofluid_forge slip/drag, amber_dew landmark shield, and reset rules in live step()', () => {

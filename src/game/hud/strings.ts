@@ -273,7 +273,7 @@ export const STR = {
     exit: '',
   } as Record<StationKind, string>,
   outpost2Greetings: {
-    merchant: 'Sodium Sanctuary depot open. Upgrade restock tiers or draw coolant rations.',
+    merchant: 'Sodium Sanctuary depot open. Upgrade the restock tier or book a repair.',
     gaffer: 'Furnace calibration bay online. Keep your heat-shield mantle rated for the Foundry.',
     supervisor: 'Continuity telemetry synced. Review Foundry clearance and zone dossiers.',
     vending: 'Foundry logistics dispenser ready. Access stash reserves or fabricate field gear.',
@@ -352,7 +352,7 @@ export const STR = {
     ] as const,
   },
   outpost2: {
-    sectionSupply: 'OUTPOST II // RESTOCK & CONSUMABLES',
+    sectionSupply: 'OUTPOST II // RESTOCK TIER',
     sectionRepair: 'ARMOR & SHIELD REPAIR',
     sectionShield: 'HEAT-SHIELD CALIBRATION (OPT-02)',
     sectionFoundryCraft: 'OUTPOST II // SMELT-REFORGE FURNACE',

@@ -97,12 +97,6 @@ export function createStationPanel(
       e.map((x) => `${x.item.id}:${x.price}`).join(',');
     const o2 = s.outpost2;
     const s2 = s.sector2;
-    const o2Consumables = o2
-      ? Object.entries(o2.consumableInventory)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => `${k}:${v}`)
-          .join(',')
-      : '';
     return [
       kind,
       s.depth,
@@ -121,9 +115,7 @@ export function createStationPanel(
         .join(','),
       `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}.${s.telemetry.bestDepth}`,
       `${local.frameId}.${local.gemId}.${local.dubId}`,
-      o2
-        ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${o2Consumables}`
-        : '',
+      o2 ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}` : '',
       o2
         ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
         : '',
