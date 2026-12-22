@@ -65,6 +65,14 @@ They run next to the normal attacks and drew their own markers, so up to 7 ran a
 - Bolts, circles and blasts carry the level of their enemy and the length of their warning, so the limit for one hit applies.
 - The canister of a ranged enemy counts until it lands, and a ranged enemy counts from its full attack range, because its marker lies at the player.
 
-Hounds that wait walk up to the player, so a swarm around a player who stands still pounces less than before; a player who keeps moving still sees pounces.
+Large swarms use their abilities less often. Counted in one run of 20 s per case, before and after:
+
+| Ability | 1 enemy | 4 enemies, moving player | 12 enemies, moving player | 12 enemies, player stands still |
+|---|---|---|---|---|
+| Pounce | 10, 9 (player stands still) | 26, 27 | 55, 35 | 58, 0 |
+| Tether | 12, 11 | 38, 37 | 38, 12 | 38, 12 |
+| Volley | 20, 14 | 59, 39 | not counted | not counted |
+
+Twelve hounds around a player who stands still do not pounce at all: while they wait they walk up to the player, too near for a pounce. The owner decides whether that is wanted; an alternative is to let a waiting hound keep its distance.
 
 Boss fights in Sectors IV and V, scripted player, 6 seeds, 2 weapon classes: medians 87 to 155 s, all runs 76 to 176 s.
