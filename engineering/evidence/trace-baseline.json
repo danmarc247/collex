@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T17:28:45.185Z",
+  "recorded_at": "2026-12-22T17:32:20.786Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 703,
+    "malformed_evidence": 698,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -411,14 +411,9 @@
     "loot-filter|malformed_evidence|loot-filter [Reorder by keyboard]: missing run, revision or dated approval",
     "loot-filter|malformed_evidence|loot-filter [Sound none]: missing run, revision or dated approval",
     "mechanics-game-wiki|manual_verification_pending|mechanics-game-wiki [Wiki check validates all lemma articles, links, and terminology rules]: missing run, revision or dated approval",
-    "menu-screen-stack|malformed_evidence|menu-screen-stack [Game actions do not leak]: missing run, revision or dated approval",
     "menu-screen-stack|malformed_evidence|menu-screen-stack [No cross imports]: missing run, revision or dated approval",
     "menu-screen-stack|malformed_evidence|menu-screen-stack [No glow]: missing run, revision or dated approval",
     "menu-screen-stack|malformed_evidence|menu-screen-stack [Normal motion budget]: missing run, revision or dated approval",
-    "menu-screen-stack|malformed_evidence|menu-screen-stack [Pad back]: missing run, revision or dated approval",
-    "menu-screen-stack|malformed_evidence|menu-screen-stack [Pad moves focus]: missing run, revision or dated approval",
-    "menu-screen-stack|malformed_evidence|menu-screen-stack [Pad repeat timing]: missing run, revision or dated approval",
-    "menu-screen-stack|malformed_evidence|menu-screen-stack [Stick below threshold]: missing run, revision or dated approval",
     "multi-floor-sector-descent-no-backtracking|malformed_evidence|multi-floor-sector-descent-no-backtracking [Deterministic Escalation and Safety Buffer]: missing run, revision or dated approval",
     "multi-floor-sector-descent-no-backtracking|malformed_evidence|multi-floor-sector-descent-no-backtracking [Triggering Orbital Transition VFX]: missing run, revision or dated approval",
     "music-score|malformed_evidence|music-score [Both flags]: missing run, revision or dated approval",

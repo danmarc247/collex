@@ -17,11 +17,11 @@
 | Tab does not leave | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Shift+Tab wrapped to Close and Tab returned to the first settings tab |
 | Focus returns to the opener | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The keyboard opener in pause regained focus after Escape |
 | Opener is gone | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Removing or disabling the opener restored focus to Resume |
-| Pad moves focus | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Pad repeat timing | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Pad back | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Stick below threshold | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Game actions do not leak | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Pad moves focus | `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — Injected standard D-pad down in production Chromium while the loop was paused. Focus moved from Resume to Settings |
+| Pad repeat timing | `tests/unit/engine/gamepadMapping.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — At millisecond resolution over 700 ms the focused pause button advanced exactly at 0, 350, 460, 570 and 680 ms |
+| Pad back | `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — A activated settings, B returned focus to its opener on pause, and a second B resumed the running game |
+| Stick below threshold | `tests/unit/engine/gamepadMapping.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — 0.4 downward left focus at Resume. Both signs of 0.5 were neutral and 0.51 moved focus |
+| Game actions do not leak | `tests/unit/engine/gamepadMapping.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — Rebound Enter produced no interaction. A resumed play without an attack or interaction until the button was released and pressed again |
 | Opening settings from pause | `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Both button click and keyboard activation opened settings over the mounted pause root |
 | No cross imports | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
 | Pause pauses | `tests/browser/menuStack.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The real-time game loop presented sixty frames in pause settings without running a simulation step |
