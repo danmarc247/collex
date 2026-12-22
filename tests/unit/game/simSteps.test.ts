@@ -3,6 +3,9 @@ import { createSimSteps } from '../../../src/game/game/simSteps';
 import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/sim';
+import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
+import type { SimInternal } from '../../../src/sim/systems/internal';
+import { Health, Run } from '../../../src/sim/traits';
 
 describe('a step of the simulation', () => {
   let sim: Sim;
@@ -40,6 +43,22 @@ describe('a step of the simulation', () => {
     other.queue.push({ type: 'deploy_scene', scene: 'tenement' });
     other.steps.run(noActions());
     expect(other.log).toEqual(['save', 'left for tenement']);
+  });
+
+  test('a death is saved in the step it happens, once', () => {
+    const { log, steps } = setup();
+    const player = (sim as SimInternal).player;
+    player?.set(Health, { hp: 1, max: 100 });
+    applyAilmentBuildup(sim, 'burn', 100);
+    let deaths = 0;
+    for (let i = 0; i < 120; i++) {
+      steps.run(noActions());
+      deaths += steps.takeEvents().filter((e) => e.type === 'playerDeath').length;
+      expect(log).toHaveLength(deaths);
+    }
+    expect(deaths).toBe(1);
+    expect(log).toEqual(['save']);
+    expect(sim.world.get(Run)?.deaths).toBe(1);
   });
 
   test('events of several steps are handed over together, once', () => {

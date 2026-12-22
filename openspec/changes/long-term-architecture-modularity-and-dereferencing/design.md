@@ -59,7 +59,7 @@ Second question, how strictly limits follow a shrinking file:
 
 ### 7. Plan for the big shared files (22 Dec 2026)
 
-`game.ts` and `hudSync.ts` are done (7.1, 7.2); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
+`game.ts`, `hudSync.ts`, `flowZone.ts` and `save.ts` are done (7.1 to 7.4); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
 
 Every file keeps its path and its exports and gets a folder of the same name. Each step is one commit that moves one concern.
 
@@ -67,10 +67,10 @@ Every file keeps its path and its exports and gets a folder of the same name. Ea
 |---|---|---|---|
 | done | `game.ts` | - | attack-lock, auto-pickup, campaign-end, finale-entry-2, landmarks (7.1 says where their lines go) |
 | done | `hudSync.ts` | - | settings-atlas, rarity-unlock-message, tutorial-map, finale-entry (7.2 says where their lines go) |
-| 1 | `save.ts` | now, save recovery is on `main` | - |
-| 2 | `flowZone.ts` | now | - |
-| 3 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
-| 4 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
+| done | `save.ts` | - | tutorial-map, relic counter (7.4 says where their lines go) |
+| done | `flowZone.ts` | - | - |
+| 1 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
+| 2 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
 | – | `step.ts` | dropped: 498 lines, and auto-pickup and enemy-ailments both change it | auto-pickup, enemy-ailments |
 | – | `create.ts` | not needed (237 lines) | - |
 
@@ -117,7 +117,10 @@ Where the lines of the open branches go (the final list goes into a bead after t
 |---|---|---|
 | attack-lock | held attack in `readInput`; `enemyNear` moved to `heldAttack.ts`; hub shortcut table | `playerInput.ts`; replaces `enemyNear` in `targets.ts`; `hubAccess.ts` |
 | auto-pickup | first command at the start; setting; `reload` | `game.ts`; `intents/settings.ts`; `intents/flow.ts` |
-| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles, conversation and gate in the HUD data; widget | `simSteps.ts`; `present.ts`; `hudFrame.ts`; `game.ts` |
+| campaign-end, finale-entry-2 | finale commands; subtitles, start of the melting HUD and of the Collapse; conversation, notice and gate in the HUD data; widget | `simSteps.ts`; `storyFrame.ts`; `hudFrame.ts`; `game.ts` |
+| death-screen | cause of death before `DIED` | `hudFrame.ts` |
+| save-choices | `resume_floor`, `resumeOffer()`; save warning | `intents/flow.ts`; `game.ts` |
+| hazard-canisters | no flash for a contained explosion | `screenFeedback.ts` |
 | landmarks | one more argument for `audio.setScene` | `levelViews.ts` |
 
 #### 7.2 `hudSync.ts`
@@ -155,6 +158,8 @@ Where the lines of the open branches go:
 | rarity-unlock-message | event loop, `noticeLine` | `floats.ts`, `read()` |
 | tutorial-map | `placesReached` in the tutorial's values | `place.ts`, `prologueProgress()` |
 | finale-entry | name of the boss from the world | `enemies.ts` (a field of `ActiveBoss`), `enemyBars.ts` (`barName`), `boss.ts` |
+| finale-polish | `maxBarks` 40 | `tuning.data.ts` |
+| boss-look | height of the boss bar | `enemies.ts` |
 | ui-polish | name of the outpost | `place.ts`, or one line in `hudSync.ts` |
 
 #### 7.3 `flow*.ts`
@@ -172,6 +177,10 @@ Folder `src/sim/systems/flow/`:
 - `travel.ts` (exit, travel, respawn, death penalty), `nearStation.ts`
 - `commands.ts`: a table from command type to handler, with the handlers in `commands/{stim,items,travel,outpost2,crafting}.ts`
 
+Done on 22 Dec 2026: `flowZone.ts` has 17 lines (995 before) and only names the exports. Per Sector `flow/sector{1,2,3}/` holds `status.ts` (progress, floors, values for the HUD), `floor.ts` (how a floor is built), `deploy.ts`, `descend.ts` and `extract.ts`, the largest 147 lines; `flow/activeDescent.ts` answers for all three. So `zone.ts` from the list above became five small files. A tool compared all 25 functions word for word with the old file and checked that every import still comes from the same module. On top, 200 random campaigns through every exported function gave the same results, HUD values, floors and saves.
+
+Not merged on purpose: start and next floor are nearly the same three times. They differ in the locks, the light wall of Sector III and the Zone levels, so one version for all would be a change of its own.
+
 Imports go one way: types, state, enterLevel, zone, hub, travel, commands. `flow.ts`, `flowState.ts`, `flowHub.ts`, `flowZone.ts` and `flowBoss.ts` stay as facades. `flowBoss.ts` keeps the three `registerSectorStepHandler` lines, in the order I, II, III. The three `WeakMap`s with the live state are moved, never copied.
 
 Order of the moves: `hubs.data`, types, `playerStats`, `prologue`, `campaign`, the three states, `enterLevel`, zones, boss steps, hubs, travel, commands.
@@ -182,13 +191,27 @@ Proof: old and new one after the other (never two worlds at once, their entity n
 
 A broken save is the worst thing that can happen to a player, so this file moves alone, in one push of its own.
 
-Folder `src/sim/save/`: `types.ts`, `liveBridges.ts` (the registered readers and restorers of the Sectors), `schemas/{inventory,stash,loadouts,sectorProgress,sectors,prologue,outpost2}.ts`, `schema.ts` (`SaveSchema`, `SAVE_VERSION`), `defaults.ts`, `write.ts` (`toSave`), `restore.ts` (`applySave` and its parts), `parse.ts` (old versions, `parseSave`).
+Done on 22 Dec 2026. `save.ts` has 57 lines (1,098 before) and only names the exports. `src/sim/save/` has 14 files, the largest 184 lines:
 
-Order of the moves: types, bridges, schemas, defaults, write, restore, parse.
+| Part | Modules |
+|---|---|
+| Format | `types.ts`, `schema.ts` (`SaveSchema`, `SAVE_VERSION`), `schemas/{inventory,prologue,sector1,sectors,storage}.ts` |
+| Out of the simulation | `write.ts` (`toSave`) |
+| Into the simulation | `parse.ts` (old versions, `parseSave`), `restore.ts` (`applySave` and its parts) |
+| Shared | `liveBridges.ts` (the registered readers and restorers of the Sectors, their `WeakMap`s moved, not copied), `sector1Progress.ts`, `records.ts`, `defaults.ts` |
 
-Proof: `toSave` gives the same text, key by key and in the same order, for at least 1,000 random characters. `parseSave` gives the same result for those saves, for every stored old save in the tests, and for damaged versions of them (a field missing, a wrong type, a wrong version). Then the save tests and the e2e file `new-game`.
+`defaults.ts` (`resolveSaveDefaults`, `parseSaveWithDefaults`) is called only by tests; it is on the list in `Collex-dcke`.
 
-save-recovery adds one line each to the types, `schema.ts`, `write.ts` and `restore.ts`; it lands first.
+The registry of semantic links (`scripts/semantic-deps.ts`) finds the same 16 links between saving and simulation as before. They now name `write.ts`, `parse.ts` and `restore.ts`, so `semanticRegistry.test.ts` expects these paths. The other way, to let the script map a folder back to its old file, would have hidden the more exact answer.
+
+Proof: the old and the new file next to each other on 1,000 random characters: the text of the save with the order of its keys, the result and the error messages of `parseSave` (also for damaged and older saves), the defaults, and the state after `applySave`. No difference. Faults put in on purpose were found. The save tests stay as they were.
+
+Where new fields go: one line each in `types.ts`, `schema.ts`, `write.ts` and `restore.ts`, optional or with a default.
+
+| Branch | Its change | New place |
+|---|---|---|
+| tutorial-map | `placesReached` in the tutorial's save | `schemas/prologue.ts` |
+| relic counter (implement-all) | a new optional field | `types.ts`, `schema.ts`, `write.ts`, `restore.ts` |
 
 #### 7.5 `step.ts`
 
@@ -217,8 +240,25 @@ Problem: later rules override earlier ones, so the order of the rules is the loo
 
 Folder `src/game/hud/hud/`, about 22 files: tokens, playing layer, buttons, dialogs, inventory, stations, decay, conversation, Collapse, nameplates, hotbar, data-matrix look, atlas inspector, menu navigation, intro loader, panel hardware, status chips, Sector atlas, compact mode, dock, small windows, utilities (stays last).
 
-Proof: the built style sheet is byte for byte the same before and after. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` reads `hud.css` directly and must follow the imports.
+Proof: the built style sheet is byte for byte the same before and after. That covers every screen, so no look sign-off is needed. `cssFontFloor.test.ts` follows the imports since the split of `character.css`.
 
 Collecting the rules per panel can follow file by file, each with pictures for the owner.
 
 Open branches: low-health goes to `dock.css`, auto-pickup to `dialogs.css`, finale-entry-2 to `conversation.css`, polish-collapse-fix to `smallWindows.css`.
+
+#### 7.8 Files above 800 lines that nobody has open (task 6.4)
+
+Pure moves, checked by a tool: every declaration word for word the same, every import still from the same module.
+
+| File | Lines before | Folder |
+|---|---|---|
+| `src/sim/systems/survivalPassives.ts` | 985 | 8 modules, the largest 264 lines |
+| `src/sim/systems/hubBounties.ts` | 858 | 9 modules, the largest 173 |
+| `src/sim/systems/sectorProgress.ts` | 833 | 10 modules, named as in `sector2Progress/`, the largest 210 |
+| `src/sim/npc/hubProgression.ts` | 930 | 8 modules, the largest 285 |
+| `src/sim/npc/hubRoutines.ts` | 895 | 10 modules, the largest 240 |
+| `src/game/view/actors/hubNpcView.ts` | 954 | 8 modules, the largest 292 |
+
+`src/game/hud/character/character.css` (977 lines) is a list of 12 imports from `character/styles/`, cut at its headings in the old order; the built sheet is the same byte for byte. `hud.css` can go the same way (7.7), and `cssFontFloor.test.ts` follows imports already.
+
+Left out: files the game does not use (`Collex-dcke`) and files another branch has open.

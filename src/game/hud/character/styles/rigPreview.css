@@ -1,0 +1,82 @@
+/* 3D K-04 rig preview container + 2D silhouette fallback */
+.hud .inv-rig-preview {
+  border: 1px solid var(--cs-line);
+  background: #000;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hud .inv-rig-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--cs-line);
+}
+.hud .inv-rig-preview .rig-viewport {
+  position: relative;
+  width: 100%;
+  outline: none;
+}
+.hud .inv-rig-preview .rig-viewport:focus-visible {
+  outline: 1px solid var(--cs-cyan);
+  outline-offset: -2px;
+}
+.hud .inv-rig-preview .rig-viewport-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 280 / 196;
+}
+.hud .inv-rig-fallback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  min-height: 96px;
+}
+.hud .inv-rig-fallback[hidden] {
+  display: none;
+}
+.hud .inv-rig-fallback-svg {
+  width: 96px;
+  height: 68px;
+  flex: none;
+}
+.hud .inv-rig-fallback-svg .inv-rig-axis,
+.hud .inv-rig-fallback-svg .inv-rig-turntable {
+  stroke: var(--cs-line-2);
+  stroke-width: 1;
+  fill: none;
+}
+.hud .inv-rig-fallback-svg .inv-rig-head,
+.hud .inv-rig-fallback-svg .inv-rig-torso {
+  stroke: var(--cs-cyan);
+  stroke-width: 1.4;
+  fill: rgba(24, 224, 208, 0.08);
+}
+.hud .inv-rig-fallback-svg .inv-rig-limb {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  fill: none;
+}
+.hud .inv-rig-fallback-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.hud .inv-rig-fallback-title {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+.hud .inv-rig-fallback-status {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.08em;
+  color: var(--cs-cyan);
+}

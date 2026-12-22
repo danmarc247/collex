@@ -9,6 +9,7 @@
  * The parts are in `sector3Roster/`; this file keeps the import path and the exports.
  */
 
+export { scaleTierToAffixCategory, scaleTierToLevelRole } from './scaleTiers';
 export {
   assignSector3PackAffixes,
   type RollSector3AffixesInput,
@@ -51,8 +52,6 @@ export {
   resolveGalleryArchetypeForSpecies,
   resolveSector3AttackRole,
   resolveSector3NameplateEnergy,
-  scaleTierToAffixCategory,
-  scaleTierToLevelRole,
 } from './sector3Roster/ecology';
 export {
   SECTOR3_GALLERY_ARCHETYPES,

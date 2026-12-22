@@ -81,7 +81,6 @@ export {
   type Act3EnemyArchetypeDef,
   type Act3EnemyMechanicProfile,
 } from './act3GalleryRoster/enemies.data';
-export { normalizeAngleRad } from './act3GalleryRoster/geometry';
 export {
   ACT3_AFFIX_IDS,
   ACT3_CAPSTONE_BOSS_ID,
@@ -126,3 +125,4 @@ export {
   ACT3_BEAM_SPLIT_TELEGRAPH_STEPS,
   ACT3_STEP_SECONDS,
 } from './act3GalleryRoster/timing';
+export { normalizeAngleRad } from './geometry';

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { rarityStatusFor, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY } from '../../../src/sim/items/types';
@@ -27,6 +25,7 @@ import {
   unlockWingCheckpoint,
   validateWingDeployment,
 } from '../../../src/sim/systems/hubBounties';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
@@ -373,7 +372,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
 
   describe('Pure simulation boundaries', () => {
     it('contains zero Three.js, DOM, Math.random, Date.now, or banned film terminology', () => {
-      const src = readFileSync(resolve(process.cwd(), 'src/sim/systems/hubBounties.ts'), 'utf8');
+      const src = readModuleSource('src/sim/systems/hubBounties.ts');
       expect(src).not.toMatch(/from\s+['"]three/);
       expect(src).not.toMatch(/\b(window\.|document\.|HTMLElement|localStorage|sessionStorage)\b/);
       expect(src).not.toContain('Math.random');

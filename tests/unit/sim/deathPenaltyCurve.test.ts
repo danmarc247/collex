@@ -29,27 +29,27 @@ function setLevelAndXp(sim: ReturnType<typeof makeSim>, level: number, xp: numbe
 }
 
 describe('computeDeathPenalty (pure curve)', () => {
-  test.each([1, 10, 19])('unit level %i has 0% Scrip loss and 0% XP loss', (level) => {
-    expect(computeDeathPenalty(level, 0, 0)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(level, 103, 500)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(level, 9999, 12345)).toEqual({ scripLost: 0, xpLost: 0 });
+  test.each([1, 10, 19])('unit level %i has 0% Scrip loss', (level) => {
+    expect(computeDeathPenalty(level, 0)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(level, 103)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(level, 9999)).toEqual({ scripLost: 0 });
   });
 
-  test.each([20, 25, 29])('unit level %i has 10% Scrip loss (rounded down) and 0% XP loss', (level) => {
-    expect(computeDeathPenalty(level, 0, 500)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(level, 9, 500)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(level, 10, 500)).toEqual({ scripLost: 1, xpLost: 0 });
-    expect(computeDeathPenalty(level, 103, 999)).toEqual({ scripLost: 10, xpLost: 0 });
-    expect(computeDeathPenalty(level, 1234, 420)).toEqual({ scripLost: 123, xpLost: 0 });
+  test.each([20, 25, 29])('unit level %i has 10% Scrip loss (rounded down)', (level) => {
+    expect(computeDeathPenalty(level, 0)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(level, 9)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(level, 10)).toEqual({ scripLost: 1 });
+    expect(computeDeathPenalty(level, 103)).toEqual({ scripLost: 10 });
+    expect(computeDeathPenalty(level, 1234)).toEqual({ scripLost: 123 });
   });
 
-  test('unit level 30 has 10% Scrip loss and 5% current-level XP loss (rounded down, clamped >= 0)', () => {
-    expect(computeDeathPenalty(30, 0, 0)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(30, 9, 19)).toEqual({ scripLost: 0, xpLost: 0 });
-    expect(computeDeathPenalty(30, 10, 20)).toEqual({ scripLost: 1, xpLost: 1 });
-    expect(computeDeathPenalty(30, 103, 459)).toEqual({ scripLost: 10, xpLost: 22 });
-    expect(computeDeathPenalty(30, 1000, 2000)).toEqual({ scripLost: 100, xpLost: 100 });
-    expect(computeDeathPenalty(30, -50, -100)).toEqual({ scripLost: 0, xpLost: 0 });
+  test('unit level 30 has 10% Scrip loss (rounded down, clamped >= 0)', () => {
+    expect(computeDeathPenalty(30, 0)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(30, 9)).toEqual({ scripLost: 0 });
+    expect(computeDeathPenalty(30, 10)).toEqual({ scripLost: 1 });
+    expect(computeDeathPenalty(30, 103)).toEqual({ scripLost: 10 });
+    expect(computeDeathPenalty(30, 1000)).toEqual({ scripLost: 100 });
+    expect(computeDeathPenalty(30, -50)).toEqual({ scripLost: 0 });
   });
 });
 
@@ -111,7 +111,7 @@ describe('respawn(sim) level-gated death penalty integration', () => {
     expect(runState(sim).level).toBe(level);
   });
 
-  test('Lv 30 respawn deducts 10% Scrip and 5% current-level XP, clamped >= 0 and never de-levels', () => {
+  test('Lv 30 respawn deducts 10% Scrip, keeps the XP and never de-levels', () => {
     const sim = makeSim({ scene: 'tenement' });
     setLevelAndXp(sim, 30, 459);
     inv(sim).currencies.scrip = 103;
@@ -120,7 +120,7 @@ describe('respawn(sim) level-gated death penalty integration', () => {
     expect(respawn(sim)).toBe(true);
 
     expect(inv(sim).currencies.scrip).toBe(93);
-    expect(runState(sim).xp).toBe(437);
+    expect(runState(sim).xp).toBe(459);
     expect(runState(sim).level).toBe(30);
 
     // Dying at Lv 30 with 0 XP and 5 Scrip clamps at 0 and never de-levels below Lv 30

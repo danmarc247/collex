@@ -1,7 +1,5 @@
-/** Sector III: archetype, attack role, nameplate and size tier of an enemy. */
+/** Sector III: archetype, attack role and nameplate of an enemy. */
 
-import type { EnemyAffixCategory } from '../../systems/enemyAffixes';
-import type { EnemyLevelRole } from '../../systems/enemyLevelScaling';
 import type { Act3EnemyKind } from '../act3GalleryRoster';
 import type { ScaleTier, SpeciesSpec } from '../ecology';
 import {
@@ -54,25 +52,4 @@ export function resolveSector3NameplateEnergy(
     shieldRegenDelayTicks: base.shieldRegenDelayTicks,
     shieldRegenPerSecondRatio: base.shieldRegenPerSecondRatio,
   };
-}
-
-export function scaleTierToLevelRole(tier: ScaleTier): EnemyLevelRole {
-  switch (tier) {
-    case 'swarm':
-      return 'swarm';
-    case 'core':
-      return 'core';
-    case 'heavy':
-      return 'heavy';
-    case 'elite':
-      return 'elite';
-    case 'boss':
-      return 'boss';
-  }
-}
-
-export function scaleTierToAffixCategory(tier: ScaleTier): EnemyAffixCategory {
-  if (tier === 'boss') return 'boss';
-  if (tier === 'elite') return 'rare';
-  return 'common';
 }

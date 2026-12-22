@@ -51,9 +51,9 @@ Enemy level rises with depth, counts rise with depth and Friction raises the eli
 ```mermaid
 stateDiagram-v2
   [*] --> Alive
-  Alive --> Dead: health 0
+  Alive --> Dead: health 0, from Unit Level 20 on 10 percent of Scrip lost (floored)
   Dead --> Hub: respawn
-  Hub --> Alive: restock, 20 percent of Scrip lost (floored)
+  Hub --> Alive: restock
   Alive --> Alive: Compliance and Friction persist
 ```
 
@@ -130,7 +130,7 @@ These have no value in code. The specs describe the rule in words.
 | Boss tier multiplier | tier table | `TIER_BOSS_MULT` exists, `rollDrops` has no boss flag | inert, listed |
 | Foundry boss | brief: boss | generated with elite true (x2.6 health, x1.4 damage; 4514 health, 52.1 damage at level 3) | code, to confirm |
 | Boss attack order | code comment lists sweep first | cycle starts with the slam | actual behaviour |
-| Respawn cost | alpha: silent | 20 percent of Scrip lost, floored | code |
+| Respawn cost | alpha: silent | nothing below Unit Level 20, then 10 percent of Scrip, floored; no XP | code, kept by the coordinator on 22 Dec 2026 (Collex-vq9n) |
 | Restock | alpha: after death | every hub arrival restocks all three vendors | code |
 | Calibration order | brief: base, affixes, calibration | calibration applies to base, armour and retention before affixes | code |
 | Static Debt relic | relic effect | label only (batons always build Static Debt) | code |

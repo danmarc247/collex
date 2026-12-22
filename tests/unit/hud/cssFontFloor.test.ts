@@ -1,8 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-
-const ROOT = resolve(import.meta.dirname, '../../..');
+import { readStyleSheet } from '../fixtures/styleSheet';
 
 const HUD_CSS_FILES = [
   'src/game/hud/hud.css',
@@ -28,7 +25,7 @@ function extractFontSizeValues(css: string): string[] {
 
 describe('HUD CSS typography floor (>= 12px) and grid tokens', () => {
   test('hud.css defines --grid-unit (4px), --grid-gap (8px), and --font-min (12px) on :root and .hud', () => {
-    const hudCss = stripComments(readFileSync(resolve(ROOT, 'src/game/hud/hud.css'), 'utf8'));
+    const hudCss = stripComments(readStyleSheet('src/game/hud/hud.css'));
 
     const rootMatch = hudCss.match(/:root\s*\{([^}]*)\}/);
     expect(rootMatch).not.toBeNull();
@@ -46,7 +43,7 @@ describe('HUD CSS typography floor (>= 12px) and grid tokens', () => {
   });
 
   test.each(HUD_CSS_FILES)('%s has zero font-size declarations below 12px (px, rem, or em)', (relPath) => {
-    const css = readFileSync(resolve(ROOT, relPath), 'utf8');
+    const css = readStyleSheet(relPath);
     const declarations = extractFontSizeValues(css);
     expect(declarations.length).toBeGreaterThan(0);
 

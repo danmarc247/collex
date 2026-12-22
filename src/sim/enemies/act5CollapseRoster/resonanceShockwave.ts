@@ -1,7 +1,7 @@
 /** Finale attack: expanding ring the player has to jump over. */
 
 import { ACT5_FINALE_ATTACK_SPECS, ACT5_FINALE_BOSS_SPEC, type Act5FinaleBossPhase } from './bosses.data';
-import { round4 } from './geometry';
+import { round4 } from './rounding';
 
 export interface Act5ResonanceShockwaveRing {
   readonly originX: number;
