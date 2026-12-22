@@ -110,6 +110,16 @@ describe('marked attack limit', () => {
     expect(new Set(marks.map((m) => m.entity)).size).toBe(crowd.length);
   });
 
+  test('Waiting hounds: 12 around a player who stands still keep their distance and pounce', () => {
+    const sim = arena('synaptic_cortex');
+    ring(sim, ['runner'], 12, 5);
+    let pounces = 0;
+    watch(sim, 1200, () => {
+      pounces += sim.events.filter((ev) => ev.type === 'enemy_ability' && ev.action === 'pounce').length;
+    });
+    expect(pounces).toBeGreaterThanOrEqual(25);
+  });
+
   test('a barrage waits for its turn too', () => {
     const sim = arena('astrolabe_abyss');
     const arbiters = ring(sim, ['heretic'], 6, 5);

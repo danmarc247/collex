@@ -71,6 +71,9 @@ export const SECTOR5_BEHAVIOUR = {
   /** More damage taken per anomaly stack, and steps without a tether hit until the stacks are gone. */
   anomalyDamagePct: 0.05,
   anomalyFadeSteps: 300,
+  /** Distance to the player (m) at which a weaver or a hound circles until it is its turn. */
+  tetherWaitRange: 8,
+  pounceWaitRange: 4.6,
   /** Steps of the leap itself, after its warning. */
   leapSteps: 8,
   /** Reach of the landing. */
@@ -349,7 +352,7 @@ function stepWeaver(
     st.blinkCooldown = Math.round(TETHER.blinkCooldownSteps * (st.affix?.blinkCooldownMult ?? 1));
   } else {
     if (!lineOfSight(sim.nav, sim.level, st.x, st.z, pp.x, pp.z)) return;
-    if (!startMarkedAbility(sim, e, def.telegraphSteps)) return;
+    if (!startMarkedAbility(sim, e, def.telegraphSteps, SECTOR5_BEHAVIOUR.tetherWaitRange)) return;
   }
   spend(s.tethers, tick);
   st.cooldown = def.attackCooldown + def.telegraphSteps;
@@ -446,7 +449,7 @@ function stepHound(
   if (!res.pounced || !canSpend(s.pounces, tick)) return;
   const own = ACT5_ENEMY_ROSTER.void_fracture_hound.telegraphSteps + leapSteps;
   const steps = Math.max(own, minWarnSteps(pounceDamage(st), st.level));
-  if (!startMarkedAbility(sim, e, steps)) return;
+  if (!startMarkedAbility(sim, e, steps, SECTOR5_BEHAVIOUR.pounceWaitRange)) return;
   spend(s.pounces, tick);
   st.cooldown = res.nextPounceCooldownSteps + steps;
   st.pounce = { steps, warnSteps: steps, x: res.nextX, z: res.nextY };

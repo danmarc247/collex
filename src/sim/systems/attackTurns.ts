@@ -103,8 +103,29 @@ export function prepareMarkedAttacks(
   }
 }
 
+/**
+ * How an enemy moves while it waits for its turn, or null when it goes its own way. It circles at the
+ * distance its ability needs; one that waits for a normal attack circles where it stands (`idle`).
+ */
+export function waitWish(
+  ex: EnemyExtra,
+  tick: number,
+  idle: boolean,
+  pack: number,
+  dx: number,
+  dz: number,
+  dist: number,
+): { x: number; z: number } | null {
+  if (dist <= 1e-6) return null;
+  const range = ex.abilityAsk?.tick === tick - 1 ? ex.abilityAsk.range : undefined;
+  if (range === undefined) return idle ? circleWish(pack, dx, dz, dist) : null;
+  const wish = circleWish(pack, dx, dz, dist);
+  const pull = Math.max(-1, Math.min(1, dist - range)) / dist;
+  return { x: wish.x + dx * pull, z: wish.z + dz * pull };
+}
+
 /** Direction in which an enemy circles its target while it waits, so that it does not stand still. */
-export function circleWish(pack: number, dx: number, dz: number, dist: number): { x: number; z: number } {
+function circleWish(pack: number, dx: number, dz: number, dist: number): { x: number; z: number } {
   const turn = pack & 1 ? HELD_STRAFE : -HELD_STRAFE;
   return { x: (-dz / dist) * turn, z: (dx / dist) * turn };
 }
