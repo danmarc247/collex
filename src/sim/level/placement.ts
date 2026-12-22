@@ -273,6 +273,15 @@ export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
   return dist;
 }
 
+export function unsafeSpawn(
+  grid: { w: number; h: number; tiles: ArrayLike<number> },
+  point: { x: number; z: number },
+  start: { x: number; z: number },
+): boolean {
+  const d = Math.hypot(point.x - start.x, point.z - start.z);
+  return d < C_SAFE_RADIUS || (d < C_VIEW_RANGE && lineOfSight(grid, point, start));
+}
+
 /** Computes the banned-spawn cell mask (start room, `SAFE_RADIUS`, and `VIEW_RANGE` line of sight). */
 export function computeBannedCells(
   b: { w: number; h: number; tiles: ArrayLike<number>; roomOf: ArrayLike<number> },
@@ -284,6 +293,7 @@ export function computeBannedCells(
   const tiles = b.tiles;
   const banned = new Uint8Array(w * h);
   const startW = hexToWorld(sc.x, sc.y);
+  const roundedStart = { x: r2(startW.x), z: r2(startW.z) };
 
   const rx0 = Math.max(0, startRoom.x);
   const ry0 = Math.max(0, startRoom.y);
@@ -306,7 +316,7 @@ export function computeBannedCells(
   for (let y = vy0; y < vy1; y++) {
     const wz = (y + 0.5) * C_HEX_ROW;
     const dz = wz - startW.z;
-    if (Math.abs(dz) >= C_VIEW_RANGE) continue;
+    if (Math.abs(dz) >= C_VIEW_RANGE + 0.02) continue;
     const rowOff = y * w;
     const rowShift = (y & 1) * 0.5 + 0.5;
     pt.z = wz;
@@ -321,6 +331,9 @@ export function computeBannedCells(
         pt.x = wx;
         if (lineOfSight(b, pt, startW)) banned[i] = 1;
       }
+      // The unjittered fallback must also be safe after rounding to world coordinates.
+      if (!banned[i] && d < C_VIEW_RANGE + 0.02 && unsafeSpawn(b, { x: r2(wx), z: r2(wz) }, roundedStart))
+        banned[i] = 1;
     }
   }
   return banned;
@@ -378,6 +391,12 @@ export function swarmCap(step: number): number {
 /** One in this many room packs is an elite guard. */
 export function eliteEvery(step: number): number {
   return Math.max(ELITE_EVERY_MIN, ELITE_EVERY_BASE - Math.floor(step / 2));
+}
+
+/** One-based ordinal of a room pack on this floor. */
+export function roomTemplateAt(ordinal: number, step: number, rng: Rng): TemplateId {
+  if (ordinal % eliteEvery(step) === 0) return 'elite_guard';
+  return rng.weighted(ROOM_TEMPLATE_WEIGHTS, (wt) => wt.weight + wt.perStep * step).id;
 }
 
 /** Progress band of a progress value (walk distance share of the route). */
@@ -792,12 +811,7 @@ export function placeEnemies(input: PlacementInput): void {
 
   // 3. one pack on every room of the route from start to exit
   let roomPacks = 0;
-  const eliteCadence = eliteEvery(step);
-  const roomTemplate = (): TemplateId => {
-    roomPacks++;
-    if (roomPacks % eliteCadence === 0) return 'elite_guard';
-    return rng.weighted(ROOM_TEMPLATE_WEIGHTS, (wt) => wt.weight + wt.perStep * step).id;
-  };
+  const roomTemplate = () => roomTemplateAt(++roomPacks, step, rng);
   const route = routeRooms(rooms.length, links, roles.start, roles.exit);
   const unguarded = route.filter(
     (id) => id !== roles.start && id !== roles.exit && id !== roles.elite && (packsIn[id] ?? 0) === 0,

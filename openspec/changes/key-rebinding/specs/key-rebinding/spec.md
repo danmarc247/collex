@@ -5,7 +5,7 @@ The settings SHALL contain `bindings`, a record from each of the 13 core actions
 
 #### Scenario: Defaults
 - **WHEN** a new save loads
-- **THEN** `bindings.dodge` is `['Space', 'ShiftLeft']` and `padBindings.dodge` is `[1, 4]`
+- **THEN** `bindings.dodge` is `['Space']` and `bindings.standGround` is `['ShiftLeft']` and `padBindings.dodge` is `[1, 4]`
 
 #### Scenario: Pad table is data
 - **WHEN** `padBindings.interact` is set to `[0]` and a pad's button 0 goes down

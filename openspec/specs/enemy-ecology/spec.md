@@ -22,15 +22,15 @@ Every generated floor in the 15 campaign zones SHALL hold 150 to 200 enemies inc
 - **THEN** every spawn's species belongs to the roster of that sector's tileset
 
 ### Requirement: Pack composition and placement
-Enemies SHALL be placed in packs. The elite or boss room SHALL hold the first pack, each anchor room with at least three spawn marks SHALL hold one pack from up to nine marks, and the remaining packs SHALL go into combat rooms until the target is reached. Combat rooms exclude the start, exit and elite rooms, are chosen by area, and hold at most two packs when their area is 70 cells or more and one otherwise. A pack SHALL have a size drawn from the theme's pack range but at least 3.
+Enemies SHALL form role-based packs. The elite or boss room SHALL receive the first pack. Ordinary room packs SHALL follow the depth cadence and all spawn positions SHALL satisfy the safe-start and spacing rules below.
 
 #### Scenario: Pack size ranges
-- **WHEN** a tenement, a foundry and a stacks floor 0 sector are generated
-- **THEN** their ordinary packs have 6 to 12, 7 to 14 and 6 to 12 members, except a last pack that is cut to the remaining target (at least 3)
+- **WHEN** an ordinary pack is composed
+- **THEN** the squad, skirmish, firing line, heavy post, swarm, elite guard or ambush template sets its role counts. Depth and progress bonuses add to the first non-elite role, except swarms use one species and its capped size range
 
 #### Scenario: Elite leaders
-- **WHEN** an ordinary pack is placed
-- **THEN** with probability 0.25 its first member is an elite
+- **WHEN** ordinary room pack templates are drawn at depth step S
+- **THEN** every Nth draw is an elite guard with one elite, starting with draw N where N = max(2, 4 - floor(S / 2))
 
 #### Scenario: Elite room pack
 - **WHEN** a tenement or stacks elite room is filled
@@ -42,7 +42,7 @@ Enemies SHALL be placed in packs. The elite or boss room SHALL hold the first pa
 
 #### Scenario: Placement rules
 - **WHEN** any pack is placed
-- **THEN** its members occupy the free reachable floor cells nearest to one seed cell, no cell twice, none within 8.5 m of the start, each jittered by up to 0.2 m, all asleep and with a random facing
+- **THEN** each member occupies a unique reachable floor hex without props outside the start room, at least 12 m from the start and at least 2 m from other packs. Within 20 m the line of sight to the start must be blocked, including after position jitter
 
 ### Requirement: Enemy level by scene
 Enemies SHALL spawn at the level of their scene: 1 in the tenement, 3 in the foundry and round(2 plus 1.2 times d) on Stacks floor d. Health and damage SHALL scale by 1 plus 0.12 times (level minus 1).

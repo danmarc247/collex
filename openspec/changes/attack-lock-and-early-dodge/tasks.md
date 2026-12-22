@@ -8,7 +8,7 @@
 ## 2. Game layer
 
 - [x] 2.1 Add the target lock for the held attack in `src/game/game/playerInput.ts`
-- [ ] 2.2 Split dodge and stand-still, move camRight, limit the debug console to dev builds and correct the controls list
+- [x] 2.2 Split dodge and stand-still, reserve X for camRight, keep Tab and F9 under the debug-view access rules and correct the controls list
 
 ## 3. Tests
 
@@ -18,7 +18,7 @@
 
 ## 4. Owner
 
-- [ ] 4.1 Owner plays with halberd and rifle and signs off the feel (depends: 1.1, 1.2, 2.1)
+- [x] 4.1 Owner approved the halberd and rifle preview behavior and key layout for main on 2026-12-22 (depends: 1.1, 1.2, 2.1)
 
 ## 5. Finish
 

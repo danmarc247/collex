@@ -17,13 +17,15 @@ import {
   eliteEvery,
   lineOfSight,
   roleSpecies,
+  roomTemplateAt,
   routeRooms,
   swarmCap,
 } from '../../../src/sim/level/placement';
-import { AREA_TOP_UP, CAMPAIGN_FLOOR_ENEMIES } from '../../../src/sim/level/placementTuning';
+import { AREA_TOP_UP, CAMPAIGN_FLOOR_ENEMIES, TEMPLATES } from '../../../src/sim/level/placementTuning';
 import type { Level, Spawn } from '../../../src/sim/level/schema';
 import { Tile } from '../../../src/sim/level/schema';
 import { BUILD_136_DENSITY_PER_100, MAX_SPAWNS, type SectorTheme } from '../../../src/sim/level/tuning';
+import { createRng } from '../../../src/sim/rng';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { Enemy, Health } from '../../../src/sim/traits';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
@@ -218,7 +220,8 @@ describe('Safe start', () => {
     for (const l of SAMPLE) {
       const start = l.rooms.find((r) => r.kind === 'start');
       for (const s of l.spawns) {
-        expect(dist(s, l.start)).toBeGreaterThanOrEqual(12 - 0.3);
+        expect(dist(s, l.start)).toBeGreaterThanOrEqual(12);
+        if (dist(s, l.start) < 20) expect(lineOfSight(l, s, l.start)).toBe(false);
         expect(s.room).not.toBe(start?.id);
         const [x, y] = cellOf(s.x, s.z);
         const [sx, sy] = cellOf(l.start.x, l.start.z);
@@ -277,6 +280,38 @@ describe('Valid spawn cells', () => {
 // ---------------------------------------------------------------- templates and elites
 
 describe('Pack templates from roles', () => {
+  test('ordinary pack role ranges before progress and depth bonuses', () => {
+    const ranges = Object.fromEntries(
+      Object.entries(TEMPLATES).map(([id, roles]) => [
+        id,
+        roles.map(([role, min, max]) => `${role} ${min}-${max}`).join(', '),
+      ]),
+    );
+    expect(ranges).toMatchObject({
+      squad: 'front 3-5, ranged 2-3, runner 1-2',
+      skirmish: 'runner 3-5, front 2-2, ranged 1-2',
+      firing_line: 'ranged 3-5, front 2-3',
+      heavy_post: 'heavy 1-1, front 2-3, ranged 1-2',
+      elite_guard: 'elite 1-1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1',
+      ambush: 'runner 3-5, front 2-3, ranged 1-1',
+    });
+  });
+  test('elite guard cadence starts at the first full interval and caps at every other room pack', () => {
+    for (const [step, interval] of [
+      [0, 4],
+      [1, 4],
+      [2, 3],
+      [3, 3],
+      [4, 2],
+      [9, 2],
+    ] as const) {
+      const rng = createRng(7);
+      for (let ordinal = 1; ordinal <= 24; ordinal++) {
+        expect(roomTemplateAt(ordinal, step, rng) === 'elite_guard').toBe(ordinal % interval === 0);
+      }
+    }
+  });
+
   test('Pack sizes stay readable near the surface', () => {
     for (const l of SHALLOW) for (const [, m] of packsOf(l)) expect(m.length).toBeLessThanOrEqual(16);
   });

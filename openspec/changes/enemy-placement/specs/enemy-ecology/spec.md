@@ -16,7 +16,7 @@ Every generated floor in the 15 campaign zones SHALL hold 150 to 200 enemies inc
 - **THEN** every spawn's species belongs to the roster of that sector's tileset
 
 ### Requirement: Pack composition and placement
-Enemies SHALL be placed in packs built from role templates at sites chosen by map logic, as `enemy-placement` states. The elite or boss room SHALL hold the first pack; the foundry boss room SHALL hold one elite Understudy of the tileset's boss species and 3 to 4 escorts of front-line core species; a tenement or Stacks elite room SHALL hold 1 to 2 elite species with at least 4 escorts.
+Enemies SHALL form role-based packs. The elite or boss room SHALL receive the first pack. Ordinary room packs SHALL follow the depth cadence and all spawn positions SHALL satisfy the safe-start and spacing rules below.
 
 #### Scenario: Boss room pack
 - **WHEN** a foundry boss room is filled
@@ -27,16 +27,16 @@ Enemies SHALL be placed in packs built from role templates at sites chosen by ma
 - **THEN** it holds 1 to 2 elites of the tileset's elite species and at least 4 non-elite escorts
 
 #### Scenario: Pack size ranges
-- **WHEN** a tenement, a foundry and a stacks floor 0 sector are generated
-- **THEN** their ordinary packs have 6 to 12, 7 to 14 and 6 to 12 members, except a last pack that is cut to the remaining target (at least 3)
+- **WHEN** an ordinary pack is composed
+- **THEN** the squad, skirmish, firing line, heavy post, swarm, elite guard or ambush template sets its role counts. Depth and progress bonuses add to the first non-elite role, except swarms use one species and its capped size range
 
 #### Scenario: Elite leaders
-- **WHEN** an ordinary pack is placed
-- **THEN** with probability 0.25 its first member is an elite
+- **WHEN** ordinary room pack templates are drawn at depth step S
+- **THEN** every Nth draw is an elite guard with one elite, starting with draw N where N = max(2, 4 - floor(S / 2))
 
 #### Scenario: Placement rules
 - **WHEN** any pack is placed
-- **THEN** its members occupy the free reachable floor cells nearest to one seed cell, no cell twice, none within 8.5 m of the start, each jittered by up to 0.2 m, all asleep and with a random facing
+- **THEN** each member occupies a unique reachable floor hex without props outside the start room, at least 12 m from the start and at least 2 m from other packs. Within 20 m the line of sight to the start must be blocked, including after position jitter
 
 ### Requirement: Spawn density grows with Stacks depth
 On Stacks floor d the first-pass target range SHALL be 240 + 50 x floor(d / 2) to 300 + 50 x floor(d / 2), capped at 590 and 600. The upper pack bound in `sectorParams` SHALL still grow by one every 2 floors up to 16.

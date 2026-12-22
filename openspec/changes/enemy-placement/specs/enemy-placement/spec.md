@@ -60,7 +60,7 @@ Every spawn SHALL stand on a floor cell without any prop, reachable on foot from
 - **THEN** every spawn cell is floor, carries no prop, is reachable from the start, is unique, and spawns of different packs are at least 2 m apart
 
 ### Requirement: Pack templates from roles
-Ordinary packs SHALL be built from templates of roles: squad (front 3-5, ranged 2-3, runner 1-2), skirmish (runner 3-5, front 2, ranged 1-2), firing line (ranged 3-5, front 2-3), heavy post (heavy 1, front 2-3, ranged 1-2), swarm (one swarm species), elite guard (elite 1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1) and ambush (runner 3-5, front 2-3, ranged 1). Extra members from depth and progress go to the first role.
+Ordinary packs SHALL be built from templates of roles: squad (front 3-5, ranged 2-3, runner 1-2), skirmish (runner 3-5, front 2, ranged 1-2), firing line (ranged 3-5, front 2-3), heavy post (heavy 1, front 2-3, ranged 1-2), swarm (one swarm species), elite guard (elite 1, front 2-4, ranged 1-2, runner 1-2, heavy 0-1) and ambush (runner 3-5, front 2-3, ranged 1). Extra members from depth and progress go to the first non-elite role. Swarms use their species range and depth cap.
 
 #### Scenario: Pack sizes stay readable near the surface
 - **WHEN** tenement, foundry and Stacks floor 2 sectors are generated for seeds 1 to 3

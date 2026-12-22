@@ -7,7 +7,7 @@ Map physical controls to named gameplay actions across input devices.
 ## Requirements
 
 ### Requirement: Action map
-Devices SHALL map to named actions through one binding table (keys are KeyboardEvent codes, Mouse0 to Mouse2 are buttons). Defaults: up W/ArrowUp, down S/ArrowDown, left A/ArrowLeft, right D/ArrowRight, attack Mouse0/J, dodge Space/ShiftLeft, interact F/E, stim Q, inventory I/Tab, camLeft Z, camRight X, pause Escape. Game code SHALL read these actions, not raw keys.
+Devices SHALL map to named actions through one binding table (keys are KeyboardEvent codes, Mouse0 to Mouse2 are buttons). Defaults: up W/ArrowUp, down S/ArrowDown, left A/ArrowLeft, right D/ArrowRight, attack Mouse0/J, dodge Space, standGround ShiftLeft, interact F/E, stim Q, inventory I, camLeft Z, camRight X, pause Escape. C opens gear and G opens calibration at the hub. Default actions and HUD shortcuts SHALL use distinct keys. Game code SHALL read these actions, not raw keys.
 
 #### Scenario: Press and hold
 - **WHEN** KeyW goes down

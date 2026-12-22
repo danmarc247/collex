@@ -16,7 +16,6 @@ import {
   computeBannedCells,
   densityRange,
   densityStep,
-  eliteEvery,
   fastReach,
   PlacementError,
   packRadius,
@@ -24,10 +23,12 @@ import {
   progressBand,
   roleSpecies,
   roomSlots,
+  roomTemplateAt,
   stampCells,
   stampedAroundAtLeast,
   stampHalo,
   swarmCap,
+  unsafeSpawn,
 } from './placement';
 import type { PackRole, TemplateId } from './placementTuning';
 import {
@@ -37,7 +38,6 @@ import {
   ESCORT_RADIUS,
   OPENING_PROGRESS,
   PACK_SEED_GAP,
-  ROOM_TEMPLATE_WEIGHTS,
   TEMPLATES,
 } from './placementTuning';
 import { decorate, roomCellsMode, scatter } from './scatter';
@@ -557,7 +557,16 @@ export function generateSector(
     throw e;
   }
 
-  return b.toLevel(theme, seed, depth, start, exit);
+  const level = b.toLevel(theme, seed, depth, start, exit);
+  // Jitter can cross the safe radius or expose a sight line around a wall.
+  for (const spawn of level.spawns) {
+    if (!unsafeSpawn(level, spawn, level.start)) continue;
+    const { col, row } = worldToHex(spawn.x, spawn.z);
+    const center = hexToWorld(col, row);
+    spawn.x = r2(center.x);
+    spawn.z = r2(center.z);
+  }
+  return level;
 }
 
 // ---------------------------------------------------------------- layout
@@ -1293,7 +1302,6 @@ function topUpAreaSpawns(
     roomMaxSlots[i] = Math.max(r.template ? 0 : 1, roomSlots(r.w * r.h) - (r.template ? 1 : 0));
   }
 
-  const eliteCadence = eliteEvery(step);
   const openingPackMax = SECTOR_PARAMS[theme].packSize[1];
   let extraPacks = 0;
   const full = new Uint8Array(rooms.length);
@@ -1319,12 +1327,7 @@ function topUpAreaSpawns(
     if (open.length === 0) break;
     const r = rng.weighted(open, (o) => roomWt[o.id] as number);
     extraPacks++;
-    const template: TemplateId =
-      remaining < 10
-        ? 'swarm'
-        : extraPacks % eliteCadence === 0
-          ? 'elite_guard'
-          : rng.weighted(ROOM_TEMPLATE_WEIGHTS, (wt) => wt.weight + wt.perStep * step).id;
+    const template: TemplateId = remaining < 10 ? 'swarm' : roomTemplateAt(extraPacks, step, rng);
     let members = compose(
       template,
       depthExtra + (roomExtra[r.id] as number),
