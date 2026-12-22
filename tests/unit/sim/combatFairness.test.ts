@@ -331,12 +331,12 @@ describe('grace after a heavy hit', () => {
 describe('attacker limit', () => {
   const attacking = (e: Entity) => ['windup', 'strike'].includes(must(e.get(Enemy)).state);
 
-  /** 12 awake enemies around a player who stands still, for 20 s. */
-  function ring(kind: 'standin' | 'heretic', distance: number) {
+  /** Awake enemies around a player who stands still, for 20 s. */
+  function ring(kind: 'standin' | 'heretic', distance: number, count = 12) {
     const sim = refSim();
     placePlayer(sim, 12, 12);
-    const foes = Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * Math.PI * 2;
+    const foes = Array.from({ length: count }, (_, i) => {
+      const a = (i / count) * Math.PI * 2;
       return spawn(sim, kind, 12 + Math.sin(a) * distance, 12 + Math.cos(a) * distance, { awake: true });
     });
     const attacks = new Map(foes.map((e) => [e as number, 0]));
@@ -377,6 +377,14 @@ describe('attacker limit', () => {
     const gaps = starts.slice(1).map((at, i) => at - must(starts[i]));
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
     expect(longestStill).toBeLessThan(30);
+  });
+
+  test('Woken pack: 20 stand-ins stay within the simultaneous melee limit on every step', () => {
+    const { attacks, most } = ring('standin', 2, 20);
+    expect(attacks).toHaveLength(20);
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThanOrEqual(6);
+    expect(most).toBeLessThanOrEqual(MAX_MARKED_ATTACKS);
   });
 
   test('Elite first: the elite takes the last place although it is asked last', () => {
