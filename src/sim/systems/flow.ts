@@ -4,6 +4,7 @@
  * - ./flowState: shared sector state, prologue onboarding, stats/passives, level lifecycle
  * - ./flowZone: Sector 1-3 zone deployment, floor descent, backtrack, extraction, HUD snapshots
  * - ./flowBoss: Sector 1-3 live floor/boss step handlers and registry wiring
+ * - ./resumePoint: where a game closed in a Zone goes on
  * - ./flowHub: hub travel, transit authorization, respawn, interactables, and simCommand
  */
 
@@ -102,3 +103,4 @@ export {
   getSector3HudSnapshot,
   getSector3Progress,
 } from './flowZone';
+export { dropResume, offeredResume, resumeFloor } from './resumePoint';

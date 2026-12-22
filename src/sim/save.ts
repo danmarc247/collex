@@ -57,6 +57,7 @@ import {
   type SkillLoadoutSaveSlots,
   serializeSkillLoadout,
 } from './systems/skills';
+import { applyZoneFields, type ZoneSaveFields, zoneFieldsToSave, zoneSaveShape } from './systems/zoneSave';
 import { Clock, Inventory, Run } from './traits';
 
 export {
@@ -88,7 +89,7 @@ export interface SectorProgressSave {
   telemetrySealSigned: boolean;
 }
 
-export interface ExtendedSaveData extends SaveData {
+export interface ExtendedSaveData extends SaveData, ZoneSaveFields {
   stash?: StashState;
   loadouts?: (LoadoutPreset | null)[];
   weaponRack?: WeaponRackState;
@@ -113,7 +114,7 @@ export interface ExtendedSaveData extends SaveData {
   outpost2Hub?: Outpost2HubStateContract;
 }
 
-export interface ResolvedSaveData extends SaveData {
+export interface ResolvedSaveData extends SaveData, ZoneSaveFields {
   inventory: ResolvedInventoryState;
   stash: StashState;
   loadouts: (LoadoutPreset | null)[];
@@ -613,6 +614,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
       .record(z.string(), z.record(z.string(), z.array(z.number().int()).max(2000)))
       .optional()
       .catch(undefined),
+    ...zoneSaveShape,
     outpostServices: OutpostServicesStateSchema.optional(),
     outpost2Hub: Outpost2HubSaveSchema.optional(),
   })
@@ -822,6 +824,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   };
   const paidEnemies = paidEnemiesToSave(sim);
   if (paidEnemies) base.paidEnemies = paidEnemies;
+  Object.assign(base, zoneFieldsToSave(sim));
   const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
   if (extras?.finaleBossDefeated !== undefined) {
     base.finaleBossDefeated = Boolean(extras.finaleBossDefeated);
@@ -1053,6 +1056,7 @@ export function applySave(
       mod.restoreTransientState(sim, rawTransient);
     }
   }
+  applyZoneFields(sim, save);
   return {
     sector1Progress,
     sector2Progress,

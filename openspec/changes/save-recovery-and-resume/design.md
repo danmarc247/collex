@@ -14,6 +14,46 @@ Storing every enemy and drop would tie the save format to the simulation. The fl
 
 The floor has the same seed, so each planned enemy has a stable spawn number. A list of numbers is small (150 to 200 per floor), pays every enemy exactly once and fits the XP budget of `campaign-level-pacing`. A flat penalty after a reload would punish players whose browser crashed.
 
+## Found in the code (22 Dec 2026)
+
+- Enemies paid in an earlier part of a run give no XP again (`campaignXp.ts`), but still drop items and currency, and broken containers pay every time. A reload can be farmed.
+- The seed of a Zone comes from `sectorsCleared`. Clearing a campaign Zone does not change that number, so the next run gets the same floors. An exit of an ordinary sector does change it, so an unfinished run can get other floors while its list of paid enemies stays.
+- `loadRawSave` hands an unreadable save to `createGame`, which starts a fresh run and saves over it.
+
+## Options for the run
+
+1. Derive the seed as before and list more numbers. Keeps the seed problem.
+2. Save the whole floor. Rejected above.
+3. **Chosen:** a record per Zone run with its seed and its opened containers. It starts with the first deployment and ends when the Zone boss dies.
+
+## Options for the resume point
+
+1. Write the floor checkpoint on every descent, in each of the sector state machines. Touches code that three sessions change.
+2. **Chosen:** the save names the Zone and floor being played. Loading turns that into the floor checkpoint of the Zone. The outpost choice then needs nothing more: the gate leads to the same floor, as after an extraction.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `src/sim/systems/zoneRuns.ts` | seed, finished runs and opened containers per Zone |
+| `src/sim/systems/resumePoint.ts` | which Zone floor is being played; back to a checkpoint on load |
+| `src/sim/systems/zoneSave.ts` | the two save fields, their schema and their loading |
+| `src/game/storage/copies.ts` | when a copy is due, the two copies, the newest valid one |
+| `src/game/storage/saveHealth.ts` | failed writes in a row |
+| `src/game/hud/saveNotice.ts` | restored copy, unreadable save, resume choice on the title screen |
+
+`save.ts`, `create.ts`, `storage.ts`, `boot.ts` and `game.ts` only call them.
+
+## Details
+
+- Play time is counted from save to save, at most 15 s each, and stored with the save. Without any copy the first valid save is copied at once.
+- Save, copies and play time are written in one transaction.
+- Items that lie on the ground when the game closes are lost, as after an extraction.
+
+## Order
+
+1. Zone runs that pay once. 2. Copies, write failures, `pagehide`, floor change. 3. Resume point and title screen. Each is one push.
+
 ## Risk
 
 A write started in `pagehide` is not guaranteed to finish. The save on every floor change limits the loss to one floor, and the 12 s autosave stays.

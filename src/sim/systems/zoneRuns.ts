@@ -1,0 +1,70 @@
+/**
+ * One run through a campaign Zone: from the first deployment until its boss is dead. Closing the game,
+ * dying and leaving for the outpost do not end it. During a run every floor keeps its seed, and a
+ * container that was opened pays nothing again.
+ */
+import { z } from 'zod';
+import { deriveSeed } from '../rng';
+import type { Sim } from '../sim';
+
+export interface ZoneRunRecord {
+  /** Seed of the open run; null between two runs. */
+  seed: number | null;
+  /** Runs finished so far; each one gives the next run other floors. */
+  finished: number;
+  /** Opened containers of the open run: floor, then places in the floor's prop list. */
+  opened: Record<string, number[]>;
+}
+
+export type ZoneRuns = Record<string, ZoneRunRecord>;
+
+export const ZoneRunsSchema = z.record(
+  z.string(),
+  z.object({
+    seed: z.number().int().nullable(),
+    finished: z.number().int().min(0),
+    opened: z.record(z.string(), z.array(z.number().int().min(0)).max(2000)),
+  }),
+);
+
+type SimWithZoneRuns = Sim & { zoneRuns?: ZoneRuns };
+
+function recordOf(sim: Sim, zoneId: string): ZoneRunRecord {
+  const s = sim as SimWithZoneRuns;
+  s.zoneRuns ??= {};
+  s.zoneRuns[zoneId] ??= { seed: null, finished: 0, opened: {} };
+  return s.zoneRuns[zoneId];
+}
+
+/** Seed of the Zone's open run. Without one, a run starts from `firstSeed`. */
+export function zoneRunSeed(sim: Sim, zoneId: string, firstSeed: number): number {
+  const record = recordOf(sim, zoneId);
+  record.seed ??= record.finished === 0 ? firstSeed : deriveSeed(firstSeed, `run:${record.finished}`);
+  return record.seed;
+}
+
+export function endZoneRun(sim: Sim, zoneId: string): void {
+  const record = recordOf(sim, zoneId);
+  record.seed = null;
+  record.finished++;
+  record.opened = {};
+}
+
+/** Marks a container as opened. False when it was opened before in this run and so pays nothing. */
+export function openContainer(sim: Sim, zoneId: string, floor: number, place: number): boolean {
+  const record = recordOf(sim, zoneId);
+  const opened = record.opened[floor] ?? [];
+  if (opened.includes(place)) return false;
+  if (record.seed !== null) record.opened[floor] = [...opened, place];
+  return true;
+}
+
+/** Zone runs for the save; undefined when there are none. */
+export function zoneRunsToSave(sim: Sim): ZoneRuns | undefined {
+  const runs = (sim as SimWithZoneRuns).zoneRuns;
+  return runs && Object.keys(runs).length > 0 ? structuredClone(runs) : undefined;
+}
+
+export function applyZoneRuns(sim: Sim, runs: ZoneRuns | undefined): void {
+  (sim as SimWithZoneRuns).zoneRuns = runs ? structuredClone(runs) : undefined;
+}

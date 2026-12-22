@@ -55,7 +55,7 @@ import {
   stepLiveBossChoreography,
   zoneBossSoundId,
 } from './bossChoreography';
-import { campaignLootMult, payCampaignKill } from './campaignXp';
+import { campaignLootMult, isPaidEnemy, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
@@ -1113,64 +1113,66 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
   const lootMult = isBoss ? NO_LOOT_MULT : campaignLootMult(sim, e, E.elite);
-  const rolls = s2Meta
-    ? rollSector2Drops(sim, {
-        meta: s2Meta,
-        elite: E.elite,
-        level: effectiveEnemyLevel,
-        friction: r.friction,
-        scripPct: sim.p.stats.scripPct ?? 0,
-        lootMult,
-      })
-    : (() => {
-        const dropCtx = {
-          enemyKind: E.kind,
+  const rolls = isPaidEnemy(sim, e)
+    ? []
+    : s2Meta
+      ? rollSector2Drops(sim, {
+          meta: s2Meta,
           elite: E.elite,
           level: effectiveEnemyLevel,
           friction: r.friction,
-          compliance: r.compliance,
           scripPct: sim.p.stats.scripPct ?? 0,
           lootMult,
-          ...(isBoss ? { isBoss: true, boss: true } : {}),
-        };
-        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
-        if (isBoss) {
-          const tierLevel = Math.max(1, r.level);
-          let sawItem = false;
-          for (const roll of baseRolls) {
-            if (roll.what !== 'item') continue;
-            sawItem = true;
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            roll.tier = bossItem.tier;
-            roll.item = bossItem;
+        })
+      : (() => {
+          const dropCtx = {
+            enemyKind: E.kind,
+            elite: E.elite,
+            level: effectiveEnemyLevel,
+            friction: r.friction,
+            compliance: r.compliance,
+            scripPct: sim.p.stats.scripPct ?? 0,
+            lootMult,
+            ...(isBoss ? { isBoss: true, boss: true } : {}),
+          };
+          const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
+          if (isBoss) {
+            const tierLevel = Math.max(1, r.level);
+            let sawItem = false;
+            for (const roll of baseRolls) {
+              if (roll.what !== 'item') continue;
+              sawItem = true;
+              const bossTier = rollTier(sim.rng.loot, {
+                level: tierLevel,
+                elite: E.elite,
+                friction: r.friction,
+                boss: true,
+              });
+              const bossItem = generateItem(sim.rng.loot, inv, {
+                level: effectiveEnemyLevel,
+                tier: bossTier,
+                friction: r.friction,
+              });
+              roll.tier = bossItem.tier;
+              roll.item = bossItem;
+            }
+            if (!sawItem) {
+              const bossTier = rollTier(sim.rng.loot, {
+                level: tierLevel,
+                elite: E.elite,
+                friction: r.friction,
+                boss: true,
+              });
+              const bossItem = generateItem(sim.rng.loot, inv, {
+                level: effectiveEnemyLevel,
+                tier: bossTier,
+                friction: r.friction,
+              });
+              baseRolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
+            }
           }
-          if (!sawItem) {
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            baseRolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
-          }
-        }
-        return baseRolls;
-      })();
+          return baseRolls;
+        })();
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
