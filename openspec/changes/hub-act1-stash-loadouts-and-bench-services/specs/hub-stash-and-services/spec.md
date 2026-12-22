@@ -58,17 +58,17 @@ The simulation SHALL handle missing items gracefully when applying a loadout pre
 - **Then** simulation equips available items and logs missing item warnings without crashing
 
 ### Requirement: One-Click Pre-Run Quick-Prep Service
-The Outpost-04 supply console SHALL provide 1-click quick-prep services for refilling stims, cleansing ailments, and bulk-scrapring unlocked tier 1 junk items.
+The Outpost-04 supply console SHALL provide one-click refill and cleanse, and confirmed salvage of unlocked tier 1 items marked as junk.
 
 #### Scenario: Refilling stims and cleansing ailments
 - **Given** player interacts with Outpost-04 supply console
 - **When** player clicks "Refill Stims & Cleanse Ailments" with sufficient scrip
 - **Then** simulation replenishes stim charges, clears ailments, and deducts cost
 
-#### Scenario: Bulk-scrapring unlocked tier 1 junk items
+#### Scenario: Bulk-scrapping unlocked tier 1 junk items
 - **Given** player inventory contains unlocked tier 1 junk items
-- **When** player executes 1-click "Bulk-Scrap Unlocked Tier 1 Junk"
-- **Then** simulation converts junk items into scrip with confirmation guard
+- **When** player presses "Bulk-Scrap T1 Junk" and confirms the same items and payout
+- **Then** simulation converts only those marked items into scrip and rejects a changed item list or payout
 
 ### Requirement: Accessible HTML/CSS HUD Panels & Overlay Integration
 Stash, loadout, and service HUD panels SHALL adhere to accessibility standards with a `>= 12px` typography floor and keyboard/Escape/backdrop dismissal via `overlayMachine`.
