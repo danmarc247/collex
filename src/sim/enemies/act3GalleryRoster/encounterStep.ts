@@ -1,12 +1,12 @@
 /** One 1/60 s step of the Act III encounter simulation. */
 
+import { normalizeAngleRad } from '../geometry';
 import { applyAct3OpticMitigation } from './affixes';
 import { ACT3_AFFIX_DEFS } from './affixes.data';
 import { createAct3BeamSplitState, stepAct3BeamSplitState } from './beamSplit';
 import { evaluateAct3BossPhaseTransition, evaluateAct3ZoneBossRefractionTransition } from './bosses';
 import type { Act3EncounterSimInput, Act3EncounterSimState, Act3SimEnemyEntity } from './encounterState';
 import { ACT3_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad } from './geometry';
 import { type Act3MonolithBarrierField, evaluateAct3MonolithBarrier } from './monolithWarden';
 import { resolveAct3OpticStalkerAmbush } from './opticStalker';
 import { evaluateAct3SentinelDeflection } from './refractiveSentinel';

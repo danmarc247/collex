@@ -1,7 +1,8 @@
 /** Finale attack: rotating laser beams. */
 
+import { normalizeAngleRad, pointToSegmentDistance, TAU } from '../geometry';
 import { ACT5_FINALE_ATTACK_SPECS, ACT5_FINALE_BOSS_SPEC, type Act5FinaleBossPhase } from './bosses.data';
-import { normalizeAngleRad, pointToSegmentDistance, round4, TAU } from './geometry';
+import { round4 } from './rounding';
 
 export interface Act5SweepingLaserState {
   readonly originX: number;

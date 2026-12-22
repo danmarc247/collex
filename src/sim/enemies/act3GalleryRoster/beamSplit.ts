@@ -1,7 +1,7 @@
 /** Capstone attack: three converging beams that are announced and then hit. */
 
+import { pointToSegmentDistance } from '../geometry';
 import { ACT3_CAPSTONE_ATTACK_SPECS, ACT3_CAPSTONE_BOSS_SPEC, type Act3BossPhase } from './bosses.data';
-import { pointToSegmentDistance } from './geometry';
 import { ACT3_BEAM_SPLIT_TELEGRAPH_STEPS } from './timing';
 
 export type Act3BeamSplitStage = 'telegraph' | 'firing' | 'recovery' | 'complete';

@@ -1,12 +1,13 @@
 /** One 1/60 s step of the Act V encounter simulation. */
 
+import { normalizeAngleRad } from '../geometry';
 import { evaluateAct5FinalePhaseTransition } from './bosses';
 import type { Act5EncounterSimInput, Act5EncounterSimState, Act5SimEnemyEntity } from './encounterState';
 import { ACT5_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad, round4 } from './geometry';
 import { evaluateAct5ArbiterShieldHit } from './orbitalArbiter';
 import { createAct5ResonanceShockwave, stepAct5ResonanceShockwave } from './resonanceShockwave';
 import { resolveAct5FinaleVictoryPayout } from './rewards';
+import { round4 } from './rounding';
 import { createAct5SingularityState, stepAct5SingularityState } from './singularity';
 import { createAct5SweepingLaser, stepAct5SweepingLaser } from './sweepingLaser';
 import { evaluateAct5WeaverBlinkAndTether } from './synapticWeaver';
