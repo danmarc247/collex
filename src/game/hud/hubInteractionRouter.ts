@@ -653,6 +653,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       deps.onPlayAudio?.('tab');
     },
     onDeposit: (itemId) => runStashCommand({ type: 'stash_deposit', itemId }),
+    onRecover: (itemId) => runStashCommand({ type: 'recovery_take', itemId }),
     onWithdraw: (tab, slot) => runStashCommand({ type: 'stash_withdraw', tab, slot }),
     onSaveLoadout: (slot) => runStashCommand({ type: 'loadout_save', slot }),
     onApplyLoadout: (slot) => runStashCommand({ type: 'loadout_apply', slot }),

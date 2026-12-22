@@ -20,6 +20,7 @@ export type BulkScrapPreview =
 export interface StashPanelViewModel {
   readonly stash: StashData;
   /** Items in the player's bag, each can be stored in the open tab. */
+  readonly recovery?: readonly StashItem[];
   readonly bag?: readonly StashItem[];
   readonly presets: readonly (LoadoutPreset | null)[];
   readonly quickPrep: QuickPrepSummary;
@@ -33,6 +34,7 @@ export interface StashPanelViewModel {
 export interface StashPanelCallbacks {
   readonly onSelectTab?: (tab: number) => void;
   readonly onDeposit?: (itemId: number) => void;
+  readonly onRecover?: (itemId: number) => void;
   readonly onWithdraw?: (tab: number, slot: number) => void;
   readonly onSaveLoadout?: (slot: number) => void;
   readonly onApplyLoadout?: (slot: number) => void;

@@ -74,7 +74,6 @@ import { createWorldMap } from './worldMap';
 function isStationPanelKind(kind: HudState['openStation']): boolean {
   return kind !== null && kind !== 'exit';
 }
-
 function isInsideNode(root: HTMLElement | null | undefined, target: EventTarget | null): boolean {
   if (!root || !target || typeof target !== 'object') return false;
   if (target === root) return true;
@@ -417,6 +416,7 @@ export function createHud(
     {
       onSelectTab: (tab) => currentOutpostCallbacks.stash?.onSelectTab?.(tab),
       onDeposit: (itemId) => currentOutpostCallbacks.stash?.onDeposit?.(itemId),
+      onRecover: (id) => currentOutpostCallbacks.stash?.onRecover?.(id),
       onWithdraw: (tab, slot) => currentOutpostCallbacks.stash?.onWithdraw?.(tab, slot),
       onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
       onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),

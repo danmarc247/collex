@@ -50,6 +50,7 @@ import { isFoundryGround } from '../../sim/zones/foundryGround';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
+  readonly recovery?: readonly StashItem[];
   readonly bag: readonly StashItem[];
   readonly presets: readonly (LoadoutPreset | null)[];
   readonly quickPrep: QuickPrepSummary;
@@ -142,6 +143,7 @@ export function buildStashPanelViewModel(
   return {
     stash,
     bag: safeInv.items,
+    recovery: inv?.recovery ?? [],
     presets,
     quickPrep,
     bulkScrap,

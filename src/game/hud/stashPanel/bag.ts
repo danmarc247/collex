@@ -2,6 +2,7 @@
 
 import type { StashItem } from '../../../sim/economy/stash';
 import { INVENTORY_CAPACITY } from '../../../sim/items';
+import { RECOVERY_CAPACITY } from '../../../sim/items/types';
 import { h, setHidden, setText } from '../dom';
 import { createSlot, describeItem, focusedSlot, refocusSlot, renderSlot } from './slots';
 import type { StashPanelCallbacks } from './types';
@@ -15,6 +16,20 @@ export function createBagSection(callbacks: StashPanelCallbacks, isDisposed: () 
       callbacks.onDeposit?.(item.id);
     }),
   );
+  let shelf: readonly StashItem[] = [];
+  const recoverySlots = Array.from({ length: RECOVERY_CAPACITY }, (_, i) =>
+    createSlot('recovery', i, () => {
+      const item = shelf[i];
+      if (item && !isDisposed()) callbacks.onRecover?.(item.id);
+    }),
+  );
+  const recovery = h(
+    'section',
+    { 'data-testid': 'recovery-shelf', 'aria-label': 'Recovery shelf' },
+    h('h3', { class: 'stash-section-title', text: 'RECOVERY SHELF · TAKE FOR FREE' }),
+    h('div', { class: 'stash-bag-grid' }, ...recoverySlots.map((r) => r.btn)),
+  );
+  setHidden(recovery, true);
   const bagMetaEl = h('span', {
     class: 'stash-section-meta',
     'data-testid': 'stash-bag-count',
@@ -38,11 +53,25 @@ export function createBagSection(callbacks: StashPanelCallbacks, isDisposed: () 
       h('h3', { class: 'stash-section-title', text: 'YOUR BAG' }),
       bagMetaEl,
     ),
+    recovery,
     bagEmptyEl,
     h('div', { class: 'stash-bag-grid', 'data-testid': 'stash-bag-grid' }, ...bagSlotRefs.map((r) => r.btn)),
   );
 
-  function render(next: readonly StashItem[], activeTab: number): void {
+  function render(
+    next: readonly StashItem[],
+    activeTab: number,
+    recovered: readonly StashItem[] = shelf,
+  ): void {
+    shelf = recovered;
+    setHidden(recovery, !shelf.length);
+    const previous = focusedSlot(recoverySlots);
+    recoverySlots.forEach((refs, i) => {
+      const item = shelf[i] ?? null;
+      renderSlot(refs, item, item ? `Take ${describeItem(item)} for free` : 'Empty');
+      setHidden(refs.btn, !item);
+    });
+    refocusSlot(recoverySlots, previous);
     bag = next;
     const focused = focusedSlot(bagSlotRefs);
     bagSlotRefs.forEach((refs, i) => {

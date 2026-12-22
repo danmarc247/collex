@@ -146,7 +146,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     }
 
     locker.render(viewModel.stash);
-    bag.render(viewModel.bag ?? [], locker.activeTab());
+    bag.render(viewModel.bag ?? [], locker.activeTab(), viewModel.recovery ?? []);
     loadouts.render(viewModel.presets);
     services.render(viewModel.quickPrep, viewModel.bulkScrap);
   }
