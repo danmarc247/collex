@@ -6,9 +6,10 @@ import { h } from '../dom';
 import { currencyIcon } from '../icons';
 import { itemIcon } from '../itemIcons';
 import { tierBadge } from '../itemview';
+import { buyOffer, type Cost, costText, emptyStockText, type Offer } from '../prices';
 import type { HudIntents, HudState } from '../state';
 import { STR, stationGreeting } from '../strings';
-import type { Ui } from '../ui';
+import type { ButtonOpts, Ui } from '../ui';
 
 /** Local selections of the panels (frame, gem, item to dub). */
 export interface StationLocal {
@@ -26,13 +27,6 @@ export interface StationCtx {
   refresh(): void;
 }
 
-export function canAfford(
-  s: HudState,
-  entry: { price: number; currency: 'scrip' | 'tape' | 'redactions' },
-): boolean {
-  return s.currencies[entry.currency] >= entry.price;
-}
-
 export function priceTag(price: number, currency: 'scrip' | 'tape' | 'redactions'): HTMLElement {
   return h(
     'span',
@@ -41,6 +35,35 @@ export function priceTag(price: number, currency: 'scrip' | 'tape' | 'redactions
     h('span', { text: String(price) }),
     h('span', { class: 'price-name', text: STR.costs[currency] }),
   );
+}
+
+/** One price tag per currency of the cost. */
+export function priceTags(cost: Cost): HTMLElement[] {
+  return (['scrip', 'tape', 'redactions'] as const).flatMap((c) => (cost[c] ? [priceTag(cost[c], c)] : []));
+}
+
+/** Second line of a row: why its action is refused now; null when it works. */
+export function refusalLine(o: Offer, prefix = ''): HTMLElement | null {
+  return o.blocked
+    ? h('span', { class: 'row-extra', 'data-refusal': '', text: `${prefix}${o.blocked}` })
+    : null;
+}
+
+/** Button of an offer: disabled while refused, and read out with its price and the reason. */
+export function offerButton(
+  c: StationCtx,
+  text: string,
+  o: Offer,
+  onClick: () => void,
+  opts: ButtonOpts = {},
+): HTMLButtonElement {
+  const label = [opts.label ?? text, costText(o.cost), o.blocked].filter(Boolean).join(', ');
+  return c.ui.button(text, onClick, {
+    ...opts,
+    label,
+    title: o.blocked ?? undefined,
+    disabled: o.blocked !== null,
+  });
 }
 
 /** One item line: tier badge, name, up to two detail lines, buttons on the right. */
@@ -60,18 +83,23 @@ export function itemRow(item: Item, buttons: HTMLElement[], extra?: HTMLElement 
   return row;
 }
 
-/** Stock list with BUY buttons: buy command for (station, index). */
+/** Stock list with BUY buttons: buy command for (station, index). An empty one says why. */
 export function stockList(c: StationCtx, station: StationKind, entries: readonly StockEntry[]): HTMLElement {
+  if (entries.length === 0)
+    return h('p', {
+      class: 'muted',
+      'data-testid': `stock-empty-${station}`,
+      text: emptyStockText(c.s, station),
+    });
   const ul = h('ul', { class: 'rows', 'aria-label': 'stock' });
   entries.forEach((e, index) => {
-    const ok = canAfford(c.s, e);
-    const buy = c.ui.button(STR.actions.buy, () => c.intents.command({ type: 'buy', station, index }), {
+    const o = buyOffer(c.s, e.price, e.currency);
+    const buy = offerButton(c, STR.actions.buy, o, () => c.intents.command({ type: 'buy', station, index }), {
       key: `buy:${station}:${index}`,
       testid: `buy-${station}-${index}`,
-      disabled: !ok,
       label: `${STR.actions.buy} ${e.item.name}`,
     });
-    ul.append(itemRow(e.item, [priceTag(e.price, e.currency), buy]));
+    ul.append(itemRow(e.item, [priceTag(e.price, e.currency), buy], refusalLine(o) ?? undefined));
   });
   return ul;
 }

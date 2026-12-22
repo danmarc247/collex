@@ -1,8 +1,9 @@
 /** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers & repair. */
 import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
+import { offer, stimOffer } from '../prices';
 import { STR } from '../strings';
-import { canAfford, itemRow, priceTag, type StationCtx, section, stockList } from './common';
+import { itemRow, offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
 
 /** What each restock tier gives; a test compares it with the rules of the simulation. */
 export const RESTOCK_TIER_EFFECTS = {
@@ -20,15 +21,17 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   const standingPts = o2?.standingPoints ?? 0;
   const repairCost = o2?.repairCostScrip ?? 0;
 
+  const upgrade = offer(s, restockTier < 3 ? { scrip: restockCost } : {});
   const upgradeBtn =
     restockTier < 3
-      ? ui.button(
+      ? offerButton(
+          c,
           `UPGRADE TIER ${restockTier + 1}`,
+          upgrade,
           () => intents.command({ type: 'outpost2_upgrade_restock' }),
           {
             key: 'outpost2:upgrade-restock',
             testid: 'outpost2-upgrade-restock',
-            disabled: !canAfford(s, { price: restockCost, currency: 'scrip' }),
           },
         )
       : ui.button('MAX TIER III', () => {}, {
@@ -55,17 +58,20 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
             text: `Tier ${restockTier + 1}: ${RESTOCK_TIER_EFFECTS[(restockTier + 1) as 2 | 3]}`,
           })
         : null,
+      refusalLine(upgrade),
     ),
     h('div', { class: 'row-actions' }, restockTier < 3 ? priceTag(restockCost, 'scrip') : null, upgradeBtn),
   );
 
+  const repair = offer(s, { scrip: repairCost });
   const repairBtn = ui.button(
     repairCost > 0 ? 'REPAIR' : 'NOMINAL',
     () => intents.command({ type: 'outpost2_repair' }),
     {
       key: 'outpost2:repair',
       testid: 'outpost2-repair',
-      disabled: repairCost <= 0 || !canAfford(s, { price: repairCost, currency: 'scrip' }),
+      disabled: repairCost <= 0 || repair.blocked !== null,
+      title: repair.blocked ?? undefined,
     },
   );
   const repairRow = h(
@@ -82,6 +88,7 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
             ? 'Restores integrity, ablative shield charge, and clears thermal load.'
             : 'Nothing to repair.',
       }),
+      refusalLine(repair),
     ),
     h('div', { class: 'row-actions' }, repairCost > 0 ? priceTag(repairCost, 'scrip') : null, repairBtn),
   );
@@ -93,13 +100,15 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
 
 export function buildMerchant(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
-  const stim = ui.button(
+  const stimPrice = stimOffer(s);
+  const stim = offerButton(
+    c,
     STR.actions.buyStim,
+    stimPrice,
     () => intents.command({ type: 'buy', station: 'merchant', index: -1 }),
     {
       key: 'buy:merchant:stim',
       testid: 'buy-stim',
-      disabled: !canAfford(s, { price: s.stock.stimPrice, currency: 'scrip' }),
     },
   );
   const stimRow = h(
@@ -110,6 +119,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
       { class: 'row-main' },
       h('span', { class: 'row-name', text: STR.merchant.stim }),
       h('span', { class: 'row-extra', text: STR.merchant.stimNote }),
+      refusalLine(stimPrice),
     ),
     h('div', { class: 'row-actions' }, priceTag(s.stock.stimPrice, 'scrip'), stim),
   );

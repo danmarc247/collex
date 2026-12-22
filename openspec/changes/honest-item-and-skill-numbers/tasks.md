@@ -8,7 +8,7 @@
 
 - [ ] 2.1 Use the preview in the character sheet and the item comparison; list conditional bonuses separately (depends: 1.1)
 - [ ] 2.2 Show skill damage per hit and per second (depends: 1.1)
-- [ ] 2.3 Show prices and missing amounts at all benches and vendors
+- [x] 2.3 Show prices and missing amounts at all benches and vendors
 - [ ] 2.4 Show affix ranges in the live item details
 
 ## 3. Tests

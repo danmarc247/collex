@@ -220,12 +220,58 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       store.setState({ currencies: { scrip: 119, tape: 40, redactions: 10 } });
       expect(btn()?.getAttribute('aria-disabled')).toBe('true');
       expect(host.querySelector('[data-testid=outpost2-craft-summary]')?.textContent).toContain(
-        'Restock needs 120 Scrip',
+        'Restock: 1 Scrip missing',
       );
     });
 
+    test('Prices before the click: price, disabled button and missing amount at furnace, bench and booth', () => {
+      const base = baseOutpost2State();
+      const text = (sel: string) => host.querySelector(sel)?.textContent ?? '';
+      const off = (sel: string) => host.querySelector(sel)?.getAttribute('aria-disabled');
+      const level = (n: number) =>
+        ({ level: n, xp: 0, xpNext: 1, weaponClass: 'baton', hasWeapon: true }) as const;
+      store.setState({ ...base, openStation: 'proptable', character: level(1) });
+      expect(text('[data-testid=outpost2-craft-items]')).toContain('Rare only from level');
+      expect(off('[data-testid=outpost2-reforge-401]')).toBe('true');
+      store.setState({ character: level(10) });
+      expect(off('[data-testid=outpost2-reforge-401]')).toBeNull();
+      const cal = '[data-key="p:401:cal"]';
+      expect(off(cal)).toBeNull();
+      store.setState({ currencies: { scrip: 0, tape: 1, redactions: 0 } });
+      expect(off(cal)).toBe('true');
+      expect(host.querySelector(cal)?.getAttribute('aria-label')).toMatch(
+        /\d+ Alloy & Bolts, \d+ Alloy & Bolts missing/,
+      );
+      expect(text('[data-testid=station-panel]')).toMatch(/Calibrate: \d+ Alloy & Bolts · \d+ missing/);
+
+      store.setState({ openStation: 'dubbing' });
+      host.querySelector<HTMLButtonElement>('[data-key="dub:401"]')?.click();
+      expect(off('[data-testid=reroll-0]')).toBe('true');
+      expect(text('[data-testid=dubbing-affixes]')).toMatch(/\d+ Scrip missing/);
+
+      store.setState({ openStation: 'vending' });
+      expect(off('[data-testid=vending-pull]')).toBe('true');
+      expect(text('[data-testid=station-panel]')).toContain('60 Scrip missing');
+    });
+
+    test('Empty gem vendors say from which level they sell, and only then that they are sold out', () => {
+      const at = (n: number) =>
+        ({ level: n, xp: 0, xpNext: 1, weaponClass: 'baton', hasWeapon: true }) as const;
+      for (const station of ['gaffer', 'supervisor'] as const) {
+        store.setState({ ...baseOutpost2State(), openStation: station, character: at(1) });
+        const line = () => host.querySelector(`[data-testid=stock-empty-${station}]`)?.textContent;
+        expect(line()).toMatch(/^Nothing for you yet\. Sells Rare modules from level \d+\.$/);
+        store.setState({ character: at(30) });
+        expect(line()).toBe('Sold out.');
+      }
+    });
+
     test('proptable modal triggers Foundry smelt-reforge crafting & restock; gate modal deploys Sector 2 zones', () => {
-      store.setState({ ...baseOutpost2State(), openStation: 'proptable' });
+      store.setState({
+        ...baseOutpost2State(),
+        openStation: 'proptable',
+        character: { level: 9, xp: 0, xpNext: 1, weaponClass: 'baton', hasWeapon: true },
+      });
       host.querySelector<HTMLButtonElement>('[data-testid=outpost2-restock-btn]')?.click();
       host.querySelector<HTMLButtonElement>('[data-testid=outpost2-craft-scrip-to-tape]')?.click();
       host.querySelector<HTMLButtonElement>('[data-testid=outpost2-reforge-401]')?.click();

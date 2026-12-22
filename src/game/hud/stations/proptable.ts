@@ -1,9 +1,13 @@
 /** Prop Table: SCRAP, CALIBRATE, sockets, plus Outpost II Smelt-Reforge crafting & manual restock. */
+
+import { isCalibratableItem } from '../../../sim/economy/outpost';
+import { OUTPOST_RECIPE_CATALOG } from '../../../sim/economy/outpostServices/recipes.data';
 import type { Item } from '../../../sim/items';
 import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';
+import { calibrateOffer, offer, offerText, reforgeOffer } from '../prices';
 import { STR } from '../strings';
-import { canAfford, itemRow, priceTag, type StationCtx, section } from './common';
+import { itemRow, offerButton, priceTags, refusalLine, type StationCtx, section } from './common';
 
 function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const { s, ui, intents } = c;
@@ -14,15 +18,16 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const restockCycle = o2?.restockCycle ?? 0;
 
   const restockPrice = s.stock.restockPrice ?? 0;
-  const canRestock = restockPrice > 0 && canAfford(s, { price: restockPrice, currency: 'scrip' });
-  const restockBtn = ui.button(
+  const restock = offer(s, { scrip: restockPrice }, restockPrice > 0 ? null : 'No restock here');
+  const restockBtn = offerButton(
+    c,
     `RESTOCK KIOSK // ${restockPrice}`,
+    restock,
     () => intents.command({ type: 'outpost_restock', hubId: 'hub_foundry' }),
     {
       key: 'outpost2:restock',
       testid: 'outpost2-restock-btn',
-      disabled: !canRestock,
-      label: `Restock kiosk, ${restockPrice} ${STR.costs.scrip}`,
+      label: 'Restock kiosk',
     },
   );
 
@@ -35,14 +40,18 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       h('span', { class: 'row-name', text: `STANDING TIER ${standingTier} (${standingPoints} PTS)` }),
       h('span', {
         class: 'row-extra',
-        text: `Calibration Cap +${maxCal} · Cycle #${restockCycle}${canRestock ? '' : ` · Restock needs ${restockPrice} ${STR.costs.scrip}`}`,
+        text: `Calibration Cap +${maxCal} · Cycle #${restockCycle}`,
       }),
+      refusalLine(restock, 'Restock: '),
     ),
     h('div', { class: 'row-actions' }, restockBtn),
   );
 
-  const scripToTapeBtn = ui.button(
+  const press = offer(s, OUTPOST_RECIPE_CATALOG.foundry_scrip_to_tape.baseCost);
+  const scripToTapeBtn = offerButton(
+    c,
     'PRESS ALLOY',
+    press,
     () =>
       intents.command({
         type: 'outpost_craft',
@@ -52,7 +61,6 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
     {
       key: 'outpost2:craft:scrip-to-tape',
       testid: 'outpost2-craft-scrip-to-tape',
-      disabled: !canAfford(s, { price: 60, currency: 'scrip' }),
     },
   );
   const pressRow = h(
@@ -63,15 +71,12 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       { class: 'row-main' },
       h('span', { class: 'row-name', text: 'Press Scrip into Alloy & Bolts' }),
       h('span', { class: 'row-extra', text: 'Converts 60 Scrip into +6 Alloy & Bolts.' }),
+      refusalLine(press),
     ),
-    h('div', { class: 'row-actions' }, priceTag(60, 'scrip'), scripToTapeBtn),
+    h('div', { class: 'row-actions' }, ...priceTags(press.cost), scripToTapeBtn),
   );
 
   const craftRows = h('ul', { class: 'rows', 'data-testid': 'outpost2-craft-items' });
-  const canReforgeTier = standingTier >= 2;
-  const canAffordReforge =
-    canAfford(s, { price: 75, currency: 'scrip' }) && canAfford(s, { price: 6, currency: 'tape' });
-
   for (const it of s.items) {
     if (it.locked) continue;
     const smeltBtn = ui.button(
@@ -90,9 +95,14 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       },
     );
     const buttons: HTMLElement[] = [smeltBtn];
-    if (it.kind !== 'lens' && it.kind !== 'cue' && it.kind !== 'prop') {
-      const reforgeBtn = ui.button(
-        canReforgeTier ? 'REFORGE' : 'REQ TIER 2',
+    let note: string | undefined;
+    if (isCalibratableItem(it)) {
+      const reforge = reforgeOffer(s, it);
+      note = `Reforge: ${offerText(reforge)}`;
+      const reforgeBtn = offerButton(
+        c,
+        'REFORGE',
+        reforge,
         () =>
           intents.command({
             type: 'outpost_craft',
@@ -103,13 +113,12 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
         {
           key: `outpost2:reforge:${it.id}`,
           testid: `outpost2-reforge-${it.id}`,
-          disabled: !canReforgeTier || !canAffordReforge,
-          label: `Smelt-Reforge ${it.name} (75 Scrip, 6 Alloy & Bolts)`,
+          label: `Smelt-Reforge ${it.name}`,
         },
       );
       buttons.push(reforgeBtn);
     }
-    craftRows.append(itemRow(it, buttons));
+    craftRows.append(itemRow(it, buttons, note));
   }
 
   const sec = section(STR.outpost2.sectionFoundryCraft, summaryRow, pressRow, craftRows);
@@ -124,7 +133,8 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
     const btns = itemActionButtons({ ui, intents, s }, it, `p:${it.id}`).filter((b) =>
       /:(scrap|cal)$/.test(b.dataset.key ?? ''),
     );
-    bag.append(itemRow(it, btns));
+    const note = isCalibratableItem(it) ? `Calibrate: ${offerText(calibrateOffer(s, it))}` : undefined;
+    bag.append(itemRow(it, btns, note));
   }
   const frames = ownedFrames(s);
   const gems = s.items.filter(isGem);
