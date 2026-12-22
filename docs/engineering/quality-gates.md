@@ -37,3 +37,11 @@ The Deck Log and overlapping loot labels obscure the player (Collex-lirm). This 
 for review. It is not a visual baseline.
 
 ![Tenement Row at tick 275 with the Deck Log and loot labels covering the combat area](media/tenement-crowd-026df2d5.png)
+
+The repeat capture for Collex-lirm used the same scene, seed, viewport and tick.
+Loot stays in the left column until combat ends. The subtitle clears the SIP and BLK
+badges, and the two pickup totals sit beside the player. The browser test also checks
+the manual Scrip prompt and the final selectable drop at 640 × 360, 1100 × 620 and
+1280 × 720, at HUD scales 1 and 1.5. Visual sign-off remains with the owner.
+
+![Tenement Row after the HUD adjustment, with the player and both status badges visible](media/tenement-crowd-lirm.png)

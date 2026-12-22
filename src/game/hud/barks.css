@@ -9,18 +9,25 @@
   }
 }
 
-/* A narrow viewport needs the full subtitle width to keep wrapped lines below the hero. */
+/* Keep the line in the dock flow and reserve the left column for status chips. */
 @media (max-width: 780px), (max-height: 440px) {
   .hud[data-overlay="none"] .barks[data-fight="true"] {
-    bottom: 76px;
-    max-width: calc(100vw - 24px);
+    position: static;
+    transform: none;
+    align-self: flex-end;
+    max-width: calc(100% - 142px);
     line-height: 1.15;
+  }
+
+  .hud[data-overlay="none"] .zone-bc:has(.barks[data-fight="true"]) .prompt {
+    align-self: flex-end;
+    max-width: 32vw;
+    padding: 3px 6px;
   }
 }
 
 /* Keep the same selectable buttons and pickup targets when a pile covers the fight. */
-.hud[data-overlay="none"]:has(.barks[data-fight="true"])
-  .loot-labels:has(.loot:not([hidden]) ~ .loot:not([hidden])) {
+.hud[data-overlay="none"]:has(.barks[data-fight="true"]) .loot-labels:has(.loot:not([hidden])) {
   inset: 62px auto auto 8px;
   width: clamp(120px, calc(50vw - 182px), 250px);
   max-height: calc(50dvh - 42px);

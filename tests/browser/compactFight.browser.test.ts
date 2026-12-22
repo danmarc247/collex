@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { createHud, createHudStore } from '../../src/game/hud';
+import { createPassiveSkillsState } from '../../src/sim/systems/survivalPassives';
 
 test.each([
   [640, 360, 1],
@@ -15,7 +16,9 @@ test.each([
   document.body.append(host);
   const store = createHudStore();
   const none = () => {};
+  const pickups: number[] = [];
   const hud = createHud(host, store, {
+    pickupDrop: (id) => pickups.push(id),
     command: none,
     flow: none,
     openStation: none,
@@ -27,6 +30,10 @@ test.each([
     store.setState((s) => ({
       flow: 'playing',
       scene: 'tenement',
+      passives: {
+        ...createPassiveSkillsState({ kinetic_siphon: true, reinforced_bulkhead: true }),
+        overShield: 48,
+      },
       dots: [{ kind: 'enemy', x: s.me.x, z: s.me.z }],
       settings: { ...s.settings, hudScale, subtitles: true },
       barks: [
@@ -52,6 +59,11 @@ test.each([
     const bark = box('.bark');
     expect(bark.top).toBeGreaterThan(height / 2 + 20);
     expect(bark.bottom).toBeLessThanOrEqual(box('.action-dock').top);
+    for (const id of ['kinetic_siphon', 'reinforced_bulkhead']) {
+      const chip = box(`.status-chip-${id}`);
+      expect(chip.width).toBeGreaterThan(0);
+      expect(chip.right <= bark.left || chip.bottom <= bark.top || chip.top >= bark.bottom, id).toBe(true);
+    }
     const buttons = host.querySelectorAll<HTMLButtonElement>('.loot:not([hidden])');
     expect(buttons.length).toBe(8);
     for (const button of buttons) {
@@ -61,6 +73,21 @@ test.each([
       expect(bounds.bottom).toBeLessThanOrEqual(bark.top);
       expect(bounds.top).toBeGreaterThan(30);
     }
+    const last = store.getState().loot.slice(-1);
+    store.setState({ loot: store.getState().loot.slice(-2) });
+    store.setState({ loot: last });
+    const remaining = host.querySelector<HTMLButtonElement>('.loot:not([hidden])');
+    if (!remaining) throw new Error('lost final drop');
+    expect(remaining.getBoundingClientRect().right).toBeLessThan(width / 2 - 60);
+    remaining.click();
+    expect(pickups).toEqual([7]);
+    store.setState((s) => ({ nearbyScrip: 17, settings: { ...s.settings, autoPickupScrip: false } }));
+    const prompt = box('.prompt');
+    const line = box('.bark');
+    expect(prompt.bottom <= line.top || prompt.top >= line.bottom).toBe(true);
+    expect(prompt.left > width / 2 + 40 || prompt.top > height / 2 + 20).toBe(true);
+    store.setState({ dots: [] });
+    expect(remaining.getBoundingClientRect().left).toBeCloseTo(width / 2, 0);
   } finally {
     hud.dispose();
     host.remove();
