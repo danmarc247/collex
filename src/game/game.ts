@@ -9,18 +9,16 @@ import { installBvh } from '../engine/physics/bvh';
 import { basePixelRatio, pickTier, type Quality } from '../engine/quality';
 import { revealForWarmup } from '../engine/warmup';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
-import { getZoneModule, listSectorModules } from '../sim/content/registry';
+import { getZoneModule } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
-import type { StationKind } from '../sim/level';
 import { parseSave, toSave } from '../sim/save';
 import { type Sim, STEP } from '../sim/sim';
 import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
 import { setActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import {
-  completePrologueHubBriefing,
   deployPrologueZone0,
   getPrologueHudState,
   getSector2HudSnapshot,
@@ -29,7 +27,6 @@ import {
 } from '../sim/systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
-import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
 import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
@@ -46,6 +43,7 @@ import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
+import { createHubAccess } from './game/hubAccess';
 import { createScreenFeedback } from './game/screenFeedback';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
@@ -53,8 +51,6 @@ import type { Game, GameOptions } from './game/types';
 import { createZoneTension } from './game/zoneTension';
 import { type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
-import { createHubInteractionRouter } from './hud/hubInteractionRouter';
-import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
 import type { HudIntents } from './hud/state';
@@ -228,10 +224,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         flow.send({ type: 'TITLE' });
       }
     },
-    openStation: (station) => {
-      if (station === null) shortcutOpenedStation = null;
-      store.setState({ openStation: station });
-    },
+    openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
     settings(patch) {
       const normalizedPatch = { ...patch };
@@ -455,15 +448,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   let decayOverride: number | null = null;
   let lastTime = performance.now();
-  let shortcutOpenedStation: StationKind | null = null;
-  let activeProvingMode: ProvingMode = sim.provingBay?.mode ?? 'single_standin';
-  const seenBeatIds = new Set<string>(save?.seenBeatIds ?? []);
-  const clearedZones = new Set<string>(save?.sectorProgress?.clearedZones ?? []);
-  for (const mod of listSectorModules()) {
-    for (const zId of mod.getHudSummary(sim).clearedZones) {
-      clearedZones.add(zId);
-    }
-  }
   const tension = createZoneTension({
     sim,
     scene,
@@ -605,7 +589,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
     }
-    if (a.interact && !openNearStation() && worldTerminal?.tryActivate()) {
+    if (a.interact && !hubAccess.openNearStation() && worldTerminal?.tryActivate()) {
       a.interact = false;
     }
     step(sim, a);
@@ -613,16 +597,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       frameEvents.push(e);
       if (e.type === 'level') {
         persist(); // the save names the floor to go on from
-        shortcutOpenedStation = null;
-        hubRouter.clearPendingFallback();
-        store.setState({ openStation: null });
-        hud.toggleCalibrationBench(false);
-        hud.toggleStash(false);
-        hud.toggleBounties(false);
-        hud.toggleTelemetryWall(false);
-        if (e.scene === 'hub') {
-          activeProvingMode = sim.provingBay?.mode ?? 'single_standin';
-        }
+        hubAccess.levelChanged(e.scene);
         if (!inManagedTransition) {
           void transitionWithPreload(transitionLabel(e.scene, e.depth));
         }
@@ -632,99 +607,18 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     a.interact = false;
   }
 
-  function openStationPanel(station: StationKind, openedByShortcut: boolean): void {
-    shortcutOpenedStation = openedByShortcut ? station : null;
-    store.setState({ openStation: station });
-    audio?.ui('open');
-  }
-
-  const hubRouter = createHubInteractionRouter({
+  const hubAccess = createHubAccess({
     sim,
     hud,
-    openStationPanel,
-    isHubActive: () => sim.level.theme === 'hub',
-    seenBeatIds,
-    clearedZones,
-    greetOperator: (station, inkKnot) => {
-      if (!testMode && sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
-        completePrologueHubBriefing(sim);
-      }
-      const greetFn = modules.narrator?.greet as
-        | ((s: Sim, st: StationKind, knot?: string) => readonly { speaker: string; line: string }[])
-        | undefined;
-      const lines = inkKnot !== undefined ? greetFn?.(sim, station, inkKnot) : greetFn?.(sim, station);
-      for (const l of lines ?? []) sync.bark(l.speaker, l.line);
-    },
-    hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
-    resumeTalk: (station) => modules.narrator?.resume?.(station) ?? false,
-    storyEnding: () => modules.narrator?.ending?.() ?? '',
-    onPlayAudio: (sound) => audio?.ui(sound),
-    onCycleProvingMode: () => {
-      const idx = PROVING_MODES.indexOf(activeProvingMode);
-      const nextMode: ProvingMode = PROVING_MODES[(idx + 1) % PROVING_MODES.length] ?? 'single_standin';
-      activeProvingMode = nextMode;
-      pending.push({ type: 'proving_mode', mode: nextMode });
-      audio?.ui('tab');
-    },
-    onScripChanged: (currencies) => {
-      store.setState({ currencies });
-    },
-    onPersist: () => {
-      persist();
-    },
+    store,
+    modules,
+    known: { seenBeatIds: save?.seenBeatIds ?? [], clearedZones: save?.sectorProgress?.clearedZones ?? [] },
+    testMode,
+    command: (cmd) => pending.push(cmd),
+    bark: (speaker, line) => sync.bark(speaker, line),
+    inputCaptured: () => isUiCaptured() || flow.state !== 'playing',
+    persist,
   });
-
-  const hubShortcutAc = new AbortController();
-  const hubShortcuts = createHubShortcutRegistry({
-    isHubActive: () => sim.level.theme === 'hub',
-    isInputCaptured: () => isUiCaptured() || flow.state !== 'playing',
-    onTrigger: (target: HubShortcutTarget) => {
-      hubRouter.handleShortcutTarget(target);
-    },
-  });
-  hubShortcuts.register({
-    id: 'hub-merchant',
-    label: 'Pell Hargreave / Vendor',
-    code: 'KeyV',
-    target: 'merchant',
-  });
-  hubShortcuts.register({
-    id: 'hub-gaffer',
-    label: 'Dr. Maren Solis / Calibration',
-    code: 'KeyC',
-    target: 'gaffer',
-  });
-  hubShortcuts.register({
-    id: 'hub-supervisor',
-    label: 'Vesper Kroll / Bounties',
-    code: 'KeyB',
-    target: 'supervisor',
-  });
-  hubShortcuts.register({
-    id: 'hub-stash',
-    label: 'Stash Locker',
-    code: 'KeyT',
-    target: 'stash',
-  });
-  hubShortcuts.register({
-    id: 'hub-proving-bay',
-    label: 'Proving Bay Mode Cycle',
-    code: 'KeyP',
-    target: 'proving_bay',
-  });
-  const onHubShortcutKey = (e: KeyboardEvent): void => {
-    if (e.defaultPrevented || e.repeat) return;
-    hubShortcuts.handleKeyDown(e);
-  };
-  window.addEventListener('keydown', onHubShortcutKey, { signal: hubShortcutAc.signal });
-
-  /** Interact next to a vendor opens its panel; anything else is left to the simulation. */
-  function openNearStation(): boolean {
-    const near = run()?.nearStation ?? '';
-    if (near === '' || near === 'exit') return false;
-    hubRouter.openHubStation(near, false);
-    return true;
-  }
 
   function readInput(dt: number): void {
     input.pollGamepad();
@@ -810,7 +704,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       } else if (hoverStation && input.leftPressed) {
         const dist = Math.hypot(hoverStation.x - focus.x, hoverStation.z - focus.z);
         if (dist <= 3.2) {
-          if (!openNearStation()) latch.interact = true;
+          if (!hubAccess.openNearStation()) latch.interact = true;
           actions.moveTo = null;
           pendingStationClick = null;
         } else {
@@ -839,7 +733,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (dist <= 3.1) {
         pendingStationClick = null;
         actions.moveTo = null;
-        if (!openNearStation()) latch.interact = true;
+        if (!hubAccess.openNearStation()) latch.interact = true;
       }
     }
 
@@ -864,7 +758,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
     if (
       (input.pressed('interact') || pad.interactPressed) &&
-      !openNearStation() &&
+      !hubAccess.openNearStation() &&
       !worldTerminal?.tryActivate()
     ) {
       latch.interact = true;
@@ -968,16 +862,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     viewportSize.h = canvas.clientHeight || window.innerHeight;
     const patch = sync.build(sim, events, rig, p, viewportSize, dt);
     if (r?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
-    const curOpenStation = store.getState().openStation;
-    if (curOpenStation === null) shortcutOpenedStation = null;
-    if (
-      r &&
-      curOpenStation &&
-      (r.scene !== 'hub' || (shortcutOpenedStation !== curOpenStation && r.nearStation !== curOpenStation))
-    ) {
-      patch.openStation = null;
-      shortcutOpenedStation = null;
-    } else delete patch.openStation;
+    if (hubAccess.leftOpenPanel(r)) patch.openStation = null;
+    else delete patch.openStation;
     patch.flow = flow.state;
     patch.decay = decay;
     const activeConversation = modules.narrator?.conversation?.() ?? null;
@@ -985,7 +871,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);
-    hubRouter.syncConversationHandoff(activeConversation);
+    hubAccess.talkShown(activeConversation);
 
     // Live 3D Splintered-Web Title Sculpture (ref-23.jpg) when on the title screen.
     const showTitleWeb = flow.state === 'title' && !testMode;
@@ -1101,7 +987,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   async function persist(): Promise<void> {
     sinceSave = 0;
     if (!useSaves) return;
-    const data = () => (seenBeatIds.size > 0 ? toSave(sim, { seenBeatIds: [...seenBeatIds] }) : toSave(sim));
+    const seen = hubAccess.seenBeatIds;
+    const data = () => (seen.size > 0 ? toSave(sim, { seenBeatIds: [...seen] }) : toSave(sim));
     await persistCharacter(session, data, modules.narrator);
   }
   const onHide = () => {
@@ -1143,7 +1030,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
     if (skills.pending) skills.take(a, heroPose);
-    if (a.interact && openNearStation()) a.interact = false;
+    if (a.interact && hubAccess.openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
     testActions.interact = false;
@@ -1292,8 +1179,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       offBurst();
       offStats();
       offInspector();
-      hubShortcutAc.abort();
-      hubShortcuts.dispose();
+      hubAccess.dispose();
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
