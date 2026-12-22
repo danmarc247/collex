@@ -17,6 +17,9 @@ import {
   setSector3Progress,
 } from './flowState';
 import { deploySector1Zone, deploySector2Zone, deploySector3Zone } from './flowZone';
+import { deployLateZone } from './lateSectorFlow';
+import { lateZone, reachLateFloor } from './lateSectorProgress';
+import { lateSectorRun } from './lateSectorRun';
 import type { SectorFloorDescentState } from './sectorFloorDescent';
 import { type Sector1ZoneId, saveFloorCheckpoint } from './sectorProgress';
 import { type ResumePoint, registerResumeSource } from './zoneSave';
@@ -70,6 +73,19 @@ const SECTORS: readonly ZoneSector[] = [
       s.dirty = true;
     },
     deploy: (sim, zoneId) => deploySector3Zone(sim, zoneId as Sector3ZoneIdContract).ok,
+  },
+  {
+    // Sectors IV and V
+    playing: (sim) => {
+      const active = lateSectorRun(sim);
+      return { zoneId: active?.zone.id ?? null, descent: active?.descent ?? null };
+    },
+    owns: (_sim, zoneId) => lateZone(zoneId) !== undefined,
+    saveCheckpoint: (sim, { zoneId, floor }) => {
+      const zone = lateZone(zoneId);
+      if (zone) reachLateFloor(sim, zone, floor);
+    },
+    deploy: (sim, zoneId) => deployLateZone(sim, zoneId).ok,
   },
 ];
 

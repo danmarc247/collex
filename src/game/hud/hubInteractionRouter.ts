@@ -17,6 +17,8 @@ import {
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
+import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
+import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -29,13 +31,7 @@ import {
   getChassisRespecCost,
   normalizeCharacterLevel,
 } from '../../sim/systems/chassisProfiles';
-import {
-  authorizeSector1KrollTransit,
-  completeSector1PreExitBriefing,
-  completeSector2PreExitBriefing,
-  getSector1Progress,
-  signSector1TelemetrySeal,
-} from '../../sim/systems/flow';
+import { getSector1Progress } from '../../sim/systems/flow';
 import { Inventory, Run } from '../../sim/traits';
 import type { Narrator } from '../contracts/narrator';
 import {
@@ -350,25 +346,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const applyBeatSimSideEffects = (beatId: string): void => {
-    let changed = false;
-    if (beatId === 'supervisor_outpost2_authorization') {
-      changed = authorizeSector1KrollTransit(sim).changed || changed;
-    } else if (beatId === 'supervisor_outpost2_telemetry_seal') {
-      changed = signSector1TelemetrySeal(sim).changed || changed;
-    } else if (beatId === 'hub2_gate_all_zones_clear') {
-      changed = completeSector2PreExitBriefing(sim).changed || changed;
-    }
-    const progress = getSector1Progress(sim);
-    if (progress.krollTransitAuthorized && progress.telemetrySealSigned) {
-      changed = completeSector1PreExitBriefing(sim).changed || changed;
-    }
-    if (changed) {
-      deps.onPersist?.();
-    }
+    if (signForBeat(sim, beatId)) deps.onPersist?.();
   };
 
-  // Until 22 Dec 2026 this talk signed nothing (Collex-h1q3); whoever had it before gets the signature now.
-  if (seenBeatIds.has('hub2_gate_all_zones_clear')) completeSector2PreExitBriefing(sim);
+  repairSignatures(sim, seenBeatIds);
 
   const openCalibrationBench = (): boolean => {
     if (!isHubActive()) return false;
@@ -492,6 +473,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    // The operators of Outposts III and IV sign without their talk until the owner has read the text
+    // (narrative-acts-2-to-5-ink, task 4.1). The talk stays unseen, so it can still play later.
+    const gateBeat =
+      station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
+    if (gateBeat) applyBeatSimSideEffects(gateBeat.id);
     const ending = deps.storyEnding?.() ?? '';
     const isRouted =
       isHubActive() &&

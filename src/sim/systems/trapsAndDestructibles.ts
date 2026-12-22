@@ -20,7 +20,7 @@ import { type Level, Tile } from '../level';
 import { createRng, deriveSeed } from '../rng';
 import { type Sim, STEP } from '../sim';
 import { Body, Health, Player, Position } from '../traits';
-import { isGalleryZoneId } from '../zones/galleryArena';
+import { isFoundryGround } from '../zones/foundryGround';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
@@ -2199,7 +2199,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
   if (!pe || !playerUnit || events.length === 0) return;
 
   const isFoundryScene =
-    (r.scene === 'foundry' || s.level.theme === 'foundry') && !isGalleryZoneId(s.level.tilesetId);
+    (r.scene === 'foundry' || s.level.theme === 'foundry') && isFoundryGround('foundry', s.level.tilesetId);
   const act2Hazards = isFoundryScene ? s.act2Hazards : undefined;
   const act2DamagedThisStep = act2Hazards !== undefined && act2Hazards.lastDamageTaken > 0;
   const act2BurnActive =

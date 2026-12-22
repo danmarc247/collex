@@ -3,9 +3,11 @@ import { expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import {
+  deployLateZone,
   deploySector1Zone,
   deploySector2Zone,
   deploySector3Zone,
+  getLateFloorDescent,
   getSector1FloorDescent,
   getSector2FloorDescent,
   getSector3FloorDescent,
@@ -16,7 +18,10 @@ import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, makeSim, must, placePlayer, player, run, runState } from './helpers';
 
 const descent = (sim: SimInternal) =>
-  getSector1FloorDescent(sim) ?? getSector2FloorDescent(sim) ?? getSector3FloorDescent(sim);
+  getSector1FloorDescent(sim) ??
+  getSector2FloorDescent(sim) ??
+  getSector3FloorDescent(sim) ??
+  getLateFloorDescent(sim);
 
 const enemies = (sim: SimInternal) => [...sim.world.query(Enemy, Health)];
 const gear = (sim: SimInternal) =>
@@ -30,7 +35,10 @@ function atBoss(sector: number, level: number): SimInternal {
   const stop = must(ROUTE[sector]);
   const sim = makeSim({ scene: 'hub', save: saveAt(sector, { level }) });
   const zone = stop.zones[0].id as never;
-  [deploySector1Zone, deploySector2Zone, deploySector3Zone][sector]?.(sim, zone);
+  [deploySector1Zone, deploySector2Zone, deploySector3Zone, deployLateZone, deployLateZone][sector]?.(
+    sim,
+    zone,
+  );
   const d = () => must(descent(sim));
   while (true) {
     player(sim).set(Player, { ...must(player(sim).get(Player)), iframes: 1e6 });
@@ -53,6 +61,8 @@ test.each([
   [0, 8, 3],
   [1, 10, 3],
   [2, 20, 3],
+  [3, 22, 3],
+  [4, 27, 3],
 ])('Sector index %i at level %i: one piece of gear of tier %i and the currency', (sector, level, tier) => {
   const sim = atBoss(sector, level);
   const before = gear(sim).length;

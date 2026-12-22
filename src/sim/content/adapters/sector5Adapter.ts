@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HUB_COLLAPSE } from '../../level/hubs/hub_collapse';
+import { LATE_ZONE_NAMES } from '../../level/tuning';
 import { buildWetRoomFinale } from '../../level/wetRoomFinale';
 import type { Sim } from '../../sim';
 import {
@@ -142,7 +143,8 @@ function readSector5ProgressFromSim(sim: Sim): Sector5ProgressState | undefined 
 function writeSector5ProgressToSim(sim: Sim, progress: Sector5ProgressState): void {
   const s = sim as SimWithSector5Progress;
   s.sector5Progress = progress;
-  s.finaleBossDefeated = progress.finaleBossDefeated;
+  // Progress of a Zone never takes back a finale that was won.
+  s.finaleBossDefeated = s.finaleBossDefeated === true || progress.finaleBossDefeated;
 }
 
 function buildSector5HudSummary(sim: Sim): SectorHudSummary {
@@ -174,6 +176,7 @@ const SECTOR5_ZONES: readonly ZoneModule[] = SECTOR5_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector5',
   tilesetId: zoneId,
   targetLevel: SECTOR5_FIXED_ZONE_LEVELS[zoneId],
+  displayName: LATE_ZONE_NAMES[zoneId],
   ...(zoneId === 'wet_room_finale' ? { isBossArena: true, buildLevel: buildWetRoomFinale } : {}),
 }));
 
@@ -204,6 +207,7 @@ export const sector5Adapter: SectorModule<Sector5ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector5')?.(sim);
+    getSectorStepHandler('sector5:zones')?.(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector5HudSummary(sim);

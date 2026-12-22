@@ -5,9 +5,18 @@
  * - ./flowZone: Sector 1-3 zone deployment, floor descent, backtrack, extraction, HUD snapshots
  * - ./flowBoss: Sector 1-3 live floor/boss step handlers and registry wiring
  * - ./resumePoint: where a game closed in a Zone goes on
+ * - ./lateSector{Progress,Run,Flow}: Zones of Sectors IV and V
+ * - ./campaignGate: what the outpost gates allow
  * - ./flowHub: hub travel, transit authorization, respawn, interactables, and simCommand
  */
 
+export {
+  deployFinale,
+  deployZoneFromGate,
+  type FinaleStory,
+  finaleMissing,
+  isOutpostOpen,
+} from './campaignGate';
 export { sector1Step, sector2Step, sector3Step } from './flowBoss';
 export {
   authorizeSector1KrollTransit,
@@ -104,4 +113,6 @@ export {
   getSector3HudSnapshot,
   getSector3Progress,
 } from './flowZone';
+export { deployLateZone, getLateFloorDescent } from './lateSectorFlow';
+export { signOutpost5 } from './lateSectorProgress';
 export { dropResume, offeredResume, resumeFloor } from './resumePoint';

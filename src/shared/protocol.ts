@@ -144,8 +144,16 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | {
       type: 'outpost_service';
-      hubId: 'hub_foundry';
-      action: 'restock_tier' | 'repair' | 'heat_shield' | 'craft' | 'restock' | 'denied';
+      hubId: 'hub_foundry' | 'hub_bleach';
+      action:
+        | 'restock_tier'
+        | 'repair'
+        | 'heat_shield'
+        | 'craft'
+        | 'restock'
+        | 'buy'
+        | 'calibrate'
+        | 'denied';
       tier?: number;
       recipeId?: string;
     }

@@ -7,8 +7,10 @@ import { playerDies } from '../../../src/sim/systems/combat';
 import {
   dropResume,
   extractSector1Zone,
+  getLateFloorDescent,
   getSector1FloorDescent,
   getSector2FloorDescent,
+  getSector3FloorDescent,
   offeredResume,
   respawn,
   resumeFloor,
@@ -17,6 +19,7 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
 import { Drop, Inventory, PropEntity, Run } from '../../../src/sim/traits';
+import { saveAt } from '../fixtures/campaignRoute';
 import { clearZone, deployZone, descend, enemiesOf, killAll } from '../fixtures/campaignRun';
 
 const ZONE = 'corroded_noir';
@@ -48,7 +51,12 @@ const owned = (sim: SimInternal) => {
   return { xp, inventory: { ...structuredClone(sim.world.get(Inventory)), nextId: 0 } };
 };
 const floorOf = (sim: SimInternal) =>
-  (getSector1FloorDescent(sim) ?? getSector2FloorDescent(sim))?.currentFloor;
+  (
+    getSector1FloorDescent(sim) ??
+    getSector2FloorDescent(sim) ??
+    getSector3FloorDescent(sim) ??
+    getLateFloorDescent(sim)
+  )?.currentFloor;
 
 function toFloor(sim: SimInternal, floor: number): void {
   while ((floorOf(sim) ?? floor) < floor) {
@@ -131,9 +139,53 @@ describe('a floor pays once per Zone run', () => {
   });
 });
 
+describe.each([
+  ['white_void', 3],
+  ['splintered_web', 4],
+] as const)('Sectors IV and V: %s', (zone, outpost) => {
+  test('Reload does not farm, and the rest still pays', () => {
+    const sim = start(saveAt(outpost));
+    deployZone(sim, zone);
+    killAll(sim, enemiesOf(sim).slice(0, 10));
+    for (const e of containers(sim)) breakProp(sim, e);
+    expect(drops(sim)).toBeGreaterThan(0);
+
+    const again = reopen(sim);
+    expect(resumeFloor(again)).toBe(true);
+    const before = owned(again);
+    killAll(again, enemiesOf(again).slice(0, 10));
+    for (const e of containers(again)) breakProp(again, e);
+    expect(drops(again)).toBe(0);
+    expect(owned(again)).toEqual(before);
+    killAll(again, enemiesOf(again).slice(0, 5));
+    expect(owned(again).xp).toBeGreaterThan(before.xp);
+  });
+
+  test('Next run: a cleared Zone has a new seed and is not offered', () => {
+    const sim = start(saveAt(outpost));
+    deployZone(sim, zone);
+    const layout = sim.level.seed;
+    clearZone(sim, zone);
+    const later = reopen(sim);
+    expect(offeredResume(later)).toBeUndefined();
+    deployZone(later, zone);
+    expect(floorOf(later)).toBe(1);
+    expect(later.level.seed).not.toBe(layout);
+    const before = owned(later).xp;
+    killAll(later, enemiesOf(later).slice(0, 5));
+    expect(owned(later).xp).toBeGreaterThan(before);
+  });
+});
+
 describe('resume the last floor', () => {
-  test.each([ZONE, 'sodium_lightbox'])('Resume: %s goes on at the entrance of floor 3', (zone) => {
-    const sim = start();
+  test.each([
+    [ZONE, 0],
+    ['sodium_lightbox', 1],
+    ['hub_gallery', 2],
+    ['white_void', 3],
+    ['splintered_web', 4],
+  ])('Resume: %s goes on at the entrance of floor 3', (zone, outpost) => {
+    const sim = start(saveAt(outpost));
     deployZone(sim, zone);
     toFloor(sim, 3);
     const enemies = enemiesOf(sim).length;

@@ -24,6 +24,17 @@ export const GALLERY_ZONE_NAMES = Object.freeze({
   polarized_prism: 'POLARIZED PRISM',
 });
 
+/** The Zones of Sector IV, Sector V and the finale run in the foundry scene too. */
+export const LATE_ZONE_NAMES = Object.freeze({
+  white_void: 'WHITE VOID',
+  schematic_vellum: 'SCHEMATIC VELLUM',
+  frost_monolith: 'FROST MONOLITH',
+  splintered_web: 'SPLINTERED WEB',
+  astrolabe_abyss: 'ASTROLABE ABYSS',
+  synaptic_cortex: 'SYNAPTIC CORTEX',
+  wet_room_finale: 'THE WET ROOM',
+});
+
 /** GAME.md palette, as light colours. */
 export const PALETTE = {
   sodium: 0xffb347,
