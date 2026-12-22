@@ -1466,7 +1466,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   function loop(now: number): void {
     if (disposed) return;
-    const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+    const elapsed = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, elapsed);
     if (!levelBuilt && !rebuilding && flow.state !== 'title') {
       void transitionWithPreload(transitionLabel(sim.level.theme, sim.level.depth));
     }
@@ -1525,7 +1526,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         n++;
       }
       if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
-      sinceSave += dt;
+      // Real time, not the capped step: a slow machine saves as often as a fast one.
+      sinceSave += elapsed;
       if (sinceSave > GAME.autosave) persist();
     } else if (flow.state === 'dead' && pending.length > 0) {
       simStep(noActions());
@@ -1555,9 +1557,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- start ---------- */
   const request = testMode ? null : takeStartRequest();
-  // The title screen needs no level; the loop builds one when the player leaves the title.
-  if (testMode || request || flow.state !== 'title') await buildViews();
-  else placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
+  // The title screen needs no level; one is built when the player leaves the title, or right below.
+  if (testMode || flow.state !== 'title') await buildViews();
+  else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
     requestAnimationFrame(guardedLoop);
