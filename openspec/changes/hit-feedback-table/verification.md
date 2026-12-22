@@ -1,12 +1,12 @@
 # Verification for hit-feedback-table
 
-The table and reducer tests cover the proposed values. Normal play still uses the current feedback-effects tuning until owner review. Boss and elite loop integration are tracked separately.
+The owner approved the five-cue preview on 2026-12-22. The loop uses the shared table. Displayed flash opacity is capped at 0.25.
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Every row is reached | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — All 13 table rows match the specified freeze, shake, flash color, opacity and pulse. |
 | Loop holds no number | `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | Vitest passed 2026-12-22 at 29809a55 — the composition root delegates hit-stop and shake tuning |
-| Boss death now has an effect | Planned check in `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | Pending |
+| Boss death now has an effect | `tests/unit/game/screenFeedback.test.ts`, `tests/browser/feedback.browser.test.ts` | Collex-9gu | PASS 2026-12-22 at 1952c81a — The approved Understudy cue holds four steps with 0.85 shake and requests white at 0.3. The displayed flash stops at 0.25 and zero shake scale keeps the camera still. |
 | Crit on a trash enemy | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — A nonlethal crit on trash gives two steps, 0.22 shake, no flash and 0.35 pulse. |
 | Killing a trash enemy counts once | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — A killing hit paired with an ordinary death yields one 0.16 impulse. |
 | Unknown events | `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | Vitest passed 2026-12-22 at 7a54b7d4 — step, splat and bark contribute no visual impulse |
@@ -23,4 +23,4 @@ The table and reducer tests cover the proposed values. Normal play still uses th
 | Half shake | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — The proposed explosion row with a saved 0.5 shake scale returns 0.3 shake and three freeze steps. |
 | Flash off | `tests/unit/feedback/feedbackTable.test.ts`, `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — Zero flash removes hurt opacity and retains 0.6 pulse in both table and screen handler. |
 | Bad saved value | `tests/unit/feedback/feedbackTable.test.ts` | Collex-9gu | PASS 2026-12-22 at 3c670af0 — Old settings default to 1. Stored scales of 3 and -1 clamp to 1 and 0 without disturbing master volume. |
-| Elite hit | Planned check in `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | Pending |
+| Elite hit | `tests/unit/game/screenFeedback.test.ts` | Collex-9gu | PASS 2026-12-22 at 1952c81a — The handler reads the elite trait before actors are built. A noncritical elite hit gives two steps, 0.22 shake and pulse 0.35. |

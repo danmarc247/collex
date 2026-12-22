@@ -3,7 +3,7 @@
 ## Architecture & Components
 1. **Two-Channel Feedback Dispatcher**: Listens to simulation attack, dodge, skill, stimpack, and parry events. Triggers at least two independent channels within `<= 2` frames (animation trigger, Web Audio foley synth / sampler, instanced particle emitter spawn, camera impulse event, HUD chip event).
 2. **Hitstop & Camera Trauma Manager**:
-   - Hitstop: Freezes simulation step updates for 2-4 frames upon heavy melee impact or critical strike without affecting fixed-step determinism state time accumulation.
+   - Hitstop: A critical or elite hit pauses the real-time accumulator for two 60 Hz steps. Fixed simulation steps remain unchanged.
    - Camera Trauma: Applies critically damped spring smoothing (`0.08–0.2 s`) for directional impacts and decay. Automatically disabled when `reducedMotion` is true in user preferences.
 3. **World-Space Combat Telemetry (`WorldTextLayer`)**:
    - Renders floating damage numbers, critical callouts, ailment procs (`BURN`, `SHOCK`, `POISON`), and `STAGGER BREAK` banners in world space.

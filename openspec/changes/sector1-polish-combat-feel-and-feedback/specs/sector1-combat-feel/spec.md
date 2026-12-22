@@ -14,11 +14,11 @@ Every player attack, dodge-cancel, skill cast, stimpack use, and parry/stagger M
 - **THEN** the system MUST trigger the dash animation blend and dust particle burst within `<= 2` frames.
 
 ### Requirement: Deterministic Hitstop and Camera Trauma
-The engine MUST apply deterministic melee and critical hitstops (`2–4` render frames) without mutating simulation fixed-step time determinism, alongside critically damped camera trauma (`0.08–0.2 s` smoothing) that is fully disabled when `reducedMotion` is active.
+The engine MUST apply the approved hit-stop table in 60 Hz units (two for critical or elite hits, zero for ordinary melee hits) without mutating simulation fixed-step time determinism, alongside critically damped camera trauma (`0.08–0.2 s` smoothing) that is fully disabled when `reducedMotion` is active.
 
 #### Scenario: Critical hit triggers deterministic hitstop
-- **WHEN** a critical strike hits an enemy in simulation
-- **THEN** the renderer MUST pause simulation advancement for `3` render frames while preserving exact fixed-step state integrity.
+- **WHEN** an isolated critical strike hits an enemy during normal play with motion enabled
+- **THEN** the renderer MUST pause simulation advancement for two 60 Hz frame intervals while preserving exact fixed-step state integrity.
 
 #### Scenario: Camera trauma disabled under reduced motion
 - **WHEN** `reducedMotion` preference is enabled in player settings and camera trauma is triggered

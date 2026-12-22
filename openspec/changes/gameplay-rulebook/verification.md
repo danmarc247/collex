@@ -24,8 +24,8 @@
 | Offset size | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Shake decays | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Added shake caps | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Reduced motion [id: camera-controls-screen-shake-reduced-motion] | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — reduced motion keeps the explosion flash at 0.18 without shake or hit-stop · explosions add 0.45 shake only when motion is enabled |
-| Explosion shake | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — explosions add 0.45 shake only when motion is enabled |
+| Reduced motion [id: camera-controls-screen-shake-reduced-motion] | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-gad | PASS 2026-12-22 at 1952c81a — Reduced motion suppressed shake and limited the explosion flash to 0.15. |
+| Explosion shake | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-gad | PASS 2026-12-22 at 1952c81a — Explosion shake was 0.6 with motion enabled. |
 | Shake is presentation only | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Hero view | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Fixed ignores zoom | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -252,8 +252,8 @@
 | Hit-stop leaves results equal | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 80c6db36 — hit-stop durations match spec and hit-stop never alters simulation summary at tick 900 |
 | Hit-stop delays steps, not time inside a step | `tests/unit/game/loop.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — a player hit skips two frames without banking missed steps |
 | Soup is not stopped by trash hits | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — ten ordinary hits in sixty steps never stop play |
-| Player hit stops briefly | `tests/unit/game/screenFeedback.test.ts` and `tests/unit/game/loop.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — hurt holds exactly 25 ms and reduced motion suppresses it · a player hit skips two frames without banking missed steps |
-| Reduced motion [id: game-loop-hit-stop-is-presentation-only-reduced-motion] | `tests/unit/game/screenFeedback.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — hurt holds exactly 25 ms and reduced motion suppresses it |
+| Player hit stops briefly | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-gad | PASS 2026-12-22 at 1952c81a — Player damage held the accumulator for two 60 Hz frame intervals. |
+| Reduced motion [id: game-loop-hit-stop-is-presentation-only-reduced-motion] | `tests/unit/game/screenFeedback.test.ts`, `tests/unit/game/loop.test.ts` | Collex-gad | PASS 2026-12-22 at 1952c81a — Reduced motion suppressed the two-step hurt freeze. |
 | Test mode has no hit-stop | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — step(120) advances exactly 120 ticks without presenting |
 | Level event first | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |
 | Paint is cleared | `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-gad | Vitest passed 2026-12-22 — level change emits level event first, clears paint and non-player entities, and derives deterministic seed |

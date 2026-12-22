@@ -167,7 +167,7 @@ stateDiagram-v2
 ```
 
 ### Requirement: Hit-stop is presentation only
-Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit, never a change inside `step()`: while it lasts no frame time is added to the accumulator. It SHALL NOT change the result of any action list: the same seed and actions SHALL give equal summaries with and without hit-stop. Its durations SHALL live in one tuning table (`GAME.hitStop`) and SHALL be off when reduced motion is on.
+Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit, never a change inside `step()`: while it lasts no frame time is added to the accumulator. It SHALL NOT change the result of any action list: the same seed and actions SHALL give equal summaries with and without hit-stop. Its durations SHALL live in one tuning table (`FEEDBACK` in `src/game/contracts/feedback.ts`) and SHALL be off when reduced motion is on.
 
 #### Scenario: Hit-stop leaves results equal
 - **WHEN** the same seed and action list run once with hit-stop enabled and once with it disabled
@@ -183,7 +183,7 @@ Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit
 
 #### Scenario: Player hit stops briefly
 - **WHEN** an enemy hit lands on the player and reduced motion is off
-- **THEN** the loop adds no frame time for the next 0.025 s
+- **THEN** the loop adds no frame time for the next two 60 Hz frame intervals
 
 #### Scenario: Reduced motion <!-- scenario-id: game-loop-hit-stop-is-presentation-only-reduced-motion -->
 - **WHEN** reduced motion is on and the player is hit
@@ -195,15 +195,14 @@ Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit
 
 #### Reference: Hit-stop is presentation only
 
-| Trigger (event) | Hit-stop (s) |
+| Event | Hold in 60 Hz steps |
 |---|---|
-| `hit` on the player (any damage) | 0.025 |
-| `hit` on an enemy with `crit` true | 0.02 |
-| `hit` on an enemy that kills without a crit | 0 |
-| `hit` on an enemy without kill or crit | no |
-| `explosion`, `step`, `swing`, `shot`, `drop`, `pickup` | no |
+| Player damage, critical hit, elite hit or static detonation | 2 |
+| Explosion or elite death | 3 |
+| Understudy death or player death | 4 |
+| Ordinary noncritical hit or kill, step, swing, shot, drop or pickup | 0 |
 
-When several triggers fire in one frame the longest wins.
+When several triggers fire in one frame the longest wins. For six steps after release, requests of two steps or less are ignored. Reduced motion and test mode suppress all holds.
 
 ### Requirement: Level change inside a step
 A travel, exit or respawn command SHALL build the next level inside the step that processes it. The `level` event SHALL be the first event of that step's list. Everything except the player and the world traits SHALL be removed, paint SHALL be cleared, and enemies and breakable props SHALL be spawned.

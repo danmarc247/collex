@@ -1,11 +1,11 @@
 # Proposal: Combat Feel, Hitstop, and Telegraphs
 
 ## Problem
-Combat impact currently lacks tactical feedback: melee and ranged hits freeze simulation for zero frames (no per-weapon hitstop), camera remains static on impact (no directional micro-kick), attack actions lack robust input buffering and dodge-cancel frames, and enemy/boss windups rely on generic animations without clear animated mesh-line telegraphs or reduced-motion options.
+The shared event table covers impact timing. Directional camera kick, input buffering and accessible windup telegraphs also need coverage.
 
 ## Proposal
-1. **Per-Weapon Hitstop & Camera Kick (`combat-feel`)**:
-   - Add deterministic per-weapon hitstop freeze windows (e.g. 2–6 fixed steps) in `src/sim/systems/combat.ts` triggered on successful hits.
+1. **Event hit-stop and camera kick**
+   - Apply the shared event table in the game loop and keep fixed simulation steps unchanged.
    - Implement directional micro-camera kick controllers in `src/game/view/camera/` responding to hit impulses with spring-damper decay.
 2. **Input Buffering & Dodge-Cancel**:
    - Implement action input buffering (allowing next attack or dodge input within 8 frames before recovery ends) and explicit dodge-cancel windows during recovery frames.

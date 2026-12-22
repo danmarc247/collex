@@ -145,7 +145,7 @@ Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). I
 
 #### Scenario: Explosion shake
 - **WHEN** an explosion event arrives with reduced motion off
-- **THEN** 0.45 is added to the shake value
+- **THEN** 0.6 is added to the shake value
 
 #### Scenario: Shake is presentation only
 - **WHEN** the same action list runs with shake events being ignored by the camera
@@ -159,7 +159,7 @@ Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). I
 | 0.50 | 0.095 | about 0.30 |
 | 0.25 | 0.024 | about 0.22 |
 
-Events add shake as follows: enemy hit 0.08, enemy critical hit 0.18, hit on the player 0.28, explosion 0.45, any death 0.14.
+At full scale the event table assigns 0.08 shake to a regular hit, 0.22 to a critical or elite hit, 0.16 to a normal killing blow, 0.35 to player damage, 0.6 to an explosion, 0.5 to an elite death, 0.85 to the Understudy’s death and 0.9 to player death. The largest impulse per frame applies once.
 
 ### Requirement: Named fixed cameras
 The camera SHALL offer the named views hero, top, low and play. A fixed view SHALL ignore rotation, zoom, pitch input and aim lead until play is selected. Selecting play SHALL restore azimuth 45 degrees, pitch 50 degrees and distance 15.5 m and clear shake. Selecting a view SHALL place the camera at once without smoothing.

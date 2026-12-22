@@ -2,14 +2,14 @@
 
 ## ADDED Requirements
 
-### Requirement: Per-Weapon Hitstop Windows
-The simulation SHALL freeze combat entity updates for a weapon-specific hitstop duration (2 to 6 fixed steps) upon landing a heavy or critical melee hit, pausing simulation time for impact emphasis while maintaining deterministic replay state.
+### Requirement: Event hit-stop windows
+The game loop SHALL use the shared feedback table and hold the real-time accumulator without changing simulation state. A critical or elite hit requests two 60 Hz steps. Ordinary hits request zero. The strongest request wins, up to four steps.
 
 #### Scenario: Heavy weapon hit triggers deterministic hitstop freeze
-- **GIVEN** a deterministic simulation where the player lands a heavy hammer strike on an enemy
-- **WHEN** `step()` runs on the impact frame
-- **THEN** `snapshot().combat.hitstopRemainingSteps` equals the weapon's configured hitstop window
-- **AND** enemy motion is paused for that duration
+- **GIVEN** normal play with motion enabled and no recent freeze
+- **WHEN** a heavy weapon lands a critical strike on an enemy
+- **THEN** two frames at 60 Hz render without simulation advancement
+- **AND** the next frame resumes fixed steps without banking the pause
 
 ### Requirement: Directional Micro-Camera Kick
 The view renderer SHALL apply a spring-damper directional micro-camera kick in response to player attack impacts and damage taken, displacing the camera away from the hit vector and smoothly returning to baseline within 12 frames.

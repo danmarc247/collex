@@ -13,10 +13,10 @@ The game SHALL take hit-stop, camera shake, screen flash and colour pulse for ev
 
 #### Scenario: Boss death now has an effect
 - **WHEN** a death event of kind `understudy` reaches the loop
-- **THEN** the hit-stop is 4 steps, the shake impulse is 0.85 and the flash is white 0.3
+- **THEN** the hit-stop is 4 steps, the shake impulse is 0.85 and the white flash request is 0.3 and displayed opacity is capped at 0.25
 
 ### Requirement: Rows of the table
-The table SHALL hold the rows below. Values are the owner's choice recorded in `design.md`; the numbers here are the proposal.
+The table SHALL hold the rows below. The owner approved these values on 2026-12-22. Flash values are requests before the 0.25 screen limit.
 
 #### Scenario: Crit on a trash enemy
 - **WHEN** one hit event with crit true and killed false on a non-elite arrives
@@ -86,7 +86,7 @@ After a hit-stop ends, any request of 2 steps or less SHALL be ignored for 6 ste
 
 #### Scenario: Mob of runners
 - **WHEN** hurt rows (2 steps) arrive at steps 0, 3, 6 and 9 of a run
-- **THEN** the freeze happens at step 0 only; the hit at step 9 comes after the refractory time of steps 2 to 8 and applies, so two freezes happen in 10 steps, not four
+- **THEN** the hits at steps 0 and 9 trigger freezes and the hits at steps 3 and 6 fall inside the refractory period
 
 #### Scenario: Boss inside the window
 - **WHEN** a boss death (4 steps) arrives 2 steps after a hurt freeze ended

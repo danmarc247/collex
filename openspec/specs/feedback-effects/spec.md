@@ -7,15 +7,15 @@ Translate combat events into camera and visual feedback.
 ## Requirements
 
 ### Requirement: Camera shake per event
-The game loop SHALL add camera shake on these events, in units of the 0 to 1 shake value: player hit 0.28, enemy hit 0.08, enemy crit hit 0.18, explosion 0.45, any death 0.14; shake SHALL be capped at 1 in total.
+At full scale the event table assigns 0.08 shake to a regular hit, 0.22 to a critical or elite hit, 0.16 to a normal killing blow, 0.35 to player damage, 0.6 to an explosion, 0.5 to an elite death, 0.85 to the Understudy’s death and 0.9 to player death. The camera SHALL add the largest impulse in the frame to its current shake and cap the result at 1.
 
 #### Scenario: Crit on an enemy
 - **WHEN** a hit event with crit true on an enemy arrives
-- **THEN** shake rises by 0.18
+- **THEN** shake rises by 0.22
 
 #### Scenario: Stacking
-- **WHEN** an explosion (0.45), a death (0.14) and a player hit (0.28) arrive in one frame at shake 0.3
-- **THEN** shake becomes 1 (capped), not 1.17
+- **WHEN** an explosion, an ordinary killing blow and a player hit arrive in one frame at shake 0.3
+- **THEN** the frame adds 0.6 and shake becomes 0.9
 
 ### Requirement: Shake decay and size
 The camera SHALL offset position and look-at by sin(61.3 t) and cos(47.9 t) times shake squared times 0.38 m, and SHALL reduce shake each frame by 8 x dt x shake plus 0.4 x dt; a named fixed camera and a camera snap SHALL reset shake to 0.
@@ -29,33 +29,33 @@ The camera SHALL offset position and look-at by sin(61.3 t) and cos(47.9 t) time
 - **THEN** shake reaches 0 within about 0.4 s from 1
 
 ### Requirement: Hit-stop
-The loop SHALL freeze the simulation accumulator for a number of real seconds after these events: enemy kill 0 s (no freeze in practice), enemy crit 0.02 s, player hit 0.025 s; overlapping requests SHALL combine by maximum, and no time accumulates while the freeze counts down.
+The loop SHALL hold the real-time accumulator for two 60 Hz steps on critical hits, elite hits and player damage, three on explosions and elite deaths, and four on Understudy or player death. Ordinary hits and kills request zero. Overlapping requests SHALL take the maximum. For six steps after release, the loop SHALL ignore requests of two steps or less.
 
 #### Scenario: Crit
 - **WHEN** a crit hit lands
-- **THEN** no simulation step runs for the next 0.02 s of real time
+- **THEN** no simulation step runs for the next two 60 Hz frame intervals
 
 #### Scenario: Two requests
-- **WHEN** a crit (0.02 s) and a player hit (0.025 s) arrive in one frame
-- **THEN** the freeze is 0.025 s
+- **WHEN** a critical hit and player damage arrive together outside the cooldown
+- **THEN** the freeze lasts two steps
 
 ### Requirement: Flash and pulse
-A player hit SHALL raise the screen flash to at least 0.22 in crimson (0xd1123f) and the colour-shift pulse to 0.6; an enemy crit SHALL raise the pulse to 0.35; an explosion SHALL raise the flash to 0.18 in amber (0xffb347). Flash SHALL fall by 1.8 per second and pulse by 2.5 per second, and the shift SHALL also carry 0.25 times friction share.
+At default settings a player hit SHALL request a crimson (0xd1123f) flash of 0.25 and a pulse of 0.6. A critical hit SHALL request pulse 0.35 and an explosion SHALL request amber (0xffb347) at 0.22. Each channel takes its frame maximum. The screen SHALL cap opacity at 0.25 and space starts by at least 0.35 s. Flash fades by 1.8 per second and pulse by 2.5 per second. The shift includes 0.25 times friction share.
 
 #### Scenario: Player hit
 - **WHEN** the player is hit
-- **THEN** flash is 0.22 and fades to 0 in about 0.12 s
+- **THEN** flash is 0.25 and fades to 0 in about 0.14 s
 
 #### Scenario: Explosion
 - **WHEN** an explosion event arrives
-- **THEN** the flash colour is set to amber and flash is at least 0.18
+- **THEN** the flash colour is set to amber and flash starts at 0.22
 
 ### Requirement: Reduced motion
-With reduced motion on, the loop SHALL add no shake and no hit-stop; flash and pulse SHALL still apply. In test mode (`?test=1`) the motion helpers SHALL behave as reduced motion.
+Reduced motion and test mode SHALL suppress shake and hit-stop and limit flash to 0.15. Reduce flashing SHALL suppress both flash and pulse.
 
 #### Scenario: Setting on
 - **WHEN** reduced motion is on and an explosion arrives
-- **THEN** shake and hit-stop stay 0 and flash rises to 0.18
+- **THEN** shake and hit-stop stay 0 and flash rises to 0.15
 
 #### Scenario: Test mode
 - **WHEN** the page boots with `?test=1`
@@ -105,13 +105,13 @@ A pickup SHALL spawn a cyan text (the item name, or "+amount kind") at the picku
 - **WHEN** a friction event has delta 0.4
 - **THEN** no text spawns
 
-### Requirement: Summary table not used by the loop
-The module `src/game/feedback.ts` SHALL hold a table of per-event hit-stop (steps), shake and flash that tests check; the game loop SHALL NOT call it and uses the constants of `GAME` instead. The view-side label pool in `view/actors/labels.ts` SHALL likewise be unused by the loop.
+### Requirement: Event table drives the loop
+The game loop SHALL read the event table through `src/game/feedback.ts` and apply the strongest request per channel through the screen feedback handler. HUD labels remain independent of the actor view label pool.
 
 #### Scenario: Table value
 - **WHEN** `feedbackFor` is called with a boss death event
 - **THEN** it returns hit-stop 4, shake 0.85 and a white flash of 0.3
 
 #### Scenario: Loop
-- **WHEN** a boss dies in play
-- **THEN** the loop applies only the death shake of 0.14
+- **WHEN** the Understudy dies in play with default feedback settings
+- **THEN** the Understudy’s death requests four steps and shake 0.85, and the screen limits its white flash to 0.25

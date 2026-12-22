@@ -2,10 +2,10 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Old settings | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Menu texts | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Default | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Mid-level change | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
+| Old settings | `tests/unit/game/paintDecaySetting.test.ts` | Collex-n8q | PASS 2026-12-22 at 1952c81a — Old options defaulted to permanent and all three lifetimes round-tripped independently. |
+| Menu texts | `tests/browser/hud.browser.test.ts` | Collex-n8q | PASS 2026-12-22 at 1952c81a — The Gameplay select showed FLOOR PAINT and all three lifetime texts and dispatched their settings patches. |
+| Default | `tests/browser/hud.browser.test.ts`, `tests/unit/sim/paintDecay.test.ts`, `tests/e2e/paint-decay.spec.ts` | Collex-n8q | PASS 2026-12-22 at 1952c81a — The initial menu selected permanent and the reference simulation started with zero expiry steps. |
+| Mid-level change | `tests/unit/sim/paintDecay.test.ts`, `tests/e2e/paint-decay.spec.ts` | Collex-n8q | PASS 2026-12-22 at 1952c81a — After selecting fast, the current arena retained its burst through 3660 ticks. Entering the hub made a fresh burst expire. |
 | Ten minutes with off | `tests/unit/sim/paintDecay.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — All cells matched after 36000 fixed steps and no expiry event appeared |
 | No memory when off | `tests/unit/sim/paintDecay.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — The permanent grid had no born array and the 148-square fast grid held 21904 Uint32 timestamps |
 | Existing goldens | `tests/unit/level/level.test.ts`, `tests/unit/sim/determinism.test.ts`, `tests/unit/sim/killSplatEvent.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — Level hashes matched the existing fixture and seeded simulation replays plus the five-kill grid and random sequence matched |
