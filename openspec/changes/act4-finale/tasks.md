@@ -19,9 +19,9 @@
 ## 3. Ending, save and collapse
 
 - [x] 3.1 (the Collapse waits for the closing lines: `src/game/endingWatch.ts`; the melt: `src/game/finale/hudMelt.ts`, waits for the owner's look in 4.2) Start it 180 steps after they are closed; HUD melt to `>` in `src/game/hud/collapse.ts`
-- [ ] 3.2 `src/game/storage.ts`: no ending deletes a save; save the character at Outpost V when the Collapse starts; title offers CONTINUE and START NEW TAKE. Done: every ending unlocks free roam (`recordStoryOver`, told by the story after each load); a list of endings is dropped, nothing read it
+- [ ] 3.2 `src/game/storage.ts`: no ending deletes a save; every ending is saved the moment it is reached (`src/game/endingWatch.ts`), and RESUME stands in Outpost V (coordinator, 22 Dec: no extra title choice, a new take is a new unit); played in `tests/e2e/campaign-final-fight.spec.ts` and `tests/e2e/campaign-refusal.spec.ts`. Also done: every ending unlocks free roam (`recordStoryOver`, told by the story after each load); a list of endings is dropped, nothing read it
 - [x] 3.3 `tests/unit/game/collapseSequence.test.ts`: the checkpoints of `specs/collapse-sequence-test/spec.md` with an injected dt of 1/60 s
-- [ ] 3.4 Play both ends in a real browser with `?test=1&seed=7&forceWebGL=1`: `tests/e2e/campaign-end.spec.ts` (victory) and `tests/e2e/campaign-refusal.spec.ts` (refusal, Collapse, reload)
+- [ ] 3.4 Play both ends in a real browser with `?test=1&seed=7&forceWebGL=1`: `tests/e2e/campaign-end.spec.ts` (victory), `tests/e2e/campaign-final-fight.spec.ts` (all three phases, real boss health, player invulnerable) and `tests/e2e/campaign-refusal.spec.ts` (refusal, Collapse, reload)
 
 ## 4. Review
 

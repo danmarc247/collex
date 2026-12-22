@@ -3,11 +3,11 @@ import { page } from 'vitest/browser';
 import { createRefusalNotice } from '../../src/game/finale/refusalNotice';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { placeName } from '../../src/sim/level/place';
 import {
   createSectorClearanceState,
   getSectorClearanceHudSnapshot,
 } from '../../src/sim/systems/sectorClearance';
-import { placeName } from '../../src/sim/level/place';
 
 describe('the interface on the last stage', () => {
   let host: HTMLElement;

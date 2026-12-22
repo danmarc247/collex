@@ -268,15 +268,15 @@ The first defeat of the Pale Sovereign by a character SHALL give the full first-
 - **THEN** the drops follow normal boss loot and no first-defeat reward is given
 
 ### Requirement: Save state after the ending
-No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items and progress unchanged; the story save SHALL hold the ending. After the Collapse the title screen SHALL offer CONTINUE for that character as well as START NEW TAKE.
+No ending SHALL delete or reset a save. In the moment an ending is reached the game SHALL save the character with level, items and progress unchanged, and the story save SHALL hold the ending. The character SHALL resume in Outpost V through the RESUME button of the title, which has no extra choice for a finished campaign; a new take is a new unit.
 
 #### Scenario: Refusal keeps the character
-- **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses CONTINUE
+- **WHEN** ending `quiet` is reached, the Collapse has run and the player chooses RESUME
 - **THEN** the character stands in Outpost V with the level, items and progress it had, and free roam is unlocked
 
 #### Scenario: Reload mid-collapse
 - **WHEN** the page is reloaded 30 s into the Collapse
-- **THEN** the title offers CONTINUE, the save loads in Outpost V, and the Collapse does not start again
+- **THEN** the title offers RESUME, the save loads in Outpost V, and the Collapse does not start again
 
 #### Scenario: Test mode
 - **WHEN** the page runs with `?test=1`
