@@ -59,14 +59,15 @@ const WALL_PROPS: readonly [PropKind, number][] = [
 
 /** Lights: kind, angle, distance from the chair, colour, height, intensity, radius. */
 const LIGHTS: readonly [LevelLight['kind'], number, number, PaletteName, number, number, number][] = [
-  ['flood', 0, 0, 'sodium', 4.2, 15, 11],
+  // Inside the ring the lamps hang: a post there would stand in the fight, and one on the chair.
+  ['tube', 0, 0, 'sodium', 4.2, 15, 11],
   ['flood', 60, 15, 'coldWhite', 4, 12, 11],
   ['flood', 180, 15, 'coldWhite', 4, 12, 11],
   ['flood', 300, 15, 'coldWhite', 4, 12, 11],
   // The player comes in from the south, and the fight goes all the way round the chair.
-  ['flood', 0, 13, 'coldWhite', 4, 14, 11],
-  ['flood', 120, 10, 'coldWhite', 4, 10, 10],
-  ['flood', 240, 10, 'coldWhite', 4, 10, 10],
+  ['tube', 0, 13, 'coldWhite', 4, 14, 11],
+  ['tube', 120, 10, 'coldWhite', 4, 10, 10],
+  ['tube', 240, 10, 'coldWhite', 4, 10, 10],
   ['tube', 120, 17, 'cyan', 3, 6, 7],
   ['tube', 240, 17, 'cyan', 3, 6, 7],
   ['emergency', 0, 17, 'crimson', 2.8, 6, 7],

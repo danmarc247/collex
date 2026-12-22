@@ -143,6 +143,17 @@ describe('WorldTextLayer', () => {
     layer.dispose();
   });
 
+  test('Closing lines first: no banner for the boss or its loot on the last stage', () => {
+    const layer = new WorldTextLayer(4);
+    const shown = () => layer.group.children.filter((c) => c.visible).length;
+    layer.update(0, true);
+    layer.spawn('BANNER', 0, 1, 0, 'boss', 0, 0.5);
+    layer.spawn('LOOT', 0, 1, 0, 'loot', 0, 0.5);
+    expect(shown()).toBe(0);
+    layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5);
+    expect(shown()).toBe(1);
+  });
+
   test('reuses expired inactive slots before overwriting still-active ones', () => {
     const layer = new WorldTextLayer(2);
     layer.spawn('SHORT', 0, 1, 0, 'hit', 0.0, 0.5); // expires at 0.78

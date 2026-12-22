@@ -3,6 +3,7 @@ import { h, setHidden, setText } from '../hud/dom';
 import type { HudSlotWidget } from '../hud/slotRegistry';
 import type { HudState } from '../hud/state';
 import './refusalNotice.css';
+import { markFinaleStage } from './stageHud';
 
 export function createRefusalNotice(): HudSlotWidget<HudState> {
   const text = h('p', { role: 'status', 'data-testid': 'refusal-text' });
@@ -20,6 +21,7 @@ export function createRefusalNotice(): HudSlotWidget<HudState> {
     order: 100,
     el,
     update(s) {
+      markFinaleStage(el, s);
       const view = s.flow === 'playing' ? (s.refusalNotice ?? null) : null;
       setHidden(el, !view);
       setText(text, view?.text ?? '');

@@ -168,6 +168,9 @@ export class WorldTextLayer {
     return this.enabled;
   }
 
+  /** On the last stage the closing lines come first: no banner for the boss, no call for its loot. */
+  private quiet = false;
+
   /** Spawns a dynamically animated 3D world-space text sprite at `(x, y, z)`. */
   spawn(
     text: string,
@@ -180,6 +183,7 @@ export class WorldTextLayer {
     accentHex?: string,
   ): void {
     if (!this.enabled || this.slots.length === 0) return;
+    if (this.quiet && (style === 'boss' || style === 'loot')) return;
 
     // Pick first inactive slot, or recycle oldest ring-buffer slot.
     let slot = this.slots.find((s) => !s.active);
@@ -226,7 +230,8 @@ export class WorldTextLayer {
     this.spawn(label, x, 1.35, z, 'loot', time, seed, hex);
   }
 
-  update(time: number): void {
+  update(time: number, quiet = false): void {
+    this.quiet = quiet;
     if (!this.enabled) return;
     for (const s of this.slots) {
       if (!s.active) continue;

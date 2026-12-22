@@ -77,6 +77,13 @@ describe('the finale arena', () => {
     ensureBuiltInSectorsRegistered();
     const zone = getZoneModule('wet_room_finale');
     expect(hashLevel(zone?.buildLevel?.(7) as Level)).toBe(hashLevel(level));
-    expect(hashLevel(level)).toBe('f23b81e5');
+    expect(hashLevel(level)).toBe('bcc0d671');
   });
+});
+
+test('Seated speaker: no lamp post stands in the ring of the fight', () => {
+  const level = buildWetRoomFinale(7);
+  for (const l of level.lights.filter((lamp) => lamp.kind !== 'tube')) {
+    expect(Math.hypot(l.x - FINALE_CHAIR.x, l.z - FINALE_CHAIR.z)).toBeGreaterThan(14);
+  }
 });

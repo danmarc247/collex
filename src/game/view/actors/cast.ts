@@ -6,6 +6,7 @@
 import type { Level } from '../../../sim/level';
 import { CosmeticRng } from '../fx/shared';
 import { EXTRA_ANIM, VENDOR_ANIM } from './anim-table';
+import { finaleCastFor } from './finaleCast';
 import type { Role } from './roles';
 import { EXTRAS, VENDOR_BACK } from './tuning';
 
@@ -52,7 +53,7 @@ export function castFor(level: Level): CastMember[] {
       station: kind,
     });
   }
-  if (level.theme !== 'hub') return out;
+  if (level.theme !== 'hub') return [...out, ...finaleCastFor(level)];
   const spots = level.props.filter(
     (p) => p.kind === 'chair' || p.kind === 'office_chair' || p.kind === 'table' || p.kind === 'locker',
   );

@@ -1,23 +1,27 @@
 /* Only the radar goes. The large map lives in the same element and still opens with M. */
-.hud[data-stage="finale"] :is(.minimap-radar-wrap, .minimap-coords) {
+.hud:is([data-finale="fight"], [data-finale="over"]) :is(.minimap-radar-wrap, .minimap-coords) {
   display: none;
 }
-.hud[data-stage="finale"] :is(.ad-rail-group-hp, .ad-rail-group-en)::before {
+.hud:is([data-finale="fight"], [data-finale="over"]) :is(.ad-rail-group-hp, .ad-rail-group-en)::before {
   font-size: 12px;
   white-space: nowrap;
 }
-.hud[data-stage="finale"] .ad-rail-group-hp::before {
+.hud:is([data-finale="fight"], [data-finale="over"]) .ad-rail-group-hp::before {
   content: "RETENTION INDEX";
 }
-.hud[data-stage="finale"] .ad-rail-group-en::before {
+.hud:is([data-finale="fight"], [data-finale="over"]) .ad-rail-group-en::before {
   content: "STIM / ADRENALINE BUFFER";
 }
-.hud[data-stage="finale"] .ad-rail-group-en {
+.hud:is([data-finale="fight"], [data-finale="over"]) .ad-rail-group-en {
   flex-grow: 1.4;
 }
 /* No room for the words beside the bars; the bars matter more. */
 @media (max-width: 780px), (max-height: 440px) {
-  .hud[data-stage="finale"] :is(.ad-rail-group-hp, .ad-rail-group-en)::before {
+  .hud:is([data-finale="fight"], [data-finale="over"]) :is(.ad-rail-group-hp, .ad-rail-group-en)::before {
     content: none;
   }
+}
+/* The names of the loot come back once the closing lines have been read. */
+.hud[data-finale="over"]:has(.bark, .story-dlg:not([hidden])) .loot-labels {
+  visibility: hidden;
 }

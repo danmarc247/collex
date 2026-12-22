@@ -83,6 +83,8 @@ export interface TilesetFloorLook {
   readonly motif: FloorMotif;
   /** Accent colour of the motif (honeycomb rim, chalk border). */
   readonly motifColor: number;
+  /** Brightness of the stage paint, so attack markers stay the brightest red. */
+  readonly paintLight: number;
 }
 
 const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tint'>): TilesetFloorLook => ({
@@ -96,6 +98,7 @@ const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tin
   seam: 0.7,
   motif: 'none',
   motifColor: 0xffffff,
+  paintLight: 1,
   ...o,
 });
 
@@ -174,6 +177,7 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     metalness: 0.08,
     wet: 0.35,
     normalScale: 1.25,
+    paintLight: 0.3,
   }),
   // Corroded Noir: oil-stained painted concrete under weathered steel honeycomb grate (ref-05, ref-18).
   corroded_noir: look({
