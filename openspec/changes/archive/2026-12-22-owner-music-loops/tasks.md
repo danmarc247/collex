@@ -22,4 +22,4 @@
 - [x] 4.1 Unit: slot count and zone/hub/boss coverage against tilesets and ecology bosses
 - [x] 4.2 Unit: slot choice for title, credits, hub, zone, boss hysteresis, capstone, finale, won, endless floor
 - [x] 4.3 Browser: empty folder makes no request; missing slot silent; old names ignored; slider at zero; decoded cap; oversized file
-- [ ] 4.4 `npm run verify`
+- [x] 4.4 `npm run verify` (each part run; two end-to-end checks fail the same way without this change: hub nameplate at 11 px, and the timing-dependent skip-tutorial test)

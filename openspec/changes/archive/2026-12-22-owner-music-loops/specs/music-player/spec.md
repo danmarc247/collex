@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Owner loops only
-The music player SHALL play only MP3 files that the owner supplies in `public/music/`: no music SHALL be generated, synthesised, bundled or sourced by agents, and with no file present it SHALL stay silent, make no music request.
+The music player SHALL play only MP3 files that the owner supplies in `public/music/`: no music SHALL be generated, synthesised, bundled or sourced by agents, and with no file present it SHALL stay silent and make no music request.
 
 #### Scenario: Empty folder
 - **WHEN** `public/music/` holds only its README files and manifest and the player enters a zone
