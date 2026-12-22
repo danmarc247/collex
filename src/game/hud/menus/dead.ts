@@ -37,10 +37,11 @@ export function createDead(ui: Ui, intents: HudIntents) {
     if (k === 'best') best.push(dt, dd);
     stats.append(dt, dd);
   }
+  const cost = h('p', { 'data-testid': 'death-cost', hidden: true });
   const recap = createDeathRecap();
   // Read out together with the heading when the dialog opens.
   dialog.el.setAttribute('aria-describedby', recap.el.id);
-  dialog.body.append(h('p', { class: 'dead-line', text: STR.dead.line }), recap.el, stats);
+  dialog.body.append(h('p', { class: 'dead-line', text: STR.dead.line }), recap.el, cost, stats);
   scrollByKeys(dialog.body, STR.dead.recapLabel);
   const redeploy = ui.button(STR.dead.newTake, () => intents.flow('respawn'), {
     key: 'dead:respawn',
@@ -57,6 +58,8 @@ export function createDead(ui: Ui, intents: HudIntents) {
     dialog,
     update(s: HudState) {
       recap.update(s.deathRecap ?? null);
+      cost.hidden = !s.deathCost;
+      setText(cost, s.deathCost ? `Lost: ${s.deathCost} Scrip` : '');
       setText(vals.kills as HTMLElement, String(s.kills));
       setText(vals.depth as HTMLElement, String(s.depth));
       // The best depth counts only the endless Stacks: beside the floor of a Zone it would read as wrong.

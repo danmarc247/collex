@@ -4,6 +4,7 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
+import { deathCost } from '../../../src/sim/systems/deathPenalty';
 import { respawn } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
@@ -68,7 +69,9 @@ const FIRST_ZONES = ROUTE.map((stop) => [stop.zones[0].id, stop.depth] as const)
 describe('Game closed on the death screen', () => {
   test.each(FIRST_ZONES)('%s: costs the same as REDEPLOY', (zoneId, depth) => {
     const pressed = deadOnFloor2(depth, zoneId);
+    expect(deathCost(pressed.world)).toBe(100);
     respawn(pressed);
+    expect(deathCost(pressed.world)).toBe(0);
     step(pressed, noActions());
 
     const closed = start(saved(deadOnFloor2(depth, zoneId)));

@@ -136,3 +136,12 @@ test('without a recap the death screen is as before', async () => {
   await die(null);
   expect(one('death-recap')?.getClientRects()).toHaveLength(0);
 });
+
+test('only a paid death shows the booked loss', async () => {
+  store.setState({ deathCost: 120 });
+  await die(slam);
+  expect(one('death-cost')?.textContent).toBe('Lost: 120 Scrip');
+  store.setState({ deathCost: 0 });
+  await die(null);
+  expect(one('death-cost')?.hidden).toBe(true);
+});

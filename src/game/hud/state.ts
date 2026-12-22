@@ -187,6 +187,7 @@ export interface HudState {
   decay: number;
   settings: Settings;
   /** What killed the player, while the death screen is open. */
+  deathCost?: number;
   deathRecap?: DeathRecapState | null;
   /** Live player status ailments (burn, poison, shock buildup/stacks/timers/immunity). */
   ailments?: AilmentsSnapshot | null;

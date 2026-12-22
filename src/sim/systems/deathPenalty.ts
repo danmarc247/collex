@@ -44,11 +44,13 @@ export function computeDeathPenalty(
 }
 
 /** Worlds whose current death is booked. */
-const booked = new WeakSet<object>();
+const booked = new WeakMap<object, number>();
+export function deathCost(world: object): number {
+  return booked.get(world) ?? 0;
+}
 
 function bookDeath(sim: SimInternal): void {
   if (booked.has(sim.world)) return;
-  booked.add(sim.world);
   const s1 = liveSector1States.get(sim.world);
   if (s1?.activeZoneId) {
     setSector1Progress(sim, s1, resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId));
@@ -69,6 +71,7 @@ function bookDeath(sim: SimInternal): void {
   const r = run(sim.world);
   const inv = inventory(sim.world);
   const penalty = computeDeathPenalty(r.level, inv.currencies.scrip, r.xp);
+  booked.set(sim.world, penalty.scripLost);
   inv.currencies.scrip = Math.max(0, inv.currencies.scrip - penalty.scripLost);
   r.xp = Math.max(0, r.xp - penalty.xpLost);
   r.deaths++;

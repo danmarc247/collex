@@ -1,3 +1,4 @@
+import { deathCost } from '../../sim/systems/deathPenalty';
 /** Copies what the HUD shows into its store, once per rendered frame. */
 
 import type { SimEvent } from '../../sim/events';
@@ -41,7 +42,7 @@ export function createHudFrame(deps: {
     viewport.h = canvas.clientHeight || window.innerHeight;
     const patch = hudSync.build(sim, events, rig, hero, viewport, dt);
     if (run?.flow === 'dead' && flow.state !== 'dead') {
-      store.setState({ deathRecap: buildDeathRecap(sim) });
+      store.setState({ deathRecap: buildDeathRecap(sim), deathCost: deathCost(sim.world) });
       flow.send({ type: 'DIED' });
     }
     if (hubAccess.leftOpenPanel(run)) patch.openStation = null;
