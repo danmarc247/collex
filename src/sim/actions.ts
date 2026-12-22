@@ -37,6 +37,9 @@ export type Command =
   | { type: 'finale'; say: 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtesy' | 'audit' }
   /** Vendor stock index at the given station. */
   | { type: 'buy'; station: StationKind; index: number }
+  | { type: 'buyback'; itemId: number }
+  | { type: 'mark_junk'; through: Tier }
+  | { type: 'clear_junk' }
   | { type: 'sell'; itemId: number }
   /** Vending machine pull. */
   | { type: 'gamble' }

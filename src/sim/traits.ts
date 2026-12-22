@@ -62,6 +62,7 @@ export interface StockEntry {
 }
 /** Vendor stock in the hub. Refreshed on arrival and on death. */
 export const VendorStock = trait(() => ({
+  buyback: [] as StockEntry[],
   merchant: [] as StockEntry[],
   gaffer: [] as StockEntry[],
   supervisor: [] as StockEntry[],
