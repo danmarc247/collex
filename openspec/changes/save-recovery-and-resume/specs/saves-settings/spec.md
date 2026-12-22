@@ -16,7 +16,7 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 - **THEN** the level is 7, XP is 55, XP needed is that of level 7 and maximum health is 172
 
 #### Scenario: Invalid level or XP
-- **WHEN** a save holds level 0, level 100, a fractional level or XP at or above the XP needed
+- **WHEN** a save holds level 0, a fractional level or XP at or above the XP needed
 - **THEN** it is rejected and recovery starts
 
 #### Reference: What a run save holds
@@ -25,4 +25,4 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 |---|---|
 | inventory | bag of at most 40 items, six equipped slots, stims at most 5, Scrip, Tape and Redactions, next item id |
 | run counters | kills, deaths, sectorsCleared, bestDepth, compliance (0 to 100), friction (0 to 100), fellFor |
-| character | level (1 to 99) and XP towards the next level (below the XP needed for that level, except at level 99) |
+| character | level (1 to 30; a higher one from an old save becomes 30 with 0 XP) and XP towards the next level (below the XP needed for that level, except at level 30) |
