@@ -7,7 +7,7 @@ Planned test targets (created when implementation begins):
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Gamepad Focus Traversal | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
-| Rebinding Action | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
+| Rebinding Action | `tests/browser/controls.browser.test.ts`, `tests/browser/saveSettings.browser.test.ts` | Collex-lmux | PASS 2026-12-22 at 254ad494 — Chromium captured keyboard and controller changes and reloaded custom tables from local storage and IndexedDB |
 | Contrast and Font Verification | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
 | Colorblind Icon Rendering | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
 | ARIA Announcement | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |

@@ -18,5 +18,5 @@
 ## 4. Accessibility check
 
 - [x] 4.1 Add `@axe-core/playwright@4.14.1` as a devDependency (already installed)
-- [ ] 4.2 Failing then passing `tests/e2e/a11y.spec.ts`: 7 screens, 2 sizes, fail on serious or critical, report the rest; fix the findings it reports
+- [x] 4.2 Failing then passing `tests/e2e/a11y.spec.ts`: 7 screens, 2 sizes, fail on serious or critical, report the rest; fix the findings it reports
 - [ ] 4.3 Owner signs off the Controls tab

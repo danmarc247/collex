@@ -27,6 +27,6 @@
 | Pad layout unknown | `tests/browser/controls.browser.test.ts` | Collex-u1f | Vitest Chromium passed 2026-12-22 at 0b6f53a8 — Unknown gamepad layout disables controller slots |
 | Accessible name | `tests/browser/controls.browser.test.ts` | Collex-u1f | Vitest Chromium passed 2026-12-22 at 0b6f53a8 — Dodge input announces slot, binding and change action |
 | Announcement | `tests/browser/controls.browser.test.ts` | Collex-u1f | Vitest Chromium passed 2026-12-22 at 0b6f53a8 — Live status announces Stim is now V |
-| Clean screens | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| A violation fails the run | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Report | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
+| Clean screens | `tests/e2e/a11y.spec.ts` | Collex-u1f | PASS 2026-12-22 at 254ad494 — Playwright axe checked all seven screens at both sizes with zero serious or critical findings |
+| A violation fails the run | `tests/e2e/a11y.spec.ts` | Collex-u1f | PASS 2026-12-22 at 254ad494 — Injecting an unnamed settings button produced a button-name error identifying its selector |
+| Report | `tests/e2e/a11y.spec.ts` | Collex-u1f | PASS 2026-12-22 at 254ad494 — Playwright attached JSON per screen and size including minor focus-order-semantics findings for the bag |
