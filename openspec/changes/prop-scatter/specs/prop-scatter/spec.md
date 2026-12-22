@@ -136,7 +136,7 @@ A sector SHALL hold at most `min(1200, floor(0.12 x floor cells))` props, and at
 
 #### Scenario: Frame cost
 - **WHEN** the fixed camera of the level view test renders a sector at the low tier
-- **THEN** draw calls stay at 110 or fewer (the existing limit), props add at most one draw call per prop kind in use, no more than 8 kinds are in use per tileset, and the prop triangles in view stay at 120000 or fewer
+- **THEN** draw calls stay at 110 or fewer (the existing limit), props add at most one draw call per prop kind in use per pass (colour and shadow separately, both included in the 110 total), no more than 8 kinds are in use per tileset, and the prop triangles in view stay at 120000 or fewer
 
 ### Requirement: Free yaw for litter
 A non-solid prop (rubble, cable_spool, chair, office_chair) SHALL carry an optional `yaw` in radians, one of 16 steps (multiples of pi / 8) drawn from the stream, and the props view SHALL use it instead of the quarter turn `rot` when it is present. Solid props SHALL carry no `yaw`. The change SHALL add no draw call and no material.
