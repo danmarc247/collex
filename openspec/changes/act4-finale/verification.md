@@ -14,7 +14,7 @@
 | Overlay in hold | `tests/browser/hud.browser.test.ts`, `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Chromium saw the overlay with no prompt at step 3000. The HUD and conversation hide while subtitles remain |
 | Prompt click in test mode | `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — Playwright clicked the prompt at 60 seconds and observed no navigation and a null game error after another frame |
 | Input captured | `tests/e2e/collapse.spec.ts`, `tests/unit/game/loop.test.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — A click, Escape, inventory and scripted attack and movement left the player stationary, playing and outside attack with no menu |
-| No finale elsewhere | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| No finale elsewhere | `tests/unit/sim/flow.test.ts` | Collex-7tlk | PASS 2026-12-22 at 04d9e5d4 — Depth 10 descended to 11. Sector IV returned to its hub after frost_monolith in tests/unit/sim/sectorTransitions.test.ts. Compiled Ink rejected chapter 16 in both locations with chapter 15 told and knowledge 100 in tests/unit/story/chapterUnlocks.test.ts. |
 | Due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Not due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Ring positions | `tests/unit/sim/wetRoomFinale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Ring positions |
@@ -30,7 +30,7 @@
 | Faster recovery | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Faster recovery: a stand-in recovers in half the steps |
 | Lie flat | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Lie flat, then the Sovereign rises |
 | Ensemble ends | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
-| The arbitrator does not fight | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| The arbitrator does not fight | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7tlk | PASS 2026-12-22 at 04d9e5d4 — During 120 steps attacking toward the unbreakable chair, the Sovereign was the only enemy and only it and the player had health. |
 | Boss defeated | `tests/unit/sim/finaleRuntime.test.ts` and `tests/unit/story/compile.test.ts` and `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — Boss defeated · chapter 17 is reached from the finale and marks itself seen · the defeat replaces what was still waiting to be said, and tells the renewal |
 | A swing already under way | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — attacks throughout the first 60 core steps leave the countdown running |
 | Burned down to nothing | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — burning to 0 health opens the core too |
