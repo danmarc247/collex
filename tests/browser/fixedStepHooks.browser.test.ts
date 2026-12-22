@@ -1,0 +1,85 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { createSimSteps } from '../../src/game/game/simSteps';
+import { createTestHooks } from '../../src/game/game/testHooks';
+import { type Command, noActions } from '../../src/sim/actions';
+import { createSim, destroySim } from '../../src/sim/create';
+
+const sims: ReturnType<typeof createSim>[] = [];
+afterEach(() => {
+  for (const sim of sims.splice(0)) destroySim(sim);
+});
+function session() {
+  const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
+  sims.push(sim);
+  const queue: Command[] = [];
+  const present = vi.fn(),
+    setNamed = vi.fn();
+  const hubAccess = { openNearStation: () => false, levelChanged: vi.fn() };
+  const steps = createSimSteps({
+    sim,
+    queue,
+    hubAccess,
+    persist: vi.fn(),
+    terminal: { tryActivate: () => false },
+    levels: { travelling: false, travel: vi.fn() },
+  });
+  const hooks = createTestHooks({
+    sim,
+    steps,
+    present,
+    rig: { setNamed },
+    levels: { rebuilding: false },
+    playerInput: { takeSkills: vi.fn() },
+    hubAccess,
+    autoplay: { enabled: false },
+    flow: { state: 'playing' },
+    renderer: { info: { render: { drawCalls: 0, triangles: 0 } } },
+    backend: 'webgl',
+  } as unknown as Parameters<typeof createTestHooks>[0]);
+  return { hooks, steps, queue, present, setNamed };
+}
+test('step(120) advances exactly 120 ticks without presenting', () => {
+  const { hooks, present } = session();
+  const before = hooks.snapshot().tick;
+  hooks.step(120);
+  expect(hooks.snapshot().tick - before).toBe(120);
+  expect(present).not.toHaveBeenCalled();
+});
+test('a frame advances one tick and presents exactly once', async () => {
+  const { hooks, present } = session();
+  const before = hooks.snapshot().tick;
+  await hooks.frame();
+  expect(hooks.snapshot().tick - before).toBe(1);
+  expect(present).toHaveBeenCalledExactlyOnceWith(1, 1 / 60);
+});
+test('two seconds of idle browser time advance no simulation tick', async () => {
+  const { hooks, present } = session();
+  const before = hooks.snapshot();
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  expect(hooks.snapshot()).toEqual(before);
+  expect(present).not.toHaveBeenCalled();
+});
+test('fresh simulations produce identical snapshots across different frame times', async () => {
+  const run = async () => {
+    const { hooks } = session();
+    hooks.setActions({ moveX: 1 });
+    hooks.step(45);
+    await hooks.frame();
+    return hooks.snapshot();
+  };
+  expect(await run()).toEqual(await run());
+});
+test('unknown camera rejects before any view mutation or frame', async () => {
+  const { hooks, setNamed, present } = session();
+  await expect(hooks.setCamera('not-a-view')).rejects.toThrow('unknown camera: not-a-view');
+  expect(setNamed).not.toHaveBeenCalled();
+  expect(present).not.toHaveBeenCalled();
+});
+test('the three queued commands are consumed once', () => {
+  const { steps, queue } = session();
+  queue.push({ type: 'pickup_item' }, { type: 'pickup_item' }, { type: 'pickup_item' });
+  const a = noActions();
+  steps.run(a);
+  expect(queue).toEqual([]);
+  expect(a.commands).toEqual([]);
+});

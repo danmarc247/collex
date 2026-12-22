@@ -1,7 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
+import { createItemCards } from '../../src/game/hud/character/itemCards';
+import { createTicker } from '../../src/game/hud/character/ticker';
+import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
@@ -251,4 +255,127 @@ describe('Unified Character & Gear screen', () => {
       hud.toggleInventory(false);
     }
   });
+});
+
+test('Combo steps keep their nodes when values change and trailing steps disappear', () => {
+  const ticker = createTicker(host);
+  try {
+    const view = createWaterfall(ticker);
+    host.append(view.el);
+    const hit = waterfall({ damage: 20 }, 20, 11, 'halberd', true);
+    view.update(hit, null, [10, 20, 30]);
+    const steps = () => [...view.el.querySelectorAll('.cs-combo-step')];
+    const before = steps();
+    expect(before).toHaveLength(3);
+    view.update(hit, null, [20, 40]);
+    expect(steps()).toHaveLength(2);
+    expect(steps()[0]).toBe(before[0]);
+    expect(steps()[1]).toBe(before[1]);
+    expect(before[0]?.querySelector('.cs-combo-val')?.textContent).toContain('20');
+    expect(before[0]?.querySelector<HTMLElement>('.cs-combo-bar')?.style.width).toBe('50%');
+    view.update(hit, null, []);
+    expect(steps()).toHaveLength(0);
+  } finally {
+    ticker.dispose();
+  }
+});
+
+test('Item cards retain nodes and keyboard focus while roll values and calibration change', () => {
+  const equipped = noGear();
+  const weapon = makeItem(1);
+  equipped.weapon = weapon;
+  const focused: (ItemSlot | null)[] = [];
+  const cards = createItemCards((slot) => focused.push(slot));
+  host.append(cards.el);
+  cards.update(equipped);
+  const before = [...cards.el.querySelectorAll('.cs-card')];
+  expect(before).toHaveLength(6);
+  const button = q<HTMLButtonElement>('[data-testid="cs-card-weapon"]');
+  button.focus();
+  for (const affix of weapon.affixes) affix.value = 8;
+  cards.update(equipped);
+  expect(button.querySelector('.cs-affix-val')?.textContent).toBe('+8');
+  expect(button.getAttribute('aria-label')).toContain('+8');
+  weapon.calibration = 2;
+  cards.update(equipped);
+  expect(button.querySelector('.cs-card-meta')?.textContent).toContain('CAL +2');
+  equipped.weapon = null;
+  cards.update(equipped);
+  expect(button.classList.contains('empty')).toBe(true);
+  expect(button.style.getPropertyValue('--tier')).toBe('');
+  expect(button.querySelector('.cs-affix-val')).toBeNull();
+  expect(document.activeElement).toBe(button);
+  expect(focused).toEqual(['weapon']);
+  for (const [i, card] of before.entries()) expect(cards.el.children[i]).toBe(card);
+});
+
+test('Open character sheet pauses on hidden, resumes on visible and settles on close', async () => {
+  setup({ equipped: { ...noGear(), weapon: makeItem(1, { affixes: [] }) } }, false);
+  hud.toggleInventory(true);
+  q('[data-testid=detailed-stats-toggle]').click();
+  const panel = q('[data-testid=inventory-panel]');
+  const current = () => Number(q('.cs-wf-base .cs-wf-bar').getAttribute('width'));
+  const visibility = vi.spyOn(document, 'visibilityState', 'get');
+  try {
+    store.setState({
+      equipped: { ...noGear(), weapon: makeItem(2, { stats: { damage: 60 }, affixes: [] }) },
+    });
+    await new Promise(requestAnimationFrame);
+    expect(panel.dataset.csAnim).toBe('1');
+    const before = current();
+    expect(before).toBeGreaterThan(0);
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(panel.dataset.csAnim).toBe('0');
+    await new Promise(requestAnimationFrame);
+    expect(current()).toBe(before);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(panel.dataset.csAnim).toBe('1');
+    hud.toggleInventory(false);
+    expect(panel.dataset.csAnim).toBe('0');
+    expect(current()).toBeCloseTo(before * 3, 3);
+    expect(q('.cs-wf-base .cs-wf-val').textContent).toBe('60.0');
+    await new Promise(requestAnimationFrame);
+    expect(panel.dataset.csAnim).toBe('0');
+  } finally {
+    visibility.mockRestore();
+  }
+});
+
+test('60 unchanged sheet updates leave charts untouched and preview skips XP', () => {
+  const worn = makeItem(1, { stats: { damage: 24 }, affixes: [] });
+  const found = makeItem(2, { stats: { damage: 30, critPct: 10 }, affixes: [] });
+  setup({ equipped: { ...noGear(), weapon: worn }, items: [found] });
+  hud.toggleInventory(true);
+  const observe = (selector: string) => {
+    const observer = new MutationObserver(() => {});
+    observer.observe(q(selector), { subtree: true, attributes: true, childList: true, characterData: true });
+    return observer;
+  };
+  const charts = observe('.inv-viz');
+  const waterfall = observe('.cs-waterfall');
+  const xp = observe('.ucs-progression');
+  const character = store.getState().character;
+  if (!character) throw new Error('Expected character progress');
+  const entries = vi.spyOn(Object, 'entries');
+  try {
+    for (let i = 0; i < 60; i++) store.setState({ character: { ...character } });
+    const calls = entries.mock.calls.length;
+    entries.mockRestore();
+    expect(calls).toBe(0);
+    expect(charts.takeRecords()).toHaveLength(0);
+    expect(waterfall.takeRecords()).toHaveLength(0);
+    expect(xp.takeRecords()).toHaveLength(0);
+    q('[data-item-id="2"]').dispatchEvent(new MouseEvent('mouseenter'));
+    expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('1');
+    expect(q('.inv-viz .cs-cmp-row').textContent).toContain('+6');
+    expect(charts.takeRecords().length).toBeGreaterThan(0);
+    expect(xp.takeRecords()).toHaveLength(0);
+  } finally {
+    entries.mockRestore();
+    charts.disconnect();
+    waterfall.disconnect();
+    xp.disconnect();
+  }
 });

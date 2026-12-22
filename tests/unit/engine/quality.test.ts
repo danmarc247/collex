@@ -70,3 +70,13 @@ describe('base pixel ratio', () => {
     expect(basePixelRatio(QUALITY.ultra, 2, 1024, 768)).toBeCloseTo(1.75);
   });
 });
+
+test('Tiers are ordered', () => {
+  const tiers = [QUALITY.minimal, QUALITY.low, QUALITY.mid, QUALITY.high, QUALITY.ultra];
+  for (const [index, tier] of tiers.entries()) {
+    const previous = tiers[index - 1];
+    if (!previous) continue;
+    expect(tier.resolutionScale).toBeGreaterThanOrEqual(previous.resolutionScale);
+    expect(tier.shadowMapSize).toBeGreaterThanOrEqual(previous.shadowMapSize);
+  }
+});

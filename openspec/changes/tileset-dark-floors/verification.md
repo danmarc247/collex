@@ -11,4 +11,4 @@
 
 ## Additional checks outside the current scenarios
 
-- Owner sign-off on chiaroscuro darkness vs GAME.md exposure guard — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-5df — Pending owner sign-off
+- Owner sign-off on chiaroscuro darkness vs GAME.md exposure guard — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-5df — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.

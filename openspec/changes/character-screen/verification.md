@@ -6,7 +6,7 @@
 | Switch to CHARACTER | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
 | Keyboard | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
 | Chassis bonuses | `tests/browser/characterScreen.browser.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 781e7313 — Chassis bonuses: expected hit adds the chassis to weapon and affixes · profile changes refresh combat stats through each chassis stage |
-| Read-only store block | Planned check in `tests/unit/hud/characterMath.test.ts` | Collex-gil | Pending |
+| Read-only store block | `tests/unit/hud/combatHudFeed.test.ts` | Collex-gil | Vitest passed 2026-12-22 at 7a54b7d4 — character feed carries level, XP, weapon and chassis from the live simulation |
 | Worked example | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Level 1 | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |
 | Mitigation axis | `tests/unit/hud/characterMath.test.ts` | Collex-gil | Vitest passed 2026-12-22 |

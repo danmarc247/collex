@@ -2,6 +2,7 @@ import * as idb from 'idb-keyval';
 import { del, get, set } from 'idb-keyval';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/game/hud/state';
+import { DEFAULT_LOOT_FILTER, presetFilter } from '../../src/game/lootFilter';
 import {
   loadRawSave,
   loadSettings,
@@ -147,5 +148,32 @@ describe('story state and run save', () => {
   test('blocked storage on read: no raw save, so the game starts a fresh run', async () => {
     vi.mocked(idb.get).mockRejectedValueOnce(new Error('private mode'));
     expect(await loadRawSave()).toBeUndefined();
+  });
+});
+
+describe('loot filter persistence', () => {
+  const legacy = { master: 0.31, effects: 0.41, ambience: 0.51, music: 0.61, quality: 'low' as const };
+  test('legacy settings keep volumes and quality while defaulting the filter', async () => {
+    await set(SETTINGS_KEY, legacy);
+    expect(await loadSettings()).toMatchObject({ ...legacy, lootFilter: DEFAULT_LOOT_FILTER });
+  });
+  test('an invalid tier resets only the filter in either storage backend', async () => {
+    const lootFilter = presetFilter('strict');
+    const raw = {
+      ...legacy,
+      lootFilter: { ...lootFilter, rules: [{ ...lootFilter.rules[0], conditions: { tierMin: 9 } }] },
+    };
+    await set(SETTINGS_KEY, raw);
+    expect(await loadSettings()).toMatchObject({ ...legacy, lootFilter: DEFAULT_LOOT_FILTER });
+    localStorage.setItem('collex.uiOptions.v1', JSON.stringify(raw));
+    expect(await loadSettings()).toMatchObject({ ...legacy, lootFilter: DEFAULT_LOOT_FILTER });
+  });
+  test('a three-rule filter retains its order after reload from local storage or IndexedDB', async () => {
+    const lootFilter = presetFilter('strict');
+    expect(lootFilter.rules).toHaveLength(3);
+    await storeSettings({ ...DEFAULT_SETTINGS, lootFilter });
+    expect((await loadSettings()).lootFilter).toEqual(lootFilter);
+    localStorage.removeItem('collex.uiOptions.v1');
+    expect((await loadSettings()).lootFilter).toEqual(lootFilter);
   });
 });

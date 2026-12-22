@@ -363,6 +363,9 @@ function playthrough(seed: number): {
   finish(d);
   note(d.greet('gate', step({ depth: 4, sectorsCleared: 3, bestDepth: 9, deaths: 3, friction: 25 })));
   finish(d);
+  expect(d.due(step({ scene: 'stacks', sectorsCleared: 4, bestDepth: 10, deaths: 3, friction: 25 }))).toEqual(
+    [],
+  );
   note(
     d.due(
       step({ scene: 'stacks', zone: FINAL_MAP, sectorsCleared: 4, bestDepth: 10, deaths: 3, friction: 25 }),

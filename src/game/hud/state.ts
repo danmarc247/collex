@@ -15,6 +15,7 @@ import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
 import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
+import { DEFAULT_LOOT_FILTER, type LootFilter } from '../lootFilter';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
 import type { MinimapFeed } from './minimap/data';
@@ -45,6 +46,7 @@ export interface PrologueBannerState {
 export type FlowName = 'title' | 'playing' | 'paused' | 'dead';
 
 export interface Settings {
+  lootFilter: LootFilter;
   master: number;
   effects: number;
   ambience: number;
@@ -251,6 +253,7 @@ export interface HudIntents {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  lootFilter: DEFAULT_LOOT_FILTER,
   master: 0.8,
   effects: 0.9,
   ambience: 0.8,

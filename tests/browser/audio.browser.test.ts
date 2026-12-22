@@ -1,5 +1,5 @@
 import { getContext } from 'tone';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { AudioMix, ListenerState } from '../../src/engine/audio/api';
 import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine';
@@ -8,6 +8,8 @@ import { AUDIO_TUNING } from '../../src/engine/audio/layers';
 import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
 import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
 import { levels, toDb } from '../../src/engine/audio/synth';
+import { createFlow } from '../../src/game/flow';
+import { watchPage } from '../../src/game/game/pageEvents';
 import type { SimEvent } from '../../src/sim/events';
 import type { LevelLight, Zone } from '../../src/sim/level/schema';
 import { ZONES } from '../../src/sim/level/schema';
@@ -88,6 +90,57 @@ describe('audio engine in the browser', () => {
     button.remove();
   });
 
+  test('hiding the page pauses play and suspends the shared audio context until visible', async () => {
+    const audio = (await createAudioEngine()) as AudioEngineCore;
+    const flow = createFlow(true);
+    const persist = vi.fn();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    const off = watchPage({ audio, flow, persist, testMode: false, collapse: { phase: 'idle' } });
+    const show = (state: DocumentVisibilityState) => {
+      visibility.mockReturnValue(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    try {
+      await audio.unlock();
+      expect(audio.context.state).toBe('running');
+      show('hidden');
+      await expect.poll(() => audio.context.state).toBe('suspended');
+      expect(flow.state).toBe('paused');
+      expect(persist).toHaveBeenCalledTimes(1);
+      show('visible');
+      await expect.poll(() => audio.context.state).toBe('running');
+      expect(flow.state).toBe('paused');
+      expect(audio.errors).toBe(0);
+    } finally {
+      off();
+      visibility.mockRestore();
+      audio.setPaused(false);
+      audio.dispose();
+    }
+  });
+
+  test('a visible menu ducks dry and wet ambience to 60 percent and restores it on close', async () => {
+    const audio = (await createAudioEngine()) as AudioEngineCore;
+    await audio.unlock();
+    audio.setScene('hub', 0, lights);
+    audio.setVolumes({ master: 1, effects: 1, ambience: 0.75 });
+    const targets = vi.spyOn(AudioParam.prototype, 'setTargetAtTime');
+    try {
+      for (const menu of [true, false]) {
+        targets.mockClear();
+        audio.update(listener(menu ? 1 : 2), mixOf('street', { menu }), 1 / 60);
+        const expected = AUDIO_TUNING.ambienceLevel * 0.75 * (menu ? 0.6 : 1);
+        const matching = targets.mock.calls.filter(
+          ([gain, , tau]) => Math.abs(gain - expected) < 1e-6 && tau === 0.3,
+        );
+        expect(matching).toHaveLength(3);
+        expect(audio.context.state).toBe('running');
+      }
+    } finally {
+      targets.mockRestore();
+      audio.dispose();
+    }
+  });
   test('Shared context: zzfx, Tone.js and the engine report the same context', async () => {
     const engine = (await createAudioEngine()) as AudioEngineCore;
     await engine.unlock();

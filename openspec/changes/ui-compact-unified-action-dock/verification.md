@@ -11,4 +11,4 @@
 
 ## Owner Visual Sign-Off (Manual Gate)
 
-Per `AGENTS.md` Rule 13, the dock's look remains pending owner review.
+The owner approved the current dock visuals on 2026-12-22 (Collex-qy1a).

@@ -31,10 +31,17 @@ function useExit(sim: SimInternal): void {
 
 /** Plays a zone from the gate to the way out; returns the floors seen and whether the boss came. */
 function playZone(sim: SimInternal, zoneId: Sector1ZoneId) {
+  const expectedFloor = must(buildSector1GateState(sim).zones.find((zone) => zone.id === zoneId)).nextFloor;
   send(sim, { type: 'deploy_sector1_zone', zoneId });
   const floors: number[] = [];
   let boss = false;
   const descent = must(getSector1FloorDescent(sim));
+  expect(descent).toMatchObject({
+    zoneId,
+    tilesetId: zoneId,
+    currentFloor: expectedFloor,
+    totalFloors: { corroded_noir: 3, subdeck_media: 4, cyanotype_vault: 5 }[zoneId],
+  });
   const roster = must(TILESET_ECOLOGIES[zoneId]);
   const ids = new Set(
     [...roster.swarm, ...roster.core, ...roster.heavy, ...roster.elite, roster.boss].map((s) => s.id),

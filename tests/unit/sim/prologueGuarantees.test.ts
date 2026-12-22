@@ -7,7 +7,8 @@ import { step } from '../../../src/sim/step';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { advancePrologueEvent, deployPrologueZone0, getPrologueState } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Drop, Enemy, Health, Inventory, Position, Run } from '../../../src/sim/traits';
+import { advancePrologue, isZone1UnlockedByPrologue } from '../../../src/sim/systems/prologueOnboarding';
+import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/traits';
 
 const VEST = 'Recovered Conduit Vest';
 const sims: Sim[] = [];
@@ -128,6 +129,12 @@ describe('vest pickup and equip', () => {
 });
 
 describe('prologue exit', () => {
+  it('a new character can dodge without boots', () => {
+    const sim = prologue();
+    expect(inv(sim).equipped.boots).toBeNull();
+    step(sim, { ...noActions(), moveX: 1, dodge: true });
+    expect(sim.player?.get(Player)?.state).toBe('dodge');
+  });
   it('stays shut until the vest is equipped, then completes the prologue', () => {
     const sim = prologue();
     kill(sim, 3);
@@ -146,7 +153,10 @@ describe('prologue exit', () => {
     step(sim, noActions());
     step(sim, { ...noActions(), interact: true });
     expect(run(sim).scene).toBe('hub');
-    expect(getPrologueState(sim).prologueCompleted).toBe(true);
+    const arrived = getPrologueState(sim);
+    expect(arrived.prologueCompleted).toBe(true);
+    expect(isZone1UnlockedByPrologue(arrived)).toBe(false);
+    expect(isZone1UnlockedByPrologue(advancePrologue(arrived, { type: 'complete_hub_briefing' }))).toBe(true);
   });
 });
 

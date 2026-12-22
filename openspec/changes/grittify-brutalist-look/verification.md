@@ -11,4 +11,4 @@
 
 ## Additional checks outside the current scenarios
 
-- Owner visual sign-off on grittified 3D & HUD captures (`AGENTS.md` Rule 13) — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-2hx — Pending owner sign-off
+- Owner visual sign-off on grittified 3D & HUD captures (`AGENTS.md` Rule 13) — Manual WebGPU & ?forceWebGL=1 fixed-camera gallery review — Collex-2hx — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.

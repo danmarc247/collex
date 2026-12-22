@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Defaults | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Pad table is data | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
-| Live change | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
+| Live change | `tests/unit/rulebook/camera-controls.test.ts` | Collex-u1f | Vitest passed 2026-12-22 at ed87d726 — live remap moves attack from J to K without recreating input |
 | Bind a key | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Cancel | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |
 | Timeout | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-u1f | Pending |

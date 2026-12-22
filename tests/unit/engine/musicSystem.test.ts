@@ -6,6 +6,7 @@ import {
   type MusicLayerRole,
   type MusicLoopDef,
   type MusicManifest,
+  MusicManifestSchema,
   type MusicSector,
   parseMusicManifest,
 } from '../../../src/engine/audio/musicManifest';
@@ -654,4 +655,44 @@ describe('60-loop multi-sector stress test, voice caps, variation rotation & LRU
     expect(extractPlan.evictLoopIds).toContain('core_shared');
     expect(extractPlan.decodedRamBytes).toBeLessThanOrEqual(32 * BYTES_PER_MB);
   });
+});
+
+test.each(['bpm', 'bars', 'file', 'layerRole', 'tensionRange'] as const)(
+  'bad loop %s reports the precise field and falls back to silence',
+  (key) => {
+    const loop = makeLoop({ id: 'invalid' });
+    const raw = {
+      version: 1,
+      defaultBpm: 120,
+      loops: [makeLoop({ id: 'valid' }), { ...loop, [key]: key === 'tensionRange' ? [0.8, 0.2] : undefined }],
+    };
+    const result = MusicManifestSchema.safeParse(raw);
+    if (result.success) throw new Error('accepted broken loop');
+    expect(result.error.issues.map((i) => i.path)).toContainEqual(['loops', 1, key]);
+    expect(result.error.issues[0]?.message.length).toBeGreaterThan(0);
+    const planner = createDynamicMusicPlanner(parseMusicManifest(JSON.stringify(raw)));
+    expect(
+      planner.plan({ sector: 1, context: 'zone', tension: 0.5, ducked: false, barIndex: 0, seed: 1 }),
+    ).toEqual({ isNoop: true, activeLoops: [], evictLoopIds: [], decodedRamBytes: 0 });
+  },
+);
+
+test('LRU keeps a recently revisited track over the second track loaded', () => {
+  const loops = (['hub', 'zone', 'boss'] as const).map((context) =>
+    makeLoop({ id: context, context, estimatedDecodedBytes: 16 * BYTES_PER_MB }),
+  );
+  const planner = createDynamicMusicPlanner(
+    parseMusicManifest({ version: 1, defaultBpm: 120, loops }),
+    'low',
+  );
+  const play = (context: MusicContext, barIndex: number) =>
+    planner.plan({ sector: 1, context, tension: 0.5, ducked: false, barIndex, seed: 1 });
+  play('hub', 0);
+  play('zone', 1);
+  expect(planner.getDecodedRamBytes()).toBe(32 * BYTES_PER_MB);
+  play('hub', 2);
+  const boss = play('boss', 3);
+  expect(boss.evictLoopIds).toEqual(['zone']);
+  expect(planner.getResidentLoopIds().slice().sort()).toEqual(['boss', 'hub']);
+  expect(boss.decodedRamBytes).toBe(32 * BYTES_PER_MB);
 });

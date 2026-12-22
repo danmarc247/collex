@@ -107,6 +107,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */
   | { type: 'rarityUnlock'; tier: Tier }
+  /** One grant, ordered by level. Passive and skill ids are native, rarity ids use tier:N. */
+  | { type: 'levelUp'; from: number; to: number; unlocks: readonly string[] }
   | { type: 'equip'; item: TItem }
   | {
       type: 'vendor';

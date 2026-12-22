@@ -121,24 +121,22 @@ export function createWaterfall(ticker: Ticker): WaterfallView {
     update(cur, prev, combo = []) {
       last = { cur, prev };
       const top = Math.max(1e-9, ...combo);
-      comboEl.replaceChildren(
-        ...combo.map((v, i) => {
-          const cell = document.createElement('span');
-          cell.className = 'cs-combo-step';
-          const mult = cur.expected > 0 ? v / cur.expected : 1;
-          const lab = document.createElement('span');
-          lab.className = 'cs-combo-lab';
-          lab.textContent = `COMBO ${i + 1} ×${mult.toFixed(2)}`;
-          const val = document.createElement('span');
-          val.className = 'cs-combo-val';
-          val.textContent = fmt1(v);
-          const bar = document.createElement('span');
-          bar.className = 'cs-combo-bar';
-          bar.style.width = `${((v / top) * 100).toFixed(1)}%`;
-          cell.append(lab, val, bar);
-          return cell;
-        }),
-      );
+      const steps = select(comboEl)
+        .selectAll<HTMLSpanElement, number>('span.cs-combo-step')
+        .data(combo, (_, index) => index)
+        .join((enter) => {
+          const cells = enter.append('span').attr('class', 'cs-combo-step');
+          cells.append('span').attr('class', 'cs-combo-lab');
+          cells.append('span').attr('class', 'cs-combo-val');
+          cells.append('span').attr('class', 'cs-combo-bar');
+          return cells;
+        });
+      steps.select('.cs-combo-lab').text((v, i) => {
+        const mult = cur.expected > 0 ? v / cur.expected : 1;
+        return `COMBO ${i + 1} ×${mult.toFixed(2)}`;
+      });
+      steps.select('.cs-combo-val').text((v) => fmt1(v));
+      steps.select('.cs-combo-bar').style('width', (v) => `${((v / top) * 100).toFixed(1)}%`);
       const max = Math.max(1, cur.expected, prev?.expected ?? 0, ...cur.segments.map((s) => s.to)) * 1.05;
       x.domain([0, max]);
       const ticks = x.ticks(5);

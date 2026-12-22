@@ -36,7 +36,7 @@ describe('audio layer table', () => {
     }
   });
 
-  test('Layer count: at least 24 layers (30 planned) and every zone has at least 6 (8 planned)', () => {
+  test('Layer count: at least 30 layers and at least 8 per zone', () => {
     expect(LAYERS.length).toBeGreaterThanOrEqual(30);
     for (const z of ZONES) {
       const n = LAYERS.filter((l) => (l.zones[z] ?? 0) > 0).length;

@@ -993,7 +993,7 @@ describe('rulebook 2: player-movement — energy, paint, hit reaction, footfalls
     const dSim = refSim();
     placePlayer(dSim, 4, 12);
     const dSteps: number[] = [];
-    for (let i = 0; i < DODGE.steps; i++) {
+    for (let i = 0; i < 16; i++) {
       step(dSim, actions({ dodge: i === 0, moveX: 1 }));
       if (dSim.events.some((e) => e.type === 'step')) dSteps.push(i);
     }

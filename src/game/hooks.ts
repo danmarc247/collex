@@ -17,6 +17,11 @@ export interface BenchStats {
 }
 
 export interface BenchResult {
+  /** Time in the fixed step, excluding render sync and draw submission. */
+  simStepMs: BenchStats;
+  /** Requested frames for which the renderer submitted at least one draw. */
+  renderedFrames: number;
+  peakDrawCalls: number;
   cpuMs: BenchStats;
   frameMs: BenchStats;
   drawCalls: number;

@@ -276,8 +276,8 @@ Commands SHALL be consumed in arrival order inside the step, each against the st
 - **THEN** nothing changes and no vendor event is emitted
 
 #### Scenario: Out of range is refused
-- **WHEN** a scrap command arrives with the player 3.0 m from the Prop Table
-- **THEN** the Prop Table's station range is 2.2 m, so a vendor event with action denied is emitted and the item is kept
+- **WHEN** a scrap command arrives with the player 4.0 m from the Prop Table
+- **THEN** the Prop Table's station range is 3.5 m, so a vendor event with action denied is emitted and the item is kept
 
 #### Scenario: Queue is emptied
 - **WHEN** a step consumed three commands

@@ -1,0 +1,94 @@
+import * as THREE from 'three/webgpu';
+import { expect, test, vi } from 'vitest';
+import { createPipeline } from '../../src/engine/look';
+import { QUALITY } from '../../src/engine/quality';
+import { createViewport } from '../../src/game/game/viewport';
+import { FlashLights } from '../../src/game/view/fx/lights';
+import { LightPool } from '../../src/game/view/level/lights/lightPool';
+import { buildLevel } from '../../src/sim/level';
+
+test('adaptive resizing keeps compiled shaders and pooled lights through 60 combat flashes', async () => {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:160px;height:90px';
+  document.body.appendChild(canvas);
+  const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  await renderer.init();
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 50);
+  camera.position.z = 4;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardNodeMaterial());
+  scene.add(box);
+  const level = buildLevel('tenement', 7, 1);
+  const levels = new Float32Array(level.lights.length).fill(1);
+  const pool = new LightPool(level, QUALITY.mid.pointLights, scene);
+  const flashes = new FlashLights(3);
+  scene.add(flashes.group);
+  const viewport = createViewport({
+    canvas,
+    renderer,
+    quality: QUALITY.mid,
+    testMode: false,
+    rig: {
+      resize(aspect) {
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+      },
+    },
+  });
+  const pipeline = createPipeline(renderer, scene, camera, QUALITY.mid);
+  const points = () => scene.getObjectsByProperty('isPointLight', true).map((p) => p.uuid);
+  const initial = points();
+  const base = renderer.getPixelRatio();
+  try {
+    expect(initial).toHaveLength(QUALITY.mid.pointLights + 3);
+    await pipeline.warm();
+    // A material can rebuild its node graph while reusing an existing GL program.
+    const backend = renderer.backend as unknown as {
+      createNodeBuilder(object: THREE.Object3D, renderer: unknown): unknown;
+    };
+    const builds = vi.spyOn(backend, 'createNodeBuilder');
+    const gl = canvas.getContext('webgl2');
+    if (!gl) throw new Error('Missing WebGL 2 context');
+    const link = gl.linkProgram.bind(gl);
+    let links = 0;
+    gl.linkProgram = (program) => {
+      links++;
+      link(program);
+    };
+    const kinds = ['explosion', 'muzzle', 'static'] as const;
+    let minScale = 1;
+    for (let i = 0; i < 60; i++) {
+      const time = i / 60;
+      flashes.flash(kinds[i % 3] ?? 'static', 0, 1, time);
+      flashes.update(time);
+      pool.update(levels, level.start.x, level.start.z, 1 / 60);
+      // Compress the governor's dwell time by feeding several samples per draw.
+      for (let sample = 0; sample < 60; sample++) viewport.adapt(i < 10 ? 24 : 12);
+      minScale = Math.min(minScale, viewport.scale);
+      expect(renderer.getPixelRatio()).toBeCloseTo(base * viewport.scale);
+      await new Promise(requestAnimationFrame);
+      pipeline.render();
+      expect(points()).toEqual(initial);
+      expect(flashes.group.children.some((o) => o instanceof THREE.PointLight && o.intensity > 0)).toBe(true);
+    }
+    expect(minScale).toBe(0.6);
+    expect(viewport.scale).toBe(1);
+    // Exercise the proposal's 0.5 boundary below the production governor's 0.6 floor.
+    for (const scale of [0.5, 1, 0.5, 1]) {
+      renderer.setPixelRatio(base * scale);
+      await new Promise(requestAnimationFrame);
+      pipeline.render();
+      expect(points()).toEqual(initial);
+    }
+    expect(builds).not.toHaveBeenCalled();
+    expect(links).toBe(0);
+  } finally {
+    viewport.dispose();
+    flashes.dispose();
+    pool.dispose();
+    box.geometry.dispose();
+    box.material.dispose();
+    renderer.dispose();
+    canvas.remove();
+  }
+}, 30000);

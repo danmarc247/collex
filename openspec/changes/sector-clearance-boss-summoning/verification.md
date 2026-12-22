@@ -13,7 +13,7 @@
 | Exit locked during clearance | `tests/unit/sim/sectorClearance.test.ts` | bd-1 | Vitest passed 2026-12-22 — keeps exitGateUnlocked === false until onLocalBossDefeated() unlocks it and emits exitGateUnlocked |
 | Exit unlocked upon boss defeat | `tests/unit/sim/sectorClearance.test.ts` | bd-1 | Vitest passed 2026-12-22 — keeps exitGateUnlocked === false until onLocalBossDefeated() unlocks it and emits exitGateUnlocked |
 | Clearance gauge rendering | `tests/unit/hud/sectorClearanceHud.test.ts` | bd-2 | Vitest passed 2026-12-22 at 80c6db36 — scoped CSS obeys >= 12px typography floor and contains no external references or film-set terms · renders CLEARANCE 0%..100% progress bar, REMAINING count, straggler badge, telegraph countdown, boss_active yield, and exit unlock across full sim lifecycle |
-| Transition to Boss HP banner | Planned check in `tests/unit/sim/sectorClearance.test.ts` | bd-2 | Browser test verifying HUD transition to Boss HP banner |
+| Transition to Boss HP banner | `tests/browser/hudPolish.browser.test.ts` | bd-2 | Vitest passed 2026-12-22 at 29809a55 — summoning a boss replaces the clearance gauge with HP and stagger |
 
 ## Additional checks outside the current scenarios
 

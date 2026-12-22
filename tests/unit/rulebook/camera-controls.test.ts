@@ -419,6 +419,30 @@ describe('Requirement: Default input bindings', () => {
     expect(i.held('dodge')).toBe(true);
   });
 
+  test('W is pressed for the first frame and held until keyup', () => {
+    const input = make();
+    window.dispatchEvent(key('KeyW'));
+    expect(input.held('up')).toBe(true);
+    expect(input.pressed('up')).toBe(true);
+    input.endFrame();
+    expect(input.held('up')).toBe(true);
+    expect(input.pressed('up')).toBe(false);
+    window.dispatchEvent(evt('keyup', { code: 'KeyW' }));
+    expect(input.held('up')).toBe(false);
+  });
+
+  test('live remap moves attack from J to K without recreating input', () => {
+    const input = make();
+    input.setBindings({ attack: ['KeyK'] });
+    window.dispatchEvent(key('KeyK'));
+    expect(input.pressed('attack')).toBe(true);
+    input.endFrame();
+    window.dispatchEvent(evt('keyup', { code: 'KeyK' }));
+    window.dispatchEvent(key('KeyJ'));
+    expect(input.pressed('attack')).toBe(false);
+    expect(input.held('attack')).toBe(false);
+  });
+
   test('Auto-repeat is ignored: repeated keydown events for a held key do not press again', () => {
     const i = make();
     window.dispatchEvent(key('KeyW'));
@@ -465,6 +489,17 @@ describe('Requirement: Input hygiene', () => {
     expect(i.held('right')).toBe(false);
   });
 
+  test('blur releases both mouse buttons, Shift and movement together', () => {
+    const i = make();
+    window.dispatchEvent(key('KeyD'));
+    window.dispatchEvent(key('ShiftLeft'));
+    for (const button of [0, 2])
+      target.dispatchEvent(evt('pointerdown', { button, clientX: 100, clientY: 50 }));
+    const held = () => [i.held('right'), i.shiftHeld, i.leftHeld, i.rightHeld];
+    expect(held()).toEqual([true, true, true, true]);
+    window.dispatchEvent(evt('blur'));
+    expect(held()).toEqual([false, false, false, false]);
+  });
   test('No scroll on Space: with the canvas focused, Space has its default page action prevented', () => {
     make();
     vi.stubGlobal('document', { activeElement: target, body });

@@ -144,12 +144,20 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
+  test('deploy from the title sends exactly one deploy intent', () => {
+    setup({ flow: 'title' });
+    q<HTMLButtonElement>('[data-testid=title-deploy]').click();
+    expect(calls.flows).toEqual(['deploy']);
+  });
+
   test('the Supervisor log shows the current run counters and refreshes after a death', () => {
     const telemetry = { deaths: 3, fellFor: 2, sectorsCleared: 5, bestDepth: 8 };
     setup({ flow: 'playing', scene: 'hub', openStation: 'supervisor', telemetry });
     const values = () =>
       Array.from(q('[data-testid=telemetry-log]').querySelectorAll('dd'), (v) => v.textContent);
     expect(values()).toEqual(['3', '2', '5', '8']);
+    setup({ telemetry: { deaths: 2, fellFor: 0, sectorsCleared: 3, bestDepth: 6 } });
+    expect(values()).toEqual(['2', '0', '3', '6']);
     setup({ telemetry: { ...telemetry, deaths: 4 } });
     expect(values()).toEqual(['4', '2', '5', '8']);
   });
@@ -240,11 +248,12 @@ describe('HUD', () => {
     expect(calls.commands).toEqual([]);
     q<HTMLButtonElement>('[data-testid=gate-zone-subdeck_media]').click();
     expect(calls.commands).toContainEqual({ type: 'deploy_sector1_zone', zoneId: 'subdeck_media' });
-    setup({ openStation: 'vending', currencies: { scrip: 500, tape: 0, redactions: 0 } });
+    setup({ flow: 'playing', openStation: 'vending', currencies: { scrip: 500, tape: 0, redactions: 0 } });
     q<HTMLButtonElement>('[data-testid=vending-pull]').click();
     expect(calls.commands).toContainEqual({ type: 'gamble' });
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(calls.stations).toEqual([null]);
+    expect(calls.flows).toEqual([]);
   });
 
   test('dubbing booth sends reroll with the affix index', () => {
@@ -274,14 +283,20 @@ describe('HUD', () => {
   test('dead screen respawn and pause menu actions', () => {
     setup({
       flow: 'dead',
-      kills: 12,
+      kills: 17,
       depth: 4,
-      streak: 7,
       place: 'Foundry',
-      telemetry: { deaths: 1, fellFor: 0, sectorsCleared: 2, bestDepth: 9 },
+      streak: 8,
+      telemetry: { deaths: 2, sectorsCleared: 3, bestDepth: 6, fellFor: 0 },
     });
-    const stats = q('[data-testid=death-stats]').querySelectorAll('dd');
-    expect(Array.from(stats, (value) => value.textContent)).toEqual(['12', '4', '9', 'Foundry', '7']);
+    expect(visible('[data-testid=dead-screen]')).toBe(true);
+    expect([...q('[data-testid=death-stats]').querySelectorAll('dd')].map((el) => el.textContent)).toEqual([
+      '17',
+      '4',
+      '6',
+      'Foundry',
+      '8',
+    ]);
     q<HTMLButtonElement>('[data-testid=death-respawn]').click();
     expect(calls.flows).toEqual(['respawn']);
     setup({ flow: 'paused' });
@@ -306,6 +321,9 @@ describe('HUD', () => {
     setup({ collapsePhase: 'running' });
     for (const sel of ['.story-dlg', '[data-testid="action-dock"]']) expect(shown(sel), sel).toBe(false);
     expect(getComputedStyle(q('.barks')).visibility).toBe('visible');
+    setup({ collapsePhase: 'hold' });
+    expect(shown('[data-testid=collapse-overlay]')).toBe(true);
+    expect(shown('[data-testid=collapse-new-take]')).toBe(false);
     setup({ collapsePhase: 'prompt' });
     expect(shown('[data-testid="collapse-new-take"]')).toBe(true);
   });
@@ -354,6 +372,15 @@ describe('HUD', () => {
     expect(calls.settings).toContainEqual({ music: 0.45 });
   });
 
+  test('meter percentages follow the store and match their fills', () => {
+    expect(store.getState().decay).toBe(0);
+    setup({ flow: 'playing', compliance: 37.6, friction: 8 });
+    const values = () => [...host.querySelectorAll('.meter-num')].map((el) => el.textContent);
+    expect(values()).toEqual(['38', '8']);
+    setup({ compliance: 64, friction: 64 });
+    expect(values()).toEqual(['64', '64']);
+    for (const css of ['.meter-compliance', '.meter-friction']) expect(q(css).style.width).toBe('64%');
+  });
   test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {
     setup({ flow: 'playing', decay: 0.1 });
     expect(q('[data-testid=hud-hp] .bar-label').textContent).toBe('INTEGRITY');

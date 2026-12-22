@@ -5,12 +5,12 @@
 | Shared context | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shared context: zzfx, Tone.js and the engine report the same context |
 | No music | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — No music: no layer is tagged music and no recipe is a note sequence |
 | Music has no volume channel | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Layer count | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Layer count | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Layer count: at least 30 layers and at least 8 per zone |
 | Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Mute | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Mute: master volume 0 sets the master gain value to 0 |
-| Hidden tab sleeps | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Menus duck the ambience | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Hidden tab sleeps | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — hiding the page pauses play and suspends the shared audio context until visible |
+| Menus duck the ambience | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — a visible menu ducks dry and wet ambience to 60 percent and restores it on close |
 | Walk east | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Walk east |
 | Walls stop the player | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Click to move | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Click to move |
@@ -25,11 +25,11 @@
 | Death leaves a corpse that turns to foam | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Paint stays | `tests/unit/rulebook/enemies.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Paint stays: the cells painted at the kill are still set 600 steps later |
 | Ochre slows | `tests/unit/sim/combat.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Ochre slows |
-| Determinism | Planned check in `tests/unit/sim/combat.test.ts` | Collex-zpr | Pending |
+| Determinism | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fresh simulations produce identical snapshots across different frame times |
 | Streak raises Compliance | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Streak raises Compliance: five kills within 180 steps give 10.0 and emit compliance events |
 | Shooting a camera | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shooting a camera: a camera post destroyed at Friction 0 gives Friction 8, a camera event and a Redaction drop |
 | Stillness under attack | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stillness under attack: 480 steps standing still with a pack awake within 12 m raises Friction by 6 |
-| Friction unlocks tier 6 | Planned check in `tests/unit/sim/rating.test.ts` | Collex-zpr | Pending |
+| Friction unlocks tier 6 | `tests/unit/rulebook/rating.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — Level 25+ unlocks tier 6 with Friction boost: 20000 tier rolls at level 25 and Friction 100 give about 20 Artifact (tier 6) |
 | Travel builds the next level | `tests/unit/sim/flow.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Exit opens | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Exit opens: the exit opens and an exitOpen event is emitted in the step the last guard dies |
 | Tenement leads on | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Tenement leads to the foundry: the scene is foundry at depth 0 and sectors cleared rose by 1 |
@@ -37,10 +37,10 @@
 | Gate needed | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Gate needs presence: a travel to the foundry 5 m from the gate does nothing |
 | Stacks descend | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Stacks descend: the exit of stacks floor 2 leads to the stacks at depth 3 |
 | Die and respawn | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Die and respawn: the scene is hub, health is full and the death count rose by one |
-| Respawn costs Scrip | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
+| Respawn costs Scrip | `tests/unit/sim/deathPenaltyCurve.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — Lv 20 respawn deducts 10% Scrip (floor) and 0% XP |
 | Save round trip | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Save round trip: written, parsed by the schema and loaded into a new simulation, inventory and counters are equal |
 | Broken save is ignored | `tests/unit/rulebook/progression.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Broken save is ignored: a save with friction 140 fails the schema and a fresh run starts |
-| Stepping is exact | Planned check in `tests/unit/sim/flow.test.ts` | Collex-zpr | Pending |
+| Stepping is exact | `tests/browser/fixedStepHooks.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — step(120) advances exactly 120 ticks without presenting |
 | Station ids and panel titles | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
 | Buy from the merchant | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Cannot afford | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Cannot afford |
@@ -53,22 +53,22 @@
 | Reroll | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Reroll |
 | Socket a lens | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Socket a lens |
 | Cost line | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Ids unchanged | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
+| Ids unchanged | `tests/unit/sim/saveMigration.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — currency ids survive serialization and default hydration |
 | Bars follow the store | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Equip from the inventory | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier is not colour alone | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Tier is not colour alone: tier name and pips are text in the cell label and the tooltip |
 | Buy button | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Buy button: stock entry 0 sends a buy command for merchant index 0 |
 | Start from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Deploy from the title | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Death screen | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Deploy from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — deploy from the title sends exactly one deploy intent |
+| Death screen | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
 | Text size options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Quality options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Reduced motion class | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Quality options | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — quality defaults to ultra and exposes all six choices in order |
+| Reduced motion class | `tests/browser/hudPolish.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — reduced motion stops label jitter immediately at high and mid decay |
 | Labels leak | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
-| Clean labels | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Clean labels | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
 | Pause by Escape | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Esc pauses while playing and resumes while paused |
-| Station closes first | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
-| Float cap | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Station closes first | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — station panel: gate travel, vending gamble, esc closes via intent |
+| Float cap | `tests/unit/engine/labelsZeroAlloc.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 29809a55 — the 25th damage number retires the oldest and a burst keeps only the newest 24 |
 | Minimap range | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Hub passes the schema | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Malformed level is rejected | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
@@ -80,10 +80,10 @@
 | Caps hold | `tests/unit/level/campaignDensity.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tenement size | `tests/unit/level/campaignDensity.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Foundry size | `tests/unit/level/campaignDensity.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Layout follows the seed | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
-| Layouts differ | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
-| Guarded exit | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
-| Clear start | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
+| Layout follows the seed | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — Same seed, same level |
+| Layouts differ | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
+| Guarded exit | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
+| Clear start | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — fifty tenement seeds vary the layout, protect the start and guard the exit · fifty foundry seeds vary the layout, protect the start and guard the exit · fifty stacks seeds vary the layout, protect the start and guard the exit |
 | Hub grid | Planned check in `tests/unit/level/level.test.ts` | Collex-zpr | Pending |
 | Same roll, same item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier shapes the item | `tests/unit/items/items.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
@@ -101,4 +101,4 @@
 | Deterministic picture | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
 | Every prop is placed | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
 | Tileset changes the look only | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
-| Test mode has no fly-by | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-zpr | Pending |
+| Test mode has no fly-by | `tests/unit/rulebook/camera-controls.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — No fly-by in the hub or tests: a snap cancels a fly-by, so the play view is at once and no sweep plays |

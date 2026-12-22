@@ -7,6 +7,7 @@
  *  3. World Sector Atlas (`[N]` key — all 5 Sectors, 16 interconnected Zones,
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
+import './worldMap.css';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
@@ -202,10 +203,12 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
             { class: 'wm-node-top' },
             swatch,
             h('strong', { text: ts.label }),
-            h('span', {
-              class: `wm-tag mono ${zoneLocked ? 'wm-tag-locked' : ''}`.trim(),
-              text: zoneLocked ? '[LOCKED]' : formatZoneTag(isFinale, ts.whiteMode),
-            }),
+            h(
+              'span',
+              { class: 'wm-zone-tags mono' },
+              h('span', { class: 'wm-tag', text: formatZoneTag(isFinale, ts.whiteMode) }),
+              zoneLocked ? h('span', { class: 'wm-tag-locked', text: '[LOCKED]' }) : null,
+            ),
           ),
           h('div', {
             class: 'wm-node-sub mono muted',

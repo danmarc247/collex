@@ -334,3 +334,79 @@ describe('Title screen', () => {
     expect(getComputedStyle(dlg).backdropFilter).toBe('none');
   });
 });
+
+test('summoning a boss replaces the clearance gauge with HP and stagger', () => {
+  playing({ sectorClearance: clearance() });
+  expect(shown(one('.sector-clearance-hud'))).toBe(true);
+  expect(shown(one('.boss-hud'))).toBe(false);
+  playing({ boss, sectorClearance: clearance({ bossState: 'boss_active' }) });
+  expect(shown(one('.sector-clearance-hud'))).toBe(false);
+  expect(shown(one('.boss-hud'))).toBe(true);
+  expect(one('[data-testid=boss-hud-hp-value]').textContent).toBe('1430 / 2400');
+  expect(one('[data-testid=boss-hud-stagger-value]').textContent).toMatch(/^62 \/ /);
+});
+
+test('quality defaults to ultra and exposes all six choices in order', () => {
+  store.setState({ flow: 'title' });
+  one('[data-testid=title-settings]').click();
+  const select = one('#set-quality') as HTMLSelectElement;
+  expect(select.value).toBe('ultra');
+  expect([...select.options].map((o) => o.value)).toEqual(['ultra', 'high', 'mid', 'low', 'minimal', 'auto']);
+});
+
+test('reduced motion stops label jitter immediately at high and mid decay', () => {
+  playing({ decay: 0.9, settings: { ...initialHudState().settings, reducedMotion: false } });
+  const label = one('[data-testid=hud-hp] .bar-label');
+  expect(getComputedStyle(label).animationName).toContain('label-jitter');
+  store.setState({ settings: { ...store.getState().settings, reducedMotion: true } });
+  expect(one('.hud').classList.contains('reduced-motion')).toBe(true);
+  for (const decay of [0.9, 0.7]) {
+    store.setState({ decay });
+    expect(getComputedStyle(label).animationName).not.toContain('label-jitter');
+    expect(label.classList.contains('jitter')).toBe(false);
+  }
+});
+
+test.each([
+  [640, 360],
+  [1280, 720],
+  [1920, 1080],
+  [2560, 1440],
+  [3840, 2160],
+])('busy HUD with six-digit balances and 99 stims fits %ix%i', async (w, h) => {
+  await page.viewport(w, h);
+  playing({
+    currencies: { scrip: 999999, tape: 888888, redactions: 777777 },
+    stims: 99,
+    streak: 99,
+    place: 'CORRODED NOIR',
+    sectorClearance: clearance(),
+    equipped: {
+      ...initialHudState().equipped,
+      weapon: {
+        id: 123,
+        kind: 'weapon',
+        base: 'rebar_halberd',
+        name: 'Boom-Pole Sonic Cannon',
+        tier: 3,
+        level: 5,
+        weaponClass: 'halberd',
+        stats: { damage: 12 },
+        affixes: [],
+        effects: [],
+        sockets: null,
+        calibration: 0,
+        flavor: '',
+        value: 20,
+      },
+    },
+  });
+  expect(one('[data-testid=hud-stims]').textContent).toContain('99');
+  expect(regionProblems()).toEqual([]);
+  expect(overlaps(box('.place'), box('.currencies'))).toBe(false);
+  expect(host.querySelectorAll('.ad-skill')).toHaveLength(4);
+  for (const slot of host.querySelectorAll('.ad-skill')) {
+    for (const other of ['.ad-meters', '[data-testid=hud-stims]'])
+      expect(overlaps(slot.getBoundingClientRect(), box(other))).toBe(false);
+  }
+});

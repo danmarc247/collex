@@ -2,7 +2,7 @@
 
 ## 1. Simulation
 
-- [ ] 1.1 Emit the level-up event with unlock ids
+- [x] 1.1 Emit the level-up event with unlock ids
 
 ## 2. Feedback
 
@@ -11,7 +11,7 @@
 
 ## 3. Tests
 
-- [ ] 3.1 Unit tests for the scenarios One level, Two levels at once and At the cap (depends: 1.1)
+- [x] 3.1 Unit tests for the scenarios One level, Two levels at once and At the cap (depends: 1.1)
 - [ ] 3.2 Browser tests for the scenarios In a fight, Two in a row and Read later (depends: 2.1, 2.2)
 
 ## 4. Owner

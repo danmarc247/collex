@@ -6,8 +6,8 @@
 ## 2. Route query (tests first)
 
 - [ ] 2.1 Failing unit tests in `tests/unit/sim/route.test.ts` for every scenario of `specs/route-query/spec.md`: open floor, wall detour, solid prop, unreachable, smoothing count, determinism of 1000 random goals per seed
-- [ ] 2.2 `src/sim/route.ts`: `routeBetween`, `walkableLine`, `routeLength`; no `three`, no DOM, scratch arrays reused
-- [ ] 2.3 Budget test: fill plus descent on the largest allowed grid under the numbers of the spec (a `vitest bench` entry, not in verify)
+- [x] 2.2 `src/sim/route.ts`: `routeBetween`, `walkableLine`, `routeLength`; no `three`, no DOM, scratch arrays reused
+- [x] 2.3 Budget test: fill plus descent on the largest allowed grid under the numbers of the spec (a `vitest bench` entry, not in verify)
 
 ## 3. Minimap and travel
 

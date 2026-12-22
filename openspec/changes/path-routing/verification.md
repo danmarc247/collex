@@ -2,18 +2,18 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| No navmesh on level load | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Click-to-move unchanged | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Open floor, straight line | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Wall detour | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Unreachable | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Pure | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Corner kept | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Prop in the way | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Broken prop opens the line | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
+| No navmesh on level load | `tests/unit/sim/nav.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ed87d726 — levels build a walk grid without a navmesh zone or pathfinding dependency |
+| Click-to-move unchanged | `tests/unit/sim/routeMovement.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Click-to-move unchanged |
+| Open floor, straight line | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Open floor, straight line |
+| Wall detour | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Wall detour |
+| Unreachable | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Unreachable |
+| Pure | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Pure |
+| Corner kept | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Corner kept |
+| Prop in the way | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Prop in the way and broken prop opens the line |
+| Broken prop opens the line | `tests/unit/sim/route.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ab608ab3 — Prop in the way and broken prop opens the line |
 | Waypoint set once | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Two goals in a step | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Largest grid | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
+| Largest grid | `tests/bench/route.bench.ts` | Collex-nnr | Pending reference-machine medians |
 | Line to a waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Unreachable waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Cleared | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |

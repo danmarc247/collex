@@ -3,9 +3,9 @@
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Table values | Planned check in `tests/unit/engine/quality.test.ts` | Collex-ukb | Pending |
-| Tiers are ordered | Planned check in `tests/unit/engine/quality.test.ts` | Collex-ukb | Pending |
+| Tiers are ordered | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 5ceb9c46 — Tiers are ordered |
 | One anti-aliasing per tier | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 80c6db36 — no tier runs both |
-| Scene pass samples follow the tier | Planned check in `tests/unit/engine/quality.test.ts` | Collex-ukb | Pending |
+| Scene pass samples follow the tier | `tests/browser/renderer.browser.test.ts` | Collex-ukb | Vitest Chromium passed 2026-12-22 at 5ceb9c46 — The scene pass takes its MSAA samples from the tier, not from the renderer |
 | Test mode | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 80c6db36 — a test run keeps the golden frame: low content, 4x MSAA, no FXAA, 1.75 cap |
 | URL forces a tier | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 80c6db36 — a URL tier wins, in test mode too; then the saved setting; auto asks the device |
 | Auto means ultra | `tests/unit/engine/quality.test.ts` | Collex-ukb | Vitest passed 2026-12-22 at 80c6db36 — auto: strong WebGPU device gets ultra, limits lower it |

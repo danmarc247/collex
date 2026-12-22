@@ -85,3 +85,16 @@ describe('adaptive resolution (spec smooth-frames)', () => {
     expect(c.scale).toBeLessThan(1);
   });
 });
+
+test('Sustained over-budget frames step resolution scale down smoothly', () => {
+  const governor = createAdaptiveResolution({ budgetMs: 16.6, floor: 0.6 });
+  const changes = [];
+  for (let i = 0; i < 600; i++) {
+    const before = governor.scale;
+    if (governor.update(24)) changes.push(governor.scale);
+    expect(governor.scale).toBeLessThanOrEqual(before);
+    expect(governor.scale).toBeGreaterThanOrEqual(0.6);
+  }
+  expect(changes.length).toBeGreaterThan(1);
+  expect(governor.scale).toBe(0.6);
+});

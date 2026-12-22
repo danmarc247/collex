@@ -331,3 +331,14 @@ describe('save migration and backward-compatible Zod contracts', () => {
     ).toBeNull();
   });
 });
+
+test('currency ids survive serialization and default hydration', () => {
+  const sim = makeTestSim();
+  const inv = sim.world.get(Inventory);
+  if (!inv) throw new Error('missing inventory');
+  const expected = { scrip: 41, tape: 13, redactions: 7 };
+  Object.assign(inv.currencies, expected);
+  const raw = JSON.parse(JSON.stringify(toSave(sim)));
+  expect(raw.inventory.currencies).toEqual(expected);
+  expect(parseSaveWithDefaults(raw)?.inventory.currencies).toEqual(expected);
+});

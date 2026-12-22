@@ -13,7 +13,15 @@ export function createPendingHooks(): GameHooks {
     frame: async () => {},
     setActions: () => {},
     setCamera: async () => {},
-    bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
+    bench: async () => ({
+      simStepMs: stats([]),
+      renderedFrames: 0,
+      peakDrawCalls: 0,
+      cpuMs: stats([]),
+      frameMs: stats([]),
+      drawCalls: 0,
+      triangles: 0,
+    }),
     probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
     save: async () => {},
   };

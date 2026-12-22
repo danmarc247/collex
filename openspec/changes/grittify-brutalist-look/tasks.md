@@ -31,4 +31,4 @@
 ## 6. Full Verification & Owner Visual Sign-Off
 
 - [ ] 6.1 Run `npm run verify` and capture fixed-camera before/after screenshots across `reference`, `hub`, `tenement`, `foundry`, `stacks`, and HUD panels on `?forceWebGL=1` and WebGPU
-- [ ] 6.2 Obtain explicit owner sign-off on the grittified look and feel (`Collex-2hx`, `AGENTS.md` Rule 13)
+- [x] 6.2 Obtain explicit owner sign-off on the grittified look and feel (`Collex-2hx`, `AGENTS.md` Rule 13) (owner approved current visuals 2026-12-22, Collex-qy1a)

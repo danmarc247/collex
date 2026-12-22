@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { compileStory, lineIds, lintSources, readSources } from '../../../scripts/story-build.mjs';
 import { BARK_KNOTS, CHAPTERS, GREETING_STATIONS } from '../../../src/game/story/table';
+import { ACT1_OPERATOR_BEATS } from '../../../src/sim/npc/hubInteractionRouter';
 import { fresh, json, walk } from './helpers';
 
 const files = readSources();
@@ -107,6 +108,16 @@ describe('story walks', () => {
     expect([...lowTrust.endings].sort()).toEqual(['', 'quiet']);
   });
 
+  test('fourteen trust and the pen offer all three refusals at the pivot', () => {
+    const all = walk('chapter_16', {
+      friction: 40,
+      compliance: 30,
+      trust_merchant: 7,
+      trust_gaffer: 7,
+      has_pen: true,
+    });
+    expect([...all.endings].sort()).toEqual(['', 'audit', 'courtesy', 'quiet']);
+  });
   test('chapter 17 is reached from the finale and marks itself seen', () => {
     const story = fresh({ friction: 0 });
     story.ChoosePathString('chapter_16');
@@ -116,6 +127,7 @@ describe('story walks', () => {
       if (story.currentChoices.length === 0) break;
       story.ChooseChoiceIndex(0);
     }
+    expect(story.state.VisitCountAtPathString('chapter_16_sovereign_down')).toBe(0);
     expect(story.EvaluateFunction('chapter_seen', [17])).toBe(false);
     expect(story.variablesState.$('ending')).toBe('');
     story.ChoosePathString('chapter_16_sovereign_down');
@@ -123,4 +135,26 @@ describe('story walks', () => {
     expect(story.EvaluateFunction('chapter_seen', [17])).toBe(true);
     expect(story.variablesState.$('ending')).toBe('renewal');
   });
+});
+
+test('all operator beats resolve in the compiled story', () => {
+  expect(ACT1_OPERATOR_BEATS.length).toBeGreaterThan(0);
+  for (const beat of ACT1_OPERATOR_BEATS) {
+    const story = fresh();
+    story.ChoosePathString(beat.inkKnot);
+    expect(story.canContinue, beat.id).toBe(true);
+  }
+});
+test.each([0, 40])('raising the weapon at friction %i leaves the encounter unresolved', (friction) => {
+  const story = fresh({ friction });
+  story.ChoosePathString('chapter_16');
+  let transcript = story.ContinueMaximally();
+  const choice = story.currentChoices.find((c) => c.text.includes('Raise the pole-cannon'));
+  if (!choice) throw new Error('no weapon choice');
+  story.ChooseChoiceIndex(choice.index);
+  transcript += story.ContinueMaximally();
+  expect(transcript).toContain('All twelve operatives raise');
+  expect(transcript).not.toMatch(/Sovereign/i);
+  expect(story.state.VisitCountAtPathString('chapter_16_sovereign_down')).toBe(0);
+  expect(story.variablesState.$('ending')).toBe('');
 });

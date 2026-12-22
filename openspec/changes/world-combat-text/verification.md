@@ -12,4 +12,4 @@
 
 ## Additional checks outside the current scenarios
 
-- Owner review on world combat text captures — Manual WebGPU & ?forceWebGL=1 gameplay screenshot review — Collex-4wt — Pending owner sign-off
+- Owner review on world combat text captures — Manual WebGPU & ?forceWebGL=1 gameplay screenshot review — Collex-4wt — Owner approved the visual design on 2026-12-22 (Collex-qy1a). Backend capture checks remain separate.

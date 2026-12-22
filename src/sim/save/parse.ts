@@ -12,7 +12,13 @@ function migrate(raw: unknown): unknown {
   }
   if (s.v === SAVE_VERSION && typeof s.run === 'object' && s.run !== null) {
     const runObj = s.run as { level?: unknown; xp?: unknown };
-    if (typeof runObj.level === 'number' && Number.isInteger(runObj.level) && runObj.level > MAX_LEVEL) {
+    // Legacy saves allowed levels through 99. Higher values must trigger recovery.
+    if (
+      typeof runObj.level === 'number' &&
+      Number.isInteger(runObj.level) &&
+      runObj.level > MAX_LEVEL &&
+      runObj.level <= 99
+    ) {
       return {
         ...s,
         run: {

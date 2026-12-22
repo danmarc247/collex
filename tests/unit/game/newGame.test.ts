@@ -164,6 +164,7 @@ describe('a new character owns only the issue weapon', () => {
     fillUp(old.sim);
     await save(old);
 
+    const before = structuredClone(await loadRawSave());
     const title = await loadPage();
     expect(bagSize(title.sim)).toBe(12);
     newUnit(1);
@@ -172,6 +173,7 @@ describe('a new character owns only the issue weapon', () => {
     await save(fresh);
 
     saveRoster(selectActiveSlot(loadRoster(), 0));
+    expect(await loadRawSave()).toEqual(before);
     const back = await start(fresh);
     expect(bagSize(back.sim)).toBe(12);
     expect(inventoryOf(back.sim).currencies.scrip).toBe(500);
@@ -198,6 +200,7 @@ describe('a new character owns only the issue weapon', () => {
 
     const page = await start(await loadPage());
     expect(bagSize(page.sim)).toBe(12);
+    expect(inventoryOf(page.sim)).toEqual(inventoryOf(old));
     expect(loadRoster().slots[0]?.fresh).toBe(false);
     newUnit(1);
     expectNewCharacter((await start(page)).sim);
@@ -338,5 +341,6 @@ describe('saves stay with their character', () => {
 test('the roster and the simulation give the same kit', () => {
   const sim = createSim({ seed: 7, scene: 'hub' });
   sims.push(sim);
+  expectNewCharacter(sim);
   expect(createDefaultSlotSaveData(7).inventory).toEqual(inventoryOf(sim));
 });

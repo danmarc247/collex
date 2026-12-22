@@ -98,6 +98,7 @@ function startCollapseAudio(): CollapseAudio | null {
 export function createCollapseController(options?: CollapseOptions): CollapseController {
   let phase: CollapsePhase = 'idle';
   let elapsed = 0;
+  let roundingError = 0;
   let audio: CollapseAudio | null = null;
   const snapEnd = COLLAPSE.duration + COLLAPSE.snapDuration;
   const holdEnd = snapEnd + COLLAPSE.holdDuration;
@@ -129,14 +130,19 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
       if (phase !== 'idle') return;
       phase = 'running';
       elapsed = 0;
+      roundingError = 0;
       audio = startCollapseAudio();
       options?.onEnter?.();
     },
     update(dt, camera, controls, focus) {
       if (phase === 'idle') return;
-      elapsed += dt;
+      // Compensated addition keeps fixed-step phase boundaries on the intended frame.
+      const increment = dt - roundingError;
+      const total = elapsed + increment;
+      roundingError = total - elapsed - increment;
+      elapsed = total;
 
-      if (elapsed < COLLAPSE.duration) {
+      if (elapsed <= COLLAPSE.duration) {
         const p = elapsed / COLLAPSE.duration;
         controls.collapse = p;
         controls.collapseSnap = 0;

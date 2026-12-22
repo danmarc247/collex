@@ -17,8 +17,8 @@
 | Thresholds at the five sizes | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
 | Large text can trigger compact | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
 | Weapon name does not overflow | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| No overlap at five sizes | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
+| No overlap at five sizes | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | Vitest passed 2026-12-22 at 29809a55 — busy HUD with six-digit balances and 99 stims fits 640x360 · busy HUD with six-digit balances and 99 stims fits 1280x720 · busy HUD with six-digit balances and 99 stims fits 1920x1080 · busy HUD with six-digit balances and 99 stims fits 2560x1440 · busy HUD with six-digit balances and 99 stims fits 3840x2160 |
 | No overlap at text sizes | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
-| The reported case | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
+| The reported case | `tests/browser/hudPolish.browser.test.ts` | Collex-8r0 | Vitest passed 2026-12-22 at 29809a55 — busy HUD with six-digit balances and 99 stims fits 640x360 |
 | Character screen at 4K | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |
 | Character screen at 640x360 | Planned check in `tests/browser/hud.browser.test.ts` | Collex-8r0 | Pending |

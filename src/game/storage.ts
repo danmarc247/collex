@@ -5,6 +5,7 @@ import { parseSave } from '../sim/save';
 import { registerStorageKeyLister } from './contracts/storageProbe';
 import { applyReducedMotionAttr, applyUiSkin, resolveSkinId } from './hud/skinRegistry';
 import { DEFAULT_SETTINGS, type Settings } from './hud/state';
+import { parseLootFilter } from './lootFilter';
 import {
   createCharacterInSlot,
   createEmptyRoster,
@@ -31,6 +32,7 @@ export const UI_OPTIONS_STORAGE_KEY = 'collex.uiOptions.v1';
 const KeybindsSchema = z.record(z.string(), z.array(z.string().min(1))).optional();
 
 export const SettingsSchema = z.object({
+  lootFilter: z.unknown().optional().transform(parseLootFilter),
   master: z.number().min(0).max(1).default(DEFAULT_SETTINGS.master),
   effects: z.number().min(0).max(1).default(DEFAULT_SETTINGS.effects),
   ambience: z.number().min(0).max(1).default(DEFAULT_SETTINGS.ambience),
@@ -72,6 +74,7 @@ function defaultSettingsForEnv(): Settings {
 function normalizeParsedSettings(data: z.infer<typeof SettingsSchema>): Settings {
   const hudScale = clamp(data.hudScale ?? data.textScale, 0.85, 1.25);
   const base: Settings = {
+    lootFilter: data.lootFilter,
     master: data.master,
     effects: data.effects,
     ambience: data.ambience,

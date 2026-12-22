@@ -363,6 +363,21 @@ describe('Tier weights by level, source and Friction', () => {
     );
   });
 
+  test('ten thousand rolls at every pre-Artifact ceiling stay in range', () => {
+    const rng = createRng(SEED);
+    for (const [level, cap] of [
+      [1, 1],
+      [3, 2],
+      [6, 3],
+      [12, 4],
+      [18, 5],
+    ] as const) {
+      let max = 0;
+      for (let i = 0; i < 10000; i++)
+        max = Math.max(max, rollTier(rng, { level, friction: 100, elite: true }));
+      expect(max).toBe(cap);
+    }
+  });
   test('Tier 6 is gated below Lv 25 and scales linearly with Friction at Lv 25+', () => {
     const rng = createRng(SEED);
     for (const level of [1, 24]) {
@@ -516,9 +531,14 @@ describe('Drop tables per enemy kind', () => {
   });
 
   test('Items carry the enemy level: a level 8 enemy drops level 8 items', () => {
-    const items = itemsOf(rollMany(500, { enemyKind: 'standin', elite: true, level: 8 }));
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((i) => i.level === 8)).toBe(true);
+    for (let characterLevel = 1; characterLevel <= 30; characterLevel++) {
+      const items = itemsOf(rollMany(500, { enemyKind: 'standin', elite: true, level: 8, characterLevel }));
+      expect(items.length).toBeGreaterThan(0);
+      expect(
+        items.every((i) => i.level === 8),
+        String(characterLevel),
+      ).toBe(true);
+    }
   });
 });
 
