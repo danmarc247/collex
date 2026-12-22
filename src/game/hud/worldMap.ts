@@ -7,6 +7,7 @@
  *  3. World Sector Atlas (`[N]` key — all 5 Sectors, 16 interconnected Zones,
  *     Outpost hubs, active location beacon, palette swatches, and 1-click sector deployment).
  */
+import './worldMap.css';
 import { TILESET_ECOLOGIES } from '../../sim/enemies/ecology';
 import { generateSectorLore } from '../../sim/lore/traceryLore';
 import { SECTORS, TILESETS, type TilesetId } from '../view/level/tilesets';
