@@ -1,0 +1,163 @@
+import { describe, expect, test } from 'vitest';
+import type { CameraRig } from '../../../src/game/camera';
+import {
+  barLevel,
+  barName,
+  energyPercent,
+  hasEnergyBar,
+  type LiveState,
+} from '../../../src/game/hudSync/enemyBars';
+import { createFloats } from '../../../src/game/hudSync/floats';
+import { createMinimapFeed } from '../../../src/game/hudSync/minimap';
+import { stationPrompt } from '../../../src/game/hudSync/place';
+import type { Project } from '../../../src/game/hudSync/project';
+import { createProvingFeed } from '../../../src/game/hudSync/proving';
+import { HUD_SYNC } from '../../../src/game/hudSync/tuning.data';
+import type { SimEvent } from '../../../src/sim/events';
+import type { Sim } from '../../../src/sim/sim';
+import { createProvingBay, damageProvingTarget, stepProvingBay } from '../../../src/sim/systems/provingBay';
+import { ENEMY_STATS } from '../../../src/sim/tuning';
+
+const rig = {} as CameraRig;
+const vp = { w: 100, h: 100 };
+const project: Project = (_rig, x, y, z) => ({ x: x + z, y, ok: true });
+const hero = { x: 4, z: 1 };
+
+describe('floating text', () => {
+  const events = (...e: unknown[]) => e as SimEvent[];
+  const shown = (f: ReturnType<typeof createFloats>) => {
+    f.advance(rig, vp, 0.1);
+    return f.shown.map(({ text, style, x }) => ({ text, style, x }));
+  };
+
+  test('gains and losses of the run float over the hero with sign and reason, small ones not at all', () => {
+    const f = createFloats(project);
+    f.read(
+      events(
+        { type: 'compliance', delta: 3, reason: 'ON TIME' },
+        { type: 'friction', delta: -2.4, reason: 'QUIET' },
+        { type: 'friction', delta: 0.9, reason: 'NOISE' },
+      ),
+      hero,
+    );
+    expect(shown(f)).toEqual([
+      { text: '+3 ON TIME', style: 'compliance', x: 5 },
+      { text: '-2 QUIET', style: 'friction', x: 5 },
+    ]);
+  });
+
+  test('the oldest text goes first when there are too many, and all go with the level', () => {
+    const f = createFloats(project);
+    const hits = Array.from({ length: HUD_SYNC.maxFloats + 2 }, (_, i) => ({
+      type: 'hit',
+      x: 0,
+      z: 0,
+      amount: i + 1,
+    }));
+    f.read(events(...hits), hero);
+    const texts = shown(f).map((x) => x.text);
+    expect(texts).toHaveLength(HUD_SYNC.maxFloats);
+    expect(texts[0]).toBe('3');
+    f.read(events({ type: 'level' }), hero);
+    expect(shown(f)).toEqual([]);
+  });
+
+  test('a text ends after its time', () => {
+    const f = createFloats(project);
+    f.read(events({ type: 'pickup', x: 0, z: 0, what: 'scrip', amount: 5 }), hero);
+    f.advance(rig, vp, HUD_SYNC.floatLifetime - 0.01);
+    expect(f.shown).toHaveLength(1);
+    f.advance(rig, vp, 0.02);
+    expect(f.shown).toHaveLength(0);
+  });
+});
+
+describe('enemy bars', () => {
+  const E = { kind: 'standin', elite: false, level: 0, attackCooldown: 0 } as const;
+  const live = (over: object) => ({ affixes: [], ...over }) as unknown as LiveState;
+
+  test('the level is that of the enemy, else that of the run, and at least 1', () => {
+    expect(barLevel(E, live({ spawnLevel: 7.9 }), 3)).toBe(7);
+    expect(barLevel({ ...E, level: 5 }, undefined, 3)).toBe(5);
+    expect(barLevel(E, undefined, 3)).toBe(3);
+    expect(barLevel(E, live({ spawnLevel: 0 }), 0)).toBe(1);
+  });
+
+  test('bosses, casters and shielded enemies have a second bar, which fills with the cooldown', () => {
+    expect(hasEnergyBar(E, undefined, false)).toBe(false);
+    expect(hasEnergyBar(E, undefined, true)).toBe(true);
+    expect(hasEnergyBar({ ...E, kind: 'drone' }, undefined, false)).toBe(true);
+    expect(hasEnergyBar(E, live({ affixes: ['arc_capacitor'] }), false)).toBe(true);
+    expect(energyPercent(E)).toBe(100);
+    expect(energyPercent({ ...E, attackCooldown: ENEMY_STATS.standin.cooldown * 2 })).toBe(0);
+  });
+
+  test('names: the model when there is one, with ELITE in front, and the fallback for a boss', () => {
+    expect(barName(E, undefined, false, undefined)).toBe('STANDIN');
+    const model = live({ archetypeId: 'paper_guard' });
+    expect(barName({ ...E, elite: true }, model, false, undefined)).toBe('ELITE PAPER GUARD');
+    expect(barName(E, undefined, true, undefined)).toBe('THE UNDERSTUDY');
+  });
+});
+
+describe('minimap', () => {
+  test('dots are read again after the interval, not in every frame', () => {
+    const map = createMinimapFeed();
+    const level = { w: 1, h: 1, tiles: [], rooms: [], stations: [] };
+    const sim = { level, world: { query: () => [] } } as unknown as Sim;
+    const frame = (dt: number, at: { x: number; z: number }) => {
+      const isNew = map.begin(sim, [], dt);
+      map.enemy(1, { awake: true, elite: false, pack: 1 }, at, false, 0);
+      map.finish(sim, false, hero);
+      return isNew;
+    };
+    expect(frame(0, { x: 1, z: 1 })).toBe(true);
+    expect(map.dots).toEqual([{ x: 1, z: 1, kind: 'enemy' }]);
+    expect(frame(HUD_SYNC.minimapScanInterval / 2, { x: 2, z: 1 })).toBe(false);
+    expect(map.dots[0]?.x).toBe(1);
+    frame(HUD_SYNC.minimapScanInterval, { x: 3, z: 1 });
+    expect(map.dots).toEqual([{ x: 3, z: 1, kind: 'enemy' }]);
+    expect(map.feed.packs).toEqual([{ id: 1, x: 3, z: 1, n: 1 }]);
+  });
+});
+
+describe('station prompt', () => {
+  const at = (nearStation: string, exitOpen = false, depth = 0) =>
+    stationPrompt({ nearStation, exitOpen, depth, scene: 'hub' } as Parameters<typeof stationPrompt>[0]);
+
+  test('nothing in reach, a sealed exit, an open one, and the other names in Outpost II', () => {
+    expect(at('')).toBeNull();
+    expect(at('exit')?.text).toBe('Exit sealed. The scene is not finished.');
+    expect(at('exit', true)?.text).toBe('F  Leave the sector');
+    expect(at('merchant')?.text).not.toBe(at('merchant', false, 1)?.text);
+  });
+});
+
+describe('proving bay readout', () => {
+  test('an idle bay keeps the same object, older hits leave the damage per second, outside there is nothing', () => {
+    const bay = createProvingBay({ seed: 7, initialMode: 'single_standin' });
+    const sim = { provingBay: bay } as unknown as Sim;
+    const player = bay.center;
+    const feed = createProvingFeed();
+    const frames = (n: number) => {
+      let shown = feed.read(sim, player, true);
+      for (let i = 0; i < n; i++) {
+        stepProvingBay(bay, { player });
+        shown = feed.read(sim, player, true);
+      }
+      return shown as { rollingDps: number } | null;
+    };
+    const hit = (amount: number) =>
+      damageProvingTarget(bay, bay.targets[0]?.id ?? '', { amount, crit: false });
+    const idle = frames(1);
+    expect(frames(5)).toBe(idle);
+    hit(100);
+    frames(60);
+    hit(20);
+    const both = frames(1);
+    const last = frames(60 * 30);
+    expect(both?.rollingDps).toBe(24);
+    expect(last?.rollingDps).toBeLessThan(24);
+    expect(feed.read(sim, player, false)).toBeNull();
+  });
+});

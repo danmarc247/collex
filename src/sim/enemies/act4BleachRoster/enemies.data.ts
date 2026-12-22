@@ -1,7 +1,7 @@
 /** Act IV enemy archetypes: stat bounds, the roster table and its name aliases. */
 
+import { DEG } from '../geometry';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
-import { DEG } from './geometry';
 import type { Act4EnemyKind, Act4RewardProfileId } from './ids';
 import { ACT4_DRAFTING_FIRE_INTERVAL_STEPS } from './timing';
 

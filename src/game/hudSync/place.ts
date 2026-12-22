@@ -1,0 +1,46 @@
+/** Where the player is: the name of the place, the prompt of the station in reach and the tutorial. */
+import type { TraitRecord } from 'koota';
+import { placeName } from '../../sim/level';
+import type { Sim } from '../../sim/sim';
+import type { Run } from '../../sim/traits';
+import type { HudState } from '../hud/state';
+import { EXIT_LOCKED_PROMPT, PROMPTS, PROMPTS_OUTPOST2, type StationPrompt } from './prompts.data';
+
+type RunValues = TraitRecord<typeof Run>;
+
+/** The corridor a new campaign starts in. */
+export function inPrologueCorridor(sim: Sim, run: RunValues): boolean {
+  return Boolean(sim.prologue && !sim.prologue.prologueCompleted && run.scene !== 'hub');
+}
+
+export function placeText(sim: Sim, run: RunValues): string {
+  return inPrologueCorridor(sim, run)
+    ? 'ZONE 0 // PROLOGUE CORRIDOR'
+    : placeName(run.scene, run.depth, sim.level.tilesetId);
+}
+
+/** What the interact key does here, or null when no station is in reach. */
+export function stationPrompt(run: RunValues): StationPrompt | null {
+  const near = run.nearStation;
+  if (near === '') return null;
+  if (near === 'exit' && !run.exitOpen) return EXIT_LOCKED_PROMPT;
+  return (run.scene === 'hub' && run.depth === 1 ? PROMPTS_OUTPOST2 : PROMPTS)[near];
+}
+
+/** The tutorial's steps while it runs, else null. */
+export function prologueProgress(sim: Sim): HudState['prologue'] {
+  const pr = sim.prologue;
+  if (!pr || pr.prologueCompleted || pr.step === 'complete') return null;
+  return {
+    active: true,
+    step: pr.step,
+    distanceMovedMeters: pr.distanceMovedMeters,
+    dashesTriggered: pr.dashesTriggered,
+    hostilesDefeated: pr.hostilesDefeated,
+    sampleItemSpawned: pr.sampleItemSpawned,
+    sampleItemPickedUp: pr.sampleItemPickedUp,
+    sampleItemEquipped: pr.sampleItemEquipped,
+    outpostGateOpen: pr.outpostGateOpen,
+    prologueCompleted: pr.prologueCompleted,
+  };
+}

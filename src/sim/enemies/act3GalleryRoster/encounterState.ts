@@ -1,6 +1,7 @@
 /** State of the Act III encounter simulation and its start values. */
 
 import { createRng, deriveSeed } from '../../rng';
+import { normalizeAngleRad, TAU } from '../geometry';
 import { rollAct3EliteAffix } from './affixes';
 import { type Act3BeamSplitState, createAct3BeamSplitState } from './beamSplit';
 import {
@@ -11,7 +12,6 @@ import {
 } from './bosses.data';
 import { computeAct3EnemyStats } from './enemies';
 import { ACT3_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad, TAU } from './geometry';
 import {
   ACT3_ENEMY_KINDS,
   type Act3AffixId,

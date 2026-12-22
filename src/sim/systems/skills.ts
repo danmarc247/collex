@@ -18,6 +18,7 @@ import {
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
+import { lastHitCritAndKilled } from './lastHit';
 import { splatArc, splatBlob } from './paint';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import type { ProvingAilment, ProvingTarget } from './provingBay';
@@ -716,16 +717,6 @@ export function castSkillSlot(
   };
 }
 
-function lastHitCritAndKilled(sim: SimInternal, target: number): { crit: boolean; killed: boolean } {
-  for (let i = sim.events.length - 1; i >= 0; i--) {
-    const ev = sim.events[i];
-    if (ev && ev.type === 'hit' && ev.target === target) {
-      return { crit: ev.crit, killed: ev.killed };
-    }
-  }
-  return { crit: false, killed: false };
-}
-
 function applyEnemySkillHit(
   sim: SimInternal,
   loadout: SkillLoadoutState,
@@ -748,6 +739,7 @@ function applyEnemySkillHit(
     dirZ,
     knockback: def.knockback,
     stagger: def.stagger,
+    armorShare: def.channeled ? def.damageMult : 1,
     leech: true,
   });
   if (amount <= 0) return;

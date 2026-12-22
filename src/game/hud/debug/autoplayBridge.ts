@@ -1,5 +1,5 @@
 /**
- * Lightweight CustomEvent bridge between the simulation loop (`src/game/game.ts`)
+ * Lightweight CustomEvent bridge between the running game (`src/game/game/autoplay.ts`)
  * and the Debug Atlas / lazy-loaded Autoplay tab (`src/game/hud/debug/autoplayTab.ts`).
  *
  * Kept separate from `autoplayTab.ts` so `autoplayTab.ts` is imported exclusively via

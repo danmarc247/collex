@@ -2,9 +2,10 @@
 
 import { BOSS_SUMMON_ALERT_TEXT, SECTOR_CLEARANCE_STEP_SECONDS } from '../../../sim/systems/sectorClearance';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from '../dom';
+import { detachNode } from '../scopedStyle';
 import { createFloorDescent } from './floorDescent';
 import { clampPct, sanitizeCount } from './numbers';
-import { applyVisible, cleanupScopedStyleIfUnused, detachNode, mountScopedStyle } from './styleNode';
+import { applyVisible, cleanupScopedStyleIfUnused, mountClearanceStyle } from './styleNode';
 import type { SectorClearanceHud, SectorClearanceHudInput } from './types';
 
 const STRAGGLER_BADGE_TEXT = 'CLEANUP PHASE — PINGING STRAGGLERS';
@@ -15,7 +16,7 @@ const EXIT_UNLOCKED_TEXT = 'EXIT GATE UNLOCKED';
  * Yields cleanly to `bossHud.ts` while `bossState === 'boss_active'`.
  */
 export function createSectorClearanceHud(root?: HTMLElement | null): SectorClearanceHud {
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountClearanceStyle(root);
 
   const floor = createFloorDescent((shown) =>
     setAttr(el, 'data-has-floor-descent', shown ? 'true' : 'false'),

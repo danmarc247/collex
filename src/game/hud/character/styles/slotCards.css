@@ -1,0 +1,157 @@
+/* slot cards */
+.hud .cs-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hud .cs-card {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px 7px 10px;
+  border: 1px solid var(--cs-line);
+  background: #000;
+  cursor: default;
+  min-width: 0;
+  pointer-events: auto;
+}
+.hud .cs-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--tier, rgba(255, 255, 255, 0.12));
+}
+.hud .cs-card:hover,
+.hud .cs-card:focus-visible {
+  border-color: var(--cs-cyan);
+}
+.hud .cs-card:focus-visible {
+  outline: 1px solid var(--cs-cyan);
+  outline-offset: 1px;
+}
+.hud .cs-card.empty {
+  opacity: 0.55;
+}
+.hud .cs-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.16em;
+}
+.hud .cs-card-idx {
+  color: var(--cs-dim);
+}
+.hud .cs-card-slot {
+  color: var(--ink);
+}
+.hud .cs-tier {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tier, var(--ink));
+}
+.hud .cs-tier .tier-shape {
+  width: 10px;
+  height: 10px;
+}
+.hud .cs-tier-pips {
+  letter-spacing: -0.1em;
+}
+.hud .cs-tier-name {
+  letter-spacing: 0.12em;
+}
+.hud .cs-card-name {
+  font-size: 0.92em;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .cs-card-meta {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.12em;
+  color: var(--cs-dim);
+}
+.hud .cs-affixes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  border-top: 1px solid var(--cs-line);
+  padding-top: 4px;
+}
+.hud .cs-affix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(5.5em, 0.9fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9em;
+}
+.hud .cs-affix-name {
+  color: var(--cs-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .cs-affix.paradox .cs-affix-name {
+  color: var(--cs-crimson);
+}
+.hud .cs-affix-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hud .cs-range {
+  display: grid;
+  grid-template-columns: auto minmax(2em, 1fr) auto;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.96em);
+  color: var(--cs-dim);
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-range-track {
+  position: relative;
+  height: 5px;
+  border-left: 1px solid var(--cs-line-2);
+  border-right: 1px solid var(--cs-line-2);
+}
+.hud .cs-range-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+  background: var(--cs-line-2);
+}
+.hud .cs-range-fill {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  height: 1px;
+  background: var(--ink);
+}
+.hud .cs-range-mark {
+  position: absolute;
+  top: -1px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.hud .cs-range.paradox .cs-range-mark,
+.hud .cs-range.paradox .cs-range-fill {
+  background: var(--cs-crimson);
+}

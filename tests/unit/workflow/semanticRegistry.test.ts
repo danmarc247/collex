@@ -242,7 +242,7 @@ describe('semantic dependency registry (scripts/semantic-registry.ts)', () => {
       expect.objectContaining({
         channel_kind: 'persistence',
         symbol: 'Run.friction',
-        producer: 'src/sim/save.ts',
+        producer: 'src/sim/save/write.ts',
         verb: 'persists',
         provenance: 'extracted',
       }),
@@ -252,7 +252,7 @@ describe('semantic dependency registry (scripts/semantic-registry.ts)', () => {
       expect.objectContaining({
         channel_kind: 'persistence',
         verb: 'restores',
-        producer: 'src/sim/save.ts',
+        producer: 'src/sim/save/parse.ts',
         provenance: 'extracted',
       }),
     );

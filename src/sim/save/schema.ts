@@ -1,0 +1,76 @@
+/** The save format. Every field after `run` came later and is optional, so older files stay valid. */
+import { z } from 'zod';
+import { OutpostServicesStateSchema } from '../economy/outpostServices';
+import { RarityPacingSchema } from '../items/rarityPacing';
+import { HubTelemetryWallSchema } from '../npc/hubProgression';
+import { ChassisProfileIdSchema } from '../systems/chassisProfiles';
+import { HubBountiesSchema } from '../systems/hubBounties';
+import { xpForLevel } from '../systems/rating';
+import { zoneSaveShape } from '../systems/zoneSave';
+import { Count, InventorySchema } from './schemas/inventory';
+import { PrologueSaveSchema } from './schemas/prologue';
+import { SectorProgressSaveSchema } from './schemas/sector1';
+import {
+  Outpost2HubSaveSchema,
+  Sector2ProgressSaveSchema,
+  Sector3ProgressSaveSchema,
+  SectorProgressByIdSchema,
+  SectorTransientStateByIdSchema,
+} from './schemas/sectors';
+import {
+  LoadoutsSaveSchema,
+  SkillSlotBindingsSaveSchema,
+  StashSaveSchema,
+  WeaponRackSaveSchema,
+} from './schemas/storage';
+import type { ExtendedSaveData } from './types';
+
+/** Save format 2 adds character level and XP. Format 1 saves load as level 1 with 0 XP. */
+export const SAVE_VERSION = 2;
+export const MAX_LEVEL = 30;
+
+const Rating = z.number().finite().min(0).max(100);
+const SaveIdListSchema = z.array(z.string().min(1));
+
+export const SaveSchema: z.ZodType<ExtendedSaveData> = z
+  .object({
+    v: z.literal(SAVE_VERSION),
+    seed: z.number().int(),
+    inventory: InventorySchema,
+    run: z.object({
+      kills: Count,
+      deaths: Count,
+      sectorsCleared: Count,
+      bestDepth: Count,
+      outpost: z.number().int().min(0).max(4).optional(),
+      compliance: Rating,
+      friction: Rating,
+      fellFor: Count,
+      level: z.number().int().min(1).max(MAX_LEVEL),
+      xp: z.number().finite().min(0),
+    }),
+    stash: StashSaveSchema.optional(),
+    loadouts: LoadoutsSaveSchema.optional(),
+    weaponRack: WeaponRackSaveSchema.optional(),
+    hubBounties: HubBountiesSchema.optional(),
+    telemetryWall: HubTelemetryWallSchema.optional(),
+    rarityPacing: RarityPacingSchema.optional(),
+    sectorProgress: SectorProgressSaveSchema.optional(),
+    sector1Progress: SectorProgressSaveSchema.optional(),
+    sector2Progress: Sector2ProgressSaveSchema.optional(),
+    sector3Progress: Sector3ProgressSaveSchema.optional(),
+    sectorProgressById: SectorProgressByIdSchema.optional(),
+    sectorTransientStateById: SectorTransientStateByIdSchema.optional(),
+    prologue: PrologueSaveSchema.optional(),
+    seenBeatIds: SaveIdListSchema.optional(),
+    unlockedLoreIds: SaveIdListSchema.optional(),
+    chassisProfile: ChassisProfileIdSchema.optional(),
+    skillLoadout: SkillSlotBindingsSaveSchema.optional(),
+    finaleBossDefeated: z.boolean().optional(),
+    ...zoneSaveShape,
+    outpostServices: OutpostServicesStateSchema.optional(),
+    outpost2Hub: Outpost2HubSaveSchema.optional(),
+  })
+  .refine((s) => s.run.xp < xpForLevel(s.run.level) || s.run.level === MAX_LEVEL, {
+    message: 'xp must be below the XP needed for the level',
+  });

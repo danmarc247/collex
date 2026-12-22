@@ -1,7 +1,7 @@
 /** Refractive sentinel: front shield that deflects projectiles. */
 
+import { DEG, normalizeAngleRad } from '../geometry';
 import { ACT3_ENEMY_ROSTER } from './enemies.data';
-import { DEG, normalizeAngleRad } from './geometry';
 
 export interface Act3SentinelDeflectionInput {
   /** Facing angle of the sentinel's front refractive shield in radians. */

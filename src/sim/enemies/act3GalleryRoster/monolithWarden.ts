@@ -1,7 +1,7 @@
 /** Monolith warden: barrier it deploys at low health. */
 
+import { normalizeAngleRad } from '../geometry';
 import { ACT3_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad } from './geometry';
 
 export interface Act3MonolithBarrierField {
   readonly x: number;

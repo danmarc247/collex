@@ -98,7 +98,9 @@ folder has none and callers import its files directly (gap 5).
 | `src/sim/items` | 12 | 1,709 | item types, generation, affixes, tiers, drops, stats | `index.ts` |
 | `src/sim/level` | 21 | 4,473 | hex sector generator, 5 hand-authored Outpost hubs (`hub.ts`, `hubs/`), `rot-js` cave interiors, placement, schema, validation | `index.ts` |
 | `src/sim/lore` | 1 | 91 | deterministic Sector Zero telemetry dispatches and item provenance (`traceryLore.ts`) | - |
+| `src/sim/save` | 14 | 1209 | the parts of the save file: types, checks (`schema.ts`, `schemas/`), defaults, writing, restoring, reading old versions (section 7.3) | - (`src/sim/save.ts`) |
 | `src/sim/systems` | 12 | 2,900 | per-step systems: player, enemies, tactics, combat, projectiles, props, loot, paint, rating, flow (level load, interact) | - |
+| `src/sim/systems/flow` | 16 | 1115 | Zones of Sectors I to III, one folder per Sector: how a floor is built, start, next floor, way out, values for the HUD | - (`src/sim/systems/flowZone.ts`) |
 | `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
 | `src/engine/assets` | 2 | 383 | GLB and texture loader, generated asset manifest | - |
 | `src/engine/audio` | 9 | 4,040 | audio engine: Tone and ZzFX boot, ambience layers, sound map, music player | `index.ts` |
@@ -106,11 +108,16 @@ folder has none and callers import its files directly (gap 5).
 | `src/engine/materials` | 2 | 90 | shared node materials (additive, surface tint) | - |
 | `src/engine/navigation` | 1 | 93 | `three-pathfinding` navmesh zone adapter (`pathfinder.ts`) | - |
 | `src/engine/physics` | 2 | 145 | lazy Rapier WASM adapter (`rapier.ts`), per-chunk `three-mesh-bvh` adapter (`bvh.ts`) | - |
-| `src/game` (root files) | 11 | 2,099 | boot, loop (`game.ts`), app flow (`flow.ts`), camera rig, collapse sequence, feedback, module registry, storage, HUD sync, test hook types | `boot.ts` |
+| `src/game` (root files) | 26 | 2,782 | boot, composition root (`game.ts`), app flow (`flow.ts`), camera rig, collapse sequence, feedback, module registry, storage, HUD sync, test hook types | `boot.ts` |
+| `src/game/game` | 31 | 2,561 | the parts `game.ts` connects: start state, saving, input, simulation steps, level change, rendered frame, loop, HUD intents, test hooks (section 6.1) | - |
 | `src/game/hud` | 67 | 9,640 | HTML/CSS HUD, zustand store, `overlayMachine.ts` (XState v5 modal machine), character screen (`hud/character/`), minimap + fog of war (`hud/minimap/`), World Sector Atlas (`worldMap.ts`), inventory, stations, dialog, debug view (`hud/debug/`) | `index.ts` |
+| `src/game/hudSync` | 20 | 1,711 | the parts `hudSync.ts` connects, one per part of the HUD: they copy values out of the simulation, once per frame (section 6.2) | - |
 | `src/game/story` | 4 | 773 | inkjs story runtime and narrator | `index.ts` |
 | `src/game/view` | 81 | 14,556 | render views: `level/` (`32×32` chunked floor & walls with per-chunk BVH, lights, props, weather, air, atmosphere), `actors/` (hero, enemies, weapons, rig, lazy `vrmLoader.ts`), `fx/` (decals, drops, projectiles, particles, `WorldTextLayer` in `worldText.ts`), cursor, title sculpture | `level/index.ts`, `actors/index.ts`, `fx/index.ts`; contract in `types.ts` |
 | `src/types` | 6 | 165 | `.d.ts` for kompute, power-assert, sutra, tracery-grammar, yuka, zzfx | - |
+
+A file `x.ts` next to a folder `x/` only names the exports; the parts are in the folder. Other modules import the file,
+never a part, and no part imports the file.
 
 ### 4.1 Folder dependencies
 
@@ -221,7 +228,7 @@ Folder cycles found: (1) `sim`, `sim/ai`, `sim/economy`, `sim/enemies`, `sim/ite
 
 Files over 400 lines (`npm run arch:report`, 21 files under `src/`; CSS not counted):
 `engine/audio/sounds.ts` 1,334; `sim/level/generate.ts` 1,314; `engine/audio/layers.ts` 1,119;
-`engine/audio/engine.ts` 990; `game/game.ts` 826; `game/view/actors/index.ts` 748;
+`engine/audio/engine.ts` 990; `game/view/actors/index.ts` 748;
 `game/view/actors/hero-rig.ts` 706; `game/view/level/tilesets.ts` 653;
 `sim/level/placement.ts` 575; `sim/systems/enemies.ts` 546; `game/view/actors/heroMesh.ts` 538;
 `sim/systems/player.ts` 522; `game/hud/debug/librarySamples.ts` 518; `game/story/index.ts` 513;
@@ -239,7 +246,7 @@ from the installed `node_modules/*/package.json`; "callers" are from the import 
 | Library | Version | Licence | Adapter | Called by |
 |---|---|---|---|---|
 | `koota` | 0.6.6 | ISC | core: `src/sim/traits.ts`, `src/sim/create.ts` | sim systems; views read stores (`game/view/fx/shared.ts`) |
-| `zod` | 4.6.7 | MIT | core: `src/sim/level/schema.ts`, `src/sim/save.ts`, `src/game/storage.ts` | parse at load and boot |
+| `zod` | 4.6.7 | MIT | core: `src/sim/level/schema.ts`, `src/sim/save/schema.ts`, `src/sim/save/schemas/`, `src/game/storage.ts` | parse at load and boot |
 | `three` | 0.187.0 | MIT | core, only `three/webgpu`, `three/tsl`, `three/addons` | engine and game |
 | `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` | sim (including `sim/lore/traceryLore.ts`); seeded view noise in `game/view/level/**` |
 | `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` | `sim/level/index.ts` |
@@ -276,12 +283,24 @@ outside their adapters (gap 3).
 
 ### 6.1 Frame flow
 
-`src/game/game.ts`, function `loop`, once per `requestAnimationFrame`:
+`src/game/game.ts` creates the parts of the running game, connects them and disposes them. Each part
+is a `createX(deps)` in `src/game/game/` that owns its state; none of them imports `game.ts`:
+
+| Part | Modules |
+|---|---|
+| Time | `loop.ts` (real time, fixed steps), `simSteps.ts` (commands in, one step, events out), `present.ts` (one rendered frame; its order is written there) |
+| Input | `playerInput.ts` (devices to `Actions`), `clickOrders.ts` (left button), `targets.ts` (what is under the cursor), `autoplay.ts` |
+| Level | `startState.ts`, `levelViews.ts` (build, travel, fade), `heroPosition.ts`, `worldTerminal.ts`, `hubAccess.ts` (stations, shortcuts) |
+| Screen and sound | `viewport.ts`, `screenFeedback.ts`, `zoneTension.ts`, `tensionMusic.ts`, `audioMix.ts`, `titleView.ts`, `hudFrame.ts`, `storyFrame.ts` |
+| Player and page | `intents/` (flow, settings, story, debug), `saving.ts`, `pageEvents.ts` |
+| Tests | `testHooks.ts`, `bench.ts` |
+
+`game/loop.ts`, once per `requestAnimationFrame`:
 
 ```mermaid
 sequenceDiagram
   participant RAF as requestAnimationFrame
-  participant Loop as game.ts loop
+  participant Loop as game/loop.ts, game/present.ts
   participant Input as engine/input.ts
   participant Sim as sim/step.ts
   participant Views as game/view modules
@@ -310,8 +329,8 @@ mode (`?test=1`) the loop is not started; `window.__game.step(n)` and `frame()` 
 ### 6.2 How simulation events reach views, audio, story, WorldTextLayer and HUD
 
 There is no publish-subscribe between simulation and presentation. `step()` clears and fills
-`sim.events` (`src/sim/events.ts`, type `SimEvent`); `game.ts` copies them into `frameEvents` and
-hands the list, once per rendered frame, to each consumer by direct call.
+`sim.events` (`src/sim/events.ts`, type `SimEvent`); `game/simSteps.ts` keeps them and
+`game/present.ts` hands the list, once per rendered frame, to each consumer by direct call.
 
 - **`WorldTextLayer`** (`src/game/view/fx/worldText.ts`, owned by `FxView` in
   `src/game/view/fx/index.ts`): consumes combat `hit`, `crit`, `death`, and loot/event `SimEvent`s
@@ -320,14 +339,16 @@ hands the list, once per rendered frame, to each consumer by direct call.
   `DESIGN.md` typography (`Inter` / `IBM Plex Mono`) and 6-tier rarity tokens, avoiding per-hit GPU
   allocations.
 - **HUD**: never sees the simulation directly. `hudSync.ts` builds a patch and the loop writes it
-  into the zustand store. The HUD sends user intents back through `HudIntents` callbacks
-  (`src/game/hud/state.ts`), which queue `Command`s for the next step.
+  into the zustand store. Each part of the HUD has a module in `hudSync/`, which hands out the object
+  of the last frame until one of its values changes. `enemies.ts` is the only pass over the enemies
+  and also feeds the boss bar, the clearance gauge and the minimap. The HUD sends user intents back
+  through `HudIntents` callbacks (`src/game/hud/state.ts`), which queue `Command`s for the next step.
 - **Event bus**: `engine/bus.ts` (nanoevents) carries only presentation and debug messages
   (`level:built`, `stats:toggle`, `debug:inspector*`, plus the unused `combat:burst` subscription).
 
 ```mermaid
 flowchart LR
-  step["sim step()"] -->|"sim.events"| loop["game.ts frameEvents"]
+  step["sim step()"] -->|"sim.events"| loop["game/present.ts"]
   loop -->|"update(sim, events, frame)"| views["views: level, actors, fx + WorldTextLayer"]
   loop -->|"handle(events)"| audio["AudioEngine"]
   loop -->|"update(sim, events)"| narr["Narrator (story)"]
@@ -343,7 +364,7 @@ flowchart LR
 Two XState v5 (`xstate@5.33.5`) machines govern UI state cleanly without mixing into `src/sim`:
 
 1. **App flow** (`src/game/flow.ts`): owns which top-level screen is shown. The simulation's
-   `Run.flow` field reports death; `game.ts` sends `DIED` when it reads `dead`. Test mode sends
+   `Run.flow` field reports death; `game/hudFrame.ts` sends `DIED` when it reads `dead`. Test mode sends
    `START` at creation so tests begin in `playing`.
 2. **HUD Modal Overlay** (`src/game/hud/overlayMachine.ts`, `createOverlayController`): models
    mutually exclusive modal overlays (`none`, `inventory`, `settings`, `worldMap`, `debug`) with
@@ -382,7 +403,7 @@ stateDiagram-v2
 ```mermaid
 sequenceDiagram
   participant Sim as sim/systems/flow.ts
-  participant Loop as game.ts
+  participant Loop as game/levelViews.ts
   participant Views as view factories (game/registry.ts)
   participant LevelView as game/view/level/index.ts
   participant Bus as engine/bus.ts
@@ -474,7 +495,12 @@ xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
 
 ### 7.3 Save format
 
-`SaveData` version 2 (`SAVE_VERSION`, `src/sim/save.ts`): `seed`, `inventory` (items, equipped,
+`src/sim/save.ts` is the entry; the parts are in `src/sim/save/`. `write.ts` turns the simulation into a save,
+`parse.ts` checks a stored one and brings old versions up to date, `restore.ts` puts it back. A new field needs one
+line each in `types.ts`, `schema.ts`, `write.ts` and `restore.ts`; make it optional or give it a default, so that
+older saves still load. Each Sector registers how its progress is read and restored (`liveBridges.ts`).
+
+`SaveData` version 2 (`SAVE_VERSION`, `src/sim/save/schema.ts`): `seed`, `inventory` (items, equipped,
 stims, currencies, `nextId`), `run` (kills, deaths, sectors cleared, best depth, compliance,
 friction, fellFor, level, XP). Version 1 saves migrate to level 1 with 0 XP. IndexedDB keys
 (`src/game/storage.ts`): `collex.save.v1` (holds format 2), `collex.settings.v1`,
@@ -628,15 +654,14 @@ named at the end of its item.
 6. **Files over 400 lines** (section 4.1 lists 21). Proposed splits: `engine/audio/sounds.ts` by
    sound family; `engine/audio/layers.ts` into layer data and mixer; `engine/audio/engine.ts` into
    context/bus, event-to-sound mapping, listener update; `sim/level/generate.ts` into macro layout,
-   rooms, elevation/moisture fields, decoration; `game/game.ts` into loop/timing, input-to-actions,
-   feedback, test hooks, debug intents; `game/view/actors/index.ts`, `hero-rig.ts`, `heroMesh.ts`,
+   rooms, elevation/moisture fields, decoration; `game/view/actors/index.ts`, `hero-rig.ts`, `heroMesh.ts`,
    and `hero-geo.ts` into rig geometry, materials, pool, and sync; `game/view/level/tilesets.ts`
    into data and lookups; `sim/level/placement.ts` into roster and position choice;
    `sim/systems/enemies.ts`, `player.ts`, and `combat.ts` per state/phase; `game/story/index.ts`
    into runtime and tag handling; `hud/minimap/overlay.ts` into state/fog and canvas renderer;
    `sim/tuning.ts` per system. Bead `Collex-uoy`.
 7. **Dead or partial wiring.** `engine/bus.ts` declares `combat:burst` (one listener in
-   `game/game.ts:232`, no emitter: `game.ts:611` calls `quarksFx.burst` directly).
+   `game/game.ts`, no emitter: `game/game/present.ts` calls `burst` directly).
    `game/view/actors/vrmLoader.ts` has no runtime caller (`adapter-only`). `engine/physics/rapier.ts`
    is now properly lazy-loaded on demand (no longer stepped unused at boot), though live gameplay
    still uses hex grid collision rather than Rapier queries. `three-pathfinding` builds a navmesh in

@@ -1,6 +1,6 @@
 ## 1. Data and placement (tests first)
 
-- [ ] 1.1 Check where the seven files in `public/assets/murals/` came from; record it in `assets-src/SOURCES.md` (rule 7) or replace them; owner confirms the hero height constant (1.8 m here, 1.7 m in `GAME.md`)
+- [ ] 1.1 Make seven new murals with a script of our own and record them in `assets-src/SOURCES.md` (rule 7; the old ones had no proven origin and were removed, `Collex-kubw`); owner confirms the hero height constant (1.8 m here, 1.7 m in `GAME.md`)
 - [ ] 1.2 Failing unit tests `tests/unit/level/lightWalls.test.ts`: size and limits examples, qualifying runs, behind-the-rim footprint, start and corridor rooms excluded, count examples (9, 10, 25), spacing over seeds 1 to 30, hub rule, table complete (21 ids, 15 lit, 4 ink, 2 none)
 - [ ] 1.3 `src/game/view/level/stations/lightWallTuning.ts`: the table, `HERO_HEIGHT_M` (in `tuning.ts`), kind constants, spill numbers
 - [ ] 1.4 `src/game/view/level/stations/lightWall.ts`: pure `resolveLightWalls(level, tilesetId)`

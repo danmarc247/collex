@@ -123,10 +123,11 @@ function plainHit(
   sim: SimInternal,
   e: Foe,
   raw: number,
-  extra: { stagger?: number; leech?: boolean; knockback?: number } = {},
+  extra: { stagger?: number; leech?: boolean; knockback?: number; armorShare?: number } = {},
 ): number {
   return damageEnemy(sim, e, raw, {
     crit: false,
+    armorShare: extra.armorShare,
     dirX: 1,
     dirZ: 0,
     knockback: extra.knockback ?? 0,
@@ -941,7 +942,8 @@ describe('Requirement: Worked damage examples', () => {
     const sim = fresh();
     bareHands(sim);
     weapon(sim, 'shotgun', { damage: 14 });
-    const pellet = weaponDamage(sim) * (WEAPONS.shotgun.projectile?.share ?? 0);
+    const armorShare = WEAPONS.shotgun.projectile?.share ?? 0;
+    const pellet = weaponDamage(sim) * armorShare;
     expect(pellet).toBeCloseTo(4.9, 6);
     const standin = tough(spawn(sim, 'standin', 6, 6));
     const enforcer = tough(spawn(sim, 'enforcer', 8, 6));
@@ -949,10 +951,10 @@ describe('Requirement: Worked damage examples', () => {
     let onEnforcer = 0;
     for (let i = 0; i < 9; i++) {
       onStandin += plainHit(sim, standin, pellet);
-      onEnforcer += plainHit(sim, enforcer, pellet);
+      onEnforcer += plainHit(sim, enforcer, pellet, { armorShare });
     }
     expect(onStandin).toBeCloseTo(44.1, 6);
-    expect(onEnforcer).toBeCloseTo(9.0, 6);
+    expect(onEnforcer).toBeCloseTo(31.5, 6);
   });
 
   test('Example E, rifle on the foundry boss: 64.4, 117.2 and 170.0', () => {

@@ -9,6 +9,7 @@
  * The parts are in `sector2Roster/`; this file keeps the import path and the exports.
  */
 
+export { scaleTierToAffixCategory, scaleTierToLevelRole } from './scaleTiers';
 export {
   assignSector2PackAffixes,
   type RollSector2AffixesInput,
@@ -59,11 +60,7 @@ export {
   type Sector2FloorResiduePaint,
   type Sector2RareDeathVariant,
 } from './sector2Roster/deathChoreography.data';
-export {
-  resolveFoundryArchetypeForSpecies,
-  scaleTierToAffixCategory,
-  scaleTierToLevelRole,
-} from './sector2Roster/ecology';
+export { resolveFoundryArchetypeForSpecies } from './sector2Roster/ecology';
 export {
   SECTOR2_FOUNDRY_ARCHETYPES,
   SECTOR2_ZONE_ECOLOGIES,

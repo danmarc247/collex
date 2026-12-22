@@ -3,34 +3,11 @@
  */
 
 import { setAttr, setHidden, setStyle } from '../dom';
+import { detachNode, mountScopedStyle } from '../scopedStyle';
 import { SECTOR_CLEARANCE_HUD_CSS, STYLE_TESTID } from './styles';
 
-export function detachNode(node: { remove?: () => void; parentElement?: unknown } | null): void {
-  if (!node) return;
-  if (typeof node.remove === 'function') {
-    node.remove();
-    return;
-  }
-  const parent = node.parentElement as { children?: unknown[] } | null | undefined;
-  if (parent && Array.isArray(parent.children)) {
-    const idx = parent.children.indexOf(node);
-    if (idx >= 0) parent.children.splice(idx, 1);
-  }
-}
-
-export function mountScopedStyle(fallbackRoot?: HTMLElement | null): HTMLStyleElement | null {
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
-  const host = (document.head as HTMLElement | null | undefined) ?? fallbackRoot ?? null;
-  if (!host) return null;
-  const existing =
-    typeof host.querySelector === 'function' ? host.querySelector(`[data-testid=${STYLE_TESTID}]`) : null;
-  if (existing) return null;
-  const styleEl = document.createElement('style');
-  styleEl.setAttribute('data-testid', STYLE_TESTID);
-  styleEl.textContent = SECTOR_CLEARANCE_HUD_CSS;
-  host.append(styleEl);
-  return styleEl;
-}
+export const mountClearanceStyle = (root?: HTMLElement | null): HTMLStyleElement | null =>
+  mountScopedStyle(STYLE_TESTID, SECTOR_CLEARANCE_HUD_CSS, root);
 
 export function cleanupScopedStyleIfUnused(
   injectedStyle: HTMLStyleElement | null,

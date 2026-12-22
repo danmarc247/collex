@@ -9,9 +9,11 @@ import {
 import { updateActiveSlotChassisProfile } from '../../../contracts/rosterStorage';
 import { outpostAt } from '../../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from '../../dom';
+import { detachNode, removeStyleWithLastPanel } from '../../scopedStyle';
 import { type CalibrationRespecCost, computeCalibrationRespecCost } from './cost';
 import { createProfileCard, updateProfileCard } from './profileCard';
-import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './styleNode';
+import { mountScopedStyle } from './styleNode';
+import { CALIBRATION_BENCH_STYLE_TESTID } from './styles';
 import type { CalibrationBenchPanel, CalibrationBenchPanelOptions, CalibrationBenchViewModel } from './types';
 
 const GREETING =
@@ -310,7 +312,7 @@ export function createCalibrationBenchPanel(
     el.removeEventListener?.('keydown', onKeyDown);
     detachNode(el);
 
-    removeStyleWithLastPanel(injectedStyle, root);
+    removeStyleWithLastPanel(CALIBRATION_BENCH_STYLE_TESTID, '.calibration-bench-panel', injectedStyle, root);
   }
 
   render();

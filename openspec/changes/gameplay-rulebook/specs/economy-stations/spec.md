@@ -68,7 +68,7 @@ The game SHALL use three currencies with ids scrip, tape and redactions, shown a
 
 | Currency | Sources | Sinks |
 |---|---|---|
-| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Vending Machine, Dubbing Booth rerolls, the death penalty of 20 percent |
+| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Vending Machine, Dubbing Booth rerolls, the death penalty of 10 percent from Unit Level 20 on |
 | Tape & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items |
 | Redactions | Friction-driven enemy drops, camera posts | cue cores at the Script Supervisor |
 

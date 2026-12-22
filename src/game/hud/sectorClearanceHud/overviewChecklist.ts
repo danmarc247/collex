@@ -1,8 +1,9 @@
 /** The zone checklist of Sector 01, with the gate to Outpost II. */
 
 import { h, setAttr, setStyle, setText, toggleClass } from '../dom';
+import { detachNode } from '../scopedStyle';
 import { normalizeOverview } from './overviewModel';
-import { applyVisible, cleanupScopedStyleIfUnused, detachNode, mountScopedStyle } from './styleNode';
+import { applyVisible, cleanupScopedStyleIfUnused, mountClearanceStyle } from './styleNode';
 import type { Sector1OverviewChecklist, Sector1OverviewSnapshot } from './types';
 import { defaultZoneLabel, SECTOR_1_ZONE_IDS, type Sector1ZoneStatus } from './zones';
 
@@ -17,7 +18,7 @@ function badgeLabelForStatus(status: Sector1ZoneStatus): string {
  * Displays `SECTOR 01: X / 3 ZONES CLEARED`, per-zone clearance badges, and Outpost II unlock gating.
  */
 export function createSector1OverviewChecklist(root?: HTMLElement | null): Sector1OverviewChecklist {
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountClearanceStyle(root);
 
   const summaryEl = h('span', {
     class: 's1o-summary',
