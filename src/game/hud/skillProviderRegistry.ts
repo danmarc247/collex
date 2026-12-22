@@ -265,11 +265,6 @@ export function registerSkillCategoryProvider(provider: SkillCategoryProvider): 
   };
 }
 
-/** Unregisters a skill category provider by `id`. */
-export function unregisterSkillCategoryProvider(id: string): boolean {
-  return categoryProviders.delete(id);
-}
-
 /** Registers (or replaces by `id`) a skill augmentation/modifier provider. Returns an unregister callback. */
 export function registerSkillModifierProvider(provider: SkillModifierProvider): () => void {
   modifierProviders.set(provider.id, provider);
@@ -278,11 +273,6 @@ export function registerSkillModifierProvider(provider: SkillModifierProvider): 
       modifierProviders.delete(provider.id);
     }
   };
-}
-
-/** Unregisters a skill modifier provider by `id`. */
-export function unregisterSkillModifierProvider(id: string): boolean {
-  return modifierProviders.delete(id);
 }
 
 /** Returns all registered skill category providers in deterministic `(order, id)` order. */

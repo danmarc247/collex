@@ -4,7 +4,7 @@ import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
 import { type Level, levelRoute, roomInMetres } from '../level';
 import { createRng, deriveSeed, type Rng } from '../rng';
-import { type Sim, STEP } from '../sim';
+import type { Sim } from '../sim';
 import { Body, Health, Player, Position } from '../traits';
 import { isFoundryGround } from '../zones/foundryGround';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
@@ -13,8 +13,6 @@ import { moveCircle } from './collide';
 import { type HazardLine, isWalkableFloorCell, jetInRoom, pointsOn, wireInRoom } from './hazardGeometry';
 import { hazardHit } from './hazardTicks';
 import { clamp, must, run, type SimInternal } from './internal';
-
-export const TRAP_STEP_S = STEP;
 
 export const SECTOR_NUMBERS = [1, 2, 3, 4, 5] as const;
 export type SectorNumber = (typeof SECTOR_NUMBERS)[number];

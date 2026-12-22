@@ -137,7 +137,7 @@ export interface LaserPrismStepResult {
   readonly targetResults: Readonly<Record<string, LaserTargetStepResult>>;
 }
 
-function normalizeAngleRad(angle: number): number {
+function wrapToFullTurnRad(angle: number): number {
   const mod = angle % TWO_PI;
   return mod < 0 ? mod + TWO_PI : mod;
 }
@@ -444,7 +444,7 @@ function createDefaultPolarizedPrismArena(seed: number): {
       id: 'crystal_prism_center',
       position: { x: 14, z: 12 },
       radius: 0.9,
-      normalAngleRad: normalizeAngleRad(Math.PI / 4 + rng.range(-0.15, 0.15)),
+      normalAngleRad: wrapToFullTurnRad(Math.PI / 4 + rng.range(-0.15, 0.15)),
       angularVelocityRadPerSec: 0.6,
       mode: 'reflect',
       deflectionAngleRad: Math.PI / 3,
@@ -453,7 +453,7 @@ function createDefaultPolarizedPrismArena(seed: number): {
       id: 'crystal_prism_east',
       position: { x: 26, z: 18 },
       radius: 0.9,
-      normalAngleRad: normalizeAngleRad(rng.range(0, Math.PI)),
+      normalAngleRad: wrapToFullTurnRad(rng.range(0, Math.PI)),
       angularVelocityRadPerSec: -0.45,
       mode: 'split',
       deflectionAngleRad: Math.PI / 4,
@@ -537,7 +537,7 @@ export function stepLaserPrismSystem(
         ? emitter
         : {
             ...emitter,
-            directionRad: normalizeAngleRad(
+            directionRad: wrapToFullTurnRad(
               emitter.directionRad + emitter.angularVelocityRadPerSec * LASER_PRISM_STEP_SECONDS,
             ),
           },
@@ -548,7 +548,7 @@ export function stepLaserPrismSystem(
         ? prism
         : {
             ...prism,
-            normalAngleRad: normalizeAngleRad(
+            normalAngleRad: wrapToFullTurnRad(
               prism.normalAngleRad + prism.angularVelocityRadPerSec * LASER_PRISM_STEP_SECONDS,
             ),
           },

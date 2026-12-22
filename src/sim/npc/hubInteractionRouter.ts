@@ -463,13 +463,6 @@ function resolvePostStoryBeat(npcId: string, hubDepth = 0): PostStoryDialogueBea
   return getPostStoryBeatForNpc(postStoryNpcId(normalizeNpcId(npcId), hubDepth));
 }
 
-/** Returns the ordered operator dialogue beats for a hub depth (`0` = Outpost-04, `1` = Outpost II). */
-export function getOperatorBeatsForHubDepth(hubDepth = 0): readonly HubNpcDialogueBeat[] {
-  if (hubDepth === 1) return ACT2_OPERATOR_BEATS;
-  if (hubDepth <= 0) return ACT1_OPERATOR_BEATS;
-  return [];
-}
-
 function isHubOperatorId(npcId: string): npcId is HubOperatorId {
   return npcId === 'merchant' || npcId === 'gaffer' || npcId === 'supervisor';
 }

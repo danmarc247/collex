@@ -37,7 +37,3 @@ export const WEAPON_GLBS: Record<WeaponClass, WeaponModelArch> = {
     gripOffset: [0, 0, 0],
   },
 };
-
-export function weaponGlbFor(wc: WeaponClass): string {
-  return WEAPON_GLBS[wc]?.glb ?? WEAPON_GLBS.baton.glb;
-}

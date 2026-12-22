@@ -13,7 +13,6 @@
 import { createRng, deriveSeed } from '../rng';
 import { SECTOR3_ZONE_CONFIGS, type Sector3ZoneId } from '../systems/sector3Progress';
 
-export const OPTIC_ZONES_STEP_SECONDS = 1 / 60;
 const HUB_GALLERY_RETURN_ID = 'hub_gallery' as const;
 
 export interface OpticColorGrading {

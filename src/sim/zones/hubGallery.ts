@@ -21,7 +21,6 @@ import {
 } from '../systems/sector3Progress';
 
 export const HUB_GALLERY_ZONE_ID = OUTPOST_3_HUB_ID;
-export const HUB_GALLERY_STEP_SECONDS = 1 / 60;
 export const HUB_GALLERY_DEFAULT_INTERACTION_RADIUS = 3.5;
 export const HUB_GALLERY_TERMINAL_COOLDOWN_TICKS = 30;
 

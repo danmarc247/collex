@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import { createRng, deriveSeed } from '../rng';
+import { angleDiff, clamp } from './internal';
 
 export const ACT2_FOUNDRY_STEP_SECONDS = 1 / 60;
 export const ACT2_FOUNDRY_TICK_HZ = 60;
@@ -557,19 +558,8 @@ export interface Act2HazardStepResult {
   readonly events: readonly Act2FoundryHazardEvent[];
 }
 
-function clamp(value: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, value));
-}
-
 function round4(value: number): number {
   return Math.round(value * 1e4) / 1e4;
-}
-
-function wrapAngleRad(angle: number): number {
-  let a = angle % (Math.PI * 2);
-  if (a > Math.PI) a -= Math.PI * 2;
-  else if (a < -Math.PI) a += Math.PI * 2;
-  return a;
 }
 
 // ============================================================================
@@ -899,7 +889,7 @@ export function sampleFerrofluidSurgeAt(stepIndex: number): FerrofluidSurgeState
   }
 
   // Current direction rotates deterministically by 90 degrees (+PI/2) each surge cycle.
-  const angle = wrapAngleRad((cycleIndex % 4) * (Math.PI / 2) + Math.PI / 4);
+  const angle = angleDiff((cycleIndex % 4) * (Math.PI / 2) + Math.PI / 4, 0);
   const roundedLevel = round4(surgeLevel);
 
   return {
@@ -1086,7 +1076,7 @@ export function evaluateSlagVentExposure(
 
   if (vent.spec.shape === 'cone' && distance > 1e-4) {
     const angle = Math.atan2(dx, dz);
-    const diff = Math.abs(wrapAngleRad(angle - vent.spec.directionRad));
+    const diff = Math.abs(angleDiff(angle, vent.spec.directionRad));
     if (diff > vent.spec.coneHalfAngleRad) {
       return { inZone: false, distance: round4(distance), intensity: 0 };
     }

@@ -1,20 +1,3 @@
-/**
- * Costume table: how each role is re-dressed from the colourful source figures into the dark,
- * wet dystopia. One row per role; the re-material (rematerial.ts) turns a row into one shared
- * TSL material. Everyone is a provisioned actor in costume, so a "costume" is all that changes.
- *
- * Colours are linear-agnostic hex; the material converts them. `pattern` names a procedural mask
- * evaluated in bind-pose body coordinates (see rig.ts):
- * - seam:     one thin vertical emissive seam down the front of the coat (K-04)
- * - chevron:  black hazard chevrons over a crash-test grey/yellow body (stand-ins)
- * - strips:   emissive bands on arms and legs (runners)
- * - plates:   riot plating with small marker lights at shoulders and helmet (enforcers)
- * - hazmat:   stained suit with an emissive chest band and glowing optics (heretics)
- * - civilian: saturated texels of the source keep one accent colour (vendors)
- * - plain:    nothing (extras in coveralls)
- */
-import type { CharacterId } from '../../../engine/assets/manifest';
-
 export type Role =
   | 'player'
   | 'standin'
@@ -201,12 +184,3 @@ export const COSTUMES: Record<Role, Costume> = {
 export const ELITE_RIM = { color: 0xd1123f, gain: 2.2 } as const;
 /** Dissolve: foam colour of the corpse remains and the glowing edge. */
 export const DISSOLVE = { foam: 0x9a9c9e, edge: 0xe8fbff, edgeGain: 6, scale: 9 } as const;
-
-/** Character mesh worn by the hub roles. */
-export const ROLE_MESH: Partial<Record<Role, CharacterId>> = {
-  player: 'auditor',
-  merchant: 'merchant',
-  gaffer: 'gaffer',
-  supervisor: 'supervisor',
-  actor: 'actor',
-};

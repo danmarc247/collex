@@ -161,7 +161,5 @@ export function applyReducedMotionAttr(reduced: boolean, doc?: Document): void {
   }
 }
 
-// Aliases matching design.md naming
-export const registerSkin = registerUiSkin;
+// Alias matching design.md naming
 export const listSkins = listUiSkins;
-export const applySkin = applyUiSkin;

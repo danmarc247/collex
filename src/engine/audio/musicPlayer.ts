@@ -27,11 +27,8 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
   function ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!ctx) {
-      const AC =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
+      if (!window.AudioContext) return null;
+      ctx = new window.AudioContext();
     }
     if (ctx.state === 'suspended') void ctx.resume();
     if (!masterGain) {

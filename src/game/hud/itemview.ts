@@ -1,12 +1,10 @@
-/** Item presentation: tier badge, totals, comparison and the tooltip body. Pure sim helpers only. */
+/** Item presentation: tier badge, totals and comparison. Pure sim helpers only. */
 
 import type { Item, StatKey, Stats } from '../../sim/items';
 import { calibratedStats, isConditional, STAT_KEYS } from '../../sim/items';
-import { describeItem, TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
+import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
 import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
-import { itemIcon } from './itemIcons';
-import { fmtDelta, STAT_LABELS, STR } from './strings';
 
 export function itemSig(it: Item): string {
   return `${it.id}.${it.calibration}.${it.affixes.length}.${it.sockets?.lens?.id ?? 0}.${it.sockets?.cue?.id ?? 0}`;
@@ -64,33 +62,4 @@ export function compareStats(item: Item, other: Item | null): Delta[] {
     if (Math.abs(d) > 1e-9) out.push({ stat: k, delta: d });
   }
   return out;
-}
-
-/** Tooltip body for an item; `equipped` is the item in the same slot, if any and different. */
-export function tooltipBody(item: Item, equipped: Item | null): HTMLElement {
-  const d = describeItem(item);
-  const root = h('div', { class: 'tooltip-body' });
-  root.append(
-    h('div', { class: 'tt-head' }, itemIcon(item, 48), h('div', { class: 'tt-title', text: d.title })),
-  );
-  root.append(tierBadge(item));
-  const ul = h('ul', { class: 'tt-lines' });
-  for (const line of d.lines) ul.append(h('li', { text: line }));
-  root.append(ul);
-  if (d.flavor) root.append(h('p', { class: 'tt-flavor', text: d.flavor }));
-  if (equipped && equipped.id !== item.id) {
-    const cmp = h('div', { class: 'tt-compare' });
-    cmp.append(h('div', { class: 'tt-compare-head', text: STR.inventory.comparison }));
-    const deltas = compareStats(item, equipped);
-    if (deltas.length === 0) cmp.append(h('div', { class: 'tt-nochange', text: STR.inventory.noChange }));
-    for (const { stat, delta } of deltas) {
-      const row = h('div', { class: `tt-delta ${delta > 0 ? 'up' : 'down'}` });
-      row.append(h('span', { class: 'tt-delta-arrow', 'aria-hidden': 'true', text: delta > 0 ? '▲' : '▼' }));
-      row.append(h('span', { class: 'tt-delta-val', text: fmtDelta(delta) }));
-      row.append(h('span', { class: 'tt-delta-stat', text: STAT_LABELS[stat] }));
-      cmp.append(row);
-    }
-    root.append(cmp);
-  }
-  return root;
 }

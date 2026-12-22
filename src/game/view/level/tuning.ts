@@ -220,13 +220,6 @@ export const GLOW = {
   fixtureEmissive: 4.4,
 } as const;
 
-/** Light shafts (soft cones) under flood and sodium lamps. */
-export const SHAFTS = {
-  gain: 0.09,
-  /** Cone radius at the floor relative to the light height. */
-  spread: 0.55,
-} as const;
-
 /** Rain and air. Counts per tier are in TIER. */
 export const WEATHER = {
   /** Rain volume around the focus (metres). */

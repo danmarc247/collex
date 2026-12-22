@@ -18,7 +18,6 @@ import {
   MAX_CALIBRATION,
   recomputeValue,
   STAT_KEYS,
-  type StatKey,
   type Stats,
   type Tier,
 } from '../items';
@@ -398,9 +397,4 @@ export function outpostItemEconomy(item: Item): {
   const buyScrip = Math.max(1, Math.ceil(sellScrip * BUY_MARKUP));
   const scrapTape = scrapValue(item);
   return { sellScrip, buyScrip, scrapTape };
-}
-
-/** Returns calibrated stat keys scaled per pip for inspection. */
-export function getCalibratedStatKeys(): readonly StatKey[] {
-  return CALIBRATED_STATS;
 }
