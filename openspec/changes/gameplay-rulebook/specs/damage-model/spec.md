@@ -124,7 +124,7 @@ The player SHALL roll a critical hit for every damage instance that asks for one
 - **THEN** the same hits are critical
 
 ### Requirement: Target defence
-Enemy armour SHALL be a flat subtraction from each damage instance. A fragile enemy SHALL ignore its armour and take 1.65 times damage instead. The final amount SHALL be at least 1. Armour values: stand-in 0, runner 0, drone 0, heretic 0, enforcer 4, understudy 6.
+Enemy armour SHALL be a flat subtraction from each attack. An attack that hits in several parts (pellets, Chromatic Shearing, ticks of a channelled skill) SHALL subtract the armour times the damage share of the part. A fragile enemy SHALL ignore its armour and take 1.65 times damage instead. The final amount SHALL be at least 1. Armour values: stand-in 0, runner 0, drone 0, heretic 0, enforcer 4, understudy 6.
 
 #### Scenario: Flat subtraction
 - **WHEN** a hit of 36.0 meets an enforcer of armour 4
@@ -135,8 +135,12 @@ Enemy armour SHALL be a flat subtraction from each damage instance. A fragile en
 - **THEN** the amount is 39.6
 
 #### Scenario: Floor of one
-- **WHEN** a pellet of 4.9 meets armour 6
+- **WHEN** a hit of 4.9 meets armour 6
 - **THEN** the amount is 1.0
+
+#### Scenario: Armour counts once per attack
+- **WHEN** a pellet of 4.9 with the damage share 0.35 meets armour 6
+- **THEN** the amount is 2.8
 
 #### Scenario: Fragile stays on the pack
 - **WHEN** a pack of 5 is made fragile by Budget Cut
@@ -266,7 +270,7 @@ Tests SHALL reproduce these examples exactly. All use character level 1, no dama
 
 #### Scenario: Example D, shotgun
 - **WHEN** nine pellets of a level 1 Pneumatic Shotgun (sheet 14, share 0.35) hit a stand-in and an enforcer without crits
-- **THEN** a pellet deals 4.9 on the stand-in and 1.0 on the enforcer (0.9 floored), totalling 44.1 and 9.0
+- **THEN** a pellet deals 4.9 on the stand-in and 3.5 on the enforcer (4 times 0.35 less), totalling 44.1 and 31.5
 
 #### Scenario: Example E, rifle on the foundry boss
 - **WHEN** a Telephoto Rifle round (sheet 32, share 2.2, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
