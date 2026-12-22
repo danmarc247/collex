@@ -11,7 +11,7 @@ Apply gates proportionally to change scope; full acceptance verification runs at
 | **G05** | Task ownership & workspace isolation | `bd update <id> --claim --actor <id>` + `wt` / Git worktree |
 | **G06** | Relevant implementation tests | `npm test` (Vitest unit & workflow tests) |
 | **G07** | Type checking & linting | `npm run typecheck && npm run lint` |
-| **G08** | Architectural dependency validation | `npm run architecture:check` (`dependency-cruiser`) |
+| **G08** | Architectural dependency validation | `npm run architecture:check` (`dependency-cruiser`, then the file size limits of `scripts/file-size-check.ts`) |
 | **G09** | Independent two-stage code review | `review-change` (+ optional `plannotator`) |
 | **G10** | Browser acceptance tests | `npm run test:browser && npm run test:e2e` |
 | **G11** | Scenario-to-test traceability | `npm run spec:trace` (`scripts/spec-trace-check.ts`) |

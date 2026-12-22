@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Kill splat carries the blow
-The splat event of an enemy death SHALL carry as `angle` the direction from the player to the enemy, `atan2(dz, dx)` in the canvas convention of the brushes (x to the right, z down), plus a jitter of plus or minus 0.4 rad taken from the one random draw that the simulation already makes for the splat angle. It SHALL carry as `streak` the value `min(3.5, 1.3 x radius)` metres. Killing SHALL NOT add or remove any random draw and SHALL NOT change the paint grid, the radius, the colour or the order of events.
+The splat event of an enemy death SHALL carry as `angle` the direction from the player to the enemy, `atan2(dz, dx)` in the canvas convention of the brushes (x to the right, z down), plus a jitter of plus or minus 0.4 rad taken from the one random draw that the simulation already makes for the splat angle. It SHALL carry as `streak` the value `min(3.5, 1.3 x radius)` metres.
 
 #### Scenario: Worked example
 - **WHEN** the player stands at (10, 10), an enemy dies at (13, 14) and the kill radius is 2.0 m
@@ -10,6 +10,9 @@ The splat event of an enemy death SHALL carry as `angle` the direction from the 
 #### Scenario: Streak cap
 - **WHEN** the kill radius is 3.0 m (a large splatter bonus)
 - **THEN** the streak is 3.5 m, not 3.9 m
+
+### Requirement: Kill splat keeps the simulation unchanged
+The angle and streak of a kill splat SHALL NOT add or remove any random draw and SHALL NOT change the paint grid, the radius, the colour or the order of events.
 
 #### Scenario: Nothing else moves
 - **WHEN** the existing simulation golden hashes and the paint grid tests are run
@@ -20,7 +23,7 @@ The splat event of an enemy death SHALL carry as `angle` the direction from the 
 - **THEN** its second event still has radius 0.5, paint 7, angle 0 and streak 0
 
 ### Requirement: Kill brush
-The view SHALL draw a kill splat with these parts, in this order, in the paint colour of the event (hue jittered by plus or minus 6 per cent lightness from the event's own seeded stream): one main pool (an ellipse, long radius 1.0 r, short radius 0.8 r, along the angle, alpha 0.92) and 2 satellite lobes (0.45 to 0.6 r, centred 0.6 r along the angle and up to 0.35 r across it); one drag smear from the centre along the angle, as long as `streak` metres, starting 0.55 r wide and tapering to 15 per cent; 5 to 8 bristle lines in the smear, each 1 pixel wide, 60 to 100 per cent of the smear long, in the paint colour times 0.55 at alpha 0.40; one scrape slash along the angle, 1.2 r long and 0.25 r wide, in the paint colour times 0.50 at alpha 0.35; 2 drips (`PAINT.drips`) with tails; and 3 speckles (`PAINT.speckles`) of 0.5 to 1.5 pixels. Chalk-white and black fleck slabs at random angles SHALL no longer be drawn. Here r is the event radius in pixels (radius times 8 pixels per metre).
+The view SHALL draw a kill splat with the parts of the reference below, in that order, in the paint colour of the event (hue jittered by plus or minus 6 per cent lightness from the event's own seeded stream). Chalk-white and black fleck slabs at random angles SHALL no longer be drawn.
 
 #### Scenario: Worked example, crimson kill
 - **WHEN** a crimson (`#D1123F`) kill with radius 2.0 m and streak 2.6 m is drawn at 8 pixels per metre
@@ -37,6 +40,20 @@ The view SHALL draw a kill splat with these parts, in this order, in the paint c
 #### Scenario: Same event, same pixels
 - **WHEN** the same splat event is drawn twice on two empty canvases
 - **THEN** the pixel arrays are equal
+
+#### Reference: Kill brush
+
+Here r is the event radius in pixels (radius times 8 pixels per metre).
+
+| Order | Part | Count | Size and place | Colour |
+|---|---|---|---|---|
+| 1 | main pool | 1 | ellipse, long radius 1.0 r, short radius 0.8 r, along the angle | alpha 0.92 |
+| 2 | satellite lobes | 2 | 0.45 to 0.6 r, centred 0.6 r along the angle and up to 0.35 r across it | as the main pool |
+| 3 | drag smear | 1 | from the centre along the angle, as long as `streak` metres, starting 0.55 r wide and tapering to 15 per cent | paint colour |
+| 4 | bristle lines in the smear | 5 to 8 | 1 pixel wide, 60 to 100 per cent of the smear long | paint colour times 0.55, alpha 0.40 |
+| 5 | scrape slash | 1 | along the angle, 1.2 r long and 0.25 r wide | paint colour times 0.50, alpha 0.35 |
+| 6 | drips with tails | 2 (`PAINT.drips`) | | paint colour |
+| 7 | speckles | 3 (`PAINT.speckles`) | 0.5 to 1.5 pixels | paint colour |
 
 ### Requirement: Reads as a smear, not as sprinkles
 A kill splat drawn on an empty canvas SHALL form at most 6 separate islands (4-connected pixels with alpha 0.1 or more), and its largest island SHALL hold at least 75 per cent of all painted pixels, for each of the 4 colours cyan, crimson, ochre and amber at kill radii 1.5, 2.0 and 2.5 m.

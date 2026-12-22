@@ -591,10 +591,6 @@ export function formatExplainReport(report: Omit<EvidenceExplainReport, 'formatt
 function loadSemanticGraphForExplain(cwd: string): SemanticGraph | null {
   const roots = [cwd, REPO_ROOT];
   for (const root of roots) {
-    const generatedPath = path.join(root, 'engineering', 'semantics', 'generated', 'graph.json');
-    if (fs.existsSync(generatedPath)) {
-      return JSON.parse(fs.readFileSync(generatedPath, 'utf8')) as SemanticGraph;
-    }
     if (fs.existsSync(path.join(root, 'engineering', 'semantics', 'concepts'))) {
       return buildSemanticGraph(root);
     }

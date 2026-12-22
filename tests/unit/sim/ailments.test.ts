@@ -177,7 +177,7 @@ describe('ailment system', () => {
     const baseline = refSim(7);
     expect(ailmentIncomingDamageMult(baseline)).toBe(1);
     const baseHpBefore = hpOf(player(baseline));
-    hurtPlayer(baseline, 20 * ailmentIncomingDamageMult(baseline), 0, 0, 0, null);
+    hurtPlayer(baseline, 20, 0, 0, 0, null);
     const baseLoss = baseHpBefore - hpOf(player(baseline));
 
     const shocked = refSim(7);
@@ -185,7 +185,7 @@ describe('ailment system', () => {
     expect(ailmentIncomingDamageMult(shocked)).toBeCloseTo(1.2, 6);
 
     const shockedHpBefore = hpOf(player(shocked));
-    hurtPlayer(shocked, 20 * ailmentIncomingDamageMult(shocked), 0, 0, 0, null);
+    hurtPlayer(shocked, 20, 0, 0, 0, null);
     const shockedLoss = shockedHpBefore - hpOf(player(shocked));
     expect(shockedLoss).toBeCloseTo(baseLoss * 1.2, 6);
 

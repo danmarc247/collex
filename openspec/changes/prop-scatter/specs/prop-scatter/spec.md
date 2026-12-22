@@ -31,7 +31,25 @@ Scatter SHALL use the level's existing `decoration` random stream and nothing el
 - **THEN** every sector entry holds a new hash, and the hub entries and the reference level entry are unchanged
 
 ### Requirement: Density by tileset
-Scatter SHALL read, for the tileset of the sector (the same rule as `sectorTileset` in `src/sim/enemies/tilesets.ts`), four numbers: `wallDensity` (fraction of wall-side cells that get clutter), `islandCells` (floor cells of a room per island, rooms of 80 cells or more only), `looseChance` (chance that each of `floor(area / 30)` loose spots gets litter) and `solidShareCap` (largest share of a room's floor cells that solid props may cover). The 5 hub tilesets have no row: hubs are authored maps and run no scatter.
+Scatter SHALL read four numbers for the tileset of the sector (the same rule as `sectorTileset` in `src/sim/enemies/tilesets.ts`): `wallDensity`, `islandCells`, `looseChance` and `solidShareCap`, with the meanings and values of the reference below. The room kind SHALL scale `wallDensity`. The 5 hub tilesets have no row: hubs are authored maps and run no scatter.
+
+#### Scenario: Table is complete
+- **WHEN** the density table is read
+- **THEN** it has one row for each of the 16 sector tilesets and none for hubs, every `wallDensity` is between 0.05 and 0.40 and every `solidShareCap` is between 0.08 and 0.26
+
+#### Scenario: Worked example, corroded_noir combat room
+- **WHEN** a combat room of 120 floor cells with 60 wall-side cells is decorated in a corroded_noir sector
+- **THEN** it gets round(60 x 0.34 x 1.00) = 20 wall clutter props, floor(120 / 40) = 3 islands, and up to floor(120 / 30) = 4 loose spots of which about 0.55 are kept
+
+#### Scenario: Same room, elite kind
+- **WHEN** the same 60 wall-side cells belong to an elite room
+- **THEN** wall clutter is round(60 x 0.34 x 0.50) = 10
+
+#### Scenario: Stark tilesets are sparse
+- **WHEN** 20 seeds are built for white_void and 20 for corroded_noir
+- **THEN** the mean props per 100 floor cells of white_void is less than 40 per cent of that of corroded_noir
+
+#### Reference: Density by tileset
 
 | Tileset | wallDensity | islandCells | looseChance | solidShareCap |
 |---|---|---|---|---|
@@ -52,26 +70,17 @@ Scatter SHALL read, for the tileset of the sector (the same rule as `sectorTiles
 | synaptic_cortex | 0.16 | 65 | 0.18 | 0.16 |
 | wet_room_finale | 0.06 | 95 | 0.04 | 0.08 |
 
-The room kind SHALL scale `wallDensity`: start 0.25, corridor 0.15, combat 1.00, elite 0.50, boss 0.35, exit 0.40, vendor 0.70, anchor 0 (stamped templates carry their own props).
+| Number | Meaning |
+|---|---|
+| `wallDensity` | fraction of wall-side cells that get clutter |
+| `islandCells` | floor cells of a room per island, rooms of 80 cells or more only |
+| `looseChance` | chance that each of `floor(area / 30)` loose spots gets litter |
+| `solidShareCap` | largest share of a room's floor cells that solid props may cover |
 
-#### Scenario: Table is complete
-- **WHEN** the density table is read
-- **THEN** it has one row for each of the 16 sector tilesets and none for hubs, every `wallDensity` is between 0.05 and 0.40 and every `solidShareCap` is between 0.08 and 0.26
-
-#### Scenario: Worked example, corroded_noir combat room
-- **WHEN** a combat room of 120 floor cells with 60 wall-side cells is decorated in a corroded_noir sector
-- **THEN** it gets round(60 x 0.34 x 1.00) = 20 wall clutter props, floor(120 / 40) = 3 islands, and up to floor(120 / 30) = 4 loose spots of which about 0.55 are kept
-
-#### Scenario: Same room, elite kind
-- **WHEN** the same 60 wall-side cells belong to an elite room
-- **THEN** wall clutter is round(60 x 0.34 x 0.50) = 10
-
-#### Scenario: Stark tilesets are sparse
-- **WHEN** 20 seeds are built for white_void and 20 for corroded_noir
-- **THEN** the mean props per 100 floor cells of white_void is less than 40 per cent of that of corroded_noir
+Scale of `wallDensity` by room kind: start 0.25, corridor 0.15, combat 1.00, elite 0.50, boss 0.35, exit 0.40, vendor 0.70, anchor 0 (stamped templates carry their own props).
 
 ### Requirement: Keep-outs in metres
-Scatter SHALL refuse a prop whose disc (radius 0.4 m for small, 0.7 m for solid props taller than 1.2 m) overlaps: the route from start to exit, as a polyline through the room centres of the route with half-width 2.4 m; any other link, half-width 1.6 m; a station, 3.0 m (vendor 3.5 m); the start, 6.0 m; the exit, 5.0 m; and another prop, with centre spacing at least 1.1 m between solid props and at least 0.7 m otherwise. The existing connectivity check (`canBlock`) SHALL also still apply to every solid prop.
+Scatter SHALL refuse a prop whose disc (radius 0.4 m for small, 0.7 m for solid props taller than 1.2 m) overlaps: the route from start to exit, as a polyline through the room centres of the route with half-width 2.4 m; any other link, half-width 1.6 m; a station, 3.0 m (vendor 3.5 m); the start, 6.0 m; and the exit, 5.0 m. The existing connectivity check (`canBlock`) SHALL also still apply to every solid prop.
 
 #### Scenario: Route stays open
 - **WHEN** every sector of seeds 1 to 30 is built
@@ -84,6 +93,9 @@ Scatter SHALL refuse a prop whose disc (radius 0.4 m for small, 0.7 m for solid 
 #### Scenario: Stations clear
 - **WHEN** a sector with a vendor station is built
 - **THEN** no prop centre lies within 3.5 m of the vendor and 3.0 m of any other station
+
+### Requirement: Spacing between props
+Scatter SHALL keep a centre spacing of at least 1.1 m between solid props and at least 0.7 m otherwise.
 
 #### Scenario: Spacing
 - **WHEN** the props of a sector are compared two by two

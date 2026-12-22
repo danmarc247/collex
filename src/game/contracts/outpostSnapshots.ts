@@ -20,6 +20,7 @@ import {
   createEmptyStash,
   type QuickPrepSummary,
   quickPrepSummary,
+  type StashItem,
   type StashState,
 } from '../../sim/economy/stash';
 import {
@@ -49,6 +50,7 @@ import { isGalleryZoneId } from '../../sim/zones/galleryArena';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
+  readonly bag: readonly StashItem[];
   readonly presets: readonly (LoadoutPreset | null)[];
   readonly quickPrep: QuickPrepSummary;
   readonly bulkScrap?: BulkScrapResult | null;
@@ -137,6 +139,7 @@ export function buildStashPanelViewModel(
   const bulkScrap = bulkScrapUnlockedTier1(safeInv, { dryRun: true });
   return {
     stash,
+    bag: safeInv.items,
     presets,
     quickPrep,
     bulkScrap,
@@ -291,14 +294,11 @@ export function buildHubBountiesSnapshot(sim: Sim): {
     simOut.bounties ??
     createHubBountiesState(clock?.seed ?? 7, runCount, {
       level: run?.level ?? 1,
-      sectorsCleared,
       highestUnlockedWing,
     });
   const dossier = buildSector1ThreatDossier(state, {
     level: run?.level ?? 1,
     sectorsCleared,
-    bestDepth: run?.bestDepth ?? 0,
-    friction: run?.friction ?? 0,
     sector1BossDefeated,
   });
   return {

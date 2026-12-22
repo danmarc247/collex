@@ -789,6 +789,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   const liveS3 = liveSector3Readers.get(sim.world)?.();
   const simWithExtensions = sim as Sim & {
     prologue?: PrologueState;
+    sector1Progress?: SectorProgressState;
     sector2Progress?: Sector2ProgressContract;
     sector3Progress?: Sector3ProgressContract;
     finaleBossDefeated?: boolean;
@@ -822,12 +823,12 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   };
   const paidEnemies = paidEnemiesToSave(sim);
   if (paidEnemies) base.paidEnemies = paidEnemies;
-  const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
-  if (extras?.finaleBossDefeated !== undefined) {
-    base.finaleBossDefeated = Boolean(extras.finaleBossDefeated);
-  } else if (resolvedFinaleBossDefeated === true) {
-    base.finaleBossDefeated = true;
-  }
+  if (sim.stash) base.stash = structuredClone(sim.stash);
+  if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
+  if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
+  if (sim.rarityPacing) base.rarityPacing = structuredClone(sim.rarityPacing);
+  const finaleDefeated = extras?.finaleBossDefeated ?? (simWithExtensions.finaleBossDefeated || undefined);
+  if (finaleDefeated !== undefined) base.finaleBossDefeated = finaleDefeated;
   const resolvedPrologue = extras?.prologue ?? simWithExtensions.prologue;
   if (resolvedPrologue !== undefined) {
     base.prologue = { ...resolvedPrologue };
@@ -889,13 +890,18 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     base.sectorProgressById = sectorProgressById;
   }
 
+  // Like Sectors II and III: an unplayed Sector keeps the progress that the save brought.
+  const loadedSector1 = simWithExtensions.sector1Progress;
+  const resolvedSector1 = live?.dirty
+    ? live.sectorProgress
+    : loadedSector1 && sectorProgressToSave(loadedSector1);
   if (!extras) {
-    if (live?.dirty) {
-      base.sectorProgress = structuredClone(live.sectorProgress);
-      base.sector1Progress = structuredClone(live.sectorProgress);
-      if (live.unlockedLoreIds.length > 0) base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
-      if (live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
+    if (resolvedSector1) {
+      base.sectorProgress = structuredClone(resolvedSector1);
+      base.sector1Progress = structuredClone(resolvedSector1);
     }
+    if (live && live.unlockedLoreIds.length > 0) base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
+    if (live && live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
     return base;
   }
   if (extras.stash !== undefined) base.stash = structuredClone(extras.stash);
@@ -906,15 +912,14 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (extras.rarityPacing !== undefined) base.rarityPacing = structuredClone(extras.rarityPacing);
   if (extras.sectorProgress !== undefined) base.sectorProgress = structuredClone(extras.sectorProgress);
   if (extras.sector1Progress !== undefined) base.sector1Progress = structuredClone(extras.sector1Progress);
-  if (extras.sectorProgress === undefined && extras.sector1Progress === undefined && live?.dirty) {
-    base.sectorProgress = structuredClone(live.sectorProgress);
-    base.sector1Progress = structuredClone(live.sectorProgress);
+  if (extras.sectorProgress === undefined && extras.sector1Progress === undefined && resolvedSector1) {
+    base.sectorProgress = structuredClone(resolvedSector1);
+    base.sector1Progress = structuredClone(resolvedSector1);
   }
   if (extras.seenBeatIds !== undefined) base.seenBeatIds = dedupeIds(extras.seenBeatIds);
-  else if (live?.dirty && live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
+  else if (live && live.seenBeatIds.length > 0) base.seenBeatIds = dedupeIds(live.seenBeatIds);
   if (extras.unlockedLoreIds !== undefined) base.unlockedLoreIds = dedupeIds(extras.unlockedLoreIds);
-  else if (live?.dirty && live.unlockedLoreIds.length > 0)
-    base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
+  else if (live && live.unlockedLoreIds.length > 0) base.unlockedLoreIds = dedupeIds(live.unlockedLoreIds);
   if (extras.chassisProfile !== undefined) base.chassisProfile = extras.chassisProfile;
   if (extras.skillLoadout !== undefined) {
     base.skillLoadout = [

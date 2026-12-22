@@ -1,0 +1,111 @@
+import * as THREE from 'three/webgpu';
+import { afterEach, describe, expect, test } from 'vitest';
+import { createCameraRig } from '../../../src/game/camera';
+import { createHudSync } from '../../../src/game/hudSync';
+import { noActions } from '../../../src/sim/actions';
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { step } from '../../../src/sim/step';
+import { damageEnemy } from '../../../src/sim/systems/combat';
+import { deploySector1Zone, deploySector2Zone, deploySector3Zone } from '../../../src/sim/systems/flow';
+import { BOSS_SUMMON_TELEGRAPH_STEPS } from '../../../src/sim/systems/sectorClearance';
+import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
+import { Enemy, Run } from '../../../src/sim/traits';
+
+/* Collex-mum9: passives, floor counter and boss summon warning never reached the HUD. */
+
+const sims: SimInternal[] = [];
+afterEach(() => {
+  for (const sim of sims.splice(0)) destroySim(sim);
+});
+
+function hubSim(): SimInternal {
+  const sim = createSim({ seed: 101, scene: 'hub', skipPrologue: true }) as SimInternal;
+  sims.push(sim);
+  return sim;
+}
+
+function feed(sim: SimInternal) {
+  const rig = createCameraRig(1);
+  const sync = createHudSync(new THREE.Vector3());
+  const focus = { x: sim.level.start.x, z: sim.level.start.z };
+  return () => sync.build(sim, [], rig, focus, { w: 1280, h: 720 }, 1 / 60);
+}
+
+describe('live combat state reaches the HUD', () => {
+  test('survival passives follow unlocks, cooldowns and shields, and keep one object while idle', () => {
+    const sim = hubSim();
+    const build = feed(sim);
+    expect(build().passives?.unlocked.reinforced_bulkhead).toBe(false);
+
+    const run = sim.world.get(Run);
+    if (!run) throw new Error('no run');
+    run.level = 18;
+    sim.world.set(Run, run);
+    step(sim, noActions());
+    const unlocked = build().passives;
+    expect(unlocked?.unlocked.reinforced_bulkhead).toBe(true);
+    expect(unlocked?.unlocked.emergency_capacitor).toBe(true);
+    expect(build().passives).toBe(unlocked);
+
+    const live = getPassiveSkillsState(sim);
+    live.cooldowns.emergency_capacitor = 600;
+    live.carapaceStacks = 2;
+    const next = build().passives;
+    expect(next).not.toBe(unlocked);
+    expect(next?.cooldowns.emergency_capacitor).toBe(600);
+    expect(next?.carapaceStacks).toBe(2);
+    // The HUD holds a copy: what it was handed earlier does not change behind its back.
+    expect(unlocked?.carapaceStacks).toBe(0);
+  });
+
+  test('floor counter and gate state show in a zone and are absent outside one', () => {
+    const sim = hubSim();
+    const build = feed(sim);
+    expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
+    expect(build().sectorClearance?.floorDescent).toMatchObject({
+      currentFloor: 1,
+      totalFloors: 3,
+      isFinalFloor: false,
+      descentGateOpen: false,
+    });
+    for (const e of [...sim.world.query(Enemy)]) {
+      damageEnemy(sim, e, 1e9, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+    }
+    step(sim, noActions());
+    expect(build().sectorClearance?.floorDescent?.descentGateOpen).toBe(true);
+
+    const plain = createSim({ seed: 7, scene: 'tenement', skipPrologue: true }) as SimInternal;
+    sims.push(plain);
+    expect(feed(plain)().sectorClearance?.floorDescent).toBeUndefined();
+  });
+
+  test.each([
+    ['sector 1', (s: SimInternal) => deploySector1Zone(s, 'corroded_noir', { floorIndex: 3 }).ok],
+    ['sector 2', (s: SimInternal) => deploySector2Zone(s, 'sodium_lightbox', { floorIndex: 9 }).ok],
+    [
+      'sector 3',
+      (s: SimInternal) => deploySector3Zone(s, 'bloom_gallery', { floorIndex: 9, ignoreZoneLocks: true }).ok,
+    ],
+  ])('%s final floor: the boss summon warning counts down, then yields to the boss', (_name, deploy) => {
+    const sim = hubSim();
+    expect(deploy(sim)).toBe(true);
+    const build = feed(sim);
+    expect(build().sectorClearance?.floorDescent?.isFinalFloor).toBe(true);
+    for (const e of [...sim.world.query(Enemy)]) {
+      damageEnemy(sim, e, 1e9, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 });
+    }
+    step(sim, noActions());
+    const first = build().sectorClearance;
+    expect(first).toMatchObject({
+      bossState: 'telegraphing',
+      hudMode: 'telegraph',
+      bossSummonTelegraph: BOSS_SUMMON_TELEGRAPH_STEPS,
+      exitGateUnlocked: false,
+    });
+    expect(first?.telegraphAlert).toBeTruthy();
+    step(sim, noActions());
+    expect(build().sectorClearance?.bossSummonTelegraph).toBe(BOSS_SUMMON_TELEGRAPH_STEPS - 1);
+    for (let i = 1; i < BOSS_SUMMON_TELEGRAPH_STEPS; i++) step(sim, noActions());
+    expect(build().sectorClearance).toMatchObject({ bossState: 'boss_active', bossSummonTelegraph: 0 });
+  });
+});

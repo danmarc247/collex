@@ -33,11 +33,11 @@ import {
   snapshotBossChoreography,
   stepBossChoreography,
 } from '../../../src/sim/ai/bossChoreography';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const BOSSES_DIR = resolve(ROOT, 'public/assets/bosses');
 const BOSS_MODELS_PATH = resolve(ROOT, 'src/game/view/actors/bossModels.ts');
-const BOSS_CHOREOGRAPHY_PATH = resolve(ROOT, 'src/sim/ai/bossChoreography.ts');
 
 const EXPECTED_ARCHETYPE_IDS: readonly BossArchetypeId[] = [
   'boss_01_ochre_sovereign',
@@ -508,7 +508,7 @@ describe('six-boss-archetypes: pure hard sci-fi terminology audit', () => {
 
   test('source files bossModels.ts and bossChoreography.ts contain zero legacy film-set terms and no sim Three/DOM imports', () => {
     const modelsSource = readFileSync(BOSS_MODELS_PATH, 'utf8');
-    const choreographySource = readFileSync(BOSS_CHOREOGRAPHY_PATH, 'utf8');
+    const choreographySource = readModuleSource('src/sim/ai/bossChoreography.ts');
 
     const modelsMatch = modelsSource.match(FORBIDDEN_FILM_SET_SOURCE_TERMS);
     assert.equal(modelsMatch, null, `legacy film-set term in bossModels.ts: ${modelsMatch?.[0]}`);

@@ -33,6 +33,7 @@ import {
   storeStory,
 } from '../../../src/game/storage';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { saveLoadoutPreset } from '../../../src/sim/economy/loadouts';
 import { parseSave, toSave } from '../../../src/sim/save';
 import type { Sim } from '../../../src/sim/sim';
 import { Inventory, Run } from '../../../src/sim/traits';
@@ -103,6 +104,9 @@ function expectNewCharacter(sim: Sim): void {
   expect(inv.stims).toBe(0);
   expect(inv.currencies).toEqual({ scrip: 0, tape: 0, redactions: 0 });
   expect(sim.world.get(Run)?.level).toBe(1);
+  expect(sim.stash?.tabs.flat().filter(Boolean)).toEqual([]);
+  expect(sim.loadouts).toEqual([null, null, null]);
+  expect(sim.hubBounties?.bounties.map((b) => b.status)).toEqual(['active', 'active', 'active']);
 }
 
 /** Gives the character things to carry over by mistake. */
@@ -114,6 +118,13 @@ function fillUp(sim: Sim): void {
   inv.equipped.chest = { ...structuredClone(weapon), id: inv.nextId++, kind: 'chest', weaponClass: null };
   inv.stims = 3;
   inv.currencies.scrip = 500;
+  if (sim.stash?.tabs[0]) sim.stash.tabs[0][3] = { ...structuredClone(weapon), id: inv.nextId++ };
+  if (sim.loadouts) saveLoadoutPreset(sim.loadouts, 0, inv);
+  const board = sim.hubBounties;
+  if (board) {
+    const bounties = board.bounties.map((b) => ({ ...b, progress: b.target, status: 'claimed' as const }));
+    sim.hubBounties = { ...board, bounties };
+  }
 }
 
 const bagSize = (sim: Sim) => inventoryOf(sim).items.filter(Boolean).length;

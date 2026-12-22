@@ -42,3 +42,17 @@ Rules for every split:
 - One commit per file, so a problem can be reverted alone.
 - Modules nothing imports (`Collex-dcke`) are not split; they get deleted or wired up first.
 - A size check holds the result: a new source file has at most 500 lines, and a file above that may shrink but not grow.
+
+The size check (`scripts/file-size-check.ts`, part of `npm run architecture:check`):
+
+Problem: nine open branches started before the check and still grow large files. An exact limit stored today fails when they are merged, although nobody did anything wrong.
+
+- **Add the check after batch-2:** no false alarm, but until then nothing stops new large files.
+- **Warn only:** never blocks a merge, and is ignored like most warnings.
+- **Exact limits now, one command for old branches (chosen):** the check fails from the start. After merging a branch that started before the check came to main (`c4dfddc`), run `npm run size:check -- --rebaseline` once; nobody else uses it, and the error message says so. The higher limits are then visible in the diff of `engineering/file-size-limits.json`. In everyday work only `--write` is used, which lowers limits and never raises them.
+
+Second question, how strictly limits follow a shrinking file:
+
+- **Always exact:** every removed line needs a limit update, so branches that touch `game.ts` conflict in the limits file as well.
+- **Never demanded:** a file split from 1,800 to 900 lines may silently grow back.
+- **With slack (chosen):** the check asks for a lower limit once a file is 50 lines or more below it, or no longer needs one.

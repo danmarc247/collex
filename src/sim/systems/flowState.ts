@@ -21,7 +21,7 @@ import {
   listHubModules,
 } from '../content/registry';
 import { linear, rounded } from '../curves';
-import { restock, unlockOutpostsForSector } from '../economy';
+import { restock, restockContext, unlockOutpostsForSector } from '../economy';
 import { speciesById } from '../enemies/tilesets';
 import {
   conditionalStats,
@@ -69,6 +69,7 @@ import { beginCampaignFloor } from './campaignXp';
 import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
+import { clearPassingEffects } from './playerRecovery';
 import {
   advancePrologue,
   createPrologueState,
@@ -113,7 +114,6 @@ import {
   getPassiveSkillsState,
   type PassiveGrantItemLike,
   recomputePassiveUnlocks,
-  resetPassiveTransientState,
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from './survivalPassives';
@@ -578,12 +578,11 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
   world.set(Run, r);
 
   internal.prologue = createPrologueState({ skipPrologue: false });
+  internal.rarityPacing = undefined;
   refreshStats(internal);
   const pe = internal.player;
-  if (pe) {
-    const h = pe.get(Health);
-    if (h) pe.set(Health, { hp: h.max, max: h.max });
-  }
+  const h = pe?.get(Health);
+  if (pe && h) pe.set(Health, { hp: h.max, max: h.max });
 
   enterPrologueCorridor(internal, seed);
 }
@@ -1075,9 +1074,9 @@ export function enterLevel(
 
   if (scene === 'hub') {
     const inv = inventory(world);
-    restock(sim.rng.loot, vendorStock(sim), inv, { level: restockLevel(sim), deaths: r.deaths });
+    restock(sim.rng.loot, vendorStock(sim), inv, restockContext(r, restockLevel(sim)));
     inv.stims = Math.max(inv.stims, STIM.minAfterHub);
-    resetPassiveTransientState(getPassiveSkillsState(sim));
+    clearPassingEffects(sim);
     refreshStats(sim);
     const h = must(pe.get(Health));
     pe.set(Health, { hp: h.max, max: h.max });

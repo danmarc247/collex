@@ -1,0 +1,189 @@
+/** One slot of the roster: empty with a button for a new unit, or a unit to select or delete. */
+
+import { CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
+import {
+  type CharacterSlot,
+  DEFAULT_CHARACTER_CALLSIGN,
+  DEFAULT_CHASSIS_PROFILE,
+  deleteCharacterSlot,
+  saveRoster,
+  selectActiveSlot,
+} from '../../../contracts/rosterStorage';
+import { h } from '../../dom';
+import { applyStyles } from '../applyStyles';
+import type { RosterView } from './view';
+
+function emptySlot(view: RosterView, i: number): HTMLElement[] {
+  const { ui, render } = view;
+  const emptyLabel = h('span', { text: `SLOT 0${i + 1} // EMPTY` });
+  applyStyles(emptyLabel, {
+    color: '#8C8C94',
+    fontSize: '0.75rem',
+    letterSpacing: '0.08em',
+  });
+  const createBtn = ui.button(
+    '+ NEW UNIT',
+    () => {
+      view.pendingDeleteSlot = null;
+      view.pendingCreateSlot = i;
+      view.draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
+      view.draftProfile = DEFAULT_CHASSIS_PROFILE;
+      render();
+    },
+    {
+      key: `roster:create:${i}`,
+      testid: `roster-create-${i}`,
+      cls: 'btn-small',
+      label: `Create unit in slot ${i + 1}`,
+    },
+  );
+  applyStyles(createBtn, {
+    padding: '5px 10px',
+    fontSize: '0.75rem',
+    letterSpacing: '0.08em',
+  });
+  return [emptyLabel, createBtn];
+}
+
+/** Delete button, or the question whether to delete once it was pressed. */
+function slotActions(view: RosterView, i: number): HTMLElement {
+  const { ui, render } = view;
+  const actionsRow = h('div', { class: 'title-roster-actions' });
+  applyStyles(actionsRow, {
+    display: 'flex',
+    gap: '4px',
+  });
+
+  if (view.pendingDeleteSlot === i) {
+    const confirmBtn = ui.button(
+      'CONFIRM',
+      () => {
+        view.roster = saveRoster(deleteCharacterSlot(view.roster, i));
+        view.pendingDeleteSlot = null;
+        render();
+      },
+      {
+        key: `roster:delete-confirm:${i}`,
+        testid: `roster-delete-confirm-${i}`,
+        cls: 'btn-small',
+        label: `Confirm delete slot ${i + 1}`,
+      },
+    );
+    applyStyles(confirmBtn, {
+      flex: '1',
+      padding: '4px 6px',
+      fontSize: '0.75rem',
+      borderColor: '#FF2442',
+      color: '#FF2442',
+    });
+    const cancelBtn = ui.button(
+      'CANCEL',
+      () => {
+        view.pendingDeleteSlot = null;
+        render();
+      },
+      {
+        key: `roster:delete-cancel:${i}`,
+        testid: `roster-delete-cancel-${i}`,
+        cls: 'btn-small',
+        label: `Cancel delete slot ${i + 1}`,
+      },
+    );
+    applyStyles(cancelBtn, {
+      flex: '1',
+      padding: '4px 6px',
+      fontSize: '0.75rem',
+    });
+    actionsRow.append(confirmBtn, cancelBtn);
+  } else {
+    const deleteBtn = ui.button(
+      'DELETE',
+      () => {
+        view.pendingCreateSlot = null;
+        view.pendingDeleteSlot = i;
+        render();
+      },
+      {
+        key: `roster:delete:${i}`,
+        testid: `roster-delete-${i}`,
+        cls: 'btn-small',
+        label: `Delete unit in slot ${i + 1}`,
+      },
+    );
+    applyStyles(deleteBtn, {
+      padding: '4px 8px',
+      fontSize: '0.75rem',
+      color: '#8C8C94',
+    });
+    actionsRow.append(deleteBtn);
+  }
+  return actionsRow;
+}
+
+function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelected: boolean): HTMLElement[] {
+  const { ui, render } = view;
+  const profileName = CHASSIS_PROFILES[slot.chassisProfile].name;
+  const selectBtn = ui.button(
+    '',
+    () => {
+      view.roster = saveRoster(selectActiveSlot(view.roster, i));
+      view.pendingCreateSlot = null;
+      view.pendingDeleteSlot = null;
+      render();
+    },
+    {
+      key: `roster:select:${i}`,
+      testid: `roster-select-${i}`,
+      cls: isSelected ? 'btn-small btn-on' : 'btn-small',
+      label: `Select ${slot.callsign} level ${slot.unitLevel} ${profileName}`,
+    },
+  );
+  selectBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+  applyStyles(selectBtn, {
+    flex: '1',
+    minWidth: '0',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '2px',
+    padding: '3px 6px',
+    border: '0',
+    background: 'transparent',
+    fontSize: '0.75rem',
+    letterSpacing: '0.06em',
+    textAlign: 'left',
+  });
+  const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
+  const line2 = h('span', { text: ` ${profileName} · ${slot.sectorClearedCount} CLR` });
+  applyStyles(line2, {
+    color: isSelected ? '#18E0D0' : '#8C8C94',
+    fontSize: '0.75rem',
+  });
+  selectBtn.replaceChildren(line1, line2);
+  return [selectBtn, slotActions(view, i)];
+}
+
+export function createSlotCard(view: RosterView, i: number): HTMLElement {
+  const slot = view.roster.slots[i] ?? null;
+  const isSelected = slot !== null && view.roster.activeSlotIndex === i;
+
+  const card = h('div', {
+    class: 'title-roster-slot',
+    role: 'listitem',
+    'data-testid': `roster-slot-${i}`,
+    'data-slot-index': String(i),
+    'data-occupied': slot ? 'true' : 'false',
+    'data-selected': isSelected ? 'true' : 'false',
+  });
+  applyStyles(card, {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '8px',
+    padding: '5px 5px 5px 10px',
+    background: isSelected ? '#101619' : '#000000',
+    border: `1px solid ${isSelected ? '#18E0D0' : '#3A3D45'}`,
+    minWidth: '0',
+  });
+  card.append(...(slot ? occupiedSlot(view, slot, i, isSelected) : emptySlot(view, i)));
+  return card;
+}

@@ -105,6 +105,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'explosion'; x: number; z: number; radius: number }
   | { type: 'static'; x: number; z: number; radius: number }
   | { type: 'stim' }
+  /** A level-up raised the highest rarity the player can find. */
+  | { type: 'rarityUnlock'; tier: Tier }
   | { type: 'equip'; item: TItem }
   | {
       type: 'vendor';

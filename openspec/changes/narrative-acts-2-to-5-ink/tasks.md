@@ -17,7 +17,8 @@
 
 ## 3. Wiring outside the story
 
-- [ ] 3.1 Scene tables for hub depths 2 to 4 and post-story scenes for all outposts in `src/sim/npc/hubInteractionRouter.ts`
+- [ ] 3.1 Scene tables for hub depths 2 to 4 in `src/sim/npc/hubInteractionRouter.ts`
+- [x] 3.3 Closing scenes for all stations of all outposts, opened by the reached ending (`src/sim/npc/postStoryCast.ts`)
 - [ ] 3.2 Operator names and transmission labels for Outposts III to V in `src/game/hud/conversation.ts`
 
 ## 4. Close

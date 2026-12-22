@@ -93,7 +93,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
     labelId: 'dlg-world-map-title',
   });
 
-  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'CLOSE [N / ESC]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn btn-small', text: 'CLOSE [N / ESC]' });
   closeBtn.addEventListener('click', () => setOpen(false));
   dialog.header.append(closeBtn);
 
@@ -233,9 +233,8 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         title: sectorLore,
         text: sectorLore,
       });
-      loreEl.style.fontSize = '9.5px';
+      loreEl.style.fontSize = '12px';
       loreEl.style.lineHeight = '1.25';
-      loreEl.style.opacity = '0.74';
       loreEl.style.whiteSpace = 'nowrap';
       loreEl.style.overflow = 'hidden';
       loreEl.style.textOverflow = 'ellipsis';

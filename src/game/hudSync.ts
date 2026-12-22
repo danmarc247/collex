@@ -79,6 +79,7 @@ import {
 import { ENEMY, ENEMY_STATS } from '../sim/tuning';
 import { isGalleryZoneId } from '../sim/zones/galleryArena';
 import type { CameraRig } from './camera';
+import { createPassivesFeed, readDescent } from './combatHudFeed';
 import {
   buildHubBountiesSnapshot,
   buildStashPanelViewModel,
@@ -87,6 +88,7 @@ import {
   toSeenBeatList,
 } from './contracts/outpostSnapshots';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
+import { bossDisplayName } from './hud/bossName';
 import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from './hud/floats';
 import type { OutpostPanelKind } from './hud/index';
 import {
@@ -157,20 +159,6 @@ const EXIT_LOCKED_PROMPT: { station: StationKind; text: string } = {
   station: 'exit',
   text: 'Exit sealed. The scene is not finished.',
 };
-
-const SECTOR2_BOSS_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  cobalt_leviathan: 'COBALT LEVIATHAN',
-  monolith_arbiter: 'MONOLITH ARBITER',
-  copper_oxide_king: 'COPPER-OXIDE PRIME',
-  copper_oxide_prime: 'COPPER-OXIDE PRIME',
-  amber_hydra: 'AMBER MANIFOLD',
-  amber_manifold: 'AMBER MANIFOLD',
-});
-
-function resolveBossDisplayName(archetypeId: string | undefined, fallback: string): string {
-  if (!archetypeId || archetypeId === 'understudy') return fallback;
-  return SECTOR2_BOSS_NAMES[archetypeId] ?? fallback;
-}
 
 interface LiveFloat extends FloatText {
   wx: number;
@@ -448,6 +436,7 @@ export function createHudSync(
   let cachedTelemetry: HudState['telemetry'] | null = null;
   let cachedMap: HudState['map'] | null = null;
   let cachedAilments: AilmentsSnapshot | null = null;
+  const passivesFeed = createPassivesFeed();
   const prevEquippedSkillIds = new Int32Array(ITEM_SLOTS.length * 3).fill(-1);
   let lastSkillEnergy = Number.NaN;
   let lastSkillLoadoutSig = '';
@@ -473,6 +462,7 @@ export function createHudSync(
   let cachedOutpost2: Outpost2ServiceHudStateContract | null = null;
   let cachedSector1Gate: Sector1GateState | null = null;
   let cachedClearance: SectorClearanceHudInput | null = null;
+  let lastDescentSig = '';
   let levelInitialHostiles = 0;
   let lastClearanceScene: SceneId | null = null;
   let lastClearanceInitial = -1;
@@ -681,6 +671,7 @@ export function createHudSync(
       cratesDirty = true;
       minimapTimer = HUD_SYNC.minimapScanInterval;
       cachedAilments = null;
+      passivesFeed.reset();
       prevEquippedSkillIds.fill(-1);
       lastSkillEnergy = Number.NaN;
       lastSkillLoadoutSig = '';
@@ -927,7 +918,7 @@ export function createHudSync(
               E.elite,
               boss,
               boss
-                ? resolveBossDisplayName(live?.archetypeId, 'THE UNDERSTUDY')
+                ? bossDisplayName(live?.archetypeId, sim.level.tilesetId, 'THE UNDERSTUDY')
                 : E.elite
                   ? `ELITE ${baseLabel}`
                   : baseLabel,
@@ -1179,7 +1170,7 @@ export function createHudSync(
             activeBossArchetypeId && activeBossArchetypeId !== 'understudy'
               ? activeBossArchetypeId
               : SECTOR1_BOSS_ID;
-          const bossName = resolveBossDisplayName(activeBossArchetypeId, SECTOR1_BOSS_NAME);
+          const bossName = bossDisplayName(activeBossArchetypeId, sim.level.tilesetId, SECTOR1_BOSS_NAME);
           cachedBoss = {
             id: bossId as typeof SECTOR1_BOSS_ID,
             name: bossName as typeof SECTOR1_BOSS_NAME,
@@ -1318,12 +1309,16 @@ export function createHudSync(
         const initialHostiles = levelInitialHostiles;
         const remainingHostiles = aliveHostiles;
         const exitGateUnlocked = run.exitOpen;
+        const descent = readDescent(sim, activeBossId !== -1);
+        const telegraph = descent.telegraph;
         const bossState: LocalBossState =
           activeBossId !== -1
             ? 'boss_active'
-            : remainingHostiles === 0 && exitGateUnlocked
-              ? 'defeated'
-              : 'dormant';
+            : telegraph
+              ? 'telegraphing'
+              : remainingHostiles === 0 && exitGateUnlocked
+                ? 'defeated'
+                : 'dormant';
 
         if (
           !cachedClearance ||
@@ -1332,8 +1327,10 @@ export function createHudSync(
           lastClearanceInitial !== initialHostiles ||
           lastClearanceRemaining !== remainingHostiles ||
           lastClearanceExitOpen !== exitGateUnlocked ||
-          lastClearanceBossState !== bossState
+          lastClearanceBossState !== bossState ||
+          lastDescentSig !== descent.sig
         ) {
+          lastDescentSig = descent.sig;
           lastClearanceScene = run.scene;
           lastClearanceInitial = initialHostiles;
           lastClearanceRemaining = remainingHostiles;
@@ -1344,7 +1341,13 @@ export function createHudSync(
           const clearancePct = computeClearancePct(initialHostiles, defeatedHostiles);
           const stragglerPingsActive = shouldRevealStragglerPings(remainingHostiles);
           const hudMode: ClearanceHudMode =
-            bossState === 'boss_active' ? 'boss_banner' : exitGateUnlocked ? 'exit_unlocked' : 'clearance';
+            bossState === 'boss_active'
+              ? 'boss_banner'
+              : telegraph
+                ? 'telegraph'
+                : exitGateUnlocked
+                  ? 'exit_unlocked'
+                  : 'clearance';
           const stragglerPings: StragglerPing[] = stragglerPingsActive
             ? stragglerPool.slice(0, stragglerCount).map((s) => ({ id: s.id, x: s.x, z: s.z }))
             : (EMPTY_STRAGGLER_PINGS as StragglerPing[]);
@@ -1359,12 +1362,13 @@ export function createHudSync(
             stragglerPingsActive,
             stragglerPings,
             bossState,
-            bossSummonTelegraph: 0,
-            telegraphAlert: null,
-            telegraphBeacon: null,
-            bossSpawnTile: null,
+            bossSummonTelegraph: telegraph?.bossSummonTelegraph ?? 0,
+            telegraphAlert: telegraph?.hudAlert ?? null,
+            telegraphBeacon: telegraph?.telegraphBeacon ? { ...telegraph.telegraphBeacon } : null,
+            bossSpawnTile: telegraph?.bossSpawnTile ? { ...telegraph.bossSpawnTile } : null,
             exitGateUnlocked,
             guaranteedBossLootAwarded: false,
+            floorDescent: descent.floorDescent(),
           };
         }
       }
@@ -1408,6 +1412,7 @@ export function createHudSync(
       patchObj.enemyBars = enemyBars;
       patchObj.loot = loot;
       patchObj.ailments = cachedAilments;
+      patchObj.passives = passivesFeed.read(sim);
       patchObj.skills = cachedSkills;
       patchObj.boss = cachedBoss;
       patchObj.sectorClearance = inPrologueZone0 ? null : cachedClearance;

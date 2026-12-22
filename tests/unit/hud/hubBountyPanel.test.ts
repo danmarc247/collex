@@ -13,8 +13,6 @@ import {
   getWingDeploymentOptions,
   recordBountyProgress,
   SECTOR1_CAPSTONE_BOSS,
-  selectDeployWing,
-  unlockWingCheckpoint,
 } from '../../../src/sim/systems/hubBounties';
 
 class StubClassList {
@@ -309,7 +307,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     const panel = createHubBountyPanel({ onClaim }, body as unknown as HTMLElement);
     const root = panel.el as unknown as StubElement;
 
-    let state = createHubBountiesState(77, 1, { level: 3, maxUnlockedTier: 2 });
+    let state = createHubBountiesState(77, 1, { level: 3 });
     const [b0, b1, b2] = state.bounties;
     expect(b0 && b1 && b2).toBeDefined();
     if (!b0 || !b1 || !b2) return;
@@ -398,7 +396,7 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
       'TIER 2 (UNCOMMON)',
     );
     expect(root.querySelector('[data-testid=hub-bounty-rarity-milestone]')?.textContent).toContain(
-      'Reach Level 7',
+      'Reach Level 6',
     );
 
     expect(root.querySelector('[data-testid=hub-bounty-affix-thermal_slag]')).not.toBeNull();
@@ -435,52 +433,42 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     panel.dispose();
   });
 
-  test('renders Wing 1..5 deployment selector, disables locked wings with aria-disabled="true", and emits onDeployWing', () => {
+  test('has no wing deploy buttons, because travel starts at the gate', () => {
     const { body } = installDom();
-    const onDeployWing = vi.fn();
-    const panel = createHubBountyPanel({ onDeployWing }, body as unknown as HTMLElement);
+    const panel = createHubBountyPanel({}, body as unknown as HTMLElement);
     const root = panel.el as unknown as StubElement;
+    const state = createHubBountiesState(9, 0);
+    panel.update(state, buildSector1ThreatDossier(state), getWingDeploymentOptions(state));
+    expect(root.querySelector('[data-testid=hub-bounty-wings-section]')).toBeNull();
+    expect(root.querySelector('[data-testid=hub-bounty-wing-1]')).toBeNull();
+    panel.dispose();
+  });
 
-    let state = createHubBountiesState(9, 0, { highestUnlockedWing: 1, selectedDeployWing: 1 });
-    state = unlockWingCheckpoint(state, 3);
-    state = selectDeployWing(state, 2).state;
+  test('Sector II dispatch opens the zones in the same order as the gate', () => {
+    const { body } = installDom();
+    const onDeploySector2Zone = vi.fn();
+    const panel = createHubBountyPanel({ onDeploySector2Zone }, body as unknown as HTMLElement);
+    const root = panel.el as unknown as StubElement;
+    panel.update(null, null, null, null, 1);
+    const locked = root.querySelector('[data-testid=hub-bounty-deploy-s2-ferrofluid_forge]');
+    expect(locked?.getAttribute('aria-disabled')).toBe('true');
+    locked?.click();
+    expect(onDeploySector2Zone).not.toHaveBeenCalled();
+    root.querySelector('[data-testid=hub-bounty-deploy-s2-sodium_lightbox]')?.click();
+    expect(onDeploySector2Zone).toHaveBeenCalledWith('sodium_lightbox');
+    panel.dispose();
+  });
 
-    const dossier = buildSector1ThreatDossier(state);
-    panel.update(state, dossier, getWingDeploymentOptions(state));
-
-    expect(root.querySelector('[data-testid=hub-bounty-wings-summary]')?.textContent).toBe(
-      'UNLOCKED W3 · DEPLOY W2',
-    );
-
-    // Wings 1..3 unlocked; 4..5 locked
-    for (const w of [1, 2, 3] as const) {
-      const btn = root.querySelector(`[data-testid=hub-bounty-wing-${w}]`);
-      expect(btn).not.toBeNull();
-      expect(btn?.disabled).toBe(false);
-      expect(btn?.getAttribute('aria-disabled')).toBe('false');
-      expect(btn?.getAttribute('data-unlocked')).toBe('true');
-    }
-    expect(root.querySelector('[data-testid=hub-bounty-wing-2]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(root.querySelector('[data-testid=hub-bounty-wing-state-2]')?.textContent).toBe('SELECTED');
-    expect(root.querySelector('[data-testid=hub-bounty-wing-state-3]')?.textContent).toBe('CHECKPOINT');
-
-    for (const w of [4, 5] as const) {
-      const btn = root.querySelector(`[data-testid=hub-bounty-wing-${w}]`);
-      expect(btn).not.toBeNull();
-      expect(btn?.disabled).toBe(true);
-      expect(btn?.getAttribute('aria-disabled')).toBe('true');
-      expect(btn?.getAttribute('data-unlocked')).toBe('false');
-      expect(root.querySelector(`[data-testid=hub-bounty-wing-state-${w}]`)?.textContent).toBe('LOCKED');
-      // Even a forced click event on a locked wing must not emit onDeployWing
-      btn?.forceClick();
-    }
-    expect(onDeployWing).not.toHaveBeenCalled();
-
-    // Clicking unlocked Wing 3 emits onDeployWing(3)
-    root.querySelector('[data-testid=hub-bounty-wing-3]')?.click();
-    expect(onDeployWing).toHaveBeenCalledTimes(1);
-    expect(onDeployWing).toHaveBeenCalledWith(3);
-
+  test('shows and hides the outcome of a claim', () => {
+    const { body } = installDom();
+    const panel = createHubBountyPanel({}, body as unknown as HTMLElement);
+    const notice = (panel.el as unknown as StubElement).querySelector('[data-testid=hub-bounty-notice]');
+    expect(notice?.hidden).toBe(true);
+    panel.setNotice('BAG FULL.');
+    expect(notice?.hidden).toBe(false);
+    expect(notice?.textContent).toBe('BAG FULL.');
+    panel.setNotice(null);
+    expect(notice?.hidden).toBe(true);
     panel.dispose();
   });
 
@@ -493,7 +481,6 @@ describe('Sector 01 Dispatch & Bounty Board HUD Panel (src/game/hud/hubBountyPan
     p1.update(null, null, null);
     const root1 = p1.el as unknown as StubElement;
     expect(collectText(root1)).toContain('No active shift bounties issued.');
-    expect(collectText(root1)).toContain('No wing checkpoints available.');
     expect(collectText(root1)).toContain('Sector 01 threat dossier unavailable.');
 
     p1.dispose();
