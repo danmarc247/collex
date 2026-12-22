@@ -130,7 +130,7 @@ export function createPresent(deps: {
     const decay = deps.decay(friction);
     grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
     updateScreen(at, friction, dt);
-    if (flow.state !== 'title') deps.sound(audible, at, tick, dt);
+    deps.sound(audible, at, tick, dt);
     deps.story(events, at, dt);
     deps.showHud(events, at, decay, dt);
     const bypass =

@@ -56,7 +56,7 @@ export interface Settings {
   master: number;
   effects: number;
   ambience: number;
-  /** Music volume (0..1), applied to adaptive music drivers when present. */
+  /** Music volume (0..1), for the owner's loops in `public/music/`. */
   music: number;
   /** Master mute toggle: silences output while preserving slider levels. */
   muted: boolean;

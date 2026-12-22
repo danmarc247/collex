@@ -150,7 +150,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 
 ### Sound Design
 
-- **No music** (reserved for the owner; drop `.mp3` tracks in `public/music/` for the Web Audio seamless loop engine).
+- **No generated music.** The owner supplies one `.mp3` loop per slot: main menu, hubs, zones, boss encounters, won game and credits, 41 in all. File names: `public/music/README.md`.
 - 45 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
 - 82 synthesized spatial effects via Tone.js and ZzFX.
 
@@ -177,7 +177,7 @@ Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.m
 | 107 | Matched character & enemy visual overhaul (monochrome veiled K-04, real-time GPU horizontal slice-shear hostile figures, elite calligraphic filigree contours, translucent Fresnel medusa drones with 1px crimson tracking frames), expressionist mixed-media combat paint scrapes, regional light color-grading & high-key white exposure control, curated architectural focal-panel projection walls, and cinematic Zone Entry Fly-By camera swoop |
 | 108 | 5-Level Visual Detail system (`Minimal (Shaders Off)` → `Low` → `Medium` → `High` → `Ultra High` default) in Settings for strict performance scaling, plus 5 distinct Hub Sanctuary variants (one per Installment: Projection, Sodium, Optic, Bleached, Collapse) |
 | 109 | Complete 5-tier per-tileset enemy ecology registry across all 16 regional Zone tilesets (`src/sim/enemies/ecology.ts`), symmetrical chrome-white Rorschach horned boss crowns (`2.45x` scale), orbiting calligraphic filigree elite shards (`1.52x` scale), and swirling concentric grainy portal vortex shader on Hub Gates & Zone Exits |
-| 110 | In-game WIP Debug & World Atlas Inspector (`[DBG]` / `F9`) with live telemetry, all 16 Zone tilesets + 5 Hub variants with palette swatches & one-click jumps, 5-tier enemy ecology browser, texture/shader status (`LIVE` / `COMING SOON`), and Web Audio seamless MP3 Loop Player (`src/engine/audio/musicPlayer.ts` + `public/music/`) ready for owner-supplied `.mp3` tracks |
+| 110 | In-game WIP Debug & World Atlas Inspector (`[DBG]` / `F9`) with live telemetry, all 16 Zone tilesets + 5 Hub variants with palette swatches & one-click jumps, 5-tier enemy ecology browser, texture/shader status (`LIVE` / `COMING SOON`), and a file picker to audition the owner's `.mp3` loops (`src/engine/audio/musicPlayer.ts`) |
 | 111 | Abstract Swiss-telemetry boot loader (`src/game/hud/introLoader.ts`) with animated dot-matrix, barcode histogram, hex dump, oscilloscope wave, and rotating hex radar that smoothly fades into the live 3D Splintered-Web title screen |
 | 112 | Bespoke couture-sci-fi Unit K-04 hero mesh (`src/game/view/actors/heroMesh.ts` — gloss-white bubble-visor helmet with Sputnik wire antennae, matte-black sculpted carapace with crimson shoulder pauldron, split crimson-lined coat-tails, contrasting white armored legs) mounted onto the live 41-bone animated rig, plus full industrial sci-fi weapon overhaul (Acoustic Sonic Pole-Cannon, zero medieval blades) |
 | 113 | Generative moiré silk-ribbon & astrolabe boot loader (`ref-10`, `ref-25`, `ref-34`), refined artful `Cormorant Garamond` light serif `COLLEX` title typography, and K-04 limb bone alignment polish |

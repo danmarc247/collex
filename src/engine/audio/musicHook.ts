@@ -1,14 +1,15 @@
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
 
 /**
- * High-level adaptive music playback state derived from live Zone Tension.
- * Purely a technical state/transition hook awaiting owner-supplied music loops.
+ * Coarse tension state derived from live Zone Tension.
+ * Telemetry and an optional driver hook. The soundtrack does not use it: it plays one owner loop per
+ * slot (`src/game/musicSlots.ts`), without intensity layers.
  */
 export type MusicState = 'ambient' | 'tension' | 'boss_climax' | 'victory';
 
 /**
  * Snapshot passed to any pluggable music loop driver when zone tension changes.
- * Today the game ships zero music (GAME.md); this hook keeps loop integration zero-refactor later.
+ * The game attaches none by default.
  */
 export interface MusicIntensityState {
   readonly band: TensionBand;
@@ -30,7 +31,7 @@ export interface MusicStateTransition {
   readonly bossPhase: BossPhase;
 }
 
-/** Pluggable driver contract for owner-supplied adaptive music loops. */
+/** Optional driver that listens to zone tension. */
 export interface MusicLoopDriver {
   update(state: MusicIntensityState): void;
   onTransition?(transition: MusicStateTransition): void;
@@ -47,7 +48,7 @@ export interface MusicHookController {
   dispose(): void;
 }
 
-/** Maps a simulation TensionBand and combat-zone flag to the discrete adaptive MusicState. */
+/** Maps a simulation TensionBand and combat-zone flag to the discrete MusicState. */
 export function resolveMusicState(band: TensionBand, inCombatZone = true): MusicState {
   if (!inCombatZone) return 'ambient';
   if (band === 'extraction_relief') return 'victory';
@@ -56,7 +57,7 @@ export function resolveMusicState(band: TensionBand, inCombatZone = true): Music
   return 'ambient';
 }
 
-/** Default silent no-op driver respecting the zero-music-today rule. */
+/** Default silent no-op driver. */
 export function createNoopMusicDriver(): MusicLoopDriver {
   return {
     update(_state: MusicIntensityState): void {},

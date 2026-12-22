@@ -14,7 +14,6 @@ describe('createMusicPlayer', () => {
     const player = createMusicPlayer();
 
     expect(player.currentTrack()).toBe('none (drop .mp3 into public/music/)');
-    await expect(player.playFor('hub', 'white_void')).resolves.toBe(false);
     expect(() => player.setVolume(0.4)).not.toThrow();
     expect(() => player.stop()).not.toThrow();
     expect(() => player.dispose()).not.toThrow();
@@ -23,67 +22,15 @@ describe('createMusicPlayer', () => {
     await expect(player.loadLocalFile(fakeFile)).rejects.toThrow('Web Audio unavailable');
   });
 
-  test('selects track by priority (tileset -> scene -> default), ignores HTML fallbacks, and caches', async () => {
-    const { ctx, raw, sources } = createMockAudioContext();
-    vi.stubGlobal('window', { AudioContext: vi.fn(() => ctx) });
-
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url === './music/white_void.mp3') {
-        return { ok: false, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
-      }
-      if (url === './music/tenement.mp3') {
-        // SPA HTML fallback should be rejected
-        return {
-          ok: true,
-          headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
-          arrayBuffer: async () => new ArrayBuffer(4),
-        };
-      }
-      if (url === './music/default.mp3') {
-        return {
-          ok: true,
-          headers: new Headers({ 'content-type': 'audio/mpeg' }),
-          arrayBuffer: async () => new ArrayBuffer(16),
-        };
-      }
-      return { ok: false, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const player = createMusicPlayer(ctx);
-    const started = await player.playFor('tenement', 'white_void');
-    expect(started).toBe(true);
-    expect(player.currentTrack()).toBe('default.mp3');
-    expect(sources).toHaveLength(1);
-    expect(sources[0]?.loop).toBe(true);
-    expect(sources[0]?.start).toHaveBeenCalledWith(10);
-    expect(raw.resume).toHaveBeenCalled();
-
-    // Calling playFor again when default.mp3 is already active returns true without re-fetching
-    const callsBefore = fetchMock.mock.calls.length;
-    await expect(player.playFor('unknown_scene')).resolves.toBe(true);
-    expect(fetchMock.mock.calls.length).toBe(callsBefore + 1); // checked unknown_scene.mp3, then matched active default.mp3
-    expect(sources).toHaveLength(1);
-
-    player.dispose();
-  });
-
   test('clamps volume transitions, crossfades between tracks, supports local files, and stops cleanly', async () => {
     vi.useFakeTimers();
     const { ctx, raw, gains, sources } = createMockAudioContext();
     vi.stubGlobal('window', { AudioContext: vi.fn(() => ctx) });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => ({
-        ok: url === './music/hub.mp3',
-        headers: new Headers({ 'content-type': 'audio/mpeg' }),
-        arrayBuffer: async () => new ArrayBuffer(12),
-      })),
-    );
-
+    const file = (name: string) => ({ name, arrayBuffer: async () => new ArrayBuffer(12) }) as File;
     const player = createMusicPlayer(ctx);
-    await expect(player.playFor('hub')).resolves.toBe(true);
-    expect(player.currentTrack()).toBe('hub.mp3');
+    await player.loadLocalFile(file('hub.mp3'));
+    expect(player.currentTrack()).toBe('hub.mp3 (local loop)');
+    expect(sources[0]?.loop).toBe(true);
 
     // Volume clamping to [0, 1]
     const masterGain = gains[0];
@@ -94,8 +41,7 @@ describe('createMusicPlayer', () => {
     expect(masterGain?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 10, 0.08);
 
     // Local file crossfade stops previous source after fade window
-    const localFile = { name: 'boss_theme.mp3', arrayBuffer: async () => new ArrayBuffer(24) } as File;
-    const label = await player.loadLocalFile(localFile);
+    const label = await player.loadLocalFile(file('boss_theme.mp3'));
     expect(label).toBe('boss_theme.mp3 (local loop)');
     expect(player.currentTrack()).toBe('boss_theme.mp3 (local loop)');
     expect(sources).toHaveLength(2);
@@ -107,6 +53,10 @@ describe('createMusicPlayer', () => {
     expect(player.currentTrack()).toBe('stopped');
     vi.advanceTimersByTime(500);
     expect(sources[1]?.stop).toHaveBeenCalledTimes(1);
+
+    raw.decodeAudioData.mockRejectedValueOnce(new Error('not audio'));
+    await expect(player.loadLocalFile(file('notes.txt'))).rejects.toThrow('not audio');
+    expect(player.currentTrack()).toBe('stopped');
 
     // Dispose does not close an externally injected AudioContext
     player.dispose();

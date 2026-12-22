@@ -1,11 +1,12 @@
 /** What the sound engine hears about the game: volumes from the settings, events, and the mix for the place of the hero. */
 import type { AudioEngine, AudioMix, ListenerState } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
+import type { SimInternal } from '../../sim/create';
 import type { SimEvent } from '../../sim/events';
 import { worldToHex } from '../../sim/hex';
 import type { Zone } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
-import { Enemy, Position, Run } from '../../sim/traits';
+import { Enemy, Health, Position, Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { Settings } from '../hud/state';
 import type { Point } from './targets';
@@ -56,6 +57,7 @@ export function createAudioMix(deps: {
   const awakeNear = (hero: Point): number => {
     let awake = 0;
     mix.bossDistance = Infinity;
+    mix.capstoneBoss = false;
     const range2 = GAME.combatRange ** 2;
     sim.world.query(Enemy, Position).forEach((e) => {
       const E = e.get(Enemy);
@@ -63,8 +65,14 @@ export function createAudioMix(deps: {
       if (!E?.awake || !q) return;
       const distance2 = (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2;
       if (distance2 < range2) awake++;
-      if (E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) {
-        mix.bossDistance = Math.min(mix.bossDistance ?? Infinity, Math.sqrt(distance2));
+      const meta = (sim as SimInternal).sector2EntityMeta?.[Number(e)];
+      if (
+        (meta?.isBoss || E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) &&
+        (e.get(Health)?.hp ?? 0) > 0 &&
+        distance2 < (mix.bossDistance ?? Infinity) ** 2
+      ) {
+        mix.bossDistance = Math.sqrt(distance2);
+        mix.capstoneBoss = meta?.isCapstone ?? false;
       }
     });
     return awake;
@@ -90,6 +98,7 @@ export function createSoundFrame(deps: {
   reduceFlashing(): boolean;
   mixFor(hero: Point): AudioMix;
   score?(mix: AudioMix, dt: number): void;
+  onTitle?(): boolean;
 }): (events: readonly SimEvent[], hero: Point, tick: number, dt: number) => void {
   const { audio, rig } = deps;
   const listener: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
@@ -100,9 +109,11 @@ export function createSoundFrame(deps: {
     listener.azimuth = rig.azimuth;
     listener.tick = tick;
     listener.reduceFlashing = deps.reduceFlashing();
-    audio.handle(events, listener);
     const mix = deps.mixFor(hero);
-    audio.update(listener, mix, dt);
+    if (!deps.onTitle?.()) {
+      audio.handle(events, listener);
+      audio.update(listener, mix, dt);
+    }
     deps.score?.(mix, dt);
   };
 }

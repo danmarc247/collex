@@ -2,7 +2,6 @@ import { vi } from 'vitest';
 
 interface MockGainParam {
   value: number;
-  cancelAndHoldAtTime: ReturnType<typeof vi.fn>;
   cancelScheduledValues: ReturnType<typeof vi.fn>;
   setValueAtTime: ReturnType<typeof vi.fn>;
   linearRampToValueAtTime: ReturnType<typeof vi.fn>;
@@ -42,7 +41,6 @@ export function createMockAudioContext() {
       const node: MockGainNode = {
         gain: {
           value: 1,
-          cancelAndHoldAtTime: vi.fn(),
           cancelScheduledValues: vi.fn(),
           setValueAtTime: vi.fn(),
           linearRampToValueAtTime: vi.fn(),

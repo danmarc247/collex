@@ -91,7 +91,7 @@ The epistemic escalation maps directly onto `story/globals.ink`'s `kband()` stat
 - **Small Talk First, Menace Second:** Open scenes with mundane industrial friction—`63.7 °C` ration coffee, gasket corrosion, wet boot-liners, freight tariffs—before delivering the unsettling turn in one short, unadorned sentence.
 - **Silence Is Dialogue:** Use `#mood:hold`, `#mood:hush`, and `#mood:void` to let condenser hums, dripping coolant, and unanswered questions hang across the frame. Never answer a mystery directly when an adjacent physical detail reveals more.
 - **No Early Meta-Fiction:** In **Sectors I and II**, zero theatrical, cinema, or broadcast-studio terminology may surface in UI or dialogue. Everything must hold together as plausible dystopian megastructure policing until telemetry anomalies force the truth open in Sector III–IV.
-- **Zero Music / Diegetic Sound Only:** Describe acoustic space strictly through rain on grates, solenoid clanks, collimator clicks, ink stamps, radio static, and `28 Hz` sub-bass plenum hums.
+- **Diegetic Sound Only (in the text; the owner's music loops play outside the fiction):** Describe acoustic space strictly through rain on grates, solenoid clanks, collimator clicks, ink stamps, radio static, and `28 Hz` sub-bass plenum hums.
 
 ### 4.2 Prohibited Vocabulary & Approved Hard-Sci-Fi Replacements
 Writers and Ink authors MUST maintain 100% hard sci-fi / brutalist industrial noir diction. Never import medieval weaponry, arcane terminology, feudal titles, or external franchise references:

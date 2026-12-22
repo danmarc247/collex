@@ -26,7 +26,7 @@ This document permanently captures the core design ideas, systems architecture, 
 9. **Reactive Hub Progression & Staging Evolution (`hub-act1-reactive-progression-and-world-state`)**
    - Live `shiftIntro` onboarding (`arrival_lift -> kroll_briefing -> gear_draw -> gate_deploy`), overhead `!` debrief beacons when operators have unread Ink lines, Telemetry & Trophy Wall, and subtle environmental staging cues (identical-batch crates stacking, frozen chronometer, countermeasure stock after deaths).
 10. **Spatial Hub Soundscape (`hub-act1-soundscape-and-atmosphere-polish`)**
-    - Pure foley/procedural emitters crossfaded by K-04's hub zone (rotunda generator hum, skylight rain patter, cyan conduit water trickle, Gaffer electrical buzz, Warp Gate harmonic), `flicker.ts` light-audio sync, `-6 dB` conversation/modal ducking, zero music.
+    - Pure foley/procedural emitters crossfaded by K-04's hub zone (rotunda generator hum, skylight rain patter, cyan conduit water trickle, Gaffer electrical buzz, Warp Gate harmonic), `flicker.ts` light-audio sync, `-6 dB` conversation/modal ducking; the hub's music is the owner's loop.
 
 ---
 

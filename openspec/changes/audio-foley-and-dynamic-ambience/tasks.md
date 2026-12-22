@@ -6,7 +6,7 @@
 - [ ] 1.4 Add unit test for spatial combat SFX distance attenuation and mixing (`audioCombat.test.ts`)
 - [ ] 1.5 Implement dynamic multi-layered zone ambience beds with smooth crossfading per Sector
 - [ ] 1.6 Add browser test for zone ambience crossfading on boundary crossing (`audioAmbience.browser.test.ts`)
-- [ ] 1.7 Implement boss phase audio tension transitions and musical parameter scaling
+- [ ] 1.7 Implement boss phase audio tension transitions in the ambience layers (no music)
 - [ ] 1.8 Add unit test for boss phase tension modulation and frequency shifts (`audioBoss.test.ts`)
 - [ ] 1.9 Wire audio manager hooks into ECS event queue and test hooks (`window.__game`)
 - [ ] 1.10 Add browser test verifying WebGL 2 fallback and audio initialization stability (`audioSystem.browser.test.ts`)

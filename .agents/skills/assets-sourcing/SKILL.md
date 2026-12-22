@@ -1,6 +1,6 @@
 ---
 name: assets-sourcing
-description: Use when the game needs a new 3D model, animated character, texture, material, HDRI, sound effect or music - lists the allowed free sources, how agents download from them, and which hosts agents must not call.
+description: Use when the game needs a new 3D model, animated character, texture, material, HDRI, or sound effect - lists the allowed free sources, how agents download from them, and which hosts agents must not call.
 ---
 
 # Asset sources
@@ -13,7 +13,7 @@ No download, nothing to track, and agents can iterate on it:
 
 - Surfaces: TSL materials and `tsl-textures`.
 - Sky: `SkyMesh`. Terrain: `simplex-noise`. Shapes: `manifold-3d`. Trees: `@dgreenheck/ez-tree`.
-- Sound effects: `zzfx`. Music: Tone.js.
+- Sound effects: `zzfx`. Music: never generated or sourced; the owner supplies every loop (`game-audio`).
 
 ## Sources agents may fetch
 

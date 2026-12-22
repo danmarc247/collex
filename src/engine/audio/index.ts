@@ -15,7 +15,7 @@ type HubControllerFactory = (options?: HubSoundscapeOptions) => HubSoundscapeCon
 
 /**
  * Attaches the Outpost-04 spatial hub soundscape lifecycle onto an `AudioEngine` instance
- * while preserving 100% of the underlying engine API and zero-music invariant.
+ * while preserving 100% of the underlying engine API.
  */
 export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudioContext }>(
   core: T,

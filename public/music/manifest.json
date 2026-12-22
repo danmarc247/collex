@@ -1,309 +1,178 @@
 {
-  "version": 1,
-  "project": "Collex",
-  "policy": {
-    "bundledAudio": false,
-    "generatedMusic": false,
-    "note": "Strictly zero bundled or procedurally generated music per GAME.md and DESIGN.md. Owner drops seamless .mp3 loops into public/music/ or auditions local files via the Tab Debug Console."
-  },
-  "player": {
-    "engine": "src/engine/audio/musicPlayer.ts",
-    "crossfadeSeconds": 1.1,
-    "loopMode": "AudioBufferSourceNode.loop",
-    "resolutionOrder": [
-      "./music/<tilesetId>.mp3",
-      "./music/<scene>.mp3",
-      "./music/default.mp3"
-    ]
-  },
-  "masteringStandards": {
-    "format": "mp3",
-    "sampleRateHz": 48000,
+  "version": 2,
+  "policy": "No generated music. The owner supplies every loop; agents add none.",
+  "format": {
+    "type": "mp3",
     "channels": "stereo",
+    "sampleRateHz": 48000,
     "integratedLufs": -18,
     "maxTruePeakDbtp": -1.5,
-    "loopPrep": "Trim at exact zero-crossings with clean bar/phrase boundaries and no encoder silence padding clicks so 1.1s GainNode crossfades blend seamlessly."
+    "maxBytes": 12000000
   },
-  "slots": {
-    "title": {
-      "file": "title.mp3",
-      "fallbackFiles": ["default.mp3"],
-      "bpmRange": [68, 78],
-      "keyHint": "D minor / suspended sub-bass",
-      "mood": "Standing alone at 2:00 AM beneath the splintered Voronoi title monolith (ref-23): sub-aquatic tape drone, sparse brushed-metal percussion transients, and restrained clinical pulse — cool, poised, uncanny."
+  "slots": [
+    {
+      "file": "menu.mp3",
+      "plays": "Main menu: title screen and character roster"
     },
-    "hub": {
-      "file": "hub.mp3",
-      "fallbackFiles": ["default.mp3"],
-      "tilesetOverrides": [
-        "projection_sanctuary.mp3",
-        "hub_foundry.mp3",
-        "hub_gallery.mp3",
-        "hub_bleach.mp3",
-        "hub_collapse.mp3"
-      ],
-      "bpmRange": [74, 86],
-      "keyHint": "C minor / Dorian",
-      "mood": "Outpost-04 Sanctuary (ref-15, ref-16): quiet telemetry sanctuary humming beneath gooseneck lamps and modular patch-bay consoles. Warm analog pad floor, understated click-percussion, zero combat urgency."
+    {
+      "file": "hub_1.mp3",
+      "plays": "Outpost I: Projection Sanctuary"
     },
-    "installment_1": {
-      "file": "installment_1.mp3",
-      "sceneFallback": "tenement.mp3",
-      "hubTileset": "projection_sanctuary.mp3",
-      "zoneTilesets": [
-        "corroded_noir.mp3",
-        "subdeck_media.mp3",
-        "cyanotype_vault.mp3"
-      ],
-      "bpmRange": [108, 120],
-      "keyHint": "F# minor",
-      "mood": "Installment I — Surface & Sub-Deck: rain-soaked brutalist concrete, cobalt storm beams, and cellular sub-deck caustics. Tight industrial pulse, wet sub-bass weight, crisp metallic transients matching K-04 dodge-cancel cadence."
+    {
+      "file": "hub_2.mp3",
+      "plays": "Outpost II: Sodium Sanctuary"
     },
-    "installment_2": {
-      "file": "installment_2.mp3",
-      "sceneFallback": "foundry.mp3",
-      "hubTileset": "hub_foundry.mp3",
-      "zoneTilesets": [
-        "sodium_lightbox.mp3",
-        "ferrofluid_forge.mp3",
-        "amber_dew.mp3"
-      ],
-      "bpmRange": [116, 126],
-      "keyHint": "E minor / Phrygian",
-      "mood": "Installment II — Foundry & Ferrofluid: sodium-amber floodlights, oxidized iron-rust vaults, and viscous ferrofluid flow. Heavy pneumatic low-end, distorted tape saturation, mechanical clockwork drive."
+    {
+      "file": "hub_3.mp3",
+      "plays": "Outpost III: Optic Sanctuary"
     },
-    "installment_3": {
-      "file": "installment_3.mp3",
-      "sceneFallback": "stacks.mp3",
-      "hubTileset": "hub_gallery.mp3",
-      "zoneTilesets": [
-        "bloom_gallery.mp3",
-        "triptych_monolith.mp3",
-        "polarized_prism.mp3"
-      ],
-      "bpmRange": [118, 128],
-      "keyHint": "G minor / modal",
-      "mood": "Installment III — Gallery & Optic: mirror-black wet floors reflecting blinding backlit triptychs, lilac bloom walls, and polarized ruby-turquoise crystal. Sleek couture-electronica arpeggiation with razor-sharp glass harmonics."
+    {
+      "file": "hub_4.mp3",
+      "plays": "Outpost IV: Bleached Sanctuary"
     },
-    "installment_4": {
-      "file": "installment_4.mp3",
-      "sceneFallback": "stacks.mp3",
-      "hubTileset": "hub_bleach.mp3",
-      "zoneTilesets": [
-        "white_void.mp3",
-        "schematic_vellum.mp3",
-        "frost_monolith.mp3"
-      ],
-      "bpmRange": [112, 124],
-      "keyHint": "A minor / sterile high-key",
-      "mood": "Installment IV — Blueprint & Bleached Space: blinding alabaster vellum, razor-thin crimson/cyan drafting arcs, and frosted stone split by molten gold veins. Clinical minimalist electro-acoustic pulse with stark negative space."
+    {
+      "file": "hub_5.mp3",
+      "plays": "Outpost V: Collapse Sanctuary"
     },
-    "installment_5": {
-      "file": "installment_5.mp3",
-      "sceneFallback": "stacks.mp3",
-      "hubTileset": "hub_collapse.mp3",
-      "zoneTilesets": [
-        "splintered_web.mp3",
-        "astrolabe_abyss.mp3",
-        "synaptic_cortex.mp3"
-      ],
-      "bpmRange": [126, 136],
-      "keyHint": "C# minor / dissonant fifths",
-      "mood": "Installment V — Signal Collapse: pitch-black void laced with taut tensile filaments, counter-rotating astrolabe rings, and gold-sparked synaptic folds. Relentless kinetic momentum and high-tension telemetry polyrhythms."
+    {
+      "file": "zone_corroded_noir.mp3",
+      "plays": "Sector I: Corroded Noir"
     },
-    "boss": {
-      "file": "boss.mp3",
-      "bpmRange": [132, 144],
-      "keyHint": "D minor / tritone accents",
-      "mood": "Boss Encounters (6 Archetypes — Ochre Sovereign, Cobalt Leviathan, Chrome Dreadnought, Ink Colossus, Masked Wraith, Pale Sovereign): monumental brass-synth sub-drops, driving arterial-crimson percussion, disciplined precision without messy noise."
+    {
+      "file": "zone_subdeck_media.mp3",
+      "plays": "Sector I: Sub-Deck Media"
     },
-    "finale": {
-      "file": "finale.mp3",
-      "tilesetFile": "wet_room_finale.mp3",
-      "bpmRange": [82, 94],
-      "keyHint": "D major / open fourths",
-      "mood": "Installment V Finale (wet_room_finale, ref-71): split concrete monoliths opening onto real daylight sky, calm water, and green horizon. Breathing acoustic resonance, cleared static, luminous post-conflict stillness."
+    {
+      "file": "zone_cyanotype_vault.mp3",
+      "plays": "Sector I: Cyanotype Vault"
+    },
+    {
+      "file": "zone_sodium_lightbox.mp3",
+      "plays": "Sector II: Sodium Lightbox"
+    },
+    {
+      "file": "zone_ferrofluid_forge.mp3",
+      "plays": "Sector II: Ferrofluid Forge"
+    },
+    {
+      "file": "zone_amber_dew.mp3",
+      "plays": "Sector II: Amber Dew"
+    },
+    {
+      "file": "zone_bloom_gallery.mp3",
+      "plays": "Sector III: Bloom Gallery"
+    },
+    {
+      "file": "zone_triptych_monolith.mp3",
+      "plays": "Sector III: Triptych Monolith"
+    },
+    {
+      "file": "zone_polarized_prism.mp3",
+      "plays": "Sector III: Polarized Prism"
+    },
+    {
+      "file": "zone_white_void.mp3",
+      "plays": "Sector IV: White Void"
+    },
+    {
+      "file": "zone_schematic_vellum.mp3",
+      "plays": "Sector IV: Schematic Vellum"
+    },
+    {
+      "file": "zone_frost_monolith.mp3",
+      "plays": "Sector IV: Frost Monolith"
+    },
+    {
+      "file": "zone_splintered_web.mp3",
+      "plays": "Sector V: Splintered Web"
+    },
+    {
+      "file": "zone_astrolabe_abyss.mp3",
+      "plays": "Sector V: Astrolabe Abyss"
+    },
+    {
+      "file": "zone_synaptic_cortex.mp3",
+      "plays": "Sector V: Synaptic Cortex"
+    },
+    {
+      "file": "zone_wet_room_finale.mp3",
+      "plays": "Sector V: Finale"
+    },
+    {
+      "file": "boss_corroded_noir.mp3",
+      "plays": "Sector I: Corroded Noir boss, The Rorschach Auditor"
+    },
+    {
+      "file": "boss_subdeck_media.mp3",
+      "plays": "Sector I: Sub-Deck Media boss, Deck-05 Sovereign"
+    },
+    {
+      "file": "boss_cyanotype_vault.mp3",
+      "plays": "Sector I: Cyanotype Vault boss, Prussian Architect"
+    },
+    {
+      "file": "boss_sodium_lightbox.mp3",
+      "plays": "Sector II: Sodium Lightbox boss, Monolith Arbiter"
+    },
+    {
+      "file": "boss_ferrofluid_forge.mp3",
+      "plays": "Sector II: Ferrofluid Forge boss, Copper-Oxide Prime"
+    },
+    {
+      "file": "boss_amber_dew.mp3",
+      "plays": "Sector II: Amber Dew boss, Amber Manifold"
+    },
+    {
+      "file": "boss_cobalt_leviathan.mp3",
+      "plays": "Sector II: Amber Dew second boss, Cobalt Leviathan"
+    },
+    {
+      "file": "boss_bloom_gallery.mp3",
+      "plays": "Sector III: Bloom Gallery boss, Ultraviolet Choreographer"
+    },
+    {
+      "file": "boss_triptych_monolith.mp3",
+      "plays": "Sector III: Triptych Monolith boss, The Three-Panel Warden"
+    },
+    {
+      "file": "boss_polarized_prism.mp3",
+      "plays": "Sector III: Polarized Prism boss, Ruby Chevron Prime"
+    },
+    {
+      "file": "boss_white_void.mp3",
+      "plays": "Sector IV: White Void boss, Alabaster Coral"
+    },
+    {
+      "file": "boss_schematic_vellum.mp3",
+      "plays": "Sector IV: Schematic Vellum boss, The Compass Vector"
+    },
+    {
+      "file": "boss_frost_monolith.mp3",
+      "plays": "Sector IV: Frost Monolith boss, Gold-Veined Monolith"
+    },
+    {
+      "file": "boss_splintered_web.mp3",
+      "plays": "Sector V: Splintered Web boss, Splintered Weaver"
+    },
+    {
+      "file": "boss_astrolabe_abyss.mp3",
+      "plays": "Sector V: Astrolabe Abyss boss, Celestial Parallax"
+    },
+    {
+      "file": "boss_synaptic_cortex.mp3",
+      "plays": "Sector V: Synaptic Cortex boss, Cortex Node Zero"
+    },
+    {
+      "file": "boss_wet_room_finale.mp3",
+      "plays": "Sector V: Finale boss, the twelve operatives and The Pale Sovereign"
+    },
+    {
+      "file": "won.mp3",
+      "plays": "Won game: the Pale Sovereign is defeated, until the next level loads"
+    },
+    {
+      "file": "credits.mp3",
+      "plays": "Credits panel on the title screen"
     }
-  },
-  "sceneFallbacks": [
-    {
-      "file": "hub.mp3",
-      "scene": "hub",
-      "bpmRange": [74, 86],
-      "mood": "Fallback loop for all Outpost-04 hub variants when no per-tileset hub MP3 is present."
-    },
-    {
-      "file": "tenement.mp3",
-      "scene": "tenement",
-      "bpmRange": [108, 120],
-      "mood": "Fallback loop for Installment I Tenement Row sectors."
-    },
-    {
-      "file": "foundry.mp3",
-      "scene": "foundry",
-      "bpmRange": [116, 126],
-      "mood": "Fallback loop for Installment II Foundry Vaults sectors."
-    },
-    {
-      "file": "stacks.mp3",
-      "scene": "stacks",
-      "bpmRange": [118, 134],
-      "mood": "Fallback loop for Installments III–V Stacks sectors."
-    },
-    {
-      "file": "default.mp3",
-      "scene": "*",
-      "bpmRange": [96, 112],
-      "mood": "Global fallback loop when neither <tilesetId>.mp3 nor <scene>.mp3 exists."
-    }
-  ],
-  "tilesetSlots": {
-    "projection_sanctuary": {
-      "file": "projection_sanctuary.mp3",
-      "installment": 1,
-      "role": "hub",
-      "bpmRange": [74, 84],
-      "mood": "Outpost I // Projection Sanctuary: cyan light rivers, magenta particle blooms, calm 2:00 AM patch-bay stillness."
-    },
-    "hub_foundry": {
-      "file": "hub_foundry.mp3",
-      "installment": 2,
-      "role": "hub",
-      "bpmRange": [76, 86],
-      "mood": "Outpost II // Sodium Sanctuary: warm sodium floodlight hum, distant furnace resonance, grounded workshop calm."
-    },
-    "hub_gallery": {
-      "file": "hub_gallery.mp3",
-      "installment": 3,
-      "role": "hub",
-      "bpmRange": [72, 82],
-      "mood": "Outpost III // Optic Sanctuary: lilac backlit monoliths, poised gallery reverb, crystalline restraint."
-    },
-    "hub_bleach": {
-      "file": "hub_bleach.mp3",
-      "installment": 4,
-      "role": "hub",
-      "bpmRange": [70, 80],
-      "mood": "Outpost IV // Bleached Sanctuary: stark alabaster vellum drafting room, crisp metronomic ticks, airless clarity."
-    },
-    "hub_collapse": {
-      "file": "hub_collapse.mp3",
-      "installment": 5,
-      "role": "hub",
-      "bpmRange": [78, 88],
-      "mood": "Outpost V // Collapse Sanctuary: mirror floor reflections, blinding white triptychs, quiet pre-breach tension."
-    },
-    "corroded_noir": {
-      "file": "corroded_noir.mp3",
-      "installment": 1,
-      "role": "zone",
-      "bpmRange": [108, 118],
-      "mood": "Corroded Noir: rain-slick hexagonal grating, stark monochrome chiaroscuro, lean mechanical drive."
-    },
-    "subdeck_media": {
-      "file": "subdeck_media.mp3",
-      "installment": 1,
-      "role": "zone",
-      "bpmRange": [112, 122],
-      "mood": "Sub-Deck Media: damp underground parking deck, flickering cellular blue-white media walls, taut synthetic pulse."
-    },
-    "cyanotype_vault": {
-      "file": "cyanotype_vault.mp3",
-      "installment": 1,
-      "role": "zone",
-      "bpmRange": [106, 116],
-      "mood": "Cyanotype Vault: deep Prussian-blue photogram chambers, cold cobalt shafts, hypnotic bass ostinato."
-    },
-    "sodium_lightbox": {
-      "file": "sodium_lightbox.mp3",
-      "installment": 2,
-      "role": "zone",
-      "bpmRange": [116, 124],
-      "mood": "Sodium Lightbox: hairline-cracked pale slabs, vertical scanline monoliths, relentless amber industrial groove."
-    },
-    "ferrofluid_forge": {
-      "file": "ferrofluid_forge.mp3",
-      "installment": 2,
-      "role": "zone",
-      "bpmRange": [120, 128],
-      "mood": "Ferrofluid Forge: oxidized copper-rust iron, anisotropic flow-field floor, heavy percussive momentum."
-    },
-    "amber_dew": {
-      "file": "amber_dew.mp3",
-      "installment": 2,
-      "role": "zone",
-      "bpmRange": [110, 120],
-      "mood": "Amber Dew: espresso-black obsidian studded with molten honey-gold droplets, viscous warm sub-harmonics."
-    },
-    "bloom_gallery": {
-      "file": "bloom_gallery.mp3",
-      "installment": 3,
-      "role": "zone",
-      "bpmRange": [118, 126],
-      "mood": "Bloom Gallery: mirror-black wet floor beneath glowing lilac/periwinkle bloom panels, sleek nocturnal synthwork."
-    },
-    "triptych_monolith": {
-      "file": "triptych_monolith.mp3",
-      "installment": 3,
-      "role": "zone",
-      "bpmRange": [116, 126],
-      "mood": "Triptych Monolith: towering 3-panel ice-white screens over dark glass, austere minimal techno architecture."
-    },
-    "polarized_prism": {
-      "file": "polarized_prism.mp3",
-      "installment": 3,
-      "role": "zone",
-      "bpmRange": [122, 130],
-      "mood": "Polarized Prism: sharp ruby-crimson and electric-turquoise crystal refraction, razor-edged kinetic drive."
-    },
-    "white_void": {
-      "file": "white_void.mp3",
-      "installment": 4,
-      "role": "zone",
-      "bpmRange": [110, 122],
-      "mood": "White Void: high-key alabaster expanse with dusty magenta/ochre point-cloud contours, hyper-clean surgical pulse."
-    },
-    "schematic_vellum": {
-      "file": "schematic_vellum.mp3",
-      "installment": 4,
-      "role": "zone",
-      "bpmRange": [114, 124],
-      "mood": "Schematic Vellum: pure white drafting sheet with black/crimson/cyan CAD arcs, crisp algorithmic precision."
-    },
-    "frost_monolith": {
-      "file": "frost_monolith.mp3",
-      "installment": 4,
-      "role": "zone",
-      "bpmRange": [108, 118],
-      "mood": "Frost Monolith: pale frozen stone laced with molten gold circuit veins, crystalline chimes over glacial sub-bass."
-    },
-    "splintered_web": {
-      "file": "splintered_web.mp3",
-      "installment": 5,
-      "role": "zone",
-      "bpmRange": [126, 134],
-      "mood": "Splintered Web: pitch-black matte void, pulsing white tensile Voronoi fractures, urgent high-contrast momentum."
-    },
-    "astrolabe_abyss": {
-      "file": "astrolabe_abyss.mp3",
-      "installment": 5,
-      "role": "zone",
-      "bpmRange": [124, 134],
-      "mood": "Astrolabe Abyss: obsidian concentric triangulation grids under split cerulean/amber sky, polyrhythmic clockwork."
-    },
-    "synaptic_cortex": {
-      "file": "synaptic_cortex.mp3",
-      "installment": 5,
-      "role": "zone",
-      "bpmRange": [128, 138],
-      "mood": "Synaptic Cortex: dark folded ridges lit by warm gold micro-sparks and cyan bokeh orbs, feverish endgame drive."
-    },
-    "wet_room_finale": {
-      "file": "wet_room_finale.mp3",
-      "installment": 5,
-      "role": "finale",
-      "bpmRange": [82, 94],
-      "mood": "Installment V // Finale (ref-71): split concrete monoliths opening onto real daylight sky, calm water, and open horizon."
-    }
-  }
+  ]
 }

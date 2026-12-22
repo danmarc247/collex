@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 import type { AudioEngine } from '../../../src/engine/audio/api';
 import type { MusicLoopDriver } from '../../../src/engine/audio/musicHook';
 import { applyVolumes, createAudioMix } from '../../../src/game/game/audioMix';
-import { createSim, destroySim } from '../../../src/sim/create';
-import { Enemy, Position, Run } from '../../../src/sim/traits';
+import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
+import { Enemy, Health, Position, Run } from '../../../src/sim/traits';
 
 describe('volumes', () => {
   const heard = (muted: boolean) => {
@@ -61,5 +61,21 @@ describe('sound mix', () => {
     expect(mix).toMatchObject({ compliance: 0.5, friction: 0.25, menu: true });
     expect(Object.values(mix.zones)).toEqual([1]);
     expect(Object.values(mixFor({ x: FAR, z: FAR }).zones)).toEqual([]);
+  });
+
+  test('the nearest awake, living boss sets the distance; the capstone is marked', () => {
+    const at = { x: -FAR, z: 0 };
+    const boss = (x: number, awake: boolean, hp: number) =>
+      sim.world.spawn(Enemy({ awake, pack: 9999 }), Position({ x: x - FAR, z: 0 }), Health({ hp, max: 10 }));
+    boss(5, false, 10);
+    boss(8, true, 0);
+    expect(mixFor(at).bossDistance).toBe(Infinity);
+    boss(25, true, 10);
+    expect(mixFor(at)).toMatchObject({ bossDistance: 25, capstoneBoss: false });
+    const capstone = boss(20, true, 10);
+    (sim as SimInternal).sector2EntityMeta = {
+      [Number(capstone)]: { isBoss: true, isCapstone: true },
+    } as unknown as SimInternal['sector2EntityMeta'];
+    expect(mixFor(at)).toMatchObject({ bossDistance: 20, capstoneBoss: true });
   });
 });

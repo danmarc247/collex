@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Shared context | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shared context: zzfx, Tone.js and the engine report the same context |
 | No music | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — No music: no layer is tagged music and no recipe is a note sequence |
-| Music has no volume channel | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Music has its own volume | Planned check in `tests/browser/saveSettings.browser.test.ts` | Collex-zpr | Pending |
 | Layer count | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Layer count: at least 30 layers and at least 8 per zone |
 | Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |

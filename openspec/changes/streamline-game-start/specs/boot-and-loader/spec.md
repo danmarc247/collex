@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Character startup
-Normal startup SHALL retire incompatible characters once and introduce a music-free title with deferred character selection.
+Normal startup SHALL retire incompatible characters once and introduce a title, where only the owner's `menu.mp3` may play as music, with deferred character selection.
 
 #### Scenario: First boot after upgrade
 - **WHEN** old characters exist on normal startup

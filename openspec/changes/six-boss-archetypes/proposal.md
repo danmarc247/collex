@@ -19,7 +19,7 @@ None (`as-built-baseline/enemy-ecology` stays intact; this change upgrades boss 
 ## Out of scope
 
 - Replacing non-boss standard enemies (`standin`, `runner`, `enforcer`, `heretic`, `drone`) already covered by `enemy-ecology`.
-- Adding music tracks or external commercial 3D boss meshes (`GAME.md` / `AGENTS.md` Rule 6–7).
+- Adding music (the owner supplies each boss loop) or external commercial 3D boss meshes (`GAME.md` / `AGENTS.md` Rule 6–7).
 
 ## Impact
 

@@ -24,8 +24,8 @@ Each game zone/Sector MUST feature a dynamic multi-layered ambience bed that res
 - **Then** the ambience manager crossfades the exterior wind bed into the interior hum bed over exactly 2.0 seconds.
 
 ### Requirement: Boss Phase Audio Tension Transitions
-Boss encounters MUST dynamically modulate musical tension, percussion density, and ambient drone pitch according to active boss combat phases.
+Boss encounters MUST modulate ambience intensity and ambient drone pitch according to active boss combat phases, without generated music; the owner's boss loop stays unchanged.
 
 #### Scenario: Boss phase transition tension spike
 - **When** boss health crosses the 50% threshold triggering Phase 2
-- **Then** the music sequencer ramps percussion density by 50% and shifts drone frequency down by 2 semitones within 1 second.
+- **Then** the ambience engine raises the combat layers by 50% and shifts drone frequency down by 2 semitones within 1 second.

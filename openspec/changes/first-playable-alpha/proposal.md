@@ -10,11 +10,11 @@ The repository holds a scaffold only. The owner asked for a first playable alpha
 - Hub economy: Merchant-09, the Gaffer, the Script Supervisor, the Vending Machine, the Prop Table, the Dubbing Booth; Scrip, Tape & Bolts, Redactions.
 - Compliance and Friction as run-wide meters with first consequences.
 - World rendering: PBR surfaces, wet floor, rain, flickering neon, one shadowed floodlight, animated characters, circling top-down camera.
-- Audio: many blended ambience layers by zone through shared reverb and delay, light-synced buzz, generated effects. No music.
+- Audio: many blended ambience layers by zone through shared reverb and delay, light-synced buzz, generated effects. No generated music.
 - HUD in HTML: bars, minimap, inventory, vendor panels, tooltips, title, pause, settings, death. First signs of interface decay.
 - Flow: title, hub, sector, exit, death and respawn; save of owned things in IndexedDB.
 
-Out of scope: music; Acts II to IV and the Collapse Sequence; prop-tool weapons; contract modifiers; most Tier 5 and 6 rule rewrites (data exists, few effects act); touch input; deployment.
+Out of scope: music (the owner's loops: `owner-music-loops`); Acts II to IV and the Collapse Sequence; prop-tool weapons; contract modifiers; most Tier 5 and 6 rule rewrites (data exists, few effects act); touch input; deployment.
 
 ## Capabilities
 
@@ -25,7 +25,7 @@ Out of scope: music; Acts II to IV and the Collapse Sequence; prop-tool weapons;
 - `hub-economy`: vendors, currencies, crafting stations.
 - `compliance-friction`: the two run meters and their effects.
 - `world-rendering`: how a level and its actors are drawn within budget.
-- `audio-ambience`: ambience layers, effects, no music.
+- `audio-ambience`: ambience layers, effects, no generated music.
 - `hud`: the HTML interface and its decay.
 - `game-flow`: scenes, travel, death, saves, test hooks.
 

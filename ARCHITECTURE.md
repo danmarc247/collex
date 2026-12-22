@@ -103,7 +103,7 @@ folder has none and callers import its files directly (gap 5).
 | `src/sim/systems/flow` | 16 | 1115 | Zones of Sectors I to III, one folder per Sector: how a floor is built, start, next floor, way out, values for the HUD | - (`src/sim/systems/flowZone.ts`) |
 | `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
 | `src/engine/assets` | 2 | 383 | GLB and texture loader, generated asset manifest | - |
-| `src/engine/audio` | 9 | 4,040 | audio engine: Tone and ZzFX boot, ambience layers, sound map, music player | `index.ts` |
+| `src/engine/audio` | 9 | 4,040 | audio engine: Tone and ZzFX boot, ambience layers, sound map, owner's music loops | `index.ts` |
 | `src/engine/fx` | 9 | 296 | TSL node helpers: glow, dither, wetness, ripples, billboards, line of sight | - |
 | `src/engine/materials` | 2 | 90 | shared node materials (additive, surface tint) | - |
 | `src/engine/navigation` | 1 | 93 | `three-pathfinding` navmesh zone adapter (`pathfinder.ts`) | - |

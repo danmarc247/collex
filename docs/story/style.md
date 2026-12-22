@@ -13,7 +13,7 @@ Two registers, cut against each other. The first is slow and contemplative: long
 5. **Never answer a question that the story has taught the player to ask.** Give a detail next to the answer.
 6. **A recurring object must change meaning.** See `motifs.md`.
 7. **No references to existing works, people, films, shows, franchises or games**, and no quotations. Everything here is invented.
-8. **No music.** Sound is rain, steps, machines, water, voices, clipboards, the stamp.
+8. **No music in the text.** The owner's loops play outside the fiction. Sound in the story is rain, steps, machines, water, voices, clipboards, the stamp.
 9. **Plain English, short sentences.** No dialect, no slang that dates.
 
 ## Tagging

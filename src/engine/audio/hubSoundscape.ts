@@ -2,7 +2,7 @@
  * Outpost-04 (`projection_sanctuary`) spatial hub soundscape, flicker-audio coupling,
  * mechanical/UI foley synthesis, and conversation/overlay ducking controller.
  *
- * Pure WebAudio procedural/foley synthesis only — zero music, zero `tone`, zero `zzfx`.
+ * Pure WebAudio procedural/foley synthesis only — no music (that is the owner's loop), zero `tone`, zero `zzfx`.
  * All pure math and offline buffer synthesis run safely in Node without `AudioContext`.
  *
  * The parts are in `hubSoundscape/`; this file keeps the import path and the exports.

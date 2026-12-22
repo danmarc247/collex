@@ -36,7 +36,7 @@ Sector 1 and the Main Game are already **~93–97% complete**:
 
 #### Stop-List (Do NOT Over-Polish Yet — Diminishing Returns)
 - Do **not** spend days hand-polishing extra PBR props, bespoke weather variants, or custom per-zone shaders for Sector 1 before Sectors II–V are wired.
-- Do **not** build custom music tracks (owner-supplied per `GAME.md`, machinery already ready).
+- Do **not** build custom music tracks (the owner supplies one loop per slot, see `GAME.md`).
 - Do **not** pursue 100% completion of legacy cosmetic OpenSpecs (`smeared-paint`, `void-chasm-sky`, `landmark-light-walls`, `interface-glyphs`) until the 5-Sector campaign spine is locked in.
 
 ---

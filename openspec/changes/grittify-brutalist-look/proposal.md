@@ -23,7 +23,7 @@ Note on `AGENTS.md` Rule 13: All look-and-feel changes in this epic require expl
 
 - Gameplay simulation mechanics, combat tuning, item stat math, or level-generation rules in `src/sim/`.
 - Adding runtime npm dependencies or non-CC0 asset sources (all new textures/props are CC0 Poly Haven or ambientCG logged in `assets-src/SOURCES.md`).
-- Bundling or generating music (`GAME.md` leaves music owner-supplied).
+- Music. The owner supplies every loop (`GAME.md`, Audio).
 
 ## Impact
 

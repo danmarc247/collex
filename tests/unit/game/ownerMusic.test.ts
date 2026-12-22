@@ -1,0 +1,107 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { AudioEngine, AudioMix } from '../../../src/engine/audio/api';
+import { ownerMusic } from '../../../src/game/game/ownerMusic';
+import { createSim, destroySim } from '../../../src/sim/create';
+import type { Sim } from '../../../src/sim/sim';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { createMockAudioContext } from '../audio/mockMusicContext';
+
+const quiet: AudioMix = { zones: {}, combat: 0, compliance: 0, friction: 0, menu: false };
+let sim: Sim;
+let fetched: string[];
+
+function start(files: string[], hud = { querySelector: () => null as unknown }) {
+  vi.stubGlobal('__OWNER_MUSIC__', files);
+  const { ctx } = createMockAudioContext();
+  const audio = { unlocked: true, musicInput: { context: ctx } } as unknown as AudioEngine;
+  const music = ownerMusic(audio, sim, hud as unknown as HTMLElement);
+  if (!music) throw new Error('no music');
+  const frame = (o: { title?: boolean; collapsing?: boolean; volume?: number; mix?: AudioMix } = {}) =>
+    music.update(o.mix ?? quiet, o.volume ?? 0.7, o.title ?? false, false, o.collapsing ?? false);
+  return { music, frame };
+}
+
+beforeEach(() => {
+  sim = createSim({ seed: 7, scene: 'hub' });
+  fetched = [];
+  vi.stubGlobal('document', { hidden: false });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      fetched.push(url);
+      return new Response(new ArrayBuffer(8));
+    }),
+  );
+});
+afterEach(() => {
+  destroySim(sim);
+  vi.unstubAllGlobals();
+});
+
+describe('owner music in the game', () => {
+  test('an empty folder requests nothing and still names the slot', async () => {
+    const { music, frame } = start([]);
+    for (let i = 0; i < 5; i++) frame();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetched).toEqual([]);
+    expect(music.status()).toBe('hub_1.mp3 · missing');
+  });
+
+  test('old file names are ignored', async () => {
+    const { frame } = start(['default.mp3', 'hub.mp3', 'projection_sanctuary.calm.mp3']);
+    for (let i = 0; i < 5; i++) frame();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetched).toEqual([]);
+  });
+
+  test('menu, credits and hub each request only their own file', async () => {
+    let open = false;
+    const { frame } = start(['menu.mp3', 'credits.mp3', 'hub_1.mp3', 'hub_2.mp3'], {
+      querySelector: () => (open ? {} : null),
+    });
+    const settle = (title: boolean, count: number) =>
+      vi.waitFor(() => {
+        frame({ title });
+        expect(fetched).toHaveLength(count);
+      });
+    await settle(true, 1);
+    open = true;
+    await settle(true, 2);
+    await settle(false, 3);
+    expect(fetched).toEqual(['./music/menu.mp3', './music/credits.mp3', './music/hub_1.mp3']);
+  });
+
+  test('volume zero requests nothing', async () => {
+    const { frame } = start(['hub_1.mp3']);
+    for (let i = 0; i < 5; i++) frame({ volume: 0 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetched).toEqual([]);
+  });
+
+  test('the finale plays its boss loop in the fight, then the won loop; a refusal is silent', () => {
+    enterFinale(sim, { freeRoam: false, chapterTold: false, sovereignRisen: false });
+    const finale = finaleRuntime(sim)?.finale;
+    if (!finale) throw new Error('no finale');
+    const { music, frame } = start([]);
+    const heard = (o?: Parameters<typeof frame>[0]) => {
+      frame(o);
+      return music.status().split(' ')[0];
+    };
+    expect(heard()).toBe('zone_wet_room_finale.mp3');
+    finale.phase = 'ensemble';
+    expect(heard()).toBe('boss_wet_room_finale.mp3');
+    finale.phase = 'sovereign';
+    expect(heard()).toBe('boss_wet_room_finale.mp3');
+    finale.phase = 'silence';
+    finale.silenceFrom = 'sovereign';
+    expect(heard()).toBe('boss_wet_room_finale.mp3');
+    finale.phase = 'ending';
+    finale.ending = 'quiet';
+    // The last words are still on screen, then the Collapse runs.
+    expect(heard()).toBe('silent');
+    expect(heard({ collapsing: true })).toBe('silent');
+    finale.ending = 'renewal';
+    finale.defeated = true;
+    expect(heard()).toBe('won.mp3');
+  });
+});

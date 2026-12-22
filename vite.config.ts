@@ -1,14 +1,11 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { e2eDir } from './scripts/e2e-config.ts';
 import { devDataPlugin } from './scripts/vite-devdata.mjs';
 
 export default defineConfig({
   define: {
-    __OWNER_MUSIC__: JSON.stringify({
-      files: readdirSync('public/music').filter((name) => name.endsWith('.mp3')),
-      slots: JSON.parse(readFileSync('public/music/manifest.json', 'utf8')).slots,
-    }),
+    __OWNER_MUSIC__: JSON.stringify(readdirSync('public/music').filter((name) => name.endsWith('.mp3'))),
   },
   base: process.env.BASE_PATH ?? '/',
   resolve: { dedupe: ['three'] },

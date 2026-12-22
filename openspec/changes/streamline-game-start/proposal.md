@@ -4,7 +4,7 @@ Make the first choice clear and retire incompatible characters before players st
 
 ## What Changes
 
-Fade quiet static into a music-free COLLEX title, reveal slots, let players resume or choose a class and launch Zone 0, and offer Settings and Credits. Reset old character data once.
+Fade quiet static into the COLLEX title, reveal slots, let players resume or choose a class and launch Zone 0, and offer Settings and Credits. Reset old character data once.
 
 ## Capabilities
 

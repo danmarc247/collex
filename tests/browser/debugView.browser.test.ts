@@ -25,7 +25,7 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   const intents: HudIntents = {
-    musicStatus: () => 'sector_2 combat · 0.3, 1, 0 · 16.32 MB · length mismatch',
+    musicStatus: () => 'zone_amber_dew.mp3 · missing',
     command: () => {},
     flow: () => {},
     openStation: () => {},
@@ -110,11 +110,9 @@ describe('Debug view tabs without dev data', () => {
     }
   });
 
-  test('live state shows the gameplay score separately from local audition', async () => {
+  test('live state shows the current music slot separately from local audition', async () => {
     await openTab('state');
-    expect(q('[data-testid=live-score]').textContent).toBe(
-      'sector_2 combat · 0.3, 1, 0 · 16.32 MB · length mismatch',
-    );
+    expect(q('[data-testid=live-music-slot]').textContent).toBe('zone_amber_dew.mp3 · missing');
   });
 
   test('legacy atlas tabs still render', async () => {

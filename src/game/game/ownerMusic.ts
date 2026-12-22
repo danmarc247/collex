@@ -1,56 +1,67 @@
 import type { AudioEngine, AudioMix } from '../../engine/audio/api';
+import type { createOwnerLoop } from '../../engine/audio/ownerLoop';
 import type { Sim } from '../../sim/sim';
+import { finaleRuntime } from '../../sim/systems/finaleRuntime';
+import { musicSlot } from '../musicSlots';
 import { resolveTileset } from '../view/level/tilesets';
-import type { createScoreSession } from './scoreSession';
 
-declare const __OWNER_MUSIC__: { files: string[]; slots: Parameters<typeof createScoreSession>[1] };
+/** The `.mp3` names in `public/music/` when the game was built (`vite.config.ts`). */
+declare const __OWNER_MUSIC__: readonly string[];
 
-export function ownerMusic(audio: AudioEngine | null, sim: Sim) {
+/** Plays the owner's loop for the place the player is in; makes no request while there are no files. */
+export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement) {
   const output = audio?.musicInput;
-  if (!output || typeof __OWNER_MUSIC__ === 'undefined' || !__OWNER_MUSIC__.files.length) return;
-  let session: ReturnType<typeof createScoreSession> | undefined;
+  if (!output || typeof __OWNER_MUSIC__ === 'undefined') return;
+  const files = new Set(__OWNER_MUSIC__);
+  let player: ReturnType<typeof createOwnerLoop> | undefined;
   let loading = false;
   let disposed = false;
   let level: Sim['level'] | undefined;
-  let tileset = '';
+  let tileset = resolveTileset(sim.level).id;
+  let slot: string | null = null;
   return {
-    update(mix: AudioMix, dt: number, volume: number, title: boolean, dialogue: boolean, collapse: boolean) {
-      if (disposed || !audio?.unlocked || document.hidden) return;
-      if (!session) {
-        if (loading || !volume || collapse) return;
+    update(mix: AudioMix, volume: number, title: boolean, dialogue: boolean, collapsing: boolean) {
+      if (disposed || document.hidden) return;
+      const changed = level !== sim.level;
+      if (changed) {
+        level = sim.level;
+        tileset = resolveTileset(level).id;
+      }
+      const finale = tileset === 'wet_room_finale' ? finaleRuntime(sim)?.finale : undefined;
+      const refused = finale?.phase === 'ending' && !finale.defeated;
+      const place = {
+        tileset,
+        title,
+        credits: title && Boolean(hud.querySelector('[data-testid=credits-panel]')),
+        won: Boolean(finale?.defeated),
+        silent: collapsing || refused,
+        finaleFight:
+          finale?.phase === 'ensemble' ||
+          finale?.phase === 'sovereign' ||
+          (finale?.phase === 'silence' && finale.silenceFrom !== 'pivot'),
+        bossDistance: mix.bossDistance ?? Infinity,
+        capstone: Boolean(mix.capstoneBoss),
+      };
+      slot = musicSlot(place, changed ? null : slot);
+      if (player) {
+        void player.select(slot, dialogue ? volume * 0.5 : volume);
+      } else if (audio.unlocked && !loading && volume && slot && files.has(`${slot}.mp3`)) {
         loading = true;
-        void import('./scoreSession')
-          .then(({ createScoreSession }) => {
-            if (!disposed) session = createScoreSession(output, __OWNER_MUSIC__.slots, __OWNER_MUSIC__.files);
+        void import('../../engine/audio/ownerLoop')
+          .then(({ createOwnerLoop }) => {
+            if (!disposed) player = createOwnerLoop(output, files);
           })
           .catch(() => {
             disposed = true;
           });
-        return;
       }
-      if (level !== sim.level) {
-        level = sim.level;
-        tileset = resolveTileset(level).id;
-      }
-      void session.update(
-        {
-          scene: title ? 'title' : sim.level.theme,
-          tileset,
-          combat: mix.combat,
-          unlocked: true,
-          collapse,
-          menu: mix.menu,
-          dialogue,
-          volume,
-          bossDistance: mix.bossDistance ?? Infinity,
-        },
-        dt,
-      );
     },
-    status: () => session?.status() ?? 'silent',
+    status: () =>
+      player?.status(slot) ??
+      (slot ? `${slot}.mp3 · ${files.has(`${slot}.mp3`) ? 'available' : 'missing'}` : 'silent'),
     dispose() {
       disposed = true;
-      session?.dispose();
+      player?.dispose();
     },
   };
 }

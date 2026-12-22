@@ -16,11 +16,11 @@ Owner fills this in. Agents read it first and ask when a field is empty.
 - Desktop build: no (assumed: "local" read as no server and no accounts)
 - Offline play: no (assumed)
 - Languages: en
-- First milestone (the smallest playable thing): one Act I sector map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. No music.
+- First milestone (the smallest playable thing): one Act I sector map, generated from a seed, seen from the circling top-down camera in rain and neon. K-04 moves, dodge-rolls and swings a rebar-halberd; a mob of stand-ins attacks and dies; paint stays on the floor; loot drops and can be picked up; layered ambience plays. (Music came later, see Audio.)
 
 ## Out of scope
 
-- Music. The owner supplies it later; agents add none, generated or sourced.
+- Generated or sourced music. The owner supplies every loop (see Audio); agents add none.
 - Multiplayer, accounts, servers, desktop build, offline shell.
 - Any setting that is not science fiction.
 - Names of, or references to, other games or franchises, anywhere: game text, code, docs, commits, PRs.
@@ -83,7 +83,8 @@ Three sentences every feature is tested against. A feature that serves none of t
 ### Audio (skill `game-audio`)
 
 - Samples normalized to -18 LUFS integrated, true peak at most -1.5 dB. One limiter on the master output.
-- No music. Sound is effects and many blended ambience layers through shared reverb and delay, tied to place and to the lighting (a flickering tube is also heard).
+- Music: the owner supplies seamless loops, one per slot, 41 in all: main menu (1), hubs (5), each zone with the finale (16), each zone's boss encounter plus the Sector II capstone (17), won game (1), credits (1). No music is generated. A slot without a file is silent. File names: `public/music/README.md`.
+- All other sound is effects and many blended ambience layers through shared reverb and delay, tied to place and to the lighting (a flickering tube is also heard).
 
 ### Review (skill `review-loop`)
 
@@ -121,3 +122,4 @@ Agents append one line per decision that changes how the game is built: date, de
 - 2026-12-22 (owner): Approved after before/after pictures and numbers: enemies get their arms and legs, the UI polish pass, and the shorter boss fights in Sectors I to III (about 40 to 160 s with halberd, baton or shotgun and 30 to 46 s with the rifle in the scripted measurement; it was about 490 s in Corroded Noir).
 - 2026-12-22 (owner): Traps get a more metal, technical look before they go into the game, and stand along the route instead of in one corner. Their number stays for now and goes up later.
 - 2026-12-22 (coordinator, on the owner's delegation): with fewer enemies per floor a kill drops items as often as before, so the bag does not fill three times as fast; a Zone pays about 90 to 300 items. Scrip, tape and redactions per Zone stay as they were.
+- 2026-12-22 (owner): No generated music. The owner supplies loops for the main menu, the hubs, each zone, each zone's boss encounter, the won game and the credits: 41 slots (`owner-music-loops`). This replaces "No music" and the layered-score plans `music-score` and `dynamic-loop-music-system`.

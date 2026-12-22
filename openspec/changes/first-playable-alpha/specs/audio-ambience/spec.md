@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: One context, no music
-All sound SHALL run on one AudioContext through one limiter. The game SHALL synthesize and bundle no music. An optional loop player for owner-supplied MP3 files in `public/music/` SHALL exist only as an audition tool in the debug view.
+### Requirement: One context, no generated music
+All sound SHALL run on one AudioContext through one limiter. The game SHALL synthesize no music; the only music SHALL be the owner's loops (capability `music-player`).
 
 #### Scenario: Shared context
 - **WHEN** the audio engine is created and unlocked in a browser
@@ -11,9 +11,9 @@ All sound SHALL run on one AudioContext through one limiter. The game SHALL synt
 - **WHEN** the ambience layer table is inspected
 - **THEN** no layer is tagged as music or uses a transport-scheduled melody
 
-#### Scenario: Music has no volume channel
+#### Scenario: Music has its own volume
 - **WHEN** the volume settings are read
-- **THEN** they hold master, effects and ambience and no music value
+- **THEN** they hold master, effects, ambience and music
 
 ### Requirement: Blended ambience
 The engine SHALL hold at least 30 ambience layers (45 as built), each bound to the eight zones street, alley, tenement, foundry, vault, flooded, breakroom and shaft with a weight, and blend them by the zone weights it is given, through shared reverb and delay sends.

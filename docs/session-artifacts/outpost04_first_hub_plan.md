@@ -83,7 +83,7 @@ Mount our already-tested Hub view modules directly when `sim.level.scene === 'hu
 - **`hubLandmarks.ts`**: Color-coded recessed floor conduit strips radiating from the central rotunda (Amber → Merchant, Magenta → Gaffer, Ultraviolet → Supervisor, Crimson → Proving Bay, Cyan → Warp Gate), overhead industrial lightboxes, and the **Central 3D Sector 01 Tactical Hologram** (`<= 11` draw calls).
 - **`hubNpcView.ts`**: Living Operator Triad (`Pell`, `Maren`, `Kroll`) running deterministic `@yantra-core/sutra` + `yuka` waypoint routines, pausing and turning smoothly toward K-04 within `3.5 m`, with floating overhead `!` debrief beacons synced to `hubInteractionRouter.ts`, plus 3 ambient crew (sump sweeper, off-shift runner, crate courier) emitting cooldown-gated proximity barks.
 - **`hubWeaponRack.ts`**: Physical weapon rack beside Dr. Maren Solis displaying unlocked Sector 01 weapon classes + diegetic calibration spark/servo pulses.
-- **`hubSoundscape.ts`**: Spatial pure-foley/ambience crossfade across courtyard wings (rotunda generator hum, skylight rain patter, cyan conduit water trickle, Gaffer arc buzz, Warp Gate harmonic, `-6 dB` conversation ducking, zero music).
+- **`hubSoundscape.ts`**: Spatial pure-foley/ambience crossfade across courtyard wings (rotunda generator hum, skylight rain patter, cyan conduit water trickle, Gaffer arc buzz, Warp Gate harmonic, `-6 dB` conversation ducking; the hub's music is the owner's loop).
 
 ---
 

@@ -1,15 +1,8 @@
 /**
- * Owner MP3 Loop Player (zero music generated or bundled — strictly plays owner-supplied MP3s).
- *
- * Drop seamless `.mp3` loops into `public/music/` named by tileset (`white_void.mp3`),
- * scene (`hub.mp3`, `tenement.mp3`, `foundry.mp3`, `stacks.mp3`), or `default.mp3`.
- * Also supports auditioning local `.mp3` files directly from the Debug Atlas (`loadLocalFile`).
- *
- * Uses Web Audio API `AudioBufferSourceNode` with `loop = true` and smooth GainNode crossfades.
+ * Auditions a local music file from the debug view (Tab, LIVE STATE) as a seamless loop.
+ * The game's own soundtrack is `ownerLoop.ts`, one file per slot from `public/music/`.
  */
 export interface MusicPlayer {
-  /** Try to load and seamlessly crossfade to the best matching MP3 loop for (scene, tilesetId). */
-  playFor(scene: string, tilesetId?: string): Promise<boolean>;
   /** Audition a local File object (e.g. from an `<input type="file" accept="audio/mpeg">`). */
   loadLocalFile(file: File): Promise<string>;
   /** Set music gain 0..1. */
@@ -30,8 +23,6 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
   let activeGain: GainNode | null = null;
   let volume = 0.7;
   let trackLabel = 'none (drop .mp3 into public/music/)';
-  let currentUrl = '';
-  const bufferCache = new Map<string, AudioBuffer | null>();
 
   function ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -91,56 +82,12 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
     trackLabel = label;
   }
 
-  async function fetchDecoded(url: string): Promise<AudioBuffer | null> {
-    if (bufferCache.has(url)) return bufferCache.get(url) ?? null;
-    const c = ensureContext();
-    if (!c) return null;
-    try {
-      const res = await fetch(url);
-      if (!res.ok) {
-        bufferCache.set(url, null);
-        return null;
-      }
-      const ct = res.headers.get('content-type') ?? '';
-      if (ct.includes('text/html')) {
-        bufferCache.set(url, null);
-        return null;
-      }
-      const arr = await res.arrayBuffer();
-      const decoded = await c.decodeAudioData(arr);
-      bufferCache.set(url, decoded);
-      return decoded;
-    } catch {
-      bufferCache.set(url, null);
-      return null;
-    }
-  }
-
   return {
-    async playFor(scene, tilesetId) {
-      const candidates = [
-        tilesetId ? `./music/${tilesetId}.mp3` : null,
-        `./music/${scene}.mp3`,
-        './music/default.mp3',
-      ].filter((u): u is string => Boolean(u));
-
-      for (const url of candidates) {
-        if (url === currentUrl && activeSource) return true;
-        const buf = await fetchDecoded(url);
-        if (buf) {
-          currentUrl = url;
-          crossfadeTo(buf, url.replace('./music/', ''));
-          return true;
-        }
-      }
-      return false;
-    },
     async loadLocalFile(file) {
       const c = ensureContext();
       if (!c) throw new Error('Web Audio unavailable');
       const arr = await file.arrayBuffer();
       const buf = await c.decodeAudioData(arr);
-      currentUrl = `local:${file.name}`;
       crossfadeTo(buf, `${file.name} (local loop)`);
       return trackLabel;
     },
@@ -157,7 +104,6 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       const g = activeGain;
       activeSource = null;
       activeGain = null;
-      currentUrl = '';
       trackLabel = 'stopped';
       g.gain.cancelScheduledValues(now);
       g.gain.setValueAtTime(g.gain.value, now);
@@ -175,11 +121,9 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
     currentTrack: () => trackLabel,
     dispose() {
       this.stop();
-      bufferCache.clear();
       if (!existingCtx && ctx) void ctx.close();
       ctx = null;
       masterGain = null;
     },
   };
 }
-export { createStemPlayer } from './stemPlayer';

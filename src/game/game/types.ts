@@ -49,7 +49,7 @@ export interface GameOptions {
   testTitle?: boolean;
   /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */
   worldUiNarrative?: boolean;
-  /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */
+  /** Optional zone-tension listener; replaces the owner's loops while set (default: none). */
   musicDriver?: MusicLoopDriver | null;
   /** The frame loop or a level change failed and the game cannot go on. */
   onFatal(reason: unknown): void;
@@ -93,7 +93,7 @@ export interface Game {
   sector2State(): Sector2HudSnapshot;
   /** Read-only live Sector 3 zone progression and floor descent snapshot. */
   sector3State(): Sector3HudSnapshot;
-  /** Attaches or swaps an owner-supplied adaptive music loop driver without touching sim state. */
+  /** Attaches or swaps the zone-tension listener without touching sim state. */
   setMusicDriver(driver?: MusicLoopDriver | null): void;
   /** Hot-swaps view modules in-place without restarting the simulation (Vite HMR). */
   hotSwapViews(next: ViewFactory[]): Promise<void>;

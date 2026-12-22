@@ -5,6 +5,7 @@ import type { AudioMix, ListenerState } from '../../src/engine/audio/api';
 import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine';
 import { createAudioEngine } from '../../src/engine/audio/index';
 import { AUDIO_TUNING } from '../../src/engine/audio/layers';
+import { createOwnerLoop } from '../../src/engine/audio/ownerLoop';
 import { HUB_PLACES, PLACE_BEDS, PLACE_LAYERS } from '../../src/engine/audio/placeAmbience';
 import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
 import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
@@ -14,6 +15,7 @@ import { watchPage } from '../../src/game/game/pageEvents';
 import type { SimEvent } from '../../src/sim/events';
 import type { LevelLight, Zone } from '../../src/sim/level/schema';
 import { ZONES } from '../../src/sim/level/schema';
+import { wavLoop } from './wavLoop';
 
 const listener = (tick = 0, x = 0, z = 0): ListenerState => ({ x, z, azimuth: 0.4, tick });
 const mixOf = (zone: Zone, extra: Partial<AudioMix> = {}): AudioMix => ({
@@ -95,14 +97,8 @@ describe('audio engine in the browser', () => {
     const audio = (await createAudioEngine()) as AudioEngineCore;
     const flow = createFlow(true);
     const persist = vi.fn();
-    const { createScoreSession } = await import('../../src/game/game/scoreSession');
-    const read = vi.fn(async () => audio.context.createBuffer(1, 48000, 48000));
-    const score = createScoreSession(
-      audio.musicInput,
-      {},
-      ['tenement.calm.mp3', 'tenement.combat.mp3'],
-      read,
-    );
+    const read = vi.fn(async () => new Response(wavLoop()));
+    const loop = createOwnerLoop(audio.musicInput, new Set(['zone_corroded_noir.mp3']), read);
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
     const off = watchPage({ audio, flow, persist, testMode: false, collapse: { phase: 'idle' } });
     const show = (state: DocumentVisibilityState) => {
@@ -112,23 +108,9 @@ describe('audio engine in the browser', () => {
     try {
       await audio.unlock();
       expect(audio.context.state).toBe('running');
-      await score.update(
-        {
-          scene: 'tenement',
-          tileset: '',
-          combat: 1,
-          unlocked: true,
-          collapse: false,
-          menu: false,
-          dialogue: false,
-          volume: 1,
-          bossDistance: Infinity,
-        },
-        0.5,
-      );
-      const before = score.status();
-      expect(before).toContain('combat');
-      expect(read).toHaveBeenCalledTimes(2);
+      const start = vi.spyOn(audio.context, 'createBufferSource');
+      await loop.select('zone_corroded_noir', 1);
+      expect(start).toHaveBeenCalledTimes(1);
       show('hidden');
       await expect.poll(() => audio.context.state).toBe('suspended');
       expect(flow.state).toBe('paused');
@@ -138,14 +120,14 @@ describe('audio engine in the browser', () => {
       expect(audio.context.currentTime).toBe(paused);
       show('visible');
       await expect.poll(() => audio.context.currentTime).toBeGreaterThan(paused);
-      expect(score.status()).toBe(before);
-      expect(read).toHaveBeenCalledTimes(2);
+      await loop.select('zone_corroded_noir', 1);
+      expect(read).toHaveBeenCalledTimes(1);
       await expect.poll(() => audio.context.state).toBe('running');
       expect(flow.state).toBe('paused');
       expect(audio.errors).toBe(0);
     } finally {
       off();
-      score.dispose();
+      loop.dispose();
       visibility.mockRestore();
       audio.setPaused(false);
       audio.dispose();

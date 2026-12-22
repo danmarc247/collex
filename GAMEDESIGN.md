@@ -10,7 +10,7 @@
 
 - **Protagonist:** Unit K-04 — a lean, gaunt, monochrome-veiled operative (`style-refs/ref-01.jpg`) wielding weathered industrial tools, pneumatic weapons, and brutalist acoustic/rail hardware — leaving clean/glossy mainstream sci-fi tropes behind.
 - **Hybrid World Architecture:** Combines **statically authored Hubs & landmark anchor rooms** with **procedurally generated hexagonal Zones** (true pointy-top odd-r hex tiling across geometry, navigation, collision, floor masks, and circular radar).
-- **Audio Mandate:** Layered procedural ambience, reverb, delay, and kinetic spatial effects only. **No music** is generated or bundled.
+- **Audio Mandate:** Layered procedural ambience, reverb, delay, and kinetic spatial effects. **Music** is never generated: the owner supplies one loop per slot for the main menu, hubs, zones, boss encounters, won game and credits (41 slots, `public/music/README.md`).
 
 ---
 

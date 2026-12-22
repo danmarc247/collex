@@ -242,5 +242,5 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 - **Don't** use chunky cartoon or medieval meshes/weapons anywhere in the game.
 - **Don't** use film-set / movie / "cut" / "take" / "director" / "greenroom" terminology or leak early unreality hints in UI, docs, or Installments I–II.
 - **Don't** reference other games or franchises in code, docs, commits, or game text.
-- **Don't** bundle or generate music (owner supplies `.mp3` loops in `public/music/`).
+- **Don't** generate or source music. The owner supplies one `.mp3` loop per slot, 41 slots (`public/music/README.md`).
 - **Don't** link `style-refs/` from `README.md`.

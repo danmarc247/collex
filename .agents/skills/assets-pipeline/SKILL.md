@@ -66,7 +66,7 @@ await sharp(ao).joinChannel([rough, metal]).toColourspace('srgb').png().toFile(o
 
 - OGG for samples. Mono for sounds that will be positional.
 - Normalize loudness with `ffmpeg` while converting (commands and targets in the `game-audio` skill).
-- Keep one-shots short and trim silence; long music loops stream or load in a late tier.
+- Keep one-shots short and trim silence; the owner's music loops stay as supplied in `public/music/` and load when their slot starts.
 
 ## Size sanity
 

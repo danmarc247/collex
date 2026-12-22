@@ -1,17 +1,18 @@
 ---
 name: game-audio
-description: Use when adding sound effects, music, ambience or spatial 3D audio to the game, or when touching the audio context.
+description: Use when adding sound effects, ambience, the owner's music loops or spatial 3D audio to the game, or when touching the audio context.
 ---
 
 # Audio
 
-Three layers share exactly one `AudioContext`:
+Four layers share exactly one `AudioContext`:
 
 | Layer | Use for | Package |
 |---|---|---|
 | Generated one-shots | UI blips, hits, pickups, explosions | `zzfx@1.4.0` |
 | Decoded samples, spatial sound | footsteps, voices, ambience in the world | `THREE.Audio`, `THREE.PositionalAudio` on one `AudioListener` |
-| Music and beat-synced events | soundtrack, adaptive layers | `tone@15.1.22` |
+| Synthesised ambience | blended layers, reverb, delay | `tone@15.1.22` |
+| Music | the owner's loops, one per slot | Web Audio, `src/engine/audio/ownerLoop.ts` |
 
 ## Shared context
 
@@ -56,7 +57,7 @@ declare module 'zzfx' {
 - Systems do not play sounds directly. They emit an event on the bus (`bus.emit('sfx', 'pickup')`); one audio system maps events to sounds. That keeps `src/sim` free of audio and makes tests silent.
 - Keep zzfx parameter arrays in one `sounds.ts` table keyed by name.
 - Samples: load OGG through `THREE.AudioLoader`, play through `THREE.Audio` (non-spatial) or `THREE.PositionalAudio` attached to the emitting object. Mono files for positional sounds.
-- Music: schedule on `Tone.getTransport()`; cross-fade layers by game state from the flow actor.
+- Music: never generate, synthesise or source it. The owner supplies one loop per slot (41 slots, `public/music/README.md`); `src/game/musicSlots.ts` picks the slot, a missing file is silent. No stems, layers or fallback files. A new zone or hub gets its slots from `SECTORS`; add its rows to the README and `manifest.json`.
 - Settings: separate volumes for master, music and effects, saved with the other settings; a mute toggle; pause audio when the tab is hidden.
 - Sample packs come from the sources in `assets-sourcing`.
 

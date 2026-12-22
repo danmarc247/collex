@@ -1,7 +1,7 @@
 # Design: Audio Foley & Dynamic Ambience
 
 ## Applied Skills
-- `game-audio`: Sound effects, music, ambience, spatial 3D audio, Web Audio API / Tone.js integration.
+- `game-audio`: Sound effects, ambience, spatial 3D audio, Web Audio API / Tone.js integration.
 - `game-systems`: ECS audio trigger components and fixed-step event emissions.
 
 ## System Changes

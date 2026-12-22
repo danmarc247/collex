@@ -11,7 +11,7 @@ The owner asked on 19 Dec 2026: "WE STILL NEED ONE TIME GENERATED MAPS FOR THE H
 - Each hub has its own layout and mood: light kinds and colours come from the hub's own palette, and the first hub follows ref-15 and ref-16 (dark floor, cyan light strips, consoles around a central space).
 - The old breakroom map is removed.
 
-Out of scope: new station kinds, NPCs walking in the hub, new props or meshes, hub music, the hub tilesets' materials.
+Out of scope: new station kinds, NPCs walking in the hub, new props or meshes, hub music (one owner loop per Outpost, `owner-music-loops`), the hub tilesets' materials.
 
 ## Capabilities
 

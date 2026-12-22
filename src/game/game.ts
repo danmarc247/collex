@@ -129,7 +129,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const queue: Command[] = [];
   const command = (cmd: Command): void => void queue.push(cmd);
   const audio = modules.audio;
-  const score = opts.musicDriver ? undefined : ownerMusic(audio, sim);
+  const score = opts.musicDriver ? undefined : ownerMusic(audio, sim, opts.hudRoot);
   const offUiAudio = bindUiAudio(audio, testMode);
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
@@ -348,11 +348,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       rig,
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
-      score: (mix, dt) => {
+      onTitle: () => flow.state === 'title',
+      score: (mix) => {
         const s = settings.current;
         score?.update(
           mix,
-          dt,
           s.muted || !s.master ? 0 : s.music,
           flow.state === 'title',
           Boolean(store.getState().conversation),
