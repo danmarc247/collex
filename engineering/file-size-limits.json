@@ -37,7 +37,6 @@
   "src/game/hud/skillBar.ts": 675,
   "src/game/hud/skillLoadoutPanel.css": 597,
   "src/game/hud/skillLoadoutPanel.ts": 816,
-  "src/game/hud/stashPanel.ts": 1265,
   "src/game/hud/stations/calibrationBench.ts": 991,
   "src/game/hud/statusChips.ts": 729,
   "src/game/hud/telemetryWallPanel.ts": 1261,
