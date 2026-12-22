@@ -1,34 +1,25 @@
 import type { Entity } from 'koota';
 import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
-import { beginCampaignFloor } from '../../../src/sim/systems/campaignXp';
-import { killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import { killEnemy } from '../../../src/sim/systems/combat';
 import {
+  deployLateZone,
   deploySector1Zone,
   deploySector2Zone,
   deploySector3Zone,
   descendSector1Floor,
   descendSector2Floor,
   descendSector3Floor,
+  getLateFloorDescent,
   getSector1FloorDescent,
   getSector2FloorDescent,
   getSector3FloorDescent,
-  loadLevel,
 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import { exitLateFloor } from '../../../src/sim/systems/lateSectorFlow';
+import { lateZone } from '../../../src/sim/systems/lateSectorProgress';
 import { Enemy, Run } from '../../../src/sim/traits';
 import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
-
-/** Zones without a deploy path yet; `clearZone` plays them on tenement floors with the same XP plan. */
-export const STAND_IN_ZONES: readonly string[] = [
-  'white_void',
-  'schematic_vellum',
-  'frost_monolith',
-  'splintered_web',
-  'astrolabe_abyss',
-  'synaptic_cortex',
-];
-const STAND_IN_FLOORS = 4;
 
 export const levelOf = (sim: SimInternal): number => sim.world.get(Run)?.level ?? 0;
 
@@ -40,7 +31,7 @@ export function killAll(sim: SimInternal, targets: readonly Entity[] = enemiesOf
   sim.pendingExplosions.length = 0;
 }
 
-/** Deploys a Zone of Sectors I to III. */
+/** Deploys a Zone of any Sector. */
 export function deployZone(sim: SimInternal, zoneId: string): void {
   // biome-ignore lint/suspicious/noExplicitAny: each Sector has its own union of Zone ids
   const id = zoneId as any;
@@ -48,16 +39,26 @@ export function deployZone(sim: SimInternal, zoneId: string): void {
     ? deploySector1Zone(sim, id)
     : ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'].includes(zoneId)
       ? deploySector2Zone(sim, id)
-      : deploySector3Zone(sim, id, { ignoreZoneLocks: true });
+      : lateZone(zoneId)
+        ? deployLateZone(sim, zoneId, { ignoreZoneLocks: true })
+        : deploySector3Zone(sim, id, { ignoreZoneLocks: true });
   if (!result.ok) throw new Error(`${zoneId}: ${result.reason}`);
   step(sim, noActions());
 }
 
-const descentOf = (sim: SimInternal) =>
-  getSector1FloorDescent(sim) ?? getSector2FloorDescent(sim) ?? getSector3FloorDescent(sim);
+export const descentOf = (sim: SimInternal) =>
+  getSector1FloorDescent(sim) ??
+  getSector2FloorDescent(sim) ??
+  getSector3FloorDescent(sim) ??
+  getLateFloorDescent(sim);
 
 /** Goes down one floor; its enemies must be dead. */
 export function descend(sim: SimInternal): void {
+  if (getLateFloorDescent(sim)) {
+    if (!exitLateFloor(sim)) throw new Error('descend: the gate is shut');
+    step(sim, noActions());
+    return;
+  }
   const go = getSector1FloorDescent(sim)
     ? descendSector1Floor
     : getSector2FloorDescent(sim)
@@ -82,26 +83,8 @@ export function summonBoss(sim: SimInternal): Entity {
   throw new Error('no boss');
 }
 
-function clearStandIn(sim: SimInternal, zoneId: string): void {
-  for (let floor = 1; floor <= STAND_IN_FLOORS; floor++) {
-    loadLevel(sim, 'tenement', 0);
-    const placed = enemiesOf(sim).map((entity) => ({ entity, elite: entity.get(Enemy)?.elite === true }));
-    beginCampaignFloor(sim, { zoneId, floor, totalFloors: STAND_IN_FLOORS, layout: 'tenement', placed });
-    step(sim, noActions());
-    killAll(sim);
-  }
-  const { x, z } = sim.level.exit;
-  spawnEnemy(sim, 'understudy', x, z, { pack: 9999, elite: false, level: 1, awake: true });
-  step(sim, noActions());
-  killAll(sim);
-}
-
 /** One full clear: every enemy of every floor, then the boss. */
 export function clearZone(sim: SimInternal, zoneId: string): void {
-  if (STAND_IN_ZONES.includes(zoneId)) {
-    clearStandIn(sim, zoneId);
-    return;
-  }
   deployZone(sim, zoneId);
   for (;;) {
     const descent = descentOf(sim);

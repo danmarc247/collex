@@ -15,9 +15,10 @@ export function stepDeathBlasts(sim: SimInternal): void {
     emit(sim, { type: 'explosion', x, z, radius });
     const at = sim.player?.get(Position);
     if (!at || Math.hypot(at.x - x, at.z - z) > radius + (sim.player?.get(Body)?.radius ?? 0.4)) continue;
-    const opts = { attackerLevel: b.level, warnSteps: DEATH_BLAST_WARN_STEPS };
+    const cause = { kind: 'explosion', source: b.source } as const;
+    const opts = { attackerLevel: b.level, warnSteps: DEATH_BLAST_WARN_STEPS, cause };
     if (!hurtPlayer(sim, b.damage, x, z, 1.5, null, opts)) continue;
     const ailment = ACT2_AFFIX_DEFS.volatile.ailment;
-    if (ailment) applyAilmentBuildup(sim, 'burn', ailment.hitBuildup, 'volatile');
+    if (ailment) applyAilmentBuildup(sim, 'burn', ailment.hitBuildup, 'volatile', b.source);
   }
 }

@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three/webgpu';
 import {
+  COMMON_SURFACES,
   enforceAssetMemoryBudget,
   evictInactiveSectorAssets,
   loadPropModel,
@@ -32,7 +33,7 @@ import type { SimEvent } from '../../../sim/events';
 import { hexWorldBounds } from '../../../sim/hex';
 import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
-import type { Level, PropKind } from '../../../sim/level';
+import type { PropKind } from '../../../sim/level';
 import {
   createDebriefTracker,
   type DebriefBeaconsSnapshot,
@@ -47,7 +48,7 @@ import {
 } from '../../../sim/npc/hubRoutines';
 import { type Sim, STEP } from '../../../sim/sim';
 import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
-import { isGalleryZoneId } from '../../../sim/zones/galleryArena';
+import { isFoundryGround } from '../../../sim/zones/foundryGround';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
@@ -85,7 +86,7 @@ import { createProps, type PropOverride, type PropsPart } from './props/propsVie
 import { propSpecsFor } from './props/tilesetProps';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { createPortalVortex } from './stations/portalVortex';
-import { createStations, type StationsPart } from './stations/stationsView';
+import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
 import { resolveTileset, type TilesetSpec } from './tilesets';
 import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
@@ -130,15 +131,8 @@ export function wallSurfaceFor(tileset: TilesetSpec): SurfaceId {
 }
 
 /** Surface sets a level needs: its matched floor & wall scans and the kit detail sets. */
-function neededSets(_level: Level, tileset: TilesetSpec): SurfaceId[] {
-  const sets = new Set<SurfaceId>([
-    wallSurfaceFor(tileset),
-    floorSurfaceFor(tileset),
-    'concrete_wall',
-    'rust',
-    'plywood',
-    'plastic_dark',
-  ]);
+export function neededSets(tileset: TilesetSpec): SurfaceId[] {
+  const sets = new Set<SurfaceId>([wallSurfaceFor(tileset), floorSurfaceFor(tileset), ...COMMON_SURFACES]);
   return [...sets].sort();
 }
 
@@ -426,14 +420,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const foundryHub: FoundryHubLandmarksRig | null =
     level.theme === 'hub' && tileset.id === 'hub_foundry' ? createFoundryHubLandmarksRig(group) : null;
 
-  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (zero overhead outside Foundry zones).
-  const isFoundryZone =
-    !isGalleryZoneId(level.tilesetId) &&
-    (level.theme === 'foundry' ||
-      tileset.id === 'sodium_lightbox' ||
-      tileset.id === 'ferrofluid_forge' ||
-      tileset.id === 'amber_dew');
-  const foundryHazards: FoundryHazardViewPart | null = isFoundryZone ? createFoundryHazardView(group) : null;
+  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (only on the ground of Sector II).
+  const foundryHazards: FoundryHazardViewPart | null =
+    level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
+      ? createFoundryHazardView(group)
+      : null;
 
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);
@@ -455,8 +446,13 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const pendingBreaks: string[] = [];
 
   const build = async () => {
-    const ids = neededSets(level, tileset);
+    const ids = neededSets(tileset);
     const landmarkPromise = tier.detail ? createLandmarkAnchor(level, tileset) : Promise.resolve(null);
+    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
+    // Prop and station models download beside the surfaces, not after them.
+    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
+    const pendingProps = Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h)));
+    prefetchStationAssets(level);
     const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
     if (disposed) {
       void landmarkPromise.then((part) => part?.dispose());
@@ -479,12 +475,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
       uniforms,
     );
-    // Photorealistic CC0 Poly Haven PBR props (WebP + meshopt optimized, instanced in 1 draw call per kind).
-    const propSpecs = tier.detail ? propSpecsFor(tileset) : [];
-    const [loadedProps, resolvedLandmark] = await Promise.all([
-      Promise.all(propSpecs.map(([, name, h]) => loadPropModel(name, h))),
-      landmarkPromise,
-    ]);
+    const [loadedProps, resolvedLandmark] = await Promise.all([pendingProps, landmarkPromise]);
     if (disposed) {
       resolvedLandmark?.dispose();
       return;
@@ -546,6 +537,9 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       freezeStatic(landmarkAnchor.mesh);
       group.add(landmarkAnchor.mesh);
     }
+    // The station models replace their stand-ins before anything is shown.
+    await stations.ready;
+    if (disposed) return;
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;

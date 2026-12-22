@@ -1,0 +1,128 @@
+/** The breakroom and its neighbours. */
+
+import type { LayerDef } from '../../layerTypes';
+import { FORMANTS } from './shared';
+
+export const BREAKROOM_LAYERS: readonly LayerDef[] = [
+  {
+    id: 'vending_compressor',
+    tags: ['machine', 'interior'],
+    zones: { breakroom: 0.7 },
+    recipe: {
+      kind: 'drone',
+      wave: 'sawtooth',
+      freqs: [58, 116],
+      detune: 6,
+      filters: [{ type: 'lowpass', freq: 320, q: 1 }],
+      level: 0.07,
+      amp: { rate: 1 / 37, depth: 1, shape: 'square', smooth: 0.6 },
+    },
+    reverb: 0.05,
+    delay: 0,
+  },
+  {
+    id: 'fridge_rattle',
+    tags: ['machine', 'interior'],
+    zones: { breakroom: 0.5 },
+    recipe: {
+      kind: 'grains',
+      grain: {
+        dur: 0.015,
+        attack: 0.001,
+        release: 0.014,
+        noise: { color: 'white', filter: { type: 'bandpass', freq: 1800, q: 2 } },
+      },
+      interval: [12, 40],
+      burst: [8, 30],
+      gap: [0.018, 0.03],
+      level: 0.14,
+    },
+    reverb: 0.1,
+    delay: 0,
+  },
+  {
+    id: 'wall_clock',
+    tags: ['interior', 'plink'],
+    zones: { breakroom: 0.4 },
+    recipe: {
+      kind: 'grains',
+      grain: {
+        dur: 0.012,
+        attack: 0.0005,
+        release: 0.011,
+        tone: { wave: 'sine', freq: 2100, level: 0.4 },
+        noise: { color: 'white', filter: { type: 'bandpass', freq: 3500, q: 4 } },
+      },
+      interval: [0.93, 1.09],
+      level: 0.18,
+    },
+    reverb: 0.15,
+    delay: 0,
+    positional: true,
+    bearing: -0.8,
+  },
+  {
+    id: 'crowd_murmur',
+    tags: ['voice', 'texture', 'interior'],
+    zones: { breakroom: 0.5, tenement: 0.2 },
+    recipe: {
+      kind: 'grains',
+      grain: {
+        dur: 1.4,
+        attack: 0.1,
+        release: 0.3,
+        noise: { color: 'pink', filter: { type: 'bandpass', freq: 600, q: 0.8 } },
+        babble: { syllables: [3, 7], formants: FORMANTS },
+        filter: { type: 'lowpass', freq: 520, q: 0.7 },
+        pitch: [0.8, 1.2],
+      },
+      interval: [0.4, 1.6],
+      level: 1.2,
+      spread: 0.6,
+    },
+    reverb: 0.2,
+    delay: 0,
+  },
+  {
+    id: 'coffee_gurgle',
+    tags: ['machine', 'interior', 'water'],
+    zones: { breakroom: 0.4 },
+    recipe: {
+      kind: 'grains',
+      grain: {
+        dur: 1.2,
+        attack: 0.1,
+        release: 0.5,
+        noise: { color: 'brown', filter: { type: 'bandpass', freq: 480, q: 6 }, sweep: 1.6 },
+      },
+      interval: [25, 70],
+      burst: [2, 5],
+      gap: [0.2, 0.5],
+      level: 2.5,
+    },
+    reverb: 0.1,
+    delay: 0,
+  },
+  {
+    id: 'neighbour_tv',
+    tags: ['voice', 'texture', 'interior'],
+    zones: { tenement: 0.45 },
+    recipe: {
+      kind: 'grains',
+      grain: {
+        dur: 1.1,
+        attack: 0.03,
+        release: 0.2,
+        noise: { color: 'pink', filter: { type: 'bandpass', freq: 900, q: 0.9 } },
+        babble: { syllables: [4, 9], formants: FORMANTS },
+        filter: { type: 'lowpass', freq: 750, q: 0.7 },
+      },
+      interval: [0.3, 1.2],
+      level: 1.2,
+    },
+    reverb: 0.1,
+    delay: 0,
+    positional: true,
+    bearing: 1.2,
+  },
+];

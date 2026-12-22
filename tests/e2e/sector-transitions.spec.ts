@@ -5,112 +5,16 @@
  *
  * A change that does not work yet runs as `test.fail` with its bead and turns red once it works.
  */
-import { expect, type Page, test } from '@playwright/test';
-import { ROUTE, type RouteStop, type SaveOptions, saveAt } from '../unit/fixtures/campaignRoute';
+import { expect, test } from '@playwright/test';
+import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
+import { arrive, closePanel, frame, ready, stored, use, where } from './campaign';
 
-const URL = '/?test=1&seed=7&forceWebGL=1&save=1';
-
-/** Sector changes that fail today, by the depth of the outpost they leave. */
-const OPEN: Readonly<Record<number, string>> = { 1: 'Collex-9wpb', 2: 'Collex-2thy', 3: 'Collex-dfz0' };
-
-/** Stores a character before the game loads, so that the first boot already finds it. */
-async function seed(page: Page, save: unknown): Promise<void> {
-  await page.route('**/seed.html', (r) => r.fulfill({ contentType: 'text/html', body: '<p>seed</p>' }));
-  await page.goto('/seed.html');
-  await page.evaluate(
-    (value) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('keyval-store');
-        open.onupgradeneeded = () => open.result.createObjectStore('keyval');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const put = open.result.transaction('keyval', 'readwrite').objectStore('keyval');
-          const req = put.put(value, 'collex.save.v1');
-          req.onsuccess = () => {
-            open.result.close();
-            resolve();
-          };
-          req.onerror = () => reject(req.error);
-        };
-      }),
-    save,
-  );
-}
-
-async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 90_000 },
-  );
-  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
-}
-
-const frame = (page: Page) => page.evaluate(() => window.__game?.frame());
-
-const where = (page: Page) =>
-  page.evaluate(() => {
-    const s = window.__game?.snapshot();
-    return [s?.scene, s?.depth];
-  });
-
-/** Walks to a station and interacts, then answers whatever its operator has to say. */
-async function use(page: Page, kind: string): Promise<void> {
-  await page.evaluate(async (wanted) => {
-    const g = window.__game;
-    if (!g) throw new Error('no hooks');
-    const find = () => g.probe().stations.find((s) => s.kind === wanted);
-    const target = find();
-    if (!target) throw new Error(`no ${wanted}`);
-    for (let n = 0; n < 400 && (find()?.dist ?? 0) >= 1.6; n++) {
-      g.setActions({ moveTo: { x: target.x, z: target.z } });
-      g.step(6);
-    }
-    g.setActions({ moveTo: null, interact: true });
-    await g.frame();
-    g.setActions({ interact: false });
-    await g.frame();
-  }, kind);
-  const choice = page.getByTestId('story-choice-0');
-  for (let i = 0; i < 20 && (await choice.isVisible()); i++) {
-    await choice.click();
-    await frame(page);
-    await frame(page);
-  }
-}
-
-async function closePanel(page: Page): Promise<void> {
-  const panel = page.getByTestId('station-panel');
-  if (!(await panel.isVisible())) return;
-  await panel.getByRole('button', { name: /close/i }).first().click();
-  await frame(page);
-}
-
-/** Boots a character that stands in the outpost of `stop`. */
-async function arrive(page: Page, stop: RouteStop, o: SaveOptions): Promise<void> {
-  await seed(page, saveAt(stop.depth, o));
-  await page.goto(URL);
-  await ready(page);
-  expect(await where(page)).toEqual(['hub', stop.depth]);
-}
-
-/** Everything a restart must not change, read from the stored save. */
-const stored = (page: Page) =>
-  page.evaluate(async () => {
-    await window.__game?.save();
-    return new Promise<Record<string, unknown>>((resolve, reject) => {
-      const open = indexedDB.open('keyval-store');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const get = open.result.transaction('keyval').objectStore('keyval').get('collex.save.v1');
-        get.onsuccess = () => {
-          open.result.close();
-          const { run, inventory, sector2Progress, sector3Progress } = get.result;
-          resolve({ run, inventory, sector2Progress, sector3Progress });
-        };
-      };
-    });
-  });
+/**
+ * Sector changes that fail today, by the depth of the outpost they leave. The rules behind them work;
+ * the gate panels that offer them are built and wait for the owner's look.
+ */
+const PANEL = "Collex-9wpb: waits for the owner's look";
+const OPEN: Readonly<Record<number, string>> = { 1: PANEL, 2: PANEL, 3: PANEL };
 
 for (const stop of ROUTE.slice(0, 4)) {
   const next = ROUTE[stop.depth + 1] as RouteStop;

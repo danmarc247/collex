@@ -36,6 +36,7 @@ import {
   hubSector,
   legacyOutpost,
   levelSeed,
+  recordFinaleBossDefeated,
   refreshStats,
   restockLevel,
   resumePrologue,
@@ -67,6 +68,8 @@ declare module './sim' {
 }
 
 export type { SimInternal } from './systems/internal';
+
+import { applyZoneFields } from './systems/zoneSave';
 
 /**
  * Depth of the level a game starts in. Stacks start on floor 1 or deeper. The hub's depth is its
@@ -183,6 +186,7 @@ export function createSim(opts: SimOptions): Sim {
     }
   }
   if (save) {
+    if (save.finaleBossDefeated) recordFinaleBossDefeated(sim);
     const s1 = ensureSector1State(sim);
     s1.unlockedLoreIds = [...(save.unlockedLoreIds ?? [])];
     s1.seenBeatIds = [...(save.seenBeatIds ?? [])];
@@ -225,6 +229,7 @@ export function createSim(opts: SimOptions): Sim {
     );
   }
   if (scene === 'hub' && save?.prologue && !initialPrologue.prologueCompleted) resumePrologue(sim);
+  applyZoneFields(sim, save);
   sim.traveled = false;
   return sim;
 }

@@ -126,6 +126,15 @@ export function reloadAndStart(request: StartRequest): void {
   window.location.reload();
 }
 
+/** True when this page load goes straight into a character, without the title screen. */
+export function hasStartRequest(): boolean {
+  try {
+    return window.sessionStorage.getItem(START_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Returns the start asked for before the reload, once. */
 export function takeStartRequest(): StartRequest | null {
   try {

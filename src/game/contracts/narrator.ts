@@ -5,6 +5,8 @@ import type { Sim } from '../../sim/sim';
 export interface StoryDialogState {
   lines: readonly { speaker: string; line: string }[];
   choices: readonly { index: number; text: string }[];
+  /** Grows when the player comes back to a talk that was closed before its last answer. */
+  asked?: number;
 }
 
 /** What the gate into the last map asks of the story. */
@@ -27,6 +29,8 @@ export interface Narrator {
   greet(sim: Sim, station: StationKind): readonly { speaker: string; line: string }[];
   /** Active interactive chapter conversation, or null. */
   conversation?(): StoryDialogState | null;
+  /** Shows a talk again that was closed at this station before its last answer. False if none waits here. */
+  resume?(station: StationKind): boolean;
   /** Picks a choice in the active conversation. */
   choose?(index: number): void;
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */

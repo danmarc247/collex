@@ -3,6 +3,7 @@ import type { PropKind } from '../level';
 import { cellAt, invalidateFlow } from '../nav';
 import { Enemy, Position, PropEntity } from '../traits';
 import { PROPS } from '../tuning';
+import { payCampaignContainer } from './campaignXp';
 import { damageEnemy, hurtPlayer } from './combat';
 import { emit, must, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
@@ -49,15 +50,18 @@ export function breakProp(sim: SimInternal, e: Entity): void {
       }
     }
   }
+  const pays = payCampaignContainer(sim, pr.index);
   if (pr.kind === 'crate') {
+    if (!pays) return;
     const [lo, hi] = PROPS.crateScrip;
     spawnDrops(sim, pos.x, pos.z, [{ what: 'scrip', amount: sim.rng.loot.int(lo, hi), tier: 0, item: null }]);
   } else if (pr.kind === 'barrel_red') {
     sim.pendingExplosions.push({ x: pos.x, z: pos.z });
   } else if (pr.kind === 'camera_post') {
     addFriction(sim, PROPS.cameraFriction, 'camera');
+    if (!pays) return;
     spawnDrops(sim, pos.x, pos.z, [{ what: 'redaction', amount: 1, tier: 0, item: null }]);
-  } else if (sim.rng.loot.chance(PROPS.furnitureScripChance)) {
+  } else if (pays && sim.rng.loot.chance(PROPS.furnitureScripChance)) {
     const [lo, hi] = PROPS.furnitureScrip;
     spawnDrops(sim, pos.x, pos.z, [{ what: 'scrip', amount: sim.rng.loot.int(lo, hi), tier: 0, item: null }]);
   }
@@ -141,7 +145,9 @@ export function explosionStep(sim: SimInternal): void {
     if (sim.player) {
       const p = must(sim.player.get(Position));
       if (Math.hypot(p.x - ex.x, p.z - ex.z) <= R)
-        hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null);
+        hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null, {
+          cause: { kind: 'explosion', source: { id: 'barrel' } },
+        });
     }
     for (const e of propsInArc(sim, ex.x, ex.z, 0, Math.PI * 2, R)) damageProp(sim, e, PROPS.explosionDamage);
   }
