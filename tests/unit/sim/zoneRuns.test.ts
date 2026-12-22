@@ -3,7 +3,6 @@ import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
-import { playerDies } from '../../../src/sim/systems/combat';
 import {
   dropResume,
   extractSector1Zone,
@@ -16,6 +15,7 @@ import {
   resumeFloor,
 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
+import { playerDies } from '../../../src/sim/systems/playerDeath';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
 import { Drop, Inventory, PropEntity, Run } from '../../../src/sim/traits';
