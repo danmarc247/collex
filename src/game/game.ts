@@ -387,6 +387,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (!testMode) void storeSettings(settings);
     },
     uiSound: (name) => audio?.ui(name),
+    postponeStory: () => hubRouter.postponeTalk(),
     chooseStory: (index) => {
       modules.narrator?.choose?.(index);
       const deltas = (
@@ -762,7 +763,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
       work?.();
-      if (work) persist(); // a reload must not undo the travel or bring the tutorial back
+      // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
+      if (work) await persist().catch(reportError);
       await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await buildViews();

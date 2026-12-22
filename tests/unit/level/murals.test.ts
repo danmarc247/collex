@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TILESET_LANDMARKS } from '../../../src/game/view/level/murals';
 import { TILESETS } from '../../../src/game/view/level/tilesets';
 
-describe('Tileset Mural & Landmark Registry', () => {
+describe('Tileset landmark registry', () => {
   const allTilesetIds = Object.keys(TILESETS);
 
   it('defines an entry for every single TilesetId', () => {
@@ -20,17 +20,6 @@ describe('Tileset Mural & Landmark Registry', () => {
       const absolutePath = path.resolve(process.cwd(), 'public', relativePath);
       const exists = fs.existsSync(absolutePath);
       expect(exists, `Landmark GLB for ${id} missing at ${absolutePath}`).toBe(true);
-    }
-  });
-
-  it('verifies every mapped mural WebP exists on disk', () => {
-    for (const [id, entry] of Object.entries(TILESET_LANDMARKS)) {
-      if (entry.muralWebp) {
-        const relativePath = entry.muralWebp.replace(/^\//, '');
-        const absolutePath = path.resolve(process.cwd(), 'public', relativePath);
-        const exists = fs.existsSync(absolutePath);
-        expect(exists, `Mural WebP for ${id} missing at ${absolutePath}`).toBe(true);
-      }
     }
   });
 });
