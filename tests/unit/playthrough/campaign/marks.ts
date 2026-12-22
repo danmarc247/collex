@@ -86,18 +86,32 @@ export class MarkWatch {
     return first;
   }
 
-  /** The nearest place without a mark that can be reached in a straight line. */
-  wayOut(sim: Sim, px: number, pz: number): { x: number; z: number; dist: number } | null {
-    for (let dist = 0.6; dist <= 9; dist += 0.6) {
+  /**
+   * The best place without a mark that can be reached in a straight line: near, and for a fighter at close
+   * range not farther from its `foe` than needed.
+   */
+  wayOut(
+    sim: Sim,
+    px: number,
+    pz: number,
+    farthest: number,
+    foe: { x: number; z: number; dist: number } | null,
+  ): { x: number; z: number; dist: number } | null {
+    let best: { x: number; z: number; dist: number } | null = null;
+    let bestCost = Infinity;
+    for (let dist = 0.6; dist <= farthest && dist < bestCost; dist += 0.6) {
       for (let i = 0; i < 24; i++) {
         const a = (i * Math.PI) / 12;
         const x = px + Math.sin(a) * dist;
         const z = pz + Math.cos(a) * dist;
+        const cost = dist + (foe ? Math.max(0, Math.hypot(foe.x - x, foe.z - z) - foe.dist) : 0);
         const cell = cellAt(sim.nav, x, z);
-        if (cell < 0 || sim.nav.walk[cell] !== 1 || this.strikesIn(sim, x, z) !== null) continue;
-        if (lineOfSight(sim.nav, sim.level, px, pz, x, z)) return { x, z, dist };
+        if (cost >= bestCost || cell < 0 || sim.nav.walk[cell] !== 1) continue;
+        if (this.strikesIn(sim, x, z) !== null || !lineOfSight(sim.nav, sim.level, px, pz, x, z)) continue;
+        best = { x, z, dist };
+        bestCost = cost;
       }
     }
-    return null;
+    return best;
   }
 }

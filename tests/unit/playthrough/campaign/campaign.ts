@@ -1,9 +1,11 @@
 /** The whole campaign in order: prologue, five Sectors, the levels up to the last gate, the finale. */
 import type { Command } from '../../../../src/sim/actions';
+import { runAutoplayZone } from '../../../../src/sim/ai/autoplayBot';
 import { createSim, destroySim } from '../../../../src/sim/create';
 import type { WeaponClass } from '../../../../src/sim/items';
 import { signForBeat } from '../../../../src/sim/npc/operatorSignatures';
 import { finaleMissing } from '../../../../src/sim/systems/campaignGate';
+import { advancePrologueEvent, deployPrologueZone0 } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Run } from '../../../../src/sim/traits';
 import { FINALE_ZONE, ROUTE, type RouteStop } from '../../fixtures/campaignRoute';
@@ -11,6 +13,7 @@ import { ScriptedPlayer } from './scriptedPlayer';
 import { levelOf, playZone, tryZone, type ZoneRow } from './visit';
 
 const MAX_REPEATS = 15;
+const PROLOGUE_STEPS = 3600 * 5;
 /** What only the story knows: this character has heard everything. */
 const TOLD = { chapter15Told: true, knowledge: 90 };
 const SIGNATURES: readonly (readonly string[])[] = [
@@ -37,7 +40,11 @@ export function gateTo(zoneId: string): Command {
 
 /** A new character that has walked through the prologue. */
 export function newCharacter(seed: number, weapon: WeaponClass): ScriptedPlayer {
-  const sim = createSim({ seed, scene: 'hub', skipPrologue: true }) as SimInternal;
+  const sim = createSim({ seed, scene: 'hub', skipPrologue: false }) as SimInternal;
+  deployPrologueZone0(sim, seed);
+  if (!runAutoplayZone(sim, { maxSteps: PROLOGUE_STEPS }).cleared) throw new Error('the prologue has no end');
+  // The first talk in Outpost-04 opens the gate to Sector I.
+  advancePrologueEvent(sim, { type: 'complete_hub_briefing' });
   return new ScriptedPlayer(sim, weapon);
 }
 

@@ -3,6 +3,7 @@
  * below 40 %, puts on what is better and takes the open exit. Moving and fighting come from the autoplay bot.
  */
 import { type Actions, noActions } from '../../../../src/sim/actions';
+import { COMBAT_ENGAGE_RADIUS } from '../../../../src/sim/ai/autoplayBot/limits.data';
 import { lookAround } from '../../../../src/sim/ai/autoplayBot/lookAround';
 import { backtrack } from '../../../../src/sim/ai/autoplayBot/modes/backtrack';
 import { fightNearbyEnemy, seekDistantEnemy } from '../../../../src/sim/ai/autoplayBot/modes/combat';
@@ -31,6 +32,12 @@ const HEAL_BELOW = 0.4;
 const SWING_STEPS = 30;
 /** Looks this far ahead (m) before it walks into a mark, and tries these turns (rad) to get around it. */
 const AHEAD = 0.7;
+/** Marks that never end would hold it for good: after this long without an attack it goes through them. */
+const PATIENCE_STEPS = 480;
+const PUSH_STEPS = 150;
+/** A longer way out (m) is not worth it. */
+const FAR_OUT = 3.5;
+const ROLL_STEPS = 10;
 const TURNS = [0.6, -0.6, 1.2, -1.2, 1.6, -1.6];
 
 export class ScriptedPlayer {
@@ -39,6 +46,8 @@ export class ScriptedPlayer {
   skills = true;
   private marks = new MarkWatch();
   private bagSize = -1;
+  /** Step since when an enemy is near and out of reach. */
+  private fightingSince = 0;
 
   constructor(
     readonly sim: SimInternal,
@@ -74,6 +83,11 @@ export class ScriptedPlayer {
     return this.sim.player?.get(Position) ?? this.sim.level.start;
   }
 
+  strikesIn(): number | null {
+    const { x, z } = this.position();
+    return this.marks.strikesIn(this.sim, x, z);
+  }
+
   /** Shows the player a mark no enemy owns. For tests. */
   watch(mark: Omit<Parameters<MarkWatch['add']>[0], 'entity'>): void {
     this.marks.add({ ...mark, entity: UNOWNED_MARK }, this.sim.world.get(Clock)?.tick ?? 0);
@@ -93,7 +107,8 @@ export class ScriptedPlayer {
     const view = lookAround(sim, bot, actions);
     if (!view) return actions;
     this.useBag(actions);
-    if (this.leaveMark(view)) return actions;
+    const pushing = this.isHeld(view);
+    if (!pushing && this.leaveMark(view)) return actions;
 
     const dodge = view.canDodge;
     // The bot dodges at every wind-up. This player has the marks for that, and dodges only shots.
@@ -112,7 +127,8 @@ export class ScriptedPlayer {
     actions.skill2 = skill;
     actions.skill3 = skill;
     actions.skill4 = skill;
-    this.stayOut(view);
+    if (this.strikesIn() !== null) this.rollThrough(view);
+    else if (!pushing) this.stayOut(view);
     return actions;
   }
 
@@ -133,11 +149,26 @@ export class ScriptedPlayer {
     }
   }
 
+  /** True for a moment after a fight in which the player could not attack for a while. */
+  private isHeld({ nearestEnemy, canAttackNow }: BotView): boolean {
+    const tick = this.sim.world.get(Clock)?.tick ?? 0;
+    const held = tick - this.fightingSince;
+    const near = nearestEnemy !== null && nearestEnemy.dist <= COMBAT_ENGAGE_RADIUS;
+    if (canAttackNow || !near || held > PATIENCE_STEPS + PUSH_STEPS) this.fightingSince = tick;
+    return held > PATIENCE_STEPS;
+  }
+
+  /** The way out is too far: goes on, and rolls through at the moment of the strike. */
+  private rollThrough(view: BotView): void {
+    const strikesIn = this.marks.strikesIn(this.sim, view.px, view.pz);
+    if (strikesIn !== null && strikesIn <= ROLL_STEPS && view.canDodge) view.actions.dodge = true;
+  }
+
   private leaveMark(view: BotView): boolean {
     const { sim } = this;
     const strikesIn = this.marks.strikesIn(sim, view.px, view.pz);
     if (strikesIn === null) return false;
-    const out = this.marks.wayOut(sim, view.px, view.pz);
+    const out = this.marks.wayOut(sim, view.px, view.pz, FAR_OUT, view.isRanged ? null : view.nearestEnemy);
     if (!out) return false;
     const walk = (out.dist / PLAYER.speed) * 60;
     if (view.canAttackNow && strikesIn > walk + SWING_STEPS) return false;

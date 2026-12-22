@@ -1,7 +1,8 @@
 /** One zone, tried until it is clear: every try starts at the gate of the outpost. */
 import type { Command } from '../../../../src/sim/actions';
+import { cellAt } from '../../../../src/sim/nav';
 import { finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
-import { Clock, Run } from '../../../../src/sim/traits';
+import { Clock, Enemy, Health, Position, Run } from '../../../../src/sim/traits';
 import { FINALE_ZONE } from '../../fixtures/campaignRoute';
 import { descentOf } from '../../fixtures/campaignRun';
 import { arenaSeconds } from './bossGear';
@@ -16,6 +17,8 @@ const LOST_STEPS = 60 * 180;
 
 export interface Try extends VisitRecord {
   end: 'clear' | 'dead' | 'lost' | 'refused';
+  /** Where a lost player stands and what it wants. */
+  lostAt?: string;
 }
 
 export interface ZoneRow {
@@ -38,6 +41,28 @@ function finaleWords(p: ScriptedPlayer): Command[] {
   return phase === 'pivot' ? [{ type: 'finale', say: 'raise' }] : [];
 }
 
+function whereabouts(p: ScriptedPlayer): string {
+  const { mode, target, stallTicks, cachedPath, blacklistedCells } = p.bot;
+  const at = p.position();
+  return JSON.stringify({
+    at: [at.x, at.z],
+    mode,
+    target,
+    stallTicks,
+    path: cachedPath.length,
+    avoided: blacklistedCells.size,
+    marked: p.strikesIn(),
+    enemies: [...p.sim.world.query(Enemy, Position)].slice(0, 5).map((e) => ({
+      id: Number(e),
+      ...e.get(Position),
+      state: e.get(Enemy)?.state,
+      health: e.get(Health)?.hp,
+      way: p.sim.nav.dist[cellAt(p.sim.nav, e.get(Position)?.x ?? 0, e.get(Position)?.z ?? 0)],
+    })),
+    exitOpen: p.sim.world.get(Run)?.exitOpen,
+  });
+}
+
 /** Enters through `gate` and plays until the outpost is reached again, the player dies or gets lost. */
 export function tryZone(p: ScriptedPlayer, gate: Command, maxSteps = STEP_LIMIT): Try {
   p.play((a) => a.commands.push(gate));
@@ -56,7 +81,7 @@ export function tryZone(p: ScriptedPlayer, gate: Command, maxSteps = STEP_LIMIT)
     if (sceneOf(p) === 'hub') return done('clear');
     recorder.record.floor = descentOf(p.sim)?.currentFloor ?? 1;
   }
-  return done('lost');
+  return { ...done('lost'), lostAt: whereabouts(p) };
 }
 
 function backToOutpost(p: ScriptedPlayer, end: Try['end']): void {
@@ -84,7 +109,7 @@ export function playZone(p: ScriptedPlayer, zone: string, gate: () => Command): 
     if (attempt.end !== 'clear') backToOutpost(p, attempt.end);
   }
   row.levelOut = levelOf(p);
-  const meeting = row.tries.at(-1)?.meeting;
+  const meeting = row.tries.at(-1)?.bosses.at(-1)?.meeting;
   // The Pale Sovereign follows its own rules and only exists in the finale.
   if (meeting && zone !== FINALE_ZONE) {
     const seed = p.sim.world.get(Clock)?.seed ?? 0;

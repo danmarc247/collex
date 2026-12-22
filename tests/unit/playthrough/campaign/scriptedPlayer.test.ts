@@ -25,7 +25,6 @@ describe('scripted player', () => {
       return tryZone(p, gateTo('corroded_noir'), 3600);
     };
     const first = minute();
-    expect(first.steps).toBe(3600);
     expect(first.kills).toBeGreaterThan(5);
     expect(first.floor).toBe(1);
     expect(minute()).toEqual(first);

@@ -3,7 +3,7 @@ import type { Entity } from 'koota';
 import { createSim, destroySim } from '../../../../src/sim/create';
 import { type InventoryState, ITEM_SLOTS, type Item, type WeaponClass } from '../../../../src/sim/items';
 import { registerLiveBoss } from '../../../../src/sim/systems/bossChoreography';
-import { spawnEnemy } from '../../../../src/sim/systems/combat';
+import { enemyMaxHp, spawnEnemy } from '../../../../src/sim/systems/combat';
 import { refreshStats } from '../../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { Enemy, Health, Inventory, Player, Run } from '../../../../src/sim/traits';
@@ -58,9 +58,9 @@ export function arenaSeconds(
       elite: false,
       level: m.bossLevel,
       awake: true,
+      hpMult: m.bossHealth / enemyMaxHp('understudy', m.bossLevel, false),
     });
     registerLiveBoss(sim, boss, { zoneId: m.zoneId });
-    boss.set(Health, { hp: m.bossHealth, max: m.bossHealth });
     const p = new ScriptedPlayer(sim, weapon);
     p.skills = skills;
     for (let steps = 1; steps <= ARENA_LIMIT_STEPS; steps++) {
