@@ -18,3 +18,6 @@ Planned test targets:
 | Cold on a boss | `tests/unit/sim/bossAilmentLimits.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/bossAilmentLimits.test.ts` |
 | A boss can not be held in place | `tests/unit/sim/bossAilmentLimits.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/bossAilmentLimits.test.ts` |
 | Skill text names the boss limit | `tests/unit/sim/bossAilmentLimits.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/bossAilmentLimits.test.ts` |
+| Weak hits on a cold boss | `tests/unit/sim/bossAilmentLimits.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/bossAilmentLimits.test.ts` |
+| A boss next to a shattered enemy | `tests/unit/sim/bossAilmentLimits.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/bossAilmentLimits.test.ts` |
+| A cold build against a zone boss | `tests/unit/sim/coldBossFight.test.ts` | Collex-3ntw | Passed 2026-12-22: `npx vitest run tests/unit/sim/coldBossFight.test.ts` |

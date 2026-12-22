@@ -1,9 +1,12 @@
 import { type Entity, trait } from 'koota';
 import type { Sim } from '../sim';
 import { Corpse, Enemy, Health, Position } from '../traits';
-import { limitDamageBonus, limitSlow } from './bossAilmentLimits';
+import type { ApplyEnemyAilmentOptions } from './ailmentOptions';
+import { limitDamageBonus, limitHealthCombo, limitSlow } from './bossAilmentLimits';
 import { opensCore } from './finaleHold';
 import { clamp, emit, must, type SimInternal } from './internal';
+
+export type { ApplyEnemyAilmentOptions } from './ailmentOptions';
 
 /** Enemy elemental ailment identifiers. */
 export type EnemyAilmentId = 'burn' | 'poison' | 'shock' | 'cryo';
@@ -242,15 +245,6 @@ let combatHooks: AilmentCombatHooks | null = null;
 /** Registers combat lifecycle hooks (`wakePack`, `killEnemy`) without introducing a circular module import. */
 export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
   combatHooks = hooks;
-}
-
-export interface ApplyEnemyAilmentOptions {
-  /**
-   * When `false`, ailment buildup and activation still apply normally,
-   * while cross-ailment combo detonations are suppressed (e.g. Sector 1 / Lv 1–6 gate).
-   * Defaults to `true`.
-   */
-  allowCombo?: boolean;
 }
 
 export const ENEMY_AILMENT_DEFS: Readonly<Record<EnemyAilmentId, EnemyAilmentDef>> = {
@@ -629,6 +623,7 @@ function executeComboDetonation(
   rec: EnemyAilmentRecord,
   def: ComboDetonationDef,
   trigger: ComboTriggerKind,
+  hitDamage?: number,
 ): ComboDetonationResult {
   const pos = must(enemy.get(Position));
   const hostHp = must(enemy.get(Health)).hp;
@@ -649,7 +644,8 @@ function executeComboDetonation(
 
   rec.comboCooldowns[def.id] = def.cooldownSteps;
 
-  const primaryDamage = r2(def.baseDamage + hostHp * def.healthScalePct);
+  const fullDamage = r2(def.baseDamage + hostHp * def.healthScalePct);
+  const primaryDamage = r2(limitHealthCombo(enemy, fullDamage, def, 1, hitDamage));
   const targets = enemiesInRadiusSorted(sim, cx, cz, def.aoeRadius);
   const affectedEntities: number[] = [];
 
@@ -672,11 +668,17 @@ function executeComboDetonation(
   }
 
   if (def.secondaryShare > 0) {
-    const splashDamage = r2(primaryDamage * def.secondaryShare);
+    const splashDamage = r2(fullDamage * def.secondaryShare);
     if (splashDamage > 0) {
       for (const target of targets) {
         if (target === enemy) continue;
-        if (applyElementalDamage(sim, target, splashDamage) > 0) {
+        if (
+          applyElementalDamage(
+            sim,
+            target,
+            limitHealthCombo(target, splashDamage, def, def.secondaryShare, hitDamage),
+          ) > 0
+        ) {
           affectedEntities.push(target as number);
         }
       }
@@ -780,7 +782,7 @@ export function applyEnemyAilmentBuildup(
 
   const allowCombo = opts?.allowCombo !== false;
   const comboDef = allowCombo ? findMatchingCombo(rec, ailment) : null;
-  const combo = comboDef ? executeComboDetonation(s, enemy, rec, comboDef, ailment) : null;
+  const combo = comboDef ? executeComboDetonation(s, enemy, rec, comboDef, ailment, opts?.hitDamage) : null;
 
   return {
     applied: true,
@@ -809,7 +811,7 @@ export function applyEnemyImpact(
   const rec = getEnemyAilmentState(sim, enemy);
   const comboDef = findMatchingCombo(rec, 'impact');
   if (!comboDef) return null;
-  return executeComboDetonation(sim as SimInternal, enemy, rec, comboDef, 'impact');
+  return executeComboDetonation(sim as SimInternal, enemy, rec, comboDef, 'impact', opts?.hitDamage);
 }
 
 function stepVolatileSlagClouds(sim: SimInternal): void {
