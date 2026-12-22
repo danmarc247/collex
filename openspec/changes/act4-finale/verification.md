@@ -50,7 +50,7 @@
 | Choice appears at 480 | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | A second Silence | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — Attack breaks it |
 | Gates | `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — fourteen trust and the pen offer all three refusals at the pivot |
-| Timeline of a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| Timeline of a refusal | `tests/unit/game/endingPersistence.test.ts` | Collex-7tlk | PASS 2026-12-22 at 152013bc — Saved at refusal, waited for conversation close and ran hexadecimal text for 120 steps, cursor for 60 and Collapse at step 180. Chromium verified the text, cursor and input capture in tests/browser/finaleHud.browser.test.ts. |
 | Renewal | `tests/unit/game/endingWatch.test.ts` and `tests/unit/story/compile.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 781e7313 — renewal never starts it · chapter 17 is reached from the finale and marks itself seen |
 | Debug start | `tests/e2e/collapse.spec.ts` | Collex-7si | PASS 2026-12-22 at b0210e63 — The first presented frame with collapse=1 reported running |
 | Return after a refusal | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T20:52:00.864Z",
+  "recorded_at": "2026-12-22T20:53:55.930Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 503,
+    "malformed_evidence": 502,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -18,7 +18,6 @@
     "act4-finale|malformed_evidence|act4-finale [Renewal keeps the save]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Repeat fight]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Return after a refusal]: missing run, revision or dated approval",
-    "act4-finale|malformed_evidence|act4-finale [Timeline of a refusal]: missing run, revision or dated approval",
     "animated-mesh-lines-telegraphs|malformed_evidence|animated-mesh-lines-telegraphs [Concentric halo charge rings resize and dispose cleanly]: missing run, revision or dated approval",
     "animated-mesh-lines-telegraphs|malformed_evidence|animated-mesh-lines-telegraphs [Sweeping cleave arcs render without raw GLSL]: missing run, revision or dated approval",
     "arpg-campaign-and-build-depth|malformed_evidence|arpg-campaign-and-build-depth [Activating a Transit Relay permanently unlocks cross-sector travel]: missing run, revision or dated approval",
