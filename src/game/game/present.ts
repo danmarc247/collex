@@ -12,6 +12,7 @@ import type { StatsOverlay } from '../hud/statsOverlay';
 import type { GroundCursor } from '../view/cursor';
 import type { QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';
+import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
 import type { PlayerInput } from './playerInput';
 import type { ScreenFeedback } from './screenFeedback';
@@ -35,7 +36,7 @@ export function createPresent(deps: {
   steps: Pick<SimSteps, 'takeEvents'>;
   hero: HeroPosition;
   feedback: ScreenFeedback;
-  hud: Pick<Hud, 'capturesInput'>;
+  hud: Pick<Hud, 'capturesInput' | 'worldMapOpen'>;
   terminal: WorldTerminal;
   playerInput: Pick<PlayerInput, 'aim' | 'cursor' | 'actions'>;
   levels: LevelViews;
@@ -53,6 +54,7 @@ export function createPresent(deps: {
   const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, playerInput, levels } = deps;
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
+  const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
   const focusPoint = new THREE.Vector3();
 
   const updateLevel = (events: readonly SimEvent[], at: Point, tick: number, alpha: number, dt: number) => {
@@ -114,6 +116,7 @@ export function createPresent(deps: {
     tension.update(at, dt);
     const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
     const decay = deps.decay(friction);
+    grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
     updateScreen(at, friction, dt);
     updateCursor(playing, time);
     deps.sound(events, at, tick, dt);

@@ -26,13 +26,16 @@ export function readBootParams(search: string): BootParams {
   const params = new URLSearchParams(search);
   const on = (name: string) => params.get(name) === '1';
   const testMode = on('test');
+  const scene = params.get('scene');
+  const sectorPreview = testMode && scene === 'sector';
+  const foundry = ['sodium_lightbox', 'ferrofluid_forge', 'amber_dew'].includes(params.get('tileset') ?? '');
   const depth = Number.parseInt(params.get('depth') ?? '', 10);
   return {
     testMode,
     useSaves: !testMode || on('save'),
     forceWebGL: on('forceWebGL'),
     seed: Number.parseInt(params.get('seed') ?? '1', 10) || 1,
-    scene: SCENES.find((id) => id === params.get('scene')) ?? null,
+    scene: sectorPreview ? (foundry ? 'foundry' : 'tenement') : (SCENES.find((id) => id === scene) ?? null),
     depth: Number.isFinite(depth) ? Math.max(0, depth) : null,
     zone: params.get('zone') ?? params.get('tileset') ?? null,
     quality: TIERS.find((id) => id === params.get('quality')) ?? null,

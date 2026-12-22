@@ -29,6 +29,7 @@ import { createDebugIntent } from './game/intents/debug';
 import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
 import { createStoryIntent } from './game/intents/story';
+import { gradePreview } from './game/levelGrade';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
 import { watchPage } from './game/pageEvents';
@@ -80,7 +81,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
-  const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, quality);
+  const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, {
+    ...quality,
+    grade: gradePreview(testMode, globalThis.location?.search ?? ''),
+  });
   const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
   const onVfxPreview = (ev: Event) => {
     const detail = (ev as CustomEvent<{ id?: string; category?: string }>).detail;

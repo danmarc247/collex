@@ -130,6 +130,15 @@ export function createTestHooks(deps: {
     probe() {
       const at = hero.at(1);
       return {
+        ...(pipeline.steps.includes('grade') && pipeline.controls.gradeTarget
+          ? {
+              grade: {
+                saturation: pipeline.controls.gradeTarget.saturation,
+                lift: [...pipeline.controls.gradeTarget.lift],
+                blend: pipeline.controls.gradeBlend ?? 1,
+              },
+            }
+          : {}),
         enemy: nearestEnemy(sim, at),
         stations: sim.level.stations.map(({ kind, x, z }) => ({
           kind,

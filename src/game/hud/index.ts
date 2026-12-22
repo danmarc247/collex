@@ -190,6 +190,7 @@ export interface Hud {
   dispose(): void;
   /** True while a menu, panel or text field owns keyboard and mouse. */
   capturesInput(): boolean;
+  worldMapOpen(): boolean;
   menuAction(action: Parameters<typeof menuInput>[1]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;
   listWidgets(): readonly HudSlotWidgetDescriptor[];
@@ -994,6 +995,7 @@ export function createHud(
       if (!settings.isCapturingKeybind())
         menuInput(activeOverlayElement(overlay.state) ?? menus.rootElement, action, goBack);
     },
+    worldMapOpen: () => overlay.isOpen('worldMap'),
     capturesInput() {
       const s = store.getState();
       const field = typeof document !== 'undefined' ? document.activeElement : null;
@@ -1021,14 +1023,12 @@ export function createHud(
     },
     toggleInventory(open) {
       if (store.getState().flow !== 'playing') return;
-      const next = open ?? !overlay.isOpen('inventory');
-      setInventory(next);
+      setInventory(open ?? !overlay.isOpen('inventory'));
       rerender();
     },
     toggleSkillLoadout(open) {
       if (store.getState().flow !== 'playing') return;
-      const next = open ?? !overlay.isOpen('skillLoadout');
-      setSkillLoadout(next);
+      setSkillLoadout(open ?? !overlay.isOpen('skillLoadout'));
       rerender();
     },
     toggleStash(open) {

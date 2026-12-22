@@ -9,3 +9,5 @@
 **Exactly three effects, no more.** Split-tone, bleach bypass, bloom tint. Each is a few multiply-adds on a vec3 already in registers. A later change that wants a fourth must show its cost against the ceiling in the spec and change the number "three" on purpose. Moire, scanline overlays, waves and noise are excluded from this step: ref-09 and ref-36 are served by materials in the level, where they cost only where they are seen.
 
 **CPU reference.** `src/engine/grade.ts` holds the same maths in plain TypeScript. Unit tests check the table and the worked example against it; one browser test reads back three patches from the real post stack and compares with the reference, so the TSL graph cannot drift from the numbers.
+
+**Cyanotype Vault black level.** The original blue lift of 0.014 produced 0.0154801 after split toning, above the 0.015 ceiling. A lift of 0.013 produces 0.0147351 and keeps the seven operations unchanged.

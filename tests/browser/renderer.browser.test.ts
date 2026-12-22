@@ -37,6 +37,7 @@ test('renderer boots on the WebGL 2 fallback and draws through the pipeline', as
     'bloom',
     'flares',
     'dof',
+    'grade',
     'shift',
     'grain',
     'vignette',
