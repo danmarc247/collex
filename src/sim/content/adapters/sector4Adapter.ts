@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HUB_BLEACH } from '../../level/hubs/hub_bleach';
 import type { HubId } from '../../level/hubs/types';
+import { LATE_ZONE_NAMES } from '../../level/tuning';
 import type { Sim } from '../../sim';
 import { stepSector4Behaviours } from '../../systems/sector4Behaviours';
 import {
@@ -9,6 +10,7 @@ import {
   type ZoneProgress,
 } from '../../systems/sectorProgress';
 import type { SectorHudSummary, SectorModule, ZoneModule } from '../contracts';
+import { getSectorStepHandler } from '../registry';
 
 export const SECTOR4_ZONE_IDS = ['white_void', 'schematic_vellum', 'frost_monolith'] as const;
 export type Sector4ZoneId = (typeof SECTOR4_ZONE_IDS)[number];
@@ -149,6 +151,7 @@ const SECTOR4_ZONES: readonly ZoneModule[] = SECTOR4_ZONE_IDS.map<ZoneModule>((z
   sectorId: 'sector4',
   tilesetId: zoneId,
   targetLevel: SECTOR4_FIXED_ZONE_LEVELS[zoneId],
+  displayName: LATE_ZONE_NAMES[zoneId],
 }));
 
 export const sector4Adapter: SectorModule<Sector4ProgressState> = {
@@ -183,6 +186,7 @@ export const sector4Adapter: SectorModule<Sector4ProgressState> = {
     writeSector4ProgressToSim(sim, progress);
   },
   onStep(sim: Sim): void {
+    getSectorStepHandler('sector4')?.(sim);
     stepSector4Behaviours(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {

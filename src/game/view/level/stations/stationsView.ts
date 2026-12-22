@@ -74,6 +74,28 @@ function buildFallbackGeometry(
   return merged;
 }
 
+/** The station and operator GLBs a level draws. Only Hub I uses them. */
+function stationAssetIds(level: Level): { stations: HubStationGlbId[]; operators: HubOperatorGlbId[] } {
+  const stations = new Set<HubStationGlbId>();
+  const operators = new Set<HubOperatorGlbId>();
+  if (resolveTileset(level).id === 'projection_sanctuary') {
+    for (const s of level.stations) {
+      const spec = HUB_I_STATION_ASSETS[s.kind];
+      if (!spec) continue;
+      stations.add(spec.stationGlb);
+      if (spec.operatorGlb) operators.add(spec.operatorGlb);
+    }
+  }
+  return { stations: [...stations], operators: [...operators] };
+}
+
+/** Starts the station downloads early; createStations then reads them from the cache. */
+export function prefetchStationAssets(level: Level): void {
+  const ids = stationAssetIds(level);
+  for (const id of ids.stations) void loadHubStationTemplate(id);
+  for (const id of ids.operators) void loadHubOperatorTemplate(id);
+}
+
 export function createStations(level: Level, material: THREE.Material): StationsPart {
   if (level.stations.length === 0) {
     return { mesh: null, ready: Promise.resolve(), update() {}, dispose() {} };
@@ -200,17 +222,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
   const glbGroups: THREE.Group[] = [];
   const operators: OperatorAnimHandle[] = [];
 
-  const stationIds = new Set<HubStationGlbId>();
-  const operatorIds = new Set<HubOperatorGlbId>();
-  for (const s of level.stations) {
-    const spec = HUB_I_STATION_ASSETS[s.kind];
-    if (!spec) continue;
-    stationIds.add(spec.stationGlb);
-    if (spec.operatorGlb) operatorIds.add(spec.operatorGlb);
-  }
-
-  const stationList = [...stationIds];
-  const operatorList = [...operatorIds];
+  const { stations: stationList, operators: operatorList } = stationAssetIds(level);
 
   const ready = Promise.all([
     Promise.all(stationList.map((id) => loadHubStationTemplate(id))),

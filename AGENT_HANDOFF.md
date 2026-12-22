@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 08:00 CET)
+### In flight: sessions and file areas (22 Dec 2026, 08:35 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -100,6 +100,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 - Outside the lanes only affected unit test files, `nice -n 15`, at most 4 workers. At load 106 tests run into their time limits.
 - Queue a job only when its commit is final, and take it out when the commit changes. Use the full path `/home/user/projects/collex/.git/...` in worktrees.
 
+**`/tmp` is a 16 GB memory disk and was full at 08:17 on 22 Dec.** Everything there is lost at a restart and takes memory away from the tests. So: exports, builds, extra worktrees and pictures go to `/home/user/.cache/collex/<your actor name>/` (912 GB free), at most two exports at a time, delete an export when its check is done. Delete only your own folders. If a test, build or commit failed around 08:17 with "No space left on device", repeat it.
+
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
 1. Typecheck, lint, `spec:trace` and the affected unit tests pass on a clean export of exactly the commit you push.
 2. The latest finished CI run is not red because of your own commit.
@@ -110,13 +112,13 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 takeover-lead merges the branches, runs the full verify on the newest `main` and tells the author of a failure, who fixes it first. Other sessions run no full suites.
 
-**State of `main` (07:25):** `6f122bf`. Full e2e on e28f682 (both batches in): 51 of 52 passed, the one failure (supervisor in Outpost-04 not reachable by click) is fixed in 6f122bf; three of the 51 are expected failures (`9wpb`, `2thy`, `dfz0`). GitHub is red in e2e because loading takes over 30 s there: `skill-input` owns both zone0 tests and `crowd-performance`, `tutorial-spec` owns `new-game.spec.ts:53` and the loader. New work goes on a new branch from `origin/main`.
+**State of `main` (08:35):** `dd941af`. In since this morning: rarity by level, bounties, bad-luck counter, faster loading, simulation of Sectors IV and V, three rounds of file splits, crowd test for GitHub. Last red test on GitHub: `zone0-tutorial-ui.spec.ts:43` (`skill-input`). New work goes on a new branch from `origin/main`.
 
-**Waits for the owner, not on `main`:** traps (`takeover/floor-hazards`), low health warning (`impl/low-health`), settings pages (`impl/settings-atlas`), auto-pickup (`impl/auto-pickup`), enemy kits in play (`impl/enemy-kits`, also needs e2e), attack lock (`impl/attack-lock`), combat fairness (`impl/combat-fairness`), gate panels of Outposts II to V (`impl/sector45-route`), calmer flicker (`v3ni/calmer-flicker`), abilities and hazards of Sectors III to V (`impl/sector45-behaviours`, drawn on `impl/sector-effects`).
+**Waits for the owner, not on `main`:** in the third trial version (port 4175): `impl/low-health`, `impl/settings-atlas`, `impl/outpost2-consumables`, `impl/honest-numbers`, `impl/auto-pickup`, `takeover/floor-hazards`, `impl/enemy-kits`, `impl/combat-fairness`, `impl/attack-lock`. For the fourth: `impl/campaign-end` (gate panels, talks, finale; replaces `impl/sector45-route`, `impl/finale-entry*`, `land/talks-and-zone-names`), `impl/enemy-ailments` (shock on bosses at most 15 %), `impl/landmarks`, `impl/rarity-unlock-message`. Later: `impl/sector-effects`, `v3ni/calmer-flicker`. `takeover-lead` keeps a merge train of all of them ready.
 
 **File sizes (on `main` since c4dfddc):** `architecture:check`, also on GitHub, allows new files in `src/` at most 500 lines, and larger stored files may not grow. Put new code into its own module. Only when you merge a branch that started before c4dfddc: merge `main`, run `npm run size:check -- --rebaseline`, commit `engineering/file-size-limits.json`.
 
-**Splitting shared files:** always files nobody has open, done by `modularize` alone. Done: the six rosters, `outpostServices`, `skillCatalog`, `craftingParadox`, `characterMath`, `bossTelegraphs`, the free HUD panels (old file exports everything, code in the folder of the same name). Next: free simulation files, then drawing and sound. Waiting: `combat.ts`, `enemies.ts`, `tuning.ts`, both `bossChoreography.ts` after the owner's decision on `impl/combat-fairness`; `sounds.ts`, `hud.css`, `hud/index.ts` after `impl/low-health`; `game.ts`, `create.ts`, `save.ts`, `step.ts`, `flow*.ts`, `hudSync.ts` after `impl/sector45-route` and `impl/deferred-loading`.
+**Splitting shared files:** always files nobody has open, done by `modularize` alone. Done: the six rosters, `outpostServices`, `skillCatalog`, `craftingParadox`, `characterMath`, `bossTelegraphs`, the free HUD panels (old file exports everything, code in the folder of the same name). Next: free simulation files, then drawing and sound. Waiting: `combat.ts`, `enemies.ts`, `tuning.ts`, both `bossChoreography.ts` after the owner's decision on `impl/combat-fairness`; `sounds.ts`, `hud.css`, `hud/index.ts` after `impl/low-health`; `game.ts` and `hudSync.ts` now, then `step.ts`; `create.ts`, `save.ts`, `flowZone.ts` after `Collex-1s5i` (`world-ui`); `flowState.ts` after `impl/campaign-end`.
 
 **Trial version for the owner:** `takeover-lead` builds `preview/owner-look` with all waiting branches on port 4175. It never goes to `main`; after a yes the single branch gets merged.
 

@@ -6,7 +6,21 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Hub blueprint catalog and calibration tier progression | Planned unit test (hubBleach) | TBD | Pending implementation |
 | Photometric glare accumulation in white void | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-ta5j.2 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
 | CAD wireframe grid alignment snapping and cover | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-ta5j.3 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
 | Cryo-lock freezing hazard and thermal refraction pacing | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-ta5j.4 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
+| Standing opens a recipe | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| An offer is sold once per restock | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| Calibration stops at the limit of the outpost | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| Rarity limit of the character | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| Refused in other outposts | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| The chosen Zone starts | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| A locked Zone stays closed | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Not from elsewhere | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| A Zone from start to end | Unit test (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/sim/lateSectors.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Game closed on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Death on floor 2 | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Replay | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
+| Zones missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
+| Signature missing | Unit test of the closed way (`tests/unit/sim/sectorTransitions.test.ts`); the text on the gate panel comes with the panel | Collex-9wpb | Closed way: test passed (2026-12-22). Panel text: not on `main` yet, waits for the owner |
+| Open | Unit test (`tests/unit/sim/sectorTransitions.test.ts`) | Collex-x2f6 | Test passed (2026-12-22) |

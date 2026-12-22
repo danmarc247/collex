@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { noActions } from '../../../src/sim/actions';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
@@ -23,6 +21,7 @@ import {
   tryUseStimInBay,
 } from '../../../src/sim/systems/provingBay';
 import { Position } from '../../../src/sim/traits';
+import { readModuleSource } from '../fixtures/moduleSource';
 import { actions, equipWeapon, makeSim, ofType, placePlayer, run } from './helpers';
 
 function makePlayer(overrides?: Partial<ProvingPlayerState>): ProvingPlayerState {
@@ -42,7 +41,7 @@ function makePlayer(overrides?: Partial<ProvingPlayerState>): ProvingPlayerState
 
 describe('Ballistics & Calibration Proving Bay (src/sim/systems/provingBay.ts)', () => {
   it('contains zero three/DOM/Math.random/Date.now references and runs deterministically at 60 Hz', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/sim/systems/provingBay.ts'), 'utf8');
+    const source = readModuleSource('src/sim/systems/provingBay.ts');
     const codeOnly = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     expect(codeOnly).not.toMatch(/\bfrom\s+['"]three\b/);
     expect(codeOnly).not.toMatch(/\bdocument\s*[.[]|\bwindow\s*[.[]|\bMath\.random\b|\bDate\.now\b/);

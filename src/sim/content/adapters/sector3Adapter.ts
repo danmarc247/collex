@@ -10,6 +10,7 @@ import {
   type Sector3ZoneId,
 } from '../../enemies/sector3Roster';
 import { speciesById } from '../../enemies/tilesets';
+import { entityIndex } from '../../entityIndex';
 import { HUB_GALLERY } from '../../level/hubs/hub_gallery';
 import type { Sim } from '../../sim';
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
@@ -196,7 +197,7 @@ export const sector3ProgressionOps: Sector3AdapterOps = {
         seed,
         zoneId,
         floorIndex: 1,
-        enemyId: sp.entity,
+        enemyId: entityIndex(sp.entity),
         characterLevel: Math.max(1, sp.level),
         role,
       }).level;
@@ -204,7 +205,7 @@ export const sector3ProgressionOps: Sector3AdapterOps = {
     const affixAssignments = assignSector3PackAffixes(
       zoneId,
       spawns.map((sp, i) => ({
-        id: sp.entity,
+        id: entityIndex(sp.entity),
         x: sp.x,
         z: sp.z,
         unitLevel: rolledLevels[i] ?? sp.level,

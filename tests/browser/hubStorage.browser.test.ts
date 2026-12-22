@@ -213,6 +213,7 @@ describe('bounty board', () => {
     el(`hub-bounty-claim-${id}`).click();
     expect(el('hub-bounty-notice').offsetHeight).toBeGreaterThan(0);
     expect(el('hub-bounty-notice').textContent).toMatch(/BAG FULL/);
+    expect(getComputedStyle(el('hub-bounty-notice')).paddingLeft).toBe('10px');
     expect(sim.hubBounties.bounties[0]?.status).toBe('completed');
   });
 

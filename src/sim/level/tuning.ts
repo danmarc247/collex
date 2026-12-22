@@ -17,11 +17,32 @@ export const PLACE_NAMES: Record<SceneId, string> = {
   reference: 'REFERENCE',
 };
 
+/** The Zones of Sectors I and II. */
+export const EARLY_ZONE_NAMES = Object.freeze({
+  corroded_noir: 'CORRODED NOIR',
+  subdeck_media: 'SUB-DECK MEDIA',
+  cyanotype_vault: 'CYANOTYPE VAULT',
+  sodium_lightbox: 'SODIUM LIGHTBOX',
+  ferrofluid_forge: 'FERROFLUID FORGE',
+  amber_dew: 'AMBER DEW',
+});
+
 /** Sector III gallery zones run in the foundry scene but carry their own names. */
 export const GALLERY_ZONE_NAMES = Object.freeze({
   bloom_gallery: 'BLOOM GALLERY',
   triptych_monolith: 'TRIPTYCH MONOLITH',
   polarized_prism: 'POLARIZED PRISM',
+});
+
+/** The Zones of Sector IV, Sector V and the finale run in the foundry scene too. */
+export const LATE_ZONE_NAMES = Object.freeze({
+  white_void: 'WHITE VOID',
+  schematic_vellum: 'SCHEMATIC VELLUM',
+  frost_monolith: 'FROST MONOLITH',
+  splintered_web: 'SPLINTERED WEB',
+  astrolabe_abyss: 'ASTROLABE ABYSS',
+  synaptic_cortex: 'SYNAPTIC CORTEX',
+  wet_room_finale: 'THE WET ROOM',
 });
 
 /** GAME.md palette, as light colours. */
