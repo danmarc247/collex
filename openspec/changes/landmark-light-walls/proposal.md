@@ -23,13 +23,13 @@ None.
 
 ## Out of scope
 
-- The 3.2 m landmark GLB anchor (stays), the finale split monolith (`six-boss-archetypes`), new murals or textures (the seven that exist are reused), real lights, shadows, audio hum (an idea for `game-audio`, not asked here).
+- The 3.2 m landmark GLB anchor (stays), the finale split monolith (`six-boss-archetypes`), new textures other than the seven murals of task 1.1, real lights, shadows, audio hum (an idea for `game-audio`, not asked here).
 - Anything in the simulation: light walls are not in the level data, do not block movement and are not on the minimap.
 
 ## Impact
 
 - New: `src/game/view/level/stations/lightWall.ts` (pure placement function and the mesh), `src/game/view/level/stations/lightWallTuning.ts` (tables), tests.
 - Changed: `src/game/view/level/index.ts` (create, add to group, dispose), `src/game/view/level/lights/glowDecals.ts` or its quad batch (the spill quads), `src/game/view/level/tuning.ts` (`HERO_HEIGHT_M`), debug view (a list of the light walls of the level).
-- Provenance: the seven murals are not listed in `assets-src/SOURCES.md` today; task 1.1 checks and records where they came from before they go on screen (AGENTS.md rule 7).
+- Provenance: the seven old murals had no proven origin and were removed on 22 Dec 2026 (`Collex-kubw`). Task 1.1 makes new ones first (AGENTS.md rule 7).
 - Look change: needs the owner's sign-off (rule 13).
 - Source bead: `Collex-hw7`, item 5.

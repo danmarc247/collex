@@ -2,8 +2,7 @@
  * Debug tab: ASSET GALLERY (read-only visual & telemetry catalog).
  *
  * Interactive Swiss monochrome gallery of Sector Zero assets:
- *  - 21 Tilesets (5 Outposts + 16 Zones across 5 Sectors) with palette swatches, mural & floor previews
- *  - 7 Bespoke WebP Murals (/assets/murals/*.webp)
+ *  - 21 Tilesets (5 Outposts + 16 Zones across 5 Sectors) with palette swatches and floor previews
  *  - 91 Scanned CC0 PBR Texture Sets (/assets/textures/*_color.webp, 273 maps)
  *  - 14 Character & Rig GLBs (/assets/characters/*.glb)
  *  - 29 Enemy Archetypes, 6 Sector Bosses, 9 Weapons, 30 Landmarks, and 103 Environment Props
@@ -29,21 +28,11 @@ import type { DebugTabMount } from './types';
 import { chip, emptyState, searchBox, section, toolbar } from './ui';
 
 type GalleryCategory =
-  | 'ALL'
-  | 'TILESETS'
-  | 'MURALS'
-  | 'TEXTURES'
-  | 'CHARACTERS'
-  | 'ENEMIES'
-  | 'BOSSES'
-  | 'WEAPONS'
-  | 'LANDMARKS'
-  | 'PROPS';
+  'ALL' | 'TILESETS' | 'TEXTURES' | 'CHARACTERS' | 'ENEMIES' | 'BOSSES' | 'WEAPONS' | 'LANDMARKS' | 'PROPS';
 
 const CATEGORIES: readonly GalleryCategory[] = [
   'ALL',
   'TILESETS',
-  'MURALS',
   'TEXTURES',
   'CHARACTERS',
   'ENEMIES',
@@ -540,16 +529,9 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
   const items: GalleryItem[] = [];
 
   // Reverse maps
-  const muralTilesets = new Map<string, TilesetId[]>();
   const landmarkTilesets = new Map<string, TilesetId[]>();
   for (const tid of TILESET_IDS) {
     const lm = TILESET_LANDMARKS[tid];
-    if (lm?.muralWebp) {
-      const file = lm.muralWebp.split('/').pop() ?? lm.muralWebp;
-      const list = muralTilesets.get(file) ?? [];
-      list.push(tid);
-      muralTilesets.set(file, list);
-    }
     if (lm?.landmarkGlb) {
       const file = lm.landmarkGlb.split('/').pop() ?? lm.landmarkGlb;
       const list = landmarkTilesets.get(file) ?? [];
@@ -585,7 +567,6 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
       const floorSpec = TILESET_FLOOR[id];
       const wallSet = wallSurfaceFor(ts);
       const lm = TILESET_LANDMARKS[id];
-      const muralFile = lm?.muralWebp?.split('/').pop() ?? '—';
       const lmFile = lm?.landmarkGlb.split('/').pop() ?? '—';
       const props = propSpecsFor(ts);
       const hexes = [ts.bgColor, ts.floorTint, ts.wallTint, ts.primaryAccent, ts.secondaryAccent].map(hexCss);
@@ -607,7 +588,6 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
         wallSet,
         ts.wallMode,
         lmFile,
-        muralFile,
         ...hexes,
         ...props.map(([, p]) => p),
       ]
@@ -630,9 +610,6 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
           });
 
           const thumbs = h('div', { class: 'dbgx-ag-dual-thumbs' });
-          if (lm?.muralWebp) {
-            thumbs.append(previewImg(assetUrl(lm.muralWebp), `${id} mural`));
-          }
           if (floorSpec?.set) {
             thumbs.append(previewImg(assetUrl(`textures/${floorSpec.set}_color.webp`), `${id} floor PBR`));
           }
@@ -661,27 +638,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     }
   }
 
-  // 2. MURALS (7)
-  for (const [file, tids] of [...muralTilesets.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    items.push({
-      category: 'MURALS',
-      searchText: `${file} ${tids.join(' ')} mural webp`.toLowerCase(),
-      render: () =>
-        h(
-          'div',
-          { class: 'dbgx-ag-card' },
-          h('div', { class: 'dbg-card-head' }, chip('MURAL', 'type'), chip('WEBP', 'muted-chip')),
-          previewImg(assetUrl(`murals/${file}`), file),
-          h('div', { class: 'dbgx-ag-title', text: file }),
-          h('div', {
-            class: 'dbgx-ag-meta',
-            text: `Path: /assets/murals/${file}\nAssigned (${tids.length}): ${tids.join(', ')}`,
-          }),
-        ),
-    });
-  }
-
-  // 3. TEXTURES (91 sets: 73 SURFACES + 18 supplemental on-disk scans)
+  // 2. TEXTURES (91 sets: 73 SURFACES + 18 supplemental on-disk scans)
   const allTextureEntries: { id: string; tileLabel: string; bytesLabel: string; note?: string }[] = [
     ...Object.entries(SURFACES).map(([id, spec]) => ({
       id,
@@ -731,7 +688,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 4. CHARACTERS (14: 9 base rigs + 1 anim bank + Unit K-04 + 3 Outpost operators)
+  // 3. CHARACTERS (14: 9 base rigs + 1 anim bank + Unit K-04 + 3 Outpost operators)
   const characterEntries: { filename: string; role: string; metaChip: string; detail: string }[] = [
     ...Object.entries(CHARACTERS).map(([id, spec]) => ({
       filename: spec.file.split('/').pop() ?? `${id}.glb`,
@@ -778,7 +735,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 5. ENEMIES (29: 17 biome-mapped + 12 grit reserve)
+  // 4. ENEMIES (29: 17 biome-mapped + 12 grit reserve)
   const enemyEntries: {
     id: string;
     filename: string;
@@ -830,7 +787,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 6. BOSSES (6)
+  // 5. BOSSES (6)
   const bossEntries = [
     ...([1, 2, 3, 4, 5] as SectorIndex[]).map((sector) => ({
       spec: bossSpecForSector(sector),
@@ -867,7 +824,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 7. WEAPONS (9: 5 core class GLBs + 4 grit hardware GLBs)
+  // 6. WEAPONS (9: 5 core class GLBs + 4 grit hardware GLBs)
   const seenWeapons = new Set<string>();
   const weaponEntries: { file: string; wc: string; label: string; meta: string; path: string }[] = [];
   for (const [wc, spec] of Object.entries(WEAPON_GLBS)) {
@@ -915,7 +872,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 8. LANDMARKS (30: 19 tileset-assigned + 11 supplemental/grit GLBs)
+  // 7. LANDMARKS (30: 19 tileset-assigned + 11 supplemental/grit GLBs)
   const allLandmarks = new Set<string>([...landmarkTilesets.keys(), ...EXTRA_LANDMARKS]);
   for (const file of [...allLandmarks].sort((a, b) => a.localeCompare(b))) {
     const tids = landmarkTilesets.get(file) ?? [];
@@ -945,7 +902,7 @@ function buildCatalog(log: (msg: string) => void): GalleryItem[] {
     });
   }
 
-  // 9. PROPS (103: 75 Poly Haven CC0 + 20 Grit Industrial + 8 Sci-Fi Custom)
+  // 8. PROPS (103: 75 Poly Haven CC0 + 20 Grit Industrial + 8 Sci-Fi Custom)
   const propSlots = new Map<string, Set<string>>();
   for (const tid of TILESET_IDS) {
     for (const [slot, propId] of propSpecsFor(TILESETS[tid])) {
@@ -1063,7 +1020,7 @@ export const mountAssetGalleryTab: DebugTabMount = (ctx) => {
   }
 
   const search = searchBox(
-    'Filter tilesets, murals, PBR textures, characters, GLBs, hexes...',
+    'Filter tilesets, PBR textures, characters, GLBs, hexes...',
     (v) => {
       query = v;
       render();
