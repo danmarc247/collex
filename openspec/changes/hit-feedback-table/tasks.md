@@ -2,13 +2,13 @@
 
 - [ ] 1.1 Failing unit tests in `tests/unit/feedback/feedbackTable.test.ts` for every scenario of `specs/hit-feedback/spec.md` (row values, max combine, clamps, refractory, reduced motion, scale)
 - [ ] 1.2 `src/game/feedback.ts`: add `pulse` to `FeedbackRow`, `PULSE` rows (hurt 0.6, hitHeavy 0.35), and the owner's chosen numbers
-- [ ] 1.3 `src/game/feedback.ts`: pure `applyFeedback(state, fb, opts)` returning the next hit-stop remainder, shake impulse, flash and pulse; no DOM, no time source
+- [x] 1.3 `src/game/feedback.ts`: pure `applyFeedback(state, fb, opts)` returning the next hit-stop remainder, shake impulse, flash and pulse; no DOM, no time source
 
 ## 2. Loop uses the table
 
 - [ ] 2.1 `src/game/game.ts`: `feedback()` calls `feedbackFor` with `isElite` from the sim world and `applyFeedback`; delete `GAME.hitStop`, `GAME.shake` and the per-event branches
 - [ ] 2.2 `src/game/game.ts`: the hit-stop line consumes steps as `remaining -= dt * 60`; test mode ignores hit-stop
-- [ ] 2.3 Update `tests/unit/sim/combat.test.ts` and `tests/browser/actors.browser.test.ts` to the chosen rows
+- [x] 2.3 Update `tests/unit/sim/combat.test.ts` and `tests/browser/actors.browser.test.ts` to the chosen rows
 
 ## 3. Settings
 
