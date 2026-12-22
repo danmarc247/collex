@@ -35,14 +35,14 @@ Pressing `[M]` while playing (with no blocking modal open) SHALL toggle the Larg
 - **THEN** a glowing custom waypoint pin is placed at that hex center; clicking the same hex again or pressing Clear (`Delete`/`Backspace`/`CLR WPT`) removes the custom pin, while clicking unrevealed fog or wall tiles does nothing
 
 ### Requirement: Unified Waypoint Guidance, Rim Chevron, Distance Readout, and Auto-Arrival
-The map system SHALL resolve an active waypoint (custom player pin taking priority over an active objective/exit beacon), render its pin on both the Large Tactical Map and Corner Minimap, render a live directional rim chevron plus distance readout (e.g. `42 m`) on the Corner Minimap whenever the active waypoint lies outside the radar viewport, and automatically clear a custom waypoint pin when the player comes within `3.5 m`.
+The map system SHALL resolve an active waypoint (custom player pin taking priority over an active objective/exit beacon), render its pin on both the Large Tactical Map and Corner Minimap, render a live directional rim chevron plus distance readout (e.g. `42 m`) on the Corner Minimap whenever the active waypoint lies outside the radar viewport, and automatically clear a custom waypoint pin when the player comes within `3.5 m`. A pin selected for TRAVEL SHALL instead use the movement arrival radius of `0.45 m`.
 
 #### Scenario: Off-radar active waypoint displays rim directional chevron and distance readout
 - **WHEN** an active waypoint (custom pin or open exit beacon) is `42 m` away and outside the corner minimap's visible radius
 - **THEN** a directional compass chevron renders on the minimap rim at the waypoint's bearing and the distance readout displays `42 m`
 
 #### Scenario: Custom waypoint pin auto-clears within 3.5 metres
-- **WHEN** a custom player waypoint pin is active and the player moves to within `3.5 m` (Euclidean distance `<= 3.5`) of the pin
+- **WHEN** a custom player waypoint pin is active without a travel order and the player moves to within `3.5 m` (Euclidean distance `<= 3.5`) of the pin
 - **THEN** the custom waypoint pin is automatically cleared on the next HUD update and its rim chevron and pin marker disappear
 
 #### Scenario: Custom pin takes priority over objective beacon without clearing the beacon

@@ -17,6 +17,6 @@ Walking straight down the field gives a zigzag of 60 degree turns, which looks l
 
 The test is not `lineOfSight`: that one lets solid props through ("Solid props SHALL NOT block it" in `as-built-baseline/navigation`), but props block walking. A new `walkableLine` samples the segment every 0.279 m and requires every sampled cell to be walkable.
 
-## Decision for the owner: travel to waypoint
+## Travel to waypoint
 
-`minimap-plus` leaves "moving the player to the waypoint" to the owner. Spec below assumes yes with safety stops (cancel on input, on an awake enemy within 10 m, after arrival). If the owner says no, drop the requirement "Travel to waypoint" and task 3.3; the route line stays.
+The owner approved dashed routes and optional travel on 2026-12-22. TRAVEL follows normal click movement. Thirty horizontal hexes span about 32.2 m. At 7.8 m/s the original 160-step example left 11.48 m to go. The straight-floor test allows 260 steps including acceleration, while retaining the normal speed and 0.45 m arrival radius.

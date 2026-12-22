@@ -17,12 +17,14 @@ import {
   zoomAbout,
 } from './geometry';
 import { dotIcon, drawIcon, drawMarkerShape, drawPin, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
+import { btn } from './mapButton';
 import {
   collectProviderMarkers,
   listMapMarkerProviders,
   type MapMarker,
   type MapMarkerProvider,
 } from './registry';
+import { drawRoute, type RoutePoints } from './routeLine';
 import { type FogLayer, shownUnderFog } from './staticLayer';
 import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
 
@@ -31,6 +33,8 @@ export type OverlayMode = 'panel' | 'transparent';
 export interface OverlayDeps {
   fog: FogLayer;
   getWaypoint(): Waypoint | null;
+  getRoute?(): RoutePoints;
+  onTravel?(pin: Waypoint): void;
   setWaypoint(w: Waypoint | null): void;
   onClose(): void;
   /** Quick switch to the World Sector Atlas; the caller closes this overlay. */
@@ -70,25 +74,9 @@ export function createOverlay(deps: OverlayDeps) {
     'data-testid': 'minimap-zoom',
     text: `ZOOM ${GEOMETRY.zoomStart + 1}/${GEOMETRY.zoomSteps.length}`,
   });
-  const btn = (label: string, aria: string, fn: () => void, testid: string) => {
-    const b = h('button', {
-      class: 'mmo-btn mono',
-      type: 'button',
-      'aria-label': aria,
-      'data-testid': testid,
-      text: label,
-    });
-    b.addEventListener('click', fn);
-    return b;
-  };
   const zoomOut = btn('−', 'Zoom out', () => zoomBy(-1), 'minimap-zoom-out');
   const zoomIn = btn('+', 'Zoom in', () => zoomBy(1), 'minimap-zoom-in');
-  const modeToggle = btn(
-    'OVERLAY',
-    'Toggle transparent overlay mode',
-    () => toggleMode(),
-    'minimap-mode-toggle',
-  );
+  const modeToggle = btn('OVERLAY', 'Toggle transparent overlay mode', toggleMode, 'minimap-mode-toggle');
   setAttr(modeToggle, 'aria-pressed', 'false');
   const clear = btn('CLR WPT', 'Clear waypoint', () => deps.setWaypoint(null), 'minimap-clear-waypoint');
   const close = btn('CLOSE [M]', 'Close tactical map', () => deps.onClose(), 'minimap-close');
@@ -170,8 +158,19 @@ export function createOverlay(deps: OverlayDeps) {
     legend.append(makeLegendItem(k, ICON_LABEL[k], (g) => drawIcon(g, k, 8, 8)));
   }
 
+  const routeStatus = h('li', { 'aria-live': 'polite' });
   const head = h('div', { class: 'mmo-head' }, sectorEl, clearanceEl, readout);
   const tools = h('div', { class: 'mmo-tools' }, zoomOut, zoomLabel, zoomIn, modeToggle, clear, atlas, close);
+  const travel = btn(
+    'TRAVEL',
+    'Walk to waypoint',
+    () => {
+      const pin = deps.getWaypoint();
+      if (pin && deps.getRoute?.().length) deps.onTravel?.(pin);
+    },
+    'minimap-travel',
+  );
+  if (deps.onTravel) tools.append(travel);
   const side = h('div', { class: 'mmo-side' }, legend, tools);
   const el = h(
     'div',
@@ -558,22 +557,28 @@ export function createOverlay(deps: OverlayDeps) {
     }
 
     const wp = deps.getWaypoint();
+    const route = deps.getRoute?.();
+    travel.disabled = !wp || !route?.length;
+    const unreachable = !!wp && !hiddenCategories.has('waypoint') && route?.length === 0;
+    if (unreachable && !routeStatus.parentNode) legend.append(routeStatus);
+    if (!unreachable) routeStatus.remove();
+    setText(routeStatus, unreachable ? 'NO ROUTE' : '');
     if (wp && !hiddenCategories.has('waypoint')) {
+      if (route)
+        drawRoute(
+          g,
+          route,
+          fog,
+          (x, z) => viewToPixel(view, x, z),
+          tokens.waypoint,
+          s.settings.reducedMotion,
+        );
       viewToPixel(view, wp.x, wp.z, p);
       g.fillStyle = tokens.waypointGlow;
       g.beginPath();
       g.arc(p.x, p.y, 9 + 2.5 * inp.pulse, 0, Math.PI * 2);
       g.fill();
       drawIcon(g, 'waypoint', p.x, p.y, 1.4 + 0.2 * inp.pulse, tokens.waypoint);
-      // Hairline from the player to the waypoint.
-      const q = viewToPixel(view, s.me.x, s.me.z);
-      g.strokeStyle = tokens.waypointGlow;
-      g.setLineDash([2, 3]);
-      g.beginPath();
-      g.moveTo(q.x, q.y);
-      g.lineTo(p.x, p.y);
-      g.stroke();
-      g.setLineDash([]);
     }
     // Player pinpoint and heading.
     viewToPixel(view, s.me.x, s.me.z, p);

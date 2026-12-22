@@ -264,7 +264,7 @@ export function createHud(
   const currencies = createCurrencies();
   const place = createPlace();
   const streak = createStreak();
-  const minimap = createMinimap({ onOpenAtlas: () => openAtlas() });
+  const minimap = createMinimap({ onOpenAtlas: () => openAtlas(), onTravel: intents.travelToWaypoint });
   const prompt = createPrompt();
   const barks = createBarks();
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
@@ -564,6 +564,7 @@ export function createHud(
     if (next === prevOverlay) return;
     const prev = prevOverlay;
     prevOverlay = next;
+    if (next !== 'none') intents.stopWaypointTravel?.();
     if (isOutpostPanel(prev)) hideOutpostPanel(prev, next === 'none' && store.getState().flow === 'playing');
     syncOverlayAttributes(next);
 

@@ -48,7 +48,7 @@ export function createTestHooks(deps: {
   flow: Flow;
   hero: HeroPosition;
   autoplay: Autoplay;
-  playerInput: Pick<PlayerInput, 'takeSkills'>;
+  playerInput: Pick<PlayerInput, 'takeSkills' | 'actions'>;
   hubAccess: Pick<HubAccess, 'openNearStation'>;
   terminal: Pick<WorldTerminal, 'probe'>;
   levels: Pick<LevelViews, 'rebuilding'>;
@@ -77,6 +77,9 @@ export function createTestHooks(deps: {
     held.commands = [];
     held.dodge = false;
     held.interact = false;
+    // A map order is held by PlayerInput. Let step clear it on arrival or interruption.
+    const live = deps.playerInput.actions;
+    if (live?.waypointTravel) return Object.assign(live, a, { moveTo: live.moveTo });
     return a;
   };
 

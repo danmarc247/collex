@@ -9,6 +9,7 @@
  * memory (trail, visited rooms, waypoint, zoom) and never writes game state.
  */
 import { hexWorldBounds, worldToHex } from '../../sim/hex';
+import { PLAYER } from '../../sim/tuning';
 import { h, setAttr, setHidden, setText } from './dom';
 import { createTrail, EMPTY_FEED, type MinimapFeed, type Waypoint } from './minimap/data';
 import {
@@ -85,6 +86,7 @@ export interface MinimapPart extends Part {
 }
 
 export interface MinimapOptions {
+  onTravel?(target: Waypoint): void;
   /** The `[ATLAS N]` button of the Local Map header was activated. */
   onOpenAtlas?(): void;
 }
@@ -128,6 +130,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const trail = createTrail();
   const tokenCache = createMapTokenCache();
   let waypoint: Waypoint | null = null;
+  let travelPin: Waypoint | null = null;
   const routing = createWaypointRoute();
   let route: ReturnType<typeof routing.read> = [];
   let activeWp: ActiveWaypoint | null = null;
@@ -147,6 +150,14 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const overlay = createOverlay({
     fog,
     getWaypoint: () => waypoint,
+    getRoute: () => route,
+    onTravel: opts.onTravel
+      ? (pin) => {
+          travelPin = pin;
+          opts.onTravel?.(pin);
+          setExpanded(false);
+        }
+      : undefined,
     setWaypoint: (w) => {
       waypoint = w;
       lastDraw = Number.NEGATIVE_INFINITY;
@@ -317,8 +328,12 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       const known = raw.packs.filter((pk) => packsSeenAwake.has(pk.id));
       feed = known.length === raw.packs.length ? raw : { ...raw, packs: known };
       trail.push(s.me.x, s.me.z);
-      // Custom player pins auto-clear within 3.5 m; objective/exit beacons are owned by game state.
-      if (waypoint && Math.hypot(waypoint.x - s.me.x, waypoint.z - s.me.z) <= GEOMETRY.arriveRadius) {
+      // A travel destination remains pinned to the click-to-move arrival radius, even after a stop.
+      if (
+        waypoint &&
+        Math.hypot(waypoint.x - s.me.x, waypoint.z - s.me.z) <=
+          (travelPin === waypoint ? PLAYER.arriveRadius : GEOMETRY.arriveRadius)
+      ) {
         waypoint = null;
         lastDraw = Number.NEGATIVE_INFINITY;
       }
@@ -347,6 +362,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
           fog,
           trail,
           waypoint,
+          route,
           pulse: ph,
           radarScale: scale,
           tokens,

@@ -53,6 +53,7 @@ import {
 } from './systems/skills';
 import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './systems/survivalPassives';
 import { stepFloorHazards } from './systems/trapsAndDestructibles';
+import { checkTravel } from './systems/waypointTravel';
 import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './traits';
 import { PLAYER } from './tuning';
 import { isFoundryGround } from './zones/foundryGround';
@@ -373,6 +374,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       hazardDamageStep(s, hazardRes.damageTaken, pos.x, pos.z);
     }
   }
+  checkTravel(s, actions);
   const allowed = finaleActions(s, actions);
   playerStep(s, allowed);
   if (allowed !== actions) actions.moveTo = allowed.moveTo;
@@ -488,6 +490,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   stepPrologue(s);
   recordHubBountyEvents(s);
   godStep(s);
+  checkTravel(s, actions);
   // Combat after perception is heard once on the next step, unless the level changed.
   if (listeners && listeners === s.npcs)
     for (const event of s.events.slice(heard)) listeners.sounds.push(event);

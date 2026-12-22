@@ -84,3 +84,14 @@ test('stand ground swings without moving or spending dodge energy', () => {
   expect(playerRec(sim)).toMatchObject({ state: 'attack', energy: before, dodgeCooldown: 0 });
   expect(playerPos(sim)).toEqual(focus);
 });
+
+test('opening a menu stops map travel but preserves ordinary click movement', () => {
+  const { player, cursor } = setupPointer();
+  player.travel(cursor);
+  expect(player.actions.moveTo).toEqual(cursor);
+  player.pause();
+  expect(player.actions.moveTo).toBeNull();
+  player.read(0);
+  player.pause();
+  expect(player.actions.moveTo).toEqual(cursor);
+});

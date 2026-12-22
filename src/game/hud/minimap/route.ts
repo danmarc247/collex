@@ -1,5 +1,6 @@
 import { cellAt, fillField, type NavGrid, UNREACHABLE } from '../../../sim/nav';
 import { routeBetween } from '../../../sim/route';
+import { NAV } from '../../../sim/tuning';
 
 type Point = { x: number; z: number };
 export type RouteGrid = Pick<NavGrid, 'w' | 'h' | 'walk'>;
@@ -27,7 +28,7 @@ export function createWaypointRoute() {
         const dist = nav?.dist.length === map.walk.length ? nav.dist : new Uint16Array(map.walk.length);
         grid = map;
         nav = { ...map, dist, target };
-        if (map.walk[target] === 1) fillField(nav, target, dist, UNREACHABLE);
+        if (map.walk[target] === 1) fillField(nav, target, dist, NAV.maxCost * 8);
         else dist.fill(UNREACHABLE);
         lastTick = -Infinity;
       }

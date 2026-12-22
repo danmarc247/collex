@@ -143,6 +143,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     hero: () => hero,
   });
   const intents: HudIntents = {
+    stopWaypointTravel: () => {
+      if (playerInput.actions.waypointTravel) playerInput.pause();
+    },
+    travelToWaypoint: (point) => playerInput.travel(point),
     command,
     ...createFlowIntents({
       sim,

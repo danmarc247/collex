@@ -2,6 +2,7 @@
 import type { InputState } from '../../engine/input';
 import { type Actions, type Command, noActions } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
+import { cancelTravel } from '../../sim/systems/waypointTravel';
 import { Enemy, Position } from '../../sim/traits';
 import { createAttackLock, type LockTarget } from '../attackLock';
 import { CAMERA, type CameraRig } from '../camera';
@@ -44,6 +45,7 @@ export interface PlayerInput {
   pickUp: ClickOrders['pickUp'];
   /** A menu is open: no steering, but a walk to a clicked place goes on. */
   pause(): void;
+  travel(goal: Point): void;
   /** The terminal is in use: stand still and stop walking. */
   halt(): void;
   /** Forgets everything held down. */
@@ -143,6 +145,7 @@ export function createPlayerInput(deps: {
   };
 
   const pause = (): void => {
+    cancelTravel(actions);
     actions.moveX = actions.moveZ = 0;
     actions.attack = false;
   };
@@ -185,6 +188,7 @@ export function createPlayerInput(deps: {
         reach: attackRange(sim.world),
         enemies,
       });
+      if (issueOrder || attack || walking || input.pressed('stim') || pad.stimPressed) cancelTravel(actions);
       if (issueOrder) {
         if (order.kind === 'stand') button.shift = true;
         const target = 'target' in order ? { ...under, enemy: order.target } : under;
@@ -220,6 +224,11 @@ export function createPlayerInput(deps: {
     },
     castSlot: (slot) => skills.click(slot),
     pickUp: orders.pickUp,
+    travel({ x, z }) {
+      orders.cancel();
+      actions.moveTo = { x, z };
+      actions.waypointTravel = true;
+    },
     pause,
     halt,
     release() {

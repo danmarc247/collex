@@ -21,6 +21,7 @@ import {
 } from './geometry';
 import { dotIcon, drawIcon, drawMark, drawMarkerShape, drawPin, iconColorFor } from './icons';
 import type { MapMarker } from './registry';
+import { drawRoute, type RoutePoints } from './routeLine';
 import { type FogLayer, shownUnderFog } from './staticLayer';
 import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
 
@@ -41,6 +42,7 @@ export interface RadarInput {
   fog: FogLayer;
   trail: { xs: readonly number[]; zs: readonly number[] };
   waypoint: Waypoint | null;
+  route?: RoutePoints;
   /** 0..1 phase for pulses; constant when reduced motion is on. */
   pulse: number;
   /** Dynamic corner radar zoom scale (px/m); defaults to `GEOMETRY.radarScale`. */
@@ -240,6 +242,18 @@ export function createRadarPainter() {
       drawMarkerShape(ctx, m.shape ?? 'diamond', x, y, k, m.color ?? tokens.waypoint);
     }
     if (waypoint) {
+      if (inp.route)
+        drawRoute(
+          ctx,
+          inp.route,
+          fog,
+          (x, z) => {
+            const q = toRadar(x - s.me.x, z - s.me.z, a, sc);
+            return { x: half + q.x, y: half + q.y };
+          },
+          tokens.waypoint,
+          s.settings.reducedMotion,
+        );
       toRadar(waypoint.x - s.me.x, waypoint.z - s.me.z, a, sc, p);
       const wx = half + p.x;
       const wy = half + p.y;

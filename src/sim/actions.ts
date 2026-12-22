@@ -154,6 +154,8 @@ export interface Actions extends SkillActionFlags {
   skill2: boolean;
   skill3: boolean;
   skill4: boolean;
+  /** The current move order came from the map. */
+  waypointTravel?: boolean;
   /** Optional click-to-move goal; null means none. Cleared by the sim on arrival or on WASD input. */
   moveTo: { x: number; z: number } | null;
   /** Consumed (emptied) by step(). */
@@ -194,6 +196,7 @@ export function resetActions(actions: Actions): Actions {
   actions.skill2 = false;
   actions.skill3 = false;
   actions.skill4 = false;
+  delete actions.waypointTravel;
   actions.moveTo = null;
   actions.commands.length = 0;
   return actions;

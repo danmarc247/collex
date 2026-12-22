@@ -11,9 +11,9 @@
 
 ## 3. Minimap and travel
 
-- [ ] 3.1 `src/game/hud/minimap/`: route layer with a scratch field of its own (never `sim.p.moveField`), recomputed on waypoint change, broken prop and at most every 250 ms
-- [ ] 3.2 Browser test `tests/browser/minimapRoute.browser.test.ts`: dashed line in the overlay and on the radar, none without a waypoint, none through black fog beyond the revealed cells
-- [ ] 3.3 If accepted: travel intent in `src/game/game.ts` that sets `actions.moveTo` and stops on the rules of the spec
+- [x] 3.1 `src/game/hud/minimap/`: route layer with a scratch field of its own (never `sim.p.moveField`), recomputed on waypoint change, broken prop and at most every 250 ms
+- [x] 3.2 Browser test `tests/browser/minimapRoute.browser.test.ts`: dashed line in the overlay and on the radar, none without a waypoint, none through black fog beyond the revealed cells
+- [x] 3.3 Owner approved route display and optional travel on 2026-12-22. Travel intent in `src/game/game.ts` that sets `actions.moveTo` and stops on the rules of the spec
 
 ## 4. Removal
 

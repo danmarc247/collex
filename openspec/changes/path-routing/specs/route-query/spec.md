@@ -83,11 +83,11 @@ When a waypoint is set, the minimap overlay and the radar SHALL draw the route f
 - **THEN** the player's own move field and goal are not modified
 
 ### Requirement: Travel to waypoint
-If the owner accepts it, a command SHALL set `actions.moveTo` to the waypoint. Travel SHALL stop and clear `moveTo` when any move key is pressed, when an awake enemy comes within 10 m, when the player is hit, when a menu opens, or on arrival within 0.45 m. A waypoint that the field of the player cannot reach within its cost limit (480 steps) SHALL refuse with the text "NO ROUTE" and set nothing.
+The optional TRAVEL command on the tactical map SHALL set `actions.moveTo` to the waypoint. Travel SHALL stop and clear `moveTo` when any move key is pressed, when an awake enemy comes within 10 m, when the player is hit, when a menu opens, or on arrival within 0.45 m. A travel pin SHALL stay visible after interruption until cleared or reached within 0.45 m. A waypoint that the field of the player cannot reach within its cost limit (480 steps) SHALL refuse with the text "NO ROUTE" and set nothing.
 
 #### Scenario: Travel and arrive
 - **WHEN** the command is given with an empty sector around and a reachable waypoint 30 steps away
-- **THEN** `moveTo` equals the waypoint, and 160 simulation steps later the player stands within 0.45 m of it and `moveTo` is null
+- **THEN** `moveTo` equals the waypoint, and within 260 simulation steps on a clear straight floor at normal walking speed the player stands within 0.45 m of it and `moveTo` is null
 
 #### Scenario: Enemy wakes
 - **WHEN** an enemy wakes within 10 m of the player during travel

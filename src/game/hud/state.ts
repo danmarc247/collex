@@ -252,6 +252,8 @@ export type DebugAction =
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   captureBinding?: import('../../engine/input').InputState['capture'];
+  stopWaypointTravel?(): void;
+  travelToWaypoint?(point: { x: number; z: number }): void;
   command(cmd: Command): void;
   flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
   openStation(station: StationKind | null): void;
