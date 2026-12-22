@@ -23,6 +23,7 @@ import type { Sim } from '../sim';
 import { Clock, Health, Player, Position, Run } from '../traits';
 import { PLAYER } from '../tuning';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
+import { computeDeathPenalty, settleDeath } from './deathPenalty';
 import {
   advancePrologueEvent,
   ensureSector1State,
@@ -73,7 +74,6 @@ import {
   canTravelToHub,
   type HubTravelCheckResult,
   OUTPOST_2_HUB_ID,
-  resetFloorCheckpointOnDeath,
   saveFloorCheckpoint,
   signOutpostTelemetrySeal,
 } from './sectorProgress';
@@ -209,36 +209,13 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   return false;
 }
 
-/**
- * Level-gated death penalty curve:
- * - Unit Levels 1–19: 0% Scrip loss, 0% XP loss.
- * - Unit Levels 20–29: 10% Scrip loss (rounded down), 0% XP loss.
- * - Unit Level 30+: 10% Scrip loss + 5% current-level XP loss (clamped >= 0, never de-levels).
- */
-export function computeDeathPenalty(
-  unitLevel: number,
-  currentScrip: number,
-  currentXp: number,
-): { scripLost: number; xpLost: number } {
-  const safeLevel = Number.isFinite(unitLevel) ? Math.floor(unitLevel) : 1;
-  const safeScrip = Number.isFinite(currentScrip) ? Math.max(0, Math.floor(currentScrip)) : 0;
-  const safeXp = Number.isFinite(currentXp) ? Math.max(0, Math.floor(currentXp)) : 0;
+export { computeDeathPenalty };
 
-  if (safeLevel < 20) {
-    return { scripLost: 0, xpLost: 0 };
-  }
-  const scripLost = Math.min(safeScrip, Math.floor(safeScrip / 10));
-  if (safeLevel < 30) {
-    return { scripLost, xpLost: 0 };
-  }
-  const xpLost = Math.min(safeXp, Math.floor(safeXp / 20));
-  return { scripLost, xpLost };
-}
-
-/** Command respawn: back to the hub with full health and the level-gated death penalty applied. */
+/** Command respawn: back to the hub with full health. The death itself is booked already. */
 export function respawn(sim: SimInternal): boolean {
+  if (run(sim.world).flow !== 'dead') return false;
+  settleDeath(sim);
   const r = run(sim.world);
-  if (r.flow !== 'dead') return false;
   const s1 = liveSector1States.get(sim.world);
   const s2 = liveSector2States.get(sim.world);
   const s3 = liveSector3States.get(sim.world);
@@ -250,18 +227,12 @@ export function respawn(sim: SimInternal): boolean {
     !respawnAtOutpost2 &&
     Boolean(s1?.activeZoneId || (s1?.dirty && !s1.progress.canAccessOutpost2));
   if (s1?.activeZoneId) {
-    setSector1Progress(sim, s1, resetFloorCheckpointOnDeath(s1.progress, s1.activeZoneId));
     s1.dirty = true;
     s1.activeZoneId = null;
     s1.descent = null;
     s1.bossEntity = null;
   }
   if (s2?.activeZoneId) {
-    setSector2Progress(
-      sim,
-      s2,
-      requireSector2Ops().resetFloorCheckpointOnDeath(s2.progress, s2.activeZoneId),
-    );
     s2.dirty = true;
     s2.activeZoneId = null;
     s2.descent = null;
@@ -270,11 +241,6 @@ export function respawn(sim: SimInternal): boolean {
     s2.bossEntity = null;
   }
   if (s3?.activeZoneId) {
-    setSector3Progress(
-      sim,
-      s3,
-      requireSector3Ops().resetFloorCheckpointOnDeath(s3.progress, s3.activeZoneId),
-    );
     s3.dirty = true;
     s3.activeZoneId = null;
     s3.descent = null;
@@ -282,11 +248,6 @@ export function respawn(sim: SimInternal): boolean {
     s3.bossLevel = null;
     s3.bossEntity = null;
   }
-  const inv = inventory(sim.world);
-  const penalty = computeDeathPenalty(r.level, inv.currencies.scrip, r.xp);
-  inv.currencies.scrip = Math.max(0, inv.currencies.scrip - penalty.scripLost);
-  r.xp = Math.max(0, r.xp - penalty.xpLost);
-  r.deaths++;
   r.flow = 'playing';
   r.streak = 0;
   r.streakSteps = 0;
