@@ -5,7 +5,7 @@
 - `.agents/skills/ui-input-accessibility/SKILL.md`: HTML/CSS over canvas, Zustand store boundary, semantic form controls, reduced motion, color-not-alone, `@axe-core/playwright` checks.
 - `.agents/skills/test-strategy/SKILL.md` & `.agents/skills/verify-game/SKILL.md`: 1:1 scenario-to-test mapping, headless WebGL 2 screenshot verification, `npm run verify`.
 - `.agents/skills/look-and-lighting/SKILL.md`: Visual changes to the default HUD require owner sign-off; default `industrial-noir` skin preserves the established clinical monochrome aesthetic.
-- All binding rules in [AGENTS.md](../../../AGENTS.md) apply without exception.
+- All binding rules in [AGENTS.md](../../../../AGENTS.md) apply without exception.
 
 ## Architecture & Module Map
 

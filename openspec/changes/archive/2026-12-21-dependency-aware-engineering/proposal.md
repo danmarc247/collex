@@ -2,7 +2,7 @@
 
 ## Why
 
-As stated in [`INTENTION.md`](../../../INTENTION.md), Collex is a personal software architecture research project exploring how multiple coding agents can reason about complex dependencies, predict behavioral impact before editing, and select verification proportional to actual impact rather than guesswork or file-count heuristics.
+As stated in [`INTENTION.md`](../../../../INTENTION.md), Collex is a personal software architecture research project exploring how multiple coding agents can reason about complex dependencies, predict behavioral impact before editing, and select verification proportional to actual impact rather than guesswork or file-count heuristics.
 
 Today, verification is binary (`npm run verify` runs everything or an agent guesses ad-hoc subsets), static import analysis (`dependency-cruiser`) is not connected to test selection or policy decisions, Vitest does not record runtime test-module dependencies, and architectural governance rules are partly prose in skills rather than executable policies.
 

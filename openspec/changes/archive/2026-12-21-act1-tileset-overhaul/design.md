@@ -1,7 +1,7 @@
 # Design: First Act (Sector I) Tileset Overhaul
 
 - **Skills:** `threejs-webgpu-tsl`, `look-and-lighting`, `performance-budgets`, `test-strategy`, `verify-game`.
-- **Rules:** Follow [`AGENTS.md`](../../../AGENTS.md), [`MOOD.md`](../../../MOOD.md), and [`DESIGN.md`](../../../DESIGN.md). Renderer code imports only `three/webgpu`, `three/tsl`, and `three/addons/*`. Must boot cleanly on `?forceWebGL=1` and stay within `<= 16.6 ms` (60 FPS) and `GAME.md` draw-call budgets.
+- **Rules:** Follow [`AGENTS.md`](../../../../AGENTS.md), [`MOOD.md`](../../../../MOOD.md), and [`DESIGN.md`](../../../../DESIGN.md). Renderer code imports only `three/webgpu`, `three/tsl`, and `three/addons/*`. Must boot cleanly on `?forceWebGL=1` and stay within `<= 16.6 ms` (60 FPS) and `GAME.md` draw-call budgets.
 
 ## Key Architectural Decisions
 

@@ -1,7 +1,7 @@
 # Domain Dependency Experiment: `RATING.stillSteps` & Entropy (`friction`)
 
 - **Status:** Baseline Experiment (Zero Gameplay Changes)
-- **Related Specs & Docs:** [`INTENTION.md`](../../INTENTION.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`openspec/changes/dependency-aware-engineering/proposal.md`](../../openspec/changes/dependency-aware-engineering/proposal.md), [`openspec/changes/dependency-aware-engineering/design.md`](../../openspec/changes/dependency-aware-engineering/design.md)
+- **Related Specs & Docs:** [`INTENTION.md`](../../INTENTION.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`openspec/changes/dependency-aware-engineering/proposal.md`](../../openspec/changes/archive/2026-12-21-dependency-aware-engineering/proposal.md), [`openspec/changes/dependency-aware-engineering/design.md`](../../openspec/changes/archive/2026-12-21-dependency-aware-engineering/design.md)
 - **Reference Constant:** `RATING.stillSteps` (`480` steps = 8 seconds at 60 Hz) in [`src/sim/tuning.ts`](../../src/sim/tuning.ts#L434)
 
 ## 1. Purpose & Motivation
@@ -127,7 +127,7 @@ To keep architectural claims falsifiable, this experiment strictly separates **c
 
 The table below evaluates how each of the five mechanisms behaves when asked: *"What is impacted if `RATING.stillSteps` in `src/sim/tuning.ts` changes?"*
 
-> **Workspace note:** At the time of this baseline experiment, `dependency-cruiser` (`18.9.1`), `vitest` (`5.1.2`), `@fission-ai/openspec` (`2.4.1`), and `.tools/bin/opa` (`v1.23.3`) are present in the workspace alongside `nx.json` and logical `project.json` files, while `nx@24.1.1` installation, `vitest.config.ts` `recordDependencies`, and `scripts/impact-plan.ts` are defined in [`openspec/changes/dependency-aware-engineering/`](../../openspec/changes/dependency-aware-engineering/proposal.md) and pending final implementation. Assessments of Nx and Vitest recorded dependencies therefore reflect their exact configured boundaries and observed `vitest@5.1.2` implementation in `node_modules/`.
+> **Workspace note:** At the time of this baseline experiment, `dependency-cruiser` (`18.9.1`), `vitest` (`5.1.2`), `@fission-ai/openspec` (`2.4.1`), and `.tools/bin/opa` (`v1.23.3`) are present in the workspace alongside `nx.json` and logical `project.json` files, while `nx@24.1.1` installation, `vitest.config.ts` `recordDependencies`, and `scripts/impact-plan.ts` are defined in [`openspec/changes/dependency-aware-engineering/`](../../openspec/changes/archive/2026-12-21-dependency-aware-engineering/proposal.md) and pending final implementation. Assessments of Nx and Vitest recorded dependencies therefore reflect their exact configured boundaries and observed `vitest@5.1.2` implementation in `node_modules/`.
 
 | Mechanism | Where It Succeeds | Where It Overestimates | Where It Underestimates | Where It Lacks Information |
 |---|---|---|---|---|
