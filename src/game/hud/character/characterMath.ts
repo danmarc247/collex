@@ -14,7 +14,6 @@ export {
   DEFAULT_CHARACTER,
   formatChassisProfileLabel,
 } from './characterMath/chassis';
-export { buildCombatProfileViewModel } from './characterMath/combatProfile';
 export {
   critOf,
   type Segment,
@@ -34,21 +33,6 @@ export {
 } from './characterMath/equipping';
 export { fmt1, fmtSigned1 } from './characterMath/format';
 export { levelLabel, type XpProgress, xpProgress } from './characterMath/levelProgress';
-export type {
-  AilmentMasteryEntry,
-  AilmentMasterySummary,
-  AilmentSynergySummary,
-  CombatFormulaEntry,
-  CombatFormulaKey,
-  CombatMobilitySummary,
-  CombatOffenseSummary,
-  CombatPassivesSummary,
-  CombatProfileInput,
-  CombatProfileViewModel,
-  CombatSurvivalSummary,
-  ResistanceSummary,
-  SurvivalPassiveSummary,
-} from './characterMath/profile/types';
 export {
   RADAR_AXES,
   type RadarAxis,
@@ -56,12 +40,3 @@ export {
   radarDomain,
   radarValues,
 } from './characterMath/radarValues';
-export { resolveGrantedSkillPreview } from './characterMath/skillPreview';
-export type {
-  CombatStatsInput,
-  EquippedOrSkillMap,
-  GrantedSkillBadge,
-  GrantedSkillPreviewSlot,
-  GrantedSkillPreviewTuple,
-  SkillEquipItemLike,
-} from './characterMath/skillTypes';
