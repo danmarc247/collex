@@ -61,7 +61,7 @@ test('a boss staggers for at most 1 s, and then not again for 8 s', () => {
 
 test('the texts say what bosses do differently', () => {
   expect(ailmentText(skillAilments('arc_discharge'))).toBe(
-    'Builds up Shock: up to 60 % more damage taken (bosses: up to 25 %).',
+    'Builds up Shock: up to 60 % more damage taken (bosses: up to 15 %).',
   );
   expect(ailmentText(skillAilments('cryo_vent'))).toContain('(bosses: up to 30 %)');
   expect(ailmentText(undefined)).toBe('');

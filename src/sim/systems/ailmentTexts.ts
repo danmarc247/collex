@@ -24,7 +24,7 @@ const NAMES: Readonly<Record<EnemyAilmentId, string>> = {
   cryo: 'Cold',
 };
 
-/** For example "Builds up Shock: up to 60 % more damage taken (bosses: up to 25 %)." Empty without build-up. */
+/** For example "Builds up Shock: up to 60 % more damage taken (bosses: up to 15 %)." Empty without build-up. */
 export function ailmentText(buildup: AilmentBuildup | undefined): string {
   if (!buildup) return '';
   return (Object.keys(buildup) as EnemyAilmentId[])

@@ -6,7 +6,7 @@ import { must, type SimInternal } from './internal';
 
 export const BOSS_AILMENT_LIMITS = {
   /** Largest extra damage a boss takes from ailments, as a share. */
-  damageBonus: 0.25,
+  damageBonus: 0.15,
   /** Largest share of its speed a boss loses. */
   slow: 0.3,
   /** Longest standstill, and the time after it in which nothing can stop the boss again. */
