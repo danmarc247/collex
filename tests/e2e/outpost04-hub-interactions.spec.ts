@@ -201,3 +201,25 @@ test('Outpost-04 World Sector Atlas opens with KeyN, displays Sector I corroded_
 
   expect(errors).toEqual([]);
 });
+
+test('C opens gear and G opens calibration without opening both panels', async ({ page }) => {
+  const errors = await bootOutpost04Hub(page);
+  const gear = page.getByTestId('inventory-panel');
+  const calibration = page.getByTestId('calibration-bench-panel');
+  await page.keyboard.press('KeyC');
+  await expect(gear).toBeVisible();
+  await expect(calibration).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(gear).toBeHidden();
+  await page.keyboard.press('KeyG');
+  await page.evaluate(() => window.__game?.frame());
+  if (await page.getByTestId('story-dialog').isVisible()) {
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__game?.frame());
+  }
+  await expect(calibration).toBeVisible();
+  await expect(gear).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(calibration).toBeHidden();
+  expect(errors).toEqual([]);
+});
