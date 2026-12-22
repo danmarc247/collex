@@ -20,7 +20,6 @@
   "src/game/game.ts": 1781,
   "src/game/hud/character/character.css": 977,
   "src/game/hud/character/characterScreen.css": 652,
-  "src/game/hud/character/rigViewport.ts": 1330,
   "src/game/hud/debug/assetGalleryTab.ts": 1089,
   "src/game/hud/floats.ts": 623,
   "src/game/hud/hubInteractionRouter.ts": 701,
