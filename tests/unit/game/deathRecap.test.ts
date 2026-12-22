@@ -17,7 +17,7 @@ function calm(hp: number): SimInternal {
   return sim;
 }
 const hazard = (sim: SimInternal, amount: number, id: string) =>
-  hurtPlayer(sim, amount, 12, 12, 0, null, { cause: hazardCause(id) });
+  hurtPlayer(sim, amount, 12, 12, 0, null, { cause: hazardCause(id), tick: true });
 
 describe('death recap', () => {
   test('Recap visible: names the enemy, the amount, its share and how to avoid it', () => {
