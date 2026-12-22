@@ -44,6 +44,7 @@ import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, must, run, type SimInternal } from './internal';
 import {
   type Blast,
+  deadElite,
   spawnHostileBolt,
   splitFreshBolts,
   stepBlasts,
@@ -228,7 +229,7 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
   const ailment = st.affix?.ailment;
   const pp = sim.player?.get(Position);
   if (ailment && pp && Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ailment.proximityRange) {
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id);
+    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
   }
 }
 
@@ -429,6 +430,7 @@ function forgetDead(sim: SimInternal, s: Sector3Behaviours): void {
         damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
         level: st.level,
         warnSteps: SECTOR3_BEHAVIOUR.flareFuseSteps,
+        source: deadElite(st),
       },
     );
   }
@@ -443,6 +445,8 @@ function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
 // --- Hooks into the shared combat code ---------------------------------------------------------
 
 registerCombatHooks({
+  identity: (sim, e) => readSector3Behaviours(sim)?.enemies.get(e),
+
   enemyImmune(sim, e, ailments) {
     const st = readSector3Behaviours(sim)?.enemies.get(e);
     if (!st) return false;
@@ -452,7 +456,7 @@ registerCombatHooks({
       for (const [id, amount] of Object.entries(ailments)) {
         // The player has no cryo ailment.
         if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id);
+        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id, e);
       }
     }
     return true;
@@ -479,7 +483,14 @@ registerCombatHooks({
       }
     }
     const ailment = st.affix?.ailment;
-    if (ailment) applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.hitBuildup, st.affix?.id);
+    if (ailment)
+      applyAilmentBuildup(
+        sim,
+        PLAYER_AILMENT[ailment.kind],
+        ailment.hitBuildup,
+        st.affix?.id,
+        source ?? undefined,
+      );
     return mult;
   },
 

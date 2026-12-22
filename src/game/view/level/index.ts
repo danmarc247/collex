@@ -48,7 +48,7 @@ import {
 } from '../../../sim/npc/hubRoutines';
 import { type Sim, STEP } from '../../../sim/sim';
 import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
-import { isGalleryZoneId } from '../../../sim/zones/galleryArena';
+import { isFoundryGround } from '../../../sim/zones/foundryGround';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
@@ -420,14 +420,11 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const foundryHub: FoundryHubLandmarksRig | null =
     level.theme === 'hub' && tileset.id === 'hub_foundry' ? createFoundryHubLandmarksRig(group) : null;
 
-  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (zero overhead outside Foundry zones).
-  const isFoundryZone =
-    !isGalleryZoneId(level.tilesetId) &&
-    (level.theme === 'foundry' ||
-      tileset.id === 'sodium_lightbox' ||
-      tileset.id === 'ferrofluid_forge' ||
-      tileset.id === 'amber_dew');
-  const foundryHazards: FoundryHazardViewPart | null = isFoundryZone ? createFoundryHazardView(group) : null;
+  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (only on the ground of Sector II).
+  const foundryHazards: FoundryHazardViewPart | null =
+    level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
+      ? createFoundryHazardView(group)
+      : null;
 
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);

@@ -2,6 +2,7 @@
 
 import type { Outpost2ServiceHudStateContract } from '../../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../../sim/npc/hubProgression';
+import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
 import { createDebriefs } from './debriefs';
 import { resolveClearedZoneSet } from './record';
@@ -35,7 +36,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     text: 'CLOSE [ESC]',
   });
 
-  const kickerEl = h('div', { class: 'twp-kicker', text: 'OUTPOST-04 // SECTOR 01 TELEMETRY' });
+  const kickerEl = h('div', { class: 'twp-kicker', text: `${outpostAt(0).label} // SECTOR 01 TELEMETRY` });
 
   const header = h(
     'header',
@@ -118,7 +119,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
 
     const isOutpost2 = hubDepth === 1;
     setAttr(el, 'data-hub-depth', String(hubDepth));
-    setText(kickerEl, isOutpost2 ? 'OUTPOST II // SECTOR 02 TELEMETRY' : 'OUTPOST-04 // SECTOR 01 TELEMETRY');
+    setText(kickerEl, `${outpostAt(hubDepth).label} // SECTOR ${isOutpost2 ? '02' : '01'} TELEMETRY`);
     setText(titleEl, isOutpost2 ? 'FOUNDRY TELEMETRY & CLEARANCE WALL' : 'TELEMETRY & TROPHY WALL');
     setHidden(zones.el, isOutpost2);
     setHidden(record.el, isOutpost2);

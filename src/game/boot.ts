@@ -1,101 +1,39 @@
-import { BUILD_LABEL } from '../build';
 import './base.css';
 import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
-import type { SceneId } from '../sim/actions';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
+import { installCrashPath } from './boot/crashPath';
+import { readBootParams } from './boot/params';
+import { createPendingHooks } from './boot/pendingHooks';
 import { hasStartRequest } from './characterSession';
-import { crashText } from './crashText';
 import { createGame, type Game } from './game';
-import { type GameHooks, stats } from './hooks';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
-import { adoptLegacySave, loadRawSave, loadSettings, loadStory } from './storage';
+import { adoptLegacySave, disableSaveCopies, loadRawSave, loadSettings, loadStory } from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
- * everything to the game loop. Also owns the one crash path and the test hooks.
+ * everything to the game loop. The settings, the crash path and the test hooks are in `boot/`.
  */
-const SCENES: readonly SceneId[] = ['reference', 'hub', 'tenement', 'foundry', 'stacks'];
+const {
+  testMode,
+  useSaves,
+  forceWebGL,
+  seed,
+  scene,
+  depth,
+  zone,
+  quality,
+  collapsePreview,
+  worldUiNarrative,
+} = readBootParams(location.search);
 
-const params = new URLSearchParams(location.search);
-const testMode = params.get('test') === '1';
-// Test mode ignores the stored character unless ?save=1 asks for it.
-const useSaves = !testMode || params.get('save') === '1';
-const forceWebGL = params.get('forceWebGL') === '1';
-const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
-const sceneParam = params.get('scene');
-const scene = SCENES.includes(sceneParam as SceneId) ? (sceneParam as SceneId) : null;
-// Start depth: the stacks floor, or the hub sector (0 to 4). Absent: the game decides.
-const depthParam = Number.parseInt(params.get('depth') ?? '', 10);
-const depth = Number.isFinite(depthParam) ? Math.max(0, depthParam) : null;
-const zone = params.get('zone') ?? params.get('tileset') ?? null;
-const qualityParam = params.get('quality');
-const quality =
-  qualityParam === 'minimal' ||
-  qualityParam === 'low' ||
-  qualityParam === 'mid' ||
-  qualityParam === 'high' ||
-  qualityParam === 'ultra'
-    ? qualityParam
-    : null;
-const collapsePreview = params.get('collapse') === '1';
-const worldUiNarrative = params.get('worldUiNarrative') === '1';
-const exposeHooks = testMode || import.meta.env.DEV;
-
-const hooks: GameHooks = {
-  ready: false,
-  error: null,
-  faults: 0,
-  snapshot: () => {
-    throw new Error('not ready');
-  },
-  step: () => {},
-  frame: async () => {},
-  setActions: () => {},
-  setCamera: async () => {},
-  bench: async () => ({ cpuMs: stats([]), frameMs: stats([]), drawCalls: 0, triangles: 0 }),
-  probe: () => ({ enemy: null, stations: [], exitOpen: false, openStation: null }),
-  save: async () => {},
-};
-if (exposeHooks) window.__game = hooks;
+const hooks = createPendingHooks();
+if (testMode || import.meta.env.DEV) window.__game = hooks;
 
 let activeLoader: IntroLoader | null = null;
 let activeGame: Game | null = null;
-
-/** One crash path: sets the hook error, aborts the intro loader, and shows the HTML overlay. */
-function fail(reason: unknown): void {
-  activeLoader?.abort();
-  const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
-  if (hooks.error === null) hooks.error = message;
-  const overlay = document.getElementById('overlay');
-  if (!overlay?.hidden) return;
-  const text = crashText(reason);
-  const title = document.createElement('p');
-  title.textContent = text.title;
-  const hint = document.createElement('p');
-  hint.textContent = `${text.hint} (${BUILD_LABEL})`;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = 'Reload';
-  button.addEventListener('click', () => location.reload());
-  overlay.replaceChildren(title, hint, button);
-  overlay.hidden = false;
-}
-/**
- * Before the game is ready every uncaught error is fatal. Afterwards a failed sound or a blocked
- * storage call must not end the session: the game loop and the renderer report their own failures.
- */
-function onUncaught(reason: unknown): void {
-  if (!hooks.ready) {
-    fail(reason);
-    return;
-  }
-  hooks.faults++;
-  console.warn(`fault ${hooks.faults} during play, the game goes on`, reason);
-}
-window.addEventListener('error', (e) => onUncaught(e.error ?? e.message));
-window.addEventListener('unhandledrejection', (e) => onUncaught(e.reason));
+const fail = installCrashPath(hooks, () => activeLoader?.abort());
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
@@ -111,6 +49,7 @@ async function boot(): Promise<void> {
       .then((assets) => assets.preloadCoreAssets())
       .catch((reason) => console.warn('asset preload unavailable', reason));
   }
+  if (testMode) disableSaveCopies();
   // An older save is adopted before anything is read.
   const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
     Promise.all([

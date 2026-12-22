@@ -8,6 +8,8 @@ import type { EnemyKind } from '../level';
 import { cellAt } from '../nav';
 import { Body, Enemy, Facing, Position, PrevPosition, Projectile, Velocity } from '../traits';
 import { enemyFightLevel, hurtPlayer, spawnEnemy } from './combat';
+import type { SectorIdentity } from './combatHooks';
+import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
 
 export const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
@@ -131,8 +133,17 @@ export interface Blast {
   /** Level of the enemy that caused it. */
   readonly level: number;
   readonly warnSteps: number;
+  /** Who caused it, for the death recap. */
+  readonly source: DamageSource;
   steps: number;
 }
+
+/** A dead elite, described by what its sector still knows. */
+export const deadElite = (st: SectorIdentity & { readonly kind: EnemyKind }): DamageSource => ({
+  id: st.archetype ?? st.kind,
+  rank: 'elite',
+  affixes: st.affix ? [st.affix.id] : [],
+});
 
 export function warnBlast(
   sim: SimInternal,
@@ -163,7 +174,11 @@ export function stepBlasts(sim: SimInternal, blasts: Blast[]): Blast[] {
     const pp = sim.player?.get(Position);
     const r = sim.player?.get(Body)?.radius ?? 0.4;
     if (pp && Math.hypot(pp.x - b.x, pp.z - b.z) <= b.radius + r)
-      hurtPlayer(sim, b.damage, b.x, b.z, 0.5, null, { attackerLevel: b.level, warnSteps: b.warnSteps });
+      hurtPlayer(sim, b.damage, b.x, b.z, 0.5, null, {
+        attackerLevel: b.level,
+        warnSteps: b.warnSteps,
+        cause: { kind: 'explosion', source: b.source },
+      });
     return false;
   });
 }

@@ -4,6 +4,7 @@ import { ACT2_AFFIX_DEFS } from '../enemies/act2FoundryRoster';
 import type { Level } from '../level';
 import type { EnemyKind } from '../level/schema';
 import { Clock } from '../traits';
+import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
 
 /** Steps between the death and the explosion. */
@@ -27,6 +28,8 @@ export interface DeathBlast {
   readonly radius: number;
   readonly damage: number;
   readonly level: number;
+  /** The dead enemy, for the death recap. */
+  readonly source: DamageSource;
 }
 
 const pendingByWorld = new WeakMap<object, { level: Level; blasts: { blast: DeathBlast; at: number }[] }>();
@@ -61,6 +64,7 @@ export function burstOnDeath(
   pos: { readonly x: number; readonly z: number },
   attack: number,
   level: number,
+  source: DamageSource,
 ): void {
   const { deathExplosionRadius, deathExplosionDamageMult } = ACT2_AFFIX_DEFS.volatile;
   queueDeathBlast(sim, {
@@ -71,6 +75,7 @@ export function burstOnDeath(
     radius: deathExplosionRadius,
     damage: Math.round(attack * deathExplosionDamageMult),
     level,
+    source,
   });
 }
 

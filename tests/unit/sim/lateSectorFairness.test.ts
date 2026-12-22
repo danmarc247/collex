@@ -8,6 +8,7 @@ import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { enemyFightLevel, spawnEnemy } from '../../../src/sim/systems/combat';
+import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
 import { DEATH_BLAST_WARN_STEPS } from '../../../src/sim/systems/deathBlasts';
 import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
 import type { SimInternal } from '../../../src/sim/systems/internal';
@@ -265,5 +266,35 @@ describe('upper limit for one hit', () => {
     const bolts = [...sim.world.query(Projectile)];
     expect(bolts.length).toBeGreaterThanOrEqual(8);
     for (const b of bolts) expect(sim.projExtra.get(b)?.level).toBe(LEVEL);
+  });
+});
+
+describe('death recap of the late sectors', () => {
+  test('a pounce names the hound and its affix', () => {
+    const sim = arena('synaptic_cortex');
+    const e = foe(sim, 'runner', 5, 0, true);
+    watch(sim, 1);
+    forceSector5Affix(sim, e, 'paradox_tethered');
+    const names = new Set<string>();
+    watch(sim, 400, () => {
+      for (const d of readDamageHistory(sim))
+        if (d.kind === 'melee') names.add(`${d.source.id} ${d.source.rank} ${d.source.affixes?.at(-1)}`);
+    });
+    expect([...names]).toEqual(['void_fracture_hound elite paradox_tethered']);
+  });
+
+  test('the blast of a dead elite names the elite', () => {
+    const sim = arena('white_void');
+    const e = foe(sim, 'enforcer', 2, 0, true);
+    watch(sim, 1);
+    forceSector4Affix(sim, e, 'volatile');
+    e.destroy();
+    watch(sim, 60);
+    expect(readDamageHistory(sim)).toContainEqual(
+      expect.objectContaining({
+        kind: 'explosion',
+        source: { id: 'cryo_lock_warden', rank: 'elite', affixes: ['volatile'] },
+      }),
+    );
   });
 });

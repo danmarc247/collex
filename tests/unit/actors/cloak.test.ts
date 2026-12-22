@@ -54,8 +54,10 @@ test.each([
     const p = playerPos(sim);
     const at = e.get(Position) ?? p;
     const d = Math.hypot(at.x - p.x, at.z - p.z) || 1;
-    actions.moveX = (move * (at.x - p.x)) / d;
-    actions.moveZ = (move * (at.z - p.z)) / d;
+    // it stops in front of the enemy: whoever runs on leaves the marked ground of its lunge
+    const go = d > 2 ? move : 0;
+    actions.moveX = (go * (at.x - p.x)) / d;
+    actions.moveZ = (go * (at.z - p.z)) / d;
     sim.player?.set(Health, { hp: 9000, max: 9000 });
     step(sim, actions);
     view.update(sim, 1 / 60);

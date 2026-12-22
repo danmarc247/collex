@@ -11,6 +11,7 @@ import { Body, Health, Player, Position } from '../traits';
 import { applyAilmentBuildup } from './ailments';
 import { hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
+import { hazardCause } from './damageCause';
 import { must, run, type SimInternal } from './internal';
 
 /**
@@ -243,7 +244,10 @@ function applyEffect(
   if (!inside && spec.kind !== 'ring_beam') return;
   const T = LATE_HAZARD_TUNING;
   const dodging = (sim.player?.get(Player)?.iframes ?? 0) > 0;
-  const hurt = () => hurtPlayer(sim, must(sim.player?.get(Health)).max * spec.damageShare, h.x, h.z, 0, null);
+  const hurt = () =>
+    hurtPlayer(sim, must(sim.player?.get(Health)).max * spec.damageShare, h.x, h.z, 0, null, {
+      cause: hazardCause(spec.kind),
+    });
   switch (spec.kind) {
     case 'glare_flash':
       if (!lineOfSight(sim.nav, sim.level, h.x, h.z, pp.x, pp.z)) return;

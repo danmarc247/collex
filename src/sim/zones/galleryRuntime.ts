@@ -3,7 +3,7 @@
  * module, read by the view. Rebuilt whenever the level changes.
  */
 import type { Sim } from '../sim';
-import { hurtPlayer } from '../systems/combat';
+import { hazardHit } from '../systems/hazardTicks';
 import { emit, type SimInternal } from '../systems/internal';
 import { type LaserPrismSystemState, stepLaserPrismSystem } from '../systems/laserPrism';
 import { createSector3ProgressState, type Sector3ProgressState } from '../systems/sector3Progress';
@@ -130,5 +130,5 @@ function stepPrism(sim: SimInternal, runtime: Sector3ZoneRuntimeState): void {
   runtime.laserPrism = res.state;
   const damage = res.targetResults.player?.damageTaken ?? 0;
   // Through hurtPlayer, so dodge frames, armour, shields and death all apply.
-  if (pos && damage > 0) hurtPlayer(sim, damage, pos.x, pos.z, 0, null, { tick: true });
+  if (pos && damage > 0) hazardHit(sim, damage, pos.x, pos.z, 'laser_prism');
 }

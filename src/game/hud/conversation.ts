@@ -3,7 +3,9 @@
  * numbered 1-4 keycap choices from StoryDirector. Supports mouse click, 1-4 keyboard shortcuts,
  * subtle logarithmic GSAP reveal via gsapUi, and Escape/backdrop dismissal.
  */
+
 import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
+import { outpostAt } from '../outpostNames';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
@@ -57,13 +59,10 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   titlecard: null,
 });
 
-/** Outpost names by hub depth; deeper values use the last outpost. */
-const OUTPOST_LABELS = ['Outpost-04', 'Outpost II', 'Outpost III', 'Outpost IV', 'Outpost V'] as const;
-
 /** Where a transmission comes from: the outpost in a hub, nothing in the field. */
 export function transmissionOrigin(scene: HudState['scene'], depth: number): string | null {
   if (scene !== 'hub') return null;
-  return OUTPOST_LABELS[Math.max(0, Math.min(depth, OUTPOST_LABELS.length - 1))] ?? null;
+  return outpostAt(depth).name;
 }
 
 /**
@@ -209,7 +208,7 @@ export function createConversation(
       const conv = s.conversation ?? null;
       const hasContent = conv !== null && (conv.lines.length > 0 || conv.choices.length > 0);
       const key = conv
-        ? `${s.scene}:${s.depth ?? 0}::${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
+        ? `${s.scene}:${s.depth ?? 0}:${conv.asked ?? 0}:${conv.lines.map((l) => `${l.speaker}:${l.line}`).join('|')}//${conv.choices.map((c) => `${c.index}:${c.text}`).join('|')}`
         : '';
       if (!conv || key !== dismissedKey) {
         dismissedKey = '';

@@ -2,6 +2,7 @@ import type { Level } from '../level';
 import { Player } from '../traits';
 import { HAZARD } from '../tuning';
 import { hurtPlayer } from './combat';
+import { hazardCause } from './damageCause';
 import { must, type SimInternal } from './internal';
 
 interface PendingHazardDamage {
@@ -12,6 +13,17 @@ interface PendingHazardDamage {
 }
 
 const pendingByWorld = new WeakMap<object, PendingHazardDamage>();
+
+/** Damage of the ground or of a trap; `id` names it in the death recap. */
+export function hazardHit(sim: SimInternal, damage: number, x: number, z: number, id: string): void {
+  hurtPlayer(sim, damage, x, z, 0, null, { tick: true, cause: hazardCause(id) });
+}
+
+/** What hurts on the ground of Sector II right now, for the death recap. */
+function foundryHazard(sim: SimInternal): string {
+  const h = sim.act2Hazards;
+  return h?.activePoolKinds[0] ?? (h?.overheated ? 'overheating' : 'vent');
+}
 
 /**
  * Ground hazards (overheating, pools, vents) hurt a little in every step. `hurtPlayer` rounds each hit up
@@ -29,7 +41,7 @@ export function hazardDamageStep(sim: SimInternal, damage: number, x: number, z:
   if (due.damage === 0) return;
   due.steps++;
   if (safe || due.steps < HAZARD.tickSteps) return;
-  hurtPlayer(sim, due.damage, x, z, 0, null, { tick: true });
+  hazardHit(sim, due.damage, x, z, foundryHazard(sim));
   due.damage = 0;
   due.steps = 0;
 }

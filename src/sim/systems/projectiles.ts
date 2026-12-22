@@ -6,6 +6,7 @@ import { Body, Enemy, Position, Projectile, PropEntity, Velocity } from '../trai
 import { ENEMY, PROPS } from '../tuning';
 import { damageEnemy, hitProvingTarget, hurtPlayer } from './combat';
 import { deflectsProjectile } from './combatHooks';
+import { describeEnemy } from './damageHistory';
 import { must, type SimInternal } from './internal';
 import { splatBlob } from './paint';
 import { damageProp } from './props';
@@ -36,6 +37,9 @@ export function projectileStep(sim: SimInternal): void {
     const ex = sim.projExtra.get(e);
     const pos = must(e.get(Position));
     pr.ttl--;
+    if (ex && !pr.fromPlayer && !ex.by && sim.world.has(ex.source as Entity))
+      ex.by = describeEnemy(sim, ex.source as Entity);
+    const cause = { kind: 'projectile', source: ex?.by ?? { id: 'unknown' } } as const;
 
     if (pr.kind === 'canister') {
       const total = ex?.total ?? ENEMY.canisterSteps;
@@ -54,7 +58,7 @@ export function projectileStep(sim: SimInternal): void {
         const pp = must(pe.get(Position));
         const r = must(pe.get(Body)).radius;
         if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r) {
-          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level });
+          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level, cause });
         }
       }
       sim.projExtra.delete(e);
@@ -165,6 +169,7 @@ export function projectileStep(sim: SimInternal): void {
             hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
               attackerLevel: ex?.level,
+              cause,
             })
           )
             dead = true;

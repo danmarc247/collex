@@ -16,11 +16,11 @@ import {
   enemyDamage,
   enemyMaxHp,
   type HitOpts,
-  playerDies,
   wakePack,
 } from '../../../src/sim/systems/combat';
 import { refreshStats, sceneLevel } from '../../../src/sim/systems/flow';
 import { paintAt, paintGrid, splatBlob } from '../../../src/sim/systems/paint';
+import { playerDies } from '../../../src/sim/systems/playerDeath';
 import {
   Body,
   Corpse,

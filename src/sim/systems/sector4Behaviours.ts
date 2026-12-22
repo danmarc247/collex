@@ -37,6 +37,7 @@ import { startMarkedAbility, stopMarkedAbilities } from './abilityTurns';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
 import { enemyDamage, hurtPlayer } from './combat';
 import { registerCombatHooks } from './combatHooks';
+import { describeEnemy } from './damageHistory';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { stepVolley, type Volley } from './draftingVolley';
 import { emit, must, run, type SimInternal } from './internal';
@@ -46,6 +47,7 @@ import {
   type Blast,
   canSpend,
   createBudget,
+  deadElite,
   spend,
   splitFreshBolts,
   stepBlasts,
@@ -322,7 +324,7 @@ function stepEnemy(sim: SimInternal, s: Sector4Behaviours, e: Entity, tick: numb
 
   const ailment = st.affix?.ailment;
   if (ailment && dist <= ailment.proximityRange) {
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id);
+    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
   }
 
   let drain = 0;
@@ -528,6 +530,7 @@ function layHazard(
         damage,
         level: st.level,
         warnSteps: SECTOR4_BEHAVIOUR.hazardTelegraphSteps,
+        source: describeEnemy(sim, e),
       },
     );
 }
@@ -597,6 +600,7 @@ function forgetDead(sim: SimInternal, s: Sector4Behaviours): void {
         damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
         level: st.level,
         warnSteps: Math.max(st.affix.deathExplosionDelaySteps, DEATH_BLAST_WARN_STEPS),
+        source: deadElite(st),
       },
     );
   }
@@ -605,6 +609,8 @@ function forgetDead(sim: SimInternal, s: Sector4Behaviours): void {
 // --- Hooks into the shared combat code ----------------------------------------------------------------
 
 registerCombatHooks({
+  identity: (sim, e) => readSector4Behaviours(sim)?.enemies.get(e),
+
   enemyImmune(sim, e, ailments) {
     const st = readSector4Behaviours(sim)?.enemies.get(e);
     if (!st) return false;
@@ -614,7 +620,7 @@ registerCombatHooks({
       for (const [id, amount] of Object.entries(ailments)) {
         // The player has no cryo ailment.
         if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id);
+        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id, e);
       }
     }
     return true;
@@ -675,7 +681,14 @@ registerCombatHooks({
       }
     }
     const ailment = st.affix?.ailment;
-    if (ailment) applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.hitBuildup, st.affix?.id);
+    if (ailment)
+      applyAilmentBuildup(
+        sim,
+        PLAYER_AILMENT[ailment.kind],
+        ailment.hitBuildup,
+        st.affix?.id,
+        source ?? undefined,
+      );
     return mult;
   },
 

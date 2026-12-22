@@ -30,6 +30,13 @@ export interface CombatHooks {
   playerDamageMult?(sim: SimInternal, source: Entity | null): number;
   /** A player projectile touches an enemy. True: it was deflected and flies on along `vel`. */
   projectileContact?(sim: SimInternal, target: Entity, contact: ProjectileContact): boolean;
+  /** What the sector knows about an enemy, for the death recap. */
+  identity?(sim: SimInternal, e: Entity): SectorIdentity | undefined;
+}
+
+export interface SectorIdentity {
+  readonly archetype: string | null;
+  readonly affix: { readonly id: string } | null;
 }
 
 const hooks: CombatHooks[] = [];
@@ -68,6 +75,14 @@ export function playerDamageMult(sim: SimInternal, source: Entity | null): numbe
   let m = 1;
   for (const h of hooks) m *= h.playerDamageMult?.(sim, source) ?? 1;
   return m;
+}
+
+export function sectorIdentity(sim: SimInternal, e: Entity): SectorIdentity | undefined {
+  for (const h of hooks) {
+    const found = h.identity?.(sim, e);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 export function deflectsProjectile(sim: SimInternal, target: Entity, contact: ProjectileContact): boolean {

@@ -41,6 +41,7 @@ import {
   type Blast,
   canSpend,
   createBudget,
+  deadElite,
   spend,
   stepBlasts,
   summonAround,
@@ -290,7 +291,7 @@ function stepEnemy(sim: SimInternal, s: Sector5Behaviours, e: Entity, tick: numb
 
   const ailment = st.affix?.ailment;
   if (ailment && Math.hypot(pp.x - st.x, pp.z - st.z) <= ailment.proximityRange)
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id);
+    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
 }
 
 // --- Synaptic Weaver ---------------------------------------------------------------------------
@@ -525,6 +526,7 @@ function forgetDead(sim: SimInternal, s: Sector5Behaviours): void {
         damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
         level: st.level,
         warnSteps: SECTOR5_BEHAVIOUR.deathBlastSteps,
+        source: deadElite(st),
       },
     );
   }
@@ -533,13 +535,15 @@ function forgetDead(sim: SimInternal, s: Sector5Behaviours): void {
 // --- Hooks into the shared combat code -------------------------------------------------------------
 
 registerCombatHooks({
+  identity: (sim, e) => readSector5Behaviours(sim)?.enemies.get(e),
+
   enemyImmune(sim, e, ailments) {
     const affix = readSector5Behaviours(sim)?.enemies.get(e)?.affix;
     if (affix && affix.anomalyReflectRatio > 0 && ailments) {
       for (const [id, amount] of Object.entries(ailments)) {
         // The player has no cryo ailment.
         if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * affix.anomalyReflectRatio, affix.id);
+        applyAilmentBuildup(sim, id as AilmentId, amount * affix.anomalyReflectRatio, affix.id, e);
       }
     }
     return false;
@@ -596,7 +600,13 @@ registerCombatHooks({
     if (!s) return 1;
     const affix = source ? s.enemies.get(source)?.affix : null;
     if (affix?.ailment)
-      applyAilmentBuildup(sim, PLAYER_AILMENT[affix.ailment.kind], affix.ailment.hitBuildup, affix.id);
+      applyAilmentBuildup(
+        sim,
+        PLAYER_AILMENT[affix.ailment.kind],
+        affix.ailment.hitBuildup,
+        affix.id,
+        source ?? undefined,
+      );
     return 1 + SECTOR5_BEHAVIOUR.anomalyDamagePct * s.anomalyStacks;
   },
 });
