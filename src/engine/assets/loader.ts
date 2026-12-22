@@ -232,6 +232,19 @@ export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceM
   return p;
 }
 
+/** Surface sets the kit and wall details use in every level. */
+export const COMMON_SURFACES: readonly SurfaceId[] = ['concrete_wall', 'rust', 'plywood', 'plastic_dark'];
+
+/**
+ * Starts the downloads every level needs (all character rigs and the common surfaces) so they run
+ * while the rest of the game starts. Later loadCharacter/loadSurface calls share these promises.
+ * A failure is left to that later call, which gets the same rejection.
+ */
+export function preloadCoreAssets(): void {
+  for (const id of Object.keys(CHARACTERS) as CharacterId[]) loadCharacter(id, 'core').catch(() => {});
+  for (const id of COMMON_SURFACES) loadSurface(id, 'core').catch(() => {});
+}
+
 /** Shared animation clips of one rig family. Cached and tracked by AssetResidencyTracker. */
 export function loadAnim(family: string, scope?: AssetScope): Promise<THREE.AnimationClip[]> {
   const entryKey = `anim:${family}`;
