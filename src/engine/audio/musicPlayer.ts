@@ -182,3 +182,4 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
     },
   };
 }
+export { createStemPlayer } from './stemPlayer';
