@@ -43,7 +43,7 @@ export function fightSeconds(
   zoneId: string,
   weaponClass: WeaponClass,
   seed: number,
-  skill?: SkillId,
+  skill?: SkillId | boolean,
 ): number {
   const sim = createSim({ seed, scene: 'reference' }) as SimInternal;
   // so the abilities of the boss and its helpers run, as in play
@@ -61,7 +61,7 @@ export function fightSeconds(
       kind,
       ...(kind === 'weapon' ? { weaponClass } : {}),
     });
-  if (skill) {
+  if (typeof skill === 'string') {
     for (const item of Object.values(bag.equipped)) if (item) item.grantedSkills = [];
     must(bag.equipped.head).grantedSkills = [skill];
   }
@@ -94,7 +94,10 @@ export function fightSeconds(
         moveX: walk ? (b.x - p.x) / d : 0,
         moveZ: walk ? (b.z - p.z) / d : 0,
         attack: true,
-        skill1: skill !== undefined && n % 20 === 0,
+        skill1: !!skill && n % 20 === 0,
+        skill2: skill === true && n % 20 === 5,
+        skill3: skill === true && n % 20 === 10,
+        skill4: skill === true && n % 20 === 15,
       }),
     );
   }

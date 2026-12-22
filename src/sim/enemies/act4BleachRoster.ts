@@ -84,7 +84,6 @@ export {
   type Act4EnemyArchetypeDef,
   type Act4EnemyMechanicProfile,
 } from './act4BleachRoster/enemies.data';
-export { normalizeAngleRad } from './act4BleachRoster/geometry';
 export {
   ACT4_AFFIX_IDS,
   ACT4_CAPSTONE_BOSS_ID,
@@ -141,3 +140,4 @@ export {
   createAct4VolatileDeathBurst,
   stepAct4VolatileDeathBurst,
 } from './act4BleachRoster/volatileBurst';
+export { normalizeAngleRad } from './geometry';

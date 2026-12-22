@@ -1,14 +1,15 @@
 /** State of the Act V encounter simulation and its start values. */
 
 import { createRng, deriveSeed } from '../../rng';
+import { normalizeAngleRad, TAU } from '../geometry';
 import { rollAct5EliteAffix } from './affixes';
 import { ACT5_FINALE_BOSS_SPEC, type Act5FinaleBossPhase } from './bosses.data';
 import { computeAct5EnemyStats } from './enemies';
 import { ACT5_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad, round4, TAU } from './geometry';
 import { ACT5_ENEMY_KINDS, type Act5AffixId, type Act5EnemyKind, type Act5FinaleBossId } from './ids';
 import type { Act5ResonanceShockwaveRing } from './resonanceShockwave';
 import type { Act5RolledRewardMetadata } from './rewards';
+import { round4 } from './rounding';
 import type { Act5SingularityTerminalState } from './singularity';
 import type { Act5SweepingLaserState } from './sweepingLaser';
 import type { Act5TemporalDistortionField } from './voidFractureHound';

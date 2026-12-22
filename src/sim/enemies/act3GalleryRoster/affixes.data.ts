@@ -1,7 +1,7 @@
 /** Act III rare affixes: stat bounds, definitions and name aliases. */
 
+import { DEG } from '../geometry';
 import type { AilmentKind } from '../roster';
-import { DEG } from './geometry';
 import type { Act3AffixId } from './ids';
 
 export type Act3AffixCategory = 'optic' | 'refractive' | 'hybrid';

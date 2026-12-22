@@ -28,15 +28,15 @@ The gate in the hub SHALL lead to Tenement Row, the Foundry Vaults and the Stack
 - **THEN** the scene is stacks at depth 3
 
 ### Requirement: Death and respawn
-At zero health the flow SHALL become dead; respawn SHALL return the player to the hub with full health and energy, keep items, remove a fifth of the Scrip (rounded down), reset the kill streak and restock the merchant.
+At zero health the flow SHALL become dead; respawn SHALL return the player to the hub with full health and energy, keep items, remove a tenth of the Scrip (rounded down) from Unit Level 20 on, reset the kill streak and restock the merchant.
 
 #### Scenario: Die and respawn
 - **WHEN** the player's health reaches zero and respawn is commanded
 - **THEN** the scene is hub, health is full and the death count rose by one
 
 #### Scenario: Respawn costs Scrip
-- **WHEN** the player respawns holding 103 Scrip
-- **THEN** 20 Scrip are gone and 83 are left
+- **WHEN** the player respawns holding 103 Scrip at Unit Level 20
+- **THEN** 10 Scrip are gone and 93 are left
 
 ### Requirement: Saves
 Owned things and run counters SHALL survive a reload through a validated save.

@@ -1,8 +1,8 @@
 /** Rain under the skylight and steam vents, one instanced draw call each. */
 
 import * as THREE from 'three/webgpu';
+import { viewRng } from '../../rng';
 import type { BuildKit } from '../buildKit';
-import { createSeededRng } from '../numbers';
 import { HUB_SPAWN_SIGHTLINE_CLEARANCE_M, SKYLIGHT_RAIN_COUNT, STEAM_VENT_COUNT } from '../outpost1.data';
 
 const { attribute, float, fract, positionLocal, sin, vec3, vec4 } = THREE.TSL;
@@ -11,7 +11,7 @@ export function buildWeather(
   { trackGeo, trackMat, uTime, mat4, quat, pos, scl, up }: BuildKit,
   rotundaWorld: { x: number; z: number },
 ) {
-  const rng = createSeededRng(0x04015a4c);
+  const rng = viewRng(0x04015a4c);
 
   const rainGeo = trackGeo(new THREE.PlaneGeometry(0.018, 0.56));
   const rainSeedAttr = new THREE.InstancedBufferAttribute(new Float32Array(SKYLIGHT_RAIN_COUNT), 1);

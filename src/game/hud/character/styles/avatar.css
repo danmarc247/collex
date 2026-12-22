@@ -1,0 +1,116 @@
+/* avatar */
+.hud .cs-avatar {
+  max-height: 24em;
+}
+.hud .cs-av-grid line {
+  stroke: rgba(255, 255, 255, 0.04);
+  stroke-width: 0.5;
+}
+.hud .cs-av-ground {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.75;
+}
+.hud .cs-av-plumb {
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 3;
+}
+.hud .cs-av-pose {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  fill: var(--cs-dim);
+}
+.hud .cs-bone {
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1.25;
+  stroke-linecap: square;
+}
+.hud .cs-bone.minor {
+  stroke-width: 0.75;
+}
+.hud .cs-bone.weapon {
+  stroke-dasharray: 3 2;
+}
+.hud .cs-bone.eq {
+  stroke: var(--ink);
+  stroke-width: 2.75;
+}
+.hud .cs-bone.weapon.eq {
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.hud .cs-bone.marked {
+  stroke: var(--cs-cyan);
+}
+.hud .cs-av-joints rect {
+  fill: #000;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 0.75;
+}
+.hud .cs-av-joints rect.eq {
+  stroke: #000;
+}
+.hud .cs-av-head {
+  fill: #000;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+}
+.hud .cs-av-head.eq {
+  stroke: var(--ink);
+  stroke-width: 2.25;
+}
+.hud .cs-av-head.marked {
+  stroke: var(--cs-cyan);
+}
+.hud .cs-av-readouts text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--cs-cyan);
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-av-turntable {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 2;
+}
+.hud .cs-av-leader polyline {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 0.5;
+}
+.hud .cs-av-leader circle {
+  fill: rgba(255, 255, 255, 0.4);
+}
+.hud .cs-av-leader.eq polyline {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+.hud .cs-av-leader.eq circle {
+  fill: var(--ink);
+}
+.hud .cs-av-leader.marked polyline {
+  stroke: var(--cs-cyan);
+  stroke-width: 0.75;
+}
+.hud .cs-av-leader.marked circle {
+  fill: var(--cs-cyan);
+}
+.hud .cs-av-lab-slot {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  fill: var(--cs-dim);
+}
+.hud .cs-av-leader.eq .cs-av-lab-slot {
+  fill: var(--ink);
+}
+.hud .cs-av-leader.marked .cs-av-lab-slot {
+  fill: var(--cs-cyan);
+}
+.hud .cs-av-lab-tier {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  fill: var(--cs-dim);
+}

@@ -1,7 +1,7 @@
 /** Act III zone bosses and capstone boss: thresholds, stat bounds and attack tables. */
 
+import { DEG, TAU } from '../geometry';
 import type { AilmentKind } from '../roster';
-import { DEG, TAU } from './geometry';
 import {
   ACT3_CAPSTONE_BOSS_ID,
   type Act3CapstoneBossId,

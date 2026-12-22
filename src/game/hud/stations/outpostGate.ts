@@ -68,7 +68,7 @@ export function buildOutpostGate(c: StationCtx, gate: OutpostGateState): HTMLEle
     const last = h('div', { class: 'gate', 'data-testid': 'gate-last' });
     last.append(
       ui.button(
-        `ENTER // THE WET ROOM (LV ${FINALE.gateLevel})`,
+        `ENTER // SUB-LEVEL 00, THE WET ROOM (LV ${FINALE.gateLevel})`,
         () => intents.command({ type: 'deploy_finale', ...story }),
         { key: 'gate:finale', testid: 'gate-finale', cls: 'btn-big', disabled: missing.length > 0 },
       ),

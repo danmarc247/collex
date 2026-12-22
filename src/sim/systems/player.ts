@@ -206,6 +206,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         hits: [],
         knockback: pr.kind === 'pellet' ? W.knockback / 3 : W.knockback,
         stagger: W.stagger,
+        armorShare: pr.count > 1 ? pr.share : 1,
         sx,
         sz,
         tx: sx,
@@ -253,6 +254,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
       dirZ: dz / len,
       knockback: W.knockback,
       stagger: W.stagger,
+      armorShare: shearing ? SHEARING.share : 1,
       leech: true,
       ailments: weaponAilments(W),
     });
@@ -307,41 +309,6 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
     splatArc(sim, pos.x, pos.z, range * PAINT_RULES.streakAt, angle - width / 2, width, paint);
   }
   if (P.staticDebt >= STATIC_DEBT.max) dischargeStatic(sim, P, pos, weaponDamage(sim));
-}
-
-/** Delayed Chromatic Shearing hits. */
-export function pendingHitStep(sim: SimInternal): void {
-  if (sim.pendingHits.length === 0) return;
-  const tick = must(sim.world.get(Clock)).tick;
-  const keep = [];
-  for (const h of sim.pendingHits) {
-    if (h.at > tick) {
-      keep.push(h);
-      continue;
-    }
-    if (h.provingTargetId) {
-      const target = sim.provingBay?.targets.find((t) => t.id === h.provingTargetId);
-      if (target) {
-        hitProvingTarget(sim, target, h.amount, {
-          forceCrit: h.crit,
-          stagger: 4,
-          leech: true,
-          delayed: true,
-        });
-      }
-      continue;
-    }
-    damageEnemy(sim, h.target, h.amount, {
-      forceCrit: h.crit,
-      dirX: Math.sin(h.angle),
-      dirZ: Math.cos(h.angle),
-      knockback: 0,
-      stagger: 4,
-      leech: true,
-      delayed: true,
-    });
-  }
-  sim.pendingHits = keep;
 }
 
 /** Player control: timers, dodge, attacks, movement, facing, footfalls, stillness. */

@@ -29,6 +29,12 @@ export const FINALE_ARENA = {
   zoneLevel: 30,
   operativePack: 9001,
   bossPack: 9999,
+  /**
+   * Health factors on top of the enemy's own health at its level. Goal: the twelve together last 30 to 60 s, the
+   * Pale Sovereign 120 to 180 s with 30 s or more for each of its phases (tests/unit/sim/finaleLength.test.ts).
+   */
+  operativeHpMult: 110,
+  bossHpMult: 88.3,
   /** Metres between the chair and the place where the Pale Sovereign rises. */
   bossDistance: 4,
   /** Longer than any visit: the fallen keep lying in the water. */

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AMBIENT_CREW_IDS,
@@ -17,6 +15,7 @@ import {
   stepHubRoutines,
 } from '../../../src/sim/npc/hubRoutines';
 import { usageCount } from '../../../src/sim/usage';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 const BANNED_FILM_AND_SET_TERMS =
   /\b(movie|film|director|directorate|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema|camera|stage|scene|set|prop|props|cue)\b/i;
@@ -55,7 +54,7 @@ describe('Outpost-04 Living NPC Routines & Proximity Barks (src/sim/npc/hubRouti
       expect(npc.paused).toBe(false);
     }
 
-    const source = readFileSync(resolve(process.cwd(), 'src/sim/npc/hubRoutines.ts'), 'utf8');
+    const source = readModuleSource('src/sim/npc/hubRoutines.ts');
     expect(source).not.toMatch(/from\s+['"]three/);
     expect(source).not.toMatch(/\b(Math\.random|Date\.now|window|document)\b/);
   });

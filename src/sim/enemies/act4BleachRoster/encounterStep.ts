@@ -1,5 +1,6 @@
 /** One 1/60 s step of the Act IV encounter simulation. */
 
+import { normalizeAngleRad, TAU } from '../geometry';
 import { applyAct4BleachMitigation } from './affixes';
 import { ACT4_AFFIX_DEFS } from './affixes.data';
 import { evaluateAct4BossPhaseTransition, evaluateAct4ZoneBossTransition } from './bosses';
@@ -13,7 +14,6 @@ import type {
 } from './encounterState';
 import { computeAct4EnemyStats } from './enemies';
 import { ACT4_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad, TAU } from './geometry';
 import { evaluateAct4MonochromeAuditStep } from './monochromeAuditor';
 import { createAct4OverexposureSweepState, stepAct4OverexposureSweepState } from './overexposureSweep';
 import { ACT4_STEP_SECONDS } from './timing';

@@ -120,6 +120,7 @@ export function projectileStep(sim: SimInternal): void {
             dirZ: vel.z / len,
             knockback: ex?.knockback ?? 0,
             stagger: ex?.stagger ?? 0,
+            armorShare: ex?.armorShare,
             leech: true,
           });
           if (ex) {

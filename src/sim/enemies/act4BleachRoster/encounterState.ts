@@ -1,6 +1,7 @@
 /** State of the Act IV encounter simulation and its start values. */
 
 import { createRng, deriveSeed } from '../../rng';
+import { normalizeAngleRad, TAU } from '../geometry';
 import { rollAct4EliteAffix } from './affixes';
 import {
   ACT4_CAPSTONE_BOSS_SPEC,
@@ -12,7 +13,6 @@ import {
 import type { Act4DraftingProjectile } from './draftingDrone';
 import { computeAct4EnemyStats } from './enemies';
 import { ACT4_ENEMY_ROSTER } from './enemies.data';
-import { normalizeAngleRad, TAU } from './geometry';
 import {
   ACT4_ENEMY_KINDS,
   type Act4AffixId,

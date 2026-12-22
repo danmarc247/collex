@@ -60,3 +60,12 @@ const BY_ID = new Map(
 export function speciesById(id: string) {
   return BY_ID.get(id);
 }
+
+/** Floor guards fight alongside escorts. Allow for the longer breaks between hits in these rooms. */
+export function floorGuardHp(zone: string, foundry: boolean, late: boolean): number {
+  if (foundry) return 2.8;
+  if (zone === 'bloom_gallery') return 3;
+  if (zone === 'white_void') return 4.5;
+  if (zone === 'schematic_vellum') return 3;
+  return late ? 6 : 4;
+}

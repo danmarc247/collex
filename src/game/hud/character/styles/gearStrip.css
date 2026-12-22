@@ -1,0 +1,34 @@
+/* GEAR tab telemetry strip */
+.hud .inv-viz {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.hud .inv-viz-box {
+  border: 1px solid var(--cs-line);
+  background: #000;
+  min-width: 0;
+}
+
+/* shared SVG text */
+.hud .cs svg,
+.hud .inv-viz svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.hud .cs-h {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+}
+.hud .cs-code {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.12em;
+  color: var(--cs-dim);
+}

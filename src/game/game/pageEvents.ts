@@ -1,0 +1,32 @@
+/** What happens when the player switches tabs or leaves the page: save, pause, silence. */
+import type { AudioEngine } from '../../engine/audio/api';
+import { type CollapseController, shouldPauseGameAudio } from '../collapse';
+import type { Flow } from '../flow';
+import { saveOnLeave } from '../storage/leaveSave';
+
+/** Returns the function that stops listening. */
+export function watchPage(deps: {
+  flow: Flow;
+  audio: AudioEngine | null;
+  collapse: Pick<CollapseController, 'phase'>;
+  testMode: boolean;
+  persist(): unknown;
+}): () => void {
+  const { flow, audio, collapse, persist } = deps;
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') {
+      persist();
+      if (flow.state === 'playing' && !deps.testMode) flow.send({ type: 'PAUSE' });
+    }
+    // The context sleeps while the tab is hidden or during the Act IV collapse sequence.
+    if (collapse.phase === 'idle') {
+      audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  const offLeave = saveOnLeave(persist);
+  return () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    offLeave();
+  };
+}

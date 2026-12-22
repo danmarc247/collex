@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   advanceHubShiftIntro,
@@ -25,6 +23,7 @@ import {
   syncDebriefsFromProgress,
   unlockOperatorDebrief,
 } from '../../../src/sim/npc/hubProgression';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 const BANNED_FILM_TERMS =
   /\b(movie|film|director|greenroom|gaffer|take|cut|audience|actor|cast|rehearsal|script|soundstage|clapper|backstage|cinema)\b/i;
@@ -397,7 +396,7 @@ describe('Outpost-04 Hub Progression, Debrief Beacons & Telemetry Wall (src/sim/
 
   describe('Pure-sim & hard sci-fi invariants', () => {
     it('contains zero Three.js, DOM, Math.random, Date.now, or banned film-set terms in hubProgression.ts', () => {
-      const source = readFileSync(resolve(process.cwd(), 'src/sim/npc/hubProgression.ts'), 'utf8');
+      const source = readModuleSource('src/sim/npc/hubProgression.ts');
       expect(BANNED_FILM_TERMS.test(source)).toBe(false);
       expect(source).not.toMatch(/from\s+['"]three/);
       expect(source).not.toMatch(/\b(window|document|HTMLElement)\b/);

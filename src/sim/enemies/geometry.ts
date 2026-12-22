@@ -1,15 +1,16 @@
-/** Angle and distance helpers of the Act III mechanics. */
+/** Angle and distance helpers the enemies and bosses of Acts III to V share. */
 
 export const DEG = Math.PI / 180;
 export const TAU = Math.PI * 2;
 
-/** Wraps an angle in radians into [-PI, PI]. */
+/** Wraps an angle in radians into [-PI, PI). */
 export function normalizeAngleRad(angleRad: number): number {
   let a = (angleRad + Math.PI) % TAU;
   if (a < 0) a += TAU;
   return a - Math.PI;
 }
 
+/** Distance from the point P to the line from A to B, ends included. */
 export function pointToSegmentDistance(
   px: number,
   py: number,

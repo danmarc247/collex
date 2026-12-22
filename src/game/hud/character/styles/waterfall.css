@@ -1,0 +1,68 @@
+/* waterfall */
+.hud .cs-waterfall {
+  margin: 0;
+}
+.hud .cs-wf-axis line {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 0.5;
+}
+.hud .cs-wf-axis text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--cs-dim);
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-wf-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  fill: var(--cs-dim);
+}
+.hud .cs-wf-val {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-wf-bar {
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 0.5;
+}
+.hud .cs-wf-base .cs-wf-bar {
+  fill: var(--ink);
+}
+.hud .cs-wf-crit .cs-wf-bar {
+  fill: none;
+  stroke: var(--cs-crimson);
+  stroke-width: 0.9;
+}
+.hud .cs-wf-total .cs-wf-bar {
+  fill: rgba(255, 255, 255, 0.9);
+  stroke: none;
+}
+.hud .cs-wf-total .cs-wf-label,
+.hud .cs-wf-total .cs-wf-val {
+  fill: var(--ink);
+}
+.hud .cs-wf-link {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.5;
+  stroke-dasharray: 1 1.5;
+}
+.hud .cs-wf-preview line {
+  stroke: var(--cs-cyan);
+  stroke-width: 1;
+}
+.hud .cs-wf-preview text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--cs-cyan);
+}
+.hud .cs-caption {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.06em;
+  color: var(--cs-dim);
+  margin-top: 2px;
+}

@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createFlow } from '../../../src/game/flow';
+import { createLoop } from '../../../src/game/game/loop';
+import { GAME } from '../../../src/game/game/tuning.data';
+import { STEP } from '../../../src/sim/sim';
+
+type Deps = Parameters<typeof createLoop>[0];
+
+describe('the real-time loop', () => {
+  let now = 0;
+  let next: ((t: number) => void) | null = null;
+  beforeEach(() => {
+    now = 1000;
+    vi.stubGlobal('performance', { now: () => now });
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => {
+      next = f;
+      return 1;
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const setup = (over: Partial<Record<keyof Deps, unknown>> = {}) => {
+    const run = vi.fn();
+    const present = vi.fn();
+    const played = vi.fn();
+    const onFatal = vi.fn();
+    const loop = createLoop({
+      sim: { level: { theme: 'hub', depth: 0, zoneId: '' } },
+      flow: createFlow(true),
+      input: { pressed: () => false, pointer: {}, endFrame() {} },
+      hud: { capturesInput: () => false },
+      audio: null,
+      queue: [],
+      viewport: { adapt: () => false, pause() {} },
+      statsOverlay: {},
+      autoplay: { enabled: false },
+      terminal: { captured: false },
+      playerInput: { read() {}, takeLatched() {}, actions: {} },
+      feedback: { holds: () => false },
+      levels: { built: true, rebuilding: false },
+      steps: { run },
+      saving: { played },
+      present,
+      disposed: () => false,
+      onFatal,
+      ...over,
+    } as unknown as Deps);
+    loop.start();
+    const frame = (ms: number) => {
+      now += ms;
+      next?.(now);
+    };
+    return { run, present, played, onFatal, frame };
+  };
+
+  test('runs whole steps of 1/60 s and hands the rest to the picture', () => {
+    const { run, present, frame } = setup();
+    frame(10);
+    expect(run).toHaveBeenCalledTimes(0);
+    expect(present.mock.lastCall?.[0]).toBeCloseTo(0.01 / STEP);
+    frame(10);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(present.mock.lastCall?.[0]).toBeCloseTo((0.02 - STEP) / STEP);
+  });
+
+  test('a long pause runs at most three steps, drops the rest, and still counts as time for saving', () => {
+    const { run, present, played, frame } = setup();
+    frame(5000);
+    expect(run).toHaveBeenCalledTimes(GAME.maxStepsPerFrame);
+    expect(present).toHaveBeenLastCalledWith(expect.closeTo(0), 0.1);
+    expect(played).toHaveBeenLastCalledWith(5);
+  });
+
+  test('a heavy hit holds the simulation while the picture goes on', () => {
+    const { run, present, frame } = setup({ feedback: { holds: () => true } });
+    frame(50);
+    expect(run).not.toHaveBeenCalled();
+    expect(present).toHaveBeenCalledTimes(1);
+  });
+
+  test('no step runs while a level is built', () => {
+    const { run, present, frame } = setup({ levels: { built: true, rebuilding: true } });
+    frame(50);
+    expect(run).not.toHaveBeenCalled();
+    expect(present).toHaveBeenLastCalledWith(1, 0.05);
+  });
+
+  test('a frame that fails ends the game with the reason and asks for no further frame', () => {
+    const broken = new Error('broken');
+    const { onFatal, frame } = setup({
+      present: () => {
+        throw broken;
+      },
+    });
+    const asked = next;
+    frame(16);
+    expect(onFatal).toHaveBeenCalledWith(broken);
+    expect(next).toBe(asked);
+  });
+});

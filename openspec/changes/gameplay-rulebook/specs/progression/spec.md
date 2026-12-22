@@ -22,11 +22,11 @@ flowchart TD
   FO -->|travel to hub| H
   S1 -->|travel to hub| H
   SN -->|travel to hub| H
-  TE -->|death| D[Dead screen]
+  TE -->|death: from Unit Level 20 on, 10 percent Scrip lost| D[Dead screen]
   FO -->|death| D
   S1 -->|death| D
   SN -->|death| D
-  D -->|respawn: 20 percent Scrip lost| H
+  D -->|respawn| H
 ```
 
 | From | Command | Needs | To |
@@ -211,7 +211,7 @@ Items sold or rolled by the economy SHALL use the restock level: round(1 plus 0.
 - **THEN** the item level is 9
 
 ### Requirement: Run counters and telemetry
-The run SHALL count kills (every enemy death), deaths (at respawn), sectors cleared (at an exit use), best depth (deepest Stacks floor entered) and times the player fell for a staged trap. The Script Supervisor's log SHALL show them. Counters SHALL survive death and be saved.
+The run SHALL count kills (every enemy death), deaths (when the player dies), sectors cleared (at an exit use), best depth (deepest Stacks floor entered) and times the player fell for a staged trap. The Script Supervisor's log SHALL show them. Counters SHALL survive death and be saved.
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read
@@ -220,7 +220,7 @@ The run SHALL count kills (every enemy death), deaths (at respawn), sectors clea
 | Event | Counter |
 |---|---|
 | Enemy dies | kills plus 1 |
-| Respawn command in the dead flow | deaths plus 1 |
+| Player dies | deaths plus 1 |
 | Sector exit used | sectors cleared plus 1 |
 | Stacks floor entered | best depth = max(best depth, floor) |
 | A staged trap is fallen for | fell for plus 1 (trigger rules are open) |
@@ -229,9 +229,9 @@ The run SHALL count kills (every enemy death), deaths (at respawn), sectors clea
 - **WHEN** 10 enemies die
 - **THEN** the kill counter is 10
 
-#### Scenario: Deaths count at respawn
-- **WHEN** the player dies and has not yet respawned
-- **THEN** the death counter is unchanged and rises by 1 on respawn
+#### Scenario: Deaths count when the player dies
+- **WHEN** the player dies and respawns
+- **THEN** the death counter rises by 1 at the death and is unchanged by the respawn
 
 #### Scenario: Exit counts, hub travel does not
 - **WHEN** a sector is left through its open exit and another through a hub travel command
@@ -242,11 +242,15 @@ The run SHALL count kills (every enemy death), deaths (at respawn), sectors clea
 - **THEN** it shows the death count 2
 
 ### Requirement: Death
-When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards.
+When the player's health reaches zero the flow SHALL become dead, a playerDeath event SHALL be emitted, the player state SHALL be dead, the streak SHALL reset, a running stim SHALL stop and enemies SHALL return to idle. Only a respawn command SHALL be processed afterwards. What the death costs (Scrip, the floor checkpoint of the Zone) SHALL be booked once, at that moment, and saved; the respawn only moves the player, and loading a save never books a death again.
 
 #### Scenario: Death event
 - **WHEN** a hit takes the player's health from 8 to 0
 - **THEN** a playerDeath event is emitted and the flow is dead
+
+#### Scenario: Game closed on the death screen
+- **WHEN** the player dies, closes the game on the death screen and loads it again
+- **THEN** Scrip, XP, death count and floor checkpoints are the same as after a respawn, however often the save is loaded
 
 #### Scenario: World calms
 - **WHEN** the player is dead
@@ -261,28 +265,30 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 - **THEN** the dead screen shows the kills, depth reached, best depth and streak
 
 ### Requirement: Respawn
-A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. It SHALL cost one fifth of the Scrip, rounded down, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
-| Scrip before | Lost | Scrip after |
-|---|---|---|
-| 0 | 0 | 0 |
-| 4 | 0 | 4 |
-| 7 | 1 | 6 |
-| 40 | 8 | 32 |
-| 100 | 20 | 80 |
-| 1234 | 246 | 988 |
+| Unit Level | Scrip before | Lost | Scrip after |
+|---|---|---|---|
+| 1 | 100 | 0 | 100 |
+| 19 | 100 | 0 | 100 |
+| 20 | 0 | 0 | 0 |
+| 20 | 9 | 0 | 9 |
+| 20 | 40 | 4 | 36 |
+| 20 | 100 | 10 | 90 |
+| 20 | 1234 | 123 | 1111 |
+| 30 | 100 | 10 | 90 |
 
 #### Scenario: Die and respawn
 - **WHEN** the player's health reaches zero and respawn is commanded
 - **THEN** the scene is hub, health is full and the death count rose by one
 
 #### Scenario: Scrip penalty
-- **WHEN** the player respawns holding 100 Scrip
-- **THEN** Scrip is 80
+- **WHEN** the player dies holding 100 Scrip at Unit Level 19, 20 and 30
+- **THEN** Scrip is 100, 90 and 90, and the XP is unchanged
 
 #### Scenario: Items are kept
 - **WHEN** the player respawns with 12 bag items and 6 equipped items

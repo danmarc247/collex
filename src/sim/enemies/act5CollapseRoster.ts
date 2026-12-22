@@ -58,7 +58,6 @@ export {
   type Act5EnemyArchetypeDef,
   type Act5EnemyMechanicProfile,
 } from './act5CollapseRoster/enemies.data';
-export { normalizeAngleRad } from './act5CollapseRoster/geometry';
 export {
   ACT5_AFFIX_IDS,
   ACT5_ENEMY_KINDS,
@@ -124,3 +123,4 @@ export {
   evaluateAct5HoundPounce,
   stepAct5TemporalDistortionFields,
 } from './act5CollapseRoster/voidFractureHound';
+export { normalizeAngleRad } from './geometry';

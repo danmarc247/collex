@@ -445,7 +445,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     if (h.max < 100_000) {
       const s2Arch = meta.s2Meta?.archetypeId;
       const baseHp =
-        !meta.s2Meta?.isBoss && isAct2EnemyKind(s2Arch)
+        nextE.kind !== 'understudy' && !meta.s2Meta?.isBoss && isAct2EnemyKind(s2Arch)
           ? ACT2_ENEMY_ROSTER[s2Arch].hp *
             levelMult(meta.spawnLevel) *
             (!useAct2Multipliers && nextE.elite ? ENEMY.eliteHp : 1)

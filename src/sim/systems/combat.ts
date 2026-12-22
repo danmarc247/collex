@@ -69,6 +69,7 @@ import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
 import { inGrace, limitHit, noteHit } from './hitLimits';
+import type { HitOpts } from './hitOpts';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { settleKillRolls } from './killRolls';
 import { rollSector2Drops, spawnDrops } from './loot';
@@ -392,26 +393,7 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   }
 }
 
-export interface HitOpts {
-  /** Roll a crit with the player's stats. */
-  crit?: boolean;
-  /** Crit decided by the caller (delayed hits). */
-  forceCrit?: boolean;
-  dirX: number;
-  dirZ: number;
-  knockback: number;
-  stagger: number;
-  /** Heal the player by leechPct of the damage. */
-  leech?: boolean;
-  /** A delayed Chromatic Shearing hit: never crits and never causes a kill shockwave. */
-  delayed?: boolean;
-  /** Secondary perk/splash hit (seismic shockwave, arc chain, harmonic burst): never recurses. */
-  secondary?: boolean;
-  /** Optional elemental ailment buildup values to apply on hit. */
-  ailments?: Partial<Record<EnemyAilmentId, number>>;
-  /** Optional tileset ID override for Sector 2+ combo gate resolution. */
-  tilesetId?: string;
-}
+export type { HitOpts };
 
 export interface CombatAilmentOpts extends Pick<ApplyEnemyAilmentOptions, 'hitDamage'> {
   /** Secondary splash/proc: suppresses cross-ailment combo detonation so combos never recurse. */
@@ -582,7 +564,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   const s2Meta = sim.sector2EntityMeta?.[e as number];
   const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
   if (E.fragile) amount *= RATING.fragileMult;
-  else amount -= S.armor + (live?.affixArmorBonus ?? 0);
+  else amount -= (S.armor + (live?.affixArmorBonus ?? 0)) * (o.armorShare ?? 1);
   if (live) {
     const playerLevel = Math.max(1, run(sim.world).level);
     const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);

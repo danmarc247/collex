@@ -545,7 +545,7 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
 });
 
 describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
-  test('shotgun fires 9 pellets in 34 deg cone and deals 4.9 / 1.0 point-blank per pellet', () => {
+  test('shotgun fires 9 pellets in 34 deg cone and deals 4.9 / 3.5 point-blank per pellet', () => {
     const sim = refSim();
     equipCustomWeapon(sim, 'shotgun', must(BASE_BY_ID.get('pneumatic_shotgun')).stats);
     const log = run(sim, actions({ attack: true, aimX: 12, aimZ: 20 }), 5);
@@ -553,7 +553,7 @@ describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
     const pellets = sim.world.query(Projectile, Position);
     expect(pellets).toHaveLength(9);
 
-    // Point-blank vs stand-in (armor 0 -> 4.9) and enforcer (armor 4 -> 1.0) in a 1-hex cul-de-sac so all 9 pellets hit.
+    // Point-blank vs stand-in (armor 0 -> 4.9) and enforcer (armor 4 * 0.35 -> 3.5) in a 1-hex cul-de-sac so all 9 pellets hit.
     const testPointBlank = (kind: 'standin' | 'enforcer') => {
       const s = refSim();
       const w = s.level.w;
@@ -582,8 +582,8 @@ describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
 
     const enforcerHits = testPointBlank('enforcer');
     expect(enforcerHits).toHaveLength(9);
-    for (const h of enforcerHits) expect(h.ev.amount).toBe(1.0);
-    expect(enforcerHits.reduce((a, b) => a + b.ev.amount, 0)).toBe(9.0);
+    for (const h of enforcerHits) expect(h.ev.amount).toBe(3.5);
+    expect(enforcerHits.reduce((a, b) => a + b.ev.amount, 0)).toBeCloseTo(31.5, 5);
   });
 
   test('shotgun short range misses at 9.5 m and knockback stops at wall without overlap', () => {
