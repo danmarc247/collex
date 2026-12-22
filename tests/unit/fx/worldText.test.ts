@@ -406,3 +406,40 @@ describe('combatText settings default and persistence schema', () => {
     expect(enabled.combatText).toBe(true);
   });
 });
+
+describe('Banners do not cover each other', () => {
+  let env: MockCanvasEnv;
+  beforeEach(() => {
+    env = installMockCanvasDocument();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const heights = (layer: WorldTextLayer) =>
+    layer.group.children.filter((c) => c.visible).map((c) => c.position.y);
+
+  test('a second banner at the same place stays a banner height above the first', () => {
+    const layer = new WorldTextLayer(8);
+    expect(env.canvasesCreated).toBe(8);
+    layer.spawn('ELITE DOWN', 5, 2, 5, 'event', 0, 0.5);
+    layer.spawn('DETONATION', 5.4, 1.9, 5, 'event', 0.5, 0.5);
+    for (const t of [0.5, 0.7, 1, 1.4]) {
+      layer.update(t);
+      const [first, second] = heights(layer) as [number, number];
+      expect(second - first).toBeGreaterThanOrEqual(0.85 - 1e-9);
+    }
+  });
+
+  test('banners far apart, finished banners and hit numbers keep their own height', () => {
+    const lone = new WorldTextLayer(8);
+    lone.spawn('DETONATION', 5, 1.9, 5, 'event', 0, 0.5);
+    const own = heights(lone)[0];
+    const layer = new WorldTextLayer(8);
+    layer.spawn('21', 5, 1.9, 5, 'hit', 2, 0.5);
+    layer.spawn('ELITE DOWN', 9, 2, 5, 'event', 2, 0.5);
+    layer.spawn('DETONATION', 5, 1.9, 5, 'event', 2, 0.5);
+    expect(heights(layer)[2]).toBe(own);
+    layer.update(10);
+    layer.spawn('DETONATION', 5, 1.9, 5, 'event', 10, 0.5);
+    expect(heights(layer)).toEqual([own]);
+  });
+});
