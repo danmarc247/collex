@@ -25,6 +25,7 @@ const {
   zone,
   quality,
   collapsePreview,
+  testTitle,
   worldUiNarrative,
 } = readBootParams(location.search);
 
@@ -91,6 +92,7 @@ async function boot(): Promise<void> {
     modules,
     quality,
     collapsePreview,
+    testTitle,
     worldUiNarrative,
     onFatal: fail,
     showFps: import.meta.env.DEV && !testMode,

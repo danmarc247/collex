@@ -857,7 +857,6 @@
 }
 .cell-empty {
   cursor: default;
-  opacity: 0.6;
   border-bottom-color: #3a3d45;
 }
 .slot {

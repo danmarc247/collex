@@ -14,6 +14,7 @@ export interface BootParams {
   readonly zone: string | null;
   readonly quality: TierName | null;
   readonly collapsePreview: boolean;
+  readonly testTitle: boolean;
   readonly worldUiNarrative: boolean;
 }
 
@@ -36,6 +37,7 @@ export function readBootParams(search: string): BootParams {
     zone: params.get('zone') ?? params.get('tileset') ?? null,
     quality: TIERS.find((id) => id === params.get('quality')) ?? null,
     collapsePreview: on('collapse'),
+    testTitle: testMode && on('title'),
     worldUiNarrative: on('worldUiNarrative'),
   };
 }

@@ -57,7 +57,7 @@ export function createRosterBackup(view: RosterView) {
         key: 'roster:backup:export',
         testid: 'roster-export-json',
         cls: 'btn-small',
-        label: 'Export roster JSON backup',
+        label: 'Export backup of roster as JSON',
       },
     );
     applyStyles(exportBackupBtn, {
@@ -83,7 +83,7 @@ export function createRosterBackup(view: RosterView) {
         key: 'roster:backup:import',
         testid: 'roster-import-json',
         cls: 'btn-small',
-        label: 'Import roster JSON backup',
+        label: 'Import backup of roster from JSON',
       },
     );
     applyStyles(importBackupBtn, {

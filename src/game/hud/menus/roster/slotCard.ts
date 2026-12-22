@@ -35,7 +35,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
       key: `roster:create:${i}`,
       testid: `roster-create-${i}`,
       cls: 'btn-small',
-      label: `Create unit in slot ${i + 1}`,
+      label: `+ New unit in slot ${i + 1}`,
     },
   );
   applyStyles(createBtn, {

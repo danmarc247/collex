@@ -101,7 +101,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     ? null
     : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   /* ---------- flow, HUD, input ---------- */
-  const flow = createFlow(testMode);
+  const flow = createFlow(testMode && !opts.testTitle);
   const store = createHudStore();
   const saving = createSaving({
     sim,

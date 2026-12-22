@@ -43,6 +43,7 @@ export interface GameOptions {
   quality: TierName | null;
   /** Starts the Act IV Collapse Sequence immediately (URL ?collapse=1). */
   collapsePreview?: boolean;
+  testTitle?: boolean;
   /** Feature flag enabling experimental Entropy narrative interference on world-space terminals (?worldUiNarrative=1). */
   worldUiNarrative?: boolean;
   /** Optional pluggable adaptive music loop driver (defaults to silent no-op). */

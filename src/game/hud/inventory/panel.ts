@@ -73,7 +73,12 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     viz.el,
   );
 
-  const bag = h('div', { class: 'bag ucs-bag', role: 'group', 'aria-label': STR.inventory.bag });
+  const bag = h('div', {
+    class: 'bag ucs-bag',
+    tabindex: '0',
+    role: 'group',
+    'aria-label': STR.inventory.bag,
+  });
   const toolbar = createBagToolbar(ui, intents, bag, getState, () => {
     if (!state) return;
     sig = '';
