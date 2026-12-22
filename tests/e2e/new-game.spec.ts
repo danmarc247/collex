@@ -7,6 +7,7 @@ test('a new unit next to an old character starts with one weapon and an empty ba
   test.setTimeout(240_000);
   const old = oldSave();
   await page.goto('/?forceWebGL=1');
+  await page.getByTestId('title-start').waitFor({ timeout: 90000 });
   await idb(page, 'collex.save.v1', old);
   await page.reload();
 
@@ -15,10 +16,8 @@ test('a new unit next to an old character starts with one weapon and an empty ba
   await expect(start).toHaveAttribute('data-launch-mode', 'continue', { timeout: 90_000 });
 
   await page.getByTestId('roster-create-1').click();
-  await page.getByTestId('roster-create-confirm').click();
-  await expect(start).toHaveAttribute('data-launch-mode', 'prologue');
   const reloaded = page.waitForEvent('load');
-  await start.click();
+  await page.getByTestId('roster-create-confirm').click();
   await reloaded;
 
   // The page starts the tutorial by itself; the first autosave shows what the character owns.
@@ -103,4 +102,42 @@ test.describe('Skip to Sector I', () => {
     await page.getByTestId('title-deploy').click({ timeout: 90_000 });
     await expect(page.getByTestId('title-deploy')).toBeHidden({ timeout: 30_000 });
   });
+});
+
+test('credits, class selection and a fresh Zone 0 save survive the startup reset', async ({ page }, info) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.route('**/seed.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<p>seed</p>' }),
+  );
+  await page.goto('/seed.html');
+  await idb(page, 'collex.save.v1', oldSave());
+  await page.goto('/?forceWebGL=1&seed=7');
+  await page.getByTestId('title-credits').waitFor({ timeout: 90000 });
+  await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90000 });
+  expect(await idb(page, 'collex.save.v1')).toBeUndefined();
+  await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('title-start')).toHaveAttribute('data-launch-mode', 'prologue');
+  await page.screenshot({ path: info.outputPath('start.png') });
+  await page.getByTestId('title-credits').click();
+  await page.getByTestId('credits-back').click();
+  await page.getByTestId('roster-create-0').click();
+  await expect(page.getByTestId('title-start')).toBeHidden();
+  await page.getByTestId('roster-profile-arc_technician').click();
+  await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: info.outputPath('class.png') });
+  await page.getByTestId('roster-create-confirm').click();
+  await expect(page.getByTestId('prologue-banner')).toBeVisible({ timeout: 90000 });
+  await expect
+    .poll(
+      async () =>
+        ((await idb(page, 'collex:save:slot:0')) as { chassisProfile?: string } | undefined)?.chassisProfile,
+      { timeout: 45000 },
+    )
+    .toBe('arc_technician');
+  await page.reload();
+  await expect(page.getByTestId('title-start')).toHaveAttribute('data-launch-mode', 'continue', {
+    timeout: 90000,
+  });
+  await expect(page.getByTestId('roster-active-summary')).toContainText(/arc technician/i);
 });

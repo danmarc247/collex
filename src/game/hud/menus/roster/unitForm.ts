@@ -82,7 +82,7 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
     justifyContent: 'flex-end',
   });
   const initBtn = ui.button(
-    'INITIALIZE UNIT',
+    'START ZONE 0',
     () => {
       view.roster = saveRoster(
         createCharacterInSlot(view.roster, slotIdx, {
@@ -93,6 +93,7 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
       removeSaveCopies(slotIdx);
       view.pendingCreateSlot = null;
       render();
+      view.launch?.();
     },
     {
       key: 'roster:create:confirm',
@@ -139,7 +140,7 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     border: '1px solid #18E0D0',
   });
 
-  const creatorTitle = h('div', { text: `INITIALIZE SLOT 0${slotIdx + 1}` });
+  const creatorTitle = h('div', { text: `CHOOSE CLASS  //  SLOT 0${slotIdx + 1}` });
   applyStyles(creatorTitle, {
     color: '#18E0D0',
     fontSize: '0.75rem',

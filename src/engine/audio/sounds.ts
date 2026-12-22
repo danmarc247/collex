@@ -1242,8 +1242,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   },
   // --- UI ---------------------------------------------------------------------------------------
   ui_hover: {
-    layers: [z({ freq: 1800, release: 0.02, shape: 0 })],
-    gain: 0.12,
+    layers: [z({ freq: 1080, release: 0.018, shape: 0 })],
+    gain: 0.055,
     pitchVar: 0.02,
     reverb: 0,
     delay: 0,

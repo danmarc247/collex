@@ -1,12 +1,4 @@
-/**
- * Generative Orbital Glitch & Astrolabe Boot Loader for Outpost-04 (Projection Sanctuary).
- *
- * Ultra-cheap (<2ms/frame 2D canvas) generative telemetry sequence:
- *  - Stark #000000 matte void framing with 1px architectural hairlines (#3A3D45)
- *  - Crisp Bodoni Moda COLLEX display mark + gritty IBM Plex Mono Outpost-04 telemetry boot lines
- *  - 14 deterministic CW/CCW logarithmic orbital glitch variants with distinct visual profiles
- *  - Smooth logarithmic GSAP reveals (`expo.out`), immediately skipped under `?test=1` or `prefers-reduced-motion`.
- */
+/** Outpost-04 orbital loader and reduced-motion fallback. */
 import { BUILD_LABEL } from '../../build';
 import { animateTitleScreen } from '../../engine/gsapUi';
 import {
@@ -297,7 +289,7 @@ function renderOrbitalGlitchProfile(
   }
 }
 
-export function startIntroLoader(enabled: boolean): IntroLoader {
+export function startIntroLoader(enabled: boolean, onDismiss?: () => void): IntroLoader {
   if (typeof document !== 'undefined') {
     for (const old of document.querySelectorAll('.intro-loader')) old.remove();
     document.body?.classList?.remove('intro-active');
@@ -493,6 +485,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
   }
 
   function cleanup(): void {
+    onDismiss?.();
     if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
     raf = 0;
     if (failSafeTimer) clearTimeout(failSafeTimer);
@@ -512,6 +505,7 @@ export function startIntroLoader(enabled: boolean): IntroLoader {
     if (failSafeTimer) clearTimeout(failSafeTimer);
     failSafeTimer = null;
     window.removeEventListener?.('resize', resize);
+    onDismiss?.();
     root.classList.add('is-fading');
     // Phase 1: background fades in as loader dissolves; Phase 2: logo; Phase 3: menu.
     document.body?.classList?.remove('intro-active');

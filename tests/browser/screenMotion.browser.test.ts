@@ -138,7 +138,9 @@ describe('screen motion', () => {
     expect(cssAnimations(dialog)).toEqual(['collex-screen-out']);
   });
 
-  test('the title screen keeps its own entrance and only collapses', () => {
+  test('the title screen keeps its own entrance and only collapses', async () => {
+    store.setState({ flow: 'title' });
+    await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
     const title = host.querySelector<HTMLElement>('.dlg-title-screen') as HTMLElement;
     title.hidden = false;
     expect(cssAnimations(title)).not.toContain('collex-screen-in');

@@ -2,6 +2,7 @@
 import type { AudioEngine } from '../../../engine/audio/api';
 import type { Command } from '../../../sim/actions';
 import type { Sim } from '../../../sim/sim';
+import { setActiveChassisProfile } from '../../../sim/systems/chassisProfiles';
 import { deployPrologueZone0, travelToSectorHub } from '../../../sim/systems/flow';
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
 import { Run } from '../../../sim/traits';
@@ -12,6 +13,7 @@ import type { Flow } from '../../flow';
 import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import type { HudIntents } from '../../hud/state';
 import { placeLabel } from '../../placeLabel';
+import { getActiveSlot, loadRoster } from '../../rosterStorage';
 import type { LevelViews } from '../levelViews';
 import type { Saving } from '../saving';
 
@@ -83,6 +85,8 @@ export function createFlowIntents(deps: {
         act('start');
         return;
       }
+      const chosen = !testMode && getActiveSlot(loadRoster());
+      if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
       deps.overlay()?.stop();
       flow.send({ type: 'START' });
       void audio?.unlock();

@@ -37,6 +37,7 @@ import { createStoryFrame } from './game/storyFrame';
 import { createTestHooks } from './game/testHooks';
 import { createTitleView } from './game/titleView';
 import type { Game, GameOptions, LiveSettings } from './game/types';
+import { bindUiAudio } from './game/uiAudio';
 import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
@@ -116,6 +117,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const queue: Command[] = [];
   const command = (cmd: Command): void => void queue.push(cmd);
   const audio = modules.audio;
+  const offUiAudio = bindUiAudio(audio, testMode);
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
   applyVolumes(audio, () => undefined, settings.current);
@@ -409,6 +411,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     dispose() {
       disposed = true;
+      offUiAudio();
       tension.dispose();
       offBurst();
       offStats();

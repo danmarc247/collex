@@ -1,0 +1,42 @@
+.hud .dlg-title-screen .menu-buttons:not([hidden]) {
+  display: grid;
+}
+.hud .dlg-title-screen.choosing-class .title-footer {
+  visibility: hidden;
+}
+.hud .title-credits {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  font: 14px / 1.5 var(--font-mono);
+}
+.hud .title-credits h2 {
+  color: var(--cyan);
+  letter-spacing: 0.18em;
+}
+.hud .title-credits :is(h2, p) {
+  margin: 0;
+}
+.hud .title-credits button {
+  margin-top: 16px;
+}
+.hud .dlg-title-screen .title-boot-telemetry {
+  display: none;
+}
+.hud .title-roster-creator .btn-on {
+  color: var(--cyan);
+  background: #102629;
+}
+body.intro-reveal .hud .dlg-title-screen .title-roster,
+body.intro-reveal .hud .dlg-title-screen .title-footer {
+  animation: collex-log-fade 320ms ease-out 580ms both;
+}
+body.intro-reveal .hud .dlg-title-screen :is(.title-meta-row, .title-campaign-subtitle) {
+  animation: collex-log-fade 320ms ease-out 420ms both;
+}
+@media (max-width: 600px), (max-height: 600px) {
+  .hud .dlg-title-screen .menu-buttons .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

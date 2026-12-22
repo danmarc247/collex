@@ -1,4 +1,5 @@
 import './base.css';
+import { startLoaderSound } from '../engine/audio/startup';
 import { applyLook } from '../engine/look';
 import { createEngine } from '../engine/renderer';
 import { ensureBuiltInSectorsRegistered } from '../sim/content/registerBuiltInSectors';
@@ -9,7 +10,14 @@ import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
-import { adoptLegacySave, disableSaveCopies, loadRawSave, loadSettings, loadStory } from './storage';
+import {
+  adoptLegacySave,
+  disableSaveCopies,
+  loadRawSave,
+  loadSettings,
+  loadStory,
+  resetOldCharacters,
+} from './storage';
 
 /**
  * Entry point: reads the URL, starts the renderer, loads the pluggable modules and hands
@@ -37,7 +45,10 @@ const fail = installCrashPath(hooks, () => activeLoader?.abort());
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
-  const loader = startIntroLoader(!testMode && !collapsePreview);
+  const options = loadSettings();
+  let stopSound: (() => void) | undefined;
+  const loader = startIntroLoader(!testMode && !collapsePreview, () => stopSound?.());
+  if (document.body.classList.contains('intro-active')) stopSound = startLoaderSound(options);
   activeLoader = loader;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
@@ -50,10 +61,12 @@ async function boot(): Promise<void> {
       .catch((reason) => console.warn('asset preload unavailable', reason));
   }
   if (testMode) disableSaveCopies();
-  // An older save is adopted before anything is read.
-  const saved = (testMode ? Promise.resolve() : adoptLegacySave()).then(() =>
+  // Retire incompatible characters before considering any legacy save.
+  const prepare =
+    testMode || collapsePreview ? Promise.resolve() : resetOldCharacters().then(() => adoptLegacySave());
+  const saved = prepare.then(() =>
     Promise.all([
-      loadSettings(),
+      options,
       useSaves ? loadRawSave() : Promise.resolve(undefined),
       useSaves ? loadStory() : Promise.resolve(null),
     ]),

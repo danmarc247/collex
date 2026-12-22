@@ -1,5 +1,6 @@
 /** Title screen: heading, start buttons, roster and boot lines. */
 
+import './title.css';
 import { BUILD_LABEL } from '../../../build';
 import { type CharacterSlot, getActiveSlot, loadRoster } from '../../contracts/rosterStorage';
 import { createDialog } from '../dialog';
@@ -9,6 +10,7 @@ import type { HudIntents } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
 import { applyStyles } from './applyStyles';
+import { createCredits } from './credits';
 import { bindMenuKeyboard } from './keyboard';
 import { createTitleRosterSection } from './roster/section';
 
@@ -141,15 +143,13 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     color: '#C8CCD4',
   });
 
+  const launch = () => {
+    if (isFreshOperativeSlot(activeSlot) && intents.startPrologue) intents.startPrologue();
+    else intents.flow('start');
+  };
   const startBtn = ui.button(
     isFreshOperativeSlot(activeSlot) ? STR.title.startPrologue : STR.title.continueCampaign,
-    () => {
-      if (isFreshOperativeSlot(activeSlot) && typeof intents.startPrologue === 'function') {
-        intents.startPrologue();
-      } else {
-        intents.flow('start');
-      }
-    },
+    launch,
     {
       key: 'title:start',
       testid: 'title-start',
@@ -188,31 +188,48 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     color: '#C8CCD4',
   });
 
-  const syncPrimaryCta = (slot: CharacterSlot | null) => {
+  const syncPrimaryCta = (slot: CharacterSlot | null, creating: boolean) => {
+    menuButtons.hidden = creating;
+    dialog.el.classList.toggle('choosing-class', creating);
     activeSlot = slot;
     const fresh = isFreshOperativeSlot(slot);
     setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
     startBtn.setAttribute('data-launch-mode', fresh ? 'prologue' : 'continue');
   };
-  syncPrimaryCta(activeSlot);
 
+  const showCredits = () => {
+    const back = () => {
+      dialog.body.replaceChildren(menuButtons, rosterSection, footer);
+      creditsBtn.focus();
+    };
+    const credits = createCredits(ui, back);
+    dialog.body.replaceChildren(credits.el);
+    credits.close.focus();
+  };
+  const creditsBtn = ui.button('CREDITS', showCredits, {
+    key: 'title:credits',
+    testid: 'title-credits',
+    cls: 'btn-small',
+    sound: 'open',
+  });
+  applyStyles(creditsBtn, { order: '4', padding: '8px 12px', fontSize: '0.75rem' });
   const menuButtons = h(
     'div',
     { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
-    deployBtn,
     startBtn,
+    deployBtn,
     settingsBtn,
+    creditsBtn,
   );
   applyStyles(menuButtons, {
     order: '2',
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gridTemplateColumns: '1.4fr 1fr 1fr',
     gap: '10px',
     width: '100%',
     minWidth: '0',
   });
 
-  const rosterSection = createTitleRosterSection(ui, syncPrimaryCta);
+  const rosterSection = createTitleRosterSection(ui, syncPrimaryCta, launch);
   applyStyles(rosterSection, {
     order: '1',
     maxWidth: '100%',
@@ -228,7 +245,6 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     listStyle: 'none',
     margin: '0',
     padding: '0',
-    display: 'flex',
     flexWrap: 'wrap',
     gap: '4px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
@@ -249,7 +265,10 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     telemetryList.append(li);
   }
 
-  const hintEl = h('p', { class: 'muted small', text: STR.title.hint });
+  const hintEl = h('p', {
+    class: 'muted small',
+    text: 'Select a saved unit or choose + NEW UNIT to pick a class.',
+  });
   applyStyles(hintEl, {
     margin: '0',
     fontSize: '0.75rem',
@@ -290,6 +309,20 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   });
 
   dialog.body.append(menuButtons, rosterSection, footer);
+  dialog.el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const back = dialog.el.querySelector<HTMLButtonElement>('[data-testid=credits-back]');
+      if (back) {
+        e.preventDefault();
+        back.click();
+      }
+    }
+  });
+  // Reattaching the roster after Credits must not replay the boot animation.
+  dialog.el.addEventListener('click', () => document.body.classList.remove('intro-reveal'), {
+    capture: true,
+    once: true,
+  });
   bindMenuKeyboard(dialog.el);
   return dialog;
 }

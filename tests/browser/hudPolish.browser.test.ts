@@ -309,7 +309,8 @@ describe('Title screen', () => {
   test('start, deploy and settings can be scrolled fully into view at 640x360', async () => {
     await page.viewport(640, 360);
     store.setState({ flow: 'title' });
-    for (const id of ['title-start', 'title-deploy', 'title-settings']) {
+    await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
+    for (const id of ['title-start', 'title-deploy', 'title-settings', 'title-credits']) {
       const btn = one(`[data-testid="${id}"]`);
       btn.scrollIntoView({ block: 'nearest' });
       const r = btn.getBoundingClientRect();
@@ -322,6 +323,7 @@ describe('Title screen', () => {
   test('all content fits without scrolling at 1280x720, at 12 px or more, without a live blur', async () => {
     await page.viewport(1280, 720);
     store.setState({ flow: 'title' });
+    await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
     const dlg = one('.dlg-title-screen');
     const footer = one('.title-footer').getBoundingClientRect();
     expect(footer.bottom).toBeLessThanOrEqual(dlg.getBoundingClientRect().bottom);

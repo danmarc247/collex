@@ -40,7 +40,9 @@ import { createHints } from './hints';
 import { createHubBountyPanel, type HubBountyPanelCallbacks } from './hubBountyPanel';
 import { createHubNameplates } from './hubLabels';
 import { createInventory } from './inventory';
-import { createDead, createPause, createTitle } from './menus';
+import { createDead } from './menus/dead';
+import { createDeferredTitle } from './menus/deferredTitle';
+import { createPause } from './menus/pause';
 import { createMinimap } from './minimap';
 import { createOverlayController, type OverlayState } from './overlayMachine';
 import type { Part } from './part';
@@ -222,8 +224,8 @@ export function createHud(
   intents: HudIntents,
   outpostCallbacks?: OutpostPanelCallbacks,
 ): Hud {
-  const ui = createUi(intents);
   const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
+  const ui = createUi(intents, el);
   root.append(el);
 
   // Overlay state kept by the HUD via XState v5 overlay machine.
@@ -453,8 +455,7 @@ export function createHud(
   );
 
   const stationPanel = createStationPanel(ui, intents);
-  const title = createTitle(ui, intents, () => {
-    ui.sound('open');
+  const title = createDeferredTitle(ui, intents, () => {
     setSettings(true);
     rerender();
   });
@@ -974,6 +975,7 @@ export function createHud(
         document.removeEventListener('click', onDocumentClick, true);
       }
       slotRegistry.dispose();
+      title.dispose();
       settings.dispose();
       barks.dispose?.();
       minimap.dispose?.();

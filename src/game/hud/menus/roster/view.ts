@@ -6,6 +6,7 @@ import type { Ui } from '../../ui';
 
 export interface RosterView {
   readonly ui: Ui;
+  readonly launch?: () => void;
   roster: CharacterRosterState;
   /** Slot whose new unit is being set up. */
   pendingCreateSlot: number | null;

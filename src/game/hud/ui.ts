@@ -112,7 +112,18 @@ export interface Ui {
   sound: HudIntents['uiSound'];
 }
 
-export function createUi(intents: HudIntents): Ui {
+export function createUi(intents: HudIntents, root?: HTMLElement): Ui {
+  // Capture once for the whole HUD, including controls made outside this factory.
+  const hover = (button: HTMLButtonElement) => {
+    if (!button.disabled && button.getAttribute('aria-disabled') !== 'true') intents.uiSound('hover');
+  };
+  root?.addEventListener(
+    'mouseenter',
+    (event) => {
+      if (event.target instanceof HTMLButtonElement) hover(event.target);
+    },
+    true,
+  );
   return {
     sound: (n) => intents.uiSound(n),
     button(text, onClick, opts = {}) {
@@ -126,7 +137,7 @@ export function createUi(intents: HudIntents): Ui {
         'aria-disabled': opts.disabled ? 'true' : undefined,
         text,
       });
-      b.addEventListener('mouseenter', () => intents.uiSound('hover'));
+      if (!root) b.addEventListener('mouseenter', () => hover(b));
       b.addEventListener('click', () => {
         const ariaDisabled = b.getAttribute('aria-disabled');
         const isDisabled = ariaDisabled === 'true' || (ariaDisabled === null && opts.disabled === true);

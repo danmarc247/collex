@@ -116,7 +116,7 @@ export function createPresent(deps: {
     const decay = deps.decay(friction);
     updateScreen(at, friction, dt);
     updateCursor(playing, time);
-    deps.sound(events, at, tick, dt);
+    if (flow.state !== 'title') deps.sound(events, at, tick, dt);
     deps.story(events, at, dt);
     deps.showHud(events, at, decay, dt);
     deps.showTitle(flow.state === 'title' && !testMode);

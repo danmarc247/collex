@@ -41,6 +41,7 @@ test('a saved character arrives in the outpost with the arrival effect, after th
 }) => {
   test.setTimeout(240_000);
   await page.goto('/?forceWebGL=1');
+  await page.getByTestId('title-start').waitFor({ timeout: 90_000 });
   await idb(page, 'collex.save.v1', oldSave());
   await page.reload();
   const start = page.getByTestId('title-start');

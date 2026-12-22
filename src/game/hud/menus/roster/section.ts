@@ -22,7 +22,7 @@ import type { RosterView } from './view';
 function createHeaderRow(active: CharacterSlot | null): HTMLElement {
   const activeSummary = active
     ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
-    : 'NO UNIT SELECTED';
+    : 'DEFAULT · Vanguard Breacher';
 
   const headerRow = h(
     'div',
@@ -78,10 +78,12 @@ function createSchemaWarning(view: RosterView): HTMLElement {
 
 export function createTitleRosterSection(
   ui: Ui,
-  onActiveSlotChange?: (slot: CharacterSlot | null) => void,
+  onActiveSlotChange?: (slot: CharacterSlot | null, creating: boolean) => void,
+  launch?: () => void,
 ): HTMLElement {
   const view: RosterView = {
     ui,
+    launch,
     roster: loadRoster(),
     pendingCreateSlot: null,
     pendingDeleteSlot: null,
@@ -119,26 +121,26 @@ export function createTitleRosterSection(
         : null;
 
     const active = getActiveSlot(view.roster);
-    onActiveSlotChange?.(active);
+    onActiveSlotChange?.(active, view.pendingCreateSlot !== null);
 
-    const nodes: HTMLElement[] = [createHeaderRow(active)];
+    const nodes: HTMLElement[] = [];
     if (view.roster.schemaWarning) nodes.push(createSchemaWarning(view));
 
-    const grid = h('div', { class: 'title-roster-grid', role: 'list' });
-    applyStyles(grid, {
-      display: 'grid',
-      gap: '6px',
-      width: '100%',
-    });
-    for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) grid.append(createSlotCard(view, i));
-    nodes.push(grid);
-    if (view.pendingCreateSlot !== null) nodes.push(createUnitForm(view, view.pendingCreateSlot));
-    nodes.push(backup.footer());
-    const backupPanel = backup.panel();
-    if (backupPanel) nodes.push(backupPanel);
+    if (view.pendingCreateSlot !== null) {
+      nodes.push(createUnitForm(view, view.pendingCreateSlot));
+    } else {
+      const grid = h('div', { class: 'title-roster-grid', role: 'list' });
+      applyStyles(grid, { display: 'grid', gap: '6px', width: '100%' });
+      for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) grid.append(createSlotCard(view, i));
+      nodes.push(createHeaderRow(active), grid, backup.footer());
+      const backupPanel = backup.panel();
+      if (backupPanel) nodes.push(backupPanel);
+    }
 
     section.replaceChildren(...nodes);
     restoreFocus?.();
+    if (view.pendingCreateSlot !== null && !section.contains?.(document.activeElement))
+      section.querySelector<HTMLInputElement>('[data-testid=roster-callsign-input]')?.focus();
   }
 
   render();

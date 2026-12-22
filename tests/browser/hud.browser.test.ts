@@ -264,8 +264,8 @@ describe('HUD', () => {
     expect(calls.commands).toContainEqual({ type: 'socket', frameId: 20, gemId: 21 });
   });
 
-  test('Start from the title: the start button sends a start flow intent', () => {
-    expect(visible('[data-testid=title-start]')).toBe(true);
+  test('Start from the title: the start button sends a start flow intent', async () => {
+    await expect.poll(() => visible('[data-testid=title-start]')).toBe(true);
     q<HTMLButtonElement>('[data-testid=title-start]').click();
     expect(calls.flows).toEqual(['start']);
     expect(q('[data-testid=build-label]').textContent).toMatch(/^build \d+/);
@@ -304,7 +304,8 @@ describe('HUD', () => {
   test('the title menu can be scrolled to every button in a 640 x 360 window', async () => {
     await page.viewport(640, 360);
     setup({ flow: 'title' });
-    for (const id of ['title-deploy', 'title-start', 'title-settings']) {
+    await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
+    for (const id of ['title-deploy', 'title-start', 'title-settings', 'title-credits']) {
       const button = q(`[data-testid="${id}"]`);
       button.scrollIntoView({ block: 'nearest' });
       const box = button.getBoundingClientRect();
@@ -321,7 +322,7 @@ describe('HUD', () => {
     expect(calls.flows).toEqual(['pause', 'resume']);
   });
 
-  test('settings send patches and capturesInput follows menus', () => {
+  test('settings send patches and capturesInput follows menus', async () => {
     expect(hud.capturesInput()).toBe(true);
     setup({ flow: 'playing' });
     expect(hud.capturesInput()).toBe(false);
@@ -329,6 +330,7 @@ describe('HUD', () => {
     expect(hud.capturesInput()).toBe(true);
     hud.toggleInventory(false);
     setup({ flow: 'title' });
+    await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
     q<HTMLButtonElement>('[data-testid=title-settings]').click();
     const sub = q<HTMLInputElement>('[data-testid=set-subtitles]');
     sub.click();

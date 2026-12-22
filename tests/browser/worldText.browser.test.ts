@@ -200,7 +200,10 @@ describe('combatText setting', () => {
       host.querySelector<HTMLInputElement>('[data-testid=set-combatText]') as HTMLInputElement;
     return {
       box,
-      openSettings: () => host.querySelector<HTMLButtonElement>('[data-testid=title-settings]')?.click(),
+      openSettings: async () => {
+        await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
+        host.querySelector<HTMLButtonElement>('[data-testid=title-settings]')?.click();
+      },
       dispose: () => {
         hud.dispose();
         host.remove();
@@ -223,7 +226,7 @@ describe('combatText setting', () => {
     await withFx(async (fx) => {
       const app = boot(fx, await loadSettings());
       try {
-        app.openSettings();
+        await app.openSettings();
         expect(app.box().checked).toBe(true);
         expect(fx.worldText.isEnabled()).toBe(true);
 
@@ -244,7 +247,7 @@ describe('combatText setting', () => {
         expect(reloaded.combatText).toBe(false);
         const second = boot(fx, reloaded);
         try {
-          second.openSettings();
+          await second.openSettings();
           expect(second.box().checked).toBe(false);
           expect(fx.worldText.isEnabled()).toBe(false);
         } finally {

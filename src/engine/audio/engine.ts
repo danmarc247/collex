@@ -1,8 +1,4 @@
-/**
- * The audio engine core: buses, shared reverb and delay, ambience layers, light voices and
- * one-shots on one BaseAudioContext. Imports neither tone nor zzfx: `boot.ts` wires those in, and
- * tests can build the same graph on an OfflineAudioContext.
- */
+/** One graph for live and offline audio. boot.ts supplies Tone and ZzFX. */
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 import { calmFlickerLevel, flickerLevel, flickerStruck } from '../flicker';
@@ -30,11 +26,11 @@ import {
   TENSION_SOUNDS,
   tensionCueForTransition,
   throwFor,
-  UI_SOUNDS,
 } from './sounds';
 import { attenuation, clamp01, mulberry32, panFor, range } from './spatial';
 import type { BuildSamples } from './synth';
 import { fillNoise, impulseResponse, renderSound } from './synth';
+import { createUiCues } from './uiCues';
 
 /** The master limiter, supplied by the caller (Tone.js in the game, a native node in tests). */
 export interface LimiterPort {
@@ -437,10 +433,12 @@ export class AudioEngineCore implements AudioEngine {
     }
   }
 
+  private readonly uiCue = createUiCues();
   ui(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
-      this.play(UI_SOUNDS[name], null);
+      const cue = this.uiCue(name, this.context.currentTime, this.frameCount);
+      if (cue) this.play(cue, null);
     } catch {
       this.errors++;
     }

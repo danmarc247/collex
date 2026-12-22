@@ -39,6 +39,7 @@ export interface AudioMix {
 export interface AudioEngine {
   /** Resumes the shared AudioContext. Call from the first click or key press. */
   unlock(): Promise<void>;
+  readonly context?: BaseAudioContext;
   readonly unlocked: boolean;
   setVolumes(v: AudioVolumes): void;
   /**

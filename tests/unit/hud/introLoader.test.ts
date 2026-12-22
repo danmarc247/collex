@@ -489,27 +489,27 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     title.setOpen(true);
     const deployBtn = (title.el as unknown as StubElement).querySelector('[data-testid=title-deploy]');
     const startBtn = (title.el as unknown as StubElement).querySelector('[data-testid=title-start]');
-    const settingsBtn = (title.el as unknown as StubElement).querySelector('[data-testid=title-settings]');
+    const creditsBtn = (title.el as unknown as StubElement).querySelector('[data-testid=title-credits]');
 
-    expect(doc.activeElement).toBe(deployBtn);
+    expect(doc.activeElement).toBe(startBtn);
 
     const dispatchKey = (key: string) =>
       (title.el as unknown as StubElement).dispatchEvent({ type: 'keydown', key });
 
     dispatchKey('ArrowDown');
-    expect(doc.activeElement).toBe(startBtn);
+    expect(doc.activeElement).toBe(deployBtn);
 
     dispatchKey('End');
-    expect(doc.activeElement).toBe(settingsBtn);
+    expect(doc.activeElement).toBe(creditsBtn);
 
     dispatchKey('ArrowDown');
-    expect(doc.activeElement).toBe(deployBtn);
+    expect(doc.activeElement).toBe(startBtn);
 
     dispatchKey('ArrowUp');
-    expect(doc.activeElement).toBe(settingsBtn);
+    expect(doc.activeElement).toBe(creditsBtn);
 
     dispatchKey('Home');
-    expect(doc.activeElement).toBe(deployBtn);
+    expect(doc.activeElement).toBe(startBtn);
   });
 
   test('introLoader.ts source contains zero banned film-set or neon arcade terminology', () => {

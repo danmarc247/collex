@@ -507,7 +507,7 @@ describe('title screen 6-slot roster UI in menus.ts', () => {
     expect(deployBtn).not.toBeNull();
     expect(startBtn).not.toBeNull();
     expect(settingsBtn).not.toBeNull();
-    expect(doc.activeElement).toBe(deployBtn);
+    expect(doc.activeElement).toBe(startBtn);
 
     // Campaign branding preserved, zero Endless entries, zero banned terms
     expect(titleEl.textContent).toContain('CAMPAIGN // THE LEGEND TO COME');

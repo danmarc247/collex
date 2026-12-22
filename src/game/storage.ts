@@ -1,4 +1,4 @@
-import { del, get, keys, set, setMany } from 'idb-keyval';
+import { del, delMany, get, keys, set, setMany, type UseStore } from 'idb-keyval';
 import { z } from 'zod';
 import { markUsed } from '../engine/libraryRegistry';
 import { parseSave } from '../sim/save';
@@ -14,6 +14,7 @@ import {
   MAX_CHARACTER_SLOTS,
   markSlotFreshlyCreated,
   markSlotHasSave,
+  ROSTER_STORAGE_KEY,
   type RosterStorageLike,
   rosterExists,
   saveRoster,
@@ -430,3 +431,25 @@ export function listStorageKeys(): Promise<IDBValidKey[]> {
 }
 
 registerStorageKeyLister(listStorageKeys);
+
+export const RESET_MARKER = 'collex.characterReset.2026-12-22';
+
+/** Retire the pre-class-start roster once, before the old single save can be adopted. */
+export async function resetOldCharacters(storage?: RosterStorageLike, db?: UseStore): Promise<void> {
+  try {
+    const local = storage ?? window.localStorage;
+    if (local.getItem(RESET_MARKER) === '1' || !local.removeItem) return;
+    // Reserve room for the marker before deleting anything. A failed transaction can retry.
+    local.setItem(RESET_MARKER, 'pending');
+    const keys = [saveKeyForSlot(null), storyKeyForSlot(null)];
+    for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) {
+      const save = saveKeyForSlot(i);
+      keys.push(save, storyKeyForSlot(i), ...copyRemovals(save).map(([key]) => key));
+    }
+    await delMany(keys, db);
+    local.removeItem(ROSTER_STORAGE_KEY);
+    local.setItem(RESET_MARKER, '1');
+  } catch {
+    // Blocked browser storage must not prevent a session without saves.
+  }
+}
