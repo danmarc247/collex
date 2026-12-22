@@ -21,17 +21,17 @@
 | Erase one cell | `tests/browser/paintBrush.browser.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — The crimson centre dropped from 0.9 alpha to below 0.05, with a soft edge and unchanged neighbour |
 | One upload per frame | `tests/browser/levelView.browser.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — 128 expiry events called erase 128 times but advanced the texture version only once |
 | Off is silent | `tests/browser/levelView.browser.test.ts`, `tests/unit/sim/paintDecay.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — Sixty permanent frames called erase zero times and ten minutes of simulation emitted no expiry event |
-| Worked example | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Streak cap | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
+| Worked example | `tests/unit/sim/killSplatEvent.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — The 3 by 4 blow produced a two metre crimson pool, 2.6 metre drag and an angle within 0.4 radians of atan2(4,3) |
+| Streak cap | `tests/unit/sim/killSplatEvent.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — A three metre kill radius capped the streak at 3.5 metres |
 | Nothing else moves | `tests/unit/sim/killSplatEvent.test.ts`, `tests/unit/level/level.test.ts`, `tests/unit/sim/determinism.test.ts`, `tests/unit/sim/combat.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — Five seeded kills matched the pre-change grid hash 4260239787, event order, colours, radii and four subsequent combat draws |
 | Cut to black unchanged | `tests/unit/sim/killSplatEvent.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — A critical cut to black kept a second void event with radius 0.5, zero angle and zero streak |
-| Worked example, crimson kill | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| No confetti colours | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Numbers in the tuning | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Same event, same pixels | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Islands | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| The old brush fails the test | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Halberd streak keeps working | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
-| Operation count | Planned check in `tests/unit/sim/rulebook-loop-movement.test.ts` | Collex-n8q | Pending |
+| Worked example, crimson kill | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — Canvas spies checked a 16 px pool, 20.8 by 8.8 px drag and five to eight single pixel dark crimson bristles at 60 to 100 percent length |
+| No confetti colours | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — All crimson pixels with alpha at least 0.3 stayed within the hue bound |
+| Numbers in the tuning | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — Brush tuning read two drips and three speckles |
+| Same event, same pixels | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — Two independent canvases produced identical RGBA bytes for the same kill |
+| Islands | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — All twelve pigment and radius pairs passed four-connected island count and dominant area checks |
+| The old brush fails the test | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — The same island classifier rejected at least three cases with the original brush and original zero streak |
+| Halberd streak keeps working | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — The halberd retained the original pool and smear coordinates and radii with five to eight bristles |
+| Operation count | `tests/browser/paintBrush.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2d65384e — A 2.5 metre kill stayed below the 48 fill and stroke limit |
 | Upload only when changed | `tests/browser/paintBrush.browser.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — Sixty idle frames did not upload. A single splat and two flushes advanced the texture version by one |
 | Frame budget | `tests/browser/levelView.browser.test.ts` | Collex-n8q | PASS 2026-12-22 at ddc1c811 — Forty splats rendered with the same draw call count as the empty floor at the fixed camera |
