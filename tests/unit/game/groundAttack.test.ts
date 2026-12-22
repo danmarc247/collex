@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createPlayerInput } from '../../../src/game/game/playerInput';
 import { step } from '../../../src/sim/step';
-import { playerPos, refSim } from '../sim/helpers';
+import { equipWeapon, playerPos, playerRec, refSim, spawn } from '../sim/helpers';
 
 function setupPointer() {
   const sim = refSim();
@@ -44,4 +44,43 @@ test.each([true, false])('ground click walks toward the cursor without swinging 
   player.read(0);
   for (let i = 0; i < 8; i++) step(sim, player.actions);
   expect(playerPos(sim).z).toBeGreaterThan(focus.z);
+});
+
+test.each(['halberd', 'rifle'] as const)(
+  '%s keeps aim across a slip, retargets on death and stops until a fresh click',
+  (weapon) => {
+    const { sim, player, cursor, focus, input } = setupPointer();
+    equipWeapon(sim, weapon);
+    const first = spawn(sim, 'enforcer', focus.x, focus.z + 1.6);
+    const second = spawn(sim, 'enforcer', focus.x - 1.6, focus.z);
+    cursor.z = focus.z + 1.6;
+    player.read(0);
+    input.leftPressed = false;
+    cursor.x = focus.x - 5;
+    player.read(0);
+    expect(player.actions).toMatchObject({ attack: true, aimX: focus.x, aimZ: focus.z + 1.6, moveTo: null });
+    first.destroy();
+    player.read(0);
+    expect(player.actions).toMatchObject({ attack: true, aimX: focus.x - 1.6, aimZ: focus.z, moveTo: null });
+    second.destroy();
+    player.read(0);
+    expect(player.actions).toMatchObject({ attack: true, aimX: cursor.x, aimZ: cursor.z, moveTo: null });
+    spawn(sim, 'enforcer', focus.x + 1, focus.z);
+    player.read(0);
+    expect(player.actions).toMatchObject({ aimX: cursor.x, aimZ: cursor.z, moveTo: null });
+    input.leftPressed = true;
+    player.read(0);
+    expect(player.actions.moveTo).toEqual(cursor);
+  },
+);
+
+test('stand ground swings without moving or spending dodge energy', () => {
+  const { sim, player, input, focus } = setupPointer();
+  input.held = (key: string) => key === 'standGround';
+  const before = playerRec(sim).energy;
+  player.read(0);
+  player.takeLatched();
+  step(sim, player.actions);
+  expect(playerRec(sim)).toMatchObject({ state: 'attack', energy: before, dodgeCooldown: 0 });
+  expect(playerPos(sim)).toEqual(focus);
 });

@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ACTION_NAMES } from '../../../src/engine/input';
-import { controlsHelpRows } from '../../../src/game/hud/controlsHelp';
+import { describe, expect, it } from 'vitest';
+import { ACTION_NAMES, DEFAULT_BINDINGS } from '../../../src/engine/input';
+import { HUB_SHORTCUTS } from '../../../src/game/game/hubShortcuts.data';
+import { controlsHelpRows, HUD_KEYS } from '../../../src/game/hud/controlsHelp';
 
 const keysOf = (action: string, binds?: Parameters<typeof controlsHelpRows>[0]) =>
   controlsHelpRows(binds).find((r) => (r.actions as readonly string[]).includes(action))?.keys;
@@ -12,9 +13,10 @@ describe('Pause help', () => {
     for (const r of rows) expect(r.keys, r.label).not.toBe('');
   });
 
-  it('shows the skill, map, overview and second dodge keys', () => {
+  it('shows the skill, map, overview, dodge and stand-still keys', () => {
     expect([1, 2, 3, 4].map((n) => keysOf(`skill${n}`))).toEqual(['1', '2', '3', '4']);
-    expect(keysOf('dodge')).toBe('Space / Shift');
+    expect(keysOf('dodge')).toBe('Space');
+    expect(keysOf('standGround')).toBe('Shift');
     const fixed = controlsHelpRows().map((r) => `${r.keys}: ${r.label}`);
     expect(fixed).toEqual(expect.arrayContaining(['M: Local map', 'N: World overview', 'K: Skill loadout']));
   });
@@ -29,9 +31,14 @@ describe('Pause help', () => {
     expect(keysOf('inventory')).toBe('I / C');
   });
 
-  it('shows Tab for the inventory where the debug view does not take it', () => {
-    vi.stubEnv('DEV', false);
-    expect(keysOf('inventory')).toBe('Tab / I / C');
-    vi.unstubAllEnvs();
+  it('One key, one meaning: no default key is used twice, and only I (inventory in both) is also a HUD key', () => {
+    const codes = Object.values(DEFAULT_BINDINGS).flat();
+    expect(codes.filter((c, i) => codes.indexOf(c) !== i)).toEqual([]);
+    // Tab is the debug console's key in dev builds.
+    expect(codes.filter((c) => [...HUD_KEYS, 'Tab'].includes(c))).toEqual(['KeyI']);
+    const reserved = [...HUD_KEYS, 'Tab', ...HUB_SHORTCUTS.map((s) => s.code)];
+    expect(new Set(reserved).size).toBe(reserved.length);
+    expect(codes.filter((c) => reserved.includes(c))).toEqual(['KeyI']);
+    expect(DEFAULT_BINDINGS.inventory).toEqual(['KeyI']);
   });
 });

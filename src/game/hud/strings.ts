@@ -188,6 +188,7 @@ export const STR = {
       right: 'Move Right',
       attack: 'Attack',
       dodge: 'Dodge Roll',
+      standGround: 'Stand still while attacking',
       interact: 'Interact',
       stim: 'Use Stim',
       skill1: 'Active Skill 1',

@@ -3,6 +3,7 @@ import type { Station } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import { Drop, Enemy, Player, Position } from '../../sim/traits';
 import { WEAPONS } from '../../sim/tuning';
+import type { LockTarget } from '../attackLock';
 
 export interface Point {
   x: number;
@@ -16,8 +17,8 @@ export interface DropTarget extends Point {
 type World = Sim['world'];
 
 /** The nearest living enemy within `radius` metres of (x, z). */
-export function enemyNear(world: World, x: number, z: number, radius: number): Point | null {
-  let best: Point | null = null;
+export function enemyNear(world: World, x: number, z: number, radius: number): LockTarget | null {
+  let best: LockTarget | null = null;
   let bestD2 = radius * radius;
   world.query(Enemy, Position).forEach((e) => {
     const q = e.get(Position);
@@ -25,7 +26,7 @@ export function enemyNear(world: World, x: number, z: number, radius: number): P
     const d2 = (q.x - x) ** 2 + (q.z - z) ** 2;
     if (d2 < bestD2) {
       bestD2 = d2;
-      best = { x: q.x, z: q.z };
+      best = { id: e as number, x: q.x, z: q.z };
     }
   });
   return best;

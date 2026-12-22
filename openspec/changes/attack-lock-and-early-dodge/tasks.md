@@ -2,19 +2,19 @@
 
 ## 1. Simulation
 
-- [ ] 1.1 Let a dodge cancel the wind-up and run at the first recovery step after the active part
-- [ ] 1.2 Remember attack taps for 12 steps
+- [x] 1.1 Let a dodge cancel the wind-up and run at the first recovery step after the active part
+- [x] 1.2 Remember attack taps for 12 steps
 
 ## 2. Game layer
 
-- [ ] 2.1 Add the target lock for the held attack in `src/game/game.ts`
+- [x] 2.1 Add the target lock for the held attack in `src/game/game/playerInput.ts`
 - [ ] 2.2 Split dodge and stand-still, move camRight, limit the debug console to dev builds and correct the controls list
 
 ## 3. Tests
 
-- [ ] 3.1 Unit tests for the scenarios Early press, Press during the active part, No energy, Tap in the recovery and Old tap (depends: 1.1, 1.2)
-- [ ] 3.2 Tests for the scenarios Cursor slips off, Target dies, Nobody left and Click on ground (depends: 2.1)
-- [ ] 3.3 Tests for the scenarios Press and hold, Auto-repeat ignored, Focus loss, Shift stands still and One key, one meaning (depends: 2.2)
+- [x] 3.1 Unit tests for the scenarios Early press, Press during the active part, No energy, Tap in the recovery and Old tap (depends: 1.1, 1.2)
+- [x] 3.2 Tests for the scenarios Cursor slips off, Target dies, Nobody left and Click on ground (depends: 2.1)
+- [x] 3.3 Tests for the scenarios Press and hold, Auto-repeat ignored, Focus loss, Shift stands still and One key, one meaning (depends: 2.2)
 
 ## 4. Owner
 

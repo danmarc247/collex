@@ -129,16 +129,22 @@ describe('Dodge roll', () => {
     expect(playerRec(sim).state).not.toBe('dodge');
   });
 
-  test('dodge cancels recovery but not the wind-up', () => {
+  test('dodge cancels the wind-up at once, but not the active part', () => {
     const sim = refSim();
     equipWeapon(sim, 'halberd');
     step(sim, actions({ attack: true, aimX: 12, aimZ: 20 }));
     expect(playerRec(sim).state).toBe('attack');
     step(sim, actions({ dodge: true }));
-    expect(playerRec(sim).state).toBe('attack');
-    run(sim, actions(), sim.p.windup + sim.p.active);
-    step(sim, actions({ dodge: true }));
     expect(playerRec(sim).state).toBe('dodge');
+
+    const late = refSim();
+    equipWeapon(late, 'halberd');
+    step(late, actions({ attack: true, aimX: 12, aimZ: 20 }));
+    run(late, actions(), late.p.windup);
+    step(late, actions({ dodge: true }));
+    expect(playerRec(late).state).toBe('attack');
+    run(late, actions(), late.p.active);
+    expect(playerRec(late).state).toBe('dodge');
   });
 });
 
@@ -409,4 +415,21 @@ describe('Enemy armour and feedback table parity', () => {
     const calm = feedbackFor([{ type: 'static', x: 0, z: 0, radius: 4 }], true);
     expect(calm).toEqual({ pulse: 0, hitStop: 0, shake: 0, flash: { amount: 0.15, color: 0x3d8bff } });
   });
+});
+
+test('active dodge preserves a real hit and uses the movement direction on recovery', () => {
+  const sim = refSim();
+  equipWeapon(sim, 'halberd');
+  invulnerable(sim);
+  const target = spawn(sim, 'enforcer', 12, 14);
+  const aim = { aimX: 12, aimZ: 20 };
+  step(sim, actions({ ...aim, attack: true }));
+  run(sim, actions(aim), sim.p.windup - 1);
+  const active = run(sim, actions({ ...aim, dodge: true, moveX: -1 }), 1);
+  active.push(...run(sim, actions(aim), sim.p.active - 1));
+  expect(ofType(active, 'hit').some((h) => h.ev.target === (target as number))).toBe(true);
+  expect(playerRec(sim).state).toBe('attack');
+  step(sim, actions({ ...aim, moveX: 1 }));
+  expect(playerRec(sim).state).toBe('dodge');
+  expect(sim.p.dodgeX).toBeCloseTo(1);
 });

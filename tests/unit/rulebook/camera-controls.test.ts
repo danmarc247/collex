@@ -535,7 +535,7 @@ describe('Requirement: Input hygiene', () => {
     window.dispatchEvent(key('ShiftLeft'));
     for (const button of [0, 2])
       target.dispatchEvent(evt('pointerdown', { button, clientX: 100, clientY: 50 }));
-    const held = () => [i.held('right'), i.shiftHeld, i.leftHeld, i.rightHeld];
+    const held = () => [i.held('right'), i.held('standGround'), i.leftHeld, i.rightHeld];
     expect(held()).toEqual([true, true, true, true]);
     window.dispatchEvent(evt('blur'));
     expect(held()).toEqual([false, false, false, false]);

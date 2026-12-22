@@ -44,10 +44,11 @@ describe('default bindings', () => {
       left: ['KeyA', 'ArrowLeft'],
       right: ['KeyD', 'ArrowRight'],
       attack: ['Mouse0', 'KeyJ'],
-      dodge: ['Space', 'ShiftLeft'],
+      dodge: ['Space'],
+      standGround: ['ShiftLeft'],
       interact: ['KeyF', 'KeyE'],
       stim: ['KeyQ'],
-      inventory: ['KeyI', 'Tab'],
+      inventory: ['KeyI'],
       camLeft: ['KeyZ'],
       camRight: ['KeyX'],
       pause: ['Escape'],
@@ -95,10 +96,29 @@ describe('default bindings', () => {
   test('focus loss releases every held key and the held mouse buttons', () => {
     const i = make();
     window.dispatchEvent(key('KeyD'));
+    window.dispatchEvent(key('ShiftLeft'));
     target.dispatchEvent(evt('pointerdown', { button: 0, clientX: 1, clientY: 1 }));
+    target.dispatchEvent(evt('pointerdown', { button: 2, clientX: 1, clientY: 1 }));
+    expect([i.held('right'), i.held('standGround'), i.leftHeld, i.rightHeld]).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
     window.dispatchEvent(evt('blur'));
-    expect(i.held('right')).toBe(false);
-    expect(i.leftHeld).toBe(false);
+    expect([i.held('right'), i.held('standGround'), i.leftHeld, i.rightHeld]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test('Shift stands still: ShiftLeft holds standGround and presses no dodge', () => {
+    const i = make();
+    window.dispatchEvent(key('ShiftLeft'));
+    expect(i.held('standGround')).toBe(true);
+    expect(i.pressed('dodge')).toBe(false);
   });
 
   test('typing in a text field does not move the character', () => {

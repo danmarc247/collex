@@ -20,7 +20,7 @@ test('invalid rows revert individually and the default arrays are never shared',
   });
   expect(keys).toEqual({ ...mergeBindings(), stim: ['KeyS'] });
   keys.dodge.pop();
-  expect(parseBindings({}).dodge).toEqual(['Space', 'ShiftLeft']);
+  expect(parseBindings({}).dodge).toEqual(['Space']);
   expect(parsePadBindings({ interact: [0] })).toMatchObject({ attack: [7], interact: [0] });
 });
 test('side buttons are bindable but the three movement and attack buttons and Escape are reserved', () => {
@@ -72,4 +72,17 @@ test('labels respect keyboard layout and distinguish mouse, pad and modifier inp
 test('a complete pad layout reloads even if an earlier row takes two later defaults', () => {
   const saved = { ...DEFAULT_PAD_BINDINGS, interact: [8, 14], inventory: [2], camLeft: [6] };
   expect(parsePadBindings(saved)).toEqual(saved);
+});
+
+test('legacy Shift-only layouts keep both actions bound even with fallback keys occupied', () => {
+  const keys = parseBindings({
+    dodge: ['ShiftLeft'],
+    stim: ['Space', 'KeyR', 'KeyL'],
+    interact: ['KeyH', 'KeyY', 'ShiftLeft'],
+    up: ['ControlLeft', 'ShiftRight'],
+  });
+  expect(keys.dodge).toHaveLength(1);
+  expect(keys.standGround).toHaveLength(1);
+  const codes = Object.values(keys).flat();
+  expect(new Set(codes).size).toBe(codes.length);
 });

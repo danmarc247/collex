@@ -16,7 +16,9 @@ The action dock at the bottom of the screen shows your attacks, dodge, skill slo
 | Aim | Move the pointer |
 | Primary attack | Left mouse button or J |
 | Alternate attack | Right mouse button |
-| Dodge | Space or left Shift |
+| Dodge | Space |
+| Attack in place | Hold left Shift and click |
+| Open calibration in the outpost | G |
 | Interact | F or E |
 | Use a Stimpack | Q |
 | Activate a skill | 1 through 4 |

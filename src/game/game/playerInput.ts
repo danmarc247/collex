@@ -2,6 +2,8 @@
 import type { InputState } from '../../engine/input';
 import { type Actions, type Command, noActions } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
+import { Enemy, Position } from '../../sim/traits';
+import { createAttackLock, type LockTarget } from '../attackLock';
 import { CAMERA, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
@@ -10,7 +12,7 @@ import type { CursorMode } from '../view/cursor';
 import { type ClickOrders, createClickOrders, type Hovered } from './clickOrders';
 import type { HeroPosition } from './heroPosition';
 import { operatorTarget } from './operatorTarget';
-import { enemyNear, gearNear, type Point, stationNear } from './targets';
+import { attackRange, enemyNear, gearNear, type Point, stationNear } from './targets';
 import type { WorldTerminal } from './worldTerminal';
 
 /** Apply the current frame's orbit and zoom input to the camera. */
@@ -65,6 +67,16 @@ export function createPlayerInput(deps: {
   const { focus } = deps.hero;
   const actions = noActions();
   const aim = { x: focus.x, z: focus.z };
+  const lock = createAttackLock();
+  // Query only when a lock needs to be resolved, never during ordinary ground movement.
+  const enemies: Iterable<LockTarget> = {
+    *[Symbol.iterator]() {
+      for (const e of sim.world.query(Enemy, Position)) {
+        const pos = e.get(Position);
+        if (pos) yield { id: e as number, x: pos.x, z: pos.z };
+      }
+    },
+  };
   let talkingPress = false;
   const cursor = { talk: false, mode: 'hidden' as CursorMode, x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
@@ -106,13 +118,13 @@ export function createPlayerInput(deps: {
   };
 
   /** Looks up what is under the cursor and shows it: enemies before stations. */
-  const readHovered = (): Hovered => {
+  const readHovered = (): Hovered & { enemy: LockTarget | null } => {
     const { inside } = input.pointer;
     const enemy = inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
     const operator =
       inside &&
       !enemy &&
-      !input.shiftHeld &&
+      !input.held('standGround') &&
       sim.level.theme === 'hub' &&
       Math.hypot(input.pad.aimX, input.pad.aimY) <= 0.05
         ? operatorTarget(deps.ctx, sim.level.stations, rig.camera.position, aim)
@@ -159,11 +171,25 @@ export function createPlayerInput(deps: {
       readAim(basis);
       const under = readHovered();
       let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
-      const button = { pressed: input.leftPressed, shift: input.shiftHeld };
+      const button = { pressed: input.leftPressed, shift: input.held('standGround') };
       // A held click must not overwrite the walk to the station on the next frame.
       if (button.pressed) talkingPress = cursor.talk;
       const issueOrder = button.pressed || (!talkingPress && input.leftHeld);
-      if (issueOrder && orders.hold(under, aim, button)) attack = true;
+      const order = lock.update({
+        held: issueOrder,
+        pressed: button.pressed,
+        stand: button.shift,
+        hover: under.enemy,
+        cursor: aim,
+        hero: focus,
+        reach: attackRange(sim.world),
+        enemies,
+      });
+      if (issueOrder) {
+        if (order.kind === 'stand') button.shift = true;
+        const target = 'target' in order ? { ...under, enemy: order.target } : under;
+        if (orders.hold(target, aim, button)) attack = true;
+      }
       if (!input.leftHeld) talkingPress = false;
       orders.arrive();
       if (walking) orders.cancel();

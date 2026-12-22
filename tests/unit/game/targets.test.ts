@@ -18,7 +18,7 @@ describe('targets under the cursor', () => {
   test('the nearest enemy inside the radius wins; the edge is outside', () => {
     sim.world.spawn(Enemy, Position({ x: FAR + 1, z: 0 }));
     sim.world.spawn(Enemy, Position({ x: FAR - 0.5, z: 0 }));
-    expect(enemyNear(sim.world, FAR, 0, 1.45)).toEqual({ x: FAR - 0.5, z: 0 });
+    expect(enemyNear(sim.world, FAR, 0, 1.45)).toMatchObject({ x: FAR - 0.5, z: 0 });
     expect(enemyNear(sim.world, FAR + 2, 0, 1)).toBeNull();
   });
 

@@ -812,7 +812,7 @@ describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown'
     expect(must(cd80[1]) - must(cd80[0])).toBe(19);
   });
 
-  test('dodge cancels halberd recovery (step 20) but not wind-up (step 6)', () => {
+  test('dodge cancels halberd wind-up (step 6) and recovery (step 20)', () => {
     const makeHalberdSim = () => {
       const sim = refSim();
       inv(sim).equipped.weapon = customItem({
@@ -827,12 +827,12 @@ describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown'
       return sim;
     };
 
-    // Wind-up step 6: dodge refused.
+    // Wind-up step 6: dodge cancels attack.
     const a = makeHalberdSim();
     step(a, actions({ attack: true, aimX: 16, aimZ: 12 }));
     run(a, actions(), 5);
     step(a, actions({ dodge: true, moveX: 1 }));
-    expect(playerRec(a).state).toBe('attack');
+    expect(playerRec(a).state).toBe('dodge');
 
     // Recovery step 20 (past 12 + 4 = 16): dodge cancels attack.
     const b = makeHalberdSim();

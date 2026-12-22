@@ -45,8 +45,6 @@ export interface InputState {
   leftPressed: boolean;
   /** Right mouse button currently held down (stand-and-attack). */
   rightHeld: boolean;
-  /** Shift key currently held down (stand-in-place attack modifier). */
-  shiftHeld: boolean;
   /** Analog gamepad state (polled once per frame via pollGamepad). */
   pad: {
     active: boolean;
@@ -150,7 +148,6 @@ export function createInput(
     leftHeld: false,
     leftPressed: false,
     rightHeld: false,
-    shiftHeld: false,
     pad: {
       active: false,
       moveX: 0,
@@ -331,7 +328,6 @@ export function createInput(
         if (document.activeElement === document.body || document.activeElement === target) e.preventDefault();
       }
       if (!e.repeat) press(e.code);
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') state.shiftHeld = true;
     },
     opts,
   );
@@ -339,9 +335,6 @@ export function createInput(
     'keyup',
     (e) => {
       down.delete(e.code);
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        state.shiftHeld = down.has('ShiftLeft') || down.has('ShiftRight');
-      }
     },
     opts,
   );
@@ -351,7 +344,6 @@ export function createInput(
       down.clear();
       state.leftHeld = false;
       state.rightHeld = false;
-      state.shiftHeld = false;
     },
     opts,
   );

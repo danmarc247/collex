@@ -13,4 +13,4 @@ The simulation takes an aim point and an attack flag. The lock picks the aim poi
 
 ## Keys
 
-`camRight` moves from C to X, because C opens the character sheet. Tab opens the debug console only in dev builds and no longer appears as an inventory key. `gameplay-rulebook` (*Default input bindings*, *Dodge invulnerability, cooldown and cancel*) has to follow; its owner is the tutorial session.
+`camRight` moves from C to X, because C opens the character sheet. Tab no longer opens inventory. G opens Calibration so C always opens the character sheet. `gameplay-rulebook` (*Default input bindings*, *Dodge invulnerability, cooldown and cancel*) has to follow; its owner is the tutorial session.

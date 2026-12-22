@@ -10,6 +10,7 @@ export type ActionName =
   | 'right'
   | 'attack'
   | 'dodge'
+  | 'standGround'
   | 'interact'
   | 'stim'
   | 'skill1'
@@ -30,6 +31,7 @@ export const ACTION_NAMES: readonly ActionName[] = [
   'right',
   'attack',
   'dodge',
+  'standGround',
   'interact',
   'stim',
   'skill1',
@@ -49,14 +51,15 @@ export const DEFAULT_BINDINGS: Bindings = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   attack: ['Mouse0', 'KeyJ'],
-  dodge: ['Space', 'ShiftLeft'],
+  dodge: ['Space'],
+  standGround: ['ShiftLeft'],
   interact: ['KeyF', 'KeyE'],
   stim: ['KeyQ'],
   skill1: ['Digit1'],
   skill2: ['Digit2'],
   skill3: ['Digit3'],
   skill4: ['Digit4'],
-  inventory: ['KeyI', 'Tab'],
+  inventory: ['KeyI'],
   camLeft: ['KeyZ'],
   camRight: ['KeyX'],
   pause: ['Escape'],
@@ -121,6 +124,28 @@ export function parseBindings(value: unknown): Bindings {
     if (codes.some((c) => lockedCode(c) && !DEFAULT_BINDINGS[action].includes(c))) continue;
     if (action === 'pause' && !codes.includes('Escape')) continue;
     result[action] = [...new Set(codes)];
+  }
+  if (!keys.safeParse(rows.standGround).success) {
+    // Migrate old layouts once. Current layouts carry their own standGround binding.
+    if (result.inventory.join() === 'KeyI,Tab') result.inventory = ['KeyI'];
+    const others = ACTION_NAMES.filter((a) => a !== 'standGround' && a !== 'dodge').flatMap((a) => result[a]);
+    const taken = new Set(others);
+    result.dodge = result.dodge.filter((c) => c !== 'ShiftLeft');
+    for (const c of result.dodge) taken.add(c);
+    // More candidates than the maximum number of keys on the other rows.
+    const extra = Array.from({ length: 24 }, (_, i) => `F${i + 1}`);
+    const spare = (preferred: string[]) => {
+      const key = [
+        ...preferred,
+        ...extra,
+        ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (c) => `Key${c}`),
+      ].find((c) => !taken.has(c));
+      if (!key) throw new Error('No unused key for legacy controls');
+      taken.add(key);
+      return [key];
+    };
+    if (!result.dodge.length) result.dodge = spare(['Space', 'KeyR', 'KeyL', 'KeyH', 'KeyY']);
+    if (taken.has('ShiftLeft')) result.standGround = spare(['ShiftRight', 'ControlLeft', 'KeyH', 'KeyY']);
   }
   return result;
 }

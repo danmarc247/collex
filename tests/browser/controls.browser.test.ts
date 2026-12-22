@@ -64,8 +64,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-test('12 core action rows, seven pad rows, accessible slots and locked mouse controls', () => {
-  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(12);
+test('13 core action rows, seven pad rows, accessible slots and locked mouse controls', () => {
+  expect(panel.dialog.el.querySelectorAll('[data-control-action]')).toHaveLength(13);
   expect(panel.dialog.el.querySelectorAll('[data-pad-action]')).toHaveLength(7);
   expect(button('bind-dodge').getAttribute('aria-label')).toBe('Dodge, input 1: Space, change');
   expect(button('bind-attack').disabled).toBe(true);
@@ -92,7 +92,7 @@ test('Escape cancels dodge capture and leaves the Controls tab open', () => {
   expect(panel.isCapturingKeybind()).toBe(false);
   expect(panel.getActiveTab()).toBe('controls');
   expect(panel.isOpen()).toBe(true);
-  expect(state.settings.bindings.dodge).toEqual(['Space', 'ShiftLeft']);
+  expect(state.settings.bindings.dodge).toEqual(['Space']);
   expect(input.pressed('pause')).toBe(false);
 });
 test('capture expires after eight seconds', () => {
@@ -107,6 +107,8 @@ test('capture expires after eight seconds', () => {
 test.each(['swap', 'replace', 'cancel'])(
   'Space is swallowed during capture and conflict offers %s',
   (choice) => {
+    button('add-dodge').click();
+    key('KeyR');
     button('bind-stim').click();
     key('Space');
     expect(input.pressed('dodge')).toBe(false);
@@ -115,16 +117,12 @@ test.each(['swap', 'replace', 'cancel'])(
     button(`bind-${choice}`).click();
     expect(state.settings.bindings.stim).toEqual([choice === 'cancel' ? 'KeyQ' : 'Space']);
     expect(state.settings.bindings.dodge).toEqual(
-      choice === 'cancel'
-        ? ['Space', 'ShiftLeft']
-        : choice === 'swap'
-          ? ['KeyQ', 'ShiftLeft']
-          : ['ShiftLeft'],
+      choice === 'cancel' ? ['Space', 'KeyR'] : choice === 'swap' ? ['KeyQ', 'KeyR'] : ['KeyR'],
     );
   },
 );
 test('replace is blocked when inventory only has I and duplicate attack slots are ignored', () => {
-  button('remove-inventory-1').click();
+  expect(state.settings.bindings.inventory).toEqual(['KeyI']);
   button('bind-stim').click();
   key('KeyI');
   expect(button('bind-replace').disabled).toBe(true);
@@ -194,7 +192,7 @@ test('resetting a row asks about a displaced default instead of stealing it', ()
   expect(state.settings.bindings.stim).toEqual(['Space']);
   button('reset-stim').click();
   button('bind-swap').click();
-  expect(state.settings.bindings.dodge).toEqual(['Space', 'ShiftLeft']);
+  expect(state.settings.bindings.dodge).toEqual(['Space']);
   expect(state.settings.bindings.stim).toEqual(['KeyQ']);
 });
 
@@ -211,4 +209,15 @@ test('D-pad moves focus to the next control and A begins capture', async () => {
   expect(panel.isCapturingKeybind()).toBe(true);
   key('Escape');
   expect(panel.isCapturingKeybind()).toBe(false);
+});
+
+test('Shift is reserved for standing ground and Space cannot be removed by a conflict', () => {
+  key('ShiftLeft');
+  expect(input.held('standGround')).toBe(true);
+  expect(input.pressed('dodge')).toBe(false);
+  button('bind-stim').click();
+  key('Space');
+  expect(button('bind-replace').disabled).toBe(true);
+  button('bind-cancel').click();
+  expect(state.settings.bindings.dodge).toEqual(['Space']);
 });

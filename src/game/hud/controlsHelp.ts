@@ -16,7 +16,7 @@ export interface ControlsHelpRow {
 type Keybinds = Parameters<typeof mergeBindings>[0];
 
 /** Keys that the HUD takes during play before the action map sees them (`hud/index.ts`). */
-const HUD_KEYS: readonly string[] = ['KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyN'];
+export const HUD_KEYS: readonly string[] = ['KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyN'];
 
 const keyLabel = (code: string) => (code === 'Escape' ? 'Esc' : formatBindingCode(code));
 
@@ -38,6 +38,7 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
     row(single.left, ['left']),
     row(single.right, ['right']),
     row(single.dodge, ['dodge']),
+    row(single.standGround, ['standGround']),
     row(single.interact, ['interact']),
     row(single.stim, ['stim']),
     row(single.skill1, ['skill1']),

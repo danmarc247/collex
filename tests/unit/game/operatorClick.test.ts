@@ -87,7 +87,7 @@ test('ambient crew and leaving the canvas clear the talk cursor', () => {
 
 test('shift attack takes precedence over a conversation', () => {
   const { player, input, openNearStation } = setup();
-  Object.assign(input, { shiftHeld: true, leftHeld: true, leftPressed: true });
+  Object.assign(input, { held: (key: string) => key === 'standGround', leftHeld: true, leftPressed: true });
   player.read(0);
   expect(player.cursor.talk).toBe(false);
   expect(player.actions.attack).toBe(true);

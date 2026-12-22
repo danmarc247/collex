@@ -182,7 +182,7 @@ describe('loot filter persistence', () => {
 describe('control bindings persistence', () => {
   test('Defaults include both dodge keys and both dodge buttons', async () => {
     const fresh = await loadSettings();
-    expect(fresh.bindings.dodge).toEqual(['Space', 'ShiftLeft']);
+    expect(fresh.bindings.dodge).toEqual(['Space']);
     expect(fresh.padBindings.dodge).toEqual([1, 4]);
   });
   test('Old settings keep all four volumes and supply keyboard and pad defaults', async () => {

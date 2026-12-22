@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bindings are a setting
-The settings SHALL contain `bindings`, a record from each of the 12 actions (reference below) to 1 to 3 input codes, and `padBindings`, a record from each action except the four movement actions and `pause` to 1 or 2 standard gamepad button indices (0 to 15). Their defaults SHALL equal `DEFAULT_BINDINGS` and today's pad table.
+The settings SHALL contain `bindings`, a record from each of the 13 core actions (reference below) to 1 to 3 input codes, and `padBindings`, a record from each action except the four movement actions, `standGround` and `pause` to 1 or 2 standard gamepad button indices (0 to 15). Their defaults SHALL equal `DEFAULT_BINDINGS` and today's pad table.
 
 #### Scenario: Defaults
 - **WHEN** a new save loads
@@ -13,7 +13,7 @@ The settings SHALL contain `bindings`, a record from each of the 12 actions (ref
 
 #### Reference: Bindings are a setting
 
-The 12 actions: `up`, `down`, `left`, `right`, `attack`, `dodge`, `interact`, `stim`, `inventory`, `camLeft`, `camRight`, `pause`.
+The 13 core actions: `up`, `down`, `left`, `right`, `attack`, `dodge`, `standGround`, `interact`, `stim`, `inventory`, `camLeft`, `camRight`, `pause`.
 
 ### Requirement: Bindings change live
 `createInput` SHALL offer `setBindings(bindings, padBindings)`, which SHALL take effect on the next key or button event without recreating the input.
@@ -57,8 +57,8 @@ Binding an input that another action already uses SHALL open a confirm screen wi
 - **THEN** Replace is disabled and Swap and Cancel are available
 
 #### Scenario: Replace
-- **WHEN** `dodge` has `Space` and `ShiftLeft`, and `stim` is rebound to `Space` with Replace
-- **THEN** `stim` has `Space` and `dodge` has only `ShiftLeft`
+- **WHEN** `dodge` has `Space` and `KeyR`, and `stim` is rebound to `Space` with Replace
+- **THEN** `stim` has `Space` and `dodge` has only `KeyR`
 
 #### Scenario: Same action twice
 - **WHEN** a second slot of `attack` is bound to `KeyJ` which `attack` already has
@@ -110,7 +110,7 @@ Bindings SHALL be saved with the settings and validated with zod. Entries that a
 - **THEN** the defaults are used and volumes are unchanged
 
 ### Requirement: Controls tab
-Settings SHALL have a Controls tab that lists the 12 actions with their keyboard and mouse slots and, for the 7 actions that have them, their gamepad slots. Key names SHALL be shown in words (`Space`, `Shift (left)`, `Mouse 4`, `Pad A`) and, for letter keys, as the layout's character where `navigator.keyboard.getLayoutMap()` is available.
+Settings SHALL have a Controls tab that lists the 13 core actions with their keyboard and mouse slots and, for the 7 actions that have them, their gamepad slots. Key names SHALL be shown in words (`Space`, `Shift (left)`, `Mouse 4`, `Pad A`) and, for letter keys, as the layout's character where `navigator.keyboard.getLayoutMap()` is available.
 
 #### Scenario: Rows
 - **WHEN** the Controls tab opens

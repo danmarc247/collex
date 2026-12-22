@@ -39,7 +39,6 @@ import {
   LOCOMOTION_TUNING,
   SURFACE_TRACTION,
   type SurfaceTraction,
-  stepDodgeBuffer,
   stepVelocityRamp,
 } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
@@ -47,6 +46,7 @@ import { paintAt, splatArc } from './paint';
 import { healPlayer } from './playerRecovery';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
+import { attackWanted, clearAttackTap, dodgeStarts, stepAttackTap } from './swingInput';
 
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
@@ -158,6 +158,7 @@ function startAttack(
   P.attackSteps = sim.p.windup + sim.p.active + sim.p.recover;
   P.state = 'attack';
   P.stateSteps = 0;
+  clearAttackTap(sim);
   const ax = actions.aimX - x;
   const az = actions.aimZ - z;
   sim.p.attackAngle = Math.hypot(ax, az) > 1e-4 ? Math.atan2(ax, az) : facing;
@@ -369,12 +370,14 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     P.stateSteps++;
     P.speed = 0;
     sim.p.dodgeBufferSteps = 0;
+    clearAttackTap(sim);
     pe.set(Player, P);
     pe.set(Velocity, { x: 0, z: 0 });
     return;
   }
   const stats = sim.p.stats;
   P.stateSteps++;
+  stepAttackTap(sim, actions.attack, P.state === 'attack' || P.state === 'dodge');
   if (sim.p.sinceDodge >= 0) sim.p.sinceDodge++;
   if (P.iframes > 0) P.iframes--;
   if (P.dodgeCooldown > 0) P.dodgeCooldown--;
@@ -415,18 +418,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     sim.p.comboWindow = PLAYER.comboWindow;
   }
 
-  // Dodge: allowed from idle/move/hit and from an attack's recovery (with 8-step input buffer).
-  const canDodgeState = P.energy >= DODGE.cost && P.dodgeCooldown === 0 && P.state !== 'dodge';
-  const canDodgeNow = canDodgeState && P.state !== 'attack';
-  const canDodgeRecovery = canDodgeState && inRecovery;
-  const dodgeBuf = stepDodgeBuffer(
-    sim.p.dodgeBufferSteps,
-    actions.dodge && P.energy >= DODGE.cost,
-    canDodgeNow,
-    canDodgeRecovery,
-  );
-  sim.p.dodgeBufferSteps = dodgeBuf.bufferSteps;
-  if (dodgeBuf.triggerDodge) {
+  if (dodgeStarts(sim, P, actions.dodge, inRecovery)) {
     let dx = ix;
     let dz = iz;
     if (il < 0.01) {
@@ -468,7 +460,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     addStats(stats, sim.p.cond.dodge, dodgeWindow ? 1 : -1);
   }
 
-  if (actions.attack && (P.state === 'idle' || P.state === 'move')) {
+  if (attackWanted(sim, actions.attack) && (P.state === 'idle' || P.state === 'move')) {
     startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
   }
 
@@ -557,7 +549,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       P.stateSteps = 0;
       P.attackSteps = 0;
       sim.p.comboWindow = PLAYER.comboWindow;
-      if (actions.attack) startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
+      if (attackWanted(sim, actions.attack)) startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
     }
   } else if (P.state !== 'dodge' && P.speed > 0.2 && Math.hypot(vel.x, vel.z) > 0.2) {
     fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), PLAYER.turnRate * STEP_S);
