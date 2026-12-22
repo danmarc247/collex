@@ -46,6 +46,8 @@ export const KEY_LIGHT = {
   far: 120,
   bias: -0.0006,
   normalBias: 0.02,
+  /** Soft edge of a shadow in metres. Wider than a leg, it wipes out the legs and figures seem to hover. */
+  edge: 0.05,
 } as const;
 
 /** Surface kinds of the floor: which PBR set, how it is tinted, how wet it gets. */

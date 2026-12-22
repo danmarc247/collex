@@ -44,7 +44,6 @@ export class KeyLight {
     this.sun.name = 'key-sodium';
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-    this.sun.shadow.radius = 2.5;
     this.sun.shadow.bias = KEY_LIGHT.bias;
     this.sun.shadow.normalBias = KEY_LIGHT.normalBias;
     const cam = this.sun.shadow.camera;
@@ -56,6 +55,8 @@ export class KeyLight {
     cam.far = KEY_LIGHT.far;
     cam.updateProjectionMatrix();
     this.texel = (KEY_LIGHT.halfSize * 2) / shadowMapSize;
+    // The filter counts in pixels of the map, which are 4 to 14 cm wide.
+    this.sun.shadow.radius = KEY_LIGHT.edge / this.texel;
     this.dir.set(KEY_LIGHT.from.x, KEY_LIGHT.from.y, KEY_LIGHT.from.z).normalize();
     this.right.crossVectors(new THREE.Vector3(0, 1, 0), this.dir).normalize();
     this.up.crossVectors(this.dir, this.right).normalize();
