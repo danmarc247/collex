@@ -14,9 +14,12 @@ const melt = (page: Page) => page.locator('.hud-melt');
 async function enterArena(page: Page): Promise<void> {
   await use(page, 'gate');
   const enter = page.getByTestId('gate-finale');
+  // After its talk the gate opens its own panel; the button waits for the second talk.
+  await expect(enter).toBeVisible();
   if (!(await enter.isEnabled())) {
     await closePanel(page);
     await use(page, 'gate');
+    await expect(enter).toBeEnabled();
   }
   await enter.click();
   await expect
