@@ -1,10 +1,9 @@
-/** Title screen: heading, start buttons, roster and boot lines. */
+/** Title screen: heading, character slots, roster and boot lines. */
 
 import './title.css';
 import { BUILD_LABEL } from '../../../build';
-import { type CharacterSlot, getActiveSlot, loadRoster } from '../../contracts/rosterStorage';
 import { createDialog } from '../dialog';
-import { h, setText } from '../dom';
+import { h } from '../dom';
 import { getOutpostBootLines } from '../introLoader';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
@@ -14,19 +13,7 @@ import { createCredits } from './credits';
 import { bindMenuKeyboard } from './keyboard';
 import { createTitleRosterSection } from './roster/section';
 
-/** True when the active operative slot has not yet progressed past a fresh Lv 1 start. */
-export function isFreshOperativeSlot(slot: CharacterSlot | null): boolean {
-  if (!slot) return true;
-  // The slot has a save of its own, also when that character is still at level 1.
-  if (slot.fresh === false) return false;
-  return slot.unitLevel <= 1 && slot.sectorClearedCount === 0;
-}
-
-type TitleHudIntents = HudIntents & {
-  startPrologue?: () => void;
-};
-
-export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () => void) {
+export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => void) {
   const dialog = createDialog({
     title: STR.title.name,
     testid: 'title-screen',
@@ -125,52 +112,6 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   dialog.header.replaceChildren(metaRow, logo, campaignSubtitle, tagline);
   dialog.el.setAttribute('aria-labelledby', 'dlg-title');
 
-  let activeSlot: CharacterSlot | null = getActiveSlot(loadRoster());
-
-  const deployBtn = ui.button(STR.title.deploy, () => intents.flow('deploy'), {
-    key: 'title:deploy',
-    testid: 'title-deploy',
-    cls: 'btn-small',
-  });
-  applyStyles(deployBtn, {
-    order: '2',
-    padding: '8px 12px',
-    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.75rem',
-    letterSpacing: '0.1em',
-    background: 'rgba(10, 12, 16, 0.72)',
-    border: '1px solid #2A2E36',
-    color: '#C8CCD4',
-  });
-
-  const launch = () => {
-    if (isFreshOperativeSlot(activeSlot) && intents.startPrologue) intents.startPrologue();
-    else intents.flow('start');
-  };
-  const startBtn = ui.button(
-    isFreshOperativeSlot(activeSlot) ? STR.title.startPrologue : STR.title.continueCampaign,
-    launch,
-    {
-      key: 'title:start',
-      testid: 'title-start',
-      cls: 'btn-big',
-    },
-  );
-  applyStyles(startBtn, {
-    order: '1',
-    gridColumn: '1 / -1',
-    width: '100%',
-    padding: '13px 20px',
-    fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.9375rem',
-    fontWeight: '600',
-    letterSpacing: '0.16em',
-    textTransform: 'uppercase',
-    background: 'rgba(24, 224, 208, 0.18)',
-    border: '2px solid #18E0D0',
-    color: '#F5F5F7',
-  });
-
   const settingsBtn = ui.button(STR.title.settings, openSettings, {
     key: 'title:settings',
     testid: 'title-settings',
@@ -188,18 +129,9 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     color: '#C8CCD4',
   });
 
-  const syncPrimaryCta = (slot: CharacterSlot | null, creating: boolean) => {
-    menuButtons.hidden = creating;
-    dialog.el.classList.toggle('choosing-class', creating);
-    activeSlot = slot;
-    const fresh = isFreshOperativeSlot(slot);
-    setText(startBtn, fresh ? STR.title.startPrologue : STR.title.continueCampaign);
-    startBtn.setAttribute('data-launch-mode', fresh ? 'prologue' : 'continue');
-  };
-
   const showCredits = () => {
     const back = () => {
-      dialog.body.replaceChildren(menuButtons, rosterSection, footer);
+      dialog.body.replaceChildren(rosterSection, menuButtons, footer);
       creditsBtn.focus();
     };
     const credits = createCredits(ui, back);
@@ -216,20 +148,25 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const menuButtons = h(
     'div',
     { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
-    startBtn,
-    deployBtn,
     settingsBtn,
     creditsBtn,
   );
   applyStyles(menuButtons, {
     order: '2',
-    gridTemplateColumns: '1.4fr 1fr 1fr',
+    gridTemplateColumns: '1fr 1fr',
     gap: '10px',
     width: '100%',
     minWidth: '0',
   });
 
-  const rosterSection = createTitleRosterSection(ui, syncPrimaryCta, launch);
+  const rosterSection = createTitleRosterSection(
+    ui,
+    (_, creating) => {
+      menuButtons.hidden = creating;
+      dialog.el.classList.toggle('choosing-class', creating);
+    },
+    () => intents.flow('start'),
+  );
   applyStyles(rosterSection, {
     order: '1',
     maxWidth: '100%',
@@ -267,7 +204,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
 
   const hintEl = h('p', {
     class: 'muted small',
-    text: 'Select a save to continue or choose + NEW CHARACTER to pick a class.',
+    text: 'Each character saves automatically on this device.',
   });
   applyStyles(hintEl, {
     margin: '0',
@@ -308,7 +245,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     width: '100%',
   });
 
-  dialog.body.append(menuButtons, rosterSection, footer);
+  dialog.body.append(rosterSection, menuButtons, footer);
   dialog.el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       const back = dialog.el.querySelector<HTMLButtonElement>('[data-testid=credits-back]');
@@ -324,5 +261,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     once: true,
   });
   bindMenuKeyboard(dialog.el);
-  return dialog;
+  return {
+    ...dialog,
+    setOpen(next: boolean) {
+      if (next && !dialog.isOpen()) rosterSection.refreshRoster();
+      dialog.setOpen(next);
+    },
+  };
 }

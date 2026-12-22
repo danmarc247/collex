@@ -5,4 +5,4 @@
 
 export { createDead } from './menus/dead';
 export { createPause } from './menus/pause';
-export { createTitle, isFreshOperativeSlot } from './menus/title';
+export { createTitle } from './menus/title';

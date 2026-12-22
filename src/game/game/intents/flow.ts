@@ -7,8 +7,6 @@ import { deployPrologueZone0, travelToSectorHub } from '../../../sim/systems/flo
 import { createPrologueState } from '../../../sim/systems/prologueOnboarding';
 import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
-import { deployPastPrologue } from '../../deployPastPrologue';
-import { nextDeployment } from '../../deployZone';
 import type { Flow } from '../../flow';
 import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import type { HudIntents } from '../../hud/state';
@@ -17,7 +15,7 @@ import { getActiveSlot, loadRoster } from '../../rosterStorage';
 import type { LevelViews } from '../levelViews';
 import type { Saving } from '../saving';
 
-export type FlowIntents = Required<Pick<HudIntents, 'flow' | 'newTake' | 'startPrologue' | 'skipPrologue'>>;
+export type FlowIntents = Required<Pick<HudIntents, 'flow' | 'newTake' | 'skipPrologue'>>;
 
 export function createFlowIntents(deps: {
   sim: Sim;
@@ -46,21 +44,26 @@ export function createFlowIntents(deps: {
     else void travel(label).then(() => deps.disposed() || arrive());
   };
 
-  const start = (action: 'start' | 'deploy'): void => {
-    const wasTitle = flow.state === 'title';
-    if (!saving.begin(action)) return;
-    if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
-      void travel('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
-    } else if (action === 'deploy' && run()?.scene === 'hub') {
-      const next = nextDeployment(sim, run()?.depth ?? 0);
-      void travel(next.label, next.deploy);
-    } else if (wasTitle && run()?.scene === 'hub') enterOutpost();
+  const playCharacter = (): void => {
+    if (flow.state !== 'title') return;
+    const resume = session.hasProgress();
+    if (!saving.begin()) return;
     flow.send({ type: 'START' });
     void audio?.unlock();
+    if (!resume) {
+      const chosen = getActiveSlot(loadRoster());
+      if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
+      deps.overlay()?.stop();
+      void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
+    } else if (run()?.scene === 'hub') enterOutpost();
+    else if (!deps.levels().built) {
+      const saved = run();
+      if (saved) void travel(placeLabel(saved.scene, saved.depth, sim.level.zoneId));
+    }
   };
 
   const act: HudIntents['flow'] = (action) => {
-    if (action === 'start' || action === 'deploy') start(action);
+    if (action === 'start') playCharacter();
     else if (action === 'pause') flow.send({ type: 'PAUSE' });
     else if (action === 'resume') flow.send({ type: 'RESUME' });
     else if (action === 'respawn') {
@@ -76,21 +79,6 @@ export function createFlowIntents(deps: {
     flow: act,
     newTake() {
       if (!testMode) location.reload();
-    },
-    startPrologue() {
-      const hadProgress = session.hasProgress();
-      if (!saving.begin('prologue')) return;
-      // Only a character without any progress gets the tutorial; everyone else continues.
-      if (hadProgress && !testMode) {
-        act('start');
-        return;
-      }
-      const chosen = !testMode && getActiveSlot(loadRoster());
-      if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
-      deps.overlay()?.stop();
-      flow.send({ type: 'START' });
-      void audio?.unlock();
-      void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
     },
     skipPrologue() {
       sim.prologue = createPrologueState({ skipPrologue: true });

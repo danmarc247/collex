@@ -306,11 +306,11 @@ describe('Title screen', () => {
     return null;
   };
 
-  test('start, deploy and settings can be scrolled fully into view at 640x360', async () => {
+  test('backups, settings and credits can be scrolled fully into view at 640x360', async () => {
     await page.viewport(640, 360);
     store.setState({ flow: 'title' });
     await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
-    for (const id of ['title-start', 'title-deploy', 'title-settings', 'title-credits']) {
+    for (const id of ['roster-backups', 'title-settings', 'title-credits']) {
       const btn = one(`[data-testid="${id}"]`);
       btn.scrollIntoView({ block: 'nearest' });
       const r = btn.getBoundingClientRect();

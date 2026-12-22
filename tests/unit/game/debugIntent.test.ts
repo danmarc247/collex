@@ -44,17 +44,18 @@ describe('debug panel', () => {
     expect(debug.decay).toBeNull();
   });
 
-  test('the Collapse and a deployed scene leave the title; other sandbox commands do not', () => {
-    const { debug, flow, commands } = setup();
-    debug.act({ type: 'clear_enemies' });
-    expect(commands).toEqual([{ type: 'clear_enemies' }]);
-    expect(flow.state).toBe('title');
+  test('debug deployment and collapse cannot bypass the character picker', () => {
+    const { debug, flow, commands, start } = setup();
     debug.act({ type: 'deploy_scene', scene: 'tenement' });
-    expect(flow.state).toBe('playing');
-    const other = setup();
-    other.debug.act({ type: 'trigger_collapse' });
-    expect(other.flow.state).toBe('playing');
-    expect(other.start).toHaveBeenCalledTimes(1);
+    debug.act({ type: 'trigger_collapse' });
+    expect(flow.state).toBe('title');
+    expect(commands).toEqual([]);
+    expect(start).not.toHaveBeenCalled();
+    flow.send({ type: 'START' });
+    debug.act({ type: 'deploy_scene', scene: 'tenement' });
+    debug.act({ type: 'trigger_collapse' });
+    expect(commands).toEqual([{ type: 'deploy_scene', scene: 'tenement' }]);
+    expect(start).toHaveBeenCalledOnce();
   });
 });
 

@@ -23,12 +23,16 @@ describe('autoplay switch', () => {
   const toggle = (enabled?: boolean) =>
     window.dispatchEvent(new CustomEvent(AUTOPLAY_TOGGLE_EVENT, { detail: { enabled } }));
 
-  test('starts the game from the title, releases the controls when switched off, and stays silent after dispose', () => {
+  test('requires a playing character, releases the controls when switched off, and stays silent after dispose', () => {
     const flow = createFlow(false);
     const releaseControls = vi.fn();
     const autoplay = createAutoplay({ sim, flow, releaseControls });
     expect(autoplay.enabled).toBe(false);
 
+    toggle();
+    expect(autoplay.enabled).toBe(false);
+    expect(flow.state).toBe('title');
+    flow.send({ type: 'START' });
     toggle();
     expect(autoplay.enabled).toBe(true);
     expect(flow.state).toBe('playing');

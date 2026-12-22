@@ -370,8 +370,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   present(1, STEP);
   if (!testMode) {
     loop.start();
-    if (request === 'prologue') intents.startPrologue?.();
-    else if (request) intents.flow(request);
+    if (request) intents.flow('start');
   }
 
   return {

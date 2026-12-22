@@ -1,21 +1,17 @@
 import type { ExtendedSaveData } from '../sim/save';
 import {
   type CharacterSlot,
-  createCharacterInSlot,
   getActiveSlot,
   loadRoster,
   type RosterStorageLike,
   recordSlotProgress,
-  saveRoster,
 } from './rosterStorage';
 import { NEW_STORY, storeSave, storeSaveForSlot, storeStory } from './storage';
 
 /** Which character the running game holds, and what the title screen's buttons may do with it. */
 
 /** `run`: the loaded game is the right one. `reload`: load the page again for the chosen character. */
-export type StartPlan = 'run' | 'reload';
-
-export type StartRequest = 'prologue' | 'start' | 'deploy';
+export type StartPlan = 'run' | 'reload' | 'empty';
 
 export interface CharacterSession {
   /** Decides whether the loaded game belongs to the slot chosen on the title screen. */
@@ -32,16 +28,6 @@ export interface CharacterSession {
   recordProgress(progress: { unitLevel: number; sectorClearedCount: number }): void;
 }
 
-/** The slot the player chose; an empty roster gets its first character. */
-function chosenSlot(storage?: RosterStorageLike | null): CharacterSlot | null {
-  const roster = loadRoster(storage);
-  const active = getActiveSlot(roster);
-  if (active) return active;
-  saveRoster(createCharacterInSlot(roster, 0), storage);
-  // Read back: without working storage there is no slot.
-  return getActiveSlot(loadRoster(storage));
-}
-
 /** Tells two characters apart that were created in the same slot, one after the other. */
 const identity = (slot: CharacterSlot) => `${slot.id}|${slot.lastPlayedAt}`;
 
@@ -51,6 +37,8 @@ const identity = (slot: CharacterSlot) => `${slot.id}|${slot.lastPlayedAt}`;
  */
 export function createCharacterSession(opts: {
   readonly hasSave: boolean;
+  /** Campaign fixtures use the pre-roster save key in test mode only. */
+  readonly legacyFixture?: boolean;
   readonly storage?: RosterStorageLike | null;
 }): CharacterSession {
   const { storage } = opts;
@@ -62,8 +50,8 @@ export function createCharacterSession(opts: {
 
   return {
     plan() {
-      const slot = chosenSlot(storage);
-      if (!slot) return 'run';
+      const slot = getActiveSlot(loadRoster(storage));
+      if (!slot) return 'empty';
       // Only a new character may take over the empty game; a restored one has a save to load.
       if (!loaded && !opts.hasSave && slot.fresh === true) {
         loaded = bind(slot);
@@ -78,7 +66,7 @@ export function createCharacterSession(opts: {
     saveTarget() {
       if (!playing) return 'none';
       const roster = loadRoster(storage);
-      if (!loaded) return getActiveSlot(roster) ? 'none' : null;
+      if (!loaded) return opts.legacyFixture && !getActiveSlot(roster) ? null : 'none';
       const slot = roster.slots[loaded.index];
       return slot && identity(slot) === loaded.identity ? loaded.index : 'none';
     },
@@ -117,9 +105,14 @@ export async function persistCharacter(
 const START_KEY = 'collex:start-after-reload';
 
 /** Reloads the page and starts the chosen character right away. */
-export function reloadAndStart(request: StartRequest): void {
+export async function reloadAndStart(pendingSave: Promise<void>): Promise<void> {
+  const slot = getActiveSlot(loadRoster());
+  if (!slot) return;
+  await pendingSave;
+  const selected = getActiveSlot(loadRoster());
+  if (!selected || identity(selected) !== identity(slot)) return;
   try {
-    window.sessionStorage.setItem(START_KEY, request);
+    window.sessionStorage.setItem(START_KEY, identity(slot));
   } catch {
     // Blocked storage: the player presses the button once more after the reload.
   }
@@ -136,12 +129,13 @@ export function hasStartRequest(): boolean {
 }
 
 /** Returns the start asked for before the reload, once. */
-export function takeStartRequest(): StartRequest | null {
+export function takeStartRequest(): boolean {
   try {
     const value = window.sessionStorage.getItem(START_KEY);
     window.sessionStorage.removeItem(START_KEY);
-    return value === 'prologue' || value === 'start' || value === 'deploy' ? value : null;
+    const slot = getActiveSlot(loadRoster());
+    return !!slot && value === identity(slot);
   } catch {
-    return null;
+    return false;
   }
 }

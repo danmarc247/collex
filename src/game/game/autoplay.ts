@@ -48,11 +48,11 @@ export function createAutoplay(deps: {
   };
 
   const setEnabled = (next: boolean): void => {
+    if (next && flow.state === 'title') return;
     if (enabled !== next) {
       enabled = next;
       if (enabled) {
         bot = createAutoplayBotState();
-        if (flow.state === 'title') flow.send({ type: 'START' });
       } else deps.releaseControls();
     }
     report(true);

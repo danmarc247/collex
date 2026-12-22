@@ -41,7 +41,7 @@ export function createStartState(opts: GameOptions): StartState {
     ...(opts.depth != null ? { depth: opts.depth } : {}),
     ...(save ? { save } : {}),
   });
-  const session = createCharacterSession({ hasSave: save !== null });
+  const session = createCharacterSession({ hasSave: save !== null, legacyFixture: testMode && useSaves });
   if (testMode && useSaves) session.begin();
   if (!testMode) {
     const slot = getActiveSlot(loadRoster());

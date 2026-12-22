@@ -266,7 +266,8 @@ export async function storeSaveForSlot(
     await set(key, data);
     return true;
   }, false);
-  if (!stored) return;
+  // A deleted character may have been replaced while IndexedDB was writing.
+  if (!stored || owner !== copyOwner(slotIndex, rosterStorage)) return;
   markSlotHasSave(slotIndex, rosterStorage);
   if (!owner) return;
   const written = { slotKey: key, owner, previous: await before, current: data, savedAt: Date.now() };

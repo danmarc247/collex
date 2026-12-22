@@ -15,15 +15,16 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   await expect(titleScreen).toBeVisible({ timeout: 30_000 });
 
   // Verify New Game CTA label and all 6 roster slots.
-  const startBtn = page.getByTestId('title-start');
+  const startBtn = page.getByTestId('roster-create-0');
   await expect(startBtn).toBeVisible();
-  await expect(startBtn).toHaveText('NEW GAME // ZONE 0 PROLOGUE');
+  await expect(startBtn).toHaveText('+ NEW CHARACTER');
   for (let i = 0; i < 6; i++) {
     await expect(page.getByTestId(`roster-slot-${i}`)).toBeVisible();
   }
 
   // Launch Zone 0 Prologue.
   await startBtn.click();
+  await page.getByTestId('roster-create-confirm').click();
 
   // Wait for zone preload overlay to finish fading out and the Prologue banner to appear.
   await page.locator('[data-testid="zone-preload-overlay"]').waitFor({ state: 'hidden', timeout: 60_000 });

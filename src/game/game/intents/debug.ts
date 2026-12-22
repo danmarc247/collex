@@ -30,10 +30,6 @@ export function createDebugIntent(deps: {
   /** Mirror of the sim's god mode; the sim applies it in step(). */
   let godMode = false;
   let decay: number | null = null;
-  const leaveTitle = (): void => {
-    if (flow.state === 'title') flow.send({ type: 'START' });
-  };
-
   return {
     get decay() {
       return decay;
@@ -47,7 +43,7 @@ export function createDebugIntent(deps: {
         case 'toggle_stats':
           return `Stats-GL Overlay ${deps.statsOverlay().toggle() ? 'SHOWN' : 'HIDDEN'}`;
         case 'trigger_collapse':
-          leaveTitle();
+          if (flow.state === 'title') return 'Select a character first.';
           deps.collapse().start();
           return 'Triggered Collapse Sequence';
         case 'trigger_flyby': {
@@ -62,10 +58,10 @@ export function createDebugIntent(deps: {
             : `UI Decay forced to ${Math.round(decay * 100)}%`;
         default: {
           // Sandbox actions are sim commands: queued here, applied inside the next step().
+          if (flow.state === 'title') return 'Select a character first.';
           const message = describeDebugCommand(sim, action);
           command(action);
           // The level event of that step fades and rebuilds the views.
-          if (action.type === 'deploy_scene') leaveTitle();
           return message;
         }
       }

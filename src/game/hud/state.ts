@@ -237,7 +237,7 @@ export type DebugAction =
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
   command(cmd: Command): void;
-  flow(action: 'start' | 'deploy' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
@@ -248,7 +248,6 @@ export interface HudIntents {
   newTake?(): void;
   activateSkill?(slotIndex: SkillSlotIndex): void;
   pickupDrop?(dropEntityId: number, worldX?: number, worldZ?: number): void;
-  startPrologue?(): void;
   skipPrologue?(): void;
   debugAction?(action: DebugAction): string;
 }

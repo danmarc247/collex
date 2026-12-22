@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { initialHudState } from '../../../src/game/hud';
-import { createTitle, isFreshOperativeSlot } from '../../../src/game/hud/menus';
+import { createTitle } from '../../../src/game/hud/menus';
 import { createPrologueBanner, type PrologueBannerHudState } from '../../../src/game/hud/prologueBanner';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
@@ -301,7 +301,7 @@ function installDom(opts: { search?: string; storage?: RosterStorageLike } = {})
   return { doc, win, storage };
 }
 
-function makeIntents(startPrologue?: () => void): HudIntents & { startPrologue?: () => void } {
+function makeIntents(): HudIntents {
   return {
     command: vi.fn(),
     flow: vi.fn(),
@@ -309,7 +309,6 @@ function makeIntents(startPrologue?: () => void): HudIntents & { startPrologue?:
     toggleInventory: vi.fn(),
     settings: vi.fn(),
     uiSound: vi.fn(),
-    ...(startPrologue ? { startPrologue } : {}),
   };
 }
 
@@ -318,11 +317,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Title Menu layout & Prologue-aware primary CTA', () => {
-  test('renders spacious 720px translucent campaign title screen with roster visually before launch CTA and fresh Lv 1 prologue CTA', () => {
+describe('Character menu', () => {
+  test('creation is the only play action on an empty roster', () => {
     const { doc } = installDom();
-    const startPrologue = vi.fn();
-    const intents = makeIntents(startPrologue);
+    const intents = makeIntents();
     const ui = createUi(intents);
     const title = createTitle(ui, intents, vi.fn());
     const el = title.el as unknown as MiniElement;
@@ -353,46 +351,20 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
       expect(el.querySelector(`[data-testid=roster-create-${i}]`)).not.toBeNull();
     }
 
-    // Fresh / empty roster shows NEW GAME // ZONE 0 PROLOGUE
-    const startBtn = el.querySelector('[data-testid=title-start]');
-    const deployBtn = el.querySelector('[data-testid=title-deploy]');
-    const settingsBtn = el.querySelector('[data-testid=title-settings]');
-    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
-    expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
-    expect(deployBtn?.textContent).toBe('SKIP TO SECTOR I');
-    expect(settingsBtn?.textContent).toBe('SETTINGS');
-
-    // Clicking title-start calls startPrologue when provided
-    startBtn?.click();
-    expect(startPrologue).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[data-testid=title-start]')).toBeNull();
+    expect(el.querySelector('[data-testid=title-deploy]')).toBeNull();
+    el.querySelector('[data-testid=roster-create-0]')?.click();
+    el.querySelector('[data-testid=roster-create-cancel]')?.click();
     expect(intents.flow).not.toHaveBeenCalled();
-
-    // Create a fresh Lv 1 unit in slot 0 -> still shows NEW GAME // ZONE 0 PROLOGUE
     el.querySelector('[data-testid=roster-create-0]')?.click();
     expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('stagger');
     el.querySelector('[data-testid=roster-profile-arc_technician]')?.click();
     expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('Dodge');
     el.querySelector('[data-testid=roster-profile-vanguard_breacher]')?.click();
     el.querySelector('[data-testid=roster-create-confirm]')?.click();
-    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
-    expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
+    expect(intents.flow).toHaveBeenCalledExactlyOnceWith('start');
   });
-
-  test('falls back to intents.flow("start") on fresh slot when startPrologue is not provided', () => {
-    const { doc } = installDom();
-    const intents = makeIntents();
-    const ui = createUi(intents);
-    const title = createTitle(ui, intents, vi.fn());
-    const el = title.el as unknown as MiniElement;
-    doc.body.append(el);
-
-    const startBtn = el.querySelector('[data-testid=title-start]');
-    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
-    startBtn?.click();
-    expect(intents.flow).toHaveBeenCalledWith('start');
-  });
-
-  test('shows CONTINUE // OUTPOST-04 for progressed slots and updates live when switching slots', () => {
+  test('selecting either occupied slot plays it immediately', () => {
     const storage = createMemoryStorage();
     let roster = loadRoster(storage);
     // Slot 0: fresh Lv 1, 0 clears
@@ -412,71 +384,17 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
     saveRoster(roster, storage);
 
     const { doc } = installDom({ storage });
-    const startPrologue = vi.fn();
-    const intents = makeIntents(startPrologue);
+    const intents = makeIntents();
     const ui = createUi(intents);
     const title = createTitle(ui, intents, vi.fn());
     const el = title.el as unknown as MiniElement;
     doc.body.append(el);
 
-    const startBtn = el.querySelector('[data-testid=title-start]');
-    expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
-    expect(startBtn?.getAttribute('data-launch-mode')).toBe('continue');
-
-    // Progressed slot launches via intents.flow('start'), not startPrologue
-    startBtn?.click();
-    expect(intents.flow).toHaveBeenCalledWith('start');
-    expect(startPrologue).not.toHaveBeenCalled();
-
-    // Selecting fresh slot 0 updates CTA back to NEW GAME // ZONE 0 PROLOGUE
-    el.querySelector('[data-testid=roster-select-0]')?.click();
-    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
-    expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');
-
-    // Selecting progressed slot 1 switches CTA back to CONTINUE // OUTPOST-04
-    el.querySelector('[data-testid=roster-select-1]')?.click();
-    expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
-    expect(startBtn?.getAttribute('data-launch-mode')).toBe('continue');
-  });
-
-  test('isFreshOperativeSlot distinguishes fresh Lv 1 slots from progressed slots', () => {
-    expect(isFreshOperativeSlot(null)).toBe(true);
-    expect(
-      isFreshOperativeSlot({
-        slotIndex: 0,
-        id: 'u1',
-        callsign: 'K-04',
-        chassisProfile: 'vanguard_breacher',
-        unitLevel: 1,
-        sectorClearedCount: 0,
-        lastPlayedAt: '2026-12-20T00:00:00Z',
-        saveData: null,
-      }),
-    ).toBe(true);
-    expect(
-      isFreshOperativeSlot({
-        slotIndex: 0,
-        id: 'u2',
-        callsign: 'K-04',
-        chassisProfile: 'vanguard_breacher',
-        unitLevel: 2,
-        sectorClearedCount: 0,
-        lastPlayedAt: '2026-12-20T00:00:00Z',
-        saveData: null,
-      }),
-    ).toBe(false);
-    expect(
-      isFreshOperativeSlot({
-        slotIndex: 0,
-        id: 'u3',
-        callsign: 'K-04',
-        chassisProfile: 'vanguard_breacher',
-        unitLevel: 1,
-        sectorClearedCount: 1,
-        lastPlayedAt: '2026-12-20T00:00:00Z',
-        saveData: null,
-      }),
-    ).toBe(false);
+    for (const i of [0, 1]) {
+      el.querySelector(`[data-testid=roster-select-${i}]`)?.click();
+      expect(loadRoster(storage).activeSlotIndex).toBe(i);
+      expect(intents.flow).toHaveBeenNthCalledWith(i + 1, 'start');
+    }
   });
 });
 

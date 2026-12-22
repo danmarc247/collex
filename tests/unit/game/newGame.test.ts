@@ -12,6 +12,8 @@ import {
   type CharacterSession,
   createCharacterSession,
   persistCharacter,
+  reloadAndStart,
+  takeStartRequest,
 } from '../../../src/game/characterSession';
 import {
   createCharacterInSlot,
@@ -63,6 +65,7 @@ async function loadPage(): Promise<Page> {
 
 /** Presses the title button: the loaded game runs, or the page loads again and starts on its own. */
 async function start(page: Page): Promise<Page> {
+  if (page.session.plan() === 'empty') newUnit(0);
   let current = page;
   if (page.session.plan() === 'reload') {
     await save(page);
@@ -152,6 +155,42 @@ afterEach(() => {
 });
 
 describe('a new character owns only the issue weapon', () => {
+  test('an empty title cannot play or silently create a character', async () => {
+    const page = await loadPage();
+    expect(page.session.plan()).toBe('empty');
+    expect(loadRoster().slots.every((slot) => !slot)).toBe(true);
+    expect(page.session.saveTarget()).toBe('none');
+  });
+
+  test('switches wait for the outgoing autosave and only resume the selected character once', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('window', { sessionStorage: localStorage, location: { reload } });
+    newUnit(0);
+    const pending = reloadAndStart(Promise.resolve());
+    expect(reload).not.toHaveBeenCalled();
+    newUnit(1);
+    await pending;
+    expect(reload).not.toHaveBeenCalled();
+    await reloadAndStart(Promise.resolve());
+    expect(reload).toHaveBeenCalledOnce();
+    saveRoster(selectActiveSlot(loadRoster(), 0));
+    expect(takeStartRequest()).toBe(false);
+    await reloadAndStart(Promise.resolve());
+    expect(takeStartRequest()).toBe(true);
+    expect(takeStartRequest()).toBe(false);
+  });
+
+  test('a late write cannot mark a replacement character as saved', async () => {
+    const old = await start(await loadPage());
+    fillUp(old.sim);
+    const pending = save(old);
+    saveRoster(deleteCharacterSlot(loadRoster(), 0));
+    newUnit(0);
+    await pending;
+    expect(loadRoster().slots[0]?.fresh).toBe(true);
+    expect(await loadRawSave()).toBeUndefined();
+  });
+
   test('first boot, and the first character gets a slot of its own', async () => {
     const page = await start(await loadPage());
     expectNewCharacter(page.sim);

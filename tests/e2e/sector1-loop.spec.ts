@@ -54,8 +54,8 @@ test('title screen renders Campaign branding and 6-slot Character Roster with ze
   await expect(roster).toBeVisible();
   await expect(roster.locator('[data-testid^="roster-slot-"]')).toHaveCount(6);
 
-  await expect(page.getByTestId('title-deploy')).toBeVisible();
-  await expect(page.getByTestId('title-start')).toBeVisible();
+  await expect(page.getByTestId('title-deploy')).toHaveCount(0);
+  await expect(page.getByTestId('title-start')).toHaveCount(0);
   await expect(page.getByTestId('title-settings')).toBeVisible();
 
   const titleText = (await titleScreen.innerText()).trim();

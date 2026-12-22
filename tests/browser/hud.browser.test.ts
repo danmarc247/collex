@@ -144,11 +144,11 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
-  test('deploy from the title sends exactly one deploy intent', async () => {
+  test('the title only offers character slots for play', async () => {
     setup({ flow: 'title' });
-    await expect.poll(() => visible('[data-testid=title-deploy]')).toBe(true);
-    q<HTMLButtonElement>('[data-testid=title-deploy]').click();
-    expect(calls.flows).toEqual(['deploy']);
+    await expect.poll(() => host.querySelector('[data-testid=title-roster]')).toBeTruthy();
+    expect(host.querySelector('[data-testid=title-deploy], [data-testid=title-start]')).toBeNull();
+    expect(calls.flows).toEqual([]);
   });
 
   test('the Supervisor log shows the current run counters and refreshes after a death', () => {
@@ -274,9 +274,11 @@ describe('HUD', () => {
     expect(calls.commands).toContainEqual({ type: 'socket', frameId: 20, gemId: 21 });
   });
 
-  test('Start from the title: the start button sends a start flow intent', async () => {
-    await expect.poll(() => visible('[data-testid=title-start]')).toBe(true);
-    q<HTMLButtonElement>('[data-testid=title-start]').click();
+  test('creating a character immediately plays it', async () => {
+    await expect.poll(() => host.querySelector('[data-testid=roster-create-0]')).toBeTruthy();
+    q('[data-testid=roster-create-0]').click();
+    expect(calls.flows).toEqual([]);
+    q('[data-testid=roster-create-confirm]').click();
     expect(calls.flows).toEqual(['start']);
     expect(q('[data-testid=build-label]').textContent).toMatch(/^build \d+/);
   });
@@ -333,7 +335,7 @@ describe('HUD', () => {
     await page.viewport(640, 360);
     setup({ flow: 'title' });
     await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
-    for (const id of ['title-deploy', 'title-start', 'title-settings', 'title-credits']) {
+    for (const id of ['roster-backups', 'title-settings', 'title-credits']) {
       const button = q(`[data-testid="${id}"]`);
       button.scrollIntoView({ block: 'nearest' });
       const box = button.getBoundingClientRect();

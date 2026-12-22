@@ -64,7 +64,7 @@ test('quiet loader sound fades to silence and honors mute', async () => {
 test('credits return to the roster and confirming a class launches Zone 0 once', () => {
   const old = localStorage.getItem(ROSTER_STORAGE_KEY);
   localStorage.removeItem(ROSTER_STORAGE_KEY);
-  const intents = { uiSound: vi.fn(), startPrologue: vi.fn(), flow: vi.fn() } as unknown as HudIntents;
+  const intents = { uiSound: vi.fn(), flow: vi.fn() } as unknown as HudIntents;
   const title = createTitle(createUi(intents), intents, vi.fn());
   document.body.append(title.el);
   title.setOpen(true);
@@ -80,7 +80,8 @@ test('credits return to the roster and confirming a class launches Zone 0 once',
     btn('roster-profile-arc_technician').click();
     btn('roster-create-confirm').click();
     expect(loadRoster().slots[0]?.chassisProfile).toBe('arc_technician');
-    expect(intents.startPrologue).toHaveBeenCalledTimes(1);
+    expect(intents.flow).toHaveBeenCalledWith('start');
+    expect(intents.flow).toHaveBeenCalledTimes(1);
   } finally {
     title.dispose();
     title.el.remove();
@@ -102,4 +103,34 @@ test('HUD buttons give one quiet cue per entry, without repeating on a child or 
   plain.disabled = true;
   plain.dispatchEvent(new MouseEvent('mouseenter'));
   expect(uiSound.mock.calls).toEqual([['hover'], ['hover']]);
+});
+
+test('a blocked roster write cannot launch the previous character', () => {
+  const old = localStorage.getItem(ROSTER_STORAGE_KEY);
+  localStorage.removeItem(ROSTER_STORAGE_KEY);
+  const intents = { flow: vi.fn(), uiSound: vi.fn() } as unknown as HudIntents;
+  const title = createTitle(createUi(intents), intents, vi.fn());
+  const press = (id: string) => title.el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+  document.body.append(title.el);
+  title.setOpen(true);
+  const write = vi.spyOn(Storage.prototype, 'setItem');
+  try {
+    press('roster-create-0');
+    press('roster-create-confirm');
+    expect(intents.flow).toHaveBeenCalledOnce();
+    write.mockImplementation(() => {
+      throw new Error('quota');
+    });
+    press('roster-create-1');
+    press('roster-create-confirm');
+    expect(intents.flow).toHaveBeenCalledOnce();
+    expect(title.el.querySelector('[role=alert]')?.textContent).toContain('storage');
+    expect(loadRoster().activeSlotIndex).toBe(0);
+  } finally {
+    write.mockRestore();
+    title.dispose();
+    title.el.remove();
+    if (old === null) localStorage.removeItem(ROSTER_STORAGE_KEY);
+    else localStorage.setItem(ROSTER_STORAGE_KEY, old);
+  }
 });

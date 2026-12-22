@@ -11,7 +11,8 @@ test('Digit1 casts the skill in slot 1 in the running game', async ({ page }) =>
   await page.goto('/?forceWebGL=1&seed=7');
   await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90_000 });
   await expect(page.locator('[data-testid="title-screen"]:not([hidden])')).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId('title-start').click();
+  await page.getByTestId('roster-create-0').click();
+  await page.getByTestId('roster-create-confirm').click();
   await expect(page.locator('[data-testid="prologue-banner"]:not([hidden])')).toBeVisible({
     timeout: 120_000,
   });

@@ -9,6 +9,7 @@ import {
   loadRoster,
   MAX_CHARACTER_SLOTS,
   resetRoster,
+  saveRoster,
 } from '../../../contracts/rosterStorage';
 import { keepFocus } from '../../dialog';
 import { h } from '../../dom';
@@ -22,7 +23,7 @@ import type { RosterView } from './view';
 function createHeaderRow(active: CharacterSlot | null): HTMLElement {
   const activeSummary = active
     ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
-    : 'DEFAULT · Vanguard Breacher';
+    : '6 SLOTS';
 
   const headerRow = h(
     'div',
@@ -80,8 +81,22 @@ export function createTitleRosterSection(
   ui: Ui,
   onActiveSlotChange?: (slot: CharacterSlot | null, creating: boolean) => void,
   launch?: () => void,
-): HTMLElement {
+): HTMLElement & { refreshRoster(): void } {
+  let storageError = false;
   const view: RosterView = {
+    commit(next, index) {
+      // saveRoster also supports in-memory use. The game must read back the same owner before playing.
+      const expected = saveRoster(next).slots[index];
+      const stored = loadRoster();
+      const actual = stored.slots[index];
+      storageError =
+        stored.activeSlotIndex !== next.activeSlotIndex ||
+        actual?.id !== expected?.id ||
+        actual?.lastPlayedAt !== expected?.lastPlayedAt;
+      view.roster = stored;
+      if (storageError) render();
+      return !storageError;
+    },
     ui,
     launch,
     roster: loadRoster(),
@@ -125,6 +140,13 @@ export function createTitleRosterSection(
     onActiveSlotChange?.(active, view.pendingCreateSlot !== null);
 
     const nodes: HTMLElement[] = [];
+    if (storageError)
+      nodes.push(
+        h('p', {
+          role: 'alert',
+          text: 'Could not save your character selection. Allow browser storage or free up space and try again.',
+        }),
+      );
     if (view.roster.schemaWarning) nodes.push(createSchemaWarning(view));
 
     if (view.pendingCreateSlot !== null) {
@@ -158,5 +180,14 @@ export function createTitleRosterSection(
   }
 
   render();
-  return section;
+  return Object.assign(section, {
+    refreshRoster() {
+      storageError = false;
+      view.roster = loadRoster();
+      view.pendingDeleteSlot = null;
+      view.pendingCreateSlot = null;
+      backupsOpen = false;
+      render();
+    },
+  });
 }

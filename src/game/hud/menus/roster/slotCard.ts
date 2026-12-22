@@ -6,7 +6,6 @@ import {
   DEFAULT_CHARACTER_CALLSIGN,
   DEFAULT_CHASSIS_PROFILE,
   deleteCharacterSlot,
-  saveRoster,
   selectActiveSlot,
 } from '../../../contracts/rosterStorage';
 import { removeSaveCopies } from '../../../storage';
@@ -16,8 +15,9 @@ import type { RosterView } from './view';
 
 function emptySlot(view: RosterView, i: number): HTMLElement[] {
   const { ui, render } = view;
-  const emptyLabel = h('span', { text: `SLOT 0${i + 1} // EMPTY` });
+  const emptyLabel = h('span', { text: `0${i + 1}` });
   applyStyles(emptyLabel, {
+    pointerEvents: 'none',
     color: '#8C8C94',
     fontSize: '0.75rem',
     letterSpacing: '0.08em',
@@ -35,11 +35,12 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
       key: `roster:create:${i}`,
       testid: `roster-create-${i}`,
       cls: 'btn-small',
-      label: `Create character in slot ${i + 1}`,
+      label: `+ New character in slot ${i + 1}`,
     },
   );
   applyStyles(createBtn, {
-    padding: '5px 10px',
+    flex: '1',
+    padding: '8px 10px',
     fontSize: '0.75rem',
     letterSpacing: '0.08em',
   });
@@ -59,7 +60,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
     const confirmBtn = ui.button(
       'CONFIRM',
       () => {
-        view.roster = saveRoster(deleteCharacterSlot(view.roster, i));
+        if (!view.commit(deleteCharacterSlot(view.roster, i), i)) return;
         removeSaveCopies(i);
         view.pendingDeleteSlot = null;
         render();
@@ -109,7 +110,7 @@ function slotActions(view: RosterView, i: number): HTMLElement {
         key: `roster:delete:${i}`,
         testid: `roster-delete-${i}`,
         cls: 'btn-small',
-        label: `Delete unit in slot ${i + 1}`,
+        label: `Delete character in slot ${i + 1}`,
       },
     );
     applyStyles(deleteBtn, {
@@ -128,19 +129,20 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
   const selectBtn = ui.button(
     '',
     () => {
-      view.roster = saveRoster(selectActiveSlot(view.roster, i));
+      if (!view.commit(selectActiveSlot(view.roster, i), i)) return;
       view.pendingCreateSlot = null;
       view.pendingDeleteSlot = null;
       render();
+      view.launch?.();
     },
     {
       key: `roster:select:${i}`,
       testid: `roster-select-${i}`,
       cls: isSelected ? 'btn-small btn-on' : 'btn-small',
-      label: `Select ${slot.callsign} level ${slot.unitLevel} ${profileName}`,
     },
   );
-  selectBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+  selectBtn.setAttribute('aria-description', `Play character in slot ${i + 1}`);
+  selectBtn.setAttribute('data-autosave', slot.fresh ? 'new' : 'saved');
   applyStyles(selectBtn, {
     flex: '1',
     minWidth: '0',
@@ -156,7 +158,7 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
     textAlign: 'left',
   });
   const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
-  const line2 = h('span', { text: ` ${profileName} · ${slot.sectorClearedCount} CLR` });
+  const line2 = h('span', { text: `${profileName}` });
   applyStyles(line2, {
     color: isSelected ? '#18E0D0' : '#8C8C94',
     fontSize: '0.75rem',
@@ -180,6 +182,7 @@ export function createSlotCard(view: RosterView, i: number): HTMLElement {
   applyStyles(card, {
     display: 'flex',
     justifyContent: 'space-between',
+    cursor: 'pointer',
     gap: '8px',
     padding: '5px 5px 5px 10px',
     background: isSelected ? '#101619' : '#000000',
@@ -187,5 +190,8 @@ export function createSlotCard(view: RosterView, i: number): HTMLElement {
     minWidth: '0',
   });
   card.append(...(slot ? occupiedSlot(view, slot, i, isSelected) : emptySlot(view, i)));
+  card.addEventListener('click', (event) => {
+    if (event.target === card && view.pendingDeleteSlot !== i) card.querySelector('button')?.click();
+  });
   return card;
 }

@@ -17,7 +17,7 @@ let dispose: (() => void) | null = null;
 afterEach(() => dispose?.());
 
 describe('title screen in a short window (Collex-dr1y)', () => {
-  test('scrolling brings Skip to Sector I within reach of a click', async () => {
+  test('scrolling brings character creation within reach of a click', async () => {
     await page.viewport(1280, 600);
     const host = document.createElement('div');
     host.id = 'hud';
@@ -30,7 +30,7 @@ describe('title screen in a short window (Collex-dr1y)', () => {
 
     await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
     const card = host.querySelector<HTMLElement>('[data-testid=title-screen]') as HTMLElement;
-    const skip = host.querySelector<HTMLElement>('[data-testid=title-deploy]') as HTMLElement;
+    const skip = host.querySelector<HTMLElement>('[data-testid=roster-create-5]') as HTMLElement;
     // The title menu fades in with GSAP and takes no clicks until then, hence the poll.
     await expect
       .poll(

@@ -17,7 +17,7 @@ test('the title appears without a level, and the start builds it behind the load
 }) => {
   test.setTimeout(240_000);
   await page.goto('/?forceWebGL=1');
-  const start = page.getByTestId('title-start');
+  const start = page.getByTestId('roster-create-0');
   await expect(start).toBeVisible({ timeout: 90_000 });
 
   // Only background downloads: a level view would load its textures as images.
@@ -25,6 +25,7 @@ test('the title appears without a level, and the start builds it behind the load
   await expect.poll(async () => (await levelFiles(page)).length, { timeout: 60_000 }).toBeGreaterThan(0);
 
   await start.click();
+  await page.getByTestId('roster-create-confirm').click();
   const cover = page.getByTestId('zone-preload-overlay');
   await expect(cover).toBeVisible({ timeout: 60_000 });
   await expect(cover).toBeHidden({ timeout: 120_000 });
@@ -41,11 +42,11 @@ test('a saved character arrives in the outpost with the arrival effect, after th
 }) => {
   test.setTimeout(240_000);
   await page.goto('/?forceWebGL=1');
-  await page.getByTestId('title-start').waitFor({ timeout: 90_000 });
+  await page.getByTestId('title-roster').waitFor({ timeout: 90_000 });
   await idb(page, 'collex.save.v1', oldSave());
   await page.reload();
-  const start = page.getByTestId('title-start');
-  await expect(start).toHaveAttribute('data-launch-mode', 'continue', { timeout: 90_000 });
+  const start = page.getByTestId('roster-select-0');
+  await expect(start).toBeVisible({ timeout: 90_000 });
   await start.click();
 
   await expect(page.getByTestId('zone-preload-overlay')).toBeVisible({ timeout: 60_000 });

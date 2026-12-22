@@ -1,7 +1,7 @@
 /** Form for a new unit: callsign, chassis profile, confirm or cancel. */
 
 import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
-import { createCharacterInSlot, MAX_CALLSIGN_LENGTH, saveRoster } from '../../../contracts/rosterStorage';
+import { createCharacterInSlot, MAX_CALLSIGN_LENGTH } from '../../../contracts/rosterStorage';
 import { removeSaveCopies } from '../../../storage';
 import { h } from '../../dom';
 import { applyStyles } from '../applyStyles';
@@ -82,14 +82,13 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
     justifyContent: 'flex-end',
   });
   const initBtn = ui.button(
-    'START ZONE 0',
+    'CREATE CHARACTER',
     () => {
-      view.roster = saveRoster(
-        createCharacterInSlot(view.roster, slotIdx, {
-          callsign: view.draftCallsign,
-          chassisProfile: view.draftProfile,
-        }),
-      );
+      const next = createCharacterInSlot(view.roster, slotIdx, {
+        callsign: view.draftCallsign,
+        chassisProfile: view.draftProfile,
+      });
+      if (!view.commit(next, slotIdx)) return;
       removeSaveCopies(slotIdx);
       view.pendingCreateSlot = null;
       render();

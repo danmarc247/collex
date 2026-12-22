@@ -407,7 +407,7 @@ describe('createTitle roster backup/restore controls', () => {
 
     expect(exportBtn?.textContent).toBe('EXPORT BACKUP');
     expect(importBtn?.textContent).toBe('IMPORT BACKUP');
-    expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
+    expect(startBtn).toBeNull();
 
     // Click EXPORT BACKUP -> reveals backup panel with serialized JSON
     exportBtn?.click();
@@ -437,7 +437,7 @@ describe('createTitle roster backup/restore controls', () => {
     await vi.waitFor(() => expect(status()).toBe('BACKUP RESTORED'));
     expect(el.querySelector('[data-testid=roster-slot-0]')?.getAttribute('data-occupied')).toBe('true');
     expect(el.querySelector('[data-testid=roster-active-summary]')?.textContent).toContain('RESTORE-01');
-    expect(startBtn?.textContent).toBe('CONTINUE // OUTPOST-04');
+    expect(el.querySelector('[data-testid=roster-select-0]')).not.toBeNull();
     expect(loadAccountLedger(storage).sharedScrip).toBe(900);
   });
 });

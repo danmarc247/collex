@@ -1,19 +1,14 @@
 /** Starting and saving the character: on request, every few seconds, and when the page is left. */
 import { toSave } from '../../sim/save';
 import type { Sim } from '../../sim/sim';
-import {
-  type CharacterSession,
-  persistCharacter,
-  reloadAndStart,
-  type StartRequest,
-} from '../characterSession';
+import { type CharacterSession, persistCharacter, reloadAndStart } from '../characterSession';
 import type { Flow } from '../flow';
 import type { GameModules } from '../modules';
 import { GAME } from './tuning.data';
 
 export interface Saving {
   /** The player starts. False when the page reloads instead, because another character was chosen. */
-  begin(request: StartRequest): boolean;
+  begin(): boolean;
   /** Stores the character now. */
   persist(): Promise<void>;
   /** Time played since the last call; saves now and then. */
@@ -41,11 +36,12 @@ export function createSaving(deps: {
   }
 
   return {
-    begin(request) {
+    begin() {
       if (deps.testMode) return true;
-      if (flow.state === 'title' && session.plan() === 'reload') {
-        void persist();
-        reloadAndStart(request);
+      const plan = session.plan();
+      if (plan === 'empty') return false;
+      if (flow.state === 'title' && plan === 'reload') {
+        void reloadAndStart(persist());
         return false;
       }
       session.begin();

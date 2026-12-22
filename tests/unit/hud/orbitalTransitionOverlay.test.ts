@@ -528,13 +528,13 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect(gameSrc).toContain('orbitalTransition?.dispose()');
     expect(gameSrc).toContain('createZonePreloadOverlay(!testMode)');
     expect(gameSrc).toContain('zonePreload.dispose()');
-    expect(gameSrc).toContain("action === 'deploy' && run()?.scene === 'hub'");
-    expect(gameSrc).toContain("wasTitle && run()?.scene === 'hub'");
+    expect(gameSrc).toContain("run()?.scene === 'hub') enterOutpost()");
+    expect(gameSrc).toContain('travel(placeLabel(saved.scene, saved.depth, sim.level.zoneId))');
     expect(gameSrc).toContain("if (e.type === 'level')");
     expect((gameSrc.match(/(orbitalTransition|overlay\(\))\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(
       2,
     );
-    // Title to outpost, deploy, both ways past the tutorial and into it: all behind the loading screen.
-    expect((gameSrc.match(/\bvoid travel\(/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    // Outpost arrival, saved scene, prologue and tutorial skip: all behind the loading screen.
+    expect((gameSrc.match(/\bvoid travel\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });
 });

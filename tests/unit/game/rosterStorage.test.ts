@@ -504,10 +504,10 @@ describe('title screen 6-slot roster UI in menus.ts', () => {
     const deployBtn = titleEl.querySelector('[data-testid=title-deploy]');
     const startBtn = titleEl.querySelector('[data-testid=title-start]');
     const settingsBtn = titleEl.querySelector('[data-testid=title-settings]');
-    expect(deployBtn).not.toBeNull();
-    expect(startBtn).not.toBeNull();
+    expect(deployBtn).toBeNull();
+    expect(startBtn).toBeNull();
     expect(settingsBtn).not.toBeNull();
-    expect(doc.activeElement).toBe(startBtn);
+    expect(doc.activeElement).toBe(titleEl.querySelector('[data-testid=roster-create-0]'));
 
     // Campaign branding preserved, zero Endless entries, zero banned terms
     expect(titleEl.textContent).toContain('CAMPAIGN // THE LEGEND TO COME');

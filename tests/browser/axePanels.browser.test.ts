@@ -6,6 +6,12 @@ import indexHtml from '../../index.html?raw';
 import '../../src/game/base.css';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
+import {
+  createCharacterInSlot,
+  createEmptyRoster,
+  ROSTER_STORAGE_KEY,
+  saveRoster,
+} from '../../src/game/rosterStorage';
 import type { Item } from '../../src/sim/items/types';
 
 const intents: HudIntents = {
@@ -85,16 +91,6 @@ const PANELS: Record<string, { open: (hud: Hud) => void; state?: Partial<HudStat
 
 // Existing panel findings. Match individual nodes so additional violations fail.
 const known: Record<string, string[]> = {
-  title: [
-    'label-content-name-mismatch: button[data-key="roster:create:0"]',
-    'label-content-name-mismatch: button[data-key="roster:create:1"]',
-    'label-content-name-mismatch: button[data-key="roster:create:2"]',
-    'label-content-name-mismatch: button[data-key="roster:create:3"]',
-    'label-content-name-mismatch: button[data-key="roster:create:4"]',
-    'label-content-name-mismatch: button[data-key="roster:create:5"]',
-    'label-content-name-mismatch: button[data-key="roster:backup:export"]',
-    'label-content-name-mismatch: button[data-key="roster:backup:import"]',
-  ],
   bag: [
     'aria-progressbar-name: .ucs-xp-track',
     'color-contrast: .slot-head > .ucs-slot-top > .slot-name',
@@ -124,12 +120,15 @@ const known: Record<string, string[]> = {
   ],
   bench: ['label-content-name-mismatch: .cbp-close'],
 };
+let previousRoster: string | null;
 let main: HTMLElement[];
 let hud: Hud;
 let store: ReturnType<typeof createHudStore>;
 const address = window.location.href;
 const lang = document.documentElement.lang;
 beforeEach(async () => {
+  previousRoster = localStorage.getItem(ROSTER_STORAGE_KEY);
+  saveRoster(createCharacterInSlot(createEmptyRoster(), 0, { fresh: false }));
   await page.viewport(1280, 720);
   // As in the published game: without the debug view.
   history.replaceState(null, '', '?test=1');
@@ -143,6 +142,8 @@ beforeEach(async () => {
 });
 afterEach(() => {
   hud.dispose();
+  if (previousRoster === null) localStorage.removeItem(ROSTER_STORAGE_KEY);
+  else localStorage.setItem(ROSTER_STORAGE_KEY, previousRoster);
   for (const el of main) el.remove();
   document.documentElement.lang = lang;
   history.replaceState(null, '', address);

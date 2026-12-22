@@ -1,7 +1,7 @@
 /** Home, End and arrow keys in vertical menus. */
 
 function menuButtonsIn(root: HTMLElement): HTMLButtonElement[] {
-  return Array.from(root.querySelectorAll<HTMLButtonElement>('.menu-buttons button')).filter(
+  return Array.from(root.querySelectorAll<HTMLButtonElement>('button')).filter(
     (btn) => !btn.disabled && !btn.hidden && !btn.closest('[hidden]'),
   );
 }
@@ -12,6 +12,11 @@ function menuButtonsIn(root: HTMLElement): HTMLButtonElement[] {
  */
 export function bindMenuKeyboard(dialogEl: HTMLElement): void {
   dialogEl.addEventListener('keydown', (e) => {
+    if (
+      (e.target as HTMLElement | null)?.tagName === 'INPUT' ||
+      (e.target as HTMLElement | null)?.tagName === 'TEXTAREA'
+    )
+      return;
     const buttons = menuButtonsIn(dialogEl);
     if (buttons.length === 0) return;
 
