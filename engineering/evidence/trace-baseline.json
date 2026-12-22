@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T20:08:46.502Z",
+  "recorded_at": "2026-12-22T20:13:39.265Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 528,
+    "malformed_evidence": 525,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -162,7 +162,6 @@
     "dynamic-loop-music-system|malformed_evidence|dynamic-loop-music-system [Phase-locked vertical layer crossfade]: missing run, revision or dated approval",
     "dynamic-loop-music-system|malformed_evidence|dynamic-loop-music-system [Predictive prefetching and sector cleanup]: missing run, revision or dated approval",
     "dynamic-loop-music-system|malformed_evidence|dynamic-loop-music-system [Quantized horizontal transition]: missing run, revision or dated approval",
-    "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Boot Loader Rendering]: missing run, revision or dated approval",
     "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Frame Parameter Calculation]: missing run, revision or dated approval",
     "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Performance & Palette Check]: missing run, revision or dated approval",
     "dynamic-orbital-glitch-transition-variants|malformed_evidence|dynamic-orbital-glitch-transition-variants [Zone Warp Execution]: missing run, revision or dated approval",
@@ -402,9 +401,7 @@
     "photosensitive-safety|malformed_evidence|photosensitive-safety [First start]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [Second start]: missing run, revision or dated approval",
     "photosensitive-safety|malformed_evidence|photosensitive-safety [Test mode]: missing run, revision or dated approval",
-    "photosensitive-safety|malformed_evidence|photosensitive-safety [Zone transition]: missing run, revision or dated approval",
     "pixel-glitch-warp-transitions|malformed_evidence|pixel-glitch-warp-transitions [Rest-state bypasses shader]: missing run, revision or dated approval",
-    "pixel-glitch-warp-transitions|malformed_evidence|pixel-glitch-warp-transitions [Test mode and reduced motion bypass]: missing run, revision or dated approval",
     "pixel-glitch-warp-transitions|malformed_evidence|pixel-glitch-warp-transitions [Warp transition activates pixel-glitch effect]: missing run, revision or dated approval",
     "player-ailments-and-dynamic-glow|malformed_evidence|player-ailments-and-dynamic-glow [Dodge roll extinguishes active Burn]: missing run, revision or dated approval",
     "player-ailments-and-dynamic-glow|malformed_evidence|player-ailments-and-dynamic-glow [Low HP shifts baseline player glow toward warning pulse]: missing run, revision or dated approval",
