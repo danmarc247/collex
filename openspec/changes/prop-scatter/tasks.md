@@ -9,12 +9,12 @@
 - [ ] 2.1 Failing unit tests `tests/unit/level/scatter.test.ts`: tables complete (16 rows), worked examples (20 clutter, 10 for elite), keep-outs on seeds 1 to 30, free floor 55 per cent, solid share caps, banks and gaps, budget formula and trim order, repeat build and stream isolation
 - [ ] 2.2 `src/sim/level/scatterTuning.ts`: the two tables, keep-out radii, bank and gap lengths, budget numbers, all named with comments and the draw order of the stream
 - [ ] 2.3 `src/sim/level/scatter.ts`: the placement step; `generate.ts` `decorate()` calls it for sectors and keeps `stampTemplateProps` and the hub path as they are
-- [ ] 2.4 `src/sim/level/schema.ts`: optional `yaw` on a prop; old levels still parse
+- [x] 2.4 `src/sim/level/schema.ts`: optional `yaw` on a prop; old levels still parse
 
 ## 3. View
 
 - [ ] 3.1 Failing browser test in `tests/browser/levelView.browser.test.ts`: draw calls at most 110, at most 8 prop kinds in use, prop triangles at most 120000 at the fixed camera, litter instance rotated by `yaw`
-- [ ] 3.2 `src/game/view/level/props/propsView.ts`: use `yaw` when present, no new mesh or material
+- [x] 3.2 `src/game/view/level/props/propsView.ts`: use `yaw` when present, no new mesh or material
 
 ## 4. Goldens and review
 
