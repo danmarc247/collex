@@ -3,6 +3,13 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  optimizeDeps: {
+    include: [
+      '@homie-rocks/scatter/corridor.js',
+      '@homie-rocks/scatter/discindex.js',
+      '@homie-rocks/scatter/keepout.js',
+    ],
+  },
   test: {
     include: ['tests/browser/**/*.browser.test.ts'],
     testTimeout: 60_000,

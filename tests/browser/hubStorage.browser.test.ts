@@ -282,3 +282,23 @@ test.each(['stash', 'calibration'] as const)(
     }
   },
 );
+
+test('switching services keeps the original gameplay focus target', () => {
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  document.body.append(canvas);
+  try {
+    canvas.focus();
+    router.openStash();
+    el('bulk-scrap-btn').focus();
+    hud.toggleCalibrationBench(true);
+    expect(hud.getActiveOutpostPanel()).toBe('calibration');
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(hud.capturesInput()).toBe(false);
+    expect(document.activeElement).toBe(canvas);
+  } finally {
+    canvas.remove();
+  }
+});

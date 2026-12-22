@@ -21,6 +21,10 @@ const TOGGLE_EVENT_BY_KIND: Record<
     | 'TOGGLE_WORLD_MAP'
     | 'TOGGLE_SETTINGS'
     | 'TOGGLE_CONVERSATION'
+    | 'TOGGLE_STASH'
+    | 'TOGGLE_BOUNTY'
+    | 'TOGGLE_TELEMETRY'
+    | 'TOGGLE_CALIBRATION'
     | 'TOGGLE_DEBUG'
   >
 > = {
@@ -31,6 +35,10 @@ const TOGGLE_EVENT_BY_KIND: Record<
   worldMap: 'TOGGLE_WORLD_MAP',
   settings: 'TOGGLE_SETTINGS',
   conversation: 'TOGGLE_CONVERSATION',
+  stash: 'TOGGLE_STASH',
+  bounty: 'TOGGLE_BOUNTY',
+  telemetry: 'TOGGLE_TELEMETRY',
+  calibration: 'TOGGLE_CALIBRATION',
   debug: 'TOGGLE_DEBUG',
 };
 
@@ -40,19 +48,24 @@ const GAMEPLAY_BOUND: readonly OverlayKind[] = [
   'station',
   'localMap',
   'worldMap',
+  'stash',
+  'bounty',
+  'telemetry',
+  'calibration',
   'conversation',
 ];
 
 const PERSISTENT_ACROSS_FLOW: readonly OverlayKind[] = ['settings', 'debug'];
 
 describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)', () => {
-  it('starts in none with clean context and toggles all 7 overlays individually', () => {
+  it('starts in none with clean context and toggles all overlays individually', () => {
     const ctrl = createOverlayController();
     expect(ctrl.state).toBe('none');
     expect(ctrl.context).toEqual({ returnFocusEl: null, openedFrom: null });
     expect(ctrl.isOpen()).toBe(false);
     expect(isOverlayOpen(ctrl.state)).toBe(false);
 
+    expect(OVERLAY_KINDS).toEqual(expect.arrayContaining([...GAMEPLAY_BOUND]));
     for (const kind of OVERLAY_KINDS) {
       const toggleType = TOGGLE_EVENT_BY_KIND[kind];
       ctrl.send({ type: toggleType });
@@ -75,7 +88,7 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     ctrl.dispose();
   });
 
-  it('enforces mutual exclusion across all 7 overlays without passing through none', () => {
+  it('enforces mutual exclusion across all overlays without passing through none', () => {
     const ctrl = createOverlayController();
     const observed: string[] = [];
     const unsub = ctrl.subscribe((state) => observed.push(state));
@@ -183,7 +196,7 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     ctrl.dispose();
   });
 
-  it('respects explicit open: true / open: false payloads idempotently across all 7 overlays', () => {
+  it('respects explicit open: true / open: false payloads idempotently across all overlays', () => {
     const ctrl = createOverlayController();
 
     for (const kind of OVERLAY_KINDS) {
@@ -229,7 +242,7 @@ describe('XState v5 HUD Overlay State Machine (src/game/hud/overlayMachine.ts)',
     ctrl.dispose();
   });
 
-  it('maintains capturesInput() parity across all 7 overlays and flow states', () => {
+  it('maintains capturesInput() parity across all overlays and flow states', () => {
     const ctrl = createOverlayController();
     const nonPlayingFlows: readonly FlowName[] = ['title', 'paused', 'dead'];
 

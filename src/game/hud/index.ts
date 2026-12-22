@@ -47,7 +47,12 @@ import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
 import { createMinimap } from './minimap';
-import { createOverlayController, type OverlayState } from './overlayMachine';
+import {
+  createOverlayController,
+  isOutpostPanel,
+  type OutpostPanelKind,
+  type OverlayState,
+} from './overlayMachine';
 import type { Part } from './part';
 import { createPrologueBanner } from './prologueBanner';
 import { createPrompt } from './prompt';
@@ -177,7 +182,7 @@ export function createDebugStore<T>(init: () => T): StoreApi<T> {
   return createStore<T>(init);
 }
 
-export type OutpostPanelKind = 'stash' | 'bounty' | 'telemetry' | 'calibration';
+export type { OutpostPanelKind } from './overlayMachine';
 
 export interface OutpostPanelCallbacks {
   readonly stash?: StashPanelCallbacks;
@@ -409,8 +414,6 @@ export function createHud(
     onUiSound: (name) => ui.sound(name),
   });
   let currentOutpostCallbacks: OutpostPanelCallbacks = outpostCallbacks ?? {};
-  let activeOutpostPanel: OutpostPanelKind | null = null;
-  let outpostReturnFocus: HTMLElement | null = null;
   let closeOutpostFromWidget: (kind: OutpostPanelKind) => void = () => {};
 
   const stashPanel = createStashPanel(
@@ -515,15 +518,11 @@ export function createHud(
   const menus = createStackView(el, { title, pause, dead: dead.dialog }, backdrop);
   setAttr(el, 'data-menu-stack', '');
   const syncOverlayAttributes = (state: OverlayState): void => {
-    const effective = state !== 'none' ? state : (activeOutpostPanel ?? 'none');
-    setAttr(el, 'data-overlay', effective);
-    menus.sync(store.getState().flow, effective);
+    setAttr(el, 'data-overlay', state);
+    menus.sync(store.getState().flow, state);
   };
 
-  const closeActiveOutpostPanel = (restoreFocus: boolean, emitUserClose: boolean): void => {
-    const prev = activeOutpostPanel;
-    if (prev === null) return;
-    activeOutpostPanel = null;
+  const hideOutpostPanel = (prev: OutpostPanelKind, emitUserClose: boolean): void => {
     outpostPanelByKind(prev).setVisible(false);
     if (emitUserClose) {
       if (prev === 'stash') currentOutpostCallbacks.stash?.onClose?.();
@@ -531,20 +530,9 @@ export function createHud(
       else if (prev === 'telemetry') currentOutpostCallbacks.telemetry?.onClose?.();
       else currentOutpostCallbacks.calibration?.onClose?.();
     }
-    const target = outpostReturnFocus;
-    outpostReturnFocus = null;
-    if (restoreFocus && target?.isConnected && typeof target.focus === 'function') {
-      target.focus({ preventScroll: true });
-    }
-    syncOverlayAttributes(overlay.state);
   };
 
-  closeOutpostFromWidget = (kind) => {
-    if (activeOutpostPanel !== kind) return;
-    ui.sound('close');
-    closeActiveOutpostPanel(true, true);
-    rerender();
-  };
+  closeOutpostFromWidget = (kind) => setOutpostPanel(kind, false);
 
   function activeOverlayElement(state: OverlayState): HTMLElement | null {
     switch (state) {
@@ -565,7 +553,7 @@ export function createHud(
       case 'debug':
         return debugAtlas.dialog.el;
       default:
-        return activeOutpostPanel !== null ? outpostPanelByKind(activeOutpostPanel).el : null;
+        return isOutpostPanel(state) ? outpostPanelByKind(state).el : null;
     }
   }
 
@@ -576,9 +564,7 @@ export function createHud(
     if (next === prevOverlay) return;
     const prev = prevOverlay;
     prevOverlay = next;
-    if (next !== 'none' && activeOutpostPanel !== null) {
-      closeActiveOutpostPanel(false, false);
-    }
+    if (isOutpostPanel(prev)) hideOutpostPanel(prev, next === 'none' && store.getState().flow === 'playing');
     syncOverlayAttributes(next);
 
     if (prev === 'inventory') inventory.setOpen(false);
@@ -595,7 +581,8 @@ export function createHud(
     }
 
     const s = store.getState();
-    if (next === 'inventory') {
+    if (isOutpostPanel(next)) outpostPanelByKind(next).setVisible(true);
+    else if (next === 'inventory') {
       inventory.setOpen(true);
       inventory.update(s);
     } else if (next === 'skillLoadout') {
@@ -617,7 +604,11 @@ export function createHud(
       menus.restore();
       const restoreTarget = lastReturnFocus;
       lastReturnFocus = null;
-      if (prev === 'localMap' && restoreTarget?.isConnected && typeof restoreTarget.focus === 'function') {
+      if (
+        (prev === 'localMap' || (isOutpostPanel(prev) && s.flow === 'playing')) &&
+        restoreTarget?.isConnected &&
+        typeof restoreTarget.focus === 'function'
+      ) {
         restoreTarget.focus({ preventScroll: true });
       }
     }
@@ -649,38 +640,19 @@ export function createHud(
 
   function setOutpostPanel(kind: OutpostPanelKind, open?: boolean): void {
     const s = store.getState();
-    const next = open ?? activeOutpostPanel !== kind;
-    if (next && s.flow !== 'playing') return;
-    if (!next) {
-      if (activeOutpostPanel === kind) {
-        ui.sound('close');
-        closeActiveOutpostPanel(true, true);
-        rerender();
-      }
-      return;
-    }
-    if (activeOutpostPanel === kind) return;
-    if (overlay.isOpen()) {
-      overlay.send({ type: 'CLOSE' });
-    }
-    if (activeOutpostPanel !== null) {
-      closeActiveOutpostPanel(false, false);
-    }
-    outpostReturnFocus = activeTriggerEl();
-    activeOutpostPanel = kind;
-    outpostPanelByKind(kind).setVisible(true);
-    ui.sound('open');
-    syncOverlayAttributes(overlay.state);
+    const next = open ?? !overlay.isOpen(kind);
+    if (next === overlay.isOpen(kind) || (next && s.flow !== 'playing')) return;
+    ui.sound(next ? 'open' : 'close');
+    overlay.send({
+      type: 'TOGGLE',
+      overlay: kind,
+      open: next,
+      returnFocusEl: next && !isOutpostPanel(overlay.state) ? activeTriggerEl() : undefined,
+    });
     rerender();
   }
 
   dismissActiveOverlay = (reason) => {
-    if (activeOutpostPanel !== null) {
-      ui.sound('close');
-      closeActiveOutpostPanel(true, true);
-      rerender();
-      return;
-    }
     if (!overlay.isOpen()) return;
     const wasConversation = overlay.isOpen('conversation');
     if (!wasConversation) ui.sound('close');
@@ -761,14 +733,11 @@ export function createHud(
       // Overlays do not outlive the flow they belong to.
       if (s.flow !== 'playing') {
         overlay.send({ type: 'FLOW_LEFT_PLAY' });
-        closeActiveOutpostPanel(false, false);
       }
       if ((s.flow === 'playing' || s.flow === 'dead') && overlay.isOpen('settings')) {
         overlay.send({ type: 'TOGGLE_SETTINGS', open: false });
       }
       flow = s.flow;
-    } else if (s.flow !== 'playing' && activeOutpostPanel !== null) {
-      closeActiveOutpostPanel(false, false);
     }
 
     const wantsStation = s.flow === 'playing' && isStationPanelKind(s.openStation);
@@ -852,7 +821,7 @@ export function createHud(
   }
 
   handleDocClick = (e: Event) => {
-    if (e.defaultPrevented || (!overlay.isOpen() && activeOutpostPanel === null)) return;
+    if (e.defaultPrevented || !overlay.isOpen()) return;
     const activeEl = activeOverlayElement(overlay.state);
     if (activeEl && isInsideNode(activeEl, e.target)) return;
     if (
@@ -1005,9 +974,7 @@ export function createHud(
         (field as { tagName?: string }).tagName === 'INPUT' &&
         (field as HTMLInputElement).type === 'text';
       const inCollapse = (s.collapsePhase ?? 'idle') !== 'idle';
-      return (
-        activeOutpostPanel !== null || overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing })
-      );
+      return overlay.capturesInput(s.flow, { collapseActive: inCollapse, typing });
     },
     registerWidget(widget) {
       const off = slotRegistry.register(widget);
@@ -1062,7 +1029,7 @@ export function createHud(
       currentOutpostCallbacks = callbacks;
     },
     getActiveOutpostPanel() {
-      return activeOutpostPanel;
+      return isOutpostPanel(overlay.state) ? overlay.state : null;
     },
   };
 }

@@ -1,8 +1,8 @@
 /**
  * Stately XState v5 (`xstate@5.33.5`) HUD Overlay State Machine.
  *
- * Single source of truth for all eight mutually exclusive HUD modal overlays
- * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug`),
+ * Single source of truth for mutually exclusive HUD modal overlays
+ * (`inventory`, `skillLoadout`, `station`, `localMap`, `worldMap`, `settings`, `conversation`, `debug` and outpost services),
  * preventing overlapping modal states and guaranteeing deterministic Escape, backdrop-click,
  * and flow-change dismissal.
  */
@@ -10,8 +10,23 @@ import { createActor, setup } from 'xstate';
 import { markUsed } from '../../engine/libraryRegistry';
 import type { FlowName } from './state';
 
+export const OUTPOST_PANELS = ['stash', 'bounty', 'telemetry', 'calibration'] as const;
+export type OutpostPanelKind = (typeof OUTPOST_PANELS)[number];
+
+export function isOutpostPanel(state: OverlayState): state is OutpostPanelKind {
+  return OUTPOST_PANELS.some((kind) => kind === state);
+}
+
 export type OverlayKind =
-  'inventory' | 'skillLoadout' | 'station' | 'localMap' | 'worldMap' | 'settings' | 'conversation' | 'debug';
+  | 'inventory'
+  | 'skillLoadout'
+  | 'station'
+  | 'localMap'
+  | 'worldMap'
+  | 'settings'
+  | 'conversation'
+  | 'debug'
+  | OutpostPanelKind;
 
 export type OverlayState = 'none' | OverlayKind;
 
@@ -22,6 +37,7 @@ export const OVERLAY_KINDS: readonly OverlayKind[] = [
   'localMap',
   'worldMap',
   'settings',
+  ...OUTPOST_PANELS,
   'conversation',
   'debug',
 ] as const;
@@ -32,6 +48,7 @@ const GAMEPLAY_BOUND_OVERLAYS = new Set<OverlayKind>([
   'station',
   'localMap',
   'worldMap',
+  ...OUTPOST_PANELS,
   'conversation',
 ]);
 
@@ -48,6 +65,10 @@ type ToggleEventType =
   | 'TOGGLE_WORLD_MAP'
   | 'TOGGLE_SETTINGS'
   | 'TOGGLE_CONVERSATION'
+  | 'TOGGLE_STASH'
+  | 'TOGGLE_BOUNTY'
+  | 'TOGGLE_TELEMETRY'
+  | 'TOGGLE_CALIBRATION'
   | 'TOGGLE_DEBUG';
 
 const TOGGLE_EVENT_ENTRIES: readonly (readonly [OverlayKind, ToggleEventType])[] = [
@@ -58,6 +79,10 @@ const TOGGLE_EVENT_ENTRIES: readonly (readonly [OverlayKind, ToggleEventType])[]
   ['worldMap', 'TOGGLE_WORLD_MAP'],
   ['settings', 'TOGGLE_SETTINGS'],
   ['conversation', 'TOGGLE_CONVERSATION'],
+  ['stash', 'TOGGLE_STASH'],
+  ['bounty', 'TOGGLE_BOUNTY'],
+  ['telemetry', 'TOGGLE_TELEMETRY'],
+  ['calibration', 'TOGGLE_CALIBRATION'],
   ['debug', 'TOGGLE_DEBUG'],
 ];
 
@@ -83,6 +108,10 @@ export type OverlayEvent =
   | { type: 'TOGGLE_SETTINGS'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_CONVERSATION'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'TOGGLE_DEBUG'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_STASH'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_BOUNTY'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_TELEMETRY'; open?: boolean; returnFocusEl?: HTMLElement | null }
+  | { type: 'TOGGLE_CALIBRATION'; open?: boolean; returnFocusEl?: HTMLElement | null }
   | { type: 'CLOSE' }
   | { type: 'DISMISS' }
   | { type: 'ESCAPE' }
@@ -202,6 +231,10 @@ const overlayMachine = overlaySetup.createMachine({
     worldMap: buildStateNode('worldMap'),
     settings: buildStateNode('settings'),
     conversation: buildStateNode('conversation'),
+    stash: buildStateNode('stash'),
+    bounty: buildStateNode('bounty'),
+    telemetry: buildStateNode('telemetry'),
+    calibration: buildStateNode('calibration'),
     debug: buildStateNode('debug'),
   },
 });
