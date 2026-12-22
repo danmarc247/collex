@@ -21,7 +21,9 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
       'data-key': `slot:${slot}`,
       'data-slot': slot,
       'data-tier': it ? it.tier : null,
-      'aria-description': it ? `${it.name}, ${tierBadge(it).textContent ?? ''}` : null,
+      'aria-label': it
+        ? `${STR.slots[slot]} ILV ${it.level} ${shortName(it.name)} ${socketPipsText(it)}${it.calibration > 0 ? ` +${it.calibration}` : ''}, ${it.name}, ${tierBadge(it).textContent ?? ''}`
+        : null,
     });
     const topRow = h(
       'div',
