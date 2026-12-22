@@ -27,7 +27,7 @@
   background: rgb(9 14 19 / 72%);
   color: #b7c1ca;
   font-weight: 400;
-  font-size: max(11px, 0.78em);
+  font-size: max(12px, 0.78em);
 }
 .hub-nameplate[data-role="speaker"] {
   border: 1px solid var(--cyan);
