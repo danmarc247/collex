@@ -76,6 +76,21 @@ test.each(CASES)('$zone.id: floor bosses and the zone boss belong to it', ({ sto
     for (const e of bosses(sim)) {
       floorBosses++;
       check(e, floorBossName);
+      if (stop.sector === 'sector2') {
+        // Floor guards use their zone boss identity. Only the last summon
+        // in Amber Dew is the sector capstone.
+        const bossId = ['monolith_arbiter', 'copper_oxide_king', 'amber_hydra'][index];
+        expect(sim.sector2EntityMeta?.[e], zone.id).toMatchObject({
+          zoneId: zone.id,
+          bossId,
+          archetypeId: bossId,
+          isBoss: true,
+          isCapstone: false,
+          affixes: [],
+          act2Affixes: [],
+          spawnLevel: must(e.get(Enemy)).level,
+        });
+      }
     }
     clear(sim);
     if (d.currentFloor === d.totalFloors) break;
