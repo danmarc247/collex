@@ -25,6 +25,9 @@ test('a recovered item can be focused and moved from the locker into the bag for
     const slot = panel.el.querySelector<HTMLButtonElement>('[data-testid="recovery-slot-0"]');
     if (!slot) throw new Error('missing shelf button');
     expect(slot.getBoundingClientRect().width).toBeGreaterThan(0);
+    const badge = slot.querySelector('.stash-slot-lock');
+    if (!badge) throw new Error('missing lock badge');
+    expect(getComputedStyle(badge).display).toBe('none');
     expect(slot.getAttribute('aria-label')).toContain('for free');
     slot.focus();
     expect(document.activeElement).toBe(slot);
