@@ -6,8 +6,22 @@ import type { FrameInfo } from '../contracts';
 
 export type { FrameInfo } from '../contracts';
 
+export interface HubOperatorAnchor {
+  kind: import('../../sim/level').StationKind;
+  x: number;
+  z: number;
+}
+
+export interface HubCrewAnchor {
+  id: import('../../sim/npc/hubRoutines').HubRoutineNpcId;
+  x: number;
+  z: number;
+}
+
 /** Shared by all view modules. Views read the simulation and never write to it. */
 export interface ViewContext {
+  hubOperators?: readonly HubOperatorAnchor[];
+  hubCrew?: readonly HubCrewAnchor[];
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;

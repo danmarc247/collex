@@ -54,11 +54,11 @@ describe('sound mix', () => {
   test('meters are shares of one, the room under the hero is marked, an open menu is passed on', () => {
     const run = sim.world.get(Run);
     if (!run) throw new Error('no run');
-    sim.world.set(Run, { ...run, compliance: 40, friction: 25 });
+    sim.world.set(Run, { ...run, compliance: 50, friction: 25 });
     menu = true;
     const at = sim.level.start;
     const mix = mixFor(at);
-    expect(mix).toMatchObject({ compliance: 0.4, friction: 0.25, menu: true });
+    expect(mix).toMatchObject({ compliance: 0.5, friction: 0.25, menu: true });
     expect(Object.values(mix.zones)).toEqual([1]);
     expect(Object.values(mixFor({ x: FAR, z: FAR }).zones)).toEqual([]);
   });

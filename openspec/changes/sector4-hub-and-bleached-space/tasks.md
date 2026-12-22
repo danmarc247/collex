@@ -12,4 +12,4 @@
 - [ ] 1.10 Run `npm run verify` and attach verification evidence and screenshots
 - [x] 1.11 (`Collex-dfz0`) Route: shared rules and run of a Zone for Sectors IV and V, deploy, floors, boss, extraction, death, save and load; tests in `tests/unit/sim/sectorTransitions.test.ts`
 - [x] 1.12 (`Collex-x2f6`, `Collex-2thy`) The operators of Outposts III and IV sign the way onward, `travel_hub` leads there, and the gate starts the chosen Zone
-- [ ] 1.13 (`Collex-9wpb`) Gate panel of Outposts II to V: own Zones and the reason why the way onward is closed; owner signs off the look
+- [x] 1.13 (`Collex-9wpb`) Gate panel of Outposts II to V: own Zones and the reason why the way onward is closed; owner signs off the look

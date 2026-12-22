@@ -17,7 +17,6 @@ import {
   createEmptyAccountLedger,
   loadAccountLedger,
   loadRoster,
-  ROSTER_STORAGE_KEY,
   type RosterStorageLike,
   resetAccountLedger,
   resetRoster,

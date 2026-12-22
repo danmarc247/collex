@@ -181,6 +181,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     capture: () => terminal.captured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
+    getHubCrew: () => ctx.hubCrew,
+    pointer: input.pointer,
+    alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
     getEnemyNameplatesEnabled: () => settings.current.enemyNameplates !== false,
   });
   const cursor = createGroundCursor(scene);
@@ -207,6 +210,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const hero = createHeroPosition(sim);
   const { focus } = hero;
   const playerInput = createPlayerInput({
+    ctx,
     sim,
     input,
     rig,
@@ -424,6 +428,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       levels.dispose();
       input.dispose();
       hud.dispose();
+      canvas.classList.remove('talk-cursor');
       cursor.dispose();
       collapse.dispose();
       audio?.dispose();

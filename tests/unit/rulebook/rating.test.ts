@@ -359,10 +359,6 @@ describe('What Compliance does', () => {
     expect(dealt(100)).toBe(dealt(0));
     expect(dealt(0)).toBeGreaterThan(0);
   });
-
-  test.todo(
-    'Presentation reads the store - audio, beam and HUD scaling live in the game layer (game.ts, view/fx), not importable in Node',
-  );
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -753,20 +749,4 @@ describe('Interface decay labels', () => {
       exit: '[GATE]',
     });
   });
-
-  test.todo('Reduced motion - decay overlay (effects.ts) builds DOM elements, no DOM in Node tests');
-});
-
-describe('Interface decay input', () => {
-  test.todo('Zero at the start - decay mapping lives inline in src/game/game.ts, not exported');
-  test.todo('Monotonic in Friction - decay mapping lives inline in src/game/game.ts, not exported');
-  test.todo('Bounded - decay mapping lives inline in src/game/game.ts, not exported');
-  test.todo('Store is the only channel - HUD render path needs the DOM');
-});
-
-describe('Meter display', () => {
-  test.todo('Meter values - createMeters builds DOM elements (src/game/hud/bars.ts), no DOM in Node tests');
-  test.todo('Float on gain - floating text is added inside the hudSync closure (src/game/hudSync.ts)');
-  test.todo('Float on friction - floating text is added inside the hudSync closure (src/game/hudSync.ts)');
-  test.todo('Text equals fill - createMeters builds DOM elements (src/game/hud/bars.ts)');
 });

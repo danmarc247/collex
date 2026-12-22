@@ -1,16 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import { attachErrorCollectors } from './gameBoot';
 import { playFor } from './gameTime';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
-
-function attachErrorCollectors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
 
 async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);

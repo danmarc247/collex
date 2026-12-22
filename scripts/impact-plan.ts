@@ -17,7 +17,6 @@ import { extractSemanticDependencies, querySemanticImpact, type SemanticEdge } f
 import {
   buildSemanticGraph,
   type SemanticConcept,
-  type SemanticGraph,
   type SemanticRelationship,
   traverseDownstream,
 } from './semantic-registry.ts';

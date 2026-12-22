@@ -12,6 +12,12 @@ const setup = (calm = false) => {
 };
 
 describe('screen feedback', () => {
+  test('an explosion shakes the camera once at the configured strength', () => {
+    const { feedback, addShake } = setup();
+    feedback.handle([{ type: 'explosion', x: 0, z: 0, radius: 3 }]);
+    expect(addShake.mock.calls).toEqual([[0.45]]);
+  });
+
   test('a hit on the hero shakes, flashes red and freezes the game for a moment', () => {
     const { feedback, addShake } = setup();
     feedback.handle([hit({ player: true })]);
@@ -44,7 +50,7 @@ describe('screen feedback', () => {
   });
   test('reduced motion: no shake and no freeze, the flash stays', () => {
     const { feedback, addShake } = setup(true);
-    feedback.handle([hit({ player: true }), { type: 'explosion', x: 0, z: 0 } as SimEvent]);
+    feedback.handle([hit({ player: true }), { type: 'explosion', x: 0, z: 0, radius: 3 }]);
     expect(addShake).not.toHaveBeenCalled();
     expect(feedback.holds(0.01)).toBe(false);
     expect(feedback.flash.level).toBeGreaterThan(0);

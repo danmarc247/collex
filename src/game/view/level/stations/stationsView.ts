@@ -13,6 +13,7 @@ import {
   type TerminalHologramMaterial,
 } from '../../../../engine/materials/terminalHologram';
 import type { Level, Station, StationKind } from '../../../../sim/level';
+import type { HubOperatorAnchor } from '../../types';
 import { PartKit } from '../kit/partKit';
 import { resolveTileset } from '../tilesets';
 import {
@@ -30,6 +31,7 @@ import {
 } from './stationBuilders';
 
 export interface StationsPart {
+  readonly operatorAnchors?: readonly HubOperatorAnchor[];
   readonly mesh: THREE.Mesh | null;
   readonly ready: Promise<void>;
   update(time: number): void;
@@ -221,6 +223,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
 
   const glbGroups: THREE.Group[] = [];
   const operators: OperatorAnimHandle[] = [];
+  const operatorAnchors: HubOperatorAnchor[] = [];
 
   const { stations: stationList, operators: operatorList } = stationAssetIds(level);
 
@@ -263,6 +266,8 @@ export function createStations(level: Level, material: THREE.Material): Stations
           op.root.position.set(offset[0], offset[1], offset[2]);
           op.root.rotation.y = spec.operatorRotY ?? 0.38;
           stationGroup.add(op.root);
+          const { x, z } = op.root.getWorldPosition(new THREE.Vector3());
+          operatorAnchors.push({ kind: s.kind, x, z });
           operators.push(op);
         }
       }
@@ -284,6 +289,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
 
   return {
     mesh,
+    operatorAnchors,
     ready,
     update(time: number) {
       for (let i = 0; i < operators.length; i++) {

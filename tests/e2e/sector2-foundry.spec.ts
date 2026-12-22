@@ -1,27 +1,8 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { bootTestMode } from './gameBoot';
 
 const OUTPOST_II_URL = '/?test=1&seed=7&scene=hub&depth=1&forceWebGL=1';
 const FOUNDRY_URL = '/?test=1&seed=7&scene=foundry&forceWebGL=1';
-
-function attachErrorCollectors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
-
-async function bootTestMode(page: Page, url: string): Promise<string[]> {
-  const errors = attachErrorCollectors(page);
-  await page.goto(url);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  return errors;
-}
 
 test('Outpost II Hub boots with zero page errors and steps cleanly', async ({ page }) => {
   const errors = await bootTestMode(page, OUTPOST_II_URL);

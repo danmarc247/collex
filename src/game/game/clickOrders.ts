@@ -92,7 +92,7 @@ export function createClickOrders(deps: {
         if (distance(station) <= STATION_REACH.click) {
           deps.useStation();
           cancel();
-        } else walkTo(station, { kind: 'station', ...station });
+        } else walkTo(station, { kind: 'station', x: station.x, z: station.z });
       } else if (pressed && deps.clickTerminal()) cancel();
       else walkTo(ground, null);
       return false;

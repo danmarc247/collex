@@ -1,5 +1,3 @@
-import { writeFileSync } from 'node:fs';
-
 const CANDIDATES = [
   'toolbox_01',
   'ladder_01',

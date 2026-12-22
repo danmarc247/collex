@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it, vi } from 'vitest';
 import {
   importOpenSpecChange,
   listAllBeads,
@@ -44,7 +44,18 @@ describe('OpenSpec + Beads + Superpowers isolated workflow integration (14 scena
     repoDir = path.join(tmpRoot, 'repo');
     fs.mkdirSync(repoDir, { recursive: true });
 
+    // Git and Beads can override cwd through inherited environment variables.
+    // Isolate both direct commands and subprocesses launched by the bridge.
+    for (const key of Object.keys(process.env)) {
+      if (/^(GIT|BEADS|BD)_/i.test(key)) vi.stubEnv(key, undefined);
+    }
+    vi.stubEnv('HOME', tmpRoot);
+    vi.stubEnv('XDG_CONFIG_HOME', path.join(tmpRoot, 'config'));
     run('git', ['init', '-b', 'main'], repoDir);
+    assert.equal(
+      fs.realpathSync(run('git', ['rev-parse', '--absolute-git-dir'], repoDir).trim()),
+      fs.realpathSync(path.join(repoDir, '.git')),
+    );
     run('git', ['config', 'user.name', 'Test Coordinator'], repoDir);
     run('git', ['config', 'user.email', 'coordinator@example.test'], repoDir);
 
@@ -79,6 +90,7 @@ describe('OpenSpec + Beads + Superpowers isolated workflow integration (14 scena
   }, 60_000);
 
   afterAll(() => {
+    vi.unstubAllEnvs();
     if (tmpRoot && fs.existsSync(tmpRoot)) {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

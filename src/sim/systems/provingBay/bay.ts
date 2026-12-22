@@ -3,7 +3,7 @@
 import type { SimEvent } from '../../events';
 import { PROVING_BAY_CONSTANTS, PROVING_MODE_SPECS, type ProvingMode } from './modes.data';
 import { restoreTarget, spawnTargetsForMode } from './targets';
-import { clearTelemetryCounters, emitTelemetryEvent, getProvingTelemetry, pushEvent } from './telemetry';
+import { clearTelemetryCounters, emitTelemetryEvent, pushEvent, refreshProvingTelemetry } from './telemetry';
 import type {
   ProvingBayBounds,
   ProvingBayEvent,
@@ -44,7 +44,7 @@ export function createProvingBay(options?: ProvingBayOptions): ProvingBayState {
       ? Object.freeze({ x: bounds.minX, z: (bounds.minZ + bounds.maxZ) / 2 })
       : PROVING_BAY_CONSTANTS.defaultEntrance;
 
-  return {
+  const bay: ProvingBayState = {
     seed: (options?.seed ?? 1) | 0,
     tick: 0,
     mode,
@@ -66,6 +66,8 @@ export function createProvingBay(options?: ProvingBayOptions): ProvingBayState {
     pendingEvents: [],
     events: [],
   };
+  refreshProvingTelemetry(bay);
+  return bay;
 }
 
 /** Checks whether a world coordinate `(x, z)` lies inside the Proving Bay safety zone. */
@@ -96,7 +98,7 @@ export function selectProvingMode(
     reason: 'mode_change',
     mode,
   };
-  const telEv = emitTelemetryEvent(bay, getProvingTelemetry(bay));
+  const telEv = emitTelemetryEvent(bay, refreshProvingTelemetry(bay));
   pushEvent(bay, modeEv);
   pushEvent(bay, resetEv);
   pushEvent(bay, telEv);
@@ -138,7 +140,7 @@ export function resetProvingBay(
     reason: 'console_reset',
     mode: bay.mode,
   };
-  const telEv = emitTelemetryEvent(bay, getProvingTelemetry(bay));
+  const telEv = emitTelemetryEvent(bay, refreshProvingTelemetry(bay));
   pushEvent(bay, resetEv);
   pushEvent(bay, telEv);
 

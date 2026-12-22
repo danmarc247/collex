@@ -144,6 +144,16 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
+  test('the Supervisor log shows the current run counters and refreshes after a death', () => {
+    const telemetry = { deaths: 3, fellFor: 2, sectorsCleared: 5, bestDepth: 8 };
+    setup({ flow: 'playing', scene: 'hub', openStation: 'supervisor', telemetry });
+    const values = () =>
+      Array.from(q('[data-testid=telemetry-log]').querySelectorAll('dd'), (v) => v.textContent);
+    expect(values()).toEqual(['3', '2', '5', '8']);
+    setup({ telemetry: { ...telemetry, deaths: 4 } });
+    expect(values()).toEqual(['4', '2', '5', '8']);
+  });
+
   test('Buy button: stock entry 0 sends a buy command for merchant index 0', () => {
     const stock = [{ item: makeItem(50), price: 30, currency: 'scrip' as const }];
     setup({

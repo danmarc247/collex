@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { bootTestMode } from './gameBoot';
 
 const BOOT_URL = '/?test=1&seed=7&forceWebGL=1';
 const SECTOR1_URL = '/?test=1&seed=7&scene=tenement&forceWebGL=1';
@@ -9,21 +10,6 @@ const BUDGET = { drawCalls: 300, triangles: 500_000 };
 const BANNED_FILM_TERMS = /\b(greenroom|director|soundstage|clapperboard)\b/i;
 const WALL_CLOCK_KEY = /time|timestamp|date|now|elapsed|duration|wallclock/i;
 const EPOCH_MS_FLOOR = 1_000_000_000_000;
-
-async function boot(page: Page, url = BOOT_URL): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  await page.goto(url);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  return errors;
-}
 
 function collectWallClockViolations(value: unknown, path = 'snapshot'): string[] {
   if (value === null || typeof value !== 'object') return [];
@@ -63,7 +49,7 @@ async function visibleHudText(page: Page): Promise<string> {
 }
 
 test('boots /?test=1&seed=7&forceWebGL=1 cleanly with 0 console and 0 page errors', async ({ page }) => {
-  const errors = await boot(page, BOOT_URL);
+  const errors = await bootTestMode(page, BOOT_URL);
   const ready = await page.evaluate(() => window.__game?.ready);
   const error = await page.evaluate(() => window.__game?.error);
   expect(ready).toBe(true);
@@ -79,9 +65,9 @@ test('snapshot has no wall-clock timestamps and step(10) + frame() execute deter
   page,
   context,
 }) => {
-  const errorsA = await boot(page, BOOT_URL);
+  const errorsA = await bootTestMode(page, BOOT_URL);
   const other = await context.newPage();
-  const errorsB = await boot(other, BOOT_URL);
+  const errorsB = await bootTestMode(other, BOOT_URL);
 
   const snaps = [];
   for (const p of [page, other]) {
@@ -111,7 +97,7 @@ test('opens and closes overlays (I inventory, Escape dismissal) with clean state
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const errors = await boot(page, BOOT_URL);
+  const errors = await bootTestMode(page, BOOT_URL);
 
   const inventory = page.getByTestId('inventory-panel');
   const localMap = page.getByTestId('minimap-overlay');
@@ -171,7 +157,7 @@ test('opens and closes overlays (I inventory, Escape dismissal) with clean state
 test('window.__game.bench(30) reports finite frame-time metrics and valid renderer stats', async ({
   page,
 }) => {
-  const errors = await boot(page, BOOT_URL);
+  const errors = await bootTestMode(page, BOOT_URL);
   const bench = await page.evaluate(() => window.__game?.bench(30));
 
   expect(bench).toBeDefined();
@@ -214,7 +200,7 @@ test('window.__game.bench(30) reports finite frame-time metrics and valid render
 
 test('visible Act I HUD text contains zero banned film-set terms', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const errors = await boot(page, BOOT_URL);
+  const errors = await bootTestMode(page, BOOT_URL);
   const samples: string[] = [];
 
   // Outpost-04 playing HUD
@@ -249,7 +235,7 @@ test('visible Act I HUD text contains zero banned film-set terms', async ({ page
   samples.push(await visibleHudText(page));
 
   // Act I Sector 01 (Tenement Row) playing HUD
-  const sectorErrors = await boot(page, SECTOR1_URL);
+  const sectorErrors = await bootTestMode(page, SECTOR1_URL);
   await page.evaluate(async () => {
     window.__game?.step(10);
     await window.__game?.frame();

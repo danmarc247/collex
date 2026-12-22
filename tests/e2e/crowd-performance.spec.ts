@@ -11,6 +11,7 @@
  * 640 x 360 one on 4 CPUs, too long for 270 frames on GitHub. Draw calls and triangles stay the same.
  */
 import { expect, test } from '@playwright/test';
+import { waitForGame } from './gameBoot';
 
 declare global {
   interface Window {
@@ -39,7 +40,7 @@ test('50 enemies on screen: no shader compiles, draw calls and CPU work within b
     };
   });
   await page.goto('/?test=1&seed=7&scene=tenement&quality=mid&forceWebGL=1');
-  await page.waitForFunction(() => window.__game?.ready || window.__game?.error, null, { timeout: 90_000 });
+  await waitForGame(page, 90_000);
 
   const r = await page.evaluate(async (kinds) => {
     const g = window.__game;

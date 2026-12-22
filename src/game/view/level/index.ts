@@ -1,7 +1,5 @@
 /**
- * Level view: draws the static world of a level and everything that hangs in its air.
- *
- * Built from `sim.level` once per level (the game rebuilds it on the `level` event):
+ * Level view built from `sim.level` on each `level` event:
  *  - floor (one mesh per surface kind, wet layer, paint layer)       floor/
  *  - walls (merged, line-of-sight dither fade)                        walls/
  *  - props (one InstancedMesh per kind) and station landmarks         props/, stations/, kit/
@@ -9,9 +7,6 @@
  *  - key light, hemisphere fill, fog, neon environment                lights/keyLight, atmosphere/
  *  - rain, splashes                                                   weather/
  *  - shafts, motes, halos, steam, litter, ground haze, gobos          air/
- * Every number lives in tuning.ts; per-tier switches in TIER. All animation runs on
- * FrameInfo.time/tick through shared uniforms (uniforms.ts): screenshots are deterministic.
- * Reads the simulation only; never writes to it.
  */
 import * as THREE from 'three/webgpu';
 import {
@@ -55,6 +50,7 @@ import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createUndercity } from './atmosphere/undercity';
+import { crewLabels } from './crewLabels';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
@@ -171,6 +167,7 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
   const weaponRack: HubWeaponRackRig = createHubWeaponRackRig(group);
   const npcView: HubNpcView = createHubNpcView(group);
 
+  const copyCrew = crewLabels(npcView, ctx);
   const rackShadowCasters = collectShadowCasters(weaponRack.rackGroup);
   let rackShadowsEnabled = true;
   const slotShadowCasters = npcView.slots.map((slot) => collectShadowCasters(slot.bodyGroup));
@@ -289,6 +286,7 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
       const debriefsSnap =
         bridge.debriefs ?? readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated);
       npcView.sync(routinesSnap, debriefsSnap, frame.dt);
+      copyCrew();
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];
         const casters = slotShadowCasters[i];
@@ -572,6 +570,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
           propRevealControllers[i]?.setReveal(propReveal, instant);
         }
       }
+      ctx.hubOperators = stations?.operatorAnchors;
+      if (!outpostHub) ctx.hubCrew = undefined;
       stations?.update(frame.time);
       outpostHub?.update(s, frame);
       if (foundryHub) {

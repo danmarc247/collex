@@ -109,6 +109,7 @@ export function createConversation(
   setStyle(closeBtn, 'cursor', 'pointer');
 
   const linesEl = h('div', { class: 'story-lines' });
+  const help = h('small', { 'data-testid': 'story-help' });
   const choicesEl = h('div', { class: 'story-choices' });
   const el = h(
     'section',
@@ -123,6 +124,7 @@ export function createConversation(
     },
     header,
     linesEl,
+    help,
     choicesEl,
   );
   setHidden(el, true);
@@ -248,6 +250,12 @@ export function createConversation(
       }
       lastKey = key;
       activeCount = conv.choices.length;
+      const action = activeCount ? 'Later' : 'Continue';
+      setText(closeBtn, `${action} [Esc]`);
+      setAttr(closeBtn, 'aria-label', action);
+      setHidden(help, !activeCount);
+      const keys = activeCount > 1 ? `1–${Math.min(activeCount, 4)}` : '1';
+      setText(help, `Click a reply or press ${keys}. Choose Later to resume here.`);
       choiceIndices = conv.choices.map((c) => c.index);
 
       let headerSpeaker = 'TRANSMISSION';

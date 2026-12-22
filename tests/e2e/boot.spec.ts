@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { bootTestMode } from './gameBoot';
 
 const SCENES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
 const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
@@ -6,58 +7,78 @@ const url = (scene: string) => `/?test=1&seed=7&scene=${scene}&forceWebGL=1`;
 /** GAME.md, Quality bar: budgets for one frame. */
 const BUDGET = { drawCalls: 300, triangles: 500_000 };
 
-async function boot(page: Page, scene: string): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  await page.goto(url(scene));
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    {
-      timeout: 60_000,
-    },
-  );
-  return errors;
-}
-
 for (const scene of SCENES) {
   test(`${scene} boots on the WebGL 2 fallback without errors and within budget`, async ({ page }) => {
-    const errors = await boot(page, scene);
-    expect(await page.evaluate(() => window.__game?.error)).toBeNull();
-    await page.evaluate(async () => {
-      window.__game?.step(30);
-      await window.__game?.frame();
+    const errors = await bootTestMode(page, url(scene));
+    const snap = await page.evaluate(async () => {
+      const game = window.__game;
+      if (!game) throw new Error('missing game hooks');
+      game.step(30);
+      await game.frame();
+      return game.snapshot();
     });
-    const snap = await page.evaluate(() => window.__game?.snapshot());
     expect(snap).toMatchObject({ seed: 7, tick: 31, scene, backend: 'webgl2', flow: 'playing' });
-    expect(snap?.player).not.toBeNull();
-    expect(snap?.drawCalls ?? 0).toBeLessThanOrEqual(BUDGET.drawCalls);
-    expect(snap?.triangles ?? 0).toBeLessThanOrEqual(BUDGET.triangles);
+    expect(snap.player).toBeTruthy();
+    expect(snap.drawCalls).toBeLessThanOrEqual(BUDGET.drawCalls);
+    expect(snap.triangles).toBeLessThanOrEqual(BUDGET.triangles);
     expect(errors).toEqual([]);
   });
 }
 
-test('two fresh pages with the same seed and inputs agree', async ({ page, context }) => {
-  const other = await context.newPage();
-  const snaps = [];
-  for (const p of [page, other]) {
-    await boot(p, 'tenement');
-    await p.evaluate(async () => {
-      window.__game?.setActions({ moveX: 1, moveZ: 0.3, attack: true });
-      window.__game?.step(240);
-      await window.__game?.frame();
-    });
-    snaps.push(await p.evaluate(() => window.__game?.snapshot()));
+test('test mode advances only on explicit steps and frames', async ({ page }) => {
+  const errors = await bootTestMode(page, url('reference'));
+  const ticks = await page.evaluate(async () => {
+    const game = window.__game;
+    if (!game) throw new Error('missing game hooks');
+    const tick = () => game.snapshot().tick;
+    const initial = tick();
+    game.step(7);
+    const stepped = tick();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const idle = tick();
+    await game.frame();
+    return { initial, stepped, idle, rendered: tick() };
+  });
+  expect(ticks).toEqual({ initial: 0, stepped: 7, idle: 7, rendered: 8 });
+  expect(errors).toEqual([]);
+});
+
+test('an unknown camera is rejected without changing the rendered view', async ({ page }) => {
+  const errors = await bootTestMode(page, url('reference'));
+  // Locator screenshots include the animated HTML HUD above the canvas.
+  const view = () => page.locator('#game').screenshot({ style: '#hud { display: none !important; }' });
+  await page.evaluate(() => window.__game?.setCamera('low'));
+  const before = await view();
+  await expect(page.evaluate(() => window.__game?.setCamera('missing'))).rejects.toThrow(
+    'unknown camera: missing',
+  );
+  expect((await view()).equals(before)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('the same inputs agree across single and batched steps', async ({ page, context }) => {
+  const snapshots = [];
+  for (const batch of [240, 1]) {
+    const p = batch === 240 ? page : await context.newPage();
+    const errors = await bootTestMode(p, url('tenement'));
+    const snapshot = await p.evaluate(async (size) => {
+      const game = window.__game;
+      if (!game) throw new Error('missing game hooks');
+      game.setActions({ moveX: 1, moveZ: 0.3, attack: true });
+      for (let i = 0; i < 240; i += size) game.step(size);
+      await game.frame();
+      const { drawCalls, triangles, ...state } = game.snapshot();
+      return state;
+    }, batch);
+    expect(snapshot.tick).toBe(241);
+    expect(errors).toEqual([]);
+    snapshots.push(snapshot);
   }
-  const strip = (s: unknown) => ({ ...(s as object), drawCalls: 0, triangles: 0 });
-  expect(strip(snaps[0])).toEqual(strip(snaps[1]));
+  expect(snapshots[0]).toEqual(snapshots[1]);
 });
 
 test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) => {
-  await boot(page, 'tenement');
+  await bootTestMode(page, url('tenement'));
   const snap = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
@@ -92,7 +113,7 @@ test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) =>
 test('walking up to Merchant-09 and interacting opens the shop, and a stim can be bought', async ({
   page,
 }) => {
-  await boot(page, 'hub');
+  await bootTestMode(page, url('hub'));
   const result = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');

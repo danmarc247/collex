@@ -15,6 +15,8 @@ const ZONE_NAMES: Readonly<Record<string, string>> = {
  */
 export function placeName(scene: SceneId, depth: number, tilesetId?: string): string {
   if (scene === 'hub') return hubDefForDepth(depth).label;
+  // The finale shares the Stacks scene but has no numbered floor.
+  if (scene === 'stacks' && tilesetId === 'wet_room_finale') return LATE_ZONE_NAMES.wet_room_finale;
   if (scene === 'stacks') return `${PLACE_NAMES.stacks} // FLOOR ${depth}`;
   const zoneName = scene === 'tenement' || scene === 'foundry' ? ZONE_NAMES[tilesetId ?? ''] : undefined;
   if (zoneName) return zoneName;

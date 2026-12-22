@@ -2,15 +2,28 @@
 import type { InputState } from '../../engine/input';
 import { type Actions, type Command, noActions } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
-import type { CameraRig } from '../camera';
+import { CAMERA, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createSkillLatch } from '../skillLatch';
 import type { CursorMode } from '../view/cursor';
 import { type ClickOrders, createClickOrders, type Hovered } from './clickOrders';
 import type { HeroPosition } from './heroPosition';
+import { operatorTarget } from './operatorTarget';
 import { enemyNear, gearNear, type Point, stationNear } from './targets';
 import type { WorldTerminal } from './worldTerminal';
+
+/** Apply the current frame's orbit and zoom input to the camera. */
+export function applyCameraInput(
+  input: InputState,
+  rig: Pick<CameraRig, 'rotate' | 'zoom'>,
+  dt: number,
+): void {
+  const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + input.pad.camTurn;
+  if (turn !== 0) rig.rotate(turn * CAMERA.turnRate * dt);
+  if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
+  if (input.wheel !== 0) rig.zoom(input.wheel);
+}
 
 export interface PlayerInput {
   /** What the hero does in the next step; the same object all the time. */
@@ -18,7 +31,7 @@ export interface PlayerInput {
   /** The point on the ground he aims at. */
   readonly aim: Point;
   /** What the ground cursor shows. */
-  readonly cursor: Readonly<{ mode: CursorMode } & Point>;
+  readonly cursor: Readonly<{ mode: CursorMode; talk: boolean } & Point>;
   /** Reads the devices. `dt` is the time since the last frame, for turning the camera. */
   read(dt: number): void;
   /** Moves the presses held since the last step into `actions`, so that each press counts once. */
@@ -36,6 +49,7 @@ export interface PlayerInput {
 }
 
 export function createPlayerInput(deps: {
+  ctx: Pick<import('../view/types').ViewContext, 'hubOperators' | 'hubCrew'>;
   sim: Sim;
   input: InputState;
   rig: CameraRig;
@@ -51,7 +65,8 @@ export function createPlayerInput(deps: {
   const { focus } = deps.hero;
   const actions = noActions();
   const aim = { x: focus.x, z: focus.z };
-  const cursor = { mode: 'hidden' as CursorMode, x: focus.x, z: focus.z };
+  let talkingPress = false;
+  const cursor = { talk: false, mode: 'hidden' as CursorMode, x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
   const skills = createSkillLatch();
   const orders = createClickOrders({
@@ -94,7 +109,17 @@ export function createPlayerInput(deps: {
   const readHovered = (): Hovered => {
     const { inside } = input.pointer;
     const enemy = inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
-    const station = !enemy && inside ? stationNear(sim.level.stations, aim.x, aim.z, 1.7) : null;
+    const operator =
+      inside &&
+      !enemy &&
+      !input.shiftHeld &&
+      sim.level.theme === 'hub' &&
+      Math.hypot(input.pad.aimX, input.pad.aimY) <= 0.05
+        ? operatorTarget(deps.ctx, sim.level.stations, rig.camera.position, aim)
+        : null;
+    cursor.talk = !!operator;
+    const station =
+      operator ?? (!enemy && inside ? stationNear(sim.level.stations, aim.x, aim.z, 1.7) : null);
     if (!inside) cursor.mode = 'hidden';
     else {
       cursor.mode = enemy ? 'enemy' : station ? 'station' : 'ground';
@@ -102,14 +127,7 @@ export function createPlayerInput(deps: {
       cursor.x = at.x;
       cursor.z = at.z;
     }
-    return { enemy, station, gear: gearNear(sim.world, aim.x, aim.z, 1.6) };
-  };
-
-  const readCamera = (dt: number): void => {
-    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + input.pad.camTurn;
-    if (turn !== 0) rig.rotate(turn * 1.9 * dt);
-    if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
-    if (input.wheel !== 0) rig.zoom(input.wheel);
+    return { enemy, station, gear: operator ? null : gearNear(sim.world, aim.x, aim.z, 1.6) };
   };
 
   const pause = (): void => {
@@ -142,7 +160,11 @@ export function createPlayerInput(deps: {
       const under = readHovered();
       let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
       const button = { pressed: input.leftPressed, shift: input.shiftHeld };
-      if (input.leftHeld && orders.hold(under, aim, button)) attack = true;
+      // A held click must not overwrite the walk to the station on the next frame.
+      if (button.pressed) talkingPress = cursor.talk;
+      const issueOrder = talkingPress ? button.pressed : input.leftHeld;
+      if (issueOrder && orders.hold(under, aim, button)) attack = true;
+      if (!input.leftHeld) talkingPress = false;
       orders.arrive();
       if (walking) orders.cancel();
       actions.attack = attack;
@@ -159,7 +181,7 @@ export function createPlayerInput(deps: {
       }
       if (pad.inventoryPressed) hud.toggleInventory();
       if (pad.pausePressed) flow.send({ type: 'PAUSE' });
-      readCamera(dt);
+      applyCameraInput(input, rig, dt);
     },
     takeLatched() {
       actions.dodge = latch.dodge;

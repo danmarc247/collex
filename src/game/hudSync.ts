@@ -11,6 +11,7 @@ import { createCharacterFeed } from './hudSync/character';
 import { createClearanceFeed } from './hudSync/clearance';
 import { createEnemyPass } from './hudSync/enemies';
 import { createFloats } from './hudSync/floats';
+import { createHubLabels } from './hudSync/hubLabels';
 import { createInventoryFeed } from './hudSync/inventory';
 import { createLootLabels } from './hudSync/loot';
 import { createMinimapFeed } from './hudSync/minimap';
@@ -54,6 +55,7 @@ export function createHudSync(
   const floats = createFloats(project);
   const minimap = createMinimapFeed();
   const enemies = createEnemyPass(project, minimap, options.getEnemyNameplatesEnabled);
+  const hubLabels = createHubLabels(project, options.pointer);
   const loot = createLootLabels(project, minimap);
   const characterFeed = createCharacterFeed();
   const inventory = createInventoryFeed();
@@ -147,6 +149,16 @@ export function createHudSync(
       patch.barks = floats.barks();
       patch.floats = floats.shown;
       patch.enemyBars = enemies.bars;
+      patch.hubLabels = hubLabels(
+        sim.level.stations,
+        inOutpost,
+        run.nearStation,
+        options.alwaysShowHubNames?.() ?? true,
+        rig,
+        vp,
+        inOutpost && run.depth === 0 ? options.getHubCrew?.() : undefined,
+        focus,
+      );
       patch.loot = loot.labels;
       patch.ailments = ailmentsFeed.read(ailments);
       patch.passives = passives.read(sim);

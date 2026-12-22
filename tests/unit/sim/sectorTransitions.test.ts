@@ -1,9 +1,6 @@
 /**
  * Every transition of the campaign: Outpost-04 -> Sector I -> Outpost II -> ... -> Sector V ->
  * wet_room_finale -> free roam. One table (`ROUTE`), one group of tests per outpost.
- *
- * A transition that does not work yet runs as `test.fails` with its bead, so it turns red as soon as
- * the behaviour works. Remove its line from `OPEN` then.
  */
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createHubInteractionRouter } from '../../../src/game/hud/hubInteractionRouter';
@@ -30,15 +27,7 @@ import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
 import { FINALE_ZONE, ROUTE, type RouteStop, type RouteZone, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, invulnerable, makeSim, must, placePlayer, run, runState } from './helpers';
 
-/** Checks that fail today: the bead that will make them pass, the check, the outposts by hub depth. */
-const OPEN: readonly (readonly [bead: string, check: string, depths: readonly number[]])[] = [];
-
-/** A test that is expected to fail while its bead is open. */
-function check(name: string, stop: RouteStop, body: () => void, timeout = 60_000): void {
-  const bead = OPEN.find(([, part, depths]) => name.includes(part) && depths.includes(stop.depth))?.[0];
-  if (bead) test.fails(`${name} [open: ${bead}]`, body, timeout);
-  else test(name, body, timeout);
-}
+const transition = { timeout: 60_000 };
 
 const send = (sim: SimInternal, ...commands: Command[]) => step(sim, actions({ commands }));
 
@@ -188,9 +177,9 @@ describe.each(ROUTE)('$name', (stop) => {
   const here = { scene: 'hub', depth: stop.depth, outpost: stop.depth };
 
   for (const zone of stop.zones) {
-    check(
+    test(
       `${zone.id} plays from the gate through every floor and its boss, back to the outpost`,
-      stop,
+      transition,
       () => {
         const index = stop.zones.indexOf(zone);
         const sim = load(saveAt(stop.depth, { cleared: index }));
@@ -223,7 +212,7 @@ describe.each(ROUTE)('$name', (stop) => {
     );
   }
 
-  check('the gate starts the Zone that the player chose', stop, () => {
+  test('the gate starts the Zone that the player chose', transition, () => {
     const save = saveAt(stop.depth, { cleared: 3 });
     for (const zone of stop.zones) {
       const sim = load(save);
@@ -233,7 +222,7 @@ describe.each(ROUTE)('$name', (stop) => {
     }
   });
 
-  check('restarts without playing keep the progress of every Sector', stop, () => {
+  test('restarts without playing keep the progress of every Sector', transition, () => {
     const story = { unlockedLoreIds: ['lore_a'], seenBeatIds: ['beat_a'] };
     const sim = load({ ...saveAt(stop.depth, { cleared: 2, signed: false }), ...story });
     const before = clearedZones(sim);
@@ -245,7 +234,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(at(again)).toEqual(here);
   });
 
-  check('later Zones are locked until the one before is clear', stop, () => {
+  test('later Zones are locked until the one before is clear', transition, () => {
     const sim = load(saveAt(stop.depth));
     toGate(sim);
     for (const zone of stop.zones.slice(1)) {
@@ -259,7 +248,7 @@ describe.each(ROUTE)('$name', (stop) => {
     deploy(sim, stop, stop.zones[1]);
   });
 
-  check('a Zone starts only from the gate of its own outpost', stop, () => {
+  test('a Zone starts only from the gate of its own outpost', transition, () => {
     const sim = load(saveAt(stop.depth, { cleared: 3 }));
     deploy(sim, stop, stop.zones[0]);
     const inZone = sim.level;
@@ -267,7 +256,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(sim.level === inZone).toBe(true);
   });
 
-  check('level, XP, gear, Scrip and outpost survive a Zone, and a restart after it', stop, () => {
+  test('level, XP, gear, Scrip and outpost survive a Zone, and a restart after it', transition, () => {
     const sim = load(saveAt(stop.depth));
     const before = owned(sim);
     deploy(sim, stop, stop.zones[0]);
@@ -286,7 +275,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(clearedZones(again)).toEqual(clearedZones(sim));
   });
 
-  check('a game closed on floor 2 starts that floor again', stop, () => {
+  test('a game closed on floor 2 starts that floor again', transition, () => {
     const sim = load(saveAt(stop.depth));
     deploy(sim, stop, stop.zones[0]);
     toFloor(sim, 2);
@@ -296,7 +285,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(owned(again)).toEqual(owned(sim));
   });
 
-  check('dying and replaying a Zone neither skips nor closes an outpost', stop, () => {
+  test('dying and replaying a Zone neither skips nor closes an outpost', transition, () => {
     const sim = load(saveAt(stop.depth, { cleared: 1 }));
     deploy(sim, stop, stop.zones[1]);
     toFloor(sim, 2);
@@ -314,7 +303,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(at(reload(sim))).toEqual(here);
   });
 
-  check('the same seed and inputs give the same snapshot', stop, () => {
+  test('the same seed and inputs give the same snapshot', transition, () => {
     const play = () => {
       const sim = load(saveAt(stop.depth));
       const log: unknown[] = [];
@@ -334,7 +323,7 @@ describe.each(ROUTE)('$name', (stop) => {
   if (!stop.next) return;
   const next = { scene: 'hub', depth: stop.depth + 1, outpost: stop.depth + 1 };
 
-  check('the way onward is closed until all three Zones are clear', stop, () => {
+  test('the way onward is closed until all three Zones are clear', transition, () => {
     for (const cleared of [0, 1, 2]) {
       const sim = load(saveAt(stop.depth, { cleared }));
       signOff(sim, stop);
@@ -344,7 +333,7 @@ describe.each(ROUTE)('$name', (stop) => {
     }
   });
 
-  check('with all Zones clear the way onward opens with the sign-off, not before', stop, () => {
+  test('with all Zones clear the way onward opens with the sign-off, not before', transition, () => {
     const sim = load(saveAt(stop.depth, { cleared: 2 }));
     playZone(sim, stop, stop.zones[2]);
     toGate(sim);
@@ -355,7 +344,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(at(sim)).toEqual(next);
   });
 
-  check('the sign-off survives a restart', stop, () => {
+  test('the sign-off survives a restart', transition, () => {
     const sim = load(saveAt(stop.depth, { cleared: 3 }));
     signOff(sim, stop);
     const again = reload(sim);
@@ -365,7 +354,7 @@ describe.each(ROUTE)('$name', (stop) => {
     expect(at(again)).toEqual(next);
   });
 
-  check('state survives the way to the next outpost, a restart there, and the way back', stop, () => {
+  test('state survives the way to the next outpost, a restart there, and the way back', transition, () => {
     const sim = load(saveAt(stop.depth, { cleared: 3, signed: true }));
     const before = owned(sim);
     const done = clearedZones(sim);
@@ -418,35 +407,43 @@ describe('Outpost V to the finale, and free roam', () => {
     ]);
   });
 
-  check('the gate opens when every condition is met, and a death or restart leads back to it', v, () => {
-    const sim = load(saveAt(4, { cleared: 3, level: 30 }));
-    const before = owned(sim);
-    toGate(sim);
-    enterFinale(sim);
-    expect(inFinale(sim)).toBe(true);
-    expect(owned(sim)).toEqual(before);
-    const again = reload(sim);
-    expect(at(again)).toEqual(hub);
-    expect(owned(again)).toEqual(before);
-    die(sim);
-    expect(at(sim)).toEqual(hub);
-    toGate(sim);
-    enterFinale(sim);
-    expect(inFinale(sim)).toBe(true);
-  });
+  test(
+    'the gate opens when every condition is met, and a death or restart leads back to it',
+    transition,
+    () => {
+      const sim = load(saveAt(4, { cleared: 3, level: 30 }));
+      const before = owned(sim);
+      toGate(sim);
+      enterFinale(sim);
+      expect(inFinale(sim)).toBe(true);
+      expect(owned(sim)).toEqual(before);
+      const again = reload(sim);
+      expect(at(again)).toEqual(hub);
+      expect(owned(again)).toEqual(before);
+      die(sim);
+      expect(at(sim)).toEqual(hub);
+      toGate(sim);
+      enterFinale(sim);
+      expect(inFinale(sim)).toBe(true);
+    },
+  );
 
-  check('free roam: every outpost, its Zones at the level of the player, and the finale again', v, () => {
-    const save = saveAt(4, { cleared: 3, level: 30, finaleBossDefeated: true });
-    for (const stop of ROUTE) {
-      const sim = load(save);
-      if (stop !== v) send(sim, { type: 'travel_hub', hubId: stop.hub } as unknown as Command);
-      expect(at(sim)).toEqual({ ...hub, depth: stop.depth });
-      deploy(sim, stop, stop.zones[1]);
-      expect(campaignEnemyLevel(sim)).toEqual({ level: 30, followsPlayer: true });
-    }
-    const sim = reload(load(save));
-    toGate(sim);
-    enterFinale(sim, { chapter15Told: false, knowledge: 0 });
-    expect(inFinale(sim)).toBe(true);
-  });
+  test(
+    'free roam: every outpost, its Zones at the level of the player, and the finale again',
+    transition,
+    () => {
+      const save = saveAt(4, { cleared: 3, level: 30, finaleBossDefeated: true });
+      for (const stop of ROUTE) {
+        const sim = load(save);
+        if (stop !== v) send(sim, { type: 'travel_hub', hubId: stop.hub } as unknown as Command);
+        expect(at(sim)).toEqual({ ...hub, depth: stop.depth });
+        deploy(sim, stop, stop.zones[1]);
+        expect(campaignEnemyLevel(sim)).toEqual({ level: 30, followsPlayer: true });
+      }
+      const sim = reload(load(save));
+      toGate(sim);
+      enterFinale(sim, { chapter15Told: false, knowledge: 0 });
+      expect(inFinale(sim)).toBe(true);
+    },
+  );
 });

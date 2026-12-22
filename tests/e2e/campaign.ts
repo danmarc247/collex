@@ -4,6 +4,7 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { type RouteStop, type SaveOptions, saveAt } from '../unit/fixtures/campaignRoute';
+import { waitForGame } from './gameBoot';
 
 const URL = '/?test=1&seed=7&forceWebGL=1&save=1';
 
@@ -32,12 +33,7 @@ async function seed(page: Page, entries: Record<string, unknown>): Promise<void>
 }
 
 export async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 90_000 },
-  );
-  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+  await waitForGame(page, 90_000);
 }
 
 export const frame = (page: Page) => page.evaluate(() => window.__game?.frame());

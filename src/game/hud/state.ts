@@ -13,6 +13,7 @@ import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
+import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
 import type { BossHudInput } from './bossHud';
 import type { CharacterInfo } from './character/characterMath';
@@ -56,6 +57,7 @@ export interface Settings {
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
   /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
+  hubNameplates: 'always' | 'contextual';
   enemyNameplates: boolean;
   /** Legacy text scale alias (synced with `hudScale`). */
   textScale: number;
@@ -118,6 +120,13 @@ export interface LootLabel extends LootLabelEntry {
   worldZ?: number;
 }
 
+export interface HubLabel {
+  kind: StationKind | null;
+  name: string;
+  x: number;
+  y: number;
+}
+
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
   flow: FlowName;
@@ -170,6 +179,7 @@ export interface HudState {
   conversation?: StoryConversation | null;
   collapsePhase?: CollapseHudPhase;
   floats: FloatText[];
+  hubLabels?: HubLabel[];
   enemyBars?: EnemyBar[];
   loot: LootLabel[];
   /**
@@ -197,6 +207,8 @@ export interface HudState {
   sector2?: Sector2HazardHudState | null;
   /** Sector I zones and their locks at the gate of Outpost-04, or null elsewhere. */
   sector1Gate?: Sector1GateState | null;
+  /** Zones, ways out and the finale at the gate of Outposts II to V, or null elsewhere. */
+  outpostGate?: OutpostGateState | null;
   /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
   outpost2?: Outpost2ServiceHudState | null;
   /** Frames per second, dev only (0 hides it). */
@@ -240,6 +252,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceFlashing: false,
   subtitles: true,
   combatText: true,
+  hubNameplates: 'always',
   enemyNameplates: true,
   textScale: 1,
   hudScale: 1,

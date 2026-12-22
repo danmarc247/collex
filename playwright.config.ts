@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
-
-const PORT = 4173;
+import { e2eDir, e2ePort as PORT } from './scripts/e2e-config.ts';
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  outputDir: e2eDir ? `${e2eDir}/results` : 'test-results',
   snapshotPathTemplate: 'tests/golden/{arg}{ext}',
   fullyParallel: false,
   workers: 1,

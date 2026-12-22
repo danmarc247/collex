@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Bindings, createInput, DEFAULT_BINDINGS, type InputState } from '../../../src/engine/input';
 import { CAMERA, createCameraRig } from '../../../src/game/camera';
+import { applyCameraInput } from '../../../src/game/game/playerInput';
 import { rimAngle, toRadar } from '../../../src/game/hud/minimap/geometry';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
@@ -160,13 +161,22 @@ describe('Requirement: Rotation about the map', () => {
     expect(i.held('camRight')).toBe(true);
     const rig = createCameraRig(1);
     const start = rig.azimuth;
-    for (let n = 0; n < 60; n++) rig.rotate(CAMERA.turnRate * STEP);
+    for (let n = 0; n < 60; n++) applyCameraInput(i, rig, STEP);
     expect(Math.abs(rig.azimuth - start - 1.9)).toBeLessThanOrEqual(0.05);
   });
 
-  test.todo(
-    'Both keys cancel: camera-left and camera-right held together leave the azimuth unchanged - the key sum lives in game.ts readInput, not importable in Node',
-  );
+  test('opposite rotation keys cancel without suppressing gamepad rotation', () => {
+    const input = make();
+    window.dispatchEvent(key('KeyX'));
+    window.dispatchEvent(key('KeyZ'));
+    const rig = createCameraRig(1);
+    const start = rig.azimuth;
+    applyCameraInput(input, rig, STEP);
+    expect(rig.azimuth).toBe(start);
+    input.pad.camTurn = -1;
+    applyCameraInput(input, rig, STEP);
+    expect(rig.azimuth).toBeCloseTo(start - CAMERA.turnRate * STEP, 9);
+  });
 
   test('Wrap: azimuth 6.2 rad plus a rotation of 0.2 rad gives 0.1168 rad (modulo 2 pi)', () => {
     const rig = createCameraRig(1);
@@ -329,14 +339,6 @@ describe('Requirement: Screen shake', () => {
     expect(peak).toBeGreaterThan(0.37);
   });
 
-  test.todo(
-    'Reduced motion: with reduced motion on and a barrel exploding the camera offset stays 0 - the gate is in game.ts feedback(), not importable in Node',
-  );
-
-  test.todo(
-    'Explosion shake: with reduced motion off an explosion adds 0.45 to the shake - the value is GAME.shake in game.ts, not importable in Node',
-  );
-
   test('Shake is presentation only: the same action list with shake events applied to the camera gives equal simulation summaries', () => {
     // Two identical sims: one is watched by a camera that takes every shake event, the other by none.
     const setup = (sim: ReturnType<typeof makeSim>) => {
@@ -397,10 +399,6 @@ describe('Requirement: Named fixed cameras', () => {
     expect(rig.camera.position.y).toBeCloseTo(sinP(50) * 15.5, 4);
     expect(Math.hypot(rig.camera.position.x, rig.camera.position.z)).toBeCloseTo(Math.cos(DEG(50)) * 15.5, 4);
   });
-
-  test.todo(
-    'Unknown view: the test hook rejects with unknown camera: <name> and the camera is unchanged - the hook is in game.ts, not importable in Node',
-  );
 });
 
 // ---- Requirement: Default input bindings ---------------------------------------------------------

@@ -52,6 +52,7 @@ describe('loadSettings source order', () => {
 describe('story save', () => {
   test('round trips a string and rejects any other stored value', async () => {
     await storeStory('state-1');
+    expect(db.data.get('collex.story.v1')).toBe('state-1');
     expect(await loadStory()).toBe('state-1');
     db.data.set('collex.story.v1', { not: 'a string' });
     expect(await loadStory()).toBeNull();

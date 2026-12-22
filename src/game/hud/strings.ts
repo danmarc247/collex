@@ -123,6 +123,11 @@ export const STR = {
     reduceFlashing: 'Reduce flashing',
     subtitles: 'Subtitles',
     combatText: 'Damage numbers & 3D event text',
+    hubNameplates: 'HUB NAMEPLATES',
+    hubModes: [
+      ['always', 'Always'],
+      ['contextual', 'On hover or nearby'],
+    ],
     enemyNameplates: 'ENEMY NAMEPLATES (LEVEL & BARS)',
     minimapOpacity: 'Minimap overlay opacity',
     autoPickupScrip: 'Auto-pickup scrip',
@@ -342,15 +347,6 @@ export const STR = {
       zones: 'Clear all three zones of Sector I to open the transit.',
       exit_lore: 'Sector I is clear. The supervisor still has to sign the transfer and seal the telemetry.',
     },
-    sector2Zones: [
-      { id: 'sodium_lightbox', label: 'Z-04 // SODIUM LIGHTBOX (LV 7 · 3 FLOORS)' },
-      { id: 'ferrofluid_forge', label: 'Z-05 // FERROFLUID FORGE (LV 9 · 4 FLOORS)' },
-      { id: 'amber_dew', label: 'Z-06 // AMBER DEW (LV 11 · 5 FLOORS)' },
-    ] as const,
-    hubTransit: [
-      { hubId: 'projection_sanctuary', label: 'RETURN // OUTPOST-04 PROJECTION SANCTUARY' },
-      { hubId: 'hub_gallery', label: 'TRANSIT // OUTPOST III OPTIC SANCTUARY' },
-    ] as const,
   },
   outpost2: {
     sectionSupply: 'OUTPOST II // RESTOCK & CONSUMABLES',

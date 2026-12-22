@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForGame } from './gameBoot';
 
 test('the gate of Outpost-04 starts a real Sector I zone and keeps the locked ones shut', async ({
   page,
@@ -6,11 +7,7 @@ test('the gate of Outpost-04 starts a real Sector I zone and keeps the locked on
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/?test=1&seed=7&scene=hub&forceWebGL=1');
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
+  await waitForGame(page);
   const open = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
