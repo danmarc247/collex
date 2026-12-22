@@ -2,7 +2,7 @@ import { createNoise2D } from 'simplex-noise';
 import { linear, stepped } from '../curves';
 import type { SpeciesSpec } from '../enemies/ecology';
 import { TILESET_ECOLOGIES, type TilesetEcology } from '../enemies/ecology';
-import { sectorEcology } from '../enemies/tilesets';
+import { sectorEcology, sectorTileset } from '../enemies/tilesets';
 import { hexToWorld, worldToHex } from '../hex';
 import type { Rng } from '../rng';
 import { createRng, deriveSeed } from '../rng';
@@ -40,7 +40,8 @@ import {
   ROOM_TEMPLATE_WEIGHTS,
   TEMPLATES,
 } from './placementTuning';
-import type { Level, LevelLight, PropKind, Room } from './schema';
+import { decorate, roomCellsMode, scatter } from './scatter';
+import type { Level, LevelLight, Room } from './schema';
 import { Surface, Tile } from './schema';
 import type { AnchorTemplate } from './templates';
 import { ANCHORS, PROP_CHARS, SURFACE_CHARS, templateSize } from './templates';
@@ -538,11 +539,13 @@ export function generateSector(
   b.stations.push({ kind: 'exit', x: exit.x, z: exit.z, rot: 0 });
 
   // 6. Props, lights, spawns
-  const leafRooms = new Set(
-    rooms.filter((r) => links.filter((l) => l[0] === r.id || l[1] === r.id).length === 1).map((r) => r.id),
-  );
-  for (const room of rooms) if (room.template) stampTemplateProps(b, room);
-  decorate(b, rooms, roles, leafRooms, p, theme, depth, rDeco);
+  const { parent } = hops(neighbours(links, rooms.length), roles.start);
+  const route: number[] = [];
+  for (let id = roles.exit; id >= 0; id = parent[id] ?? -1) route.push(id);
+  const props = scatter(b, ecologyId ?? sectorTileset(theme, seed, depth), route.reverse(), rDeco);
+  for (const room of rooms) if (room.template) stampTemplateProps(b, room, props.add);
+  decorate(b, rooms, roles, props, p, theme, depth, rDeco);
+  props.finish();
   light(b, rooms, segments, p, rLight);
   try {
     const precomputed: PlacementPrecomputed = {};
@@ -890,11 +893,11 @@ function stampTemplateTiles(b: LevelBuilder, room: GenRoom) {
   });
 }
 
-function stampTemplateProps(b: LevelBuilder, room: GenRoom) {
+function stampTemplateProps(b: LevelBuilder, room: GenRoom, add: ReturnType<typeof scatter>['add']) {
   const t = room.template as AnchorTemplate;
   forTemplate(room, (ch, x, y) => {
     const kind = PROP_CHARS[ch];
-    if (kind) b.addProp(kind, x, y, b.faceAwayFromWall(x, y));
+    if (kind) add(kind, x, y, b.faceAwayFromWall(x, y));
     const li = '1234'.indexOf(ch);
     const tl = li >= 0 ? t.lights[li] : undefined;
     if (tl) {
@@ -915,168 +918,6 @@ function stampTemplateProps(b: LevelBuilder, room: GenRoom) {
 }
 
 // ---------------------------------------------------------------- props
-
-function countWalls4(tiles: Uint8Array, w: number, h: number, x: number, y: number, i: number): number {
-  let n = 0;
-  if (y > 0 && tiles[i - w] === TILE_WALL) n++;
-  if (x + 1 < w && tiles[i + 1] === TILE_WALL) n++;
-  if (y + 1 < h && tiles[i + w] === TILE_WALL) n++;
-  if (x > 0 && tiles[i - 1] === TILE_WALL) n++;
-  return n;
-}
-
-function hasWall4(tiles: Uint8Array, w: number, h: number, x: number, y: number, i: number): boolean {
-  return (
-    (y > 0 && tiles[i - w] === TILE_WALL) ||
-    (x + 1 < w && tiles[i + 1] === TILE_WALL) ||
-    (y + 1 < h && tiles[i + w] === TILE_WALL) ||
-    (x > 0 && tiles[i - 1] === TILE_WALL)
-  );
-}
-
-const wallSide = (b: LevelBuilder, x: number, y: number) =>
-  x >= 0 && y >= 0 && x < b.w && y < b.h && hasWall4(b.tiles, b.w, b.h, x, y, y * b.w + x);
-
-type RoomCellMode = 'any' | 'wall' | 'inner' | 'single_wall' | 'corner';
-
-/** Free room cells (not corridor lanes) of a room, matching a 4-neighbour wall predicate. */
-function roomCellsMode(b: LevelBuilder, room: Rect, mode: RoomCellMode): [number, number][] {
-  const out: [number, number][] = [];
-  const w = b.w;
-  const h = b.h;
-  const tiles = b.tiles;
-  const lane = b.lane;
-  const occupied = b.occupied;
-  const x0 = Math.max(0, room.x);
-  const y0 = Math.max(0, room.y);
-  const x1 = Math.min(w, room.x + room.w);
-  const y1 = Math.min(h, room.y + room.h);
-  for (let y = y0; y < y1; y++) {
-    const rowOff = y * w;
-    for (let x = x0; x < x1; x++) {
-      const i = rowOff + x;
-      if (tiles[i] !== TILE_FLOOR || lane[i] || occupied[i]) continue;
-      if (mode === 'any') {
-        out.push([x, y]);
-      } else if (mode === 'wall') {
-        if (hasWall4(tiles, w, h, x, y, i)) out.push([x, y]);
-      } else if (mode === 'inner') {
-        if (!hasWall4(tiles, w, h, x, y, i)) out.push([x, y]);
-      } else if (mode === 'single_wall') {
-        if (countWalls4(tiles, w, h, x, y, i) === 1) out.push([x, y]);
-      } else {
-        if (countWalls4(tiles, w, h, x, y, i) >= 2) out.push([x, y]);
-      }
-    }
-  }
-  return out;
-}
-
-function decorate(
-  b: LevelBuilder,
-  rooms: GenRoom[],
-  roles: Roles,
-  leafRooms: Set<number>,
-  p: SectorParams,
-  theme: SectorTheme,
-  depth: number,
-  rng: Rng,
-) {
-  const staging = theme === 'stacks' && depth >= STACKS_SCALING.stagingDepth;
-  const stagingWeight = staging ? Math.min(0.5, 0.15 + (depth - STACKS_SCALING.stagingDepth) * 0.05) : 0;
-  const plain = rooms.filter((r) => !r.template);
-
-  // camera posts in corners
-  const posts = rng.int(p.cameraPosts[0], p.cameraPosts[1]);
-  let placed = 0;
-  for (const room of rng.shuffle(plain.filter((r) => r.id !== roles.start))) {
-    if (placed >= posts) break;
-    const corners = rng.shuffle(roomCellsMode(b, room, 'corner'));
-    for (const [x, y] of corners) {
-      if (b.addProp('camera_post', x, y, b.faceAwayFromWall(x, y))) {
-        placed++;
-        break;
-      }
-    }
-  }
-
-  for (const room of plain) {
-    const st = room.style;
-    // telescreens on walls facing the room
-    if (rng.chance(theme === 'tenement' ? 0.45 : 0.3)) {
-      for (const [x, y] of rng.shuffle(roomCellsMode(b, room, 'single_wall')).slice(0, 6))
-        if (b.addProp('telescreen', x, y, b.faceAwayFromWall(x, y))) break;
-    }
-    // clutter along the walls
-    const side = rng.shuffle(roomCellsMode(b, room, 'wall'));
-    const extra = leafRooms.has(room.id) && room.id !== roles.exit && room.id !== roles.start ? 0.18 : 0;
-    const density = room.id === roles.elite ? Math.min(st.density, 0.15) : st.density + extra;
-    const n = Math.round(side.length * density);
-    for (const [x, y] of side.slice(0, n)) {
-      let kind: PropKind = rng.pick(st.clutter);
-      if (staging && rng.chance(stagingWeight)) kind = rng.chance(0.5) ? 'plywood_flat' : 'scaffold';
-      if (extra > 0 && rng.chance(0.5)) kind = rng.chance(0.25) ? 'barrel_red' : 'crate';
-      if (b.addProp(kind, x, y, b.faceAwayFromWall(x, y)) && kind === 'crate' && rng.chance(0.3)) {
-        // a red barrel parked next to a crate, as one does
-        const [dx, dy] = rng.pick(DIR4);
-        if (
-          wallSide(b, x + dx, y + dy) &&
-          b.roomOf[b.idx(x + dx, y + dy)] === room.id &&
-          !b.lane[b.idx(x + dx, y + dy)]
-        )
-          b.addProp('barrel_red', x + dx, y + dy, 0);
-      }
-    }
-    // islands in big rooms so halls are not empty
-    const area = room.w * room.h;
-    if (area >= 80) {
-      const inner = rng.shuffle(roomCellsMode(b, room, 'inner'));
-      const islands = Math.floor(area / 45);
-      let made = 0;
-      for (const [x, y] of inner) {
-        if (made >= islands) break;
-        const kind: PropKind =
-          staging && rng.chance(0.5) ? 'scaffold' : rng.pick(ISLAND_KINDS[st.zone] ?? DEFAULT_ISLAND);
-        if (!b.addProp(kind, x, y, rng.int(0, 3))) continue;
-        made++;
-        // grow a small cluster
-        for (let k = rng.int(0, 2); k > 0; k--) {
-          const [dx, dy] = rng.pick(DIR4);
-          if (b.roomOf[b.idx(x + dx, y + dy)] === room.id)
-            b.addProp(kind === 'pipe' ? 'pipe' : rng.pick(st.clutter), x + dx, y + dy, rng.int(0, 3));
-        }
-      }
-    }
-    // a few loose non-solid bits
-    for (const [x, y] of rng.shuffle(roomCellsMode(b, room, 'any')).slice(0, Math.floor(area / 30)))
-      if (rng.chance(0.5)) b.addProp(rng.chance(0.7) ? 'rubble' : 'cable_spool', x, y, rng.int(0, 3));
-  }
-
-  // red barrels scattered for good measure
-  let reds = b.props.filter((pr) => pr.kind === 'barrel_red').length;
-  const wantRed = rng.int(4, 8);
-  for (const room of rng.shuffle([...plain])) {
-    if (reds >= wantRed) break;
-    if (room.id === roles.start) continue;
-    const cells = rng.shuffle(roomCellsMode(b, room, 'wall'));
-    for (const [x, y] of cells.slice(0, 4))
-      if (b.addProp('barrel_red', x, y, 0)) {
-        reds++;
-        break;
-      }
-  }
-}
-
-const DEFAULT_ISLAND: readonly PropKind[] = ['crate', 'barrel'];
-const ISLAND_KINDS: Record<string, readonly PropKind[]> = {
-  foundry: ['pipe', 'pipe', 'scaffold', 'crate', 'barrel'],
-  vault: ['crate', 'locker', 'cart', 'terminal'],
-  flooded: ['pipe', 'barrel', 'rubble'],
-  street: ['dumpster', 'scaffold', 'crate', 'barrel'],
-  alley: ['dumpster', 'barrel', 'crate'],
-  tenement: ['table', 'crate', 'locker', 'cart'],
-  shaft: ['crate', 'scaffold', 'pipe', 'barrel'],
-};
 
 // ---------------------------------------------------------------- lights
 
@@ -1134,7 +975,27 @@ function light(b: LevelBuilder, rooms: GenRoom[], segments: Segment[], p: Sector
     const have = room.template ? room.template.lights.length : 0;
     const n = Math.min(4, Math.max(1, Math.round(area / 45) + rng.int(0, 1))) - have;
     for (let k = 0; k < n && b.lights.length < MAX_LIGHTS; k++) {
-      const kind = rng.pick(room.style.lights);
+      let kind = rng.pick(room.style.lights);
+      // A light may use an existing barrel, but must never add a prop from the lights stream.
+      if (kind === 'barrel_fire') {
+        const barrel = b.props.find(
+          (p) =>
+            p.kind === 'barrel' &&
+            p.x >= room.x &&
+            p.x < room.x + room.w &&
+            p.z >= room.y &&
+            p.z < room.y + room.h &&
+            !used[Math.floor(p.z) * w + Math.floor(p.x)],
+        );
+        if (barrel) {
+          const x = Math.floor(barrel.x),
+            y = Math.floor(barrel.z);
+          used[y * w + x] = 1;
+          b.lights.push(makeLight(b, kind, x, y, rng));
+          continue;
+        }
+        kind = 'sodium';
+      }
       const wallMounted = WALL_MOUNTED.has(kind);
       const cells = rng.shuffle(roomCellsMode(b, room, wallMounted ? 'wall' : 'inner'));
       let cell = cells[0];
@@ -1147,7 +1008,6 @@ function light(b: LevelBuilder, rooms: GenRoom[], segments: Segment[], p: Sector
       }
       if (!cell) continue;
       const [x, y] = cell;
-      if (kind === 'barrel_fire') b.addProp('barrel', x, y, 0);
       used[y * w + x] = 1;
       b.lights.push(makeLight(b, kind, x, y, rng));
     }
