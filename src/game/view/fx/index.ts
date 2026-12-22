@@ -43,8 +43,10 @@ import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
 import { FlashLights } from './lights';
 import { Particles } from './particles';
 import { Projectiles } from './projectiles';
-import { PROP_FX_MATERIAL, PropScuffs } from './propScuffs';
+import { PROP_FX_MATERIAL } from './propFxMaterial';
+import { PropScuffs } from './propScuffs';
 import { createQuarksFx, type QuarksFx } from './quarks';
+import { SectorFx } from './sectors';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { Telegraphs } from './telegraphs';
@@ -159,6 +161,7 @@ export class Fx {
   readonly lights: FlashLights;
   readonly worldText: WorldTextLayer;
   readonly quarks: QuarksFx;
+  readonly sectors: SectorFx;
   private rng = new CosmeticRng(7);
   private countMul: number;
   private time = 0;
@@ -206,6 +209,7 @@ export class Fx {
     this.spritesAlpha = new SpriteBatch(Math.round(cap.sprites * 0.6), false, 'alpha');
     this.decalsAlpha = new DecalBatch(cap.decals, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
+    this.sectors = new SectorFx(this.decalsAlpha);
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
     this.sector2Telegraphs = createSector2BossTelegraphRenderer({
@@ -287,6 +291,7 @@ export class Fx {
       this.drops.group,
       this.lights.group,
       this.worldText.group,
+      this.sectors.group,
     );
   }
 
@@ -302,6 +307,7 @@ export class Fx {
   setReducedMotion(on: boolean, reduceFlashing = false): void {
     this.reducedMotion = on || reduceFlashing;
     this.lights.enabled = !reduceFlashing;
+    this.sectors.calm = this.reducedMotion;
   }
 
   setBossArchetype(archetype: BossDeathArchetype): void {
@@ -671,6 +677,7 @@ export class Fx {
     this.decalsAlpha.begin();
     this.decalsAdd.begin();
     this.updateDeathChoreographies(dt);
+    this.sectors.update(sim, alpha, time);
     this.auraMarks.update(sim, alpha, this.decalsAlpha);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.propScuffs.update(time, this.decalsAlpha);
@@ -922,6 +929,7 @@ export class Fx {
     this.lights.dispose();
     this.worldText.dispose();
     this.quarks.dispose();
+    this.sectors.dispose();
     this.group.removeFromParent();
   }
 }

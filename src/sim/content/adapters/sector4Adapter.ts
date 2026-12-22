@@ -3,6 +3,7 @@ import { HUB_BLEACH } from '../../level/hubs/hub_bleach';
 import type { HubId } from '../../level/hubs/types';
 import { LATE_ZONE_NAMES } from '../../level/tuning';
 import type { Sim } from '../../sim';
+import { stepSector4Behaviours } from '../../systems/sector4Behaviours';
 import {
   ZONE_CLEARANCE_STATUSES,
   type ZoneClearanceStatus,
@@ -186,6 +187,7 @@ export const sector4Adapter: SectorModule<Sector4ProgressState> = {
   },
   onStep(sim: Sim): void {
     getSectorStepHandler('sector4')?.(sim);
+    stepSector4Behaviours(sim);
   },
   getHudSummary(sim: Sim): SectorHudSummary {
     return buildSector4HudSummary(sim);

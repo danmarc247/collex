@@ -12,7 +12,6 @@ import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer, spawnEnemy } from '../../../src/sim/systems/combat';
-import { sectorBossMarks } from '../../../src/sim/systems/combatHooks';
 import { authorizeSector3Outpost3, deploySector3Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
@@ -297,7 +296,6 @@ describe('Zone bosses', () => {
       step(sim, noActions());
       const b = readSector3Behaviours(sim)?.enemies.get(boss)?.beam;
       if (start < 0 && b?.stage === 'telegraph') start = i;
-      expect(sectorBossMarks(sim)).toBe(b ? 1 : 0);
       if (b?.stage === 'firing') {
         fired = i;
         expect(b.beams).toHaveLength(3);

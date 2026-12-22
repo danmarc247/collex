@@ -6,7 +6,7 @@ import type { SimInternal } from '../../../src/sim/create';
 import { ACT2_CAPSTONE_BOSS_SPEC } from '../../../src/sim/enemies/act2FoundryRoster/bosses.data';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
 import { step } from '../../../src/sim/step';
-import { getLiveBossState } from '../../../src/sim/systems/bossChoreography';
+import { getLiveBossState, registerLiveBoss } from '../../../src/sim/systems/bossChoreography';
 import {
   getLateFloorDescent,
   getSector1FloorDescent,
@@ -16,10 +16,7 @@ import {
 import { Enemy, Health, Position } from '../../../src/sim/traits';
 import { readGalleryRuntime } from '../../../src/sim/zones/galleryRuntime';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
-import { actions, invulnerable, makeSim, must, placePlayer, run } from './helpers';
-
-/** Sectors IV and V have no boss profiles of their own on main yet; their branch brings them. */
-const SECTORS_WITH_BOSSES = 3;
+import { actions, invulnerable, makeSim, must, placePlayer, refSim, run, spawn } from './helpers';
 
 const DEPLOY = ['deploy_sector1_zone', 'deploy_sector2_zone', 'deploy_zone'];
 
@@ -52,9 +49,7 @@ function useExit(sim: SimInternal): void {
 const bosses = (sim: SimInternal): Entity[] =>
   [...sim.world.query(Enemy)].filter((e) => must(e.get(Enemy)).kind === 'understudy');
 
-const CASES = ROUTE.slice(0, SECTORS_WITH_BOSSES).flatMap((stop, depth) =>
-  stop.zones.map((zone, index) => ({ stop, depth, zone, index })),
-);
+const CASES = ROUTE.flatMap((stop, depth) => stop.zones.map((zone, index) => ({ stop, depth, zone, index })));
 
 test.each(CASES)('$zone.id: floor bosses and the zone boss belong to it', ({ stop, depth, zone, index }) => {
   const sim = makeSim({ scene: 'hub', save: saveAt(stop.depth, { cleared: index }) });
@@ -67,7 +62,10 @@ test.each(CASES)('$zone.id: floor bosses and the zone boss belong to it', ({ sto
   const gate = must(sim.level.stations.find((s) => s.kind === 'gate'));
   placePlayer(sim, gate.x, gate.z);
   step(sim, actions());
-  step(sim, actions({ commands: [{ type: DEPLOY[depth], zoneId: zone.id } as unknown as Command] }));
+  step(
+    sim,
+    actions({ commands: [{ type: DEPLOY[depth] ?? 'deploy_zone', zoneId: zone.id } as unknown as Command] }),
+  );
 
   let floorBosses = 0;
   for (;;) {
@@ -88,4 +86,10 @@ test.each(CASES)('$zone.id: floor bosses and the zone boss belong to it', ({ sto
   run(sim, actions(), 130);
   expect(bosses(sim)).toHaveLength(1);
   check(must(bosses(sim)[0]), zoneBossName);
+});
+
+test('a zone without a boss of its own is an error, not the first boss of Sector I', () => {
+  const sim = refSim();
+  const boss = spawn(sim, 'understudy', 12, 9);
+  expect(() => registerLiveBoss(sim, boss, { zoneId: 'no_such_zone' })).toThrow('no_such_zone');
 });

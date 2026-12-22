@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Drafting Drones Ranged Suppression
-Drafting drones SHALL patrol zones and execute ranged suppression attacks, firing deterministic projectile volleys toward predicted player positions in `src/sim`.
+Drafting drones SHALL patrol zones and execute ranged suppression attacks, firing deterministic volleys of three bolts toward predicted player positions in `src/sim`. All drones of a zone SHALL share one budget of at most 3 volleys per 60 steps, so a swarm stays readable.
 
 #### Scenario: Drafting drone fires projectile volley at player prediction
 - **Given** a drafting drone entity and player entity within line-of-sight in `src/sim`
@@ -13,12 +13,12 @@ Drafting drones SHALL patrol zones and execute ranged suppression attacks, firin
 ---
 
 ### Requirement: Cryo-Lock Wardens Area Denial
-Cryo-lock wardens SHALL deploy directional energy shields and release localized freezing pulses that apply stacking chill buildup to nearby entities.
+Cryo-lock wardens SHALL deploy directional energy shields and release localized freezing pulses that apply stacking chill buildup to the player. Each pulse SHALL be announced 45 steps ahead, SHALL need an unbroken shield, and SHALL be avoidable by leaving its radius or dodging. Chill SHALL slow the player's walk by up to 50 %, decay over time, and at 100 SHALL slow the walk by 75 % for 60 steps and then reset.
 
 #### Scenario: Cryo-lock warden releases freezing pulse
 - **Given** a cryo-lock warden entity with active energy shield
 - **When** warden triggers its freezing pulse ability in simulation step
-- **Then** all entities within radius receive deterministic cryo buildup proportional to distance
+- **Then** a player within the radius receives deterministic chill buildup that is stronger the closer they are
 
 ---
 
@@ -33,7 +33,7 @@ Vellum phantoms SHALL maintain a cloaked state until initiating a dash-strike am
 ---
 
 ### Requirement: Monochrome Auditors Drain Mechanics
-Monochrome auditors SHALL project drain fields that consume player stamina or resource meters while maintaining defensive barriers.
+Monochrome auditors SHALL project drain fields that consume player stamina or resource meters while maintaining defensive barriers. Drains of several enemies SHALL NOT add up; only the strongest one counts.
 
 #### Scenario: Monochrome auditor drains player meter
 - **Given** an active monochrome auditor projecting a drain aura

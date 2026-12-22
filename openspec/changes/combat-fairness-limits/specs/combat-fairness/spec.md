@@ -49,7 +49,7 @@ After a hit of at least 15 % of maximum health the player SHALL take no direct d
 - **THEN** all ten take health
 
 ### Requirement: Marked attack limit
-At most 3 marked attacks SHALL run at once within 8 m of the player, and two of them SHALL start at least 15 steps apart. Attacks of bosses and of the enemies they call in SHALL count but never wait. Elites SHALL be served first, then the enemy that has waited longest, then entity order. A waiting enemy SHALL keep moving. A death explosion SHALL not count, because it can not wait.
+At most 3 marked attacks SHALL run at once within 8 m of the player, and two of them SHALL start at least 15 steps apart. Attacks of bosses and of the enemies they call in SHALL count but never wait. Elites SHALL be served first, then the enemy that has waited longest, then entity order. A waiting enemy SHALL keep moving, at the distance its waiting ability needs. A death explosion SHALL not count, because it can not wait.
 
 #### Scenario: Crowd
 - **WHEN** 12 awake enemies fight a player who stands still for 20 s
@@ -62,6 +62,14 @@ At most 3 marked attacks SHALL run at once within 8 m of the player, and two of 
 #### Scenario: Boss in a crowd
 - **WHEN** all places are taken and a boss or one of its adds wants to attack
 - **THEN** it attacks at once, and the next normal enemy waits at least 15 steps
+
+#### Scenario: Waiting hounds
+- **WHEN** 12 void fracture hounds fight a player who stands still for 20 s
+- **THEN** they pounce at least 25 times
+
+#### Scenario: Abilities of the late sectors
+- **WHEN** 12 awake enemies of Sector IV or V use their abilities and normal attacks around a player who stands still for 20 s
+- **THEN** never more than 3 marked attacks run at once, and two of them start at least 15 steps apart
 
 ### Requirement: Volatile trait by sector
 From Sector II on, every enemy with the volatile trait SHALL explode on death with the marked explosion. Enemies of Sector I SHALL never have this trait, and elites up to level 9 SHALL have no trait at all, so that the start stays gentle.

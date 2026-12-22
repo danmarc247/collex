@@ -6,11 +6,11 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Hub integrity degrades on Act V trigger | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
-| Splintered web struts collapse under load | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
-| Astrolabe rings rotate and align platforms | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
-| Synaptic surge inflicts electrical buildup | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
-| Wet room chamber floods and conducts current | Planned check in `tests/unit/sim/lateSectors.test.ts` | Collex-lmux | Pending implementation |
+| Hub integrity degrades on Act V trigger | Planned unit test (collapse) | TBD | Pending implementation |
+| Splintered web struts collapse under load | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-cdp0.2 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
+| A ring beam hits once | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-cdp0.3 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
+| Synaptic surge inflicts electrical buildup | `tests/unit/sim/lateZoneHazards.test.ts` | Collex-cdp0.4 | Passed 2026-12-22 at commit 94ff7e6: `npx vitest run tests/unit/sim/lateZoneHazards.test.ts` (20 of 20) |
+| Wet room chamber floods and conducts current | Planned unit test (collapse) | TBD | Pending implementation |
 | A Zone from start to end | Unit test (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/sim/lateSectors.test.ts`) | Collex-dfz0 | Test passed (2026-12-22) |
 | Ludo at the last gate | Unit test (`tests/unit/hud/outpostGateBeats.test.ts`) | Collex-nlrc | Test passed (2026-12-22) |
 | A condition is missing | Unit tests (`tests/unit/sim/sectorTransitions.test.ts`, `tests/unit/hud/outpostGate.test.ts`) | Collex-9wpb | Test passed (2026-12-22); the look waits for the owner |

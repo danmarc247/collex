@@ -39,6 +39,8 @@ export function fightSeconds(
   skills: boolean | 'cryo_vent' = false,
 ): number {
   const sim = createSim({ seed, scene: 'reference' }) as SimInternal;
+  // so the abilities of the boss and its helpers run, as in play
+  sim.level.tilesetId = zoneId;
   const level = zoneLevel(zoneId);
   const fighter: Fighter = {
     weapon,

@@ -22,7 +22,7 @@ import {
 } from '../content/registry';
 import { linear, rounded } from '../curves';
 import { restock, restockContext, unlockOutpostsForSector } from '../economy';
-import { speciesById } from '../enemies/tilesets';
+import { floorGuardHp, speciesById } from '../enemies/tilesets';
 import {
   conditionalStats,
   ITEM_SLOTS,
@@ -993,7 +993,7 @@ export function enterLevel(
     elite: boolean;
     level: number;
   }[] = [];
-  const guardHp = resolvedFoundryZone ? 3 : sim.level.tilesetId === 'bloom_gallery' ? 3 : late ? 6 : 4;
+  const guardHp = floorGuardHp(built.tilesetId ?? '', !!resolvedFoundryZone, !!late);
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;

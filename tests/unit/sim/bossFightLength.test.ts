@@ -32,3 +32,13 @@ test.each(
   },
   60000,
 );
+
+test.each(ROUTE.slice(3).flatMap((stop) => stop.zones))(
+  '$id lasts 60 to 180 seconds against a shotgun',
+  ({ id }) => {
+    const seconds = fightSeconds(id, 'shotgun', 7);
+    expect(seconds).toBeGreaterThanOrEqual(60);
+    expect(seconds).toBeLessThanOrEqual(180);
+  },
+  60000,
+);

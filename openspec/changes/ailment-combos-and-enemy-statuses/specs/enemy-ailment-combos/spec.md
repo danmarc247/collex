@@ -54,6 +54,24 @@ Weapon hits, skills and the static burst SHALL build up ailments on real enemies
 - **WHEN** the player hits it with the baton
 - **THEN** its shock gauge grows by the value of the weapon
 
+### Requirement: Combo Damage Limit on Bosses
+A combo whose damage scales with health SHALL use at most 4 % of a boss's current health, and SHALL deal a boss at most half the damage of the hit that set it off, also when the boss only stands next to the target. Floor bosses, zone bosses and the last boss SHALL count as bosses. Normal enemies and elites SHALL take the full share.
+
+#### Scenario: Weak hits on a cold boss
+- **GIVEN** a boss with active cold
+- **WHEN** five impact hits of 1 damage each set off a Shatter
+- **THEN** the boss loses less than 10 health in total
+
+#### Scenario: A boss next to a shattered enemy
+- **GIVEN** an enemy with active cold and a boss within the radius of the burst
+- **WHEN** an impact hit sets off the Shatter
+- **THEN** the enemy takes the full share of its health and the boss only its limited share
+
+#### Scenario: A cold build against a zone boss
+- **GIVEN** the same scripted player with and without cold build-up
+- **WHEN** both fight a zone boss of Sector II or III
+- **THEN** the fight with cold is at most 20 % faster
+
 ### Requirement: Ailment Limits on Bosses
 Bosses SHALL take at most 15 % more damage from ailments, SHALL lose at most 30 % of their speed, and SHALL stand still for at most 1 s at a time, then not again for 8 s. Normal enemies and elites SHALL get the full effect. Texts that describe an ailment SHALL name the limit for bosses.
 

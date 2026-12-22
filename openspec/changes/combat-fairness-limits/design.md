@@ -27,6 +27,7 @@ Options: (a) write them into `combat.ts` and `enemies.ts`; (b) one module per ru
 | `markedAttacks.ts` | At most 3 marked attacks, a gap between starts, elites first |
 | `attackTurns.ts` | The pass that picks who may attack next, and how a waiting enemy circles |
 | `deathBlastHits.ts` | The hit of a death explosion |
+| `abilityTurns.ts` | How the abilities of Sectors III to V ask for a place |
 | `enemyStats.ts` | Numbers and raw attack damage of an enemy |
 | `enemyAuras.ts` | Radius of every burn aura, read by the rules and by the view |
 
@@ -54,6 +55,30 @@ Outside Sector II the trait only played its sound. Now every volatile enemy expl
 
 A foundry floor has 74 to 77 smelters on average, and nine awake ones covered the floor of one room with stripes. Rings of all awake enemies: true, but the crowd reads as one mass. Only the nearest three: calm, but it hides an area that burns. Chosen: every ring whose rim is at most 2 m away or that the player stands in, fading out over one more metre. Nothing that can burn the player in the next moment is hidden.
 
-## Not covered here
+## Decision: abilities of Sectors III to V
 
-The abilities of Sectors III to V on `impl/sector45-behaviours` follow these limits after both branches are merged: death blasts there warn for 45 steps (48 needed) and the hound pounce for 26 (30 needed).
+They run next to the normal attacks and drew their own markers, so up to 7 ran at once. Options: (a) the pass before the enemy loop predicts which ability is ready, which repeats every range and cooldown rule; (b) an ability asks when it is ready and starts once the pass has picked it, one step later at the earliest; (c) a second limit for abilities, which allows 3 and 3 at once. Chosen: (b).
+
+- Pounce, tether, freezing pulse, volley and barrage take a place. An enemy runs one marked attack at a time. A barrage waits for its turn after the shield breaks.
+- Beam, sweep and floor circles of a boss count, but never wait. The enemies that a late boss calls in are its adds.
+- The volley of a drafting drone had no warning. It now marks its cone and flies where it was aimed.
+- Bolts, circles and blasts carry the level of their enemy and the length of their warning, so the limit for one hit applies.
+- The canister of a ranged enemy counts until it lands, and a ranged enemy counts from its full attack range, because its marker lies at the player.
+
+## Decision: a waiting enemy keeps the distance its ability needs
+
+Hounds that waited walked up to the player, too near for a pounce: twelve around a player who stood still pounced 58 times in 20 s before the limit and never after it. Options: (a) leave it; (b) let abilities go first, which starves the bites; (c) a waiting enemy circles at the distance its ability needs, 4.6 m for the pounce and 8 m for the tether. Chosen: (c), by the coordinator. A hound that is already next to the player bites as usual. The owner judges the feel in the trial version.
+
+Hounds of level 30 in 20 s. Standing still: mean of 4 seeds. Moving: mean of 6 movement patterns with 6 seeds each. Damage is before the player's gear.
+
+| Case | Pounces before the limit | Pounces now | Damage before the limit | Damage now |
+|---|---|---|---|---|
+| 1, player stands still | 10 | 9 | 987 | 893 |
+| 4, player stands still | 40 | 36 | 3868 | 3489 |
+| 12, player stands still | 58 | 29 | 6248 | 3260 |
+| 4, moving player | 33 | 30 | 906 | 844 |
+| 12, moving player | 54 | 30 | 1385 | 765 |
+
+The damage around a moving player depends strongly on the pattern: with 4 hounds one circle gave 52 before and 667 now, a tighter one 473 and 7. Twelve weavers tether 12 to 15 times instead of 38, with or without this rule: they already stood at the right distance and wait for their turn.
+
+Boss fights in Sectors IV and V, scripted player, 6 seeds, 2 weapon classes: medians 87 to 155 s, all runs 76 to 176 s.

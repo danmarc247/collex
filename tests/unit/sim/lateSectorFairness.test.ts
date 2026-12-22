@@ -1,0 +1,300 @@
+/** Spec combat-fairness for the abilities that Sectors III to V run next to the normal attacks. */
+import type { Entity } from 'koota';
+import { afterEach, describe, expect, test } from 'vitest';
+import { noActions } from '../../../src/sim/actions';
+import { destroySim } from '../../../src/sim/create';
+import type { EnemyKind } from '../../../src/sim/level';
+import type { Sim } from '../../../src/sim/sim';
+import { step } from '../../../src/sim/step';
+import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
+import { enemyFightLevel, spawnEnemy } from '../../../src/sim/systems/combat';
+import { readDamageHistory } from '../../../src/sim/systems/damageHistory';
+import { DEATH_BLAST_WARN_STEPS } from '../../../src/sim/systems/deathBlasts';
+import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
+import type { SimInternal } from '../../../src/sim/systems/internal';
+import {
+  MARK_GAP_STEPS,
+  MARKED_ATTACK_RANGE,
+  MAX_MARKED_ATTACKS,
+} from '../../../src/sim/systems/markedAttacks';
+import { forceSector3Affix } from '../../../src/sim/systems/sector3Behaviours';
+import { forceSector4Affix, readSector4Behaviours } from '../../../src/sim/systems/sector4Behaviours';
+import { forceSector5Affix, readSector5Behaviours } from '../../../src/sim/systems/sector5Behaviours';
+import { Enemy, Health, Position, Projectile, Run } from '../../../src/sim/traits';
+import { PLAYER } from '../../../src/sim/tuning';
+import { must, refSim, runState } from './helpers';
+
+const LEVEL = 30;
+const sims: Sim[] = [];
+afterEach(() => {
+  for (const s of sims.splice(0)) destroySim(s);
+});
+
+/** The flat reference level as a late zone, without enemies of its own. */
+function arena(zone: string): SimInternal {
+  const sim = refSim(7) as SimInternal;
+  sims.push(sim);
+  sim.level.tilesetId = zone;
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  return sim;
+}
+const playerPos = (sim: SimInternal) => must(sim.player?.get(Position));
+
+function foe(sim: SimInternal, kind: EnemyKind, x: number, z: number, elite = false): Entity {
+  const p = playerPos(sim);
+  return spawnEnemy(sim, kind, p.x + x, p.z + z, {
+    pack: 500,
+    elite,
+    level: LEVEL,
+    awake: true,
+    angle: Math.atan2(-x, -z),
+  });
+}
+function ring(sim: SimInternal, kinds: readonly EnemyKind[], n: number, r: number): Entity[] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return foe(sim, kinds[i % kinds.length] as EnemyKind, Math.sin(a) * r, Math.cos(a) * r);
+  });
+}
+
+interface Mark {
+  at: number;
+  entity: number;
+  steps: number;
+  /** Within the range in which attacks count. */
+  near: boolean;
+}
+/** Steps a player who stands still and can not die; returns every marked attack once. */
+function watch(sim: SimInternal, n: number, each: (tick: number) => void = () => {}): Mark[] {
+  const at = { ...playerPos(sim) };
+  const marks: Mark[] = [];
+  for (let i = 1; i <= n; i++) {
+    sim.player?.set(Health, { hp: 90_000, max: 90_000 });
+    sim.player?.set(Position, at);
+    step(sim, noActions());
+    for (const ev of sim.events) {
+      if (ev.type !== 'telegraph' || ev.entity < 0) continue;
+      // one attack may draw several strips or circles
+      if (marks.some((m) => m.at === i && m.entity === ev.entity)) continue;
+      marks.push({
+        at: i,
+        entity: ev.entity,
+        steps: ev.steps,
+        near: Math.hypot(ev.x - at.x, ev.z - at.z) <= MARKED_ATTACK_RANGE,
+      });
+    }
+    each(i);
+  }
+  return marks;
+}
+const mostAtOnce = (all: readonly Mark[]) => {
+  const marks = all.filter((m) => m.near);
+  return Math.max(...marks.map((m) => marks.filter((o) => o.at <= m.at && m.at < o.at + o.steps).length));
+};
+const smallestGap = (marks: readonly Mark[]) =>
+  Math.min(...marks.slice(1).map((m, i) => m.at - must(marks[i]).at));
+
+/** Scenario: Abilities of the late sectors. */
+describe('marked attack limit', () => {
+  test.each([
+    ['hounds', 'synaptic_cortex', ['runner'], 5],
+    ['weavers', 'splintered_web', ['drone'], 6],
+    ['weavers, hounds and arbiters', 'astrolabe_abyss', ['drone', 'runner', 'heretic'], 5],
+    ['wardens', 'frost_monolith', ['enforcer'], 3],
+    ['wardens, phantoms and drones', 'white_void', ['enforcer', 'runner', 'drone'], 4],
+  ] as const)('Crowd: 12 %s in %s', (_name, zone, kinds, r) => {
+    const sim = arena(zone);
+    const crowd = ring(sim, kinds, 12, r);
+    const marks = watch(sim, 1200);
+    expect(mostAtOnce(marks)).toBeLessThanOrEqual(MAX_MARKED_ATTACKS);
+    expect(smallestGap(marks)).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
+    expect(new Set(marks.map((m) => m.entity)).size).toBe(crowd.length);
+  });
+
+  test('Waiting hounds: 12 around a player who stands still keep their distance and pounce', () => {
+    const sim = arena('synaptic_cortex');
+    ring(sim, ['runner'], 12, 5);
+    let pounces = 0;
+    watch(sim, 1200, () => {
+      pounces += sim.events.filter((ev) => ev.type === 'enemy_ability' && ev.action === 'pounce').length;
+    });
+    expect(pounces).toBeGreaterThanOrEqual(25);
+  });
+
+  test('a barrage waits for its turn too', () => {
+    const sim = arena('astrolabe_abyss');
+    const arbiters = ring(sim, ['heretic'], 6, 5);
+    watch(sim, 1);
+    for (const e of arbiters) {
+      const st = must(readSector5Behaviours(sim)?.enemies.get(e));
+      st.shield = 0;
+      st.barrageAsked = true;
+      st.barrageArmed = false;
+    }
+    let barrages = 0;
+    const marks = watch(sim, 300, () => {
+      for (const ev of sim.events) if (ev.type === 'enemy_ability' && ev.action === 'barrage') barrages++;
+    });
+    expect(barrages).toBeGreaterThanOrEqual(arbiters.length);
+    expect(mostAtOnce(marks)).toBeLessThanOrEqual(MAX_MARKED_ATTACKS);
+    expect(smallestGap(marks)).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
+  });
+
+  test('Boss in a crowd: a late boss starts its sweep on time, and the next normal enemy waits', () => {
+    const start = (crowd: boolean) => {
+      const sim = arena('white_void');
+      const boss = foe(sim, 'understudy', 5, 0);
+      if (crowd) ring(sim, ['enforcer', 'runner'], 12, 3);
+      let at = -1;
+      const marks = watch(sim, 700, (tick) => {
+        if (at < 0 && readSector4Behaviours(sim)?.enemies.get(boss)?.sweep) at = tick;
+      });
+      return { at, after: marks.filter((m) => m.at > at && m.entity !== (boss as number)) };
+    };
+    const alone = start(false);
+    const inCrowd = start(true);
+    expect(alone.at).toBeGreaterThan(0);
+    expect(inCrowd.at).toBe(alone.at);
+    expect(must(inCrowd.after[0]).at - inCrowd.at).toBeGreaterThanOrEqual(MARK_GAP_STEPS);
+  });
+
+  test.each(['triptych_monolith', 'white_void', 'splintered_web'])(
+    '%s: the helpers of a boss count as its adds and never wait',
+    (zone) => {
+      const sim = arena(zone);
+      const boss = foe(sim, 'understudy', 6, 0);
+      watch(sim, 1);
+      const { max } = must(boss.get(Health));
+      boss.set(Health, { hp: max * 0.3, max });
+      watch(sim, 2);
+      const adds = [...sim.world.query(Enemy)].filter((e) => e !== boss);
+      expect(adds.length).toBeGreaterThan(0);
+      for (const e of adds) expect(sim.enemyExtra.get(e)?.bossAdd).toBe(true);
+    },
+  );
+});
+
+describe('minimum warning', () => {
+  const warnings = (zone: string, kind: EnemyKind, dist: number, action: string) => {
+    const sim = arena(zone);
+    const e = foe(sim, kind, dist, 0);
+    let last = -1;
+    const waits: number[] = [];
+    watch(sim, 600, (tick) => {
+      for (const ev of sim.events) {
+        if (ev.type === 'telegraph' && ev.entity === (e as number)) last = tick;
+        if (ev.type === 'enemy_ability' && ev.action === action) waits.push(last < 0 ? 0 : tick - last);
+      }
+    });
+    expect(waits.length).toBeGreaterThan(0);
+    return Math.min(...waits);
+  };
+
+  test('a pounce hits hard and warns for 30 steps', () => {
+    expect(warnings('synaptic_cortex', 'runner', 5, 'pounce')).toBeGreaterThanOrEqual(
+      HIT_LIMITS.heavyWarnSteps,
+    );
+  });
+
+  test('a volley of a drafting drone is marked before the bolts fly', () => {
+    expect(warnings('white_void', 'drone', 9, 'suppression_volley')).toBeGreaterThanOrEqual(
+      HIT_LIMITS.lightWarnSteps,
+    );
+  });
+
+  test.each([
+    ['bloom_gallery', 'ultraviolet_flare', forceSector3Affix],
+    ['white_void', 'volatile', forceSector4Affix],
+    ['splintered_web', 'collapse_catalyst', forceSector5Affix],
+  ] as const)('%s: a dead %s elite marks its blast for as long as every other', (zone, affix, force) => {
+    const sim = arena(zone);
+    const e = foe(sim, 'standin', 2, 0, true);
+    watch(sim, 1);
+    force(sim, e, affix);
+    e.destroy();
+    let blast = -1;
+    watch(sim, 90, (tick) => {
+      if (blast < 0 && sim.events.some((ev) => ev.type === 'explosion')) blast = tick;
+    });
+    expect(blast).toBeGreaterThanOrEqual(DEATH_BLAST_WARN_STEPS);
+  });
+});
+
+describe('upper limit for one hit', () => {
+  const health = PLAYER.baseHp + PLAYER.levelHp * (LEVEL - 1);
+
+  /** Largest share of maximum health one hit takes from a shocked character of the enemy's level. */
+  function worstHit(zone: string, kind: EnemyKind, dist: number, n: number, elite = false): number {
+    const sim = arena(zone);
+    const e = foe(sim, kind, dist, 0, elite);
+    // the level of a boss follows that of the character it meets first
+    step(sim, noActions());
+    sim.world.set(Run, { ...runState(sim), level: must(enemyFightLevel(sim, e)) });
+    must(sim.enemyExtra.get(e)).floorDamage = 50;
+    const at = { ...playerPos(sim) };
+    let worst = 0;
+    for (let i = 0; i < n; i++) {
+      sim.player?.set(Health, { hp: health, max: health });
+      sim.player?.set(Position, at);
+      applyAilmentBuildup(sim, 'shock', 100, 'test');
+      step(sim, noActions());
+      for (const ev of sim.events) if (ev.type === 'hit' && ev.player) worst = Math.max(worst, ev.amount);
+    }
+    expect(worst).toBeGreaterThan(0);
+    return worst / health;
+  }
+
+  test.each([
+    ['volley', 'white_void', 'drone', 9, 600],
+    ['ambush', 'white_void', 'runner', 2, 400],
+    ['pounce', 'synaptic_cortex', 'runner', 5, 300],
+  ] as const)('%s in %s', (_name, zone, kind, dist, n) => {
+    expect(worstHit(zone, kind, dist, n)).toBeLessThanOrEqual(HIT_LIMITS.maxShare + 1e-3);
+  });
+
+  test('a sweep that warned for 90 steps takes at most 90 %', () => {
+    expect(worstHit('white_void', 'understudy', 5, 700)).toBeLessThanOrEqual(HIT_LIMITS.maxShareLongWarn);
+  });
+
+  test('bolts of a barrage know the level of the enemy that fired them', () => {
+    const sim = arena('astrolabe_abyss');
+    const e = foe(sim, 'heretic', 5, 0);
+    watch(sim, 1);
+    const st = must(readSector5Behaviours(sim)?.enemies.get(e));
+    st.barrageIn = 1;
+    watch(sim, 1);
+    const bolts = [...sim.world.query(Projectile)];
+    expect(bolts.length).toBeGreaterThanOrEqual(8);
+    for (const b of bolts) expect(sim.projExtra.get(b)?.level).toBe(LEVEL);
+  });
+});
+
+describe('death recap of the late sectors', () => {
+  test('a pounce names the hound and its affix', () => {
+    const sim = arena('synaptic_cortex');
+    const e = foe(sim, 'runner', 5, 0, true);
+    watch(sim, 1);
+    forceSector5Affix(sim, e, 'paradox_tethered');
+    const names = new Set<string>();
+    watch(sim, 400, () => {
+      for (const d of readDamageHistory(sim))
+        if (d.kind === 'melee') names.add(`${d.source.id} ${d.source.rank} ${d.source.affixes?.at(-1)}`);
+    });
+    expect([...names]).toEqual(['void_fracture_hound elite paradox_tethered']);
+  });
+
+  test('the blast of a dead elite names the elite', () => {
+    const sim = arena('white_void');
+    const e = foe(sim, 'enforcer', 2, 0, true);
+    watch(sim, 1);
+    forceSector4Affix(sim, e, 'volatile');
+    e.destroy();
+    watch(sim, 60);
+    expect(readDamageHistory(sim)).toContainEqual(
+      expect.objectContaining({
+        kind: 'explosion',
+        source: { id: 'cryo_lock_warden', rank: 'elite', affixes: ['volatile'] },
+      }),
+    );
+  });
+});

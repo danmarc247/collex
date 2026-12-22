@@ -44,14 +44,7 @@ import {
 } from '../traits';
 import { BARKS, BOSS_ATTACKS, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
-import {
-  attackReach,
-  circleWish,
-  marked,
-  prepareMarkedAttacks,
-  type Target,
-  targetFrom,
-} from './attackTurns';
+import { attackReach, marked, prepareMarkedAttacks, type Target, targetFrom, waitWish } from './attackTurns';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
@@ -1533,11 +1526,10 @@ export function enemyStep(sim: SimInternal): void {
             speedMul *= steerOut.speed;
             faceTarget = steerOut.face;
           }
-          // Waiting for its turn, it circles the target instead of standing still.
-          if (ready && wantX === 0 && wantZ === 0 && dist > 1e-6) {
-            const circle = circleWish(E.pack, dx, dz, dist);
-            wantX = circle.x;
-            wantZ = circle.z;
+          const wait = waitWish(ex, tick, ready && wantX === 0 && wantZ === 0, E.pack, dx, dz, dist);
+          if (wait) {
+            wantX = wait.x;
+            wantZ = wait.z;
             faceTarget = true;
           }
           break;

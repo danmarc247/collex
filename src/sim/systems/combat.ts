@@ -61,7 +61,7 @@ import { rollKillDrops } from './bossItems';
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle, moveEnemy } from './collide';
-import { isEnemyImmune, playerDamageMult } from './combatHooks';
+import { absorbEnemyDamage, isEnemyImmune, playerDamageMult, sectorIdentity } from './combatHooks';
 import type { DamageCause } from './damageCause';
 import { describeEnemy, recordDamage, registerEnemyDescription } from './damageHistory';
 import { burstOnDeath, isVolatile } from './deathBlasts';
@@ -599,6 +599,13 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     live.shieldPool = shieldRes.nextShield;
     shieldAbsorbed = shieldRes.shieldAbsorbed;
     hpDamage = shieldRes.hpDamage;
+    amount = hpDamage;
+  }
+
+  const hookAbsorbed = absorbEnemyDamage(sim, e, amount, { x: o.dirX, z: o.dirZ });
+  if (hookAbsorbed > 0) {
+    shieldAbsorbed += hookAbsorbed;
+    hpDamage = amount - hookAbsorbed;
     amount = hpDamage;
   }
 
@@ -1275,9 +1282,10 @@ registerEnemyDescription((sim, e) => {
   const live = getEnemyLiveState(sim.world, e);
   const archetype = live?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
   const boss = E.kind === 'understudy' ? bossEventIds(sim, e, archetype) : null;
+  const own = sectorIdentity(sim, e);
   return {
-    id: boss ? (boss.archetype ?? boss.kind) : (archetype ?? E.kind),
+    id: boss ? (boss.archetype ?? boss.kind) : (own?.archetype ?? archetype ?? E.kind),
     rank: boss ? 'boss' : E.elite ? 'elite' : 'normal',
-    affixes: [...(live?.affixes ?? []), ...(live?.act2Affixes ?? [])],
+    affixes: [...(live?.affixes ?? []), ...(live?.act2Affixes ?? []), ...(own?.affix ? [own.affix.id] : [])],
   };
 });

@@ -1,13 +1,13 @@
 # Tasks: Sector IV — Blueprint & Bleached Space
 
 - [x] 1.1 Implement the services of Outpost IV (recipes, shop, calibration, standing) in `src/sim/systems/outpostIVServices.ts`
-- [ ] 1.2 Implement `white_void` photometric glare accumulation system and infinite depth boundary check in `src/sim/`
-- [ ] 1.3 Implement `schematic_vellum` CAD wireframe grid projection, alignment snapping, and cover mechanics in `src/sim/`
-- [ ] 1.4 Implement `frost_monolith` cryo-lock freezing hazard system and thermal refraction pacing in `src/sim/`
+- [x] 1.2 Implement the `white_void` glare flash in `src/sim/systems/lateZoneHazards.ts`
+- [x] 1.3 Implement the `schematic_vellum` drafting grid with its safe squares in the same module
+- [x] 1.4 Implement the `frost_monolith` cryo field on the chill meter in the same module
 - [ ] 1.5 Implement TSL visual materials and shaders for high-key white, CAD wireframe lines, and frost monolith refraction in `src/engine/`
 - [ ] 1.6 Implement HUD panels for Hub blueprint catalog, calibration stations, and zone hazard meters in `src/game/`
 - [x] 1.7 Add unit tests in `hubBleach.test.ts` for the services of Outpost IV
-- [ ] 1.8 Add unit tests in `bleachedZones.test.ts` for glare, CAD wireframe grid, and cryo-lock freeze determinism
+- [x] 1.8 Add unit tests in `lateZoneHazards.test.ts` for glare, drafting grid, cryo field and determinism
 - [ ] 1.9 Add browser integration tests in `bleachedZones.browser.test.ts` for TSL shaders and zone rendering under `?forceWebGL=1`
 - [ ] 1.10 Run `npm run verify` and attach verification evidence and screenshots
 - [x] 1.11 (`Collex-dfz0`) Route: shared rules and run of a Zone for Sectors IV and V, deploy, floors, boss, extraction, death, save and load; tests in `tests/unit/sim/sectorTransitions.test.ts`

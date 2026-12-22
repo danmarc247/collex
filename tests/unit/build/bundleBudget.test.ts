@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 const BUDGET_GZIP_BYTES = 1_000_000;
 
 describe('boot bundle', () => {
-  it('stays within the size budget and leaves the debug Inspector out', async () => {
+  it('stays within the size budget and leaves the debug Inspector and console out', async () => {
     const env = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     let result: Awaited<ReturnType<typeof build>>;
@@ -38,6 +38,8 @@ describe('boot bundle', () => {
     expect(
       modules.filter((id) => /\/(?:tsl-textures\/|GLTFLoader\.js$|meshopt_decoder\.module\.js$)/.test(id)),
     ).toEqual([]);
+    expect(modules.filter((id) => id.endsWith('/hud/debug/console.ts'))).toEqual([]);
+    expect(modules.filter((id) => id.includes('/node_modules/d3-zoom/'))).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });

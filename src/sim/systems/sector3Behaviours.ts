@@ -1,7 +1,3 @@
-import type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState } from './sector3State';
-
-export type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState } from './sector3State';
-
 /**
  * Runs the Sector III enemy, elite and boss mechanics of `act3GalleryRoster` on the live world:
  * sentinel deflection, caster refraction, stalker cloak and ambush, warden barrier, elite affixes,
@@ -25,13 +21,27 @@ import { HEX_R } from '../hex';
 import type { EnemyKind } from '../level';
 import { cellAt, invalidateFlow } from '../nav';
 import type { Sim } from '../sim';
-import { Body, Clock, Enemy, Facing, Health, Position, PrevPosition, Projectile, Velocity } from '../traits';
+import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY } from '../tuning';
 import { isGalleryZoneId } from '../zones/galleryArena';
 import { type AilmentId, applyAilmentBuildup } from './ailments';
-import { enemyDamage, hurtPlayer } from './combat';
+import { enemyDamage } from './combat';
 import { registerCombatHooks } from './combatHooks';
-import { emit, must, type SimInternal } from './internal';
+import { must, type SimInternal } from './internal';
+import { BEAM, SECTOR3_BEHAVIOUR, stepBoss } from './sector3Boss';
+import type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState } from './sector3State';
+import {
+  deadElite,
+  spawnHostileBolt,
+  splitFreshBolts,
+  stepBlasts,
+  toMath,
+  toWorld,
+  warnBlast,
+} from './sectorBehaviourKit';
+
+export type { Sector3Barrier, Sector3Behaviours, Sector3EnemyState };
+export { SECTOR3_BEHAVIOUR };
 
 const mechanic = <K extends Act3EnemyKind, M extends string>(kind: K, id: M) => {
   const m = ACT3_ENEMY_ROSTER[kind].mechanic;
@@ -40,11 +50,6 @@ const mechanic = <K extends Act3EnemyKind, M extends string>(kind: K, id: M) => 
 };
 const STEALTH = mechanic('optic_stalker', 'optic_stealth');
 const BARRIER = mechanic('monolith_warden', 'monolith_barrier');
-
-import { BEAM, SECTOR3_BEHAVIOUR, stepBoss } from './sector3Boss';
-
-export { SECTOR3_BEHAVIOUR };
-
 const ARCHETYPE: Record<Exclude<EnemyKind, 'understudy'>, Act3EnemyKind> = {
   runner: 'optic_stalker',
   drone: 'prism_caster',
@@ -69,8 +74,6 @@ export function forceSector3Affix(sim: Sim, e: Entity, affix: string): void {
   if (s) s.affix = resolveAct3Affix(affix) ?? null;
 }
 
-const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
-const toWorld = (mathAngle: number) => Math.PI / 2 - mathAngle;
 const tickOf = (sim: SimInternal) => must(sim.world.get(Clock)).tick;
 
 export function stepSector3Behaviours(simIn: Sim): void {
@@ -99,12 +102,19 @@ export function stepSector3Behaviours(simIn: Sim): void {
   forgetDead(sim, s);
   for (const e of [...sim.world.query(Enemy, Position, Health)]) stepEnemy(sim, s, e);
   splitBolts(sim, s);
-  stepFlares(sim, s);
+  s.flares = stepBlasts(sim, s.flares);
 }
 
-function track(s: Sector3Behaviours, e: Entity, kind: EnemyKind, level: number): Sector3EnemyState {
+function track(
+  sim: SimInternal,
+  s: Sector3Behaviours,
+  e: Entity,
+  kind: EnemyKind,
+  level: number,
+): Sector3EnemyState {
   const state: Sector3EnemyState = {
     archetype: kind === 'understudy' ? null : ARCHETYPE[kind],
+    floorDamage: sim.enemyExtra.get(e)?.floorDamage ?? 1,
     affix: null,
     cloaked: kind === 'runner',
     cloakSteps: STEALTH.cloakDurationSteps,
@@ -128,7 +138,7 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
   const E = must(e.get(Enemy));
   const h = must(e.get(Health));
   const pos = must(e.get(Position));
-  const st = s.enemies.get(e) ?? track(s, e, E.kind, E.level);
+  const st = s.enemies.get(e) ?? track(sim, s, e, E.kind, E.level);
   // Friction can promote an enemy to elite after it spawned.
   if (E.elite && !st.affix) st.affix = rollAct3EliteAffix(s.level.seed + s.seen, s.zoneId);
   st.x = pos.x;
@@ -147,7 +157,7 @@ function stepEnemy(sim: SimInternal, s: Sector3Behaviours, e: Entity): void {
   const ailment = st.affix?.ailment;
   const pp = sim.player?.get(Position);
   if (ailment && pp && Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ailment.proximityRange) {
-    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id);
+    applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.proximityBuildupPerStep, st.affix?.id, e);
   }
 }
 
@@ -247,107 +257,34 @@ function forgetDead(sim: SimInternal, s: Sector3Behaviours): void {
     if (sim.world.has(e) && e.has(Enemy)) continue;
     s.enemies.delete(e);
     if (!st.affix || st.affix.deathExplosionRadius <= 0) continue;
-    const radius = st.affix.deathExplosionRadius;
-    s.flares.push({
-      x: st.x,
-      z: st.z,
-      radius,
-      damage: enemyDamage(st.kind, st.level, true) * st.affix.deathExplosionDamageMult,
-      steps: SECTOR3_BEHAVIOUR.flareFuseSteps,
-    });
-    emit(sim, {
-      type: 'telegraph',
-      entity: e as number,
-      kind: st.kind,
-      x: st.x,
-      z: st.z,
-      angle: 0,
-      arc: Math.PI * 2,
-      range: radius,
-      steps: SECTOR3_BEHAVIOUR.flareFuseSteps,
-    });
+    warnBlast(
+      sim,
+      s.flares,
+      { entity: e, kind: st.kind },
+      {
+        x: st.x,
+        z: st.z,
+        radius: st.affix.deathExplosionRadius,
+        damage: enemyDamage(st.kind, st.level, true) * st.floorDamage * st.affix.deathExplosionDamageMult,
+        level: st.level,
+        warnSteps: SECTOR3_BEHAVIOUR.flareFuseSteps,
+        source: deadElite(st),
+      },
+    );
   }
-}
-
-function stepFlares(sim: SimInternal, s: Sector3Behaviours): void {
-  if (s.flares.length === 0) return;
-  s.flares = s.flares.filter((f) => {
-    if (--f.steps > 0) return true;
-    emit(sim, { type: 'explosion', x: f.x, z: f.z, radius: f.radius });
-    const pp = sim.player?.get(Position);
-    if (pp && Math.hypot(pp.x - f.x, pp.z - f.z) <= f.radius) {
-      hurtPlayer(sim, f.damage, f.x, f.z, 0.5, null);
-    }
-    return false;
-  });
-}
-
-function spawnHostileBolt(
-  sim: SimInternal,
-  s: Sector3Behaviours,
-  source: Entity,
-  b: { x: number; z: number; angle: number; speed: number; damage: number; radius: number; ttl: number },
-): void {
-  const p = sim.world.spawn(
-    Projectile({ kind: 'zap', fromPlayer: false, damage: b.damage, ttl: b.ttl, radius: b.radius }),
-    Position({ x: b.x, z: b.z }),
-    PrevPosition({ x: b.x, z: b.z }),
-    Velocity({ x: Math.sin(b.angle) * b.speed, z: Math.cos(b.angle) * b.speed }),
-    Facing({ angle: b.angle, prev: b.angle }),
-  );
-  sim.projExtra.set(p, {
-    pierce: 0,
-    hits: [],
-    knockback: 0.3,
-    stagger: 0,
-    sx: b.x,
-    sz: b.z,
-    tx: b.x,
-    tz: b.z,
-    total: b.ttl,
-    source: source as number,
-  });
-  s.bolts.add(p);
 }
 
 /** Chromatic Split: a fresh bolt of such an elite gets a sibling on either side. */
 function splitBolts(sim: SimInternal, s: Sector3Behaviours): void {
-  for (const p of s.bolts) if (!sim.world.has(p)) s.bolts.delete(p);
-  for (const p of [...sim.world.query(Projectile, Position, Velocity)]) {
-    const pr = must(p.get(Projectile));
-    if (pr.fromPlayer || pr.kind !== 'zap' || s.bolts.has(p)) continue;
-    s.bolts.add(p);
-    const id = sim.projExtra.get(p)?.source;
-    for (const [e, st] of s.enemies) {
-      if ((e as number) !== id || !st.affix || st.affix.scatterProjectiles < 3) continue;
-      const pos = must(p.get(Position));
-      const vel = must(p.get(Velocity));
-      const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
-      for (const side of [-1, 1]) {
-        spawnHostileBolt(sim, s, e, {
-          x: pos.x,
-          z: pos.z,
-          angle: Math.atan2(vel.x, vel.z) + side * spread,
-          speed: Math.hypot(vel.x, vel.z),
-          damage: pr.damage,
-          radius: pr.radius,
-          ttl: pr.ttl,
-        });
-      }
-    }
-  }
+  const spread = mechanic('prism_caster', 'prism_refraction').scatterSpreadRad / 2;
+  splitFreshBolts(sim, s.bolts, spread, (e) => (s.enemies.get(e)?.affix?.scatterProjectiles ?? 0) >= 3);
 }
 
 // --- Hooks into the shared combat code ---------------------------------------------------------
 
 registerCombatHooks({
-  bossMarks(sim) {
-    const state = readSector3Behaviours(sim);
-    if (!state) return 0;
-    // Three converging strips are one boss attack, from warning until the last hit.
-    for (const enemy of state.enemies.values()) if (enemy.beam) return 1;
-    return 0;
-  },
+  identity: (sim, e) => readSector3Behaviours(sim)?.enemies.get(e),
+
   enemyImmune(sim, e, ailments) {
     const st = readSector3Behaviours(sim)?.enemies.get(e);
     if (!st) return false;
@@ -357,7 +294,7 @@ registerCombatHooks({
       for (const [id, amount] of Object.entries(ailments)) {
         // The player has no cryo ailment.
         if (id === 'cryo' || !amount) continue;
-        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id);
+        applyAilmentBuildup(sim, id as AilmentId, amount * st.affix.statusReflectRatio, st.affix.id, e);
       }
     }
     return true;
@@ -384,7 +321,14 @@ registerCombatHooks({
       }
     }
     const ailment = st.affix?.ailment;
-    if (ailment) applyAilmentBuildup(sim, PLAYER_AILMENT[ailment.kind], ailment.hitBuildup, st.affix?.id);
+    if (ailment)
+      applyAilmentBuildup(
+        sim,
+        PLAYER_AILMENT[ailment.kind],
+        ailment.hitBuildup,
+        st.affix?.id,
+        source ?? undefined,
+      );
     return mult;
   },
 
@@ -419,17 +363,19 @@ registerCombatHooks({
         incomingDamage: c.damage,
         projectileSpeed: ENEMY.zapSpeed,
       });
-      const cap = enemyDamage(st.kind, st.level, false);
+      const cap = enemyDamage(st.kind, st.level, false) * st.floorDamage;
       for (const f of scatterProjectiles) {
-        spawnHostileBolt(sim, s, target, {
-          x: c.x,
-          z: c.z,
-          angle: toWorld(f.angleRad),
-          speed: f.speed,
-          damage: Math.min(f.damage, cap),
-          radius: 0.25,
-          ttl: 60,
-        });
+        s.bolts.add(
+          spawnHostileBolt(sim, target, {
+            x: c.x,
+            z: c.z,
+            angle: toWorld(f.angleRad),
+            speed: f.speed,
+            damage: Math.min(f.damage, cap),
+            radius: 0.25,
+            ttl: 60,
+          }),
+        );
       }
     }
     return false;

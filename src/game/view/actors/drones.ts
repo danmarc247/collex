@@ -9,7 +9,6 @@
  *  - 2: pinpoint star-flare core (brightens via per-instance attribute during wind-up / strike)
  *  - 3: crisp 1px arterial-crimson (#FF2442) CV tracking frame (rigid, high-contrast)
  */
-
 import type { Entity } from 'koota';
 import {
   abs,
@@ -41,6 +40,7 @@ import type { Sim } from '../../../sim/sim';
 import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
+import { CLOAK, type CloakView } from './cloak';
 import type { EnemyKits } from './kits';
 import { GeoBuilder } from './prop-geo';
 
@@ -145,7 +145,10 @@ export class Drones {
   kits: EnemyKits | null = null;
   private readonly at = { x: 0, z: 0, lift: 0, scale: 1 };
 
-  constructor(capacity: number) {
+  constructor(
+    capacity: number,
+    private readonly cloaks?: CloakView,
+  ) {
     const geo = droneGeometry();
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     const param = instancedDynamicBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
@@ -270,6 +273,7 @@ export class Drones {
       const ent = alive[k] as unknown as number;
       const id = eid(ent);
       if (en.kind[id] !== 'drone') continue;
+      if ((this.cloaks?.hidden(alive[k] as Entity) ?? 0) > CLOAK.partsAbove) continue;
       const x1 = pos.x[id] ?? 0;
       const z1 = pos.z[id] ?? 0;
       const x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;

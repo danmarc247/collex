@@ -1,9 +1,9 @@
 # Tasks: Sector V: Signal Collapse & Outpost Hub
 
 - [ ] 1.1 Implement Hub integrity decay and structural collapse state in `src/sim/`
-- [ ] 1.2 Implement `splintered_web` tensile fracture and stress-strain simulation
-- [ ] 1.3 Implement `astrolabe_abyss` ring rotation, orbit math, and platform alignment
-- [ ] 1.4 Implement `synaptic_cortex` neural surge pulses and electrical buildup
+- [x] 1.2 Implement the `splintered_web` overloaded floor in `src/sim/systems/lateZoneHazards.ts`
+- [x] 1.3 Implement the `astrolabe_abyss` ring beam in the same module
+- [x] 1.4 Implement the `synaptic_cortex` surge pulses and electrical buildup in the same module
 - [ ] 1.5 Implement `wet_room_finale` water flooding and conduction hazards
 - [ ] 1.6 Add unit tests for hub collapse, fracture, astrolabe rings, and surge zones
 - [ ] 1.7 Add browser view tests for collapse zone rendering and lighting

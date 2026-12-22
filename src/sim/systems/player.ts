@@ -24,6 +24,7 @@ import { isFoundryGround } from '../zones/foundryGround';
 import { shedBurnOnDodge } from './ailments';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
+import { playerMoveMult } from './combatHooks';
 import { slowedByCoolant } from './hazardStrikes';
 import {
   LOCOMOTION_TUNING,
@@ -426,7 +427,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
       factor =
         P.stateSteps >= sim.p.windup + sim.p.active ? PLAYER.recoverMoveFactor : PLAYER.attackMoveFactor;
     } else if (P.state === 'hit') factor = 0.3;
-    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor;
+    const top = PLAYER.speed * (1 + (stats.moveSpeedPct ?? 0) / 100) * factor * playerMoveMult(sim);
     const foundryGround = isFoundryGround(r.scene, sim.level.tilesetId);
     const haz = r.flow === 'playing' && foundryGround ? sim.act2Hazards : undefined;
     const baseTraction = slowedByCoolant(sim, pos.x, pos.z, playerTraction(sim, pos.x, pos.z));

@@ -9,6 +9,8 @@
 - [x] 1.5 Replace it by the limit of 3 marked attacks with a gap between starts (depends: 1.4)
 - [x] 1.6 Let every volatile enemy explode from Sector II on and bar the trait in Sector I (depends: 1.1)
 
+- [x] 1.7 Let the abilities of Sectors III to V follow the same limits (depends: 1.3, 1.5)
+
 ## 2. View
 
 - [x] 2.1 Draw the death explosion marker and the aura radius with the existing marker style (depends: 1.1, 1.2)
@@ -20,6 +22,7 @@
 - [x] 3.3 Unit tests for the scenarios Boss phase 3, Under-levelled, Two slams together and Small hits (depends: 1.3)
 - [x] 3.4 Unit tests for the scenarios Crowd, Elite first and Boss in a crowd, and a benchmark with 50 awake enemies (depends: 1.5)
 - [x] 3.5 Unit tests for the scenarios Sector III and Sector I (depends: 1.6)
+- [x] 3.6 Unit tests for the scenario Abilities of the late sectors (depends: 1.7)
 
 ## 4. Owner
 
