@@ -76,7 +76,6 @@
   "src/sim/systems/sectorProgress.ts": 833,
   "src/sim/systems/sectorRunCoordinator.ts": 821,
   "src/sim/systems/skills.ts": 1408,
-  "src/sim/systems/survivalPassives.ts": 985,
   "src/sim/systems/trapsAndDestructibles.ts": 2265,
   "src/sim/tuning.ts": 562,
   "src/sim/zones/hubGallery.ts": 604,
