@@ -50,11 +50,18 @@ describe('loadModules', () => {
     expect(warn.mock.calls.map((c) => c[0]).sort()).toEqual(['audio', 'story']);
   });
 
-  test('the actors view is created once, survives level changes and prepares the boss of each level', async () => {
+  test('the actors view is created once, survives level changes and prepares the boss and the kits of each level', async () => {
     respond(true);
     const dispose = vi.fn();
     const prepareBoss = vi.fn(async () => {});
-    actors.create.mockReturnValue({ ready: Promise.resolve(), prepareBoss, update: vi.fn(), dispose });
+    const prepare = vi.fn(async () => {});
+    actors.create.mockReturnValue({
+      ready: Promise.resolve(),
+      prepareBoss,
+      prepare,
+      update: vi.fn(),
+      dispose,
+    });
     const m = await loadModules(options());
     const factory = m.views[1];
     if (!factory) throw new Error('no actors factory');
@@ -63,6 +70,7 @@ describe('loadModules', () => {
     await factory({} as never, {} as never);
     expect(actors.create).toHaveBeenCalledTimes(1);
     expect(prepareBoss).toHaveBeenCalledTimes(2);
+    expect(prepare).toHaveBeenCalledTimes(2);
     expect(dispose).not.toHaveBeenCalled();
   });
 });
