@@ -1,6 +1,10 @@
 /** A cloaked enemy is hard to see from afar and always fully visible for half a second before it hits. */
+import type { Entity } from 'koota';
+import * as THREE from 'three/webgpu';
 import { expect, test } from 'vitest';
-import { CloakView } from '../../../src/game/view/actors/cloak';
+import { CLOAK, CloakView } from '../../../src/game/view/actors/cloak';
+import { Drones } from '../../../src/game/view/actors/drones';
+import { FigureBatches } from '../../../src/game/view/actors/figureBatches';
 import { noActions } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { forceSector3Affix, readSector3Behaviours } from '../../../src/sim/systems/sector3Behaviours';
@@ -70,5 +74,58 @@ test.each([
   }
   expect(wasHidden).toBe(true);
   expect(hits).toBeGreaterThan(0);
+  sim.world.destroy();
+});
+
+/** Ten plates and one lamp, drawn with the given share of the figure gone. */
+function drawnParts(hidden: number, seed: number): { plates: number[]; lamps: number } {
+  const batches = new FigureBatches();
+  const geometry = new THREE.BoxGeometry();
+  const material = new THREE.MeshBasicNodeMaterial();
+  const node = new THREE.Object3D();
+  const names = Array.from({ length: 10 }, (_, i) => `plate${i}`);
+  for (const key of names) batches.add({ key, geometry, material, capacity: 2 });
+  batches.add({ key: 'visor', geometry, material, capacity: 2, lamp: true });
+  const parts = [...names, 'visor'].map((key) => ({ key, node, local: null, color: null }));
+  batches.begin();
+  batches.pushFigure(parts, hidden, seed);
+  batches.end();
+  const count = (key: string) =>
+    (batches.group.getObjectByName(`figures_${key}`) as THREE.InstancedMesh | undefined)?.count ?? 0;
+  const result = { plates: names.flatMap((key, i) => (count(key) ? [i] : [])), lamps: count('visor') };
+  batches.dispose();
+  return result;
+}
+
+test.each([0, 0.3, 0.77])('the plates of a figure switch off one after another (seed %f)', (seed) => {
+  let before = drawnParts(0, seed);
+  expect(before.plates).toHaveLength(10);
+  for (let hidden = 0.06; hidden <= CLOAK.hidden; hidden += 0.06) {
+    const now = drawnParts(hidden, seed);
+    expect(before.plates.length - now.plates.length).toBeLessThanOrEqual(2);
+    expect(before.plates).toEqual(expect.arrayContaining(now.plates));
+    before = now;
+  }
+  // What is left can still be found: a few plates and every lamp.
+  const least = drawnParts(CLOAK.hidden, seed);
+  expect(least.plates.length).toBeGreaterThanOrEqual(1);
+  expect(least.plates.length).toBeLessThanOrEqual(4);
+  expect(least.lamps).toBe(1);
+});
+
+test('a cloaked drone fades to a faint shape and is still drawn', () => {
+  const sim = galleryArena();
+  const e = foeInSight(sim, 'drone', 11);
+  let gone = 0;
+  const cloaks = { hidden: (of: Entity) => (of === e ? gone : 0) } as CloakView;
+  const drones = new Drones(4, cloaks);
+  const p = playerPos(sim);
+  const { inst } = drones as unknown as { inst: THREE.InstancedBufferAttribute };
+  /** Its opacity, or 0 when it is not drawn. */
+  const life = () => (drones.update(sim, 1, 0, p.x, p.z, 40) === 1 ? inst.getW(0) : 0);
+  expect(life()).toBe(1);
+  gone = CLOAK.hidden;
+  expect(life()).toBeCloseTo(1 - CLOAK.hidden);
+  drones.dispose();
   sim.world.destroy();
 });

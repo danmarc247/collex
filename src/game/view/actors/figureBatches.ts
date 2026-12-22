@@ -6,6 +6,7 @@
  * start, so the loading warm-up compiles them before the first enemy is seen.
  */
 import * as THREE from 'three/webgpu';
+import { plateShows } from './cloak';
 
 /** One rigid part of a figure: follows `node`, offset by `local`. */
 export interface FigurePart {
@@ -23,6 +24,8 @@ export interface FigureBatchSpec {
   /** Takes a colour per instance. */
   readonly tinted?: boolean;
   readonly castShadow?: boolean;
+  /** Stays visible on a cloaked figure. */
+  readonly lamp?: boolean;
 }
 
 const _m = new THREE.Matrix4();
@@ -30,6 +33,7 @@ const _m = new THREE.Matrix4();
 export class FigureBatches {
   readonly group = new THREE.Group();
   private readonly meshes = new Map<string, THREE.InstancedMesh>();
+  private readonly lamps = new Set<string>();
 
   constructor() {
     this.group.name = 'figure_batches';
@@ -49,6 +53,7 @@ export class FigureBatches {
     mesh.count = 0;
     mesh.visible = false;
     this.meshes.set(spec.key, mesh);
+    if (spec.lamp) this.lamps.add(spec.key);
     this.group.add(mesh);
   }
 
@@ -72,6 +77,14 @@ export class FigureBatches {
     if (part.local) mesh.setMatrixAt(i, _m.multiplyMatrices(part.node.matrixWorld, part.local));
     else mesh.setMatrixAt(i, part.node.matrixWorld);
     if (part.color && mesh.instanceColor) mesh.setColorAt(i, part.color);
+  }
+
+  /** Draws the parts of a figure of which `hidden` (0 to 1) is gone. */
+  pushFigure(parts: readonly FigurePart[], hidden: number, seed: number): void {
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i] as FigurePart;
+      if (plateShows(i, hidden, seed) || this.lamps.has(part.key)) this.push(part);
+    }
   }
 
   end(): void {

@@ -114,6 +114,7 @@ export function addChassisBatches(batches: FigureBatches, figures: number): () =
       capacity: figures * (perFigure ?? 1),
       tinted: true,
       castShadow: shadow ?? false,
+      lamp: finish === 'optic',
     });
   }
   return () => {
