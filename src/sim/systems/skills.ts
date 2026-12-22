@@ -7,14 +7,13 @@ import { sheetWeaponDamage } from '../sheetNumbers';
 import type { Sim } from '../sim';
 import { Body, Enemy, Facing, Inventory, Player, Position, Run } from '../traits';
 import {
-  CHASSIS_ENDGAME_STAGE_LEVEL,
-  CHASSIS_MID_STAGE_LEVEL,
   CHASSIS_PROFILE_IDS,
   CHASSIS_PROFILES,
   type ChassisProfileId,
   getActiveChassisProfile,
   normalizeCharacterLevel,
 } from './chassisProfiles';
+import { CHASSIS_SKILL_UNLOCKS } from './chassisSkillGrants';
 import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
@@ -22,24 +21,14 @@ import { lastHitCritAndKilled } from './lastHit';
 import { splatArc, splatBlob } from './paint';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import type { ProvingAilment, ProvingTarget } from './provingBay';
+import type { SkillId } from './skillIds';
 
 const STEP_S = 1 / 60;
 const SLOT_COUNT = 4;
 const DASH_SHATTER_PAD = 0.35;
 const DASH_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 
-/** Identifiers for Sector 1 item-granted active skills on the 1-2-3-4 hotbar. */
-export type SkillId =
-  | 'arc_discharge'
-  | 'pneumatic_breach'
-  | 'rail_overwatch'
-  | 'sodium_flare'
-  | 'hydraulic_surge'
-  | 'rig_overclock'
-  | 'cryo_vent'
-  | 'telemetry_ping'
-  | 'void_shutter'
-  | 'rebar_sweep';
+export type { SkillId } from './skillIds';
 
 export type SkillPhase = 'idle' | 'windup' | 'active' | 'recovery';
 export type SkillSlotIndex = 0 | 1 | 2 | 3;
@@ -319,55 +308,7 @@ export type EquippedItemsMap = Partial<Record<ItemSlot, SkillGrantingItem | null
 
 export type SkillLoadoutSaveSlots = [string | null, string | null, string | null, string | null];
 
-export interface ChassisSkillGrant {
-  readonly skillId: SkillId;
-  readonly profileId: ChassisProfileId;
-  readonly unlockLevel: number;
-}
-
-/** Signature active skills unlocked by character level per Chassis Profile. */
-export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly ChassisSkillGrant[]>> =
-  Object.freeze({
-    vanguard_breacher: Object.freeze([
-      Object.freeze({ skillId: 'pneumatic_breach', profileId: 'vanguard_breacher', unlockLevel: 1 }),
-      Object.freeze({
-        skillId: 'rebar_sweep',
-        profileId: 'vanguard_breacher',
-        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
-      }),
-      Object.freeze({
-        skillId: 'rig_overclock',
-        profileId: 'vanguard_breacher',
-        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
-      }),
-    ]),
-    arc_technician: Object.freeze([
-      Object.freeze({ skillId: 'arc_discharge', profileId: 'arc_technician', unlockLevel: 1 }),
-      Object.freeze({
-        skillId: 'hydraulic_surge',
-        profileId: 'arc_technician',
-        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
-      }),
-      Object.freeze({
-        skillId: 'cryo_vent',
-        profileId: 'arc_technician',
-        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
-      }),
-    ]),
-    optic_marksman: Object.freeze([
-      Object.freeze({ skillId: 'telemetry_ping', profileId: 'optic_marksman', unlockLevel: 1 }),
-      Object.freeze({
-        skillId: 'rail_overwatch',
-        profileId: 'optic_marksman',
-        unlockLevel: CHASSIS_MID_STAGE_LEVEL,
-      }),
-      Object.freeze({
-        skillId: 'void_shutter',
-        profileId: 'optic_marksman',
-        unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
-      }),
-    ]),
-  });
+export { CHASSIS_SKILL_UNLOCKS, type ChassisSkillGrant } from './chassisSkillGrants';
 
 export interface SkillEligibilityResult {
   readonly eligible: boolean;

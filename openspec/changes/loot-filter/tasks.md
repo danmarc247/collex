@@ -11,7 +11,7 @@
 
 ## 3. Settings and editor
 
-- [ ] 3.1 Failing tests: `lootFilter` field with default, old settings, malformed filter (`tests/browser/saveSettings.browser.test.ts`)
+- [x] 3.1 Failing tests: `lootFilter` field with default, old settings, malformed filter (`tests/browser/saveSettings.browser.test.ts`)
 - [ ] 3.2 `state.ts`, `storage.ts`, `strings.ts` and the settings button; needs `menu-screen-stack` (or pushes through today's dialog until it lands)
 - [ ] 3.3 Failing browser tests for the editor: reorder by keyboard, live counts "41 of 100", Escape pops and saves
 - [ ] 3.4 `src/game/hud/lootFilterScreen.ts` and `lootFilter.css`

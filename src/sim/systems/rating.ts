@@ -2,7 +2,10 @@ import { geometric, linear, rounded } from '../curves';
 import { maxEligibleTierForLevel } from '../items/dynamicRarityScaling';
 import { Clock, Health, Player, Run } from '../traits';
 import { PLAYER, RATING, XP } from '../tuning';
+import { CHASSIS_PROFILES, getActiveChassisProfile } from './chassisProfiles';
+import { CHASSIS_SKILL_UNLOCKS } from './chassisSkillGrants';
 import { clamp, emit, must, run, type SimInternal } from './internal';
+import { PASSIVE_DEFS, SURVIVAL_PASSIVE_IDS } from './survivalPassives/passives.data';
 
 export function xpForLevel(level: number): number {
   return rounded(geometric(XP.base, XP.growth, level - 1));
@@ -35,14 +38,24 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     return false;
   }
   r.xp = Math.max(0, r.xp) + amount;
-  let leveled = false;
+  const from = r.level;
+  let unlocks: string[] | undefined;
   while (r.level < XP.maxLevel && r.xp >= r.xpNext) {
     r.xp -= r.xpNext;
     r.level++;
     const tier = maxEligibleTierForLevel(r.level);
-    if (tier > maxEligibleTierForLevel(r.level - 1)) emit(sim, { type: 'rarityUnlock', tier });
+    unlocks ??= [];
+    for (const id of SURVIVAL_PASSIVE_IDS) if (PASSIVE_DEFS[id].unlockLevel === r.level) unlocks.push(id);
+    const profile = CHASSIS_PROFILES[getActiveChassisProfile(sim)];
+    if (profile.midPerk.unlockLevel === r.level) unlocks.push(profile.midPerk.id);
+    if (profile.endgameKeystone.unlockLevel === r.level) unlocks.push(profile.endgameKeystone.id);
+    for (const grant of CHASSIS_SKILL_UNLOCKS[profile.id])
+      if (grant.unlockLevel === r.level) unlocks.push(grant.skillId);
+    if (tier > maxEligibleTierForLevel(r.level - 1)) {
+      unlocks.push(`tier:${tier}`);
+      emit(sim, { type: 'rarityUnlock', tier });
+    }
     r.xpNext = xpForLevel(r.level);
-    leveled = true;
     if (sim.player) {
       const newMax = maxHpFor(r.level, sim.p.stats.retention ?? 0);
       sim.player.set(Health, { hp: newMax, max: newMax });
@@ -56,7 +69,8 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     r.xpNext = xpForLevel(XP.maxLevel);
   }
   sim.world.set(Run, r);
-  return leveled;
+  if (unlocks) emit(sim, { type: 'levelUp', from, to: r.level, unlocks });
+  return r.level > from;
 }
 
 export function addCompliance(sim: SimInternal, delta: number, reason: string): void {
