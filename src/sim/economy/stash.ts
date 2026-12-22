@@ -72,7 +72,7 @@ export const StashDataSchema: z.ZodType<StashState> = z
       const ids = collectStashIds(s.tabs);
       return new Set(ids).size === ids.length;
     },
-    { message: 'stashed item ids must be unique across all tabs' },
+    { error: 'stashed item ids must be unique across all tabs' },
   )
   .default(createEmptyStash);
 

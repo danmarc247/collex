@@ -8,7 +8,7 @@ vi.mock('idb-keyval', () => ({
   }),
 }));
 
-import { createTitle } from '../../../src/game/hud/menus';
+import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 import {

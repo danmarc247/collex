@@ -12,7 +12,7 @@ import { applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
 import { type HazardLine, isWalkableFloorCell, jetInRoom, pointsOn, wireInRoom } from './hazardGeometry';
 import { hazardHit } from './hazardTicks';
-import { must, run, type SimInternal } from './internal';
+import { clamp, must, run, type SimInternal } from './internal';
 
 export const TRAP_STEP_S = STEP;
 
@@ -473,7 +473,6 @@ export interface TrapSimState {
   nextPoolSeq: number;
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
 
 function normalizeDir(dx: number, dz: number): { x: number; z: number } {

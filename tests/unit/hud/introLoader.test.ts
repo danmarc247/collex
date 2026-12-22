@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getOutpostBootLines, startIntroLoader } from '../../../src/game/hud/introLoader';
-import { createTitle } from '../../../src/game/hud/menus';
+import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
 

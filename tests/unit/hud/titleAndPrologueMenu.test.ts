@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { initialHudState } from '../../../src/game/hud';
-import { createTitle } from '../../../src/game/hud/menus';
+import { createTitle } from '../../../src/game/hud/menus/title';
 import { createPrologueBanner, type PrologueBannerHudState } from '../../../src/game/hud/prologueBanner';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';

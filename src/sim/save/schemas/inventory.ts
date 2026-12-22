@@ -45,8 +45,8 @@ export const InventorySchema: z.ZodType<InventoryState> = z
       const ids = allIds(inv);
       return new Set(ids).size === ids.length && ids.every((id) => id < inv.nextId);
     },
-    { message: 'item ids must be unique and below nextId' },
+    { error: 'item ids must be unique and below nextId' },
   )
   .refine((inv) => ITEM_SLOTS.every((s) => !inv.equipped[s] || inv.equipped[s]?.kind === s), {
-    message: 'equipped items must sit in their own slot',
+    error: 'equipped items must sit in their own slot',
   });

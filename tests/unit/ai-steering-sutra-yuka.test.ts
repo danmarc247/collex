@@ -1,6 +1,6 @@
 /**
  * Comprehensive Unit Tests for Collex AI, Steering, Behavior Rules & Library Registry
- * using `power-assert` + Vitest.
+ * using `node:assert/strict` + Vitest.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
