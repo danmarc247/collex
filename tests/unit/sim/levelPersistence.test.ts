@@ -105,12 +105,13 @@ describe('Level and XP are saved', () => {
     const base = JSON.parse(JSON.stringify(toSave(makeSim({ scene: 'hub' }))));
     for (const run of [
       { level: 0, xp: 0 },
+      { level: 100, xp: 50 },
       { level: 1, xp: 100 },
       { level: 2.5, xp: 0 },
     ]) {
       expect(parseSave({ ...base, run: { ...base.run, ...run } })).toBeNull();
     }
-    const clamped = parseSave({ ...base, run: { ...base.run, level: 100, xp: 50 } });
+    const clamped = parseSave({ ...base, run: { ...base.run, level: 99, xp: 50 } });
     expect(clamped).not.toBeNull();
     expect([clamped?.run.level, clamped?.run.xp]).toEqual([30, 0]);
   });
