@@ -12,8 +12,8 @@
 
 ### Requirement: debug-atlas-tabs
 - In-game Tab Debug Console SHALL provide `ASSET GALLERY` tab (`src/game/hud/debug/assetGalleryTab.ts`).
-- In-game Tab Debug Console SHALL provide `LIBRARIES & GRAPH` tab (`src/game/hud/debugAtlas.ts`) showing loaded libraries and adapter relationships synchronized with `README.md`.
+- In-game Tab Debug Console SHALL provide `LIBRARY LAB` tab (`src/game/hud/debugAtlas.ts`) showing loaded libraries and adapter relationships synchronized with `README.md`.
 
 #### Scenario: Inspect debug atlas tabs
 - **WHEN** the Tab Debug Console is opened
-- **THEN** `ASSET GALLERY` and `LIBRARIES & GRAPH` tabs display loaded assets and libraries
+- **THEN** `ASSET GALLERY` and `LIBRARY LAB` tabs display loaded assets and libraries

@@ -6,4 +6,4 @@
 
 ## Architecture Decisions
 - `scripts/build-asset-gallery.mjs` scans packaged assets and outputs `ASSETS_GALLERY.md` cataloging murals, PBR texture sets, tilesets, characters, weapons, bosses, enemies, landmarks, and props with triangle, texture, and size budgets.
-- In-game Tab Debug Console exposes `ASSET GALLERY` and `LIBRARIES & GRAPH` tabs synchronized with `README.md`.
+- In-game Tab Debug Console exposes `ASSET GALLERY` and `LIBRARY LAB` tabs synchronized with `README.md`.

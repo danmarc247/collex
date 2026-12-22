@@ -116,7 +116,7 @@ flowchart LR
 
 ### Exhaustive Loaded Runtime Libraries
 
-Every runtime library is also inspectable live inside the in-game `Tab` Debug Console (**LIBRARIES & GRAPH** tab, sourced from [`src/engine/libraryRegistry.ts`](src/engine/libraryRegistry.ts)):
+Every runtime library is also inspectable live inside the in-game `Tab` Debug Console (**LIBRARY LAB** tab, sourced from [`src/engine/libraryRegistry.ts`](src/engine/libraryRegistry.ts)):
 
 | Layer | Library | Version | Role & Primary Integration |
 |---|---|---|---|

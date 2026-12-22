@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
+import { LOADED_LIBRARIES } from '../../src/engine/libraryRegistry';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { buildInkGraph, parseSpecMarkdown, parseTasks } from '../../src/game/hud/debug/parsers';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
@@ -83,6 +84,29 @@ describe('Debug view tabs without dev data', () => {
     await vi.waitFor(() => q('[data-testid=dbg-beads-empty]'), { timeout: 5000 });
     q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
     expect(host.querySelector('[data-testid=dbg-beads]')).toBeNull();
+  });
+
+  test('asset gallery and Library Lab expose catalog entries and adapter links', async () => {
+    await openTab('asset_gallery');
+    await vi.waitFor(
+      () => expect(q('[data-testid=dbg-asset-gallery] .dbgx-ag-title').textContent).toBeTruthy(),
+      { timeout: 5000 },
+    );
+    expect(q('[data-tab=asset_gallery]').textContent).toBe('ASSET GALLERY');
+    const weapons = [...host.querySelectorAll<HTMLButtonElement>('.dbgx-ag-pill')].find((el) =>
+      el.textContent?.startsWith('WEAPONS'),
+    );
+    weapons?.click();
+    expect(q('.dbgx-ag-grid').textContent).toContain('WEAPON GLB');
+    await openTab('libraries');
+    await vi.waitFor(() => expect(q('[data-testid=dbg-lib-profiler] table')).toBeTruthy(), { timeout: 5000 });
+    expect(q('[data-tab=libraries]').textContent).toBe('LIBRARY LAB');
+    for (const lib of LOADED_LIBRARIES) {
+      const card = q(`[data-lib="${lib.pkg}"]`).textContent;
+      expect(card).toContain(`${lib.pkg}@${lib.version}`);
+      expect(card).toContain(lib.module);
+      for (const link of [...lib.readsFrom, ...lib.feedsInto]) expect(card).toContain(link);
+    }
   });
 
   test('legacy atlas tabs still render', async () => {
