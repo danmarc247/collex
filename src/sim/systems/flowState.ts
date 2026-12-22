@@ -993,11 +993,11 @@ export function enterLevel(
     elite: boolean;
     level: number;
   }[] = [];
+  const guardHp = resolvedFoundryZone ? 2.8 : late ? 6 : 4;
   for (const s of sim.level.spawns) {
     const kind = roomKind.get(s.room);
-    // ordinary enemies take their species' health; elites and the boss keep elite/boss health
     const species = s.species && !s.elite ? speciesById(s.species) : undefined;
-    const baseHpMult = species?.hpMult ?? 1;
+    const baseHpMult = s.kind === 'understudy' ? guardHp : (species?.hpMult ?? 1);
     const hpMult = profile ? baseHpMult * profile.enemyHpMultiplier : species?.hpMult;
     const e = spawnEnemy(sim, s.kind, s.x, s.z, {
       hpMult,
