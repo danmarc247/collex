@@ -276,6 +276,7 @@ describe('Requirement: Calibration raises base stats', () => {
       near: 'proptable',
       events: [],
       level: 1,
+      characterLevel: 1,
       friction: 0,
     } as EconomyCtx;
     const ok = applyEconomyCommand({ type: 'calibrate', itemId: it.id }, ctx);

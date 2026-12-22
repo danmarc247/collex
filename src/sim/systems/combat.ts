@@ -12,7 +12,7 @@ import {
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { generateItem, NO_LOOT_MULT, rollDrops, rollTier } from '../items';
+import { type DropContext, NO_LOOT_MULT } from '../items';
 import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -41,7 +41,7 @@ import {
   registerAilmentCombatHooks,
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
-import { applyAilmentBuildup } from './ailments';
+import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import {
   type BossSpawnAheadOptions,
   type BossSpawnPlacementResult,
@@ -55,7 +55,8 @@ import {
   stepLiveBossChoreography,
   zoneBossSoundId,
 } from './bossChoreography';
-import { campaignLootMult, payCampaignKill } from './campaignXp';
+import { rollKillDrops } from './bossItems';
+import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import { isVolatile, queueDeathBlast } from './deathBlasts';
@@ -66,6 +67,7 @@ import { inGrace, limitHit, noteHit } from './hitLimits';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
+import { leechLife, siphonLife } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import {
   damageProvingTarget,
@@ -73,8 +75,9 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
+import { paceRarity } from './rarityProgress';
 import { killXp, onKill } from './rating';
-import { applySurvivalIncomingDamage, getPassiveSkillsState, onSurvivalCritOrKill } from './survivalPassives';
+import { applySurvivalIncomingDamage, getPassiveSkillsState } from './survivalPassives';
 
 export interface EnemyLiveState {
   readonly spawnLevel: number;
@@ -664,30 +667,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       z: pos.z,
     });
   }
-  if (o.leech && sim.player) {
-    const leech = sim.p.stats.leechPct ?? 0;
-    if (leech > 0) {
-      const ph = must(sim.player.get(Health));
-      if (ph.hp > 0)
-        sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (amount * leech) / 100), max: ph.max });
-    }
-  }
-  if (crit && !o.forceCrit && !o.delayed && !o.secondary && sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'crit',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  if (o.leech) leechLife(sim, amount);
+  if (crit && !o.forceCrit && !o.delayed && !o.secondary) siphonLife(sim, 'crit');
   if (!E.awake) wakePack(sim, E.pack);
 
   // Arc Technician mid/endgame: Conductive Relay arc chain + Harmonic Overload stack detonation.
@@ -994,31 +975,8 @@ export function hitProvingTarget(
   );
 
   const dealt = res.effectiveDamage;
-  if (o.leech && sim.player && dealt > 0) {
-    const leech = sim.p.stats.leechPct ?? 0;
-    if (leech > 0) {
-      const ph = must(sim.player.get(Health));
-      if (ph.hp > 0) {
-        sim.player.set(Health, { hp: Math.min(ph.max, ph.hp + (dealt * leech) / 100), max: ph.max });
-      }
-    }
-  }
-  if (crit && !o.forceCrit && !o.delayed && sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'crit',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  if (o.leech) leechLife(sim, dealt);
+  if (crit && !o.forceCrit && !o.delayed) siphonLife(sim, 'crit');
   return res;
 }
 
@@ -1112,54 +1070,19 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         lootMult,
       })
     : (() => {
-        const dropCtx = {
+        const dropCtx: DropContext = {
           enemyKind: E.kind,
           elite: E.elite,
           level: effectiveEnemyLevel,
+          characterLevel: Math.max(1, r.level),
           friction: r.friction,
           compliance: r.compliance,
           scripPct: sim.p.stats.scripPct ?? 0,
           lootMult,
-          ...(isBoss ? { isBoss: true, boss: true } : {}),
         };
-        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
-        if (isBoss) {
-          const tierLevel = Math.max(1, r.level);
-          let sawItem = false;
-          for (const roll of baseRolls) {
-            if (roll.what !== 'item') continue;
-            sawItem = true;
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            roll.tier = bossItem.tier;
-            roll.item = bossItem;
-          }
-          if (!sawItem) {
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            baseRolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
-          }
-        }
-        return baseRolls;
+        return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss);
       })();
+  if (!inActivePrologue(sim)) paceRarity(sim, rolls, effectiveEnemyLevel, campaignBossZone(sim, e, E.kind));
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
@@ -1172,22 +1095,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     onKill(sim, E.level, E.elite, isBoss, campaignXp ?? undefined);
   }
   sim.p.energyGain += PLAYER.energyPerKill;
-  if (sim.player) {
-    const ph = must(sim.player.get(Health));
-    if (ph.hp > 0) {
-      const siphon = onSurvivalCritOrKill(getPassiveSkillsState(sim), {
-        kind: 'kill',
-        hp: ph.hp,
-        maxHp: ph.max,
-      });
-      if (siphon.hpRestored > 0) {
-        sim.player.set(Health, { hp: siphon.hp, max: ph.max });
-      }
-      for (const ev of siphon.events) {
-        emit(sim, ev as unknown as Parameters<typeof emit>[1]);
-      }
-    }
-  }
+  siphonLife(sim, 'kill');
   // Becomes a corpse: same entity id, so the view can play the death on the same mesh.
   e.remove(Enemy, Health, Body, Velocity);
   e.add(Corpse({ kind: E.kind, steps: ENEMY.corpseSteps }));
@@ -1273,7 +1181,14 @@ export function hurtPlayer(
   }
   if (!opts?.tick && inGrace(sim)) return false;
   const attackerLevel = opts?.attackerLevel ?? (source ? enemyFightLevel(sim, source) : undefined);
-  const hit = limitHit(raw, h.max, run(sim.world).level, attackerLevel, opts?.warnSteps);
+  // shock first, then the limit: one hit stays survivable for a shocked player too
+  const hit = limitHit(
+    raw * ailmentIncomingDamageMult(sim),
+    h.max,
+    run(sim.world).level,
+    attackerLevel,
+    opts?.warnSteps,
+  );
   const pos = must(pe.get(Position));
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;

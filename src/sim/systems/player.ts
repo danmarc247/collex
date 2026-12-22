@@ -44,6 +44,7 @@ import {
 } from './heroLocomotion';
 import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt, splatArc } from './paint';
+import { healPlayer } from './playerRecovery';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
 import { addFriction } from './rating';
 
@@ -648,12 +649,11 @@ function awakeNear(sim: SimInternal, x: number, z: number, range: number): boole
 export function stimStep(sim: SimInternal): void {
   if (sim.p.stimSteps <= 0 || !sim.player) return;
   sim.p.stimSteps--;
-  const h = must(sim.player.get(Health));
-  if (h.hp <= 0) {
+  if (must(sim.player.get(Health)).hp <= 0) {
     sim.p.stimSteps = 0;
     return;
   }
-  sim.player.set(Health, { hp: Math.min(h.max, h.hp + sim.p.stimPerStep), max: h.max });
+  healPlayer(sim, sim.p.stimPerStep);
 }
 
 /** Decoys tick down and vanish: one dropped at tick T exists through T + decoySteps. Runs before playerStep. */

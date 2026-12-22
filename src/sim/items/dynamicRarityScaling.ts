@@ -34,10 +34,10 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     designation: 'Field-Modified',
     unlockLevel: 3,
     peakLevel: 22,
-    startShare: 0.04,
-    capShare: 0.3,
+    startShare: 0.012,
+    capShare: 0.34,
     statMultiplier: 1.18,
-    logCurvature: 0.35,
+    logCurvature: 0.01,
   },
   3: {
     tier: 3,
@@ -162,6 +162,11 @@ export function maxEligibleTierForLevel(characterLevel: number): Tier {
   if (level >= DYNAMIC_RARITY_TIERS[3].unlockLevel) return 3;
   if (level >= DYNAMIC_RARITY_TIERS[2].unlockLevel) return 2;
   return 1;
+}
+
+/** `tier`, or the highest tier unlocked at `characterLevel` when that is lower. */
+export function capTierForLevel(tier: Tier, characterLevel: number): Tier {
+  return Math.min(tier, maxEligibleTierForLevel(characterLevel)) as Tier;
 }
 
 function computeBaseNonCommonShare(tier: Tier, level: number): number {

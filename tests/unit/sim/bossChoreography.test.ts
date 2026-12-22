@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   BOSS_PATTERN_IDS,
@@ -34,6 +32,7 @@ import {
   stepBossChoreography,
   stepSector1BossEncounter,
 } from '../../../src/sim/ai/bossChoreography';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 describe('End Boss Choreography & Phase Sequencer (ref-65 / ref-66)', () => {
   test('fixed step is exactly 1/60 s', () => {
@@ -580,8 +579,7 @@ describe('Sector 01 Capstone Boss Encounter (VULC-9 SLAG CONSTRUCT)', () => {
 
     expect(runEncounter(7)).toEqual(runEncounter(7));
 
-    const srcPath = resolve(import.meta.dirname, '../../../src/sim/ai/bossChoreography.ts');
-    const src = readFileSync(srcPath, 'utf8');
+    const src = readModuleSource('src/sim/ai/bossChoreography.ts');
     expect(/\bfrom\s+['"]three\b/.test(src)).toBe(false);
     expect(/\b(window|document|Math\.random|Date\.now)\b/.test(src)).toBe(false);
     const forbiddenFilmSet =

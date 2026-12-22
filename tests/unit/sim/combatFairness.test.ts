@@ -10,6 +10,7 @@ import type { SimInternal } from '../../../src/sim/create';
 import { ACT2_AFFIX_DEFS, type Act2AffixId } from '../../../src/sim/enemies/act2FoundryRoster';
 import type { SimEvent } from '../../../src/sim/events';
 import type { EnemyKind } from '../../../src/sim/level/schema';
+import { AILMENT_DEFS, applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import { getActiveLiveBossTelegraphs } from '../../../src/sim/systems/bossChoreography';
 import {
   type EnemyLiveState,
@@ -238,8 +239,15 @@ describe('minimum warning', () => {
 });
 
 describe('limit for one hit', () => {
-  function lossFrom(playerLevel: number, enemyLevel: number, raw: number, warnSteps?: number): number {
+  function lossFrom(
+    playerLevel: number,
+    enemyLevel: number,
+    raw: number,
+    warnSteps?: number,
+    shocked = false,
+  ): number {
     const sim = refSim();
+    if (shocked) applyAilmentBuildup(sim, 'shock', AILMENT_DEFS.shock.threshold);
     player(sim); // spawned
     sim.world.set(Run, { ...runState(sim), level: playerLevel });
     sim.p.stats.armor = 0;
@@ -255,6 +263,12 @@ describe('limit for one hit', () => {
     const long = lossFrom(10, 10, 5000, 60);
     expect(long).toBeGreaterThan(600);
     expect(long).toBeLessThanOrEqual(900);
+  });
+
+  test('Shocked: a hit that shock lifts over the limit is survived at full health', () => {
+    expect(lossFrom(10, 10, 400, undefined, true)).toBeGreaterThan(lossFrom(10, 10, 400));
+    expect(lossFrom(10, 10, 590, undefined, true)).toBeLessThanOrEqual(600);
+    expect(lossFrom(10, 10, 5000, undefined, true)).toBeLessThanOrEqual(600);
   });
 
   test('Under-levelled: an enemy 5 levels above is not limited', () => {

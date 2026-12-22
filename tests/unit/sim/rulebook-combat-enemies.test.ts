@@ -1668,6 +1668,7 @@ describe('Section 4/5: Enemy stats, aggro, pack-pulling, and elite scaling', () 
         enemyKind: 'standin',
         elite: true,
         level: 1,
+        characterLevel: 1,
         friction: 0,
         compliance: 0,
         scripPct: 0,

@@ -36,6 +36,7 @@ import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStor
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
+import { stimInjected } from './systems/playerRecovery';
 import { projectileStep } from './systems/projectiles';
 import { explosionStep } from './systems/props';
 import { type ProvingPlayerInput, stepProvingBay } from './systems/provingBay';
@@ -241,6 +242,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       near: r.nearStation,
       events: sim.events,
       level: restockLevel(sim),
+      characterLevel: Math.max(1, r.level),
       friction: r.friction,
     });
     sim.statsDirty = true;
@@ -424,7 +426,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       pe.set(Health, { hp: passiveRes.hp, max: h.max });
       s.p.stimSteps = passiveRes.stimSteps;
       s.p.stimPerStep = passiveRes.stimPerStep;
-      emit(s, { type: 'stim' });
+      stimInjected(s);
     }
     let playerDirty = false;
     if (passiveRes.dodgeCooldownBonusDecrement > 0 && P.dodgeCooldown > 0) {

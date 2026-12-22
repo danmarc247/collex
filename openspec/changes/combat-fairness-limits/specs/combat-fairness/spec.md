@@ -23,11 +23,15 @@ Every enemy attack that can take more than 8 % of maximum health of a character 
 - **THEN** the view receives an area whose radius equals the damage radius
 
 ### Requirement: Upper limit for one hit
-One hit SHALL take at most 60 % of maximum health from a character whose level is at or above the enemy's level, before armour. Attacks with a marker of 60 steps or more MAY take up to 90 %.
+One hit SHALL take at most 60 % of maximum health from a character whose level is at or above the enemy's level, before armour. The limit SHALL come after ailments that raise the damage taken, such as Shock. Attacks with a marker of 60 steps or more MAY take up to 90 %.
 
 #### Scenario: Boss phase 3
 - **WHEN** the strongest phase 3 attack of each zone boss hits a character of the same level without armour
 - **THEN** the loss is at most 60 %, or at most 90 % when the marker ran for 60 steps or more
+
+#### Scenario: Shocked
+- **WHEN** a shocked character at full health takes a hit that shock lifts over the limit
+- **THEN** the loss is at most 60 %, and the character survives
 
 #### Scenario: Under-levelled
 - **WHEN** an enemy 5 levels above the character hits

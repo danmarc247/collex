@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { drawMark } from '../../../src/game/hud/minimap/icons';
 import type { MinimapDot } from '../../../src/game/hud/state';
 import { labelsFor, STAGE_MARKS } from '../../../src/game/hud/strings';
+import { restock } from '../../../src/sim/economy';
 import type { SimEvent } from '../../../src/sim/events';
 import { rollDrops } from '../../../src/sim/items';
 import { rollTier, tierWeights } from '../../../src/sim/items/tier';
@@ -13,7 +14,7 @@ import { damageEnemy, playerDies, wakePack } from '../../../src/sim/systems/comb
 import { respawn, travel } from '../../../src/sim/systems/flow';
 import { breakProp, damageProp } from '../../../src/sim/systems/props';
 import { killCompliance } from '../../../src/sim/systems/rating';
-import { Drop, Enemy, Position, PropEntity, Run } from '../../../src/sim/traits';
+import { Drop, Enemy, Position, PropEntity, Run, VendorStock } from '../../../src/sim/traits';
 import { PROPS, RATING } from '../../../src/sim/tuning';
 import {
   actions,
@@ -59,7 +60,15 @@ function killPlayer(sim: ReturnType<typeof refSim>): void {
 function standinItemRate(compliance: number, n: number): number {
   const sim = refSim();
   const rng = createRng(1001 + compliance);
-  const ctx = { enemyKind: 'standin' as const, elite: false, level: 1, friction: 0, compliance, scripPct: 0 };
+  const ctx = {
+    enemyKind: 'standin' as const,
+    elite: false,
+    level: 1,
+    characterLevel: 1,
+    friction: 0,
+    compliance,
+    scripPct: 0,
+  };
   let hits = 0;
   for (let i = 0; i < n; i++) {
     if (rollDrops(rng, inv(sim), ctx).some((d) => d.what === 'item')) hits++;
@@ -71,7 +80,15 @@ function standinItemRate(compliance: number, n: number): number {
 function redactionRate(friction: number, n: number): number {
   const sim = refSim();
   const rng = createRng(2002 + friction);
-  const ctx = { enemyKind: 'standin' as const, elite: false, level: 1, friction, compliance: 0, scripPct: 0 };
+  const ctx = {
+    enemyKind: 'standin' as const,
+    elite: false,
+    level: 1,
+    characterLevel: 1,
+    friction,
+    compliance: 0,
+    scripPct: 0,
+  };
   let hits = 0;
   for (let i = 0; i < n; i++) {
     if (rollDrops(rng, inv(sim), ctx).some((d) => d.what === 'redaction')) hits++;
@@ -321,6 +338,7 @@ describe('What Compliance does', () => {
       enemyKind: 'enforcer' as const,
       elite: true,
       level: 1,
+      characterLevel: 1,
       friction: 0,
       compliance: 0,
       scripPct: 0,
@@ -465,6 +483,11 @@ describe('Friction persistence', () => {
     sim.world.set(Run, { ...runState(sim), friction: 40 });
     const desk = sim.level.stations.find((s) => s.kind === 'supervisor');
     if (!desk) throw new Error('hub has no Script Supervisor');
+    restock(sim.rng.loot, must(sim.world.get(VendorStock)), inv(sim), {
+      level: 1,
+      characterLevel: 6,
+      deaths: 0,
+    });
     placePlayer(sim, desk.x, desk.z);
     inv(sim).currencies.redactions = 3;
     run(sim, actions({ commands: [{ type: 'buy', station: 'supervisor', index: 0 }] }), 1);
@@ -538,6 +561,7 @@ describe('What Friction does', () => {
         enemyKind: 'enforcer' as const,
         elite: true,
         level: 1,
+        characterLevel: 1,
         friction: f,
         compliance: 0,
         scripPct: 0,
@@ -609,6 +633,7 @@ describe('What Friction does', () => {
       enemyKind: 'enforcer' as const,
       elite: true,
       level: 1,
+      characterLevel: 1,
       friction: 85,
       compliance: 0,
       scripPct: 0,
