@@ -34,7 +34,7 @@ test('refusal: notice, last words, melt, Collapse; the reload finds the characte
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
-  await arrive(page, V, { cleared: 3, level: 30 }, storyBeforeLastGate());
+  await arrive(page, V, { cleared: 3, level: 30, friction: 40 }, storyBeforeLastGate());
   await enterArena(page);
 
   // HUD relabel, only on this stage.

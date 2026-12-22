@@ -83,10 +83,17 @@ describe('the interface on the last stage', () => {
     });
     const [box, ...more] = boxes();
     expect(more).toEqual([]);
-    const bar = find('.ad-rail').getBoundingClientRect();
+    const bar = find('.ad-vitals').getBoundingClientRect();
     expect(box?.bottom).toBeLessThanOrEqual(bar.top);
     expect(bar.top - (box?.bottom ?? 0)).toBeLessThan(24);
     expect(box?.top).toBeGreaterThan(h * 0.7);
+
+    // A prompt keeps its place, the line stands above it.
+    store.setState({ prompt: { station: 'exit', text: 'Exit sealed.' } as unknown as HudState['prompt'] });
+    const prompt = find('.prompt').getBoundingClientRect();
+    expect(prompt.height).toBeGreaterThan(0);
+    expect(boxes()[0]?.bottom).toBeLessThanOrEqual(prompt.top);
+    store.setState({ prompt: null });
 
     // The same on any floor, with an enemy near instead of a boss.
     const me = { x: 0, z: 0, angle: 0 };

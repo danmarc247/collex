@@ -3,4 +3,8 @@
   .hud:not([data-overlay="station"]) .barks[data-fight="true"] {
     bottom: 88px;
   }
+  /* A prompt has its place there: the line goes above it. */
+  .hud:not([data-overlay="station"]):has(.prompt:not([hidden])) .barks[data-fight="true"] {
+    bottom: 132px;
+  }
 }

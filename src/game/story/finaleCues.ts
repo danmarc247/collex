@@ -26,6 +26,9 @@ export const FINALE_LINE_STEPS = 240;
 /** The same at the open core, where nobody attacks: all of its lines fit into its five seconds. */
 export const FINALE_CORE_LINE_STEPS = 60;
 
+/** A line said less than this ago could not be read yet, and a talk that opens then tells it again first. */
+const READ_STEPS = 210;
+
 /** Long scenes. They open as a talk, which the player closes; until then nobody attacks (`finaleSays`). */
 const TALKS: ReadonlySet<FinaleCue> = new Set(['sovereign_rises', 'sovereign_down']);
 
@@ -49,6 +52,7 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
   let scene: Talk | null = null;
   /** What was still waiting when the director's talk opened. It is told first. */
   let lead: StoryLine[] = [];
+  let said: { readonly line: StoryLine; readonly tick: number }[] = [];
   let nextAt = 0;
   let pace = FINALE_LINE_STEPS;
   let addressed = false;
@@ -58,7 +62,16 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
     lines = [];
     scene = null;
     lead = [];
+    said = [];
     pace = FINALE_LINE_STEPS;
+  };
+
+  /** What the player has not read when a talk opens at `tick`. */
+  const unread = (tick: number): StoryLine[] => {
+    const all = [...said.filter((s) => tick - s.tick < READ_STEPS).map((s) => s.line), ...lines];
+    said = [];
+    lines = [];
+    return all;
   };
 
   return {
@@ -99,13 +112,11 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
         const spoken = director.speakKnot(knot, ctx);
         // A choice has its own panel, which shows all of its lines.
         if (director.conversation()) {
-          lead = lines;
-          lines = [];
+          lead = unread(ctx.tick);
           return spoken;
         }
         if (TALKS.has(cue) && spoken.length > 0) {
-          scene = { lines: [...lines, ...spoken], choices: [] };
-          lines = [];
+          scene = { lines: [...unread(ctx.tick), ...spoken], choices: [] };
           return spoken;
         }
         if (cue === 'sovereign_core') {
@@ -114,11 +125,16 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
         }
         lines.push(...spoken);
       }
-      if (scene) return [];
+      if (scene) {
+        director.active(ctx.tick);
+        return [];
+      }
       if (lines.length === 0) return null;
       if (ctx.tick < nextAt) return [];
       nextAt = ctx.tick + pace;
-      return lines.splice(0, 1);
+      const now = lines.splice(0, 1);
+      said = [...said, ...now.map((line) => ({ line, tick: ctx.tick }))].slice(-4);
+      return now;
     },
   };
 }

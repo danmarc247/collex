@@ -94,6 +94,8 @@ export interface SaveOptions {
   readonly signed?: boolean;
   readonly level?: number;
   readonly finaleBossDefeated?: boolean;
+  /** The story lets a character refuse from 15 on. Default 0. */
+  readonly friction?: number;
   /** Seen story beats that would otherwise come first at a station. */
   readonly seenBeatIds?: readonly string[];
 }
@@ -163,6 +165,7 @@ export function saveAt(depth: number, o: SaveOptions = {}): ExtendedSaveData {
   save.run.xp = save.run.level < 30 ? 5 : 0;
   save.inventory.currencies.scrip = 500;
   save.inventory.stims = 3;
+  if (o.friction !== undefined) save.run.friction = o.friction;
   if (o.finaleBossDefeated) save.finaleBossDefeated = true;
   if (o.seenBeatIds) save.seenBeatIds = [...o.seenBeatIds];
   const parsed = parseSave(JSON.parse(JSON.stringify(save)));

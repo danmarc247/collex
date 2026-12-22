@@ -105,9 +105,11 @@ describe('the narrator plays the finale', () => {
         update([cueEvent(cue)]);
         const talk = told(narrator);
         expect(said).toHaveLength(1);
-        expect(talk[0]).toMatch(/nothing else prepared/);
-        expect(talk[2]).toMatch(/Was it enough/);
-        expect(belongs(cue, { speaker: '', line: talk[3] ?? '' })).toBe(true);
+        // The line on the screen could not be read yet; the panel tells it again, in its place.
+        expect(talk[0]).toBe(said[0]);
+        expect(talk[1]).toMatch(/nothing else prepared/);
+        expect(talk[3]).toMatch(/Was it enough/);
+        expect(belongs(cue, { speaker: '', line: talk[4] ?? '' })).toBe(true);
         expect(new Set(talk).size).toBe(talk.length);
       });
     },

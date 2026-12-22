@@ -113,7 +113,11 @@ The Pale Sovereign SHALL speak under the speaker tag `sovereign` as a polite hos
 
 #### Scenario: Nothing is lost
 - **WHEN** the defeat or the last words begin while lines of the open core are still waiting
-- **THEN** the talk first tells the waiting lines, in order
+- **THEN** the talk first tells the line that could not be read yet and the waiting lines, in order, and none of them comes back after it
+
+#### Scenario: Reading is not standing still
+- **WHEN** a talk was open for longer than the time after which standing still is remarked on
+- **THEN** no such remark follows its end; the time counts from there
 
 #### Scenario: Silence during the fight
 - **WHEN** Silence starts while the Pale Sovereign stands
