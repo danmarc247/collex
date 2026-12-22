@@ -4,8 +4,7 @@ import type { Pipeline } from '../../engine/look';
 import type { StatsOverlay } from '../../engine/statsOverlay';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
-import { summarize } from '../../sim/summary';
-import { Run } from '../../sim/traits';
+import { Clock, Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
@@ -112,7 +111,7 @@ export function createPresent(deps: {
   };
 
   return (alpha, dt) => {
-    const { tick } = summarize(sim);
+    const tick = sim.world.get(Clock)?.tick ?? 0;
     const at = hero.at(alpha);
     const time = Math.max(0, (tick - 1 + alpha) / 60);
     const events = deps.steps.takeEvents();

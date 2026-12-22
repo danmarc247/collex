@@ -5,7 +5,7 @@ import type { Backend } from '../../engine/renderer';
 import { type Actions, noActions } from '../../sim/actions';
 import { type Sim, STEP } from '../../sim/sim';
 import { summarize } from '../../sim/summary';
-import { Enemy, Position, Run } from '../../sim/traits';
+import { Clock, Enemy, Position, Run } from '../../sim/traits';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Probe } from '../hooks';
@@ -86,7 +86,7 @@ export function createTestHooks(deps: {
   /** Test mode has no wall clock: a presented frame covers the steps run since the last one. */
   let presentedTick = 0;
   const presentSteps = (): void => {
-    const { tick } = summarize(sim);
+    const tick = sim.world.get(Clock)?.tick ?? 0;
     const dt = Math.max(1, tick - presentedTick) * STEP;
     presentedTick = tick;
     present(1, dt);
