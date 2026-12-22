@@ -335,7 +335,8 @@ describe('AudioEngineCore tension foley hooks & mute/cap safety', () => {
     expect(engine.playTensionCue('boss_klaxon', soon)).toBe(false);
 
     // Advancing past minGapTicks allows cues to fire again
-    const later = { x: 0, z: 0, azimuth: 0, tick: 200 };
+    expect(engine.playTensionCue('escalate', { ...listener, tick: 1299 })).toBe(false);
+    const later = { ...listener, tick: 1300 };
     engine.handle([], later);
     expect(engine.playTensionCue('escalate', later)).toBe(true);
     expect(engine.playTensionCue('boss_klaxon', later)).toBe(true);

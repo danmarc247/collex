@@ -22,7 +22,9 @@ describe('zone tension on screen', () => {
     const music = { update: vi.fn(), dispose: vi.fn() };
     const scene = new THREE.Scene();
     let collapsing = false;
+    const notifyTensionState = vi.fn();
     const tension = createZoneTension({
+      audio: { notifyTensionState },
       sim,
       scene,
       controls: { setClimaxExposureDip: dip } as unknown as PostControls,
@@ -33,9 +35,24 @@ describe('zone tension on screen', () => {
       reducedMotion: () => reducedMotion,
       collapsing: () => collapsing,
     });
-    return { tension, dip, burst, addShake, music, scene, collapse: () => (collapsing = true) };
+    return {
+      notifyTensionState,
+      tension,
+      dip,
+      burst,
+      addShake,
+      music,
+      scene,
+      collapse: () => (collapsing = true),
+    };
   };
 
+  test('a stable band only reaches the audio engine once', () => {
+    const { tension, notifyTensionState } = setup();
+    tension.update(HERO, 0.1);
+    tension.update(HERO, 0.1);
+    expect(notifyTensionState).toHaveBeenCalledTimes(1);
+  });
   test('a climax bursts, shakes and dips the light, and the dip is over after 1.35 s', () => {
     const { tension, dip, burst, addShake } = setup();
     tension.triggerClimax(1, 2);

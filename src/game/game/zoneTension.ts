@@ -1,5 +1,7 @@
 /** Live tension of the Zone: music, fog, and the short power dip when a boss begins or changes phase. */
+
 import * as THREE from 'three/webgpu';
+import type { AudioEngine } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
 import type { PostControls } from '../../engine/look';
 import type { Sim } from '../../sim/sim';
@@ -11,7 +13,7 @@ import {
   type TensionBand,
   type ZoneTensionState,
 } from '../../sim/systems/zoneTension';
-import { Enemy, Position } from '../../sim/traits';
+import { Clock, Enemy, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { FlashLimiter } from '../flashLimiter';
 import type { QuarksFx } from '../view/fx/quarks';
@@ -59,6 +61,7 @@ export function createZoneTension(deps: {
   screenFlash: FlashLimiter;
   particles: Pick<QuarksFx, 'burst'>;
   musicDriver: MusicLoopDriver | null;
+  audio?: Pick<AudioEngine, 'notifyTensionState'> | null;
   reducedMotion(): boolean;
   /** The Collapse Sequence controls the exposure itself. */
   collapsing(): boolean;
@@ -69,6 +72,7 @@ export function createZoneTension(deps: {
   const music = createTensionMusic(deps.musicDriver);
   let climaxTimer = 0;
   let climaxCount = 0;
+  let audioInitialized = false;
   let prevBand: TensionBand = 'recon';
   let prevBossPhase: BossPhase = 1;
   let lastFog: THREE.FogExp2 | null = null;
@@ -116,6 +120,15 @@ export function createZoneTension(deps: {
     update(hero, dt) {
       const inCombatZone = sampleLiveZoneTension(sim, input, state);
       music.update(state, input, inCombatZone);
+      if (!audioInitialized || prevBand !== state.band || prevBossPhase !== input.bossPhase) {
+        deps.audio?.notifyTensionState?.(state.band, input.bossPhase, {
+          x: hero.x,
+          z: hero.z,
+          azimuth: 0,
+          tick: sim.world.get(Clock)?.tick ?? 0,
+        });
+        audioInitialized = true;
+      }
       if (climaxBegins()) {
         const at = bossPosition(sim, hero);
         triggerClimax(at.x, at.z);
@@ -128,6 +141,7 @@ export function createZoneTension(deps: {
     },
     triggerClimax,
     levelChanged() {
+      audioInitialized = false;
       lastFog = null;
       climaxTimer = 0;
     },

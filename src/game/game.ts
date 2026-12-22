@@ -226,6 +226,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     releaseControls: playerInput.release,
   });
   const tension = createZoneTension({
+    audio,
     sim,
     scene,
     controls: pipeline.controls,
