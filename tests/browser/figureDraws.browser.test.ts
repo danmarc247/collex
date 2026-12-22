@@ -1,8 +1,9 @@
 /** A figure drawn in one go looks like its parts drawn one by one, and costs one call and one for its shadow. */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createFinishes, type Finish } from '../../src/game/view/actors/enemyMesh';
+import { createFinishes } from '../../src/game/view/actors/enemyMesh';
 import { FigureBatches, type FigurePart } from '../../src/game/view/actors/figureBatches';
+import type { Finish } from '../../src/game/view/actors/finish';
 import type { Joint } from '../../src/game/view/actors/jointedBatch';
 
 const SIZE = 192;
