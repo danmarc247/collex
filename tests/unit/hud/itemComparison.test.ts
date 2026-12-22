@@ -111,6 +111,17 @@ describe('Item comparison', () => {
     expect(value(c, 'dps').delta).toBeGreaterThan(0);
   });
 
+  test('Ailments are listed, not counted: a baton gains Shock, another baton is no news', () => {
+    const halberd = gear('weapon', { weaponClass: 'halberd', stats: { damage: 30 } });
+    const baton = gear('weapon', { weaponClass: 'baton', stats: { damage: 24 } });
+    const shock = (gained: boolean) => [
+      { text: expect.stringMatching(/^Builds up Shock: up to 60 %/), gained },
+    ];
+    expect(compare(worn({ weapon: halberd }), baton).conditional).toEqual(shock(true));
+    expect(compare(worn({ weapon: baton }), halberd).conditional).toEqual(shock(false));
+    expect(compare(worn({ weapon: baton }), { ...baton, id: 998 }).conditional).toEqual([]);
+  });
+
   test('an empty slot is compared too; a module has no slot and no comparison', () => {
     const c = compare(worn({}), gear('chest', { stats: { armor: 9, retention: 15 } }));
     expect(value(c, 'armor').delta).toBe(9);
@@ -220,5 +231,7 @@ describe('Skill numbers', () => {
     const item = all(c).find((s) => s.skillId === 'arc_discharge');
     if (!item) throw new Error('no skill');
     expect(skillNumbers(item, c).leftOut.join(' ')).toMatch(/14% Damage vs\. Elites/);
+    expect(skillNumbers(item, c).leftOut).toContain('Counted without ailments on the target.');
+    expect(item.description).toMatch(/Builds up Shock/);
   });
 });

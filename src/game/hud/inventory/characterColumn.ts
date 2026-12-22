@@ -4,6 +4,7 @@ import { fmt1, formatChassisProfileLabel } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
 import { h, setAttr, setHidden, setText } from '../dom';
 import type { HudState } from '../state';
+import { WITHOUT_AILMENTS, weaponAilmentText } from '../targetAilments';
 import type { Ui } from '../ui';
 import { hitNote, hitText } from './comparison';
 import { createRigFallbackSilhouette } from './rigFallback';
@@ -93,6 +94,7 @@ export function createCharacterColumn(ui: Ui) {
 
   let detailedOpen = false;
   const detailedDps = createDetailRow('DPS', 'ucs-detail-dps');
+  const damageNote = h('p', { class: 'ucs-damage-note', 'data-testid': 'ucs-damage-note' });
   const detailedCrit = createDetailRow('CRIT', 'ucs-detail-crit');
   const detailedArmor = createDetailRow('ARMOR / MIT', 'ucs-detail-armor');
   const detailedResist = createDetailRow('RESISTANCES', 'ucs-detail-resist');
@@ -109,6 +111,7 @@ export function createCharacterColumn(ui: Ui) {
       hidden: true,
     },
     detailedDps.el,
+    damageNote,
     detailedCrit.el,
     detailedArmor.el,
     detailedResist.el,
@@ -172,7 +175,7 @@ export function createCharacterColumn(ui: Ui) {
       setText(coreStamina.val, `${Math.round(s.energyMax)}`);
       const { averageHit, hitsPerAttack, dps, critChance, critMult } = m.numbers;
       setText(coreExpectedHit.val, hitText(averageHit, hitsPerAttack));
-      setAttr(coreExpectedHit.el, 'title', hitNote(hitsPerAttack));
+      setAttr(coreExpectedHit.el, 'title', `${hitNote(hitsPerAttack)} ${WITHOUT_AILMENTS}`);
       setText(coreArmor.val, `${Math.round(m.stats.armor ?? 0)}`);
 
       const mitPct = m.radar.build[3] ?? 0;
@@ -182,6 +185,7 @@ export function createCharacterColumn(ui: Ui) {
       const shockStacks = s.ailments?.shock?.stacks ?? 0;
 
       setText(detailedDps.val, `${fmt1(dps)} /s`);
+      setText(damageNote, `${WITHOUT_AILMENTS} ${weaponAilmentText(m.numbers.weaponClass)}`.trim());
       setText(detailedCrit.val, `${Math.round(critChance * 100)}% · ×${critMult.toFixed(2)}`);
       setText(detailedArmor.val, `${Math.round(m.stats.armor ?? 0)} (${fmt1(mitPct)}%)`);
       setText(detailedResist.val, `MIT ${fmt1(mitPct)}% · B${burnStacks} P${poisonStacks} S${shockStacks}`);

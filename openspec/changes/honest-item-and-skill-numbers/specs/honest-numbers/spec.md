@@ -11,6 +11,10 @@ Every damage, armour, health and speed value in the interface SHALL come from th
 - **WHEN** a shotgun is equipped
 - **THEN** the sheet shows the average pellet and the number of pellets, and the damage per second counts all of them
 
+#### Scenario: Ailments left out
+- **WHEN** the sheet, an item comparison or a skill shows damage
+- **THEN** the number is that of a target without ailments, the sheet and the skill say so, and the comparison lists an ailment that the weapon gains or loses without counting it
+
 #### Scenario: Chassis change
 - **WHEN** the chassis is changed at the bench
 - **THEN** the sheet shows the new values in the next HUD update

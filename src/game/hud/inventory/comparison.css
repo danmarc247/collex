@@ -46,3 +46,10 @@
 .hud .tt-range {
   white-space: nowrap;
 }
+/* Under the damage per second of the sheet: what the figure leaves out. */
+.hud .ucs-damage-note {
+  margin: 0;
+  padding: 3px 0;
+  font-size: max(var(--ucs-font-min), 0.86em);
+  color: var(--ucs-ink-muted);
+}

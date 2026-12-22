@@ -8,6 +8,7 @@ import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems/lo
 import { fmt1, type StatDelta } from '../character/characterMath';
 import { deriveModel } from '../character/model';
 import type { HudState } from '../state';
+import { weaponAilmentText } from '../targetAilments';
 
 export type ValueKey = 'hit' | 'dps' | 'integrity' | 'armor';
 
@@ -72,6 +73,10 @@ export function compareItem(s: Pick<HudState, 'equipped' | 'character'>, item: I
   if (!preview) return null;
   const now = conditionalAffixes(s.equipped);
   const then = conditionalAffixes({ ...s.equipped, [item.kind]: item });
+  const ailmentNow = weaponAilmentText(m.numbers.weaponClass);
+  const ailmentThen = weaponAilmentText(preview.numbers.weaponClass);
+  const ailmentChange = (text: string, gained: boolean) =>
+    ailmentNow !== ailmentThen && text ? [{ text, gained }] : [];
   return {
     values: VALUES.map(({ key, label, read, text }) => {
       const before = read(m.numbers);
@@ -81,7 +86,9 @@ export function compareItem(s: Pick<HudState, 'equipped' | 'character'>, item: I
     stats: preview.deltas,
     conditional: [
       ...without(then, now).map((a) => ({ text: affixText(a), gained: true })),
+      ...ailmentChange(ailmentThen, true),
       ...without(now, then).map((a) => ({ text: affixText(a), gained: false })),
+      ...ailmentChange(ailmentNow, false),
     ],
   };
 }

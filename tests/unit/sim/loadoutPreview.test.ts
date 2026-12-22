@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
 import type { Affix, Item, ItemSlot, WeaponClass } from '../../../src/sim/items/types';
 import { cellAt } from '../../../src/sim/nav';
+import { resetEnemyAilments } from '../../../src/sim/systems/ailmentCombos';
 import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import {
@@ -82,7 +83,7 @@ function wallZ(sim: SimInternal): number {
   return z;
 }
 
-/** A target that neither moves, dies, staggers nor strikes back, and a player without charge or aim ramp. */
+/** A target that neither moves, dies, staggers, strikes back nor carries an ailment, and a player without charge or aim ramp. */
 function dummy(sim: SimInternal, distance: number, foeZ = 12 + distance): () => void {
   const foe: Entity = spawn(sim, 'standin', 12, foeZ, { awake: false });
   invulnerable(sim);
@@ -90,6 +91,7 @@ function dummy(sim: SimInternal, distance: number, foeZ = 12 + distance): () => 
     placePlayer(sim, 12, foeZ - distance);
     foe.set(Position, { x: 12, z: foeZ });
     foe.set(Health, { hp: 1e9, max: 1e9 });
+    resetEnemyAilments(sim);
     foe.set(Enemy, {
       ...must(foe.get(Enemy)),
       state: 'idle',

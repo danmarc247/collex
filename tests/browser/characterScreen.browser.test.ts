@@ -105,6 +105,17 @@ describe('Unified Character & Gear screen', () => {
     expect(q('[data-testid=ucs-stat-hit]').textContent).toBe('84.0');
   });
 
+  test('Ailments left out: the sheet says so under the DPS, and names what the weapon builds up', () => {
+    setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
+    hud.toggleInventory(true);
+    q('[data-testid=detailed-stats-toggle]').click();
+    const note = () => q('[data-testid=ucs-damage-note]').textContent;
+    expect(shown('[data-testid=ucs-damage-note]')).toBe(true);
+    expect(note()).toBe('Counted without ailments on the target.');
+    store.setState({ equipped: { ...noGear(), weapon: makeItem(2, { weaponClass: 'baton' }) } });
+    expect(note()).toMatch(/^Counted without ailments on the target\. Builds up Shock: up to 60 %/);
+  });
+
   test('Equipped slot badge displays tier pips and aria label, empty slot stays distinct', () => {
     const chest = makeItem(2, {
       kind: 'chest',

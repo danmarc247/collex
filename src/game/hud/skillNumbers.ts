@@ -15,6 +15,7 @@ import { fmt1 } from './character/characterMath';
 import { h } from './dom';
 import { hitText } from './inventory/comparison';
 import type { SkillCatalogItem, SkillProviderContext } from './skillProviderRegistry';
+import { WITHOUT_AILMENTS } from './targetAilments';
 
 const STEPS_PER_SECOND = 60;
 /** Stats that change the damage of a hit when their condition holds. */
@@ -47,6 +48,7 @@ export function skillNumbers(item: SkillCatalogItem, ctx: SkillProviderContext):
 
   const leftOut: string[] = [];
   if (def) {
+    leftOut.push(WITHOUT_AILMENTS);
     leftOut.push('Damage counts one target; every target in reach takes it.');
     if (def.stagger > 0) leftOut.push(`Stagger ${def.stagger}`);
     if (def.iframes) leftOut.push(`Invulnerable for ${seconds(def.iframes)}`);
