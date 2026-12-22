@@ -870,7 +870,7 @@ export function createHud(
   };
 
   handleKeyDown = (e: KeyboardEvent) => {
-    // While the Controls tab is capturing a keybind, let settings.ts own the keystroke (including Escape).
+    if ((store.getState().collapsePhase ?? 'idle') !== 'idle') return;
     if (settings.isCapturingKeybind()) return;
     // Tab inside a debug-view search box moves focus as usual; F9 always toggles.
     const inDebugField =

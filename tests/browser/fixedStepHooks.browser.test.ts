@@ -24,6 +24,7 @@ function session() {
     levels: { travelling: false, travel: vi.fn() },
   });
   const hooks = createTestHooks({
+    store: { getState: () => ({ collapsePhase: 'idle' }) },
     sim,
     steps,
     present,

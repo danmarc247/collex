@@ -60,6 +60,7 @@ export function createTestHooks(deps: {
   const held: Partial<Actions> = {};
 
   const nextActions = (): Actions => {
+    if ((deps.store.getState().collapsePhase ?? 'idle') !== 'idle') return noActions();
     if (autoplay.enabled) {
       const bot = autoplay.nextActions();
       if (held.commands?.length) {

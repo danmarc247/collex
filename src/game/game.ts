@@ -324,7 +324,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
     }),
-    story: createStoryFrame({ sim, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+    story: createStoryFrame({ sim, testMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
       sim,
       canvas,
@@ -347,6 +347,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const loop = createLoop({
+    collapsing: () => collapse.phase !== 'idle',
     sim,
     flow,
     input,

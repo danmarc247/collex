@@ -55,6 +55,25 @@ describe('the real-time loop', () => {
     return { run, present, played, onFatal, frame };
   };
 
+  test('Collapse suppresses held attacks, movement, inventory and terminal input', () => {
+    const click = vi.fn();
+    const toggleInventory = vi.fn();
+    const release = vi.fn();
+    const { frame, run, onFatal } = setup({
+      collapsing: () => true,
+      hud: { capturesInput: () => true, toggleInventory },
+      terminal: { captured: true, click },
+      input: { pressed: () => true, leftPressed: true, endFrame() {} },
+      playerInput: { actions: { attack: true, moveX: 1 }, release },
+    });
+    frame(20);
+    expect(onFatal).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+    expect(toggleInventory).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ attack: false, moveX: 0, moveTo: null }));
+  });
+
   test('runs whole steps of 1/60 s and hands the rest to the picture', () => {
     const { run, present, frame } = setup();
     frame(10);

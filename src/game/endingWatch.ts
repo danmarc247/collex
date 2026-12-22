@@ -38,3 +38,24 @@ export function createCollapseTrigger(): (
     return 'start';
   };
 }
+
+/** One account-wide list in first-seen order, independent of character resets. */
+export function rememberRefusal(ending: string | undefined): void {
+  if (!ending || !REFUSALS.has(ending)) return;
+  try {
+    const raw = localStorage.getItem('endings');
+    let saved: unknown;
+    try {
+      saved = JSON.parse(raw ?? '[]');
+    } catch {
+      saved = [];
+    }
+    const values = new Set<string>(
+      Array.isArray(saved) ? saved.filter((id) => typeof id === 'string' && REFUSALS.has(id)) : [],
+    );
+    values.add(ending);
+    localStorage.setItem('endings', JSON.stringify([...values]));
+  } catch {
+    // A blocked history store must not interrupt the character save or the ending.
+  }
+}
