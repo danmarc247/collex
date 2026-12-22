@@ -52,3 +52,21 @@ describe('reduced motion applies end states synchronously', () => {
     expect(obj.scale.z).toBe(1.5);
   });
 });
+
+test('test mode leaves the enemy at base scale with no hit tween even without the HUD setting', () => {
+  host.classList.remove('reduced-motion');
+  const original = new URL(window.location.href);
+  const url = new URL(original);
+  url.searchParams.set('test', '1');
+  const enemy = new Object3D();
+  enemy.scale.set(2, 0.5, 2);
+  try {
+    history.replaceState(history.state, '', url);
+    pulseHitSquash(enemy, 1.25, true);
+    expect(enemy.scale.toArray()).toEqual([1.25, 1.25, 1.25]);
+    expect(gsap.getTweensOf(enemy.scale)).toHaveLength(0);
+  } finally {
+    history.replaceState(history.state, '', original);
+    gsap.killTweensOf(enemy.scale);
+  }
+});
