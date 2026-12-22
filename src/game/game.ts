@@ -100,6 +100,7 @@ import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
+import { saveOnLeave } from './storage/leaveSave';
 import { subtitlesOf } from './story/subtitles';
 import { type CursorMode, createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -812,6 +813,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     for (const e of sim.events) {
       frameEvents.push(e);
       if (e.type === 'level') {
+        persist(); // the save names the floor to go on from
         shortcutOpenedStation = null;
         hubRouter.clearPendingFallback();
         store.setState({ openStation: null });
@@ -1522,6 +1524,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
   };
   document.addEventListener('visibilitychange', onHide);
+  const offLeave = saveOnLeave(persist);
 
   /* ---------- start ---------- */
   const request = testMode ? null : takeStartRequest();
@@ -1734,6 +1737,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       window.removeEventListener(AUTOPLAY_TOGGLE_EVENT, onAutoplayToggle);
       window.removeEventListener(AUTOPLAY_QUERY_EVENT, onAutoplayQuery);
       document.removeEventListener('visibilitychange', onHide);
+      offLeave();
       if (worldTerminal) {
         worldTerminal.dispose();
         worldTerminal = null;

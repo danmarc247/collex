@@ -2,6 +2,7 @@
 
 import { CHASSIS_PROFILE_IDS, CHASSIS_PROFILES } from '../../../../sim/systems/chassisProfiles';
 import { createCharacterInSlot, MAX_CALLSIGN_LENGTH, saveRoster } from '../../../contracts/rosterStorage';
+import { removeSaveCopies } from '../../../storage';
 import { h } from '../../dom';
 import { applyStyles } from '../applyStyles';
 import type { RosterView } from './view';
@@ -89,6 +90,7 @@ function formButtons(view: RosterView, slotIdx: number): HTMLElement {
           chassisProfile: view.draftProfile,
         }),
       );
+      removeSaveCopies(slotIdx);
       view.pendingCreateSlot = null;
       render();
     },
