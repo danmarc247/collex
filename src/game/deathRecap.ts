@@ -5,6 +5,7 @@ import type { DamageCause, DamageSource } from '../sim/systems/damageCause';
 import { readDamageHistory, readKillingBlow } from '../sim/systems/damageHistory';
 import { ENEMY_AFFIX_POOL } from '../sim/systems/enemyAffixes';
 import { Health, Player } from '../sim/traits';
+import { deathHint } from './deathHint';
 import { bossDisplayName } from './hud/bossName';
 import type { DeathRecapState } from './hud/state';
 import { STR } from './hud/strings';
@@ -61,6 +62,6 @@ export function buildDeathRecap(sim: Sim): DeathRecapState | null {
       share(blow.amount),
     ),
     rows,
-    hint: STR.dead.hints[blow.kind],
+    hint: deathHint(blow),
   };
 }

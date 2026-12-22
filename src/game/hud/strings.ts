@@ -66,6 +66,9 @@ export const STAGE_MARKS = {
   exit: '[GATE]',
 } as const;
 
+/** `DODGE.iframes`: 12 of the 15 steps of a dodge. */
+const DODGE_PROTECTS = 'The first 0.2 seconds of a dodge protect you.';
+
 export const STR = {
   title: {
     name: 'COLLEX',
@@ -105,6 +108,7 @@ export const STR = {
       `Killed by ${name}${affixes.length > 0 ? ` (${affixes.join(', ')})` : ''}: ${kind}, ${amount} damage, ${share} % of your health.`,
     causedBy: (name: string, by: string) => `${name} from ${by}`,
     elite: (name: string) => `ELITE ${name}`,
+    recapLabel: 'How you died',
     recapHeading: 'Most damage in the last 10 seconds',
     row: (name: string, kind: string) => `${name} · ${kind}`,
     rowValue: (amount: number, share: number) => `${amount} · ${share} %`,
@@ -112,20 +116,26 @@ export const STR = {
       melee: 'melee hit',
       projectile: 'shot',
       explosion: 'explosion',
-      hazard: 'ground hazard',
+      hazard: 'hazard',
       ailment: 'ailment',
     },
     hints: {
-      melee: 'Dodge when it swings: nothing hits you during a dodge.',
-      projectile: 'Step sideways out of the line, or dodge through the shot.',
-      explosion: 'Keep your distance from what is about to blow, or dodge.',
-      hazard: 'Leave the marked ground. A dodge carries you over it unharmed.',
-      ailment: 'It keeps hurting after the hit. Get away from its source and use a stim.',
+      melee: `Dodge as the blow lands. ${DODGE_PROTECTS}`,
+      projectile: `Shots do not turn: step out of their line. ${DODGE_PROTECTS}`,
+      explosion: `Get out of its reach before it blows. ${DODGE_PROTECTS}`,
+      hazard: `Get out of its area. ${DODGE_PROTECTS}`,
+      ailment: 'It keeps hurting after the hit, even during a dodge.',
     },
+    /** Where the hint for the kind would not help. */
+    hintsBySource: {
+      overheating: 'The heat is everywhere in this zone: cool down inside a protective ring.',
+      burn: 'Dodge: every dodge puts out part of the fire.',
+      poison: 'Use a stim: it cures poison at once.',
+    } as Readonly<Record<string, string>>,
     /** Sources that are no enemies. Everything else goes by its nameplate. */
     sources: {
       unknown: 'UNKNOWN SOURCE',
-      act2_hazard: 'BURNING GROUND',
+      act2_hazard: 'FOUNDRY HEAT',
       slag: 'MOLTEN SLAG',
       vent: 'STEAM VENT',
       arc: 'ELECTRIC ARC',

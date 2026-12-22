@@ -34,9 +34,7 @@ describe('death recap', () => {
     hazard(sim, 30, 'slag');
     run(sim, actions(), 60);
     hazard(sim, 40, 'slag');
-    expect(buildDeathRecap(sim)?.rows).toEqual([
-      { name: 'MOLTEN SLAG · ground hazard', amount: 70, share: 33 },
-    ]);
+    expect(buildDeathRecap(sim)?.rows).toEqual([{ name: 'MOLTEN SLAG · hazard', amount: 70, share: 33 }]);
   });
 
   test('the three largest sources, largest first', () => {

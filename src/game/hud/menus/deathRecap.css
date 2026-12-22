@@ -24,3 +24,7 @@
 .death-recap-hint {
   color: #18e0d0;
 }
+.hud .dlg-dead .menu-buttons {
+  flex: none;
+  padding: 8px 14px 12px;
+}
