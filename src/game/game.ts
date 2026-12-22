@@ -12,7 +12,7 @@ import { STEP } from '../sim/sim';
 import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
 import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
-import { createCollapseController, shouldPauseGameAudio } from './collapse';
+import { createCollapseController } from './collapse';
 import { deployZoneById, zoneLabel } from './deployZone';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix, createSoundFrame } from './game/audioMix';
@@ -26,6 +26,7 @@ import { createSettingsIntent } from './game/intents/settings';
 import { createStoryIntent } from './game/intents/story';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
+import { watchPage } from './game/pageEvents';
 import { createPlayerInput } from './game/playerInput';
 import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
@@ -47,7 +48,6 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import { createPlaceDownloads } from './placeDownloads';
-import { saveOnLeave } from './storage/leaveSave';
 import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
@@ -345,18 +345,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     disposed: () => disposed,
     onFatal: (reason) => opts.onFatal(reason),
   });
-  const onHide = () => {
-    if (document.visibilityState === 'hidden') {
-      persist();
-      if (flow.state === 'playing' && !testMode) flow.send({ type: 'PAUSE' });
-    }
-    // The context sleeps while the tab is hidden or during the Act IV collapse sequence.
-    if (collapse.phase === 'idle') {
-      audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
-    }
-  };
-  document.addEventListener('visibilitychange', onHide);
-  const offLeave = saveOnLeave(persist);
+  const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   /* ---------- start ---------- */
   const request = testMode ? null : takeStartRequest();
@@ -429,8 +418,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       viewport.dispose();
       window.removeEventListener('collex:vfx-preview', onVfxPreview);
       autoplay.dispose();
-      document.removeEventListener('visibilitychange', onHide);
-      offLeave();
+      unwatchPage();
       terminal.dispose();
       levels.dispose();
       input.dispose();
