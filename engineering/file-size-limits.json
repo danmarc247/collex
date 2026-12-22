@@ -59,7 +59,6 @@
   "src/sim/npc/hubNpcs.ts": 560,
   "src/sim/npc/hubProgression.ts": 930,
   "src/sim/npc/hubRoutines.ts": 895,
-  "src/sim/save.ts": 1104,
   "src/sim/systems/act2FoundryHazards.ts": 1793,
   "src/sim/systems/ailmentCombos.ts": 1046,
   "src/sim/systems/bossChoreography.ts": 1291,
