@@ -143,7 +143,7 @@ export class Drones {
   count = 0;
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
-  private readonly at = { x: 0, z: 0, lift: 0, scale: 1 };
+  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0 };
 
   constructor(
     capacity: number,
@@ -296,6 +296,7 @@ export class Drones {
       this.at.z = z;
       this.at.lift = frozen ? 0 : y - DRONE.hover;
       this.at.scale = elite;
+      this.at.hidden = this.cloaks?.hidden(alive[k] as Entity) ?? 0;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live')) {
         dressed++;
         continue;
@@ -314,7 +315,7 @@ export class Drones {
             : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
       inst[base + 1] = seed * Math.PI * 2;
       inst[base + 2] = state === 'windup' || state === 'strike' ? 1.25 : 1.0;
-      inst[base + 3] = 1 - (this.cloaks?.hidden(alive[k] as Entity) ?? 0);
+      inst[base + 3] = 1 - this.at.hidden;
       n++;
     }
     const dead = w.query(Corpse, Position);
@@ -335,6 +336,7 @@ export class Drones {
       this.at.z = z;
       this.at.lift = 0;
       this.at.scale = 1;
+      this.at.hidden = 0;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead')) {
         dressed++;
         continue;

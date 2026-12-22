@@ -83,8 +83,13 @@ export class FigureBatches {
   pushFigure(parts: readonly FigurePart[], hidden: number, seed: number): void {
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i] as FigurePart;
-      if (plateShows(i, hidden, seed) || this.lamps.has(part.key)) this.push(part);
+      if (this.shows(part.key, i, hidden, seed)) this.push(part);
     }
+  }
+
+  /** Whether the part at `index` of a figure is still drawn when `hidden` (0 to 1) of it is gone. */
+  shows(key: string, index: number, hidden: number, seed: number): boolean {
+    return plateShows(index, hidden, seed) || this.lamps.has(key);
   }
 
   end(): void {

@@ -136,12 +136,19 @@ export class EnemyKits {
 
   /**
    * Draws an enemy that has no figure (kind `drone`). `lift` moves it off its own flying height, and
-   * it banks around its middle. Returns false when it has no kit.
+   * it banks around its middle; `hidden` is the share a cloak takes away. Returns false when it has
+   * no kit.
    */
   drawDrone(
     sim: Sim,
     ent: number,
-    at: { readonly x: number; readonly z: number; readonly lift: number; readonly scale: number },
+    at: {
+      readonly x: number;
+      readonly z: number;
+      readonly lift: number;
+      readonly scale: number;
+      readonly hidden: number;
+    },
     turn: THREE.Quaternion,
     time: number,
     state: KitState,
@@ -157,7 +164,10 @@ export class EnemyKits {
     const y = kit.middle * at.scale + at.lift - kit.lowest * at.scale * clock.fallen;
     const world = this.node.matrixWorld.compose(_v.set(at.x, y, at.z), turn, _scale.setScalar(at.scale));
     world.multiply(_m.makeTranslation(0, -kit.middle, 0));
-    for (const part of kit.parts) {
+    const seed = hash01(ent);
+    for (let i = 0; i < kit.parts.length; i++) {
+      const part = kit.parts[i] as KitPart;
+      if (!this.batches.shows(part.key, i, at.hidden, seed)) continue;
       scratch.key = part.key;
       scratch.node = this.node;
       scratch.local = moved(part, t, this.local);
@@ -203,6 +213,7 @@ export class EnemyKits {
         capacity: this.figures * perFigure,
         tinted: true,
         castShadow: finish !== 'optic',
+        lamp: finish === 'optic',
       });
     }
   }
