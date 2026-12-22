@@ -35,6 +35,7 @@ import { hazardDamageStep } from './systems/hazardTicks';
 import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStorage';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
+import { creditOutpost4Calibration } from './systems/outpostIVServices';
 import { decoyStep, pendingHitStep, playerStep, stimStep } from './systems/player';
 import { stimInjected } from './systems/playerRecovery';
 import { projectileStep } from './systems/projectiles';
@@ -235,7 +236,7 @@ function commands(sim: SimInternal, actions: Actions): void {
     updateNear(sim);
     if (simCommand(sim, cmd)) continue;
     const r = run(sim.world);
-    applyEconomyCommand(cmd, {
+    const applied = applyEconomyCommand(cmd, {
       inv: inventory(sim.world),
       stock: vendorStock(sim),
       rng: sim.rng.loot,
@@ -245,6 +246,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       characterLevel: Math.max(1, r.level),
       friction: r.friction,
     });
+    if (applied && cmd.type === 'calibrate') creditOutpost4Calibration(sim);
     sim.statsDirty = true;
   }
 }

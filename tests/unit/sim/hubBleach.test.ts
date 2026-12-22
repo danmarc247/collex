@@ -2,12 +2,13 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { calibrateCost, OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP } from '../../../src/sim/economy';
 import { generateItem, maxEligibleTierForLevel } from '../../../src/sim/items';
 import { step } from '../../../src/sim/step';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { outpost4Services } from '../../../src/sim/systems/outpostIVServices';
 import { Run } from '../../../src/sim/traits';
-import { inv, must, runState } from './helpers';
+import { inv, must, placePlayer, runState } from './helpers';
 
 const sims: SimInternal[] = [];
 afterEach(() => {
@@ -80,17 +81,23 @@ describe('standing at Outpost IV', () => {
   });
 });
 
-test('calibration goes up to +12 here and raises the standing', () => {
+test('standard calibration at Outpost IV charges Alloy and raises standing only on success', () => {
   const sim = atOutpost();
   const item = give(sim, 3);
-  item.calibration = 11;
-  expect(use(sim, { type: 'outpost4_calibrate', itemId: item.id })).toMatchObject({ action: 'calibrate' });
-  expect(item.calibration).toBe(12);
-  const points = must(outpost4Services(sim)).standingPoints;
-  expect(points).toBeGreaterThan(0);
-  expect(use(sim, { type: 'outpost4_calibrate', itemId: item.id })).toMatchObject({ action: 'denied' });
-  expect(item.calibration).toBe(12);
-  expect(must(outpost4Services(sim)).standingPoints).toBe(points);
+  item.calibration = 14;
+  const bench = must(sim.level.stations.find((s) => s.kind === 'proptable'));
+  placePlayer(sim, bench.x, bench.z);
+  const before = { ...inv(sim).currencies };
+  const expected = { ...before, tape: before.tape - calibrateCost(item) };
+  for (const action of ['calibrate', 'denied']) {
+    const a = noActions();
+    a.commands.push({ type: 'calibrate', itemId: item.id });
+    step(sim, a);
+    expect(sim.events.find((e) => e.type === 'vendor')).toMatchObject({ action });
+    expect(item.calibration).toBe(15);
+    expect(inv(sim).currencies).toEqual(expected);
+    expect(must(outpost4Services(sim)).standingPoints).toBe(OUTPOST_CALIBRATE_STANDING_GAIN_PER_PIP);
+  }
 });
 
 test('nothing above the rarity of the character is sold or made', () => {

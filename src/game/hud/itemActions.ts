@@ -78,6 +78,8 @@ export function itemActionButtons(
         cls: 'btn-small',
       }),
     );
+    // Outpost IV already shows calibration for the selected item.
+    if (s.outpost4) return out;
     out.push(
       ui.button(
         `${STR.actions.calibrate} ${item.calibration}/${MAX_CAL}`,

@@ -14,6 +14,9 @@ Planned test targets:
 | Every service has a button | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
 | The services of Outpost IV work from the panels | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
 | A closed service names the reason | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
+| One calibration at a time | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
+| Chain of conversions | `tests/unit/sim/outpostMoneyLoops.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
+| Bought and brought back | `tests/unit/sim/outpostMoneyLoops.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
 | Photometric glare accumulation in white void | Planned unit test (bleachedZones) | TBD | Pending implementation |
 | CAD wireframe grid alignment snapping and cover | Planned unit test (bleachedZones) | TBD | Pending implementation |
 | Cryo-lock freezing hazard and thermal refraction pacing | Planned unit test (bleachedZones) | TBD | Pending implementation |

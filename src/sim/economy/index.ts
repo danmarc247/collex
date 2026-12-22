@@ -28,12 +28,11 @@ import {
 import type { StationKind } from '../level';
 import type { Rng } from '../rng';
 import type { StockEntry } from '../traits';
+import { calibrateCost } from './calibrateCost';
+
 import { replaceDoubledBases } from './distinctBases';
 import {
   BUY_MARKUP,
-  CALIBRATE_BASE,
-  CALIBRATE_PER_LEVEL,
-  CALIBRATE_STEP,
   DEATH_ARMOR_BIAS,
   DEATH_MAX_CALIBRATION,
   GAFFER_COUNT,
@@ -58,6 +57,7 @@ import {
 } from './tuning';
 
 export { restockContext } from './restockContext';
+export { calibrateCost };
 
 /** The value type of the VendorStock trait. */
 export interface StockShape {
@@ -96,15 +96,6 @@ export function scrapValue(item: Item): number {
   return Math.max(
     1,
     Math.round(linear(1, SCRAP_PER_LEVEL, level) * TIER_SCRAP[item.tier]) + item.calibration,
-  );
-}
-
-export function calibrateCost(item: Item): number {
-  return Math.max(
-    1,
-    Math.round(
-      linear(CALIBRATE_BASE, CALIBRATE_PER_LEVEL, item.level) * linear(1, CALIBRATE_STEP, item.calibration),
-    ),
   );
 }
 

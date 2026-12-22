@@ -1,11 +1,7 @@
 /** The services of Outpost IV: the shop at the merchant, the vault's recipes and calibration at the bench. */
-import {
-  type CurrencyCost,
-  calculateOutpostServiceCalibrationCost,
-  canAffordServiceCost,
-} from '../../../sim/economy';
+import { type CurrencyCost, calibrateCost, canAffordServiceCost } from '../../../sim/economy';
 import { isCalibratableItem } from '../../../sim/economy/outpost';
-import type { Item } from '../../../sim/items';
+import { type Item, MAX_CALIBRATION } from '../../../sim/items';
 import type { Outpost4Services } from '../../contracts/outpost4';
 import { h } from '../dom';
 import { fmtNum, STAT_LABELS, STR } from '../strings';
@@ -120,17 +116,15 @@ export function buildOutpost4Bench(c: StationCtx): HTMLElement[] {
   }
 
   const services = h('ul', { class: 'rows' });
-  const full = item.calibration >= o4.maxCalibration;
-  const cost = full
-    ? FREE
-    : calculateOutpostServiceCalibrationCost('hub_bleach', item.calibration, 1, item.level, item.tier);
+  const full = item.calibration >= MAX_CALIBRATION;
+  const cost = full ? FREE : { ...FREE, tape: calibrateCost(item) };
   const calibrate = ui.button(
-    full ? T.calibrationFull(o4.maxCalibration) : `${STR.actions.calibrate} +${item.calibration + 1}`,
-    () => intents.command({ type: 'outpost4_calibrate', itemId: item.id }),
+    full ? T.calibrationFull(MAX_CALIBRATION) : `${STR.actions.calibrate} +${item.calibration + 1}`,
+    () => intents.command({ type: 'calibrate', itemId: item.id }),
     { key: 'outpost4:calibrate', testid: 'outpost4-calibrate', disabled: full || !pay(cost) },
   );
   services.append(
-    row(T.calibration(item.calibration), T.calibrationNote(o4.maxCalibration), [...tags(cost), calibrate]),
+    row(T.calibration(item.calibration), T.calibrationNote(MAX_CALIBRATION), [...tags(cost), calibrate]),
   );
 
   const ascend = recipe('bleach_frame_ascend');

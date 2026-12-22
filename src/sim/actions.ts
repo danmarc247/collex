@@ -91,10 +91,9 @@ export type Command =
       itemIds?: number[];
     }
   | { type: 'outpost_restock'; hubId: 'hub_foundry' }
-  /** Outpost IV (`hub_bleach`): shop, recipes, calibration (`systems/outpostIVServices.ts`). */
+  /** Outpost IV (`hub_bleach`): shop, recipes, restock (`systems/outpostIVServices.ts`). */
   | { type: 'outpost4_buy'; offerIndex: number }
   | { type: 'outpost4_craft'; request: RequestAt<'bleach'> }
-  | { type: 'outpost4_calibrate'; itemId: number; pips?: number }
   | { type: 'outpost4_restock' }
   /** Deploy into a Sector 1 zone from the gate of Outpost-04; locked zones are refused. */
   | {

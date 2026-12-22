@@ -356,7 +356,7 @@ export const STR = {
     vault: 'OUTPOST IV // CIPHER VAULT',
     pick: 'PICK AN ITEM',
     services: (item: string) => `VAULT SERVICES // ${item}`,
-    calibration: (pips: number) => `Archive calibration +${pips}`,
+    calibration: (pips: number) => `Calibration +${pips}`,
     calibrationNote: (max: number) => `Raises the item by one step, up to +${max}.`,
     scrub: 'SCRUB',
     scrubNote: 'Replaces this module with another one.',

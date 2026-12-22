@@ -46,9 +46,9 @@ export const CALIBRATION_TIER_SPECS: Readonly<Record<CalibrationTier, Calibratio
     hubId: 'hub_bleach',
     minSector: 4,
     minPip: 0,
-    maxPip: 12,
+    maxPip: MAX_CALIBRATION,
     scripMultiplier: 1.3,
-    statMultiplierAtCap: calibrationStatMultiplier(12),
+    statMultiplierAtCap: calibrationStatMultiplier(MAX_CALIBRATION),
   }),
   4: Object.freeze({
     tier: 4,

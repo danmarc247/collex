@@ -13,7 +13,7 @@ import type { StationKind } from '../../src/sim/level';
 import type { Sim } from '../../src/sim/sim';
 import { step } from '../../src/sim/step';
 import type { SimInternal } from '../../src/sim/systems/internal';
-import { Inventory, Run } from '../../src/sim/traits';
+import { Inventory, Position, Run } from '../../src/sim/traits';
 
 type ServiceCommand = Extract<Command, { type: `outpost${string}` }>['type'];
 
@@ -28,7 +28,6 @@ const PLACES: Record<ServiceCommand, readonly [depth: number, station: StationKi
   outpost4_buy: [3, 'merchant'],
   outpost4_restock: [3, 'merchant'],
   outpost4_craft: [3, 'proptable'],
-  outpost4_calibrate: [3, 'proptable'],
 };
 
 let host: HTMLElement;
@@ -77,12 +76,15 @@ function arrive(depth: number, level = 50): void {
 
 const feed = createOutpost4Feed();
 function show(depth: number, openStation: StationKind): void {
+  const station = sim.level.stations.find((s) => s.kind === openStation);
+  if (station) sim.player?.set(Position, { x: station.x, z: station.z });
   const outpost2 = buildOutpost2ServiceSnapshot(sim as Sim);
   store.setState({
     flow: 'playing',
     scene: 'hub',
     depth,
     items: [...bag().items],
+    equipped: { ...bag().equipped },
     currencies: { ...bag().currencies },
     stock: { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25, restockPrice: 120 },
     // Something to repair, so that the service has a price.
@@ -114,7 +116,7 @@ describe('Outpost IV', () => {
     const a = noActions();
     a.commands.push(...sent);
     step(sim, a);
-    return sim.events.find((e) => e.type === 'outpost_service');
+    return sim.events.find((e) => e.type === 'outpost_service' || e.type === 'vendor');
   };
 
   test('buying, restocking, crafting and calibrating work from the panels', () => {
@@ -149,7 +151,7 @@ describe('Outpost IV', () => {
     arrive(3, 5);
     const [item] = bag().items.slice(-1);
     if (!item) throw new Error('no item');
-    item.calibration = 12;
+    item.calibration = 15;
     Object.assign(bag().currencies, { scrip: 0, tape: 0, redactions: 0 });
     show(3, 'merchant');
     const offers = buttons().filter((b) => b.dataset.testid?.startsWith('outpost4-'));
@@ -158,10 +160,28 @@ describe('Outpost IV', () => {
     expect(offers.some((b) => b.textContent?.includes('LEVEL TOO LOW'))).toBe(true);
     show(3, 'proptable');
     byId(`outpost4-pick-${item.id}`)?.click();
-    expect(byId('outpost4-calibrate')?.textContent).toContain('MAX +12');
+    expect(byId('outpost4-calibrate')?.textContent).toContain('MAX +15');
     const services = buttons().filter((b) => /^outpost4-(?!pick)/.test(b.dataset.testid ?? ''));
     expect(services.length).toBeGreaterThan(3);
     for (const b of services) expect(b.getAttribute('aria-disabled'), b.dataset.testid).toBe('true');
+  });
+
+  test.each(['bag', 'worn'])('one calibration at a time, from +0 to +15 (%s)', (place) => {
+    arrive(3);
+    const item = place === 'worn' ? bag().equipped.weapon : bag().items.at(-1);
+    if (!item) throw new Error('no item');
+    const types: string[] = [];
+    for (let pips = 0; pips < 15; pips++) {
+      Object.assign(bag().currencies, { scrip: 90_000, tape: 900, redactions: 90 });
+      show(3, 'proptable');
+      byId(`outpost4-pick-${item.id}`)?.click();
+      const all = [...host.querySelectorAll('button')].filter((b) => b.textContent?.includes('CALIBRATE'));
+      expect(all, `buttons at +${pips}`).toHaveLength(1);
+      press('outpost4-calibrate');
+      types.push(sent[0]?.type ?? '');
+      expect(item.calibration).toBe(pips + 1);
+    }
+    expect(types).toEqual(Array(15).fill('calibrate'));
   });
 
   test('at the bench no button covers the name of its row, in any window', async () => {

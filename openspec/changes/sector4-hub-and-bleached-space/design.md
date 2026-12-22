@@ -57,6 +57,6 @@ Problem: recipes, shop, calibration and standing of Outposts II to V exist as pu
 
 Chosen: **B**, in `src/sim/systems/outpostIVServices.ts`. "Calibration tier" in the task means the standing with the outpost.
 
-- Commands: `outpost4_buy`, `outpost4_craft`, `outpost4_calibrate`, `outpost4_restock`. Each answers with an `outpost_service` event.
+- Commands: `outpost4_buy`, `outpost4_craft`, `outpost4_restock`. Each answers with an `outpost_service` event. The standard `calibrate` command grants standing here after a successful purchase.
 - `outpost4Services(sim)` gives the HUD (task 1.6) everything it shows. Until that HUD exists the player cannot reach the services.
 - The rarity limit by character level applies, as at the furnace of Outpost II.
