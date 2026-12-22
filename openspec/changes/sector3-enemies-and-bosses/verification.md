@@ -6,11 +6,11 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Refractive Sentinel deflects front-facing attacks | Planned unit test (enemies) | TBD | Pending implementation |
-| Prism Caster splits incoming energy bolt | Planned unit test (enemies) | TBD | Pending implementation |
-| Optic Stalker breaks stealth on ambush strike | Planned unit test (enemies) | TBD | Pending implementation |
-| Monolith Warden deploys barrier field | Planned unit test (enemies) | TBD | Pending implementation |
-| Elite enemy spawns with Prism-Shielded affix | Planned unit test (enemies) | TBD | Pending implementation |
-| Zone Boss executes refraction phase transition | Planned unit test (enemies) | TBD | Pending implementation |
-| Capstone Boss telegraphs and fires split laser | Planned unit test (enemies) | TBD | Pending implementation |
-| Determinism check across identical seed runs | Planned unit test (enemies) | TBD | Pending implementation |
+| Refractive Sentinel deflects front-facing attacks | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — deflects front-facing attacks within 45 degrees on Refractive Sentinel without taking damage |
+| Prism Caster splits incoming energy bolt | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — fractures incoming energy bolts on Prism Caster into 3 secondary scatter projectiles with reduced damage |
+| Optic Stalker breaks stealth on ambush strike | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — drops Optic Stalker stealth on ambush strike, applying vulnerability debuff and burst damage |
+| Monolith Warden deploys barrier field | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — deploys an immovable blocking energy barrier when Monolith Warden falls below 50% HP |
+| Elite enemy spawns with Prism-Shielded affix | Planned check in `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Pending implementation |
+| Zone Boss executes refraction phase transition | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — triggers invulnerable refraction phases and summons sentinels at 75%, 50%, and 25% HP on Zone Bosses |
+| Capstone Boss telegraphs and fires split laser | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — completes Capstone Boss laser telegraph after 1.5s (90 steps) and fires 3 converging beams hitting targets in path |
+| Determinism check across identical seed runs | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — produces identical enemy positions, health values, and telegraph timers across 1,000 steps with seed 42 |

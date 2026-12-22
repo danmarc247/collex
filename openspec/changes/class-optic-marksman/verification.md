@@ -6,11 +6,14 @@ Planned test targets (created when implementation begins — see `tasks.md` 1.6�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Stationary charge accumulates crit ramp | Planned unit test (opticMarksman) | TBD | Pending implementation |
-| Movement resets stability ramp | Planned unit test (opticMarksman) | TBD | Pending implementation |
-| Thermal shot pierces multiple targets | Planned unit test (opticMarksman) | TBD | Pending implementation |
-| Dodge input cancels reload recovery | Planned unit test (opticMarksman) | TBD | Pending implementation |
-| Weakpoint hit scales critical damage | Planned unit test (opticMarksman) | TBD | Pending implementation |
-| Thermal optics overlay renders correctly | Planned browser test (opticMarksman) | TBD | Pending implementation |
-| HUD displays stability meter | Planned browser test (opticMarksman) | TBD | Pending implementation |
-| WebGL 2 fallback renders optics cleanly | Planned browser test (opticMarksman) | TBD | Pending implementation |
+| Stationary charge accumulates crit ramp | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Movement resets stability ramp | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Thermal shot pierces multiple targets | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Dodge input cancels reload recovery | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Weakpoint hit scales critical damage | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+
+## Additional checks outside the current scenarios
+
+- Thermal optics overlay renders correctly — Planned browser test (opticMarksman) — TBD — Pending implementation
+- HUD displays stability meter — Planned browser test (opticMarksman) — TBD — Pending implementation
+- WebGL 2 fallback renders optics cleanly — Planned browser test (opticMarksman) — TBD — Pending implementation

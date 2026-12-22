@@ -59,6 +59,8 @@ With `test=1` the loop SHALL not run on wall-clock time: no real-time loop start
 ### Requirement: Boot URL parameters
 The boot URL SHALL accept test (1), forceWebGL (1), seed (integer, 1 when missing or 0), scene (reference, hub, tenement, foundry or stacks; any other value means the default hub), quality (minimal, low, mid, high, ultra), collapse (1) and tileset (a tileset id).
 
+#### Scenario: Default seed
+
 | Parameter | Effect |
 |---|---|
 | `test=1` | hooks, fixed time, low tier, no saves |
@@ -69,7 +71,6 @@ The boot URL SHALL accept test (1), forceWebGL (1), seed (integer, 1 when missin
 | `collapse=1` | collapse preview |
 | `tileset=<id>` | force a regional tileset (see regional-tilesets) |
 
-#### Scenario: Default seed
 - **WHEN** the URL has no seed
 - **THEN** the master seed is 1
 

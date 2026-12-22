@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Expose diagnostic information and controls during play.
 
 ## Requirements
 

@@ -6,8 +6,8 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Heavy weapon hit triggers deterministic hitstop freeze | Planned unit test (combatFeel) | TBD | Pending implementation |
-| Melee strike applies directional camera displacement | Planned browser test (combatFeel) | TBD | Pending implementation |
-| Buffered input executes immediately upon recovery end | Planned unit test (combatFeel) | TBD | Pending implementation |
-| Boss windup renders animated attack cone telegraph | Planned browser test (combatFeel) | TBD | Pending implementation |
-| Reduced motion mode disables camera kick and pulse animation | Planned browser test (combatFeel) | TBD | Pending implementation |
+| Heavy weapon hit triggers deterministic hitstop freeze | Planned check in `tests/unit/engine/combatFeel.test.ts` | Collex-lmux | Pending implementation |
+| Melee strike applies directional camera displacement | Planned check in `tests/unit/engine/combatFeel.test.ts` | Collex-lmux | Pending implementation |
+| Buffered input executes immediately upon recovery end | Planned check in `tests/unit/engine/combatFeel.test.ts` | Collex-lmux | Pending implementation |
+| Boss windup renders animated attack cone telegraph | Planned check in `tests/unit/engine/combatFeel.test.ts` | Collex-lmux | Pending implementation |
+| Reduced motion mode disables camera kick and pulse animation | Planned check in `tests/unit/engine/combatFeel.test.ts` | Collex-lmux | Pending implementation |

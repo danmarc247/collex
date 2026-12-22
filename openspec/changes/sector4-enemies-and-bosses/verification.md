@@ -6,9 +6,9 @@ Planned test targets (created when implementation begins — see `tasks.md` 1.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Drafting drone fires projectile volley at player prediction | Planned unit test (enemies) | TBD | Pending implementation |
-| Cryo-lock warden releases freezing pulse | Planned unit test (enemies) | TBD | Pending implementation |
-| Vellum phantom breaks stealth for ambush strike | Planned unit test (enemies) | TBD | Pending implementation |
-| Monochrome auditor drains player meter | Planned unit test (enemies) | TBD | Pending implementation |
-| Elite enemy spawns with volatile affix | Planned unit test (enemies) | TBD | Pending implementation |
-| Capstone Boss transitions to Phase 2 at HP threshold | Planned unit test (enemies) | TBD | Pending implementation |
+| Drafting drone fires projectile volley at player prediction | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — fires Drafting Drone projectile volleys toward predicted player velocity trajectory after 60 fixed steps |
+| Cryo-lock warden releases freezing pulse | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — blocks frontal hits with Cryo-Lock Warden shield and applies distance-scaled cryo pulse buildup |
+| Vellum phantom breaks stealth for ambush strike | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — drops Vellum Phantom stealth on ambush strike, dealing burst damage and applying vulnerability |
+| Monochrome auditor drains player meter | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — drains player resource meter over 30 steps inside Monochrome Auditor field while regenerating barrier |
+| Elite enemy spawns with volatile affix | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — triggers a delayed deterministic explosive burst in radius when a volatile elite reaches 0 HP |
+| Capstone Boss transitions to Phase 2 at HP threshold | `tests/unit/sim/act4BleachRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — transitions Capstone Boss (Ink Colossus) to Phase 2 at 50% HP, clears hazards, and spawns drafting drones |

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change sim-architecture-decoupling-and-monolith-split. Update Purpose after archive.
+Keep flow and simulation logic in focused modules with explicit dependencies.
 
 ## Requirements
 

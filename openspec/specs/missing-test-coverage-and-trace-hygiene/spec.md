@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change missing-test-coverage-and-trace-hygiene. Update Purpose after archive.
+Protect core simulation, audio and hub behaviour with tests and traceable evidence.
 
 ## Requirements
 

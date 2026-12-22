@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: WebGPU Native Animated Mesh Lines and Telegraphs
-The rendering system shall and must provide WebGPU-native animated mesh lines and boss telegraph effects with zero raw GLSL and zero per-frame allocations.
+The rendering system SHALL provide WebGPU-native animated mesh lines and boss telegraph effects with zero raw GLSL and zero per-frame allocations.
 
 #### Scenario: Sweeping cleave arcs render without raw GLSL
 - **Given** an active boss encounter triggering a sweeping cleave arc telegraph

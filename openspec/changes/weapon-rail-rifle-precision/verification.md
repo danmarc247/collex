@@ -6,8 +6,8 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Tier 1 to 3 rail-rifle stats and piercing raycast | Planned unit test (railRifle) | TBD | Pending implementation |
-| Crit ramp accumulation while stationary | Planned unit test (railRifle) | TBD | Pending implementation |
-| Interrupting an enemy telegraph at long range | Planned unit test (railRifle) | TBD | Pending implementation |
-| Tier 6 Singularity Core gravitational pull | Planned unit test (railRifle) | TBD | Pending implementation |
-| Rail-tracer rendering and cleanup | Planned browser test (railRifle) | TBD | Pending implementation |
+| Tier 1 to 3 rail-rifle stats and piercing raycast | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Crit ramp accumulation while stationary | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Interrupting an enemy telegraph at long range | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Tier 6 Singularity Core gravitational pull | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Rail-tracer rendering and cleanup | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |

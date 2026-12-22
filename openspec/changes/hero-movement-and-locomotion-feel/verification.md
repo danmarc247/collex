@@ -6,16 +6,16 @@ Planned test targets (created when implementation begins — see `tasks.md` 3.1�
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Snappy acceleration start and crisp dry-floor stop | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Micro-turn preserves speed while sharp reversal pivots cleanly | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Diagonal wall contact preserves tangential glide speed | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Brushing a hex wall corner glides smoothly past without snagging | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Buffered dodge during attack active frames cancels immediately into recovery | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Dodge applies energy cost, i-frames, cooldown, and HUD readiness state | Planned browser test (heroLocomotion) | TBD | Pending implementation |
-| Click-to-move string-pulls smoothly around wall corners | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Directional WASD input cancels active click-to-move on the same step | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Wet asphalt carries subtle momentum while ferrofluid and ochre apply drag | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Cyan paint boosts speed and footfall events alternate stride phases cleanly | Planned unit test (heroLocomotion) | TBD | Pending implementation |
-| Dodge spawns TSL afterimage ghosts on mid+ tiers and none on low tier | Planned browser test (heroLocomotion) | TBD | Pending implementation |
-| Turning and accelerating apply damped rig lean without mutating ECS state | Planned browser test (heroLocomotion) | TBD | Pending implementation |
-| Foot IK grounding keeps planted sole at floor height across walk and stop-plant | Planned browser test (heroLocomotion) | TBD | Pending implementation |
+| Snappy acceleration start and crisp dry-floor stop | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — snappy start reaches >= 55% on step 1 and 100% within 3 steps, then dry-stops with zero overshoot |
+| Micro-turn preserves speed while sharp reversal pivots cleanly | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — 30-degree micro-turn retains >= 90% speed while 180-degree reversal pivots faster than linear clamp |
+| Diagonal wall contact preserves tangential glide speed | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — projectTangentialSlide preserves tangential speed on 30-deg grazing wall contact |
+| Brushing a hex wall corner glides smoothly past without snagging | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — computeHexCornerGlide steers cleanly past <= 0.25 m vertex clips without snagging |
+| Buffered dodge during attack active frames cancels immediately into recovery | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — stepDodgeBuffer buffers for 8 steps, cancels immediately into attack recovery, and expires cleanly |
+| Dodge applies energy cost, i-frames, cooldown, and HUD readiness state | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Click-to-move string-pulls smoothly around wall corners | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Directional WASD input cancels active click-to-move on the same step | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Wet asphalt carries subtle momentum while ferrofluid and ochre apply drag | `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — surface traction differentiates wet_asphalt momentum, ferrofluid drag, and cyan_paint boost |
+| Cyan paint boosts speed and footfall events alternate stride phases cleanly | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Dodge spawns TSL afterimage ghosts on mid+ tiers and none on low tier | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Turning and accelerating apply damped rig lean without mutating ECS state | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |
+| Foot IK grounding keeps planted sole at floor height across walk and stop-plant | Planned check in `tests/unit/sim/heroLocomotion.test.ts` | Collex-lmux | Pending implementation |

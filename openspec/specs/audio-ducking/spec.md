@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Keep menu dialogue and cues audible by lowering gameplay audio while menus are open.
 
 ## Requirements
 

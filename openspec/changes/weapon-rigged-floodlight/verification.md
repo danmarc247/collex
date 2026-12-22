@@ -6,7 +6,7 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Strobe cone staggers enemies and reduces accuracy | Planned unit test (riggedFloodlight) | TBD | Pending implementation |
-| Paint splatter radius is increased by thirty percent | Planned unit test (riggedFloodlight) | TBD | Pending implementation |
-| Dynamic directional beam casts light matching weapon aiming | Planned browser test (riggedFloodlight) | TBD | Pending implementation |
-| Tier 5 and 6 floodlights activate unique high-tier illumination | Planned unit test (riggedFloodlight) | TBD | Pending implementation |
+| Strobe cone staggers enemies and reduces accuracy | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Paint splatter radius is increased by thirty percent | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Dynamic directional beam casts light matching weapon aiming | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Tier 5 and 6 floodlights activate unique high-tier illumination | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |

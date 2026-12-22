@@ -3,7 +3,7 @@
 ### Requirement: Session loop and scene graph
 A session SHALL cycle hub, sector, exit, hub. Scenes SHALL be hub, tenement, foundry and stacks (plus the reference scene for tests). The exit of the tenement SHALL lead to the foundry, the exit of the foundry SHALL lead to the hub, and the exit of a Stacks floor SHALL lead to the next floor. The player SHALL be able to travel from any sector straight back to the hub.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-session-loop-and-scene-graph-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -74,7 +74,7 @@ flowchart TD
 ### Requirement: Exit opens when the guards are dead
 Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry) before the exit. The enemies spawned in it SHALL be guards. The exit SHALL open in the step the last guard dies, emit an exitOpen event with the exit position, and SHALL be used with the interact action or a travel command while the player stands at it. The hub SHALL have no exit.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-exit-opens-when-the-guards-are-dead-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -103,7 +103,7 @@ Every sector SHALL have a room of kind elite (tenement, stacks) or boss (foundry
 ### Requirement: Level seeds and repeatability
 A level SHALL be built from the seed derived from the master seed and the string scene, depth and sectors cleared. The same state SHALL always give the same level, byte for byte. Dying SHALL NOT change the layout of the sector the player enters next with the same counters. Clearing a sector SHALL change the seed of every later sector.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-level-seeds-and-repeatability-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -154,15 +154,15 @@ The generator SHALL build each sector from its parameter row: grid side, enemy l
 - **THEN** generation throws instead of returning an invalid level
 
 ### Requirement: Endless depth scaling in the Stacks
-Each Stacks floor SHALL grow with its depth d (1, 2, 3 and so on): the grid side is 186 on floor 0 and 196 from floor 1 on (the capped side, see `growing-sectors`); both spawn bounds rise by 50 per floor from 240 to 300 at floor 1, capped at 590 and 600; the upper pack bound is 12 plus one for every 2 floors, capped at 16 (the lower bound stays 6); the enemy level is round(2 plus 1.2 times d). From floor 4 on the plywood floor share SHALL be 0.06 times (d minus 3), capped at 0.5.
+Stacks depth d SHALL determine these values: the grid side is 186 on floor 0 and 196 from floor 1 on (the capped side, see `growing-sectors`); first-pass targets are 240 to 300 plus 50 × floor(d / 2), capped at 590 and 600; the upper pack bound is 12 plus one for every 2 floors, capped at 16 (the lower bound stays 6); the enemy level is round(2 plus 1.2 times d). From floor 4 on the plywood floor share SHALL be 0.06 times (d minus 3), capped at 0.5.
 
 #### Scenario: Floor table
 - **WHEN** floors 1, 2, 4, 8, 11 and 20 are generated
-- **THEN** the grid sides are all 196; the spawn ranges 240 to 300, 290 to 350, 340 to 400, 440 to 500, 490 to 550 and 590 to 600; the pack sizes 6 to 12, 6 to 13, 6 to 14, 6 to 16, 6 to 16 and 6 to 16; the enemy levels 3, 4, 7, 12, 15 and 26
+- **THEN** the grid sides are all 196; the first-pass target ranges 240 to 300, 290 to 350, 340 to 400, 440 to 500, 490 to 550 and 590 to 600; the pack sizes 6 to 12, 6 to 13, 6 to 14, 6 to 16, 6 to 16 and 6 to 16; the enemy levels 3, 4, 7, 12, 15 and 26
 
 #### Scenario: Deeper is denser
 - **WHEN** stacks floor 1 and floor 8 are generated for one seed
-- **THEN** floor 8 has more spawns than floor 0, a grid no smaller than floor 0 (floor 1 and floor 8 share the capped side) and a higher enemy level (12 against 3)
+- **THEN** floor 8 has higher first-pass spawn bounds than floor 1, the same 196-cell grid side and a higher enemy level (12 against 3)
 
 #### Scenario: Level formula
 - **WHEN** floors 1, 4, 6 and 10 are entered
@@ -213,7 +213,7 @@ Items sold or rolled by the economy SHALL use the restock level: round(1 plus 0.
 ### Requirement: Run counters and telemetry
 The run SHALL count kills (every enemy death), deaths (when the player dies), sectors cleared (at an exit use), best depth (deepest Stacks floor entered) and times the player fell for a staged trap. The Script Supervisor's log SHALL show them. Counters SHALL survive death and be saved.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-run-counters-and-telemetry-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -267,7 +267,7 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 ### Requirement: Respawn
 A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. The death before it SHALL cost one fifth of the Scrip, rounded down, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-respawn-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -303,7 +303,7 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 ### Requirement: Save data
 Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (2), the master seed, the whole inventory and the run counters. Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: progression-save-data-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 

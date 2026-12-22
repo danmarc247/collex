@@ -3,13 +3,14 @@
 ### Requirement: Prop kinds and rules
 A level SHALL place props of 21 kinds (crate, barrel, barrel_red, dumpster, vending, telescreen, pipe, cable_spool, plywood_flat, scaffold, locker, table, chair, office_chair, floodlight_stand, camera_post, rubble, ac_unit, terminal, cart, booth). Each kind SHALL be solid or not and breakable or not by a fixed table.
 
+#### Scenario: Table is complete
+
 | Rule | Kinds |
 |---|---|
 | Breakable | crate, barrel_red, camera_post, terminal |
 | Solid and not breakable | barrel, dumpster, vending, telescreen, pipe, plywood_flat, scaffold, locker, table, floodlight_stand, ac_unit, cart, booth |
 | Not solid | cable_spool, chair, office_chair, rubble |
 
-#### Scenario: Table is complete
 - **WHEN** the prop rules are read for every prop kind
 - **THEN** each kind has exactly one entry
 

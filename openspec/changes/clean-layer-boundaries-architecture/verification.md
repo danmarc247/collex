@@ -6,13 +6,13 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Simulation rejects three, engine, game, and browser globals | Planned arch test (layer-boundaries) | TBD | Pending implementation |
-| Engine never imports game modules or sim mutators | Planned arch test (layer-boundaries) | TBD | Pending implementation |
-| View layer has zero HUD imports and zero sim mutations | Planned arch test (layer-boundaries) | TBD | Pending implementation |
-| HUD has zero direct sim, view, or story imports | Planned unit test (hud-decoupling) | TBD | Pending implementation |
-| Three imports in HUD are restricted to isolated preview adapter | Planned arch test (layer-boundaries) | TBD | Pending implementation |
-| Composition root wires all five layers unidirectionally | Planned unit test (composition-root) | TBD | Pending implementation |
-| Every subsystem exposes an index barrel facade | Planned arch test (barrel-facades) | TBD | Pending implementation |
-| Cross-subsystem deep internal imports fail architecture check | Planned arch test (barrel-facades) | TBD | Pending implementation |
-| Dependency-cruiser and OPA policies agree with zero violations | Planned arch test (policy-gates) | TBD | Pending implementation |
-| Full verification gate passes after layer boundary enforcement | Planned unit test (ci-verify-gate) | TBD | Pending implementation |
+| Simulation rejects three, engine, game, and browser globals | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Engine never imports game modules or sim mutators | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| View layer has zero HUD imports and zero sim mutations | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| HUD has zero direct sim, view, or story imports | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Three imports in HUD are restricted to isolated preview adapter | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Composition root wires all five layers unidirectionally | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Every subsystem exposes an index barrel facade | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Cross-subsystem deep internal imports fail architecture check | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Dependency-cruiser and OPA policies agree with zero violations | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |
+| Full verification gate passes after layer boundary enforcement | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending implementation |

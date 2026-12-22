@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Sector roll for cave interiors
-A generated sector SHALL decide from its own seed, on an RNG stream separate from layout, decoration, spawns and lights, whether it uses Labyrinthos cave interiors. The chance SHALL be 30 % for tenement, 40 % for foundry, 35 % for stacks and 55 % for stacks from depth 3 on.
+A generated sector SHALL decide from its own seed, on an RNG stream separate from layout, decoration, spawns and lights, whether it uses cave interiors. The chance SHALL be 30 % for tenement, 40 % for foundry, 35 % for stacks and 55 % for stacks from depth 3 on.
 
 #### Scenario: Other streams unchanged
 - **WHEN** a sector does not roll cave interiors
 - **THEN** its level is the same as before this change
 
 ### Requirement: Cave interior carving
-In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 cells, other than the start, exit and elite or boss chambers, SHALL get a Labyrinthos cellular-automata rock interior with a chance of 70 %. Rock SHALL never replace a corridor lane cell or a cell within one hex of the chamber centre, and chamber floor cut off from the start SHALL become rock.
+In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 cells, other than the start, exit and elite or boss chambers, SHALL get a cellular-automata rock interior from the selected cave engine with a chance of 70 %. Rock SHALL never replace a corridor lane cell or a cell within one hex of the chamber centre, and chamber floor cut off from the start SHALL become rock.
 
 #### Scenario: Same seed, same level
 - **WHEN** a sector that uses cave interiors is generated twice with the same theme, seed and depth
@@ -16,7 +16,7 @@ In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 
 
 #### Scenario: Levels stay valid
 - **WHEN** any sector that uses cave interiors is generated
-- **THEN** it passes level validation and the exit is reachable from the start
+- **THEN** it passes level validation on the first attempt and the exit is reachable from the start
 
 #### Scenario: Reserved chambers untouched
 - **WHEN** chambers are chosen for cave interiors
@@ -27,5 +27,5 @@ In a sector that uses cave interiors, each plain combat chamber at least 9 by 9 
 - **THEN** every corridor lane cell and every cell within one hex of its centre is still floor, and every remaining floor cell of the chamber is reachable from the start
 
 #### Scenario: Deterministic mask
-- **WHEN** the Labyrinthos adapter builds a cellular mask twice with the same size and seed
+- **WHEN** the cave engine builds a mask twice with the same size and seed
 - **THEN** both masks are identical, and a different seed gives a different mask

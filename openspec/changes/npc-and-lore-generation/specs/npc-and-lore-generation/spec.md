@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Deterministic Tracery Lore Generation
-The simulation shall provide a deterministic Tracery grammar adapter (`src/sim/lore/traceryLore.ts`) that generates lore snippets, maintenance logs, and archival entries using `pure-rand` seeding.
+The simulation SHALL provide a deterministic Tracery grammar adapter (`src/sim/lore/traceryLore.ts`) that generates lore snippets, maintenance logs, and archival entries using `pure-rand` seeding.
 
 #### Scenario: Generating lore text deterministically
 - **Given** a simulation PRNG seeded with value `12345`
@@ -11,7 +11,7 @@ The simulation shall provide a deterministic Tracery grammar adapter (`src/sim/l
 - **Then** the resulting text matches the expected deterministic string exactly.
 
 ### Requirement: Hub I and Field NPC Generation
-The simulation shall generate procedural NPC callsigns, division tags, and ambient barks (`src/sim/npc/hubNpcs.ts`, `src/sim/npc/fieldEncounters.ts`) reflecting a `corroded_noir` tone for Hub I.
+The simulation SHALL generate procedural NPC callsigns, division tags, and ambient barks (`src/sim/npc/hubNpcs.ts`, `src/sim/npc/fieldEncounters.ts`) reflecting a `corroded_noir` tone for Hub I.
 
 #### Scenario: Generating NPC callsigns and barks
 - **Given** a simulation PRNG seeded with value `67890`

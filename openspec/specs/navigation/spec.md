@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Find traversable routes through the level grid for moving actors.
 
 ## Requirements
 

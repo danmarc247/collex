@@ -16,3 +16,18 @@ Status: **passed 2026-12-20** (implementation & unit/architecture/lint/typecheck
 - `npm run architecture:check`: passed 2026-12-20 (`0` dependency violations)
 - `npx biome check --write src/game/hud/minimap/ src/game/hud/minimap.ts tests/unit/hud/mapWaypointSystem.test.ts`: passed 2026-12-20 (`0` errors, `0` warnings)
 - `npx vitest run tests/unit/hud/mapWaypointSystem.test.ts tests/unit/hud/minimap*`: passed 2026-12-20 (`29/29` tests across 3 suites)
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Corner minimap zoom controls adjust visible radar range | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Live heading cone tracks player facing and camera azimuth | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| CSS custom property skinning overrides minimap palette | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Toggle between full panel and transparent overlay modes | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Sector header displays zone name and clearance progress | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Interactive legend toggles marker category visibility | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Clicking a revealed walkable cell places or clears a custom waypoint pin | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Off-radar active waypoint displays rim directional chevron and distance readout | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Custom waypoint pin auto-clears within 3.5 metres | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Custom pin takes priority over objective beacon without clearing the beacon | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Registered marker provider renders on both maps and unregisters cleanly | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |
+| Provider markers obey fog-of-war visibility and error isolation | Planned check in `tests/unit/hud/mapWaypointSystem.test.ts` | Collex-lmux | Pending |

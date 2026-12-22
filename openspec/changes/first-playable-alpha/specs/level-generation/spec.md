@@ -33,27 +33,27 @@ A generated sector SHALL have a walkable path from start to exit, all spawns, pr
 - **WHEN** an attempt fails validation
 - **THEN** the generator retries with a derived seed and fails loudly after 20 attempts
 
-### Requirement: Endless floors grow harder
-Stacks floors SHALL scale size, enemy count and pack size with depth. The grid side SHALL be 128 plus 8 per floor up to 176 cells, the spawn total range SHALL rise by 24 per floor up to 480, pack sizes SHALL rise by 1 every 2 floors up to 16, and from floor 4 on the sector SHALL gain plywood floor, 6 percent at floor 4 and 6 percent more per further floor, capped at 50 percent.
+### Requirement: Stacks depth scaling
+Stacks generation SHALL use a grid side of 186 at depth 0 and 196 thereafter. First-pass spawn targets start at 240 to 300 and rise by 50 every two floors starting at floor 2, capped at 590 to 600. The upper pack bound rises from 12 by one every two floors up to 16. The plywood share rises by 6 percentage points per floor from 6 percent at floor 4 to a cap of 50 percent.
 
 #### Scenario: Deeper is denser
-- **WHEN** stacks floor 1 and floor 8 are generated for seed 7
-- **THEN** floor 8 has a higher depth value, a 176 by 176 grid against 136 by 136, and more spawns (436 against 304)
+- **WHEN** Stacks floors 1 and 8 are generated for seed 7
+- **THEN** both grids are 196 by 196 and the first-pass targets rise from 240 to 300 on floor 1 to 440 to 500 on floor 8
 
 #### Scenario: Caps hold
-- **WHEN** stacks floor 40 is generated
-- **THEN** the grid is 176 cells wide and the level has at most 480 spawns
+- **WHEN** Stacks floor 40 is generated
+- **THEN** the grid is 196 cells wide and the level has at most 600 spawns
 
 ### Requirement: Sector size and enemy density
-Each sector theme SHALL have a base grid side and a spawn total range, and a sector SHALL hold between those totals before depth scaling: tenement 136 cells and 190 to 260 enemies, foundry 148 cells and 240 to 320, stacks 128 cells and 210 to 290.
+Campaign floors SHALL hold 150 to 200 enemies including elites and bosses. Tenement and Foundry SHALL use first-pass targets of 165 to 185 and 180 to 198 respectively.
 
 #### Scenario: Tenement size
 - **WHEN** tenement is generated for seed 7 and depth 1
-- **THEN** the grid is 136 by 136 and it holds 228 spawns
+- **THEN** the grid is 170 by 170 and it holds 150 to 200 enemies
 
 #### Scenario: Foundry size
 - **WHEN** foundry is generated for seed 7 and depth 1
-- **THEN** the grid is 148 by 148 and it holds 293 spawns
+- **THEN** the grid is 180 by 180 and it holds 150 to 200 enemies
 
 ### Requirement: Six map layouts
 Each sector SHALL pick one of six macro layouts (maze, prairie, cave, courtyard, spoke_ring, catwalk_islands) from its own layout random stream, and the layout SHALL change the room size, corridor width and loop chance used for that sector.
@@ -67,7 +67,7 @@ Each sector SHALL pick one of six macro layouts (maze, prairie, cave, courtyard,
 - **THEN** more than one layout appears
 
 ### Requirement: Sector structure
-A generated sector SHALL have one start room, one exit room with the exit station, and an elite room (a boss room in the foundry) linked to the exit room, and no enemy SHALL spawn in the start room or within 8 m of the start point. A sector SHALL hold at most 260 lights and 480 spawns.
+A generated sector SHALL have one start room, one exit room with the exit station, and an elite room (a boss room in the foundry) linked to the exit room, and no enemy SHALL spawn in the start room or within 8 m of the start point. A sector SHALL hold at most 260 lights and 600 spawns.
 
 #### Scenario: Guarded exit
 - **WHEN** any sector is generated

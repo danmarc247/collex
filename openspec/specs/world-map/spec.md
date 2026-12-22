@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Show sector locations and progression on the world atlas.
 
 ## Requirements
 

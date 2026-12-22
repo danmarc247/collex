@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Define the stats carried by equipment and how they affect the player.
 
 ## Requirements
 

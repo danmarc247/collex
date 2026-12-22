@@ -6,7 +6,7 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Selecting Corrosive Scavenger applies class passives | Planned unit test (corrosiveScavenger) | TBD | Pending implementation |
-| Chemical cloud applies poison buildup to targets in radius | Planned unit test (corrosiveScavenger) | TBD | Pending implementation |
-| Paint splatter grants velocity bonus and hazard immunity | Planned unit test (corrosiveScavenger) | TBD | Pending implementation |
-| Stimpack cleanses poison and applies boosted healing | Planned unit test (corrosiveScavenger) | TBD | Pending implementation |
+| Selecting Corrosive Scavenger applies class passives | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Chemical cloud applies poison buildup to targets in radius | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Paint splatter grants velocity bonus and hazard immunity | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Stimpack cleanses poison and applies boosted healing | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |

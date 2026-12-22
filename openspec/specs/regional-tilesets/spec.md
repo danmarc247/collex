@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Give each region a consistent visual identity across its levels.
 
 ## Requirements
 

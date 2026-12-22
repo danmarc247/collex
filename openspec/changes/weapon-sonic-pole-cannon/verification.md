@@ -6,6 +6,6 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Halberd combo progression and finisher | Planned unit test (halberd) | TBD | Pending implementation |
-| Paint-arc splatter and stagger application | Planned unit test (halberd) | TBD | Pending implementation |
-| Tier 4–6 sonic wave rendering and variants | Planned browser test (halberdFX) | TBD | Pending implementation |
+| Halberd combo progression and finisher | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Paint-arc splatter and stagger application | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Tier 4–6 sonic wave rendering and variants | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |

@@ -3,6 +3,8 @@
 ### Requirement: Five device tiers
 The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing resolution scale, shadow map size, point light pool, rain streak count, shadow-casting characters and the post switches bloom, ambient occlusion, depth of field, flares, grain and fast anti-aliasing.
 
+#### Scenario: Table values
+
 | Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
 |---|---|---|---|---|---|---|
 | minimal | 0.75 | 512 | 2 | 0 | 4 | off |
@@ -13,7 +15,6 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 
 Ambient occlusion, depth of field, flares, grain and anti-aliasing are off in every tier.
 
-#### Scenario: Table values
 - **WHEN** the quality table is read
 - **THEN** it holds the values above
 
@@ -43,6 +44,8 @@ A test run SHALL use the low tier. Otherwise a tier named in the options or the 
 ### Requirement: Per-tier scene look
 Each tier SHALL also set how much weather and detail a level shows: splashes, dust motes, steam vents, litter, and the switches mist, light shafts, reflection streaks, ground haze, light cookies and wall detail.
 
+#### Scenario: Minimal is bare
+
 | Tier | Splashes | Motes | Steam vents | Litter | Mist | Haze, cookies, detail |
 |---|---|---|---|---|---|---|
 | minimal | 0 | 0 | 0 | 0 | off | off |
@@ -53,7 +56,6 @@ Each tier SHALL also set how much weather and detail a level shows: splashes, du
 
 Light shafts and reflection streaks SHALL be on in every tier except minimal.
 
-#### Scenario: Minimal is bare
 - **WHEN** a level is built on the minimal tier
 - **THEN** it has no splashes, motes, steam vents, litter or rain
 

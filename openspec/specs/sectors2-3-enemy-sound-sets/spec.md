@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change sectors2-3-enemy-sound-sets. Update Purpose after archive.
+Distinguish Foundry and Gallery enemies and bosses through their sound cues.
 
 ## Requirements
 

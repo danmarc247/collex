@@ -6,7 +6,7 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Footstep triggers correct surface foley | Planned unit test (audioFoley) | TBD | Pending implementation |
-| Spatial combat attenuation | Planned unit test (audioCombat) | TBD | Pending implementation |
-| Zone ambience crossfade on zone entry | Planned browser test (audioAmbience) | TBD | Pending implementation |
-| Boss phase transition tension spike | Planned unit test (audioBoss) | TBD | Pending implementation |
+| Footstep triggers correct surface foley | Planned check in `tests/unit/audio/placeAmbience.test.ts` | Collex-lmux | Pending implementation |
+| Spatial combat attenuation | Planned check in `tests/unit/audio/placeAmbience.test.ts` | Collex-lmux | Pending implementation |
+| Zone ambience crossfade on zone entry | Planned check in `tests/unit/audio/placeAmbience.test.ts` | Collex-lmux | Pending implementation |
+| Boss phase transition tension spike | Planned check in `tests/unit/audio/placeAmbience.test.ts` | Collex-lmux | Pending implementation |

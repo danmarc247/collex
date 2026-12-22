@@ -2,15 +2,28 @@
 
 ## Scenario-to-Test Mapping
 
-| Scenario ID | Requirement | Planned Test / Verification Method |
-|---|---|---|
-| `S-01` | Zero Placeholder Music Invariant (Silent Init) | Planned unit test (`tests/unit/audio/musicDriver.test.ts`) asserting zero allocations and silent no-op when manifest is empty. |
-| `S-02` | Zero Runtime Overhead | Planned performance/unit test verifying zero tick updates or audio node overhead during simulation steps when disabled. |
-| `S-03` | Valid Manifest Parsing | Planned unit test (`tests/unit/audio/musicSchema.test.ts`) verifying Zod schema correctly parses valid multi-sector manifests. |
-| `S-04` | Malformed Manifest Rejection | Planned unit test verifying invalid manifest structures throw descriptive Zod errors and fallback safely. |
-| `S-05` | Phase-Locked Vertical Layering | Planned integration test checking equal-power gain adjustments across tension bands on a shared transport clock. |
-| `S-06` | Quantized Horizontal Transition | Planned integration test verifying beat/bar-quantized crossfading and weighted pool rotation. |
-| `S-07` | LRU Memory Budget & Eviction | Planned unit test verifying decoded buffer LRU eviction when memory threshold (`32MB`-`64MB`) is reached. |
-| `S-08` | Predictive Prefetch & Sector Eviction | Planned unit test verifying Boss prefetching at `>= 75%` and immediate cleanup on Sector switch. |
-| `S-09` | Automatic Dialog Ducking | Planned unit test verifying `-6 dB` bus ducking during active Ink dialogue or modal overlays. |
-| `S-10` | Debug Atlas & Visibility Handling | Planned browser/unit test verifying `visibilitychange` pause/fade and Debug Atlas UI metrics. |
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Silent initialization with empty manifest | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Zero runtime overhead when disabled | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Valid manifest parsing | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Malformed manifest rejection | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Phase-locked vertical layer crossfade | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Quantized horizontal transition | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| LRU memory budget enforcement | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Predictive prefetching and sector cleanup | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Automatic dialog ducking | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+| Debug Atlas and visibility handling | Planned check in `tests/unit/audio/musicPlayer.test.ts` | Collex-lmux | Pending |
+
+## Original test plan
+
+- `S-01` — Zero Placeholder Music Invariant (Silent Init) — Planned unit test (`tests/unit/audio/musicDriver.test.ts`) asserting zero allocations and silent no-op when manifest is empty.
+- `S-02` — Zero Runtime Overhead — Planned performance/unit test verifying zero tick updates or audio node overhead during simulation steps when disabled.
+- `S-03` — Valid Manifest Parsing — Planned unit test (`tests/unit/audio/musicSchema.test.ts`) verifying Zod schema correctly parses valid multi-sector manifests.
+- `S-04` — Malformed Manifest Rejection — Planned unit test verifying invalid manifest structures throw descriptive Zod errors and fallback safely.
+- `S-05` — Phase-Locked Vertical Layering — Planned integration test checking equal-power gain adjustments across tension bands on a shared transport clock.
+- `S-06` — Quantized Horizontal Transition — Planned integration test verifying beat/bar-quantized crossfading and weighted pool rotation.
+- `S-07` — LRU Memory Budget & Eviction — Planned unit test verifying decoded buffer LRU eviction when memory threshold (`32MB`-`64MB`) is reached.
+- `S-08` — Predictive Prefetch & Sector Eviction — Planned unit test verifying Boss prefetching at `>= 75%` and immediate cleanup on Sector switch.
+- `S-09` — Automatic Dialog Ducking — Planned unit test verifying `-6 dB` bus ducking during active Ink dialogue or modal overlays.
+- `S-10` — Debug Atlas & Visibility Handling — Planned browser/unit test verifying `visibilitychange` pause/fade and Debug Atlas UI metrics.

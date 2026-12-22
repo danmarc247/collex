@@ -3,7 +3,7 @@
 ### Requirement: Compliance gain from kills and streaks
 Every kill SHALL raise Compliance by 1 plus the current streak length divided by 3. A kill continues the streak when it happens within 180 steps (3 s) of the previous kill; otherwise the streak restarts at 1. The streak SHALL lapse to 0 when 180 steps pass without a kill, and on the player's death. Compliance SHALL be clamped to 0 through 100. A compliance event SHALL be emitted whenever the whole-number part changes, with the delta of the whole numbers and the reason kill, streak or decay.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: rating-compliance-gain-from-kills-and-streaks-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -34,7 +34,7 @@ Spread-out kills: ten kills 4 seconds apart each restart the streak (gain 1.333)
 - **WHEN** kills happen every 170 steps for 10 kills
 - **THEN** the streak keeps growing and Compliance is 28.33
 
-#### Scenario: Cap
+#### Scenario: Cap <!-- scenario-id: rating-compliance-gain-from-kills-and-streaks-cap -->
 - **WHEN** 30 kills happen in one streak
 - **THEN** Compliance is 100, not higher
 
@@ -62,7 +62,7 @@ A run that reached 10.0 with five fast kills and then stood still returns to 0 a
 - **WHEN** a kill happens at step 290 of the count
 - **THEN** no decay happens at step 300
 
-#### Scenario: Floor
+#### Scenario: Floor <!-- scenario-id: rating-compliance-decay-floor -->
 - **WHEN** Compliance is 0 and 1000 steps pass
 - **THEN** it stays 0 and no event is emitted
 
@@ -73,7 +73,7 @@ A run that reached 10.0 with five fast kills and then stood still returns to 0 a
 ### Requirement: What Compliance does
 Compliance SHALL multiply the item chance of non-elite drops by 1 plus Compliance divided by 200 (up to 1.5 at 100). Compliance SHALL also drive presentation: louder audio, brighter loot beams and more eager telescreen praise, each scaling continuously with Compliance divided by 100. Compliance SHALL NOT change enemy stats or the damage formula.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: rating-what-compliance-does-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -104,7 +104,7 @@ Compliance SHALL multiply the item chance of non-elite drops by 1 plus Complianc
 ### Requirement: Friction sources
 Friction SHALL rise only through unscripted acts. Every source SHALL emit a friction event with a reason. Friction SHALL be clamped to 0 through 100.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: rating-friction-sources-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -142,7 +142,7 @@ Further unscripted acts from the design bible (sparing targets, standing still d
 - **WHEN** the player kills one enemy in a sector and then travels to the hub
 - **THEN** Friction does not rise
 
-#### Scenario: Cap
+#### Scenario: Cap <!-- scenario-id: rating-friction-sources-cap -->
 - **WHEN** Friction is 95 and a camera post breaks
 - **THEN** Friction is 100
 
@@ -168,7 +168,7 @@ Friction SHALL NOT decay with time and SHALL NOT reset on death, level change or
 ### Requirement: What Friction does
 Friction SHALL (a) promote each non-elite member of a waking pack to elite with probability Friction divided by 400, (b) give tier 6 a drop weight of 0.015 per point, (c) drop Redactions with chance Friction divided by 100 times 25 percent (times 3 for elites) in amounts of 1 plus one per full 40 points, (d) enter the Vending Machine's tier weights the same way as drops, and (e) drive the interface decay value.
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: rating-what-friction-does-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -203,7 +203,7 @@ Combined effect per kill of a level 1 stand-in at Friction 100 and Compliance 0:
 ### Requirement: Interface decay labels
 The HUD SHALL name its bars and marks from the interface decay value (0 to 1, values outside clamped, non-numbers read as 0). Thresholds SHALL be 0.35 (slip), 0.6 (deep slip) and above 0.8 (leak). The Friction label SHALL always read ENTROPY (the HUD names Friction ENTROPY; the meter text for the rating itself is unchanged).
 
-#### Scenario: Reference values
+#### Scenario: Reference values <!-- scenario-id: rating-interface-decay-labels-reference-values -->
 - **WHEN** the values of this requirement are read
 - **THEN** they are as follows
 
@@ -236,7 +236,7 @@ Stage marks at high decay: enemy [TGT], elite [PRIME], drop [CACHE], station [NO
 - **WHEN** decay is 0.9 and an elite is on the minimap
 - **THEN** its dot is the text [PRIME]
 
-#### Scenario: Reduced motion
+#### Scenario: Reduced motion <!-- scenario-id: rating-interface-decay-labels-reduced-motion -->
 - **WHEN** decay is 0.7 and reduced motion is on
 - **THEN** no jitter class is set
 

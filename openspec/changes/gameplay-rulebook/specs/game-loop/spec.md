@@ -185,7 +185,7 @@ Hit-stop SHALL be a short pause of the game layer's step calls after a heavy hit
 - **WHEN** an enemy hit lands on the player and reduced motion is off
 - **THEN** the loop adds no frame time for the next 0.025 s
 
-#### Scenario: Reduced motion
+#### Scenario: Reduced motion <!-- scenario-id: game-loop-hit-stop-is-presentation-only-reduced-motion -->
 - **WHEN** reduced motion is on and the player is hit
 - **THEN** no hit-stop is requested
 

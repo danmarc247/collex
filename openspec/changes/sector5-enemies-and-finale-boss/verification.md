@@ -6,11 +6,11 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Synaptic weaver teleport strike and tether | Planned unit test (sector5) | TBD | Pending implementation |
-| Astrolabe arbiter kinetic shielding and orbital barrage | Planned unit test (sector5) | TBD | Pending implementation |
-| Void fracture hound pounce and temporal distortion | Planned unit test (sector5) | TBD | Pending implementation |
-| Phase 1 wet room containment breach and resonance shockwaves | Planned unit test (sector5) | TBD | Pending implementation |
-| Phase 2 dimensional folding and void shard summons | Planned unit test (sector5) | TBD | Pending implementation |
-| Phase 3 terminal core exposure and final overload | Planned unit test (sector5) | TBD | Pending implementation |
-| Granting Tier 5/6 Paradox rewards on boss defeat | Planned unit test (sector5) | TBD | Pending implementation |
-| Triggering final ending transition sequence | Planned browser test (sector5) | TBD | Pending implementation |
+| Synaptic weaver teleport strike and tether | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — executes deterministic Synaptic Weaver teleport blink when distance exceeds threshold and stacks anomaly buildup |
+| Astrolabe arbiter kinetic shielding and orbital barrage | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — deflects HP damage on Astrolabe Arbiter while kinetic shield holds and fires orbital barrage on break |
+| Void fracture hound pounce and temporal distortion | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — spawns a 60-step temporal distortion field on Void Fracture Hound pounce that slows player movement |
+| Phase 1 wet room containment breach and resonance shockwaves | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — transitions at 75% (Phase 1 resonance shockwaves), 40% (Phase 2 dimensional folding), and 0% (Phase 3 singularity) |
+| Phase 2 dimensional folding and void shard summons | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — transitions at 75% (Phase 1 resonance shockwaves), 40% (Phase 2 dimensional folding), and 0% (Phase 3 singularity) |
+| Phase 3 terminal core exposure and final overload | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — runs the Phase 3 exposed singularity for exactly 300 steps before triggering final victory sequence |
+| Granting Tier 5/6 Paradox rewards on boss defeat | Planned check in `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Pending implementation |
+| Triggering final ending transition sequence | Planned check in `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Pending implementation |

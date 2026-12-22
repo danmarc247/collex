@@ -14,5 +14,5 @@
 - [x] 3.3 Regenerate `tests/golden/levels.json` (`UPDATE_GOLDEN=1`)
 
 ## 4. Review
-- [ ] 4.1 Owner compares rot and Labyrinthos caves in game and signs off the look
+- [ ] 4.1 Owner reviews rot caves in game and signs off the look
 - [x] 4.2 Owner rules on the Labyrinthos licence; if dropped, set nothing (default is `rot`) and remove the package and adapter (owner dropped Labyrinthos on 20 Dec 2026; package and adapter removed)

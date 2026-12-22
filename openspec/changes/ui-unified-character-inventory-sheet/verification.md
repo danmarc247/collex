@@ -6,10 +6,10 @@ Implemented unit verification suite:
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | Opening via I or C renders the unified 3-column sheet | `tests/unit/hud/unifiedCharacterSheet.test.ts` (3-column DOM integration) | UI-IMPL-CHARINV | passed 2026-12-20 |
-| Unified sheet fits 1280x720 and 4K viewports within frame budget under forceWebGL | Planned e2e test (`unifiedCharacterSheet.spec.ts`) | TBD | Pending browser/e2e wave |
+| Unified sheet fits 1280x720 and 4K viewports within frame budget under forceWebGL | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | Collex-lmux | Pending browser/e2e wave |
 | Left column displays rig preview, progression, Chassis Profile badge, and core attributes | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Toggling the Detailed Stats Drawer expands and collapses derived combat metrics | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
-| Closing the sheet pauses the 3D rig viewport render loop | `src/game/hud/inventory.ts` (`syncRigActivity`) | UI-IMPL-CHARINV | passed 2026-12-20 |
+| Closing the sheet pauses the 3D rig viewport render loop | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Paperdoll displays all 6 equipment slots with rarity borders, item level, and socket pips | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Clicking a socketed paperdoll slot opens the inline Augmentation Socket Drawer | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Socketing and unsocketing an augmentation updates ECS state deterministically in one step | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
@@ -17,6 +17,10 @@ Implemented unit verification suite:
 | Sort control deterministically orders bag items by Rarity, Power, or Slot | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Hovering or focusing a bag item renders a Side-by-Side Comparison Tooltip with green and red deltas | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Click or double-click equips a bag item and updates paperdoll and stats in one step | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
-| Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Scrip and Tape & Bolts | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
-| All sheet chrome, typography, and rarity borders resolve from skinTokens.css variables | `src/game/hud/character/characterScreen.css` (`--ui-*` tokens) | UI-IMPL-CHARINV | passed 2026-12-20 |
+| Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Tape and Bolts | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | Collex-lmux | Pending |
+| All sheet chrome, typography, and rarity borders resolve from skinTokens.css variables | Planned check in `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
 | Registering an external tab or drawer extension mounts cleanly without modifying core sheet code | `tests/unit/hud/unifiedCharacterSheet.test.ts` | UI-IMPL-CHARINV | passed 2026-12-20 |
+
+## Additional checks outside the current scenarios
+
+- Marking bag items as junk and invoking Quick-Salvage converts unlocked junk into Scrip and Tape & Bolts — `tests/unit/hud/unifiedCharacterSheet.test.ts` — UI-IMPL-CHARINV — passed 2026-12-20

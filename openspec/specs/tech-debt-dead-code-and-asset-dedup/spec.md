@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change tech-debt-dead-code-and-asset-dedup. Update Purpose after archive.
+Remove unused code and redundant assets from the game build.
 
 ## Requirements
 

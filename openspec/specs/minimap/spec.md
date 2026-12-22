@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Help players orient themselves using the radar and map overlay.
 
 ## Requirements
 

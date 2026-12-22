@@ -2,24 +2,24 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Define how sector depth, campaign limits and species rosters shape enemy populations.
 
 ## Requirements
 
 ### Requirement: Spawn total and mix per sector theme
-A generated sector SHALL place a number of enemies drawn uniformly from its theme's spawn range, never more than 480, with the theme's kind weights. Tenement Row SHALL use 190 to 260 spawns with stand-in 10, runner 6, drone 3 and enforcer 1.6; Foundry Vaults 240 to 320 with enforcer 6, heretic 5, drone 4 and stand-in 5; The Stacks 210 to 290 with stand-in 6, runner 5, drone 4, enforcer 3 and heretic 3.
-
-#### Scenario: Theme mix as shares
-- **WHEN** the weights are read as shares of the total
-- **THEN** tenement is stand-in 48.5, runner 29.1, drone 14.6 and enforcer 7.8 percent; foundry is enforcer 30, heretic 25, stand-in 25 and drone 20 percent; stacks is stand-in 28.6, runner 23.8, drone 19.0, enforcer 14.3 and heretic 14.3 percent
+Every generated floor in the 15 campaign zones SHALL hold 150 to 200 enemies including elites and bosses. Tenement and Foundry first-pass targets SHALL be 165 to 185 and 180 to 198 respectively. Stacks SHALL use its own depth curve and area target, capped at 600. Each pack SHALL draw species from its tileset roster according to role templates.
 
 #### Scenario: Density in range
-- **WHEN** 50 tenement sectors are generated
-- **THEN** each holds between 190 and 260 spawns (fewer only when rooms run out of free cells) and none holds more than 480
+- **WHEN** 50 sectors of each campaign theme are generated
+- **THEN** each holds 150 to 200 enemies including elites and bosses
 
 #### Scenario: Same seed, same population
 - **WHEN** a sector is generated twice with the same seed, theme and depth
 - **THEN** the spawn lists are equal
+
+#### Scenario: Species match the sector roster
+- **WHEN** a sector is populated
+- **THEN** every spawn's species belongs to the roster of that sector's tileset
 
 ### Requirement: Pack composition and placement
 Enemies SHALL be placed in packs. The elite or boss room SHALL hold the first pack, each anchor room with at least three spawn marks SHALL hold one pack from up to nine marks, and the remaining packs SHALL go into combat rooms until the target is reached. Combat rooms exclude the start, exit and elite rooms, are chosen by area, and hold at most two packs when their area is 70 cells or more and one otherwise. A pack SHALL have a size drawn from the theme's pack range but at least 3.
@@ -52,11 +52,11 @@ Enemies SHALL spawn at the level of their scene: 1 in the tenement, 3 in the fou
 - **THEN** the enemy levels are 1, 3, 3, 8 and 14
 
 ### Requirement: Spawn density grows with Stacks depth
-On Stacks floor d both spawn bounds SHALL grow by 24 per floor (capped at 470 for the lower and 480 for the upper bound) and the upper pack bound SHALL grow by one every 2 floors up to 16, while the lower pack bound stays 6.
+On Stacks floor d the first-pass target range SHALL be 240 + 50 x floor(d / 2) to 300 + 50 x floor(d / 2), capped at 590 and 600. The upper pack bound in `sectorParams` SHALL still grow by one every 2 floors up to 16.
 
 #### Scenario: Floors
-- **WHEN** Stacks floors 1, 4, 8 and 11 are generated
-- **THEN** the spawn ranges are 234 to 314, 306 to 386, 402 to 480 and 470 to 480 and the pack ranges are 6 to 12, 6 to 14, 6 to 16 and 6 to 16
+- **WHEN** Stacks floors 1, 4, 8 and 14 are generated
+- **THEN** the first-pass target ranges are 240 to 300, 340 to 400, 440 to 500 and 590 to 600
 
 ### Requirement: Per-tileset species registry
 The simulation data SHALL hold a registry of 16 zone tilesets, each with a roster of five scale tiers: 3 swarm species, 6 core species, 4 heavy species, 2 elite species and 1 boss. Every species SHALL map to one of the six simulation enemy kinds (its baseKind) and carry a scale, a health multiplier and a speed multiplier. The registry is data for the world map and the debug atlas; the sector spawner does not read it.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Define how the game loads its first playable scene and reports progress or boot errors.
 
 ## Requirements
 

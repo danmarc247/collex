@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Map physical controls to named gameplay actions across input devices.
 
 ## Requirements
 

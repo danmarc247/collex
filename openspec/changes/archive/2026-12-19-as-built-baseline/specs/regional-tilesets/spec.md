@@ -14,6 +14,8 @@ A regional tileset SHALL fix, for the whole level, its label, white-mode flag, b
 ### Requirement: Twenty-one tilesets
 The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 sectors.
 
+#### Scenario: Count
+
 | Sector | Hub | Sector tilesets |
 |---|---|---|
 | I | projection_sanctuary | corroded_noir, subdeck_media, cyanotype_vault |
@@ -22,7 +24,6 @@ The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 s
 | IV | hub_bleach | white_void, schematic_vellum, frost_monolith |
 | V | hub_collapse | splintered_web, astrolabe_abyss, synaptic_cortex, wet_room_finale (final stage) |
 
-#### Scenario: Count
 - **WHEN** the tileset registry is read
 - **THEN** it holds 21 entries and every id of the table is among them
 
@@ -33,8 +34,6 @@ The game SHALL define 21 tilesets: 5 hubs and 16 sector tilesets, grouped in 5 s
 ### Requirement: Which tileset a level gets
 A level's tileset SHALL follow from its theme, seed and depth: hubs cycle through the five hub tilesets by depth, tenement picks subdeck_media for an even seed and corroded_noir for an odd one, foundry picks ferrofluid_forge for an even seed and sodium_lightbox for an odd one, and stacks picks entry (depth plus seed and 255) modulo 14 of a fixed rotation. Any other theme SHALL use corroded_noir.
 
-The stacks rotation: splintered_web, bloom_gallery, white_void, astrolabe_abyss, synaptic_cortex, schematic_vellum, amber_dew, cyanotype_vault, triptych_monolith, polarized_prism, frost_monolith, ferrofluid_forge, subdeck_media, wet_room_finale.
-
 #### Scenario: Hub at depth 0
 - **WHEN** the hub level is shown
 - **THEN** the tileset is projection_sanctuary
@@ -44,6 +43,8 @@ The stacks rotation: splintered_web, bloom_gallery, white_void, astrolabe_abyss,
 - **THEN** their tilesets are subdeck_media and corroded_noir
 
 #### Scenario: Stacks rotation
+The stacks rotation: splintered_web, bloom_gallery, white_void, astrolabe_abyss, synaptic_cortex, schematic_vellum, amber_dew, cyanotype_vault, triptych_monolith, polarized_prism, frost_monolith, ferrofluid_forge, subdeck_media, wet_room_finale.
+
 - **WHEN** a stacks level has depth 1 and seed 7
 - **THEN** the index is 8 and the tileset is triptych_monolith
 

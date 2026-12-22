@@ -6,8 +6,8 @@ Planned test targets (created when implementation begins):
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Gamepad Focus Traversal | Planned unit test (accessibilityInput) | TBD | Pending implementation |
-| Rebinding Action | Planned unit test (accessibilityInput) | TBD | Pending implementation |
-| Contrast and Font Verification | Planned browser test (accessibilityAxe) | TBD | Pending implementation |
-| Colorblind Icon Rendering | Planned browser test (accessibilityAxe) | TBD | Pending implementation |
-| ARIA Announcement | Planned unit test (accessibilityInput) | TBD | Pending implementation |
+| Gamepad Focus Traversal | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
+| Rebinding Action | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
+| Contrast and Font Verification | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
+| Colorblind Icon Rendering | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |
+| ARIA Announcement | Planned check in `tests/unit/engine/gamepadMapping.test.ts` | Collex-lmux | Pending implementation |

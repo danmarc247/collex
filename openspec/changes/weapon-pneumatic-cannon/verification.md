@@ -6,8 +6,8 @@ Planned test targets:
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Firing a Tier 3 Pneumatic Cannon | Planned unit test (pneumaticCannon) | TBD | Pending implementation |
-| Pellet-by-pellet crit rolls | Planned unit test (pneumaticCannon) | TBD | Pending implementation |
-| Point-blank enemy stagger | Planned unit test (pneumaticCannon) | TBD | Pending implementation |
-| Incendiary slug loading | Planned unit test (pneumaticCannon) | TBD | Pending implementation |
-| Muzzle flash synchronization | Planned browser test (pneumaticCannon) | TBD | Pending implementation |
+| Firing a Tier 3 Pneumatic Cannon | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Pellet-by-pellet crit rolls | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Point-blank enemy stagger | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Incendiary slug loading | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Muzzle flash synchronization | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |

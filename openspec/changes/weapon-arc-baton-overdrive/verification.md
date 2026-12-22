@@ -6,6 +6,6 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Tier 1 Arc-Baton executes fast 3-hit combo cadence | Planned unit test (baton) | TBD | Pending implementation |
-| 100 Static Debt triggers AoE shock discharge | Planned unit test (baton) | TBD | Pending implementation |
-| Tier 6 Singularity-Rod triggers chain-lightning arcs | Planned browser test (batonVfx) | TBD | Pending implementation |
+| Tier 1 Arc-Baton executes fast 3-hit combo cadence | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| 100 Static Debt triggers AoE shock discharge | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |
+| Tier 6 Singularity-Rod triggers chain-lightning arcs | Planned check in `tests/unit/rulebook/weapons.test.ts` | Collex-lmux | Pending implementation |

@@ -34,7 +34,7 @@ Each calibration level SHALL add 6 percent of the base value of damage, armour a
 - **WHEN** the same halberd also carries a flat damage affix of 4
 - **THEN** the sheet damage is 67.72
 
-#### Scenario: Cap
+#### Scenario: Cap <!-- scenario-id: damage-model-calibration-raises-base-stats-cap -->
 - **WHEN** a calibrate command is applied to an item at 15
 - **THEN** calibration stays 15 and nothing is spent
 
@@ -88,7 +88,7 @@ Damage from the player to an enemy SHALL be computed in five stages in this orde
 - **WHEN** the final amount before rounding is 7.34 and in a second case 7.36
 - **THEN** the hit events carry 7.3 and 7.4
 
-#### Scenario: Floor
+#### Scenario: Floor <!-- scenario-id: damage-model-the-damage-pipeline-floor -->
 - **WHEN** the final amount is below 1 after armour
 - **THEN** the hit event carries exactly 1.0
 

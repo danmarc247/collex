@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Give generated items reproducible flavour text when they drop.
 
 ## Requirements
 

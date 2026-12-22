@@ -139,7 +139,7 @@ Shake SHALL be a value from 0 to 1 that events add to (the sum never above 1). I
 - **WHEN** shake of 0.7 is added twice
 - **THEN** the value is 1.0
 
-#### Scenario: Reduced motion
+#### Scenario: Reduced motion <!-- scenario-id: camera-controls-screen-shake-reduced-motion -->
 - **WHEN** reduced motion is on and a barrel explodes
 - **THEN** the camera offset stays 0
 

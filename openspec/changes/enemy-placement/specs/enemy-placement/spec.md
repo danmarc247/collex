@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Density curve by depth step
-A sector SHALL first place packs toward a spawn total drawn from its density step's range: Tenement Row is step 0 with 165 to 185, Foundry Vaults step 1 with 180 to 198 (a zone boss that enters later still fits under 200), and Stacks floor d is step floor(d / 2) with 240 + 50 x step to 300 + 50 x step, capped at 590 and 600. Tenement Row and Foundry Vaults are the campaign scenes and stop there (see "Campaign floor total"). On the Stacks, packs are then added until the sector reaches its area target min(600, ceil(floor cells / 100 x theme density)), the theme density being its Build 136 value (change `growing-sectors`, capability `sector-growth`). No sector SHALL hold more than 600 spawns. The numbers SHALL live in one tuning file with a comment each.
+First-pass targets SHALL be 165–185 for Tenement (step 0), 180–198 for Foundry (step 1, reserving room for a later boss), and 240–300 plus 50 per floor(d / 2) step for Stacks, capped at 590–600. Only Stacks SHALL add packs toward min(600, ceil(floor cells × Build 136 theme density / 100)) as defined in `sector-growth`. All sectors SHALL cap spawns at 600. One tuning file SHALL document each value.
 
 #### Scenario: Stacks steps
 - **WHEN** Stacks floors 1, 4, 8 and 14 are generated

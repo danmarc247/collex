@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change as-built-baseline. Update Purpose after archive.
+Convert combat experience into player levels and track progress toward the next level.
 
 ## Requirements
 

@@ -1,5 +1,6 @@
 # Verification: Animated Mesh Lines & Boss Telegraph FX
 
-- Structural spec compliance validated via `npx openspec validate animated-mesh-lines-telegraphs`
-- Traceability verified via `npm run spec:trace`
-- Automated test coverage confirmed against existing test files (e.g. `tests/browser/game-boot.spec.ts`)
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Sweeping cleave arcs render without raw GLSL | Planned check in `tests/unit/engine/bossTelegraphs.test.ts` | Collex-lmux | Pending |
+| Concentric halo charge rings resize and dispose cleanly | Planned check in `tests/unit/engine/bossTelegraphs.test.ts` | Collex-lmux | Pending |

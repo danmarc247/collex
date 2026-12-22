@@ -7,6 +7,6 @@ Planned test targets (created when implementation begins — see `tasks.md` 1.3,
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Vanguard Breacher initializes with heavy plating stats | Planned unit test (vanguardSim) | TBD | Pending implementation |
-| Ground-slam consumes energy and staggers nearby enemies | Planned unit test (vanguardSlam) | TBD | Pending implementation |
-| Hero mesh renders Vanguard shoulder plates and visor trim | Planned browser test (vanguardRig) | TBD | Pending implementation |
+| Vanguard Breacher initializes with heavy plating stats | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Ground-slam consumes energy and staggers nearby enemies | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |
+| Hero mesh renders Vanguard shoulder plates and visor trim | Planned check in `tests/unit/sim/chassisProfiles.test.ts` | Collex-lmux | Pending implementation |

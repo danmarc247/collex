@@ -79,7 +79,7 @@ Merchant-09 SHALL stock 6 to 8 items at level restockLevel, with the first alway
 - **WHEN** the player with 40 Scrip buys a stock entry priced 23 near the merchant
 - **THEN** Scrip is 17, the item is in the bag, the entry has left the stock and a buy event is emitted
 
-#### Scenario: Cannot afford
+#### Scenario: Cannot afford <!-- scenario-id: economy-stations-merchant-09-stock-and-purchases-cannot-afford -->
 - **WHEN** the player with 40 Scrip buys an entry priced 88
 - **THEN** nothing changes and a denied event is emitted
 
@@ -231,7 +231,7 @@ A pull SHALL cost round(60 times (1 plus 0.15 times (restock level minus 1))) Sc
 - **WHEN** 10000 pulls are made at Friction 0 and at Friction 100
 - **THEN** none is tier 6 in the first run and about 145 are in the second (tier 6 weight 0.015 per point of Friction)
 
-#### Scenario: Cannot afford
+#### Scenario: Cannot afford <!-- scenario-id: economy-stations-vending-machine-pull-cannot-afford -->
 - **WHEN** a pull is commanded with 59 Scrip at level 1
 - **THEN** it is denied and Scrip stays 59
 
@@ -297,7 +297,7 @@ Calibration SHALL raise an owned gear item (bag or equipped) by one level up to 
 - **WHEN** calibrate is commanded with 6 Tape & Bolts for a cost of 7
 - **THEN** it is denied
 
-#### Scenario: Cap
+#### Scenario: Cap <!-- scenario-id: economy-stations-prop-table-calibration-cap -->
 - **WHEN** calibrate is commanded for an item at 15
 - **THEN** it is denied and nothing is spent
 

@@ -7,3 +7,9 @@
 
 ## Commands
 - `npm run verify`
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Warp transition activates pixel-glitch effect | Planned check in `tests/unit/hud/orbitalTransitionOverlay.test.ts` | Collex-lmux | Pending |
+| Rest-state bypasses shader | Planned check in `tests/unit/hud/orbitalTransitionOverlay.test.ts` | Collex-lmux | Pending |
+| Test mode and reduced motion bypass | Planned check in `tests/unit/hud/orbitalTransitionOverlay.test.ts` | Collex-lmux | Pending |

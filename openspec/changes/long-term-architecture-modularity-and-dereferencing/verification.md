@@ -12,3 +12,11 @@
 ```bash
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" && npx openspec validate long-term-architecture-modularity-and-dereferencing --strict
 ```
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Simulation World Disposal Reclaims All Memory | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
+| Module Disposal Cleans Up All DOM and Global Listeners | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
+| Debug and Library Samples Route Through Adapters | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
+| Large Rosters and Service Files Are Modularized | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |
+| Registering Custom Simulation Phases and HUD Widgets | Planned check in `tests/unit/architecture/boundaries.test.ts` | Collex-lmux | Pending |

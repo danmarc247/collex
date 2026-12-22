@@ -1,6 +1,6 @@
 # Delta Spec: codex-bestiary-and-telemetry-archive
 
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Bestiary Tracking
 The simulation MUST track enemy kill counts, observed rare affixes, and recorded weaknesses per enemy type deterministically.

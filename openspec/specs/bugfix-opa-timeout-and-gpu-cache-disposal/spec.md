@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change bugfix-opa-timeout-and-gpu-cache-disposal. Update Purpose after archive.
+Bound policy checks and release GPU cache resources when their owners are disposed.
 
 ## Requirements
 
