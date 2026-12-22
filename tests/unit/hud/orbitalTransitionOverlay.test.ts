@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -515,7 +515,14 @@ describe('Orbital Glitch Transition Overlay', () => {
     );
     expect(overlaySrc).not.toMatch(BANNED_TERMS);
 
-    const gameSrc = readFileSync(resolve(import.meta.dirname, '../../../src/game/game.ts'), 'utf8');
+    // The game loop is `game.ts` together with its modules in `game/`.
+    const root = resolve(import.meta.dirname, '../../../src/game');
+    const modules = readdirSync(resolve(root, 'game'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts'))
+      .map((file) => `game/${file}`);
+    const gameSrc = ['game.ts', ...modules]
+      .map((file) => readFileSync(resolve(root, file), 'utf8'))
+      .join('\n');
     expect(gameSrc).toContain('createOrbitalTransitionOverlay');
     expect(gameSrc).toContain('testMode ? null : createOrbitalTransitionOverlay()');
     expect(gameSrc).toContain('orbitalTransition?.dispose()');
@@ -524,7 +531,9 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect(gameSrc).toContain("action === 'deploy' && run()?.scene === 'hub'");
     expect(gameSrc).toContain("wasTitle && run()?.scene === 'hub'");
     expect(gameSrc).toContain("if (e.type === 'level')");
-    expect((gameSrc.match(/orbitalTransition\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect((gameSrc.match(/transitionWithPreload\(/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((gameSrc.match(/(orbitalTransition|overlay\(\))\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(
+      2,
+    );
+    expect((gameSrc.match(/\btravel\('/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 });

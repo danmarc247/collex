@@ -5,7 +5,7 @@ import type { Sim } from '../sim';
 import { Health, Player, Position } from '../traits';
 import type { DamageSource } from './damageCause';
 import { describeEnemy, recordDamage } from './damageHistory';
-import { clamp, emit, must, run, type SimInternal } from './internal';
+import { clamp, emit, run, type SimInternal } from './internal';
 import { paintAt } from './paint';
 import { playerDies } from './playerDeath';
 import {

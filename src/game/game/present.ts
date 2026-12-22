@@ -1,0 +1,129 @@
+/** One rendered frame, in this order: camera, level, tension, screen, sound, story, HUD, title, particles, draw. */
+import * as THREE from 'three/webgpu';
+import type { Pipeline } from '../../engine/look';
+import type { SimEvent } from '../../sim/events';
+import type { Sim } from '../../sim/sim';
+import { summarize } from '../../sim/summary';
+import { Run } from '../../sim/traits';
+import type { CameraRig } from '../camera';
+import type { Flow } from '../flow';
+import type { Hud } from '../hud';
+import type { StatsOverlay } from '../hud/statsOverlay';
+import type { GroundCursor } from '../view/cursor';
+import type { QuarksFx } from '../view/fx/quarks';
+import type { HeroPosition } from './heroPosition';
+import type { LevelViews } from './levelViews';
+import type { PlayerInput } from './playerInput';
+import type { ScreenFeedback } from './screenFeedback';
+import type { SimSteps } from './simSteps';
+import type { Point } from './targets';
+import type { LiveSettings } from './types';
+import type { WorldTerminal } from './worldTerminal';
+import type { ZoneTension } from './zoneTension';
+
+/** `alpha` is the way between the last two steps, `dt` the seconds since the last rendered frame. */
+export type Present = (alpha: number, dt: number) => void;
+
+export function createPresent(deps: {
+  sim: Sim;
+  renderer: THREE.WebGPURenderer;
+  pipeline: Pipeline;
+  rig: CameraRig;
+  flow: Flow;
+  settings: LiveSettings;
+  testMode: boolean;
+  steps: Pick<SimSteps, 'takeEvents'>;
+  hero: HeroPosition;
+  feedback: ScreenFeedback;
+  hud: Pick<Hud, 'capturesInput'>;
+  terminal: WorldTerminal;
+  playerInput: Pick<PlayerInput, 'aim' | 'cursor' | 'actions'>;
+  levels: LevelViews;
+  tension: ZoneTension;
+  cursor: GroundCursor;
+  particles: QuarksFx;
+  statsOverlay: Pick<StatsOverlay, 'update'>;
+  /** Decay of the interface for this much Friction, 0..1 each. */
+  decay(friction: number): number;
+  sound(events: readonly SimEvent[], hero: Point, tick: number, dt: number): void;
+  story(events: readonly SimEvent[], hero: Point, dt: number): void;
+  showHud(events: readonly SimEvent[], hero: Point, decay: number, dt: number): void;
+  showTitle(shown: boolean): void;
+}): Present {
+  const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, playerInput, levels } = deps;
+  const { tension, particles } = deps;
+  const { flash } = deps.feedback;
+  const focusPoint = new THREE.Vector3();
+
+  const updateLevel = (events: readonly SimEvent[], at: Point, tick: number, alpha: number, dt: number) => {
+    const { frame } = levels;
+    frame.tick = tick;
+    frame.alpha = alpha;
+    frame.time = Math.max(0, (tick - 1 + alpha) / 60);
+    frame.dt = dt;
+    frame.focus = at;
+    frame.azimuth = rig.azimuth;
+    if (levels.rebuilding) return;
+    levels.update(events);
+    terminal.update(frame.time);
+  };
+
+  /** Flash, colour shift, fade and focus of the finished picture. */
+  const updateScreen = (at: Point, friction: number, dt: number): void => {
+    const settings = deps.settings.current;
+    flash.update(dt, settings.reduceFlashing);
+    const c = pipeline.controls;
+    const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
+    c.shift = Math.min(1, flash.pulse + friction * 0.25 + tensionShift);
+    c.flash = flash.level;
+    c.flashColor.setHex(flash.color);
+    levels.fade(dt);
+    focusPoint.set(at.x, 0.9, at.z);
+    c.focus = rig.camera.position.distanceTo(focusPoint);
+  };
+
+  const updateCursor = (playing: boolean, time: number): void => {
+    const shown = playing && !hud.capturesInput() && !testMode;
+    const { mode, x, z } = playerInput.cursor;
+    deps.cursor.update(shown ? mode : 'hidden', x, z, time, shown ? playerInput.actions.moveTo : null);
+  };
+
+  const updateParticles = (events: readonly SimEvent[], dt: number): void => {
+    for (const ev of events) {
+      if (ev.type === 'hit') {
+        particles.burst(ev.x, 1.0, ev.z, ev.crit ? 0xff2442 : 0x18e0d0, ev.crit ? 22 : 10);
+      }
+    }
+    particles.update(dt);
+  };
+
+  return (alpha, dt) => {
+    const { tick } = summarize(sim);
+    const at = hero.at(alpha);
+    const time = Math.max(0, (tick - 1 + alpha) / 60);
+    const events = deps.steps.takeEvents();
+    deps.feedback.handle(events);
+
+    const playing = flow.state === 'playing';
+    const captured = hud.capturesInput() || terminal.captured;
+    rig.setFocusOverride(terminal.framing);
+    rig.update(at, playing && !captured ? playerInput.aim : null, dt, time);
+    updateLevel(events, at, tick, alpha, dt);
+
+    tension.update(at, dt);
+    const friction = (sim.world.get(Run)?.friction ?? 0) / 100;
+    const decay = deps.decay(friction);
+    updateScreen(at, friction, dt);
+    updateCursor(playing, time);
+    deps.sound(events, at, tick, dt);
+    deps.story(events, at, dt);
+    deps.showHud(events, at, decay, dt);
+    deps.showTitle(flow.state === 'title' && !testMode);
+    updateParticles(events, dt);
+
+    // One frame is several passes (shadows, scene, post); count them all.
+    renderer.info.reset();
+    if (!levels.warming) pipeline.render();
+    deps.statsOverlay.update();
+  };
+}
