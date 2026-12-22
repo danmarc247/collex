@@ -59,7 +59,7 @@ import { rollKillDrops } from './bossItems';
 import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
-import { isVolatile, queueDeathBlast } from './deathBlasts';
+import { burstOnDeath, isVolatile } from './deathBlasts';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
@@ -1030,20 +1030,8 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   }
   if (liveAtDeath && isVolatile(liveAtDeath)) {
     emitAudioEvent(sim, { type: 'affix', affix: 'volatile_sump', x: pos.x, z: pos.z });
-    const volDef = ACT2_AFFIX_DEFS.volatile;
-    queueDeathBlast(sim, {
-      kind: E.kind,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
-      x: pos.x,
-      z: pos.z,
-      radius: volDef.deathExplosionRadius,
-      damage: Math.round(
-        enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
-          (extra?.floorDamage ?? 1) *
-          volDef.deathExplosionDamageMult,
-      ),
-      level: liveAtDeath.spawnLevel,
-    });
+    const attack = enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * (extra?.floorDamage ?? 1);
+    burstOnDeath(sim, E.kind, archetype, pos, attack, liveAtDeath.spawnLevel);
   }
   const rng = sim.rng.combat;
   const radius =

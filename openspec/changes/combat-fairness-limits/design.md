@@ -25,6 +25,9 @@ Options: (a) write them into `combat.ts` and `enemies.ts`; (b) one module per ru
 | `hitLimits.ts` | Limit for one hit, grace period, minimum warning |
 | `deathBlasts.ts` | Marked, delayed death explosions |
 | `markedAttacks.ts` | At most 3 marked attacks, a gap between starts, elites first |
+| `attackTurns.ts` | The pass that picks who may attack next, and how a waiting enemy circles |
+| `deathBlastHits.ts` | The hit of a death explosion |
+| `enemyStats.ts` | Numbers and raw attack damage of an enemy |
 | `enemyAuras.ts` | Radius of every burn aura, read by the rules and by the view |
 
 ## Decision: when the limit for one hit applies

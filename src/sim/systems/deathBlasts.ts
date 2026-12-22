@@ -1,5 +1,6 @@
 /** Explosions of enemies that burst on death: marked on the ground first, then one hit. Spec: combat-fairness. */
 
+import { ACT2_AFFIX_DEFS } from '../enemies/act2FoundryRoster';
 import type { Level } from '../level';
 import type { EnemyKind } from '../level/schema';
 import { Clock } from '../traits';
@@ -49,6 +50,27 @@ export function queueDeathBlast(sim: SimInternal, blast: DeathBlast): void {
     range: blast.radius,
     steps: DEATH_BLAST_WARN_STEPS,
     ...(blast.archetype ? { archetype: blast.archetype } : {}),
+  });
+}
+
+/** Queues the explosion of a volatile enemy; `attack` is the damage of its normal attack. */
+export function burstOnDeath(
+  sim: SimInternal,
+  kind: EnemyKind,
+  archetype: string | undefined,
+  pos: { readonly x: number; readonly z: number },
+  attack: number,
+  level: number,
+): void {
+  const { deathExplosionRadius, deathExplosionDamageMult } = ACT2_AFFIX_DEFS.volatile;
+  queueDeathBlast(sim, {
+    kind,
+    ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+    x: pos.x,
+    z: pos.z,
+    radius: deathExplosionRadius,
+    damage: Math.round(attack * deathExplosionDamageMult),
+    level,
   });
 }
 

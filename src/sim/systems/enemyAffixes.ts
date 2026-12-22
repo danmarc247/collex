@@ -462,8 +462,6 @@ export {
   resolveAct2Affix,
 };
 
-export const ACT2_RARE_AFFIX_MIN_LEVEL = 10;
-
 export const ACT2_AFFIX_TO_CAMPAIGN: Readonly<Record<Act2AffixId, EnemyAffixId>> = Object.freeze({
   volatile: 'volatile_core',
   vampiric: 'vampiric_siphon',
@@ -498,9 +496,4 @@ export function resolveAct2AffixesFromCampaign(affixes: readonly EnemyAffixId[])
     }
   }
   return out;
-}
-
-/** True once unitLevel meets the Sector 2 Lv 10 Rare affix activation threshold. */
-export function isAct2RareAffixThresholdMet(unitLevel: number): boolean {
-  return normalizeLevel(unitLevel) >= ACT2_RARE_AFFIX_MIN_LEVEL;
 }

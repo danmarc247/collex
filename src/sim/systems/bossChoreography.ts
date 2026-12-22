@@ -797,14 +797,11 @@ function buildSector2BossAttackInstance(
   const spec = ACT2_CAPSTONE_ATTACK_SPECS[act2Pattern];
   const basePattern = ACT2_TO_BASE_BOSS_PATTERN[act2Pattern];
   const basePlan = resolvePatternPlan(basePattern, state.phase);
-  const cadence = state.isCapstone
-    ? ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].cadenceMultiplier
-    : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].phases[state.phase]
-        .cadenceMultiplier;
-  const dmgScale = state.isCapstone
-    ? ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].damageMultiplier
-    : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].phases[state.phase]
-        .damageMultiplier;
+  const { cadenceMultiplier: cadence, damageMultiplier: dmgScale } = (
+    state.isCapstone
+      ? ACT2_CAPSTONE_BOSS_SPEC
+      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox']
+  ).phases[state.phase];
 
   const dx = targetX - originX;
   const dz = targetZ - originZ;

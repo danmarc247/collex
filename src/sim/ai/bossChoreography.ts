@@ -11,6 +11,9 @@
  */
 import type { Item, Tier } from '../items';
 import { createRng, deriveSeed } from '../rng';
+import { BOSS_PHASE_CADENCE, type BossPhase, phaseWindupTicks } from './bossCadence';
+
+export { BOSS_PHASE_CADENCE, type BossPhase, type BossPhaseCadence } from './bossCadence';
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -25,8 +28,6 @@ export const BOSS_PHASE_THRESHOLDS = {
   /** At or below 0.33 => Phase 3. */
   phase3MaxRatio: 0.33,
 } as const;
-
-export type BossPhase = 1 | 2 | 3;
 
 export type BossPatternId = 'cleave_sweep' | 'halo_charge' | 'piercing_lance' | 'ground_fissure';
 
@@ -121,61 +122,6 @@ export const BOSS_PATTERN_SPECS: Readonly<Record<BossPatternId, BossPatternBaseS
     baseSubCount: 3,
     baseDamageMult: 1.1,
     knockbackMeters: 2.4,
-  },
-};
-
-/** Every boss attack is heavy, so its marker shows at least this long (spec combat-fairness). */
-const MIN_WINDUP_TICKS = 30;
-
-export interface BossPhaseCadence {
-  readonly phase: BossPhase;
-  readonly designation: string;
-  readonly windupScale: number;
-  readonly activeScale: number;
-  readonly recoveryScale: number;
-  readonly cooldownTicks: number;
-  readonly damageScale: number;
-  readonly rangeScale: number;
-  readonly extraSubCount: number;
-  readonly moveSpeedScale: number;
-}
-
-export const BOSS_PHASE_CADENCE: Readonly<Record<BossPhase, BossPhaseCadence>> = {
-  1: {
-    phase: 1,
-    designation: 'CALIBRATION PROTOCOL',
-    windupScale: 1.0,
-    activeScale: 1.0,
-    recoveryScale: 1.0,
-    cooldownTicks: 36,
-    damageScale: 1.0,
-    rangeScale: 1.0,
-    extraSubCount: 0,
-    moveSpeedScale: 1.0,
-  },
-  2: {
-    phase: 2,
-    designation: 'OVERCLOCK ESCALATION',
-    windupScale: 0.85,
-    activeScale: 1.0,
-    recoveryScale: 0.82,
-    cooldownTicks: 24,
-    damageScale: 1.2,
-    rangeScale: 1.08,
-    extraSubCount: 1,
-    moveSpeedScale: 1.15,
-  },
-  3: {
-    phase: 3,
-    designation: 'CORE CRITICALITY',
-    windupScale: 0.7,
-    activeScale: 1.0,
-    recoveryScale: 0.65,
-    cooldownTicks: 14,
-    damageScale: 1.45,
-    rangeScale: 1.18,
-    extraSubCount: 2,
-    moveSpeedScale: 1.32,
   },
 };
 
@@ -344,7 +290,7 @@ export function resolveBossPhase(hp: number, maxHp: number): BossPhase {
 export function resolvePatternPlan(pattern: BossPatternId, phase: BossPhase): BossPatternPlan {
   const base = BOSS_PATTERN_SPECS[pattern];
   const cadence = BOSS_PHASE_CADENCE[phase];
-  const windupTicks = Math.max(MIN_WINDUP_TICKS, Math.round(base.baseWindupTicks * cadence.windupScale));
+  const windupTicks = phaseWindupTicks(base.baseWindupTicks, phase);
   const activeTicks = Math.max(1, Math.round(base.baseActiveTicks * cadence.activeScale));
   const recoveryTicks = Math.max(1, Math.round(base.baseRecoveryTicks * cadence.recoveryScale));
   const cooldownTicks = cadence.cooldownTicks;

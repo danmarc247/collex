@@ -42,12 +42,19 @@ import {
   Projectile,
   Velocity,
 } from '../traits';
-import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
+import { BARKS, BOSS_ATTACKS, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
+import {
+  attackReach,
+  circleWish,
+  marked,
+  prepareMarkedAttacks,
+  type Target,
+  targetFrom,
+} from './attackTurns';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
-  getActiveLiveBossTelegraphs,
   isBossInvulnerable,
   registerLiveBoss,
 } from './bossChoreography';
@@ -56,7 +63,6 @@ import { moveCircle } from './collide';
 import {
   applyPlayerArmorShred,
   type EnemyLiveState,
-  enemyDamage,
   enemyFightLevel,
   enemyMaxHp,
   getEnemyBaseHpMult,
@@ -68,7 +74,7 @@ import {
   stepPlayerArmorShred,
   wakePack,
 } from './combat';
-import { DEATH_BLAST_WARN_STEPS, takeDueDeathBlasts } from './deathBlasts';
+import { stepDeathBlasts } from './deathBlastHits';
 
 export { type EnemyLiveState, getEnemyLiveState };
 
@@ -86,9 +92,9 @@ import {
 } from './enemyAffixes';
 import { SMELTER_AURA_RADIUS } from './enemyAuras';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
+import { attackDamage, isAct2EnemyKind, resolveEffectiveEnemyStats } from './enemyStats';
 import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
-import { MARKED_ATTACK_RANGE, MarkedAttacks } from './markedAttacks';
 import { paintAt } from './paint';
 import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
 
@@ -181,110 +187,6 @@ function getSmelterHeatMap(world: World): Map<Entity, number> {
     smelterHeatByWorld.set(world, map);
   }
   return map;
-}
-
-function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKind {
-  return (
-    value === 'foundry_smelter' ||
-    value === 'ferrofluid_hound' ||
-    value === 'sodium_arc_drone' ||
-    value === 'slag_brute'
-  );
-}
-
-function resolveEffectiveEnemyStats(
-  E: { kind: EnemyKind },
-  live: EnemyLiveState | undefined,
-  s2MetaArchetype?: string,
-): EnemyStats {
-  const arch = live?.archetypeId ?? s2MetaArchetype;
-  if (!isAct2EnemyKind(arch)) {
-    return ENEMY_STATS[E.kind];
-  }
-  const base = ENEMY_STATS[E.kind];
-  const def = ACT2_ENEMY_ROSTER[arch];
-  switch (arch) {
-    case 'foundry_smelter':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'canister',
-        windup: def.telegraphSteps,
-        active: 1,
-        recover: 30,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: def.keepMin,
-        keepMax: def.keepMax,
-      };
-    case 'ferrofluid_hound':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'lunge',
-        windup: def.telegraphSteps,
-        active: def.mechanic.kind === 'ferrofluid_lunge' ? def.mechanic.lungeSteps : base.active,
-        recover: 24,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: 0,
-        keepMax: 0,
-      };
-    case 'sodium_arc_drone':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'zap',
-        windup: def.telegraphSteps,
-        active: 1,
-        recover: 20,
-        cooldown: def.attackCooldown,
-        reach: def.attackRange,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: def.keepMin,
-        keepMax: def.keepMax,
-      };
-    case 'slag_brute':
-      return {
-        ...base,
-        hp: def.hp,
-        damage: def.damage,
-        armor: def.armor,
-        speed: def.speed,
-        radius: def.radius,
-        engage: def.attackRange,
-        shape: 'slam',
-        windup: def.telegraphSteps,
-        active: 3,
-        recover: 30,
-        cooldown: def.attackCooldown,
-        reach: def.mechanic.kind === 'slag_slam' ? def.mechanic.slamRadius : base.reach,
-        knockback: def.knockback,
-        flying: def.flying,
-        keepMin: 0,
-        keepMax: 0,
-      };
-  }
 }
 
 function computeAct2AffixAggregate(affixes: readonly Act2AffixId[]): {
@@ -754,12 +656,6 @@ function ensure(n: number): void {
 type EnemyRec = NonNullable<ReturnType<typeof readEnemy>>;
 const readEnemy = (e: Entity) => e.get(Enemy);
 
-interface Target {
-  x: number;
-  z: number;
-  r: number;
-}
-
 function phaseSteps(E: EnemyRec, S: EnemyStats) {
   if (E.kind === 'understudy') return BOSS_ATTACKS[E.attack] ?? BOSS_ATTACKS[0];
   return S;
@@ -931,21 +827,6 @@ function hitPlayerFromEnemy(
     const ailment = ENEMY_AFFIX_POOL[id].ailment;
     if (ailment) applyAilmentBuildup(sim, ailment, 25, id);
   }
-}
-
-/** Raw damage of one enemy attack before the player's defences. */
-function attackDamage(
-  E: EnemyRec,
-  ex: EnemyExtra,
-  live: EnemyLiveState | undefined,
-  arch: string | undefined,
-): number {
-  const base = isAct2EnemyKind(arch)
-    ? ACT2_ENEMY_ROSTER[arch].damage *
-      levelMult(live?.spawnLevel ?? E.level) *
-      (E.elite ? ENEMY.eliteDamage : 1)
-    : enemyDamage(E.kind, E.level, E.elite);
-  return base * (live?.affixDamageMult ?? 1) * ex.floorDamage;
 }
 
 /** A lunging body hits only a player who stands inside the marker of the lunge. */
@@ -1215,80 +1096,6 @@ function adoptFreeze(e: Entity, E: EnemyRec): boolean {
 }
 
 /** Wake checks, enemy state machines, movement and separation. */
-/** Share of its speed at which an enemy circles while it waits for its turn to attack. */
-const HELD_STRAFE = 0.5;
-const marked = new MarkedAttacks();
-
-/** Who an enemy at `pos` is after: the nearest decoy in aggro range, else the player. */
-function targetFrom(pos: { x: number; z: number }, player: Target | null, decoys: readonly Target[]) {
-  let target = player;
-  if (!player) return target;
-  let best: number = DODGE.decoyAggroRange;
-  for (const d of decoys) {
-    const dd = Math.hypot(d.x - pos.x, d.z - pos.z);
-    if (dd >= best) continue;
-    best = dd;
-    target = d;
-  }
-  return target;
-}
-
-/** Distance at which an enemy starts its attack. */
-const attackReach = (S: EnemyStats, target: Target, radius: number) =>
-  S.keepMax > 0 ? S.engage : S.engage + target.r + radius * 0.5;
-
-/** Counts the marked attacks that run and picks the enemy that may start the next one. */
-function prepareMarkedAttacks(
-  sim: SimInternal,
-  list: readonly Entity[],
-  n: number,
-  player: Target | null,
-  decoys: readonly Target[],
-  tick: number,
-): void {
-  marked.begin(sim.world, tick, getActiveLiveBossTelegraphs(sim.world).length);
-  if (!player) return;
-  for (let i = 0; i < n; i++) {
-    const e = list[i] as Entity;
-    const E = must(e.get(Enemy));
-    if (!E.awake) continue;
-    const running = E.state === 'windup' || E.state === 'strike';
-    if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
-    const pos = must(e.get(Position));
-    const live = getEnemyLiveState(sim.world, e);
-    const S = resolveEffectiveEnemyStats(E, live, sim.sector2EntityMeta?.[e as number]?.archetypeId);
-    if (running) {
-      const near = Math.max(MARKED_ATTACK_RANGE, S.reach);
-      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();
-      continue;
-    }
-    // bosses and their adds start without asking
-    if (E.kind === 'understudy' || sim.enemyExtra.get(e)?.bossAdd) continue;
-    const target = targetFrom(pos, player, decoys);
-    if (!target) continue;
-    const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
-    if (dist > attackReach(S, target, must(e.get(Body)).radius)) continue;
-    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
-      marked.offer(e as number, E.elite, sim.enemyExtra.get(e)?.held ?? 0);
-  }
-}
-
-/** Death explosions whose warning is over. */
-function stepDeathBlasts(sim: SimInternal): void {
-  for (const b of takeDueDeathBlasts(sim)) {
-    const { x, z, radius } = b;
-    const archetype = b.archetype ? { archetype: b.archetype } : {};
-    emit(sim, { type: 'affix', affix: 'volatile', ...archetype, x, z });
-    emit(sim, { type: 'explosion', x, z, radius });
-    const at = sim.player?.get(Position);
-    if (!at || Math.hypot(at.x - x, at.z - z) > radius + (sim.player?.get(Body)?.radius ?? 0.4)) continue;
-    const opts = { attackerLevel: b.level, warnSteps: DEATH_BLAST_WARN_STEPS };
-    if (!hurtPlayer(sim, b.damage, x, z, 1.5, null, opts)) continue;
-    const ailment = ACT2_AFFIX_DEFS.volatile.ailment;
-    if (ailment) applyAilmentBuildup(sim, 'burn', ailment.hitBuildup, 'volatile');
-  }
-}
-
 export function enemyStep(sim: SimInternal): void {
   initializeLiveEnemies(sim, false);
   stepPlayerArmorShred(sim);
@@ -1727,9 +1534,9 @@ export function enemyStep(sim: SimInternal): void {
           }
           // Waiting for its turn, it circles the target instead of standing still.
           if (ready && wantX === 0 && wantZ === 0 && dist > 1e-6) {
-            const turn = E.pack & 1 ? HELD_STRAFE : -HELD_STRAFE;
-            wantX = (-dz / dist) * turn;
-            wantZ = (dx / dist) * turn;
+            const circle = circleWish(E.pack, dx, dz, dist);
+            wantX = circle.x;
+            wantZ = circle.z;
             faceTarget = true;
           }
           break;
