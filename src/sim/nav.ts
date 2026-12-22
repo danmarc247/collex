@@ -117,33 +117,9 @@ export function descend(
   z: number,
   out: { x: number; z: number },
 ): boolean {
-  const c = cellAt(nav, x, z);
-  if (c < 0) return false;
-  const here = field[c] as number;
-  if (here === UNREACHABLE || here === 0) return false;
-  const { w, h, walk } = nav;
-  const cx = c % w;
-  const cz = (c - cx) / w;
-  const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
-  let best = here;
-  let bx = cx;
-  let bz = cz;
-  for (let d = 0; d < 6; d++) {
-    const pair = dirs[d] as readonly [number, number];
-    const nx = cx + pair[0];
-    const nz = cz + pair[1];
-    if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-    const n = nz * w + nx;
-    if (walk[n] !== 1) continue;
-    const v = field[n] as number;
-    if (v < best) {
-      best = v;
-      bx = nx;
-      bz = nz;
-    }
-  }
-  if (best === here) return false;
-  const pt = hexToWorld(bx, bz, tmpWorld);
+  const next = downhillCell(nav, field, cellAt(nav, x, z));
+  if (next < 0) return false;
+  const pt = hexToWorld(next % nav.w, Math.floor(next / nav.w), tmpWorld);
   const tx = pt.x - x;
   const tz = pt.z - z;
   const len = Math.hypot(tx, tz) || 1;
@@ -173,4 +149,33 @@ export function lineOfSight(
     if (level.tiles[row * w + col] === Tile.WALL) return false;
   }
   return true;
+}
+
+/** Shared neighbour order keeps route queries and movement in agreement on ties. */
+export function downhillCell(nav: NavGrid, field: Uint16Array, c: number): number {
+  if (c < 0) return -1;
+  const here = field[c] as number;
+  if (here === UNREACHABLE || here === 0) return -1;
+  const { w, h, walk } = nav;
+  const cx = c % w;
+  const cz = (c - cx) / w;
+  const dirs = HEX_DIRS[cz & 1] as readonly (readonly [number, number])[];
+  let best = here;
+  let bx = cx;
+  let bz = cz;
+  for (let d = 0; d < 6; d++) {
+    const pair = dirs[d] as readonly [number, number];
+    const nx = cx + pair[0];
+    const nz = cz + pair[1];
+    if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
+    const n = nz * w + nx;
+    if (walk[n] !== 1) continue;
+    const v = field[n] as number;
+    if (v < best) {
+      best = v;
+      bx = nx;
+      bz = nz;
+    }
+  }
+  return best === here ? -1 : bz * w + bx;
 }
