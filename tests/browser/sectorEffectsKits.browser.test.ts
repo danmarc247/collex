@@ -6,12 +6,13 @@ import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
+import { revealDistance } from '../../src/game/view/actors/cloak';
 import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import type { ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/sim/level';
 import { readSector3Behaviours } from '../../src/sim/systems/sector3Behaviours';
 import { readSector4Behaviours } from '../../src/sim/systems/sector4Behaviours';
-import { foeInSight, galleryArena, lateArena, playerPos, run } from '../unit/fx/sectors/arena';
+import { foe, galleryArena, lateArena, playerPos, run } from '../unit/fx/sectors/arena';
 
 let ctx: ViewContext;
 let camera: THREE.PerspectiveCamera;
@@ -52,15 +53,17 @@ const CASES = [
 
 test.each(CASES)('%s: a cloaked %s leaves a trace of its %s', async (zone, kind, id) => {
   const sim = zone === 'bloom_gallery' ? galleryArena(zone) : lateArena(zone);
-  const e = foeInSight(sim, kind as EnemyKind, 11);
+  // Closer than this a cloak never hides, and the ranged ones reach far.
+  const away = revealDistance(kind as EnemyKind) + 1;
+  const e = foe(sim, kind as EnemyKind, away);
   run(sim, 1);
   const view = createActorsView(ctx, sim);
   try {
     await view.ready;
     await view.prepare(sim);
     const p = playerPos(sim);
-    camera.position.set(p.x, 26, p.z + 14);
-    camera.lookAt(p.x, 0, p.z);
+    camera.position.set(p.x + away / 2, 26, p.z + 14);
+    camera.lookAt(p.x + away / 2, 0, p.z);
     camera.updateMatrixWorld(true);
     let tick = 0;
     const draw = (frames: number) => {
