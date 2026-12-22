@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T19:10:11.956Z",
+  "recorded_at": "2026-12-22T19:18:23.014Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 568,
+    "malformed_evidence": 564,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -389,12 +389,8 @@
     "long-term-architecture-modularity-and-dereferencing|malformed_evidence|long-term-architecture-modularity-and-dereferencing [Registering Custom Simulation Phases and HUD Widgets]: missing run, revision or dated approval",
     "long-term-architecture-modularity-and-dereferencing|malformed_evidence|long-term-architecture-modularity-and-dereferencing [Simulation World Disposal Reclaims All Memory]: missing run, revision or dated approval",
     "loot-filter|malformed_evidence|loot-filter [Back closes]: missing run, revision or dated approval",
-    "loot-filter|malformed_evidence|loot-filter [Beam off]: missing run, revision or dated approval",
-    "loot-filter|malformed_evidence|loot-filter [Hidden item is still picked up]: missing run, revision or dated approval",
-    "loot-filter|malformed_evidence|loot-filter [Hidden label]: missing run, revision or dated approval",
     "loot-filter|malformed_evidence|loot-filter [Live counts]: missing run, revision or dated approval",
     "loot-filter|malformed_evidence|loot-filter [Reorder by keyboard]: missing run, revision or dated approval",
-    "loot-filter|malformed_evidence|loot-filter [Sound none]: missing run, revision or dated approval",
     "mechanics-game-wiki|manual_verification_pending|mechanics-game-wiki [Wiki check validates all lemma articles, links, and terminology rules]: missing run, revision or dated approval",
     "multi-floor-sector-descent-no-backtracking|malformed_evidence|multi-floor-sector-descent-no-backtracking [Deterministic Escalation and Safety Buffer]: missing run, revision or dated approval",
     "multi-floor-sector-descent-no-backtracking|malformed_evidence|multi-floor-sector-descent-no-backtracking [Triggering Orbital Transition VFX]: missing run, revision or dated approval",

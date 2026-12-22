@@ -5,7 +5,7 @@
 
 ## Decision: view-only
 
-The filter lives in the HUD and view layers. Putting it in `src/sim` would let it change drops and break determinism per seed (rule 4). A hidden drop is still a world entity with a pickup range, so a filter can never cost the player an item they walk over; the cost is that a hidden item that is picked up fills a bag slot. The editor says so.
+The filter lives in the HUD and view layers. Putting it in `src/sim` would let it change drops and break determinism per seed (rule 4). A hidden drop is still a world entity with a pickup range, so the normal pickup command still works within range and consumes a bag slot. Gear requires a command under both the gameplay rulebook and first playable alpha specs. The editor says so.
 
 ## Decision: safety rules
 

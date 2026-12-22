@@ -13,12 +13,12 @@
 | Artifact is never hidden | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | Paradox affix | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | First of a base | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
-| Hidden label | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Compact label | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
-| Beam off | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
-| Sound none | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
+| Hidden label | `tests/browser/lootPresentation.browser.test.ts` | Collex-7jn | PASS 2026-12-22 at f669cc33 — Chromium found no HUD loot entry for known tier 1 boots under strict rules. Removing the rule restored the same entity and name. |
+| Compact label | `tests/browser/lootPresentation.browser.test.ts` | Collex-7jn | PASS 2026-12-22 at f669cc33 — the pooled label showed Boom-Pole So with the tier shape and returned to the full name after clearing the rules. |
+| Beam off | `tests/browser/lootPresentation.browser.test.ts` | Collex-7jn | PASS 2026-12-22 at f669cc33 — A tier 3 drop retained one box with zero beam and decal instances. Clearing the rules restored two beams and a ring. |
+| Sound none | `tests/browser/lootPresentation.browser.test.ts` | Collex-7jn | PASS 2026-12-22 at f669cc33 — Chromium unlocked the sound engine and measured zero busy voices for silent tier 1 drop and pickup events on separate frames and on the same frame. The tier 5 alert control started a voice. |
 | Sim is unchanged | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Same snapshot after 3600 steps with the filter off and strict |
-| Hidden item is still picked up | Planned check in `tests/unit/lootFilter.test.ts` | Collex-7jn | Pending |
+| Hidden item is still picked up | `tests/browser/lootPresentation.browser.test.ts`, `tests/unit/sim/manual-gear-pickup.test.ts` | Collex-7jn | PASS 2026-12-22 at f669cc33 — The in-range interact action collected the hidden boots with the same item data and pickup entity. The manual gear suite verified range, bag and command requirements. |
 | Strict preset | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | Custom after edit | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 |
 | Default | `tests/unit/lootFilter.test.ts` | Collex-7jn | Vitest passed 2026-12-22 at 80c6db36 — Default hides nothing |

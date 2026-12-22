@@ -94,7 +94,7 @@ An item of tier 6, an item with at least one paradox affix, and an item of a bas
 - **THEN** the simulation snapshots are identical after 3600 steps
 
 #### Scenario: Hidden item is still picked up
-- **WHEN** the player walks onto a hidden drop
+- **WHEN** the player uses the normal pickup command within range of a hidden gear drop with room in the bag
 - **THEN** the item enters the bag as it would without the filter
 
 ### Requirement: Presets
