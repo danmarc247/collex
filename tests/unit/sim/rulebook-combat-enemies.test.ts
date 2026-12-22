@@ -1749,7 +1749,7 @@ describe('Section 4/5: Enemy stats, aggro, pack-pulling, and elite scaling', () 
     expect(must(e1.get(Enemy)).state).toBe('chase');
     expect(must(e2.get(Enemy)).state).toBe('chase');
 
-    hurtPlayer(sim, 999, 14, 12, 0, e1);
+    hurtPlayer(sim, 999, 14, 12, 0, null); // no attacker: one hit of an enemy cannot kill from full health
     step(sim, actions());
     expect(must(e1.get(Enemy)).state).toBe('idle');
     expect(must(e2.get(Enemy)).state).toBe('idle');

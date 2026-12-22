@@ -320,7 +320,8 @@ describe('six-boss-archetypes: deterministic boss choreography', () => {
         assert.ok(plan.subCount >= 1);
       }
 
-      assert.ok(p2.windupTicks < p1.windupTicks && p3.windupTicks < p2.windupTicks);
+      assert.ok(p2.windupTicks < p1.windupTicks && p3.windupTicks <= p2.windupTicks);
+      assert.ok(p3.windupTicks >= 30); // shortest warning of a heavy attack (combat-fairness)
       assert.ok(p2.recoveryTicks < p1.recoveryTicks && p3.recoveryTicks < p2.recoveryTicks);
       assert.ok(p2.cooldownTicks < p1.cooldownTicks && p3.cooldownTicks < p2.cooldownTicks);
       assert.ok(p2.totalCycleTicks < p1.totalCycleTicks && p3.totalCycleTicks < p2.totalCycleTicks);

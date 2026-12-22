@@ -124,6 +124,9 @@ export const BOSS_PATTERN_SPECS: Readonly<Record<BossPatternId, BossPatternBaseS
   },
 };
 
+/** Every boss attack is heavy, so its marker shows at least this long (spec combat-fairness). */
+const MIN_WINDUP_TICKS = 30;
+
 export interface BossPhaseCadence {
   readonly phase: BossPhase;
   readonly designation: string;
@@ -341,7 +344,7 @@ export function resolveBossPhase(hp: number, maxHp: number): BossPhase {
 export function resolvePatternPlan(pattern: BossPatternId, phase: BossPhase): BossPatternPlan {
   const base = BOSS_PATTERN_SPECS[pattern];
   const cadence = BOSS_PHASE_CADENCE[phase];
-  const windupTicks = Math.max(1, Math.round(base.baseWindupTicks * cadence.windupScale));
+  const windupTicks = Math.max(MIN_WINDUP_TICKS, Math.round(base.baseWindupTicks * cadence.windupScale));
   const activeTicks = Math.max(1, Math.round(base.baseActiveTicks * cadence.activeScale));
   const recoveryTicks = Math.max(1, Math.round(base.baseRecoveryTicks * cadence.recoveryScale));
   const cooldownTicks = cadence.cooldownTicks;

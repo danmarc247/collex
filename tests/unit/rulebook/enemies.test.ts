@@ -289,7 +289,7 @@ describe('Shared behaviour states', () => {
       ENEMY_STATS.runner.active,
       ENEMY_STATS.runner.recover,
       ENEMY_STATS.runner.cooldown,
-    ]).toEqual([18, 8, 24, 50]);
+    ]).toEqual([30, 8, 24, 50]);
     expect([
       ENEMY_STATS.enforcer.windup,
       ENEMY_STATS.enforcer.active,
@@ -319,7 +319,7 @@ describe('Shared behaviour states', () => {
   test('Every strike is telegraphed: a telegraph precedes the strike by at least 18 steps', () => {
     const cases: [EnemyKind, number, number][] = [
       ['standin', 1.5, 20],
-      ['runner', 1.5, 18],
+      ['runner', 1.5, 30],
       ['enforcer', 1.5, 36],
       ['drone', 5, 18],
       // Heretic: the telegraph covers the full time to impact (wind-up plus 40 flight steps).

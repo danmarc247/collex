@@ -14,6 +14,7 @@ import type { SimEvent } from '../../../sim/events';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/sim';
 import { getActiveLiveBossTelegraphs, getActivePhaseShiftRings } from '../../../sim/systems/bossChoreography';
+import { AuraMarks } from './auraMarks';
 import {
   type BossTelegraphActivateOptions,
   type BossTelegraphRenderer,
@@ -184,6 +185,7 @@ export class Fx {
   readonly decalsAdd: DecalBatch;
   readonly particles: Particles;
   readonly telegraphs = new Telegraphs();
+  private auraMarks = new AuraMarks();
   readonly bossTelegraphs: BossTelegraphRenderer;
   readonly sector2Telegraphs: Sector2BossTelegraphRenderer;
   readonly phaseShiftRings: PhaseShiftShockwaveRenderer;
@@ -727,6 +729,7 @@ export class Fx {
     this.decalsAlpha.begin();
     this.decalsAdd.begin();
     this.updateDeathChoreographies(dt);
+    this.auraMarks.update(sim, alpha, this.decalsAlpha);
     this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
     this.updatePropScuffs(time);
     this.bossTelegraphs.update(time);

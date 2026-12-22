@@ -51,6 +51,7 @@ import { lineOfSight, walkable } from '../nav';
 import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY, ENEMY_STATS } from '../tuning';
 import { circleFree, moveCircle } from './collide';
+import { HIT_LIMITS } from './hitLimits';
 import { emit, must, type SimInternal } from './internal';
 
 export {
@@ -809,7 +810,7 @@ function buildSector2BossAttackInstance(
   const dz = targetZ - originZ;
   const angle = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : 0;
 
-  const windupTicks = Math.max(18, Math.round(spec.windupSteps * cadence));
+  const windupTicks = Math.max(HIT_LIMITS.heavyWarnSteps, Math.round(spec.windupSteps * cadence));
   const activeTicks = spec.activeSteps;
   const recoveryTicks = Math.max(14, Math.round(spec.recoverySteps * cadence));
   const plan = {

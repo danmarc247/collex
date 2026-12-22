@@ -53,7 +53,7 @@ export function projectileStep(sim: SimInternal): void {
         const pp = must(pe.get(Position));
         const r = must(pe.get(Body)).radius;
         if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r) {
-          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null);
+          hurtPlayer(sim, pr.damage, pos.x, pos.z, 0.4, null, { attackerLevel: ex?.level });
         }
       }
       sim.projExtra.delete(e);
@@ -158,6 +158,7 @@ export function projectileStep(sim: SimInternal): void {
           if (
             hurtPlayer(sim, pr.damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
               isProjectile: true,
+              attackerLevel: ex?.level,
             })
           )
             dead = true;

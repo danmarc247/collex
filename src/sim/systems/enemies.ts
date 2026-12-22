@@ -44,6 +44,7 @@ import {
 } from '../traits';
 import { BARKS, BOSS_ATTACKS, DODGE, ENEMY, ENEMY_STATS, type EnemyStats, PAINT_RULES } from '../tuning';
 import { applyAilmentBuildup } from './ailments';
+import { AttackerSlots } from './attackerSlots';
 import {
   drainPendingBossAddSpawns,
   drainPendingBossAttackEffects,
@@ -56,6 +57,7 @@ import {
   applyPlayerArmorShred,
   type EnemyLiveState,
   enemyDamage,
+  enemyFightLevel,
   enemyMaxHp,
   getEnemyBaseHpMult,
   getEnemyLiveState,
@@ -66,6 +68,7 @@ import {
   stepPlayerArmorShred,
   wakePack,
 } from './combat';
+import { DEATH_BLAST_WARN_STEPS, takeDueDeathBlasts } from './deathBlasts';
 
 export { type EnemyLiveState, getEnemyLiveState };
 
@@ -80,7 +83,9 @@ import {
   type EnemyAffixId,
   resolveAct2AffixesFromCampaign,
 } from './enemyAffixes';
+import { SMELTER_AURA_RADIUS } from './enemyAuras';
 import { type EnemyLevelRole, rollEnemySpawnLevel } from './enemyLevelScaling';
+import { minWarnSteps } from './hitLimits';
 import { angleDiff, type EnemyExtra, emit, must, run, type SimInternal, turnToward } from './internal';
 import { paintAt } from './paint';
 import { steerChase, steerOut, type TacticRec, tacticsBegin, tacticsIntent } from './tactics';
@@ -771,11 +776,16 @@ function beginWindup(
   E.state = 'windup';
   E.stateSteps = 0;
   ex.struck = false;
-  const steps = phaseSteps(E, S).windup;
   const id = e as number;
   const live = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[id];
   const archetype = live?.archetypeId ?? s2Meta?.archetypeId;
+  const damage = attackDamage(E, ex, live, archetype);
+  // A canister's marker also runs while it flies, so its throw needs no longer wind-up.
+  const flight = S.shape === 'canister' && archetype !== 'foundry_smelter' ? ENEMY.canisterSteps : 0;
+  const minimum = minWarnSteps(damage, live?.spawnLevel ?? E.level) - flight;
+  const steps = Math.max(phaseSteps(E, S).windup, minimum);
+  ex.warn = steps;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const tele = (x: number, z: number, arc: number, range: number, n: number, facing = angle) =>
@@ -801,8 +811,12 @@ function beginWindup(
     return;
   }
   switch (S.shape) {
-    case 'arc':
     case 'lunge':
+      ex.tx = pos.x;
+      ex.tz = pos.z;
+      tele(pos.x, pos.z, S.arc, S.reach, steps);
+      break;
+    case 'arc':
     case 'zap':
       tele(pos.x, pos.z, S.arc, S.reach, steps);
       break;
@@ -890,6 +904,7 @@ function spawnEnemyProjectile(
     tz,
     total: ttl,
     source: from as number,
+    level: enemyFightLevel(sim, from),
   });
 }
 
@@ -910,6 +925,35 @@ function hitPlayerFromEnemy(
   }
 }
 
+/** Raw damage of one enemy attack before the player's defences. */
+function attackDamage(
+  E: EnemyRec,
+  ex: EnemyExtra,
+  live: EnemyLiveState | undefined,
+  arch: string | undefined,
+): number {
+  const base = isAct2EnemyKind(arch)
+    ? ACT2_ENEMY_ROSTER[arch].damage *
+      levelMult(live?.spawnLevel ?? E.level) *
+      (E.elite ? ENEMY.eliteDamage : 1)
+    : enemyDamage(E.kind, E.level, E.elite);
+  return base * (live?.affixDamageMult ?? 1) * ex.floorDamage;
+}
+
+/** A lunging body hits only a player who stands inside the marker of the lunge. */
+function lungeHits(
+  player: Target,
+  pos: { x: number; z: number },
+  fac: { angle: number },
+  ex: EnemyExtra,
+  S: EnemyStats,
+): boolean {
+  return (
+    Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r &&
+    inArc(player.x, player.z, player.r, ex.tx, ex.tz, fac.angle, S.arc, S.reach)
+  );
+}
+
 /** Strike effects of a step in the strike state. */
 function strikeStep(
   sim: SimInternal,
@@ -925,13 +969,7 @@ function strikeStep(
   const live = getEnemyLiveState(sim.world, e);
   const s2Meta = sim.sector2EntityMeta?.[e as number];
   const arch = live?.archetypeId ?? s2Meta?.archetypeId;
-  const isAct2 = isAct2EnemyKind(arch);
-  const baseDamage = isAct2
-    ? ACT2_ENEMY_ROSTER[arch].damage *
-      levelMult(live?.spawnLevel ?? E.level) *
-      (E.elite ? ENEMY.eliteDamage : 1)
-    : enemyDamage(E.kind, E.level, E.elite);
-  const dmg = baseDamage * (live?.affixDamageMult ?? 1) * ex.floorDamage;
+  const dmg = attackDamage(E, ex, live, arch);
   const first = E.stateSteps === 0;
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
@@ -1003,11 +1041,7 @@ function strikeStep(
       });
     }
     moveCircle(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
-    if (
-      !ex.struck &&
-      player &&
-      Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
-    ) {
+    if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
       ex.struck = true;
       hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
     }
@@ -1101,11 +1135,7 @@ function strikeStep(
     case 'lunge': {
       const step = ENEMY.lungeDistance / S.active;
       moveCircle(sim.nav, pos, sin * step, cos * step, radius);
-      if (
-        !ex.struck &&
-        player &&
-        Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius + player.r
-      ) {
+      if (!ex.struck && player && lungeHits(player, pos, fac, ex, S)) {
         ex.struck = true;
         hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
       }
@@ -1176,6 +1206,56 @@ function adoptFreeze(e: Entity, E: EnemyRec): boolean {
 }
 
 /** Wake checks, enemy state machines, movement and separation. */
+const slots = new AttackerSlots();
+const attacksFirst = (E: EnemyRec) => E.elite || E.kind === 'understudy';
+
+/** Counts the running melee attacks and keeps places for bosses and elites that can attack now. */
+function prepareAttackerSlots(
+  sim: SimInternal,
+  list: readonly Entity[],
+  n: number,
+  player: Target | null,
+): void {
+  slots.reset();
+  for (let i = 0; i < n; i++) {
+    const e = list[i] as Entity;
+    const E = must(e.get(Enemy));
+    if (!E.awake) continue;
+    const running = E.state === 'windup' || E.state === 'strike';
+    const waiting = E.state === 'chase' && E.attackCooldown <= 1 && attacksFirst(E);
+    if (!running && !waiting) continue;
+    const archetype =
+      getEnemyLiveState(sim.world, e)?.archetypeId ?? sim.sector2EntityMeta?.[e as number]?.archetypeId;
+    const S = resolveEffectiveEnemyStats(E, getEnemyLiveState(sim.world, e), archetype);
+    if (S.keepMax > 0) continue;
+    if (running) {
+      slots.addRunning();
+      continue;
+    }
+    if (!player || (E.kind === 'understudy' && archetype && archetype !== 'understudy')) continue;
+    const pos = must(e.get(Position));
+    const dist = Math.hypot(player.x - pos.x, player.z - pos.z);
+    if (dist > S.engage + player.r + must(e.get(Body)).radius * 0.5) continue;
+    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, player.x, player.z)) slots.reserve();
+  }
+}
+
+/** Death explosions whose warning is over. */
+function stepDeathBlasts(sim: SimInternal): void {
+  for (const b of takeDueDeathBlasts(sim)) {
+    const { x, z, radius } = b;
+    const archetype = b.archetype ? { archetype: b.archetype } : {};
+    emit(sim, { type: 'affix', affix: 'volatile', ...archetype, x, z });
+    emit(sim, { type: 'explosion', x, z, radius });
+    const at = sim.player?.get(Position);
+    if (!at || Math.hypot(at.x - x, at.z - z) > radius + (sim.player?.get(Body)?.radius ?? 0.4)) continue;
+    const opts = { attackerLevel: b.level, warnSteps: DEATH_BLAST_WARN_STEPS };
+    if (!hurtPlayer(sim, b.damage, x, z, 1.5, null, opts)) continue;
+    const ailment = ACT2_AFFIX_DEFS.volatile.ailment;
+    if (ailment) applyAilmentBuildup(sim, 'burn', ailment.hitBuildup, 'volatile');
+  }
+}
+
 export function enemyStep(sim: SimInternal): void {
   initializeLiveEnemies(sim, false);
   stepPlayerArmorShred(sim);
@@ -1259,7 +1339,9 @@ export function enemyStep(sim: SimInternal): void {
         }
       }
       if (fx.firstActiveStep && isPointInBossAttack(fx.attack, player.x, player.z, player.r)) {
-        if (hurtPlayer(sim, fx.damage, fx.attack.originX, fx.attack.originZ, fx.knockbackMeters, bossEnt)) {
+        const { originX, originZ, windupTicks } = fx.attack;
+        const opts = { warnSteps: windupTicks };
+        if (hurtPlayer(sim, fx.damage, originX, originZ, fx.knockbackMeters, bossEnt, opts)) {
           if (fx.ailment) {
             applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern);
           }
@@ -1267,6 +1349,8 @@ export function enemyStep(sim: SimInternal): void {
       }
     }
   }
+
+  stepDeathBlasts(sim);
 
   // Wake: player within range and in sight of any sleeping member.
   if (player) {
@@ -1291,6 +1375,7 @@ export function enemyStep(sim: SimInternal): void {
   ensure(n);
   const tick = must(world.get(Clock)).tick;
   tacticsBegin(sim, list, n);
+  prepareAttackerSlots(sim, list, n, player);
 
   // Prepare and step sleeping room_pack groups cleanly via enemyRoaming.ts.
   const roomPackGroups = new Map<
@@ -1446,7 +1531,7 @@ export function enemyStep(sim: SimInternal): void {
           const pDist = player ? Math.hypot(player.x - pos.x, player.z - pos.z) : Number.POSITIVE_INFINITY;
           if (pDist <= ACT2_ENEMY_ROSTER.foundry_smelter.attackRange) {
             worldHeatMap.set(e, Math.min(mech.heatCapacity, prevHeat + mech.heatPerStepInRange));
-            if (pDist <= 4.0) {
+            if (pDist <= SMELTER_AURA_RADIUS) {
               applyAilmentBuildup(sim, 'burn', 0.45, 'foundry_smelter_aura');
             }
           } else {
@@ -1601,7 +1686,13 @@ export function enemyStep(sim: SimInternal): void {
           const ranged = S.keepMax > 0;
           const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
           const reach = ranged ? S.engage : S.engage + target.r + radius * 0.5;
-          if (!isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5)) {
+          if (
+            !isS2Boss &&
+            E.attackCooldown === 0 &&
+            dist <= reach &&
+            (los || dist < 1.5) &&
+            (ranged || slots.take(attacksFirst(E)))
+          ) {
             beginWindup(sim, e, E, S, ex, pos, fac, target);
             break;
           }
@@ -1618,7 +1709,7 @@ export function enemyStep(sim: SimInternal): void {
           break;
         }
         case 'windup':
-          if (E.stateSteps >= phaseSteps(E, S).windup) {
+          if (E.stateSteps >= (ex.warn ?? phaseSteps(E, S).windup)) {
             E.state = 'strike';
             E.stateSteps = 0;
             strikeStep(sim, e, E, S, ex, pos, fac, radius, player);

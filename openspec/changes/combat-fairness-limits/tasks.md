@@ -2,21 +2,21 @@
 
 ## 1. Simulation
 
-- [ ] 1.1 Turn the volatile death explosion into a marked, delayed one
-- [ ] 1.2 Raise short warnings and publish aura radii to the view
-- [ ] 1.3 Apply the limit for one hit and the grace period in `hurtPlayer`
-- [ ] 1.4 Add the attacker limit to the tactics pass
+- [x] 1.1 Turn the volatile death explosion into a marked, delayed one
+- [x] 1.2 Raise short warnings and publish aura radii to the view
+- [x] 1.3 Apply the limit for one hit and the grace period in `hurtPlayer`
+- [x] 1.4 Add the attacker limit to the tactics pass
 
 ## 2. View
 
-- [ ] 2.1 Draw the death explosion marker and the aura radius with the existing marker style (depends: 1.1, 1.2)
+- [x] 2.1 Draw the death explosion marker and the aura radius with the existing marker style (depends: 1.1, 1.2)
 
 ## 3. Tests
 
-- [ ] 3.1 Unit tests for the scenarios Time to leave and Standing still (depends: 1.1)
-- [ ] 3.2 Roster test for the scenarios Roster check and Aura visible (depends: 1.2)
-- [ ] 3.3 Unit tests for the scenarios Boss phase 3, Under-levelled, Two slams together and Small hits (depends: 1.3)
-- [ ] 3.4 Unit tests for the scenarios Woken pack and Elite first, and a benchmark with 50 awake enemies (depends: 1.4)
+- [x] 3.1 Unit tests for the scenarios Time to leave and Standing still (depends: 1.1)
+- [x] 3.2 Roster test for the scenarios Roster check and Aura visible (depends: 1.2)
+- [x] 3.3 Unit tests for the scenarios Boss phase 3, Under-levelled, Two slams together and Small hits (depends: 1.3)
+- [x] 3.4 Unit tests for the scenarios Woken pack and Elite first, and a benchmark with 50 awake enemies (depends: 1.4)
 
 ## 4. Owner
 

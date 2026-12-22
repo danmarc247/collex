@@ -58,9 +58,11 @@ import {
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
+import { queueDeathBlast } from './deathBlasts';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
+import { inGrace, limitHit, noteHit } from './hitLimits';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
@@ -1073,30 +1075,19 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   }
   if (liveAtDeath?.act2Affixes?.includes('volatile')) {
     const volDef = ACT2_AFFIX_DEFS.volatile;
-    emitAudioEvent(sim, {
-      type: 'affix',
-      affix: 'volatile',
+    queueDeathBlast(sim, {
+      kind: E.kind,
       ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
       x: pos.x,
       z: pos.z,
+      radius: volDef.deathExplosionRadius,
+      damage: Math.round(
+        enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
+          (extra?.floorDamage ?? 1) *
+          volDef.deathExplosionDamageMult,
+      ),
+      level: liveAtDeath.spawnLevel,
     });
-    emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: volDef.deathExplosionRadius });
-    if (sim.player && sim.world.has(sim.player)) {
-      const pp = must(sim.player.get(Position));
-      const pr = sim.player.get(Body)?.radius ?? 0.4;
-      if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= volDef.deathExplosionRadius + pr) {
-        const blastDmg = Math.round(
-          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
-            (extra?.floorDamage ?? 1) *
-            volDef.deathExplosionDamageMult,
-        );
-        if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
-          if (volDef.ailment) {
-            applyAilmentBuildup(sim, 'burn', volDef.ailment.hitBuildup, 'volatile');
-          }
-        }
-      }
-    }
   }
   const rng = sim.rng.combat;
   const radius =
@@ -1238,6 +1229,18 @@ export function corpseStep(sim: SimInternal): void {
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;
+  /** Level of the attacker when `source` is not given (bolts, death explosions). */
+  attackerLevel?: number;
+  /** Steps the marker of this attack was shown. */
+  warnSteps?: number;
+  /** One tick of a lasting hazard: neither stopped by the grace period nor starting it. */
+  tick?: boolean;
+}
+
+/** Level an enemy fights at. */
+export function enemyFightLevel(sim: SimInternal, e: Entity): number | undefined {
+  if (!sim.world.has(e)) return undefined;
+  return getEnemyLiveState(sim.world, e)?.spawnLevel ?? e.get(Enemy)?.level;
 }
 
 /**
@@ -1270,6 +1273,9 @@ export function hurtPlayer(
     }
     return false;
   }
+  if (!opts?.tick && inGrace(sim)) return false;
+  const attackerLevel = opts?.attackerLevel ?? (source ? enemyFightLevel(sim, source) : undefined);
+  const hit = limitHit(raw, h.max, run(sim.world).level, attackerLevel, opts?.warnSteps);
   const pos = must(pe.get(Position));
   const paintArmor = sim.p.cond.paint.armor ?? 0;
   const onPaint = paintArmor !== 0 && paintAt(sim, pos.x, pos.z) !== 0;
@@ -1277,7 +1283,7 @@ export function hurtPlayer(
   const armorShredded = (playerArmorShredByWorld.get(sim.world) ?? 0) > 0;
   const armor = armorShredded ? Math.round(rawArmor * 0.65) : rawArmor;
   const dmgRes = applySurvivalIncomingDamage(getPassiveSkillsState(sim), {
-    rawDamage: raw,
+    rawDamage: hit,
     hp: h.hp,
     maxHp: h.max,
     baseArmor: armor,
@@ -1294,6 +1300,7 @@ export function hurtPlayer(
   h.hp = dmgRes.hp;
   pe.set(Health, h);
   const amount = dmgRes.damageToHp;
+  if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
   emit(sim, {
     type: 'hit',

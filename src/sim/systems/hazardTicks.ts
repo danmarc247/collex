@@ -29,7 +29,7 @@ export function hazardDamageStep(sim: SimInternal, damage: number, x: number, z:
   if (due.damage === 0) return;
   due.steps++;
   if (safe || due.steps < HAZARD.tickSteps) return;
-  hurtPlayer(sim, due.damage, x, z, 0, null);
+  hurtPlayer(sim, due.damage, x, z, 0, null, { tick: true });
   due.damage = 0;
   due.steps = 0;
 }

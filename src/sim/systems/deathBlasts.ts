@@ -1,0 +1,59 @@
+/** Explosions of enemies that burst on death: marked on the ground first, then one hit. Spec: combat-fairness. */
+
+import type { Level } from '../level';
+import type { EnemyKind } from '../level/schema';
+import { Clock } from '../traits';
+import { emit, must, type SimInternal } from './internal';
+
+/** Steps between the death and the explosion. */
+export const DEATH_BLAST_WARN_STEPS = 48;
+/** `entity` of a marker that no living attacker owns, so nothing can cancel it. */
+export const UNOWNED_MARK = -1;
+
+export interface DeathBlast {
+  readonly kind: EnemyKind;
+  readonly archetype?: string;
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly damage: number;
+  readonly level: number;
+}
+
+const pendingByWorld = new WeakMap<object, { level: Level; blasts: { blast: DeathBlast; at: number }[] }>();
+
+/** Marks the full radius now; the explosion follows after the warning. */
+export function queueDeathBlast(sim: SimInternal, blast: DeathBlast): void {
+  let pending = pendingByWorld.get(sim.world);
+  if (pending?.level !== sim.level) {
+    pending = { level: sim.level, blasts: [] };
+    pendingByWorld.set(sim.world, pending);
+  }
+  pending.blasts.push({ blast, at: must(sim.world.get(Clock)).tick + DEATH_BLAST_WARN_STEPS });
+  emit(sim, {
+    type: 'telegraph',
+    entity: UNOWNED_MARK,
+    kind: blast.kind,
+    x: blast.x,
+    z: blast.z,
+    angle: 0,
+    arc: Math.PI * 2,
+    range: blast.radius,
+    steps: DEATH_BLAST_WARN_STEPS,
+    ...(blast.archetype ? { archetype: blast.archetype } : {}),
+  });
+}
+
+/** Removes and returns the explosions that are due in this step. */
+export function takeDueDeathBlasts(sim: SimInternal): readonly DeathBlast[] {
+  const pending = pendingByWorld.get(sim.world);
+  if (!pending || pending.blasts.length === 0) return [];
+  if (pending.level !== sim.level) {
+    pendingByWorld.delete(sim.world);
+    return [];
+  }
+  const tick = must(sim.world.get(Clock)).tick;
+  const due = pending.blasts.filter((b) => b.at <= tick).map((b) => b.blast);
+  if (due.length > 0) pending.blasts = pending.blasts.filter((b) => b.at > tick);
+  return due;
+}
