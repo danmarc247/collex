@@ -16,6 +16,35 @@
 - `threejs-webgpu-tsl`: TSL shaders for high-key lighting, wireframe grids, and frost refraction.
 - `ui-input-accessibility`: Outpost Hub blueprint menus and zone HUD indicators.
 
+## The route through Sectors IV and V (22 Dec 2026, `Collex-dfz0`)
+
+Both Sectors need the same thing: Zones that open in order, floors, a Zone boss, a resume floor, a sign-off, save and load. This section also holds for `sector5-hub-and-collapse-zones`.
+
+### Where the rules live
+
+| Option | For | Against |
+|---|---|---|
+| A. Copy the Sector III pattern twice | Known to work; Sectors stay independent | About 2,300 lines per Sector (progress, flow, adapter), and each of the six bugs found on 22 Dec sat in one of these copies |
+| B. One shared Sector progress for II to V | One rule set for the whole campaign | Rewrites Sectors II and III, their contracts and saves, while four other branches edit the same files |
+| **C. One shared module for IV and V only (chosen)** | About 400 lines for both Sectors; II and III are not touched; they can move over later | Two patterns exist side by side until then |
+
+The adapters of Sectors IV and V already hold, parse and save `zones`, `floorCheckpoints` and `canAccessOutpost5`, and `save.ts` stores them through the registry. So C needs no new save format:
+
+- `src/sim/systems/lateSectorProgress.ts`: pure rules (which Zone is open, floors, levels, in progress, cleared, resume floor).
+- `src/sim/systems/lateSectorRun.ts`: the running Zone of a world and the floor being built. No imports from the flow files, so `flowState.ts` can read it.
+- `src/sim/systems/lateSectorFlow.ts`: deploy, descend, step with the Zone boss, extract, leave, die.
+- `flowHub.ts`, `flowState.ts`, `flow.ts` and the two adapters only call these.
+
+### Which scene the floors use
+
+| Option | For | Against |
+|---|---|---|
+| `tenement` | No Sector II hazards | Field encounters of Sector I, and the story picks a Sector I intercom |
+| `stacks` | No Sector II hazards | Counts as Stacks depth: raises `bestDepth`, item level and rarity |
+| **`foundry` (chosen)** | Sector III already works this way, the atlas expects it | Every check for Sector II ground must exclude the new Zones |
+
+The checks change from "not a gallery Zone" to one function, `isFoundryGround`.
+
 ## Services of Outpost IV (22 Dec 2026)
 
 Problem: recipes, shop, calibration and standing of Outposts II to V exist as pure functions (`src/sim/economy/outpostServices/`), but only those of Outpost II can be used in play.
