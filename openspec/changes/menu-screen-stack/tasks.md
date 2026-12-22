@@ -18,8 +18,8 @@
 
 ## 4. Motion and look
 
-- [ ] 4.1 Failing browser tests: 190 ms budget, same-frame push under reduced motion and `?test=1`, computed focus ring, no box-shadow
-- [ ] 4.2 Make the tests pass; no new colours or effects
+- [x] 4.1 Failing browser tests: 190 ms budget, same-frame push under reduced motion and `?test=1`, computed focus ring, no box-shadow
+- [x] 4.2 Make the tests pass; no new colours or effects
 
 ## 5. Review
 

@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
@@ -217,4 +218,66 @@ describe('screen motion', () => {
     expect(display(inventory())).toBe('none');
     expect(display(layer)).toBe('none');
   });
+});
+
+test('normal menu entrances finish within 190 ms including staggered buttons', () => {
+  const check = (id: string) => {
+    const panel = host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    if (!panel) throw new Error(id);
+    expect(panel.contains(document.activeElement), id).toBe(true);
+    const animations = panel.getAnimations();
+    expect(animations.length).toBeGreaterThan(0);
+    for (const a of animations) expect(a.effect?.getComputedTiming().endTime, id).toBeLessThanOrEqual(190);
+    const tweens = gsap.getTweensOf([
+      panel,
+      ...panel.querySelectorAll('.dlg-body,.dlg-title,.menu-buttons > button'),
+    ]);
+    expect(tweens.length).toBeGreaterThan(0);
+    for (const t of tweens) expect(t.totalDuration() + t.delay(), id).toBeLessThanOrEqual(0.19);
+  };
+  store.setState({ flow: 'paused' });
+  check('pause-screen');
+  host.querySelector<HTMLButtonElement>('[data-testid=pause-settings]')?.click();
+  check('settings-panel');
+  store.setState({ flow: 'playing' });
+  hud.toggleInventory(true);
+  check('inventory-panel');
+});
+
+test('screen roots and buttons have square corners and no glow', () => {
+  const problems = new Set<string>();
+  const seen = new Set<string>();
+  const check = () => {
+    for (const root of host.querySelectorAll<HTMLElement>('[role=dialog],.minimap-overlay')) {
+      seen.add(root.dataset.testid ?? root.className);
+      for (const el of [root, ...root.querySelectorAll('button')]) {
+        const s = getComputedStyle(el);
+        if (s.boxShadow !== 'none' || s.borderRadius !== '0px')
+          problems.add([root.dataset.testid, el.className, s.boxShadow, s.borderRadius].join(' '));
+      }
+    }
+  };
+  store.setState({ settings: { ...store.getState().settings, reducedMotion: true }, flow: 'title' });
+  check();
+  store.setState({ flow: 'paused' });
+  host.querySelector<HTMLButtonElement>('[data-testid=pause-settings]')?.click();
+  check();
+  store.setState({ flow: 'playing' });
+  hud.toggleInventory(true);
+  check();
+  hud.toggleSkillLoadout(true);
+  check();
+  expect([...seen]).toEqual(
+    expect.arrayContaining([
+      'title-screen',
+      'pause-screen',
+      'dead-screen',
+      'settings-panel',
+      'inventory-panel',
+      'world-map',
+      'station-panel',
+      'debug-atlas',
+    ]),
+  );
+  expect([...problems]).toEqual([]);
 });
