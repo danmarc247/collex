@@ -115,7 +115,7 @@ export function createStationPanel(
         .join(','),
       `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}.${s.telemetry.bestDepth}`,
       `${local.frameId}.${local.gemId}.${local.dubId}`,
-      o2 ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${s.stims}` : '',
+      o2 ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}` : '',
       o2
         ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
         : '',

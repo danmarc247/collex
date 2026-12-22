@@ -1,12 +1,15 @@
-/** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers, consumables & repair. */
-import { MAX_STIMS } from '../../../sim/items/types';
+/** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers & repair. */
 import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
 import { STR } from '../strings';
 import { canAfford, itemRow, priceTag, type StationCtx, section, stockList } from './common';
 
-/** The one consumable of the Outpost II counter; the simulation holds its price and rules. */
-const SLAG_GUARD_STIM = { id: 'slag_guard_stim', name: 'Slag-Guard Stim', cost: 30 } as const;
+/** What each restock tier gives; a test compares it with the rules of the simulation. */
+export const RESTOCK_TIER_EFFECTS = {
+  1: 'Full repair price, heat shield up to MK-I',
+  2: 'Repairs 15% cheaper, heat shield up to MK-II',
+  3: 'Repairs 30% cheaper, heat shield up to MK-III',
+} as const;
 
 function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
@@ -43,38 +46,17 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
       h('span', { class: 'row-name', text: `RESTOCK TIER ${restockTier} / 3` }),
       h('span', {
         class: 'row-extra',
-        text: `Standing Tier ${standingTier} (${standingPts} pts) · Higher tiers cut repair prices & unlock heat-shield ratings`,
+        text: `${RESTOCK_TIER_EFFECTS[restockTier]} · Standing Tier ${standingTier} (${standingPts} pts)`,
       }),
+      restockTier < 3
+        ? h('span', {
+            class: 'row-extra',
+            'data-testid': 'outpost2-next-tier',
+            text: `Tier ${restockTier + 1}: ${RESTOCK_TIER_EFFECTS[(restockTier + 1) as 2 | 3]}`,
+          })
+        : null,
     ),
     h('div', { class: 'row-actions' }, restockTier < 3 ? priceTag(restockCost, 'scrip') : null, upgradeBtn),
-  );
-
-  const item = SLAG_GUARD_STIM;
-  const full = s.stims >= MAX_STIMS;
-  const buyBtn = ui.button(
-    full ? 'FULL' : STR.actions.buy,
-    () => intents.command({ type: 'outpost2_buy_consumable', itemId: item.id }),
-    {
-      key: `outpost2:buy:${item.id}`,
-      testid: `outpost2-buy-${item.id}`,
-      disabled: full || !canAfford(s, { price: item.cost, currency: 'scrip' }),
-      label: `Buy ${item.name}`,
-    },
-  );
-  const consRows = h(
-    'ul',
-    { class: 'rows', 'data-testid': 'outpost2-consumables-list' },
-    h(
-      'li',
-      { class: 'row' },
-      h(
-        'div',
-        { class: 'row-main' },
-        h('span', { class: 'row-name', text: item.name }),
-        h('span', { class: 'row-extra', text: `Works like a stim · You hold ${s.stims}/${MAX_STIMS}` }),
-      ),
-      h('div', { class: 'row-actions' }, priceTag(item.cost, 'scrip'), buyBtn),
-    ),
   );
 
   const repairBtn = ui.button(
@@ -98,13 +80,13 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
         text:
           repairCost > 0
             ? 'Restores integrity, ablative shield charge, and clears thermal load.'
-            : 'Chassis and heat-shield at full tolerance.',
+            : 'Nothing to repair.',
       }),
     ),
     h('div', { class: 'row-actions' }, repairCost > 0 ? priceTag(repairCost, 'scrip') : null, repairBtn),
   );
 
-  const supplySec = section(STR.outpost2.sectionSupply, tierRow, consRows);
+  const supplySec = section(STR.outpost2.sectionSupply, tierRow);
   supplySec.setAttribute('data-testid', 'outpost2-merchant-services');
   return [supplySec, section(STR.outpost2.sectionRepair, repairRow)];
 }

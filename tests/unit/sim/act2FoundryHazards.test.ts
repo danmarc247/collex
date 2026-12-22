@@ -28,11 +28,11 @@ import {
 } from '../../../src/sim/systems/act2FoundryHazards';
 
 describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration', () => {
-  it('starts at restock tier 1 and advances restock tier and unlocked consumables when credits are spent', () => {
+  it('starts at restock tier 1 and advances restock tier when credits are spent', () => {
     const hub = createOutpost2HubState();
     expect(hub.hubId).toBe('hub_foundry');
     expect(hub.restockTier).toBe(1);
-    expect(hub.unlockedConsumableIds).toEqual(['slag_guard_stim']);
+    expect(hub.unlockedConsumableIds).toEqual([]);
 
     const denied = upgradeOutpost2RestockTier(hub, 50);
     expect(denied.ok).toBe(false);
@@ -55,8 +55,9 @@ describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration',
     expect(maxReached.reason).toBe('max_restock_tier_reached');
   });
 
-  it('sells only consumables that do something, on every tier', () => {
+  it('sells no consumable without an effect of its own, on any tier', () => {
     const withoutEffect = [
+      'slag_guard_stim',
       'sodium_coolant_vial',
       'ferro_traction_cleats',
       'cryo_sodium_canister',
@@ -71,7 +72,6 @@ describe('Act II Outpost II (hub_foundry) Operations & Heat-Shield Calibration',
         expect(res.ok, `${id} on tier ${tier}`).toBe(false);
         expect(res.remainingCredits).toBe(500);
       }
-      expect(purchaseOutpost2Consumable(hub, 'slag_guard_stim', 500).creditsSpent).toBe(30);
     }
   });
 

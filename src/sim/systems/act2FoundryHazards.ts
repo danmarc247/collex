@@ -8,7 +8,6 @@
  */
 
 import { z } from 'zod';
-import { MAX_STIMS } from '../items/types';
 import { createRng, deriveSeed } from '../rng';
 
 export const ACT2_FOUNDRY_STEP_SECONDS = 1 / 60;
@@ -48,19 +47,10 @@ export interface Outpost2RestockTierDef {
 }
 
 /**
- * What the supply counter sells on every tier: only items that do something. Coolant, traction and
- * condenser items come back with their effects (Collex-dj1g).
+ * What the supply counter sells on every tier. Empty: an item is added here once it has an effect of
+ * its own (Collex-dj1g). The merchant sells the normal stim.
  */
-const OUTPOST2_CONSUMABLES: readonly Outpost2RestockItemDef[] = [
-  {
-    id: 'slag_guard_stim',
-    name: 'Slag-Guard Stim',
-    tier: 1,
-    category: 'stim',
-    creditCost: 30,
-    maxStack: MAX_STIMS,
-  },
-];
+const OUTPOST2_CONSUMABLES: readonly Outpost2RestockItemDef[] = [];
 
 export const OUTPOST2_RESTOCK_TIERS: Readonly<Record<Outpost2RestockTier, Outpost2RestockTierDef>> = {
   1: {
@@ -603,8 +593,7 @@ export function purchaseOutpost2Consumable(
   }
 
   const currentQty = hub.consumableInventory[consumableId] ?? 0;
-  // Stims go into the player's pouch, which has its own limit; this count never goes down.
-  if (item.category !== 'stim' && currentQty >= item.maxStack) {
+  if (currentQty >= item.maxStack) {
     return {
       ok: false,
       reason: 'stack_limit_reached',

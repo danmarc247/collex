@@ -6,12 +6,12 @@ The supply counter of Outpost II sells six consumables. Four do nothing, and the
 
 ## What Changes
 
-- The counter sells the Slag-Guard Stim only. Its row says that it works like a stim.
-- It is limited by the stim pouch, not by a count that never goes down. A full pouch refuses the purchase and keeps the Scrip.
-- The restock tier text names what a tier gives: cheaper repairs and better heat-shield ratings.
+- The counter sells none of the six until an item has an effect of its own (Collex-dj1g). The Slag-Guard Stim goes too: it did the same as the normal stim in the list below and cost more.
+- The greeting no longer offers coolant.
+- The restock tier row names what the current and the next tier give: the repair discount and the best heat shield.
 
 ## Impact
 
-- Code: `act2FoundryHazards.ts`, `sector2Adapter.ts`, `stations/merchant.ts`.
+- Code: `act2FoundryHazards.ts`, `stations/merchant.ts`, `strings.ts`.
 - Old saves load; their counts are kept for the later effects (Collex-dj1g).
-- Visible: five rows leave the merchant panel. Needs the owner's look.
+- Visible: all six rows leave the merchant panel. Needs the owner's look.

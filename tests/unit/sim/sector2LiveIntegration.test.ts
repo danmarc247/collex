@@ -18,7 +18,6 @@ import {
   SECTOR2_ZONE_BOSS_PROFILES,
 } from '../../../src/sim/enemies/sector2Roster';
 import { generateItem } from '../../../src/sim/items';
-import { MAX_STIMS } from '../../../src/sim/items/types';
 import { applySave, parseSave, sectorProgressToSave, toSave } from '../../../src/sim/save';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
@@ -153,12 +152,10 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
       pe.set(Health, { hp: Math.max(1, ph.max - 25), max: ph.max });
     }
 
-    // 1. Upgrade restock tier 1 -> 2, buy a stim, calibrate tier 2 shield, repair
-    const stimsStart = sim.world.get(Inventory)?.stims ?? 0;
+    // 1. Upgrade restock tier 1 -> 2, calibrate tier 2 shield, repair
     const scripStart = sim.world.get(Inventory)?.currencies.scrip ?? 0;
     runCommands(sim, [
       { type: 'outpost2_upgrade_restock' },
-      { type: 'outpost2_buy_consumable', itemId: 'slag_guard_stim' },
       { type: 'outpost2_calibrate_shield', tier: 2 },
       { type: 'outpost2_repair' },
     ]);
@@ -166,7 +163,6 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     const hudAfterService = ops2.getOutpost2HubHudState(sim as unknown as Sim);
     const hazAfterService = ops2.getAct2HazardHudState(sim as unknown as Sim);
     expect(hudAfterService.restockTier).toBe(2);
-    expect(sim.world.get(Inventory)?.stims).toBe(stimsStart + 1);
     expect(hudAfterService.standingPoints).toBeGreaterThan(0);
     expect(hazAfterService?.heatShieldTier).toBe(2);
     expect(hazAfterService?.heatShieldMaxCharge).toBe(HEAT_SHIELD_CALIBRATION_TIERS[2].maxShieldCharge);
@@ -198,28 +194,14 @@ describe('Sector 2 live-loop black-box integration (Outpost II, Foundry Zones, R
     expect(ops2.getOutpost2HubHudState(sim as unknown as Sim).restockTier).toBe(2);
   });
 
-  test('the Slag-Guard Stim fills the stim pouch, can be bought again after use, and costs nothing when full', () => {
+  test('the counter refuses consumables that are not on sale and keeps the Scrip', () => {
     const sim = makeSim({ seed: 7, scene: 'hub', depth: 1 });
     authorizeOutpost2(sim, { level: 9, scrip: 1500 });
     runCommands(sim, [{ type: 'travel_hub', hubId: 'hub_foundry' }]);
-    const bag = () => {
-      const inv = sim.world.get(Inventory);
-      if (!inv) throw new Error('no inventory');
-      return inv;
-    };
-    const buy = () => runCommands(sim, [{ type: 'outpost2_buy_consumable', itemId: 'slag_guard_stim' }]);
-    sim.world.set(Inventory, { ...bag(), stims: 0 });
-    for (let i = 1; i <= MAX_STIMS; i++) {
-      buy();
-      expect(bag().stims).toBe(i);
-    }
-    const scrip = bag().currencies.scrip;
-    buy();
-    expect(bag().stims).toBe(MAX_STIMS);
-    expect(bag().currencies.scrip).toBe(scrip);
-    sim.world.set(Inventory, { ...bag(), stims: 1 });
-    buy();
-    expect(bag().stims).toBe(2);
+    const before = structuredClone(sim.world.get(Inventory));
+    runCommands(sim, [{ type: 'outpost2_buy_consumable', itemId: 'slag_guard_stim' }]);
+    expect(sim.world.get(Inventory)?.currencies.scrip).toBe(before?.currencies.scrip);
+    expect(sim.world.get(Inventory)?.stims).toBe(before?.stims);
   });
 
   test('sodium_lightbox thermal accumulation, ferrofluid_forge slip/drag, amber_dew landmark shield, and reset rules in live step()', () => {

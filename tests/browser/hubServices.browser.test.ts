@@ -163,7 +163,7 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
         maxCalibrationPip: 7,
         restockCycle: 1,
         unlockedRecipes: ['foundry_smelt_gear', 'foundry_scrip_to_tape', 'foundry_smelt_reforge'],
-        unlockedConsumableIds: ['slag_guard_stim'],
+        unlockedConsumableIds: [],
         consumableInventory: {},
         zoneClearances: {
           sodium_lightbox: 'cleared',
@@ -174,28 +174,28 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       },
     });
 
-    test('merchant modal triggers outpost2_upgrade_restock, outpost2_buy_consumable, and outpost2_repair', () => {
+    test('merchant modal triggers outpost2_upgrade_restock and outpost2_repair', () => {
       store.setState({ ...baseOutpost2State(), openStation: 'merchant' });
       host.querySelector<HTMLButtonElement>('[data-testid=outpost2-upgrade-restock]')?.click();
-      host.querySelector<HTMLButtonElement>('[data-testid=outpost2-buy-slag_guard_stim]')?.click();
       host.querySelector<HTMLButtonElement>('[data-testid=outpost2-repair]')?.click();
 
       expect(commands).toContainEqual({ type: 'outpost2_upgrade_restock' });
-      expect(commands).toContainEqual({ type: 'outpost2_buy_consumable', itemId: 'slag_guard_stim' });
       expect(commands).toContainEqual({ type: 'outpost2_repair' });
     });
 
-    test('the merchant lists only consumables that work, says what they do and stops at a full stim pouch', () => {
-      store.setState({ ...baseOutpost2State(), openStation: 'merchant', stims: 4 });
-      const list = () => host.querySelector('[data-testid=outpost2-consumables-list]');
-      const buy = () => host.querySelector<HTMLButtonElement>('[data-testid=outpost2-buy-slag_guard_stim]');
-      expect(list()?.children).toHaveLength(1);
-      expect(list()?.textContent).toContain('You hold 4/5');
-      expect(buy()?.getAttribute('aria-disabled')).not.toBe('true');
-      store.setState({ stims: 5 });
-      expect(list()?.textContent).toContain('You hold 5/5');
-      expect(buy()?.textContent).toBe('FULL');
-      expect(buy()?.getAttribute('aria-disabled')).toBe('true');
+    test('the merchant sells one stim only and says what the current and the next tier give', () => {
+      const base = baseOutpost2State();
+      store.setState({ ...base, openStation: 'merchant' });
+      const panel = () => host.querySelector('[data-testid=outpost2-merchant-services]')?.textContent ?? '';
+      expect(host.querySelectorAll('[data-testid^=outpost2-buy-]')).toHaveLength(0);
+      expect(host.querySelector('[data-testid=buy-stim]')).not.toBeNull();
+      expect(host.textContent).not.toMatch(/coolant|cleats|slag-guard/i);
+      expect(panel()).toContain('Repairs 15% cheaper, heat shield up to MK-II');
+      expect(panel()).toContain('Tier 3: Repairs 30% cheaper, heat shield up to MK-III');
+      if (base.outpost2)
+        store.setState({ outpost2: { ...base.outpost2, restockTier: 3, restockCostScrip: 0 } });
+      expect(panel()).toContain('Repairs 30% cheaper');
+      expect(host.querySelector('[data-testid=outpost2-next-tier]')).toBeNull();
     });
 
     test('gaffer modal triggers outpost2_calibrate_shield and supervisor telemetry displays Sector 2 clearances', () => {
