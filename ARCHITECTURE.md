@@ -546,21 +546,22 @@ Each step stops the chain on failure (`package.json`, script `verify`).
 |---|---|---|---|
 | unit, property, Node integration | `tests/unit/**/*.test.ts` | `vitest.config.ts` | includes `sim-purity.test.ts` and `architecture/boundaries.test.ts` |
 | browser integration | `tests/browser/*.browser.test.ts` | `vitest.browser.config.ts` | Chrome channel, SwiftShader flags |
-| end to end | `tests/e2e/boot.spec.ts` | `playwright.config.ts` | 640 x 360, goldens in `tests/golden/`, WebGL 2 path |
+| end to end | `tests/e2e/*.spec.ts` | `playwright.config.ts` | WebGL 2 with SwiftShader by default, goldens in `tests/golden/` |
+| hardware combat timing | `crowd-performance.spec.ts`, `sector1Bench.spec.ts` | [hardware run](README.md#measuring-combat-performance) | Headed WebGL 2, renderer identity check, peak draw calls, frame and simulation timings |
 | benchmarks | `tests/bench/*.bench.ts` | `npm run bench` | not in verify |
 | level goldens | `tests/golden/levels.json` | unit tests | exact |
 
 ### 8.2 CI/CD today
 
-There is none. The repository has no `.github/` folder, no workflow and no git hooks; nothing
-gates a commit or a merge, and nothing deploys. Agents work on `main` (owner's instruction,
-`AGENT_HANDOFF.md`), run `npm run verify` by hand, and the owner pushes. `scripts/build-stable.sh`
-builds the last commit into `dist-stable/` for local play while agents edit. `GAME.md` names GitHub
-Pages as the assumed host; no public URL is set.
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes to `main` and pull requests.
+The verify job checks types, lint, dependency boundaries, file sizes, unit tests, the production build,
+OpenSpec validation, scenario tracing and browser integration. Sharded Playwright tests
+run in separate jobs. The workflow does not deploy. Agents run `npm run verify` locally.
+`scripts/build-stable.sh` builds the last commit into `dist-stable/` for local play.
 
 ### 8.3 Target pipeline
 
-Not built; it needs the owner's go-ahead because it runs on every push (bead: "Set up CI").
+The following design also includes proposed deployment, budget checks and nightly testing.
 
 ```mermaid
 flowchart TD

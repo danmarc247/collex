@@ -282,3 +282,9 @@ test('HUD screens do not import other screens', () => {
   }
   expect(violations).toEqual([]);
 });
+
+test('frame presentation stays independent of full simulation snapshots', () => {
+  // A summary walks every paint cell and enemy. Only explicit snapshots need that work.
+  const presentation = readFileSync(join(SRC, 'game/game/present.ts'), 'utf8');
+  expect(presentation).not.toContain('sim/summary');
+});

@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { checkPerfRenderer, combatOptions, hardware } from './combatBenchmark';
 import { bootTestMode } from './gameBoot';
 
-test.use({ viewport: process.env.COLLEX_PERF ? { width: 640, height: 360 } : { width: 160, height: 90 } });
+test.use(combatOptions);
 
 test('60 benchmark frames render 60 combat steps against 30 enemies', async ({ page }) => {
   const errors = await bootTestMode(page, '/?test=1&seed=7&scene=tenement&forceWebGL=1');
+  await checkPerfRenderer(page);
   const { baseline, before, after, bench } = await page.evaluate(async () => {
     const game = window.__game;
     if (!game) throw new Error('Missing test hooks');
@@ -47,7 +49,7 @@ test('60 benchmark frames render 60 combat steps against 30 enemies', async ({ p
   if (process.env.COLLEX_SWIFTSHADER_PERF) {
     expect(bench.cpuMs.p95).toBeLessThanOrEqual(12);
   }
-  if (process.env.COLLEX_PERF) {
+  if (hardware) {
     expect(bench.frameMs.p95).toBeLessThanOrEqual(16.6);
     expect(bench.simStepMs.p95).toBeLessThan(4);
   }
