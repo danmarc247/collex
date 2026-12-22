@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createCollapseController } from '../../../src/game/collapse';
 import { finaleStory } from '../../../src/game/contracts/outpostGate';
-import { createCollapseTrigger, rememberRefusal } from '../../../src/game/endingWatch';
+import { createCollapseTrigger } from '../../../src/game/endingWatch';
+import { createStoryFrame } from '../../../src/game/game/storyFrame';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
 import { isPostFinaleFreeroam, recordFinaleBossDefeated } from '../../../src/sim/systems/flowState';
+import { Clock } from '../../../src/sim/traits';
 import { saveAt } from '../fixtures/campaignRoute';
 
 const idb = vi.hoisted(() => new Map<string, unknown>());
@@ -406,9 +409,13 @@ test('the roster and the simulation give the same kit', () => {
   expect(createDefaultSlotSaveData(7).inventory).toEqual(inventoryOf(sim));
 });
 
-test.each(['renewal', 'quiet'])(
-  '%s keeps Outpost V, the gear and the free-roam gate across a slot reload',
-  async (ending) => {
+test.each([
+  ['renewal', 0],
+  ['quiet', 30],
+  ['quiet', 60],
+] as const)(
+  '%s keeps Outpost V, the gear and the free-roam gate on reload after %i s',
+  async (ending, seconds) => {
     const json = readFileSync('public/story/collex.json', 'utf8');
     newUnit(0);
     await storeSaveForSlot(0, saveAt(4, { cleared: 3, level: 30 }));
@@ -422,11 +429,46 @@ test.each(['renewal', 'quiet'])(
     } else {
       narrator.speakKnot(sim, 'chapter_16_sovereign_silence');
       narrator.choose?.(0);
-      rememberRefusal(narrator.ending?.());
     }
     expect(narrator.ending?.()).toBe(ending);
     const before = toSave(sim);
-    expect(await save(page, narrator)).toBe(true);
+    if (ending === 'quiet') {
+      const collapse = createCollapseController();
+      let chosen = false;
+      let write: ReturnType<typeof save> | undefined;
+      const frame = createStoryFrame({
+        sim,
+        testMode: false,
+        collapse,
+        modules: {
+          narrator: {
+            update: () => [],
+            ending: () => (chosen ? narrator.ending?.() : ''),
+            conversation: () => null,
+          },
+        },
+        persist: () => {
+          write = save(page, narrator);
+        },
+        rig: { camera: { position: { set: vi.fn() }, lookAt: vi.fn(), updateProjectionMatrix: vi.fn() } },
+        pipeline: { controls: {} },
+        hudSync: {},
+      } as unknown as Parameters<typeof createStoryFrame>[0]);
+      const draw = (tick: number, dt: number) => {
+        sim.world.set(Clock, { tick });
+        frame([], { x: 0, z: 0 }, dt);
+      };
+      draw(0, 0);
+      chosen = true;
+      draw(1, 1 / 60);
+      expect(await write).toBe(true);
+      draw(2, 1 / 60);
+      draw(182, 3);
+      draw(182 + seconds * 60, seconds);
+      expect(collapse.elapsed).toBe(seconds);
+      expect(collapse.phase).toBe(seconds === 30 ? 'running' : 'prompt');
+      collapse.dispose();
+    } else expect(await save(page, narrator)).toBe(true);
     const reload = await loadPage();
     expect(reload.session.plan()).toBe('run');
     expect(reload.session.hasProgress()).toBe(true);
