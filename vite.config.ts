@@ -1,10 +1,13 @@
 import { defineConfig } from 'vite';
+import { e2eDir } from './scripts/e2e-config.ts';
 import { devDataPlugin } from './scripts/vite-devdata.mjs';
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   resolve: { dedupe: ['three'] },
+  cacheDir: e2eDir ? `${e2eDir}/vite` : undefined,
   build: {
+    outDir: e2eDir ? `${e2eDir}/dist` : 'dist',
     target: 'esnext',
     rolldownOptions: {
       output: {

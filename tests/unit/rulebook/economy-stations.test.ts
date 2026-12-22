@@ -494,8 +494,6 @@ describe('The Script Supervisor sells cue cores for Redactions', () => {
     expect(inv(sim).currencies.redactions).toBe(2);
     expect(bagIds(sim)).toContain(cue.id);
   });
-
-  test.todo('Telemetry log - panel text lives in the HUD layer (src/game/hudSync.ts), not in src/sim');
 });
 
 /* ========================================================================== */

@@ -1,9 +1,7 @@
-import { writeFileSync } from 'node:fs';
-
 async function run() {
   const res = await fetch('https://api.polyhaven.com/assets');
   const data = await res.json();
-  const models = Object.entries(data).filter(([k, v]) => v.type === 2);
+  const models = Object.entries(data).filter(([_k, v]) => v.type === 2);
   console.log('Total type 2 (models):', models.length);
 
   const existing = new Set([

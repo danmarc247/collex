@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { waitForGame } from './gameBoot';
 
 /* Collex-mnr8: keys 1-4 and clicks on the action dock never cast a skill. */
 
@@ -25,7 +26,7 @@ test('a click on the dock casts that slot, and Space still belongs to the dodge 
   page,
 }) => {
   await page.goto('/?test=1&seed=7&scene=tenement&forceWebGL=1');
-  await page.waitForFunction(() => window.__game?.ready || window.__game?.error, null, { timeout: 90_000 });
+  await waitForGame(page, 90_000);
   await page.evaluate(() => window.__game?.frame());
   const before = await page.evaluate(() => window.__game?.snapshot().player?.energy);
   await slot(page, 0).click();

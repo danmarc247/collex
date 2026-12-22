@@ -1,0 +1,27 @@
+import { expect, type Page } from '@playwright/test';
+
+export function attachErrorCollectors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  return errors;
+}
+
+/** Fail at boot with the game's diagnostic before attempting any input. */
+export async function waitForGame(page: Page, timeout = 60_000): Promise<void> {
+  await page.waitForFunction(
+    () => window.__game && (window.__game.ready || window.__game.error !== null),
+    null,
+    { timeout },
+  );
+  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+}
+
+export async function bootTestMode(page: Page, url: string): Promise<string[]> {
+  const errors = attachErrorCollectors(page);
+  await page.goto(url);
+  await waitForGame(page);
+  return errors;
+}

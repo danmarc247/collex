@@ -2,7 +2,7 @@
 import type { InputState } from '../../engine/input';
 import { type Actions, type Command, noActions } from '../../sim/actions';
 import type { Sim } from '../../sim/sim';
-import type { CameraRig } from '../camera';
+import { CAMERA, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createSkillLatch } from '../skillLatch';
@@ -12,6 +12,18 @@ import type { HeroPosition } from './heroPosition';
 import { operatorTarget } from './operatorTarget';
 import { enemyNear, gearNear, type Point, stationNear } from './targets';
 import type { WorldTerminal } from './worldTerminal';
+
+/** Apply the current frame's orbit and zoom input to the camera. */
+export function applyCameraInput(
+  input: InputState,
+  rig: Pick<CameraRig, 'rotate' | 'zoom'>,
+  dt: number,
+): void {
+  const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + input.pad.camTurn;
+  if (turn !== 0) rig.rotate(turn * CAMERA.turnRate * dt);
+  if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
+  if (input.wheel !== 0) rig.zoom(input.wheel);
+}
 
 export interface PlayerInput {
   /** What the hero does in the next step; the same object all the time. */
@@ -118,13 +130,6 @@ export function createPlayerInput(deps: {
     return { enemy, station, gear: operator ? null : gearNear(sim.world, aim.x, aim.z, 1.6) };
   };
 
-  const readCamera = (dt: number): void => {
-    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + input.pad.camTurn;
-    if (turn !== 0) rig.rotate(turn * 1.9 * dt);
-    if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
-    if (input.wheel !== 0) rig.zoom(input.wheel);
-  };
-
   const pause = (): void => {
     actions.moveX = actions.moveZ = 0;
     actions.attack = false;
@@ -176,7 +181,7 @@ export function createPlayerInput(deps: {
       }
       if (pad.inventoryPressed) hud.toggleInventory();
       if (pad.pausePressed) flow.send({ type: 'PAUSE' });
-      readCamera(dt);
+      applyCameraInput(input, rig, dt);
     },
     takeLatched() {
       actions.dodge = latch.dodge;

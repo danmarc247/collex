@@ -21,7 +21,6 @@ import {
 import { aggregateTelemetryWall, recordExtractionRun } from '../../../src/sim/npc/hubProgression';
 import {
   createDefaultSectorProgressSave,
-  DEFAULT_ITEM_GRANTED_SKILLS,
   DEFAULT_ITEM_LOCKED,
   parseSave,
   parseSaveWithDefaults,

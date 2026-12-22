@@ -581,7 +581,7 @@ describe('Run counters and telemetry', () => {
   });
 
   test.todo(
-    'Reference values: a staged trap fallen for adds one to fell for - trap trigger rules are still open and nothing increments the counter',
+    'Reference values: a staged trap fallen for adds one to fell for - trap trigger rules are still open, the current counter records player deaths',
   );
 
   test('Kill count: 10 enemies die and the kill counter reads 10', () => {
@@ -610,10 +610,6 @@ describe('Run counters and telemetry', () => {
     expect(travel(viaHub, 'hub')).toBe(true);
     expect(runState(viaHub).sectorsCleared).toBe(0);
   });
-
-  test.todo(
-    'Telemetry in the panel: the Supervisor panel shows the death count - HUD panel, outside src/sim',
-  );
 });
 
 describe('Death', () => {
@@ -660,10 +656,6 @@ describe('Death', () => {
     for (let i = 0; i < 80; i++) step(sim, actions());
     expect(hpOf(pe)).toBe(0);
   });
-
-  test.todo(
-    'Death screen: the dead screen shows kills, depth reached, best depth and streak - HUD screen, outside src/sim',
-  );
 });
 
 describe('Respawn', () => {
@@ -804,10 +796,6 @@ describe('Respawn', () => {
 });
 
 describe('Save data', () => {
-  test.todo(
-    'Reference values: storage keys collex.save.v1, collex.settings.v1 and collex.story.v1 - the keys are private constants in src/game/storage.ts',
-  );
-
   test('Reference values: the save holds version 2', () => {
     expect(toSave(refSim()).v).toBe(2);
   });

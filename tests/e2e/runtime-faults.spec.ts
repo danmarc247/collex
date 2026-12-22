@@ -1,10 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
+import { waitForGame } from './gameBoot';
 
 /* Collex-abl1: any uncaught error or rejected promise during play ended the session with the crash screen. */
 
 async function boot(page: Page): Promise<void> {
   await page.goto('/?test=1&seed=7&scene=tenement&forceWebGL=1');
-  await page.waitForFunction(() => window.__game?.ready || window.__game?.error, null, { timeout: 90_000 });
+  await waitForGame(page, 90_000);
 }
 
 test('a rejected promise and a stray error during play are counted, not fatal', async ({ page }) => {
@@ -14,11 +15,10 @@ test('a rejected promise and a stray error during play are counted, not fatal', 
     setTimeout(() => {
       throw new Error('failed sound');
     });
-    await new Promise((r) => setTimeout(r, 200));
   });
+  await expect.poll(() => page.evaluate(() => window.__game?.faults)).toBe(2);
   await expect(page.locator('#overlay')).toBeHidden();
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
-  expect(await page.evaluate(() => window.__game?.faults)).toBe(2);
   const tick = await page.evaluate(async () => {
     await window.__game?.frame();
     return window.__game?.snapshot().tick;

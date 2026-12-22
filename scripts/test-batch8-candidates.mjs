@@ -1,5 +1,3 @@
-import { readdirSync } from 'node:fs';
-
 const CANDIDATES = [
   'plastic_crate_02',
   'plastic_jerrycan',

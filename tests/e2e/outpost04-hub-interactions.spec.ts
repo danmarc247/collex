@@ -1,26 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
+import { attachErrorCollectors, waitForGame } from './gameBoot';
 
 const OUTPOST04_HUB_URL = '/?test=1&seed=7&forceWebGL=1&scene=hub';
-
-function attachErrorCollectors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
 
 async function bootOutpost04Hub(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(OUTPOST04_HUB_URL);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+  await waitForGame(page);
   await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('missing __game hooks');

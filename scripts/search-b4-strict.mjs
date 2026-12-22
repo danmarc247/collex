@@ -1,7 +1,7 @@
 async function run() {
   const res = await fetch('https://api.polyhaven.com/assets');
   const data = await res.json();
-  const models = Object.entries(data).filter(([k, v]) => v.type === 2);
+  const models = Object.entries(data).filter(([_k, v]) => v.type === 2);
 
   const existing = new Set([
     'barrel_03',
@@ -54,12 +54,12 @@ async function run() {
         ),
       ) ||
       /industrial|metal|steel|rusted|weathered|workshop|garage|construction|utility|box|crate|pallet|ladder|shelf|rack|bin|cart|machine|motor|engine|fan|vent|grate|extinguisher|hazard|warning|traffic|barrier|bollard|sign|camera|light|lamp|speaker|radio|terminal|server|battery|fuse|breaker|circuit|meter|switch|panel|transformer|pipe|valve|pump|tank|drum|barrel|canister|cylinder|toolbox|chest|wheelbarrow|conduit|compressor/i.test(
-        name + ' ' + cat + ' ' + desc,
+        `${name} ${cat} ${desc}`,
       );
 
     const isExcluded =
       /medieval|fantasy|chair|sofa|couch|table|desk|bed|bookshelf|plate|cup|mug|bowl|food|fruit|vegetable|plant|flower|pot|vase|painting|pillow|carpet|rug|curtain|chandelier|cushion|mattress|clothing|shoe|boot|shirt|hat|toy|teddy|guitar|violin|piano|sword|shield|helmet|armor|bow|arrow|potion|scroll|drawer|dresser|wardrobe|nightstand|bench|stool|bathtub|toilet|tap|faucet|shower/i.test(
-        name + ' ' + cat + ' ' + desc,
+        `${name} ${cat} ${desc}`,
       );
 
     if (isIndustrialOrUrban && !isExcluded) {

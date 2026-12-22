@@ -1,27 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import { bootTestMode } from './gameBoot';
 
 const OUTPOST_III_URL = '/?test=1&seed=7&forceWebGL=1&scene=hub&tileset=hub_gallery&depth=2';
 const BLOOM_GALLERY_URL = '/?test=1&seed=7&forceWebGL=1&scene=foundry&tileset=bloom_gallery';
-
-function attachErrorCollectors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
-
-async function bootTestMode(page: Page, url: string): Promise<string[]> {
-  const errors = attachErrorCollectors(page);
-  await page.goto(url);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  return errors;
-}
 
 async function captureAndVerifyNonBlack(page: Page, outPath: string): Promise<void> {
   const pngBuffer = await page.screenshot({ path: outPath });

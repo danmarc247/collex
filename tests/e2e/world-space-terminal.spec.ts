@@ -1,26 +1,12 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { bootTestMode } from './gameBoot';
 
 const HUB_URL = '/?test=1&seed=7&scene=hub&forceWebGL=1';
-
-async function bootHub(page: Page): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  await page.goto(HUB_URL);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  return errors;
-}
 
 test('Outpost-04 Compliance Terminal mounts on WebGL2 fallback, transitions to proximity, and stays within budget', async ({
   page,
 }) => {
-  const errors = await bootHub(page);
+  const errors = await bootTestMode(page, HUB_URL);
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
 
   await page.evaluate(async () => {

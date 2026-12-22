@@ -1,30 +1,17 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { attachErrorCollectors, waitForGame } from './gameBoot';
 
 const TITLE_URL = '/?forceWebGL=1&seed=7';
 const TENEMENT_URL = '/?test=1&seed=7&scene=tenement&forceWebGL=1';
 const VIEWPORT = { width: 1280, height: 720 } as const;
 
-function attachErrorCollectors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  return errors;
-}
-
 async function bootSector1(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize(VIEWPORT);
   await page.goto(TENEMENT_URL);
-  await page.waitForFunction(
-    () => window.__game && (window.__game.ready || window.__game.error !== null),
-    null,
-    { timeout: 60_000 },
-  );
-  expect(await page.evaluate(() => window.__game?.error)).toBeNull();
+  await waitForGame(page);
 
   await page.evaluate(async () => {
     const g = window.__game;

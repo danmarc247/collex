@@ -1936,6 +1936,14 @@
     border-color 110ms ease,
     color 110ms ease;
 }
+.hud .opt-bind-row .btn {
+  padding: 5px 10px;
+}
+.hud .gate .btn {
+  text-align: left;
+  letter-spacing: 0.1em;
+  padding: 11px 14px;
+}
 .hud .menu-buttons .btn:hover {
   transform: translateX(4px);
   background: #f5f5f7;
@@ -1963,20 +1971,12 @@
     1px 0 rgba(24, 224, 208, 0.55);
 }
 
-.hud .opt-bind-row .btn {
-  padding: 5px 10px;
-}
 /* Destinations are a list, not a row of primary buttons. */
 .hud .gate .btn:not(:hover) {
   background: var(--concrete-2);
   color: var(--ink);
   border: 1px solid var(--border-neon);
   border-left: 3px solid var(--cyan);
-}
-.hud .gate .btn {
-  text-align: left;
-  letter-spacing: 0.1em;
-  padding: 11px 14px;
 }
 .hud .gate .btn[aria-disabled="true"] {
   background: var(--night);
@@ -2523,9 +2523,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   border-bottom-color: var(--ui-accent-danger, #ff2442);
   opacity: 0.72;
 }
-.hud .ad-skill[data-insufficient-energy="true"] .ad-cost {
-  color: var(--ui-accent-danger, #ff2442);
-}
 .hud .ad-dim {
   opacity: 0.48;
 }
@@ -2542,6 +2539,9 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   font-size: 12px;
   color: var(--ui-accent-primary, #18e0d0);
   z-index: 2;
+}
+.hud .ad-skill[data-insufficient-energy="true"] .ad-cost {
+  color: var(--ui-accent-danger, #ff2442);
 }
 .hud .ad-label,
 .hud .ad-skill-code {
