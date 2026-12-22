@@ -18,11 +18,11 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Shares never fall with level | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | Slow rise from zone to zone | `tests/unit/sim/rarityByZone.test.ts` | Collex-sejq | Passes |
 | Better Common item shows no green | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
-| Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
-| Pity counter resets on chase tier drop and replays identically per seed | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
-| First kill of a sector boss guarantees its milestone tier | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
-| First kill below the level gate | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
-| Subsequent kills of the same boss use normal boss drop weights and pity | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
+| Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Passes |
+| Pity counter resets on chase tier drop and replays identically per seed | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.3 | Passes |
+| First kill of a sector boss guarantees its milestone tier | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.4 | Passes |
+| First kill below the level gate | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.4 | Passes |
+| Subsequent kills of the same boss use normal boss drop weights and pity | `tests/unit/sim/rarityProgress.test.ts` | Collex-sejq.4 | Passes |
 | Shops follow the ceiling | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Passes |
 | Vending gamble cannot roll locked tiers | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Passes |
 | Drop beams and polygon ground rings escalate monotonically across Tiers 1 to 6 | Planned browser test (progressiveRarityDrops) | TBD | Pending implementation |

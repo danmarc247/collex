@@ -826,12 +826,9 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (sim.stash) base.stash = structuredClone(sim.stash);
   if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
   if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
-  const resolvedFinaleBossDefeated = extras?.finaleBossDefeated ?? simWithExtensions.finaleBossDefeated;
-  if (extras?.finaleBossDefeated !== undefined) {
-    base.finaleBossDefeated = Boolean(extras.finaleBossDefeated);
-  } else if (resolvedFinaleBossDefeated === true) {
-    base.finaleBossDefeated = true;
-  }
+  if (sim.rarityPacing) base.rarityPacing = structuredClone(sim.rarityPacing);
+  const finaleDefeated = extras?.finaleBossDefeated ?? (simWithExtensions.finaleBossDefeated || undefined);
+  if (finaleDefeated !== undefined) base.finaleBossDefeated = finaleDefeated;
   const resolvedPrologue = extras?.prologue ?? simWithExtensions.prologue;
   if (resolvedPrologue !== undefined) {
     base.prologue = { ...resolvedPrologue };
