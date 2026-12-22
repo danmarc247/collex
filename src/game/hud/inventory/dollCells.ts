@@ -1,5 +1,6 @@
 /** The six equipment slots of the paperdoll. */
 
+import './slotDetails.css';
 import { ITEM_SLOTS } from '../../../sim/items';
 import { clear, h } from '../dom';
 import { tierPips } from '../icons';
