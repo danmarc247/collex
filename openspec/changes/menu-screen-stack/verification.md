@@ -2,31 +2,31 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Push and pop | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Duplicate push is ignored | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Depth limit | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Replace | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Flow change clears | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Screen below is inert | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Scrim only while a screen is open | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Escape closes the top screen only | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Escape resumes from pause | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Escape on title does nothing | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Held key does not pop twice | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Focus enters on push | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Tab does not leave | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Focus returns to the opener | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Opener is gone | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Push and pop | `tests/unit/hud/menuStack.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Pushing settings above title then popping preserved the earlier immutable arrays |
+| Duplicate push is ignored | `tests/unit/hud/menuStack.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — A duplicate of the top or lower screen kept the same stack reference |
+| Depth limit | `tests/unit/hud/menuStack.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — A fifth entry left pause, settings and both confirmations unchanged |
+| Replace | `tests/unit/hud/menuStack.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Replacing settings with inventory preserved the pause root |
+| Flow change clears | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Forcing playing flow cleared pause and settings, hid the backdrop and released input |
+| Screen below is inert | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Pause stayed mounted, inert and at 40 percent brightness with focus inside settings |
+| Scrim only while a screen is open | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Chromium measured black at 72 percent opacity and hit the game canvas once the stack emptied |
+| Escape closes the top screen only | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — One Escape from settings exposed only pause and restored the opener |
+| Escape resumes from pause | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Escape from pause emptied the stack and returned the game snapshot to playing |
+| Escape on title does nothing | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Escape on title or death left the root unchanged and sent no flow request |
+| Held key does not pop twice | `tests/unit/hud/menuStack.test.ts`, `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The three-entry Escape reducer popped once across sixty events. Real repeated keydowns in settings left pause open |
+| Focus enters on push | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The display tab received focus synchronously on opening settings |
+| Tab does not leave | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Shift+Tab wrapped to Close and Tab returned to the first settings tab |
+| Focus returns to the opener | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The keyboard opener in pause regained focus after Escape |
+| Opener is gone | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Removing or disabling the opener restored focus to Resume |
 | Pad moves focus | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
 | Pad repeat timing | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
 | Pad back | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
 | Stick below threshold | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
 | Game actions do not leak | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Opening settings from pause | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Opening settings from pause | `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Both button click and keyboard activation opened settings over the mounted pause root |
 | No cross imports | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Pause pauses | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Last pausing screen leaves | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Pause pauses | `tests/browser/menuStack.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The real-time game loop presented sixty frames in pause settings without running a simulation step |
+| Last pausing screen leaves | `tests/browser/menuStack.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Popping settings kept simulation suspended and leaving pause advanced one step on the next frame |
 | Normal motion budget | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Reduced motion | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
-| Focus ring | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Reduced motion | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — With reduced motion enabled settings was focused and fully opaque with no active animation immediately on opening |
+| Focus ring | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Chromium computed a solid 2px rgb(24, 224, 208) outline on the keyboard-focused Settings button with default skin |
 | No glow | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
