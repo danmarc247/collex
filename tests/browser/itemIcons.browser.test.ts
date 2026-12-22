@@ -2,9 +2,10 @@
  * Item icons in the HUD (OpenSpec change item-icons): inventory cells, equipment slots, vendor
  * rows and the tooltip show the item's line icon; icons are decorative; no per-frame DOM work.
  */
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
+import { ICON_SET } from '../../src/game/hud/itemIcons';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot } from '../../src/sim/items/types';
@@ -144,4 +145,23 @@ describe('item icons in the HUD', () => {
     expect(panel.querySelectorAll('*').length).toBe(before);
     expect(panel.querySelector('[data-item-id="1"] svg.item-icon')).toBe(icon);
   });
+});
+
+test('the debug item sheet lists every named drawing once at three sizes', async () => {
+  q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
+  q<HTMLButtonElement>('[data-tab=item_icons]').click();
+  const sheet = await vi.waitFor(() => q('[data-testid=icon-sheet]'), { timeout: 5000 });
+  const rows = sheet.querySelectorAll<HTMLElement>('[data-icon-row]');
+  expect(rows.length).toBe(ICON_SET.length);
+  expect(new Set(Array.from(rows, (r) => r.dataset.iconRow)).size).toBe(ICON_SET.length);
+  for (const { data, name } of ICON_SET) {
+    const row = sheet.querySelector(`[data-icon-row="${data.key}"]`);
+    expect(row?.querySelector('.icon-sheet-name')?.textContent).toContain(name);
+    const icons = Array.from(row?.querySelectorAll('svg') ?? []);
+    expect(icons.map((svg) => svg.getAttribute('width'))).toEqual(['24', '48', '96']);
+    for (const svg of icons) {
+      expect(svg.getAttribute('height')).toBe(svg.getAttribute('width'));
+      expect(svg.getAttribute('data-icon')).toBe(data.key);
+    }
+  }
 });
