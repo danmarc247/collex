@@ -25,9 +25,8 @@ import {
   getSector3HudSnapshot,
   travelToSectorHub,
 } from '../sim/systems/flow';
-import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
-import { Drop, Enemy, Position, Run } from '../sim/traits';
+import { Enemy, Position, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
   createCharacterSession,
@@ -45,8 +44,8 @@ import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
+import { createPlayerInput } from './game/playerInput';
 import { createScreenFeedback } from './game/screenFeedback';
-import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
 import { createWorldTerminal } from './game/worldTerminal';
@@ -62,10 +61,9 @@ import { createHudSync } from './hudSync';
 import { createPlaceDownloads } from './placeDownloads';
 import { placeLabel } from './placeLabel';
 import { getActiveSlot, loadRoster } from './rosterStorage';
-import { createSkillLatch } from './skillLatch';
 import { storeSettings } from './storage';
 import { saveOnLeave } from './storage/leaveSave';
-import { type CursorMode, createGroundCursor } from './view/cursor';
+import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
 import { createTitleSculpture } from './view/titleSculpture';
 import type { FrameInfo, View, ViewContext } from './view/types';
@@ -269,36 +267,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (!testMode) location.reload();
     },
     activateSkill: (slot) => {
-      if (flow.state === 'playing' && !rebuilding && !isUiCaptured()) skills.click(slot);
+      if (flow.state === 'playing' && !rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
     },
-    pickupDrop: (dropEntityId, worldX, worldZ) => {
-      let tx = worldX;
-      let tz = worldZ;
-      if (tx === undefined || tz === undefined) {
-        sim.world.query(Drop, Position).forEach((e) => {
-          if ((e as number) === dropEntityId) {
-            const p = e.get(Position);
-            if (p) {
-              tx = p.x;
-              tz = p.z;
-            }
-          }
-        });
-      }
-      if (tx !== undefined && tz !== undefined) {
-        const dist = Math.hypot(tx - focus.x, tz - focus.z);
-        if (dist <= MANUAL_GEAR_PICKUP_RADIUS) {
-          pendingDropClick = null;
-          pending.push({ type: 'pickup_item', dropEntityId });
-        } else {
-          pendingDropClick = { entityId: dropEntityId, x: tx, z: tz };
-          pendingStationClick = null;
-          actions.moveTo = { x: tx, z: tz };
-        }
-      } else {
-        pending.push({ type: 'pickup_item', dropEntityId });
-      }
-    },
+    pickupDrop: (dropEntityId, worldX, worldZ) => playerInput.pickUp(dropEntityId, worldX, worldZ),
     startPrologue: () => {
       const hadProgress = session.hasProgress();
       if (!beginSession('prologue')) return;
@@ -398,19 +369,22 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   /* ---------- per-frame state ---------- */
-  const actions: Actions = noActions();
   const testActions: Partial<Actions> = {};
   let frameEvents: SimEvent[] = [];
   let eventsBuf: SimEvent[] = [];
   const hero = createHeroPosition(sim);
   const { focus } = hero;
-  const aim = { x: focus.x, z: focus.z };
-  const latch = { dodge: false, interact: false };
-  const skills = createSkillLatch();
-  let cursorMode: CursorMode = 'hidden';
-  const cursorPos = { x: focus.x, z: focus.z };
-  let pendingStationClick: Point | null = null;
-  let pendingDropClick: DropTarget | null = null;
+  const playerInput = createPlayerInput({
+    sim,
+    input,
+    rig,
+    hero,
+    flow,
+    hud,
+    terminal,
+    command: (cmd) => pending.push(cmd),
+    openNearStation: () => hubAccess.openNearStation(),
+  });
   const frameInfo: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus, azimuth: 0 };
   const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
   const viewportSize = { w: 0, h: 0 };
@@ -427,21 +401,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const autoplay = createAutoplay({
     sim,
     flow,
-    releaseControls() {
-      actions.moveX = 0;
-      actions.moveZ = 0;
-      actions.attack = false;
-      actions.dodge = false;
-      actions.interact = false;
-      actions.skill1 = false;
-      actions.skill2 = false;
-      actions.skill3 = false;
-      actions.skill4 = false;
-      actions.moveTo = null;
-      latch.dodge = false;
-      latch.interact = false;
-      skills.clear();
-    },
+    releaseControls: playerInput.release,
   });
   let decayOverride: number | null = null;
   let lastTime = performance.now();
@@ -575,153 +535,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     persist,
   });
 
-  function readInput(dt: number): void {
-    input.pollGamepad();
-    const pad = input.pad;
-    const b = rig.basis();
-    const keyFwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
-    const keySide = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
-    const fwd = Math.max(-1, Math.min(1, keyFwd + pad.moveY));
-    const side = Math.max(-1, Math.min(1, keySide + pad.moveX));
-    actions.moveX = b.fx * fwd + b.rx * side;
-    actions.moveZ = b.fz * fwd + b.rz * side;
-
-    // Right-stick twin-stick aim overrides mouse aim when deflected; otherwise track mouse cursor.
-    if (Math.hypot(pad.aimX, pad.aimY) > 0.05) {
-      aim.x = focus.x + (b.fx * pad.aimY + b.rx * pad.aimX) * 6;
-      aim.z = focus.z + (b.fz * pad.aimY + b.rz * pad.aimX) * 6;
-    } else if (input.pointer.inside) {
-      rig.groundPoint(input.pointer.x, input.pointer.y, aim);
-    }
-    actions.aimX = aim.x;
-    actions.aimZ = aim.z;
-
-    const hoverEnemy = input.pointer.inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
-    const hoverStation =
-      !hoverEnemy && input.pointer.inside ? stationNear(sim.level.stations, aim.x, aim.z, 1.7) : null;
-    if (!input.pointer.inside) {
-      cursorMode = 'hidden';
-    } else if (hoverEnemy) {
-      cursorMode = 'enemy';
-      cursorPos.x = hoverEnemy.x;
-      cursorPos.z = hoverEnemy.z;
-    } else if (hoverStation) {
-      cursorMode = 'station';
-      cursorPos.x = hoverStation.x;
-      cursorPos.z = hoverStation.z;
-    } else {
-      cursorMode = 'ground';
-      cursorPos.x = aim.x;
-      cursorPos.z = aim.z;
-    }
-
-    // Classic ARPG mouse + keyboard + gamepad controls:
-    // - WASD / Arrows / Left Stick: immediate 360-degree camera-relative movement.
-    // - LMB on open ground (click or hold): move continuously toward cursor.
-    // - LMB on enemy (click or hold): walk into range and attack.
-    // - LMB on station: walk up and interact/open.
-    // - RMB (hold) or Shift+LMB or J or Gamepad A/RT: stand-and-attack toward cursor/right-stick.
-    const keyAttack = input.held('attack') && !input.leftHeld;
-    let wantAttack = input.rightHeld || keyAttack || pad.attack;
-
-    // Check if the cursor is hovering a ground gear Drop so clicking it walks over & picks it up.
-    const hoverDrop = gearNear(sim.world, aim.x, aim.z, 1.6);
-
-    if (input.leftHeld) {
-      if (input.shiftHeld) {
-        wantAttack = true;
-        actions.moveTo = null;
-        pendingStationClick = null;
-        pendingDropClick = null;
-      } else if (hoverEnemy) {
-        actions.aimX = hoverEnemy.x;
-        actions.aimZ = hoverEnemy.z;
-        const dist = Math.hypot(hoverEnemy.x - focus.x, hoverEnemy.z - focus.z);
-        if (dist <= attackRange(sim.world)) {
-          wantAttack = true;
-          actions.moveTo = null;
-        } else {
-          actions.moveTo = { x: hoverEnemy.x, z: hoverEnemy.z };
-        }
-        pendingStationClick = null;
-        pendingDropClick = null;
-      } else if (hoverDrop && input.leftPressed) {
-        const dist = Math.hypot(hoverDrop.x - focus.x, hoverDrop.z - focus.z);
-        if (dist <= MANUAL_GEAR_PICKUP_RADIUS) {
-          pending.push({ type: 'pickup_item', dropEntityId: hoverDrop.entityId });
-          actions.moveTo = null;
-          pendingDropClick = null;
-        } else {
-          actions.moveTo = { x: hoverDrop.x, z: hoverDrop.z };
-          pendingDropClick = hoverDrop;
-        }
-        pendingStationClick = null;
-      } else if (hoverStation && input.leftPressed) {
-        const dist = Math.hypot(hoverStation.x - focus.x, hoverStation.z - focus.z);
-        if (dist <= 3.2) {
-          if (!hubAccess.openNearStation()) latch.interact = true;
-          actions.moveTo = null;
-          pendingStationClick = null;
-        } else {
-          actions.moveTo = { x: hoverStation.x, z: hoverStation.z };
-          pendingStationClick = { x: hoverStation.x, z: hoverStation.z };
-        }
-        pendingDropClick = null;
-      } else if (input.leftPressed && terminal.click(input.pointer.x, input.pointer.y)) {
-        actions.moveTo = null;
-        pendingStationClick = null;
-        pendingDropClick = null;
-      } else {
-        actions.moveTo = { x: aim.x, z: aim.z };
-        pendingStationClick = null;
-        pendingDropClick = null;
-      }
-    }
-
-    // Complete a station click once K-04 walks into range.
-    if (pendingStationClick) {
-      const dist = Math.hypot(pendingStationClick.x - focus.x, pendingStationClick.z - focus.z);
-      if (dist <= 3.1) {
-        pendingStationClick = null;
-        actions.moveTo = null;
-        if (!hubAccess.openNearStation()) latch.interact = true;
-      }
-    }
-
-    // Complete a clicked gear drop pickup once K-04 walks into range.
-    if (pendingDropClick) {
-      const dist = Math.hypot(pendingDropClick.x - focus.x, pendingDropClick.z - focus.z);
-      if (dist <= MANUAL_GEAR_PICKUP_RADIUS - 0.15) {
-        pending.push({ type: 'pickup_item', dropEntityId: pendingDropClick.entityId });
-        pendingDropClick = null;
-        actions.moveTo = null;
-      }
-    }
-
-    if (Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01) {
-      actions.moveTo = null;
-      pendingStationClick = null;
-      pendingDropClick = null;
-    }
-    actions.attack = wantAttack;
-    if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
-    skills.read(input);
-    if (input.pressed('stim') || pad.stimPressed) pending.push({ type: 'useStim' });
-    if (
-      (input.pressed('interact') || pad.interactPressed) &&
-      !hubAccess.openNearStation() &&
-      !terminal.tryActivate()
-    ) {
-      latch.interact = true;
-    }
-    if (pad.inventoryPressed) hud.toggleInventory();
-    if (pad.pausePressed) flow.send({ type: 'PAUSE' });
-    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + pad.camTurn;
-    if (turn !== 0) rig.rotate(turn * 1.9 * dt);
-    if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
-    if (input.wheel !== 0) rig.zoom(input.wheel);
-  }
-
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
   function present(alpha: number, dt: number): void {
     const t = tick();
@@ -736,7 +549,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
     const playing = flow.state === 'playing';
     rig.setFocusOverride(terminal.framing);
-    rig.update(p, playing && !isUiCaptured() ? aim : null, dt, time);
+    rig.update(p, playing && !isUiCaptured() ? playerInput.aim : null, dt, time);
     frameInfo.tick = t;
     frameInfo.alpha = alpha;
     frameInfo.time = time;
@@ -766,11 +579,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     focusVec.set(p.x, 0.9, p.z);
     c.focus = rig.camera.position.distanceTo(focusVec);
     cursor.update(
-      playing && !hud.capturesInput() && !testMode ? cursorMode : 'hidden',
-      cursorPos.x,
-      cursorPos.z,
+      playing && !hud.capturesInput() && !testMode ? playerInput.cursor.mode : 'hidden',
+      playerInput.cursor.x,
+      playerInput.cursor.z,
       time,
-      playing && !hud.capturesInput() && !testMode ? actions.moveTo : null,
+      playing && !hud.capturesInput() && !testMode ? playerInput.actions.moveTo : null,
     );
 
     if (audio) {
@@ -869,11 +682,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       if (autoplay.enabled) {
         if (input.pressed('inventory')) hud.toggleInventory();
       } else if (terminal.captured) {
-        actions.moveX = actions.moveZ = 0;
-        actions.attack = false;
-        actions.dodge = false;
-        actions.interact = false;
-        actions.moveTo = null;
+        playerInput.halt();
         if (input.pointer.inside) {
           terminal.hover(input.pointer.x, input.pointer.y);
         }
@@ -881,11 +690,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           terminal.click(input.pointer.x, input.pointer.y);
         }
       } else if (!hud.capturesInput()) {
-        readInput(dt);
+        playerInput.read(dt);
         if (input.pressed('inventory')) hud.toggleInventory();
       } else {
-        actions.moveX = actions.moveZ = 0;
-        actions.attack = false;
+        playerInput.pause();
         if (input.pressed('inventory')) hud.toggleInventory();
       }
       if (!feedback.holds(dt)) accumulator += dt;
@@ -893,16 +701,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       while (accumulator >= STEP && n < GAME.maxStepsPerFrame) {
         if (autoplay.enabled) {
           const botActions = autoplay.nextActions();
-          aim.x = botActions.aimX;
-          aim.z = botActions.aimZ;
+          playerInput.aim.x = botActions.aimX;
+          playerInput.aim.z = botActions.aimZ;
           simStep(botActions);
           autoplay.report();
         } else {
-          actions.dodge = latch.dodge;
-          actions.interact = latch.interact;
-          latch.dodge = latch.interact = false;
-          skills.take(actions, hero.pose);
-          simStep(actions);
+          playerInput.takeLatched();
+          simStep(playerInput.actions);
         }
         accumulator -= STEP;
         n++;
@@ -964,7 +769,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
-    if (skills.pending) skills.take(a, hero.pose);
+    playerInput.takeSkills(a);
     if (a.interact && hubAccess.openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;

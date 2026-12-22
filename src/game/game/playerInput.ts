@@ -1,0 +1,188 @@
+/** Turns keyboard, mouse and gamepad into the actions of the next simulation step, once per rendered frame. */
+import type { InputState } from '../../engine/input';
+import { type Actions, type Command, noActions } from '../../sim/actions';
+import type { Sim } from '../../sim/sim';
+import type { CameraRig } from '../camera';
+import type { Flow } from '../flow';
+import type { Hud } from '../hud';
+import { createSkillLatch } from '../skillLatch';
+import type { CursorMode } from '../view/cursor';
+import { type ClickOrders, createClickOrders, type Hovered } from './clickOrders';
+import type { HeroPosition } from './heroPosition';
+import { enemyNear, gearNear, type Point, stationNear } from './targets';
+import type { WorldTerminal } from './worldTerminal';
+
+export interface PlayerInput {
+  /** What the hero does in the next step; the same object all the time. */
+  readonly actions: Actions;
+  /** The point on the ground he aims at. */
+  readonly aim: Point;
+  /** What the ground cursor shows. */
+  readonly cursor: Readonly<{ mode: CursorMode } & Point>;
+  /** Reads the devices. `dt` is the time since the last frame, for turning the camera. */
+  read(dt: number): void;
+  /** Moves the presses held since the last step into `actions`, so that each press counts once. */
+  takeLatched(): void;
+  /** Moves held skill presses into other actions, for steps that do not come from the devices. */
+  takeSkills(into: Actions): void;
+  castSlot(slot: number): void;
+  pickUp: ClickOrders['pickUp'];
+  /** A menu is open: no steering, but a walk to a clicked place goes on. */
+  pause(): void;
+  /** The terminal is in use: stand still and stop walking. */
+  halt(): void;
+  /** Forgets everything held down. */
+  release(): void;
+}
+
+export function createPlayerInput(deps: {
+  sim: Sim;
+  input: InputState;
+  rig: CameraRig;
+  hero: HeroPosition;
+  flow: Flow;
+  hud: Pick<Hud, 'toggleInventory'>;
+  terminal: Pick<WorldTerminal, 'click' | 'tryActivate'>;
+  command(cmd: Command): void;
+  /** Opens the panel of the station next to the hero; false when there is none. */
+  openNearStation(): boolean;
+}): PlayerInput {
+  const { sim, input, rig, flow, hud, terminal, command, openNearStation } = deps;
+  const { focus } = deps.hero;
+  const actions = noActions();
+  const aim = { x: focus.x, z: focus.z };
+  const cursor = { mode: 'hidden' as CursorMode, x: focus.x, z: focus.z };
+  const latch = { dodge: false, interact: false };
+  const skills = createSkillLatch();
+  const orders = createClickOrders({
+    sim,
+    focus,
+    actions,
+    command,
+    useStation() {
+      if (!openNearStation()) latch.interact = true;
+    },
+    clickTerminal: () => terminal.click(input.pointer.x, input.pointer.y),
+  });
+
+  /** Relative to the camera. True when keys or stick ask for it. */
+  const readMovement = (basis: ReturnType<CameraRig['basis']>): boolean => {
+    const { pad } = input;
+    const keyFwd = (input.held('up') ? 1 : 0) - (input.held('down') ? 1 : 0);
+    const keySide = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
+    const fwd = Math.max(-1, Math.min(1, keyFwd + pad.moveY));
+    const side = Math.max(-1, Math.min(1, keySide + pad.moveX));
+    actions.moveX = basis.fx * fwd + basis.rx * side;
+    actions.moveZ = basis.fz * fwd + basis.rz * side;
+    return Math.abs(fwd) > 0.01 || Math.abs(side) > 0.01;
+  };
+
+  /** The right stick wins over the mouse while it is deflected. */
+  const readAim = (basis: ReturnType<CameraRig['basis']>): void => {
+    const { pad, pointer } = input;
+    if (Math.hypot(pad.aimX, pad.aimY) > 0.05) {
+      aim.x = focus.x + (basis.fx * pad.aimY + basis.rx * pad.aimX) * 6;
+      aim.z = focus.z + (basis.fz * pad.aimY + basis.rz * pad.aimX) * 6;
+    } else if (pointer.inside) {
+      rig.groundPoint(pointer.x, pointer.y, aim);
+    }
+    actions.aimX = aim.x;
+    actions.aimZ = aim.z;
+  };
+
+  /** Looks up what is under the cursor and shows it: enemies before stations. */
+  const readHovered = (): Hovered => {
+    const { inside } = input.pointer;
+    const enemy = inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
+    const station = !enemy && inside ? stationNear(sim.level.stations, aim.x, aim.z, 1.7) : null;
+    if (!inside) cursor.mode = 'hidden';
+    else {
+      cursor.mode = enemy ? 'enemy' : station ? 'station' : 'ground';
+      const at = enemy ?? station ?? aim;
+      cursor.x = at.x;
+      cursor.z = at.z;
+    }
+    return { enemy, station, gear: gearNear(sim.world, aim.x, aim.z, 1.6) };
+  };
+
+  const readCamera = (dt: number): void => {
+    const turn = (input.held('camRight') ? 1 : 0) - (input.held('camLeft') ? 1 : 0) + input.pad.camTurn;
+    if (turn !== 0) rig.rotate(turn * 1.9 * dt);
+    if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
+    if (input.wheel !== 0) rig.zoom(input.wheel);
+  };
+
+  const pause = (): void => {
+    actions.moveX = actions.moveZ = 0;
+    actions.attack = false;
+  };
+  const halt = (): void => {
+    pause();
+    actions.dodge = false;
+    actions.interact = false;
+    actions.moveTo = null;
+  };
+
+  return {
+    actions,
+    aim,
+    cursor,
+    /*
+     * - WASD, arrows, left stick: walk at once, relative to the camera.
+     * - Left button on the ground (click or hold): walk toward the cursor.
+     * - Left button on an enemy: walk into range and attack. On a station: walk up and open it.
+     * - Right button, Shift + left button, J, gamepad A or RT: stand and attack toward the aim.
+     */
+    read(dt) {
+      input.pollGamepad();
+      const { pad } = input;
+      const basis = rig.basis();
+      const walking = readMovement(basis);
+      readAim(basis);
+      const under = readHovered();
+      let attack = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
+      const button = { pressed: input.leftPressed, shift: input.shiftHeld };
+      if (input.leftHeld && orders.hold(under, aim, button)) attack = true;
+      orders.arrive();
+      if (walking) orders.cancel();
+      actions.attack = attack;
+
+      if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
+      skills.read(input);
+      if (input.pressed('stim') || pad.stimPressed) command({ type: 'useStim' });
+      if (
+        (input.pressed('interact') || pad.interactPressed) &&
+        !openNearStation() &&
+        !terminal.tryActivate()
+      ) {
+        latch.interact = true;
+      }
+      if (pad.inventoryPressed) hud.toggleInventory();
+      if (pad.pausePressed) flow.send({ type: 'PAUSE' });
+      readCamera(dt);
+    },
+    takeLatched() {
+      actions.dodge = latch.dodge;
+      actions.interact = latch.interact;
+      latch.dodge = latch.interact = false;
+      skills.take(actions, deps.hero.pose);
+    },
+    takeSkills(into) {
+      if (skills.pending) skills.take(into, deps.hero.pose);
+    },
+    castSlot: (slot) => skills.click(slot),
+    pickUp: orders.pickUp,
+    pause,
+    halt,
+    release() {
+      halt();
+      actions.skill1 = false;
+      actions.skill2 = false;
+      actions.skill3 = false;
+      actions.skill4 = false;
+      latch.dodge = false;
+      latch.interact = false;
+      skills.clear();
+    },
+  };
+}
