@@ -73,7 +73,14 @@ describe('the interface on the last stage', () => {
   ])('One line during a fight: a single box, directly above the action bar (%i x %i)', async (w, h) => {
     await page.viewport(w, h);
     const boss = { hp: 4000 } as never;
-    store.setState({ flow: 'playing', place: arena, boss, sectorClearance: none, barks: said(4) });
+    store.setState({
+      flow: 'playing',
+      scene: 'stacks',
+      place: arena,
+      boss,
+      sectorClearance: none,
+      barks: said(4),
+    });
     const [box, ...more] = boxes();
     expect(more).toEqual([]);
     const bar = find('.ad-rail').getBoundingClientRect();
