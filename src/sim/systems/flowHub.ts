@@ -24,7 +24,6 @@ import { Clock, Drop, Health, Player, Position, Run } from '../traits';
 import { PLAYER } from '../tuning';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
 import { computeDeathPenalty, settleDeath } from './deathPenalty';
-import { FINALE_ARENA } from './finaleTuning';
 import {
   advancePrologueEvent,
   ensureSector1State,
@@ -84,10 +83,6 @@ import { getPassiveSkillsState, resetPassiveTransientState } from './survivalPas
 function exitTravel(sim: SimInternal): boolean {
   const r = run(sim.world);
   if (r.scene === 'hub' || !r.exitOpen || r.nearStation !== 'exit') return false;
-  if (sim.level.zoneId === FINALE_ARENA.zoneId) {
-    loadLevel(sim, 'hub', 4);
-    return true;
-  }
   const s1 = liveSector1States.get(sim.world);
   if (s1?.activeZoneId && s1.descent) {
     if (s1.descent.currentFloor < s1.descent.totalFloors) {

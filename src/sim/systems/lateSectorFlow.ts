@@ -12,6 +12,7 @@ import { Clock, Enemy, Health, Position, Run } from '../traits';
 import { registerLiveBoss } from './bossChoreography';
 import { payBossClearance } from './bossPayout';
 import { spawnEnemy } from './combat';
+import { FINALE_ARENA } from './finaleTuning';
 import {
   collectLiveHostiles,
   enterLevel,
@@ -127,6 +128,10 @@ function descend(sim: SimInternal, active: LateSectorRun): boolean {
 
 /** Takes the open exit: one floor down, or from the last floor back to the outpost. Null outside a late Zone. */
 export function exitLateFloor(sim: SimInternal): boolean | null {
+  if (sim.level.zoneId === FINALE_ARENA.zoneId) {
+    loadLevel(sim, 'hub', 4);
+    return true;
+  }
   const active = lateSectorRun(sim);
   if (!active) return null;
   const { descent } = active;
