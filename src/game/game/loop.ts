@@ -1,11 +1,11 @@
 /** The real-time loop: reads the devices, runs the simulation in fixed steps and draws. Not used in test mode. */
 import type { AudioEngine } from '../../engine/audio/api';
 import type { InputState } from '../../engine/input';
+import type { StatsOverlay } from '../../engine/statsOverlay';
 import { type Command, noActions } from '../../sim/actions';
 import { type Sim, STEP } from '../../sim/sim';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
-import type { StatsOverlay } from '../hud/statsOverlay';
 import { placeLabel } from '../placeLabel';
 import type { Autoplay } from './autoplay';
 import type { LevelViews } from './levelViews';

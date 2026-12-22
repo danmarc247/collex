@@ -53,6 +53,12 @@ module.exports = {
 			to: { path: '^(src/(sim|engine|game)/|node_modules/)' },
 		},
 		{
+			name: 'hud-three-preview-only',
+			severity: 'error',
+			from: { path: '^src/game/hud/', pathNot: '^src/game/hud/character/rigViewport/' },
+			to: { path: '^node_modules/three/' },
+		},
+		{
 			name: 'view-no-hud',
 			severity: 'error',
 			comment: 'src/game/view renders ECS/world state and should not depend on src/game/hud.',
@@ -93,6 +99,7 @@ module.exports = {
 			path: 'node_modules',
 		},
 		tsPreCompilationDeps: true,
+		preserveSymlinks: true,
 		tsConfig: {
 			fileName: 'tsconfig.json',
 		},

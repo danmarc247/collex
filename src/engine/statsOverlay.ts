@@ -6,7 +6,7 @@
  */
 import type Stats from 'stats-gl';
 import type * as THREE from 'three/webgpu';
-import { markUsed } from '../../engine/libraryRegistry';
+import { markUsed } from './libraryRegistry';
 
 export interface StatsOverlay {
   setVisible(visible: boolean): void;

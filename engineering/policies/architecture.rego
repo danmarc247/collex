@@ -397,3 +397,25 @@ touches_gameplay_balance(file) if {
 	is_sim_tuning_file(file)
 	count(touched_symbols_for_file(file)) == 0
 }
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/engine/")
+	startswith(edge.to, "src/sim/")
+	violation := {"rule": "engine-no-sim", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Forbidden dependency across layer boundaries."}
+}
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/view/")
+	startswith(edge.to, "src/game/hud/")
+	violation := {"rule": "view-no-hud", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Forbidden dependency across layer boundaries."}
+}
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	startswith(edge.from, "src/game/hud/")
+	not startswith(edge.from, "src/game/hud/character/rigViewport/")
+	three_import(edge.to)
+	violation := {"rule": "hud-three-preview-only", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Forbidden dependency across layer boundaries."}
+}

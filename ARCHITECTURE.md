@@ -258,7 +258,7 @@ from the installed `node_modules/*/package.json`; "callers" are from the import 
 | `tracery-grammar` | 2.8.4 | ISC | `src/sim/lore/traceryLore.ts` | pure sim lore/telemetry generator (`generateSectorLore`, `generateItemLore`) |
 | `three.quarks` | 0.18.0 | MIT | `src/game/view/fx/quarks.ts` | `game/game.ts` |
 | `@pixiv/three-vrm` | 3.6.1 | MIT | `src/game/view/actors/vrmLoader.ts` | lazy dynamic `import()` adapter; unused at runtime (no `.vrm` assets ship) |
-| `stats-gl` | 4.2.3 | MIT | `src/game/hud/statsOverlay.ts` | `game/game.ts` |
+| `stats-gl` | 4.2.3 | MIT | `src/engine/statsOverlay.ts` | `game/game.ts` |
 | `@dimforge/rapier3d-compat` | 0.21.0 | Apache-2.0 | `src/engine/physics/rapier.ts` | lazy dynamic `import()` adapter; not loaded at boot (saves 4.3 MB WASM), invoked on demand from debug Library Lab |
 | `three-mesh-bvh` | 0.10.1 | MIT | `src/engine/physics/bvh.ts` | `game/game.ts` (`installBvh`), `game/view/level/index.ts` (per-chunk BVH build/dispose) |
 | `three-pathfinding` | 1.3.0 | MIT | `src/engine/navigation/pathfinder.ts` | `game/view/level/index.ts` (zone built from floor meshes; queries not yet wired) |

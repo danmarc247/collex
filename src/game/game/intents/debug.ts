@@ -1,4 +1,6 @@
 /** The debug panel: switches of the running game, and sandbox commands for the simulation. */
+
+import type { StatsOverlay } from '../../../engine/statsOverlay';
 import type { Command } from '../../../sim/actions';
 import { describeDebugCommand } from '../../../sim/debugSandbox';
 import type { Sim } from '../../../sim/sim';
@@ -6,7 +8,6 @@ import type { CameraRig } from '../../camera';
 import type { CollapseController } from '../../collapse';
 import type { Flow } from '../../flow';
 import type { DebugAction } from '../../hud/state';
-import type { StatsOverlay } from '../../hud/statsOverlay';
 import type { HeroPosition } from '../heroPosition';
 
 export interface DebugIntent {

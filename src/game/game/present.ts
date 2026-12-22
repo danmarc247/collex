@@ -1,6 +1,7 @@
 /** One rendered frame, in this order: camera, level, tension, screen, sound, story, HUD, title, particles, draw. */
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
+import type { StatsOverlay } from '../../engine/statsOverlay';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
 import { summarize } from '../../sim/summary';
@@ -9,7 +10,6 @@ import type { CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
 import { createArrivalHud } from '../hud/arrival';
-import type { StatsOverlay } from '../hud/statsOverlay';
 import type { GroundCursor } from '../view/cursor';
 import type { QuarksFx } from '../view/fx/quarks';
 import type { HeroPosition } from './heroPosition';

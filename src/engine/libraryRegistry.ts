@@ -168,7 +168,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
     version: '4.2.3',
     layer: 'WebGPU Renderer & VFX',
     role: 'Live GPU/CPU frame-time & draw-call telemetry overlay toggled from Debug Console',
-    module: 'src/game/hud/statsOverlay.ts',
+    module: 'src/engine/statsOverlay.ts',
     readsFrom: ['three'],
     feedsInto: [],
     wiring: 'game',

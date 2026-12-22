@@ -1,0 +1,21 @@
+package collex.architecture_test
+
+import data.collex.architecture
+import rego.v1
+
+test_layer_boundaries if {
+	edges := [
+		{"from": "src/engine/x.ts", "to": "src/sim/step.ts"},
+		{"from": "src/engine/x.ts", "to": "src/game/game.ts"},
+		{"from": "src/game/view/x.ts", "to": "src/game/hud/x.ts"},
+		{"from": "src/game/hud/x.ts", "to": "node_modules/three/build/three.webgpu.js"},
+		{"from": "src/sim/x.ts", "to": "three/tsl"},
+		{"from": "src/sim/x.ts", "to": "src/engine/x.ts"},
+		{"from": "src/sim/x.ts", "to": "src/game/game.ts"},
+		{"from": "src/engine/x.ts", "to": "src/shared/x.ts"},
+		{"from": "src/game/hud/character/rigViewport/x.ts", "to": "three/webgpu"},
+	]
+	violations := architecture.derived_violations with input as {"static_dependency_paths": edges}
+	count(violations) == 7
+	{v.rule | some v in violations} == {"sim-no-three", "sim-no-engine-or-game", "engine-no-game", "engine-no-sim", "view-no-hud", "hud-three-preview-only"}
+}

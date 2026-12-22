@@ -131,7 +131,7 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **WebGPU & VFX** | `three` | `0.187.0` | `WebGPURenderer`, TSL node materials, dynamic PCF shadows & WebGL 2 fallback |
 | **WebGPU & VFX** | `three.quarks` | `0.18.0` | WebGPU batched GPU particle bursts (`src/game/view/fx/quarks.ts`) |
 | **WebGPU & VFX** | `@pixiv/three-vrm` | `3.6.1` | Optional VRM 1.0 humanoid avatar loader (`src/game/view/actors/vrmLoader.ts`, adapter-only; lazy-loaded on explicit call) |
-| **WebGPU & VFX** | `stats-gl` | `4.2.3` | Live GPU/CPU frame telemetry overlay (`src/game/hud/statsOverlay.ts`) |
+| **WebGPU & VFX** | `stats-gl` | `4.2.3` | Live GPU/CPU frame telemetry overlay (`src/engine/statsOverlay.ts`) |
 | **Physics & Nav** | `@dimforge/rapier3d-compat` | `0.21.0` | Optional WASM 3D rigid-body physics adapter (`src/engine/physics/rapier.ts`, adapter-only; not booted by default) |
 | **Physics & Nav** | `three-mesh-bvh` | `0.10.1` | Accelerated BVH raycasting & static mesh collision (`src/engine/physics/bvh.ts`) |
 | **Physics & Nav** | `three-pathfinding` | `1.3.0` | NavMesh polygon zone builder (`src/engine/navigation/pathfinder.ts`, partial; path queries not yet wired) |

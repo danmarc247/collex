@@ -8,21 +8,11 @@
  * that cannot run here returns `{ ok: false, text }` saying why instead of faking a result.
  */
 import { createWorld, trait } from 'koota';
-import {
-  Mesh,
-  MeshBasicNodeMaterial,
-  Object3D,
-  Raycaster,
-  REVISION,
-  TorusKnotGeometry,
-  Vector3,
-} from 'three/webgpu';
 import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
 import { createDebugBus } from '../../../engine/bus';
-import { pulseHitSquash } from '../../../engine/gsapThree';
+import { rendererRevision, sampleBvh, sampleHitSquash } from '../../../engine/debugThreeSamples';
 import { animateStreakPulse } from '../../../engine/gsapUi';
 import { animatePanelIn } from '../../../engine/motion';
-import { buildMeshBvh, disposeMeshBvh } from '../../../engine/physics/bvh';
 import { evaluateTacticalIntent } from '../../../sim/ai/sutraRules';
 import { YukaSteering } from '../../../sim/ai/yukaAgent';
 import { createSimplexNoise2D, ThemeSchema } from '../../../sim/level';
@@ -263,8 +253,7 @@ export const SAMPLES: Record<string, Sample> = {
   gsap: async ({ demo }) => {
     animateStreakPulse(demo);
     animatePanelIn(demo);
-    const obj = new Object3D();
-    pulseHitSquash(obj, 1, true);
+    sampleHitSquash();
     return {
       ok: true,
       text: 'GSAP unified adapter ran animateStreakPulse, animatePanelIn & pulseHitSquash (skipped if reduced motion is on).',
@@ -272,25 +261,7 @@ export const SAMPLES: Record<string, Sample> = {
   },
 
   'three-mesh-bvh': async () => {
-    const geo = new TorusKnotGeometry(1, 0.3, 200, 32);
-    const mesh = new Mesh(geo, new MeshBasicNodeMaterial());
-    const t0 = performance.now();
-    buildMeshBvh(geo);
-    const t1 = performance.now();
-    const ray = new Raycaster();
-    let hits = 0;
-    for (let i = 0; i < 500; i++) {
-      const a = (i / 500) * Math.PI * 2;
-      ray.set(new Vector3(Math.cos(a) * 4, 0, Math.sin(a) * 4), new Vector3(-Math.cos(a), 0, -Math.sin(a)));
-      if (ray.intersectObject(mesh, false).length > 0) hits++;
-    }
-    const t2 = performance.now();
-    disposeMeshBvh(geo);
-    geo.dispose();
-    return {
-      ok: true,
-      text: `${geo.index ? geo.index.count / 3 : 0} triangles: BVH built in ${(t1 - t0).toFixed(1)} ms, 500 rays in ${(t2 - t1).toFixed(1)} ms, ${hits} hits`,
-    };
+    return sampleBvh();
   },
 
   inkjs: async () => {
@@ -406,7 +377,7 @@ export const SAMPLES: Record<string, Sample> = {
     const forced = new URLSearchParams(window.location.search).get('forceWebGL') === '1';
     return {
       ok: true,
-      text: `REVISION ${REVISION}; navigator.gpu ${gpu ? 'present' : 'absent'}; ?forceWebGL=1 ${forced}`,
+      text: `REVISION ${rendererRevision}; navigator.gpu ${gpu ? 'present' : 'absent'}; ?forceWebGL=1 ${forced}`,
     };
   },
 

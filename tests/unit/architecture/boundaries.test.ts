@@ -32,7 +32,7 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   'three.quarks': ['src/game/view/fx/quarks.ts'],
   'tsl-textures': ['src/engine/materials/tslTextures.ts'],
   'camera-controls': ['src/engine/cameraRig.ts'],
-  'stats-gl': ['src/game/hud/statsOverlay.ts'],
+  'stats-gl': ['src/engine/statsOverlay.ts'],
   'three-mesh-bvh': ['src/engine/physics/bvh.ts'],
   flatbush: ['src/sim/spatial/flatbushIndex.ts'],
   d3: ['src/game/hud/inventoryViz.ts', 'src/game/hud/character/d3Adapter.ts'],
