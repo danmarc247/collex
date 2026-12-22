@@ -23,10 +23,10 @@
 | Stick below threshold | `tests/unit/engine/gamepadMapping.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — 0.4 downward left focus at Resume. Both signs of 0.5 were neutral and 0.51 moved focus |
 | Game actions do not leak | `tests/unit/engine/gamepadMapping.test.ts`, `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at ca1cdff4 — Rebound Enter produced no interaction. A resumed play without an attack or interaction until the button was released and pressed again |
 | Opening settings from pause | `tests/browser/hud.browser.test.ts`, `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Both button click and keyboard activation opened settings over the mounted pause root |
-| No cross imports | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| No cross imports | `tests/unit/architecture/boundaries.test.ts` | Collex-xj8 | PASS 2026-12-22 at de70e1dd — The source scan found no direct imports between screens. Dependency Cruiser also enforced the HUD screen rule across the source tree |
 | Pause pauses | `tests/browser/menuStack.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — The real-time game loop presented sixty frames in pause settings without running a simulation step |
 | Last pausing screen leaves | `tests/browser/menuStack.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Popping settings kept simulation suspended and leaving pause advanced one step on the next frame |
-| Normal motion budget | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| Normal motion budget | `tests/browser/screenMotion.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at de70e1dd — Pause, settings and inventory focused on opening and all measured CSS and GSAP entrances including button staggering fit within 190 ms. The initial title has separate kinetic choreography |
 | Reduced motion | `tests/browser/hud.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — With reduced motion enabled settings was focused and fully opaque with no active animation immediately on opening |
 | Focus ring | `tests/e2e/menu-stack.spec.ts` | Collex-xj8 | PASS 2026-12-22 at 5afe4a15 — Chromium computed a solid 2px rgb(24, 224, 208) outline on the keyboard-focused Settings button with default skin |
-| No glow | Planned check in `tests/unit/hud/overlayMachine.test.ts` | Collex-xj8 | Pending |
+| No glow | `tests/browser/screenMotion.browser.test.ts` | Collex-xj8 | PASS 2026-12-22 at de70e1dd — Chromium inspected mounted dialog roots, the map and their buttons including selected inventory and loadout controls. Computed shadows were none and radii were zero |
