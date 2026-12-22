@@ -24,11 +24,11 @@ export const isSlotLocked = (slot: number): boolean =>
 export const exportUnreadable = (r: Extract<SlotRecovery, { kind: 'unreadable' }>): string =>
   JSON.stringify({ slot: r.slot + 1, unreadableSave: r.raw }, null, 2);
 
-/** "4 MIN", "3 H", "2 DAYS": how old a restored copy is. */
+/** "4 min", "3 h", "2 days": how old a restored copy is. */
 export function ageText(savedAt: number, now: number): string {
   const minutes = Math.max(1, Math.round((now - savedAt) / 60_000));
-  if (minutes < 60) return `${minutes} MIN`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} H`;
-  return `${Math.round(hours / 24)} DAYS`;
+  if (hours < 48) return `${hours} h`;
+  return `${Math.round(hours / 24)} days`;
 }

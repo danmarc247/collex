@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, initialHudState } from '../../src/game/hud';
+import { mountSaveWarning } from '../../src/game/hud/saveWarning';
 import type { HudIntents, HudState } from '../../src/game/hud/state';
+import { reportSaveWrite } from '../../src/game/storage/saveHealth';
 import { SECTOR1_BOSS_ID, SECTOR1_BOSS_NAME } from '../../src/sim/ai/bossChoreography';
 import { AILMENT_DEFS } from '../../src/sim/systems/ailments';
 import {
@@ -48,6 +50,7 @@ const REGIONS = [
   '.barks',
   '.prompt',
   '.action-dock',
+  '.save-warning',
 ];
 
 /** Names every visible HUD region that leaves the viewport or overlaps another one. */
@@ -184,6 +187,23 @@ describe('HUD regions', () => {
     expect(shown(one('.boss-hud'))).toBe(true);
     expect(box('.boss-hud').top).toBeGreaterThanOrEqual(box('.place').bottom);
     expect(regionProblems()).toEqual([]);
+  });
+
+  test.each(VIEWPORTS)('the save warning covers nothing in a boss fight at %ix%i', async (w, h) => {
+    await page.viewport(w, h);
+    const off = mountSaveWarning(host);
+    try {
+      playing({ boss, sectorClearance: clearance({ bossState: 'boss_active' }) });
+      reportSaveWrite(false);
+      reportSaveWrite(false);
+      expect(shown(one('.save-warning'))).toBe(true);
+      expect(regionProblems()).toEqual([]);
+      const shots = import.meta.env.VITE_SHOTS;
+      if (shots) await page.screenshot({ path: `${shots}/warning-boss-${w}.png` });
+    } finally {
+      off();
+      reportSaveWrite(true);
+    }
   });
 
   test('a plain clearance panel is at most 56 px high', async () => {

@@ -66,7 +66,7 @@ describe('Save messages on the title screen', () => {
     setSlotRecovery({ kind: 'restored', slot: 0, level: 7, savedAt: Date.now() - 4 * 60_000 });
     const { get } = title();
     expect(shown(get('save-notice'))).toBe(true);
-    expect(get('save-notice')?.textContent).toContain('level 7, saved 4 MIN ago');
+    expect(get('save-notice')?.textContent).toContain('level 7, saved 4 min ago');
     expect(shown(get('title-start'))).toBe(true);
     await shot('restored');
   });
@@ -98,6 +98,10 @@ describe('Save messages on the title screen', () => {
     const { get } = title({ flow, resumeOffer: () => offer });
     expect(get('title-start')?.textContent).toContain('RESUME // WHITE VOID · FLOOR 3');
     expect(get('title-deploy')?.textContent).toContain('GO TO THE OUTPOST');
+    // Enter does what the big button says.
+    await expect
+      .poll(() => (document.activeElement as HTMLElement | null)?.dataset.testid)
+      .toBe('title-start');
     await shot('resume');
     get('title-start')?.click();
     expect(flow).toHaveBeenLastCalledWith('resume_floor');

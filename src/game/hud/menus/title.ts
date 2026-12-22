@@ -213,8 +213,8 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const menuButtons = h(
     'div',
     { class: 'menu-buttons', role: 'group', 'aria-label': 'Boot menu' },
-    deployBtn,
-    startBtn,
+    // The first one gets the focus: with a floor to resume, Enter does what the big button says.
+    ...(offer() ? [startBtn, deployBtn] : [deployBtn, startBtn]),
     settingsBtn,
   );
   applyStyles(menuButtons, {

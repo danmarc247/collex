@@ -218,7 +218,7 @@ describe('Recovery from an unreadable save', () => {
     vi.setSystemTime(START + 4 * 60_000);
     await loadRawSave();
     expect(slotRecovery()).toEqual({ kind: 'restored', slot: 0, level: 4, savedAt: START });
-    expect(ageText(START, Date.now())).toBe('4 MIN');
+    expect(ageText(START, Date.now())).toBe('4 min');
     await storeSaveForSlot(0, saveAt(4));
     expect(slotRecovery()).toBeNull();
   });
