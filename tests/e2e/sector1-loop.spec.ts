@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { attachErrorCollectors, bootTestMode } from './gameBoot';
+import { attachErrorCollectors, bootTestMode, firstLaunch } from './gameBoot';
 
 const TITLE_URL = '/?forceWebGL=1';
 const HUB_URL = '/?test=1&seed=7&scene=hub&forceWebGL=1';
@@ -9,7 +9,7 @@ const DEV_URL = '/?debug=1&forceWebGL=1';
 async function bootInteractiveTitle(page: Page, url: string): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto(url);
+  await firstLaunch(page, url);
   await expect(page.locator('.intro-loader')).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId('title-screen')).toBeVisible({ timeout: 60_000 });
   return errors;

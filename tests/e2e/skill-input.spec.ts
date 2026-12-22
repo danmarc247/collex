@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { waitForGame } from './gameBoot';
+import { firstLaunch, waitForGame } from './gameBoot';
 
 /* Collex-mnr8: keys 1-4 and clicks on the action dock never cast a skill. */
 
@@ -8,7 +8,7 @@ const slot = (page: Page, i: number) => page.getByTestId(`skill-slot-${i}`);
 test('Digit1 casts the skill in slot 1 in the running game', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?forceWebGL=1&seed=7');
+  await firstLaunch(page, '/?forceWebGL=1&seed=7');
   await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90_000 });
   await expect(page.locator('[data-testid="title-screen"]:not([hidden])')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('roster-create-0').click();

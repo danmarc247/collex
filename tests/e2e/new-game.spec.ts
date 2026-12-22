@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { firstLaunch } from './gameBoot';
 import { idb, oldSave, type StoredSave } from './savedCharacter';
 
 /* Owner report, 21 Dec 2026: "I started with a FULL inventory." Played in the real game, without test mode. */
@@ -6,8 +7,7 @@ import { idb, oldSave, type StoredSave } from './savedCharacter';
 test('a new unit next to an old character starts with one weapon and an empty bag', async ({ page }) => {
   test.setTimeout(240_000);
   const old = oldSave();
-  await page.goto('/?forceWebGL=1');
-  await page.getByTestId('flash-notice-confirm').click();
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 90000 });
   await idb(page, 'collex.save.v1', old);
   await page.reload();
@@ -68,7 +68,7 @@ test('a new unit next to an old character starts with one weapon and an empty ba
 
 test('a short window still allows character creation, cancellation and play', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   const empty = page.getByTestId('roster-create-5');
   await empty.click({ timeout: 90000 });
   await page.getByTestId('roster-create-cancel').click();
@@ -86,7 +86,7 @@ test('credits, class selection and a fresh Zone 0 save survive the startup reset
   );
   await page.goto('/seed.html');
   await idb(page, 'collex.save.v1', oldSave());
-  await page.goto('/?forceWebGL=1&seed=7');
+  await firstLaunch(page, '/?forceWebGL=1&seed=7');
   await page.getByTestId('title-credits').waitFor({ timeout: 90000 });
   await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90000 });
   expect(await idb(page, 'collex.save.v1')).toBeUndefined();

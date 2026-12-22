@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { attachErrorCollectors } from './gameBoot';
+import { attachErrorCollectors, firstLaunch } from './gameBoot';
 import { playFor } from './gameTime';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
@@ -7,9 +7,7 @@ const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
 async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto(PROLOGUE_URL);
-  // A first start waits for the flashing-light notice before it draws anything.
-  await page.getByTestId('flash-notice-confirm').click();
+  await firstLaunch(page, PROLOGUE_URL);
 
   // Wait for intro loader to finish and detach, and for the Title Screen to become visible.
   await page.locator('[data-testid="intro-loader"]').waitFor({ state: 'detached', timeout: 30_000 });

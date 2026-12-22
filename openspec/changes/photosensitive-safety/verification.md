@@ -12,5 +12,5 @@
 | Setting on in the outpost | `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 |
 | Zone transition | `tests/unit/game/levelViews.test.ts`, `tests/browser/zoneSafety.browser.test.ts`, `tests/unit/hud/orbitalTransitionOverlay.test.ts` | Collex-lmux | PASS 2026-12-22 at 7f7c0ad9 — Travelling into Zone 0 kept shader fade at zero without orbital playback. Chromium verified an opacity fade with no pulse or moving scanline and normal animations on the following unrestricted trip. |
 | Applies at once | `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Vitest passed 2026-12-22 at 80c6db36 — Applies at once: the next update follows the setting, both ways |
-| First start | Planned check in `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Pending |
-| Second start | Planned check in `tests/unit/engine/reduceFlashing.test.ts` | Collex-lmux | Pending |
+| First start | `tests/e2e/flash-notice.spec.ts` | Collex-nn7k | PASS 2026-12-23 — Chromium WebGL 2. The notice appeared before the intro loader or renderer initialized. |
+| Second start | `tests/e2e/flash-notice.spec.ts` | Collex-nn7k | PASS 2026-12-23 — Chromium WebGL 2. After confirmation and reload, the roster appeared with no repeat notice. |

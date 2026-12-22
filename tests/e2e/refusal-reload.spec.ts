@@ -6,6 +6,7 @@ import { createSim, destroySim } from '../../src/sim/create';
 import { toSave } from '../../src/sim/save';
 import { enterFinale } from '../../src/sim/systems/finaleRuntime';
 import { saveAt } from '../unit/fixtures/campaignRoute';
+import { firstLaunch } from './gameBoot';
 import { idb } from './savedCharacter';
 
 test('a saved refusal continues at Outpost V without another Collapse', async ({ page }) => {
@@ -20,7 +21,7 @@ test('a saved refusal continues at Outpost V without another Collapse', async ({
   const save = toSave(sim);
   destroySim(sim);
   expect(story).toBeTruthy();
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
   const roster = createCharacterInSlot(createEmptyRoster(), 0, {
     fresh: false,

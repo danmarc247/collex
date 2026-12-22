@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
-import { attachErrorCollectors, waitForGame } from './gameBoot';
+import { attachErrorCollectors, firstLaunch, waitForGame } from './gameBoot';
 
 const TITLE_URL = '/?forceWebGL=1&seed=7';
 const TENEMENT_URL = '/?test=1&seed=7&scene=tenement&forceWebGL=1';
@@ -122,7 +122,7 @@ test('Test 1 — In-Game Tactical HUD & Minimap Zoom', async ({ page }, testInfo
 test('Test 2 — Tabbed Options Menu & Live Skin Switching', async ({ page }, testInfo) => {
   const errors = attachErrorCollectors(page);
   await page.setViewportSize(VIEWPORT);
-  await page.goto(TITLE_URL);
+  await firstLaunch(page, TITLE_URL);
   await page.locator('[data-testid="intro-loader"]').waitFor({ state: 'detached', timeout: 60_000 });
   await expect(page.getByTestId('title-screen')).toBeVisible({ timeout: 60_000 });
 

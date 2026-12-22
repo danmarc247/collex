@@ -25,3 +25,9 @@ export async function bootTestMode(page: Page, url: string): Promise<string[]> {
   await waitForGame(page);
   return errors;
 }
+
+/** Real first launch in a fresh Playwright context, before settings have been stored. */
+export async function firstLaunch(page: Page, url = '/?forceWebGL=1'): Promise<void> {
+  await page.goto(url);
+  await page.getByTestId('flash-notice-confirm').click({ timeout: 60_000 });
+}

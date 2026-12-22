@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { firstLaunch } from './gameBoot';
 import { idb, oldSave } from './savedCharacter';
 
 /* Owner, 22 Dec 2026: "improve performance by deferred loading but without pop ins". Real game, no test mode. */
@@ -16,7 +17,7 @@ test('the title appears without a level, and the start builds it behind the load
   page,
 }) => {
   test.setTimeout(240_000);
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   const start = page.getByTestId('roster-create-0');
   await expect(start).toBeVisible({ timeout: 90_000 });
 
@@ -41,7 +42,7 @@ test('a saved character arrives in the outpost with the arrival effect, after th
   page,
 }) => {
   test.setTimeout(240_000);
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 90_000 });
   await idb(page, 'collex.save.v1', oldSave());
   await page.reload();
@@ -49,8 +50,36 @@ test('a saved character arrives in the outpost with the arrival effect, after th
   await expect(start).toBeVisible({ timeout: 90_000 });
   await start.click();
 
-  await expect(page.getByTestId('zone-preload-overlay')).toBeVisible({ timeout: 60_000 });
-  const effect = page.getByTestId('orbital-transition-overlay');
-  expect(await effect.getAttribute('data-glitch-variant')).toBeNull();
-  await expect(effect).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 120_000 });
+  // The effect is lazy-mounted. A locator read would wait for its future
+  // appearance, long after the loading card has finished.
+  const loading = page.locator('[data-testid="zone-preload-overlay"][data-state="visible"]');
+  const arrival = await loading.evaluate(
+    (card) =>
+      new Promise<{ visible: boolean; initial: string | null; atArrival: string | null }>((resolve) => {
+        const variant = () =>
+          document
+            .querySelector('[data-testid="orbital-transition-overlay"]')
+            ?.getAttribute('data-glitch-variant') ?? null;
+        const visible = card.checkVisibility({ visibilityProperty: true });
+        const initial = variant();
+        const observer = new MutationObserver(check);
+        function check() {
+          if (!variant()) return;
+          observer.disconnect();
+          resolve({ visible, initial, atArrival: card.getAttribute('data-state') });
+        }
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-glitch-variant'],
+        });
+        check();
+      }),
+    undefined,
+    { timeout: 60_000 },
+  );
+  expect(arrival.visible).toBe(true);
+  expect(arrival.initial).toBeNull();
+  expect(['fading', 'hidden']).toContain(arrival.atArrival);
 });

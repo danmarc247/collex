@@ -9,10 +9,10 @@ test('the first start shows the notice before the game, the second start does no
   await expect(page.locator('.intro-loader')).toHaveCount(0);
   expect(await page.locator('#game').getAttribute('data-engine')).toBeNull();
   await page.getByTestId('flash-notice-confirm').click();
-  await expect(page.getByTestId('title-start')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('title-roster')).toBeVisible({ timeout: 90_000 });
 
   await page.reload();
-  await expect(page.getByTestId('title-start')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('title-roster')).toBeVisible({ timeout: 90_000 });
   await expect(notice).toHaveCount(0);
 });
 

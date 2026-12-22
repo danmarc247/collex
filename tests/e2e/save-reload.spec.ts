@@ -8,6 +8,7 @@ import { advancePrologueEvent, deployPrologueZone0, deploySector1Zone } from '..
 import { playerDies } from '../../src/sim/systems/playerDeath';
 import { PROLOGUE_MOVE_THRESHOLD_METERS } from '../../src/sim/systems/prologueOnboarding';
 import { saveAt } from '../unit/fixtures/campaignRoute';
+import { firstLaunch } from './gameBoot';
 import { idb } from './savedCharacter';
 
 function corridor() {
@@ -25,7 +26,7 @@ for (const state of ['unfinished prologue', 'completed finale']) {
     test.setTimeout(180000);
     const prologue = state === 'unfinished prologue';
     const save = prologue ? corridor() : saveAt(4, { cleared: 3, level: 30, finaleBossDefeated: true });
-    await page.goto('/?forceWebGL=1');
+    await firstLaunch(page);
     await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
     await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(save)));
     await page.reload();
@@ -45,7 +46,7 @@ test('a saved third floor resumes directly from the character slot', async ({ pa
   test.setTimeout(180000);
   const save = saveAt(0, { level: 8 });
   save.resume = { zoneId: 'corroded_noir', floor: 3 };
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
   await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(save)));
   await page.reload();
@@ -88,7 +89,7 @@ for (const valid of [true, false]) {
       await idb(page, key, broken);
       await idb(page, `${key}.bak1`, copy);
       await idb(page, `${key}.bak2`, { ...copy, save: broken });
-      await page.goto('/?forceWebGL=1');
+      await firstLaunch(page);
       const notice = page.getByTestId('save-notice');
       await expect(notice).toBeVisible({ timeout: 20000 });
       if (valid) {
@@ -138,7 +139,7 @@ test('switching to a different character enters its outpost and preserves the fi
     resume: { zoneId: 'corroded_noir', floor: 3 },
   });
   await idb(page, 'collex:save:slot:1', saveAt(0, { level: 4 }));
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('roster-select-1').click({ timeout: 30000 });
   await expect(page.getByTestId('dock-level')).toHaveText('LV04', { timeout: 90000 });
   expect(await idb(page, 'collex:save:slot:0')).toMatchObject({
@@ -153,7 +154,7 @@ test('a death in a campaign zone returns to the outpost without a floor offer', 
     expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
     expect(toSave(sim)).toHaveProperty('resume.zoneId', 'corroded_noir');
     playerDies(sim);
-    await page.goto('/?forceWebGL=1');
+    await firstLaunch(page);
     await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
     await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(toSave(sim))));
   } finally {

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { waitForGame } from './gameBoot';
+import { firstLaunch, waitForGame } from './gameBoot';
 
 /* Collex-abl1: any uncaught error or rejected promise during play ended the session with the crash screen. */
 
@@ -38,7 +38,7 @@ test('an error before the game is ready still shows the crash screen', async ({ 
 });
 
 test('a game loop that fails during play still shows the crash screen', async ({ page }) => {
-  await page.goto('/?forceWebGL=1&seed=7');
+  await firstLaunch(page, '/?forceWebGL=1&seed=7');
   await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90_000 });
   await expect(page.locator('#overlay')).toBeHidden();
   // The loop reads the gamepads and the page visibility every frame; break the one it needs on the title too.

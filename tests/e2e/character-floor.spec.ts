@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { saveAt } from '../unit/fixtures/campaignRoute';
+import { firstLaunch } from './gameBoot';
 import { idb } from './savedCharacter';
 
 test('selecting a character resumes its saved floor without a destination prompt', async ({ page }) => {
   test.setTimeout(180000);
   const save = saveAt(0, { level: 8 });
   save.resume = { zoneId: 'corroded_noir', floor: 3 };
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
   await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(save)));
   await page.reload();

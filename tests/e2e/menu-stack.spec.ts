@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bootTestMode } from './gameBoot';
+import { bootTestMode, firstLaunch } from './gameBoot';
 import { idb, oldSave } from './savedCharacter';
 
 test('keyboard navigation dismisses one screen and releases pointer input to the game', async ({ page }) => {
@@ -45,7 +45,7 @@ test('keyboard navigation dismisses one screen and releases pointer input to the
 
 test('the real-time loop polls a standard controller while gameplay is paused', async ({ page }) => {
   test.setTimeout(150000);
-  await page.goto('/?forceWebGL=1');
+  await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
   await idb(page, 'collex.save.v1', oldSave());
   await page.reload();
