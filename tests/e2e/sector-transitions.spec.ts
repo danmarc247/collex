@@ -10,8 +10,12 @@ import { ROUTE, type RouteStop, type SaveOptions, saveAt } from '../unit/fixture
 
 const URL = '/?test=1&seed=7&forceWebGL=1&save=1';
 
-/** Sector changes that fail today, by the depth of the outpost they leave. */
-const OPEN: Readonly<Record<number, string>> = { 1: 'Collex-9wpb', 2: 'Collex-2thy', 3: 'Collex-dfz0' };
+/**
+ * Sector changes that fail today, by the depth of the outpost they leave. The rules behind them work;
+ * the gate panels that offer them are built and wait for the owner's look.
+ */
+const PANEL = "Collex-9wpb: waits for the owner's look";
+const OPEN: Readonly<Record<number, string>> = { 1: PANEL, 2: PANEL, 3: PANEL };
 
 /** Stores a character before the game loads, so that the first boot already finds it. */
 async function seed(page: Page, save: unknown): Promise<void> {
