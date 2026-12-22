@@ -1,6 +1,6 @@
 import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SURFACES } from '../../src/engine/assets/manifest';
 import { flickerLevel } from '../../src/engine/flicker';
 import { QUALITY } from '../../src/engine/quality';
@@ -277,6 +277,45 @@ describe('level view', () => {
     });
   });
 
+  test('permanent paint never erases and a full expiry batch uploads only once', async () => {
+    const level = tinyLevel();
+    await cycle(level, async (view, sim) => {
+      const erase = vi.spyOn(view.paint, 'erase');
+      for (let i = 1; i <= 60; i++) view.update(sim, [], frame(i, 6, 8));
+      expect(erase).not.toHaveBeenCalled();
+      const before = view.paint.texture.version;
+      const expired: SimEvent[] = Array.from({ length: 128 }, (_, i) => ({
+        type: 'paintExpire',
+        col: i % 16,
+        row: Math.floor(i / 16),
+        paint: 2,
+      }));
+      view.update(sim, expired, frame(61, 6, 8));
+      expect(erase).toHaveBeenCalledTimes(128);
+      expect(view.paint.texture.version).toBe(before + 1);
+      view.update(sim, [], frame(62, 6, 8));
+      expect(view.paint.texture.version).toBe(before + 1);
+    });
+  }, 60000);
+  test('forty splats add no draw calls at a fixed camera', async () => {
+    const level = tinyLevel();
+    aim(level.start.x, level.start.z);
+    await cycle(level, async (view, sim) => {
+      const base = await renderOnce();
+      const events: SimEvent[] = Array.from({ length: 40 }, (_, i) => ({
+        type: 'splat',
+        x: 3 + (i % 8),
+        z: 4 + Math.floor(i / 8),
+        radius: 2,
+        angle: i / 7,
+        streak: 2.6,
+        paint: 2,
+      }));
+      view.update(sim, events, frame(1, level.start.x, level.start.z));
+      expect(view.paint.marks).toBe(40);
+      expect((await renderOnce()).calls).toBe(base.calls);
+    });
+  }, 60000);
   test('mounts Outpost-04 hub landmarks, weapon rack, and living NPCs cleanly', async () => {
     const level = buildLevel('hub', 7, 0);
     aim(level.start.x, level.start.z);

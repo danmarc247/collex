@@ -14,7 +14,9 @@ import type { ProvingBayState } from './systems/provingBay';
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 
+export type PaintDecaySteps = 0 | 3600 | 18000;
 export interface SimOptions {
+  paintDecaySteps?: PaintDecaySteps;
   seed: number;
   /** Scene to start in. Default 'hub'. */
   scene?: SceneId;
@@ -49,6 +51,9 @@ export interface SaveData {
  * scene; `events` holds what happened in the last step (cleared at the start of every step).
  */
 export interface Sim {
+  /** Active duration is fixed until enterLevel applies the next selection. */
+  paintDecaySteps?: PaintDecaySteps;
+  nextPaintDecaySteps?: PaintDecaySteps;
   /** Live story progress shared by operator beacons and the map. */
   seenBeatIds?: ReadonlySet<string>;
   /** True only in the step where interact went down. */

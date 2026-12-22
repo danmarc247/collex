@@ -1,7 +1,7 @@
 import { Paint, type PaintId } from '../events';
 import { HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../hex';
 import { Tile } from '../level';
-import { PaintGrid } from '../traits';
+import { Clock, PaintGrid, type PaintState } from '../traits';
 import { emit, must, type SimInternal } from './internal';
 
 const tmpHex = { col: 0, row: 0 };
@@ -26,6 +26,7 @@ function writeCell(sim: SimInternal, cx: number, cz: number, paint: PaintId): bo
   if (sim.level.tiles[i] !== Tile.FLOOR) return false;
   if (g.cells[i] === Paint.VOID) return false;
   g.cells[i] = paint;
+  if (g.born) g.born[i] = must(sim.world.get(Clock)).tick;
   return true;
 }
 
@@ -94,4 +95,33 @@ export function splatArc(
 export function paintCell(sim: SimInternal, x: number, z: number, paint: PaintId): boolean {
   const { col, row } = worldToHex(x, z, tmpHex);
   return writeCell(sim, col, row, paint);
+}
+
+export function createPaintGrid(w: number, h: number, lifetime: number): PaintState {
+  const grid: PaintState = { w, h, cells: new Uint8Array(w * h) };
+  if (lifetime) grid.born = new Uint32Array(w * h);
+  return grid;
+}
+
+export function resetPaint(sim: SimInternal) {
+  sim.paintDecaySteps = sim.nextPaintDecaySteps ?? 0;
+  sim.world.set(PaintGrid, createPaintGrid(sim.level.w, sim.level.h, sim.paintDecaySteps));
+}
+
+/** Interleave the 60 slices. Overflow stays painted until its slice comes round again. */
+export function expirePaint(sim: SimInternal, tick: number) {
+  const { w, cells, born } = paintGrid(sim);
+  const lifetime = sim.paintDecaySteps;
+  if (!born || !lifetime) return 0;
+  let cleared = 0,
+    checked = 0;
+  for (let i = tick % 60; i < cells.length; i += 60) {
+    checked++;
+    const paint = cells[i] as PaintId;
+    if (!paint || paint === Paint.VOID || tick - (born[i] ?? 0) < lifetime) continue;
+    cells[i] = Paint.NONE;
+    emit(sim, { type: 'paintExpire', col: i % w, row: Math.floor(i / w), paint });
+    if (++cleared === 128) break;
+  }
+  return checked;
 }

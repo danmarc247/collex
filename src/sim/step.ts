@@ -35,6 +35,7 @@ import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStor
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
 import { npcStep } from './systems/npcs';
+import { expirePaint } from './systems/paint';
 import { pendingHitStep } from './systems/pendingHits';
 import { decoyStep, playerStep, stimStep } from './systems/player';
 import { stimInjected } from './systems/playerRecovery';
@@ -267,6 +268,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   s.traveled = false;
   const clock = must(s.world.get(Clock));
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
+  if (s.paintDecaySteps) expirePaint(s, clock.tick + 1);
   copyPrev(s);
   commands(s, actions);
   if (s.statsDirty || hasEquipmentChanged(s)) refreshStats(s);

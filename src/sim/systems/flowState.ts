@@ -54,7 +54,6 @@ import {
   Facing,
   Health,
   IsPlayer,
-  PaintGrid,
   Player,
   Position,
   PrevPosition,
@@ -71,6 +70,7 @@ import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { lateFloorPlan, setLateSectorRun } from './lateSectorRun';
 import { resetNpcs } from './npcs';
+import { resetPaint } from './paint';
 import { clearPassingEffects } from './playerRecovery';
 import {
   advancePrologue,
@@ -921,7 +921,7 @@ export function enterLevel(
   invalidateFlow(sim.nav);
   sim.p.moveGoal = -1;
   sim.p.moveField = new Uint16Array(sim.level.w * sim.level.h);
-  world.set(PaintGrid, { w: sim.level.w, h: sim.level.h, cells: new Uint8Array(sim.level.w * sim.level.h) });
+  resetPaint(sim);
 
   ensurePlayer(sim);
   const pe = must(sim.player);

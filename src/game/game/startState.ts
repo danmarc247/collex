@@ -7,6 +7,7 @@ import { setActiveChassisProfile } from '../../sim/systems/chassisProfiles';
 import { type CharacterSession, createCharacterSession } from '../characterSession';
 import { jumpToZone } from '../deployZone';
 import { getActiveSlot, loadRoster } from '../rosterStorage';
+import { paintDuration } from './paintDecay';
 import type { GameOptions } from './types';
 
 export interface StartState {
@@ -36,6 +37,7 @@ export function createStartState(opts: GameOptions): StartState {
   const seed = save?.seed ?? opts.seed;
   const sim = createSim({
     seed,
+    paintDecaySteps: paintDuration('off', testMode, globalThis.location?.search),
     scene: opts.scene ?? 'hub',
     skipPrologue: testMode || Boolean(save),
     ...(opts.depth != null ? { depth: opts.depth } : {}),

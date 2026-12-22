@@ -74,7 +74,13 @@ export const VendorStock = trait(() => ({
 }));
 
 /** Paint on the floor, one byte per level cell (PaintId). Affects movement. */
-export const PaintGrid = trait(() => ({ w: 0, h: 0, cells: new Uint8Array(0) }));
+export interface PaintState {
+  w: number;
+  h: number;
+  cells: Uint8Array;
+  born?: Uint32Array;
+}
+export const PaintGrid = trait((): PaintState => ({ w: 0, h: 0, cells: new Uint8Array(0) }));
 
 /* ---------- entity traits ---------- */
 

@@ -137,6 +137,7 @@ export function createSim(opts: SimOptions): Sim {
     world,
     level,
     nav: buildNav(level),
+    nextPaintDecaySteps: opts.paintDecaySteps ?? 0,
     events: [],
     provingBay: scene === 'hub' ? createProvingBay({ seed, center: resolveProvingBayCenter(level) }) : null,
     shiftIntro: createShiftIntro({ skipIntro: save ? true : (opts.skipPrologue ?? true) }),
