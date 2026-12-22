@@ -13,6 +13,7 @@ import {
   DEFAULT_BINDINGS,
   mergeBindings,
 } from '../../engine/input';
+import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import { listUiSkins } from './skinRegistry';
@@ -192,47 +193,8 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   let lastSkinSignature = '';
   let disposed = false;
 
-  // Keybind capture state
-  let capturingAction: ActionName | null = null;
-  const bindButtons = new Map<ActionName, HTMLButtonElement>();
-  const bindBadges = new Map<ActionName, HTMLElement>();
-
-  const cancelCapture = (): void => {
-    if (!capturingAction) return;
-    const prev = capturingAction;
-    capturingAction = null;
-    const btn = bindButtons.get(prev);
-    if (btn) {
-      setAttr(btn, 'data-capturing', null);
-      if (lastState) {
-        const merged = mergeBindings(lastState.settings.bindings);
-        setText(btn, formatBindingCode(merged[prev][0] ?? ''));
-      }
-    }
-  };
-
-  const onCaptureKeyDown = (e: KeyboardEvent): void => {
-    if (!capturingAction) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation?.();
-    const action = capturingAction;
-    if (e.key === 'Escape' || e.code === 'Escape') {
-      cancelCapture();
-      ui.sound('close');
-      return;
-    }
-    const code = e.code || e.key;
-    if (!code) return;
-    const nextOverrides = computeReboundKeybinds(lastState?.settings.bindings, action, code);
-    cancelCapture();
-    ui.sound('equip');
-    intents.settings({ keybinds: nextOverrides });
-  };
-
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('keydown', onCaptureKeyDown, true);
-  }
+  const controls = createControls(intents);
+  const cancelCapture = controls.cancel;
 
   const makeRange = (
     key: 'master' | 'effects' | 'ambience' | 'music' | 'hudScale' | 'minimapOpacity',
@@ -325,6 +287,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     if (activeTabId !== id) {
       cancelCapture();
       activeTabId = id;
+      controls.show(dialog.isOpen() && id === 'controls');
       syncTabVisibility();
     }
     return true;
@@ -413,7 +376,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
 
   // Keyboard navigation on the tablist (ArrowLeft / ArrowRight / Home / End)
   tablist.addEventListener('keydown', (e) => {
-    if (capturingAction) return;
+    if (controls.busy()) return;
     if (tabs.length === 0) return;
     const currentIdx = tabs.findIndex((t) => t.id === activeTabId);
     let nextIdx = -1;
@@ -475,56 +438,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   );
   mountTabInternal('audio', STR.settings.tabs.audio, 30, audioGroup);
 
-  // 4. Controls tab
-  const controlsList = h('div', { class: 'opt-controls-list', 'data-testid': 'controls-bind-list' });
-  for (const action of ACTION_NAMES) {
-    const actionLabel = STR.settings.actionLabels[action];
-    const secondary = h('span', { class: 'opt-bind-alt mono muted' });
-    const bindBtn = h('button', {
-      type: 'button',
-      class: 'btn opt-bind-btn mono',
-      'data-testid': `bind-${action}`,
-      'aria-label': `Rebind ${actionLabel}`,
-      text: formatBindingCode(DEFAULT_BINDINGS[action][0] ?? ''),
-    });
-    bindBtn.addEventListener('click', () => {
-      if (capturingAction === action) {
-        cancelCapture();
-        return;
-      }
-      cancelCapture();
-      capturingAction = action;
-      setAttr(bindBtn, 'data-capturing', 'true');
-      setText(bindBtn, STR.settings.pressAnyKey);
-      ui.sound('click');
-    });
-    bindButtons.set(action, bindBtn);
-    bindBadges.set(action, secondary);
-    controlsList.append(
-      h(
-        'div',
-        { class: 'opt-bind-row' },
-        h('span', { class: 'opt-bind-label', text: actionLabel }),
-        secondary,
-        bindBtn,
-      ),
-    );
-  }
-  const resetBtn = ui.button(
-    STR.settings.resetDefaults,
-    () => {
-      cancelCapture();
-      intents.settings({ keybinds: undefined });
-    },
-    { key: 'set:reset-binds', testid: 'controls-reset-defaults', cls: 'opt-reset-btn', sound: 'click' },
-  );
-  const controlsGroup = h(
-    'div',
-    { class: 'opt-group' },
-    controlsList,
-    h('div', { class: 'opt-controls-foot' }, resetBtn),
-  );
-  mountTabInternal('controls', STR.settings.tabs.controls, 40, controlsGroup);
+  mountTabInternal('controls', STR.settings.tabs.controls, 40, controls.el);
 
   const registerLocalTab = (tab: OptionsTabDefinition): (() => void) => {
     if (tabs.some((t) => t.id === tab.id)) {
@@ -592,11 +506,12 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       if (!o) cancelCapture();
       else syncSkinOptions();
       dialog.setOpen(o);
+      controls.show(o && activeTabId === 'controls');
     },
     isOpen: () => dialog.isOpen(),
     selectTab,
     getActiveTab: () => activeTabId,
-    isCapturingKeybind: () => capturingAction !== null,
+    isCapturingKeybind: controls.busy,
     registerTab: registerLocalTab,
     listTabs: () => tabs.map((t) => ({ id: t.id, label: t.label })),
     update(s: HudState) {
@@ -643,21 +558,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
         if (select.value !== v[key]) select.value = v[key];
       }
 
-      // Sync Controls tab bindings
-      const merged = v.bindings;
-      for (const action of ACTION_NAMES) {
-        const codes = merged[action];
-        const btn = bindButtons.get(action);
-        const alt = bindBadges.get(action);
-        if (btn && capturingAction !== action) {
-          setText(btn, formatBindingCode(codes[0] ?? ''));
-        }
-        if (alt) {
-          const extras = codes.slice(1).map(formatBindingCode).join(' / ');
-          setText(alt, extras);
-        }
-      }
-
+      controls.update(v);
       // Update any mounted custom tabs
       for (const tab of tabs) {
         tab.update?.(s);
@@ -668,9 +569,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       disposed = true;
       cancelCapture();
       globalTabListeners.delete(onGlobalTabChange);
-      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
-        window.removeEventListener('keydown', onCaptureKeyDown, true);
-      }
+      controls.show(false);
       for (const cleanup of [...customTabCleanups.values()]) {
         cleanup();
       }

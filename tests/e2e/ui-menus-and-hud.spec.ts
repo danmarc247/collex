@@ -180,7 +180,28 @@ test('Test 2 — Tabbed Options Menu & Live Skin Switching', async ({ page }, te
   await controlsTab.click();
   await expect(page.getByTestId('options-panel-controls')).toBeVisible();
   await expect(page.getByTestId('controls-bind-list')).toBeVisible();
+  for (const size of [VIEWPORT, { width: 640, height: 360 }]) {
+    await page.setViewportSize(size);
+    await waitTwoFrames(page);
+    const list = page.getByTestId('controls-bind-list');
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath(`controls-${size.width}.png`) });
+  }
+  await page.setViewportSize(VIEWPORT);
+  await page.getByRole('button', { name: 'Dodge, input 1: Space, change' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('options-panel-controls')).toBeVisible();
+  await page.getByTestId('bind-stim').click();
+  await page.keyboard.press('v');
+  await expect(page.getByTestId('bind-stim')).toHaveText('V');
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('collex.uiOptions.v1') ?? '{}').bindings?.stim),
+    )
+    .toEqual(['KeyV']);
   await page.getByTestId('controls-reset-defaults').click();
+  await page.getByTestId('bind-confirm').click();
+  await expect(page.getByTestId('bind-stim')).toHaveText('Q');
 
   // Confirm collex.uiOptions.v1 is persisted in localStorage.
   const persisted = await page.evaluate(() => {

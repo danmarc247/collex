@@ -146,6 +146,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
+    captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
       settings,
       testMode,

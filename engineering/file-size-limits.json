@@ -25,7 +25,7 @@
   "src/game/hud/itemIcons.ts": 516,
   "src/game/hud/minimap/overlay.ts": 683,
   "src/game/hud/orbitalTransitionOverlay.ts": 635,
-  "src/game/hud/settings.ts": 683,
+  "src/game/hud/settings.ts": 579,
   "src/game/hud/skillBar.ts": 631,
   "src/game/hud/skillLoadoutPanel.css": 597,
   "src/game/hud/skillLoadoutPanel.ts": 816,

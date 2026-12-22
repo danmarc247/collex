@@ -156,3 +156,80 @@ export function parsePadBindings(value: unknown): PadBindings {
   }
   return result;
 }
+
+export function bindableKey(code: string): boolean {
+  return keyboardCode.safeParse(code).success && !lockedCode(code);
+}
+
+/** Resolve one edit at a time. Resetting several slots can displace several owners. */
+export function editBindings<A extends string, C extends number | string>(
+  table: Record<A, C[]>,
+  action: NoInfer<A>,
+  desired: C[],
+  conflict: (owner: A, code: C, swap: (() => void) | null, replace: (() => void) | null) => void,
+  commit: (result: Record<A, C[]>) => void,
+): void {
+  if (!desired.length || new Set(desired).size !== desired.length) return;
+  const spare = table[action].filter((code) => !desired.includes(code));
+  const result: Record<A, C[]> = { ...table, [action]: desired };
+  const owners = Object.keys(table) as A[];
+  function resolve(): void {
+    for (const owner of owners) {
+      if (owner === action) continue;
+      const codes = result[owner];
+      const index = codes.findIndex((code) => desired.includes(code));
+      if (index < 0) continue;
+      const remove = () => {
+        result[owner] = codes.filter((_, i) => i !== index);
+        resolve();
+      };
+      const swap = () => {
+        const replacement = spare.shift();
+        if (replacement === undefined) {
+          remove();
+          return;
+        }
+        result[owner] = codes.map((code, i) => (i === index ? replacement : code));
+        resolve();
+      };
+      conflict(
+        owner,
+        codes[index] as C,
+        spare.length || codes.length > 1 ? swap : null,
+        codes.length > 1 ? remove : null,
+      );
+      return;
+    }
+    commit(result);
+  }
+  resolve();
+}
+
+const padNames = [
+  'A',
+  'B',
+  'X',
+  'Y',
+  'LB',
+  'RB',
+  'LT',
+  'RT',
+  'Back',
+  'Start',
+  'LS',
+  'RS',
+  '↑',
+  '↓',
+  '←',
+  '→',
+];
+export function bindingLabel(code: string | number, layout?: ReadonlyMap<string, string>) {
+  if (typeof code === 'number') return `Pad ${padNames[code]}`;
+  if (code.startsWith('Key')) return layout?.get(code)?.toUpperCase() || code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Mouse')) return `Mouse ${Number(code.slice(5)) + 1}`;
+  return code.replace(
+    /(Shift|Control|Alt|Meta)(Left|Right)$/,
+    (_, key, side) => `${key} (${side.toLowerCase()})`,
+  );
+}

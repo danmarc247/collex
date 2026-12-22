@@ -8,6 +8,7 @@ import {
   type PadBindings,
   parsePadBindings,
 } from './bindings';
+import { captureControl, padMask } from './controlCapture';
 import { createViewportCache } from './viewportCache';
 
 export {
@@ -28,6 +29,7 @@ export interface InputOptions {
 }
 
 export interface InputState {
+  capture: typeof captureControl;
   /** Held right now. */
   held(action: ActionName): boolean;
   /** Went down since the last endFrame(). */
@@ -119,7 +121,25 @@ export function createInput(
   };
   rebuildByCode();
   const viewportCache = createViewportCache(target);
+  let cancelCapture: (() => void) | undefined;
+  let suppressedPad = 0;
   const state: InputState = {
+    capture(pad, done) {
+      cancelCapture?.();
+      fresh.clear();
+      const end = captureControl(pad, (code) => {
+        cancel();
+        done(code);
+      });
+      function cancel() {
+        if (cancelCapture !== cancel) return;
+        suppressedPad |= padMask();
+        cancelCapture = undefined;
+        end();
+      }
+      cancelCapture = cancel;
+      return cancel;
+    },
     held: (a) => activeBindings[a]?.some((c) => down.has(c)) ?? false,
     pressed: (a) => activeBindings[a]?.some((c) => fresh.has(c)) ?? false,
     pointer: { x: 0, y: 0, inside: false },
@@ -165,6 +185,7 @@ export function createInput(
       if (!gp) {
         p.active = false;
         prevPad = 0;
+        suppressedPad = 0;
         return;
       }
       p.active = true;
@@ -184,6 +205,9 @@ export function createInput(
       const layout = gp.mapping === 'standard' ? padBindings : DEFAULT_PAD_BINDINGS;
       let held = 0;
       for (let i = 0; i < 16; i++) if (btn(i)) held |= 1 << i;
+      suppressedPad &= held;
+      if (cancelCapture) suppressedPad |= held;
+      held &= ~suppressedPad;
       const edges = held & ~prevPad;
       prevPad = held;
       const chordHeld = !!(held & ((1 << 4) | (1 << 6)));
@@ -238,6 +262,7 @@ export function createInput(
       state.orbitDrag = 0;
     },
     dispose() {
+      cancelCapture?.();
       ac.abort();
       viewportCache.dispose();
     },
@@ -283,7 +308,7 @@ export function createInput(
   window.addEventListener(
     'keydown',
     (e) => {
-      if (editable(e)) return;
+      if (cancelCapture || editable(e)) return;
       // Firefox opens quick find on / and ', which then takes every key until it is closed.
       if ((e.key === '/' || e.key === "'") && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
       if (byCode.has(e.code) && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow'))) {
@@ -340,6 +365,7 @@ export function createInput(
   target.addEventListener(
     'pointerdown',
     (e) => {
+      if (cancelCapture) return;
       setPointer(e);
       if (e.button === 0) {
         state.leftHeld = true;
