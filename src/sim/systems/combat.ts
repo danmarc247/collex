@@ -41,6 +41,7 @@ import {
   registerAilmentCombatHooks,
   SHATTER_IMPACT_THRESHOLD,
 } from './ailmentCombos';
+import type { ApplyEnemyAilmentOptions } from './ailmentOptions';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import { addStagger } from './bossAilmentLimits';
 import {
@@ -412,7 +413,7 @@ export interface HitOpts {
   tilesetId?: string;
 }
 
-export interface CombatAilmentOpts {
+export interface CombatAilmentOpts extends Pick<ApplyEnemyAilmentOptions, 'hitDamage'> {
   /** Secondary splash/proc: suppresses cross-ailment combo detonation so combos never recurse. */
   secondary?: boolean;
   /** Optional telemetry source label. */
@@ -450,6 +451,7 @@ export function applyCombatAilmentToEnemy(
   const allowCombo = !opts?.secondary && areAilmentCombosUnlocked(r.level, r.scene, tilesetId);
   const result = applyEnemyAilmentBuildup(sim, e, ailment, rawAmount, opts?.source ?? 'combat_hit', {
     allowCombo,
+    hitDamage: opts?.hitDamage,
   });
   if (result.combo) {
     emit(sim, {
@@ -807,14 +809,17 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
           secondary: o.secondary,
           source: 'combat_hit',
           tilesetId: o.tilesetId,
+          hitDamage: amount,
         });
       }
     }
     if (!o.delayed && o.stagger >= SHATTER_IMPACT_THRESHOLD && sim.world.has(e) && e.has(Enemy)) {
       const r = run(sim.world);
-      const tilesetId = resolveCombatTilesetId(sim, o.tilesetId);
-      const allowCombo = areAilmentCombosUnlocked(r.level, r.scene, tilesetId);
-      const shatter = applyEnemyImpact(sim, e, o.stagger, SHATTER_IMPACT_THRESHOLD, { allowCombo });
+      const allowCombo = areAilmentCombosUnlocked(r.level, r.scene, resolveCombatTilesetId(sim, o.tilesetId));
+      const shatter = applyEnemyImpact(sim, e, o.stagger, SHATTER_IMPACT_THRESHOLD, {
+        allowCombo,
+        hitDamage: amount,
+      });
       if (shatter) {
         emit(sim, { type: 'explosion', x: shatter.x, z: shatter.z, radius: shatter.radius });
       }

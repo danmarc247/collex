@@ -14,3 +14,4 @@
 - [ ] 1.12 Run full verification suite (`npm run verify`) and attach evidence.
 - [x] 1.13 Build up ailments from weapons and skills in play (`playerAilments.ts`) with tests (`enemyAilmentsInPlay.test.ts`).
 - [x] 1.14 Limit ailments and standstill on bosses, measure the fights, and name the limits in the texts (`bossAilmentLimits.test.ts`).
+- [x] 1.15 Limit combos that scale with health on bosses, and measure cold builds (`bossAilmentLimits.test.ts`, `coldBossFight.test.ts`).
