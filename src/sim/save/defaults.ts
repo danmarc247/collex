@@ -44,6 +44,7 @@ export function resolveItemDefaults(item: SavedItem): ResolvedSavedItem {
 
 function resolveInventory(inv: InventoryState): ResolvedInventoryState {
   return {
+    ...(inv.recovery?.length ? { recovery: inv.recovery.map((it) => resolveItemDefaults(it)) } : {}),
     items: inv.items.map((it) => resolveItemDefaults(it)),
     equipped: {
       weapon: inv.equipped.weapon ? resolveItemDefaults(inv.equipped.weapon) : null,

@@ -20,7 +20,7 @@ import {
 import { reforgeAtFoundry } from '../economy/reforgeCeiling';
 import { MAX_STIMS, removeItem } from '../items';
 import type { Sim } from '../sim';
-import { Clock, Health, Player, Position, Run } from '../traits';
+import { Clock, Drop, Health, Player, Position, Run } from '../traits';
 import { PLAYER } from '../tuning';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
 import { computeDeathPenalty, settleDeath } from './deathPenalty';
@@ -208,13 +208,13 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   if (n.scene === to) return exitTravel(sim);
   return false;
 }
-
 export { computeDeathPenalty };
 
 /** Command respawn: back to the hub with full health. The death itself is booked already. */
 export function respawn(sim: SimInternal): boolean {
   if (run(sim.world).flow !== 'dead') return false;
   settleDeath(sim);
+  for (const drop of sim.world.query(Drop)) drop.destroy();
   const r = run(sim.world);
   const s1 = liveSector1States.get(sim.world);
   const s2 = liveSector2States.get(sim.world);

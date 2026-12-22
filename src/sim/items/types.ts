@@ -101,8 +101,11 @@ export interface Currencies {
   redactions: number;
 }
 
+export const RECOVERY_CAPACITY = 12;
+
 /** Everything the player owns. Lives in the Inventory world trait. */
 export interface InventoryState {
+  recovery?: Item[];
   items: Item[];
   equipped: Record<ItemSlot, Item | null>;
   stims: number;

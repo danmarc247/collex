@@ -21,7 +21,7 @@ import {
   selectStashTab,
   withdrawFromStash,
 } from '../economy/stash';
-import { INVENTORY_CAPACITY } from '../items';
+import { addItem, INVENTORY_CAPACITY } from '../items';
 import type { ExtendedSaveData } from '../save';
 import type { Sim } from '../sim';
 import { Clock } from '../traits';
@@ -168,6 +168,20 @@ export function applyHubStorageCommand(sim: SimInternal, cmd: Command): boolean 
       else if (res.reason === 'stash_full')
         tellStash(sim, `TAB ${stash.activeTab + 1} FULL. CHOOSE ANOTHER TAB.`, false);
       else tellStash(sim, TRANSFER_REFUSALS[res.reason], false);
+      return true;
+    }
+    case 'recovery_take': {
+      if (!inHub) return true;
+      const bag = inventory(sim.world);
+      const shelf = bag.recovery;
+      const item = shelf?.find((i) => i.id === cmd.itemId);
+      if (!shelf || !item) return true;
+      if (!addItem(bag, item)) tellStash(sim, 'BAG FULL. MAKE ROOM FIRST.', false);
+      else {
+        shelf.splice(shelf.indexOf(item), 1);
+        if (!shelf.length) delete bag.recovery;
+        tellStash(sim, `${item.name.toUpperCase()} MOVED TO YOUR BAG.`);
+      }
       return true;
     }
     case 'stash_withdraw': {

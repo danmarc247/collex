@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS, type Item, MAX_STIMS } from '../../items';
 import { ItemSchema } from '../../items/itemSchema';
+import { RECOVERY_CAPACITY } from '../../items/types';
 
 /** A whole number from 0 up. */
 export const Count = z.number().int().min(0);
@@ -13,6 +14,7 @@ function allIds(inv: InventoryState): number[] {
     add(it.sockets?.lens ?? null);
     add(it.sockets?.cue ?? null);
   };
+  for (const it of inv.recovery ?? []) add(it);
   for (const it of inv.items) add(it);
   for (const slot of ITEM_SLOTS) add(inv.equipped[slot]);
   return ids;
@@ -20,6 +22,10 @@ function allIds(inv: InventoryState): number[] {
 
 export const InventorySchema: z.ZodType<InventoryState> = z
   .object({
+    recovery: z
+      .array(ItemSchema.refine((i) => i.tier >= 3))
+      .max(RECOVERY_CAPACITY)
+      .optional(),
     items: z.array(ItemSchema).max(INVENTORY_CAPACITY),
     equipped: z.object({
       weapon: ItemSchema.nullable(),

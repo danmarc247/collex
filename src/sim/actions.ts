@@ -68,6 +68,7 @@ export type Command =
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
   /** Outpost stash locker, loadout presets, quick services and bounty board (hub only, `hubStorage.ts`). */
   | { type: 'stash_deposit'; itemId: number }
+  | { type: 'recovery_take'; itemId: number }
   | { type: 'stash_withdraw'; tab: number; slot: number }
   | { type: 'stash_tab'; tab: number }
   | { type: 'loadout_save'; slot: number }

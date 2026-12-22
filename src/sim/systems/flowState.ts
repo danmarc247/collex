@@ -91,6 +91,7 @@ import {
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter } from './provingBay';
 import { addFriction, maxHpFor, xpForLevel } from './rating';
+import { inventoryWithRecovery } from './recovery';
 import {
   type HostileTrackingInput,
   type WalkableTileCandidate,
@@ -119,15 +120,12 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from './survivalPassives';
-
 export const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
-
 export function resolveHubDepth(hubId: string, fallback = 0): number {
   ensureDefaultSectorsRegistered();
   const hub = getHubModule(hubId);
   return hub ? Math.max(0, hub.hubIndex - 1) : fallback;
 }
-
 export function resolveHubIdForDepth(depth: number, fallback: string): string {
   ensureDefaultSectorsRegistered();
   const match = listHubModules().find((h) => h.hubIndex === depth + 1);
@@ -864,6 +862,8 @@ export function enterLevel(
   options?: { readonly skipOutpostUnlock?: boolean },
 ): void {
   const world = sim.world;
+  const bag = inventory(world);
+  Object.assign(bag, inventoryWithRecovery(sim, bag));
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
   sim.enemyExtra.clear();
   sim.projExtra.clear();
