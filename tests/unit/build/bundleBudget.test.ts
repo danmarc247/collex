@@ -35,6 +35,9 @@ describe('boot bundle', () => {
     }
     expect(modules.length).toBeGreaterThan(0);
     expect(modules.filter((id) => id.includes('/examples/jsm/inspector/'))).toEqual([]);
+    expect(
+      modules.filter((id) => /\/(?:tsl-textures\/|GLTFLoader\.js$|meshopt_decoder\.module\.js$)/.test(id)),
+    ).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });
