@@ -106,9 +106,10 @@ folder has none and callers import its files directly (gap 5).
 | `src/engine/materials` | 2 | 90 | shared node materials (additive, surface tint) | - |
 | `src/engine/navigation` | 1 | 93 | `three-pathfinding` navmesh zone adapter (`pathfinder.ts`) | - |
 | `src/engine/physics` | 2 | 145 | lazy Rapier WASM adapter (`rapier.ts`), per-chunk `three-mesh-bvh` adapter (`bvh.ts`) | - |
-| `src/game` (root files) | 11 | 2,099 | boot, composition root (`game.ts`), app flow (`flow.ts`), camera rig, collapse sequence, feedback, module registry, storage, HUD sync, test hook types | `boot.ts` |
+| `src/game` (root files) | 26 | 2,782 | boot, composition root (`game.ts`), app flow (`flow.ts`), camera rig, collapse sequence, feedback, module registry, storage, HUD sync, test hook types | `boot.ts` |
 | `src/game/game` | 31 | 2,561 | the parts `game.ts` connects: start state, saving, input, simulation steps, level change, rendered frame, loop, HUD intents, test hooks (section 6.1) | - |
 | `src/game/hud` | 67 | 9,640 | HTML/CSS HUD, zustand store, `overlayMachine.ts` (XState v5 modal machine), character screen (`hud/character/`), minimap + fog of war (`hud/minimap/`), World Sector Atlas (`worldMap.ts`), inventory, stations, dialog, debug view (`hud/debug/`) | `index.ts` |
+| `src/game/hudSync` | 20 | 1,711 | the parts `hudSync.ts` connects, one per part of the HUD: they copy values out of the simulation, once per frame (section 6.2) | - |
 | `src/game/story` | 4 | 773 | inkjs story runtime and narrator | `index.ts` |
 | `src/game/view` | 81 | 14,556 | render views: `level/` (`32×32` chunked floor & walls with per-chunk BVH, lights, props, weather, air, atmosphere), `actors/` (hero, enemies, weapons, rig, lazy `vrmLoader.ts`), `fx/` (decals, drops, projectiles, particles, `WorldTextLayer` in `worldText.ts`), cursor, title sculpture | `level/index.ts`, `actors/index.ts`, `fx/index.ts`; contract in `types.ts` |
 | `src/types` | 6 | 165 | `.d.ts` for kompute, power-assert, sutra, tracery-grammar, yuka, zzfx | - |
@@ -333,8 +334,10 @@ There is no publish-subscribe between simulation and presentation. `step()` clea
   `DESIGN.md` typography (`Inter` / `IBM Plex Mono`) and 6-tier rarity tokens, avoiding per-hit GPU
   allocations.
 - **HUD**: never sees the simulation directly. `hudSync.ts` builds a patch and the loop writes it
-  into the zustand store. The HUD sends user intents back through `HudIntents` callbacks
-  (`src/game/hud/state.ts`), which queue `Command`s for the next step.
+  into the zustand store. Each part of the HUD has a module in `hudSync/`, which hands out the object
+  of the last frame until one of its values changes. `enemies.ts` is the only pass over the enemies
+  and also feeds the boss bar, the clearance gauge and the minimap. The HUD sends user intents back
+  through `HudIntents` callbacks (`src/game/hud/state.ts`), which queue `Command`s for the next step.
 - **Event bus**: `engine/bus.ts` (nanoevents) carries only presentation and debug messages
   (`level:built`, `stats:toggle`, `debug:inspector*`, plus the unused `combat:burst` subscription).
 
