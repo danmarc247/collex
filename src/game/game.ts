@@ -352,10 +352,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       mixFor,
       musicOnly: () => flow.state === 'title' || collapse.phase === 'prompt',
       score: (mix) => {
-        const s = settings.current;
         score?.update(
           mix,
-          s.muted || !s.master ? 0 : s.music,
+          settings.current,
           flow.state === 'title',
           Boolean(store.getState().conversation),
           collapse.refusalStep === undefined ? collapse.phase : 'running',

@@ -17,8 +17,21 @@ function start(files: string[], hud = { querySelector: () => null as unknown }) 
   const audio = { unlocked: true, musicInput: { context: ctx } } as unknown as AudioEngine;
   const music = ownerMusic(audio, sim, hud as unknown as HTMLElement);
   if (!music) throw new Error('no music');
-  const frame = (o: { title?: boolean; collapse?: CollapsePhase; volume?: number; mix?: AudioMix } = {}) =>
-    music.update(o.mix ?? quiet, o.volume ?? 0.7, o.title ?? false, false, o.collapse ?? 'idle');
+  const frame = (
+    o: {
+      title?: boolean;
+      collapse?: CollapsePhase;
+      volume?: { master?: number; music?: number; muted?: boolean };
+      mix?: AudioMix;
+    } = {},
+  ) =>
+    music.update(
+      o.mix ?? quiet,
+      { master: 1, muted: false, music: 0.7, ...o.volume },
+      o.title ?? false,
+      false,
+      o.collapse ?? 'idle',
+    );
   return { music, frame };
 }
 
@@ -72,9 +85,9 @@ describe('owner music in the game', () => {
     expect(fetched).toEqual(['./music/menu.mp3', './music/credits.mp3', './music/hub_1.mp3']);
   });
 
-  test('volume zero requests nothing', async () => {
+  test.each([{ music: 0 }, { master: 0 }, { muted: true }])('%o requests nothing', async (volume) => {
     const { frame } = start(['hub_1.mp3']);
-    for (let i = 0; i < 5; i++) frame({ volume: 0 });
+    for (let i = 0; i < 5; i++) frame({ volume });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetched).toEqual([]);
   });

@@ -3,11 +3,14 @@ import type { createOwnerLoop } from '../../engine/audio/ownerLoop';
 import type { Sim } from '../../sim/sim';
 import { finaleRuntime } from '../../sim/systems/finaleRuntime';
 import type { CollapsePhase } from '../collapse';
+import type { Settings } from '../hud/state';
 import { musicSlot } from '../musicSlots';
 import { resolveTileset } from '../view/level/tilesets';
 
 /** The `.mp3` names in `public/music/` when the game was built (`vite.config.ts`). */
 declare const __OWNER_MUSIC__: readonly string[];
+
+type Volumes = Pick<Settings, 'master' | 'music' | 'muted'>;
 
 /** Plays the owner's loop for the place the player is in; makes no request while there are no files. */
 export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement) {
@@ -21,8 +24,10 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
   let tileset = resolveTileset(sim.level).id;
   let slot: string | null = null;
   return {
-    update(mix: AudioMix, volume: number, title: boolean, dialogue: boolean, collapse: CollapsePhase) {
+    update(mix: AudioMix, settings: Volumes, title: boolean, dialogue: boolean, collapse: CollapsePhase) {
       if (disposed || document.hidden) return;
+      // The master volume is applied after this, on the shared output.
+      const volume = settings.muted || !settings.master ? 0 : settings.music;
       const changed = level !== sim.level;
       if (changed) {
         level = sim.level;
