@@ -1,5 +1,5 @@
 /**
- * Abilities, elite affixes and boss attacks of Sectors III to V, drawn from the simulation state.
+ * Abilities, elite affixes, boss attacks and floor hazards of Sectors III to V, drawn from the simulation state.
  * Everything exists from the start, so the loading warm-up compiles it before a fight begins.
  */
 import * as THREE from 'three/webgpu';
@@ -12,12 +12,14 @@ import { createEnergyMaterial, createHardwareMaterial } from './materials';
 import { Sector3Effects } from './sector3';
 import { Sector4Effects } from './sector4';
 import { Sector5Effects } from './sector5';
+import { ZoneHazardEffects } from './zoneHazards';
 
 export class SectorFx {
   readonly group = new THREE.Group();
   readonly sector3: Sector3Effects;
   readonly sector4: Sector4Effects;
   readonly sector5: Sector5Effects;
+  readonly hazards: ZoneHazardEffects;
   calm = false;
   private readonly metal = createHardwareMaterial();
   private readonly glass = createEnergyMaterial();
@@ -29,7 +31,8 @@ export class SectorFx {
     this.sector3 = new Sector3Effects(this.metal, this.glass);
     this.sector4 = new Sector4Effects(this.metal, this.glass);
     this.sector5 = new Sector5Effects(this.metal, this.glass);
-    this.group.add(this.sector3.group, this.sector4.group, this.sector5.group);
+    this.hazards = new ZoneHazardEffects(this.metal, this.glass);
+    this.group.add(this.hazards.group, this.sector3.group, this.sector4.group, this.sector5.group);
   }
 
   /** Between `begin` and `end` of the decal batch, before the attack markers: later marks lie on top. */
@@ -43,12 +46,14 @@ export class SectorFx {
       marks: this.marks,
       player: playerPosition(sim, alpha),
     };
+    this.hazards.update(frame);
     this.sector3.update(frame);
     this.sector4.update(frame);
     this.sector5.update(frame);
   }
 
   dispose(): void {
+    this.hazards.dispose();
     this.sector3.dispose();
     this.sector4.dispose();
     this.sector5.dispose();
