@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T19:37:38.154Z",
+  "recorded_at": "2026-12-22T19:42:26.560Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 549,
+    "malformed_evidence": 546,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -96,9 +96,6 @@
     "avatar-pose-view|malformed_evidence|avatar-pose-view [Viewport cap]: missing run, revision or dated approval",
     "avatar-pose-view|malformed_evidence|avatar-pose-view [Weapon card focus]: missing run, revision or dated approval",
     "avatar-pose-view|malformed_evidence|avatar-pose-view [Wrap]: missing run, revision or dated approval",
-    "bag-and-left-behind-loot|malformed_evidence|bag-and-left-behind-loot [Mark up to tier 2]: missing run, revision or dated approval",
-    "bag-and-left-behind-loot|malformed_evidence|bag-and-left-behind-loot [Move to the lock button]: missing run, revision or dated approval",
-    "bag-and-left-behind-loot|malformed_evidence|bag-and-left-behind-loot [Sold by mistake]: missing run, revision or dated approval",
     "boss-signature-relics|malformed_evidence|boss-signature-relics [After the first kill]: missing run, revision or dated approval",
     "boss-signature-relics|malformed_evidence|boss-signature-relics [Below level 12]: missing run, revision or dated approval",
     "boss-signature-relics|malformed_evidence|boss-signature-relics [Blueprint Harness]: missing run, revision or dated approval",
