@@ -251,6 +251,7 @@ from the installed `node_modules/*/package.json`; "callers" are from the import 
 | `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` | sim (including `sim/lore/traceryLore.ts`); seeded view noise in `game/view/level/**` |
 | `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` | `sim/level/index.ts` |
 | `rot-js` | 2.2.1 | BSD-3-Clause | `src/sim/level/rotAdapter.ts` | `sim/level/labyrinth.ts` (hex caves; `withSeed` preserves determinism) |
+| `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` | Prop placement disc claims, route clearance and spacing |
 | **`@yantra-core/sutra`** | 1.8.0 | **AGPL-3.0** | `src/sim/ai/sutraRules.ts` | `sim/systems/tactics.ts` |
 | `yuka` | 0.7.8 | MIT | `src/sim/ai/yukaAgent.ts` | `sim/systems/tactics.ts` |
 | `kompute` | 1.13.0 | MIT | `src/sim/ai/komputeSteering.ts` | debug view only (`adapter-only`) |

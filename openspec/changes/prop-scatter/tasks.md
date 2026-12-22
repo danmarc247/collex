@@ -1,8 +1,8 @@
 ## 1. Package and adapter
 
-- [ ] 1.1 Owner confirms the package (one release, one maintainer) or asks for the own-code fallback of `design.md`
-- [ ] 1.2 Failing contract tests `tests/unit/level/scatterAdapter.test.ts`: disc claim, route keep-out and spacing examples of the spec; single-import-site test
-- [ ] 1.3 `npm install --save-exact @homie-rocks/scatter@0.1.0`; `src/sim/level/scatterAdapter.ts` exports the three types; check `npm run typecheck` sees the package types
+- [x] 1.1 Owner confirms the package (one release, one maintainer) or asks for the own-code fallback of `design.md`
+- [x] 1.2 Failing contract tests `tests/unit/level/scatterAdapter.test.ts`: disc claim, route keep-out and spacing examples of the spec; single-import-site test
+- [x] 1.3 `npm install --save-exact @homie-rocks/scatter@0.1.0`; `src/sim/level/scatterAdapter.ts` exports the three types; check `npm run typecheck` sees the package types
 
 ## 2. Tables and placement
 

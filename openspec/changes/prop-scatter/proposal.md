@@ -36,5 +36,5 @@ None. (`level-props` in `as-built-baseline` keeps the prop kinds, solidity and h
 - Golden level hashes change for every sector entry (props are part of the hash); hub and reference hashes stay.
 - Package added: `@homie-rocks/scatter@0.1.0` (Apache-2.0, free and open source, no dependencies, imports nothing, so it satisfies rule 5 and runs in Node). Named here and in the pull request (AGENTS.md rule 6).
 - Look change (the amount of clutter on screen): needs the owner's sign-off (rule 13).
-- Open question for the owner: the package has one release (0.1.0, about two months old) and one maintainer. If that is too thin for "maintained" (rule 6), `design.md` names the fallback (about 150 lines of our own behind the same adapter).
+- The owner approved `@homie-rocks/scatter@0.1.0` behind the adapter on 2026-12-22. The resulting clutter layouts still need visual review.
 - Source bead: `Collex-8y7`.
