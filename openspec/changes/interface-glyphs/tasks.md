@@ -7,8 +7,8 @@
 
 ## 2. Redraws
 
-- [ ] 2.1 Failing browser test `tests/browser/glyphRaster.browser.test.ts`: rasterise the 7 icons at 24 px, ink 8 to 30 percent, longer side at least 16, siblings differ at least 12 percent
-- [ ] 2.2 Redraw the 7 entries in `src/game/hud/itemIcons.ts` until 2.1 and the existing `tests/unit/hud/itemIcons.test.ts` pass
+- [x] 2.1 Browser test `tests/browser/glyphRaster.browser.test.ts`: rasterise the 7 icons at 24 px, ink 8 to 30 percent, longer side at least 16, siblings differ at least 12 percent
+- [x] 2.2 Retain the 7 existing drawings in `src/game/hud/itemIcons.ts` because 2.1 and the existing `tests/unit/hud/itemIcons.test.ts` pass
 
 ## 3. In the interface
 

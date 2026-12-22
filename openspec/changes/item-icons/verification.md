@@ -10,4 +10,4 @@
 | Inventory cell shows the icon | `tests/browser/itemIcons.browser.test.ts` | Collex-e9s | Vitest passed 2026-12-22 |
 | Icons are decorative | `tests/browser/itemIcons.browser.test.ts` | Collex-e9s | Vitest passed 2026-12-22 |
 | No per-frame work | `tests/browser/itemIcons.browser.test.ts` | Collex-e9s | Vitest passed 2026-12-22 |
-| Sheet lists the whole set | Planned check in `tests/browser/itemIcons.browser.test.ts` | Collex-e9s | Pending |
+| Sheet lists the whole set | `tests/browser/itemIcons.browser.test.ts` | Collex-e9s | PASS 2026-12-22 at 72a5e599 — Opened the debug item sheet in Chromium and verified a unique named row for each drawing, with matching SVG keys and square sizes of 24, 48 and 96 pixels. |
