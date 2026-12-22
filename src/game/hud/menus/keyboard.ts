@@ -41,3 +41,15 @@ export function bindMenuKeyboard(dialogEl: HTMLElement): void {
     }
   });
 }
+
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+
+/** Lets Tab reach text that scrolls in a small window; the browser scrolls it, the menu keeps out. */
+export function scrollByKeys(text: HTMLElement, label: string): void {
+  text.tabIndex = 0;
+  text.setAttribute('role', 'region');
+  text.setAttribute('aria-label', label);
+  text.addEventListener('keydown', (e) => {
+    if (e.target === text && SCROLL_KEYS.has(e.key)) e.stopPropagation();
+  });
+}

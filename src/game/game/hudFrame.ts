@@ -1,10 +1,13 @@
+import { deathCost } from '../../sim/systems/deathPenalty';
 /** Copies what the HUD shows into its store, once per rendered frame. */
+
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
 import { Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import { createOutpostGateFeed } from '../contracts/outpostGate';
+import { buildDeathRecap } from '../deathRecap';
 import type { Flow } from '../flow';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
@@ -46,7 +49,10 @@ export function createHudFrame(deps: {
     viewport.h = canvas.clientHeight || window.innerHeight;
     const patch = hudSync.build(sim, events, rig, hero, viewport, dt);
     patch.outpostGate = outpostGate(sim);
-    if (run?.flow === 'dead' && flow.state !== 'dead') flow.send({ type: 'DIED' });
+    if (run?.flow === 'dead' && flow.state !== 'dead') {
+      store.setState({ deathRecap: buildDeathRecap(sim), deathCost: deathCost(sim.world) });
+      flow.send({ type: 'DIED' });
+    }
     if (hubAccess.leftOpenPanel(run)) patch.openStation = null;
     else delete patch.openStation;
     patch.flow = flow.state;

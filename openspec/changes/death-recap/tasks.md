@@ -7,13 +7,13 @@
 
 ## 2. Interface
 
-- [ ] 2.1 Expose the recap through `hudSync.ts` and show it on the death screen with strings in `strings.ts` (depends: 1.2)
+- [x] 2.1 Expose the recap through the HUD store (own module `src/game/deathRecap.ts`, set when the player dies) and show it on the death screen with strings in `strings.ts` (depends: 1.2)
 
 ## 3. Tests
 
 - [x] 3.1 Unit tests for the scenarios Mixed damage, Old damage drops out and Same result (depends: 1.1)
 - [x] 3.2 Unit tests for the scenarios Killed by an elite, Killed by an ailment and Cleared on respawn (depends: 1.2)
-- [ ] 3.3 Browser tests for the scenarios Recap visible and Single source, with an axe check (depends: 2.1)
+- [x] 3.3 Browser tests for the scenarios Recap visible and Single source, with an axe check (depends: 2.1)
 
 ## 4. Finish
 

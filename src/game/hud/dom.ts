@@ -82,8 +82,10 @@ export function focusables(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((e) => !e.closest('[hidden]'));
 }
 
+/** The element marked with `data-autofocus`, or else the first one that takes focus. */
 export function focusFirst(root: HTMLElement): void {
-  const first = focusables(root)[0];
+  const list = focusables(root);
+  const first = list.find((e) => e.dataset?.autofocus !== undefined) ?? list[0];
   if (first) first.focus({ preventScroll: true });
   else root.focus({ preventScroll: true });
 }
