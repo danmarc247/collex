@@ -232,7 +232,18 @@ export function finaleStep(sim: SimInternal): void {
 
   if (before === 'pivot' && f.phase === 'ensemble') wakeOperatives(rt);
   if (before === 'ensemble' && f.phase === 'sovereign') spawnSovereign(sim, rt);
-  if (f.defeated && !wasDefeated && rt.boss) defeatSovereign(sim, rt.boss);
+  if (f.defeated && !wasDefeated && rt.boss) {
+    defeatSovereign(sim, rt.boss);
+    if (f.freeRoam) {
+      // The arena uses the Stacks scene, but its return gate leads to Outpost V.
+      const { x, z } = sim.level.exit;
+      const level: Level = { ...sim.level, stations: [{ kind: 'exit', x, z, rot: 0 }] };
+      sim.level = level;
+      runtimes.set(sim.world, { ...rt, level });
+      sim.world.set(Run, { ...run(sim.world), exitOpen: true });
+      emit(sim, { type: 'exitOpen', x, z });
+    }
+  }
   setSplatScale(sim.level, f.phase === 'ensemble' ? FINALE_ARENA.ensembleSplatScale : 1);
   for (const cue of cues) emit(sim, { type: 'finale', cue });
 }

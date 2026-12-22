@@ -192,6 +192,25 @@ describe('finale in the running simulation', () => {
     expect(isPostFinaleFreeroam(sim)).toBe(true);
   });
 
+  test('a free-roam Sovereign defeat opens a usable exit back to Outpost V without another ending', () => {
+    const sim = finaleSim({ freeRoam: true });
+    expect(cues(run(sim, ATTACK, 1))).toEqual(['sovereign_again']);
+    expect(runState(sim).exitOpen).toBe(false);
+    expect(sim.level.stations).toHaveLength(0);
+    openCore(sim);
+    const victory = run(sim, actions(), 300);
+    expect(rt(sim).finale).toMatchObject({ defeated: true, ending: '' });
+    expect(cues(victory)).not.toContain('sovereign_down');
+    expect(runState(sim).exitOpen).toBe(true);
+    expect(victory.filter(({ ev }) => ev.type === 'exitOpen')).toHaveLength(1);
+    const exit = must(sim.level.stations.find((s) => s.kind === 'exit'));
+    placePlayer(sim, exit.x, exit.z);
+    run(sim, actions(), 1);
+    run(sim, actions({ interact: true }), 1);
+    expect(runState(sim)).toMatchObject({ scene: 'hub', depth: 4, outpost: 4 });
+    expect(isPostFinaleFreeroam(sim)).toBe(true);
+  });
+
   test('Refusal is not a boss kill', () => {
     const sim = finaleSim({ sovereignRisen: true });
     run(sim, ATTACK, 1);
