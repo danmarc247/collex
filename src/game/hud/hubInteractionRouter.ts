@@ -15,10 +15,12 @@ import {
   type ExtendedHubStationActivity,
   type HubOperatorId,
   type HubStationActivity,
+  OPERATOR_TO_ACTIVITY,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
 import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
+import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -487,6 +489,21 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
     const ending = deps.storyEnding?.() ?? '';
+    const talk =
+      isHubActive() && !isStoryOver(ending) ? nextOutpostTalk(sim, hubDepth, station, seenBeatIds) : null;
+    if (talk) {
+      seenBeatIds.add(talk.id);
+      greetWithKnot(station, talk.inkKnot);
+      // Afterwards the station opens what it opens on every other visit.
+      const next: PendingOperatorFallback = isHubOperator(station)
+        ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut: openedByShortcut }
+        : { station, activity: 'station_service', fromShortcut: openedByShortcut, ownPanel: true };
+      pendingFallback = hasConversation() ? next : null;
+      if (pendingFallback) deps.onPlayAudio?.('open');
+      else if (next.ownPanel) openStationPanel(station, openedByShortcut);
+      else openActivity(next.activity, openedByShortcut, station);
+      return;
+    }
     const isRouted =
       isHubActive() &&
       (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));

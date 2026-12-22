@@ -32,7 +32,7 @@ export interface StoryContext {
   kills: number;
   /** Id of the zone the player is in (`wet_room_finale` for the last map), '' or absent elsewhere. */
   zone?: string;
-  /** A Sector III gallery zone, which runs in the foundry scene without being the Foundry. */
+  /** A zone of Sectors III to V, which runs in the foundry scene without being the Foundry. */
   gallery?: boolean;
 }
 export interface StoryLine {
