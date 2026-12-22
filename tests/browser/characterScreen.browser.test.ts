@@ -381,3 +381,25 @@ test('60 unchanged sheet updates leave charts untouched and preview skips XP', (
     xp.disconnect();
   }
 });
+
+test('bag controls choose a tier and send separate mark and clear commands', () => {
+  setup({ items: [makeItem(7, { tier: 2 })] });
+  hud.toggleInventory(true);
+  const threshold = q<HTMLSelectElement>('[data-testid=junk-tier]');
+  threshold.value = '2';
+  q('[data-testid=mark-junk]').click();
+  q('[data-testid=clear-junk]').click();
+  expect(commands).toEqual([{ type: 'mark_junk', through: 2 }, { type: 'clear_junk' }]);
+});
+test('merchant displays the sale price and asks for that specific item back', () => {
+  setup({
+    scene: 'hub',
+    openStation: 'merchant',
+    currencies: { scrip: 40, tape: 0, redactions: 0 },
+    stock: { ...store.getState().stock, buyback: [{ item: makeItem(7), price: 40, currency: 'scrip' }] },
+  });
+  const button = q('[data-testid=buyback-7]');
+  expect(button.textContent).toContain('40');
+  button.click();
+  expect(commands).toEqual([{ type: 'buyback', itemId: 7 }]);
+});

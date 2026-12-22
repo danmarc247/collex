@@ -33,6 +33,7 @@ export function createInventoryFeed() {
     stock(now: TraitRecord<typeof VendorStock>): HudState['stock'] {
       if (
         !stock ||
+        stock.buyback !== now.buyback ||
         stock.merchant !== now.merchant ||
         stock.gaffer !== now.gaffer ||
         stock.supervisor !== now.supervisor ||
@@ -41,6 +42,7 @@ export function createInventoryFeed() {
         stock.restockPrice !== now.restockPrice
       ) {
         stock = {
+          buyback: now.buyback,
           merchant: now.merchant,
           gaffer: now.gaffer,
           supervisor: now.supervisor,

@@ -172,6 +172,7 @@ export interface HudState {
   /** Vendor or station panel that is open, or null. */
   openStation: StationKind | null;
   stock: {
+    buyback?: StockEntry[];
     merchant: StockEntry[];
     gaffer: StockEntry[];
     supervisor: StockEntry[];
