@@ -7,7 +7,6 @@ import type { Entity } from 'koota';
 import { getSectorModule, registerSectorStepHandler } from '../content/registry';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { buildLevel, type Level } from '../level';
-import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Enemy, Health, Position, Run } from '../traits';
 import { registerLiveBoss } from './bossChoreography';
@@ -45,6 +44,7 @@ import {
   type SectorFloorDescentState,
   stepSectorFloorDescent,
 } from './sectorFloorDescent';
+import { zoneRunSeed } from './zoneRuns';
 
 const BOSS_PACK = 9999;
 
@@ -103,7 +103,7 @@ export function deployLateZone(
   if (!options.ignoreZoneLocks && !isLateZoneOpen(progress, z)) return { ok: false, reason: 'zone_locked' };
   const floor = lateNextFloor(progress, z);
   const { seed } = must(s.world.get(Clock));
-  const zoneSeed = deriveSeed(seed, `${z.sectorId}:${z.id}:${r.sectorsCleared}`);
+  const zoneSeed = zoneRunSeed(s, z.id, seed, `${z.sectorId}:${z.id}:${r.sectorsCleared}`);
   const placed = enterFloor(s, z, zoneSeed, floor);
   const descent = createSectorFloorDescent({
     zoneId: z.id,
