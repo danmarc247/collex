@@ -2,14 +2,8 @@
  * Player-facing text of the actors view: floating numbers and pickup lines. English, dry,
  * corporate-deadpan. Keep all wording here.
  */
+import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../../sim/items/currencyNames';
 import type { DropKind } from '../../../sim/traits';
-
-const CURRENCY: Record<Exclude<DropKind, 'item'>, string> = {
-  scrip: 'scrip',
-  stim: 'stim',
-  tape: 'tape & bolts',
-  redaction: 'redaction',
-};
 
 export const floatText = {
   hit: (amount: number): string => String(Math.max(1, Math.round(amount))),
@@ -17,8 +11,9 @@ export const floatText = {
     if (what === 'item') return itemName ?? 'Unlabelled prop';
     const n = Math.max(1, Math.round(amount));
     if (what === 'stim') return n > 1 ? `+${n} stims` : '+1 stim';
-    if (what === 'redaction') return n > 1 ? `+${n} redactions` : '+1 redaction';
-    return `+${n} ${CURRENCY[what]}`;
+    const name =
+      what !== 'redaction' ? CURRENCY_NAMES[what] : n > 1 ? CURRENCY_NAMES.redactions : ONE_CIPHER_KEY;
+    return `+${n} ${name.toLowerCase()}`;
   },
   compliance: (d: number): string => `${d > 0 ? '+' : ''}${Math.round(d)} compliance`,
   friction: (d: number): string => `${d > 0 ? '+' : ''}${Math.round(d)} friction`,

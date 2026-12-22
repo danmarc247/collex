@@ -23,14 +23,17 @@ export const TIER_DESIGNATIONS: Record<Tier, string> = {
   6: 'Unredacted Paradox',
 };
 
-/** Deterministic dry-spell pity thresholds by chase tier. */
+/**
+ * Items without the chase tier after which the next one is given. A help against bad luck only: lower
+ * numbers would push the shares per zone above the table in `rarityByZone.test.ts`.
+ */
 export const PITY_THRESHOLD: Record<Tier, number> = {
   1: 1,
-  2: 4,
-  3: 8,
-  4: 12,
-  5: 18,
-  6: 25,
+  2: 60,
+  3: 100,
+  4: 200,
+  5: 400,
+  6: 600,
 };
 
 /** Tier guaranteed on the first kill of each sector boss, if the character's level allows it. */

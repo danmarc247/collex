@@ -23,6 +23,7 @@ import { Drop, Health, Player, Position, PrevPosition } from '../traits';
 import { PICKUP } from '../tuning';
 import { foundryItemTiers } from './foundryTiers';
 import { emit, inventory, must, run, type SimInternal } from './internal';
+import { rarityPacingOf } from './rarityProgress';
 
 /** Auto-vacuum radius in metres for currency drops (Scrip, Alloy & Bolts, Cipher Keys). */
 export const CURRENCY_VACUUM_RADIUS = 2.5;
@@ -203,6 +204,7 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
         bossId: resolvedBossId,
         characterLevel: Math.max(1, run(sim.world).level),
         friction,
+        keepGuaranteed: !rarityPacingOf(sim).bossMilestones.inst2_foundry,
       }),
     ),
   };

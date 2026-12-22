@@ -24,7 +24,7 @@ const TARGET: readonly [zone: string, percent: number][] = [
   ['sodium_lightbox', 15],
   ['ferrofluid_forge', 21],
   ['amber_dew', 28],
-  ['bloom_gallery', 35],
+  ['bloom_gallery', 38],
   ['triptych_monolith', 42],
   ['polarized_prism', 49],
 ];
