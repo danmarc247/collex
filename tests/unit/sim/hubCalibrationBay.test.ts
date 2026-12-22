@@ -268,11 +268,22 @@ describe('Outpost-04 Ailment & Skill Calibration Rig (src/sim/systems/hubCalibra
     let snap = snapshotHubCalibrationBay(bay);
     expect(snap.critSwitch.playerOnSwitch).toBe(true);
     expect(snap.critSwitch.triggerCount).toBe(1);
+    expect(snap.events).toContainEqual(
+      expect.objectContaining({
+        type: 'simulateCriticalHit',
+        simulatedDamage: expect.any(Number),
+        hpBefore: 72,
+        hpAfter: 72,
+        triggeredPassives: expect.arrayContaining([...SURVIVAL_PASSIVE_IDS]),
+      }),
+    );
     expect(snap.player.hp).toBe(72);
     expect(snap.player.dead).toBe(false);
 
     for (const pid of SURVIVAL_PASSIVE_IDS) {
-      expect(snap.events.some((e) => e.type === 'passiveProc' && e.passiveId === pid)).toBe(true);
+      expect(snap.events.some((e) => e.type === 'passiveProc' && e.simulated && e.passiveId === pid)).toBe(
+        true,
+      );
     }
     expect(
       snap.events.some((e) => e.type === 'simulateCriticalHit' && e.hpBefore === 72 && e.hpAfter === 72),

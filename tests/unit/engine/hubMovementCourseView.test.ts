@@ -358,7 +358,11 @@ describe('hubMovementCourseView — laser gate pylons & wall LED best-tick board
     // Calling sync again with same resetState performs zero re-rasterizations
     view.sync(resetState);
     expect(view.ledScreenMesh.userData.renderCount).toBe(3);
-
+    runState = startSprintGate(resetSprintGate(runState).state).state;
+    for (let i = 0; i < 30; i++) runState = stepSprintGate(runState, { x: 23.5, z: 14 }).state;
+    view.sync(freezeSprintState(finishSprintGate(runState).state));
+    expect(view.ledScreenMesh.userData.ledDisplayText).toBe(formatSprintLedText(30));
+    expect(hashLedBytes(data)).not.toBe(finishedHash);
     view.dispose();
   });
 

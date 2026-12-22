@@ -357,7 +357,7 @@ export function buildTelemetryWallSnapshot(
     debriefs = snapshotDebriefBeacons(simOut.hubLoop.debriefs);
   } else {
     const tracker = syncDebriefsFromProgress(createDebriefTracker(), {
-      runs: Math.max(0, Math.floor((run?.sectorsCleared ?? 0) + (run?.deaths ?? 0))),
+      runs: run?.sectorsCleared ?? 0,
       deaths: run?.deaths ?? 0,
       know: 0,
       zonesCleared,

@@ -1,3 +1,16 @@
+import { pellRequisitionTopic } from '../../sim/npc/hubProgression';
+import type { Sim } from '../../sim/sim';
+import { Run } from '../../sim/traits';
+
+export function finishPellDebrief(sim: Sim, seen: Set<string>, persist?: () => void): void {
+  const run = sim.world.get(Run);
+  if (run?.depth !== 0 || run.sectorsCleared <= 0) return;
+  const topic = pellRequisitionTopic(run.sectorsCleared);
+  if (seen.has(topic)) return;
+  seen.add(topic);
+  persist?.();
+}
+
 /**
  * Tells when the service behind a talk may open: the talk is over, or the player closed it for later.
  * It then still waits in the story and comes back at the next visit.

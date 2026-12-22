@@ -34,6 +34,10 @@ function freezeDebriefTracker(operators: Record<HubOperatorId, OperatorDebriefEn
   });
 }
 
+export function pellRequisitionTopic(runs: number): string {
+  return `post_run_requisition_${runs}`;
+}
+
 /**
  * Creates a deterministic operator debrief beacon tracker for `pell`, `solis`, and `kroll`.
  */
@@ -196,7 +200,7 @@ export function syncDebriefsFromProgress(
 
   // Post-run Sector 01 operator debrief milestones.
   if (runs >= 1) {
-    next = unlockOperatorDebrief(next, 'pell', `post_run_requisition_${runs}`, { runIndex: runs });
+    next = unlockOperatorDebrief(next, 'pell', pellRequisitionTopic(runs), { runIndex: runs });
     next = unlockOperatorDebrief(next, 'solis', 'ch02b_solis_calibration', { runIndex: runs });
   }
   if (runs >= 2 || deaths >= 1) {

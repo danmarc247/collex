@@ -397,6 +397,12 @@ export const HUB_BOUNTY_PANEL_CSS = `
   border: 1px solid #6b1d29;
   border-left: 3px solid #ff6b81;
 }
+.hub-bounty-silhouette {
+  flex: 0 0 42px;
+  height: 38px;
+  background: currentColor;
+  clip-path: polygon(36% 4%, 64% 4%, 68% 17%, 91% 13%, 100% 42%, 93% 68%, 78% 68%, 76% 41%, 66% 55%, 80% 98%, 54% 98%, 50% 70%, 46% 98%, 20% 98%, 34% 55%, 24% 41%, 22% 68%, 7% 68%, 0 42%, 9% 13%, 32% 17%);
+}
 .hub-bounty-boss-head {
   display: flex;
   align-items: center;

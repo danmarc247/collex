@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   EMPTY_MUSIC_MANIFEST,
   estimateLoopDecodedBytes,
@@ -18,6 +18,7 @@ import {
   equalPowerFadeOut,
   MUSIC_TIER_LIMITS,
 } from '../../../src/engine/audio/musicMixer';
+import { createTensionMusic } from '../../../src/game/game/tensionMusic';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -103,6 +104,38 @@ function createSixtyLoopManifest(): MusicManifest {
 }
 
 describe('musicManifest', () => {
+  test('boot without a music driver never requests loops or creates audio', () => {
+    const network = vi.fn(),
+      audio = vi.fn();
+    vi.stubGlobal('fetch', network);
+    vi.stubGlobal('AudioContext', audio);
+    try {
+      const music = createTensionMusic(null);
+      music.update({ band: 'recon', tension: 0 }, { floorIndex: 1, totalFloors: 3, bossPhase: 1 }, true);
+      music.dispose();
+      expect(network).not.toHaveBeenCalled();
+      expect(audio).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  test('preserves timing, role, tension and LUFS across sectors', () => {
+    const loops = [
+      makeLoop({ id: 'alpha', lufsTrimDb: -3 }),
+      makeLoop({
+        id: 'beta',
+        sector: 2,
+        bpm: 96,
+        bars: 8,
+        layerRole: 'pulse',
+        tensionRange: [0.3, 1],
+        lufsTrimDb: -6,
+      }),
+    ];
+    expect(
+      parseMusicManifest(JSON.parse(JSON.stringify({ version: 1, defaultBpm: 120, loops }))).loops,
+    ).toMatchObject(loops);
+  });
   test('EMPTY_MUSIC_MANIFEST defines zero loops and safe defaults', () => {
     expect(EMPTY_MUSIC_MANIFEST).toEqual({
       version: 1,

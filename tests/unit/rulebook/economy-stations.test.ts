@@ -556,8 +556,8 @@ describe('Vending Machine pull', () => {
       return n;
     };
     // Lv 1 cannot roll Tier 6 even at Friction 100
-    expect(count6(0, 1, 2000)).toBe(0);
-    expect(count6(100, 1, 2000)).toBe(0);
+    expect(count6(0, 1, 10_000)).toBe(0);
+    expect(count6(100, 1, 10_000)).toBe(0);
 
     // At Lv 25+, Friction 100 boosts Tier 6 weight by 2.5x over Friction 0 and yields Tier 6 pulls
     const w0 = tierWeights({ level: 35, elite: false, friction: 0 })[6];

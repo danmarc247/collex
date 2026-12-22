@@ -34,12 +34,7 @@ import { hexWorldBounds } from '../../../sim/hex';
 import type { WeaponClass } from '../../../sim/items';
 import type { WeaponRackState } from '../../../sim/items/weaponRack';
 import type { PropKind } from '../../../sim/level';
-import {
-  createDebriefTracker,
-  type DebriefBeaconsSnapshot,
-  snapshotDebriefBeacons,
-  syncDebriefsFromProgress,
-} from '../../../sim/npc/hubProgression';
+import type { DebriefBeaconsSnapshot } from '../../../sim/npc/hubProgression';
 import {
   createHubRoutinesSim,
   type HubRoutineBarkEvent,
@@ -60,6 +55,7 @@ import { createNeonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createUndercity } from './atmosphere/undercity';
+import { createDebriefFeed } from './debriefFeed';
 import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
@@ -181,12 +177,7 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
   const slotShadowsEnabled = npcView.slots.map(() => true);
 
   const routinesSim = createHubRoutinesSim(seed);
-  const baseDebriefs = createDebriefTracker();
-  let lastDebriefRuns = -1;
-  let lastDebriefDeaths = -1;
-  let lastDebriefKnow = -1;
-  let cachedDebriefs: DebriefBeaconsSnapshot = snapshotDebriefBeacons(baseDebriefs);
-
+  const readDebriefs = createDebriefFeed();
   const scratchUnlocked: Record<WeaponClass, boolean> = {
     halberd: false,
     baton: false,
@@ -295,25 +286,8 @@ function createOutpostHubMount(ctx: ViewContext, group: THREE.Group, seed: numbe
         routinesSnap = mutableRoutinesSnap;
       }
 
-      let debriefsSnap = bridge.debriefs;
-      if (!debriefsSnap) {
-        if (sectorsCleared !== lastDebriefRuns || deaths !== lastDebriefDeaths || know !== lastDebriefKnow) {
-          lastDebriefRuns = sectorsCleared;
-          lastDebriefDeaths = deaths;
-          lastDebriefKnow = know;
-          cachedDebriefs = snapshotDebriefBeacons(
-            syncDebriefsFromProgress(baseDebriefs, {
-              runs: sectorsCleared,
-              deaths,
-              know,
-              wingsCleared,
-              bossDefeated,
-            }),
-          );
-        }
-        debriefsSnap = cachedDebriefs;
-      }
-
+      const debriefsSnap =
+        bridge.debriefs ?? readDebriefs(s, sectorsCleared, deaths, know, wingsCleared, bossDefeated);
       npcView.sync(routinesSnap, debriefsSnap, frame.dt);
       for (let i = 0; i < npcView.slots.length; i++) {
         const slot = npcView.slots[i];

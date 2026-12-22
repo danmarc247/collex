@@ -57,6 +57,8 @@ export interface NavGrid {
  * scene; `events` holds what happened in the last step (cleared at the start of every step).
  */
 export interface Sim {
+  /** Live story progress shared by operator beacons and the map. */
+  seenBeatIds?: ReadonlySet<string>;
   /** True only in the step where interact went down. */
   interactPressed?: boolean;
   world: World;

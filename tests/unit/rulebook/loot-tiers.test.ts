@@ -367,7 +367,7 @@ describe('Tier weights by level, source and Friction', () => {
     const rng = createRng(SEED);
     for (const level of [1, 24]) {
       let sixes = 0;
-      for (let i = 0; i < 5000; i++) {
+      for (let i = 0; i < 10_000; i++) {
         if (rollTier(rng, { level, elite: true, friction: 100 }) === 6) sixes++;
       }
       expect(sixes).toBe(0);
