@@ -131,6 +131,8 @@ export interface ProvingBayState {
   targets: ProvingTarget[];
   idleSteps: number;
   damageSamples: ProvingDamageSample[];
+  /** Frozen readout published by the last hit, step, mode change or reset. */
+  telemetry?: ProvingTelemetry;
   peakCrit: number;
   totalHits: number;
   totalCritHits: number;

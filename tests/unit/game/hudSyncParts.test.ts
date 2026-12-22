@@ -134,9 +134,9 @@ describe('station prompt', () => {
 });
 
 describe('proving bay readout', () => {
-  test('an idle bay keeps the same object, older hits leave the damage per second, outside there is nothing', () => {
+  test('each hit leaves the DPS window exactly five seconds after it lands', () => {
     const bay = createProvingBay({ seed: 7, initialMode: 'single_standin' });
-    const sim = { provingBay: bay } as unknown as Sim;
+    const sim = { provingBay: bay };
     const player = bay.center;
     const feed = createProvingFeed();
     const frames = (n: number) => {
@@ -145,19 +145,43 @@ describe('proving bay readout', () => {
         stepProvingBay(bay, { player });
         shown = feed.read(sim, player, true);
       }
-      return shown as { rollingDps: number } | null;
+      return shown;
     };
     const hit = (amount: number) =>
       damageProvingTarget(bay, bay.targets[0]?.id ?? '', { amount, crit: false });
-    const idle = frames(1);
+    const idle = frames(0);
     expect(frames(5)).toBe(idle);
     hit(100);
     frames(60);
     hit(20);
     const both = frames(1);
-    const last = frames(60 * 30);
     expect(both?.rollingDps).toBe(24);
-    expect(last?.rollingDps).toBeLessThan(24);
+    expect(frames(238)).toBe(both);
+    expect(frames(1)?.rollingDps).toBe(4);
+    expect(frames(59)?.rollingDps).toBe(4);
+    const expired = frames(1);
+    expect(expired).toMatchObject({ rollingDps: 0, windowDamage: 0, totalHits: 2, totalDamage: 120 });
+    expect(frames(1)).toBe(expired);
     expect(feed.read(sim, player, false)).toBeNull();
+  });
+
+  test('an ailment-only hit updates the readout without advancing the tick or hit count', () => {
+    const bay = createProvingBay({ seed: 7 });
+    const feed = createProvingFeed();
+    const read = () => feed.read({ provingBay: bay }, bay.center, true);
+    expect(read()?.ailmentBuildup.burn).toBe(0);
+    damageProvingTarget(bay, bay.targets[0]?.id ?? '', { amount: 0, ailments: { burn: 30 } });
+    expect(read()).toMatchObject({ totalHits: 0, ailmentBuildup: { burn: 30 } });
+  });
+
+  test('the idle target reset clears buildup even while its damage still counts', () => {
+    const bay = createProvingBay({ seed: 7, initialMode: 'single_standin' });
+    const feed = createProvingFeed();
+    const read = () => feed.read({ provingBay: bay }, bay.center, true);
+    damageProvingTarget(bay, bay.targets[0]?.id ?? '', { amount: 10, crit: false, ailments: { burn: 30 } });
+    expect(read()?.ailmentBuildup.burn).toBeGreaterThan(0);
+    for (let i = 0; i < 180; i++) stepProvingBay(bay);
+    expect(read()).toMatchObject({ rollingDps: 2, ailmentBuildup: { burn: 0 } });
+    expect(feed.read({}, bay.center, true)).toBeNull();
   });
 });

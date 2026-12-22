@@ -6,11 +6,12 @@ import { emptyAilmentRecord, round1, round2 } from './values';
 
 function pruneRollingWindow(bay: ProvingBayState): void {
   const cutoff = bay.tick - PROVING_BAY_CONSTANTS.dpsWindowSteps;
-  while (bay.damageSamples.length > 0) {
-    const oldest = bay.damageSamples[0];
-    if (!oldest || oldest.tick > cutoff) break;
-    bay.damageSamples.shift();
+  let expired = 0;
+  for (const sample of bay.damageSamples) {
+    if (sample.tick > cutoff) break;
+    expired++;
   }
+  if (expired > 0) bay.damageSamples.splice(0, expired);
 }
 
 export function clearTelemetryCounters(bay: ProvingBayState): void {
@@ -41,9 +42,19 @@ export function emitTelemetryEvent(bay: ProvingBayState, telemetry: ProvingTelem
   };
 }
 
-/** Computes a deeply frozen live telemetry snapshot from the proving bay state. */
+/** Reading the HUD or taking a snapshot must never prune simulation state. */
 export function getProvingTelemetry(bay: ProvingBayState): ProvingTelemetry {
+  return bay.telemetry ?? computeTelemetry(bay);
+}
+
+/** Publish after a simulation change. Reuse the frozen result while the display is unchanged. */
+export function refreshProvingTelemetry(bay: ProvingBayState): ProvingTelemetry {
   pruneRollingWindow(bay);
+  bay.telemetry = computeTelemetry(bay);
+  return bay.telemetry;
+}
+
+function computeTelemetry(bay: ProvingBayState): ProvingTelemetry {
   let windowDamage = 0;
   for (const sample of bay.damageSamples) {
     windowDamage += sample.amount;
@@ -64,14 +75,35 @@ export function getProvingTelemetry(bay: ProvingBayState): ProvingTelemetry {
     }
   }
 
+  const prev = bay.telemetry;
+  const activeAilments = [...activeSet];
+  const totalDamage = round1(bay.totalDamage);
+  if (
+    prev &&
+    prev.windowDamage === windowDamage &&
+    prev.peakCrit === bay.peakCrit &&
+    prev.totalHits === bay.totalHits &&
+    prev.totalCritHits === bay.totalCritHits &&
+    prev.totalDamage === totalDamage &&
+    prev.totalAilmentProcs === bay.totalAilmentProcs &&
+    prev.activeAilments.length === activeAilments.length &&
+    prev.activeAilments.every((name, i) => name === activeAilments[i]) &&
+    PROVING_AILMENTS.every(
+      (name) =>
+        prev.ailmentBuildup[name] === buildup[name] && prev.ailmentProcs[name] === bay.ailmentProcs[name],
+    )
+  ) {
+    return prev;
+  }
+
   return Object.freeze({
     rollingDps,
     windowDamage,
     peakCrit: bay.peakCrit,
     totalHits: bay.totalHits,
     totalCritHits: bay.totalCritHits,
-    totalDamage: round1(bay.totalDamage),
-    activeAilments: Object.freeze([...activeSet]),
+    totalDamage,
+    activeAilments: Object.freeze(activeAilments),
     ailmentBuildup: Object.freeze(buildup),
     ailmentProcs: Object.freeze({ ...bay.ailmentProcs }),
     totalAilmentProcs: bay.totalAilmentProcs,

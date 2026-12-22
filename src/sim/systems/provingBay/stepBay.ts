@@ -5,7 +5,7 @@ import { buildSafetyFlags, isInsideProvingBay } from './bay';
 import { damageProvingTarget } from './hits';
 import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS } from './modes.data';
 import { isAnyTargetDirty, restoreTarget } from './targets';
-import { emitTelemetryEvent, getProvingTelemetry } from './telemetry';
+import { emitTelemetryEvent, refreshProvingTelemetry } from './telemetry';
 import type { ProvingBayEvent, ProvingBayState, ProvingStepInput, ProvingStepResult } from './types';
 import { round2 } from './values';
 
@@ -114,7 +114,7 @@ export function stepProvingBay(
     bay.safety = buildSafetyFlags(inBay, bay.rapidEnergyRestore);
   }
 
-  const telemetry = getProvingTelemetry(bay);
+  const telemetry = refreshProvingTelemetry(bay);
   if (hadHitThisStep || resetTriggered) {
     const alreadyHasTelemetry = events.some((e) => e.type === 'provingTelemetry');
     if (!alreadyHasTelemetry || resetTriggered) {

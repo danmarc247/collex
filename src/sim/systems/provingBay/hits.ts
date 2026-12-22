@@ -2,7 +2,7 @@
 
 import type { SimEvent } from '../../events';
 import { PROVING_AILMENTS, PROVING_BAY_CONSTANTS, type ProvingAilment } from './modes.data';
-import { emitTelemetryEvent, getProvingTelemetry, pushEvent } from './telemetry';
+import { emitTelemetryEvent, pushEvent, refreshProvingTelemetry } from './telemetry';
 import type { ProvingBayEvent, ProvingBayState, ProvingHitInput, ProvingHitResult } from './types';
 import { round1 } from './values';
 
@@ -137,7 +137,7 @@ export function damageProvingTarget(
     }
   }
 
-  const telemetry = getProvingTelemetry(bay);
+  const telemetry = refreshProvingTelemetry(bay);
   const telEv = emitTelemetryEvent(bay, telemetry);
   stepEvents.push(telEv);
   pushEvent(bay, telEv);
