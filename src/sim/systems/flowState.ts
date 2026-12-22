@@ -91,7 +91,7 @@ import {
 import { spawnProps } from './props';
 import { createProvingBay, resolveProvingBayCenter } from './provingBay';
 import { addFriction, maxHpFor, xpForLevel } from './rating';
-import { inventoryWithRecovery } from './recovery';
+import { recoverFloor } from './recovery';
 import {
   type HostileTrackingInput,
   type WalkableTileCandidate,
@@ -862,8 +862,7 @@ export function enterLevel(
   options?: { readonly skipOutpostUnlock?: boolean },
 ): void {
   const world = sim.world;
-  const bag = inventory(world);
-  Object.assign(bag, inventoryWithRecovery(sim, bag));
+  recoverFloor(sim, inventory(world));
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
   sim.enemyExtra.clear();
   sim.projExtra.clear();

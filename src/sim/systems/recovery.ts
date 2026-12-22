@@ -25,3 +25,17 @@ export function inventoryWithRecovery(sim: Sim, inv: InventoryState): InventoryS
   }
   return ground.length ? { ...inv, recovery: shelf } : inv;
 }
+
+/** Only announce new arrivals that survived the capacity limit. Saving is silent. */
+export function recoverFloor(sim: Sim, bag: InventoryState): void {
+  const shelf = inventoryWithRecovery(sim, bag).recovery;
+  if (!shelf || shelf === bag.recovery) return;
+  const count = shelf.filter((item) => !bag.recovery?.some((old) => old.id === item.id)).length;
+  if (!count) return;
+  bag.recovery = shelf;
+  sim.events.push({
+    type: 'bark',
+    speaker: 'K-04',
+    line: `${count} item${count === 1 ? '' : 's'} sent to the recovery shelf in the outpost locker.`,
+  });
+}

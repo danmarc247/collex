@@ -16,6 +16,11 @@ test('Item left behind retains rolls across floors and is free to take exactly o
   const sim = refSim();
   const item = structuredClone(leave(sim));
   loadLevel(sim, 'tenement', 1);
+  expect(sim.events).toContainEqual({
+    type: 'bark',
+    speaker: 'K-04',
+    line: '1 item sent to the recovery shelf in the outpost locker.',
+  });
   const take = () => run(sim, actions({ commands: [{ type: 'recovery_take', itemId: item.id }] }), 1);
   take();
   expect(inv(sim).recovery).toEqual([item]);
