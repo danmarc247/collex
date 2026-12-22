@@ -9,7 +9,6 @@ import { pickTier, type Quality } from '../engine/quality';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
-import { describeDebugCommand } from '../sim/debugSandbox';
 import type { SimEvent } from '../sim/events';
 import { STEP } from '../sim/sim';
 import { step } from '../sim/step';
@@ -26,8 +25,10 @@ import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
+import { createDebugIntent } from './game/intents/debug';
 import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
+import { createStoryIntent } from './game/intents/story';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
 import { createSaving } from './game/saving';
@@ -122,6 +123,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   applyReducedMotionAttr(settings.current.reducedMotion);
   applyVolumes(audio, () => undefined, settings.current);
 
+  const debug = createDebugIntent({
+    sim,
+    flow,
+    rig,
+    command: (cmd) => pending.push(cmd),
+    collapse: () => collapse,
+    statsOverlay: () => statsOverlay,
+    hero: () => hero,
+  });
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
     ...createFlowIntents({
@@ -149,58 +159,12 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       setVolumes: () => setVolumes(),
     }),
     uiSound: (name) => audio?.ui(name),
-    chooseStory: (index) => {
-      modules.narrator?.choose?.(index);
-      const deltas = (
-        modules.narrator as {
-          consumeFactionDeltas?: () => { complianceDelta: number; frictionDelta: number };
-        } | null
-      )?.consumeFactionDeltas?.();
-      if (deltas && (deltas.complianceDelta !== 0 || deltas.frictionDelta !== 0)) {
-        pending.push({
-          type: 'meters',
-          complianceDelta: deltas.complianceDelta,
-          frictionDelta: deltas.frictionDelta,
-        });
-      }
-    },
+    chooseStory: createStoryIntent({ modules, command: (cmd) => pending.push(cmd) }),
     activateSkill: (slot) => {
       if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
     },
     pickupDrop: (dropEntityId, worldX, worldZ) => playerInput.pickUp(dropEntityId, worldX, worldZ),
-    debugAction: (action) => {
-      if (action.type === 'toggle_god') {
-        godMode = !godMode;
-        pending.push({ type: 'god_mode', on: godMode });
-        return `God Mode ${godMode ? 'ENABLED' : 'DISABLED'}`;
-      }
-      if (action.type === 'toggle_stats') {
-        const on = statsOverlay.toggle();
-        return `Stats-GL Overlay ${on ? 'SHOWN' : 'HIDDEN'}`;
-      }
-      if (action.type === 'trigger_collapse') {
-        if (flow.state === 'title') flow.send({ type: 'START' });
-        collapse.start();
-        return 'Triggered Collapse Sequence';
-      }
-      if (action.type === 'trigger_flyby') {
-        const p = hero.at(1);
-        rig.startFlyby(p.x, p.z);
-        return 'Triggered Zone Entry Architectural Fly-By';
-      }
-      if (action.type === 'set_decay') {
-        decayOverride = action.value;
-        return action.value === null
-          ? 'UI Decay restored to automatic'
-          : `UI Decay forced to ${Math.round(action.value * 100)}%`;
-      }
-      // Sandbox actions are sim commands: queued here, applied inside the next step().
-      const msg = describeDebugCommand(sim, action);
-      pending.push(action);
-      // The level event of that step fades and rebuilds the views (see simStep).
-      if (action.type === 'deploy_scene' && flow.state === 'title') flow.send({ type: 'START' });
-      return msg;
-    },
+    debugAction: debug.act,
   };
   store.setState({ settings: settings.current, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
@@ -268,14 +232,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const screenFlash = feedback.flash;
   let fps = 0;
   let disposed = false;
-  /** Mirror of the sim's god mode for the console toggle; the sim applies it in step(). */
-  let godMode = false;
   const autoplay = createAutoplay({
     sim,
     flow,
     releaseControls: playerInput.release,
   });
-  let decayOverride: number | null = null;
   let lastTime = performance.now();
   const tension = createZoneTension({
     sim,
@@ -387,8 +348,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const r = run();
     const friction = (r?.friction ?? 0) / 100;
     const decay =
-      decayOverride !== null
-        ? decayOverride
+      debug.decay !== null
+        ? debug.decay
         : Math.min(1, friction * GAME.frictionDecay + (modules.narrator?.decay() ?? 0));
     screenFlash.update(dt, settings.current.reduceFlashing);
     const c = pipeline.controls;
