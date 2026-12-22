@@ -14,7 +14,7 @@
   --ucs-accent-primary: var(--ui-accent-primary, #18e0d0);
   --ucs-accent-secondary: var(--ui-accent-secondary, #ffb347);
   --ucs-accent-danger: var(--ui-accent-danger, #ff2442);
-  --ucs-delta-up: var(--ui-rarity-uncommon, #4ade80);
+  --ucs-delta-up: var(--ui-accent-primary, #18e0d0);
   --ucs-delta-down: var(--ui-accent-danger, #ff2442);
   --ucs-xp: var(--ui-status-xp, #c8a258);
   --ucs-font-display: var(--ui-font-display, "Inter", "Noto Sans", system-ui, sans-serif);

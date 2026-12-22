@@ -144,6 +144,34 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
+  test('Better Common item shows no green', () => {
+    const worn = makeItem(1, { tier: 1, stats: { damage: 5 }, affixes: [] });
+    const found = makeItem(2, { tier: 1, stats: { damage: 12 }, affixes: [] });
+    const equipped = {
+      weapon: worn,
+      head: null,
+      chest: null,
+      gloves: null,
+      boots: null,
+      lanyard: null,
+    } as Record<ItemSlot, Item | null>;
+    setup({ flow: 'playing', items: [found], equipped });
+    hud.toggleInventory(true);
+    q('[data-item-id="2"]').focus();
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--ui-rarity-uncommon)';
+    q('.inspector').append(probe);
+    const uncommon = getComputedStyle(probe).color;
+    expect(uncommon).toBe('rgb(74, 222, 128)');
+    const gain = q('.ucs-delta-row[data-delta-stat="damage"]');
+    expect(gain.textContent).toContain('+7');
+    for (const el of document.querySelectorAll('.inspector *:not(i)')) {
+      const { color, backgroundColor, borderLeftColor } = getComputedStyle(el);
+      expect([color, backgroundColor, borderLeftColor]).not.toContain(uncommon);
+    }
+    probe.remove();
+  });
+
   test('Buy button: stock entry 0 sends a buy command for merchant index 0', () => {
     const stock = [{ item: makeItem(50), price: 30, currency: 'scrip' as const }];
     setup({

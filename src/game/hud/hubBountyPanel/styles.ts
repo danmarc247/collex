@@ -157,7 +157,7 @@ export const HUB_BOUNTY_PANEL_CSS = `
   border-color: #1f6b66;
 }
 .hub-bounty-card[data-status="claimed"] {
-  border-left-color: #4ade80;
+  border-left-color: #8c8c94;
   opacity: 0.92;
 }
 .hub-bounty-card-top {
@@ -192,9 +192,9 @@ export const HUB_BOUNTY_PANEL_CSS = `
   color: #000000;
 }
 .hub-bounty-status[data-status="claimed"] {
-  border-color: #4ade80;
-  background: #0a2414;
-  color: #86efac;
+  border-color: #8c8c94;
+  background: #111216;
+  color: #d0d2da;
 }
 .hub-bounty-desc {
   margin: 0;
@@ -222,7 +222,7 @@ export const HUB_BOUNTY_PANEL_CSS = `
   background: #18e0d0;
 }
 .hub-bounty-card[data-status="claimed"] .hub-bounty-progress-fill {
-  background: #4ade80;
+  background: #8c8c94;
 }
 .hub-bounty-progress-num {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
@@ -422,9 +422,9 @@ export const HUB_BOUNTY_PANEL_CSS = `
   text-transform: uppercase;
 }
 .hub-bounty-boss-status.is-defeated {
-  border-color: #4ade80;
-  background: #0a2414;
-  color: #86efac;
+  border-color: #18e0d0;
+  background: #062a28;
+  color: #a5f3eb;
 }
 .hub-bounty-boss-meta {
   font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
