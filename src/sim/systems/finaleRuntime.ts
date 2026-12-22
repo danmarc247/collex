@@ -120,7 +120,11 @@ function spawnSovereign(sim: SimInternal, rt: FinaleRuntime): void {
     awake: true,
     angle: 0,
   });
-  registerLiveBoss(sim, boss, { bossArchetype: 'pale_sovereign', external: true });
+  registerLiveBoss(sim, boss, {
+    zoneId: FINALE_ARENA.zoneId,
+    bossArchetype: 'pale_sovereign',
+    external: true,
+  });
   holdBossAtCore(sim.world, boss);
   rt.boss = boss;
 }
@@ -181,6 +185,8 @@ function defeatSovereign(sim: SimInternal, boss: Entity): void {
   releaseBossFromCore(sim.world, boss);
   clearLiveBossState(sim.world, boss);
   if (alive(sim, boss)) killEnemy(sim, boss, false);
+  // What it called falls with it: the fight is over, and nothing may stay behind frozen.
+  for (const e of [...sim.world.query(Enemy)]) killEnemy(sim, e, false);
   recordFinaleBossDefeated(sim);
   const sector = getSectorModule('sector5');
   const progress = sector?.readFromSim?.(sim);
@@ -232,6 +238,8 @@ export function finaleStep(sim: SimInternal): void {
   if (before === 'pivot' && f.phase === 'ensemble') wakeOperatives(rt);
   if (before === 'ensemble' && f.phase === 'sovereign') spawnSovereign(sim, rt);
   if (f.defeated && !wasDefeated && rt.boss) defeatSovereign(sim, rt.boss);
+  // Its body is that of another boss, whose stock lines would talk over the story.
+  sim.events = sim.events.filter((ev) => ev.type !== 'bark' || ev.speaker !== 'understudy');
   setSplatScale(sim.level, f.phase === 'ensemble' ? FINALE_ARENA.ensembleSplatScale : 1);
   for (const cue of cues) emit(sim, { type: 'finale', cue });
   holdFinaleGate(sim, f.defeated, f.defeated && !wasDefeated);
