@@ -564,7 +564,7 @@ describe('Run counters and telemetry', () => {
 
     const tenement = makeSim({ scene: 'tenement' });
     die(tenement);
-    expect(runState(tenement).deaths).toBe(0);
+    expect(runState(tenement).deaths).toBe(1);
     step(tenement, actions({ commands: [{ type: 'respawn' }] }));
     expect(runState(tenement).deaths).toBe(1);
 
@@ -587,10 +587,10 @@ describe('Run counters and telemetry', () => {
     expect(runState(sim).kills).toBe(10);
   });
 
-  test('Deaths count at respawn: the death counter is unchanged while dead and rises by 1 on respawn', () => {
+  test('Deaths count when the player dies: the counter rises by 1 at the death and stays on respawn', () => {
     const sim = makeSim({ scene: 'tenement' });
     die(sim);
-    expect(runState(sim).deaths).toBe(0);
+    expect(runState(sim).deaths).toBe(1);
     expect(respawn(sim)).toBe(true);
     expect(runState(sim).deaths).toBe(1);
   });

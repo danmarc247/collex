@@ -43,6 +43,7 @@ export function createSimSteps(deps: {
       step(sim, a);
       for (const e of sim.events) {
         fresh.push(e);
+        if (e.type === 'playerDeath') deps.persist(); // closing the game now must not undo the death
         if (e.type === 'level') onLevel(e);
       }
       a.dodge = false;

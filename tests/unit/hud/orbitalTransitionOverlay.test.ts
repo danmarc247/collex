@@ -534,6 +534,7 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect((gameSrc.match(/(orbitalTransition|overlay\(\))\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(
       2,
     );
-    expect((gameSrc.match(/\btravel\('/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    // Title to outpost, deploy, both ways past the tutorial and into it: all behind the loading screen.
+    expect((gameSrc.match(/\bvoid travel\(/g) ?? []).length).toBeGreaterThanOrEqual(5);
   });
 });

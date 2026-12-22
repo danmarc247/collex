@@ -91,7 +91,9 @@ export function createFlowIntents(deps: {
     skipPrologue() {
       sim.prologue = createPrologueState({ skipPrologue: true });
       if (run()?.scene !== 'hub') {
-        void travel('OUTPOST-04 // HUB', () => void travelToSectorHub(sim, 'projection_sanctuary'));
+        // The Projection Sanctuary is the outpost at depth 0.
+        const label = placeLabel('hub', 0, undefined);
+        void travel(label, () => void travelToSectorHub(sim, 'projection_sanctuary'));
       } else void saving.persist();
     },
   };

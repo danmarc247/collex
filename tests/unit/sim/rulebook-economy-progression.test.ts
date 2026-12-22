@@ -214,7 +214,7 @@ describe('progression — scene levels, restock levels, counters, death & respaw
     expect(runState(sim).bestDepth).toBe(5);
   });
 
-  test('death halts active stim and blocks non-respawn commands; respawn applies level-gated Scrip penalty (0% < Lv 20, 10% >= Lv 20) & preserves gear/meters', () => {
+  test('death halts active stim and blocks non-respawn commands and applies the level-gated Scrip penalty (0% < Lv 20, 10% >= Lv 20) & preserves gear/meters', () => {
     const penaltyCases: Array<[number, number, number]> = [
       [1, 100, 100],
       [19, 100, 100],
@@ -231,7 +231,8 @@ describe('progression — scene levels, restock levels, counters, death & respaw
       s.world.set(Run, rs);
       inv(s).currencies.scrip = before;
       hurtPlayer(s, 1e6, 0, 0, 0, null);
-      expect(runState(s).deaths).toBe(0);
+      expect(inv(s).currencies.scrip).toBe(after);
+      expect(runState(s).deaths).toBe(1);
       step(s, actions({ commands: [{ type: 'respawn' }] }));
       expect(inv(s).currencies.scrip).toBe(after);
       expect(runState(s).deaths).toBe(1);
