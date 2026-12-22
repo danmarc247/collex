@@ -27,7 +27,7 @@ renderer.setAnimationLoop(() => {
 - `koota` world (`sim.world`): all entity state.
 - `xstate` actor (`src/game/flow.ts`): app flow (`title`, `playing`, `paused`, `dead`).
 - `zustand/vanilla` store (`src/game/hud/index.ts`): HUD view model, written once per frame from the ECS (`src/game/hudSync.ts`).
-- `sim.events` (`src/sim/events.ts`): typed one-shot `SimEvent` list populated by `step()` (cleared at the start of each step) and passed directly by `src/game/game.ts` to views, audio, narrator, and camera/hit-stop feedback. Simulation systems communicate through ECS traits and `sim.events`, never through an event bus.
+- `sim.events` (`src/sim/events.ts`): typed one-shot `SimEvent` list populated by `step()` (cleared at the start of each step) and passed directly by `src/game/game/present.ts` to views, audio, narrator, and camera/hit-stop feedback. Simulation systems communicate through ECS traits and `sim.events`, never through an event bus.
 - `nanoevents` (`src/engine/bus.ts`, `gameBus`): presentation and debug messages only (`level:built`, `stats:toggle`, `debug:inspector*`), never simulation systems.
 - No value has two sources of truth.
 
@@ -58,7 +58,7 @@ import { createStore } from 'zustand/vanilla';
 const hud = createStore(() => ({ hp: 100 }));           // hud.subscribe(render); hud.setState({ hp: 90 })
 
 // Simulation events: sim/systems push into sim.events (cleared at the start of step()),
-// and src/game/game.ts passes frameEvents to views, audio, narrator, and feedback.
+// and src/game/game/present.ts passes them to views, audio, narrator, and feedback.
 sim.events.push({ type: 'stim' });
 
 // Cross-module presentation/debug bus (src/engine/bus.ts, nanoevents):

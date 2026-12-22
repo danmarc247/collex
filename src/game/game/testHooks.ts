@@ -1,0 +1,147 @@
+/** The part of the game that tests, screenshots and measurements drive instead of a player and a clock. */
+import type * as THREE from 'three/webgpu';
+import type { Pipeline } from '../../engine/look';
+import type { Backend } from '../../engine/renderer';
+import { type Actions, noActions } from '../../sim/actions';
+import { type Sim, STEP } from '../../sim/sim';
+import { summarize } from '../../sim/summary';
+import { Enemy, Position, Run } from '../../sim/traits';
+import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
+import type { Flow } from '../flow';
+import type { Probe } from '../hooks';
+import type { Autoplay } from './autoplay';
+import { runBench } from './bench';
+import type { HeroPosition } from './heroPosition';
+import type { HubAccess } from './hubAccess';
+import type { LevelViews } from './levelViews';
+import type { PlayerInput } from './playerInput';
+import type { Present } from './present';
+import type { SimSteps } from './simSteps';
+import type { Point } from './targets';
+import type { Game, HudStore } from './types';
+import type { WorldTerminal } from './worldTerminal';
+
+type TestHooks = Pick<Game, 'snapshot' | 'step' | 'frame' | 'setActions' | 'setCamera' | 'bench' | 'probe'>;
+
+const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+
+function nearestEnemy(sim: Sim, from: Point): Probe['enemy'] {
+  let nearest: Probe['enemy'] = null;
+  sim.world.query(Enemy, Position).forEach((e) => {
+    const E = e.get(Enemy);
+    const q = e.get(Position);
+    if (!E || !q) return;
+    const dist = Math.hypot(q.x - from.x, q.z - from.z);
+    if (!nearest || dist < nearest.dist) nearest = { x: q.x, z: q.z, dist, awake: E.awake };
+  });
+  return nearest;
+}
+
+export function createTestHooks(deps: {
+  sim: Sim;
+  scene: THREE.Scene;
+  renderer: THREE.WebGPURenderer;
+  backend: Backend;
+  pipeline: Pipeline;
+  rig: Pick<CameraRig, 'setNamed'>;
+  store: HudStore;
+  flow: Flow;
+  hero: HeroPosition;
+  autoplay: Autoplay;
+  playerInput: Pick<PlayerInput, 'takeSkills'>;
+  hubAccess: Pick<HubAccess, 'openNearStation'>;
+  terminal: Pick<WorldTerminal, 'probe'>;
+  levels: Pick<LevelViews, 'rebuilding'>;
+  steps: Pick<SimSteps, 'run'>;
+  present: Present;
+}): TestHooks {
+  const { sim, scene, renderer, pipeline, flow, hero, autoplay, levels, steps, present } = deps;
+  /** Held until changed; commands, dodge and interact count for one step. */
+  const held: Partial<Actions> = {};
+
+  const nextActions = (): Actions => {
+    if (autoplay.enabled) {
+      const bot = autoplay.nextActions();
+      if (held.commands?.length) {
+        bot.commands.push(...held.commands);
+        held.commands = [];
+      }
+      autoplay.report();
+      return bot;
+    }
+    const a = noActions();
+    Object.assign(a, held, { commands: [...(held.commands ?? [])] });
+    deps.playerInput.takeSkills(a);
+    if (a.interact && deps.hubAccess.openNearStation()) a.interact = false;
+    held.commands = [];
+    held.dodge = false;
+    held.interact = false;
+    return a;
+  };
+
+  /** Test mode has no wall clock: a presented frame covers the steps run since the last one. */
+  let presentedTick = 0;
+  const presentSteps = (): void => {
+    const { tick } = summarize(sim);
+    const dt = Math.max(1, tick - presentedTick) * STEP;
+    presentedTick = tick;
+    present(1, dt);
+  };
+  const levelReady = async (): Promise<void> => {
+    while (levels.rebuilding) await nextFrame();
+  };
+
+  return {
+    snapshot: () => ({
+      ...summarize(sim),
+      flow: flow.state,
+      backend: deps.backend,
+      drawCalls: renderer.info.render.drawCalls,
+      triangles: renderer.info.render.triangles,
+    }),
+    step(n) {
+      for (let i = 0; i < n; i++) steps.run(nextActions());
+    },
+    async frame() {
+      steps.run(nextActions());
+      await levelReady();
+      await nextFrame();
+      presentSteps();
+    },
+    setActions: (a) => void Object.assign(held, a),
+    async setCamera(name) {
+      if (!(CAMERA_NAMES as readonly string[]).includes(name)) throw new Error(`unknown camera: ${name}`);
+      await levelReady();
+      deps.rig.setNamed(name as CameraName, hero.at(1));
+      await nextFrame();
+      presentSteps();
+    },
+    bench: (frames) =>
+      runBench({
+        frames,
+        nextFrame,
+        work() {
+          steps.run(nextActions());
+          present(1, STEP);
+        },
+        scene,
+        renderer,
+        pipeline,
+      }),
+    probe() {
+      const at = hero.at(1);
+      return {
+        enemy: nearestEnemy(sim, at),
+        stations: sim.level.stations.map(({ kind, x, z }) => ({
+          kind,
+          x,
+          z,
+          dist: Math.hypot(x - at.x, z - at.z),
+        })),
+        exitOpen: sim.world.get(Run)?.exitOpen ?? false,
+        openStation: deps.store.getState().openStation,
+        worldTerminal: deps.terminal.probe(at),
+      };
+    },
+  };
+}

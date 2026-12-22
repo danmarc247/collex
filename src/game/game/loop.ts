@@ -1,0 +1,139 @@
+/** The real-time loop: reads the devices, runs the simulation in fixed steps and draws. Not used in test mode. */
+import type { AudioEngine } from '../../engine/audio/api';
+import type { InputState } from '../../engine/input';
+import { type Command, noActions } from '../../sim/actions';
+import { type Sim, STEP } from '../../sim/sim';
+import type { Flow } from '../flow';
+import type { Hud } from '../hud';
+import type { StatsOverlay } from '../hud/statsOverlay';
+import { placeLabel } from '../placeLabel';
+import type { Autoplay } from './autoplay';
+import type { LevelViews } from './levelViews';
+import type { PlayerInput } from './playerInput';
+import type { Present } from './present';
+import type { Saving } from './saving';
+import type { ScreenFeedback } from './screenFeedback';
+import type { SimSteps } from './simSteps';
+import { GAME } from './tuning.data';
+import type { Viewport } from './viewport';
+import type { WorldTerminal } from './worldTerminal';
+
+export interface GameLoop {
+  /** Frames per second, smoothed. */
+  readonly fps: number;
+  start(): void;
+}
+
+export function createLoop(deps: {
+  sim: Sim;
+  flow: Flow;
+  input: InputState;
+  hud: Pick<Hud, 'capturesInput' | 'toggleInventory'>;
+  audio: AudioEngine | null;
+  /** Commands that wait for the next step. */
+  queue: readonly Command[];
+  viewport: Viewport;
+  statsOverlay: Pick<StatsOverlay, 'setNote'>;
+  autoplay: Autoplay;
+  terminal: Pick<WorldTerminal, 'captured' | 'hover' | 'click'>;
+  playerInput: PlayerInput;
+  feedback: Pick<ScreenFeedback, 'holds'>;
+  levels: LevelViews;
+  steps: Pick<SimSteps, 'run'>;
+  saving: Pick<Saving, 'played'>;
+  present: Present;
+  disposed(): boolean;
+  onFatal(reason: unknown): void;
+}): GameLoop {
+  const { sim, flow, input, hud, audio, viewport, autoplay, terminal, playerInput, levels, steps } = deps;
+  let accumulator = 0;
+  let fps = 0;
+  let lastTime = performance.now();
+
+  const readDevices = (dt: number): void => {
+    if (autoplay.enabled) {
+      if (input.pressed('inventory')) hud.toggleInventory();
+    } else if (terminal.captured) {
+      const { x, y, inside } = input.pointer;
+      playerInput.halt();
+      if (inside) terminal.hover(x, y);
+      if (input.leftPressed) terminal.click(x, y);
+    } else {
+      if (hud.capturesInput()) playerInput.pause();
+      else playerInput.read(dt);
+      if (input.pressed('inventory')) hud.toggleInventory();
+    }
+  };
+
+  const runStep = (): void => {
+    if (!autoplay.enabled) {
+      playerInput.takeLatched();
+      steps.run(playerInput.actions);
+      return;
+    }
+    const bot = autoplay.nextActions();
+    playerInput.aim.x = bot.aimX;
+    playerInput.aim.z = bot.aimZ;
+    steps.run(bot);
+    autoplay.report();
+  };
+
+  /** As many fixed steps as fit into the time that has passed; what a slow machine cannot do is dropped. */
+  const advance = (dt: number): void => {
+    if (!deps.feedback.holds(dt)) accumulator += dt;
+    for (let n = 0; accumulator >= STEP && n < GAME.maxStepsPerFrame; n++) {
+      runStep();
+      accumulator -= STEP;
+    }
+    if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
+  };
+
+  const adaptResolution = (frameMs: number): void => {
+    if (document.visibilityState !== 'visible' || levels.rebuilding) viewport.pause();
+    else if (viewport.adapt(frameMs)) deps.statsOverlay.setNote(`res ${Math.round(viewport.scale * 100)}%`);
+  };
+
+  const frame = (now: number): void => {
+    if (deps.disposed()) return;
+    const elapsed = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, elapsed);
+    // The title screen needs no level; the first one is built when the player leaves the title.
+    if (!levels.built && !levels.rebuilding && flow.state !== 'title') {
+      const { theme, depth, zoneId } = sim.level;
+      void levels.travel(placeLabel(theme, depth, zoneId));
+    }
+    adaptResolution(now - lastTime);
+    lastTime = now;
+    fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
+    if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
+
+    const playing = flow.state === 'playing' && !levels.rebuilding;
+    if (playing) {
+      readDevices(dt);
+      advance(dt);
+      // Real time, not the capped step: a slow machine saves as often as a fast one.
+      deps.saving.played(elapsed);
+    } else if (flow.state === 'dead' && deps.queue.length > 0) {
+      steps.run(noActions());
+    }
+    input.endFrame();
+    deps.present(playing ? accumulator / STEP : 1, dt);
+    requestAnimationFrame(guarded);
+  };
+
+  /** A frame that fails ends the game with a reason instead of a frozen picture. */
+  function guarded(now: number): void {
+    try {
+      frame(now);
+    } catch (reason) {
+      deps.onFatal(reason);
+    }
+  }
+
+  return {
+    get fps() {
+      return fps;
+    },
+    start: () => void requestAnimationFrame(guarded),
+  };
+}
