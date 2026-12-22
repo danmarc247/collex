@@ -43,10 +43,10 @@ import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { deployPastPrologue } from './deployPastPrologue';
 import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
-import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
+import { createScreenFeedback } from './game/screenFeedback';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions } from './game/types';
@@ -427,8 +427,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const titleBg = new THREE.Color(0x000000);
   let cachedLevelGroup: THREE.Object3D | null = null;
   let accumulator = 0;
-  let hitStop = 0;
-  const screenFlash = createFlashLimiter();
+  const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.reducedMotion });
+  const screenFlash = feedback.flash;
   let sinceSave = 0;
   let fps = 0;
   let disposed = false;
@@ -877,32 +877,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     if (input.wheel !== 0) rig.zoom(input.wheel);
   }
 
-  function feedback(events: readonly SimEvent[]): void {
-    const calm = settings.reducedMotion;
-    for (const e of events) {
-      if (e.type === 'hit') {
-        if (e.player) {
-          if (!calm) rig.addShake(GAME.shake.hurt);
-          screenFlash.flash(0.22, 0xd1123f);
-          screenFlash.addPulse(0.6);
-          if (!calm) hitStop = Math.max(hitStop, GAME.hitStop.hurt);
-        } else {
-          if (!calm) rig.addShake(e.crit ? GAME.shake.crit : GAME.shake.hit);
-          if (e.crit) screenFlash.addPulse(0.35);
-          if (!calm && (e.killed || e.crit)) {
-            hitStop = Math.max(hitStop, e.crit ? GAME.hitStop.crit : GAME.hitStop.kill);
-          }
-        }
-      } else if (e.type === 'explosion') {
-        if (!calm) rig.addShake(GAME.shake.explosion);
-        screenFlash.flash(0.18, 0xffb347);
-      } else if (e.type === 'stim') {
-        screenFlash.flash(0.2, 0x22e89a);
-        screenFlash.addPulse(0.35);
-      } else if (e.type === 'death' && !calm) rig.addShake(GAME.shake.death);
-    }
-  }
-
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
   function present(alpha: number, dt: number): void {
     const t = tick();
@@ -913,7 +887,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     frameEvents = eventsBuf;
     frameEvents.length = 0;
     eventsBuf = events;
-    feedback(events);
+    feedback.handle(events);
 
     const playing = flow.state === 'playing';
     if (worldTerminal?.isCaptured()) {
@@ -1093,8 +1067,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         actions.attack = false;
         if (input.pressed('inventory')) hud.toggleInventory();
       }
-      if (hitStop > 0) hitStop -= dt;
-      else accumulator += dt;
+      if (!feedback.holds(dt)) accumulator += dt;
       let n = 0;
       while (accumulator >= STEP && n < GAME.maxStepsPerFrame) {
         if (autoplay.enabled) {
