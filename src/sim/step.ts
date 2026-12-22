@@ -241,6 +241,7 @@ function commands(sim: SimInternal, actions: Actions): void {
       near: r.nearStation,
       events: sim.events,
       level: restockLevel(sim),
+      characterLevel: Math.max(1, r.level),
       friction: r.friction,
     });
     sim.statsDirty = true;

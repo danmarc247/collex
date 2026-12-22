@@ -12,7 +12,7 @@ import {
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { generateItem, NO_LOOT_MULT, rollDrops, rollTier } from '../items';
+import { type DropContext, NO_LOOT_MULT, rollDrops } from '../items';
 import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -55,6 +55,7 @@ import {
   stepLiveBossChoreography,
   zoneBossSoundId,
 } from './bossChoreography';
+import { rerollBossItems } from './bossItems';
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
@@ -1123,52 +1124,18 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         lootMult,
       })
     : (() => {
-        const dropCtx = {
+        const dropCtx: DropContext = {
           enemyKind: E.kind,
           elite: E.elite,
           level: effectiveEnemyLevel,
+          characterLevel: Math.max(1, r.level),
           friction: r.friction,
           compliance: r.compliance,
           scripPct: sim.p.stats.scripPct ?? 0,
           lootMult,
-          ...(isBoss ? { isBoss: true, boss: true } : {}),
         };
-        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx as Parameters<typeof rollDrops>[2]);
-        if (isBoss) {
-          const tierLevel = Math.max(1, r.level);
-          let sawItem = false;
-          for (const roll of baseRolls) {
-            if (roll.what !== 'item') continue;
-            sawItem = true;
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            roll.tier = bossItem.tier;
-            roll.item = bossItem;
-          }
-          if (!sawItem) {
-            const bossTier = rollTier(sim.rng.loot, {
-              level: tierLevel,
-              elite: E.elite,
-              friction: r.friction,
-              boss: true,
-            });
-            const bossItem = generateItem(sim.rng.loot, inv, {
-              level: effectiveEnemyLevel,
-              tier: bossTier,
-              friction: r.friction,
-            });
-            baseRolls.push({ what: 'item', amount: 1, tier: bossItem.tier, item: bossItem });
-          }
-        }
+        const baseRolls = rollDrops(sim.rng.loot, inv, dropCtx);
+        if (isBoss) rerollBossItems(sim.rng.loot, inv, baseRolls, dropCtx);
         return baseRolls;
       })();
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
