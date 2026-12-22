@@ -1,12 +1,11 @@
 /** Applies a change of the settings everywhere at once, while the game runs. */
-import type { StoreApi } from 'zustand/vanilla';
 import { type InputState, mergeBindings } from '../../../engine/input';
 import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from '../../hud/skinRegistry';
-import type { HudState, Settings } from '../../hud/state';
+import type { Settings } from '../../hud/state';
 import { storeSettings } from '../../storage';
 import type { ViewContext } from '../../view/types';
-import type { LiveSettings } from '../types';
+import type { HudStore, LiveSettings } from '../types';
 
 /** The text and the HUD are scaled together unless the player sets both. */
 export function mergeSettings(settings: Settings, patch: Partial<Settings>): Settings {
@@ -22,7 +21,7 @@ export function createSettingsIntent(deps: {
   settings: LiveSettings;
   testMode: boolean;
   ctx: ViewContext;
-  store: StoreApi<HudState>;
+  store: HudStore;
   // Created after the HUD, which needs this intent.
   input(): Pick<InputState, 'setBindings'>;
   overlay(): OrbitalTransitionOverlay | null;

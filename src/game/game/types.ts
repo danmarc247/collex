@@ -14,8 +14,12 @@ import type {
   ZoneTensionVisualHints,
 } from '../../sim/systems/zoneTension';
 import type { BenchResult, GameSnapshot, Probe } from '../hooks';
+import type { createHudStore } from '../hud';
 import type { Settings } from '../hud/state';
 import type { GameModules, ViewFactory } from '../modules';
+
+/** The store the HUD reads. Named here, because only the HUD may import zustand. */
+export type HudStore = ReturnType<typeof createHudStore>;
 
 export interface GameOptions {
   canvas: HTMLCanvasElement;

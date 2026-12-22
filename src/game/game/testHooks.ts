@@ -1,6 +1,5 @@
 /** The part of the game that tests, screenshots and measurements drive instead of a player and a clock. */
 import type * as THREE from 'three/webgpu';
-import type { StoreApi } from 'zustand/vanilla';
 import type { Pipeline } from '../../engine/look';
 import type { Backend } from '../../engine/renderer';
 import { type Actions, noActions } from '../../sim/actions';
@@ -10,7 +9,6 @@ import { Enemy, Position, Run } from '../../sim/traits';
 import { CAMERA_NAMES, type CameraName, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
 import type { Probe } from '../hooks';
-import type { HudState } from '../hud/state';
 import type { Autoplay } from './autoplay';
 import { runBench } from './bench';
 import type { HeroPosition } from './heroPosition';
@@ -20,7 +18,7 @@ import type { PlayerInput } from './playerInput';
 import type { Present } from './present';
 import type { SimSteps } from './simSteps';
 import type { Point } from './targets';
-import type { Game } from './types';
+import type { Game, HudStore } from './types';
 import type { WorldTerminal } from './worldTerminal';
 
 type TestHooks = Pick<Game, 'snapshot' | 'step' | 'frame' | 'setActions' | 'setCamera' | 'bench' | 'probe'>;
@@ -46,7 +44,7 @@ export function createTestHooks(deps: {
   backend: Backend;
   pipeline: Pipeline;
   rig: Pick<CameraRig, 'setNamed'>;
-  store: StoreApi<HudState>;
+  store: HudStore;
   flow: Flow;
   hero: HeroPosition;
   autoplay: Autoplay;

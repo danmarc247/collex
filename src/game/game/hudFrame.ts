@@ -1,17 +1,16 @@
 /** Copies what the HUD shows into its store, once per rendered frame. */
-import type { StoreApi } from 'zustand/vanilla';
 import type { SimEvent } from '../../sim/events';
 import type { Sim } from '../../sim/sim';
 import { Run } from '../../sim/traits';
 import type { CameraRig } from '../camera';
 import type { CollapseController } from '../collapse';
 import type { Flow } from '../flow';
-import type { HudState } from '../hud/state';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
 import type { HubAccess } from './hubAccess';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
+import type { HudStore } from './types';
 
 /** How far the interface has decayed, 0..1: from Friction (0..1) and from the story. */
 export function interfaceDecay(friction: number, story: number): number {
@@ -21,7 +20,7 @@ export function interfaceDecay(friction: number, story: number): number {
 export function createHudFrame(deps: {
   sim: Sim;
   canvas: HTMLCanvasElement;
-  store: StoreApi<HudState>;
+  store: HudStore;
   hudSync: HudSync;
   rig: CameraRig;
   flow: Flow;

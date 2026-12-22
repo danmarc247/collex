@@ -1,5 +1,4 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
-import type { StoreApi } from 'zustand/vanilla';
 import type { Command, SceneId } from '../../sim/actions';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
@@ -10,9 +9,9 @@ import { Run } from '../../sim/traits';
 import type { Hud } from '../hud';
 import { createHubInteractionRouter } from '../hud/hubInteractionRouter';
 import { createHubShortcutRegistry } from '../hud/hubShortcuts';
-import type { HudState } from '../hud/state';
 import type { GameModules } from '../modules';
 import { HUB_SHORTCUTS } from './hubShortcuts.data';
+import type { HudStore } from './types';
 
 type RunState = { readonly scene: SceneId; readonly nearStation: string };
 
@@ -35,7 +34,7 @@ export interface HubAccess {
 export function createHubAccess(deps: {
   sim: Sim;
   hud: Hud;
-  store: StoreApi<HudState>;
+  store: HudStore;
   modules: Pick<GameModules, 'audio' | 'narrator'>;
   /** What the loaded save already knows. */
   known: { readonly seenBeatIds?: Iterable<string>; readonly clearedZones?: Iterable<string> };
