@@ -2,9 +2,9 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Single import site | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-byr | Pending |
-| Adapter contract | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-byr | Pending |
-| Route keep-out | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-byr | Pending |
+| Single import site | `tests/unit/level/scatterAdapter.test.ts`, `tests/unit/architecture/boundaries.test.ts` | Collex-byr | PASS 2026-12-22 at e8096d32 — Both manifest and lock pin 0.1.0. A recursive source scan found only scatterAdapter.ts and the architecture suite enforced the import boundary. |
+| Adapter contract | `tests/unit/level/scatterAdapter.test.ts` | Collex-byr | PASS 2026-12-22 at e8096d32 — A metre-radius claim at (10,10) excluded a 0.4 m disc at (11.2,10) and allowed it at (11.5,10). Incremental spacing agreed with direct distances on 1200 candidates. |
+| Route keep-out | `tests/unit/level/scatterAdapter.test.ts` | Collex-byr | PASS 2026-12-22 at e8096d32 — A 2.4 m half-width corridor with 0.4 m padding excluded (25,12.7) and allowed (25,13). Endpoint, duplicate point and perpendicular segment checks also passed. |
 | Repeat build | `tests/unit/level/scatter.test.ts` | Collex-byr | PASS 2026-12-22 at 26300688 — Two tenement seed 7 depth 0 builds produced identical nonempty prop arrays in order. |
 | Stream isolation | `tests/unit/level/scatter.test.ts` | Collex-byr | PASS 2026-12-22 at 26300688 — Foundry seed 11 depth 2 retained the same attempt seed and complete props with placeEnemies replaced by a no-op. |
 | Golden hashes | Planned check in `tests/browser/levelView.browser.test.ts` | Collex-byr | Pending |
