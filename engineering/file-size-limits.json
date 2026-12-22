@@ -70,7 +70,6 @@
   "src/sim/systems/player.ts": 667,
   "src/sim/systems/sectorClearance.ts": 579,
   "src/sim/systems/sectorFloorDescent.ts": 719,
-  "src/sim/systems/sectorProgress.ts": 833,
   "src/sim/systems/sectorRunCoordinator.ts": 821,
   "src/sim/systems/skills.ts": 1408,
   "src/sim/systems/trapsAndDestructibles.ts": 2265,
