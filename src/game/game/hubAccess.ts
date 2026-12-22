@@ -26,6 +26,8 @@ export interface HubAccess {
   leftOpenPanel(run: RunState | undefined): boolean;
   /** Once per frame: opens the service that was waiting for a talk to end. */
   talkShown(conversation: unknown): void;
+  /** The player closed a talk before the last answer: its service opens now, the talk comes back later. */
+  talkPostponed(): void;
   /** Closes everything that belonged to the place before. */
   levelChanged(scene: SceneId): void;
   dispose(): void;
@@ -126,6 +128,7 @@ export function createHubAccess(deps: {
       return true;
     },
     talkShown: (conversation) => router.syncConversationHandoff(conversation),
+    talkPostponed: () => router.postponeTalk(),
     levelChanged(scene) {
       openedByShortcut = null;
       router.clearPendingFallback();
