@@ -86,7 +86,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
-**The e2e pause is over (22 Dec, 05:15).** Playwright e2e runs in the short lane, only the affected files; the full e2e suite only `takeover-lead`, on the newest `main`.
+**The e2e pause is over (22 Dec, 05:15).** Playwright e2e runs in the short lane, only the affected files; the full e2e suite only `takeover-lead`, on the newest `main`. Whoever changes saving, resuming or floor changes runs `sector-transitions.spec.ts` and `sector1-gate.spec.ts` before the push. Known red on `main` since f8e0796 until transitions' test fix lands: Outpost-04 to II (Collex-0e0o).
 
 **Usage limit:** at 00:28 all sessions stopped at the 5-hour limit, because about 13 ran at once. So: commit after every finished step, start no subagents, and at most 6 to 7 sessions work at the same time. Working (07:27): `modularize`, `transitions`, `skill-input`, `tutorial-spec`, `implement-all`, `arpg-gaps`, `ui-polish`. Next, one by one, when one of them is done: `world-ui` (needs `combat.ts`, `save.ts` and `create.ts` free; its open work is saved in `refs/backup/world-ui-save`), `sector-effects` (after `bossTelegraphs` is split), verification.
 

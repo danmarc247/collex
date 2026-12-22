@@ -1,7 +1,13 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
-import { BOSS_MODELS, bossSpecForSector, bossSpecForTileset } from '../../../src/game/view/actors/bossModels';
+import {
+  BOSS_MODELS,
+  bossSpecForSector,
+  bossSpecForTileset,
+  cloneBossModel,
+} from '../../../src/game/view/actors/bossModels';
 import { SECTORS, type SectorIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -90,4 +96,54 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
       }
     }
   });
+});
+
+/** A boss of one box on one bone. */
+function skinnedTemplate() {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const n = geometry.getAttribute('position').count;
+  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+  const weights = Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0));
+  geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+  const bone = new THREE.Bone();
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardNodeMaterial());
+  const root = new THREE.Group();
+  root.add(bone, mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([bone]));
+  return { mesh, template: { spec: bossSpecForSector(3), root, dispose() {} } };
+}
+const skinnedPart = (copy: THREE.Group) =>
+  copy.children.find((c) => c instanceof THREE.SkinnedMesh) as THREE.SkinnedMesh;
+
+test('a skinned boss is drawn where its copy stands, not where the template was loaded', () => {
+  const { mesh, template } = skinnedTemplate();
+  const copy = cloneBossModel(template);
+  copy.position.set(20, 0, 30);
+  copy.updateMatrixWorld(true);
+  const drawn = skinnedPart(copy);
+  drawn.skeleton.update();
+  const corner = drawn.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(drawn.matrixWorld);
+  expect(corner.distanceTo(copy.position)).toBeLessThan(1);
+  expect(drawn.geometry).toBe(mesh.geometry);
+  expect(drawn.material).toBe(mesh.material);
+});
+
+test('a boss that leaves the scene frees the bone textures of its copy and nothing else', () => {
+  const { mesh, template } = skinnedTemplate();
+  const freed: string[] = [];
+  const watch = (m: THREE.SkinnedMesh, name: string) =>
+    m.skeleton.computeBoneTexture().boneTexture?.addEventListener('dispose', () => freed.push(name));
+  const figure = new THREE.Group();
+  const first = cloneBossModel(template);
+  const second = cloneBossModel(template);
+  figure.add(first, second);
+  watch(mesh, 'template');
+  watch(skinnedPart(first), 'first');
+  watch(skinnedPart(second), 'second');
+  mesh.geometry.addEventListener('dispose', () => freed.push('geometry'));
+
+  first.removeFromParent();
+  expect(freed).toEqual(['first']);
+  expect(skinnedPart(first).skeleton.boneTexture).toBeNull();
 });

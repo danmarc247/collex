@@ -91,7 +91,7 @@ describe('interact prompt station names', () => {
 
 describe('placeName', () => {
   test('maps hub depths 0..4 to all 5 canonical Outpost labels', () => {
-    expect(placeName('hub', 0)).toBe('OUTPOST I // PROJECTION SANCTUARY');
+    expect(placeName('hub', 0)).toBe('OUTPOST-04 // PROJECTION SANCTUARY');
     expect(placeName('hub', 1)).toBe('OUTPOST II // SODIUM SANCTUARY');
     expect(placeName('hub', 2)).toBe('OUTPOST III // OPTIC SANCTUARY');
     expect(placeName('hub', 3)).toBe('OUTPOST IV // BLEACHED SANCTUARY');

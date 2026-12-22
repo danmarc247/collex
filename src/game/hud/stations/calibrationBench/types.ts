@@ -9,6 +9,8 @@ export interface CalibrationBenchViewModel {
   readonly scrip: number;
   readonly selectedProfileId?: ChassisProfileId;
   readonly statusMessage?: string | null;
+  /** Which outpost the player is in, 0 for the first; left out: as before. */
+  readonly hubDepth?: number;
 }
 
 export interface CalibrationBenchApplyPayload {
