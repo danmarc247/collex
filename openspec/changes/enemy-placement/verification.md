@@ -7,9 +7,9 @@
 | Species match the sector roster | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Boss room pack | `tests/unit/level/placement.test.ts` | Collex-6jn | PASS 2026-12-22 at ff20b4c0 — Across the seeded Foundry sample the first pack filled the boss room with one elite Understudy of the roster boss species and three or four enforcer or stand-in escorts |
 | Elite room pack | `tests/unit/level/placement.test.ts`, `tests/unit/level/crampedElite.test.ts` | Collex-6jn | PASS 2026-12-22 at ff20b4c0 — Tenement and Stacks first packs had one or two roster elites and at least four non-elite escorts. The generator rejected a room with only four cells before placing any enemies |
-| Pack size ranges | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
-| Elite leaders | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
-| Placement rules | Planned check in `tests/unit/level/placement.test.ts` | Collex-6jn | Pending |
+| Pack size ranges | `tests/unit/level/placement.test.ts` | Collex-7tlk | PASS 2026-12-22 at 20b3ba1f — Checked role ranges for six formations, swarm caps and generated pack sizes. |
+| Elite leaders | `tests/unit/level/placement.test.ts` | Collex-7tlk | PASS 2026-12-22 at 20b3ba1f — Checked 24 room draws at each of six depths for guard intervals of four, three and two. |
+| Placement rules | `tests/unit/level/placement.test.ts` | Collex-7tlk | PASS 2026-12-22 at 20b3ba1f — Checked final positions for 12 m separation from the start, no clear sight below 20 m, start-room exclusion, reachable free hexes and 2 m between packs. |
 | Floors | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Roster size per tileset | `tests/unit/ecology.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
 | Spawner reads the registry | `tests/unit/level/placement.test.ts` | Collex-6jn | Vitest passed 2026-12-22 |
