@@ -41,6 +41,13 @@ export const CAMERA = {
   shakeMetres: 0.38,
 } as const;
 
+export const ARRIVALS = {
+  opening: { seconds: 6, arc: Math.PI * 4, pullback: 12, offset: 0 },
+  zone: { seconds: CAMERA.flybyDuration, arc: 0.52, pullback: 15.5, offset: 1 },
+  hub: { seconds: 0.65, arc: 0.32, pullback: 4, offset: 0.2 },
+} as const;
+export type Arrival = keyof typeof ARRIVALS;
+
 export type CameraName = 'hero' | 'top' | 'low' | 'play';
 
 export interface CameraFocusOverride {
@@ -73,7 +80,7 @@ export interface CameraRig {
   /** Snaps to the focus without smoothing (teleport, level change). */
   snap(x: number, z: number): void;
   /** Starts a short architectural fly-by descending into a newly entered Zone. */
-  startFlyby(x: number, z: number): void;
+  startFlyby(x: number, z: number, arrival?: Arrival, clock?: () => number): void;
   /** Follows the focus. `time` is deterministic time in seconds, used for shake noise. */
   update(
     focus: { x: number; z: number },
@@ -117,6 +124,9 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
   let shake = 0;
   let fixed = false;
   let flybyT = 0;
+  let arrivalClock: (() => number) | undefined;
+  let arrivalStart = 0;
+  let flyby: (typeof ARRIVALS)[Arrival] = ARRIVALS.zone;
   let flybyBaseAz = CAMERA.azimuth;
   let lookAtY: number = CAMERA.lookAtY;
   let focusOverride: CameraFocusOverride | null = null;
@@ -143,6 +153,20 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     }
     camera.lookAt(center.x + shakeX, lookAtY, center.z + shakeZ);
     camera.updateMatrixWorld();
+  };
+  const fly = (x: number, z: number, dt: number) => {
+    const u = flybyT / flyby.seconds;
+    const ease = u * u * (3 - 2 * u);
+    center.set(x + ease * 4.5 * flyby.offset, 0, z - ease * 3.5 * flyby.offset);
+    distance = goalDistance + ease * flyby.pullback;
+    azimuth = flybyBaseAz - ease * flyby.arc;
+    place(0, 0, dt);
+  };
+  const cancelFlyby = () => {
+    if (flybyT <= 0) return;
+    flybyT = 0;
+    azimuth = flybyBaseAz;
+    distance = goalDistance;
   };
   place(0, 0, 0);
 
@@ -176,11 +200,12 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       shake = Math.min(1, shake + amount);
     },
     snap(x, z) {
-      flybyT = 0;
+      cancelFlyby();
       center.set(x, 0, z);
       place(0, 0);
     },
-    startFlyby(x, z) {
+    startFlyby(x, z, arrival = 'zone', clock) {
+      cancelFlyby();
       if (fixed) return;
       center.set(x, 0, z);
       if (engineRig.testMode) {
@@ -188,21 +213,22 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
         place(0, 0, 0);
         return;
       }
-      flybyT = CAMERA.flybyDuration;
+      arrivalClock = clock;
+      arrivalStart = clock?.() ?? 0;
+      flyby = ARRIVALS[arrival];
+      flybyT = flyby.seconds;
       flybyBaseAz = azimuth;
-      place(0, 0, 0);
+      fly(x, z, 0);
     },
     update(focus, aim, dt, time) {
       const safeDt = Math.min(Math.max(0, dt), 0.05);
       if (!engineRig.testMode && flybyT > 0 && !fixed) {
-        flybyT = Math.max(0, flybyT - safeDt);
-        // Organic logarithmic deceleration curve (fast swoop that glides naturally to rest).
-        const u = flybyT / CAMERA.flybyDuration;
-        const ease = Math.log1p(u * 4.5) / Math.log1p(4.5);
-        center.set(focus.x + ease * 4.5, 0, focus.z - ease * 3.5);
-        distance = goalDistance + ease * 15.5;
-        azimuth = flybyBaseAz - ease * 0.52;
-        place(0, 0, safeDt);
+        // Live arrivals share the overlay's wall clock even when rendering is slower than 10 fps.
+        flybyT = Math.max(
+          0,
+          arrivalClock ? flyby.seconds - (arrivalClock() - arrivalStart) / 1000 : flybyT - safeDt,
+        );
+        fly(focus.x, focus.z, safeDt);
         return;
       }
       let tx = focus.x;

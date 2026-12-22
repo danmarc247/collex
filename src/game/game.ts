@@ -69,7 +69,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   );
 
   /* ---------- simulation ---------- */
-  const { sim, session, save, seed, useSaves } = createStartState(opts);
+  const { sim, session, save, useSaves } = createStartState(opts);
   /* ---------- rendering ---------- */
   installBvh();
   const scene = new THREE.Scene();
@@ -135,7 +135,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     ...createFlowIntents({
       sim,
-      seed,
       testMode,
       flow,
       session,
@@ -143,8 +142,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio,
       command,
       levels: () => levels,
-      overlay: () => orbitalTransition,
-      disposed: () => disposed,
     }),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
@@ -265,6 +262,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     terminal,
     hudSync: sync,
     loadingScreen: zonePreload,
+    overlay: orbitalTransition,
     downloads: placeDownloads,
     persist,
     onFatal: (reason) => opts.onFatal(reason),

@@ -142,7 +142,47 @@ describe('Requirement: Fly-by on entering a sector', () => {
     expect(Math.abs(end.z - 10)).toBeLessThan(1e-3);
   });
 
-  test('No fly-by in the hub or tests: a snap cancels a fly-by, so the play view is at once and no sweep plays', () => {
+  test('Zone 0 completes two smooth turns in six seconds and hubs settle in 650 ms', () => {
+    const rig = createCameraRig(1);
+    const focus = { x: 10, z: 10 };
+    rig.startFlyby(10, 10, 'opening');
+    let previous = rig.azimuth;
+    let swept = 0;
+    for (let i = 0; i < 360; i++) {
+      rig.update(focus, null, STEP, i * STEP);
+      const delta = rig.azimuth - previous;
+      expect(Math.abs(delta)).toBeLessThan(0.06);
+      swept += delta;
+      previous = rig.azimuth;
+    }
+    expect(swept).toBeCloseTo(Math.PI * 4, 5);
+    expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
+    rig.startFlyby(10, 10, 'hub');
+    settle(rig, focus, 10, STEP);
+    expect(rig.azimuth).toBeLessThan(CAMERA.azimuth);
+    settle(rig, focus, 30, STEP);
+    expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 5);
+    expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
+  });
+
+  test('a hub arrival interrupting the opening returns to the original heading even on slow frames', () => {
+    const rig = createCameraRig(1);
+    let ms = 0;
+    const clock = () => ms;
+    const focus = { x: 4, z: 6 };
+    rig.startFlyby(4, 6, 'opening', clock);
+    ms = 2000;
+    rig.update(focus, null, 0.05, 0);
+    expect(rig.azimuth).toBeLessThan(CAMERA.azimuth - Math.PI);
+    rig.snap(4, 6);
+    rig.startFlyby(4, 6, 'hub', clock);
+    ms += 650;
+    rig.update(focus, null, 0.05, 0);
+    expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 6);
+    expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 6);
+  });
+
+  test('A snap cancels a fly-by, so the play view is at once and no sweep plays', () => {
     const rig = createCameraRig(1);
     rig.startFlyby(10, 10);
     rig.snap(10, 10);

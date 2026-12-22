@@ -14,7 +14,6 @@ import { Run } from '../../../sim/traits';
 import type { CharacterSession } from '../../characterSession';
 import { zoneLabel } from '../../deployZone';
 import type { Flow } from '../../flow';
-import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import type { HudIntents } from '../../hud/state';
 import { placeLabel } from '../../placeLabel';
 import { getActiveSlot, loadRoster } from '../../rosterStorage';
@@ -25,8 +24,6 @@ export type FlowIntents = Required<Pick<HudIntents, 'flow' | 'newTake' | 'skipPr
 
 export function createFlowIntents(deps: {
   sim: Sim;
-  /** Picks the look of the arrival effect. */
-  seed: number;
   testMode: boolean;
   flow: Flow;
   session: Pick<CharacterSession, 'hasProgress'>;
@@ -35,20 +32,10 @@ export function createFlowIntents(deps: {
   command(cmd: Command): void;
   // Created after the HUD, which needs these intents.
   levels(): Pick<LevelViews, 'built' | 'travel'>;
-  overlay(): OrbitalTransitionOverlay | null;
-  disposed(): boolean;
 }): FlowIntents {
   const { sim, testMode, flow, session, saving, audio } = deps;
   const run = () => sim.world.get(Run);
   const travel = (label: string, work?: () => void) => deps.levels().travel(label, work);
-
-  /** The first level of this page is built behind the loading screen; then the arrival effect plays. */
-  const enterOutpost = (): void => {
-    const label = placeLabel('hub', run()?.depth ?? 0, sim.level.zoneId);
-    const arrive = () => deps.overlay()?.play({ seed: deps.seed, label });
-    if (deps.levels().built) arrive();
-    else void travel(label).then(() => deps.disposed() || arrive());
-  };
 
   const playCharacter = (): void => {
     if (flow.state !== 'title') return;
@@ -62,10 +49,8 @@ export function createFlowIntents(deps: {
     } else if (!resume) {
       const chosen = getActiveSlot(loadRoster());
       if (chosen) setActiveChassisProfile(sim, chosen.chassisProfile);
-      deps.overlay()?.stop();
       void travel('SECTOR I // ZONE 0 PROLOGUE', () => void deployPrologueZone0(sim));
-    } else if (run()?.scene === 'hub') enterOutpost();
-    else if (!deps.levels().built) {
+    } else if (!deps.levels().built) {
       const saved = run();
       if (saved) void travel(placeLabel(saved.scene, saved.depth, sim.level.zoneId));
     }

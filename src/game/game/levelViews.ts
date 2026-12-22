@@ -1,11 +1,13 @@
 /** The views of the current level, and the change from one level to the next behind the loading screen. */
 import type * as THREE from 'three/webgpu';
 import type { Pipeline } from '../../engine/look';
+import { isReducedMotion } from '../../engine/reducedMotion';
 import { revealForWarmup } from '../../engine/warmup';
 import type { SimEvent } from '../../sim/events';
 import { type Sim, STEP } from '../../sim/sim';
-import type { CameraRig } from '../camera';
+import { ARRIVALS, type CameraRig } from '../camera';
 import type { Flow } from '../flow';
+import type { OrbitalTransitionOverlay } from '../hud/orbitalTransitionOverlay';
 import type { ZonePreloadOverlay } from '../hud/zonePreloadOverlay';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
@@ -53,6 +55,7 @@ export function createLevelViews(deps: {
   terminal: Pick<WorldTerminal, 'remove' | 'place'>;
   hudSync: Pick<HudSync, 'reset'>;
   loadingScreen: ZonePreloadOverlay;
+  overlay: Pick<OrbitalTransitionOverlay, 'play' | 'stop'> | null;
   downloads: PlaceDownloads | null;
   persist(): Promise<void>;
   onFatal(reason: unknown): void;
@@ -74,14 +77,14 @@ export function createLevelViews(deps: {
     for (const v of views) v.update(sim, events, frame);
   };
 
-  /** Flies in from above when the player enters a Zone; everywhere else the camera is there at once. */
-  const placeCamera = (at: { x: number; z: number }): void => {
-    const inTutorial = Boolean(sim.prologue && !sim.prologue.prologueCompleted);
-    if (!ctx.testMode && flow.state === 'playing' && sim.level.theme !== 'hub' && !inTutorial) {
-      rig.startFlyby(at.x, at.z);
-    } else {
-      rig.snap(at.x, at.z);
-    }
+  // Start both clocks together, after compilation and the final loading frame.
+  const arrive = (label: string) => {
+    if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return;
+    const kind =
+      sim.level.zoneId === 'zone0_prologue' ? 'opening' : sim.level.theme === 'hub' ? 'hub' : 'zone';
+    const at = hero.at(1);
+    rig.startFlyby(at.x, at.z, kind, () => performance.now());
+    if (!ctx.reduceFlashing) deps.overlay?.play({ label, durationMs: ARRIVALS[kind].seconds * 1000 });
   };
 
   const warm = async (): Promise<void> => {
@@ -110,7 +113,7 @@ export function createLevelViews(deps: {
     terminal.place();
     modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);
     const at = hero.at(1);
-    placeCamera(at);
+    rig.snap(at.x, at.z);
     // One update builds the figures around the start, then everything the level can show compiles
     // while the screen is still covered.
     frame.focus = at;
@@ -126,11 +129,12 @@ export function createLevelViews(deps: {
     if (disposed) return;
     travelling = true;
     rebuilding = true;
-    fadeGoal = 1;
-    pipeline.controls.fade = 1;
     try {
       await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
+      deps.overlay?.stop();
+      fadeGoal = 1;
+      pipeline.controls.fade = 1;
       work?.();
       // A reload must not undo the travel or bring the tutorial back. Building blocks the page, so save first.
       if (work) await deps.persist().catch(reportError);
@@ -138,10 +142,12 @@ export function createLevelViews(deps: {
       if (disposed) return;
       await build();
       await loadingScreen.setProgress(92, 'SYNCHRONIZING ENTITIES');
+      if (disposed) return;
       // The opaque overlay does the visible fade; end the shader fade so its stripes never show.
       fadeGoal = 0;
       pipeline.controls.fade = 0;
       loadingScreen.finish();
+      arrive(label);
     } catch (reason) {
       // Half a level cannot be played.
       deps.onFatal(reason);

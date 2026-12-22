@@ -400,6 +400,11 @@ export function createZonePreloadOverlay(enabled: boolean): ZonePreloadOverlay {
       if (destinationEl) destinationEl.textContent = destinationLabel;
       applyProgressVisuals(DEFAULT_INITIAL_PERCENT, initialStatus ?? DEFAULT_INITIAL_STATUS);
 
+      // Cover the outgoing map before rebuilding the scene underneath it.
+      if (!isReducedMotion(root) && root.animate) {
+        const fade = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-in-out' });
+        await fade.finished.catch(() => {});
+      }
       await waitFrames(2);
     },
 

@@ -72,7 +72,7 @@ function readWindowSeed(): number {
     const parsed = Number.parseInt(raw, 10);
     if (Number.isFinite(parsed)) return parsed | 0;
   }
-  return DEFAULT_SEED;
+  return window.crypto?.getRandomValues(new Uint32Array(1))[0] ?? DEFAULT_SEED;
 }
 
 function isTestQueryActive(): boolean {
@@ -296,10 +296,9 @@ function renderOverlayFrame(
   const accentHex = variant.accentHex;
   const whiteHex = ORBITAL_GLITCH_PALETTE.monochromeWhite;
 
-  // Decaying dark void flash veil so incoming transitions punch cleanly without blocking the viewport.
   ctx.save();
   ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
-  ctx.globalAlpha = 0.44 * envelope * (1 - tNorm * 0.55);
+  ctx.globalAlpha = 0.22 * envelope * (1 - tNorm * 0.55);
   ctx.fillRect(0, 0, w, h);
 
   const jitterPxX = frame.jitterX * R * 0.032;
@@ -313,7 +312,6 @@ function renderOverlayFrame(
   ctx.scale(canvasScale, canvasScale);
   ctx.translate(-cx, -cy);
 
-  // 1. Concentric astrolabe rings and crosshair hairlines.
   ctx.lineWidth = 0.85;
   for (let k = 1; k <= 4; k++) {
     const rk = R * (0.34 * k) * (0.9 + 0.1 * frame.radiusNorm);
@@ -530,6 +528,8 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     const elapsed = Math.max(0, now - startMs);
     const tNorm = Math.min(1, elapsed / durationMs);
 
+    const alpha = Math.min(1, tNorm / 0.13, (1 - tNorm) / 0.28);
+    el.style.opacity = String(alpha * alpha * (3 - 2 * alpha));
     sampleOrbitalGlitchFrame(activeVariant, tNorm, glitchFrame, false);
     if (ctx) {
       renderOverlayFrame(ctx, canvas.width, canvas.height, tNorm, activeVariant, glitchFrame, nodeX, nodeY);
@@ -603,7 +603,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     }
     resize();
     el.hidden = false;
-    applyStyles(el, { display: 'block' });
+    applyStyles(el, { display: 'block', opacity: '0' });
     playing = true;
 
     if (typeof requestAnimationFrame === 'function') {

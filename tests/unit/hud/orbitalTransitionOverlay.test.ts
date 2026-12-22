@@ -349,6 +349,22 @@ describe('Orbital Glitch Transition Overlay', () => {
     overlay.dispose();
   });
 
+  test('the whole effect including its label fades in and out', () => {
+    const { stepRaf } = installDom();
+    const overlay = createOrbitalTransitionOverlay();
+    overlay.play({ durationMs: 1000, label: 'Zone 0' });
+    expect(overlay.el.style.opacity).toBe('0');
+    stepRaf(65);
+    expect(Number(overlay.el.style.opacity)).toBeCloseTo(0.5);
+    stepRaf(435);
+    expect(overlay.el.style.opacity).toBe('1');
+    stepRaf(360);
+    expect(Number(overlay.el.style.opacity)).toBeCloseTo(0.5);
+    stepRaf(140);
+    expect(overlay.el.hidden).toBe(true);
+    overlay.dispose();
+  });
+
   test('plays deterministic CW/CCW non-repeating transitions across Hub and Sector entries', () => {
     const { stepRaf } = installDom();
     const runSequence = () => {
@@ -528,12 +544,11 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect(gameSrc).toContain('orbitalTransition?.dispose()');
     expect(gameSrc).toContain('createZonePreloadOverlay(!testMode)');
     expect(gameSrc).toContain('zonePreload.dispose()');
-    expect(gameSrc).toContain("run()?.scene === 'hub') enterOutpost()");
+    expect(gameSrc).toContain('overlay: orbitalTransition');
+    expect(gameSrc).toContain('arrive(label)');
     expect(gameSrc).toContain('travel(placeLabel(saved.scene, saved.depth, sim.level.zoneId))');
     expect(gameSrc).toContain("if (e.type === 'level')");
-    expect((gameSrc.match(/(orbitalTransition|overlay\(\))\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(
-      2,
-    );
+    expect((gameSrc.match(/(orbitalTransition|overlay)\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
     // Outpost arrival, saved scene, prologue and tutorial skip: all behind the loading screen.
     expect((gameSrc.match(/\bvoid travel\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });

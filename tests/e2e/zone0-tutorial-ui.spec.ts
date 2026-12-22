@@ -58,16 +58,15 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> route li
     await expect(clearanceHud).not.toContainText('REMAINING: 480');
   }
 
-  // 4. Step 1 Banner & clean corridor visibility (no orbital glitch overlay)
+  // 4. The orbital entry fades away before the clean corridor capture.
   const stepEl = page.getByTestId('prologue-step');
   const headlineEl = page.getByTestId('prologue-headline');
   await expect(stepEl).toContainText('STEP 1 OF 4');
   await expect(headlineEl).toContainText('MOVE FORWARD');
 
   const orbitalOverlay = page.locator('[data-testid="orbital-transition-overlay"]');
-  if ((await orbitalOverlay.count()) > 0) {
-    await expect(orbitalOverlay).toBeHidden();
-  }
+  await expect(orbitalOverlay).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 15000 });
+  await expect(orbitalOverlay).toBeHidden({ timeout: 15000 });
 
   // Wait 2 animation frames so the post-preload clean frame has rendered before capture.
   await page.evaluate(
@@ -125,6 +124,9 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await expect(prologueBanner).toBeVisible();
   await expect(skipBtn).toBeVisible();
 
+  const effect = page.getByTestId('orbital-transition-overlay');
+  await expect(effect).toHaveAttribute('data-glitch-variant', /.+/, { timeout: 15000 });
+  const opening = await effect.getAttribute('data-glitch-variant');
   await skipBtn.click();
 
   // Wait for hub transit overlay (if shown) to hide and the Prologue banner to hide
@@ -135,6 +137,8 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   const placeName = page.locator('.place-name');
   await expect(placeName).toBeVisible({ timeout: 15_000 });
   await expect(placeName).toContainText(/OUTPOST-04|PROJECTION SANCTUARY/i);
+  await expect(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '', { timeout: 15000 });
+  await expect(effect).toBeHidden({ timeout: 5000 });
 
   expect(errors).toEqual([]);
 });

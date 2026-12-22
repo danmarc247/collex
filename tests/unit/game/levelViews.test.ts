@@ -5,6 +5,7 @@ import { createHeroPosition } from '../../../src/game/game/heroPosition';
 import { createLevelViews } from '../../../src/game/game/levelViews';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/sim';
+import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
 
 type Deps = Parameters<typeof createLevelViews>[0];
 
@@ -14,6 +15,7 @@ describe('level change', () => {
   const reported = vi.fn();
   beforeEach(() => {
     vi.stubGlobal('reportError', reported.mockReset()); // every browser has it, Node does not
+    vi.stubGlobal('window', { location: { search: '' } });
     sim = createSim({ seed: 7, scene: 'hub' });
     log = [];
   });
@@ -30,12 +32,15 @@ describe('level change', () => {
     const scene = new THREE.Scene();
     const controls = { fade: 0 };
     const onFatal = vi.fn();
+    const ctx = { testMode: false, reducedMotion: false, reduceFlashing: false };
+    const play = vi.fn();
     const levels = createLevelViews({
       sim,
       scene,
       rig: { snap: say('camera'), startFlyby: say('fly-by') },
       pipeline: { controls, warm },
-      ctx: { testMode: false },
+      ctx,
+      overlay: { play, stop: vi.fn() },
       modules: {
         audio: { setScene: say('sound') },
         narrator: null,
@@ -61,7 +66,7 @@ describe('level change', () => {
       persist,
       onFatal,
     } as unknown as Deps);
-    return { levels, controls, onFatal };
+    return { levels, controls, onFatal, ctx, play };
   };
 
   test('travel: loading screen, work, save, then the new views before the screen goes away', async () => {
@@ -69,7 +74,7 @@ describe('level change', () => {
     expect(levels.built).toBe(false);
     const done = levels.travel('SECTOR I', say('work'));
     expect(levels).toMatchObject({ rebuilding: true, travelling: true });
-    expect(controls.fade).toBe(1);
+    expect(controls.fade).toBe(0); // Keep the outgoing image until the cover is opaque.
     await done;
     const build = ['make view', 'terminal placed', 'sound', 'camera', 'update view', 'warm'];
     expect(log).toEqual([
@@ -81,9 +86,38 @@ describe('level change', () => {
       'HUD reset',
       ...build,
       'screen off',
+      'fly-by',
     ]);
     expect(levels).toMatchObject({ rebuilding: false, travelling: false, warming: false, built: true });
     expect(controls.fade).toBe(0);
+  });
+
+  test('Zone 0 and hub travel play a single matching transition after warmup', async () => {
+    const { levels, play } = setup();
+    await levels.travel('Outpost');
+    expect(play).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Outpost', durationMs: 650 }));
+    await levels.travel('Zone 0', () => {
+      deployPrologueZone0(sim);
+    });
+    expect(play).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Zone 0', durationMs: 6000 }));
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(log.filter((x) => x === 'fly-by')).toHaveLength(2);
+  });
+
+  test.each(['testMode', 'reducedMotion'] as const)('%s bypasses both effects', async (key) => {
+    const { levels, ctx, play } = setup();
+    ctx[key] = true;
+    await levels.travel('Outpost');
+    expect(log).not.toContain('fly-by');
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  test('reduced flashing retains only camera movement', async () => {
+    const { levels, ctx, play } = setup();
+    ctx.reduceFlashing = true;
+    await levels.travel('Outpost');
+    expect(log).toContain('fly-by');
+    expect(play).not.toHaveBeenCalled();
   });
 
   test('the save is finished before the level is built, because building blocks the page', async () => {
