@@ -25,6 +25,7 @@ import {
   SECTOR1_FIXED_FLOORS,
   stepSectorFloorDescent,
 } from '../../../src/sim/systems/sectorFloorDescent';
+import { readModuleSource } from '../fixtures/moduleSource';
 
 function makeRoomTiles(): WalkableTileCandidate[] {
   const tiles: WalkableTileCandidate[] = [];
@@ -493,4 +494,11 @@ describe('Sector Floor Descent (3–5 Sequential One-Way Floors)', () => {
     expect(resumedFinal.sealedFloors).toEqual([1, 2, 3, 4]);
     expect(resumedFinal.hudAlert).toBe(FINAL_FLOOR_ALERT);
   });
+});
+
+it('floor descent has no direct renderer or browser dependency', () => {
+  const source = readModuleSource('src/sim/systems/sectorFloorDescent.ts');
+  expect(source).not.toMatch(
+    /['"]three(?:\/|['"])|\b(?:document|window|HTMLElement|requestAnimationFrame)\b/,
+  );
 });

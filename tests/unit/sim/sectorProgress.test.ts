@@ -245,6 +245,7 @@ describe('Sector 1 zone clearance overview and hub gating', () => {
 
     // While awaiting_exit_lore, hub_foundry travel returns AWAITING_EXIT_LORE + diegetic prompt
     const blockedTravel = canTravelToHub(third.state, 'hub_foundry');
+    expect(blockedTravel.prompt).toMatch(/Vesper Kroll transit authorization.*Outpost-04 telemetry seal/i);
     expect(blockedTravel).toEqual({
       allowed: false,
       hubId: 'hub_foundry',

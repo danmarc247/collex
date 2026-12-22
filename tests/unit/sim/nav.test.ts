@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { hexToWorld } from '../../../src/sim/hex';
 import { buildLevel } from '../../../src/sim/level';
@@ -49,4 +50,18 @@ test('nav: line of sight stops at walls only', () => {
     !lineOfSight(nav, level, a.x, 12, -3, 12),
     'should not hold: lineOfSight(nav, level, a.x, 12, -3, 12)',
   );
+});
+
+test('levels build a walk grid without a navmesh zone or pathfinding dependency', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  expect({ ...pkg.dependencies, ...pkg.devDependencies }).not.toHaveProperty('three-pathfinding');
+  expect(existsSync('src/engine/navigation/pathfinder.ts')).toBe(false);
+  for (const scene of ['hub', 'tenement', 'foundry', 'stacks'] as const) {
+    const area = buildLevel(scene, 7, 1);
+    const grid = buildNav(area);
+    expect(grid.walk[cellAt(grid, area.start.x, area.start.z)]).toBe(1);
+    for (const data of [area, grid]) {
+      expect(Object.keys(data).filter((key) => /navmesh|pathfindingZone/i.test(key))).toEqual([]);
+    }
+  }
 });

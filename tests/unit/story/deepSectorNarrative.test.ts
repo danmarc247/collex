@@ -204,7 +204,7 @@ describe('post-story scenes in every outpost', () => {
 });
 
 describe('the campaign tells every chapter without a Stacks floor', () => {
-  test('sixteen chapters in told order, ending on the last map', () => {
+  test.each([true, false])('sixteen chapters in told order, Stacks detour %s', (detour) => {
     const d = createStoryDirector(json, 21);
     const cards: string[] = [];
     let tick = 1000;
@@ -238,7 +238,7 @@ describe('the campaign tells every chapter without a Stacks floor', () => {
     finish(d);
     tell(d.greet('gate', at({ depth: 4, sectorsCleared: 5 })));
     // A Stacks floor no longer ends the story, however deep.
-    expect(d.due(at({ scene: 'stacks', depth: 12, bestDepth: 12 }))).toEqual([]);
+    if (detour) expect(d.due(at({ scene: 'stacks', depth: 12, bestDepth: 12 }))).toEqual([]);
     tell(d.due(at({ scene: 'foundry', zone: 'wet_room_finale', sectorsCleared: 5 })));
     expect(cards).toHaveLength(16);
     expect(cards.at(-1)).toBe('CHAPTER SIXTEEN: TURN OFF THE RAIN');
@@ -418,6 +418,7 @@ describe('decisions of 21 Dec 2026', () => {
     for (const t of r.terminals) {
       expect(t.speakers).toContain('sovereign');
       expect(t.texts.join(' ')).not.toMatch(/lead operative/);
+      expect(t.texts.join(' ')).toContain('sits down in the water');
     }
   });
 

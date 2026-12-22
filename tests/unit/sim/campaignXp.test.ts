@@ -185,3 +185,25 @@ describe('enemy levels', () => {
     },
   );
 });
+
+describe('kills outside campaign zones', () => {
+  test.each([
+    ['standin', 1, false, 26],
+    ['enforcer', 3, true, 105],
+    ['understudy', 3, true, 336],
+    ['standin', 8, false, 82],
+    ['standin', 14, false, 130],
+  ] as const)(
+    '%s level %i elite %s awards %i XP at matching player level',
+    (kind, level, elite, expected) => {
+      const sim = start(level);
+      const { x, z } = sim.level.start;
+      const enemy = spawnEnemy(sim, kind, x, z, { pack: 9999, elite, level, awake: true });
+      // Kill at the specified level before the dynamic scaling system adjusts it.
+      expect(enemy.get(Enemy)?.level).toBe(level);
+      const before = xpOf(sim);
+      killEnemy(sim, enemy, false);
+      expect(xpOf(sim) - before).toBe(expected);
+    },
+  );
+});

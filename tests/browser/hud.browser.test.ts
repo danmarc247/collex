@@ -144,12 +144,20 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
+  test('deploy from the title sends exactly one deploy intent', () => {
+    setup({ flow: 'title' });
+    q<HTMLButtonElement>('[data-testid=title-deploy]').click();
+    expect(calls.flows).toEqual(['deploy']);
+  });
+
   test('the Supervisor log shows the current run counters and refreshes after a death', () => {
     const telemetry = { deaths: 3, fellFor: 2, sectorsCleared: 5, bestDepth: 8 };
     setup({ flow: 'playing', scene: 'hub', openStation: 'supervisor', telemetry });
     const values = () =>
       Array.from(q('[data-testid=telemetry-log]').querySelectorAll('dd'), (v) => v.textContent);
     expect(values()).toEqual(['3', '2', '5', '8']);
+    setup({ telemetry: { deaths: 2, fellFor: 0, sectorsCleared: 3, bestDepth: 6 } });
+    expect(values()).toEqual(['2', '0', '3', '6']);
     setup({ telemetry: { ...telemetry, deaths: 4 } });
     expect(values()).toEqual(['4', '2', '5', '8']);
   });

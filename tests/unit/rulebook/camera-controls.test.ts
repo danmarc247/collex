@@ -419,6 +419,30 @@ describe('Requirement: Default input bindings', () => {
     expect(i.held('dodge')).toBe(true);
   });
 
+  test('W is pressed for the first frame and held until keyup', () => {
+    const input = make();
+    window.dispatchEvent(key('KeyW'));
+    expect(input.held('up')).toBe(true);
+    expect(input.pressed('up')).toBe(true);
+    input.endFrame();
+    expect(input.held('up')).toBe(true);
+    expect(input.pressed('up')).toBe(false);
+    window.dispatchEvent(evt('keyup', { code: 'KeyW' }));
+    expect(input.held('up')).toBe(false);
+  });
+
+  test('live remap moves attack from J to K without recreating input', () => {
+    const input = make();
+    input.setBindings({ attack: ['KeyK'] });
+    window.dispatchEvent(key('KeyK'));
+    expect(input.pressed('attack')).toBe(true);
+    input.endFrame();
+    window.dispatchEvent(evt('keyup', { code: 'KeyK' }));
+    window.dispatchEvent(key('KeyJ'));
+    expect(input.pressed('attack')).toBe(false);
+    expect(input.held('attack')).toBe(false);
+  });
+
   test('Auto-repeat is ignored: repeated keydown events for a held key do not press again', () => {
     const i = make();
     window.dispatchEvent(key('KeyW'));

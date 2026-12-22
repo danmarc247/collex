@@ -21,18 +21,21 @@ export function flickerLevel(kind: Flicker, index: number, tick: number): number
       return 1;
     case 'buzz': {
       // Mostly on, with fast shallow jitter and a rare one-frame dip.
-      const j = hash(index * 7919 + tick);
-      return j < 0.02 ? 0.45 : 0.92 + 0.08 * hash(index * 31 + (tick >> 1));
+      // Space possible dips twenty ticks apart, staggered across lights.
+      const j = (tick + index) % 20 === 0 ? hash(index * 7919 + tick) : 1;
+      return j < 0.4 ? 0.45 : 0.92 + 0.08 * hash(index * 31 + (tick >> 1));
     }
     case 'dying': {
       // Bursts: windows of ~0.4 s are either dark, stuttering or lit.
-      const window = hash(index * 131 + Math.floor(tick / 24));
+      // Keep large changes at least twelve ticks apart, including window edges.
+      const halfWindow = Math.floor(tick / 12);
+      const window = hash(index * 131 + Math.floor(halfWindow / 2));
       if (window < 0.35) return 0.04;
-      if (window < 0.6) return hash(index * 17 + (tick >> 1)) < 0.5 ? 0.1 : 1;
+      if (window < 0.6) return hash(index * 17 + halfWindow) < 0.5 ? 0.1 : 1;
       return 0.85 + 0.15 * hash(index + tick);
     }
     case 'strobe':
-      return Math.floor((tick + index * 7) / 4) % 2 === 0 ? 1 : 0.02;
+      return Math.floor((tick + index * 7) / 10) % 2 === 0 ? 1 : 0.02;
     case 'pulse':
       return 0.55 + 0.45 * Math.sin((tick + index * 37) * 0.045);
   }
