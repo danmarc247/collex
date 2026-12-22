@@ -71,6 +71,14 @@ export interface EnemyExtra {
   guard: boolean;
   /** Damage factor of the floor the enemy was spawned on. */
   floorDamage: number;
+  /** Wind-up steps of the running attack, set when its marker starts. */
+  warn?: number;
+  /** Steps it has waited for its turn to attack. */
+  held?: number;
+  /** Called in by a boss: never waits for its turn. */
+  bossAdd?: boolean;
+  /** Boss: hits can not stagger it before this tick. */
+  steadyUntil?: number;
 }
 
 export interface ProjectileExtra {
@@ -88,6 +96,8 @@ export interface ProjectileExtra {
   total: number;
   /** Entity that fired it (enemy projectiles), 0 for the player. */
   source: number;
+  /** Level of the enemy that fired it. */
+  level?: number;
 }
 
 export interface PendingHit {

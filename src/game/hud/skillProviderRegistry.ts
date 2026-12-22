@@ -5,11 +5,13 @@
  * to plug cleanly into the Skill Loadout Configurator without editing core panel code.
  */
 import { Paint, type PaintId } from '../../shared/worldVocab';
+import { ailmentText } from '../../sim/systems/ailmentTexts';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   computeChassisProfileModifiers,
 } from '../../sim/systems/chassisProfiles';
+import { skillAilments } from '../../sim/systems/playerAilments';
 import {
   CHASSIS_SKILL_UNLOCKS,
   type EquippedItemsMap,
@@ -153,7 +155,7 @@ function buildCatalogItemFromDef(
   return {
     skillId: def.id,
     name: def.name,
-    description: def.description,
+    description: `${def.description} ${ailmentText(skillAilments(def.id))}`.trim(),
     glyph: getSkillGlyph(def.id),
     categoryId,
     eligible: elig.eligible,

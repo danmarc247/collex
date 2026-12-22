@@ -81,7 +81,8 @@ describe('End Boss Choreography & Phase Sequencer (ref-65 / ref-66)', () => {
 
       // Phase-escalated cadence: faster windup, faster recovery, shorter cooldown, higher damage & reach
       expect(p2.windupTicks).toBeLessThan(p1.windupTicks);
-      expect(p3.windupTicks).toBeLessThan(p2.windupTicks);
+      // The warning stops getting shorter at 30 steps (combat-fairness).
+      expect(p3.windupTicks).toBe(Math.max(30, Math.round(p1.windupTicks * 0.7)));
 
       expect(p2.recoveryTicks).toBeLessThan(p1.recoveryTicks);
       expect(p3.recoveryTicks).toBeLessThan(p2.recoveryTicks);

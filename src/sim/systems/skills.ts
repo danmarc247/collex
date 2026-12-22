@@ -19,8 +19,10 @@ import { moveCircle } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { angleDiff, must, run, type SimInternal } from './internal';
 import { splatArc, splatBlob } from './paint';
+import { provingAilments, skillAilments } from './playerAilments';
 import { breakPropsInRadius, damageProp, propsInArc } from './props';
-import type { ProvingAilment, ProvingTarget } from './provingBay';
+import type { ProvingTarget } from './provingBay';
+import type { SkillId } from './skillIds';
 
 const STEP_S = 1 / 60;
 const SLOT_COUNT = 4;
@@ -28,17 +30,7 @@ const DASH_SHATTER_PAD = 0.35;
 const DASH_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 
 /** Identifiers for Sector 1 item-granted active skills on the 1-2-3-4 hotbar. */
-export type SkillId =
-  | 'arc_discharge'
-  | 'pneumatic_breach'
-  | 'rail_overwatch'
-  | 'sodium_flare'
-  | 'hydraulic_surge'
-  | 'rig_overclock'
-  | 'cryo_vent'
-  | 'telemetry_ping'
-  | 'void_shutter'
-  | 'rebar_sweep';
+export type { SkillId };
 
 export type SkillPhase = 'idle' | 'windup' | 'active' | 'recovery';
 export type SkillSlotIndex = 0 | 1 | 2 | 3;
@@ -748,6 +740,7 @@ function applyEnemySkillHit(
     knockback: def.knockback,
     stagger: def.stagger,
     leech: true,
+    ailments: skillAilments(def.id),
   });
   if (amount <= 0) return;
 
@@ -771,24 +764,6 @@ function applyEnemySkillHit(
   }
 }
 
-function provingAilmentsForSkill(skillId: SkillId): Partial<Record<ProvingAilment, number>> | undefined {
-  switch (skillId) {
-    case 'arc_discharge':
-    case 'rail_overwatch':
-    case 'telemetry_ping':
-      return { shock: 45 };
-    case 'sodium_flare':
-      return { burn: 55 };
-    case 'cryo_vent':
-      return { cryo: 35 };
-    case 'pneumatic_breach':
-    case 'rebar_sweep':
-      return { corrosive: 30 };
-    default:
-      return undefined;
-  }
-}
-
 function applyProvingSkillHit(
   sim: SimInternal,
   loadout: SkillLoadoutState,
@@ -806,7 +781,7 @@ function applyProvingSkillHit(
     crit: true,
     stagger: def.stagger,
     leech: true,
-    ailments: provingAilmentsForSkill(def.id),
+    ailments: provingAilments(skillAilments(def.id)),
   });
   if (!res || res.effectiveDamage <= 0) return;
 

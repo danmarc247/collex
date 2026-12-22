@@ -37,8 +37,17 @@ interface TextSlot {
   baseH: number;
 }
 
+/** Banners closer than this on the ground would cover each other, metres. */
+const BANNER_NEAR = 2.2;
+/** Height kept between two such banners, metres. */
+const BANNER_GAP = 0.85;
+
 const CANVAS_W = 512;
 const CANVAS_H = 128;
+
+const easeOutCubic = (u: number) => 1 - (1 - u) ** 3;
+
+const isBannerStyle = (style: WorldTextStyle) => style === 'event' || style === 'boss' || style === 'loot';
 
 const STYLE_COLOR: Record<WorldTextStyle, { fg: string; stroke: string; pill?: string; border?: string }> = {
   hit: { fg: '#F5F5F7', stroke: '#000000' },
@@ -60,7 +69,7 @@ function drawTextToCanvas(
   const fg = accentHex && style === 'loot' ? accentHex : spec.fg;
   const border = accentHex ?? spec.border;
 
-  const isBanner = style === 'event' || style === 'boss' || style === 'loot';
+  const isBanner = isBannerStyle(style);
   const fontSize = style === 'crit' ? 62 : style === 'boss' ? 44 : isBanner ? 38 : 50;
   const font = isBanner
     ? `700 ${fontSize}px "IBM Plex Mono", "Inter", sans-serif`
@@ -192,16 +201,18 @@ export class WorldTextLayer {
     const { aspect } = drawTextToCanvas(slot.ctx, text, style, accentHex);
     slot.texture.needsUpdate = true;
 
-    const isBanner = style === 'event' || style === 'boss' || style === 'loot';
+    const isBanner = isBannerStyle(style);
     const spread = (seed - 0.5) * (isBanner ? 0.5 : 1.4);
     const spreadZ = (((seed * 7.13) % 1) - 0.5) * (isBanner ? 0.35 : 0.9);
+
+    const clearY = isBanner ? this.clearHeight(x, z, time) : Number.NEGATIVE_INFINITY;
 
     slot.active = true;
     slot.born = time;
     slot.style = style;
     slot.life = style === 'boss' ? 1.85 : isBanner ? 1.45 : style === 'crit' ? 1.05 : 0.78;
     slot.baseX = x + spread * 0.28;
-    slot.baseY = y + (isBanner ? 0.65 : 0.25);
+    slot.baseY = Math.max(y + (isBanner ? 0.65 : 0.25), clearY);
     slot.baseZ = z + spreadZ * 0.28;
     slot.vx = spread * (style === 'crit' ? 1.25 : 0.75);
     slot.vy = style === 'crit' ? 2.55 : isBanner ? 1.35 : 1.9;
@@ -215,6 +226,17 @@ export class WorldTextLayer {
     slot.sprite.scale.set(slot.baseW * 0.6, slot.baseH * 0.6, 1);
     slot.material.opacity = 1;
     slot.sprite.visible = true;
+  }
+
+  /** Lowest height at which a new banner clears the ones still showing around (x, z). */
+  private clearHeight(x: number, z: number, time: number): number {
+    let y = Number.NEGATIVE_INFINITY;
+    for (const s of this.slots) {
+      if (!s.active || !isBannerStyle(s.style) || time - s.born >= s.life) continue;
+      if (Math.hypot(s.baseX - x, s.baseZ - z) < BANNER_NEAR)
+        y = Math.max(y, s.baseY + s.vy * easeOutCubic((time - s.born) / s.life) + BANNER_GAP);
+    }
+    return y;
   }
 
   /** Helper for rare+ loot drops with Standard 6-tier ARPG rarity coloring. */
@@ -238,7 +260,7 @@ export class WorldTextLayer {
       }
       const u = age / s.life;
       // Logarithmic deceleration rise + gentle gravity arc on hit numbers.
-      const easeOut = 1 - (1 - u) * (1 - u) * (1 - u);
+      const easeOut = easeOutCubic(u);
       const gravity = s.style === 'hit' || s.style === 'crit' || s.style === 'hurt' ? -1.45 * age * age : 0;
       const px = s.baseX + s.vx * easeOut;
       const py = s.baseY + s.vy * easeOut + gravity;
