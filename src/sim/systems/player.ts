@@ -5,7 +5,7 @@ import { Paint } from '../events';
 import { DODGE_BUFF_STEPS } from '../items';
 import { type PropKind, Surface, Tile } from '../level';
 import { cellAt, descend, fillField, lineOfSight, UNREACHABLE } from '../nav';
-import { sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
+import { attackPhaseSteps, sheetWeaponDamage, weaponLevelMult } from '../sheetNumbers';
 import {
   Body,
   Clock,
@@ -96,7 +96,7 @@ export function weaponDamage(sim: SimInternal): number {
 
 function attackScale(sim: SimInternal, steps: number): number {
   const streakBonus = streakAttackSpeedPct(run(sim.world).streak);
-  return Math.max(1, Math.round(steps / (1 + ((sim.p.stats.attackSpeedPct ?? 0) + streakBonus) / 100)));
+  return attackPhaseSteps(steps, (sim.p.stats.attackSpeedPct ?? 0) + streakBonus);
 }
 
 /** Click-to-move: direction toward actions.moveTo, or null on arrival / no path. */

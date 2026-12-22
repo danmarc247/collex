@@ -2,7 +2,7 @@ import { AFFIX_BY_ID } from './affixes';
 import { EFFECT_TEXT, STAT_LABEL, STRINGS } from './flavor';
 import { calibratedStats, DETECTION_METRES } from './stats';
 import { TIER_NAMES } from './tuning';
-import { type Item, STAT_KEYS, type StatKey } from './types';
+import { type Affix, type Item, STAT_KEYS, type StatKey } from './types';
 
 const FLAT: readonly StatKey[] = ['damage', 'armor', 'retention', 'caffeine', 'detection'];
 
@@ -23,11 +23,22 @@ function statLine(key: StatKey, v: number): string {
   return FLAT.includes(key) ? `${sign}${shown} ${STAT_LABEL[key]}` : `${sign}${shown}% ${STAT_LABEL[key]}`;
 }
 
+/** Text of one affix with its rolled value, conditions included. */
+export function affixText(af: Affix): string {
+  const def = AFFIX_BY_ID.get(af.id);
+  const text = def
+    ? def.text.replace('{v}', String(af.value)).replace('{m}', reach(af.value))
+    : statLine(af.stat, af.value);
+  return af.paradox ? `${text} ${STRINGS.paradox}` : text;
+}
+
 /** Tooltip text: base stats (calibrated), affixes, effects, calibration and sockets. */
 export function describeItem(item: Item): {
   title: string;
   tierName: string;
   lines: string[];
+  /** Index of the first affix in `lines`; one line per affix, in item order. */
+  affixesFrom: number;
   flavor: string;
 } {
   const lines: string[] = [];
@@ -40,13 +51,8 @@ export function describeItem(item: Item): {
       if (v !== undefined) lines.push(k === 'damage' ? `${round(v)} Damage` : statLine(k, v));
     }
   }
-  for (const af of item.affixes) {
-    const def = AFFIX_BY_ID.get(af.id);
-    const text = def
-      ? def.text.replace('{v}', String(af.value)).replace('{m}', reach(af.value))
-      : statLine(af.stat, af.value);
-    lines.push(af.paradox ? `${text} ${STRINGS.paradox}` : text);
-  }
+  const affixesFrom = lines.length;
+  for (const af of item.affixes) lines.push(affixText(af));
   for (const e of item.effects) lines.push(EFFECT_TEXT[e] ?? e);
   if (item.calibration > 0) lines.push(STRINGS.calibration.replace('{n}', String(item.calibration)));
   if (item.sockets) {
@@ -56,5 +62,5 @@ export function describeItem(item: Item): {
       if (gem) for (const e of gem.effects) lines.push(EFFECT_TEXT[e] ?? e);
     }
   }
-  return { title: item.name, tierName: TIER_NAMES[item.tier], lines, flavor: item.flavor };
+  return { title: item.name, tierName: TIER_NAMES[item.tier], lines, affixesFrom, flavor: item.flavor };
 }

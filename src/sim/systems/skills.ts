@@ -3,7 +3,7 @@ import { Paint, type PaintId } from '../events';
 import { ITEM_SLOTS, type ItemSlot } from '../items';
 import { type PropKind, Tile } from '../level';
 import { cellAt } from '../nav';
-import { sheetWeaponDamage } from '../sheetNumbers';
+import { sheetWeaponDamage, skillCooldownSteps } from '../sheetNumbers';
 import type { Sim } from '../sim';
 import { Body, Enemy, Facing, Inventory, Player, Position, Run } from '../traits';
 import {
@@ -621,8 +621,7 @@ export function assignSkill(
 }
 
 function scaledCooldownSteps(sim: SimInternal, baseSteps: number): number {
-  const cdrPct = sim.p.stats.cooldownPct ?? 0;
-  return Math.max(1, Math.round(baseSteps * Math.max(0.2, 1 - cdrPct / 100)));
+  return skillCooldownSteps(sim.p.stats, baseSteps);
 }
 
 /** Returns true if no skill is active or the currently active skill permits dodge-canceling. */

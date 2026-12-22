@@ -32,3 +32,11 @@ export function sheetCritChance(stats: Stats, extraPct = 0): number {
 export function sheetCritMult(stats: Stats, extraPct = 0): number {
   return PLAYER.critMult + ((stats.critDamagePct ?? 0) + extraPct) / 100;
 }
+
+/** Length of one attack phase in steps at an attack speed bonus in percent. */
+export const attackPhaseSteps = (baseSteps: number, speedPct: number): number =>
+  Math.max(1, Math.round(baseSteps / (1 + speedPct / 100)));
+
+/** Cooldown of a skill in steps with the cooldown recovery of a sheet; at most 80 % shorter. */
+export const skillCooldownSteps = (stats: Stats, baseSteps: number): number =>
+  Math.max(1, Math.round(baseSteps * Math.max(0.2, 1 - (stats.cooldownPct ?? 0) / 100)));
