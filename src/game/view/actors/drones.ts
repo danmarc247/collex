@@ -9,6 +9,8 @@
  *  - 2: pinpoint star-flare core (brightens via per-instance attribute during wind-up / strike)
  *  - 3: crisp 1px arterial-crimson (#FF2442) CV tracking frame (rigid, high-contrast)
  */
+
+import type { Entity } from 'koota';
 import {
   abs,
   attribute,
@@ -39,6 +41,7 @@ import type { Sim } from '../../../sim/sim';
 import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
+import type { EnemyKits } from './kits';
 import { GeoBuilder } from './prop-geo';
 
 type F = Node<'float'>;
@@ -138,6 +141,9 @@ export class Drones {
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3(1, 1, 1);
   count = 0;
+  /** Draws the named enemies that fly; the others are the drones of this file. */
+  kits: EnemyKits | null = null;
+  private readonly at = { x: 0, z: 0, lift: 0, scale: 1 };
 
   constructor(capacity: number) {
     const geo = droneGeometry();
@@ -256,6 +262,8 @@ export class Drones {
     const inst = this.inst.array as Float32Array;
     const cap = this.inst.count;
     let n = 0;
+    let dressed = 0;
+    this.kits?.forgetDrones((ent) => w.has(ent as unknown as Entity));
     const hide2 = hideDist * hideDist;
     const alive = w.query(Enemy, Position);
     for (let k = 0; k < alive.length && n < cap; k++) {
@@ -280,6 +288,15 @@ export class Drones {
       this.e.set(pitch, yaw, roll);
       this.q.setFromEuler(this.e);
       const elite = en.elite[id] ? 1.12 : 1;
+      const frozen = en.state[id] === 'frozen';
+      this.at.x = x;
+      this.at.z = z;
+      this.at.lift = frozen ? 0 : y - DRONE.hover;
+      this.at.scale = elite;
+      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, frozen ? 'frozen' : 'live')) {
+        dressed++;
+        continue;
+      }
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale * elite));
       this.mesh.setMatrixAt(n, this.mtx);
       const state = en.state[id];
@@ -311,6 +328,14 @@ export class Drones {
       const y = DRONE.hover * (1 - f * f) + 0.12 * f * f;
       this.e.set(f * (1.2 + seed), (fac.angle[id] ?? 0) + f * 3 * seed, f * 0.9);
       this.q.setFromEuler(this.e);
+      this.at.x = x;
+      this.at.z = z;
+      this.at.lift = 0;
+      this.at.scale = 1;
+      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead')) {
+        dressed++;
+        continue;
+      }
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale));
       this.mesh.setMatrixAt(n, this.mtx);
       const base = n * 4;
@@ -320,7 +345,7 @@ export class Drones {
       inst[base + 3] = Math.max(0.15, 1 - elapsed / DRONE.deadSteps);
       n++;
     }
-    this.count = n;
+    this.count = n + dressed;
     this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (n > 0) {

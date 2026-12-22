@@ -12,6 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { floatGeometry } from '../../../../engine/assets/floatGeometry';
 import type { StationKind } from '../../../../sim/level';
 import { DETAIL, FX, type PartKit } from '../kit/partKit';
 import { C, PROP_BUILDERS } from '../props/propBuilders';
@@ -287,7 +288,7 @@ function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshStandardN
 }
 
 function normalizeMeshPart(mesh: THREE.Mesh): THREE.BufferGeometry {
-  const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  const part = floatGeometry(mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone());
   part.applyMatrix4(mesh.matrixWorld);
   if (!part.getAttribute('normal')) part.computeVertexNormals();
   if (!part.getAttribute('uv')) {

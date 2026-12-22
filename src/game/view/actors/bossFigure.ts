@@ -1,0 +1,149 @@
+/** The figure of a boss: a copy of its model on the rig of its actor, moved by what the boss does. */
+import type { Entity, World } from 'koota';
+import * as THREE from 'three/webgpu';
+import { getBossInvulnTicks, getLiveBossState } from '../../../sim/systems/bossChoreography';
+import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
+import { BOSS_MOTION, BossMotion, type BossSigns } from './bossMotion';
+import type { CharacterRig } from './character';
+
+/** Height of the hip joints as a share of the figure (scripts/rig-actors.mjs). */
+const LEG_SHARE = 0.47;
+
+type OwnState = Readonly<Pick<BossSigns, 'state' | 'steps' | 'speed' | 'attack' | 'windup'>>;
+
+/** Turns the live state of a boss into steps since its last blow and its last phase change. */
+export class BossWatch {
+  private struckAt = -1;
+  private overAt = -1;
+  private shiftAt = -1;
+  private invuln = 0;
+
+  /** Once per frame; `now` is the simulation time in steps. */
+  read(world: World, boss: Entity, own: OwnState, now: number): BossSigns {
+    const invuln = getBossInvulnTicks(world, boss);
+    if (invuln > this.invuln) this.shiftAt = now;
+    this.invuln = invuln;
+    return {
+      state: own.state,
+      steps: own.steps,
+      speed: own.speed,
+      attack: own.attack,
+      windup: own.windup,
+      shifted: this.shiftAt < 0 ? -1 : now - this.shiftAt,
+      cast: this.cast(getLiveBossState(world, boss)?.activeAttackTelegraph?.progress, now),
+      dead: -1,
+    };
+  }
+
+  private cast(progress: number | undefined, now: number): BossSigns['cast'] {
+    if (progress !== undefined) {
+      this.overAt = -1;
+      if (progress < 1) this.struckAt = -1;
+      else if (this.struckAt < 0) this.struckAt = now;
+      return { progress, struck: this.struckAt < 0 ? -1 : now - this.struckAt };
+    }
+    if (this.struckAt < 0) return null;
+    if (this.overAt < 0) this.overAt = now;
+    const over = now - this.overAt;
+    if (over <= BOSS_MOTION.castRecoverSteps) return { progress: 1, struck: now - this.struckAt, over };
+    this.struckAt = -1;
+    this.overAt = -1;
+    return null;
+  }
+}
+
+/** Light of the hits on a boss. */
+const HIT = {
+  /** Seconds between two flashes: three a second are the limit for a body this large. */
+  gap: 1 / 3,
+  fade: 0.22,
+  calm: 0.35,
+} as const;
+
+/** Turns hits, however fast they come, into flashes that nobody has to look away from. */
+export class BossHits {
+  private shownAt = Number.NEGATIVE_INFINITY;
+
+  /** `struckAt`: time of the latest hit, `now`: both in seconds; `calm`: reduced flashing. */
+  read(struckAt: number, now: number, calm: boolean): number {
+    if (struckAt > this.shownAt && now - struckAt < HIT.fade && now - this.shownAt >= HIT.gap)
+      this.shownAt = now;
+    return Math.max(0, 1 - (now - this.shownAt) / HIT.fade) * (calm ? HIT.calm : 1);
+  }
+}
+
+/** Radius of the wire shell that `bossCage` places. */
+export const SHELL_RADIUS = 0.86;
+const UP = new THREE.Vector3(0, 1, 0);
+const _p = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3();
+
+/** Places the shell of an immune boss around its whole figure of `height` metres. `t` in seconds. */
+export function bossCage(
+  out: THREE.Matrix4,
+  x: number,
+  z: number,
+  height: number,
+  t: number,
+  calm: boolean,
+): void {
+  const pulse = calm ? 1 : 1 + 0.05 * Math.sin(t * 12);
+  _s.setScalar(((height * 0.6) / SHELL_RADIUS) * pulse);
+  out.compose(_p.set(x, height * 0.5, z), _q.setFromAxisAngle(UP, t * 1.8), _s);
+}
+
+export interface BossFigure {
+  readonly spec: BossModelSpec;
+  readonly group: THREE.Group;
+  readonly meshes: readonly THREE.Mesh[];
+  readonly motion: BossMotion;
+  readonly watch: BossWatch;
+  /** Once per frame; for the arguments see `BossHits`. */
+  hit(struckAt: number, now: number, calm: boolean): void;
+  dispose(): void;
+}
+
+/**
+ * Puts a copy of the model on `rig`, whose root is drawn `rigScale` times as large at normal size;
+ * the model itself is already in metres. Its motion runs with the updates of the rig.
+ */
+export function createBossFigure(
+  template: BossModelTemplate,
+  rig: CharacterRig,
+  rigScale: number,
+  castShadow: boolean,
+): BossFigure {
+  const group = cloneBossModel(template);
+  const meshes: THREE.Mesh[] = [];
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = castShadow;
+    mesh.userData.flash = 0;
+    meshes.push(mesh);
+  });
+  group.scale.setScalar(rigScale > 0 ? 1 / rigScale : 1);
+  rig.lean.add(group);
+  // An elite boss is drawn larger, so its steps are longer too.
+  const leg = LEG_SHARE * template.spec.targetHeight * rig.root.scale.y * group.scale.y;
+  const motion = new BossMotion(group, template.clips, leg);
+  const hits = new BossHits();
+  rig.afterUpdate = (dt) => motion.update(dt);
+  return {
+    spec: template.spec,
+    group,
+    meshes,
+    motion,
+    watch: new BossWatch(),
+    hit(struckAt, now, calm) {
+      const flash = hits.read(struckAt, now, calm);
+      for (const mesh of meshes) mesh.userData.flash = flash;
+    },
+    dispose() {
+      rig.afterUpdate = null;
+      motion.dispose();
+      group.removeFromParent();
+    },
+  };
+}

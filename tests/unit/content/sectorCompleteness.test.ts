@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
+import { LEVEL_DOWNLOAD_BUDGET_BYTES } from '../../../src/engine/assets/residencyManifest';
 import { PLACE_BEDS, PLACE_LAYERS } from '../../../src/engine/audio/placeAmbience';
 import { EVENT_SOUNDS, SOUNDS } from '../../../src/engine/audio/sounds';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../../../src/game/story/table';
 import { ENEMY_ARCHETYPE_GLBS, enemyGlbFor } from '../../../src/game/view/actors/enemyModels';
 import { TILESET_LANDMARKS } from '../../../src/game/view/level/murals';
+import { placeFiles } from '../../../src/game/view/level/placeFiles';
 import { SECONDARY_LANDMARKS } from '../../../src/game/view/level/stations/landmarkAnchor';
 import type { TilesetId } from '../../../src/game/view/level/tilesets';
 import { ACT2_ENEMY_ROSTER, ACT2_ZONE_BOSS_IDS } from '../../../src/sim/enemies/act2FoundryRoster';
@@ -104,6 +106,18 @@ describe('Sectors I to V: nothing is missing', () => {
     expect([...missing]).toEqual([]);
   });
 
+  test.each(PLACES)('%s prefetch files exist and fit the level download budget', (place) => {
+    for (const tier of ['low', 'mid', 'high'] as const) {
+      const files = placeFiles(place, tier);
+      expect(files.length).toBeGreaterThan(0);
+      const bytes = files.reduce(
+        (total, file) => total + fs.statSync(path.join(ROOT, 'public', file)).size,
+        0,
+      );
+      expect(bytes, `${place} ${tier}`).toBeLessThan(LEVEL_DOWNLOAD_BUDGET_BYTES);
+    }
+  });
+
   test('every place has a landmark model on disk', () => {
     for (const place of PLACES) {
       const entry = TILESET_LANDMARKS[place];
@@ -122,7 +136,12 @@ describe('Sectors I to V: nothing is missing', () => {
         }),
       ),
     );
-    expect(PLACE_LANDMARKS).toHaveLength(PLACES.length - 4);
+    const registered = [
+      ...HUBS.slice(1).map((id) => TILESET_LANDMARKS[id].landmarkGlb),
+      ...ZONES.slice(3).map((id) => SECONDARY_LANDMARKS[id]),
+      TILESET_LANDMARKS.wet_room_finale.landmarkGlb,
+    ];
+    expect(registered).toEqual(PLACE_LANDMARKS.map((name) => `/assets/landmarks/${name}.glb`));
   }, 60_000);
 
   test('every place resolves to an enemy model on disk for every enemy kind', () => {

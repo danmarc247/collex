@@ -75,14 +75,14 @@ test('Stations are complete when the level is ready, also on a slow connection',
   destroySim(sim);
 }, 90_000);
 
-test.each(['hub', 'tenement'] as const)(
+test.each(['hub', 'tenement', 'foundry'] as const)(
   'Files match the level, and nothing is requested later: %s',
   async (scene) => {
     const sim = createSim({ seed: 7, scene }) as SimInternal;
     requested();
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);
-    await Promise.all([level.ready, actors.ready, actors.prepareBoss(sim)]);
+    await Promise.all([level.ready, actors.ready, actors.prepareBoss(sim), actors.prepare(sim)]);
     const listed = placeFiles(resolveTileset(sim.level).id, 'high');
     const files = requested();
     if (scene === 'hub') expect(files.length).toBeGreaterThan(5);

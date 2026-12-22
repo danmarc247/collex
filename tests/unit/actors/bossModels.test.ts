@@ -111,7 +111,7 @@ function skinnedTemplate() {
   root.add(bone, mesh);
   root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([bone]));
-  return { mesh, template: { spec: bossSpecForSector(3), root, dispose() {} } };
+  return { mesh, template: { spec: bossSpecForSector(3), root, clips: [], dispose() {} } };
 }
 const skinnedPart = (copy: THREE.Group) =>
   copy.children.find((c) => c instanceof THREE.SkinnedMesh) as THREE.SkinnedMesh;

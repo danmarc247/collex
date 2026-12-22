@@ -1,0 +1,221 @@
+/**
+ * Bodies of the named enemies of Sectors II to V: `public/assets/enemies/parts/<id>.glb`, built by
+ * scripts/forge-enemy-kits.mjs, which also describes the file format. A kit replaces the plain
+ * chassis (../enemyMesh.ts) and is drawn through the same batches, so a crowd stays cheap.
+ *
+ * The kits of a zone load before its first frame (see `prepare` in ../index.ts) and stay for the whole
+ * level. Hubs and Sector I have none. A kit that does not load leaves its enemies on the chassis.
+ */
+
+import * as THREE from 'three/webgpu';
+import { NEVER_DRAWN } from '../../../../engine/warmup';
+import type { EnemyKind } from '../../../../sim/level';
+import type { Sim } from '../../../../sim/sim';
+import { hash01 } from '../../fx/shared';
+import type { TilesetId } from '../../level/tilesets';
+import type { EnemyAnimStyle } from '../anim-table';
+import type { CharacterRig } from '../character';
+import { createOpticMaterial, type Finish, type SciFiChassis } from '../enemyMesh';
+import type { FigureBatches, FigurePart } from '../figureBatches';
+import { type Kit, load, plain, readKit } from './load';
+import { createPlateMaterial, type KitLook, liftColors, lookOf, setPlateSurface } from './look';
+import { Clock, type KitPart, type KitState, moved } from './motion';
+import { kitsOfZone, type ZoneKits } from './table';
+
+const _m = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+
+export interface KitBody extends SciFiChassis {
+  readonly kit: string;
+  readonly style: EnemyAnimStyle | null;
+  /** Moves the parts of an enemy that flies. Call before its matrices are read. */
+  animate(time: number, state: KitState): void;
+}
+
+export class EnemyKits {
+  private readonly kits = new Map<string, Kit>();
+  private readonly plates = createPlateMaterial();
+  private readonly optic = createOpticMaterial();
+  private readonly drones = new Map<number, Clock>();
+  private table: ZoneKits | null = null;
+  private wanted = 0;
+  private houndClips: THREE.AnimationClip[] | null = null;
+  private readonly node = new THREE.Object3D();
+  private readonly local = new THREE.Matrix4();
+
+  constructor(
+    private readonly batches: FigureBatches,
+    private readonly figures: number,
+    /** Receives the clips of four-legged enemies, to add them to the runner's. */
+    private readonly onClips: (clips: readonly THREE.AnimationClip[]) => void,
+  ) {}
+
+  /** Loads the kits of a zone and drops those of the last one. Nothing is left to load in play. */
+  async prepare(tileset: TilesetId): Promise<void> {
+    const turn = ++this.wanted;
+    const table = kitsOfZone(tileset);
+    const ids = new Set(Object.values(table ?? {}));
+    const look = lookOf(tileset);
+    this.table = table;
+    this.drones.clear();
+    for (const [id, kit] of this.kits) {
+      if (ids.has(id)) continue;
+      this.kits.delete(id);
+      this.drop(kit);
+    }
+    await Promise.all(
+      [...ids].map(async (id) => {
+        if (this.kits.has(id)) return;
+        try {
+          const kit = await readKit(id);
+          liftColors(kit.parts, look);
+          await this.readClips(kit);
+          if (turn !== this.wanted || this.kits.has(id)) {
+            for (const g of kit.geometries) g.dispose();
+            return;
+          }
+          this.addBatches(kit, look);
+          this.kits.set(id, kit);
+        } catch (err) {
+          console.error(`Enemy kit ${id} did not load, its enemies keep the plain chassis:`, err);
+        }
+      }),
+    );
+  }
+
+  /** The kit an enemy wears, or null for the plain chassis. */
+  kitOf(sim: Sim, ent: number, kind: EnemyKind): string | null {
+    const table = this.table;
+    if (!table || kind === 'understudy') return null;
+    // Sector II names each enemy itself: a large Proxy Frame there is a brute, a small one a smelter.
+    const named = sim.sector2EntityMeta?.[ent]?.archetypeId;
+    const id = named && Object.values(table).includes(named) ? named : table[kind];
+    return id && this.kits.has(id) ? id : null;
+  }
+
+  /** Dresses a figure in a kit. The figure's own mesh stays hidden, as with the chassis. */
+  attach(rig: CharacterRig, id: string, seed: number): KitBody | null {
+    const kit = this.kits.get(id);
+    if (!kit) return null;
+    const clock = new Clock(seed * Math.PI * 2);
+    const bones = new Map<string, THREE.Object3D>();
+    let body: THREE.Object3D | null = null;
+    if (kit.flies) {
+      body = new THREE.Object3D();
+      body.name = 'body';
+      rig.lean.add(body);
+    } else for (const b of rig.bones) bones.set(plain(b.name), b);
+    const moving: { part: KitPart; local: THREE.Matrix4 }[] = [];
+    const parts: FigurePart[] = [];
+    for (const part of kit.parts) {
+      const node = body ?? bones.get(part.bone);
+      if (!node) continue;
+      const local = part.motion ? moved(part, seed, new THREE.Matrix4()) : part.local;
+      if (part.motion) moving.push({ part, local });
+      parts.push({ key: part.key, node, local, color: part.color });
+    }
+    rig.mesh.visible = false;
+    rig.mesh.userData[NEVER_DRAWN] = true;
+    return {
+      kit: id,
+      style: kit.style,
+      parts,
+      animate(time, state) {
+        if (!body) return;
+        const t = clock.advance(time, state);
+        for (const m of moving) moved(m.part, t, m.local);
+        body.position.y = -kit.lowest * clock.fallen;
+      },
+      dispose() {
+        body?.removeFromParent();
+        rig.mesh.visible = true;
+        rig.mesh.userData[NEVER_DRAWN] = false;
+      },
+    };
+  }
+
+  /**
+   * Draws an enemy that has no figure (kind `drone`). `lift` moves it off its own flying height, and
+   * it banks around its middle. Returns false when it has no kit.
+   */
+  drawDrone(
+    sim: Sim,
+    ent: number,
+    at: { readonly x: number; readonly z: number; readonly lift: number; readonly scale: number },
+    turn: THREE.Quaternion,
+    time: number,
+    state: KitState,
+  ): boolean {
+    const kit = this.kits.get(this.kitOf(sim, ent, 'drone') ?? '');
+    if (!kit) return false;
+    let clock = this.drones.get(ent);
+    if (!clock) {
+      clock = new Clock(hash01(ent) * Math.PI * 2);
+      this.drones.set(ent, clock);
+    }
+    const t = clock.advance(time, state);
+    const y = kit.middle * at.scale + at.lift - kit.lowest * at.scale * clock.fallen;
+    const world = this.node.matrixWorld.compose(_v.set(at.x, y, at.z), turn, _scale.setScalar(at.scale));
+    world.multiply(_m.makeTranslation(0, -kit.middle, 0));
+    for (const part of kit.parts) {
+      scratch.key = part.key;
+      scratch.node = this.node;
+      scratch.local = moved(part, t, this.local);
+      scratch.color = part.color;
+      this.batches.push(scratch);
+    }
+    return true;
+  }
+
+  /** Forgets drones that are gone. */
+  forgetDrones(alive: (ent: number) => boolean): void {
+    for (const ent of this.drones.keys()) if (!alive(ent)) this.drones.delete(ent);
+  }
+
+  dispose(): void {
+    this.wanted++;
+    for (const kit of this.kits.values()) this.drop(kit);
+    this.kits.clear();
+    this.drones.clear();
+    this.plates.dispose();
+    this.optic.dispose();
+  }
+
+  private async readClips(kit: Kit): Promise<void> {
+    if (!kit.clips || this.houndClips) return;
+    this.houndClips = (await load(`characters/${kit.clips}.glb`)).animations;
+    this.onClips(this.houndClips);
+  }
+
+  private drop(kit: Kit): void {
+    for (const key of new Set(kit.parts.map((p) => p.key))) this.batches.remove(key);
+    for (const g of kit.geometries) g.dispose();
+  }
+
+  private addBatches(kit: Kit, look: KitLook): void {
+    const uses = new Map<string, number>();
+    for (const p of kit.parts) uses.set(p.key, (uses.get(p.key) ?? 0) + 1);
+    for (const [key, perFigure] of uses) {
+      const [, , index, finish] = key.split(':') as [string, string, string, Finish];
+      const geometry = kit.geometries[Number(index)] as THREE.BufferGeometry;
+      geometry.deleteAttribute('color');
+      if (finish !== 'optic') setPlateSurface(geometry, finish, look);
+      this.batches.add({
+        key,
+        geometry,
+        material: finish === 'optic' ? this.optic : this.plates,
+        capacity: this.figures * perFigure,
+        tinted: true,
+        castShadow: finish !== 'optic',
+      });
+    }
+  }
+}
+
+const _scale = new THREE.Vector3();
+const scratch: { -readonly [K in keyof FigurePart]: FigurePart[K] } = {
+  key: '',
+  node: new THREE.Object3D(),
+  local: null,
+  color: null,
+};

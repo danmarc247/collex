@@ -10,6 +10,7 @@ import type { ZonePreloadOverlay } from '../hud/zonePreloadOverlay';
 import type { HudSync } from '../hudSync';
 import type { GameModules } from '../modules';
 import type { PlaceDownloads } from '../placeDownloads';
+import { resolveTileset } from '../view/level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../view/types';
 import type { HeroPosition } from './heroPosition';
 import { GAME } from './tuning.data';
@@ -107,7 +108,7 @@ export function createLevelViews(deps: {
     views = await Promise.all(modules.views.map((make) => make(ctx, sim)));
     group = findGroup();
     terminal.place();
-    modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
+    modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);
     const at = hero.at(1);
     placeCamera(at);
     // One update builds the figures around the start, then everything the level can show compiles

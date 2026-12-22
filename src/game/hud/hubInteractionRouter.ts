@@ -13,13 +13,13 @@ import type { Currencies } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import {
   ACT2_OPERATOR_IDS,
-  type ExtendedHubStationActivity,
   type HubOperatorId,
   type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
 import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
 import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
+import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -47,7 +47,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
-import { afterTalk } from './stationTalk';
+import { afterTalk, EXTENDED_ACTIVITY_TO_STATION, type ExtendedStationActivityInput } from './stationTalk';
 import { createTalkWatch, finishPellDebrief } from './talkWatch';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
@@ -58,24 +58,7 @@ export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperato
   board_bounties: 'supervisor',
 });
 
-export type ExtendedStationActivityInput =
-  ExtendedHubStationActivity | 'shield_calibration' | 'foundry_forge';
-
-export const EXTENDED_ACTIVITY_TO_STATION: Readonly<Record<ExtendedStationActivityInput, StationKind>> =
-  Object.freeze({
-    shop_merchant: 'merchant',
-    bench_calibration: 'gaffer',
-    board_bounties: 'supervisor',
-    shield_calibration: 'gaffer',
-    foundry_forge: 'proptable',
-    telemetry_archive: 'dubbing',
-    sector_gate: 'gate',
-    armor_repair: 'proptable',
-    proving_target_console: 'dubbing',
-    stash_locker: 'vending',
-    station_service: 'merchant',
-    warp_gate: 'gate',
-  });
+export { EXTENDED_ACTIVITY_TO_STATION, type ExtendedStationActivityInput } from './stationTalk';
 
 const SECTOR1_ZONES_BY_CLEAR_COUNT = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'] as const;
 
@@ -484,11 +467,6 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
-    // The operators of Outposts III and IV sign without their talk until the owner has read the text
-    // (narrative-acts-2-to-5-ink, task 4.1). The talk stays unseen, so it can still play later.
-    const gateBeat =
-      station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
-    if (gateBeat) applyBeatSimSideEffects(gateBeat.id);
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
       const next = afterTalk(station, openedByShortcut, hubDepth);
@@ -497,6 +475,20 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
     const ending = deps.storyEnding?.() ?? '';
+    const gate = station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
+    const talk =
+      gate ??
+      (isHubActive() && !isStoryOver(ending) ? nextOutpostTalk(sim, hubDepth, station, seenBeatIds) : null);
+    if (talk) {
+      seenBeatIds.add(talk.id);
+      if (gate) applyBeatSimSideEffects(gate.id);
+      greetWithKnot(station, talk.inkKnot);
+      const next = afterTalk(station, openedByShortcut, hubDepth);
+      pendingFallback = hasConversation() ? next : null;
+      if (pendingFallback) deps.onPlayAudio?.('open');
+      else openFallback(next);
+      return;
+    }
     const isRouted =
       isHubActive() &&
       (hubDepth === 1 ? isAct2Operator(station) || station === 'vending' : isHubOperator(station));

@@ -13,11 +13,11 @@ export type PropSpec = [PropKind, string, number, number];
 const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
   // Sector I — Surface & Sub-Deck
   projection_sanctuary: [
-    ['crate', 'ph_b6_wooden_military_crate', 1.15, 0xb8c0c8],
+    ['crate', 'ph_b3_metal_tool_chest', 1.15, 0xb8c0c8],
     ['barrel', 'ph_b6_metal_jerrycan', 0.55, 0xb6c0c8],
     ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xc83844],
     ['dumpster', 'grit_b2_oil_drum_cluster', 1.05, 0xb2bac2],
-    ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xbcc4cc],
+    ['ac_unit', 'ph_utility_box_02', 1.15, 0xbcc4cc],
     ['terminal', 'grit_b2_breaker_cabinet', 1.25, 0xb8ccd6],
     ['floodlight_stand', 'ph_b6_tool_cart', 1.1, 0xc0c8d0],
     ['rubble', 'grit_b2_rebar_barricade', 0.95, 0xb0b6be],
@@ -29,7 +29,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['dumpster', 'grit_noir_sump_pump', 1.18, 0x989ea6],
     ['ac_unit', 'grit_noir_conduit_junction', 1.08, 0xa0a6ae],
     ['terminal', 'grit_noir_callbox', 1.28, 0xb0b8c0],
-    ['floodlight_stand', 'ph_b5_flood_lights', 1.25, 0xbec4cc],
+    ['floodlight_stand', 'ph_flood_light_single', 1.25, 0xbec4cc],
     ['rubble', 'grit_b2_rebar_barricade', 0.92, 0x969aa0],
   ],
   subdeck_media: [
@@ -59,7 +59,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['barrel', 'grit_b2_oil_drum_cluster', 1.05, 0xc4b8a8],
     ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xccbfb0],
     ['dumpster', 'grit_b2_breaker_cabinet', 1.25, 0xbab0a2],
-    ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xc2b6a6],
+    ['ac_unit', 'ph_utility_box_02', 1.15, 0xc2b6a6],
     ['terminal', 'ph_b7_adjustable_wrench', 0.5, 0xc4b8a8],
     ['floodlight_stand', 'ph_b6_tool_cart', 1.1, 0xcac0ae],
     ['rubble', 'ph_b6_pipe_wrench', 0.75, 0xb8aea0],
@@ -71,7 +71,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['dumpster', 'ph_b3_hand_truck', 1.32, 0xbcb6ac],
     ['ac_unit', 'ph_exterior_aircon_unit', 1.1, 0xc0bab0],
     ['terminal', 'ph_b3_power_box_01', 1.02, 0xcac4b8],
-    ['floodlight_stand', 'ph_b5_flood_lights', 0.78, 0xd0c8ba],
+    ['floodlight_stand', 'ph_flood_light_single', 1.25, 0xd0c8ba],
     ['rubble', 'ph_b4_cement_bag', 0.35, 0xbab4aa],
   ],
   ferrofluid_forge: [
@@ -97,11 +97,11 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
 
   // Sector III — Gallery & Optic
   hub_gallery: [
-    ['crate', 'ph_b6_wooden_military_crate', 1.15, 0xbab4c8],
+    ['crate', 'ph_b3_metal_tool_chest', 1.15, 0xbab4c8],
     ['barrel', 'ph_b6_metal_jerrycan', 0.55, 0xb6b0c4],
     ['barrel_red', 'grit_b2_oil_drum_cluster', 1.05, 0xc4384c],
-    ['dumpster', 'grit_b2_rebar_barricade', 0.95, 0xaea8ba],
-    ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xb8b2c6],
+    ['dumpster', 'ph_metal_trash_can', 0.95, 0xaea8ba],
+    ['ac_unit', 'ph_utility_box_02', 1.15, 0xb8b2c6],
     ['terminal', 'grit_b2_breaker_cabinet', 1.25, 0xc2bcd0],
     ['floodlight_stand', 'ph_b6_tool_cart', 1.1, 0xc4bed2],
     ['rubble', 'ph_b7_screwdriver', 0.35, 0xb0aab8],
@@ -175,7 +175,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['dumpster', 'ph_metal_trash_can', 0.95, 0xc0c8d2],
     ['ac_unit', 'ph_b5_old_military_compressor', 1.02, 0xc6ced8],
     ['terminal', 'ph_utility_box_01', 1.18, 0xccd4de],
-    ['floodlight_stand', 'ph_b5_flood_lights', 0.78, 0xd0d8e2],
+    ['floodlight_stand', 'ph_flood_light_single', 1.25, 0xd0d8e2],
     ['rubble', 'ph_b4_cement_bag', 0.35, 0xc2cad4],
   ],
 
@@ -184,8 +184,8 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['crate', 'ph_b7_bench_vice_01', 0.75, 0xb6b8c0],
     ['barrel', 'ph_b6_industrial_pastic_container', 1.1, 0xb2b4bc],
     ['barrel_red', 'ph_b6_metal_jerrycan', 0.55, 0xc2c4cc],
-    ['dumpster', 'grit_b2_rebar_barricade', 0.95, 0xa8aaae],
-    ['ac_unit', 'grit_b2_exhaust_manifold', 0.65, 0xb4b6be],
+    ['dumpster', 'grit_b2_oil_drum_cluster', 1.05, 0xa8aaae],
+    ['ac_unit', 'ph_utility_box_02', 1.15, 0xb4b6be],
     ['terminal', 'grit_b2_breaker_cabinet', 1.25, 0xc0c2ca],
     ['floodlight_stand', 'ph_b6_tool_cart', 1.1, 0xc4c6ce],
     ['rubble', 'ph_b7_screwdriver', 0.35, 0xaaacb4],
@@ -197,7 +197,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['dumpster', 'ph_trashbag', 0.78, 0xa4a8b0],
     ['ac_unit', 'ph_b5_old_military_compressor', 1.02, 0xb2b6be],
     ['terminal', 'ph_b3_korean_public_payphone_01', 1.1, 0xbec4cc],
-    ['floodlight_stand', 'ph_security_camera_01', 0.95, 0xc2c6ce],
+    ['floodlight_stand', 'ph_flood_light_single', 1.25, 0xc2c6ce],
     ['rubble', 'ph_concrete_road_barrier_02', 0.95, 0xaaaeb6],
   ],
   astrolabe_abyss: [
@@ -207,7 +207,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['dumpster', 'ph_metal_trash_can', 0.95, 0xa8b2c4],
     ['ac_unit', 'ph_b3_power_box_01', 1.02, 0xb2bcd0],
     ['terminal', 'ph_vintage_spacecraft_instrument', 1.05, 0xc0cae0],
-    ['floodlight_stand', 'ph_b5_modular_electricity_poles', 1.05, 0xc4cee2],
+    ['floodlight_stand', 'ph_flood_light_single', 1.25, 0xc4cee2],
     ['rubble', 'ph_water_manhole_cover', 0.14, 0xaab4c6],
   ],
   synaptic_cortex: [
@@ -221,7 +221,7 @@ const TILESET_PROPS: Record<TilesetId, readonly PropSpec[]> = {
     ['rubble', 'ph_b4_can_rusted', 0.42, 0xb2aa9a],
   ],
   wet_room_finale: [
-    ['crate', 'ph_old_military_crate', 0.85, 0xb6b8be],
+    ['crate', 'ph_b6_plastic_crate_01', 0.85, 0xb6b8be],
     ['barrel', 'ph_Barrel_02', 1.05, 0xb0b2b8],
     ['barrel_red', 'ph_b3_fire_hydrant', 0.92, 0xc82c3e],
     ['dumpster', 'ph_trashbag', 0.78, 0xa6a8ae],

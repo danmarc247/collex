@@ -430,6 +430,7 @@ function matchesSelector(el: StubElement, selector: string): boolean {
 }
 
 interface StubDocument extends EventTarget {
+  documentElement: StubElement;
   activeElement: unknown;
   head: StubElement;
   body: StubElement;
@@ -483,6 +484,7 @@ function installDom(storage: RosterStorageLike = createMemoryStorage()) {
   const doc: StubDocument = Object.assign(docTarget, {
     activeElement: null as unknown,
     head: null as unknown as StubElement,
+    documentElement: null as unknown as StubElement,
     body: null as unknown as StubElement,
     createElement: (tag: string) => new StubElement(tag, doc),
     createElementNS: (ns: string, tag: string) => new StubElement(tag, doc, ns),
@@ -506,6 +508,9 @@ function installDom(storage: RosterStorageLike = createMemoryStorage()) {
   });
   const head = new StubElement('head', doc);
   const body = new StubElement('body', doc);
+  doc.documentElement = new StubElement('html', doc);
+  doc.documentElement.appendChild(head);
+  doc.documentElement.appendChild(body);
   doc.head = head;
   doc.body = body;
   activeEl = body;

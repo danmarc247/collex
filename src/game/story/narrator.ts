@@ -6,7 +6,7 @@ import { createRng, deriveSeed } from '../../sim/rng';
 import type { Sim } from '../../sim/sim';
 import { getSector1FloorDescent } from '../../sim/systems/flowZone';
 import { Clock, Run } from '../../sim/traits';
-import { isGalleryZoneId } from '../../sim/zones/galleryArena';
+import { isFoundryGround } from '../../sim/zones/foundryGround';
 import type { FinaleFacts, Narrator } from '../contracts/narrator';
 import { createFinalePlayer } from './finaleCues';
 import { finaleFacts, knowledgeOf } from './finaleFacts';
@@ -146,7 +146,7 @@ export function selectIntercomKnot(sim: Sim, events: readonly SimEvent[]): strin
       tenementZone ??
       (inFoundry ? simExt.act2Hazards?.zoneId : null),
   );
-  if (zoneKnot || !inFoundry || isGalleryZoneId(levelMeta.tilesetId)) return zoneKnot;
+  if (zoneKnot || !inFoundry || !isFoundryGround('foundry', levelMeta.tilesetId)) return zoneKnot;
 
   const hasFoundryTrigger = events.some((raw) => {
     const ev = raw as unknown as DynamicSimEvent;
@@ -295,7 +295,7 @@ export function createNarrator(
       bestDepth: run.bestDepth,
       kills: run.kills,
       zone: sim.level.tilesetId ?? '',
-      gallery: isGalleryZoneId(sim.level.tilesetId),
+      gallery: run.scene === 'foundry' && !isFoundryGround(run.scene, sim.level.tilesetId),
     };
   };
   const out = (lines: StoryLine[]): NarratorLine[] => {

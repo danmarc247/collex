@@ -5,6 +5,7 @@ import type { AudioMix, ListenerState } from '../../src/engine/audio/api';
 import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine';
 import { createAudioEngine } from '../../src/engine/audio/index';
 import { AUDIO_TUNING } from '../../src/engine/audio/layers';
+import { HUB_PLACES, PLACE_BEDS, PLACE_LAYERS } from '../../src/engine/audio/placeAmbience';
 import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
 import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
 import { levels, toDb } from '../../src/engine/audio/synth';
@@ -291,6 +292,29 @@ async function offlineEngine(seconds: number) {
 const db = (v: number) => toDb(v).toFixed(1);
 /** Seconds before measuring: the native compressor starts with heavy gain reduction. */
 const WARM = 0.5;
+
+describe('campaign ambience playback', () => {
+  test.each([...Object.keys(PLACE_BEDS), 'corroded_noir'])('%s plays its own mix', async (place) => {
+    const { ctx, engine } = await offlineEngine(2);
+    try {
+      const hub = Object.entries(HUB_PLACES).find(([, id]) => id === place);
+      engine.setScene(hub ? 'hub' : 'stacks', hub ? Number(hub[0]) : 1, [], place);
+      engine.settle(listener(), mixOf('street'));
+      const audible = engine.debug().audible;
+      const active = PLACE_LAYERS.filter((layer) => audible.includes(layer.id));
+      expect(active.map((layer) => layer.id)).toEqual(
+        PLACE_LAYERS.filter((layer) => layer.places?.[place]).map((layer) => layer.id),
+      );
+      const out = await ctx.startRendering();
+      const { peak, rms } = levels(out.getChannelData(0).subarray(ctx.sampleRate));
+      expect(rms).toBeGreaterThan(0);
+      expect(peak).toBeLessThan(1);
+      expect(engine.errors).toBe(0);
+    } finally {
+      engine.dispose();
+    }
+  });
+});
 
 describe('audio levels measured offline', () => {
   test('summed ambience per zone stays well below full scale; effects never clip', async () => {

@@ -940,20 +940,16 @@ async function forge(id) {
   const scene = doc
     .createScene(id)
     .setExtras({ kit: id, skeleton: kit.skeleton ?? null, clips: kit.clips ?? null, colors: kit.colors });
-  const finishes = new Map();
+  // The viewer uses vertex colours. In game the finish and tint come from the part metadata.
+  const material = doc.createMaterial('chassis').setMetallicFactor(0.7).setRoughnessFactor(0.4);
   const box = new THREE.Box3();
   let tris = 0;
   for (const [name, p] of parts) {
     const geo = p.merged();
-    if (!finishes.has(p.finish)) {
-      const c = new THREE.Color(kit.colors[p.finish]);
-      const m = doc.createMaterial(`chassis_${p.finish}`).setBaseColorFactor([c.r, c.g, c.b, 1]);
-      m.setRoughnessFactor(p.finish === 'dark' ? 0.48 : 0.28).setMetallicFactor(
-        p.finish === 'optic' ? 0.1 : 0.7,
-      );
-      if (p.finish === 'optic') m.setEmissiveFactor([c.r, c.g, c.b]);
-      finishes.set(p.finish, m);
-    }
+    const tint = new THREE.Color(kit.colors[p.finish]);
+    const colors = new Float32Array(geo.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeBoundingBox();
     const c = geo.boundingBox.getCenter(new THREE.Vector3());
     // Stored around the bone, so the numbers stay small and the first instance needs no offset.
@@ -970,7 +966,8 @@ async function forge(id) {
           .createPrimitive()
           .setAttribute('POSITION', attr('position'))
           .setAttribute('NORMAL', attr('normal'))
-          .setMaterial(finishes.get(p.finish)),
+          .setAttribute('COLOR_0', attr('color'))
+          .setMaterial(material),
       );
     const place = (nodeName, boneName, world) => {
       const local = bones.get(boneName).clone().invert().multiply(world);

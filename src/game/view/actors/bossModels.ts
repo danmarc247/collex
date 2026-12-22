@@ -1,9 +1,5 @@
 /**
- * Sector Boss GLB Registry & WebGPU Loader Adapter (`public/assets/bosses/*.glb`).
- *
- * Maps every `SectorIndex` (1..5, plus `wet_room_finale` -> `boss_06_pale_sovereign`) and
- * all 21 `TilesetId`s to their forged Meshopt-compressed GLB archetype, hard sci-fi display title,
- * target height (`2.65–3.2 m`), and `DESIGN.md` accent color.
+ * WebGPU loader for the boss models (`public/assets/bosses/*.glb`) named in ./bossSpecs.ts.
  *
  * Shares cached `BufferGeometry` and `MeshStandardNodeMaterial` instances across clones so spawning
  * a boss incurs zero per-spawn GPU buffer allocations.
@@ -12,120 +8,18 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
-import { SECTORS, type SectorIndex, type TilesetId } from '../level/tilesets';
+import type { TilesetId } from '../level/tilesets';
+import { shadeBoss } from './bossShading';
+import { type BossArchetypeId, type BossModelSpec, bossSpecForTileset } from './bossSpecs';
 
-export type BossArchetypeId =
-  | 'boss_01_ochre_sovereign'
-  | 'boss_02_cobalt_leviathan'
-  | 'boss_03_chrome_dreadnought'
-  | 'boss_04_ink_colossus'
-  | 'boss_05_masked_wraith'
-  | 'boss_06_pale_sovereign';
-
-export interface BossModelSpec {
-  readonly id: BossArchetypeId;
-  /** Exact repository-relative GLB path (`public/assets/bosses/*.glb`). */
-  readonly glbPath: `public/assets/bosses/${BossArchetypeId}.glb`;
-  /** Display title (100% hard sci-fi). */
-  readonly title: string;
-  /** Target vertical height in metres (`2.65–3.2`). */
-  readonly targetHeight: number;
-  /** Accent color hex integer from `DESIGN.md` (`colors.accent`). */
-  readonly accentColor: number;
-}
+export * from './bossSpecs';
 
 export interface BossModelTemplate {
   readonly spec: BossModelSpec;
   readonly root: THREE.Group;
+  /** Idle, Walk, Run, Attack, Hit_A and Death_A (./bossMotion.ts). */
+  readonly clips: readonly THREE.AnimationClip[];
   dispose(): void;
-}
-
-const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
-  boss_01_ochre_sovereign: {
-    id: 'boss_01_ochre_sovereign',
-    glbPath: 'public/assets/bosses/boss_01_ochre_sovereign.glb',
-    title: 'OCHRE SOVEREIGN',
-    targetHeight: 2.75,
-    accentColor: 0xc8a258,
-  },
-  boss_02_cobalt_leviathan: {
-    id: 'boss_02_cobalt_leviathan',
-    glbPath: 'public/assets/bosses/boss_02_cobalt_leviathan.glb',
-    title: 'COBALT LEVIATHAN',
-    targetHeight: 2.85,
-    accentColor: 0x18e0d0,
-  },
-  boss_03_chrome_dreadnought: {
-    id: 'boss_03_chrome_dreadnought',
-    glbPath: 'public/assets/bosses/boss_03_chrome_dreadnought.glb',
-    title: 'CHROME DREADNOUGHT',
-    targetHeight: 3.05,
-    accentColor: 0xff2442,
-  },
-  boss_04_ink_colossus: {
-    id: 'boss_04_ink_colossus',
-    glbPath: 'public/assets/bosses/boss_04_ink_colossus.glb',
-    title: 'INK COLOSSUS',
-    targetHeight: 2.95,
-    accentColor: 0xb088ff,
-  },
-  boss_05_masked_wraith: {
-    id: 'boss_05_masked_wraith',
-    glbPath: 'public/assets/bosses/boss_05_masked_wraith.glb',
-    title: 'MASKED WRAITH',
-    targetHeight: 2.8,
-    accentColor: 0xffb347,
-  },
-  boss_06_pale_sovereign: {
-    id: 'boss_06_pale_sovereign',
-    glbPath: 'public/assets/bosses/boss_06_pale_sovereign.glb',
-    title: 'PALE SOVEREIGN',
-    targetHeight: 3.2,
-    accentColor: 0xd4f4ff,
-  },
-};
-
-const BY_SECTOR: Record<SectorIndex, BossModelSpec> = {
-  0: ARCHETYPE_SPECS.boss_01_ochre_sovereign,
-  1: ARCHETYPE_SPECS.boss_01_ochre_sovereign,
-  2: ARCHETYPE_SPECS.boss_02_cobalt_leviathan,
-  3: ARCHETYPE_SPECS.boss_03_chrome_dreadnought,
-  4: ARCHETYPE_SPECS.boss_04_ink_colossus,
-  5: ARCHETYPE_SPECS.boss_05_masked_wraith,
-};
-
-function buildTilesetBossMap(): Record<TilesetId, BossModelSpec> {
-  const map = {} as Record<TilesetId, BossModelSpec>;
-  for (const group of SECTORS) {
-    const spec = BY_SECTOR[group.sector];
-    map[group.hub] = spec;
-    for (const zone of group.zones) {
-      map[zone] = spec;
-    }
-    if (group.finale) {
-      map[group.finale] = ARCHETYPE_SPECS.boss_06_pale_sovereign;
-    }
-  }
-  return map;
-}
-
-/**
- * Registry mapping every `SectorIndex` (`0..5`) and all 21 `TilesetId`s
- * (including `wet_room_finale` -> `boss_06_pale_sovereign`) to its boss GLB spec.
- */
-export const BOSS_MODELS: Readonly<Record<SectorIndex | TilesetId, BossModelSpec>> = {
-  ...BY_SECTOR,
-  ...buildTilesetBossMap(),
-};
-
-/** Pure selector returning the boss GLB spec for any regional tileset. */
-export function bossSpecForTileset(tilesetId: TilesetId): BossModelSpec {
-  return BOSS_MODELS[tilesetId] ?? BY_SECTOR[1];
-}
-
-/** Pure selector returning the boss GLB spec for a sector index. */
-export function bossSpecForSector(sector: SectorIndex): BossModelSpec {
-  return BY_SECTOR[sector] ?? BY_SECTOR[1];
 }
 
 // ---------------------------------------------------------------------------
@@ -148,7 +42,7 @@ function runtimeUrlFor(glbPath: string): string {
   return `${normalizedBase}${glbPath.replace(/^public\/?/, '').replace(/^\//, '')}`;
 }
 
-function toNodeMaterial(mat: THREE.Material): THREE.MeshStandardNodeMaterial {
+function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshStandardNodeMaterial {
   const m = mat as THREE.MeshStandardMaterial;
   const nodeMat = new THREE.MeshStandardNodeMaterial({
     color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
@@ -162,11 +56,16 @@ function toNodeMaterial(mat: THREE.Material): THREE.MeshStandardNodeMaterial {
     alphaTest: m.alphaTest ?? 0,
     side: m.side ?? THREE.FrontSide,
   });
+  shadeBoss(nodeMat, spec);
   nodeMat.name = `boss-webgpu-${mat.name || 'mat'}`;
   return nodeMat;
 }
 
-function normalizeBossScene(scene: THREE.Group, spec: BossModelSpec): BossModelTemplate {
+function normalizeBossScene(
+  scene: THREE.Group,
+  clips: readonly THREE.AnimationClip[],
+  spec: BossModelSpec,
+): BossModelTemplate {
   const root = new THREE.Group();
   root.name = spec.id;
 
@@ -184,7 +83,7 @@ function normalizeBossScene(scene: THREE.Group, spec: BossModelSpec): BossModelT
       mesh.material = mesh.material.map((orig) => {
         let converted = ownedMats.get(orig);
         if (!converted) {
-          converted = toNodeMaterial(orig);
+          converted = toNodeMaterial(orig, spec);
           ownedMats.set(orig, converted);
         }
         return converted;
@@ -192,11 +91,12 @@ function normalizeBossScene(scene: THREE.Group, spec: BossModelSpec): BossModelT
     } else if (mesh.material) {
       let converted = ownedMats.get(mesh.material);
       if (!converted) {
-        converted = toNodeMaterial(mesh.material);
+        converted = toNodeMaterial(mesh.material, spec);
         ownedMats.set(mesh.material, converted);
       }
       mesh.material = converted;
     }
+    mesh.userData.flash = 0;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
   });
@@ -210,12 +110,20 @@ function normalizeBossScene(scene: THREE.Group, spec: BossModelSpec): BossModelT
     const scale = spec.targetHeight / Math.max(0.1, size.y);
     model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
     model.scale.setScalar(scale);
+    // Every part is culled with the whole figure: a raised arm leaves the bounds of its own rest pose.
+    const body = new THREE.Sphere(center, size.length() * 0.75);
+    const toMesh = new THREE.Matrix4();
+    model.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh)
+        o.boundingSphere = body.clone().applyMatrix4(toMesh.copy(o.matrixWorld).invert());
+    });
   }
   root.add(model);
 
   return {
     spec,
     root,
+    clips,
     dispose() {
       for (const g of ownedGeos) g.dispose();
       for (const m of ownedMats.values()) m.dispose();
@@ -229,7 +137,7 @@ export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | 
   if (!cached) {
     cached = getLoader()
       .loadAsync(runtimeUrlFor(spec.glbPath))
-      .then((gltf) => normalizeBossScene(gltf.scene, spec))
+      .then((gltf) => normalizeBossScene(gltf.scene, gltf.animations, spec))
       .catch(() => null);
     bossCache.set(spec.id, cached);
   }

@@ -56,7 +56,7 @@ export async function loadModules(opts: RegistryOptions): Promise<GameModules> {
     views.push(async (ctx, sim) => {
       kept ??= actors.createActorsView(ctx, sim);
       const view = kept;
-      await Promise.all([view.ready, view.prepareBoss(sim)]);
+      await Promise.all([view.ready, view.prepareBoss(sim), view.prepare(sim)]);
       return { update: (s, e, f) => view.update(s, e, f), dispose: () => {} };
     });
   }

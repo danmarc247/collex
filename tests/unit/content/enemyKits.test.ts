@@ -34,6 +34,7 @@ describe.each(ids)('enemy kit %s', (id) => {
   test('rigid parts within the limits: 6 shapes, 2000 triangles, no texture, no skin', async () => {
     const root = (await io.read(path.join(KITS, `${id}.glb`))).getRoot();
     expect(root.listMeshes().length).toBeLessThanOrEqual(6);
+    expect(root.listMaterials()).toHaveLength(1);
     expect(root.listTextures()).toHaveLength(0);
     expect(root.listSkins()).toHaveLength(0);
     let vertices = 0;

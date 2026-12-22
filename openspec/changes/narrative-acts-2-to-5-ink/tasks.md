@@ -17,11 +17,11 @@
 
 ## 3. Wiring outside the story
 
-- [ ] 3.1 Scene tables for hub depths 2 to 4 in `src/sim/npc/hubInteractionRouter.ts`
+- [x] 3.1 Scene tables for hub depths 2 to 4 (`src/sim/npc/outpostTalks.ts`; the gate in `outpostGateBeats.ts`)
 - [x] 3.3 Closing scenes for all stations of all outposts, opened by the reached ending (`src/sim/npc/postStoryCast.ts`)
-- [ ] 3.2 Operator names and transmission labels for Outposts III to V in `src/game/hud/conversation.ts`
+- [x] 3.2 Operator names and transmission labels for Outposts III to V in `src/game/hud/conversation.ts`
 
 ## 4. Close
 
-- [ ] 4.1 Owner reads the text of Outposts III to V and signs off the tone
-- [ ] 4.2 Run `npm run verify`, attach the evidence, archive the change
+- [x] 4.1 Owner approved the existing dialogue in Outposts III to V on 22 December 2026.
+- [x] 4.2 Run `npm run verify`, attach the evidence, archive the change

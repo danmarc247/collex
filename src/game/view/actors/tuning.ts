@@ -31,6 +31,14 @@ export const ENEMY_MESH: Record<Exclude<EnemyKind, 'drone'>, CharacterId> = {
 };
 
 export const ELITE_SCALE = 1.52;
+/** How large a boss is drawn, as a share of the height in its file: at the end of a Zone, and as the guard of a floor. */
+export const BOSS_SIZE = { zone: 1.25, floor: 1.2 } as const;
+
+/** Size factor of an enemy figure. The sim calls the guard of a floor an elite boss. */
+export function figureSize(kind: Exclude<EnemyKind, 'drone'>, elite: boolean): number {
+  if (kind === 'understudy') return ENEMY_SIZE.understudy * (elite ? BOSS_SIZE.floor : BOSS_SIZE.zone);
+  return ENEMY_SIZE[kind] * (elite ? ELITE_SCALE : 1);
+}
 
 export const BLEND = {
   /** Default cross-fade between two states. GAME.md asks 0.15 to 0.25; snappy states go lower. */
@@ -46,6 +54,14 @@ export const BLEND = {
   /** Waking up from a lying or sitting pose. */
   wake: 0.25,
 } as const;
+
+/** Locomotion speeds of a figure: clip ground speeds and the time-scale range. */
+export interface LocoTable {
+  readonly walkRunSplit: number;
+  readonly clipSpeed: Readonly<Record<string, number>>;
+  readonly minScale: number;
+  readonly maxScale: number;
+}
 
 export const LOCO = {
   /** Below this speed (m/s) the walk cycle plays, above it the run cycle. */

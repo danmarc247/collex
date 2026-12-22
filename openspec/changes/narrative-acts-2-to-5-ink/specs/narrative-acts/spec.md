@@ -42,6 +42,14 @@ Every station of Outposts III, IV and V SHALL greet the player with a knot writt
 - **WHEN** a `hub4_*` or `hub5_*` scene opens
 - **THEN** the person named by the scene speaks, exactly three answers are offered, and every answer ends the scene
 
+#### Scenario: Every scene is told
+- **WHEN** the player opens the stations of Outposts III, IV and V after arriving and after each cleared zone
+- **THEN** every arrival and zone scene of that outpost plays once, the arrival first, and the station then opens as on any other visit
+
+#### Scenario: Foundry line stays in the Foundry
+- **WHEN** a zone of Sectors III to V is entered
+- **THEN** the line about entering the Foundry does not play
+
 ### Requirement: Every zone and capstone of Sectors II to V has an intercom dispatch
 Each zone of Sectors II to V, the last map `wet_room_finale` and each Sector capstone SHALL have one field intercom dispatch, played once per run.
 

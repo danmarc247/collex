@@ -63,13 +63,14 @@ import type { ActorsDebug } from './actorsDebug';
 import { Afterimages } from './afterimage';
 import { enemyClips, type SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer, asleepClipFor, type EnemyAnimMemory } from './animate';
+import { type BossFigure, bossCage, createBossFigure, SHELL_RADIUS } from './bossFigure';
 import {
   type BossArchetypeId,
   type BossModelSpec,
   type BossModelTemplate,
   bossSpecForTileset,
-  cloneBossModel,
   disposeBossModelCache,
+  drawnBossHeight,
   loadBossModel,
 } from './bossModels';
 import { createBossWarmup } from './bossWarmup';
@@ -81,6 +82,7 @@ import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
 import { FigureBatches, type FigurePart } from './figureBatches';
 import { attachHeroMesh, type HeroVisual, syncHeroAilmentGlow, syncHeroChassisProfile } from './heroMesh';
 import { disposeSharedHubNpcCache } from './hubNpcView';
+import { EnemyKits, type KitBody } from './kits';
 import { Labels } from './labels';
 import { BOSS_CROWN, createOrnamentLibrary, ELITE_FILIGREE } from './ornaments';
 import {
@@ -103,11 +105,11 @@ import {
   AFTERIMAGE,
   CROWD,
   DISSOLVE_STEPS,
-  ELITE_SCALE,
   ENEMY_MESH,
   ENEMY_SIZE,
   FLASH_TIME,
   FLINCH,
+  figureSize,
   PLAYER_HEIGHT,
   VENDOR_NOTICE,
 } from './tuning';
@@ -124,6 +126,8 @@ export interface ActorsView extends View {
   ready: Promise<void>;
   /** Loads and parks the boss of the level's Zone, so it neither pops in nor compiles in the fight. */
   prepareBoss(s: Sim): Promise<void>;
+  /** Loads what only this level shows. Await it before the level's first update. */
+  prepare(sim: Sim): Promise<void>;
   /** Screen-space labels for the HUD, recomputed in update(): floating numbers and loot labels. */
   floats(): FloatTextEntry[];
   loot(): LootLabelEntry[];
@@ -134,12 +138,6 @@ export interface ActorsView extends View {
 }
 
 type ActorType = 'player' | 'enemy' | 'cast';
-
-interface BossVisual {
-  spec: BossModelSpec;
-  group: THREE.Group;
-  meshes: THREE.Mesh[];
-}
 
 interface Actor {
   ent: number;
@@ -157,8 +155,10 @@ interface Actor {
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   sciFiChassis?: SciFiChassis | null;
+  /** The same object as `sciFiChassis` when this is a named enemy. */
+  kit: KitBody | null;
   bossSpec?: BossModelSpec | null;
-  bossVisual?: BossVisual | null;
+  bossVisual?: BossFigure | null;
   flashT0: number;
   flinchT0: number;
   mem: EnemyAnimMemory;
@@ -283,7 +283,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   for (let i = 0; i < ACT2_OVERLAY_CAP; i++) act2AffixRimBatch.setColorAt(i, defaultAct2Color);
   if (act2AffixRimBatch.instanceColor) act2AffixRimBatch.instanceColor.needsUpdate = true;
 
-  const act2ShieldGeo = new THREE.SphereGeometry(0.86, 12, 8);
+  const act2ShieldGeo = new THREE.SphereGeometry(SHELL_RADIUS, 12, 8);
   const act2ShieldMat = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,
@@ -400,6 +400,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     capacity: FIGURE_CAP,
   });
   const outlines = createWallOutlines(group, batches.group, drones.mesh.geometry, fx.decalsAlpha);
+  const kits = new EnemyKits(batches, FIGURE_CAP, (clips) => {
+    const runner = merged.get(ENEMY_MESH.runner);
+    for (const c of clips) runner?.clips.set(c.name, c);
+    for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
+  });
+  drones.kits = kits;
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const cam = new CameraBasis();
   const merged = new Map<CharacterId, MergedCharacter>();
@@ -440,28 +446,16 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     a.weaponKey = '';
     a.rig.mesh.visible = false;
 
-    const modelGroup = cloneBossModel(template);
-    const meshes: THREE.Mesh[] = [];
-    modelGroup.traverse((obj) => {
-      const m = obj as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = a.castingShadow;
-      meshes.push(m);
-    });
-
-    // Boss GLB templates are already normalized to spec.targetHeight in world metres.
-    const baseRigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
-    modelGroup.scale.setScalar(baseRigScale > 0 ? 1 / baseRigScale : 1);
-    a.rig.lean.add(modelGroup);
-    a.height = template.spec.targetHeight;
-    a.bossVisual = { spec: template.spec, group: modelGroup, meshes };
+    const rigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
+    a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow);
+    a.height = drawnBossHeight(template.spec, a.elite);
   }
 
   function detachBossVisual(a: Actor): void {
     if (!a.bossVisual) return;
-    a.bossVisual.group.removeFromParent();
+    a.bossVisual.dispose();
     a.bossVisual = null;
-    a.height = PLAYER_HEIGHT * ENEMY_SIZE.understudy * (a.elite ? ELITE_SCALE : 1);
+    a.height = PLAYER_HEIGHT * figureSize('understudy', a.elite);
   }
 
   function requestBossTemplate(spec: BossModelSpec): BossModelTemplate | null {
@@ -585,6 +579,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     if (a.sciFiChassis) {
       a.sciFiChassis.dispose();
       a.sciFiChassis = null;
+      a.kit = null;
     }
     a.rig.mesh.visible = true;
     a.deathTilt = 0;
@@ -606,7 +601,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
-    const sciFiChassis = type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null;
+    const kitId = kind ? kits.kitOf(sim, ent, kind) : null;
+    const kit = kitId ? kits.attach(rig, kitId, seed) : null;
+    const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);
     return {
       ent,
       type,
@@ -621,10 +618,11 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       weapon: null,
       ornament: null,
       sciFiChassis,
+      kit,
       flashT0: -1e9,
       flinchT0: -1e9,
       mem: {
-        asleepClip: kind && kind !== 'drone' ? asleepClipFor(kind as SkinnedEnemy, seed) : 'Idle',
+        asleepClip: kind && kind !== 'drone' ? asleepClipFor(kind as SkinnedEnemy, seed, kit?.style) : 'Idle',
         wasAsleep: false,
         wakeT0: -1,
       },
@@ -831,7 +829,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
       const elite = !!en.elite[id];
       if (!a) {
-        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1));
+        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, elite));
         a.elite = elite;
         if (sk === 'understudy') {
           a.ornament = ornaments.bossCrown();
@@ -849,7 +847,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (a.elite !== elite) {
         // Promoted on wake (Friction): grow and take the rim + calligraphic filigree.
         a.elite = elite;
-        a.rig.root.scale.setScalar(figureScale(a.meshId, ENEMY_SIZE[sk] * (elite ? ELITE_SCALE : 1)));
+        a.rig.root.scale.setScalar(figureScale(a.meshId, figureSize(sk, elite)));
         a.weaponKey = '';
         if (elite && !a.ornament && sk !== 'understudy') {
           a.ornament = ornaments.eliteFiligree();
@@ -877,7 +875,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.root.rotation.y = lerpAngle(fac.prev[id] ?? 0, fac.angle[id] ?? 0, alpha);
       a.rig.mesh.userData.elite = elite ? 1 : 0;
       if (!a.bossVisual) {
-        setWeapon(a, ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
+        setWeapon(a, a.kit ? '' : ENEMY_WEAPON_KEY[sk], sk === 'understudy' ? 1.7 : 1);
       }
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
       const state = (en.state[id] ?? 'idle') as EnemyAnim;
@@ -892,8 +890,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       enemyAnimParams.seed = a.seed;
       enemyAnimParams.figureHeight = a.height;
       enemyAnimParams.time = frame.time;
+      enemyAnimParams.style = a.kit?.style ?? null;
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
+      if (a.bossVisual) {
+        const { motion, watch } = a.bossVisual;
+        motion.follow(watch.read(w, enemies[k] as Entity, enemyAnimParams, frame.tick + alpha));
+      }
     }
 
     // Corpses: same entity as the enemy was; play the death on the same figure, then dissolve.
@@ -907,7 +910,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       let a = actors.get(ent);
       if (!inRange(a, ent, pos.x[id] ?? 0, pos.z[id] ?? 0, frame)) continue;
       if (!a) {
-        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, ENEMY_SIZE[sk]);
+        a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, false));
         actors.set(ent, a);
       }
       if (sk === 'understudy') {
@@ -923,8 +926,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = fac.angle[id] ?? a.rig.root.rotation.y;
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
-      animateDeath(a.rig, elapsed, a.seed);
+      animateDeath(a.rig, elapsed, a.seed, a.kit?.style);
       a.rig.speedNow = 1;
+      a.bossVisual?.motion.fall(elapsed);
       if (a.deathFinished) {
         a.rig.mesh.userData.dissolve = 1;
         a.rig.mesh.userData.elite = 0;
@@ -1001,6 +1005,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
     time: 0,
+    style: null as KitBody['style'],
   };
 
   function runMixers(frame: FrameInfo): void {
@@ -1048,6 +1053,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       // Hit flash and flinch.
       const f = Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
       a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
+      a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
       const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
       a.rig.lean.rotation.x = -FLINCH.lean * fl * fl;
       a.rig.lean.rotation.z = a.deathTilt;
@@ -1055,10 +1061,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   }
 
   /** Writes the instanced parts of every figure in view, nearest first. */
-  function drawFigures(): void {
-    batches.begin();
+  function drawFigures(time: number): void {
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
+      a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
       a.rig.root.updateMatrixWorld(true);
       if (a.sciFiChassis) for (const part of a.sciFiChassis.parts) batches.push(part);
       if (a.weapon) pushNode(a.weapon);
@@ -1076,17 +1082,20 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const a = actors.get(entity);
     if (!a) return;
     const sk = (a.kind && a.kind !== 'drone' ? a.kind : 'standin') as SkinnedEnemy;
-    const baseScale = figureScale(a.meshId, ENEMY_SIZE[sk] * (a.elite ? ELITE_SCALE : 1));
+    const baseScale = figureScale(a.meshId, figureSize(sk, a.elite));
     const dissolveScale = a.bossVisual || a.sciFiChassis ? Math.max(0.05, df.ditherReveal) : 1;
     a.rig.root.position.set(a.x + df.jitterX, 0, a.z + df.jitterZ);
+    // A boss falls by its own clip; squashed and tilted are only the figures that have none.
+    const bend = a.bossVisual ? 0 : 1;
+    const size = baseScale * dissolveScale;
     a.rig.root.scale.set(
-      baseScale * df.scaleX * dissolveScale,
-      baseScale * df.scaleY * dissolveScale,
-      baseScale * df.scaleZ * dissolveScale,
+      size * (1 + (df.scaleX - 1) * bend),
+      size * (1 + (df.scaleY - 1) * bend),
+      size * (1 + (df.scaleZ - 1) * bend),
     );
-    a.deathTilt = df.tiltRad;
+    a.deathTilt = df.tiltRad * bend;
     a.deathFlash = df.emissiveStrength;
-    a.rig.lean.rotation.z = df.tiltRad;
+    a.rig.lean.rotation.z = a.deathTilt;
     a.rig.mesh.userData.flash = df.emissiveStrength;
     a.rig.mesh.userData.dissolve = 1 - df.ditherReveal;
     if (a.ornament) {
@@ -1203,37 +1212,22 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       const isBossInvuln = invulnTicks > 0;
 
       if (isBossInvuln) {
-        const pulse = 1 + 0.12 * Math.sin(t * 24);
+        // A cage around the whole figure, however large it is drawn. The boss stays visible in it.
+        const actor = actors.get(ent);
         if (shieldCount < ACT2_OVERLAY_CAP) {
-          const sScale = Math.max(1.5, radius * 1.45) * pulse;
-          act2TmpPos.set(x, 1.25, z);
-          act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t * 1.8);
-          act2TmpScale.set(sScale, sScale, sScale);
-          act2TmpMatrix.compose(act2TmpPos, act2TmpQuat, act2TmpScale);
+          bossCage(act2TmpMatrix, x, z, actor?.height ?? 3, t, ctx.reduceFlashing === true);
           act2ShieldBatch.setMatrixAt(shieldCount, act2TmpMatrix);
           act2TmpColor.setHex(0x18e0d0);
           act2ShieldBatch.setColorAt(shieldCount, act2TmpColor);
           shieldCount++;
         }
-        if (phaseCount < ACT2_OVERLAY_CAP) {
-          const pScale = Math.max(1.4, radius * 1.35);
-          act2TmpPos.set(x, 1.15, z);
-          act2TmpQuat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -t * 2.2);
-          act2TmpScale.set(pScale, 1.7, pScale);
-          act2TmpMatrix.compose(act2TmpPos, act2TmpQuat, act2TmpScale);
-          act2PhaseBatch.setMatrixAt(phaseCount, act2TmpMatrix);
-          act2TmpColor.setHex(0x7a3cff);
-          act2PhaseBatch.setColorAt(phaseCount, act2TmpColor);
-          phaseCount++;
-        }
-        const actor = actors.get(ent);
         if (actor) {
           actor.rig.mesh.userData.flash = Math.max(
             Number(actor.rig.mesh.userData.flash ?? 0),
             0.45 + 0.35 * Math.sin(t * 28),
           );
           if (actor.bossVisual) {
-            const em = 1.15 + 0.65 * Math.sin(t * 24);
+            const em = ctx.reduceFlashing ? 1.5 : 1.15 + 0.65 * Math.sin(t * 24);
             for (let mIdx = 0; mIdx < actor.bossVisual.meshes.length; mIdx++) {
               const m = actor.bossVisual.meshes[mIdx];
               const mat = m?.material as THREE.MeshStandardNodeMaterial | undefined;
@@ -1359,6 +1353,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     group,
     ready,
     prepareBoss,
+    async prepare(s: Sim) {
+      await ready;
+      if (!disposed) await kits.prepare(resolveTileset(s.level).id);
+    },
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;
@@ -1397,11 +1395,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.syncLiveBossState(s, frame.time);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
+      batches.begin();
+      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
-        drawFigures();
+        drawFigures(frame.time);
       }
-      drones.update(s, frame.alpha, frame.time, frame.focus.x, frame.focus.z, CROWD.hideDistance);
       outlines.update(s, sorted, ctx.camera.position, frame.focus);
       syncProvingDummies(s);
       labels.onEvents(events, frame.time, lookup.player);
@@ -1479,6 +1478,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       afterimages?.dispose();
       weapons.dispose();
       ornaments.dispose();
+      kits.dispose();
       batches.dispose();
       disposeChassis();
       for (const mc of merged.values()) {

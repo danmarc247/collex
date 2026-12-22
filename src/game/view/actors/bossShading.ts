@@ -1,0 +1,66 @@
+/**
+ * The surface of the bosses. Their textures are nearly black and were mirror-like metal, so in a dark
+ * zone they vanished: the body gets the lighter, duller plates of the normal enemies, and a light
+ * along its outline sets it apart from a wall behind it. All of it is part of the material: no lamp.
+ */
+import {
+  clamp,
+  color,
+  dot,
+  float,
+  materialColor,
+  materialEmissive,
+  max,
+  mix,
+  normalView,
+  normalWorld,
+  positionViewDirection,
+  pow,
+  userData,
+} from 'three/tsl';
+import type * as THREE from 'three/webgpu';
+import type { Node } from 'three/webgpu';
+import type { BossModelSpec } from './bossSpecs';
+
+type F = Node<'float'>;
+type V = Node<'vec3'>;
+
+export const BOSS_SHADING = {
+  /** The body on dark floors; the numbers sit between the light and the dark plates of the enemies. */
+  body: { metalness: 0.15, roughness: 0.55, lift: 0.07, fill: 0.02 },
+  /** Colours at least this bright are not lifted. */
+  liftUpTo: 0.2,
+  /** What a hit adds: to the outline, and to the whole surface. */
+  hitEdge: 1.6,
+  hitBody: 0.07,
+} as const;
+
+/** Light along the outline. `tint`: the boss's accent colour, `gain`: brightness at the very edge. */
+function edgeLight(tint: number, gain: F): V {
+  const turnedAway = float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)) as F;
+  // As from a lamp above and behind it: strong on shoulders and head, weak below.
+  const fromAbove = normalWorld.y.mul(0.35).add(0.65) as F;
+  const pale = mix(color(tint), color(0xffffff), 0.35) as unknown as V;
+  return pale.mul(pow(turnedAway, 3.4).mul(fromAbove).mul(gain)) as unknown as V;
+}
+
+/**
+ * Gives a material read from a boss file its look. The meshes that use it carry `userData.flash`,
+ * 0 to 1, the light of a hit.
+ */
+export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossModelSpec): void {
+  const look = BOSS_SHADING;
+  const flash = userData('flash', 'float') as unknown as F;
+  let light = materialEmissive.add(edgeLight(spec.accentColor, flash.mul(look.hitEdge).add(spec.edge) as F));
+  light = light.add(flash.mul(look.hitBody));
+  const glows = material.emissive.getHex() !== 0;
+  if (!glows && spec.floor === 'dark') {
+    const own = materialColor as unknown as V;
+    const dark = clamp(float(1).sub(max(own.x, own.y, own.z).div(look.liftUpTo)), 0, 1);
+    material.metalness = look.body.metalness;
+    material.roughness = look.body.roughness;
+    material.colorNode = own.add(dark.mul(look.body.lift));
+    light = light.add(dark.mul(look.body.fill));
+  }
+  material.emissiveNode = light;
+}

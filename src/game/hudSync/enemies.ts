@@ -8,6 +8,7 @@ import type { Sim } from '../../sim/sim';
 import { getEnemyLiveState } from '../../sim/systems/combat';
 import { Enemy, Health, Position } from '../../sim/traits';
 import type { CameraRig } from '../camera';
+import { bossBarHeight } from '../hud/bossName';
 import type { EnemyBarView } from '../hud/floats';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
@@ -152,7 +153,8 @@ export function createEnemyPass(
         // A boss in the fight keeps its bar at any distance and even off the canvas.
         const bossBar = isBoss && (E.awake || d2 <= BAR_RANGE2 || h.hp < h.max);
         if (!bossBar && !(allBars && d2 <= BAR_RANGE2 && bars.length < HUD_SYNC.maxEnemyBars)) return;
-        const s = project(rig, p.x, isBoss ? 3.5 : E.elite ? 2.4 : 2.05, p.z, vp);
+        const y = isBoss ? bossBarHeight(sim.level, E.elite) : E.elite ? 2.4 : 2.05;
+        const s = project(rig, p.x, y, p.z, vp);
         if (!s.ok && !bossBar) return;
         const hasEnergy = hasEnergyBar(E, live, isBoss);
         addBar(

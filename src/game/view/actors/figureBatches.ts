@@ -52,6 +52,14 @@ export class FigureBatches {
     this.group.add(mesh);
   }
 
+  remove(key: string): void {
+    const mesh = this.meshes.get(key);
+    if (!mesh) return;
+    this.meshes.delete(key);
+    mesh.removeFromParent();
+    mesh.dispose();
+  }
+
   begin(): void {
     for (const m of this.meshes.values()) m.count = 0;
   }

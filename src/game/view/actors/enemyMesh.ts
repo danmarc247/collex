@@ -41,17 +41,22 @@ const ARCHETYPE_PALETTE: Record<string, typeof DEFAULT_PALETTE> = {
   cast: { body: 0x1c2028, plate: 0x454e5c, optic: 0x18e0d0, bulk: 1.02 },
 };
 
-type Finish = 'dark' | 'plate' | 'optic';
+export type Finish = 'dark' | 'plate' | 'optic';
+
+export function createOpticMaterial(): THREE.MeshStandardNodeMaterial {
+  const optic = new THREE.MeshStandardNodeMaterial({ color: 0x050507, roughness: 0.1, metalness: 0.1 });
+  optic.emissiveNode = THREE.TSL.instanceColor.mul(1.6);
+  optic.name = 'chassis_optic';
+  return optic;
+}
 
 /** Three finishes for all archetypes; the archetype colour comes per instance. */
 function createFinishes(): Record<Finish, THREE.MeshStandardNodeMaterial> {
   const dark = new THREE.MeshStandardNodeMaterial({ roughness: 0.48, metalness: 0.62 });
   const plate = new THREE.MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.78 });
-  const optic = new THREE.MeshStandardNodeMaterial({ color: 0x050507, roughness: 0.1, metalness: 0.1 });
-  optic.emissiveNode = THREE.TSL.instanceColor.mul(1.6);
+  const optic = createOpticMaterial();
   dark.name = 'chassis_dark';
   plate.name = 'chassis_plate';
-  optic.name = 'chassis_optic';
   return { dark, plate, optic };
 }
 

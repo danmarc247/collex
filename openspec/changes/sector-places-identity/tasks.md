@@ -8,10 +8,10 @@
 
 ## 2. Wiring
 
-- [ ] 2.1 Register the landmarks in `murals.ts` and `landmarkAnchor.ts`
-- [ ] 2.2 Pass the tileset id to `setScene` in `game.ts`
+- [x] 2.1 Register the landmarks in `murals.ts` and `landmarkAnchor.ts`
+- [x] 2.2 Pass the tileset id to `setScene` in `game/levelViews.ts`
 - [x] 2.3 Emit the three Sector I boss sound ids from the simulation
 
 ## 3. Review
 
-- [ ] 3.1 Browser run with every landmark and ambience, then the owner's sign-off on look and sound
+- [x] 3.1 Browser run with every landmark and ambience, then the owner's sign-off on look and sound

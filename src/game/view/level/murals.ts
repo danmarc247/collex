@@ -13,16 +13,16 @@ export const TILESET_LANDMARKS: Record<TilesetId, TilesetLandmarkEntry> = {
     landmarkGlb: '/assets/landmarks/biome_hub_projection_frame.glb',
   },
   hub_foundry: {
-    landmarkGlb: '/assets/landmarks/patch_bay_console.glb',
+    landmarkGlb: '/assets/landmarks/outpost_foundry_ladle.glb',
   },
   hub_gallery: {
-    landmarkGlb: '/assets/landmarks/triptych_monolith.glb',
+    landmarkGlb: '/assets/landmarks/outpost_gallery_iris.glb',
   },
   hub_bleach: {
-    landmarkGlb: '/assets/landmarks/bloom_panel_wall.glb',
+    landmarkGlb: '/assets/landmarks/outpost_bleach_fold.glb',
   },
   hub_collapse: {
-    landmarkGlb: '/assets/landmarks/finale_split_monolith.glb',
+    landmarkGlb: '/assets/landmarks/outpost_collapse_mast.glb',
   },
   corroded_noir: {
     landmarkGlb: '/assets/landmarks/biome_corroded_pylon.glb',
@@ -70,6 +70,6 @@ export const TILESET_LANDMARKS: Record<TilesetId, TilesetLandmarkEntry> = {
     landmarkGlb: '/assets/landmarks/biome_synaptic_node_pylon.glb',
   },
   wet_room_finale: {
-    landmarkGlb: '/assets/landmarks/finale_split_monolith.glb',
+    landmarkGlb: '/assets/landmarks/wet_room_chair.glb',
   },
 };

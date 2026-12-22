@@ -3,7 +3,7 @@
  * optional secondary biome landmarks such as `grit_ventilation_shaft.glb` for `corroded_noir`).
  *
  * Loads the resolved landmark GLB asynchronously, merges all sub-meshes into a single
- * normalized BufferGeometry (3.2 m height, grounded at y = 0) with either baked per-vertex
+ * normalized BufferGeometry (normally 3.2 m high, grounded at y = 0) with either baked per-vertex
  * color/emissive/PBR attributes or a shared single-atlas PBR material so the landmark always
  * renders in 1 draw call (`castShadow = false`, `matrixAutoUpdate = false`). Placed near the
  * level's focal, anchor, or exit room and guaranteed clear of the player's walkable spawn.
@@ -13,18 +13,30 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { floatGeometry } from '../../../../engine/assets/floatGeometry';
 import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../sim/hex';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
 import { TILESET_LANDMARKS } from '../murals';
 import type { TilesetId, TilesetSpec } from '../tilesets';
-
-const LANDMARK_HEIGHT_M = 3.2;
+import { landmarkHeight } from './landmarkHeight';
 
 /** Secondary brutalist / architectural landmark options selected deterministically per seed/depth. */
 export const SECONDARY_LANDMARKS: Partial<Record<TilesetId, string>> = {
   corroded_noir: '/assets/landmarks/grit_ventilation_shaft.glb',
   subdeck_media: '/assets/landmarks/grit_arch_drain_culvert.glb',
   cyanotype_vault: '/assets/landmarks/grit_concrete_sluice.glb',
+  sodium_lightbox: '/assets/landmarks/sodium_lamp_rack.glb',
+  ferrofluid_forge: '/assets/landmarks/ferrofluid_poles.glb',
+  amber_dew: '/assets/landmarks/amber_comb_wall.glb',
+  bloom_gallery: '/assets/landmarks/bloom_petal_fan.glb',
+  triptych_monolith: '/assets/landmarks/triptych_hinge.glb',
+  polarized_prism: '/assets/landmarks/prism_tower.glb',
+  white_void: '/assets/landmarks/void_door_frame.glb',
+  schematic_vellum: '/assets/landmarks/vellum_drafting_board.glb',
+  frost_monolith: '/assets/landmarks/frost_fracture_cluster.glb',
+  splintered_web: '/assets/landmarks/web_tension_ring.glb',
+  astrolabe_abyss: '/assets/landmarks/astrolabe_dial_stand.glb',
+  synaptic_cortex: '/assets/landmarks/synaptic_trunk.glb',
 };
 
 export interface LandmarkAnchorPart {
@@ -194,7 +206,8 @@ function ensureUvAttribute(geo: THREE.BufferGeometry): void {
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(vCount * 2), 2));
 }
 
-function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeometryTemplate | null> {
+/** Reads a landmark file as one geometry of the full landmark height. */
+export function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeometryTemplate | null> {
   let cached = geometryCache.get(glbPath);
   if (!cached) {
     cached = getLoader()
@@ -222,7 +235,9 @@ function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeometryTe
 
         const parts: THREE.BufferGeometry[] = [];
         for (const mesh of meshes) {
-          const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+          const part = floatGeometry(
+            mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+          );
           part.applyMatrix4(mesh.matrixWorld);
           if (!part.getAttribute('normal')) part.computeVertexNormals();
           if (texturedMat) {
@@ -254,7 +269,7 @@ function loadMergedLandmarkTemplate(glbPath: string): Promise<LandmarkGeometryTe
           const center = new THREE.Vector3();
           box.getSize(size);
           box.getCenter(center);
-          const scale = LANDMARK_HEIGHT_M / Math.max(0.1, size.y);
+          const scale = landmarkHeight(glbPath) / Math.max(0.1, size.y);
           merged.translate(-center.x, -box.min.y, -center.z);
           merged.scale(scale, scale, scale);
         }
@@ -421,7 +436,7 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
 /**
  * Asynchronously loads the active tileset's biome landmark GLB (including secondary
  * landmark variants such as `grit_ventilation_shaft.glb` for `corroded_noir`), normalizes
- * it to 3.2 m height in a single draw call, and positions it near the focal/anchor/exit room.
+ * it to its configured height in a single draw call, and positions it near the focal/anchor/exit room.
  */
 export async function createLandmarkAnchor(level: Level, tileset: TilesetSpec): Promise<LandmarkAnchorPart> {
   const entry = TILESET_LANDMARKS[tileset.id];

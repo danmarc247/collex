@@ -302,6 +302,7 @@ function installDom() {
   });
   const doc = Object.assign(new EventTarget(), {
     head: null as unknown as StubElement,
+    documentElement: null as unknown as StubElement,
     body: null as unknown as StubElement,
     activeElement: null as unknown as StubElement,
     createElement: (tag: string) => new StubElement(tag, doc),
@@ -311,6 +312,9 @@ function installDom() {
   });
   const head = new StubElement('head', doc);
   const body = new StubElement('body', doc);
+  doc.documentElement = new StubElement('html', doc);
+  doc.documentElement.appendChild(head);
+  doc.documentElement.appendChild(body);
   doc.head = head;
   doc.body = body;
   doc.activeElement = body;

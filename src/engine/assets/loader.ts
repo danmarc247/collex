@@ -5,6 +5,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
 import type { TierName } from '../quality';
+import { floatGeometry } from './floatGeometry';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import {
   type AssetMemoryStats,
@@ -348,13 +349,15 @@ export function loadPropModel(
       let geo: THREE.BufferGeometry | null = null;
       if (meshes.length === 1) {
         const single = meshes[0] as THREE.Mesh;
-        geo = single.geometry.clone();
+        geo = floatGeometry(single.geometry.clone());
         geo.applyMatrix4(single.matrixWorld);
         if (!geo.getAttribute('normal')) geo.computeVertexNormals();
       } else {
         const parts: THREE.BufferGeometry[] = [];
         for (const mesh of meshes) {
-          const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+          const part = floatGeometry(
+            mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+          );
           part.applyMatrix4(mesh.matrixWorld);
           if (!part.getAttribute('normal')) part.computeVertexNormals();
           if (!part.getAttribute('uv')) {
