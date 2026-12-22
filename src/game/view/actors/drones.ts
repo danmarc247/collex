@@ -40,7 +40,7 @@ import type { Sim } from '../../../sim/sim';
 import { Corpse, Enemy, Facing, Position, PrevPosition, Velocity } from '../../../sim/traits';
 import { ENEMY, ENEMY_STATS } from '../../../sim/tuning';
 import { eid, hash01, lerpAngle, storeOf } from '../fx/shared';
-import { CLOAK, type CloakView } from './cloak';
+import type { CloakView } from './cloak';
 import { GeoBuilder } from './prop-geo';
 
 type F = Node<'float'>;
@@ -267,7 +267,6 @@ export class Drones {
       const ent = alive[k] as unknown as number;
       const id = eid(ent);
       if (en.kind[id] !== 'drone') continue;
-      if ((this.cloaks?.hidden(alive[k] as Entity) ?? 0) > CLOAK.partsAbove) continue;
       const x1 = pos.x[id] ?? 0;
       const z1 = pos.z[id] ?? 0;
       const x = (prev.x[id] ?? x1) + (x1 - (prev.x[id] ?? x1)) * alpha;
@@ -300,7 +299,7 @@ export class Drones {
             : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
       inst[base + 1] = seed * Math.PI * 2;
       inst[base + 2] = state === 'windup' || state === 'strike' ? 1.25 : 1.0;
-      inst[base + 3] = 1.0;
+      inst[base + 3] = 1 - (this.cloaks?.hidden(alive[k] as Entity) ?? 0);
       n++;
     }
     const dead = w.query(Corpse, Position);

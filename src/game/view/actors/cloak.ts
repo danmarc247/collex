@@ -11,10 +11,10 @@ import { Enemy, Player, Position } from '../../../sim/traits';
 import { ENEMY_STATS, PLAYER } from '../../../sim/tuning';
 
 export const CLOAK = {
-  /** Share of the figure that is gone while cloaked; the rest is a shimmer that can still be found. */
+  /** Share of the figure that is gone while cloaked; the rest is a trace that can still be found. */
   hidden: 0.72,
-  /** Plates, weapon and drones are drawn only while less than this is gone. */
-  partsAbove: 0.35,
+  /** Weapon and ornament are drawn only while less than this is gone. */
+  gearAbove: 0.35,
   /** Steps an enemy is fully visible before its hit. */
   fairSteps: 30,
   revealSteps: 6,
@@ -22,6 +22,11 @@ export const CLOAK = {
   /** Enemies move at up to this multiple of their normal speed. */
   sprint: 1.4,
 } as const;
+
+/** Whether the plate at `index` of a figure is still drawn: they switch off one after another. */
+export function plateShows(index: number, hidden: number, seed: number): boolean {
+  return hidden <= 0 || (index * 0.618034 + seed) % 1 >= hidden;
+}
 
 type Kind = keyof typeof ENEMY_STATS;
 

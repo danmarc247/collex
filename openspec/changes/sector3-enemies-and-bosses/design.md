@@ -75,7 +75,7 @@ The shockwave ring of a phase change stayed in full size for the whole 48 steps 
 | `barriers` | closes floor cells: an invisible wall | no | one steel column per closed cell; sinks to 45 % in the last 45 steps |
 | `beam` (telegraph, firing) | three beams, damage | marker for 0.15 s | three emitters rise from the floor, three lanes fill, then the beams |
 | `flares` | blast after the death of an *Ultraviolet Flare* elite | no | tank where it fell, circle that fills |
-| `cloaked` | an enemy that cannot be seen or aimed at | no | figure dissolves; ring on the floor; fully visible again before it can hit |
+| `cloaked` | an enemy that cannot be seen or aimed at | no | plates switch off one after another until a few plates and the visor are left (a drone turns faint); ring on the floor; fully visible again before it can hit |
 | `vulnerabilitySteps` | takes more damage after an ambush | no | arrow heads at the player's feet |
 | `immuneSteps` (boss stage) | hits do nothing | no | shell |
 | Prism Shielded pulse | hits do nothing | no | shards, then shell |
