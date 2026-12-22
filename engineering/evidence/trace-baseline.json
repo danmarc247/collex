@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T19:05:23.876Z",
+  "recorded_at": "2026-12-22T19:10:11.956Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 570,
+    "malformed_evidence": 568,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -415,9 +415,7 @@
     "path-routing|malformed_evidence|path-routing [Move field untouched]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Too far]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Travel and arrive]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Two goals in a step]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Unreachable waypoint]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Waypoint set once]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Combat hit bursts reuse pooled particle systems without allocation]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Steady-state render sync allocates zero Three math objects or output arrays]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Vitest bench enforces HUD sync and D3 memoization budgets]: missing run, revision or dated approval",
