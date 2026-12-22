@@ -613,3 +613,61 @@ test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
     input.dispose();
   }
 });
+
+test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move focus in %s', (menu) => {
+  let button = -1,
+    y = 0;
+  const source = vi.spyOn(navigator, 'getGamepads').mockImplementation(() => [
+    {
+      mapping: 'standard',
+      connected: true,
+      axes: [0, y],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === button, value: i === button ? 1 : 0 })),
+    } as unknown as Gamepad,
+  ]);
+  const input = createInput(document.createElement('canvas'), DEFAULT_BINDINGS, {
+    capture: () => hud.capturesInput(),
+  });
+  try {
+    setup({
+      flow: menu === 'pause' ? 'paused' : 'playing',
+      openStation: menu === 'merchant' ? 'merchant' : null,
+      items: [makeItem(7), makeItem(8)],
+      currencies: { scrip: 200, tape: 0, redactions: 0 },
+      stock: {
+        merchant: [{ item: makeItem(9), price: 50, currency: 'scrip' }],
+        gaffer: [],
+        supervisor: [],
+        gamblePrice: 60,
+        stimPrice: 25,
+      },
+    });
+    if (menu === 'bag') hud.toggleInventory(true);
+    const [first, second] =
+      menu === 'pause'
+        ? [q('[data-testid=pause-resume]'), q('[data-testid=pause-settings]')]
+        : menu === 'merchant'
+          ? [q('[data-testid=buy-stim]'), q('[data-testid=buy-merchant-0]')]
+          : Array.from(host.querySelectorAll<HTMLButtonElement>('.bag-item'));
+    if (!first || !second) throw new Error('need adjacent controls');
+    first.focus();
+    function move(time: number, target: HTMLElement) {
+      const action = input.pollMenu(time);
+      if (!action) throw new Error('controller action missing');
+      hud.menuAction(action);
+      expect(document.activeElement).toBe(target);
+      expect(target.checkVisibility()).toBe(true);
+      expect(parseFloat(getComputedStyle(target).outlineWidth)).toBeGreaterThanOrEqual(2);
+      expect(getComputedStyle(target).outlineStyle).not.toBe('none');
+    }
+    button = 13;
+    move(1, second);
+    button = -1;
+    y = -0.9;
+    move(2, first);
+    expect(calls.commands).toHaveLength(0);
+  } finally {
+    input.dispose();
+    source.mockRestore();
+  }
+});
