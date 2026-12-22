@@ -13,13 +13,15 @@ import {
   isOutpostUnlocked,
   OUTPOST_TRADE_STANDING_GAIN,
   restock,
+  restockContext,
   restockPrice,
   triggerOutpostRestock,
 } from '../economy';
+import { reforgeAtFoundry } from '../economy/reforgeCeiling';
 import { MAX_STIMS, removeItem } from '../items';
 import type { Sim } from '../sim';
 import { Clock, Health, Player, Position, Run } from '../traits';
-import { PLAYER, STIM } from '../tuning';
+import { PLAYER } from '../tuning';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
 import {
   advancePrologueEvent,
@@ -60,6 +62,7 @@ import {
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { exitLateFloor, lateHubDepth } from './lateSectorFlow';
 import { spawnDrops } from './loot';
+import { injectStim, stimHelps } from './playerRecovery';
 import { inActivePrologue } from './prologueStep';
 import { setProvingMode } from './provingBay';
 import {
@@ -365,17 +368,12 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       }
       const h = must(pe.get(Health));
       if (h.hp <= 0) return true;
-      if (h.hp >= h.max) {
+      if (!stimHelps(sim)) {
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'Integrity already at 100%.' });
         return true;
       }
       inv.stims--;
-      const totalHeal = h.max * STIM.healShare;
-      const instantHeal = totalHeal * 0.35;
-      pe.set(Health, { hp: Math.min(h.max, h.hp + instantHeal), max: h.max });
-      sim.p.stimSteps = STIM.steps;
-      sim.p.stimPerStep = (totalHeal - instantHeal) / STIM.steps;
-      emit(sim, { type: 'stim' });
+      injectStim(sim);
       return true;
     }
     case 'drop': {
@@ -655,13 +653,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
           if (res.ok) anyOk = true;
         }
       } else if (cmd.recipeId === 'foundry_smelt_reforge' && cmd.itemId !== undefined) {
-        anyOk = executeOutpostRecipe(
-          sim.outpostServices,
-          inv,
-          'hub_foundry',
-          { recipeId: 'foundry_smelt_reforge', itemId: cmd.itemId },
-          r.level,
-        ).ok;
+        anyOk = reforgeAtFoundry(sim.outpostServices, inv, cmd.itemId, r.level);
       }
       if (anyOk) {
         sim.statsDirty = true;
@@ -703,10 +695,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       }
       inv.currencies.scrip -= price;
       triggerOutpostRestock(sim.outpostServices, 'hub_foundry');
-      restock(sim.rng.loot, stock, inv, {
-        level: restockLevel(sim),
-        deaths: r.deaths,
-      });
+      restock(sim.rng.loot, stock, inv, restockContext(r, restockLevel(sim)));
       emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'restock' });
       return true;
     }

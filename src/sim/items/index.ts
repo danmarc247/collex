@@ -13,6 +13,7 @@ export type {
   RarityProbabilityTableRow,
 } from './dynamicRarityScaling';
 export {
+  capTierForLevel,
   computeDynamicEncounterScaling,
   computeDynamicRarityDistribution,
   DYNAMIC_RARITY_TIERS,

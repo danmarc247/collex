@@ -25,8 +25,8 @@ function makeCtx(seed = 1, near: StationKind | '' = ''): EconomyCtx {
   const inv = starterInventory(rng);
   addBagKit(rng, inv);
   const stock: StockShape = { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 };
-  restock(rng, stock, inv, { level: 3, deaths: 0 });
-  return { inv, stock, rng, near, events: [], level: 3, friction: 0 };
+  restock(rng, stock, inv, { level: 3, characterLevel: 6, deaths: 0 });
+  return { inv, stock, rng, near, events: [], level: 3, characterLevel: 6, friction: 0 };
 }
 const lastVendor = (ctx: EconomyCtx) =>
   ctx.events.filter((e): e is Extract<SimEvent, { type: 'vendor' }> => e.type === 'vendor').at(-1);
@@ -166,13 +166,13 @@ describe('vendors', () => {
     const rng = createRng(31);
     const inv = starterInventory(rng);
     const stock: StockShape = { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 };
-    restock(rng, stock, inv, { level: 5, deaths: 0 });
+    restock(rng, stock, inv, { level: 5, characterLevel: 5, deaths: 0 });
     const before = stock.merchant.map((e) => e.item.name).join('|');
     let armour = 0;
     let weapons = 0;
     let calibrated = 0;
     for (let i = 0; i < 40; i++) {
-      restock(rng, stock, inv, { level: 5, deaths: 2 });
+      restock(rng, stock, inv, { level: 5, characterLevel: 5, deaths: 2 });
       for (const e of stock.merchant) {
         if (e.item.kind === 'weapon') weapons++;
         else {
@@ -245,7 +245,7 @@ describe('vending machine', () => {
     const w0 = tierWeights({ level: 35, elite: false, friction: 0 })[6];
     const w100 = tierWeights({ level: 35, elite: false, friction: 100 })[6];
     expect(w100).toBeCloseTo(w0 * 2.5, 9);
-    ctx.level = 35;
+    ctx.characterLevel = 35;
     let t6HighLevel = 0;
     for (let i = 0; i < 40000; i++) {
       ctx.inv.currencies.scrip = 1000;
@@ -528,7 +528,7 @@ describe('properties', () => {
       const rng = createRng(seed);
       const inv = starterInventory(rng);
       const stock: StockShape = { merchant: [], gaffer: [], supervisor: [], gamblePrice: 60, stimPrice: 25 };
-      restock(rng, stock, inv, { level: 4, deaths: 1 });
+      restock(rng, stock, inv, { level: 4, characterLevel: 4, deaths: 1 });
       return JSON.stringify([stock, inv.nextId]);
     };
     fc.assert(

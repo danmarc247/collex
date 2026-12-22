@@ -32,7 +32,10 @@ export interface DropRoll {
 export interface DropContext {
   enemyKind: EnemyKind;
   elite: boolean;
+  /** The enemy's level: item level, item power and amounts. */
   level: number;
+  /** The character's level: the only thing that decides the rarity. */
+  characterLevel: number;
   friction: number;
   compliance: number;
   scripPct: number;
@@ -69,10 +72,11 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
 
   const itemChance = Math.min(1, table.item * (1 + Math.max(0, ctx.compliance) / COMPLIANCE_LOOT_DIVISOR));
   const items = wholeTimes(rng, (ctx.elite ? 1 : itemChance) * lootMult.items);
+  const tierContext = { level: ctx.characterLevel, elite: ctx.elite, friction };
   for (let n = 0; n < items; n++) {
-    let tier = rollTier(rng, { level, elite: ctx.elite, friction });
+    let tier = rollTier(rng, tierContext);
     for (let i = 1; i < table.tierRolls; i++) {
-      tier = Math.max(tier, rollTier(rng, { level, elite: ctx.elite, friction })) as Tier;
+      tier = Math.max(tier, rollTier(rng, tierContext)) as Tier;
     }
     const item = generateItem(rng, inv, { level, tier, friction });
     out.push({ what: 'item', amount: 1, tier: item.tier, item });

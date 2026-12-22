@@ -229,10 +229,8 @@ function refreshVendorStock(state: HubLoopState, opts: { bossRewardTier?: Tier }
   state.vendorRefreshCount += 1;
   const rng = createRng(deriveSeed(state.seed, `hub-loop-vendor:${state.vendorRefreshCount}`));
   const invStub = emptyInventoryStub();
-  restock(rng, state.vendorStock, invStub, {
-    level: state.vendorRestockLevel,
-    deaths: state.deaths,
-  });
+  const level = state.vendorRestockLevel;
+  restock(rng, state.vendorStock, invStub, { level, characterLevel: level, deaths: state.deaths });
 
   const rewardTier = opts.bossRewardTier;
   if (rewardTier && rewardTier > 1) {
