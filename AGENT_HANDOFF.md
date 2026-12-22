@@ -82,17 +82,22 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 07:27 CET)
+### In flight: sessions and file areas (22 Dec 2026, 07:45 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
-**The e2e pause is over (22 Dec, 05:15).** Playwright e2e runs under the lock, only the affected files; the full e2e suite only `takeover-lead`, on the newest `main`.
+**The e2e pause is over (22 Dec, 05:15).** Playwright e2e runs in the short lane, only the affected files; the full e2e suite only `takeover-lead`, on the newest `main`.
 
 **Usage limit:** at 00:28 all sessions stopped at the 5-hour limit, because about 13 ran at once. So: commit after every finished step, start no subagents, and at most 6 to 7 sessions work at the same time. Working (07:27): `modularize`, `transitions`, `skill-input`, `tutorial-spec`, `implement-all`, `arpg-gaps`, `ui-polish`. Next, one by one, when one of them is done: `world-ui` (needs `combat.ts`, `save.ts` and `create.ts` free; its open work is saved in `refs/backup/world-ui-save`), `sector-effects` (after `bossTelegraphs` is split), verification.
 
 **GitHub runs:** a waiting run is replaced by the next push, so pushes that change only documents carry `[skip ci]` in the commit message.
 
-**Load:** outside the lock run only affected test files; full suites, build, browser and e2e only through `flock .git/collex-verify.lock`. Start everything outside the lock with `nice -n 15` and at most 4 workers, single browser probes too: at 00:14 the load was 106 on 32 threads, and then tests in the lock run into their time limits.
+**Load, two lanes since 07:45 (one lock had eight jobs waiting):**
+- **Big lane** `flock .git/collex-verify.lock`: full unit suite, build, full browser suite. At most 8 workers.
+- **Short lane** `flock .git/collex-short.lock`: up to three browser or e2e files, one single build, screenshots and probes in a real browser, one worker, at most about 6 minutes. Stop your preview server when the job ends, a leftover one blocks the next job. Only this lane uses port 4173.
+- **Both lanes**, big one first: `flock .git/collex-verify.lock flock .git/collex-short.lock <command>` for everything that measures time (`crowd-performance`, `bench`) and for the full e2e suite.
+- Outside the lanes only affected unit test files, `nice -n 15`, at most 4 workers. At load 106 tests run into their time limits.
+- Queue a job only when its commit is final, and take it out when the commit changes. Use the full path `/home/user/projects/collex/.git/...` in worktrees.
 
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
 1. Typecheck, lint, `spec:trace` and the affected unit tests pass on a clean export of exactly the commit you push.

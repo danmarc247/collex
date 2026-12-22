@@ -108,6 +108,19 @@ test.describe('Skip to Sector I', () => {
     await expect(page.getByTestId('prologue-banner')).toBeHidden();
   });
 
+  test('a reload right after it does not bring the tutorial back', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto('/?forceWebGL=1');
+    await page.getByTestId('title-deploy').click({ timeout: 90_000 });
+    await expect(page.getByTestId('sector-clearance-remaining')).toBeVisible({ timeout: 90_000 });
+    await page.reload();
+    // "New game" starts in the outpost now; for a character still in the tutorial it starts the tutorial.
+    await page.getByTestId('title-start').click({ timeout: 90_000 });
+    await expect(page.getByTestId('title-screen')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('.place-name')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('prologue-banner')).toBeHidden();
+  });
+
   test('can be clicked in a short window', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1280, height: 600 });
