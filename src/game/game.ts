@@ -110,6 +110,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     modules,
     useSaves,
     testMode,
+    saveWarning: (saveWarning) => store.setState({ saveWarning }),
     seenBeatIds: () => hubAccess.seenBeatIds,
   });
   const { persist } = saving;

@@ -27,17 +27,29 @@ export function createSaving(deps: {
   modules: Pick<GameModules, 'narrator'>;
   useSaves: boolean;
   testMode: boolean;
+  saveWarning(visible: boolean): void;
   seenBeatIds(): ReadonlySet<string>;
 }): Saving {
   const { sim, session, flow, modules } = deps;
   let sinceSave = 0;
+  let failures = 0;
+  let reported = Promise.resolve();
 
   async function persist(): Promise<void> {
     sinceSave = 0;
     if (!deps.useSaves) return;
     const seen = deps.seenBeatIds();
     const data = () => (seen.size > 0 ? toSave(sim, { seenBeatIds: [...seen] }) : toSave(sim));
-    await persistCharacter(session, data, modules.narrator);
+    // Start the write synchronously for pagehide. Report overlapping results in request order.
+    const write = persistCharacter(session, data, modules.narrator).catch(() => false);
+    reported = Promise.all([reported, write]).then(([, ok]) => {
+      if (ok === undefined) return;
+      const warned = failures >= 2;
+      failures = ok ? 0 : failures + 1;
+      const visible = failures >= 2;
+      if (visible !== warned) deps.saveWarning(visible);
+    });
+    return reported;
   }
 
   return {

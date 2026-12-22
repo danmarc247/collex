@@ -254,7 +254,7 @@ export async function storeSaveForSlot(
   slotIndex: number,
   data: unknown,
   rosterStorage?: RosterStorageLike | null,
-): Promise<void> {
+): Promise<boolean> {
   const key = saveKeyForSlot(slotIndex);
   const owner = copyOwner(slotIndex, rosterStorage);
   const fresh = isSlotFreshlyCreated(slotIndex, rosterStorage);
@@ -265,11 +265,12 @@ export async function storeSaveForSlot(
     await set(key, data);
     return true;
   }, false);
-  if (!stored) return;
+  if (!stored) return false;
   markSlotHasSave(slotIndex, rosterStorage);
-  if (!owner) return;
+  if (!owner) return true;
   const written = { slotKey: key, owner, previous: await before, current: data, savedAt: Date.now() };
   await quiet(() => copies.afterSave(written), undefined);
+  return true;
 }
 
 /** Deletes the raw save stored for a specific operative slot (0..5) and marks any occupied slot fresh. */
@@ -346,13 +347,12 @@ export async function loadRawSave(rosterStorage?: RosterStorageLike | null): Pro
 }
 
 /** Stores a raw save under the active roster slot when one exists, or the legacy key otherwise. */
-export async function storeSave(save: unknown, rosterStorage?: RosterStorageLike | null): Promise<void> {
+export async function storeSave(save: unknown, rosterStorage?: RosterStorageLike | null): Promise<boolean> {
   const activeSlot = getActiveRosterSlotIndex(rosterStorage);
   if (activeSlot !== null) {
-    await storeSaveForSlot(activeSlot, save, rosterStorage);
-    return;
+    return storeSaveForSlot(activeSlot, save, rosterStorage);
   }
-  await quiet(() => set(SAVE_KEY, save), undefined);
+  return quiet(() => set(SAVE_KEY, save).then(() => true), false);
 }
 
 /** Stored for a character that has not reached any story yet, so it gets nobody else's. */
@@ -395,7 +395,7 @@ export const loadStory = (rosterStorage?: RosterStorageLike | null): Promise<str
   loadStoryOfSlot(getActiveRosterSlotIndex(rosterStorage), rosterStorage);
 
 export const storeStory = (state: string, slotIndex: number | null = null) =>
-  quiet(() => set(storyKeyForSlot(slotIndex), state), undefined);
+  quiet(() => set(storyKeyForSlot(slotIndex), state).then(() => true), false);
 
 /** What IndexedDB holds for one character. */
 export interface StoredCharacter {

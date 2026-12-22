@@ -1,5 +1,6 @@
 /** Synchronizes the HUD and its mutually exclusive overlays through overlayMachine. */
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { createSaveWarning } from './saveWarning';
 import type { HudIntents, HudState } from './state';
 import { DEFAULT_SETTINGS } from './state';
 import './skinTokens.css';
@@ -225,8 +226,8 @@ export function createHud(
   const ui = createUi(intents);
   const el = h('div', { class: 'hud', 'data-testid': 'hud-root', 'data-overlay': 'none' });
   root.append(el);
+  const showSaveWarning = createSaveWarning(el);
 
-  // Overlay state kept by the HUD via XState v5 overlay machine.
   const overlay = createOverlayController();
   const ac = new AbortController();
   let handleKeyDown: ((e: KeyboardEvent) => void) | null = null;
@@ -754,6 +755,7 @@ export function createHud(
   });
 
   function render(s: HudState): void {
+    showSaveWarning(s.saveWarning);
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
       if (s.flow !== 'playing') {

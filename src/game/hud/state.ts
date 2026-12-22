@@ -139,6 +139,7 @@ export interface HubLabel {
 
 /** View model of the HUD. Written once per frame by the game; the HUD reads nothing else. */
 export interface HudState {
+  saveWarning?: boolean;
   flow: FlowName;
   scene: SceneId;
   /** Display name of the place, for example "TENEMENT ROW" or "THE STACKS // FLOOR 3". */

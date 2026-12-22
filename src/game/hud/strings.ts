@@ -67,6 +67,7 @@ export const STAGE_MARKS = {
 } as const;
 
 export const STR = {
+  saveWarning: 'Progress is not being saved. Check available storage.',
   title: {
     name: 'COLLEX',
     campaignSubtitle: 'CAMPAIGN // THE LEGEND TO COME',

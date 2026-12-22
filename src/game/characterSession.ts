@@ -93,6 +93,9 @@ export function createCharacterSession(opts: {
   };
 }
 
+// The narrator returns only changes. Keep unsaved story text for the next autosave.
+const pendingStory = new WeakMap<CharacterSession, string>();
+
 /**
  * Saves the running character: game state, title screen level and story. The narrator returns null when
  * nothing was told since its last save; the stored story then stays as it is.
@@ -101,17 +104,25 @@ export async function persistCharacter(
   session: CharacterSession,
   data: () => ExtendedSaveData,
   narrator: { save(): string | null } | null | undefined,
-): Promise<void> {
+): Promise<boolean | undefined> {
   const target = session.saveTarget();
   if (target === 'none') return;
   const save = data();
-  const writes: Promise<unknown>[] = [target === null ? storeSave(save) : storeSaveForSlot(target, save)];
+  const writes: Promise<boolean>[] = [target === null ? storeSave(save) : storeSaveForSlot(target, save)];
   session.recordProgress({ unitLevel: save.run.level, sectorClearedCount: save.run.sectorsCleared });
   // A slot can still hold the story of its last owner, so a new character's first save replaces it.
   const first = session.takeFirstSave();
-  const story = narrator?.save() ?? (first ? NEW_STORY : null);
-  if (story) writes.push(storeStory(story, target));
-  await Promise.all(writes);
+  const story = narrator?.save() ?? (first ? NEW_STORY : pendingStory.get(session));
+  if (story) {
+    pendingStory.set(session, story);
+    writes.push(
+      storeStory(story, target).then((stored) => {
+        if (stored && pendingStory.get(session) === story) pendingStory.delete(session);
+        return stored;
+      }),
+    );
+  }
+  return (await Promise.all(writes)).every(Boolean);
 }
 
 const START_KEY = 'collex:start-after-reload';

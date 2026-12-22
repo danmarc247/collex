@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { createFlow } from '../../../src/game/flow';
+import { createSaving } from '../../../src/game/game/saving';
 
 const idb = vi.hoisted(() => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => {}) }));
 vi.mock('idb-keyval', () => ({ ...idb, setMany: async () => {}, del: async () => {}, keys: async () => [] }));
@@ -55,4 +57,42 @@ describe('Save on leaving and on floor change', () => {
     descend(sim);
     expect(toSave(sim)).toMatchObject({ resume: { zoneId: 'corroded_noir', floor: 2 } });
   });
+});
+test('a failed story write retries without needing another narrator change', async () => {
+  const sim = start();
+  const data = () => toSave(sim);
+  const narrator = {
+    save: vi.fn<() => string | null>().mockReturnValueOnce('story at the gate').mockReturnValue(null),
+  };
+  idb.set.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('quota'));
+  const playing = { ...session };
+  expect(await persistCharacter(playing, data, narrator)).toBe(false);
+  expect(await persistCharacter(playing, data, narrator)).toBe(true);
+  expect(idb.set).toHaveBeenLastCalledWith('collex:story:slot:0', 'story at the gate');
+  await persistCharacter(playing, data, narrator);
+  expect(idb.set).toHaveBeenCalledTimes(5);
+});
+test('overlapping writes start immediately and report failure streaks in request order', async () => {
+  const saveWarning = vi.fn();
+  const saving = createSaving({
+    sim: start(),
+    flow: createFlow(true),
+    session,
+    modules: { narrator: null },
+    testMode: false,
+    useSaves: true,
+    seenBeatIds: () => new Set(),
+    saveWarning,
+  });
+  let rejectFirst!: (err: Error) => void;
+  const first = new Promise<void>((_, reject) => {
+    rejectFirst = reject;
+  });
+  idb.set.mockReturnValueOnce(first).mockRejectedValueOnce(new Error('quota'));
+  const writes = [saving.persist(), saving.persist(), saving.persist()];
+  expect(idb.set).toHaveBeenCalledTimes(3);
+  expect(saveWarning).not.toHaveBeenCalled();
+  rejectFirst(new Error('quota'));
+  await Promise.all(writes);
+  expect(saveWarning.mock.calls).toEqual([[true], [false]]);
 });
