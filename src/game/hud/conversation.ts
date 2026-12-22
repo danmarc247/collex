@@ -188,7 +188,12 @@ export function createConversation(
     closeConversation();
   });
 
+  /** Turns the page, or closes the talk after its last one. */
   const nextPage = () => {
+    if (!pager.hasNext()) {
+      closeConversation();
+      return;
+    }
     ui.sound('click');
     pager.next();
     renderPage();
@@ -212,7 +217,8 @@ export function createConversation(
     const { conv, origin, reducedMotion } = current;
     const more = pager.hasNext();
     const lines = pager.page();
-    activeCount = more ? 1 : conv.choices.length;
+    const talksOn = more || conv.choices.length === 0;
+    activeCount = talksOn ? 1 : conv.choices.length;
     choiceIndices = conv.choices.map((c) => c.index);
 
     let headerSpeaker = 'TRANSMISSION';
@@ -240,7 +246,7 @@ export function createConversation(
       }),
     );
 
-    if (more) choicesEl.replaceChildren(continueButton());
+    if (talksOn) choicesEl.replaceChildren(continueButton());
     else {
       choicesEl.replaceChildren(
         ...conv.choices.flatMap((c, i) => {
@@ -296,7 +302,7 @@ export function createConversation(
     if (n >= 1 && n <= Math.min(4, activeCount)) {
       e.preventDefault();
       e.stopPropagation();
-      if (pager.hasNext()) {
+      if (pager.hasNext() || lastChoicesCount === 0) {
         nextPage();
         return;
       }

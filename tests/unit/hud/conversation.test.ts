@@ -320,6 +320,29 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
+  test('the last page of a talk without choices has the same button, and it closes the talk', () => {
+    const { win } = installDom();
+    const chosen: number[] = [];
+    const intents = makeIntents({ chooseStory: (idx) => chosen.push(idx) });
+    const part = createConversation(createUi(intents), intents);
+    const root = part.el as unknown as StubElement;
+    const lines = Array.from({ length: 5 }, (_, i) => ({ speaker: 'k04', line: `Line ${i + 1}.` }));
+    for (const press of [
+      () => root.querySelector('[data-testid=story-continue]')?.click(),
+      () => dispatchKey(win, '1'),
+    ]) {
+      chosen.length = 0;
+      part.update(makeState({ conversation: { lines, choices: [] } }));
+      press();
+      expect(root.hidden).toBe(false);
+      press();
+      expect(root.hidden).toBe(true);
+      expect(chosen).toEqual([0]);
+      part.update(makeState());
+    }
+    part.dispose?.();
+  });
+
   test('an open question that must be answered cannot be closed, only answered', () => {
     const { win, doc, body } = installDom();
     const part = createConversation(createUi(makeIntents()), makeIntents());
