@@ -96,13 +96,17 @@ describe('HUD', () => {
     expect(q('[data-testid=hud-energy]')).toBeTruthy();
   });
 
-  test('Equip from the inventory: activating a bag item sends an equip command', () => {
+  test('Equip from the inventory: single click selects, double click sends one equip command', () => {
     const it = makeItem(7);
     setup({ flow: 'playing', items: [it] });
     hud.toggleInventory(true);
     expect(visible('[data-testid=inventory-panel]')).toBe(true);
-    q<HTMLButtonElement>('[data-item-id="7"]').click();
-    expect(calls.commands).toContainEqual({ type: 'equip', itemId: 7 });
+    const cell = q<HTMLButtonElement>('[data-item-id="7"]');
+    cell.click();
+    expect(calls.commands).toEqual([]);
+    cell.click();
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(calls.commands).toEqual([{ type: 'equip', itemId: 7 }]);
   });
 
   test('Equip from the inventory: keyboard focus and Enter on the cell activates it', () => {
@@ -111,7 +115,24 @@ describe('HUD', () => {
     const cell = q<HTMLButtonElement>('[data-item-id="8"]');
     cell.focus();
     expect(cell.tagName).toBe('BUTTON');
-    cell.click(); // a focused button turns Enter and Space into click
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(calls.commands.at(-1)).toEqual({ type: 'equip', itemId: 8 });
+  });
+
+  test('Move to the lock button across another item keeps the selection until focus changes', () => {
+    setup({ flow: 'playing', items: [makeItem(7), makeItem(8)] });
+    hud.toggleInventory(true);
+    const first = q('[data-item-id="7"]');
+    const second = q('[data-item-id="8"]');
+    first.click();
+    second.dispatchEvent(new MouseEvent('mouseenter'));
+    const lock = q('[data-testid=insp-lock]');
+    lock.focus();
+    lock.click();
+    expect(calls.commands).toEqual([{ type: 'toggle_lock', itemId: 7 }]);
+    second.focus();
+    first.dispatchEvent(new MouseEvent('mouseenter'));
+    q('[data-key="insp:equip"]').click();
     expect(calls.commands.at(-1)).toEqual({ type: 'equip', itemId: 8 });
   });
 

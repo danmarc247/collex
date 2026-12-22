@@ -91,7 +91,16 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     getState,
     openSockets: sockets.open,
   });
-  const cellActions: CellActions = { ui, intents, sockets, inspect, setPreview };
+  let selectedBagId: number | null = null;
+  const cellActions: CellActions = {
+    ui,
+    intents,
+    sockets,
+    inspect,
+    hover(target) {
+      if (selectedBagId === null) showInspection(target);
+    },
+  };
 
   const primaryPanel = h(
     'div',
@@ -157,6 +166,11 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   }
 
   function inspect(target: Inspected): void {
+    selectedBagId = target?.kind === 'bag' ? target.id : null;
+    showInspection(target);
+  }
+
+  function showInspection(target: Inspected): void {
     inspector.show(target);
     const s = state;
     if (target?.kind === 'bag' && s) {
@@ -188,6 +202,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       ticker.setOpen(o);
       syncRigActivity();
       if (!o) {
+        selectedBagId = null;
         preview = null;
         modelSig = '';
       }
@@ -207,7 +222,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (next !== sig) {
         sig = next;
         build(s);
-        if (preview && !s.items.some((i) => i.id === preview?.id)) preview = null;
+        if (preview && !s.items.some((i) => i.id === preview?.id)) inspect(null);
       }
       rig.sync(s);
       refreshModel();

@@ -261,7 +261,7 @@ export const STR = {
     empty: 'Cargo bay empty.',
     inspectHint: 'Hover or focus an item to inspect specifications.',
     emptySlot: 'EMPTY',
-    equipHint: 'Enter or click: equip',
+    equipHint: 'Click to select. Double-click or press Enter to equip.',
     unequipHint: 'Enter or click: unequip',
     comparison: 'AGAINST EQUIPPED',
     noChange: 'No change',

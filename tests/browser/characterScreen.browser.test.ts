@@ -8,11 +8,15 @@ import { createTicker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import type { Command } from '../../src/sim/actions';
+import { noActions } from '../../src/sim/actions';
+import { createSim, destroySim } from '../../src/sim/create';
 import { TIER_NAMES } from '../../src/sim/items/tuning';
 import type { Item, ItemSlot } from '../../src/sim/items/types';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../src/sim/sheetNumbers';
+import { step } from '../../src/sim/step';
 import { buildSheet } from '../../src/sim/systems/buildSheet';
 import { CHASSIS_PROFILE_IDS } from '../../src/sim/systems/chassisProfiles';
+import { Inventory } from '../../src/sim/traits';
 import { PLAYER, WEAPONS, XP } from '../../src/sim/tuning';
 
 function makeItem(id: number, over: Partial<Item> = {}): Item {
@@ -402,4 +406,31 @@ test('merchant displays the sale price and asks for that specific item back', ()
   expect(button.textContent).toContain('40');
   button.click();
   expect(commands).toEqual([{ type: 'buyback', itemId: 7 }]);
+});
+
+test('Equip swaps the selected item, paperdoll and damage after one simulation step', async () => {
+  const sim = createSim({ scene: 'hub', seed: 7 });
+  try {
+    const bag = sim.world.get(Inventory);
+    if (!bag) throw new Error('missing inventory');
+    const original = bag.equipped.weapon;
+    const found = makeItem(bag.nextId++, { stats: { damage: 100 }, affixes: [] });
+    bag.items.push(found);
+    const sync = () => setup({ items: [...bag.items], equipped: { ...bag.equipped } });
+    sync();
+    hud.toggleInventory(true);
+    const damage = () => q('[data-testid=ucs-stat-hit]').textContent;
+    const before = damage();
+    q(`[data-item-id="${found.id}"]`).click();
+    expect(commands).toHaveLength(0);
+    q('[data-key="insp:equip"]').click();
+    step(sim, { ...noActions(), commands });
+    sync();
+    expect(bag.items).toContainEqual(original);
+    expect(bag.equipped.weapon).toEqual(found);
+    await expect.element(q('.doll [data-slot=weapon]')).toHaveAccessibleName(new RegExp(found.name));
+    expect(damage()).not.toBe(before);
+  } finally {
+    destroySim(sim);
+  }
 });

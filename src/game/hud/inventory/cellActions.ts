@@ -1,6 +1,6 @@
 /** What the item cells of the paperdoll and of the bag need from the panel. */
 
-import type { Item, ItemSlot } from '../../../sim/items';
+import type { ItemSlot } from '../../../sim/items';
 import type { HudIntents } from '../state';
 import type { Ui } from '../ui';
 import type { SocketDrawer } from './socketDrawer';
@@ -13,5 +13,5 @@ export interface CellActions {
   readonly intents: HudIntents;
   readonly sockets: SocketDrawer;
   inspect(target: Inspected): void;
-  setPreview(item: Item | null): void;
+  hover(target: Inspected): void;
 }

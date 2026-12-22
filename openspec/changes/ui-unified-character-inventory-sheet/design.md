@@ -32,7 +32,7 @@ The unified sheet preserves strict one-way frame flow: `src/sim` owns all item, 
       - Active affix summary and rule-rewrite effect / synergy bonuses on the selected item.
     - **Right Column (`inv-col-bag`)**:
       - Top toolbar: View toggle (`GRID` / `LIST`), Filter pills (`ALL`, `GEAR`, `AUGMENTATIONS`, `JUNK`), Sort selector (`RARITY`, `POWER`, `SLOT`), and **SALVAGE JUNK** button (showing count of unlocked junk items, disabled when 0).
-      - 40-cell bag grid (or compact list rows) with rarity borders, item level, lock/junk badges, click or double-click to equip (or focus in socket drawer for augmentations), and per-item **JUNK** / **LOCK** quick toggles.
+      - 40-cell bag grid (or compact list rows) with rarity borders, item level, lock/junk badges, click to select and double-click, Enter or Equip to equip (or focus in socket drawer for augmentations), and per-item **JUNK** / **LOCK** quick toggles.
       - **Side-by-Side Comparison Tooltip**: Anchored/floating comparison panel triggered on hover or keyboard focus of any bag item, rendering the hovered item alongside the currently equipped item in the same slot with explicit green (`--skin-delta-up`, `▲ +X`) and red (`--skin-delta-down`, `▼ -X`) stat deltas from `compareStats()` / `deriveModel()`.
       - **Currency Footer**: Persistent bottom bar showing Scrip, Tape & Bolts, and Redactions totals from `state.currencies`.
   - `src/game/hud/character/bagLogic.ts`: Pure, deterministic filter (`ALL | GEAR | AUGMENTATIONS | JUNK`), power-score calculator (`computeItemPower(item)`), and sort (`RARITY | POWER | SLOT`) functions with ascending `item.id` tie-breaking.

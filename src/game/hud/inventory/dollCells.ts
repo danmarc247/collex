@@ -83,7 +83,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
     });
     cell.addEventListener('mouseenter', () => {
       ui.sound('hover');
-      inspect(it ? { kind: 'slot', id: it.id, slot } : null);
+      actions.hover(it ? { kind: 'slot', id: it.id, slot } : null);
     });
     cell.addEventListener('focus', () => inspect(it ? { kind: 'slot', id: it.id, slot } : null));
     doll.append(cell);
