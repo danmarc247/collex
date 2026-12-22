@@ -21,7 +21,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const restock = offer(s, { scrip: restockPrice }, restockPrice > 0 ? null : 'No restock here');
   const restockBtn = offerButton(
     c,
-    `RESTOCK KIOSK // ${restockPrice}`,
+    'RESTOCK KIOSK',
     restock,
     () => intents.command({ type: 'outpost_restock', hubId: 'hub_foundry' }),
     {
@@ -44,7 +44,7 @@ function buildFoundryCraftSection(c: StationCtx): HTMLElement {
       }),
       refusalLine(restock, 'Restock: '),
     ),
-    h('div', { class: 'row-actions' }, restockBtn),
+    h('div', { class: 'row-actions' }, ...priceTags(restock.cost), restockBtn),
   );
 
   const press = offer(s, OUTPOST_RECIPE_CATALOG.foundry_scrip_to_tape.baseCost);

@@ -210,11 +210,14 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(logText).toContain('Cobalt Leviathan');
     });
 
-    test('Restock price shown and refused: the button shows the price and is disabled without the Scrip', () => {
+    test('Restock price shown and refused: the price stands beside the button, which is disabled without the Scrip', () => {
       const base = baseOutpost2State();
       store.setState({ ...base, openStation: 'proptable' });
       const btn = () => host.querySelector<HTMLButtonElement>('[data-testid=outpost2-restock-btn]');
-      expect(btn()?.textContent).toContain('120');
+      expect(btn()?.textContent).toBe('RESTOCK KIOSK');
+      const price = btn()?.parentElement?.querySelector('.price.cur-scrip');
+      expect(price?.textContent).toContain('120');
+      expect(price?.querySelector('svg, img, .icon')).not.toBeNull();
       expect(btn()?.getAttribute('aria-disabled')).toBeNull();
 
       store.setState({ currencies: { scrip: 119, tape: 40, redactions: 10 } });

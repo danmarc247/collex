@@ -13,6 +13,7 @@ import { buildMerchant } from './merchant';
 import { buildPropTable } from './proptable';
 import { buildGaffer, buildSupervisor } from './stockvendor';
 import { buildVending } from './vending';
+import './sidePanel.css';
 
 const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> = {
   merchant: buildMerchant,

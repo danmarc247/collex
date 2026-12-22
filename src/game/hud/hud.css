@@ -951,16 +951,6 @@
 }
 
 /* stations */
-.hud .dlg-station {
-  right: 12px;
-  top: 44px;
-  bottom: 88px;
-  width: min(540px, calc(100vw - 32px));
-  height: fit-content;
-  max-height: calc(100dvh - 132px);
-  margin-block: auto;
-  z-index: 50;
-}
 .hud .greeting {
   padding: 8px 14px;
   font-style: italic;
@@ -2678,11 +2668,6 @@ body.intro-reveal .hud .dlg-title-screen .build-label {
   .hud[data-overlay="conversation"]:not([data-collapse="on"]) .barks,
   .hud[data-overlay="station"]:not([data-collapse="on"]) .barks {
     visibility: hidden;
-  }
-  .hud .dlg-station {
-    top: 8px;
-    bottom: 8px;
-    max-height: calc(100dvh - 16px);
   }
   .hud .dlg-title-screen .logo {
     font-size: 2rem;
