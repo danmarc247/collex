@@ -162,7 +162,7 @@ export function createPlayerInput(deps: {
       const button = { pressed: input.leftPressed, shift: input.shiftHeld };
       // A held click must not overwrite the walk to the station on the next frame.
       if (button.pressed) talkingPress = cursor.talk;
-      const issueOrder = talkingPress ? button.pressed : input.leftHeld;
+      const issueOrder = button.pressed || (!talkingPress && input.leftHeld);
       if (issueOrder && orders.hold(under, aim, button)) attack = true;
       if (!input.leftHeld) talkingPress = false;
       orders.arrive();
