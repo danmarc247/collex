@@ -10,6 +10,7 @@ import { greetingFor, type StationCtx, type StationLocal } from './common';
 import { buildDubbing } from './dubbing';
 import { buildGate } from './gate';
 import { buildMerchant } from './merchant';
+import { outpost4Signature } from './outpost4';
 import { buildPropTable } from './proptable';
 import { buildGaffer, buildSupervisor } from './stockvendor';
 import { buildVending } from './vending';
@@ -130,6 +131,7 @@ export function createStationPanel(
       s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
       s.sector1Gate ? JSON.stringify(s.sector1Gate) : '',
       s.outpostGate ? JSON.stringify(s.outpostGate) : '',
+      outpost4Signature(s.outpost4),
     ].join('|');
   }
 

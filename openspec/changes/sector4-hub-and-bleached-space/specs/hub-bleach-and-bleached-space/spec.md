@@ -28,6 +28,24 @@ Outpost IV (`hub_bleach`) SHALL sell offers, run its recipes, calibrate gear up 
 - **WHEN** a command of Outpost IV arrives
 - **THEN** it is refused and nothing is spent
 
+### Requirement: Outpost services in the panels
+Every service command of an outpost SHALL have a button in the station panels of that outpost. At Outpost IV the merchant SHALL offer the shop and the restock, and the bench SHALL offer the recipes and the calibration. Each service SHALL show its price before it is used, and a closed service SHALL be disabled and name the missing standing, the missing level, or that it is sold or at its limit.
+
+#### Scenario: Every service has a button
+- **GIVEN** the service commands of all outposts
+- **WHEN** the player opens the station of each service in its outpost
+- **THEN** a button there sends that command
+
+#### Scenario: The services of Outpost IV work from the panels
+- **GIVEN** a player in Outpost IV who can pay
+- **WHEN** the player buys, restocks, crafts and calibrates with the buttons
+- **THEN** every command is accepted, and the bought offer shows SOLD until the restock
+
+#### Scenario: A closed service names the reason
+- **GIVEN** a character with too little standing or too low a level for a service, or an item at +12
+- **WHEN** the panel is open
+- **THEN** the button is disabled and says what is missing
+
 ### Requirement: Bleached Space Zones and Cryo Hazards
 The system SHALL simulate `white_void` photometric glare, `schematic_vellum` CAD wireframe grid alignment, and `frost_monolith` cryo-lock freezing hazards with 1/60 s fixed step determinism.
 

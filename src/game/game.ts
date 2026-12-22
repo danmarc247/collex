@@ -69,7 +69,7 @@ import {
   takeStartRequest,
 } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
-import { createOutpostGateFeed } from './contracts/outpostGate';
+import { createOutpostFeed } from './contracts/outpostFeed';
 import { deployPastPrologue } from './deployPastPrologue';
 import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
@@ -517,7 +517,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sync = createHudSync(new THREE.Vector3(), {
     getEnemyNameplatesEnabled: () => settings.enemyNameplates !== false,
   });
-  const outpostGate = createOutpostGateFeed(() => modules.narrator);
+  const outpostFeed = createOutpostFeed(() => modules.narrator);
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
@@ -1390,7 +1390,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     const activeConversation = modules.narrator?.conversation?.() ?? null;
     patch.conversation = finaleConversation(sim, activeConversation);
     patch.refusalNotice = refusalNoticeView(sim, activeConversation);
-    patch.outpostGate = outpostGate(sim);
+    Object.assign(patch, outpostFeed(sim));
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);

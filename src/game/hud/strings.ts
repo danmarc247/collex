@@ -351,6 +351,25 @@ export const STR = {
     thermalLabel: 'THERMAL LOAD',
     thermalOverheatLabel: 'THERMAL // OVERHEAT',
   },
+  outpost4: {
+    shop: 'OUTPOST IV // ARCHIVE DESK',
+    vault: 'OUTPOST IV // CIPHER VAULT',
+    scrub: 'MODULE SCRUB',
+    ascension: 'FRAME ASCENSION',
+    calibration: (max: number) => `ARCHIVE CALIBRATION // UP TO +${max}`,
+    standing: (tier: number) => `STANDING ${tier}`,
+    points: (points: number, next: number | null) =>
+      next === null
+        ? `${points} points, the highest standing.`
+        : `${points} of ${next} points. Trading, crafting and calibrating here raise it.`,
+    restock: 'RESTOCK',
+    sold: 'SOLD',
+    convert: 'CONVERT',
+    ascend: 'ASCEND',
+    needsStanding: (tier: number) => `STANDING ${tier}`,
+    needsLevel: 'LEVEL TOO LOW',
+    calibrationFull: (max: number) => `MAX +${max}`,
+  },
   supervisor: {
     log: 'TELEMETRY LOG',
     deaths: 'Frames lost',

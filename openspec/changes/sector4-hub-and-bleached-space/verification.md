@@ -11,6 +11,9 @@ Planned test targets:
 | Calibration stops at the limit of the outpost | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
 | Rarity limit of the character | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
 | Refused in other outposts | `tests/unit/sim/hubBleach.test.ts` | Collex-ta5j.1, Collex-ta5j.7 | Passed 2026-12-22: `npx vitest run tests/unit/sim/hubBleach.test.ts` (9 of 9) |
+| Every service has a button | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
+| The services of Outpost IV work from the panels | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
+| A closed service names the reason | `tests/browser/outpostServices.browser.test.ts` | Collex-ta5j.6 | Passed 2026-12-22 |
 | Photometric glare accumulation in white void | Planned unit test (bleachedZones) | TBD | Pending implementation |
 | CAD wireframe grid alignment snapping and cover | Planned unit test (bleachedZones) | TBD | Pending implementation |
 | Cryo-lock freezing hazard and thermal refraction pacing | Planned unit test (bleachedZones) | TBD | Pending implementation |

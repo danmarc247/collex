@@ -3,6 +3,7 @@ import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
 import { STR } from '../strings';
 import { canAfford, itemRow, priceTag, type StationCtx, section, stockList } from './common';
+import { buildOutpost4Shop } from './outpost4';
 
 interface FoundryConsumableSpec {
   readonly id: string;
@@ -159,6 +160,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
   if (s.depth === 1 || s.outpost2) {
     sections.push(...buildOutpost2MerchantSections(c));
   }
+  sections.push(...buildOutpost4Shop(c));
   sections.push(
     section(STR.merchant.stock, stimRow, stockList(c, 'merchant', s.stock.merchant)),
     section(STR.merchant.sellBag, bag),

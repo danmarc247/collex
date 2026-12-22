@@ -4,6 +4,7 @@ import { h } from '../dom';
 import { isGem, itemActionButtons, ownedFrames } from '../itemActions';
 import { STR } from '../strings';
 import { canAfford, itemRow, priceTag, type StationCtx, section } from './common';
+import { buildOutpost4Bench } from './outpost4';
 
 function buildFoundryCraftSection(c: StationCtx): HTMLElement {
   const { s, ui, intents } = c;
@@ -188,6 +189,7 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
   if (s.depth === 1 || s.outpost2) {
     out.push(buildFoundryCraftSection(c));
   }
+  out.push(...buildOutpost4Bench(c));
   out.push(
     section(STR.proptable.bag, bag),
     section(
