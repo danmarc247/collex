@@ -19,7 +19,7 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
 import { Drop, Inventory, PropEntity, Run } from '../../../src/sim/traits';
-import { saveAt } from '../fixtures/campaignRoute';
+import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { clearZone, deployZone, descend, enemiesOf, killAll } from '../fixtures/campaignRun';
 
 const ZONE = 'corroded_noir';
@@ -178,33 +178,30 @@ describe.each([
 });
 
 describe('resume the last floor', () => {
-  test.each([
-    [ZONE, 0],
-    ['sodium_lightbox', 1],
-    ['hub_gallery', 2],
-    ['white_void', 3],
-    ['splintered_web', 4],
-  ])('Resume: %s goes on at the entrance of floor 3', (zone, outpost) => {
-    const sim = start(saveAt(outpost));
-    deployZone(sim, zone);
-    toFloor(sim, 3);
-    const enemies = enemiesOf(sim).length;
-    const seed = sim.level.seed;
-    killAll(sim, enemiesOf(sim).slice(0, 5));
-    const before = owned(sim);
+  test.each(ROUTE.map((stop) => [stop.zones[0].id, stop.depth] as const))(
+    'Resume: %s goes on at the entrance of floor 3',
+    (zone, outpost) => {
+      const sim = start(saveAt(outpost));
+      deployZone(sim, zone);
+      toFloor(sim, 3);
+      const enemies = enemiesOf(sim).length;
+      const seed = sim.level.seed;
+      killAll(sim, enemiesOf(sim).slice(0, 5));
+      const before = owned(sim);
 
-    const again = reopen(sim);
-    expect(again.world.get(Run)?.scene).toBe('hub');
-    expect(offeredResume(again)).toEqual({ zoneId: zone, floor: 3 });
-    expect(resumeFloor(again)).toBe(true);
-    expect(floorOf(again)).toBe(3);
-    expect(again.level.seed).toBe(seed);
-    expect(enemiesOf(again)).toHaveLength(enemies);
-    expect(owned(again).xp).toBeCloseTo(before.xp, 6);
-    expect(owned(again).inventory?.items).toEqual(before.inventory?.items);
-    expect(owned(again).inventory?.equipped).toEqual(before.inventory?.equipped);
-    expect(offeredResume(again)).toBeUndefined();
-  });
+      const again = reopen(sim);
+      expect(again.world.get(Run)?.scene).toBe('hub');
+      expect(offeredResume(again)).toEqual({ zoneId: zone, floor: 3 });
+      expect(resumeFloor(again)).toBe(true);
+      expect(floorOf(again)).toBe(3);
+      expect(again.level.seed).toBe(seed);
+      expect(enemiesOf(again)).toHaveLength(enemies);
+      expect(owned(again).xp).toBeCloseTo(before.xp, 6);
+      expect(owned(again).inventory?.items).toEqual(before.inventory?.items);
+      expect(owned(again).inventory?.equipped).toEqual(before.inventory?.equipped);
+      expect(offeredResume(again)).toBeUndefined();
+    },
+  );
 
   test('the outpost choice keeps the floor for the gate', () => {
     const sim = start();
