@@ -117,7 +117,10 @@ Where the lines of the open branches go (the final list goes into a bead after t
 |---|---|---|
 | attack-lock | held attack in `readInput`; `enemyNear` moved to `heldAttack.ts`; hub shortcut table | `playerInput.ts`; replaces `enemyNear` in `targets.ts`; `hubAccess.ts` |
 | auto-pickup | first command at the start; setting; `reload` | `game.ts`; `intents/settings.ts`; `intents/flow.ts` |
-| campaign-end, finale-entry-2 | finale commands; melting HUD; subtitles, conversation and gate in the HUD data; widget | `simSteps.ts`; `present.ts`; `hudFrame.ts`; `game.ts` |
+| campaign-end, finale-entry-2 | finale commands; subtitles, start of the melting HUD and of the Collapse; conversation, notice and gate in the HUD data; widget | `simSteps.ts`; `storyFrame.ts`; `hudFrame.ts`; `game.ts` |
+| death-screen | cause of death before `DIED` | `hudFrame.ts` |
+| save-choices | `resume_floor`, `resumeOffer()`; save warning | `intents/flow.ts`; `game.ts` |
+| hazard-canisters | no flash for a contained explosion | `screenFeedback.ts` |
 | landmarks | one more argument for `audio.setScene` | `levelViews.ts` |
 
 #### 7.2 `hudSync.ts`
@@ -155,6 +158,8 @@ Where the lines of the open branches go:
 | rarity-unlock-message | event loop, `noticeLine` | `floats.ts`, `read()` |
 | tutorial-map | `placesReached` in the tutorial's values | `place.ts`, `prologueProgress()` |
 | finale-entry | name of the boss from the world | `enemies.ts` (a field of `ActiveBoss`), `enemyBars.ts` (`barName`), `boss.ts` |
+| finale-polish | `maxBarks` 40 | `tuning.data.ts` |
+| boss-look | height of the boss bar | `enemies.ts` |
 | ui-polish | name of the outpost | `place.ts`, or one line in `hudSync.ts` |
 
 #### 7.3 `flow*.ts`
