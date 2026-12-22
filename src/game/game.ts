@@ -27,7 +27,7 @@ import {
 } from '../sim/systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
-import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
+import { Drop, Enemy, Position, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
   createCharacterSession,
@@ -43,6 +43,7 @@ import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
+import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
 import { createScreenFeedback } from './game/screenFeedback';
 import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
@@ -337,7 +338,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         return 'Triggered Collapse Sequence';
       }
       if (action.type === 'trigger_flyby') {
-        const p = playerPosition(1);
+        const p = hero.at(1);
         rig.startFlyby(p.x, p.z);
         return 'Triggered Zone Entry Architectural Fly-By';
       }
@@ -401,16 +402,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const testActions: Partial<Actions> = {};
   let frameEvents: SimEvent[] = [];
   let eventsBuf: SimEvent[] = [];
-  const focus = { x: sim.level.start.x, z: sim.level.start.z };
+  const hero = createHeroPosition(sim);
+  const { focus } = hero;
   const aim = { x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
   const skills = createSkillLatch();
-  const heroPose = () => {
-    const e = sim.world.queryFirst(Player, Position, Facing);
-    const p = e?.get(Position);
-    const f = e?.get(Facing);
-    return p && f ? { x: p.x, z: p.z, angle: f.angle } : null;
-  };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
   let pendingStationClick: Point | null = null;
@@ -487,7 +483,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     cachedLevelGroup = scene.getObjectByName('level') ?? null;
     terminal.place();
     audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights);
-    const p = playerPosition(1);
+    const p = hero.at(1);
     const isPrologueCorridor = Boolean(sim.prologue && !sim.prologue.prologueCompleted);
     if (!testMode && flow.state === 'playing' && sim.level.theme !== 'hub' && !isPrologueCorridor) {
       rig.startFlyby(p.x, p.z);
@@ -540,16 +536,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       fadeGoal = 0;
       pipeline.controls.fade = 0;
     }
-  }
-
-  function playerPosition(alpha: number): { x: number; z: number } {
-    const e = sim.world.queryFirst(Player, Position);
-    const p = e?.get(Position);
-    if (!e || !p) return focus;
-    const q = e.get(PrevPosition) ?? p;
-    focus.x = q.x + (p.x - q.x) * alpha;
-    focus.z = q.z + (p.z - q.z) * alpha;
-    return focus;
   }
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
@@ -739,7 +725,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /** Render sync, HUD copy and one draw. `dt` is seconds since the last rendered frame. */
   function present(alpha: number, dt: number): void {
     const t = tick();
-    const p = playerPosition(alpha);
+    const p = hero.at(alpha);
     const time = Math.max(0, (t - 1 + alpha) / 60);
     // Swap event buffers to avoid allocating a fresh array via splice(0) every frame.
     const events = frameEvents;
@@ -915,7 +901,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           actions.dodge = latch.dodge;
           actions.interact = latch.interact;
           latch.dodge = latch.interact = false;
-          skills.take(actions, heroPose);
+          skills.take(actions, hero.pose);
           simStep(actions);
         }
         accumulator -= STEP;
@@ -978,7 +964,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }
     const a = noActions();
     Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
-    if (skills.pending) skills.take(a, heroPose);
+    if (skills.pending) skills.take(a, hero.pose);
     if (a.interact && hubAccess.openNearStation()) a.interact = false;
     testActions.commands = [];
     testActions.dodge = false;
@@ -1023,7 +1009,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     async setCamera(name) {
       if (!(CAMERA_NAMES as readonly string[]).includes(name)) throw new Error(`unknown camera: ${name}`);
       await settle();
-      rig.setNamed(name as CameraName, playerPosition(1));
+      rig.setNamed(name as CameraName, hero.at(1));
       await raf();
       present(1, steppedSeconds());
     },
@@ -1066,7 +1052,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       };
     },
     probe() {
-      const p = playerPosition(1);
+      const p = hero.at(1);
       let enemy: Probe['enemy'] = null;
       sim.world.query(Enemy, Position).forEach((e) => {
         const E = e.get(Enemy);
