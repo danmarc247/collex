@@ -2,12 +2,12 @@
 
 import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
+import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';
 import { createBagSection } from './bag';
 import { createLoadoutSection } from './loadouts';
 import { createLocker } from './locker';
 import { createServiceBar } from './services';
-import { detachNode, mountScopedStyle } from './styleNode';
-import { STASH_PANEL_STYLE_TESTID } from './styles';
+import { STASH_PANEL_CSS, STASH_PANEL_STYLE_TESTID } from './styles';
 import type { StashPanel, StashPanelCallbacks, StashPanelViewModel } from './types';
 
 const kickerText = (hubDepth: number): string => `${outpostAt(hubDepth).label} // SUPPLY & RIG SERVICES`;
@@ -16,7 +16,7 @@ const kickerText = (hubDepth: number): string => `${outpostAt(hubDepth).label} /
  * Creates the Stash Locker, Loadout Presets & Quick-Prep modal panel.
  */
 export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTMLElement | null): StashPanel {
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountScopedStyle(STASH_PANEL_STYLE_TESTID, STASH_PANEL_CSS, root);
 
   let visible = false;
   let disposed = false;
@@ -156,23 +156,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     disposed = true;
     visible = false;
     detachNode(el);
-    const remaining =
-      typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
-        ? document.querySelectorAll('.stash-panel').length
-        : 0;
-    if (remaining === 0) {
-      const styleNode =
-        injectedStyle ??
-        (typeof document !== 'undefined' && typeof document.head?.querySelector === 'function'
-          ? (document.head.querySelector(
-              `[data-testid=${STASH_PANEL_STYLE_TESTID}]`,
-            ) as HTMLStyleElement | null)
-          : null) ??
-        (typeof root?.querySelector === 'function'
-          ? (root.querySelector(`[data-testid=${STASH_PANEL_STYLE_TESTID}]`) as HTMLStyleElement | null)
-          : null);
-      detachNode(styleNode);
-    }
+    removeStyleWithLastPanel(STASH_PANEL_STYLE_TESTID, '.stash-panel', injectedStyle, root);
   }
 
   return {

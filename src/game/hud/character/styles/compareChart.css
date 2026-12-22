@@ -1,0 +1,70 @@
+/* compare chart */
+.hud .cs-compare {
+  border: 1px solid var(--cs-line);
+  background: #000;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 3.6em;
+}
+.hud .cs-compare-sub {
+  font-size: 0.9em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .cs-compare-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.hud .cs-cmp-row {
+  display: grid;
+  grid-template-columns: 1em 3.2em minmax(0, 1fr) minmax(4em, 0.8fr);
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-cmp-val {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.hud .cs-cmp-row.up .cs-cmp-arrow,
+.hud .cs-cmp-row.up .cs-cmp-val {
+  color: var(--cs-cyan);
+}
+.hud .cs-cmp-row.down .cs-cmp-arrow,
+.hud .cs-cmp-row.down .cs-cmp-val {
+  color: var(--cs-crimson);
+}
+.hud .cs-cmp-stat {
+  color: var(--cs-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .cs-cmp-bar {
+  position: relative;
+  height: 6px;
+}
+.hud .cs-cmp-zero {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--cs-line-2);
+}
+.hud .cs-cmp-fill {
+  position: absolute;
+  top: 1px;
+  height: 4px;
+}
+.hud .cs-cmp-row.up .cs-cmp-fill {
+  background: var(--cs-cyan);
+}
+.hud .cs-cmp-row.down .cs-cmp-fill {
+  background: var(--cs-crimson);
+}

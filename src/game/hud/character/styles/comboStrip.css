@@ -1,0 +1,51 @@
+/* combo strip under the waterfall and next-level line */
+.hud .cs-combo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+  border-top: 1px solid var(--cs-line);
+  padding-top: 6px;
+}
+.hud .cs-combo-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+  row-gap: 3px;
+  min-width: 0;
+}
+.hud .cs-combo-lab {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.12em;
+  color: var(--cs-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud .cs-combo-val {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: 1.15em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hud .cs-combo-bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: var(--ink);
+}
+.hud .cs-next {
+  font-family: var(--font-mono);
+  font-size: max(var(--font-min, 12px), 0.86em);
+  letter-spacing: 0.12em;
+  color: var(--cs-cyan);
+  text-align: center;
+  word-spacing: 0.4em;
+}
+.hud .cs svg.cs-avatar-large {
+  overflow: hidden;
+}
+.hud .inv-viz .cs-compare {
+  grid-column: 1 / -1;
+}

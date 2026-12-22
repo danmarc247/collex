@@ -6,9 +6,10 @@ import type { EnemyAffixCategory, EnemyAffixId } from '../../systems/enemyAffixe
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import type { Act2EnemyKind } from '../act2FoundryRoster';
 import type { ScaleTier, SpeciesSpec } from '../ecology';
+import { scaleTierToLevelRole } from '../scaleTiers';
 import { assignSector2PackAffixes } from './affixes';
 import { resolveSector2DeathChoreography, type Sector2ResolvedDeathChoreography } from './deathChoreography';
-import { resolveFoundryArchetypeForSpecies, scaleTierToLevelRole } from './ecology';
+import { resolveFoundryArchetypeForSpecies } from './ecology';
 import { SECTOR2_ZONE_ECOLOGIES } from './ecology.data';
 import { resolveSector2ActiveLevel } from './zones';
 import type { Sector2ZoneId } from './zones.data';

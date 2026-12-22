@@ -1,7 +1,7 @@
 /** Act III enemy archetypes: stat bounds, the roster table and its name aliases. */
 
+import { DEG } from '../geometry';
 import type { EnemyCombatRole, EnemyTacticalRole } from '../roster';
-import { DEG } from './geometry';
 import type { Act3EnemyKind, Act3RewardProfileId } from './ids';
 
 export type Act3EnemyMechanicProfile =

@@ -16,6 +16,7 @@ import {
   type SkillSourceSlot,
 } from '../../sim/systems/skills';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
+import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from './scopedStyle';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
 const SKILL_BAR_STYLE_TESTID = 'skill-bar-style';
@@ -282,35 +283,6 @@ function formatCooldownFraction(fraction: number): string {
   return String(Number(clean.toFixed(3)));
 }
 
-function detachNode(node: { remove?: () => void; parentElement?: unknown } | null): void {
-  if (!node) return;
-  if (typeof node.remove === 'function') {
-    node.remove();
-    return;
-  }
-  const parent = node.parentElement as { children?: unknown[] } | null | undefined;
-  if (parent && Array.isArray(parent.children)) {
-    const idx = parent.children.indexOf(node);
-    if (idx >= 0) parent.children.splice(idx, 1);
-  }
-}
-
-function mountScopedStyle(fallbackRoot?: HTMLElement | null): HTMLStyleElement | null {
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
-  const host = (document.head as HTMLElement | null | undefined) ?? fallbackRoot ?? null;
-  if (!host) return null;
-  const existing =
-    typeof host.querySelector === 'function'
-      ? host.querySelector(`[data-testid=${SKILL_BAR_STYLE_TESTID}]`)
-      : null;
-  if (existing) return null;
-  const styleEl = document.createElement('style');
-  styleEl.setAttribute('data-testid', SKILL_BAR_STYLE_TESTID);
-  styleEl.textContent = SKILL_BAR_CSS;
-  host.append(styleEl);
-  return styleEl;
-}
-
 function isSkillId(id: unknown): id is SkillId {
   return typeof id === 'string' && Object.hasOwn(SKILL_DEFS, id);
 }
@@ -380,7 +352,7 @@ function resolveCooldownFraction(slot: SkillBarSlotInput, baseCooldownSteps: num
 export function createSkillBar(options: SkillBarOptions): SkillBar {
   const { onActivate, root } = options;
   const idPrefix = `skill-bar-${++instanceCounter}`;
-  const injectedStyle = mountScopedStyle(root);
+  const injectedStyle = mountScopedStyle(SKILL_BAR_STYLE_TESTID, SKILL_BAR_CSS, root);
 
   const slotRefs: SlotRefs[] = [];
   let disposed = false;
@@ -652,23 +624,7 @@ export function createSkillBar(options: SkillBarOptions): SkillBar {
       setAttr(ref.tooltipEl, 'data-visible', 'false');
     }
     detachNode(el);
-    const remaining =
-      typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
-        ? document.querySelectorAll('.skill-bar').length
-        : 0;
-    if (remaining === 0) {
-      const styleNode =
-        injectedStyle ??
-        (typeof document !== 'undefined' && typeof document.head?.querySelector === 'function'
-          ? (document.head.querySelector(
-              `[data-testid=${SKILL_BAR_STYLE_TESTID}]`,
-            ) as HTMLStyleElement | null)
-          : null) ??
-        (typeof root?.querySelector === 'function'
-          ? (root.querySelector(`[data-testid=${SKILL_BAR_STYLE_TESTID}]`) as HTMLStyleElement | null)
-          : null);
-      detachNode(styleNode);
-    }
+    removeStyleWithLastPanel(SKILL_BAR_STYLE_TESTID, '.skill-bar', injectedStyle, root);
   }
 
   return { el, update, dispose };

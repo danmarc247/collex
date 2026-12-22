@@ -1,7 +1,7 @@
 /** Void fracture hound: pounce that leaves a field slowing the player. */
 
 import { ACT5_ENEMY_ROSTER } from './enemies.data';
-import { round4 } from './geometry';
+import { round4 } from './rounding';
 
 export interface Act5TemporalDistortionField {
   readonly id: string;
