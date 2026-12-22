@@ -35,7 +35,7 @@ Pressing `[M]` while playing (with no blocking modal open) SHALL toggle the Larg
 - **THEN** a glowing custom waypoint pin is placed at that hex center; clicking the same hex again or pressing Clear (`Delete`/`Backspace`/`CLR WPT`) removes the custom pin, while clicking unrevealed fog or wall tiles does nothing
 
 ### Requirement: Unified Waypoint Guidance, Rim Chevron, Distance Readout, and Auto-Arrival
-The map system SHALL resolve an active waypoint (custom player pin taking priority over an active objective/exit beacon), render its pin on both the Large Tactical Map and Corner Minimap, render a live directional rim chevron plus distance readout (e.g. `42 m`) on the Corner Minimap whenever the active waypoint lies outside the radar viewport, and automatically clear a custom waypoint pin when the player comes within `3.5 m`. A pin selected for TRAVEL SHALL instead use the movement arrival radius of `0.45 m`.
+The map SHALL prefer a custom pin over objective or exit beacons and show it on both maps. Off-radar targets SHALL have a live rim chevron and distance on the corner minimap. Manual pins SHALL clear at 3.5 m. Pins selected for TRAVEL SHALL clear at the movement arrival radius of 0.45 m.
 
 #### Scenario: Off-radar active waypoint displays rim directional chevron and distance readout
 - **WHEN** an active waypoint (custom pin or open exit beacon) is `42 m` away and outside the corner minimap's visible radius

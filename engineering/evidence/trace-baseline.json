@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T21:23:03.120Z",
+  "recorded_at": "2026-12-22T21:28:33.349Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 478,
+    "malformed_evidence": 471,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -350,14 +350,7 @@
     "outpost-trade-and-bench-access|malformed_evidence|outpost-trade-and-bench-access [Gallery optics]: missing run, revision or dated approval",
     "outpost-trade-and-bench-access|malformed_evidence|outpost-trade-and-bench-access [Paradox forge]: missing run, revision or dated approval",
     "outpost-trade-and-bench-access|malformed_evidence|outpost-trade-and-bench-access [Shared command coverage]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Cleared]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Enemy wakes]: missing run, revision or dated approval",
     "path-routing|malformed_evidence|path-routing [Largest grid]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Line to a waypoint]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Move field untouched]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Too far]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Travel and arrive]: missing run, revision or dated approval",
-    "path-routing|malformed_evidence|path-routing [Unreachable waypoint]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Combat hit bursts reuse pooled particle systems without allocation]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Steady-state render sync allocates zero Three math objects or output arrays]: missing run, revision or dated approval",
     "performance-and-d3-best-practices|malformed_evidence|performance-and-d3-best-practices [Vitest bench enforces HUD sync and D3 memoization budgets]: missing run, revision or dated approval",

@@ -83,7 +83,7 @@ When a waypoint is set, the minimap overlay and the radar SHALL draw the route f
 - **THEN** the player's own move field and goal are not modified
 
 ### Requirement: Travel to waypoint
-The optional TRAVEL command on the tactical map SHALL set `actions.moveTo` to the waypoint. Travel SHALL stop and clear `moveTo` when any move key is pressed, when an awake enemy comes within 10 m, when the player is hit, when a menu opens, or on arrival within 0.45 m. A travel pin SHALL stay visible after interruption until cleared or reached within 0.45 m. A waypoint that the field of the player cannot reach within its cost limit (480 steps) SHALL refuse with the text "NO ROUTE" and set nothing.
+The optional TRAVEL command SHALL set `actions.moveTo` to the pin. Travel SHALL clear the order on movement or combat input, an awake enemy within 10 m, a hit, a menu opening or arrival within 0.45 m. The pin SHALL remain after interruption until cleared or reached. Unreachable destinations and routes over 480 hex steps SHALL show "NO ROUTE" and issue no order.
 
 #### Scenario: Travel and arrive
 - **WHEN** the command is given with an empty sector around and a reachable waypoint 30 steps away

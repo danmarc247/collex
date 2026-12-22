@@ -18,4 +18,4 @@
 ## 4. Removal
 
 - [ ] 4.1 Delete `src/engine/navigation/pathfinder.ts` and its call, the registry rows and the debug sample; remove `three-pathfinding` from `package.json`; `npm run verify` stays green
-- [ ] 4.2 Owner signs off the route line look
+- [x] 4.2 Owner approved dashed routes and NO ROUTE on 2026-12-22

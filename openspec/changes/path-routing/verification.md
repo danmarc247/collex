@@ -14,10 +14,10 @@
 | Waypoint set once | `tests/unit/hud/waypointRoute.test.ts`, `tests/browser/minimapRoute.browser.test.ts` | Collex-nnr | PASS 2026-12-22 at c77dfbbd — Vitest observed one fill and three descents over 40 walking ticks. A changed walkability snapshot reopened a sealed route immediately. |
 | Two goals in a step | `tests/unit/hud/waypointRoute.test.ts`, `tests/browser/minimapRoute.browser.test.ts` | Collex-nnr | PASS 2026-12-22 at c77dfbbd — Two pins before one HUD update filled only the second cell. Chromium followed the last pin around a wall 40 cells away. |
 | Largest grid | `tests/bench/route.bench.ts` | Collex-nnr | Pending reference-machine medians |
-| Line to a waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Unreachable waypoint | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Cleared | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Move field untouched | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Travel and arrive | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Enemy wakes | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
-| Too far | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
+| Line to a waypoint | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — Both canvases drew 4/3 dashes around the wall. Every smoothed segment stayed walkable. Fog clipping passed. Owner approved 2026-12-22. |
+| Unreachable waypoint | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — An isolated floor pin showed NO ROUTE without a line. |
+| Cleared | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — A travel pin remained at two hexes and disappeared with its route at 0.44 m. |
+| Move field untouched | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — The hub click order, goal and field survived drawing a separate route. |
+| Travel and arrive | `tests/unit/sim/waypointTravel.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — Walked 30 clear hexes at normal speed within 260 steps. The move order cleared within 0.45 m. Playwright also checked map opening and closing. |
+| Enemy wakes | `tests/unit/sim/waypointTravel.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — An awake enemy within 10 m cancelled travel. Hits and manual input cancelled it too. The map retained the pin until arrival. |
+| Too far | `tests/browser/minimapRoute.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at df8d7434 — A 500-hex route displayed NO ROUTE and issued no order. |
