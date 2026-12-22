@@ -82,7 +82,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
-### In flight: sessions and file areas (22 Dec 2026, 08:00 CET)
+### In flight: sessions and file areas (22 Dec 2026, 08:22 CET)
 
 **Work order (owner's goal, 21 Dec):** pick by label, lowest first: `wave-1` broken in play now, `wave-2` the campaign can be finished (Sectors IV, V, finale), `wave-3` safety, fairness and saves, `wave-4` additions the owner approved. No label: later. Command: `npx bd ready --label wave-1`.
 
@@ -99,6 +99,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 - **All lanes**, in this order: `flock .git/collex-verify.lock flock .git/collex-short.lock flock .git/collex-shots.lock <command>` for everything that measures time (`crowd-performance`, `bench`) and for the full e2e suite.
 - Outside the lanes only affected unit test files, `nice -n 15`, at most 4 workers. At load 106 tests run into their time limits.
 - Queue a job only when its commit is final, and take it out when the commit changes. Use the full path `/home/user/projects/collex/.git/...` in worktrees.
+
+**`/tmp` is a 16 GB memory disk and was full at 08:17 on 22 Dec.** Everything there is lost at a restart and takes memory away from the tests. So: exports, builds, extra worktrees and pictures go to `/home/user/.cache/collex/<your actor name>/` (912 GB free), at most two exports at a time, delete an export when its check is done. Delete only your own folders. If a test, build or commit failed around 08:17 with "No space left on device", repeat it.
 
 **Commit and push regularly (owner, 21 Dec, told to several sessions directly).** Every session commits each finished step by explicit path and may push `main` when all of this holds:
 1. Typecheck, lint, `spec:trace` and the affected unit tests pass on a clean export of exactly the commit you push.

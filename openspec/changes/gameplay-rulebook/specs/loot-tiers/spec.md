@@ -93,8 +93,8 @@ A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Tap
 - **THEN** every one leaves at least one item drop
 
 #### Scenario: Heretic rolls twice
-- **WHEN** 20000 heretic tiers are rolled at level 1 and Friction 0
-- **THEN** the tier shares are about 33.7, 40.4, 19.2, 5.5 and 1.3 percent for tiers 1 to 5, against 58.0, 28.0, 10.5, 2.8 and 0.65 for a single roll
+- **WHEN** 20000 heretic tiers are rolled for a level 25 character at Friction 0
+- **THEN** the tier shares are those of the better of two rolls from the curve of `progressive-rarity-pacing`
 
 #### Scenario: Scrip scaling
 - **WHEN** a level 3 elite stand-in dies with Scrip found +10 percent
