@@ -381,3 +381,9 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'THE PALE SOVEREIGN',
   ),
 };
+
+/** Bosses without attacks of their own borrow those of Sector I, but keep their name and identity. */
+export function ownBossIdentity<T extends string>(zoneId: string | undefined, archetype: T, name: string) {
+  const own = TILESET_ECOLOGIES[zoneId ?? '']?.boss;
+  return { bossArchetype: own?.archetype ?? archetype, bossName: own?.name ?? name };
+}

@@ -5,6 +5,7 @@
  * Hub keyboard shortcuts (`V/C/B/T/P`), and Dr. Maren Solis's Calibration Bench respec modal
  * (`src/game/hud/stations/calibrationBench.ts`) without any Three.js or WebGPU imports.
  */
+
 import { type Command, noActions } from '../../sim/actions';
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
@@ -15,12 +16,9 @@ import {
   type ExtendedHubStationActivity,
   type HubOperatorId,
   type HubStationActivity,
-  OPERATOR_TO_ACTIVITY,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
 import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
-import { nextOutpostGateBeat } from '../../sim/npc/outpostGateBeats';
-import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 import { step } from '../../sim/step';
@@ -48,6 +46,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
+import { nextStationTalk } from './stationTalk';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -473,35 +472,27 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     openStationPanel(EXTENDED_ACTIVITY_TO_STATION[activity] ?? 'merchant', openedByShortcut);
   };
 
+  const openFallback = (next: PendingOperatorFallback): void => {
+    if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
+    else openActivity(next.activity, next.fromShortcut, next.station);
+  };
+
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
-    const gateBeat =
-      station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
-    if (gateBeat) {
-      seenBeatIds.add(gateBeat.id);
-      applyBeatSimSideEffects(gateBeat.id);
-      greetWithKnot(station, gateBeat.inkKnot);
-      pendingFallback = hasConversation()
-        ? { station, activity: 'warp_gate', fromShortcut: openedByShortcut }
-        : null;
-      if (pendingFallback) deps.onPlayAudio?.('open');
-      else openStationPanel(station, openedByShortcut);
-      return;
-    }
     const ending = deps.storyEnding?.() ?? '';
-    const talk =
-      isHubActive() && !isStoryOver(ending) ? nextOutpostTalk(sim, hubDepth, station, seenBeatIds) : null;
+    const talk = isHubActive()
+      ? nextStationTalk(sim, hubDepth, station, seenBeatIds, isStoryOver(ending))
+      : null;
     if (talk) {
       seenBeatIds.add(talk.id);
+      applyBeatSimSideEffects(talk.id);
       greetWithKnot(station, talk.inkKnot);
-      // Afterwards the station opens what it opens on every other visit.
-      const next: PendingOperatorFallback = isHubOperator(station)
-        ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut: openedByShortcut }
-        : { station, activity: 'station_service', fromShortcut: openedByShortcut, ownPanel: true };
+      const activity = talk.activity ?? 'station_service';
+      const ownPanel = talk.activity === null;
+      const next: PendingOperatorFallback = { station, activity, fromShortcut: openedByShortcut, ownPanel };
       pendingFallback = hasConversation() ? next : null;
       if (pendingFallback) deps.onPlayAudio?.('open');
-      else if (next.ownPanel) openStationPanel(station, openedByShortcut);
-      else openActivity(next.activity, openedByShortcut, station);
+      else openFallback(next);
       return;
     }
     const isRouted =
@@ -608,10 +599,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     if (pendingFallback === null) return;
     const next = pendingFallback;
     pendingFallback = null;
-    if (isHubActive()) {
-      if (next.ownPanel) openStationPanel(next.station, next.fromShortcut);
-      else openActivity(next.activity, next.fromShortcut, next.station);
-    }
+    if (isHubActive()) openFallback(next);
   };
 
   const applyChassisRespec = (profileId: ChassisProfileId): CalibrationRespecResult => {

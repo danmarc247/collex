@@ -1145,14 +1145,6 @@
   color: var(--amber);
   font-weight: 700;
 }
-.story-note {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 2px solid var(--amber);
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.45;
-}
 
 /* ---------- Act IV Collapse blackout ---------- */
 /* Only the picture and its subtitles are left while the Collapse runs. */

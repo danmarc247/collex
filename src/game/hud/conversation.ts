@@ -3,6 +3,7 @@
  * numbered 1-4 keycap choices from StoryDirector. Supports mouse click, 1-4 keyboard shortcuts,
  * subtle logarithmic GSAP reveal via gsapUi, and Escape/backdrop dismissal.
  */
+import './storyNote.css';
 import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';

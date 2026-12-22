@@ -7,6 +7,7 @@
  * Layer invariant: zero runtime imports from any module, and zero imports (type or runtime) from
  * `src/game/hud/`, `src/game/view/`, `src/game/story/`, or `three`.
  */
+
 import type { Command, SceneId } from '../../sim/actions';
 import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { SimEvent } from '../../sim/events';
@@ -14,6 +15,7 @@ import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/i
 import type { StationKind } from '../../sim/level';
 import type { Sim } from '../../sim/sim';
 import type { StockEntry } from '../../sim/traits';
+import type { StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './storyDialog';
 
 export const FLOAT_TEXT_STYLES = ['hit', 'crit', 'hurt', 'pickup', 'compliance', 'friction'] as const;
 export type FloatTextStyle = (typeof FLOAT_TEXT_STYLES)[number];
@@ -71,25 +73,7 @@ export interface FeedbackOptions {
   isElite?(entity: number): boolean;
 }
 
-/** Single story or ambient bark line emitted by a narrator. */
-export interface StoryDialogLine {
-  readonly speaker: string;
-  readonly line: string;
-  readonly card?: string;
-}
-
-/** Player-selectable choice in an active story conversation. */
-export interface StoryDialogChoice {
-  readonly index: number;
-  readonly text: string;
-}
-
-/** Read-only snapshot of an active interactive story conversation. */
-export interface StoryDialogSnapshot {
-  readonly lines: readonly StoryDialogLine[];
-  readonly choices: readonly StoryDialogChoice[];
-  readonly mustAnswer?: boolean;
-}
+export type { StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot };
 
 /** Story module contract: observes simulation and events, emits lines, never writes to sim. */
 export interface NarratorContract {

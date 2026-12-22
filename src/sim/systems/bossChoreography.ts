@@ -38,7 +38,7 @@ import {
   type Act2BossPatternId,
   type Act2EnemyKind,
 } from '../enemies/act2FoundryRoster';
-import { TILESET_ECOLOGIES } from '../enemies/ecology';
+import { ownBossIdentity, TILESET_ECOLOGIES } from '../enemies/ecology';
 import {
   isSector2ZoneId,
   resolveSector2BossInfo,
@@ -422,8 +422,6 @@ function resolveBossConfig(
     };
   }
 
-  // Bosses without attacks of their own here borrow those of Sector I, but not its name or identity.
-  const own = TILESET_ECOLOGIES[opts.zoneId ?? '']?.boss;
   const fallback = getSector1ZoneBossSpec('corroded_noir');
   return {
     sector: 1,
@@ -431,8 +429,7 @@ function resolveBossConfig(
     sector1ZoneId: 'corroded_noir',
     sector2ZoneId: null,
     sector3ZoneId: null,
-    bossArchetype: own?.archetype ?? 'ochre_sovereign',
-    bossName: own?.name ?? fallback.bossName,
+    ...ownBossIdentity(opts.zoneId, 'ochre_sovereign', fallback.bossName),
     isCapstone: false,
     shockwaveRadiusMeters: fallback.shockwaveRadiusMeters,
     shockwaveKnockbackMeters: fallback.shockwaveKnockbackMeters,
