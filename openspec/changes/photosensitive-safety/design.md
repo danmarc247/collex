@@ -31,3 +31,14 @@ The limiter and the setting come first. The calmer default flicker (1.1) and the
 ## Note
 
 This is not a medical guarantee, and the notice must not claim one. It says that the game contains flashing light and how to reduce it.
+
+## Measured (22 Dec 2026)
+
+150 pictures of 640 x 360, one every 2 ticks, seed 7, software renderer; flashes counted in cells of 8 x 8 pixels.
+
+| Scene | Flicker | Most flashes per second in a cell | Picture area above 3 per second |
+|---|---|---|---|
+| reference | before | 8 | 0.64 % |
+| reference | after | 3 | 0 % |
+| tenement (start) | before | 2 | 0 % |
+| tenement (start) | after | 2 | 0 % |

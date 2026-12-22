@@ -8,16 +8,19 @@ import { readBootParams } from './boot/params';
 import { createPendingHooks } from './boot/pendingHooks';
 import { hasStartRequest } from './characterSession';
 import { createGame, type Game } from './game';
+import { showFlashNotice } from './hud/flashNotice';
 import { type IntroLoader, startIntroLoader } from './hud/introLoader';
 import { loadModules } from './registry';
 import { getActiveSlot, loadRoster } from './rosterStorage';
 import {
   adoptLegacySave,
   disableSaveCopies,
+  hasStoredSettings,
   loadRawSave,
   loadSettings,
   loadStory,
   resetOldCharacters,
+  storeSettings,
 } from './storage';
 import type { Recovery } from './storage/recovery';
 
@@ -46,8 +49,16 @@ let activeLoader: IntroLoader | null = null;
 let activeGame: Game | null = null;
 const fail = installCrashPath(hooks, () => activeLoader?.abort());
 
+/** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
+async function confirmFlashNotice(): Promise<void> {
+  if (testMode || (await hasStoredSettings())) return;
+  const settings = await loadSettings();
+  await storeSettings({ ...settings, reduceFlashing: await showFlashNotice(settings.reduceFlashing) });
+}
+
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
+  await confirmFlashNotice();
   const options = loadSettings();
   let stopSound: (() => void) | undefined;
   const loader = startIntroLoader(!testMode && !collapsePreview, () => stopSound?.());

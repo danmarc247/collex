@@ -123,6 +123,12 @@ export const STR = {
     place: 'Last zone',
     streak: 'Streak',
   },
+  flashNotice: {
+    title: 'Flashing lights',
+    text: 'This game contains flickering and flashing light. With “Reduce flashing” on, lights only dim slowly and the screen does not flash.',
+    hint: 'You can change this at any time under Options, Display & Skin.',
+    confirm: 'CONTINUE',
+  },
   settings: {
     heading: 'OPTIONS',
     tabs: {

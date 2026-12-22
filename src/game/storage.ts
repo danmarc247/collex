@@ -208,6 +208,14 @@ export async function loadSettings(): Promise<Settings> {
   return resolved;
 }
 
+/** True once settings were ever written: the first-start notice was confirmed, or the game was played before it. */
+export async function hasStoredSettings(): Promise<boolean> {
+  return (
+    readUiOptionsFromLocalStorage() !== null ||
+    (await quiet(() => get(SETTINGS_KEY), undefined)) !== undefined
+  );
+}
+
 export const storeSettings = (s: Settings) => {
   storeUiOptionsSync(s);
   return quiet(() => set(SETTINGS_KEY, s), undefined);
