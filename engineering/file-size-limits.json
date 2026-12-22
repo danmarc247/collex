@@ -53,7 +53,6 @@
   "src/game/view/zones/galleryOpticView.ts": 614,
   "src/sim/ai/autoplayBot.ts": 1155,
   "src/sim/ai/bossChoreography.ts": 1748,
-  "src/sim/ai/enemyRoaming.ts": 1346,
   "src/sim/content/contracts.ts": 546,
   "src/sim/enemies/enemySystem.ts": 883,
   "src/sim/items/gear.ts": 680,
