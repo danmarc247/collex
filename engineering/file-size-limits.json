@@ -38,7 +38,6 @@
   "src/game/hud/skillLoadoutPanel.ts": 816,
   "src/game/hud/stations/calibrationBench.ts": 991,
   "src/game/hud/statusChips.ts": 729,
-  "src/game/hud/telemetryWallPanel.ts": 1261,
   "src/game/hudSync.ts": 1513,
   "src/game/story/index.ts": 587,
   "src/game/view/actors/hero-rig.ts": 705,
