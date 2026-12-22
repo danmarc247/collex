@@ -54,7 +54,8 @@ export function createFinalePlayer(director: StoryDirector): FinalePlayer {
             lines = [];
             nextAt = ctx.tick;
           }
-          cues.push(e.cue);
+          // A moment without a knot must not wait here: its turn would close what the player is reading.
+          if (FINALE_CUE_KNOTS[e.cue] !== null) cues.push(e.cue);
         }
       }
       while (cues.length > 0) {

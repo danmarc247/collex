@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { finaleCommands, finaleConversation, refusalNoticeView } from '../../../src/game/finale/finaleLink';
+import { REFUSAL_NOTICE } from '../../../src/game/finale/finaleText';
+import { createNarrator } from '../../../src/game/story/narrator';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
+import { Enemy, Run } from '../../../src/sim/traits';
+import { actions, makeSim, must, run, runState } from '../sim/helpers';
+
+const json = readFileSync('public/story/collex.json', 'utf8');
+
+/** The finale with the real story, as the game loop runs both. */
+function play(friction = 40, start = { chapterTold: false, sovereignRisen: false }) {
+  const sim = makeSim({ scene: 'reference' });
+  sim.god = true;
+  const r = runState(sim);
+  r.level = 30;
+  r.friction = friction;
+  sim.world.set(Run, r);
+  enterFinale(sim, { freeRoam: false, ...start });
+  const story = createNarrator(json, 7, null);
+  const frame = (steps = 1, attack = false) => {
+    for (let i = 0; i < steps; i++) {
+      const log = run(sim, actions({ attack, commands: finaleCommands(sim, story) }), 1);
+      story.update(
+        sim,
+        log.map(({ ev }) => ev),
+      );
+    }
+  };
+  const talk = () => finaleConversation(sim, story.conversation());
+  return {
+    sim,
+    story,
+    frame,
+    talk,
+    notice: () => refusalNoticeView(sim, story.conversation()),
+    choose: (text: string) => {
+      const c = must(story.conversation()).choices.find((ch) => ch.text.includes(text));
+      story.choose(must(c).index);
+    },
+    finale: () => must(finaleRuntime(sim)).finale,
+    awake: () => [...sim.world.query(Enemy)].filter((e) => must(e.get(Enemy)).awake).length,
+  };
+}
+
+/** Up to the question of chapter 16. */
+function toPivot(friction?: number) {
+  const g = play(friction);
+  g.story.speakKnot(g.sim, 'chapter_16');
+  g.frame(303);
+  return g;
+}
+
+describe('the finale hears the story', () => {
+  test('the question opens the pivot, and nobody moves until it is answered', () => {
+    const g = toPivot();
+    expect(g.finale().phase).toBe('pivot');
+    g.frame(600);
+    expect(g.finale().phase).toBe('pivot');
+    expect(g.awake()).toBe(0);
+  });
+
+  test('raising the weapon wakes the twelve once the last line is closed', () => {
+    const g = toPivot();
+    g.choose('Raise');
+    g.frame(30);
+    expect(g.awake()).toBe(0);
+    g.story.choose(0);
+    g.frame(2);
+    expect(g.finale().phase).toBe('ensemble');
+    expect(g.awake()).toBe(12);
+  });
+
+  test('refusing at the pivot leads through the last words to the chosen ending', () => {
+    const g = toPivot();
+    g.choose('Do not swing');
+    g.frame(2);
+    expect(g.finale()).toMatchObject({ phase: 'silence', silenceFrom: 'pivot' });
+    g.choose('only a roof');
+    g.frame(30);
+    // The closing text stays until the player closes it.
+    expect(g.talk()?.lines.length).toBeGreaterThan(4);
+    expect(g.finale()).toMatchObject({ phase: 'ending', ending: 'quiet', defeated: false });
+  });
+
+  test('standing still in the fight ends in the last words as well', () => {
+    const g = play(40, { chapterTold: true, sovereignRisen: false });
+    g.frame(480 + 480 + 2);
+    expect(g.talk()?.choices.length).toBeGreaterThan(0);
+    g.choose('only a roof');
+    g.frame(2);
+    expect(g.finale().ending).toBe('quiet');
+  });
+
+  test('a character whose story has no chapter 16 to tell gets the fight, not a silent room', () => {
+    const g = play();
+    g.frame(310);
+    expect(g.finale().phase).toBe('ensemble');
+  });
+});
+
+describe('the cost of refusing is unmistakable', () => {
+  test('Told at the pivot', () => {
+    const choices = must(toPivot().talk()).choices;
+    expect(choices.map((c) => c.note)).toEqual([undefined, REFUSAL_NOTICE]);
+    expect(choices[1]?.text).toContain('Do not swing');
+  });
+
+  test('no refusal, no notice: only one answer below friction 15', () => {
+    expect(must(toPivot(14).talk()).choices.map((c) => c.note)).toEqual([undefined]);
+  });
+
+  test('its questions cannot be closed unanswered', () => {
+    expect(toPivot().talk()?.mustAnswer).toBe(true);
+  });
+
+  test('Standing still by accident', () => {
+    const g = play(40, { chapterTold: true, sovereignRisen: true });
+    g.story.choose(0);
+    g.frame(179);
+    expect(g.notice()).toBeNull();
+    g.frame(1);
+    expect(g.notice()).toEqual({ text: REFUSAL_NOTICE, hint: '5 s left. Attack to keep fighting' });
+    g.frame(60);
+    expect(g.notice()?.hint).toBe('4 s left. Attack to keep fighting');
+    g.frame(1, true);
+    expect(g.notice()).toBeNull();
+  });
+
+  test('Last words', () => {
+    const g = play(40, { chapterTold: true, sovereignRisen: false });
+    g.frame(480 + 300);
+    expect(g.notice()?.hint).toBe('Attack to keep fighting');
+    g.frame(182);
+    expect(g.talk()?.note).toBe(REFUSAL_NOTICE);
+    expect(g.notice()).toBeNull();
+  });
+
+  test('No notice when refusal is not possible', () => {
+    const g = play(14, { chapterTold: true, sovereignRisen: true });
+    for (let i = 0; i < 20; i++) {
+      g.frame(100);
+      expect(g.notice()).toBeNull();
+    }
+  });
+});

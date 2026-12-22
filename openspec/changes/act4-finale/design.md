@@ -57,3 +57,6 @@ Owner: "Optimize and throw out or logical errors", "The story is already quite c
 - The Pale Sovereign uses the boss body and melee of the `understudy`. Its shockwave and laser are its own (`src/sim/systems/finaleSovereign.ts`, numbers in `finaleTuning.ts`) and use the telegraphs the view already draws. An owner-approved look is still open (task 4.2).
 - The calm core replaces the attacks and summons that the boss data of `sector5-enemies-and-finale-boss` gives its last phase. With enemies attacking, standing still for 300 steps would not be a choice.
 - Enemy ailments do not tick in the running game yet (`Collex-3ntw`). The rule that damage opens the core already covers them.
+- `src/game/finale/finaleLink.ts` compares the story and the simulation on every frame and sends what is missing. It does not listen for clicks, so an answer cannot be lost in a frame without a simulation step.
+- The operatives wake when the last line is closed, not at the click: an open panel takes the player's input.
+- The questions of the finale cannot be closed unanswered. Before, Escape hid them for good and the fight never began.

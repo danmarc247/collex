@@ -37,6 +37,8 @@ export type FinaleSay = 'address_done' | 'raise' | 'refuse' | 'quiet' | 'courtes
 
 export interface FinaleRuntime {
   readonly level: Level;
+  /** Decided on arrival, like the story does: standing still in the arena raises friction. */
+  readonly refusalAllowed: boolean;
   finale: FinaleState;
   operatives: Entity[];
   boss: Entity | null;
@@ -76,6 +78,7 @@ export function enterFinale(
   const start = finaleStart(story);
   const rt: FinaleRuntime = {
     level: s.level,
+    refusalAllowed: r.friction >= FINALE_ARENA.refusalFriction,
     finale: createFinale({ start, freeRoam: story.freeRoam }),
     operatives: [],
     boss: null,
@@ -218,7 +221,7 @@ export function finaleStep(sim: SimInternal): void {
     addressDone: rt.addressDone,
     choice: rt.choice,
     lastWords: rt.lastWords,
-    refusalAllowed: r.friction >= FINALE_ARENA.refusalFriction,
+    refusalAllowed: rt.refusalAllowed,
     operativesDown: down,
     bossHealth: coreReached(sim, rt) ? 0 : boss ? boss.hp / boss.max : 1,
     playerHealth: health.hp / health.max,

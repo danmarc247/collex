@@ -77,6 +77,8 @@ import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { buildSector1GateState } from './contracts/sector1Gate';
 import { deployPastPrologue } from './deployPastPrologue';
 import { createCollapseTrigger } from './endingWatch';
+import { finaleCommands, finaleConversation, refusalNoticeView } from './finale/finaleLink';
+import { createRefusalNotice } from './finale/refusalNotice';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
 import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
@@ -514,6 +516,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   store.setState({ settings, flow: flow.state });
   const hud = createHud(opts.hudRoot, store, intents);
+  hud.registerWidget(createRefusalNotice());
   let worldTerminal: TerminalInteractionController | null = null;
   const isUiCaptured = () => hud.capturesInput() || (worldTerminal?.isCaptured() ?? false);
   const onWorldTerminalKeyDown = (ev: KeyboardEvent): void => {
@@ -829,6 +832,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /** Runs one simulation step and keeps its events for the next rendered frame. */
   function simStep(a: Actions): void {
+    a.commands.push(...finaleCommands(sim, modules.narrator));
     if (pending.length > 0) {
       for (const cmd of pending) a.commands.push(cmd);
       pending.length = 0;
@@ -1411,7 +1415,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     patch.flow = flow.state;
     patch.decay = decay;
     const activeConversation = modules.narrator?.conversation?.() ?? null;
-    patch.conversation = activeConversation;
+    patch.conversation = finaleConversation(sim, activeConversation);
+    patch.refusalNotice = refusalNoticeView(sim, activeConversation);
     patch.collapsePhase = collapse.phase;
     patch.fps = opts.showFps ? fps : 0;
     store.setState(patch);

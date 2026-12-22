@@ -174,6 +174,9 @@ When the story allows refusal (friction 15 or more), the Silence phase SHALL sta
 - **WHEN** friction is 14 and the player stands still for 2000 steps during the Ensemble
 - **THEN** Silence never starts
 
+#### Reference: When refusal is allowed
+Friction is read once, on arrival in the arena, like the story reads it. Standing still raises friction, so a later look would let a character refuse whom the story refused the choice.
+
 #### Reference: What the counter leaves out
 - Steps spent in Address or Pivot.
 - The open core, which has its own window of 300 steps (requirement "The open core").

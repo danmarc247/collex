@@ -13,6 +13,8 @@ export interface FinaleFacts {
   /** 0..100, with the part that comes from playing on: the value chapter 15 checks. */
   readonly knowledge: number;
   readonly chapter16Told: boolean;
+  /** What the player answered at the pivot of chapter 16, or null before that. */
+  readonly pivot: 'raise' | 'refuse' | null;
   /** The Pale Sovereign has stood up once, so its first speech is over. */
   readonly sovereignRisen: boolean;
   /** Any ending, refusals included. */
