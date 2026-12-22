@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| No navmesh on level load | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
+| No navmesh on level load | `tests/unit/sim/nav.test.ts` | Collex-nnr | Vitest passed 2026-12-22 at ed87d726 — levels build a walk grid without a navmesh zone or pathfinding dependency |
 | Click-to-move unchanged | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Open floor, straight line | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |
 | Wall detour | Planned check in `tests/unit/sim/nav.test.ts` | Collex-nnr | Pending |

@@ -5,7 +5,7 @@
 | Shared context | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Shared context: zzfx, Tone.js and the engine report the same context |
 | No music | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — No music: no layer is tagged music and no recipe is a note sequence |
 | Music has no volume channel | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
-| Layer count | Planned check in `tests/browser/audio.browser.test.ts` | Collex-zpr | Pending |
+| Layer count | `tests/unit/audio/layers.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Layer count: at least 30 layers and at least 8 per zone |
 | Zone change moves the mix | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Zone change moves the mix: street then breakroom gives a different audible set |
 | Every gameplay event has a sound | `tests/unit/audio/sounds.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Mute | `tests/browser/audio.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Mute: master volume 0 sets the master gain value to 0 |
@@ -53,21 +53,21 @@
 | Reroll | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Reroll |
 | Socket a lens | `tests/unit/economy/economy.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Socket a lens |
 | Cost line | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
-| Ids unchanged | Planned check in `tests/unit/economy/economy.test.ts` | Collex-zpr | Pending |
+| Ids unchanged | `tests/unit/sim/saveMigration.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — currency ids survive serialization and default hydration |
 | Bars follow the store | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Equip from the inventory | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
 | Tier is not colour alone | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Tier is not colour alone: tier name and pips are text in the cell label and the tooltip |
 | Buy button | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Buy button: stock entry 0 sends a buy command for merchant index 0 |
 | Start from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |
-| Deploy from the title | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Deploy from the title | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — deploy from the title sends exactly one deploy intent |
 | Death screen | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 7a54b7d4 — dead screen respawn and pause menu actions |
 | Text size options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Quality options | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Reduced motion class | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Labels leak | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
-| Clean labels | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Clean labels | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix |
 | Pause by Escape | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at 80c6db36 — Esc pauses while playing and resumes while paused |
-| Station closes first | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
+| Station closes first | `tests/browser/hud.browser.test.ts` | Collex-zpr | Vitest passed 2026-12-22 at ed87d726 — station panel: gate travel, vending gamble, esc closes via intent |
 | Float cap | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Minimap range | Planned check in `tests/browser/hud.browser.test.ts` | Collex-zpr | Pending |
 | Hub passes the schema | `tests/unit/level/level.test.ts` | Collex-zpr | Vitest passed 2026-12-22 |

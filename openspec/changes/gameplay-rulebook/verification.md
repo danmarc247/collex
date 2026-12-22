@@ -9,7 +9,7 @@
 | Fly-by length | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | No fly-by in the hub or tests | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Key rotation speed | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Both keys cancel | Planned check in `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Pending |
+| Both keys cancel | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 at ed87d726 — opposite rotation keys cancel without suppressing gamepad rotation |
 | Wrap | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Pitch clamp | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Move keys follow the screen | `tests/unit/rulebook/camera-controls.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
@@ -411,7 +411,7 @@
 | Kill count | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Deaths count when the player dies | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Exit counts, hub travel does not | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
-| Telemetry in the panel | Planned check in `tests/unit/rulebook/progression.test.ts` | Collex-gad | Pending |
+| Telemetry in the panel | `tests/browser/hud.browser.test.ts` | Collex-gad | Vitest passed 2026-12-22 at ed87d726 — the Supervisor log shows the current run counters and refreshes after a death |
 | Death event | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
 | Game closed on the death screen | `tests/unit/sim/deathPenalty.test.ts` | Collex-gad | Vitest passed 2026-12-22 at 7a54b7d4 — corroded_noir: costs the same as REDEPLOY · sodium_lightbox: costs the same as REDEPLOY · bloom_gallery: costs the same as REDEPLOY · white_void: costs the same as REDEPLOY · splintered_web: costs the same as REDEPLOY · loading again never books the death a second time |
 | World calms | `tests/unit/rulebook/progression.test.ts` | Collex-gad | Vitest passed 2026-12-22 |
