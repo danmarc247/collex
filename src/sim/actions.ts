@@ -10,6 +10,8 @@ type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman
 export type DebugCommand =
   | { type: 'spawn_enemy'; kind: EnemyKind; elite?: boolean; count?: number; radius?: number }
   | { type: 'clear_enemies' }
+  /** Leaves every living enemy at 1 health, so a test can end a fight by its own rules in seconds. */
+  | { type: 'weaken_enemies' }
   | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
   | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
   | { type: 'level_up'; levels?: number }
