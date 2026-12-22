@@ -301,6 +301,7 @@ function installDom() {
     HTMLElement: StubElement,
   });
   const doc = Object.assign(new EventTarget(), {
+    documentElement: { namespaceURI: 'http://www.w3.org/1999/xhtml' },
     head: null as unknown as StubElement,
     body: null as unknown as StubElement,
     activeElement: null as unknown as StubElement,
