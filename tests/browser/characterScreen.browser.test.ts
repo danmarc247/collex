@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { waterfall } from '../../src/game/hud/character/characterMath/damageWaterfall';
 import { createItemCards } from '../../src/game/hud/character/itemCards';
+import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
 import { createTicker } from '../../src/game/hud/character/ticker';
 import { createWaterfall } from '../../src/game/hud/character/waterfall';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
@@ -455,4 +456,38 @@ test('Leaving the item clears swap deltas and the third radar shape but preserve
   }
   lock.click();
   expect(commands).toEqual([{ type: 'toggle_lock', itemId: 17 }]);
+});
+
+test('keyboard navigation returns from a registered tab to character and gear together', async () => {
+  const dispose = registerSheetTab({
+    id: 'inspection',
+    label: 'INSPECTION',
+    mount: () => document.createElement('div'),
+  });
+  try {
+    setup({ items: [makeItem(9)] });
+    hud.toggleInventory(true);
+    const main = q<HTMLElement>('[data-testid=sheet-tab-character-gear]');
+    const inspection = q<HTMLElement>('[data-testid=sheet-tab-inspection]');
+    main.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(inspection);
+    expect(inspection.getAttribute('aria-selected')).toBe('true');
+    expect(shown('.bag')).toBe(false);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(main);
+    for (const key of ['{Enter}', ' ']) {
+      inspection.focus();
+      await userEvent.keyboard(key);
+      expect(inspection.getAttribute('aria-selected')).toBe('true');
+      main.focus();
+      await userEvent.keyboard(key);
+      expect(main.getAttribute('aria-selected')).toBe('true');
+      expect(shown('[data-testid=inv-col-character]')).toBe(true);
+      expect(shown('[data-testid=inv-col-paperdoll]')).toBe(true);
+      expect(shown('.bag')).toBe(true);
+    }
+  } finally {
+    dispose();
+  }
 });
