@@ -94,7 +94,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 **Load, three lanes since 08:00:**
 - **Big lane** `flock .git/collex-verify.lock`: full unit suite, build, full browser suite. At most 8 workers.
-- **Short lane** `flock .git/collex-short.lock`: up to three e2e files (Playwright on port 4173) or one single build, one worker, at most about 6 minutes. Only this lane uses port 4173. Stop your preview server when the job ends, a leftover one blocks the next job.
+- **Short lane** `flock .git/collex-short.lock`: up to three e2e files (Playwright on port 4173) or one single build, one worker, at most about 6 minutes. Only this lane uses port 4173. Stop your preview server when the job ends, a leftover one blocks the next job. A single build may take the big lane instead if that one is empty (`flock -n` tells you). Queue only your newest commit: remove a waiting job when a newer commit replaces it.
 - **Picture lane** `flock .git/collex-shots.lock`: component browser tests (`vitest.browser.config.ts`), screenshots and probes with a server on your own port, one worker, at most about 6 minutes.
 - **All lanes**, in this order: `flock .git/collex-verify.lock flock .git/collex-short.lock flock .git/collex-shots.lock <command>` for everything that measures time (`crowd-performance`, `bench`) and for the full e2e suite.
 - Outside the lanes only affected unit test files, `nice -n 15`, at most 4 workers. At load 106 tests run into their time limits.
