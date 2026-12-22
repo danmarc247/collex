@@ -5,7 +5,6 @@ import type {
   Sector3ZoneIdContract,
 } from '../content/contracts';
 import { buildLevel, type Level } from '../level';
-import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Position, Run } from '../traits';
 import { galleryObstacles } from '../zones/galleryArena';
@@ -68,6 +67,7 @@ import {
   type SectorProgressState,
   saveFloorCheckpoint,
 } from './sectorProgress';
+import { zoneRunSeed } from './zoneRuns';
 
 /** Returns current Sector 1 zone progression state for `sim`. */
 export function getSector1Progress(sim: Sim): SectorProgressState {
@@ -165,7 +165,7 @@ export function deploySector1Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(totalFloors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = deriveSeed(clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`);
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector1:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector1Progress(s, s1, markZoneInProgress(s1.progress, zoneId).state);
@@ -454,7 +454,7 @@ export function deploySector2Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = deriveSeed(clock.seed, `sector2:${zoneId}:${r.sectorsCleared}`);
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector2:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector2Progress(s, s2, ops2.markZoneInProgress(s2.progress, zoneId).state);
@@ -769,7 +769,7 @@ export function deploySector3Zone(
   const resumeFloor = Number.isFinite(rawFloor)
     ? Math.max(1, Math.min(spec.floors, Math.floor(rawFloor)))
     : 1;
-  const zoneSeed = deriveSeed(clock.seed, `sector3:${zoneId}:${r.sectorsCleared}`);
+  const zoneSeed = zoneRunSeed(s, zoneId, clock.seed, `sector3:${zoneId}:${r.sectorsCleared}`);
   const floorSeed = deriveFloorSeed(zoneSeed, resumeFloor);
 
   setSector3Progress(s, s3, ops3.markZoneInProgress(s3.progress, zoneId).state);

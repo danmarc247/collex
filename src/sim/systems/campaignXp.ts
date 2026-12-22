@@ -12,6 +12,7 @@ import type { Sim } from '../sim';
 import { CAMPAIGN_XP, XP } from '../tuning';
 import { run, type SimInternal } from './internal';
 import { xpForLevel } from './rating';
+import { endZoneRun, openContainer } from './zoneRuns';
 
 export interface CampaignZoneRow {
   readonly id: string;
@@ -173,12 +174,26 @@ export function payCampaignKill(
   if (zoneBoss) {
     plan.runEnded = true;
     delete s.paidEnemies?.[plan.zoneId];
+    endZoneRun(sim, plan.zoneId);
   } else if (!plan.runEnded) {
     const zone = s.paidEnemies?.[plan.zoneId] ?? {};
     zone[plan.floor] = [...plan.paid];
     s.paidEnemies = { ...s.paidEnemies, [plan.zoneId]: zone };
   }
   return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
+}
+
+/** True for an enemy that already paid earlier in the same run of the Zone: it drops nothing either. */
+export function isPaidEnemy(sim: SimInternal, entity: Entity): boolean {
+  const plan = activePlan(sim);
+  const place = plan?.places.get(entity);
+  return place !== undefined && plan?.paid.has(place) === true;
+}
+
+/** Marks a broken container of the loaded floor. False when it already paid in this run of the Zone. */
+export function payCampaignContainer(sim: SimInternal, place: number): boolean {
+  const plan = activePlan(sim);
+  return !plan || openContainer(sim, plan.zoneId, plan.floor, place);
 }
 
 function lootMultFor(reference: number, placed: number): LootMult {

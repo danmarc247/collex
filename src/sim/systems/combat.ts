@@ -56,13 +56,14 @@ import {
   zoneBossSoundId,
 } from './bossChoreography';
 import { rollKillDrops } from './bossItems';
-import { campaignBossZone, campaignLootMult, payCampaignKill } from './campaignXp';
+import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
 import { moveCircle } from './collide';
 import type { EnemyAffixCategory, EnemyAffixId } from './enemyAffixes';
 import { computeLevelDeltaCombatModifiers, type EnemyLevelRole } from './enemyLevelScaling';
 import { opensCore, splatScale } from './finaleHold';
 import { type EnemyExtra, emit, inventory, must, run, type SimInternal } from './internal';
+import { settleKillRolls } from './killRolls';
 import { rollSector2Drops, spawnDrops } from './loot';
 import { paintAt, paintCell, splatBlob } from './paint';
 import { leechLife, siphonLife } from './playerRecovery';
@@ -73,7 +74,6 @@ import {
   type ProvingHitResult,
   type ProvingTarget,
 } from './provingBay';
-import { paceRarity } from './rarityProgress';
 import { killXp, onKill } from './rating';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from './survivalPassives';
 
@@ -1093,7 +1093,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
         };
         return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss);
       })();
-  if (!inActivePrologue(sim)) paceRarity(sim, rolls, effectiveEnemyLevel, campaignBossZone(sim, e, E.kind));
+  settleKillRolls(sim, e, E.kind, rolls, effectiveEnemyLevel);
   // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
   spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
