@@ -6,13 +6,13 @@ import type { EnemyAffixCategory, EnemyAffixId } from '../../systems/enemyAffixe
 import { rollEnemySpawnLevel } from '../../systems/enemyLevelScaling';
 import type { Act3EnemyKind } from '../act3GalleryRoster';
 import type { ScaleTier, SpeciesSpec } from '../ecology';
+import { scaleTierToLevelRole } from '../scaleTiers';
 import { assignSector3PackAffixes } from './affixes';
 import { resolveSector3DeathChoreography, type Sector3ResolvedDeathChoreography } from './deathChoreography';
 import {
   resolveGalleryArchetypeForSpecies,
   resolveSector3AttackRole,
   resolveSector3NameplateEnergy,
-  scaleTierToLevelRole,
 } from './ecology';
 import {
   SECTOR3_GALLERY_ARCHETYPES,
