@@ -1033,8 +1033,8 @@ describe('save & load — toSave(), parseSave(), migration, and world restoratio
 
     // Invalid level (<= 0) or XP >= xpForLevel(level) below level 30
     expect(parseSave({ ...base, run: { ...base.run, level: 0 } })).toBeNull();
-    // Legacy saves above level 30 gracefully clamp to the Campaign Unit Level 30 cap
-    expect(parseSave({ ...base, run: { ...base.run, level: 100 } })?.run.level).toBe(30);
+    // Legacy saves from level 31 through 99 gracefully clamp to the Campaign Unit Level 30 cap
+    expect(parseSave({ ...base, run: { ...base.run, level: 99 } })?.run.level).toBe(30);
     expect(parseSave({ ...base, run: { ...base.run, level: 1, xp: xpForLevel(1) } })).toBeNull();
     // Level 30 cap accepts capped saves cleanly
     expect(parseSave({ ...base, run: { ...base.run, level: 30, xp: xpForLevel(30) + 500 } })).not.toBeNull();

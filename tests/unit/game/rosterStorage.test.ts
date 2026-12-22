@@ -519,7 +519,7 @@ describe('title screen 6-slot roster UI in menus.ts', () => {
       const card = titleEl.querySelector(`[data-testid=roster-slot-${i}]`);
       expect(card).not.toBeNull();
       expect(card?.getAttribute('data-occupied')).toBe('false');
-      expect(titleEl.querySelector(`[data-testid=roster-create-${i}]`)?.textContent).toBe('+ NEW UNIT');
+      expect(titleEl.querySelector(`[data-testid=roster-create-${i}]`)?.textContent).toBe('+ NEW CHARACTER');
     }
 
     // Create unit in slot 2 with custom callsign & arc_technician profile

@@ -64,7 +64,7 @@ export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readon
  * Ages drops and auto-collects currency drops within CURRENCY_VACUUM_RADIUS (plus detection)
  * and stims within magnet range. Gear/equipment (`item`) drops remain strictly manual pickup.
  */
-export function pickupStep(sim: SimInternal): void {
+export function pickupStep(sim: SimInternal, collectScrip = true): void {
   const pe = sim.player;
   const pp = pe ? pe.get(Position) : undefined;
   const alive = pe ? must(pe.get(Health)).hp > 0 && must(pe.get(Player)).state !== 'dead' : false;
@@ -81,7 +81,7 @@ export function pickupStep(sim: SimInternal): void {
       if (dist > PICKUP.magnet + 0.4) sim.noPickup.delete(e);
       continue;
     }
-    if (d.what === 'item') continue;
+    if (d.what === 'item' || (d.what === 'scrip' && !collectScrip)) continue;
     if (d.what === 'stim') {
       if (dist > PICKUP.magnet + detect) continue;
       if (inv.stims >= MAX_STIMS) continue;

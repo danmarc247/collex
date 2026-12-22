@@ -144,8 +144,9 @@ describe('HUD', () => {
     expect(q('.ucs-delta-row[data-delta-stat="damage"] span:nth-child(2)').textContent).toBe('+7');
   });
 
-  test('deploy from the title sends exactly one deploy intent', () => {
+  test('deploy from the title sends exactly one deploy intent', async () => {
     setup({ flow: 'title' });
+    await expect.poll(() => visible('[data-testid=title-deploy]')).toBe(true);
     q<HTMLButtonElement>('[data-testid=title-deploy]').click();
     expect(calls.flows).toEqual(['deploy']);
   });
@@ -430,4 +431,14 @@ describe('HUD', () => {
     setup({ energy: DODGE.cost - 1 });
     expect(slot()?.classList.contains('ad-dim')).toBe(true);
   });
+});
+
+test('manual Scrip uses the current interact binding and yields to a station', () => {
+  const settings = { ...store.getState().settings, autoPickupScrip: false, keybinds: { interact: ['KeyJ'] } };
+  setup({ flow: 'playing', nearbyScrip: 17, settings });
+  expect(q('.prompt-text').textContent).toBe('J  Collect 17 Scrip');
+  setup({ prompt: { station: 'gate', text: 'F  Open gate' } });
+  expect(q('.prompt-text').textContent).toBe('J  Open gate');
+  setup({ prompt: null, settings: { ...settings, autoPickupScrip: true } });
+  expect(visible('.prompt')).toBe(false);
 });

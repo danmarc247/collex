@@ -143,6 +143,7 @@ export interface Actions extends SkillActionFlags {
   dodge: boolean;
   /** Pressed this step: interact with the nearest station, drop or exit. */
   interact: boolean;
+  autoPickupScrip?: boolean;
   /** Pressed this step: activate hotbar skill slots 1..4. */
   skill1: boolean;
   skill2: boolean;

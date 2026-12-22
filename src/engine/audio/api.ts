@@ -1,5 +1,5 @@
 import type { SimEvent } from '../../shared/protocol';
-import type { LevelLight, Theme, Zone } from '../../shared/worldVocab';
+import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 
 export interface AudioVolumes {
   /** 0..1 each. There is no music channel: the owner supplies music later. */
@@ -37,6 +37,7 @@ export interface AudioMix {
 
 /** The one audio system. Created once in the root module; survives scene changes. */
 export interface AudioEngine {
+  notifyTensionState?(band: TensionBand, phase: BossPhase, listener: ListenerState): boolean;
   /** Resumes the shared AudioContext. Call from the first click or key press. */
   unlock(): Promise<void>;
   readonly context?: BaseAudioContext;

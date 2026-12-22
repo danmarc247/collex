@@ -27,6 +27,12 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   line-height: 1.3;
   -webkit-font-smoothing: antialiased;
 }
+@media (max-height: 440px) {
+  .sector-clearance-hud {
+    gap: 2px;
+    padding-block: 3px;
+  }
+}
 .sector-clearance-hud[hidden],
 .sector1-overview[hidden] {
   display: none !important;

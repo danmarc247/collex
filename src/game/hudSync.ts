@@ -161,6 +161,7 @@ export function createHudSync(
         run.depth === 0 && run.sectorsCleared === 0,
       );
       patch.loot = loot.labels;
+      patch.nearbyScrip = loot.nearbyScrip;
       patch.ailments = ailmentsFeed.read(ailments);
       patch.passives = passives.read(sim);
       patch.skills = skills.read(sim, inv.equipped, vitals.energy, run.level, chassis);

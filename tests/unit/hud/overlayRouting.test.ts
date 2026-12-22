@@ -407,6 +407,7 @@ function matchesSelector(el: StubElement, selector: string): boolean {
 
 interface StubDocument extends EventTarget {
   activeElement: unknown;
+  documentElement: StubElement;
   body: StubElement;
   createElement: (tag: string) => StubElement;
   createElementNS: (ns: string, tag: string) => StubElement;
@@ -442,6 +443,7 @@ function installDom(search = '?test=1') {
   let activeEl: unknown = null;
   const doc: StubDocument = Object.assign(docTarget, {
     activeElement: null as unknown,
+    documentElement: null as unknown as StubElement,
     body: null as unknown as StubElement,
     createElement: (tag: string) => new StubElement(tag, doc),
     createElementNS: (ns: string, tag: string) => new StubElement(tag, doc, ns),
@@ -460,6 +462,8 @@ function installDom(search = '?test=1') {
     },
   });
   const body = new StubElement('body', doc);
+  doc.documentElement = new StubElement('html', doc);
+  doc.documentElement.appendChild(body);
   doc.body = body;
   activeEl = body;
 

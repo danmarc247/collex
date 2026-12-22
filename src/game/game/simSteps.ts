@@ -22,6 +22,7 @@ export function createSimSteps(deps: {
   hubAccess: Pick<HubAccess, 'openNearStation' | 'levelChanged'>;
   levels: Pick<LevelViews, 'travelling' | 'travel'>;
   persist(): void;
+  autoPickupScrip?(): boolean;
 }): SimSteps {
   const { sim, queue, terminal, hubAccess, levels } = deps;
   let fresh: SimEvent[] = [];
@@ -40,6 +41,7 @@ export function createSimSteps(deps: {
         queue.length = 0;
       }
       if (a.interact && !hubAccess.openNearStation() && terminal.tryActivate()) a.interact = false;
+      if (deps.autoPickupScrip) a.autoPickupScrip = deps.autoPickupScrip();
       step(sim, a);
       for (const e of sim.events) {
         fresh.push(e);

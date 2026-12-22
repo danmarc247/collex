@@ -232,6 +232,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     releaseControls: playerInput.release,
   });
   const tension = createZoneTension({
+    audio,
     sim,
     scene,
     controls: pipeline.controls,
@@ -281,7 +282,15 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     persist,
   });
 
-  const steps = createSimSteps({ sim, queue, terminal, hubAccess, levels, persist });
+  const steps = createSimSteps({
+    sim,
+    queue,
+    terminal,
+    hubAccess,
+    levels,
+    persist,
+    autoPickupScrip: () => settings.current.autoPickupScrip,
+  });
 
   const present = createPresent({
     sim,

@@ -267,7 +267,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
 
   const hintEl = h('p', {
     class: 'muted small',
-    text: 'Select a saved unit or choose + NEW UNIT to pick a class.',
+    text: 'Select a save to continue or choose + NEW CHARACTER to pick a class.',
   });
   applyStyles(hintEl, {
     margin: '0',

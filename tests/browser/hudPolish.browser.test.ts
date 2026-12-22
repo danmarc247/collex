@@ -346,8 +346,9 @@ test('summoning a boss replaces the clearance gauge with HP and stagger', () => 
   expect(one('[data-testid=boss-hud-stagger-value]').textContent).toMatch(/^62 \/ /);
 });
 
-test('quality defaults to ultra and exposes all six choices in order', () => {
+test('quality defaults to ultra and exposes all six choices in order', async () => {
   store.setState({ flow: 'title' });
+  await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
   one('[data-testid=title-settings]').click();
   const select = one('#set-quality') as HTMLSelectElement;
   expect(select.value).toBe('ultra');

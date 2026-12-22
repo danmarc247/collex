@@ -27,7 +27,7 @@ function createHeaderRow(active: CharacterSlot | null): HTMLElement {
   const headerRow = h(
     'div',
     { class: 'title-roster-header' },
-    h('span', { text: 'OPERATIVE ROSTER // 6 SLOTS' }),
+    h('span', { text: 'CHARACTERS' }),
     h('span', {
       'data-testid': 'roster-active-summary',
       text: activeSummary,
@@ -92,6 +92,7 @@ export function createTitleRosterSection(
     render,
   };
   const backup = createRosterBackup(view);
+  let backupsOpen = false;
 
   const section = h('section', {
     class: 'title-roster',
@@ -132,9 +133,22 @@ export function createTitleRosterSection(
       const grid = h('div', { class: 'title-roster-grid', role: 'list' });
       applyStyles(grid, { display: 'grid', gap: '6px', width: '100%' });
       for (let i = 0; i < MAX_CHARACTER_SLOTS; i++) grid.append(createSlotCard(view, i));
-      nodes.push(createHeaderRow(active), grid, backup.footer());
-      const backupPanel = backup.panel();
-      if (backupPanel) nodes.push(backupPanel);
+      const toggle = ui.button(
+        backupsOpen ? 'CLOSE BACKUPS' : 'SAVE BACKUPS',
+        () => {
+          backupsOpen = !backupsOpen;
+          render();
+        },
+        { key: 'roster:backups', testid: 'roster-backups', cls: 'btn-small' },
+      );
+      toggle.setAttribute('aria-expanded', String(backupsOpen));
+      toggle.style.alignSelf = 'flex-end';
+      nodes.push(createHeaderRow(active), grid, toggle);
+      if (backupsOpen) {
+        nodes.push(backup.footer());
+        const panel = backup.panel();
+        if (panel) nodes.push(panel);
+      }
     }
 
     section.replaceChildren(...nodes);

@@ -45,6 +45,20 @@ describe('Drops and pickup', () => {
     expect(ofType(log, 'pickup')[0]?.ev.item?.id).toBe(item.id);
   });
 
+  test('manual Scrip waits for Interact without disabling Tape collection', () => {
+    const sim = refSim();
+    const p = playerPos(sim);
+    const before = { ...inv(sim).currencies };
+    spawnDrops(sim, p.x, p.z, [
+      { what: 'scrip', amount: 9, tier: 0, item: null },
+      { what: 'tape', amount: 3, tier: 0, item: null },
+    ]);
+    run(sim, actions({ autoPickupScrip: false }), 25);
+    expect(inv(sim).currencies).toMatchObject({ scrip: before.scrip, tape: before.tape + 3 });
+    step(sim, actions({ autoPickupScrip: false, interact: true }));
+    expect(inv(sim).currencies.scrip).toBe(before.scrip + 9);
+  });
+
   test('scrip is collected by the magnet', () => {
     const sim = refSim();
     const p = playerPos(sim);

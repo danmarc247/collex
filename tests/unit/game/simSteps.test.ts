@@ -5,7 +5,7 @@ import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/sim';
 import { applyAilmentBuildup } from '../../../src/sim/systems/ailments';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Health, Run } from '../../../src/sim/traits';
+import { Drop, Health, Player, Position, Run } from '../../../src/sim/traits';
 
 describe('a step of the simulation', () => {
   let sim: Sim;
@@ -14,12 +14,14 @@ describe('a step of the simulation', () => {
   });
   afterEach(() => destroySim(sim));
 
+  let autoPickupScrip = true;
   const setup = (travelling = false, near = { station: false, terminal: false }) => {
     const queue: Command[] = [];
     const log: string[] = [];
     const steps = createSimSteps({
       sim,
       queue,
+      autoPickupScrip: () => autoPickupScrip,
       terminal: { tryActivate: () => near.terminal },
       hubAccess: {
         openNearStation: () => near.station,
@@ -30,6 +32,20 @@ describe('a step of the simulation', () => {
     });
     return { queue, log, steps };
   };
+
+  test('switching auto-collection applies to existing drops on the next step', () => {
+    const { steps } = setup();
+    const pos = sim.world.queryFirst(Player)?.get(Position);
+    if (!pos) throw new Error('No player');
+    const drop = sim.world.spawn(Position({ ...pos }), Drop({ what: 'scrip', amount: 8, age: 50 }));
+    const input = noActions();
+    autoPickupScrip = false;
+    steps.run(input);
+    expect(sim.world.has(drop)).toBe(true);
+    autoPickupScrip = true;
+    steps.run(input);
+    expect(sim.world.has(drop)).toBe(false);
+  });
 
   test('a new level is saved, closes the panels and builds its views; a running travel builds them itself', () => {
     const { queue, log, steps } = setup();

@@ -99,9 +99,11 @@ class WallOutlines {
       const player = a.type === 'player';
       if (!player && (a.type !== 'enemy' || a.corpse || !a.onScreen)) continue;
       if (!player && !mayShow(!!en.awake[eid(a.ent)], a.dist2, a.rig.mesh.userData.dissolve)) continue;
-      if (!this.covered(eye, a.x, a.z)) continue;
+      const covered = this.covered(eye, a.x, a.z);
+      // Attach the skinned silhouette before level warm-up, even when spawn is unobstructed.
+      if (a.heroVisual) this.copy(a.heroVisual.mesh, this.tints.player, covered);
+      if (!covered) continue;
       const tint = player ? this.tints.player : this.tints.enemy;
-      if (a.heroVisual) this.copy(a.heroVisual.mesh, tint);
       if (a.bossVisual) for (const m of a.bossVisual.meshes) this.copy(m, tint);
       if (a.sciFiChassis) for (const p of a.sciFiChassis.parts) this.pushPart(p);
     }
@@ -134,7 +136,7 @@ class WallOutlines {
   }
 
   /** Second mesh on the same geometry (and skeleton), a child of the original so it moves along. */
-  private copy(source: THREE.Mesh, tint: readonly THREE.Material[]): void {
+  private copy(source: THREE.Mesh, tint: readonly THREE.Material[], visible = true): void {
     let m = this.copies.get(source);
     if (!m) {
       const mat = tint[this.white] as THREE.Material;
@@ -151,7 +153,7 @@ class WallOutlines {
       this.copies.set(source, m);
       source.add(m);
     }
-    m.visible = true;
+    m.visible = visible;
   }
 
   private pushPart(p: FigurePart): void {

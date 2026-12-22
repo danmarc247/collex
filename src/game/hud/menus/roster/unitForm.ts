@@ -42,7 +42,7 @@ function callsignField(view: RosterView): HTMLElement {
 
 function profileChoice(view: RosterView): HTMLElement {
   const { ui, render } = view;
-  const profileRow = h('div', { role: 'group', 'aria-label': 'Chassis profile' });
+  const profileRow = h('div', { role: 'group', 'aria-label': 'Class' });
   applyStyles(profileRow, {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -146,8 +146,17 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     fontSize: '0.75rem',
     letterSpacing: '0.1em',
   });
-  const profile = CHASSIS_PROFILES[view.draftProfile];
-  const summary = h('p', { 'aria-live': 'polite', text: profile.earlyBonus.description });
+  const styles = {
+    vanguard_breacher: 'Fight up close and stagger enemies faster (+4% stagger).',
+    arc_technician: 'Dodge often and slip between enemies (+4% dodge recovery).',
+    optic_marksman: 'Land more critical hits with any weapon (+4% critical chance).',
+  };
+  const summary = h('p', {
+    'aria-live': 'polite',
+    'data-testid': 'class-guide',
+    text: `${styles[view.draftProfile]} Switch for free with Dr. Solis through level 10.`,
+  });
+  applyStyles(summary, { margin: '0', lineHeight: '1.5', color: '#D5DBE1' });
   creator.append(creatorTitle, callsignField(view), profileChoice(view), summary, formButtons(view, slotIdx));
   return creator;
 }

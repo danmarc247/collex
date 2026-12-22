@@ -398,7 +398,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   explosionStep(s);
   stepFloorHazards(s, STEP);
   corpseStep(s);
-  pickupStep(s);
+  pickupStep(s, actions.autoPickupScrip !== false || actions.interact);
   if (s.player) {
     const pe = s.player;
     const P = must(pe.get(Player));

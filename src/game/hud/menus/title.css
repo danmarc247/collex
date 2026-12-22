@@ -40,3 +40,10 @@ body.intro-reveal .hud .dlg-title-screen :is(.title-meta-row, .title-campaign-su
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 600px) {
+  .hud .title-roster :is(.title-roster-slot, .title-roster-creator) .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}

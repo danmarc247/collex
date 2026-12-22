@@ -1190,7 +1190,7 @@ export const SOUNDS: Record<string, SoundDef> = {
     reverb: 0.55,
     delay: 0.35,
     maxPerFrame: 1,
-    minGapTicks: 20,
+    minGapTicks: 20 * 60,
   },
   bossArrivalKlaxon: {
     layers: [

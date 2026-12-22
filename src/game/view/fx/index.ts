@@ -3,8 +3,6 @@
  * flashes, and draws projectiles and loot from the ECS. Everything is pooled and instanced:
  * two sprite batches, two decal batches, one beam mesh, up to five drop meshes, one canister mesh
  * and two or three point lights, whatever happens on screen.
- *
- * Owned by the actors view (createActorsView); survives level changes (clear() on `level`).
  */
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../../../engine/bus';
@@ -37,6 +35,7 @@ import {
   type RareDeathVariant,
 } from './deathChoreography';
 import { DECAL, DecalBatch, decalSpec } from './decals';
+import { drawDecoys } from './decoys';
 import { Drops } from './drops';
 import { BLEED, CAPACITY, PAINT_COLOR, PAL, TELEGRAPH } from './fx-tuning';
 import { FlashLights } from './lights';
@@ -734,6 +733,7 @@ export class Fx {
     this.phaseShiftRings.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
+    drawDecoys(sim.world, cam, this.spritesAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
     this.quarks.update(Math.max(0, dt));

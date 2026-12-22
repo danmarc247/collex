@@ -399,6 +399,8 @@ describe('createTitle roster backup/restore controls', () => {
     const el = title.el as unknown as MiniElement;
     doc.body.append(el);
 
+    expect(el.querySelector('[data-testid=roster-export-json]')).toBeNull();
+    el.querySelector('[data-testid=roster-backups]')?.click();
     const exportBtn = el.querySelector('[data-testid=roster-export-json]');
     const importBtn = el.querySelector('[data-testid=roster-import-json]');
     const startBtn = el.querySelector('[data-testid=title-start]');

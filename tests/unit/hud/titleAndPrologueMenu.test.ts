@@ -369,6 +369,10 @@ describe('Title Menu layout & Prologue-aware primary CTA', () => {
 
     // Create a fresh Lv 1 unit in slot 0 -> still shows NEW GAME // ZONE 0 PROLOGUE
     el.querySelector('[data-testid=roster-create-0]')?.click();
+    expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('stagger');
+    el.querySelector('[data-testid=roster-profile-arc_technician]')?.click();
+    expect(el.querySelector('[data-testid=class-guide]')?.textContent).toContain('Dodge');
+    el.querySelector('[data-testid=roster-profile-vanguard_breacher]')?.click();
     el.querySelector('[data-testid=roster-create-confirm]')?.click();
     expect(startBtn?.textContent).toBe('NEW GAME // ZONE 0 PROLOGUE');
     expect(startBtn?.getAttribute('data-launch-mode')).toBe('prologue');

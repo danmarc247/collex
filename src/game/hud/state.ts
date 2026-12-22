@@ -163,6 +163,7 @@ export interface HudState {
   /** Character level, XP and weapon class for the character screen (read-only copy, character-screen). */
   character?: CharacterInfo;
   /** Interact prompt near a station, drop or exit, or null. */
+  nearbyScrip?: number;
   prompt: { station: StationKind; text: string } | null;
   /** Vendor or station panel that is open, or null. */
   openStation: StationKind | null;

@@ -1,18 +1,29 @@
 /** Interact prompt, bottom-centre. */
+import { DEFAULT_BINDINGS } from '../../engine/input';
 import type { HudPromptView } from '../contracts';
 import { h, setHidden, setText } from './dom';
 import type { Part } from './part';
+import { formatBindingCode } from './settings';
+import type { HudState } from './state';
 
-export type PromptPart = Omit<Part, 'update'> & { update(s: HudPromptView): void };
+type PromptState = HudPromptView & Pick<HudState, 'nearbyScrip'> & Partial<Pick<HudState, 'settings'>>;
+
+export type PromptPart = Omit<Part, 'update'> & { update(s: PromptState): void };
 
 export function createPrompt(): PromptPart {
   const text = h('span', { class: 'prompt-text' });
   const el = h('div', { class: 'prompt', hidden: true, 'data-testid': 'hud-prompt' }, text);
   return {
     el,
-    update(s: HudPromptView) {
-      setHidden(el, !s.prompt);
-      setText(text, s.prompt?.text ?? '');
+    update(s: PromptState) {
+      const manual = s.settings?.autoPickupScrip === false && s.nearbyScrip;
+      const message = s.prompt?.text ?? (manual ? `F  Collect ${manual} Scrip` : '');
+      setHidden(el, !message);
+      const binding = s.settings?.keybinds?.interact?.[0] ?? DEFAULT_BINDINGS.interact[0];
+      setText(
+        text,
+        message.startsWith('F  ') ? formatBindingCode(binding ?? 'KeyF') + message.slice(1) : message,
+      );
     },
   };
 }

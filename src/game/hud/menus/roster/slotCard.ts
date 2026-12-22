@@ -23,7 +23,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
     letterSpacing: '0.08em',
   });
   const createBtn = ui.button(
-    '+ NEW UNIT',
+    '+ NEW CHARACTER',
     () => {
       view.pendingDeleteSlot = null;
       view.pendingCreateSlot = i;
@@ -35,7 +35,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
       key: `roster:create:${i}`,
       testid: `roster-create-${i}`,
       cls: 'btn-small',
-      label: `Create unit in slot ${i + 1}`,
+      label: `Create character in slot ${i + 1}`,
     },
   );
   applyStyles(createBtn, {
