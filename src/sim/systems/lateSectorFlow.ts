@@ -11,6 +11,7 @@ import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Enemy, Health, Position, Run } from '../traits';
 import { registerLiveBoss } from './bossChoreography';
+import { payBossClearance } from './bossPayout';
 import { spawnEnemy } from './combat';
 import {
   collectLiveHostiles,
@@ -19,7 +20,7 @@ import {
   loadLevel,
   resolveHubDepth,
 } from './flowState';
-import { emit, inventory, must, run, type SimInternal } from './internal';
+import { emit, must, run, type SimInternal } from './internal';
 import {
   clearLateZone,
   isLateZoneOpen,
@@ -156,16 +157,11 @@ function spawnZoneBoss(sim: SimInternal, { zone, descent }: LateSectorRun): Enti
 const isAlive = (sim: SimInternal, e: Entity): boolean =>
   sim.world.has(e) && e.has(Enemy) && (e.get(Health)?.hp ?? 0) > 0;
 
-function finishZone(sim: SimInternal, { zone, descent }: LateSectorRun): void {
+function finishZone(sim: SimInternal, { zone, descent, boss }: LateSectorRun): void {
   const events = onFinalFloorBossDefeated(descent);
   const payout = descent.activeClearance.bossLootPayout;
   if (events.length === 0) return;
-  if (payout) {
-    const { currencies } = inventory(sim.world);
-    currencies.scrip += payout.scrip;
-    currencies.tape += payout.tape;
-    currencies.redactions += payout.redactions;
-  }
+  if (payout) payBossClearance(sim, payout, boss, descent.activeClearance.bossSpawnTile ?? sim.level.exit);
   clearLateZone(sim, zone);
   const r = run(sim.world);
   r.sectorsCleared += 1;
