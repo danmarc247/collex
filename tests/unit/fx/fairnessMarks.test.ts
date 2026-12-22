@@ -1,6 +1,6 @@
 /** Spec combat-fairness: the markers of death explosions and burn auras in the view. */
 import { afterEach, expect, test } from 'vitest';
-import { AuraMarks } from '../../../src/game/view/fx/auraMarks';
+import { AURA_NEAR, AuraMarks, auraVisibility } from '../../../src/game/view/fx/auraMarks';
 import type { DecalBatch, DecalSpec } from '../../../src/game/view/fx/decals';
 import { Telegraphs } from '../../../src/game/view/fx/telegraphs';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
@@ -8,6 +8,7 @@ import { ACT2_ENEMY_ROSTER } from '../../../src/sim/enemies/act2FoundryRoster';
 import { type EnemyLiveState, setEnemyLiveState, spawnEnemy } from '../../../src/sim/systems/combat';
 import { DEATH_BLAST_WARN_STEPS, UNOWNED_MARK } from '../../../src/sim/systems/deathBlasts';
 import { SMELTER_AURA_RADIUS } from '../../../src/sim/systems/enemyAuras';
+import { Position } from '../../../src/sim/traits';
 
 const sims: SimInternal[] = [];
 afterEach(() => {
@@ -32,7 +33,7 @@ test('the marker of a death explosion has no attacker that could cancel it', () 
   expect(marks[0]).toMatchObject({ x: 1, z: 2, sx: 4.2, sz: 4.2 });
 });
 
-test('a burn aura is drawn at the radius that burns, for as long as the enemy is awake', () => {
+test('a burn aura near the player is drawn at the radius that burns', () => {
   const sim = createSim({ seed: 7, scene: 'reference' }) as SimInternal;
   sims.push(sim);
   const e = spawnEnemy(sim, 'heretic', 5, 6, { pack: 1, elite: false, level: 8, awake: true });
@@ -41,8 +42,19 @@ test('a burn aura is drawn at the radius that burns, for as long as the enemy is
     act2Affixes: [],
     affixes: [],
   } as unknown as EnemyLiveState);
+  const standAt = (x: number) => sim.player?.set(Position, { x, z: 6 });
+  standAt(5 + SMELTER_AURA_RADIUS + AURA_NEAR);
   const { batch, marks } = recorder();
   new AuraMarks().update(sim, 1, batch);
   expect(marks).toHaveLength(1);
   expect(marks[0]).toMatchObject({ x: 5, z: 6, sx: SMELTER_AURA_RADIUS, sz: SMELTER_AURA_RADIUS });
+  const near = marks[0]?.alpha;
+  standAt(5);
+  new AuraMarks().update(sim, 1, batch);
+  expect(marks[1]?.alpha).toBe(near);
+
+  standAt(5 + SMELTER_AURA_RADIUS + AURA_NEAR + 1);
+  new AuraMarks().update(sim, 1, batch);
+  expect(marks).toHaveLength(2);
+  expect(auraVisibility(AURA_NEAR + 0.5)).toBeCloseTo(0.5);
 });

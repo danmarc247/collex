@@ -41,6 +41,10 @@ The body of a lunging enemy touches players beside and behind its marker. Option
 
 A pass before the enemy loop counts the running melee attacks and the elites that could attack in this step. Normal enemies leave these places free. Zone bosses with their own attack sequence do not use places and never wait.
 
+## Decision: aura rings only near the player
+
+A foundry floor has 74 to 77 smelters on average, and nine awake ones covered the floor of one room with stripes. Rings of all awake enemies: true, but the crowd reads as one mass. Only the nearest three: calm, but it hides an area that burns. Chosen: every ring whose rim is at most 2 m away or that the player stands in, fading out over one more metre. Nothing that can burn the player in the next moment is hidden.
+
 ## Not covered here
 
 The abilities of Sectors III to V on `impl/sector45-behaviours` follow these limits after both branches are merged: death blasts there warn for 45 steps (48 needed) and the hound pounce for 26 (30 needed).
