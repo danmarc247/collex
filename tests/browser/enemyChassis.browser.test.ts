@@ -52,3 +52,46 @@ test.each(KINDS)('%s: arms reach to the hands and legs from the hips to the floo
   material.dispose();
   dispose();
 });
+
+test('the crowd idle drops redundant bindings and keeps every bone pose through a spawn fade', async () => {
+  const template = await loadCharacter(ENEMY_MESH.standin);
+  const merged = mergeCharacter(template);
+  const original = new Map(template.clips.map((clip) => [clip.name, clip]));
+  const material = new THREE.MeshBasicMaterial();
+  const baseline = new CharacterRig({ ...merged, clips: original }, material);
+  const compact = new CharacterRig(merged, material);
+  try {
+    const before = original.get('Idle')?.tracks.length ?? 0;
+    const after = merged.clips.get('Idle')?.tracks.length ?? 0;
+    console.log('Crowd idle tracks', { before, after });
+    expect(before).toBeGreaterThan(0);
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThanOrEqual(before * 0.75);
+    for (const clip of ['Idle', 'Spawn_Ground', 'Idle', 'Running_A', 'Hit_A']) {
+      for (const rig of [baseline, compact]) {
+        expect(rig.has(clip)).toBe(true);
+        rig.play(clip, 0.1);
+      }
+      for (let frame = 0; frame < 10; frame++) {
+        for (const rig of [baseline, compact]) {
+          rig.update(1 / 60);
+          rig.root.updateMatrixWorld(true);
+        }
+        for (const [i, bone] of baseline.bones.entries()) {
+          const other = compact.bones[i];
+          if (!other) throw new Error('missing bone');
+          const error = bone.matrixWorld.elements.reduce(
+            (max, v, j) => Math.max(max, Math.abs(v - (other.matrixWorld.elements[j] ?? NaN))),
+            0,
+          );
+          if (error !== 0) expect(error, bone.name).toBeLessThan(1e-6);
+        }
+      }
+    }
+  } finally {
+    baseline.dispose();
+    compact.dispose();
+    material.dispose();
+    merged.geometry.dispose();
+  }
+});
