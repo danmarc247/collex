@@ -14,7 +14,6 @@ import {
 import {
   arc,
   curveLinearClosed,
-  easeCubicOut,
   interpolateNumber,
   interpolateNumberArray,
   lineRadial,
@@ -29,6 +28,7 @@ import {
   POSES,
   SLOT_POSE,
 } from '../../../src/game/hud/character/skeleton';
+import { easeCubicOut } from '../../../src/game/hud/character/ticker';
 import type { Item, ItemSlot } from '../../../src/sim/items/types';
 
 function item(id: number, over: Partial<Item> = {}): Item {

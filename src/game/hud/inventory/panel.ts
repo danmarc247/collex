@@ -4,10 +4,8 @@ import { ITEM_SLOTS, type Item, type ItemSlot } from '../../../sim/items';
 import { deriveModel } from '../character/model';
 import { onSheetRegistryChange } from '../character/sheetRegistry';
 import { createTicker } from '../character/ticker';
-import { createWaterfall } from '../character/waterfall';
 import { createDialog, keepFocus } from '../dialog';
 import { h } from '../dom';
-import { createInventoryViz } from '../inventoryViz';
 import { itemSig } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -19,6 +17,7 @@ import type { CellActions, Inspected } from './cellActions';
 import { createCharacterColumn } from './characterColumn';
 import { renderDoll } from './dollCells';
 import { createInspector } from './inspector';
+import { createLazyCharts } from './lazyCharts';
 import { createRigPreview } from './rigPreview';
 import { createSheetTabs, PRIMARY_TAB_ID } from './sheetTabs';
 import { createSocketDrawer } from './socketDrawer';
@@ -39,7 +38,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   dialog.header.append(closeBtn);
 
   const ticker = createTicker(dialog.el);
-  const viz = createInventoryViz(ticker);
+  const vizPlace = h('div', { class: 'inv-viz-place' });
 
   let state: HudState | null = null;
   let sig = '';
@@ -49,8 +48,9 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   const getState = () => state;
 
   const column = createCharacterColumn(ui);
-  const waterfall = createWaterfall(ticker);
-  column.detailedDrawer.append(waterfall.el);
+  const waterfallPlace = h('div');
+  column.detailedDrawer.append(waterfallPlace);
+  const charts = createLazyCharts(ticker, { viz: vizPlace, waterfall: waterfallPlace });
   const rig = createRigPreview(column, () => disposed, getState);
 
   const doll = h('div', { class: 'doll ucs-doll', role: 'group', 'aria-label': STR.inventory.equipped });
@@ -70,7 +70,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     ),
     doll,
     sockets.el,
-    viz.el,
+    vizPlace,
   );
 
   const bag = h('div', {
@@ -160,8 +160,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     modelSig = key;
 
     const m = deriveModel(s, preview);
-    viz.update(m);
-    waterfall.update(m.current, m.preview?.waterfall ?? null, m.combo);
+    charts.update(m);
     column.update(s, m);
   }
 
@@ -182,10 +181,12 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     if (target?.kind === 'bag' && s) {
       const it = s.items.find((i) => i.id === target.id) ?? null;
       setPreview(it);
-      viz.focusSlot(it && (ITEM_SLOTS as readonly string[]).includes(it.kind) ? (it.kind as ItemSlot) : null);
+      charts.focusSlot(
+        it && (ITEM_SLOTS as readonly string[]).includes(it.kind) ? (it.kind as ItemSlot) : null,
+      );
     } else {
       setPreview(null);
-      viz.focusSlot(target?.slot ?? null);
+      charts.focusSlot(target?.slot ?? null);
     }
   }
 
@@ -204,6 +205,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     setOpen: (o) => {
       if (disposed) return;
       if (o && !dialog.isOpen()) tabs.refresh();
+      if (o) void charts.load();
       dialog.setOpen(o);
       ticker.setOpen(o);
       syncRigActivity();
@@ -241,6 +243,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (disposed) return;
       disposed = true;
       unsubscribeRegistry();
+      charts.dispose();
       tabs.dispose();
       rig.dispose();
       ticker.setOpen(false);

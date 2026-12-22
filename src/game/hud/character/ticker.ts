@@ -4,7 +4,9 @@
  * (`isReducedMotion`) every value takes its end state at once, in the same call.
  */
 import { isReducedMotion } from '../../../engine/reducedMotion';
-import { easeCubicOut } from './d3Adapter';
+
+/** Same curve as d3-ease; written here so the start download needs no d3. */
+export const easeCubicOut = (t: number): number => 1 - (1 - t) ** 3;
 
 interface Job {
   start: number;

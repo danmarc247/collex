@@ -39,7 +39,7 @@ describe('boot bundle', () => {
       modules.filter((id) => /\/(?:tsl-textures\/|GLTFLoader\.js$|meshopt_decoder\.module\.js$)/.test(id)),
     ).toEqual([]);
     expect(modules.filter((id) => id.endsWith('/hud/debug/console.ts'))).toEqual([]);
-    expect(modules.filter((id) => id.includes('/node_modules/d3-zoom/'))).toEqual([]);
+    expect(modules.filter((id) => id.includes('/node_modules/d3-'))).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });

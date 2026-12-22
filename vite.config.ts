@@ -33,12 +33,18 @@ export default defineConfig({
             },
             {
               name: 'vendor-viz',
-              test: /[\\/]node_modules[\\/](?:d3-(?!force|zoom|transition|drag|quadtree|timer|dispatch)[^\\/]+|gsap|xstate|zustand)[\\/]/,
+              test: /[\\/]node_modules[\\/](?:gsap|xstate|zustand)[\\/]/,
+              priority: 25,
+            },
+            {
+              // The charts of the character screen (hud/inventory/lazyCharts.ts), loaded after the start.
+              name: 'vendor-charts',
+              test: /[\\/]node_modules[\\/]d3-(?!force|zoom|transition|drag|quadtree|timer|dispatch|ease)[^\\/]+[\\/]/,
               priority: 25,
             },
             {
               // Only the ink graph of the debug view lays out and zooms, so players do not download it.
-              // After vendor-viz, which keeps the packages both need.
+              // After vendor-charts, which keeps the packages both need.
               name: 'vendor-graph',
               test: /[\\/]node_modules[\\/]d3-(?:force|zoom|transition|drag|quadtree|timer|dispatch)[\\/]/,
               priority: 24,
