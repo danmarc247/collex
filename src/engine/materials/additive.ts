@@ -18,13 +18,3 @@ export function createAdditiveMaterial(name: string): THREE.MeshBasicNodeMateria
   mat.side = THREE.DoubleSide;
   return mat;
 }
-
-/** Normal-blended translucent variant for dark things that must darken (smoke, litter, mist). */
-export function createTranslucentMaterial(name: string): THREE.MeshBasicNodeMaterial {
-  const mat = new THREE.MeshBasicNodeMaterial();
-  mat.name = name;
-  mat.transparent = true;
-  mat.depthWrite = false;
-  mat.side = THREE.DoubleSide;
-  return mat;
-}

@@ -41,11 +41,6 @@ const AILMENT_COMMAND_BY_ID: Readonly<Record<string, 'burn' | 'poison' | 'shock'
 
 const defaultPreviewController = createVfxPreviewController();
 
-/** Returns the shared VFX preview controller used by the Debug Menu VFX tab. */
-export function getVfxPreviewController(): VfxPreviewController {
-  return defaultPreviewController;
-}
-
 function ensureVfxStyles(): void {
   if (typeof document === 'undefined' || !document.head) return;
   if (document.getElementById('dbgx-vfx-style')) return;

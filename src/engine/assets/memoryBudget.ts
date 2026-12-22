@@ -17,17 +17,6 @@ export type AssetScope = 'core' | 'sector-1' | 'sector-2' | 'sector-3' | 'sector
 
 export type AssetKind = 'surface' | 'prop' | 'character' | 'anim';
 
-export const ASSET_SCOPES: readonly AssetScope[] = [
-  'core',
-  'sector-1',
-  'sector-2',
-  'sector-3',
-  'sector-4',
-  'sector-5',
-];
-
-export const ASSET_KINDS: readonly AssetKind[] = ['surface', 'prop', 'character', 'anim'];
-
 export interface AssetResidencyEntry {
   key: string;
   kind: AssetKind;

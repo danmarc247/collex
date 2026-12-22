@@ -21,5 +21,3 @@ export interface GameModules {
   /** Files a place needs, for downloads ahead of time. */
   placeFiles?: (place: TilesetId, tier: TierName) => string[];
 }
-
-export const NO_MODULES: GameModules = { views: [], audio: null, narrator: null };

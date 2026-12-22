@@ -462,15 +462,6 @@ export {
   resolveAct2Affix,
 };
 
-export const ACT2_AFFIX_TO_CAMPAIGN: Readonly<Record<Act2AffixId, EnemyAffixId>> = Object.freeze({
-  volatile: 'volatile_core',
-  vampiric: 'vampiric_siphon',
-  shielded: 'shield_projector',
-  phased: 'phase_flicker',
-  ferrofluid_surge: 'reactive_plating',
-  thermal_crucible: 'thermal_slag',
-});
-
 export const CAMPAIGN_TO_ACT2_AFFIX: Readonly<Record<EnemyAffixId, Act2AffixId>> = Object.freeze({
   volatile_core: 'volatile',
   vampiric_siphon: 'vampiric',

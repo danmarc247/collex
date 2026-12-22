@@ -58,11 +58,8 @@ interface CollapseAudio {
 
 function startCollapseAudio(): CollapseAudio | null {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    const ctx = new AudioCtx();
+    if (!window.AudioContext) return null;
+    const ctx = new window.AudioContext();
     const master = ctx.createGain();
     master.gain.value = 0.001;
     master.connect(ctx.destination);

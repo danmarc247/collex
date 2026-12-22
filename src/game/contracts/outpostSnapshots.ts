@@ -8,7 +8,6 @@
 
 import type {
   Outpost2ServiceHudStateContract,
-  Sector2HazardHudStateContract,
   Sector2ProgressionOps,
   Sector2ZoneIdContract,
 } from '../../sim/content/contracts';
@@ -46,7 +45,6 @@ import {
   type Sector1WingIndex,
 } from '../../sim/systems/hubBounties';
 import { Clock, Inventory, Run, VendorStock } from '../../sim/traits';
-import { isFoundryGround } from '../../sim/zones/foundryGround';
 
 export interface OutpostStashViewModel {
   readonly stash: StashState;
@@ -247,18 +245,6 @@ export const OUTPOST_02_OPERATOR_DIRECTORY: readonly Outpost2OperatorDescriptor[
     roleLabel: 'TRANSIT BULKHEAD OPERATOR',
   }),
 ]);
-
-/**
- * Builds a live Sector 2 hazard telemetry snapshot from `sim` via the content registry.
- */
-export function buildSector2HazardSnapshot(sim: Sim): Sector2HazardHudStateContract | null {
-  const run = sim.world.get(Run);
-  const onFoundryGround = run !== undefined && isFoundryGround(run.scene, sim.level.tilesetId);
-  const inSector2 = onFoundryGround || (run?.scene === 'hub' && run?.depth === 1);
-  if (!inSector2) return null;
-  const ops2 = getSectorOps<Sector2ProgressionOps>('sector2');
-  return ops2?.getAct2HazardHudState(sim) ?? null;
-}
 
 /**
  * Builds a live Outpost II (`hub_foundry`) service snapshot from `sim` via the content registry.

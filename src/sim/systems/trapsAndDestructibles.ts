@@ -15,11 +15,8 @@
 
 import { Paint, type PaintId } from '../events';
 import { createRng, deriveSeed } from '../rng';
-import { STEP } from '../sim';
 import { clamp } from './internal';
 import { igniteSlagCanister, stepSlagFuses } from './slagFuse';
-
-export const TRAP_STEP_S = STEP;
 
 export const SECTOR_NUMBERS = [1, 2, 3, 4, 5] as const;
 export type SectorNumber = (typeof SECTOR_NUMBERS)[number];

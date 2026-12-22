@@ -4,8 +4,6 @@ import { findInStash, type StashState } from './stash';
 
 /** Number of quick-swap loadout preset slots at the Calibration Bench. */
 export const LOADOUT_PRESET_COUNT = 3;
-/** Number of active skill bar slots (1-2-3-4). */
-export const SKILL_SLOT_COUNT = 4;
 
 export type SkillSlotBindings = [string | null, string | null, string | null, string | null];
 export type EquippedItemIds = Record<ItemSlot, number | null>;

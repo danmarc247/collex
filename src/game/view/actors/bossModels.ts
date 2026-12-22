@@ -8,9 +8,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
-import type { TilesetId } from '../level/tilesets';
 import { shadeBoss } from './bossShading';
-import { type BossArchetypeId, type BossModelSpec, bossSpecForTileset } from './bossSpecs';
+import type { BossArchetypeId, BossModelSpec } from './bossSpecs';
 
 export * from './bossSpecs';
 
@@ -142,11 +141,6 @@ export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | 
     bossCache.set(spec.id, cached);
   }
   return cached;
-}
-
-/** Loads and caches the boss GLB template assigned to a regional tileset. */
-export function loadBossModelForTileset(tilesetId: TilesetId): Promise<BossModelTemplate | null> {
-  return loadBossModel(bossSpecForTileset(tilesetId));
 }
 
 /**

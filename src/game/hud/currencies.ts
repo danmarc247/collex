@@ -35,18 +35,6 @@ export function createCurrencies(): CurrenciesPart {
   };
 }
 
-export function createStims(): CurrenciesPart {
-  const num = h('span', { class: 'stim-num', text: '0' });
-  const el = h(
-    'div',
-    { class: 'stims', 'data-testid': 'hud-stims' },
-    h('span', { class: 'stim-label', text: STR.hud.stims }),
-    num,
-    h('span', { class: 'key-hint', text: STR.hud.stimKey }),
-  );
-  return { el, update: (s: HudCurrenciesView) => setText(num, String(s.stims)) };
-}
-
 /** Place name and depth, top-centre; fades in whenever it changes. */
 export function createPlace(): CurrenciesPart {
   const name = h('div', { class: 'place-name' });

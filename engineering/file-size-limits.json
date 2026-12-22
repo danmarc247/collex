@@ -17,7 +17,7 @@
   "src/game/hud/character/characterScreen.css": 652,
   "src/game/hud/debug/assetGalleryTab.ts": 1046,
   "src/game/hud/floats.ts": 600,
-  "src/game/hud/hubInteractionRouter.ts": 692,
+  "src/game/hud/hubInteractionRouter.ts": 686,
   "src/game/hud/hud.css": 2625,
   "src/game/hud/index.ts": 1021,
   "src/game/hud/introLoader.ts": 687,
@@ -52,9 +52,9 @@
   "src/sim/loop/hubLoop.ts": 995,
   "src/sim/lore/codexArchive.ts": 1246,
   "src/sim/npc/fieldEncounters.ts": 682,
-  "src/sim/npc/hubInteractionRouter.ts": 787,
+  "src/sim/npc/hubInteractionRouter.ts": 780,
   "src/sim/npc/hubNpcs.ts": 559,
-  "src/sim/systems/act2FoundryHazards.ts": 1698,
+  "src/sim/systems/act2FoundryHazards.ts": 1688,
   "src/sim/systems/ailmentCombos.ts": 1041,
   "src/sim/systems/bossChoreography.ts": 1289,
   "src/sim/systems/combat.ts": 1283,
@@ -69,8 +69,8 @@
   "src/sim/systems/sectorFloorDescent.ts": 719,
   "src/sim/systems/sectorRunCoordinator.ts": 821,
   "src/sim/systems/skills.ts": 1321,
-  "src/sim/systems/trapsAndDestructibles.ts": 1888,
+  "src/sim/systems/trapsAndDestructibles.ts": 1885,
   "src/sim/tuning.ts": 562,
-  "src/sim/zones/hubGallery.ts": 604,
-  "src/sim/zones/opticZones.ts": 738
+  "src/sim/zones/hubGallery.ts": 603,
+  "src/sim/zones/opticZones.ts": 737
 }

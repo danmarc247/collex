@@ -14,7 +14,6 @@ import type { StationKind } from '../../sim/level';
 import {
   ACT2_OPERATOR_IDS,
   type HubOperatorId,
-  type HubStationActivity,
   resolveOperatorInteraction,
 } from '../../sim/npc/hubInteractionRouter';
 import { repairSignatures, signForBeat } from '../../sim/npc/operatorSignatures';
@@ -52,11 +51,6 @@ import { afterTalk, EXTENDED_ACTIVITY_TO_STATION, type ExtendedStationActivityIn
 import { createTalkWatch, finishPellDebrief } from './talkWatch';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
-export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = Object.freeze({
-  shop_merchant: 'merchant',
-  bench_calibration: 'gaffer',
-  board_bounties: 'supervisor',
-});
 
 export { EXTENDED_ACTIVITY_TO_STATION, type ExtendedStationActivityInput } from './stationTalk';
 
