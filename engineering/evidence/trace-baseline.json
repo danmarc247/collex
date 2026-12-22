@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T20:07:10.653Z",
+  "recorded_at": "2026-12-22T20:08:46.502Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 529,
+    "malformed_evidence": 528,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 6,
     "unmatched_scenario": 0
@@ -296,7 +296,6 @@
     "hub-act1-reactive-progression-and-world-state|malformed_evidence|hub-act1-reactive-progression-and-world-state [Player starts new game in Outpost-04]: missing run, revision or dated approval",
     "hub-act1-reactive-progression-and-world-state|malformed_evidence|hub-act1-reactive-progression-and-world-state [Supply crates stack after runs]: missing run, revision or dated approval",
     "hub-act1-skill-and-passive-training-bay|malformed_evidence|hub-act1-skill-and-passive-training-bay [Rendering calibration rig in WebGL fallback mode]: missing run, revision or dated approval",
-    "hub-act1-stash-loadouts-and-bench-services|malformed_evidence|hub-act1-stash-loadouts-and-bench-services [Dismissing service panels with Escape key]: missing run, revision or dated approval",
     "hud-viewport-scale|malformed_evidence|hud-viewport-scale [Auto at 1920x1080]: missing run, revision or dated approval",
     "hud-viewport-scale|malformed_evidence|hud-viewport-scale [Character screen at 4K]: missing run, revision or dated approval",
     "hud-viewport-scale|malformed_evidence|hud-viewport-scale [Character screen at 640x360]: missing run, revision or dated approval",
