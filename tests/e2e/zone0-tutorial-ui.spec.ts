@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { playFor } from './gameTime';
 
 const PROLOGUE_URL = '/?forceWebGL=1&seed=7';
 
@@ -43,6 +44,8 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
 test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -> Step 3 progression', async ({
   page,
 }, testInfo) => {
+  // Under software drawing on two CPUs the walk in step 1 alone takes about a minute.
+  test.setTimeout(240_000);
   const errors = await bootMainMenuAndLaunchZone0(page);
 
   // 1. Unit Level 1 badge
@@ -89,10 +92,12 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
   // Ensure the canvas/document has focus for live keyboard input without blocking on SwiftShader animation stability.
   await page.mouse.click(640, 360);
 
-  // 5. Step 1 -> Step 2 (Move east along the corridor by holding KeyD; allow extra wall time under SwiftShader)
+  // 5. Step 1 -> Step 2 (Move east along the corridor by holding KeyD). The walk needs about 0.8 s of play,
+  // however long the computer takes to draw it, so the limit is in game seconds.
   await page.keyboard.down('KeyD');
   try {
-    await expect(stepEl).toContainText('STEP 2 OF 4', { timeout: 30_000 });
+    const walked = await playFor(page, 3, { testId: 'prologue-step', text: 'STEP 2 OF 4' });
+    expect(walked, 'holding D for 3 s of play reaches step 2').toBe(true);
   } finally {
     await page.keyboard.up('KeyD');
   }
@@ -100,17 +105,18 @@ test('Zone 0 Prologue UI: initial state, live screenshot, and Step 1 -> Step 2 -
 
   // 6. Step 2 -> Step 3 (Press Space to dodge/dash)
   await page.keyboard.press('Space');
-  await expect(stepEl).toContainText('STEP 3 OF 4', { timeout: 20_000 });
+  const dashed = await playFor(page, 3, { testId: 'prologue-step', text: 'STEP 3 OF 4' });
+  expect(dashed, 'one dash reaches step 3 within 3 s of play').toBe(true);
   await expect(headlineEl).toContainText('ATTACK');
   await expect(headlineEl).toContainText('(0/3)');
 
   // 7. Verify Step 3 combat readiness: move forward along the corridor and fire primary attack
   // while confirming no clearance bar or orbital glitch overlay reappears.
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(450);
+  await playFor(page, 0.45);
   await page.keyboard.up('KeyD');
   await page.keyboard.down('KeyJ');
-  await page.waitForTimeout(350);
+  await playFor(page, 0.35);
   await page.keyboard.up('KeyJ');
 
   await expect(placeName).toHaveText('ZONE 0 // PROLOGUE CORRIDOR');
