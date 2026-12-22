@@ -116,6 +116,9 @@ folder has none and callers import its files directly (gap 5).
 | `src/game/view` | 81 | 14,556 | render views: `level/` (`32×32` chunked floor & walls with per-chunk BVH, lights, props, weather, air, atmosphere), `actors/` (hero, enemies, weapons, rig, lazy `vrmLoader.ts`), `fx/` (decals, drops, projectiles, particles, `WorldTextLayer` in `worldText.ts`), cursor, title sculpture | `level/index.ts`, `actors/index.ts`, `fx/index.ts`; contract in `types.ts` |
 | `src/types` | 6 | 165 | `.d.ts` for kompute, power-assert, sutra, tracery-grammar, yuka, zzfx | - |
 
+A file `x.ts` next to a folder `x/` only names the exports; the parts are in the folder. Other modules import the file,
+never a part, and no part imports the file.
+
 ### 4.1 Folder dependencies
 
 Layer level (folders collapsed to their top-level layer, import statements per edge):

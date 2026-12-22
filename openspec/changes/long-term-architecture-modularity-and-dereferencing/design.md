@@ -240,3 +240,18 @@ Proof: the built style sheet is byte for byte the same before and after. That co
 Collecting the rules per panel can follow file by file, each with pictures for the owner.
 
 Open branches: low-health goes to `dock.css`, auto-pickup to `dialogs.css`, finale-entry-2 to `conversation.css`, polish-collapse-fix to `smallWindows.css`.
+
+#### 7.8 Files above 800 lines that nobody has open (task 6.4)
+
+Pure moves, checked by a tool: every declaration word for word the same, every import still from the same module.
+
+| File | Lines before | Folder |
+|---|---|---|
+| `src/sim/systems/survivalPassives.ts` | 985 | 8 modules, the largest 264 lines |
+| `src/sim/systems/hubBounties.ts` | 858 | 9 modules, the largest 173 |
+| `src/sim/systems/sectorProgress.ts` | 833 | 10 modules, named as in `sector2Progress/`, the largest 210 |
+| `src/sim/npc/hubProgression.ts` | 930 | 8 modules, the largest 285 |
+| `src/sim/npc/hubRoutines.ts` | 895 | 10 modules, the largest 240 |
+| `src/game/view/actors/hubNpcView.ts` | 954 | 8 modules, the largest 292 |
+
+Left out: files the game does not use (`Collex-dcke`) and files another branch has open.
