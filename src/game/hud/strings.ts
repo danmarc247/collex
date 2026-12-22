@@ -139,6 +139,12 @@ export const STR = {
     reduceFlashing: 'Reduce flashing',
     subtitles: 'Subtitles',
     combatText: 'Damage numbers & 3D event text',
+    paintDecay: 'FLOOR PAINT',
+    paintModes: [
+      ['off', 'PERMANENT'],
+      ['slow', 'WEARS OFF 300 S'],
+      ['fast', 'WEARS OFF 60 S'],
+    ],
     hubNameplates: 'HUB NAMEPLATES',
     hubModes: [
       ['always', 'Always'],

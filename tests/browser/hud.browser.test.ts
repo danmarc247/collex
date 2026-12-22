@@ -340,6 +340,24 @@ describe('HUD', () => {
     expect(calls.flows).toEqual(['pause', 'resume']);
   });
 
+  test('floor paint shows all three lifetimes and sends the selected mode', () => {
+    setup({ flow: 'title' });
+    q<HTMLButtonElement>('[data-testid=title-settings]').click();
+    q<HTMLButtonElement>('[data-testid=options-tab-gameplay]').click();
+    const select = q<HTMLSelectElement>('[data-testid=set-paintDecay]');
+    expect(select.labels?.[0]?.textContent).toBe('FLOOR PAINT');
+    expect(select.value).toBe('off');
+    expect(Array.from(select.options, (o) => o.text)).toEqual([
+      'PERMANENT',
+      'WEARS OFF 300 S',
+      'WEARS OFF 60 S',
+    ]);
+    for (const value of ['slow', 'fast', 'off']) {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      expect(calls.settings.at(-1)).toEqual({ paintDecay: value });
+    }
+  });
   test('settings send patches and capturesInput follows menus', () => {
     expect(hud.capturesInput()).toBe(true);
     setup({ flow: 'playing' });

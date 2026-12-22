@@ -26,6 +26,7 @@ export function mergeSettings(settings: Settings, patch: Partial<Settings>): Set
 
 export function createSettingsIntent(deps: {
   settings: LiveSettings;
+  onPaintDecay?(mode: Settings['paintDecay']): void;
   testMode: boolean;
   ctx: ViewContext;
   store: HudStore;
@@ -38,6 +39,7 @@ export function createSettingsIntent(deps: {
   return (patch) => {
     const next = mergeSettings(settings.current, patch);
     settings.current = next;
+    if (patch.paintDecay !== undefined) deps.onPaintDecay?.(next.paintDecay);
     ctx.reducedMotion = next.reducedMotion;
     ctx.reduceFlashing = next.reduceFlashing;
     ctx.combatText = next.combatText;

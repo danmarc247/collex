@@ -33,6 +33,7 @@ import { gradePreview } from './game/levelGrade';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
 import { watchPage } from './game/pageEvents';
+import { paintDuration } from './game/paintDecay';
 import { createPlayerInput } from './game/playerInput';
 import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
@@ -169,6 +170,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     },
     captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
+      onPaintDecay(mode) {
+        sim.nextPaintDecaySteps = paintDuration(mode);
+      },
       settings,
       testMode,
       ctx,

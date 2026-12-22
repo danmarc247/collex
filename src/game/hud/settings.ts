@@ -253,7 +253,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   };
 
   const makeSelect = (
-    key: 'quality' | 'uiSkin' | 'hubNameplates',
+    key: 'quality' | 'uiSkin' | 'hubNameplates' | 'paintDecay',
     label: string,
     options: readonly (readonly [string, string])[],
   ) => {
@@ -423,10 +423,10 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   );
   mountTabInternal('display', STR.settings.tabs.display, 10, displayGroup);
 
-  // 2. Gameplay tab
   const gameplayGroup = h(
     'div',
     { class: 'opt-group' },
+    makeSelect('paintDecay', STR.settings.paintDecay, STR.settings.paintModes),
     makeSelect('hubNameplates', STR.settings.hubNameplates, STR.settings.hubModes),
     makeCheck('enemyNameplates', STR.settings.enemyNameplates),
     makeCheck('combatText', STR.settings.combatText),
@@ -552,7 +552,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
       (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
 
-      for (const key of ['hubNameplates', 'quality', 'uiSkin'] as const) {
+      for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin'] as const) {
         const select = inputs[key] as HTMLSelectElement;
         if (select.value !== v[key]) select.value = v[key];
       }

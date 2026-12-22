@@ -67,6 +67,7 @@ export interface Settings {
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
   /** Toggle for 2D overlay enemy nameplates (level badge & integrity bars). */
+  paintDecay: 'off' | 'slow' | 'fast';
   hubNameplates: 'always' | 'contextual';
   enemyNameplates: boolean;
   /** Legacy text scale alias (synced with `hudScale`). */
@@ -273,6 +274,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceFlashing: false,
   subtitles: true,
   combatText: true,
+  paintDecay: 'off',
   hubNameplates: 'always',
   enemyNameplates: true,
   textScale: 1,

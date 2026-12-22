@@ -37,7 +37,7 @@ export function createStartState(opts: GameOptions): StartState {
   const seed = save?.seed ?? opts.seed;
   const sim = createSim({
     seed,
-    paintDecaySteps: paintDuration('off', testMode, globalThis.location?.search),
+    paintDecaySteps: paintDuration(opts.settings.paintDecay, testMode, globalThis.location?.search),
     scene: opts.scene ?? 'hub',
     skipPrologue: testMode || Boolean(save),
     ...(opts.depth != null ? { depth: opts.depth } : {}),
