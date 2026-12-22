@@ -78,6 +78,17 @@ export const PaintGrid = trait(() => ({ w: 0, h: 0, cells: new Uint8Array(0) }))
 
 /* ---------- entity traits ---------- */
 
+/** Non-colliding actor pose and attention for the view. */
+export const Npc = trait({
+  id: '',
+  x: 0,
+  z: 0,
+  yaw: 0,
+  state: '',
+  callsign: '',
+  awareness: 0,
+  braced: false,
+});
 /** Position on the ground plane in metres. */
 export const Position = trait({ x: 0, z: 0 });
 /** Position at the previous step, for render interpolation. Set prev = cur on teleport. */

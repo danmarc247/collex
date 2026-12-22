@@ -1,12 +1,14 @@
 import { BOSS_MILESTONE_IDS, createRarityPacingState } from './items/rarityPacing';
 import { hashLevel } from './level';
 import type { Sim, SimSummary } from './sim';
+import { must } from './systems/internal';
 import {
   Clock,
   Drop,
   Enemy,
   Health,
   Inventory,
+  Npc,
   PaintGrid,
   Player,
   Position,
@@ -49,7 +51,9 @@ export function summarize(sim: Sim): SimSummary {
   }
   let paintCells = 0;
   if (paint) for (const c of paint.cells) if (c !== 0) paintCells++;
+  const npcs = w.query(Npc).map((e) => ({ ...must(e.get(Npc)) }));
   return {
+    ...(npcs.length ? { npcs } : {}),
     seed: clock?.seed ?? 0,
     tick: clock?.tick ?? 0,
     scene: run?.scene ?? 'hub',

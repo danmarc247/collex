@@ -6,7 +6,6 @@ import { applyEconomyCommand, scrapValue } from './economy';
 import type { SimEvent } from './events';
 import { addItem, findOwned, INVENTORY_CAPACITY, removeItem } from './items';
 import { updateFlow } from './nav';
-import { stepFieldEncounters } from './npc/fieldEncounters';
 import { type Sim, STEP } from './sim';
 import { ailmentStep, applyAilmentBuildup } from './systems/ailments';
 import {
@@ -35,6 +34,7 @@ import { hazardDamageStep } from './systems/hazardTicks';
 import { applyHubStorageCommand, recordHubBountyEvents } from './systems/hubStorage';
 import { emit, inventory, must, run, type SimInternal } from './systems/internal';
 import { MANUAL_GEAR_PICKUP_RADIUS, pickupNearestItemDrop, pickupStep } from './systems/loot';
+import { npcStep } from './systems/npcs';
 import { pendingHitStep } from './systems/pendingHits';
 import { decoyStep, playerStep, stimStep } from './systems/player';
 import { stimInjected } from './systems/playerRecovery';
@@ -390,6 +390,9 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     const p = must(s.player.get(Position));
     updateFlow(s.nav, p.x, p.z);
   }
+  npcStep(s);
+  const heard = s.events.length;
+  const listeners = s.npcs;
   if (!finaleHoldsEnemies(s)) {
     enemyStep(s);
     projectileStep(s);
@@ -480,19 +483,12 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       }
     }
   }
-  if (s.fieldEncounters && run(s.world).scene === 'tenement' && s.player) {
-    const pos = must(s.player.get(Position));
-    const P = must(s.player.get(Player));
-    stepFieldEncounters(s.fieldEncounters, {
-      playerX: pos.x,
-      playerZ: pos.z,
-      playerAttacked: P.attackSteps > 0,
-      dt: STEP,
-    });
-  }
   stepPrologue(s);
   recordHubBountyEvents(s);
   godStep(s);
+  // Combat after perception is heard once on the next step, unless the level changed.
+  if (listeners && listeners === s.npcs)
+    for (const event of s.events.slice(heard)) listeners.sounds.push(event);
   if (s.act2Hazards && run(s.world).flow === 'dead') {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);
   }

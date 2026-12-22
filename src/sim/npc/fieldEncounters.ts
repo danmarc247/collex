@@ -1,21 +1,10 @@
-/**
- * Pure headless Zone 1 (`corroded_noir`) Field Encounters Simulation (`src/sim/npc/`).
- *
- * Zero Three.js, zero DOM, 100% deterministic per seed (`pure-rand`, fixed `1/60 s` step):
- *  - **Wall Intercom Call-Boxes** (`ph_b3_korean_public_payphone_01.glb`):
- *    `'idle' | 'ringing' | 'answered'` — rings once when K-04 enters `<= 4.5 m`, and
- *    interacting emits 3 deterministic gritty hard sci-fi transmission lines via
- *    `tracery-grammar`.
- *  - **Non-Hostile Sump-Pump Mechanic** (behind locked grate beside `grit_ventilation_shaft.glb`):
- *    uses `yuka` (`EntityManager` + `Vehicle` + `SeekBehavior`) for smooth facing toward K-04
- *    and `@yantra-core/sutra` for state transitions across
- *    `'guarded' | 'weapon_lowered_wait' | 'trusted_trade' | 'completed'`.
- */
 import { createSutra } from '@yantra-core/sutra';
 import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
+import type { SimEvent } from '../events';
 import { createRng, deriveSeed } from '../rng';
 import { markUsed } from '../usage';
+import { createSense, hearEvent, type Sense, type SightGrid, seeStep } from './perception';
 
 export const INTERCOM_STATES = ['idle', 'ringing', 'answered'] as const;
 export type IntercomState = (typeof INTERCOM_STATES)[number];
@@ -58,6 +47,8 @@ export interface FieldEncountersConfig {
 }
 
 export interface StepFieldEncountersInput {
+  area?: SightGrid;
+  events?: readonly SimEvent[];
   readonly playerX: number;
   readonly playerZ: number;
   readonly playerAttacked?: boolean;
@@ -237,6 +228,8 @@ interface SumpMechanicEntity {
   readonly turnSide: 1 | -1;
   readonly vehicle: YUKA.Vehicle;
   readonly seekBehavior: YUKA.SeekBehavior;
+  sense: Sense;
+  heardAttack: boolean;
   facingYaw: number;
   distanceToPlayer: number;
   state: SumpMechanicState;
@@ -364,6 +357,8 @@ function createMechanicEntity(
     turnSide: index % 2 === 0 ? 1 : -1,
     vehicle,
     seekBehavior,
+    sense: createSense(),
+    heardAttack: false,
     facingYaw: defaultYaw,
     distanceToPlayer: Number.POSITIVE_INFINITY,
     state: 'guarded',
@@ -374,9 +369,6 @@ function createMechanicEntity(
   };
 }
 
-/**
- * Creates the deterministic Zone 1 (`corroded_noir`) field encounters simulation.
- */
 export function createFieldEncountersSim(seed: number, config?: FieldEncountersConfig): FieldEncountersSim {
   const normalizedSeed = seed | 0;
   const entityManager = new YUKA.EntityManager();
@@ -397,28 +389,28 @@ export function createFieldEncountersSim(seed: number, config?: FieldEncountersC
   };
 }
 
-function updateMechanicSeekTarget(mech: SumpMechanicEntity, playerX: number, playerZ: number): void {
+function updateMechanicSeekTarget(
+  mech: SumpMechanicEntity,
+  playerX: number,
+  playerZ: number,
+  area?: SightGrid,
+): void {
   const dx = playerX - mech.x;
   const dz = playerZ - mech.z;
   const dist = Math.hypot(dx, dz);
   mech.distanceToPlayer = dist;
   mech.vehicle.position.set(mech.x, 0, mech.z);
 
-  const shouldFacePlayer = dist <= FIELD_ENCOUNTER_CONSTANTS.mechanicNoticeRadius;
-  let dirX: number;
-  let dirZ: number;
-  if (shouldFacePlayer) {
-    if (dist > 1e-4) {
-      dirX = dx / dist;
-      dirZ = dz / dist;
-    } else {
-      dirX = Math.sin(mech.facingYaw);
-      dirZ = Math.cos(mech.facingYaw);
-    }
-  } else {
-    dirX = Math.sin(mech.defaultYaw);
-    dirZ = Math.cos(mech.defaultYaw);
-  }
+  const forward = dx * Math.sin(mech.facingYaw) + dz * Math.cos(mech.facingYaw);
+  const track =
+    mech.sense.seen || (dist <= FIELD_ENCOUNTER_CONSTANTS.mechanicNoticeRadius && forward >= 0 && !area);
+  const yaw = mech.sense.listening
+    ? mech.sense.targetYaw
+    : track && dist > 1e-4
+      ? Math.atan2(dx, dz)
+      : mech.defaultYaw;
+  let dirX = Math.sin(yaw);
+  let dirZ = Math.cos(yaw);
 
   // Break collinear 180-degree steering collapse with a deterministic lateral arc bias.
   const vx = mech.vehicle.velocity.x;
@@ -445,7 +437,11 @@ function evaluateMechanicState(data: Record<string, unknown>): SumpMechanicState
   return sutraResult.nextState;
 }
 
-function stepSingleTick(sim: FieldEncountersSim, input: StepFieldEncountersInput): void {
+function stepSingleTick(
+  sim: FieldEncountersSim,
+  input: StepFieldEncountersInput,
+  events?: readonly SimEvent[],
+): void {
   const dt = FIELD_ENCOUNTER_CONSTANTS.fixedStepS;
   sim.tick += 1;
 
@@ -462,7 +458,15 @@ function stepSingleTick(sim: FieldEncountersSim, input: StepFieldEncountersInput
   }
 
   for (const mech of sim.mechanics) {
-    updateMechanicSeekTarget(mech, playerX, playerZ);
+    const sense = mech.sense;
+    seeStep(sense, { x: mech.x, z: mech.z, yaw: mech.facingYaw }, playerX, playerZ, input.area);
+    mech.heardAttack = false;
+    if (events)
+      for (const e of events) {
+        if (hearEvent(sense, mech, e, false, input.area) && (e.type === 'shot' || e.type === 'explosion'))
+          mech.heardAttack = true;
+      }
+    updateMechanicSeekTarget(mech, playerX, playerZ, input.area);
   }
 
   markUsed('yuka');
@@ -480,9 +484,11 @@ function stepSingleTick(sim: FieldEncountersSim, input: StepFieldEncountersInput
       mech.facingYaw = mech.defaultYaw;
     }
 
-    const inPatienceRange = mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceRadius;
+    const inPatienceRange =
+      mech.sense.seen && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicPatienceRadius;
     const attackedNearGrate =
-      playerAttacked && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicAttackAlertRadius;
+      mech.heardAttack ||
+      (playerAttacked && mech.distanceToPlayer <= FIELD_ENCOUNTER_CONSTANTS.mechanicAttackAlertRadius);
 
     if (!mech.rewardClaimed) {
       if (attackedNearGrate) {
@@ -512,9 +518,6 @@ function stepSingleTick(sim: FieldEncountersSim, input: StepFieldEncountersInput
   }
 }
 
-/**
- * Advances the Zone 1 (`corroded_noir`) field encounters simulation in deterministic `1/60 s` steps.
- */
 export function stepFieldEncounters(sim: FieldEncountersSim, input: StepFieldEncountersInput): void {
   const dt = input.dt ?? FIELD_ENCOUNTER_CONSTANTS.fixedStepS;
   if (!Number.isFinite(dt) || dt <= 0) return;
@@ -523,7 +526,7 @@ export function stepFieldEncounters(sim: FieldEncountersSim, input: StepFieldEnc
       ? 1
       : Math.round(dt / FIELD_ENCOUNTER_CONSTANTS.fixedStepS);
   for (let i = 0; i < steps; i++) {
-    stepSingleTick(sim, input);
+    stepSingleTick(sim, input, i === 0 ? input.events : undefined);
   }
 }
 
@@ -584,9 +587,6 @@ export function interactFieldEncounter(sim: FieldEncountersSim, intercomId: stri
   });
 }
 
-/**
- * Claims the sump-pump mechanic's one-time `'cipher_key'` reward once state reaches `'trusted_trade'`.
- */
 export function claimMechanicTrade(sim: FieldEncountersSim, mechanicId: string): MechanicTradeResult {
   const mech = sim.mechanics.find((item) => item.id === mechanicId);
   if (!mech) {
@@ -631,9 +631,6 @@ export function claimMechanicTrade(sim: FieldEncountersSim, mechanicId: string):
   });
 }
 
-/**
- * Returns a deeply frozen, timestamp-free snapshot of the Zone 1 field encounters simulation.
- */
 export function snapshotFieldEncounters(sim: FieldEncountersSim): FieldEncountersSnapshot {
   const intercoms = Object.freeze(
     sim.intercoms.map((box) =>

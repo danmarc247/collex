@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { SceneId } from '../../../src/sim/actions';
 import { type Actions, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { hashString } from '../../../src/sim/rng';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 
@@ -68,4 +69,23 @@ describe('Simulation budget and determinism', () => {
     expect(play(1234, 'stacks', inputs)).toEqual(a);
     expect(a.summary.tick).toBe(900);
   });
+});
+
+test('seed 7 hub replays 600 ticks with no ambient random source', () => {
+  const replay = () => {
+    const sim = createSim({ scene: 'hub', seed: 7 });
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => {
+      throw Error('unseeded random');
+    });
+    try {
+      for (let i = 0; i < 600; i++) step(sim, noActions());
+      const snapshot = summarize(sim);
+      expect(snapshot.npcs?.length).toBeGreaterThanOrEqual(3);
+      return hashString(JSON.stringify(snapshot));
+    } finally {
+      spy.mockRestore();
+      destroySim(sim);
+    }
+  };
+  expect(replay()).toBe(replay());
 });

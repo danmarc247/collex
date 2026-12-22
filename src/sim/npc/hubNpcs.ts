@@ -1,21 +1,10 @@
-/**
- * Pure headless Hub I (Outpost-04) NPC AI & Ambient Behaviour Simulation (`src/sim/npc/`).
- *
- * Zero Three.js, zero DOM, 100% deterministic per seed (`pure-rand`, fixed `1/60 s` step):
- *  - **Yuka** (`yuka`): `EntityManager` + `Vehicle` + `SeekBehavior` steering each operator's
- *    facing orientation smoothly toward K-04 within `4.5 m` and back to their console heading
- *    when K-04 departs, plus proximity attention utility scoring in `[0, 1]`.
- *  - **Sutra** (`@yantra-core/sutra`): declarative rule tree driving clean transitions across
- *    `'idle_console' | 'notice_player' | 'greet_ready' | 'barking'`.
- *  - **Tracery** (`tracery-grammar`): seeded hard sci-fi Outpost-04 console/radio barks with
- *    deterministic cooldown gating.
- */
 import { createSutra } from '@yantra-core/sutra';
 import tracery from 'tracery-grammar';
 import * as YUKA from 'yuka';
 import { createRng, deriveSeed } from '../rng';
 import { markUsed } from '../usage';
 import { isNpcPurelyFunctional, type PostFinaleNpcContext } from './hubInteractionRouter';
+import type { Sense } from './perception';
 
 export const HUB_NPC_ROLES = ['quartermaster', 'optics_tech', 'telemetry_archivist'] as const;
 
@@ -180,6 +169,7 @@ export function generateHubNpcBark(seed: number, role: HubNpcRole, barkIndex: nu
 }
 
 interface HubNpcOperator {
+  sense?: Sense;
   readonly id: HubNpcRole;
   readonly callsign: string;
   readonly x: number;
@@ -378,21 +368,17 @@ function updateOperatorSeekTarget(op: HubNpcOperator, playerX: number, playerZ: 
 
   op.vehicle.position.set(op.x, 0, op.z);
 
-  const isNearNotice = dist <= HUB_NPC_CONSTANTS.noticeRadius;
-  let dirX: number;
-  let dirZ: number;
-  if (isNearNotice) {
-    if (dist > 1e-4) {
-      dirX = dx / dist;
-      dirZ = dz / dist;
-    } else {
-      dirX = Math.sin(op.facingYaw);
-      dirZ = Math.cos(op.facingYaw);
-    }
-  } else {
-    dirX = Math.sin(op.consoleYaw);
-    dirZ = Math.cos(op.consoleYaw);
-  }
+  const yaw = op.sense
+    ? op.sense.startle || op.sense.band !== 'unaware'
+      ? op.sense.targetYaw
+      : op.consoleYaw
+    : dist > HUB_NPC_CONSTANTS.noticeRadius
+      ? op.consoleYaw
+      : dist > 1e-4
+        ? Math.atan2(dx, dz)
+        : op.facingYaw;
+  let dirX = Math.sin(yaw);
+  let dirZ = Math.cos(yaw);
 
   // Prevent collinear 180-degree steering collapse by adding a deterministic lateral arc bias.
   const vx = op.vehicle.velocity.x;
@@ -469,7 +455,15 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
       op.barkCooldown = Math.max(0, op.barkCooldown - dt);
     }
 
-    const isNearNotice = op.distanceToPlayer <= HUB_NPC_CONSTANTS.noticeRadius;
+    if (op.sense && (op.sense.startle || (op.sense.band !== 'alert' && op.sense.awareness > 0))) {
+      op.ambientCharge = 0;
+      op.barkTimer = 0;
+      op.state = 'idle_console';
+      continue;
+    }
+    const isNearNotice = op.sense
+      ? op.sense.band === 'alert'
+      : op.distanceToPlayer <= HUB_NPC_CONSTANTS.noticeRadius;
     if (op.purelyFunctional) {
       op.barkTimer = 0;
       op.ambientCharge = 0;
@@ -488,7 +482,7 @@ function stepSingleTick(sim: HubNpcSim, playerX: number, playerZ: number): void 
     sutraResult.triggerNewBark = false;
     hubNpcSutraTree.tick(
       {
-        dist: op.distanceToPlayer,
+        dist: op.sense ? (isNearNotice ? 0 : Infinity) : op.distanceToPlayer,
         barkTimer: op.purelyFunctional ? 0 : op.barkTimer,
         barkCooldown: op.purelyFunctional ? HUB_NPC_CONSTANTS.barkCooldownS : op.barkCooldown,
         utilityScore: op.purelyFunctional ? 0 : op.utilityScore,

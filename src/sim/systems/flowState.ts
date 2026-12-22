@@ -36,7 +36,6 @@ import {
 import type { Level } from '../level';
 import { buildLevel } from '../level';
 import { buildNav, invalidateFlow } from '../nav';
-import { createFieldEncountersSim } from '../npc/fieldEncounters';
 import { advanceShiftIntro } from '../npc/shiftIntro';
 import { deriveSeed } from '../rng';
 import {
@@ -71,6 +70,7 @@ import { syncChassisProfileStats } from './chassisProfiles';
 import { spawnEnemy } from './combat';
 import { addStats, emit, inventory, must, run, type SimInternal } from './internal';
 import { lateFloorPlan, setLateSectorRun } from './lateSectorRun';
+import { resetNpcs } from './npcs';
 import { clearPassingEffects } from './playerRecovery';
 import {
   advancePrologue,
@@ -911,12 +911,12 @@ export function enterLevel(
   const clockSeed = must(world.get(Clock)).seed;
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
-  sim.fieldEncounters = scene === 'tenement' ? createFieldEncountersSim(built.seed) : null;
   if (sim.shiftIntro && !sim.shiftIntro.complete) {
     sim.shiftIntro = advanceShiftIntro(sim.shiftIntro, scene === 'hub' ? 'arrived' : 'entered_gate');
   }
   if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
   sim.level = built;
+  resetNpcs(sim, scene);
   sim.nav = buildNav(sim.level);
   invalidateFlow(sim.nav);
   sim.p.moveGoal = -1;
