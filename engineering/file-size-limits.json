@@ -46,7 +46,6 @@
   "src/game/view/fx/fx-tuning.ts": 532,
   "src/game/view/fx/index.ts": 1030,
   "src/game/view/level/hubMovementCourseView.ts": 732,
-  "src/game/view/level/hubWeaponRack.ts": 1074,
   "src/game/view/level/index.ts": 661,
   "src/game/view/level/tilesets.ts": 655,
   "src/game/view/zones/galleryOpticView.ts": 614,
