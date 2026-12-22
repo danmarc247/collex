@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { starterInventory } from '../../../src/sim/items';
+import { rarityStatusFor, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY } from '../../../src/sim/items/types';
 import { createRng } from '../../../src/sim/rng';
 import {
   buildSector1ThreatDossier,
+  capBountyRewards,
   claimAllCompletedBounties,
   claimBountyReward,
   createHubBountiesState,
@@ -16,7 +17,6 @@ import {
   parseHubBountiesState,
   recordBountyProgress,
   refreshShiftBounties,
-  resolveProgressiveRarityStatus,
   SECTOR1_CAPSTONE_BOSS,
   SECTOR1_RARE_AFFIXES,
   SECTOR1_WINGS,
@@ -62,25 +62,25 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
     });
 
     it('scales rewardTier strictly within progressive rarity unlock ceiling', () => {
-      const early = generateShiftBounties(11, 5, { level: 3, sectorsCleared: 0 });
+      const early = generateShiftBounties(11, 5, { level: 3 });
       for (const b of early) {
         expect(b.rewardTier).toBeLessThanOrEqual(2);
       }
 
-      const mid = generateShiftBounties(11, 5, { level: 8, sectorsCleared: 1 });
+      const mid = generateShiftBounties(11, 5, { level: 8 });
       expect(mid.some((b) => b.rewardTier === 3)).toBe(true);
       for (const b of mid) {
         expect(b.rewardTier).toBeLessThanOrEqual(3);
       }
 
-      const explicit = generateShiftBounties(11, 5, { level: 15, maxUnlockedTier: 4 });
+      const explicit = generateShiftBounties(11, 5, { level: 15 });
       for (const b of explicit) {
         expect(b.rewardTier).toBeLessThanOrEqual(4);
       }
     });
 
     it('tracks progress, marks completed on target, and claims scrip + Tier-appropriate gear deterministically', () => {
-      const state0 = createHubBountiesState(7, 42, { level: 4, sectorsCleared: 0 });
+      const state0 = createHubBountiesState(7, 42, { level: 4 });
       const targetBounty = state0.bounties[0];
       if (!targetBounty) throw new Error('expected first bounty');
 
@@ -150,7 +150,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
     });
 
     it('supports batch claiming all completed bounties and handles full bags safely', () => {
-      let state = createHubBountiesState(19, 10, { level: 7, sectorsCleared: 1 });
+      let state = createHubBountiesState(19, 10, { level: 7 });
       for (const b of state.bounties) {
         state = recordBountyProgress(state, b.kind, b.target).state;
       }
@@ -247,37 +247,34 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
   });
 
   describe('Progressive Rarity Tier status & Sector 01 Threat Dossier', () => {
-    it('computes progressive rarity tier unlock ceiling and next milestone across campaign stages', () => {
-      const act1Start = resolveProgressiveRarityStatus({ level: 1, sectorsCleared: 0 });
-      expect(act1Start.unlockCeiling).toBe(2);
-      expect(act1Start.eliteCeiling).toBe(3);
-      expect(act1Start.nextUnlockTier).toBe(3);
-      expect(act1Start.nextMilestone).toContain('Reach Level 7');
+    it('First bounty board is Common', () => {
+      for (const level of [1, 2]) {
+        for (let seed = 0; seed < 200; seed++) {
+          const state = createHubBountiesState(seed, seed % 7, { level });
+          const dossier = buildSector1ThreatDossier(state, { level });
+          expect(state.bounties.every((b) => b.rewardTier === 1)).toBe(true);
+          expect(dossier.capstoneBoss.guaranteedRewardTier).toBe(1);
+          // Bounties may still speak of Rare enemies; this is about items.
+          const text = JSON.stringify(dossier.rarityStatus);
+          expect(text).not.toMatch(/Uncommon|Rare\b|Epic|Legendary|Artifact|Tier [2-6]/i);
+        }
+      }
+    });
 
-      const act2 = resolveProgressiveRarityStatus({
-        level: 7,
-        sectorsCleared: 1,
-        sector1BossDefeated: true,
-      });
-      expect(act2.unlockCeiling).toBe(3);
-      expect(act2.nextUnlockTier).toBe(4);
+    it('names the ceiling of the level and the level of the next rarity', () => {
+      expect(rarityStatusFor(1).nextMilestone).toContain('Level 3');
+      expect(rarityStatusFor(3)).toMatchObject({ unlockCeiling: 2, nextUnlockTier: 3 });
+      expect(rarityStatusFor(3).nextMilestone).toBe('Reach Level 6 to unlock Rare items.');
+      expect(rarityStatusFor(12)).toMatchObject({ unlockCeiling: 4, nextUnlockTier: 5 });
+      expect(rarityStatusFor(25)).toMatchObject({ unlockCeiling: 6, nextUnlockTier: null });
+    });
 
-      const act3 = resolveProgressiveRarityStatus({ level: 14, sectorsCleared: 2 });
-      expect(act3.unlockCeiling).toBe(4);
-      expect(act3.nextUnlockTier).toBe(5);
-
-      const act4 = resolveProgressiveRarityStatus({ level: 18, sectorsCleared: 3 });
-      expect(act4.unlockCeiling).toBe(5);
-      expect(act4.nextUnlockTier).toBe(6);
-
-      const endgame = resolveProgressiveRarityStatus({
-        level: 25,
-        sectorsCleared: 5,
-        bestDepth: 6,
-        friction: 40,
-      });
-      expect(endgame.unlockCeiling).toBe(6);
-      expect(endgame.nextUnlockTier).toBeNull();
+    it('lowers what an older saved board promised above the ceiling', () => {
+      const old = createHubBountiesState(7, 0, { level: 18 });
+      expect(old.bounties.some((b) => b.rewardTier > 2)).toBe(true);
+      const capped = capBountyRewards(old, 3);
+      expect(capped.bounties.every((b) => b.rewardTier <= 2)).toBe(true);
+      expect(capBountyRewards(old, 18)).toEqual(old);
     });
 
     it('builds deterministic Sector 01 Threat Dossier with rare affixes, capstone boss warnings, and rarity ceiling', () => {
@@ -307,6 +304,7 @@ describe('Sector 01 Dispatch & Bounty Board (src/sim/systems/hubBounties.ts)', (
 
       // Explicit active affixes override & defeated state
       const explicit = buildSector1ThreatDossier(state, {
+        level: 6,
         activeAffixIds: ['thermal_slag', 'pack_commander'],
         sector1BossDefeated: true,
         sectorsCleared: 1,
