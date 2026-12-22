@@ -2,6 +2,8 @@ import { HEX_DIRS, HEX_R, hexToWorld, worldToHex } from './hex';
 import { type Level, Tile } from './level';
 /** Walkability and flow field over the level grid. Rebuilt on level load and when a solid prop breaks. */
 export interface NavGrid {
+  /** Changes when a solid prop opens a cell in this grid. */
+  walkRevision?: number;
   w: number;
   h: number;
   /** 1 where a body can stand (floor without a solid prop). */
@@ -114,6 +116,7 @@ export function updateFlow(nav: NavGrid, px: number, pz: number): void {
 
 /** Forces the next updateFlow to rebuild (after walkability changed). */
 export function invalidateFlow(nav: NavGrid): void {
+  nav.walkRevision = (nav.walkRevision ?? 0) + 1;
   nav.target = -1;
 }
 

@@ -35,6 +35,8 @@ export interface MinimapPack {
 
 /** What the game copies into the HUD store for the minimap each frame (read-only). */
 export interface MinimapFeed {
+  grid?: import('./route').RouteGrid;
+  tick?: number;
   /** Same array object for the whole level; replaced when the level changes. */
   rooms: readonly MinimapRoom[];
   /** Standing loot crates. */

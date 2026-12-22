@@ -29,6 +29,7 @@ import {
   listMapMarkerProviders,
   onMapMarkerProvidersChange,
 } from './minimap/registry';
+import { createWaypointRoute } from './minimap/route';
 import { createFogLayer, shownUnderFog } from './minimap/staticLayer';
 import { createMapTokenCache, type MapTokens } from './minimap/tokens';
 import './minimap/minimap.css';
@@ -59,6 +60,7 @@ export interface MinimapPart extends Part {
   isExpanded(): boolean;
   /** HUD-side custom waypoint pin, or null. */
   waypoint(): Waypoint | null;
+  route(): readonly { x: number; z: number }[];
   setWaypoint(w: Waypoint | null): void;
   /** Resolved active guidance waypoint (custom pin > rimPointer provider > exit). */
   activeWaypoint(): ActiveWaypoint | null;
@@ -126,6 +128,8 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const trail = createTrail();
   const tokenCache = createMapTokenCache();
   let waypoint: Waypoint | null = null;
+  const routing = createWaypointRoute();
+  let route: ReturnType<typeof routing.read> = [];
   let activeWp: ActiveWaypoint | null = null;
   let radarZoomIdx: number = GEOMETRY.radarZoomStart;
   let feed: MinimapFeed = EMPTY_FEED;
@@ -251,6 +255,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     toggleExpanded: () => setExpanded(!overlay.isOpen()),
     setExpanded,
     waypoint: () => waypoint,
+    route: () => route,
     setWaypoint(w) {
       waypoint = w;
       lastDraw = Number.NEGATIVE_INFINITY;
@@ -316,6 +321,8 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
         lastDraw = Number.NEGATIVE_INFINITY;
       }
 
+      routing.setGoal(waypoint);
+      route = routing.read(feed.grid, s.me, feed.tick ?? 0);
       const now = performance.now();
       if (!levelChanged && now - lastDraw < MINIMAP.minRedrawMs) return;
       lastDraw = now;

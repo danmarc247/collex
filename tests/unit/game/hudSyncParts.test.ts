@@ -104,7 +104,11 @@ describe('minimap', () => {
   test('dots are read again after the interval, not in every frame', () => {
     const map = createMinimapFeed();
     const level = { w: 1, h: 1, tiles: [], rooms: [], stations: [] };
-    const sim = { level, world: { query: () => [] } } as unknown as Sim;
+    const sim = {
+      level,
+      nav: { w: 1, h: 1, walk: new Uint8Array(1) },
+      world: { get: () => undefined, query: () => [] },
+    } as unknown as Sim;
     const frame = (dt: number, at: { x: number; z: number }) => {
       const isNew = map.begin(sim, [], dt);
       map.enemy(1, { awake: true, elite: false, pack: 1 }, at, false, 0);
