@@ -12,7 +12,7 @@ Planned test targets (created when implementation begins â€” see `tasks.md` 3.1â
 | Reforge stops at the ceiling | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.14 | Passes |
 | Early drops are Common | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | First shop visit is Common | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.5 | Passes |
-| First bounty board is Common | Planned unit test (progressiveRarityPacing) | TBD | Pending implementation |
+| First bounty board is Common | `tests/unit/sim/hubBounties.test.ts` | Collex-sejq.13 | Passes |
 | Old saves keep their items | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | First Uncommon items are rare | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |
 | Shares never fall with level | `tests/unit/sim/progressiveRarityPacing.test.ts` | Collex-sejq.2 | Passes |

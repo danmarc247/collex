@@ -294,14 +294,11 @@ export function buildHubBountiesSnapshot(sim: Sim): {
     simOut.bounties ??
     createHubBountiesState(clock?.seed ?? 7, runCount, {
       level: run?.level ?? 1,
-      sectorsCleared,
       highestUnlockedWing,
     });
   const dossier = buildSector1ThreatDossier(state, {
     level: run?.level ?? 1,
     sectorsCleared,
-    bestDepth: run?.bestDepth ?? 0,
-    friction: run?.friction ?? 0,
     sector1BossDefeated,
   });
   return {

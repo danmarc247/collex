@@ -86,7 +86,7 @@
   "src/sim/systems/flowHub.ts": 986,
   "src/sim/systems/flowState.ts": 1129,
   "src/sim/systems/flowZone.ts": 995,
-  "src/sim/systems/hubBounties.ts": 928,
+  "src/sim/systems/hubBounties.ts": 858,
   "src/sim/systems/hubCalibrationBay.ts": 1167,
   "src/sim/systems/laserPrism.ts": 632,
   "src/sim/systems/passiveMatrix.ts": 1145,

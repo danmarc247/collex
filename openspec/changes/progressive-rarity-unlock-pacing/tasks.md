@@ -23,7 +23,7 @@
 
 ## 4. Remaining early sources
 
-- [ ] 4.1 Make bounty rewards, the bounty preview and the boss dossier use the level ceiling and delete `resolveProgressiveRarityStatus()`; test 200 first boards. (depends: 1.1)
+- [x] 4.1 Make bounty rewards, the bounty preview and the boss dossier use the level ceiling and delete `resolveProgressiveRarityStatus()`; test 200 first boards. (depends: 1.1)
 - [x] 4.2 Roll Foundry loot (`loot.ts`, `act2FoundryRoster.ts`) and Outpost II reforging under the ceiling; test a new character in the Foundry and a refused reforge. (depends: 1.2)
 - [ ] 4.3 After the UI polish work lands: give comparison gains and claimed bounties a colour other than Uncommon green; test the scenario and get the owner's sign-off.
 - [x] 4.4 Flatten the start of the Uncommon curve and keep the share per zone as a test (`tests/unit/sim/rarityByZone.test.ts`).

@@ -15,12 +15,15 @@ import { z } from 'zod';
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import {
   addItem,
+  capTierForLevel,
   generateItem,
   type InventoryState,
   ITEM_SLOTS,
   type Item,
   type ItemSlot,
-  TIER_NAMES,
+  maxEligibleTierForLevel,
+  type RarityStatus,
+  rarityStatusFor,
   type Tier,
 } from '../items';
 import { createRng, deriveSeed } from '../rng';
@@ -254,24 +257,6 @@ export const SECTOR1_CAPSTONE_BOSS: CapstoneBossSummary = {
     'Fill the stagger gauge by parrying or dodging heavy slams to trigger a 180-step 1.5x vulnerability phase.',
 } as const;
 
-export interface ProgressiveRarityInput {
-  readonly level?: number;
-  readonly sectorsCleared?: number;
-  readonly bestDepth?: number;
-  readonly friction?: number;
-  readonly sector1BossDefeated?: boolean;
-  readonly actVFinaleCleared?: boolean;
-}
-
-export interface ProgressiveRarityStatus {
-  readonly unlockCeiling: Tier;
-  readonly ceilingName: string;
-  readonly eliteCeiling: Tier;
-  readonly nextUnlockTier: Tier | null;
-  readonly nextUnlockTierName: string | null;
-  readonly nextMilestone: string;
-}
-
 export interface Sector1DeploymentOption {
   readonly wing: Sector1WingIndex;
   readonly id: string;
@@ -291,7 +276,11 @@ export interface WingDeploymentValidation {
   readonly reason: 'ok' | 'invalid_wing' | 'checkpoint_locked';
 }
 
-export interface ThreatDossierInput extends ProgressiveRarityInput {
+export interface ThreatDossierInput {
+  /** The character's level; it alone decides which rarities are named. */
+  readonly level?: number;
+  readonly sectorsCleared?: number;
+  readonly sector1BossDefeated?: boolean;
   readonly activeAffixIds?: readonly Sector1RareAffixId[];
   readonly activeAffixCount?: number;
 }
@@ -304,7 +293,7 @@ export interface Sector1ThreatDossier {
   readonly activeRareAffixes: readonly RareAffixIntel[];
   readonly allRareAffixes: readonly RareAffixIntel[];
   readonly capstoneBoss: CapstoneBossSummary & { readonly defeated: boolean };
-  readonly rarityStatus: ProgressiveRarityStatus;
+  readonly rarityStatus: RarityStatus;
   readonly deployment: {
     readonly highestUnlockedWing: Sector1WingIndex;
     readonly selectedDeployWing: Sector1WingIndex;
@@ -377,72 +366,6 @@ export function parseHubBountiesState(raw: unknown): HubBountiesState | null {
 
 export function serializeHubBountiesState(state: HubBountiesState): HubBountiesState {
   return HubBountiesSchema.parse(structuredClone(state));
-}
-
-/* ---------- Progressive Rarity Status ---------- */
-
-function clampTier(t: number): Tier {
-  if (t <= 1) return 1;
-  if (t >= 6) return 6;
-  return Math.floor(t) as Tier;
-}
-
-/**
- * Resolves the campaign Progressive Rarity Tier unlock ceiling and next milestone.
- * Mirrors `openspec/changes/progressive-rarity-unlock-pacing/specs/progressive-rarity-pacing/spec.md`.
- */
-export function resolveProgressiveRarityStatus(input: ProgressiveRarityInput = {}): ProgressiveRarityStatus {
-  const level = Math.max(1, Math.floor(input.level ?? 1));
-  const sectorsCleared = Math.max(0, Math.floor(input.sectorsCleared ?? 0));
-  const bestDepth = Math.max(0, Math.floor(input.bestDepth ?? 0));
-  const friction = Math.max(0, input.friction ?? 0);
-  const sector1Defeated = Boolean(input.sector1BossDefeated) || sectorsCleared >= 1;
-  const actVFinaleCleared = Boolean(input.actVFinaleCleared);
-
-  let unlockCeiling: Tier = 2;
-  let eliteCeiling: Tier = 3;
-
-  if (friction > 0 && (actVFinaleCleared || (level >= 23 && (bestDepth >= 5 || friction >= 50)))) {
-    unlockCeiling = 6;
-    eliteCeiling = 6;
-  } else if (level >= 17 || sectorsCleared >= 3) {
-    unlockCeiling = 5;
-    eliteCeiling = 5;
-  } else if (level >= 13 || sectorsCleared >= 2) {
-    unlockCeiling = 4;
-    eliteCeiling = 5;
-  } else if (sector1Defeated || level >= 7) {
-    unlockCeiling = 3;
-    eliteCeiling = 4;
-  }
-
-  let nextUnlockTier: Tier | null = null;
-  let nextMilestone = 'Maximum progressive rarity ceiling reached (Tier 6 Artifact).';
-
-  if (unlockCeiling < 3) {
-    nextUnlockTier = 3;
-    nextMilestone = 'Reach Level 7 to unlock Tier 3 Rare standard drops and Outpost-04 stock.';
-  } else if (unlockCeiling < 4) {
-    nextUnlockTier = 4;
-    nextMilestone =
-      'Defeat the Sector II Foundry Capstone Boss (or reach Level 13) to unlock Tier 4 Epic gear.';
-  } else if (unlockCeiling < 5) {
-    nextUnlockTier = 5;
-    nextMilestone =
-      'Defeat the Sector III Gallery Capstone Boss (or reach Level 17) to unlock Tier 5 Legendary Rig Frames.';
-  } else if (unlockCeiling < 6) {
-    nextUnlockTier = 6;
-    nextMilestone = 'Clear the Sector V Finale to unlock Tier 6 Artifact paradox gear.';
-  }
-
-  return {
-    unlockCeiling,
-    ceilingName: TIER_NAMES[unlockCeiling],
-    eliteCeiling,
-    nextUnlockTier,
-    nextUnlockTierName: nextUnlockTier ? TIER_NAMES[nextUnlockTier] : null,
-    nextMilestone,
-  };
 }
 
 /* ---------- Bounty Generation ---------- */
@@ -522,9 +445,8 @@ const BOUNTY_TEMPLATES: readonly BountyTemplate[] = [
 ] as const;
 
 export interface GenerateShiftBountiesOptions {
+  /** The character's level. */
   readonly level?: number;
-  readonly sectorsCleared?: number;
-  readonly maxUnlockedTier?: Tier;
 }
 
 /**
@@ -538,9 +460,7 @@ export function generateShiftBounties(
   const safeSeed = seed | 0;
   const safeRunCount = Math.max(0, Math.floor(runCount));
   const level = Math.max(1, Math.min(99, Math.floor(opts.level ?? 1)));
-  const maxUnlockedTier =
-    opts.maxUnlockedTier ??
-    resolveProgressiveRarityStatus({ level, sectorsCleared: opts.sectorsCleared }).unlockCeiling;
+  const ceiling = maxEligibleTierForLevel(level);
 
   const rng = createRng(deriveSeed(safeSeed, `hub-bounties:${safeRunCount}`));
   const pool = [...BOUNTY_TEMPLATES];
@@ -552,9 +472,7 @@ export function generateShiftBounties(
     const target = tpl.kind === 'extract_scrip' ? Math.round(rawTarget / 10) * 10 : rawTarget;
     const title = rng.pick(tpl.titles);
     const rewardSlot = rng.pick(ITEM_SLOTS);
-    const rewardTier: Tier = tpl.highTierBias
-      ? clampTier(maxUnlockedTier)
-      : clampTier(rng.chance(0.65) ? maxUnlockedTier : Math.max(1, maxUnlockedTier - 1));
+    const rewardTier = (tpl.highTierBias || rng.chance(0.65) ? ceiling : Math.max(1, ceiling - 1)) as Tier;
     const levelScaleBonus = Math.round((level - 1) * 6);
     const rewardScrip = Math.max(
       10,
@@ -599,6 +517,17 @@ export function createHubBountiesState(
     bounties: generateShiftBounties(safeSeed, safeRunCount, opts),
     highestUnlockedWing,
     selectedDeployWing,
+  };
+}
+
+/** Lowers rewards of a stored board that were promised under the older, looser rarity rule. */
+export function capBountyRewards(state: HubBountiesState, characterLevel: number): HubBountiesState {
+  return {
+    ...state,
+    bounties: state.bounties.map((b) => ({
+      ...b,
+      rewardTier: capTierForLevel(b.rewardTier, characterLevel),
+    })),
   };
 }
 
@@ -904,7 +833,7 @@ export function buildSector1ThreatDossier(
     ? input.activeAffixIds.map((id) => RARE_AFFIX_BY_ID[id])
     : selectActiveSector1RareAffixes(state.seed, state.runCount, input.activeAffixCount ?? 3);
 
-  const rarityStatus = resolveProgressiveRarityStatus(input);
+  const level = input.level ?? 1;
   const defeated = Boolean(input.sector1BossDefeated) || (input.sectorsCleared ?? 0) >= 1;
 
   return {
@@ -916,9 +845,10 @@ export function buildSector1ThreatDossier(
     allRareAffixes: SECTOR1_RARE_AFFIXES,
     capstoneBoss: {
       ...SECTOR1_CAPSTONE_BOSS,
+      guaranteedRewardTier: capTierForLevel(SECTOR1_CAPSTONE_BOSS.guaranteedRewardTier, level),
       defeated,
     },
-    rarityStatus,
+    rarityStatus: rarityStatusFor(level),
     deployment: {
       highestUnlockedWing: state.highestUnlockedWing,
       selectedDeployWing: state.selectedDeployWing,
