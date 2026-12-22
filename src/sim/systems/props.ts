@@ -145,7 +145,9 @@ export function explosionStep(sim: SimInternal): void {
     if (sim.player) {
       const p = must(sim.player.get(Position));
       if (Math.hypot(p.x - ex.x, p.z - ex.z) <= R)
-        hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null);
+        hurtPlayer(sim, PROPS.explosionDamage, ex.x, ex.z, 1.5, null, {
+          cause: { kind: 'explosion', source: { id: 'barrel' } },
+        });
     }
     for (const e of propsInArc(sim, ex.x, ex.z, 0, Math.PI * 2, R)) damageProp(sim, e, PROPS.explosionDamage);
   }

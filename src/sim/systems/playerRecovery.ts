@@ -1,6 +1,7 @@
 import { Health } from '../traits';
 import { STIM } from '../tuning';
 import { ailmentHealMult, cleanseAilment, getAilmentState, resetAilmentState } from './ailments';
+import { clearDamageHistory } from './damageHistory';
 import { emit, must, type SimInternal } from './internal';
 import { getPassiveSkillsState, onSurvivalCritOrKill, resetPassiveTransientState } from './survivalPassives';
 
@@ -54,4 +55,5 @@ export function injectStim(sim: SimInternal): void {
 export function clearPassingEffects(sim: SimInternal): void {
   resetPassiveTransientState(getPassiveSkillsState(sim));
   resetAilmentState(sim);
+  clearDamageHistory(sim);
 }
