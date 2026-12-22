@@ -22,6 +22,7 @@ import { MAX_STIMS, removeItem } from '../items';
 import type { Sim } from '../sim';
 import { Clock, Health, Player, Position, Run } from '../traits';
 import { PLAYER } from '../tuning';
+import { deployFinale, deployZoneFromGate, mayTravelToHub } from './campaignGate';
 import {
   advancePrologueEvent,
   ensureSector1State,
@@ -59,6 +60,7 @@ import {
   extractSector3Zone,
 } from './flowZone';
 import { emit, inventory, must, run, type SimInternal } from './internal';
+import { exitLateFloor, lateHubDepth } from './lateSectorFlow';
 import { spawnDrops } from './loot';
 import { outpost4Command } from './outpostIVServices';
 import { injectStim, stimHelps } from './playerRecovery';
@@ -111,6 +113,8 @@ function exitTravel(sim: SimInternal): boolean {
     }
     return false;
   }
+  const late = exitLateFloor(sim);
+  if (late !== null) return late;
   if (sim.prologue && !sim.prologue.prologueCompleted) {
     advancePrologueEvent(sim, { type: 'enter_hub' });
     loadLevel(sim, 'hub', 0);
@@ -188,8 +192,9 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
       loadLevel(sim, 'hub', depth ?? resolveHubDepth(requireSector2Ops().outpost3HubId, 2));
       return true;
     }
+    const homeDepth = lateHubDepth(sim) ?? hubSector(r);
     leaveSector(sim, false);
-    loadLevel(sim, 'hub', depth ?? hubSector(run(sim.world)));
+    loadLevel(sim, 'hub', depth ?? homeDepth);
     return true;
   }
   if (r.scene === 'hub') {
@@ -237,6 +242,7 @@ export function respawn(sim: SimInternal): boolean {
   const s1 = liveSector1States.get(sim.world);
   const s2 = liveSector2States.get(sim.world);
   const s3 = liveSector3States.get(sim.world);
+  const lateDepth = lateHubDepth(sim);
   const respawnAtOutpost3 = Boolean(s3?.activeZoneId);
   const respawnAtOutpost2 = !respawnAtOutpost3 && Boolean(s2?.activeZoneId);
   const respawnAtOutpost1 =
@@ -306,13 +312,14 @@ export function respawn(sim: SimInternal): boolean {
   loadLevel(
     sim,
     'hub',
-    respawnAtOutpost3
-      ? resolveHubDepth(requireSector2Ops().outpost3HubId, 2)
-      : respawnAtOutpost2
-        ? resolveHubDepth(OUTPOST_2_HUB_ID, 1)
-        : respawnAtOutpost1
-          ? 0
-          : hubSector(run(sim.world)),
+    lateDepth ??
+      (respawnAtOutpost3
+        ? resolveHubDepth(requireSector2Ops().outpost3HubId, 2)
+        : respawnAtOutpost2
+          ? resolveHubDepth(OUTPOST_2_HUB_ID, 1)
+          : respawnAtOutpost1
+            ? 0
+            : hubSector(run(sim.world))),
   );
   return true;
 }
@@ -409,6 +416,12 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       }
       return true;
     }
+    case 'deploy_zone':
+      deployZoneFromGate(sim, cmd.zoneId);
+      return true;
+    case 'deploy_finale':
+      deployFinale(sim, cmd);
+      return true;
     case 'travel_hub': {
       const r = run(sim.world);
       if (r.flow !== 'playing') return true;
@@ -416,24 +429,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const s2 = ensureSector2State(sim);
       const s3 = ensureSector3State(sim);
       const ops2 = requireSector2Ops();
-      const targetDepth = resolveHubDepth(cmd.hubId, 0);
-      let allowed = false;
-      if (cmd.hubId === 'projection_sanctuary') {
-        allowed = true;
-      } else if (cmd.hubId === 'hub_foundry') {
-        allowed =
-          isOutpost2Open(sim) ||
-          r.scene === 'foundry' ||
-          (r.scene === 'hub' && r.depth >= 1) ||
-          Boolean(s2.activeZoneId);
-      } else if (cmd.hubId === 'hub_gallery') {
-        allowed =
-          ops2.canTravelToHub(s2.progress, 'hub_gallery').allowed ||
-          r.outpost >= 2 ||
-          (r.scene === 'hub' && r.depth >= 2) ||
-          Boolean(s3.activeZoneId);
-      }
-      if (!allowed) {
+      if (!mayTravelToHub(sim, cmd.hubId)) {
         emit(sim, { type: 'outpost_service', hubId: 'hub_foundry', action: 'denied' });
         return true;
       }
@@ -483,7 +479,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       if (sim.act2Hazards) {
         requireSector2Ops().resetAct2HazardExposure(sim);
       }
-      loadLevel(sim, 'hub', targetDepth);
+      loadLevel(sim, 'hub', resolveHubDepth(cmd.hubId, 0));
       return true;
     }
     case 'outpost2_upgrade_restock': {

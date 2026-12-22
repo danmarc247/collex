@@ -53,7 +53,7 @@ import { getPassiveSkillsState, onSurvivalDodge, survivalPassiveStep } from './s
 import { stepFloorHazards } from './systems/trapsAndDestructibles';
 import { Clock, Facing, Health, Player, Position, PrevPosition, Velocity } from './traits';
 import { PLAYER } from './tuning';
-import { isGalleryZoneId } from './zones/galleryArena';
+import { isFoundryGround } from './zones/foundryGround';
 
 export type { SimSummary } from './sim';
 export { STEP } from './sim';
@@ -275,8 +275,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   const rPreHazard = run(s.world);
   if (
     rPreHazard.flow === 'playing' &&
-    rPreHazard.scene === 'foundry' &&
-    !isGalleryZoneId(s.level.tilesetId) &&
+    isFoundryGround(rPreHazard.scene, s.level.tilesetId) &&
     s.player &&
     s.act2Hazards
   ) {

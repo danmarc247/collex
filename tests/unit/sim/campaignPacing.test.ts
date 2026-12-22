@@ -7,7 +7,7 @@ import { xpForLevel } from '../../../src/sim/systems/rating';
 import { Run } from '../../../src/sim/traits';
 import { clearZone, levelOf } from '../fixtures/campaignRun';
 
-/* Real floors for Sectors I to III; Sectors IV and V have no deploy path yet and use STAND_IN_ZONES. */
+/* Real floors for every Sector. */
 
 let sim: SimInternal | null = null;
 afterEach(() => {

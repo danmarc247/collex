@@ -1,4 +1,6 @@
 import type { SceneId } from '../sim/actions';
+import { getZoneModule } from '../sim/content/registry';
+import { zoneLabel } from './deployZone';
 
 /** The name of a place on the loading screen and in the travel animation. */
 export function placeLabel(sceneId: SceneId, depth: number, zoneId: string | undefined): string {
@@ -10,10 +12,7 @@ export function placeLabel(sceneId: SceneId, depth: number, zoneId: string | und
     return 'OUTPOST-04 // HUB';
   }
   if (sceneId === 'foundry') {
-    const z = zoneId ?? '';
-    if (z === 'sodium_lightbox') return 'SECTOR II // SODIUM LIGHTBOX';
-    if (z === 'ferrofluid_forge') return 'SECTOR II // FERROFLUID FORGE';
-    if (z === 'amber_dew') return 'SECTOR II // AMBER DEW';
+    if (zoneId && getZoneModule(zoneId)) return zoneLabel(zoneId);
     return 'SECTOR II // FOUNDRY';
   }
   if (sceneId === 'stacks') return `SECTOR // STACKS F${String(Math.max(1, depth)).padStart(2, '0')}`;
