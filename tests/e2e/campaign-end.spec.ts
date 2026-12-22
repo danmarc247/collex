@@ -112,3 +112,13 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('chapter 15 heard without a break: the panel with the open button follows at once', async ({ page }) => {
+  await arrive(page, ROUTE[4] as RouteStop, { cleared: 3, level: 30 }, storyBeforeLastGate());
+  for (let talk = 0; talk < 2; talk++) {
+    await use(page, 'gate');
+    await expect(page.getByTestId('station-panel')).toBeVisible();
+    if (talk === 0) await closePanel(page);
+  }
+  await expect(page.getByTestId('gate-finale')).toBeEnabled();
+});

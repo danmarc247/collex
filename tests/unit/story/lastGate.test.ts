@@ -45,15 +45,16 @@ test('Outpost V: the gate tells its talk and chapter 15, then the finale opens f
   const { sim, narrator, router, openStationPanel, frame, talkToTheEnd } = atLastGate();
   expect(finaleMissing(sim, finaleStory(narrator))).toEqual(['chapter15']);
 
-  let visits = 0;
-  while (finaleMissing(sim, finaleStory(narrator)).length > 0 && visits < 5) {
-    visits++;
+  for (let visit = 1; visit <= 2; visit++) {
     router.openHubStation('gate', false);
     frame();
+    expect(narrator.conversation()).not.toBeNull();
+    // The panel waits for the end of the talk; opened under it, it would be gone afterwards.
+    expect(openStationPanel).toHaveBeenCalledTimes(visit - 1);
     talkToTheEnd();
+    expect(openStationPanel).toHaveBeenCalledTimes(visit);
   }
   expect(narrator.finaleFacts().chapter15Told).toBe(true);
-  expect(visits).toBeLessThanOrEqual(2);
   expect(openStationPanel).toHaveBeenLastCalledWith('gate', false);
   expect(deployFinale(sim, finaleStory(narrator))).toBe(true);
   expect(must(finaleRuntime(sim)).finale.phase).toBe('approach');

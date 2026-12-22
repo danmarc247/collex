@@ -7,12 +7,16 @@ import { nextOutpostTalk } from '../../sim/npc/outpostTalks';
 import { isStoryOver } from '../../sim/npc/postStoryCast';
 import type { Sim } from '../../sim/sim';
 
+/** The panel a station has of its own. */
+export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
+  ({ station, activity: 'station_service', fromShortcut, ownPanel: true }) as const;
+
 /** What a station opens on every other visit: an operator its service, everyone else the own panel. */
 export function afterTalk(station: StationKind, fromShortcut: boolean) {
   const operator = station === 'merchant' || station === 'gaffer' || station === 'supervisor';
   return operator
     ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut }
-    : { station, activity: 'station_service' as const, fromShortcut, ownPanel: true };
+    : ownPanelOf(station, fromShortcut);
 }
 
 export interface StationTalk {

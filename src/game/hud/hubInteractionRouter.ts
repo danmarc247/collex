@@ -46,7 +46,7 @@ import type { HubShortcutTarget } from './hubShortcuts';
 import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
-import { afterTalk, nextStationTalk } from './stationTalk';
+import { afterTalk, nextStationTalk, ownPanelOf } from './stationTalk';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
 
@@ -555,9 +555,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
 
-    pendingFallback = null;
-    openStationPanel(station, openedByShortcut);
     greetWithKnot(station);
+    // The greeting can start a chapter; opened at once, the panel would lie under the talk.
+    pendingFallback = isHubActive() && hasConversation() ? ownPanelOf(station, openedByShortcut) : null;
+    if (pendingFallback) deps.onPlayAudio?.('open');
+    else openStationPanel(station, openedByShortcut);
   };
 
   const handleShortcutTarget = (target: HubRouterShortcutTarget): void => {
