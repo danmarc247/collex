@@ -244,6 +244,24 @@ describe('createHints onboarding auto-hide', () => {
     expect(byDomOverlay.isVisible()).toBe(false);
   });
 
+  test('uses the live overlay state without searching HUD descendants', () => {
+    installStubDom();
+    let open = false;
+    const hints = createHints(() => open);
+    const closest = vi.spyOn(hints.el, 'closest');
+    const state = makeHudState();
+    for (let frame = 0; frame < 60; frame++) hints.update(state);
+    expect(hints.isVisible()).toBe(true);
+    open = true;
+    hints.update(state);
+    expect(hints.isDismissed()).toBe(true);
+    hints.show();
+    open = false;
+    hints.update(state);
+    expect(hints.isVisible()).toBe(true);
+    expect(closest).not.toHaveBeenCalled();
+  });
+
   test('allows explicit show() re-display and hide() after dismissal', () => {
     installStubDom();
     const hints = createHints();

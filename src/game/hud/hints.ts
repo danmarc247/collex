@@ -22,12 +22,15 @@ export interface HintsPart extends Part {
   isDismissed(): boolean;
 }
 
-function detectOverlayOpen(s: HintsUpdateState, el: HTMLElement): boolean {
+function detectOverlayOpen(s: HintsUpdateState, el: HTMLElement, isOpen?: () => boolean): boolean {
   if (s.overlayOpen === true) return true;
   if (s.openStation !== null) return true;
   if (s.conversation != null) return true;
   if (s.flow === 'paused') return true;
 
+  // The composed HUD already tracks dialogs and maps. Standalone hints can
+  // still discover an overlay in their host without a controller.
+  if (isOpen) return isOpen();
   if (typeof el.closest === 'function') {
     const hudRoot = el.closest('.hud');
     if (hudRoot) {
@@ -45,7 +48,7 @@ function detectOverlayOpen(s: HintsUpdateState, el: HTMLElement): boolean {
   return false;
 }
 
-export function createHints(): HintsPart {
+export function createHints(isOpen?: () => boolean): HintsPart {
   const el = h('div', { class: 'hints', 'aria-hidden': 'true', 'data-dismissed': 'false' });
   for (const t of STR.hud.controlsStrip) el.append(h('span', { class: 'hint', text: t }));
 
@@ -76,7 +79,7 @@ export function createHints(): HintsPart {
   return {
     el,
     update(s: HintsUpdateState) {
-      const overlayOpen = detectOverlayOpen(s, el);
+      const overlayOpen = detectOverlayOpen(s, el, isOpen);
       const prevOverlayOpen = lastOverlayOpen;
       lastOverlayOpen = overlayOpen;
 

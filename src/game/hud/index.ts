@@ -252,7 +252,7 @@ export function createHud(
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
   const barks = createBarks(() => conversation.isOpen());
   const collapseOverlay = createCollapseOverlay(intents);
-  const hints = createHints();
+  const hints = createHints(() => overlay.isOpen() || minimap.isExpanded() || !menus.empty);
   const actionDock = createActionDock(intents, {
     onToggleSkillLoadout: () => {
       if (store.getState().flow !== 'playing') return;
