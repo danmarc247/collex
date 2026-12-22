@@ -95,6 +95,14 @@ describe('audio engine in the browser', () => {
     const audio = (await createAudioEngine()) as AudioEngineCore;
     const flow = createFlow(true);
     const persist = vi.fn();
+    const { createScoreSession } = await import('../../src/game/game/scoreSession');
+    const read = vi.fn(async () => audio.context.createBuffer(1, 48000, 48000));
+    const score = createScoreSession(
+      audio.musicInput,
+      {},
+      ['tenement.calm.mp3', 'tenement.combat.mp3'],
+      read,
+    );
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
     const off = watchPage({ audio, flow, persist, testMode: false, collapse: { phase: 'idle' } });
     const show = (state: DocumentVisibilityState) => {
@@ -104,16 +112,40 @@ describe('audio engine in the browser', () => {
     try {
       await audio.unlock();
       expect(audio.context.state).toBe('running');
+      await score.update(
+        {
+          scene: 'tenement',
+          tileset: '',
+          combat: 1,
+          unlocked: true,
+          collapse: false,
+          menu: false,
+          dialogue: false,
+          volume: 1,
+          bossDistance: Infinity,
+        },
+        0.5,
+      );
+      const before = score.status();
+      expect(before).toContain('combat');
+      expect(read).toHaveBeenCalledTimes(2);
       show('hidden');
       await expect.poll(() => audio.context.state).toBe('suspended');
       expect(flow.state).toBe('paused');
       expect(persist).toHaveBeenCalledTimes(1);
+      const paused = audio.context.currentTime;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(audio.context.currentTime).toBe(paused);
       show('visible');
+      await expect.poll(() => audio.context.currentTime).toBeGreaterThan(paused);
+      expect(score.status()).toBe(before);
+      expect(read).toHaveBeenCalledTimes(2);
       await expect.poll(() => audio.context.state).toBe('running');
       expect(flow.state).toBe('paused');
       expect(audio.errors).toBe(0);
     } finally {
       off();
+      score.dispose();
       visibility.mockRestore();
       audio.setPaused(false);
       audio.dispose();

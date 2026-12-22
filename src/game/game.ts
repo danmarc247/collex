@@ -28,6 +28,7 @@ import { createStoryIntent } from './game/intents/story';
 import { gradePreview } from './game/levelGrade';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
+import { ownerMusic } from './game/ownerMusic';
 import { watchPage } from './game/pageEvents';
 import { paintDuration } from './game/paintDecay';
 import { createPlayerInput } from './game/playerInput';
@@ -128,6 +129,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const queue: Command[] = [];
   const command = (cmd: Command): void => void queue.push(cmd);
   const audio = modules.audio;
+  const score = opts.musicDriver ? undefined : ownerMusic(audio, sim);
   const offUiAudio = bindUiAudio(audio, testMode);
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
@@ -173,6 +175,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       overlay: () => orbitalTransition,
       setVolumes: () => setVolumes(),
     }),
+    musicStatus: () => score?.status() ?? 'silent',
     uiSound: (name) => audio?.ui(name),
     postponeStory: () => hubAccess.talkPostponed(),
     chooseStory: createStoryIntent({ modules, command }),
@@ -345,6 +348,17 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       rig,
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
+      score: (mix, dt) => {
+        const s = settings.current;
+        score?.update(
+          mix,
+          dt,
+          s.muted || !s.master ? 0 : s.music,
+          flow.state === 'title',
+          Boolean(store.getState().conversation),
+          collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
+        );
+      },
     }),
     story: createStoryFrame({ sim, testMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
@@ -477,6 +491,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       canvas.classList.remove('talk-cursor');
       cursor.dispose();
       collapse.dispose();
+      score?.dispose();
       audio?.dispose();
       destroySim(sim);
     },

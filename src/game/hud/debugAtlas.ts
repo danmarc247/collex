@@ -157,6 +157,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   const livePos = h('span', { class: 'mono' });
   const liveScene = h('span', { class: 'mono' });
   const liveStats = h('span', { class: 'mono' });
+  const liveScore = h('span', { class: 'mono', 'data-testid': 'live-score' });
   const liveTrack = h('span', { class: 'mono', text: music.currentTrack() });
   let autoplayState: AutoplayTelemetrySnapshot = {
     enabled: false,
@@ -337,6 +338,8 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       liveStats,
       h('div', { text: 'MP3 LOOP TRACK' }),
       liveTrack,
+      h('div', { text: 'GAME SCORE' }),
+      liveScore,
     );
 
     const fileInput = h('input', { type: 'file', accept: 'audio/mpeg,audio/mp3,audio/*', class: 'dbg-file' });
@@ -424,6 +427,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   }
 
   function updateLiveFields(s: HudState): void {
+    setText(liveScore, intents?.musicStatus?.() ?? 'silent');
     const hex = worldToHex(s.me.x, s.me.z);
     const forced = new URLSearchParams(window.location.search).get('tileset');
     setText(

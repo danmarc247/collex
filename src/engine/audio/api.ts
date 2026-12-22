@@ -2,7 +2,7 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 
 export interface AudioVolumes {
-  /** 0..1 each. There is no music channel: the owner supplies music later. */
+  /** 0..1 each. Owner stems use a separate bus upstream of master. */
   master: number;
   effects: number;
   ambience: number;
@@ -21,6 +21,7 @@ export interface ListenerState {
 }
 
 export interface AudioMix {
+  bossDistance?: number;
   /** Ambience zone weights, summing to about 1. */
   zones: Partial<Record<Zone, number>>;
   /** 0..1: how much fighting is going on (awake enemies near the player). */
@@ -40,6 +41,7 @@ export interface AudioEngine {
   notifyTensionState?(band: TensionBand, phase: BossPhase, listener: ListenerState): boolean;
   /** Resumes the shared AudioContext. Call from the first click or key press. */
   unlock(): Promise<void>;
+  readonly musicInput?: AudioNode;
   readonly context?: BaseAudioContext;
   readonly unlocked: boolean;
   setVolumes(v: AudioVolumes): void;

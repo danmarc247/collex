@@ -55,11 +55,17 @@ export function createAudioMix(deps: {
 
   const awakeNear = (hero: Point): number => {
     let awake = 0;
+    mix.bossDistance = Infinity;
     const range2 = GAME.combatRange ** 2;
     sim.world.query(Enemy, Position).forEach((e) => {
       const E = e.get(Enemy);
       const q = e.get(Position);
-      if (E?.awake && q && (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2 < range2) awake++;
+      if (!E?.awake || !q) return;
+      const distance2 = (q.x - hero.x) ** 2 + (q.z - hero.z) ** 2;
+      if (distance2 < range2) awake++;
+      if (E.kind === 'understudy' || E.pack === 9999 || (E as { boss?: boolean }).boss) {
+        mix.bossDistance = Math.min(mix.bossDistance ?? Infinity, Math.sqrt(distance2));
+      }
     });
     return awake;
   };
@@ -83,6 +89,7 @@ export function createSoundFrame(deps: {
   rig: Pick<CameraRig, 'azimuth'>;
   reduceFlashing(): boolean;
   mixFor(hero: Point): AudioMix;
+  score?(mix: AudioMix, dt: number): void;
 }): (events: readonly SimEvent[], hero: Point, tick: number, dt: number) => void {
   const { audio, rig } = deps;
   const listener: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
@@ -94,6 +101,8 @@ export function createSoundFrame(deps: {
     listener.tick = tick;
     listener.reduceFlashing = deps.reduceFlashing();
     audio.handle(events, listener);
-    audio.update(listener, deps.mixFor(hero), dt);
+    const mix = deps.mixFor(hero);
+    audio.update(listener, mix, dt);
+    deps.score?.(mix, dt);
   };
 }

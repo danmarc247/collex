@@ -254,6 +254,7 @@ export type DebugAction =
 
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
 export interface HudIntents {
+  musicStatus?(): string;
   captureBinding?: import('../../engine/input').InputState['capture'];
   stopWaypointTravel?(): void;
   travelToWaypoint?(point: { x: number; z: number }): void;

@@ -273,6 +273,10 @@ export class AudioEngineCore implements AudioEngine {
     this.prewarm = Object.keys(SOUNDS);
   }
 
+  get musicInput(): AudioNode {
+    return this.master;
+  }
+
   get unlocked(): boolean {
     return this._unlocked;
   }

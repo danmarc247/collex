@@ -24,10 +24,12 @@ export function createStemPlayer(
     const data = await res.arrayBuffer();
     return data.byteLength <= 1500000 ? ctx.decodeAudioData(data) : null;
   },
+  destination: AudioNode = ctx.destination,
 ) {
   const bus = ctx.createGain();
   bus.gain.value = 0.7;
-  bus.connect(ctx.destination);
+  bus.connect(destination);
+  const mismatches = new Set<string>();
   let volume = 0.7,
     duck = 1;
   let voices: Voice[] = [];
@@ -127,6 +129,7 @@ export function createStemPlayer(
   }
   return {
     decodedBytes,
+    mismatch: (slot: string) => mismatches.has(slot),
     setState,
     setVolume(master: number, music: number) {
       volume = clamp(master) * clamp(music);
@@ -153,6 +156,17 @@ export function createStemPlayer(
       const [calm, combat] = await Promise.all([first(slot.calm, id), first(slot.combat, id)]);
       if (id !== request || ended || !volume) return;
       if (!admit([calm, combat].filter((e) => e !== null))) return;
+      if (
+        calm &&
+        combat &&
+        Math.abs(calm.buffer.duration - combat.buffer.duration) > 0.001 &&
+        !mismatches.has(slot.name)
+      ) {
+        mismatches.add(slot.name);
+        console.warn(
+          `Music stem length mismatch in ${slot.name}: ${calm.buffer.duration}s and ${combat.buffer.duration}s`,
+        );
+      }
       const now = ctx.currentTime;
       const fade = next.state === 'boss' ? 2.5 : state === 'boss' ? 4 : 1.1;
       retire(now, fade);

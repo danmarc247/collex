@@ -419,6 +419,7 @@ describe('HUD', () => {
       expect(calls.settings).toContainEqual({ [key]: 0.35 });
     }
     const music = q<HTMLInputElement>('[data-testid=set-music]');
+    expect(music.value).toBe('0.7');
     music.value = '0.45';
     music.dispatchEvent(new Event('input'));
     expect(calls.settings).toContainEqual({ music: 0.45 });

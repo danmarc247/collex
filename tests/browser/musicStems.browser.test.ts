@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createStemPlayer } from '../../src/engine/audio/musicPlayer';
 import { initialScore, nextMusicState, slotFor } from '../../src/game/musicDirector';
 
@@ -53,4 +53,75 @@ test('dialogue duck covers 63 percent of the change in 250 ms', async () => {
   const sample = await finish();
   expect(sample(0.25)).toBeCloseTo(0.4 + 0.6 / Math.E);
   expect(sample(3)).toBeCloseTo(0.4);
+});
+
+test('owner music waits for unlock, reports one mismatch, and routes through the shared master', async () => {
+  const { createScoreSession } = await import('../../src/game/game/scoreSession');
+  const ctx = new OfflineAudioContext(1, rate * 4, rate);
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const read = vi.fn(async (name: string) => {
+    const buffer = ctx.createBuffer(1, rate * (name.includes('combat') ? 40 : 45), rate);
+    buffer.getChannelData(0).fill(1);
+    return buffer;
+  });
+  const session = createScoreSession(master, slots, ['sector_2.calm.mp3', 'sector_2.combat.mp3'], read);
+  try {
+    const frame = {
+      scene: 'foundry',
+      tileset: '',
+      combat: 0,
+      unlocked: false,
+      collapse: false,
+      menu: false,
+      dialogue: false,
+      volume: 1,
+      bossDistance: Infinity,
+    };
+    await session.update(frame, 1);
+    expect(read).not.toHaveBeenCalled();
+    frame.unlocked = true;
+    await session.update(frame, 1);
+    expect(read).toHaveBeenCalledTimes(2);
+    frame.combat = 1;
+    await session.update(frame, 0.5);
+    await session.update(frame, 0.5);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('sector_2'));
+    expect(session.status()).toMatch(/sector_2.*combat.*0.3.*1.*0.*16.32 MB.*mismatch/);
+    const output = await ctx.startRendering();
+    expect(output.getChannelData(0)[rate * 3]).toBeCloseTo(0.65, 2);
+  } finally {
+    session.dispose();
+    warn.mockRestore();
+  }
+});
+
+test('empty music folder creates no sources and reads no files across scenes', async () => {
+  const { createScoreSession } = await import('../../src/game/game/scoreSession');
+  const ctx = new OfflineAudioContext(1, rate, rate);
+  const create = vi.spyOn(ctx, 'createBufferSource');
+  const read = vi.fn(async () => null);
+  const session = createScoreSession(ctx.destination, slots, [], read);
+  for (const scene of ['hub', 'tenement', 'foundry', 'stacks']) {
+    await session.update(
+      {
+        scene,
+        tileset: '',
+        combat: 1,
+        unlocked: true,
+        collapse: false,
+        menu: false,
+        dialogue: false,
+        volume: 1,
+        bossDistance: Infinity,
+      },
+      1,
+    );
+  }
+  expect(create).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
+  session.dispose();
 });
