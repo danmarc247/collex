@@ -21,6 +21,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FloatNode } from '../../../../engine/fx/tsl';
+import { glowsLikeALamp } from '../../../../engine/glow';
 import { FX } from '../kit/partKit';
 import { GLOW } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -56,5 +57,6 @@ export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeM
   mat.roughnessNode = surf.y;
   mat.metalnessNode = surf.z;
   mat.emissiveNode = glowColor.mul(surf.x).mul(glowLevel).mul(flameHeat).mul(GLOW.fixtureEmissive);
+  glowsLikeALamp(mat);
   return mat;
 }

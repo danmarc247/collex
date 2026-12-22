@@ -26,6 +26,7 @@ import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
+import { glowAbove } from './glow';
 import type { Quality } from './quality';
 
 /**
@@ -40,7 +41,8 @@ import type { Quality } from './quality';
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
   exposure: 1.0,
-  bloom: { strength: 0.16, radius: 0.14, threshold: 0.96 },
+  /** `from`: light up to here never glows (./glow.ts). Measured: with 2.4 no floor or paint glows. */
+  bloom: { strength: 0.16, radius: 0.14, threshold: 0.96, from: 2.4 },
   /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
   ao: { radius: 0.65, scale: 1.25, thickness: 1, strength: 0.9, resolutionScale: 0.5 },
   /** Depth of field: metres around the focus that stay sharp, and blur size. */
@@ -146,6 +148,7 @@ export function createPipeline(
 
   if (quality.bloom) {
     const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+    glow.highPassFn = glowAbove(LOOK.bloom.from);
     let lit = out.add(grade ? vec4(grade.tint(v4(glow).rgb), v4(glow).a) : glow);
     steps.push('bloom');
     if (quality.flares) {
