@@ -5,7 +5,7 @@ import { h, setAttr, setHidden } from './dom';
 import { fightNear } from './fightNear';
 import type { Part } from './part';
 import type { HudState } from './state';
-import { createStoryLineQueue, STORY_LINES } from './storyLineQueue';
+import { createStoryLineQueue, roomBelowFigure, STORY_LINES, type StoryMoment } from './storyLineQueue';
 import './barks.css';
 
 export const BARK_LIFETIME_MS = STORY_LINES.lifeMs;
@@ -41,19 +41,20 @@ function makeRow(l: Line): HTMLElement {
   );
 }
 
-export function createBarks(): BarksPart {
+/** `talkOpen`: whether the conversation panel is on screen; it was updated before this part. */
+export function createBarks(talkOpen: () => boolean = () => false): BarksPart {
   const el = h('div', { class: 'barks', 'aria-live': 'polite', role: 'log', 'aria-label': 'subtitles' });
   const queue = createStoryLineQueue<Line>();
   const rows = new Map<Line, HTMLElement>();
   /** Ids already taken over from the store, which keeps them after they have been shown. */
   const seen = new Set<number>();
-  let fighting = false;
+  let moment: StoryMoment = 'calm';
   let lastMs = Date.now();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const advance = (dtMs: number): void => {
     lastMs = Date.now();
-    queue.step(dtMs, fighting);
+    queue.step(dtMs, moment, roomBelowFigure(globalThis.innerHeight));
     const visible = queue.visible();
     for (const [line, row] of rows) {
       if (visible.includes(line)) continue;
@@ -76,14 +77,20 @@ export function createBarks(): BarksPart {
     el,
     update(s: HudState) {
       setHidden(el, !s.settings.subtitles);
-      fighting = fightNear(s);
-      setAttr(el, 'data-fight', String(fighting));
+      // The Collapse hides the panel, not the story lines.
+      const talk = talkOpen() && (s.collapsePhase ?? 'idle') === 'idle' ? s.conversation : null;
+      moment = talk ? 'talk' : fightNear(s) ? 'fight' : 'calm';
+      setAttr(el, 'data-fight', String(moment === 'fight'));
       const live = new Set<number>();
       for (const b of s.barks) {
         live.add(b.id);
         if (seen.has(b.id)) continue;
         seen.add(b.id);
         if (s.settings.subtitles) queue.add({ speaker: b.speaker, line: b.line, kind: 'bark', barkId: b.id });
+      }
+      if (talk) {
+        const told = new Set(talk.lines.map((l) => l.line));
+        queue.discard((l) => told.has(l.line));
       }
       for (const id of seen) if (!live.has(id)) seen.delete(id);
       sync();

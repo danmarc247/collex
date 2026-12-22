@@ -52,8 +52,11 @@ describe('the interface on the last stage', () => {
 
   const arena = placeName('stacks', 0, 'wet_room_finale');
   const none = { remainingHostiles: 0 } as never;
+  // Two rows of text in the box, as most lines of the story.
+  const WORDS =
+    'Porcelain, two and a half of you, and completely dry. It steps over each of the twelve, careful.';
   const said = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ id: 900 + i, speaker: 'sovereign', line: `Line ${i} of it.` }));
+    Array.from({ length: n }, (_, i) => ({ id: 900 + i, speaker: 'sovereign', line: `${i}: ${WORDS}` }));
   const boxes = () =>
     [...host.querySelectorAll('.bark')].map((b) => b.getBoundingClientRect()).filter((r) => r.height > 0);
 
@@ -76,12 +79,9 @@ describe('the interface on the last stage', () => {
     store.setState({ place: placeName('stacks', 1), boss: null, me, dots: [{ x: 5, z: 0, kind: 'enemy' }] });
     expect(boxes()).toHaveLength(1);
     store.setState({ dots: [] });
-    expect(boxes()).toHaveLength(4);
-    store.setState({ place: arena, boss, barks: [] });
-
-    // Nobody attacks at the open core: its lines may stand together.
-    store.setState({ boss: { hp: 1 } as never });
-    expect(boxes()).toHaveLength(4);
+    // The pause shows more at once, but never over the player, who stands in the middle.
+    expect(boxes().length).toBeGreaterThan(1);
+    expect(boxes()[0]?.top).toBeGreaterThan(h / 2 + 50);
   });
 
   test('Closing lines first: the names of the loot wait until the talk is closed', () => {

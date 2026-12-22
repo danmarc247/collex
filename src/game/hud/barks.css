@@ -1,6 +1,6 @@
 /* During a fight the one story line sits just above the action bar, clear of the fighters. */
 @media (min-width: 781px) and (min-height: 441px) {
-  .hud:not([data-overlay="station"], [data-overlay="conversation"]) .barks[data-fight="true"] {
+  .hud:not([data-overlay="station"]) .barks[data-fight="true"] {
     bottom: 88px;
   }
 }

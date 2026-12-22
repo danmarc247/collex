@@ -24,7 +24,7 @@ While an awake enemy is within 18 m of the player, or a boss still stands, at mo
 
 #### Scenario: The fight pauses
 - **WHEN** lines wait and no enemy is awake near the player any more
-- **THEN** the waiting lines appear, in order
+- **THEN** the waiting lines appear, in order, and at 1100x620 and 1280x720 no row reaches the player's figure
 
 #### Scenario: A fight begins
 - **WHEN** a fight begins while several rows show
@@ -33,12 +33,23 @@ While an awake enemy is within 18 m of the player, or a boss still stands, at mo
 ## MODIFIED Requirements
 
 ### Requirement: Barks
-A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 4 rows SHALL show. No line SHALL be dropped.
+A bark event SHALL show "speaker" and "line" in a stack above the hotbar when the Subtitles setting is on. Each row SHALL last 6 s, or 3.5 s when further lines wait, and outside a fight at most 4 rows SHALL show, fewer in a low window, so that the stack ends below the player's figure in the middle. No line SHALL be dropped.
 
 #### Scenario: Five barks
-- **WHEN** five barks arrive within 2 s outside a fight
+- **WHEN** five barks arrive within 2 s outside a fight at 1920x1080
 - **THEN** the first 4 rows are shown, and the fifth takes the place of the first after 3.5 s
 
 #### Scenario: Subtitles off
 - **WHEN** the setting is off and a bark arrives
 - **THEN** no row is created and the stack is hidden
+
+### Requirement: Subtitles do not cover dialogue
+While a conversation panel is open the HUD SHALL show no subtitle. A line that the panel shows SHALL NOT show again as a subtitle; other waiting lines SHALL go on after the panel closes.
+
+#### Scenario: Conversation with subtitles
+- **WHEN** a conversation with several lines opens while subtitles are shown at 1280x720, 1920x1080 or 640x360
+- **THEN** no subtitle is shown and the top of the panel, with its close button, stays on screen
+
+#### Scenario: Told once
+- **WHEN** the panel shows one of two waiting lines and is closed
+- **THEN** only the other line shows as a subtitle

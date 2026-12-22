@@ -259,8 +259,8 @@ export function createHud(
   const streak = createStreak();
   const minimap = createMinimap({ onOpenAtlas: () => openAtlas() });
   const prompt = createPrompt();
-  const barks = createBarks();
   const conversation = createConversation(ui, intents, { backdropEl: backdrop.el });
+  const barks = createBarks(() => conversation.isOpen());
   const collapseOverlay = createCollapseOverlay(intents);
   const hints = createHints();
   const actionDock = createActionDock(intents, {
