@@ -4,13 +4,14 @@
  * Software rendering on a shared machine says nothing about absolute frame time. What does carry
  * over to every machine: no shader compiles once play has started, no figures cloned when a crowd
  * appears, draw calls stay in the budget of GAME.md (300), and the main thread needs only a few
- * times the work of the empty scene, measured in the same run. The 16.6 ms frame itself is checked
- * on a quiet machine with COLLEX_PERF=1.
+ * times the work of the empty scene, measured in the same run. COLLEX_PERF=1 also checks frame intervals.
+ * Confirm the browser uses the target GPU before interpreting those timings.
  *
  * The picture is small because the software renderer needs up to 0.4 s per frame for the pixels of a
  * 640 x 360 one on 4 CPUs, too long for 270 frames on GitHub. Draw calls and triangles stay the same.
  */
 import { expect, test } from '@playwright/test';
+import { checkPerfRenderer, combatOptions, hardware } from './combatBenchmark';
 import { waitForGame } from './gameBoot';
 
 declare global {
@@ -31,7 +32,7 @@ const PLACES = [
   ['Sector IV kits', '&tileset=white_void'],
   ['Sector V kits', '&tileset=synaptic_cortex'],
 ] as const;
-test.use({ viewport: process.env.COLLEX_PERF ? { width: 640, height: 360 } : { width: 160, height: 90 } });
+test.use(combatOptions);
 
 for (const [place, query] of PLACES)
   test(`50 enemies on screen, ${place}: no shader compiles, draw calls and CPU work within budget`, async ({
@@ -52,6 +53,7 @@ for (const [place, query] of PLACES)
     });
     await page.goto(`/?test=1&seed=7&scene=tenement&quality=mid&forceWebGL=1${query}`);
     await waitForGame(page, 90_000);
+    await checkPerfRenderer(page);
 
     const r = await page.evaluate(async (kinds) => {
       const g = window.__game;
@@ -59,6 +61,7 @@ for (const [place, query] of PLACES)
       g.setActions({ commands: [{ type: 'god_mode', on: true }] });
       for (let i = 0; i < 5; i++) await g.frame();
       const calm = await g.bench(60);
+      const baselineEnemies = g.snapshot().enemies;
       const before = window.__linked.length;
 
       // The first sight of a crowd, elites included.
@@ -69,20 +72,41 @@ for (const [place, query] of PLACES)
         ]),
       });
       const crowd = await g.bench(60);
+      const spawned = g.snapshot().enemies - baselineEnemies;
       // Then a real fight: hits, crits, deaths, drops and screen effects.
       g.setActions({ attack: true });
       const fight = await g.bench(150);
-      return { calm, crowd, fight, compiled: window.__linked.slice(before) };
+      return { calm, crowd, fight, spawned, compiled: window.__linked.slice(before) };
     }, KINDS);
 
-    const ms = (b: typeof r.calm) =>
-      [b.cpuMs.median, b.cpuMs.mean, b.cpuMs.p95, b.cpuMs.worst].map((v) => v.toFixed(1)).join('/');
-    console.log(
-      `crowd-performance, ${place}: draw calls ${r.calm.drawCalls} -> ${r.crowd.drawCalls}; cpu ms (median/mean/p95/worst) calm ${ms(r.calm)}, crowd ${ms(r.crowd)}, fight ${ms(r.fight)}`,
-    );
+    for (const [phase, frames] of [
+      ['calm', 60],
+      ['crowd', 60],
+      ['fight', 150],
+    ] as const) {
+      const sample = r[phase];
+      console.log(`crowd-performance, ${place}, ${phase}`, {
+        peakDrawCalls: sample.peakDrawCalls,
+        fps: Math.round(1000 / sample.frameMs.mean),
+        frameMean: sample.frameMs.mean,
+        frameP95: sample.frameMs.p95,
+        worstFrame: sample.frameMs.worst,
+        finalTriangles: sample.triangles,
+        cpuMedian: sample.cpuMs.median,
+        cpuP95: sample.cpuMs.p95,
+        simP95: sample.simStepMs.p95,
+      });
+      expect.soft(sample.renderedFrames, phase).toBe(frames);
+      expect.soft(sample.peakDrawCalls, phase).toBeLessThanOrEqual(300);
+      if (hardware) {
+        expect.soft(sample.frameMs.p95, phase).toBeLessThanOrEqual(16.6);
+        expect.soft(sample.frameMs.worst, phase).toBeLessThanOrEqual(33);
+        expect.soft(sample.cpuMs.p95, phase).toBeLessThan(16.6);
+        expect.soft(sample.simStepMs.p95, phase).toBeLessThan(4);
+      }
+    }
+    expect(r.spawned, '50 enemies must survive the crowd phase').toBe(50);
     expect(r.compiled, 'shaders compiled during play').toEqual([]);
-    expect(r.crowd.drawCalls).toBeLessThanOrEqual(300);
-    expect(r.fight.drawCalls).toBeLessThanOrEqual(300);
     // Medians: other programs on the machine add spikes to single frames, not to half of them.
     expect(
       r.crowd.cpuMs.median / r.calm.cpuMs.median,
@@ -92,8 +116,4 @@ for (const [place, query] of PLACES)
       r.fight.cpuMs.median / r.calm.cpuMs.median,
       'CPU work of the fight against the empty scene',
     ).toBeLessThan(MAX_CROWD_COST);
-    if (process.env.COLLEX_PERF) {
-      expect(r.crowd.cpuMs.p95).toBeLessThan(16.6);
-      expect(r.fight.cpuMs.p95).toBeLessThan(16.6);
-    }
   });

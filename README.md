@@ -59,6 +59,21 @@ npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
 - **Scene URLs:** `/?scene=tenement`, `/?scene=foundry`, `/?scene=stacks`, `/?scene=hub`, `/?scene=reference`
 - **Deterministic test mode:** `/?test=1&seed=7&scene=<id>&forceWebGL=1`
 
+### Measuring combat performance
+
+Build once with `npm run build`. On a quiet machine with a graphical session, run the hardware tests with
+
+```bash
+COLLEX_PERF=1 npm run e2e -- tests/e2e/crowd-performance.spec.ts tests/e2e/sector1Bench.spec.ts
+```
+
+On WSLg with Mesa D3D12, set `GALLIUM_DRIVER=d3d12` and select the adapter with
+`MESA_D3D12_DEFAULT_ADAPTER_NAME` if needed. Check the printed renderer name.
+The hardware run uses a visible browser at 640 × 360 and rejects software rendering.
+Compare the 95th percentile frame interval with the 16.6 ms target and the simulation
+step with 4 ms. Average FPS alone can hide hitches. Default verification uses SwiftShader
+for reproducible screenshots and draw counts. Its timings cannot establish GPU performance.
+
 ## Architecture & Loaded Library Graph
 
 Visual identity and UI styling follow [`MOOD.md`](MOOD.md) (the visual moodboard for brutalist chiaroscuro contrast and Swiss telemetry) mapped directly to authoritative design tokens in [`DESIGN.md`](DESIGN.md) (palette, typography, elevation, and motion).
