@@ -552,7 +552,7 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     expect(bagIds()).toEqual([3]);
     expect(originalItems.map((i) => i.id)).toEqual([1, 2, 3, 4]);
 
-    // All filter back -> inspect locked item #2 -> click equip, lock/unlock, scrap
+    // Inspect item 2, unlock and scrap. Only deliberate equip sends a third command.
     el.querySelector('[data-testid="bag-filter-all"]')?.click();
     const chestCell = el.querySelector('[data-item-id="2"]');
     expect(chestCell?.getAttribute('data-locked')).toBe('true');
@@ -563,6 +563,8 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
     lockBtn?.click();
     el.querySelector('[data-key="insp:scrap"]')?.click();
     chestCell?.click();
+    expect(commands).toHaveLength(2);
+    chestCell?.dispatchEvent({ type: 'dblclick' });
 
     expect(commands).toEqual([
       { type: 'toggle_lock', itemId: 2 },
