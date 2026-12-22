@@ -6,7 +6,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ROUTE, type RouteStop } from '../unit/fixtures/campaignRoute';
 import { storyBeforeLastGate } from '../unit/fixtures/storyBeforeLastGate';
-import { arrive, closePanel, frame, ready, use, walkTo, where } from './campaign';
+import { arrive, closePanel, frame, ready, toQuestion, use, walkTo, where } from './campaign';
 
 const dialog = (page: Page) => page.getByTestId('story-dialog');
 const arenaName = (page: Page) => page.locator('.place-name');
@@ -65,11 +65,7 @@ test('first visit: talks, button, arena, Pale Sovereign, back to Outpost V, rest
   await closePanel(page);
   // Closing chapter 15 at its first question does not lose it.
   await walkTo(page, 'gate');
-  const question = page.getByTestId('story-choice-0');
-  for (let i = 0; i < 20 && !(await question.isVisible()); i++) {
-    await page.getByTestId('story-continue').click();
-    await frame(page);
-  }
+  await toQuestion(page);
   await page.keyboard.press('Escape');
   await frame(page);
   await expect(dialog(page)).toBeHidden();
