@@ -47,6 +47,7 @@ import type { Hud } from './index';
 import type { StashPanelCallbacks } from './stashPanel';
 import type { CalibrationBenchCallbacks, CalibrationBenchViewModel } from './stations/calibrationBench';
 import { afterTalk, isHubOperator, nextStationTalk, ownPanelOf } from './stationTalk';
+import { createTalkWatch } from './talkWatch';
 
 export { isHubOperator };
 
@@ -156,6 +157,8 @@ export interface HubInteractionRouter {
   openHubStation(station: StationKind, openedByShortcut: boolean): void;
   handleShortcutTarget(target: HubRouterShortcutTarget): void;
   syncConversationHandoff(activeConversation: unknown): void;
+  /** The dialog was closed before the last answer: the service opens now, the talk comes back later. */
+  postponeTalk(): void;
   clearPendingFallback(): void;
   getPendingFallback(): PendingOperatorFallback | null;
   applyChassisRespec(profileId: ChassisProfileId): CalibrationRespecResult;
@@ -308,7 +311,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const isHubActive = deps.isHubActive ?? (() => sim.level.theme === 'hub');
 
   let pendingFallback: PendingOperatorFallback | null = null;
-  let hadActiveConversation = false;
+  const talkWatch = createTalkWatch(() => hud.capturesInput());
 
   const syncClearedZonesFromRun = (): void => {
     let hasSectorProgress = false;
@@ -489,7 +492,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
-      const next = afterTalk(station, openedByShortcut);
+      const next = afterTalk(station, openedByShortcut, hubDepth);
       if (deps.resumeTalk(station)) pendingFallback = next;
       else openFallback(next);
       return;
@@ -500,7 +503,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       seenBeatIds.add(talk.id);
       applyBeatSimSideEffects(talk.id);
       greetWithKnot(station, talk.inkKnot);
-      openAfterTalk(afterTalk(station, openedByShortcut));
+      openAfterTalk(afterTalk(station, openedByShortcut, hubDepth));
       return;
     }
     const isRouted =
@@ -591,13 +594,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const syncConversationHandoff = (activeConversation: unknown): void => {
-    if (activeConversation !== null && activeConversation !== undefined) {
-      hadActiveConversation = true;
-      return;
-    }
-    if (!hadActiveConversation) return;
-    hadActiveConversation = false;
-    if (pendingFallback === null) return;
+    if (!talkWatch.released(activeConversation) || pendingFallback === null) return;
     const next = pendingFallback;
     pendingFallback = null;
     if (isHubActive()) openFallback(next);
@@ -692,6 +689,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     openHubStation,
     handleShortcutTarget,
     syncConversationHandoff,
+    postponeTalk: talkWatch.postpone,
     clearPendingFallback: () => {
       pendingFallback = null;
     },

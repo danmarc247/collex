@@ -16,7 +16,9 @@ export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
   ({ station, activity: 'station_service', fromShortcut, ownPanel: true }) as const;
 
 /** What a station opens on every other visit: an operator its service, everyone else the own panel. */
-export function afterTalk(station: StationKind, fromShortcut: boolean) {
+export function afterTalk(station: StationKind, fromShortcut: boolean, hubDepth = 0) {
+  if (hubDepth === 1 && station === 'vending')
+    return { station, activity: 'stash_locker' as const, fromShortcut };
   return isHubOperator(station)
     ? { station, activity: OPERATOR_TO_ACTIVITY[station], fromShortcut }
     : ownPanelOf(station, fromShortcut);

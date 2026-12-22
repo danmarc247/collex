@@ -171,7 +171,7 @@ export function createConversation(
     ui.sound('close');
     if (lastChoicesCount === 0) {
       intents.chooseStory?.(0);
-    }
+    } else intents.postponeStory?.();
   };
 
   const syncBackdropBinding = () => {
