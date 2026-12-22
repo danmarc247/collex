@@ -14,26 +14,19 @@ import type { SimEvent } from '../sim/events';
 import { STEP } from '../sim/sim';
 import { step } from '../sim/step';
 import { summarize } from '../sim/summary';
-import {
-  deployPrologueZone0,
-  getPrologueHudState,
-  getSector2HudSnapshot,
-  getSector3HudSnapshot,
-  travelToSectorHub,
-} from '../sim/systems/flow';
-import { createPrologueState } from '../sim/systems/prologueOnboarding';
+import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
 import { Enemy, Position, Run } from '../sim/traits';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
-import { deployPastPrologue } from './deployPastPrologue';
-import { deployZoneById, nextDeployment, zoneLabel } from './deployZone';
+import { deployZoneById, zoneLabel } from './deployZone';
 import { createCollapseTrigger } from './endingWatch';
 import { createFlow } from './flow';
 import { applyVolumes, createAudioMix } from './game/audioMix';
 import { createAutoplay } from './game/autoplay';
 import { createHeroPosition } from './game/heroPosition';
 import { createHubAccess } from './game/hubAccess';
+import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
 import { createLevelViews } from './game/levelViews';
 import { createPlayerInput } from './game/playerInput';
@@ -131,33 +124,19 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   const intents: HudIntents = {
     command: (cmd) => pending.push(cmd),
-    flow(action) {
-      if (action === 'start' || action === 'deploy') {
-        const wasTitle = flow.state === 'title';
-        if (!saving.begin(action)) return;
-        if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
-          void levels.travel('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
-        } else if (action === 'deploy' && run()?.scene === 'hub') {
-          const next = nextDeployment(sim, run()?.depth ?? 0);
-          void levels.travel(next.label, next.deploy);
-        } else if (wasTitle && run()?.scene === 'hub') {
-          const label = transitionLabel('hub', run()?.depth ?? 0);
-          const arrive = () => orbitalTransition?.play({ seed, label });
-          if (levels.built) arrive();
-          else void levels.travel(label).then(() => disposed || arrive());
-        }
-        flow.send({ type: 'START' });
-        void audio?.unlock();
-      } else if (action === 'pause') flow.send({ type: 'PAUSE' });
-      else if (action === 'resume') flow.send({ type: 'RESUME' });
-      else if (action === 'respawn') {
-        pending.push({ type: 'respawn' });
-        flow.send({ type: 'RESPAWN' });
-      } else {
-        persist();
-        flow.send({ type: 'TITLE' });
-      }
-    },
+    ...createFlowIntents({
+      sim,
+      seed,
+      testMode,
+      flow,
+      session,
+      saving,
+      audio,
+      command: (cmd) => pending.push(cmd),
+      levels: () => levels,
+      overlay: () => orbitalTransition,
+      disposed: () => disposed,
+    }),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
     settings: createSettingsIntent({
@@ -185,36 +164,10 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         });
       }
     },
-    newTake: () => {
-      if (!testMode) location.reload();
-    },
     activateSkill: (slot) => {
       if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
     },
     pickupDrop: (dropEntityId, worldX, worldZ) => playerInput.pickUp(dropEntityId, worldX, worldZ),
-    startPrologue: () => {
-      const hadProgress = session.hasProgress();
-      if (!saving.begin('prologue')) return;
-      // Only a character without any progress gets the tutorial; everyone else continues.
-      if (hadProgress && !testMode) {
-        intents.flow('start');
-        return;
-      }
-      orbitalTransition?.stop();
-      flow.send({ type: 'START' });
-      void audio?.unlock();
-      void levels.travel('SECTOR I // ZONE 0 PROLOGUE', () => {
-        deployPrologueZone0(sim);
-      });
-    },
-    skipPrologue: () => {
-      sim.prologue = createPrologueState({ skipPrologue: true });
-      if (run()?.scene !== 'hub') {
-        void levels.travel('OUTPOST-04 // HUB', () => {
-          travelToSectorHub(sim, 'projection_sanctuary');
-        });
-      } else persist();
-    },
     debugAction: (action) => {
       if (action.type === 'toggle_god') {
         godMode = !godMode;

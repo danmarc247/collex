@@ -531,7 +531,9 @@ describe('Orbital Glitch Transition Overlay', () => {
     expect(gameSrc).toContain("action === 'deploy' && run()?.scene === 'hub'");
     expect(gameSrc).toContain("wasTitle && run()?.scene === 'hub'");
     expect(gameSrc).toContain("if (e.type === 'level')");
-    expect((gameSrc.match(/orbitalTransition\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect((gameSrc.match(/\.travel\(/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((gameSrc.match(/(orbitalTransition|overlay\(\))\?\.play\(/g) ?? []).length).toBeGreaterThanOrEqual(
+      2,
+    );
+    expect((gameSrc.match(/\btravel\('/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 });
