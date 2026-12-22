@@ -59,3 +59,12 @@ test.each(gates)('chapter %i unlocks at %j and rejects %j', (n, vars, change, pr
 test('chapter 17 cannot start independently even after chapter 16', () => {
   expect(ready(17, { zone: 'wet_room_finale', knowledge: 100 }, [15, 16])).toBe(false);
 });
+
+test.each([
+  { scene: 'stacks', depth: 10, zone: '' },
+  { scene: 'stacks', depth: 11, zone: '' },
+  { scene: 'foundry', depth: 0, zone: 'frost_monolith' },
+  { scene: 'hub', depth: 3, zone: '' },
+])('no chapter 16 in $scene at $depth in $zone even after chapter 15', (location) => {
+  expect(ready(16, { ...location, knowledge: 100 }, [15])).toBe(false);
+});

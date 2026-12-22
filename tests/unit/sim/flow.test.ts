@@ -85,17 +85,18 @@ describe('Travel', () => {
     );
   });
 
-  test('Stacks descend', () => {
-    const sim = makeSim({ scene: 'stacks', depth: 2 });
+  test.each([2, 10])('Stacks descend at depth %i without loading the finale', (depth) => {
+    const sim = makeSim({ scene: 'stacks', depth });
     step(sim, actions());
     killGuards(sim);
     assert(runState(sim).exitOpen, 'the stack exit must open once the guards are killed');
     standAt(sim, 'exit');
     step(sim, actions({ interact: true }));
+    expect(sim.level.tilesetId).not.toBe('wet_room_finale');
     expect(runState(sim).scene).toBe('stacks');
-    expect(runState(sim).depth).toBe(3);
+    expect(runState(sim).depth).toBe(depth + 1);
     expect(runState(sim).sectorsCleared).toBe(1);
-    expect(runState(sim).bestDepth).toBe(3);
+    expect(runState(sim).bestDepth).toBe(depth + 1);
     expect(sim.events[0]?.type).toBe('level');
   });
 
