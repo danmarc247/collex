@@ -1,4 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { finaleStory } from '../../../src/game/contracts/outpostGate';
+import { createCollapseTrigger, rememberRefusal } from '../../../src/game/endingWatch';
+import { createNarrator } from '../../../src/game/story/narrator';
+import { enterFinale } from '../../../src/sim/systems/finaleRuntime';
+import { isPostFinaleFreeroam, recordFinaleBossDefeated } from '../../../src/sim/systems/flowState';
+import { saveAt } from '../fixtures/campaignRoute';
 
 const idb = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('idb-keyval', () => ({
@@ -398,3 +405,47 @@ test('the roster and the simulation give the same kit', () => {
   expectNewCharacter(sim);
   expect(createDefaultSlotSaveData(7).inventory).toEqual(inventoryOf(sim));
 });
+
+test.each(['renewal', 'quiet'])(
+  '%s keeps Outpost V, the gear and the free-roam gate across a slot reload',
+  async (ending) => {
+    const json = readFileSync('public/story/collex.json', 'utf8');
+    newUnit(0);
+    await storeSaveForSlot(0, saveAt(4, { cleared: 3, level: 30 }));
+    const page = await start(await loadPage());
+    const { sim } = page;
+    const narrator = createNarrator(json, 7, null);
+    enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });
+    if (ending === 'renewal') {
+      recordFinaleBossDefeated(sim);
+      expect(narrator.speakKnot(sim, 'chapter_16_sovereign_down').some((line) => line.card)).toBe(true);
+    } else {
+      narrator.speakKnot(sim, 'chapter_16_sovereign_silence');
+      narrator.choose?.(0);
+      rememberRefusal(narrator.ending?.());
+    }
+    expect(narrator.ending?.()).toBe(ending);
+    const before = toSave(sim);
+    expect(await save(page, narrator)).toBe(true);
+    const reload = await loadPage();
+    expect(reload.session.plan()).toBe('run');
+    expect(reload.session.hasProgress()).toBe(true);
+    const resumed = await start(reload);
+    expect(resumed.sim.world.get(Run)).toMatchObject({
+      scene: 'hub',
+      depth: 4,
+      outpost: 4,
+      level: 30,
+      sectorsCleared: 15,
+    });
+    expect(toSave(resumed.sim).inventory).toEqual(before.inventory);
+    const restored = createNarrator(json, 7, await loadStory());
+    expect(restored.ending?.()).toBe(ending);
+    expect(finaleStory(restored).freeRoam).toBe(true);
+    expect(isPostFinaleFreeroam(resumed.sim)).toBe(ending === 'renewal');
+    const trigger = createCollapseTrigger();
+    expect(trigger(restored)).toBeNull();
+    expect(trigger(restored)).toBeNull();
+    if (ending === 'quiet') expect(JSON.parse(localStorage.getItem('endings') ?? '[]')).toEqual(['quiet']);
+  },
+);
