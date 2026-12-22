@@ -330,7 +330,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         const wasTitle = flow.state === 'title';
         if (!beginSession(action)) return;
         if (action === 'deploy' && wasTitle && sim.prologue && !sim.prologue.prologueCompleted) {
-          void transitionWithPreload(transitionLabel('tenement'), () => deployPastPrologue(sim));
+          void transitionWithPreload('SECTOR I // CORRODED NOIR', () => deployPastPrologue(sim));
         } else if (action === 'deploy' && run()?.scene === 'hub') {
           const next = nextDeployment(sim, run()?.depth ?? 0);
           void transitionWithPreload(next.label, next.deploy);
@@ -447,7 +447,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         void transitionWithPreload('OUTPOST-04 // HUB', () => {
           travelToSectorHub(sim, 'projection_sanctuary');
         });
-      }
+      } else persist();
     },
     debugAction: (action) => {
       if (action.type === 'toggle_god') {
@@ -762,9 +762,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     try {
       await zonePreload.show(label, 'GENERATING SECTOR GEOMETRY');
       if (disposed) return;
-      if (work) {
-        work();
-      }
+      work?.();
+      // A reload before the next autosave must not undo the travel or bring the tutorial back.
+      if (work) persist();
       await zonePreload.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
       if (disposed) return;
       await buildViews();
