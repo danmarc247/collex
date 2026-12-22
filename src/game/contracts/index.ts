@@ -71,44 +71,9 @@ export interface FeedbackOptions {
   isElite?(entity: number): boolean;
 }
 
-/** Single story or ambient bark line emitted by a narrator. */
-export interface StoryDialogLine {
-  readonly speaker: string;
-  readonly line: string;
-  readonly card?: string;
-}
+import type { NarratorContract, StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './narration';
 
-/** Player-selectable choice in an active story conversation. */
-export interface StoryDialogChoice {
-  readonly index: number;
-  readonly text: string;
-}
-
-/** Read-only snapshot of an active interactive story conversation. */
-export interface StoryDialogSnapshot {
-  readonly lines: readonly StoryDialogLine[];
-  readonly choices: readonly StoryDialogChoice[];
-}
-
-/** Story module contract: observes simulation and events, emits lines, never writes to sim. */
-export interface NarratorContract {
-  /** Called once per rendered frame with the events since the last call. */
-  update(sim: Sim, events: readonly SimEvent[]): readonly StoryDialogLine[];
-  /** Lines a station says when the player walks up and opens it. */
-  greet(sim: Sim, station: StationKind): readonly StoryDialogLine[];
-  /** Active interactive chapter conversation, or null. */
-  conversation?(): StoryDialogSnapshot | null;
-  /** Picks a choice in the active conversation. */
-  choose?(index: number): void;
-  /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
-  ending?(): string;
-  /** Next echo lines during the Act IV Collapse. */
-  collapse?(): readonly StoryDialogLine[];
-  /** 0..1 share of interface decay that comes from story progress. */
-  decay(): number;
-  /** Serialized story state for saving, or null when nothing changed. */
-  save(): string | null;
-}
+export type { NarratorContract, StoryDialogChoice, StoryDialogLine, StoryDialogSnapshot } from './narration';
 
 /** View module lifecycle contract: read-only simulation observer updated once per rendered frame. */
 export interface ViewLifecycleContract {
@@ -129,7 +94,17 @@ export type HudFlowAction = (typeof HUD_FLOW_ACTIONS)[number];
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
 
-export const HUD_UI_SOUNDS = ['typing', 'hover', 'click', 'open', 'close', 'deny', 'equip', 'tab'] as const;
+export const HUD_UI_SOUNDS = [
+  'typing',
+  'hover',
+  'click',
+  'open',
+  'close',
+  'deny',
+  'equip',
+  'tab',
+  'lowHealth',
+] as const;
 export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
 
 export const HUD_SCENE_IDS = [

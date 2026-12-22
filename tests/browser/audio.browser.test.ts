@@ -457,3 +457,20 @@ test('travel replaces warmed movement buffers once per place and preserves warni
     engine.dispose();
   }
 });
+
+test('dialogue follows the effects slider and respects pause', async () => {
+  for (const mode of ['audible', 'muted', 'paused']) {
+    const { ctx, engine } = await offlineEngine(0.25);
+    try {
+      engine.setVolumes({ master: 1, effects: mode === 'muted' ? 0 : 1, ambience: 0 });
+      engine.setPaused(mode === 'paused');
+      engine.dialogueVoice('K-04', 'H');
+      const output = await ctx.startRendering();
+      const { peak } = levels(output.getChannelData(0));
+      if (mode === 'audible') expect(peak).toBeGreaterThan(0.001);
+      else expect(peak).toBe(0);
+    } finally {
+      engine.dispose();
+    }
+  }
+});

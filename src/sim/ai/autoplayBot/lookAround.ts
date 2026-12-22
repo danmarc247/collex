@@ -49,7 +49,9 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz) : null;
   const weapon = WEAPONS[player.weaponClass ?? 'baton'];
   const isRanged = weapon.projectile !== null;
-  const attackRange = isRanged ? 9.5 : weapon.range[0] + 0.35;
+  // Pellet spread makes maximum range unreliable for the shotgun.
+  const shotRange = weapon.projectile && weapon.projectile.count > 1 ? weapon.range[0] / 2 : 9.5;
+  const attackRange = isRanged ? shotRange : weapon.range[0] + 0.35;
   const canAttackNow =
     nearestEnemy !== null &&
     nearestEnemy.dist <= attackRange &&

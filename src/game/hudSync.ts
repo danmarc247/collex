@@ -3,6 +3,7 @@ import { getAilmentState } from '../sim/systems/ailments';
 import { getActiveChassisProfile } from '../sim/systems/chassisProfiles';
 import { Inventory, Run, VendorStock } from '../sim/traits';
 import { createPassivesFeed } from './combatHudFeed';
+import { createCampaignFeed } from './contracts/campaignProgress';
 import { buildSector1GateState, type Sector1GateState, sameSector1Gate } from './contracts/sector1Gate';
 import type { HudState } from './hud/state';
 import { createAilmentsFeed } from './hudSync/ailments';
@@ -47,6 +48,7 @@ export function createHudSync(
   v3: THREE.Vector3,
   hudOrOptions?: OutpostHudTarget | HudSyncOptions | null,
 ): HudSync {
+  const campaignFeed = createCampaignFeed();
   const options: HudSyncOptions = isOutpostHudTarget(hudOrOptions)
     ? { hud: hudOrOptions }
     : (hudOrOptions ?? {});
@@ -176,6 +178,7 @@ export function createHudSync(
       patch.outpost2 = sector2.services(sim, run);
       patch.proving = proving.read(sim, focus, inOutpost);
       patch.prologue = prologueProgress(sim);
+      Object.assign(patch, campaignFeed.read(sim));
       return patch;
     },
   };

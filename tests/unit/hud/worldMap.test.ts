@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { CampaignProgress } from '../../../src/game/contracts/campaignProgress';
+import { initialHudState } from '../../../src/game/hud';
 import {
+  atlasHubAccess,
+  atlasZoneAccess,
   buildDeployUrl,
   createWorldMap,
   formatZoneTag,
@@ -11,6 +15,15 @@ import {
 } from '../../../src/game/hud/worldMap';
 import { SECTORS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { TILESET_ECOLOGIES } from '../../../src/sim/enemies/ecology';
+
+const SECTOR1 = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
+const progress = (openZones: string[], more: Partial<CampaignProgress> = {}): CampaignProgress => ({
+  openZones,
+  outpost2Open: false,
+  outpost3Open: false,
+  currentZone: null,
+  ...more,
+});
 
 describe('World Sector Atlas — Sectors, Outposts, and Zones census', () => {
   test('contains exactly 5 Sectors, 5 Outpost hubs, and 16 combat Zones', () => {
@@ -390,6 +403,45 @@ function collectText(el: FakeElement): string {
   return parts.join(' ');
 }
 
+describe('World Sector Atlas — player-facing text', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test.each(['', '?dev=1'])('no internal id reaches the panel (page address "%s")', (search) => {
+    installFakeDom();
+    installFakeWindow(search);
+    const map = createWorldMap();
+    const places = [
+      { scene: 'hub', depth: 0 },
+      { scene: 'hub', depth: 1 },
+      { scene: 'tenement', depth: 2 },
+    ] as const;
+    for (const place of places) {
+      map.update({ ...initialHudState(), flow: 'playing', ...place });
+      map.setOpen(true);
+      const all = map.dialog.el as unknown as FakeElement;
+      const texts = [
+        collectText(all),
+        ...all.querySelectorAll('.wm-node').map((n) => n.getAttribute('title') ?? ''),
+        ...all.querySelectorAll('.wm-lore').map((n) => n.getAttribute('title') ?? ''),
+      ];
+      // Ids are written in snake_case; no text for the player is.
+      for (const text of texts) expect(text.match(/[a-z0-9]+_[a-z0-9_]+/gi) ?? [], place.scene).toEqual([]);
+    }
+  });
+
+  test('names the outposts as the rest of the game does, and each zone with its boss', () => {
+    installFakeDom();
+    installFakeWindow();
+    const map = createWorldMap();
+    map.setOpen(true);
+    const text = collectText(map.dialog.el as unknown as FakeElement);
+    expect(text).toContain('OUTPOST-04 // PROJECTION SANCTUARY');
+    expect(text).toContain(`◆ ${TILESET_ECOLOGIES.corroded_noir?.boss.name}`);
+  });
+});
+
 describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -399,8 +451,9 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     installFakeDom();
     const win = installFakeWindow('?seed=7');
     const uiSound = vi.fn();
+    const command = vi.fn();
     const map = createWorldMap({
-      command: vi.fn(),
+      command,
       flow: vi.fn(),
       openStation: vi.fn(),
       toggleInventory: vi.fn(),
@@ -409,6 +462,7 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     });
     map.setOpen(true);
 
+    map.update({ ...initialHudState(), campaign: progress(['corroded_noir']) });
     const nodes = map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[];
     const byTileset = new Map(nodes.map((n) => [n.getAttribute('data-tileset') ?? '', n]));
 
@@ -422,7 +476,8 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     const finale = byTileset.get('wet_room_finale');
 
     expect(outpost04?.getAttribute('data-locked')).toBe('false');
-    expect(outpost04?.hasAttribute('disabled')).toBe(false);
+    // The player stands there already.
+    expect(outpost04?.hasAttribute('disabled')).toBe(true);
     expect(zone1?.getAttribute('data-locked')).toBe('false');
     expect(zone1?.hasAttribute('disabled')).toBe(false);
 
@@ -459,30 +514,29 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(uiSound).toHaveBeenCalledWith('deny');
     expect(uiSound).not.toHaveBeenCalledWith('click');
 
-    // Clicking unlocked Zone 1 deploys cleanly.
+    // Clicking unlocked Zone 1 deploys with the command of the gate, without a page load.
     zone1?.click();
     expect(uiSound).toHaveBeenCalledWith('click');
-    const deployedParams = new URLSearchParams(win.location.search);
-    expect(deployedParams.get('scene')).toBe('tenement');
-    expect(deployedParams.get('tileset')).toBe('corroded_noir');
+    expect(command.mock.calls).toEqual([[{ type: 'deploy_sector1_zone', zoneId: 'corroded_noir' }]]);
+    expect(win.location.search).toBe('?seed=7');
+    expect(map.isOpen()).toBe(false);
   });
 
-  test('unlocks Zone 2 after Zone 1, Zone 3 after Zone 2, and Outpost II only when outpost2Authorized is true', () => {
+  test('unlocks Zone 2 after Zone 1, Zone 3 after Zone 2, and Outpost II only when it is authorized', () => {
     installFakeDom();
     const win = installFakeWindow('?seed=7');
     const uiSound = vi.fn();
-    const map = createWorldMap(
-      {
-        command: vi.fn(),
-        flow: vi.fn(),
-        openStation: vi.fn(),
-        toggleInventory: vi.fn(),
-        settings: vi.fn(),
-        uiSound,
-      },
-      { clearedZones: ['corroded_noir'] },
-    );
+    const command = vi.fn();
+    const map = createWorldMap({
+      command,
+      flow: vi.fn(),
+      openStation: vi.fn(),
+      toggleInventory: vi.fn(),
+      settings: vi.fn(),
+      uiSound,
+    });
     map.setOpen(true);
+    map.update({ ...initialHudState(), campaign: progress(['corroded_noir', 'subdeck_media']) });
 
     const getNode = (id: string) =>
       (map.dialog.el.querySelectorAll('.wm-node') as unknown as FakeElement[]).find(
@@ -495,18 +549,15 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('true');
 
     // Clearing Zone 2 unlocks Zone 3, while Outpost II remains locked until authorized.
-    map.setCampaignState({
-      clearedZones: ['corroded_noir', 'subdeck_media'],
-      outpost2Authorized: false,
-    });
+    map.update({ ...initialHudState(), campaign: progress(SECTOR1) });
     expect(getNode('cyanotype_vault')?.getAttribute('data-locked')).toBe('false');
     expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('true');
     expect(getNode('sodium_lightbox')?.getAttribute('data-locked')).toBe('true');
 
     // Authorizing Outpost II unlocks Outpost II + Sector II Zone 1 while keeping III–V locked.
-    map.setCampaignState({
-      clearedZones: ['corroded_noir', 'subdeck_media', 'cyanotype_vault'],
-      outpost2Authorized: true,
+    map.update({
+      ...initialHudState(),
+      campaign: progress([...SECTOR1, 'sodium_lightbox'], { outpost2Open: true }),
     });
     expect(getNode('hub_foundry')?.getAttribute('data-locked')).toBe('false');
     expect(getNode('sodium_lightbox')?.getAttribute('data-locked')).toBe('false');
@@ -516,9 +567,45 @@ describe('World Sector Atlas — Campaign Lock states (Owner Decision A1)', () =
     expect(getNode('hub_collapse')?.getAttribute('data-locked')).toBe('true');
 
     getNode('hub_foundry')?.click();
-    const params = new URLSearchParams(win.location.search);
-    expect(params.get('scene')).toBe('hub');
-    expect(params.get('tileset')).toBe('hub_foundry');
+    expect(command.mock.calls).toEqual([[{ type: 'travel_hub', hubId: 'hub_foundry' }]]);
+    expect(win.location.search).toBe('?seed=7');
+  });
+
+  test('offers each zone from its own outpost only, and says where to go otherwise', () => {
+    const outpost1 = {
+      scene: 'hub',
+      depth: 0,
+      campaign: progress(['corroded_noir', 'subdeck_media']),
+    } as const;
+    expect(atlasZoneAccess('subdeck_media', outpost1).command).toEqual({
+      type: 'deploy_sector1_zone',
+      zoneId: 'subdeck_media',
+    });
+    expect(atlasZoneAccess('cyanotype_vault', outpost1).locked).toBe(true);
+    expect(atlasZoneAccess('sodium_lightbox', outpost1).locked).toBe(true);
+    expect(atlasHubAccess('hub_foundry', outpost1).locked).toBe(true);
+
+    const open = { ...outpost1, campaign: progress([...SECTOR1, 'sodium_lightbox'], { outpost2Open: true }) };
+    expect(atlasHubAccess('hub_foundry', open).command).toEqual({ type: 'travel_hub', hubId: 'hub_foundry' });
+    expect(atlasZoneAccess('sodium_lightbox', open).note).toBe('Deploy at Outpost II');
+    expect(atlasZoneAccess('sodium_lightbox', { ...open, depth: 1 }).command).toEqual({
+      type: 'deploy_sector2_zone',
+      zoneId: 'sodium_lightbox',
+    });
+
+    const fighting = {
+      scene: 'tenement',
+      depth: 0,
+      campaign: progress(['corroded_noir', 'subdeck_media'], { currentZone: 'corroded_noir' }),
+    } as const;
+    expect(atlasZoneAccess('corroded_noir', fighting)).toEqual({
+      locked: false,
+      command: null,
+      note: 'You are here',
+    });
+    expect(atlasZoneAccess('subdeck_media', fighting).note).toBe('Deploy at Outpost-04');
+    expect(atlasHubAccess('projection_sanctuary', fighting).command).toBeNull();
+    expect(atlasHubAccess('hub_bleach', open).locked).toBe(true);
   });
 
   test('preserves ?dev=1 override so all 5 Outposts and 16 Zones are unlocked for dev inspection', () => {

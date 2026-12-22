@@ -1,7 +1,7 @@
 /**
  * Level view built from `sim.level` on each `level` event:
  *  - floor (one mesh per surface kind, wet layer, paint layer)       floor/
- *  - walls (merged, line-of-sight dither fade)                        walls/
+ *  - walls (merged, solid; nothing fades them)                       walls/
  *  - props (one InstancedMesh per kind) and station landmarks         props/, stations/, kit/
  *  - light fixtures, real light pool, glow pools, reflection streaks  lights/
  *  - key light, hemisphere fill, fog, neon environment                lights/keyLight, atmosphere/
@@ -37,9 +37,7 @@ import {
   stepHubRoutines,
 } from '../../../sim/npc/hubRoutines';
 import { type Sim, STEP } from '../../../sim/sim';
-import { areFloorHazardsEnabledForScene } from '../../../sim/systems/trapsAndDestructibles';
 import { Inventory, IsPlayer, Position, Run } from '../../../sim/traits';
-import { isFoundryGround } from '../../../sim/zones/foundryGround';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
@@ -56,8 +54,7 @@ import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFloorMask } from './floor/floorMask';
 import { floorSurfaceFor } from './floor/floorSurfaces';
 import { createFloor, type FloorPart } from './floor/floorView';
-import { createFloorHazardView } from './floorHazardView';
-import { createFoundryHazardView, type FoundryHazardViewPart } from './foundryHazardView';
+import { createGroundHazards } from './groundHazards';
 import { createDebriefFeed } from './hubDebriefs';
 import {
   createFoundryHubLandmarksRig,
@@ -394,16 +391,7 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
   const foundryHub: FoundryHubLandmarksRig | null =
     level.theme === 'hub' && tileset.id === 'hub_foundry' ? createFoundryHubLandmarksRig(group) : null;
 
-  // Live Foundry Hazard pools, slag vent telegraphs & landmark pylons (only on the ground of Sector II).
-  const foundryHazards: FoundryHazardViewPart | null =
-    level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
-      ? createFoundryHazardView(group)
-      : null;
-
-  // Steam jets and tripwires of Sector II and later.
-  const floorHazards = areFloorHazardsEnabledForScene(level.theme, tileset.id)
-    ? createFloorHazardView(group)
-    : null;
+  const groundHazards = createGroundHazards(group, level, tileset.id);
 
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
   const gallery = createGalleryLevelView(group, level);
@@ -447,8 +435,8 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
       if (!m) throw new Error(`level view: surface ${id} missing`);
       return m;
     };
-    floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset);
-    walls = createWalls(level, get(wallSurfaceFor(tileset)), uniforms, tier.detail, tileset);
+    floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
+    walls = createWalls(level, get(wallSurfaceFor(tileset)), uniforms, tier.detail, tileset, tier.chunkTiles);
     kitMat = createKitMaterial(
       'props',
       { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
@@ -598,16 +586,14 @@ export function createLevelView(ctx: ViewContext, sim: Sim): LevelView {
         const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
         foundryHub.syncDiorama(cleared, capstoneDefeated, frame.dt);
       }
-      foundryHazards?.update(s, events, frame);
-      floorHazards?.update(s, frame, ctx.reducedMotion);
+      groundHazards.update(s, events, frame, ctx.reducedMotion);
       gallery?.update(s, ctx.reducedMotion ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
     },
     dispose() {
       disposed = true;
       prologueMarkers?.dispose();
-      foundryHazards?.dispose();
-      floorHazards?.dispose();
+      groundHazards.dispose();
       gallery?.dispose();
       foundryHub?.dispose();
       outpostHub?.dispose();

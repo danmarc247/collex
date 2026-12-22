@@ -22,6 +22,7 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
   let activeSource: AudioBufferSourceNode | null = null;
   let activeGain: GainNode | null = null;
   let volume = 0.7;
+  let localRequest = 0;
   let trackLabel = 'none (drop .mp3 into public/music/)';
 
   function ensureContext(): AudioContext | null {
@@ -81,10 +82,12 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
 
   return {
     async loadLocalFile(file) {
+      const request = ++localRequest;
       const c = ensureContext();
       if (!c) throw new Error('Web Audio unavailable');
       const arr = await file.arrayBuffer();
       const buf = await c.decodeAudioData(arr);
+      if (request !== localRequest) return trackLabel;
       crossfadeTo(buf, `${file.name} (local loop)`);
       return trackLabel;
     },
@@ -95,6 +98,7 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       }
     },
     stop() {
+      localRequest++;
       if (!activeSource || !activeGain || !ctx) return;
       const now = ctx.currentTime;
       const s = activeSource;

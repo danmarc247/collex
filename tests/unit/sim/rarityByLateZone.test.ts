@@ -14,7 +14,7 @@ const zones = TARGET.map(([zone]) => zone);
 const count = createRarityCount();
 
 describe('rarity from zone to zone in Sectors 4 and 5', () => {
-  test.each([7, 11, 23])(
+  test.each([7, 11, 23, 31, 42, 57, 61, 72, 83, 94, 105, 116])(
     'one character of level 19 clears six zones, seed %i',
     { timeout: 60_000 },
     (seed) => {

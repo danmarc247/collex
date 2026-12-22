@@ -3,6 +3,7 @@
  * rows and the tooltip show the item's line icon; icons are decorative; no per-frame DOM work.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { ICON_SET } from '../../src/game/hud/itemIcons';
@@ -61,14 +62,14 @@ afterEach(() => {
 });
 
 describe('item icons in the HUD', () => {
-  test('Inventory cell shows the icon: a tier 3 Rebar Pole-Cannon cell holds its icon and names item and tier', () => {
+  test('Inventory cell shows the icon: a tier 3 Rebar Pole-Cannon cell holds its icon and names item and tier', async () => {
     store.setState({ flow: 'playing', items: [makeItem(11)] });
     hud.toggleInventory(true);
     const cell = q('[data-item-id="11"]');
     expect(cell.querySelector('svg.item-icon')?.getAttribute('data-icon')).toBe('rebar_halberd');
-    const label = cell.getAttribute('aria-label') ?? '';
-    expect(label).toContain('Rebar Pole-Cannon');
-    expect(label).toMatch(new RegExp(TIER_NAMES[3], 'i'));
+    const button = page.elementLocator(cell);
+    await expect.element(button).toHaveAccessibleName(/Rebar Pole-Cannon/);
+    await expect.element(button).toHaveAccessibleName(new RegExp(TIER_NAMES[3], 'i'));
     // Tooltip shows the 32 px icon and still the tier badge in words.
     cell.focus();
     const tip = q('.inspector');

@@ -28,6 +28,7 @@ import { createStoryIntent } from './game/intents/story';
 import { gradePreview } from './game/levelGrade';
 import { createLevelViews } from './game/levelViews';
 import { createLoop } from './game/loop';
+import { lazyTransition } from './game/orbitalTransition';
 import { ownerMusic } from './game/ownerMusic';
 import { watchPage } from './game/pageEvents';
 import { paintDuration } from './game/paintDecay';
@@ -36,6 +37,7 @@ import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
 import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
+import { firefoxStandHint } from './game/standHint';
 import { createStartState } from './game/startState';
 import { createStoryFrame } from './game/storyFrame';
 import { createTestHooks } from './game/testHooks';
@@ -46,7 +48,6 @@ import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
 import { createHud, createHudStore } from './hud';
-import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
 import type { HudIntents } from './hud/state';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
@@ -93,7 +94,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       tension.triggerClimax(focus.x, focus.z);
     }
   };
-  window.addEventListener('collex:vfx-preview', onVfxPreview);
   renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
@@ -176,6 +176,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       setVolumes: () => setVolumes(),
     }),
     musicStatus: () => score?.status() ?? 'silent',
+    dialogueVoice: (name, glyph) => audio?.dialogueVoice?.(name, glyph),
     uiSound: (name) => audio?.ui(name),
     postponeStory: () => hubAccess.talkPostponed(),
     chooseStory: createStoryIntent({ modules, command }),
@@ -198,10 +199,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     overlayOpen: () => hud.capturesInput(),
   });
   const isUiCaptured = () => hud.capturesInput() || terminal.captured;
+  const playing = () => flow.state === 'playing' && !isUiCaptured();
   const input = createInput(canvas, settings.current.bindings, {
     padBindings: settings.current.padBindings,
     capture: isUiCaptured,
+    playing,
   });
+  const standHint = await firefoxStandHint(testMode, opts.hudRoot, input, playing);
   const sync = createHudSync(new THREE.Vector3(), {
     loot,
     getHubCrew: () => ctx.hubCrew,
@@ -212,18 +216,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const cursor = createGroundCursor(scene);
   const titleSculpture = createTitleSculpture(scene);
   const statsOverlay = createStatsOverlay(renderer, !testMode);
-  const orbitalTransition = testMode ? null : createOrbitalTransitionOverlay();
+  const orbitalTransition = testMode ? null : lazyTransition();
   orbitalTransition?.setEnabled(!settings.current.reduceFlashing);
   const zonePreload = createZonePreloadOverlay(!testMode);
   const quarksFx = createQuarksFx(scene);
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
-  const collapse = createCollapseController({
-    onEnter: () => {
-      audio?.setPaused(true);
-    },
-  });
+  const collapse = createCollapseController({ onEnter: () => audio?.setPaused(true) });
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -270,6 +270,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     reducedMotion: () => settings.current.reducedMotion,
     collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
   });
+  window.addEventListener('collex:vfx-preview', onVfxPreview);
   const setVolumes = () => applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
   const mixFor = createAudioMix({
@@ -410,8 +411,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   /* ---------- start ---------- */
-  const autoStart = testMode ? null : takeStartRequest();
-  const request = notice ? null : autoStart;
+  const request = !testMode && takeStartRequest() && !notice;
   // The title screen needs no level; one is built when the player leaves the title, or right below.
   if (testMode || flow.state !== 'title') await levels.build();
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
@@ -485,6 +485,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       unwatchPage();
       terminal.dispose();
       levels.dispose();
+      standHint?.dispose();
       input.dispose();
       notice?.dispose();
       hud.dispose();

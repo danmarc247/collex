@@ -5,7 +5,10 @@ const MS_PER_CHARACTER = 18;
 const MAX_PAGE_MS = 4200;
 
 /** One animation per conversation, including pages with several speakers. */
-export function createDialogueTyping(lines: HTMLElement, tick: () => void) {
+export function createDialogueTyping(
+  lines: HTMLElement,
+  voice: (name: string | null, glyph?: string) => void,
+) {
   const skip = h('button', {
     type: 'button',
     class: 'story-skip',
@@ -53,6 +56,7 @@ export function createDialogueTyping(lines: HTMLElement, tick: () => void) {
     finish = () => {
       window.cancelAnimationFrame(frame);
       finish = undefined;
+      voice(null);
       for (const { row, printed, pending, text } of rows) {
         row.classList.remove('story-waiting');
         printed.replaceWith(text);
@@ -75,7 +79,10 @@ export function createDialogueTyping(lines: HTMLElement, tick: () => void) {
         count++;
         current.printed.textContent += glyph;
         current.pending.textContent = current.text.slice(current.printed.textContent.length);
-        if (glyph.trim() && !document.hidden) tick();
+        const speaker = current.row.dataset.voice;
+        if (!speaker || document.hidden) {
+          if (offset === 1 || document.hidden) voice(null);
+        } else if (glyph.trim()) voice(speaker, glyph);
         if (offset === current.glyphs.length) {
           current.printed.classList.remove('story-cursor');
           index++;

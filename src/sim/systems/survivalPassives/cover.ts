@@ -1,4 +1,5 @@
 /** Whether the hero stands next to a wall. */
+import { HEX_R, HEX_ROW, HEX_W, hexToWorld, pushCircleOutOfHex, worldToHex } from '../../hex';
 import { type Level, Tile } from '../../level';
 import { PASSIVE_DEFS } from './passives.data';
 
@@ -10,23 +11,16 @@ export function isNearCover(
   range: number = PASSIVE_DEFS.reinforced_bulkhead.coverRange,
 ): boolean {
   const r2 = range * range;
-  const cx = Math.floor(x);
-  const cz = Math.floor(z);
-  const span = Math.ceil(range);
-
-  for (let dz = -span; dz <= span; dz++) {
-    const ty = cz + dz;
-    if (ty < 0 || ty >= level.h) continue;
-    for (let dx = -span; dx <= span; dx++) {
-      const tx = cx + dx;
-      if (tx < 0 || tx >= level.w) continue;
-      const tile = level.tiles[ty * level.w + tx];
-      if (tile !== Tile.WALL) continue;
-      const nearX = Math.max(tx, Math.min(x, tx + 1));
-      const nearZ = Math.max(ty, Math.min(z, ty + 1));
-      const distX = x - nearX;
-      const distZ = z - nearZ;
-      if (distX * distX + distZ * distZ <= r2) return true;
+  const { col, row } = worldToHex(x, z);
+  const span = Math.ceil((range + 2 * HEX_R) / Math.min(HEX_W, HEX_ROW));
+  const point = { x, z };
+  const centre = { x: 0, z: 0 };
+  for (let r = Math.max(0, row - span); r <= Math.min(row + span, level.h - 1); r++) {
+    for (let c = Math.max(0, col - span); c <= Math.min(col + span, level.w - 1); c++) {
+      if (level.tiles[r * level.w + c] !== Tile.WALL) continue;
+      hexToWorld(c, r, centre);
+      // A miss leaves point unchanged. On contact we return immediately.
+      if (pushCircleOutOfHex(point, centre.x, centre.z, range + 1e-9)) return true;
     }
   }
 

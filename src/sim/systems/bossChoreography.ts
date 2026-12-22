@@ -51,6 +51,7 @@ import { lineOfSight, walkable } from '../nav';
 import { Body, Clock, Enemy, Facing, Health, Position } from '../traits';
 import { ENEMY, ENEMY_STATS } from '../tuning';
 import { circleFree, moveCircle } from './collide';
+import { HIT_LIMITS } from './hitLimits';
 import { emit, must, type SimInternal } from './internal';
 
 export {
@@ -796,20 +797,17 @@ function buildSector2BossAttackInstance(
   const spec = ACT2_CAPSTONE_ATTACK_SPECS[act2Pattern];
   const basePattern = ACT2_TO_BASE_BOSS_PATTERN[act2Pattern];
   const basePlan = resolvePatternPlan(basePattern, state.phase);
-  const cadence = state.isCapstone
-    ? ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].cadenceMultiplier
-    : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].phases[state.phase]
-        .cadenceMultiplier;
-  const dmgScale = state.isCapstone
-    ? ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].damageMultiplier
-    : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox'].phases[state.phase]
-        .damageMultiplier;
+  const { cadenceMultiplier: cadence, damageMultiplier: dmgScale } = (
+    state.isCapstone
+      ? ACT2_CAPSTONE_BOSS_SPEC
+      : SECTOR2_ZONE_BOSS_PROFILES[state.sector2ZoneId ?? 'sodium_lightbox']
+  ).phases[state.phase];
 
   const dx = targetX - originX;
   const dz = targetZ - originZ;
   const angle = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : 0;
 
-  const windupTicks = Math.max(18, Math.round(spec.windupSteps * cadence));
+  const windupTicks = Math.max(HIT_LIMITS.heavyWarnSteps, Math.round(spec.windupSteps * cadence));
   const activeTicks = spec.activeSteps;
   const recoveryTicks = Math.max(14, Math.round(spec.recoverySteps * cadence));
   const plan = {

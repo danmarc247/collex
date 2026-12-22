@@ -540,7 +540,7 @@ describe('Orbital Glitch Transition Overlay', () => {
       .map((file) => readFileSync(resolve(root, file), 'utf8'))
       .join('\n');
     expect(gameSrc).toContain('createOrbitalTransitionOverlay');
-    expect(gameSrc).toContain('testMode ? null : createOrbitalTransitionOverlay()');
+    expect(gameSrc).toContain('testMode ? null : lazyTransition()');
     expect(gameSrc).toContain('orbitalTransition?.dispose()');
     expect(gameSrc).toContain('createZonePreloadOverlay(!testMode)');
     expect(gameSrc).toContain('zonePreload.dispose()');

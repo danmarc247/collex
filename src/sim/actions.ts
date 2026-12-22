@@ -9,7 +9,14 @@ type ChassisProfileId = 'vanguard_breacher' | 'arc_technician' | 'optic_marksman
  * inside step() (`src/sim/debugSandbox.ts`), so a recorded command list replays exactly.
  */
 export type DebugCommand =
-  | { type: 'spawn_enemy'; kind: EnemyKind; elite?: boolean; count?: number; radius?: number }
+  | {
+      type: 'spawn_enemy';
+      kind: EnemyKind;
+      elite?: boolean;
+      count?: number;
+      radius?: number;
+      trait?: 'volatile';
+    }
   | { type: 'clear_enemies' }
   | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
   | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }

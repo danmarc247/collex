@@ -33,7 +33,7 @@ export default defineConfig({
             },
             {
               name: 'vendor-viz',
-              test: /[\\/]node_modules[\\/](?:d3(?:-[^\\/]+)?|gsap|xstate|zustand)[\\/]/,
+              test: /[\\/]node_modules[\\/](?:gsap|xstate|zustand)[\\/]/,
               priority: 25,
             },
             {

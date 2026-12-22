@@ -1,3 +1,4 @@
+import { terrainRadius } from '../bodyRoom';
 import { HEX_DIRS, hexToWorld, pushCircleOutOfHex, worldToHex } from '../hex';
 import type { NavGrid } from '../sim';
 
@@ -60,6 +61,17 @@ export function moveCircle(
     pos.z += sz;
     resolve(nav, pos, r);
   }
+}
+
+/** Moves an enemy: against walls and cover it is narrower than its body, see `terrainRadius`. */
+export function moveEnemy(
+  nav: NavGrid,
+  pos: { x: number; z: number },
+  dx: number,
+  dz: number,
+  bodyRadius: number,
+): void {
+  moveCircle(nav, pos, dx, dz, terrainRadius(bodyRadius));
 }
 
 /** True when a circle at this world point overlaps no blocked hex cell. */

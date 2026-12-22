@@ -7,6 +7,7 @@ export const UI_SOUNDS = {
   deny: 'ui_deny',
   equip: 'ui_equip',
   tab: 'ui_tab',
+  lowHealth: 'ui_low_health',
 } as const;
 
 /** Menus can stay open on a single simulation tick. Use the audio clock for hover instead. */

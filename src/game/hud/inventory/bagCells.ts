@@ -37,7 +37,6 @@ export function renderBag(bag: HTMLElement, s: HudState, toolbar: BagToolbar, ac
       'data-tier': it.tier,
       'data-locked': it.locked ? 'true' : null,
       'data-junk': it.junk ? 'true' : null,
-      'aria-label': `${it.name}, ILV ${it.level}, ${tierBadge(it).textContent ?? ''}${it.locked ? ', locked' : ''}${it.junk ? ', junk' : ''}. ${STR.inventory.equipHint}`,
     });
     cell.style.setProperty('--tier', tierCss(it));
     cell.style.setProperty('--rarity-color', rarityVar(it.tier));
@@ -52,6 +51,12 @@ export function renderBag(bag: HTMLElement, s: HudState, toolbar: BagToolbar, ac
     if (it.junk && !it.locked)
       cell.append(h('span', { class: 'cell-junk', 'aria-hidden': 'true', text: 'JUNK' }));
 
+    cell.append(
+      h('span', {
+        class: 'slot-details',
+        text: `${it.name}, ILV ${it.level}, ${tierBadge(it).textContent ?? ''}${it.locked ? ', locked' : ''}${it.junk ? ', junk' : ''}. ${STR.inventory.equipHint}`,
+      }),
+    );
     const activateBagItem = () => {
       if (isGem(it)) {
         const frames = ownedFrames(s);

@@ -7,14 +7,11 @@
  * two pylons, joined by an electric beam while it is armed; after it has fired the beam is gone and
  * grows back from both pylons. The hardware itself is modelled in floorHazardParts.ts.
  */
-import { attribute, mix, mx_noise_float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { mix, mx_noise_float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Sim } from '../../../sim/sim';
-import {
-  type ArcPylon,
-  getWorldFloorHazardsState,
-  type PressureVent,
-} from '../../../sim/systems/trapsAndDestructibles';
+import { getWorldFloorHazardsState } from '../../../sim/systems/floorHazardState';
+import type { ArcPylon, PressureVent } from '../../../sim/systems/trapsAndDestructibles';
 import type { FrameInfo } from '../types';
 import {
   buildChannelSegment,
@@ -26,6 +23,7 @@ import {
   SEGMENT,
   WIRE_HEIGHT,
 } from './floorHazardParts';
+import { createHazardMetal } from './hazardMetal';
 
 const MAX_VENTS = 8;
 const MAX_WIRES = 6;
@@ -65,16 +63,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
   group.name = 'floor_hazards';
   parent.add(group);
 
-  // Brushed metal: the parts carry colour, glow, roughness and metalness; fine streaks break it up.
-  const metal = new THREE.MeshStandardNodeMaterial();
-  metal.name = 'floor-hazard-metal';
-  const surf = attribute('aSurf', 'vec4');
-  const brush = mx_noise_float(vec3(uv().x.mul(9), uv().y.mul(160), 0));
-  const paint = attribute('color', 'vec3');
-  metal.colorNode = paint.mul(brush.mul(0.22).add(1));
-  metal.roughnessNode = surf.y.add(brush.mul(0.12)).clamp(0.05, 1);
-  metal.metalnessNode = surf.z;
-  metal.emissiveNode = paint.mul(surf.x);
+  const metal = createHazardMetal();
   const glow = (color: number, opacity: number, additive = false) =>
     new THREE.MeshBasicNodeMaterial({
       color,

@@ -267,7 +267,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'medusa_tracked',
     'PRUSSIAN ARCHITECT',
-    6.25,
+    6.65,
   ),
   // Sector II — Foundry & Ferrofluid
   sodium_lightbox: buildEcology(

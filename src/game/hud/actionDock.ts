@@ -55,6 +55,8 @@ export interface ActionDockOptions {
 export interface ActionDockPart extends Part {
   readonly gearBtn: HTMLElement;
   readonly skillsBtn: HTMLElement;
+  /** Play has stopped: the next health value is a starting point, not a drop. */
+  rest(): void;
   dispose(): void;
 }
 
@@ -159,6 +161,9 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
     maxCharges,
   };
 }
+
+/** Share of full health below which the dock warns. */
+const LOW_HEALTH = 0.3;
 
 export function createActionDock(intents: HudIntents, options?: ActionDockOptions): ActionDockPart {
   // --- Top 16px Integrated Vitals Rail -------------------------------------------------------
@@ -307,11 +312,16 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   el.addEventListener('mousedown', (e) => e.preventDefault());
 
   let gearPulsing = false;
+  /** Null until play begins, so that health that is already low then does not count as a drop. */
+  let wasLow: boolean | null = null;
 
   return {
     el,
     gearBtn: bag.el,
     skillsBtn: skillsBtn.el,
+    rest() {
+      wasLow = null;
+    },
     update(s: HudState) {
       const finale = !!s.map?.finale;
       toggleClass(vitalsRail, 'is-finale', finale);
@@ -326,7 +336,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
       setStyle(hpFill, 'width', `${hpPct.toFixed(1)}%`);
       setText(hpText, `${Math.ceil(s.hp)}/${Math.round(hpMax)}`);
-      toggleClass(hpWrap, 'is-low', s.hp / hpMax < 0.3);
+      const low = s.hp / hpMax < LOW_HEALTH;
+      toggleClass(hpWrap, 'is-low', low);
+      if (low && wasLow === false && s.hp > 0) intents.uiSound('lowHealth');
+      wasLow = low;
 
       const enMax = Math.max(1, s.energyMax);
       const enPct = Math.max(0, Math.min(100, (s.energy / enMax) * 100));

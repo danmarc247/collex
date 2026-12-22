@@ -23,10 +23,17 @@ export {
 } from './bindings';
 export type { SkillActionFlags };
 
+// Firefox reserves Shift + secondary click. A custom binding takes priority over the fallbacks.
+export function standKeys(bindings: Bindings): string[] {
+  const bound = new Set(Object.values(bindings).flat());
+  return [...bindings.standGround, ...['ShiftRight', 'KeyR'].filter((code) => !bound.has(code))];
+}
+
 export interface InputOptions {
   padBindings?: Partial<PadBindings>;
   /** Optional predicate returning true when an overlay or modal captures gameplay input. */
   capture?: () => boolean;
+  playing?: () => boolean;
 }
 
 export interface InputState {
@@ -45,6 +52,8 @@ export interface InputState {
   leftPressed: boolean;
   /** Right mouse button currently held down (stand-and-attack). */
   rightHeld: boolean;
+  /** Stand-in-place modifier held (the standGround binding, or an unassigned Right Shift or R). */
+  shiftHeld: boolean;
   /** Analog gamepad state (polled once per frame via pollGamepad). */
   pad: {
     active: boolean;
@@ -112,6 +121,7 @@ export function createInput(
   const fresh = new Set<string>();
   let padBindings = parsePadBindings(options?.padBindings);
   let activeBindings: Bindings = mergeBindings(bindings);
+  let stand = standKeys(activeBindings);
   const byCode = new Map<string, ActionName[]>();
   const rebuildByCode = (): void => {
     byCode.clear();
@@ -148,6 +158,7 @@ export function createInput(
     leftHeld: false,
     leftPressed: false,
     rightHeld: false,
+    shiftHeld: false,
     pad: {
       active: false,
       moveX: 0,
@@ -260,6 +271,8 @@ export function createInput(
     setBindings(next, pad) {
       if (pad) padBindings = parsePadBindings(pad);
       activeBindings = mergeBindings(next);
+      stand = standKeys(activeBindings);
+      state.shiftHeld = stand.some((code) => down.has(code));
       rebuildByCode();
     },
     getBindings() {
@@ -316,6 +329,14 @@ export function createInput(
     );
   };
 
+  // A focused HUD button can turn a dodge into a second click. Preserve menu focus.
+  const releaseButton = () => {
+    const active = document.activeElement;
+    if (!options?.playing?.() || active?.tagName !== 'BUTTON') return false;
+    (active as HTMLElement).blur();
+    return true;
+  };
+
   window.addEventListener(
     'keydown',
     (e) => {
@@ -323,11 +344,14 @@ export function createInput(
       if ((e.key === 'Enter' || e.code === 'NumpadEnter') && options?.capture?.()) return;
       // Firefox opens quick find on / and ', which then takes every key until it is closed.
       if ((e.key === '/' || e.key === "'") && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
+      if (releaseButton() && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault();
+      if (e.code === 'Tab' && options?.playing?.()) e.preventDefault();
       if (byCode.has(e.code) && (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow'))) {
         // Keep the page from scrolling or moving focus while playing.
         if (document.activeElement === document.body || document.activeElement === target) e.preventDefault();
       }
       if (!e.repeat) press(e.code);
+      if (stand.includes(e.code)) state.shiftHeld = true;
     },
     opts,
   );
@@ -335,6 +359,9 @@ export function createInput(
     'keyup',
     (e) => {
       down.delete(e.code);
+      if (stand.includes(e.code)) {
+        state.shiftHeld = stand.some((code) => down.has(code));
+      }
     },
     opts,
   );
@@ -344,6 +371,7 @@ export function createInput(
       down.clear();
       state.leftHeld = false;
       state.rightHeld = false;
+      state.shiftHeld = false;
     },
     opts,
   );

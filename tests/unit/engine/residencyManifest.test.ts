@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { ANIMS, CHARACTERS, SURFACES } from '../../../src/engine/assets/manifest';
 import {
@@ -22,6 +23,17 @@ describe('residencyManifest budget constants', () => {
 });
 
 describe('buildSectorResidencyManifest', () => {
+  test('every declared byte count matches the shipped files, including all three surface maps', () => {
+    const surfaces = new Map(Object.values(SURFACES).map((s) => [s.color, s]));
+    for (const sector of ALL_SECTORS) {
+      for (const entry of buildSectorResidencyManifest(sector)) {
+        const surface = surfaces.get(entry.path);
+        const files = surface ? [surface.color, surface.normal, surface.orm] : [entry.path];
+        const bytes = files.reduce((total, file) => total + statSync(`public/${file}`).size, 0);
+        expect.soft(entry.byteSize, entry.path).toBe(bytes);
+      }
+    }
+  });
   test('builds deterministic 4-tier manifests with unique entries and valid byte sizes for all 5 Sectors', () => {
     for (const sectorId of ALL_SECTORS) {
       const first = buildSectorResidencyManifest(sectorId);

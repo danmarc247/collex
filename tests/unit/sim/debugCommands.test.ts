@@ -3,6 +3,7 @@ import type { Command } from '../../../src/sim/actions';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { hurtPlayer } from '../../../src/sim/systems/combat';
+import { HIT_LIMITS } from '../../../src/sim/systems/hitLimits';
 import { Enemy, Health, Player } from '../../../src/sim/traits';
 import { actions, inv, must, player, refSim, runState } from './helpers';
 
@@ -77,6 +78,7 @@ describe('Debug actions and god mode are step() commands', () => {
 
     // Control: with god mode off the same hit kills.
     step(sim, actions({ commands: [{ type: 'god_mode', on: false }] }));
+    for (let i = 0; i < HIT_LIMITS.graceSteps; i++) step(sim, actions());
     hurtPlayer(sim, max * 50, 12, 12, 0, null);
     expect(runState(sim).flow).toBe('dead');
   });

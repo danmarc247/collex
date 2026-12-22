@@ -236,7 +236,7 @@ export const ENEMY_STATS: Record<EnemyKind, EnemyStats> = {
     accel: 0.3,
     engage: 3.2,
     shape: 'lunge',
-    windup: 18,
+    windup: 30,
     active: 8,
     recover: 24,
     cooldown: 50,

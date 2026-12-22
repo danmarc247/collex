@@ -61,7 +61,8 @@ export interface AudioEngine {
   /** Maps simulation events of the last steps to sounds. */
   handle(events: readonly SimEvent[], listener: ListenerState): void;
   /** UI sounds outside the simulation. */
-  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
+  dialogueVoice?(name: string | null, glyph?: string): void;
+  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth'): void;
   setPaused(paused: boolean): void;
   /** For tests and the debug overlay: names of ambience layers currently audible. */
   debug(): { layers: number; audible: string[]; context: string };

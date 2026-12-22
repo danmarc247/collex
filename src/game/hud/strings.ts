@@ -158,7 +158,7 @@ export const STR = {
     uiSkin: 'UI skin',
     compactHud: 'Compact HUD mode',
     hudAutoFade: 'Context HUD auto-fade',
-    quality: 'Graphics quality',
+    quality: 'Graphics quality (reload to apply)',
     controls: {
       dodge: 'Dodge',
       stim: 'Stim',
@@ -218,6 +218,8 @@ export const STR = {
     ] as const,
   },
   hud: {
+    standKeyHint: (key: string) =>
+      `Firefox opens its own menu on Shift + right click. Hold ${key} instead of Shift to stand still.`,
     stims: 'STIMS',
     stimKey: '[Q]',
     streak: 'STREAK',
@@ -242,7 +244,7 @@ export const STR = {
   controlsHelp: {
     leftButton: 'Left button',
     leftButtonUse: 'Move / attack target / interact',
-    standAttackKeys: 'Right button / Shift+LMB',
+    standAttackKeys: 'Right button alone / Shift+LMB',
     standAttack: 'Stand and attack',
     inventory: 'Character and inventory',
     skills: 'Skill loadout',
@@ -323,7 +325,7 @@ export const STR = {
     exit: '',
   } as Record<StationKind, string>,
   outpost2Greetings: {
-    merchant: 'Sodium Sanctuary depot open. Upgrade restock tiers or draw coolant rations.',
+    merchant: 'Sodium Sanctuary depot open. Upgrade the restock tier or book a repair.',
     gaffer: 'Furnace calibration bay online. Keep your heat-shield mantle rated for the Foundry.',
     supervisor: 'Continuity telemetry synced. Review Foundry clearance and zone dossiers.',
     vending: 'Foundry logistics dispenser ready. Access stash reserves or fabricate field gear.',
@@ -393,7 +395,7 @@ export const STR = {
     },
   },
   outpost2: {
-    sectionSupply: 'OUTPOST II // RESTOCK & CONSUMABLES',
+    sectionSupply: 'OUTPOST II // RESTOCK TIER',
     sectionRepair: 'ARMOR & SHIELD REPAIR',
     sectionShield: 'HEAT-SHIELD CALIBRATION (OPT-02)',
     sectionFoundryCraft: 'OUTPOST II // SMELT-REFORGE FURNACE',

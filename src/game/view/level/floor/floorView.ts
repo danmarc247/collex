@@ -31,6 +31,7 @@ export function createFloor(
   uniforms: LevelUniforms,
   detail: boolean,
   tileset?: TilesetSpec,
+  chunkTiles?: number,
 ): FloorPart {
   const meshes: THREE.Mesh[] = [];
   const materials: THREE.Material[] = [];
@@ -41,7 +42,7 @@ export function createFloor(
   for (const kind of floorKinds(level)) {
     const look = FLOOR[kind] ?? FLOOR[Surface.CONCRETE];
     const kindMaps = surfaceMaps ?? (look ? maps.get(look.set) : undefined);
-    const chunks = buildFloorChunks(level, kind);
+    const chunks = buildFloorChunks(level, kind, chunkTiles);
     if (!look || !kindMaps || chunks.length === 0) {
       for (const c of chunks) c.geometry.dispose();
       continue;

@@ -51,21 +51,28 @@ describe('moveCircle', () => {
 });
 
 describe('fillField', () => {
-  /** Plain BFS used as the oracle. */
-  function bfs(nav: NavGrid, goal: number, maxCost: number): number[] {
+  const neighbours = (c: number): number[] => {
+    const row = Math.floor(c / W);
+    return (HEX_DIRS[row & 1] ?? []).map(([dc, dr]) => (row + dr) * W + (c % W) + dc);
+  };
+
+  /**
+   * Plain search used as the oracle: first only steps with an open cell beside them, then from the
+   * reached cells through the narrow gaps into the rest.
+   */
+  function search(nav: NavGrid, goal: number, maxCost: number): number[] {
     const out = new Array<number>(W * H).fill(UNREACHABLE);
     out[goal] = 0;
-    const queue = [goal];
-    for (const c of queue) {
-      const cost = (out[c] as number) + 2;
-      if (cost > maxCost) continue;
-      const col = c % W;
-      const row = Math.floor(c / W);
-      for (const [dc, dr] of HEX_DIRS[row & 1] as readonly (readonly [number, number])[]) {
-        const n = (row + dr) * W + col + dc;
-        if (nav.walk[n] === 1 && out[n] === UNREACHABLE) {
-          out[n] = cost;
-          queue.push(n);
+    for (const throughGaps of [false, true]) {
+      for (let cost = 2; cost <= maxCost; cost += 2) {
+        const from = out.flatMap((v, c) => (v === cost - 2 ? [c] : []));
+        for (const c of from) {
+          const around = neighbours(c);
+          around.forEach((n, d) => {
+            const beside = [around[(d + 5) % 6], around[(d + 1) % 6]];
+            const roomy = beside.some((b) => nav.walk[b as number] === 1);
+            if (nav.walk[n] === 1 && out[n] === UNREACHABLE && (roomy || throughGaps)) out[n] = cost;
+          });
         }
       }
     }
@@ -80,7 +87,7 @@ describe('fillField', () => {
         const nav = grid(open);
         const field = new Uint16Array(W * H);
         fillField(nav, goal, field, maxCost);
-        expect(Array.from(field)).toEqual(bfs(nav, goal, maxCost));
+        expect(Array.from(field)).toEqual(search(nav, goal, maxCost));
       }),
       { seed: 2, numRuns: 150 },
     );

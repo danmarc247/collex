@@ -134,6 +134,11 @@ describe('killing blow', () => {
     } as EnemyLiveState);
     heal(sim, 1);
     killEnemy(sim, e, false);
+    // where the blast warns first, a level-up by this kill must not heal the player
+    for (let i = 0; i < 60 && !readKillingBlow(sim); i++) {
+      heal(sim, 1);
+      run(sim, actions(), 1);
+    }
     const blow = must(readKillingBlow(sim));
     expect(blow).toMatchObject({ kind: 'explosion', source: { id: 'slag_brute', rank: 'elite' } });
     expect(blow.source.affixes).toContain('volatile');

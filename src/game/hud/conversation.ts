@@ -53,6 +53,7 @@ const SPEAKER_DISPLAY_NAMES: Readonly<Record<string, string | null>> = Object.fr
   abernathy: 'SUNIL ABERNATHY-KOWAL',
   ludo: 'LUDO FENNIMORE',
   fennimore: 'LUDO FENNIMORE',
+  anselm: 'ANSELM TERN',
   interlocutor: 'ANSELM TERN',
   sovereign: 'THE PALE SOVEREIGN',
   k04: 'K-04',
@@ -95,7 +96,7 @@ export function createConversation(
     text: 'ESC',
   });
   const linesEl = h('div', { class: 'story-lines' });
-  const typing = createDialogueTyping(linesEl, () => ui.sound('typing'));
+  const typing = createDialogueTyping(linesEl, (name, glyph) => intents.dialogueVoice?.(name, glyph));
   const header = h('header', { class: 'story-header' }, speaker, typing.skip, closeBtn);
   setStyle(header, 'display', 'flex');
   setStyle(header, 'align-items', 'center');
@@ -251,7 +252,7 @@ export function createConversation(
         }
         return h(
           'p',
-          { class: 'story-line' },
+          { class: 'story-line', 'data-voice': displayName },
           h('span', { class: 'story-tag', text: `${displayName}: ` }),
           l.line,
         );

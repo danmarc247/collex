@@ -1,0 +1,31 @@
+/** How cold slows an enemy: its steps, its attack phases and the pauses between attacks. */
+import type { Entity } from 'koota';
+import type { EnemyAnim } from '../traits';
+import { enemyActionSpeedMult, enemyMoveSpeedMult } from './ailmentCombos';
+import type { SimInternal } from './internal';
+
+/** Whether a timer slowed to `mult` of its speed advances in this step. */
+function advancesAt(mult: number, tick: number): boolean {
+  return mult >= 1 || Math.floor(tick * mult) !== Math.floor((tick - 1) * mult);
+}
+
+/** The slowed wind-up is fixed when it begins, so the marker and the strike always agree. */
+export function slowedWindup(sim: SimInternal, e: Entity, steps: number): number {
+  return Math.round(steps / enemyActionSpeedMult(sim, e));
+}
+
+/**
+ * Advances the timers of `E`, the copy of the enemy's record that the caller writes back.
+ * Returns the share of its walking speed the enemy has now.
+ */
+export function advanceSlowed(
+  sim: SimInternal,
+  e: Entity,
+  E: { state: EnemyAnim; stateSteps: number; attackCooldown: number },
+  tick: number,
+): number {
+  const advances = advancesAt(enemyActionSpeedMult(sim, e), tick);
+  if (E.state === 'windup' || E.state === 'strike' || advances) E.stateSteps++;
+  if (E.attackCooldown > 0 && advances) E.attackCooldown--;
+  return enemyMoveSpeedMult(sim, e);
+}

@@ -247,3 +247,15 @@ export function levels(data: ArrayLike<number>): { peak: number; rms: number } {
 }
 
 export const toDb = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
+
+/** Transparent below 0.8, soft knee to 1: a last guard after the limiter. */
+export function softClipCurve(): Float32Array<ArrayBuffer> {
+  const n = 2048;
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    const a = Math.abs(x);
+    c[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2));
+  }
+  return c;
+}

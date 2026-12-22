@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createWorld } from 'koota';
 import { describe, expect, test, vi } from 'vitest';
+import { FEEDBACK } from '../../../src/game/feedback';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import type { SimEvent } from '../../../src/sim/events';
 import { Enemy } from '../../../src/sim/traits';
@@ -50,6 +51,15 @@ describe('screen feedback', () => {
     expect(addShake).not.toHaveBeenCalled();
     expect(feedback.holds(0.01)).toBe(false);
   });
+  test('an explosion shakes and flashes; the contained one of a canister only shakes', () => {
+    const { feedback, addShake } = setup();
+    feedback.handle([{ type: 'explosion', x: 0, z: 0, radius: 3, contained: true }]);
+    expect(addShake).toHaveBeenLastCalledWith(FEEDBACK.explosion.shake);
+    expect(feedback.flash.starts).toBe(0);
+    feedback.handle([{ type: 'explosion', x: 0, z: 0, radius: 3 }]);
+    expect(feedback.flash.starts).toBe(1);
+  });
+
   test('reduced motion: no shake and no freeze, the flash stays', () => {
     const { feedback, addShake } = setup(true);
     feedback.handle([hit({ player: true }), { type: 'explosion', x: 0, z: 0, radius: 3 }]);

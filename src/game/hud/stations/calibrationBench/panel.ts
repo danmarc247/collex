@@ -63,7 +63,7 @@ export function createCalibrationBenchPanel(
     type: 'button',
     class: 'cbp-close',
     'data-testid': 'calibration-close-btn',
-    'aria-label': 'Close Calibration Bench',
+    'aria-label': 'Close [Esc] Calibration Bench',
     text: 'CLOSE [ESC]',
   });
 

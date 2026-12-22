@@ -2,11 +2,11 @@
 
 import { parseBindings, parsePadBindings } from '../../../engine/bindings';
 import type { InputState } from '../../../engine/input';
-import type { OrbitalTransitionOverlay } from '../../hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from '../../hud/skinRegistry';
 import type { Settings } from '../../hud/state';
 import { storeSettings } from '../../storage';
 import type { ViewContext } from '../../view/types';
+import type { Transition } from '../orbitalTransition';
 import type { HudStore, LiveSettings } from '../types';
 
 /** The text and the HUD are scaled together unless the player sets both. */
@@ -32,7 +32,7 @@ export function createSettingsIntent(deps: {
   store: HudStore;
   // Created after the HUD, which needs this intent.
   input(): Pick<InputState, 'setBindings'>;
-  overlay(): OrbitalTransitionOverlay | null;
+  overlay(): Transition | null;
   setVolumes(): void;
 }): (patch: Partial<Settings>) => void {
   const { settings, ctx } = deps;

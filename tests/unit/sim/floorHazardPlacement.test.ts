@@ -6,7 +6,7 @@ import { levelRoute } from '../../../src/sim/level/route';
 import { Tile } from '../../../src/sim/level/schema';
 import type { Sim } from '../../../src/sim/sim';
 import { step } from '../../../src/sim/step';
-import { getWorldFloorHazardsState } from '../../../src/sim/systems/trapsAndDestructibles';
+import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
 
 const onFloor = (sim: Sim, x: number, z: number) => {
   const { col, row } = worldToHex(x, z);

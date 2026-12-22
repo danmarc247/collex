@@ -52,7 +52,7 @@ describe('environmental traps and destructible cover system', () => {
   });
 
   describe('explosive slag canisters', () => {
-    it('detonates on zero HP, applies radial damage and burn buildup, and chains to nearby canisters on the next fixed step', () => {
+    it('detonates on zero HP, applies radial damage and burn buildup, and chains to nearby canisters after their own fuse', () => {
       const state = createTrapSimState({ seed: 11, sector: 1 });
       const canisterA = addSlagCanister(state, { id: 'slag_a', x: 10, z: 5, hp: 40 });
       const canisterB = addSlagCanister(state, { id: 'slag_b', x: 12.5, z: 5, hp: 40 });
@@ -71,9 +71,14 @@ describe('environmental traps and destructible cover system', () => {
       });
 
       expect(shot.hitIds).toEqual(['slag_a']);
+      // It warns first, then explodes
+      const { fuseSteps, chainFuseSteps } = HAZARD_TUNING.slag;
+      expect(canisterA.detonated).toBe(false);
+      expect(enemyNearA.hp).toBe(200);
+      const eventsA = Array.from({ length: fuseSteps }, () => [...stepTrapsAndDestructibles(state)]).flat();
       expect(canisterA.detonated).toBe(true);
       expect(canisterB.detonated).toBe(false);
-      expect(canisterB.fuseSteps).toBe(1);
+      expect(canisterB.fuseSteps).toBe(chainFuseSteps);
       expect(canisterB.ignitionBuildup).toBeGreaterThanOrEqual(canisterB.ignitionThreshold);
       expect(canisterC.detonated).toBe(false);
 
@@ -82,16 +87,16 @@ describe('environmental traps and destructible cover system', () => {
       expect(enemyNearA.burnBuildup).toBe(HAZARD_TUNING.slag.burnBuildup);
       expect(enemyNearB.hp).toBe(200 - HAZARD_TUNING.slag.damage);
 
-      const detonateEvents0 = state.events.filter((e) => e.type === 'slagDetonated');
+      const detonateEvents0 = eventsA.filter((e) => e.type === 'slagDetonated');
       expect(detonateEvents0).toHaveLength(1);
-      expect(state.events).toContainEqual({
+      expect(eventsA).toContainEqual({
         type: 'slagIgnited',
         canisterId: 'slag_b',
         x: 12.5,
         z: 5,
-        fuseSteps: 1,
+        fuseSteps: chainFuseSteps,
       });
-      expect(state.events).toContainEqual({
+      expect(eventsA).toContainEqual({
         type: 'paintDrop',
         sourceId: 'slag_a',
         x: 10,
@@ -100,17 +105,19 @@ describe('environmental traps and destructible cover system', () => {
         paint: Paint.AMBER,
       });
 
-      // Subsequent fixed step: B detonates and ignites C
-      const eventsStep1 = stepTrapsAndDestructibles(state);
+      // Its fuse burned down: B detonates and ignites C
+      const chain = () =>
+        Array.from({ length: chainFuseSteps }, () => [...stepTrapsAndDestructibles(state)]).flat();
+      const eventsStep1 = chain();
       expect(canisterB.detonated).toBe(true);
       expect(canisterC.detonated).toBe(false);
-      expect(canisterC.fuseSteps).toBe(1);
+      expect(canisterC.fuseSteps).toBe(chainFuseSteps);
       expect(eventsStep1.filter((e) => e.type === 'slagDetonated')).toHaveLength(1);
       expect(enemyNearA.burnActive).toBe(true);
       expect(enemyNearB.burnActive).toBe(true);
 
-      // Next fixed step: C detonates
-      const eventsStep2 = stepTrapsAndDestructibles(state);
+      // Then C detonates
+      const eventsStep2 = chain();
       expect(canisterC.detonated).toBe(true);
       expect(eventsStep2.filter((e) => e.type === 'slagDetonated')).toHaveLength(1);
     });
@@ -120,11 +127,13 @@ describe('environmental traps and destructible cover system', () => {
       const c1 = addSlagCanister(s1, { id: 'c1', x: 5, z: 5 });
       const u1 = addTrapUnit(s1, { id: 'u1', x: 6, z: 5, hp: 300 });
       damageSlagCanister(s1, c1.id, c1.hp);
+      for (let i = 0; i < HAZARD_TUNING.slag.fuseSteps; i++) stepTrapsAndDestructibles(s1);
 
       const s5 = createTrapSimState({ seed: 7, sector: 5 });
       const c5 = addSlagCanister(s5, { id: 'c5', x: 5, z: 5 });
       const u5 = addTrapUnit(s5, { id: 'u5', x: 6, z: 5, hp: 300 });
       damageSlagCanister(s5, c5.id, c5.hp);
+      for (let i = 0; i < HAZARD_TUNING.slag.fuseSteps; i++) stepTrapsAndDestructibles(s5);
 
       expect(300 - u5.hp).toBeGreaterThan(300 - u1.hp);
     });

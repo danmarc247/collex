@@ -1,7 +1,7 @@
 /**
  * `?walls=outline`: the player, enemies within SEEN metres that are awake, and attack markers show
  * through the walls that cover them. At most three draw calls (player, all enemies, all markers),
- * plus one for each mesh of a covered boss; none for what is not covered.
+ * plus one per covered boss with a shared skin; none for what is not covered.
  */
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
@@ -32,7 +32,10 @@ export interface OutlineActor {
   readonly rig: { readonly mesh: THREE.Object3D };
   readonly heroVisual?: { readonly mesh: THREE.SkinnedMesh } | null;
   readonly sciFiChassis?: { readonly parts: readonly FigurePart[] } | null;
-  readonly bossVisual?: { readonly meshes: readonly THREE.Mesh[] } | null;
+  readonly bossVisual?: {
+    readonly meshes: readonly THREE.Mesh[];
+    readonly outline: THREE.BufferGeometry | null;
+  } | null;
 }
 
 export interface OutlineSources {
@@ -104,7 +107,12 @@ class WallOutlines {
       if (a.heroVisual) this.copy(a.heroVisual.mesh, this.tints.player, covered);
       if (!covered) continue;
       const tint = player ? this.tints.player : this.tints.enemy;
-      if (a.bossVisual) for (const m of a.bossVisual.meshes) this.copy(m, tint);
+      if (a.bossVisual) {
+        const { meshes, outline } = a.bossVisual;
+        const first = meshes[0];
+        if (first && outline) this.copy(first, tint, true, outline);
+        else for (const m of meshes) this.copy(m, tint);
+      }
       if (a.sciFiChassis) for (const p of a.sciFiChassis.parts) this.pushPart(p);
     }
     this.pushDrones(sim, eye, focus);
@@ -136,13 +144,18 @@ class WallOutlines {
   }
 
   /** Second mesh on the same geometry (and skeleton), a child of the original so it moves along. */
-  private copy(source: THREE.Mesh, tint: readonly THREE.Material[], visible = true): void {
+  private copy(
+    source: THREE.Mesh,
+    tint: readonly THREE.Material[],
+    visible = true,
+    geometry = source.geometry,
+  ): void {
     let m = this.copies.get(source);
     if (!m) {
       const mat = tint[this.white] as THREE.Material;
       const skinned = source as THREE.SkinnedMesh;
       if (skinned.isSkinnedMesh) {
-        const s = new THREE.SkinnedMesh(source.geometry, mat);
+        const s = new THREE.SkinnedMesh(geometry, mat);
         s.bindMode = skinned.bindMode;
         s.bind(skinned.skeleton, skinned.bindMatrix);
         m = s;

@@ -7,6 +7,7 @@
 import type { Entity, World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext } from '../ai/sutraRules';
 import { YukaSteering } from '../ai/yukaAgent';
+import { bossDirection } from '../bossRoute';
 import { descend } from '../nav';
 import { Body, Enemy, Health, Position, Tactic } from '../traits';
 import { CROWD, type EnemyStats } from '../tuning';
@@ -379,7 +380,10 @@ function approach(
     // The flow field leads to the player; a decoy (always within aggro range) is sought directly.
     if (dist <= 1e-6) return false;
     steer.seek(target.x, target.z);
-  } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
+  } else if (
+    (kind === 'understudy' && bossDirection(sim.nav, pos.x, pos.z, flow)) ||
+    descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)
+  ) {
     steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
   } else if (los && dist > 1e-6) {
     steer.seek(target.x, target.z);

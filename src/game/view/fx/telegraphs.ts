@@ -5,6 +5,7 @@
  * puddles. A telegraph whose enemy dies or is staggered before the strike fades out early.
  */
 import type { SimEvent } from '../../../sim/events';
+import { UNOWNED_MARK } from '../../../sim/systems/deathBlasts';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { TELEGRAPH } from './fx-tuning';
 
@@ -72,9 +73,10 @@ export class Telegraphs {
       if (t.entity === entity && t.cancelled < 0 && time - t.t0 < t.dur) t.cancelled = time;
   }
 
-  /** Entities with a live (unfinished) telegraph, for cancellation checks. */
+  /** Attackers with a live (unfinished) telegraph, for cancellation checks. A death explosion has none. */
   forEachLive(fn: (entity: number) => void, time: number): void {
-    for (const t of this.list) if (t.cancelled < 0 && time - t.t0 < t.dur) fn(t.entity);
+    for (const t of this.list)
+      if (t.entity !== UNOWNED_MARK && t.cancelled < 0 && time - t.t0 < t.dur) fn(t.entity);
   }
 
   /** Writes live telegraphs into the batch; drops finished ones. Returns strike flashes started. */

@@ -74,7 +74,7 @@ function rowFor(e: SimEvent, opts: FeedbackOptions | undefined): FeedbackRow | n
       if (e.kind === 'understudy') return FEEDBACK.bossDeath;
       return e.elite ? FEEDBACK.eliteDeath : null;
     case 'explosion':
-      return FEEDBACK.explosion;
+      return e.contained ? { ...FEEDBACK.explosion, flash: 0 } : FEEDBACK.explosion;
     case 'static':
       return FEEDBACK.static;
     case 'playerDeath':

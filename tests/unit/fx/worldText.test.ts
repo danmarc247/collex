@@ -25,7 +25,7 @@ interface DrawRecord {
 
 interface MockCanvasEnv {
   canvasesCreated: number;
-  records: DrawRecord[][];
+  records: DrawRecord[];
 }
 
 function installMockCanvasDocument(): MockCanvasEnv {
@@ -34,8 +34,6 @@ function installMockCanvasDocument(): MockCanvasEnv {
   vi.stubGlobal('document', {
     createElement(tag: string) {
       if (tag !== 'canvas') return {};
-      const slotRecords: DrawRecord[] = [];
-      env.records.push(slotRecords);
       env.canvasesCreated += 1;
 
       let current: DrawRecord | null = null;
@@ -49,7 +47,10 @@ function installMockCanvasDocument(): MockCanvasEnv {
         lineJoin: 'miter',
         clearRect() {
           current = { text: '', fillStyle: '', strokeStyle: '', pillFills: [], pillStrokes: [] };
-          slotRecords.push(current);
+          env.records.push(current);
+        },
+        getImageData() {
+          return { data: new Uint8ClampedArray([env.records.length]) };
         },
         measureText(text: string) {
           return { width: text.length * 16 };
@@ -97,14 +98,15 @@ describe('WorldTextLayer', () => {
     vi.unstubAllGlobals();
   });
 
-  test('pre-allocates fixed sprite pool by quality tier with zero per-spawn allocations', () => {
+  test('shares one raster canvas across the fixed texture layers at each quality tier', () => {
     for (const maxSlots of [18, 36]) {
       const before = env.canvasesCreated;
       const layer = new WorldTextLayer(maxSlots);
       expect(layer.group.name).toBe('world-text-3d');
-      expect(layer.group.children).toHaveLength(maxSlots);
-      expect(env.canvasesCreated - before).toBe(maxSlots);
+      expect(layer.labels).toHaveLength(maxSlots);
+      expect(env.canvasesCreated - before).toBe(1);
 
+      expect(layer.group.children).toHaveLength(1);
       for (const child of layer.group.children) {
         expect(child).toBeInstanceOf(THREE.Sprite);
         expect(child.visible).toBe(false);
@@ -116,7 +118,7 @@ describe('WorldTextLayer', () => {
         layer.spawn(`${i + 1}`, i, 1, 0, 'hit', 1.0, 0.5);
       }
       expect(env.canvasesCreated).toBe(createdAfterInit);
-      expect(layer.group.children).toHaveLength(maxSlots);
+      expect(layer.labels).toHaveLength(maxSlots);
       layer.dispose();
     }
   });
@@ -129,17 +131,14 @@ describe('WorldTextLayer', () => {
     layer.spawn('20', 0, 1, 0, 'hit', 1.0, 0.5);
     layer.spawn('30', 0, 1, 0, 'hit', 1.0, 0.5);
     layer.spawn('40', 0, 1, 0, 'hit', 1.0, 0.5);
-    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(4);
+    expect(layer.labels.filter((c) => c.visible)).toHaveLength(4);
 
     // 5th and 6th spawns wrap around and reuse slot 0 and slot 1.
     layer.spawn('50', 0, 1, 0, 'hit', 1.0, 0.5);
     layer.spawn('60', 0, 1, 0, 'hit', 1.0, 0.5);
 
-    expect(layer.group.children).toHaveLength(4);
-    expect(env.records[0]?.at(-1)?.text).toBe('50');
-    expect(env.records[1]?.at(-1)?.text).toBe('60');
-    expect(env.records[2]?.at(-1)?.text).toBe('30');
-    expect(env.records[3]?.at(-1)?.text).toBe('40');
+    expect(layer.labels).toHaveLength(4);
+    expect(layer.labels.map((label) => label.rgba[0])).toEqual([5, 6, 3, 4]);
     layer.dispose();
   });
 
@@ -149,14 +148,13 @@ describe('WorldTextLayer', () => {
     layer.spawn('LONG', 0, 1, 0, 'boss', 0.0, 0.5); // expires at 1.85
 
     layer.update(0.9);
-    expect(layer.group.children[0]?.visible).toBe(false);
-    expect(layer.group.children[1]?.visible).toBe(true);
+    expect(layer.labels[0]?.visible).toBe(false);
+    expect(layer.labels[1]?.visible).toBe(true);
 
     layer.spawn('NEW', 0, 1, 0, 'hit', 0.9, 0.5);
-    expect(env.records[0]?.at(-1)?.text).toBe('NEW');
-    expect(env.records[1]?.at(-1)?.text).toBe('LONG');
-    expect(layer.group.children[0]?.visible).toBe(true);
-    expect(layer.group.children[1]?.visible).toBe(true);
+    expect(layer.labels.map((label) => label.rgba[0])).toEqual([3, 2]);
+    expect(layer.labels[0]?.visible).toBe(true);
+    expect(layer.labels[1]?.visible).toBe(true);
     layer.dispose();
   });
 
@@ -210,7 +208,7 @@ describe('WorldTextLayer', () => {
 
     cases.forEach((c, i) => {
       layer.spawn(c.text, 0, 1, 0, c.style, 0, 0.5, c.accent);
-      const draw = env.records[i]?.at(-1);
+      const draw = env.records[i];
       expect(draw?.text).toBe(c.text);
       expect(draw?.fillStyle).toBe(c.expectedFg);
       if (c.hasPill) {
@@ -220,31 +218,31 @@ describe('WorldTextLayer', () => {
         expect(draw?.pillFills).toHaveLength(0);
         expect(draw?.pillStrokes).toHaveLength(0);
       }
-      expect(layer.group.children[i]?.visible).toBe(true);
+      expect(layer.labels[i]?.visible).toBe(true);
     });
 
     // All 6 are still alive at t = 0.76 (just before shortest lifetime 0.78).
     layer.update(0.76);
-    expect(layer.group.children.every((c) => c.visible)).toBe(true);
+    expect(layer.labels.every((c) => c.visible)).toBe(true);
 
     // Verify expiration boundaries in order.
     layer.update(0.8);
-    expect(layer.group.children[0]?.visible).toBe(false); // hit (0.78)
-    expect(layer.group.children[2]?.visible).toBe(false); // hurt (0.78)
-    expect(layer.group.children[1]?.visible).toBe(true); // crit (1.05)
+    expect(layer.labels[0]?.visible).toBe(false); // hit (0.78)
+    expect(layer.labels[2]?.visible).toBe(false); // hurt (0.78)
+    expect(layer.labels[1]?.visible).toBe(true); // crit (1.05)
 
     layer.update(1.1);
-    expect(layer.group.children[1]?.visible).toBe(false); // crit (1.05)
-    expect(layer.group.children[3]?.visible).toBe(true); // event (1.45)
-    expect(layer.group.children[5]?.visible).toBe(true); // loot (1.45)
+    expect(layer.labels[1]?.visible).toBe(false); // crit (1.05)
+    expect(layer.labels[3]?.visible).toBe(true); // event (1.45)
+    expect(layer.labels[5]?.visible).toBe(true); // loot (1.45)
 
     layer.update(1.5);
-    expect(layer.group.children[3]?.visible).toBe(false); // event (1.45)
-    expect(layer.group.children[5]?.visible).toBe(false); // loot (1.45)
-    expect(layer.group.children[4]?.visible).toBe(true); // boss (1.85)
+    expect(layer.labels[3]?.visible).toBe(false); // event (1.45)
+    expect(layer.labels[5]?.visible).toBe(false); // loot (1.45)
+    expect(layer.labels[4]?.visible).toBe(true); // boss (1.85)
 
     layer.update(1.9);
-    expect(layer.group.children[4]?.visible).toBe(false); // boss (1.85)
+    expect(layer.labels[4]?.visible).toBe(false); // boss (1.85)
     layer.dispose();
   });
 
@@ -254,12 +252,12 @@ describe('WorldTextLayer', () => {
     layer.spawnLootDrop(0, 0, 0, 0, 0.5);
     layer.spawnLootDrop(1, 0, 0, 0, 0.5);
     layer.spawnLootDrop(2, 0, 0, 0, 0.5);
-    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(0);
+    expect(layer.labels.filter((c) => c.visible)).toHaveLength(0);
 
     const tiers = [3, 4, 5, 6] as const;
     tiers.forEach((tier, idx) => {
       layer.spawnLootDrop(tier, idx, 0, 1.0, 0.5);
-      const draw = env.records[idx]?.at(-1);
+      const draw = env.records[idx];
       const expectedHex = `#${TIER_COLORS[tier].toString(16).padStart(6, '0')}`;
       expect(draw?.text).toBe(`${TIER_NAMES[tier].toUpperCase()} DROP`);
       expect(draw?.fillStyle).toBe(expectedHex);
@@ -268,8 +266,8 @@ describe('WorldTextLayer', () => {
 
     // Out-of-range high tier clamps to tier 6 (Artifact).
     layer.spawnLootDrop(99, 0, 0, 1.0, 0.5);
-    expect(env.records[4]?.at(-1)?.text).toBe('ARTIFACT DROP');
-    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(5);
+    expect(env.records[4]?.text).toBe('ARTIFACT DROP');
+    expect(layer.labels.filter((c) => c.visible)).toHaveLength(5);
     layer.dispose();
   });
 
@@ -279,24 +277,24 @@ describe('WorldTextLayer', () => {
     expect(layer.group.visible).toBe(true);
 
     layer.spawn('55', 0, 1, 0, 'hit', 0, 0.5);
-    expect(layer.group.children[0]?.visible).toBe(true);
+    expect(layer.labels[0]?.visible).toBe(true);
 
     layer.setEnabled(false);
     expect(layer.isEnabled()).toBe(false);
     expect(layer.group.visible).toBe(false);
-    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+    expect(layer.labels.every((c) => !c.visible)).toBe(true);
 
     // Spawns while disabled are ignored.
     layer.spawn('99', 0, 1, 0, 'crit', 0.5, 0.5);
     layer.spawnLootDrop(5, 0, 0, 0.5, 0.5);
-    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+    expect(layer.labels.every((c) => !c.visible)).toBe(true);
 
     // Re-enabling restores spawning.
     layer.setEnabled(true);
     expect(layer.isEnabled()).toBe(true);
     expect(layer.group.visible).toBe(true);
     layer.spawn('77', 0, 1, 0, 'hit', 1.0, 0.5);
-    expect(layer.group.children[0]?.visible).toBe(true);
+    expect(layer.labels[0]?.visible).toBe(true);
     layer.dispose();
   });
 
@@ -304,10 +302,10 @@ describe('WorldTextLayer', () => {
     const layer = new WorldTextLayer(4);
     layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5);
     layer.spawn('CRIT 88!', 0, 1, 0, 'crit', 0, 0.5);
-    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(2);
+    expect(layer.labels.filter((c) => c.visible)).toHaveLength(2);
 
     layer.clear();
-    expect(layer.group.children.every((c) => !c.visible)).toBe(true);
+    expect(layer.labels.every((c) => !c.visible)).toBe(true);
     layer.dispose();
   });
 
@@ -320,10 +318,10 @@ describe('WorldTextLayer', () => {
     layer.spawn('DETONATION', 0, 1.0, 0, 'event', 0, 0.5); // baseY = 1.65, vy = 1.35, life = 1.45, baseH = 0.88, no gravity
     layer.spawn('-5', 0, 0.0, 0, 'hurt', 0, 0.5); // low spawn to verify y >= 0.4 floor clamp
 
-    const hitSprite = layer.group.children[0] as THREE.Sprite;
-    const critSprite = layer.group.children[1] as THREE.Sprite;
-    const eventSprite = layer.group.children[2] as THREE.Sprite;
-    const hurtSprite = layer.group.children[3] as THREE.Sprite;
+    const hitSprite = layer.labels[0] as (typeof layer.labels)[number];
+    const critSprite = layer.labels[1] as (typeof layer.labels)[number];
+    const eventSprite = layer.labels[2] as (typeof layer.labels)[number];
+    const hurtSprite = layer.labels[3] as (typeof layer.labels)[number];
 
     // Pop-in peak at u = 0.14 for hit (age = 0.14 * 0.78 = 0.1092).
     const hitPeakT = 0.14 * 0.78;
@@ -331,7 +329,7 @@ describe('WorldTextLayer', () => {
     const hitEase = 1 - (1 - 0.14) ** 3;
     expect(hitSprite.position.y).toBeCloseTo(1.25 + 1.9 * hitEase - 1.45 * hitPeakT * hitPeakT, 4);
     expect(hitSprite.scale.y).toBeCloseTo(0.62 * 1.14, 4);
-    expect((hitSprite.material as THREE.SpriteNodeMaterial).opacity).toBe(1);
+    expect(hitSprite.opacity).toBe(1);
 
     // Pop-in peak at u = 0.14 for crit (age = 0.14 * 1.05 = 0.147).
     const critPeakT = 0.14 * 1.05;
@@ -344,19 +342,19 @@ describe('WorldTextLayer', () => {
     const eventEase = 1 - (1 - 0.3) ** 3;
     expect(eventSprite.position.y).toBeCloseTo(1.65 + 1.35 * eventEase, 4);
     expect(eventSprite.scale.y).toBeCloseTo(0.88 * 1.0, 4);
-    expect((eventSprite.material as THREE.SpriteNodeMaterial).opacity).toBe(1);
+    expect(eventSprite.opacity).toBe(1);
 
     // Final 30% fade-out: at u = 0.85 for hit (age = 0.85 * 0.78 = 0.663), opacity = 0.5.
     const hitFadeT = 0.85 * 0.78;
     layer.update(hitFadeT);
-    expect((hitSprite.material as THREE.SpriteNodeMaterial).opacity).toBeCloseTo(0.5, 4);
+    expect(hitSprite.opacity).toBeCloseTo(0.5, 4);
     // Floor clamp for low hurt sprite.
     expect(hurtSprite.position.y).toBeGreaterThanOrEqual(0.4);
 
     // Negative age deactivates slot safely.
     layer.spawn('BACK', 0, 1, 0, 'hit', 5.0, 0.5);
     layer.update(4.0);
-    expect(layer.group.children.filter((c) => c.visible)).toHaveLength(0);
+    expect(layer.labels.filter((c) => c.visible)).toHaveLength(0);
 
     layer.dispose();
   });
@@ -364,7 +362,7 @@ describe('WorldTextLayer', () => {
   test('constructs cleanly as a no-op when document is undefined', () => {
     vi.unstubAllGlobals();
     const layer = new WorldTextLayer(18);
-    expect(layer.group.children).toHaveLength(0);
+    expect(layer.labels).toHaveLength(0);
     expect(() => layer.spawn('10', 0, 1, 0, 'hit', 0, 0.5)).not.toThrow();
     expect(() => layer.update(1)).not.toThrow();
     layer.dispose();
@@ -404,5 +402,41 @@ describe('combatText settings default and persistence schema', () => {
     await storeSettings({ ...DEFAULT_SETTINGS, combatText: true });
     const enabled = await loadSettings();
     expect(enabled.combatText).toBe(true);
+  });
+});
+
+describe('Banners do not cover each other', () => {
+  let env: MockCanvasEnv;
+  beforeEach(() => {
+    env = installMockCanvasDocument();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const heights = (layer: WorldTextLayer) => layer.labels.filter((c) => c.visible).map((c) => c.position.y);
+
+  test('a second banner at the same place stays a banner height above the first', () => {
+    const layer = new WorldTextLayer(8);
+    expect(env.canvasesCreated).toBe(1);
+    layer.spawn('ELITE DOWN', 5, 2, 5, 'event', 0, 0.5);
+    layer.spawn('DETONATION', 5.4, 1.9, 5, 'event', 0.5, 0.5);
+    for (const t of [0.5, 0.7, 1, 1.4]) {
+      layer.update(t);
+      const [first, second] = heights(layer) as [number, number];
+      expect(second - first).toBeGreaterThanOrEqual(0.85 - 1e-9);
+    }
+  });
+
+  test('banners far apart, finished banners and hit numbers keep their own height', () => {
+    const lone = new WorldTextLayer(8);
+    lone.spawn('DETONATION', 5, 1.9, 5, 'event', 0, 0.5);
+    const own = heights(lone)[0];
+    const layer = new WorldTextLayer(8);
+    layer.spawn('21', 5, 1.9, 5, 'hit', 2, 0.5);
+    layer.spawn('ELITE DOWN', 9, 2, 5, 'event', 2, 0.5);
+    layer.spawn('DETONATION', 5, 1.9, 5, 'event', 2, 0.5);
+    expect(heights(layer)[2]).toBe(own);
+    layer.update(10);
+    layer.spawn('DETONATION', 5, 1.9, 5, 'event', 10, 0.5);
+    expect(heights(layer)).toEqual([own]);
   });
 });

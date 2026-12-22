@@ -19,6 +19,7 @@ import type { SkillLoadoutState, SkillSlotIndex } from '../../sim/systems/skills
 import type { PassiveSkillsState } from '../../sim/systems/survivalPassives';
 import type { StockEntry } from '../../sim/traits';
 import type { FloatTextEntry, LootLabelEntry } from '../contracts';
+import type { CampaignProgress } from '../contracts/campaignProgress';
 import type { OutpostGateState } from '../contracts/outpostGate';
 import type { Sector1GateState } from '../contracts/sector1Gate';
 import { DEFAULT_LOOT_FILTER, type LootFilter } from '../lootFilter';
@@ -234,6 +235,8 @@ export interface HudState {
   prologue?: PrologueBannerState | null;
   /** Live Sector 2 Foundry hazard & heat-shield calibration telemetry, or null when inactive. */
   sector2?: Sector2HazardHudState | null;
+  /** Open zones and outposts of this character, in every place. */
+  campaign?: CampaignProgress | null;
   /** Sector I zones and their locks at the gate of Outpost-04, or null elsewhere. */
   sector1Gate?: Sector1GateState | null;
   /** Zones, ways out and the finale at the gate of Outposts II to V, or null elsewhere. */
@@ -263,7 +266,10 @@ export interface HudIntents {
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
-  uiSound(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
+  dialogueVoice?(name: string | null, glyph?: string): void;
+  uiSound(
+    name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth',
+  ): void;
   chooseStory?(index: number): void;
   /** The story dialog was closed before the last answer. */
   postponeStory?(): void;

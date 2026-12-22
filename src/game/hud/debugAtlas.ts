@@ -10,7 +10,6 @@
  * changes or the view closes, so a closed debug view does no work.
  */
 import { BUILD_LABEL } from '../../build';
-import { createMusicPlayer } from '../../engine/audio/musicPlayer';
 import { worldToHex } from '../../sim/hex';
 import type { Tier, WeaponClass } from '../../sim/items';
 import {
@@ -20,6 +19,7 @@ import {
   dispatchAutoplayToggle,
   formatAutoplayTarget,
 } from './debug/autoplayBridge';
+import { createMusicControls } from './debug/musicControls';
 import type { DebugStoreCreator, DebugTabInstance, DebugTabMount } from './debug/types';
 import { wallSwitch } from './debug/wallSwitch';
 import { debugViewAvailable } from './debugAccess';
@@ -73,7 +73,6 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     labelId: 'dlg-debug-title',
   });
 
-  const music = createMusicPlayer();
   let activeTab: DebugTab = 'sandbox';
   let open = false;
   let lastState: HudState | null = null;
@@ -158,7 +157,8 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
   const liveScene = h('span', { class: 'mono' });
   const liveStats = h('span', { class: 'mono' });
   const liveSlot = h('span', { class: 'mono', 'data-testid': 'live-music-slot' });
-  const liveTrack = h('span', { class: 'mono', text: music.currentTrack() });
+  const liveTrack = h('span', { class: 'mono', text: 'none (drop .mp3 into public/music/)' });
+  const musicControls = createMusicControls(liveTrack);
   let autoplayState: AutoplayTelemetrySnapshot = {
     enabled: false,
     mode: 'EXPLORE',
@@ -219,6 +219,11 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       actionBtn(
         '+1 SUPER-LARGE BOSS',
         { type: 'spawn_enemy', kind: 'understudy', elite: false, count: 1 },
+        'danger',
+      ),
+      actionBtn(
+        'SUMMON: VOLATILE ELITE',
+        { type: 'spawn_enemy', kind: 'enforcer', elite: true, count: 1, radius: 2, trait: 'volatile' },
         'danger',
       ),
       actionBtn('SQUAD x5 (CORE PACK)', { type: 'spawn_enemy', kind: 'standin', count: 5 }),
@@ -342,28 +347,6 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
       liveSlot,
     );
 
-    const fileInput = h('input', { type: 'file', accept: 'audio/mpeg,audio/mp3,audio/*', class: 'dbg-file' });
-    fileInput.addEventListener('change', () => {
-      const f = fileInput.files?.[0];
-      if (!f) return;
-      void music.loadLocalFile(f).then((lbl) => setText(liveTrack, lbl));
-    });
-    const stopBtn = h('button', { type: 'button', class: 'btn', text: 'STOP LOOP' });
-    stopBtn.addEventListener('click', () => {
-      music.stop();
-      setText(liveTrack, music.currentTrack());
-    });
-    const musicRow = h(
-      'div',
-      { class: 'dbg-music-row' },
-      h('span', {
-        class: 'muted small',
-        text: 'MP3 LOOP AUDITION (one file per slot, names in public/music/README.md):',
-      }),
-      fileInput,
-      stopBtn,
-    );
-
     const statusList = h(
       'ul',
       { class: 'dbg-roadmap' },
@@ -389,7 +372,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
         text: '[COMING SOON] Bespoke per-tileset furniture, 10-30 instanced swarm creatures, 6 Boss rigs & Finale scene',
       }),
     );
-    box.append(grid, musicRow, h('h4', { text: 'PROJECT PROGRESS' }), statusList);
+    box.append(grid, musicControls.musicRow, h('h4', { text: 'PROJECT PROGRESS' }), statusList);
     return box;
   }
 
@@ -485,7 +468,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
         window.removeEventListener(AUTOPLAY_STATE_EVENT, onAutoplayState);
       }
       unmount();
-      music.dispose();
+      musicControls.dispose();
     },
   };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HEX_APOTHEM, hexToWorld } from '../../../src/sim/hex';
 import type { Stats } from '../../../src/sim/items/types';
 import { Tile } from '../../../src/sim/level/schema';
 import { createRng, deriveSeed } from '../../../src/sim/rng';
@@ -377,7 +378,7 @@ describe('survivalPassives', () => {
 
       expect(isNearCover(level, 1.5, 1.5)).toBe(true); // adjacent to outer wall
       expect(isNearCover(level, 4.0, 4.5)).toBe(true); // adjacent to solid crate
-      expect(isNearCover(level, 2.8, 2.8)).toBe(false); // non-solid rubble only
+      expect(isNearCover(level, 3, 3)).toBe(false); // non-solid rubble only
 
       for (let i = 0; i < 60; i++) {
         survivalPassiveStep(state, {
@@ -507,4 +508,14 @@ describe('survivalPassives', () => {
     expect(runA.stims).toBe(runB.stims);
     expect(runA.events).toEqual(runB.events);
   });
+});
+
+it('uses staggered hex wall edges at large map coordinates', () => {
+  const tiles = new Array<number>(80 * 80).fill(Tile.FLOOR);
+  tiles[61 * 80 + 60] = Tile.WALL;
+  const level = { w: 80, h: 80, tiles, props: [] };
+  const { x, z } = hexToWorld(60, 61);
+  expect(isNearCover(level, x + HEX_APOTHEM + 1, z, 1)).toBe(true);
+  expect(isNearCover(level, x + HEX_APOTHEM + 1.01, z, 1)).toBe(false);
+  expect(isNearCover(level, 60.5, 61.5)).toBe(false);
 });

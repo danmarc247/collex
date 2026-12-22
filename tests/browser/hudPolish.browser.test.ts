@@ -226,13 +226,18 @@ describe('Conversation', () => {
     expect(regionProblems()).toEqual([]);
   });
 
-  test('subtitles stay visible at 1280x720', () => {
+  test('conversation carries the lines once, then new subtitles resume', () => {
     playing({
       scene: 'hub',
       barks,
       conversation: { lines: barks, choices: [] } as unknown as HudState['conversation'],
     });
+    expect(shown(one('[data-testid="story-dialog"]'))).toBe(true);
+    expect(shown(one('.barks'))).toBe(false);
+    store.setState({ conversation: null, barks: [...barks, { id: 2, speaker: 'Pell', line: 'Next line' }] });
     expect(shown(one('.barks'))).toBe(true);
+    expect(one('.barks').textContent).toContain('Next line');
+    expect(one('.barks').textContent).not.toContain('diagnostic chair');
   });
 });
 

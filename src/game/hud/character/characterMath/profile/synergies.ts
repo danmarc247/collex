@@ -2,6 +2,8 @@
 
 import { type EffectId, itemEffects, type WeaponClass } from '../../../../../sim/items';
 import { AILMENT_PAINT_SYNERGY } from '../../../../../sim/systems/ailments';
+import { ailmentText } from '../../../../../sim/systems/ailmentTexts';
+import { STATIC_DISCHARGE_AILMENTS } from '../../../../../sim/systems/playerAilments';
 import { PAINT_RULES, SHEARING, STATIC_DEBT } from '../../../../../sim/tuning';
 import type { Equipped } from '../equipping';
 import type { CombatStatsInput } from '../skillTypes';
@@ -26,7 +28,7 @@ export function ailmentSynergies(
     synergies.push({
       id: 'static_debt',
       name: 'Static Debt',
-      detail: `Hits charge to ${STATIC_DEBT.max} and detonate for ${STATIC_DEBT.damageMult}× damage`,
+      detail: `Hits charge to ${STATIC_DEBT.max} and detonate for ${STATIC_DEBT.damageMult}× damage. ${ailmentText(STATIC_DISCHARGE_AILMENTS)}`,
     });
   }
   if (effects.includes('sodium_overdrive')) {
