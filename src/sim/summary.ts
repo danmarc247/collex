@@ -1,3 +1,4 @@
+import { BOSS_MILESTONE_IDS, createRarityPacingState } from './items/rarityPacing';
 import { hashLevel } from './level';
 import type { Sim, SimSummary } from './sim';
 import {
@@ -39,6 +40,7 @@ export function summarize(sim: Sim): SimSummary {
       player = { x: r4(p.x), z: r4(p.z), hp: r4(h.hp), state: P.state, energy: r4(P.energy) };
     }
   }
+  const pacing = sim.rarityPacing ?? createRarityPacingState();
   let enemies = 0;
   let awake = 0;
   for (const e of w.query(Enemy)) {
@@ -66,5 +68,7 @@ export function summarize(sim: Sim): SimSummary {
     items: inv?.items.length ?? 0,
     weapon: inv?.equipped.weapon?.base ?? null,
     paintCells,
+    pity: { ...pacing.pity },
+    bossMilestones: BOSS_MILESTONE_IDS.filter((id) => pacing.bossMilestones[id]),
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { deployPastPrologue } from '../../../src/game/deployPastPrologue';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { toSave } from '../../../src/sim/save';
+import { getSector1FloorDescent } from '../../../src/sim/systems/flow';
 import { Run } from '../../../src/sim/traits';
 
 describe('Skip to Sector I from the tutorial (Collex-dr1y)', () => {
@@ -31,6 +32,14 @@ describe('Skip to Sector I from the tutorial (Collex-dr1y)', () => {
     deployPastPrologue(sim);
     expect(sim.level.theme).toBe('tenement');
     expect(sim.prologue?.prologueCompleted).toBe(true);
+    destroySim(sim);
+  });
+
+  test('the character stands on floor 1 of Corroded Noir, as after the gate of the outpost', () => {
+    const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: false });
+    deployPastPrologue(sim);
+    expect(sim.level.tilesetId).toBe('corroded_noir');
+    expect(getSector1FloorDescent(sim)).toMatchObject({ zoneId: 'corroded_noir', currentFloor: 1 });
     destroySim(sim);
   });
 });
