@@ -1,7 +1,13 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
-import { BOSS_MODELS, bossSpecForSector, bossSpecForTileset } from '../../../src/game/view/actors/bossModels';
+import {
+  BOSS_MODELS,
+  bossSpecForSector,
+  bossSpecForTileset,
+  cloneBossModel,
+} from '../../../src/game/view/actors/bossModels';
 import { SECTORS, type SectorIndex, TILESET_IDS } from '../../../src/game/view/level/tilesets';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -90,4 +96,28 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
       }
     }
   });
+});
+
+test('a skinned boss is drawn where its copy stands, not where the template was loaded', () => {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const n = geometry.getAttribute('position').count;
+  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+  const weights = Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0));
+  geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+  const bone = new THREE.Bone();
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardNodeMaterial());
+  const root = new THREE.Group();
+  root.add(bone, mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([bone]));
+
+  const copy = cloneBossModel({ spec: bossSpecForSector(3), root, dispose() {} });
+  copy.position.set(20, 0, 30);
+  copy.updateMatrixWorld(true);
+  const drawn = copy.children.find((c) => c instanceof THREE.SkinnedMesh) as THREE.SkinnedMesh;
+  drawn.skeleton.update();
+  const corner = drawn.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(drawn.matrixWorld);
+  expect(corner.distanceTo(copy.position)).toBeLessThan(1);
+  expect(drawn.geometry).toBe(geometry);
+  expect(drawn.material).toBe(mesh.material);
 });
