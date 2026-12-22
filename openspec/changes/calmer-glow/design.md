@@ -22,3 +22,5 @@ Contrast of the attack marker in the finished picture, median around the ring, a
 2.4 is the first level at which every ground passes 3 to 1.
 
 The strongest colour channel is compared with the level, not the luminance. A cyan or red lamp has a low luminance and would lose its glow otherwise.
+
+The table above was measured with a level that could be changed at run time. The finished code (this change merged with `attack-marker-contrast`) was then measured in one zone of each Sector and in the finale: every median is at least 3.9 to 1, see the design of `attack-marker-contrast`.
