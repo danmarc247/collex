@@ -269,6 +269,35 @@ test('three muzzles light up before a drafting drone fires its volley', () => {
   expect(e.get(Body)).toBeTruthy();
 });
 
+test('the cone of a volley lies where the bolts will fly, from the first step to the last', () => {
+  const { sim, view } = scene();
+  foe(sim, 'drone', 8);
+  let warning: { angle: number; arc: number; range: number; steps: number } | undefined;
+  let frames = 0;
+  let last = -1;
+  for (let i = 0; i < 400; i++) {
+    run(sim, 1);
+    const cones = view.draw(sim).filter((m) => m.shape === DECAL.sector && m.striped);
+    if (warning && sim.events.some((ev) => ev.type === 'enemy_ability')) {
+      expect(cones).toHaveLength(0);
+      break;
+    }
+    for (const ev of sim.events)
+      if (ev.type === 'telegraph' && ev.archetype === 'drafting_drone') warning ??= ev;
+    if (!warning) continue;
+    frames++;
+    expect(cones).toHaveLength(1);
+    const c = must(cones[0]);
+    expect(Math.cos(c.angle - warning.angle)).toBeCloseTo(1, 5);
+    expect(c.arc).toBeCloseTo(warning.arc, 5);
+    expect(c.sx).toBeCloseTo(warning.range, 5);
+    expect(c.fill).toBeGreaterThan(last);
+    last = c.fill;
+  }
+  expect(frames).toBe(must(warning).steps);
+  expect(last).toBeGreaterThan(0.9);
+});
+
 describe('Attack markers', () => {
   test('are dark on the white floors of this Sector and bright everywhere else', () => {
     const { sim, view } = scene();

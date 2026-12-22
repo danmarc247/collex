@@ -29,7 +29,7 @@ Options, choice and the shared signs: `sector3-enemies-and-bosses/design.md`, "D
 | `immuneSteps`, *Bleached Stasis* | hits do nothing | no | shell, with shards before it |
 | `cloaked` (phantom) | an enemy that cannot be seen | no | as in Sector III |
 | `vulnerabilitySteps` | takes more damage | no | arrow heads at the player's feet |
-| volley of a drafting drone | three bolts | no | three muzzles light up 30 steps before |
+| volley of a drafting drone | three bolts | no: its event marker is removed after 0.15 s, because the drone counts as walking while it aims | the cone the bolts fly through fills for the whole warning; three muzzles light up |
 | `blasts` (*Volatile*) | blast after death | no | tank and circle |
 | *Refracted* | three bolts, turns shots away | no | mirror plates and three muzzles |
 | *Reinforced* | takes 20 % less damage, has a shield | no | flank plates, shield in quarters |

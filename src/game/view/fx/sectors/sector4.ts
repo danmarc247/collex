@@ -7,6 +7,7 @@
 import type { Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { ACT4_ENEMY_ROSTER } from '../../../../sim/enemies/act4BleachRoster';
+import type { Volley } from '../../../../sim/systems/draftingVolley';
 import {
   readSector4Behaviours,
   SECTOR4_BEHAVIOUR,
@@ -45,6 +46,8 @@ type Part = (typeof PARTS)[number];
 const CRYO = ACT4_ENEMY_ROSTER.cryo_lock_warden.mechanic;
 const AUDIT = ACT4_ENEMY_ROSTER.monochrome_auditor.mechanic;
 if (CRYO.kind !== 'cryo_lock_denial' || AUDIT.kind !== 'monochrome_audit') throw new Error('Act IV roster');
+const DRONE = ACT4_ENEMY_ROSTER.drafting_drone;
+const VOLLEY_SPREAD = DRONE.mechanic.kind === 'drafting_suppression' ? DRONE.mechanic.volleySpreadRad : 0;
 const PULSE_RADIUS = CRYO.pulseRadiusMeters;
 const DRAIN_RADIUS = AUDIT.drainAuraRadiusMeters;
 /** Cooldown left when a pulse goes off; a pulse that was broken off has more. */
@@ -135,6 +138,7 @@ export class Sector4Effects implements SectorEffects {
     if (st.volley) {
       const p = progressOf(st.volley.steps - f.alpha, st.volley.warnSteps);
       tripleMuzzle(this.hardware, pose, HOT, 0.4 + 2.2 * p);
+      this.volley(f, st.volley, p);
     }
     if (st.affix) this.affix(f, s, st, pose, pulse, near);
   }
@@ -182,6 +186,16 @@ export class Sector4Effects implements SectorEffects {
         glow: 0.8,
       });
     }
+  }
+
+  /** The cone that the bolts fly through; they were aimed when the warning began. */
+  private volley(f: SectorFrame, v: Volley, progress: number): void {
+    const from = v.bolts[0];
+    if (!from) return;
+    const angles = v.bolts.map((b) => b.angleRad);
+    const [low, high] = [Math.min(...angles), Math.max(...angles)];
+    const arc = high - low + VOLLEY_SPREAD;
+    f.marks.attackSector(from.x, from.y, toWorld((low + high) / 2), DRONE.attackRange, arc, progress);
   }
 
   private affix(
@@ -240,7 +254,7 @@ export class Sector4Effects implements SectorEffects {
       const start = w.baseAngleRad + (i * Math.PI) / 2;
       const yaw = toWorld(start);
       if (left > 0)
-        f.marks.attackSector(
+        f.marks.sweepSector(
           w.originX,
           w.originY,
           toWorld(start + left / 2),

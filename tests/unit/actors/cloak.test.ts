@@ -54,8 +54,10 @@ test.each([
     const p = playerPos(sim);
     const at = e.get(Position) ?? p;
     const d = Math.hypot(at.x - p.x, at.z - p.z) || 1;
-    actions.moveX = (move * (at.x - p.x)) / d;
-    actions.moveZ = (move * (at.z - p.z)) / d;
+    // Closing in from both sides until the attack starts; whoever runs on leaves its marker.
+    const run = e.get(Enemy)?.state === 'chase' ? move : 0;
+    actions.moveX = (run * (at.x - p.x)) / d;
+    actions.moveZ = (run * (at.z - p.z)) / d;
     sim.player?.set(Health, { hp: 9000, max: 9000 });
     step(sim, actions);
     view.update(sim, 1 / 60);

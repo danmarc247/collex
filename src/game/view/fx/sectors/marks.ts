@@ -15,7 +15,7 @@ const RIM_ALPHA = 0.75;
 const LINE_WIDTH = 0.16;
 /** Where the ring lies in its square: a little room is left for its soft edge. */
 const RING_AT = 0.88;
-const SECTOR_ALPHA = 0.55;
+const SWEEP_ALPHA = 0.55;
 
 /** How strongly a lasting area is drawn, 0 to 1: a crowd far away must not cover the floor with rings. */
 export function rimVisibility(distanceToRim: number): number {
@@ -64,9 +64,22 @@ export class Marks {
   }
 
   /** Floor a turning beam will pass over; quieter than the beam's own lane. */
-  attackSector(x: number, z: number, angle: number, radius: number, arc: number, progress: number): void {
+  sweepSector(x: number, z: number, angle: number, radius: number, arc: number, progress: number): void {
+    this.attackSector(x, z, angle, radius, arc, progress, SWEEP_ALPHA);
+  }
+
+  /** Cone of `arc` radians around `angle`. */
+  attackSector(
+    x: number,
+    z: number,
+    angle: number,
+    radius: number,
+    arc: number,
+    progress: number,
+    strength = 1,
+  ): void {
     const s = this.attack(progress, 0);
-    s.alpha *= SECTOR_ALPHA;
+    s.alpha *= strength;
     s.shape = DECAL.sector;
     s.angle = angle;
     s.x = x;
