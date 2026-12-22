@@ -217,6 +217,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       tabs.dispose();
       rig.dispose();
       ticker.setOpen(false);
+      ticker.dispose();
       dialog.dispose();
     },
   };

@@ -6,11 +6,12 @@
 
 import type { Item, ItemSlot } from '../../../sim/items';
 import { ITEM_SLOTS, TIER_NAMES } from '../../../sim/items';
-import { clear, h } from '../dom';
+import { h } from '../dom';
 import { tierPips, tierShape } from '../icons';
-import { itemSig, tierCss } from '../itemview';
+import { tierCss } from '../itemview';
 import { fmtNum, STAT_LABELS, STR } from '../strings';
 import { affixRange } from './characterMath';
+import { select } from './d3Adapter';
 
 export interface ItemCards {
   readonly el: HTMLElement;
@@ -35,40 +36,50 @@ function rangeBar(min: number, max: number, t: number, paradox: boolean): HTMLEl
 
 export function createItemCards(onFocus: (slot: ItemSlot | null) => void): ItemCards {
   const el = h('div', { class: 'cs-cards', role: 'group', 'aria-label': STR.inventory.equipped });
-  let sig = '';
+  const signatures = new Map<ItemSlot, string>();
+  const slots = select(el)
+    .selectAll<HTMLButtonElement, ItemSlot>('button.cs-card')
+    .data(ITEM_SLOTS, (slot) => slot)
+    .join('button')
+    .attr('type', 'button')
+    .attr('class', 'cs-card')
+    .attr('data-key', (slot) => `cs:slot:${slot}`)
+    .attr('data-slot', (slot) => slot)
+    .attr('data-testid', (slot) => `cs-card-${slot}`)
+    .each(function (slot) {
+      this.addEventListener('mouseenter', () => onFocus(slot));
+      this.addEventListener('focus', () => onFocus(slot));
+      this.addEventListener('mouseleave', () => {
+        if (document.activeElement !== this) onFocus(null);
+      });
+      this.addEventListener('blur', () => onFocus(null));
+    });
   return {
     el,
     update(eq) {
-      const next = ITEM_SLOTS.map((k) => (eq[k] ? itemSig(eq[k] as Item) : '-')).join(',');
-      if (next === sig) return;
-      sig = next;
-      const active =
-        document.activeElement instanceof HTMLElement ? document.activeElement.dataset.key : undefined;
-      clear(el);
-      ITEM_SLOTS.forEach((slot, idx) => {
+      slots.each(function (slot, idx) {
         const it = eq[slot];
-        const card = h('button', {
-          type: 'button',
-          class: `cs-card${it ? '' : ' empty'}`,
-          'data-key': `cs:slot:${slot}`,
-          'data-slot': slot,
-          'data-testid': `cs-card-${slot}`,
-        });
+        // Numeric rolls can change in place without changing the item id or affix count.
+        const next = it ? JSON.stringify([it.name, it.tier, it.level, it.calibration, it.affixes]) : '-';
+        if (signatures.get(slot) === next) return;
+        signatures.set(slot, next);
+        this.classList.toggle('empty', !it);
+        this.style.removeProperty('--tier');
         const head = h(
           'span',
           { class: 'cs-card-head' },
           h('span', { class: 'cs-card-idx', text: String(idx + 1).padStart(2, '0') }),
           h('span', { class: 'cs-card-slot', text: STR.slots[slot].toUpperCase() }),
         );
-        card.append(head);
+        this.replaceChildren(head);
         if (!it) {
-          card.append(
+          this.append(
             h('span', { class: 'cs-card-name muted', text: STR.inventory.emptySlot.toUpperCase() }),
           );
-          card.setAttribute('aria-label', `${STR.slots[slot]}: ${STR.inventory.emptySlot}`);
+          this.setAttribute('aria-label', `${STR.slots[slot]}: ${STR.inventory.emptySlot}`);
         } else {
           const color = tierCss(it);
-          card.style.setProperty('--tier', color);
+          this.style.setProperty('--tier', color);
           const tier = h('span', { class: 'cs-tier', 'data-tier': it.tier });
           tier.append(
             tierShape(it.tier, color),
@@ -76,8 +87,8 @@ export function createItemCards(onFocus: (slot: ItemSlot | null) => void): ItemC
             h('span', { class: 'cs-tier-name', text: `T${it.tier} ${TIER_NAMES[it.tier].toUpperCase()}` }),
           );
           head.append(tier);
-          card.append(h('span', { class: 'cs-card-name', text: it.name }));
-          card.append(
+          this.append(h('span', { class: 'cs-card-name', text: it.name }));
+          this.append(
             h('span', {
               class: 'cs-card-meta',
               text: `ILVL ${String(it.level).padStart(2, '0')}${it.calibration > 0 ? ` · CAL +${it.calibration}` : ''}`,
@@ -101,21 +112,13 @@ export function createItemCards(onFocus: (slot: ItemSlot | null) => void): ItemC
               `${STAT_LABELS[a.stat]} +${fmtNum(a.value)}${r.known ? `, range ${fmtNum(r.min)} to ${fmtNum(r.max)}` : ''}${a.paradox ? ', paradox' : ''}`,
             );
           }
-          card.append(rows);
-          card.setAttribute(
+          this.append(rows);
+          this.setAttribute(
             'aria-label',
             `${STR.slots[slot]}: ${it.name}, tier ${it.tier} ${TIER_NAMES[it.tier]}, item level ${it.level}. ${spoken.join('. ')}`,
           );
         }
-        card.addEventListener('mouseenter', () => onFocus(slot));
-        card.addEventListener('focus', () => onFocus(slot));
-        card.addEventListener('mouseleave', () => {
-          if (document.activeElement !== card) onFocus(null);
-        });
-        card.addEventListener('blur', () => onFocus(null));
-        el.append(card);
       });
-      if (active) el.querySelector<HTMLElement>(`[data-key="${active}"]`)?.focus({ preventScroll: true });
     },
   };
 }
