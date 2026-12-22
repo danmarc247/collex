@@ -34,7 +34,11 @@ const ADAPTERS: Readonly<Record<string, readonly string[]>> = {
   'stats-gl': ['src/game/hud/statsOverlay.ts'],
   'three-mesh-bvh': ['src/engine/physics/bvh.ts'],
   flatbush: ['src/sim/spatial/flatbushIndex.ts'],
-  d3: ['src/game/hud/inventoryViz.ts', 'src/game/hud/character/d3Adapter.ts'],
+  d3: [
+    'src/game/hud/inventoryViz.ts',
+    'src/game/hud/character/d3Adapter.ts',
+    'src/game/hud/debug/d3Graph.ts',
+  ],
   gsap: ['src/engine/gsapUi.ts', 'src/engine/gsapThree.ts', 'src/engine/motion.ts'],
   '@fontsource/noto-sans': ['src/game/hud/index.ts'],
   inkjs: ['src/game/story/index.ts'],

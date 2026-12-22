@@ -42,6 +42,8 @@ function collectImportSpecifiers(code: string): { spec: string; line: number }[]
   return out;
 }
 
+const ADAPTERS = ['src/game/hud/character/d3Adapter.ts', 'src/game/hud/debug/d3Graph.ts'];
+
 describe('D3 adapter hygiene', () => {
   test("zero modules under src/ import from the 'd3' root barrel", () => {
     const violations: string[] = [];
@@ -56,15 +58,15 @@ describe('D3 adapter hygiene', () => {
     expect(violations).toEqual([]);
   });
 
-  test('d3-* sub-packages are only imported in d3Adapter.ts', () => {
+  test('d3-* sub-packages are only imported in the d3 adapters', () => {
     const violations: string[] = [];
     for (const absPath of walk(SRC)) {
       const relPath = relative(ROOT, absPath);
-      if (relPath === 'src/game/hud/character/d3Adapter.ts') continue;
+      if (ADAPTERS.includes(relPath)) continue;
       const code = stripComments(readFileSync(absPath, 'utf8'));
       for (const { spec, line } of collectImportSpecifiers(code)) {
         if (spec.startsWith('d3-')) {
-          violations.push(`${relPath}:${line} imports '${spec}' outside d3Adapter.ts`);
+          violations.push(`${relPath}:${line} imports '${spec}' outside the d3 adapters`);
         }
       }
     }

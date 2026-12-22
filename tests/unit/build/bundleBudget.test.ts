@@ -36,6 +36,7 @@ describe('boot bundle', () => {
     expect(modules.length).toBeGreaterThan(0);
     expect(modules.filter((id) => id.includes('/examples/jsm/inspector/'))).toEqual([]);
     expect(modules.filter((id) => id.endsWith('/hud/debug/console.ts'))).toEqual([]);
+    expect(modules.filter((id) => id.includes('/node_modules/d3-zoom/'))).toEqual([]);
     expect(gzip).toBeLessThanOrEqual(BUDGET_GZIP_BYTES);
   }, 120_000);
 });

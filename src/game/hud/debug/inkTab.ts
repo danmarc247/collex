@@ -9,6 +9,8 @@
  * read-only probe in src/game/story/probe.ts.
  */
 import { getStoryProbe } from '../../story/probe';
+import { select } from '../character/d3Adapter';
+import { h, setText, svg } from '../dom';
 import {
   forceCollide,
   forceLink,
@@ -18,11 +20,9 @@ import {
   forceY,
   type SimulationLinkDatum,
   type SimulationNodeDatum,
-  select,
   zoom,
   zoomIdentity,
-} from '../character/d3Adapter';
-import { h, setText, svg } from '../dom';
+} from './d3Graph';
 import { loadDevData } from './devData';
 import { asInkPayload, buildInkGraph, type InkGraph, type InkNode, searchInk } from './parsers';
 import type { DebugTabMount } from './types';
