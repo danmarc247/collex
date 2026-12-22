@@ -22,7 +22,8 @@ describe('scripted player', () => {
     const minute = () => {
       const p = newCharacter(7, 'halberd');
       open.push(p.sim);
-      return tryZone(p, gateTo('corroded_noir'), 3600);
+      // The numbers of the enemies in `lostAt` belong to the world, not to the play.
+      return { ...tryZone(p, gateTo('corroded_noir'), 3600), lostAt: undefined };
     };
     const first = minute();
     expect(first.kills).toBeGreaterThan(5);
