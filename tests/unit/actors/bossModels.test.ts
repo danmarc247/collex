@@ -98,7 +98,8 @@ describe('BOSS_MODELS & bossSpecForTileset', () => {
   });
 });
 
-test('a skinned boss is drawn where its copy stands, not where the template was loaded', () => {
+/** A boss of one box on one bone. */
+function skinnedTemplate() {
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const n = geometry.getAttribute('position').count;
   geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
@@ -110,14 +111,39 @@ test('a skinned boss is drawn where its copy stands, not where the template was 
   root.add(bone, mesh);
   root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([bone]));
+  return { mesh, template: { spec: bossSpecForSector(3), root, dispose() {} } };
+}
+const skinnedPart = (copy: THREE.Group) =>
+  copy.children.find((c) => c instanceof THREE.SkinnedMesh) as THREE.SkinnedMesh;
 
-  const copy = cloneBossModel({ spec: bossSpecForSector(3), root, dispose() {} });
+test('a skinned boss is drawn where its copy stands, not where the template was loaded', () => {
+  const { mesh, template } = skinnedTemplate();
+  const copy = cloneBossModel(template);
   copy.position.set(20, 0, 30);
   copy.updateMatrixWorld(true);
-  const drawn = copy.children.find((c) => c instanceof THREE.SkinnedMesh) as THREE.SkinnedMesh;
+  const drawn = skinnedPart(copy);
   drawn.skeleton.update();
   const corner = drawn.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(drawn.matrixWorld);
   expect(corner.distanceTo(copy.position)).toBeLessThan(1);
-  expect(drawn.geometry).toBe(geometry);
+  expect(drawn.geometry).toBe(mesh.geometry);
   expect(drawn.material).toBe(mesh.material);
+});
+
+test('a boss that leaves the scene frees the bone textures of its copy and nothing else', () => {
+  const { mesh, template } = skinnedTemplate();
+  const freed: string[] = [];
+  const watch = (m: THREE.SkinnedMesh, name: string) =>
+    m.skeleton.computeBoneTexture().boneTexture?.addEventListener('dispose', () => freed.push(name));
+  const figure = new THREE.Group();
+  const first = cloneBossModel(template);
+  const second = cloneBossModel(template);
+  figure.add(first, second);
+  watch(mesh, 'template');
+  watch(skinnedPart(first), 'first');
+  watch(skinnedPart(second), 'second');
+  mesh.geometry.addEventListener('dispose', () => freed.push('geometry'));
+
+  first.removeFromParent();
+  expect(freed).toEqual(['first']);
+  expect(skinnedPart(first).skeleton.boneTexture).toBeNull();
 });

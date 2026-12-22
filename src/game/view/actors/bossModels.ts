@@ -243,10 +243,17 @@ export function loadBossModelForTileset(tilesetId: TilesetId): Promise<BossModel
 
 /**
  * Clones a cached boss template, sharing geometries and materials. The copy gets its own skeleton:
- * with `Object3D.clone` it would keep the template's bones and be drawn at the world origin.
+ * with `Object3D.clone` it would keep the template's bones and be drawn at the world origin. Taking
+ * the copy out of the scene frees its bone textures; three.js makes new ones if it comes back.
  */
 export function cloneBossModel(template: BossModelTemplate): THREE.Group {
-  return SkeletonUtils.clone(template.root) as THREE.Group;
+  const copy = SkeletonUtils.clone(template.root) as THREE.Group;
+  copy.addEventListener('removed', () => {
+    copy.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+    });
+  });
+  return copy;
 }
 
 /** Disposes all cached boss GLB templates and clears the loader cache. */
