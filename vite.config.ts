@@ -12,7 +12,11 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-three',
-              test: /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|tsl-textures|camera-controls)[\\/]/,
+              // The debug Inspector is imported only on demand and stays out of this boot chunk.
+              test: (id: string) =>
+                /[\\/]node_modules[\\/](?:three|three-mesh-bvh|three\.quarks|tsl-textures|camera-controls)[\\/]/.test(
+                  id,
+                ) && !/[\\/]examples[\\/]jsm[\\/]inspector[\\/]/.test(id),
               priority: 40,
             },
             {
@@ -27,7 +31,7 @@ export default defineConfig({
             },
             {
               name: 'vendor-sim',
-              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar|inkjs)[\\/]/,
+              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar)[\\/]/,
               priority: 20,
             },
             {

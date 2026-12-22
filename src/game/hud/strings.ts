@@ -4,6 +4,7 @@
  * level of interface decay.
  */
 import type { StatKey } from '../../sim/items';
+import { CURRENCY_NAMES } from '../../sim/items/currencyNames';
 import type { StationKind } from '../../sim/level';
 
 export { placeName } from '../../sim/level';
@@ -171,9 +172,9 @@ export const STR = {
     stims: 'STIMS',
     stimKey: '[Q]',
     streak: 'STREAK',
-    scrip: 'SCRIP',
-    tape: 'ALLOY & BOLTS',
-    redactions: 'CIPHER KEYS',
+    scrip: CURRENCY_NAMES.scrip.toUpperCase(),
+    tape: CURRENCY_NAMES.tape.toUpperCase(),
+    redactions: CURRENCY_NAMES.redactions.toUpperCase(),
     depth: 'DEPTH',
     hpAria: 'health',
     controlsStrip: [
@@ -357,7 +358,7 @@ export const STR = {
     sectors: 'Zones cleared',
     best: 'Best depth',
   },
-  costs: { scrip: 'Scrip', tape: 'Alloy & Bolts', redactions: 'Cipher Keys' } as const,
+  costs: CURRENCY_NAMES,
 } as const;
 
 /** Readable names of the stat keys (stat sheet, comparison). */

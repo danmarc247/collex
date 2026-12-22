@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T06:33:54.634Z",
+  "recorded_at": "2026-12-22T06:37:16.227Z",
   "categories": {
-    "missing_verification_file": 41,
+    "missing_verification_file": 42,
     "missing_scenario_row": 108,
     "missing_test_file": 1,
     "malformed_evidence": 984,
@@ -106,6 +106,7 @@
     "audio-foley-and-dynamic-ambience|malformed_evidence|audio-foley-and-dynamic-ambience [Zone ambience crossfade on zone entry]: missing run, revision or dated approval",
     "audio-foley-and-dynamic-ambience|malformed_evidence|audio-foley-and-dynamic-ambience [Zone ambience crossfade on zone entry]: no concrete verification target",
     "avatar-pose-view|missing_verification_file|avatar-pose-view: missing verification.md",
+    "background-place-downloads|missing_verification_file|background-place-downloads: missing verification.md",
     "bag-and-left-behind-loot|missing_verification_file|bag-and-left-behind-loot: missing verification.md",
     "bigger-sectors|malformed_evidence|bigger-sectors [Density kept]: missing run, revision or dated approval",
     "bigger-sectors|malformed_evidence|bigger-sectors [Frame budgets]: missing run, revision or dated approval",

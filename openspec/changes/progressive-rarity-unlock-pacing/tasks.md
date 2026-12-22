@@ -17,7 +17,7 @@
 ## 3. Scenario Tests & Verification
 
 - [ ] 3.1 Add a test for every scenario of the spec that no other task covers, and list them in `verification.md`. (depends: 1.4, 2.1, 4.1, 4.2)
-- [ ] 3.2 Update the older rulebook, economy, bounty and rarity tests that assert Uncommon or better at the start; change each on purpose, with the rulebook text. (depends: 1.2, 2.1, 4.1)
+- [x] 3.2 Update the older rulebook, economy, bounty and rarity tests that assert Uncommon or better at the start; change each on purpose, with the rulebook text. (depends: 1.2, 2.1, 4.1)
 - [ ] 3.3 Add Chromium browser integration tests verifying monotonic Tier 1–6 beam geometry and gain, distinct polygon `TIER_RING_SIDES` decals, Tier 6 chromatic split, read-only ECS state, and clean `?forceWebGL=1` rendering.
 - [ ] 3.4 Run `npm run verify`, capture screenshots of Tier 1–6 drop beams and HUD rarity unlock callouts for owner review, and update `verification.md` with final test paths, beads, and run evidence.
 

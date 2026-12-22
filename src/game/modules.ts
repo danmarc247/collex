@@ -1,6 +1,8 @@
 import type { AudioEngine } from '../engine/audio/api';
+import type { TierName } from '../engine/quality';
 import type { Sim } from '../sim/sim';
 import type { Narrator, StoryDialogState } from './contracts/narrator';
+import type { TilesetId } from './view/level/tilesets';
 import type { View, ViewContext } from './view/types';
 
 export type { Narrator, StoryDialogState };
@@ -16,6 +18,8 @@ export interface GameModules {
   views: ViewFactory[];
   audio: AudioEngine | null;
   narrator: Narrator | null;
+  /** Files a place needs, for downloads ahead of time. */
+  placeFiles?: (place: TilesetId, tier: TierName) => string[];
 }
 
 export const NO_MODULES: GameModules = { views: [], audio: null, narrator: null };
