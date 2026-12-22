@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { glowsLikeALamp } from '../../src/engine/glow';
 import { applyLook, createPipeline } from '../../src/engine/look';
 
 const W = 640;
@@ -78,4 +79,54 @@ test.each([
   const at = await shoot(scene);
   // Eight pixels outside the lamp, against a far corner of the picture.
   expect(contrast(at(20, 0), at(280, 150))).toBeGreaterThanOrEqual(least);
+});
+
+/** A sign of moderate brightness, as in Outpost I, on a dark wall. */
+async function sign(marked: boolean, over?: (scene: THREE.Scene) => void) {
+  const scene = new THREE.Scene();
+  box(scene, W * 2, H * 2, 0.002);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardNodeMaterial());
+  m.material.color.setRGB(0, 0, 0);
+  m.material.emissive.setRGB(0.4, 1.8, 2);
+  if (marked) glowsLikeALamp(m.material);
+  m.position.z = 1;
+  scene.add(m);
+  over?.(scene);
+  const at = await shoot(scene);
+  return { halo: contrast(at(38, 0), at(280, 150)), at };
+}
+
+test('a sign of moderate brightness glows only when it is marked as a lamp', async () => {
+  const plain = await sign(false);
+  const lamp = await sign(true);
+  expect(plain.halo).toBeLessThan(1.02);
+  expect(lamp.halo).toBeGreaterThanOrEqual(1.15);
+  // The mark is not light: the sign itself is no brighter than before, apart from its own glow.
+  expect(lamp.at(0, 0) - plain.at(0, 0)).toBeLessThan(0.15);
+});
+
+test('a marked material glows where it shines, not where a lamp lights it', async () => {
+  const scene = new THREE.Scene();
+  const housing = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, H * 2), new THREE.MeshStandardNodeMaterial());
+  glowsLikeALamp(housing.material);
+  scene.add(housing, new THREE.AmbientLight(0xffffff, 1.6 * Math.PI));
+  box(scene, 200, 4, 0.002, 1);
+  const at = await shoot(scene);
+  expect(contrast(at(0, 60), at(0, 0))).toBeGreaterThanOrEqual(6);
+});
+
+test('sparks and light pools over a bright floor do not turn it into a lamp', async () => {
+  const scene = new THREE.Scene();
+  box(scene, W * 2, H * 2, 1.4);
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, H * 2), new THREE.MeshBasicNodeMaterial());
+    m.material.color.setRGB(0.05, 0.05, 0.05);
+    m.material.transparent = true;
+    m.material.blending = THREE.AdditiveBlending;
+    m.position.z = 0.5 + i * 0.01;
+    scene.add(m);
+  }
+  box(scene, 200, 4, 0.002, 1);
+  const at = await shoot(scene);
+  expect(contrast(at(0, 60), at(0, 0))).toBeGreaterThanOrEqual(6);
 });

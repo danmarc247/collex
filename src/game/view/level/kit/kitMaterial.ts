@@ -27,6 +27,7 @@ import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { hash11, hash12 } from '../../../../engine/fx/hash';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx/tsl';
+import { glowsLikeALamp } from '../../../../engine/glow';
 import { measureMeanColor } from '../../../../engine/materials/surfaceTint';
 import { STATIONS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -118,5 +119,6 @@ export function createKitMaterial(
   mat.roughnessNode = surf.y.mul(mix(float(1), detail.x.mul(0.3).add(0.7), step(0.5, m))).clamp(0.03, 1);
   mat.metalnessNode = surf.z;
   mat.emissiveNode = color.mul(surf.x).mul(fx.glow);
+  glowsLikeALamp(mat);
   return mat;
 }

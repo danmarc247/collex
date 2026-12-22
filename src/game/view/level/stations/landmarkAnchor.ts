@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attribute, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { glowsLikeALamp } from '../../../../engine/glow';
 import { HEX_DIRS, hexToWorld, worldToHex } from '../../../../sim/hex';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
 import { TILESET_LANDMARKS } from '../murals';
@@ -279,6 +280,7 @@ function createLandmarkMaterial(tilesetId: TilesetSpec['id']): THREE.MeshStandar
   const pbr = attribute('aPbr', 'vec2');
   mat.colorNode = vec4(base, 1);
   mat.emissiveNode = emissive;
+  glowsLikeALamp(mat);
   mat.roughnessNode = pbr.x;
   mat.metalnessNode = pbr.y;
   return mat;

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three/webgpu';
 import { calmFlickerLevel, type Flicker, flickerLevel } from '../../../../../engine/flicker';
+import { glowsLikeALamp } from '../../../../../engine/glow';
 import type { BuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { AUXILIARY_LIGHTBOX_SPECS, HUB_WING_SPECS } from '../outpost1.data';
@@ -54,6 +55,7 @@ export function buildLightboxes(
   tubeMat.name = 'hub_lightbox_tubes_mat';
   tubeMat.colorNode = vec4(aTubeColor.mul(0.35), 1);
   tubeMat.emissiveNode = aTubeColor.mul(aFlicker).mul(1.65);
+  glowsLikeALamp(tubeMat);
 
   const lightboxTubeMesh = new THREE.InstancedMesh(tubeGeo, tubeMat, lightboxCount);
   lightboxTubeMesh.name = 'hub_lightbox_tubes';
