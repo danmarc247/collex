@@ -1,14 +1,14 @@
-# Verification Traceability: boss-signature-relics
+# Verification for boss-signature-relics
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Chance rises | Unit test (`tests/unit/items/signatureDrops.test.ts`) | Collex-57or.6 | Passed on 2026-12-22, commit 92b3df29 |
-| Never more than nine | Unit test (`tests/unit/items/signatureDrops.test.ts`) | Collex-57or.6 | Passed on 2026-12-22, commit 92b3df29 |
-| Below level 12 | Unit test (`tests/unit/sim/signatureDrop.test.ts`) | Collex-57or.6 | Passed on 2026-12-22, commit 92b3df29 |
-| Only this boss | Unit test (`tests/unit/items/signatureDrops.test.ts`, `tests/unit/sim/signatureDrop.test.ts`) | Collex-57or.6 | Passed on 2026-12-22, commit 92b3df29 |
-| Every relic acts | Unit test (`tests/unit/sim/relicEffects.test.ts`) | Collex-57or.7 | Passed on 2026-12-22, commit 92b3df29 |
-| No empty promise | Unit test (`tests/unit/sim/relicEffects.test.ts`) | Collex-57or.7 | Passed on 2026-12-22, commit 92b3df29 |
-| Mirror Clause | Unit test (`tests/unit/sim/relicEffects.test.ts`) | Collex-57or.7 | Passed on 2026-12-22, commit 92b3df29 |
-| Feedback Loop | Unit test (`tests/unit/sim/relicEffects.test.ts`) | Collex-57or.7 | Passed on 2026-12-22, commit 92b3df29 |
-| Blueprint Harness | Unit test (`tests/unit/sim/relicEffects.test.ts`) | Collex-57or.7 | Passed on 2026-12-22, commit 92b3df29 |
-| After the first kill | Planned browser test (world overview) | Collex-57or.8 | Pending implementation |
+| Chance rises | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Never more than nine | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Below level 12 | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Only this boss | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Every relic acts | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| No empty promise | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Mirror Clause | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Feedback Loop | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| Blueprint Harness | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |
+| After the first kill | Planned check in `tests/unit/sim/bossPayout.test.ts` | Collex-lmux | Pending |

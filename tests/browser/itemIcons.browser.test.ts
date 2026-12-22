@@ -150,7 +150,8 @@ describe('item icons in the HUD', () => {
 
 test('the debug item sheet lists every named drawing once at three sizes', async () => {
   q<HTMLButtonElement>('[data-testid=debug-trigger]').click();
-  q<HTMLButtonElement>('[data-tab=item_icons]').click();
+  // the first opening loads the view
+  await vi.waitFor(() => q<HTMLButtonElement>('[data-tab=item_icons]').click(), { timeout: 5000 });
   const sheet = await vi.waitFor(() => q('[data-testid=icon-sheet]'), { timeout: 5000 });
   const rows = sheet.querySelectorAll<HTMLElement>('[data-icon-row]');
   expect(rows.length).toBe(ICON_SET.length);

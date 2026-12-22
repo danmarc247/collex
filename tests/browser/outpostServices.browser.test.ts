@@ -15,12 +15,15 @@ import { step } from '../../src/sim/step';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { Inventory, Position, Run } from '../../src/sim/traits';
 
-type ServiceCommand = Extract<Command, { type: `outpost${string}` }>['type'];
+/** Outpost II sells no consumables over the counter; only its command is left. */
+type ServiceCommand = Exclude<
+  Extract<Command, { type: `outpost${string}` }>['type'],
+  'outpost2_buy_consumable'
+>;
 
 /** Hub depth and station of every service command. A new command does not compile until it has a place. */
 const PLACES: Record<ServiceCommand, readonly [depth: number, station: StationKind]> = {
   outpost2_upgrade_restock: [1, 'merchant'],
-  outpost2_buy_consumable: [1, 'merchant'],
   outpost2_repair: [1, 'merchant'],
   outpost2_calibrate_shield: [1, 'gaffer'],
   outpost_craft: [1, 'proptable'],

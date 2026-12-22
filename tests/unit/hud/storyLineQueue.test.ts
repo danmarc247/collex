@@ -31,6 +31,19 @@ describe('story lines during a fight', () => {
     expect(q.visible()).toEqual(['a', 'b', 'c']);
   });
 
+  test('Five barks outside a fight: four show, and the fifth takes the place of the first after 3.5 s', () => {
+    const q = createStoryLineQueue<string>();
+    for (const l of ['a', 'b', 'c', 'd', 'e']) q.add(l);
+    q.step(0, 'calm', roomBelowFigure(1080));
+    expect(q.visible()).toEqual(['a', 'b', 'c', 'd']);
+    q.step(3499, 'calm');
+    expect(q.visible()).toEqual(['a', 'b', 'c', 'd']);
+    q.step(1, 'calm');
+    expect(q.visible()).toContain('e');
+    expect(q.visible()).not.toContain('a');
+    expect(q.visible()).toHaveLength(4);
+  });
+
   test('The stack ends below the figure of the player', () => {
     expect([360, 620, 720, 1080, 1440].map(roomBelowFigure)).toEqual([1, 2, 3, 4, 4]);
   });

@@ -5,6 +5,7 @@ import { REFUSAL_NOTICE } from '../../../src/game/finale/finaleText';
 import { createNarrator } from '../../../src/game/story/narrator';
 import { opensCore } from '../../../src/sim/systems/finaleHold';
 import { enterFinale, finaleRuntime, finaleTellsEnd } from '../../../src/sim/systems/finaleRuntime';
+import { FINALE } from '../../../src/sim/systems/finaleTuning';
 import {
   getCampaignZoneEffectiveLevel,
   isFinaleBossDefeated,
@@ -163,6 +164,19 @@ describe('the long scenes of the Pale Sovereign', () => {
     g.frame(120);
     expect(g.talk()).toBeNull();
     expect(boss(g).get(Position)).not.toEqual(at);
+  });
+
+  test('Reading is not standing still: no remark about it follows a long talk', () => {
+    const g = toEntrance();
+    const { still } = g.finale();
+    g.frame(FINALE.silenceAfterSteps * 2);
+    expect(g.finale().still).toBe(still);
+    g.story.choose(0);
+    g.frame(1);
+    // The count goes on from where it was, so the first remark is as far away as it was before the talk.
+    expect(g.finale().still).toBeLessThanOrEqual(still + 2);
+    expect(g.finale().still).toBeLessThan(FINALE.stillLineSteps[0] as number);
+    expect(g.finale().phase).toBe('sovereign');
   });
 
   test('Ending in full: the closing lines wait to be closed, and only then the victory is announced', () => {

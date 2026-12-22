@@ -73,7 +73,7 @@ function setup(patch: Partial<HudState> = {}, reducedMotion = true): void {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   host = document.createElement('div');
   document.body.append(host);
   commands = [];
@@ -87,6 +87,8 @@ beforeEach(() => {
   };
   store = createHudStore();
   hud = createHud(host, store, intents);
+  // the charts load right after the start
+  await vi.waitFor(() => q('.inv-viz'), { timeout: 5000 });
 });
 afterEach(() => {
   hud.dispose();

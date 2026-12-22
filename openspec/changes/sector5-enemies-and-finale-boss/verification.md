@@ -14,3 +14,4 @@ Planned test targets:
 | Phase 3 terminal core exposure and final overload | `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — runs the Phase 3 exposed singularity for exactly 300 steps before triggering final victory sequence |
 | Granting Tier 5/6 Paradox rewards on boss defeat | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7tlk | PASS 2026-12-22 at 69d48966 — Owner approved first-defeat payout 2026-12-22. Five items and currency arrived on step 300. Friction gated tier 6 and critical damage. Reload, equipment refresh, full bag and repeat victory passed. |
 | Triggering final ending transition sequence | Planned check in `tests/unit/sim/act5CollapseRoster.test.ts` | Collex-lmux | Pending implementation |
+| Every bolt of a barrage has a lane | `tests/unit/fx/sectors/sector5Effects.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — eight marked lanes for the whole warning, and every bolt flies along one |

@@ -82,3 +82,23 @@
 | Lines may repeat | `tests/unit/story/finaleNarrator.test.ts` and `tests/unit/story/finaleCues.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — reactions may repeat in a new attempt, scenes are told once per character · Retry after a death: a reloaded story still knows that the Sovereign has risen |
 | Long scenes are heard in full | `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 7a54b7d4 — a long scene comes one line at a time, complete and in order · the defeat replaces what was still waiting to be said, and tells the renewal · a death silences the scene · last words open the choice even while the entrance is still being told |
 | Silence during the fight | `tests/unit/sim/finale.test.ts` and `tests/unit/story/finaleCues.test.ts` and `tests/unit/story/deepSectorNarrative.test.ts` | Collex-7si | Vitest passed 2026-12-22 at ed87d726 — the last words know that the Sovereign stands · the last words open a choice, from the Ensemble and from the Sovereign phase · a silence in the fight offers the same last words as at the pivot |
+| One line during a fight | `tests/unit/hud/storyLineQueue.test.ts` and `tests/browser/stageHud.browser.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| The fight pauses | `tests/unit/hud/storyLineQueue.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| A fight begins | `tests/unit/hud/storyLineQueue.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Five barks | `tests/unit/hud/storyLineQueue.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Subtitles off | `tests/browser/hud.browser.test.ts` and `tests/unit/hud/hintsAndToasts.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Conversation with subtitles | `tests/browser/hudPolish.browser.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Told once | `tests/browser/hudPolish.browser.test.ts` and `tests/unit/story/subtitles.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Closing lines first | `tests/browser/stageHud.browser.test.ts` and `tests/unit/finale/stageHud.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Entrance in peace | `tests/unit/finale/finaleLink.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Tern waits for the player | `tests/unit/finale/finaleLink.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Reading is not standing still | `tests/unit/finale/finaleLink.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Narration inside a spoken line | `tests/unit/hud/storyLines.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| The speaker changes | `tests/unit/hud/storyLines.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| One speaker on the page | `tests/unit/hud/storyLines.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Seated speaker | `tests/unit/actors/finaleCast.test.ts` and `tests/unit/sim/wetRoomFinale.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Nothing is lost | `tests/unit/hud/storyLineQueue.test.ts` and `tests/unit/story/finaleNarrator.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Nothing else is told in the final map | `tests/unit/story/spec.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| The finale is told whatever happened on the way in | `tests/unit/story/spec.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Granting Tier 5/6 Paradox rewards on boss defeat | `tests/unit/sim/finaleRewards.test.ts` | Collex-7si | Vitest passed 2026-12-23 |
+| Triggering final ending transition sequence | `tests/unit/sim/finaleRuntime.test.ts` | Collex-7si | Vitest passed 2026-12-23 |

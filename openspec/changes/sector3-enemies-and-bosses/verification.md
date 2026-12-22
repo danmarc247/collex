@@ -14,3 +14,5 @@ Planned test targets:
 | Zone Boss executes refraction phase transition | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — triggers invulnerable refraction phases and summons sentinels at 75%, 50%, and 25% HP on Zone Bosses |
 | Capstone Boss telegraphs and fires split laser | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — completes Capstone Boss laser telegraph after 1.5s (90 steps) and fires 3 converging beams hitting targets in path |
 | Determinism check across identical seed runs | `tests/unit/sim/act3GalleryRoster.test.ts` | Collex-lmux | Vitest passed 2026-12-22 — produces identical enemy positions, health values, and telegraph timers across 1,000 steps with seed 42 |
+| A wall is seen where it blocks | `tests/unit/fx/sectors/sector3Effects.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — one column stands on every floor cell the barrier closes, and all are gone when the way is free |
+| A cloaked enemy stays fair | `tests/unit/actors/cloak.test.ts` | Collex-dj57 | Vitest passed 2026-12-23 — fully visible in the 30 steps before every hit |
