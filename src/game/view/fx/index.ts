@@ -346,8 +346,10 @@ export class Fx {
     return n;
   }
 
-  setReducedMotion(on: boolean): void {
-    this.reducedMotion = on;
+  /** *Reduce flashing* also calms the death sequences and switches the flash lights off. */
+  setReducedMotion(on: boolean, reduceFlashing = false): void {
+    this.reducedMotion = on || reduceFlashing;
+    this.lights.enabled = !reduceFlashing;
   }
 
   setBossArchetype(archetype: BossDeathArchetype): void {

@@ -43,6 +43,14 @@ flowchart TD
 - **WHEN** a travel command to the tenement is processed while the player stands at the gate
 - **THEN** the scene is tenement, the player stands at its start and a level event is emitted
 
+#### Scenario: Gate to a Sector I zone
+- **WHEN** a zone of Sector I is chosen at the gate of Outpost-04
+- **THEN** its first or saved floor starts if the zone is unlocked, and nothing happens if it is locked
+
+#### Scenario: Sector II is closed to a new character
+- **WHEN** a character who has not completed Sector I sends a travel command to the foundry from Outpost-04
+- **THEN** the scene stays hub
+
 #### Scenario: Gate needs presence
 - **WHEN** a travel command to the foundry is processed 5 m from the gate
 - **THEN** nothing happens
@@ -127,7 +135,7 @@ The generator SHALL build each sector from its parameter row: grid side, enemy l
 
 #### Scenario: Parameter rows
 - **WHEN** the sectors are generated
-- **THEN** Tenement Row has a 170 by 170 grid, enemy level 1, 230 to 275 spawn target bounds and packs of 6 to 12; Foundry Vaults 180 by 180, level 3, 280 to 335 and packs of 7 to 14; The Stacks floor 0 186 by 186, level round(2 plus 1.2 times floor), 240 to 300 and packs of 6 to 12 (the sizes and the rise of the spawn total with progress are specified in `growing-sectors`, capability sector-growth); the generator draws 2 to 5 camera posts per sector, and a finished sector holds 2 to 9 once the posts that come from clutter and templates are counted
+- **THEN** Tenement Row has a 170 by 170 grid, enemy level 1, 165 to 185 spawn target bounds and packs of 6 to 12; Foundry Vaults 180 by 180, level 3, 180 to 198 and packs of 7 to 14; The Stacks floor 0 186 by 186, level round(2 plus 1.2 times floor), 240 to 300 and packs of 6 to 12 (the sizes and the rise of the spawn total with progress are specified in `growing-sectors`, capability sector-growth); the generator draws 2 to 5 camera posts per sector, and a finished sector holds 2 to 9 once the posts that come from clutter and templates are counted
 
 #### Scenario: Caps
 - **WHEN** any level is generated
@@ -289,7 +297,7 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 - **THEN** the merchant stock is biased toward armour calibrated to 1
 
 ### Requirement: Save data
-Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (2), the master seed, the whole inventory (bag, equipped items with their gems, stims, currencies, next item id) and the run counters (kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for). Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
+Owned things and run counters SHALL be saved as plain JSON under one version, validated on load, and ignored when invalid. A save SHALL hold the version (2), the master seed, the whole inventory and the run counters. Scene, depth, tick, paint, enemies and vendor stock SHALL NOT be saved: a load starts in the hub and restocks. Settings and story state SHALL be stored under their own keys.
 
 #### Scenario: Reference values
 - **WHEN** the values of this requirement are read
@@ -300,6 +308,8 @@ Owned things and run counters SHALL be saved as plain JSON under one version, va
 | `collex.save.v1` | the save described above |
 | `collex.settings.v1` | volumes (0 to 1), reduced motion, subtitles, text scale (0.5 to 2), quality |
 | `collex.story.v1` | story progress |
+
+Inventory: bag, equipped items with their gems, stims, currencies, next item id. Run counters: kills, deaths, sectors cleared, best depth, Compliance, Friction, fell for.
 
 Validity rules: at most 40 bag items; stims 0 to 5; calibration 0 to 15; tier 1 to 6; Compliance and Friction 0 to 100; item ids unique and below the next id; every equipped item sits in its own slot.
 

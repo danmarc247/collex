@@ -82,6 +82,11 @@ export interface PostControls {
 
 export interface Pipeline {
   render(): void;
+  /**
+   * Compiles every shader the frame can need: all materials now in the scene, for the target the
+   * scene is really drawn to, and both output graphs. Call behind the loading fade.
+   */
+  warm(): Promise<void>;
   controls: PostControls;
   /** Names of the steps that are active, in order. For the debug overlay and tests. */
   steps: readonly string[];
@@ -101,7 +106,10 @@ export function createPipeline(
   camera: THREE.Camera,
   quality: PostQuality,
 ): Pipeline {
-  const pipeline = new THREE.RenderPipeline(renderer);
+  // One pipeline per output graph, both kept compiled. Swapping `outputNode` on a single pipeline
+  // rebuilds its shader each time, which froze the game on every hit taken and every crit.
+  const restPipeline = new THREE.RenderPipeline(renderer);
+  const effectPipeline = new THREE.RenderPipeline(renderer);
   // MSAA is the tier's choice, never the renderer's default (PassNode would copy renderer.samples).
   const scenePass = pass(scene, camera, { samples: quality.msaaSamples ?? 0 });
   const color = scenePass.getTextureNode('output');
@@ -256,7 +264,8 @@ export function createPipeline(
   let effectOutput: V4;
   if (quality.fxaa) {
     // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
-    pipeline.outputColorTransform = false;
+    restPipeline.outputColorTransform = false;
+    effectPipeline.outputColorTransform = false;
     restOutput = v4(fxaa(renderOutput(restFaded)));
     effectOutput = v4(fxaa(renderOutput(effectFaded)));
     steps.push('fxaa');
@@ -264,8 +273,8 @@ export function createPipeline(
     restOutput = v4(restFaded);
     effectOutput = v4(effectFaded);
   }
-  let usingEffect = false;
-  pipeline.outputNode = restOutput;
+  restPipeline.outputNode = restOutput;
+  effectPipeline.outputNode = effectOutput;
 
   const MIN_CLIMAX_EXPOSURE = 0.45;
   const setClimaxExposureDip = (amount: number): void => {
@@ -290,6 +299,19 @@ export function createPipeline(
     get samples() {
       return scenePass.renderTarget.samples;
     },
+    async warm() {
+      await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
+        renderer,
+      );
+      // The post passes and shadow maps compile only when they are drawn.
+      // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
+      // render context of its own, so sharing a frame would leave the second context cold. The
+      // last pass settles materials whose key changes once they have been built (bloom).
+      for (const p of [restPipeline, effectPipeline, restPipeline, effectPipeline]) {
+        await new Promise(requestAnimationFrame);
+        p.render();
+      }
+    },
     render: () => {
       uShift.value =
         LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;
@@ -302,12 +324,7 @@ export function createPipeline(
       uCollapseTime.value = controls.collapseTime;
       const wantEffect =
         uShift.value > 0 || controls.fade > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
-      if (wantEffect !== usingEffect) {
-        usingEffect = wantEffect;
-        pipeline.outputNode = wantEffect ? effectOutput : restOutput;
-        pipeline.needsUpdate = true;
-      }
-      pipeline.render();
+      (wantEffect ? effectPipeline : restPipeline).render();
     },
   };
 }

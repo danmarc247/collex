@@ -94,9 +94,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   applyStyles(dialog.el, {
     background: '#000000',
     backgroundColor: 'rgba(5, 6, 8, 0.92)',
-    backdropFilter: 'blur(12px)',
     width: 'min(720px, calc(100vw - 32px))',
     maxWidth: '720px',
+    // The menu is taller than a small window: scroll instead of running off the page.
+    overflowX: 'hidden',
+    overflowY: 'auto',
     padding: '24px 28px',
     borderColor: '#3A3D45',
     borderTop: '2px solid #FF2442',
@@ -123,9 +125,9 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   applyStyles(outpostBadge, {
     display: 'inline-block',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.6875rem',
+    fontSize: '0.75rem',
     fontWeight: '500',
-    letterSpacing: '0.16em',
+    letterSpacing: '0.12em',
     textTransform: 'uppercase',
     color: '#050608',
     background: '#F5F5F7',
@@ -178,27 +180,8 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     margin: '2px 0 0',
   });
 
-  applyStyles(dialog.header, {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: '4px',
-    padding: '0 0 16px',
-    background: 'transparent',
-    borderBottom: '1px solid #262930',
-    width: '100%',
-  });
   dialog.header.replaceChildren(metaRow, logo, campaignSubtitle, tagline);
   dialog.el.setAttribute('aria-labelledby', 'dlg-title');
-
-  applyStyles(dialog.body, {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: '16px',
-    padding: '16px 0 0',
-    width: '100%',
-  });
 
   let activeSlot: CharacterSlot | null = getActiveSlot(loadRoster());
 
@@ -211,11 +194,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     order: '2',
     padding: '8px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.7rem',
+    fontSize: '0.75rem',
     letterSpacing: '0.1em',
     background: 'rgba(10, 12, 16, 0.72)',
     border: '1px solid #2A2E36',
-    color: '#8C8C94',
+    color: '#C8CCD4',
   });
 
   const startBtn = ui.button(
@@ -237,7 +220,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     order: '1',
     gridColumn: '1 / -1',
     width: '100%',
-    padding: '15px 20px',
+    padding: '13px 20px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.9375rem',
     fontWeight: '600',
@@ -258,11 +241,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     order: '3',
     padding: '8px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.7rem',
+    fontSize: '0.75rem',
     letterSpacing: '0.1em',
     background: 'rgba(10, 12, 16, 0.72)',
     border: '1px solid #2A2E36',
-    color: '#8C8C94',
+    color: '#C8CCD4',
   });
 
   const syncPrimaryCta = (slot: CharacterSlot | null) => {
@@ -309,11 +292,11 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
     flexWrap: 'wrap',
     gap: '4px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-    fontSize: '0.625rem',
+    fontSize: '0.75rem',
     lineHeight: '1.35',
-    letterSpacing: '0.08em',
+    letterSpacing: '0.04em',
     fontVariantNumeric: 'tabular-nums',
-    color: '#6E727C',
+    color: '#8C8C94',
     textAlign: 'left',
   });
   for (const line of bootLines) {
@@ -329,7 +312,7 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   const hintEl = h('p', { class: 'muted small', text: STR.title.hint });
   applyStyles(hintEl, {
     margin: '0',
-    fontSize: '0.6875rem',
+    fontSize: '0.75rem',
     color: '#8C8C94',
   });
 
@@ -340,8 +323,8 @@ export function createTitle(ui: Ui, intents: TitleHudIntents, openSettings: () =
   });
   applyStyles(buildLabelEl, {
     margin: '0',
-    fontSize: '0.6875rem',
-    color: '#6E727C',
+    fontSize: '0.75rem',
+    color: '#8C8C94',
     whiteSpace: 'nowrap',
   });
 
@@ -398,10 +381,10 @@ function createTitleRosterSection(
     maxWidth: '100%',
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
+    gap: '8px',
     background: 'rgba(10, 11, 14, 0.85)',
     border: '1px solid #2A2E36',
-    padding: '12px 14px',
+    padding: '10px 12px',
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.75rem',
     textAlign: 'left',
@@ -475,7 +458,6 @@ function createTitleRosterSection(
     const grid = h('div', { class: 'title-roster-grid', role: 'list' });
     applyStyles(grid, {
       display: 'grid',
-      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       gap: '6px',
       width: '100%',
     });
@@ -494,10 +476,9 @@ function createTitleRosterSection(
       });
       applyStyles(card, {
         display: 'flex',
-        flexDirection: 'column',
         justifyContent: 'space-between',
-        gap: '6px',
-        padding: '8px',
+        gap: '8px',
+        padding: '5px 5px 5px 10px',
         background: isSelected ? '#101619' : '#000000',
         border: `1px solid ${isSelected ? '#18E0D0' : '#3A3D45'}`,
         minWidth: '0',
@@ -527,8 +508,7 @@ function createTitleRosterSection(
           },
         );
         applyStyles(createBtn, {
-          width: '100%',
-          padding: '6px 8px',
+          padding: '5px 10px',
           fontSize: '0.75rem',
           letterSpacing: '0.08em',
         });
@@ -552,13 +532,17 @@ function createTitleRosterSection(
         );
         selectBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
         applyStyles(selectBtn, {
-          width: '100%',
+          flex: '1',
+          minWidth: '0',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'flex-start',
           gap: '2px',
-          padding: '6px 8px',
+          padding: '3px 6px',
+          border: '0',
+          background: 'transparent',
           fontSize: '0.75rem',
+          letterSpacing: '0.06em',
           textAlign: 'left',
         });
         const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
@@ -632,8 +616,7 @@ function createTitleRosterSection(
             },
           );
           applyStyles(deleteBtn, {
-            width: '100%',
-            padding: '4px 6px',
+            padding: '4px 8px',
             fontSize: '0.75rem',
             color: '#8C8C94',
           });
@@ -787,7 +770,7 @@ function createTitleRosterSection(
       text: backupStatus ? backupStatus.text : '',
     });
     applyStyles(backupStatusEl, {
-      fontSize: '0.6875rem',
+      fontSize: '0.75rem',
       letterSpacing: '0.08em',
       color: backupStatus?.tone === 'error' ? '#FF2442' : '#18E0D0',
     });
@@ -825,7 +808,7 @@ function createTitleRosterSection(
     );
     applyStyles(exportBackupBtn, {
       padding: '4px 8px',
-      fontSize: '0.6875rem',
+      fontSize: '0.75rem',
       letterSpacing: '0.08em',
       background: 'rgba(10, 12, 16, 0.72)',
       border: '1px solid #2A2E36',
@@ -851,7 +834,7 @@ function createTitleRosterSection(
     );
     applyStyles(importBackupBtn, {
       padding: '4px 8px',
-      fontSize: '0.6875rem',
+      fontSize: '0.75rem',
       letterSpacing: '0.08em',
       background: 'rgba(10, 12, 16, 0.72)',
       border: '1px solid #2A2E36',
@@ -901,7 +884,7 @@ function createTitleRosterSection(
       });
       applyStyles(panelTitle, {
         color: '#18E0D0',
-        fontSize: '0.6875rem',
+        fontSize: '0.75rem',
         letterSpacing: '0.1em',
       });
 
@@ -924,7 +907,7 @@ function createTitleRosterSection(
         border: '1px solid #3A3D45',
         color: '#F5F5F7',
         fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-        fontSize: '0.6875rem',
+        fontSize: '0.75rem',
         padding: '6px 8px',
         resize: 'vertical',
       });
@@ -964,7 +947,7 @@ function createTitleRosterSection(
         );
         applyStyles(downloadBtn, {
           padding: '4px 8px',
-          fontSize: '0.6875rem',
+          fontSize: '0.75rem',
           borderColor: '#18E0D0',
         });
         const closeBtn = ui.button(
@@ -981,7 +964,7 @@ function createTitleRosterSection(
         );
         applyStyles(closeBtn, {
           padding: '4px 8px',
-          fontSize: '0.6875rem',
+          fontSize: '0.75rem',
         });
         panelControls.append(downloadBtn, closeBtn);
       } else {
@@ -1009,7 +992,7 @@ function createTitleRosterSection(
         );
         applyStyles(restoreBtn, {
           padding: '4px 8px',
-          fontSize: '0.6875rem',
+          fontSize: '0.75rem',
           borderColor: '#18E0D0',
         });
         const cancelBtn = ui.button(
@@ -1027,7 +1010,7 @@ function createTitleRosterSection(
         );
         applyStyles(cancelBtn, {
           padding: '4px 8px',
-          fontSize: '0.6875rem',
+          fontSize: '0.75rem',
         });
         panelControls.append(restoreBtn, cancelBtn);
       }

@@ -11,6 +11,7 @@ export interface GameSnapshot extends Omit<SimSummary, 'flow'> {
 
 export interface BenchStats {
   mean: number;
+  median: number;
   p95: number;
   worst: number;
 }
@@ -41,6 +42,8 @@ export interface BenchCounts {
 export interface GameHooks {
   ready: boolean;
   error: string | null;
+  /** Uncaught errors and rejected promises since the game was ready. Logged, not fatal. */
+  faults: number;
   snapshot(): GameSnapshot;
   /** Advances the simulation only. Synchronous. */
   step(n: number): void;
@@ -53,6 +56,8 @@ export interface GameHooks {
   bench(frames: number): Promise<BenchResult>;
   /** Where things are, for scripted play in tests and screenshots. Not part of the snapshot. */
   probe(): Probe;
+  /** Stores the character now. With ?test=1 only together with &save=1. */
+  save(): Promise<void>;
 }
 
 export interface Probe {
@@ -81,9 +86,10 @@ declare global {
 }
 
 export function stats(values: number[]): BenchStats {
-  if (values.length === 0) return { mean: 0, p95: 0, worst: 0 };
+  if (values.length === 0) return { mean: 0, median: 0, p95: 0, worst: 0 };
   const sorted = [...values].sort((a, b) => a - b);
   const mean = sorted.reduce((s, v) => s + v, 0) / sorted.length;
   const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
-  return { mean, p95, worst: sorted[sorted.length - 1] ?? 0 };
+  const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  return { mean, median, p95, worst: sorted[sorted.length - 1] ?? 0 };
 }

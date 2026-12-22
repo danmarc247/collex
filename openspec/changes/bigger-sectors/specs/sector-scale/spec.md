@@ -27,11 +27,11 @@ A larger sector SHALL have more rooms, in proportion to its area, with room size
 - **THEN** every level passes validation on the first attempt
 
 ### Requirement: Enemy density does not drop
-Enemies per 100 floor cells in a sector SHALL be at least the Build 136 value for the same theme and depth, up to the spawn cap.
+Enemies per 100 floor cells on a Stacks floor SHALL be at least the Build 136 value for the same depth, up to the spawn cap. Campaign floors have a fixed total instead (`enemy-placement`, "Campaign floor total").
 
 #### Scenario: Density kept
-- **WHEN** a sector is generated at the new size
-- **THEN** its enemies per 100 floor cells is at least the value recorded for Build 136 at that theme and depth, or its enemy total equals the spawn cap
+- **WHEN** a Stacks floor is generated at the new size
+- **THEN** its enemies per 100 floor cells is at least the value recorded for Build 136 at that depth, or its enemy total equals the spawn cap
 
 ### Requirement: Budgets hold at the larger size
 At the new size, generating one sector SHALL stay within the generation budget, one simulation step with the whole sector awake SHALL stay within the step budget, and draw calls, triangles and texture memory per frame SHALL stay within the tier budgets of `GAME.md`.

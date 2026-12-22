@@ -51,6 +51,7 @@ export const ItemSchema: z.ZodType<SavedItem> = z.lazy(() =>
     flavor: z.string(),
     value: z.number().finite().min(0),
     locked: z.boolean().optional(),
+    junk: z.boolean().optional(),
     grantedSkills: z.array(z.string().min(1)).optional(),
   }),
 );
@@ -77,6 +78,7 @@ export const SavedItemWithDefaultsSchema: z.ZodType<ResolvedSavedItem> = z.lazy(
     flavor: z.string(),
     value: z.number().finite().min(0),
     locked: z.boolean().default(DEFAULT_ITEM_LOCKED),
+    junk: z.boolean().optional(),
     grantedSkills: z.array(z.string().min(1)).default(() => []),
   }),
 );

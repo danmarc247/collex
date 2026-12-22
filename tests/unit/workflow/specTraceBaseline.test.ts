@@ -225,6 +225,30 @@ describe('P0 Evidence Baseline & Traceability Hygiene', () => {
     assert.deepEqual(diff.resolvedSinceBaseline, []);
   });
 
+  it('accepts another number of scenarios in a change whose missing verification is already recorded', () => {
+    const cwd = makeWorkspace();
+    const spec = 'openspec/changes/two-sessions/specs/thing/spec.md';
+    const scenario = (n: number) => `#### Scenario: Case ${n}\n- **WHEN** a\n- **THEN** b\n\n`;
+    const head = '## ADDED Requirements\n\n### Requirement: Thing\nIt SHALL work.\n\n';
+    writeFile(cwd, spec, head + scenario(1));
+    const before = checkVerificationTrace('two-sessions', cwd);
+    const baseline = buildTraceBaseline(before.issues);
+    assert.equal(baseline.entries.length, 1);
+
+    writeFile(cwd, spec, head + scenario(1) + scenario(2));
+    const after = checkVerificationTrace('two-sessions', cwd);
+    const diff = compareWithBaseline(after.issues, baseline, 'mem');
+    assert.deepEqual(diff.newRegressions, []);
+    assert.deepEqual(diff.resolvedSinceBaseline, []);
+
+    // Baselines recorded before this rule still carry the number in the key.
+    const old = {
+      ...baseline,
+      entries: ['two-sessions|missing_verification_file|two-sessions: missing verification.md (7 scenarios)'],
+    };
+    assert.deepEqual(compareWithBaseline(after.issues, old, 'mem').newRegressions, []);
+  });
+
   it('matches renamed scenario headings via stable scenario IDs without missing or unmatched gaps', () => {
     const cwd = makeWorkspace();
     writeFile(cwd, 'tests/rating.test.ts', 'export const ok = true;\n');

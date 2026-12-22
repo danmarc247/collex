@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   createFinale,
-  FINALE,
   type FinaleCue,
   type FinaleInput,
   type FinaleState,
@@ -11,6 +10,7 @@ import {
   finaleStart,
   stepFinale,
 } from '../../../src/sim/systems/finale';
+import { FINALE } from '../../../src/sim/systems/finaleTuning';
 
 const IDLE: FinaleInput = {
   distanceToChair: 16,

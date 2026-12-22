@@ -16,4 +16,5 @@ playwright-report/
 public/dev/
 dist-stable/
 .tools/
+engineering/semantics/generated/
 .nx/

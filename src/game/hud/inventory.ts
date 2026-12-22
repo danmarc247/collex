@@ -9,6 +9,7 @@
  *   Quick Salvage Junk, and persistent Scrip/Tape/Redactions currency footer.
  * - Pluggable tabs and side drawers via `sheetRegistry.ts`.
  */
+import './character/character.css';
 import './character/characterScreen.css';
 import type { Item, ItemSlot, Tier } from '../../sim/items';
 import { INVENTORY_CAPACITY, ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../sim/items';

@@ -16,6 +16,8 @@ export interface ListenerState {
   azimuth: number;
   /** Simulation tick, drives flicker-synced sounds. */
   tick: number;
+  /** *Reduce flashing* is on: the tubes dim slowly, so their sound does too. */
+  reduceFlashing?: boolean;
 }
 
 export interface AudioMix {

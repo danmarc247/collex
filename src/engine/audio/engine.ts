@@ -5,7 +5,7 @@
  */
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
-import { flickerLevel, flickerStruck } from '../flicker';
+import { calmFlickerLevel, flickerLevel, flickerStruck } from '../flicker';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import type { FilterDef, GrainDef, LayerDef, Lfo, NoiseColor, Recipe, ZoneCharacter } from './layers';
 import {
@@ -17,6 +17,7 @@ import {
   THEME_ZONE,
   zoneWeights,
 } from './layers';
+import { createLfo } from './lfo';
 import { HUB_PLACES } from './placeAmbience';
 import type { SoundDef, TensionCue } from './sounds';
 import {
@@ -771,17 +772,10 @@ export class AudioEngineCore implements AudioEngine {
   private lfo(v: LayerVoice, l: Lfo, depth: number, target: AudioParam | undefined): void {
     if (!target) return;
     const ctx = this.context;
-    const osc = new OscillatorNode(ctx, { type: l.shape ?? 'sine', frequency: l.rate });
+    const { osc, out, nodes } = createLfo(ctx, l);
     const g = new GainNode(ctx, { gain: depth });
-    let src: AudioNode = osc;
-    if (l.smooth) {
-      const sm = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: l.smooth, Q: 0.5 });
-      osc.connect(sm);
-      src = sm;
-      v.nodes.push(sm);
-    }
-    src.connect(g).connect(target);
-    v.nodes.push(osc, g);
+    out.connect(g).connect(target);
+    v.nodes.push(...nodes, g);
     v.sources.push(osc);
     // Slightly different rate per voice so layers never pulse together.
     osc.frequency.value = l.rate * (0.9 + this.rnd() * 0.2);
@@ -948,13 +942,13 @@ export class AudioEngineCore implements AudioEngine {
       const dz = light.z - listener.z;
       const d = Math.hypot(dx, dz);
       const att = attenuation(d, 2, T.lightRadius);
-      const level = flickerLevel(light.flicker, v.light, tick);
+      const level = (listener.reduceFlashing ? calmFlickerLevel : flickerLevel)(light.flicker, v.light, tick);
       const transient = Math.min(1, Math.abs(level - v.prev) * 2);
       v.prev = level;
       v.buzz.gain.setTargetAtTime(hum.level * att * level, now, 0.006);
       v.crackle.gain.setTargetAtTime(att * (hum.crackle * transient + hum.bed), now, 0.004);
       v.pan.pan.setTargetAtTime(panFor(dx, dz, listener.azimuth), now, 0.05);
-      if (d < 14 && tick !== this.lastLightTick) {
+      if (d < 14 && tick !== this.lastLightTick && !listener.reduceFlashing) {
         for (let t = from; t <= tick && tinks < 2; t++) {
           if (
             flickerStruck(light.flicker, v.light, t) &&

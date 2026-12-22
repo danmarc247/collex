@@ -276,8 +276,7 @@ describe('sector design rules', () => {
         expect(new Set(members.map((m) => m.room)).size).toBe(1);
       }
       const n = l.spawns.length;
-      if (l.theme === 'tenement') expect([n >= 180, n <= MAX_SPAWNS]).toEqual([true, true]);
-      if (l.theme === 'foundry') expect([n >= 230, n <= MAX_SPAWNS]).toEqual([true, true]);
+      if (l.theme !== 'stacks') expect([n >= 150, n <= 200]).toEqual([true, true]);
       const elites = l.spawns.filter((s) => s.elite).length;
       expect(elites).toBeGreaterThanOrEqual(Math.max(1, Math.floor(packs.size / 6)));
       expect(elites).toBeLessThanOrEqual(packs.size);

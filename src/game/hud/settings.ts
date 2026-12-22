@@ -14,7 +14,7 @@ import {
   mergeBindings,
 } from '../../engine/input';
 import { createDialog, type Dialog } from './dialog';
-import { h, setAttr, setHidden, setText } from './dom';
+import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import { listUiSkins } from './skinRegistry';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
@@ -144,6 +144,11 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+/** Tells the slider track how far to fill (`--fill`, read by hud.css). */
+function syncRangeFill(input: HTMLInputElement, value: number, min: number, max: number): void {
+  setStyle(input, '--fill', `${Math.round(((value - min) / (max - min)) * 100)}%`);
+}
+
 function detachEl(el: HTMLElement): void {
   if (typeof el.remove === 'function') {
     el.remove();
@@ -257,6 +262,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const makeCheck = (
     key:
       | 'reducedMotion'
+      | 'reduceFlashing'
       | 'subtitles'
       | 'combatText'
       | 'enemyNameplates'
@@ -444,6 +450,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     makeCheck('compactHud', STR.settings.compactHud),
     makeCheck('hudAutoFade', STR.settings.hudAutoFade),
     makeCheck('reducedMotion', STR.settings.reducedMotion),
+    makeCheck('reduceFlashing', STR.settings.reduceFlashing),
   );
   mountTabInternal('display', STR.settings.tabs.display, 10, displayGroup);
 
@@ -604,6 +611,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
         const i = inputs[k] as HTMLInputElement;
         const val = Number.isFinite(v[k]) ? v[k] : 0;
         if (document.activeElement !== i || i.value === '') i.value = String(val);
+        syncRangeFill(i, val, 0, 1);
         setText(outputs[k] as HTMLElement, `${Math.round(val * 100)}%`);
       }
 
@@ -612,6 +620,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       if (document.activeElement !== scaleInput || scaleInput.value === '') {
         scaleInput.value = String(scaleVal);
       }
+      syncRangeFill(scaleInput, scaleVal, 0.85, 1.25);
       setText(outputs.hudScale as HTMLElement, `${Math.round(scaleVal * 100)}%`);
 
       const mmInput = inputs.minimapOpacity as HTMLInputElement;
@@ -619,9 +628,11 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
       if (document.activeElement !== mmInput || mmInput.value === '') {
         mmInput.value = String(mmVal);
       }
+      syncRangeFill(mmInput, mmVal, 0.2, 1);
       setText(outputs.minimapOpacity as HTMLElement, `${Math.round(mmVal * 100)}%`);
 
       (inputs.reducedMotion as HTMLInputElement).checked = v.reducedMotion;
+      (inputs.reduceFlashing as HTMLInputElement).checked = v.reduceFlashing;
       (inputs.subtitles as HTMLInputElement).checked = v.subtitles;
       (inputs.combatText as HTMLInputElement).checked = v.combatText;
       (inputs.enemyNameplates as HTMLInputElement).checked = v.enemyNameplates;

@@ -50,7 +50,7 @@ Each zone of Sectors II to V, the last map `wet_room_finale` and each Sector cap
 - **THEN** the dispatch of that zone plays once; a capstone boss event selects the dispatch of the boss; in a hub none plays
 
 ### Requirement: Post-story scenes in every outpost
-After the last boss, each of the seven operators in each of the five outposts SHALL have one closing scene with three answers, after which the station is purely functional.
+After any ending of the story, each of the seven operators in each of the five outposts SHALL have one closing scene with three answers, after which the station is purely functional.
 
 #### Scenario: Closing scene
 - **WHEN** a `post_story_*` scene opens

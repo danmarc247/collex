@@ -16,6 +16,7 @@ import { r2, rectCenter } from './builder';
 import type { PackRole, TemplateId } from './placementTuning';
 import {
   ANCHOR_MAX_MARKS,
+  AREA_TOP_UP,
   BOSS_ESCORTS,
   CORRIDOR_BASE,
   CORRIDOR_MAX,
@@ -42,6 +43,7 @@ import {
   PROGRESS_BANDS,
   ROOM_SLOTS,
   ROOM_TEMPLATE_WEIGHTS,
+  ROUTE_PACK_BUDGET,
   SAFE_RADIUS,
   STACKS_FLOORS_PER_STEP,
   SWARM_CAP_BASE,
@@ -797,10 +799,14 @@ export function placeEnemies(input: PlacementInput): void {
     return rng.weighted(ROOM_TEMPLATE_WEIGHTS, (wt) => wt.weight + wt.perStep * step).id;
   };
   const route = routeRooms(rooms.length, links, roles.start, roles.exit);
-  for (const id of route) {
-    if (id === roles.start || id === roles.exit || id === roles.elite) continue;
-    if ((packsIn[id] ?? 0) > 0) continue;
-    packInRoom(id, roomTemplate());
+  const unguarded = route.filter(
+    (id) => id !== roles.start && id !== roles.exit && id !== roles.elite && (packsIn[id] ?? 0) === 0,
+  );
+  // a campaign total can be too small for a very long route: spread its packs instead of leaving the end empty
+  const afford = Math.max(1, Math.floor((spawnLimit - b.spawns.length) / ROUTE_PACK_BUDGET));
+  const guards = AREA_TOP_UP[theme] ? unguarded.length : Math.min(unguarded.length, afford);
+  for (let k = 0; k < guards; k++) {
+    packInRoom(unguarded[Math.floor((k * unguarded.length) / guards)] as number, roomTemplate());
   }
 
   // 4. corridor blockers past the first stretch of the route

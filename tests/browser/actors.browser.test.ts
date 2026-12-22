@@ -9,6 +9,7 @@ import { PLAYER_LIGHT_HEIGHT, PLAYER_LIGHT_NAME } from '../../src/game/view/acto
 import { HERO_BODY } from '../../src/game/view/actors/tuning';
 import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
+import type { EnemyKind } from '../../src/shared/worldVocab';
 import { noActions } from '../../src/sim/actions';
 import { createSim, destroySim } from '../../src/sim/create';
 import type { SimEvent } from '../../src/sim/events';
@@ -111,7 +112,7 @@ function spawnPlayer(
   );
 }
 
-function spawnEnemy(world: World, kind: 'standin' | 'drone' | 'enforcer', x: number, z: number): Entity {
+function spawnEnemy(world: World, kind: EnemyKind, x: number, z: number): Entity {
   return world.spawn(
     Enemy({ kind, state: 'chase', awake: true, speed: 2 }),
     Position({ x, z }),
@@ -281,6 +282,20 @@ test('removing entities removes their visuals (object count returns to baseline)
     view.update(sim, [], frame());
     expect(count()).toBe(base);
     expect(view.debug().enemies).toBe(0);
+  });
+});
+
+test('a crowd of 50 appears without building a single figure during play', async () => {
+  await withView(async (view, sim, world) => {
+    spawnPlayer(world);
+    view.update(sim, [], frame());
+    const built = view.debug().rigsCreated;
+    const kinds = ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const;
+    for (let i = 0; i < 50; i++)
+      spawnEnemy(world, kinds[i % 5] as EnemyKind, (i % 10) - 5, 1 + Math.floor(i / 10));
+    view.update(sim, [], frame());
+    expect(view.debug().enemies).toBe(40); // drones are counted apart
+    expect(view.debug().rigsCreated).toBe(built);
   });
 });
 
@@ -671,7 +686,16 @@ test('K-04 dynamic player light and ailment emissive glow track live ailments an
     const mat = hero.material as THREE.MeshPhysicalNodeMaterial;
     const ud = mat.userData as HeroMaterialUserData;
     const initialColorRef = ud.ailmentColor.value;
-    const baselineStrength = ud.ailmentStrength.value;
+    // Both glows pulse and burn flickers below the calm glow for moments: compare a second of each.
+    const meanStrength = () => {
+      let sum = 0;
+      for (let k = 0; k < 60; k++) {
+        view.update(sim, [], frame());
+        sum += ud.ailmentStrength.value;
+      }
+      return sum / 60;
+    };
+    const baselineStrength = meanStrength();
 
     // Burn shifts light and emissive toward warm orange-red.
     expect(applyAilmentBuildup(sim, 'burn', 120, 'test')).toBe(true);
@@ -679,7 +703,7 @@ test('K-04 dynamic player light and ailment emissive glow track live ailments an
     expect(ud.ailmentColor.value).toBe(initialColorRef);
     expect(ud.ailmentColor.value.r).toBeGreaterThan(ud.ailmentColor.value.g);
     expect(ud.ailmentColor.value.g).toBeGreaterThan(ud.ailmentColor.value.b);
-    expect(ud.ailmentStrength.value).toBeGreaterThan(baselineStrength);
+    expect(meanStrength()).toBeGreaterThan(baselineStrength);
     expect(ud.ailmentStrength.value).toBeLessThanOrEqual(HERO_MAX_AILMENT_EMISSIVE);
     expect(light?.color.r).toBeGreaterThan(light?.color.b ?? 1);
 

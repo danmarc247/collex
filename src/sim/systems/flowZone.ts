@@ -4,7 +4,7 @@ import type {
   Sector3ProgressContract,
   Sector3ZoneIdContract,
 } from '../content/contracts';
-import { buildLevel } from '../level';
+import { buildLevel, type Level } from '../level';
 import { deriveSeed } from '../rng';
 import type { Sim } from '../sim';
 import { Clock, Position, Run } from '../traits';
@@ -30,7 +30,9 @@ import {
   enterLevel,
   getCachedWalkableTiles,
   isPrologueZone1Unlocked,
+  liveSector1States,
   liveSector2States,
+  liveSector3States,
   loadLevel,
   requireSector2Ops,
   requireSector3Ops,
@@ -77,6 +79,15 @@ export function getSector1FloorDescent(sim: Sim): SectorFloorDescentState | null
   return ensureSector1State(sim).descent;
 }
 
+/** The floor descent of the zone the player is in, whichever sector it belongs to, or `null` outside one. */
+export function getActiveFloorDescent(sim: Sim): SectorFloorDescentState | null {
+  for (const live of [liveSector1States, liveSector2States, liveSector3States]) {
+    const s = live.get(sim.world);
+    if (s?.activeZoneId && s.descent) return s.descent;
+  }
+  return null;
+}
+
 /** Returns the read-only Sector 1 HUD snapshot for `sim`. */
 export function getSector1HudSnapshot(sim: Sim): Sector1HudSnapshot {
   const s1 = ensureSector1State(sim);
@@ -87,6 +98,13 @@ export function getSector1HudSnapshot(sim: Sim): Sector1HudSnapshot {
     unlockedLoreIds: [...s1.unlockedLoreIds],
     bossActive: s1.bossEntity !== null && s1.descent?.floorStatus === 'boss_active',
   };
+}
+
+/** A Sector I floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */
+function buildSector1Floor(zoneId: Sector1ZoneId, seed: number, floor: number): Level {
+  const built = buildLevel('tenement', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  return built;
 }
 
 /**
@@ -155,7 +173,7 @@ export function deploySector1Zone(
   s1.transitioningSector1 = true;
   s1.pendingDifficultyProfile = computeFloorDifficultyProfile(resumeFloor, totalFloors, zoneId);
   try {
-    enterLevel(s, buildLevel('tenement', floorSeed, resumeFloor), 'tenement', resumeFloor);
+    enterLevel(s, buildSector1Floor(zoneId, floorSeed, resumeFloor), 'tenement', resumeFloor);
   } finally {
     s1.transitioningSector1 = false;
     s1.pendingDifficultyProfile = null;
@@ -255,7 +273,7 @@ export function descendSector1Floor(sim: Sim): DescendSector1FloorResult {
   s1.transitioningSector1 = true;
   s1.pendingDifficultyProfile = computeFloorDifficultyProfile(toFloor, descent.totalFloors, zoneId);
   try {
-    enterLevel(s, buildLevel('tenement', floorSeed, toFloor), 'tenement', toFloor);
+    enterLevel(s, buildSector1Floor(zoneId, floorSeed, toFloor), 'tenement', toFloor);
   } finally {
     s1.transitioningSector1 = false;
     s1.pendingDifficultyProfile = null;
@@ -368,6 +386,14 @@ export function getSector2HudSnapshot(sim: Sim): Sector2HudSnapshot {
   };
 }
 
+/** A Sector II floor with the zone's own enemy roster and look, instead of the ones its seed would pick. */
+function buildFoundryFloor(zoneId: Sector2ZoneIdContract, seed: number, floor: number): Level {
+  const built = buildLevel('foundry', seed, floor, zoneId);
+  built.tilesetId = zoneId;
+  built.zoneId = zoneId;
+  return built;
+}
+
 /**
  * Deploys into a Sector 2 zone (`sodium_lightbox` 3F/Lv7 -> `ferrofluid_forge` 4F/Lv9 -> `amber_dew` 5F/Lv11),
  * enforcing sequential zone unlock and resuming from any saved extraction floor checkpoint.
@@ -438,10 +464,7 @@ export function deploySector2Zone(
   s2.pendingZoneLevel = zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, resumeFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', resumeFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, resumeFloor), 'foundry', resumeFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;
@@ -551,10 +574,7 @@ export function descendSector2Floor(sim: Sim): DescendSector2FloorResult {
   s2.pendingZoneLevel = s2.zoneLevel;
   s2.pendingZoneId = zoneId;
   try {
-    const built = buildLevel('foundry', floorSeed, toFloor);
-    built.tilesetId = zoneId;
-    built.zoneId = zoneId;
-    enterLevel(s, built, 'foundry', toFloor);
+    enterLevel(s, buildFoundryFloor(zoneId, floorSeed, toFloor), 'foundry', toFloor);
   } finally {
     s2.transitioningSector2 = false;
     s2.pendingDifficultyProfile = null;

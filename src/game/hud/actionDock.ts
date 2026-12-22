@@ -297,6 +297,9 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     metersRail,
   );
 
+  // A click must not leave the focus on a button: Space, the dodge key, would press it again.
+  el.addEventListener('mousedown', (e) => e.preventDefault());
+
   let gearPulsing = false;
 
   return {
@@ -408,8 +411,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Bottom hairline meters
-      const compPct = Math.max(0, Math.min(100, s.compliance * 100));
-      const fricPct = Math.max(0, Math.min(100, s.friction * 100));
+      const compPct = Math.max(0, Math.min(100, s.compliance));
+      const fricPct = Math.max(0, Math.min(100, s.friction));
       setStyle(compFill, 'width', `${compPct.toFixed(1)}%`);
       setStyle(fricFill, 'width', `${fricPct.toFixed(1)}%`);
     },

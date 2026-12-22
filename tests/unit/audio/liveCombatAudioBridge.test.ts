@@ -128,7 +128,7 @@ describe('live combat, boss, affix, drop & furniture audio-event bridge', () => 
     }
   });
 
-  test('Sector 1 Boss (ochre_sovereign) live phase, attack, telegraph, and death events resolve cleanly', () => {
+  test('a Sector 1 boss plays the sound set of its own zone for live phase, attack and death', () => {
     const sim = createSim({ seed: 11, scene: 'tenement', depth: 1 }) as unknown as SimInternal;
     const { entity: boss } = spawnZoneBossAheadOfPlayer(sim, 'corroded_noir', { seed: 11 });
     const h = boss.get(Health);
@@ -148,24 +148,24 @@ describe('live combat, boss, affix, drop & furniture audio-event bridge', () => 
     expect(teleId).toBe('telegraph_ochre_sovereign');
     assertSynthesizes('telegraph_ochre_sovereign');
 
-    // 2. Live boss strike against player -> attack_ochre_sovereign
+    // 2. Live boss strike against player -> attack_rorschach_auditor
     sim.events.length = 0;
     hurtPlayer(sim, 8, pos.x, pos.z, 0, boss);
-    expect(resolvedSoundIds(sim.events)).toContain('attack_ochre_sovereign');
-    assertSynthesizes('attack_ochre_sovereign');
+    expect(resolvedSoundIds(sim.events)).toContain('attack_rorschach_auditor');
+    assertSynthesizes('attack_rorschach_auditor');
 
-    // 3. Live damage crossing 66% HP threshold -> phase_ochre_sovereign
+    // 3. Live damage crossing 66% HP threshold -> phase_rorschach_auditor
     sim.events.length = 0;
     const dmgToPhase2 = Math.ceil(h.max * 0.42);
     damageEnemy(sim, boss, dmgToPhase2, { dirX: 1, dirZ: 0, knockback: 0, stagger: 0, crit: false });
-    expect(resolvedSoundIds(sim.events)).toContain('phase_ochre_sovereign');
-    assertSynthesizes('phase_ochre_sovereign');
+    expect(resolvedSoundIds(sim.events)).toContain('phase_rorschach_auditor');
+    assertSynthesizes('phase_rorschach_auditor');
 
-    // 4. Live boss death -> death_ochre_sovereign
+    // 4. Live boss death -> death_rorschach_auditor
     sim.events.length = 0;
     killEnemy(sim, boss, false);
-    expect(resolvedSoundIds(sim.events)).toContain('death_ochre_sovereign');
-    assertSynthesizes('death_ochre_sovereign');
+    expect(resolvedSoundIds(sim.events)).toContain('death_rorschach_auditor');
+    assertSynthesizes('death_rorschach_auditor');
   });
 
   test('all Sector 1 Rare Elite affixes and live campaign ENEMY_AFFIX_IDS resolve to real affix sounds', () => {

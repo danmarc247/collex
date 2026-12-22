@@ -14,10 +14,14 @@ import {
   presetFilter,
 } from '../../src/game/lootFilter';
 import { noActions } from '../../src/sim/actions';
-import { createSim, destroySim } from '../../src/sim/create';
+import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
+import { generateItem } from '../../src/sim/items';
 import type { Affix, Item, ItemKind, Tier } from '../../src/sim/items/types';
 import { step } from '../../src/sim/step';
 import { summarize } from '../../src/sim/summary';
+import { spawnEnemy } from '../../src/sim/systems/combat';
+import { inventory } from '../../src/sim/systems/internal';
+import { spawnDrops } from '../../src/sim/systems/loot';
 import { Drop } from '../../src/sim/traits';
 
 const item = (tier: Tier, kind: ItemKind, over: Partial<Item> = {}): Item => ({
@@ -205,29 +209,42 @@ describe('Evaluation count', () => {
 });
 
 describe('Simulation is unchanged', () => {
+  /** Small arena, one enemy and one item every 300 steps: cheap, and drops are certain. */
   const play = (rules: readonly LootRule[]) => {
-    const sim = createSim({ seed: 7, scene: 'tenement' });
-    const cache = createLootFilterCache(rules, new Set());
+    const sim = createSim({ seed: 7, scene: 'reference' }) as SimInternal;
+    const cache = createLootFilterCache(rules, seen);
     const a = noActions();
+    let hidden = 0;
     try {
       for (let t = 0; t < 3600; t++) {
+        if (t % 300 === 0) {
+          spawnEnemy(sim, 'standin', 14, 12, { pack: t, elite: false, level: 1, awake: true });
+          const base = generateItem(sim.rng.loot, inventory(sim.world), { tier: 1, level: 1, kind: 'boots' });
+          spawnDrops(sim, 12, 12, [{ what: 'item', amount: 1, tier: 1, item: base }]);
+        }
         a.moveX = [1, 0, -1, 0][(t >> 6) & 3] as number;
         a.moveZ = [0, 1, 0, -1][(t >> 6) & 3] as number;
         a.attack = t % 3 !== 0;
         step(sim, a);
         sim.world.query(Drop).forEach((e) => {
           const d = e.get(Drop);
-          if (d?.item) cache.get(e.id(), d.item);
+          if (d?.item && cache.get(e.id(), d.item).label === 'hidden') hidden++;
         });
       }
-      return summarize(sim);
+      return { snapshot: summarize(sim), evaluations: cache.evaluations, hidden };
     } finally {
       destroySim(sim);
     }
   };
 
   test('Same snapshot after 3600 steps with the filter off and strict', () => {
-    expect(play(presetFilter('strict').rules)).toEqual(play([]));
+    const strict = play(presetFilter('strict').rules);
+    const off = play([]);
+    expect(strict.snapshot).toEqual(off.snapshot);
+    // The comparison means something only when the strict filter really hid drops.
+    expect(strict.evaluations).toBeGreaterThanOrEqual(12);
+    expect(strict.hidden).toBeGreaterThan(0);
+    expect(off.hidden).toBe(0);
   });
 
   test('src/sim never imports the filter', () => {

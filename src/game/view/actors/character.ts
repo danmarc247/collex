@@ -166,6 +166,12 @@ export class CharacterRig {
     this.afterUpdate?.(dt);
   }
 
+  /** Connects the clips to the bones ahead of time; otherwise the first play of each clip does it. */
+  bindClips(names: Iterable<string>): void {
+    for (const name of names) this.play(name, 0);
+    this.reset();
+  }
+
   /** Stops everything and resets the pose, before the rig goes back to its pool. */
   reset(): void {
     this.mixer.stopAllAction();
@@ -202,6 +208,14 @@ export class RigPool {
     if (r) return r;
     this.created++;
     return make();
+  }
+
+  /** Puts `n` ready rigs aside, so the first sight of a crowd clones nothing. */
+  prewarm(id: string, n: number, make: () => CharacterRig): void {
+    for (let i = this.free.get(id)?.length ?? 0; i < n; i++) {
+      this.created++;
+      this.release(id, make());
+    }
   }
 
   release(id: string, rig: CharacterRig): void {

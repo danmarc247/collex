@@ -12,7 +12,7 @@ import {
 import { TILESET_ECOLOGIES } from '../enemies/ecology';
 import { sectorTileset } from '../enemies/tilesets';
 import { Paint, type PaintId } from '../events';
-import { generateItem, rollDrops, rollTier } from '../items';
+import { generateItem, NO_LOOT_MULT, rollDrops, rollTier } from '../items';
 import type { EnemyKind } from '../level';
 import { sheetCritChance, sheetCritMult } from '../sheetNumbers';
 import {
@@ -47,11 +47,13 @@ import {
   type BossSpawnPlacementResult,
   clearLiveBossState,
   findBossSpawnAheadOfPlayer,
+  getLiveBossState,
   isBossInvulnerable,
   onBossDamaged,
   registerLiveBoss,
   type Sector1ZoneBossId,
   stepLiveBossChoreography,
+  zoneBossSoundId,
 } from './bossChoreography';
 import { campaignLootMult, payCampaignKill } from './campaignXp';
 import { getActiveChassisProfileModifiers } from './chassisProfiles';
@@ -215,6 +217,8 @@ export function spawnEnemy(
     angle?: number;
     /** Species health multiplier (ecology roster); 1 when absent. */
     hpMult?: number;
+    /** Damage factor of the floor; 1 when absent. */
+    damageMult?: number;
   },
 ): Entity {
   const S = ENEMY_STATS[kind];
@@ -247,6 +251,7 @@ export function spawnEnemy(
     leashArmed: true,
     pause: 0,
     guard: o.guard ?? false,
+    floorDamage: o.damageMult ?? 1,
   };
   const baseHpMult = o.hpMult ?? 1;
   if (baseHpMult !== 1) getWorldBaseHpMultMap(sim.world).set(e, baseHpMult);
@@ -897,13 +902,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     if (curHealth) {
       const phaseShift = onBossDamaged(sim, e, curHealth.hp, curHealth.max);
       if (phaseShift) {
-        const s2BossArchetype = s2Meta?.archetypeId ?? live?.archetypeId;
-        const bossKind =
-          s2BossArchetype && s2BossArchetype !== 'understudy' ? s2BossArchetype : 'ochre_sovereign';
         emitAudioEvent(sim, {
           type: 'phase',
-          kind: bossKind,
-          ...(s2BossArchetype && s2BossArchetype !== 'understudy' ? { archetype: bossKind } : {}),
+          ...bossEventIds(sim, e, s2Meta?.archetypeId ?? live?.archetypeId),
           phase: phaseShift.toPhase,
           invulnTicks: phaseShift.invulnTicks,
           x: phaseShift.originX,
@@ -1027,6 +1028,20 @@ function killPaint(sim: SimInternal, crit: boolean): PaintId {
   return Paint.CRIMSON;
 }
 
+/** Ids of a boss sound event: its model id as `kind`, and the id of its own sound set where it has one. */
+function bossEventIds(
+  sim: SimInternal,
+  e: Entity,
+  archetype: string | undefined,
+): { kind: string; archetype?: string } {
+  if (archetype && archetype !== 'understudy') return { kind: archetype, archetype };
+  const soundId = zoneBossSoundId(sim.world, e);
+  return {
+    kind: getLiveBossState(sim.world, e)?.bossArchetype ?? 'ochre_sovereign',
+    ...(soundId ? { archetype: soundId } : {}),
+  };
+}
+
 /** Death: event, paint, drops, rating; the entity becomes a corpse. */
 export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const E = must(e.get(Enemy));
@@ -1045,12 +1060,10 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
     ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
   });
   if (E.kind === 'understudy') {
-    const bossKind = archetype && archetype !== 'understudy' ? archetype : 'ochre_sovereign';
     emitAudioEvent(sim, {
       type: 'boss',
       action: 'death',
-      kind: bossKind,
-      ...(archetype && archetype !== 'understudy' ? { archetype: bossKind } : {}),
+      ...bossEventIds(sim, e, archetype),
       x: pos.x,
       z: pos.z,
     });
@@ -1073,7 +1086,9 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
       const pr = sim.player.get(Body)?.radius ?? 0.4;
       if (Math.hypot(pp.x - pos.x, pp.z - pos.z) <= volDef.deathExplosionRadius + pr) {
         const blastDmg = Math.round(
-          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) * volDef.deathExplosionDamageMult,
+          enemyDamage(E.kind, liveAtDeath.spawnLevel, E.elite) *
+            (extra?.floorDamage ?? 1) *
+            volDef.deathExplosionDamageMult,
         );
         if (hurtPlayer(sim, blastDmg, pos.x, pos.z, 1.5, null)) {
           if (volDef.ailment) {
@@ -1097,7 +1112,7 @@ export function killEnemy(sim: SimInternal, e: Entity, crit: boolean): void {
   const isBoss = E.kind === 'understudy';
   const live = getEnemyLiveState(sim.world, e);
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
-  const lootMult = isBoss ? 1 : campaignLootMult(sim, e, E.elite);
+  const lootMult = isBoss ? NO_LOOT_MULT : campaignLootMult(sim, e, E.elite);
   const rolls = s2Meta
     ? rollSector2Drops(sim, {
         meta: s2Meta,
@@ -1295,11 +1310,11 @@ export function hurtPlayer(
     const sourceLive = getEnemyLiveState(sim.world, source);
     const s2Meta = sim.sector2EntityMeta?.[source as number];
     const archetype = sourceLive?.archetypeId ?? s2Meta?.archetypeId;
-    const isS2Boss = SE.kind === 'understudy' && archetype && archetype !== 'understudy';
     emitAudioEvent(sim, {
       type: 'attack',
-      kind: SE.kind === 'understudy' ? (isS2Boss ? archetype : 'ochre_sovereign') : SE.kind,
-      ...(archetype && archetype !== 'understudy' ? { archetype } : {}),
+      ...(SE.kind === 'understudy'
+        ? bossEventIds(sim, source, archetype)
+        : { kind: SE.kind, ...(archetype && archetype !== 'understudy' ? { archetype } : {}) }),
       x: fromX,
       z: fromZ,
     });
