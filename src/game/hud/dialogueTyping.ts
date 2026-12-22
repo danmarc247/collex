@@ -1,0 +1,94 @@
+import { isReducedMotion } from '../../engine/reducedMotion';
+import { h, setHidden } from './dom';
+
+const MS_PER_CHARACTER = 18;
+const MAX_PAGE_MS = 4200;
+
+/** One animation per conversation, including pages with several speakers. */
+export function createDialogueTyping(lines: HTMLElement, tick: () => void) {
+  const skip = h('button', {
+    type: 'button',
+    class: 'story-skip',
+    'data-testid': 'story-skip',
+    text: 'Skip',
+    'aria-label': 'Skip typing',
+    hidden: true,
+  });
+  let finish: (() => void) | undefined;
+  skip.addEventListener('click', () => finish?.());
+
+  function play(reduced: boolean) {
+    finish?.();
+    if (reduced || typeof window.requestAnimationFrame !== 'function' || isReducedMotion(lines)) return;
+    const segmenter =
+      typeof Intl.Segmenter === 'function'
+        ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+        : null;
+    // The transparent suffix keeps word wrapping, reply positions and accessible text stable.
+    const rows = Array.from(lines.querySelectorAll<HTMLElement>('.story-line')).flatMap((row) => {
+      const node = row.lastChild;
+      if (!node || node.nodeType !== Node.TEXT_NODE || !node.textContent) return [];
+      const text = node.textContent;
+      const glyphs = segmenter
+        ? Array.from(segmenter.segment(text), (part) => part.segment)
+        : Array.from(text);
+      const printed = h('span');
+      const pending = h('span', { class: 'story-unread', text });
+      node.replaceWith(printed, pending);
+      row.classList.add('story-waiting');
+      return [{ row, text, printed, pending, glyphs }];
+    });
+    const total = rows.reduce((n, r) => n + r.glyphs.length, 0);
+    if (!total) return;
+    const step = Math.min(MS_PER_CHARACTER, MAX_PAGE_MS / total);
+    let frame = 0;
+    let index = 0;
+    let offset = 0;
+    let count = 0;
+    let start: number | undefined;
+    const activate = () => {
+      rows[index]?.row.classList.remove('story-waiting');
+      rows[index]?.printed.classList.add('story-cursor');
+    };
+    finish = () => {
+      window.cancelAnimationFrame(frame);
+      finish = undefined;
+      for (const { row, printed, pending, text } of rows) {
+        row.classList.remove('story-waiting');
+        printed.replaceWith(text);
+        pending.remove();
+      }
+      const focused = document.activeElement === skip;
+      setHidden(skip, true);
+      if (focused)
+        lines.parentElement
+          ?.querySelector<HTMLButtonElement>('.story-choice')
+          ?.focus({ preventScroll: true });
+    };
+    const advance = (now: number) => {
+      start ??= now;
+      const target = Math.min(total, 1 + Math.floor((now - start) / step));
+      while (count < target) {
+        const current = rows[index];
+        if (!current) break;
+        const glyph = current.glyphs[offset++] ?? '';
+        count++;
+        current.printed.textContent += glyph;
+        current.pending.textContent = current.text.slice(current.printed.textContent.length);
+        if (glyph.trim() && !document.hidden) tick();
+        if (offset === current.glyphs.length) {
+          current.printed.classList.remove('story-cursor');
+          index++;
+          offset = 0;
+          activate();
+        }
+      }
+      if (count === total) finish?.();
+      else frame = window.requestAnimationFrame(advance);
+    };
+    activate();
+    setHidden(skip, false);
+    frame = window.requestAnimationFrame(advance);
+  }
+  return { skip, play, finish: () => finish?.() };
+}

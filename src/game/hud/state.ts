@@ -241,7 +241,7 @@ export interface HudIntents {
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
-  uiSound(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
+  uiSound(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void;
   chooseStory?(index: number): void;
   /** The story dialog was closed before the last answer. */
   postponeStory?(): void;

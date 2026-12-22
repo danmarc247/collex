@@ -8,6 +8,7 @@ import './storyPages.css';
 import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
 import { outpostAt } from '../outpostNames';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
+import { createDialogueTyping } from './dialogueTyping';
 import { h, setAttr, setHidden, setStyle, setText } from './dom';
 import type { Part } from './part';
 import type { HudIntents, HudState, StoryConversation } from './state';
@@ -93,7 +94,9 @@ export function createConversation(
     'aria-label': 'Dismiss transmission',
     text: 'ESC',
   });
-  const header = h('header', { class: 'story-header' }, speaker, closeBtn);
+  const linesEl = h('div', { class: 'story-lines' });
+  const typing = createDialogueTyping(linesEl, () => ui.sound('typing'));
+  const header = h('header', { class: 'story-header' }, speaker, typing.skip, closeBtn);
   setStyle(header, 'display', 'flex');
   setStyle(header, 'align-items', 'center');
   setStyle(header, 'justify-content', 'space-between');
@@ -110,7 +113,6 @@ export function createConversation(
   setStyle(closeBtn, 'color', 'var(--muted)');
   setStyle(closeBtn, 'cursor', 'pointer');
 
-  const linesEl = h('div', { class: 'story-lines' });
   const help = h('small', { 'data-testid': 'story-help' });
   const choicesEl = h('div', { class: 'story-choices' });
   const el = h(
@@ -160,6 +162,7 @@ export function createConversation(
 
   const closeConversation = () => {
     if (!isOpen || mustAnswer) return;
+    typing.finish();
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
@@ -221,7 +224,7 @@ export function createConversation(
     const lines = pager.page();
     const talksOn = more || conv.choices.length === 0;
     activeCount = talksOn ? 1 : conv.choices.length;
-    const action = conv.choices.length ? 'Later' : more ? 'Skip' : 'Continue';
+    const action = conv.choices.length ? 'Later' : more ? 'Close' : 'Continue';
     setText(closeBtn, `${action} [Esc]`);
     setAttr(closeBtn, 'aria-label', action);
     setHidden(help, talksOn);
@@ -239,6 +242,7 @@ export function createConversation(
     }
     setText(speaker, origin ? `${origin.toUpperCase()} // ${headerSpeaker}` : headerSpeaker);
 
+    typing.finish();
     linesEl.replaceChildren(
       ...lines.map((l) => {
         const displayName = formatSpeakerDisplayName(l.speaker);
@@ -294,6 +298,7 @@ export function createConversation(
 
     if (!reducedMotion && typeof el.querySelectorAll === 'function') {
       animateConversationLines(el);
+      typing.play(reducedMotion);
     }
   };
 
@@ -345,6 +350,7 @@ export function createConversation(
         mustAnswer = false;
         choiceIndices = [];
         if (wasOpen) {
+          typing.finish();
           cancelDialogReveal(el);
           syncBackdropBinding();
           focusSession.restore();
@@ -360,6 +366,10 @@ export function createConversation(
       mustAnswer = conv.mustAnswer === true && conv.choices.length > 0;
       setHidden(closeBtn, mustAnswer);
       if (key === lastKey) {
+        if (current && current.reducedMotion !== s.settings.reducedMotion) {
+          current.reducedMotion = s.settings.reducedMotion;
+          if (current.reducedMotion) typing.finish();
+        }
         if (justOpened) {
           syncBackdropBinding();
           maybeAnimateReveal(s.settings.reducedMotion);
@@ -381,6 +391,7 @@ export function createConversation(
     isOpen: () => isOpen,
     close: closeConversation,
     dispose() {
+      typing.finish();
       window.removeEventListener('keydown', onKeyDown, true);
       unbindBackdrop?.();
       unbindBackdrop = null;

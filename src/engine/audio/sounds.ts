@@ -1241,6 +1241,14 @@ export const SOUNDS: Record<string, SoundDef> = {
     minGapTicks: 45,
   },
   // --- UI ---------------------------------------------------------------------------------------
+  ui_typing: {
+    layers: [n({ color: 'pink', dur: 0.012, attack: 0.001, release: 0.009, filter: bp(1550, 1.4) })],
+    gain: 0.042,
+    pitchVar: 0.12,
+    reverb: 0,
+    delay: 0,
+    maxPerFrame: 1,
+  },
   ui_hover: {
     layers: [z({ freq: 1080, release: 0.018, shape: 0 })],
     gain: 0.055,
@@ -1452,15 +1460,7 @@ export const EVENT_SOUNDS: Record<string, string | string[]> = {
   'affix:volatile_core': 'affix_volatile_sump',
 };
 
-export const UI_SOUNDS = {
-  hover: 'ui_hover',
-  click: 'ui_click',
-  open: 'ui_open',
-  close: 'ui_close',
-  deny: 'ui_deny',
-  equip: 'ui_equip',
-  tab: 'ui_tab',
-} as const;
+export { UI_SOUNDS } from './uiCues';
 
 export const TENSION_SOUNDS = {
   escalate: 'tensionEscalate',

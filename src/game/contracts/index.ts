@@ -129,7 +129,7 @@ export type HudFlowAction = (typeof HUD_FLOW_ACTIONS)[number];
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
 
-export const HUD_UI_SOUNDS = ['hover', 'click', 'open', 'close', 'deny', 'equip', 'tab'] as const;
+export const HUD_UI_SOUNDS = ['typing', 'hover', 'click', 'open', 'close', 'deny', 'equip', 'tab'] as const;
 export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
 
 export const HUD_SCENE_IDS = [

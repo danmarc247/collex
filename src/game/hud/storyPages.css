@@ -6,3 +6,37 @@
   font-size: 13px;
   line-height: 1.45;
 }
+
+.story-skip {
+  margin-left: auto;
+  padding: 4px 10px;
+  color: var(--cyan);
+  background: transparent;
+  border: 1px solid currentColor;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font: 600 12px var(--font-mono);
+  cursor: pointer;
+}
+.story-skip:is(:hover, :focus-visible) {
+  background: var(--cyan);
+  color: var(--night);
+}
+.story-waiting .story-tag,
+.story-unread {
+  opacity: 0;
+}
+.story-cursor::after {
+  content: "";
+  position: absolute;
+  width: 0.57em;
+  height: 1em;
+  margin-top: 0.2em;
+  background: var(--cyan);
+  animation: story-blink 0.78s steps(1) infinite;
+}
+@keyframes story-blink {
+  50% {
+    opacity: 0;
+  }
+}

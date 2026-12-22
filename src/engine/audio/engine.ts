@@ -434,7 +434,7 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   private readonly uiCue = createUiCues();
-  ui(name: 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void {
+  ui(name: 'typing' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab'): void {
     if (this.disposed || !this._unlocked || this.paused) return;
     try {
       const cue = this.uiCue(name, this.context.currentTime, this.frameCount);
