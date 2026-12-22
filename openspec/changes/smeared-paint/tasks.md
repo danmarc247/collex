@@ -8,11 +8,11 @@
 
 ## 2. Decay setting
 
-- [ ] 2.1 Failing sim tests `tests/unit/sim/paintDecay.test.ts`: off changes nothing and allocates nothing; the worked example (cell 1000, tick 600, clears at 4240); dissolve within one second; rewrite resets; void immune; foam expires; cap of 128 with 300 due; determinism over two runs; movement effect ends; snapshot count
-- [ ] 2.2 `src/sim/traits.ts` (`PaintGrid.born`, only with decay on), `src/sim/sim.ts` and `create.ts` (`paintDecaySteps`), `src/sim/systems/paint.ts` (slice scan, writes record the tick), `src/sim/events.ts` (`paintExpire`)
+- [x] 2.1 Failing sim tests `tests/unit/sim/paintDecay.test.ts`: off changes nothing and allocates nothing; the worked example (cell 1000, tick 600, clears at 4240); dissolve within one second; rewrite resets; void immune; foam expires; cap of 128 with 300 due; determinism over two runs; movement effect ends; snapshot count
+- [x] 2.2 `src/sim/traits.ts` (`PaintGrid.born`, only with decay on), `src/sim/sim.ts` and `create.ts` (`paintDecaySteps`), `src/sim/systems/paint.ts` (slice scan, writes record the tick), `src/sim/events.ts` (`paintExpire`)
 - [ ] 2.3 Failing tests for the setting: schema default `off` for old objects, menu texts, mid-level change applies at the next load, `?paintDecay=` in test mode
 - [ ] 2.4 `src/game/storage.ts`, `src/game/hud/state.ts`, the settings menu and `src/game/hud/strings.ts`: row FLOOR PAINT with three values; `src/game/game.ts` passes the value at level entry
-- [ ] 2.5 View: `paintLayer.ts` erase on `paintExpire` (soft hex, one upload per frame), browser tests of the three scenarios
+- [x] 2.5 View: `paintLayer.ts` erase on `paintExpire` (soft hex, one upload per frame), browser tests of the three scenarios
 
 ## 3. Review
 
