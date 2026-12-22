@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-22T20:47:25.748Z",
+  "recorded_at": "2026-12-22T20:52:00.864Z",
   "categories": {
     "missing_verification_file": 0,
     "missing_scenario_row": 0,
     "missing_test_file": 0,
-    "malformed_evidence": 504,
+    "malformed_evidence": 503,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 5,
     "unmatched_scenario": 0
@@ -13,7 +13,6 @@
   "entries": [
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Colorblind Icon Rendering]: missing run, revision or dated approval",
     "accessibility-controller-and-hud-polish|malformed_evidence|accessibility-controller-and-hud-polish [Contrast and Font Verification]: missing run, revision or dated approval",
-    "act4-finale|malformed_evidence|act4-finale [HUD relabel]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Refusal keeps the character]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Reload mid-collapse]: missing run, revision or dated approval",
     "act4-finale|malformed_evidence|act4-finale [Renewal keeps the save]: missing run, revision or dated approval",

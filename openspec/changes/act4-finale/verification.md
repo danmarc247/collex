@@ -18,7 +18,7 @@
 | Due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Not due | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Ring positions | `tests/unit/sim/wetRoomFinale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — Ring positions |
-| HUD relabel | Planned check in `tests/unit/sim/finale.test.ts` | Collex-7si | Pending |
+| HUD relabel | `tests/browser/finaleHud.browser.test.ts` | Collex-7tlk | PASS 2026-12-22 at 2a419936 — Chromium checked visible dock labels, accessible names, radar hiding and restoration on leaving the arena. Owner approved the finale HUD on 2026-12-22. |
 | No exit | `tests/unit/sim/wetRoomFinale.test.ts` | Collex-7si | Vitest passed 2026-12-22 at 80c6db36 — No exit |
 | Address by distance | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
 | Address by time | `tests/unit/sim/finale.test.ts` | Collex-7si | Vitest passed 2026-12-22 |
