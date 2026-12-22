@@ -59,7 +59,7 @@ Second question, how strictly limits follow a shrinking file:
 
 ### 7. Plan for the big shared files (22 Dec 2026)
 
-`game.ts` and `hudSync.ts` are done (7.1, 7.2); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
+`game.ts`, `hudSync.ts` and `save.ts` are done (7.1, 7.2, 7.4); the rest is a plan. Files at the start: `game.ts` (1,781 lines), `hudSync.ts` (1,500), `step.ts` (499), `create.ts` (235), `save.ts` (1,104), `flowState.ts` (1,128), `flowZone.ts` (995), `flowHub.ts` (986), `flowBoss.ts` (418) and `hud.css` (2,731). `boot.ts` is done: address settings, crash path and waiting test hooks are in `boot/`.
 
 Every file keeps its path and its exports and gets a folder of the same name. Each step is one commit that moves one concern.
 
@@ -67,10 +67,10 @@ Every file keeps its path and its exports and gets a folder of the same name. Ea
 |---|---|---|---|
 | done | `game.ts` | - | attack-lock, auto-pickup, campaign-end, finale-entry-2, landmarks (7.1 says where their lines go) |
 | done | `hudSync.ts` | - | settings-atlas, rarity-unlock-message, tutorial-map, finale-entry (7.2 says where their lines go) |
-| 1 | `save.ts` | now, save recovery is on `main` | - |
-| 2 | `flowZone.ts` | now | - |
-| 3 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
-| 4 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
+| done | `save.ts` | - | tutorial-map, relic counter (7.4 says where their lines go) |
+| 1 | `flowZone.ts` | now | - |
+| 2 | the other `flow*.ts` | `impl/campaign-end` is on `main` | campaign-end |
+| 3 | `hud.css` | `impl/low-health` is on `main` | low-health, auto-pickup, finale-entry-2, polish-collapse-fix |
 | – | `step.ts` | dropped: 498 lines, and auto-pickup and enemy-ailments both change it | auto-pickup, enemy-ailments |
 | – | `create.ts` | not needed (237 lines) | - |
 
@@ -182,13 +182,27 @@ Proof: old and new one after the other (never two worlds at once, their entity n
 
 A broken save is the worst thing that can happen to a player, so this file moves alone, in one push of its own.
 
-Folder `src/sim/save/`: `types.ts`, `liveBridges.ts` (the registered readers and restorers of the Sectors), `schemas/{inventory,stash,loadouts,sectorProgress,sectors,prologue,outpost2}.ts`, `schema.ts` (`SaveSchema`, `SAVE_VERSION`), `defaults.ts`, `write.ts` (`toSave`), `restore.ts` (`applySave` and its parts), `parse.ts` (old versions, `parseSave`).
+Done on 22 Dec 2026. `save.ts` has 57 lines (1,098 before) and only names the exports. `src/sim/save/` has 14 files, the largest 184 lines:
 
-Order of the moves: types, bridges, schemas, defaults, write, restore, parse.
+| Part | Modules |
+|---|---|
+| Format | `types.ts`, `schema.ts` (`SaveSchema`, `SAVE_VERSION`), `schemas/{inventory,prologue,sector1,sectors,storage}.ts` |
+| Out of the simulation | `write.ts` (`toSave`) |
+| Into the simulation | `parse.ts` (old versions, `parseSave`), `restore.ts` (`applySave` and its parts) |
+| Shared | `liveBridges.ts` (the registered readers and restorers of the Sectors, their `WeakMap`s moved, not copied), `sector1Progress.ts`, `records.ts`, `defaults.ts` |
 
-Proof: `toSave` gives the same text, key by key and in the same order, for at least 1,000 random characters. `parseSave` gives the same result for those saves, for every stored old save in the tests, and for damaged versions of them (a field missing, a wrong type, a wrong version). Then the save tests and the e2e file `new-game`.
+`defaults.ts` (`resolveSaveDefaults`, `parseSaveWithDefaults`) is called only by tests; it is on the list in `Collex-dcke`.
 
-save-recovery adds one line each to the types, `schema.ts`, `write.ts` and `restore.ts`; it lands first.
+The registry of semantic links (`scripts/semantic-deps.ts`) finds the same 16 links between saving and simulation as before. They now name `write.ts`, `parse.ts` and `restore.ts`, so `semanticRegistry.test.ts` expects these paths. The other way, to let the script map a folder back to its old file, would have hidden the more exact answer.
+
+Proof: the old and the new file next to each other on 1,000 random characters: the text of the save with the order of its keys, the result and the error messages of `parseSave` (also for damaged and older saves), the defaults, and the state after `applySave`. No difference. Faults put in on purpose were found. The save tests stay as they were.
+
+Where new fields go: one line each in `types.ts`, `schema.ts`, `write.ts` and `restore.ts`, optional or with a default.
+
+| Branch | Its change | New place |
+|---|---|---|
+| tutorial-map | `placesReached` in the tutorial's save | `schemas/prologue.ts` |
+| relic counter (implement-all) | a new optional field | `types.ts`, `schema.ts`, `write.ts`, `restore.ts` |
 
 #### 7.5 `step.ts`
 

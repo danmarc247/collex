@@ -98,6 +98,7 @@ folder has none and callers import its files directly (gap 5).
 | `src/sim/items` | 12 | 1,709 | item types, generation, affixes, tiers, drops, stats | `index.ts` |
 | `src/sim/level` | 21 | 4,473 | hex sector generator, 5 hand-authored Outpost hubs (`hub.ts`, `hubs/`), `rot-js` cave interiors, placement, schema, validation | `index.ts` |
 | `src/sim/lore` | 1 | 91 | deterministic Sector Zero telemetry dispatches and item provenance (`traceryLore.ts`) | - |
+| `src/sim/save` | 14 | 1209 | the parts of the save file: types, checks (`schema.ts`, `schemas/`), defaults, writing, restoring, reading old versions (section 7.3) | - (`src/sim/save.ts`) |
 | `src/sim/systems` | 12 | 2,900 | per-step systems: player, enemies, tactics, combat, projectiles, props, loot, paint, rating, flow (level load, interact) | - |
 | `src/engine` (root files) | 13 | 1,739 | renderer, look and post pipeline, quality tiers, input, bus, flicker, motion adapters (gsap, motion, anime), inspector toggle, library registry | - |
 | `src/engine/assets` | 2 | 383 | GLB and texture loader, generated asset manifest | - |
@@ -241,7 +242,7 @@ from the installed `node_modules/*/package.json`; "callers" are from the import 
 | Library | Version | Licence | Adapter | Called by |
 |---|---|---|---|---|
 | `koota` | 0.6.6 | ISC | core: `src/sim/traits.ts`, `src/sim/create.ts` | sim systems; views read stores (`game/view/fx/shared.ts`) |
-| `zod` | 4.6.7 | MIT | core: `src/sim/level/schema.ts`, `src/sim/save.ts`, `src/game/storage.ts` | parse at load and boot |
+| `zod` | 4.6.7 | MIT | core: `src/sim/level/schema.ts`, `src/sim/save/schema.ts`, `src/sim/save/schemas/`, `src/game/storage.ts` | parse at load and boot |
 | `three` | 0.187.0 | MIT | core, only `three/webgpu`, `three/tsl`, `three/addons` | engine and game |
 | `pure-rand` | 8.4.2 | MIT | `src/sim/rng.ts` | sim (including `sim/lore/traceryLore.ts`); seeded view noise in `game/view/level/**` |
 | `simplex-noise` | 4.0.3 | MIT | `src/sim/level/generate.ts` | `sim/level/index.ts` |
@@ -490,7 +491,12 @@ xstate flow actor (`src/game/flow.ts`), and the xstate overlay controller
 
 ### 7.3 Save format
 
-`SaveData` version 2 (`SAVE_VERSION`, `src/sim/save.ts`): `seed`, `inventory` (items, equipped,
+`src/sim/save.ts` is the entry; the parts are in `src/sim/save/`. `write.ts` turns the simulation into a save,
+`parse.ts` checks a stored one and brings old versions up to date, `restore.ts` puts it back. A new field needs one
+line each in `types.ts`, `schema.ts`, `write.ts` and `restore.ts`; make it optional or give it a default, so that
+older saves still load. Each Sector registers how its progress is read and restored (`liveBridges.ts`).
+
+`SaveData` version 2 (`SAVE_VERSION`, `src/sim/save/schema.ts`): `seed`, `inventory` (items, equipped,
 stims, currencies, `nextId`), `run` (kills, deaths, sectors cleared, best depth, compliance,
 friction, fellFor, level, XP). Version 1 saves migrate to level 1 with 0 XP. IndexedDB keys
 (`src/game/storage.ts`): `collex.save.v1` (holds format 2), `collex.settings.v1`,
