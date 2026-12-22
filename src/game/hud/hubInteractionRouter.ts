@@ -473,19 +473,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const openHubStation = (station: StationKind, openedByShortcut: boolean): void => {
     const hubDepth = sim.world.get(Run)?.depth ?? 0;
+    // The operators of Outposts III and IV sign without their talk until the owner has read the text
+    // (narrative-acts-2-to-5-ink, task 4.1). The talk stays unseen, so it can still play later.
     const gateBeat =
       station === 'gate' && isHubActive() ? nextOutpostGateBeat(sim, hubDepth, seenBeatIds) : null;
-    if (gateBeat) {
-      seenBeatIds.add(gateBeat.id);
-      applyBeatSimSideEffects(gateBeat.id);
-      greetWithKnot(station, gateBeat.inkKnot);
-      pendingFallback = hasConversation()
-        ? { station, activity: 'warp_gate', fromShortcut: openedByShortcut }
-        : null;
-      if (pendingFallback) deps.onPlayAudio?.('open');
-      else openStationPanel(station, openedByShortcut);
-      return;
-    }
+    if (gateBeat) applyBeatSimSideEffects(gateBeat.id);
     const ending = deps.storyEnding?.() ?? '';
     const isRouted =
       isHubActive() &&

@@ -111,10 +111,10 @@ export function clearLateZone(sim: Sim, z: LateZone): void {
   write(sim, z.sectorId, { ...p, zones: { ...p.zones, [z.id]: cleared } });
 }
 
-/** The gate operator of Outpost IV signs the way to Outpost V. False while a Zone is missing. */
+/** The gate operator of Outpost IV signs the way to Outpost V. True when this changed something. */
 export function signOutpost5(sim: Sim): boolean {
   const p = lateProgress(sim, 'sector4');
-  if (!lateSectorCleared(p, 'sector4')) return false;
+  if (p.canAccessOutpost5 || !lateSectorCleared(p, 'sector4')) return false;
   write(sim, 'sector4', { ...p, canAccessOutpost5: true });
   return true;
 }
