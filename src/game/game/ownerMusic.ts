@@ -2,6 +2,7 @@ import type { AudioEngine, AudioMix } from '../../engine/audio/api';
 import type { createOwnerLoop } from '../../engine/audio/ownerLoop';
 import type { Sim } from '../../sim/sim';
 import { finaleRuntime } from '../../sim/systems/finaleRuntime';
+import type { CollapsePhase } from '../collapse';
 import { musicSlot } from '../musicSlots';
 import { resolveTileset } from '../view/level/tilesets';
 
@@ -20,7 +21,7 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
   let tileset = resolveTileset(sim.level).id;
   let slot: string | null = null;
   return {
-    update(mix: AudioMix, volume: number, title: boolean, dialogue: boolean, collapsing: boolean) {
+    update(mix: AudioMix, volume: number, title: boolean, dialogue: boolean, collapse: CollapsePhase) {
       if (disposed || document.hidden) return;
       const changed = level !== sim.level;
       if (changed) {
@@ -28,13 +29,13 @@ export function ownerMusic(audio: AudioEngine | null, sim: Sim, hud: HTMLElement
         tileset = resolveTileset(level).id;
       }
       const finale = tileset === 'wet_room_finale' ? finaleRuntime(sim)?.finale : undefined;
-      const refused = finale?.phase === 'ending' && !finale.defeated;
       const place = {
         tileset,
         title,
         credits: title && Boolean(hud.querySelector('[data-testid=credits-panel]')),
         won: Boolean(finale?.defeated),
-        silent: collapsing || refused,
+        refused: collapse === 'prompt' || (finale?.phase === 'ending' && !finale.defeated),
+        silent: collapse === 'running' || collapse === 'hold',
         finaleFight:
           finale?.phase === 'ensemble' ||
           finale?.phase === 'sovereign' ||

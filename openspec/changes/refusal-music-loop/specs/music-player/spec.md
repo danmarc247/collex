@@ -1,0 +1,69 @@
+## MODIFIED Requirements
+
+### Requirement: Owner loops only
+The music player SHALL play only MP3 files that the owner supplies in `public/music/`: no music SHALL be generated, synthesised, bundled or sourced by agents, and with no file present it SHALL stay silent and make no music request. `CUSTOM_MUSIC.md` in the repository root SHALL list every file name.
+
+#### Scenario: Empty folder
+- **WHEN** `public/music/` is empty and the player enters a zone
+- **THEN** no music request is made and no sound starts
+
+#### Scenario: Label
+- **WHEN** nothing has been auditioned in the debug view
+- **THEN** its track label reads "none (drop .mp3 into public/music/)"
+
+#### Scenario: File list
+- **WHEN** `CUSTOM_MUSIC.md` is compared with the slot list
+- **THEN** both name the same files
+
+### Requirement: Fixed slot list
+The game SHALL know exactly 42 music slots, each one file: `menu.mp3`; `hub_1.mp3` to `hub_5.mp3` for Outpost I to V; `zone_<tilesetId>.mp3` for each of the 16 combat zones (15 campaign zones and `wet_room_finale`); `boss_<tilesetId>.mp3` for the boss encounter of each of those 16 zones; `boss_cobalt_leviathan.mp3` for the Sector II capstone; `won.mp3`; `refused.mp3`; `credits.mp3`.
+
+#### Scenario: Slot count
+- **WHEN** the slot list is read
+- **THEN** it holds 42 distinct file names: 1 menu, 5 hub, 16 zone, 17 boss, 1 won, 1 refused, 1 credits
+
+#### Scenario: Every zone has a zone and a boss slot
+- **WHEN** the slot list is compared with the campaign zone tilesets
+- **THEN** each of the 16 zone tilesets has one `zone_` and one `boss_` file and each of the 5 hub tilesets maps to one `hub_` file
+
+### Requirement: Slot follows the game
+The game SHALL choose the slot each frame: `menu` on the title and roster, `credits` while the credits panel is open, the hub slot of the current Outpost, the zone slot of the current zone, its boss slot while that zone's boss is awake within 30 m (until it dies or the hero is more than 45 m away), and `won` once the Pale Sovereign is defeated until another level loads. The boss slot of the finale SHALL play through its whole fight. A refused finale SHALL play `refused` under its last words and at the prompt after the Collapse.
+
+#### Scenario: Title and credits
+- **WHEN** the title screen shows and the CREDITS panel is opened, then closed
+- **THEN** `menu.mp3` plays, crossfades to `credits.mp3`, then back to `menu.mp3`
+
+#### Scenario: Hub
+- **WHEN** the hero arrives at Outpost III
+- **THEN** `hub_3.mp3` plays
+
+#### Scenario: Zone and boss
+- **WHEN** the hero enters Bloom Gallery and its boss wakes 20 m away, and later dies
+- **THEN** `zone_bloom_gallery.mp3` plays, crossfades to `boss_bloom_gallery.mp3`, then back to the zone loop
+
+#### Scenario: Capstone
+- **WHEN** the Cobalt Leviathan wakes within 30 m in Amber Dew
+- **THEN** `boss_cobalt_leviathan.mp3` plays, not `boss_amber_dew.mp3`
+
+#### Scenario: Finale
+- **WHEN** the finale enters its ensemble or sovereign phase, and the Pale Sovereign is later defeated
+- **THEN** `boss_wet_room_finale.mp3` plays during the fight and `won.mp3` plays from the defeat until the next level loads
+
+#### Scenario: Refused finale
+- **WHEN** the finale ends with a refusal
+- **THEN** `refused.mp3` plays while the last words show, stops when the transition to the Collapse starts, and plays again at the `[START NEW TAKE]` prompt; `won.mp3` does not play
+
+#### Scenario: Endless floor
+- **WHEN** an endless Stacks floor uses the `white_void` tileset
+- **THEN** `zone_white_void.mp3` plays there
+
+### Requirement: Mix and silence rules
+Music SHALL follow Master × Music volume (muted or zero means silent and no new load), SHALL duck by 6 dB while a conversation is open, and SHALL be silent from the refusal transition to the end of the Collapse's black hold and while the page is hidden.
+
+#### Scenario: Slider at zero
+- **WHEN** the Music slider is 0 and the hero enters a zone with its file present
+- **THEN** no music file is requested
+
+#### Scenario: Collapse
+- **WHEN** the refusal transition runs
+- **THEN** no music plays until the `[START NEW TAKE]` prompt appears

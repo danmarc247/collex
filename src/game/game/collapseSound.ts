@@ -1,0 +1,16 @@
+/** Game sound around the Collapse, which plays its own: asleep from its start, awake for music at the prompt. */
+import type { AudioEngine } from '../../engine/audio/api';
+import type { CollapseOptions } from '../collapse';
+import type { Settings } from '../hud/state';
+import { applyVolumes } from './audioMix';
+
+export function collapseSound(audio: AudioEngine | null, settings: () => Settings): CollapseOptions {
+  return {
+    onEnter: () => audio?.setPaused(true),
+    // The place is gone: only the owner's `refused` loop is heard on the black screen.
+    onPrompt: () => {
+      applyVolumes(audio, () => undefined, { ...settings(), effects: 0, ambience: 0 });
+      audio?.setPaused(document.visibilityState === 'hidden');
+    },
+  };
+}

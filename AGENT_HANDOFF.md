@@ -38,7 +38,7 @@ This file holds what the tracking systems do not: the verified state of the chec
   - Keep `src/sim/` 100% pure, headless, deterministic (`1/60 s`, no `three`, no DOM, no `Math.random()`, no `Date.now()`).
   - Keep core `src/sim/` and core `src/game/` strictly isolated from Sector/Hub/Zone modules via `src/sim/content/` (`SectorModule`, `HubModule`, `ZoneModule`). Enforced by `.dependency-cruiser.cjs` (`core-sim-no-direct-sector-hub-zone-imports`, `core-game-no-direct-sector-imports`).
 - **Audio & Licences:**
-  - Agents may synthesize/add SFX, ambience, foley, and procedural enemy/boss/drop sounds, but **no agent-generated or sourced music** — the owner supplies one loop per slot, 41 slots, listed in `public/music/README.md` (22 Dec 2026, `owner-music-loops`) (`owner-rule-no-music-from-agents-generated-or`).
+  - Agents may synthesize/add SFX, ambience, foley, and procedural enemy/boss/drop sounds, but **no agent-generated or sourced music** — the owner supplies one loop per slot, 42 slots, listed in `CUSTOM_MUSIC.md` (22 Dec 2026, `owner-music-loops`) (`owner-rule-no-music-from-agents-generated-or`).
   - Licence resolved (`licence-agpl3-gsap-exception-labyrinthos-removed`): **AGPL-3.0-only**, `gsap` is the owner's named exception in `AGENTS.md` rule 6, `Sutra` stays, `Labyrinthos` is removed (`rot-js` only).
 - **Pre-beta refactoring (`owner-pre-beta-rename-with-refactor-subagent`):** Rename entities/variables freely pre-beta, but always run a verification/refactor pass afterward. Save format is adaptive pre-beta.
 

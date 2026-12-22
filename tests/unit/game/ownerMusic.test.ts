@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AudioEngine, AudioMix } from '../../../src/engine/audio/api';
+import type { CollapsePhase } from '../../../src/game/collapse';
 import { ownerMusic } from '../../../src/game/game/ownerMusic';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/sim';
@@ -16,8 +17,8 @@ function start(files: string[], hud = { querySelector: () => null as unknown }) 
   const audio = { unlocked: true, musicInput: { context: ctx } } as unknown as AudioEngine;
   const music = ownerMusic(audio, sim, hud as unknown as HTMLElement);
   if (!music) throw new Error('no music');
-  const frame = (o: { title?: boolean; collapsing?: boolean; volume?: number; mix?: AudioMix } = {}) =>
-    music.update(o.mix ?? quiet, o.volume ?? 0.7, o.title ?? false, false, o.collapsing ?? false);
+  const frame = (o: { title?: boolean; collapse?: CollapsePhase; volume?: number; mix?: AudioMix } = {}) =>
+    music.update(o.mix ?? quiet, o.volume ?? 0.7, o.title ?? false, false, o.collapse ?? 'idle');
   return { music, frame };
 }
 
@@ -78,7 +79,7 @@ describe('owner music in the game', () => {
     expect(fetched).toEqual([]);
   });
 
-  test('the finale plays its boss loop in the fight, then the won loop; a refusal is silent', () => {
+  test('the finale plays its boss loop in the fight, then the won loop; a refusal has its own', () => {
     enterFinale(sim, { freeRoam: false, chapterTold: false, sovereignRisen: false });
     const finale = finaleRuntime(sim)?.finale;
     if (!finale) throw new Error('no finale');
@@ -97,9 +98,11 @@ describe('owner music in the game', () => {
     expect(heard()).toBe('boss_wet_room_finale.mp3');
     finale.phase = 'ending';
     finale.ending = 'quiet';
-    // The last words are still on screen, then the Collapse runs.
-    expect(heard()).toBe('silent');
-    expect(heard({ collapsing: true })).toBe('silent');
+    // Under the last words, silent while the Collapse runs, back at the prompt.
+    expect(heard()).toBe('refused.mp3');
+    expect(heard({ collapse: 'running' })).toBe('silent');
+    expect(heard({ collapse: 'hold' })).toBe('silent');
+    expect(heard({ collapse: 'prompt' })).toBe('refused.mp3');
     finale.ending = 'renewal';
     finale.defeated = true;
     expect(heard()).toBe('won.mp3');

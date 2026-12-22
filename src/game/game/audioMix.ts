@@ -98,7 +98,8 @@ export function createSoundFrame(deps: {
   reduceFlashing(): boolean;
   mixFor(hero: Point): AudioMix;
   score?(mix: AudioMix, dt: number): void;
-  onTitle?(): boolean;
+  /** The title and the prompt after the Collapse: music, but no sounds of the place. */
+  musicOnly?(): boolean;
 }): (events: readonly SimEvent[], hero: Point, tick: number, dt: number) => void {
   const { audio, rig } = deps;
   const listener: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
@@ -110,7 +111,7 @@ export function createSoundFrame(deps: {
     listener.tick = tick;
     listener.reduceFlashing = deps.reduceFlashing();
     const mix = deps.mixFor(hero);
-    if (!deps.onTitle?.()) {
+    if (!deps.musicOnly?.()) {
       audio.handle(events, listener);
       audio.update(listener, mix, dt);
     }

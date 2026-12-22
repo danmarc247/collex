@@ -18,8 +18,8 @@ export function watchPage(deps: {
       persist();
       if (flow.state === 'playing' && !deps.testMode) flow.send({ type: 'PAUSE' });
     }
-    // The context sleeps while the tab is hidden or during the Act IV collapse sequence.
-    if (collapse.phase === 'idle') {
+    // The context sleeps while the tab is hidden or during the Collapse, until its prompt.
+    if (collapse.phase === 'idle' || collapse.phase === 'prompt') {
       audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));
     }
   };

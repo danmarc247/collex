@@ -176,7 +176,7 @@ function renderAssetsTab(): HTMLElement {
     ['WebGPU Batched Particles (three.quarks/webgpu)', 'LIVE'],
     ['Physical WebGPU Daylight Atmosphere (native r187)', 'LIVE'],
     ['GPU/CPU Telemetry Overlay (stats-gl) & Event Bus (nanoevents)', 'LIVE'],
-    ['Owner Music, One Loop per Slot, 41 Slots (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],
+    ['Owner Music, One Loop per Slot, 42 Slots (public/music/*.mp3)', 'LIVE (awaiting owner MP3s)'],
     ['Per-Tileset Bespoke Furniture & Voronoi Coral Sculptures', 'COMING SOON'],
     ['Bespoke Teleport Warp Screen-Space Shader + Warp SFX', 'COMING SOON'],
   ];

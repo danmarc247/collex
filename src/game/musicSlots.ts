@@ -1,6 +1,6 @@
 /**
  * The owner's soundtrack: one loop per slot, and which slot the game is in.
- * `public/music/README.md` lists the same slots for the person who adds the files.
+ * `CUSTOM_MUSIC.md` lists the same slots for the person who adds the files.
  */
 import { SECTORS, type TilesetId } from './view/level/tilesets';
 
@@ -16,6 +16,7 @@ export const MUSIC_SLOTS: readonly string[] = [
   ...Array.from(zones, (id) => `boss_${id}`),
   'boss_cobalt_leviathan',
   'won',
+  'refused',
   'credits',
 ];
 
@@ -30,7 +31,9 @@ export interface MusicPlace {
   credits: boolean;
   /** The Pale Sovereign is defeated. */
   won: boolean;
-  /** The finale was refused, or the Collapse runs. */
+  /** The finale was refused: its last words, and the prompt after the Collapse. */
+  refused: boolean;
+  /** The Collapse runs, or the HUD transition into it. */
   silent: boolean;
   finaleFight: boolean;
   /** Distance to the nearest awake, living boss; Infinity without one. */
@@ -42,6 +45,7 @@ export interface MusicPlace {
 /** The slot for this frame. `previous` is the slot of the last frame on the same level. */
 export function musicSlot(place: MusicPlace, previous: string | null): string | null {
   if (place.silent) return null;
+  if (place.refused) return 'refused';
   if (place.title) return place.credits ? 'credits' : 'menu';
   if (place.won) return 'won';
   if (!zones.has(place.tileset)) return hubs.get(place.tileset) ?? null;
