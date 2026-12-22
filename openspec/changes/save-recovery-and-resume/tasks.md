@@ -5,7 +5,7 @@
 - [x] 1.1 Write the rolling copies per slot in `src/game/storage/copies.ts`
 - [ ] 1.2 Load the newest valid copy, or keep the raw data and report it to the title screen (depends: 1.1)
 - [ ] 1.3 Report failed writes to the HUD store
-- [ ] 1.4 Save on `pagehide` and on every floor change
+- [x] 1.4 Save on `pagehide` and on every floor change
 - [ ] 1.5 Remove the copies and the resume point when a character is created or deleted (depends: 1.1)
 - [x] 1.6 Keep the floor seed during a Zone run, save killed spawn numbers and opened containers, and give nothing for them again (depends: 1.4)
 
