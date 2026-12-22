@@ -230,7 +230,7 @@ describe('the campaign tells every chapter without a Stacks floor', () => {
     tell(d.greet('dubbing', at({ sectorsCleared: 4 })));
     tell(d.due(at({ scene: 'foundry', zone: 'astrolabe_abyss', sectorsCleared: 4 })));
     expect(cards.at(-1)).toBe('CHAPTER THIRTEEN: STAGE MARKS');
-    tell(d.greet('supervisor', at({ sectorsCleared: 5 })));
+    tell(d.greet('supervisor', at({ depth: 3, sectorsCleared: 5 })));
     // The last gate is still shut: no chapter 15 yet.
     tell(d.greet('gate', at({ depth: 4, sectorsCleared: 5 })));
     expect(d.seenChapters()).not.toContain(15);
@@ -567,7 +567,7 @@ function tellThroughFourteen(d: StoryDirector, at: (o: Partial<StoryContext>) =>
     d.due(at({ ...c, scene, tick: next() }));
     finish(d);
   }
-  d.greet('supervisor', at({ ...c, tick: next() }));
+  d.greet('supervisor', at({ ...c, depth: 3, tick: next() }));
   finish(d);
   expect(d.seenChapters()).toContain(14);
 }

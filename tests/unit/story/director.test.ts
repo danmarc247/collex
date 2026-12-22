@@ -357,7 +357,7 @@ function playthrough(seed: number): {
   note(d.greet('dubbing', step({ sectorsCleared: 3, bestDepth: 5, deaths: 3, friction: 25 })));
   finish(d);
   note(d.due(step({ scene: 'stacks', sectorsCleared: 3, bestDepth: 8, depth: 8, deaths: 3, friction: 25 })));
-  note(d.greet('supervisor', step({ sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 })));
+  note(d.greet('supervisor', step({ depth: 3, sectorsCleared: 3, bestDepth: 8, deaths: 3, friction: 25 })));
   finish(d);
   d.speakKnot('hub5_ludo_all_zones_clear', step({ depth: 4 }));
   finish(d);

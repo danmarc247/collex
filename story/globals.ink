@@ -18,7 +18,7 @@ VAR seen = ()
 VAR scene = "hub"        // hub | tenement | foundry | stacks | reference
 VAR station = ""         // merchant | gaffer | supervisor | vending | proptable | dubbing | gate | exit | ""
 VAR zone = ""            // zone id, e.g. wet_room_finale; "" where the level has none
-VAR depth = 0            // current Stacks floor, 0 elsewhere
+VAR depth = 0            // current Stacks floor or zero-based outpost index
 VAR best_depth = 0       // deepest Stacks floor ever reached
 VAR sectors = 0          // sectors cleared
 VAR deaths = 0
@@ -254,8 +254,8 @@ VAR ending = ""          // "" | quiet | courtesy | audit | renewal
 - 11: ~ return at("proptable") && know() >= 40
 - 12: ~ return at("dubbing") && (know() >= 45 || trust_dubbing >= 5)
 - 13: ~ return (zone_sector() >= 5 || (scene == "stacks" && best_depth >= 7)) && know() >= 55
-- 14: ~ return at("supervisor") && (seen ? ch06) && know() >= 65
-- 15: ~ return at("gate") && hub5_ludo_all_zones_clear && (seen ? ch14) && know() >= 80
+- 14: ~ return scene == "hub" && (depth == 3 || depth == 4) && at("supervisor") && (seen ? ch06) && know() >= 65
+- 15: ~ return scene == "hub" && depth == 4 && at("gate") && hub5_ludo_all_zones_clear && (seen ? ch14) && know() >= 80
 - 16: ~ return zone == "wet_room_finale" && (seen ? ch15) && know() >= 90
 }
 ~ return false

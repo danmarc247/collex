@@ -1,0 +1,61 @@
+import { InkList } from 'inkjs/full';
+import { expect, test } from 'vitest';
+import { fresh, type Vars } from './helpers';
+
+function ready(n: number, vars: Vars, seen: number[] = [], gateScene = false) {
+  const story = fresh(vars);
+  if (gateScene) {
+    story.ChoosePathString('hub5_ludo_all_zones_clear');
+    while (story.canContinue) story.Continue();
+  }
+  const told = new InkList('chapters', story);
+  for (const chapter of seen) told.AddItem(`ch${String(chapter).padStart(2, '0')}`);
+  story.variablesState.$('seen', told);
+  return story.EvaluateFunction('chapter_ready', [n]);
+}
+
+// A single unmet condition must close each gate even when all other requirements hold.
+const gates: [number, Vars, Vars, number?, boolean?][] = [
+  [1, { scene: 'tenement' }, { scene: 'hub' }],
+  [2, { station: 'merchant', deaths: 1 }, { deaths: 0 }],
+  [2, { station: 'merchant', sectors: 1 }, { station: 'gate' }],
+  [3, { scene: 'foundry' }, { scene: 'hub' }],
+  [3, { scene: 'tenement', kills: 40 }, { kills: 39 }],
+  [4, { scene: 'tenement', sectors: 2 }, { sectors: 1 }, 1],
+  [5, { zone: 'bloom_gallery', knowledge: 20 }, { knowledge: 19 }],
+  [5, { scene: 'stacks', best_depth: 2, knowledge: 20 }, { best_depth: 1 }],
+  [6, { station: 'supervisor', trust_supervisor: 4 }, { trust_supervisor: 3 }],
+  [6, { station: 'supervisor', knowledge: 25 }, { knowledge: 24 }],
+  [7, { station: 'gaffer', deaths: 2 }, { deaths: 1 }],
+  [7, { station: 'gaffer', friction: 20 }, { friction: 19 }],
+  [8, { scene: 'foundry', sectors: 3, knowledge: 30 }, { sectors: 2 }],
+  [8, { zone: 'bloom_gallery', sectors: 3, knowledge: 30 }, { knowledge: 29 }],
+  [9, { zone: 'white_void', knowledge: 35 }, { zone: 'bloom_gallery' }],
+  [9, { scene: 'stacks', best_depth: 5, knowledge: 35 }, { best_depth: 4 }],
+  [10, { scene: 'tenement', kills: 150, compliance: 55 }, { kills: 149 }],
+  [10, { scene: 'tenement', kills: 150, compliance: 55 }, { compliance: 54 }],
+  [11, { station: 'proptable', knowledge: 38, deaths: 1 }, { knowledge: 37 }],
+  [12, { station: 'dubbing', trust_dubbing: 5 }, { trust_dubbing: 4 }],
+  [12, { station: 'dubbing', knowledge: 45 }, { knowledge: 44 }],
+  [13, { zone: 'splintered_web', knowledge: 55 }, { zone: 'white_void' }],
+  [13, { scene: 'stacks', best_depth: 7, knowledge: 55 }, { best_depth: 6 }],
+  [14, { station: 'supervisor', depth: 3, knowledge: 65 }, { depth: 2 }, 6],
+  [14, { station: 'supervisor', depth: 4, knowledge: 65 }, { knowledge: 64 }, 6],
+  [15, { station: 'gate', depth: 4, knowledge: 80 }, { depth: 3 }, 14, true],
+  [15, { station: 'gate', depth: 4, knowledge: 80 }, { knowledge: 79 }, 14, true],
+  [16, { zone: 'wet_room_finale', knowledge: 90 }, { knowledge: 89 }, 15],
+  [16, { zone: 'wet_room_finale', knowledge: 90 }, { zone: 'synaptic_cortex' }, 15],
+];
+
+test.each(gates)('chapter %i unlocks at %j and rejects %j', (n, vars, change, prior, gateScene) => {
+  const seen = prior ? [prior] : [];
+  expect(ready(n, vars, seen, gateScene)).toBe(true);
+  expect(ready(n, { ...vars, ...change }, seen, gateScene)).toBe(false);
+  expect(ready(n, vars, [...seen, n], gateScene)).toBe(false);
+  if (prior) expect(ready(n, vars, [], gateScene)).toBe(false);
+  if (gateScene) expect(ready(n, vars, seen, false)).toBe(false);
+});
+
+test('chapter 17 cannot start independently even after chapter 16', () => {
+  expect(ready(17, { zone: 'wet_room_finale', knowledge: 100 }, [15, 16])).toBe(false);
+});
