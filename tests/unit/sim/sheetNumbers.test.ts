@@ -1,15 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import { deriveModel } from '../../../src/game/hud/character/model';
+import { createCharacterFeed } from '../../../src/game/hudSync/character';
 import type { SimInternal } from '../../../src/sim/create';
 import type { Item, ItemSlot, Stats, WeaponClass } from '../../../src/sim/items/types';
 import { sheetCritChance, sheetCritMult, sheetWeaponDamage } from '../../../src/sim/sheetNumbers';
-import { CHASSIS_PROFILE_IDS, setActiveChassisProfile } from '../../../src/sim/systems/chassisProfiles';
+import {
+  CHASSIS_PROFILE_IDS,
+  getActiveChassisProfile,
+  setActiveChassisProfile,
+} from '../../../src/sim/systems/chassisProfiles';
 import { damageEnemy } from '../../../src/sim/systems/combat';
 import { refreshStats } from '../../../src/sim/systems/flow';
 import { weaponDamage } from '../../../src/sim/systems/player';
+import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
 import { Health, Run } from '../../../src/sim/traits';
 import { ENEMY_STATS, PLAYER } from '../../../src/sim/tuning';
-import { inv, refSim, runState, spawn } from './helpers';
+import { actions, inv, makeSim, must, refSim, run, runState, spawn } from './helpers';
 
 function blank(p: Partial<Item> & Pick<Item, 'kind'>): Item {
   return {
@@ -174,3 +180,37 @@ test.each(['standard', 'friction'] as const)(
     expect(model.current.critMult).toBe(sheetCritMult(sim.p.stats));
   },
 );
+
+function readModel(sim: SimInternal, feed = createCharacterFeed()) {
+  const v = feed.vitals(sim.world);
+  const bag = inv(sim);
+  const character = feed.character(
+    runState(sim),
+    v.weaponClass,
+    !!bag.equipped.weapon,
+    getActiveChassisProfile(sim),
+    bag.sovereignCatalysts,
+  );
+  return deriveModel({ equipped: bag.equipped, character }, null);
+}
+test('sheet matches 200 noncritical hits with level passives, chassis perks and calibration', () => {
+  const sim = armed(7, 'rifle', { damage: 30, damagePct: 12 }, 30);
+  must(inv(sim).equipped.weapon).calibration = 10;
+  setActiveChassisProfile(sim, 'optic_marksman');
+  refreshStats(sim);
+  expect(Object.values(getPassiveSkillsState(sim).unlocked).some(Boolean)).toBe(true);
+  const model = readModel(sim);
+  const mean = Array.from({ length: 200 }, () => realHit(sim, false)).reduce((a, b) => a + b, 0) / 200;
+  expect(mean).toBeGreaterThan(0);
+  expect(Math.abs(model.current.hit - mean) / mean).toBeLessThanOrEqual(0.02);
+});
+test('a bench respec refreshes character values on the very next HUD read', () => {
+  const sim = makeSim({ scene: 'hub' });
+  const feed = createCharacterFeed();
+  const before = readModel(sim, feed);
+  run(sim, actions({ commands: [{ type: 'respec_chassis', profileId: 'arc_technician' }] }), 1);
+  const next = readModel(sim, feed);
+  expect(getActiveChassisProfile(sim)).toBe('arc_technician');
+  expect(next.stats).not.toEqual(before.stats);
+  expect(next.stats).toEqual(sim.p.stats);
+});

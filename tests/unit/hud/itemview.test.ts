@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { compareStats, itemTotals } from '../../../src/game/hud/itemview';
+import { describeItem } from '../../../src/sim/items';
 import type { Item } from '../../../src/sim/items/types';
 
 function item(id: number, stats: Item['stats'], affixes: Item['affixes'] = []): Item {
@@ -40,4 +41,21 @@ describe('item comparison', () => {
   test('against an empty slot everything is new', () => {
     expect(compareStats(item(1, { damage: 5 }), null)).toEqual([{ stat: 'damage', delta: 5 }]);
   });
+});
+
+test('the comparison counts calibration on the worn weapon before recommending a swap', () => {
+  const worn = item(1, { damage: 20 });
+  worn.calibration = 10;
+  const replacement = item(2, { damage: 25 });
+  expect(compareStats(replacement, worn)).toEqual([{ stat: 'damage', delta: -7 }]);
+});
+
+test('standing still is named on the item without promising an unconditional gain', () => {
+  const worn = item(1, { damage: 20 });
+  const candidate = item(2, { damage: 20 }, [
+    { id: 'crit_still', stat: 'stillCritPct', value: 15, paradox: false },
+  ]);
+  worn.weaponClass = candidate.weaponClass = 'rifle';
+  expect(compareStats(candidate, worn)).toEqual([]);
+  expect(describeItem(candidate).lines.join(' ')).toContain('while standing still');
 });

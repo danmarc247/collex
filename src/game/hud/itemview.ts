@@ -1,7 +1,7 @@
 /** Item presentation: tier badge, totals, comparison and the tooltip body. Pure sim helpers only. */
 
 import type { Item, StatKey, Stats } from '../../sim/items';
-import { STAT_KEYS } from '../../sim/items';
+import { calibratedStats, isConditional, STAT_KEYS } from '../../sim/items';
 import { describeItem, TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
 import { h } from './dom';
 import { cssColor, tierPips, tierShape } from './icons';
@@ -30,17 +30,13 @@ export function tierBadge(item: Item): HTMLElement {
   return el;
 }
 
-/** Sum of base stats, affixes and socketed gems of one item (calibration not applied). */
+/** Unconditional contribution including calibration and socketed gems. */
 export function itemTotals(item: Item): Stats {
-  const out: Stats = {};
+  const out = calibratedStats(item);
   const add = (k: StatKey, v: number) => {
     out[k] = (out[k] ?? 0) + v;
   };
-  for (const k of STAT_KEYS) {
-    const v = item.stats[k];
-    if (v !== undefined) add(k, v);
-  }
-  for (const a of item.affixes) add(a.stat, a.value);
+  for (const a of item.affixes) if (!isConditional(a.id)) add(a.stat, a.value);
   if (item.sockets) {
     for (const gem of [item.sockets.lens, item.sockets.cue]) {
       if (!gem) continue;
