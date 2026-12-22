@@ -3,7 +3,6 @@
 import { hexToWorld } from '../../../hex';
 import { cellAt } from '../../../nav';
 import { findNearestFrontier } from '../paths';
-import { tmpWorld } from '../scratch';
 import { steerAlongPath } from '../steering';
 import type { BotView } from '../view';
 
@@ -30,7 +29,8 @@ export function explore(view: BotView): void {
   if (frontier) {
     const fc = frontier.goalCell % sim.nav.w;
     const fr = (frontier.goalCell - fc) / sim.nav.w;
-    const pt = hexToWorld(fc, fr, tmpWorld);
+    // Not the shared scratch point: steering writes the next waypoint into it.
+    const pt = hexToWorld(fc, fr);
     botState.target = { x: pt.x, z: pt.z, label: `FRONTIER(${fc},${fr})`, cell: frontier.goalCell };
     botState.cachedPath = frontier.path;
     botState.cachedGoalCell = frontier.goalCell;

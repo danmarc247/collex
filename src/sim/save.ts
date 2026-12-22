@@ -33,7 +33,7 @@ import { createRarityPacingState, RarityPacingSchema, type RarityPacingState } f
 import { createWeaponRackState, WeaponRackSchema, type WeaponRackState } from './items/weaponRack';
 import { aggregateTelemetryWall, type HubTelemetryWall, HubTelemetryWallSchema } from './npc/hubProgression';
 import type { SaveData, Sim } from './sim';
-import { applyPaidEnemies, type PaidEnemies, paidEnemiesToSave } from './systems/campaignXp';
+import { applyPaidEnemies } from './systems/campaignXp';
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -57,6 +57,7 @@ import {
   type SkillLoadoutSaveSlots,
   serializeSkillLoadout,
 } from './systems/skills';
+import { applyZoneFields, type ZoneSaveFields, zoneFieldsToSave, zoneSaveShape } from './systems/zoneSave';
 import { Clock, Inventory, Run } from './traits';
 
 export {
@@ -88,7 +89,7 @@ export interface SectorProgressSave {
   telemetrySealSigned: boolean;
 }
 
-export interface ExtendedSaveData extends SaveData {
+export interface ExtendedSaveData extends SaveData, ZoneSaveFields {
   stash?: StashState;
   loadouts?: (LoadoutPreset | null)[];
   weaponRack?: WeaponRackState;
@@ -107,13 +108,11 @@ export interface ExtendedSaveData extends SaveData {
   chassisProfile?: ChassisProfileId;
   skillLoadout?: SkillLoadoutSaveSlots;
   finaleBossDefeated?: boolean;
-  /** Enemies that already paid XP in unfinished Zone runs. */
-  paidEnemies?: PaidEnemies;
   outpostServices?: OutpostServicesState;
   outpost2Hub?: Outpost2HubStateContract;
 }
 
-export interface ResolvedSaveData extends SaveData {
+export interface ResolvedSaveData extends SaveData, ZoneSaveFields {
   inventory: ResolvedInventoryState;
   stash: StashState;
   loadouts: (LoadoutPreset | null)[];
@@ -133,7 +132,6 @@ export interface ResolvedSaveData extends SaveData {
   chassisProfile: ChassisProfileId;
   skillLoadout: SkillLoadoutSaveSlots;
   finaleBossDefeated: boolean;
-  paidEnemies?: PaidEnemies;
   outpostServices: OutpostServicesState;
   outpost2Hub: Outpost2HubStateContract;
 }
@@ -608,11 +606,7 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     chassisProfile: ChassisProfileIdSchema.optional(),
     skillLoadout: SkillSlotBindingsSaveSchema.optional(),
     finaleBossDefeated: z.boolean().optional(),
-    // Damaged records are dropped: they only guard against paying twice.
-    paidEnemies: z
-      .record(z.string(), z.record(z.string(), z.array(z.number().int()).max(2000)))
-      .optional()
-      .catch(undefined),
+    ...zoneSaveShape,
     outpostServices: OutpostServicesStateSchema.optional(),
     outpost2Hub: Outpost2HubSaveSchema.optional(),
   })
@@ -821,8 +815,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     chassisProfile: getActiveChassisProfile(sim),
     skillLoadout: serializeSkillLoadout(sim),
   };
-  const paidEnemies = paidEnemiesToSave(sim);
-  if (paidEnemies) base.paidEnemies = paidEnemies;
+  Object.assign(base, zoneFieldsToSave(sim));
   if (sim.stash) base.stash = structuredClone(sim.stash);
   if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
   if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
@@ -1058,6 +1051,7 @@ export function applySave(
       mod.restoreTransientState(sim, rawTransient);
     }
   }
+  applyZoneFields(sim, save);
   return {
     sector1Progress,
     sector2Progress,
