@@ -5,7 +5,7 @@ import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import { pickTier, type Quality } from '../engine/quality';
-import { type Command, noActions, type SceneId } from '../sim/actions';
+import type { Command } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
@@ -25,6 +25,7 @@ import { createFlowIntents } from './game/intents/flow';
 import { createSettingsIntent } from './game/intents/settings';
 import { createStoryIntent } from './game/intents/story';
 import { createLevelViews } from './game/levelViews';
+import { createLoop } from './game/loop';
 import { createPlayerInput } from './game/playerInput';
 import { createPresent } from './game/present';
 import { createSaving } from './game/saving';
@@ -34,7 +35,6 @@ import { createStartState } from './game/startState';
 import { createStoryFrame } from './game/storyFrame';
 import { createTestHooks } from './game/testHooks';
 import { createTitleView } from './game/titleView';
-import { GAME } from './game/tuning.data';
 import type { Game, GameOptions, LiveSettings } from './game/types';
 import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
@@ -47,7 +47,6 @@ import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
 import { createPlaceDownloads } from './placeDownloads';
-import { placeLabel } from './placeLabel';
 import { saveOnLeave } from './storage/leaveSave';
 import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -217,17 +216,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     openNearStation: () => hubAccess.openNearStation(),
   });
-  let accumulator = 0;
   const feedback = createScreenFeedback({ rig, reducedMotion: () => settings.current.reducedMotion });
   const screenFlash = feedback.flash;
-  let fps = 0;
   let disposed = false;
   const autoplay = createAutoplay({
     sim,
     flow,
     releaseControls: playerInput.release,
   });
-  let lastTime = performance.now();
   const tension = createZoneTension({
     sim,
     scene,
@@ -247,8 +243,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     inMenu: () => hud.capturesInput() || flow.state !== 'playing',
   });
   rig.snap(focus.x, focus.z);
-
-  const transitionLabel = (scene: SceneId, depth = 0): string => placeLabel(scene, depth, sim.level.zoneId);
 
   const levels = createLevelViews({
     sim,
@@ -320,7 +314,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       hubAccess,
       modules,
       collapse,
-      fps: () => (opts.showFps ? fps : 0),
+      fps: () => (opts.showFps ? loop.fps : 0),
     }),
     showTitle: createTitleView({
       scene,
@@ -331,77 +325,26 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
   });
 
-  /* ---------- real-time loop ---------- */
-  function guardedLoop(now: number): void {
-    try {
-      loop(now);
-    } catch (reason) {
-      opts.onFatal(reason);
-    }
-  }
-
-  function loop(now: number): void {
-    if (disposed) return;
-    const elapsed = Math.max(0, (now - lastTime) / 1000);
-    const dt = Math.min(0.1, elapsed);
-    if (!levels.built && !levels.rebuilding && flow.state !== 'title') {
-      void levels.travel(transitionLabel(sim.level.theme, sim.level.depth));
-    }
-    if (document.visibilityState === 'visible' && !levels.rebuilding) {
-      if (viewport.adapt(now - lastTime)) {
-        statsOverlay.setNote(`res ${Math.round(viewport.scale * 100)}%`);
-      }
-    } else viewport.pause();
-    lastTime = now;
-    fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
-    if (input.gesture && audio && !audio.unlocked && flow.state !== 'title') void audio.unlock();
-
-    const playing = flow.state === 'playing' && !levels.rebuilding;
-    if (playing) {
-      if (autoplay.enabled) {
-        if (input.pressed('inventory')) hud.toggleInventory();
-      } else if (terminal.captured) {
-        playerInput.halt();
-        if (input.pointer.inside) {
-          terminal.hover(input.pointer.x, input.pointer.y);
-        }
-        if (input.leftPressed) {
-          terminal.click(input.pointer.x, input.pointer.y);
-        }
-      } else if (!hud.capturesInput()) {
-        playerInput.read(dt);
-        if (input.pressed('inventory')) hud.toggleInventory();
-      } else {
-        playerInput.pause();
-        if (input.pressed('inventory')) hud.toggleInventory();
-      }
-      if (!feedback.holds(dt)) accumulator += dt;
-      let n = 0;
-      while (accumulator >= STEP && n < GAME.maxStepsPerFrame) {
-        if (autoplay.enabled) {
-          const botActions = autoplay.nextActions();
-          playerInput.aim.x = botActions.aimX;
-          playerInput.aim.z = botActions.aimZ;
-          steps.run(botActions);
-          autoplay.report();
-        } else {
-          playerInput.takeLatched();
-          steps.run(playerInput.actions);
-        }
-        accumulator -= STEP;
-        n++;
-      }
-      if (accumulator > STEP * GAME.maxStepsPerFrame) accumulator = 0;
-      // Real time, not the capped step: a slow machine saves as often as a fast one.
-      saving.played(elapsed);
-    } else if (flow.state === 'dead' && queue.length > 0) {
-      steps.run(noActions());
-    }
-    input.endFrame();
-    present(playing ? accumulator / STEP : 1, dt);
-    requestAnimationFrame(guardedLoop);
-  }
-
+  const loop = createLoop({
+    sim,
+    flow,
+    input,
+    hud,
+    audio,
+    queue,
+    viewport,
+    statsOverlay,
+    autoplay,
+    terminal,
+    playerInput,
+    feedback,
+    levels,
+    steps,
+    saving,
+    present,
+    disposed: () => disposed,
+    onFatal: (reason) => opts.onFatal(reason),
+  });
   const onHide = () => {
     if (document.visibilityState === 'hidden') {
       persist();
@@ -422,7 +365,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
   present(1, STEP);
   if (!testMode) {
-    requestAnimationFrame(guardedLoop);
+    loop.start();
     if (request === 'prologue') intents.startPrologue?.();
     else if (request) intents.flow(request);
   }
