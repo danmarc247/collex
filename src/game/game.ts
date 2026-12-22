@@ -116,14 +116,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const flow = createFlow(testMode && !opts.testTitle);
   const store = createHudStore();
   const notice = opts.recovery ? (await import('./hud/saveNotice')).createSaveNotice(opts.recovery) : null;
+  const saveMode = { testMode, useSaves };
   const saving = createSaving({
     canBegin: notice?.canBegin,
     sim,
     session,
     flow,
     modules,
-    useSaves,
-    testMode,
+    ...saveMode,
     saveWarning: (saveWarning) => store.setState({ saveWarning }),
     seenBeatIds: () => hubAccess.seenBeatIds,
   });
@@ -364,7 +364,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         );
       },
     }),
-    story: createStoryFrame({ sim, testMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+    story: createStoryFrame({ sim, ...saveMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
     showHud: createHudFrame({
       sim,
       canvas,

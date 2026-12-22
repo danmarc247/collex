@@ -9,7 +9,6 @@ import { arrive, closePanel, frame, ready, toQuestion, use, where } from './camp
 
 const V = ROUTE[4] as RouteStop;
 const place = (page: Page) => page.locator('.place-name');
-const melt = (page: Page) => page.locator('.hud-melt');
 
 async function enterArena(page: Page): Promise<void> {
   await use(page, 'gate');
@@ -64,19 +63,26 @@ test('refusal: notice, last words, melt, Collapse; the reload finds the characte
   await page.getByTestId('story-choice-0').click();
   await frame(page);
   await frame(page);
-  await expect(melt(page)).toHaveCount(0);
+  const overlay = page.getByTestId('collapse-overlay');
+  await expect(overlay).toHaveAttribute('data-phase', 'idle');
   const next = page.getByTestId('story-continue');
   for (let i = 0; i < 40 && (await next.isVisible()); i++) {
     await next.click();
     await frame(page);
   }
-  await expect
-    .poll(async () => [await frame(page), await melt(page).count()][1], { timeout: 60_000 })
-    .toBe(1);
-  // The melt gives way to the Collapse.
-  await expect
-    .poll(async () => [await frame(page), await melt(page).count()][1], { timeout: 120_000, intervals: [0] })
-    .toBe(0);
+  // The readout unravels for 120 steps, then holds a single cursor for 60.
+  const text = overlay.locator('.refusal-text');
+  await expect(overlay).toHaveAttribute('data-phase', 'hex');
+  await expect(text).toBeVisible();
+  await expect(text).toHaveText(/^[0-9A-F].+ADRENALINE BUFFER$/);
+  await page.evaluate(() => window.__game?.step(120));
+  await frame(page);
+  await expect(overlay).toHaveAttribute('data-phase', 'cursor');
+  await expect(text).toHaveText('>');
+  await page.evaluate(() => window.__game?.step(60));
+  await frame(page);
+  await expect(overlay).toHaveAttribute('data-phase', 'running');
+  await expect(text).toBeHidden();
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
 
   // Reload mid-collapse: Outpost V, no second Collapse, free roam, no boss kill.
@@ -84,8 +90,8 @@ test('refusal: notice, last words, melt, Collapse; the reload finds the characte
   await ready(page);
   expect(await where(page)).toEqual(['hub', V.depth]);
   for (let i = 0; i < 5; i++) await frame(page);
-  await expect(melt(page)).toHaveCount(0);
-  await expect(page.getByTestId('collapse-overlay')).toBeHidden();
+  await expect(overlay).toHaveAttribute('data-phase', 'idle');
+  await expect(overlay).toBeHidden();
   await enterArena(page);
   expect(await page.evaluate(() => window.__game?.probe().enemy?.awake)).toBe(true);
   expect(await page.evaluate(() => window.__game?.probe().exitOpen)).toBe(false);

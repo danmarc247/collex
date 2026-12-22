@@ -15,6 +15,7 @@ import type { Point } from './targets';
 export function createStoryFrame(deps: {
   sim: Sim;
   testMode: boolean;
+  useSaves?: boolean;
   /** The narrator loads after the game: read it anew each time. */
   modules: Pick<GameModules, 'narrator'>;
   collapse: CollapseController;
@@ -36,9 +37,9 @@ export function createStoryFrame(deps: {
     say(subtitlesOf(lines, modules.narrator?.conversation?.()));
     const refusal = collapseTrigger(modules.narrator);
     // Saved first: a reload during the Collapse continues after the ending.
-    if (refusal === 'reached' && !deps.testMode) {
-      rememberRefusal(modules.narrator?.ending?.());
-      deps.persist();
+    if (refusal === 'reached') {
+      if (!deps.testMode) rememberRefusal(modules.narrator?.ending?.());
+      if (deps.useSaves ?? !deps.testMode) deps.persist();
     } else if (refusal === 'start' && collapse.phase === 'idle') {
       if (sim.level?.zoneId === FINALE_ARENA.zoneId) closedAt = sim.world.get(Clock)?.tick;
       else collapse.start();

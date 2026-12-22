@@ -4,12 +4,13 @@ import { createStoryFrame } from '../../../src/game/game/storyFrame';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function session(testMode = false) {
+function session(testMode = false, useSaves = !testMode) {
   let ending = '';
   const persist = vi.fn();
   const start = vi.fn();
   const frame = createStoryFrame({
     testMode,
+    useSaves,
     persist,
     sim: {},
     modules: { narrator: { ending: () => ending, update: () => [] } },
@@ -133,4 +134,15 @@ test('refusal waits for the closing lines, then uses 180 simulation steps before
   draw(950);
   expect(collapse.start).toHaveBeenCalledOnce();
   expect(persist).toHaveBeenCalledOnce();
+});
+
+test('save-enabled test sessions persist the ending without writing account history', () => {
+  const data = storage();
+  const { tell, persist, start } = session(true, true);
+  tell('');
+  tell('quiet');
+  tell('quiet');
+  expect(persist).toHaveBeenCalledOnce();
+  expect(start).toHaveBeenCalledOnce();
+  expect(data.size).toBe(0);
 });
