@@ -7,7 +7,7 @@
 
 ## 2. Interface
 
-- [ ] 2.1 Expose the recap through `hudSync.ts` and show it on the death screen with strings in `strings.ts` (depends: 1.2)
+- [x] 2.1 Expose the recap through the HUD store (own module `src/game/deathRecap.ts`, set when the player dies) and show it on the death screen with strings in `strings.ts` (depends: 1.2)
 
 ## 3. Tests
 
