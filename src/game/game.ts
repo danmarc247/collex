@@ -5,14 +5,12 @@ import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
 import { pickTier, type Quality } from '../engine/quality';
-import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
+import { type Command, noActions, type SceneId } from '../sim/actions';
 import { getZoneModule } from '../sim/content/registry';
 import { destroySim } from '../sim/create';
 import { STEP } from '../sim/sim';
-import { summarize } from '../sim/summary';
 import { getPrologueHudState, getSector2HudSnapshot, getSector3HudSnapshot } from '../sim/systems/flow';
-import { Enemy, Position, Run } from '../sim/traits';
-import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
+import { createCameraRig } from './camera';
 import { takeStartRequest } from './characterSession';
 import { createCollapseController, shouldPauseGameAudio } from './collapse';
 import { deployZoneById, zoneLabel } from './deployZone';
@@ -34,13 +32,13 @@ import { createScreenFeedback } from './game/screenFeedback';
 import { createSimSteps } from './game/simSteps';
 import { createStartState } from './game/startState';
 import { createStoryFrame } from './game/storyFrame';
+import { createTestHooks } from './game/testHooks';
 import { createTitleView } from './game/titleView';
 import { GAME } from './game/tuning.data';
 import type { Game, GameOptions, LiveSettings } from './game/types';
 import { createViewport } from './game/viewport';
 import { createWorldTerminal } from './game/worldTerminal';
 import { createZoneTension } from './game/zoneTension';
-import { type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
@@ -58,8 +56,6 @@ import type { ViewContext } from './view/types';
 
 export { GAME } from './game/tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
-
-const raf = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
 export async function createGame(opts: GameOptions): Promise<Game> {
   const { canvas, renderer, testMode, modules } = opts;
@@ -208,7 +204,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   }
 
   /* ---------- per-frame state ---------- */
-  const testActions: Partial<Actions> = {};
   const hero = createHeroPosition(sim);
   const { focus } = hero;
   const playerInput = createPlayerInput({
@@ -253,8 +248,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   rig.snap(focus.x, focus.z);
 
-  const run = () => sim.world.get(Run);
-  const tick = () => summarize(sim).tick;
   const transitionLabel = (scene: SceneId, depth = 0): string => placeLabel(scene, depth, sim.level.zoneId);
 
   const levels = createLevelViews({
@@ -434,129 +427,25 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     else if (request) intents.flow(request);
   }
 
-  /* ---------- test hooks ---------- */
-  const heldActions = (): Actions => {
-    if (autoplay.enabled) {
-      const botActions = autoplay.nextActions();
-      if (testActions.commands?.length) {
-        botActions.commands.push(...testActions.commands);
-        testActions.commands = [];
-      }
-      autoplay.report();
-      return botActions;
-    }
-    const a = noActions();
-    Object.assign(a, testActions, { commands: [...(testActions.commands ?? [])] });
-    playerInput.takeSkills(a);
-    if (a.interact && hubAccess.openNearStation()) a.interact = false;
-    testActions.commands = [];
-    testActions.dodge = false;
-    testActions.interact = false;
-    return a;
-  };
-  /** Test mode has no wall clock: a presented frame covers the steps run since the last one. */
-  let presentedTick = 0;
-  const steppedSeconds = () => {
-    const t = tick();
-    const dt = Math.max(1, t - presentedTick) * STEP;
-    presentedTick = t;
-    return dt;
-  };
-  const settle = async () => {
-    while (levels.rebuilding) await raf();
-  };
-
   return {
-    snapshot() {
-      const s = summarize(sim);
-      return {
-        ...s,
-        flow: flow.state,
-        backend: opts.backend,
-        drawCalls: renderer.info.render.drawCalls,
-        triangles: renderer.info.render.triangles,
-      };
-    },
-    step(n) {
-      for (let i = 0; i < n; i++) steps.run(heldActions());
-    },
-    async frame() {
-      steps.run(heldActions());
-      await settle();
-      await raf();
-      present(1, steppedSeconds());
-    },
-    setActions(a) {
-      Object.assign(testActions, a);
-    },
-    async setCamera(name) {
-      if (!(CAMERA_NAMES as readonly string[]).includes(name)) throw new Error(`unknown camera: ${name}`);
-      await settle();
-      rig.setNamed(name as CameraName, hero.at(1));
-      await raf();
-      present(1, steppedSeconds());
-    },
-    async bench(frames) {
-      const cpu: number[] = [];
-      const frame: number[] = [];
-      let last = performance.now();
-      for (let i = 0; i < frames; i++) {
-        await raf();
-        const t0 = performance.now();
-        steps.run(heldActions());
-        present(1, STEP);
-        const t1 = performance.now();
-        cpu.push(t1 - t0);
-        frame.push(t1 - last);
-        last = t1;
-      }
-      let objects = 0;
-      let skinned = 0;
-      scene.traverse((o) => {
-        objects++;
-        if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned++;
-      });
-      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-      return {
-        cpuMs: stats(cpu),
-        frameMs: stats(frame),
-        drawCalls: renderer.info.render.drawCalls,
-        triangles: renderer.info.render.triangles,
-        counts: {
-          objects,
-          skinned,
-          geometries: renderer.info.memory.geometries,
-          textures: renderer.info.memory.textures,
-          width: size.x,
-          height: size.y,
-          pixelRatio: renderer.getPixelRatio(),
-          samples: pipeline.samples,
-        },
-      };
-    },
-    probe() {
-      const p = hero.at(1);
-      let enemy: Probe['enemy'] = null;
-      sim.world.query(Enemy, Position).forEach((e) => {
-        const E = e.get(Enemy);
-        const q = e.get(Position);
-        if (!E || !q) return;
-        const dist = Math.hypot(q.x - p.x, q.z - p.z);
-        if (!enemy || dist < enemy.dist) enemy = { x: q.x, z: q.z, dist, awake: E.awake };
-      });
-      return {
-        enemy,
-        stations: sim.level.stations.map((s) => ({
-          kind: s.kind,
-          x: s.x,
-          z: s.z,
-          dist: Math.hypot(s.x - p.x, s.z - p.z),
-        })),
-        exitOpen: run()?.exitOpen ?? false,
-        openStation: store.getState().openStation,
-        worldTerminal: terminal.probe(p),
-      };
-    },
+    ...createTestHooks({
+      sim,
+      scene,
+      renderer,
+      backend: opts.backend,
+      pipeline,
+      rig,
+      store,
+      flow,
+      hero,
+      autoplay,
+      playerInput,
+      hubAccess,
+      terminal,
+      levels,
+      steps,
+      present,
+    }),
     save: persist,
     zoneTension: tension.telemetry,
     deployZone(zoneId) {
