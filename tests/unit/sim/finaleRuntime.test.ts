@@ -236,6 +236,42 @@ describe('finale in the running simulation', () => {
     expect(cues(run(sim, actions(), 1000))).toEqual([]);
   });
 
+  test('No exit: the gate stays shut until the Pale Sovereign is down, then it leads to Outpost V', () => {
+    const sim = finaleSim({ chapterTold: true });
+    const leave = () => {
+      placePlayer(sim, sim.level.exit.x, sim.level.exit.z);
+      run(sim, actions(), 1);
+      return run(sim, actions({ interact: true }), 1);
+    };
+    const opened = (log: Logged[]) => log.filter(({ ev }) => ev.type === 'exitOpen').length;
+    run(sim, ATTACK, 1);
+    for (const e of rt(sim).operatives) slay(sim, e);
+    // The last operative would open the exit of any other level.
+    expect(opened(run(sim, ATTACK, 1))).toBe(0);
+    expect(phase(sim)).toBe('sovereign');
+    leave();
+    expect(phase(sim)).toBe('sovereign');
+    expect(runState(sim).exitOpen).toBe(false);
+
+    openCore(sim);
+    run(sim, actions(), 61);
+    expect(opened(run(sim, ATTACK, 1))).toBe(1);
+    expect(runState(sim).exitOpen).toBe(true);
+    const before = runState(sim).sectorsCleared;
+    leave();
+    expect(runState(sim)).toMatchObject({ scene: 'hub', depth: 4, sectorsCleared: before });
+  });
+
+  test('a refusal opens no gate: the Collapse follows', () => {
+    const sim = finaleSim();
+    run(sim, actions(), 300);
+    run(sim, say('address_done'), 1);
+    run(sim, say('refuse'), 1);
+    run(sim, say('quiet'), 10);
+    expect(rt(sim).finale.ending).toBe('quiet');
+    expect(runState(sim).exitOpen).toBe(false);
+  });
+
   test('Same hash twice', () => {
     const play = () => {
       const sim = finaleSim();

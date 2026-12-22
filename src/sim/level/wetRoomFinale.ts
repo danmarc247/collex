@@ -7,8 +7,8 @@ import { PALETTE, type PaletteName } from './tuning';
 
 /**
  * The stage of the finale, `wet_room_finale` (OpenSpec change act4-finale): one round, flooded chamber
- * with the command chair in the middle. Hand-built, so the seed changes nothing. It has no exit and no
- * spawns: the finale wakes its own enemies and opens the way out.
+ * with the command chair in the middle. Hand-built, so the seed changes nothing. It has no
+ * spawns, and its gate is the one the player came through: the finale wakes its own enemies and opens it.
  */
 const SIZE = 48;
 const CENTRE = 24;
@@ -117,6 +117,7 @@ export function buildWetRoomFinale(seed: number): Level {
   b.links.push([0, 1]);
 
   const start = { x: CENTRE + 0.5, z: startRow + 0.5 };
+  b.stations.push({ kind: 'exit', ...start, rot: 0 });
   const level = b.toLevel('stacks', seed | 0, 0, start, { ...start });
   level.zoneId = 'wet_room_finale';
   level.tilesetId = 'wet_room_finale';

@@ -19,7 +19,7 @@ The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), 
 - **THEN** no travel starts and the gate names the missing condition
 
 ### Requirement: Stage layout
-The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the centre cell and the player's start 16 m south of it. It SHALL hold: the command chair with Anselm Tern at cell centre (0 m, 0 m), 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and no exit until the ending. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 48 by 48 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 16 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
@@ -31,7 +31,7 @@ The zone SHALL be a hand-built level of 48 by 48 cells, with the chair at the ce
 
 #### Scenario: No exit
 - **WHEN** the player stands on the exit cell before the ending
-- **THEN** no travel starts (the level has no exit station)
+- **THEN** no travel starts, also when all operatives are down
 
 ### Requirement: Phase machine
 The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign, Silence and Ending in the order given by the table of `design.md`. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.

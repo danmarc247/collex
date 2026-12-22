@@ -11,7 +11,7 @@ import { getSectorModule, getZoneModule, registerSectorStepHandler } from '../co
 import type { Level } from '../level';
 import { FINALE_CHAIR, finaleOperativeStations } from '../level/wetRoomFinale';
 import type { Sim } from '../sim';
-import { Clock, Corpse, Enemy, Health, Position, Run } from '../traits';
+import { Clock, Corpse, Enemy, Health, Position } from '../traits';
 import { clearLiveBossState, registerLiveBoss } from './bossChoreography';
 import { killEnemy, spawnEnemy } from './combat';
 import {
@@ -22,6 +22,7 @@ import {
   finaleStart,
   stepFinale,
 } from './finale';
+import { holdFinaleGate, leaveFinale } from './finaleGate';
 import { holdBossAtCore, isBossAtCore, releaseBossFromCore, setSplatScale } from './finaleHold';
 import {
   createSovereignAttacks,
@@ -69,11 +70,8 @@ export function enterFinale(
     throw new Error(`Zone module '${FINALE_ARENA.zoneId}' does not implement buildLevel().`);
   const seed = must(s.world.get(Clock)).seed;
   enterLevel(s, zone.buildLevel(seed) as Level, 'stacks', 0);
-  // The arena has no way out until the finale is over.
+  holdFinaleGate(s, false, false);
   const r = run(s.world);
-  r.exitOpen = false;
-  s.world.set(Run, r);
-  s.events = s.events.filter((ev) => ev.type !== 'exitOpen');
 
   const start = finaleStart(story);
   const rt: FinaleRuntime = {
@@ -236,6 +234,8 @@ export function finaleStep(sim: SimInternal): void {
   if (f.defeated && !wasDefeated && rt.boss) defeatSovereign(sim, rt.boss);
   setSplatScale(sim.level, f.phase === 'ensemble' ? FINALE_ARENA.ensembleSplatScale : 1);
   for (const cue of cues) emit(sim, { type: 'finale', cue });
+  holdFinaleGate(sim, f.defeated, f.defeated && !wasDefeated);
+  leaveFinale(sim);
 }
 
 function coreReached(sim: SimInternal, rt: FinaleRuntime): boolean {
