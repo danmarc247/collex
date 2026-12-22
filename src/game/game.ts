@@ -4,9 +4,7 @@ import type { AudioMix, ListenerState } from '../engine/audio/api';
 import {
   createMusicHookController,
   type MusicHookController,
-  type MusicLoopDriver,
   type MusicState,
-  type MusicStateTransition,
   resolveMusicState,
 } from '../engine/audio/musicHook';
 import { gameBus } from '../engine/bus';
@@ -14,12 +12,10 @@ import { createInput, mergeBindings } from '../engine/input';
 import { bindInspectorToggle } from '../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../engine/look';
 import { installBvh } from '../engine/physics/bvh';
-import { basePixelRatio, pickTier, type Quality, type TierName } from '../engine/quality';
-import type { Backend } from '../engine/renderer';
+import { basePixelRatio, pickTier, type Quality } from '../engine/quality';
 import { revealForWarmup } from '../engine/warmup';
 import { type Actions, type Command, noActions, type SceneId } from '../sim/actions';
 import { type AutoplayBotState, createAutoplayBotState, stepAutoplayBot } from '../sim/ai/autoplayBot';
-import type { Sector2ZoneIdContract, Sector3ZoneIdContract } from '../sim/content/contracts';
 import { getZoneModule, listSectorModules } from '../sim/content/registry';
 import { createSim, destroySim } from '../sim/create';
 import { describeDebugCommand } from '../sim/debugSandbox';
@@ -37,15 +33,11 @@ import {
   getPrologueHudState,
   getSector2HudSnapshot,
   getSector3HudSnapshot,
-  type PrologueHudState,
-  type Sector2HudSnapshot,
-  type Sector3HudSnapshot,
   travelToSectorHub,
 } from '../sim/systems/flow';
 import { MANUAL_GEAR_PICKUP_RADIUS } from '../sim/systems/loot';
 import { createPrologueState } from '../sim/systems/prologueOnboarding';
 import { PROVING_MODES, type ProvingMode } from '../sim/systems/provingBay';
-import type { Sector1ZoneId } from '../sim/systems/sectorProgress';
 import {
   type BossPhase,
   createZoneTensionInput,
@@ -54,12 +46,8 @@ import {
   type MutableZoneTensionState,
   sampleLiveZoneTension,
   type TensionBand,
-  type ZoneBossState,
-  type ZoneTensionAudioHints,
-  type ZoneTensionVisualHints,
 } from '../sim/systems/zoneTension';
 import { Drop, Enemy, Facing, Player, Position, PrevPosition, Run } from '../sim/traits';
-import { WEAPONS } from '../sim/tuning';
 import { CAMERA_NAMES, type CameraName, createCameraRig } from './camera';
 import {
   createCharacterSession,
@@ -74,9 +62,10 @@ import { deployZoneById, jumpToZone, nextDeployment, zoneLabel } from './deployZ
 import { createCollapseTrigger } from './endingWatch';
 import { createFlashLimiter } from './flashLimiter';
 import { createFlow } from './flow';
+import { attackRange, type DropTarget, enemyNear, gearNear, type Point, stationNear } from './game/targets';
 import { GAME } from './game/tuning.data';
-import type { Game, GameOptions, ZoneTensionTelemetry } from './game/types';
-import { type BenchResult, type GameSnapshot, type Probe, stats } from './hooks';
+import type { Game, GameOptions } from './game/types';
+import { type Probe, stats } from './hooks';
 import { createHud, createHudStore } from './hud';
 import {
   AUTOPLAY_QUERY_EVENT,
@@ -88,7 +77,7 @@ import { createHubInteractionRouter } from './hud/hubInteractionRouter';
 import { createHubShortcutRegistry, type HubShortcutTarget } from './hud/hubShortcuts';
 import { createOrbitalTransitionOverlay } from './hud/orbitalTransitionOverlay';
 import { applyReducedMotionAttr, applyUiSkin } from './hud/skinRegistry';
-import type { HudIntents, Settings } from './hud/state';
+import type { HudIntents } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
@@ -460,8 +449,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   };
   let cursorMode: CursorMode = 'hidden';
   const cursorPos = { x: focus.x, z: focus.z };
-  let pendingStationClick: { x: number; z: number } | null = null;
-  let pendingDropClick: { entityId: number; x: number; z: number } | null = null;
+  let pendingStationClick: Point | null = null;
+  let pendingDropClick: DropTarget | null = null;
   const frameInfo: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus, azimuth: 0 };
   const listenerState: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
   const viewportSize = { w: 0, h: 0 };
@@ -828,43 +817,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     return true;
   }
 
-  /** Finds the nearest alive enemy within `radius` metres of (x, z). */
-  function enemyNear(x: number, z: number, radius: number): { x: number; z: number } | null {
-    let best: { x: number; z: number } | null = null;
-    let bestD2 = radius * radius;
-    sim.world.query(Enemy, Position).forEach((e) => {
-      const q = e.get(Position);
-      if (!q) return;
-      const d2 = (q.x - x) ** 2 + (q.z - z) ** 2;
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        best = { x: q.x, z: q.z };
-      }
-    });
-    return best;
-  }
-
-  /** Finds a station/vendor/exit within `radius` metres of (x, z). */
-  function stationNear(x: number, z: number, radius: number): { x: number; z: number } | null {
-    let best: { x: number; z: number } | null = null;
-    let bestD2 = radius * radius;
-    for (const s of sim.level.stations) {
-      const d2 = (s.x - x) ** 2 + (s.z - z) ** 2;
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        best = { x: s.x, z: s.z };
-      }
-    }
-    return best;
-  }
-
-  /** Effective reach of the currently equipped weapon class (metres). */
-  function currentAttackRange(): number {
-    const p = sim.world.queryFirst(Player)?.get(Player);
-    const w = WEAPONS[p?.weaponClass ?? 'baton'];
-    return w.projectile ? 11.5 : w.range[0] + 0.55;
-  }
-
   function readInput(dt: number): void {
     input.pollGamepad();
     const pad = input.pad;
@@ -886,8 +838,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     actions.aimX = aim.x;
     actions.aimZ = aim.z;
 
-    const hoverEnemy = input.pointer.inside ? enemyNear(aim.x, aim.z, 1.45) : null;
-    const hoverStation = !hoverEnemy && input.pointer.inside ? stationNear(aim.x, aim.z, 1.7) : null;
+    const hoverEnemy = input.pointer.inside ? enemyNear(sim.world, aim.x, aim.z, 1.45) : null;
+    const hoverStation =
+      !hoverEnemy && input.pointer.inside ? stationNear(sim.level.stations, aim.x, aim.z, 1.7) : null;
     if (!input.pointer.inside) {
       cursorMode = 'hidden';
     } else if (hoverEnemy) {
@@ -914,18 +867,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     let wantAttack = input.rightHeld || keyAttack || pad.attack;
 
     // Check if the cursor is hovering a ground gear Drop so clicking it walks over & picks it up.
-    let hoverDrop: { entityId: number; x: number; z: number } | null = null;
-    let bestDropD2 = 1.6 * 1.6;
-    sim.world.query(Drop, Position).forEach((e) => {
-      const d = e.get(Drop);
-      const p = e.get(Position);
-      if (!d || !p || d.what !== 'item') return;
-      const d2 = (p.x - aim.x) ** 2 + (p.z - aim.z) ** 2;
-      if (d2 < bestDropD2) {
-        bestDropD2 = d2;
-        hoverDrop = { entityId: e as number, x: p.x, z: p.z };
-      }
-    });
+    const hoverDrop = gearNear(sim.world, aim.x, aim.z, 1.6);
 
     if (input.leftHeld) {
       if (input.shiftHeld) {
@@ -937,7 +879,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         actions.aimX = hoverEnemy.x;
         actions.aimZ = hoverEnemy.z;
         const dist = Math.hypot(hoverEnemy.x - focus.x, hoverEnemy.z - focus.z);
-        if (dist <= currentAttackRange()) {
+        if (dist <= attackRange(sim.world)) {
           wantAttack = true;
           actions.moveTo = null;
         } else {
@@ -946,15 +888,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
         pendingStationClick = null;
         pendingDropClick = null;
       } else if (hoverDrop && input.leftPressed) {
-        const dropTarget = hoverDrop as { entityId: number; x: number; z: number };
-        const dist = Math.hypot(dropTarget.x - focus.x, dropTarget.z - focus.z);
+        const dist = Math.hypot(hoverDrop.x - focus.x, hoverDrop.z - focus.z);
         if (dist <= MANUAL_GEAR_PICKUP_RADIUS) {
-          pending.push({ type: 'pickup_item', dropEntityId: dropTarget.entityId });
+          pending.push({ type: 'pickup_item', dropEntityId: hoverDrop.entityId });
           actions.moveTo = null;
           pendingDropClick = null;
         } else {
-          actions.moveTo = { x: dropTarget.x, z: dropTarget.z };
-          pendingDropClick = dropTarget;
+          actions.moveTo = { x: hoverDrop.x, z: hoverDrop.z };
+          pendingDropClick = hoverDrop;
         }
         pendingStationClick = null;
       } else if (hoverStation && input.leftPressed) {
