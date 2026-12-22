@@ -51,7 +51,6 @@ import { afterTalk } from './stationTalk';
 import { createTalkWatch, finishPellDebrief } from './talkWatch';
 
 export type HubRouterShortcutTarget = HubShortcutTarget | 'bounties' | 'telemetry';
-
 export const ACTIVITY_TO_STATION: Readonly<Record<HubStationActivity, HubOperatorId>> = Object.freeze({
   shop_merchant: 'merchant',
   bench_calibration: 'gaffer',
