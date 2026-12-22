@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { ensureBuiltInSectorsRegistered } from '../../../src/sim/content/registerBuiltInSectors';
 import { getZoneModule } from '../../../src/sim/content/registry';
 import { hexToWorld, worldToHex } from '../../../src/sim/hex';
-import { hashLevel, isFloor, type Level, validateLevel } from '../../../src/sim/level';
+import { hashLevel, isFloor, type Level, placeName, validateLevel } from '../../../src/sim/level';
 import {
   buildWetRoomFinale,
   FINALE_CHAIR,
@@ -37,6 +37,11 @@ describe('the finale arena', () => {
     });
     const count = (kind: string) => stations.filter((s) => s.kind === kind).length;
     expect([count('standin'), count('heretic'), count('enforcer')]).toEqual([3, 3, 6]);
+  });
+
+  test('it carries its own name, not that of a Stacks floor', () => {
+    expect(placeName('stacks', 0, level.tilesetId)).toBe('SUB-LEVEL 00 // CONDENSER PLENUM');
+    expect(placeName('stacks', 3)).toBe('THE STACKS // FLOOR 3');
   });
 
   test('the only gate is the one the player came through', () => {

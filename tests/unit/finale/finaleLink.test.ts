@@ -61,6 +61,21 @@ describe('the finale hears the story', () => {
     expect(g.awake()).toBe(0);
   });
 
+  test('a talk still open from the gate does not take the place of the last conversation', () => {
+    const g = play();
+    g.story.speakKnot(g.sim, 'chapter_15');
+    for (let i = 0; i < 80 && must(g.story.conversation()).choices.length > 0; i++) {
+      const { choices } = must(g.story.conversation());
+      g.story.choose(must(choices.at(-1)).index);
+    }
+    g.frame(303);
+    expect(g.finale().phase).toBe('address');
+    g.story.choose(0);
+    g.frame(3);
+    expect(g.story.finaleFacts().chapter16Told).toBe(true);
+    expect(g.finale().phase).toBe('pivot');
+  });
+
   test('raising the weapon wakes the twelve once the last line is closed', () => {
     const g = toPivot();
     g.choose('Raise');
