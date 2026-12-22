@@ -147,7 +147,15 @@ export function pickupNearestItemDrop(
     return false;
   }
 
-  emit(sim, { type: 'pickup', what: 'item', amount: d.amount, item: d.item, x: pos.x, z: pos.z });
+  emit(sim, {
+    type: 'pickup',
+    entity: bestEntity as number,
+    what: 'item',
+    amount: d.amount,
+    item: d.item,
+    x: pos.x,
+    z: pos.z,
+  });
   sim.noPickup.delete(bestEntity);
   bestEntity.destroy();
   return true;

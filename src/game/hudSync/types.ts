@@ -32,6 +32,7 @@ export interface OutpostHudTarget {
 }
 
 export interface HudSyncOptions {
+  loot?: import('../lootPresentation').LootDecisions;
   readonly getHubCrew?: () => import('../view/types').ViewContext['hubCrew'];
   readonly pointer?: { readonly x: number; readonly y: number; readonly inside: boolean };
   readonly alwaysShowHubNames?: () => boolean;

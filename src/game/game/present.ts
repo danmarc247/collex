@@ -26,6 +26,7 @@ import type { ZoneTension } from './zoneTension';
 export type Present = (alpha: number, dt: number) => void;
 
 export function createPresent(deps: {
+  loot?: { begin(events: readonly SimEvent[]): readonly SimEvent[] };
   sim: Sim;
   renderer: THREE.WebGPURenderer;
   pipeline: Pipeline;
@@ -105,6 +106,7 @@ export function createPresent(deps: {
     const at = hero.at(alpha);
     const time = Math.max(0, (tick - 1 + alpha) / 60);
     const events = deps.steps.takeEvents();
+    const audible = deps.loot?.begin(events) ?? events;
     deps.feedback.handle(events);
 
     const playing = flow.state === 'playing';
@@ -119,7 +121,7 @@ export function createPresent(deps: {
     grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
     updateScreen(at, friction, dt);
     updateCursor(playing, time);
-    deps.sound(events, at, tick, dt);
+    deps.sound(audible, at, tick, dt);
     deps.story(events, at, dt);
     deps.showHud(events, at, decay, dt);
     deps.showTitle(flow.state === 'title' && !testMode);

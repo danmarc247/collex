@@ -96,6 +96,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | {
       type: 'pickup';
+      entity?: number;
       what: 'item' | 'scrip' | 'stim' | 'tape' | 'redaction';
       amount: number;
       item: TItem | null;

@@ -54,6 +54,7 @@ import type { HudIntents } from './hud/state';
 import { createStatsOverlay } from './hud/statsOverlay';
 import { createZonePreloadOverlay } from './hud/zonePreloadOverlay';
 import { createHudSync } from './hudSync';
+import { createLootPresentation } from './lootPresentation';
 import { createPlaceDownloads } from './placeDownloads';
 import { createGroundCursor } from './view/cursor';
 import { createQuarksFx } from './view/fx/quarks';
@@ -77,6 +78,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- simulation ---------- */
   const { sim, session, save, seed, useSaves } = createStartState(opts);
   /* ---------- rendering ---------- */
+  const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   installBvh();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
@@ -98,6 +100,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   renderer.info.autoReset = false;
 
   const ctx: ViewContext = {
+    loot,
     renderer,
     scene,
     camera: rig.camera,
@@ -201,6 +204,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     capture: isUiCaptured,
   });
   const sync = createHudSync(new THREE.Vector3(), {
+    loot,
     getHubCrew: () => ctx.hubCrew,
     pointer: input.pointer,
     alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
@@ -316,6 +320,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
 
   const present = createPresent({
+    loot,
     sim,
     renderer,
     pipeline,

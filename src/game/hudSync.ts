@@ -56,7 +56,7 @@ export function createHudSync(
   const minimap = createMinimapFeed();
   const enemies = createEnemyPass(project, minimap, options.getEnemyNameplatesEnabled);
   const hubLabels = createHubLabels(project, options.pointer);
-  const loot = createLootLabels(project, minimap);
+  const loot = createLootLabels(project, minimap, options.loot);
   const characterFeed = createCharacterFeed();
   const inventory = createInventoryFeed();
   const ailmentsFeed = createAilmentsFeed();

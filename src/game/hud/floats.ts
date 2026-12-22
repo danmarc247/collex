@@ -5,8 +5,6 @@
  * then reused in place without per-frame DOM or innerHTML churn.
  */
 
-import type { Tier } from '../../sim/items';
-import { TIER_COLORS, TIER_NAMES } from '../../sim/items/index';
 import {
   classifyRelativeThreat,
   deoverlapNameplates,
@@ -14,7 +12,7 @@ import {
   type ThreatBandColor,
 } from '../../sim/systems/enemyLevelScaling';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
-import { cssColor, tierPips } from './icons';
+import { type LootNodeRefs, paintLootLabel } from './lootLabel';
 import type { Part } from './part';
 import type { EnemyBar, FloatText, HudState, LootLabel } from './state';
 import { labelsFor } from './strings';
@@ -319,15 +317,6 @@ export function createFloats(): Part {
   };
 }
 
-interface LootNodeRefs {
-  pips: HTMLElement;
-  name: HTMLElement;
-  hint: HTMLElement;
-  id: number;
-  worldX?: number;
-  worldZ?: number;
-}
-
 export function createLoot(
   onPickup?: (dropEntityId: number, worldX?: number, worldZ?: number) => void,
 ): Part {
@@ -346,7 +335,7 @@ export function createLoot(
         name,
         hint,
       );
-      const ref: LootNodeRefs = { pips, name, hint, id: -1 };
+      const ref: LootNodeRefs = { pips, name, id: -1 };
       refs.set(node, ref);
       node.addEventListener('pointerdown', (e) => {
         e.stopPropagation?.();
@@ -361,20 +350,8 @@ export function createLoot(
       return node;
     },
     (node, l) => {
-      const tier = Math.max(1, Math.min(6, Math.round(l.tier))) as Tier;
-      const color = cssColor(TIER_COLORS[tier]);
-      const r = refs.get(node);
-      if (r) {
-        r.id = l.id;
-        r.worldX = l.worldX;
-        r.worldZ = l.worldZ;
-        setText(r.pips, tierPips(tier).replaceAll('○', ''));
-        setText(r.name, `${l.name} (${TIER_NAMES[tier]})`);
-      }
-      setAttr(node, 'data-drop-id', String(l.id));
-      setStyle(node, 'color', color);
-      setStyle(node, 'transform', `translate(${Math.round(l.x)}px, ${Math.round(l.y)}px)`);
-      setStyle(node, 'border-style', tier >= 4 ? 'double' : tier >= 2 ? 'solid' : 'dashed');
+      const ref = refs.get(node);
+      if (ref) paintLootLabel(node, ref, l);
     },
   );
   return { el, update: (s) => pool.sync(s.loot) };

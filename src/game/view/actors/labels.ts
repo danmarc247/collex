@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import type { SimEvent } from '../../../sim/events';
 import type { FloatTextEntry, LootLabelEntry } from '../../contracts';
+import { compactLabel } from '../../lootFilter';
 import type { DropVisual } from '../fx/drops';
 import { floatText } from './strings';
 import { FLOATS, LOOT_LABEL_HEIGHT, LOOT_LABEL_RANGE } from './tuning';
@@ -159,7 +160,7 @@ export class Labels {
       l.id = d.id;
       l.x = (v.x * 0.5 + 0.5) * width;
       l.y = (-v.y * 0.5 + 0.5) * height;
-      l.name = itemName(d.id);
+      l.name = d.compact ? compactLabel(itemName(d.id)) : itemName(d.id);
       l.tier = d.tier;
       this.lootOut.push(l);
     }

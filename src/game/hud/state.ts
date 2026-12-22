@@ -128,6 +128,7 @@ export interface EnemyBar {
 }
 
 export interface LootLabel extends LootLabelEntry {
+  compact?: boolean;
   worldX?: number;
   worldZ?: number;
 }

@@ -82,6 +82,7 @@ interface KindBatch {
 }
 
 export interface DropVisual {
+  compact?: boolean;
   id: number;
   x: number;
   y: number;
@@ -91,6 +92,7 @@ export interface DropVisual {
 }
 
 export class Drops {
+  loot?: import('../../lootPresentation').LootDecisions;
   readonly group = new THREE.Group();
   private kinds = new Map<DropKind, KindBatch>();
   private beams: THREE.InstancedMesh;
@@ -243,6 +245,19 @@ export class Drops {
         kb.count++;
       }
       if (what !== 'item' || tier < 1) continue;
+      const action = this.loot?.get(ent);
+      if (action?.label !== 'hidden') {
+        const itemVis = this.itemPool.pop() ?? { id: 0, x: 0, y: 0, z: 0, tier: 0, what: 'item' as DropKind };
+        itemVis.id = ent;
+        itemVis.x = x;
+        itemVis.y = y;
+        itemVis.z = z;
+        itemVis.tier = tier;
+        itemVis.what = what;
+        this.items.push(itemVis);
+        itemVis.compact = action?.label === 'compact';
+      }
+      if (action?.beam === false) continue;
       const hex = tierColor(tier);
       const vis = dropTierVisual(tier);
       const rise = Math.min(1, age / DROP.arcSteps);
@@ -305,14 +320,6 @@ export class Drops {
         s.stripes = 0;
         decals.push(s);
       }
-      const itemVis = this.itemPool.pop() ?? { id: 0, x: 0, y: 0, z: 0, tier: 0, what: 'item' as DropKind };
-      itemVis.id = ent;
-      itemVis.x = x;
-      itemVis.y = y;
-      itemVis.z = z;
-      itemVis.tier = tier;
-      itemVis.what = what;
-      this.items.push(itemVis);
     }
     for (const kb of this.kinds.values()) {
       kb.mesh.count = kb.count;
