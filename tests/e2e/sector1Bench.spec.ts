@@ -7,7 +7,7 @@ test.use(combatOptions);
 test('60 benchmark frames render 60 combat steps against 30 enemies', async ({ page }) => {
   const errors = await bootTestMode(page, '/?test=1&seed=7&scene=tenement&forceWebGL=1');
   await checkPerfRenderer(page);
-  const { baseline, before, after, bench } = await page.evaluate(async () => {
+  const { baseline, before, after, bench, error, faults } = await page.evaluate(async () => {
     const game = window.__game;
     if (!game) throw new Error('Missing test hooks');
     await game.frame();
@@ -24,9 +24,11 @@ test('60 benchmark frames render 60 combat steps against 30 enemies', async ({ p
     const before = game.snapshot();
     game.setActions({ attack: true });
     const bench = await game.bench(60);
-    return { baseline, before, after: game.snapshot(), bench };
+    return { baseline, before, after: game.snapshot(), bench, error: game.error, faults: game.faults };
   });
   expect(errors).toEqual([]);
+  expect(error).toBeNull();
+  expect(faults).toBe(0);
   expect(baseline.drawCalls).toBeGreaterThan(0);
   expect(before.drawCalls).toBeGreaterThan(0);
   expect(before.drawCalls).toBeLessThanOrEqual(300);

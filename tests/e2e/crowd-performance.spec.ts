@@ -76,9 +76,19 @@ for (const [place, query] of PLACES)
       // Then a real fight: hits, crits, deaths, drops and screen effects.
       g.setActions({ attack: true });
       const fight = await g.bench(150);
-      return { calm, crowd, fight, spawned, compiled: window.__linked.slice(before) };
+      return {
+        error: g.error,
+        faults: g.faults,
+        calm,
+        crowd,
+        fight,
+        spawned,
+        compiled: window.__linked.slice(before),
+      };
     }, KINDS);
 
+    expect(r.error, 'Renderer or game loop failed during the benchmark').toBeNull();
+    expect(r.faults, 'Uncaught errors during the benchmark').toBe(0);
     for (const [phase, frames] of [
       ['calm', 60],
       ['crowd', 60],
@@ -87,6 +97,7 @@ for (const [place, query] of PLACES)
       const sample = r[phase];
       console.log(`crowd-performance, ${place}, ${phase}`, {
         peakDrawCalls: sample.peakDrawCalls,
+        buffer: [sample.counts?.width, sample.counts?.height],
         fps: Math.round(1000 / sample.frameMs.mean),
         frameMean: sample.frameMs.mean,
         frameP95: sample.frameMs.p95,

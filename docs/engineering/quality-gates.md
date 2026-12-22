@@ -18,3 +18,22 @@ Apply gates proportionally to change scope; full acceptance verification runs at
 | **G12** | Integrated branch verification | Full `npm run verify` on integrated tree |
 | **G13** | OpenSpec acceptance reconciliation | `node scripts/spec-beads-bridge.ts reconcile <change>` |
 | **G14** | Knowledge & handoff updates | `maintain-knowledge` (`docs/engineering/decisions/` / `basic-memory`) |
+
+## Crowd benchmark on 23 December 2026
+
+The [hardware benchmark](../../README.md#measuring-combat-performance) missed the mid-tier frame
+budget on revision `026df2d5`. The test ran under Chromium on WSLg using WebGL 2 and an RTX 5090
+at a 640 × 360 viewport. Other jobs shared the host. This diagnostic cannot establish performance
+on the target integrated GPU.
+
+| Phase | Frames | Mean FPS | Frame p95 (ms) | Worst frame (ms) | Simulation p95 (ms) | Peak draws |
+|---|---:|---:|---:|---:|---:|---:|
+| Before spawn | 60 | 60 | 21.1 | 22.1 | 2.4 | 82 |
+| 50 additional enemies | 60 | 57 | 33.2 | 62.6 | 3.5 | 92 |
+| Attacking | 150 | 49 | 42.7 | 174.4 | 3.0 | 103 |
+
+A second capture at tick 275 used a 544 × 306 drawing buffer and recorded zero runtime faults.
+The Deck Log and overlapping loot labels obscure the player (Collex-lirm). This is a stress case
+for review. It is not a visual baseline.
+
+![Tenement Row at tick 275 with the Deck Log and loot labels covering the combat area](media/tenement-crowd-026df2d5.png)
