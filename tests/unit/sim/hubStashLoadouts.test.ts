@@ -214,6 +214,7 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
     const t1Prop = generateItem(rng, inv, { tier: 1, level: 1, kind: 'prop' });
     const t1Locked = setItemLocked(generateItem(rng, inv, { tier: 1, level: 1, kind: 'gloves' }), true);
     const t2Armor = generateItem(rng, inv, { tier: 2, level: 1, kind: 'boots' });
+    for (const item of [t1Weapon, t1Armor, t1Prop]) item.junk = true;
     inv.items.push(t1Weapon, t1Armor, t1Prop, t1Locked, t2Armor);
 
     const startScrip = inv.currencies.scrip;
@@ -443,7 +444,8 @@ describe('Calibration Bench 3-Slot Loadout Presets', () => {
 
       depositToStash(inv, stash, item2.id, { tab: 1, slot: 3 });
       saveLoadoutPreset(presets, 0, inv, { name: 'Run', skills: ['s1', null, 's3', null] });
-      bulkScrapUnlockedTier1(inv);
+      item1.junk = true;
+      bulkScrapUnlockedTier1(inv, { confirm: true });
       withdrawFromStash(inv, stash, item2.id);
       const applied = applyLoadoutPreset(presets, 0, inv, { stash });
       const qp = executeQuickPrep(inv, { level: 2, activeAilments: ['burn', 'poison'] });

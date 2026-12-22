@@ -77,7 +77,7 @@ export type Command =
   | { type: 'loadout_save'; slot: number }
   | { type: 'loadout_apply'; slot: number }
   | { type: 'quick_prep' }
-  | { type: 'bulk_scrap' }
+  | { type: 'bulk_scrap'; quote: string }
   | { type: 'bounty_claim'; bountyId: string }
   /** Outpost II (`hub_foundry`) services & heat-shield calibration. */
   | { type: 'outpost2_upgrade_restock' }

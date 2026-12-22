@@ -265,6 +265,8 @@ function makeBaseViewModel(): StashPanelViewModel {
   const t1UnlockedA = makeStashItem(50, { tier: 1, name: 'Scrap Pipe A', locked: false });
   t1UnlockedA.value = 10;
   const t1UnlockedB = makeStashItem(51, { tier: 1, name: 'Scrap Pipe B', locked: false });
+  t1UnlockedA.junk = true;
+  t1UnlockedB.junk = true;
   t1UnlockedB.value = 14;
   const t1Locked = makeStashItem(52, { tier: 1, name: 'Heirloom Wrench', locked: true });
   t1Locked.value = 25;
@@ -505,6 +507,13 @@ describe('createStashPanel', () => {
     expect(asStub(rootEl.querySelector('[data-testid="bulk-scrap-label"]')).textContent).toBe(
       'PRESS AGAIN TO SCRAP',
     );
+    bulkScrapBtn.click();
+    expect(onBulkScrap).toHaveBeenCalledTimes(1);
+    bulkScrapBtn.click();
+    panel.update({ ...vm, bulkScrap: { scrappedIds: [50, 52], scripTally: 24 } });
+    bulkScrapBtn.click();
+    expect(onBulkScrap).toHaveBeenCalledTimes(1);
+    panel.update({ ...vm, bulkScrap: { scrappedIds: [50, 52], scripTally: 25 } });
     bulkScrapBtn.click();
     expect(onBulkScrap).toHaveBeenCalledTimes(1);
 

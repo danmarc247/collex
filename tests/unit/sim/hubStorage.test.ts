@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { type Command, noActions } from '../../../src/sim/actions';
 import { createSim, destroySim } from '../../../src/sim/create';
-import { STASH_SLOTS_PER_TAB } from '../../../src/sim/economy/stash';
+import { STASH_SLOTS_PER_TAB, scrapQuote } from '../../../src/sim/economy/stash';
 import { addItem, generateItem, INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items';
 import { createRng } from '../../../src/sim/rng';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
@@ -223,15 +223,23 @@ describe('services', () => {
     expect(sim.stashStatusMessage).toMatch(/NOT ENOUGH SCRIP/);
   });
 
-  test('bulk scrap pays for open Tier 1 items and keeps locked and better ones', () => {
+  test('bulk scrap pays only for marked Tier 1 junk and keeps locked and better ones', () => {
     const sim = hub();
     inv(sim).items.length = 0;
     const junk = give(sim);
     const locked = give(sim, { locked: true });
     const better = give(sim, { tier: 2 });
     const before = inv(sim).currencies.scrip;
-    send(sim, { type: 'bulk_scrap' });
-    expect(ids(inv(sim).items)).toEqual([locked.id, better.id]);
+    const keep = give(sim);
+    junk.junk = locked.junk = better.junk = true;
+    const quote = scrapQuote([junk.id], junk.value);
+    junk.value++;
+    send(sim, { type: 'bulk_scrap', quote });
+    expect(sim.stashStatusMessage).toMatch(/JUNK CHANGED/);
+    expect(inv(sim).items).toHaveLength(4);
+    expect(inv(sim).currencies.scrip).toBe(before);
+    send(sim, { type: 'bulk_scrap', quote: scrapQuote([junk.id], junk.value) });
+    expect(ids(inv(sim).items)).toEqual([locked.id, better.id, keep.id]);
     expect(inv(sim).currencies.scrip).toBe(before + junk.value);
   });
 });

@@ -422,7 +422,7 @@ export function createHud(
       onSaveLoadout: (slot) => currentOutpostCallbacks.stash?.onSaveLoadout?.(slot),
       onApplyLoadout: (slot) => currentOutpostCallbacks.stash?.onApplyLoadout?.(slot),
       onQuickPrep: () => currentOutpostCallbacks.stash?.onQuickPrep?.(),
-      onBulkScrap: () => currentOutpostCallbacks.stash?.onBulkScrap?.(),
+      onBulkScrap: (quote) => currentOutpostCallbacks.stash?.onBulkScrap?.(quote),
       onClose: () => closeOutpostFromWidget('stash'),
     },
     el,

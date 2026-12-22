@@ -39,7 +39,7 @@ export interface StashPanelCallbacks {
   readonly onSaveLoadout?: (slot: number) => void;
   readonly onApplyLoadout?: (slot: number) => void;
   readonly onQuickPrep?: () => void;
-  readonly onBulkScrap?: () => void;
+  readonly onBulkScrap?: (quote: string) => void;
   readonly onClose?: () => void;
 }
 

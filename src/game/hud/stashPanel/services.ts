@@ -1,6 +1,6 @@
 /** Service bar: refill and cleanse, and scrapping all junk at once. */
 
-import type { QuickPrepSummary } from '../../../sim/economy/stash';
+import { type QuickPrepSummary, scrapQuote } from '../../../sim/economy/stash';
 import { h, setAttr, setText, toggleClass } from '../dom';
 import type { BulkScrapPreview, StashPanelCallbacks } from './types';
 
@@ -41,6 +41,7 @@ function resolveBulkScrapMetrics(preview: BulkScrapPreview | null | undefined): 
 
 export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () => boolean) {
   let quickPrepAffordable = false;
+  let quote = '';
   let bulkScrapCount = 0;
   let bulkScrapArmed = false;
 
@@ -105,7 +106,7 @@ export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () 
       return;
     }
     armBulkScrap(false);
-    callbacks.onBulkScrap?.();
+    callbacks.onBulkScrap?.(quote);
   });
   bulkScrapBtn.addEventListener('blur', () => armBulkScrap(false));
 
@@ -167,10 +168,15 @@ export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () 
       toggleClass(quickPrepBtn, 'is-unaffordable', !quickPrepAffordable);
 
       const { scripPreview, scrapCount, lockedCount } = resolveBulkScrapMetrics(bulkScrap);
-      if (scrapCount !== bulkScrapCount) armBulkScrap(false);
+      const nextQuote = scrapQuote(bulkScrap?.scrappedIds ?? [], scripPreview);
+      if (scrapCount !== bulkScrapCount || nextQuote !== quote) armBulkScrap(false);
+      quote = nextQuote;
       bulkScrapCount = scrapCount;
       setAttr(bulkScrapBtn, 'aria-disabled', scrapCount > 0 ? 'false' : 'true');
-      setText(bulkScrapPreviewEl, `+${scripPreview} SCRIP (${scrapCount} ITEMS)`);
+      setText(
+        bulkScrapPreviewEl,
+        `+${scripPreview} SCRIP (${scrapCount} ITEM${scrapCount === 1 ? '' : 'S'})`,
+      );
       setText(bulkScrapLockedEl, `${lockedCount} LOCKED PROTECTED`);
     },
   };

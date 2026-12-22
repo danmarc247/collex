@@ -150,7 +150,7 @@ describe('stash locker', () => {
   });
 
   test('refill and scrap do what they say', () => {
-    give();
+    give().junk = true;
     inv().currencies.scrip = 9000;
     inv().stims = 0;
     router.openStash();
@@ -222,3 +222,63 @@ describe('bounty board', () => {
     expect(host.querySelector('[data-testid="hub-bounty-wings-section"]')).toBeNull();
   });
 });
+
+test('bulk scrap confirms only the displayed marked tier 1 gear and preserves unmarked items after reload', () => {
+  const junk = give();
+  junk.junk = true;
+  const keep = give();
+  const lock = give();
+  lock.locked = true;
+  const before = inv().currencies.scrip;
+  router.openStash();
+  expect(el('bulk-scrap-preview').textContent).toContain(`+${junk.value} SCRIP (1 ITEM)`);
+  el('bulk-scrap-btn').click();
+  expect(inv().items).toHaveLength(3);
+  expect(inv().currencies.scrip).toBe(before);
+  el('bulk-scrap-btn').click();
+  reload();
+  expect(inv().items.map((i) => i.id)).toEqual([keep.id, lock.id]);
+  expect(inv().currencies.scrip).toBe(before + junk.value);
+});
+test('switching marked items after the first press cannot scrap unseen gear even for the same price', () => {
+  const before = inv().currencies.scrip;
+  const first = give(),
+    second = give();
+  first.junk = true;
+  second.value = first.value;
+  router.openStash();
+  el('bulk-scrap-btn').click();
+  first.junk = false;
+  second.junk = true;
+  el('bulk-scrap-btn').click();
+  expect(inv().items).toHaveLength(2);
+  expect(inv().currencies.scrip).toBe(before);
+});
+
+test.each(['stash', 'calibration'] as const)(
+  '%s dismissal with Escape and outside click restores gameplay focus',
+  (kind) => {
+    const canvas = document.createElement('canvas');
+    canvas.tabIndex = 0;
+    document.body.append(canvas);
+    try {
+      for (const method of ['escape', 'backdrop']) {
+        canvas.focus();
+        if (kind === 'stash') router.openStash();
+        else hud.toggleCalibrationBench(true);
+        expect(hud.getActiveOutpostPanel()).toBe(kind);
+        expect(hud.capturesInput()).toBe(true);
+        if (method === 'escape')
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+          );
+        else canvas.click();
+        expect(hud.getActiveOutpostPanel()).toBeNull();
+        expect(hud.capturesInput()).toBe(false);
+        expect(document.activeElement).toBe(canvas);
+      }
+    } finally {
+      canvas.remove();
+    }
+  },
+);

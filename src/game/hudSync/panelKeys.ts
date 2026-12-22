@@ -48,7 +48,7 @@ export function stashKey(
   if (inv) {
     for (let i = 0; i < inv.items.length; i++) {
       const it = inv.items[i];
-      if (it) bagSig += `${it.id}:${it.tier}:${it.value}:${it.locked === true ? 1 : 0};`;
+      if (it) bagSig += `${it.id}:${it.tier}:${it.value}:${it.locked === true ? 1 : 0}:${it.junk ? 1 : 0};`;
     }
   }
 

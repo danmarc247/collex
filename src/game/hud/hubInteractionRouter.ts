@@ -649,7 +649,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     onSaveLoadout: (slot) => runStashCommand({ type: 'loadout_save', slot }),
     onApplyLoadout: (slot) => runStashCommand({ type: 'loadout_apply', slot }),
     onQuickPrep: () => runStashCommand({ type: 'quick_prep' }),
-    onBulkScrap: () => runStashCommand({ type: 'bulk_scrap' }),
+    onBulkScrap: (quote) => runStashCommand({ type: 'bulk_scrap', quote }),
   };
 
   const bountyCallbacks: HubBountyPanelCallbacks = {

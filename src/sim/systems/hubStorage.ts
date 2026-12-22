@@ -18,6 +18,7 @@ import {
   executeQuickPrep,
   type StashState,
   type StashTransferFailReason,
+  scrapQuote,
   selectStashTab,
   withdrawFromStash,
 } from '../economy/stash';
@@ -213,12 +214,18 @@ export function applyHubStorageCommand(sim: SimInternal, cmd: Command): boolean 
       return true;
     case 'bulk_scrap': {
       if (!inHub) return true;
-      const res = bulkScrapUnlockedTier1(inventory(sim.world));
+      const inv = inventory(sim.world);
+      const preview = bulkScrapUnlockedTier1(inv);
+      if (cmd.quote !== scrapQuote(preview.scrappedIds, preview.scripTally)) {
+        tellStash(sim, 'JUNK CHANGED. REVIEW BEFORE SCRAPPING.', false);
+        return true;
+      }
+      const res = bulkScrapUnlockedTier1(inv, { confirm: true });
       tellStash(
         sim,
         res.scrappedIds.length > 0
           ? `SCRAPPED ${res.scrappedIds.length}. RECEIVED ${res.scripTally} SCRIP.`
-          : 'NO UNLOCKED TIER 1 ITEMS IN THE BAG.',
+          : 'NO UNLOCKED TIER 1 JUNK IN THE BAG.',
         res.scrappedIds.length > 0,
       );
       return true;

@@ -226,7 +226,7 @@ export function withdrawFromStash(
 }
 
 export interface BulkScrapOptions {
-  /** Confirmation guard: set false (or dryRun: true) to preview without mutating inventory. Default true. */
+  /** Only explicit confirmation mutates inventory. Dry runs always preview. */
   confirm?: boolean;
   dryRun?: boolean;
 }
@@ -239,12 +239,17 @@ export interface BulkScrapResult {
   skippedLockedIds: number[];
 }
 
+/** Bind confirmation to both the displayed payout and the exact items it covers. */
+export function scrapQuote(ids: readonly number[], scrip: number): string {
+  return JSON.stringify([ids, scrip]);
+}
+
 /**
- * Bulk-scraps all unlocked Tier 1 items in player inventory into scrip.
+ * Bulk-scraps unlocked Tier 1 items marked as junk in player inventory into scrip.
  * Respects `locked: true` and supports dry-run/confirmation preview without mutation.
  */
 export function bulkScrapUnlockedTier1(inv: InventoryState, opts: BulkScrapOptions = {}): BulkScrapResult {
-  const execute = (opts.confirm ?? true) && !opts.dryRun;
+  const execute = opts.confirm === true && !opts.dryRun;
   let scripTally = 0;
   const scrappedIds: number[] = [];
   const scrappedItems: StashItem[] = [];
@@ -257,11 +262,11 @@ export function bulkScrapUnlockedTier1(inv: InventoryState, opts: BulkScrapOptio
       if (isItemLocked(item)) {
         skippedLockedIds.push(item.id);
         kept.push(item);
-      } else {
+      } else if (item.junk === true) {
         scrappedIds.push(item.id);
         scrappedItems.push(item);
         scripTally += Math.max(0, Math.round(item.value));
-      }
+      } else kept.push(item);
     } else {
       kept.push(item);
     }
